@@ -85,6 +85,33 @@ Close Street View (west-road pano `AGe2KHy_unnuk2CHUiK76w`, yaw 140/180) plus th
 - Winter satellite shows dark patches SW of the houses (possible burn/dirt
   areas) — not modeled; summer Street View shows clean field/fence there.
 
+### 1295 pad correction + detail benchmark (2026-12-10)
+
+Mistake found in review: the first 1295 pass ran one long concrete pad across
+both house fronts, which reads as a sidewalk. Satellite/Street View show
+concrete only in (a) the entrance drive from Turner Lindsey and (b) the pad
+in front of the grey house; the white house front is lawn to its porch.
+Fixed by tracing the drive as a path from the (new rural) road edge and
+padding only the grey-house front. **Rule for all future lots: pads/drives
+are traced from the satellite concrete outline per lot — never guessed as a
+rectangle across a frontage.**
+
+Detail benchmark set by these two lots (1205 + 1295) — every later lot gets
+the same checklist before it counts as done:
+- [x] Road cross-section audited (width/markings/shoulder) and rebuilt to it
+- [x] Buildings from OSM polygons, excluded from generic massing, decomposed
+- [x] Roofs: pitch, ridge direction, color/material per Street View
+- [x] Facade: window/door/shutter count + positions, dormers, porch form,
+      chimney, foundation shrubs
+- [x] Outbuildings/garage/carport/barn with doors on the correct faces
+- [x] Drive traced from satellite outline, entrance aligned to road edge,
+      mailbox/bin on the drive centerline at the road edge
+- [x] Utility poles at road-edge offset with crossarms, wires, transformers
+- [x] Trees at satellite canopy centers / pano triangulations, clear of roofs
+- [x] Vehicles only where photographed, type/color/orientation as seen
+- [x] Fences/shrubs/yard props only where visible in imagery
+- [x] Parked-camera vs Street View + top view vs satellite verified visually
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

@@ -880,10 +880,13 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         dxr, dyr = road_pts[j][0] - road_pts[k][0], road_pts[j][1] - road_pts[k][1]
         ln = math.hypot(dxr, dyr) or 1.0
         heading = math.atan2(dyr, dxr)
-        ox, oy = rx + (dyr / ln) * 7.5, ry - (dxr / ln) * 7.5
+        ox, oy = rx + (dyr / ln) * 5.0, ry - (dxr / ln) * 5.0
         oz = sampler.sample(ox, oy)
         _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=-0.4)
         _box_rot(ox, oy, oz + 8.8, 0.15, 2.4, 0.15, heading, "trim_arch", "wood_deck", 1)
+        # Transformer can on the road-facing side (seen on the pole west of 1205)
+        tx_, ty_ = ox - (dyr / ln) * 0.55, oy + (dxr / ln) * 0.55
+        _box(tx_, ty_, 0.7, 0.7, 1.1, "trim_arch", "concrete_wall", 1, base_off=7.3)
         poles.append(((ox, oy, oz + 8.8), heading))
     for (p_a, h_a), (p_b, _h_b) in zip(poles, poles[1:]):
         for end_off in (-1.0, 1.0):
@@ -1146,11 +1149,18 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     _box_rot(gx2, gy2, sampler.sample(gx2, gy2) - 0.03, 8.0, 5.0, 0.1, bang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
-    # --- Concrete drive: entrance from Turner Lindsey + pad along both fronts ---
-    for (segx, segy, srot) in ((29.0, -639.0, -0.35), (24.0, -648.0, -0.5), (16.0, -657.0, -0.65)):
-        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.04, 5.0, 9.5, 0.12, srot,
-                 "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _box_rot(-3.0, -658.5, sampler.sample(-3.0, -658.5) - 0.04, 42.0, 9.0, 0.12, wang,
+    # --- Concrete drive, traced path (NOT a guessed rectangle across the fronts) ---
+    # Satellite/Street View: concrete only in the entrance drive and the pad in
+    # front of the GREY house; the white house front is lawn to its porch.
+    # (First pass ran a 42 m pad across both fronts like a sidewalk — wrong.)
+    drive_path = [(28.0, -635.0), (24.0, -644.0), (18.0, -653.0), (10.0, -660.0), (-2.0, -663.0)]
+    for (ax_, ay_), (bx_, by_) in zip(drive_path, drive_path[1:]):
+        mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
+        seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
+        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, 4.6, 0.12,
+                 math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    _pad_cx, _pad_cy = _rp(gx_c, gy_c, wang, 0.0, 7.3)
+    _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.04, 19.0, 7.0, 0.12, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
     # --- Mailbox at the drive entrance (road edge, east side) ---
@@ -1190,8 +1200,8 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
             _add_box(tmp, wx_, wy_, 0.0, 0.8, 0.35, 0.9, "trim_roads", "asphalt_plain", M_BLACK)
         _append_transformed(detail, tmp, (cx, cy, sampler.sample(cx, cy)), rot)
 
-    _car(-14.0, -660.5, wang)
-    _truck(-3.0, -660.0, wang)
+    _car(-24.0, -661.0, wang)
+    _truck(-6.0, -662.0, wang)
 
     mesh_buffer_to_object("Lot1295_Details", detail, materials, col)
 
