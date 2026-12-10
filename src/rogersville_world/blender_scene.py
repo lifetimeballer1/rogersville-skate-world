@@ -14,6 +14,7 @@ from rogersville_world.geo import (
     RADIUS_5_MI_M,
     classify_road_tier,
     clip_polyline_to_radius,
+    clip_polyline_to_rect,
     find_bridge_segments,
     is_rural_road,
     latlon_to_meters,
@@ -51,6 +52,10 @@ COLLECTION_NAMES = [
     "03_Outer_5Mile_Instances",
     "04_Materials_And_Trim_Atlas",
 ]
+
+# Focus extent (user directive 2026-12-10): Rogersville city limits + all of
+# Turner Lindsey + connecting roads; everything else excluded.
+FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)  # xmin, xmax, ymin, ymax (project meters)
 
 
 def _merge_buffers(buffers: Iterable[MeshBuffer]) -> MeshBuffer:
@@ -245,13 +250,13 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
 
     lat0 = osm["origin"]["lat"]
     lon0 = osm["origin"]["lon"]
-    water_z = -57.0
+    water_z = -33.0  # 100 m DEM relative level (lake surface ~171 m ASL, origin 205.6 m)
 
     # Project water features for bridge crossing detection
     water_lines_m: list[list[tuple[float, float]]] = []
     for w in osm["water"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
-        for cp in clip_polyline_to_radius(pts, RADIUS_5_MI_M):
+        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
             water_lines_m.append(cp)
 
     graded_roads_for_terrain: list[tuple[list[tuple[float, float, float]], float]] = []
@@ -261,7 +266,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
 
     for r in osm["roads"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
-        for cp in clip_polyline_to_radius(pts, RADIUS_5_MI_M):
+        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
             tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), cp)
             width = road_width_for_highway(r.get("highway", ""), tier)
             # Audited cross-sections (top-view satellite checks): rural roads
@@ -317,19 +322,19 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
                         bridge_buffers.append(build_bridge_mesh(pts3d[b0:b1], deck_width=width + 0.8))
 
     # Terrain mesh
-    t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain)
+    t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=FOCUS_RECT)
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
     mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
 
-    # Wheeler Lake / Elk River water disc at z = -57.0 m
-    w_verts: list[tuple[float, float, float]] = [(0.0, 0.0, water_z)]
-    w_faces: list[tuple[int, ...]] = []
-    segs = 48
-    for i in range(segs):
-        ang = 2.0 * math.pi * i / segs
-        w_verts.append((RADIUS_5_MI_M * math.cos(ang), RADIUS_5_MI_M * math.sin(ang), water_z))
-    for i in range(segs):
-        w_faces.append((0, 1 + i, 1 + ((i + 1) % segs)))
+    # Water disc covering the focus rect at the DEM lake level
+    # Rect-exact water plane (disc overhung the terrain edge in top view).
+    # Terrain above water_z covers it; lake/river DEM below -33 floods visibly.
+    _fx0, _fx1, _fy0, _fy1 = FOCUS_RECT
+    w_verts: list[tuple[float, float, float]] = [
+        (_fx0, _fy0, water_z), (_fx1, _fy0, water_z),
+        (_fx1, _fy1, water_z), (_fx0, _fy1, water_z),
+    ]
+    w_faces: list[tuple[int, ...]] = [(0, 1, 2), (0, 2, 3)]
     w_buf = MeshBuffer(verts=w_verts, faces=w_faces, mat_indices=[6] * len(w_faces))
     mesh_buffer_to_object("Water_Wheeler_Lake", w_buf, materials, cols["00_Terrain_And_Water"])
 
@@ -580,7 +585,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
-        if math.hypot(cx, cy) > RADIUS_5_MI_M:
+        if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
             continue
         if classify_road_tier("", "yes", pts) == "tier1":
             continue
@@ -600,7 +605,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             key, base_sx, base_sy = "ranch_house", 14.0, 9.0
 
         z0 = sampler.sample(cx, cy) - 0.15
-        if z0 < -56.5:
+        if z0 < -32.5:
             continue
         buf = merged_buildings.setdefault(key, MeshBuffer())
         _append_transformed(
@@ -644,7 +649,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 continue
             for pt_idx, c in enumerate(r["coords"][::3]):
                 tx, ty = latlon_to_meters(c[0], c[1], lat0, lon0)
-                if math.hypot(tx, ty) > RADIUS_5_MI_M - 30.0:
+                if not (FOCUS_RECT[0] - 30.0 <= tx <= FOCUS_RECT[1] + 30.0 and FOCUS_RECT[2] - 30.0 <= ty <= FOCUS_RECT[3] + 30.0):
                     continue
                 cell = (int(tx // 75), int(ty // 75))
                 if cell in seen_cells:
@@ -654,7 +659,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 ox = tx + (14.0 if (pt_idx % 2 == 0) else -14.0)
                 oy = ty + (14.0 if (r_idx % 4 == 0) else -14.0)
                 oz = sampler.sample(ox, oy)
-                if oz < -56.0:
+                if oz < -32.5:
                     continue
                 t_name, t_buf, _t_mats = tree_sources[(r_idx + pt_idx) % len(tree_sources)]
                 sc = 1.4 + ((r_idx + pt_idx) % 4) * 0.25
@@ -682,10 +687,10 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     for w_idx, w in enumerate(osm.get("woods", [])):
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
-        if math.hypot(cx, cy) > RADIUS_5_MI_M:
+        if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
             continue
         cz = sampler.sample(cx, cy) - 0.5
-        if cz < -56.0:
+        if cz < -32.5:
             continue
         _append_transformed(
             canopy_buf,
@@ -699,10 +704,10 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     # Add extra lakeside hillside canopy masses around Joe Wheeler State Park / southern shore
     for hx in range(-4500, 6500, 900):
         for hy in (-4800.0, -3900.0, -5600.0):
-            if math.hypot(hx, hy) > RADIUS_5_MI_M - 100.0:
+            if not (FOCUS_RECT[0] <= hx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= hy <= FOCUS_RECT[3]):
                 continue
             hz = sampler.sample(float(hx), hy)
-            if -54.0 < hz < -10.0:
+            if -32.0 < hz < -10.0:
                 _append_transformed(
                     canopy_buf,
                     archetype_buffers["canopy_patch"],
@@ -1194,7 +1199,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # (First pass ran a 42 m pad across both fronts like a sidewalk — wrong.
     # Second correction: the entrance is on the WEST at x~-14 by the Coleman
     # bend (satellite stem + flared apron in the west pano), not the east side.)
-    drive_path = [(-14.0, -626.0), (-12.0, -638.0), (-10.0, -650.0), (-8.0, -660.0)]
+    drive_path = [(-24.0, -623.0), (-15.0, -638.0), (-2.0, -652.0), (12.0, -663.0), (18.0, -668.0)]
     for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(drive_path, drive_path[1:])):
         mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
         seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
@@ -1202,7 +1207,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
                  math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
     # Spur south from the drive to the 1535 house front pad (east side)
-    spur_path = [(-8.0, -660.0), (-7.0, -668.0), (-6.0, -676.0)]
+    spur_path = [(12.0, -664.0), (2.0, -672.0), (-6.0, -679.0)]
     for (ax_, ay_), (bx_, by_) in zip(spur_path, spur_path[1:]):
         mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
         seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
@@ -1211,11 +1216,14 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     _pad_cx, _pad_cy = _rp(gx_c, gy_c, wang, 0.0, 7.3)
     _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.04, 19.0, 7.0, 0.12, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    # Concrete pad south-east of the white house (satellite vehicle pad)
+    _box_rot(20.0, -670.0, sampler.sample(20.0, -670.0) - 0.04, 14.0, 10.0, 0.12, wang,
+             "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
     # --- Mailbox at the drive entrance (road edge, east side) ---
-    _box(-18.0, -626.0, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
-    _box(-18.0, -626.0, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
-    _box(-17.65, -626.0, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
+    _box(-28.0, -627.0, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
+    _box(-28.0, -627.0, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
+    _box(-27.65, -627.0, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
 
     # --- Post-and-rail fence along the west field edge ---
     fence_posts = []
@@ -1250,14 +1258,17 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         _append_transformed(detail, tmp, (cx, cy, sampler.sample(cx, cy)), rot)
 
     _car(-24.0, -661.0, wang)
-    _truck(-6.0, -662.0, wang)
+    _truck(-13.0, -660.0, wang)
 
     # Farm pond west along Turner Lindsey (satellite): flat water ellipse
     # with a dropped rim skirt so the edges meet the graded terrain.
     pond_c = (-150.0, -642.0)
     pond_r = (19.0, 13.0)
     pond_rot = -0.35
-    pond_z = sampler.sample(pond_c[0], pond_c[1]) + 0.25
+    pond_z = max(
+        sampler.sample(pond_c[0] + dx, pond_c[1] + dy)
+        for dx, dy in ((19.0, 0.0), (-19.0, 0.0), (0.0, 13.0), (0.0, -13.0), (13.0, 9.0), (-13.0, -9.0))
+    ) + 0.15
     _pond_base = len(detail.verts)
     detail.verts.append((pond_c[0], pond_c[1], pond_z))
     _ring_idx: list[int] = []
@@ -1271,7 +1282,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         _ring_idx.append(len(detail.verts))
         detail.verts.append((_wx, _wy, pond_z))
         _rim_idx.append(len(detail.verts))
-        detail.verts.append((_wx, _wy, pond_z - 0.5))
+        detail.verts.append((_wx, _wy, pond_z - 1.2))
     for _pi in range(20):
         _pn = (_pi + 1) % 20
         detail.faces.append((_pond_base, _ring_idx[_pi], _ring_idx[_pn]))

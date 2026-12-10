@@ -117,17 +117,22 @@ def smooth_road_profile(
     return [(pts[i][0], pts[i][1], zs[i]) for i in range(n)]
 
 
-def _build_axis_coords(radius_m: float, dense_min: float, dense_max: float) -> list[float]:
-    """Generate adaptive 1D grid coordinates: ~35m inside core, ~110m outside."""
+def _build_axis_coords(
+    lo: float,
+    hi: float,
+    dense_min: float,
+    dense_max: float,
+    fine_step: float = 35.0,
+    coarse_step: float = 110.0,
+) -> list[float]:
+    """Generate adaptive 1D grid coordinates between lo and hi (fine in core)."""
     coords: list[float] = []
-    pos = -radius_m
-    coarse_step = 110.0 if radius_m > 2000.0 else 40.0
-    fine_step = 35.0 if radius_m > 2000.0 else 25.0
-    while pos < radius_m - 1e-3:
+    pos = lo
+    while pos < hi - 1e-3:
         coords.append(pos)
         step = fine_step if dense_min <= pos <= dense_max else coarse_step
-        pos = min(radius_m, pos + step)
-    coords.append(radius_m)
+        pos = min(hi, pos + step)
+    coords.append(hi)
     return coords
 
 
@@ -155,10 +160,24 @@ def build_adaptive_terrain_grid(
     radius_m: float,
     sampler: ElevationSampler,
     graded_roads: list[tuple[list[tuple[float, float, float]], float]],
+    bounds: tuple[float, float, float, float] | None = None,
 ) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int, int]]]:
-    """Generate adaptive terrain mesh and grade vertices beneath all road corridors."""
-    xs = _build_axis_coords(radius_m, -450.0, 3450.0)
-    ys = _build_axis_coords(radius_m, -3050.0, 1750.0)
+    """Generate adaptive terrain mesh and grade vertices beneath all road corridors.
+
+    With bounds=(xmin, xmax, ymin, ymax) the mesh covers exactly that
+    rectangle at finer steps (24 m core / 80 m outside) — used for the
+    focused city-limits + Turner Lindsey extent. Without bounds it keeps
+    the legacy centered-square behavior at 35 m / 110 m.
+    """
+    if bounds is not None:
+        xmin, xmax, ymin, ymax = bounds
+        xs = _build_axis_coords(xmin, xmax, -450.0, 3450.0, 24.0, 80.0)
+        ys = _build_axis_coords(ymin, ymax, -3050.0, 1750.0, 24.0, 80.0)
+    else:
+        fine_step = 35.0 if radius_m > 2000.0 else 25.0
+        coarse_step = 110.0 if radius_m > 2000.0 else 40.0
+        xs = _build_axis_coords(-radius_m, radius_m, -450.0, 3450.0, fine_step, coarse_step)
+        ys = _build_axis_coords(-radius_m, radius_m, -3050.0, 1750.0, fine_step, coarse_step)
 
     cell_size = 200.0
     buckets: dict[tuple[int, int], list[tuple[tuple[float, float, float], tuple[float, float, float], float]]] = {}

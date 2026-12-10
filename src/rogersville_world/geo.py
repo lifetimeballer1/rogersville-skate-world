@@ -96,6 +96,63 @@ def clip_polyline_to_radius(
     return pieces
 
 
+def clip_polyline_to_rect(
+    points: list[tuple[float, float]],
+    xmin: float,
+    xmax: float,
+    ymin: float,
+    ymax: float,
+) -> list[list[tuple[float, float]]]:
+    """Clip a polyline to an axis-aligned rectangle (Liang-Barsky per segment).
+
+    Returns the inside pieces in order; used for the focused map extent
+    (city limits + Turner Lindsey corridor) instead of the 5-mile circle.
+    """
+    pieces: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+
+    def _flush() -> None:
+        nonlocal current
+        if len(current) >= 2:
+            pieces.append(current)
+        current = []
+
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        t0, t1 = 0.0, 1.0
+        ok = True
+        for p, q in ((-dx, x0 - xmin), (dx, xmax - x0), (-dy, y0 - ymin), (dy, ymax - y0)):
+            if abs(p) < 1e-12:
+                if q < 0:
+                    ok = False
+                    break
+            else:
+                r = q / p
+                if p < 0:
+                    if r > t1:
+                        ok = False
+                        break
+                    t0 = max(t0, r)
+                else:
+                    if r < t0:
+                        ok = False
+                        break
+                    t1 = min(t1, r)
+        if not ok or t0 > t1:
+            _flush()
+            continue
+        a = (x0 + dx * t0, y0 + dy * t0)
+        b = (x0 + dx * t1, y0 + dy * t1)
+        if current and math.hypot(current[-1][0] - a[0], current[-1][1] - a[1]) <= 1e-4:
+            if math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9:
+                current.append(b)
+        else:
+            _flush()
+            current = [a, b] if math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9 else []
+    _flush()
+    return pieces
+
+
 def _in_tier1_zone(x: float, y: float) -> bool:
     in_turner_corridor = -400.0 <= x <= 1400.0 and -2100.0 <= y <= 1700.0
     in_downtown_us72 = 600.0 <= x <= 3400.0 and -3000.0 <= y <= -1400.0

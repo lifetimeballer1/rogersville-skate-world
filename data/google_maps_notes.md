@@ -234,6 +234,34 @@ surfaces are green terrain in Blender vs asphalt in satellite; some generic
 Tier-1 building rotations are off for L-shaped footprints; per-street
 sidewalk presence downtown still needs Street View confirmation per block.
 
+### Smaller map + real terrain DEM (2026-12-10)
+
+User directive: shrink the world to Rogersville city limits + all of Turner
+Lindsey + connecting roads; everything else excluded.
+
+- **Focus rect** `FOCUS_RECT = (-700, 3900, -3500, 1900)` project meters
+  (~4.6 x 5.4 km): polygon clipping for roads/water (`clip_polyline_to_rect`
+  in geo.py), rect-bounded terrain mesh (24 m core / 80 m outside), rect
+  filters for Tier-2 buildings/trees/canopy. Result: `.blend` 8.8 MB ->
+  3.26 MB, GLB 38 MB -> 14.2 MB, Tier-2 buildings 3872 -> 586, roadside
+  trees 900 -> 335. Roads clipped at the rect edge end cleanly (verified in
+  full-extent top view); downtown/US-72/Turner Lindsey/Coleman all inside.
+- **Terrain DEM replaced:** the old 500 m Open-Elevation grid (34x34) made
+  the world nearly flat. New grid sampled at 100 m from public terrarium
+  elevation tiles (z12, ~31 m native pixels; origin 205.6 m ASL, relative
+  range -54..+43 m) via a pure-Python PNG decoder — same sampler schema.
+  Turner Lindsey grades re-audited on the new DEM: max jump 0.039 (limiter
+  holds), steepest sustained grade 8.1% (real rolls now visible).
+- **Water level re-based** for the new DEM: plane at relative -33 m
+  (lake surface ~171 m ASL) as a rect-exact quad (a disc overhung the
+  terrain edge in top view). Underwater skip thresholds updated -56 -> -32.5.
+- **1295 shared drive re-traced a second time** from the 20z satellite:
+  entrance flare at (-24, -623), stem curves south-east to a concrete pad
+  south-east of the white house, connector west along the fronts, spur south
+  to the 1535 pad. (Earlier west-entrance stem at x=-14 was still ~15 m too
+  far west at its south end; the east-entrance first pass was also wrong.)
+  Mailbox now at (-28, -627) by the actual entrance.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

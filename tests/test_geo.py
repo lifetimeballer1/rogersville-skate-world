@@ -2,6 +2,7 @@ from rogersville_world.geo import (
     RADIUS_5_MI_M,
     classify_road_tier,
     clip_polyline_to_radius,
+    clip_polyline_to_rect,
     find_bridge_segments,
     is_rural_road,
     is_rural_turner_lindsey,
@@ -56,3 +57,15 @@ def test_is_rural_turner_lindsey_north_only():
 def test_is_rural_road_includes_coleman():
     assert is_rural_road("Coleman Drive", [(118.0, -657.0), (0.0, -400.0)]) is True
     assert is_rural_road("Wheeler Street", [(2300.0, -2500.0), (2350.0, -2450.0)]) is False
+
+
+def test_clip_polyline_to_rect_keeps_inside_and_interpolates():
+    pieces = clip_polyline_to_rect(
+        [(-100.0, 0.0), (0.0, 0.0), (100.0, 0.0), (100.0, 550.0)],
+        -50.0, 50.0, -50.0, 50.0,
+    )
+    assert len(pieces) == 1
+    assert pieces[0][0] == (-50.0, 0.0)
+    assert pieces[0][1] == (0.0, 0.0)
+    assert pieces[0][-1] == (50.0, 0.0)
+    assert clip_polyline_to_rect([(200.0, 200.0), (300.0, 300.0)], -50.0, 50.0, -50.0, 50.0) == []
