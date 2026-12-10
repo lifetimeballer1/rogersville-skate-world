@@ -757,7 +757,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # NOTE: Principled base colors are linear; values below are linear-space
         # equivalents of the intended sRGB paint (siding beige, brown shingle,
         # grey metal, gravel) so they do not wash out under the sun/sky.
-        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
@@ -800,9 +800,10 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         ca, sa = math.cos(ang), math.sin(ang)
         return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
 
-    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx):
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx)
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     # --- Main house block: center (147.0, -712.3), 9.3 (E-W) x 11.5 (N-S), walls 3.0 m ---
@@ -1045,7 +1046,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     lot_mats = [
-        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
@@ -1089,9 +1090,10 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         ca, sa = math.cos(ang), math.sin(ang)
         return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
 
-    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx):
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx)
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _dormer(bcx, bcy, bang, lx, ly, base_z, front_mat, roof_mat):
@@ -1107,8 +1109,14 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     wz0 = sampler.sample(wx_c, wy_c) - 0.15
     _box_rot(wx_c, wy_c, wz0, 14.5, 11.6, 3.4, wang, "trim_arch", "siding_white", M_SIDING)
     _gable(wx_c, wy_c, wz0 + 3.4, 15.3, 12.4, 2.6, wang, M_RBROWN)
-    for dlx in (-3.5, 3.0):
-        _dormer(wx_c, wy_c, wang, dlx, 3.6, wz0 + 3.9, M_SIDING, M_RBROWN)
+    _dormer(wx_c, wy_c, wang, -3.5, 3.6, wz0 + 3.9, M_SIDING, M_RBROWN)
+    # Front cross-gable: two-story east section (Street View yaw205)
+    _cgx, _cgy = _rp(wx_c, wy_c, wang, 3.8, 6.9)
+    _box_rot(_cgx, _cgy, wz0, 5.5, 2.2, 4.6, wang, "trim_arch", "siding_white", M_SIDING)
+    _gable(_cgx, _cgy, wz0 + 4.6, 2.9, 6.3, 1.4, wang + math.pi / 2, M_RBROWN)
+    _gw_x, _gw_y = _rp(wx_c, wy_c, wang, 3.8, 8.06)
+    _box_rot(_gw_x, _gw_y, wz0 + 3.9, 1.0, 0.12, 1.2, wang, "trim_arch", "window_residential", M_GLASS)
+    _box_rot(_gw_x, _gw_y, wz0 + 1.15, 1.2, 0.12, 1.4, wang, "trim_arch", "window_residential", M_GLASS)
     # Full-width north porch: floor, roof slab, white columns
     pcx, pcy = _rp(wx_c, wy_c, wang, 0.0, 6.9)
     _box_rot(pcx, pcy, wz0 + 0.02, 14.9, 2.2, 0.18, wang, "trim_roads", "sidewalk_concrete", 0)
@@ -1388,7 +1396,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     lot_mats = [
-        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
@@ -1433,18 +1441,19 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         ca, sa = math.cos(ang), math.sin(ang)
         return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
 
-    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx):
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx)
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
-    def _win(cx, cy, cz, w, h, rot_z, shutters=False):
+    def _win(cx, cy, cz, w, h, rot_z, shutters=False, shutter_mat=None):
         _box_rot(cx, cy, cz, w, 0.14, h, rot_z, "trim_arch", "window_residential", M_GLASS)
         if shutters:
             for off in (-(w / 2 + 0.28), w / 2 + 0.28):
                 ca, sa = math.cos(rot_z), math.sin(rot_z)
                 _box_rot(cx + ca * off, cy + sa * off, cz, 0.35, 0.1, h, rot_z,
-                         "trim_roads", "asphalt_plain", M_BLACK)
+                         "trim_roads", "asphalt_plain", M_BLACK if shutter_mat is None else shutter_mat)
 
     def _drive_path(path_pts, width=4.4, first_w=None):
         for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
@@ -1479,7 +1488,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         _box_rot(qx, qy, s1z, 0.16, 0.16, 2.6, s1ang, "trim_arch", "wood_deck", 1)
     for wlx in (-6.0, 3.5, 6.5):
         fx, fy = _rp(s1x, s1y, s1ang, wlx, -6.52)
-        _win(fx, fy, s1z + 1.1, 1.25, 1.4, s1ang, shutters=True)
+        _win(fx, fy, s1z + 1.1, 1.25, 1.4, s1ang, shutters=True, shutter_mat=M_BRICK)
     for wlx in (-4.0, 1.0, 5.0):  # south/back face
         fx, fy = _rp(s1x, s1y, s1ang, wlx, 6.52)
         _win(fx, fy, s1z + 1.1, 1.25, 1.4, s1ang)
@@ -1506,7 +1515,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
             _add_box(tmp, wx_, wy_, 0.0, 0.65, 0.25, 0.65, "trim_roads", "asphalt_plain", M_BLACK)
         _append_transformed(detail, tmp, (cx, cy, sampler.sample(cx, cy)), rot)
 
-    _tractor(92.0, -669.0, -0.35)
+    _tractor(88.0, -670.0, -0.35)
     # Garden plot NE of the house: soil patch, bush spheres, stake posts
     _box_rot(84.0, -666.0, sampler.sample(84.0, -666.0) - 0.02, 7.0, 4.0, 0.1, 0.25,
              "trim_roads", "asphalt_plain", M_SOIL)
@@ -1515,7 +1524,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # Post-and-rail fence west of S1 yard (posts seen in pano foreground)
     fence1 = []
     for fi in range(7):
-        fx_, fy_ = 97.0, -662.0 - fi * 5.0
+        fx_, fy_ = 93.0, -662.0 - fi * 5.0
         fz_ = sampler.sample(fx_, fy_)
         _add_box(detail, fx_, fy_, fz_ - 0.05, 0.16, 0.16, 1.15, "trim_arch", "wood_deck", 1)
         fence1.append((fx_, fy_, fz_))
@@ -1529,7 +1538,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     n1ang = math.radians(85.0)
     n1z = sampler.sample(n1x, n1y) - 0.15
     _box_rot(n1x, n1y, n1z, 17.8, 21.3, 3.0, n1ang, "trim_arch", "brick_red", M_BRICK)
-    _gable(n1x, n1y, n1z + 3.0, 22.1, 18.6, 2.2, n1ang + math.pi / 2, M_RMETAL)
+    _gable(n1x, n1y, n1z + 3.0, 22.1, 18.6, 2.2, n1ang + math.pi / 2, M_RMETAL, gable_mat_idx=M_BRICK)
     # Front (south) face = local -x side (lx = -8.9): door + windows
     fx, fy = _rp(n1x, n1y, n1ang, -8.97, 2.0)
     _box_rot(fx, fy, n1z + 0.05, 0.14, 1.05, 2.15, n1ang, "trim_roads", "asphalt_plain", M_BLACK)
@@ -1628,7 +1637,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         return buf
 
     tree_jobs = [
-        ("gothic_oak", 86.0, -688.0, 0.9, (2.4, 2.4, 2.4)),     # S1 big tree behind garden
+        ("gothic_oak", 78.0, -690.0, 0.9, (2.4, 2.4, 2.4)),     # S1 big tree behind garden
         ("gothic_oak", 96.0, -698.0, 2.4, (2.2, 2.2, 2.2)),    # S1 SW corner
         ("gothic_oak", 92.0, -705.0, 4.1, (2.6, 2.6, 2.6)),    # S1 west treeline
         ("dark_cypress", 2.0, -616.0, 0.3, (1.8, 1.8, 3.0)),   # N1 tall pine west of drive
@@ -1693,7 +1702,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     lot_mats = [
-        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
@@ -1729,18 +1738,19 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         ca, sa = math.cos(ang), math.sin(ang)
         return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
 
-    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx):
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx)
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
-    def _win(cx, cy, cz, w, h, rot_z, shutters=False):
+    def _win(cx, cy, cz, w, h, rot_z, shutters=False, shutter_mat=None):
         _box_rot(cx, cy, cz, w, 0.14, h, rot_z, "trim_arch", "window_residential", M_GLASS)
         if shutters:
             for off in (-(w / 2 + 0.28), w / 2 + 0.28):
                 ca, sa = math.cos(rot_z), math.sin(rot_z)
                 _box_rot(cx + ca * off, cy + sa * off, cz, 0.35, 0.1, h, rot_z,
-                         "trim_roads", "asphalt_plain", M_BLACK)
+                         "trim_roads", "asphalt_plain", M_BLACK if shutter_mat is None else shutter_mat)
 
     def _drive_path(path_pts, width=4.2, first_w=None):
         for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
@@ -1891,7 +1901,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     lot_mats = [
-        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),

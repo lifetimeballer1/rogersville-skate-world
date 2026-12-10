@@ -309,6 +309,16 @@ New total detail faces +4,734. Installed Blender skill set now also informs
 this layer (environment-artist / prop-artist / qa-review); the benchmark
 checklist above remains the acceptance bar for later clusters.
 
+1295 white-house correction (same day, Street View re-check at yaw205):
+the east section is a two-story FRONT cross-gable (peak window, siding
+gable triangle), not a second dormer — rebuilt as a projecting gable box
+with its own N-S gable roof; single west dormer remains. Siding brightened
+(linear 0.70/0.68/0.63) to match the near-white walls in photos; gable ends
+now use siding/brick material instead of roof color (`_add_gable_roof`
+gable_mat_idx, wrappers default to siding, N1 brick). S1 shutters are
+brick-red per its pano; its fence shifted to x=93, tractor to (88, -670),
+big tree to (78, -690), all from pano bearing triangulation.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

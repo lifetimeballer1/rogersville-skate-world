@@ -60,6 +60,7 @@ def _add_gable_roof(
     atlas_name: str,
     tile_id: str,
     mat_idx: int,
+    gable_mat_idx: int | None = None,
 ) -> None:
     hx, hy = sx * 0.5, sy * 0.5
     base = len(buf.verts)
@@ -82,12 +83,13 @@ def _add_gable_roof(
     buf.faces.append((base + 2, base + 3, base + 4, base + 5))
     buf.uvs.append(quad_uv)
     buf.mat_indices.append(mat_idx)
+    _gable_mat = mat_idx if gable_mat_idx is None else gable_mat_idx
     buf.faces.append((base + 3, base + 0, base + 4))
     buf.uvs.append(tri_uv)
-    buf.mat_indices.append(mat_idx)
+    buf.mat_indices.append(_gable_mat)
     buf.faces.append((base + 1, base + 2, base + 5))
     buf.uvs.append(tri_uv)
-    buf.mat_indices.append(mat_idx)
+    buf.mat_indices.append(_gable_mat)
 
 
 def build_skate_handrail(
