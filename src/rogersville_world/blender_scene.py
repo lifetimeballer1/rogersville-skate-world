@@ -685,6 +685,197 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     }
 
 
+def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
+    """Detail pass for 1205 Turner Lindsey Rd from Google Maps / Street View recon.
+
+    See data/google_maps_notes.md (2026-12-10 section) for the surveyed inventory:
+    gravel driveway, mailbox, trash bin, yard pine + west oaks, utility poles with
+    overhead lines, garage doors + porch on the house north face, open carport,
+    south-yard log shed, parked vehicles, and neighbor driveway strips. All lot
+    objects are named Lot1205_* and removed/rebuilt idempotently; placement is
+    approximate from Street View + OSM footprints, to be corrected in review.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("Lot1205_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _box(cx, cy, sx, sy, sz, atlas, tile, mat_idx, base_off=-0.05):
+        _add_box(detail, cx, cy, sampler.sample(cx, cy) + base_off, sx, sy, sz, atlas, tile, mat_idx)
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    # --- House front detail (main OSM footprint at 148.5, -707.7, 23.1 x 33.9, ang 75.8 deg) ---
+    hx, hy = 148.5, -707.7
+    hang = math.radians(75.8)
+    hcz = sampler.sample(hx, hy) - 0.15
+    nrm = (math.cos(hang), math.sin(hang))          # local +x: north-facing side
+    fac = (math.sin(hang), -math.cos(hang))         # along the north facade, eastward
+    face_c = (hx + nrm[0] * 23.1 / 2, hy + nrm[1] * 23.1 / 2)
+
+    def _fac_point(along, out):
+        return (face_c[0] + fac[0] * along + nrm[0] * out,
+                face_c[1] + fac[1] * along + nrm[1] * out)
+
+    # Two white garage doors on the east half of the north facade
+    for along in (5.5, 9.5):
+        gx, gy = _fac_point(along, 0.06)
+        _box_rot(gx, gy, hcz + 0.05, 0.18, 2.7, 2.3, hang, "trim_arch", "siding_white", 1)
+    # Front door (west portion) + step
+    dx_, dy_ = _fac_point(-8.0, 0.06)
+    _box_rot(dx_, dy_, hcz + 0.05, 0.16, 1.0, 2.1, hang, "trim_roads", "asphalt_plain", 0)
+    sx_, sy_ = _fac_point(-8.0, 0.9)
+    _box_rot(sx_, sy_, hcz, 1.8, 1.6, 0.18, hang, "trim_roads", "sidewalk_concrete", 0)
+    # Covered porch over the front door: floor, roof slab, red-brick posts
+    px_, py_ = _fac_point(-8.0, 1.1)
+    _box_rot(px_, py_, hcz, 2.2, 7.0, 0.15, hang, "trim_roads", "sidewalk_concrete", 0)
+    _box_rot(px_, py_, hcz + 2.7, 2.6, 7.4, 0.15, hang, "trim_arch", "roof_shingle", 1)
+    for along in (-11.2, -4.8):
+        qx, qy = _fac_point(along, 2.1)
+        _box_rot(qx, qy, hcz, 0.18, 0.18, 2.7, hang, "trim_arch", "brick_red", 1)
+
+    # --- Open carport between shed (137.2, -695.7) and house ---
+    _box(142.0, -699.0, 7.0, 5.0, 0.15, "trim_arch", "roof_metal", 1, base_off=2.8)
+    for (cpx, cpy) in ((139.0, -701.0), (145.0, -701.0), (139.0, -697.0), (145.0, -697.0)):
+        _box(cpx, cpy, 0.18, 0.18, 2.8, "trim_arch", "wood_deck", 1, base_off=-0.05)
+    _box(141.0, -699.5, 2.2, 1.2, 1.0, "trim_roads", "asphalt_plain", 0)
+    _box(144.0, -698.0, 1.4, 1.0, 0.8, "trim_arch", "wood_deck", 1)
+
+    # --- Gravel driveway: entrance strips (road -> pad) + parking pad before garage ---
+    for (segx, segy) in ((162.0, -674.0), (161.0, -682.0), (160.0, -690.0)):
+        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.04, 5.5, 8.5, 0.12, 0.12,
+                 "trim_roads", "sidewalk_concrete", 0)
+    _box_rot(160.0, -691.0, sampler.sample(160.0, -691.0) - 0.04, 13.0, 16.0, 0.12, hang,
+             "trim_roads", "sidewalk_concrete", 0)
+    # Neighbor driveway strips (west 112.1,-683.8 and east 217.1,-716.4)
+    for (segx, segy) in ((112.0, -674.0), (112.0, -666.0), (216.0, -709.0), (215.0, -702.0)):
+        _box(segx, segy, 4.0, 8.0, 0.12, "trim_roads", "sidewalk_concrete", 0, base_off=-0.04)
+
+    # --- Mailbox + trash bin at the road edge by the drive entrance ---
+    _box(154.0, -676.0, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
+    _box(154.0, -676.0, 0.55, 0.28, 0.30, "trim_roads", "asphalt_plain", 0, base_off=1.0)
+    _box(154.0, -676.0, 0.58, 0.30, 0.08, "trim_roads", "asphalt_plain", 0, base_off=1.28)
+    _box(160.0, -674.0, 0.60, 0.65, 1.05, "trim_arch", "concrete_wall", 1)
+    _box(160.0, -674.0, 0.68, 0.73, 0.08, "trim_roads", "asphalt_plain", 0, base_off=1.03)
+
+    # --- Utility poles + crossarms + overhead wires along Turner Lindsey Rd ---
+    road_pts = []
+    for r in osm["roads"]:
+        if "turner lindsey" in (r.get("name") or "").lower():
+            road_pts.extend(latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"])
+    road_pts = sorted({(round(x), round(y)) for x, y in road_pts if -80 <= x <= 320 and -780 <= y <= -600})
+    poles: list[tuple[tuple[float, float, float], float]] = []
+    for i, (rx, ry) in enumerate(road_pts):
+        if poles and math.hypot(rx - poles[-1][0][0], ry - poles[-1][0][1]) < 38.0:
+            continue
+        j = min(i + 1, len(road_pts) - 1)
+        k = max(i - 1, 0)
+        dxr, dyr = road_pts[j][0] - road_pts[k][0], road_pts[j][1] - road_pts[k][1]
+        ln = math.hypot(dxr, dyr) or 1.0
+        heading = math.atan2(dyr, dxr)
+        # South-side offset: heading-east -> (dy,-dx) points south
+        ox, oy = rx + (dyr / ln) * 7.5, ry - (dxr / ln) * 7.5
+        oz = sampler.sample(ox, oy)
+        _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=-0.4)
+        _box_rot(ox, oy, oz + 8.8, 0.15, 2.4, 0.15, heading, "trim_arch", "wood_deck", 1)
+        poles.append(((ox, oy, oz + 8.8), heading))
+    for (p_a, h_a), (p_b, _h_b) in zip(poles, poles[1:]):
+        for end_off in (-1.0, 1.0):
+            ca = (p_a[0] - math.sin(h_a) * end_off, p_a[1] + math.cos(h_a) * end_off, p_a[2])
+            cb = (p_b[0] - math.sin(h_a) * end_off, p_b[1] + math.cos(h_a) * end_off, p_b[2])
+            _beam(ca, cb, 0.06, "trim_roads", "asphalt_plain", 0)
+
+    # --- South-yard log/lumber shed + log stacks (satellite: ~(150, -759)) ---
+    _box(150.0, -759.0, 9.0, 5.5, 0.15, "trim_arch", "roof_metal", 1, base_off=3.1)
+    for (cpx, cpy) in ((146.0, -761.5), (154.0, -761.5), (146.0, -756.5), (154.0, -756.5)):
+        _box(cpx, cpy, 0.2, 0.2, 3.1, "trim_arch", "wood_deck", 1)
+    for lvl in range(3):
+        _box(150.0, -759.0, 5.5 - lvl * 0.7, 0.9, 0.35, "trim_arch", "wood_deck", 1, base_off=0.1 + lvl * 0.37)
+    _box(147.5, -756.0, 1.6, 1.2, 0.9, "trim_arch", "wood_deck", 1)
+
+    # --- Parked vehicles in the south-east side yard (white SUV + hatchback) ---
+    def _car(cx, cy, rot):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.35, 4.4, 1.8, 0.6, "trim_arch", "siding_white", 1)
+        _add_box(tmp, -0.2, 0.0, 0.95, 2.2, 1.6, 0.55, "trim_roads", "asphalt_plain", 0)
+        for (wx, wy) in ((1.5, 0.85), (-1.5, 0.85), (1.5, -0.85), (-1.5, -0.85)):
+            _add_box(tmp, wx, wy, 0.0, 0.7, 0.3, 0.7, "trim_roads", "asphalt_plain", 0)
+        _append_transformed(detail, tmp, (cx, cy, sampler.sample(cx, cy)), rot)
+
+    _car(163.0, -748.0, 0.35)
+    _car(171.0, -756.0, -0.15)
+
+    mesh_buffer_to_object("Lot1205_Details", detail, materials, col)
+
+    # --- Yard trees merged per prototype (pine = tall cypress, oaks = gothic_oak) ---
+    def _src_buffer(t_obj):
+        src_mesh = t_obj.data
+        buf = MeshBuffer(
+            verts=[tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
+    tree_jobs = [
+        ("dark_cypress", 141.0, -684.0, 0.4, (1.7, 1.7, 2.8)),   # front-yard pine
+        ("dark_cypress", 224.0, -710.0, 1.2, (1.8, 1.8, 2.2)),   # east neighbor
+        ("gothic_oak", 118.0, -694.0, 0.7, (2.0, 2.0, 2.0)),     # west oaks behind shed
+        ("gothic_oak", 123.0, -714.0, 2.1, (2.5, 2.5, 2.5)),
+        ("gothic_oak", 112.0, -722.0, 4.0, (1.9, 1.9, 1.9)),
+        ("gothic_oak", 129.0, -703.0, 1.5, (1.8, 1.8, 1.8)),     # behind carport
+        ("gothic_oak", 172.0, -700.0, 5.2, (1.6, 1.6, 1.6)),     # east of house
+        ("gothic_oak", 104.0, -690.0, 2.8, (2.2, 2.2, 2.2)),     # west neighbor
+    ]
+    merged_trees: dict[str, MeshBuffer] = {}
+    tree_mats: dict[str, list] = {}
+    src_cache: dict[str, MeshBuffer] = {}
+    placed_trees = 0
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        t_obj = bpy.data.objects.get(proto_name)
+        if t_obj is None or t_obj.type != "MESH":
+            continue
+        if proto_name not in src_cache:
+            src_cache[proto_name] = _src_buffer(t_obj)
+            tree_mats[proto_name] = list(t_obj.data.materials)
+        _append_transformed(
+            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
+            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
+        )
+        placed_trees += 1
+    for proto_name, t_buf in merged_trees.items():
+        if t_buf.faces:
+            mesh_buffer_to_object(f"Lot1205_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+
+    return {"lot_detail_faces": len(detail.faces), "lot_trees": placed_trees, "utility_poles": len(poles)}
+
+
 def purge_orphan_data() -> int:
     """Remove zero-user materials/images/meshes (e.g. leftover tree-asset materials).
 
