@@ -262,6 +262,31 @@ Lindsey + connecting roads; everything else excluded.
   far west at its south end; the east-entrance first pass was also wrong.)
   Mailbox now at (-28, -627) by the actual entrance.
 
+### Turner Lindsey east cluster, chainage 800-950 m (2026-12-10)
+
+Full TL frontage inventory (chainage from the Lee St south terminus):
+hero lots now cover chainage ~800-1180 m; remaining generic fronting
+buildings are chainage 0-800 m (18, toward Lee St) and 3021-3900 m
+(11, north settlement). Built this pass, nearest-first east of 1205:
+
+- **(217.1, -716.4) south**, 20.3 x 10.0 m, axis 169 deg: light siding,
+  brown roof, shuttered windows on the NE (road) face, brick chimney,
+  dirt drive from the TL south edge (224, -695), mailbox at the entrance.
+- **(322.7, -753.2) south**, 24.0 x 10.9 m, axis 172 deg: light siding,
+  near-black roof (satellite), front door/windows on the NE face, and the
+  satellite-visible **U-shaped dirt drive** looping its east side from
+  Turner Lindsey (329, -728) south to (325, -795) with a front pad.
+- **(316.5, -779.6) south**, 13.4 x 10.6 m, axis -91 deg: house behind the
+  (323) house, east-facing front (local +y) toward a spur off the U-drive.
+- **(361.0, -683.6) north**, 27.8 x 16.0 m, axis -14 deg (satellite label
+  1078): large white house, grey metal roof, chimney, south front with
+  door + 4 shuttered windows, drive from the TL north edge (362, -732)
+  north along its east side to a front pad.
+This stretch is dense woods — Street View panos at (276, -708) show canopy
+and road, not facades, so facade detail is polygon + satellite only and
+trees are placed at satellite canopy positions (approx). Camera parked at
+(276, -708) aimed at the (323) house.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

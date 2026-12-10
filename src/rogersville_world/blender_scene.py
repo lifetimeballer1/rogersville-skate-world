@@ -446,7 +446,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         if any(math.hypot(cx - lx, cy - ly) < 4.0
                for lx, ly in ((148.5, -707.7), (137.2, -695.7), (144.8, -775.8),
                               (13.1, -666.7), (-19.9, -664.7), (-12.4, -684.6),
-                              (112.1, -683.8), (15.8, -569.1), (83.7, -574.8))):
+                              (112.1, -683.8), (15.8, -569.1), (83.7, -574.8),
+                              (217.1, -716.4), (322.7, -753.2), (316.5, -779.6), (361.0, -683.6))):
             continue
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
@@ -1664,6 +1665,211 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         "infill_detail_faces": len(detail.faces),
         "infill_trees": placed_trees,
         "infill_shrubs": len(shrub_pts),
+    }
+
+def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
+    """First Turner Lindsey cluster east of 1205 (chainage ~800-950 m).
+
+    Four OSM buildings front Turner Lindsey between the 1205 hero lot and the
+    next houses east (inventory in data/google_maps_notes.md):
+    - (217.1, -716.4) south side, 20.3 x 10.0 m, axis 169 deg: light siding,
+      brown roof, shuttered front windows facing the road (NE face).
+    - (322.7, -753.2) south side, 24.0 x 10.9 m, axis 172 deg: light siding,
+      dark roof (satellite), with the U-shaped dirt drive looping its east
+      side from Turner Lindsey (satellite 19z trace).
+    - (316.5, -779.6) south side behind (323, -753), 13.4 x 10.6 m, axis -91 deg:
+      light siding, brown roof, east-facing front toward the shared U-drive spur.
+    - (361.0, -683.6) north side, 27.8 x 16.0 m, axis -14 deg: large white
+      house (satellite label 1078), dark grey roof, south front facing the road.
+    This stretch is heavily wooded: Street View panos along the road
+    (6Hf6fSmlAo39zGjfmPDqRw at ~(276, -708)) show canopy, not facades, so
+    facade detail follows the polygons + satellite roofs; trees are placed at
+    satellite canopy positions (approx). All four footprints are excluded
+    from Tier 1 massing. Idempotent via LotTlEast_* prefix.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    lot_mats = [
+        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
+        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
+        _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
+        _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
+        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
+    ]
+    materials = base_materials + lot_mats
+    M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+
+    _osm, _, sampler = _load_project_data(project_root)
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotTlEast_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+    shrub_pts: list[tuple[float, float, float]] = []
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _box(cx, cy, sx, sy, sz, atlas, tile, mat_idx, base_off=-0.05):
+        _add_box(detail, cx, cy, sampler.sample(cx, cy) + base_off, sx, sy, sz, atlas, tile, mat_idx)
+
+    def _rp(cx, cy, ang, lx, ly):
+        ca, sa = math.cos(ang), math.sin(ang)
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
+
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx):
+        tmp = MeshBuffer()
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
+
+    def _win(cx, cy, cz, w, h, rot_z, shutters=False):
+        _box_rot(cx, cy, cz, w, 0.14, h, rot_z, "trim_arch", "window_residential", M_GLASS)
+        if shutters:
+            for off in (-(w / 2 + 0.28), w / 2 + 0.28):
+                ca, sa = math.cos(rot_z), math.sin(rot_z)
+                _box_rot(cx + ca * off, cy + sa * off, cz, 0.35, 0.1, h, rot_z,
+                         "trim_roads", "asphalt_plain", M_BLACK)
+
+    def _drive_path(path_pts, width=4.2, first_w=None):
+        for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
+            mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
+            seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
+            seg_w = first_w if (seg_i == 0 and first_w) else width
+            _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
+                     math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+
+    def _mailbox(mx, my):
+        _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
+        _box(mx, my, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
+        _box(mx + 0.35, my, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
+
+    def _house(cx, cy, sx, sy, ang_deg, roof_mat, front_sign, door_lx, win_lxs,
+               wall_h=3.1, chimney_lx=None, shrubs_at=()):
+        ang = math.radians(ang_deg)
+        cz = sampler.sample(cx, cy) - 0.15
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", M_SIDING)
+        _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, 2.3, ang, roof_mat)
+        fly = front_sign * sy / 2
+        fx, fy = _rp(cx, cy, ang, door_lx, fly + front_sign * 0.07)
+        _box_rot(fx, fy, cz + 0.05, 1.05, 0.14, 2.15, ang, "trim_roads", "asphalt_plain", M_BLACK)
+        for wlx in win_lxs:
+            fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
+            _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, shutters=True)
+        if chimney_lx is not None:
+            chx, chy = _rp(cx, cy, ang, chimney_lx, 0.0)
+            _box_rot(chx, chy, cz + wall_h + 1.1, 0.85, 0.85, 2.0, ang, "trim_arch", "brick_red", M_BRICK)
+        for slx in shrubs_at:
+            shrub_pts.append((*_rp(cx, cy, ang, slx, fly + front_sign * 1.1), 0.85))
+        return cz
+
+    # --- (217, -716) south house: front = local -y (NNE, road side) ---
+    _house(217.1, -716.4, 20.3, 10.0, 169.0, M_RBROWN, -1, -2.0, (-6.0, 3.0, 6.5),
+           chimney_lx=4.0, shrubs_at=(-4.0, 5.0))
+    _drive_path([(224.0, -695.0), (220.0, -705.0), (216.0, -712.0)], width=4.0, first_w=6.5)
+    _mailbox(222.0, -697.0)
+
+    # --- (323, -753) south house + U-drive loop on its east side ---
+    _house(322.7, -753.2, 24.0, 10.9, 172.0, M_BLACK, -1, 4.0, (-7.0, -3.0, 0.0),
+           shrubs_at=(-5.0, 1.0))
+    _drive_path([(329.0, -728.0), (338.0, -745.0), (340.0, -765.0), (335.0, -785.0), (325.0, -795.0)],
+                width=4.2, first_w=7.0)
+    _box_rot(318.0, -746.0, sampler.sample(318.0, -746.0) - 0.04, 10.0, 5.0, 0.12,
+             math.radians(172.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    _mailbox(326.0, -730.0)
+
+    # --- (316, -780) house behind it: front = local +y (east, toward spur) ---
+    _house(316.5, -779.6, 13.4, 10.6, -91.0, M_RBROWN, +1, -2.0, (-5.0, 3.0),
+           shrubs_at=(-3.0, 2.0))
+    _drive_path([(325.0, -795.0), (323.0, -786.0), (322.0, -781.0)], width=3.6)
+
+    # --- (361, -684) north house: front = local -y (south, road side) ---
+    _house(361.0, -683.6, 27.8, 16.0, -14.0, M_RMETAL, -1, -6.0, (-10.0, -2.0, 5.0, 9.0),
+           wall_h=3.3, chimney_lx=8.0, shrubs_at=(-8.0, 3.0))
+    _drive_path([(362.0, -732.0), (368.0, -712.0), (366.0, -695.0)], width=4.4, first_w=7.0)
+    _box_rot(359.0, -693.0, sampler.sample(359.0, -693.0) - 0.04, 16.0, 5.0, 0.12,
+             math.radians(-14.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    _mailbox(365.0, -734.0)
+
+    mesh_buffer_to_object("LotTlEast_Details", detail, materials, col)
+
+    # --- Foundation shrubs (spheres) ---
+    shrub_mat = _make_solid_material("Mat_Lot_Shrub", (0.05, 0.12, 0.04, 1.0), 0.95)
+    for si, (shx, shy, sr) in enumerate(shrub_pts):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=10, ring_count=7, radius=sr,
+            location=(shx, shy, sampler.sample(shx, shy) + sr * 0.55),
+        )
+        sobj = bpy.context.active_object
+        sobj.name = f"LotTlEast_Shrub_{si}"
+        sobj.scale = (1.0, 1.0, 0.72)
+        sobj.data.materials.append(shrub_mat)
+        for c in list(sobj.users_collection):
+            c.objects.unlink(sobj)
+        col.objects.link(sobj)
+
+    # --- Woods trees around the four houses (satellite canopy, approx) ---
+    def _src_buffer(t_obj):
+        src_mesh = t_obj.data
+        buf = MeshBuffer(
+            verts=[tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
+    tree_jobs = [
+        ("gothic_oak", 205.0, -728.0, 0.7, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 232.0, -725.0, 2.9, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 228.0, -722.0, 1.4, (1.6, 1.6, 2.2)),
+        ("gothic_oak", 305.0, -745.0, 4.2, (2.4, 2.4, 2.4)),
+        ("gothic_oak", 342.0, -760.0, 1.9, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 315.0, -770.0, 5.3, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 305.0, -790.0, 2.6, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 348.0, -672.0, 3.8, (2.4, 2.4, 2.4)),
+        ("gothic_oak", 378.0, -690.0, 0.9, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 355.0, -660.0, 2.2, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 370.0, -700.0, 4.7, (1.6, 1.6, 2.4)),
+    ]
+    merged_trees: dict[str, MeshBuffer] = {}
+    tree_mats: dict[str, list] = {}
+    src_cache: dict[str, MeshBuffer] = {}
+    placed_trees = 0
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        t_obj = bpy.data.objects.get(proto_name)
+        if t_obj is None or t_obj.type != "MESH":
+            continue
+        if proto_name not in src_cache:
+            src_cache[proto_name] = _src_buffer(t_obj)
+            tree_mats[proto_name] = list(t_obj.data.materials)
+        _append_transformed(
+            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
+            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
+        )
+        placed_trees += 1
+    for proto_name, t_buf in merged_trees.items():
+        if t_buf.faces:
+            mesh_buffer_to_object(f"LotTlEast_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+
+    return {
+        "tleast_detail_faces": len(detail.faces),
+        "tleast_trees": placed_trees,
+        "tleast_shrubs": len(shrub_pts),
+        "tleast_houses": 4,
     }
 
 def purge_orphan_data() -> int:
