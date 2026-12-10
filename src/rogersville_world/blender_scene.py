@@ -1139,12 +1139,31 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     bx_c, by_c = -12.4, -684.6
     bang = math.radians(-60.3)
     bz0 = sampler.sample(bx_c, by_c) - 0.15
-    _box_rot(bx_c, by_c, bz0, 18.5, 9.5, 3.8, bang, "trim_arch", "siding_gray", 1)
+    _box_rot(bx_c, by_c, bz0, 18.5, 9.5, 3.8, bang, "trim_arch", "siding_white", M_SIDING)
     _gable(bx_c, by_c, bz0 + 3.8, 19.3, 10.3, 2.6, bang, M_RMETAL)
     fx, fy = _rp(bx_c, by_c, bang, 0.0, 4.81)
     _box_rot(fx, fy, bz0 + 0.1, 3.2, 0.14, 2.8, bang, "trim_roads", "asphalt_plain", M_BLACK)
     fx, fy = _rp(bx_c, by_c, bang, 0.0, 4.81)
     _box_rot(fx, fy, bz0 + 3.0, 1.2, 0.12, 1.0, bang, "trim_arch", "window_residential", M_GLASS)
+    # 1535 house facade on the east long side (faces the shared drive):
+    # windows flanking the big door, entry door + porch at the north portion,
+    # windows on the west long side and the south gable end.
+    for wlx in (-6.5, 6.0):
+        fx, fy = _rp(bx_c, by_c, bang, wlx, 4.81)
+        _box_rot(fx, fy, bz0 + 1.25, 1.25, 0.12, 1.35, bang, "trim_arch", "window_residential", M_GLASS)
+    fx, fy = _rp(bx_c, by_c, bang, -6.5, 4.84)
+    _box_rot(fx, fy, bz0 + 0.05, 1.0, 0.14, 2.1, bang, "trim_roads", "asphalt_plain", M_BLACK)
+    px_, py_ = _rp(bx_c, by_c, bang, -6.5, 5.9)
+    _box_rot(px_, py_, bz0 + 0.02, 2.6, 2.2, 0.16, bang, "trim_roads", "sidewalk_concrete", 0)
+    _box_rot(px_, py_, bz0 + 2.55, 3.0, 2.6, 0.12, bang, "trim_arch", "roof_metal", M_RMETAL)
+    for poff in (-1.1, 1.1):
+        qx, qy = _rp(bx_c, by_c, bang, -6.5 + poff, 6.8)
+        _box_rot(qx, qy, bz0, 0.16, 0.16, 2.55, bang, "trim_arch", "wood_deck", 1)
+    for wlx in (-4.0, 3.0):
+        fx, fy = _rp(bx_c, by_c, bang, wlx, -4.81)
+        _box_rot(fx, fy, bz0 + 1.25, 1.25, 0.12, 1.35, bang, "trim_arch", "window_residential", M_GLASS)
+    fx, fy = _rp(bx_c, by_c, bang, -9.31, 0.0)
+    _box_rot(fx, fy, bz0 + 1.25, 0.12, 1.25, 1.35, bang, "trim_arch", "window_residential", M_GLASS)
     gx2, gy2 = _rp(bx_c, by_c, bang, 0.0, 7.5)
     _box_rot(gx2, gy2, sampler.sample(gx2, gy2) - 0.03, 8.0, 5.0, 0.1, bang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
@@ -1152,21 +1171,31 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # --- Concrete drive, traced path (NOT a guessed rectangle across the fronts) ---
     # Satellite/Street View: concrete only in the entrance drive and the pad in
     # front of the GREY house; the white house front is lawn to its porch.
-    # (First pass ran a 42 m pad across both fronts like a sidewalk — wrong.)
-    drive_path = [(28.0, -635.0), (24.0, -644.0), (18.0, -653.0), (10.0, -660.0), (-2.0, -663.0)]
-    for (ax_, ay_), (bx_, by_) in zip(drive_path, drive_path[1:]):
+    # (First pass ran a 42 m pad across both fronts like a sidewalk — wrong.
+    # Second correction: the entrance is on the WEST at x~-14 by the Coleman
+    # bend (satellite stem + flared apron in the west pano), not the east side.)
+    drive_path = [(-14.0, -623.0), (-12.0, -638.0), (-10.0, -650.0), (-8.0, -660.0)]
+    for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(drive_path, drive_path[1:])):
         mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
         seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, 4.6, 0.12,
+        seg_w = 7.5 if seg_i == 0 else 4.6  # flared apron at the road entrance
+        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
+                 math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    # Spur south from the drive to the 1535 house front pad (east side)
+    spur_path = [(-8.0, -660.0), (-7.0, -668.0), (-6.0, -676.0)]
+    for (ax_, ay_), (bx_, by_) in zip(spur_path, spur_path[1:]):
+        mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
+        seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
+        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, 4.0, 0.12,
                  math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
     _pad_cx, _pad_cy = _rp(gx_c, gy_c, wang, 0.0, 7.3)
     _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.04, 19.0, 7.0, 0.12, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
     # --- Mailbox at the drive entrance (road edge, east side) ---
-    _box(33.0, -637.0, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
-    _box(33.0, -637.0, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
-    _box(33.35, -637.0, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
+    _box(-18.0, -626.0, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
+    _box(-18.0, -626.0, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
+    _box(-17.65, -626.0, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
 
     # --- Post-and-rail fence along the west field edge ---
     fence_posts = []
@@ -1242,7 +1271,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     tree_jobs = [
         ("gothic_oak", 0.0, -670.0, 1.0, (2.2, 2.2, 2.2)),     # big oak between the houses
         ("gothic_oak", 25.0, -683.0, 2.2, (2.0, 2.0, 2.0)),    # SE of the white house
-        ("gothic_oak", -38.0, -672.0, 0.5, (2.4, 2.4, 2.4)),   # west of the grey house
+        ("gothic_oak", -34.0, -642.0, 0.5, (2.6, 2.6, 2.6)),   # big NW-corner oak (west panos)
         ("gothic_oak", -48.0, -692.0, 3.1, (2.2, 2.2, 2.2)),   # west treeline
         ("gothic_oak", -58.0, -668.0, 1.7, (2.6, 2.6, 2.6)),   # far west treeline
     ]

@@ -112,6 +112,28 @@ the same checklist before it counts as done:
 - [x] Fences/shrubs/yard props only where visible in imagery
 - [x] Parked-camera vs Street View + top view vs satellite verified visually
 
+### 1535 Turner Lindsey Rd — the long building SW of 1295 (2026-12-10)
+
+- Pin 34.8421145, -87.3196519 → meters (-13.3, -684.7), exactly the long
+  OSM polygon (-12.4, -684.6; 18.5 x 9.5 m, axis -60.3 deg) previously modeled
+  as a barn in the 1295 pass. User identifies it as the house beside 1295, so
+  it is now treated as **the 1535 house**: light siding walls, grey metal roof
+  (satellite), residential east facade facing the shared drive — entry door +
+  small porch at the north portion, windows flanking the existing big door
+  (kept as its garage-style door), west-side windows, south gable window.
+  Its east facade is never visible from Turner Lindsey (behind the grey house
+  and oaks), so facade detailing follows the polygon + satellite only.
+- **Drive correction #2:** the shared concrete drive actually enters Turner
+  Lindsey on the WEST at ~( -14, -623) by the Coleman bend — satellite stem
+  heading north from the houses and the flared apron in the west pano
+  (`SbyEacTEeT2dMuMOjQmgYQ`, yaw 150) — not the east entrance modeled in the
+  1295 first pass. Drive re-traced: flared apron + stem south past the east
+  side of 1535 to the grey-house pad, plus a spur to the 1535 front pad.
+  Mailbox moved to the west entrance (-18, -626). The big NW-corner oak in
+  both west panos sits at ~(-34, -642) (moved from (-38, -672)).
+- Camera parked at the drive entrance (-14, -623) looking south down the
+  drive (matches the 1535 place-panel photo composition).
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks
