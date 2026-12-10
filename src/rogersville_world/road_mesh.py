@@ -146,19 +146,25 @@ def build_tier2_road_mesh(
     road_width: float,
     shoulder_width: float = 1.5,
     skirt_drop: float = 0.8,
+    center_tile: str | None = None,
+    shoulder_tile: str = "curb_concrete",
 ) -> MeshBuffer:
-    """Build smooth skateable Tier 2 outer road ribbon with graded shoulders and skirt."""
+    """Build smooth skateable Tier 2 outer road ribbon with graded shoulders and skirt.
+
+    center_tile/shoulder_tile override the default dashed-yellow centerline and
+    concrete shoulders (e.g. rural roads: double-yellow solid + asphalt edge).
+    """
     hw = road_width * 0.5
     shw = hw + shoulder_width
     skirt = shw + 1.5
-    road_tile = "asphalt_double_yellow" if road_width >= 10.0 else "asphalt_dashed_yellow"
+    road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 10.0 else "asphalt_dashed_yellow")
 
     strip_meta = [
-        ("trim_roads", "curb_concrete", 0),   # left skirt
-        ("trim_roads", "curb_concrete", 0),   # left shoulder
+        ("trim_roads", shoulder_tile, 0),   # left skirt
+        ("trim_roads", shoulder_tile, 0),   # left shoulder
         ("trim_roads", road_tile, 0),         # carriageway (mat_index 0)
-        ("trim_roads", "curb_concrete", 0),   # right shoulder
-        ("trim_roads", "curb_concrete", 0),   # right skirt
+        ("trim_roads", shoulder_tile, 0),   # right shoulder
+        ("trim_roads", shoulder_tile, 0),   # right skirt
     ]
 
     def _profile(i: int, n: int):

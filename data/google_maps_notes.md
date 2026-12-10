@@ -39,6 +39,52 @@ Provenance for the Tier 1 hero placements in `build_stage_tier1_landmarks`
 - Not yet modeled at this lot: gravel driveway, mailbox, trash bin, yard trees,
   carport/shed detailing, utility poles/lines, porch/garage-door detail.
 
+### 1205 revision (2026-12-10, second pass)
+
+Close Street View (west-road pano `AGe2KHy_unnuk2CHUiK76w`, yaw 140/180) plus the
+20z satellite corrected the first-pass interpretation:
+- The west polygon (127.5..147.0, -704.3..-687.1) is a **detached garage**, not a
+  shed: 2 white doors on the WNW gable end, grey metal roof, side door + windows
+  on the south wall. A white pickup parks west of the doors; the big pine is
+  further west at ~(128, -682), not at (141, -684).
+- The main house polygon decomposes into a main block (147.0, -712.3; 9.3 x 11.5 m,
+  brown roof ridge N-S, brick chimney) + north wing (152.4, -701.7; 13.1 x 9.4 m,
+  long axis 76.3 deg, brown roof). Entry door + shuttered windows on the north
+  face; round foundation shrubs (entry, east wall, south wall).
+- South polygon (134.0..152.6, -781.1..-766.4) is a barn/outbuilding; log piles
+  sit in its north yard ~(142-148, -762). Vehicles (satellite) park SE of the
+  house ~(163..171, -748..-756) on a dirt patch.
+- Google Earth web was attempted for dimensions but stays behind a promo modal
+  in this browser; dimensions above are from the OSM traced footprint polygons
+  cross-checked against Maps satellite at 20z (wing/garage roof orientation and
+  spacing agree) and Street View close-ups for facade detail.
+
+### 1295 Turner Lindsey Rd — cluster start (2026-12-10)
+
+- Pin 34.8422732, -87.3193551 → meters (13.8, -667.2), z ≈ -18.9. ~38 m south
+  of the Turner Lindsey centerline near the Coleman Dr bend (Coleman meets
+  Turner Lindsey at ~(118, -657)). Street View pano `klWRNsILAXg32G7ka4hhuQ`
+  at 34.8426129, -87.3192203 → (26.1, -629.6); Blender Camera parked there.
+- Buildings (OSM polygons): white house at the pin (13.1, -666.7; 14.5 x 11.6 m,
+  axis -8.9 deg — two-story, brown roof, 2 front dormers, full-width porch,
+  shuttered windows); grey house west (-19.9, -664.7; ~16 x 12.5 m, brick,
+  grey metal roof, 2 white dormers, east porch); long barn SW labelled 1535
+  (-12.4, -684.6; 18.5 x 9.5 m, axis -60.3 deg, metal roof). All three excluded
+  from Tier 1 massing and rebuilt in `build_stage_lot_1295`.
+- Concrete drive from Turner Lindsey (~(30, -635) road edge) south between the
+  houses, pad along both fronts; white SUV + red pickup parked on it; mailbox
+  at the entrance; post-and-rail fence on the west field edge; big oak between
+  the houses ~(0, -670) triangulated from pano bearings.
+- **Road audit:** Turner Lindsey is a rural two-lane here — satellite scale
+  (50 ft bar) puts pavement at ~20 ft (6.2 m), double-yellow centerline, no
+  edge lines, no sidewalks/curbs, grass shoulders. Implemented as
+  `is_rural_turner_lindsey` (avg segment y > -750) with a 6.2 m Tier-2-profile
+  ribbon (double-yellow tile, asphalt edge). Known refinement pending: the
+  classifier averages over the whole clipped way, so the southern suburban
+  approach also went rural — split per subsegment when that cluster is audited.
+- Winter satellite shows dark patches SW of the houses (possible burn/dirt
+  areas) — not modeled; summer Street View shows clean field/fence there.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

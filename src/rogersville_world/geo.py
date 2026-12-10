@@ -102,6 +102,20 @@ def _in_tier1_zone(x: float, y: float) -> bool:
     return in_turner_corridor or in_downtown_us72
 
 
+def is_rural_turner_lindsey(name: str, points_m: Iterable[tuple[float, float]]) -> bool:
+    """True for Turner Lindsey Rd segments with a rural cross-section.
+
+    Street View shows the road north of the downtown approach (avg y > -750 m)
+    as a rural two-lane: no sidewalks/curbs, grass shoulders, double-yellow
+    centerline. The southern approach keeps the Tier 1 urban section.
+    """
+    pts = list(points_m)
+    if not pts or "turner lindsey" not in (name or "").lower():
+        return False
+    avg_y = sum(p[1] for p in pts) / len(pts)
+    return avg_y > -750.0
+
+
 def classify_road_tier(
     name: str,
     highway: str,

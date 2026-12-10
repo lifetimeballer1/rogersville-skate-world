@@ -3,6 +3,7 @@ from rogersville_world.geo import (
     classify_road_tier,
     clip_polyline_to_radius,
     find_bridge_segments,
+    is_rural_turner_lindsey,
     latlon_to_meters,
     road_width_for_highway,
 )
@@ -40,3 +41,12 @@ def test_road_width_for_highway_returns_positive_widths():
     assert road_width_for_highway("trunk", "tier1") >= 12.0
     assert road_width_for_highway("residential", "tier1") >= 6.5
     assert road_width_for_highway("unclassified", "tier2") >= 5.5
+
+
+def test_is_rural_turner_lindsey_north_only():
+    # 1295/1205 Turner Lindsey area (avg y ~-650): rural cross-section
+    assert is_rural_turner_lindsey("Turner Lindsey Road", [(0.0, -640.0), (100.0, -660.0)]) is True
+    # Southern downtown approach keeps the urban Tier 1 section
+    assert is_rural_turner_lindsey("Turner Lindsey Road", [(1110.0, -900.0), (1110.0, -1100.0)]) is False
+    assert is_rural_turner_lindsey("Coleman Drive", [(0.0, -640.0), (100.0, -660.0)]) is False
+    assert is_rural_turner_lindsey("Turner Lindsey Road", []) is False
