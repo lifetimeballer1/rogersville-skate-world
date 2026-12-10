@@ -287,6 +287,28 @@ and road, not facades, so facade detail is polygon + satellite only and
 trees are placed at satellite canopy positions (approx). Camera parked at
 (276, -708) aimed at the (323) house.
 
+### Turner Lindsey detail pass (2026-12-10)
+
+User directive: way more detail, calibrated on this corridor before applying
+elsewhere. `build_stage_tl_detail_pass` adds an evidence-based small-detail
+layer over all 13 hero footprint boxes on Turner Lindsey (1205 main/wing/
+garage, 1295 white/grey/1535, infill S1/N1/N2, TL-east four), computed from
+the same polygon/door/window data the lot stages used — no guessed positions:
+
+- Per building: foundation skirt stem, eave gutters + front downspouts,
+  ridge cap, roof vent, AC condenser with fan top, firewood stack (houses),
+  window sills, electric meter + conduit beside the door, door step.
+- Porch railings with balusters and a gap at each door (1295 white full
+  porch, grey-house east porch, S1 porch, 1205 main porch) — verified in a
+  close-up at the 1295 white porch (rail, balusters, gutter, dormer, shrubs).
+- Corridor: ditch lines both sides of Turner Lindsey following the smoothed
+  centerline (416 segments), asphalt patch repairs (30), concrete culvert
+  boxes at all 10 modeled driveway entrances, fallow field patches from
+  satellite divisions, stop sign for Coleman Dr traffic at the junction.
+New total detail faces +4,734. Installed Blender skill set now also informs
+this layer (environment-artist / prop-artist / qa-review); the benchmark
+checklist above remains the acceptance bar for later clusters.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

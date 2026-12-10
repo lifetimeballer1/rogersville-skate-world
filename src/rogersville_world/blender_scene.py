@@ -1872,6 +1872,251 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         "tleast_houses": 4,
     }
 
+def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
+    """Detail pass over every hero building fronting Turner Lindsey.
+
+    Adds the small-evidence layer the lot stages lacked, computed from the
+    same footprint/polygon data those stages used (no guessed positions):
+    foundation skirts, eave gutters + downspouts, ridge caps, roof vents,
+    AC condensers, electric meters + conduits, window sills, door steps,
+    porch railings with balusters, firewood stacks; plus corridor-scale
+    detail: ditch lines along Turner Lindsey, culvert boxes at every modeled
+    driveway entrance, asphalt patch repairs, field color patches traced
+    from satellite, and a stop sign at the Coleman Dr junction.
+    Idempotent via LotDetail_* prefix (shrubs/trees keep their lot prefixes).
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    lot_mats = [
+        _make_solid_material("Mat_Lot_Siding", (0.55, 0.50, 0.42, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
+        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
+        _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
+        _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
+        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
+    ]
+    materials = base_materials + lot_mats
+    M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotDetail_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _box(cx, cy, sx, sy, sz, atlas, tile, mat_idx, base_off=-0.05):
+        _add_box(detail, cx, cy, sampler.sample(cx, cy) + base_off, sx, sy, sz, atlas, tile, mat_idx)
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    def _rp(cx, cy, ang, lx, ly):
+        ca, sa = math.cos(ang), math.sin(ang)
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
+
+    # (cx, cy, sx, sy, ang_deg, wall_h, ridge_h, ridge_axis, front_axis, front_sign,
+    #  door_along, win_alongs, found_tile, woodpile)
+    HOUSES = [
+        (147.0, -712.3, 9.3, 11.5, 0.0, 3.0, 2.4, "y", "y", +1, -0.4, (-3.1, 2.3), "brick_red", True),
+        (152.4, -701.7, 13.1, 9.4, 76.3, 3.2, 2.3, "x", "y", -1, None, (-3.0, 3.0), "brick_red", False),
+        (137.2, -695.7, 16.4, 13.2, -15.9, 3.4, 2.2, "x", "y", -1, 0.5, (-4.5, 4.5), "concrete_wall", False),
+        (13.1, -666.7, 14.5, 11.6, -8.9, 3.4, 2.6, "x", "y", +1, 1.2, (-4.8, -1.8, 4.6), "brick_red", True),
+        (-19.9, -664.7, 16.0, 12.5, -8.9, 3.2, 2.4, "x", "y", +1, 4.5, (-4.5, -1.0), "brick_red", True),
+        (-12.4, -684.6, 18.5, 9.5, -60.3, 3.8, 2.6, "x", "y", +1, -6.5, (6.0,), "concrete_wall", True),
+        (112.1, -683.8, 17.1, 12.9, 154.8, 3.3, 2.4, "x", "y", -1, -2.0, (-6.0, 3.5, 6.5), "brick_red", True),
+        (15.8, -569.1, 17.8, 21.3, 85.0, 3.0, 2.2, "y", "x", -1, 2.0, (-7.0, -3.0, 6.0), "brick_red", True),
+        (83.7, -574.8, 17.2, 22.0, 85.8, 3.2, 2.4, "y", "x", -1, -1.0, (-7.5, -4.0, 1.5), "brick_red", True),
+        (217.1, -716.4, 20.3, 10.0, 169.0, 3.1, 2.3, "x", "y", -1, -2.0, (-6.0, 3.0, 6.5), "brick_red", True),
+        (322.7, -753.2, 24.0, 10.9, 172.0, 3.1, 2.3, "x", "y", -1, 4.0, (-7.0, -3.0, 0.0), "brick_red", True),
+        (316.5, -779.6, 13.4, 10.6, -91.0, 3.1, 2.3, "x", "y", +1, -2.0, (3.0,), "brick_red", True),
+        (361.0, -683.6, 27.8, 16.0, -14.0, 3.3, 2.3, "x", "y", -1, -6.0, (-10.0, -2.0, 5.0, 9.0), "brick_red", True),
+    ]
+
+    def _house_detail(cx, cy, sx, sy, ang_deg, wall_h, ridge_h, ridge_axis,
+                      front_axis, front_sign, door_along, win_alongs, found_tile, woodpile):
+        ang = math.radians(ang_deg)
+        cz = sampler.sample(cx, cy) - 0.15
+        top = cz + wall_h
+        # Foundation skirt stem
+        _box_rot(cx, cy, cz - 0.05, sx + 0.35, sy + 0.35, 0.6, ang, "trim_arch", found_tile, 1 if found_tile != "brick_red" else M_BRICK)
+        # Gutters along both eaves + downspouts at front-eave corners
+        if ridge_axis == "x":
+            for sgn in (-1, 1):
+                gx, gy = _rp(cx, cy, ang, 0.0, sgn * (sy / 2 + 0.16))
+                _box_rot(gx, gy, top - 0.12, sx + 0.35, 0.18, 0.16, ang, "trim_arch", "siding_white", M_WHITE)
+            if front_axis == "y":
+                for sgnx in (-1, 1):
+                    gx, gy = _rp(cx, cy, ang, sgnx * sx / 2, front_sign * (sy / 2 + 0.16))
+                    _box_rot(gx, gy, cz, 0.14, 0.14, wall_h, ang, "trim_arch", "siding_white", M_WHITE)
+            # Ridge cap
+            _box_rot(cx, cy, top + ridge_h - 0.02, sx * 0.96, 0.34, 0.14, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            # Roof vent near ridge
+            vx, vy = _rp(cx, cy, ang, sx * 0.22, 0.0)
+            _box_rot(vx, vy, top + ridge_h - 0.35, 0.18, 0.18, 1.1, ang, "trim_arch", "siding_gray", 1)
+        else:  # ridge along local y: eaves at lx = +-sx/2
+            for sgn in (-1, 1):
+                gx, gy = _rp(cx, cy, ang, sgn * (sx / 2 + 0.16), 0.0)
+                _box_rot(gx, gy, top - 0.12, 0.18, sy + 0.35, 0.16, ang, "trim_arch", "siding_white", M_WHITE)
+            if front_axis == "x":
+                for sgny in (-1, 1):
+                    gx, gy = _rp(cx, cy, ang, front_sign * (sx / 2 + 0.16), sgny * sy / 2)
+                    _box_rot(gx, gy, cz, 0.14, 0.14, wall_h, ang, "trim_arch", "siding_white", M_WHITE)
+            _box_rot(cx, cy, top + ridge_h - 0.02, 0.34, sy * 0.96, 0.14, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            vx, vy = _rp(cx, cy, ang, 0.0, sy * 0.22)
+            _box_rot(vx, vy, top + ridge_h - 0.35, 0.18, 0.18, 1.1, ang, "trim_arch", "siding_gray", 1)
+        # AC condenser at the +lx end wall + fan top
+        ax_, ay_ = _rp(cx, cy, ang, sx / 2 + 0.85, 0.0)
+        _box_rot(ax_, ay_, sampler.sample(ax_, ay_) - 0.05, 0.9, 1.1, 0.8, ang, "trim_arch", "concrete_wall", 1)
+        _box_rot(ax_, ay_, sampler.sample(ax_, ay_) + 0.75, 0.7, 0.9, 0.08, ang, "trim_roads", "asphalt_plain", M_BLACK)
+        # Firewood stack against the -lx end wall
+        if woodpile:
+            wx_, wy_ = _rp(cx, cy, ang, -(sx / 2 + 0.65), 0.0)
+            wz_ = sampler.sample(wx_, wy_)
+            for lvl in range(3):
+                _box_rot(wx_, wy_, wz_ + 0.18 + lvl * 0.34, 0.85, 3.4 - lvl * 0.5, 0.32, ang,
+                         "trim_arch", "wood_deck", 1)
+        # Front-face details: sills, meter + conduit, door steps
+        if door_along is None and not win_alongs:
+            return
+        if front_axis == "y":
+            fly = front_sign * sy / 2
+            for wlx in win_alongs:
+                fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.12)
+                _box_rot(fx, fy, cz + 1.02, 1.45, 0.24, 0.09, ang, "trim_arch", "concrete_wall", 1)
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, door_along + 0.85, fly + front_sign * 0.16)
+                _box_rot(fx, fy, cz + 1.3, 0.45, 0.16, 0.65, ang, "trim_arch", "concrete_wall", 1)
+                cx2, cy2 = _rp(cx, cy, ang, door_along + 0.55, fly + front_sign * 0.1)
+                _box_rot(cx2, cy2, cz + 0.1, 0.08, 0.08, 1.9, ang, "trim_roads", "asphalt_plain", M_BLACK)
+                sx2, sy2 = _rp(cx, cy, ang, door_along, fly + front_sign * 0.55)
+                _box_rot(sx2, sy2, cz - 0.02, 1.7, 1.0, 0.3, ang, "trim_roads", "sidewalk_concrete", 0)
+        else:  # front_axis x: face at lx = front_sign*sx/2, along = ly
+            flx = front_sign * sx / 2
+            for wly in win_alongs:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.12, wly)
+                _box_rot(fx, fy, cz + 1.02, 0.24, 1.45, 0.09, ang, "trim_arch", "concrete_wall", 1)
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.16, door_along + 0.85)
+                _box_rot(fx, fy, cz + 1.3, 0.16, 0.45, 0.65, ang, "trim_arch", "concrete_wall", 1)
+                cx2, cy2 = _rp(cx, cy, ang, flx + front_sign * 0.1, door_along + 0.55)
+                _box_rot(cx2, cy2, cz + 0.1, 0.08, 0.08, 1.9, ang, "trim_roads", "asphalt_plain", M_BLACK)
+                sx2, sy2 = _rp(cx, cy, ang, flx + front_sign * 0.55, door_along)
+                _box_rot(sx2, sy2, cz - 0.02, 1.0, 1.7, 0.3, ang, "trim_roads", "sidewalk_concrete", 0)
+
+    for h in HOUSES:
+        _house_detail(*h)
+
+    # --- Porch railings (top/bottom rails + balusters, gap at each door) ---
+    def _rail(cx, cy, ang_deg, lx1, lx2, ly, gap_lx, zbase):
+        ang = math.radians(ang_deg)
+        p1 = _rp(cx, cy, ang, lx1, ly)
+        p2 = _rp(cx, cy, ang, lx2, ly)
+        gp = _rp(cx, cy, ang, gap_lx, ly)
+        _beam((p1[0], p1[1], zbase + 0.95), (p2[0], p2[1], zbase + 0.95), 0.12, "trim_arch", "wood_deck", 1)
+        _beam((p1[0], p1[1], zbase + 0.15), (p2[0], p2[1], zbase + 0.15), 0.08, "trim_arch", "wood_deck", 1)
+        dist = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+        n = max(2, int(dist / 0.18))
+        for k in range(1, n):
+            t = k / n
+            bx, by = p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t
+            if math.hypot(bx - gp[0], by - gp[1]) < 0.75:
+                continue
+            _add_box(detail, bx, by, zbase, 0.06, 0.06, 0.9, "trim_arch", "wood_deck", 1)
+
+    _rail(13.1, -666.7, -8.9, -7.3, 7.3, 8.0, 1.2, sampler.sample(13.1, -666.7) - 0.15 + 0.18)
+    _rail(-19.9, -664.7, -8.9, 1.5, 7.5, 7.9, 4.5, sampler.sample(-19.9, -664.7) - 0.15 + 0.2)
+    _rail(112.1, -683.8, 154.8, -3.4, -0.6, -8.2, -2.0, sampler.sample(112.1, -683.8) - 0.15 + 0.18)
+    # 1205 main porch (axis-aligned world segment between its two posts)
+    _beam((145.2, -704.6, sampler.sample(147.0, -712.3) + 0.9), (148.0, -704.6, sampler.sample(147.0, -712.3) + 0.9),
+          0.12, "trim_arch", "wood_deck", 1)
+    for bx in (145.6, 147.8):
+        _add_box(detail, bx, -704.6, sampler.sample(147.0, -712.3) + 0.03, 0.06, 0.06, 0.85, "trim_arch", "wood_deck", 1)
+
+    # --- Turner Lindsey ditch lines from the smoothed centerline profile ---
+    tl_way = []
+    for r in osm["roads"]:
+        if "turner lindsey" in (r.get("name") or "").lower():
+            tl_way = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+            break
+    ditch_boxes = 0
+    patch_boxes = 0
+    for cp in clip_polyline_to_rect(tl_way, *FOCUS_RECT):
+        p3 = smooth_road_profile(cp, sampler)
+        for idx, (a, b) in enumerate(zip(p3, p3[1:])):
+            mx_, my_ = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            seg_len = math.hypot(b[0] - a[0], b[1] - a[1]) + 1.0
+            ang_seg = math.atan2(b[1] - a[1], b[0] - a[0])
+            # Asphalt patch repair every ~7th sample, alternating lane offset
+            if idx % 7 == 3:
+                side = 1.3 if (idx // 7) % 2 == 0 else -1.3
+                nx_, ny_ = -math.sin(ang_seg) * side, math.cos(ang_seg) * side
+                _box_rot(mx_ + nx_, my_ + ny_, min(a[2], b[2]) + 0.03, 4.5, 1.9, 0.06, ang_seg,
+                         "trim_roads", "asphalt_plain", M_BLACK)
+                patch_boxes += 1
+            for side in (-4.0, 4.0):
+                nx_, ny_ = -math.sin(ang_seg) * side, math.cos(ang_seg) * side
+                _box_rot(mx_ + nx_, my_ + ny_, min(a[2], b[2]) - 0.22, seg_len, 1.7, 0.1, ang_seg,
+                         "trim_roads", "asphalt_plain", M_SOIL)
+                ditch_boxes += 1
+
+    # --- Culvert boxes at driveway entrances (crossing the ditch line) ---
+    culverts = [
+        (-24.0, -623.0, -1.03), (104.0, -656.0, -0.3), (17.0, -626.0, 1.45),
+        (96.0, -647.0, 1.5), (224.0, -695.0, -0.4), (329.0, -728.0, -0.5),
+        (362.0, -732.0, 1.55), (162.0, -674.0, 0.12), (112.0, -658.0, 0.0),
+        (215.0, -692.0, -0.3),
+    ]
+    for (ccx, ccy, crot) in culverts:
+        _box_rot(ccx, ccy, sampler.sample(ccx, ccy) - 0.28, 6.5, 0.8, 0.5, crot,
+                 "trim_arch", "concrete_wall", 1)
+
+    # --- Fallow field color patches (satellite field divisions, approx) ---
+    for (fx_, fy_, fsx, fsy, frot) in ((-120.0, -510.0, 160.0, 60.0, 0.1),
+                                      (-60.0, -745.0, 180.0, 70.0, -0.15),
+                                      (250.0, -600.0, 150.0, 70.0, 0.2),
+                                      (680.0, -940.0, 160.0, 70.0, 0.05)):
+        _box_rot(fx_, fy_, sampler.sample(fx_, fy_) - 0.03, fsx, fsy, 0.06, frot,
+                 "trim_roads", "sidewalk_concrete", M_GRAVEL)
+
+    # --- Stop sign for Coleman Dr traffic at the Turner Lindsey junction ---
+    _box(114.0, -645.0, 0.09, 0.09, 2.6, "trim_roads", "asphalt_plain", M_BLACK, base_off=-0.05)
+    _box_rot(114.0, -645.0, sampler.sample(114.0, -645.0) + 2.25, 0.78, 0.06, 0.78, 1.92,
+             "trim_arch", "brick_red", M_RED)
+    _box_rot(113.85, -644.6, sampler.sample(114.0, -645.0) + 2.25, 0.55, 0.065, 0.55, 1.92,
+             "trim_arch", "siding_white", M_WHITE)
+
+    mesh_buffer_to_object("LotDetail_Details", detail, materials, col)
+    return {
+        "detail_faces": len(detail.faces),
+        "ditch_boxes": ditch_boxes,
+        "patch_boxes": patch_boxes,
+        "culverts": len(culverts),
+        "detail_houses": len(HOUSES),
+    }
+
 def purge_orphan_data() -> int:
     """Remove zero-user materials/images/meshes (e.g. leftover tree-asset materials).
 
