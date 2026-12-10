@@ -1,0 +1,29 @@
+"""Entrypoint script to build the Rogersville 5-mile skateboard world inside Blender."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(r"C:\Users\Bubs\.gemini\antigravity\scratch\rogersville-skate-world")
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from rogersville_world.blender_scene import (  # noqa: E402
+    build_stage_terrain_and_roads,
+    build_stage_tier1_landmarks,
+    build_stage_tier2_instances,
+    save_compressed_world,
+)
+
+
+def run_all() -> dict[str, object]:
+    s1 = build_stage_terrain_and_roads(ROOT)
+    s2 = build_stage_tier1_landmarks(ROOT)
+    s3 = build_stage_tier2_instances(ROOT)
+    out = save_compressed_world(ROOT)
+    return {"stage1": s1, "stage2": s2, "stage3": s3, "saved_bytes": out.stat().st_size}
+
+
+if __name__ == "__main__":
+    print(run_all())
