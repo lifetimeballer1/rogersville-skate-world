@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.blend1
+# Generated world outputs (regenerable via scripts/build_in_blender.py)
+rogersville_skate_world.blend
+rogersville_skate_world.blend.bak-*
+rogersville_skate_world.glb
