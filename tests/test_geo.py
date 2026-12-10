@@ -1,0 +1,42 @@
+from rogersville_world.geo import (
+    RADIUS_5_MI_M,
+    classify_road_tier,
+    clip_polyline_to_radius,
+    find_bridge_segments,
+    latlon_to_meters,
+    road_width_for_highway,
+)
+
+
+def test_latlon_to_meters_origin_and_scale():
+    x0, y0 = latlon_to_meters(34.848307, -87.319506, 34.848307, -87.319506)
+    assert abs(x0) < 1e-6 and abs(y0) < 1e-6
+    x1, y1 = latlon_to_meters(34.858307, -87.319506, 34.848307, -87.319506)
+    assert 1100.0 < y1 < 1125.0 and abs(x1) < 1e-3
+
+
+def test_clip_polyline_to_radius_keeps_inside_and_interpolates_boundary():
+    clipped = clip_polyline_to_radius([(0.0, 0.0), (10000.0, 0.0)], RADIUS_5_MI_M)
+    assert len(clipped) == 1
+    assert clipped[0][0] == (0.0, 0.0)
+    assert abs(clipped[0][-1][0] - RADIUS_5_MI_M) < 1.0
+
+
+def test_classify_road_tier_separates_town_core_from_outer_roads():
+    assert classify_road_tier("Turner Lindsey Road", "residential", [(1110.0, -899.0), (-50.0, 1586.0)]) == "tier1"
+    assert classify_road_tier("Wheeler Street", "primary", [(2294.0, -2657.0), (2285.0, -1692.0)]) == "tier1"
+    assert classify_road_tier("United States Highway 72", "trunk", [(1486.0, -2400.0), (2294.0, -2657.0)]) == "tier1"
+    assert classify_road_tier("County Road 99", "secondary", [(5500.0, 5000.0), (7000.0, 5000.0)]) == "tier2"
+
+
+def test_find_bridge_segments_detects_water_crossing():
+    road = [(-100.0, 0.0), (-20.0, 0.0), (20.0, 0.0), (100.0, 0.0)]
+    water = [[(0.0, -100.0), (0.0, 100.0)]]
+    spans = find_bridge_segments(road, water, is_bridge_tag=False)
+    assert spans == [(1, 2)]
+
+
+def test_road_width_for_highway_returns_positive_widths():
+    assert road_width_for_highway("trunk", "tier1") >= 12.0
+    assert road_width_for_highway("residential", "tier1") >= 6.5
+    assert road_width_for_highway("unclassified", "tier2") >= 5.5

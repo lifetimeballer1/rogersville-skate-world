@@ -1,0 +1,215 @@
+"""Metric projection, 5-mile radius clipping, tier classification, and bridge detection."""
+
+from __future__ import annotations
+
+import math
+from typing import Iterable
+
+RADIUS_5_MI_M = 8047.0
+
+_METERS_PER_DEG_LAT = 110574.0
+_METERS_PER_DEG_LON_AT_EQ = 111320.0
+
+_TIER1_NAMED_HIGHWAYS = {
+    "turner lindsey",
+    "turner lane",
+    "hannah",
+    "rose street",
+    "wheeler street",
+    "bank street",
+    "cedar street",
+    "college street",
+    "magnolia",
+}
+
+
+def latlon_to_meters(
+    lat: float,
+    lon: float,
+    origin_lat: float,
+    origin_lon: float,
+) -> tuple[float, float]:
+    """Project (lat, lon) to local metric (x, y) centered at (origin_lat, origin_lon)."""
+    x = (lon - origin_lon) * _METERS_PER_DEG_LON_AT_EQ * math.cos(math.radians(origin_lat))
+    y = (lat - origin_lat) * _METERS_PER_DEG_LAT
+    return (x, y)
+
+
+def _segment_circle_t_values(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    radius_m: float,
+) -> list[float]:
+    x0, y0 = p0
+    dx = p1[0] - x0
+    dy = p1[1] - y0
+    a = dx * dx + dy * dy
+    if a <= 1e-12:
+        return []
+    b = 2.0 * (x0 * dx + y0 * dy)
+    c = x0 * x0 + y0 * y0 - radius_m * radius_m
+    disc = b * b - 4.0 * a * c
+    if disc < 0.0:
+        return []
+    sqrt_d = math.sqrt(disc)
+    ts = [(-b - sqrt_d) / (2.0 * a), (-b + sqrt_d) / (2.0 * a)]
+    return sorted(t for t in ts if 0.0 < t < 1.0)
+
+
+def _lerp_pt(p0: tuple[float, float], p1: tuple[float, float], t: float) -> tuple[float, float]:
+    return (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
+
+
+def clip_polyline_to_radius(
+    points: list[tuple[float, float]],
+    radius_m: float = RADIUS_5_MI_M,
+) -> list[list[tuple[float, float]]]:
+    """Clip a 2D polyline to the circle of radius_m around (0, 0)."""
+    if len(points) < 2:
+        return []
+    r2 = radius_m * radius_m + 1e-6
+    pieces: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+
+    def _inside(pt: tuple[float, float]) -> bool:
+        return (pt[0] * pt[0] + pt[1] * pt[1]) <= r2
+
+    for p0, p1 in zip(points, points[1:]):
+        ts = _segment_circle_t_values(p0, p1, radius_m)
+        sub_pts = [p0] + [_lerp_pt(p0, p1, t) for t in ts] + [p1]
+        for a, b in zip(sub_pts, sub_pts[1:]):
+            mid = _lerp_pt(a, b, 0.5)
+            if _inside(mid):
+                if not current:
+                    current = [a, b]
+                else:
+                    if math.hypot(current[-1][0] - a[0], current[-1][1] - a[1]) > 1e-4:
+                        current.append(a)
+                    current.append(b)
+            else:
+                if len(current) >= 2:
+                    pieces.append(current)
+                current = []
+
+    if len(current) >= 2:
+        pieces.append(current)
+    return pieces
+
+
+def _in_tier1_zone(x: float, y: float) -> bool:
+    in_turner_corridor = -400.0 <= x <= 1400.0 and -2100.0 <= y <= 1700.0
+    in_downtown_us72 = 600.0 <= x <= 3400.0 and -3000.0 <= y <= -1400.0
+    return in_turner_corridor or in_downtown_us72
+
+
+def classify_road_tier(
+    name: str,
+    highway: str,
+    points_m: Iterable[tuple[float, float]],
+) -> str:
+    """Classify a road as 'tier1' (curbed/sidewalked core) or 'tier2' (outer 5-mile road)."""
+    pts = list(points_m)
+    if not pts:
+        return "tier2"
+    lname = (name or "").lower()
+    if any(k in lname for k in _TIER1_NAMED_HIGHWAYS):
+        if any(_in_tier1_zone(x, y) for x, y in pts):
+            return "tier1"
+    if highway in ("footway", "path", "cycleway", "track", "service"):
+        if all(1800.0 <= x <= 3100.0 and -2800.0 <= y <= -1500.0 for x, y in pts):
+            return "tier1"
+        return "tier2"
+    if any(_in_tier1_zone(x, y) for x, y in pts):
+        return "tier1"
+    return "tier2"
+
+
+def road_width_for_highway(highway: str, tier: str) -> float:
+    """Return carriageway width in meters."""
+    hw = (highway or "").lower()
+    if hw in ("trunk", "trunk_link", "motorway"):
+        return 14.0 if tier == "tier1" else 12.0
+    if hw in ("primary", "primary_link", "secondary", "secondary_link"):
+        return 9.5 if tier == "tier1" else 8.0
+    if hw in ("tertiary", "tertiary_link", "residential"):
+        return 7.2 if tier == "tier1" else 6.2
+    if hw in ("service", "track", "footway", "path"):
+        return 4.5
+    return 6.5 if tier == "tier1" else 5.8
+
+
+def _segments_intersect(
+    a0: tuple[float, float],
+    a1: tuple[float, float],
+    b0: tuple[float, float],
+    b1: tuple[float, float],
+) -> bool:
+    def _ccw(p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float]) -> float:
+        return (p3[1] - p1[1]) * (p2[0] - p1[0]) - (p2[1] - p1[1]) * (p3[0] - p1[0])
+
+    if max(a0[0], a1[0]) < min(b0[0], b1[0]) or max(b0[0], b1[0]) < min(a0[0], a1[0]):
+        return False
+    if max(a0[1], a1[1]) < min(b0[1], b1[1]) or max(b0[1], b1[1]) < min(a0[1], a1[1]):
+        return False
+    d1 = _ccw(a0, a1, b0)
+    d2 = _ccw(a0, a1, b1)
+    d3 = _ccw(b0, b1, a0)
+    d4 = _ccw(b0, b1, a1)
+    return ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and (
+        (d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0)
+    )
+
+
+def find_bridge_segments(
+    road_points_m: list[tuple[float, float]],
+    water_features_m: list[list[tuple[float, float]]],
+    is_bridge_tag: bool = False,
+) -> list[tuple[int, int]]:
+    """Return inclusive vertex index spans (i0, i1) where road crosses water or is tagged bridge."""
+    if len(road_points_m) < 2:
+        return []
+    if is_bridge_tag:
+        return [(0, len(road_points_m) - 1)]
+
+    # Precompute bounding boxes for water polylines to keep checks fast
+    water_boxes: list[tuple[float, float, float, float, list[tuple[float, float]]]] = []
+    for w in water_features_m:
+        if len(w) < 2:
+            continue
+        xs = [p[0] for p in w]
+        ys = [p[1] for p in w]
+        water_boxes.append((min(xs), max(xs), min(ys), max(ys), w))
+
+    crossing_segs: list[int] = []
+    for i in range(len(road_points_m) - 1):
+        a0, a1 = road_points_m[i], road_points_m[i + 1]
+        ax0, ax1 = min(a0[0], a1[0]), max(a0[0], a1[0])
+        ay0, ay1 = min(a0[1], a1[1]), max(a0[1], a1[1])
+        crossed = False
+        for wx0, wx1, wy0, wy1, wpts in water_boxes:
+            if ax1 < wx0 or wx1 < ax0 or ay1 < wy0 or wy1 < ay0:
+                continue
+            for b0, b1 in zip(wpts, wpts[1:]):
+                if _segments_intersect(a0, a1, b0, b1):
+                    crossed = True
+                    break
+            if crossed:
+                break
+        if crossed:
+            crossing_segs.append(i)
+
+    if not crossing_segs:
+        return []
+
+    spans: list[tuple[int, int]] = []
+    start = crossing_segs[0]
+    end = crossing_segs[0] + 1
+    for seg_idx in crossing_segs[1:]:
+        if seg_idx <= end:
+            end = seg_idx + 1
+        else:
+            spans.append((start, end))
+            start = seg_idx
+            end = seg_idx + 1
+    spans.append((start, end))
+    return spans
