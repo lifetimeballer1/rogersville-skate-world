@@ -91,6 +91,29 @@ def smooth_road_profile(
                 nxt[i] = max(nxt[i], min_bridge_z)
         zs = nxt
 
+    # Grade-jump limiter: index-weighted smoothing over non-uniform samples
+    # (dense OSM nodes at bends) can leave a one-point pit/kink whose grade
+    # jump spikes over a few meters — a launch bump for a skater. Pull only
+    # violating interior points toward the neighbor-to-neighbor line; bridge
+    # points (and their immediate neighbors) are never moved.
+    for _ in range(40):
+        moved = False
+        for i in range(1, n - 1):
+            if bridge_mask[i] or bridge_mask[i - 1] or bridge_mask[i + 1]:
+                continue
+            d_prev = math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+            d_next = math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
+            if d_prev < 1e-6 or d_next < 1e-6:
+                continue
+            g_prev = (zs[i] - zs[i - 1]) / d_prev
+            g_next = (zs[i + 1] - zs[i]) / d_next
+            if abs(g_next - g_prev) > 0.04:
+                target = zs[i - 1] + (zs[i + 1] - zs[i - 1]) * (d_prev / (d_prev + d_next))
+                zs[i] += (target - zs[i]) * 0.5
+                moved = True
+        if not moved:
+            break
+
     return [(pts[i][0], pts[i][1], zs[i]) for i in range(n)]
 
 

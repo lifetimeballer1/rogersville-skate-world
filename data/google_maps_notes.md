@@ -134,6 +134,42 @@ the same checklist before it counts as done:
 - Camera parked at the drive entrance (-14, -623) looking south down the
   drive (matches the 1535 place-panel photo composition).
 
+### Road audit + game-dev skills applied (2026-12-10)
+
+Skills check: the external find-skill catalogue has nothing for
+Godot/skate/roads (1 unrelated web-game skill). The installed studio skills
+that apply are `godot-3d-essentials`, `godot-physics` (both loaded), plus
+`perf-profile` / `asset-audit` / `prototype` / `godot-export` for later.
+Godot-import rules carried forward from those skills:
+- Import needs DirectionalLight3D sun + WorldEnvironment sky/ambient
+  (filmic) or the scene renders black; our baked transforms (no non-uniform
+  object scale on merged meshes) also satisfy the physics-scale pitfall.
+- Roads/terrain/buildings become StaticBody3D + ConcavePolygonShape3D.
+  Under Jolt (Godot 4.6+ default) raycast `face_index` is always -1, so
+  skate-surface tagging must use collision layers/Areas, not faces; fast
+  skaters need CCD or raycast ground checks against tunneling.
+- The single 16 km terrain mesh and 38 MB GLB (277k polys, vertex-split by
+  per-face trim UVs) argue for chunked colliders/tiles at Godot import time
+  (prototype phase), not one concave shape for the whole map.
+
+Road audit numbers (builder classification replicated in Python):
+- Centerline: Tier1 52.8 km (149 pieces, widths 4.5/7.2/9.5/14 m),
+  Tier2 251.4 km (444 pieces, mostly 4.5 m service/track/footway and 6.2 m),
+  rural Turner Lindsey 3.9 km (6.2 m double-yellow).
+- Footway/path ways currently become 4.5 m ribbons — refine per highway type
+  in the next road pass; downtown Tier1 7.2 m + sidewalks are unaudited
+  per street (Phase 4).
+- **Kink found and fixed:** Turner Lindsey profile had a 0.111 grade jump
+  (one-point pit from index-weighted smoothing over dense OSM nodes) at
+  (-259, -580), max grade -12.6% there. Added a distance-aware grade-jump
+  limiter (max change 0.04/sample, bridge points untouched) in
+  `smooth_road_profile`; re-audit: max jump 0.036, that spot now -5.4%
+  smooth roll. Remaining steepest sustained grade 7.3% at (-89, 522)
+  with jump 0.036 — real hill, acceptable.
+- Whole-way classification risk: long OSM ways (Turner Lindsey 3.9 km,
+  County 76 6.9 km, County 86 5.4 km) are classified as one piece; future
+  audits should split at intersections/character changes.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

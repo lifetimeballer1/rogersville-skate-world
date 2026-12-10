@@ -46,3 +46,20 @@ def test_smoothed_road_profile_max_grade_jump():
         grades.append((z1 - z0) / dx)
     for g0, g1 in zip(grades, grades[1:]):
         assert abs(g1 - g0) < 0.04
+
+
+def test_grade_jump_limiter_handles_dense_nodes_over_ridge():
+    # Non-uniform OSM-like nodes clustered at the ridge (x=0, elev 5 m):
+    # index-weighted smoothing alone pits here (Turner Lindsey @ -259,-580
+    # showed a 0.111 jump). The limiter must keep every jump < 0.045.
+    sampler = ElevationSampler(_hill_elev())
+    pts = [(-600.0, 0.0), (-200.0, 0.0), (-12.0, 0.0), (0.0, 0.0),
+           (12.0, 0.0), (200.0, 0.0), (600.0, 0.0)]
+    road_xyz = smooth_road_profile(pts, sampler)
+    grades = []
+    for (x0, y0, z0), (x1, y1, z1) in zip(road_xyz, road_xyz[1:]):
+        dx = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+        if dx > 1e-6:
+            grades.append((z1 - z0) / dx)
+    for g0, g1 in zip(grades, grades[1:]):
+        assert abs(g1 - g0) < 0.045
