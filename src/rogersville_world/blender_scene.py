@@ -15,7 +15,7 @@ from rogersville_world.geo import (
     classify_road_tier,
     clip_polyline_to_radius,
     find_bridge_segments,
-    is_rural_turner_lindsey,
+    is_rural_road,
     latlon_to_meters,
     road_width_for_highway,
 )
@@ -264,12 +264,19 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         for cp in clip_polyline_to_radius(pts, RADIUS_5_MI_M):
             tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), cp)
             width = road_width_for_highway(r.get("highway", ""), tier)
-            # Rural Turner Lindsey (Street View audited): ~6.2 m pavement (20 ft,
-            # satellite scale-calibrated), double-yellow, asphalt edge, no
-            # sidewalks/curbs — everything fronting it lines up from this edge.
-            rural_tl = is_rural_turner_lindsey(r.get("name", ""), cp)
-            if rural_tl:
-                width = 6.2
+            # Audited cross-sections (top-view satellite checks): rural roads
+            # (Turner Lindsey north 6.2 m double-yellow, Coleman Dr 4.8 m
+            # unmarked track) get narrow ribbons with no sidewalks; town US-72
+            # gets a wide highway ribbon with no sidewalks; other Tier 1
+            # streets keep 1.5 m sidewalks. Frontage lines up from these edges.
+            name_l = (r.get("name", "") or "").lower()
+            hw_l = (r.get("highway", "") or "").lower()
+            rural_rd = is_rural_road(r.get("name", ""), cp)
+            is_trunk = hw_l in ("trunk", "trunk_link", "motorway")
+            if rural_rd:
+                width = 4.8 if "coleman" in name_l else 6.2
+            elif is_trunk and tier == "tier1":
+                width = 17.0
             spans = find_bridge_segments(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
             if spans:
                 # Elevate bridges above local water/river level
@@ -279,26 +286,35 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             else:
                 pts3d = smooth_road_profile(cp, sampler)
 
-            graded_w = 3.6 if rural_tl else (6.0 if tier == "tier1" else 3.0)
+            graded_w = 3.6 if (rural_rd or is_trunk) else (6.0 if tier == "tier1" else 3.0)
             graded_roads_for_terrain.append((pts3d, width + graded_w))
 
             if spans and r.get("bridge"):
                 bridge_buffers.append(build_bridge_mesh(pts3d, deck_width=width + 1.0))
-            elif tier == "tier1" and not rural_tl:
-                tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width))
-            elif rural_tl:
+            elif tier == "tier1" and not rural_rd and not is_trunk:
+                tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5))
+            elif rural_rd:
                 tier2_buffers.append(build_tier2_road_mesh(
                     pts3d, road_width=width, shoulder_width=0.6,
+                    center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
+                    shoulder_tile="asphalt_plain",
+                ))
+            elif is_trunk:
+                tier2_buffers.append(build_tier2_road_mesh(
+                    pts3d, road_width=width, shoulder_width=0.8,
                     center_tile="asphalt_double_yellow", shoulder_tile="asphalt_plain",
                 ))
             else:
                 tier2_buffers.append(build_tier2_road_mesh(pts3d, road_width=width))
-                if spans:
-                    for s0, s1 in spans:
-                        b0 = max(0, s0 * 2)
-                        b1 = min(len(pts3d), s1 * 2 + 2)
-                        if b1 - b0 >= 2:
-                            bridge_buffers.append(build_bridge_mesh(pts3d[b0:b1], deck_width=width + 0.8))
+
+            # Bridge-subspan decks for every Tier-2-style builder (rural/trunk/
+            # tier2) over untagged water crossings; Tier 1 urban keeps profile.
+            if spans and not r.get("bridge") and (rural_rd or is_trunk or tier == "tier2"):
+                for s0, s1 in spans:
+                    b0 = max(0, s0 * 2)
+                    b1 = min(len(pts3d), s1 * 2 + 2)
+                    if b1 - b0 >= 2:
+                        bridge_buffers.append(build_bridge_mesh(pts3d[b0:b1], deck_width=width + 0.8))
 
     # Terrain mesh
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain)
@@ -388,7 +404,7 @@ def _add_oriented_building(
     if pitched:
         _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1)
     else:
-        _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "brick_red", 1)
+        _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "concrete_wall", 1)
 
     ca, sa = math.cos(angle), math.sin(angle)
     base = len(buf.verts)
@@ -856,7 +872,10 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     # Dirt/gravel patch under the south-yard vehicles + neighbor drive strips
     _box_rot(166.0, -751.0, sampler.sample(166.0, -751.0) - 0.03, 14.0, 10.0, 0.10, 0.2,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    for (segx, segy) in ((112.0, -674.0), (112.0, -666.0), (216.0, -709.0), (215.0, -702.0)):
+    # Neighbor drives extended to overlap the Turner Lindsey asphalt edge
+    # (top-view audit: earlier segments stopped 4-6 m short of the pavement)
+    for (segx, segy) in ((112.0, -674.0), (112.0, -667.0), (112.0, -661.0),
+                         (216.0, -709.0), (215.0, -702.0), (215.0, -695.0)):
         _box(segx, segy, 4.0, 8.0, 0.12, "trim_roads", "sidewalk_concrete", M_GRAVEL, base_off=-0.04)
 
     # --- Mailbox (red flag) + trash bin at the east drive entrance ---
@@ -1175,7 +1194,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # (First pass ran a 42 m pad across both fronts like a sidewalk — wrong.
     # Second correction: the entrance is on the WEST at x~-14 by the Coleman
     # bend (satellite stem + flared apron in the west pano), not the east side.)
-    drive_path = [(-14.0, -623.0), (-12.0, -638.0), (-10.0, -650.0), (-8.0, -660.0)]
+    drive_path = [(-14.0, -626.0), (-12.0, -638.0), (-10.0, -650.0), (-8.0, -660.0)]
     for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(drive_path, drive_path[1:])):
         mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
         seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
@@ -1232,6 +1251,35 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
 
     _car(-24.0, -661.0, wang)
     _truck(-6.0, -662.0, wang)
+
+    # Farm pond west along Turner Lindsey (satellite): flat water ellipse
+    # with a dropped rim skirt so the edges meet the graded terrain.
+    pond_c = (-150.0, -642.0)
+    pond_r = (19.0, 13.0)
+    pond_rot = -0.35
+    pond_z = sampler.sample(pond_c[0], pond_c[1]) + 0.25
+    _pond_base = len(detail.verts)
+    detail.verts.append((pond_c[0], pond_c[1], pond_z))
+    _ring_idx: list[int] = []
+    _rim_idx: list[int] = []
+    for _pi in range(20):
+        _pa = 2 * math.pi * _pi / 20
+        _lx, _ly = math.cos(_pa) * pond_r[0], math.sin(_pa) * pond_r[1]
+        _ca, _sa = math.cos(pond_rot), math.sin(pond_rot)
+        _wx = pond_c[0] + _lx * _ca - _ly * _sa
+        _wy = pond_c[1] + _lx * _sa + _ly * _ca
+        _ring_idx.append(len(detail.verts))
+        detail.verts.append((_wx, _wy, pond_z))
+        _rim_idx.append(len(detail.verts))
+        detail.verts.append((_wx, _wy, pond_z - 0.5))
+    for _pi in range(20):
+        _pn = (_pi + 1) % 20
+        detail.faces.append((_pond_base, _ring_idx[_pi], _ring_idx[_pn]))
+        detail.uvs.append([(0.0, 0.0)] * 3)
+        detail.mat_indices.append(6)
+        detail.faces.append((_ring_idx[_pi], _rim_idx[_pi], _rim_idx[_pn], _ring_idx[_pn]))
+        detail.uvs.append([(0.0, 0.0)] * 4)
+        detail.mat_indices.append(6)
 
     mesh_buffer_to_object("Lot1295_Details", detail, materials, col)
 

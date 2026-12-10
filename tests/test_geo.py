@@ -3,6 +3,7 @@ from rogersville_world.geo import (
     classify_road_tier,
     clip_polyline_to_radius,
     find_bridge_segments,
+    is_rural_road,
     is_rural_turner_lindsey,
     latlon_to_meters,
     road_width_for_highway,
@@ -50,3 +51,8 @@ def test_is_rural_turner_lindsey_north_only():
     assert is_rural_turner_lindsey("Turner Lindsey Road", [(1110.0, -900.0), (1110.0, -1100.0)]) is False
     assert is_rural_turner_lindsey("Coleman Drive", [(0.0, -640.0), (100.0, -660.0)]) is False
     assert is_rural_turner_lindsey("Turner Lindsey Road", []) is False
+
+
+def test_is_rural_road_includes_coleman():
+    assert is_rural_road("Coleman Drive", [(118.0, -657.0), (0.0, -400.0)]) is True
+    assert is_rural_road("Wheeler Street", [(2300.0, -2500.0), (2350.0, -2450.0)]) is False

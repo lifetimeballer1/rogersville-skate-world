@@ -196,6 +196,44 @@ All three excluded from Tier 1 massing and rebuilt in
 `build_stage_infill_1205_1295` (658 detail faces, 12 trees, 12 shrubs).
 Camera parked at the mid-road pano spot (92, -649) aimed at S1.
 
+### Roads/sidewalks/driveways top-view audit (2026-12-10)
+
+Method: temporary ortho AuditCam top views at the same centers/scales as
+Google satellite screenshots (TL/Coleman corridor and downtown/US-72),
+compared feature by feature. Fixes applied from that comparison:
+
+- **Coleman Dr** was a 7.2 m road with dashed line + 3 m sidewalks both
+  sides; satellite shows a narrow ~4-5 m unmarked rural track ending in a
+  T at Turner Lindsey. Now rural profile (`is_rural_road` in geo.py):
+  4.8 m, plain asphalt (no centerline), asphalt edge, no sidewalks.
+- **US-72 town segment** was 14 m + concrete sidewalks; satellite shows a
+  wide undivided highway (~17 m pavement) with grass/commercial frontage
+  and no sidewalks. Now highway profile: 17 m, double-yellow, asphalt
+  shoulders, no sidewalks. Tier-2 US-72 keeps 12 m but with double-yellow
+  + asphalt shoulders (was dashed + concrete).
+- **Town Tier-1 streets** (Wheeler/Lee/etc.): sidewalks 3.0 m → 1.5 m;
+  satellite total corridor ~10 m vs our previous ~13.4 m.
+- **Flat commercial roofs** rendered red-brick because the Tier-1 builder
+  used the `brick_red` tile as a roof slab; now `concrete_wall` grey
+  membrane (pitched roofs already used the dark `roof_shingle` tile).
+- Bridge sub-span decks: rural/trunk branches initially dropped them
+  (bridges 78→70 in the first rebuild); restored via a shared post-branch
+  block (now 89, incl. Turner Lindsey creek decks that Tier-1 never had).
+- **Driveway connections verified against the asphalt edge** (top view):
+  1295 west-entrance flare trimmed to start at the edge (-14, -626);
+  1205 neighbor drives extended — west neighbor segments stopped 3.6 m
+  short of the pavement, east neighbor 5.6 m short; both now overlap the
+  edge. S1/N1/N2 entrances computed from centerline + perpendicular edge
+  offset and checked in the top views.
+- **Farm pond** west along Turner Lindsey (satellite, ~( -150, -642),
+  ~38 x 25 m) was missing entirely; added as a water ellipse with dropped
+  rim skirt in the 1295 detail buffer.
+
+Still open from the top views (known, Phase 4): downtown/US-72 parking-lot
+surfaces are green terrain in Blender vs asphalt in satellite; some generic
+Tier-1 building rotations are off for L-shaped footprints; per-street
+sidewalk presence downtown still needs Street View confirmation per block.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

@@ -116,6 +116,18 @@ def is_rural_turner_lindsey(name: str, points_m: Iterable[tuple[float, float]]) 
     return avg_y > -750.0
 
 
+def is_rural_road(name: str, points_m: Iterable[tuple[float, float]]) -> bool:
+    """True for roads audited as rural cross-sections (no sidewalks/curbs).
+
+    Turner Lindsey north of the downtown approach (see is_rural_turner_lindsey)
+    plus Coleman Drive — satellite shows a narrow unmarked rural track
+    (~4-5 m, no centerline) running north from the Turner Lindsey junction.
+    """
+    if is_rural_turner_lindsey(name, points_m):
+        return True
+    return "coleman" in (name or "").lower()
+
+
 def classify_road_tier(
     name: str,
     highway: str,
