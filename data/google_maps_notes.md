@@ -170,6 +170,32 @@ Road audit numbers (builder classification replicated in Python):
   County 76 6.9 km, County 86 5.4 km) are classified as one piece; future
   audits should split at intersections/character changes.
 
+### Infill lots between 1205 and 1295 (2026-12-10)
+
+Only three OSM buildings sit between the hero lots (both sides of the road):
+- **S1 south (112.1, -683.8)**, 17.1 x 12.9 m, axis 154.8 deg: light siding,
+  brown roof ridge WNW-ESE, chimney, TV antenna, shuttered front windows,
+  small porch at the west-center door (pano `7nFaCwh3jU_s2Ld26S7G8Q` yaw195).
+  Red tractor parked west of the front yard (moved off the fence line after
+  first placement overlapped it), garden plot with bush spheres + stakes NE
+  of the house at ~(84, -666), post-and-rail fence on the west yard line,
+  dirt drive from the Turner Lindsey south edge (104, -656) to the front-east
+  corner, mailbox at the entrance.
+- **N1 north-west (15.8, -569.1)**, 17.8 x 21.3 m, axis 85 deg: single-story
+  BRICK ranch, light metal roof ridge E-W, concrete drive with flared apron
+  from Turner Lindsey (~(17, -626)) curving north to a front pad, distinctive
+  WHITE mailbox at the entrance, tall pine west of the drive + big oak east
+  with shrub bed (pano `yXRkOwIYkBWADA8_RVTiOA`).
+- **N2 north-east (83.7, -574.8)**, 17.2 x 22.0 m, axis 85.8 deg: white house,
+  grey roof ridge E-W, projecting front gable with tall window on the east
+  front, white vinyl fence west side, concrete drive from Turner Lindsey
+  (~(96, -647)) north to an east-side pad, dark pickup + white SUV parked
+  east (panos yaw15/yaw20). The rest of the stretch is open field both sides —
+  no invented buildings there.
+All three excluded from Tier 1 massing and rebuilt in
+`build_stage_infill_1205_1295` (658 detail faces, 12 trees, 12 shrubs).
+Camera parked at the mid-road pano spot (92, -649) aimed at S1.
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

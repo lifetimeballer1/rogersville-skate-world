@@ -10,6 +10,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from rogersville_world.blender_scene import (  # noqa: E402
+    build_stage_infill_1205_1295,
     build_stage_lot_1205,
     build_stage_lot_1295,
     build_stage_terrain_and_roads,
@@ -25,9 +26,10 @@ def run_all() -> dict[str, object]:
     s3 = build_stage_tier2_instances(ROOT)
     s4 = build_stage_lot_1205(ROOT)
     s5 = build_stage_lot_1295(ROOT)
+    s6 = build_stage_infill_1205_1295(ROOT)
     out = save_compressed_world(ROOT)
     return {"stage1": s1, "stage2": s2, "stage3": s3, "lot1205": s4, "lot1295": s5,
-            "saved_bytes": out.stat().st_size}
+            "infill": s6, "saved_bytes": out.stat().st_size}
 
 
 if __name__ == "__main__":
