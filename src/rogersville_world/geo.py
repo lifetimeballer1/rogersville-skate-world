@@ -29,10 +29,83 @@ def latlon_to_meters(
     origin_lat: float,
     origin_lon: float,
 ) -> tuple[float, float]:
-    """Project (lat, lon) to local metric (x, y) centered at (origin_lat, origin_lon)."""
+    """Project (lat, lon) to local metric (x, y) centered at (origin_lat, origin_lon).
+
+    LEGACY project projection (equirectangular about the origin). The scene
+    was built in this frame; scripts/audit_geodesy.py quantifies its
+    divergence from EPSG:26916 (max 6.9 m along Turner Lindsey Rd, up to
+    76 m at the 5-mile fringe). Internal relative geometry is consistent;
+    absolute UTM migration is a tracked Phase-2 task (see
+    docs/RECONSTRUCTION_CONFIDENCE.md) — do not mix frames.
+    """
     x = (lon - origin_lon) * _METERS_PER_DEG_LON_AT_EQ * math.cos(math.radians(origin_lat))
     y = (lat - origin_lat) * _METERS_PER_DEG_LAT
     return (x, y)
+
+
+# --- NAD83 / UTM Zone 16N (EPSG:26916), GRS80 ellipsoid -------------------
+_UTM_A = 6378137.0
+_UTM_F = 1.0 / 298.257222101
+_UTM_E2 = _UTM_F * (2.0 - _UTM_F)
+_UTM_EP2 = _UTM_E2 / (1.0 - _UTM_E2)
+_UTM_K0 = 0.9996
+_UTM_LAM0 = math.radians(-87.0)
+
+
+def utm16n(lat: float, lon: float) -> tuple[float, float]:
+    """Forward Transverse Mercator: (lat, lon) deg -> UTM 16N (E, N) meters."""
+    phi = math.radians(lat)
+    lam = math.radians(lon)
+    sinp, cosp, tanp = math.sin(phi), math.cos(phi), math.tan(phi)
+    n_ = _UTM_A / math.sqrt(1.0 - _UTM_E2 * sinp * sinp)
+    t_ = tanp * tanp
+    c_ = _UTM_EP2 * cosp * cosp
+    a_ = (lam - _UTM_LAM0) * cosp
+    e2, e4, e6 = _UTM_E2, _UTM_E2 ** 2, _UTM_E2 ** 3
+    m_arc = _UTM_A * (
+        (1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi
+        - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * math.sin(2 * phi)
+        + (15 * e4 / 256 + 45 * e6 / 1024) * math.sin(4 * phi)
+        - (35 * e6 / 3072) * math.sin(6 * phi)
+    )
+    x = _UTM_K0 * n_ * (a_ + (1 - t_ + c_) * a_ ** 3 / 6
+                        + (5 - 18 * t_ + t_ ** 2 + 72 * c_ - 58 * _UTM_EP2) * a_ ** 5 / 120) + 500000.0
+    y = _UTM_K0 * (m_arc + n_ * tanp * (a_ ** 2 / 2
+                                        + (5 - t_ + 9 * c_ + 4 * c_ ** 2) * a_ ** 4 / 24
+                                        + (61 - 58 * t_ + t_ ** 2 + 600 * c_ - 330 * _UTM_EP2) * a_ ** 6 / 720))
+    return (x, y)
+
+
+def latlon_to_utm_meters(
+    lat: float, lon: float, origin_lat: float, origin_lon: float
+) -> tuple[float, float]:
+    """Project (lat, lon) to UTM-relative meters about (origin_lat, origin_lon)."""
+    e, n = utm16n(lat, lon)
+    oe, on = utm16n(origin_lat, origin_lon)
+    return (e - oe, n - on)
+
+
+def utm_meters_to_latlon(
+    x: float, y: float, origin_lat: float, origin_lon: float
+) -> tuple[float, float]:
+    """Inverse of latlon_to_utm_meters (Newton iteration on the forward series)."""
+    oe, on = utm16n(origin_lat, origin_lon)
+    tx, ty = oe + x, on + y
+    lat, lon = origin_lat, origin_lon
+    for _ in range(32):
+        e, n = utm16n(lat, lon)
+        de, dn = tx - e, ty - n
+        if abs(de) < 1e-7 and abs(dn) < 1e-7:
+            break
+        # Local scale factors (meters per degree) from finite differences.
+        eps = 1e-6
+        e_lat, n_lat = utm16n(lat + eps, lon)
+        e_lon, n_lon = utm16n(lat, lon + eps)
+        dlat = (de * (e_lat - e) + dn * (n_lat - n)) / ((e_lat - e) ** 2 + (n_lat - n) ** 2) * eps
+        dlon = (de * (e_lon - e) + dn * (n_lon - n)) / ((e_lon - e) ** 2 + (n_lon - n) ** 2) * eps
+        lat += dlat
+        lon += dlon
+    return (lat, lon)
 
 
 def _segment_circle_t_values(

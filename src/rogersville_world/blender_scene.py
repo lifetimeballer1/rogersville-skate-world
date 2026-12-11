@@ -59,6 +59,30 @@ COLLECTION_NAMES = [
     "04_Materials_And_Trim_Atlas",
 ]
 
+# Master-prompt section 9 organization. Build stages write into the legacy
+# collections above; organize_master_collections() remaps objects into these
+# at the end of run_all (see docs/RECONSTRUCTION_CONFIDENCE.md for the
+# merged-mesh limits: intersections/sidewalks/landmarks are not separable
+# post-hoc and those collections stay empty until stages split buffers).
+MASTER_COLLECTION_NAMES = [
+    "01_TERRAIN",
+    "02_MAIN_ROADS",
+    "03_SECONDARY_ROADS",
+    "04_INTERSECTIONS",
+    "05_SIDEWALKS_AND_CURBS",
+    "06_BUILDINGS",
+    "07_LANDMARKS",
+    "08_VEGETATION",
+    "09_STREET_FURNITURE",
+    "10_VEHICLES",
+    "11_COLLISION_MESHES",
+    "12_LIGHTING",
+    "13_CAMERAS",
+    "14_REFERENCE_DATA",
+]
+COLLISION_COLLECTION = "11_COLLISION_MESHES"
+NOT_EXPORTED_COLLECTION = "glTF_not_exported"
+
 # Focus extent (user directive 2026-12-10): Rogersville city limits + all of
 # Turner Lindsey + connecting roads; everything else excluded.
 FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)  # xmin, xmax, ymin, ymax (project meters)
@@ -113,11 +137,17 @@ def _link_object_exclusively(obj, target_col) -> None:
     target_col.objects.link(obj)
 
 
-PRESERVE_OBJECT_NAMES = ("dark_cypress", "dead_tree", "gothic_oak")
+# Camera/Sun live in master collections after organization; without them in
+# this list the rebuild clear (which now scans master names) deletes the
+# Camera, which no stage recreates.
+PRESERVE_OBJECT_NAMES = ("dark_cypress", "dead_tree", "gothic_oak", "Camera", "Rogersville_Sun")
 
 
 def _clear_generated_collections() -> None:
-    for cname in COLLECTION_NAMES:
+    # Legacy build collections plus master collections: after
+    # organize_master_collections() the previous build's objects live in the
+    # master names, so a rebuild must clear those too or duplicates pile up.
+    for cname in dict.fromkeys(COLLECTION_NAMES + MASTER_COLLECTION_NAMES):
         col = bpy.data.collections.get(cname)
         if col is None:
             continue
@@ -144,6 +174,14 @@ def ensure_collections() -> dict[str, object]:
     cube = bpy.data.objects.get("Cube")
     if cube is not None and cube.type == "MESH" and len(cube.data.vertices) == 8:
         bpy.data.objects.remove(cube, do_unlink=True)
+
+    # Recreate the Camera if a previous organized rebuild cleared it (no
+    # stage creates one; audit/render tooling resolves objects["Camera"]).
+    if bpy.data.objects.get("Camera") is None:
+        cam_data = bpy.data.cameras.new("Camera")
+        cam_obj = bpy.data.objects.new("Camera", cam_data)
+        scene.collection.objects.link(cam_obj)
+        scene.camera = cam_obj
 
     # Preserve existing lightweight tree prototypes in 04_Materials_And_Trim_Atlas (hidden template)
     for tree_name in ("dark_cypress", "dead_tree", "gothic_oak"):
@@ -3857,6 +3895,192 @@ def purge_orphan_data() -> int:
         if not changed:
             break
     return removed
+
+
+def _link_collision_object(obj, col11, col_not_exported) -> None:
+    """Collision objects live in 11_COLLISION_MESHES *and* glTF_not_exported.
+
+    Direct glTF_not_exported membership excludes an object from the visual
+    GLB in Blender's exporter (verified empirically 2026-12-11; nested-child
+    and normal-collection membership do NOT exclude). hide_render keeps
+    collision boxes out of renders while staying visible in the viewport.
+    """
+    for c in list(obj.users_collection):
+        c.objects.unlink(obj)
+    col11.objects.link(obj)
+    col_not_exported.objects.link(obj)
+    obj.hide_render = True
+
+
+def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
+    """Simplified game collision (master-prompt section 8).
+
+    Buildings: one merged prism mesh from OSM footprints inside FOCUS_RECT
+    (terrain-following skirt, flat top at eave-plus-roof allowance from OSM
+    levels). Roads: linked copies of the (already low-poly) road ribbon
+    meshes. Exported separately as rogersville_collision.glb; excluded from
+    the visual GLB via glTF_not_exported dual membership.
+    """
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    xmin, xmax, ymin, ymax = FOCUS_RECT
+    col11 = _get_or_create_collection(COLLISION_COLLECTION)
+    col_ne = _get_or_create_collection(NOT_EXPORTED_COLLECTION)
+
+    verts: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, ...]] = []
+    n_buildings = 0
+    for b in osm.get("buildings", []):
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b.get("coords", [])]
+        if len(pts) >= 2 and pts[0] == pts[-1]:
+            pts = pts[:-1]
+        if len(pts) < 3:
+            continue
+        cx = sum(p[0] for p in pts) / len(pts)
+        cy = sum(p[1] for p in pts) / len(pts)
+        if not (xmin <= cx <= xmax and ymin <= cy <= ymax):
+            continue
+        area = 0.5 * abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1]
+                             - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                             for i in range(len(pts))))
+        if area < 4.0:
+            continue
+        try:
+            levels = max(1, int(b.get("levels") or 1))
+        except (TypeError, ValueError):
+            levels = 1
+        cz = sampler.sample(cx, cy)
+        height = 2.8 * levels + 1.8 + (1.5 if area > 800.0 else 0.0)
+        base = len(verts)
+        verts.append((cx, cy, cz - 0.5))            # bottom centroid
+        verts.append((cx, cy, cz + height))         # top centroid
+        for (x, y) in pts:
+            verts.append((x, y, sampler.sample(x, y) - 0.5))
+        for (x, y) in pts:
+            verts.append((x, y, cz + height))
+        n = len(pts)
+        cb, ct, rb = base, base + 1, base + 2
+        rt = rb + n
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append((ct, rt + i, rt + j))
+            faces.append((cb, rb + j, rb + i))
+            faces.append((rb + i, rb + j, rt + j, rt + i))
+        n_buildings += 1
+
+    mesh = bpy.data.meshes.new("Collision_Buildings_FocusRect_Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    mesh.materials.append(_make_solid_material("Mat_Collision", (0.75, 0.25, 0.2, 1.0), 0.9))
+    buildings_obj = bpy.data.objects.new("Collision_Buildings_FocusRect", mesh)
+    _link_collision_object(buildings_obj, col11, col_ne)
+
+    n_roads = 0
+    for src_name in ("Roads_Tier1_Core", "Roads_Tier2_Batch_0", "Roads_Tier2_Batch_1",
+                     "Roads_Tier2_Batch_2", "Roads_Tier2_Batch_3", "Bridges_Network"):
+        src = bpy.data.objects.get(src_name)
+        if src is None or src.type != "MESH":
+            continue
+        dup = src.copy()  # shares mesh data; separate GLB gets its own copy
+        dup.name = f"Collision_{src_name}"
+        _link_collision_object(dup, col11, col_ne)
+        n_roads += 1
+    return {"buildings": n_buildings, "road_copies": n_roads, "faces": len(faces)}
+
+
+def _master_target_for(obj) -> str:
+    """Map an object to its section-9 master collection by name/parent rules."""
+    name = obj.name
+    if obj.type == "CAMERA":
+        return "13_CAMERAS"
+    if obj.type == "LIGHT" or name == "Rogersville_Sun":
+        return "12_LIGHTING"
+    if name in PRESERVE_OBJECT_NAMES or name.endswith("_Template"):
+        return "14_REFERENCE_DATA"
+    root = obj
+    while root.parent is not None:
+        root = root.parent
+    if root.name.startswith("Imp_Car") or name.startswith("Imp_Car"):
+        return "10_VEHICLES"
+    if name.startswith("Terrain_") or name.startswith("Water_"):
+        return "01_TERRAIN"
+    if name in ("Roads_Tier1_Core", "Bridges_Network"):
+        return "02_MAIN_ROADS"
+    if name.startswith("Roads_Tier2"):
+        return "03_SECONDARY_ROADS"
+    if "Tree" in name or "Shrub" in name or "canopy" in name:
+        return "08_VEGETATION"
+    if (name.startswith("Imp_Bin") or name.startswith("Prop_")
+            or name == "Tier1_Skate_Plazas_And_Pads"
+            or name.startswith("LotStreetscape_Pipe")
+            or name == "LotStreetscape_Details"):
+        return "09_STREET_FURNITURE"
+    return "06_BUILDINGS" if obj.type == "MESH" else "14_REFERENCE_DATA"
+
+
+def organize_master_collections() -> dict[str, int]:
+    """Remap all objects into the section-9 master collections (idempotent).
+
+    Collision objects keep their 11_COLLISION_MESHES + glTF_not_exported dual
+    membership. Empty legacy build collections are removed; the next rebuild
+    recreates them (ensure_collections) and clears master collections first.
+    """
+    masters = {n: _get_or_create_collection(n) for n in MASTER_COLLECTION_NAMES}
+    col_ne = _get_or_create_collection(NOT_EXPORTED_COLLECTION)
+    counts: dict[str, int] = {}
+    for obj in list(bpy.data.objects):
+        col_names = {c.name for c in obj.users_collection}
+        if COLLISION_COLLECTION in col_names:
+            for c in list(obj.users_collection):
+                if c.name not in (COLLISION_COLLECTION, NOT_EXPORTED_COLLECTION):
+                    c.objects.unlink(obj)
+            if col_ne not in obj.users_collection:
+                col_ne.objects.link(obj)
+            counts[COLLISION_COLLECTION] = counts.get(COLLISION_COLLECTION, 0) + 1
+            continue
+        target_name = _master_target_for(obj)
+        _link_object_exclusively(obj, masters[target_name])
+        counts[target_name] = counts.get(target_name, 0) + 1
+    for cname in COLLECTION_NAMES:
+        col = bpy.data.collections.get(cname)
+        if col is not None and len(col.objects) == 0 and len(col.children) == 0:
+            bpy.data.collections.remove(col)
+    return counts
+
+
+def export_world_glbs(project_root: Path) -> dict[str, object]:
+    """Export visual GLB (collision excluded) + separate collision GLB."""
+    visual = project_root / "rogersville_skate_world.glb"
+    bpy.ops.export_scene.gltf(filepath=str(visual), export_format="GLB")
+    result: dict[str, object] = {"visual_bytes": visual.stat().st_size}
+    col11 = bpy.data.collections.get(COLLISION_COLLECTION)
+    collision = project_root / "rogersville_collision.glb"
+    if col11 is not None and len(col11.objects) > 0:
+        # glTF_not_exported membership blocks even use_selection exports
+        # (verified 2026-12-11), so unlink temporarily and relink after.
+        col_ne = bpy.data.collections.get(NOT_EXPORTED_COLLECTION)
+        detached = []
+        if col_ne is not None:
+            for o in col11.objects:
+                if col_ne in o.users_collection:
+                    col_ne.objects.unlink(o)
+                    detached.append(o)
+        try:
+            bpy.ops.object.select_all(action="DESELECT")
+            selected = []
+            for o in col11.objects:
+                o.select_set(True)
+                selected.append(o)
+            bpy.context.view_layer.objects.active = selected[0]
+            bpy.ops.export_scene.gltf(filepath=str(collision), export_format="GLB",
+                                      use_selection=True)
+        finally:
+            if col_ne is not None:
+                for o in detached:
+                    col_ne.objects.link(o)
+            bpy.ops.object.select_all(action="DESELECT")
+        result["collision_bytes"] = collision.stat().st_size
+    return result
 
 
 def save_compressed_world(project_root: Path) -> Path:

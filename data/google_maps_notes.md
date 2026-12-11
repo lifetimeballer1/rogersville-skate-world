@@ -534,3 +534,19 @@ spec's skate-flow proportions, not traced from Maps imagery. A visual
 pass against Google Maps is recommended before treating these as
 survey-accurate; expect overlaps where a plaza pad meets a large OSM
 building footprint (e.g. downtown Wheeler St).
+
+Master prompt adoption (2026-12-11): user supplied a full reconstruction
+master prompt (Rogersville + Turner Lindsey, sections 1-13 + exterior-detail
+decision). Standing record now in docs/RECONSTRUCTION_CONFIDENCE.md.
+Verified this session: TL endpoints from OSM way 7774667 (south Turner Lane,
+north Lauderdale County 92; 3900.4 m); geodesy audit (scripts/audit_geodesy.py,
+data/geodesy_audit.json) — legacy equirect frame diverges from EPSG:26916 by
+max 6.9 m on TL, UTM helpers added to geo.py (migration is a defined future
+phase, not half-applied); collision stage + separate rogersville_collision.glb
+(1515 focus footprints + 6 road copies, excluded from visual GLB via verified
+glTF_not_exported dual membership); section-9 master collections via
+organize_master_collections (04/05/07 empty by merged-mesh construction);
+two consecutive full run_all rebuilds clean (401 objects, tests 26/26).
+Road/terrain audit re-run: TL 0 buried/0 submerged, 3 pavement samples remain
+on US-72/id=1545394943, 3515 skirt gaps network-wide. Next section in
+priority order: US-72/downtown hero pass.

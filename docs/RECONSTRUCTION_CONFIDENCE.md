@@ -1,0 +1,211 @@
+# Rogersville Reconstruction — Accuracy & Confidence Report
+
+Adopted master prompt: high-detail open-world reconstruction of Rogersville, AL
+with Turner Lindsey Rd as the template corridor (2026-12-11).
+World: `rogersville_skate_world.blend` (+ visual GLB, + collision GLB below).
+This report is the section-3 accuracy classification and section-12.12
+confidence deliverable. Estimated values are labelled estimated — nothing
+below upgrades an estimate into a verified measurement.
+
+## 1. Scope and verified road endpoints (Phase 1)
+
+Extent (`FOCUS_RECT`, project meters): x −700…3900, y −3500…1900 — Rogersville
+developed area + full Turner Lindsey + connecting roads. Terrain/water extend
+12 m past the rect.
+
+Turner Lindsey Road, OSM way 7774667 (128 nodes, single way, no gaps):
+
+| End | Lat / Lon | Project XY (current) | UTM 16N (EPSG:26916) | Connects to |
+|---|---|---|---|---|
+| South | 34.840175, −87.307357 | (1109.9, −899.2) | E 471898.69, N 3855362.37 | Turner Lane |
+| North | 34.862651, −87.320048 | (−49.5, 1586.1) | E 470746.32, N 3857858.46 | Lauderdale County 92 |
+
+Length 3,900.4 m (current projection). Endpoints verified by shared-node
+connectivity in the OSM snapshot (way starts/ends exactly at the adjoining
+ways' nodes). Full numbers: `data/geodesy_audit.json`
+(`python scripts/audit_geodesy.py`).
+
+## 2. Coordinates / CRS status (Phase 2) — KNOWN DEVIATION
+
+Requirement: NAD83 / UTM 16N, 1 unit = 1 m.
+Status: **not yet migrated.** The scene was built in a legacy local frame
+(`geo.latlon_to_meters`, equirectangular about origin 34.848307, −87.319506).
+Everything geo-derived (OSM roads/buildings, DEM sampling, satellite-audit
+crops, hero lots) shares that frame, so *relative* geometry (road↔house↔
+driveway↔terrain) is internally consistent — the property the 8/10 satellite
+and Street View audits verified. Absolute UTM divergence (UTM-relative minus
+current, per point; `data/geodesy_audit.json`):
+
+- Turner Lindsey: dx −2.13…+5.04 m, dy −6.07…+4.75 m, max magnitude **6.93 m** (mean |dx| 1.92, |dy| 2.26).
+- All OSM roads: mean magnitude 22.5 m, max 76.5 m (fringe of the old 5-mile radius).
+
+Added this session: tested `utm16n` / `latlon_to_utm_meters` /
+`utm_meters_to_latlon` in `geo.py` (origin E 470790.79, N 3856267.63;
+round-trip < 1e-7°; tests in `tests/test_geodesy.py`).
+
+Migration is a defined future phase, **not** a search-and-replace: hundreds of
+hero-lot coordinates are hardcoded in stage code in the legacy frame, the DEM
+grid and satellite audit tooling assume it, and a half-migrated world would
+shift roads several meters away from houses. Correct order when scheduled:
+(1) switch `latlon_to_meters` internals to UTM-relative + inverse sampler,
+(2) re-derive hero XYs from their lat/lon or imagery under UTM,
+(3) re-run satellite pair audit + road/terrain audit. Until then, do not mix
+frames and do not quote project XY as UTM.
+
+Elevation: 20 m DEM grid from terrarium z14 tiles (native ~8 m,
+`scripts/fetch_dem_tiles.py`), origin elevation 204.72 m ASL subtracted;
+lake plane z = −32.1 in project datum. `Z_blender = elevation − origin` as
+specified (origin z = 0 at the DEM origin point).
+
+## 3. Accuracy classification by object group
+
+- **A — Authoritative geographic data:** OSM road centerlines/footprints and
+  the DEM (`data/rogersville_osm.json`: 803 roads, 6,949 buildings, 612 water;
+  Overpass snapshot, fetch date not stored in the file — re-fetch before
+  quoting currency). TL endpoints/connectivity above.
+- **B — Measured from orthorectified imagery:** all 42 Turner Lindsey frontage
+  buildings (footprint/orientation/setback from z18 satellite mosaic +
+  Street View panos; `audit_renders/pair_*`); road widths verified against
+  imagery (TL rural 6.2 m double-yellow, Coleman Dr 4.8 m track, US-72 town
+  17 m ribbon, other Tier-1 1.5 m sidewalks); driveway positions/materials
+  (round-5 audit: dirt vs concrete per lot); TL road profile clamped ±0.20 m
+  to DEM, 10 m sampling.
+- **C — Estimated from overhead imagery:** ~885 Tier-1 generic buildings
+  (OSM footprint + archetype template, roof/walls not individually verified);
+  woods-block tree placement (5 satellite forest rects, seeded jitter —
+  positions approximate, canopy extent from mosaic); field patches.
+- **D — Estimated from street-level imagery:** unseen sides/rears of hero
+  buildings (conservative completion, not copies of the front); lot tree/
+  shrub placement; parked-vehicle color/position per lot (Kenney bodies
+  recolored to Street View); sign/pole/fence placement in streetscape stage.
+- **E — Procedural approximation:** Tier-2 outer instances (archetypes on OSM
+  footprints outside the focus core), skate props (Prop_* ledges/benches/
+  rails are **gameplay additions, not real-world objects** — flagged here per
+  section 6), collision prisms (section 8 below), grass texture (generated
+  tileable texture, not a survey).
+
+User verification: drive-through verdict 2026-12-10, “8/10 or better” for
+houses/cars/environment vs Street View on the TL corridor (round record in
+`data/google_maps_notes.md`). That verdict covers class B/D hero detail on TL
+only — it does not extend to Tier-1 generic or downtown/US-72 detail.
+
+## 4. Phase status (section 13)
+
+1. **Geographic research — done for TL corridor** (endpoints, widths, DEM,
+   satellite mosaic). Downtown/US-72 hero research not yet done.
+2. **Map/measurement — done in legacy frame; UTM migration pending** (above).
+3. **Road network — built network-wide** (Tier1/Tier2 ribbons + bridges from
+   OSM centerlines, terrain-following profiles). TL verified 0 buried /
+   0 submerged pavement (`scripts/audit_road_terrain.py`, 2026-12-11).
+   Network-wide residuals: **3 pavement samples** at/under terrain (US-72 at
+   (304.7, −2011.2) and (−152.6, −1732.6); id=1545394943 at (372.7, −2843.2);
+   margins −0.015…−0.019 m — flush-level, fix with US-72 section) and
+   3,515 skirt-edge gaps (mean 0.58 m, max 3.38 m; concentrated on McLean Dr,
+   Jimmy Sims Trail, US-72, Lee St — skirt/terrain separation at ribbon
+   edges, pavement intact). Full list: `data/road_terrain_audit_failures.csv`.
+4. **Terrain — done** (adaptive 24 m grid refined to 4 m near roads, DEM
+   grading under roads/drives, cut-only). Terrain mesh is the polygon-heavy
+   outlier: 275,878 polys.
+5. **Buildings — TL hero-complete (42/42 frontage, individually detailed
+   exteriors: roofs, porches, windows/trim, garages, mailboxes, drives,
+   landscaping; no interiors per the exterior-detail decision).** Town core
+   beyond TL is Tier-1 generic (class C). Downtown/US-72 hero pass is the
+   next building phase.
+6. **Environment — TL corridor done** (72 poles + wires, 426 fence posts,
+   38 culverts, signs at junctions, bins, 52 woods trees, imported trees/
+   cars). Rest of town: generic tier only.
+7. **Game optimization — collision done (below); LOD partial.** Current
+   system is two-tier (hero vs generic) + decimated tree templates
+   (728/492 verts). There are no per-object LOD0/1/2 meshes; plan: rely on
+   Godot importer LOD generation at import time and/or add decimated LOD
+   copies for the heaviest meshes (terrain first) if profiling demands.
+   GLB is heavy: visual 89.1 MB, ~749k verts total. Size optimization is
+   tracked future work, not claimed done.
+8. **QA — TL corridor audited** (satellite pairs, matched panos, road/terrain
+   audit, close-up car/window rounds). Downtown/US-72 QA pending its build.
+9. **Delivery — this report + deliverables below.** Branch
+   `feat/rogersville-skate-world` local commits; not pushed.
+
+## 5. Collision (section 8) — delivered 2026-12-11
+
+`build_stage_collision_meshes` in `blender_scene.py`:
+
+- `Collision_Buildings_FocusRect`: single merged prism mesh from all 1,515
+  OSM footprints inside FOCUS_RECT (terrain-skirted bases, flat roofs at
+  2.8·levels + 1.8 m allowance; simplified by design — footprint-accurate
+  plan, approximate height where OSM `building:levels` is absent).
+- Linked copies of the six low-poly road/bridge ribbon meshes (roads are
+  already simple ribbons; sidewalks/curbs ride along in Tier-1 geometry).
+- Objects live in `11_COLLISION_MESHES` **and** `glTF_not_exported`
+  (dual membership — verified: direct membership excludes from the visual
+  GLB, including selection exports; nested-child does not). `hide_render`
+  keeps them out of renders.
+- `export_world_glbs()` writes `rogersville_skate_world.glb` (89,085,136 B,
+  392 nodes, 0 collision nodes — verified by parsing the GLB) and
+  `rogersville_collision.glb` (6,773,936 B, 7 nodes, all collision) by
+  temporarily unlinking the not-exported membership for the selection
+  export. Full rebuild (`run_all`) was re-run end-to-end after this change:
+  401 objects, camera preserved, collections below.
+
+## 6. Blender organization (section 9)
+
+`organize_master_collections()` runs at the end of `run_all()` and remaps
+objects by name/parent rules into the 14 required collections. Verified
+counts after full rebuild: 01_TERRAIN 2 · 02_MAIN_ROADS 2 ·
+03_SECONDARY_ROADS 4 · 04_INTERSECTIONS 0 · 05_SIDEWALKS_AND_CURBS 0 ·
+06_BUILDINGS 12 · 07_LANDMARKS 0 · 08_VEGETATION 168 ·
+09_STREET_FURNITURE 120 · 10_VEHICLES 66 · 11_COLLISION_MESHES 7 ·
+12_LIGHTING 1 · 13_CAMERAS 1 · 14_REFERENCE_DATA 18 (templates/prototypes).
+
+Empty-by-construction: 04/05/07 — intersections and sidewalks are merged
+into the road ribbons, landmarks into the Tier-1 building mesh, and lot
+stages merge buildings+drives+furniture per stage. Splitting those requires
+stage-buffer changes (future work if the organization must be literal);
+the geometry is present and editable at stage granularity, not per-category.
+
+Rebuild safety: `_clear_generated_collections` now scans legacy **and**
+master collection names (prototypes, Camera, Sun preserved by name;
+`ensure_collections` recreates Camera if absent), so organized → rebuild →
+organize cycles are idempotent (verified 2026-12-11, two consecutive full
+rebuilds, visual GLB byte-stable within camera-node delta).
+
+## 7. Deliverables checklist (section 12)
+
+1. `.blend` ✓ (compressed save; 4 textures packed — trim atlases + grass;
+   external assets referenced from `assets/imported/`, listed in §2 below)
+2. Generation scripts ✓ (`scripts/build_in_blender.py:run_all`, stages s1–s13)
+3. External assets ✓ (`assets/imported/` Kenney CC0 + Quaternius; textures
+   packed into the blend)
+4. Geographic reference/measurement data ✓ (`data/rogersville_osm.json`,
+   `data/rogersville_elevation.json`, `data/geodesy_audit.json`)
+5. Road centerline/intersection data — partial: OSM snapshot (item 4) is the
+   source; TL 3D profile is computed in code (`_turner_lindsey_profile`),
+   not exported as a standalone file. Intersection inventory = shared-node
+   connectivity in the snapshot.
+6. Building footprint data ✓ (OSM snapshot; hero footprints measured from
+   imagery live in stage code constants, cross-referenced in
+   `data/google_maps_notes.md`)
+7. Terrain mesh ✓ (in blend / visual GLB)
+8. Collision meshes ✓ (`rogersville_collision.glb`, section 5 above)
+9. Overview render ✓ (`audit_renders/top_tl_ortho.png`, local/gitignored)
+10. Street-level renders ✓ (`audit_renders/v13_*.png`, `v14_1295.png` post-
+    rebuild regression check — matches v13)
+11. Screenshots ✓ (same audit_renders set)
+12. This report ✓
+
+Tests: 26 passing (`python -m pytest tests -q`), including geodesy
+round-trip/known-value tests added with the UTM functions.
+
+## 8. Next work, in priority order
+
+1. **US-72 / downtown hero section** (master-prompt sections 1, 5, 6):
+   apply the TL template (satellite audit, individual buildings, drives,
+   streetscape) to US-72 + downtown streets; fix the 3 pavement samples and
+   the US-72/Lee St skirt gaps found above.
+2. **UTM migration phase** (section 2 here) — schedule deliberately;
+   re-audit after.
+3. **GLB size / terrain topology** pass (89 MB visual GLB; terrain
+   275,878 polys) before Godot gameplay integration; verify in-engine
+   lighting (headless import/instantiation verified earlier: 332 meshes,
+   exit 0 — in-engine visuals still unchecked).
+4. Literal 04/05/07 collection splits if required (stage-buffer refactor).

@@ -1,0 +1,93 @@
+{
+  "origin_latlon": {
+    "lat": 34.848307,
+    "lon": -87.319506
+  },
+  "origin_utm16n_EN": [
+    470790.79,
+    3856267.63
+  ],
+  "crs": "EPSG:26916 NAD83 / UTM zone 16N (GRS80 forward series)",
+  "turner_lindsey": {
+    "osm_way_id": 7774667,
+    "points": 128,
+    "length_m_current_projection": 3900.4,
+    "endpoints": [
+      {
+        "road": "Turner Lindsey Road",
+        "osm_id": 7774667,
+        "which": "start",
+        "lat": 34.840175,
+        "lon": -87.307357,
+        "utm16n_E": 471898.69,
+        "utm16n_N": 3855362.37,
+        "blender_current_xy": [
+          1109.9,
+          -899.2
+        ],
+        "blender_utm_xy": [
+          1107.9,
+          -905.3
+        ]
+      },
+      {
+        "road": "Turner Lindsey Road",
+        "osm_id": 7774667,
+        "which": "end",
+        "lat": 34.862651,
+        "lon": -87.320048,
+        "utm16n_E": 470746.32,
+        "utm16n_N": 3857858.46,
+        "blender_current_xy": [
+          -49.5,
+          1586.1
+        ],
+        "blender_utm_xy": [
+          -44.5,
+          1590.8
+        ]
+      }
+    ],
+    "south_end_connects_to": [
+      "Turner Lane"
+    ],
+    "north_end_connects_to": [
+      "Lauderdale County 92"
+    ]
+  },
+  "divergence_utm_minus_current_m": {
+    "turner_lindsey": {
+      "dx": {
+        "min": -2.133,
+        "max": 5.044,
+        "mean_abs": 1.922
+      },
+      "dy": {
+        "min": -6.073,
+        "max": 4.75,
+        "mean_abs": 2.262
+      },
+      "mag_max": 6.929
+    },
+    "all_osm_roads": {
+      "points": 13989,
+      "dx": {
+        "min": -54.026,
+        "max": 28.779,
+        "mean_abs": 10.326
+      },
+      "dy": {
+        "min": -62.061,
+        "max": 24.095,
+        "mean_abs": 18.093
+      },
+      "mag_max": 76.456,
+      "mag_mean": 22.474
+    }
+  },
+  "counts": {
+    "roads": 803,
+    "buildings_osm": 6949,
+    "water": 612
+  }
+}
