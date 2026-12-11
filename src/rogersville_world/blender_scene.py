@@ -938,7 +938,8 @@ def _add_oriented_building(
     tmp = MeshBuffer()
     _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
     if pitched:
-        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1, gable_tile_id=wall_tile)
+        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1,
+                        gable_tile_id="siding_white" if wall_tile == "window_residential" else wall_tile)
     else:
         _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "concrete_wall", 1)
 
@@ -1001,6 +1002,10 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_storefront", "roof_metal", pitched=False)
         elif kind == "church":
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
+        elif kind == "roof":
+            # Open sheds/canopies rendered as houses read wrong (e.g. mini
+            # white house in Wheeler yaw270 lot): plain shed massing.
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "concrete_wall", "roof_metal", pitched=False)
         else:
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_residential", "roof_shingle", pitched=True)
         t1_count += 1
@@ -5159,6 +5164,134 @@ def _link_collision_object(obj, col11, col_not_exported) -> None:
     col_not_exported.objects.link(obj)
     obj.hide_render = True
     obj.display_type = "WIRE"  # viewport reads as proxy wireframe, not a 2nd building
+
+
+def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
+    """Downtown side-street dressing from SV-360 loop (Lee St / College St):
+    white picket fence + gazebo on Lee (SV lee yaw0), street trees along
+    Lee/College frontages (merged imported prototypes, building-aware)."""
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("Downtown_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+
+    def _box_rot2(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    # --- White picket fence along Lee St north side (SV lee yaw0) ---
+    _fy = -2372.0
+    _fx = 2140.0
+    while _fx < 2212.0:
+        _gz = sampler.sample(_fx, _fy)
+        _box_rot2(_fx, _fy, _gz, 0.09, 0.03, 1.05, 0.0, "trim_arch", "siding_white", 1)
+        _fx += 0.24
+    for _fz in (0.35, 0.8):
+        _box_rot2(2176.0, _fy + 0.04, sampler.sample(2176.0, _fy) + _fz, 72.0, 0.05, 0.12, 0.0,
+                  "trim_arch", "siding_white", 1)
+
+    # --- Gazebo behind the fence (SV lee yaw0 center) ---
+    _gx, _gy = 2186.0, -2359.0
+    _ggz = sampler.sample(_gx, _gy)
+    _box_rot2(_gx, _gy, _ggz, 4.6, 4.6, 0.22, math.radians(22.5), "trim_arch", "wood_deck", 1)
+    for _gi in range(6):
+        _ga = math.radians(60 * _gi + 15)
+        _px2, _py2 = _gx + 2.0 * math.cos(_ga), _gy + 2.0 * math.sin(_ga)
+        _box_rot2(_px2, _py2, _ggz + 0.2, 0.14, 0.14, 2.5, 0.0, "trim_arch", "siding_white", 1)
+        _ga2 = math.radians(60 * ((_gi + 1) % 6) + 15)
+        _qx2, _qy2 = _gx + 2.0 * math.cos(_ga2), _gy + 2.0 * math.sin(_ga2)
+        _mx2, _my2 = (_px2 + _qx2) / 2, (_py2 + _qy2) / 2
+        _ln2 = math.hypot(_qx2 - _px2, _qy2 - _py2)
+        _ang2 = math.atan2(_qy2 - _py2, _qx2 - _px2)
+        _box_rot2(_mx2, _my2, _ggz + 1.35, _ln2, 0.06, 0.1, _ang2, "trim_arch", "siding_white", 1)
+        _box_rot2(_mx2, _my2, _ggz + 0.75, _ln2, 0.05, 0.08, _ang2, "trim_arch", "siding_white", 1)
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=3.1, radius2=0.22, depth=1.5,
+                                    location=(_gx, _gy, _ggz + 3.35))
+    _cone = bpy.context.active_object
+    _cone.name = "Downtown_GazeboRoof"
+    _cone.data.materials.append(_make_solid_material("Mat_Downtown_GazeboRoof", (0.09, 0.08, 0.08, 1.0), 0.9))
+    for _c in list(_cone.users_collection):
+        _c.objects.unlink(_cone)
+    col.objects.link(_cone)
+
+    mesh_buffer_to_object("Downtown_Details", detail, materials, col)
+
+    # --- Street trees along Lee St + College St frontages ---
+    def _src_buffer(t_obj):
+        src_mesh = t_obj.data
+        buf = MeshBuffer(
+            verts=[tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
+    bcenters = []
+    for b in osm["buildings"]:
+        pts_b = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
+        if pts_b:
+            bcenters.append((sum(p[0] for p in pts_b) / len(pts_b),
+                             sum(p[1] for p in pts_b) / len(pts_b)))
+
+    def _clear_of_buildings(x, y):
+        return all(math.hypot(x - bx, y - by) > 12.0 for bx, by in bcenters)
+
+    tree_jobs = []
+    for rname in ("lee street", "college street"):
+        for r in osm["roads"]:
+            if rname not in (r.get("name") or "").lower():
+                continue
+            pts_r = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+            cum = [0.0]
+            for a_, b_ in zip(pts_r, pts_r[1:]):
+                cum.append(cum[-1] + math.hypot(b_[0] - a_[0], b_[1] - a_[1]))
+            _side = 1
+            _d = 14.0
+            while _d < cum[-1] - 8.0:
+                i = next(i for i in range(len(cum) - 1) if cum[i] <= _d <= cum[i + 1])
+                seg_len = (cum[i + 1] - cum[i]) or 1.0
+                t = (_d - cum[i]) / seg_len
+                x = pts_r[i][0] + (pts_r[i + 1][0] - pts_r[i][0]) * t
+                y = pts_r[i][1] + (pts_r[i + 1][1] - pts_r[i][1]) * t
+                dxr = pts_r[i + 1][0] - pts_r[i][0]
+                dyr = pts_r[i + 1][1] - pts_r[i][1]
+                ln = math.hypot(dxr, dyr) or 1.0
+                ox, oy = x + (dyr / ln) * 8.5 * _side, y - (dxr / ln) * 8.5 * _side
+                if _clear_of_buildings(ox, oy):
+                    proto = "dark_cypress" if (_d // 26) % 4 == 3 else "gothic_oak"
+                    sc = 1.5 + ((_d * 7) % 10) / 14.0
+                    tree_jobs.append((proto, ox, oy, (_d * 13) % 360 * math.pi / 180.0, (sc, sc, sc * 1.15)))
+                _side = -_side
+                _d += 26.0
+    # Large foreground oak SW of 16060 strip (SV yaw180 right foreground).
+    tree_jobs.append(("gothic_oak", 2052.0, -2638.0, 0.7, (2.2, 2.2, 2.4)))
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes — merged copies cost ~21 MB for these 236 trees).
+    placed = 0
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        t_obj = bpy.data.objects.get(proto_name)
+        if t_obj is None or t_obj.type != "MESH":
+            continue
+        placed += 1
+        dup = t_obj.copy()
+        dup.name = f"Downtown_Tree_{proto_name}_{placed}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+    return {"downtown_trees": placed, "jobs": len(tree_jobs)}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

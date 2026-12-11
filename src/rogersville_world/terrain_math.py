@@ -251,7 +251,7 @@ def _point_to_seg_2d(
     return math.hypot(px - cx, py - cy), cz
 
 
-_FINE_STEP_M = 4.0        # sub-cell size near roads
+_FINE_STEP_M = 6.0        # sub-cell size near roads (GLB size pass; audit-guarded)
 _CLEARANCE_M = 0.10       # minimum pavement-to-terrain vertical clearance
 _CLEARANCE_BAND_M = 2.5   # lateral band where terrain is forced below the road
 _BLEND_BAND_M = 14.0      # outer band where the cut blends back to natural ground
@@ -564,8 +564,8 @@ def build_adaptive_terrain_grid(
         # little (43k vs 36k verts) and mixing cell sizes produced adjacent
         # cells with different subdivision counts, whose stitched edges
         # ignored roads crossing the shared edge.
-        xs = _build_axis_coords(xmin, xmax, xmin, xmax, 24.0, 24.0)
-        ys = _build_axis_coords(ymin, ymax, ymin, ymax, 24.0, 24.0)
+        xs = _build_axis_coords(xmin, xmax, xmin, xmax, 32.0, 32.0)
+        ys = _build_axis_coords(ymin, ymax, ymin, ymax, 32.0, 32.0)
     else:
         fine_step = 35.0 if radius_m > 2000.0 else 25.0
         coarse_step = 110.0 if radius_m > 2000.0 else 40.0
