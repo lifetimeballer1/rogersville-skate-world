@@ -135,7 +135,7 @@ def build_sedan(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 0.0, 0.0, 1.40, 1.05, 1.30, 0.07, "trim_arch", "concrete_wall", mats[0])
     for _sy in (-1, 1):  # side mirrors
-        _add_box(body, 0.98, _sy * 0.88, 1.08, 0.08, 0.16, 0.12,
+        _add_box(body, 0.98, _sy * 0.84, 1.08, 0.08, 0.12, 0.12,
                  "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.50, -1.50), 0.80, 0.33, 0.24, mats)
     _details(body, 4.9, 1.85, mats)
@@ -161,7 +161,7 @@ def build_pickup(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 1.30, 0.0, 1.83, 1.15, 1.58, 0.07, "trim_arch", "concrete_wall", mats[0])
     for _sy in (-1, 1):
-        _add_box(body, 2.02, _sy * 0.98, 1.48, 0.08, 0.16, 0.13,
+        _add_box(body, 2.02, _sy * 0.94, 1.48, 0.08, 0.12, 0.13,
                  "trim_arch", "concrete_wall", mats[0])
     # Open bed: dark floor + body-color walls/tailgate behind the cab.
     _add_box(body, -1.42, 0.0, 1.03, 2.85, 1.62, 0.06, "trim_roads", "asphalt_plain", mats[3])
@@ -193,7 +193,7 @@ def build_suv(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, -0.20, 0.0, 1.81, 3.60, 1.62, 0.07, "trim_arch", "concrete_wall", mats[0])
     for _sy in (-1, 1):
-        _add_box(body, 1.98, _sy * 0.98, 1.45, 0.08, 0.16, 0.13,
+        _add_box(body, 1.98, _sy * 0.94, 1.45, 0.08, 0.12, 0.13,
                  "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.70, -1.70), 0.88, 0.38, 0.27, mats)
     _details(body, 5.2, 2.05, mats)

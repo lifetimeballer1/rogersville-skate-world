@@ -4208,7 +4208,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
                         if "dgmarket" in SIGN_TEX:
-                            _face_sign(face_len * 0.05, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
+                            _face_sign(-face_len * 0.28, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
                         else:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
@@ -4333,17 +4333,19 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
     # --- US-72 utility pole line (south side) + wires (SV 360-verified:
     # poles with 3 sagging wires dominate the south verge in every view) ---
+    pole_buf = MeshBuffer()
+
     def _box_rot_d(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
         tmp2 = MeshBuffer()
         _add_box(tmp2, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
-        _append_transformed(detail, tmp2, (cx, cy, cz), rot_z)
+        _append_transformed(pole_buf, tmp2, (cx, cy, cz), rot_z)
 
     def _beam_d(p1, p2, thick, mat_idx):
         dx, dy = p2[0] - p1[0], p2[1] - p1[1]
         tmp2 = MeshBuffer()
         _add_box(tmp2, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick,
                  "trim_roads", "asphalt_plain", mat_idx)
-        _append_transformed(detail, tmp2,
+        _append_transformed(pole_buf, tmp2,
                             ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2,
                              (p1[2] + p2[2]) / 2 - thick / 2), math.atan2(dy, dx))
 
@@ -4458,8 +4460,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                        "trim_roads", "asphalt_plain", sign_idx)
 
     # --- Route shield + speed limit signs (SV yaw110: 207/72 shields ahead) ---
-    for (sx_s, sy_s, tile_s, bh) in [(2114.0, -2578.0, "us72_shield", 3.1),
-                                     (2121.5, -2578.0, "speed_limit", 2.9),
+    for (sx_s, sy_s, tile_s, bh) in [(2118.0, -2622.0, "us72_shield", 3.1),
+                                     (2125.5, -2622.0, "speed_limit", 2.9),
                                      (2262.0, -2662.0, "us72_shield", 3.1),
                                      (2269.5, -2662.0, "speed_limit", 2.9)]:
         gz_s2 = sampler.sample(sx_s, sy_s)
@@ -4531,6 +4533,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     for _poly in _lot_obj.data.polygons:
         if _poly.material_index == 0:
             _poly.use_smooth = True
+    if pole_buf.faces:
+        _pole_obj = mesh_buffer_to_object("LotUS72_Poles", pole_buf, materials, col)
+        _pole_obj.visible_shadow = False  # wire/pole shadows streaked the lots (critic)
     # --- Parked cars in the downtown lots (SV 360: lots are full) ---
     # Compact variant of build_stage_imported_assets._import_car: recolor +
     # glasshouse shell (lights/bumpers omitted at lot viewing distances).
@@ -4635,6 +4640,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _us72_tree("CommonTree_1.fbx", "TWest4", 1960.0, -2660.0, 6.2, 5.3)
     _us72_tree("CommonTree_1.fbx", "TWest5", 1995.0, -2545.0, 7.2, 1.2)
     _us72_tree("CommonTree_1.fbx", "TWest6", 1990.0, -2640.0, 7.0, 2.9)
+    # East horizon cluster (breaks the empty skyline at the focus edge).
+    _us72_tree("CommonTree_1.fbx", "TEast1", 3880.0, -2750.0, 7.0, 0.9)
+    _us72_tree("BirchTree_1.fbx", "TEast2", 3920.0, -2900.0, 6.6, 2.7)
+    _us72_tree("CommonTree_1.fbx", "TEast3", 3850.0, -3000.0, 7.2, 4.4)
     # Dense backdrop treelines (critic round: continuous mature canopy
     # behind the north strip and market row replaces isolated lot trees).
     for _bi in range(16):
