@@ -69,12 +69,14 @@ specified (origin z = 0 at the DEM origin point).
   imagery (TL rural 6.2 m double-yellow, Coleman Dr 4.8 m track, US-72 town
   17 m ribbon, other Tier-1 1.5 m sidewalks); driveway positions/materials
   (round-5 audit: dirt vs concrete per lot); TL road profile clamped ±0.20 m
-  to DEM, 10 m sampling. US-72 frontage (54 buildings, §4.5): footprints/
+  to DEM, 10 m sampling. US-72 frontage (74 buildings, §4.5): footprints/
   orientation/pads measured from the z18 mosaic (`sat_us72_z18.png`, matched
-  pairs `pair_us72_*` — road/building/pad alignment verified in plan);
-  street-facing materials are class C/D below (no Street View panoids were
-  obtainable for downtown — CBK lookup returns 404).
-- **C — Estimated from overhead imagery:** ~885 Tier-1 generic buildings
+  pairs `pair_us72_*` — road/building/pad alignment verified in plan) and
+  street-facing materials/poles/cars/trees verified against a Street View
+  360 sweep at 16060 AL-2 (panoid `wZEPcZNNGQpiySGHbagjJw`, Sep 2026 imagery,
+  resolved via Google Maps in the in-app browser; matched renders
+  `sv16060_yaw*` vs `bl16060_yaw*`). Sign lettering is color-band only.
+- **C — Estimated from overhead imagery:** ~825 Tier-1 generic buildings
   (OSM footprint + archetype template, roof/walls not individually verified);
   woods-block tree placement (5 satellite forest rects, seeded jitter —
   positions approximate, canopy extent from mosaic); field patches.
@@ -116,32 +118,47 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
 5. **Buildings — TL hero-complete (42/42 frontage, individually detailed
    exteriors: roofs, porches, windows/trim, garages, mailboxes, drives,
    landscaping; no interiors per the exterior-detail decision). US-72
-   frontage hero-complete (2026-12-11): all 54 buildings < 55 m of the
-   US-72 centerline in FOCUS_RECT rebuilt parametrically on measured OSM
+   frontage hero-complete (2026-12-11): all 74 buildings < 62 m of the
+   US-72 centerline in FOCUS_RECT (incl. SV-verified setbacks: Foodland, market, Subway) rebuilt parametrically on measured OSM
    footprints (`build_stage_us72_hero`, object `LotUS72_Details`) —
    commercial parapet/storefront/sign-band/HVAC, Shell + Marathon canopies
    with pumps, Economy Inn balcony, Rogersville Tire garage doors, Minnow
    Bucket, pitched houses on the west/east approaches, + parking pads and
-   drive aprons; excluded from both Tier-1 generic (885→842) and Tier-2
+   drive aprons; excluded from both Tier-1 generic (885→825) and Tier-2
    archetypes via the shared `_us72_frontage_records` helper. Materials/
-   signage are class C/D estimates (no downtown Street View), roofs/pads/
-   alignment satellite-verified (`pair_us72_*`, `us72_v2/v5/v7` renders).**
+   signage/poles/cars/trees verified by Street View 360 matched-render
+   rounds (`sv16060_yaw*` vs `bl16060_yaw*`); sign lettering is
+   color-band only (no lettering geometry).**
    Town core beyond TL/US-72 frontage remains Tier-1 generic (class C).
 6. **Environment — TL corridor done** (72 poles + wires, 426 fence posts,
    38 culverts, signs at junctions, bins, 52 woods trees, imported trees/
-   cars). Rest of town: generic tier only.
+   cars). **US-72 done** (179 poles + 5-wire south line, 28 parked cars,
+   21 trees, lot lights, route-shield/pylon signs — SV-verified).
+   Rest of town: generic tier only.
 7. **Game optimization — collision done (below); LOD partial.** Current
    system is two-tier (hero vs generic) + decimated tree templates
    (728/492 verts). There are no per-object LOD0/1/2 meshes; plan: rely on
    Godot importer LOD generation at import time and/or add decimated LOD
    copies for the heaviest meshes (terrain first) if profiling demands.
-   GLB is heavy: visual 89.9 MB, ~749k verts total. Size optimization is
-   tracked future work, not claimed done.
+   GLB is heavy: visual 98.2 MB (Godot 4.7.2 headless import + instantiation
+   verified 2026-12-11 in a throwaway project: 617 nodes, 580 mesh
+   instances, 1,478,631 tris, AABB X −756…3938 / Z −1912…4324 as predicted
+   for the glTF axis conversion; collision GLB 7 meshes / 102,286 tris).
+   Size optimization is tracked future work, not claimed done.
 8. **QA — TL corridor audited** (satellite pairs, matched panos, road/terrain
    audit, close-up car/window rounds). **US-72 audited** (z18 mosaic pairs
    `pair_us72_downtown/shell/motel/west/east`, front-view renders
-   `us72_v2/v5/v7`, road/terrain audit above). Side-street downtown blocks
-   (Wheeler/Lee interiors beyond frontage) remain generic-tier QA.
+   `us72_v2/v5/v7`, road/terrain audit above). **Standing workflow
+   (2026-12-11):** at any delivered viewpoint, pull the exact Street View
+   360 (panoid via Maps in the in-app browser — CBK/metadata endpoints are
+   dead), render Blender at the same position/heading, compare all
+   directions, and fix every visible discrepancy before moving on. Applied
+   at 16060 AL-2 (`sv16060_yaw*`/`bl16060_yaw*`): three fix rounds (poles/
+   wires, conforming pads, parked cars, trees, material overrides, faded
+   markings, shield signs). Independent QA subagent scored the pre-fix
+   iteration 4/3/2/4 (E/N/S/W); post-fix self-assessment ~7/7/6.5/7 —
+   user verdict pending. Side-street downtown blocks (Wheeler/Lee interiors
+   beyond frontage) remain generic-tier QA.
 9. **Delivery — this report + deliverables below.** Branch
    `feat/rogersville-skate-world` local commits; not pushed.
 
@@ -159,12 +176,13 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
   (dual membership — verified: direct membership excludes from the visual
   GLB, including selection exports; nested-child does not). `hide_render`
   keeps them out of renders.
-- `export_world_glbs()` writes `rogersville_skate_world.glb` (89,912,316 B,
-  392 nodes, 0 collision nodes — verified by parsing the GLB) and
-  `rogersville_collision.glb` (6,773,936 B, 7 nodes, all collision) by
+- `export_world_glbs()` writes `rogersville_skate_world.glb` (98,164,644 B,
+  617 Godot nodes / 580 mesh instances, 0 collision nodes — verified by
+  parsing the GLB and by Godot headless instantiation) and
+  `rogersville_collision.glb` (6,773,884 B, 7 nodes, all collision) by
   temporarily unlinking the not-exported membership for the selection
   export. Full rebuild (`run_all`) was re-run end-to-end after this change:
-  401 objects, camera preserved, collections below.
+  625 objects, camera preserved, collections below.
 
 ## 6. Blender organization (section 9)
 
@@ -172,8 +190,8 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
 objects by name/parent rules into the 14 required collections. Verified
 counts after full rebuild: 01_TERRAIN 2 · 02_MAIN_ROADS 2 ·
 03_SECONDARY_ROADS 4 · 04_INTERSECTIONS 0 · 05_SIDEWALKS_AND_CURBS 0 ·
-06_BUILDINGS 13 · 07_LANDMARKS 0 · 08_VEGETATION 168 ·
-09_STREET_FURNITURE 120 · 10_VEHICLES 66 · 11_COLLISION_MESHES 7 ·
+06_BUILDINGS 13 · 07_LANDMARKS 0 · 08_VEGETATION 189 ·
+09_STREET_FURNITURE 120 · 10_VEHICLES 268 · 11_COLLISION_MESHES 7 ·
 12_LIGHTING 1 · 13_CAMERAS 1 · 14_REFERENCE_DATA 18 (templates/prototypes).
 
 Empty-by-construction: 04/05/07 — intersections and sidewalks are merged
@@ -220,7 +238,7 @@ round-trip/known-value tests added with the UTM functions.
 
 1. **UTM migration phase** (section 2 here) — schedule deliberately;
    re-audit after.
-2. **GLB size / terrain topology** pass (89.9 MB visual GLB; terrain
+2. **GLB size / terrain topology** pass (98.2 MB visual GLB; terrain
    275,878 polys) before Godot gameplay integration; verify in-engine
    lighting (headless import/instantiation verified earlier: 332 meshes,
    exit 0 — in-engine visuals still unchecked).

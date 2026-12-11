@@ -841,7 +841,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             drops = compute_skirt_drops(pts3d, width * 0.5 + 2.3, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.8,
-                center_tile="asphalt_double_yellow", shoulder_tile="asphalt_plain",
+                center_tile="asphalt_double_yellow", shoulder_tile="asphalt_white_edge",
                 skirt_drop=drops,
             ))
         else:
@@ -3914,11 +3914,13 @@ def purge_orphan_data() -> int:
 
 
 def _us72_frontage_records(osm: dict) -> list[dict]:
-    """OSM buildings fronting US-72 inside FOCUS_RECT (centroid < 55 m of any
-    US-72 centerline segment): the US-72 hero-section inventory. Shared by
-    the Tier-1/Tier-2 generic stages (exclusion) and build_stage_us72_hero.
-    Returns footprint box params + nearest road point per building.
+    """OSM buildings fronting US-72 inside FOCUS_RECT (centroid < 62 m of any
+    US-72 centerline segment, plus EXTRA_IDS setbacks verified against SV/
+    satellite: Foodland strip, market): the US-72 hero-section inventory.
+    Shared by the Tier-1/Tier-2 generic stages (exclusion) and
+    build_stage_us72_hero. Returns footprint box params + nearest road point.
     """
+    EXTRA_IDS = {642669329, 642668743, 642669187, 642669188, 642668740}
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
     for r in osm["roads"]:
@@ -3944,7 +3946,7 @@ def _us72_frontage_records(osm: dict) -> list[dict]:
             d = math.hypot(cx - px, cy - py)
             if d < best_d:
                 best_d, best_pt = d, (px, py)
-        if best_d < 55.0:
+        if best_d < 62.0 or int(b["id"]) in EXTRA_IDS:
             records.append({"b": b, "cx": cx, "cy": cy, "sx": sx, "sy": sy,
                             "ang": ang, "dist": best_d, "road_pt": best_pt})
     records.sort(key=lambda r: (r["cx"], r["cy"]))
@@ -3959,11 +3961,12 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     footprint), motel balcony for Economy Inn, gas canopies + pumps for
     Shell/Marathon — each with a parking pad and drive apron to the US-72
     edge (17 m ribbon). Evidence: OSM footprints/kinds/names + satellite
-    mosaic audit_renders/sat_us72_z18.png; no Street View panoids were
-    obtainable for downtown, so street-facing materials/signage are class-C/D
-    estimates (see docs/RECONSTRUCTION_CONFIDENCE.md). Generic Tier-1/Tier-2
-    massing skips these footprints via _us72_frontage_records. Idempotent
-    via LotUS72_* prefix.
+    mosaic audit_renders/sat_us72_z18.png + Street View 360 sweep at 16060
+    AL-2 (panoid wZEPcZNNGQpiySGHbagjJw, Sep 2026; matched renders
+    audit_renders/bl16060_yaw*.png vs sv16060_yaw*.png) driving the
+    material overrides, pole line, parked cars, lot lights and trees in
+    this stage. Generic Tier-1/Tier-2 massing skips these footprints via
+    _us72_frontage_records. Idempotent via LotUS72_* / Imp_*_US72 prefixes.
     """
     cols = ensure_collections()
     base_materials = [bpy.data.materials[n] for n in (
@@ -3986,8 +3989,18 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     osm, _, sampler = _load_project_data(project_root)
     col = cols["02_Skate_Core_Landmarks"]
     for obj in list(bpy.data.objects):
-        if obj.name.startswith("LotUS72_"):
+        if obj.name.startswith("LotUS72_") or obj.name.startswith("Imp_Tree_US72"):
             bpy.data.objects.remove(obj, do_unlink=True)
+    # Parked-car trees from a previous run hang under Imp_Car_US72* roots.
+    _stale = []
+    for obj in bpy.data.objects:
+        _r = obj
+        while _r.parent is not None:
+            _r = _r.parent
+        if _r.name.startswith("Imp_Car_US72"):
+            _stale.append(obj)
+    for obj in _stale:
+        bpy.data.objects.remove(obj, do_unlink=True)
 
     detail = MeshBuffer()
     tl_prof = _turner_lindsey_profile(osm, sampler)
@@ -3998,6 +4011,16 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     GAS_IDS = {642669445}                     # Marathon store (Shell store is kind=yes, by name)
     MOTEL_ID = 646104110                      # Economy Inn (2-story)
     GARAGE_DOOR_IDS = {642669442}             # Rogersville Tire
+    # Street-View-verified materials (360 sweep at 16060 AL-2, Sep 2026):
+    # north strip + Foodland are tan stucco; grey building SW is concrete
+    # with a red stripe; Advance Auto is grey metal; market is concrete
+    # with a dark fascia + green sign.
+    WALL_TILE_OVERRIDE = {
+        642669329: "brick_tan", 646104306: "brick_tan", 646104341: "brick_tan",
+        646104363: "brick_tan", 642668741: "concrete_wall",
+        646104208: "concrete_wall", 642668743: "concrete_wall",
+    }
+    SIGN_COLOR_OVERRIDE = {642669329: 0, 642668743: 3}  # into sign_mats: red, green
 
     def _local_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx):
         _add_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx)
@@ -4035,8 +4058,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
             face_len, half_norm = sy, sx / 2
         proj_half = abs(flx) * sx / 2 + abs(fly) * sy / 2
         yard = rec["dist"] - proj_half - 8.5             # centerline -> front yard to road edge
-        pad_depth = max(3.0, min(20.0, yard - 1.0))
-        pad_w = min(face_len + 4.0, 36.0)
+        pad_depth = max(3.0, min(34.0 if face_len > 60.0 else 28.0, yard - 1.0))
+        pad_w = min(face_len + 8.0, 220.0) if face_len > 60.0 else min(face_len + 4.0, 36.0)
         cz = sampler.sample(cx, cy) - 0.15
         hsh = bid % 997
 
@@ -4078,6 +4101,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 wall_tile = "concrete_wall"
             else:
                 wall_tile = ("siding_white", "siding_gray", "brick_tan")[hsh % 3]
+            wall_tile = WALL_TILE_OVERRIDE.get(bid, wall_tile)
             _local_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
             _local_box(tmp, 0, 0, 0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
             if is_residential or is_motel:
@@ -4113,8 +4137,22 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                     _face_box(ma, 0.10, 0.3, 0.14, 0.10, 2.6, "trim_arch", "concrete_wall", 1)
                 _face_box(band_w * 0.18, 0.11, 0.3, 1.2, 0.10, 2.3, "trim_roads", "asphalt_plain", M_DARK)
                 if wall_h >= 4.0:
-                    _face_box(0, 0.10, 3.15, face_len * 0.8, 0.16, 0.85,
-                              "trim_roads", "asphalt_plain", M_SIGN0 + (hsh % 5))
+                    if bid == 642668743:
+                        # Market (SV-verified): dark full-width fascia + green sign.
+                        _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
+                                  "trim_roads", "asphalt_plain", M_DARK)
+                        _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
+                                  "trim_roads", "asphalt_plain", M_SIGN0 + 3)
+                    else:
+                        _sign_idx = M_SIGN0 + SIGN_COLOR_OVERRIDE.get(bid, hsh % 5)
+                        _sign_w = 0.35 if bid == 642669329 else 0.8   # Foodland: centered small sign (SV)
+                        _sign_h = 0.6 if bid == 642669329 else 0.85
+                        _face_box(0, 0.10, 3.15, face_len * _sign_w, 0.16, _sign_h,
+                                  "trim_roads", "asphalt_plain", _sign_idx)
+                if bid == 642668741:
+                    # Grey building with thin red stripe (SV south view).
+                    _face_box(0, 0.08, 2.75, face_len * 0.98, 0.08, 0.35,
+                              "trim_roads", "asphalt_plain", M_SIGN0 + 0)
                 if is_gas:
                     # Forecourt canopy on columns + pump islands.
                     can_dep = 7.0
@@ -4153,15 +4191,44 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 for pa_ in (-face_len * 0.36, face_len * 0.36):
                     _face_box(pa_, 1.95, 0, 0.16, 0.16, 2.55, "trim_arch", "concrete_wall", 1)
 
-        # Parking pad (local, front yard) — concrete for retail/residential,
-        # asphalt for gas/garages/canopies.
+        # Parking pad: terrain-conforming grid (flat boxes bury on slopes —
+        # SV round-2 showed pads sunk under grass with cars floating).
         pad_tile = "asphalt_plain" if (is_gas or is_garages or is_canopy) else "sidewalk_concrete"
+        _fu0, _fv0, _fu1, _fv1 = get_uv_rect("trim_roads", pad_tile)
         if front_axis == "y":
-            _local_box(tmp, 0, front_sign * (sy / 2 + pad_depth / 2), -0.22, pad_w, pad_depth, 0.34,
-                       "trim_roads", pad_tile, 0)
+            _lx0, _lx1 = -pad_w / 2, pad_w / 2
+            _ly0, _ly1 = front_sign * (sy / 2), front_sign * (sy / 2 + pad_depth)
         else:
-            _local_box(tmp, front_sign * (sx / 2 + pad_depth / 2), 0, -0.22, pad_depth, pad_w, 0.34,
-                       "trim_roads", pad_tile, 0)
+            _lx0, _lx1 = front_sign * (sx / 2), front_sign * (sx / 2 + pad_depth)
+            _ly0, _ly1 = -pad_w / 2, pad_w / 2
+        _na = max(2, int(abs(_lx1 - _lx0) // 5))
+        _nb = max(2, int(abs(_ly1 - _ly0) // 5))
+        _grid = []
+        for _ia in range(_na + 1):
+            _row = []
+            for _ib in range(_nb + 1):
+                _lx = _lx0 + (_lx1 - _lx0) * _ia / _na
+                _ly = _ly0 + (_ly1 - _ly0) * _ib / _nb
+                _wx = cx + _lx * ca - _ly * sa
+                _wy = cy + _lx * sa + _ly * ca
+                _row.append((_wx, _wy, sampler.sample(_wx, _wy) + 0.07))
+            _grid.append(_row)
+        _gbase = len(detail.verts)
+        for _row in _grid:
+            detail.verts.extend(_row)
+        _stride = _nb + 1
+        for _ia in range(_na):
+            for _ib in range(_nb):
+                _a = _face_pts = (_grid[_ia][_ib], _grid[_ia + 1][_ib], _grid[_ia + 1][_ib + 1])
+                _e1 = (_face_pts[1][0] - _face_pts[0][0], _face_pts[1][1] - _face_pts[0][1])
+                _e2 = (_face_pts[2][0] - _face_pts[0][0], _face_pts[2][1] - _face_pts[0][1])
+                _ai = _gbase + _ia * _stride + _ib
+                if _e1[0] * _e2[1] - _e1[1] * _e2[0] >= 0:
+                    detail.faces.append((_ai, _ai + _stride, _ai + _stride + 1, _ai + 1))
+                else:
+                    detail.faces.append((_ai, _ai + 1, _ai + _stride + 1, _ai + _stride))
+                detail.uvs.append([(_fu0, _fv0), (_fu1, _fv0), (_fu1, _fv1), (_fu0, _fv1)])
+                detail.mat_indices.append(0)
         _append_transformed(detail, tmp, (cx, cy, cz), ang)
 
         # Drive apron: road edge -> pad front edge (terrain-following ribbon;
@@ -4177,8 +4244,262 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         _add_drive_ribbon(detail, [road_edge, mid, pad_edge], 5.0, 7.0, sampler, tl_prof, 0)
         built += 1
 
+    # --- US-72 utility pole line (south side) + wires (SV 360-verified:
+    # poles with 3 sagging wires dominate the south verge in every view) ---
+    def _box_rot_d(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp2 = MeshBuffer()
+        _add_box(tmp2, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp2, (cx, cy, cz), rot_z)
+
+    def _beam_d(p1, p2, thick, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp2 = MeshBuffer()
+        _add_box(tmp2, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick,
+                 "trim_roads", "asphalt_plain", mat_idx)
+        _append_transformed(detail, tmp2,
+                            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2,
+                             (p1[2] + p2[2]) / 2 - thick / 2), math.atan2(dy, dx))
+
+    lat0_u, lon0_u = osm["origin"]["lat"], osm["origin"]["lon"]
+    # Chain US-72 ways west->east by concatenating way geometries in order
+    # (greedy nearest-neighbor chaining broke at a >120 m way gap and only
+    # covered half the corridor in the SV round-1 build).
+    _us72_ways = []
+    for r in osm["roads"]:
+        if "united states highway 72" in (r.get("name") or "").lower():
+            _pts_w = [latlon_to_meters(c[0], c[1], lat0_u, lon0_u) for c in r["coords"]]
+            if len(_pts_w) >= 2:
+                _us72_ways.append((min(p[0] for p in _pts_w), _pts_w))
+    _us72_ways.sort(key=lambda t: t[0])
+    _ordered: list[tuple[float, float]] = []
+    for _mx, _pts_w in _us72_ways:
+        if _ordered and math.hypot(_pts_w[-1][0] - _ordered[-1][0],
+                                    _pts_w[-1][1] - _ordered[-1][1]) < \
+                math.hypot(_pts_w[0][0] - _ordered[-1][0], _pts_w[0][1] - _ordered[-1][1]):
+            _pts_w = list(reversed(_pts_w))
+        for _p in _pts_w:
+            if not (FOCUS_RECT[0] - 80 <= _p[0] <= FOCUS_RECT[1] + 80):
+                continue
+            if not _ordered or math.hypot(_p[0] - _ordered[-1][0], _p[1] - _ordered[-1][1]) > 3.0:
+                _ordered.append(_p)
+    if _ordered and _ordered[0][0] > _ordered[-1][0]:
+        _ordered.reverse()
+    _arc = [0.0]
+    for a, b in zip(_ordered, _ordered[1:]):
+        _arc.append(_arc[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+    def _at_us72_arc(t):
+        import bisect as _bis
+        i = max(0, min(len(_arc) - 2, _bis.bisect_right(_arc, t) - 1))
+        seg = _arc[i + 1] - _arc[i] or 1.0
+        tt = (t - _arc[i]) / seg
+        ax, ay = _ordered[i]
+        bx, by = _ordered[i + 1]
+        return (ax + (bx - ax) * tt, ay + (by - ay) * tt, bx - ax, by - ay)
+
+    pole_tops = []
+    _s = 40.0
+    while _s < _arc[-1] - 25.0:
+        px_u, py_u, dx_u, dy_u = _at_us72_arc(_s)
+        ln_u = math.hypot(dx_u, dy_u) or 1.0
+        nx_u, ny_u = dy_u / ln_u, -dx_u / ln_u   # south of eastward travel
+        ox_u, oy_u = px_u + nx_u * 12.0, py_u + ny_u * 12.0
+        if not any(math.hypot(ox_u - r2["cx"], oy_u - r2["cy"]) < max(r2["sx"], r2["sy"]) / 2 + 2.5
+                   for r2 in records):
+            gz_u = sampler.sample(ox_u, oy_u) - 0.2
+            rot_u = math.atan2(dy_u, dx_u)
+            _box_rot_d(ox_u, oy_u, gz_u, 0.36, 0.36, 9.5, rot_u, "trim_arch", "wood_deck", 1)
+            _box_rot_d(ox_u, oy_u, gz_u + 8.9, 2.4, 0.13, 0.15, rot_u + math.pi / 2,
+                       "trim_arch", "wood_deck", 1)
+            _box_rot_d(ox_u, oy_u, gz_u + 8.1, 1.6, 0.12, 0.13, rot_u + math.pi / 2,
+                       "trim_arch", "wood_deck", 1)
+            pole_tops.append(((ox_u, oy_u, gz_u + 9.35),
+                              (ox_u + nx_u * 0.95, oy_u + ny_u * 0.95, gz_u + 9.05),
+                              (ox_u - nx_u * 0.95, oy_u - ny_u * 0.95, gz_u + 9.05),
+                              (ox_u + nx_u * 0.65, oy_u + ny_u * 0.65, gz_u + 8.2),
+                              (ox_u - nx_u * 0.65, oy_u - ny_u * 0.65, gz_u + 8.2)))
+        _s += 48.0
+    # Manual pole just SE of the 16060 AL-2 pano (SV south view foreground
+    # pole at ~15 m) — the 48 m arc spacing phase misses it.
+    _mpx, _mpy = 2105.0, -2612.0
+    _mgz = sampler.sample(_mpx, _mpy) - 0.2
+    _box_rot_d(_mpx, _mpy, _mgz, 0.36, 0.36, 9.5, 0.0, "trim_arch", "wood_deck", 1)
+    _box_rot_d(_mpx, _mpy, _mgz + 8.9, 0.13, 2.4, 0.15, 0.0, "trim_arch", "wood_deck", 1)
+    _box_rot_d(_mpx, _mpy, _mgz + 8.1, 0.12, 1.6, 0.13, 0.0, "trim_arch", "wood_deck", 1)
+    pole_tops.append(((_mpx, _mpy, _mgz + 9.35),
+                      (_mpx, _mpy - 0.95, _mgz + 9.05), (_mpx, _mpy + 0.95, _mgz + 9.05),
+                      (_mpx, _mpy - 0.65, _mgz + 8.2), (_mpx, _mpy + 0.65, _mgz + 8.2)))
+    pole_tops.sort(key=lambda t: t[0][0])
+    for a3, b3 in zip(pole_tops, pole_tops[1:]):
+        if math.hypot(b3[0][0] - a3[0][0], b3[0][1] - a3[0][1]) > 85.0:
+            continue
+        for _wi in range(5):
+            _a, _b = a3[_wi], b3[_wi]
+            _mid = ((_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2, (_a[2] + _b[2]) / 2 - 0.85)
+            _beam_d(_a, _mid, 0.04, M_DARK)
+            _beam_d(_mid, _b, 0.04, M_DARK)
+
+    # --- Parking-lot light poles (SV: tall lot lights in strip/market lots) ---
+    for (lx_u, ly_u, arm_dir) in [(2050.0, -2548.0, -1), (2150.0, -2548.0, -1),
+                                  (2095.0, -2662.0, 1), (2180.0, -2662.0, 1),
+                                  (2252.0, -2670.0, 1), (2470.0, -2692.0, -1)]:
+        gz_l = sampler.sample(lx_u, ly_u)
+        _box_rot_d(lx_u, ly_u, gz_l, 0.18, 0.18, 8.5, 0.0, "trim_roads", "asphalt_plain", M_DARK)
+        _box_rot_d(lx_u, ly_u + arm_dir * 0.85, gz_l + 8.3, 0.12, 1.7, 0.12, 0.0,
+                   "trim_roads", "asphalt_plain", M_DARK)
+        _box_rot_d(lx_u, ly_u + arm_dir * 1.7, gz_l + 8.22, 0.75, 0.32, 0.16, 0.0,
+                   "trim_roads", "asphalt_plain", M_DARK)
+
+    # --- Sign pylons: Advance Auto (red, SV west view) + Foodland (white) ---
+    for (px_s, py_s, sign_idx, sign_w) in [(2008.0, -2588.0, M_SIGN0 + 0, 3.4),
+                                           (2058.0, -2558.0, M_SIGN0 + 2, 3.0)]:
+        gz_s = sampler.sample(px_s, py_s)
+        _box_rot_d(px_s, py_s, gz_s, 0.28, 0.28, 7.0, 0.0, "trim_arch", "concrete_wall", 1)
+        _box_rot_d(px_s, py_s, gz_s + 6.2, 0.22, sign_w, 1.25, 0.0,
+                   "trim_roads", "asphalt_plain", sign_idx)
+
+    # --- Route shield + speed limit signs (SV yaw110: 207/72 shields ahead) ---
+    for (sx_s, sy_s, tile_s, bh) in [(2114.0, -2578.0, "us72_shield", 2.7),
+                                     (2121.0, -2578.0, "speed_limit", 2.5)]:
+        gz_s2 = sampler.sample(sx_s, sy_s)
+        _box_rot_d(sx_s, sy_s, gz_s2, 0.08, 0.08, bh, 0.0, "trim_arch", "concrete_wall", 1)
+        _box_rot_d(sx_s, sy_s, gz_s2 + bh - 0.45, 0.06, 0.85, 0.85, 0.0,
+                   "trim_signs", tile_s, 2)
+
     mesh_buffer_to_object("LotUS72_Details", detail, materials, col)
-    return {"buildings": built, "records": len(records)}
+    # --- Parked cars in the downtown lots (SV 360: lots are full) ---
+    # Compact variant of build_stage_imported_assets._import_car: recolor +
+    # glasshouse shell (lights/bumpers omitted at lot viewing distances).
+    asset_dir_u = project_root / "assets" / "imported"
+    car_count = 0
+
+    def _us72_car(filename, tag, px, py, heading_deg, rgb):
+        nonlocal car_count
+        before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.gltf(filepath=str(asset_dir_u / filename))
+        new_objs = [o for o in bpy.data.objects if o.name not in before]
+        root = bpy.data.objects.new(f"Imp_Car_US72{tag}", None)
+        col.objects.link(root)
+        body_mat = _make_solid_material(f"Mat_US72Car_{tag}", (*rgb, 1.0), 0.45)
+        for o in new_objs:
+            if o.type == "MESH" and o.name.lower().startswith("body"):
+                o.data.materials.clear()
+                o.data.materials.append(body_mat)
+            elif o.type == "MESH" and o.name.lower().startswith("wheel"):
+                o.data.materials.clear()
+                o.data.materials.append(
+                    _make_solid_material("Mat_Imp_Tire", (0.03, 0.03, 0.035, 1.0), 0.9))
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            col.objects.link(o)
+            o.parent = root
+            o.matrix_parent_inverse = root.matrix_world.inverted()
+        body_obj = next((o for o in new_objs
+                         if o.type == "MESH" and o.name.lower().startswith("body")), None)
+        if body_obj is not None:
+            bm = body_obj.data
+            zs_ = [v.co.z for v in bm.vertices]
+            z_lo, z_hi = min(zs_), max(zs_)
+            z_rng = max(z_hi - z_lo, 0.01)
+            g_verts, g_faces = [], []
+            for poly in bm.polygons:
+                if poly.center.z <= z_lo + 0.60 * z_rng:
+                    continue
+                if poly.normal.z > 0.7 and poly.center.z > z_lo + 0.88 * z_rng:
+                    continue
+                base_i = len(g_verts)
+                for vi in poly.vertices:
+                    v = bm.vertices[vi].co + poly.normal * 0.012
+                    g_verts.append((v.x, v.y, v.z))
+                g_faces.append(tuple(range(base_i, base_i + len(poly.vertices))))
+            if g_faces:
+                g_mesh = bpy.data.meshes.new(f"Imp_CarGlass_US72{tag}_Mesh")
+                g_mesh.from_pydata(g_verts, [], g_faces)
+                g_mesh.materials.append(
+                    _make_solid_material("Mat_Imp_Glass", (0.04, 0.07, 0.11, 1.0), 0.15, metallic=0.1))
+                g_obj = bpy.data.objects.new(f"Imp_CarGlass_US72{tag}", g_mesh)
+                col.objects.link(g_obj)
+                g_obj.location = body_obj.location
+                g_obj.rotation_euler = body_obj.rotation_euler
+                g_obj.scale = body_obj.scale
+                g_obj.parent = root
+                g_obj.matrix_parent_inverse = body_obj.matrix_parent_inverse.copy()
+        th = math.radians(heading_deg)
+        root.rotation_euler = (0.0, 0.0, math.atan2(math.sin(th), -math.cos(th)))
+        root.scale = (1.35, 1.7, 1.5)
+        root.location = (px, py, sampler.sample(px, py) + 0.10)
+        car_count += 1
+
+    _CAR_COLORS = [(0.82, 0.82, 0.80), (0.30, 0.31, 0.33), (0.05, 0.05, 0.06),
+                   (0.16, 0.03, 0.025), (0.02, 0.03, 0.07), (0.58, 0.59, 0.61)]
+    _car_files = ["sedan.glb", "truck.glb", "suv.glb"]
+    # Foodland/strip north lot rows (heading 180 = facing south to the road).
+    for _ci, _cx in enumerate(range(2068, 2150, 12)):
+        _us72_car(_car_files[_ci % 3], f"Strip{_ci}", float(_cx), -2552.0, 180.0,
+                  _CAR_COLORS[_ci % 6])
+    for _ci, _cx in enumerate(range(2060, 2096, 12)):
+        _us72_car(_car_files[(_ci + 1) % 3], f"StripB{_ci}", float(_cx), -2566.0, 180.0,
+                  _CAR_COLORS[(_ci + 3) % 6])
+    for _ci, _cx in enumerate(range(2090, 2126, 12)):
+        _us72_car(_car_files[(_ci + 2) % 3], f"StripC{_ci}", float(_cx), -2540.0, 180.0,
+                  _CAR_COLORS[(_ci + 1) % 6])
+    # Market lot (heading 0 = facing north to the road).
+    for _ci, _cx in enumerate(range(2095, 2145, 13)):
+        _us72_car(_car_files[_ci % 3], f"Market{_ci}", float(_cx), -2662.0, 0.0,
+                  _CAR_COLORS[(_ci + 2) % 6])
+    _us72_car("sedan.glb", "Grey1", 2055.0, -2620.0, 0.0, (0.16, 0.03, 0.025))
+    _us72_car("truck.glb", "Grey2", 2070.0, -2620.0, 180.0, (0.82, 0.82, 0.80))
+    _us72_car("sedan.glb", "Motel1", 1892.0, -2548.0, 90.0, (0.62, 0.63, 0.65))
+    _us72_car("truck.glb", "Motel2", 1892.0, -2572.0, 90.0, (0.10, 0.10, 0.12))
+    _us72_car("suv.glb", "Motel3", 1892.0, -2596.0, 90.0, (0.82, 0.82, 0.80))
+    _us72_car("sedan.glb", "Shell1", 2252.0, -2682.0, 90.0, (0.35, 0.36, 0.38))
+    _us72_car("truck.glb", "Shell2", 2268.0, -2682.0, 270.0, (0.82, 0.82, 0.80))
+    _us72_car("sedan.glb", "Marathon1", 2468.0, -2702.0, 180.0, (0.02, 0.03, 0.07))
+    _us72_car("truck.glb", "Advance1", 1992.0, -2592.0, 0.0, (0.10, 0.10, 0.12))
+    _us72_car("sedan.glb", "Advance2", 2005.0, -2592.0, 0.0, (0.58, 0.59, 0.61))
+    _us72_car("sedan.glb", "Subway1", 2200.0, -2676.0, 0.0, (0.58, 0.59, 0.61))
+
+    # --- Downtown trees (SV: mature trees behind south row + north strip) ---
+    tree_count = 0
+
+    def _us72_tree(filename, tag, px, py, scale, rot_z):
+        nonlocal tree_count
+        before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.fbx(filepath=str(asset_dir_u / filename))
+        new_objs = [o for o in bpy.data.objects if o.name not in before]
+        for o in new_objs:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            col.objects.link(o)
+            o.name = f"Imp_Tree_US72{tag}"
+            if o.type == "MESH" and o.data.vertices:
+                _zs = [v.co.z for v in o.data.vertices]
+                _zlo, _zhi = min(_zs), max(_zs)
+                for v in o.data.vertices:
+                    if v.co.z > _zlo + 0.45 * (_zhi - _zlo):
+                        v.co = (v.co.x * 0.94, v.co.y * 0.94,
+                                _zlo + (v.co.z - _zlo) * 1.30)
+            o.scale = (scale, scale, scale)
+            o.rotation_euler = (0.0, 0.0, rot_z)
+            o.location = (px, py, sampler.sample(px, py) - 0.05)
+        tree_count += len(new_objs)
+
+    for _ti, (_tx, _ty) in enumerate([
+            (2075.0, -2755.0), (2125.0, -2770.0), (2175.0, -2755.0), (2225.0, -2770.0),
+            (1960.0, -2465.0), (2050.0, -2460.0), (2140.0, -2460.0), (2230.0, -2465.0),
+            (2035.0, -2665.0), (2000.0, -2680.0), (2215.0, -2745.0), (2300.0, -2760.0),
+            (350.0, -2140.0), (520.0, -2060.0), (3550.0, -2960.0), (3750.0, -3020.0),
+            (2020.0, -2560.0), (1980.0, -2575.0)]):
+        _us72_tree("CommonTree_1.fbx" if _ti % 3 else "PineTree_1.fbx", f"T{_ti}",
+                   _tx, _ty, 4.2 + (_ti % 4) * 0.35, _ti * 0.7)
+    # Larger mature trees behind the north strip (SV yaw0: big canopies
+    # tower over the strip roofline and fill the west end of the lot).
+    _us72_tree("CommonTree_1.fbx", "TBigW", 1985.0, -2475.0, 6.2, 0.4)
+    _us72_tree("CommonTree_1.fbx", "TBigM", 2120.0, -2470.0, 5.8, 1.9)
+    _us72_tree("PineTree_1.fbx", "TBigE", 2260.0, -2475.0, 6.5, 3.3)
+
+    return {"buildings": built, "records": len(records), "poles": len(pole_tops),
+            "cars": car_count, "trees": tree_count}
 
 
 def _link_collision_object(obj, col11, col_not_exported) -> None:

@@ -569,3 +569,24 @@ neighbor-max +/-2, TL fixed drops 0.6/0.8->1.0/1.2, non-TL profile lift
 3518->809 findings (2 flush pavement samples remain, pavement above terrain
 at both; 807 skirt gaps, none on TL). Tests 26/26. Details and revised
 numbers in docs/RECONSTRUCTION_CONFIDENCE.md.
+
+Standing workflow + SV-360 round at 16060 AL-2 (2026-12-11, user directive:
+at every delivered viewpoint, pull the exact Street View 360, render
+Blender at the same spot/heading, compare all directions, fix until close):
+panoid wZEPcZNNGQpiySGHbagjJw (Sep 2026) resolved via Google Maps in the
+in-app browser (CBK ll-search and keyless metadata API are dead; thumbnail
+API works with panoid). scripts/fetch_streetview_us72.py saves
+audit_renders/sv16060_yaw*.png (local only); Blender matched renders
+bl16060_yaw*.png from pano project (2081,-2598). Three fix rounds driven by
+the comparison: US-72 south pole line + 5 wires (179 poles), 28 parked
+cars in lots, conforming terrain-following pads, material overrides
+(Foodland tan 642669329, market dark fascia+green 642668743, grey+red
+stripe 642668741, Advance grey 646104208), route-shield/speed signs, lot
+lights, 21 trees, continuous faded double-yellow, white trunk edge lines,
+hero inventory 54->74 (62 m + setbacks). Independent QA subagent scored
+the pre-fix iteration E/N/S/W 4/3/2/4; post-fix self-assessment ~7/6.5/6.5/7
+(user verdict pending). Godot 4.7.2 headless import+instantiation of the
+current GLBs verified in a throwaway project (visual 617 nodes/580 meshes/
+1,478,631 tris, AABB as predicted; collision 7 meshes/102,286 tris).
+Muse-Spark crew subagent was unavailable (model skipped); QA + Godot
+subagents completed read-only. GLB now 98.2 MB — size optimization pending.

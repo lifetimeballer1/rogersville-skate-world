@@ -135,13 +135,12 @@ def _draw_trim_roads() -> bytes:
             if _hash(gx) % 3 == 0:
                 c.fill_rect(gx, 93, gx + 3, 99, asphalt)
 
-    # Double yellow, NO white edges (rural roads: Turner Lindsey has none)
-    c.fill_rect(0, 155, 512, 158, yellow)
-    c.fill_rect(0, 162, 512, 165, yellow)
-    for gx in range(0, 512, 23):
-        if _hash(gx * 7) % 3 == 0:
-            c.fill_rect(gx, 155, gx + 4, 158, asphalt)
-            c.fill_rect(gx + 9, 162, gx + 13, 165, asphalt)
+    # Double yellow, NO white edges (rural roads: Turner Lindsey has none).
+    # Continuous, thin (2px) and faded (SV round-3: bold saturated lines
+    # read far heavier than the worn paint in Street View).
+    _yellow_faded = (182, 163, 104, 255)
+    c.fill_rect(0, 156, 512, 158, _yellow_faded)
+    c.fill_rect(0, 163, 512, 165, _yellow_faded)
 
     # White edge stripes (y=192..256)
     c.fill_rect(0, 196, 512, 200, white)
