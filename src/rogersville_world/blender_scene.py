@@ -5993,6 +5993,171 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _cv_beam(_mid, _b, 0.045)
         _cv_n[0] += 2
 
+    # --- Lurleen St x US-72 SV loop (SV pano zOJ3-ylDXL6Aj-KvalYnPw at
+    # (1485.1,-2407.5); baselines bl_lurleen_yaw*): NE house (OSM
+    # 646104217) porch completion + stone skirt + brown roof overlay,
+    # red-clay gravel drive + mailbox/trash at its mouth, stop bar +
+    # stop sign (red face north to Lurleen traffic, grey back south to
+    # the US-72 pano per SV yaw0) / delineators on Lurleen, west-arm
+    # turn-arrow marking. Additive detail only; road items raycast-placed.
+    # (Tier1 pale-green paint cannot change post-hoc on the merged mesh.)
+    _lu_n = [0]
+    _lu_clay = _make_solid_material("Mat_Downtown_LuClay", (0.60, 0.35, 0.22, 1.0), 0.95)
+    M_LU_CLAY = len(materials); materials.append(_lu_clay)
+    _lu_roofbr = _make_solid_material("Mat_Downtown_LuRoofBrown", (0.20, 0.11, 0.07, 1.0), 0.85)
+    M_LU_ROOFBR = len(materials); materials.append(_lu_roofbr)
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) != "646104217":
+            continue
+        _pts_lu = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        _lx2, _ly2, _lsx2, _lsy2, _lang = _footprint_box_params(_pts_lu)
+        _ux2, _uy2 = math.cos(_lang), math.sin(_lang)
+        _vx2, _vy2 = -math.sin(_lang), math.cos(_lang)  # local +y (north face dir)
+        _lz0 = sampler.sample(_lx2, _ly2) - 0.15
+        # Brown gable overlay over the dark Tier1 roof (eave just above the
+        # 3.5 m Tier1 wall top; ridge proud of the Tier1 2.6 m rise).
+        _tmp_lu = MeshBuffer()
+        _add_gable_roof(_tmp_lu, 0.0, 0.0, 3.55, _lsx2 + 1.0, _lsy2 + 1.0, 2.8,
+                        "trim_arch", "roof_shingle", M_LU_ROOFBR,
+                        gable_mat_idx=1, gable_tile_id="siding_white")
+        _append_transformed(detail, _tmp_lu, (_lx2, _ly2, _lz0), _lang)
+        _lu_n[0] += 1
+        # Stone skirt band along the south (US-72) face base.
+        _skx = _lx2 - _vx2 * (_lsy2 / 2 + 0.06)
+        _sky = _ly2 - _vy2 * (_lsy2 / 2 + 0.06)
+        _skz = sampler.sample(_skx, _sky)
+        _box_rot2(_skx, _sky, _skz + 0.42, _lsx2 * 0.94, 0.3, 0.85, _lang,
+                  "trim_arch", "concrete_wall", M_CV_STONE)
+        _lu_n[0] += 1
+        # Porch completion on the east part of the south face: baseline
+        # already has an awning slab on posts, so add only the missing
+        # deck floor + dark-wood railing + corner posts under it.
+        _pfx = _lx2 + _ux2 * 3.0 - _vx2 * (_lsy2 / 2 + 1.6)
+        _pfy = _ly2 + _uy2 * 3.0 - _vy2 * (_lsy2 / 2 + 1.6)
+        # Sampler height, NOT raycast: a downward ray here hits the
+        # existing awning slab and floats the deck at awning level.
+        _pfz = sampler.sample(_pfx, _pfy) + 0.05
+        _box_rot2(_pfx, _pfy, _pfz + 0.12, 7.5, 3.2, 0.35, _lang,
+                  "trim_arch", "wood_deck", M_SV_WOOD)
+        _lu_n[0] += 1
+        _frx = _pfx - _vx2 * 1.55
+        _fry = _pfy - _vy2 * 1.55
+        _box_rot2(_frx, _fry, _pfz + 1.05, 7.5, 0.09, 0.11, _lang,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_frx, _fry, _pfz + 0.62, 7.5, 0.06, 0.08, _lang,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lu_n[0] += 2
+        for _lxoff in (-3.5, -1.75, 0.0, 1.75, 3.5):
+            _bx1 = _frx + _ux2 * _lxoff
+            _by1 = _fry + _uy2 * _lxoff
+            _box_rot2(_bx1, _by1, _pfz + 0.55, 0.09, 0.09, 0.8, _lang,
+                      "trim_roads", "asphalt_plain", M_SV_WOOD)
+            _lu_n[0] += 1
+        for _lxoff in (-3.55, 3.55):
+            # Railing-height newel posts only (round-1 posts to the awning
+            # poked through the roofline; the baseline awning slab/posts
+            # already carry the porch roof).
+            _bx1 = _pfx + _ux2 * _lxoff - _vx2 * 1.45
+            _by1 = _pfy + _uy2 * _lxoff - _vy2 * 1.45
+            _box_rot2(_bx1, _by1, _pfz + 0.75, 0.16, 0.16, 1.15, _lang,
+                      "trim_roads", "asphalt_plain", M_SV_WOOD)
+            _lu_n[0] += 1
+        # Red-clay gravel drive: strip from the US-72 edge (along local
+        # -y from the porch front) to the porch, raycast-placed.
+        _pfx2 = _pfx - _vx2 * 1.6
+        _pfy2 = _pfy - _vy2 * 1.6
+        _drx = _pfx2 - _vx2 * 6.5
+        _dry = _pfy2 - _vy2 * 6.5
+        _dra = math.atan2(_vy2, _vx2)
+        _box_rot2(_drx, _dry, _sv_top_z(_drx, _dry, 0.3) + 0.04, 13.0, 3.4, 0.09, _dra,
+                  "trim_roads", "asphalt_plain", M_LU_CLAY)
+        _lu_n[0] += 1
+        # Mailbox on a post at the west side of the drive mouth.
+        _mbx2 = _drx - _vx2 * 5.5 - _ux2 * 2.3
+        _mby2 = _dry - _vy2 * 5.5 - _uy2 * 2.3
+        _mbg2 = sampler.sample(_mbx2, _mby2) - 0.05
+        _box_rot2(_mbx2, _mby2, _mbg2, 0.09, 0.09, 1.1, math.radians(8),
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        bpy.ops.mesh.primitive_cube_add(location=(_mbx2, _mby2, _mbg2 + 1.18))
+        _mbo2 = bpy.context.active_object
+        _mbo2.name = "Downtown_LU_Mailbox"
+        _mbo2.scale = (0.55, 0.26, 0.26)
+        _mbo2.rotation_mode = "ZYX"
+        _mbo2.rotation_euler = (0.0, math.radians(10), math.radians(-14))
+        _mbo2.data.materials.append(_bc_black)
+        for _c in list(_mbo2.users_collection):
+            _c.objects.unlink(_mbo2)
+        col.objects.link(_mbo2)
+        _lu_n[0] += 2
+        # Trash can on the grass east of the drive mouth.
+        _tbx2 = _drx - _vx2 * 4.0 + _ux2 * 5.5
+        _tby2 = _dry - _vy2 * 4.0 + _uy2 * 5.5
+        _tbg2 = sampler.sample(_tbx2, _tby2) - 0.05
+        _box_rot2(_tbx2, _tby2, _tbg2, 0.58, 0.68, 0.95, 0.3,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _box_rot2(_tbx2, _tby2, _tbg2 + 0.95, 0.64, 0.74, 0.09, 0.3,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _lu_n[0] += 2
+        break
+    # Stop bar across Lurleen just north of the US-72 junction mouth
+    # (raycast-placed on the ribbon top).
+    _sbx2, _sby2 = 1486.0, -2389.0
+    _box_rot2(_sbx2, _sby2, _sv_top_z(_sbx2, _sby2, 0.35) + 0.02, 5.5, 0.5, 0.05, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _lu_n[0] += 1
+    # Delineator posts (white post + red cap) along the Lurleen west verge.
+    for _dy2 in (-2382.0, -2368.0, -2354.0):
+        _dgz = sampler.sample(1479.8, _dy2)
+        _box_rot2(1479.8, _dy2, _dgz, 0.13, 0.13, 0.95, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_WHITE)
+        _box_rot2(1479.8, _dy2, _dgz + 0.95, 0.15, 0.15, 0.22, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_RED)
+        _lu_n[0] += 2
+    # Stop sign at the NW corner of the mouth: red face north (+y, to
+    # Lurleen traffic), plain grey back south toward the US-72 pano.
+    _stx2, _sty2 = 1478.0, -2392.0
+    _stgz2 = sampler.sample(_stx2, _sty2)
+    _box_rot2(_stx2, _sty2, _stgz2, 0.08, 0.08, 2.7, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _lu_n[0] += 1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.42, depth=0.06,
+                                        location=(_stx2, _sty2, _stgz2 + 2.15))
+    _sto3 = bpy.context.active_object
+    _sto3.name = "Downtown_LU_StopSign"
+    _sto3.rotation_euler = (-math.pi / 2, 0.0, 0.0)  # local +z cap faces +y (north)
+    _sto3.data.materials.append(_stop_grey)
+    _stop_sp3 = project_root / "assets" / "textures" / "signs" / "stop_sign.png"
+    if _stop_sp3.exists():
+        _sto3.data.materials.append(_make_image_material("Mat_Sign_stop_sign", _stop_sp3, 0.55))
+        for _spoly in _sto3.data.polygons:
+            if _spoly.normal.z > 0.9:  # local +z cap faces +y after Rx-90
+                _spoly.material_index = 1
+    for _c in list(_sto3.users_collection):
+        _c.objects.unlink(_sto3)
+    col.objects.link(_sto3)
+    _lu_n[0] += 1
+    # Turn-arrow marking in the westbound (north) lane of the US-72 west
+    # arm, ~28 m west of the junction: shaft box + flattened 3-vert
+    # prism head pointing west-northwest along the road.
+    _wax, _way = 1457.9, -2388.0
+    _wa_ang = math.atan2(9.1, -29.3)
+    _box_rot2(_wax, _way, _sv_top_z(_wax, _way, 0.35) + 0.03, 3.4, 0.55, 0.05, _wa_ang,
+              "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _lu_n[0] += 1
+    _hx3 = _wax + math.cos(_wa_ang) * 2.1
+    _hy3 = _way + math.sin(_wa_ang) * 2.1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=3, radius=0.95, depth=0.06,
+                                        location=(_hx3, _hy3, _sv_top_z(_hx3, _hy3, 0.35) + 0.03))
+    _aho = bpy.context.active_object
+    _aho.name = "Downtown_LU_TurnArrowHead"
+    _aho.rotation_euler = (0.0, 0.0, _wa_ang)  # prism apex (+x local) points westbound
+    _aho.scale = (1.3, 0.75, 1.0)
+    _aho.data.materials.append(_bc_white)
+    for _c in list(_aho.users_collection):
+        _c.objects.unlink(_aho)
+    col.objects.link(_aho)
+    _lu_n[0] += 1
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -6058,6 +6223,17 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # Playground shade trees NE of Church x College (SV churchcollege yaw0).
     tree_jobs.append(("gothic_oak", 2725.0, -2290.0, 0.9, (2.2, 2.2, 2.4)))
     tree_jobs.append(("gothic_oak", 2713.0, -2295.0, 2.0, (2.0, 2.0, 2.2)))
+    # Lurleen x US-72: NW bank mature canopy cluster (SV yaw0 left;
+    # baseline bank was empty grass) + SE shaded embankment pines
+    # (SV yaw90 right). Positions clear of roads/buildings (nearest
+    # building is the NE house at (1521,-2376), >40 m from all five).
+    for _ox6, _oy6, _os6, _or6 in ((1468.0, -2382.0, 2.5, 0.5), (1458.0, -2376.0, 2.6, 1.9),
+                                   (1474.0, -2374.0, 2.4, 2.8)):
+        tree_jobs.append(("gothic_oak", _ox6, _oy6, _or6, (_os6, _os6, _os6 * 1.08)))
+    # SE pines shifted NE vs the first pick: at (1505,-2435) they sat at
+    # -54 deg off the yaw90 axis (outside lens18) though visible in yaw180.
+    for _ox7, _oy7, _os7, _or7 in ((1512.0, -2428.0, 2.2, 0.8), (1528.0, -2438.0, 2.4, 2.1)):
+        tree_jobs.append(("dark_cypress", _ox7, _oy7, _or7, (_os7, _os7, _os7 * 1.15)))
     # Round-2 explicit canopy oaks: playground S edge, Church S row,
     # College NW, Bank E frontage (critic canopy items).
     for _ox5, _oy5, _os5, _or5 in ((2732.0, -2312.0, 2.6, 0.4), (2708.0, -2395.0, 2.4, 1.2),
@@ -6082,7 +6258,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
-            "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0]}
+            "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
+            "lurleen_props": _lu_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
