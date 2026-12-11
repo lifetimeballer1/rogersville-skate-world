@@ -4317,23 +4317,26 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                               (ox_u + nx_u * 0.95, oy_u + ny_u * 0.95, gz_u + 9.05),
                               (ox_u - nx_u * 0.95, oy_u - ny_u * 0.95, gz_u + 9.05),
                               (ox_u + nx_u * 0.65, oy_u + ny_u * 0.65, gz_u + 8.2),
-                              (ox_u - nx_u * 0.65, oy_u - ny_u * 0.65, gz_u + 8.2)))
+                              (ox_u - nx_u * 0.65, oy_u - ny_u * 0.65, gz_u + 8.2),
+                              (ox_u + nx_u * 0.5, oy_u + ny_u * 0.5, gz_u + 9.5),
+                              (ox_u - nx_u * 0.5, oy_u - ny_u * 0.5, gz_u + 9.5)))
         _s += 48.0
     # Manual pole just SE of the 16060 AL-2 pano (SV south view foreground
     # pole at ~15 m) — the 48 m arc spacing phase misses it.
-    _mpx, _mpy = 2105.0, -2612.0
+    _mpx, _mpy = 2083.0, -2616.0
     _mgz = sampler.sample(_mpx, _mpy) - 0.2
     _box_rot_d(_mpx, _mpy, _mgz, 0.36, 0.36, 9.5, 0.0, "trim_arch", "wood_deck", 1)
     _box_rot_d(_mpx, _mpy, _mgz + 8.9, 0.13, 2.4, 0.15, 0.0, "trim_arch", "wood_deck", 1)
     _box_rot_d(_mpx, _mpy, _mgz + 8.1, 0.12, 1.6, 0.13, 0.0, "trim_arch", "wood_deck", 1)
     pole_tops.append(((_mpx, _mpy, _mgz + 9.35),
                       (_mpx, _mpy - 0.95, _mgz + 9.05), (_mpx, _mpy + 0.95, _mgz + 9.05),
-                      (_mpx, _mpy - 0.65, _mgz + 8.2), (_mpx, _mpy + 0.65, _mgz + 8.2)))
+                      (_mpx, _mpy - 0.65, _mgz + 8.2), (_mpx, _mpy + 0.65, _mgz + 8.2),
+                      (_mpx, _mpy - 0.5, _mgz + 9.5), (_mpx, _mpy + 0.5, _mgz + 9.5)))
     pole_tops.sort(key=lambda t: t[0][0])
     for a3, b3 in zip(pole_tops, pole_tops[1:]):
         if math.hypot(b3[0][0] - a3[0][0], b3[0][1] - a3[0][1]) > 85.0:
             continue
-        for _wi in range(5):
+        for _wi in range(7):
             _a, _b = a3[_wi], b3[_wi]
             _mid = ((_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2, (_a[2] + _b[2]) / 2 - 0.85)
             _beam_d(_a, _mid, 0.04, M_DARK)
@@ -4497,6 +4500,11 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _us72_tree("CommonTree_1.fbx", "TBigW", 1985.0, -2475.0, 6.2, 0.4)
     _us72_tree("CommonTree_1.fbx", "TBigM", 2120.0, -2470.0, 5.8, 1.9)
     _us72_tree("PineTree_1.fbx", "TBigE", 2260.0, -2475.0, 6.5, 3.3)
+    # Large trees in the north lot frontage (SV yaw0: big canopies in front
+    # of the strip's west/center bays, occluding the facade).
+    _us72_tree("CommonTree_1.fbx", "TFrontW", 1985.0, -2545.0, 6.8, 2.2)
+    _us72_tree("CommonTree_1.fbx", "TFrontM", 2045.0, -2550.0, 6.2, 4.0)
+    _us72_tree("CommonTree_1.fbx", "TFrontE", 2110.0, -2545.0, 6.5, 5.1)
 
     return {"buildings": built, "records": len(records), "poles": len(pole_tops),
             "cars": car_count, "trees": tree_count}

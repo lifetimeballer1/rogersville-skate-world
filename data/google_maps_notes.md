@@ -589,4 +589,13 @@ the pre-fix iteration E/N/S/W 4/3/2/4; post-fix self-assessment ~7/6.5/6.5/7
 current GLBs verified in a throwaway project (visual 617 nodes/580 meshes/
 1,478,631 tris, AABB as predicted; collision 7 meshes/102,286 tris).
 Muse-Spark crew subagent was unavailable (model skipped); QA + Godot
-subagents completed read-only. GLB now 98.2 MB — size optimization pending.
+subagents completed read-only. GLB now 99.2 MB — size optimization pending.
+
+Round 4 (2026-12-11; user verdict on round-3 state: Below 7/10 at 16060
+AL-2): 7 wires per span (was 5), manual south pole repositioned to
+(2083,-2616) so it stands in the south-view foreground with wires
+overhead, 3 large trees in the north lot frontage (SV yaw0 canopies
+occlude the strip), +3 lot cars. Blender viewport parked at the pano in
+Rendered shading. Post-round-4 self-assessment ~7/6.5/7/7 (E/N/S/W);
+user re-score pending. Godot windowed drive-test (shots + collision
+raycasts in throwaway project) running at time of writing.
