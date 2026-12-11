@@ -646,3 +646,10 @@ lines + cars snapped to 5.4 m stall centers, wheel arches/pillars/
 mirrors/rimmed hubs on archetype cars, transformer cans, bigger shield
 signs (2 pairs), turn arrow at profile height, muted grass palette.
 Clouds removed entirely. Critic round 4 spawned on current renders.
+
+User re-score (2026-12-11, after rounds 5-8 + critic loops): **7/10 or
+better** at 16060 AL-2 vs Street View. This spot is now the verified
+template for the rest of the map (archetype vehicles, sign textures,
+stall-aligned lots, pole/wire line, treelines). Next: Godot in-engine
+drive test evidence, then roll the same SV-360 compare/fix loop to
+remaining spots (downtown side streets, TL re-verification).

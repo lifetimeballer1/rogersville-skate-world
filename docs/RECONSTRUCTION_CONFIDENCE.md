@@ -160,9 +160,9 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    wires, conforming pads, parked cars, trees, material overrides, faded
    markings, shield signs). Independent QA subagent scored the pre-fix
    iteration 4/3/2/4 (E/N/S/W); post-fix self-assessment ~7/7/6.5/7 —
-   user verdict: Below 7/10; rounds 5-6 applied (archetype vehicles, sign
-   textures, stall lines, treelines, 7 wires) — re-score pending, critic
-   loop running. Side-street downtown blocks (Wheeler/Lee interiors
+   user verdict: Below 7/10, then **7/10 or better (2026-12-11)** after
+   rounds 5-8 (archetype vehicles, sign textures, stall lines,
+   treelines, 7 wires, critic loops). Side-street downtown blocks (Wheeler/Lee interiors
    beyond frontage) remain generic-tier QA.
 9. **Delivery — this report + deliverables below.** Branch
    `feat/rogersville-skate-world` local commits; not pushed.
