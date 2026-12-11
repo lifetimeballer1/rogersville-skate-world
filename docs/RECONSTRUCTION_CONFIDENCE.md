@@ -147,6 +147,13 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    verified 2026-12-11 in a throwaway project: 617 nodes, 580 mesh
    instances, 1,478,631 tris, AABB X −756…3938 / Z −1912…4324 as predicted
    for the glTF axis conversion; collision GLB 7 meshes / 102,286 tris).
+   Windowed drive test on current GLBs (throwaway Compatibility project):
+   4 in-engine screenshots (TL1295, TL south, US-72 pano, Shell — archived
+   as `audit_renders/godot_*.png`), collision shapes built from the
+   collision GLB, raycast-down hits match DEM heights at road spots
+   (TL1295 y=3.02, TL south y=1.70, US-72 pano y=−10.79; Shell lot spot
+   misses by design — no terrain collider). Test lighting was a minimal
+   env; project WorldEnvironment/tonemap is integration work.
    Size optimization is tracked future work, not claimed done.
 8. **QA — TL corridor audited** (satellite pairs, matched panos, road/terrain
    audit, close-up car/window rounds). **US-72 audited** (z18 mosaic pairs
