@@ -1226,7 +1226,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
     ]
@@ -1546,7 +1546,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -1888,7 +1888,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -2190,7 +2190,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -2385,7 +2385,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -2689,7 +2689,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -2984,7 +2984,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
         _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
-        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
@@ -3649,18 +3649,22 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
                 g_obj.matrix_parent_inverse = body_obj.matrix_parent_inverse.copy()
             acc = MeshBuffer()
             z_mid = z_lo + 0.52 * z_rng
+            # Lights/bumpers inset flush with the body extents (front face
+            # ~1-3 cm local behind the extreme nose/tail plane): earlier
+            # full-width blocks protruded past the sloped nose corners and
+            # read as oversized slabs in close-ups.
             for sx_sign in (-1, 1):
-                _add_box(acc, sx_sign * (x_hi * 0.62), y_lo + 0.04, z_mid - 0.08,
-                         0.40, 0.08, 0.16, "trim_arch", "concrete_wall", 0)
-                _add_box(acc, sx_sign * (x_hi * 0.62), y_hi - 0.04, z_mid - 0.08,
-                         0.40, 0.08, 0.16, "trim_arch", "concrete_wall", 1)
-            _add_box(acc, 0.0, y_lo + 0.03, z_lo + 0.18 * z_rng,
-                     (x_hi - x_lo) - 0.12, 0.10, 0.24, "trim_arch", "concrete_wall", 2)
-            _add_box(acc, 0.0, y_hi - 0.03, z_lo + 0.18 * z_rng,
-                     (x_hi - x_lo) - 0.12, 0.10, 0.24, "trim_arch", "concrete_wall", 2)
+                _add_box(acc, sx_sign * (x_hi * 0.58), y_lo + 0.035, z_mid - 0.06,
+                         0.26, 0.05, 0.12, "trim_arch", "concrete_wall", 0)
+                _add_box(acc, sx_sign * (x_hi * 0.58), y_hi - 0.035, z_mid - 0.06,
+                         0.26, 0.05, 0.12, "trim_arch", "concrete_wall", 1)
+            _add_box(acc, 0.0, y_lo + 0.04, z_lo + 0.22 * z_rng,
+                     (x_hi - x_lo) * 0.84, 0.06, 0.18, "trim_arch", "concrete_wall", 2)
+            _add_box(acc, 0.0, y_hi - 0.04, z_lo + 0.22 * z_rng,
+                     (x_hi - x_lo) * 0.84, 0.06, 0.18, "trim_arch", "concrete_wall", 2)
             acc_mats = [
-                _make_solid_material("Mat_Imp_Headlight", (0.85, 0.82, 0.62, 1.0), 0.3),
-                _make_solid_material("Mat_Imp_Taillight", (0.45, 0.04, 0.04, 1.0), 0.35),
+                _make_solid_material("Mat_Imp_Headlight", (0.72, 0.69, 0.5, 1.0), 0.35),
+                _make_solid_material("Mat_Imp_Taillight", (0.4, 0.035, 0.035, 1.0), 0.4),
                 _make_solid_material("Mat_Imp_Bumper", (0.05, 0.05, 0.06, 1.0), 0.6),
             ]
             acc_obj = mesh_buffer_to_object(f"Imp_CarDetail_{tag}", acc, acc_mats, col)

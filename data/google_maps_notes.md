@@ -132,6 +132,17 @@ environment ~8 (entrances clean, grass/sky/asphalt/tree lines hold at all
 audited spots). Remaining known limits: canopy shapes are low-poly blobs,
 GLB is 75 MB, Godot visuals unverified beyond import/instantiation.
 
+Round 4 (reviewer-directed close-up fixes): car head/taillights shrunk
+(0.40x0.16 -> 0.26x0.12 local) and inset flush (front face ~1 cm local
+behind the nose/tail plane, narrower 84%-width, shallower, higher bumpers;
+headlight paint darkened) — verified in v10_car_front/v10_car_rear vs the
+oversized protruding blocks in v7. 688 window glass darkened everywhere
+(Mat_Lot_Glass (0.04,0.07,0.11) metallic 0.1 rough 0.18 -> (0.015,0.025,0.04)
+roughness 0.35 metallic 0, all 7 stage sites): v10_688close now shows dark
+panes with white mullion crosses instead of washed-out grey. 8/10 remains
+PENDING USER DRIVE-THROUGH VERDICT — self-scores above are not treated as
+established until the user drives the corridor and scores it.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives
