@@ -635,3 +635,14 @@ transformer cans, bigger shield signs, in-lane traffic cars, turn
 arrow. Procedural clouds tried twice (flat discs, then faceted blobs)
 and REMOVED — both read worse than the clean Nishita sky behind the TL
 verdict. Critic round 3 spawned on current renders; loop continues.
+
+Round 8 (2026-12-11, critic round 2 applied): dense backdrop treelines
+(N 16 @22 m, S broadleaf row with DG-sign sightline gap), west forest
+cluster, white fascia bands + stepped heights on the north strip,
+insurance tenant sign, tan market awning + posts, DG sign sightline
+cleared (fully readable in close_market), Advance red stripe, asphalt
+lot pads (per-quad UV + smooth shading; plank striping fixed), stall
+lines + cars snapped to 5.4 m stall centers, wheel arches/pillars/
+mirrors/rimmed hubs on archetype cars, transformer cans, bigger shield
+signs (2 pairs), turn arrow at profile height, muted grass palette.
+Clouds removed entirely. Critic round 4 spawned on current renders.
