@@ -491,7 +491,7 @@ def _add_drive_ribbon(
     """
     if len(path_pts) < 2:
         return
-    first_capped = min(first_w, width + 1.0) if first_w else width
+    first_capped = min(first_w, width + 0.5) if first_w else width
 
     # Densify: stations with (along, seg_i, along_in_seg, x, y)
     stations: list[tuple[float, int, float, float, float]] = []
@@ -518,7 +518,7 @@ def _add_drive_ribbon(
         ln = math.hypot(dx, dy) or 1.0
         rx, ry = dy / ln, -dx / ln  # right-hand direction of travel
         if seg_i == 0 and first_w:
-            w_here = first_capped + (width - first_capped) * min(1.0, along_seg / 3.5)
+            w_here = first_capped + (width - first_capped) * min(1.0, along_seg / 2.0)
         else:
             w_here = width
         hw = w_here / 2
@@ -528,8 +528,8 @@ def _add_drive_ribbon(
         top_off = 0.06 if flush else 0.16
         top_l = _drive_base_z(lx_, ly_, sampler, tl_prof, along, flush=flush) + top_off
         top_r = _drive_base_z(rx_, ry_, sampler, tl_prof, along, flush=flush) + top_off
-        lbx, lby = lx_ + rx * 1.0, ly_ + ry * 1.0
-        rbx, rby = rx_ - rx * 1.0, ry_ - ry * 1.0
+        lbx, lby = lx_ + rx * 0.3, ly_ + ry * 0.3
+        rbx, rby = rx_ - rx * 0.3, ry_ - ry * 0.3
 
         def _skirt_bottom(bx_, by_, top_):
             gb = sampler.sample(bx_, by_)
@@ -540,7 +540,9 @@ def _add_drive_ribbon(
                     bd, bz = dd, pz
             if bd < 11.0:
                 gb = min(gb, bz - 0.1)
-            return min(top_ - 0.25, gb - 0.15)
+            # Clamp skirt depth: deep/wide skirts read as loose triangles at
+            # drive entrances in pano views. 0.25-0.40 m band hugs the edge.
+            return max(top_ - 0.40, min(top_ - 0.25, gb - 0.15))
 
         base = len(detail.verts)
         detail.verts.extend([
@@ -557,6 +559,17 @@ def _add_drive_ribbon(
         detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
         detail.mat_indices.append(mat_idx)
         detail.faces.append((l0, l0b, l1b, l1))
+        detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        detail.mat_indices.append(mat_idx)
+    # End caps: close the ribbon ends. Without them the open transverse end
+    # + skirt faces read as detached triangles head-on at entrances.
+    if rings:
+        l0, r0, l0b, r0b = rings[0]
+        detail.faces.append((l0, r0, r0b, l0b))
+        detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        detail.mat_indices.append(mat_idx)
+        l1, r1, l1b, r1b = rings[-1]
+        detail.faces.append((l1, l1b, r1b, r1))
         detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
         detail.mat_indices.append(mat_idx)
 
@@ -695,18 +708,28 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
 
     # Driveway corridors grade/subdivide the terrain under the TL drives so
     # the ribbons sit on the mesh instead of diving under 24 m triangles on
-    # convex ground.
+    # convex ground. Grade to the RIBBON base height (_drive_base_z: flush at
+    # road level at the entrance, then road + 10% allowance), not raw DEM —
+    # raw-graded terrain poked through ribbon entrances on banks, reading as
+    # grass wedges splitting the concrete in pano views.
+    tl_prof_drive = _turner_lindsey_profile(osm, sampler)
     for corridor_pts, corridor_w in DRIVE_CORRIDORS:
         dense: list[tuple[float, float, float]] = []
+        cum_d = 0.0
         for (ax_, ay_), (bx_, by_) in zip(corridor_pts, corridor_pts[1:]):
             seg_len = math.hypot(bx_ - ax_, by_ - ay_)
-            n_seg = max(1, math.ceil(seg_len / 4.0))
+            n_seg = max(1, math.ceil(seg_len / 2.0))
             for k in range(n_seg):
                 t = k / n_seg
                 px_, py_ = ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t
-                dense.append((px_, py_, sampler.sample(px_, py_)))
-        dense.append((corridor_pts[-1][0], corridor_pts[-1][1],
-                      sampler.sample(corridor_pts[-1][0], corridor_pts[-1][1])))
+                along_d = cum_d + t * seg_len
+                gz_ = _drive_base_z(px_, py_, sampler, tl_prof_drive,
+                                    along=along_d, flush=along_d < 3.0) - 0.10
+                dense.append((px_, py_, gz_))
+            cum_d += seg_len
+        ex_, ey_ = corridor_pts[-1]
+        dense.append((ex_, ey_, _drive_base_z(ex_, ey_, sampler, tl_prof_drive,
+                                              along=cum_d, flush=False) - 0.10))
         graded_roads_for_terrain.append((dense, corridor_w))
 
     # Terrain mesh
@@ -2503,6 +2526,19 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
             for wlx in win_alongs:
                 fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.12)
                 _box_rot(fx, fy, cz + 1.02, 1.45, 0.24, 0.09, ang, "trim_arch", "concrete_wall", 1)
+                # White trim casing (4 strips) + mullion cross over the flat
+                # glass: stages place 1.2x1.35 dark glass proud of the wall;
+                # casing strips at the glass plane read as a framed window
+                # at pano distance (strips only, never a plate over the glass).
+                for _off, _dz, _sx, _sz in (
+                    (0.0, 2.40, 1.44, 0.12), (0.0, 0.93, 1.44, 0.12),
+                    (-0.66, 0.99, 0.12, 1.47), (0.66, 0.99, 0.12, 1.47),
+                ):
+                    tx, ty = _rp(cx, cy, ang, wlx + _off, fly + front_sign * 0.13)
+                    _box_rot(tx, ty, cz + _dz, _sx, 0.06, _sz, ang, "trim_arch", "siding_white", M_WHITE)
+                mx, my = _rp(cx, cy, ang, wlx, fly + front_sign * 0.15)
+                _box_rot(mx, my, cz + 1.05, 0.07, 0.05, 1.35, ang, "trim_arch", "siding_white", M_WHITE)
+                _box_rot(mx, my, cz + 1.68, 1.2, 0.05, 0.07, ang, "trim_arch", "siding_white", M_WHITE)
             if door_along is not None:
                 fx, fy = _rp(cx, cy, ang, door_along + 0.85, fly + front_sign * 0.16)
                 _box_rot(fx, fy, cz + 1.3, 0.45, 0.16, 0.65, ang, "trim_arch", "concrete_wall", 1)
@@ -2515,6 +2551,15 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.12, wly)
                 _box_rot(fx, fy, cz + 1.02, 0.24, 1.45, 0.09, ang, "trim_arch", "concrete_wall", 1)
+                for _off, _dz, _sy, _sz in (
+                    (0.0, 2.40, 1.44, 0.12), (0.0, 0.93, 1.44, 0.12),
+                    (-0.66, 0.99, 0.12, 1.47), (0.66, 0.99, 0.12, 1.47),
+                ):
+                    tx, ty = _rp(cx, cy, ang, flx + front_sign * 0.13, wly + _off)
+                    _box_rot(tx, ty, cz + _dz, 0.06, _sy, _sz, ang, "trim_arch", "siding_white", M_WHITE)
+                mx, my = _rp(cx, cy, ang, flx + front_sign * 0.15, wly)
+                _box_rot(mx, my, cz + 1.05, 0.05, 0.07, 1.35, ang, "trim_arch", "siding_white", M_WHITE)
+                _box_rot(mx, my, cz + 1.68, 0.05, 1.2, 0.07, ang, "trim_arch", "siding_white", M_WHITE)
             if door_along is not None:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.16, door_along + 0.85)
                 _box_rot(fx, fy, cz + 1.3, 0.16, 0.45, 0.65, ang, "trim_arch", "concrete_wall", 1)
@@ -3463,11 +3508,12 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         # pipe axis across the drive (perpendicular), centered 2 m into the drive.
         # Euler XYZ: Rx(90) maps +Z to -Y, then Rz(phi) must give (-uy, ux),
         # so phi = atan2(uy, ux) + pi (a +90 deg here left the axis ALONG the drive).
-        # Buried 0.42 m: top sits just under the drive ribbon / ditch grade.
+        # Seated on the drive base height (flush road level at entrances), top
+        # just under the ribbon — raw-DEM seating poked through cut entrances.
         px_, py_ = ax_ + ux * 2.0, ay_ + uy * 2.0
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=12, radius=0.35, depth=5.2,
-            location=(px_, py_, sampler.sample(px_, py_) - 0.42),
+            location=(px_, py_, _drive_base_z(px_, py_, sampler, tl_prof, flush=True) - 0.34),
             rotation=(math.radians(90.0), 0.0, math.atan2(uy, ux) + math.pi),
         )
         pipe = bpy.context.active_object
@@ -3539,6 +3585,9 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
         bsdf = body_mat.node_tree.nodes["Principled BSDF"]
         bsdf.inputs["Base Color"].default_value = (*body_rgb, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.45
+        if "Coat Weight" in bsdf.inputs:  # clearcoat paint reads less toy-like
+            bsdf.inputs["Coat Weight"].default_value = 0.6
+            bsdf.inputs["Coat Roughness"].default_value = 0.25
         for o in new_objs:
             if o.type == "MESH" and o.name.lower().startswith("body"):
                 o.data.materials.clear()
@@ -3555,6 +3604,71 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
             col.objects.link(o)
             o.parent = root
             o.matrix_parent_inverse = root.matrix_world.inverted()
+        # Glasshouse + lights/bumpers derived from the body mesh itself:
+        # Kenney bodies are a single solid-color shell, so cars read as toy
+        # blobs. Upper cabin faces (above beltline, excluding the flat roof)
+        # get a dark glass shell offset 12 mm proud; head/taillights and
+        # bumpers are small boxes at the body extents (forward = local -Y).
+        body_obj = next(
+            (o for o in new_objs if o.type == "MESH" and o.name.lower().startswith("body")), None
+        )
+        if body_obj is not None:
+            bm = body_obj.data
+            xs_ = [v.co.x for v in bm.vertices]
+            ys_ = [v.co.y for v in bm.vertices]
+            zs_ = [v.co.z for v in bm.vertices]
+            x_lo, x_hi = min(xs_), max(xs_)
+            y_lo, y_hi = min(ys_), max(ys_)
+            z_lo, z_hi = min(zs_), max(zs_)
+            z_rng = max(z_hi - z_lo, 0.01)
+            g_verts: list[tuple[float, float, float]] = []
+            g_faces: list[tuple[int, ...]] = []
+            for poly in bm.polygons:
+                cz_ = poly.center.z
+                if cz_ <= z_lo + 0.60 * z_rng:
+                    continue
+                if poly.normal.z > 0.7 and cz_ > z_lo + 0.88 * z_rng:
+                    continue  # flat roof panel stays body color
+                base_i = len(g_verts)
+                for vi in poly.vertices:
+                    v = bm.vertices[vi].co + poly.normal * 0.012
+                    g_verts.append((v.x, v.y, v.z))
+                g_faces.append(tuple(range(base_i, base_i + len(poly.vertices))))
+            if g_faces:
+                g_mesh = bpy.data.meshes.new(f"Imp_CarGlass_{tag}_Mesh")
+                g_mesh.from_pydata(g_verts, [], g_faces)
+                g_mesh.materials.append(
+                    _make_solid_material("Mat_Imp_Glass", (0.04, 0.07, 0.11, 1.0), 0.15, metallic=0.1)
+                )
+                g_obj = bpy.data.objects.new(f"Imp_CarGlass_{tag}", g_mesh)
+                col.objects.link(g_obj)
+                g_obj.location = body_obj.location
+                g_obj.rotation_euler = body_obj.rotation_euler
+                g_obj.scale = body_obj.scale
+                g_obj.parent = root
+                g_obj.matrix_parent_inverse = body_obj.matrix_parent_inverse.copy()
+            acc = MeshBuffer()
+            z_mid = z_lo + 0.52 * z_rng
+            for sx_sign in (-1, 1):
+                _add_box(acc, sx_sign * (x_hi * 0.62), y_lo + 0.04, z_mid - 0.08,
+                         0.40, 0.08, 0.16, "trim_arch", "concrete_wall", 0)
+                _add_box(acc, sx_sign * (x_hi * 0.62), y_hi - 0.04, z_mid - 0.08,
+                         0.40, 0.08, 0.16, "trim_arch", "concrete_wall", 1)
+            _add_box(acc, 0.0, y_lo + 0.03, z_lo + 0.18 * z_rng,
+                     (x_hi - x_lo) - 0.12, 0.10, 0.24, "trim_arch", "concrete_wall", 2)
+            _add_box(acc, 0.0, y_hi - 0.03, z_lo + 0.18 * z_rng,
+                     (x_hi - x_lo) - 0.12, 0.10, 0.24, "trim_arch", "concrete_wall", 2)
+            acc_mats = [
+                _make_solid_material("Mat_Imp_Headlight", (0.85, 0.82, 0.62, 1.0), 0.3),
+                _make_solid_material("Mat_Imp_Taillight", (0.45, 0.04, 0.04, 1.0), 0.35),
+                _make_solid_material("Mat_Imp_Bumper", (0.05, 0.05, 0.06, 1.0), 0.6),
+            ]
+            acc_obj = mesh_buffer_to_object(f"Imp_CarDetail_{tag}", acc, acc_mats, col)
+            acc_obj.location = body_obj.location
+            acc_obj.rotation_euler = body_obj.rotation_euler
+            acc_obj.scale = body_obj.scale
+            acc_obj.parent = root
+            acc_obj.matrix_parent_inverse = body_obj.matrix_parent_inverse.copy()
         hx, hy = heading_xy
         root.rotation_euler = (0.0, 0.0, math.atan2(hx, -hy))
         root.scale = scale_xyz

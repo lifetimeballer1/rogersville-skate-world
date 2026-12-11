@@ -101,6 +101,37 @@ shadows, mottled grass, worn light asphalt, full tree lines; canopies are
 low-poly Quaternius blobs per the accepted free-asset style). Not verified
 in Godot lighting — Blender Eevee renders only.
 
+Round 3 (same day, reviewer-directed fixes):
+- Car cabin glass: upper cabin faces of each Kenney body (above beltline,
+  flat roof excluded) get a dark glass shell (Mat_Imp_Glass) offset 12 mm
+  proud, built in body-local space (`Imp_CarGlass_*`, all 8 cars), plus
+  head/tail light boxes and bumpers at body extents (`Imp_CarDetail_*`),
+  and clearcoat (Coat Weight 0.6) on body paint. Close-up verified.
+- House window trim: detail pass front windows now get white casing strips
+  (4 boxes, never a plate over the glass) + mullion cross, so flat dark
+  glass reads as framed windows in close-ups (1295 porch, 688 front).
+- Drive-entrance flare triangles SOLVED: root cause was terrain poking
+  through the ribbon at entrances — stage-1 corridor grading used raw DEM
+  heights while ribbons follow the road-capped _drive_base_z profile, so on
+  banks the graded terrain sat above the ribbon and ribbon fragments read
+  as grass-split triangles from driver height. Corridors now grade to
+  _drive_base_z - 0.10 at 2 m densification (flush <3 m, then road+10%);
+  ribbon flare capped at width+0.5 over 2 m, skirts 0.3 m out / clamped
+  0.25-0.40 m deep, end caps added. 688 entrance re-rendered clean.
+- Culvert pipes seat on _drive_base_z (flush) instead of raw DEM.
+- Godot verification: GLB imported headlessly into a throwaway Godot 4.7.2
+  project (exit 0) and instantiated by a SceneTree script:
+  RESULT meshes=332 surfaces=490 textured_surfaces=106 glass_surfaces=14.
+  (RID-leak warnings on exit are dummy-renderer noise from quit in _init.)
+  Godot visual lighting NOT screenshot-verified (headless dummy renderer).
+Re-score after round 3 (matched panos v9_* + close-ups v7/v8): houses ~8
+(framed windows, siding, gables, porches, shutters, roofs all read at pano
+and close-up range), cars ~8 at pano distance (glass cabins, lights,
+bumpers, correct colors/places; Kenney proportions remain stylized),
+environment ~8 (entrances clean, grass/sky/asphalt/tree lines hold at all
+audited spots). Remaining known limits: canopy shapes are low-poly blobs,
+GLB is 75 MB, Godot visuals unverified beyond import/instantiation.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives
