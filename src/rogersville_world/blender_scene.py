@@ -6921,6 +6921,89 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _append_transformed(detail, _tmp_lm, (_lmx, _lmy, _lz06), _lang6)
         _lm_n[0] += 1
 
+    # --- TLBend: Turner Lindsey west bend, light loop (SV pano woHAOxM7Zbs
+    # 10g1rWX6aRg at (-485.8,-185.7), yaw=true north; baselines
+    # bl_tlbend_yaw*): N curves right into a dense canopy tunnel (baseline:
+    # one oak ~35 m NE + one distant cypress, high/sparse roadside trees,
+    # no tar patches, no gravel pull-off); E is a bare tan field slab with
+    # fence/pole (SV: dense woods on raised leafy bank, hollow-trunk tree);
+    # S opens abruptly to bright field E / scrub W (baseline opening there
+    # already); W is empty (SV: dense woods, leaf litter, small pale
+    # gravel apron at the west verge by twin trees, yaw315 foreground).
+    # Additive only; NO Coleman Dr junction/feature here (~479 m ESE in
+    # SV geography, nothing within ~347 m). Pre-existing streetscape wire
+    # fences + field-patch slabs overlapping the bend are out of scope.
+    # Hollow-trunk detail skipped: no prototype has a trunk cavity.
+    _tlb_n = [0]
+    _tlb_tar = _make_solid_material("Mat_Downtown_TarPatch", (0.05, 0.05, 0.06, 1.0), 0.9)
+    M_TLB_TAR = len(materials); materials.append(_tlb_tar)
+    # OSM Turner Lindsey way pts in the bend window (y -247..-121, verified
+    # against the baseline renders / road ribbon).
+    _tlb_way = [(-479.3, -247.2), (-482.7, -205.0), (-483.4, -188.9),
+                (-482.6, -173.0), (-479.8, -157.2), (-471.8, -134.7),
+                (-468.1, -127.6), (-464.0, -120.7)]
+
+    def _tlb_pt(y_target, off_west):
+        for _a7, _b7 in zip(_tlb_way, _tlb_way[1:]):
+            if _a7[1] <= y_target <= _b7[1]:
+                _tt = (y_target - _a7[1]) / ((_b7[1] - _a7[1]) or 1.0)
+                _cx7 = _a7[0] + (_b7[0] - _a7[0]) * _tt
+                _dx7, _dy7 = _b7[0] - _a7[0], _b7[1] - _a7[1]
+                _ln7 = math.hypot(_dx7, _dy7) or 1.0
+                # left-of-heading perp (-dy, dx): west while heading north
+                return (_cx7 - (_dy7 / _ln7) * off_west,
+                        y_target + (_dx7 / _ln7) * off_west,
+                        math.atan2(_dy7, _dx7))
+        _lx7, _ly7 = _tlb_way[-1]
+        return (_lx7, _ly7, math.pi / 2)
+
+    _tlb_bcenters = []
+    for _b7 in osm["buildings"]:
+        _pts7 = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b7["coords"]]
+        if _pts7:
+            _tlb_bcenters.append((sum(p[0] for p in _pts7) / len(_pts7),
+                                  sum(p[1] for p in _pts7) / len(_pts7)))
+
+    # Canopy tunnel: explicit jobs appended to tree_jobs before its placed
+    # loop (below); both sides along the bend, trunks 9-13 m off centre.
+    _tlb_tree_jobs = []
+    _tlb_cypress = {(1, -211.0), (-1, -159.0), (1, -133.0)}
+    _ti7 = 0
+    for _yy7 in (-237.0, -224.0, -211.0, -198.0, -185.0, -172.0, -159.0,
+                 -146.0, -133.0, -124.0):
+        for _sign7 in (1, -1):  # +1 west, -1 east
+            _off7 = 9.0 + ((_ti7 * 29) % 9) * 0.5
+            _x7, _y7, _ang7 = _tlb_pt(_yy7, _sign7 * _off7)
+            if all(math.hypot(_x7 - _bx7, _y7 - _by7) > 11.0
+                   for _bx7, _by7 in _tlb_bcenters):
+                _rot7 = ((_ti7 * 53) % 360) * math.pi / 180.0
+                if (_sign7, _yy7) in _tlb_cypress:
+                    _tlb_tree_jobs.append(("dark_cypress", _x7, _y7, _rot7,
+                                           (2.2, 2.2, 2.2 * 1.15)))
+                else:
+                    _sc7 = 2.4 + ((_ti7 * 37) % 10) * 0.06
+                    _tlb_tree_jobs.append(("gothic_oak", _x7, _y7, _rot7,
+                                           (_sc7, _sc7, _sc7 * 1.08)))
+                _tlb_n[0] += 1
+            _ti7 += 1
+
+    # Gravel pull-off at the NW/west verge near the twin trees (SV yaw315):
+    # pale thin strip 10 x 3.5 m, centre 5.2 m west of centreline at
+    # y~-178 (final ~(-488.0,-177.7)), east edge at the road shoulder.
+    _gx7, _gy7, _gang7 = _tlb_pt(-178.0, 5.2)
+    _box_rot2(_gx7, _gy7, sampler.sample(_gx7, _gy7) + 0.03, 10.0, 3.5, 0.08,
+              _gang7, "trim_roads", "sidewalk_concrete", 0)
+    _tlb_n[0] += 1
+
+    # Tar patches on the carriageway (SV yaw0/45, dark patches ~15-30 m
+    # northbound): 4 thin boxes raycast-placed on the ribbon top.
+    for _ty7, _toff7 in ((-205.0, 0.8), (-168.0, -0.7), (-152.0, 0.6),
+                         (-138.0, -1.0)):
+        _x7, _y7, _ang7 = _tlb_pt(_ty7, _toff7)
+        _box_rot2(_x7, _y7, _sv_top_z(_x7, _y7, 0.35) + 0.015, 0.9, 0.6, 0.02,
+                  _ang7, "trim_roads", "asphalt_plain", M_TLB_TAR)
+        _tlb_n[0] += 1
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -7008,6 +7091,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # the generated College jobs put trees at (3099.8,-1987.8) /
     # (3101.9,-1951.4), neither at the SV lone-tree spot in the lot).
     tree_jobs.append(("gothic_oak", 3114.0, -1952.0, 1.3, (2.2, 2.2, 2.38)))
+    # TLBend canopy tunnel jobs (built in the TLBend section above).
+    tree_jobs.extend(_tlb_tree_jobs)
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
@@ -7027,7 +7112,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
             "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0],
-            "turnerlane_props": _tl_n[0], "lamoray_props": _lm_n[0]}
+            "turnerlane_props": _tl_n[0], "lamoray_props": _lm_n[0],
+            "tlbend_props": _tlb_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
