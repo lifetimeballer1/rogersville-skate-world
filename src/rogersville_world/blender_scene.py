@@ -3532,6 +3532,13 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
             ln = math.hypot(dx, dy) or 1.0
             rx, ry = dy / ln, -dx / ln
             ox, oy = px + rx * side, py + ry * side
+            # TL bend exclusion (SV tlbend pano at (-485.8,-185.7) shows NO
+            # fences at the bend): skip posts whose position is within 45 m
+            # of the bend centre; prev reset stops rails spanning the gap.
+            if math.hypot(ox + 486.0, oy + 186.0) < 45.0:
+                prev = None
+                s += 8.0
+                continue
             if _near_entrance(ox, oy, 7.0):
                 prev = None
                 s += 8.0
@@ -5223,7 +5230,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _bc_sign_idx: dict[str, int] = {}
     for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
                 "street_sign_townview", "sports_sign", "street_sign_lee",
-                "cemetery_sign", "church_sign"):
+                "cemetery_sign", "church_sign", "street_sign_co92"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             _bc_sign_idx[_sn] = len(materials)
@@ -7004,6 +7011,171 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                   _ang7, "trim_roads", "asphalt_plain", M_TLB_TAR)
         _tlb_n[0] += 1
 
+    # --- TLNorth: Turner Lindsey x Lauderdale Co. 92 T-terminus (SV pano
+    # 2dLl9tAUBcg4T7Tr26cfhA at (-54.9,1580.6), yaw=true; baselines
+    # bl_tlnorth_yaw*): NE grey 2-storey house (OSM 650376873 at
+    # (-34.6,1612.3), LotTlRem white 1-storey, no porch) gets grey south/
+    # west shells + stone base + south porch + dark roof overlay; NW
+    # pasture post-and-wire fence x-160..-60 at y~1608 with ajar gate at
+    # (-120,1608); distant red barn missing at bearing ~340 (new small
+    # red barn at (-137,1807)); SW green-roof shed is OSM 650376877 at
+    # (-79.6,1560.2) on the pano bearing-219 sightline (white shell +
+    # green gable); antenna masts SW refined onto SV sightlines
+    # (bearing ~222/-119,1510 h36 and ~202/-104,1460 h32; the raw
+    # (-260,1420)/(-300,1380) points sit on one bearing-232 line 260 m+
+    # out, where a 35 m mast hides behind the tree line); SE-corner
+    # LAUDERDALE CO 92 blade at (-38,1570) (normal +/-y); Co. 92 north
+    # pole row every 40 m (baseline had none; wires skipped).
+    _tln_n = [0]
+    _tln_grey = _make_solid_material("Mat_Downtown_HouseGrey", (0.42, 0.43, 0.42, 1.0), 0.85)
+    _tln_stone = _make_solid_material("Mat_Downtown_StoneBase", (0.38, 0.34, 0.28, 1.0), 0.95)
+    _tln_roofdark = _make_solid_material("Mat_Downtown_RoofDarkGrey", (0.13, 0.13, 0.14, 1.0), 0.9)
+    _tln_red = _make_solid_material("Mat_Downtown_BarnRed", (0.52, 0.10, 0.07, 1.0), 0.8)
+    _tln_mast = _make_solid_material("Mat_Downtown_MastGrey", (0.36, 0.37, 0.38, 1.0), 0.45, metallic=0.35)
+    M_TLN_GREY = len(materials); materials.append(_tln_grey)
+    M_TLN_STONE = len(materials); materials.append(_tln_stone)
+    M_TLN_ROOFDARK = len(materials); materials.append(_tln_roofdark)
+    M_TLN_RED = len(materials); materials.append(_tln_red)
+    M_TLN_MAST = len(materials); materials.append(_tln_mast)
+
+    def _tln_rp(cx_, cy_, ang_, lx_, ly_):
+        return (cx_ + lx_ * math.cos(ang_) - ly_ * math.sin(ang_),
+                cy_ + lx_ * math.sin(ang_) + ly_ * math.cos(ang_))
+
+    # NE house dressing (LotTlRem dims for 650376873).
+    _nhx, _nhy, _nhang = -34.6, 1612.3, math.radians(93.9)
+    _nhsx, _nhsy, _nhcz = 26.8, 15.4, sampler.sample(-34.6, 1612.3) - 0.15
+    for _lx9, _ly9, _sx9, _sy9 in ((-13.44, 0.0, 0.08, _nhsy), (0.0, 7.74, _nhsx, 0.08)):
+        _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, _lx9, _ly9)
+        _box_rot2(_x9, _y9, _nhcz, _sx9, _sy9, 3.2, _nhang,
+                  "trim_arch", "siding_white", M_TLN_GREY)
+        _tln_n[0] += 1
+    _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, -13.55, 0.0)
+    _box_rot2(_x9, _y9, _nhcz, 0.28, 13.0, 0.9, _nhang,
+              "trim_arch", "concrete_wall", M_TLN_STONE)
+    _tln_n[0] += 1
+    _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, -14.6, 0.0)
+    _box_rot2(_x9, _y9, _nhcz + 0.02, 2.4, 12.0, 0.18, _nhang,
+              "trim_roads", "sidewalk_concrete", 0)
+    _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, -14.7, 0.0)
+    _box_rot2(_x9, _y9, _nhcz + 2.55, 2.8, 12.4, 0.14, _nhang,
+              "trim_arch", "roof_shingle", M_TLN_ROOFDARK)
+    for _ly9 in (-5.5, -1.8, 1.8, 5.5):
+        _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, -15.5, _ly9)
+        _box_rot2(_x9, _y9, _nhcz, 0.16, 0.16, 2.55, _nhang,
+                  "trim_arch", "siding_white", M_BC_WHITE)
+    _tln_n[0] += 6
+    _tmp_nh = MeshBuffer()
+    _add_gable_roof(_tmp_nh, 0.0, 0.0, 0.0, _nhsx + 0.8, _nhsy + 0.8, 2.6,
+                    "trim_arch", "roof_shingle", M_TLN_ROOFDARK,
+                    gable_mat_idx=M_TLN_GREY, gable_tile_id="siding_white")
+    _append_transformed(detail, _tmp_nh, (_nhx, _nhy, _nhcz + 3.15), _nhang)
+    _tln_n[0] += 1
+
+    # NW pasture fence + ajar gate (posts 4 m, 2 wire rails, gate gap).
+    _fy9 = 1608.0
+    _fx9 = -160.0
+    while _fx9 <= -60.0:
+        if not (-124.0 <= _fx9 <= -116.0):
+            _gz9 = sampler.sample(_fx9, _fy9)
+            _box_rot2(_fx9, _fy9, _gz9, 0.13, 0.13, 1.15, 0.0,
+                      "trim_arch", "wood_deck", M_SV_WOOD)
+            _tln_n[0] += 1
+        _fx9 += 4.0
+    _fx9 = -160.0
+    while _fx9 < -60.0:
+        if not (-124.0 <= _fx9 + 2.0 <= -116.0):
+            _mgz9 = sampler.sample(_fx9 + 2.0, _fy9)
+            for _rz9 in (0.55, 1.0):
+                _box_rot2(_fx9 + 2.0, _fy9, _mgz9 + _rz9, 4.0, 0.04, 0.04, 0.0,
+                          "trim_roads", "asphalt_plain", M_BC_BLACK)
+                _tln_n[0] += 1
+        _fx9 += 4.0
+    _ggx9, _ggy9 = -124.0 + 1.9 * math.cos(math.radians(28.0)), _fy9 + 1.9 * math.sin(math.radians(28.0))
+    _box_rot2(_ggx9, _ggy9, sampler.sample(_ggx9, _ggy9), 3.8, 0.07, 1.0, math.radians(28.0),
+              "trim_arch", "wood_deck", M_SV_WOOD)
+    _tln_n[0] += 1
+
+    # Distant red barn NW (missing at the SV bearing-340 sightline).
+    _bgz9 = sampler.sample(-137.0, 1807.0) - 0.1
+    _box_rot2(-137.0, 1807.0, _bgz9, 14.0, 8.0, 4.2, 0.0,
+              "trim_arch", "brick_red", M_TLN_RED)
+    _tmp_bg = MeshBuffer()
+    _add_gable_roof(_tmp_bg, 0.0, 0.0, 0.0, 14.8, 8.8, 2.0,
+                    "trim_arch", "roof_shingle", M_TLN_ROOFDARK,
+                    gable_mat_idx=M_TLN_RED, gable_tile_id="brick_red")
+    _append_transformed(detail, _tmp_bg, (-137.0, 1807.0, _bgz9 + 4.15), 0.0)
+    _tln_n[0] += 2
+
+    # SW green-roof shed: white shell + green gable over LotTlRem shed
+    # 650376877 (-79.6,1560.2, 7.2x6.7 @118deg, wall 2.4, ridge 1.6).
+    _sdx, _sdy, _sdang = -79.6, 1560.2, math.radians(118.0)
+    _sdcz = sampler.sample(_sdx, _sdy) - 0.15
+    _box_rot2(_sdx, _sdy, _sdcz, 7.5, 7.0, 2.45, _sdang,
+              "trim_arch", "siding_white", M_BC_WHITE)
+    _tmp_sd = MeshBuffer()
+    _add_gable_roof(_tmp_sd, 0.0, 0.0, 0.0, 7.9, 7.4, 1.9,
+                    "trim_arch", "roof_shingle", M_SV_GREEN,
+                    gable_mat_idx=M_BC_WHITE, gable_tile_id="siding_white")
+    _append_transformed(detail, _tmp_sd, (_sdx, _sdy, _sdcz + 2.35), _sdang)
+    _tln_n[0] += 2
+
+    # Antenna masts SW (stepped lattice legs + crossarms, grey).
+    def _tln_mast(mx_, my_, height_, base_off_):
+        _mgz = sampler.sample(mx_, my_) - 0.1
+        _tiers = ((0.0, 1.4), (height_ * 0.38, 0.95), (height_ * 0.68, 0.55))
+        for _ti9, (_tz9, _off9) in enumerate(_tiers):
+            _th9 = height_ * (0.38 if _ti9 < 2 else 0.32)
+            for _sx9 in (-_off9, _off9):
+                for _sy9 in (-_off9, _off9):
+                    _box_rot2(mx_ + _sx9, my_ + _sy9, _mgz + _tz9, 0.15, 0.15, _th9, 0.0,
+                              "trim_roads", "asphalt_plain", M_TLN_MAST)
+            _box_rot2(mx_, my_ + _off9, _mgz + _tz9 + _th9 - 0.1, _off9 * 2 + 0.15, 0.09, 0.09, 0.0,
+                      "trim_roads", "asphalt_plain", M_TLN_MAST)
+            _box_rot2(mx_ + _off9, my_, _mgz + _tz9 + _th9 - 0.1, 0.09, _off9 * 2 + 0.15, 0.09, 0.0,
+                      "trim_roads", "asphalt_plain", M_TLN_MAST)
+        _box_rot2(mx_, my_, _mgz + height_, 0.14, 0.14, 2.2, 0.0,
+                  "trim_roads", "asphalt_plain", M_TLN_MAST)
+        for _cz9, _cl9 in ((height_ - 4.0, 5.0), (height_ - 1.6, 3.4), (height_ + 1.2, 2.0)):
+            _box_rot2(mx_, my_, _mgz + _cz9, _cl9, 0.08, 0.08, 0.0,
+                      "trim_roads", "asphalt_plain", M_TLN_MAST)
+            _box_rot2(mx_, my_, _mgz + _cz9 - 0.7, 0.08, _cl9 * 0.9, 0.08, 0.0,
+                      "trim_roads", "asphalt_plain", M_TLN_MAST)
+        return 3 * 6 + 1 + 6
+
+    _tln_n[0] += _tln_mast(-119.0, 1510.0, 36.0, 0.0)
+    _tln_n[0] += _tln_mast(-104.0, 1460.0, 32.0, 0.0)
+
+    # SE-corner county-road blade (post + double-faced textured board,
+    # board plane E-W so faces read north/south from the Turner approach).
+    _blx, _bly = -38.0, 1570.0
+    _blgz = sampler.sample(_blx, _bly) - 0.05
+    _box_rot2(_blx, _bly, _blgz, 0.08, 0.08, 2.9, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _tln_n[0] += 1
+    if "street_sign_co92" in _bc_sign_idx:
+        _bc_textured_box(_blx, _bly + 0.05, _blgz + 2.62, 2.0, 0.05, 0.4, "+y",
+                         _bc_sign_idx["street_sign_co92"])
+        _bc_textured_box(_blx, _bly - 0.05, _blgz + 2.62, 2.0, 0.05, 0.4, "-y",
+                         _bc_sign_idx["street_sign_co92"])
+        _tln_n[0] += 2
+
+    # Co. 92 north pole row (every ~40 m, crossarms; wires skipped).
+    _px9 = -200.0
+    while _px9 <= 160.0:
+        _py9 = 1601.0
+        if all(math.hypot(_px9 - _bx9, _py9 - _by9) > 14.0
+               for _bx9, _by9 in _tlb_bcenters):
+            _pgz9 = sampler.sample(_px9, _py9) - 0.05
+            _box_rot2(_px9, _py9, _pgz9, 0.30, 0.30, 9.0, 0.0,
+                      "trim_arch", "wood_deck", M_SV_WOOD)
+            _box_rot2(_px9, _py9, _pgz9 + 8.33, 1.8, 0.12, 0.14, 0.0,
+                      "trim_arch", "wood_deck", M_SV_WOOD)
+            _box_rot2(_px9, _py9, _pgz9 + 7.74, 1.4, 0.10, 0.12, 0.0,
+                      "trim_arch", "wood_deck", M_SV_WOOD)
+            _tln_n[0] += 3
+        _px9 += 40.0
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -7113,7 +7285,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
             "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0],
             "turnerlane_props": _tl_n[0], "lamoray_props": _lm_n[0],
-            "tlbend_props": _tlb_n[0]}
+            "tlbend_props": _tlb_n[0], "tlnorth_props": _tln_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

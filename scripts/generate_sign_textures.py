@@ -329,6 +329,13 @@ def main() -> None:
     _centered(d, 512, 96, "HANNAH DR", _font(F_BOLD, 104), (245, 245, 245), spacing=12)
     img.save(OUT / "street_sign_hannah.png")
 
+    # County-road blade (Turner Lindsey x Lauderdale Co. 92 SE corner,
+    # SV tlnorth yaw90: blurred green blade, illegible in SV).
+    img = Image.new("RGB", (1024, 192), (10, 52, 30))
+    d = ImageDraw.Draw(img)
+    _centered(d, 512, 96, "LAUDERDALE CO 92", _font(F_BOLD, 72), (245, 245, 245), spacing=6)
+    img.save(OUT / "street_sign_co92.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
