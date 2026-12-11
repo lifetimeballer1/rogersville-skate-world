@@ -319,6 +319,27 @@ gable_mat_idx, wrappers default to siding, N1 brick). S1 shutters are
 brick-red per its pano; its fence shifted to x=93, tractor to (88, -670),
 big tree to (78, -690), all from pano bearing triangulation.
 
+### Turner Lindsey south cluster, chainage 465-808 m (2026-12-10)
+
+Seven more fronting buildings built (`build_stage_tl_south_465_808`, plus
+detail-pass entries; detail houses now 20):
+- A (687.9, -791.9) north: white house, RED shutters (pano 9b8jPcGynjUYI1xYdJi81Q
+  yaw0), central front-gable projection with steps (mirrors the 1295 pattern),
+  foundation shrubs, tall pines behind; shed B (693.8, -766.8) behind it with a
+  spur drive from A's drive.
+- C (587.2, -761.7) north: large BRICK hall (30 m), dark grey roof, south front
+  with door + 4 windows, trees around (pano IznnAEbB5pMXEJ89Qx6YvQ yaw70).
+- D shed (538.7, -830.2) + E house (534.1, -818.2) south: E has a full-width
+  porch on its east face (pano yaw190); shared concrete entrance drive with
+  white-post mailbox; F (518.0, -836.4) and G (460.6, -830.5) south houses
+  behind them, fronts on their north ends, drives traced from road-edge math.
+- Wire fence along the south side of Turner Lindsey through this stretch
+  (pano evidence: posts + 2 wires at ~6 m offset, chainage ~480-720 m segment).
+Brick and metal-roof material colors deepened after the first render read
+barn-red/washed-white (linear brick 0.10/0.03/0.022, roof metal 0.20 grey).
+Remaining Turner Lindsey frontage: chainage 0-465 m (7 buildings toward
+Lee St) and 3021-3900 m (11, north settlement).
+
 Honesty note (2026-12-10 finish pass): a dedicated Google Maps visual-recon
 session (lane counts, awnings, parking-lot striping, plaza stair layouts)
 was **not** completed. Plaza pads, stairs, rails, ledges and parking blocks

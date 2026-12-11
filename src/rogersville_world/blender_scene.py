@@ -447,7 +447,9 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                for lx, ly in ((148.5, -707.7), (137.2, -695.7), (144.8, -775.8),
                               (13.1, -666.7), (-19.9, -664.7), (-12.4, -684.6),
                               (112.1, -683.8), (15.8, -569.1), (83.7, -574.8),
-                              (217.1, -716.4), (322.7, -753.2), (316.5, -779.6), (361.0, -683.6))):
+                              (217.1, -716.4), (322.7, -753.2), (316.5, -779.6), (361.0, -683.6),
+                              (687.9, -791.9), (693.8, -766.8), (587.2, -761.7), (538.7, -830.2),
+                              (534.1, -818.2), (518.0, -836.4), (460.6, -830.5))):
             continue
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
@@ -759,7 +761,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # grey metal, gravel) so they do not wash out under the sun/sky.
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1048,13 +1050,13 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
-        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
     ]
     materials = base_materials + lot_mats
     M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK = range(7, 16)
@@ -1398,13 +1400,13 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
-        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
         _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
     ]
     materials = base_materials + lot_mats
@@ -1704,13 +1706,13 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
-        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
         _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
     ]
     materials = base_materials + lot_mats
@@ -1903,13 +1905,13 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.26, 0.26, 0.25, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
         _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
         _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
         _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
-        _make_solid_material("Mat_Lot_Brick", (0.17, 0.035, 0.025, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
         _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
     ]
     materials = base_materials + lot_mats
@@ -1963,6 +1965,13 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         (322.7, -753.2, 24.0, 10.9, 172.0, 3.1, 2.3, "x", "y", -1, 4.0, (-7.0, -3.0, 0.0), "brick_red", True),
         (316.5, -779.6, 13.4, 10.6, -91.0, 3.1, 2.3, "x", "y", +1, -2.0, (3.0,), "brick_red", True),
         (361.0, -683.6, 27.8, 16.0, -14.0, 3.3, 2.3, "x", "y", -1, -6.0, (-10.0, -2.0, 5.0, 9.0), "brick_red", True),
+        (687.9, -791.9, 17.9, 14.2, -12.0, 3.2, 2.3, "x", "y", -1, None, (-6.5, 6.5), "brick_red", True),
+        (693.8, -766.8, 9.9, 8.0, 78.0, 2.6, 1.8, "x", "y", -1, None, (), "concrete_wall", False),
+        (587.2, -761.7, 30.3, 15.6, 163.0, 3.6, 2.6, "x", "y", +1, 0.0, (-10.0, -5.0, 5.0, 10.0), "brick_red", True),
+        (538.7, -830.2, 8.4, 4.0, 82.0, 2.4, 1.6, "x", "y", -1, None, (), "concrete_wall", False),
+        (534.1, -818.2, 21.2, 15.0, 78.0, 3.2, 2.4, "x", "y", -1, -3.0, (-7.0, 0.0, 6.0), "brick_red", True),
+        (518.0, -836.4, 15.6, 8.0, -100.0, 3.1, 2.3, "x", "x", -1, 0.0, (-2.0, 3.0), "brick_red", True),
+        (460.6, -830.5, 15.2, 11.3, -96.0, 3.1, 2.3, "x", "x", -1, 0.0, (-3.0, 3.0), "brick_red", True),
     ]
 
     def _house_detail(cx, cy, sx, sy, ang_deg, wall_h, ridge_h, ridge_axis,
@@ -2125,6 +2134,303 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         "patch_boxes": patch_boxes,
         "culverts": len(culverts),
         "detail_houses": len(HOUSES),
+    }
+
+def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
+    """Turner Lindsey south cluster, chainage 465-808 m east of 1205.
+
+    Seven OSM buildings (inventory sorted by chainage from the Lee St
+    terminus). Street View panos 9b8jPcGynjUYI1xYdJi81Q (@ ~(688, -826)) and
+    IznnAEbB5pMXEJ89Qx6YvQ (@ ~(525, -785)) plus satellite 18z:
+    - A (687.9, -791.9) north, 17.9 x 14.2 m, axis -12 deg: white house with
+      RED shutters, central front gable projection with steps, foundation
+      shrubs, tall pines behind; B (693.8, -766.8) small white shed behind it.
+    - C (587.2, -761.7) north, 30.3 x 15.6 m, axis 163 deg: large BRICK hall,
+      dark roof, south front to the road, trees around.
+    - D (538.7, -830.2) south, 8.4 x 4.0 m shed; E (534.1, -818.2) south,
+      21.2 x 15.0 m, axis 78 deg: white house with full-width porch on its
+      east (road) face; F (518.0, -836.4) south, 15.6 x 8.0 m, axis -100 deg;
+      G (460.6, -830.5) south, 15.2 x 11.3 m, axis -96 deg.
+    Drives traced from satellite/streetview entrances; wire fence along the
+    south side of Turner Lindsey (pano evidence). All seven footprints are
+    excluded from Tier 1 massing. Idempotent via LotTlSouth_* prefix.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    lot_mats = [
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
+        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
+        _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
+        _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
+    ]
+    materials = base_materials + lot_mats
+    M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotTlSouth_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+    shrub_pts: list[tuple[float, float, float]] = []
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _box(cx, cy, sx, sy, sz, atlas, tile, mat_idx, base_off=-0.05):
+        _add_box(detail, cx, cy, sampler.sample(cx, cy) + base_off, sx, sy, sz, atlas, tile, mat_idx)
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    def _rp(cx, cy, ang, lx, ly):
+        ca, sa = math.cos(ang), math.sin(ang)
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
+
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
+        tmp = MeshBuffer()
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
+
+    def _win(cx, cy, cz, w, h, rot_z, axis="y", shutters=False, shutter_mat=None):
+        sm = M_BLACK if shutter_mat is None else shutter_mat
+        if axis == "y":
+            _box_rot(cx, cy, cz, w, 0.14, h, rot_z, "trim_arch", "window_residential", M_GLASS)
+            if shutters:
+                for off in (-(w / 2 + 0.28), w / 2 + 0.28):
+                    _box_rot(cx + math.cos(rot_z) * off, cy + math.sin(rot_z) * off, cz,
+                             0.35, 0.1, h, rot_z, "trim_roads", "asphalt_plain", sm)
+        else:
+            _box_rot(cx, cy, cz, 0.14, w, h, rot_z, "trim_arch", "window_residential", M_GLASS)
+            if shutters:
+                for off in (-(w / 2 + 0.28), w / 2 + 0.28):
+                    _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
+                             0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
+
+    def _drive_path(path_pts, width=4.2, first_w=None):
+        for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
+            mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
+            seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
+            seg_w = first_w if (seg_i == 0 and first_w) else width
+            _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
+                     math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+
+    def _mailbox(mx, my, white_post=False):
+        _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "siding_white" if white_post else "wood_deck",
+             M_WHITE if white_post else 1)
+        _box(mx, my, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
+        _box(mx + 0.35, my, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
+
+    def _house(cx, cy, sx, sy, ang_deg, wall_tile, wall_mat, roof_mat, front_axis, front_sign,
+               door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
+               porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
+        ang = math.radians(ang_deg)
+        cz = sampler.sample(cx, cy) - 0.15
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        if ridge_axis == "x":
+            _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
+        else:
+            _gable(cx, cy, cz + wall_h, sy + 0.8, sx + 0.8, ridge_h, ang + math.pi / 2, roof_mat, gable_mat_idx=gable_mat)
+        if front_axis == "y":
+            fly = front_sign * sy / 2
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, door_along, fly + front_sign * 0.07)
+                _box_rot(fx, fy, cz + 0.05, 1.05, 0.14, 2.15, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            for wlx in win_alongs:
+                fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
+                _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if porch:
+                pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
+                _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                for clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
+                    qx, qy = _rp(cx, cy, ang, clx, fly + front_sign * 1.85)
+                    _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            for slx in shrubs_at:
+                shrub_pts.append((*_rp(cx, cy, ang, slx, fly + front_sign * 1.1), 0.85))
+        else:  # front_axis x: face at lx = front_sign*sx/2, along = ly
+            flx = front_sign * sx / 2
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, door_along)
+                _box_rot(fx, fy, cz + 0.05, 0.14, 1.05, 2.15, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            for wly in win_alongs:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
+                _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            for sly in shrubs_at:
+                shrub_pts.append((*_rp(cx, cy, ang, flx + front_sign * 1.1, sly), 0.85))
+        return cz
+
+    # --- A (687.9, -791.9) north white house with central front gable ---
+    _house(687.9, -791.9, 17.9, 14.2, -12.0, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-5.0, 5.0), shutter_mat=M_RED)
+    _acx, _acy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.0)
+    _box_rot(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15, 4.5, 1.8, 3.2, math.radians(-12.0),
+             "trim_arch", "siding_white", M_SIDING)
+    _gable(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15 + 3.2, 2.6, 5.3, 1.3,
+           math.radians(-12.0) + math.pi / 2, M_RBROWN)
+    _awx, _awy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.97)
+    _box_rot(_awx, _awy, sampler.sample(687.9, -791.9) - 0.15 + 2.3, 1.1, 0.12, 1.3, math.radians(-12.0),
+             "trim_arch", "window_residential", M_GLASS)
+    _adx, _ady = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.97)
+    _box_rot(_adx, _ady, sampler.sample(687.9, -791.9) - 0.15 + 0.05, 1.05, 0.14, 2.15, math.radians(-12.0),
+             "trim_roads", "asphalt_plain", M_BLACK)
+    _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
+    _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
+             "trim_roads", "sidewalk_concrete", 0)
+    _drive_path([(689.0, -826.0), (688.0, -810.0), (688.0, -800.0)], width=4.4, first_w=7.0)
+    _mailbox(691.0, -828.0)
+
+    # --- B shed behind A (693.8, -766.8): simple box, big south door ---
+    _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
+           0.0, (), wall_h=2.6, ridge_h=1.8, gable_mat=M_SIDING)
+    _drive_path([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], width=3.6)
+
+    # --- C (587.2, -761.7) north brick hall: front = local +y (SSW, road side) ---
+    _house(587.2, -761.7, 30.3, 15.6, 163.0, "brick_red", M_BRICK, M_RMETAL, "y", +1,
+           0.0, (-10.0, -5.0, 5.0, 10.0), wall_h=3.6, ridge_h=2.6, gable_mat=M_BRICK,
+           shrubs_at=(-8.0, 8.0))
+    _drive_path([(588.0, -799.0), (588.0, -780.0), (587.0, -770.0)], width=4.6, first_w=7.0)
+    _mailbox(590.0, -801.0)
+
+    # --- D shed (538.7, -830.2) + E house behind it sharing the entrance ---
+    _house(538.7, -830.2, 8.4, 4.0, 82.0, "siding_gray", 1, M_RMETAL, "y", -1,
+           0.0, (), wall_h=2.4, ridge_h=1.6)
+    _house(534.1, -818.2, 21.2, 15.0, 78.0, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           -3.0, (-7.0, 0.0, 6.0), wall_h=3.2, porch=True, shrubs_at=(-6.0, 6.0))
+    _drive_path([(538.0, -792.0), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)],
+                width=4.2, first_w=7.0)
+    _mailbox(544.0, -792.0, white_post=True)
+
+    # --- F (518.0, -836.4) south house: front = local -x (north end) ---
+    _house(518.0, -836.4, 15.6, 8.0, -100.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
+           0.0, (-2.0, 3.0), shrubs_at=(-2.0, 2.0))
+    _drive_path([(517.0, -787.0), (518.0, -810.0), (518.0, -830.0)], width=4.0, first_w=6.5)
+    _mailbox(515.0, -789.0)
+
+    # --- G (460.6, -830.5) south house: front = local -x (north end) ---
+    _house(460.6, -830.5, 15.2, 11.3, -96.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
+           0.0, (-3.0, 3.0), shrubs_at=(-3.0, 3.0))
+    _drive_path([(460.0, -768.0), (461.0, -800.0), (461.0, -825.0)], width=4.2, first_w=7.0)
+    _mailbox(458.0, -770.0)
+
+    # --- Wire fence along the south side of Turner Lindsey (pano evidence) ---
+    tl_way = []
+    for r in osm["roads"]:
+        if "turner lindsey" in (r.get("name") or "").lower():
+            tl_way = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+            break
+    fence_pts: list[tuple[float, float, float]] = []
+    for i, (px, py) in enumerate(tl_way):
+        if not (480.0 <= px <= 720.0):
+            continue
+        p_prev = tl_way[max(0, i - 1)]
+        p_next = tl_way[min(len(tl_way) - 1, i + 1)]
+        hx, hy = p_next[0] - p_prev[0], p_next[1] - p_prev[1]
+        ln = math.hypot(hx, hy) or 1.0
+        hx, hy = hx / ln, hy / ln
+        # Left of south->north heading is the south-west side: left normal (-hy, hx)
+        fx_, fy_ = px - hy * 6.0, py + hx * 6.0
+        fz_ = sampler.sample(fx_, fy_)
+        _add_box(detail, fx_, fy_, fz_ - 0.05, 0.14, 0.14, 1.15, "trim_arch", "wood_deck", 1)
+        fence_pts.append((fx_, fy_, fz_))
+    for (p_a, p_b) in zip(fence_pts, fence_pts[1:]):
+        if math.hypot(p_b[0] - p_a[0], p_b[1] - p_a[1]) < 40.0:
+            for rail_h in (0.55, 1.0):
+                _beam((p_a[0], p_a[1], p_a[2] + rail_h), (p_b[0], p_b[1], p_b[2] + rail_h),
+                      0.05, "trim_roads", "asphalt_plain", M_BLACK)
+
+    mesh_buffer_to_object("LotTlSouth_Details", detail, materials, col)
+
+    # --- Foundation shrubs (spheres) ---
+    shrub_mat = _make_solid_material("Mat_Lot_Shrub", (0.05, 0.12, 0.04, 1.0), 0.95)
+    for si, (shx, shy, sr) in enumerate(shrub_pts):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=10, ring_count=7, radius=sr,
+            location=(shx, shy, sampler.sample(shx, shy) + sr * 0.55),
+        )
+        sobj = bpy.context.active_object
+        sobj.name = f"LotTlSouth_Shrub_{si}"
+        sobj.scale = (1.0, 1.0, 0.72)
+        sobj.data.materials.append(shrub_mat)
+        for c in list(sobj.users_collection):
+            c.objects.unlink(sobj)
+        col.objects.link(sobj)
+
+    # --- Trees at satellite/pano canopy positions (approx, woods lots) ---
+    def _src_buffer(t_obj):
+        src_mesh = t_obj.data
+        buf = MeshBuffer(
+            verts=[tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
+    tree_jobs = [
+        ("gothic_oak", 675.0, -805.0, 0.7, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 705.0, -800.0, 2.9, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 705.0, -760.0, 1.4, (1.6, 1.6, 2.2)),
+        ("gothic_oak", 565.0, -750.0, 4.2, (2.4, 2.4, 2.4)),
+        ("gothic_oak", 610.0, -755.0, 1.9, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 600.0, -780.0, 5.3, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 530.0, -845.0, 2.6, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 520.0, -805.0, 3.8, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 505.0, -850.0, 0.9, (2.2, 2.2, 2.0)),
+        ("gothic_oak", 450.0, -845.0, 2.2, (2.4, 2.4, 2.4)),
+        ("gothic_oak", 475.0, -820.0, 4.7, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 370.0, -700.0, 1.1, (1.6, 1.6, 2.4)),
+    ]
+    merged_trees: dict[str, MeshBuffer] = {}
+    tree_mats: dict[str, list] = {}
+    src_cache: dict[str, MeshBuffer] = {}
+    placed_trees = 0
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        t_obj = bpy.data.objects.get(proto_name)
+        if t_obj is None or t_obj.type != "MESH":
+            continue
+        if proto_name not in src_cache:
+            src_cache[proto_name] = _src_buffer(t_obj)
+            tree_mats[proto_name] = list(t_obj.data.materials)
+        _append_transformed(
+            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
+            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
+        )
+        placed_trees += 1
+    for proto_name, t_buf in merged_trees.items():
+        if t_buf.faces:
+            mesh_buffer_to_object(f"LotTlSouth_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+
+    return {
+        "tlsouth_detail_faces": len(detail.faces),
+        "tlsouth_trees": placed_trees,
+        "tlsouth_shrubs": len(shrub_pts),
+        "tlsouth_houses": 7,
+        "fence_posts": len(fence_pts),
     }
 
 def purge_orphan_data() -> int:

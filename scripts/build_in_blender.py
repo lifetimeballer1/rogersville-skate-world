@@ -18,6 +18,7 @@ from rogersville_world.blender_scene import (  # noqa: E402
     build_stage_tier2_instances,
     build_stage_tl_detail_pass,
     build_stage_tl_east_1205,
+    build_stage_tl_south_465_808,
     save_compressed_world,
 )
 
@@ -30,10 +31,12 @@ def run_all() -> dict[str, object]:
     s5 = build_stage_lot_1295(ROOT)
     s6 = build_stage_infill_1205_1295(ROOT)
     s7 = build_stage_tl_east_1205(ROOT)
-    s8 = build_stage_tl_detail_pass(ROOT)
+    s8 = build_stage_tl_south_465_808(ROOT)
+    s9 = build_stage_tl_detail_pass(ROOT)
     out = save_compressed_world(ROOT)
     return {"stage1": s1, "stage2": s2, "stage3": s3, "lot1205": s4, "lot1295": s5,
-            "infill": s6, "tl_east": s7, "detail": s8, "saved_bytes": out.stat().st_size}
+            "infill": s6, "tl_east": s7, "tl_south": s8, "detail": s9,
+            "saved_bytes": out.stat().st_size}
 
 
 if __name__ == "__main__":
