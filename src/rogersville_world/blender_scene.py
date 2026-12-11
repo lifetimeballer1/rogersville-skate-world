@@ -1734,7 +1734,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
                  "trim_roads", "asphalt_plain", M_BLACK)
     # Dirt drive from Turner Lindsey south edge to the front-east corner
     _drive_path([(103.5, -657.8), (110.0, -666.0), (114.0, -676.0)], width=3.6)
-    _mailbox(101.0, -655.0)
+    _mailbox(101.4, -656.2)
     # Red tractor parked in the front yard west of the house (photo evidence)
     def _tractor(cx, cy, rot):
         tmp = MeshBuffer()
@@ -2026,7 +2026,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
                 width=3.8, first_w=7.0)
     _box_rot(318.0, -746.0, sampler.sample(318.0, -746.0) - 0.255, 10.0, 5.0, 0.55,
              math.radians(172.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _mailbox(326.0, -730.0)
+    _mailbox(326.6, -727.5)
 
     # --- (316, -780) house behind it: front = local +y (east, toward spur) ---
     _house(316.5, -779.6, 13.4, 10.6, -91.0, M_RBROWN, +1, -2.0, (-5.0, 3.0),
@@ -2039,7 +2039,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     _drive_path([(362.9, -729.0), (368.0, -712.0), (366.0, -695.0)], width=3.8, first_w=7.0)
     _box_rot(359.0, -693.0, sampler.sample(359.0, -693.0) - 0.255, 16.0, 5.0, 0.55,
              math.radians(-14.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _mailbox(365.0, -734.0)
+    _mailbox(360.3, -729.1)
 
     mesh_buffer_to_object("LotTlEast_Details", detail, materials, col)
 
@@ -2554,7 +2554,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
     _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=3.8, first_w=7.0)
-    _mailbox(691.0, -828.0)
+    _mailbox(685.0, -831.7)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
     _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
@@ -2575,13 +2575,13 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
            0.0, (-4.5, 4.5), wall_h=3.2, porch=True, shrubs_at=(-4.5, 4.5))
     _drive_path([(537.5, -793.8), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)],
                 width=3.8, first_w=7.0)
-    _mailbox(544.0, -792.0, white_post=True)
+    _mailbox(535.4, -792.2, white_post=True)
 
     # --- F (518.0, -836.4) south house: front = local -x (north end) ---
     _house(518.0, -836.4, 15.6, 8.0, -100.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
            0.0, (-2.0, 3.0), shrubs_at=(-2.0, 2.0))
     _drive_path([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], width=3.6, first_w=6.5)
-    _mailbox(515.0, -789.0)
+    _mailbox(514.8, -785.7)
 
     # --- G (460.6, -830.5) south house: front = local -x (north end) ---
     _house(460.6, -830.5, 15.2, 11.3, -96.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
@@ -2847,7 +2847,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     _house(1076.1, -805.6, 27.0, 20.4, 178.6, "siding_white", M_SIDING, M_RBROWN, "y", +1,
            0.0, (-8.0, 8.0), wall_h=3.2, porch=True, shrubs_at=(-8.0, 8.0))
     _drive_path([(1076.0, -853.9), (1079.0, -835.6), (1076.1, -817.3)], width=3.8, first_w=7.0)
-    _mailbox(1074.5, -852.4)
+    _mailbox(1073.5, -854.8)
 
     # --- Shed behind it (1063.1, -777.5): spur drive from the ranch drive ---
     _house(1063.1, -777.5, 15.6, 7.2, -90.6, "siding_gray", 1, M_RMETAL, "x", +1,
@@ -2858,7 +2858,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     _house(1023.9, -809.9, 34.1, 16.8, -2.1, "siding_white", M_SIDING, M_RBROWN, "y", +1,
            -6.0, (-12.0, 0.0, 10.0), wall_h=3.2, porch=True, shrubs_at=(-10.0, 10.0))
     _drive_path([(1023.8, -853.8), (1026.8, -836.8), (1023.9, -819.8)], width=3.8, first_w=7.0)
-    _mailbox(1022.3, -852.3)
+    _mailbox(1021.3, -854.7)
 
     # --- White two-story farmhouse (874.9, -926.9): front north, upper window row ---
     _h874 = _house(874.9, -926.9, 35.4, 12.2, 178.9, "siding_white", M_SIDING, M_RBROWN, "y", -1,
@@ -3156,6 +3156,39 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     _place_tree("CommonTree_1.fbx", "SouthC", 614.0, -750.0, 4.4, 3.6)
     _place_tree("CommonTree_1.fbx", "Big", -68.0, -518.0, 4.8, 0.9)
     _place_tree("CommonTree_1.fbx", "North1b", 68.0, 718.0, 4.2, 2.4)
+    _place_tree("CommonTree_1.fbx", "Lot1295W", -35.0, -660.0, 4.6, 0.5)
+    _place_tree("CommonTree_1.fbx", "Lot1295E", 28.0, -642.0, 4.2, 2.1)
+    _place_tree("BirchTree_1.fbx", "SouthC", 560.0, -745.0, 4.4, 1.8)
+    _place_tree("PineTree_1.fbx", "Lot1205b", 128.0, -715.0, 4.6, 2.7)
+
+    # --- Trash bin pairs at entrances (Street View evidence at 1295 etc.) ---
+    bin_mat = _make_solid_material("Mat_Imp_Bin", (0.16, 0.17, 0.18, 1.0), 0.8)
+    bin_sites = [
+        ("Lot1295", 22.2, -625.2, 0.4),
+        ("S1", 103.2, -657.0, 0.4),
+        ("N1", 22.2, -625.2, 0.4),
+        ("TlEastD", 358.5, -729.8, -0.2),
+        ("SouthA", 683.2, -832.5, 0.1),
+        ("SouthC", 588.2, -801.8, 0.0),
+        ("SouthE", 533.6, -793.0, 0.2),
+        ("North52", -8.5, 711.0, 1.5),
+        ("Big", -58.3, -607.4, 0.3),
+    ]
+    # Lot1295 and N1 share the same entrance area; keep one pair there.
+    bin_sites = [s for s in bin_sites if s[0] != "N1"]
+    for tag, bx, by, brot in bin_sites:
+        for k, off in enumerate((-0.38, 0.38)):
+            bpy.ops.mesh.primitive_cube_add(size=1.0, location=(
+                bx + math.cos(brot) * off, by + math.sin(brot) * off,
+                sampler.sample(bx, by) + 0.53))
+            bin_obj = bpy.context.active_object
+            bin_obj.name = f"Imp_Bin_{tag}_{k}"
+            bin_obj.scale = (0.55, 0.65, 1.05)
+            bin_obj.rotation_euler = (0.0, 0.0, brot)
+            bin_obj.data.materials.append(bin_mat)
+            for c in list(bin_obj.users_collection):
+                c.objects.unlink(bin_obj)
+            col.objects.link(bin_obj)
 
     # Trees/cars are linked duplicates only where imported once per placement;
     # each _place_tree/_import_car above imports a fresh copy (few placements).

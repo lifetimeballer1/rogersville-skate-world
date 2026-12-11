@@ -42,7 +42,11 @@ Quaternius Ultimate Nature Pack (CC0 FBX CommonTree/PineTree) from OpenGameArt
 direct zips, extracted to assets/imported/ and placed by
 `build_stage_imported_assets` (5 cars at documented Street View spots incl.
 N1 black truck and the 779 carport sedan; 9 trees at 1295/TL-south/north).
-Poly Haven scanned trees rejected (60-950 MB geometry).
+Poly Haven scanned trees rejected (60-950 MB geometry). Follow-up: all 26
+mailboxes audited against the road centerline — 3 were on the pavement and
+5 stranded mid-yard; all repositioned to just outside the shoulder beside
+their drives. Trash-bin pairs added at 8 entrances (Street View evidence);
+4 more hero trees (1295 yard x2, brick hall birch, 1205 pine).
 
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
