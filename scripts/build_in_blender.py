@@ -11,6 +11,7 @@ if str(ROOT / "src") not in sys.path:
 
 from rogersville_world.blender_scene import (  # noqa: E402
     build_stage_collision_meshes,
+    build_stage_downtown_props,
     build_stage_imported_assets,
     build_stage_infill_1205_1295,
     build_stage_lot_1205,
@@ -46,6 +47,7 @@ def run_all() -> dict[str, object]:
     s12 = build_stage_imported_assets(ROOT)
     s13 = build_stage_us72_hero(ROOT)
     s14 = build_stage_wheeler_hero(ROOT)
+    s14b = build_stage_downtown_props(ROOT)
     s15 = build_stage_collision_meshes(ROOT)
     organized = organize_master_collections()
     out = save_compressed_world(ROOT)
@@ -53,6 +55,7 @@ def run_all() -> dict[str, object]:
     return {"stage1": s1, "stage2": s2, "stage3": s3, "lot1205": s4, "lot1295": s5,
             "infill": s6, "tl_east": s7, "tl_south": s8, "tl_remaining": s9, "detail": s10,
             "streetscape": s11, "imported": s12, "us72_hero": s13, "wheeler_hero": s14,
+            "downtown": s14b,
             "collision": s15,
             "collections": organized,
             "glbs": glbs, "saved_bytes": out.stat().st_size}
