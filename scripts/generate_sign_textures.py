@@ -336,6 +336,19 @@ def main() -> None:
     _centered(d, 512, 96, "LAUDERDALE CO 92", _font(F_BOLD, 72), (245, 245, 245), spacing=6)
     img.save(OUT / "street_sign_co92.png")
 
+    # Joe Wheeler State Park Resort entrance board (Lee St x US-72 west /
+    # McLean Dr junction, SV swwest yaw180: large black board, cream text,
+    # right arrow) — canvas 1536x460 matches the 6.0x1.8 m board (no stretch).
+    img = Image.new("RGB", (1536, 460), (16, 16, 18))
+    d = ImageDraw.Draw(img)
+    d.rectangle([12, 12, 1524, 448], outline=(238, 231, 218), width=6)
+    _centered(d, 768, 150, "JOE WHEELER", _font(F_BOLD, 118), (245, 245, 245), spacing=10)
+    _centered(d, 700, 312, "STATE PARK RESORT", _font(F_BOLD, 66), (238, 231, 218), spacing=6)
+    # Right-pointing arrow (manual polygon; Arial arrow glyph unreliable).
+    d.rectangle([1335, 296, 1435, 328], fill=(245, 245, 245))
+    d.polygon([(1435, 282), (1500, 312), (1435, 342)], fill=(245, 245, 245))
+    img.save(OUT / "jwsp_sign.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
