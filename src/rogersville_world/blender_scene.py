@@ -5211,7 +5211,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_BC_BLUE = len(materials); materials.append(_bc_blue)
     _bc_sign_idx: dict[str, int] = {}
     for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
-                "street_sign_townview", "sports_sign", "street_sign_lee"):
+                "street_sign_townview", "sports_sign", "street_sign_lee",
+                "cemetery_sign", "church_sign"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             _bc_sign_idx[_sn] = len(materials)
@@ -5665,6 +5666,278 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     col.objects.link(_mbo)
     _sv_n[0] += 2
 
+    # --- US-72 x Civitan SV loop (SV pano lyZMclUsQesoyisNIPwANA;
+    # baselines bl_civitan_yaw*): NW cemetery headstones/perimeter trees/
+    # crepe-myrtle/brown sign, NE church (brown roof overlay + white
+    # steeple envelope over the Tier1 brick tower + round cross window +
+    # shrub row + twin-post signboard), junction stop bar + stop sign
+    # (red face north to Civitan traffic, grey back to the US-72 pano per
+    # SV yaw0/315) + double-yellow centrelines, 2 north-side poles with
+    # sagging wires east of the junction.
+    _cv_n = [0]
+    _cv_stone = _make_solid_material("Mat_Downtown_CivStone", (0.80, 0.79, 0.75, 1.0), 0.9)
+    M_CV_STONE = len(materials); materials.append(_cv_stone)
+    _cv_roofbr = _make_solid_material("Mat_Downtown_CivRoofBrown", (0.30, 0.19, 0.12, 1.0), 0.8)
+    M_CV_ROOFBR = len(materials); materials.append(_cv_roofbr)
+    _cv_pink = _make_solid_material("Mat_Downtown_CivMyrtle", (0.72, 0.22, 0.34, 1.0), 0.95)
+    _cv_yellow = _make_solid_material("Mat_Downtown_CivYellow", (0.85, 0.62, 0.12, 1.0), 0.6)
+    M_CV_YELLOW = len(materials); materials.append(_cv_yellow)
+    _cv_dark = _make_solid_material("Mat_Downtown_CivDarkWin", (0.10, 0.12, 0.16, 1.0), 0.4)
+
+    def _cv_beam(p1_, p2_, thick_):
+        _dx, _dy = p2_[0] - p1_[0], p2_[1] - p1_[1]
+        _tmp = MeshBuffer()
+        _add_box(_tmp, 0.0, 0.0, 0.0, math.hypot(_dx, _dy), thick_, thick_,
+                 "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _append_transformed(detail, _tmp,
+                            ((p1_[0] + p2_[0]) / 2, (p1_[1] + p2_[1]) / 2,
+                             (p1_[2] + p2_[2]) / 2 - thick_ / 2), math.atan2(_dy, _dx))
+
+    # NW cemetery headstones: loose rows on the flat grass west of Civitan,
+    # north of US-72 (SV yaw0/315; baseline NW quadrant was empty grass).
+    for _ri in range(12):
+        _hy = -2896.0 + _ri * 2.9
+        for _ci in range(8):
+            if (_ri * 13 + _ci * 7) % 3 == 0:
+                continue
+            _hx = 3043.0 + _ci * 6.3 + ((_ri * 37 + _ci * 11) % 10 - 5) * 0.45
+            _hy2 = _hy + ((_ri * 29 + _ci * 17) % 10 - 5) * 0.28
+            _hh = 0.55 + ((_ri * 41 + _ci * 19) % 10) / 10 * 0.32
+            _box_rot2(_hx, _hy2, sampler.sample(_hx, _hy2) - 0.04, 0.52, 0.09, _hh,
+                      ((_ri * 53 + _ci * 23) % 12 - 6) * 0.017,
+                      "trim_arch", "concrete_wall", M_CV_STONE)
+            _cv_n[0] += 1
+    # Perimeter oaks behind the cemetery (N edge + W edge, SV yaw315).
+    _cv_proto = bpy.data.objects.get("gothic_oak")
+    if _cv_proto is not None and _cv_proto.type == "MESH":
+        for _ti, (_tx, _ty, _trot, _tsc) in enumerate((
+                (3044.0, -2856.0, 0.6, 2.3), (3066.0, -2852.0, 1.8, 2.5),
+                (3086.0, -2858.0, 2.9, 2.2), (3036.0, -2882.0, 1.2, 2.4))):
+            _tdup = _cv_proto.copy()
+            _tdup.name = f"Downtown_CV_Tree_{_ti + 1}"
+            col.objects.link(_tdup)
+            _tdup.hide_render = False
+            _tdup.hide_viewport = False
+            _tdup.location = (_tx, _ty, sampler.sample(_tx, _ty) - 0.1)
+            _tdup.rotation_euler = (0.0, 0.0, _trot)
+            _tdup.scale = (_tsc, _tsc, _tsc * 1.08)
+            _cv_n[0] += 1
+    # Red crepe-myrtle at the cemetery SW corner (SV yaw0 left / yaw315).
+    _myx, _myy = 3066.0, -2890.0
+    _mygz = sampler.sample(_myx, _myy)
+    _box_rot2(_myx, _myy, _mygz, 0.18, 0.18, 2.3, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    _cv_n[0] += 1
+    for _si, (_ox, _oy, _oz, _or) in enumerate(((0.0, 0.0, 2.9, 1.3),
+                                                (-1.0, 0.6, 3.4, 1.0),
+                                                (1.1, -0.4, 3.2, 0.95))):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_or,
+                                             location=(_myx + _ox, _myy + _oy, _mygz + _oz))
+        _mo = bpy.context.active_object
+        _mo.name = f"Downtown_CV_Myrtle_{_si}"
+        _mo.scale = (1.15, 1.15, 0.8)
+        _mo.data.materials.append(_cv_pink)
+        for _c in list(_mo.users_collection):
+            _c.objects.unlink(_mo)
+        col.objects.link(_mo)
+        _cv_n[0] += 1
+    # Small brown cemetery sign at the field S edge, facing US-72 (SV yaw315).
+    _csx, _csy = 3053.0, -2901.0
+    _csgz = sampler.sample(_csx, _csy)
+    for _dx in (-1.05, 1.05):
+        _box_rot2(_csx + _dx, _csy, sampler.sample(_csx + _dx, _csy), 0.11, 0.11, 2.3, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _cv_n[0] += 1
+    if "cemetery_sign" in _bc_sign_idx:
+        _bc_textured_box(_csx, _csy - 0.06, _csgz + 1.7, 2.7, 0.1, 0.85, "-y",
+                         _bc_sign_idx["cemetery_sign"])
+        _bc_textured_box(_csx, _csy + 0.06, _csgz + 1.7, 2.7, 0.1, 0.85, "+y",
+                         _bc_sign_idx["cemetery_sign"])
+        _cv_n[0] += 2
+
+    # NE church (OSM 642670833): baseline Tier1 box reads as a plain tan
+    # wall with no visible brown roof/shrubs/sign. Additive fixes only.
+    _cv_face = ((3142.0, -2884.5), (3197.0, -2884.5))
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) != "642670833":
+            continue
+        _pts_c = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        _ccx, _ccy, _csx2, _csy2, _cang = _footprint_box_params(_pts_c)
+        _cz0 = sampler.sample(_ccx, _ccy) - 0.15
+        _tmp_c = MeshBuffer()
+        _add_gable_roof(_tmp_c, 0.0, 0.0, 4.55, _csx2 + 1.2, _csy2 + 1.2, 3.0,
+                        "trim_arch", "roof_shingle", M_CV_ROOFBR,
+                        gable_mat_idx=M_CV_ROOFBR, gable_tile_id="roof_shingle")
+        _append_transformed(detail, _tmp_c, (_ccx, _ccy, _cz0), _cang)
+        _cv_n[0] += 1
+        # White steeple envelope over the Tier1 brick tower (same local
+        # (sx*0.32, -sy/2) spot as build_stage_tier1_landmarks).
+        _tlx, _tly = _csx2 * 0.32, -_csy2 / 2
+        _tca, _tsa = math.cos(_cang), math.sin(_cang)
+        _twx = _ccx + _tlx * _tca - _tly * _tsa
+        _twy = _ccy + _tlx * _tsa + _tly * _tca
+        _tgz = sampler.sample(_twx, _twy) - 0.15
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(_twx, _twy, _tgz + 5.25))
+        _tw = bpy.context.active_object
+        _tw.name = "Downtown_CV_SteepleTower"
+        _tw.scale = (2.3, 2.3, 10.5)
+        _tw.rotation_euler = (0.0, 0.0, _cang)
+        _tw.data.materials.append(_bc_white)
+        for _c in list(_tw.users_collection):
+            _c.objects.unlink(_tw)
+        col.objects.link(_tw)
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.85, radius2=0.06, depth=3.4,
+                                        location=(_twx, _twy, _tgz + 12.2))
+        _sp = bpy.context.active_object
+        _sp.name = "Downtown_CV_Steeple"
+        _sp.rotation_euler = (0.0, 0.0, _cang + math.pi / 4)
+        _sp.data.materials.append(_bc_white)
+        for _c in list(_sp.users_collection):
+            _c.objects.unlink(_sp)
+        col.objects.link(_sp)
+        _cv_n[0] += 2
+        # Round cross window on the SW gable end (local +x end face).
+        _nx, _ny = math.cos(_cang), math.sin(_cang)
+        _face_d = (_csx2 + 1.2) / 2 + 0.12
+        _gx2 = _ccx + _nx * _face_d
+        _gy2 = _ccy + _ny * _face_d
+        _gwz = _cz0 + 5.75
+        from mathutils import Vector as _CvVec
+        _wnq = _CvVec((_nx, _ny, 0.0)).to_track_quat("Z", "Y")
+        # White rim disc + smaller dark glass disc in front of it.
+        for _wi2, (_wr, _woff, _wmat) in enumerate(((0.95, 0.0, _bc_white),
+                                                    (0.74, 0.1, _cv_dark))):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=20, radius=_wr, depth=0.12,
+                location=(_gx2 + _nx * _woff, _gy2 + _ny * _woff, _gwz))
+            _wn = bpy.context.active_object
+            _wn.name = f"Downtown_CV_CrossWindow_{_wi2}"
+            _wn.rotation_mode = "QUATERNION"
+            _wn.rotation_quaternion = _wnq
+            _wn.data.materials.append(_wmat)
+            for _c in list(_wn.users_collection):
+                _c.objects.unlink(_wn)
+            col.objects.link(_wn)
+        _cwx, _cwy = _gx2 + _nx * 0.2, _gy2 + _ny * 0.2
+        _cang2 = math.atan2(_ny, _nx)
+        _box_rot2(_cwx, _cwy, _gwz - 0.52, 0.05, 0.13, 1.05, _cang2,
+                  "trim_roads", "asphalt_plain", M_BC_WHITE)
+        _box_rot2(_cwx, _cwy, _gwz + 0.12, 0.05, 0.7, 0.11, _cang2,
+                  "trim_roads", "asphalt_plain", M_BC_WHITE)
+        _cv_n[0] += 4
+        # South-face line (for the shrub row below): local +x end face,
+        # offset outward along the face normal to hug the wall.
+        _fca = (_ccx + _nx * ((_csx2 + 1.2) / 2 + 0.9),
+                _ccy + _ny * ((_csx2 + 1.2) / 2 + 0.9))
+        _ty = (-_ny, _nx)
+        _cv_face = ((_fca[0] - _ty[0] * (_csy2 / 2 - 4.0),
+                     _fca[1] - _ty[1] * (_csy2 / 2 - 4.0)),
+                    (_fca[0] + _ty[0] * (_csy2 / 2 - 4.0),
+                     _fca[1] + _ty[1] * (_csy2 / 2 - 4.0)))
+        break
+    # Shrub row along the church south facade (SV yaw0/45), hugging the
+    # Tier1 box south face line computed above.
+    for _shi in range(13):
+        _st = _shi / 12.0
+        _shx = _cv_face[0][0] + (_cv_face[1][0] - _cv_face[0][0]) * _st
+        _shy = _cv_face[0][1] + (_cv_face[1][1] - _cv_face[0][1]) * _st \
+            + ((_shi * 31) % 5 - 2) * 0.3
+        _shr = 0.85 + ((_shi * 37) % 10) / 10 * 0.35
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=_shr,
+                                             location=(_shx, _shy,
+                                                       sampler.sample(_shx, _shy) + _shr * 0.7))
+        _sho = bpy.context.active_object
+        _sho.name = f"Downtown_CV_Shrub_{_shi}"
+        _sho.scale = (1.15, 1.15, 0.8)
+        _sho.data.materials.append(_bc_shrub)
+        for _c in list(_sho.users_collection):
+            _c.objects.unlink(_sho)
+        col.objects.link(_sho)
+        _cv_n[0] += 1
+    # Parody church signboard on twin posts at the lawn edge facing US-72.
+    _chx, _chy = 3188.0, -2901.5
+    for _dx in (-1.7, 1.7):
+        _box_rot2(_chx + _dx, _chy, sampler.sample(_chx + _dx, _chy), 0.13, 0.13, 3.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _cv_n[0] += 1
+    if "church_sign" in _bc_sign_idx:
+        _chgz = sampler.sample(_chx, _chy)
+        _bc_textured_box(_chx, _chy - 0.07, _chgz + 2.35, 4.6, 0.12, 1.3, "-y",
+                         _bc_sign_idx["church_sign"])
+        _bc_textured_box(_chx, _chy + 0.07, _chgz + 2.35, 4.6, 0.12, 1.3, "+y",
+                         _bc_sign_idx["church_sign"])
+        _cv_n[0] += 2
+
+    # Junction markings: stop bar across the Civitan north arm
+    # (raycast-placed on the road-ribbon top) + double-yellow centrelines.
+    _sbx, _sby = 3100.3, -2903.0
+    _box_rot2(_sbx, _sby, _sv_top_z(_sbx, _sby, 0.35) + 0.02, 6.2, 0.5, 0.05, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _cv_n[0] += 1
+    for _s1, _s2 in (((3099.4, -2896.0), (3100.6, -2855.0)),
+                     ((3097.5, -2928.0), (3093.5, -2985.0))):
+        _ln = math.hypot(_s2[0] - _s1[0], _s2[1] - _s1[1])
+        _ang = math.atan2(_s2[1] - _s1[1], _s2[0] - _s1[0])
+        _px, _py = -math.sin(_ang), math.cos(_ang)
+        _d = 2.0
+        while _d < _ln - 1.0:
+            _seg = min(11.0, _ln - _d)
+            _mx = _s1[0] + math.cos(_ang) * (_d + _seg / 2)
+            _my = _s1[1] + math.sin(_ang) * (_d + _seg / 2)
+            for _off in (-0.19, 0.19):
+                _x, _y = _mx + _px * _off, _my + _py * _off
+                _box_rot2(_x, _y, _sv_top_z(_x, _y, 0.35) + 0.02, _seg, 0.13, 0.05, _ang,
+                          "trim_roads", "asphalt_plain", M_CV_YELLOW)
+                _cv_n[0] += 1
+            _d += _seg
+    # Stop sign on the NW corner: red face north (+y, toward Civitan
+    # traffic), plain grey back south toward the US-72 pano (SV yaw0/315).
+    _stx, _sty = 3092.8, -2899.0
+    _stgz = sampler.sample(_stx, _sty)
+    _box_rot2(_stx, _sty, _stgz, 0.08, 0.08, 2.7, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _cv_n[0] += 1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.42, depth=0.06,
+                                        location=(_stx, _sty, _stgz + 2.15))
+    _sto2 = bpy.context.active_object
+    _sto2.name = "Downtown_CV_StopSign"
+    _sto2.rotation_euler = (-math.pi / 2, 0.0, 0.0)  # local +z cap faces +y (north)
+    _sto2.data.materials.append(_stop_grey)
+    _stop_sp2 = project_root / "assets" / "textures" / "signs" / "stop_sign.png"
+    if _stop_sp2.exists():
+        _sto2.data.materials.append(_make_image_material("Mat_Sign_stop_sign", _stop_sp2, 0.55))
+        for _spoly in _sto2.data.polygons:
+            if _spoly.normal.z > 0.9:  # local +z cap faces +y after Rx-90
+                _spoly.material_index = 1
+    for _c in list(_sto2.users_collection):
+        _c.objects.unlink(_sto2)
+    col.objects.link(_sto2)
+    _cv_n[0] += 1
+    # Two north-side US-72 poles E of the junction (baseline yaw0/90 lacked
+    # the NE-corner pole line) with crossarms, transformer can + sagging wires.
+    _cv_tops = []
+    for _pi3, (_ppx, _ppy) in enumerate(((3113.0, -2896.0), (3172.0, -2905.0))):
+        _ppgz = sampler.sample(_ppx, _ppy) - 0.2
+        _box_rot2(_ppx, _ppy, _ppgz, 0.34, 0.34, 10.5, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx, _ppy, _ppgz + 9.55, 0.13, 2.4, 0.15, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx, _ppy, _ppgz + 8.6, 0.12, 1.7, 0.13, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _cv_n[0] += 3
+        if _pi3 == 0:
+            _box_rot2(_ppx + 0.45, _ppy, _ppgz + 7.6, 0.65, 0.65, 1.1, 0.0,
+                      "trim_roads", "asphalt_plain", M_BC_BLACK)
+            _cv_n[0] += 1
+        _cv_tops.append([(_ppx, _ppy + _oy, _ppgz + 9.55) for _oy in (-0.95, 0.95)]
+                        + [(_ppx, _ppy + _oy, _ppgz + 8.6) for _oy in (-0.65, 0.65)])
+    for _wi in range(4):
+        _a, _b = _cv_tops[0][_wi], _cv_tops[1][_wi]
+        _mid = ((_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2, (_a[2] + _b[2]) / 2 - 0.85)
+        _cv_beam(_a, _mid, 0.045)
+        _cv_beam(_mid, _b, 0.045)
+        _cv_n[0] += 2
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -5753,7 +6026,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
-            "spring_wheeler_props": _sv_n[0]}
+            "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

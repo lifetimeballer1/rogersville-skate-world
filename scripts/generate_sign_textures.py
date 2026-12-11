@@ -278,6 +278,23 @@ def main() -> None:
         _centered(d, _lx, 144, "R", _font(F_BOLD, 84), (245, 245, 245))
     img.save(OUT / "sports_sign.png")
 
+    # Cemetery entrance board (US-72 x Civitan NW quadrant, SV civitan
+    # yaw315: small brown sign, illegible in SV) — brown board, cream text.
+    img = Image.new("RGB", (1024, 320), (92, 62, 32))
+    d = ImageDraw.Draw(img)
+    d.rectangle([14, 14, 1010, 306], outline=(238, 231, 218), width=6)
+    _centered(d, 512, 128, "CITY CEMETERY", _font(F_BOLD, 96), (238, 231, 218), spacing=8)
+    img.save(OUT / "cemetery_sign.png")
+
+    # Church signboard (US-72 x Civitan NE church lawn, SV civitan yaw45:
+    # parody of the real name board on twin posts) — cream board, dark text.
+    img = Image.new("RGB", (1536, 420), (238, 231, 218))
+    d = ImageDraw.Draw(img)
+    d.rectangle([14, 14, 1522, 406], outline=(30, 30, 34), width=8)
+    _centered(d, 768, 150, "FIRST COMMUNITY", _font(F_BOLD, 104), (30, 30, 34), spacing=8)  # parody
+    _centered(d, 768, 278, "CHURCH", _font(F_BOLD, 104), (30, 30, 34), spacing=16)
+    img.save(OUT / "church_sign.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
