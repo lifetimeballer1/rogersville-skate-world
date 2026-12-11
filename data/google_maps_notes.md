@@ -710,3 +710,32 @@ Shell ~3, 16060 ~5.5, TL688 5):
 - Godot follow drive: teleport-respawn at pass flips + fall recovery
   (U-turns stalled/fell on narrow ribbon); chase-cam shots archived.
 Critic round 9 spawned on round-10 renders.
+
+Round 11 (2026-12-11, TL 1205-1295 staged scope; user chose option A =
+keep global footprint recentering):
+- Stage 1 road/terrain (baseline + fixes): audit 0 findings on segment
+  (TL clean network-wide); numeric pad check (raycast vs terrain mesh):
+  1295 SE pad floated 0.45-0.59 m, 1205 pads ~0.5 m → base_off corrected
+  -0.255 -> -0.68 (measured); white SUV moved off grass onto SE pad
+  (z_off -0.2). Verified in s1_1295_house2/s1_drive1205b renders.
+- Stage 2 ground/sky: rural ditch carve in GroundGrader (per-road
+  ditch_off, cosine depression) + tier2 ribbon ditch profile (rural
+  only); TL gravel shoulder (curb_concrete tile); audit still 0 on
+  segment, network 809->807. Verge renders show ditch lines both sides.
+- Parody signage (user directive, copyright-safe): FOODMART, Dollar
+  Depot market, Cola-Cola, Advantage Auto Parts, Shelly (store/fascia/
+  price), BrickDriver Realty, W-arches (McDonald's parody). Place names
+  (Rogersville, Town Hall) unchanged.
+- Stage 3 houses: 1295 white house porch beefed (0.26 columns, thicker
+  roof, steps); grey/brick house porch verified from road; 1205 garage
+  west doors + main house front verified vs SV tl1205w yaw180.
+- Stage 4 props: tractor-tire stacks added west field by 1205
+  (SV tl1205w yaw270). Mailboxes/poles/fences verified in matched views.
+- Footprint recentering (_footprint_box_params bbox-midpoint) applied
+  globally per user option A; Foodland west-view dominance reduced.
+- McDonald's: front-face override (dominant axis) + red band; brick_tan
+  walls; pylon now double-sided textured.
+- Godot: chase-cam drive (3 passes, teleport-respawn) verified earlier;
+  TL segment skate test (tl_test.gd, 142 m): PASS both directions
+  (111 m + 106 m, 0 falls) — smooth, no snags. Shots in shots_seg/.
+Committed locally 1105350 (Stage 1-2) + follow-ups pending.

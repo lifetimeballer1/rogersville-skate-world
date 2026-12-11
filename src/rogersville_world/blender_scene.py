@@ -1586,6 +1586,20 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         if t_buf.faces:
             mesh_buffer_to_object(f"Lot1205_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
 
+    # Tractor-tire stacks in the west field by the road (SV west pano yaw270).
+    _tire_mat = _make_solid_material("Mat_Lot_TireOld", (0.03, 0.03, 0.035, 1.0), 0.95)
+    for _ti, (_tx2, _ty2) in enumerate([(96.0, -668.0), (99.5, -664.0)]):
+        for _tz in range(2):
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.19,
+                                             major_segments=12, minor_segments=7,
+                                             location=(_tx2, _ty2, sampler.sample(_tx2, _ty2) + 0.22 + _tz * 0.36))
+            _to = bpy.context.active_object
+            _to.name = f"Lot1205_TireStack_{_ti}_{_tz}"
+            _to.data.materials.append(_tire_mat)
+            for _c in list(_to.users_collection):
+                _c.objects.unlink(_to)
+            col.objects.link(_to)
+
     return {
         "lot_detail_faces": len(detail.faces),
         "lot_trees": placed_trees,
@@ -1691,13 +1705,16 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     _gw_x, _gw_y = _rp(wx_c, wy_c, wang, 3.8, 8.06)
     _box_rot(_gw_x, _gw_y, wz0 + 3.9, 1.0, 0.12, 1.2, wang, "trim_arch", "window_residential", M_GLASS)
     _box_rot(_gw_x, _gw_y, wz0 + 1.15, 1.2, 0.12, 1.4, wang, "trim_arch", "window_residential", M_GLASS)
-    # Full-width north porch: floor, roof slab, white columns
-    pcx, pcy = _rp(wx_c, wy_c, wang, 0.0, 6.9)
+    # Full-width north porch: floor, roof slab, white columns, front steps
+    pcx, pcy = _rp(wx_c, wy_c, wang, 0.0, 7.05)
     _box_rot(pcx, pcy, wz0 + 0.02, 14.9, 2.2, 0.18, wang, "trim_roads", "sidewalk_concrete", 0)
-    _box_rot(pcx, pcy, wz0 + 2.95, 15.3, 2.7, 0.12, wang, "trim_arch", "roof_shingle", M_RBROWN)
+    _box_rot(pcx, pcy, wz0 + 2.95, 15.3, 3.1, 0.2, wang, "trim_arch", "roof_shingle", M_RBROWN)
     for clx in (-6.5, -3.25, 0.0, 3.25, 6.5):
         fx, fy = _rp(wx_c, wy_c, wang, clx, 7.8)
-        _box_rot(fx, fy, wz0, 0.18, 0.18, 2.95, wang, "trim_arch", "siding_white", M_WHITE)
+        _box_rot(fx, fy, wz0, 0.26, 0.26, 2.95, wang, "trim_arch", "siding_white", M_WHITE)
+    for (_st_ly, _st_z) in ((8.15, 0.1), (8.65, -0.08)):
+        _sx2, _sy2 = _rp(wx_c, wy_c, wang, 1.2, _st_ly)
+        _box_rot(_sx2, _sy2, wz0 + _st_z, 1.6, 0.55, 0.18, wang, "trim_roads", "sidewalk_concrete", 0)
     # Front door + shuttered windows on the north face (local y = +5.8)
     fx, fy = _rp(wx_c, wy_c, wang, 1.2, 5.86)
     _box_rot(fx, fy, wz0 + 0.05, 1.05, 0.14, 2.15, wang, "trim_roads", "asphalt_plain", M_BLACK)
@@ -1728,7 +1745,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     _box_rot(pcx, pcy, gz0 + 2.8, 7.4, 2.5, 0.12, wang, "trim_arch", "roof_metal", M_RMETAL)
     for clx in (1.5, 4.5, 7.5):
         fx, fy = _rp(gx_c, gy_c, wang, clx, 7.9)
-        _box_rot(fx, fy, gz0, 0.18, 0.18, 2.8, wang, "trim_arch", "siding_white", M_WHITE)
+        _box_rot(fx, fy, gz0, 0.24, 0.24, 2.8, wang, "trim_arch", "siding_white", M_WHITE)
     fx, fy = _rp(gx_c, gy_c, wang, 4.5, 6.32)
     _box_rot(fx, fy, gz0 + 0.05, 1.05, 0.14, 2.15, wang, "trim_roads", "asphalt_plain", M_BLACK)
     for wlx in (-4.5, -1.0):
