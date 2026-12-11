@@ -977,6 +977,9 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t1 = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("Tier1_Steeple"):
+            bpy.data.objects.remove(obj, do_unlink=True)
 
     # 1. Batch Tier 1 OSM buildings (928 buildings -> single clean merged mesh!)
     t1_bldg_buf = MeshBuffer()
@@ -1016,6 +1019,31 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_storefront", "roof_metal", pitched=False)
         elif kind == "church":
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
+            # Steeple at the front (-y local) footprint edge: brick tower
+            # box + white 4-sided spire cone (separate objects in col_t1).
+            _tw_h = max(4.8, wall_h) + 3.2
+            _tlx, _tly = sx * 0.32, -sy / 2
+            _tca, _tsa = math.cos(ang), math.sin(ang)
+            _twx = cx + _tlx * _tca - _tly * _tsa
+            _twy = cy + _tlx * _tsa + _tly * _tca
+            bpy.ops.mesh.primitive_cube_add(size=1.0, location=(_twx, _twy, z0 + _tw_h / 2))
+            _tower = bpy.context.active_object
+            _tower.name = f"Tier1_SteepleTower_{t1_count}"
+            _tower.scale = (1.6, 1.6, _tw_h)
+            _tower.rotation_euler = (0.0, 0.0, ang)
+            _tower.data.materials.append(_make_solid_material("Mat_Tier1_SteepleBrick", (0.62, 0.50, 0.38, 1.0), 0.85))
+            for _uc in list(_tower.users_collection):
+                _uc.objects.unlink(_tower)
+            col_t1.objects.link(_tower)
+            bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.5, radius2=0.05, depth=2.6,
+                                            location=(_twx, _twy, z0 + _tw_h + 1.3))
+            _spire = bpy.context.active_object
+            _spire.name = f"Tier1_Steeple_{t1_count}"
+            _spire.rotation_euler = (0.0, 0.0, ang + math.pi / 4)
+            _spire.data.materials.append(_make_solid_material("Mat_Tier1_SteepleWhite", (0.92, 0.92, 0.90, 1.0), 0.85))
+            for _uc in list(_spire.users_collection):
+                _uc.objects.unlink(_spire)
+            col_t1.objects.link(_spire)
         elif kind == "roof":
             # Open sheds/canopies rendered as houses read wrong (e.g. mini
             # white house in Wheeler yaw270 lot): plain shed massing.
@@ -1321,7 +1349,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # grey metal, gravel) so they do not wash out under the sun/sky.
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1655,7 +1683,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2000,7 +2028,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2302,7 +2330,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2501,7 +2529,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2801,7 +2829,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -3119,7 +3147,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.62, 0.60, 0.56, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -4233,9 +4261,20 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         _local_box(tmp, px_off, _py_off, 0.18, 0.55, 0.95, 1.25, "trim_roads", "asphalt_plain", M_YELLOW)
                         _local_box(tmp, px_off, _py_off, 1.43, 0.6, 1.0, 0.16, "trim_roads", "asphalt_plain", M_DARK)
                         _local_box(tmp, px_off, _py_off, 0.95, 0.59, 0.5, 0.35, "trim_roads", "asphalt_plain", M_DARK)
+                _disc_i = 0
                 for _lx in (-sx * 0.22, 0.0, sx * 0.22):
                     for _ly in (-sy * 0.28, sy * 0.28):
-                        _local_box(tmp, _lx, _ly, 3.94, 0.85, 0.85, 0.08, "trim_roads", "asphalt_plain", M_UNDER)
+                        _wx = cx + _lx * ca - _ly * sa
+                        _wy = cy + _lx * sa + _ly * ca
+                        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.34, depth=0.07,
+                                                            location=(_wx, _wy, cz + 3.97))
+                        _disc = bpy.context.active_object
+                        _disc.name = f"LotUS72_ShellDisc_{_disc_i}"
+                        _disc.data.materials.append(_under_mat)
+                        for _uc in list(_disc.users_collection):
+                            _uc.objects.unlink(_disc)
+                        col.objects.link(_disc)
+                        _disc_i += 1
             else:
                 for ix in (-sx / 2 + 1.2, sx / 2 - 1.2):
                     for iy in (-sy / 2 + 1.2, sy / 2 - 1.2):
@@ -4382,15 +4421,15 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 if "mcdonald" in name_l and "mcd_sign" in SIGN_TEX:
                     # Golden-arches pylon at the lot front corner (SV views),
                     # textured on BOTH faces (back reads black otherwise).
-                    _face_box(face_len * 0.42, half_norm + 6.0, 0, 0.3, 0.3, 7.5,
+                    _face_box(face_len * -0.42, half_norm + 6.0, 0, 0.3, 0.3, 7.5,
                               "trim_arch", "concrete_wall", 1)
-                    _face_sign(face_len * 0.42, half_norm + 6.0, 5.6, 4.2, 2.1, SIGN_TEX["mcd_sign"])
+                    _face_sign(face_len * -0.42, half_norm + 6.0, 5.6, 4.2, 2.1, SIGN_TEX["mcd_sign"])
                     if front_axis == "y":
-                        _textured_box(tmp, face_len * 0.42, front_sign * (half_norm + 6.0), 6.65,
+                        _textured_box(tmp, face_len * -0.42, front_sign * (half_norm + 6.0), 6.65,
                                       4.2, 0.18, 2.1, "-y" if front_sign > 0 else "+y",
                                       SIGN_TEX["mcd_sign"])
                     else:
-                        _textured_box(tmp, front_sign * (half_norm + 6.0), face_len * 0.42, 6.65,
+                        _textured_box(tmp, front_sign * (half_norm + 6.0), face_len * -0.42, 6.65,
                                       0.18, 4.2, 2.1, "-x" if front_sign > 0 else "+x",
                                       SIGN_TEX["mcd_sign"])
                 if is_gas and bid != 642668746:
@@ -5292,6 +5331,10 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _d += 18.0
     # Large foreground oak SW of 16060 strip (SV yaw180 right foreground).
     tree_jobs.append(("gothic_oak", 2040.0, -2664.0, 0.7, (2.2, 2.2, 2.4)))
+    # Round-12 foreground shade oaks: Lee fence (SV lee yaw0) + College pano.
+    tree_jobs.append(("gothic_oak", 2162.0, -2368.0, 0.4, (2.4, 2.4, 2.6)))
+    tree_jobs.append(("gothic_oak", 2198.0, -2364.0, 2.2, (2.3, 2.3, 2.5)))
+    tree_jobs.append(("gothic_oak", 2448.0, -2372.0, 1.1, (2.3, 2.3, 2.5)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0

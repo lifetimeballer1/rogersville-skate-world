@@ -113,7 +113,7 @@ def build_tier1_road_mesh(
     hw = road_width * 0.5
     sw = hw + sidewalk_width
     skirt = sw + 1.2
-    road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 11.0 else "asphalt_dashed_yellow")
+    road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 11.0 else "asphalt_dashed_yellow" if road_width >= 8.5 else "asphalt_plain")
 
     strip_meta = [
         ("trim_roads", "curb_concrete", 0),       # left skirt -> left sidewalk outer

@@ -151,6 +151,24 @@ def main() -> None:
     for _poly, _white in _feats:
         _fc = (242, 242, 242) if _white else (16, 16, 18)
         d.polygon(_tf(_poly), fill=_fc, outline=_fc, width=4)  # boldened for street legibility
+    # Round-12 legibility pass: wide orange stripes (forehead wedges +
+    # cheek stripes), orange inner ears, larger black eyes ringed orange.
+    _orange = (224, 123, 36)  # #E07B24
+    for _stripe in ([(478, 118), (496, 118), (487, 158)],
+                    [(503, 114), (521, 114), (512, 160)],
+                    [(528, 118), (546, 118), (537, 158)],
+                    [(432, 190), (468, 198), (430, 220)],
+                    [(592, 190), (556, 198), (594, 220)],
+                    [(426, 218), (462, 224), (428, 244)],
+                    [(598, 218), (562, 224), (596, 244)]):
+        d.polygon(_tf(_stripe), fill=_orange)
+    for _ear_in in ([(447, 143), (440, 141), (445, 157)],
+                    [(577, 143), (584, 141), (579, 157)]):
+        d.polygon(_tf(_ear_in), fill=_orange)
+    for _ecx in (470, 554):
+        _ex, _ey = _tf([(_ecx, 192)])[0]
+        d.ellipse([_ex - 32, _ey - 24, _ex + 32, _ey + 24], fill=_orange)
+        d.ellipse([_ex - 24, _ey - 17, _ex + 24, _ey + 17], fill=(16, 16, 18))
     img.save(OUT / "brickdriven_tiger.png")
 
     # BrickDriven storefront — reflective glass panes, white mullions,
