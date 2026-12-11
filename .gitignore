@@ -7,3 +7,6 @@ __pycache__/
 rogersville_skate_world.blend
 rogersville_skate_world.blend.bak-*
 rogersville_skate_world.glb
+# Matched-pano audit renders (includes downloaded Street View thumbnails;
+# keep local as evidence, do not commit)
+audit_renders/

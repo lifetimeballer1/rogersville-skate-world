@@ -62,6 +62,45 @@ gravel darkened to a realistic grey-brown, ditch strips narrowed, field
 patches rebuilt as terrain-conforming grids, pole crossarms rotated across
 the road. All 26 mailboxes re-audited clean at the shoulder.
 
+8/10-vs-Street-View pass (2026-12-10, matched-pano Eevee renders at 1295,
+1205, 688, 525 + SV thumbnails in audit_renders/): three scene-wide defects
+found that explained most of the gap — (1) the default Sun light had
+hide_render=True and the world was flat grey, so every render was washed
+out: added `_setup_sky_and_sun` (Nishita sky, high SW sun energy 3.0,
+exposure -0.25, bg strength 0.18). (2) ALL Quaternius FBX tree materials
+imported with Principled Alpha = 0.0 + hashed blending, making every
+imported/template tree invisible in render and GLB; `_fix_imported_materials`
+(now run in save_compressed_world) sets Alpha 1.0, drops orphan Normal Map
+nodes, and deepens Green/DarkGreen/Wood palette to saturated summer tones.
+Verified: ALPHA_ZERO_MATS_REMAINING: [] after rebuild. (3) Kenney car wheels
+rendered magenta (colormap texture lost on re-import/purge): wheels now get
+a solid tire material in `_import_car`. Also: terrain switched from flat
+mint solid to a tileable mottled-grass texture (assets/textures/
+grass_ground.png via scripts/generate_grass_texture.py, world-XY UVs at
+48 m/tile added to the terrain mesh); rural asphalt lightened from charcoal
+(54,57,62) to weathered light grey (112,114,118) with speckle/cracks and
+worn yellow paint in trim_atlas; hero-lot siding + metal roofs now sample
+the trim_arch atlas (siding courses/metal seams read at pano distance) via
+`_apply_lot_atlas_textures`, with gable-end UVs fixed to wall tiles
+(skate_kit `_add_gable_roof` gable_tile_id; Tier1 passes wall_tile, lot
+wrappers pass siding_white) so gables no longer sample the dark shingle
+tile. 1205 wing gained road-facing windows/door + SE-face porch with dark
+posts, garage east-end window/door + second north window; culvert pipes
+were rotated 90 deg wrong (axis along the drive, on top of the ribbon) and
+are now across the drive, buried 0.42 m. Cars added at documented spots:
+1295 white SUV in the shared drive + red pickup at the grey house, 1205
+white pickup west of the garage doors + white SUV in the SE yard (replacing
+a misplaced dark SUV in the S1 garden). Tree-line infill at 1295 (west
+field edge x3, behind-house row x3, east x2), 1205 west woods x3, brick
+hall surround x2. Tests 23/23; blend 18.4 MB, GLB 75.3 MB.
+Assistant honesty: scores vs SV at the matched panos are our judgement —
+houses ~7.5-8 (massing/roofs/dormers/porches/shutters/siding courses all
+present; window glass is flat dark), cars ~7.5 (correct type/color/place,
+Kenney toy proportions, solid-color bodies), environment ~7.5-8 (sky/sun/
+shadows, mottled grass, worn light asphalt, full tree lines; canopies are
+low-poly Quaternius blobs per the accepted free-asset style). Not verified
+in Godot lighting — Blender Eevee renders only.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives

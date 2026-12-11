@@ -61,6 +61,7 @@ def _add_gable_roof(
     tile_id: str,
     mat_idx: int,
     gable_mat_idx: int | None = None,
+    gable_tile_id: str | None = None,
 ) -> None:
     hx, hy = sx * 0.5, sy * 0.5
     base = len(buf.verts)
@@ -76,7 +77,10 @@ def _add_gable_roof(
     )
     u0, v0, u1, v1 = get_uv_rect(atlas_name, tile_id)
     quad_uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
-    tri_uv = [(u0, v0), (u1, v0), ((u0 + u1) * 0.5, v1)]
+    # Gable end walls are wall material, not roof: give them their own tile
+    # UVs (roof-tile UVs made siding gables sample the dark shingle tile).
+    gu0, gv0, gu1, gv1 = get_uv_rect(atlas_name, gable_tile_id or tile_id)
+    tri_uv = [(gu0, gv0), (gu1, gv0), ((gu0 + gu1) * 0.5, gv1)]
     buf.faces.append((base + 0, base + 1, base + 5, base + 4))
     buf.uvs.append(quad_uv)
     buf.mat_indices.append(mat_idx)

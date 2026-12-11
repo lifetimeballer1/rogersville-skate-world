@@ -49,7 +49,7 @@ from rogersville_world.terrain_math import (
     span_index_ranges,
     split_grading_by_bridge,
 )
-from rogersville_world.trim_atlas import generate_all_trim_atlases, get_uv_rect
+from rogersville_world.trim_atlas import generate_all_trim_atlases, generate_grass_texture, get_uv_rect
 
 COLLECTION_NAMES = [
     "00_Terrain_And_Water",
@@ -169,6 +169,7 @@ def _make_image_material(name: str, img_path: Path, roughness: float) -> bpy.typ
         bsdf.inputs["Specular IOR Level"].default_value = 0.25
 
     tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.extension = "REPEAT"
     img = bpy.data.images.load(str(img_path), check_existing=True)
     img.reload()  # atlas PNGs are regenerated each build; never reuse stale packed copies
     img.pack()
@@ -207,9 +208,133 @@ def create_trim_materials(atlas_dir: Path) -> list[bpy.types.Material]:
         _make_image_material("Mat_Trim_Signs", paths["trim_signs"], roughness=0.45),
         _make_solid_material("Mat_Metal_Rail", (0.24, 0.26, 0.28, 1.0), roughness=0.28, metallic=0.85),
         _make_solid_material("Mat_Foliage_Canopy", (0.11, 0.24, 0.10, 1.0), roughness=0.92),
-        _make_solid_material("Mat_Terrain", (0.20, 0.30, 0.14, 1.0), roughness=0.95),
+        # Mottled summer grass texture (tileable, world-XY UVs on the terrain
+        # mesh) instead of a flat mint fill — Street View fields are patchy
+        # yellow-green with dry areas.
+        _make_image_material(
+            "Mat_Terrain",
+            generate_grass_texture(atlas_dir / "grass_ground.png"),
+            roughness=0.95,
+        ),
         _make_solid_material("Mat_Water", (0.04, 0.18, 0.28, 1.0), roughness=0.08, metallic=0.05),
     ]
+
+
+def _setup_sky_and_sun() -> None:
+    """Blue-sky world + high summer sun (matches Street View lighting).
+
+    Without this the scene renders under a flat grey world with the default
+    light hidden from render, which washed every audit frame out. The sun
+    sits south-west-ish and high; tree/house shadows fall short to the
+    north-east, as in the Turner Lindsey panos.
+    """
+    scene = bpy.context.scene
+    world = scene.world or bpy.data.worlds.new("World")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Strength"].default_value = 0.18
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "MULTIPLE_SCATTERING"  # Nishita in Blender 5.x
+    sky.sun_elevation = 0.92
+    sky.sun_rotation = 3.6
+    sky.altitude = 300.0
+    nt.links.new(sky.outputs[0], bg.inputs["Color"])
+    nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
+
+    sun_obj = bpy.data.objects.get("Rogersville_Sun") or bpy.data.objects.get("Light")
+    if sun_obj is None:
+        sun_data = bpy.data.lights.new("Rogersville_Sun", "SUN")
+        sun_obj = bpy.data.objects.new("Rogersville_Sun", sun_data)
+        scene.collection.objects.link(sun_obj)
+    sun_obj.name = "Rogersville_Sun"
+    sun_obj.hide_render = False
+    sun_obj.hide_viewport = False
+    sun_obj.data.type = "SUN"
+    sun_obj.data.energy = 3.0
+    sun_obj.data.angle = 0.01
+    sun_obj.rotation_euler = (0.95, 0.15, 0.65)
+    sun_obj.location = (0.0, 0.0, 50.0)
+    # Nishita sky luminance runs hot; pull exposure down so whites/greens
+    # hold saturation like the Street View panos instead of blowing to mint.
+    scene.view_settings.exposure = -0.25
+
+
+def _fix_imported_materials() -> int:
+    """Repair FBX-imported materials (Quaternius trees): Alpha was imported
+    as 0.0 with hashed blending, making every imported tree invisible in
+    render and in the exported GLB. Also drop orphan Normal Map nodes
+    (no image linked). Returns the number of materials fixed."""
+    fixed = 0
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        changed = False
+        for node in list(mat.node_tree.nodes):
+            if node.type == "NORMAL_MAP" and not node.inputs["Color"].links:
+                for link in list(mat.node_tree.links):
+                    if link.to_node.type == "BSDF_PRINCIPLED" and link.to_socket.name == "Normal":
+                        mat.node_tree.links.remove(link)
+                mat.node_tree.nodes.remove(node)
+                changed = True
+            elif node.type == "BSDF_PRINCIPLED" and "Alpha" in node.inputs:
+                if not node.inputs["Alpha"].links and node.inputs["Alpha"].default_value < 0.01:
+                    node.inputs["Alpha"].default_value = 1.0
+                    changed = True
+        if changed:
+            mat.blend_method = "OPAQUE"
+            fixed += 1
+        # Deepen imported foliage/wood solids: the FBX palette renders pale
+        # sage/mauve under the sky; Street View trees are saturated summer
+        # green with dark brown trunks. Idempotent absolute values.
+        for node in mat.node_tree.nodes:
+            if node.type != "BSDF_PRINCIPLED" or node.inputs["Base Color"].links:
+                continue
+            if mat.name.startswith("DarkGreen"):
+                node.inputs["Base Color"].default_value = (0.028, 0.075, 0.02, 1.0)
+            elif mat.name.startswith("Green"):
+                node.inputs["Base Color"].default_value = (0.05, 0.12, 0.03, 1.0)
+            elif mat.name.startswith("Wood"):
+                node.inputs["Base Color"].default_value = (0.08, 0.045, 0.032, 1.0)
+    return fixed
+
+
+def _apply_lot_atlas_textures(project_root: Path) -> None:
+    """Give hero-lot siding/metal-roof materials the trim_arch atlas texture.
+
+    Lot faces are built with _add_box UVs pointing at atlas subrects
+    (siding_white / roof_metal tiles), but their materials were flat solids,
+    so houses rendered as blank white/grey blocks. Sampling the atlas makes
+    siding courses and metal seams read at pano distance. Brown shingle and
+    glass stay solid (the atlas shingle tile is grey, glass tile would
+    squeeze four mini-windows into each window face). Idempotent: skips
+    materials already image-driven.
+    """
+    atlas = project_root / "assets" / "textures" / "trim_arch.png"
+    if not atlas.exists():
+        return
+    for mat_name, roughness in (("Mat_Lot_Siding", 0.85), ("Mat_Lot_RoofMetal", 0.55)):
+        mat = bpy.data.materials.get(mat_name)
+        if mat is None or not mat.node_tree:
+            continue
+        if any(n.type == "TEX_IMAGE" for n in mat.node_tree.nodes):
+            continue
+        img = bpy.data.images.load(str(atlas), check_existing=True)
+        img.reload()
+        img.pack()
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Roughness"].default_value = roughness
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.extension = "REPEAT"
+        tex.image = img
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
 
 def mesh_buffer_to_object(
@@ -393,7 +518,7 @@ def _add_drive_ribbon(
         ln = math.hypot(dx, dy) or 1.0
         rx, ry = dy / ln, -dx / ln  # right-hand direction of travel
         if seg_i == 0 and first_w:
-            w_here = first_capped + (width - first_capped) * min(1.0, along_seg / 6.0)
+            w_here = first_capped + (width - first_capped) * min(1.0, along_seg / 3.5)
         else:
             w_here = width
         hw = w_here / 2
@@ -502,6 +627,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     """Build materials, adaptive graded terrain, water, Tier 1/2 roads, and bridges."""
     _clear_generated_collections()
     cols = ensure_collections()
+    _setup_sky_and_sun()
     _upgrade_tree_templates(project_root)
     materials = create_trim_materials(project_root / "assets" / "textures")
     osm, _, sampler = _load_project_data(project_root)
@@ -586,7 +712,14 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     # Terrain mesh
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
-    mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
+    terrain_obj = mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
+    # World-XY UVs (one grass tile per 48 m) for the Mat_Terrain grass texture.
+    tmesh = terrain_obj.data
+    if not tmesh.uv_layers:
+        uv_layer = tmesh.uv_layers.new(name="UVMap")
+        for loop in tmesh.loops:
+            vco = tmesh.vertices[loop.vertex_index].co
+            uv_layer.data[loop.index].uv = (vco.x / 48.0, vco.y / 48.0)
 
     # Water disc covering the focus rect at the DEM lake level
     # Rect-exact water plane (disc overhung the terrain edge in top view).
@@ -708,7 +841,7 @@ def _add_oriented_building(
     tmp = MeshBuffer()
     _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
     if pitched:
-        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1)
+        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1, gable_tile_id=wall_tile)
     else:
         _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "concrete_wall", 1)
 
@@ -1112,7 +1245,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     # --- Main house block: center (147.0, -712.3), 9.3 (E-W) x 11.5 (N-S), walls 3.0 m ---
@@ -1146,8 +1279,31 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     for along in (-3.0, 3.0):
         fx, fy = _rp(wx_c, wy_c, hang, along, -4.76)
         _box_rot(fx, fy, wz + 1.1, 1.2, 0.14, 1.35, hang, "trim_arch", "window_residential", M_GLASS)
+    # Wing road-facing long face (local y = +4.7 side, toward Turner Lindsey):
+    # entry door + shuttered windows (Street View) — previously only the far
+    # face had windows, so the house read as a blank white block from the road.
+    for along in (-3.8, 3.8):
+        fx, fy = _rp(wx_c, wy_c, hang, along, 4.76)
+        _box_rot(fx, fy, wz + 1.1, 1.2, 0.14, 1.35, hang, "trim_arch", "window_residential", M_GLASS)
+        for sh_off in (-0.85, 0.85):
+            sx_, sy_ = _rp(wx_c, wy_c, hang, along + sh_off, 4.78)
+            _box_rot(sx_, sy_, wz + 1.1, 0.35, 0.1, 1.35, hang, "trim_roads", "asphalt_plain", M_BLACK)
+    dx_, dy_ = _rp(wx_c, wy_c, hang, 0.4, 4.76)
+    _box_rot(dx_, dy_, wz + 0.05, 1.05, 0.14, 2.15, hang, "trim_roads", "asphalt_plain", M_BLACK)
+    # Main block east face windows (seen from the east road pano)
+    for wy in (-715.0, -709.8):
+        _add_box(detail, 151.72, wy, az + 1.05, 0.14, 1.2, 1.35, "trim_arch", "window_residential", M_GLASS)
     gx_, gy_ = _rp(wx_c, wy_c, hang, 6.58, 0.0)
     _box_rot(gx_, gy_, wz + 1.6, 0.14, 1.0, 1.0, hang, "trim_arch", "window_residential", M_GLASS)
+    # Wing south-east long face (local y = -4.7): porch with dark-red posts
+    # (Street View east pano shows the porch on this side) + entry door.
+    _pcx, _pcy = _rp(wx_c, wy_c, hang, -0.5, -5.75)
+    _box_rot(_pcx, _pcy, wz + 2.55, 7.2, 2.1, 0.12, hang, "trim_arch", "roof_shingle", M_RBROWN)
+    for along in (-3.8, -0.5, 2.8):
+        qx, qy = _rp(wx_c, wy_c, hang, along, -6.55)
+        _box_rot(qx, qy, wz, 0.17, 0.17, 2.55, hang, "trim_roads", "asphalt_plain", M_BLACK)
+    dx2_, dy2_ = _rp(wx_c, wy_c, hang, -0.5, -4.76)
+    _box_rot(dx2_, dy2_, wz + 0.05, 1.05, 0.14, 2.15, hang, "trim_roads", "asphalt_plain", M_BLACK)
     # Brick chimney on the wing ridge
     chx, chy = _rp(wx_c, wy_c, hang, 2.0, 0.0)
     _box_rot(chx, chy, wz + 4.4, 0.85, 0.85, 2.0, hang, "trim_arch", "brick_red", 1)
@@ -1168,9 +1324,15 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         _box_rot(fx, fy, gz + 1.15, 1.2, 0.14, 1.2, gang, "trim_arch", "window_residential", M_GLASS)
     fx, fy = _rp(gx_c, gy_c, gang, 0.5, -6.66)
     _box_rot(fx, fy, gz + 0.05, 1.0, 0.14, 2.1, gang, "trim_roads", "asphalt_plain", M_BLACK)
-    # North long wall: one window
-    fx, fy = _rp(gx_c, gy_c, gang, 2.0, 6.66)
-    _box_rot(fx, fy, gz + 1.15, 1.2, 0.14, 1.2, gang, "trim_arch", "window_residential", M_GLASS)
+    # North long wall: two windows (road-facing side)
+    for along in (2.0, -3.5):
+        fx, fy = _rp(gx_c, gy_c, gang, along, 6.66)
+        _box_rot(fx, fy, gz + 1.15, 1.2, 0.14, 1.2, gang, "trim_arch", "window_residential", M_GLASS)
+    # East gable end (local x = +8.2 face, toward the 1205 house): window + door
+    fx, fy = _rp(gx_c, gy_c, gang, 8.26, 1.5)
+    _box_rot(fx, fy, gz + 1.3, 0.16, 1.1, 1.1, gang, "trim_arch", "window_residential", M_GLASS)
+    fx, fy = _rp(gx_c, gy_c, gang, 8.26, -3.0)
+    _box_rot(fx, fy, gz + 0.05, 0.16, 1.0, 2.1, gang, "trim_roads", "asphalt_plain", M_BLACK)
     # Small shed west of the garage (Street View: light shed beyond the west end)
     _box_rot(121.0, -700.5, sampler.sample(121.0, -700.5) - 0.1, 5.0, 3.5, 2.4, gang,
              "trim_arch", "siding_white", M_SIDING)
@@ -1404,7 +1566,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _dormer(bcx, bcy, bang, lx, ly, base_z, front_mat, roof_mat):
@@ -1747,7 +1909,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _win(cx, cy, cz, w, h, rot_z, shutters=False, shutter_mat=None):
@@ -2040,7 +2202,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _win(cx, cy, cz, w, h, rot_z, shutters=False, shutter_mat=None):
@@ -2528,7 +2690,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _win(cx, cy, cz, w, h, rot_z, axis="y", shutters=False, shutter_mat=None):
@@ -2604,7 +2766,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
 
     # --- A (687.9, -791.9) north white house with central front gable ---
     _house(687.9, -791.9, 17.9, 14.2, -12.0, "siding_white", M_SIDING, M_RBROWN, "y", -1,
-           None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-5.0, 5.0), shutter_mat=M_RED)
+           None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-6.0, -3.0, 0.5, 3.0, 6.0), shutter_mat=M_RED)
     _acx, _acy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.0)
     _box_rot(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15, 4.5, 1.8, 3.2, math.radians(-12.0),
              "trim_arch", "siding_white", M_SIDING)
@@ -2823,7 +2985,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
         _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
-                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
     def _win(cx, cy, cz, w, h, rot_z, axis="y", shutters=False, shutter_mat=None):
@@ -3298,12 +3460,15 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         (ax_, ay_), (bx_, by_) = path_pts[0], path_pts[1]
         seg_len = math.hypot(bx_ - ax_, by_ - ay_) or 1.0
         ux, uy = (bx_ - ax_) / seg_len, (by_ - ay_) / seg_len
-        # pipe axis across the drive (perpendicular), centered 2 m into the drive
+        # pipe axis across the drive (perpendicular), centered 2 m into the drive.
+        # Euler XYZ: Rx(90) maps +Z to -Y, then Rz(phi) must give (-uy, ux),
+        # so phi = atan2(uy, ux) + pi (a +90 deg here left the axis ALONG the drive).
+        # Buried 0.42 m: top sits just under the drive ribbon / ditch grade.
         px_, py_ = ax_ + ux * 2.0, ay_ + uy * 2.0
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=12, radius=0.35, depth=5.2,
-            location=(px_, py_, sampler.sample(px_, py_) - 0.18),
-            rotation=(math.radians(90.0), 0.0, math.atan2(uy, ux) + math.radians(90.0)),
+            location=(px_, py_, sampler.sample(px_, py_) - 0.42),
+            rotation=(math.radians(90.0), 0.0, math.atan2(uy, ux) + math.pi),
         )
         pipe = bpy.context.active_object
         pipe.name = f"LotStreetscape_Pipe_{pipes}"
@@ -3378,6 +3543,13 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
             if o.type == "MESH" and o.name.lower().startswith("body"):
                 o.data.materials.clear()
                 o.data.materials.append(body_mat)
+            elif o.type == "MESH" and o.name.lower().startswith("wheel"):
+                # Kenney colormap texture does not survive re-import/purge
+                # (wheels rendered magenta); use a solid tire material.
+                o.data.materials.clear()
+                o.data.materials.append(
+                    _make_solid_material("Mat_Imp_Tire", (0.03, 0.03, 0.035, 1.0), 0.9)
+                )
             for c in list(o.users_collection):
                 c.objects.unlink(o)
             col.objects.link(o)
@@ -3413,8 +3585,15 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     _cy779 = -884.1 + (-3.0) * math.sin(_a779) + (-(26.3 / 2 + 2.6)) * math.cos(_a779)
     _import_car("sedan.glb", "Carport779", _cx779, _cy779, (math.sin(_a779), -math.cos(_a779)),
                 (1.35, 1.8, 1.55), (0.32, 0.34, 0.37))
-    # SUV on the 1205 drive (Street View A vehicles by the carport).
-    _import_car("suv.glb", "Lot1205", 112.0, -664.0, (0.5, -0.85), (1.35, 1.8, 1.55), (0.08, 0.10, 0.14))
+    # White pickup west of the 1205 detached-garage doors (Street View close-up).
+    _import_car("truck.glb", "Lot1205", 120.0, -698.0, (-1.0, 0.15), (1.35, 1.6, 1.5), (0.82, 0.83, 0.82))
+    # White SUV in the 1205 south-east yard dirt patch (satellite vehicles).
+    _import_car("suv.glb", "Lot1205SE", 167.0, -752.0, (0.85, -0.3), (1.35, 1.8, 1.55), (0.84, 0.84, 0.82))
+    # White SUV in the shared 1295 drive, east of the white house (pano:
+    # parked facing the road north). Red pickup on the grey-house front pad
+    # east side (west pano / place photos show it there).
+    _import_car("suv.glb", "Lot1295Wht", 38.0, -655.0, (0.15, 1.0), (1.35, 1.8, 1.55), (0.85, 0.85, 0.83))
+    _import_car("truck.glb", "Lot1295Red", 2.0, -652.0, (1.0, 0.2), (1.35, 1.6, 1.5), (0.26, 0.035, 0.03))
     # Truck by TL-south E shed D (visible in the E Street View background).
     _import_car("truck.glb", "SouthE", 547.0, -826.0, (0.1, -1.0), (1.35, 1.6, 1.5), (0.05, 0.05, 0.055))
     # SUV in front of the big complex (-42, -539).
@@ -3432,8 +3611,30 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     _place_tree("CommonTree_1.fbx", "North1b", 68.0, 718.0, 4.2, 2.4)
     _place_tree("CommonTree_1.fbx", "Lot1295W", -35.0, -660.0, 4.6, 0.5)
     _place_tree("CommonTree_1.fbx", "Lot1295E", 28.0, -642.0, 4.2, 2.1)
-    _place_tree("BirchTree_1.fbx", "SouthC", 560.0, -745.0, 4.4, 1.8)
+    _place_tree("BirchTree_1.fbx", "SouthCb", 560.0, -745.0, 4.4, 1.8)
     _place_tree("PineTree_1.fbx", "Lot1205b", 128.0, -715.0, 4.6, 2.7)
+    # --- Street View tree-line infill (8/10 pass): hero lots read bare in
+    # pano-matched renders because the generic canopy excludes hero
+    # frontages and the imported pines alone were too sparse. Positions
+    # from the panos: 1295 west field-edge tree line + tree row behind the
+    # houses + big tree east of the grey house; 1205 west woods; brick
+    # hall (525) tree surround.
+    _place_tree("CommonTree_1.fbx", "Lot1295WL1", -78.0, -648.0, 4.6, 0.9)
+    _place_tree("CommonTree_1.fbx", "Lot1295WL2", -94.0, -674.0, 5.0, 2.4)
+    _place_tree("PineTree_1.fbx", "Lot1295WL3", -86.0, -702.0, 4.6, 1.6)
+    _place_tree("CommonTree_1.fbx", "Lot1295Back1", -34.0, -714.0, 4.6, 2.8)
+    _place_tree("CommonTree_1.fbx", "Lot1295Back2", 18.0, -722.0, 4.8, 0.4)
+    _place_tree("PineTree_1.fbx", "Lot1295Back3", 68.0, -702.0, 4.5, 2.0)
+    _place_tree("CommonTree_1.fbx", "Lot1295East", 88.0, -684.0, 4.6, 1.2)
+    _place_tree("CommonTree_1.fbx", "Lot1295FrontE", 96.0, -658.0, 3.1, 2.6)
+    _place_tree("CommonTree_1.fbx", "Lot1295WL4", -122.0, -658.0, 5.0, 1.8)
+    _place_tree("PineTree_1.fbx", "Lot1295WL5", -144.0, -690.0, 4.6, 0.5)
+    _place_tree("CommonTree_1.fbx", "Lot1295WL6", -116.0, -716.0, 4.8, 2.9)
+    _place_tree("CommonTree_1.fbx", "Lot1205W1", 103.0, -702.0, 4.8, 2.2)
+    _place_tree("PineTree_1.fbx", "Lot1205W2", 94.0, -718.0, 4.4, 0.8)
+    _place_tree("CommonTree_1.fbx", "Lot1205Back", 142.0, -732.0, 4.6, 3.1)
+    _place_tree("CommonTree_1.fbx", "SouthC2", 566.0, -776.0, 4.6, 1.9)
+    _place_tree("CommonTree_1.fbx", "SouthC3", 602.0, -742.0, 4.2, 0.6)
 
     # --- Trash bin pairs at entrances (Street View evidence at 1295 etc.) ---
     bin_mat = _make_solid_material("Mat_Imp_Bin", (0.16, 0.17, 0.18, 1.0), 0.8)
@@ -3490,7 +3691,9 @@ def purge_orphan_data() -> int:
 
 
 def save_compressed_world(project_root: Path) -> Path:
-    """Purge orphan data, then save compressed .blend file and return its path."""
+    """Fix imported materials, apply lot atlas textures, purge orphans, save."""
+    _fix_imported_materials()
+    _apply_lot_atlas_textures(project_root)
     purge_orphan_data()
     out_path = project_root / "rogersville_skate_world.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(out_path), compress=True)

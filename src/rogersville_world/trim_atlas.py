@@ -101,28 +101,47 @@ class _Canvas:
 
 
 def _draw_trim_roads() -> bytes:
-    c = _Canvas(512, 512, (56, 58, 62, 255))
-    asphalt = (54, 57, 62, 255)
-    asphalt_dark = (46, 49, 54, 255)
-    yellow = (205, 164, 58, 255)
+    c = _Canvas(512, 512, (110, 112, 116, 255))
+    # Weathered light-grey asphalt (Street View rural roads are pale grey,
+    # sun-bleached, not charcoal) with aggregate speckle + crack segments.
+    asphalt = (112, 114, 118, 255)
+    asphalt_dark = (88, 90, 95, 255)
+    asphalt_light = (138, 140, 144, 255)
+    crack = (94, 96, 100, 255)
+    yellow = (201, 170, 86, 255)
     white = (232, 234, 236, 255)
     concrete = (182, 180, 174, 255)
     concrete_seam = (142, 140, 134, 255)
     curb = (160, 158, 152, 255)
 
-    # Subtle asphalt aggregate bands
+    def _hash(n: int) -> int:
+        return (n * 2654435761) & 0xFFFFFFFF
+
+    # Asphalt aggregate + wear bands + cracks
     for band_y in range(0, 384, 64):
         c.fill_rect(0, band_y, 512, band_y + 64, asphalt)
-        for sx in range(0, 512, 16):
-            c.fill_rect(sx, band_y + ((sx * 7) % 52), sx + 3, band_y + ((sx * 7) % 52) + 2, asphalt_dark)
+        for sx in range(0, 512, 8):
+            h = _hash(sx * 31 + band_y * 131)
+            tone = asphalt_dark if h % 3 else asphalt_light
+            c.fill_rect(sx, band_y + (h % 56), sx + 3, band_y + (h % 56) + 2, tone)
+        for cx_ in range(24, 512, 97):
+            h = _hash(cx_ * 17 + band_y)
+            c.fill_rect(cx_, band_y + (h % 40), cx_ + 10 + (h % 14), band_y + (h % 40) + 1, crack)
 
-    # Dashed yellow center line (y=64..128)
+    # Dashed yellow center line (y=64..128), worn/faded
     for dx in range(16, 512, 64):
         c.fill_rect(dx, 93, dx + 32, 99, yellow)
+        for gx in range(dx, dx + 32, 9):
+            if _hash(gx) % 3 == 0:
+                c.fill_rect(gx, 93, gx + 3, 99, asphalt)
 
     # Double yellow, NO white edges (rural roads: Turner Lindsey has none)
     c.fill_rect(0, 155, 512, 158, yellow)
     c.fill_rect(0, 162, 512, 165, yellow)
+    for gx in range(0, 512, 23):
+        if _hash(gx * 7) % 3 == 0:
+            c.fill_rect(gx, 155, gx + 4, 158, asphalt)
+            c.fill_rect(gx + 9, 162, gx + 13, 165, asphalt)
 
     # White edge stripes (y=192..256)
     c.fill_rect(0, 196, 512, 200, white)
@@ -256,3 +275,25 @@ def generate_all_trim_atlases(output_dir: Path) -> dict[str, Path]:
         path.write_bytes(payload)
         result[key] = path
     return result
+
+
+def generate_grass_texture(path: Path) -> Path:
+    """Return the tileable ground-grass texture, generating a mosaic fallback.
+
+    The real texture is produced by scripts/generate_grass_texture.py
+    (multi-octave value noise, summer greens with dry patches). If it is
+    missing, fall back to a deterministic cell mosaic so builds never break.
+    """
+    if path.exists() and path.stat().st_size > 10000:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    c = _Canvas(512, 512, (96, 122, 62, 255))
+    palette = [(84, 110, 52, 255), (103, 127, 60, 255), (120, 132, 68, 255), (92, 116, 58, 255)]
+    for cell in (128, 64, 32):
+        for gy in range(0, 512, cell):
+            for gx in range(0, 512, cell):
+                h = (gx * 31 + gy * 17 + cell) & 0xFFFFFFFF
+                if h % 5 in (0, 1):
+                    c.fill_rect(gx, gy, gx + cell, gy + cell, palette[h % len(palette)])
+    path.write_bytes(c.to_png_bytes())
+    return path
