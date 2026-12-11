@@ -6337,6 +6337,247 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                   "trim_roads", "asphalt_plain", M_SV_WOOD)
         _cc_n[0] += 3
 
+    # --- Turner Lane x Hannah Dr SV loop (SV pano 1cPELeyLIA3OA9uHLG0Tcg
+    # at (1106.14,-1475.43); baselines bl_turnerlane_yaw*): NE orange
+    # crossroad diamond + HANNAH blade, junction manholes, SE-verge crepe
+    # myrtle (triangulated from SV yaw45/90/135 at bearing ~90-95 deg,
+    # ~15 m east of the pano — the prescribed NE-corner spot would sit
+    # at the yaw90 left edge), SE-corner pole, Turner-north pole row, SE
+    # white house (OSM 647450361) white-metal roof overlay + west carport
+    # annex (SV yaw135 shows the dark carport at the house west end),
+    # Turner-south faded double-yellow, W verge marker post, SW antenna
+    # tower (SV bearing ~244 deg in yaw225/270). Additive detail only;
+    # road-surface items raycast-placed like the Bank loop.
+    _tl_n = [0]
+    _tl_roofw = _make_solid_material("Mat_Downtown_TL_RoofWhite", (0.88, 0.88, 0.86, 1.0), 0.45)
+    M_TL_ROOFW = len(materials); materials.append(_tl_roofw)
+    _tl_grey = _make_solid_material("Mat_Downtown_TL_GreyBox", (0.55, 0.56, 0.58, 1.0), 0.7)
+    M_TL_GREY = len(materials); materials.append(_tl_grey)
+    _tl_sign_idx = None
+    _tl_sign_sp = project_root / "assets" / "textures" / "signs" / "crossroad_sign.png"
+    if _tl_sign_sp.exists():
+        _tl_sign_idx = len(materials)
+        materials.append(_make_image_material("Mat_Sign_crossroad_sign", _tl_sign_sp, 0.55))
+    _tl_blade_idx = None
+    _tl_blade_sp = project_root / "assets" / "textures" / "signs" / "street_sign_hannah.png"
+    if _tl_blade_sp.exists():
+        _tl_blade_idx = len(materials)
+        materials.append(_make_image_material("Mat_Sign_street_sign_hannah", _tl_blade_sp, 0.55))
+
+    # Orange crossroad diamond at the NE corner verge (1114,-1466;
+    # SV yaw0 right foreground, yaw45 center-left): post + diamond quad
+    # facing south (-y, toward Turner traffic / the pano), dark back.
+    _sgx, _sgy = 1114.0, -1466.0
+    _sggz = sampler.sample(_sgx, _sgy) - 0.05
+    _box_rot2(_sgx, _sgy, _sggz, 0.08, 0.08, 3.0, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _tl_n[0] += 1
+    if _tl_sign_idx is not None:
+        _sgr = 0.46  # half-diagonal of the 0.92 m diamond board
+        _sgcx, _sgcz = _sgx, _sggz + 2.0
+        _sgf = [(_sgcx, _sgy - 0.035, _sgcz + _sgr), (_sgcx - _sgr, _sgy - 0.035, _sgcz),
+                (_sgcx, _sgy - 0.035, _sgcz - _sgr), (_sgcx + _sgr, _sgy - 0.035, _sgcz)]
+        _sgb = [(x_ - 0.0, y_ + 0.07, z_) for (x_, y_, z_) in _sgf]
+        _sg_base = len(detail.verts)
+        detail.verts.extend(_sgf + _sgb)
+        detail.faces.append(tuple(_sg_base + i for i in (0, 1, 2, 3)))  # -y front
+        detail.uvs.append([(0.5, 1.0), (0.0, 0.5), (0.5, 0.0), (1.0, 0.5)])
+        detail.mat_indices.append(_tl_sign_idx)
+        detail.faces.append(tuple(_sg_base + 4 + i for i in (0, 3, 2, 1)))  # +y back
+        detail.uvs.append([(0.0, 0.0)] * 4)
+        detail.mat_indices.append(M_BC_BLACK)
+        for _ei2 in range(4):  # thin edges, black
+            _ej2 = (_ei2 + 1) % 4
+            detail.faces.append((_sg_base + _ei2, _sg_base + _ej2,
+                                 _sg_base + 4 + _ej2, _sg_base + 4 + _ei2))
+            detail.uvs.append([(0.0, 0.0)] * 4)
+            detail.mat_indices.append(M_BC_BLACK)
+        _tl_n[0] += 6
+    else:  # fallback: plain amber diamond board facing south
+        _box_rot2(_sgx, _sgy, _sggz + 1.6, 0.66, 0.05, 0.66, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_AMBER)
+        _tl_n[0] += 1
+    # HANNAH DR blade above the diamond (SV yaw0), both faces.
+    if _tl_blade_idx is not None:
+        _bc_textured_box(_sgx, _sgy - 0.05, _sggz + 2.72, 1.5, 0.06, 0.32, "-y", _tl_blade_idx)
+        _bc_textured_box(_sgx, _sgy + 0.05, _sggz + 2.72, 1.5, 0.06, 0.32, "+y", _tl_blade_idx)
+        _tl_n[0] += 2
+
+    # Junction manholes: flat dark cylinders on the Hannah/Turner
+    # pavement (SV yaw90 foreground + yaw45 center; raycast z).
+    for _mi, (_mhx, _mhy) in enumerate(((1112.0, -1473.0), (1121.0, -1465.0))):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.7, depth=0.03,
+                                            location=(_mhx, _mhy, _sv_top_z(_mhx, _mhy, 0.35) + 0.02))
+        _mho = bpy.context.active_object
+        _mho.name = f"Downtown_TL_Manhole_{_mi}"
+        _mho.data.materials.append(_bc_black)
+        for _c in list(_mho.users_collection):
+            _c.objects.unlink(_mho)
+        col.objects.link(_mho)
+        _tl_n[0] += 1
+
+    # Flowering crepe-myrtle on the SE verge east of Turner (triangulated
+    # spot (1122,-1476)): trunk + pink canopy spheres + green base.
+    _crx, _cry = 1122.0, -1476.0
+    _crgz = sampler.sample(_crx, _cry) - 0.05
+    _box_rot2(_crx, _cry, _crgz, 0.22, 0.22, 2.6, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    _tl_n[0] += 1
+    for _ci2, (_cox, _coy, _coz, _cor) in enumerate((
+            (0.0, 0.0, 3.6, 1.75), (-1.5, 0.6, 4.2, 1.35), (1.5, -0.5, 4.0, 1.3))):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_cor,
+                                             location=(_crx + _cox, _cry + _coy, _crgz + _coz))
+        _cro = bpy.context.active_object
+        _cro.name = f"Downtown_TL_Crepe_{_ci2}"
+        _cro.scale = (1.15, 1.15, 0.8)
+        _cro.data.materials.append(_cv_pink)
+        for _c in list(_cro.users_collection):
+            _c.objects.unlink(_cro)
+        col.objects.link(_cro)
+        _tl_n[0] += 1
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=1.6,
+                                         location=(_crx + 0.2, _cry + 0.3, _crgz + 1.8))
+    _crg = bpy.context.active_object
+    _crg.name = "Downtown_TL_CrepeBase"
+    _crg.scale = (1.4, 1.4, 0.6)
+    _crg.data.materials.append(_bc_shrub)
+    for _c in list(_crg.users_collection):
+        _c.objects.unlink(_crg)
+    col.objects.link(_crg)
+    _tl_n[0] += 1
+
+    # SE-corner utility pole (SV yaw90 foreground): pole + crossarms +
+    # grey box at the base west side.
+    _sepx, _sepy = 1115.0, -1479.0
+    _sepgz = sampler.sample(_sepx, _sepy) - 0.1
+    _box_rot2(_sepx, _sepy, _sepgz, 0.3, 0.3, 10.0, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    _box_rot2(_sepx, _sepy, _sepgz + 9.1, 2.0, 0.12, 0.14, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    _box_rot2(_sepx, _sepy, _sepgz + 8.4, 1.6, 0.1, 0.12, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    _box_rot2(_sepx - 0.45, _sepy, _sepgz, 0.4, 0.4, 1.2, 0.0,
+              "trim_roads", "asphalt_plain", M_TL_GREY)
+    _tl_n[0] += 4
+
+    # Turner north pole row, east verge (SV yaw0 wires + yaw45 left-edge
+    # pole; baseline had no near poles on Turner Lane proper).
+    for _npy in (-1445.0, -1415.0, -1385.0):
+        _npgz = sampler.sample(1115.0, _npy) - 0.1
+        _box_rot2(1115.0, _npy, _npgz, 0.28, 0.28, 9.5, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(1115.0, _npy, _npgz + 8.35, 1.9, 0.12, 0.14, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(1115.0, _npy, _npgz + 7.75, 1.5, 0.1, 0.12, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _tl_n[0] += 3
+
+    # NE lawn shade oaks behind the sign (SV yaw0 right / yaw45 center;
+    # linked prototype duplicates like the Civitan perimeter trees).
+    _tl_proto = bpy.data.objects.get("gothic_oak")
+    if _tl_proto is not None and _tl_proto.type == "MESH":
+        for _oi, (_tox, _toy, _tosc, _torot) in enumerate((
+                (1121.0, -1453.0, 2.3, 0.8), (1133.0, -1429.0, 2.5, 2.1))):
+            _tdup2 = _tl_proto.copy()
+            _tdup2.name = f"Downtown_TL_Oak_{_oi + 1}"
+            col.objects.link(_tdup2)
+            _tdup2.hide_render = False
+            _tdup2.hide_viewport = False
+            _tdup2.location = (_tox, _toy, sampler.sample(_tox, _toy) - 0.1)
+            _tdup2.rotation_euler = (0.0, 0.0, _torot)
+            _tdup2.scale = (_tosc, _tosc, _tosc * 1.08)
+            _tl_n[0] += 1
+
+    # SE white house (OSM 647450361): baseline Tier1 dark shingle gable
+    # vs SV white low-pitch metal roof — additive white gable overlay
+    # (Tier1 eave 3.5 m, ridge +0.35 m, footprint +1.0 m) + west-end
+    # carport annex (dark back box, 2 posts, roof slab; SV yaw135).
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) != "647450361":
+            continue
+        _pts_tl = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        _tlhx, _tlhy, _tlhsx, _tlsy, _tlang = _footprint_box_params(_pts_tl)
+        _tlhz0 = sampler.sample(_tlhx, _tlhy) - 0.15
+        _tmp_tl = MeshBuffer()
+        _add_gable_roof(_tmp_tl, 0.0, 0.0, 3.5, _tlhsx + 1.0, _tlsy + 1.0,
+                        min(2.6, min(_tlhsx, _tlsy) * 0.25) + 0.35,
+                        "trim_arch", "roof_shingle", M_TL_ROOFW,
+                        gable_mat_idx=M_TL_ROOFW, gable_tile_id="roof_shingle")
+        _append_transformed(detail, _tmp_tl, (_tlhx, _tlhy, _tlhz0), _tlang)
+        _tl_n[0] += 1
+        break
+    _cpx, _cpy = 1116.5, -1500.0
+    _cpgz = sampler.sample(_cpx, _cpy) - 0.1
+    _box_rot2(_cpx + 2.5, _cpy, _cpgz, 0.7, 6.5, 2.75, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    for _cpy2 in (-1503.0, -1497.0):
+        _box_rot2(_cpx - 2.6, _cpy2, _cpgz, 0.18, 0.18, 2.75, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _box_rot2(_cpx, _cpy, _cpgz + 2.75, 6.0, 7.0, 0.16, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_ROOFDARK)
+    _tl_n[0] += 4
+
+    # Turner south faded double-yellow: strips offset +-0.18 m along the
+    # OSM Turner Lane way south of the pano, 70 m, chunked <=12 m,
+    # raycast on the ribbon top (CherryColl College pattern).
+    _tl_way = [(1106.14, -1475.43), (1106.3, -1505.1), (1106.0, -1642.6)]
+    _tl_cum = 0.0
+    for _a5, _b5 in zip(_tl_way, _tl_way[1:]):
+        if _tl_cum >= 70.0:
+            break
+        _ln5 = math.hypot(_b5[0] - _a5[0], _b5[1] - _a5[1])
+        _ang5 = math.atan2(_b5[1] - _a5[1], _b5[0] - _a5[0])
+        _px5b, _py5b = -math.sin(_ang5), math.cos(_ang5)
+        _d5 = 0.0
+        while _d5 < _ln5 - 0.5 and _tl_cum < 70.0:
+            _seg5 = min(12.0, _ln5 - _d5, 70.0 - _tl_cum)
+            _mx5 = _a5[0] + math.cos(_ang5) * (_d5 + _seg5 / 2)
+            _my5 = _a5[1] + math.sin(_ang5) * (_d5 + _seg5 / 2)
+            for _off5 in (-0.18, 0.18):
+                _x5, _y5 = _mx5 + _px5b * _off5, _my5 + _py5b * _off5
+                _box_rot2(_x5, _y5, _sv_top_z(_x5, _y5, 0.35) + 0.02, _seg5, 0.13, 0.05, _ang5,
+                          "trim_roads", "asphalt_plain", M_CV_YELLOW)
+                _tl_n[0] += 1
+            _d5 += _seg5
+            _tl_cum += _seg5
+
+    # Orange marker post on the west verge (SV yaw270 foreground /
+    # yaw225 right): thin cylinder at (1099,-1476).
+    _mkx, _mky = 1099.0, -1476.0
+    _mkgz = sampler.sample(_mkx, _mky)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.07, depth=1.2,
+                                        location=(_mkx, _mky, _mkgz + 0.55))
+    _mko = bpy.context.active_object
+    _mko.name = "Downtown_TL_MarkerPost"
+    _mko.data.materials.append(_bc_red)
+    for _c in list(_mko.users_collection):
+        _c.objects.unlink(_mko)
+    col.objects.link(_mko)
+    _tl_n[0] += 1
+
+    # SW antenna tower on the 244-deg bearing (SV yaw225/270 thin tower
+    # above the distant treeline; baseline yaw270 horizon gap there):
+    # stepped lattice legs (34 m) + crossarms + top mast, grey.
+    _twx2, _twy2 = 888.0, -1592.0
+    _twgz = sampler.sample(_twx2, _twy2) - 0.1
+    for _lvl in range(5):
+        _inset = 3.0 - _lvl * 0.44 - 0.22
+        for _sx6, _sy6 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            _box_rot2(_twx2 + _sx6 * _inset, _twy2 + _sy6 * _inset,
+                      _twgz + _lvl * 6.8, 0.22, 0.22, 6.8, 0.0,
+                      "trim_roads", "asphalt_plain", M_TL_GREY)
+            _tl_n[0] += 1
+    for _ch in (10.0, 20.0, 30.0):
+        _cw = 2.0 * (3.0 - (_ch / 34.0) * 1.76) + 0.4
+        _box_rot2(_twx2, _twy2, _twgz + _ch, _cw, 0.16, 0.16, 0.0,
+                  "trim_roads", "asphalt_plain", M_TL_GREY)
+        _box_rot2(_twx2, _twy2, _twgz + _ch, 0.16, _cw, 0.16, 0.0,
+                  "trim_roads", "asphalt_plain", M_TL_GREY)
+        _tl_n[0] += 2
+    _box_rot2(_twx2, _twy2, _twgz + 34.0, 0.12, 0.12, 6.0, 0.0,
+              "trim_roads", "asphalt_plain", M_TL_GREY)
+    _tl_n[0] += 1
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -6442,7 +6683,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.scale = tscale
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
-            "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0]}
+            "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0],
+            "turnerlane_props": _tl_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

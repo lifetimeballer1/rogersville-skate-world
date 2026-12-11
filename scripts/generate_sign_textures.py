@@ -309,6 +309,25 @@ def main() -> None:
     _centered(d, 256, 308, "END", _font(F_BOLD, 92), (16, 16, 18), spacing=10)
     img.save(OUT / "deadend_sign.png")
 
+    # Crossroad warning diamond (Turner x Hannah NE corner, SV
+    # turnerlane yaw0) — orange diamond inscribed in the square canvas
+    # (corners never sampled: diamond-quad mesh UVs sit at the inscribed
+    # points), black border + black cross symbol.
+    img = Image.new("RGB", (512, 512), (16, 16, 18))
+    d = ImageDraw.Draw(img)
+    _dia = [(256, 14), (498, 256), (256, 498), (14, 256)]
+    d.polygon(_dia, fill=(232, 124, 26))
+    d.line(_dia + [_dia[0]], fill=(16, 16, 18), width=14)
+    d.rectangle([234, 176, 278, 336], fill=(16, 16, 18))
+    d.rectangle([176, 234, 336, 278], fill=(16, 16, 18))
+    img.save(OUT / "crossroad_sign.png")
+
+    # Street-name blade (Turner x Hannah NE signpost, SV yaw0).
+    img = Image.new("RGB", (1024, 192), (10, 52, 30))
+    d = ImageDraw.Draw(img)
+    _centered(d, 512, 96, "HANNAH DR", _font(F_BOLD, 104), (245, 245, 245), spacing=12)
+    img.save(OUT / "street_sign_hannah.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
