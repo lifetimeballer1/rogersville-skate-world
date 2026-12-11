@@ -319,23 +319,36 @@ def _grade_vertex(
     """
     best_d, best_rz, best_hw, best_cut = 1e9, z, 0.0, False
     ceiling = None
-    for a, b, hw, cut_only in nearby:
+    ditch_d, ditch_rz, ditch_off = 1e9, z, 0.0
+    for a, b, hw, cut_only, *rest in nearby:
         d, rz = _point_to_seg_2d(x, y, a, b)
         if d - hw < best_d - best_hw:
             best_d, best_rz, best_hw, best_cut = d, rz, hw, cut_only
         if d <= hw + _CLEARANCE_BAND_M:
             ceiling = rz if ceiling is None else min(ceiling, rz)
+        if rest and rest[0]:
+            if abs(d - rest[0]) < abs(ditch_d - ditch_off):
+                ditch_d, ditch_rz, ditch_off = d, rz, rest[0]
     if ceiling is not None:
-        return min(z, ceiling - _CLEARANCE_M)
-    clearance_band = best_hw + _CLEARANCE_BAND_M
-    blend_band = best_hw + _BLEND_BAND_M
-    if best_d < blend_band:
-        alpha = (best_d - clearance_band) / (blend_band - clearance_band)
-        alpha = max(0.0, min(1.0, alpha))
-        smooth_alpha = alpha * alpha * (3.0 - 2.0 * alpha)
-        target = min(z, best_rz - _CLEARANCE_M)
-        return target + (z - target) * smooth_alpha
-    return z
+        z_out = min(z, ceiling - _CLEARANCE_M)
+    else:
+        clearance_band = best_hw + _CLEARANCE_BAND_M
+        blend_band = best_hw + _BLEND_BAND_M
+        if best_d < blend_band:
+            alpha = (best_d - clearance_band) / (blend_band - clearance_band)
+            alpha = max(0.0, min(1.0, alpha))
+            smooth_alpha = alpha * alpha * (3.0 - 2.0 * alpha)
+            target = min(z, best_rz - _CLEARANCE_M)
+            z_out = target + (z - target) * smooth_alpha
+        else:
+            z_out = z
+    # Roadside ditch carve (rural roads only, ditch_off = center offset m):
+    # cosine depression under the ribbon's ditch strip (ribbon bottom at
+    # road_z - 0.34; terrain carved to road_z - 0.42 at ditch center).
+    if ditch_off and abs(ditch_d - ditch_off) < 0.75:
+        bump = 0.5 + 0.5 * math.cos(math.pi * (ditch_d - ditch_off) / 0.75)
+        z_out = min(z_out, ditch_rz - 0.42 * bump - 0.02 * (1.0 - bump))
+    return z_out
 
 
 def extend_polyline_ends(
@@ -468,10 +481,11 @@ class GroundGrader:
         for entry in graded_roads:
             road_pts, width = entry[0], entry[1]
             cut_only = bool(entry[2]) if len(entry) > 2 else False
+            ditch_off = float(entry[3]) if len(entry) > 3 else 0.0
             half_w = width * 0.5
             for a, b in zip(road_pts, road_pts[1:]):
                 idx = len(self.segs)
-                self.segs.append((a, b, half_w, cut_only))
+                self.segs.append((a, b, half_w, cut_only, ditch_off))
                 min_cx = int(math.floor((min(a[0], b[0]) - half_w - 20.0) / self.CELL))
                 max_cx = int(math.floor((max(a[0], b[0]) + half_w + 20.0) / self.CELL))
                 min_cy = int(math.floor((min(a[1], b[1]) - half_w - 20.0) / self.CELL))
@@ -583,7 +597,7 @@ def build_adaptive_terrain_grid(
                     cand.update(buckets.get((bx, by), ()))
             k = 1
             for si in cand:
-                a, b, hw, _cut = segs[si]
+                a, b, hw, _cut, *_rest = segs[si]
                 if _seg_rect_dist(a[0], a[1], b[0], b[1], x0, x1, y0, y1) - hw < _SUBDIV_BAND_M:
                     k = max(1, int(math.ceil(max(x1 - x0, y1 - y0) / _FINE_STEP_M)))
                     break

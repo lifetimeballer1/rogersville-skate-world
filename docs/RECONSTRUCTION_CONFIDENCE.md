@@ -243,19 +243,39 @@ rebuilds, visual GLB byte-stable within camera-node delta).
 11. Screenshots ✓ (same audit_renders set)
 12. This report ✓
 
-Tests: 26 passing (`python -m pytest tests -q`), including geodesy
+Tests: 29 passing (`python -m pytest tests -q`), including geodesy
 round-trip/known-value tests added with the UTM functions.
+
+## 7b. Round 9 update (2026-12-11)
+
+- Wheeler St hero corrected by satellite overlay evidence: BrickDriven =
+  west unit of strip 642669449 (tiger mural south, mountain mural +
+  sign/awning west); Town Hall glass entrance/north door/FDC; lamps,
+  flags, STOP sign placed; Wheeler centerline double-yellow.
+- Shell canopy: yellow fascia, white underside, center columns/pumps,
+  forecourt pad under canopy (pad winding bug fixed).
+- TL688: grey roof, dirt drive narrowed, pine cluster, red outbuildings.
+- Godot (throwaway test project): neutral ambient lighting fixed the
+  blue wash; collision GLB hidden from rendering (pink duplicate-layer
+  artifact removed); chase-cam follow drive (3 ping-pong passes along
+  TL, grounded, collisions registered) + 19 route shots archived in
+  `audit_renders/route_*.png`. In-engine visuals still stylized vs
+  Blender (flat pink backs gone once collision hidden; water specular
+  still bright at grazing angles — integration tuning item).
+- Visual GLB 100.6 MB (unchanged class); collision 6.8 MB.
 
 ## 8. Next work, in priority order
 
 1. **UTM migration phase** (section 2 here) — schedule deliberately;
    re-audit after.
-2. **GLB size / terrain topology** pass (100.4 MB visual GLB; terrain
-   275,878 polys) before Godot gameplay integration; verify in-engine
-   lighting (headless import/instantiation verified earlier: 332 meshes,
-   exit 0 — in-engine visuals still unchecked).
-3. Downtown side-street hero infill (Wheeler/Lee/College blocks behind the
-   US-72 frontage) + parked cars on the new US-72 pads; remaining skirt-gap
-   spots (Jimmy Sims Trail/US-72/Lee St) if side-bank dressing shows in
-   close QA.
+2. **GLB size / terrain topology** pass (100.6 MB visual GLB; terrain
+   275,878 polys) before Godot gameplay integration. In-engine lighting
+   verified in throwaway Godot route test (neutral ambient + filmic;
+   collision shapes grounded, 300 m drive, chase cam) — real integration
+   into Midnight Manor (`art/rogersville/`) still pending, incl. terrain
+   collider and water-specular tuning.
+3. Downtown side-street hero infill continues (Lee/College blocks behind
+   the US-72 frontage; Wheeler frontage done round 9) + parked cars on
+   the new US-72 pads; remaining skirt-gap spots (Jimmy Sims
+   Trail/US-72/Lee St) if side-bank dressing shows in close QA.
 4. Literal 04/05/07 collection splits if required (stage-buffer refactor).

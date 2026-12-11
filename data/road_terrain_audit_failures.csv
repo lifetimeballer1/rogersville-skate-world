@@ -100,7 +100,6 @@ x,y,value,road,kind
 282.09,-3230.36,1.316,Jimmy Sims Trail,skirt_gap
 997.03,-3319.91,1.316,Jimmy Sims Trail,skirt_gap
 1002.78,-3316.63,1.312,Jimmy Sims Trail,skirt_gap
--35.65,629.07,1.297,id=773118881,skirt_gap
 281.72,-3232.04,1.274,Jimmy Sims Trail,skirt_gap
 157.98,-1701.99,1.273,Lee Street,skirt_gap
 1080.67,-3320.45,1.264,Jimmy Sims Trail,skirt_gap
@@ -112,7 +111,6 @@ x,y,value,road,kind
 1145.76,-3338.36,1.205,Jimmy Sims Trail,skirt_gap
 51.46,-1796.06,1.202,Lee Street,skirt_gap
 -477.16,-1646.52,1.200,United States Highway 72,skirt_gap
--36.01,630.92,1.197,id=773118881,skirt_gap
 159.53,-1700.79,1.181,Lee Street,skirt_gap
 280.92,-3235.63,1.176,Jimmy Sims Trail,skirt_gap
 1082.41,-3320.49,1.172,Jimmy Sims Trail,skirt_gap
@@ -160,6 +158,7 @@ x,y,value,road,kind
 309.60,-2035.52,1.022,United States Highway 72,skirt_gap
 -479.08,-1646.45,1.019,United States Highway 72,skirt_gap
 -435.14,-1671.69,1.015,United States Highway 72,skirt_gap
+-35.65,629.07,1.008,id=773118881,skirt_gap
 973.31,-3329.21,1.006,Jimmy Sims Trail,skirt_gap
 1151.23,-3339.51,1.003,Jimmy Sims Trail,skirt_gap
 1087.36,-3322.59,1.000,Jimmy Sims Trail,skirt_gap
@@ -181,10 +180,8 @@ x,y,value,road,kind
 262.91,-3296.98,0.943,Jimmy Sims Trail,skirt_gap
 298.96,-2030.02,0.942,United States Highway 72,skirt_gap
 311.38,-2036.44,0.939,United States Highway 72,skirt_gap
--36.36,632.76,0.938,id=773118881,skirt_gap
 288.82,-3212.55,0.935,Jimmy Sims Trail,skirt_gap
 1059.21,-3314.68,0.930,Jimmy Sims Trail,skirt_gap
--35.29,627.23,0.929,id=773118881,skirt_gap
 1153.16,-3339.69,0.928,Jimmy Sims Trail,skirt_gap
 1058.73,-3314.53,0.925,Jimmy Sims Trail,skirt_gap
 1090.77,-3324.01,0.922,Jimmy Sims Trail,skirt_gap
@@ -193,6 +190,7 @@ x,y,value,road,kind
 974.75,-3328.83,0.918,Jimmy Sims Trail,skirt_gap
 170.38,-1692.41,0.918,Lee Street,skirt_gap
 -681.41,-1705.67,0.911,Lauderdale County 574,skirt_gap
+-36.01,630.92,0.908,id=773118881,skirt_gap
 48.19,-1800.89,0.902,Lee Street,skirt_gap
 262.63,-3298.77,0.899,Jimmy Sims Trail,skirt_gap
 1056.85,-3314.26,0.895,Jimmy Sims Trail,skirt_gap
@@ -287,7 +285,6 @@ x,y,value,road,kind
 314.92,-2038.27,0.683,United States Highway 72,skirt_gap
 292.06,-2026.21,0.681,United States Highway 72,skirt_gap
 -232.51,-1730.63,0.681,United States Highway 72,skirt_gap
--36.72,634.61,0.679,id=773118881,skirt_gap
 -8.11,-2017.67,0.678,McLean Drive,skirt_gap
 1040.46,-3307.98,0.676,Jimmy Sims Trail,skirt_gap
 370.59,-3368.68,0.675,Jimmy Sims Trail,skirt_gap
@@ -305,9 +302,11 @@ x,y,value,road,kind
 -226.86,-1732.35,0.651,United States Highway 72,skirt_gap
 1098.82,-3324.14,0.651,Jimmy Sims Trail,skirt_gap
 175.03,-1688.82,0.651,Lee Street,skirt_gap
+-36.36,632.76,0.649,id=773118881,skirt_gap
 -450.32,-1670.56,0.647,United States Highway 72,skirt_gap
 -659.96,-1705.92,0.644,Lauderdale County 574,skirt_gap
 693.28,-3419.37,0.642,Jimmy Sims Trail,skirt_gap
+-35.29,627.23,0.640,id=773118881,skirt_gap
 -9.51,-2012.66,0.635,McLean Drive,skirt_gap
 274.13,-2016.20,0.634,United States Highway 72,skirt_gap
 688.22,-3418.92,0.634,Jimmy Sims Trail,skirt_gap
@@ -405,7 +404,6 @@ x,y,value,road,kind
 600.01,-3380.53,0.479,Jimmy Sims Trail,skirt_gap
 363.25,-3366.36,0.475,Jimmy Sims Trail,skirt_gap
 -652.16,-1706.01,0.470,Lauderdale County 574,skirt_gap
--37.08,636.45,0.466,id=773118881,skirt_gap
 -627.12,-1707.67,0.465,Lauderdale County 574,skirt_gap
 699.11,-3418.58,0.464,Jimmy Sims Trail,skirt_gap
 277.99,-3248.60,0.461,Jimmy Sims Trail,skirt_gap
@@ -462,6 +460,7 @@ x,y,value,road,kind
 231.48,-1991.67,0.396,United States Highway 72,skirt_gap
 1081.52,-3302.97,0.396,McLean Drive,skirt_gap
 128.22,-2253.41,0.394,Dianna Drive,skirt_gap
+-36.72,634.61,0.390,id=773118881,skirt_gap
 1021.26,-3306.28,0.389,Jimmy Sims Trail,skirt_gap
 208.61,-1978.20,0.388,United States Highway 72,skirt_gap
 -305.85,-1710.29,0.387,United States Highway 72,skirt_gap
@@ -675,12 +674,12 @@ x,y,value,road,kind
 -13.13,-1898.82,0.214,McLean Drive,skirt_gap
 435.00,-3387.93,0.214,Jimmy Sims Trail,skirt_gap
 -4.45,-2032.51,0.213,McLean Drive,skirt_gap
+-37.08,636.45,0.213,id=773118881,skirt_gap
 223.31,-1986.86,0.212,United States Highway 72,skirt_gap
 1104.23,-3323.44,0.211,Jimmy Sims Trail,skirt_gap
 703.30,1678.43,0.210,Lauderdale County 55,skirt_gap
 -74.48,-1796.31,0.209,United States Highway 72,skirt_gap
 227.36,-2097.07,0.208,Joyce Court,skirt_gap
--37.43,638.30,0.207,id=773118881,skirt_gap
 308.15,-3089.68,0.207,Jimmy Sims Trail,skirt_gap
 258.49,-2781.40,0.206,Samuel Harden Sr. Loop,skirt_gap
 1124.69,-3313.21,0.206,McLean Drive,skirt_gap
@@ -704,7 +703,6 @@ x,y,value,road,kind
 332.66,-2047.44,0.191,United States Highway 72,skirt_gap
 -82.96,-1791.70,0.190,United States Highway 72,skirt_gap
 893.92,1550.12,0.190,Lauderdale County 92,skirt_gap
--37.79,640.14,0.189,id=773118881,skirt_gap
 -8.73,-2320.50,0.189,McLean Drive,skirt_gap
 -488.72,-1646.12,0.189,United States Highway 72,skirt_gap
 308.12,-3093.54,0.189,Jimmy Sims Trail,skirt_gap

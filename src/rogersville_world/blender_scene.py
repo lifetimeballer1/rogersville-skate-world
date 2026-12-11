@@ -764,9 +764,12 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             # are cut-only so the ground stays natural but banks can't bury it.
             outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
             for graded_piece in outside_runs:
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w))
+                # 4th elem: ditch center offset from centerline (rural only)
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT),
+                                                 width + graded_w, False,
+                                                 (width / 2 + 1.15) if rural_rd else 0.0))
             for graded_piece in span_runs:
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True))
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True, 0.0))
             road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
 
     # Driveway corridors grade/subdivide the terrain under the TL drives so
@@ -834,13 +837,15 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         elif tier == "tier1" and not rural_rd and not is_trunk:
             drops = 1.0 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
             tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5,
-                                                      skirt_drop=drops))
+                                                      skirt_drop=drops,
+                                                      center_tile="asphalt_double_yellow" if "wheeler" in name_l else None))
         elif rural_rd:
             drops = 1.2 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.6,
                 center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
-                shoulder_tile="asphalt_plain", skirt_drop=drops,
+                shoulder_tile="curb_concrete" if "turner" in name_l else "asphalt_plain", skirt_drop=drops,
+                ditch=True,
             ))
         elif is_trunk:
             drops = compute_skirt_drops(pts3d, width * 0.5 + 2.3, grader, sampler, 0.8)
@@ -909,6 +914,11 @@ def _footprint_box_params(pts_m: list[tuple[float, float]]) -> tuple[float, floa
     lys = [(p[0] - cx) * sa + (p[1] - cy) * ca for p in uniq]
     sx = max(4.0, max(lxs) - min(lxs))
     sy = max(4.0, max(lys) - min(lys))
+    # Recenter on rotated-bbox midpoint: vertex-average center is biased on
+    # long/irregular footprints (Foodland was ~22 m east of its true box).
+    _midx, _midy = (min(lxs) + max(lxs)) / 2, (min(lys) + max(lys)) / 2
+    _ca2, _sa2 = math.cos(best_ang), math.sin(best_ang)
+    cx, cy = cx + _midx * _ca2 - _midy * _sa2, cy + _midx * _sa2 + _midy * _ca2
     return cx, cy, sx, sy, best_ang
 
 
@@ -980,7 +990,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                               (779.1, -884.1), (753.9, -901.9), (386.5, -667.2), (-42.2, -538.9),
                               (51.8, 699.1), (47.5, 798.9), (18.7, 861.3), (-66.3, 1205.2),
                               (-94.9, 1207.5), (-67.4, 1237.6), (-77.7, 1513.7), (-87.1, 1537.8),
-                              (-79.6, 1560.2), (-34.6, 1612.3), (-12.5, 1640.9))):
+                              (-79.6, 1560.2), (-34.6, 1612.3), (-12.5, 1640.9),
+                              (2318.0, -2553.0), (2338.6, -2532.6))):
             continue
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
@@ -1032,18 +1043,9 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         _add_box(plaza_buf, px, py, pz - 0.10, sx, sy, 0.14, "trim_roads", tile_id, 0)
         return pz + 0.04
 
-    # A) Downtown Wheeler St & Town Hall Fountain Plaza (~2318, -2553)
-    th_z = _add_plaza_pad(2318.0, -2540.0, 48.0, 42.0, "sidewalk_concrete")
-    _add_box(plaza_buf, 2318.0, -2540.0, th_z, 8.0, 8.0, 0.48, "trim_arch", "concrete_wall", 1)  # Fountain basin coping
-    _add_box(plaza_buf, 2318.0, -2540.0, th_z + 0.48, 3.2, 3.2, 0.50, "trim_arch", "concrete_wall", 1)
-    _add_box(plaza_buf, 2318.0, -2540.0, th_z + 0.35, 6.8, 6.8, 0.12, "trim_arch", "concrete_wall", 6)  # Fountain water
-    for dx, dy, rot in [(0.0, 12.0, 0.0), (0.0, -12.0, 0.0), (14.0, 0.0, 1.57), (-14.0, 0.0, 1.57)]:
-        _place_prop("Prop_Ledge", 2318.0 + dx, -2540.0 + dy, th_z, rot)
-        _place_prop("Prop_Bench", 2318.0 + dx * 1.35, -2540.0 + dy * 1.35, th_z, rot)
-    _place_prop("Prop_StairSet", 2306.0, -2540.0, th_z, 0.0)
-    _place_prop("Prop_SlopedRail", 2306.0, -2538.4, th_z, 0.0)
-    _place_prop("Prop_LightPole", 2298.0, -2522.0, th_z, 0.0)
-    _place_prop("Prop_LightPole", 2338.0, -2558.0, th_z, 3.14)
+    # A) Town Hall area: NO invented plaza props (SV 360 shows grass,
+    # brick sidewalk and a concrete FDC pad only — hero-built in
+    # build_stage_wheeler_hero)._pad removed too (Tier-1 sidewalk covers it).
 
     # B) Rogersville Public Library (74 Bank St, ~2527, -2608)
     lib_z = _add_plaza_pad(2527.0, -2608.0, 34.0, 26.0, "parking_stall")
@@ -1300,7 +1302,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # grey metal, gravel) so they do not wash out under the sun/sky.
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1440,11 +1442,11 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
 
     # --- Gravel areas: east drive to wing/house front, west patch before garage doors ---
     for (segx, segy) in ((156.0, -676.0), (155.5, -683.0)):
-        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.255, 5.5, 8.0, 0.55, 0.1,
+        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.68, 5.5, 8.0, 0.55, 0.1,
                  "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _box_rot(155.2, -690.4, sampler.sample(155.2, -690.4) - 0.255, 11.0, 13.0, 0.55, hang,
+    _box_rot(155.2, -690.4, sampler.sample(155.2, -690.4) - 0.68, 11.0, 13.0, 0.55, hang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _box_rot(125.0, -692.3, sampler.sample(125.0, -692.3) - 0.255, 9.0, 13.0, 0.55, gang,
+    _box_rot(125.0, -692.3, sampler.sample(125.0, -692.3) - 0.68, 9.0, 13.0, 0.55, gang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
     # Dirt/gravel patch under the south-yard vehicles + neighbor drive strips
     _box_rot(166.0, -751.0, sampler.sample(166.0, -751.0) - 0.03, 14.0, 10.0, 0.10, 0.2,
@@ -1620,7 +1622,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1790,7 +1792,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.255, 19.0, 7.0, 0.55, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
     # Concrete pad south-east of the white house (satellite vehicle pad)
-    _box_rot(20.0, -670.0, sampler.sample(20.0, -670.0) - 0.255, 14.0, 10.0, 0.55, wang,
+    _box_rot(20.0, -670.0, sampler.sample(20.0, -670.0) - 0.68, 14.0, 10.0, 0.55, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
     # --- Mailbox at the drive entrance (road edge, east side) ---
@@ -1962,7 +1964,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2264,7 +2266,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2463,7 +2465,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2763,7 +2765,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2890,13 +2892,14 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         return cz
 
     # --- A (687.9, -791.9) north white house with central front gable ---
-    _house(687.9, -791.9, 17.9, 14.2, -12.0, "siding_white", M_SIDING, M_RBROWN, "y", -1,
-           None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-6.0, -3.0, 0.5, 3.0, 6.0), shutter_mat=M_RED)
+    _house(687.9, -791.9, 17.9, 14.2, -12.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
+           None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-6.0, -3.0, 0.5, 3.0, 6.0), shutter_mat=M_RED,
+           porch=True)
     _acx, _acy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.0)
     _box_rot(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15, 4.5, 1.8, 3.2, math.radians(-12.0),
              "trim_arch", "siding_white", M_SIDING)
     _gable(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15 + 3.2, 2.6, 5.3, 1.3,
-           math.radians(-12.0) + math.pi / 2, M_RBROWN)
+           math.radians(-12.0) + math.pi / 2, M_RMETAL)
     _awx, _awy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.97)
     _box_rot(_awx, _awy, sampler.sample(687.9, -791.9) - 0.15 + 2.3, 1.1, 0.12, 1.3, math.radians(-12.0),
              "trim_arch", "window_residential", M_GLASS)
@@ -2906,7 +2909,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
     _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
-    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=3.8, first_w=7.0, mat_idx=M_DIRT)
+    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=2.8, first_w=4.5, mat_idx=M_DIRT)
     _mailbox(685.0, -831.7)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
@@ -2968,6 +2971,16 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                 _beam((p_a[0], p_a[1], p_a[2] + rail_h), (p_b[0], p_b[1], p_b[2] + rail_h),
                       0.05, "trim_roads", "asphalt_plain", M_BLACK)
 
+    # Red outbuildings NW of 688 house (SV yaw0 left-midground).
+    _box_rot(642.0, -772.0, sampler.sample(642.0, -772.0) - 0.1, 8.0, 5.0, 3.2,
+             math.radians(-12.0), "trim_arch", "brick_red", 1)
+    _box_rot(642.0, -772.0, sampler.sample(642.0, -772.0) + 3.2, 8.5, 5.5, 0.25,
+             math.radians(-12.0), "trim_roads", "asphalt_plain", M_RMETAL)
+    _box_rot(658.0, -758.0, sampler.sample(658.0, -758.0) - 0.1, 6.0, 4.0, 2.8,
+             math.radians(-12.0), "trim_arch", "brick_red", 1)
+    _box_rot(658.0, -758.0, sampler.sample(658.0, -758.0) + 2.8, 6.5, 4.5, 0.25,
+             math.radians(-12.0), "trim_roads", "asphalt_plain", M_RMETAL)
+
     mesh_buffer_to_object("LotTlSouth_Details", detail, materials, col)
 
     # --- Foundation shrubs (spheres) ---
@@ -2999,9 +3012,17 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         return buf
 
     tree_jobs = [
-        ("gothic_oak", 675.0, -805.0, 0.7, (2.2, 2.2, 2.2)),
-        ("gothic_oak", 705.0, -800.0, 2.9, (2.0, 2.0, 2.0)),
-        ("dark_cypress", 705.0, -760.0, 1.4, (1.6, 1.6, 2.2)),
+        ("gothic_oak", 660.0, -814.0, 0.7, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 714.0, -794.0, 2.9, (1.7, 1.7, 1.7)),
+        ("dark_cypress", 665.0, -772.0, 0.4, (1.35, 1.35, 4.0)),
+        ("dark_cypress", 676.0, -760.0, 1.8, (1.45, 1.45, 4.3)),
+        ("dark_cypress", 689.0, -756.0, 2.7, (1.35, 1.35, 4.1)),
+        ("dark_cypress", 701.0, -761.0, 0.9, (1.45, 1.45, 4.3)),
+        ("dark_cypress", 713.0, -757.0, 2.2, (1.35, 1.35, 4.0)),
+        ("dark_cypress", 656.0, -766.0, 2.4, (1.3, 1.3, 3.9)),
+        ("dark_cypress", 722.0, -764.0, 1.2, (1.35, 1.35, 4.1)),
+        ("gothic_oak", 672.0, -748.0, 0.8, (2.2, 2.2, 2.6)),
+        ("gothic_oak", 696.0, -746.0, 2.1, (2.0, 2.0, 2.4)),
         ("gothic_oak", 565.0, -750.0, 4.2, (2.4, 2.4, 2.4)),
         ("gothic_oak", 610.0, -755.0, 1.9, (2.2, 2.2, 2.2)),
         ("gothic_oak", 600.0, -780.0, 5.3, (2.0, 2.0, 2.0)),
@@ -3062,7 +3083,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -3652,7 +3673,8 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     placed_trees = 0
 
     def _import_car(filename: str, tag: str, px: float, py: float, heading_xy: tuple[float, float],
-                    scale_xyz: tuple[float, float, float], body_rgb: tuple[float, float, float]) -> None:
+                    scale_xyz: tuple[float, float, float], body_rgb: tuple[float, float, float],
+                    z_off: float = 0.0) -> None:
         nonlocal placed_cars
         before = set(bpy.data.objects.keys())
         bpy.ops.import_scene.gltf(filepath=str(asset_dir / filename))
@@ -3757,7 +3779,7 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
         hx, hy = heading_xy
         root.rotation_euler = (0.0, 0.0, math.atan2(hx, -hy))
         root.scale = scale_xyz
-        root.location = (px, py, sampler.sample(px, py) + 0.02)
+        root.location = (px, py, sampler.sample(px, py) + 0.02 + z_off)
         placed_cars += 1
 
     def _place_tree(filename: str, tag: str, px: float, py: float, scale: float, rot_z: float) -> None:
@@ -3800,7 +3822,8 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     # White SUV in the shared 1295 drive, east of the white house (pano:
     # parked facing the road north). Red pickup on the grey-house front pad
     # east side (west pano / place photos show it there).
-    _import_car("suv.glb", "Lot1295Wht", 38.0, -655.0, (0.15, 1.0), (1.35, 1.8, 1.55), (0.85, 0.85, 0.83))
+    _import_car("suv.glb", "Lot1295Wht", 22.0, -668.0, (0.15, 1.0), (1.35, 1.8, 1.55), (0.85, 0.85, 0.83),
+                z_off=-0.2)  # on SE pad (pad top ≈ sampler-0.17 after Stage-1 lowering)
     _import_car("truck.glb", "Lot1295Red", 2.0, -652.0, (1.0, 0.2), (1.35, 1.6, 1.5), (0.26, 0.035, 0.03))
     # Truck by TL-south E shed D (visible in the E Street View background).
     _import_car("truck.glb", "SouthE", 547.0, -826.0, (0.1, -1.0), (1.35, 1.6, 1.5), (0.05, 0.05, 0.055))
@@ -4009,8 +4032,15 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials.append(_make_solid_material("Mat_US72_Dumpster", (0.10, 0.22, 0.14, 1.0), 0.7))
     M_YELLOW = len(materials)
     materials.append(_make_solid_material("Mat_US72_Bollard", (0.85, 0.62, 0.08, 1.0), 0.6))
+    M_UNDER = len(materials)
+    _under_mat = _make_solid_material("Mat_US72_CanopyUnder", (0.92, 0.92, 0.90, 1.0), 0.6)
+    _bsdf_u = next(n for n in _under_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    if "Emission Color" in _bsdf_u.inputs:
+        _bsdf_u.inputs["Emission Color"].default_value = (1.0, 1.0, 0.98, 1.0)
+        _bsdf_u.inputs["Emission Strength"].default_value = 0.45
+    materials.append(_under_mat)
     SIGN_TEX: dict[str, int] = {}
-    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance"):
+    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance", "shell", "shellfascia", "mcd_sign", "shell_price"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             materials.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.55))
@@ -4049,6 +4079,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         642669329: "brick_tan", 646104306: "brick_tan", 646104341: "brick_tan",
         646104363: "brick_tan", 642668741: "concrete_wall",
         646104208: "concrete_wall", 642668743: "concrete_wall",
+        642668746: "siding_white",  # Shell store: white walls (SV)
+        642668791: "brick_tan",  # McDonald's: tan masonry (SV), not hash-red brick
     }
     SIGN_COLOR_OVERRIDE = {642669329: 0, 642668743: 3}  # into sign_mats: red, green
     PARAPET_WHITE_IDS = {642669329, 646104306, 646104341, 646104363}  # SV: tall white parapet band
@@ -4085,6 +4117,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
             front_axis, front_sign = "y", (1 if fly >= 0 else -1)
         else:
             front_axis, front_sign = "x", (1 if flx >= 0 else -1)
+        if bid == 642668791:
+            # McDonald's: dominant-axis front (square footprint + diagonal
+            # road made the length-weighted scorer pick a side wall).
+            if abs(fly) >= abs(flx):
+                front_axis, front_sign = "y", (1 if fly >= 0 else -1)
+            else:
+                front_axis, front_sign = "x", (1 if flx >= 0 else -1)
         if front_axis == "y":
             face_len, half_norm = sx, sy / 2
         else:
@@ -4105,20 +4144,67 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
         tmp = MeshBuffer()
         if is_canopy:
-            # Open canopy shed: columns + slab roof + fascia band, no walls.
-            _local_box(tmp, 0, 0, 4.4, sx + 1.2, sy + 1.2, 0.5, "trim_arch", "roof_metal", 1)
-            sign_idx = M_SIGN0 + (hsh % 5)
-            if front_axis == "y":
+            # Open canopy shed: white slab + thin metal cap, yellow Shell
+            # fascia boards on all sides, center columns + pump islands.
+            _local_box(tmp, 0, 0, 4.35, sx + 1.2, sy + 1.2, 0.5, "trim_arch", "concrete_wall", 1)
+            _local_box(tmp, 0, 0, 4.62, sx + 1.3, sy + 1.3, 0.14, "trim_arch", "roof_metal", 1)
+            if bid == 642668745:
+                # Bright underside panel (SV shade reads white, not slab-grey).
+                _local_box(tmp, 0, 0, 4.06, sx + 1.0, sy + 1.0, 0.06, "trim_roads", "asphalt_plain", M_UNDER)
+            sign_idx = M_SIGN0 + (2 if bid == 642668745 else hsh % 5)
+            if bid == 642668745:
+                def _tex_box(ccx, ccy, ccz, sx_, sy_, sz_, front, mat_idx):
+                    hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+                    base = len(tmp.verts)
+                    for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                                         (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                                         (hx, hy, hz), (-hx, hy, hz)):
+                        tmp.verts.append((ccx + dx, ccy + dy, ccz + dz))
+                    fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4),
+                              "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+                    for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
+                              (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+                        uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] \
+                            if fronts.get(front) == f else [(0.0, 0.0)] * 4
+                        tmp.faces.append(tuple(base + v for v in f))
+                        tmp.uvs.append(uv)
+                        tmp.mat_indices.append(mat_idx)
+                if "shellfascia" in SIGN_TEX:
+                    _fm = SIGN_TEX["shellfascia"]
+                    _tex_box(0, sy / 2 + 0.66, 4.38, sx + 1.3, 0.14, 0.62, "+y", _fm)
+                    _tex_box(0, -sy / 2 - 0.66, 4.38, sx + 1.3, 0.14, 0.62, "-y", _fm)
+                    _tex_box(sx / 2 + 0.66, 0, 4.38, 0.14, sy + 1.3, 0.62, "+x", _fm)
+                    _tex_box(-sx / 2 - 0.66, 0, 4.38, 0.14, sy + 1.3, 0.62, "-x", _fm)
+                if "shell_price" in SIGN_TEX:
+                    # Tall price pylon at the road-side corner (SV Shell).
+                    _pxx, _pyy = sx * 0.62, front_sign * (sy * 0.72)
+                    _local_box(tmp, _pxx, _pyy, 0, 0.28, 0.28, 8.6, "trim_arch", "concrete_wall", 1)
+                    _tex_box(_pxx, _pyy + front_sign * 0.35, 7.3, 3.6, 0.18, 3.2,
+                             "+y" if front_sign > 0 else "-y", SIGN_TEX["shell_price"])
+            elif front_axis == "y":
                 _local_box(tmp, 0, front_sign * (sy / 2 + 0.62), 4.35, sx + 1.3, 0.14, 0.62,
                            "trim_roads", "asphalt_plain", sign_idx)
             else:
                 _local_box(tmp, front_sign * (sx / 2 + 0.62), 0, 4.35, 0.14, sy + 1.3, 0.62,
                            "trim_roads", "asphalt_plain", sign_idx)
-            for ix in (-sx / 2 + 1.2, sx / 2 - 1.2):
-                for iy in (-sy / 2 + 1.2, sy / 2 - 1.2):
-                    _local_box(tmp, ix, iy, 0, 0.35, 0.35, 4.4, "trim_arch", "concrete_wall", 1)
-            for px_off in (-sx * 0.25, sx * 0.25):
-                _local_box(tmp, px_off, 0, 0, 0.5, 1.6, 1.15, "trim_roads", "asphalt_plain", M_DARK)
+            if bid == 642668745:
+                # SV: two center columns on the pump island + white pumps,
+                # recessed canopy lights on the white underside.
+                for px_off in (-sx * 0.22, sx * 0.22):
+                    _local_box(tmp, px_off, 0, 0, 0.45, 0.45, 4.35, "trim_arch", "concrete_wall", 1)
+                    _local_box(tmp, px_off, 0, 0.0, 0.7, 2.6, 0.18, "trim_arch", "concrete_wall", 1)
+                    for _py_off in (-0.62, 0.62):
+                        _local_box(tmp, px_off, _py_off, 0.18, 0.55, 0.95, 1.25, "trim_roads", "asphalt_plain", M_YELLOW)
+                        _local_box(tmp, px_off, _py_off, 1.43, 0.6, 1.0, 0.16, "trim_roads", "asphalt_plain", M_DARK)
+                for _lx in (-sx * 0.22, 0.0, sx * 0.22):
+                    for _ly in (-sy * 0.28, sy * 0.28):
+                        _local_box(tmp, _lx, _ly, 3.97, 0.55, 0.55, 0.06, "trim_roads", "asphalt_plain", M_UNDER)
+            else:
+                for ix in (-sx / 2 + 1.2, sx / 2 - 1.2):
+                    for iy in (-sy / 2 + 1.2, sy / 2 - 1.2):
+                        _local_box(tmp, ix, iy, 0, 0.35, 0.35, 4.4, "trim_arch", "concrete_wall", 1)
+                for px_off in (-sx * 0.25, sx * 0.25):
+                    _local_box(tmp, px_off, 0, 0, 0.5, 1.6, 1.15, "trim_roads", "asphalt_plain", M_DARK)
         else:
             if is_motel:
                 wall_h = 6.6
@@ -4198,13 +4284,14 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
             if is_retail or is_motel:
                 band_w = face_len * 0.72
-                _face_box(0, 0.06, 0.3, band_w, 0.14, 2.6, "trim_arch", "window_storefront", 1)
-                # Mullions + entry door.
-                n_mull = max(2, int(band_w // 3.0))
-                for mi in range(n_mull + 1):
-                    ma = -band_w / 2 + band_w * mi / n_mull
-                    _face_box(ma, 0.10, 0.3, 0.14, 0.10, 2.6, "trim_arch", "concrete_wall", 1)
-                _face_box(band_w * 0.18, 0.11, 0.3, 1.2, 0.10, 2.3, "trim_roads", "asphalt_plain", M_DARK)
+                if bid != 642668741:  # SV: grey building road face is BLANK (red stripe only)
+                    _face_box(0, 0.06, 0.3, band_w, 0.14, 2.6, "trim_arch", "window_storefront", 1)
+                    # Mullions + entry door.
+                    n_mull = max(2, int(band_w // 3.0))
+                    for mi in range(n_mull + 1):
+                        ma = -band_w / 2 + band_w * mi / n_mull
+                        _face_box(ma, 0.10, 0.3, 0.14, 0.10, 2.6, "trim_arch", "concrete_wall", 1)
+                    _face_box(band_w * 0.18, 0.11, 0.3, 1.2, 0.10, 2.3, "trim_roads", "asphalt_plain", M_DARK)
                 if wall_h >= 4.0:
                     if bid == 642668743:
                         # Market (SV-verified): dark fascia + DG Market sign,
@@ -4212,7 +4299,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
                         if "dgmarket" in SIGN_TEX:
-                            _face_sign(-face_len * 0.28, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
+                            _face_sign(-face_len * 0.28, 0.16, 3.05, 22.0, 1.9, SIGN_TEX["dgmarket"])
                         else:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
@@ -4222,9 +4309,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                             _face_box(face_len * _ap, 3.1, 0, 0.12, 0.12, 2.92,
                                       "trim_arch", "concrete_wall", 1)
                         if "cocacola" in SIGN_TEX:
-                            _face_sign(-face_len * 0.30, 0.24, 0.45, 10.0, 2.6, SIGN_TEX["cocacola"])
+                            _face_sign(-face_len * 0.30, 0.24, 0.35, 12.0, 3.0, SIGN_TEX["cocacola"])
                     elif bid == 642669329 and "foodland" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
+                    elif bid == 642668746 and "shell" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.15, face_len * 0.5, 0.85, SIGN_TEX["shell"])
+                        _face_box(0, 0.08, 3.55, face_len * 0.98, 0.08, 0.5,
+                                  "trim_roads", "asphalt_plain", M_YELLOW)  # yellow band
                     elif bid == 646104341 and "insurance" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["insurance"])
                     elif bid == 646104306 and "nailspa" in SIGN_TEX:
@@ -4243,8 +4334,26 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                     # Advance Auto: red trim stripe under the parapet (SV west).
                     _face_box(0, 0.08, 3.3, face_len * 0.98, 0.08, 0.4,
                               "trim_roads", "asphalt_plain", M_SIGN0 + 0)
-                if is_gas:
-                    # Forecourt canopy on columns + pump islands.
+                if bid == 642668791:
+                    _face_box(0, 0.08, 3.3, face_len * 0.98, 0.08, 0.5,
+                              "trim_roads", "asphalt_plain", M_SIGN0 + 0)  # red band
+                if "mcdonald" in name_l and "mcd_sign" in SIGN_TEX:
+                    # Golden-arches pylon at the lot front corner (SV views),
+                    # textured on BOTH faces (back reads black otherwise).
+                    _face_box(face_len * 0.42, half_norm + 6.0, 0, 0.3, 0.3, 7.5,
+                              "trim_arch", "concrete_wall", 1)
+                    _face_sign(face_len * 0.42, half_norm + 6.0, 5.6, 4.2, 2.1, SIGN_TEX["mcd_sign"])
+                    if front_axis == "y":
+                        _textured_box(tmp, face_len * 0.42, front_sign * (half_norm + 6.0), 6.65,
+                                      4.2, 0.18, 2.1, "-y" if front_sign > 0 else "+y",
+                                      SIGN_TEX["mcd_sign"])
+                    else:
+                        _textured_box(tmp, front_sign * (half_norm + 6.0), face_len * 0.42, 6.65,
+                                      0.18, 4.2, 2.1, "-x" if front_sign > 0 else "+x",
+                                      SIGN_TEX["mcd_sign"])
+                if is_gas and bid != 642668746:
+                    # Forecourt canopy on columns + pump islands (Shell store
+                    # excluded: its pumps live under canopy record 642668745).
                     can_dep = 7.0
                     _face_box(0, can_dep / 2 + 0.3, 4.5, face_len * 0.9, can_dep, 0.45,
                               "trim_arch", "roof_metal", 1)
@@ -4291,6 +4400,12 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         else:
             _lx0, _lx1 = front_sign * (sx / 2), front_sign * (sx / 2 + pad_depth)
             _ly0, _ly1 = -pad_w / 2, pad_w / 2
+        if is_canopy:
+            # Forecourt pad continues under the open canopy (SV concrete).
+            if front_axis == "y":
+                _ly0 = front_sign * (-sy / 2 - 1.5)
+            else:
+                _lx0 = front_sign * (-sx / 2 - 1.5)
         _na = max(2, int(abs(_lx1 - _lx0) // 5))
         _nb = max(2, int(abs(_ly1 - _ly0) // 5))
         _grid = []
@@ -4301,7 +4416,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 _ly = _ly0 + (_ly1 - _ly0) * _ib / _nb
                 _wx = cx + _lx * ca - _ly * sa
                 _wy = cy + _lx * sa + _ly * ca
-                _row.append((_wx, _wy, sampler.sample(_wx, _wy) + 0.07))
+                _row.append((_wx, _wy, sampler.sample(_wx, _wy) + (0.22 if is_canopy else 0.07)))
             _grid.append(_row)
         _gbase = len(detail.verts)
         for _row in _grid:
@@ -4317,7 +4432,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 if _e1[0] * _e2[1] - _e1[1] * _e2[0] >= 0:
                     detail.faces.append((_ai, _ai + _stride, _ai + _stride + 1, _ai + 1))
                 else:
-                    detail.faces.append((_ai, _ai + 1, _ai + _stride + 1, _ai + 1))
+                    detail.faces.append((_ai, _ai + 1, _ai + _stride + 1, _ai + _stride))
                 detail.uvs.append([(_fu0, _fv0), (_fu1, _fv0), (_fu1, _fv1), (_fu0, _fv1)])
                 detail.mat_indices.append(0)
         _append_transformed(detail, tmp, (cx, cy, cz), ang)
@@ -4448,6 +4563,35 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                    "trim_roads", "asphalt_plain", M_DARK)
         _box_rot_d(lx_u, ly_u + arm_dir * 1.7, gz_l + 8.22, 0.75, 0.32, 0.16, 0.0,
                    "trim_roads", "asphalt_plain", M_DARK)
+
+    # --- Traffic signals at Wheeler St junction (SV Shell views) ---
+    _js = None
+    _s2 = 0.0
+    while _s2 < _arc[-1]:
+        _pxj, _pyj, _dxj, _dyj = _at_us72_arc(_s2)
+        if abs(_pxj - 2293.0) < 4.0:
+            _js = (_pxj, _pyj, _dxj, _dyj)
+            break
+        _s2 += 4.0
+    if _js is not None:
+        _jx, _jy, _jdx, _jdy = _js
+        _jln = math.hypot(_jdx, _jdy) or 1.0
+        _jnx, _jny = _jdy / _jln, -_jdx / _jln  # south normal
+        for _sgn_side, _along in ((1, 16.0), (-1, -16.0)):
+            _spx = _jx + _jdx / _jln * _along + _jnx * _sgn_side * 11.0
+            _spy = _jy + _jdy / _jln * _along + _jny * _sgn_side * 11.0
+            _sgz = sampler.sample(_spx, _spy) - 0.2
+            _box_rot_d(_spx, _spy, _sgz, 0.3, 0.3, 6.8, 0.0, "trim_roads", "asphalt_plain", M_DARK)
+            _hx, _hy = _spx - _jnx * _sgn_side * 8.0, _spy - _jny * _sgn_side * 8.0
+            _box_rot_d((_spx + _hx) / 2, (_spy + _hy) / 2, _sgz + 6.48,
+                       math.hypot(_hx - _spx, _hy - _spy), 0.14, 0.14,
+                       math.atan2(_hy - _spy, _hx - _spx), "trim_roads", "asphalt_plain", M_DARK)
+            _box_rot_d(_hx, _hy, _sgz + 5.3, 0.6, 0.38, 1.4, math.atan2(_jdy, _jdx),
+                       "trim_roads", "asphalt_plain", M_DARK)
+            for _li, _lmat in enumerate((M_SIGN0 + 0, M_YELLOW, M_SIGN0 + 3)):
+                _box_rot_d(_hx + _jnx * _sgn_side * 0.28, _hy + _jny * _sgn_side * 0.28,
+                           _sgz + 5.42 + _li * 0.44, 0.27, 0.12, 0.3, math.atan2(_jdy, _jdx),
+                           "trim_roads", "asphalt_plain", _lmat)
 
     # --- Sign pylons: Advance Auto (red, SV west view) + Foodland (white) ---
     for (px_s, py_s, sign_idx, sign_w) in [(2008.0, -2588.0, M_SIGN0 + 0, 5.2),
@@ -4661,6 +4805,318 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
             "cars": car_count, "trees": tree_count}
 
 
+def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
+    """Wheeler St downtown hero spots (SV 360 at Wheeler pano
+    7dlzLlejLgAqQQsYw8zPzQ): Rogersville Town Hall (red brick, hip roof,
+    white fascia, west door) and BrickDriven Realty (black walls,
+    mountain mural on the south wall, maroon awning, textured signs),
+    plus vintage lamp posts. Excluded from Tier-1 generic massing by
+    centroid. Idempotent via LotWheeler_*.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    black_mat = _make_solid_material("Mat_Wheeler_Black", (0.045, 0.045, 0.05, 1.0), 0.7)
+    maroon_mat = _make_solid_material("Mat_Wheeler_Maroon", (0.20, 0.035, 0.045, 1.0), 0.6)
+    lamp_mat = _make_solid_material("Mat_Wheeler_LampGlass", (0.85, 0.82, 0.70, 1.0), 0.4)
+    sign_mats = []
+    SIGN_W: dict[str, int] = {}
+    for _sn in ("brickdriven_sign", "brickdriven_mural", "brickdriven_tiger", "us_flag", "stop_sign", "bd_storefront"):
+        _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
+        if _sp.exists():
+            sign_mats.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.6))
+            SIGN_W[_sn] = 10 + len(sign_mats) - 1
+    materials = base_materials + [black_mat, maroon_mat, lamp_mat] + sign_mats
+    M_BLACKW, M_MAROON, M_LAMP = 7, 8, 9
+    M_BRICKTEX = len(materials)
+    materials.append(_make_image_material(
+        "Mat_Wheeler_Brick", project_root / "assets" / "textures" / "brick_red_tile.png", 0.9))
+
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotWheeler_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _textured_box(buf, ccx, ccy, ccz, sx_, sy_, sz_, front, mat_idx):
+        hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+        base = len(buf.verts)
+        for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                             (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                             (hx, hy, hz), (-hx, hy, hz)):
+            buf.verts.append((ccx + dx, ccy + dy, ccz + dz))
+        fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4),
+                  "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+        for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
+                  (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+            uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] \
+                if fronts.get(front) == f else [(0.0, 0.0)] * 4
+            buf.faces.append(tuple(base + v for v in f))
+            buf.uvs.append(uv)
+            buf.mat_indices.append(mat_idx)
+
+    def _hip_roof(buf, cz, sx, sy, h, mat_idx):
+        ex, ey = sx / 2, sy / 2
+        tx, ty = ex * 0.45, ey * 0.45
+        base = len(buf.verts)
+        for (vx, vy, vz) in ((-ex, -ey, 0), (ex, -ey, 0), (ex, ey, 0), (-ex, ey, 0),
+                             (-tx, -ty, h), (tx, -ty, h), (tx, ty, h), (-tx, ty, h)):
+            buf.verts.append((vx, vy, cz + vz))
+        u0, v0, u1, v1 = get_uv_rect("trim_arch", "roof_shingle")
+        for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            buf.faces.append(tuple(base + v for v in f))
+            buf.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+            buf.mat_indices.append(mat_idx)
+        buf.faces.append((base + 4, base + 5, base + 6, base + 7))
+        buf.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        buf.mat_indices.append(mat_idx)
+
+    def _front_for(ang, sx, sy, fwx, fwy):
+        ca, sa = math.cos(ang), math.sin(ang)
+        flx = fwx * ca + fwy * sa
+        fly = -fwx * sa + fwy * ca
+        ax_s = abs(flx) * (sy / max(sx, sy)) ** 2
+        ay_s = abs(fly) * (sx / max(sx, sy)) ** 2
+        if ay_s >= ax_s:
+            return "y", (1 if fly >= 0 else -1), (sx if ay_s >= ax_s else sy)
+        return "x", (1 if flx >= 0 else -1), sy
+
+    def _face_box_w(buf, sx_, sy_, axis, sign, along, out, z, wdt, dep, hgt, atlas, tile, mat_idx):
+        if axis == "y":
+            _add_box(buf, along, sign * (sy_ / 2 + out), z, wdt, dep, hgt, atlas, tile, mat_idx)
+        else:
+            _add_box(buf, sign * (sx_ / 2 + out), along, z, dep, wdt, hgt, atlas, tile, mat_idx)
+
+    def _face_sign_w(buf, sx_, sy_, axis, sign, along, out, z, wdt, hgt, mat_idx):
+        if axis == "y":
+            _textured_box(buf, along, sign * (sy_ / 2 + out), z + hgt / 2,
+                          wdt, 0.18, hgt, "+y" if sign > 0 else "-y", mat_idx)
+        else:
+            _textured_box(buf, sign * (sx_ / 2 + out), along, z + hgt / 2,
+                          0.18, wdt, hgt, "+x" if sign > 0 else "-x", mat_idx)
+
+    def _by_id(bid):
+        return next(b for b in osm["buildings"] if int(b["id"]) == bid)
+
+    # --- Rogersville Town Hall (454893077): brick, hip roof, white fascia ---
+    _b = _by_id(454893077)
+    _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+    cx, cy, sx, sy, ang = _footprint_box_params(_pts)
+    # (Rect box kept full-size: strip-449 unit depth fix below removes the
+    # phantom-corner overlap with BrickDriven's south wall.)
+    cz = sampler.sample(cx, cy) - 0.15
+    tmp = MeshBuffer()
+    _add_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
+    _f0 = len(tmp.faces)
+    _add_box(tmp, 0, 0, 0, sx, sy, 4.3, "trim_arch", "brick_red", M_BRICKTEX)
+    # Tileable brick texture: world-scale UVs (6 m x 3 m per repeat) give
+    # ~0.35 m courses at any wall size (atlas rescale wrapped into
+    # neighboring tiles — see SV round notes).
+    for _fi in range(_f0, len(tmp.faces)):
+        tmp.uvs[_fi] = [(tmp.verts[_vi][0] / 6.0, tmp.verts[_vi][2] / 3.0)
+                        for _vi in tmp.faces[_fi]]
+    _add_box(tmp, 0, 0, 3.8, sx + 0.08, sy + 0.08, 0.55, "trim_arch", "siding_white", 1)
+    _hip_roof(tmp, 4.3, sx + 0.9, sy + 0.9, 3.4, 1)
+    _axw, _sgw, _flen = _front_for(ang, sx, sy, -1.0, 0.0)  # west face to Wheeler St
+    # Glass entrance (SV yaw180) + larger flanking windows.
+    _face_box_w(tmp, sx, sy, _axw, _sgw, 0, 0.07, 0.25, 2.6, 0.12, 2.5,
+                "trim_arch", "window_storefront", 1)
+    for _wa in (-_flen * 0.32, _flen * 0.32):
+        _face_box_w(tmp, sx, sy, _axw, _sgw, _wa, 0.07, 0.95, 2.2, 0.12, 1.9,
+                    "trim_arch", "window_storefront", 1)
+    _face_box_w(tmp, sx, sy, _axw, _sgw, -_flen * 0.12, 0.07, 0.05, 1.05, 0.12, 2.15,
+                "trim_roads", "asphalt_plain", M_BLACKW)
+    _axn, _sgn, _flenn = _front_for(ang, sx, sy, 0.0, 1.0)  # north face (SV yaw90 door)
+    _face_box_w(tmp, sx, sy, _axn, _sgn, _flenn * 0.30, 0.07, 0.05, 1.05, 0.12, 2.15,
+                "trim_roads", "asphalt_plain", M_BLACKW)
+    _face_box_w(tmp, sx, sy, _axn, _sgn, -_flenn * 0.05, 0.07, 1.7, 0.7, 0.1, 0.45,
+                "trim_roads", "asphalt_plain", M_MAROON)  # FDC sign
+    _axs, _sgs, _flens = _front_for(ang, sx, sy, 0.0, -1.0)  # south face (SV yaw90)
+    _face_box_w(tmp, sx, sy, _axs, _sgs, _flens * 0.30, 0.07, 0.05, 1.0, 0.12, 2.15,
+                "trim_roads", "asphalt_plain", M_BLACKW)
+    _axe, _sge, _flene = _front_for(ang, sx, sy, 1.0, 0.0)  # east-end door (SV yaw90)
+    _face_box_w(tmp, sx, sy, _axe, _sge, _flene * 0.28, 0.07, 0.05, 1.05, 0.12, 2.15,
+                "trim_roads", "asphalt_plain", M_BLACKW)
+    for (_dxc, _dyc) in ((-sx / 2 + 0.12, -sy / 2 + 0.12), (sx / 2 - 0.12, -sy / 2 + 0.12),
+                         (-sx / 2 + 0.12, sy / 2 - 0.12), (sx / 2 - 0.12, sy / 2 - 0.12)):
+        _add_box(tmp, _dxc, _dyc, 0, 0.14, 0.14, 4.3, "trim_arch", "concrete_wall", 1)  # downspouts
+    _append_transformed(detail, tmp, (cx, cy, cz), ang)
+    # Concrete FDC pad + pipe SE of Town Hall (SV yaw90 foreground).
+    _box_rot(2342.0, -2578.0, sampler.sample(2342.0, -2578.0) - 0.04, 10.0, 6.0, 0.18, 0.0,
+             "trim_roads", "sidewalk_concrete", 0)
+    _box_rot(2338.0, -2575.0, sampler.sample(2338.0, -2575.0), 0.16, 0.16, 0.9, 0.0,
+             "trim_roads", "asphalt_plain", 12)
+
+    # --- BrickDriven Realty: west unit of strip 642669449 (satellite-verified
+    # footprint; SV 360: black walls, tiger mural on south wall, mountain
+    # mural + storefront/awning/sign on west wall facing Wheeler St) ---
+    _b = _by_id(642669449)
+    _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+    cx, cy, sx, sy, ang = _footprint_box_params(_pts)
+    # Vertex-average center is biased on this long strip (box shifted ~5 m
+    # into Town Hall); recenter on the rotated bbox midpoint.
+    _ca0, _sa0 = math.cos(-ang), math.sin(-ang)
+    _lxs = [(p[0] - cx) * _ca0 - (p[1] - cy) * _sa0 for p in _pts]
+    _lys = [(p[0] - cx) * _sa0 + (p[1] - cy) * _ca0 for p in _pts]
+    _mlx, _mly = (min(_lxs) + max(_lxs)) / 2, (min(_lys) + max(_lys)) / 2
+    _ca, _sa = math.cos(ang), math.sin(ang)
+    cx, cy = cx + _mlx * _ca - _mly * _sa, cy + _mlx * _sa + _mly * _ca
+    cz = sampler.sample(cx, cy) - 0.15
+    _ca, _sa = math.cos(ang), math.sin(ang)
+    _wunit = 18.0 if sy >= sx else min(18.0, sx * 0.5)
+    if sy >= sx:  # long axis = local Y; west end sign from local-Y world dir
+        _wsign = 1 if -_sa < 0 else -1
+        # Polygon south edge at west end is y=-2536, not bbox min -2546 (SE
+        # annex); depth 26 m shifted +3.5 local-X (north) avoids the phantom
+        # south overhang that swallowed the tiger mural inside Town Hall.
+        _uc_local = (3.5, _wsign * (sy / 2 - _wunit / 2))
+        _udims = (26.0, _wunit)
+    else:
+        _wsign = 1 if _ca < 0 else -1
+        _uc_local = (_wsign * (sx / 2 - _wunit / 2), 0.0)
+        _udims = (_wunit, sy)
+    _uwx = cx + _uc_local[0] * _ca - _uc_local[1] * _sa
+    _uwy = cy + _uc_local[0] * _sa + _uc_local[1] * _ca
+    ux, uy = _udims
+    tmp = MeshBuffer()
+    _add_box(tmp, 0, 0, -0.3, ux + 0.2, uy + 0.2, 0.55, "trim_roads", "asphalt_plain", M_BLACKW)
+    _add_box(tmp, 0, 0, 0, ux, uy, 4.8, "trim_roads", "asphalt_plain", M_BLACKW)
+    _add_box(tmp, 0, 0, 4.8, ux + 0.3, uy + 0.3, 0.5, "trim_roads", "asphalt_plain", M_BLACKW)
+    _axw, _sgw, _flen = _front_for(ang, ux, uy, -1.0, 0.0)  # west front to Wheeler St
+    # Along-axis south-end sign (local X world dir y-comp = _sa; local Y = _ca).
+    _ssign = (-1 if _sa >= 0 else 1) if _axw == "y" else (-1 if _ca >= 0 else 1)
+    _s_end = _ssign * _flen / 2
+    _store_c = _s_end - _ssign * 4.5
+    if "bd_storefront" in SIGN_W:
+        _face_sign_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.06, 0.3, 8.0, 2.6,
+                     SIGN_W["bd_storefront"])
+    else:
+        _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.06, 0.3, 8.0, 0.14, 2.6,
+                    "trim_arch", "window_storefront", 1)
+    for _aw_step in range(3):  # stepped-slope maroon awning (touching steps)
+        _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.5 + _aw_step * 0.5,
+                    3.18 - _aw_step * 0.13, 8.4, 1.05, 0.17, "trim_roads", "asphalt_plain", M_MAROON)
+    if "brickdriven_sign" in SIGN_W:
+        _face_sign_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.12, 3.55, 8.0, 1.1,
+                     SIGN_W["brickdriven_sign"])
+    if "brickdriven_mural" in SIGN_W:
+        _mural_w = _flen * 0.62
+        _mural_c = _s_end - _ssign * (9.0 + _mural_w / 2)
+        _face_sign_w(tmp, ux, uy, _axw, _sgw, _mural_c, 0.10, 0.55, _mural_w, 3.1,
+                     SIGN_W["brickdriven_mural"])
+    _axs, _sgs, _flens = _front_for(ang, ux, uy, 0.0, -1.0)  # south wall (tiger)
+    _w_sign_s = (1 if -_sa < 0 else -1) if _axs == "x" else (1 if _ca < 0 else -1)
+    if "brickdriven_tiger" in SIGN_W:
+        _face_sign_w(tmp, ux, uy, _axs, _sgs, _w_sign_s * (_flens / 2 - 4.5), 0.10, 0.55, 9.0, 3.1,
+                     SIGN_W["brickdriven_tiger"])
+    _append_transformed(detail, tmp, (_uwx, _uwy, cz), ang)
+
+    # Generic east units of strip 449 (satellite roof sections, US-72 fronts).
+    _rem = (sy - _wunit) if sy >= sx else (sx - _wunit)
+    _uw_each = _rem / 3.0
+    for _ui, (_utile, _uheight, _uroof) in enumerate((
+            ("brick_tan", 4.4, "roof_metal"),
+            ("concrete_wall", 4.9, "concrete_wall"),
+            ("siding_gray", 4.4, "roof_metal"))):
+        if sy >= sx:
+            _lcx, _lcy = 3.5, _wsign * (sy / 2 - _wunit - (_ui + 0.5) * _uw_each)
+            _udx, _udy = 26.0, _uw_each
+        else:
+            _lcx, _lcy = _wsign * (sx / 2 - _wunit - (_ui + 0.5) * _uw_each), 0.0
+            _udx, _udy = _uw_each, sy
+        _uwx2 = cx + _lcx * _ca - _lcy * _sa
+        _uwy2 = cy + _lcx * _sa + _lcy * _ca
+        tmpu = MeshBuffer()
+        _add_box(tmpu, 0, 0, -0.3, _udx + 0.2, _udy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
+        _add_box(tmpu, 0, 0, 0, _udx, _udy, _uheight, "trim_arch", _utile, 1)
+        _add_box(tmpu, 0, 0, _uheight, _udx + 0.3, _udy + 0.3, 0.35, "trim_arch", _uroof, 1)
+        _axn2, _sgn2, _fln2 = _front_for(ang, _udx, _udy, 0.0, 1.0)  # US-72 front
+        _face_box_w(tmpu, _udx, _udy, _axn2, _sgn2, 0, 0.06, 0.3, _fln2 * 0.7, 0.14, 2.6,
+                    "trim_arch", "window_storefront", 1)
+        _axs2, _sgs2, _fls2 = _front_for(ang, _udx, _udy, 0.0, -1.0)  # south windows
+        for _wa2 in (-_fls2 * 0.25, _fls2 * 0.25):
+            _face_box_w(tmpu, _udx, _udy, _axs2, _sgs2, _wa2, 0.07, 1.2, 1.4, 0.12, 1.4,
+                        "trim_arch", "window_residential", 1)
+        _append_transformed(detail, tmpu, (_uwx2, _uwy2, cz), ang)
+
+    # Vintage lamp posts on Wheeler St sidewalks (SV yaw90/yaw0 foreground).
+    for (_lx, _ly) in [(2300.0, -2548.0), (2287.0, -2505.0)]:
+        _gz = sampler.sample(_lx, _ly)
+        _box_rot(_lx, _ly, _gz, 0.12, 0.12, 3.2, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+        _box_rot(_lx, _ly, _gz + 3.2, 0.5, 0.5, 0.7, 0.0, "trim_roads", "asphalt_plain", M_LAMP)
+        _box_rot(_lx, _ly, _gz + 3.9, 0.66, 0.66, 0.1, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+        _box_rot(_lx, _ly, _gz + 4.0, 0.16, 0.16, 0.22, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+
+    # Flagpoles on Town Hall west lawn (SV yaw180: three flags).
+    for _fy in (-2558.0, -2562.0, -2566.0):
+        _gz = sampler.sample(2301.0, _fy)
+        _box_rot(2301.0, _fy, _gz, 0.09, 0.09, 9.0, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+        if "us_flag" in SIGN_W:
+            # Drooping flag: 3 stepped segments both faces.
+            for (_fx, _fz, _fw, _fh) in [(2301.32, 8.45, 0.65, 0.8), (2301.95, 8.18, 0.65, 0.64),
+                                        (2302.5, 7.95, 0.55, 0.44)]:
+                _textured_box(detail, _fx, _fy, _gz + _fz, _fw, 0.04, _fh, "-y", SIGN_W["us_flag"])
+                _textured_box(detail, _fx, _fy, _gz + _fz, _fw, 0.04, _fh, "+y", SIGN_W["us_flag"])
+
+    # STOP sign, Wheeler St at US-72 SE corner facing northbound (SV yaw0).
+    _gz = sampler.sample(2300.5, -2518.0)
+    _box_rot(2300.5, -2518.0, _gz, 0.08, 0.08, 2.6, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+    if "stop_sign" in SIGN_W:
+        _textured_box(detail, 2300.5, -2518.15, _gz + 2.35, 1.0, 0.05, 1.0, "-y", SIGN_W["stop_sign"])
+
+    # Utility poles + sagging wires along Wheeler west side (SV yaw0/180).
+    _pole_tops_w = []
+    _py = -2620.0
+    while _py < -2470.0:
+        _gz = sampler.sample(2284.0, _py)
+        _box_rot(2284.0, _py, _gz, 0.22, 0.22, 8.5, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+        _box_rot(2284.0, _py, _gz + 7.9, 1.8, 0.16, 0.16, 0.0, "trim_roads", "asphalt_plain", M_BLACKW)
+        _pole_tops_w.append((2284.0, _py, _gz + 7.9))
+        _py += 34.0
+    for _a, _b in zip(_pole_tops_w, _pole_tops_w[1:]):
+        _mid = ((_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2, (_a[2] + _b[2]) / 2 - 0.8)
+        for _p1, _p2 in ((_a, _mid), (_mid, _b)):
+            _ln = math.hypot(_p2[0] - _p1[0], _p2[1] - _p1[1])
+            _box_rot((_p1[0] + _p2[0]) / 2, (_p1[1] + _p2[1]) / 2, (_p1[2] + _p2[2]) / 2 - 0.03,
+                     _ln, 0.05, 0.05, math.atan2(_p2[1] - _p1[1], _p2[0] - _p1[0]),
+                     "trim_roads", "asphalt_plain", M_BLACKW)
+
+    # Stone park wall along Wheeler west park edge (SV yaw0 left).
+    _box_rot(2287.5, -2525.0, sampler.sample(2287.5, -2525.0) - 0.1, 0.5, 60.0, 1.0, 0.0,
+             "trim_arch", "concrete_wall", 1)
+
+    # Pink crepe-myrtles on the west vacant lot (SV yaw270).
+    _pink_mat = _make_solid_material("Mat_Wheeler_Crepe", (0.45, 0.18, 0.28, 1.0), 0.9)
+    for _mi, (_mx, _my) in enumerate([(2278.0, -2520.0), (2272.0, -2510.0), (2283.0, -2504.0)]):
+        _gz = sampler.sample(_mx, _my)
+        for (_tx, _ty) in [(0.0, 0.0), (0.55, 0.3), (-0.5, -0.35)]:
+            _box_rot(_mx + _tx, _my + _ty, _gz, 0.14, 0.14, 2.0, 0.0,
+                     "trim_roads", "asphalt_plain", M_BLACKW)
+        for _si, (_ox, _oy, _oz, _or) in enumerate([(0.0, 0.0, 3.1, 1.9), (1.35, -0.8, 2.5, 1.25),
+                                                    (-1.25, 0.85, 2.6, 1.3)]):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_or,
+                                                 location=(_mx + _ox, _my + _oy, _gz + _oz))
+            _mo = bpy.context.active_object
+            _mo.name = f"LotWheeler_Myrtle_{_mi}_{_si}"
+            _mo.scale = (1.15, 1.15, 0.8)
+            _mo.data.materials.append(_pink_mat)
+            for _c in list(_mo.users_collection):
+                _c.objects.unlink(_mo)
+            col.objects.link(_mo)
+
+    mesh_buffer_to_object("LotWheeler_Details", detail, materials, col)
+    return {"buildings": 2}
+
+
 def _link_collision_object(obj, col11, col_not_exported) -> None:
     """Collision objects live in 11_COLLISION_MESHES *and* glTF_not_exported.
 
@@ -4674,6 +5130,7 @@ def _link_collision_object(obj, col11, col_not_exported) -> None:
     col11.objects.link(obj)
     col_not_exported.objects.link(obj)
     obj.hide_render = True
+    obj.display_type = "WIRE"  # viewport reads as proxy wireframe, not a 2nd building
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

@@ -656,3 +656,57 @@ test evidence (2026-12-11): 4 in-engine screenshots archived
 raycast hits match DEM at road spots. Next: roll the same SV-360
 compare/fix loop to remaining spots (downtown side streets, TL
 re-verification), then GLB size pass and UTM migration.
+
+Round 9 (2026-12-11, critic round 7 applied — Wheeler ~3, Shell ~4,
+16060 layout-7/detail-6, TL688 ~3 baseline):
+- Wheeler hero relocated: satellite overlay (Esri z19 crop,
+  `audit_renders/sat_wheeler_overlay.png`) proved BrickDriven is the west
+  unit of strip 642669449 (black walls, tiger mural south wall, mountain
+  mural + storefront/awning/sign west wall), NOT 642668739 north of US-72
+  (returned to generic Tier-1). East units generic with US-72 storefronts.
+  Rect-box phantom corners fixed: strip center recentered on rotated bbox;
+  unit depth 26 m @ +3.5 north (polygon south edge y=-2536 at west end).
+  Town Hall: glass entrance west, north door + FDC sign, hip roof.
+  Lamps moved out of Town Hall footprint to sidewalks; 3 flagpoles +
+  two-sided US flags on west lawn; STOP sign at US-72 SE corner.
+  Wheeler St centerline now double-yellow (tier1 center_tile override).
+- Shell: yellow fascia boards (shellfascia.png) on all 4 sides, white
+  slab + metal cap, bright underside panel, center columns + white pumps,
+  duplicate store forecourt canopy removed (standalone canopy 642668745
+  owns pumps). Forecourt pad now extends under canopy — pad grid winding
+  bug fixed (degenerate else-branch quad dropped flipped-axis pads).
+- 16060: DG Market sign enlarged (19x1.7 m) on dark-green board.
+- TL688: grey metal roof, narrower dirt drive (2.8 m), pine cluster
+  behind house, red outbuildings NW, foreground oaks pushed to edges.
+- Godot route test: neutral ambient (sky-ambient blue wash removed),
+  collision GLB hidden (was rendering pink second layer over buildings —
+  Mat_Collision (0.75,0.25,0.2)); chase-camera follow during drive,
+  ping-pong 3 passes, drive screenshots. Blender collision proxies now
+  WIRE display (viewport no longer reads as duplicate buildings).
+- Satellite evidence: `sat_wheeler_crop.png` (Esri World Imagery z19).
+Critic round 8 spawned on round-9 renders (content-scored, pano
+offset ±15 m discounted).
+
+Round 10 (2026-12-11, critic round 8 applied; round-8 scores Wheeler ~4,
+Shell ~3, 16060 ~5.5, TL688 5):
+- Tiger mural redrawn (1024x352 board aspect, red badge, snarling head,
+  brick-patch decals, BrickDriven logo); mountain mural red oval removed,
+  "Welcome to Rogersville" script added.
+- Town Hall: hip roof 2.0->2.9 m, white siding fascia, corner downspouts,
+  east-end door; BrickDriven glass storefront texture (white mullions,
+  double door) + stepped-slope maroon awning; vintage lantern lamps;
+  drooping 3-segment flags; STOP board 1.0 m.
+- Wheeler west side: utility pole line + sagging wires, stone park wall,
+  pink crepe-myrtle spheres on the vacant lot (SV yaw270 content).
+- Shell store: white siding override + yellow band box; canopy underside
+  emissive white panel (M_UNDER) + yellow pump shells; Shell price pylon
+  (shell_price.png) at road corner; McDonald's golden-arches pylon
+  (mcd_sign.png) at its lot front; traffic signals (2 mast-arm assemblies)
+  at US-72/Wheeler junction via arc-length search.
+- 16060: DG sign 22x1.9 m, Coke panel 12x3.0 m; grey building 642668741
+  road face blank (storefront band suppressed, red stripe kept).
+- TL688: porch=True on house A (columns/roof/steps read in render),
+  pine cluster scaled up behind house.
+- Godot follow drive: teleport-respawn at pass flips + fall recovery
+  (U-turns stalled/fell on narrow ribbon); chase-cam shots archived.
+Critic round 9 spawned on round-10 renders.

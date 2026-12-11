@@ -107,12 +107,13 @@ def build_tier1_road_mesh(
     sidewalk_width: float = 3.0,
     curb_height: float = 0.15,
     skirt_drop: float | list[float] = 0.60,
+    center_tile: str | None = None,
 ) -> MeshBuffer:
     """Build Tier 1 road with asphalt markings, 0.15m curbs (curb-cut ends), and sidewalks."""
     hw = road_width * 0.5
     sw = hw + sidewalk_width
     skirt = sw + 1.2
-    road_tile = "asphalt_double_yellow" if road_width >= 11.0 else "asphalt_dashed_yellow"
+    road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 11.0 else "asphalt_dashed_yellow")
 
     strip_meta = [
         ("trim_roads", "curb_concrete", 0),       # left skirt -> left sidewalk outer
@@ -150,6 +151,7 @@ def build_tier2_road_mesh(
     skirt_drop: float | list[float] = 0.8,
     center_tile: str | None = None,
     shoulder_tile: str = "curb_concrete",
+    ditch: bool = False,
 ) -> MeshBuffer:
     """Build smooth skateable Tier 2 outer road ribbon with graded shoulders and skirt.
 
@@ -163,24 +165,44 @@ def build_tier2_road_mesh(
     skirt = shw + 1.5
     road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 10.0 else "asphalt_dashed_yellow")
 
-    strip_meta = [
-        ("trim_roads", shoulder_tile, 0),   # left skirt
-        ("trim_roads", shoulder_tile, 0),   # left shoulder
-        ("trim_roads", road_tile, 0),         # carriageway (mat_index 0)
-        ("trim_roads", shoulder_tile, 0),   # right shoulder
-        ("trim_roads", shoulder_tile, 0),   # right skirt
-    ]
+    if ditch:
+        # Rural roadside ditch: shoulder -> ditch slope -> bottom -> lip.
+        strip_meta = ([("trim_roads", shoulder_tile, 0)] * 4
+                      + [("trim_roads", road_tile, 0)]
+                      + [("trim_roads", shoulder_tile, 0)] * 4)
+    else:
+        strip_meta = [
+            ("trim_roads", shoulder_tile, 0),   # left skirt
+            ("trim_roads", shoulder_tile, 0),   # left shoulder
+            ("trim_roads", road_tile, 0),         # carriageway (mat_index 0)
+            ("trim_roads", shoulder_tile, 0),   # right shoulder
+            ("trim_roads", shoulder_tile, 0),   # right skirt
+        ]
 
     def _profile(i: int, n: int):
         drop = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
-        offsets = [
-            (-skirt, -drop),
-            (-shw, -0.04),
-            (-hw, 0.0),
-            (hw, 0.0),
-            (shw, -0.04),
-            (skirt, -drop),
-        ]
+        if ditch:
+            offsets = [
+                (-skirt, -drop),
+                (-shw - 1.05, -0.06),
+                (-shw - 0.5, -0.34),
+                (-shw, -0.04),
+                (-hw, 0.0),
+                (hw, 0.0),
+                (shw, -0.04),
+                (shw + 0.5, -0.34),
+                (shw + 1.05, -0.06),
+                (skirt, -drop),
+            ]
+        else:
+            offsets = [
+                (-skirt, -drop),
+                (-shw, -0.04),
+                (-hw, 0.0),
+                (hw, 0.0),
+                (shw, -0.04),
+                (skirt, -drop),
+            ]
         return offsets, strip_meta
 
     return _extrude_profile(points_xyz, _profile)

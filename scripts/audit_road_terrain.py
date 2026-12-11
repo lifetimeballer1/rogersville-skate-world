@@ -154,9 +154,11 @@ def main() -> int:
                 pts3d = [(px_, py_, pz_ + lift) for px_, py_, pz_ in pts3d]
             outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
             for graded_piece in outside_runs:
-                graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w))
+                graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT),
+                                     width + graded_w, False,
+                                     (width / 2 + 1.15) if rural_rd else 0.0))
             for graded_piece in span_runs:
-                graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True))
+                graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True, 0.0))
             road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
 
     verts, faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads, bounds=TERRAIN_RECT)
