@@ -984,6 +984,10 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     # 1. Batch Tier 1 OSM buildings (928 buildings -> single clean merged mesh!)
     t1_bldg_buf = MeshBuffer()
     t1_count = 0
+    # Round-14: per-building Tier1 wall-height scale. Annex 647456324's east
+    # face sits ~6 m from the Church pano (2702,-2331) and fills the yaw270
+    # frame; 0.55x reads as the low single-story brick wing in SV.
+    TIER1_HEIGHT_SCALE = {647456324: 0.55}
     us72_ids = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
@@ -1014,7 +1018,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
         levels = b.get("levels", 1)
-        wall_h = max(3.3, levels * 3.5)
+        wall_h = max(3.3, levels * 3.5) * TIER1_HEIGHT_SCALE.get(int(b["id"]), 1.0)
         if kind in ("retail", "commercial", "industrial"):
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_storefront", "roof_metal", pitched=False)
         elif kind == "church":
@@ -1255,6 +1259,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     continue
                 if 1980.0 <= ox <= 2200.0 and -2850.0 <= oy <= -2620.0:
                     continue  # market sign sightline corridor (SV rounds)
+                if math.hypot(ox - 2461.1, oy + 2942.0) < 40.0:
+                    continue  # Spring pano foreground (round-14: merged Tier2
+                    # cypress at ~(2470,-2956) dominated SV yaw180)
                 t_name, t_buf, _t_mats = tree_sources[(r_idx + pt_idx) % len(tree_sources)]
                 sc = 1.4 + ((r_idx + pt_idx) % 4) * 0.25
                 rot_z = ((r_idx * 37 + pt_idx * 53) % 360) * math.pi / 180.0
@@ -5203,12 +5210,16 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _bc_amber = _make_solid_material("Mat_Downtown_Amber", (0.85, 0.52, 0.10, 1.0), 0.6)
     _bc_red = _make_solid_material("Mat_Downtown_PlayRed", (0.68, 0.14, 0.11, 1.0), 0.6)
     _bc_blue = _make_solid_material("Mat_Downtown_PlayBlue", (0.13, 0.28, 0.66, 1.0), 0.6)
-    _bc_shrub = _make_solid_material("Mat_Downtown_Shrub", (0.07, 0.17, 0.06, 1.0), 0.95)
+    _bc_shrub = _make_solid_material("Mat_Downtown_Shrub", (0.05, 0.13, 0.045, 1.0), 0.95)
+    _bc_roofbr = _make_solid_material("Mat_Downtown_RoofBrown", (0.30, 0.19, 0.12, 1.0), 0.8)
+    _bc_roofdark = _make_solid_material("Mat_Downtown_RoofDark", (0.16, 0.15, 0.14, 1.0), 0.85)
     M_BC_BLACK = len(materials); materials.append(_bc_black)
     M_BC_WHITE = len(materials); materials.append(_bc_white)
     M_BC_AMBER = len(materials); materials.append(_bc_amber)
     M_BC_RED = len(materials); materials.append(_bc_red)
     M_BC_BLUE = len(materials); materials.append(_bc_blue)
+    M_BC_ROOFBR = len(materials); materials.append(_bc_roofbr)
+    M_BC_ROOFDARK = len(materials); materials.append(_bc_roofdark)
     _bc_sign_idx: dict[str, int] = {}
     for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
                 "street_sign_townview", "sports_sign", "street_sign_lee",
@@ -5299,7 +5310,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _bc_n[0] += 1
     for _ri in range(34):
         _x, _y = _bc_on_lee(11.0 + _ri * 1.6, 8.2)
-        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 0.5, 0.35, 0.25,
+        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 0.35, 0.25, 0.18,
                   _LEE_A + ((_ri * 53) % 40 - 20) * 0.017, "trim_arch", "concrete_wall", 1)
         _bc_n[0] += 1
 
@@ -5310,9 +5321,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # pano yaw0 frame (baseline: both sat ~49-52 deg off-axis, outside lens18).
     _gz = sampler.sample(2491.0, -2538.0)
     if "firstnational" in _bc_sign_idx:
-        _bc_textured_box(2490.0, -2538.6, _gz + 2.8, 12.0, 0.18, 1.5, "-y", _bc_sign_idx["firstnational"])
-        _bc_textured_box(2499.2, -2524.0, _gz + 2.8, 0.18, 9.0, 1.5, "+x", _bc_sign_idx["firstnational"])
+        _bc_textured_box(2493.0, -2538.6, _gz + 2.4, 12.0, 0.18, 2.2, "-y", _bc_sign_idx["firstnational"])
+        _bc_textured_box(2499.2, -2524.0, _gz + 2.4, 0.18, 14.0, 2.2, "+x", _bc_sign_idx["firstnational"])
         _bc_n[0] += 2
+    # Round-14: brown gable overlay over the NW bank Tier1 flat metal roof
+    # (OSM 642669346 retail, pitched=False; SV yaw0 shows a brown roof).
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) == "642669346":
+            _pts_bk = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+            _bkx, _bky, _bksx, _bksy, _bkang = _footprint_box_params(_pts_bk)
+            _bkz0 = sampler.sample(_bkx, _bky) - 0.15
+            _tmp_bk = MeshBuffer()
+            _add_gable_roof(_tmp_bk, 0.0, 0.0, 3.35, _bksx + 0.9, _bksy + 0.9,
+                            min(2.6, min(_bksx, _bksy) * 0.25) + 0.35,
+                            "trim_arch", "roof_shingle", M_BC_ROOFBR,
+                            gable_mat_idx=M_BC_ROOFBR, gable_tile_id="roof_shingle")
+            _append_transformed(detail, _tmp_bk, (_bkx, _bky, _bkz0), _bkang)
+            _bc_n[0] += 1
+            break
     _fx, _fy = 2510.0, -2548.0
     _fgz = sampler.sample(_fx, _fy)
     _box_rot2(_fx, _fy, _fgz, 0.09, 0.09, 9.0, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
@@ -5337,14 +5363,14 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # with LEE ST blade (faces N/S for Bank-arm traffic), stop sign below
     # (textured face south, plain grey back north toward the junction pano),
     # and a black lamp post beside it.
-    _scx, _scy = 2538.0, -2588.0
+    _scx, _scy = 2532.0, -2580.0
     _scgz = sampler.sample(_scx, _scy)
     _box_rot2(_scx, _scy, _scgz, 0.09, 0.09, 3.1, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     _bc_n[0] += 1
     if "street_sign_lee" in _bc_sign_idx:
-        _bc_textured_box(_scx + 0.75, _scy, _scgz + 2.62, 1.8, 0.06, 0.4, "-y",
+        _bc_textured_box(_scx + 0.95, _scy, _scgz + 2.62, 2.2, 0.06, 0.45, "+y",
                          _bc_sign_idx["street_sign_lee"])
-        _bc_textured_box(_scx + 0.75, _scy - 0.08, _scgz + 2.62, 1.8, 0.06, 0.4, "+y",
+        _bc_textured_box(_scx + 0.95, _scy - 0.08, _scgz + 2.62, 2.2, 0.06, 0.45, "-y",
                          _bc_sign_idx["street_sign_lee"])
         _bc_n[0] += 2
     _stop_grey = _make_solid_material("Mat_Downtown_StopBack", (0.45, 0.46, 0.48, 1.0), 0.6)
@@ -5364,7 +5390,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _c.objects.unlink(_sto)
     col.objects.link(_sto)
     _bc_n[0] += 1
-    _slx, _sly = 2541.5, -2584.5
+    _slx, _sly = 2535.5, -2576.5
     _slgz = sampler.sample(_slx, _sly)
     _box_rot2(_slx, _sly, _slgz, 0.12, 0.12, 3.2, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     _box_rot2(_slx, _sly, _slgz + 3.2, 0.5, 0.5, 0.7, 0.0, "trim_roads", "asphalt_plain", M_BC_WHITE)
@@ -5463,12 +5489,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # (round-2: larger 1.8x0.4 blade extending N from the post; spot
     # refined from the prescribed (2718,-2348) so it sits in the lens18
     # frame of a junction pano looking east).
-    _bx, _by = 2719.0, -2341.0
+    _bx, _by = 2714.0, -2338.0
     _bgz = sampler.sample(_bx, _by)
     _box_rot2(_bx, _by, _bgz, 0.08, 0.08, 2.9, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     if "street_sign_church" in _bc_sign_idx:
-        _bc_textured_box(_bx, _by + 0.75, _bgz + 2.5, 0.06, 1.8, 0.4, "-x", _bc_sign_idx["street_sign_church"])
-        _bc_textured_box(_bx + 0.08, _by + 0.75, _bgz + 2.5, 0.06, 1.8, 0.4, "+x", _bc_sign_idx["street_sign_church"])
+        _bc_textured_box(_bx, _by + 0.85, _bgz + 2.5, 0.06, 2.2, 0.45, "-x", _bc_sign_idx["street_sign_church"])
+        _bc_textured_box(_bx + 0.08, _by + 0.85, _bgz + 2.5, 0.06, 2.2, 0.45, "+x", _bc_sign_idx["street_sign_church"])
         _bc_n[0] += 2
     # SE red-brick porch house (west face x2756.3): white columned porch.
     _pz = sampler.sample(2754.0, -2350.0)
@@ -5478,6 +5504,31 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _bc_n[0] += 1
     _box_rot2(2754.2, -2349.8, _pz + 2.65, 3.9, 10.0, 0.16, 0.0, "trim_arch", "siding_white", 1)
     _bc_n[0] += 2
+    # Round-14: SE porch house at the junction corner (OSM 642669505,
+    # centroid 2727.5,-2355.4; west face x2716.3 toward Church St per SV
+    # yaw90 red-brick porch house). Tier1 paint cannot change post-hoc, so
+    # additive white porch (deck+columns+roof slab, same stacking as above)
+    # on its west face + dark roof overlay over the light Tier1 gable.
+    _pz2 = sampler.sample(2714.6, -2355.4)
+    _box_rot2(2714.6, -2355.4, _pz2 + 0.05, 3.4, 16.0, 0.35, 0.0, "trim_arch", "concrete_wall", 1)
+    for _py4 in (-2362.0, -2357.0, -2352.0, -2347.0):
+        _box_rot2(2713.1, _py4, _pz2 + 0.4, 0.15, 0.15, 2.25, 0.0, "trim_arch", "siding_white", 1)
+        _bc_n[0] += 1
+    _box_rot2(2714.5, -2355.4, _pz2 + 2.65, 3.9, 16.5, 0.16, 0.0, "trim_arch", "siding_white", 1)
+    _bc_n[0] += 2
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) == "642669505":
+            _pts_sh = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+            _shx, _shy, _shsx, _shsy, _shang = _footprint_box_params(_pts_sh)
+            _shz0 = sampler.sample(_shx, _shy) - 0.15
+            _tmp_sh = MeshBuffer()
+            _add_gable_roof(_tmp_sh, 0.0, 0.0, 3.35, _shsx + 0.9, _shsy + 0.9,
+                            min(2.6, min(_shsx, _shsy) * 0.25) + 0.35,
+                            "trim_arch", "roof_shingle", M_BC_ROOFDARK,
+                            gable_mat_idx=M_BC_ROOFDARK, gable_tile_id="roof_shingle")
+            _append_transformed(detail, _tmp_sh, (_shx, _shy, _shz0), _shang)
+            _bc_n[0] += 1
+            break
     # S weathered gray gable (west face x2720.4): attached lean-to shed.
     _lz = sampler.sample(2718.2, -2406.0)
     _box_rot2(2718.2, -2406.0, _lz, 4.4, 12.5, 2.3, 0.0, "trim_arch", "concrete_wall", 1)
@@ -5509,7 +5560,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             pass
         return sampler.sample(x_, y_) + fallback_off
 
-    def _sv_fence_run(x1_, y1_, x2_, y2_, height_=1.8):
+    def _sv_fence_run(x1_, y1_, x2_, y2_, height_=1.8, post_step=3.0, top_rail_t=0.06):
         _dx, _dy = x2_ - x1_, y2_ - y1_
         _ln = math.hypot(_dx, _dy) or 1.0
         _ux, _uy = _dx / _ln, _dy / _ln
@@ -5520,14 +5571,14 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _box_rot2(_x, _y, sampler.sample(_x, _y), 0.11, 0.11, height_,
                       _ang, "trim_roads", "asphalt_plain", 3)
             _sv_n[0] += 1
-            _d += 3.0
+            _d += post_step
         _d = 0.0
         while _d < _ln:
             _seg = min(6.0, _ln - _d)
             _mx, _my = x1_ + _ux * (_d + _seg / 2), y1_ + _uy * (_d + _seg / 2)
             _mgz = sampler.sample(_mx, _my)
-            for _rz in (height_ * 0.5, height_ - 0.12):
-                _box_rot2(_mx, _my, _mgz + _rz, _seg, 0.05, 0.06, _ang,
+            for _rz, _rt in ((height_ * 0.5, 0.06), (height_ - 0.12, top_rail_t)):
+                _box_rot2(_mx, _my, _mgz + _rz, _seg, 0.05, _rt, _ang,
                           "trim_roads", "asphalt_plain", 3)
                 _sv_n[0] += 1
             _d += _seg
@@ -5540,9 +5591,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
               "trim_roads", "asphalt_plain", M_BC_BLACK)
     _sv_n[0] += 1
     if "street_sign_townview" in _bc_sign_idx:
-        _bc_textured_box(_spx + 0.75, _spy, _spgz + 2.3, 1.7, 0.06, 0.42, "-y",
+        _bc_textured_box(_spx + 0.75, _spy, _spgz + 2.3, 1.7, 0.06, 0.42, "+y",
                          _bc_sign_idx["street_sign_townview"])
-        _bc_textured_box(_spx + 0.75, _spy - 0.08, _spgz + 2.3, 1.7, 0.06, 0.42, "+y",
+        _bc_textured_box(_spx + 0.75, _spy - 0.08, _spgz + 2.3, 1.7, 0.06, 0.42, "-y",
                          _bc_sign_idx["street_sign_townview"])
         _sv_n[0] += 2
     if "street_sign_spring" in _bc_sign_idx:
@@ -5564,8 +5615,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _box_rot2(_px3, _py3, _pgz + 7.74, 1.4, 0.1, 0.12, 0.0,
                   "trim_roads", "asphalt_plain", M_SV_WOOD)
         _sv_n[0] += 3
-    # Spring trash bin at W brick-ranch drive mouth (SV yaw270 foreground).
-    _tbx, _tby = 2445.0, -2938.0
+    # Spring trash bin at W brick-ranch drive mouth (SV yaw270 foreground):
+    # concrete drive pad from the road to the ranch + bin at its road edge.
+    _box_rot2(2438.0, -2952.0, sampler.sample(2438.0, -2952.0) + 0.02, 12.0, 14.0, 0.08, 0.0,
+              "trim_roads", "sidewalk_concrete", 0)
+    _sv_n[0] += 1
+    _tbx, _tby = 2440.0, -2946.0
     _tbgz = sampler.sample(_tbx, _tby) - 0.05
     _box_rot2(_tbx, _tby, _tbgz, 0.62, 0.72, 1.15, 0.35,
               "trim_roads", "asphalt_plain", M_BC_BLACK)
@@ -5580,10 +5635,10 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # copies inherit hide_render from the preserved prototypes).
     _sv_proto = bpy.data.objects.get("dark_cypress")
     if _sv_proto is not None and _sv_proto.type == "MESH":
-        for _pi2, (_px4, _py4, _pr4) in enumerate((
-                (2500.0, -2962.0, 0.5), (2512.0, -2976.0, 1.9),
-                (2526.0, -2964.0, 2.7), (2538.0, -2978.0, 0.9),
-                (2518.0, -2992.0, 1.4))):
+        for _pi2, (_px4, _py4, _pr4, _psc4) in enumerate((
+                (2518.0, -2962.0, 0.5, 0.8), (2530.0, -2976.0, 1.9, 0.8),
+                (2526.0, -2964.0, 2.7, 1.0), (2538.0, -2978.0, 0.9, 1.0),
+                (2518.0, -2992.0, 1.4, 1.0))):
             _pdup = _sv_proto.copy()
             _pdup.name = f"Downtown_SV_PineTree_{_pi2 + 1}"
             col.objects.link(_pdup)
@@ -5591,7 +5646,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _pdup.hide_viewport = False
             _pdup.location = (_px4, _py4, sampler.sample(_px4, _py4) - 0.1)
             _pdup.rotation_euler = (0.0, 0.0, _pr4)
-            _pdup.scale = (1.5, 1.5, 3.4)
+            _pdup.scale = (1.5 * _psc4, 1.5 * _psc4, 3.4 * _psc4)
             _sv_n[0] += 1
 
     # Wheeler sports-field chain-link perimeter (E side): frame only
@@ -5600,7 +5655,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _sv_fence_run(2335.0, -1240.0, 2510.0, -1240.0)
     _sv_fence_run(2510.0, -1240.0, 2510.0, -1050.0)
     _sv_fence_run(2510.0, -1050.0, 2335.0, -1050.0)
-    _sv_fence_run(2335.0, -1050.0, 2335.0, -1240.0)
+    _sv_fence_run(2335.0, -1050.0, 2335.0, -1240.0, post_step=2.0, top_rail_t=0.14)
     # Floodlight poles inside the field (7 m poles + head banks).
     for _fi, (_flx, _fly) in enumerate(((2420.0, -1120.0), (2470.0, -1200.0))):
         _fgz2 = sampler.sample(_flx, _fly)
@@ -6007,7 +6062,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # College NW, Bank E frontage (critic canopy items).
     for _ox5, _oy5, _os5, _or5 in ((2732.0, -2312.0, 2.6, 0.4), (2708.0, -2395.0, 2.4, 1.2),
                                    (2698.0, -2455.0, 2.4, 2.1), (2562.0, -2542.0, 2.4, 0.9),
-                                   (2682.0, -2358.0, 2.5, 1.7)):
+                                   (2682.0, -2358.0, 2.5, 1.7),
+                                   (2543.0, -2539.0, 2.6, 0.6), (2553.0, -2547.0, 2.6, 2.4)):
         tree_jobs.append(("gothic_oak", _ox5, _oy5, _or5, (_os5, _os5, _os5 * 1.05)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
