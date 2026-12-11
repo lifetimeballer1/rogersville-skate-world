@@ -48,6 +48,12 @@ mailboxes audited against the road centerline — 3 were on the pavement and
 their drives. Trash-bin pairs added at 8 entrances (Street View evidence);
 4 more hero trees (1295 yard x2, brick hall birch, 1205 pine).
 
+Streetscape template (`build_stage_tl_streetscape`, the kit to reuse on other
+roads): NE-side pole line every ~45 m with sagging wires (78 poles), wire
+pasture fences along the open-field middle section (426 posts, gaps at
+drives), culvert pipes under every modeled drive entrance (38), and green
+street-name signs at the Lee St and Coleman Dr junctions.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives

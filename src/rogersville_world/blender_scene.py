@@ -3057,6 +3057,170 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         "tlrem_houses": 23,
         }
 
+def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
+    """Turner Lindsey streetscape template: pole line + wires, field fences,
+    driveway culvert pipes, and junction street signs.
+
+    Evidence: Street View panos show a continuous pole line with sagging
+    wires on the right (NE) side, wire pasture fences along the open-field
+    middle section, concrete culvert pipes at drive entrances (leeW pano),
+    and junction signage. This stage is the reusable template for other
+    roads. Idempotent via the LotStreetscape_* prefix.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    lot_mats = [
+        _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
+        _make_solid_material("Mat_Lot_DarkGrey", (0.16, 0.16, 0.17, 1.0), 0.7),
+        _make_solid_material("Mat_Lot_SignGreen", (0.02, 0.22, 0.08, 1.0), 0.5),
+        _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
+    ]
+    materials = base_materials + lot_mats
+    M_BLACK, M_DARK, M_SIGN, M_SOIL = range(7, 11)
+
+    osm, _, sampler = _load_project_data(project_root)
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotStreetscape_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    tl_prof = _turner_lindsey_profile(osm, sampler)
+    # Arc-length table over the TL profile
+    arc = [0.0]
+    for a, b in zip(tl_prof, tl_prof[1:]):
+        arc.append(arc[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+    def _at_arc(target: float):
+        import bisect as _bisect
+
+        i = max(0, min(len(arc) - 2, _bisect.bisect_right(arc, target) - 1))
+        seg = arc[i + 1] - arc[i] or 1.0
+        t = (target - arc[i]) / seg
+        ax, ay, az = tl_prof[i]
+        bx, by, bz = tl_prof[i + 1]
+        return (ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t,
+                bx - ax, by - ay)
+
+    entrance_pts = [pt for path, _w in DRIVE_CORRIDORS for pt in path]
+
+    def _near_entrance(x0: float, y0: float, dist: float) -> bool:
+        return any(math.hypot(x0 - ex, y0 - ey) < dist for ex, ey in entrance_pts)
+
+    # --- Pole line (right/NE side, every ~45 m) with sagging wires ---
+    pole_tops: list[tuple[float, float, float]] = []
+    s = 60.0
+    while s < arc[-1] - 30.0:
+        px, py, pz, dx, dy = _at_arc(s)
+        ln = math.hypot(dx, dy) or 1.0
+        rx, ry = dy / ln, -dx / ln  # right of travel (terminus -> north)
+        ox, oy = px + rx * 7.5, py + ry * 7.5
+        if not _near_entrance(ox, oy, 10.0):
+            gz = sampler.sample(ox, oy)
+            _box_rot(ox, oy, gz + 4.5, 0.34, 0.34, 9.0, math.atan2(dy, dx),
+                     "trim_arch", "wood_deck", 1)
+            _box_rot(ox, oy, gz + 8.6, 1.8, 0.12, 0.14, math.atan2(dy, dx),
+                     "trim_arch", "wood_deck", 1)
+            pole_tops.append((ox, oy, gz + 8.8))
+        s += 45.0
+    for a, b in zip(pole_tops, pole_tops[1:]):
+        if math.hypot(b[0] - a[0], b[1] - a[1]) > 70.0:
+            continue
+        for wx, wy in ((0.0, 0.0),):
+            mid = ((a[0] + b[0]) / 2 + wx, (a[1] + b[1]) / 2 + wy,
+                   (a[2] + b[2]) / 2 - 0.9)
+            _beam(a, mid, 0.035, "trim_roads", "asphalt_plain", M_BLACK)
+            _beam(mid, b, 0.035, "trim_roads", "asphalt_plain", M_BLACK)
+
+    # --- Wire pasture fences along the open-field middle section ---
+    fence_posts_made = 0
+    for side in (-8.0, 8.0):
+        prev = None
+        s = 1250.0
+        while s < 2950.0:
+            px, py, pz, dx, dy = _at_arc(s)
+            ln = math.hypot(dx, dy) or 1.0
+            rx, ry = dy / ln, -dx / ln
+            ox, oy = px + rx * side, py + ry * side
+            if _near_entrance(ox, oy, 7.0):
+                prev = None
+                s += 8.0
+                continue
+            gz = sampler.sample(ox, oy)
+            _box_rot(ox, oy, gz + 0.55, 0.13, 0.13, 1.15, math.atan2(dy, dx),
+                     "trim_arch", "wood_deck", 1)
+            fence_posts_made += 1
+            cur = (ox, oy, gz)
+            if prev is not None and math.hypot(cur[0] - prev[0], cur[1] - prev[1]) < 16.0:
+                for rail_h in (0.55, 1.0):
+                    _beam((prev[0], prev[1], prev[2] + rail_h),
+                          (cur[0], cur[1], cur[2] + rail_h),
+                          0.045, "trim_roads", "asphalt_plain", M_BLACK)
+            prev = cur
+            s += 8.0
+
+    # --- Culvert pipes at drive entrances (dark pipe under the apron edge) ---
+    pipe_mat = _make_solid_material("Mat_Lot_Culvert", (0.25, 0.25, 0.26, 1.0), 0.8)
+    pipes = 0
+    for path_pts, _w in DRIVE_CORRIDORS:
+        if len(path_pts) < 2:
+            continue
+        (ax_, ay_), (bx_, by_) = path_pts[0], path_pts[1]
+        seg_len = math.hypot(bx_ - ax_, by_ - ay_) or 1.0
+        ux, uy = (bx_ - ax_) / seg_len, (by_ - ay_) / seg_len
+        # pipe axis across the drive (perpendicular), centered 2 m into the drive
+        px_, py_ = ax_ + ux * 2.0, ay_ + uy * 2.0
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=12, radius=0.35, depth=5.2,
+            location=(px_, py_, sampler.sample(px_, py_) - 0.18),
+            rotation=(math.radians(90.0), 0.0, math.atan2(uy, ux) + math.radians(90.0)),
+        )
+        pipe = bpy.context.active_object
+        pipe.name = f"LotStreetscape_Pipe_{pipes}"
+        pipe.data.materials.append(pipe_mat)
+        for c in list(pipe.users_collection):
+            c.objects.unlink(pipe)
+        col.objects.link(pipe)
+        pipes += 1
+
+    # --- Street name signs at the Lee St and Coleman Dr junctions ---
+    def _sign(sx, sy, ang1, ang2):
+        gz = sampler.sample(sx, sy)
+        _box_rot(sx, sy, gz + 1.4, 0.08, 0.08, 2.8, 0.0, "trim_roads", "asphalt_plain", M_DARK)
+        _box_rot(sx, sy, gz + 2.75, 1.5, 0.06, 0.32, ang1, "trim_roads", "asphalt_plain", M_SIGN)
+        _box_rot(sx, sy, gz + 2.38, 1.5, 0.06, 0.32, ang2, "trim_roads", "asphalt_plain", M_SIGN)
+
+    _sign(1102.0, -908.0, math.radians(78.0), math.radians(-12.0))   # Lee St terminus junction
+    _sign(98.0, -648.0, math.radians(80.0), math.radians(-10.0))     # Coleman Dr junction (approx)
+
+    mesh_buffer_to_object("LotStreetscape_Details", detail, materials, col)
+    return {
+        "street_poles": len(pole_tops),
+        "street_fence_posts": fence_posts_made,
+        "street_pipes": pipes,
+    }
+
+
 def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     """Place free CC0 assets (Kenney cars, Quaternius trees) from assets/imported/.
 
