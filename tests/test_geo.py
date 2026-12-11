@@ -69,6 +69,14 @@ def test_is_rural_road_includes_coleman():
     assert is_rural_road("Wheeler Street", [(2300.0, -2500.0), (2350.0, -2450.0)]) is False
 
 
+def test_is_rural_road_county_outside_downtown_only():
+    assert is_rural_road("County Road 55", [(0.0, -400.0)]) is False
+    assert is_rural_road("Lauderdale County Road 55", [(0.0, -400.0), (100.0, -500.0)]) is True
+    # Any downtown point (600<=x<=3400, -3000<=y<=-1400) keeps the urban section
+    assert is_rural_road("Lauderdale County Road 91", [(0.0, -400.0), (1000.0, -2000.0)]) is False
+    assert is_rural_road("Lauderdale County Road 55", None) is True
+
+
 def test_clip_polyline_to_rect_keeps_inside_and_interpolates():
     pieces = clip_polyline_to_rect(
         [(-100.0, 0.0), (0.0, 0.0), (100.0, 0.0), (100.0, 550.0)],

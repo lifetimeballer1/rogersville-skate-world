@@ -252,10 +252,16 @@ def is_rural_road(name: str, points_m: Iterable[tuple[float, float]]) -> bool:
     Turner Lindsey north of the downtown approach (see is_rural_turner_lindsey)
     plus Coleman Drive — satellite shows a narrow unmarked rural track
     (~4-5 m, no centerline) running north from the Turner Lindsey junction.
+    Lauderdale County roads are rural outside the downtown rect.
     """
-    if is_rural_turner_lindsey(name, points_m):
+    pts = list(points_m) if points_m is not None else []
+    if is_rural_turner_lindsey(name, pts):
         return True
-    return "coleman" in (name or "").lower()
+    if "coleman" in (name or "").lower():
+        return True
+    if "lauderdale county" in (name or "").lower():
+        return not any(600.0 <= x <= 3400.0 and -3000.0 <= y <= -1400.0 for x, y in pts)
+    return False
 
 
 def classify_road_tier(

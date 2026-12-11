@@ -19,6 +19,9 @@ from rogersville_world.blender_scene import (  # noqa: E402
     build_stage_necorr_props,
     build_stage_necorr_roads,
     build_stage_necorr_terrain,
+    build_stage_tlmids_props,
+    build_stage_tlmids_roads,
+    build_stage_tlmids_terrain,
     build_stage_roseadams_props,
     build_stage_roseadams_roads,
     build_stage_roseadams_terrain,
@@ -66,6 +69,9 @@ def run_all() -> dict[str, object]:
     s15e = build_stage_necorr_roads(ROOT)
     s15f = build_stage_necorr_terrain(ROOT)
     s15g = build_stage_necorr_props(ROOT)
+    s16a = build_stage_tlmids_roads(ROOT)
+    s16b = build_stage_tlmids_terrain(ROOT)
+    s16c = build_stage_tlmids_props(ROOT)
     s15 = build_stage_collision_meshes(ROOT)
     organized = organize_master_collections()
     out = save_compressed_world(ROOT)
@@ -77,6 +83,7 @@ def run_all() -> dict[str, object]:
             "roseadams_props": s14e, "swwest_roads": s15b, "swwest_terrain": s15c,
             "swwest_props": s15d, "necorr_roads": s15e, "necorr_terrain": s15f,
             "necorr_props": s15g,
+            "tlmids_roads": s16a, "tlmids_terrain": s16b, "tlmids_props": s16c,
             "collision": s15,
             "collections": organized,
             "glbs": glbs, "saved_bytes": out.stat().st_size}
