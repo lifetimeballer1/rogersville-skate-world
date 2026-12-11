@@ -193,12 +193,12 @@ def _draw_trim_arch() -> bytes:
     for y in range(102, 204, 10):
         c.fill_rect(256, y, 512, y + 2, (120, 128, 136, 255))
 
-    # Storefront windows
-    c.fill_rect(0, 204, 256, 306, (124, 62, 50, 255))
+    # Storefront windows (tan brick piers, dark reflective glass — SV)
+    c.fill_rect(0, 204, 256, 306, (168, 140, 108, 255))
     for wx in range(16, 240, 56):
-        c.fill_rect(wx, 218, wx + 44, 294, (44, 48, 54, 255))
-        c.fill_rect(wx + 4, 222, wx + 40, 290, (76, 118, 148, 255))
-        c.fill_rect(wx + 6, 226, wx + 18, 272, (126, 174, 204, 255))
+        c.fill_rect(wx, 218, wx + 44, 294, (28, 30, 34, 255))
+        c.fill_rect(wx + 4, 222, wx + 40, 290, (40, 58, 72, 255))
+        c.fill_rect(wx + 6, 226, wx + 18, 272, (86, 116, 140, 255))
 
     # Residential windows
     c.fill_rect(256, 204, 512, 306, (218, 214, 204, 255))

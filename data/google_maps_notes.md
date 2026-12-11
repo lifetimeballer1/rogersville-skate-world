@@ -611,3 +611,16 @@ Coca-Cola, Advance Auto Parts, Nails & Spa) on textured sign boards;
 white parapet band on the north strip; tan awning + Coke panel on the
 market. Close-up renders close_foodland/close_market/close_cars2 verify
 lettering and vehicle types. User re-score pending.
+
+Critic loop round (2026-12-11; user direction: deploy a harsh critic
+agent that keeps listing fixes instead of the user having to): qa-tester
+critic scored the round-3 state E/N/S/W 3/2/3/2 with 12 ranked items
+(trees, car templates/placement, strip facade, market identity, lots,
+poles, signage, road markings, light). Round-6 fixes applied from that
+list: dense backdrop treelines replacing isolated lot trees, wheel
+arches + B-pillars + dark hubs on archetype cars, stall lines with cars
+snapped to 5.4 m stall centers, asphalt lot pads, dark-glass/tan-pier
+storefront tile, market awning+posts and west-end DG/Coke signs,
+Advance red stripe, 7 wires + transformer cans, manual pole at SV
+bearing. Critic round 2 spawned on the new renders; loop continues from
+its list. Muse-Spark crew unavailable (model skipped).

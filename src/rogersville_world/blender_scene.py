@@ -3993,6 +3993,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials.append(_make_solid_material("Mat_Imp_Tire", (0.03, 0.03, 0.035, 1.0), 0.9))
     M_CHROME_CAR = len(materials)
     materials.append(_make_solid_material("Mat_US72_Chrome", (0.62, 0.64, 0.66, 1.0), 0.3, metallic=0.7))
+    M_LINEU = len(materials)
+    materials.append(_make_solid_material("Mat_US72_LineWhite", (0.88, 0.88, 0.85, 1.0), 0.9))
     SIGN_TEX: dict[str, int] = {}
     for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
@@ -4123,7 +4125,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 _add_gable_roof(tmp, 0, 0, wall_h, sx + 0.7, sy + 0.7, 2.3,
                                 "trim_arch", "roof_shingle", 1, gable_tile_id=wall_tile)
             else:
-                _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", "roof_metal", 1)
+                _roof_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else "roof_metal"
+                _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", _roof_tile, 1)
                 # Parapet rim (tall white band on the SV-verified north strip).
                 _rim_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else wall_tile
                 _rim_h = 1.05 if bid in PARAPET_WHITE_IDS else 0.55
@@ -4188,14 +4191,17 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
                         if "dgmarket" in SIGN_TEX:
-                            _face_sign(-face_len * 0.22, 0.16, 3.05, 13.0, 1.35, SIGN_TEX["dgmarket"])
+                            _face_sign(-face_len * 0.28, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
                         else:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
-                        _face_box(0, 1.15, 2.92, face_len * 0.98, 2.3, 0.14,
+                        _face_box(0, 1.6, 2.92, face_len * 0.98, 3.2, 0.18,
                                   "trim_arch", "brick_tan", 1)
+                        for _ap in (-0.4, -0.2, 0.0, 0.2, 0.4):
+                            _face_box(face_len * _ap, 3.1, 0, 0.12, 0.12, 2.92,
+                                      "trim_arch", "concrete_wall", 1)
                         if "cocacola" in SIGN_TEX:
-                            _face_sign(-face_len * 0.38, 0.08, 0.55, 10.0, 2.2, SIGN_TEX["cocacola"])
+                            _face_sign(-face_len * 0.30, 0.24, 0.45, 10.0, 2.6, SIGN_TEX["cocacola"])
                     elif bid == 642669329 and "foodland" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
                     elif bid == 646104306 and "nailspa" in SIGN_TEX:
@@ -4209,6 +4215,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 if bid == 642668741:
                     # Grey building with thin red stripe (SV south view).
                     _face_box(0, 0.08, 2.75, face_len * 0.98, 0.08, 0.35,
+                              "trim_roads", "asphalt_plain", M_SIGN0 + 0)
+                if bid == 646104208:
+                    # Advance Auto: red trim stripe under the parapet (SV west).
+                    _face_box(0, 0.08, 3.3, face_len * 0.98, 0.08, 0.4,
                               "trim_roads", "asphalt_plain", M_SIGN0 + 0)
                 if is_gas:
                     # Forecourt canopy on columns + pump islands.
@@ -4250,7 +4260,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
         # Parking pad: terrain-conforming grid (flat boxes bury on slopes —
         # SV round-2 showed pads sunk under grass with cars floating).
-        pad_tile = "asphalt_plain" if (is_gas or is_garages or is_canopy) else "sidewalk_concrete"
+        pad_tile = "sidewalk_concrete" if is_residential else "asphalt_plain"
         _fu0, _fv0, _fu1, _fv1 = get_uv_rect("trim_roads", pad_tile)
         if front_axis == "y":
             _lx0, _lx1 = -pad_w / 2, pad_w / 2
@@ -4370,6 +4380,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                        "trim_arch", "wood_deck", 1)
             _box_rot_d(ox_u, oy_u, gz_u + 8.1, 1.6, 0.12, 0.13, rot_u + math.pi / 2,
                        "trim_arch", "wood_deck", 1)
+            if len(pole_tops) % 5 == 0:
+                _box_rot_d(ox_u + nx_u * 0.5, oy_u + ny_u * 0.5, gz_u + 7.2, 0.7, 0.7, 1.15,
+                           rot_u, "trim_roads", "asphalt_plain", M_DARK)
             pole_tops.append(((ox_u, oy_u, gz_u + 9.35),
                               (ox_u + nx_u * 0.95, oy_u + ny_u * 0.95, gz_u + 9.05),
                               (ox_u - nx_u * 0.95, oy_u - ny_u * 0.95, gz_u + 9.05),
@@ -4380,7 +4393,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         _s += 48.0
     # Manual pole just SE of the 16060 AL-2 pano (SV south view foreground
     # pole at ~15 m) — the 48 m arc spacing phase misses it.
-    _mpx, _mpy = 2083.0, -2616.0
+    _mpx, _mpy = 2070.0, -2614.0
     _mgz = sampler.sample(_mpx, _mpy) - 0.2
     _box_rot_d(_mpx, _mpy, _mgz, 0.36, 0.36, 9.5, 0.0, "trim_arch", "wood_deck", 1)
     _box_rot_d(_mpx, _mpy, _mgz + 8.9, 0.13, 2.4, 0.15, 0.0, "trim_arch", "wood_deck", 1)
@@ -4425,12 +4438,46 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                        "trim_roads", "asphalt_plain", sign_idx)
 
     # --- Route shield + speed limit signs (SV yaw110: 207/72 shields ahead) ---
-    for (sx_s, sy_s, tile_s, bh) in [(2114.0, -2578.0, "us72_shield", 2.7),
-                                     (2121.0, -2578.0, "speed_limit", 2.5)]:
+    for (sx_s, sy_s, tile_s, bh) in [(2114.0, -2578.0, "us72_shield", 3.1),
+                                     (2121.5, -2578.0, "speed_limit", 2.9),
+                                     (2262.0, -2662.0, "us72_shield", 3.1),
+                                     (2269.5, -2662.0, "speed_limit", 2.9)]:
         gz_s2 = sampler.sample(sx_s, sy_s)
         _box_rot_d(sx_s, sy_s, gz_s2, 0.08, 0.08, bh, 0.0, "trim_arch", "concrete_wall", 1)
-        _box_rot_d(sx_s, sy_s, gz_s2 + bh - 0.45, 0.06, 0.85, 0.85, 0.0,
+        _box_rot_d(sx_s, sy_s, gz_s2 + bh - 0.58, 0.06, 1.15, 1.15, 0.0,
                    "trim_signs", tile_s, 2)
+
+    # --- Parking stall paint (aligned with the car rows below) ---
+    def _stall_lines(x0, x1, y0, y1, step):
+        _n = int((x1 - x0) // step)
+        for _k in range(_n + 1):
+            _lx = x0 + _k * step
+            _base = len(detail.verts)
+            for _t in (0.0, 0.33, 0.66, 1.0):
+                _yy = y0 + (y1 - y0) * _t
+                detail.verts.append((_lx - 0.09, _yy, sampler.sample(_lx, _yy) + 0.10))
+                detail.verts.append((_lx + 0.09, _yy, sampler.sample(_lx, _yy) + 0.10))
+            for _i in range(3):
+                _a = _base + _i * 2
+                detail.faces.append((_a, _a + 1, _a + 3, _a + 2))
+                detail.uvs.append([(0.0, 0.0)] * 4)
+                detail.mat_indices.append(M_LINEU)
+
+    _stall_lines(2066.0, 2126.0, -2568.0, -2546.0, 5.4)
+    _stall_lines(2092.0, 2142.0, -2676.0, -2656.0, 5.4)
+
+    # Turn-arrow pavement marking west of the pano (SV yaw270).
+    _arrow_pts = [(2015.0, -2562.65), (2000.0, -2562.65), (2000.0, -2564.3),
+                  (1992.0, -2563.1), (2000.0, -2560.1), (2000.0, -2561.75),
+                  (2015.0, -2561.75)]
+    _ab = len(detail.verts)
+    for _ax, _ay in _arrow_pts:
+        detail.verts.append((_ax, _ay, sampler.sample(_ax, _ay) + 0.12))
+    for _af in ((_ab, _ab + 6, _ab + 5, _ab + 1), (_ab + 1, _ab + 3, _ab + 2),
+                (_ab + 1, _ab + 4, _ab + 3)):
+        detail.faces.append(_af)
+        detail.uvs.append([(0.0, 0.0)] * len(_af))
+        detail.mat_indices.append(M_LINEU)
 
     mesh_buffer_to_object("LotUS72_Details", detail, materials, col)
     # --- Parked cars in the downtown lots (SV 360: lots are full) ---
@@ -4459,19 +4506,16 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _CAR_COLORS = [(0.82, 0.82, 0.80), (0.30, 0.31, 0.33), (0.05, 0.05, 0.06),
                    (0.16, 0.03, 0.025), (0.02, 0.03, 0.07), (0.58, 0.59, 0.61)]
     _car_files = ["sedan.glb", "truck.glb", "suv.glb"]
-    # Foodland/strip north lot rows (heading 180 = facing south to the road).
-    for _ci, _cx in enumerate(range(2068, 2150, 12)):
-        _us72_car(_car_files[_ci % 3], f"Strip{_ci}", float(_cx), -2552.0, 180.0,
+    # Parked cars aligned to stall centers (5.4 m stalls; lines above).
+    for _ci in range(11):
+        _us72_car(_car_files[_ci % 3], f"Strip{_ci}", 2068.7 + 5.4 * _ci, -2556.0, 180.0,
                   _CAR_COLORS[_ci % 6])
-    for _ci, _cx in enumerate(range(2060, 2096, 12)):
-        _us72_car(_car_files[(_ci + 1) % 3], f"StripB{_ci}", float(_cx), -2566.0, 180.0,
+    for _ci in range(6):
+        _us72_car(_car_files[(_ci + 1) % 3], f"StripB{_ci}", 2071.4 + 5.4 * _ci, -2544.0, 0.0,
                   _CAR_COLORS[(_ci + 3) % 6])
-    for _ci, _cx in enumerate(range(2090, 2126, 12)):
-        _us72_car(_car_files[(_ci + 2) % 3], f"StripC{_ci}", float(_cx), -2540.0, 180.0,
-                  _CAR_COLORS[(_ci + 1) % 6])
     # Market lot (heading 0 = facing north to the road).
-    for _ci, _cx in enumerate(range(2095, 2145, 13)):
-        _us72_car(_car_files[_ci % 3], f"Market{_ci}", float(_cx), -2662.0, 0.0,
+    for _ci in range(9):
+        _us72_car(_car_files[_ci % 3], f"Market{_ci}", 2094.7 + 5.4 * _ci, -2666.0, 0.0,
                   _CAR_COLORS[(_ci + 2) % 6])
     _us72_car("sedan.glb", "Grey1", 2055.0, -2620.0, 0.0, (0.16, 0.03, 0.025))
     _us72_car("truck.glb", "Grey2", 2070.0, -2620.0, 180.0, (0.82, 0.82, 0.80))
@@ -4514,9 +4558,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         tree_count += len(new_objs)
 
     for _ti, (_tx, _ty) in enumerate([
-            (2075.0, -2755.0), (2125.0, -2770.0), (2175.0, -2755.0), (2225.0, -2770.0),
+            (2075.0, -2755.0), (2125.0, -2770.0), (2148.0, -2785.0), (2225.0, -2770.0),
             (1960.0, -2465.0), (2050.0, -2460.0), (2140.0, -2460.0), (2230.0, -2465.0),
-            (2035.0, -2665.0), (2000.0, -2680.0), (2215.0, -2745.0), (2300.0, -2760.0),
+            (2062.0, -2790.0), (2190.0, -2788.0), (2215.0, -2745.0), (2300.0, -2760.0),
             (350.0, -2140.0), (520.0, -2060.0), (3550.0, -2960.0), (3750.0, -3020.0),
             (2020.0, -2560.0), (1980.0, -2575.0)]):
         _us72_tree("CommonTree_1.fbx" if _ti % 3 else "PineTree_1.fbx", f"T{_ti}",
@@ -4529,8 +4573,14 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     # Large trees in the north lot frontage (SV yaw0: big canopies in front
     # of the strip's west/center bays, occluding the facade).
     _us72_tree("CommonTree_1.fbx", "TFrontW", 1985.0, -2545.0, 6.8, 2.2)
-    _us72_tree("CommonTree_1.fbx", "TFrontM", 2045.0, -2550.0, 6.2, 4.0)
-    _us72_tree("CommonTree_1.fbx", "TFrontE", 2110.0, -2545.0, 6.5, 5.1)
+    # Dense backdrop treelines (critic round: continuous mature canopy
+    # behind the north strip and market row replaces isolated lot trees).
+    for _bi in range(11):
+        _us72_tree("CommonTree_1.fbx" if _bi % 3 else "PineTree_1.fbx", f"TBN{_bi}",
+                   1930.0 + 34.0 * _bi, -2448.0, 5.6 + (_bi % 3) * 0.4, _bi * 1.1)
+    for _bi in range(8):
+        _us72_tree("CommonTree_1.fbx", f"TBS{_bi}",
+                   2040.0 + 27.0 * _bi, -2795.0, 5.6 + (_bi % 3) * 0.4, _bi * 0.9)
 
     return {"buildings": built, "records": len(records), "poles": len(pole_tops),
             "cars": car_count, "trees": tree_count}
