@@ -36,6 +36,14 @@ porch was on the wrong face — moved to the road-facing gable end
 match). 1205 shop/garage, N1 brick ranch, TL-south A red-shutter front-gable
 all confirmed against their panos.
 
+Free-asset pass (user-approved cartoonish-but-accurate): Kenney Car Kit 3.1
+(CC0 GLB sedan/SUV/truck, bodies recolored to accurate solid colors) and
+Quaternius Ultimate Nature Pack (CC0 FBX CommonTree/PineTree) from OpenGameArt
+direct zips, extracted to assets/imported/ and placed by
+`build_stage_imported_assets` (5 cars at documented Street View spots incl.
+N1 black truck and the 779 carport sedan; 9 trees at 1295/TL-south/north).
+Poly Haven scanned trees rejected (60-950 MB geometry).
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives

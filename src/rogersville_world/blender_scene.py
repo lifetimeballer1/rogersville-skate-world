@@ -2890,8 +2890,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         _qx, _qy = _rp(779.1, -884.1, math.radians(-93.8), _clx, -(26.3 / 2 + 4.6))
         _box_rot(_qx, _qy, _c779, 0.16, 0.16, 2.55, math.radians(-93.8), "trim_arch", "siding_white", M_WHITE)
     _vcx, _vcy = _rp(779.1, -884.1, math.radians(-93.8), -3.0, -(26.3 / 2 + 2.6))
-    _box_rot(_vcx, _vcy, _c779 + 0.75, 4.4, 1.8, 0.9, math.radians(-93.8), "trim_roads", "asphalt_plain", M_BLACK)
-    _box_rot(_vcx, _vcy, _c779 + 1.35, 2.2, 1.6, 0.65, math.radians(-93.8), "trim_arch", "window_residential", M_GLASS)
+    # (parked sedan placed by build_stage_imported_assets)
     _drive_path([(780.7, -858.6), (780.0, -869.5)], width=4.2, first_w=6.0)
     _mailbox(779.2, -857.1)
 
@@ -3057,6 +3056,111 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         "tlrem_shrubs": len(shrub_pts),
         "tlrem_houses": 23,
         }
+
+def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
+    """Place free CC0 assets (Kenney cars, Quaternius trees) from assets/imported/.
+
+    Kenney Car Kit 3.1 (CC0, via OpenGameArt) GLB vehicles are built from
+    separate body/wheel meshes around the origin: they are re-parented under
+    a placement empty and scaled to real vehicle size (forward = local -Y).
+    Quaternius Ultimate Nature Pack (CC0) FBX trees are single meshes,
+    duplicated as linked copies at real-world heights. Idempotent via the
+    Imp_* object prefix (previous placements are removed first).
+    """
+    cols = ensure_collections()
+    col = cols["02_Skate_Core_Landmarks"]
+    _, _, sampler = _load_project_data(project_root)
+    asset_dir = project_root / "assets" / "imported"
+
+    # Remove previous placements (roots named Imp_*, plus their children).
+    def _remove_imp(obj) -> None:
+        for child in list(obj.children):
+            _remove_imp(child)
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("Imp_") and obj.parent is None:
+            _remove_imp(obj)
+
+    placed_cars = 0
+    placed_trees = 0
+
+    def _import_car(filename: str, tag: str, px: float, py: float, heading_xy: tuple[float, float],
+                    scale_xyz: tuple[float, float, float], body_rgb: tuple[float, float, float]) -> None:
+        nonlocal placed_cars
+        before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.gltf(filepath=str(asset_dir / filename))
+        new_objs = [o for o in bpy.data.objects if o.name not in before]
+        root = bpy.data.objects.new(f"Imp_Car_{tag}", None)
+        col.objects.link(root)
+        # Recolor the body shell to an accurate solid color (Kenney defaults
+        # are toy-bright, e.g. a pink truck); wheels keep their colormap.
+        body_mat = bpy.data.materials.new(f"Mat_Imp_{tag}")
+        body_mat.use_nodes = True
+        bsdf = body_mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (*body_rgb, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.45
+        for o in new_objs:
+            if o.type == "MESH" and o.name.lower().startswith("body"):
+                o.data.materials.clear()
+                o.data.materials.append(body_mat)
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            col.objects.link(o)
+            o.parent = root
+            o.matrix_parent_inverse = root.matrix_world.inverted()
+        hx, hy = heading_xy
+        root.rotation_euler = (0.0, 0.0, math.atan2(hx, -hy))
+        root.scale = scale_xyz
+        root.location = (px, py, sampler.sample(px, py) + 0.02)
+        placed_cars += 1
+
+    def _place_tree(filename: str, tag: str, px: float, py: float, scale: float, rot_z: float) -> None:
+        nonlocal placed_trees
+        before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.fbx(filepath=str(asset_dir / filename))
+        new_objs = [o for o in bpy.data.objects if o.name not in before]
+        for o in new_objs:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            col.objects.link(o)
+            o.name = f"Imp_Tree_{tag}"
+            o.scale = (scale, scale, scale)
+            o.rotation_euler = (0.0, 0.0, rot_z)
+            o.location = (px, py, sampler.sample(px, py) - 0.05)
+        placed_trees += len(new_objs)
+
+    # --- Cars (Kenney; forward local -Y, scaled to ~4.5 m) ---
+    # Black/truck by the N1 brick ranch (Street View C: dark truck east of house).
+    _import_car("truck.glb", "N1", 26.0, -578.0, (0.0, -1.0), (1.35, 1.6, 1.5), (0.03, 0.03, 0.035))
+    # Sedan inside the 779 carport, facing west out of the carport.
+    _a779 = math.radians(-93.8)
+    _cx779 = 779.1 + (-3.0) * math.cos(_a779) - (-(26.3 / 2 + 2.6)) * math.sin(_a779)
+    _cy779 = -884.1 + (-3.0) * math.sin(_a779) + (-(26.3 / 2 + 2.6)) * math.cos(_a779)
+    _import_car("sedan.glb", "Carport779", _cx779, _cy779, (math.sin(_a779), -math.cos(_a779)),
+                (1.35, 1.8, 1.55), (0.32, 0.34, 0.37))
+    # SUV on the 1205 drive (Street View A vehicles by the carport).
+    _import_car("suv.glb", "Lot1205", 112.0, -664.0, (0.5, -0.85), (1.35, 1.8, 1.55), (0.08, 0.10, 0.14))
+    # Truck by TL-south E shed D (visible in the E Street View background).
+    _import_car("truck.glb", "SouthE", 547.0, -826.0, (0.1, -1.0), (1.35, 1.6, 1.5), (0.05, 0.05, 0.055))
+    # SUV in front of the big complex (-42, -539).
+    _import_car("suv-luxury.glb", "Big", -18.0, -556.0, (0.2, -1.0), (1.35, 1.8, 1.55), (0.12, 0.12, 0.13))
+
+    # --- Trees (Quaternius; base heights ~2.5-2.7 -> scale to 11-14 m) ---
+    _place_tree("PineTree_1.fbx", "SouthA1", 706.0, -762.0, 5.0, 0.7)
+    _place_tree("PineTree_1.fbx", "SouthA2", 698.0, -778.0, 4.4, 2.9)
+    _place_tree("PineTree_1.fbx", "Lot1295", 36.0, -596.0, 5.2, 1.4)
+    _place_tree("PineTree_1.fbx", "North1", -62.0, 1222.0, 4.6, 0.3)
+    _place_tree("PineTree_1.fbx", "North2", -68.0, 1548.0, 4.8, 2.2)
+    _place_tree("CommonTree_1.fbx", "Lot1205", 132.0, -718.0, 4.6, 1.1)
+    _place_tree("CommonTree_1.fbx", "SouthC", 614.0, -750.0, 4.4, 3.6)
+    _place_tree("CommonTree_1.fbx", "Big", -68.0, -518.0, 4.8, 0.9)
+    _place_tree("CommonTree_1.fbx", "North1b", 68.0, 718.0, 4.2, 2.4)
+
+    # Trees/cars are linked duplicates only where imported once per placement;
+    # each _place_tree/_import_car above imports a fresh copy (few placements).
+    return {"imp_cars": placed_cars, "imp_trees": placed_trees}
+
 
 def purge_orphan_data() -> int:
     """Remove zero-user materials/images/meshes (e.g. leftover tree-asset materials).
