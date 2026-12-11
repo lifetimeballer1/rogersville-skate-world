@@ -54,6 +54,14 @@ pasture fences along the open-field middle section (426 posts, gaps at
 drives), culvert pipes under every modeled drive entrance (38), and green
 street-name signs at the Lee St and Coleman Dr junctions.
 
+Drive-through comparison pass (driver-height renders vs Street View at
+matched spots): tree templates swapped to Quaternius CommonTree/PineTree
+geometry (decimated to ~35% — GLB 89 MB -> 64 MB), white edge stripes removed
+from the rural double-yellow atlas tile (stale packed-texture reload fixed),
+gravel darkened to a realistic grey-brown, ditch strips narrowed, field
+patches rebuilt as terrain-conforming grids, pole crossarms rotated across
+the road. All 26 mailboxes re-audited clean at the shoulder.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives

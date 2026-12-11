@@ -104,7 +104,7 @@ def _draw_trim_roads() -> bytes:
     c = _Canvas(512, 512, (56, 58, 62, 255))
     asphalt = (54, 57, 62, 255)
     asphalt_dark = (46, 49, 54, 255)
-    yellow = (232, 186, 44, 255)
+    yellow = (205, 164, 58, 255)
     white = (232, 234, 236, 255)
     concrete = (182, 180, 174, 255)
     concrete_seam = (142, 140, 134, 255)
@@ -120,11 +120,9 @@ def _draw_trim_roads() -> bytes:
     for dx in range(16, 512, 64):
         c.fill_rect(dx, 93, dx + 32, 99, yellow)
 
-    # Double yellow + white edges (y=128..192)
-    c.fill_rect(0, 132, 512, 135, white)
+    # Double yellow, NO white edges (rural roads: Turner Lindsey has none)
     c.fill_rect(0, 155, 512, 158, yellow)
     c.fill_rect(0, 162, 512, 165, yellow)
-    c.fill_rect(0, 185, 512, 188, white)
 
     # White edge stripes (y=192..256)
     c.fill_rect(0, 196, 512, 200, white)
