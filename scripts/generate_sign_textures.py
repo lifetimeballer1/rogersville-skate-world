@@ -253,6 +253,30 @@ def main() -> None:
     _centered(d, 512, 96, "CHURCH ST", _font(F_BOLD, 104), (245, 245, 245), spacing=12)
     img.save(OUT / "street_sign_church.png")
 
+    # Street-name blades (Spring x Townview junction, SV spring pano) —
+    # same green board / white capitals pattern as Church St.
+    for _fname, _label in (("street_sign_spring.png", "SPRING ST"),
+                           ("street_sign_townview.png", "TOWNVIEW DR")):
+        img = Image.new("RGB", (1024, 192), (10, 52, 30))
+        d = ImageDraw.Draw(img)
+        _centered(d, 512, 96, _label, _font(F_BOLD, 104), (245, 245, 245), spacing=12)
+        img.save(OUT / _fname)
+
+    # Sports-complex entrance board (Wheeler/Ala-207 east fields, SV
+    # wheeler207 yaw180 left) — dark board, white capitals, 2 round logos.
+    img = Image.new("RGB", (1536, 288), (24, 26, 30))
+    d = ImageDraw.Draw(img)
+    d.rectangle([10, 10, 1526, 278], outline=(245, 245, 245), width=6)
+    _centered(d, 768, 118, "ROGERSVILLE SPORTS COMPLEX", _font(F_BOLD, 74),
+              (245, 245, 245), spacing=4)
+    _centered(d, 768, 208, "BALLFIELDS  •  COURTS", _font(F_BODY, 44),
+              (190, 198, 210), spacing=8)
+    for _lx in (120, 1416):
+        d.ellipse([_lx - 62, 82, _lx + 62, 206], fill=(196, 38, 32),
+                  outline=(245, 245, 245), width=6)
+        _centered(d, _lx, 144, "R", _font(F_BOLD, 84), (245, 245, 245))
+    img.save(OUT / "sports_sign.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 

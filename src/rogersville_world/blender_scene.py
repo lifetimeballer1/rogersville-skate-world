@@ -5205,7 +5205,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_BC_RED = len(materials); materials.append(_bc_red)
     M_BC_BLUE = len(materials); materials.append(_bc_blue)
     _bc_sign_idx: dict[str, int] = {}
-    for _sn in ("firstnational", "street_sign_church"):
+    for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
+                "street_sign_townview", "sports_sign"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             _bc_sign_idx[_sn] = len(materials)
@@ -5431,6 +5432,188 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _box_rot2(2718.0, -2406.0, _lz + 2.3, 4.9, 13.0, 0.16, 0.0, "trim_arch", "roof_shingle", 1)
     _bc_n[0] += 2
 
+    # --- Spring x Townview + Wheeler/Ala-207 SV loop (SV panos
+    # rYA6TGyXkYa764iCmh2Ywg / x0yfwtBaooFohFG5eZYpkA; baselines
+    # bl_spring_yaw* / bl_wheeler207_yaw*): signpost + paired poles +
+    # trash bin + W chain-link (Spring); sports-field fence/floodlights/
+    # entrance sign + NE green roof + W gravel drive/mailbox (Wheeler).
+    # Additive detail only; road-surface items raycast-placed.
+    _sv_n = [0]
+    _sv_green = _make_solid_material("Mat_Downtown_RoofGreen", (0.16, 0.32, 0.20, 1.0), 0.55)
+    M_SV_GREEN = len(materials); materials.append(_sv_green)
+    _sv_gravel = _make_solid_material("Mat_Downtown_Gravel", (0.72, 0.68, 0.60, 1.0), 0.95)
+    M_SV_GRAVEL = len(materials); materials.append(_sv_gravel)
+    _sv_wood = _make_solid_material("Mat_Downtown_PoleWood", (0.32, 0.24, 0.16, 1.0), 0.9)
+    M_SV_WOOD = len(materials); materials.append(_sv_wood)
+
+    def _sv_top_z(x_, y_, fallback_off=0.35):
+        try:
+            _dg = bpy.context.evaluated_depsgraph_get()
+            _hit, _loc, _n, _i, _o, _m = bpy.context.scene.ray_cast(
+                _dg, (x_, y_, 200.0), (0.0, 0.0, -1.0))
+            if _hit:
+                return _loc.z
+        except Exception:
+            pass
+        return sampler.sample(x_, y_) + fallback_off
+
+    def _sv_fence_run(x1_, y1_, x2_, y2_, height_=1.8):
+        _dx, _dy = x2_ - x1_, y2_ - y1_
+        _ln = math.hypot(_dx, _dy) or 1.0
+        _ux, _uy = _dx / _ln, _dy / _ln
+        _ang = math.atan2(_dy, _dx)
+        _d = 0.0
+        while _d <= _ln + 0.01:
+            _x, _y = x1_ + _ux * _d, y1_ + _uy * _d
+            _box_rot2(_x, _y, sampler.sample(_x, _y), 0.11, 0.11, height_,
+                      _ang, "trim_roads", "asphalt_plain", 3)
+            _sv_n[0] += 1
+            _d += 3.0
+        _d = 0.0
+        while _d < _ln:
+            _seg = min(6.0, _ln - _d)
+            _mx, _my = x1_ + _ux * (_d + _seg / 2), y1_ + _uy * (_d + _seg / 2)
+            _mgz = sampler.sample(_mx, _my)
+            for _rz in (height_ * 0.5, height_ - 0.12):
+                _box_rot2(_mx, _my, _mgz + _rz, _seg, 0.05, 0.06, _ang,
+                          "trim_roads", "asphalt_plain", 3)
+                _sv_n[0] += 1
+            _d += _seg
+
+    # Spring signpost (NE corner, in yaw0 right edge): post + blades
+    # extending E (Townview) and S (Spring) from the post.
+    _spx, _spy = 2471.0, -2927.0
+    _spgz = sampler.sample(_spx, _spy) - 0.05
+    _box_rot2(_spx, _spy, _spgz, 0.09, 0.09, 2.9, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _sv_n[0] += 1
+    if "street_sign_townview" in _bc_sign_idx:
+        _bc_textured_box(_spx + 0.75, _spy, _spgz + 2.3, 1.7, 0.06, 0.42, "-y",
+                         _bc_sign_idx["street_sign_townview"])
+        _bc_textured_box(_spx + 0.75, _spy - 0.08, _spgz + 2.3, 1.7, 0.06, 0.42, "+y",
+                         _bc_sign_idx["street_sign_townview"])
+        _sv_n[0] += 2
+    if "street_sign_spring" in _bc_sign_idx:
+        _bc_textured_box(_spx, _spy - 0.65, _spgz + 2.75, 0.06, 1.5, 0.4, "-x",
+                         _bc_sign_idx["street_sign_spring"])
+        _bc_textured_box(_spx + 0.08, _spy - 0.65, _spgz + 2.75, 0.06, 1.5, 0.4, "+x",
+                         _bc_sign_idx["street_sign_spring"])
+        _sv_n[0] += 2
+    # Spring paired utility poles S of junction (SV yaw180 foreground;
+    # baseline showed no pole here, so both poles of the pair are new,
+    # 1.2 m apart E-W, crossarms at top).
+    for _pi, _px3 in enumerate((2466.5, 2467.7)):
+        _py3 = -2958.0
+        _pgz = sampler.sample(_px3, _py3) - 0.05
+        _box_rot2(_px3, _py3, _pgz, 0.28, 0.28, 9.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_px3, _py3, _pgz + 8.33, 1.8, 0.12, 0.14, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_px3, _py3, _pgz + 7.74, 1.4, 0.1, 0.12, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _sv_n[0] += 3
+    # Spring trash bin at W brick-ranch drive mouth (SV yaw270 foreground).
+    _tbx, _tby = 2445.0, -2938.0
+    _tbgz = sampler.sample(_tbx, _tby) - 0.05
+    _box_rot2(_tbx, _tby, _tbgz, 0.62, 0.72, 1.15, 0.35,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _box_rot2(_tbx, _tby, _tbgz + 1.15, 0.68, 0.78, 0.09, 0.35,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _sv_n[0] += 2
+    # Spring chain-link segment W (SV yaw270 left-centre, in front of the
+    # low metal outbuilding SW): 30 m E-W run, posts + 2 rails.
+    _sv_fence_run(2395.0, -2970.0, 2425.0, -2970.0, 1.7)
+    # Spring E pine stand (SV yaw90 right): 5 cypress copies SE of the
+    # junction. Standalone copies with visibility restored (tree_jobs
+    # copies inherit hide_render from the preserved prototypes).
+    _sv_proto = bpy.data.objects.get("dark_cypress")
+    if _sv_proto is not None and _sv_proto.type == "MESH":
+        for _pi2, (_px4, _py4, _pr4) in enumerate((
+                (2500.0, -2962.0, 0.5), (2512.0, -2976.0, 1.9),
+                (2526.0, -2964.0, 2.7), (2538.0, -2978.0, 0.9),
+                (2518.0, -2992.0, 1.4))):
+            _pdup = _sv_proto.copy()
+            _pdup.name = f"Downtown_SV_PineTree_{_pi2 + 1}"
+            col.objects.link(_pdup)
+            _pdup.hide_render = False
+            _pdup.hide_viewport = False
+            _pdup.location = (_px4, _py4, sampler.sample(_px4, _py4) - 0.1)
+            _pdup.rotation_euler = (0.0, 0.0, _pr4)
+            _pdup.scale = (1.5, 1.5, 3.4)
+            _sv_n[0] += 1
+
+    # Wheeler sports-field chain-link perimeter (E side): frame only
+    # (posts + rails, no mesh panels), rect refined to x2335..2510 /
+    # y-1240..-1050 from baseline yaw90/180 + OSM sheds inside E edge.
+    _sv_fence_run(2335.0, -1240.0, 2510.0, -1240.0)
+    _sv_fence_run(2510.0, -1240.0, 2510.0, -1050.0)
+    _sv_fence_run(2510.0, -1050.0, 2335.0, -1050.0)
+    _sv_fence_run(2335.0, -1050.0, 2335.0, -1240.0)
+    # Floodlight poles inside the field (7 m poles + head banks).
+    for _fi, (_flx, _fly) in enumerate(((2420.0, -1120.0), (2470.0, -1200.0))):
+        _fgz2 = sampler.sample(_flx, _fly)
+        _box_rot2(_flx, _fly, _fgz2, 0.22, 0.22, 7.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_flx, _fly, _fgz2 + 6.6, 0.3, 1.9, 0.95, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        for _fj in (-0.6, 0.0, 0.6):
+            _box_rot2(_flx - 0.18, _fly + _fj, _fgz2 + 6.8, 0.06, 0.42, 0.6, 0.0,
+                      "trim_roads", "asphalt_plain", M_BC_WHITE)
+        _sv_n[0] += 5
+    # Sports entrance sign (SV yaw180 left): 2 posts + textured board
+    # facing N/S at the field SW entrance.
+    _esx, _esy = 2342.0, -1244.0
+    for _ex2 in (_esx - 2.8, _esx + 2.8):
+        _egz = sampler.sample(_ex2, _esy)
+        _box_rot2(_ex2, _esy, _egz, 0.14, 0.14, 3.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _sv_n[0] += 1
+    if "sports_sign" in _bc_sign_idx:
+        _egz0 = sampler.sample(_esx, _esy)
+        _bc_textured_box(_esx, _esy - 0.08, _egz0 + 2.55, 6.2, 0.14, 1.15, "-y",
+                         _bc_sign_idx["sports_sign"])
+        _bc_textured_box(_esx, _esy + 0.08, _egz0 + 2.55, 6.2, 0.14, 1.15, "+y",
+                         _bc_sign_idx["sports_sign"])
+        _sv_n[0] += 2
+    # NE white house (OSM 648220689, centroid 2304,-1142): baseline roof
+    # is dark grey -> additive green metal gable overlay on its footprint.
+    for _b in osm["buildings"]:
+        if str(_b.get("id")) == "648220689":
+            _pts_h = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+            _hcx, _hcy, _hsx, _hsy, _hang = _footprint_box_params(_pts_h)
+            _hz0 = sampler.sample(_hcx, _hcy) - 0.15
+            _tmp_h = MeshBuffer()
+            _add_gable_roof(_tmp_h, 0.0, 0.0, 3.35, _hsx + 0.9, _hsy + 0.9,
+                            min(2.6, min(_hsx, _hsy) * 0.25) + 0.35,
+                            "trim_arch", "roof_metal", M_SV_GREEN,
+                            gable_mat_idx=1, gable_tile_id="siding_white")
+            _append_transformed(detail, _tmp_h, (_hcx, _hcy, _hz0), _hang)
+            _sv_n[0] += 1
+            break
+    # W gravel drive (SV yaw270 centre): pale strip westward from Ala-207,
+    # raycast-placed on the road-ribbon top.
+    _grx, _gry = 2245.0, -1180.0
+    _grz = _sv_top_z(2248.0, -1180.0, 0.3)
+    _box_rot2(_grx, _gry, _grz + 0.02, 32.0, 4.2, 0.09, 0.0,
+              "trim_roads", "asphalt_plain", M_SV_GRAVEL)
+    _sv_n[0] += 1
+    # Tilted mailbox at the gravel-drive mouth (SV yaw270 left foreground).
+    _mbx, _mby = 2260.0, -1192.0
+    _mbgz = sampler.sample(_mbx, _mby) - 0.05
+    _box_rot2(_mbx, _mby, _mbgz, 0.09, 0.09, 1.1, math.radians(8),
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    bpy.ops.mesh.primitive_cube_add(location=(_mbx, _mby, _mbgz + 1.18))
+    _mbo = bpy.context.active_object
+    _mbo.name = "Downtown_SV_Mailbox"
+    _mbo.scale = (0.55, 0.26, 0.26)
+    _mbo.rotation_mode = "ZYX"
+    _mbo.rotation_euler = (0.0, math.radians(10), math.radians(-14))
+    _mbo.data.materials.append(_bc_black)
+    for _c in list(_mbo.users_collection):
+        _c.objects.unlink(_mbo)
+    col.objects.link(_mbo)
+    _sv_n[0] += 2
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -5506,7 +5689,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
-    return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0]}
+    return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
+            "spring_wheeler_props": _sv_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
