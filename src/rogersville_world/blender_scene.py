@@ -6158,6 +6158,185 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     col.objects.link(_aho)
     _lu_n[0] += 1
 
+    # --- College St x Cherry St SV loop (SV pano 3hXjntckPSxxJTg9j7X1eA
+    # at (3089.9,-1985.0); baselines bl_cherrycoll_yaw*): T-junction (Cherry
+    # dead-ends into College from the west). Baseline diffs: no DEAD END /
+    # stop signs, no NW chain-link yard or red pickup, no NE concrete pad,
+    # no College double-yellow, no SW twin poles; SE house Tier1 white +
+    # dark roof already matches SV so roof overlay skipped, garage annex
+    # missing. Additive detail only; road items raycast-placed.
+    _cc_n = [0]
+    _cc_red = _make_solid_material("Mat_Downtown_PickupRed", (0.42, 0.07, 0.07, 1.0), 0.5)
+    M_CC_RED = len(materials); materials.append(_cc_red)
+    _cc_sign_idx = None
+    _cc_sign_sp = project_root / "assets" / "textures" / "signs" / "deadend_sign.png"
+    if _cc_sign_sp.exists():
+        _cc_sign_idx = len(materials)
+        materials.append(_make_image_material("Mat_Sign_deadend_sign", _cc_sign_sp, 0.55))
+
+    # DEAD END diamond at the NW corner verge (3080,-1980), inside the
+    # yard fence corner. NOTE: SV yaw270 (looking west from the pano)
+    # reads the sign front, so the textured face points EAST (+x toward
+    # the junction pano); a west-facing board would show only its back.
+    _dex, _dey = 3080.0, -1980.0
+    _degz = sampler.sample(_dex, _dey) - 0.05
+    _box_rot2(_dex, _dey, _degz, 0.08, 0.08, 2.1, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _cc_n[0] += 1
+    if _cc_sign_idx is not None:
+        _der = 0.63  # half-diagonal of the 0.9x0.9 diamond board
+        _decx, _decz = _dex, _degz + 1.78
+        _def = [(_decx + 0.035, _dey, _decz + _der), (_decx + 0.035, _dey - _der, _decz),
+                (_decx + 0.035, _dey, _decz - _der), (_decx + 0.035, _dey + _der, _decz)]
+        _deb = [(x_ - 0.07, y_, z_) for (x_, y_, z_) in _def]
+        _de_base = len(detail.verts)
+        detail.verts.extend(_def + _deb)
+        _de_uv_f = [(0.5, 1.0), (0.0, 0.5), (0.5, 0.0), (1.0, 0.5)]
+        detail.faces.append(tuple(_de_base + i for i in (0, 1, 2, 3)))  # +x front
+        detail.uvs.append(_de_uv_f)
+        detail.mat_indices.append(_cc_sign_idx)
+        detail.faces.append(tuple(_de_base + 4 + i for i in (0, 3, 2, 1)))  # -x back
+        detail.uvs.append([(0.0, 0.0)] * 4)
+        detail.mat_indices.append(M_BC_BLACK)
+        for _ei in range(4):  # thin edges, grey-black
+            _ej = (_ei + 1) % 4
+            detail.faces.append((_de_base + _ei, _de_base + _ej,
+                                 _de_base + 4 + _ej, _de_base + 4 + _ei))
+            detail.uvs.append([(0.0, 0.0)] * 4)
+            detail.mat_indices.append(M_BC_BLACK)
+        _cc_n[0] += 6
+    else:  # fallback: plain yellow board facing east
+        _box_rot2(_dex, _dey, _degz + 1.35, 0.06, 0.9, 0.9, 0.0,
+                  "trim_roads", "asphalt_plain", M_CV_YELLOW)
+        _cc_n[0] += 1
+
+    # STOP sign on the Cherry south verge west of the junction
+    # (3076,-1994; refined from the prescribed SW-corner spot so it sits
+    # ~31 deg south of the west axis in yaw270 like SV, instead of
+    # cropping out): red face west (-x, to Cherry traffic heading east
+    # to College), grey back east to the pano (SV yaw270 shows it).
+    _ssx, _ssy = 3076.0, -1994.0
+    _ssgz = sampler.sample(_ssx, _ssy)
+    _box_rot2(_ssx, _ssy, _ssgz, 0.08, 0.08, 2.7, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _cc_n[0] += 1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.42, depth=0.06,
+                                        location=(_ssx, _ssy, _ssgz + 2.15))
+    _sto4 = bpy.context.active_object
+    _sto4.name = "Downtown_CC_StopSign"
+    _sto4.rotation_euler = (0.0, -math.pi / 2, 0.0)  # local +z cap faces -x (west)
+    _sto4.data.materials.append(_stop_grey)
+    _stop_sp4 = project_root / "assets" / "textures" / "signs" / "stop_sign.png"
+    if _stop_sp4.exists():
+        _sto4.data.materials.append(_make_image_material("Mat_Sign_stop_sign", _stop_sp4, 0.55))
+        for _spoly in _sto4.data.polygons:
+            if _spoly.normal.z > 0.9:  # local +z cap faces -x after Ry-90
+                _spoly.material_index = 1
+    for _c in list(_sto4.users_collection):
+        _c.objects.unlink(_sto4)
+    col.objects.link(_sto4)
+    _cc_n[0] += 1
+
+    # NW house chain-link yard (OSM 647459196 x3063-3072 / y-1979..-1958):
+    # fence rect refined to x3057..3083 / y-1982..-1952 (south run on the
+    # Cherry north verge, east run on the College west verge), frame only
+    # (posts + 2 rails, sports-fence pattern).
+    _sv_fence_run(3057.0, -1952.0, 3083.0, -1952.0, 1.45)
+    _sv_fence_run(3083.0, -1952.0, 3083.0, -1982.0, 1.45)
+    _sv_fence_run(3083.0, -1982.0, 3057.0, -1982.0, 1.45)
+    _sv_fence_run(3057.0, -1982.0, 3057.0, -1952.0, 1.45)
+    # Red pickup in the east yard strip (baseline had no vehicle there):
+    # merged body/cab boxes (dark red) + window band + 4 cylinder wheels,
+    # oriented N-S (cab north), crude but distant behind the fence.
+    _pux, _puy = 3077.0, -1968.0
+    _pugz = sampler.sample(_pux, _puy) - 0.05
+    _box_rot2(_pux, _puy, _pugz + 0.38, 1.8, 4.6, 0.68, 0.0,
+              "trim_roads", "asphalt_plain", M_CC_RED)
+    _box_rot2(_pux, _puy + 1.05, _pugz + 1.02, 1.68, 1.7, 0.72, 0.0,
+              "trim_roads", "asphalt_plain", M_CC_RED)
+    _box_rot2(_pux, _puy + 1.05, _pugz + 1.28, 1.72, 1.62, 0.3, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _cc_n[0] += 3
+    for _wi3, (_wox, _woy) in enumerate(((-0.82, -1.55), (0.82, -1.55),
+                                         (-0.82, 1.55), (0.82, 1.55))):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.38, depth=0.24,
+                                            location=(_pux + _wox, _puy + _woy, _pugz + 0.38))
+        _who = bpy.context.active_object
+        _who.name = f"Downtown_CC_PickupWheel_{_wi3}"
+        _who.rotation_euler = (0.0, math.pi / 2, 0.0)  # axle along x (vehicle N-S)
+        _who.data.materials.append(_bc_black)
+        for _c in list(_who.users_collection):
+            _c.objects.unlink(_who)
+        col.objects.link(_who)
+        _cc_n[0] += 1
+
+    # SE house garage annex (OSM 647459229 east edge x~3125): white box +
+    # white west door panel + dark roof slab, detached SE of the house
+    # at (3128,-2019) — south-east rather than due east so it clears the
+    # wide Tier1 house footprint from the pano (due-east spot at
+    # (3130,-2010) hid entirely behind the house in the first renders).
+    # (Tier1 house already white with dark roof per baseline -> no overlay.)
+    _gax, _gay = 3128.0, -2019.0
+    _gagz = sampler.sample(_gax, _gay) - 0.1
+    _box_rot2(_gax, _gay, _gagz, 6.0, 6.5, 3.1, 0.0,
+              "trim_arch", "siding_white", 1)
+    _box_rot2(_gax - 3.06, _gay, _gagz + 0.05, 0.12, 3.4, 2.3, 0.0,
+              "trim_arch", "siding_white", M_BC_WHITE)
+    _box_rot2(_gax, _gay, _gagz + 3.1, 6.8, 7.3, 0.18, 0.0,
+              "trim_arch", "roof_shingle", M_BC_ROOFDARK)
+    _cc_n[0] += 3
+
+    # NE vacant-lot concrete pad (SV yaw0 right foreground): thin slab,
+    # raycast-placed on the grass top at (3108,-1963), ~11x7.5 m (shifted
+    # west from the prescribed spot so it sits in the lens18 yaw0 frame
+    # instead of cropping at the right edge).
+    _pdx, _pdy = 3108.0, -1963.0
+    _box_rot2(_pdx, _pdy, _sv_top_z(_pdx, _pdy, 0.05) - 0.03, 11.0, 7.5, 0.09, 0.0,
+              "trim_roads", "sidewalk_concrete", 0)
+    _cc_n[0] += 1
+
+    # College St faded double-yellow: two strips offset +-0.18 m along
+    # the OSM College way (7778578 pts, y -2044..-1905 within the
+    # -2050..-1900 window), chunked <=12 m, raycast on the ribbon top
+    # like the Bank/Civitan loops. Cherry St: none (per SV).
+    _cc_way = [(3080.3, -2044.2), (3086.9, -2020.9), (3090.5, -1997.0),
+               (3091.5, -1984.9), (3093.0, -1970.1), (3093.5, -1942.9),
+               (3093.6, -1905.1), (3093.7, -1869.5)]
+    for _a4, _b4 in zip(_cc_way, _cc_way[1:]):
+        if _b4[1] < -2050.0 or _a4[1] > -1900.0:
+            continue
+        _ln4 = math.hypot(_b4[0] - _a4[0], _b4[1] - _a4[1])
+        _ang4 = math.atan2(_b4[1] - _a4[1], _b4[0] - _a4[0])
+        _px4, _py4 = -math.sin(_ang4), math.cos(_ang4)
+        _d4 = 0.0
+        while _d4 < _ln4 - 0.5:
+            _seg4 = min(12.0, _ln4 - _d4)
+            _mx4 = _a4[0] + math.cos(_ang4) * (_d4 + _seg4 / 2)
+            _my4 = _a4[1] + math.sin(_ang4) * (_d4 + _seg4 / 2)
+            for _off4 in (-0.18, 0.18):
+                _x4, _y4 = _mx4 + _px4 * _off4, _my4 + _py4 * _off4
+                _box_rot2(_x4, _y4, _sv_top_z(_x4, _y4, 0.35) + 0.02, _seg4, 0.13, 0.05, _ang4,
+                          "trim_roads", "asphalt_plain", M_CV_YELLOW)
+                _cc_n[0] += 1
+            _d4 += _seg4
+
+    # Twin utility poles at the SW corner (Cherry south verge at
+    # (3071..3072.6,-1999) — refined west of the prescribed spot to
+    # clear the existing College tree job at (3080.9,-2003.8) and to sit
+    # ~34 deg south of the west axis in yaw270 like SV, instead of
+    # cropping at the frame edge): paired poles 1.6 m apart E-W +
+    # crossarms. Sagging wires skipped (time-boxed).
+    for _px5 in (3071.0, 3072.6):
+        _py5 = -1999.0
+        _pgz5 = sampler.sample(_px5, _py5) - 0.1
+        _box_rot2(_px5, _py5, _pgz5, 0.3, 0.3, 9.5, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_px5, _py5, _pgz5 + 8.35, 1.9, 0.12, 0.14, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_px5, _py5, _pgz5 + 7.75, 1.5, 0.1, 0.12, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _cc_n[0] += 3
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -6241,6 +6420,10 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                                    (2682.0, -2358.0, 2.5, 1.7),
                                    (2543.0, -2539.0, 2.6, 0.6), (2553.0, -2547.0, 2.6, 2.4)):
         tree_jobs.append(("gothic_oak", _ox5, _oy5, _or5, (_os5, _os5, _os5 * 1.05)))
+    # College x Cherry NE vacant lot: explicit lone oak (SV yaw0 right;
+    # the generated College jobs put trees at (3099.8,-1987.8) /
+    # (3101.9,-1951.4), neither at the SV lone-tree spot in the lot).
+    tree_jobs.append(("gothic_oak", 3114.0, -1952.0, 1.3, (2.2, 2.2, 2.38)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
@@ -6259,7 +6442,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.scale = tscale
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
-            "lurleen_props": _lu_n[0]}
+            "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

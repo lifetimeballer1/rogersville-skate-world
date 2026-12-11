@@ -295,6 +295,20 @@ def main() -> None:
     _centered(d, 768, 278, "CHURCH", _font(F_BOLD, 104), (30, 30, 34), spacing=16)
     img.save(OUT / "church_sign.png")
 
+    # DEAD END warning diamond (College x Cherry NW corner, SV cherrycoll
+    # yaw270 readable from the junction pano) — yellow diamond inscribed
+    # in the square canvas (corners never sampled: the mesh is a diamond
+    # quad whose UVs sit at the inscribed-diamond points), black border,
+    # upright DEAD / END lines.
+    img = Image.new("RGB", (512, 512), (252, 209, 22))
+    d = ImageDraw.Draw(img)
+    _dia = [(256, 14), (498, 256), (256, 498), (14, 256)]
+    d.polygon(_dia, fill=(252, 209, 22))
+    d.line(_dia + [_dia[0]], fill=(16, 16, 18), width=14)
+    _centered(d, 256, 208, "DEAD", _font(F_BOLD, 92), (16, 16, 18), spacing=6)
+    _centered(d, 256, 308, "END", _font(F_BOLD, 92), (16, 16, 18), spacing=10)
+    img.save(OUT / "deadend_sign.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
