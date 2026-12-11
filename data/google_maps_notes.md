@@ -752,3 +752,11 @@ fixtures + pump display faces; signal heads enlarged; McDonald's
 dominant-axis front + red band verified from highway (W-pylon legible);
 Foodland pilasters; metal roofs lightened; dirt drives darkened.
 Critic round 10 scores were pre-fix renders for several items.
+
+User verdicts (2026-12-11, post round-12 fixes): Wheeler PASS ≥7,
+Shell/McD PASS ≥7, 16060 PASS ≥7 (holds with parody signs), TL688
+PASS ≥7, Lee/College PASS ≥7. All looped spots now user-passed
+(TL 1205-1295 ≥8 earlier). Critic remains advisory; user is arbiter.
+Midnight Manor integration live (art/rogersville/, drive-test scene
+verified SPAWN_OK/DRIVE_OK, welded GLB 70.8 MB, .scn 39.3 MB,
+export-excluded). User ride test in Midnight Manor pending.
