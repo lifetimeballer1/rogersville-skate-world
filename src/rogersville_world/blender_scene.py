@@ -8288,6 +8288,21 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
     _sw_tree("gothic_oak", -56.0, -1968.0, 2.9, (2.8, 2.8, 3.02), "SW_Oak4")
     _sw_tree("gothic_oak", -30.0, -1958.0, 0.5, (2.5, 2.5, 2.70), "SW_Oak5")
     _sw_tree("gothic_oak", 28.0, -1942.0, 1.8, (2.4, 2.4, 2.59), "SW_Oak6")
+    # SW water-band infill (render-slot follow-up: yaw270 WNW sightline
+    # still showed the Water_Wheeler_Lake plane; plant foliage BEFORE
+    # the water edge). RELOCATED 2026-12-11: python shoreline survey
+    # (sampler vs plane z=-32.1) showed the first planting at r110-214
+    # sat at sampler -33.9..-35.9 (trunks submerged) and the whole
+    # x-200..-60 / y-1980..-1860 grid is <=-34.2; dry bank >=-30.5
+    # exists only at r38-74 in bearings az230-270 (0-40 deg left of
+    # west; ground drops below -32.1 at r60 az270 .. r82 az230).
+    # Coords below are the greedy highest-sampler picks in that strip
+    # (all sampler >=-29.6, US-72 >=19 m, McLean >=12.4 m, buildings
+    # >=148 m, >=10 m from existing SWWestTerr centres).
+    _sw_tree("gothic_oak", -17.0, -1885.0, 0.9, (2.6, 2.6, 2.81), "WaterBand_Oak1")
+    _sw_tree("gothic_oak", -12.0, -1880.0, 2.2, (2.8, 2.8, 3.02), "WaterBand_Oak2")
+    _sw_tree("gothic_oak", -18.0, -1870.0, 1.4, (2.5, 2.5, 2.70), "WaterBand_Oak3")
+    _sw_tree("gothic_oak", -14.0, -1857.0, 2.8, (2.7, 2.7, 2.92), "WaterBand_Oak4")
 
     # --- SW kudzu embankment: rough foliage spheres trailing south-west
     # along the McLean west bank (SV yaw270/315 left foreground).
@@ -8307,6 +8322,24 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
         col.objects.link(_ko)
         _ko.hide_render = False
         _ko.hide_viewport = False
+
+    # --- SW water-band kudzu: 5 foliage spheres (r1.5-1.9) at the bank
+    # edge along the yaw270 sightline (see WaterBand oaks above for the
+    # python clearance/azimuth verification). ---
+    for _wi, (_wx2, _wy2, _wr2) in enumerate(((-8.0, -1872.0, 1.5), (-4.0, -1863.0, 1.7),
+                                             (-12.0, -1865.0, 1.9), (-7.0, -1855.0, 1.6),
+                                             (-8.0, -1846.0, 1.8))):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_wr2,
+                                             location=(_wx2, _wy2, sampler.sample(_wx2, _wy2) + _wr2 * 0.55))
+        _wo = bpy.context.active_object
+        _wo.name = f"SWWestTerr_WaterBand_Kudzu_{_wi + 1}"
+        _wo.scale = (1.15, 1.0, 0.75)
+        _wo.data.materials.append(materials[4])  # Mat_Foliage_Canopy
+        for _c in list(_wo.users_collection):
+            _c.objects.unlink(_wo)
+        col.objects.link(_wo)
+        _wo.hide_render = False
+        _wo.hide_viewport = False
 
     # --- South dirt spur: informal track east of McLean's first leg,
     # computed at build time from the McLean junction way (7781266:
@@ -8351,7 +8384,8 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
 
     mesh_buffer_to_object("SWWestTerr_Details", detail, materials, col)
     return {"trees": _sw_trees[0], "nw_oaks": 5, "ne_pines": 2, "se_trees": 3,
-            "sw_oaks": 6, "kudzu_spheres": 10, "spur_segments": _sw_spur_segs}
+            "sw_oaks": 10, "kudzu_spheres": 15, "waterband_oaks": 4,
+            "waterband_kudzu": 5, "spur_segments": _sw_spur_segs}
 
 
 # --- Lee St x US-72 west terminus / McLean Dr props (Phase 1: additive) ---
@@ -8793,6 +8827,12 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
     +0.05 before profile smoothing), so +0.42 may float or bury per
     segment — measure ribbon z per run in the render slot and retune
     (BVH-raycast follow-up pattern).
+    FOLLOW-UP (render slot 2026-12-11): BVH-measured pre-fix gaps
+    paint_bottom(sampler+0.42) - ribbon_z were +0.36..+0.71 m (Co.55
+    dashes s11..s179, Co.559 double-yellow/fog s50/s110) — all float
+    outside +/-0.06. Paint now follows the ribbon per segment like
+    SWWestRoads: BVH raycast down at each box centre, bottom =
+    hit_z + 0.015, fallback sampler+0.42 at junction overlaps.
 
     Junction bare: both runs start 8 m out from J/pano so no paint sits
     on the worn convergence; the west leg gets nothing (SV unmarked).
@@ -8817,6 +8857,45 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
         _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
         _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
 
+    # Per-segment ribbon following (SWWestRoads pattern, render-slot
+    # follow-up): BVH-raycast down onto stage-1 ribbons at each paint-box
+    # centre; bottom = hit + 0.015. Fallback sampler+0.42 (junction).
+    _ribbon_bvhs = []
+    try:
+        from mathutils import Vector as _Vec
+        from mathutils.bvhtree import BVHTree as _BVH
+        _dg = bpy.context.evaluated_depsgraph_get()
+        for _rn in ("Roads_Tier1_Core", "Roads_Tier2_Batch_0",
+                    "Roads_Tier2_Batch_1", "Roads_Tier2_Batch_2",
+                    "Roads_Tier2_Batch_3"):
+            _ro = bpy.data.objects.get(_rn)
+            if _ro is None or _ro.type != "MESH":
+                continue
+            try:
+                _rb = _BVH.FromObject(_ro, _dg)
+            except Exception:
+                _rb = _BVH.FromMesh(_ro.evaluated_get(_dg).to_mesh())
+            _ribbon_bvhs.append((_ro, _rb))
+    except Exception:
+        _ribbon_bvhs = []
+
+    def _paint_z(px, py):
+        if _ribbon_bvhs:
+            _ztop = sampler.sample(px, py) + 15.0
+            _best = None
+            for _ro, _rb in _ribbon_bvhs:
+                _inv = _ro.matrix_world.inverted()
+                _loc, _n, _i, _d = _rb.ray_cast(
+                    _inv @ _Vec((px, py, _ztop)),
+                    (_inv.to_3x3() @ _Vec((0.0, 0.0, -1.0))).normalized(), 60.0)
+                if _loc is not None:
+                    _wz = (_ro.matrix_world @ _loc).z
+                    if _best is None or _wz > _best:
+                        _best = _wz
+            if _best is not None:
+                return _best + 0.015
+        return sampler.sample(px, py) + 0.42
+
     M_YELLOW = len(materials)
     materials.append(_make_solid_material(
         "Mat_NECorr_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
@@ -8825,7 +8904,7 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
         "Mat_NECorr_LineWhite", (0.90, 0.90, 0.88, 1.0), 0.55))
 
     pano = (1945.9, 302.4)
-    _Z_OFF = 0.42  # paint-box bottom = sampler+0.42 (see Z NOTE)
+    # paint z: BVH ribbon-follow via _paint_z above (fallback sampler+0.42)
 
     def _road_lines(suffix):
         return [[latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
@@ -8891,7 +8970,7 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
                 mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
                 for off in offsets:
                     cx, cy = mx + px * off, my + py * off
-                    _box_rot2(cx, cy, sampler.sample(cx, cy) + _Z_OFF, seg + 0.25,
+                    _box_rot2(cx, cy, _paint_z(cx, cy), seg + 0.25,
                               width, 0.05, ang, "trim_roads", "asphalt_plain", mat_idx)
                     _counts[key] += 1
 
