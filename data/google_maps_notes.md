@@ -760,3 +760,10 @@ PASS ≥7, Lee/College PASS ≥7. All looped spots now user-passed
 Midnight Manor integration live (art/rogersville/, drive-test scene
 verified SPAWN_OK/DRIVE_OK, welded GLB 70.8 MB, .scn 39.3 MB,
 export-excluded). User ride test in Midnight Manor pending.
+
+User verdicts round 2 (2026-12-11, post round-3 fixes): Bank×Lee
+PASS ≥7, Church×College PASS ≥7, Spring×Townview PASS ≥7,
+Wheeler×207 PASS ≥7, Lurleen×US-72 PASS ≥7. Civitan loop sealed
+(eb84cf4), Lurleen loop sealed (779b6c9). Remaining scout spots:
+CherryColl (running), TurnerLane, Lamoray, TL bend, TL north,
+Romney/Adams W, SW residential, NE corridor.
