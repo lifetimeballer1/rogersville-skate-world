@@ -3,6 +3,7 @@ from rogersville_world.geo import (
     classify_road_tier,
     clip_polyline_to_radius,
     clip_polyline_to_rect,
+    find_bridge_crossings,
     find_bridge_segments,
     is_rural_road,
     is_rural_turner_lindsey,
@@ -37,6 +38,15 @@ def test_find_bridge_segments_detects_water_crossing():
     water = [[(0.0, -100.0), (0.0, 100.0)]]
     spans = find_bridge_segments(road, water, is_bridge_tag=False)
     assert spans == [(1, 2)]
+
+
+def test_find_bridge_crossings_locates_actual_crossing():
+    road = [(-100.0, 0.0), (100.0, 0.0)]
+    water = [[(30.0, -50.0), (30.0, 50.0)]]
+    pts = find_bridge_crossings(road, water, is_bridge_tag=False)
+    assert len(pts) == 1
+    assert abs(pts[0][0] - 30.0) < 1e-6 and abs(pts[0][1]) < 1e-6
+    assert find_bridge_crossings(road, water, is_bridge_tag=True) == []
 
 
 def test_road_width_for_highway_returns_positive_widths():

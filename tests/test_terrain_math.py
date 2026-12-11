@@ -63,3 +63,25 @@ def test_grade_jump_limiter_handles_dense_nodes_over_ridge():
             grades.append((z1 - z0) / dx)
     for g0, g1 in zip(grades, grades[1:]):
         assert abs(g1 - g0) < 0.045
+
+
+def test_max_dem_deviation_clamps_profile_to_natural_ground():
+    # Turner Lindsey fix: smoothing alone left the road up to ~1.5 m above the
+    # natural ground (and the driveways built on it). The clamp must keep
+    # every non-bridge point within tolerance of the raw DEM.
+    sampler = ElevationSampler(_hill_elev())
+    pts = [(float(x), 0.0) for x in range(-600, 601, 50)]
+    road_xyz = smooth_road_profile(pts, sampler, max_dem_deviation=0.35)
+    for x, y, z in road_xyz:
+        assert abs(z - sampler.sample(x, y)) <= 0.35 + 1e-9
+
+
+def test_fine_sampling_settings_still_track_dem():
+    # Turner Lindsey perfection settings: 10 m stations, light smoothing.
+    sampler = ElevationSampler(_hill_elev())
+    pts = [(float(x), 0.0) for x in range(-600, 601, 50)]
+    road_xyz = smooth_road_profile(pts, sampler, max_seg_len=10.0, smooth_passes=5,
+                                   max_dem_deviation=0.20)
+    assert len(road_xyz) > 100
+    for x, y, z in road_xyz:
+        assert abs(z - sampler.sample(x, y)) <= 0.20 + 1e-9

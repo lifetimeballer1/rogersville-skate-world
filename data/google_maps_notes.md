@@ -1,5 +1,55 @@
 # Rogersville landmarks — source notes
 
+Turner Lindsey road fix (2026-12-10, user-reported "roads raised higher than
+the driveways"): the previous terrain pass (a) filled the ground up to road
+level along every corridor, burying driveway aprons built on the natural DEM,
+(b) smoothed the TL profile up to +1.5 m above natural ground at several lot
+entrances, and (c) lifted whole 100 m+ OSM segments as "bridges" when a creek
+crossed anywhere along them — a 136 m concrete-wall causeway past the TL-east
+drive at (224, -695). Fixes, Turner Lindsey scoped: profile clamped to
+±0.35 m of natural DEM outside bridges (`max_dem_deviation`), cut-only terrain
+grading everywhere (never raise ground to the road), fixed shallow TL skirts,
+and bridge lifts/decks confined to ±18 m of the actual water crossings
+(`find_bridge_crossings`). Audit (`scripts/audit_road_terrain.py`): TL
+0 buried / 0 submerged samples. Backup of the pre-fix world:
+`rogersville_skate_world.blend.bak-pre-tl-roadfix-20261210-191322`.
+
+Turner Lindsey perfection pass (same day, user-supplied USGS Rogersville
+7.5' topo quad cross-checked): DEM regenerated at 20 m from terrarium z14
+tiles (`scripts/fetch_dem_tiles.py`, ~8 m native; datum shift +0.89 m vs the
+old 100 m grid, lake plane recalibrated to -32.1 to keep the same shoreline).
+TL profile now sampled at 10 m with 5 smoothing passes and clamped to
+±0.20 m of the new DEM; all 11 modeled driveways tie in within 0.20 m.
+Drive paths rebuilt as ≤5 m chunks capped at road level + 1.5% entrance
+grade (flush first segment, boxes extended into the ground), culvert boxes
+seated flush the same way. Street View pano matches at 1295 (east/west) and
+688 (west hollow) verified in Blender from the pano positions. Backup:
+`rogersville_skate_world.blend.bak-pre-tl-perfectdem-20261210-192515`.
+Drive ribbons were then rebuilt as continuous meshes (upward-wound,
+raycast-verified normals) with terrain graded under the corridors; the
+entrance allowance is flush for 3 m, then a 10% grade cap.
+
+Facade spot-checks vs Street View (1295/1231/525/688 panos): TL-south E's
+porch was on the wrong face — moved to the road-facing gable end
+(front_axis x, +1) with porch support added for x-fronts in the tl_south
+`_house`, detail-pass entry synced; N2 roof darkened (metal -> brown shingle
+match). 1205 shop/garage, N1 brick ranch, TL-south A red-shutter front-gable
+all confirmed against their panos.
+
+Driveway cohesion pass (same day, user: "driveways overlap the road"): every
+TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
+centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives
+rebuilt as continuous terrain-following ribbons (`_add_drive_ribbon`: 2 m
+stations, per-edge heights, sloped skirts buried into graded ground, flush
+entrance segment, tapered flare). Terrain clearance band narrowed 6 m -> 2.5 m
+(blend 18 m -> 14 m) so drives beside the road sit on natural banks instead of
+a flat shelf; culvert boxes buried under the drives. TL audit still 0 buried
+samples. Verified from the 1295, TL-east B, and TL-south E entrances.
+Drive corridors are also graded/subdivided in stage 1 (`DRIVE_CORRIDORS`,
+mirrors the lot-stage paths) and house pads extended into the ground, so
+ribbons sit on the mesh even on convex slopes; entrance allowance is a 10%
+grade from road level after a 3 m flush apron.
+
 Provenance for the Tier 1 hero placements in `build_stage_tier1_landmarks`
 (`src/rogersville_world/blender_scene.py`):
 

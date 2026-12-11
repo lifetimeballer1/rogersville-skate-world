@@ -15,6 +15,7 @@ from rogersville_world.geo import (
     classify_road_tier,
     clip_polyline_to_radius,
     clip_polyline_to_rect,
+    find_bridge_crossings,
     find_bridge_segments,
     is_rural_road,
     latlon_to_meters,
@@ -40,8 +41,13 @@ from rogersville_world.skate_kit import (
 )
 from rogersville_world.terrain_math import (
     ElevationSampler,
+    GroundGrader,
     build_adaptive_terrain_grid,
+    compute_skirt_drops,
+    extend_polyline_ends,
     smooth_road_profile,
+    span_index_ranges,
+    split_grading_by_bridge,
 )
 from rogersville_world.trim_atlas import generate_all_trim_atlases, get_uv_rect
 
@@ -56,6 +62,9 @@ COLLECTION_NAMES = [
 # Focus extent (user directive 2026-12-10): Rogersville city limits + all of
 # Turner Lindsey + connecting roads; everything else excluded.
 FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)  # xmin, xmax, ymin, ymax (project meters)
+# Terrain/water extend past the road clip rect so road skirts at the boundary
+# never overhang the terrain edge.
+TERRAIN_RECT = (FOCUS_RECT[0] - 12.0, FOCUS_RECT[1] + 12.0, FOCUS_RECT[2] - 12.0, FOCUS_RECT[3] + 12.0)
 
 
 def _merge_buffers(buffers: Iterable[MeshBuffer]) -> MeshBuffer:
@@ -241,6 +250,191 @@ def _load_project_data(project_root: Path) -> tuple[dict, dict, ElevationSampler
     return osm, elev, ElevationSampler(elev)
 
 
+def _turner_lindsey_profile(osm: dict, sampler: ElevationSampler) -> list[tuple[float, float, float]]:
+    """Turner Lindsey 3D profile with the same settings as the road stage."""
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    water_lines_m = []
+    for w in osm["water"]:
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
+        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
+            water_lines_m.append(cp)
+    out: list[tuple[float, float, float]] = []
+    for r in osm["roads"]:
+        if "turner lindsey" not in (r.get("name") or "").lower():
+            continue
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
+            spans = find_bridge_segments(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
+            crossings = find_bridge_crossings(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
+            if spans or crossings:
+                out += smooth_road_profile(cp, sampler, water_z=-32.1, bridge_spans=spans,
+                                           bridge_crossings=crossings, max_dem_deviation=0.20,
+                                           max_seg_len=10.0, smooth_passes=5)
+            else:
+                out += smooth_road_profile(cp, sampler, max_dem_deviation=0.20,
+                                           max_seg_len=10.0, smooth_passes=5)
+    return out
+
+
+def _drive_base_z(mx_: float, my_: float, sampler: ElevationSampler,
+                  tl_prof: list[tuple[float, float, float]], along: float = 0.0,
+                  flush: bool = False) -> float:
+    """Driveway chunk base height: natural ground, except the entrance
+    apron which sits flush at Turner Lindsey road level. Later segments
+    are capped at road level + a 10% entrance grade allowance so the ribbon
+    climbs out of the cut gradually instead of stepping."""
+    raw = sampler.sample(mx_, my_)
+    if not tl_prof:
+        return raw - 0.04
+    best_d, best_z = 1e18, 0.0
+    for px, py, pz in tl_prof:
+        d = math.hypot(px - mx_, py - my_)
+        if d < best_d:
+            best_d, best_z = d, pz
+    if best_d >= 25.0:
+        return raw - 0.04
+    if flush:
+        if best_d >= 8.0:
+            return raw - 0.04
+        return best_z - 0.05
+    limit = best_z + 0.02 + 0.10 * along
+    return min(raw, limit) - 0.04
+
+
+# Modeled Turner Lindsey driveway corridors (path, width). Mirrors the
+# _drive_path calls in the lot stages below — keep in sync. Stage 1 grades
+# and subdivides the terrain under these so ribbons sit on the mesh.
+DRIVE_CORRIDORS: list[tuple[list[tuple[float, float]], float]] = [
+    ([(103.5, -657.8), (110.0, -666.0), (114.0, -676.0)], 3.6),
+    ([(21.2, -624.5), (16.0, -618.0), (14.0, -600.0), (15.0, -585.0)], 3.8),
+    ([(96.4, -645.5), (95.0, -615.0), (94.0, -595.0), (97.0, -582.0)], 3.8),
+    ([(223.6, -696.3), (220.0, -705.0), (216.0, -712.0)], 3.6),
+    ([(328.7, -729.1), (338.0, -745.0), (340.0, -765.0), (335.0, -785.0), (325.0, -795.0)], 3.8),
+    ([(325.0, -795.0), (323.0, -786.0), (322.0, -781.0)], 3.6),
+    ([(362.9, -729.0), (368.0, -712.0), (366.0, -695.0)], 3.8),
+    ([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], 3.8),
+    ([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], 3.6),
+    ([(587.8, -799.5), (588.0, -780.0), (587.0, -770.0)], 3.8),
+    ([(537.5, -793.8), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)], 3.8),
+    ([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], 3.6),
+    ([(459.5, -769.5), (461.0, -800.0), (461.0, -825.0)], 3.8),
+    ([(-24.0, -623.0), (-15.0, -638.0), (-2.0, -652.0), (12.0, -663.0), (18.0, -668.0)], 4.2),
+    ([(12.0, -664.0), (2.0, -672.0), (-6.0, -679.0)], 3.8),
+    ([(1114.8, -899.0), (1135.8, -917.6), (1160.3, -931.3)], 3.8),
+    ([(1114.5, -885.2), (1147.1, -880.0), (1178.2, -868.9)], 3.6),
+    ([(1076.0, -853.9), (1079.0, -835.6), (1076.1, -817.3)], 3.8),
+    ([(1079.0, -835.6), (1066.0, -818.3), (1063.1, -782.6)], 3.4),
+    ([(1023.8, -853.8), (1026.8, -836.8), (1023.9, -819.8)], 3.8),
+    ([(876.4, -860.8), (872.7, -890.0), (875.1, -919.3)], 3.8),
+    ([(810.1, -859.3), (806.6, -882.7), (809.0, -906.3)], 3.6),
+    ([(808.1, -859.3), (807.6, -881.9)], 3.4),
+    ([(780.7, -858.6), (780.0, -869.5)], 4.2),
+    ([(758.3, -857.0), (753.4, -876.5), (754.4, -896.5)], 3.6),
+    ([(367.8, -730.4), (379.1, -702.7), (384.7, -673.3)], 3.8),
+    ([(-55.0, -605.1), (-46.6, -577.6), (-44.1, -548.9)], 4.2),
+    ([(-5.2, 710.2), (17.7, 702.7), (41.7, 701.1)], 3.8),
+    ([(0.5, 798.1), (21.2, 795.5), (41.9, 798.8)], 3.6),
+    ([(-7.3, 855.1), (14.4, 860.3)], 3.4),
+    ([(-46.2, 1205.6), (-60.5, 1205.3)], 3.6),
+    ([(-60.5, 1205.3), (-68.1, 1210.7), (-89.9, 1207.5)], 3.2),
+    ([(-46.8, 1238.6), (-60.6, 1237.9)], 3.6),
+    ([(-53.8, 1514.5), (-70.2, 1513.9)], 3.6),
+    ([(-54.1, 1537.9), (-67.8, 1540.9), (-81.5, 1537.8)], 3.4),
+    ([(-54.3, 1560.4), (-74.8, 1560.2)], 3.4),
+    ([(-44.6, 1586.1), (-37.9, 1603.7)], 3.8),
+    ([(-37.9, 1603.7), (-27.3, 1609.6), (-15.3, 1636.2)], 3.4),
+]
+
+
+def _add_drive_ribbon(
+    detail,
+    path_pts: list[tuple[float, float]],
+    width: float,
+    first_w: float | None,
+    sampler: ElevationSampler,
+    tl_prof: list[tuple[float, float, float]],
+    mat_idx: int,
+    along_offset: float = 0.0,
+) -> None:
+    """Append a continuous driveway ribbon to a MeshBuffer.
+
+    Stations every ~2 m along the path (plus the path vertices), top height
+    from _drive_base_z sampled per edge so the surface hugs the ground, with
+    0.55 m skirts down both sides. The entrance flare tapers from the capped
+    first width to the normal width over the first 6 m.
+    """
+    if len(path_pts) < 2:
+        return
+    first_capped = min(first_w, width + 1.0) if first_w else width
+
+    # Densify: stations with (along, seg_i, along_in_seg, x, y)
+    stations: list[tuple[float, int, float, float, float]] = []
+    cum = along_offset
+    for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
+        seg_len = math.hypot(bx_ - ax_, by_ - ay_)
+        n = max(1, math.ceil(seg_len / 2.0))
+        for k in range(n):
+            t = k / n
+            stations.append((cum + t * seg_len, seg_i, t * seg_len,
+                             ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t))
+        cum += seg_len
+    stations.append((cum, len(path_pts) - 2, math.hypot(path_pts[-1][0] - path_pts[-2][0],
+                                                        path_pts[-1][1] - path_pts[-2][1]),
+                     path_pts[-1][0], path_pts[-1][1]))
+
+    u0, v0, u1, v1 = get_uv_rect("trim_roads", "sidewalk_concrete")
+    rings: list[tuple[int, int, int, int]] = []
+    for idx, (along, seg_i, along_seg, sx, sy) in enumerate(stations):
+        i_prev = max(0, idx - 1)
+        i_next = min(len(stations) - 1, idx + 1)
+        dx = stations[i_next][3] - stations[i_prev][3]
+        dy = stations[i_next][4] - stations[i_prev][4]
+        ln = math.hypot(dx, dy) or 1.0
+        rx, ry = dy / ln, -dx / ln  # right-hand direction of travel
+        if seg_i == 0 and first_w:
+            w_here = first_capped + (width - first_capped) * min(1.0, along_seg / 6.0)
+        else:
+            w_here = width
+        hw = w_here / 2
+        lx_, ly_ = sx + rx * hw, sy + ry * hw
+        rx_, ry_ = sx - rx * hw, sy - ry * hw
+        flush = seg_i == 0 and along_seg < 3.0
+        top_off = 0.06 if flush else 0.16
+        top_l = _drive_base_z(lx_, ly_, sampler, tl_prof, along, flush=flush) + top_off
+        top_r = _drive_base_z(rx_, ry_, sampler, tl_prof, along, flush=flush) + top_off
+        lbx, lby = lx_ + rx * 1.0, ly_ + ry * 1.0
+        rbx, rby = rx_ - rx * 1.0, ry_ - ry * 1.0
+
+        def _skirt_bottom(bx_, by_, top_):
+            gb = sampler.sample(bx_, by_)
+            bd, bz = 1e18, 0.0
+            for px, py, pz in tl_prof:
+                dd = math.hypot(px - bx_, py - by_)
+                if dd < bd:
+                    bd, bz = dd, pz
+            if bd < 11.0:
+                gb = min(gb, bz - 0.1)
+            return min(top_ - 0.25, gb - 0.15)
+
+        base = len(detail.verts)
+        detail.verts.extend([
+            (lx_, ly_, top_l), (rx_, ry_, top_r),
+            (lbx, lby, _skirt_bottom(lbx, lby, top_l)),
+            (rbx, rby, _skirt_bottom(rbx, rby, top_r)),
+        ])
+        rings.append((base, base + 1, base + 2, base + 3))
+    for (l0, r0, l0b, r0b), (l1, r1, l1b, r1b) in zip(rings, rings[1:]):
+        detail.faces.append((l0, l1, r1, r0))
+        detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        detail.mat_indices.append(mat_idx)
+        detail.faces.append((r0, r1, r1b, r0b))
+        detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        detail.mat_indices.append(mat_idx)
+        detail.faces.append((l0, l0b, l1b, l1))
+        detail.uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        detail.mat_indices.append(mat_idx)
+
+
 def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     """Build materials, adaptive graded terrain, water, Tier 1/2 roads, and bridges."""
     _clear_generated_collections()
@@ -250,7 +444,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
 
     lat0 = osm["origin"]["lat"]
     lon0 = osm["origin"]["lon"]
-    water_z = -33.0  # 100 m DEM relative level (lake surface ~171 m ASL, origin 205.6 m)
+    water_z = -32.1  # lake surface in new-DEM datum (was -33.0 @100 m DEM; +0.89 datum shift keeps the same shoreline)
 
     # Project water features for bridge crossing detection
     water_lines_m: list[list[tuple[float, float]]] = []
@@ -259,10 +453,8 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
             water_lines_m.append(cp)
 
-    graded_roads_for_terrain: list[tuple[list[tuple[float, float, float]], float]] = []
-    tier1_buffers: list[MeshBuffer] = []
-    tier2_buffers: list[MeshBuffer] = []
-    bridge_buffers: list[MeshBuffer] = []
+    graded_roads_for_terrain: list[tuple] = []
+    road_jobs: list[tuple] = []
 
     for r in osm["roads"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
@@ -283,53 +475,59 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             elif is_trunk and tier == "tier1":
                 width = 17.0
             spans = find_bridge_segments(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
-            if spans:
-                # Elevate bridges above local water/river level
-                mid_pt = cp[len(cp) // 2]
-                local_wz = max(water_z, sampler.sample(mid_pt[0], mid_pt[1]) - 0.5)
-                pts3d = smooth_road_profile(cp, sampler, water_z=local_wz, bridge_spans=spans)
+            crossings = find_bridge_crossings(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
+            # Turner Lindsey gets special care after a bad pass raised it above
+            # the driveways: sample at 10 m, smooth lightly, and hug the
+            # natural ground (±0.20 m) at its lots.
+            is_turner_lindsey = "turner lindsey" in name_l
+            prof_kw: dict = ({} if is_turner_lindsey else {"min_road_z": water_z + 0.35})
+            prof_seg = 25.0
+            if is_turner_lindsey:
+                prof_kw["max_dem_deviation"] = 0.20
+                prof_kw["max_seg_len"] = 10.0
+                prof_kw["smooth_passes"] = 5
+                prof_seg = 10.0
+            if spans or crossings:
+                pts3d = smooth_road_profile(cp, sampler, water_z=water_z, bridge_spans=spans,
+                                            bridge_crossings=crossings, **prof_kw)
             else:
-                pts3d = smooth_road_profile(cp, sampler)
+                pts3d = smooth_road_profile(cp, sampler, **prof_kw)
 
             graded_w = 3.6 if (rural_rd or is_trunk) else (6.0 if tier == "tier1" else 3.0)
-            graded_roads_for_terrain.append((pts3d, width + graded_w))
+            # Approaches get full cut/fill earthwork; span runs under a deck
+            # are cut-only so the ground stays natural but banks can't bury it.
+            outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
+            for graded_piece in outside_runs:
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w))
+            for graded_piece in span_runs:
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True))
+            road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
 
-            if spans and r.get("bridge"):
-                bridge_buffers.append(build_bridge_mesh(pts3d, deck_width=width + 1.0))
-            elif tier == "tier1" and not rural_rd and not is_trunk:
-                tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5))
-            elif rural_rd:
-                tier2_buffers.append(build_tier2_road_mesh(
-                    pts3d, road_width=width, shoulder_width=0.6,
-                    center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
-                    shoulder_tile="asphalt_plain",
-                ))
-            elif is_trunk:
-                tier2_buffers.append(build_tier2_road_mesh(
-                    pts3d, road_width=width, shoulder_width=0.8,
-                    center_tile="asphalt_double_yellow", shoulder_tile="asphalt_plain",
-                ))
-            else:
-                tier2_buffers.append(build_tier2_road_mesh(pts3d, road_width=width))
-
-            # Bridge-subspan decks for every Tier-2-style builder (rural/trunk/
-            # tier2) over untagged water crossings; Tier 1 urban keeps profile.
-            if spans and not r.get("bridge") and (rural_rd or is_trunk or tier == "tier2"):
-                for s0, s1 in spans:
-                    b0 = max(0, s0 * 2)
-                    b1 = min(len(pts3d), s1 * 2 + 2)
-                    if b1 - b0 >= 2:
-                        bridge_buffers.append(build_bridge_mesh(pts3d[b0:b1], deck_width=width + 0.8))
+    # Driveway corridors grade/subdivide the terrain under the TL drives so
+    # the ribbons sit on the mesh instead of diving under 24 m triangles on
+    # convex ground.
+    for corridor_pts, corridor_w in DRIVE_CORRIDORS:
+        dense: list[tuple[float, float, float]] = []
+        for (ax_, ay_), (bx_, by_) in zip(corridor_pts, corridor_pts[1:]):
+            seg_len = math.hypot(bx_ - ax_, by_ - ay_)
+            n_seg = max(1, math.ceil(seg_len / 4.0))
+            for k in range(n_seg):
+                t = k / n_seg
+                px_, py_ = ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t
+                dense.append((px_, py_, sampler.sample(px_, py_)))
+        dense.append((corridor_pts[-1][0], corridor_pts[-1][1],
+                      sampler.sample(corridor_pts[-1][0], corridor_pts[-1][1])))
+        graded_roads_for_terrain.append((dense, corridor_w))
 
     # Terrain mesh
-    t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=FOCUS_RECT)
+    t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
     mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
 
     # Water disc covering the focus rect at the DEM lake level
     # Rect-exact water plane (disc overhung the terrain edge in top view).
     # Terrain above water_z covers it; lake/river DEM below -33 floods visibly.
-    _fx0, _fx1, _fy0, _fy1 = FOCUS_RECT
+    _fx0, _fx1, _fy0, _fy1 = TERRAIN_RECT
     w_verts: list[tuple[float, float, float]] = [
         (_fx0, _fy0, water_z), (_fx1, _fy0, water_z),
         (_fx1, _fy1, water_z), (_fx0, _fy1, water_z),
@@ -337,6 +535,45 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     w_faces: list[tuple[int, ...]] = [(0, 1, 2), (0, 2, 3)]
     w_buf = MeshBuffer(verts=w_verts, faces=w_faces, mat_indices=[6] * len(w_faces))
     mesh_buffer_to_object("Water_Wheeler_Lake", w_buf, materials, cols["00_Terrain_And_Water"])
+
+    # Road ribbons: skirt depth follows the final ground so road edges never
+    # float above embankments or hang over junctions with lower roads.
+    grader = GroundGrader(graded_roads_for_terrain)
+    tier1_buffers: list[MeshBuffer] = []
+    tier2_buffers: list[MeshBuffer] = []
+    bridge_buffers: list[MeshBuffer] = []
+    for r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk in road_jobs:
+        name_l = (r.get("name", "") or "").lower()
+        is_turner_lindsey = "turner lindsey" in name_l
+        if spans and r.get("bridge"):
+            bridge_buffers.append(build_bridge_mesh(pts3d, deck_width=width + 1.0))
+        elif tier == "tier1" and not rural_rd and not is_trunk:
+            drops = 0.6 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
+            tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5,
+                                                      skirt_drop=drops))
+        elif rural_rd:
+            drops = 0.8 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
+            tier2_buffers.append(build_tier2_road_mesh(
+                pts3d, road_width=width, shoulder_width=0.6,
+                center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
+                shoulder_tile="asphalt_plain", skirt_drop=drops,
+            ))
+        elif is_trunk:
+            drops = compute_skirt_drops(pts3d, width * 0.5 + 2.3, grader, sampler, 0.8)
+            tier2_buffers.append(build_tier2_road_mesh(
+                pts3d, road_width=width, shoulder_width=0.8,
+                center_tile="asphalt_double_yellow", shoulder_tile="asphalt_plain",
+                skirt_drop=drops,
+            ))
+        else:
+            drops = compute_skirt_drops(pts3d, width * 0.5 + 3.0, grader, sampler, 0.8)
+            tier2_buffers.append(build_tier2_road_mesh(pts3d, road_width=width, skirt_drop=drops))
+
+        # Bridge-subspan decks, exactly over each span's resampled indices.
+        if spans and not r.get("bridge") and (rural_rd or is_trunk or tier == "tier2"):
+            for b0, b1 in span_index_ranges(cp, len(pts3d), spans, crossings, prof_seg):
+                if b1 - b0 >= 2:
+                    bridge_buffers.append(build_bridge_mesh(pts3d[b0:b1 + 1], deck_width=width + 0.8))
 
     # Road network merged batches
     if tier1_buffers:
@@ -449,7 +686,13 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                               (112.1, -683.8), (15.8, -569.1), (83.7, -574.8),
                               (217.1, -716.4), (322.7, -753.2), (316.5, -779.6), (361.0, -683.6),
                               (687.9, -791.9), (693.8, -766.8), (587.2, -761.7), (538.7, -830.2),
-                              (534.1, -818.2), (518.0, -836.4), (460.6, -830.5))):
+                              (534.1, -818.2), (518.0, -836.4), (460.6, -830.5),
+                              (1168.2, -937.0), (1184.1, -867.4), (1076.1, -805.6), (1063.1, -777.5),
+                              (1023.9, -809.9), (874.9, -926.9), (808.9, -912.9), (807.5, -887.4),
+                              (779.1, -884.1), (753.9, -901.9), (386.5, -667.2), (-42.2, -538.9),
+                              (51.8, 699.1), (47.5, 798.9), (18.7, 861.3), (-66.3, 1205.2),
+                              (-94.9, 1207.5), (-67.4, 1237.6), (-77.7, 1513.7), (-87.1, 1537.8),
+                              (-79.6, 1560.2), (-34.6, 1612.3), (-12.5, 1640.9))):
             continue
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
@@ -872,11 +1115,11 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
 
     # --- Gravel areas: east drive to wing/house front, west patch before garage doors ---
     for (segx, segy) in ((156.0, -676.0), (155.5, -683.0)):
-        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.04, 5.5, 8.0, 0.12, 0.1,
+        _box_rot(segx, segy, sampler.sample(segx, segy) - 0.255, 5.5, 8.0, 0.55, 0.1,
                  "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _box_rot(155.2, -690.4, sampler.sample(155.2, -690.4) - 0.04, 11.0, 13.0, 0.12, hang,
+    _box_rot(155.2, -690.4, sampler.sample(155.2, -690.4) - 0.255, 11.0, 13.0, 0.55, hang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
-    _box_rot(125.0, -692.3, sampler.sample(125.0, -692.3) - 0.04, 9.0, 13.0, 0.12, gang,
+    _box_rot(125.0, -692.3, sampler.sample(125.0, -692.3) - 0.255, 9.0, 13.0, 0.55, gang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
     # Dirt/gravel patch under the south-yard vehicles + neighbor drive strips
     _box_rot(166.0, -751.0, sampler.sample(166.0, -751.0) - 0.03, 14.0, 10.0, 0.10, 0.2,
@@ -1211,24 +1454,16 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # Second correction: the entrance is on the WEST at x~-14 by the Coleman
     # bend (satellite stem + flared apron in the west pano), not the east side.)
     drive_path = [(-24.0, -623.0), (-15.0, -638.0), (-2.0, -652.0), (12.0, -663.0), (18.0, -668.0)]
-    for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(drive_path, drive_path[1:])):
-        mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
-        seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-        seg_w = 7.5 if seg_i == 0 else 4.6  # flared apron at the road entrance
-        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
-                 math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    tl_prof_1295 = _turner_lindsey_profile(_osm, sampler)
+    _add_drive_ribbon(detail, drive_path, 4.2, 7.5, sampler, tl_prof_1295, M_GRAVEL)
     # Spur south from the drive to the 1535 house front pad (east side)
     spur_path = [(12.0, -664.0), (2.0, -672.0), (-6.0, -679.0)]
-    for (ax_, ay_), (bx_, by_) in zip(spur_path, spur_path[1:]):
-        mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
-        seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-        _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, 4.0, 0.12,
-                 math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    _add_drive_ribbon(detail, spur_path, 3.8, None, sampler, tl_prof_1295, M_GRAVEL, along_offset=30.0)
     _pad_cx, _pad_cy = _rp(gx_c, gy_c, wang, 0.0, 7.3)
-    _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.04, 19.0, 7.0, 0.12, wang,
+    _box_rot(_pad_cx, _pad_cy, sampler.sample(_pad_cx, _pad_cy) - 0.255, 19.0, 7.0, 0.55, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
     # Concrete pad south-east of the white house (satellite vehicle pad)
-    _box_rot(20.0, -670.0, sampler.sample(20.0, -670.0) - 0.04, 14.0, 10.0, 0.12, wang,
+    _box_rot(20.0, -670.0, sampler.sample(20.0, -670.0) - 0.255, 14.0, 10.0, 0.55, wang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
 
     # --- Mailbox at the drive entrance (road edge, east side) ---
@@ -1458,12 +1693,8 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
                          "trim_roads", "asphalt_plain", M_BLACK if shutter_mat is None else shutter_mat)
 
     def _drive_path(path_pts, width=4.4, first_w=None):
-        for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
-            mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
-            seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-            seg_w = first_w if (seg_i == 0 and first_w) else width
-            _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
-                     math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+        tl_prof = _turner_lindsey_profile(_osm, sampler)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
 
     def _mailbox(mx, my, white=False):
         post_mat = M_WHITE if white else 1
@@ -1502,7 +1733,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         _box_rot(atx, aty, s1z + 8.2 - bar_h + 2.6, bar_w, 0.06, 0.06, s1ang + 0.5,
                  "trim_roads", "asphalt_plain", M_BLACK)
     # Dirt drive from Turner Lindsey south edge to the front-east corner
-    _drive_path([(104.0, -656.0), (110.0, -666.0), (114.0, -676.0)], width=4.0)
+    _drive_path([(103.5, -657.8), (110.0, -666.0), (114.0, -676.0)], width=3.6)
     _mailbox(101.0, -655.0)
     # Red tractor parked in the front yard west of the house (photo evidence)
     def _tractor(cx, cy, rot):
@@ -1551,9 +1782,9 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         fx, fy = _rp(n1x, n1y, n1ang, 8.97, wly)
         _box_rot(fx, fy, n1z + 1.1, 0.14, 1.35, 1.4, n1ang, "trim_arch", "window_residential", M_GLASS)
     # Concrete drive: flared apron at Turner Lindsey, north then pad at the front
-    _drive_path([(17.0, -626.0), (14.0, -600.0), (15.0, -585.0)], width=4.6, first_w=7.5)
+    _drive_path([(21.2, -624.5), (16.0, -618.0), (14.0, -600.0), (15.0, -585.0)], width=3.8, first_w=7.5)
     pcx, pcy = _rp(n1x, n1y, n1ang, -10.8, 0.0)
-    _box_rot(pcx, pcy, sampler.sample(pcx, pcy) - 0.04, 4.0, 12.0, 0.12, n1ang,
+    _box_rot(pcx, pcy, sampler.sample(pcx, pcy) - 0.255, 4.0, 12.0, 0.55, n1ang,
              "trim_roads", "sidewalk_concrete", M_GRAVEL)
     _mailbox(20.0, -624.0, white=True)
 
@@ -1562,7 +1793,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     n2ang = math.radians(85.8)
     n2z = sampler.sample(n2x, n2y) - 0.15
     _box_rot(n2x, n2y, n2z, 17.2, 22.0, 3.2, n2ang, "trim_arch", "siding_white", M_SIDING)
-    _gable(n2x, n2y, n2z + 3.2, 22.8, 18.0, 2.4, n2ang + math.pi / 2, M_RMETAL)
+    _gable(n2x, n2y, n2z + 3.2, 22.8, 18.0, 2.4, n2ang + math.pi / 2, M_RBROWN)
     # Front projecting gable (east portion of south face) with tall arched window
     fx, fy = _rp(n2x, n2y, n2ang, -9.6, 5.5)
     _box_rot(fx, fy, n2z, 2.0, 6.0, 3.6, n2ang, "trim_arch", "siding_white", M_SIDING)
@@ -1588,7 +1819,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     for (p_a, p_b) in zip(fence2, fence2[1:]):
         _beam((p_a[0], p_a[1], p_a[2] + 0.95), (p_b[0], p_b[1], p_b[2] + 0.95),
               0.09, "trim_arch", "siding_white", M_WHITE)
-    _drive_path([(96.0, -647.0), (95.0, -615.0), (94.0, -595.0), (97.0, -582.0)], width=4.2, first_w=7.0)
+    _drive_path([(96.4, -645.5), (95.0, -615.0), (94.0, -595.0), (97.0, -582.0)], width=3.8, first_w=7.0)
     _mailbox(93.0, -644.0)
     # Parked vehicles east side yard (dark pickup + white SUV, pano evidence)
     def _veh(cx, cy, rot, body_mat):
@@ -1755,12 +1986,8 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
                          "trim_roads", "asphalt_plain", M_BLACK if shutter_mat is None else shutter_mat)
 
     def _drive_path(path_pts, width=4.2, first_w=None):
-        for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
-            mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
-            seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-            seg_w = first_w if (seg_i == 0 and first_w) else width
-            _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
-                     math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+        tl_prof = _turner_lindsey_profile(_osm, sampler)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
 
     def _mailbox(mx, my):
         _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
@@ -1789,15 +2016,15 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # --- (217, -716) south house: front = local -y (NNE, road side) ---
     _house(217.1, -716.4, 20.3, 10.0, 169.0, M_RBROWN, -1, -2.0, (-6.0, 3.0, 6.5),
            chimney_lx=4.0, shrubs_at=(-4.0, 5.0))
-    _drive_path([(224.0, -695.0), (220.0, -705.0), (216.0, -712.0)], width=4.0, first_w=6.5)
+    _drive_path([(223.6, -696.3), (220.0, -705.0), (216.0, -712.0)], width=3.6, first_w=6.5)
     _mailbox(222.0, -697.0)
 
     # --- (323, -753) south house + U-drive loop on its east side ---
     _house(322.7, -753.2, 24.0, 10.9, 172.0, M_BLACK, -1, 4.0, (-7.0, -3.0, 0.0),
            shrubs_at=(-5.0, 1.0))
-    _drive_path([(329.0, -728.0), (338.0, -745.0), (340.0, -765.0), (335.0, -785.0), (325.0, -795.0)],
-                width=4.2, first_w=7.0)
-    _box_rot(318.0, -746.0, sampler.sample(318.0, -746.0) - 0.04, 10.0, 5.0, 0.12,
+    _drive_path([(328.7, -729.1), (338.0, -745.0), (340.0, -765.0), (335.0, -785.0), (325.0, -795.0)],
+                width=3.8, first_w=7.0)
+    _box_rot(318.0, -746.0, sampler.sample(318.0, -746.0) - 0.255, 10.0, 5.0, 0.55,
              math.radians(172.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
     _mailbox(326.0, -730.0)
 
@@ -1809,8 +2036,8 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # --- (361, -684) north house: front = local -y (south, road side) ---
     _house(361.0, -683.6, 27.8, 16.0, -14.0, M_RMETAL, -1, -6.0, (-10.0, -2.0, 5.0, 9.0),
            wall_h=3.3, chimney_lx=8.0, shrubs_at=(-8.0, 3.0))
-    _drive_path([(362.0, -732.0), (368.0, -712.0), (366.0, -695.0)], width=4.4, first_w=7.0)
-    _box_rot(359.0, -693.0, sampler.sample(359.0, -693.0) - 0.04, 16.0, 5.0, 0.12,
+    _drive_path([(362.9, -729.0), (368.0, -712.0), (366.0, -695.0)], width=3.8, first_w=7.0)
+    _box_rot(359.0, -693.0, sampler.sample(359.0, -693.0) - 0.255, 16.0, 5.0, 0.55,
              math.radians(-14.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
     _mailbox(365.0, -734.0)
 
@@ -1969,9 +2196,32 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         (693.8, -766.8, 9.9, 8.0, 78.0, 2.6, 1.8, "x", "y", -1, None, (), "concrete_wall", False),
         (587.2, -761.7, 30.3, 15.6, 163.0, 3.6, 2.6, "x", "y", +1, 0.0, (-10.0, -5.0, 5.0, 10.0), "brick_red", True),
         (538.7, -830.2, 8.4, 4.0, 82.0, 2.4, 1.6, "x", "y", -1, None, (), "concrete_wall", False),
-        (534.1, -818.2, 21.2, 15.0, 78.0, 3.2, 2.4, "x", "y", -1, -3.0, (-7.0, 0.0, 6.0), "brick_red", True),
+        (534.1, -818.2, 21.2, 15.0, 78.0, 3.2, 2.4, "x", "x", +1, 0.0, (-4.5, 4.5), "brick_red", True),
         (518.0, -836.4, 15.6, 8.0, -100.0, 3.1, 2.3, "x", "x", -1, 0.0, (-2.0, 3.0), "brick_red", True),
         (460.6, -830.5, 15.2, 11.3, -96.0, 3.1, 2.3, "x", "x", -1, 0.0, (-3.0, 3.0), "brick_red", True),
+        (1168.2, -937.0, 32.9, 16.5, 90.4, 3.2, 2.3, "x", "y", +1, 0.0, (-8.0, 8.0), "brick_red", True),
+        (1184.1, -867.4, 18.4, 9.1, 1.4, 2.8, 2.0, "x", "x", -1, 0.0, (), "concrete_wall", False),
+        (1076.1, -805.6, 27.0, 20.4, 178.6, 3.2, 2.4, "x", "y", +1, 0.0, (-8.0, 8.0), "brick_red", True),
+        (1063.1, -777.5, 15.6, 7.2, -90.6, 2.4, 1.6, "x", "x", +1, 0.0, (), "concrete_wall", False),
+        (1023.9, -809.9, 34.1, 16.8, -2.1, 3.2, 2.4, "x", "y", +1, -6.0, (-12.0, 0.0, 10.0), "brick_red", True),
+        (874.9, -926.9, 35.4, 12.2, 178.9, 5.8, 2.6, "x", "y", -1, 0.0, (-12.0, -6.0, 6.0, 12.0), "brick_red", True),
+        (808.9, -912.9, 13.3, 10.2, 179.9, 2.8, 2.0, "x", "y", -1, 0.0, (), "concrete_wall", False),
+        (807.5, -887.4, 10.5, 8.0, 87.7, 2.4, 1.6, "x", "x", +1, 0.0, (), "concrete_wall", False),
+        (779.1, -884.1, 25.0, 26.3, -93.8, 3.2, 2.4, "y", "x", -1, 0.0, (-8.0, 8.0), "brick_red", True),
+        (753.9, -901.9, 10.2, 7.9, 179.4, 2.8, 2.0, "x", "y", -1, 0.0, (-2.0, 2.0), "brick_red", True),
+        (386.5, -667.2, 15.8, 9.7, -104.3, 3.1, 2.2, "x", "x", +1, 0.0, (-2.5, 2.5), "brick_red", True),
+        (-42.2, -538.9, 40.1, 17.4, -3.9, 3.4, 2.6, "x", "y", -1, 0.0, (-14.0, -7.0, 7.0, 14.0), "brick_red", True),
+        (51.8, 699.1, 27.5, 17.5, -99.6, 3.2, 2.4, "x", "y", -1, 0.0, (-8.0, 8.0), "brick_red", True),
+        (47.5, 798.9, 19.7, 8.3, 60.2, 3.0, 2.2, "x", "y", +1, 0.0, (-5.0, 5.0), "brick_red", True),
+        (18.7, 861.3, 19.0, 5.8, 129.5, 2.6, 1.8, "x", "y", +1, -4.0, (0.0, 5.0), "concrete_wall", False),
+        (-66.3, 1205.2, 13.3, 8.6, 168.8, 3.0, 2.2, "x", "x", -1, 0.0, (-2.0, 2.0), "brick_red", True),
+        (-94.9, 1207.5, 9.7, 7.0, -112.3, 2.4, 1.6, "x", "x", -1, 0.0, (), "concrete_wall", False),
+        (-67.4, 1237.6, 16.1, 10.7, 91.4, 3.1, 2.3, "x", "y", -1, 0.0, (-4.0, 4.0), "brick_red", True),
+        (-77.7, 1513.7, 19.0, 12.0, 90.3, 3.1, 2.3, "x", "y", -1, 0.0, (-6.0, 6.0), "brick_red", True),
+        (-87.1, 1537.8, 8.5, 8.2, 179.3, 2.4, 1.6, "x", "x", -1, 0.0, (), "concrete_wall", False),
+        (-79.6, 1560.2, 7.2, 6.7, 118.0, 2.4, 1.6, "x", "x", -1, 0.0, (), "concrete_wall", False),
+        (-34.6, 1612.3, 26.8, 15.4, 93.9, 3.2, 2.4, "x", "y", +1, 0.0, (-8.0, 8.0), "brick_red", True),
+        (-12.5, 1640.9, 20.1, 7.9, 87.1, 2.6, 1.8, "x", "y", +1, -4.0, (2.0, 6.0), "concrete_wall", False),
     ]
 
     def _house_detail(cx, cy, sx, sy, ang_deg, wall_h, ridge_h, ridge_axis,
@@ -2108,8 +2358,9 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         (362.0, -732.0, 1.55), (162.0, -674.0, 0.12), (112.0, -658.0, 0.0),
         (215.0, -692.0, -0.3),
     ]
+    tl_prof_culvert = _turner_lindsey_profile(osm, sampler)
     for (ccx, ccy, crot) in culverts:
-        _box_rot(ccx, ccy, sampler.sample(ccx, ccy) - 0.28, 6.5, 0.8, 0.5, crot,
+        _box_rot(ccx, ccy, _drive_base_z(ccx, ccy, sampler, tl_prof_culvert, flush=True) - 0.65, 6.5, 0.8, 0.5, crot,
                  "trim_arch", "concrete_wall", 1)
 
     # --- Fallow field color patches (satellite field divisions, approx) ---
@@ -2230,12 +2481,8 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                              0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
 
     def _drive_path(path_pts, width=4.2, first_w=None):
-        for seg_i, ((ax_, ay_), (bx_, by_)) in enumerate(zip(path_pts, path_pts[1:])):
-            mx_, my_ = (ax_ + bx_) / 2, (ay_ + by_) / 2
-            seg_len = math.hypot(bx_ - ax_, by_ - ay_) + 1.2
-            seg_w = first_w if (seg_i == 0 and first_w) else width
-            _box_rot(mx_, my_, sampler.sample(mx_, my_) - 0.04, seg_len, seg_w, 0.12,
-                     math.atan2(by_ - ay_, bx_ - ax_), "trim_roads", "sidewalk_concrete", M_GRAVEL)
+        tl_prof = _turner_lindsey_profile(osm, sampler)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
 
     def _mailbox(mx, my, white_post=False):
         _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "siding_white" if white_post else "wood_deck",
@@ -2278,6 +2525,13 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if porch:
+                pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
+                _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                for cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
+                    qx, qy = _rp(cx, cy, ang, flx + front_sign * 1.85, cly)
+                    _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
             for sly in shrubs_at:
                 shrub_pts.append((*_rp(cx, cy, ang, flx + front_sign * 1.1, sly), 0.85))
         return cz
@@ -2299,7 +2553,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
     _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
-    _drive_path([(689.0, -826.0), (688.0, -810.0), (688.0, -800.0)], width=4.4, first_w=7.0)
+    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=3.8, first_w=7.0)
     _mailbox(691.0, -828.0)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
@@ -2311,28 +2565,28 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _house(587.2, -761.7, 30.3, 15.6, 163.0, "brick_red", M_BRICK, M_RMETAL, "y", +1,
            0.0, (-10.0, -5.0, 5.0, 10.0), wall_h=3.6, ridge_h=2.6, gable_mat=M_BRICK,
            shrubs_at=(-8.0, 8.0))
-    _drive_path([(588.0, -799.0), (588.0, -780.0), (587.0, -770.0)], width=4.6, first_w=7.0)
+    _drive_path([(587.8, -799.5), (588.0, -780.0), (587.0, -770.0)], width=3.8, first_w=7.0)
     _mailbox(590.0, -801.0)
 
     # --- D shed (538.7, -830.2) + E house behind it sharing the entrance ---
     _house(538.7, -830.2, 8.4, 4.0, 82.0, "siding_gray", 1, M_RMETAL, "y", -1,
            0.0, (), wall_h=2.4, ridge_h=1.6)
-    _house(534.1, -818.2, 21.2, 15.0, 78.0, "siding_white", M_SIDING, M_RBROWN, "y", -1,
-           -3.0, (-7.0, 0.0, 6.0), wall_h=3.2, porch=True, shrubs_at=(-6.0, 6.0))
-    _drive_path([(538.0, -792.0), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)],
-                width=4.2, first_w=7.0)
+    _house(534.1, -818.2, 21.2, 15.0, 78.0, "siding_white", M_SIDING, M_RBROWN, "x", +1,
+           0.0, (-4.5, 4.5), wall_h=3.2, porch=True, shrubs_at=(-4.5, 4.5))
+    _drive_path([(537.5, -793.8), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)],
+                width=3.8, first_w=7.0)
     _mailbox(544.0, -792.0, white_post=True)
 
     # --- F (518.0, -836.4) south house: front = local -x (north end) ---
     _house(518.0, -836.4, 15.6, 8.0, -100.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
            0.0, (-2.0, 3.0), shrubs_at=(-2.0, 2.0))
-    _drive_path([(517.0, -787.0), (518.0, -810.0), (518.0, -830.0)], width=4.0, first_w=6.5)
+    _drive_path([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], width=3.6, first_w=6.5)
     _mailbox(515.0, -789.0)
 
     # --- G (460.6, -830.5) south house: front = local -x (north end) ---
     _house(460.6, -830.5, 15.2, 11.3, -96.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
            0.0, (-3.0, 3.0), shrubs_at=(-3.0, 3.0))
-    _drive_path([(460.0, -768.0), (461.0, -800.0), (461.0, -825.0)], width=4.2, first_w=7.0)
+    _drive_path([(459.5, -769.5), (461.0, -800.0), (461.0, -825.0)], width=3.8, first_w=7.0)
     _mailbox(458.0, -770.0)
 
     # --- Wire fence along the south side of Turner Lindsey (pano evidence) ---
@@ -2432,6 +2686,377 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         "tlsouth_houses": 7,
         "fence_posts": len(fence_pts),
     }
+
+def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
+    """Remaining Turner Lindsey frontage: Lee St stretch (chainage 0-465),
+    mid-road houses (788, 1228), and the north settlement (3021-3900).
+
+    Recon: Street View panos VCqyug_pQ4rVYErmC5YfHQ (LeeW), AgF25Sz52cPEwk-xbB9LcA
+    (LeeE), 7IUqW4KX8wrZZbWwX64pKw (mid), YHnZxlVt8fY629CnF4808Q and
+    xJkJRLcRBUiW_ONmTZp4QQ (north) plus satellite drive traces. Highlights:
+    brick ranch + open carport at (779, -884) with visible vehicle; white
+    two-story farmhouse at (875, -927); white ranch + porch at (1076, -806);
+    big 40 m complex at (-42, -539) with twin front gables; narrow mobile
+    homes at (19, 861) and (-12, 1641). Drive entrances are centerline-
+    projected to just outside the shoulder; all footprints are excluded from
+    Tier 1 massing and entered in the detail pass. Idempotent via LotTlRem_*.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    lot_mats = [
+        _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
+        _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.20, 0.20, 0.19, 1.0), 0.55, metallic=0.25),
+        _make_solid_material("Mat_Lot_Gravel", (0.50, 0.47, 0.42, 1.0), 1.0),
+        _make_solid_material("Mat_Lot_Glass", (0.04, 0.07, 0.11, 1.0), 0.18, metallic=0.1),
+        _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
+        _make_solid_material("Mat_Lot_Black", (0.02, 0.02, 0.02, 1.0), 0.6),
+        _make_solid_material("Mat_Lot_Red", (0.35, 0.03, 0.02, 1.0), 0.4, metallic=0.2),
+        _make_solid_material("Mat_Lot_Brick", (0.10, 0.03, 0.022, 1.0), 0.9),
+        _make_solid_material("Mat_Lot_Soil", (0.08, 0.05, 0.03, 1.0), 1.0),
+    ]
+    materials = base_materials + lot_mats
+    M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotTlRem_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+    shrub_pts: list[tuple[float, float, float]] = []
+
+    def _box_rot(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _box(cx, cy, sx, sy, sz, atlas, tile, mat_idx, base_off=-0.05):
+        _add_box(detail, cx, cy, sampler.sample(cx, cy) + base_off, sx, sy, sz, atlas, tile, mat_idx)
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    def _rp(cx, cy, ang, lx, ly):
+        ca, sa = math.cos(ang), math.sin(ang)
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
+
+    def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
+        tmp = MeshBuffer()
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+                        M_SIDING if gable_mat_idx is None else gable_mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
+
+    def _win(cx, cy, cz, w, h, rot_z, axis="y", shutters=False, shutter_mat=None):
+        sm = M_BLACK if shutter_mat is None else shutter_mat
+        if axis == "y":
+            _box_rot(cx, cy, cz, w, 0.14, h, rot_z, "trim_arch", "window_residential", M_GLASS)
+            if shutters:
+                for off in (-(w / 2 + 0.28), w / 2 + 0.28):
+                    _box_rot(cx + math.cos(rot_z) * off, cy + math.sin(rot_z) * off, cz,
+                             0.35, 0.1, h, rot_z, "trim_roads", "asphalt_plain", sm)
+        else:
+            _box_rot(cx, cy, cz, 0.14, w, h, rot_z, "trim_arch", "window_residential", M_GLASS)
+            if shutters:
+                for off in (-(w / 2 + 0.28), w / 2 + 0.28):
+                    _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
+                             0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
+
+    def _drive_path(path_pts, width=4.2, first_w=None):
+        tl_prof = _turner_lindsey_profile(osm, sampler)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
+
+    def _mailbox(mx, my, white_post=False):
+        _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "siding_white" if white_post else "wood_deck",
+             M_WHITE if white_post else 1)
+        _box(mx, my, 0.58, 0.28, 0.30, "trim_roads", "asphalt_plain", M_BLACK, base_off=1.0)
+        _box(mx + 0.35, my, 0.06, 0.22, 0.30, "trim_arch", "brick_red", 1, base_off=1.18)
+
+    def _house(cx, cy, sx, sy, ang_deg, wall_tile, wall_mat, roof_mat, front_axis, front_sign,
+               door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
+               porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
+        ang = math.radians(ang_deg)
+        cz = sampler.sample(cx, cy) - 0.15
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        if ridge_axis == "x":
+            _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
+        else:
+            _gable(cx, cy, cz + wall_h, sy + 0.8, sx + 0.8, ridge_h, ang + math.pi / 2, roof_mat, gable_mat_idx=gable_mat)
+        if front_axis == "y":
+            fly = front_sign * sy / 2
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, door_along, fly + front_sign * 0.07)
+                _box_rot(fx, fy, cz + 0.05, 1.05, 0.14, 2.15, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            for wlx in win_alongs:
+                fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
+                _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if porch:
+                pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
+                _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                for clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
+                    qx, qy = _rp(cx, cy, ang, clx, fly + front_sign * 1.85)
+                    _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            for slx in shrubs_at:
+                shrub_pts.append((*_rp(cx, cy, ang, slx, fly + front_sign * 1.1), 0.85))
+        else:  # front_axis x: face at lx = front_sign*sx/2, along = ly
+            flx = front_sign * sx / 2
+            if door_along is not None:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, door_along)
+                _box_rot(fx, fy, cz + 0.05, 0.14, 1.05, 2.15, ang, "trim_roads", "asphalt_plain", M_BLACK)
+            for wly in win_alongs:
+                fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
+                _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if porch:
+                pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
+                _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                for cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
+                    qx, qy = _rp(cx, cy, ang, flx + front_sign * 1.85, cly)
+                    _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            for sly in shrubs_at:
+                shrub_pts.append((*_rp(cx, cy, ang, flx + front_sign * 1.1, sly), 0.85))
+        return cz
+
+
+    # --- Lee St terminus complex (1168.2, -937.0): long N-S block + south wing ---
+    _house(1168.2, -937.0, 32.9, 16.5, 90.4, "siding_white", M_SIDING, M_RBROWN, "y", +1,
+           0.0, (-8.0, 8.0), wall_h=3.2, shrubs_at=(-8.0, 8.0))
+    _drive_path([(1114.8, -899.0), (1135.8, -917.6), (1160.3, -931.3)], width=3.8, first_w=7.0)
+    _mailbox(1113.3, -899.0)
+
+    # --- Terminus shed east (1184.1, -867.4) ---
+    _house(1184.1, -867.4, 18.4, 9.1, 1.4, "siding_white", M_SIDING, M_RMETAL, "x", -1,
+           0.0, (), wall_h=2.8, ridge_h=2.0, gable_mat=M_SIDING)
+    _drive_path([(1114.5, -885.2), (1147.1, -880.0), (1178.2, -868.9)], width=3.6)
+
+    # --- Lee-east white ranch (1076.1, -805.6): front south, porch (SV leeE_20) ---
+    _house(1076.1, -805.6, 27.0, 20.4, 178.6, "siding_white", M_SIDING, M_RBROWN, "y", +1,
+           0.0, (-8.0, 8.0), wall_h=3.2, porch=True, shrubs_at=(-8.0, 8.0))
+    _drive_path([(1076.0, -853.9), (1079.0, -835.6), (1076.1, -817.3)], width=3.8, first_w=7.0)
+    _mailbox(1074.5, -852.4)
+
+    # --- Shed behind it (1063.1, -777.5): spur drive from the ranch drive ---
+    _house(1063.1, -777.5, 15.6, 7.2, -90.6, "siding_gray", 1, M_RMETAL, "x", +1,
+           0.0, (), wall_h=2.4, ridge_h=1.6)
+    _drive_path([(1079.0, -835.6), (1066.0, -818.3), (1063.1, -782.6)], width=3.4)
+
+    # --- Lee-east long ranch (1023.9, -809.9): front south, porch ---
+    _house(1023.9, -809.9, 34.1, 16.8, -2.1, "siding_white", M_SIDING, M_RBROWN, "y", +1,
+           -6.0, (-12.0, 0.0, 10.0), wall_h=3.2, porch=True, shrubs_at=(-10.0, 10.0))
+    _drive_path([(1023.8, -853.8), (1026.8, -836.8), (1023.9, -819.8)], width=3.8, first_w=7.0)
+    _mailbox(1022.3, -852.3)
+
+    # --- White two-story farmhouse (874.9, -926.9): front north, upper window row ---
+    _h874 = _house(874.9, -926.9, 35.4, 12.2, 178.9, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+                   0.0, (-12.0, -6.0, 6.0, 12.0), wall_h=5.8, ridge_h=2.6, shrubs_at=(-10.0, 10.0))
+    for _wlx in (-12.0, -6.0, 6.0, 12.0):
+        _fx, _fy = _rp(874.9, -926.9, math.radians(178.9), _wlx, -6.17)
+        _win(_fx, _fy, _h874 + 3.6, 1.25, 1.4, math.radians(178.9), axis="y", shutters=True)
+    _drive_path([(876.4, -860.8), (872.7, -890.0), (875.1, -919.3)], width=3.8, first_w=7.0)
+    _mailbox(874.9, -859.3)
+
+    # --- Barn/shed (808.9, -912.9) south, front north ---
+    _house(808.9, -912.9, 13.3, 10.2, 179.9, "siding_gray", 1, M_RMETAL, "y", -1,
+           0.0, (), wall_h=2.8, ridge_h=2.0)
+    _drive_path([(810.1, -859.3), (806.6, -882.7), (809.0, -906.3)], width=3.6, first_w=6.5)
+
+    # --- Small shed (807.5, -887.4), front north ---
+    _house(807.5, -887.4, 10.5, 8.0, 87.7, "siding_white", M_SIDING, M_RMETAL, "x", +1,
+           0.0, (), wall_h=2.4, ridge_h=1.6, gable_mat=M_SIDING)
+    _drive_path([(808.1, -859.3), (807.6, -881.9)], width=3.4)
+
+    # --- Brick ranch with carport (779.1, -884.1): front north, porch, west carport (SV leeW_215) ---
+    _c779 = _house(779.1, -884.1, 25.0, 26.3, -93.8, "brick_red", M_BRICK, M_RMETAL, "x", -1,
+                   0.0, (-8.0, 8.0), wall_h=3.2, ridge_axis="y", ridge_h=2.4, porch=True,
+                   gable_mat=M_BRICK, shrubs_at=(-8.0, 8.0))
+    _ccx, _ccy = _rp(779.1, -884.1, math.radians(-93.8), 0.0, -(26.3 / 2 + 2.6))
+    _box_rot(_ccx, _ccy, _c779 + 0.02, 18.0, 5.2, 0.16, math.radians(-93.8), "trim_roads", "sidewalk_concrete", 0)
+    _box_rot(_ccx, _ccy, _c779 + 2.55, 18.6, 5.6, 0.12, math.radians(-93.8), "trim_arch", "roof_shingle", M_RMETAL)
+    for _clx in (-8.0, 8.0):
+        _qx, _qy = _rp(779.1, -884.1, math.radians(-93.8), _clx, -(26.3 / 2 + 4.6))
+        _box_rot(_qx, _qy, _c779, 0.16, 0.16, 2.55, math.radians(-93.8), "trim_arch", "siding_white", M_WHITE)
+    _vcx, _vcy = _rp(779.1, -884.1, math.radians(-93.8), -3.0, -(26.3 / 2 + 2.6))
+    _box_rot(_vcx, _vcy, _c779 + 0.75, 4.4, 1.8, 0.9, math.radians(-93.8), "trim_roads", "asphalt_plain", M_BLACK)
+    _box_rot(_vcx, _vcy, _c779 + 1.35, 2.2, 1.6, 0.65, math.radians(-93.8), "trim_arch", "window_residential", M_GLASS)
+    _drive_path([(780.7, -858.6), (780.0, -869.5)], width=4.2, first_w=6.0)
+    _mailbox(779.2, -857.1)
+
+    # --- Small house (753.9, -901.9), front north ---
+    _house(753.9, -901.9, 10.2, 7.9, 179.4, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           0.0, (-2.0, 2.0), wall_h=2.8, ridge_h=2.0, shrubs_at=(-2.0, 2.0))
+    _drive_path([(758.3, -857.0), (753.4, -876.5), (754.4, -896.5)], width=3.6, first_w=6.5)
+    _mailbox(756.8, -855.5)
+
+    # --- Mid-road house (386.5, -667.2): front SW (satellite track from road bend) ---
+    _house(386.5, -667.2, 15.8, 9.7, -104.3, "siding_white", M_SIDING, M_RBROWN, "x", +1,
+           0.0, (-2.5, 2.5), wall_h=3.1, shrubs_at=(-2.5, 2.5))
+    _drive_path([(367.8, -730.4), (379.1, -702.7), (384.7, -673.3)], width=3.8, first_w=7.0)
+    _mailbox(366.8, -731.9)
+
+    # --- Big complex (-42.2, -538.9): long E-W block, front south, two front gables ---
+    _house(-42.2, -538.9, 40.1, 17.4, -3.9, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           0.0, (-14.0, -7.0, 7.0, 14.0), wall_h=3.4, ridge_h=2.6, shrubs_at=(-12.0, 12.0))
+    for _glx in (-10.0, 10.0):
+        _gx, _gy = _rp(-42.2, -538.9, math.radians(-3.9), _glx, -9.6)
+        _box_rot(_gx, _gy, sampler.sample(-42.2, -538.9) - 0.15, 5.0, 2.0, 3.4, math.radians(-3.9),
+                 "trim_arch", "siding_white", M_SIDING)
+        _gable(_gx, _gy, sampler.sample(-42.2, -538.9) - 0.15 + 3.4, 2.8, 5.8, 1.4,
+               math.radians(-3.9) + math.pi / 2, M_RBROWN)
+    _drive_path([(-55.0, -605.1), (-46.6, -577.6), (-44.1, -548.9)], width=4.2, first_w=7.0)
+    _mailbox(-56.5, -606.6)
+
+    # --- North settlement south group ---
+    _house(51.8, 699.1, 27.5, 17.5, -99.6, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           0.0, (-8.0, 8.0), wall_h=3.2, shrubs_at=(-8.0, 8.0))
+    _drive_path([(-5.2, 710.2), (17.7, 702.7), (41.7, 701.1)], width=3.8, first_w=7.0)
+    _mailbox(-6.7, 710.2)
+
+    _house(47.5, 798.9, 19.7, 8.3, 60.2, "siding_white", M_SIDING, M_RBROWN, "y", +1,
+           0.0, (-5.0, 5.0), wall_h=3.0, ridge_h=2.2, shrubs_at=(-5.0, 5.0))
+    _drive_path([(0.5, 798.1), (21.2, 795.5), (41.9, 798.8)], width=3.6, first_w=6.5)
+    _mailbox(-1.0, 798.1)
+
+    _house(18.7, 861.3, 19.0, 5.8, 129.5, "siding_white", M_SIDING, M_RMETAL, "y", +1,
+           -4.0, (0.0, 5.0), wall_h=2.6, ridge_h=1.8, gable_mat=M_SIDING)
+    _drive_path([(-7.3, 855.1), (14.4, 860.3)], width=3.4)
+    _mailbox(-8.8, 855.1)
+
+    # --- North settlement middle group (1205 group) ---
+    _house(-66.3, 1205.2, 13.3, 8.6, 168.8, "siding_white", M_SIDING, M_RBROWN, "x", -1,
+           0.0, (-2.0, 2.0), wall_h=3.0, ridge_h=2.2, shrubs_at=(-2.0, 2.0))
+    _drive_path([(-46.2, 1205.6), (-60.5, 1205.3)], width=3.6, first_w=6.5)
+    _mailbox(-44.7, 1205.6)
+
+    _house(-94.9, 1207.5, 9.7, 7.0, -112.3, "siding_white", M_SIDING, M_RMETAL, "x", -1,
+           0.0, (), wall_h=2.4, ridge_h=1.6, gable_mat=M_SIDING)
+    _drive_path([(-60.5, 1205.3), (-68.1, 1210.7), (-89.9, 1207.5)], width=3.2)
+
+    _house(-67.4, 1237.6, 16.1, 10.7, 91.4, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           0.0, (-4.0, 4.0), wall_h=3.1, shrubs_at=(-4.0, 4.0))
+    _drive_path([(-46.8, 1238.6), (-60.6, 1237.9)], width=3.6, first_w=6.5)
+    _mailbox(-45.3, 1238.6)
+
+    # --- North settlement top group (1500s + terminus) ---
+    _house(-77.7, 1513.7, 19.0, 12.0, 90.3, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+           0.0, (-6.0, 6.0), wall_h=3.1, shrubs_at=(-6.0, 6.0))
+    _drive_path([(-53.8, 1514.5), (-70.2, 1513.9)], width=3.6, first_w=6.5)
+    _mailbox(-52.3, 1514.5)
+
+    _house(-87.1, 1537.8, 8.5, 8.2, 179.3, "siding_gray", 1, M_RMETAL, "x", -1,
+           0.0, (), wall_h=2.4, ridge_h=1.6)
+    _drive_path([(-54.1, 1537.9), (-67.8, 1540.9), (-81.5, 1537.8)], width=3.4)
+
+    _house(-79.6, 1560.2, 7.2, 6.7, 118.0, "siding_gray", 1, M_RMETAL, "x", -1,
+           0.0, (), wall_h=2.4, ridge_h=1.6)
+    _drive_path([(-54.3, 1560.4), (-74.8, 1560.2)], width=3.4)
+
+    _house(-34.6, 1612.3, 26.8, 15.4, 93.9, "siding_white", M_SIDING, M_RBROWN, "y", +1,
+           0.0, (-8.0, 8.0), wall_h=3.2, shrubs_at=(-8.0, 8.0))
+    _drive_path([(-44.6, 1586.1), (-37.9, 1603.7)], width=3.8, first_w=7.0)
+    _mailbox(-46.1, 1586.1)
+
+    _house(-12.5, 1640.9, 20.1, 7.9, 87.1, "siding_white", M_SIDING, M_RMETAL, "y", +1,
+           -4.0, (2.0, 6.0), wall_h=2.6, ridge_h=1.8, gable_mat=M_SIDING)
+    _drive_path([(-37.9, 1603.7), (-27.3, 1609.6), (-15.3, 1636.2)], width=3.4)
+
+
+    mesh_buffer_to_object("LotTlRem_Details", detail, materials, col)
+
+    # --- Foundation shrubs (spheres) ---
+    shrub_mat = _make_solid_material("Mat_Lot_Shrub", (0.05, 0.12, 0.04, 1.0), 0.95)
+    for si, (shx, shy, sr) in enumerate(shrub_pts):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=10, ring_count=7, radius=sr,
+            location=(shx, shy, sampler.sample(shx, shy) + sr * 0.55),
+        )
+        sobj = bpy.context.active_object
+        sobj.name = f"LotTlRem_Shrub_{si}"
+        sobj.scale = (1.0, 1.0, 0.72)
+        sobj.data.materials.append(shrub_mat)
+        for c in list(sobj.users_collection):
+            c.objects.unlink(sobj)
+        col.objects.link(sobj)
+
+    # --- Trees at satellite/pano canopy positions (approx, woods lots) ---
+    def _src_buffer(t_obj):
+        src_mesh = t_obj.data
+        buf = MeshBuffer(
+            verts=[tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
+    tree_jobs = [
+        ("gothic_oak", 1155.0, -925.0, 0.7, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 1195.0, -885.0, 2.9, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 1095.0, -820.0, 1.4, (1.6, 1.6, 2.2)),
+        ("gothic_oak", 1050.0, -790.0, 4.2, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 1010.0, -835.0, 1.9, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 860.0, -905.0, 5.3, (2.4, 2.4, 2.4)),
+        ("gothic_oak", 825.0, -925.0, 2.6, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 820.0, -870.0, 3.8, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 765.0, -915.0, 0.9, (2.0, 2.0, 2.0)),
+        ("gothic_oak", 740.0, -885.0, 2.2, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 405.0, -650.0, 4.7, (2.2, 2.2, 2.2)),
+        ("dark_cypress", 370.0, -690.0, 1.1, (1.6, 1.6, 2.4)),
+        ("gothic_oak", -15.0, -520.0, 2.4, (2.4, 2.4, 2.4)),
+        ("gothic_oak", -70.0, -515.0, 4.1, (2.2, 2.2, 2.2)),
+        ("dark_cypress", -60.0, -565.0, 1.7, (1.6, 1.6, 2.2)),
+        ("gothic_oak", 65.0, 720.0, 0.5, (2.2, 2.2, 2.2)),
+        ("gothic_oak", 35.0, 685.0, 2.8, (2.0, 2.0, 2.0)),
+        ("dark_cypress", 60.0, 785.0, 1.2, (1.6, 1.6, 2.4)),
+        ("gothic_oak", 30.0, 875.0, 3.9, (2.0, 2.0, 2.0)),
+        ("gothic_oak", -55.0, 1225.0, 4.4, (2.2, 2.2, 2.2)),
+        ("dark_cypress", -85.0, 1250.0, 1.5, (1.6, 1.6, 2.2)),
+        ("gothic_oak", -90.0, 1525.0, 2.1, (2.0, 2.0, 2.0)),
+        ("gothic_oak", -60.0, 1550.0, 4.8, (2.2, 2.2, 2.2)),
+        ("gothic_oak", -50.0, 1625.0, 0.8, (2.2, 2.2, 2.2)),
+        ("dark_cypress", -25.0, 1660.0, 2.6, (1.6, 1.6, 2.2)),
+    ]
+    merged_trees: dict[str, MeshBuffer] = {}
+    tree_mats: dict[str, list] = {}
+    src_cache: dict[str, MeshBuffer] = {}
+    placed_trees = 0
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        t_obj = bpy.data.objects.get(proto_name)
+        if t_obj is None or t_obj.type != "MESH":
+            continue
+        if proto_name not in src_cache:
+            src_cache[proto_name] = _src_buffer(t_obj)
+            tree_mats[proto_name] = list(t_obj.data.materials)
+        _append_transformed(
+            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
+            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
+        )
+        placed_trees += 1
+    for proto_name, t_buf in merged_trees.items():
+        if t_buf.faces:
+            mesh_buffer_to_object(f"LotTlRem_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+
+    return {
+        "tlrem_detail_faces": len(detail.faces),
+        "tlrem_trees": placed_trees,
+        "tlrem_shrubs": len(shrub_pts),
+        "tlrem_houses": 23,
+        }
 
 def purge_orphan_data() -> int:
     """Remove zero-user materials/images/meshes (e.g. leftover tree-asset materials).

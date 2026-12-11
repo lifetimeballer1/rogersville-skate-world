@@ -106,6 +106,7 @@ def build_tier1_road_mesh(
     road_width: float,
     sidewalk_width: float = 3.0,
     curb_height: float = 0.15,
+    skirt_drop: float | list[float] = 0.60,
 ) -> MeshBuffer:
     """Build Tier 1 road with asphalt markings, 0.15m curbs (curb-cut ends), and sidewalks."""
     hw = road_width * 0.5
@@ -126,15 +127,16 @@ def build_tier1_road_mesh(
     def _profile(i: int, n: int):
         # Taper curbs down at road endpoints to form natural curb-cut intersection ramps
         ch = 0.02 if (i == 0 or i == n - 1) else curb_height
+        drop = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
         offsets = [
-            (-skirt, -0.60),
+            (-skirt, -drop),
             (-sw, ch),
             (-hw - 0.12, ch),
             (-hw, 0.0),
             (hw, 0.0),
             (hw + 0.12, ch),
             (sw, ch),
-            (skirt, -0.60),
+            (skirt, -drop),
         ]
         return offsets, strip_meta
 
@@ -145,7 +147,7 @@ def build_tier2_road_mesh(
     points_xyz: list[tuple[float, float, float]],
     road_width: float,
     shoulder_width: float = 1.5,
-    skirt_drop: float = 0.8,
+    skirt_drop: float | list[float] = 0.8,
     center_tile: str | None = None,
     shoulder_tile: str = "curb_concrete",
 ) -> MeshBuffer:
@@ -153,6 +155,8 @@ def build_tier2_road_mesh(
 
     center_tile/shoulder_tile override the default dashed-yellow centerline and
     concrete shoulders (e.g. rural roads: double-yellow solid + asphalt edge).
+    skirt_drop may be a per-point depth list so the skirt always reaches the
+    graded ground on embankments and at junctions.
     """
     hw = road_width * 0.5
     shw = hw + shoulder_width
@@ -168,13 +172,14 @@ def build_tier2_road_mesh(
     ]
 
     def _profile(i: int, n: int):
+        drop = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
         offsets = [
-            (-skirt, -skirt_drop),
+            (-skirt, -drop),
             (-shw, -0.04),
             (-hw, 0.0),
             (hw, 0.0),
             (shw, -0.04),
-            (skirt, -skirt_drop),
+            (skirt, -drop),
         ]
         return offsets, strip_meta
 

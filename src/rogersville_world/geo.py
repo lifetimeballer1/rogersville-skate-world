@@ -243,6 +243,55 @@ def _segments_intersect(
     )
 
 
+def _seg_intersection_point(a0, a1, b0, b1):
+    x1, y1 = a0
+    x2, y2 = a1
+    x3, y3 = b0
+    x4, y4 = b1
+    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    if abs(den) < 1e-12:
+        return None
+    t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den
+    u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / den
+    if 0.0 <= t <= 1.0 and 0.0 <= u <= 1.0:
+        return (x1 + t * (x2 - x1), y1 + t * (y2 - y1))
+    return None
+
+
+def find_bridge_crossings(
+    road_points_m: list[tuple[float, float]],
+    water_features_m: list[list[tuple[float, float]]],
+    is_bridge_tag: bool = False,
+) -> list[tuple[float, float]]:
+    """Return XY points where the road actually crosses water features.
+
+    Tagged bridges return [] (the whole span is the bridge; callers fall back
+    to span-based masking). Used to confine bridge lifts/decks to the real
+    crossing instead of the whole (possibly 100 m+) OSM segment containing it.
+    """
+    if is_bridge_tag or len(road_points_m) < 2:
+        return []
+    water_boxes = []
+    for w in water_features_m:
+        if len(w) < 2:
+            continue
+        xs = [p[0] for p in w]
+        ys = [p[1] for p in w]
+        water_boxes.append((min(xs), max(xs), min(ys), max(ys), w))
+    points: list[tuple[float, float]] = []
+    for a0, a1 in zip(road_points_m, road_points_m[1:]):
+        ax0, ax1 = min(a0[0], a1[0]), max(a0[0], a1[0])
+        ay0, ay1 = min(a0[1], a1[1]), max(a0[1], a1[1])
+        for wx0, wx1, wy0, wy1, wpts in water_boxes:
+            if ax1 < wx0 or wx1 < ax0 or ay1 < wy0 or wy1 < ay0:
+                continue
+            for b0, b1 in zip(wpts, wpts[1:]):
+                hit = _seg_intersection_point(a0, a1, b0, b1)
+                if hit and all(math.hypot(hit[0] - p[0], hit[1] - p[1]) > 1.0 for p in points):
+                    points.append(hit)
+    return points
+
+
 def find_bridge_segments(
     road_points_m: list[tuple[float, float]],
     water_features_m: list[list[tuple[float, float]]],
