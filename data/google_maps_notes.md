@@ -165,6 +165,13 @@ pairs pair_1295/1205/688/525):
   of flat discs. GLB 89.1 MB. Tests 23/23. 8/10 STILL PENDING user
   re-score after this round.
 
+User re-score (2026-12-10, after round 5): "8/10 or better" for houses,
+cars, and environment vs Street View. Objective met. Remaining known
+limits (accepted): low-poly stylized canopies/Kenney cars per the
+free-asset style decision, GLB 89 MB, Godot visuals verified only by
+headless import/instantiation (332 meshes, exit 0) — in-engine lighting
+check still recommended before Godot gameplay work.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives
