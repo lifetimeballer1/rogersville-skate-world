@@ -5187,6 +5187,250 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _c.objects.unlink(_cone)
     col.objects.link(_cone)
 
+    # --- Bank x Lee + Church x College SV-loop dressing (SV panos
+    # zr8-N94hFfbJxrga-P8nHQ / 0Mc8IX30U5IgnV1x8gRpcA): NW bank sign +
+    # flagpole/lamp, NE bush wall + riprap, junction markings (stop bars,
+    # ladder crosswalks, yield shark-teeth), NE playground fence/equipment,
+    # NW annex covered walkway, College-SW riprap ditch, CHURCH ST blade,
+    # SE porch-house porch + S gray-gable lean-to (additive detail only).
+    _bc_black = _make_solid_material("Mat_Downtown_Black", (0.05, 0.05, 0.055, 1.0), 0.7)
+    _bc_white = _make_solid_material("Mat_Downtown_PaintWhite", (0.93, 0.93, 0.91, 1.0), 0.55)
+    _bc_amber = _make_solid_material("Mat_Downtown_Amber", (0.85, 0.52, 0.10, 1.0), 0.6)
+    _bc_red = _make_solid_material("Mat_Downtown_PlayRed", (0.68, 0.14, 0.11, 1.0), 0.6)
+    _bc_blue = _make_solid_material("Mat_Downtown_PlayBlue", (0.13, 0.28, 0.66, 1.0), 0.6)
+    _bc_shrub = _make_solid_material("Mat_Downtown_Shrub", (0.07, 0.17, 0.06, 1.0), 0.95)
+    M_BC_BLACK = len(materials); materials.append(_bc_black)
+    M_BC_WHITE = len(materials); materials.append(_bc_white)
+    M_BC_AMBER = len(materials); materials.append(_bc_amber)
+    M_BC_RED = len(materials); materials.append(_bc_red)
+    M_BC_BLUE = len(materials); materials.append(_bc_blue)
+    _bc_sign_idx: dict[str, int] = {}
+    for _sn in ("firstnational", "street_sign_church"):
+        _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
+        if _sp.exists():
+            _bc_sign_idx[_sn] = len(materials)
+            materials.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.55))
+    _bc_flag_idx = None
+    _bc_flag_mat = bpy.data.materials.get("Mat_Sign_us_flag")
+    if _bc_flag_mat is not None:
+        _bc_flag_idx = len(materials); materials.append(_bc_flag_mat)
+    _bc_n = [0]
+
+    def _bc_textured_box(ccx, ccy, ccz, sx_, sy_, sz_, front, mat_idx):
+        hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+        base = len(detail.verts)
+        for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                             (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                             (hx, hy, hz), (-hx, hy, hz)):
+            detail.verts.append((ccx + dx, ccy + dy, ccz + dz))
+        fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4),
+                  "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+        for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
+                  (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+            uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] \
+                if fronts.get(front) == f else [(0.0, 0.0)] * 4
+            detail.faces.append(tuple(base + v for v in f))
+            detail.uvs.append(uv)
+            detail.mat_indices.append(mat_idx)
+
+    # Bank x Lee junction geometry: Lee east arm dir from OSM junction pts.
+    _JX, _JY = 2518.9, -2559.8
+    _LEE_A = math.atan2(-23.6, 92.9)
+    _EE = (math.cos(_LEE_A), math.sin(_LEE_A))
+    _EP = (-_EE[1], _EE[0])  # north-side perpendicular
+
+    def _bc_on_lee(s_, off_):
+        return (_JX + _EE[0] * s_ + _EP[0] * off_, _JY + _EE[1] * s_ + _EP[1] * off_)
+
+    # Road markings: ladder crosswalk stripes across both Lee arms.
+    for _s_cross in (11.0, -11.0):
+        for _off in (-2.4, -1.2, 0.0, 1.2, 2.4):
+            _x, _y = _bc_on_lee(_s_cross, _off)
+            _box_rot2(_x, _y, sampler.sample(_x, _y) + (0.56 if _s_cross > 0 else 0.36), 2.6, 0.55, 0.03, _LEE_A,
+                      "trim_roads", "asphalt_plain", M_BC_WHITE)
+            _bc_n[0] += 1
+    # Stop bars: Bank arm (south) + Lee west arm.
+    _box_rot2(2517.7, -2566.7, sampler.sample(2517.7, -2566.7) + 0.40, 6.0, 0.5, 0.03,
+              math.radians(170), "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _x, _y = _bc_on_lee(-8.0, 0.0)
+    _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.38, 6.0, 0.5, 0.03, _LEE_A + math.pi / 2,
+              "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _bc_n[0] += 2
+    # Yield shark-teeth (flat 3-vert prisms) on Lee-E westbound approach.
+    for _yi, _poff in enumerate((-1.6, 0.0, 1.6)):
+        _x, _y = _bc_on_lee(17.0, 1.8 + _poff)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=3, radius=0.95, depth=0.06,
+                                            location=(_x, _y, sampler.sample(_x, _y) + 0.60))
+        _yo = bpy.context.active_object
+        _yo.name = f"Downtown_BC_Yield_{_yi}"
+        _yo.rotation_euler = (0.0, 0.0, math.radians(166))
+        _yo.scale = (1.3, 0.75, 1.0)
+        _yo.data.materials.append(_bc_white)
+        for _c in list(_yo.users_collection):
+            _c.objects.unlink(_yo)
+        col.objects.link(_yo)
+        _bc_n[0] += 1
+
+    # NE bush wall (dark shrub spheres, 2 rows) + riprap rocks at base.
+    for _bi in range(16):
+        _s_b = 12.0 + _bi * 3.4
+        for _bj, (_boff, _bscale) in enumerate(((10.5, 1.0), (13.5, 0.8))):
+            if _bj == 1 and _bi % 2:
+                continue
+            _x, _y = _bc_on_lee(_s_b, _boff)
+            _r_b = (1.7 + ((_bi * 37) % 10) / 10 * 0.9) * _bscale
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=_r_b,
+                                                 location=(_x, _y, sampler.sample(_x, _y) + _r_b * 0.72))
+            _bo = bpy.context.active_object
+            _bo.name = f"Downtown_BC_Shrub_{_bi}_{_bj}"
+            _bo.scale = (1.15, 1.15, 0.8)
+            _bo.data.materials.append(_bc_shrub)
+            for _c in list(_bo.users_collection):
+                _c.objects.unlink(_bo)
+            col.objects.link(_bo)
+            _bc_n[0] += 1
+    for _ri in range(24):
+        _x, _y = _bc_on_lee(11.0 + _ri * 2.2, 8.2)
+        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 1.0 + (_ri * 29) % 7 / 10, 0.7, 0.45,
+                  _LEE_A + ((_ri * 53) % 40 - 20) * 0.017, "trim_arch", "concrete_wall", 1)
+        _bc_n[0] += 1
+
+    # NW bank (OSM footprint south face y~-2538): green FIRST NATIONAL board
+    # on the Lee-facing (south) facade + flagpole + black lamp nearby.
+    _gz = sampler.sample(2491.0, -2538.0)
+    if "firstnational" in _bc_sign_idx:
+        _bc_textured_box(2491.0, -2538.6, _gz + 2.7, 8.0, 0.18, 1.25, "-y", _bc_sign_idx["firstnational"])
+        _bc_n[0] += 1
+    _fx, _fy = 2501.0, -2544.0
+    _fgz = sampler.sample(_fx, _fy)
+    _box_rot2(_fx, _fy, _fgz, 0.09, 0.09, 9.0, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    if _bc_flag_idx is not None:
+        for (_dx, _dz, _fw, _fh) in ((0.32, 8.45, 0.65, 0.8), (0.95, 8.18, 0.65, 0.64),
+                                     (1.5, 7.95, 0.55, 0.44)):
+            _bc_textured_box(_fx + _dx, _fy, _fgz + _dz, _fw, 0.04, _fh, "-y", _bc_flag_idx)
+            _bc_textured_box(_fx + _dx, _fy, _fgz + _dz, _fw, 0.04, _fh, "+y", _bc_flag_idx)
+    _lx, _ly = 2508.0, -2550.0
+    _lgz = sampler.sample(_lx, _ly)
+    _box_rot2(_lx, _ly, _lgz, 0.12, 0.12, 3.2, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _box_rot2(_lx, _ly, _lgz + 3.2, 0.5, 0.5, 0.7, 0.0, "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _box_rot2(_lx, _ly, _lgz + 3.9, 0.66, 0.66, 0.1, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _bc_n[0] += 5
+    # South tan-brick building: empty paved pad + dumpster (additive only).
+    _box_rot2(2528.0, -2582.0, sampler.sample(2528.0, -2582.0) + 0.02, 24.0, 16.0, 0.08, 0.0,
+              "trim_roads", "sidewalk_concrete", 0)
+    _box_rot2(2536.0, -2580.0, sampler.sample(2536.0, -2580.0), 2.3, 1.15, 1.25, 0.2,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _bc_n[0] += 2
+
+    # --- Church x College ---
+    # NE playground: chain-link style fence (posts + 2 rails) on the far
+    # side of College-NE, 20x14 m rotated along the road.
+    _PC = (2720.0, -2301.0)
+    _PA = math.radians(36)
+    _PU = (math.cos(_PA), math.sin(_PA))
+    _PV = (-math.sin(_PA), math.cos(_PA))
+
+    def _pg(lx_, ly_):
+        return (_PC[0] + lx_ * _PU[0] + ly_ * _PV[0], _PC[1] + lx_ * _PU[1] + ly_ * _PV[1])
+
+    _perim = []
+    for _lx2 in range(-10, 11, 3):
+        _perim.append((_lx2, -7)); _perim.append((_lx2, 7))
+    for _ly2 in range(-6, 7, 3):
+        _perim.append((-10, _ly2)); _perim.append((10, _ly2))
+    for (_lx2, _ly2) in _perim:
+        _x, _y = _pg(float(_lx2), float(_ly2))
+        _box_rot2(_x, _y, sampler.sample(_x, _y), 0.09, 0.09, 1.1, _PA,
+                  "trim_roads", "asphalt_plain", 3)
+        _bc_n[0] += 1
+    for (_lx2, _ly2, _ln2, _lr2) in ((0, -7, 20.0, _PA), (0, 7, 20.0, _PA),
+                                    (-10, 0, 14.0, _PA + math.pi / 2), (10, 0, 14.0, _PA + math.pi / 2)):
+        _x, _y = _pg(float(_lx2), float(_ly2))
+        for _rz2 in (0.5, 1.0):
+            _box_rot2(_x, _y, sampler.sample(_x, _y) + _rz2, _ln2, 0.05, 0.06, _lr2,
+                      "trim_roads", "asphalt_plain", 3)
+            _bc_n[0] += 1
+    # Slide: platform (legs + deck, red) + sloped amber chute cube.
+    _sx0, _sy0 = _pg(-5.0, -2.0)
+    _sgz = sampler.sample(_sx0, _sy0)
+    for (_ox2, _oy2) in ((-0.75, -0.75), (0.75, -0.75), (-0.75, 0.75), (0.75, 0.75)):
+        _x, _y = _pg(-5.0 + _ox2, -2.0 + _oy2)
+        _box_rot2(_x, _y, sampler.sample(_x, _y), 0.14, 0.14, 1.15, _PA,
+                  "trim_roads", "asphalt_plain", M_BC_RED)
+    _box_rot2(_sx0, _sy0, _sgz + 1.05, 1.9, 1.9, 0.16, _PA, "trim_roads", "asphalt_plain", M_BC_RED)
+    _chx, _chy = _pg(-2.2, -2.0)
+    bpy.ops.mesh.primitive_cube_add(location=(_chx, _chy, sampler.sample(_chx, _chy) + 0.62))
+    _cho = bpy.context.active_object
+    _cho.name = "Downtown_BC_Slide"
+    _cho.scale = (1.9, 0.45, 0.08)
+    _cho.rotation_mode = "ZYX"
+    _cho.rotation_euler = (0.0, 0.35, _PA)
+    _cho.data.materials.append(_bc_amber)
+    for _c in list(_cho.users_collection):
+        _c.objects.unlink(_cho)
+    col.objects.link(_cho)
+    _bc_n[0] += 6
+    # Swings: top bar + 4 legs + 2 seats (red/blue frame boxes).
+    for (_lx2, _ly2) in ((2.7, 2.0), (2.7, 3.0), (6.3, 2.0), (6.3, 3.0)):
+        _x, _y = _pg(_lx2, _ly2)
+        _box_rot2(_x, _y, sampler.sample(_x, _y), 0.12, 0.12, 2.3, _PA,
+                  "trim_roads", "asphalt_plain", M_BC_BLUE)
+    _x, _y = _pg(4.5, 2.5)
+    _box_rot2(_x, _y, sampler.sample(_x, _y) + 2.3, 4.2, 0.12, 0.12, _PA,
+              "trim_roads", "asphalt_plain", M_BC_RED)
+    for _lx2 in (3.6, 5.4):
+        _x, _y = _pg(_lx2, 2.5)
+        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.55, 0.55, 0.2, 0.07, _PA,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _bc_n[0] += 7
+    # NW school annex covered walkway on its east face (x~2683, y -2323..-2305).
+    _wgz = sampler.sample(2698.6, -2314.0)
+    _box_rot2(2698.6, -2314.0, _wgz + 3.0, 3.4, 18.5, 0.18, 0.0, "trim_arch", "concrete_wall", 1)
+    for _wy in (-2322, -2318, -2314, -2310, -2306):
+        _box_rot2(2699.8, float(_wy), sampler.sample(2699.8, float(_wy)), 0.14, 0.14, 3.0, 0.0,
+                  "trim_arch", "siding_white", 1)
+        _bc_n[0] += 1
+    _bc_n[0] += 1
+    # Riprap ditch rocks along College-SW north roadside.
+    _CSEG = [(2702.3, -2326.3), (2671.2, -2352.1), (2652.4, -2368.9), (2642.1, -2375.8)]
+    for _sa, _sb in zip(_CSEG, _CSEG[1:]):
+        _dx2, _dy2 = _sb[0] - _sa[0], _sb[1] - _sa[1]
+        _ln3 = math.hypot(_dx2, _dy2) or 1.0
+        _ux2, _uy2 = _dx2 / _ln3, _dy2 / _ln3
+        _px2, _py2 = -_uy2, _ux2
+        if _py2 < 0:
+            _px2, _py2 = _uy2, -_ux2
+        _d3, _k3 = 2.0, 0
+        while _d3 < _ln3 - 1.0:
+            _x = _sa[0] + _ux2 * _d3 + _px2 * 6.5
+            _y = _sa[1] + _uy2 * _d3 + _py2 * 6.5
+            _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 0.7 + (_k3 * 31) % 5 / 10, 0.65, 0.35,
+                      math.atan2(_dy2, _dx2) + ((_k3 * 47) % 30 - 15) * 0.017,
+                      "trim_arch", "concrete_wall", 1)
+            _bc_n[0] += 1
+            _d3 += 3.0; _k3 += 1
+    # CHURCH ST blade sign at the SE corner of the junction.
+    _bx, _by = 2724.0, -2339.0
+    _bgz = sampler.sample(_bx, _by)
+    _box_rot2(_bx, _by, _bgz, 0.08, 0.08, 2.7, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    if "street_sign_church" in _bc_sign_idx:
+        _bc_textured_box(_bx, _by, _bgz + 2.35, 0.06, 1.7, 0.42, "-x", _bc_sign_idx["street_sign_church"])
+        _bc_textured_box(_bx + 0.08, _by, _bgz + 2.35, 0.06, 1.7, 0.42, "+x", _bc_sign_idx["street_sign_church"])
+        _bc_n[0] += 2
+    # SE red-brick porch house (west face x2756.3): white columned porch.
+    _pz = sampler.sample(2754.0, -2350.0)
+    _box_rot2(2754.3, -2349.8, _pz + 0.05, 3.4, 9.5, 0.35, 0.0, "trim_arch", "concrete_wall", 1)
+    for _py3 in (-2353.5, -2351.2, -2348.9, -2346.6):
+        _box_rot2(2752.9, _py3, _pz + 0.4, 0.15, 0.15, 2.25, 0.0, "trim_arch", "siding_white", 1)
+        _bc_n[0] += 1
+    _box_rot2(2754.2, -2349.8, _pz + 2.65, 3.9, 10.0, 0.16, 0.0, "trim_arch", "siding_white", 1)
+    _bc_n[0] += 2
+    # S weathered gray gable (west face x2720.4): attached lean-to shed.
+    _lz = sampler.sample(2718.2, -2406.0)
+    _box_rot2(2718.2, -2406.0, _lz, 4.4, 12.5, 2.3, 0.0, "trim_arch", "concrete_wall", 1)
+    _box_rot2(2718.0, -2406.0, _lz + 2.3, 4.9, 13.0, 0.16, 0.0, "trim_arch", "roof_shingle", 1)
+    _bc_n[0] += 2
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -5245,6 +5489,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     tree_jobs.append(("gothic_oak", 2162.0, -2368.0, 0.4, (2.4, 2.4, 2.6)))
     tree_jobs.append(("gothic_oak", 2198.0, -2364.0, 2.2, (2.3, 2.3, 2.5)))
     tree_jobs.append(("gothic_oak", 2448.0, -2372.0, 1.1, (2.3, 2.3, 2.5)))
+    # Playground shade trees NE of Church x College (SV churchcollege yaw0).
+    tree_jobs.append(("gothic_oak", 2725.0, -2290.0, 0.9, (2.2, 2.2, 2.4)))
+    tree_jobs.append(("gothic_oak", 2713.0, -2295.0, 2.0, (2.0, 2.0, 2.2)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
@@ -5259,7 +5506,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
-    return {"downtown_trees": placed, "jobs": len(tree_jobs)}
+    return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

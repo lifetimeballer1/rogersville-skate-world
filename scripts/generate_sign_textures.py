@@ -239,6 +239,20 @@ def main() -> None:
     _centered(d, 128, 128, "STOP", _font(F_BOLD, 64), (245, 245, 245), spacing=4)
     img.save(OUT / "stop_sign.png")
 
+    # First National bank facade board (Bank x Lee NW corner, SV banklee) —
+    # dark green field, white spaced capitals.
+    img = Image.new("RGB", (1024, 160), (10, 52, 30))
+    d = ImageDraw.Draw(img)
+    _centered(d, 512, 80, "FIRST NATIONAL", _font(F_BOLD, 84), (245, 245, 245), spacing=10)
+    img.save(OUT / "firstnational.png")
+
+    # Street-name blade (Church x College junction, SV churchcollege) —
+    # green board, white capitals.
+    img = Image.new("RGB", (1024, 192), (10, 52, 30))
+    d = ImageDraw.Draw(img)
+    _centered(d, 512, 96, "CHURCH ST", _font(F_BOLD, 104), (245, 245, 245), spacing=12)
+    img.save(OUT / "street_sign_church.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 
