@@ -122,7 +122,7 @@ def build_sedan(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
     _extrude_profile(body, cabin, [0.80, 0.70, 0.66, 0.66, 0.70, 0.80], mats[1])
     for _px in (-0.45, 0.45):  # body-color B-pillars break up the glass slab
         for _sy in (-1, 1):
-            _add_box(body, _px, _sy * 0.73, 1.02, 0.09, 0.10, 0.60,
+            _add_box(body, _px, _sy * 0.70, 1.02, 0.09, 0.07, 0.60,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 0.0, 0.0, 1.40, 1.05, 1.30, 0.07, "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.50, -1.50), 0.80, 0.33, 0.24, mats)
@@ -145,7 +145,7 @@ def build_pickup(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
     _extrude_profile(body, cab, [0.92, 0.84, 0.80, 0.80, 0.84, 0.92], mats[1])
     for _px in (0.95, 1.70):
         for _sy in (-1, 1):
-            _add_box(body, _px, _sy * 0.87, 1.38, 0.10, 0.10, 0.78,
+            _add_box(body, _px, _sy * 0.84, 1.38, 0.10, 0.07, 0.78,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 1.30, 0.0, 1.83, 1.15, 1.58, 0.07, "trim_arch", "concrete_wall", mats[0])
     # Open bed: dark floor + body-color walls/tailgate behind the cab.
@@ -174,7 +174,7 @@ def build_suv(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
     _extrude_profile(body, glass, [0.92, 0.84, 0.82, 0.82, 0.86, 0.92], mats[1])
     for _px in (-1.20, 0.20, 1.50):
         for _sy in (-1, 1):
-            _add_box(body, _px, _sy * 0.87, 1.42, 0.10, 0.10, 0.72,
+            _add_box(body, _px, _sy * 0.84, 1.42, 0.10, 0.07, 0.72,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, -0.20, 0.0, 1.81, 3.60, 1.62, 0.07, "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.70, -1.70), 0.88, 0.38, 0.27, mats)

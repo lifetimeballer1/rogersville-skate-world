@@ -624,3 +624,14 @@ storefront tile, market awning+posts and west-end DG/Coke signs,
 Advance red stripe, 7 wires + transformer cans, manual pole at SV
 bearing. Critic round 2 spawned on the new renders; loop continues from
 its list. Muse-Spark crew unavailable (model skipped).
+
+Round 7 (2026-12-11, critic round 2 applied): critic scored the stall/
+arch iteration E/N/S/W 3/2/2/2. Fixes: dense backdrop treelines (north
+16 + south 8, spacing 22-27 m), west forest cluster, market awning
+posts + deeper tan awning, DG sign moved west + Coke panel proud of
+wall (verified readable in close_coke.png), Advance red stripe,
+asphalt lot pads, insurance tenant sign, stepped strip wall heights,
+transformer cans, bigger shield signs, in-lane traffic cars, turn
+arrow. Procedural clouds tried twice (flat discs, then faceted blobs)
+and REMOVED — both read worse than the clean Nishita sky behind the TL
+verdict. Critic round 3 spawned on current renders; loop continues.

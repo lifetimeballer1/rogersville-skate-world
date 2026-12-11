@@ -79,6 +79,13 @@ def main() -> None:
     _centered(d, 512, 96, "NAILS & SPA", _font(F_BOLD, 92), (245, 245, 245), spacing=8)
     img.save(OUT / "nailspa.png")
 
+    # Insurance agency (north strip tenant, dark sign in SV crop).
+    img = Image.new("RGB", (1024, 192), (24, 26, 30))
+    d = ImageDraw.Draw(img)
+    _centered(d, 512, 80, "INSURANCE", _font(F_BOLD, 96), (245, 245, 245), spacing=10)
+    _centered(d, 512, 150, "AGENCY", _font(F_BODY, 44), (190, 198, 210), spacing=8)
+    img.save(OUT / "insurance.png")
+
     print("wrote sign textures:", sorted(p.name for p in OUT.glob("*.png")))
 
 

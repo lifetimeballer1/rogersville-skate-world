@@ -301,6 +301,10 @@ def _setup_sky_and_sun() -> None:
     # hold saturation like the Street View panos instead of blowing to mint.
     scene.view_settings.exposure = -0.25
 
+    # NOTE: procedural cumulus blobs were tried twice (SV rounds 3-4) and
+    # removed — faceted discs/blobs read worse than the clean Nishita
+    # gradient sky, which is also the look behind the TL 8/10 verdict.
+
 
 def _fix_imported_materials() -> int:
     """Repair FBX-imported materials (Quaternius trees): Alpha was imported
@@ -3995,8 +3999,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials.append(_make_solid_material("Mat_US72_Chrome", (0.62, 0.64, 0.66, 1.0), 0.3, metallic=0.7))
     M_LINEU = len(materials)
     materials.append(_make_solid_material("Mat_US72_LineWhite", (0.88, 0.88, 0.85, 1.0), 0.9))
+    M_AWNING = len(materials)
+    materials.append(_make_solid_material("Mat_US72_AwningTan", (0.62, 0.52, 0.38, 1.0), 0.55, metallic=0.35))
     SIGN_TEX: dict[str, int] = {}
-    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa"):
+    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             materials.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.55))
@@ -4038,6 +4044,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     }
     SIGN_COLOR_OVERRIDE = {642669329: 0, 642668743: 3}  # into sign_mats: red, green
     PARAPET_WHITE_IDS = {642669329, 646104306, 646104341, 646104363}  # SV: tall white parapet band
+    WALL_H_OVERRIDE = {646104306: 4.6, 646104341: 5.2, 646104363: 4.3,
+                       642669329: 5.6}  # stepped strip heights (SV)
 
     def _local_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx):
         _add_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx)
@@ -4118,6 +4126,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 wall_tile = "concrete_wall"
             else:
                 wall_tile = ("siding_white", "siding_gray", "brick_tan")[hsh % 3]
+            wall_h = WALL_H_OVERRIDE.get(bid, wall_h)
             wall_tile = WALL_TILE_OVERRIDE.get(bid, wall_tile)
             _local_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
             _local_box(tmp, 0, 0, 0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
@@ -4129,7 +4138,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", _roof_tile, 1)
                 # Parapet rim (tall white band on the SV-verified north strip).
                 _rim_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else wall_tile
-                _rim_h = 1.05 if bid in PARAPET_WHITE_IDS else 0.55
+                _rim_h = (0.9 + (bid % 3) * 0.22) if bid in PARAPET_WHITE_IDS else 0.55
                 _local_box(tmp, 0, sy / 2 + 0.08, wall_h, sx + 0.35, 0.18, _rim_h, "trim_arch", _rim_tile, 1)
                 _local_box(tmp, 0, -sy / 2 - 0.08, wall_h, sx + 0.35, 0.18, _rim_h, "trim_arch", _rim_tile, 1)
                 _local_box(tmp, sx / 2 + 0.08, 0, wall_h, 0.18, sy + 0.35, _rim_h, "trim_arch", _rim_tile, 1)
@@ -4196,7 +4205,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
                         _face_box(0, 1.6, 2.92, face_len * 0.98, 3.2, 0.18,
-                                  "trim_arch", "brick_tan", 1)
+                                  "trim_roads", "asphalt_plain", M_AWNING)
                         for _ap in (-0.4, -0.2, 0.0, 0.2, 0.4):
                             _face_box(face_len * _ap, 3.1, 0, 0.12, 0.12, 2.92,
                                       "trim_arch", "concrete_wall", 1)
@@ -4204,6 +4213,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                             _face_sign(-face_len * 0.30, 0.24, 0.45, 10.0, 2.6, SIGN_TEX["cocacola"])
                     elif bid == 642669329 and "foodland" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
+                    elif bid == 646104341 and "insurance" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["insurance"])
                     elif bid == 646104306 and "nailspa" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["nailspa"])
                     else:
@@ -4472,7 +4483,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                   (2015.0, -2561.75)]
     _ab = len(detail.verts)
     for _ax, _ay in _arrow_pts:
-        detail.verts.append((_ax, _ay, sampler.sample(_ax, _ay) + 0.12))
+        detail.verts.append((_ax, _ay, sampler.sample(_ax, _ay) + 0.55))
     for _af in ((_ab, _ab + 6, _ab + 5, _ab + 1), (_ab + 1, _ab + 3, _ab + 2),
                 (_ab + 1, _ab + 4, _ab + 3)):
         detail.faces.append(_af)
@@ -4528,6 +4539,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _us72_car("truck.glb", "Advance1", 1992.0, -2592.0, 0.0, (0.10, 0.10, 0.12))
     _us72_car("sedan.glb", "Advance2", 2005.0, -2592.0, 0.0, (0.58, 0.59, 0.61))
     _us72_car("sedan.glb", "Subway1", 2200.0, -2676.0, 0.0, (0.58, 0.59, 0.61))
+    # In-lane traffic (SV rounds: pickups/SUVs driving the strip).
+    _us72_car("truck.glb", "LaneE1", 2300.0, -2610.0, 90.0, (0.82, 0.82, 0.80))
+    _us72_car("sedan.glb", "LaneW1", 2400.0, -2548.0, 270.0, (0.30, 0.31, 0.33))
+    _us72_car("suv.glb", "LaneE2", 1950.0, -2605.0, 90.0, (0.05, 0.05, 0.06))
 
     if car_buf.faces:
         mesh_buffer_to_object("Imp_Car_US72_Fleet", car_buf, materials, col)
@@ -4558,7 +4573,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         tree_count += len(new_objs)
 
     for _ti, (_tx, _ty) in enumerate([
-            (2075.0, -2755.0), (2125.0, -2770.0), (2148.0, -2785.0), (2225.0, -2770.0),
+            (2075.0, -2755.0), (2155.0, -2792.0), (2148.0, -2785.0), (2225.0, -2770.0),
             (1960.0, -2465.0), (2050.0, -2460.0), (2140.0, -2460.0), (2230.0, -2465.0),
             (2062.0, -2790.0), (2190.0, -2788.0), (2215.0, -2745.0), (2300.0, -2760.0),
             (350.0, -2140.0), (520.0, -2060.0), (3550.0, -2960.0), (3750.0, -3020.0),
@@ -4573,11 +4588,18 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     # Large trees in the north lot frontage (SV yaw0: big canopies in front
     # of the strip's west/center bays, occluding the facade).
     _us72_tree("CommonTree_1.fbx", "TFrontW", 1985.0, -2545.0, 6.8, 2.2)
+    # West foreground forest (SV yaw270: dense trees fill the left frame).
+    _us72_tree("CommonTree_1.fbx", "TWest1", 1900.0, -2520.0, 7.0, 0.7)
+    _us72_tree("CommonTree_1.fbx", "TWest2", 1928.0, -2562.0, 6.4, 2.4)
+    _us72_tree("PineTree_1.fbx", "TWest3", 1892.0, -2605.0, 6.8, 4.1)
+    _us72_tree("CommonTree_1.fbx", "TWest4", 1960.0, -2660.0, 6.2, 5.3)
+    _us72_tree("CommonTree_1.fbx", "TWest5", 1995.0, -2545.0, 7.2, 1.2)
+    _us72_tree("CommonTree_1.fbx", "TWest6", 1990.0, -2640.0, 7.0, 2.9)
     # Dense backdrop treelines (critic round: continuous mature canopy
     # behind the north strip and market row replaces isolated lot trees).
-    for _bi in range(11):
+    for _bi in range(16):
         _us72_tree("CommonTree_1.fbx" if _bi % 3 else "PineTree_1.fbx", f"TBN{_bi}",
-                   1930.0 + 34.0 * _bi, -2448.0, 5.6 + (_bi % 3) * 0.4, _bi * 1.1)
+                   1930.0 + 22.0 * _bi, -2462.0, 5.6 + (_bi % 3) * 0.4, _bi * 1.1)
     for _bi in range(8):
         _us72_tree("CommonTree_1.fbx", f"TBS{_bi}",
                    2040.0 + 27.0 * _bi, -2795.0, 5.6 + (_bi % 3) * 0.4, _bi * 0.9)
