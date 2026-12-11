@@ -1199,6 +1199,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 oz = sampler.sample(ox, oy)
                 if oz < -32.5:
                     continue
+                if 1980.0 <= ox <= 2200.0 and -2850.0 <= oy <= -2620.0:
+                    continue  # market sign sightline corridor (SV rounds)
                 t_name, t_buf, _t_mats = tree_sources[(r_idx + pt_idx) % len(tree_sources)]
                 sc = 1.4 + ((r_idx + pt_idx) % 4) * 0.25
                 rot_z = ((r_idx * 37 + pt_idx * 53) % 360) * math.pi / 180.0
@@ -1230,6 +1232,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         cz = sampler.sample(cx, cy) - 0.5
         if cz < -32.5:
             continue
+        if 1980.0 <= cx <= 2200.0 and -2850.0 <= cy <= -2620.0:
+            continue  # market sign sightline corridor (SV rounds)
         _append_transformed(
             canopy_buf,
             archetype_buffers["canopy_patch"],
@@ -4435,7 +4439,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
             _beam_d(_mid, _b, 0.04, M_DARK)
 
     # --- Parking-lot light poles (SV: tall lot lights in strip/market lots) ---
-    for (lx_u, ly_u, arm_dir) in [(2050.0, -2548.0, -1), (2150.0, -2548.0, -1),
+    for (lx_u, ly_u, arm_dir) in [(2050.0, -2548.0, -1), (2190.0, -2548.0, -1),
                                   (2095.0, -2662.0, 1), (2180.0, -2662.0, 1),
                                   (2252.0, -2670.0, 1), (2470.0, -2692.0, -1)]:
         gz_l = sampler.sample(lx_u, ly_u)
@@ -4446,17 +4450,17 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                    "trim_roads", "asphalt_plain", M_DARK)
 
     # --- Sign pylons: Advance Auto (red, SV west view) + Foodland (white) ---
-    for (px_s, py_s, sign_idx, sign_w) in [(2008.0, -2588.0, M_SIGN0 + 0, 3.4),
+    for (px_s, py_s, sign_idx, sign_w) in [(2008.0, -2588.0, M_SIGN0 + 0, 5.2),
                                            (2058.0, -2558.0, M_SIGN0 + 2, 3.0)]:
         gz_s = sampler.sample(px_s, py_s)
-        _box_rot_d(px_s, py_s, gz_s, 0.28, 0.28, 7.0, 0.0, "trim_arch", "concrete_wall", 1)
+        _box_rot_d(px_s, py_s, gz_s, 0.28, 0.28, 8.4, 0.0, "trim_arch", "concrete_wall", 1)
         if px_s == 2008.0 and "advance" in SIGN_TEX:
-            _textured_box(detail, px_s + 0.13, py_s, gz_s + 6.82, 0.22, sign_w, 1.25,
+            _textured_box(detail, px_s + 0.13, py_s, gz_s + 7.35, 0.22, sign_w, 1.7,
                           "+x", SIGN_TEX["advance"])
-            _textured_box(detail, px_s - 0.13, py_s, gz_s + 6.82, 0.22, sign_w, 1.25,
+            _textured_box(detail, px_s - 0.13, py_s, gz_s + 7.35, 0.22, sign_w, 1.7,
                           "-x", SIGN_TEX["advance"])
         else:
-            _box_rot_d(px_s, py_s, gz_s + 6.2, 0.22, sign_w, 1.25, 0.0,
+            _box_rot_d(px_s, py_s, gz_s + 6.55, 0.22, sign_w, 1.7, 0.0,
                        "trim_roads", "asphalt_plain", sign_idx)
 
     # --- Route shield + speed limit signs (SV yaw110: 207/72 shields ahead) ---
@@ -4500,9 +4504,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 _bd, _bz = _d, _pz3
         return _bz + 0.08 + 1.20
 
-    _arrow_pts = [(2015.0, -2562.65), (2000.0, -2562.65), (2000.0, -2564.3),
-                  (1992.0, -2563.1), (2000.0, -2560.1), (2000.0, -2561.75),
-                  (2015.0, -2561.75)]
+    _arrow_pts = [(2015.0, -2556.65), (2000.0, -2556.65), (2000.0, -2558.3),
+                  (1992.0, -2557.1), (2000.0, -2554.1), (2000.0, -2555.75),
+                  (2015.0, -2555.75)]
     _ab = len(detail.verts)
     for _ax, _ay in _arrow_pts:
         detail.verts.append((_ax, _ay, _road_z_at(_ax, _ay)))
