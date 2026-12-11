@@ -6578,6 +6578,349 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
               "trim_roads", "asphalt_plain", M_TL_GREY)
     _tl_n[0] += 1
 
+    # --- Lamoray Dr x Thornton Terr SV loop (SV pano GxwOyLLyYm1HE5uCKqEt7g
+    # at (2088.3,-2044.6); baselines bl_lamoray_yaw*): T-junction (Thornton
+    # south arm only; Louis St north arm is the centre road in yaw0).
+    # Baseline diffs: all Tier1 houses plain white/dark-roof, no SE-corner
+    # sign, no NE deck/canopy/picnic/vehicles, no SE porch/shrubs, no E
+    # garage/play equipment, no Lamoray poles/wires, only one small tree
+    # at the NE house. Tier1 sidewalks already line every corner (SV curb/
+    # gutter only S corners -> globals left alone, noted not modelled).
+    # Footprint checks (baseline + _footprint_box_params): NE brick =
+    # OSM 647456393 (2108.9,-2010.7); SE ranch = OSM 647456384
+    # (2121.2,-2066.7, sx24.4 ang90 -> long axis N-S, long front is its
+    # WEST face toward Thornton, so the porch sits there, not on the
+    # short north gable); E tan house = OSM 647456396 (2141.9,-2019.1)
+    # with the SV white double garage on its south face west end (annex
+    # projecting south, doors facing Lamoray), not an east-side annex.
+    # Additive detail only; Tier1 wall paint cannot change post-hoc, so
+    # only the badly-wrong Tier1 roof colours get gable overlays (SE
+    # light roof, E tan roof; NE dark shingle already matches SV).
+    _lm_n = [0]
+    _lm_darkveh = _make_solid_material("Mat_Downtown_LM_DarkVeh", (0.07, 0.08, 0.09, 1.0), 0.5)
+    M_LM_DARKVEH = len(materials); materials.append(_lm_darkveh)
+    _lm_rooflight = _make_solid_material("Mat_Downtown_LM_RoofLight", (0.72, 0.65, 0.52, 1.0), 0.8)
+    M_LM_ROOFLIGHT = len(materials); materials.append(_lm_rooflight)
+    _lm_rooftan = _make_solid_material("Mat_Downtown_LM_RoofTan", (0.52, 0.36, 0.20, 1.0), 0.8)
+    M_LM_ROOFTAN = len(materials); materials.append(_lm_rooftan)
+    _lm_sign_sp = project_root / "assets" / "textures" / "signs" / "street_sign_thornton.png"
+    _lm_sign_idx = None
+    if _lm_sign_sp.exists():
+        _lm_sign_idx = len(materials)
+        materials.append(_make_image_material("Mat_Sign_street_sign_thornton", _lm_sign_sp, 0.55))
+
+    # North-side Lamoray pole row (baseline yaw90/270 had none; SV yaw90
+    # pole + yaw0 overhead wires): poles every ~35 m on the north verge
+    # (y-2031), junction gap at x2090 skipped so no pole stands in the
+    # yaw0 centre, crossarms N-S, sagging wires along the road.
+    _lm_tops = []
+    for _pi6, _ppx6 in enumerate((2020.0, 2055.0, 2125.0, 2160.0, 2195.0, 2230.0)):
+        _ppy6 = -2031.0
+        _ppgz6 = sampler.sample(_ppx6, _ppy6) - 0.1
+        _box_rot2(_ppx6, _ppy6, _ppgz6, 0.3, 0.3, 10.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx6, _ppy6, _ppgz6 + 9.3, 0.12, 2.4, 0.14, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx6, _ppy6, _ppgz6 + 8.5, 0.12, 1.7, 0.12, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 3
+        if _ppx6 == 2160.0:  # transformer can (SV yaw90 pole)
+            _box_rot2(_ppx6 + 0.45, _ppy6, _ppgz6 + 7.4, 0.65, 0.65, 1.1, 0.0,
+                      "trim_roads", "asphalt_plain", M_BC_BLACK)
+            _lm_n[0] += 1
+        _lm_tops.append([(_ppx6, _ppy6 + _oy6, _ppgz6 + _oz6)
+                         for _oy6, _oz6 in ((-0.95, 9.4), (0.95, 9.4),
+                                            (-0.65, 8.6), (0.65, 8.6))])
+    for _si6 in range(len(_lm_tops) - 1):
+        for _wi6 in range(4):
+            _a6, _b6 = _lm_tops[_si6][_wi6], _lm_tops[_si6 + 1][_wi6]
+            _mid6 = ((_a6[0] + _b6[0]) / 2, (_a6[1] + _b6[1]) / 2,
+                     (_a6[2] + _b6[2]) / 2 - 0.9)
+            _cv_beam(_a6, _mid6, 0.045)
+            _cv_beam(_mid6, _b6, 0.045)
+            _lm_n[0] += 2
+
+    # THORNTON TER blade + grey stop-sign back on the SE corner grass
+    # (2108,-2048; refined from (2105,-2055) by bearing/baseline so it
+    # sits left of the SE house in yaw90 like SV, ~96 deg bearing):
+    # blade faces W/E for Lamoray traffic (text readable from the pano),
+    # octagon below with plain grey back west toward the pano (SV).
+    _thx, _thy = 2108.0, -2048.0
+    _thgz = sampler.sample(_thx, _thy) - 0.05
+    _box_rot2(_thx, _thy, _thgz, 0.09, 0.09, 2.9, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _lm_n[0] += 1
+    if _lm_sign_idx is not None:
+        _bc_textured_box(_thx, _thy + 0.85, _thgz + 2.5, 0.06, 2.2, 0.45, "-x",
+                         _lm_sign_idx)
+        _bc_textured_box(_thx + 0.08, _thy + 0.85, _thgz + 2.5, 0.06, 2.2, 0.45, "+x",
+                         _lm_sign_idx)
+        _lm_n[0] += 2
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.42, depth=0.06,
+                                        location=(_thx, _thy, _thgz + 1.9))
+    _sto6 = bpy.context.active_object
+    _sto6.name = "Downtown_LM_StopBack"
+    _sto6.rotation_euler = (0.0, -math.pi / 2, 0.0)  # cap faces -x (west, pano)
+    _sto6.data.materials.append(_stop_grey)
+    for _c in list(_sto6.users_collection):
+        _c.objects.unlink(_sto6)
+    col.objects.link(_sto6)
+    _lm_n[0] += 1
+
+    # NE brick house (647456393): rear deck on the south face east end
+    # (baseline plain; SV yaw0 right shows the deck at the SE corner).
+    # Platform south of the south face + railing on south/east edges +
+    # steps east (round-1 east-face deck sat outside the lens18 yaw0
+    # frame at bearing ~50 deg, so it moved to the south face).
+    _dkx, _dky = 2114.0, -2022.5
+    _dkgz = sampler.sample(_dkx, _dky)
+    _box_rot2(_dkx, _dky, _dkgz + 0.05, 5.5, 3.2, 0.35, 0.0,
+              "trim_arch", "wood_deck", M_SV_WOOD)
+    _lm_n[0] += 1
+    for _rx6, _ry6, _rsx6, _rsy6 in ((_dkx + 2.65, _dky, 0.09, 3.2),
+                                     (_dkx, _dky - 1.5, 5.5, 0.09)):
+        _box_rot2(_rx6, _ry6, _dkgz + 1.0, _rsx6, _rsy6, 0.11, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_rx6, _ry6, _dkgz + 0.62, _rsx6 * 0.98 if _rsx6 > 1 else 0.06,
+                  _rsy6 * 0.98 if _rsy6 > 1 else 0.06, 0.07, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 2
+    for _by6 in (-2023.8, -2022.6, -2021.4):
+        _box_rot2(_dkx + 2.65, _by6, _dkgz + 0.4, 0.08, 0.08, 0.62, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 1
+    for _bx6 in (2112.0, 2113.2, 2114.4, 2115.6):
+        _box_rot2(_bx6, _dky - 1.5, _dkgz + 0.4, 0.08, 0.08, 0.62, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 1
+    _box_rot2(_dkx + 3.6, _dky, _dkgz + 0.02, 1.8, 2.0, 0.2, 0.0,
+              "trim_arch", "concrete_wall", 1)
+    _lm_n[0] += 1
+
+    # NE huge front oak (explicit copy, scale 2.6) at the SW front yard
+    # corner (2101,-2020) — refined west of the prescribed (2110,-2015)
+    # by baseline/SV bearings (round-1 at (2110,-2027) fell outside the
+    # lens18 yaw0 frame at bearing ~51 deg; (2101,-2020) at ~27 deg sits
+    # in yaw0 right-of-centre like SV, trunk clear of the SW wall).
+    _lm_proto = bpy.data.objects.get("gothic_oak")
+    if _lm_proto is not None and _lm_proto.type == "MESH":
+        for _oi6, (_tox6, _toy6, _tosc6, _torot6) in enumerate((
+                (2101.0, -2020.0, 2.6, 0.7), (2112.0, -2049.0, 1.6, 2.0))):
+            _tdup6 = _lm_proto.copy()
+            _tdup6.name = f"Downtown_LM_Tree_{_oi6 + 1}"
+            col.objects.link(_tdup6)
+            _tdup6.hide_render = False
+            _tdup6.hide_viewport = False
+            _tdup6.location = (_tox6, _toy6, sampler.sample(_tox6, _toy6) - 0.1)
+            _tdup6.rotation_euler = (0.0, 0.0, _torot6)
+            _tdup6.scale = (_tosc6, _tosc6, _tosc6 * 1.08)
+            _lm_n[0] += 1
+
+    # NE blue pop-up canopy in the west side yard (2096,-2024; baseline
+    # yard empty where SV shows the tent left of the oak): 4 thin legs
+    # + blue slab + 4-sided pyramid top (a flat slab reads edge-on as
+    # a thin blue line from the pano; gazebo-cone pattern).
+    _cnx, _cny = 2096.0, -2024.0
+    _cngz = sampler.sample(_cnx, _cny)
+    for _ox6, _oy7 in ((-1.05, -1.05), (1.05, -1.05), (-1.05, 1.05), (1.05, 1.05)):
+        _box_rot2(_cnx + _ox6, _cny + _oy7, _cngz, 0.06, 0.06, 2.3, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _lm_n[0] += 1
+    _box_rot2(_cnx, _cny, _cngz + 2.3, 2.4, 2.4, 0.1, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_BLUE)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.75, radius2=0.08,
+                                    depth=0.75,
+                                    location=(_cnx, _cny, _cngz + 2.75))
+    _cno6 = bpy.context.active_object
+    _cno6.name = "Downtown_LM_CanopyTop"
+    _cno6.rotation_euler = (0.0, 0.0, math.pi / 4)
+    _cno6.data.materials.append(_bc_blue)
+    for _c in list(_cno6.users_collection):
+        _c.objects.unlink(_cno6)
+    col.objects.link(_cno6)
+    _lm_n[0] += 2
+    # Picnic table under the oak SE side (2109,-2023): top slab +
+    # 2 benches + 2 leg panels (SV yaw0, table right of oak trunk).
+    _ptx, _pty = 2109.0, -2023.0
+    _ptgz = sampler.sample(_ptx, _pty)
+    _box_rot2(_ptx, _pty, _ptgz + 0.72, 1.9, 1.0, 0.07, 0.0,
+              "trim_arch", "wood_deck", M_SV_WOOD)
+    for _oy8 in (-0.75, 0.75):
+        _box_rot2(_ptx, _pty + _oy8, _ptgz + 0.42, 1.9, 0.35, 0.07, 0.0,
+                  "trim_arch", "wood_deck", M_SV_WOOD)
+        _lm_n[0] += 1
+    for _ox7 in (-0.7, 0.7):
+        _box_rot2(_ptx + _ox7, _pty, _ptgz, 0.1, 1.6, 0.72, 0.0,
+                  "trim_arch", "wood_deck", M_SV_WOOD)
+        _lm_n[0] += 1
+    _lm_n[0] += 1
+
+    # NE vehicles on the west driveway strip (baseline yard empty; SV
+    # yaw0 shows dark pickup + white sedan west of the canopy). Placed
+    # at (2096,-2005)/(2099.5,-2002) N-S — NOT the prescribed (2130,-2035),
+    # which lies on the Lamoray carriageway. Merged body/cab boxes +
+    # window band + 4 cylinder wheels each (CherryColl pickup pattern).
+    for _vi6, (_vx6, _vy6, _vmat6) in enumerate((
+            (2096.0, -2005.0, M_LM_DARKVEH), (2099.5, -2002.0, M_BC_WHITE))):
+        _vgz6 = sampler.sample(_vx6, _vy6) - 0.05
+        _box_rot2(_vx6, _vy6, _vgz6 + 0.35, 1.8, 4.6, 0.68, 0.0,
+                  "trim_roads", "asphalt_plain", _vmat6)
+        _box_rot2(_vx6, _vy6 - 1.0, _vgz6 + 1.0, 1.68, 1.7, 0.72, 0.0,
+                  "trim_roads", "asphalt_plain", _vmat6)
+        _box_rot2(_vx6, _vy6 - 1.0, _vgz6 + 1.32, 1.72, 1.62, 0.3, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _lm_n[0] += 3
+        for _wi7, (_wox7, _woy7) in enumerate(((-0.82, -1.55), (0.82, -1.55),
+                                               (-0.82, 1.55), (0.82, 1.55))):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=10, radius=0.38, depth=0.24,
+                location=(_vx6 + _wox7, _vy6 + _woy7, _vgz6 + 0.38))
+            _who6 = bpy.context.active_object
+            _who6.name = f"Downtown_LM_VehWheel_{_vi6}_{_wi7}"
+            _who6.rotation_euler = (0.0, math.pi / 2, 0.0)
+            _who6.data.materials.append(_bc_black)
+            for _c in list(_who6.users_collection):
+                _c.objects.unlink(_who6)
+            col.objects.link(_who6)
+            _lm_n[0] += 1
+
+    # SE ranch (647456384) west-face porch + foundation shrubs (above
+    # in the tree loop is its NW-corner small oak scale 1.6 at
+    # (2112,-2049)): baseline west face plain white, SV shows white
+    # porch steps/railing along the west front south of the big
+    # shuttered window. Deck + 2 posts + roof slab + split railing
+    # (gap at the steps) + 2 step boxes west.
+    _sepx6, _sepy6 = 2112.6, -2064.5
+    _sepgz6 = sampler.sample(_sepx6, _sepy6)
+    _box_rot2(_sepx6, _sepy6, _sepgz6 + 0.05, 3.2, 9.0, 0.35, 0.0,
+              "trim_arch", "wood_deck", M_SV_WOOD)
+    _lm_n[0] += 1
+    for _py7 in (-2068.0, -2061.0):
+        _box_rot2(2111.4, _py7, _sepgz6, 0.14, 0.14, 2.5, 0.0,
+                  "trim_arch", "siding_white", 1)
+        _lm_n[0] += 1
+    _box_rot2(_sepx6, _sepy6, _sepgz6 + 2.55, 3.9, 9.8, 0.16, 0.0,
+              "trim_arch", "roof_shingle", M_LM_ROOFLIGHT)
+    _lm_n[0] += 1
+    for _ry7, _rln6 in ((-2067.4, 3.0), (-2061.8, 2.6)):
+        _box_rot2(2111.2, _ry7, _sepgz6 + 1.0, 0.09, _rln6, 0.11, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(2111.2, _ry7, _sepgz6 + 0.62, 0.06, _rln6, 0.07, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 2
+    for _by7 in (-2068.5, -2067.0, -2065.8, -2063.2, -2061.9, -2060.7):
+        _box_rot2(2111.2, float(_by7), _sepgz6 + 0.4, 0.08, 0.08, 0.62, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _lm_n[0] += 1
+    _box_rot2(2109.8, -2064.5, sampler.sample(2109.8, -2064.5) + 0.02, 1.6, 2.4, 0.22, 0.0,
+              "trim_arch", "concrete_wall", 1)
+    _box_rot2(2110.7, -2064.5, sampler.sample(2110.7, -2064.5) + 0.02, 0.9, 2.4, 0.4, 0.0,
+              "trim_arch", "concrete_wall", 1)
+    _lm_n[0] += 2
+    for _shi6, _shy6 in enumerate((-2057.5, -2059.5, -2071.0)):
+        _shx6 = 2113.2
+        _shr6 = 0.85
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=8, ring_count=6, radius=_shr6,
+            location=(_shx6, _shy6, sampler.sample(_shx6, _shy6) + _shr6 * 0.7))
+        _sho6 = bpy.context.active_object
+        _sho6.name = f"Downtown_LM_SEShrub_{_shi6}"
+        _sho6.scale = (1.15, 1.15, 0.8)
+        _sho6.data.materials.append(_bc_shrub)
+        for _c in list(_sho6.users_collection):
+            _c.objects.unlink(_sho6)
+        col.objects.link(_sho6)
+        _lm_n[0] += 1
+
+    # E tan house (647456396) garage annex on its south face west end
+    # (baseline has no garage; SV yaw90 shows white double doors there
+    # under the tan hip roof): white box + 2 south door panels + dark
+    # roof slab (CherryColl garage pattern, doors rotated to south).
+    _gax6, _gay6 = 2138.0, -2027.5
+    _gagz6 = sampler.sample(_gax6, _gay6) - 0.1
+    _box_rot2(_gax6, _gay6, _gagz6, 9.0, 5.0, 3.1, 0.0,
+              "trim_arch", "siding_white", 1)
+    for _dox6 in (-1.6, 1.6):
+        _box_rot2(_gax6 + _dox6, _gay6 - 2.56, _gagz6 + 0.05, 2.7, 0.12, 2.2, 0.0,
+                  "trim_arch", "siding_white", M_BC_WHITE)
+        _lm_n[0] += 1
+    _box_rot2(_gax6, _gay6, _gagz6 + 3.1, 9.8, 5.8, 0.18, 0.0,
+              "trim_arch", "roof_shingle", M_BC_ROOFDARK)
+    _lm_n[0] += 1
+
+    # E play equipment in the north-side lawn west of the tan house
+    # (baseline bare; SV yaw90 left foreground): trampoline (dark
+    # cylinder r1.1 h0.25 on 4 legs) at (2130,-2028) + swing frame
+    # (2 A-frame leg pairs + top bar + 2 seats) at (2118,-2028).
+    _trx, _try = 2130.0, -2028.0
+    _trgz = sampler.sample(_trx, _try)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=1.1, depth=0.25,
+                                        location=(_trx, _try, _trgz + 0.35))
+    _tro6 = bpy.context.active_object
+    _tro6.name = "Downtown_LM_Trampoline"
+    _tro6.data.materials.append(_bc_black)
+    for _c in list(_tro6.users_collection):
+        _c.objects.unlink(_tro6)
+    col.objects.link(_tro6)
+    _lm_n[0] += 1
+    for _ox8, _oy9 in ((-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8)):
+        _box_rot2(_trx + _ox8, _try + _oy9, _trgz, 0.08, 0.08, 0.35, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _lm_n[0] += 1
+    _swx, _swy = 2118.0, -2028.0
+    _swgz = sampler.sample(_swx, _swy)
+    for _ox9 in (-1.9, 1.9):
+        for _oy10 in (-0.7, 0.7):
+            _box_rot2(_swx + _ox9, _swy + _oy10, _swgz, 0.09, 0.09, 2.3, 0.0,
+                      "trim_roads", "asphalt_plain", M_BC_BLUE)
+            _lm_n[0] += 1
+    _box_rot2(_swx, _swy, _swgz + 2.25, 4.2, 0.1, 0.1, 0.0,
+              "trim_roads", "asphalt_plain", M_BC_RED)
+    _lm_n[0] += 1
+    for _sox6 in (-0.9, 0.9):
+        _box_rot2(_swx + _sox6, _swy, _swgz + 0.55, 0.55, 0.2, 0.07, 0.0,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _lm_n[0] += 1
+
+    # E mailbox on a post at the road edge east of the tan house
+    # ((2159,-2031) is the pole spot and (2168,-2031) hides behind that
+    # pole on the same bearing, so (2178,-2031) well east of it).
+    _mbx6, _mby6 = 2178.0, -2031.0
+    _mbgz6 = sampler.sample(_mbx6, _mby6) - 0.05
+    _box_rot2(_mbx6, _mby6, _mbgz6, 0.09, 0.09, 1.1, math.radians(8),
+              "trim_roads", "asphalt_plain", M_SV_WOOD)
+    bpy.ops.mesh.primitive_cube_add(location=(_mbx6, _mby6, _mbgz6 + 1.18))
+    _mbo6 = bpy.context.active_object
+    _mbo6.name = "Downtown_LM_MailboxE"
+    _mbo6.scale = (0.55, 0.26, 0.26)
+    _mbo6.rotation_mode = "ZYX"
+    _mbo6.rotation_euler = (0.0, math.radians(10), math.radians(-14))
+    _mbo6.data.materials.append(_bc_black)
+    for _c in list(_mbo6.users_collection):
+        _c.objects.unlink(_mbo6)
+    col.objects.link(_mbo6)
+    _lm_n[0] += 2
+
+    # Roof overlays for the two badly-wrong Tier1 roofs (SE light roof
+    # over dark Tier1, E tan roof over dark Tier1; Civitan/Lurleen
+    # _footprint_box_params gable-overlay pattern, eave just above the
+    # Tier1 wall top, ridge proud of the Tier1 rise).
+    for _b in osm["buildings"]:
+        _bid6 = str(_b.get("id"))
+        if _bid6 not in ("647456384", "647456396"):
+            continue
+        _pts_lm = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        _lmx, _lmy, _lsx6, _lsy6, _lang6 = _footprint_box_params(_pts_lm)
+        _lz06 = sampler.sample(_lmx, _lmy) - 0.15
+        _rmat6 = M_LM_ROOFLIGHT if _bid6 == "647456384" else M_LM_ROOFTAN
+        _tmp_lm = MeshBuffer()
+        _add_gable_roof(_tmp_lm, 0.0, 0.0, 3.5, _lsx6 + 1.0, _lsy6 + 1.0,
+                        min(2.6, min(_lsx6, _lsy6) * 0.25) + 0.35,
+                        "trim_arch", "roof_shingle", _rmat6,
+                        gable_mat_idx=_rmat6, gable_tile_id="roof_shingle")
+        _append_transformed(detail, _tmp_lm, (_lmx, _lmy, _lz06), _lang6)
+        _lm_n[0] += 1
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -6684,7 +7027,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     return {"downtown_trees": placed, "jobs": len(tree_jobs), "bank_church_props": _bc_n[0],
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
             "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0],
-            "turnerlane_props": _tl_n[0]}
+            "turnerlane_props": _tl_n[0], "lamoray_props": _lm_n[0]}
 
 
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:

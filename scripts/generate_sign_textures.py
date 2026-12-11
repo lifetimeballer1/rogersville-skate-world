@@ -257,7 +257,8 @@ def main() -> None:
     # same green board / white capitals pattern as Church St.
     for _fname, _label in (("street_sign_spring.png", "SPRING ST"),
                            ("street_sign_townview.png", "TOWNVIEW DR"),
-                           ("street_sign_lee.png", "LEE ST")):
+                           ("street_sign_lee.png", "LEE ST"),
+                           ("street_sign_thornton.png", "THORNTON TER")):
         img = Image.new("RGB", (1024, 192), (10, 52, 30))
         d = ImageDraw.Draw(img)
         _centered(d, 512, 96, _label, _font(F_BOLD, 104), (245, 245, 245), spacing=12)
