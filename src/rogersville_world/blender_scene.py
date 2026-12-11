@@ -50,6 +50,7 @@ from rogersville_world.terrain_math import (
     split_grading_by_bridge,
 )
 from rogersville_world.trim_atlas import generate_all_trim_atlases, generate_grass_texture, get_uv_rect
+from rogersville_world.vehicles import build_vehicle
 
 COLLECTION_NAMES = [
     "00_Terrain_And_Water",
@@ -3985,6 +3986,19 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials = base_materials + sign_mats + [dark_mat, hvac_mat]
     M_SIGN0 = 7
     M_DARK, M_HVAC = 12, 13
+    # Archetype-vehicle shared materials + SV-verified sign textures.
+    M_GLASS_CAR = len(materials)
+    materials.append(_make_solid_material("Mat_US72CarGlass", (0.015, 0.025, 0.04, 1.0), 0.35))
+    M_TIRE_CAR = len(materials)
+    materials.append(_make_solid_material("Mat_Imp_Tire", (0.03, 0.03, 0.035, 1.0), 0.9))
+    M_CHROME_CAR = len(materials)
+    materials.append(_make_solid_material("Mat_US72_Chrome", (0.62, 0.64, 0.66, 1.0), 0.3, metallic=0.7))
+    SIGN_TEX: dict[str, int] = {}
+    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa"):
+        _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
+        if _sp.exists():
+            materials.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.55))
+            SIGN_TEX[_sn] = len(materials) - 1
 
     osm, _, sampler = _load_project_data(project_root)
     col = cols["02_Skate_Core_Landmarks"]
@@ -4021,6 +4035,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         646104208: "concrete_wall", 642668743: "concrete_wall",
     }
     SIGN_COLOR_OVERRIDE = {642669329: 0, 642668743: 3}  # into sign_mats: red, green
+    PARAPET_WHITE_IDS = {642669329, 646104306, 646104341, 646104363}  # SV: tall white parapet band
 
     def _local_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx):
         _add_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx)
@@ -4109,11 +4124,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                                 "trim_arch", "roof_shingle", 1, gable_tile_id=wall_tile)
             else:
                 _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", "roof_metal", 1)
-                # Parapet rim.
-                _local_box(tmp, 0, sy / 2 + 0.08, wall_h, sx + 0.35, 0.18, 0.55, "trim_arch", wall_tile, 1)
-                _local_box(tmp, 0, -sy / 2 - 0.08, wall_h, sx + 0.35, 0.18, 0.55, "trim_arch", wall_tile, 1)
-                _local_box(tmp, sx / 2 + 0.08, 0, wall_h, 0.18, sy + 0.35, 0.55, "trim_arch", wall_tile, 1)
-                _local_box(tmp, -sx / 2 - 0.08, 0, wall_h, 0.18, sy + 0.35, 0.55, "trim_arch", wall_tile, 1)
+                # Parapet rim (tall white band on the SV-verified north strip).
+                _rim_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else wall_tile
+                _rim_h = 1.05 if bid in PARAPET_WHITE_IDS else 0.55
+                _local_box(tmp, 0, sy / 2 + 0.08, wall_h, sx + 0.35, 0.18, _rim_h, "trim_arch", _rim_tile, 1)
+                _local_box(tmp, 0, -sy / 2 - 0.08, wall_h, sx + 0.35, 0.18, _rim_h, "trim_arch", _rim_tile, 1)
+                _local_box(tmp, sx / 2 + 0.08, 0, wall_h, 0.18, sy + 0.35, _rim_h, "trim_arch", _rim_tile, 1)
+                _local_box(tmp, -sx / 2 - 0.08, 0, wall_h, 0.18, sy + 0.35, _rim_h, "trim_arch", _rim_tile, 1)
                 # Rooftop HVAC units (deterministic per building).
                 for hi in range(1 + hsh % 3):
                     hx = sx * 0.22 * ((hi % 2) * 2 - 1) + (hsh % 5 - 2) * 1.3
@@ -4127,6 +4144,34 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 else:
                     _local_box(tmp, front_sign * (sx / 2 + out), along, z, dep, wdt, hgt, atlas, tile, mat_idx)
 
+            def _textured_box(buf, ccx, ccy, ccz, sx_, sy_, sz_, front, mat_idx):
+                """Axis-aligned box; the named front face (+x/-x/+y/-y) gets
+                full 0..1 UVs (readable sign texture), other faces dummy UVs."""
+                hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+                base = len(buf.verts)
+                for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                                     (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                                     (hx, hy, hz), (-hx, hy, hz)):
+                    buf.verts.append((ccx + dx, ccy + dy, ccz + dz))
+                fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4),
+                          "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+                for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
+                          (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+                    uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] \
+                        if fronts.get(front) == f else [(0.0, 0.0)] * 4
+                    buf.faces.append(tuple(base + v for v in f))
+                    buf.uvs.append(uv)
+                    buf.mat_indices.append(mat_idx)
+
+            def _face_sign(along, out, z, wdt, hgt, mat_idx):
+                """Textured sign board proud of the front face (like _face_box)."""
+                if front_axis == "y":
+                    _textured_box(tmp, along, front_sign * (sy / 2 + out), z + hgt / 2,
+                                  wdt, 0.18, hgt, "+y" if front_sign > 0 else "-y", mat_idx)
+                else:
+                    _textured_box(tmp, front_sign * (sx / 2 + out), along, z + hgt / 2,
+                                  0.18, wdt, hgt, "+x" if front_sign > 0 else "-x", mat_idx)
+
             if is_retail or is_motel:
                 band_w = face_len * 0.72
                 _face_box(0, 0.06, 0.3, band_w, 0.14, 2.6, "trim_arch", "window_storefront", 1)
@@ -4138,14 +4183,26 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 _face_box(band_w * 0.18, 0.11, 0.3, 1.2, 0.10, 2.3, "trim_roads", "asphalt_plain", M_DARK)
                 if wall_h >= 4.0:
                     if bid == 642668743:
-                        # Market (SV-verified): dark full-width fascia + green sign.
+                        # Market (SV-verified): dark fascia + DG Market sign,
+                        # tan awning strip, Coca-Cola panel at the west end.
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
-                        _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
-                                  "trim_roads", "asphalt_plain", M_SIGN0 + 3)
+                        if "dgmarket" in SIGN_TEX:
+                            _face_sign(-face_len * 0.22, 0.16, 3.05, 13.0, 1.35, SIGN_TEX["dgmarket"])
+                        else:
+                            _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
+                                      "trim_roads", "asphalt_plain", M_SIGN0 + 3)
+                        _face_box(0, 1.15, 2.92, face_len * 0.98, 2.3, 0.14,
+                                  "trim_arch", "brick_tan", 1)
+                        if "cocacola" in SIGN_TEX:
+                            _face_sign(-face_len * 0.38, 0.08, 0.55, 10.0, 2.2, SIGN_TEX["cocacola"])
+                    elif bid == 642669329 and "foodland" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
+                    elif bid == 646104306 and "nailspa" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["nailspa"])
                     else:
                         _sign_idx = M_SIGN0 + SIGN_COLOR_OVERRIDE.get(bid, hsh % 5)
-                        _sign_w = 0.35 if bid == 642669329 else 0.8   # Foodland: centered small sign (SV)
+                        _sign_w = 0.35 if bid == 642669329 else 0.8
                         _sign_h = 0.6 if bid == 642669329 else 0.85
                         _face_box(0, 0.10, 3.15, face_len * _sign_w, 0.16, _sign_h,
                                   "trim_roads", "asphalt_plain", _sign_idx)
@@ -4358,8 +4415,14 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                                            (2058.0, -2558.0, M_SIGN0 + 2, 3.0)]:
         gz_s = sampler.sample(px_s, py_s)
         _box_rot_d(px_s, py_s, gz_s, 0.28, 0.28, 7.0, 0.0, "trim_arch", "concrete_wall", 1)
-        _box_rot_d(px_s, py_s, gz_s + 6.2, 0.22, sign_w, 1.25, 0.0,
-                   "trim_roads", "asphalt_plain", sign_idx)
+        if px_s == 2008.0 and "advance" in SIGN_TEX:
+            _textured_box(detail, px_s + 0.13, py_s, gz_s + 6.82, 0.22, sign_w, 1.25,
+                          "+x", SIGN_TEX["advance"])
+            _textured_box(detail, px_s - 0.13, py_s, gz_s + 6.82, 0.22, sign_w, 1.25,
+                          "-x", SIGN_TEX["advance"])
+        else:
+            _box_rot_d(px_s, py_s, gz_s + 6.2, 0.22, sign_w, 1.25, 0.0,
+                       "trim_roads", "asphalt_plain", sign_idx)
 
     # --- Route shield + speed limit signs (SV yaw110: 207/72 shields ahead) ---
     for (sx_s, sy_s, tile_s, bh) in [(2114.0, -2578.0, "us72_shield", 2.7),
@@ -4376,61 +4439,21 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     asset_dir_u = project_root / "assets" / "imported"
     car_count = 0
 
+    car_buf = MeshBuffer()
+
     def _us72_car(filename, tag, px, py, heading_deg, rgb):
+        """Parked car from the procedural archetype fleet (vehicles.py).
+
+        Legacy Kenney filenames map to archetypes (sedan/truck/suv ->
+        sedan/pickup/suv); same models are reused wherever the same
+        vehicle type appears (user direction)."""
         nonlocal car_count
-        before = set(bpy.data.objects.keys())
-        bpy.ops.import_scene.gltf(filepath=str(asset_dir_u / filename))
-        new_objs = [o for o in bpy.data.objects if o.name not in before]
-        root = bpy.data.objects.new(f"Imp_Car_US72{tag}", None)
-        col.objects.link(root)
-        body_mat = _make_solid_material(f"Mat_US72Car_{tag}", (*rgb, 1.0), 0.45)
-        for o in new_objs:
-            if o.type == "MESH" and o.name.lower().startswith("body"):
-                o.data.materials.clear()
-                o.data.materials.append(body_mat)
-            elif o.type == "MESH" and o.name.lower().startswith("wheel"):
-                o.data.materials.clear()
-                o.data.materials.append(
-                    _make_solid_material("Mat_Imp_Tire", (0.03, 0.03, 0.035, 1.0), 0.9))
-            for c in list(o.users_collection):
-                c.objects.unlink(o)
-            col.objects.link(o)
-            o.parent = root
-            o.matrix_parent_inverse = root.matrix_world.inverted()
-        body_obj = next((o for o in new_objs
-                         if o.type == "MESH" and o.name.lower().startswith("body")), None)
-        if body_obj is not None:
-            bm = body_obj.data
-            zs_ = [v.co.z for v in bm.vertices]
-            z_lo, z_hi = min(zs_), max(zs_)
-            z_rng = max(z_hi - z_lo, 0.01)
-            g_verts, g_faces = [], []
-            for poly in bm.polygons:
-                if poly.center.z <= z_lo + 0.60 * z_rng:
-                    continue
-                if poly.normal.z > 0.7 and poly.center.z > z_lo + 0.88 * z_rng:
-                    continue
-                base_i = len(g_verts)
-                for vi in poly.vertices:
-                    v = bm.vertices[vi].co + poly.normal * 0.012
-                    g_verts.append((v.x, v.y, v.z))
-                g_faces.append(tuple(range(base_i, base_i + len(poly.vertices))))
-            if g_faces:
-                g_mesh = bpy.data.meshes.new(f"Imp_CarGlass_US72{tag}_Mesh")
-                g_mesh.from_pydata(g_verts, [], g_faces)
-                g_mesh.materials.append(
-                    _make_solid_material("Mat_Imp_Glass", (0.04, 0.07, 0.11, 1.0), 0.15, metallic=0.1))
-                g_obj = bpy.data.objects.new(f"Imp_CarGlass_US72{tag}", g_mesh)
-                col.objects.link(g_obj)
-                g_obj.location = body_obj.location
-                g_obj.rotation_euler = body_obj.rotation_euler
-                g_obj.scale = body_obj.scale
-                g_obj.parent = root
-                g_obj.matrix_parent_inverse = body_obj.matrix_parent_inverse.copy()
-        th = math.radians(heading_deg)
-        root.rotation_euler = (0.0, 0.0, math.atan2(math.sin(th), -math.cos(th)))
-        root.scale = (1.35, 1.7, 1.5)
-        root.location = (px, py, sampler.sample(px, py) + 0.10)
+        kind = {"sedan.glb": "sedan", "truck.glb": "pickup", "suv.glb": "suv"}.get(filename, filename)
+        body_idx = len(materials)
+        materials.append(_make_solid_material(f"Mat_US72Car_{tag}", (*rgb, 1.0), 0.45))
+        vbuf = build_vehicle(kind, (body_idx, M_GLASS_CAR, M_TIRE_CAR, M_DARK, M_CHROME_CAR))
+        _append_transformed(car_buf, vbuf, (px, py, sampler.sample(px, py) + 0.09),
+                            math.radians(90.0 - heading_deg))
         car_count += 1
 
     _CAR_COLORS = [(0.82, 0.82, 0.80), (0.30, 0.31, 0.33), (0.05, 0.05, 0.06),
@@ -4461,6 +4484,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _us72_car("truck.glb", "Advance1", 1992.0, -2592.0, 0.0, (0.10, 0.10, 0.12))
     _us72_car("sedan.glb", "Advance2", 2005.0, -2592.0, 0.0, (0.58, 0.59, 0.61))
     _us72_car("sedan.glb", "Subway1", 2200.0, -2676.0, 0.0, (0.58, 0.59, 0.61))
+
+    if car_buf.faces:
+        mesh_buffer_to_object("Imp_Car_US72_Fleet", car_buf, materials, col)
 
     # --- Downtown trees (SV: mature trees behind south row + north strip) ---
     tree_count = 0

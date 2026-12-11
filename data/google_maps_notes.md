@@ -599,3 +599,15 @@ occlude the strip), +3 lot cars. Blender viewport parked at the pano in
 Rendered shading. Post-round-4 self-assessment ~7/6.5/7/7 (E/N/S/W);
 user re-score pending. Godot windowed drive-test (shots + collision
 raycasts in throwaway project) running at time of writing.
+
+Round 5 (2026-12-11; user direction: buildings/cars must match the real
+ones — colors, names, vehicle types; this spot is the map template):
+procedural vehicle archetypes (vehicles.py: sedan/pickup/SUV extruded
+side profiles at manufacturer dimensions, dark hubs/glass) replace the
+Kenney imports on US-72 (28 cars, one merged fleet mesh, GLB shrank
+99.2->96.8 MB); TL Kenney cars not yet swapped. Real sign textures
+(scripts/generate_sign_textures.py: FOODLAND, Dollar General Market,
+Coca-Cola, Advance Auto Parts, Nails & Spa) on textured sign boards;
+white parapet band on the north strip; tan awning + Coke panel on the
+market. Close-up renders close_foodland/close_market/close_cars2 verify
+lettering and vehicle types. User re-score pending.

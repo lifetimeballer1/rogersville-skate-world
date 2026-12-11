@@ -127,8 +127,11 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    drive aprons; excluded from both Tier-1 generic (885→825) and Tier-2
    archetypes via the shared `_us72_frontage_records` helper. Materials/
    signage/poles/cars/trees verified by Street View 360 matched-render
-   rounds (`sv16060_yaw*` vs `bl16060_yaw*`); sign lettering is
-   color-band only (no lettering geometry).**
+   rounds (`sv16060_yaw*` vs `bl16060_yaw*`); sign lettering is real generated textures (`assets/textures/signs/`:
+   FOODLAND, Dollar General Market, Coca-Cola, Advance, Nails & Spa);
+   parked cars are procedural archetypes (sedan/crew pickup/SUV at
+   manufacturer dimensions, `vehicles.py`) reused wherever the type
+   appears.**
    Town core beyond TL/US-72 frontage remains Tier-1 generic (class C).
 6. **Environment — TL corridor done** (72 poles + wires, 426 fence posts,
    38 culverts, signs at junctions, bins, 52 woods trees, imported trees/
@@ -140,7 +143,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    (728/492 verts). There are no per-object LOD0/1/2 meshes; plan: rely on
    Godot importer LOD generation at import time and/or add decimated LOD
    copies for the heaviest meshes (terrain first) if profiling demands.
-   GLB is heavy: visual 98.2 MB (Godot 4.7.2 headless import + instantiation
+   GLB is heavy: visual 96.8 MB (Godot 4.7.2 headless import + instantiation
    verified 2026-12-11 in a throwaway project: 617 nodes, 580 mesh
    instances, 1,478,631 tris, AABB X −756…3938 / Z −1912…4324 as predicted
    for the glTF axis conversion; collision GLB 7 meshes / 102,286 tris).
@@ -176,7 +179,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
   (dual membership — verified: direct membership excludes from the visual
   GLB, including selection exports; nested-child does not). `hide_render`
   keeps them out of renders.
-- `export_world_glbs()` writes `rogersville_skate_world.glb` (98,164,644 B,
+- `export_world_glbs()` writes `rogersville_skate_world.glb` (96,823,132 B,
   617 Godot nodes / 580 mesh instances, 0 collision nodes — verified by
   parsing the GLB and by Godot headless instantiation) and
   `rogersville_collision.glb` (6,773,884 B, 7 nodes, all collision) by
@@ -238,7 +241,7 @@ round-trip/known-value tests added with the UTM functions.
 
 1. **UTM migration phase** (section 2 here) — schedule deliberately;
    re-audit after.
-2. **GLB size / terrain topology** pass (98.2 MB visual GLB; terrain
+2. **GLB size / terrain topology** pass (96.8 MB visual GLB; terrain
    275,878 polys) before Godot gameplay integration; verify in-engine
    lighting (headless import/instantiation verified earlier: 332 meshes,
    exit 0 — in-engine visuals still unchecked).
