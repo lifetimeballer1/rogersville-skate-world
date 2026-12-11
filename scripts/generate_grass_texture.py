@@ -34,15 +34,15 @@ def main() -> None:
     medium = periodic_upsample(rng.random((24, 24)), SIZE)   # ~43px patches
     fine = periodic_upsample(rng.random((96, 96)), SIZE)     # ~11px grain
 
-    deep = np.array([72, 102, 46], float)
-    summer = np.array([103, 127, 60], float)
-    dry = np.array([140, 142, 84], float)
-    earth = np.array([122, 104, 74], float)
+    deep = np.array([84, 104, 58], float)
+    summer = np.array([112, 126, 72], float)
+    dry = np.array([148, 144, 90], float)
+    earth = np.array([126, 108, 76], float)
 
     t = np.clip(0.65 * large + 0.35 * medium, 0, 1)
     img = np.zeros((SIZE, SIZE, 3))
     # deep -> summer -> dry ramp by large-patch value
-    for lo, hi, c0, c1 in ((0.0, 0.5, deep, summer), (0.5, 0.85, summer, dry), (0.85, 1.01, dry, dry)):
+    for lo, hi, c0, c1 in ((0.0, 0.45, deep, summer), (0.45, 0.8, summer, dry), (0.8, 1.01, dry, dry)):
         m = (t >= lo) & (t < hi)
         f = np.clip((t - lo) / max(hi - lo, 1e-6), 0, 1)[..., None]
         img[m] = (c0[None, :] * (1 - f[m]) + c1[None, :] * f[m])

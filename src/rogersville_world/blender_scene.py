@@ -4001,6 +4001,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials.append(_make_solid_material("Mat_US72_LineWhite", (0.88, 0.88, 0.85, 1.0), 0.9))
     M_AWNING = len(materials)
     materials.append(_make_solid_material("Mat_US72_AwningTan", (0.62, 0.52, 0.38, 1.0), 0.55, metallic=0.35))
+    M_DUMP = len(materials)
+    materials.append(_make_solid_material("Mat_US72_Dumpster", (0.10, 0.22, 0.14, 1.0), 0.7))
+    M_YELLOW = len(materials)
+    materials.append(_make_solid_material("Mat_US72_Bollard", (0.85, 0.62, 0.08, 1.0), 0.6))
     SIGN_TEX: dict[str, int] = {}
     for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
@@ -4135,6 +4139,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                                 "trim_arch", "roof_shingle", 1, gable_tile_id=wall_tile)
             else:
                 _roof_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else "roof_metal"
+                if bid in PARAPET_WHITE_IDS:
+                    # Tall white fascia band wrapping the wall top (SV strip).
+                    _local_box(tmp, 0, 0, wall_h - 1.35, sx + 0.06, sy + 0.06, 1.35,
+                               "trim_arch", "concrete_wall", 1)
                 _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", _roof_tile, 1)
                 # Parapet rim (tall white band on the SV-verified north strip).
                 _rim_tile = "concrete_wall" if bid in PARAPET_WHITE_IDS else wall_tile
@@ -4200,7 +4208,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
                         if "dgmarket" in SIGN_TEX:
-                            _face_sign(-face_len * 0.28, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
+                            _face_sign(face_len * 0.05, 0.16, 3.05, 15.0, 1.4, SIGN_TEX["dgmarket"])
                         else:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
@@ -4297,14 +4305,15 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         _stride = _nb + 1
         for _ia in range(_na):
             for _ib in range(_nb):
-                _a = _face_pts = (_grid[_ia][_ib], _grid[_ia + 1][_ib], _grid[_ia + 1][_ib + 1])
-                _e1 = (_face_pts[1][0] - _face_pts[0][0], _face_pts[1][1] - _face_pts[0][1])
-                _e2 = (_face_pts[2][0] - _face_pts[0][0], _face_pts[2][1] - _face_pts[0][1])
+                _p00, _p10 = _grid[_ia][_ib], _grid[_ia + 1][_ib]
+                _p11, _p01 = _grid[_ia + 1][_ib + 1], _grid[_ia][_ib + 1]
+                _e1 = (_p10[0] - _p00[0], _p10[1] - _p00[1])
+                _e2 = (_p11[0] - _p00[0], _p11[1] - _p00[1])
                 _ai = _gbase + _ia * _stride + _ib
                 if _e1[0] * _e2[1] - _e1[1] * _e2[0] >= 0:
                     detail.faces.append((_ai, _ai + _stride, _ai + _stride + 1, _ai + 1))
                 else:
-                    detail.faces.append((_ai, _ai + 1, _ai + _stride + 1, _ai + _stride))
+                    detail.faces.append((_ai, _ai + 1, _ai + _stride + 1, _ai + 1))
                 detail.uvs.append([(_fu0, _fv0), (_fu1, _fv0), (_fu1, _fv1), (_fu0, _fv1)])
                 detail.mat_indices.append(0)
         _append_transformed(detail, tmp, (cx, cy, cz), ang)
@@ -4477,20 +4486,51 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _stall_lines(2066.0, 2126.0, -2568.0, -2546.0, 5.4)
     _stall_lines(2092.0, 2142.0, -2676.0, -2656.0, 5.4)
 
-    # Turn-arrow pavement marking west of the pano (SV yaw270).
+    # Turn-arrow pavement marking west of the pano (SV yaw270). Height from
+    # the actual US-72 road profile (raw DEM can sit >1 m under the ribbon).
+    _us72_prof = smooth_road_profile(_ordered, sampler, min_road_z=-32.1 + 0.35)
+
+    def _road_z_at(_x, _y):
+        _bd, _bz = 1e18, 0.0
+        for _px3, _py3, _pz3 in _us72_prof:
+            _d = math.hypot(_px3 - _x, _py3 - _y)
+            if _d < _bd:
+                _bd, _bz = _d, _pz3
+        return _bz + 0.08 + 1.20
+
     _arrow_pts = [(2015.0, -2562.65), (2000.0, -2562.65), (2000.0, -2564.3),
                   (1992.0, -2563.1), (2000.0, -2560.1), (2000.0, -2561.75),
                   (2015.0, -2561.75)]
     _ab = len(detail.verts)
     for _ax, _ay in _arrow_pts:
-        detail.verts.append((_ax, _ay, sampler.sample(_ax, _ay) + 0.55))
+        detail.verts.append((_ax, _ay, _road_z_at(_ax, _ay)))
     for _af in ((_ab, _ab + 6, _ab + 5, _ab + 1), (_ab + 1, _ab + 3, _ab + 2),
                 (_ab + 1, _ab + 4, _ab + 3)):
         detail.faces.append(_af)
         detail.uvs.append([(0.0, 0.0)] * len(_af))
         detail.mat_indices.append(M_LINEU)
 
-    mesh_buffer_to_object("LotUS72_Details", detail, materials, col)
+    # Lot props: dumpsters behind the market, yellow bollards at
+    # storefronts, mailbox at the pano corner (SV yaw180 foreground).
+    for (_dx, _dy) in [(2118.0, -2718.0), (2148.0, -2718.0)]:
+        _gz = sampler.sample(_dx, _dy)
+        _box_rot_d(_dx, _dy, _gz, 2.2, 1.1, 1.3, 0.0, "trim_roads", "asphalt_plain", M_DUMP)
+        _box_rot_d(_dx, _dy, _gz + 1.3, 2.3, 1.15, 0.12, 0.0, "trim_roads", "asphalt_plain", M_DARK)
+    for (_bx, _by) in [(2102.0, -2668.0), (2126.0, -2668.0), (2052.0, -2628.0)]:
+        _box_rot_d(_bx, _by, sampler.sample(_bx, _by), 0.18, 0.18, 0.9, 0.0,
+                   "trim_roads", "asphalt_plain", M_YELLOW)
+    _mbx, _mby = 2090.0, -2608.0
+    _mgz2 = sampler.sample(_mbx, _mby)
+    _box_rot_d(_mbx, _mby, _mgz2, 0.09, 0.09, 1.0, 0.0, "trim_arch", "wood_deck", 1)
+    _box_rot_d(_mbx, _mby, _mgz2 + 1.0, 0.55, 0.28, 0.28, 0.0,
+               "trim_roads", "asphalt_plain", M_DARK)
+
+    _lot_obj = mesh_buffer_to_object("LotUS72_Details", detail, materials, col)
+    # Smooth-shade pad/apron faces (mat 0): flat 5 m grid facets read as
+    # plank striping across the lots in close views.
+    for _poly in _lot_obj.data.polygons:
+        if _poly.material_index == 0:
+            _poly.use_smooth = True
     # --- Parked cars in the downtown lots (SV 360: lots are full) ---
     # Compact variant of build_stage_imported_assets._import_car: recolor +
     # glasshouse shell (lights/bumpers omitted at lot viewing distances).
@@ -4573,12 +4613,12 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         tree_count += len(new_objs)
 
     for _ti, (_tx, _ty) in enumerate([
-            (2075.0, -2755.0), (2155.0, -2792.0), (2148.0, -2785.0), (2225.0, -2770.0),
+            (2000.0, -2790.0), (2155.0, -2792.0), (2148.0, -2785.0), (2225.0, -2770.0),
             (1960.0, -2465.0), (2050.0, -2460.0), (2140.0, -2460.0), (2230.0, -2465.0),
             (2062.0, -2790.0), (2190.0, -2788.0), (2215.0, -2745.0), (2300.0, -2760.0),
             (350.0, -2140.0), (520.0, -2060.0), (3550.0, -2960.0), (3750.0, -3020.0),
             (2020.0, -2560.0), (1980.0, -2575.0)]):
-        _us72_tree("CommonTree_1.fbx" if _ti % 3 else "PineTree_1.fbx", f"T{_ti}",
+        _us72_tree("BirchTree_1.fbx", f"T{_ti}",
                    _tx, _ty, 4.2 + (_ti % 4) * 0.35, _ti * 0.7)
     # Larger mature trees behind the north strip (SV yaw0: big canopies
     # tower over the strip roofline and fill the west end of the lot).
@@ -4600,9 +4640,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     for _bi in range(16):
         _us72_tree("CommonTree_1.fbx" if _bi % 3 else "PineTree_1.fbx", f"TBN{_bi}",
                    1930.0 + 22.0 * _bi, -2462.0, 5.6 + (_bi % 3) * 0.4, _bi * 1.1)
-    for _bi in range(8):
-        _us72_tree("CommonTree_1.fbx", f"TBS{_bi}",
-                   2040.0 + 27.0 * _bi, -2795.0, 5.6 + (_bi % 3) * 0.4, _bi * 0.9)
+    for _bi, _txs in enumerate([1960.0, 1985.0, 2180.0, 2207.0, 2234.0, 2261.0, 2288.0, 2315.0]):
+        _us72_tree("BirchTree_1.fbx", f"TBS{_bi}",
+                   _txs, -2795.0, 5.6 + (_bi % 3) * 0.4, _bi * 0.9)
 
     return {"buildings": built, "records": len(records), "poles": len(pole_tops),
             "cars": car_count, "trees": tree_count}

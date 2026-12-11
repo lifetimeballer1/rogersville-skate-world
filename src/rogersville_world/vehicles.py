@@ -59,7 +59,7 @@ def _extrude_profile(body: MeshBuffer, profile: list[tuple[float, float]],
 
 def _wheel(body: MeshBuffer, cx: float, cy: float, cz: float,
            radius: float, width: float, mat_tire: int, mat_hub: int) -> None:
-    """Cylinder wheel (axis Y) with a chrome hub disc on the outer face."""
+    """Cylinder wheel (axis Y): tire tread, dark annulus, chrome hub disc."""
     seg = 14
     base = len(body.verts)
     for side in (-1.0, 1.0):
@@ -70,25 +70,34 @@ def _wheel(body: MeshBuffer, cx: float, cy: float, cz: float,
     for k in range(seg):
         j = (k + 1) % seg
         _face(body, (base + k, base + seg + k, base + seg + j, base + j), mat_tire)
-    # Hub discs.
+    # Caps: tire annulus (outer ring -> 0.52r ring) + chrome hub fan.
     for ring_off, flip in ((0, True), (seg, False)):
         sy = cy - width / 2 if ring_off == 0 else cy + width / 2
+        inner_base = len(body.verts)
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            body.verts.append((cx + 0.52 * radius * math.cos(a), sy,
+                               cz + 0.52 * radius * math.sin(a)))
         ci = len(body.verts)
         body.verts.append((cx, sy, cz))
         for k in range(seg):
             j = (k + 1) % seg
             if flip:
-                _face(body, (ci, base + ring_off + j, base + ring_off + k), mat_hub)
+                _face(body, (base + ring_off + k, base + ring_off + j,
+                             inner_base + j, inner_base + k), mat_tire)
+                _face(body, (ci, inner_base + j, inner_base + k), mat_hub)
             else:
-                _face(body, (ci, base + ring_off + k, base + ring_off + j), mat_hub)
+                _face(body, (base + ring_off + k, inner_base + k,
+                             inner_base + j, base + ring_off + j), mat_tire)
+                _face(body, (ci, inner_base + k, inner_base + j), mat_hub)
 
 
 def _wheels(body: MeshBuffer, xs: tuple[float, float], track_y: float,
             radius: float, width: float, mats) -> None:
     for wx in xs:
         for wy in (-track_y, track_y):
-            # Dark hub disc (chrome full-face discs read as whitewalls).
-            _wheel(body, wx, wy, radius, radius, width, mats[2], mats[3])
+            # Dark tire + small chrome hub disc (full-face discs read as whitewalls).
+            _wheel(body, wx, wy, radius, radius, width, mats[2], mats[4])
 
 
 def _details(body: MeshBuffer, length: float, width: float, mats) -> None:
@@ -112,9 +121,9 @@ def build_sedan(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
     body = MeshBuffer()
     lower = [(2.45, 0.22), (2.47, 0.52), (2.30, 0.68), (1.30, 0.78),
              (-1.60, 0.76), (-2.30, 0.68), (-2.47, 0.52), (-2.45, 0.22),
-             (-2.30, 0.18), (-1.86, 0.18), (-1.74, 0.40), (-1.50, 0.50),
-             (-1.26, 0.40), (-1.14, 0.18), (1.14, 0.18), (1.26, 0.40),
-             (1.50, 0.50), (1.74, 0.40), (1.86, 0.18), (2.30, 0.18)]
+             (-2.30, 0.18), (-1.86, 0.18), (-1.74, 0.46), (-1.50, 0.58),
+             (-1.26, 0.46), (-1.14, 0.18), (1.14, 0.18), (1.26, 0.46),
+             (1.50, 0.58), (1.74, 0.46), (1.86, 0.18), (2.30, 0.18)]
     widths = [0.84, 0.92, 0.90, 0.88, 0.88, 0.90, 0.92, 0.84] + [0.80] * 12
     _extrude_profile(body, lower, widths, mats[0])
     cabin = [(1.35, 0.78), (0.95, 1.22), (0.45, 1.42), (-0.45, 1.38),
@@ -125,6 +134,9 @@ def build_sedan(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
             _add_box(body, _px, _sy * 0.70, 1.02, 0.09, 0.07, 0.60,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 0.0, 0.0, 1.40, 1.05, 1.30, 0.07, "trim_arch", "concrete_wall", mats[0])
+    for _sy in (-1, 1):  # side mirrors
+        _add_box(body, 0.98, _sy * 0.88, 1.08, 0.08, 0.16, 0.12,
+                 "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.50, -1.50), 0.80, 0.33, 0.24, mats)
     _details(body, 4.9, 1.85, mats)
     return body
@@ -148,6 +160,9 @@ def build_pickup(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
             _add_box(body, _px, _sy * 0.84, 1.38, 0.10, 0.07, 0.78,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, 1.30, 0.0, 1.83, 1.15, 1.58, 0.07, "trim_arch", "concrete_wall", mats[0])
+    for _sy in (-1, 1):
+        _add_box(body, 2.02, _sy * 0.98, 1.48, 0.08, 0.16, 0.13,
+                 "trim_arch", "concrete_wall", mats[0])
     # Open bed: dark floor + body-color walls/tailgate behind the cab.
     _add_box(body, -1.42, 0.0, 1.03, 2.85, 1.62, 0.06, "trim_roads", "asphalt_plain", mats[3])
     for sy in (-1, 1):
@@ -177,6 +192,9 @@ def build_suv(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
             _add_box(body, _px, _sy * 0.84, 1.42, 0.10, 0.07, 0.72,
                      "trim_arch", "concrete_wall", mats[0])
     _add_box(body, -0.20, 0.0, 1.81, 3.60, 1.62, 0.07, "trim_arch", "concrete_wall", mats[0])
+    for _sy in (-1, 1):
+        _add_box(body, 1.98, _sy * 0.98, 1.45, 0.08, 0.16, 0.13,
+                 "trim_arch", "concrete_wall", mats[0])
     _wheels(body, (1.70, -1.70), 0.88, 0.38, 0.27, mats)
     _details(body, 5.2, 2.05, mats)
     return body

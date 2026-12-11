@@ -143,7 +143,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    (728/492 verts). There are no per-object LOD0/1/2 meshes; plan: rely on
    Godot importer LOD generation at import time and/or add decimated LOD
    copies for the heaviest meshes (terrain first) if profiling demands.
-   GLB is heavy: visual 96.8 MB (Godot 4.7.2 headless import + instantiation
+   GLB is heavy: visual 100.4 MB (Godot 4.7.2 headless import + instantiation
    verified 2026-12-11 in a throwaway project: 617 nodes, 580 mesh
    instances, 1,478,631 tris, AABB X −756…3938 / Z −1912…4324 as predicted
    for the glTF axis conversion; collision GLB 7 meshes / 102,286 tris).
@@ -181,7 +181,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
   (dual membership — verified: direct membership excludes from the visual
   GLB, including selection exports; nested-child does not). `hide_render`
   keeps them out of renders.
-- `export_world_glbs()` writes `rogersville_skate_world.glb` (96,823,132 B,
+- `export_world_glbs()` writes `rogersville_skate_world.glb` (100,369,640 B,
   617 Godot nodes / 580 mesh instances, 0 collision nodes — verified by
   parsing the GLB and by Godot headless instantiation) and
   `rogersville_collision.glb` (6,773,884 B, 7 nodes, all collision) by
@@ -243,7 +243,7 @@ round-trip/known-value tests added with the UTM functions.
 
 1. **UTM migration phase** (section 2 here) — schedule deliberately;
    re-audit after.
-2. **GLB size / terrain topology** pass (96.8 MB visual GLB; terrain
+2. **GLB size / terrain topology** pass (100.4 MB visual GLB; terrain
    275,878 polys) before Godot gameplay integration; verify in-engine
    lighting (headless import/instantiation verified earlier: 332 meshes,
    exit 0 — in-engine visuals still unchecked).
