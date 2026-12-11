@@ -991,7 +991,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                               (51.8, 699.1), (47.5, 798.9), (18.7, 861.3), (-66.3, 1205.2),
                               (-94.9, 1207.5), (-67.4, 1237.6), (-77.7, 1513.7), (-87.1, 1537.8),
                               (-79.6, 1560.2), (-34.6, 1612.3), (-12.5, 1640.9),
-                              (2318.0, -2553.0), (2338.6, -2532.6))):
+                              (2318.0, -2553.0), (2332.7, -2529.4))):
             continue
         z0 = sampler.sample(cx, cy) - 0.15
         kind = (b.get("kind") or "yes").lower()
@@ -1302,7 +1302,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # grey metal, gravel) so they do not wash out under the sun/sky.
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1636,7 +1636,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1981,7 +1981,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2283,7 +2283,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2294,7 +2294,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     ]
     materials = base_materials + lot_mats
     M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
-    _make_solid_material("Mat_Lot_Dirt", (0.20, 0.16, 0.11, 1.0), 1.0)
+    _make_solid_material("Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0)
     materials.append(bpy.data.materials["Mat_Lot_Dirt"])
     M_DIRT = len(materials) - 1
 
@@ -2482,7 +2482,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2782,7 +2782,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2793,7 +2793,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     ]
     materials = base_materials + lot_mats
     M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
-    _make_solid_material("Mat_Lot_Dirt", (0.20, 0.16, 0.11, 1.0), 1.0)
+    _make_solid_material("Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0)
     materials.append(bpy.data.materials["Mat_Lot_Dirt"])
     M_DIRT = len(materials) - 1
 
@@ -3100,7 +3100,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.34, 0.32, 0.29, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -4054,7 +4054,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     _bsdf_u = next(n for n in _under_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     if "Emission Color" in _bsdf_u.inputs:
         _bsdf_u.inputs["Emission Color"].default_value = (1.0, 1.0, 0.98, 1.0)
-        _bsdf_u.inputs["Emission Strength"].default_value = 0.45
+        _bsdf_u.inputs["Emission Strength"].default_value = 0.9
     materials.append(_under_mat)
     SIGN_TEX: dict[str, int] = {}
     for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance", "shell", "shellfascia", "mcd_sign", "shell_price"):
@@ -4213,9 +4213,10 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                     for _py_off in (-0.62, 0.62):
                         _local_box(tmp, px_off, _py_off, 0.18, 0.55, 0.95, 1.25, "trim_roads", "asphalt_plain", M_YELLOW)
                         _local_box(tmp, px_off, _py_off, 1.43, 0.6, 1.0, 0.16, "trim_roads", "asphalt_plain", M_DARK)
+                        _local_box(tmp, px_off, _py_off, 0.95, 0.59, 0.5, 0.35, "trim_roads", "asphalt_plain", M_DARK)
                 for _lx in (-sx * 0.22, 0.0, sx * 0.22):
                     for _ly in (-sy * 0.28, sy * 0.28):
-                        _local_box(tmp, _lx, _ly, 3.97, 0.55, 0.55, 0.06, "trim_roads", "asphalt_plain", M_UNDER)
+                        _local_box(tmp, _lx, _ly, 3.94, 0.85, 0.85, 0.08, "trim_roads", "asphalt_plain", M_UNDER)
             else:
                 for ix in (-sx / 2 + 1.2, sx / 2 - 1.2):
                     for iy in (-sy / 2 + 1.2, sy / 2 - 1.2):
@@ -4329,6 +4330,11 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                             _face_sign(-face_len * 0.30, 0.24, 0.35, 12.0, 3.0, SIGN_TEX["cocacola"])
                     elif bid == 642669329 and "foodland" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
+                        # Pilaster breaks across the 183 m mega-box south wall
+                        # (reads as separate bays from west/downtown views).
+                        for _pil in range(-2, 3):
+                            _face_box(_pil * face_len * 0.18, 0.09, 0.3, 1.1, 0.16, wall_h - 0.6,
+                                      "trim_arch", "concrete_wall", 1)
                     elif bid == 642668746 and "shell" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.15, face_len * 0.5, 0.85, SIGN_TEX["shell"])
                         _face_box(0, 0.08, 3.55, face_len * 0.98, 0.08, 0.5,
@@ -4928,8 +4934,12 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     _b = _by_id(454893077)
     _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
     cx, cy, sx, sy, ang = _footprint_box_params(_pts)
-    # (Rect box kept full-size: strip-449 unit depth fix below removes the
-    # phantom-corner overlap with BrickDriven's south wall.)
+    # Rect box phantom NE corner (footprint is L-shaped) would occlude
+    # BrickDriven's south-wall tiger board; shorten northward extent 3 m
+    # (south edge unchanged) so the board clears the Town Hall massing.
+    sx -= 3.0
+    cx -= math.cos(ang) * 1.5
+    cy -= math.sin(ang) * 1.5
     cz = sampler.sample(cx, cy) - 0.15
     tmp = MeshBuffer()
     _add_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
@@ -4942,7 +4952,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
         tmp.uvs[_fi] = [(tmp.verts[_vi][0] / 6.0, tmp.verts[_vi][2] / 3.0)
                         for _vi in tmp.faces[_fi]]
     _add_box(tmp, 0, 0, 3.8, sx + 0.08, sy + 0.08, 0.55, "trim_arch", "siding_white", 1)
-    _hip_roof(tmp, 4.3, sx + 0.9, sy + 0.9, 3.4, 1)
+    _hip_roof(tmp, 4.3, sx + 0.9, sy + 0.9, 4.0, 1)
     _axw, _sgw, _flen = _front_for(ang, sx, sy, -1.0, 0.0)  # west face to Wheeler St
     # Glass entrance (SV yaw180) + larger flanking windows.
     _face_box_w(tmp, sx, sy, _axw, _sgw, 0, 0.07, 0.25, 2.6, 0.12, 2.5,
@@ -4967,11 +4977,11 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
                          (-sx / 2 + 0.12, sy / 2 - 0.12), (sx / 2 - 0.12, sy / 2 - 0.12)):
         _add_box(tmp, _dxc, _dyc, 0, 0.14, 0.14, 4.3, "trim_arch", "concrete_wall", 1)  # downspouts
     _append_transformed(detail, tmp, (cx, cy, cz), ang)
-    # Concrete FDC pad + pipe SE of Town Hall (SV yaw90 foreground).
-    _box_rot(2342.0, -2578.0, sampler.sample(2342.0, -2578.0) - 0.04, 10.0, 6.0, 0.18, 0.0,
+    # Concrete FDC pad + pipe NE of Town Hall by east door (SV yaw90).
+    _box_rot(2339.0, -2550.0, sampler.sample(2339.0, -2550.0) - 0.04, 10.0, 6.0, 0.18, 0.0,
              "trim_roads", "sidewalk_concrete", 0)
-    _box_rot(2338.0, -2575.0, sampler.sample(2338.0, -2575.0), 0.16, 0.16, 0.9, 0.0,
-             "trim_roads", "asphalt_plain", 12)
+    _box_rot(2336.0, -2548.0, sampler.sample(2336.0, -2548.0), 0.16, 0.16, 0.9, 0.0,
+             "trim_roads", "asphalt_plain", M_BLACKW)
 
     # --- BrickDriven Realty: west unit of strip 642669449 (satellite-verified
     # footprint; SV 360: black walls, tiger mural on south wall, mountain
@@ -4993,9 +5003,10 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     if sy >= sx:  # long axis = local Y; west end sign from local-Y world dir
         _wsign = 1 if -_sa < 0 else -1
         # Polygon south edge at west end is y=-2536, not bbox min -2546 (SE
-        # annex); depth 26 m shifted +3.5 local-X (north) avoids the phantom
-        # south overhang that swallowed the tiger mural inside Town Hall.
-        _uc_local = (3.5, _wsign * (sy / 2 - _wunit / 2))
+        # annex); depth 26 m shifted north (local-X * sign(sin(ang)) — this
+        # footprint's ang is -90 deg, so local +X points SOUTH) avoids the
+        # phantom south overhang that swallowed the tiger mural in Town Hall.
+        _uc_local = (3.5 * _sa, _wsign * (sy / 2 - _wunit / 2))
         _udims = (26.0, _wunit)
     else:
         _wsign = 1 if _ca < 0 else -1
@@ -5019,9 +5030,9 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     else:
         _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.06, 0.3, 8.0, 0.14, 2.6,
                     "trim_arch", "window_storefront", 1)
-    for _aw_step in range(3):  # stepped-slope maroon awning (touching steps)
-        _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.5 + _aw_step * 0.5,
-                    3.18 - _aw_step * 0.13, 8.4, 1.05, 0.17, "trim_roads", "asphalt_plain", M_MAROON)
+    for _aw_step in range(5):  # stepped-slope maroon awning (fine steps)
+        _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.32 + _aw_step * 0.32,
+                    3.28 - _aw_step * 0.11, 8.4, 0.62, 0.15, "trim_roads", "asphalt_plain", M_MAROON)
     if "brickdriven_sign" in SIGN_W:
         _face_sign_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.12, 3.55, 8.0, 1.1,
                      SIGN_W["brickdriven_sign"])
@@ -5045,7 +5056,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
             ("concrete_wall", 4.9, "concrete_wall"),
             ("siding_gray", 4.4, "roof_metal"))):
         if sy >= sx:
-            _lcx, _lcy = 3.5, _wsign * (sy / 2 - _wunit - (_ui + 0.5) * _uw_each)
+            _lcx, _lcy = 3.5 * _sa, _wsign * (sy / 2 - _wunit - (_ui + 0.5) * _uw_each)
             _udx, _udy = 26.0, _uw_each
         else:
             _lcx, _lcy = _wsign * (sx / 2 - _wunit - (_ui + 0.5) * _uw_each), 0.0

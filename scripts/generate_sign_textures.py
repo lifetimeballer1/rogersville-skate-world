@@ -124,7 +124,7 @@ def main() -> None:
         d.rectangle([px_, py_, px_ + pw_, py_ + ph_], fill=pc_)
     d.text((24, 18), "BrickDriver", font=_font(F_BOLD, 30), fill=(240, 240, 240), anchor="lt")  # parody
     _centered(d, 512, 36, "HOME OF THE TIGERS", _font(F_BOLD, 44), (240, 240, 240), spacing=6)
-    d.ellipse([382, 64, 642, 324], fill=(196, 38, 32))
+    d.ellipse([357, 40, 667, 350], fill=(196, 38, 32))
     _head = [(512, 126), (466, 113), (432, 128), (416, 166), (426, 204), (442, 238),
              (464, 265), (512, 280), (560, 265), (582, 238), (598, 204), (608, 166),
              (592, 128), (558, 113)]
@@ -145,7 +145,7 @@ def main() -> None:
               ([(527, 246), (539, 246), (534, 266)], True)]
 
     def _tf(poly):
-        return [(512 + (x - 512) * 1.18, 194 + (y - 194) * 1.18) for (x, y) in poly]
+        return [(512 + (x - 512) * 1.32, 192 + (y - 194) * 1.32) for (x, y) in poly]
 
     d.polygon(_tf(_head), fill=(242, 242, 242))
     for _poly, _white in _feats:

@@ -739,3 +739,16 @@ keep global footprint recentering):
   TL segment skate test (tl_test.gd, 142 m): PASS both directions
   (111 m + 106 m, 0 falls) — smooth, no snags. Shots in shots_seg/.
 Committed locally 1105350 (Stage 1-2) + follow-ups pending.
+
+User verdict (2026-12-11): **TL 1205-1295 segment PASS ≥8/10.**
+
+Round 12 (critic round 10 applied): tiger badge enlarged (310px circle,
+head ×1.32) + sightline cleared by removing Tier1 duplicate of strip
+449 (footprint recenter had shifted its center 6.7 m out of the 4.0 m
+exclusion tolerance — point updated to (2332.7,-2529.4); strip unit
+north-shift made angle-aware, ang=-90 deg); Town Hall hip 4.0 m + FDC
+pad moved NE; awning 5-step; Shell emissive underside 0.9 + bigger
+fixtures + pump display faces; signal heads enlarged; McDonald's
+dominant-axis front + red band verified from highway (W-pylon legible);
+Foodland pilasters; metal roofs lightened; dirt drives darkened.
+Critic round 10 scores were pre-fix renders for several items.
