@@ -149,7 +149,8 @@ def main() -> None:
 
     d.polygon(_tf(_head), fill=(242, 242, 242))
     for _poly, _white in _feats:
-        d.polygon(_tf(_poly), fill=(242, 242, 242) if _white else (16, 16, 18))
+        _fc = (242, 242, 242) if _white else (16, 16, 18)
+        d.polygon(_tf(_poly), fill=_fc, outline=_fc, width=4)  # boldened for street legibility
     img.save(OUT / "brickdriven_tiger.png")
 
     # BrickDriven storefront — reflective glass panes, white mullions,

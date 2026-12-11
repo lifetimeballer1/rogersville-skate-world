@@ -802,6 +802,20 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
     terrain_obj = mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
+    # Weld duplicate verts from adaptive/per-face construction (seam/corridor
+    # duplicates) so the exported grid shares verts; terrain UVs below are
+    # a pure world-XY function of position, so merging by distance is safe.
+    # Smooth normals keep the welded verts shared in GLB export (flat faces
+    # force per-corner splits in the exporter and erase the weld gain).
+    _bm = bmesh.new()
+    _bm.from_mesh(terrain_obj.data)
+    bmesh.ops.remove_doubles(_bm, verts=list(_bm.verts), dist=0.01)
+    _bm.to_mesh(terrain_obj.data)
+    _bm.free()
+    terrain_obj.data.calc_loop_triangles()
+    for _poly in terrain_obj.data.polygons:
+        _poly.use_smooth = True
+    terrain_obj.data.update()
     # World-XY UVs (one grass tile per 110 m: large enough that the tile
     # repeat does not quilt at top/pano views) for the Mat_Terrain texture.
     tmesh = terrain_obj.data
@@ -1307,7 +1321,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         # grey metal, gravel) so they do not wash out under the sun/sky.
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1641,7 +1655,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -1986,7 +2000,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2288,7 +2302,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2487,7 +2501,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -2787,7 +2801,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -3105,7 +3119,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     lot_mats = [
         _make_solid_material("Mat_Lot_Siding", (0.70, 0.68, 0.63, 1.0), 0.85),
         _make_solid_material("Mat_Lot_RoofBrown", (0.16, 0.07, 0.03, 1.0), 0.92),
-        _make_solid_material("Mat_Lot_RoofMetal", (0.46, 0.44, 0.41, 1.0), 0.85, metallic=0.1),
+        _make_solid_material("Mat_Lot_RoofMetal", (0.56, 0.54, 0.50, 1.0), 0.85, metallic=0.1),
         _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0),
         _make_solid_material("Mat_Lot_Glass", (0.015, 0.025, 0.04, 1.0), 0.35, metallic=0.0),
         _make_solid_material("Mat_Lot_DoorWhite", (0.85, 0.85, 0.83, 1.0), 0.55),
@@ -4963,7 +4977,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     _face_box_w(tmp, sx, sy, _axw, _sgw, 0, 0.07, 0.25, 2.6, 0.12, 2.5,
                 "trim_arch", "window_storefront", 1)
     for _wa in (-_flen * 0.32, _flen * 0.32):
-        _face_box_w(tmp, sx, sy, _axw, _sgw, _wa, 0.07, 0.95, 2.2, 0.12, 1.9,
+        _face_box_w(tmp, sx, sy, _axw, _sgw, _wa, 0.07, 1.05, 1.4, 0.12, 1.4,
                     "trim_arch", "window_storefront", 1)
     _face_box_w(tmp, sx, sy, _axw, _sgw, -_flen * 0.12, 0.07, 0.05, 1.05, 0.12, 2.15,
                 "trim_roads", "asphalt_plain", M_BLACKW)
@@ -5129,7 +5143,8 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
 
     # Pink crepe-myrtles on the west vacant lot (SV yaw270).
     _pink_mat = _make_solid_material("Mat_Wheeler_Crepe", (0.45, 0.18, 0.28, 1.0), 0.9)
-    for _mi, (_mx, _my) in enumerate([(2278.0, -2520.0), (2272.0, -2510.0), (2283.0, -2504.0)]):
+    for _mi, (_mx, _my) in enumerate([(2278.0, -2520.0), (2272.0, -2510.0), (2283.0, -2504.0),
+                                     (2262.0, -2532.0), (2258.0, -2518.0), (2270.0, -2545.0)]):
         _gz = sampler.sample(_mx, _my)
         for (_tx, _ty) in [(0.0, 0.0), (0.55, 0.3), (-0.5, -0.35)]:
             _box_rot(_mx + _tx, _my + _ty, _gz, 0.14, 0.14, 2.0, 0.0,
@@ -5270,13 +5285,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 ln = math.hypot(dxr, dyr) or 1.0
                 ox, oy = x + (dyr / ln) * 8.5 * _side, y - (dxr / ln) * 8.5 * _side
                 if _clear_of_buildings(ox, oy):
-                    proto = "dark_cypress" if (_d // 26) % 4 == 3 else "gothic_oak"
-                    sc = 1.5 + ((_d * 7) % 10) / 14.0
+                    proto = "dark_cypress" if (_d // 18) % 4 == 3 else "gothic_oak"
+                    sc = (1.5 + ((_d * 7) % 10) / 14.0) * 1.3
                     tree_jobs.append((proto, ox, oy, (_d * 13) % 360 * math.pi / 180.0, (sc, sc, sc * 1.15)))
                 _side = -_side
-                _d += 26.0
+                _d += 18.0
     # Large foreground oak SW of 16060 strip (SV yaw180 right foreground).
-    tree_jobs.append(("gothic_oak", 2052.0, -2638.0, 0.7, (2.2, 2.2, 2.4)))
+    tree_jobs.append(("gothic_oak", 2040.0, -2664.0, 0.7, (2.2, 2.2, 2.4)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
