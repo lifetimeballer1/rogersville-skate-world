@@ -764,7 +764,8 @@ export-excluded). User ride test in Midnight Manor pending.
 User verdicts round 2 (2026-12-11, post round-3 fixes): Bank×Lee
 PASS ≥7, Church×College PASS ≥7, Spring×Townview PASS ≥7,
 Wheeler×207 PASS ≥7, Lurleen×US-72 PASS ≥7, College×Cherry PASS ≥7,
-TurnerLane×Hannah PASS ≥7, Lamoray×Thornton PASS ≥7.
+TurnerLane×Hannah PASS ≥7, Lamoray×Thornton PASS ≥7,
+TL bend PASS ≥7, TL north terminus PASS ≥7.
 Civitan loop sealed
 (eb84cf4), Lurleen loop sealed (779b6c9). Remaining scout spots:
 CherryColl (running), TurnerLane, Lamoray, TL bend, TL north,
