@@ -1591,18 +1591,6 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Yard trees merged per prototype (pine = tall cypress at ~(128, -682)) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("dark_cypress", 128.0, -682.0, 0.4, (1.9, 1.9, 3.2)),   # big pine west of garage
         ("dark_cypress", 224.0, -710.0, 1.2, (1.8, 1.8, 2.2)),   # east neighbor
@@ -1613,25 +1601,22 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         ("gothic_oak", 172.0, -700.0, 5.2, (1.6, 1.6, 1.6)),     # big oak east of house
         ("gothic_oak", 104.0, -690.0, 2.8, (2.2, 2.2, 2.2)),     # west neighbor
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"Lot1205_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"Lot1205_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     # Tractor-tire stacks in the west field by the road (SV west pano yaw270).
     _tire_mat = _make_solid_material("Mat_Lot_TireOld", (0.03, 0.03, 0.035, 1.0), 0.95)
@@ -1955,18 +1940,6 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Yard trees merged per prototype (positions from pano triangulation) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("gothic_oak", 0.0, -670.0, 1.0, (2.2, 2.2, 2.2)),     # big oak between the houses
         ("gothic_oak", 25.0, -683.0, 2.2, (2.0, 2.0, 2.0)),    # SE of the white house
@@ -1974,25 +1947,22 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
         ("gothic_oak", -48.0, -692.0, 3.1, (2.2, 2.2, 2.2)),   # west treeline
         ("gothic_oak", -58.0, -668.0, 1.7, (2.6, 2.6, 2.6)),   # far west treeline
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"Lot1295_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"Lot1295_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     return {
         "lot_detail_faces": len(detail.faces),
@@ -2250,18 +2220,6 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Trees merged per prototype (positions from panos/satellite) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("gothic_oak", 78.0, -690.0, 0.9, (2.4, 2.4, 2.4)),     # S1 big tree behind garden
         ("gothic_oak", 96.0, -698.0, 2.4, (2.2, 2.2, 2.2)),    # S1 SW corner
@@ -2276,25 +2234,22 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
         ("dark_cypress", 108.0, -565.0, 2.9, (1.7, 1.7, 2.6)), # N2 NE corner pine
         ("gothic_oak", 104.0, -585.0, 4.4, (2.0, 2.0, 2.0)),   # N2 east yard
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"LotInfill_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"LotInfill_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     return {
         "infill_detail_faces": len(detail.faces),
@@ -2456,18 +2411,6 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Woods trees around the four houses (satellite canopy, approx) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("gothic_oak", 205.0, -728.0, 0.7, (2.2, 2.2, 2.2)),
         ("gothic_oak", 232.0, -725.0, 2.9, (2.0, 2.0, 2.0)),
@@ -2481,25 +2424,22 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         ("gothic_oak", 355.0, -660.0, 2.2, (2.0, 2.0, 2.0)),
         ("dark_cypress", 370.0, -700.0, 4.7, (1.6, 1.6, 2.4)),
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"LotTlEast_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"LotTlEast_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     return {
         "tleast_detail_faces": len(detail.faces),
@@ -3063,18 +3003,6 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Trees at satellite/pano canopy positions (approx, woods lots) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("gothic_oak", 660.0, -814.0, 0.7, (2.0, 2.0, 2.0)),
         ("gothic_oak", 714.0, -794.0, 2.9, (1.7, 1.7, 1.7)),
@@ -3097,25 +3025,22 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         ("gothic_oak", 475.0, -820.0, 4.7, (2.0, 2.0, 2.0)),
         ("dark_cypress", 370.0, -700.0, 1.1, (1.6, 1.6, 2.4)),
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"LotTlSouth_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"LotTlSouth_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     return {
         "tlsouth_detail_faces": len(detail.faces),
@@ -3430,18 +3355,6 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         col.objects.link(sobj)
 
     # --- Trees at satellite/pano canopy positions (approx, woods lots) ---
-    def _src_buffer(t_obj):
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_jobs = [
         ("gothic_oak", 1155.0, -925.0, 0.7, (2.2, 2.2, 2.2)),
         ("gothic_oak", 1195.0, -885.0, 2.9, (2.0, 2.0, 2.0)),
@@ -3469,25 +3382,22 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         ("gothic_oak", -50.0, 1625.0, 0.8, (2.2, 2.2, 2.2)),
         ("dark_cypress", -25.0, 1660.0, 2.6, (1.6, 1.6, 2.2)),
     ]
-    merged_trees: dict[str, MeshBuffer] = {}
-    tree_mats: dict[str, list] = {}
-    src_cache: dict[str, MeshBuffer] = {}
+    # Linked duplicates sharing prototype mesh data (GLB dedups shared
+    # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
-        if proto_name not in src_cache:
-            src_cache[proto_name] = _src_buffer(t_obj)
-            tree_mats[proto_name] = list(t_obj.data.materials)
-        _append_transformed(
-            merged_trees.setdefault(proto_name, MeshBuffer()), src_cache[proto_name],
-            (tx, ty, sampler.sample(tx, ty) - 0.1), rot_z, tscale,
-        )
         placed_trees += 1
-    for proto_name, t_buf in merged_trees.items():
-        if t_buf.faces:
-            mesh_buffer_to_object(f"LotTlRem_Trees_{proto_name}", t_buf, tree_mats[proto_name], col)
+        dup = t_obj.copy()
+        dup.name = f"LotTlRem_Tree_{proto_name}_{placed_trees}"
+        col.objects.link(dup)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        dup.hide_viewport = False
+        dup.hide_render = False
 
     return {
         "tlrem_detail_faces": len(detail.faces),
