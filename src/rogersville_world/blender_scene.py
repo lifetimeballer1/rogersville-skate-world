@@ -1048,6 +1048,11 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # Open sheds/canopies rendered as houses read wrong (e.g. mini
             # white house in Wheeler yaw270 lot): plain shed massing.
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "concrete_wall", "roof_metal", pitched=False)
+        elif int(b["id"]) == 647456324:
+            # NW school annex at Church x College: Tier1 box (126x52 m) SE
+            # corner reaches the College-SW corridor (top-down diagnostic
+            # bl_church_topdown); brick_red walls + metal roof per SV.
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "brick_red", "roof_metal", pitched=True)
         else:
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_residential", "roof_shingle", pitched=True)
         t1_count += 1
@@ -5206,7 +5211,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_BC_BLUE = len(materials); materials.append(_bc_blue)
     _bc_sign_idx: dict[str, int] = {}
     for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
-                "street_sign_townview", "sports_sign"):
+                "street_sign_townview", "sports_sign", "street_sign_lee"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             _bc_sign_idx[_sn] = len(materials)
@@ -5272,14 +5277,15 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         col.objects.link(_yo)
         _bc_n[0] += 1
 
-    # NE bush wall (dark shrub spheres, 2 rows) + riprap rocks at base.
-    for _bi in range(16):
-        _s_b = 12.0 + _bi * 3.4
-        for _bj, (_boff, _bscale) in enumerate(((10.5, 1.0), (13.5, 0.8))):
+    # NE bush wall (dark shrub spheres, 2 rows, round-2 rescale:
+    # radius ~1.3 at 1.6 m step) + smaller riprap rocks at base.
+    for _bi in range(34):
+        _s_b = 12.0 + _bi * 1.6
+        for _bj, (_boff, _bscale) in enumerate(((10.5, 1.0), (13.2, 0.85))):
             if _bj == 1 and _bi % 2:
                 continue
             _x, _y = _bc_on_lee(_s_b, _boff)
-            _r_b = (1.7 + ((_bi * 37) % 10) / 10 * 0.9) * _bscale
+            _r_b = (1.15 + ((_bi * 37) % 10) / 10 * 0.3) * _bscale
             bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=_r_b,
                                                  location=(_x, _y, sampler.sample(_x, _y) + _r_b * 0.72))
             _bo = bpy.context.active_object
@@ -5290,19 +5296,23 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _c.objects.unlink(_bo)
             col.objects.link(_bo)
             _bc_n[0] += 1
-    for _ri in range(24):
-        _x, _y = _bc_on_lee(11.0 + _ri * 2.2, 8.2)
-        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 1.0 + (_ri * 29) % 7 / 10, 0.7, 0.45,
+    for _ri in range(34):
+        _x, _y = _bc_on_lee(11.0 + _ri * 1.6, 8.2)
+        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.02, 0.5, 0.35, 0.25,
                   _LEE_A + ((_ri * 53) % 40 - 20) * 0.017, "trim_arch", "concrete_wall", 1)
         _bc_n[0] += 1
 
     # NW bank (OSM footprint south face y~-2538): green FIRST NATIONAL board
-    # on the Lee-facing (south) facade + flagpole + black lamp nearby.
+    # on the Lee-facing (south) facade, enlarged round-2 (12x1.5 m) plus a
+    # matching east-facade board facing the Bank arm/pano (SV yaw0 shows the
+    # sign cropped at the left edge). Flagpole + lamp moved SE into the
+    # pano yaw0 frame (baseline: both sat ~49-52 deg off-axis, outside lens18).
     _gz = sampler.sample(2491.0, -2538.0)
     if "firstnational" in _bc_sign_idx:
-        _bc_textured_box(2491.0, -2538.6, _gz + 2.7, 8.0, 0.18, 1.25, "-y", _bc_sign_idx["firstnational"])
-        _bc_n[0] += 1
-    _fx, _fy = 2501.0, -2544.0
+        _bc_textured_box(2490.0, -2538.6, _gz + 2.8, 12.0, 0.18, 1.5, "-y", _bc_sign_idx["firstnational"])
+        _bc_textured_box(2499.2, -2524.0, _gz + 2.8, 0.18, 9.0, 1.5, "+x", _bc_sign_idx["firstnational"])
+        _bc_n[0] += 2
+    _fx, _fy = 2510.0, -2548.0
     _fgz = sampler.sample(_fx, _fy)
     _box_rot2(_fx, _fy, _fgz, 0.09, 0.09, 9.0, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     if _bc_flag_idx is not None:
@@ -5310,7 +5320,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                                      (1.5, 7.95, 0.55, 0.44)):
             _bc_textured_box(_fx + _dx, _fy, _fgz + _dz, _fw, 0.04, _fh, "-y", _bc_flag_idx)
             _bc_textured_box(_fx + _dx, _fy, _fgz + _dz, _fw, 0.04, _fh, "+y", _bc_flag_idx)
-    _lx, _ly = 2508.0, -2550.0
+    _lx, _ly = 2514.0, -2551.0
     _lgz = sampler.sample(_lx, _ly)
     _box_rot2(_lx, _ly, _lgz, 0.12, 0.12, 3.2, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     _box_rot2(_lx, _ly, _lgz + 3.2, 0.5, 0.5, 0.7, 0.0, "trim_roads", "asphalt_plain", M_BC_WHITE)
@@ -5322,6 +5332,43 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _box_rot2(2536.0, -2580.0, sampler.sample(2536.0, -2580.0), 2.3, 1.15, 1.25, 0.2,
               "trim_roads", "asphalt_plain", M_BC_BLACK)
     _bc_n[0] += 2
+    # South sign cluster at Bank-arm SE corner (round-2): freestanding post
+    # with LEE ST blade (faces N/S for Bank-arm traffic), stop sign below
+    # (textured face south, plain grey back north toward the junction pano),
+    # and a black lamp post beside it.
+    _scx, _scy = 2538.0, -2588.0
+    _scgz = sampler.sample(_scx, _scy)
+    _box_rot2(_scx, _scy, _scgz, 0.09, 0.09, 3.1, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _bc_n[0] += 1
+    if "street_sign_lee" in _bc_sign_idx:
+        _bc_textured_box(_scx + 0.75, _scy, _scgz + 2.62, 1.8, 0.06, 0.4, "-y",
+                         _bc_sign_idx["street_sign_lee"])
+        _bc_textured_box(_scx + 0.75, _scy - 0.08, _scgz + 2.62, 1.8, 0.06, 0.4, "+y",
+                         _bc_sign_idx["street_sign_lee"])
+        _bc_n[0] += 2
+    _stop_grey = _make_solid_material("Mat_Downtown_StopBack", (0.45, 0.46, 0.48, 1.0), 0.6)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.42, depth=0.07,
+                                        location=(_scx, _scy, _scgz + 1.95))
+    _sto = bpy.context.active_object
+    _sto.name = "Downtown_BC_StopSign"
+    _sto.rotation_euler = (math.pi / 2, 0.0, 0.0)
+    _sto.data.materials.append(_stop_grey)
+    _stop_sp = project_root / "assets" / "textures" / "signs" / "stop_sign.png"
+    if _stop_sp.exists():
+        _sto.data.materials.append(_make_image_material("Mat_Sign_stop_sign", _stop_sp, 0.55))
+        for _spoly in _sto.data.polygons:
+            if _spoly.normal.z > 0.9:  # local +z cap faces -y (south) after Rx90
+                _spoly.material_index = 1
+    for _c in list(_sto.users_collection):
+        _c.objects.unlink(_sto)
+    col.objects.link(_sto)
+    _bc_n[0] += 1
+    _slx, _sly = 2541.5, -2584.5
+    _slgz = sampler.sample(_slx, _sly)
+    _box_rot2(_slx, _sly, _slgz, 0.12, 0.12, 3.2, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _box_rot2(_slx, _sly, _slgz + 3.2, 0.5, 0.5, 0.7, 0.0, "trim_roads", "asphalt_plain", M_BC_WHITE)
+    _box_rot2(_slx, _sly, _slgz + 3.9, 0.66, 0.66, 0.1, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _bc_n[0] += 3
 
     # --- Church x College ---
     # NE playground: chain-link style fence (posts + 2 rails) on the far
@@ -5384,11 +5431,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.55, 0.55, 0.2, 0.07, _PA,
                   "trim_roads", "asphalt_plain", M_BC_BLACK)
     _bc_n[0] += 7
-    # NW school annex covered walkway on its east face (x~2683, y -2323..-2305).
-    _wgz = sampler.sample(2698.6, -2314.0)
-    _box_rot2(2698.6, -2314.0, _wgz + 3.0, 3.4, 18.5, 0.18, 0.0, "trim_arch", "concrete_wall", 1)
+    # NW school annex covered walkway on its east face (round-2 shift W:
+    # was at x2698.6 over the Church road edge; annex east face x~2696.5).
+    _wgz = sampler.sample(2694.2, -2314.0)
+    _box_rot2(2694.2, -2314.0, _wgz + 3.0, 3.4, 18.5, 0.18, 0.0, "trim_arch", "concrete_wall", 1)
     for _wy in (-2322, -2318, -2314, -2310, -2306):
-        _box_rot2(2699.8, float(_wy), sampler.sample(2699.8, float(_wy)), 0.14, 0.14, 3.0, 0.0,
+        _box_rot2(2695.4, float(_wy), sampler.sample(2695.4, float(_wy)), 0.14, 0.14, 3.0, 0.0,
                   "trim_arch", "siding_white", 1)
         _bc_n[0] += 1
     _bc_n[0] += 1
@@ -5410,13 +5458,16 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                       "trim_arch", "concrete_wall", 1)
             _bc_n[0] += 1
             _d3 += 3.0; _k3 += 1
-    # CHURCH ST blade sign at the SE corner of the junction.
-    _bx, _by = 2724.0, -2339.0
+    # CHURCH ST blade sign, freestanding at the SE junction corner
+    # (round-2: larger 1.8x0.4 blade extending N from the post; spot
+    # refined from the prescribed (2718,-2348) so it sits in the lens18
+    # frame of a junction pano looking east).
+    _bx, _by = 2719.0, -2341.0
     _bgz = sampler.sample(_bx, _by)
-    _box_rot2(_bx, _by, _bgz, 0.08, 0.08, 2.7, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
+    _box_rot2(_bx, _by, _bgz, 0.08, 0.08, 2.9, 0.0, "trim_roads", "asphalt_plain", M_BC_BLACK)
     if "street_sign_church" in _bc_sign_idx:
-        _bc_textured_box(_bx, _by, _bgz + 2.35, 0.06, 1.7, 0.42, "-x", _bc_sign_idx["street_sign_church"])
-        _bc_textured_box(_bx + 0.08, _by, _bgz + 2.35, 0.06, 1.7, 0.42, "+x", _bc_sign_idx["street_sign_church"])
+        _bc_textured_box(_bx, _by + 0.75, _bgz + 2.5, 0.06, 1.8, 0.4, "-x", _bc_sign_idx["street_sign_church"])
+        _bc_textured_box(_bx + 0.08, _by + 0.75, _bgz + 2.5, 0.06, 1.8, 0.4, "+x", _bc_sign_idx["street_sign_church"])
         _bc_n[0] += 2
     # SE red-brick porch house (west face x2756.3): white columned porch.
     _pz = sampler.sample(2754.0, -2350.0)
@@ -5660,7 +5711,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 dyr = pts_r[i + 1][1] - pts_r[i][1]
                 ln = math.hypot(dxr, dyr) or 1.0
                 ox, oy = x + (dyr / ln) * 8.5 * _side, y - (dxr / ln) * 8.5 * _side
-                if _clear_of_buildings(ox, oy):
+                # Sightline clearance at the Bank/Church SV panos: generated
+                # jobs landing within 14 m of a pano filled the frame once
+                # visibility was restored (round-2 renders).
+                if _clear_of_buildings(ox, oy) and math.hypot(ox - 2523.2, oy + 2563.2) > 20.0 \
+                        and math.hypot(ox - 2702.3, oy + 2325.5) > 14.0:
                     proto = "dark_cypress" if (_d // 18) % 4 == 3 else "gothic_oak"
                     sc = (1.5 + ((_d * 7) % 10) / 14.0) * 1.3
                     tree_jobs.append((proto, ox, oy, (_d * 13) % 360 * math.pi / 180.0, (sc, sc, sc * 1.15)))
@@ -5675,6 +5730,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # Playground shade trees NE of Church x College (SV churchcollege yaw0).
     tree_jobs.append(("gothic_oak", 2725.0, -2290.0, 0.9, (2.2, 2.2, 2.4)))
     tree_jobs.append(("gothic_oak", 2713.0, -2295.0, 2.0, (2.0, 2.0, 2.2)))
+    # Round-2 explicit canopy oaks: playground S edge, Church S row,
+    # College NW, Bank E frontage (critic canopy items).
+    for _ox5, _oy5, _os5, _or5 in ((2732.0, -2312.0, 2.6, 0.4), (2708.0, -2395.0, 2.4, 1.2),
+                                   (2698.0, -2455.0, 2.4, 2.1), (2562.0, -2542.0, 2.4, 0.9),
+                                   (2682.0, -2358.0, 2.5, 1.7)):
+        tree_jobs.append(("gothic_oak", _ox5, _oy5, _or5, (_os5, _os5, _os5 * 1.05)))
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
@@ -5686,6 +5747,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         dup = t_obj.copy()
         dup.name = f"Downtown_Tree_{proto_name}_{placed}"
         col.objects.link(dup)
+        dup.hide_render = False  # prototypes are hidden templates; copies must render
+        dup.hide_viewport = False
         dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
