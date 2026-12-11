@@ -499,10 +499,17 @@ def compute_skirt_drops(
     grader: GroundGrader,
     sampler: ElevationSampler,
     fixed_drop: float,
-    cap: float = 6.0,
+    cap: float = 9.0,
 ) -> list[float]:
     """Per-point skirt depth: at least fixed_drop, deep enough to reach the
-    final ground (with a 0.25 m bury margin) on either side, capped."""
+    final ground (with a 0.85 m bury margin) on either side, capped.
+
+    Neighbor-max pass (±2 samples): the skirt edge is a straight line
+    between adjacent profile points, so a ground peak near either endpoint
+    must be covered by both — otherwise terrain pokes through the skirt
+    edge between samples (the skirt_gap failures in
+    scripts/audit_road_terrain.py). Deeper bury is invisible (below grade).
+    """
     n = len(pts3d)
     drops: list[float] = []
     for i, (px, py, pz) in enumerate(pts3d):
@@ -514,8 +521,8 @@ def compute_skirt_drops(
             grader.ground_z(px + rx * skirt_offset, py + ry * skirt_offset, sampler),
             grader.ground_z(px - rx * skirt_offset, py - ry * skirt_offset, sampler),
         )
-        drops.append(min(cap, max(fixed_drop, pz - ground + 0.25)))
-    return drops
+        drops.append(min(cap, max(fixed_drop, pz - ground + 0.85)))
+    return [max(drops[max(0, i - 2): i + 3]) for i in range(n)]
 
 
 def build_adaptive_terrain_grid(

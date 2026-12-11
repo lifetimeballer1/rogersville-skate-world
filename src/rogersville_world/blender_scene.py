@@ -745,6 +745,14 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
                                             bridge_crossings=crossings, **prof_kw)
             else:
                 pts3d = smooth_road_profile(cp, sampler, **prof_kw)
+            # Flush-pavement lift (audit_road_terrain): Tier-1/trunk profiles
+            # sampled from 25 m DEM points can sit within 3 cm of graded
+            # terrain at blend edges. +8 cm trunk / +5 cm other Tier-1 puts
+            # pavement decisively above the graded corridor; TL untouched
+            # (already 0 failures, drives keyed to its profile).
+            if not is_turner_lindsey:
+                lift = 0.08 if (is_trunk and tier == "tier1") else 0.05
+                pts3d = [(px_, py_, pz_ + lift) for px_, py_, pz_ in pts3d]
 
             graded_w = 3.6 if (rural_rd or is_trunk) else (6.0 if tier == "tier1" else 3.0)
             # Approaches get full cut/fill earthwork; span runs under a deck
@@ -819,11 +827,11 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         if spans and r.get("bridge"):
             bridge_buffers.append(build_bridge_mesh(pts3d, deck_width=width + 1.0))
         elif tier == "tier1" and not rural_rd and not is_trunk:
-            drops = 0.6 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
+            drops = 1.0 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
             tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5,
                                                       skirt_drop=drops))
         elif rural_rd:
-            drops = 0.8 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
+            drops = 1.2 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.6,
                 center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
@@ -943,9 +951,13 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     # 1. Batch Tier 1 OSM buildings (928 buildings -> single clean merged mesh!)
     t1_bldg_buf = MeshBuffer()
     t1_count = 0
+    us72_ids = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         if classify_road_tier("", "yes", pts) != "tier1":
+            continue
+        # US-72 frontage is hero-built in build_stage_us72_hero.
+        if int(b["id"]) in us72_ids:
             continue
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
         # 1205 / 1295 / infill Turner Lindsey lot buildings are rebuilt
@@ -1099,10 +1111,14 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     # instead of thousands of nodes for clean .glb/.fbx export)
     merged_buildings: dict[str, MeshBuffer] = {}
     b_instances = 0
+    us72_ids_t2 = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
         if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
+            continue
+        # US-72 frontage is hero-built in build_stage_us72_hero.
+        if int(b["id"]) in us72_ids_t2:
             continue
         if classify_road_tier("", "yes", pts) == "tier1":
             continue
@@ -3895,6 +3911,274 @@ def purge_orphan_data() -> int:
         if not changed:
             break
     return removed
+
+
+def _us72_frontage_records(osm: dict) -> list[dict]:
+    """OSM buildings fronting US-72 inside FOCUS_RECT (centroid < 55 m of any
+    US-72 centerline segment): the US-72 hero-section inventory. Shared by
+    the Tier-1/Tier-2 generic stages (exclusion) and build_stage_us72_hero.
+    Returns footprint box params + nearest road point per building.
+    """
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    for r in osm["roads"]:
+        if "united states highway 72" not in (r.get("name") or "").lower():
+            continue
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+        segs.extend(zip(pts, pts[1:]))
+    xmin, xmax, ymin, ymax = FOCUS_RECT
+    records: list[dict] = []
+    for b in osm["buildings"]:
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
+        if len(pts) < 3:
+            continue
+        cx, cy, sx, sy, ang = _footprint_box_params(pts)
+        if not (xmin <= cx <= xmax and ymin <= cy <= ymax):
+            continue
+        best_d, best_pt = 1e18, (cx, cy)
+        for (ax, ay), (bx, by) in segs:
+            dx, dy = bx - ax, by - ay
+            l2 = dx * dx + dy * dy
+            t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((cx - ax) * dx + (cy - ay) * dy) / l2))
+            px, py = ax + t * dx, ay + t * dy
+            d = math.hypot(cx - px, cy - py)
+            if d < best_d:
+                best_d, best_pt = d, (px, py)
+        if best_d < 55.0:
+            records.append({"b": b, "cx": cx, "cy": cy, "sx": sx, "sy": sy,
+                            "ang": ang, "dist": best_d, "road_pt": best_pt})
+    records.sort(key=lambda r: (r["cx"], r["cy"]))
+    return records
+
+
+def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
+    """US-72 frontage hero section (56 OSM buildings < 55 m of the centerline
+    inside FOCUS_RECT): parametric detailed exteriors on measured OSM
+    footprints — parapet/storefront/sign/HVAC for commercial, pitched houses
+    for residential-kind, canopy sheds for roof-kind (incl. the Shell canopy
+    footprint), motel balcony for Economy Inn, gas canopies + pumps for
+    Shell/Marathon — each with a parking pad and drive apron to the US-72
+    edge (17 m ribbon). Evidence: OSM footprints/kinds/names + satellite
+    mosaic audit_renders/sat_us72_z18.png; no Street View panoids were
+    obtainable for downtown, so street-facing materials/signage are class-C/D
+    estimates (see docs/RECONSTRUCTION_CONFIDENCE.md). Generic Tier-1/Tier-2
+    massing skips these footprints via _us72_frontage_records. Idempotent
+    via LotUS72_* prefix.
+    """
+    cols = ensure_collections()
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    sign_mats = [
+        _make_solid_material("Mat_US72_SignRed", (0.55, 0.04, 0.02, 1.0), 0.55),
+        _make_solid_material("Mat_US72_SignBlue", (0.02, 0.05, 0.30, 1.0), 0.55),
+        _make_solid_material("Mat_US72_SignWhite", (0.85, 0.85, 0.80, 1.0), 0.6),
+        _make_solid_material("Mat_US72_SignGreen", (0.02, 0.25, 0.08, 1.0), 0.55),
+        _make_solid_material("Mat_US72_SignYellow", (0.85, 0.65, 0.05, 1.0), 0.55),
+    ]
+    dark_mat = _make_solid_material("Mat_US72_Dark", (0.04, 0.04, 0.045, 1.0), 0.6)
+    hvac_mat = _make_solid_material("Mat_US72_Hvac", (0.45, 0.46, 0.47, 1.0), 0.5, metallic=0.3)
+    materials = base_materials + sign_mats + [dark_mat, hvac_mat]
+    M_SIGN0 = 7
+    M_DARK, M_HVAC = 12, 13
+
+    osm, _, sampler = _load_project_data(project_root)
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("LotUS72_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+    tl_prof = _turner_lindsey_profile(osm, sampler)
+    records = _us72_frontage_records(osm)
+
+    # OSM ids with bespoke treatment (see docstring).
+    CANOPY_IDS = {642668745, 863998620}       # roof-kind open canopies (Shell + west shed)
+    GAS_IDS = {642669445}                     # Marathon store (Shell store is kind=yes, by name)
+    MOTEL_ID = 646104110                      # Economy Inn (2-story)
+    GARAGE_DOOR_IDS = {642669442}             # Rogersville Tire
+
+    def _local_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx):
+        _add_box(tmp, lx, ly, lz, sx, sy, sz, atlas, tile, mat_idx)
+
+    built = 0
+    for rec in records:
+        b = rec["b"]
+        bid = int(b["id"])
+        kind = (b.get("kind") or "yes").lower()
+        name_l = (b.get("name") or "").lower()
+        cx, cy, sx, sy, ang = rec["cx"], rec["cy"], rec["sx"], rec["sy"], rec["ang"]
+        ca, sa = math.cos(ang), math.sin(ang)
+        # Road-facing side in local frame.
+        rpx, rpy = rec["road_pt"]
+        dvx, dvy = rpx - cx, rpy - cy
+        dl = math.hypot(dvx, dvy) or 1.0
+        fwx, fwy = dvx / dl, dvy / dl                    # world unit toward road
+        flx = fwx * ca + fwy * sa                        # local components
+        fly = -fwx * sa + fwy * ca
+        # Front-face choice: score each axis by alignment with the road
+        # direction weighted by squared relative face length. Dominant-axis
+        # alone puts the Economy Inn balcony on its short north end (road is
+        # diagonal NE); long-face alone puts Marathon's canopy on its long
+        # west face (building perpendicular to US-72, short south end faces
+        # the road). Squared length weight satisfies both.
+        ax_score = abs(flx) * (sy / max(sx, sy)) ** 2   # ±x faces have length sy
+        ay_score = abs(fly) * (sx / max(sx, sy)) ** 2   # ±y faces have length sx
+        if ay_score >= ax_score:
+            front_axis, front_sign = "y", (1 if fly >= 0 else -1)
+        else:
+            front_axis, front_sign = "x", (1 if flx >= 0 else -1)
+        if front_axis == "y":
+            face_len, half_norm = sx, sy / 2
+        else:
+            face_len, half_norm = sy, sx / 2
+        proj_half = abs(flx) * sx / 2 + abs(fly) * sy / 2
+        yard = rec["dist"] - proj_half - 8.5             # centerline -> front yard to road edge
+        pad_depth = max(3.0, min(20.0, yard - 1.0))
+        pad_w = min(face_len + 4.0, 36.0)
+        cz = sampler.sample(cx, cy) - 0.15
+        hsh = bid % 997
+
+        is_canopy = bid in CANOPY_IDS or kind == "roof"
+        is_motel = bid == MOTEL_ID
+        is_gas = is_motel is False and (bid in GAS_IDS or "shell" in name_l or "marathon" in name_l)
+        is_garages = kind == "garages"
+        is_retail = kind == "retail" or is_gas or bid in GARAGE_DOOR_IDS or "minnow" in name_l
+        is_residential = not (is_canopy or is_retail or is_garages or is_motel)
+
+        tmp = MeshBuffer()
+        if is_canopy:
+            # Open canopy shed: columns + slab roof + fascia band, no walls.
+            _local_box(tmp, 0, 0, 4.4, sx + 1.2, sy + 1.2, 0.5, "trim_arch", "roof_metal", 1)
+            sign_idx = M_SIGN0 + (hsh % 5)
+            if front_axis == "y":
+                _local_box(tmp, 0, front_sign * (sy / 2 + 0.62), 4.35, sx + 1.3, 0.14, 0.62,
+                           "trim_roads", "asphalt_plain", sign_idx)
+            else:
+                _local_box(tmp, front_sign * (sx / 2 + 0.62), 0, 4.35, 0.14, sy + 1.3, 0.62,
+                           "trim_roads", "asphalt_plain", sign_idx)
+            for ix in (-sx / 2 + 1.2, sx / 2 - 1.2):
+                for iy in (-sy / 2 + 1.2, sy / 2 - 1.2):
+                    _local_box(tmp, ix, iy, 0, 0.35, 0.35, 4.4, "trim_arch", "concrete_wall", 1)
+            for px_off in (-sx * 0.25, sx * 0.25):
+                _local_box(tmp, px_off, 0, 0, 0.5, 1.6, 1.15, "trim_roads", "asphalt_plain", M_DARK)
+        else:
+            if is_motel:
+                wall_h = 6.6
+            elif is_retail:
+                wall_h = max(4.2, min(6.0, 3.2 * int(b.get("levels") or 1) + 1.4))
+            elif is_garages:
+                wall_h = 3.4
+            else:
+                wall_h = 3.4
+            if is_retail or is_motel:
+                wall_tile = ("brick_red", "brick_tan", "concrete_wall")[hsh % 3]
+            elif is_garages:
+                wall_tile = "concrete_wall"
+            else:
+                wall_tile = ("siding_white", "siding_gray", "brick_tan")[hsh % 3]
+            _local_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
+            _local_box(tmp, 0, 0, 0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
+            if is_residential or is_motel:
+                _add_gable_roof(tmp, 0, 0, wall_h, sx + 0.7, sy + 0.7, 2.3,
+                                "trim_arch", "roof_shingle", 1, gable_tile_id=wall_tile)
+            else:
+                _local_box(tmp, 0, 0, wall_h, sx + 0.35, sy + 0.35, 0.2, "trim_arch", "roof_metal", 1)
+                # Parapet rim.
+                _local_box(tmp, 0, sy / 2 + 0.08, wall_h, sx + 0.35, 0.18, 0.55, "trim_arch", wall_tile, 1)
+                _local_box(tmp, 0, -sy / 2 - 0.08, wall_h, sx + 0.35, 0.18, 0.55, "trim_arch", wall_tile, 1)
+                _local_box(tmp, sx / 2 + 0.08, 0, wall_h, 0.18, sy + 0.35, 0.55, "trim_arch", wall_tile, 1)
+                _local_box(tmp, -sx / 2 - 0.08, 0, wall_h, 0.18, sy + 0.35, 0.55, "trim_arch", wall_tile, 1)
+                # Rooftop HVAC units (deterministic per building).
+                for hi in range(1 + hsh % 3):
+                    hx = sx * 0.22 * ((hi % 2) * 2 - 1) + (hsh % 5 - 2) * 1.3
+                    hy = sy * 0.2 * ((hi // 2) * 2 - 1) if hi >= 2 else sy * 0.18
+                    _local_box(tmp, hx, hy, wall_h + 0.2, 1.8 + hsh % 2, 1.4, 0.85,
+                               "trim_roads", "asphalt_plain", M_HVAC)
+            # Front-face details.
+            def _face_box(along, out, z, wdt, dep, hgt, atlas, tile, mat_idx):
+                if front_axis == "y":
+                    _local_box(tmp, along, front_sign * (sy / 2 + out), z, wdt, dep, hgt, atlas, tile, mat_idx)
+                else:
+                    _local_box(tmp, front_sign * (sx / 2 + out), along, z, dep, wdt, hgt, atlas, tile, mat_idx)
+
+            if is_retail or is_motel:
+                band_w = face_len * 0.72
+                _face_box(0, 0.06, 0.3, band_w, 0.14, 2.6, "trim_arch", "window_storefront", 1)
+                # Mullions + entry door.
+                n_mull = max(2, int(band_w // 3.0))
+                for mi in range(n_mull + 1):
+                    ma = -band_w / 2 + band_w * mi / n_mull
+                    _face_box(ma, 0.10, 0.3, 0.14, 0.10, 2.6, "trim_arch", "concrete_wall", 1)
+                _face_box(band_w * 0.18, 0.11, 0.3, 1.2, 0.10, 2.3, "trim_roads", "asphalt_plain", M_DARK)
+                if wall_h >= 4.0:
+                    _face_box(0, 0.10, 3.15, face_len * 0.8, 0.16, 0.85,
+                              "trim_roads", "asphalt_plain", M_SIGN0 + (hsh % 5))
+                if is_gas:
+                    # Forecourt canopy on columns + pump islands.
+                    can_dep = 7.0
+                    _face_box(0, can_dep / 2 + 0.3, 4.5, face_len * 0.9, can_dep, 0.45,
+                              "trim_arch", "roof_metal", 1)
+                    for ca_off in (-face_len * 0.4, face_len * 0.4):
+                        _face_box(ca_off, can_dep + 0.1, 0, 0.35, 0.35, 4.5,
+                                  "trim_arch", "concrete_wall", 1)
+                    for pa_off in (-face_len * 0.2, face_len * 0.2):
+                        _face_box(pa_off, can_dep * 0.55, 0, 0.5, 1.8, 1.15,
+                                  "trim_roads", "asphalt_plain", M_DARK)
+                if is_motel:
+                    # Exterior corridor/balcony along the road face.
+                    _face_box(0, 0.9, 3.05, face_len * 0.96, 1.8, 0.18,
+                              "trim_roads", "sidewalk_concrete", 0)
+                    _face_box(0, 1.72, 3.2, face_len * 0.96, 0.08, 0.95,
+                              "trim_roads", "asphalt_plain", M_DARK)
+                    for da in range(-2, 3):
+                        _face_box(da * face_len * 0.18, 0.10, 0.15, 1.0, 0.10, 2.1,
+                                  "trim_roads", "asphalt_plain", M_DARK)
+            elif is_garages or bid in GARAGE_DOOR_IDS:
+                n_doors = 3 if bid in GARAGE_DOOR_IDS else 2
+                for di in range(n_doors):
+                    da = (di - (n_doors - 1) / 2) * min(3.4, face_len * 0.3)
+                    _face_box(da, 0.06, 0.15, 2.6, 0.12, 2.4, "trim_arch", "concrete_wall", 1)
+                _face_box(face_len * 0.32, 0.10, 0.15, 1.0, 0.10, 2.2,
+                          "trim_roads", "asphalt_plain", M_DARK)
+            else:  # residential-kind houses along US-72 west/east
+                _face_box(-face_len * 0.22, 0.07, 0.35, 1.05, 0.12, 2.15,
+                          "trim_roads", "asphalt_plain", M_DARK)
+                for wa in (-face_len * 0.38, face_len * 0.05, face_len * 0.34):
+                    _face_box(wa, 0.07, 1.15, 1.25, 0.12, 1.35, "trim_arch", "window_residential", 1)
+                # Porch slab + flat porch roof on posts.
+                _face_box(0, 1.0, 0.02, face_len * 0.8, 2.0, 0.16, "trim_roads", "sidewalk_concrete", 0)
+                _face_box(0, 1.1, 2.55, face_len * 0.85, 2.2, 0.12, "trim_arch", "roof_shingle", 1)
+                for pa_ in (-face_len * 0.36, face_len * 0.36):
+                    _face_box(pa_, 1.95, 0, 0.16, 0.16, 2.55, "trim_arch", "concrete_wall", 1)
+
+        # Parking pad (local, front yard) — concrete for retail/residential,
+        # asphalt for gas/garages/canopies.
+        pad_tile = "asphalt_plain" if (is_gas or is_garages or is_canopy) else "sidewalk_concrete"
+        if front_axis == "y":
+            _local_box(tmp, 0, front_sign * (sy / 2 + pad_depth / 2), -0.22, pad_w, pad_depth, 0.34,
+                       "trim_roads", pad_tile, 0)
+        else:
+            _local_box(tmp, front_sign * (sx / 2 + pad_depth / 2), 0, -0.22, pad_depth, pad_w, 0.34,
+                       "trim_roads", pad_tile, 0)
+        _append_transformed(detail, tmp, (cx, cy, cz), ang)
+
+        # Drive apron: road edge -> pad front edge (terrain-following ribbon;
+        # TL profile is >25 m away everywhere on US-72, so _drive_base_z uses
+        # its raw-ground fallback).
+        road_edge = (rpx - fwx * 8.3, rpy - fwy * 8.3)
+        if front_axis == "y":
+            plx, ply = 0.0, front_sign * (sy / 2 + pad_depth)
+        else:
+            plx, ply = front_sign * (sx / 2 + pad_depth), 0.0
+        pad_edge = (cx + plx * ca - ply * sa, cy + plx * sa + ply * ca)
+        mid = ((road_edge[0] + pad_edge[0]) / 2, (road_edge[1] + pad_edge[1]) / 2)
+        _add_drive_ribbon(detail, [road_edge, mid, pad_edge], 5.0, 7.0, sampler, tl_prof, 0)
+        built += 1
+
+    mesh_buffer_to_object("LotUS72_Details", detail, materials, col)
+    return {"buildings": built, "records": len(records)}
 
 
 def _link_collision_object(obj, col11, col_not_exported) -> None:

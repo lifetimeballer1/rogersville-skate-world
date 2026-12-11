@@ -148,6 +148,10 @@ def main() -> int:
                                             bridge_crossings=crossings, **prof_kw)
             else:
                 pts3d = smooth_road_profile(cp, sampler, **prof_kw)
+            # Mirror stage-1 flush-pavement lift (keep in sync).
+            if not is_tl:
+                lift = 0.08 if (is_trunk and tier == "tier1") else 0.05
+                pts3d = [(px_, py_, pz_ + lift) for px_, py_, pz_ in pts3d]
             outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
             for graded_piece in outside_runs:
                 graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w))
@@ -186,7 +190,7 @@ def main() -> int:
         mask = bridge_mask_for_profile(cp, len(pts3d), spans, crossings, prof_seg)
         if skirt is not None:
             if "turner lindsey" in key.lower():
-                drops = [0.6 if (tier == "tier1" and not rural_rd and not is_trunk) else 0.8] * len(pts3d)
+                drops = [1.0 if (tier == "tier1" and not rural_rd and not is_trunk) else 1.2] * len(pts3d)
             else:
                 fixed = 0.6 if (tier == "tier1" and not rural_rd and not is_trunk) else 0.8
                 drops = compute_skirt_drops(pts3d, skirt, grader, sampler, fixed)

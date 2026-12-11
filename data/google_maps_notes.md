@@ -550,3 +550,22 @@ two consecutive full run_all rebuilds clean (401 objects, tests 26/26).
 Road/terrain audit re-run: TL 0 buried/0 submerged, 3 pavement samples remain
 on US-72/id=1545394943, 3515 skirt gaps network-wide. Next section in
 priority order: US-72/downtown hero pass.
+
+US-72/downtown hero section (2026-12-11, master-prompt priority 1):
+scripts/fetch_satellite_us72.py mosaic (468 z18 tiles, sat_us72_z18.png) +
+matched pairs (pair_us72_*): road/building/pad alignment verified in plan.
+build_stage_us72_hero parametrically rebuilds all 54 buildings <55 m of the
+US-72 centerline in FOCUS_RECT on OSM footprints (commercial parapet/
+storefront/sign/HVAC, Shell+Marathon canopies/pumps, Economy Inn balcony,
+Rogersville Tire doors, Minnow Bucket, west/east pitched houses) with
+parking pads + drive aprons; excluded from Tier1 generic (885->842) and
+Tier2 via shared _us72_frontage_records. Front-face scoring =
+alignment x squared face-length (fixed motel-vs-Marathon axis errors found
+in v1-v4 renders; fronts verified in us72_v2/v5/v7). No downtown Street
+View panoids obtainable (CBK 404) — materials/signage class C/D, footprints/
+pads class B. Skirt/pavement fixes: compute_skirt_drops bury 0.25->0.85 m +
+neighbor-max +/-2, TL fixed drops 0.6/0.8->1.0/1.2, non-TL profile lift
++0.05/+0.08 (mirrored in audit replica). Audit re-run: TL 0/0/0; network
+3518->809 findings (2 flush pavement samples remain, pavement above terrain
+at both; 807 skirt gaps, none on TL). Tests 26/26. Details and revised
+numbers in docs/RECONSTRUCTION_CONFIDENCE.md.

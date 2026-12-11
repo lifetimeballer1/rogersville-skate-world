@@ -69,7 +69,11 @@ specified (origin z = 0 at the DEM origin point).
   imagery (TL rural 6.2 m double-yellow, Coleman Dr 4.8 m track, US-72 town
   17 m ribbon, other Tier-1 1.5 m sidewalks); driveway positions/materials
   (round-5 audit: dirt vs concrete per lot); TL road profile clamped ±0.20 m
-  to DEM, 10 m sampling.
+  to DEM, 10 m sampling. US-72 frontage (54 buildings, §4.5): footprints/
+  orientation/pads measured from the z18 mosaic (`sat_us72_z18.png`, matched
+  pairs `pair_us72_*` — road/building/pad alignment verified in plan);
+  street-facing materials are class C/D below (no Street View panoids were
+  obtainable for downtown — CBK lookup returns 404).
 - **C — Estimated from overhead imagery:** ~885 Tier-1 generic buildings
   (OSM footprint + archetype template, roof/walls not individually verified);
   woods-block tree placement (5 satellite forest rects, seeded jitter —
@@ -96,21 +100,33 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
 2. **Map/measurement — done in legacy frame; UTM migration pending** (above).
 3. **Road network — built network-wide** (Tier1/Tier2 ribbons + bridges from
    OSM centerlines, terrain-following profiles). TL verified 0 buried /
-   0 submerged pavement (`scripts/audit_road_terrain.py`, 2026-12-11).
-   Network-wide residuals: **3 pavement samples** at/under terrain (US-72 at
-   (304.7, −2011.2) and (−152.6, −1732.6); id=1545394943 at (372.7, −2843.2);
-   margins −0.015…−0.019 m — flush-level, fix with US-72 section) and
-   3,515 skirt-edge gaps (mean 0.58 m, max 3.38 m; concentrated on McLean Dr,
-   Jimmy Sims Trail, US-72, Lee St — skirt/terrain separation at ribbon
-   edges, pavement intact). Full list: `data/road_terrain_audit_failures.csv`.
+   0 submerged / 0 skirt gaps (`scripts/audit_road_terrain.py`, 2026-12-11
+   after skirt-bury + profile-lift fixes; fixes mirror in stage 1 and the
+   audit replica). Network-wide residuals, accepted/documented:
+   **2 flush pavement samples** (US-72 at (304.7, −2011.2), margin −0.015 m;
+   service spur id=1545394943 at (372.7, −2843.2), +0.001 m — pavement is
+   above terrain at both, 1.5–3 cm short of the audit's 3 cm clearance) and
+   **807 skirt-edge gaps** (mean 0.68 m, max 3.07 m; Jimmy Sims Trail,
+   US-72, Lee St — skirt/terrain separation at ribbon edges on side banks,
+   pavement intact; TL at 0). Full list:
+   `data/road_terrain_audit_failures.csv`.
 4. **Terrain — done** (adaptive 24 m grid refined to 4 m near roads, DEM
    grading under roads/drives, cut-only). Terrain mesh is the polygon-heavy
    outlier: 275,878 polys.
 5. **Buildings — TL hero-complete (42/42 frontage, individually detailed
    exteriors: roofs, porches, windows/trim, garages, mailboxes, drives,
-   landscaping; no interiors per the exterior-detail decision).** Town core
-   beyond TL is Tier-1 generic (class C). Downtown/US-72 hero pass is the
-   next building phase.
+   landscaping; no interiors per the exterior-detail decision). US-72
+   frontage hero-complete (2026-12-11): all 54 buildings < 55 m of the
+   US-72 centerline in FOCUS_RECT rebuilt parametrically on measured OSM
+   footprints (`build_stage_us72_hero`, object `LotUS72_Details`) —
+   commercial parapet/storefront/sign-band/HVAC, Shell + Marathon canopies
+   with pumps, Economy Inn balcony, Rogersville Tire garage doors, Minnow
+   Bucket, pitched houses on the west/east approaches, + parking pads and
+   drive aprons; excluded from both Tier-1 generic (885→842) and Tier-2
+   archetypes via the shared `_us72_frontage_records` helper. Materials/
+   signage are class C/D estimates (no downtown Street View), roofs/pads/
+   alignment satellite-verified (`pair_us72_*`, `us72_v2/v5/v7` renders).**
+   Town core beyond TL/US-72 frontage remains Tier-1 generic (class C).
 6. **Environment — TL corridor done** (72 poles + wires, 426 fence posts,
    38 culverts, signs at junctions, bins, 52 woods trees, imported trees/
    cars). Rest of town: generic tier only.
@@ -119,10 +135,13 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
    (728/492 verts). There are no per-object LOD0/1/2 meshes; plan: rely on
    Godot importer LOD generation at import time and/or add decimated LOD
    copies for the heaviest meshes (terrain first) if profiling demands.
-   GLB is heavy: visual 89.1 MB, ~749k verts total. Size optimization is
+   GLB is heavy: visual 89.9 MB, ~749k verts total. Size optimization is
    tracked future work, not claimed done.
 8. **QA — TL corridor audited** (satellite pairs, matched panos, road/terrain
-   audit, close-up car/window rounds). Downtown/US-72 QA pending its build.
+   audit, close-up car/window rounds). **US-72 audited** (z18 mosaic pairs
+   `pair_us72_downtown/shell/motel/west/east`, front-view renders
+   `us72_v2/v5/v7`, road/terrain audit above). Side-street downtown blocks
+   (Wheeler/Lee interiors beyond frontage) remain generic-tier QA.
 9. **Delivery — this report + deliverables below.** Branch
    `feat/rogersville-skate-world` local commits; not pushed.
 
@@ -140,7 +159,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
   (dual membership — verified: direct membership excludes from the visual
   GLB, including selection exports; nested-child does not). `hide_render`
   keeps them out of renders.
-- `export_world_glbs()` writes `rogersville_skate_world.glb` (89,085,136 B,
+- `export_world_glbs()` writes `rogersville_skate_world.glb` (89,912,316 B,
   392 nodes, 0 collision nodes — verified by parsing the GLB) and
   `rogersville_collision.glb` (6,773,936 B, 7 nodes, all collision) by
   temporarily unlinking the not-exported membership for the selection
@@ -153,7 +172,7 @@ only — it does not extend to Tier-1 generic or downtown/US-72 detail.
 objects by name/parent rules into the 14 required collections. Verified
 counts after full rebuild: 01_TERRAIN 2 · 02_MAIN_ROADS 2 ·
 03_SECONDARY_ROADS 4 · 04_INTERSECTIONS 0 · 05_SIDEWALKS_AND_CURBS 0 ·
-06_BUILDINGS 12 · 07_LANDMARKS 0 · 08_VEGETATION 168 ·
+06_BUILDINGS 13 · 07_LANDMARKS 0 · 08_VEGETATION 168 ·
 09_STREET_FURNITURE 120 · 10_VEHICLES 66 · 11_COLLISION_MESHES 7 ·
 12_LIGHTING 1 · 13_CAMERAS 1 · 14_REFERENCE_DATA 18 (templates/prototypes).
 
@@ -187,9 +206,10 @@ rebuilds, visual GLB byte-stable within camera-node delta).
    `data/google_maps_notes.md`)
 7. Terrain mesh ✓ (in blend / visual GLB)
 8. Collision meshes ✓ (`rogersville_collision.glb`, section 5 above)
-9. Overview render ✓ (`audit_renders/top_tl_ortho.png`, local/gitignored)
-10. Street-level renders ✓ (`audit_renders/v13_*.png`, `v14_1295.png` post-
-    rebuild regression check — matches v13)
+9. Overview render ✓ (`audit_renders/top_tl_ortho.png`, `top_us72_ortho.png`,
+    local/gitignored)
+10. Street-level renders ✓ (`audit_renders/v13_*.png`, `v14_1295.png`/`v15_1295.png`
+    post-rebuild regression checks — match; `us72_v2/v5/v7_*` front views)
 11. Screenshots ✓ (same audit_renders set)
 12. This report ✓
 
@@ -198,14 +218,14 @@ round-trip/known-value tests added with the UTM functions.
 
 ## 8. Next work, in priority order
 
-1. **US-72 / downtown hero section** (master-prompt sections 1, 5, 6):
-   apply the TL template (satellite audit, individual buildings, drives,
-   streetscape) to US-72 + downtown streets; fix the 3 pavement samples and
-   the US-72/Lee St skirt gaps found above.
-2. **UTM migration phase** (section 2 here) — schedule deliberately;
+1. **UTM migration phase** (section 2 here) — schedule deliberately;
    re-audit after.
-3. **GLB size / terrain topology** pass (89 MB visual GLB; terrain
+2. **GLB size / terrain topology** pass (89.9 MB visual GLB; terrain
    275,878 polys) before Godot gameplay integration; verify in-engine
    lighting (headless import/instantiation verified earlier: 332 meshes,
    exit 0 — in-engine visuals still unchecked).
+3. Downtown side-street hero infill (Wheeler/Lee/College blocks behind the
+   US-72 frontage) + parked cars on the new US-72 pads; remaining skirt-gap
+   spots (Jimmy Sims Trail/US-72/Lee St) if side-bank dressing shows in
+   close QA.
 4. Literal 04/05/07 collection splits if required (stage-buffer refactor).
