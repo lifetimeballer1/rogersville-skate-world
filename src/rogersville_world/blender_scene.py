@@ -1207,6 +1207,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         if "turner lindsey" in (r.get("name") or "").lower():
             road_pts.extend(latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"])
     road_pts = sorted({(round(x), round(y)) for x, y in road_pts if -80 <= x <= 320 and -780 <= y <= -600})
+    tl_prof_1205 = _turner_lindsey_profile(osm, sampler)
     poles: list[tuple[tuple[float, float, float], float]] = []
     for i, (rx, ry) in enumerate(road_pts):
         if poles and math.hypot(rx - poles[-1][0][0], ry - poles[-1][0][1]) < 30.0:
@@ -1217,12 +1218,13 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         ln = math.hypot(dxr, dyr) or 1.0
         heading = math.atan2(dyr, dxr)
         ox, oy = rx + (dyr / ln) * 5.0, ry - (dxr / ln) * 5.0
-        oz = sampler.sample(ox, oy)
-        _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=-0.4)
-        _box_rot(ox, oy, oz + 8.8, 0.15, 2.4, 0.15, heading, "trim_arch", "wood_deck", 1)
+        _bp = min(tl_prof_1205, key=lambda p: (p[0] - ox) ** 2 + (p[1] - oy) ** 2)
+        oz = min(sampler.sample(ox, oy), _bp[2] - 0.2)
+        _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=oz + 4.5 - sampler.sample(ox, oy))
+        _box_rot(ox, oy, oz + 8.8, 0.15, 2.4, 0.15, heading + math.pi / 2, "trim_arch", "wood_deck", 1)
         # Transformer can on the road-facing side (seen on the pole west of 1205)
         tx_, ty_ = ox - (dyr / ln) * 0.55, oy + (dxr / ln) * 0.55
-        _box(tx_, ty_, 0.7, 0.7, 1.1, "trim_arch", "concrete_wall", 1, base_off=7.3)
+        _box(tx_, ty_, 0.7, 0.7, 1.1, "trim_arch", "concrete_wall", 1, base_off=oz + 7.8 - sampler.sample(tx_, ty_))
         poles.append(((ox, oy, oz + 8.8), heading))
     for (p_a, h_a), (p_b, _h_b) in zip(poles, poles[1:]):
         for end_off in (-1.0, 1.0):
@@ -3196,15 +3198,20 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         return any(math.hypot(x0 - ex, y0 - ey) < dist for ex, ey in entrance_pts)
 
     # --- Pole line (right/NE side, every ~45 m) with sagging wires ---
+    # Bases sit on the GRADED ground (road level -0.2), not raw DEM: the
+    # corridor cut lowers terrain beside the road, and raw-height bases float.
     pole_tops: list[tuple[float, float, float]] = []
     s = 60.0
     while s < arc[-1] - 30.0:
+        if 950.0 <= s <= 1250.0:  # covered by the older 1205 pole set
+            s += 45.0
+            continue
         px, py, pz, dx, dy = _at_arc(s)
         ln = math.hypot(dx, dy) or 1.0
         rx, ry = dy / ln, -dx / ln  # right of travel (terminus -> north)
         ox, oy = px + rx * 7.5, py + ry * 7.5
         if not _near_entrance(ox, oy, 10.0):
-            gz = sampler.sample(ox, oy)
+            gz = min(sampler.sample(ox, oy), pz - 0.2)
             _box_rot(ox, oy, gz + 4.5, 0.34, 0.34, 9.0, math.atan2(dy, dx),
                      "trim_arch", "wood_deck", 1)
             _box_rot(ox, oy, gz + 8.6, 1.8, 0.12, 0.14, math.atan2(dy, dx) + math.pi / 2,
