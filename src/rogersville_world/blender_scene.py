@@ -589,13 +589,15 @@ def _upgrade_tree_templates(project_root: Path) -> None:
             continue
         if tmpl.data.name.startswith("Quaternius"):
             # Already upgraded in this session: just decimate if still dense.
-            if len(tmpl.data.vertices) > 700:
+            # Threshold above the post-decimation counts (728/492) so saved
+            # templates are not re-decimated on every rebuild.
+            if len(tmpl.data.vertices) > 1000:
                 mesh_copy = tmpl.data.copy()
                 tmp_obj = bpy.data.objects.new("TmpDecimate", mesh_copy)
                 bpy.context.collection.objects.link(tmp_obj)
                 try:
                     mod = tmp_obj.modifiers.new("Decimate", "DECIMATE")
-                    mod.ratio = 0.35
+                    mod.ratio = 0.5
                     bpy.context.view_layer.objects.active = tmp_obj
                     tmp_obj.select_set(True)
                     bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -624,13 +626,23 @@ def _upgrade_tree_templates(project_root: Path) -> None:
         bpy.context.collection.objects.link(tmp_obj)
         try:
             mod = tmp_obj.modifiers.new("Decimate", "DECIMATE")
-            mod.ratio = 0.35
+            mod.ratio = 0.5
             bpy.context.view_layer.objects.active = tmp_obj
             tmp_obj.select_set(True)
             bpy.ops.object.modifier_apply(modifier=mod.name)
         except Exception:
             pass
         bpy.data.objects.remove(tmp_obj, do_unlink=True)
+        # Canopy reshape: Quaternius canopies are flat discs (mushroom read
+        # at pano distance). Stretch upper verts taller and narrower so the
+        # crown reads oval/full instead of a flat plate on bare branches.
+        _zs = [v.co.z for v in mesh.vertices]
+        if _zs:
+            _zlo, _zhi = min(_zs), max(_zs)
+            for v in mesh.vertices:
+                if v.co.z > _zlo + 0.45 * (_zhi - _zlo):
+                    v.co = (v.co.x * 0.94, v.co.y * 0.94,
+                            _zlo + (v.co.z - _zlo) * 1.30)
         tmpl.data = mesh
         for o in new_objs:
             bpy.data.objects.remove(o, do_unlink=True)
@@ -736,13 +748,14 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
     terrain_obj = mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
-    # World-XY UVs (one grass tile per 48 m) for the Mat_Terrain grass texture.
+    # World-XY UVs (one grass tile per 110 m: large enough that the tile
+    # repeat does not quilt at top/pano views) for the Mat_Terrain texture.
     tmesh = terrain_obj.data
     if not tmesh.uv_layers:
         uv_layer = tmesh.uv_layers.new(name="UVMap")
         for loop in tmesh.loops:
             vco = tmesh.vertices[loop.vertex_index].co
-            uv_layer.data[loop.index].uv = (vco.x / 48.0, vco.y / 48.0)
+            uv_layer.data[loop.index].uv = (vco.x / 110.0, vco.y / 110.0)
 
     # Water disc covering the focus rect at the DEM lake level
     # Rect-exact water plane (disc overhung the terrain edge in top view).
@@ -2199,6 +2212,9 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     ]
     materials = base_materials + lot_mats
     M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+    _make_solid_material("Mat_Lot_Dirt", (0.20, 0.16, 0.11, 1.0), 1.0)
+    materials.append(bpy.data.materials["Mat_Lot_Dirt"])
+    M_DIRT = len(materials) - 1
 
     _osm, _, sampler = _load_project_data(project_root)
     col = cols["02_Skate_Core_Landmarks"]
@@ -2236,9 +2252,10 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
                 _box_rot(cx + ca * off, cy + sa * off, cz, 0.35, 0.1, h, rot_z,
                          "trim_roads", "asphalt_plain", M_BLACK if shutter_mat is None else shutter_mat)
 
-    def _drive_path(path_pts, width=4.2, first_w=None):
+    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None):
         tl_prof = _turner_lindsey_profile(_osm, sampler)
-        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof,
+                          M_GRAVEL if mat_idx is None else mat_idx)
 
     def _mailbox(mx, my):
         _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "wood_deck", 1)
@@ -2267,14 +2284,14 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # --- (217, -716) south house: front = local -y (NNE, road side) ---
     _house(217.1, -716.4, 20.3, 10.0, 169.0, M_RBROWN, -1, -2.0, (-6.0, 3.0, 6.5),
            chimney_lx=4.0, shrubs_at=(-4.0, 5.0))
-    _drive_path([(223.6, -696.3), (220.0, -705.0), (216.0, -712.0)], width=3.6, first_w=6.5)
+    _drive_path([(223.6, -696.3), (220.0, -705.0), (216.0, -712.0)], width=3.6, first_w=6.5, mat_idx=M_DIRT)
     _mailbox(222.0, -697.0)
 
     # --- (323, -753) south house + U-drive loop on its east side ---
     _house(322.7, -753.2, 24.0, 10.9, 172.0, M_BLACK, -1, 4.0, (-7.0, -3.0, 0.0),
            shrubs_at=(-5.0, 1.0))
     _drive_path([(328.7, -729.1), (338.0, -745.0), (340.0, -765.0), (335.0, -785.0), (325.0, -795.0)],
-                width=3.8, first_w=7.0)
+                width=3.8, first_w=7.0, mat_idx=M_DIRT)
     _box_rot(318.0, -746.0, sampler.sample(318.0, -746.0) - 0.255, 10.0, 5.0, 0.55,
              math.radians(172.0), "trim_roads", "sidewalk_concrete", M_GRAVEL)
     _mailbox(326.6, -727.5)
@@ -2282,7 +2299,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # --- (316, -780) house behind it: front = local +y (east, toward spur) ---
     _house(316.5, -779.6, 13.4, 10.6, -91.0, M_RBROWN, +1, -2.0, (-5.0, 3.0),
            shrubs_at=(-3.0, 2.0))
-    _drive_path([(325.0, -795.0), (323.0, -786.0), (322.0, -781.0)], width=3.6)
+    _drive_path([(325.0, -795.0), (323.0, -786.0), (322.0, -781.0)], width=3.6, mat_idx=M_DIRT)
 
     # --- (361, -684) north house: front = local -y (south, road side) ---
     _house(361.0, -683.6, 27.8, 16.0, -14.0, M_RMETAL, -1, -6.0, (-10.0, -2.0, 5.0, 9.0),
@@ -2636,13 +2653,9 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
         _box_rot(ccx, ccy, _drive_base_z(ccx, ccy, sampler, tl_prof_culvert, flush=True) - 0.65, 6.5, 0.8, 0.5, crot,
                  "trim_arch", "concrete_wall", 1)
 
-    # --- Fallow field color patches (satellite field divisions, approx) ---
-    for (fx_, fy_, fsx, fsy, frot) in ((-120.0, -510.0, 160.0, 60.0, 0.1),
-                                      (-60.0, -745.0, 180.0, 70.0, -0.15),
-                                      (250.0, -600.0, 150.0, 70.0, 0.2),
-                                      (680.0, -940.0, 160.0, 70.0, 0.05)):
-        _box_rot(fx_, fy_, sampler.sample(fx_, fy_) - 0.03, fsx, fsy, 0.06, frot,
-                 "trim_roads", "sidewalk_concrete", M_GRAVEL)
+    # --- Fallow field color patches removed (2026-12-10 audit): rotated
+    # rectangles read as hard-edged slabs from elevated views; the mottled
+    # grass texture + streetscape conforming patches cover field breakup.
 
     # --- Stop sign for Coleman Dr traffic at the Turner Lindsey junction ---
     _box(114.0, -645.0, 0.09, 0.09, 2.6, "trim_roads", "asphalt_plain", M_BLACK, base_off=-0.05)
@@ -2698,6 +2711,9 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     ]
     materials = base_materials + lot_mats
     M_SIDING, M_RBROWN, M_RMETAL, M_GRAVEL, M_GLASS, M_WHITE, M_BLACK, M_RED, M_BRICK, M_SOIL = range(7, 17)
+    _make_solid_material("Mat_Lot_Dirt", (0.20, 0.16, 0.11, 1.0), 1.0)
+    materials.append(bpy.data.materials["Mat_Lot_Dirt"])
+    M_DIRT = len(materials) - 1
 
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
@@ -2753,9 +2769,10 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                     _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
                              0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
 
-    def _drive_path(path_pts, width=4.2, first_w=None):
+    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None):
         tl_prof = _turner_lindsey_profile(osm, sampler)
-        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof,
+                          M_GRAVEL if mat_idx is None else mat_idx)
 
     def _mailbox(mx, my, white_post=False):
         _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "siding_white" if white_post else "wood_deck",
@@ -2826,19 +2843,19 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
     _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
-    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=3.8, first_w=7.0)
+    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=3.8, first_w=7.0, mat_idx=M_DIRT)
     _mailbox(685.0, -831.7)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
     _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
            0.0, (), wall_h=2.6, ridge_h=1.8, gable_mat=M_SIDING)
-    _drive_path([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], width=3.6)
+    _drive_path([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], width=3.6, mat_idx=M_DIRT)
 
     # --- C (587.2, -761.7) north brick hall: front = local +y (SSW, road side) ---
     _house(587.2, -761.7, 30.3, 15.6, 163.0, "brick_red", M_BRICK, M_RMETAL, "y", +1,
            0.0, (-10.0, -5.0, 5.0, 10.0), wall_h=3.6, ridge_h=2.6, gable_mat=M_BRICK,
            shrubs_at=(-8.0, 8.0))
-    _drive_path([(587.8, -799.5), (588.0, -780.0), (587.0, -770.0)], width=3.8, first_w=7.0)
+    _drive_path([(587.8, -799.5), (588.0, -780.0), (587.0, -770.0)], width=3.8, first_w=7.0, mat_idx=M_DIRT)
     _mailbox(590.0, -801.0)
 
     # --- D shed (538.7, -830.2) + E house behind it sharing the entrance ---
@@ -2847,19 +2864,19 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _house(534.1, -818.2, 21.2, 15.0, 78.0, "siding_white", M_SIDING, M_RBROWN, "x", +1,
            0.0, (-4.5, 4.5), wall_h=3.2, porch=True, shrubs_at=(-4.5, 4.5))
     _drive_path([(537.5, -793.8), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)],
-                width=3.8, first_w=7.0)
+                width=3.8, first_w=7.0, mat_idx=0)
     _mailbox(535.4, -792.2, white_post=True)
 
     # --- F (518.0, -836.4) south house: front = local -x (north end) ---
     _house(518.0, -836.4, 15.6, 8.0, -100.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
            0.0, (-2.0, 3.0), shrubs_at=(-2.0, 2.0))
-    _drive_path([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], width=3.6, first_w=6.5)
+    _drive_path([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], width=3.6, first_w=6.5, mat_idx=M_DIRT)
     _mailbox(514.8, -785.7)
 
     # --- G (460.6, -830.5) south house: front = local -x (north end) ---
     _house(460.6, -830.5, 15.2, 11.3, -96.0, "siding_white", M_SIDING, M_RBROWN, "x", -1,
            0.0, (-3.0, 3.0), shrubs_at=(-3.0, 3.0))
-    _drive_path([(459.5, -769.5), (461.0, -800.0), (461.0, -825.0)], width=3.8, first_w=7.0)
+    _drive_path([(459.5, -769.5), (461.0, -800.0), (461.0, -825.0)], width=3.8, first_w=7.0, mat_idx=M_DIRT)
     _mailbox(458.0, -770.0)
 
     # --- Wire fence along the south side of Turner Lindsey (pano evidence) ---
@@ -3048,9 +3065,10 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                     _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
                              0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
 
-    def _drive_path(path_pts, width=4.2, first_w=None):
+    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None):
         tl_prof = _turner_lindsey_profile(osm, sampler)
-        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof, M_GRAVEL)
+        _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof,
+                          M_GRAVEL if mat_idx is None else mat_idx)
 
     def _mailbox(mx, my, white_post=False):
         _box(mx, my, 0.12, 0.12, 1.05, "trim_arch", "siding_white" if white_post else "wood_deck",
@@ -3487,7 +3505,7 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
                        + rx * (off_c + (ib / n_across - 0.5) * across_len))
                 fy_ = (py + hy * (ia / n_along - 0.5) * along_len
                        + ry * (off_c + (ib / n_across - 0.5) * across_len))
-                detail.verts.append((fx_, fy_, sampler.sample(fx_, fy_) - 0.04))
+                detail.verts.append((fx_, fy_, sampler.sample(fx_, fy_) + 0.05))
         stride = n_across + 1
         for ia in range(n_along):
             for ib in range(n_across):
@@ -3689,6 +3707,15 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
                 c.objects.unlink(o)
             col.objects.link(o)
             o.name = f"Imp_Tree_{tag}"
+            # Canopy reshape (same as templates): taller/narrower crown
+            # instead of the flat-disc mushroom silhouette.
+            if o.type == "MESH" and o.data.vertices:
+                _zs = [v.co.z for v in o.data.vertices]
+                _zlo, _zhi = min(_zs), max(_zs)
+                for v in o.data.vertices:
+                    if v.co.z > _zlo + 0.45 * (_zhi - _zlo):
+                        v.co = (v.co.x * 0.94, v.co.y * 0.94,
+                                _zlo + (v.co.z - _zlo) * 1.30)
             o.scale = (scale, scale, scale)
             o.rotation_euler = (0.0, 0.0, rot_z)
             o.location = (px, py, sampler.sample(px, py) - 0.05)
@@ -3753,6 +3780,30 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     _place_tree("CommonTree_1.fbx", "Lot1205Back", 142.0, -732.0, 4.6, 3.1)
     _place_tree("CommonTree_1.fbx", "SouthC2", 566.0, -776.0, 4.6, 1.9)
     _place_tree("CommonTree_1.fbx", "SouthC3", 602.0, -742.0, 4.2, 0.6)
+    # --- Woods blocks from the satellite mosaic (audit_renders/sat_tl_z18):
+    # dark forest polygons with no modeled canopy before this pass. Rects
+    # avoid houses/drives/roads; seeded jitter, pond ellipse excluded.
+    _rng_w = __import__("random").Random(20261210)
+    _woods = [
+        ("Central", 165.0, 285.0, -620.0, -320.0, 14),
+        ("West", -185.0, -75.0, -740.0, -640.0, 8),
+        ("South688", 540.0, 780.0, -1090.0, -925.0, 12),
+        ("East", 810.0, 1030.0, -990.0, -800.0, 10),
+        ("North", -60.0, 150.0, 80.0, 300.0, 8),
+    ]
+    for _wi, (_wname, _wx0, _wx1, _wy0, _wy1, _wn) in enumerate(_woods):
+        _made = 0
+        _guard = 0
+        while _made < _wn and _guard < _wn * 4:
+            _guard += 1
+            _px = _rng_w.uniform(_wx0, _wx1)
+            _py = _rng_w.uniform(_wy0, _wy1)
+            if ((_px + 150.0) / 24.0) ** 2 + ((_py + 642.0) / 17.0) ** 2 < 1.0:
+                continue  # farm pond west of 1295
+            _kind = "PineTree_1.fbx" if (_made % 3 == 2) else "CommonTree_1.fbx"
+            _place_tree(_kind, f"Woods{_wname}{_made}", _px, _py,
+                        _rng_w.uniform(3.9, 5.4), _rng_w.uniform(0.0, 6.28))
+            _made += 1
 
     # --- Trash bin pairs at entrances (Street View evidence at 1295 etc.) ---
     bin_mat = _make_solid_material("Mat_Imp_Bin", (0.16, 0.17, 0.18, 1.0), 0.8)

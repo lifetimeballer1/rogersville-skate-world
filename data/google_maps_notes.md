@@ -143,6 +143,28 @@ panes with white mullion crosses instead of washed-out grey. 8/10 remains
 PENDING USER DRIVE-THROUGH VERDICT — self-scores above are not treated as
 established until the user drives the corridor and scores it.
 
+User drive-through verdict (2026-12-10): "Close — minor fixes", priorities
+named: tree canopies + roads/driveways alignment. Round 5 (satellite audit:
+90-tile z18 mosaic audit_renders/sat_tl_z18.png vs Blender ortho, matched
+pairs pair_1295/1205/688/525):
+- Road centerlines/widths align with satellite trace; driveway POSITIONS
+  align, but materials were wrong: dirt drives rendered bright concrete.
+  Added Mat_Lot_Dirt (brown-grey) for tlsouth A/B/C/F/G + tl-east 217/323
+  drives (SouthE shared drive switched to Trim_Roads concrete tile);
+  _drive_path gained mat_idx in tlsouth/tlrem/tl-east.
+- Detail-pass field-patch rectangles (hard-edged grey slabs in top view)
+  removed; streetscape conforming patches kept (+0.05 z offset).
+- Grass texture tile 48 m -> 110 m (quilt repetition gone at top view).
+- Woods blocks from the mosaic: 52 Imp trees in 5 satellite forest rects
+  (central strip, west of 1295 excl. pond, south of 688, east woods, north
+  of N1/N2), seeded jitter.
+- Canopies: template decimation 35% -> 50% (728/492 verts; re-decimation
+  guard threshold raised to 1000 so saved templates are not re-decimated
+  per rebuild) + canopy reshape (verts above 45% height stretched x1.30 z,
+  x0.94 xy) in templates and _place_tree, so crowns read oval/full instead
+  of flat discs. GLB 89.1 MB. Tests 23/23. 8/10 STILL PENDING user
+  re-score after this round.
+
 Driveway cohesion pass (same day, user: "driveways overlap the road"): every
 TL entrance moved to just outside the shoulder (lateral = outer edge +1.2 m,
 centerline-projected per lot), widths narrowed to 3.6-3.8 m, and drives
