@@ -1220,7 +1220,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
         ox, oy = rx + (dyr / ln) * 5.0, ry - (dxr / ln) * 5.0
         _bp = min(tl_prof_1205, key=lambda p: (p[0] - ox) ** 2 + (p[1] - oy) ** 2)
         oz = min(sampler.sample(ox, oy), _bp[2] - 0.2)
-        _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=oz + 4.5 - sampler.sample(ox, oy))
+        _box(ox, oy, 0.35, 0.35, 9.5, "trim_arch", "wood_deck", 1, base_off=oz - sampler.sample(ox, oy))
         _box_rot(ox, oy, oz + 8.8, 0.15, 2.4, 0.15, heading + math.pi / 2, "trim_arch", "wood_deck", 1)
         # Transformer can on the road-facing side (seen on the pole west of 1205)
         tx_, ty_ = ox - (dyr / ln) * 0.55, oy + (dxr / ln) * 0.55
@@ -3212,7 +3212,7 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         ox, oy = px + rx * 7.5, py + ry * 7.5
         if not _near_entrance(ox, oy, 10.0):
             gz = min(sampler.sample(ox, oy), pz - 0.2)
-            _box_rot(ox, oy, gz + 4.5, 0.34, 0.34, 9.0, math.atan2(dy, dx),
+            _box_rot(ox, oy, gz, 0.34, 0.34, 9.0, math.atan2(dy, dx),
                      "trim_arch", "wood_deck", 1)
             _box_rot(ox, oy, gz + 8.6, 1.8, 0.12, 0.14, math.atan2(dy, dx) + math.pi / 2,
                      "trim_arch", "wood_deck", 1)
@@ -3242,7 +3242,7 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
                 s += 8.0
                 continue
             gz = sampler.sample(ox, oy)
-            _box_rot(ox, oy, gz + 0.55, 0.13, 0.13, 1.15, math.atan2(dy, dx),
+            _box_rot(ox, oy, gz, 0.13, 0.13, 1.15, math.atan2(dy, dx),
                      "trim_arch", "wood_deck", 1)
             fence_posts_made += 1
             cur = (ox, oy, gz)
@@ -3316,7 +3316,7 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
     # --- Street name signs at the Lee St and Coleman Dr junctions ---
     def _sign(sx, sy, ang1, ang2):
         gz = sampler.sample(sx, sy)
-        _box_rot(sx, sy, gz + 1.4, 0.08, 0.08, 2.8, 0.0, "trim_roads", "asphalt_plain", M_DARK)
+        _box_rot(sx, sy, gz, 0.08, 0.08, 2.8, 0.0, "trim_roads", "asphalt_plain", M_DARK)
         _box_rot(sx, sy, gz + 2.75, 1.5, 0.06, 0.32, ang1, "trim_roads", "asphalt_plain", M_SIGN)
         _box_rot(sx, sy, gz + 2.38, 1.5, 0.06, 0.32, ang2, "trim_roads", "asphalt_plain", M_SIGN)
 
