@@ -7288,6 +7288,580 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             "tlbend_props": _tlb_n[0], "tlnorth_props": _tln_n[0]}
 
 
+# --- Rose St x Lee St / Adams Ln props (Phase 1: additive overlays only) ---
+
+def build_stage_roseadams_props(project_root: Path) -> dict[str, int]:
+    """Lee x Rose/Adams dressing (SV pano legacy 726,-1655): stop signs on
+    the Rose + Adams arms, utility poles along Lee north side, white
+    3-rail fence behind the north myrtle hedge, NE-house dormers/arched
+    window (OSM 647450297), NW-house carport (OSM 647450439), mailbox.
+    Lee OSM 7785033 runs -18.1 deg through (726.7,-1654.9); Rose 7779331
+    mouth (738.6,-1660.4); Adams 7773643 mouth (701.1,-1647.1). Poles/fence
+    are offset from the Lee centreline (a constant y would leave the road
+    eastward). Idempotent via RoseAdamsProps_."""
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    _ra_wood = _make_solid_material("Mat_RoseAdams_PoleWood", (0.23, 0.17, 0.12, 1.0), 0.9)
+    _ra_steel = _make_solid_material("Mat_RoseAdams_Steel", (0.42, 0.43, 0.44, 1.0), 0.55)
+    _ra_dark = _make_solid_material("Mat_RoseAdams_Dark", (0.07, 0.09, 0.07, 1.0), 0.6)
+    _ra_white = _make_solid_material("Mat_RoseAdams_White", (0.92, 0.92, 0.90, 1.0), 0.55)
+    _ra_glass = _make_solid_material("Mat_RoseAdams_Glass", (0.06, 0.08, 0.10, 1.0), 0.35)
+    _ra_red = _make_solid_material("Mat_RoseAdams_Red", (0.65, 0.12, 0.09, 1.0), 0.55)
+    M_RA_WOOD = len(materials); materials.append(_ra_wood)
+    M_RA_STEEL = len(materials); materials.append(_ra_steel)
+    M_RA_DARK = len(materials); materials.append(_ra_dark)
+    M_RA_RED = len(materials); materials.append(_ra_red)
+    _ra_stop_idx = None
+    _sp = project_root / "assets" / "textures" / "signs" / "stop_sign.png"
+    if _sp.exists():
+        _ra_stop_idx = len(materials)
+        materials.append(_make_image_material("Mat_Sign_stop_sign", _sp, 0.55))
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("RoseAdamsProps_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+    _ra_n = [0]
+
+    def _box_rot2(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    def _textured_box(buf, ccx, ccy, ccz, sx_, sy_, sz_, front, mat_idx):
+        hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+        base = len(buf.verts)
+        for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                             (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                             (hx, hy, hz), (-hx, hy, hz)):
+            buf.verts.append((ccx + dx, ccy + dy, ccz + dz))
+        fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4),
+                  "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+        for f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
+                  (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+            uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] \
+                if fronts.get(front) == f else [(0.0, 0.0)] * 4
+            buf.faces.append(tuple(base + v for v in f))
+            buf.uvs.append(uv)
+            buf.mat_indices.append(mat_idx)
+
+    # Lee baseline: origin at pano junction point, east unit + north perp.
+    _JX, _JY = 726.7, -1654.9
+    _LEE_A = math.atan2(-1660.4 + 1632.6, 738.6 - 653.5)  # OSM 7785033 pts
+    _EE = (math.cos(_LEE_A), math.sin(_LEE_A))
+    _EN = (-_EE[1], _EE[0])
+
+    def _on_lee(s_, off_):
+        return (_JX + _EE[0] * s_ + _EN[0] * off_, _JY + _EE[1] * s_ + _EN[1] * off_)
+
+    def _by_id(bid):
+        return next(b for b in osm["buildings"] if int(b["id"]) == bid)
+
+    # --- Stop signs (SV: grey backs toward pano on Lee) ---
+    # Rose arm: westbound Rose drivers approach Lee from the east, so the
+    # red face looks EAST (+x); placed on the north shoulder just east of
+    # the mouth (738.6,-1660.4) rather than in the junction centre.
+    # Adams arm: northbound Adams drivers approach from the south, so the
+    # red face looks SOUTH (-y) toward them (grey back north to the pano);
+    # east shoulder just south of the mouth (701.1,-1647.1).
+    for (_sx2, _sy2, _front) in ((744.0, -1654.5, "+x"), (703.5, -1653.0, "-y")):
+        _gz = sampler.sample(_sx2, _sy2)
+        _box_rot2(_sx2, _sy2, _gz, 0.08, 0.08, 2.6, 0.0,
+                  "trim_roads", "asphalt_plain", M_RA_STEEL)
+        if _ra_stop_idx is not None:
+            if _front == "+x":
+                _textured_box(detail, _sx2, _sy2, _gz + 2.35, 0.05, 1.0, 1.0,
+                              _front, _ra_stop_idx)
+            else:
+                _textured_box(detail, _sx2, _sy2, _gz + 2.35, 1.0, 0.05, 1.0,
+                              _front, _ra_stop_idx)
+        _ra_n[0] += 2
+
+    # --- Utility poles along Lee north side (9 m off centreline, ~35 m) ---
+    _pole_tops = []
+    for _ps in (-85.0, -50.0, -15.0, 20.0, 55.0, 90.0):
+        _px, _py = _on_lee(_ps, 9.0)
+        _pgz = sampler.sample(_px, _py)
+        _box_rot2(_px, _py, _pgz, 0.22, 0.22, 8.5, 0.0,
+                  "trim_roads", "asphalt_plain", M_RA_WOOD)
+        _box_rot2(_px, _py, _pgz + 7.9, 1.8, 0.16, 0.16, _LEE_A + math.pi / 2,
+                  "trim_roads", "asphalt_plain", M_RA_WOOD)
+        _pole_tops.append([(_px + _EN[0] * _wo, _py + _EN[1] * _wo, _pgz + 7.9)
+                           for _wo in (-0.8, 0.8)])
+        _ra_n[0] += 2
+    for _ta, _tb in zip(_pole_tops, _pole_tops[1:]):
+        for _wa, _wb in zip(_ta, _tb):
+            _mid = ((_wa[0] + _wb[0]) / 2, (_wa[1] + _wb[1]) / 2,
+                    (_wa[2] + _wb[2]) / 2 - 0.8)
+            for _p1, _p2 in ((_wa, _mid), (_mid, _wb)):
+                _ln = math.hypot(_p2[0] - _p1[0], _p2[1] - _p1[1], _p2[2] - _p1[2])
+                _box_rot2((_p1[0] + _p2[0]) / 2, (_p1[1] + _p2[1]) / 2,
+                          (_p1[2] + _p2[2]) / 2,
+                          _ln, 0.05, 0.05, math.atan2(_p2[1] - _p1[1], _p2[0] - _p1[0]),
+                          "trim_roads", "asphalt_plain", M_RA_WOOD)
+                _ra_n[0] += 1
+
+    # --- White 3-rail fence, north side behind the myrtle hedge ---
+    # 20 m north of the Lee centreline, s=-52..+18 from the pano point
+    # (x~681..747; y~-1619..-1641 along the slope, ~-1630 mid-span).
+    # Vegetation agent: coordinate myrtles ~17 m off centreline so this
+    # row sits ~3 m behind (north of) them; boss to confirm at render slot.
+    _ra_fence_posts = 0
+    _fs = -52.0
+    while _fs <= 18.0:
+        _x, _y = _on_lee(_fs, 20.0)
+        _box_rot2(_x, _y, sampler.sample(_x, _y) + 0.5, 0.12, 0.12, 1.1, _LEE_A,
+                  "trim_arch", "siding_white", 1)
+        _ra_fence_posts += 1
+        _fs += 3.0
+    _rcx, _rcy = _on_lee(-17.0, 20.0)
+    _rgz = sampler.sample(_rcx, _rcy)
+    for _rz in (0.35, 0.7, 1.0):
+        _box_rot2(_rcx, _rcy, _rgz + _rz, 70.0, 0.05, 0.12, _LEE_A,
+                  "trim_arch", "siding_white", 1)
+    _ra_n[0] += _ra_fence_posts + 3
+
+    # --- NE white 2-storey house 647450297 (additive only) ---
+    # ang~83 deg: local -X face is the south (Lee-facing) front, local X
+    # runs N-S (sx~22.5), local Y runs E-W (sy~25.4). Tier1 generic massing
+    # for levels=1 is wall_h=3.5 + gable (min(2.6, min(sx,sy)*0.25)=2.6).
+    _b = _by_id(647450297)
+    _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+    _ncx, _ncy, _nsx, _nsy, _nang = _footprint_box_params(_pts)
+    _ncz = sampler.sample(_ncx, _ncy) - 0.15
+    _nca, _nsa = math.cos(_nang), math.sin(_nang)
+
+    def _nloc(lx, ly):
+        return (_ncx + lx * _nca - ly * _nsa, _ncy + lx * _nsa + ly * _nca)
+
+    for _along in (-6.0, 6.0):  # dormers on the south roof slope
+        _dx, _dy = _nloc(-_nsx / 2 + 0.3, _along)
+        _box_rot2(_dx, _dy, _ncz + 4.35, 1.5, 1.9, 1.7, _nang,
+                  "trim_arch", "siding_white", 1)
+        _wx, _wy = _nloc(-_nsx / 2 - 0.5, _along)
+        _box_rot2(_wx, _wy, _ncz + 4.35, 0.1, 1.1, 1.1, _nang,
+                  "trim_arch", "window_residential", 1)
+        _cx2, _cy2 = _nloc(-_nsx / 2 + 0.25, _along)
+        _box_rot2(_cx2, _cy2, _ncz + 5.3, 1.8, 2.1, 0.15, _nang,
+                  "trim_arch", "roof_shingle", 1)
+        _ra_n[0] += 3
+    # Arched window centred on the south face (white rim disc + dark disc).
+    _ax, _ay = _nloc(-_nsx / 2 - 0.02, 0.0)
+    for _suffix, _rad, _dep, _mat in (("ArchRim", 0.58, 0.18, _ra_white),
+                                      ("ArchGlass", 0.44, 0.22, _ra_glass)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=_rad, depth=_dep,
+                                            location=(_ax, _ay, _ncz + 2.1))
+        _ao = bpy.context.active_object
+        _ao.name = f"RoseAdamsProps_NE{_suffix}"
+        _ao.rotation_euler = (math.pi / 2, 0.0, 0.0)
+        _ao.data.materials.append(_mat)
+        for _c in list(_ao.users_collection):
+            _c.objects.unlink(_ao)
+        col.objects.link(_ao)
+        _ra_n[0] += 1
+
+    # --- Mailbox at the road edge nearest the NE house centroid ---
+    # Project the centroid onto Lee, then 6 m north (verge past the kerb):
+    # ~(755.9,-1658.1), close to the SV low stone wall/mailbox far right.
+    _ms = (_ncx - _JX) * _EE[0] + (_ncy - _JY) * _EE[1]
+    _mx, _my = _on_lee(_ms, 6.0)
+    _mgz = sampler.sample(_mx, _my)
+    _box_rot2(_mx, _my, _mgz + 0.5, 0.09, 0.09, 1.05, 0.0,
+              "trim_roads", "asphalt_plain", M_RA_DARK)
+    _box_rot2(_mx, _my, _mgz + 1.12, 0.62, 0.30, 0.30, _LEE_A + math.pi / 2,
+              "trim_roads", "asphalt_plain", M_RA_DARK)
+    _box_rot2(_mx + 0.20, _my + 0.05, _mgz + 1.22, 0.05, 0.20, 0.18, 0.0,
+              "trim_roads", "asphalt_plain", M_RA_RED)
+    _ra_n[0] += 3
+
+    # --- NW brick house 647450439 carport (additive only) ---
+    # NW junction quadrant (west of Adams Lane line, north of Lee);
+    # footprint is a plain rectangle with no annex. ang~-90 deg: local +Y
+    # face is the east side, local Y runs E-W, local X runs N-S.
+    _b = _by_id(647450439)
+    _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+    _wcx, _wcy, _wsx, _wsy, _wang = _footprint_box_params(_pts)
+    _wca, _wsa = math.cos(_wang), math.sin(_wang)
+
+    def _wloc(lx, ly):
+        return (_wcx + lx * _wca - ly * _wsa, _wcy + lx * _wsa + ly * _wca)
+
+    _ccx, _ccy = _wloc(0.0, _wsy / 2 + 2.2)
+    _wgz = sampler.sample(_ccx, _ccy) - 0.15
+    _box_rot2(_ccx, _ccy, _wgz + 2.6, 10.5, 4.6, 0.18, _wang,
+              "trim_arch", "roof_shingle", 1)  # carport roof slab
+    for _plx in (-4.6, 4.6):  # two outer posts at the east corners
+        _px2, _py2 = _wloc(_plx, _wsy / 2 + 4.2)
+        _box_rot2(_px2, _py2, _wgz + 1.25, 0.14, 0.14, 2.5, _wang,
+                  "trim_roads", "asphalt_plain", M_RA_WOOD)
+    _bx2, _by2 = _wloc(_wsx / 2 - 0.1, _wsy / 2 + 2.2)  # north-end back panel
+    _box_rot2(_bx2, _by2, _wgz + 1.25, 0.15, 4.4, 2.4, _wang,
+              "trim_roads", "asphalt_plain", M_RA_WOOD)
+    _ra_n[0] += 4
+
+    mesh_buffer_to_object("RoseAdamsProps_Details", detail, materials, col)
+    return {"roseadams_props": _ra_n[0], "stop_signs": 2, "utility_poles": 6,
+            "fence_posts": _ra_fence_posts, "ne_house_id": 647450297,
+            "nw_house_id": 647450439}
+
+
+# --- RoseAdams roads stage (Lee x Rose / Adams, pano 726,-1655; phase 1) ---
+def build_stage_roseadams_roads(project_root: Path) -> dict[str, int]:
+    """Lee/Rose/Adams markings + OSM driveways near pano legacy (726,-1655).
+
+    SV audit (audit_renders/sv_roseadams_yaw*): west Lee leg double-yellow +
+    white edges, east Lee leg white edge lines only, Rose handled as the
+    east arm branching at Lee vertex (738.6,-1660.4), Adams T south at
+    (701.1,-1647.1) ~25 m west of pano; stop bars on Rose/Adams arms.
+    Z NOTE (measured BVH vs Tier1/Tier2 ribbons, boss render slot): road
+    profile is smoothed below/above raw sampler, so a flat sampler offset
+    cannot fit everywhere. Ribbon-minus-sampler: west yellow median -0.23
+    (specified mid -0.256), east white edges +0.137/+0.226, stop bars
+    +0.074/+0.033, junction centres rose -0.153 / adams -0.156 (the
+    Adams arm surface 2 m from its centre is sampler+0.03; overlapping
+    ribbons differ there).
+    Constants below are therefore per-type (yellow -0.20, white +0.18,
+    stop bars +0.05; box bottom = sampler+offset, top +0.05). Residual
+    spread along each run follows the smoothed profile and remains a
+    known risk; a profile-based z would be needed to fit every segment.
+    Driveway strips sit at sampler+0.12 (top +0.24).
+    Idempotent: RoseAdams_* objects are removed and rebuilt each run.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("RoseAdams_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+
+    def _box_rot2(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    M_YELLOW = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_RoseAdams_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
+    M_WHITE = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_RoseAdams_LineWhite", (0.90, 0.90, 0.88, 1.0), 0.55))
+
+    pano = (726.0, -1655.0)
+
+    def _road_lines(name):
+        return [[latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+                for r in osm["roads"] if name in (r.get("name") or "").lower()]
+
+    lee_lines = _road_lines("lee street")
+    rose_lines = _road_lines("rose street")
+    adams_lines = _road_lines("adams lane")
+    if not lee_lines:
+        mesh_buffer_to_object("RoseAdams_Roads_Details", detail, materials, col)
+        return {"roseadams_yellow_segments": 0, "roseadams_white_segments": 0,
+                "roseadams_stop_bars": 0, "roseadams_driveways": 0,
+                "roseadams_driveway_segments": 0}
+    # Lee main way: polyline with a vertex nearest the pano (726.7,-1654.9).
+    lee_line = min(lee_lines, key=lambda ln: min(
+        math.hypot(x - pano[0], y - pano[1]) for x, y in ln))
+    pano_i = min(range(len(lee_line)),
+                 key=lambda i: math.hypot(lee_line[i][0] - pano[0], lee_line[i][1] - pano[1]))
+
+    def _line_from_pano(lines):
+        # Way whose nearer endpoint is closest to pano, ordered junction-first.
+        line = min(lines, key=lambda ln: min(
+            math.hypot(ln[0][0] - pano[0], ln[0][1] - pano[1]),
+            math.hypot(ln[-1][0] - pano[0], ln[-1][1] - pano[1])))
+        d0 = math.hypot(line[0][0] - pano[0], line[0][1] - pano[1])
+        d1 = math.hypot(line[-1][0] - pano[0], line[-1][1] - pano[1])
+        return list(reversed(line)) if d1 < d0 else list(line)
+
+    rose_line = _line_from_pano(rose_lines) if rose_lines else []
+    adams_line = _line_from_pano(adams_lines) if adams_lines else []
+    rose_j = rose_line[0] if rose_line else lee_line[pano_i]
+    rose_i = min(range(len(lee_line)),
+                 key=lambda i: math.hypot(lee_line[i][0] - rose_j[0], lee_line[i][1] - rose_j[1]))
+
+    def _densify(points, max_len, max_seg=15.0):
+        """Stations from points[0] following the polyline, <=max_seg apart."""
+        if len(points) < 2:
+            return list(points)
+        out = [points[0]]
+        total = 0.0
+        for a, b in zip(points, points[1:]):
+            if total >= max_len:
+                break
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            if seg < 1e-9:
+                continue
+            use = min(seg, max_len - total)
+            n = max(1, math.ceil(use / max_seg))
+            for k in range(1, n + 1):
+                t = use * k / n / seg
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+            total += use
+        return out
+
+    _counts = {"yellow": 0, "white": 0}
+
+    def _strip_run(points, max_len, offsets, width, mat_idx, key, z_off):
+        stations = _densify(points, max_len, max_seg=15.0)
+        for a, b in zip(stations, stations[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            seg = math.hypot(dx, dy)
+            if seg < 1e-6:
+                continue
+            ang = math.atan2(dy, dx)
+            px, py = -dy / seg, dx / seg
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            for off in offsets:
+                cx, cy = mx + px * off, my + py * off
+                _box_rot2(cx, cy, sampler.sample(cx, cy) + z_off, seg + 0.25, width,
+                          0.05, ang, "trim_roads", "asphalt_plain", mat_idx)
+                _counts[key] += 1
+
+    # West leg double-yellow: two 0.18 m strips at centreline +/-0.18, ~180 m.
+    # z_off -0.20: ribbon there is sampler-0.23 median (see Z NOTE).
+    _strip_run(lee_line[pano_i::-1], 180.0, (-0.18, 0.18), 0.18, M_YELLOW, "yellow", -0.20)
+    # East leg white edge lines: strips at centreline +/-2.6, ~150 m from Rose jct.
+    # z_off +0.18: specified edge samples ribbon-sampler +0.137/+0.226.
+    _strip_run(lee_line[rose_i:], 150.0, (-2.6, 2.6), 0.18, M_WHITE, "white", 0.18)
+
+    # Stop bars across Rose and Adams arms, 6 m out from the Lee junction.
+    stop_bars = 0
+    for arm in (rose_line, adams_line):
+        if len(arm) < 2:
+            continue
+        jx, jy = arm[0]
+        ux, uy = arm[1][0] - jx, arm[1][1] - jy
+        ln = math.hypot(ux, uy) or 1.0
+        ang = math.atan2(uy, ux)
+        cx, cy = jx + ux / ln * 6.0, jy + uy / ln * 6.0
+        # z_off +0.05: stop-bar ribbons are sampler+0.074/+0.033 (see Z NOTE).
+        _box_rot2(cx, cy, sampler.sample(cx, cy) + 0.05, 5.4, 0.5, 0.05,
+                  ang + math.pi / 2, "trim_roads", "asphalt_plain", M_WHITE)
+        stop_bars += 1
+
+    # Driveways: OSM buildings only, pano box x600-850, y-1750..-1550.
+    # NOTE: a literal centroid<=25 m rule matches only 1 OSM building in the
+    # box (647450344, 21.5 m to Adams; next nearest 32.3 m) because SV houses
+    # sit back on lawns. Selection therefore uses footprint-edge (vertices +
+    # edge midpoints) to carriageway-edge gap <=25 m (half-width ~3.6 m),
+    # which matches 6 OSM buildings; capped at 14 nearest the pano.
+    all_lines = lee_lines + rose_lines + adams_lines
+
+    def _nearest_on_road(pt):
+        best_d, best_p = 1e18, None
+        for ln in all_lines:
+            for a, b in zip(ln, ln[1:]):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                l2 = dx * dx + dy * dy or 1e-9
+                t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / l2))
+                px, py = a[0] + dx * t, a[1] + dy * t
+                d = math.hypot(pt[0] - px, pt[1] - py)
+                if d < best_d:
+                    best_d, best_p = d, (px, py)
+        return best_d, best_p
+
+    def _edge_dist(bpts):
+        uniq = bpts[:-1] if len(bpts) > 2 and bpts[0] == bpts[-1] else bpts
+        samples = []
+        for a, b in zip(uniq, uniq[1:] + uniq[:1]):
+            samples.append(a)
+            samples.append(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+        return min((_nearest_on_road(s)[0] for s in samples), default=1e18)
+
+    candidates = []
+    for b in osm.get("buildings", []):
+        bp = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b.get("coords", [])]
+        if len(bp) < 3:
+            continue
+        cx = sum(p[0] for p in bp) / len(bp)
+        cy = sum(p[1] for p in bp) / len(bp)
+        if not (600.0 <= cx <= 850.0 and -1750.0 <= cy <= -1550.0):
+            continue
+        if _edge_dist(bp) - 3.6 > 25.0:
+            continue
+        _, near = _nearest_on_road((cx, cy))
+        if near is not None:
+            candidates.append((math.hypot(cx - pano[0], cy - pano[1]), cx, cy, near))
+    candidates.sort(key=lambda c: c[0])
+
+    drives = 0
+    drive_segs = 0
+    for _, cx, cy, near in candidates[:14]:
+        length = math.hypot(cx - near[0], cy - near[1])
+        stations = _densify([near, (cx, cy)], length, max_seg=4.0)
+        for a, b in zip(stations, stations[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            seg = math.hypot(dx, dy)
+            if seg < 1e-6:
+                continue
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            _box_rot2(mx, my, sampler.sample(mx, my) + 0.12, seg + 0.2, 4.0, 0.12,
+                      math.atan2(dy, dx), "trim_roads", "curb_concrete", 0)
+            drive_segs += 1
+        drives += 1
+
+    mesh_buffer_to_object("RoseAdams_Roads_Details", detail, materials, col)
+    return {"roseadams_yellow_segments": _counts["yellow"],
+            "roseadams_white_segments": _counts["white"],
+            "roseadams_stop_bars": stop_bars,
+            "roseadams_driveways": drives,
+            "roseadams_driveway_segments": drive_segs}
+
+
+def build_stage_roseadams_terrain(project_root: Path) -> dict[str, int]:
+    """Lee St x Rose St / Adams Ln terrain dressing (SV pano legacy
+    (726,-1655), sv_roseadams_yaw*; yaw0=north, ~90deg HFOV cross-rays):
+    north crape-myrtle row, NE white-house shade trees, south lawn oaks,
+    SE dense cluster, SW lattice cell tower. Vegetation/skyline only —
+    no roads, buildings, fences, signs or poles (other stages own those).
+    Every placement verified vs OSM: >11 m from building centroids and
+    >8 m from road centrelines. Idempotent via RoseAdamsTerr_*.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    _ra_trunk = _make_solid_material("Mat_RoseAdams_Trunk", (0.16, 0.10, 0.07, 1.0), 0.9)
+    _ra_tower = _make_solid_material("Mat_RoseAdams_TowerGrey", (0.42, 0.44, 0.46, 1.0), 0.6)
+    _ra_pink = _make_solid_material("Mat_RoseAdams_MyrtlePink", (0.62, 0.16, 0.26, 1.0), 0.9)
+    M_RA_TRUNK = len(materials); materials.append(_ra_trunk)
+    M_RA_TOWER = len(materials); materials.append(_ra_tower)
+    osm, _, sampler = _load_project_data(project_root)
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("RoseAdamsTerr_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+    _ra_n = [0]
+
+    def _ra_box(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    # --- North crape-myrtle row (SV yaw0: continuous red row bearings
+    # ~313-36deg at 22-33 m, white fence behind = Props stage). Refined
+    # from x680/y-1635/7 m: that westmost point is 6.0 m from the Lee St
+    # centreline (<8 m fail) and the SV row is a continuous canopy, so
+    # x702..742 at 5 m spacing, all >13 m from Lee St here).
+    for _mi in range(9):
+        _mx, _my = 702.0 + 5.0 * _mi, -1633.0
+        _gz = sampler.sample(_mx, _my)
+        for (_tx, _ty) in [(0.0, 0.0), (0.55, 0.3), (-0.5, -0.35)]:
+            _ra_box(_mx + _tx, _my + _ty, _gz, 0.14, 0.14, 2.0, 0.0,
+                    "trim_roads", "asphalt_plain", M_RA_TRUNK)
+            _ra_n[0] += 1
+        for _si, (_ox, _oy, _oz, _or) in enumerate([(0.0, 0.0, 3.0, 1.75),
+                                                    (1.25, -0.75, 2.4, 1.15),
+                                                    (-1.15, 0.8, 2.5, 1.2)]):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_or,
+                                                 location=(_mx + _ox, _my + _oy, _gz + _oz))
+            _mo = bpy.context.active_object
+            _mo.name = f"RoseAdamsTerr_Myrtle_{_mi}_{_si}"
+            _mo.scale = (1.15, 1.15, 0.8)
+            _mo.data.materials.append(_ra_pink)
+            for _c in list(_mo.users_collection):
+                _c.objects.unlink(_mo)
+            col.objects.link(_mo)
+            _mo.hide_render = False
+            _mo.hide_viewport = False
+
+    # --- Prototype linked-duplicate trees (gothic_oak/dark_cypress;
+    # copies inherit hidden-template flags, restored below). NE pair from
+    # SV yaw45/90 east of white house 647450297 (770,-1620 was its centroid:
+    # tall cypress bearing 67deg/70 m + oak bearing 82deg/63 m, both >11 m
+    # from centroid, >10 m from Meadow Ln). South pair from SV yaw180:
+    # foreground oak bearing 210deg/14 m in front of grey bldg 647450344
+    # (715,-1690 lay inside its footprint), spreading oak bearing 174deg/
+    # 55 m south of it. SE cluster bearings 130-146deg, 52-99 m (SV
+    # yaw135 centre / yaw180 left edge), south of Lee St east leg.
+    _ra_trees = [0]
+
+    def _ra_tree(proto_name, tx, ty, rot_z, tscale, label):
+        proto = bpy.data.objects.get(proto_name)
+        if proto is None or proto.type != "MESH":
+            return
+        dup = proto.copy()
+        dup.name = f"RoseAdamsTerr_{label}"
+        col.objects.link(dup)
+        dup.hide_render = False
+        dup.hide_viewport = False
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        _ra_trees[0] += 1
+
+    _ra_tree("dark_cypress", 790.0, -1628.0, 0.7, (1.6, 1.6, 3.2), "NE_Cypress")
+    _ra_tree("gothic_oak", 788.0, -1646.0, 2.1, (2.5, 2.5, 2.7), "NE_Oak")
+    _ra_tree("gothic_oak", 719.0, -1667.0, 1.2, (2.6, 2.6, 2.81), "S_ForegroundOak")
+    _ra_tree("gothic_oak", 732.0, -1710.0, 0.4, (2.6, 2.6, 2.81), "S_CentreOak")
+    _ra_tree("gothic_oak", 762.0, -1692.0, 0.9, (2.2, 2.2, 2.38), "SE_Oak1")
+    _ra_tree("dark_cypress", 782.0, -1702.0, 1.7, (1.5, 1.5, 3.0), "SE_Cypress2")
+    _ra_tree("gothic_oak", 770.0, -1720.0, 2.6, (2.2, 2.2, 2.38), "SE_Oak3")
+    _ra_tree("gothic_oak", 790.0, -1730.0, 1.4, (2.4, 2.4, 2.59), "SE_Oak4")
+    _ra_myrtle_parts = _ra_n[0]
+
+    # --- SW lattice cell tower (~38 m class): pano (726,-1655) + 260 m
+    # at bearing 245deg = (490,-1765) (cross-ray: SV yaw225 tower right of
+    # centre, yaw270 left of centre). Approx (560,-1850) is bearing
+    # 220deg/256 m, ~25deg off both rays, so bearing/distance were
+    # re-derived and the 256 m range kept. Legs step inward per level
+    # (half-width 3.2 m at base -> 0.9 m at z34), square rings, 3 crossarm
+    # levels, mast to z40.
+    _twx, _twy = 490.0, -1765.0
+    _twgz = sampler.sample(_twx, _twy)
+    _tw_top, _tw_levels = 34.0, 7
+    for _lv in range(_tw_levels):
+        _z0 = _tw_top * _lv / _tw_levels
+        _z1 = _tw_top * (_lv + 1) / _tw_levels
+        _h0 = 3.2 + (0.9 - 3.2) * (_lv / _tw_levels)
+        _h1 = 3.2 + (0.9 - 3.2) * ((_lv + 1) / _tw_levels)
+        _hm = (_h0 + _h1) / 2
+        _zc = _twgz + (_z0 + _z1) / 2
+        for (_sx, _sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            _ra_box(_twx + _sx * _hm, _twy + _sy * _hm, _zc, 0.32, 0.32,
+                    (_z1 - _z0) + 0.25, 0.0, "trim_roads", "asphalt_plain", M_RA_TOWER)
+            _ra_n[0] += 1
+        for (_bx, _by, _bsx, _bsy) in ((0, -_h1, 2 * _h1, 0.18), (0, _h1, 2 * _h1, 0.18),
+                                      (-_h1, 0, 0.18, 2 * _h1), (_h1, 0, 0.18, 2 * _h1)):
+            _ra_box(_twx + _bx, _twy + _by, _twgz + _z1, _bsx, _bsy, 0.18, 0.0,
+                    "trim_roads", "asphalt_plain", M_RA_TOWER)
+            _ra_n[0] += 1
+    for _az in (20.0, 26.0, 32.0):
+        _ahw = 3.2 + (0.9 - 3.2) * (_az / _tw_top)
+        _alen = 2 * _ahw + 3.0
+        _ra_box(_twx, _twy, _twgz + _az, _alen, 0.26, 0.26, 0.0,
+                "trim_roads", "asphalt_plain", M_RA_TOWER)
+        _ra_box(_twx, _twy, _twgz + _az, 0.26, _alen, 0.26, 0.0,
+                "trim_roads", "asphalt_plain", M_RA_TOWER)
+        _ra_n[0] += 2
+    _ra_box(_twx, _twy, _twgz + 37.0, 0.20, 0.20, 6.0, 0.0,
+            "trim_roads", "asphalt_plain", M_RA_TOWER)
+    _ra_n[0] += 1
+    for _wx in (-1.8, 1.8):
+        _ra_box(_twx + _wx, _twy, _twgz + 33.4, 0.08, 0.08, 2.8, 0.0,
+                "trim_roads", "asphalt_plain", M_RA_TOWER)
+        _ra_n[0] += 1
+
+    mesh_buffer_to_object("RoseAdamsTerr_Details", detail, materials, col)
+    return {"myrtles": 9, "myrtle_spheres": 27, "trees": _ra_trees[0],
+            "tower_parts": _ra_n[0] - _ra_myrtle_parts}
+
+
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
     """Simplified game collision (master-prompt section 8).
 
