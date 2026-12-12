@@ -11494,55 +11494,67 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
       9-15 m, scale 3.2-3.8, sampler >=-31.6: 141/101 (242 att, road
       min 8.88 m); row2 every 9 m from s300+4.5, offsets 22-28 m,
       scale 3.4-4.0: 111/49 (160 att, road min 8.23 m).
-    - South edge screen (r20; r21 pano exclusion + east extension):
-      McLean south side, x850-1350 every ~7 m — broadleaf trees offset
-      8-14 m, scale 3.0-3.6: 36/36 (72 att; 16 normal + 20 embankment
-      bases; road min 7.07 m, pair >=4 m) and bush_2 between stations
-      (+3.5 m, offset 7.5-10 m, scale 2.6-3.2): 21/28 (49 att; 16 normal
-      + 5 embankment; road min 6.07 m). Base split: grader >=-31.9 ->
-      normal (base = grader), else embankment base = max(grader,
-      road_z-1.4), labelled *Emb*. r21: primary candidates within
-      22 m of the junction pano (1039,-3290) relocate to offsets
-      18-25 m south at the same station, scale capped 3.0, every try
-      filtered at <22 m and relocated tries need >=10 m from the Jimmy
-      path: 6 tree jobs (0 accepted) + 6 bush jobs (1 accepted) —
-      the rest removed (old screen had 2 trees + 3 bushes within
-      22 m, min 3.9 m; new min 22.18 m, none <22 m). East extension
-      x1350-1650 (same 7 m / base split, >=10 m Jimmy corridor):
-      trees 38/7 (45 att, all embankment) + bushes 15/30 (45 att;
-      1 normal + 14 embankment). Pine guard: any pine_2 slot in the
-      screen/slope cycles maps to the common_2/gothic_oak rotation
-      (sim: 0 pine slots in those cycles; JimmySouth banks' 2 pine_2
-      slots likewise swapped — no pines south x800-1450).
-    - South slope woods (r20; r21 east extension): seeded grid
-      (Random(20261211), jitter +/-4 m) x820-1180, y-3325..-3430 at
-      14 m pitch (~16 m target; 16 m pitch yields only 13 after
-      prior-row pair guards), sampler >=-31.9 contour band, pair
-      >=5 m, road >8 m (min 10.16 m), scale 2.8-3.4: 23 accepted /
-      185 rejected (208 att; accepted sampler -31.86..-23.35).
-      East extension (r21): same grid continued (same RNG stream)
-      x1180-1420, y-3325..-3430, common_2/gothic_oak rotation,
-      Jimmy corridor >=10 m (min 10.95 m), road >8 m, pair >=5 m;
-      base split grader >=-31.9 normal else embankment
-      max(grader, McLean road_z-1.4): 95 accepted (all embankment —
-      east sampler is lakebed -32..-35.6) / 49 rejected (144 att).
+    - South edge screen (r20; r21 pano exclusion + east extension;
+      embankment bases restored): McLean south side, x850-1350 every
+      ~7 m — broadleaf trees offset 8-14 m, scale 3.0-3.6: 48/24
+      (72 att; 16 normal + 32 embankment bases -32.67..-24.42; road
+      min 7.07 m (Jimmy segment; excl-Jimmy 8.0 m), Jimmy min 7.07 m,
+      pair >=4 m) and bush_2 between stations (+3.5 m, offset
+      7.5-10 m, scale 2.6-3.2): 31/41 (72 att; 16 normal + 15
+      embankment -32.69..-24.68; road/Jimmy min >6.0 m, excl-Jimmy
+      7.0 m). Base split: grader >=-31.9 -> normal (base = grader),
+      else embankment base = max(grader, road_z-1.4), labelled *Emb*
+      (pre-raise rule: raised_ground_z has no lift <=12 m from a road,
+      so raised bases at 8-14 m offsets rejected; embankment bases
+      read grounded on the skirt slope). r21: primary candidates
+      within 22 m of the junction pano (1039,-3290) relocate to
+      offsets 18-25 m south at the same station, scale capped 3.0,
+      every try filtered at <22 m and relocated tries need >=10 m
+      from the Jimmy path (sim: none <22 m; tree pano min 35.65 m,
+      bush pano min 22.18 m). East extension x1350-1650 (same 7 m /
+      base split, >=10 m Jimmy corridor): trees 45/0 (45 att, all
+      embankment) + bushes 27/18 (45 att; 1 normal + 26 embankment).
+      Pine guard: screen cycle has no pine_2 slot; JimmySouth banks'
+      2 pine_2 slots likewise swapped — no pines south x800-1450.
+    - South slope woods (unified): seeded grid (Random(20261211),
+      jitter +/-4 m) x800-1420, y-3320..-3440 at 10 m pitch (819 att),
+      broadleaf cycle (gothic_oak/common_2/common_3), scale 2.8-3.4.
+      Bases = raised_ground_z(..., road_dist=25) full-lift inside Z1
+      (shortcut: ignores the <=20 m road falloff the stage-1 mesh
+      uses — sim 14/71 bases sit >0.5 m above the real-corridor
+      raised profile, max 4.2 m; upgrade when the stage-1 raise
+      aligns the Jimmy corridor). Clearances: Jimmy path >=6 m
+      (min 6.40 m), other roads >8 m (excl-Jimmy min 13.46 m), pair
+      >=5 m vs all accepted plus >=30 m thinning among slope trees:
+      71 accepted / 748 rejected (bases -31.15..-23.63; east subset
+      x>1180: 25). Unthinned pitch-10 would accept ~600.
+    - Far shore line: seeded band (same RNG stream) y-3455..-3479,
+      x820-1400 at 12 m pitch, jitter +/-3 m, broadleaf cycle,
+      scale 3.2-3.8, full-lift raised bases, Jimmy >=6 m, road >8 m,
+      raised >=-31.5: 49 accepted / 98 rejected (147 att; bases
+      -31.32..-31.15, road min 46.91 m). Only the north row
+      (y-3457.9..-3452.4) clears the zone-border falloff; southern
+      rows reject (stage-1 mesh there is submerged lakebed).
     Guards: sampler floors (-31.6 tunnel west/north, -31.8 south),
     embankment floors road_z-1.4/-2.2/-1.2 east + south screen
     (normal/embankment split at grader >=-31.9; base_z plumbed through
-    _jt_ok/_jt_tree), south slope sampler >=-31.9 (east extension:
-    same split with McLean road_z-1.4 embankment fallback), pano
-    exclusion >=22 m for south screen (r21), Jimmy path corridor
-    >=10 m for relocated/east screen + east slope (r21), road >8 m
-    west rows + east slope / >7 m east+bushes+screen trees / >6 m
-    screen bushes, pair >=5 m tunnel+slope / >=9 banks / >=4 bushes.
+    _jt_ok/_jt_tree), south slope + far shore raised >=-31.5
+    (full-lift bases), pano exclusion >=22 m for south screen (r21),
+    Jimmy path corridor >=10 m for relocated/east screen, >=6 m for
+    slope + far shore (other roads >8 m for slope), road >8 m west
+    rows / >7 m east+bushes+screen trees / >6 m screen bushes,
+    pair >=5 m tunnel+slope+farshore / >=9 banks / >=4 bushes.
     Sim east road minima:
     row1 7.04 m, row2 7.09 m, bushes 7.28 m (parallel Jimmy Sims
     segments squeeze north-side candidates).
-    Lakebed raise: embankment fallbacks above key off raised_ground_z
-    inside Z1 (terrain_mesh.RAISE_ZONES; base toward -31.15, no lift
-    <=12 m from a road, acceptance raised >=-31.5) instead of road_z-cap;
-    outside Z1 the road_z-cap bases are unchanged. Stage-1 terrain verts
-    are displaced with the same profile, so bases sit on the mesh.
+    Lakebed raise: east-row/shore-bush embankment fallbacks key off
+    raised_ground_z inside Z1 (base toward -31.15, no lift <=12 m
+    from a road, acceptance raised >=-31.5); south-screen fallbacks
+    reverted to the road_z-cap (above). Slope + far-shore bases use
+    road_dist=25 full-lift (above). Outside Z1 road_z-cap bases are
+    unchanged. Stage-1 terrain verts are displaced with the
+    real-corridor profile, so full-lift bases near roads may float
+    (slope bullet).
     Prototype linked-duplicates mirror _sw_tree (proto mesh check,
     hidden-template flags restored, sink 0.1 vs sampler/grader base).
     Idempotent via JimmyTerr_*.
@@ -12072,10 +12084,12 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                             if _gz >= -31.9:
                                 _bz, _ms, _tag = _gz, -31.9, "SouthEdge"
                             else:
-                                if in_raise_zone(_tx, _ty):
-                                    _bz, _ms = _raised_z(_tx, _ty), -31.5
-                                else:
-                                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
+                                # Embankment rule (pre-raise): at 8-14 m
+                                # offsets raised_ground_z has no lift
+                                # (<=12 m road falloff) and rejects, but
+                                # road_z-1.4 roots read grounded on the
+                                # road skirt slope in renders.
+                                _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
                                 _tag = "SouthEdgeEmb"
                             _sp = _scr_sp[_sk2 % 7]
                             if _sp == "pine_2":
@@ -12144,10 +12158,8 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                             if _gz >= -31.9:
                                 _bz, _ms, _tag = _gz, -31.9, "SouthBush"
                             else:
-                                if in_raise_zone(_tx, _ty):
-                                    _bz, _ms = _raised_z(_tx, _ty), -31.5
-                                else:
-                                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
+                                # Embankment rule (pre-raise), as trees above.
+                                _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
                                 _tag = "SouthBushEmb"
                             if _jt_ok(_tx, _ty, _ms, min_pair=4.0,
                                       min_road=6.0, base_z=_bz) and _jt_tree(
@@ -12232,84 +12244,99 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             (10.0, 20.0, 15.0, 12.0, 18.0), (2.4, 3.0, 2.6, 2.9, 2.5, 2.8),
             -31.8, 2, broadleaf_south=True)
 
-    # --- South slope woods (r20): seeded grid scatter south of the
-    # Jimmy path + junction, x820-1180, y-3325..-3430, 14 m pitch
-    # (~16 m target), jitter +/-4 m, sampler >=-31.9 contour band,
-    # scale 2.8-3.4. Wooded slope descending toward the lake glints. ---
+    # --- South slope woods (unified): seeded grid x800-1420,
+    # y-3320..-3440, 10 m pitch, jitter +/-4 m, broadleaf cycle,
+    # scale 2.8-3.4. Bases are the full-lift raised profile
+    # (raised_ground_z with road_dist=25, no road-corridor falloff).
+    # shortcut: full-lift bases ignore the <=20 m road falloff the
+    # stage-1 mesh uses, so bases within 12-20 m of a road can sit
+    # above the mesh (sim: 14/71 >0.5 m, max 4.2 m); upgrade when the
+    # stage-1 raise aligns the Jimmy corridor. Slope-pair thinning
+    # >=30 m among slope trees hits the ~70 target (unthinned pitch
+    # 10 would accept ~600). Clearances: Jimmy path >=6 m, every
+    # other road >8 m (excl-Jimmy segment set; _jt_ok road guard off).
     _slope_acc = 0
     _slope_rej = 0
     _rng_slope = __import__("random").Random(20261211)
     _slope_sc = (2.8, 3.1, 3.4, 3.0, 3.2)
+    _slope_sp = ("gothic_oak", "common_2", "common_3")
+    _jimmy_segs_slope = list(zip(jimmy, jimmy[1:])) if len(jimmy) >= 2 else []
+    _jimmy_seg_set = set(_jimmy_segs_slope)
+    _road_segs_excl = [_s for _s in _road_segs if _s not in _jimmy_seg_set]
+
+    def _jimmy_dist_slope(_qx, _qy):
+        return min((_seg_dist(_qx, _qy, _a, _b)
+                    for _a, _b in _jimmy_segs_slope), default=1e9)
+
+    def _road_dist_excl(_qx, _qy):
+        return min((_seg_dist(_qx, _qy, _a, _b)
+                    for _a, _b in _road_segs_excl), default=1e9)
+
+    def _raised_full(_qx, _qy):
+        return raised_ground_z(_qx, _qy, sampler.sample(_qx, _qy), 25.0)
+
+    _slope_pts = []
     _sk3 = 0
-    _gy = -3325.0
-    while _gy >= -3430.0:
-        _gx = 820.0
-        while _gx <= 1180.0:
-            _tx = _gx + _rng_slope.uniform(-4.0, 4.0)
-            _ty = _gy + _rng_slope.uniform(-4.0, 4.0)
-            _sc = _slope_sc[_sk3 % 5]
-            _sp = _tunnel_species(_sk3, _tx, _ty)
-            if _sp == "pine_2":
-                _sp = ("common_2", "gothic_oak")[_sk3 % 2]
-            _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
-            if _jt_ok(_tx, _ty, -31.9, min_pair=5.0) and _jt_tree(
-                    _sp, _tx, _ty, (_sk3 * 0.83) % 6.2832,
-                    (_sc2, _sc2, _sc2 * 1.08), f"JimmySlope_{_sk3:03d}"):
-                _slope_acc += 1
-            else:
-                _slope_rej += 1
-            _sk3 += 1
-            _gx += 14.0
-        _gy -= 14.0
-
-    # --- South slope woods east extension (r21): same seeded grid
-    # continued x1180-1420, y-3325..-3430, 14 m pitch, jitter +/-4 m,
-    # common_2/gothic_oak rotation (no pine), scale 2.8-3.4. Base:
-    # grader >=-31.9 normal, else embankment max(grader, McLean
-    # road_z-1.4) via _road_z_at (labelled *Emb). Jimmy path corridor
-    # >=10 m kept clear (in addition to the >8 m all-roads guard). ---
-    _jimmy_segs_e = list(zip(jimmy, jimmy[1:])) if len(jimmy) >= 2 else []
-
-    def _jimmy_dist_e(_qx, _qy):
-        return min((_seg_dist(_qx, _qy, _a, _b) for _a, _b in _jimmy_segs_e),
-                   default=1e9)
-
-    _slope_east_sp = ("common_2", "gothic_oak")
-    _ek3 = 0
-    _gy = -3325.0
-    while _gy >= -3430.0:
-        _gx = 1180.0
+    _gy = -3320.0
+    while _gy >= -3440.0:
+        _gx = 800.0
         while _gx <= 1420.0:
             _tx = _gx + _rng_slope.uniform(-4.0, 4.0)
             _ty = _gy + _rng_slope.uniform(-4.0, 4.0)
-            _sc = _slope_sc[_ek3 % 5]
-            _sp = _slope_east_sp[_ek3 % 2]
-            _gz = (_grader.ground_z(_tx, _ty, sampler)
-                   if _grader is not None
-                   else sampler.sample(_tx, _ty))
-            _rz = _road_z_at(_tx, _ty)
-            if _gz >= -31.9:
-                _bz, _ms, _tag = _gz, -31.9, "JimmySlopeEast"
+            _sc = _slope_sc[_sk3 % 5]
+            _sp = _slope_sp[_sk3 % 3]
+            _bz = _raised_full(_tx, _ty)
+            if (_jimmy_dist_slope(_tx, _ty) >= 6.0
+                    and _road_dist_excl(_tx, _ty) > 8.0
+                    and all(math.hypot(_tx - _px, _ty - _py) >= 30.0
+                            for _px, _py in _slope_pts)
+                    and _jt_ok(_tx, _ty, -31.5, min_pair=5.0,
+                               min_road=0.0, base_z=_bz) and _jt_tree(
+                    _sp, _tx, _ty, (_sk3 * 0.83) % 6.2832,
+                    (_sc, _sc, _sc * 1.08), f"JimmySlope_{_sk3:03d}",
+                    base_z=_bz)):
+                _slope_acc += 1
+                _slope_pts.append((_tx, _ty))
+                if _tx > 1180.0:
+                    _slope_east_acc += 1
             else:
-                if in_raise_zone(_tx, _ty):
-                    _bz, _ms = _raised_z(_tx, _ty), -31.5
-                else:
-                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
-                _tag = "JimmySlopeEastEmb"
-            if _jimmy_dist_e(_tx, _ty) >= 10.0 and _jt_ok(
-                    _tx, _ty, _ms, min_pair=5.0, min_road=8.0,
+                _slope_rej += 1
+                if _tx > 1180.0:
+                    _slope_east_rej += 1
+            _sk3 += 1
+            _gx += 10.0
+        _gy -= 10.0
+
+    # --- Far shore line: horizon closure along the raised south
+    # edge, band y-3455..-3479 x820-1400, 12 m pitch, jitter +/-3 m,
+    # scale 3.2-3.8, broadleaf cycle, full-lift raised bases as
+    # above. Only the north row clears the zone-border falloff
+    # (raised >=-31.5); southern rows reject (mesh is lakebed). ---
+    _far_acc = 0
+    _far_rej = 0
+    _far_sc = (3.2, 3.5, 3.8, 3.4, 3.6)
+    _fk = 0
+    _gy = -3455.0
+    while _gy >= -3480.0:
+        _gx = 820.0
+        while _gx <= 1400.0:
+            _tx = _gx + _rng_slope.uniform(-3.0, 3.0)
+            _ty = _gy + _rng_slope.uniform(-3.0, 3.0)
+            _sc = _far_sc[_fk % 5]
+            _sp = _slope_sp[_fk % 3]
+            _bz = _raised_full(_tx, _ty)
+            if _jimmy_dist_slope(_tx, _ty) >= 6.0 and _jt_ok(
+                    _tx, _ty, -31.5, min_pair=5.0, min_road=8.0,
                     base_z=_bz) and _jt_tree(
-                        _sp, _tx, _ty, (_ek3 * 0.83) % 6.2832,
-                        (_sc, _sc, _sc * 1.08), f"{_tag}_{_ek3:03d}",
-                        base_z=_bz):
-                _slope_east_acc += 1
-                if _tag == "JimmySlopeEastEmb":
-                    _slope_east_emb += 1
+                    _sp, _tx, _ty, (_fk * 0.83) % 6.2832,
+                    (_sc, _sc, _sc * 1.08), f"JimmyFarShore_{_fk:03d}",
+                    base_z=_bz):
+                _far_acc += 1
             else:
-                _slope_east_rej += 1
-            _ek3 += 1
-            _gx += 14.0
-        _gy -= 14.0
+                _far_rej += 1
+            _fk += 1
+            _gx += 12.0
+        _gy -= 12.0
 
     return {"jimmysims_tunnel_trees": _row1_n + _row2_n,
             "jimmysims_tunnel_row1_trees": _row1_n,
@@ -12345,6 +12372,8 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             "jimmysims_south_slope_east_trees": _slope_east_acc,
             "jimmysims_south_slope_east_rejected": _slope_east_rej,
             "jimmysims_south_slope_east_embankment_trees": _slope_east_emb,
+            "jimmysims_south_farshore_trees": _far_acc,
+            "jimmysims_south_farshore_rejected": _far_rej,
             "jimmysims_north_trees": _north_n,
             "jimmysims_south_trees": _south_n,
             "jimmysims_terrain_trees": _jt_trees[0]}
@@ -12377,24 +12406,32 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
       below (their sampler-only acceptance left the DEM lakebed inlet
       north of the W pano bare — sampler -35.9..-31.5 at 12-34 m north
       of the bridge-gap stations, vs SV continuous woods).
-    - W north wall (embankment): along the north carriageway chain
+    - W north wall (raised): along the north carriageway chain
       1540106924/1540106921 (591.8 m clipped, the bridge gap between the
       pieces included as the straight joint segment), stations pano
       +/-300 m (arc 91.5..591.8; east end clipped at the chain end),
-      7 m spacing, north-side offsets cycling (12,20,13,19) m, scale
-      cycling 3.0-3.8, species cycle (gothic_oak, common_2, common_3,
-      birch_1, gothic_oak, pine_2; pine 11/69 = 16%). 72 attempts,
-      69 placed (3 road rejects). Bases max(grader, road_z-1.6):
-      sampler 39, grader-capped 5 (<=0.21 m under sampler), embankment
-      toes 25 (labelled WNorthEmb_*, else WNorth_*: sampler >=-31.6
-      ground west/east reads as the sampler case, lakebed stations key
-      off the Jimmy _road_z_at profile at road_z-1.6).
-    - W north row2: 10 m spacing (phase +5 m), offsets cycling
-      (24,32,26,34,28,30) m, scale cycling 3.4-4.0, same species cycle
-      (pine 8/43 = 19%). 50 attempts, 43 placed (2 road, 5 pairwise
-      rejects). Bases max(grader, road_z-2.4): sampler 13, embankment
-      toes 30 (WNorth2Emb_* / WNorth2_*; grader == sampler at 24-34 m,
-      0 grader-capped).
+      5.5 m spacing, north-side offsets cycling (20,22,24,21,23,20,24,22) m
+      (the >=20 m sub-band of 18-24 m: full road-corridor raise there,
+      vs 12-13 m offsets where raised ~= sampler), scale cycling
+      3.2-4.0, species cycle (gothic_oak, common_2, common_3, birch_1,
+      gothic_oak, pine_2; pine 15/85 = 18%). 91 attempts, 85 placed
+      (4 floor, 2 road rejects; max run 2 stations at the road crossing
+      ~s471-476). Bases _raised_z for every tree (in-Z2 raised profile
+      55, outside-Z2 sampler via the same helper 30; acceptance
+      raised >=-32.0, the -32.1 water plane +0.1 — at -31.5 the Z2
+      border ramp left a 66 m central gap in the bridge-gap segment).
+    - W north row2: 7 m spacing (phase +5 m), offsets cycling
+      (26,30,34,28,32,36,29,33) m, scale cycling 3.4-4.2, same species
+      cycle (pine 9/58 = 16%). 71 attempts, 58 placed (11 pairwise,
+      2 road rejects). Bases: in-Z2 _raised_z (45, >=-32.0 as above),
+      outside-Z2 embankment rule max(grader, road_z-2.4) (13 grader,
+      0 toes; WNorth2Emb_* / WNorth2_*).
+    - W north inner screen: bush_2 at 6 m stations (phase +3 m),
+      offsets cycling (13,15,14,16,13.5,15.5) m, scale cycling
+      2.4-3.0, pairwise >=4 m. 83 attempts, 79 placed (4 road rejects).
+      Bases embankment rule max(grader, road_z-1.6): embankment toes 22
+      (WNorthScreenEmb_*), grader 57 (WNorthScreen_*); screens the
+      skirt/lake gap at the road edge behind the median guard.
     - E specimens: 10 large trees (scale 3.0-3.6) in the SW/NW/NE/SE
       fields around the junction, grid-scanned (20 m) preferring
       110-320 m from the pano, pairwise >=55 m.
@@ -12404,24 +12441,31 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     Guards (python check + runtime mirror): sampler floor (W south
     >=-31.6, water -32.1 — the south lakebed at -35.9 stays bare; E
     >=-14 python-side), north rows plumbing base_z through _ut_ok/
-    _ut_tree with the embankment floor as min_samp (Jimmy east pattern;
-    accepted sampler minima wall -35.59 / row2 -35.43 on embankment
-    bases, base minima -32.11 / -32.87 with 1 / 13 toes below the
-    -32.1 water plane over the inlet), >8 m from every clipped road
-    centreline (W south min accepted 8.12 m, wall min 9.78 m, row2 min
-    10.73 m; E min 12.2 m, runtime guard >12 m), >11 m from every
-    building polygon edge (runtime guard now in _ut_ok, segs prefiltered
-    to the W/E corridors; W south min 99.9 m, wall min 137.2 m, row2
-    min 120.0 m; E specimen/treeline mins 17.2/17.0 m), median guard
-    unchanged in _ut_ok (north rows min 32.4 / 44.5 m from the south
-    chain, so never in the <13 m-both band), >=9 m pairwise south/E
-    (W min 9.1 m), >=5 m pairwise north rows (Jimmy east precedent;
-    global sim min 6.32 m). Accepted sampler minima: W south -31.58,
-    E spec -13.2, treeline -12.91.
-    Lakebed raise: north wall/row2 embankment fallbacks key off
-    raised_ground_z inside Z2 (base toward -31.15, no lift <=12 m from a
-    road, acceptance raised >=-31.5); outside Z2 unchanged. Stage-1
-    terrain verts carry the same profile, so bases sit on the mesh.
+    _ut_tree (wall _raised_z >=-32.0; row2 in-Z2 _raised_z >=-32.0,
+    outside-Z2 embankment floor road_z-2.4 as min_samp; screen
+    embankment floor road_z-1.6), >8 m from every clipped road
+    centreline (W south min accepted 8.12 m, wall min 8.06 m — other-road
+    proximity at the east crossing, north-chain offset min 18.31 m —
+    row2 min 8.66 m, screen min 10.90 m; E min 12.2 m, runtime guard
+    >12 m), >11 m from every building polygon edge (runtime guard now
+    in _ut_ok, segs prefiltered to the W/E corridors; W south min
+    99.9 m, wall min 125.7 m, row2 min 122.6 m, screen min 135.6 m;
+    E specimen/treeline mins 17.2/17.0 m), median guard unchanged in
+    _ut_ok (north rows min 40.8 / 48.1 m and screen 33.3 m from the
+    south chain, so never in the <13 m-both band), >=9 m pairwise
+    south/E (W min 9.1 m), >=5 m pairwise north tree rows / >=4 m
+    screen bushes (Jimmy precedents; north sim pairwise min 4.12 m).
+    Accepted sampler minima: W south -31.58, E spec -13.2,
+    treeline -12.91.
+    Lakebed raise: wall (and row2 inside Z2) bases are _raised_z
+    (toward -31.15 at >=20 m from a road, Z2 border ramp inside;
+    acceptance >=-32.0 = water +0.1 so the border-ramp band plants on
+    raised land just above the plane); row2 outside Z2 keeps its
+    embankment fallback. Stage-1 terrain verts carry the same profile,
+    so raised bases sit on the mesh (sim max +0.03 m vs north-grader
+    raised ground); screen embankment toes can sit above the lakebed
+    mesh in-Z2 (sim max +3.59 m, masked by the road skirt from the
+    carriageway).
     Prototype linked-duplicates mirror
     _sw_tree (proto mesh check, hidden-template flags restored, sink
     0.1 vs sampler/grader-embankment base).
@@ -12668,6 +12712,7 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     _wn1 = 0
     _wn2 = 0
+    _wn3 = 0
     _n_species = ("gothic_oak", "common_2", "common_3",
                   "birch_1", "gothic_oak", "pine_2")
     if _n_grader is not None and len(_n_line) >= 2:
@@ -12685,49 +12730,69 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _bdmin, _s_pano = _qd, _cum_n[_i] + _t * math.sqrt(_l2)
         _s_lo = max(0.0, _s_pano - 300.0)
         _s_hi = min(_cum_n[-1], _s_pano + 300.0)
-        # Wall: 7 m stations, north side (left of west->east heading).
-        _wall_off = (12.0, 20.0, 13.0, 19.0)
-        _wall_sc = (3.0, 3.3, 3.6, 3.8, 3.2, 3.5, 3.1, 3.7)
+        # Wall: 5.5 m stations, north side (left of west->east heading).
+        # Offsets 20-24 m (>=20 m = full road-corridor raise; 12-13 m
+        # stations had raised ~= sampler and flooded out). Bases are
+        # _raised_z everywhere (outside Z2 the helper returns the
+        # sampler); acceptance >=-32.0 (water +0.1) so the Z2 border
+        # ramp in the bridge-gap segment plants instead of gapping.
+        _wall_off = (20.0, 22.0, 24.0, 21.0, 23.0, 20.0, 24.0, 22.0)
+        _wall_sc = (3.2, 3.5, 3.8, 4.0, 3.4, 3.7, 3.3, 3.9)
         _k = 0
-        while _s_lo + 7.0 * _k <= _s_hi + 1e-9:
-            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lo + 7.0 * _k)
+        while _s_lo + 5.5 * _k <= _s_hi + 1e-9:
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lo + 5.5 * _k)
             _px, _py = -_dy, _dx
-            _o = _wall_off[_k % 4]
+            _o = _wall_off[_k % 8]
             _tx, _ty = _x + _px * _o, _y + _py * _o
-            _rz = _n_road_z_at(_x, _y)
-            _gz = _n_grader.ground_z(_tx, _ty, sampler)
-            if in_raise_zone(_tx, _ty):
-                _bz, _ms = _raised_z(_tx, _ty), -31.5
-            else:
-                _bz, _ms = max(_gz, _rz - 1.6), _rz - 1.6
+            _bz, _ms = _raised_z(_tx, _ty), -32.0
             _sc = _wall_sc[_k % 8]
-            _label = f"WNorthEmb_{_k:03d}" if _rz - 1.6 > _gz else f"WNorth_{_k:03d}"
             if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
                     _n_species[_k % 6], _tx, _ty, (_k * 0.83) % 6.2832,
-                    (_sc, _sc, _sc * 1.08), _label, base_z=_bz):
+                    (_sc, _sc, _sc * 1.08), f"WNorth_{_k:03d}", base_z=_bz):
                 _wn1 += 1
             _k += 1
-        # Row2: 10 m stations phased +5 m behind the wall.
-        _r2_off = (24.0, 32.0, 26.0, 34.0, 28.0, 30.0)
-        _r2_sc = (3.4, 3.7, 4.0, 3.5, 3.9, 3.6, 3.8)
+        # Row2: 7 m stations phased +5 m behind the wall.
+        _r2_off = (26.0, 30.0, 34.0, 28.0, 32.0, 36.0, 29.0, 33.0)
+        _r2_sc = (3.4, 3.7, 4.0, 4.2, 3.6, 3.9, 3.5, 4.1)
         _k = 0
-        while _s_lo + 5.0 + 10.0 * _k <= _s_hi + 1e-9:
-            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lo + 5.0 + 10.0 * _k)
+        while _s_lo + 5.0 + 7.0 * _k <= _s_hi + 1e-9:
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lo + 5.0 + 7.0 * _k)
             _px, _py = -_dy, _dx
-            _o = _r2_off[_k % 6]
+            _o = _r2_off[_k % 8]
             _tx, _ty = _x + _px * _o, _y + _py * _o
             _rz = _n_road_z_at(_x, _y)
             _gz = _n_grader.ground_z(_tx, _ty, sampler)
             if in_raise_zone(_tx, _ty):
-                _bz, _ms = _raised_z(_tx, _ty), -31.5
+                _bz, _ms = _raised_z(_tx, _ty), -32.0
             else:
                 _bz, _ms = max(_gz, _rz - 2.4), _rz - 2.4
-            _sc = _r2_sc[_k % 7]
+            _sc = _r2_sc[_k % 8]
             _label = f"WNorth2Emb_{_k:03d}" if _rz - 2.4 > _gz else f"WNorth2_{_k:03d}"
             if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
                     _n_species[_k % 6], _tx, _ty, (_k * 0.83) % 6.2832,
                     (_sc, _sc, _sc * 1.08), _label, base_z=_bz):
                 _wn2 += 1
+            _k += 1
+        # Inner screen: bush_2 every 6 m phased +3 m, offsets 13-16 m,
+        # embankment bases max(grader, road_z-1.6) (Jimmy shore pattern)
+        # to skirt the slab/lake edge; median guard in _ut_ok retained.
+        _scr_off = (13.0, 15.0, 14.0, 16.0, 13.5, 15.5)
+        _scr_sc = (2.4, 2.7, 3.0, 2.6, 2.9, 2.5)
+        _k = 0
+        while _s_lo + 3.0 + 6.0 * _k <= _s_hi + 1e-9:
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lo + 3.0 + 6.0 * _k)
+            _px, _py = -_dy, _dx
+            _o = _scr_off[_k % 6]
+            _tx, _ty = _x + _px * _o, _y + _py * _o
+            _rz = _n_road_z_at(_x, _y)
+            _gz = _n_grader.ground_z(_tx, _ty, sampler)
+            _bz, _ms = max(_gz, _rz - 1.6), _rz - 1.6
+            _sc = _scr_sc[_k % 6]
+            _label = f"WNorthScreenEmb_{_k:03d}" if _rz - 1.6 > _gz else f"WNorthScreen_{_k:03d}"
+            if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=4.0) and _ut_tree(
+                    "bush_2", _tx, _ty, (_k * 0.83) % 6.2832,
+                    (_sc, _sc, _sc), _label, base_z=_bz):
+                _wn3 += 1
             _k += 1
 
     _e_n = _place(_E_SPEC, "ESpec", -31.6, 12.0)
@@ -12735,6 +12800,7 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     return {"us72w_wall_trees": _w_n,
             "us72w_north_wall_trees": _wn1,
             "us72w_north_row2_trees": _wn2,
+            "us72w_north_screen_bushes": _wn3,
             "us72e_specimen_trees": _e_n,
             "us72e_treeline_trees": _l_n,
             "us72tails_terrain_trees": _ut_trees[0]}
@@ -14225,6 +14291,27 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       dense stretches, 11 building, 2 road). Front-row pine_2 with
       centreline x>1650 (13 trees, centre x 1657.9-2099.2) swapped to
       common_2 at same coords/scale; row2 pines kept (>=3.6 scale).
+    - East verge (r22, code-only; Lee0 FAIL east/right white houses
+      through front-row gaps): _VERGE 87 accepted / 99 attempts
+      (+18 gap-zone stations skipped to the gap pass) at 6 m arc
+      stations, centreline x 1600-2200 outside x 1700-1800, NE
+      offsets cycling 8.5/10/11/9/10.5/9.5 m, scale cycling
+      3.4/3.7/4.0/4.2/3.6/3.9, species gothic_oak/common_2/common_3
+      cycle (32/26/29, no pine), 0.83 rad/attempt rotation; each
+      station searched ds 0,-0.5,+0.5,...,-3,+3 m along-road for
+      >11 m building clearance first (16 accepted nudged, 1 tree
+      accepted only at >=10 m after every >11 m nudge failed, the
+      rest >11 m; 12 rejects failed every nudge: 8 pairwise,
+      4 road). _VERGE_GAP 17 accepted / 22 attempts at 5 m stations
+      centreline x 1700-1800 (same cycles restarted; 15 nudged,
+      all >11 m building; 5 rejects: 3 pairwise, 2 building <10 m
+      at every nudge); gap trees x1727.5-1774.3 cover the stubborn
+      x1731-1770 front gap. Sightline proxy (segment pano
+      (1603,-2087) to north-house centroids x1650-2200 at signed
+      centreline offset 0-200 m, n=48): passes within scale*2.2 m
+      of a verge/front (north+infill+verge+gap) tree for 48/48
+      (32/32 at offset <=150 m) — the same proxy also passes 48/48
+      front-only, so it does not prove the render fix.
     - South mature: 13 accepted. Candidates at 14/16/18/15/17 m arc
       steps, SW offsets cycling 16/22/28/19/25/14/21/27 m (fallbacks
       18/26/14/22), scale cycling 3.0-3.6, broadleaf cycle
@@ -14249,19 +14336,24 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       Mat_LeeMyrtlePink (0.55,0.25,0.35); if no slot matches, all
       polygons become pink.
     Guards (python check + runtime mirror, placement order myrtle,
-    pines, north, infill, north2, bush, south = sim order; sim
-    guard-checks the literal rounded table coords): sampler >=-22.0
-    (accepted minima front -21.48, infill -21.06, row2 -21.30,
-    bush -21.46, south -21.75), >8 m from every clipped road
-    centreline (mins front 15.94, infill 9.49, row2 30.49, bush
-    12.94, south 14.0, specimens 20.0), >11 m from every building
-    polygon edge (mins front 11.13, infill 12.80, row2 11.03, bush
-    11.14, south 12.32, specimens 13.2; runtime segs prefiltered to
+    pines, north, infill, verge, gap, north2, bush, south = sim
+    order; sim guard-checks the literal rounded table coords):
+    sampler >=-22.0 (accepted minima front -21.48, infill -21.06,
+    verge -21.36, gap -20.72, row2 -21.30, bush -21.46,
+    south -21.75), >8 m from every clipped road centreline (mins
+    front 15.94, infill 9.49, verge 8.06, gap 8.49, row2 30.49,
+    bush 12.94, south 14.0, specimens 20.0), >11 m from every
+    building polygon edge (mins front 11.13, infill 12.80, verge
+    10.77, gap 11.06, row2 11.03, bush 11.14, south 12.32,
+    specimens 13.2; verge-only relaxation to >=10 m for the one
+    >=10-only tree above — sim measured it vs ALL buildings,
+    runtime prefilter min also 10.77; runtime segs prefiltered to
     buildings whose bbox meets the corridor rect expanded 20 m,
     which covers any building within 11 m of a candidate), >=9 m
-    pairwise global for trees (min 9.0) except infill >=5 m (min
-    5.06 vs front row); the bush row keeps >=9 m among bushes only
-    (trees exempt by design — bushes sit at trunk bases).
+    pairwise global for trees (min 9.0) except infill/verge/gap
+    >=5 m (mins infill 5.06, verge 5.10, gap 5.06 at placement);
+    the bush row keeps >=9 m among bushes only (trees exempt by
+    design — bushes sit at trunk bases).
     Prototype linked-duplicates mirror _ut_tree/_sw_tree (proto mesh
     check, hidden-template flags restored, sink 0.1 vs sampler; the
     myrtle is the one mesh-copy exception above). Idempotent via
@@ -14375,6 +14467,28 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                 placed += 1
         return placed
 
+    def _lm_verge_ok(tx, ty):
+        # Verge/gap passes only: building guard relaxed to >=10 m
+        # (sim picked >11 m wherever findable within the +-3 m nudge
+        # search; one verge tree sits at 10.77 m vs all buildings).
+        if sampler.sample(tx, ty) < -22.0:
+            return False
+        if _road_dist(tx, ty) <= 8.0:
+            return False
+        if _bldg_dist(tx, ty) < 10.0:
+            return False
+        return all(math.hypot(tx - ax, ty - ay) >= 5.0
+                   for ax, ay in _lm_accepted)
+
+    def _place_verge(table, prefix):
+        placed = 0
+        for i, (sp, tx, ty, rot, sc) in enumerate(table):
+            if _lm_verge_ok(tx, ty) and _lm_tree(
+                    sp, tx, ty, rot, (sc, sc, sc * 1.08),
+                    f"{prefix}_{i:03d}"):
+                placed += 1
+        return placed
+
     def _place_bush(table):
         placed = 0
         for i, (sp, tx, ty, rot, sc) in enumerate(table):
@@ -14443,6 +14557,45 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         ("common_3",2073.9,-2316.7,6.1744,3.8), ("common_2",2101.5,-2338.3,4.0412,3.8), ("gothic_oak",2112.2,-2347.4,5.7012,3.2),
         ("common_2",2118.4,-2350.7,0.248,3.4), ("common_3",2124.5,-2353.8,1.078,3.6), ("gothic_oak",2129.0,-2359.4,1.908,3.8),
         ("common_2",2135.3,-2362.7,2.738,4.0), ("common_3",2141.6,-2365.9,3.568,3.2),
+    )
+    _VERGE = (
+        ("gothic_oak",1603.0,-2075.8,0.0,3.4), ("common_2",1609.1,-2076.5,0.83,3.7), ("common_3",1615.1,-2077.6,1.66,4.0),
+        ("gothic_oak",1620.1,-2081.5,2.49,4.2), ("common_2",1626.2,-2082.1,3.32,3.6), ("common_3",1631.5,-2085.1,4.15,3.9),
+        ("gothic_oak",1636.8,-2088.1,4.98,3.4), ("common_2",1643.0,-2088.7,5.81,3.7), ("common_3",1649.0,-2089.8,0.3568,4.0),
+        ("gothic_oak",1653.9,-2093.7,1.1868,4.2), ("common_2",1660.1,-2094.4,2.0168,3.6), ("common_3",1665.4,-2097.3,2.8468,3.9),
+        ("gothic_oak",1670.2,-2100.1,3.6768,3.4), ("common_2",1677.3,-2101.1,4.5068,3.7), ("common_3",1682.9,-2102.1,5.3368,4.0),
+        ("gothic_oak",1687.8,-2106.1,6.1668,4.2), ("common_2",1694.0,-2106.7,0.7136,3.6), ("common_3",1699.2,-2109.8,1.5436,3.9),
+        ("gothic_oak",1805.5,-2152.3,4.7472,3.4), ("common_2",1811.6,-2153.2,5.5772,3.7), ("common_3",1817.5,-2154.6,0.124,4.0),
+        ("gothic_oak",1822.4,-2159.0,0.954,4.2), ("common_2",1828.5,-2160.1,1.784,3.6), ("common_3",1833.5,-2163.5,2.614,3.9),
+        ("gothic_oak",1838.6,-2166.8,3.444,3.4), ("common_2",1845.2,-2168.4,4.274,3.7), ("common_3",1851.0,-2170.4,5.104,4.0),
+        ("gothic_oak",1855.3,-2175.0,5.934,4.2), ("common_2",1861.3,-2176.5,0.4808,3.6), ("common_3",1865.5,-2180.1,1.3108,3.9),
+        ("gothic_oak",1871.2,-2185.1,2.1408,3.4), ("common_2",1877.0,-2187.2,2.9708,3.7), ("common_3",1883.8,-2190.5,3.8008,4.0),
+        ("gothic_oak",1886.9,-2194.9,4.6308,4.2), ("common_2",1892.3,-2196.8,5.4608,3.6), ("common_3",1896.7,-2200.9,0.0076,3.9),
+        ("gothic_oak",1900.8,-2204.9,0.8376,3.4), ("common_2",1907.4,-2207.7,1.6676,3.7), ("common_3",1912.5,-2210.0,2.4976,4.0),
+        ("gothic_oak",1916.3,-2215.0,3.3276,4.2), ("common_2",1922.1,-2217.2,4.1576,3.6), ("common_3",1926.4,-2221.4,4.9876,3.9),
+        ("gothic_oak",1930.9,-2225.7,5.8176,3.4), ("common_2",1936.7,-2227.9,0.3644,3.7), ("common_3",1942.2,-2230.6,1.1944,4.0),
+        ("gothic_oak",1945.9,-2235.7,2.0244,4.2), ("common_2",1951.7,-2238.0,2.8544,3.6), ("common_3",1956.0,-2242.3,3.6844,3.9),
+        ("gothic_oak",1960.3,-2246.6,4.5144,3.4), ("common_2",1967.9,-2250.0,5.3444,3.7), ("common_3",1973.1,-2252.0,6.1744,4.0),
+        ("gothic_oak",1976.4,-2256.2,0.7212,4.2), ("common_2",1981.4,-2257.7,1.5512,3.6), ("common_3",1985.8,-2261.9,2.3812,3.9),
+        ("gothic_oak",1991.5,-2266.9,3.2112,3.4), ("gothic_oak",2005.5,-2275.6,5.7012,4.2), ("common_2",2011.3,-2277.7,0.248,3.6),
+        ("common_3",2015.8,-2282.1,1.078,3.9), ("gothic_oak",2020.2,-2286.3,1.908,3.4), ("common_2",2025.9,-2288.5,2.738,3.7),
+        ("common_3",2031.4,-2291.1,3.568,4.0), ("gothic_oak",2035.2,-2296.2,4.398,4.2), ("common_3",2045.3,-2302.7,6.058,3.9),
+        ("gothic_oak",2049.7,-2306.9,0.6048,3.4), ("common_2",2055.6,-2309.4,1.4348,3.7), ("common_3",2061.0,-2312.2,2.2648,4.0),
+        ("gothic_oak",2064.7,-2317.3,3.0948,4.2), ("common_3",2074.6,-2324.0,4.7548,3.9), ("gothic_oak",2078.9,-2328.4,5.5848,3.4),
+        ("common_2",2084.6,-2330.7,0.1316,3.7), ("common_3",2090.0,-2333.5,0.9616,4.0), ("gothic_oak",2093.7,-2338.7,1.7916,4.2),
+        ("common_3",2103.6,-2345.4,3.4516,3.9), ("gothic_oak",2107.4,-2349.5,4.2816,3.4), ("gothic_oak",2122.6,-2359.8,0.4884,4.2),
+        ("common_3",2130.6,-2364.8,2.1484,3.9), ("gothic_oak",2137.0,-2370.6,2.9784,3.4), ("common_2",2142.8,-2372.8,3.8084,3.7),
+        ("gothic_oak",2168.6,-2394.4,1.6752,3.4), ("common_2",2173.5,-2396.4,2.5052,3.7), ("common_3",2178.0,-2398.8,3.3352,4.0),
+        ("gothic_oak",2180.6,-2403.5,4.1652,4.2), ("common_2",2186.2,-2406.1,4.9952,3.6), ("common_3",2190.2,-2410.7,5.8252,3.9),
+        ("gothic_oak",2194.4,-2415.7,0.372,3.4), ("common_2",2199.9,-2418.7,1.202,3.7), ("common_3",2204.9,-2422.0,2.032,4.0),
+    )
+    _VERGE_GAP = (
+        ("gothic_oak",1703.6,-2112.4,0.0,3.4), ("common_2",1708.8,-2112.8,0.83,3.7), ("common_3",1713.8,-2113.6,1.66,4.0),
+        ("gothic_oak",1717.8,-2117.2,2.49,4.2), ("common_2",1723.2,-2117.6,3.32,3.6), ("common_3",1727.5,-2120.3,4.15,3.9),
+        ("gothic_oak",1731.8,-2123.1,4.98,3.4), ("common_2",1737.0,-2123.5,5.81,3.7), ("common_3",1742.0,-2124.4,0.3568,4.0),
+        ("gothic_oak",1745.9,-2128.1,1.1868,4.2), ("gothic_oak",1760.7,-2134.4,3.6768,3.4), ("common_2",1765.9,-2134.8,4.5068,3.7),
+        ("gothic_oak",1774.3,-2139.2,6.1668,4.2), ("common_3",1782.9,-2142.1,1.5436,3.9), ("gothic_oak",1787.2,-2144.8,2.3736,3.4),
+        ("common_2",1795.2,-2146.3,3.2036,3.7), ("common_3",1800.5,-2147.4,4.0336,4.0),
     )
     _NORTH2 = (
         ("gothic_oak",1218.0,-1863.0,0,3.6), ("common_2",1225.0,-1868.9,0.83,4.0), ("common_3",1234.8,-1869.6,1.66,4.4),
@@ -14555,11 +14708,15 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     _pine_n = _place(_PINES, "Pine")
     _north_n = _place(_NORTH, "North")
     _infill_n = _place_infill(_NORTH_INFILL)
+    _verge_n = _place_verge(_VERGE, "Verge")
+    _gap_n = _place_verge(_VERGE_GAP, "VergeGap")
     _north2_n = _place(_NORTH2, "North2")
     _bush_n = _place_bush(_BUSHROW)
     _south_n = _place(_SOUTH, "South")
     return {"leemid_north_trees": _north_n,
             "leemid_north_infill_trees": _infill_n,
+            "leemid_verge_trees": _verge_n,
+            "leemid_verge_gap_trees": _gap_n,
             "leemid_north2_trees": _north2_n,
             "leemid_bush_row": _bush_n,
             "leemid_south_trees": _south_n,
