@@ -961,6 +961,11 @@ let townMeshes = [];
 let parkedCarsGroup = null;
 let parkedPadsMesh = null;
 let blenderMap = null;
+// Extended perf/collision probe for headless runtime audits.
+Object.assign(window.__rsw, {
+  player, town, pushOut,
+  ground: (x, y) => groundHeight(x, y),
+});
 
 // Skateable rails/ledges (gameplay extras): position, direction, length, height.
 // Recorded when the extras are built, so the game knows what can be ground.

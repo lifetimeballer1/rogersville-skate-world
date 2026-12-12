@@ -192,3 +192,18 @@ bounding sphere covers the map) plus Tier1/Tier2 merged batch meshes.
 Further cuts would need spatial chunking of those batch meshes; at
 ~0.6M tris / ~140 calls the phone GPU load at spawn is modest. Real-phone
 fps is now readable in-game (HUD speed line shows mph · fps).
+
+## Runtime collision + ground proof (headless drive test)
+
+SwiftShader Chromium, local serve, probe hook `window.__rsw` (player, town,
+pushOut, ground). Target: Blender-only rect bbox x 345.7–364.9, y −2095.3…−2081.9
+(139 m², no OSM footprint); 3,248 collision polys loaded.
+
+- Ground contact: player teleported to TL688 road point (684.3, −834.5);
+  `player.z` settles at 1.0887 m = baked grid value (DEM there differs).
+- Eject: player teleported into the rect centroid is pushed outside the
+  polygon within ~1 s wall; landing point is inside no Blender rect.
+- Drive-through: car placed 4 m west of the rect at v=12 m/s heading east,
+  throttle held 45 s wall: first sample x=343.5, v=0.1 (impact killed
+  velocity); pinned at x≈343.6 for the whole hold — never entered the
+  polygon, never passed through. No page errors.
