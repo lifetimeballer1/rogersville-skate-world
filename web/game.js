@@ -1571,7 +1571,18 @@ function buildWorld(data) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
-    const cls = kindClass(rec.kind, rec.name);
+    let cls = kindClass(rec.kind, rec.name);
+    // OSM types only 87 of these 1,518 buildings (the rest are "yes"), so where the tag is
+    // silent the footprint and the frontage decide: sheds are small, the wide-road frontage
+    // is the commercial strip, halls are large, everything else is a house.
+    if (!rec.kind || rec.kind === 'yes' || rec.kind === 'roof') {
+      const near = nearestRoadPoint(rGrid, mx, my, 45);
+      const onStrip = near && near[2] >= 9 && near[3] < 45;
+      if (onStrip && area > 120) cls = 'retail';
+      else if (area > 900) cls = 'civic';
+      else if (area < 55) cls = 'garage';
+      else cls = 'house';
+    }
     const downtown = downtownAt(mx, my);
     // Storeys: the OSM levels tag is the real building; otherwise the kind's own rule.
     const tagged = rec.levels > 0 && rec.levels < 8;
