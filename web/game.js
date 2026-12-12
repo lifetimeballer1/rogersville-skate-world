@@ -527,7 +527,7 @@ const rigs = {
 
 const player = { x: 0, y: 0, h: 0, v: 0, type: 'skate' };
 const input = { left: false, right: false, gas: false, brake: false };
-const town = { roads: [], water: [], buildings: [], buildingBB: [] };
+const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 
 // Merged geometry with per-vertex colour: roads, water, buildings.
 class Paint {
@@ -709,6 +709,31 @@ function nearestRoadPoint(index, x, y, maxR) {
     if (d < bd) { bd = d; best = p; }
   });
   return best ? [best[0], best[1], best[2], bd] : null;
+}
+
+// Downtown: the point on a wide road with the most buildings around it. That is the
+// storefront block, not the highway's outskirts, so it seeds the spawn and the shop fronts.
+function findDowntown(index, data) {
+  let best = null;
+  let bestCount = 0;
+  for (const r of data.roads) {
+    const width = ROAD_W[r.highway] || 6;
+    if (width < 9 || r.pts.length < 3) continue;
+    for (let i = 1; i < r.pts.length - 1; i++) {
+      const p = r.pts[i];
+      let count = 0;
+      index.forNear(p[0], p[1], 55, bb => { if (bboxDist(bb, p[0], p[1]) < 55) count++; });
+      if (count > bestCount) {
+        bestCount = count;
+        best = { road: r, i };
+      }
+    }
+  }
+  if (!best) return null;
+  const a = best.road.pts[best.i - 1];
+  const b = best.road.pts[best.i + 1];
+  const p = best.road.pts[best.i];
+  return { x: p[0], y: p[1], h: Math.atan2(b[0] - a[0], b[1] - a[1]), count: bestCount };
 }
 
 // Local prop frame: (along the wall, out from it) to map metres.
@@ -1069,6 +1094,11 @@ function buildWorld(data) {
     }
   }
 
+  // Spawn downtown, and keep the shop fronts around that same block.
+  const anchor = findDowntown(bGrid, data);
+  town.spawn = anchor;
+  const dc = anchor || { x: 0, y: 0 };
+
   const city = new Paint();
   const props = new Paint();
   const trees = new Paint();
@@ -1076,7 +1106,7 @@ function buildWorld(data) {
   const roofCol = new THREE.Color(MAT.roof);
   const wallCols = WALLS.map(c => new THREE.Color(c));
   const plinthCols = WALLS.map(c => new THREE.Color(c).multiplyScalar(0.86));
-  const DOWNTOWN_R = 520;
+  const DOWNTOWN_R = 420;
   let signIndex = 0;
 
   for (let i = 0; i < data.buildings.length; i++) {
@@ -1093,7 +1123,7 @@ function buildWorld(data) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
-    const downtown = Math.hypot(mx, my) < DOWNTOWN_R;
+    const downtown = Math.hypot(mx - dc.x, my - dc.y) < DOWNTOWN_R;
     const storeys = downtown ? 1 + Math.min(4, Math.floor(area / 300))
                              : 1 + Math.min(2, Math.floor(area / 500));
     const eaveH = 3.4 * storeys + ((i * 37) % 9) * 0.1;
@@ -1237,7 +1267,7 @@ function buildWorld(data) {
 
     const ends = [r.pts[0], r.pts[r.pts.length - 1]];
     const midRoad = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2];
-    if (Math.hypot(midRoad[0], midRoad[1]) < DOWNTOWN_R && total > 60) {
+    if (Math.hypot(midRoad[0] - dc.x, midRoad[1] - dc.y) < DOWNTOWN_R && total > 60) {
       for (let along = 30; along < total; along += 150) {
         if (rnd() < 0.45) continue;
         const p = pointAt(r.pts, cum, along);
@@ -1454,8 +1484,15 @@ function updateCamera(dt) {
   sun.target.updateMatrixWorld();
 }
 
-// Start on the widest road nearest the OSM origin, facing along it.
+// Start downtown, in the street, facing along it; fall back to the widest road nearest
+// the OSM origin if the data has no downtown block.
 function placePlayer() {
+  if (town.spawn) {
+    player.x = town.spawn.x;
+    player.y = town.spawn.y;
+    player.h = town.spawn.h;
+    return;
+  }
   let best = null;
   let bd = Infinity;
   for (const r of town.roads) {
