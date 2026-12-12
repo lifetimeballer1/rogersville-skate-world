@@ -929,13 +929,68 @@ function kindClass(kind, name) {
   return 'house';
 }
 
+// US-72 through town is the world build's 17 m ribbon, not the generic highway width.
+function roadWidth(road) {
+  const name = (road.name || '').toLowerCase();
+  if (name.indexOf('72') >= 0) return 17;
+  return ROAD_W[road.highway] || 6;
+}
+
+// Street View compare stations: the panos the world build audits against, with their
+// project-metre position, the yaw the world records and the panoid to open.
+const SV_SPOTS = [
+  { name: '16060 AL-2, US-72 strip', pano: 'wZEPcZNNGQpiySGHbagjJw', x: 2081, y: -2598, yaw: 0 },
+  { name: '1295 Turner Lindsey Rd', pano: 'NHTOGpp8CWcjpM_A4sNYnA', x: 163.5, y: -670.9, yaw: 0 },
+  { name: '1295 at Coleman Dr', pano: 'klWRNsILAXg32G7ka4hhuQ', x: 26.1, y: -629.6, yaw: 0 },
+  { name: 'S1 west yard', pano: '7nFaCwh3jU_s2Ld26S7G8Q', x: 112.1, y: -683.8, yaw: 195 },
+];
+const compare = { active: false, index: 0, spot: SV_SPOTS[0] };
+
+function svThumb(spot) {
+  return 'https://streetviewpixels-pa.clients6.google.com/v1/thumbnail?panoid=' + spot.pano +
+    '&cb_client=maps_sv.tactile&w=1400&h=900&pitch=0&yaw=' + spot.yaw + '&fov=90';
+}
+
+// Leave the compare camera and snap the chase camera back behind the player.
+function leaveCompare() {
+  if (!compare.active) return;
+  compare.active = false;
+  camera.fov = VEH[player.type].fov;
+  camera.updateProjectionMatrix();
+  camReady = false;
+  const link = document.getElementById('sv-link');
+  if (link) link.style.display = 'none';
+}
+
+// Park the camera exactly at the recorded pano: same place, same yaw, 2.5 m eye height,
+// so the game view and the Street View photo line up.
+function compareSpot() {
+  const spot = SV_SPOTS[compare.index % SV_SPOTS.length];
+  compare.index += 1;
+  compare.active = true;
+  compare.spot = spot;
+  player.x = spot.x;
+  player.y = spot.y;
+  player.h = spot.yaw * Math.PI / 180;
+  player.v = 0;
+  camLook.yaw = 0;
+  camera.fov = 75;
+  camera.updateProjectionMatrix();
+  const link = document.getElementById('sv-link');
+  if (link) {
+    link.href = svThumb(spot);
+    link.textContent = spot.name + ' \u00b7 yaw ' + spot.yaw + ' \u2014 open Street View';
+    link.style.display = 'block';
+  }
+}
+
 // Downtown: the point on a wide road with the most buildings around it. That is the
 // storefront block, not the highway's outskirts, so it seeds the spawn and the shop fronts.
 function findDowntown(index, data) {
   let best = null;
   let bestCount = 0;
   for (const r of data.roads) {
-    const width = ROAD_W[r.highway] || 6;
+    const width = roadWidth(r);
     if (width < 9 || r.pts.length < 3) continue;
     for (let i = 1; i < r.pts.length - 1; i++) {
       const p = r.pts[i];
@@ -1438,7 +1493,7 @@ function buildWorld(data) {
   for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
   const rGrid = new Grid(28);
   for (const r of data.roads) {
-    const width = ROAD_W[r.highway] || 6;
+    const width = roadWidth(r);
     for (let i = 0; i < r.pts.length; i += 2) {
       rGrid.add(r.pts[i][0], r.pts[i][1], [r.pts[i][0], r.pts[i][1], width]);
     }
@@ -1479,7 +1534,7 @@ function buildWorld(data) {
   const asphaltWide = new THREE.Color(MAT.asphaltWide);
   const dashCol = new THREE.Color(MAT.dash);
   for (const r of data.roads) {
-    const width = ROAD_W[r.highway] || 6;
+    const width = roadWidth(r);
     ribbon(roads, r.pts, width, width >= 9 ? asphaltWide : asphalt, 0.02);
     if (width >= 9) centreDashes(roads, r.pts, dashCol, 0.03);
     const mid = r.pts[(r.pts.length / 2) | 0];
@@ -1498,7 +1553,7 @@ function buildWorld(data) {
   const white = new THREE.Color('#ffffff');
   // Rogersville's walls: siding and brick houses, brick and concrete shops.
   const HOUSE_WALLS = ['siding_white', 'siding_gray', 'brick_tan', 'siding_white', 'brick_red'];
-  const SHOP_WALLS = ['brick_tan', 'brick_red', 'concrete_wall'];
+  const SHOP_WALLS = ['siding_white', 'siding_white', 'brick_tan'];
   let signIndex = 0;
 
   for (let i = 0; i < buildings.length; i++) {
@@ -1606,8 +1661,14 @@ function buildWorld(data) {
         facadeQuad(arch.paint('window_storefront'), white, wx, wy, street.ux, street.uy,
                    street.nx, street.ny, 0.05, half, base + 0.35, base + 2.7,
                    0, 1, 0, 1);
-        awning(city, COL.awning[i % COL.awning.length], wx, wy, street.ux, street.uy,
-               street.nx, street.ny, half, base + 2.95);
+        // The white fascia band over the shop fronts, as the strip shows in Street View.
+        facadeQuad(arch.paint('siding_white'), white, wx, wy, street.ux, street.uy,
+                   street.nx, street.ny, 0.05, half + 0.08, base + 2.74, base + 3.5,
+                   0, 1, 0, 1);
+        if (cls !== 'retail') {
+          awning(city, COL.awning[i % COL.awning.length], wx, wy, street.ux, street.uy,
+                 street.nx, street.ny, half, base + 2.95);
+        }
       }
       signSpots.push({
         tex: FASCIA_SIGNS[signIndex++ % FASCIA_SIGNS.length],
@@ -1650,7 +1711,7 @@ function buildWorld(data) {
   // street-name blades downtown, sparse and placed with the world's guards ---
   let streetSign = 0;
   for (const r of data.roads) {
-    const width = ROAD_W[r.highway] || 6;
+    const width = roadWidth(r);
     if (r.pts.length < 2) continue;
     const cum = [0];
     for (let i = 1; i < r.pts.length; i++) {
@@ -1708,6 +1769,28 @@ function buildWorld(data) {
           x: sx, y: sy, ang: ang + Math.PI / 2, w: 1.3, h: 0.34, z: 2.35,
         });
       }
+    }
+  }
+  // The strip's frontage trees: the big broadleaf row along US-72 (SV yaw0 canopies).
+  for (const r of data.roads) {
+    if ((r.name || '').indexOf('72') < 0 || r.pts.length < 2) continue;
+    const cum = [0];
+    for (let i = 1; i < r.pts.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
+    }
+    const total = cum[cum.length - 1];
+    for (let along = 22; along < total; along += 34) {
+      const p = pointAt(r.pts, cum, along);
+      const q = pointAt(r.pts, cum, Math.min(total, along + 2));
+      let dx = q[0] - p[0], dy = q[1] - p[1];
+      const l = Math.hypot(dx, dy) || 1e-6;
+      dx /= l;
+      dy /= l;
+      const side = (((along / 34) | 0) % 2) ? 1 : -1;
+      const off = 17 / 2 + 3.5;
+      const tx = p[0] - dy * off * side, ty = p[1] + dx * off * side;
+      if (!clearOfBuildings(bGrid, tx, ty, 9)) continue;
+      oakTree(trees, tx, ty, 1.5 + rnd() * 0.7, 0);
     }
   }
   scene.add(props.mesh(paintMat));
@@ -1788,6 +1871,7 @@ window.addEventListener('keydown', e => {
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
+  if (e.key === 'c' || e.key === 'C') compareSpot();
 });
 window.addEventListener('keyup', e => {
   if (KEYS[e.key]) input[KEYS[e.key]] = false;
@@ -1803,6 +1887,9 @@ document.querySelectorAll('[data-k]').forEach(b => {
 });
 document.querySelectorAll('[data-v]').forEach(b => {
   b.addEventListener('click', () => setVeh(b.dataset.v));
+});
+document.querySelectorAll('[data-cmp]').forEach(b => {
+  b.addEventListener('click', () => compareSpot());
 });
 
 // Drag to look round the player, wheel to zoom.
@@ -1827,6 +1914,7 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 
 function update(dt) {
+  if (input.gas || input.brake || input.left || input.right) leaveCompare();
   const V = VEH[player.type];
   if (input.gas) player.v += V.accel * dt;
   if (input.brake) player.v -= V.brake * dt;
@@ -1871,6 +1959,18 @@ const camTarget = new THREE.Vector3();
 let camReady = false;
 
 function updateCamera(dt) {
+  if (compare.active) {
+    const spot = compare.spot;
+    const h = spot.yaw * Math.PI / 180;
+    const fx = Math.sin(h), fz = -Math.cos(h);
+    camera.position.set(spot.x, 2.5, -spot.y);
+    camera.lookAt(spot.x + fx * 10, 2.35, -spot.y + fz * 10);
+    sky.position.copy(camera.position);
+    sun.position.set(spot.x + SUN_OFFSET.x, SUN_OFFSET.y, -spot.y + SUN_OFFSET.z);
+    sun.target.position.set(spot.x, 0, -spot.y);
+    sun.target.updateMatrixWorld();
+    return;
+  }
   const V = VEH[player.type];
   const dist = V.cam * camLook.zoom;
   const h = player.h + camLook.yaw;
@@ -1918,7 +2018,7 @@ function placePlayer() {
   let best = null;
   let bd = Infinity;
   for (const r of town.roads) {
-    const width = ROAD_W[r.highway] || 6;
+    const width = roadWidth(r);
     if (width < 9 || r.pts.length < 3) continue;
     for (let i = 1; i < r.pts.length - 1; i++) {
       const d = Math.hypot(r.pts[i][0], r.pts[i][1]);

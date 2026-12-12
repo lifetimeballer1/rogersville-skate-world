@@ -95,6 +95,12 @@ network at load (licence in `web/three.LICENSE.txt`).
 `town.json` is exported from the OSM data by `scripts/export_web_town.py`; the `town-data`
 workflow commits it, so the browser build always has it.
 
+**Comparing against Street View.** The Compare button (or `c`) cycles the recorded audit
+panos: it parks the camera exactly at the pano's project metres and yaw, 2.5 m eye height,
+and the HUD shows a link that opens that Street View photo, so the game view and the photo
+line up frame for frame. The panoids are the ones the world build audits against
+(`data/google_maps_notes.md`). Moving the player leaves compare mode.
+
 - FreeMilk preview: Run, or `publish_preview`, from the chat.
 - GitHub Pages: `.github/workflows/pages.yml` deploys `index.html`, a freshly exported
   `town.json` and `web/`, once Pages is enabled (Settings > Pages > Build and deployment,
