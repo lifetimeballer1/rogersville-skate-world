@@ -108,10 +108,14 @@ def test_raised_ground_z_profile_and_falloffs():
     assert raised_ground_z(780.0, -3370.0, -35.0, 50.0) == -35.0
     assert raised_ground_z(805.0, -3370.0, -35.0, 50.0) == -31.15
     assert raised_ground_z(792.5, -3370.0, -35.0, 50.0) == -35.0 + 3.85 * 0.5
-    # Road corridor: no raise within 12 m, full at 20 m, half at 16 m.
-    assert raised_ground_z(1150.0, -3370.0, -35.0, 12.0) == -35.0
+    # Road corridor: ditch floor RAISE_DITCH_Z within 12 m (never a lake-bed
+    # hole), full raise at 20 m, half way at 16 m, never above the target.
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 12.0) == -31.9
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 0.0) == -31.9
     assert raised_ground_z(1150.0, -3370.0, -35.0, 20.0) == -31.15
-    assert raised_ground_z(1150.0, -3370.0, -35.0, 16.0) == -35.0 + 3.85 * 0.5
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 16.0) == -31.525
+    # Corridor never lowers ground that is already above the ditch floor.
+    assert raised_ground_z(1150.0, -3370.0, -31.4, 5.0) == -31.4
     assert in_raise_zone(1150.0, -3370.0) and in_raise_zone(-300.0, -1500.0)
     assert not in_raise_zone(30.1, -1845.5)  # SWwest pano stays outside Z2
 
