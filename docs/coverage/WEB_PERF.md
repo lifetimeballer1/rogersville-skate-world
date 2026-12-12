@@ -255,3 +255,16 @@ table above â€” re-running the original `probe_tris.py` unchanged on the
 8de926f GLB today gives 962 / 1,744,814, so the submission baseline has
 shifted since that table (game/pack changed); the probe itself reproduces
 exactly across runs and contexts.
+
+## Correction: early per-node numbers measured the wrong town
+
+The first pinned-camera sweep (137 calls / 614k tris "per-node") and the
+spawn sanity expectation built on it were measured ~3 s after Play click —
+before the meshopt GLB finished decoding, i.e. on the procedural fallback
+town. Superseded by descendant-stability measurements (map actually in
+scene, 9,474 descendants): per-node spawn fwd = 954 calls / 1,744,634 tris.
+Correct A/B (pinned camera, map loaded): chunked spawn fwd 1,058 /
+1,347,872 (-23% tris), TL688 fwd per-node 127 / 1,294,928 vs chunked
+163 / 407,687 (-69%), backs -71%/-35% tris. Chunking verdict reversed:
+ship chunked tiles. Downtown-props rebuild packed chunked (606 meshes,
+16.7 MB, 1,798,282 tris).
