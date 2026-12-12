@@ -352,7 +352,7 @@ def _make_solid_material(
 
 
 def create_trim_materials(atlas_dir: Path) -> list[bpy.types.Material]:
-    """Create and pack export-safe Principled BSDF materials ordered by mat_index 0..6."""
+    """Create and pack export-safe Principled BSDF materials ordered by mat_index 0..7."""
     paths = generate_all_trim_atlases(atlas_dir)
     return [
         _make_image_material("Mat_Trim_Roads", paths["trim_roads"], roughness=0.86),
@@ -369,6 +369,10 @@ def create_trim_materials(atlas_dir: Path) -> list[bpy.types.Material]:
             roughness=0.95,
         ),
         _make_solid_material("Mat_Water", (0.04, 0.18, 0.28, 1.0), roughness=0.08, metallic=0.05),
+        # R25 #1: flat grass-green for road skirt/ditch strips (mat 7). No
+        # texture: skirt UVs are trim_roads rects, which on any other atlas
+        # sample wrong (blue-grey bands in critic R25).
+        _make_solid_material("Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), roughness=0.95),
     ]
 
 
@@ -12313,9 +12317,12 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     # R22: litter ribbons use the existing brown dirt material
     # (Mat_Lot_Dirt definition, lot stages) -- the old leaf-olive read
     # grey-blue where submerged (see ribbon z floor below).
+    # R25 #2: dedicated flat solid brown (no texture sampling at all, and
+    # not the shared lot material other stages may retexture); face winding
+    # fixed per side below (was 50% down-facing, GLB-proved).
     M_LEAF_JT = len(materials)
     materials.append(_make_solid_material(
-        "Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
     _jt_detail = MeshBuffer()
 
     def _way_line(way_id):
@@ -12816,7 +12823,12 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     _jt_detail.verts.append((_tx, _ty, max(_gz + 0.03, -31.5)))
                 if _side in _prev_lit:
                     _l0 = _prev_lit[_side]
-                    _jt_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))
+                    # R25 #2: side+1 with the old winding faces DOWN (proven
+                    # 50% down in GLB -> white streaks). Reverse for +1.
+                    if _side > 0:
+                        _jt_detail.faces.append((_l0, _base, _base + 1, _l0 + 1))
+                    else:
+                        _jt_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))
                     _jt_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
                     _jt_detail.mat_indices.append(M_LEAF_JT)
                     _litter_n += 1
@@ -13013,9 +13025,15 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     M_LEAF_UT = len(materials)
+    # R25 #2: dedicated flat solid brown (see JimmyTerr note).
     materials.append(_make_solid_material(
-        "Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
+    # R25 #3: flat grass-green creek-bank ribbon material (no texture).
+    M_BANK_UT = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), 0.95))
     _ut_detail = MeshBuffer()
+    _bank_ut_n = [0]
     _litter_ut_n = [0]
 
     # Every clipped road segment, for the centreline guard.
@@ -13359,7 +13377,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _ut_detail.verts.append(
                     (_tx, _ty, max(_n_grader.ground_z(_tx, _ty, sampler) + 0.03, -31.5)))
             if _prev_lit_n is not None:
-                _ut_detail.faces.append((_prev_lit_n, _prev_lit_n + 1, _base_lit + 1, _base_lit))
+                # R25 #2: positive-perp offsets face down with old winding.
+                _ut_detail.faces.append((_prev_lit_n, _base_lit, _base_lit + 1, _prev_lit_n + 1))
                 _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
                 _ut_detail.mat_indices.append(M_LEAF_UT)
                 _litter_ut_n[0] += 1
@@ -13412,7 +13431,7 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     _creek_rej = 0
     for _ci in range(500):
         _tx = _rng_creek.uniform(-550.0, -50.0)
-        _ty = _rng_creek.uniform(-1760.0, -1700.0)
+        _ty = _rng_creek.uniform(-1760.0, -1695.0)  # R25 #3: north edge to carriageway edge
         _sp = _rng_creek.choice(("gothic_oak", "common_2"))
         _sc = _rng_creek.uniform(0.8, 1.3)
         _rot = _rng_creek.uniform(0.0, 6.2832)
@@ -13449,7 +13468,11 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _tx, _ty = _bx + _pxl * _sgn_lit * _o, _by + _pyl * _sgn_lit * _o
                 _ut_detail.verts.append((_tx, _ty, sampler.sample(_tx, _ty) + 0.03))
             if _prev_lit_s is not None:
-                _ut_detail.faces.append((_prev_lit_s, _prev_lit_s + 1, _base_lit + 1, _base_lit))
+                # R25 #2: _sgn_lit +1 faces down with old winding; reverse.
+                if _sgn_lit > 0:
+                    _ut_detail.faces.append((_prev_lit_s, _base_lit, _base_lit + 1, _prev_lit_s + 1))
+                else:
+                    _ut_detail.faces.append((_prev_lit_s, _prev_lit_s + 1, _base_lit + 1, _base_lit))
                 _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
                 _ut_detail.mat_indices.append(M_LEAF_UT)
                 _litter_ut_n[0] += 1
@@ -13490,6 +13513,27 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     _e_n = _place(_E_SPEC, "ESpec", -31.6, 12.0)
     _l_n = _place(_E_LINE, "ELine", -31.6, 12.0)
+    # R25 #3: creek grass-bank ribbon along the south side of the creek
+    # trench (GLB-proved: 19.6% of terrain verts in x[-550,-50],
+    # y[-1760,-1690] sit below the -32.1 water plane, whose two triangles
+    # span the whole map -- the yaw180 white band is sky-reflecting water
+    # in the trench). Ribbon spans y-1698 (carriageway toe) to y-1745 at
+    # raised terrain height floored at -31.5 (above the plane), so no
+    # water shows from the pano (-310.6,-1678.7) looking south.
+    _prev_bank = None
+    _bx = -560.0
+    while _bx <= -40.0:
+        _base_bank = len(_ut_detail.verts)
+        for _by in (-1698.0, -1745.0):
+            _ut_detail.verts.append(
+                (_bx, _by, max(_raised_z(_bx, _by) + 0.05, -31.5)))
+        if _prev_bank is not None:
+            _ut_detail.faces.append((_prev_bank, _prev_bank + 1, _base_bank + 1, _base_bank))
+            _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
+            _ut_detail.mat_indices.append(M_BANK_UT)
+            _bank_ut_n[0] += 1
+        _prev_bank = _base_bank
+        _bx += 8.0
     if _ut_detail.faces:
         mesh_buffer_to_object("US72TailsTerr_LeafLitter", _ut_detail, materials, col)
     return {"us72w_wall_trees": _w_n,
@@ -13506,6 +13550,7 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             "us72w_creek_bank_trees": _creek_n,
             "us72w_creek_bank_rejected": _creek_rej,
             "us72w_litter_segments": _litter_ut_n[0],
+            "us72w_creek_bank_ribbon_segments": _bank_ut_n[0],
             "us72tails_terrain_trees": _ut_trees[0]}
 
 
@@ -15156,8 +15201,9 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
     M_LEAF_LM = len(materials)
+    # R25 #2: dedicated flat solid brown (see JimmyTerr note).
     materials.append(_make_solid_material(
-        "Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0))  # R22: brown litter
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))  # R22: brown litter
     _lm_detail = MeshBuffer()
 
     # Every clipped road segment, for the >8 m centreline guard.
@@ -15563,7 +15609,11 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                             (_tx, _ty, sampler.sample(_tx, _ty) + 0.03))
                     if _side in _prev_lit:
                         _l0 = _prev_lit[_side]
-                        _lm_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))
+                        # R25 #2: side+1 faces down with old winding; reverse.
+                        if _side > 0:
+                            _lm_detail.faces.append((_l0, _base, _base + 1, _l0 + 1))
+                        else:
+                            _lm_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))
                         _lm_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
                         _lm_detail.mat_indices.append(M_LEAF_LM)
                         _litter_n += 1

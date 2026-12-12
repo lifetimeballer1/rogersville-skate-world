@@ -124,14 +124,17 @@ def build_tier1_road_mesh(
     skirt = sw + 1.2
     road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 11.0 else "asphalt_dashed_yellow" if road_width >= 8.5 else "asphalt_plain")
 
+    # Skirt strips take mat 7 (flat solid grass, no texture): their UVs are
+    # trim_roads rects, and sampling any other atlas at those UVs reads as a
+    # grey/blue-grey band (critic R25 #1, GLB-proved wrong-atlas sampling).
     strip_meta = [
-        ("trim_roads", "curb_concrete", 0),       # left skirt -> left sidewalk outer
+        ("trim_roads", "curb_concrete", 7),       # left skirt -> left sidewalk outer
         ("trim_roads", "sidewalk_concrete", 0),   # left sidewalk
         ("trim_roads", "curb_concrete", 0),       # left curb face
         ("trim_roads", road_tile, 0),             # carriageway (mat_index 0)
         ("trim_roads", "curb_concrete", 0),       # right curb face
         ("trim_roads", "sidewalk_concrete", 0),   # right sidewalk
-        ("trim_roads", "curb_concrete", 0),       # right sidewalk outer -> right skirt
+        ("trim_roads", "curb_concrete", 7),       # right sidewalk outer -> right skirt
     ]
 
     def _profile(i: int, n: int):
@@ -177,23 +180,22 @@ def build_tier2_road_mesh(
 
     if ditch:
         # Rural roadside ditch: shoulder -> ditch slope -> bottom -> lip.
-        # AF-101..103: skirt + ditch strips take mat 5 (Mat_Terrain grass in
-        # the stage-1 material list), not the asphalt/concrete shoulder
-        # tile — blue-grey ditch ribbons read as concrete channels. UVs
-        # still sample the shoulder tile rect, which on the grass texture
-        # is a mottled band; shoulders/carriageway stay trim_roads (0).
-        strip_meta = ([("trim_roads", shoulder_tile, 5)] * 3
+        # R25 #1: skirt + ditch strips take mat 7 (flat solid grass, no
+        # texture sampling). Mat 5 (Mat_Terrain) sampled at these
+        # trim_roads shoulder-tile UV rects read blue-grey (GLB-proved:
+        # exported Mat_Terrain image is the colormap palette, not grass).
+        strip_meta = ([("trim_roads", shoulder_tile, 7)] * 3
                       + [("trim_roads", shoulder_tile, 0),
                          ("trim_roads", road_tile, 0),
                          ("trim_roads", shoulder_tile, 0)]
-                      + [("trim_roads", shoulder_tile, 5)] * 3)
+                      + [("trim_roads", shoulder_tile, 7)] * 3)
     else:
         strip_meta = [
-            ("trim_roads", shoulder_tile, 0),   # left skirt
+            ("trim_roads", shoulder_tile, 7),   # left skirt (flat grass, R25 #1)
             ("trim_roads", shoulder_tile, 0),   # left shoulder
             ("trim_roads", road_tile, 0),         # carriageway (mat_index 0)
             ("trim_roads", shoulder_tile, 0),   # right shoulder
-            ("trim_roads", shoulder_tile, 0),   # right skirt
+            ("trim_roads", shoulder_tile, 7),   # right skirt (flat grass, R25 #1)
         ]
 
     def _profile(i: int, n: int):
