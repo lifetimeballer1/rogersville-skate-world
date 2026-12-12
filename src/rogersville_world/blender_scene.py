@@ -88,6 +88,14 @@ NOT_EXPORTED_COLLECTION = "glTF_not_exported"
 # Focus extent (user directive 2026-12-10): Rogersville city limits + all of
 # Turner Lindsey + connecting roads; everything else excluded.
 FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)  # xmin, xmax, ymin, ymax (project meters)
+# Divided US-72 carriageways at the W pano (-310.6,-1678.7): paired lanes=2
+# carriageways in OSM (no oneway tag in extract) with a grass median, so SV shows
+# solid-yellow median edge + dashed-white lane divider + solid-white outer
+# edge per carriageway — NO centre double-yellow. Bridges 562517740/562517744
+# excluded (decks keep parapets; build_bridge_mesh hardcodes its centre tile).
+# Stage-1 uses asphalt_plain here: center_tile=None would fall back to the
+# double-yellow width default in road_mesh (tier1 >=11m / tier2 >=10m).
+DIVIDED_US72_W = frozenset({1540106924, 1540106921, 1543251863, 1540106923, 1540106919})
 # Terrain/water extend past the road clip rect so road skirts at the boundary
 # never overhang the terrain edge.
 TERRAIN_RECT = (FOCUS_RECT[0] - 12.0, FOCUS_RECT[1] + 12.0, FOCUS_RECT[2] - 12.0, FOCUS_RECT[3] + 12.0)
@@ -807,7 +815,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             # streets keep 1.5 m sidewalks. Frontage lines up from these edges.
             name_l = (r.get("name", "") or "").lower()
             hw_l = (r.get("highway", "") or "").lower()
-            rural_rd = is_rural_road(r.get("name", ""), cp)
+            rural_rd = is_rural_road(r.get("name", ""), cp, r.get("highway", ""))
             is_trunk = hw_l in ("trunk", "trunk_link", "motorway")
             is_path = hw_l == "path"
             if is_path:
@@ -947,7 +955,8 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             drops = 1.0 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
             tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5,
                                                       skirt_drop=drops,
-                                                      center_tile="asphalt_double_yellow" if "wheeler" in name_l else None))
+                                                      center_tile=("asphalt_plain" if int(r.get("id", -1)) in DIVIDED_US72_W
+                                                                   else "asphalt_double_yellow" if "wheeler" in name_l else None)))
         elif rural_rd:
             drops = 1.2 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
@@ -960,12 +969,15 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             drops = compute_skirt_drops(pts3d, width * 0.5 + 2.3, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.8,
-                center_tile="asphalt_double_yellow", shoulder_tile="asphalt_white_edge",
+                center_tile="asphalt_plain" if int(r.get("id", -1)) in DIVIDED_US72_W else "asphalt_double_yellow",
+                shoulder_tile="asphalt_white_edge",
                 skirt_drop=drops,
             ))
         else:
             drops = compute_skirt_drops(pts3d, width * 0.5 + 3.0, grader, sampler, 0.8)
-            tier2_buffers.append(build_tier2_road_mesh(pts3d, road_width=width, skirt_drop=drops))
+            tier2_buffers.append(build_tier2_road_mesh(
+                pts3d, road_width=width, skirt_drop=drops,
+                center_tile="asphalt_plain" if int(r.get("id", -1)) in DIVIDED_US72_W else None))
 
         # Bridge-subspan decks, exactly over each span's resampled indices.
         # AF-012: skip the TLmids deck — way 7774667 (bridge=False) seg35
@@ -974,7 +986,10 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         # concrete parapets centre-frame in bl_tlmids_yaw270 while
         # sv_tlmids_yaw270 shows open grass/ditch (culvert, no bridge).
         # Scoped to this way+pano; other crossings (incl. First Creek) keep decks.
-        if spans and not r.get("bridge") and (rural_rd or is_trunk or tier == "tier2"):
+        # Path decks are skipped entirely: the Jimmy Sims leaf ribbon lies
+        # flush over its culverts (build_stage_jimmysims_roads), so a
+        # parapet deck would read as a bridge where SV shows a leaf track.
+        if spans and not r.get("bridge") and not is_path and (rural_rd or is_trunk or tier == "tier2"):
             for b0, b1 in span_index_ranges(cp, len(pts3d), spans, crossings, prof_seg):
                 if b1 - b0 < 2:
                     continue
@@ -8759,6 +8774,44 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
                     (_s2s, _s2s, _s2s), _s2lab, sink=0.2):
             _sw_screen2 += 1
 
+    # --- AF-027 SW screen extension (r19: water leak left of screen +
+    # under-canopy ground-line gaps): python picks from pano
+    # (30.1,-1845.5) vs ElevationSampler (all >=-30.8) + ALL OSM road
+    # centrelines (roads >=9.0 m) + existing SWWestTerr centres
+    # (>=2.0 m south row / >=1.5 m knit). South segment az222-243:
+    # az218-222 at r42-54 is the McLean centreline itself (road dist
+    # 0.4-4.1 m, ray follows the road) so first feasible west-of-road
+    # spots are az223.5 r64 / az226.5 r56. 8 bush_2 scale 2.4-3.0 sunk
+    # 0.3. Knit row az232-267 r38-44: 8 bush_2 scale 3.0-3.4 sunk 0.5
+    # closing ground-line gaps in front of the AF-011 screen row.
+    # Sampler z: south -29.16..-26.47, knit -28.30..-25.93. ---
+    _sw_south27 = 0
+    for _t7x, _t7y, _t7s, _t7lab in (
+            (-14.0, -1891.9, 2.4, "ScreenSouth_Bush1"),   # az223.5 r64 z-27.93 road9.1
+            (-10.5, -1884.0, 2.7, "ScreenSouth_Bush2"),   # az226.5 r56 z-27.25 road9.3
+            (-7.2, -1877.3, 3.0, "ScreenSouth_Bush3"),    # az229.5 r49 z-26.67 road9.2
+            (-5.4, -1874.8, 2.5, "ScreenSouth_Bush4"),    # az230.5 r46 z-26.47 road9.1
+            (-8.5, -1874.1, 2.8, "ScreenSouth_Bush5"),    # az233.5 r48 z-27.18 road12.1
+            (-12.1, -1872.4, 2.4, "ScreenSouth_Bush6"),   # az237.5 r50 z-28.08 road16.0
+            (-11.2, -1867.9, 2.9, "ScreenSouth_Bush7"),   # az241.5 r47 z-28.21 road17.8
+            (-16.0, -1869.5, 2.6, "ScreenSouth_Bush8")):  # az242.5 r52 z-29.16 road20.9
+        if _sw_tree("bush_2", _t7x, _t7y, 0.4 + 0.5 * (_sw_south27 % 5),
+                    (_t7s, _t7s, _t7s), _t7lab, sink=0.3):
+            _sw_south27 += 1
+    _sw_knit27 = 0
+    for _k7x, _k7y, _k7s, _k7lab in (
+            (-4.6, -1872.6, 3.0, "ScreenKnit_Bush1"),   # az232 r44 z-26.43 road9.6
+            (-0.8, -1867.6, 3.3, "ScreenKnit_Bush2"),   # az234.5 r38 z-25.93 road9.3
+            (-2.8, -1864.5, 3.4, "ScreenKnit_Bush3"),   # az240 r38 z-26.57 road12.6
+            (-4.5, -1861.3, 3.1, "ScreenKnit_Bush4"),   # az245.5 r38 z-27.16 road15.8
+            (-7.5, -1859.2, 3.2, "ScreenKnit_Bush5"),   # az250 r40 z-27.90 road20.6
+            (-7.1, -1853.4, 3.0, "ScreenKnit_Bush6"),   # az258 r38 z-27.57 road22.3
+            (-10.7, -1849.4, 3.4, "ScreenKnit_Bush7"),  # az264.5 r41 z-28.30 road23.8
+            (-7.8, -1847.8, 3.2, "ScreenKnit_Bush8")):  # az266.5 r38 z-27.54 road20.9
+        if _sw_tree("bush_2", _k7x, _k7y, 0.4 + 0.5 * (_sw_knit27 % 5),
+                    (_k7s, _k7s, _k7s), _k7lab, sink=0.5):
+            _sw_knit27 += 1
+
     # --- South dirt spur: informal track east of McLean's first leg,
     # computed at build time from the McLean junction way (7781266:
     # (25.6,-1844.5)->(0.6,-1882.2)->(-6.2,-1896.9)) offset 16 m ESE
@@ -8879,6 +8932,8 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
             "screen_ext_bushes": _sw_ext_bushes,
             "screen_ext_willows": _sw_ext_willows,
             "screen2_bushes": _sw_screen2,
+            "screen_south_bushes": _sw_south27,
+            "screen_knit_bushes": _sw_knit27,
             "valley_oaks": _sw_valley, "farbank_oaks": _sw_far,
             "understory_bushes": _sw_under_bushes,
             "understory_removed": _sw_under_removed,
@@ -9219,6 +9274,11 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
 
     _n_trees = [0]
     _n_spheres = [0]
+    # AF-026: pine/cypress ban <250 m from NE pano (1945.9,302.4), except
+    # the 2 far-north y445 cypress kept below. Explicit sites hand-assigned
+    # rot[0..6]; dynamic helpers continue this rotation (same scales).
+    _af026_rot = ("gothic_oak", "common_2", "birch_1", "common_3")
+    _af026_n = [7]
 
     def _ne_tree(proto_name, tx, ty, rot_z, tscale, label):
         # Downtown linked-duplicate pattern: copies inherit the hidden
@@ -9285,9 +9345,11 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08),
                  f"E_Oak{_n_trees[0] - 4}")
     # AF-013: back-row cypress scaled up 2.2 -> >=3.0 (132/178 m from pano).
-    for _tx, _ty, _rot, _ws, _lab in ((2075.0, 275.0, 0.9, 3.0, "E_Cyp1"),
-                                      (2120.0, 340.0, 2.4, 3.1, "E_Cyp2")):
-        _ne_tree("dark_cypress", _tx, _ty, _rot, (_ws, _ws, _ws * 1.15), _lab)
+    # AF-026: both -> broadleaf rot[0]/[1] (132.0/178.1 m <250), same scale.
+    for _proto26, _tx, _ty, _rot, _ws, _lab in (
+            ("gothic_oak", 2075.0, 275.0, 0.9, 3.0, "E_Broad1"),
+            ("common_2", 2120.0, 340.0, 2.4, 3.1, "E_Broad2")):
+        _ne_tree(_proto26, _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
 
     # --- West field far-edge trees: 3 oaks (scale 2.2) along x~1750,
     # 23-63 m south of the Co.55 west arm; the rough tall-grass field
@@ -9354,11 +9416,11 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
             ("gothic_oak", 1935.9, 288.0, 1.0, 2.6, "RS_Tun1"),
             ("common_2", 1963.9, 268.0, 2.2, 2.8, "RS_Tun2"),  # AF-013: was cypress 38.8 m from pano (<80)
             ("gothic_oak", 1932.9, 243.0, 0.4, 2.8, "RS_Tun3"),
-            ("dark_cypress", 1963.0, 222.0, 1.7, 2.9, "RS_Tun4"),  # AF-013: tunnel cypress scaled >=2.8
+            ("birch_1", 1963.0, 222.0, 1.7, 2.9, "RS_Tun4"),  # AF-026: was cypress 82.2 m, rot[2]
             ("gothic_oak", 1936.0, 188.0, 2.6, 2.5, "RS_Tun5"),
-            ("dark_cypress", 1965.8, 172.0, 0.9, 3.0, "RS_Tun6"),  # AF-013: tunnel cypress scaled >=2.8
+            ("common_3", 1965.8, 172.0, 0.9, 3.0, "RS_Tun6"),  # AF-026: was cypress 131.9 m, rot[3]
             ("gothic_oak", 1936.4, 150.0, 1.4, 2.4, "RS_Tun7"),
-            ("dark_cypress", 1964.1, 130.0, 2.8, 2.8, "RS_Tun8")):  # AF-013: tunnel cypress scaled >=2.8
+            ("gothic_oak", 1964.1, 130.0, 2.8, 2.8, "RS_Tun8")):  # AF-026: was cypress 173.4 m, rot[0]
         _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
 
@@ -9369,9 +9431,9 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
     # its canopy no longer peeks over the whitehouse ridge centre. ---
     for _proto, _tx, _ty, _rot, _ws, _lab in (
             ("gothic_oak", 2085.0, 250.0, 1.5, 2.6, "RE_Back1"),
-            ("dark_cypress", 2060.0, 288.0, 0.7, 2.7, "RE_Back2"),
+            ("common_2", 2060.0, 288.0, 0.7, 2.7, "RE_Back2"),  # AF-026: was cypress 115.0 m, rot[1]
             ("gothic_oak", 2085.0, 308.0, 2.3, 2.5, "RE_Back3"),
-            ("dark_cypress", 2115.0, 272.0, 1.1, 2.8, "RE_Back4")):
+            ("birch_1", 2115.0, 272.0, 1.1, 2.8, "RE_Back4")):  # AF-026: was cypress 171.8 m, rot[2]
         _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
 
@@ -9453,11 +9515,13 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         if _west and _proto3 in ("dark_cypress", "pine_2"):
             _proto3 = "birch_1" if _ne_under % 2 else "common_3"
         _ws3 = (2.4, 2.6, 2.2, 2.8, 2.5, 2.3)[_ne_under % 6]
-        if _proto3 in ("dark_cypress", "pine_2"):  # AF-013: no conifer <80 m from NE pano; back rows scale >=3
-            if math.hypot(_ux3 - 1945.9, _uy3 - 302.4) < 80.0:
-                _proto3 = "common_3"
-            else:
-                _ws3 = max(_ws3, 3.0)
+        if _proto3 in ("dark_cypress", "pine_2"):  # AF-026: ban <250 m (all loops here)
+            _d26 = math.hypot(_ux3 - 1945.9, _uy3 - 302.4)
+            if _d26 >= 80.0:
+                _ws3 = max(_ws3, 3.0)  # scale the conifer slot had (>=80 m)
+            if _d26 < 250.0:
+                _proto3 = _af026_rot[_af026_n[0] % 4]
+                _af026_n[0] += 1
         _zs3 = _ws3 * 1.15 if _proto3 in ("dark_cypress", "pine_2") else _ws3 * 1.08
         _before3 = _n_trees[0]
         _ne_tree(_proto3, _ux3, _uy3, 0.5 + 0.4 * (_ne_under % 5),
@@ -9478,11 +9542,13 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         nonlocal _ne_east_trees
         _proto3 = "dark_cypress" if _ne_east_trees % 2 else "gothic_oak"
         _ws3 = (2.4, 2.6, 2.8, 2.5)[_ne_east_trees % 4]
-        if _proto3 == "dark_cypress":  # AF-013: no conifer <80 m from NE pano; back rows scale >=3
-            if math.hypot(_ex3 - 1945.9, _ey3 - 302.4) < 80.0:
-                _proto3 = "gothic_oak"
-            else:
-                _ws3 = max(_ws3, 3.0)
+        if _proto3 == "dark_cypress":  # AF-026: ban <250 m (all east cols <190 m)
+            _d26 = math.hypot(_ex3 - 1945.9, _ey3 - 302.4)
+            if _d26 >= 80.0:
+                _ws3 = max(_ws3, 3.0)  # scale the cypress slot had (>=80 m)
+            if _d26 < 250.0:
+                _proto3 = _af026_rot[_af026_n[0] % 4]
+                _af026_n[0] += 1
         _zs3 = _ws3 * 1.15 if _proto3 == "dark_cypress" else _ws3 * 1.08
         _ne_tree(_proto3, _ex3, _ey3, 0.5 + 0.4 * (_ne_east_trees % 5),
                  (_ws3, _ws3, _zs3), f"EastUnder{_ne_east_trees + 1}")
@@ -9596,7 +9662,8 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
             _af013_ne_bushes += 1
 
     return {"trees": _n_trees[0], "north_oaks": 5, "east_oaks": 3,
-            "east_cypress": 2, "west_oaks": 3, "ne_shrubs": 2,
+            "east_cypress": 0, "af026_replaced": _af026_n[0],
+            "af026_kept_far_north_cypress": 2, "west_oaks": 3, "ne_shrubs": 2,
             "hedge_spheres": 5, "hedge_connectors": _hedge_conn, "spheres": _n_spheres[0],
             "west_wall": 9, "west_gap_specimens": 2,
             "south_tunnel": 8, "east_backdrop": 4,
@@ -9819,39 +9886,42 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
         # pano/J to ~220 m south along the way pts.
         _strip_run(south_line, 8.0, 220.0, (0.0,), 0.15, M_YELLOW,
                    "yellow_solid_segments")
-        # AF-019 (replaces AF-016, deleted: both-sides +-5.4 plates at
-        # _paint_z fallback floated ~0.7m over the skirt and crossed the
-        # junction): grass plates EXACTLY over the NE0 foreground-left
-        # trench. Raycast-ID (slot diag, NE0 eye sampler+2.5 lens18):
-        # trench = Roads_Tier2_Batch_0 south skirt+shoulder faces (Co.55
-        # west arm is tier2 here, NOT tier1 sidewalk; steep skirt faces
-        # 7733/7742/... at offset +4.98, visible upper faces at offset
-        # ~+4.1-4.4). Centreline pts below = median camera-raycast hits
-        # per 4m s-bin on those faces (world xyz, hit z; first pass at
-        # skirt-face centres z14.2 rendered buried under terrain, so
-        # pts are the VISIBLE face hits z14.53-14.69); plates 1.4 wide,
-        # segmented <=8m (long gaps subdivided), bottom = hit z + 0.02
-        # (lerped), Mat_Lot_Shrub (M_GRASS). Span s~2-30 = NE0-visible
-        # trench (no Tier2 hits beyond s32 in the NE0 frame).
-        _trench = [(1944.28, 306.94, 14.54), (1943.67, 308.24, 14.53),
-                   (1942.38, 312.26, 14.59), (1940.91, 315.12, 14.62),
-                   (1939.0, 318.33, 14.67), (1936.63, 321.07, 14.69),
-                   (1933.69, 323.26, 14.67), (1930.77, 324.6, 14.69)]
-        for _ta, _tb in zip(_trench, _trench[1:]):
-            _tdx, _tdy = _tb[0] - _ta[0], _tb[1] - _ta[1]
-            _tseg = math.hypot(_tdx, _tdy)
-            if _tseg < 1e-6:
-                continue
-            _tn = max(1, math.ceil(_tseg / 8.0))
-            _tang = math.atan2(_tdy, _tdx)
-            for _tk in range(_tn):
-                _t0, _t1 = _tk / _tn, (_tk + 1) / _tn
-                _tmx = _ta[0] + _tdx * (_t0 + _t1) / 2
-                _tmy = _ta[1] + _tdy * (_t0 + _t1) / 2
-                _tmz = _ta[2] + (_tb[2] - _ta[2]) * (_t0 + _t1) / 2
-                _box_rot2(_tmx, _tmy, _tmz + 0.02, _tseg / _tn + 0.25, 1.4,
-                          0.05, _tang, "trim_roads", "asphalt_plain", M_GRASS)
-                _counts["grass_verge"] += 1
+        # AF-024 (replaces AF-019 plates, deleted: stepped boxes read as
+        # slab steps, slit left uncovered past plate ends): single flush
+        # ribbon over the NE0 foreground-left trench. Pts = in-scene
+        # down-raycast (2026-12-11 integration slot, Roads_Tier2 BVH):
+        # median hits at offset +4.0..+5.0 from the Co.55 west-arm
+        # centreline with z 0.08-0.45 below road-edge centreline z,
+        # stations s=2..40 step 2 m (20 pts; bend extension past the
+        # AF-019 plate end at s~30/1930.8,324.6). Quad strip 1.4 m wide
+        # through the pts, both verts at stored hit z + 0.015,
+        # Mat_Lot_Shrub (M_GRASS); count = quads (19).
+        _trench = [(1944.71, 305.42, 14.55), (1944.08, 307.32, 14.44),
+                   (1943.45, 309.22, 14.46), (1942.82, 311.11, 14.47),
+                   (1942.2, 313.01, 14.49), (1941.83, 313.81, 14.49),
+                   (1940.73, 315.48, 14.51), (1939.64, 317.15, 14.52),
+                   (1938.54, 318.83, 14.54), (1938.1, 319.13, 14.55),
+                   (1936.67, 320.56, 14.55), (1935.09, 321.78, 14.56),
+                   (1933.5, 323.0, 14.56), (1932.59, 323.59, 14.58),
+                   (1930.85, 324.57, 14.57), (1929.04, 325.44, 14.57),
+                   (1927.24, 326.31, 14.57), (1925.33, 326.95, 14.55),
+                   (1924.52, 327.25, 14.57), (1922.55, 327.63, 14.57)]
+        _tr_base = len(detail.verts)
+        for _ti, (_tx, _ty, _tz) in enumerate(_trench):
+            _pa = _trench[max(0, _ti - 1)]
+            _pb = _trench[min(len(_trench) - 1, _ti + 1)]
+            _tdx, _tdy = _pb[0] - _pa[0], _pb[1] - _pa[1]
+            _tl = math.hypot(_tdx, _tdy) or 1.0
+            _tpx, _tpy = -_tdy / _tl, _tdx / _tl
+            detail.verts.append((_tx - _tpx * 0.7, _ty - _tpy * 0.7, _tz + 0.015))
+            detail.verts.append((_tx + _tpx * 0.7, _ty + _tpy * 0.7, _tz + 0.015))
+        _tu0, _tv0, _tu1, _tv1 = get_uv_rect("trim_roads", "asphalt_plain")
+        for _ti in range(len(_trench) - 1):
+            _a = _tr_base + _ti * 2
+            detail.faces.append((_a, _a + 2, _a + 3, _a + 1))
+            detail.uvs.append([(_tu0, _tv0), (_tu1, _tv0), (_tu1, _tv1), (_tu0, _tv1)])
+            detail.mat_indices.append(M_GRASS)
+            _counts["grass_verge"] += 1
 
     if co559_lines:
         # Junction-first Co. 559 way (see OSM NOTE in docstring).
@@ -10058,69 +10128,83 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                                       _esgn * (5.5 + _e_len / 2), _msy / 2 + _off)
                     _nc_box(_epx, _epy, _rz0, _e_len, 0.12, _wall_h, _rang,
                             "trim_arch", "brick_red", M_NC_BRICK)  # east, split
-            # AF-009 brown roof, TRUE ranch dims: two 0.08 slabs pitched
-            # atan2(2.55, hy 14.590) = 9.9deg (true atlas pitch
+            # AF-009/AF-023 brown roof, TRUE ranch dims: two 0.08 slabs
+            # pitched atan2(2.55, hy 14.590) = 9.9deg (true atlas pitch
             # atan2(2.0, hy) = 7.8deg; ridge raised +0.55 for the SV
-            # gable read), eave nominal line at wall top (3.2), slab
-            # centre offset 0.16 along the new normal (AF-001 pattern;
-            # underside 0.12). Python clearance (101 samples along the
-            # span vs the true atlas slope wall3.2/ridge2.0 over the same
-            # roof foot): min vertical = 0.127 m at the eave, min
-            # perpendicular = 0.125 m (both >= 0.10, no intersection).
-            # Slab eave underside clears the carport roof top by
-            # 0.58-0.76 m where their plans overlap (local-y 13.58-14.61).
+            # gable read), eave nominal line at wall top (3.2). AF-023:
+            # underside normal offset 0.12 -> 0.04 (centre offset
+            # 0.04+half-thickness = 0.08), slab extended 0.5 m down-slope
+            # beyond the eave + 1.0 m in x (0.5/end) so the overhang
+            # covers the black atlas band from low angles. Python
+            # clearance (101 samples along the atlas span vs atlas slope
+            # wall3.2/ridge2.0): min vertical = 0.041 m at the eave, min
+            # perpendicular = 0.040 m (both >= 0.03, no intersection;
+            # beyond the atlas eave there is no atlas material).
             _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 2.55
             _hy_r = _roof_sy / 2
             _pitch = math.atan2(_ridge_h, _hy_r)
             _slope = math.hypot(_hy_r, _ridge_h)
-            _off_c = 0.16
+            _off_c = 0.08  # AF-023: centre offset (underside 0.08-0.04 = 0.04)
             for _ssgn in (1.0, -1.0):
                 _tmp_s = MeshBuffer()
-                _add_box(_tmp_s, 0.0, 0.0, 0.0, _roof_sx, _slope, 0.08,
+                _add_box(_tmp_s, 0.0, 0.0, 0.0, _roof_sx + 1.0, _slope + 0.5, 0.08,
                          "trim_arch", "roof_shingle", M_NC_RBROWN)
                 _cth = math.cos(-_ssgn * _pitch)
                 _sth = math.sin(-_ssgn * _pitch)
                 _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * _off_c
                 _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * _off_c
+                # AF-023: shift 0.25 down-slope (length +0.5) so the ridge
+                # end is unchanged and the eave end overhangs 0.5 m.
+                _scy += _ssgn * 0.25 * math.cos(_pitch)
+                _scz -= 0.25 * math.sin(_pitch)
                 _tmp_s.verts = [
                     (vx, _scy + vy * _cth - vz * _sth, _scz + vy * _sth + vz * _cth)
                     for vx, vy, vz in _tmp_s.verts]
                 _append_transformed(detail, _tmp_s, (_rcx, _rcy, _rz0), _rang)
                 _nc_n[0] += 1
-            # AF-009/AF-018 brown roofline recomputed to the new slab
-            # line: eave fascia (0.18h x 0.10, full _roof_sx length)
-            # centred on the slab eave centreline (local-y
-            # +-(_hy_r+ridge/slope*_off_c+0.05) = +-14.67, bottom
-            # _wall_h+hy/slope*_off_c-0.09 = 3.268 rel. _rz0) + ridge cap
-            # (0.25 wide x 0.12h, bottom ridge centreline-0.06:
-            # 3.2+2.55+0.158-0.06 = 5.848 rel. _rz0), so the silhouette
-            # reads brown.
-            _eave_y = _hy_r + _ridge_h / _slope * _off_c
+            # AF-023 fascia/ridge recomputed to the extended slab: fascia
+            # (0.18h x 0.10, length _roof_sx+1.0) centred on the extended
+            # eave-tip centreline (abs local-y _hy_r+ridge/slope*_off_c+
+            # 0.5*cos(pitch) = 15.10, centre-z _wall_h+hy/slope*_off_c-
+            # 0.5*sin(pitch) = 3.19 rel. _rz0, bottom centre-0.09) +
+            # ridge cap (0.25 x 0.12, length _roof_sx+1.0, bottom ridge
+            # centreline-0.06 = 5.77 rel. _rz0), silhouette reads brown.
+            _eave_y = _hy_r + _ridge_h / _slope * _off_c + 0.5 * math.cos(_pitch)
+            _eave_zc = _wall_h + _hy_r / _slope * _off_c - 0.5 * math.sin(_pitch)
             for _fsgn in (1.0, -1.0):
                 _fpx, _fpy = _loc(_rcx, _rcy, _rang, 0.0,
                                   _fsgn * (_eave_y + 0.05))
-                _nc_box(_fpx, _fpy, _rz0 + _wall_h + _hy_r / _slope * _off_c - 0.09,
-                        _roof_sx, 0.10, 0.18,
+                _nc_box(_fpx, _fpy, _rz0 + _eave_zc - 0.09,
+                        _roof_sx + 1.0, 0.10, 0.18,
                         _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
             _nc_box(_rcx, _rcy, _rz0 + _wall_h + _ridge_h + _hy_r / _slope * _off_c - 0.06,
-                    _roof_sx, 0.25, 0.12, _rang,
+                    _roof_sx + 1.0, 0.25, 0.12, _rang,
                     "trim_arch", "roof_shingle", M_NC_RBROWN)
-            # AF-018 brown frieze band: 4 thin boxes (0.12 thick, h0.5
-            # from _wall_h-0.5, extended by the fascia-bottom offset
-            # _hy_r/_slope*_off_c-0.09 = +0.068 so the band top meets the
-            # fascia bottom with no gap) perimeter at wall top covering
-            # the atlas black band. +x/+y faces sit flush outside the
-            # brick panels (outer face at mass+0.19, band centre +0.25);
-            # -x/-y faces at panel offset (+0.13) off the mass faces.
-            # Lengths wrap corners (+0.48), corners overlap same-mat.
-            _fr_h = 0.5 + (_hy_r / _slope * _off_c - 0.09)
-            for _flx, _fly, _fsx, _fsy in (
-                    (_msx / 2 + 0.25, 0.0, 0.12, _msy + 0.48),
-                    (-(_msx / 2 + 0.13), 0.0, 0.12, _msy + 0.48),
-                    (0.0, _msy / 2 + 0.25, _msx + 0.48, 0.12),
-                    (0.0, -(_msy / 2 + 0.13), _msx + 0.48, 0.12)):
+            # AF-023 brown frieze band: 4 thin boxes (0.12 thick, bottom
+            # _wall_h-0.5) perimeter at wall top covering the atlas black
+            # band. Top computed per face from the slab underside line
+            # (no gap/overlap >0.05): long (+-y) faces meet the underside
+            # at their centre plane (h 0.66/0.68, gap <=0.011 across the
+            # 0.12 thickness); gable (+-x) faces meet it at the eave
+            # corner (h 0.54, atlas gable fills behind). A nominal h0.95
+            # would top at 3.65, poking 0.21 m through the slab top
+            # (3.44 at the +y frieze plane) - rejected by the <=0.05 rule.
+            # +x/+y faces sit flush outside the brick panels (outer face
+            # at mass+0.19, band centre +0.25); -x/-y at panel offset
+            # (+0.13). Lengths wrap corners (+0.48), corners overlap.
+            def _slab_under_z(_y_abs):
+                return (_wall_h + _ridge_h * (1.0 - _y_abs / _hy_r)
+                        + (_off_c - 0.04) / math.cos(_pitch))
+
+            _fr_bot = _wall_h - 0.5
+            for _flx, _fly, _fsx, _fsy, _ftop_y in (
+                    (_msx / 2 + 0.25, 0.0, 0.12, _msy + 0.48, _hy_r),
+                    (-(_msx / 2 + 0.13), 0.0, 0.12, _msy + 0.48, _hy_r),
+                    (0.0, _msy / 2 + 0.25, _msx + 0.48, 0.12, _msy / 2 + 0.25),
+                    (0.0, -(_msy / 2 + 0.13), _msx + 0.48, 0.12, _msy / 2 + 0.13)):
+                _fr_h = _slab_under_z(_ftop_y) - _fr_bot
                 _fbx, _fby = _loc(_rcx, _rcy, _rang, _flx, _fly)
-                _nc_box(_fbx, _fby, _rz0 + _wall_h - 0.5, _fsx, _fsy, _fr_h,
+                _nc_box(_fbx, _fby, _rz0 + _fr_bot, _fsx, _fsy, _fr_h,
                         _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
             _ranch_overlay_parts = _nc_n[0] - _n0
 
@@ -10465,20 +10549,32 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
                                       (-188.0, -606.0, 1.2, 3.2, "S_Close3")):
         _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
     _n_row2 = 0
+    # AF-026: pine/cypress ban <250 m from TLmids pano (-235.8,-581.6):
+    # replaced slots cycle this broadleaf rotation at the same scale.
+    _af026_rot = ("gothic_oak", "common_2", "birch_1", "common_3")
+    _af026_n = [0]
     for _cx in range(-306, -124, 13):
-        _proto = "dark_cypress" if _n_row2 % 3 == 2 else "gothic_oak"
+        if _n_row2 % 3 == 2:  # AF-026: was dark_cypress (108-130 m)
+            _proto = _af026_rot[_af026_n[0] % 4]
+            _af026_n[0] += 1
+        else:
+            _proto = "gothic_oak"
         _ws = 3.4 + 0.3 * (_n_row2 % 3)
-        _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
+        _zs = _ws * 1.08
         _tlm_tree(_proto, float(_cx), -474.0, 0.5 + 0.7 * (_n_row2 % 4),
                   (_ws, _ws, _zs), f"N_Row2_{_n_row2 + 1}")
         _n_row2 += 1
     for _si2, (_cx, _cy) in enumerate(((-290, -640), (-240, -642), (-190, -640),
                                        (-335, -612), (-385, -618))):
-        # AF-013: idx1 (-240,-642) sits 60 m from the pano (<80) -> common_2;
-        # idx3 (-335,-612, 103 m) stays cypress in the back row at scale >=3.
-        _proto = "dark_cypress" if _si2 == 3 else ("gothic_oak" if _si2 % 2 == 0 else "common_2")
+        # AF-013: idx1 (-240,-642) sits 60 m from the pano (<80) -> common_2.
+        # AF-026: idx3 (-335,-612, 103.8 m) was cypress -> broadleaf rotation.
+        if _si2 == 3:
+            _proto = _af026_rot[_af026_n[0] % 4]
+            _af026_n[0] += 1
+        else:
+            _proto = "gothic_oak" if _si2 % 2 == 0 else "common_2"
         _ws = 3.4 + 0.2 * (_si2 % 3)
-        _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
+        _zs = _ws * 1.08
         _tlm_tree(_proto, float(_cx), float(_cy), 1.1 + 0.6 * _si2,
                   (_ws, _ws, _zs), f"S_Row2_{_si2 + 1}")
 
@@ -10590,6 +10686,7 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
             "af013_north_mid_trees": _af013_tln,
             "af013_south_trees": _af013_tls,
             "af013_north_base_bushes": _af013_tl_bushes,
+            "af026_replaced": _af026_n[0],
             "bushes": _tl_edge_bushes + _tl_s_bushes + _tl_w_bushes + _af013_tl_bushes}
 
 
@@ -10792,7 +10889,9 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
             break
     if _b is None:
         return {"af001_parts": 0, "af001_roof_slabs": 0, "af001_gable_panels": 0, "af001_window_panels": 0,
-                "af001_door_panels": 0, "af001_siding_panels": 0,
+                "af001_door_panels": 0, "af001_siding_panels": 0, "af001_south_windows": 0,
+                "af001_dup_siding_panels": 0, "af001_dup_window_panels": 0,
+                "af001_dup_door_panels": 0,
                 "af001_osm_id": 649587209}
     _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
     _cx, _cy, _sx, _sy, _ang = _footprint_box_params(_pts)
@@ -10873,13 +10972,19 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
     # _wall_h), +2 small dark windows each (centre 0.03 beyond panel
     # outer face, same 0.75x0.95 at bottom 1.5 as the west windows).
     _side_wins = 0
+    _south_wins = 0
     for _ysgn in (1.0, -1.0):
         _box(0.0, _ysgn * (_msy / 2 + 0.08), 0.0, _msx, 0.06, _wall_h,
              "siding_white", M_AF_SIDING)
-        for _wfrac in (-0.28, 0.28):
+        # AF-025: south face (local +y = world south at ang177.5, the
+        # long face seen in yaw90) gets 3 windows instead of 2.
+        _wfracs = (-0.36, 0.0, 0.36) if _ysgn > 0 else (-0.28, 0.28)
+        for _wfrac in _wfracs:
             _box(_wfrac * _msx, _ysgn * (_msy / 2 + 0.14), 1.5, 0.75, 0.06, 0.95,
                  "window_residential", M_AF_WIN)
             _side_wins += 1
+            if _ysgn > 0:
+                _south_wins += 1
 
     # AF-021 duplicate house (raycast-ID NE90 far-left: Tier2_ranch_house
     # instance OSM 649587588 c(2025.7,341.4) 9.1x6.2 ang6.6deg, black
@@ -10888,6 +10993,7 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
     # 14.6/9.6-scaled, underside +0.12 along normal like AF-001 slabs).
     _dup_slabs = 0
     _dup_gables = 0
+    _dup_sidings = _dup_wins = _dup_doors = 0
     for _b2 in osm["buildings"]:
         if int(_b2.get("id", -1)) != 649587588:
             continue
@@ -10895,6 +11001,7 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
         _dcx, _dcy, _dsx, _dsy, _dang = _footprint_box_params(_pts2)
         _dscx = max(0.4, min(3.5, _dsx / 14.0))
         _dscy = max(0.4, min(3.5, _dsy / 9.0))
+        _dmsx, _dmsy = 14.0 * _dscx, 9.0 * _dscy  # 9.10 x 6.20 mass
         _drz0 = sampler.sample(_dcx, _dcy) - 0.15
         _droof_sx, _droof_sy = 14.6 * _dscx, 9.6 * _dscy
         _dhy = _droof_sy / 2
@@ -10928,6 +11035,31 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
             _append_transformed(detail, _tmp_dg, (_dcx, _dcy, _drz0), _dang)
             _n[0] += 1
             _dup_gables += 1
+        # AF-025 west facade (yaw90 far-left: blue atlas grid): siding
+        # panel (_dmsy 6.20 x wall 3.2, 0.06 thick, inner face +0.05 out:
+        # centre _dmsx/2+0.08) + 2 dark windows 0.7x0.9 (bottom 1.5,
+        # centre +0.14 flush on panel outer +0.11) + door 0.9x2.0 between
+        # them. West sign from cos(_dang) like the main house west face
+        # (ang 6.6deg -> local -x face, outward normal points west).
+        def _dbox(_lx, _ly, _zo, _sx, _sy, _sz, _tile, _mi):
+            _tmp_w = MeshBuffer()
+            _add_box(_tmp_w, 0.0, 0.0, 0.0, _sx, _sy, _sz, "trim_arch", _tile, _mi)
+            _wx, _wy = (_dcx + _lx * math.cos(_dang) - _ly * math.sin(_dang),
+                        _dcy + _lx * math.sin(_dang) + _ly * math.cos(_dang))
+            _append_transformed(detail, _tmp_w, (_wx, _wy, _drz0 + _zo), _dang)
+            _n[0] += 1
+
+        _dwsgn = 1.0 if math.cos(_dang) < 0 else -1.0
+        _dbox(_dwsgn * (_dmsx / 2 + 0.08), 0.0, 0.0, 0.06, _dmsy, _wall_h,
+              "siding_white", M_AF_SIDING)
+        _dup_sidings += 1
+        for _dwfrac in (-0.25, 0.25):
+            _dbox(_dwsgn * (_dmsx / 2 + 0.14), _dwfrac * _dmsy, 1.5,
+                  0.06, 0.7, 0.9, "window_residential", M_AF_WIN)
+            _dup_wins += 1
+        _dbox(_dwsgn * (_dmsx / 2 + 0.14), 0.0, 0.05, 0.06, 0.9, 2.0,
+              "window_residential", M_AF_WIN)
+        _dup_doors += 1
         break
 
     mesh_buffer_to_object("AF001_NEcorrWhiteHouse", detail, materials, col)
@@ -10935,8 +11067,12 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
             "af001_gable_panels": 2,
             "af001_window_panels": _wins, "af001_door_panels": 1,
             "af001_siding_panels": 3, "af001_side_windows": _side_wins,
+            "af001_south_windows": _south_wins,
             "af001_dup_roof_slabs": _dup_slabs,
-            "af001_dup_gable_panels": _dup_gables, "af001_osm_id": 649587209}
+            "af001_dup_gable_panels": _dup_gables,
+            "af001_dup_siding_panels": _dup_sidings,
+            "af001_dup_window_panels": _dup_wins,
+            "af001_dup_door_panels": _dup_doors, "af001_osm_id": 649587209}
 
 
 # --- end AF-001 ---
@@ -10959,11 +11095,11 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
       asphalt_dashed_yellow centre + curb_concrete 1.5 m shoulders + skirt
       — a ~10.5 m paved-looking corridor, inconsistent with the SV leaf
       path. Per brief the stage-1 ribbon is NOT removed here (boss call
-      later); a 1.6 m dark leaf-brown strip (0.10,0.09,0.05) is overlaid
+      later); a 2.4 m dark leaf-brown strip (0.13,0.11,0.05) is overlaid
       on the way centreline from the junction vertex nearest the pano
       (1038.4,-3300.1) westward (reversed way pts) 500 m arc (visible
       extent; way continues bent south-west past s500 ~(658,-3340)), boxes
-      every <=8 m, BVH ribbon z where hit else sampler+0.04.
+      every <=8 m, BVH ribbon hit+0.03 where hit else sampler+0.12.
     - McLean Dr way 7781266 near junction (highway unclassified): tier1
       (any-point in tier1 zone), width 6.5 m, not rural/trunk. Tier1 branch
       passes center_tile=None (only "wheeler" named) so road_mesh falls
@@ -10991,8 +11127,9 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
       from junction) — reported only, nothing built there.
 
     Z: BVH raycast down onto stage-1 ribbons per box centre (NEcorr
-    _paint_z pattern), bottom = hit+0.015; fallback sampler+0.42 for
-    McLean strips/pull-offs, sampler+0.04 for the Jimmy overlay.
+    _paint_z pattern), bottom = hit+0.015 (leaf strip hit+0.03); fallback
+    sampler+0.42 for McLean strips/pull-offs, sampler+0.12 for the Jimmy
+    overlay.
     Idempotent: JimmySimsRoads_* objects removed/rebuilt each run.
     NOTE: not yet registered in build_in_blender run_all (brief: boss
     decision / next slot wires the call).
@@ -11036,7 +11173,7 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
     except Exception:
         _ribbon_bvhs = []
 
-    def _paint_z(px, py, fallback_off=0.42):
+    def _paint_z(px, py, fallback_off=0.42, hit_off=0.015):
         if _ribbon_bvhs:
             _ztop = sampler.sample(px, py) + 15.0
             _best = None
@@ -11050,12 +11187,12 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
                     if _best is None or _wz > _best:
                         _best = _wz
             if _best is not None:
-                return _best + 0.015
+                return _best + hit_off
         return sampler.sample(px, py) + fallback_off
 
     M_LEAF = len(materials)
     materials.append(_make_solid_material(
-        "Mat_JimmySims_LeafPath", (0.10, 0.09, 0.05, 1.0), 0.95))
+        "Mat_JimmySims_LeafPath", (0.13, 0.11, 0.05, 1.0), 0.95))
     M_YELLOW = len(materials)
     materials.append(_make_solid_material(
         "Mat_JimmySims_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
@@ -11104,7 +11241,7 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
         return points[-1]
 
     def _strip_run(points, s0, s1, offsets, width, mat_idx, key,
-                   fallback_off=0.42, max_seg=8.0):
+                   fallback_off=0.42, max_seg=8.0, hit_off=0.015):
         if len(points) < 2:
             return
         cum = _cumlen(points)
@@ -11128,7 +11265,7 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
             mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
             for off in offsets:
                 cx, cy = mx + px * off, my + py * off
-                _box_rot2(cx, cy, _paint_z(cx, cy, fallback_off), seg + 0.25,
+                _box_rot2(cx, cy, _paint_z(cx, cy, fallback_off, hit_off), seg + 0.25,
                           width, 0.05, ang, "trim_roads", "asphalt_plain",
                           mat_idx)
                 _counts[key] += 1
@@ -11149,8 +11286,8 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
                  key=lambda i: math.hypot(jimmy[i][0] - junction_pano[0],
                                           jimmy[i][1] - junction_pano[1]))
         west_line = list(reversed(jimmy[:ji + 1]))
-        _strip_run(west_line, 0.0, 500.0, (0.0,), 1.6, M_LEAF, "leaf_path",
-                   fallback_off=0.04)
+        _strip_run(west_line, 0.0, 500.0, (0.0,), 2.4, M_LEAF, "leaf_path",
+                   fallback_off=0.12, hit_off=0.03)
 
     mclean = _way_line(7781266)
     if len(mclean) >= 2:
@@ -11178,6 +11315,1118 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
 
 
 # --- end Jimmy Sims x McLean ---
+
+
+# --- Jimmy Sims x McLean terrain vegetation (SV tree tunnel / banks) ---
+def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
+    """McLean tree tunnel + Jimmy Sims bank trees (SV pano legacy
+    (1039,-3290) junction and (626,-3299) McLean mid; sv_jimmysims_yaw* /
+    sv_mcleanmid_yaw*): dense tunnel both sides of McLean, Jimmy path
+    flanked north (bank strip between the roads) and south (lake slope).
+    Vegetation only — roads/markings are build_stage_jimmysims_roads.
+
+    Python-verified vs data/rogersville_osm.json + elevation sampler
+    (longest FOCUS_RECT-clipped piece per way, arc-length stations):
+    - McLean tunnel: way 7781266, stations every 11 m from s1807
+      (x600.3,-3299.2) to s2721 (x1499.6,-3357.4), 84 stations, sides
+      alternating, offsets cycling (10.5,13,16,11.5,14.5,10,15,12) m with
+      per-station fallbacks (16,10,13) m, scale cycling 2.6-3.4, species
+      rotating (gothic_oak, common_2, birch_1, pine_2, common_3) by
+      station. 50 accepted; accepted span x600..1212, y-3322..-3270.
+      Stations east of x~1212 all reject: sampler at offsets 10-16 m is
+      -32..-33.4 (below the -31.6 guard / lake plane -32.1) — that shore
+      stretch stays bare rather than planting trunks in the lake.
+    - Jimmy north bank: 8 trees, west leg from junction vertex
+      (1038.4,-3300.1), scan stations s42..222 (18 m steps, pass-2
+      9 m-offset stations as top-up), offsets 8.5-14 m north, scale
+      2.6-3.2. Coords (995.5,-3304.8) .. (839.5,-3340.6).
+    - Jimmy south slope: 8 trees, same west leg, stations s60..186,
+      offsets 10-20 m south, scale 2.4-3.0, sampler >= -31.8 only (the
+      first ~50 m south of the path is wet, sampler -34..-33.4).
+      Coords (986.7,-3329.1) .. (887.4,-3355.7).
+    Guards (every candidate, mirrors the python check): sampler floor
+    (-31.6 tunnel/north, -31.8 south; water -32.1), >8 m from every
+    clipped road centreline (min accepted 8.4 m), >=9 m from every
+    previously accepted tree (min accepted pair 10.0 m). Tunnel min
+    sampler -31.49. Species overall: pine_2 13/66 = 20%. Prototype
+    linked-duplicates mirror _sw_tree (proto mesh check, hidden-template
+    flags restored, sink 0.1). Idempotent via JimmyTerr_*.
+    NOTE: not yet registered in build_in_blender run_all (boss wires
+    the call); no Blender run was made for this code-only slice.
+    """
+    cols = ensure_collections()
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("JimmyTerr_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    def _way_line(way_id):
+        for r in osm["roads"]:
+            if int(r.get("id", -1)) == way_id:
+                pts = [latlon_to_meters(c[0], c[1], lat0, lon0)
+                       for c in r["coords"]]
+                pieces = clip_polyline_to_rect(pts, *FOCUS_RECT)
+                if not pieces:
+                    return []
+                def _plen(p):
+                    return sum(math.hypot(b[0] - a[0], b[1] - a[1])
+                               for a, b in zip(p, p[1:]))
+                return max(pieces, key=_plen)
+        return []
+
+    # Every clipped road segment, for the >8 m centreline guard.
+    _road_segs = []
+    for r in osm["roads"]:
+        _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+        for _cp in clip_polyline_to_rect(_pts, *FOCUS_RECT):
+            _road_segs.extend(zip(_cp, _cp[1:]))
+
+    def _seg_dist(px, py, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / l2))
+        return math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t))
+
+    def _road_dist(x, y):
+        return min((_seg_dist(x, y, a, b) for a, b in _road_segs), default=1e9)
+
+    def _cumlen(points):
+        cum = [0.0]
+        for a, b in zip(points, points[1:]):
+            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        return cum
+
+    def _arc_at(points, cum, s):
+        # (x, y, unit heading) at arc length s (clamped to polyline ends).
+        if len(points) < 2:
+            return points[0][0], points[0][1], 1.0, 0.0
+        i = len(points) - 2
+        if s <= 0:
+            i = 0
+        elif s < cum[-1]:
+            i = 0
+            while i < len(points) - 2 and cum[i + 1] < s:
+                i += 1
+        a, b = points[i], points[i + 1]
+        seg = cum[i + 1] - cum[i]
+        t = (s - cum[i]) / seg if seg > 1e-9 else 0.0
+        t = max(0.0, min(1.0, t))
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy) or 1.0
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
+                dx / ln, dy / ln)
+
+    _jt_accepted: list[tuple[float, float]] = []
+    _jt_trees = [0]
+
+    def _jt_ok(tx, ty, min_samp):
+        if sampler.sample(tx, ty) < min_samp:
+            return False
+        if _road_dist(tx, ty) <= 8.0:
+            return False
+        return all(math.hypot(tx - ax, ty - ay) >= 9.0
+                   for ax, ay in _jt_accepted)
+
+    def _jt_tree(proto_name, tx, ty, rot_z, tscale, label):
+        # Linked-duplicate placement mirroring _sw_tree guards.
+        proto = bpy.data.objects.get(proto_name)
+        if proto is None or proto.type != "MESH":
+            return False
+        dup = proto.copy()
+        dup.name = f"JimmyTerr_{label}"
+        col.objects.link(dup)
+        dup.hide_render = False
+        dup.hide_viewport = False
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        _jt_accepted.append((tx, ty))
+        _jt_trees[0] += 1
+        return True
+
+    _SPECIES = ("gothic_oak", "common_2", "birch_1", "pine_2", "common_3")
+
+    # --- McLean tunnel (x600..1500 arc window, alternating sides) ---
+    _tunnel0 = _jt_trees[0]
+    mclean = _way_line(7781266)
+    if len(mclean) >= 2:
+        _cum_m = _cumlen(mclean)
+        _s600 = None
+        _s1500 = None
+        for _si in range(int(_cum_m[-1]) + 1):
+            _sx = _arc_at(mclean, _cum_m, float(_si))[0]
+            if _s600 is None and _sx >= 600.0:
+                _s600 = float(_si)
+            if _sx <= 1500.0:
+                _s1500 = float(_si)
+        if _s600 is not None and _s1500 is not None and _s1500 >= _s600:
+            _mcl_off = (10.5, 13.0, 16.0, 11.5, 14.5, 10.0, 15.0, 12.0)
+            _mcl_scale = (2.6, 3.0, 3.4, 2.8, 3.2, 2.7, 3.1, 2.9)
+            _k = 0
+            _s = _s600
+            while _s <= _s1500:
+                _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
+                _px, _py = -_dy, _dx
+                _side = 1.0 if _k % 2 == 0 else -1.0
+                _tries = []
+                for _o in (_mcl_off[_k % 8], 16.0, 10.0, 13.0):
+                    if _o not in _tries:
+                        _tries.append(_o)
+                _sc = _mcl_scale[_k % 8]
+                for _o in _tries:
+                    _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
+                    if _jt_ok(_tx, _ty, -31.6) and _jt_tree(
+                            _SPECIES[_k % 5], _tx, _ty, (_k * 0.83) % 6.2832,
+                            (_sc, _sc, _sc * 1.08), f"McLean_{_k:03d}"):
+                        break
+                _k += 1
+                _s += 11.0
+    _tunnel_n = _jt_trees[0] - _tunnel0
+
+    # --- Jimmy Sims banks (first 300 m west of the junction) ---
+    def _north_sign(points):
+        for a, b in zip(points, points[1:]):
+            if math.hypot(b[0] - a[0], b[1] - a[1]) > 1.0:
+                return 1.0 if (b[0] - a[0]) >= 0 else -1.0
+        return 1.0
+
+    _north_n = 0
+    _south_n = 0
+    jimmy = _way_line(1272206938)
+    if len(jimmy) >= 2:
+        _ji = min(range(len(jimmy)),
+                  key=lambda i: math.hypot(jimmy[i][0] - 1039.0,
+                                           jimmy[i][1] + 3290.0))
+        _west = list(reversed(jimmy[:_ji + 1]))
+        _cum_w = _cumlen(_west)
+        _ns = _north_sign(_west)
+
+        def _scan_group(prefix, sign, off_cycle, off_tries, scales,
+                        min_samp, species_shift):
+            placed = 0
+            for pass_s0 in (24.0, 15.0):
+                kk = 0
+                while placed < 8 and pass_s0 + 18.0 * kk <= 292.0:
+                    _s = pass_s0 + 18.0 * kk
+                    _x, _y, _dx, _dy = _arc_at(_west, _cum_w, _s)
+                    _px, _py = -_dy, _dx
+                    _tries = []
+                    for _o in (off_cycle[kk % len(off_cycle)],) + off_tries:
+                        if _o not in _tries:
+                            _tries.append(_o)
+                    for _o in _tries:
+                        _tx, _ty = _x + sign * _px * _o, _y + sign * _py * _o
+                        _sc = scales[placed % len(scales)]
+                        if _jt_ok(_tx, _ty, min_samp) and _jt_tree(
+                                _SPECIES[(placed + species_shift) % 5],
+                                _tx, _ty, (placed * 0.83) % 6.2832,
+                                (_sc, _sc, _sc * 1.08), f"{prefix}_{placed}"):
+                            placed += 1
+                            break
+                    kk += 1
+                if placed >= 8:
+                    break
+            return placed
+
+        _north_n = _scan_group(
+            "JimmyNorth", _ns,
+            (11.0, 14.0, 8.5, 12.5, 9.5, 13.5, 10.0, 14.0),
+            (8.5, 14.0, 11.0), (2.6, 3.2, 2.8, 3.0, 2.7, 3.1, 2.9), -31.6, 0)
+        _south_n = _scan_group(
+            "JimmySouth", -_ns,
+            (12.0, 16.0, 20.0, 14.0, 18.0, 10.5, 15.0, 19.0),
+            (10.0, 20.0, 15.0, 12.0, 18.0), (2.4, 3.0, 2.6, 2.9, 2.5, 2.8),
+            -31.8, 2)
+
+    return {"jimmysims_tunnel_trees": _tunnel_n,
+            "jimmysims_north_trees": _north_n,
+            "jimmysims_south_trees": _south_n,
+            "jimmysims_terrain_trees": _jt_trees[0]}
+
+
+# --- end Jimmy Sims vegetation ---
+# --- US-72 tails vegetation (west woods wall + east fields) ---
+def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
+    """US-72 west/east tail vegetation (SV panos W (-310.6,-1678.7) and
+    E (3097.1,-2921.5); sv_us72w_yaw* / sv_us72e_yaw*): W is a continuous
+    mixed deciduous/pine woodland wall both sides of the highway; E is
+    open mown fields with scattered large trees, cemetery NW and church
+    NE (those plots are the buildings agent's — no trees planted there).
+    Vegetation only.
+
+    Python-verified vs data/rogersville_osm.json + elevation sampler;
+    the accepted lists below are coded literally (counts are the
+    post-filter accepts, not attempts):
+    - W wall: 84 trees. Stations along every clipped US-72 piece whose
+      centreline point lies within 280 m of the pano, spacing cycling
+      10-14 m, sides alternating, offsets cycling 12-30 m with fallbacks
+      (12,18,24,30,15,21,27, then opposite side). 8 stations rejected
+      after all fallbacks (3 sampler, 5 road). Accepted span
+      x-589..-53, y-1802..-1626; species rotate by accepted index
+      (gothic_oak, common_2, pine_2, common_3, birch_1; pine_2 17/84 =
+      20%), scale cycling 2.8-3.6.
+    - E specimens: 10 large trees (scale 3.0-3.6) in the SW/NW/NE/SE
+      fields around the junction, grid-scanned (20 m) preferring
+      110-320 m from the pano, pairwise >=55 m.
+    - E treeline: 21 trees on the NE horizon row (3380,-2600) ->
+      (3840,-2760) at ~22 m spacing; 2 row points rejected (<=15 m
+      from a building).
+    Guards (python check + runtime mirror): sampler floor (W >=-31.6,
+    water -32.1 — the south lakebed at -35.9 stays bare; E >=-14
+    python-side), >8 m from every clipped road centreline (W min
+    accepted 8.12 m; E min 12.2 m, runtime guard >12 m), >11 m from
+    every building W (min 99.9 m — no buildings in the corridor) /
+    >15 m E (specimen bldg min 17.2 m, treeline min 17.0 m; church /
+    cemetery buildings min 89.2 m for specimens), >=9 m pairwise
+    (W min 9.1 m). Accepted sampler minima: W -31.58, E spec -13.2,
+    treeline -12.91. Prototype linked-duplicates mirror _sw_tree
+    (proto mesh check, hidden-template flags restored, sink 0.1).
+    Idempotent via US72TailsTerr_*.
+    NOTE: not yet registered in build_in_blender run_all (boss wires
+    the call); no Blender run was made for this code-only slice.
+    """
+    cols = ensure_collections()
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("US72TailsTerr_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    # Every clipped road segment, for the centreline guard.
+    _road_segs = []
+    for r in osm["roads"]:
+        _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+        for _cp in clip_polyline_to_rect(_pts, *FOCUS_RECT):
+            _road_segs.extend(zip(_cp, _cp[1:]))
+
+    def _seg_dist(px, py, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / l2))
+        return math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t))
+
+    def _road_dist(x, y):
+        return min((_seg_dist(x, y, a, b) for a, b in _road_segs), default=1e9)
+
+    _ut_accepted: list[tuple[float, float]] = []
+    _ut_trees = [0]
+
+    def _ut_ok(tx, ty, min_samp, min_road):
+        if sampler.sample(tx, ty) < min_samp:
+            return False
+        if _road_dist(tx, ty) <= min_road:
+            return False
+        return all(math.hypot(tx - ax, ty - ay) >= 9.0
+                   for ax, ay in _ut_accepted)
+
+    def _ut_tree(proto_name, tx, ty, rot_z, tscale, label):
+        # Linked-duplicate placement mirroring _sw_tree guards.
+        proto = bpy.data.objects.get(proto_name)
+        if proto is None or proto.type != "MESH":
+            return False
+        dup = proto.copy()
+        dup.name = f"US72TailsTerr_{label}"
+        col.objects.link(dup)
+        dup.hide_render = False
+        dup.hide_viewport = False
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        _ut_accepted.append((tx, ty))
+        _ut_trees[0] += 1
+        return True
+
+    def _place(table, prefix, min_samp, min_road):
+        placed = 0
+        for i, (sp, tx, ty, rot, sc) in enumerate(table):
+            if _ut_ok(tx, ty, min_samp, min_road) and _ut_tree(
+                    sp, tx, ty, rot, (sc, sc, sc * 1.08),
+                    f"{prefix}_{i:03d}"):
+                placed += 1
+        return placed
+
+    _W = (
+        ("gothic_oak",-356.1,-1655.0,0.0,2.8), ("common_2",-418.8,-1670.9,0.83,3.1), ("pine_2",-430.8,-1669.5,1.66,3.4),
+        ("common_3",-440.8,-1669.3,2.49,3.6), ("birch_1",-451.8,-1667.9,3.32,3.0), ("gothic_oak",-465.8,-1667.3,4.15,3.3),
+        ("common_2",-422.4,-1693.1,4.98,2.9), ("pine_2",-413.1,-1701.1,5.81,3.5), ("common_3",-402.4,-1709.2,0.3568,3.2),
+        ("birch_1",-388.9,-1714.8,1.1868,2.8), ("gothic_oak",-377.3,-1710.1,2.0168,3.1), ("common_2",-345.5,-1660.1,2.8468,3.4),
+        ("pine_2",-337.3,-1679.0,3.6768,3.6), ("common_3",-325.8,-1682.4,4.5068,3.0), ("birch_1",-304.8,-1687.0,5.3368,3.3),
+        ("gothic_oak",-301.1,-1712.7,6.1668,2.9), ("common_2",-283.5,-1692.5,0.7136,3.5), ("pine_2",-275.9,-1719.2,1.5436,3.2),
+        ("common_3",-258.8,-1698.8,2.3736,2.8), ("birch_1",-253.3,-1725.6,3.2036,3.1), ("gothic_oak",-234.9,-1706.1,4.0336,3.4),
+        ("common_2",-232.6,-1732.9,4.8636,3.6), ("pine_2",-213.8,-1712.5,5.6936,3.0), ("common_3",-209.7,-1744.6,0.2404,3.3),
+        ("birch_1",-189.7,-1720.9,1.0704,2.9), ("gothic_oak",-185.4,-1747.8,1.9004,3.5), ("common_2",-165.6,-1729.4,2.7304,3.2),
+        ("pine_2",-165.4,-1755.4,3.5604,2.8), ("common_3",-145.2,-1737.7,4.3904,3.1), ("birch_1",-141.3,-1765.2,5.2204,3.4),
+        ("gothic_oak",-131.6,-1769.4,6.0504,3.6), ("common_2",-120.1,-1775.6,0.5972,3.0), ("pine_2",-98.7,-1758.3,1.4272,3.3),
+        ("common_3",-102.6,-1788.7,2.2572,2.9), ("birch_1",-79.0,-1768.0,3.0872,3.5), ("gothic_oak",-81.0,-1802.1,3.9172,3.2),
+        ("common_2",-56.6,-1780.1,4.7472,2.8), ("pine_2",-132.5,-1744.5,5.5772,3.1), ("common_3",-130.0,-1712.0,0.124,3.4),
+        ("birch_1",-138.6,-1701.0,0.954,3.6), ("gothic_oak",-150.1,-1692.1,1.784,3.0), ("common_2",-175.6,-1727.5,2.614,3.3),
+        ("pine_2",-176.4,-1691.1,3.444,2.9), ("common_3",-199.1,-1719.1,4.274,3.5), ("birch_1",-200.7,-1692.3,5.104,3.2),
+        ("gothic_oak",-208.8,-1678.2,5.934,2.8), ("common_2",-236.6,-1682.2,0.4808,3.1), ("pine_2",-247.2,-1671.9,1.3108,3.4),
+        ("common_3",-260.7,-1675.3,2.1408,3.6), ("birch_1",-270.9,-1672.5,2.9708,3.0), ("gothic_oak",-282.0,-1666.9,3.8008,3.3),
+        ("common_2",-294.1,-1656.9,4.6308,2.9), ("pine_2",-316.4,-1705.2,5.4608,3.5), ("common_3",-319.9,-1660.6,0.0076,3.2),
+        ("birch_1",-331.9,-1659.3,0.8376,2.8), ("gothic_oak",-340.7,-1652.4,1.6676,3.1), ("common_2",-579.7,-1693.3,2.4976,3.4),
+        ("pine_2",-569.1,-1664.2,3.3276,3.6), ("common_3",-556.0,-1695.2,4.1576,3.0), ("birch_1",-544.1,-1664.2,4.9876,3.3),
+        ("gothic_oak",-533.9,-1706.1,5.8176,2.9), ("common_2",-521.8,-1664.2,0.3644,3.5), ("pine_2",-508.4,-1698.4,1.1944,3.2),
+        ("common_3",-496.8,-1664.6,2.0244,2.8), ("birch_1",-484.4,-1689.9,2.8544,3.1), ("gothic_oak",-473.8,-1701.2,3.6844,3.4),
+        ("common_2",-463.3,-1695.0,4.5144,3.6), ("pine_2",-451.0,-1690.9,5.3444,3.0), ("common_3",-437.5,-1698.9,6.1744,3.3),
+        ("birch_1",-481.0,-1666.7,0.7212,2.9), ("gothic_oak",-490.1,-1642.4,1.5512,3.5), ("common_2",-501.6,-1628.0,2.3812,3.2),
+        ("pine_2",-516.1,-1641.5,3.2112,2.8), ("common_3",-527.8,-1638.7,4.0412,3.1), ("birch_1",-540.9,-1631.9,4.8712,3.4),
+        ("gothic_oak",-553.1,-1626.1,5.7012,3.6), ("common_2",-562.8,-1641.3,0.248,3.0), ("pine_2",-574.0,-1684.5,1.078,3.3),
+        ("common_3",-588.8,-1637.8,1.908,2.9), ("birch_1",-52.5,-1747.6,2.738,3.5), ("gothic_oak",-67.0,-1748.1,3.568,3.2),
+        ("common_2",-76.0,-1743.8,4.398,2.8), ("pine_2",-85.6,-1736.0,5.228,3.1), ("common_3",-95.6,-1723.6,6.058,3.4),
+    )
+    _E_SPEC = (
+        ("gothic_oak",2890.0,-2960.0,0.4,3.0), ("common_3",2970.0,-3060.0,1.47,3.3), ("common_2",3010.0,-3140.0,2.54,3.6),
+        ("birch_1",2980.0,-2760.0,3.61,3.2), ("gothic_oak",2920.0,-2760.0,4.68,3.5), ("gothic_oak",3260.0,-2780.0,5.75,3.1),
+        ("common_3",3320.0,-2780.0,0.5368,3.4), ("common_2",3300.0,-3040.0,1.6068,3.0), ("birch_1",3280.0,-3100.0,2.6768,3.6),
+        ("gothic_oak",3360.0,-3020.0,3.7468,3.3),
+    )
+    _E_LINE = (
+        ("gothic_oak",3380.0,-2600.0,0.2,3.2), ("common_2",3400.9,-2607.3,1.17,3.5), ("pine_2",3421.8,-2614.5,2.14,3.6),
+        ("common_3",3442.7,-2621.8,3.11,3.3), ("birch_1",3463.6,-2629.1,4.08,3.4), ("gothic_oak",3484.5,-2636.4,5.05,3.2),
+        ("common_2",3505.5,-2643.6,6.02,3.5), ("pine_2",3526.4,-2650.9,0.7068,3.6), ("common_3",3547.3,-2658.2,1.6768,3.3),
+        ("birch_1",3568.2,-2665.5,2.6468,3.4), ("gothic_oak",3589.1,-2672.7,3.6168,3.2), ("common_2",3610.0,-2680.0,4.5868,3.5),
+        ("pine_2",3630.9,-2687.3,5.5568,3.6), ("common_3",3651.8,-2694.5,0.2436,3.3), ("birch_1",3714.5,-2716.4,1.2136,3.4),
+        ("gothic_oak",3735.5,-2723.6,2.1836,3.2), ("common_2",3756.4,-2730.9,3.1536,3.5), ("pine_2",3777.3,-2738.2,4.1236,3.6),
+        ("common_3",3798.2,-2745.5,5.0936,3.3), ("birch_1",3819.1,-2752.7,6.0636,3.4), ("gothic_oak",3840.0,-2760.0,0.7504,3.2),
+    )
+
+    _w_n = _place(_US72W, "W", -31.6, 8.0)
+    _e_n = _place(_US72E_SPEC, "ESpec", -31.6, 12.0)
+    _l_n = _place(_US72E_LINE, "ELine", -31.6, 12.0)
+    return {"us72w_wall_trees": _w_n,
+            "us72e_specimen_trees": _e_n,
+            "us72e_treeline_trees": _l_n,
+            "us72tails_terrain_trees": _ut_trees[0]}
+
+
+# --- end US-72 tails vegetation ---
+
+
+def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
+    """US-72 west/east tail ROAD markings (SV panos W legacy (-310.6,-1678.7)
+    C9WNR4D9BbB1sdZfJVYAuw / E (3097.1,-2921.5) m7nUhIRdOkm62TIfAOjyUg;
+    audit_renders/sv_us72w_yaw* + sv_us72e_yaw*). Roads only — terrain,
+    vegetation, buildings, signs and props are parallel stages' lanes.
+    NOT wired into scripts/build_in_blender.py yet (Phase-1 code-only).
+
+    Baseline (python-measured vs data/rogersville_osm.json + stage-1 code):
+    - W: both carriageways are OSM trunk. North chain west->east
+      1540106924 (tier2, stage width 12) -> bridge 562517740 (bridge=True,
+      deck+parapets) -> 1540106921 (tier1, 17) -> 1543251863 (tier1, 17);
+      south chain 1540106923 (tier2, 12) -> bridge 562517744 ->
+      1540106919 (tier1, 17). Centres ~22 m apart (5 m grass median between
+      17 m ribbons). Stage-1's is_trunk branch paints asphalt_white_edge
+      shoulders on every non-bridge carriageway piece, so the white OUTER
+      edge exists; for DIVIDED_US72_W it now paints asphalt_plain centre
+      (was asphalt_double_yellow — SV per carriageway shows no centre
+      double-yellow), and this stage adds the solid YELLOW median edge
+      (inner shoulder is white) plus the dashed-white lane divider at
+      centre offset 0. Guardrail: us72_hero has
+      none (frontage buildings only); SWWest's south-shoulder runs sit
+      280+ m east of the W pano station on way 1540106919 (outside the
+      +/-250 m window below); bridge decks carry concrete parapets.
+      So the genuine gaps in-window are: outer guardrails on non-bridge
+      pieces both sides, and the yellow median edge line.
+    - E: US-72 way 7778466 (trunk, tier1, 17 m) already gets double-yellow
+      centre + white edges from stage 1. The south side road is Comer St
+      7779309 (residential, tier1, 7.2 m): stage-1 tier1 ribbon is
+      asphalt_plain (no centreline, no white fog edges) with
+      sidewalk/curb strips, so Comer's SV double-yellow and white edges
+      are absent — per brief this stage adds only the stop bar + white
+      edge lines for the first 60 m south of the junction (3098.3,-2910.7,
+      shared US-72/Comer/Civitan vertex); the missing double-yellow is
+      flagged in the return report, not duplicated here. Curb returns:
+      Comer's tier1 curb strips taper at its junction endpoint, so
+      concrete returns exist on the Comer corners only; the US-72-side
+      corners have no curb (trunk ribbon is curb-free) — skipped per brief.
+
+    Added (additive only): W outer guardrails (rail boxes + posts every
+    4 m, galvanized steel) on both carriageways for arc stations
+    pano +/-250 m, skipping bridge-tagged pieces (parapets exist) and
+    using per-piece stage widths for offsets (tier1 9.5 m, tier2 7.0 m
+    from centreline); W solid-yellow median edge at hw-0.35 and dashed-white
+    centre divider (6 m paint / 9 m gap along chain arc length) on the same
+    non-bridge pieces; E Comer stop bar (northbound lane, 11 m south of
+    the junction vertex, clear of the 9.3 m US-72 paved edge) + white
+    edge lines at +/-3.25 m for stations 11..60 m south. Paint follows
+    the stage-1 ribbon per segment (SWWest _paint_z pattern: BVH raycast
+    down at each box centre, bottom = hit+0.015, fallback sampler+0.42);
+    guardrail z follows SWWest (rail bottom sampler+0.42, posts from
+    sampler). Idempotent: US72TailsRoads_* objects removed and rebuilt.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("US72TailsRoads_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+
+    def _box_rot2(cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+
+    # Per-segment ribbon following (SWWest _paint_z pattern).
+    _ribbon_bvhs = []
+    try:
+        from mathutils import Vector as _Vec
+        from mathutils.bvhtree import BVHTree as _BVH
+        _dg = bpy.context.evaluated_depsgraph_get()
+        for _rn in ("Roads_Tier1_Core", "Roads_Tier2_Batch_0",
+                    "Roads_Tier2_Batch_1", "Roads_Tier2_Batch_2",
+                    "Roads_Tier2_Batch_3"):
+            _ro = bpy.data.objects.get(_rn)
+            if _ro is None or _ro.type != "MESH":
+                continue
+            try:
+                _rb = _BVH.FromObject(_ro, _dg)
+            except Exception:
+                _rb = _BVH.FromMesh(_ro.evaluated_get(_dg).to_mesh())
+            _ribbon_bvhs.append((_ro, _rb))
+    except Exception:
+        _ribbon_bvhs = []
+
+    def _paint_z(px, py):
+        if _ribbon_bvhs:
+            _ztop = sampler.sample(px, py) + 15.0
+            _best = None
+            for _ro, _rb in _ribbon_bvhs:
+                _inv = _ro.matrix_world.inverted()
+                _loc, _n, _i, _d = _rb.ray_cast(
+                    _inv @ _Vec((px, py, _ztop)),
+                    (_inv.to_3x3() @ _Vec((0.0, 0.0, -1.0))).normalized(), 60.0)
+                if _loc is not None:
+                    _wz = (_ro.matrix_world @ _loc).z
+                    if _best is None or _wz > _best:
+                        _best = _wz
+            if _best is not None:
+                return _best + 0.015
+        return sampler.sample(px, py) + 0.42
+
+    M_YELLOW = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_US72Tails_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
+    M_WHITE = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_US72Tails_LineWhite", (0.90, 0.90, 0.88, 1.0), 0.55))
+    M_STEEL = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_US72Tails_GalvSteel", (0.52, 0.54, 0.55, 1.0), 0.45, metallic=0.7))
+
+    _counts = {"rail_segs": 0, "rail_posts": 0, "median_segs": 0,
+               "divider_segs": 0, "edge_segs": 0, "stop_bars": 0}
+    rail_runs = 0
+
+    by_id = {int(r["id"]): r for r in osm["roads"]}
+
+    def _pts(wid):
+        r = by_id.get(wid)
+        if r is None:
+            return None
+        return [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+
+    def _stage_width(r, pts):
+        tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), pts)
+        if (r.get("highway") or "").lower() in ("trunk", "trunk_link", "motorway") and tier == "tier1":
+            return 17.0
+        return road_width_for_highway(r.get("highway", ""), tier)
+
+    def _chain(specs):
+        """specs: [(way_id, reversed)] west->east. Returns (segs, total) with
+        segs = [(a, b, bridge, width)] and joints re-oriented by proximity."""
+        segs, prev_end = [], None
+        for wid, rev in specs:
+            r = by_id.get(wid)
+            pts = _pts(wid)
+            if r is None or pts is None or len(pts) < 2:
+                return None, 0.0
+            if rev:
+                pts = list(reversed(pts))
+            if prev_end is not None and math.hypot(prev_end[0] - pts[-1][0],
+                                                  prev_end[1] - pts[-1][1]) < math.hypot(prev_end[0] - pts[0][0], prev_end[1] - pts[0][1]):
+                pts = list(reversed(pts))
+            w = _stage_width(r, pts)
+            br = bool(r.get("bridge"))
+            for a, b in zip(pts, pts[1:]):
+                if math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9:
+                    segs.append((a, b, br, w))
+            prev_end = pts[-1]
+        total = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b, _, _ in segs)
+        return segs, total
+
+    def _at(segs, s):
+        """(point, dir, bridge, width) at arc-length s along segs."""
+        acc = 0.0
+        for a, b, br, w in segs:
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            if acc + seg >= s and seg > 1e-9:
+                t = (s - acc) / seg
+                return ((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t),
+                        ((b[0] - a[0]) / seg, (b[1] - a[1]) / seg), br, w)
+            acc += seg
+        a, b, br, w = segs[-1]
+        seg = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        return b, ((b[0] - a[0]) / seg, (b[1] - a[1]) / seg), br, w
+
+    def _nearest_s(segs, pt):
+        best_d, best_s, acc = 1e18, 0.0, 0.0
+        for a, b, _, _ in segs:
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            l2 = dx * dx + dy * dy or 1e-9
+            t = max(0.0, min(1.0, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / l2))
+            q = (a[0] + dx * t, a[1] + dy * t)
+            d = math.hypot(pt[0] - q[0], pt[1] - q[1])
+            if d < best_d:
+                best_d, best_s = d, acc + t * seg
+            acc += seg
+        return best_s
+
+    # --- W: both carriageway chains, pano -310.6,-1678.7 ---
+    pano_w = (-310.6, -1678.7)
+    chains = []
+    for _specs in (
+        [(1540106924, True), (562517740, True), (1540106921, True), (1543251863, True)],
+        [(1540106923, False), (562517744, False), (1540106919, False)],
+    ):
+        _segs, _total = _chain(_specs)
+        if _segs:
+            chains.append((_segs, _total))
+    for ci, (segs, total) in enumerate(chains):
+        other = chains[1 - ci][0] if len(chains) > 1 else None
+        s_p = _nearest_s(segs, pano_w)
+        (pp, (udx, udy), _, _) = _at(segs, s_p)
+        # Outer side = perpendicular pointing away from the other carriageway.
+        opx, opy = -udy, udx
+        if other is not None:
+            (qx, qy), _, _, _ = _at(other, _nearest_s(other, pp))
+            if opx * (pp[0] - qx) + opy * (pp[1] - qy) < 0:
+                opx, opy = -opx, -opy
+        w0, w1 = max(0.0, s_p - 250.0), min(total, s_p + 250.0)
+
+        def _stations(step):
+            out = [w0]
+            s = w0 + step
+            while s < w1 - 1e-9:
+                out.append(s)
+                s += step
+            out.append(w1)
+            return out
+
+        in_run = False
+        st8 = _stations(8.0)
+        for sa, sb in zip(st8, st8[1:]):
+            sm = (sa + sb) / 2
+            (mp, (dx, dy), m_bridge, m_w) = _at(segs, sm)
+            if m_bridge:
+                in_run = False
+                continue
+            seg = sb - sa
+            if seg < 1e-6:
+                continue
+            px, py = -dy, dx
+            if px * opx + py * opy < 0:
+                px, py = -px, -py
+            ang = math.atan2(dy, dx)
+            # Outer guardrail: rail box + counted in runs.
+            off = m_w / 2 + 0.8 + 0.2
+            gx, gy = mp[0] + px * off, mp[1] + py * off
+            _box_rot2(gx, gy, sampler.sample(gx, gy) + 0.42, seg + 0.3, 0.08,
+                      0.25, ang, "trim_roads", "asphalt_plain", M_STEEL)
+            _counts["rail_segs"] += 1
+            if not in_run:
+                rail_runs += 1
+                in_run = True
+            # Solid-yellow median edge (opposite side, hw-0.35).
+            mx, my = mp[0] - px * (m_w / 2 - 0.35), mp[1] - py * (m_w / 2 - 0.35)
+            _box_rot2(mx, my, _paint_z(mx, my), seg + 0.25, 0.18, 0.05,
+                      ang, "trim_roads", "asphalt_plain", M_YELLOW)
+            _counts["median_segs"] += 1
+        # Posts every 4 m on the same non-bridge window.
+        for s in _stations(4.0):
+            (pp2, (dx2, dy2), p_bridge, p_w) = _at(segs, s)
+            if p_bridge:
+                continue
+            px, py = -dy2, dx2
+            if px * opx + py * opy < 0:
+                px, py = -px, -py
+            off = p_w / 2 + 0.8 + 0.2
+            gx, gy = pp2[0] + px * off, pp2[1] + py * off
+            _box_rot2(gx, gy, sampler.sample(gx, gy), 0.12, 0.12, 0.7,
+                      math.atan2(dy2, dx2), "trim_roads", "asphalt_plain", M_STEEL)
+            _counts["rail_posts"] += 1
+        # Dashed-white centre lane divider (6 m paint / 9 m gap, SV yaw270)
+        # at offset 0 on the same non-bridge pieces/window: stage-1 now paints
+        # DIVIDED_US72_W carriageways asphalt_plain (no centre double-yellow),
+        # so per carriageway this reads yellow-median / dashed-white / white-edge.
+        _dacc = 0.0
+        for _da, _db, _dbridge, _dw in segs:
+            _dlen = math.hypot(_db[0] - _da[0], _db[1] - _da[1])
+            _ds0, _ds1 = _dacc, _dacc + _dlen
+            _dacc = _ds1
+            if _dbridge or _dlen < 1e-9:
+                continue
+            _dk0 = math.floor((max(_ds0, w0) - 6.0) / 15.0)
+            _dk1 = math.floor(min(_ds1, w1) / 15.0) + 1
+            for _dk in range(_dk0, _dk1 + 1):
+                _lo, _hi = max(_ds0, w0, _dk * 15.0), min(_ds1, w1, _dk * 15.0 + 6.0)
+                if _hi - _lo <= 0.5:
+                    continue
+                _tm = ((_lo - _ds0) + (_hi - _ds0)) / (2.0 * _dlen)
+                _cx, _cy = _da[0] + (_db[0] - _da[0]) * _tm, _da[1] + (_db[1] - _da[1]) * _tm
+                _box_rot2(_cx, _cy, _paint_z(_cx, _cy), _hi - _lo, 0.15, 0.05,
+                          math.atan2(_db[1] - _da[1], _db[0] - _da[0]),
+                          "trim_roads", "asphalt_plain", M_WHITE)
+                _counts["divider_segs"] += 1
+
+    # --- E: Comer St south arm (7779309), junction vertex (3098.3,-2910.7) ---
+    comer_pts = _pts(7779309) or []
+    if len(comer_pts) >= 2:
+        comer = list(reversed(comer_pts))  # station 0 = US-72 junction, heading south
+        segs_e = [(a, b, False, 7.2) for a, b in zip(comer, comer[1:])]
+
+        def _run_stations(s0, s1, step):
+            out = [s0]
+            s = s0 + step
+            while s < s1 - 1e-9:
+                out.append(s)
+                s += step
+            out.append(s1)
+            return out
+
+        st_e = _run_stations(11.0, 60.0, 8.0)
+        for sa, sb in zip(st_e, st_e[1:]):
+            (mp, (dx, dy), _, _) = _at(segs_e, (sa + sb) / 2)
+            seg = sb - sa
+            if seg < 1e-6:
+                continue
+            px, py = -dy, dx
+            ang = math.atan2(dy, dx)
+            for sgn in (-1.0, 1.0):
+                cx, cy = mp[0] + px * sgn * 3.25, mp[1] + py * sgn * 3.25
+                _box_rot2(cx, cy, _paint_z(cx, cy), seg + 0.25, 0.15, 0.05,
+                          ang, "trim_roads", "asphalt_plain", M_WHITE)
+                _counts["edge_segs"] += 1
+        # Stop bar across the northbound (east) lane, 11 m south of junction.
+        (sp, (sdx, sdy), _, _) = _at(segs_e, 11.0)
+        epx, epy = -sdy, sdx  # heading south -> perp points east (northbound lane side)
+        if epx < 0:
+            epx, epy = -epx, -epy
+        bx, by = sp[0] + epx * 1.8, sp[1] + epy * 1.8
+        _box_rot2(bx, by, _paint_z(bx, by), 3.2, 0.5, 0.05,
+                  math.atan2(sdy, sdx) + math.pi / 2,
+                  "trim_roads", "asphalt_plain", M_WHITE)
+        _counts["stop_bars"] += 1
+
+    if detail.verts:
+        mesh_buffer_to_object("US72TailsRoads_Details", detail, materials, col)
+    return {"us72tails_w_guardrail_runs": rail_runs,
+            "us72tails_w_guardrail_segments": _counts["rail_segs"],
+            "us72tails_w_guardrail_posts": _counts["rail_posts"],
+            "us72tails_w_median_segments": _counts["median_segs"],
+            "us72tails_w_divider_segments": _counts["divider_segs"],
+            "us72tails_e_edge_segments": _counts["edge_segs"],
+            "us72tails_e_stop_bars": _counts["stop_bars"]}
+
+
+# --- US-72 tails props (west/east junction panos; buildings overlays + signs) ---
+def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
+    """US-72 E/W tail props (SV panos E (3097.1,-2921.5) / W (-310.6,-1678.7),
+    audit_renders/sv_us72e_yaw* + sv_us72w_yaw*): E cemetery NW + brick church
+    NE, W brown bridge sign + orange diamond. BUILDINGS overlays + PROPS/signs
+    only — no road paint/guardrail (US72TailsRoads), no trees/shrubs
+    (US72TailsTerrain). Idempotent via US72TailsProps_.
+    NOTE: not wired into scripts/build_in_blender.py (Phase-1 code-only).
+
+    OSM recon (latlon_to_meters + _footprint_box_params, python-verified):
+    E pano sits on Comer St 7779309 seg5 at the US-72 (7778466 seg34) x
+    Civitan (7778948) junction vertex (3098,-2911). Church 642670833
+    (First Cumberland Presbyterian, kind=church, levels=1, Tier 1):
+    c(3168.5,-2868.0) 44.2x77.6 ang-102.3deg, 89 m at bearing 53deg (NE).
+    Local +x face (normal (-0.21,-0.98)) is the US-72 south face, edge
+    (3125.9,-2881.3)->(3201.8,-2897.8); local -y face is the west face.
+    Tier-1 baseline: brick_tan wall 4.8 m, pitched roof, brick tower +
+    white cone steeple at local (sx*0.32,-sy/2) -> (3127.6,-2873.8).
+    build_stage_downtown_props' Civitan loop ALREADY adds: brown gable
+    roof overlay (4.55+3.0), white steeple envelope (2.3 sq x 10.5 m +
+    cone) at that same spot, round cross window, shrub row, twin-post
+    textured church signboard (3188,-2901.5), ~64 flat cemetery stones
+    (x3043-3087, y-2896..-2864), textured brown cemetery sign
+    (3053,-2901), north-arm stop sign (3092,-2899, red face north).
+    Those verified-correct items are NOT duplicated here. Genuine gaps
+    added below: (1) brick-RED wall panels (Tier-1 brick_tan != SV red
+    brick south/west faces) + tapered white steeple envelope + cross
+    finial over the tower spot; (2) rounded-top cemetery stones
+    extending the parcel west (x3014-3034, between Ezell St 7781304 at
+    x~3002 and the existing patch) and north (y-2860..-2838) of the
+    existing patch — no cemetery landuse polygon exists in the OSM
+    extract (parks = 3 named parks only), so bounds derive from the
+    junction roads: NW quadrant, >13 m north of the US-72 centreline
+    (y-at-x interpolated from way 7778466), west of Civitan, east of
+    Ezell, building-bbox guarded; (3) SOUTH-arm stop sign (Comer St
+    east verge, station 26 m south of the junction, 7.5 m east offset):
+    SV yaw180 shows its pale BACK to the pano (north side), so the red
+    face points south to northbound Comer traffic — consistent with
+    the roads stage's northbound stop bar at station 11 m. (The brief
+    said "facing north"; SV evidence says red-south, back-north.)
+    (4) W brown bridge-name sign (parody generic: brown board + white
+    illegible bars, NO real-name text) and orange diamond at the W
+    ramp diverge — placements derived below from pano bearings snapped
+    to OSM carriageway ways.
+
+    Low flat building behind the church (SV yaw90, behind the signboard):
+    candidates 642670834 c(3208.3,-2832.7) 13.2x8.3 and 642670835
+    c(3220.8,-2834.2) 7.0x6.0, both Tier-1 kind=yes pitched — or the
+    grey annex inside church polygon 642670833's east tail (satellite).
+    Identity uncertain at 140 m+ and the pitched massing reads flat at
+    that distance, so no overlay (flagged risk). South-road houses
+    (SV yaw180, set back both sides): 642670938 c(3073.7,-2967.9)
+    25.6x10.3 W side, 642670964 c(3124.3,-2987.7) 26.4x12.2 E side,
+    642670934/935 farther south — all Tier-1 kind=yes pitched
+    (window_residential + roof_shingle), acceptable vs SV single-story
+    ranches; overlay guard (retail/commercial/industrial/roof only)
+    does not fire. Pink-flowering cemetery tree + church shrubs are
+    the terrain lane — not built here.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    _tp_stone = _make_solid_material("Mat_US72Tails_StoneGrey", (0.76, 0.75, 0.71, 1.0), 0.9)
+    _tp_brick = _make_solid_material("Mat_US72Tails_BrickRed", (0.40, 0.155, 0.10, 1.0), 0.85)
+    _tp_white = _make_solid_material("Mat_US72Tails_SteepleWhite", (0.92, 0.92, 0.90, 1.0), 0.8)
+    _tp_post = _make_solid_material("Mat_US72Tails_PostGrey", (0.34, 0.35, 0.37, 1.0), 0.5, metallic=0.5)
+    _tp_red = _make_solid_material("Mat_US72Tails_StopRed", (0.60, 0.055, 0.045, 1.0), 0.55)
+    _tp_brown = _make_solid_material("Mat_US72Tails_BridgeBrown", (0.30, 0.17, 0.085, 1.0), 0.7)
+    _tp_bar = _make_solid_material("Mat_US72Tails_BarWhite", (0.87, 0.86, 0.81, 1.0), 0.65)
+    _tp_orange = _make_solid_material("Mat_US72Tails_DiamondOrange", (0.83, 0.36, 0.05, 1.0), 0.6)
+    M_TP_STONE = len(materials); materials.append(_tp_stone)
+    M_TP_BRICK = len(materials); materials.append(_tp_brick)
+    M_TP_WHITE = len(materials); materials.append(_tp_white)
+    M_TP_POST = len(materials); materials.append(_tp_post)
+    M_TP_RED = len(materials); materials.append(_tp_red)
+    M_TP_BROWN = len(materials); materials.append(_tp_brown)
+    M_TP_BAR = len(materials); materials.append(_tp_bar)
+    M_TP_ORANGE = len(materials); materials.append(_tp_orange)
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("US72TailsProps_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    detail = MeshBuffer()
+    _tp_n = [0]
+
+    def _tp_box(cx, cy, cz, sx, sy, sz, rot_z, mat_idx, tile="asphalt_plain"):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, "trim_roads", tile, mat_idx)
+        _append_transformed(detail, tmp, (cx, cy, cz), rot_z)
+        _tp_n[0] += 1
+
+    def _prism_xz(cx, cy, cz, outline, half_t, rot_z, ccw, mat_a, mat_b, mat_side):
+        """Extruded XZ-outline prism (A ring at +y, B ring at -y). `ccw` =
+        outline is CCW in the XZ plane. Face/side winding derived per ring."""
+        ca, sa = math.cos(rot_z), math.sin(rot_z)
+        base = len(detail.verts)
+        for sgn_y in (1.0, -1.0):  # A (+y) ring, then B (-y) ring
+            for (ox, oz) in outline:
+                detail.verts.append((cx + ox * ca - sgn_y * half_t * sa,
+                                     cy + ox * sa + sgn_y * half_t * ca, cz + oz))
+        k = len(outline)
+        ia = list(range(base, base + k))
+        ib = list(range(base + k, base + 2 * k))
+        detail.faces.append(tuple(reversed(ia)) if ccw else tuple(ia))
+        detail.uvs.append([(0.0, 0.0)] * k); detail.mat_indices.append(mat_a)
+        detail.faces.append(tuple(ib) if ccw else tuple(reversed(ib)))
+        detail.uvs.append([(0.0, 0.0)] * k); detail.mat_indices.append(mat_b)
+        for i in range(k):
+            j = (i + 1) % k
+            quad = (ib[i], ia[i], ia[j], ib[j]) if ccw else (ia[i], ib[i], ib[j], ia[j])
+            detail.faces.append(quad)
+            detail.uvs.append([(0.0, 0.0)] * 4); detail.mat_indices.append(mat_side)
+        _tp_n[0] += 1
+
+    def _way_pts(wid):
+        for r in osm["roads"]:
+            if int(r.get("id", -1)) == wid:
+                return [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+        return []
+
+    def _bldg_pts(bid):
+        for b in osm["buildings"]:
+            if int(b.get("id", -1)) == bid:
+                return [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
+        return []
+
+    def _loc(cx, cy, ang, lx, ly):
+        return (cx + lx * math.cos(ang) - ly * math.sin(ang),
+                cy + lx * math.sin(ang) + ly * math.cos(ang))
+
+    def _at_arc(pts, s_want):
+        acc = 0.0
+        for a, b in zip(pts, pts[1:]):
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            if acc + seg >= s_want and seg > 1e-9:
+                t = (s_want - acc) / seg
+                return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
+                        math.atan2(b[1] - a[1], b[0] - a[0]))
+            acc += seg
+        return None
+
+    def _closest_on_way(pts, px, py):
+        best = None
+        for a, b in zip(pts, pts[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            l2 = dx * dx + dy * dy
+            t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / l2))
+            qx, qy = a[0] + dx * t, a[1] + dy * t
+            d = math.hypot(px - qx, py - qy)
+            if best is None or d < best[0]:
+                best = (d, qx, qy, math.atan2(dy, dx))
+        return best
+
+    # --- Cemetery extension: rounded-top stones west + north of the
+    # existing Downtown_CV patch. West rows ride 13 m north of the
+    # US-72 centreline (y-at-x from way 7778466); north rows continue
+    # the existing patch's column x-range. ~60 placed after skips. ---
+    _e72 = _way_pts(7778466)
+
+    def _y_at_x(x_want):
+        for a, b in zip(_e72, _e72[1:]):
+            if min(a[0], b[0]) <= x_want <= max(a[0], b[0]) and abs(b[0] - a[0]) > 1e-9:
+                t = (x_want - a[0]) / (b[0] - a[0])
+                return a[1] + t * (b[1] - a[1])
+        _cb = _closest_on_way(_e72, x_want, -2890.0)
+        return _cb[2] if _cb else -2890.0
+
+    _bb = []
+    for _b in osm["buildings"]:
+        _bp = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        if _bp:
+            _xs = [p[0] for p in _bp]; _ys = [p[1] for p in _bp]
+            if max(_xs) > 2980.0 and min(_xs) < 3120.0 and max(_ys) > -2980.0 and min(_ys) < -2780.0:
+                _bb.append((min(_xs) - 2.0, max(_xs) + 2.0, min(_ys) - 2.0, max(_ys) + 2.0))
+
+    _stones = _stone_skips = 0
+
+    def _stone(sx_, sy_, hs_, rot_):
+        nonlocal _stones, _stone_skips
+        if any(bx0 <= sx_ <= bx1 and by0 <= sy_ <= by1 for bx0, bx1, by0, by1 in _bb):
+            _stone_skips += 1
+            return
+        _w2 = 0.25
+        _out = [(-_w2, 0.0), (-_w2, hs_)]
+        for _ad in (135.0, 90.0, 45.0):
+            _ar = math.radians(_ad)
+            _out.append((_w2 * math.cos(_ar), hs_ + _w2 * math.sin(_ar)))
+        _out.extend([(_w2, hs_), (_w2, 0.0)])  # CW in XZ: A(+y)=back, B(-y)=front
+        _prism_xz(sx_, sy_, sampler.sample(sx_, sy_) - 0.05, _out, 0.06, rot_,
+                  False, M_TP_STONE, M_TP_STONE, M_TP_STONE)
+        _stones += 1
+
+    for _r in range(10):  # west strip, x3014..3034 (Ezell .. existing patch)
+        for _c, _x0 in enumerate((3014.0, 3020.5, 3027.0, 3033.5)):
+            if (_r * 7 + _c * 3) % 4 == 0:
+                _stone_skips += 1
+                continue
+            _sx1 = _x0 + ((_r * 37 + _c * 11) % 10 - 5) * 0.4
+            _sy1 = (_y_at_x(_x0) + 13.0 + _r * 3.2
+                    + ((_r * 29 + _c * 17) % 10 - 5) * 0.25)
+            _stone(_sx1, _sy1, 0.52 + ((_r * 41 + _c * 19) % 10) * 0.018,
+                   -0.31 + ((_r * 53 + _c * 23) % 12 - 6) * 0.017)
+    for _r in range(8):  # north block, y-2860..-2838 (existing patch north edge -2864)
+        for _c, _x0 in enumerate((3044.0, 3050.3, 3056.6, 3062.9, 3069.2)):
+            if (_r * 7 + _c * 3) % 4 == 0:
+                _stone_skips += 1
+                continue
+            _sx2 = _x0 + ((_r * 37 + _c * 11) % 10 - 5) * 0.4
+            _sy2 = (-2860.0 + _r * 3.2
+                    + ((_r * 29 + _c * 17) % 10 - 5) * 0.25)
+            _stone(_sx2, _sy2, 0.52 + ((_r * 41 + _c * 19) % 10) * 0.018,
+                   -0.31 + ((_r * 53 + _c * 23) % 12 - 6) * 0.017)
+
+    # --- Church 642670833: brick-red south (+x local) and west (-y local)
+    # wall panels over the Tier-1 brick_tan box (0.12 thick, inner face
+    # +0.02 out; south panel top 4.7 clears the Downtown cross-window
+    # rim bottom at 4.8) + tapered white steeple envelope at the Tier-1
+    # tower spot (2.9->2.6 frustum over the Downtown 2.3 tower, pyramid
+    # cap, tiny cross finial). ---
+    _church_parts = _steeple_parts = 0
+    _cpts = _bldg_pts(642670833)
+    if _cpts:
+        _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
+        _cz0 = sampler.sample(_ccx, _ccy) - 0.15
+        _n0 = _tp_n[0]
+        _psx, _psy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.08, 0.0)
+        _tp_box(_psx, _psy, _cz0, 0.12, _csy - 0.24, 4.7, _cang, M_TP_BRICK, "brick_red")
+        _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
+        _tp_box(_pwx, _pwy, _cz0, _csx - 0.24, 0.12, 4.55, _cang, M_TP_BRICK, "brick_red")
+        _church_parts = _tp_n[0] - _n0
+        _n0 = _tp_n[0]
+        _twx, _twy = _loc(_ccx, _ccy, _cang, _csx * 0.32, -_csy / 2)
+        _tz0 = sampler.sample(_twx, _twy) - 0.15
+        _ca, _sa = math.cos(_cang), math.sin(_cang)
+        _hb, _ht, _hh = 1.45, 1.30, 10.9
+        _fv = []
+        for _lx, _ly in ((-_hb, -_hb), (_hb, -_hb), (_hb, _hb), (-_hb, _hb),
+                         (-_ht, -_ht), (_ht, -_ht), (_ht, _ht), (-_ht, _ht)):
+            _fv.append((_twx + _lx * _ca - _ly * _sa, _twy + _lx * _sa + _ly * _ca, 0.0))
+        for _i, _v in enumerate(_fv):
+            _v2 = _v
+            detail.verts.append((_v2[0], _v2[1], _tz0 + (0.0 if _i < 4 else _hh)))
+        _fb = len(detail.verts) - 8
+        for _f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5),
+                   (2, 3, 7, 6), (3, 0, 4, 7)):
+            detail.faces.append(tuple(_fb + i for i in _f))
+            detail.uvs.append([(0.0, 0.0)] * len(_f)); detail.mat_indices.append(M_TP_WHITE)
+        _pb = len(detail.verts)
+        _ph = 1.5
+        for _lx, _ly in ((-_ph, -_ph), (_ph, -_ph), (_ph, _ph), (-_ph, _ph)):
+            detail.verts.append((_twx + _lx * _ca - _ly * _sa,
+                                 _twy + _lx * _sa + _ly * _ca, _tz0 + _hh))
+        detail.verts.append((_twx, _twy, _tz0 + _hh + 3.6))
+        for _f in ((_pb + 3, _pb + 2, _pb + 1, _pb),
+                   (_pb, _pb + 1, _pb + 4), (_pb + 1, _pb + 2, _pb + 4),
+                   (_pb + 2, _pb + 3, _pb + 4), (_pb + 3, _pb, _pb + 4)):
+            detail.faces.append(tuple(_f))
+            detail.uvs.append([(0.0, 0.0)] * len(_f)); detail.mat_indices.append(M_TP_WHITE)
+        _tp_n[0] += 2
+        _apex_z = _tz0 + _hh + 3.6
+        _tp_box(_twx, _twy, _apex_z - 0.12, 0.07, 0.07, 0.95, _cang, M_TP_WHITE)
+        _tp_box(_twx, _twy, _apex_z + 0.48, 0.55, 0.07, 0.07, _cang, M_TP_WHITE)
+        _steeple_parts = _tp_n[0] - _n0
+
+    # --- South-arm stop sign: Comer St 7779309 reversed (station 0 =
+    # junction heading south, roads-stage pattern), station 26 m,
+    # east verge +7.5 m. Red face south (-y), grey back north (+y)
+    # per SV yaw180 (see docstring). Octagon r0.42, white bar skipped. ---
+    _stop_parts = 0
+    _comer = list(reversed(_way_pts(7779309)))
+    if len(_comer) >= 2:
+        _sp = _at_arc(_comer, 26.0)
+        if _sp is not None:
+            _sx3, _sy3, _sh3 = _sp
+            _epx, _epy = -math.sin(_sh3), math.cos(_sh3)  # east of southbound heading
+            if _epx < 0:
+                _epx, _epy = -_epx, -_epy
+            _gx3, _gy3 = _sx3 + _epx * 7.5, _sy3 + _epy * 7.5
+            _ggz3 = sampler.sample(_gx3, _gy3) - 0.05
+            _n0 = _tp_n[0]
+            _tp_box(_gx3, _gy3, _ggz3, 0.09, 0.09, 2.7, 0.0, M_TP_POST)
+            _oct = [(0.42 * math.cos(math.radians(22.5 + 45 * _k)),
+                     0.42 * math.sin(math.radians(22.5 + 45 * _k))) for _k in range(8)]
+            _prism_xz(_gx3, _gy3, _ggz3 + 2.15, _oct, 0.03, 0.0, True,
+                      M_TP_POST, M_TP_RED, M_TP_POST)  # A(+y)=grey back, B(-y)=red face
+            _stop_parts = _tp_n[0] - _n0
+
+    # --- W brown bridge sign: pano + 24 m at bearing 318deg (SV yaw270
+    # right edge, board cropped; ~22 m by apparent size), snapped to
+    # 11 m north of the north carriageway way 1540106921 (grass verge
+    # east of the bridge merge). Parody generic brown board + white
+    # illegible bars, face toward the pano. ---
+    _bridge_parts = 0
+    _pano_w = (-310.6, -1678.7)
+    _brg = math.radians(318.0)
+    _bx0 = _pano_w[0] + 24.0 * math.sin(_brg)
+    _by0 = _pano_w[1] + 24.0 * math.cos(_brg)
+    _bway = _way_pts(1540106921)
+    _bsx, _bsy = _bx0, _by0
+    if len(_bway) >= 2:
+        _bc = _closest_on_way(_bway, _bx0, _by0)
+        if _bc is not None:
+            _bh = _bc[3]
+            _npx, _npy = -math.sin(_bh), math.cos(_bh)
+            if _npy < 0:
+                _npx, _npy = -_npx, -_npy
+            _bsx, _bsy = _bc[1] + _npx * 11.0, _bc[2] + _npy * 11.0
+    _bgz = sampler.sample(_bsx, _bsy) - 0.05
+    _bnl = math.hypot(_pano_w[0] - _bsx, _pano_w[1] - _bsy) or 1.0
+    _bnx, _bny = (_pano_w[0] - _bsx) / _bnl, (_pano_w[1] - _bsy) / _bnl
+    _bwx, _bwy = -_bny, _bnx
+    _brot = math.atan2(_bwy, _bwx)
+    _n0 = _tp_n[0]
+    for _sgn in (1.0, -1.0):
+        _tp_box(_bsx + _bwx * 1.35 * _sgn, _bsy + _bwy * 1.35 * _sgn, _bgz,
+                0.09, 0.09, 2.4, 0.0, M_TP_POST)
+    _tp_box(_bsx, _bsy, _bgz + 1.85, 3.4, 0.08, 0.95, _brot, M_TP_BROWN)
+    _tp_box(_bsx + _bnx * 0.065, _bsy + _bny * 0.065, _bgz + 2.10,
+            2.3, 0.03, 0.13, _brot, M_TP_BAR)
+    _tp_box(_bsx + _bnx * 0.065, _bsy + _bny * 0.065, _bgz + 2.48,
+            1.9, 0.03, 0.13, _brot, M_TP_BAR)
+    _bridge_parts = _tp_n[0] - _n0
+
+    # --- W orange diamond: pano + 70 m at bearing 135deg (SV yaw90
+    # right edge, ~62 m by apparent size), snapped to 10 m south of
+    # the eastbound (southern) carriageway way 1540106919 south verge,
+    # face toward the pano. Rotated-square thin prism (half-diag 0.63)
+    # on a post. ---
+    _diamond_parts = 0
+    _dsx, _dsy = 0.0, 0.0
+    _dway = _way_pts(1540106919)
+    if len(_dway) >= 2:
+        _dbrg = math.radians(135.0)
+        _dbx = _pano_w[0] + 70.0 * math.sin(_dbrg)
+        _dby = _pano_w[1] + 70.0 * math.cos(_dbrg)
+        _dc2 = _closest_on_way(_dway, _dbx, _dby)
+        _dh = _dc2[3]
+        _spx, _spy = -math.sin(_dh), math.cos(_dh)
+        if _spy > 0:
+            _spx, _spy = -_spx, -_spy
+        _dsx, _dsy = _dc2[1] + _spx * 10.0, _dc2[2] + _spy * 10.0
+        _dgz = sampler.sample(_dsx, _dsy) - 0.05
+        _dnl = math.hypot(_pano_w[0] - _dsx, _pano_w[1] - _dsy) or 1.0
+        _dnx, _dny = (_pano_w[0] - _dsx) / _dnl, (_pano_w[1] - _dsy) / _dnl
+        _dwx, _dwy = -_dny, _dnx
+        _n0 = _tp_n[0]
+        _tp_box(_dsx, _dsy, _dgz, 0.08, 0.08, 2.6, 0.0, M_TP_POST)
+        _dr2 = 0.63
+        _dout = [(0.0, _dr2), (_dr2, 0.0), (0.0, -_dr2), (-_dr2, 0.0)]  # CW in (w,z)
+        _dcx, _dcy, _dcz = _dsx, _dsy, _dgz + 2.0
+        _db = len(detail.verts)
+        for _s_off in (1.0, -1.0):  # F (+normal) ring, then B (-normal) ring
+            for (_ow, _oz) in _dout:
+                detail.verts.append((_dcx + _ow * _dwx + _s_off * 0.03 * _dnx,
+                                     _dcy + _ow * _dwy + _s_off * 0.03 * _dny,
+                                     _dcz + _oz))
+        _if = list(range(_db, _db + 4)); _ib2 = list(range(_db + 4, _db + 8))
+        detail.faces.append(tuple(reversed(_if)))
+        detail.uvs.append([(0.0, 0.0)] * 4); detail.mat_indices.append(M_TP_ORANGE)
+        detail.faces.append(tuple(_ib2))
+        detail.uvs.append([(0.0, 0.0)] * 4); detail.mat_indices.append(M_TP_ORANGE)
+        for _i in range(4):
+            _j = (_i + 1) % 4
+            detail.faces.append((_ib2[_i], _if[_i], _if[_j], _ib2[_j]))
+            detail.uvs.append([(0.0, 0.0)] * 4); detail.mat_indices.append(M_TP_POST)
+        _tp_n[0] += 1
+        _diamond_parts = _tp_n[0] - _n0
+
+    if detail.verts:
+        mesh_buffer_to_object("US72TailsProps_Details", detail, materials, col)
+    return {"us72tails_props_parts": _tp_n[0],
+            "us72tails_cemetery_stones": _stones,
+            "us72tails_cemetery_skips": _stone_skips,
+            "us72tails_church_panels": _church_parts,
+            "us72tails_steeple_parts": _steeple_parts,
+            "us72tails_stop_sign_parts": _stop_parts,
+            "us72tails_bridge_sign_parts": _bridge_parts,
+            "us72tails_diamond_parts": _diamond_parts,
+            "us72tails_church_osm_id": 642670833,
+            "us72tails_bridge_sign_x": round(_bsx, 1), "us72tails_bridge_sign_y": round(_bsy, 1),
+            "us72tails_diamond_x": round(_dsx, 1) if _dway else 0.0,
+            "us72tails_diamond_y": round(_dsy, 1) if _dway else 0.0}
+
+
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
     """Simplified game collision (master-prompt section 8).
 

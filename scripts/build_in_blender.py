@@ -18,6 +18,10 @@ from rogersville_world.blender_scene import (  # noqa: E402
     build_stage_lot_1295,
     build_stage_necorr_props,
     build_stage_jimmysims_roads,
+    build_stage_jimmysims_terrain,
+    build_stage_us72tails_props,
+    build_stage_us72tails_roads,
+    build_stage_us72tails_terrain,
     build_stage_necorr_whitehouse_fix,
     build_stage_necorr_roads,
     build_stage_necorr_terrain,
@@ -76,6 +80,10 @@ def run_all() -> dict[str, object]:
     s16c = build_stage_tlmids_props(ROOT)
     s16d = build_stage_necorr_whitehouse_fix(ROOT)
     s17 = build_stage_jimmysims_roads(ROOT)
+    s18 = build_stage_jimmysims_terrain(ROOT)
+    s19 = build_stage_us72tails_roads(ROOT)
+    s20 = build_stage_us72tails_terrain(ROOT)
+    s21 = build_stage_us72tails_props(ROOT)
     s15 = build_stage_collision_meshes(ROOT)
     organized = organize_master_collections()
     out = save_compressed_world(ROOT)
@@ -89,6 +97,9 @@ def run_all() -> dict[str, object]:
             "necorr_props": s15g,
             "tlmids_roads": s16a, "tlmids_terrain": s16b, "tlmids_props": s16c,
             "necorr_whitehouse_fix": s16d, "jimmysims_roads": s17,
+            "jimmysims_terrain": s18,
+            "us72tails_roads": s19, "us72tails_terrain": s20,
+            "us72tails_props": s21,
             "collision": s15,
             "collections": organized,
             "glbs": glbs, "saved_bytes": out.stat().st_size}

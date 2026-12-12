@@ -246,7 +246,11 @@ def is_rural_turner_lindsey(name: str, points_m: Iterable[tuple[float, float]]) 
     return avg_y > -750.0
 
 
-def is_rural_road(name: str, points_m: Iterable[tuple[float, float]]) -> bool:
+def is_rural_road(
+    name: str,
+    points_m: Iterable[tuple[float, float]],
+    highway: str = "",
+) -> bool:
     """True for roads audited as rural cross-sections (no sidewalks/curbs).
 
     Turner Lindsey north of the downtown approach (see is_rural_turner_lindsey)
@@ -261,6 +265,20 @@ def is_rural_road(name: str, points_m: Iterable[tuple[float, float]]) -> bool:
         return True
     if "lauderdale county" in (name or "").lower():
         return not any(600.0 <= x <= 3400.0 and -3000.0 <= y <= -1400.0 for x, y in pts)
+    # Far-southwest rural through-roads (McLean Dr 7781266): unclassified /
+    # residential pieces reaching south of the downtown rect (min_y < -3000)
+    # whose centroid sits south of the Turner corridor and west of downtown,
+    # outside both Tier1 zones, with most points outside the zones. The
+    # any-point Tier1 rule otherwise sidewalks the whole piece because its
+    # northern tip grazes the Turner corridor at US-72. Downtown Lee St
+    # (centroid inside the downtown rect) is unaffected.
+    if (highway or "").lower() in ("unclassified", "residential") and pts:
+        ax = sum(p[0] for p in pts) / len(pts)
+        ay = sum(p[1] for p in pts) / len(pts)
+        if ay < -2100.0 and ax < 600.0 and not _in_tier1_zone(ax, ay):
+            outside = sum(1 for p in pts if not _in_tier1_zone(p[0], p[1]))
+            if min(p[1] for p in pts) < -3000.0 and outside > len(pts) / 2:
+                return True
     return False
 
 

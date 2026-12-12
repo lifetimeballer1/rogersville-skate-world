@@ -77,6 +77,23 @@ def test_is_rural_road_county_outside_downtown_only():
     assert is_rural_road("Lauderdale County Road 55", None) is True
 
 
+def test_is_rural_road_far_southwest_mclean_only():
+    # McLean Dr 7781266 clipped piece (centroid ~(479,-2882), northern tip in
+    # the Turner corridor, piece reaching y=-3322): rural cross-section.
+    mclean = [(26.0, -1845.0), (-12.0, -2285.0), (213.0, -2677.0),
+              (355.0, -2967.0), (400.0, -3285.0), (935.0, -3295.0),
+              (1437.0, -3322.0)]
+    assert is_rural_road("McLean Drive", mclean, "unclassified") is True
+    # The SW branch needs the highway tag; legacy 2-arg callers unaffected.
+    assert is_rural_road("McLean Drive", mclean) is False
+    # Downtown Lee St (centroid inside the downtown rect) stays urban Tier1.
+    lee = [(26.0, -1845.0), (2000.0, -2200.0), (3900.0, -2996.0)]
+    assert is_rural_road("Lee Street", lee, "residential") is False
+    # Near-in subdivision street south-west of the corridor but never
+    # reaching far south (min_y -2335) is not swept rural.
+    assert is_rural_road("Erica Drive", [(442.0, -2335.0)], "residential") is False
+
+
 def test_clip_polyline_to_rect_keeps_inside_and_interpolates():
     pieces = clip_polyline_to_rect(
         [(-100.0, 0.0), (0.0, 0.0), (100.0, 0.0), (100.0, 550.0)],
