@@ -1136,15 +1136,79 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             vco = tmesh.vertices[loop.vertex_index].co
             uv_layer.data[loop.index].uv = (vco.x / 110.0, vco.y / 110.0)
 
-    # Water disc covering the focus rect at the DEM lake level
-    # Rect-exact water plane (disc overhung the terrain edge in top view).
-    # Terrain above water_z covers it; lake/river DEM below -33 floods visibly.
+    # Water: OSM water polygons clipped to TERRAIN_RECT at water_z (same
+    # material/object name as the old plane). The old full-rect plane showed
+    # through every terrain dip below water_z (ditch floors, swales, creek
+    # trenches) as blue channels; polygon water only floods inside mapped
+    # shoreline. The Wheeler Lake relation outer arc is open (5.7 km gap SW
+    # of the rect) with 4 self-crossings, all outside this rect; clipped to
+    # TERRAIN_RECT it is a simple ring. Rings failing to tessellate are
+    # skipped and counted.
     _fx0, _fx1, _fy0, _fy1 = TERRAIN_RECT
-    w_verts: list[tuple[float, float, float]] = [
-        (_fx0, _fy0, water_z), (_fx1, _fy0, water_z),
-        (_fx1, _fy1, water_z), (_fx0, _fy1, water_z),
-    ]
-    w_faces: list[tuple[int, ...]] = [(0, 1, 2), (0, 2, 3)]
+
+    def _clip_ring_to_rect(ring):
+        out = list(ring)
+        for axis, bound, keep_ge in ((0, _fx0, True), (0, _fx1, False),
+                                     (1, _fy0, True), (1, _fy1, False)):
+            clipped = []
+            prev = out[-1] if out else None
+            prev_in = prev is not None and (prev[axis] >= bound if keep_ge else prev[axis] <= bound)
+            for cur in out:
+                cur_in = cur[axis] >= bound if keep_ge else cur[axis] <= bound
+                if cur_in != prev_in:
+                    t = (bound - prev[axis]) / (cur[axis] - prev[axis])
+                    clipped.append((prev[0] + (cur[0] - prev[0]) * t,
+                                    prev[1] + (cur[1] - prev[1]) * t))
+                if cur_in:
+                    clipped.append(cur)
+                prev, prev_in = cur, cur_in
+            out = clipped
+            if not out:
+                break
+        return out
+
+    from mathutils import Vector as _WVec
+    from mathutils.geometry import tessellate_polygon as _tessellate
+
+    w_verts: list[tuple[float, float, float]] = []
+    w_faces: list[tuple[int, ...]] = []
+    _w_ok = _w_skip = 0
+    _w_area = 0.0
+    for _w in osm["water"]:
+        if not _w.get("is_polygon"):
+            continue
+        _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _w["coords"]]
+        if _pts and _pts[0] == _pts[-1]:
+            _pts = _pts[:-1]
+        if len(_pts) < 3 or (max(p[0] for p in _pts) < _fx0 or min(p[0] for p in _pts) > _fx1
+                             or max(p[1] for p in _pts) < _fy0 or min(p[1] for p in _pts) > _fy1):
+            continue
+        _pts = _clip_ring_to_rect(_pts)
+        _pts = [p for i, p in enumerate(_pts)
+                if i == 0 or math.hypot(p[0] - _pts[i - 1][0], p[1] - _pts[i - 1][1]) > 1e-6]
+        if len(_pts) > 1 and _pts[-1] == _pts[0]:
+            _pts.pop()
+        if len(_pts) < 3:
+            continue
+        _a2 = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(_pts, _pts[1:] + _pts[:1]))
+        if _a2 < 0:  # CCW ring -> +Z normals, like the old plane
+            _pts.reverse()
+            _a2 = -_a2
+        _base = len(w_verts)
+        w_verts.extend((px_, py_, water_z) for px_, py_ in _pts)
+        try:
+            _tris = _tessellate([[_WVec((px_, py_, water_z)) for px_, py_ in _pts]])
+        except Exception:
+            _tris = []
+        if not _tris:
+            _w_skip += 1
+            del w_verts[_base:]
+            continue
+        w_faces.extend(tuple(_base + int(i) for i in _tri) for _tri in _tris)
+        _w_ok += 1
+        _w_area += _a2 / 2.0
+    print(f"[water] OSM polygons tessellated={_w_ok} skipped={_w_skip} "
+          f"area={_w_area:.0f} m2 faces={len(w_faces)}")
     w_buf = MeshBuffer(verts=w_verts, faces=w_faces, mat_indices=[6] * len(w_faces))
     mesh_buffer_to_object("Water_Wheeler_Lake", w_buf, materials, cols["00_Terrain_And_Water"])
 
