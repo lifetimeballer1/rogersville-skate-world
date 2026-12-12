@@ -635,6 +635,342 @@ function grassTexture() {
   return tex;
 }
 
+// ------------------------------------------------- world detail -------------
+
+// Colours for the detail the world build gets from its trim atlas, the CC0 trees and the
+// skate kit: the same family, flat, so they read at skate speed.
+const COL = {
+  trunk: new THREE.Color('#5b4632'), bark: new THREE.Color('#6d5b48'),
+  cypress: new THREE.Color('#2f4a34'), oak: new THREE.Color('#4a6234'),
+  oakLight: new THREE.Color('#556f3c'),
+  steel: new THREE.Color('#8d9499'), dark: new THREE.Color('#4a4d52'),
+  wood: new THREE.Color('#8a6b4a'), lamp: new THREE.Color('#f3e2b0'),
+  concrete: new THREE.Color('#b9b4a8'), glass: new THREE.Color('#2b353d'),
+  lit: new THREE.Color('#e8c98c'), cornice: new THREE.Color('#b7a992'),
+  roof: new THREE.Color('#5d5a54'),
+  awning: [new THREE.Color('#9c3d33'), new THREE.Color('#3f6b52'), new THREE.Color('#37566f')],
+};
+
+const FASCIA_SIGNS = ['shellfascia.png', 'bd_storefront.png', 'foodland.png', 'mcd_sign.png',
+  'dgmarket.png', 'firstnational.png', 'insurance.png', 'jwsp_sign.png', 'nailspa.png',
+  'sports_sign.png'];
+const STREET_SIGNS = ['street_sign_lee.png', 'street_sign_hannah.png', 'street_sign_co92.png',
+  'street_sign_spring.png', 'street_sign_thornton.png', 'street_sign_townview.png',
+  'street_sign_church.png'];
+
+let seedState = 1;
+function rnd() {
+  seedState = (seedState * 16807) % 2147483647;
+  return seedState / 2147483647;
+}
+
+// Coarse uniform grid, so placement can ask "what is within r metres?" cheaply.
+class Grid {
+  constructor(cell) { this.cell = cell; this.cells = new Map(); }
+  _key(i, j) { return i * 73856093 + j * 19349663; }
+  add(x, y, item) {
+    const k = this._key(Math.floor(x / this.cell), Math.floor(y / this.cell));
+    let a = this.cells.get(k);
+    if (!a) { a = []; this.cells.set(k, a); }
+    a.push(item);
+  }
+  forNear(x, y, r, cb) {
+    const c = this.cell;
+    const i0 = Math.floor((x - r) / c), i1 = Math.floor((x + r) / c);
+    const j0 = Math.floor((y - r) / c), j1 = Math.floor((y + r) / c);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const a = this.cells.get(this._key(i, j));
+        if (a) for (const it of a) cb(it);
+      }
+    }
+  }
+}
+
+function bboxDist(bb, x, y) {
+  const dx = Math.max(bb[0] - x, 0, x - bb[1]);
+  const dy = Math.max(bb[2] - y, 0, y - bb[3]);
+  return Math.hypot(dx, dy);
+}
+
+// Placement guard from AGENTS.md: keep trees and props >11 m from a building footprint.
+function clearOfBuildings(index, x, y, r) {
+  let clear = true;
+  index.forNear(x, y, r, bb => { if (clear && bboxDist(bb, x, y) < r) clear = false; });
+  return clear;
+}
+
+// Nearest road sample within maxR: [x, y, width, distance], or null.
+function nearestRoadPoint(index, x, y, maxR) {
+  let best = null;
+  let bd = maxR;
+  index.forNear(x, y, maxR, p => {
+    const d = Math.hypot(p[0] - x, p[1] - y);
+    if (d < bd) { bd = d; best = p; }
+  });
+  return best ? [best[0], best[1], best[2], bd] : null;
+}
+
+// Local prop frame: (along the wall, out from it) to map metres.
+function at(x, y, ang, lx, ly) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  return [x + lx * c - ly * s, y + lx * s + ly * c];
+}
+
+function lbox(paint, colour, x, y, ang, lx, ly, z0, sx, sy, sz) {
+  const hx = sx / 2, hy = sy / 2, z1 = z0 + sz;
+  const c = [at(x, y, ang, lx - hx, ly - hy), at(x, y, ang, lx + hx, ly - hy),
+             at(x, y, ang, lx + hx, ly + hy), at(x, y, ang, lx - hx, ly + hy)];
+  const top = c.map(([px, py]) => P(px, py, z1));
+  const bot = c.map(([px, py]) => P(px, py, z0));
+  paint.quad(bot[0], bot[1], bot[2], bot[3], colour);
+  paint.quad(top[0], top[1], top[2], top[3], colour);
+  for (let k = 0; k < 4; k++) {
+    const j = (k + 1) % 4;
+    paint.quad(bot[k], bot[j], top[j], top[k], colour);
+  }
+}
+
+// Round tube between two map points at heights z0/z1: poles, rails, bare branches.
+function tube3(paint, colour, x0, y0, z0, x1, y1, z1, radius, sides) {
+  const n = sides || 6;
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  const len = Math.hypot(dx, dy, dz) || 1e-6;
+  const d = [dx / len, dy / len, dz / len];
+  const ref = Math.abs(d[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
+  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]];
+  const ul = Math.hypot(u[0], u[1], u[2]) || 1e-6;
+  u = [u[0] / ul, u[1] / ul, u[2] / ul];
+  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  const rings = [];
+  for (const p of [[x0, y0, z0], [x1, y1, z1]]) {
+    const ring = [];
+    for (let k = 0; k < n; k++) {
+      const a = 2 * Math.PI * k / n;
+      const c = radius * Math.cos(a), s = radius * Math.sin(a);
+      ring.push(P(p[0] + c * u[0] + s * v[0], p[1] + c * u[1] + s * v[1],
+                 p[2] + c * u[2] + s * v[2]));
+    }
+    rings.push(ring);
+  }
+  for (let k = 0; k < n; k++) {
+    const j = (k + 1) % n;
+    paint.quad(rings[0][k], rings[0][j], rings[1][j], rings[1][k], colour);
+  }
+}
+
+function cone3(paint, colour, x, y, z0, r, h, seg) {
+  const ring = [];
+  for (let k = 0; k < seg; k++) {
+    const a = 2 * Math.PI * k / seg;
+    ring.push(P(x + r * Math.cos(a), y + r * Math.sin(a), z0));
+  }
+  const tip = P(x, y, z0 + h);
+  for (let k = 0; k < seg; k++) {
+    const j = (k + 1) % seg;
+    paint.tri(ring[k], ring[j], tip, colour);
+  }
+  const base = P(x, y, z0);
+  for (let k = 0; k < seg; k++) {
+    const j = (k + 1) % seg;
+    paint.tri(base, ring[j], ring[k], colour);
+  }
+}
+
+function blob3(paint, colour, x, y, z, rx, ry, rz, seg, rings) {
+  const rows = [];
+  for (let i = 1; i < rings; i++) {
+    const th = Math.PI * i / rings;
+    const rr = Math.sin(th), zz = Math.cos(th);
+    const row = [];
+    for (let k = 0; k < seg; k++) {
+      const ph = 2 * Math.PI * k / seg;
+      row.push(P(x + rx * rr * Math.cos(ph), y + ry * rr * Math.sin(ph), z + rz * zz));
+    }
+    rows.push(row);
+  }
+  const top = P(x, y, z + rz), bot = P(x, y, z - rz);
+  for (let k = 0; k < seg; k++) {
+    const j = (k + 1) % seg;
+    paint.tri(top, rows[0][k], rows[0][j], colour);
+  }
+  for (let i = 0; i < rows.length - 1; i++) {
+    for (let k = 0; k < seg; k++) {
+      const j = (k + 1) % seg;
+      paint.quad(rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j], colour);
+    }
+  }
+  const last = rows[rows.length - 1];
+  for (let k = 0; k < seg; k++) {
+    const j = (k + 1) % seg;
+    paint.tri(bot, last[j], last[k], colour);
+  }
+}
+
+// The three species the world instances: gothic_oak, dark_cypress and dead_tree, at the
+// same normalized heights (4.49 / 4.07 / 4.5 m) as their CC0 templates.
+function cypressTree(paint, x, y, s, groundY) {
+  const H = 4.07 * s;
+  tube3(paint, COL.trunk, x, y, groundY, x, y, groundY + H * 0.3, 0.11 * s, 5);
+  for (let i = 0; i < 3; i++) {
+    const f = i / 3;
+    cone3(paint, COL.cypress, x, y, groundY + H * (0.22 + f * 0.26),
+          (1.15 - f * 0.6) * s, H * 0.42, 7);
+  }
+}
+
+function oakTree(paint, x, y, s, groundY) {
+  const H = 4.49 * s;
+  tube3(paint, COL.trunk, x, y, groundY, x, y, groundY + H * 0.5, 0.14 * s, 5);
+  blob3(paint, COL.oak, x, y, groundY + H * 0.6, 1.15 * s, 1.15 * s, 0.95 * s, 7, 4);
+  blob3(paint, COL.oakLight, x + 0.55 * s, y + 0.35 * s, groundY + H * 0.5,
+         0.8 * s, 0.8 * s, 0.7 * s, 6, 3);
+}
+
+function deadTree(paint, x, y, s, groundY) {
+  tube3(paint, COL.bark, x, y, groundY, x, y, groundY + 3.1 * s, 0.13 * s, 5);
+  for (let i = 0; i < 3; i++) {
+    const a = 2.4 + i * 2.1;
+    tube3(paint, COL.bark, x, y, groundY + (1.9 + i * 0.35) * s,
+          x + Math.cos(a) * 0.9 * s, y + Math.sin(a) * 0.9 * s,
+          groundY + (2.7 + i * 0.3) * s, 0.05 * s, 4);
+  }
+}
+
+// Street light from skate_kit.build_light_pole: base, pole and an arm over the road.
+function streetLight(paint, x, y, ang, height) {
+  lbox(paint, COL.steel, x, y, ang, 0, 0, 0, 0.26, 0.26, 0.45);
+  lbox(paint, COL.steel, x, y, ang, 0, 0, 0.45, 0.14, 0.14, height - 0.45);
+  lbox(paint, COL.steel, x, y, ang, 0.6, 0, height - 0.16, 1.2, 0.12, 0.12);
+  lbox(paint, COL.lamp, x, y, ang, 1.1, 0, height - 0.27, 0.5, 0.34, 0.16);
+}
+
+function benchProp(paint, x, y, ang) {
+  for (const lx of [-0.7, 0.7]) lbox(paint, COL.dark, x, y, ang, lx, 0, 0, 0.08, 0.45, 0.41);
+  lbox(paint, COL.wood, x, y, ang, 0, 0, 0.41, 1.8, 0.5, 0.04);
+  lbox(paint, COL.wood, x, y, ang, 0, 0.23, 0.45, 1.8, 0.05, 0.36);
+}
+
+// Skate kit: a ledge with metal coping, and a grind handrail on two posts.
+function ledgeProp(paint, x, y, ang, len) {
+  lbox(paint, COL.concrete, x, y, ang, 0, 0, 0, len, 0.8, 0.43);
+  lbox(paint, COL.steel, x, y, ang, 0, 0, 0.43, len + 0.04, 0.84, 0.03);
+}
+
+function handrailProp(paint, x, y, ang, len) {
+  for (const lx of [-len / 2 + 0.3, len / 2 - 0.3]) {
+    lbox(paint, COL.steel, x, y, ang, lx, 0, 0, 0.07, 0.07, 0.72);
+  }
+  lbox(paint, COL.steel, x, y, ang, 0, 0, 0.72, len, 0.06, 0.06);
+}
+
+// A quad on a wall: centred on the wall point, facing outward along its normal.
+function facadeQuad(paint, colour, wx, wy, ux, uy, nx, ny, off, half, z0, z1) {
+  const x0 = wx + nx * off - ux * half, y0 = wy + ny * off - uy * half;
+  const x1 = wx + nx * off + ux * half, y1 = wy + ny * off + uy * half;
+  paint.quad(P(x0, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y0, z1), colour);
+}
+
+// Storefront awning: sloped cloth out from the wall with a short front lip.
+function awning(paint, colour, wx, wy, ux, uy, nx, ny, half, z0) {
+  const i0 = [wx - ux * half, wy - uy * half];
+  const i1 = [wx + ux * half, wy + uy * half];
+  const o0 = [i0[0] + nx * 1.05, i0[1] + ny * 1.05];
+  const o1 = [i1[0] + nx * 1.05, i1[1] + ny * 1.05];
+  paint.quad(P(i0[0], i0[1], z0), P(i1[0], i1[1], z0),
+             P(o1[0], o1[1], z0 - 0.34), P(o0[0], o0[1], z0 - 0.34), colour);
+  paint.quad(P(o0[0], o0[1], z0 - 0.46), P(o1[0], o1[1], z0 - 0.46),
+             P(o1[0], o1[1], z0 - 0.34), P(o0[0], o0[1], z0 - 0.34), colour);
+}
+
+// A band on the outside of one wall edge: plinth, cornice, parapet.
+function edgeBand(paint, colour, a, c, nx, ny, off, z0, z1) {
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  if (len < 1e-3) return;
+  const ux = (c[0] - a[0]) / len, uy = (c[1] - a[1]) / len;
+  facadeQuad(paint, colour, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, ux, uy, nx, ny,
+             off, len / 2, z0, z1);
+}
+
+function roofFan(paint, pts, height, colour) {
+  let mx = 0, my = 0;
+  for (const [x, y] of pts) { mx += x; my += y; }
+  mx /= pts.length; my /= pts.length;
+  for (let k = 0; k < pts.length; k++) {
+    const a = pts[k], c = pts[(k + 1) % pts.length];
+    paint.tri(P(mx, my, height), P(a[0], a[1], height), P(c[0], c[1], height), colour);
+  }
+}
+
+// Gabled roof over the footprint's own longest edge: ranch, farmhouse, cabin, barn.
+function gableRoof(paint, pts, eaveH, roofCol, gableCol) {
+  let best = 0, dir = [1, 0];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], c = pts[(i + 1) % pts.length];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (l > best) { best = l; dir = [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; }
+  }
+  const nx = -dir[1], ny = dir[0];
+  let cx = 0, cy = 0;
+  for (const [x, y] of pts) { cx += x; cy += y; }
+  cx /= pts.length; cy /= pts.length;
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const [x, y] of pts) {
+    const u = (x - cx) * dir[0] + (y - cy) * dir[1];
+    const v = (x - cx) * nx + (y - cy) * ny;
+    if (u < a0) a0 = u;
+    if (u > a1) a1 = u;
+    if (v < b0) b0 = v;
+    if (v > b1) b1 = v;
+  }
+  const uMid = (a0 + a1) / 2, vMid = (b0 + b1) / 2;
+  const L = (a1 - a0) / 2 + 0.3, W = (b1 - b0) / 2 + 0.3;
+  const ridge = Math.min(2.6, W * 0.62);
+  const rc = [cx + dir[0] * uMid + nx * vMid, cy + dir[1] * uMid + ny * vMid];
+  const corner = (u, v, z) => P(rc[0] + dir[0] * u + nx * v, rc[1] + dir[1] * u + ny * v, z);
+  const e0 = corner(-L, -W, eaveH), e1 = corner(L, -W, eaveH);
+  const e2 = corner(L, W, eaveH), e3 = corner(-L, W, eaveH);
+  const r0 = corner(-L, 0, eaveH + ridge), r1 = corner(L, 0, eaveH + ridge);
+  paint.quad(e0, e1, r1, r0, roofCol);
+  paint.quad(e3, e2, r1, r0, roofCol);
+  paint.tri(e1, e2, r1, gableCol);
+  paint.tri(e0, e3, r0, gableCol);
+}
+
+const signLoader = new THREE.TextureLoader();
+const signCache = new Map();
+
+function signTexture(name) {
+  let tex = signCache.get(name);
+  if (!tex) {
+    tex = signLoader.load('assets/textures/signs/' + name);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    signCache.set(name, tex);
+  }
+  return tex;
+}
+
+// Sign boards: fascia signs over storefronts and street-name blades on their poles.
+// One material per texture, shared by every board that uses it.
+function addSigns(spots) {
+  const group = new THREE.Group();
+  const mats = new Map();
+  for (const spot of spots) {
+    let mat = mats.get(spot.tex);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        map: signTexture(spot.tex), roughness: 0.76, metalness: 0.04, side: THREE.DoubleSide,
+      });
+      mats.set(spot.tex, mat);
+    }
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(spot.w, spot.h), mat);
+    mesh.position.set(...P(spot.x, spot.y, spot.z));
+    mesh.rotation.y = Math.PI / 2 + spot.ang;
+    group.add(mesh);
+  }
+  scene.add(group);
+}
+
 function dataBounds(data) {
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
   const hit = pts => {
@@ -722,40 +1058,211 @@ function buildWorld(data) {
   }
   scene.add(roads.mesh(roadMat));
 
+  // Placement indexes: building footprints (guards) and road samples (frontages).
+  const bGrid = new Grid(28);
+  for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  const rGrid = new Grid(28);
+  for (const r of data.roads) {
+    const width = ROAD_W[r.highway] || 6;
+    for (let i = 0; i < r.pts.length; i += 2) {
+      rGrid.add(r.pts[i][0], r.pts[i][1], [r.pts[i][0], r.pts[i][1], width]);
+    }
+  }
+
   const city = new Paint();
+  const props = new Paint();
+  const trees = new Paint();
+  const signSpots = [];
   const roofCol = new THREE.Color(MAT.roof);
   const wallCols = WALLS.map(c => new THREE.Color(c));
   const plinthCols = WALLS.map(c => new THREE.Color(c).multiplyScalar(0.86));
+  const DOWNTOWN_R = 520;
+  let signIndex = 0;
+
   for (let i = 0; i < data.buildings.length; i++) {
     const pts = data.buildings[i];
     if (pts.length < 3) continue;
-    let area = 0;
+    let signed = 0, mx = 0, my = 0;
     for (let k = 0; k < pts.length; k++) {
       const a = pts[k], c = pts[(k + 1) % pts.length];
-      area += a[0] * c[1] - c[0] * a[1];
+      signed += a[0] * c[1] - c[0] * a[1];
+      mx += a[0];
+      my += a[1];
     }
-    area = Math.abs(area) / 2;
-    const storeys = 1 + Math.min(4, Math.floor(area / 240));
-    const height = 3.3 * storeys + ((i * 37) % 9) * 0.11;
+    signed /= 2;
+    const area = Math.abs(signed);
+    mx /= pts.length;
+    my /= pts.length;
+    const downtown = Math.hypot(mx, my) < DOWNTOWN_R;
+    const storeys = downtown ? 1 + Math.min(4, Math.floor(area / 300))
+                             : 1 + Math.min(2, Math.floor(area / 500));
+    const eaveH = 3.4 * storeys + ((i * 37) % 9) * 0.1;
+    const gable = !downtown && area > 45 && area < 900;
+    const topH = gable ? 3.3 + ((i * 13) % 4) * 0.1 : eaveH;
     const wall = wallCols[i % wallCols.length];
     const plinth = plinthCols[i % plinthCols.length];
-    const base = Math.min(0.5, height * 0.12);
+    const base = Math.min(0.55, topH * 0.13);
+    const sgn = signed > 0 ? 1 : -1;
 
+    // Walls with the plinth band at the pavement.
     for (let k = 0; k < pts.length; k++) {
       const a = pts[k], c = pts[(k + 1) % pts.length];
-      city.quad(P(a[0], a[1], 0), P(c[0], c[1], 0), P(c[0], c[1], base), P(a[0], a[1], base), plinth);
+      city.quad(P(a[0], a[1], 0), P(c[0], c[1], 0),
+                P(c[0], c[1], base), P(a[0], a[1], base), plinth);
       city.quad(P(a[0], a[1], base), P(c[0], c[1], base),
-                P(c[0], c[1], height), P(a[0], a[1], height), wall);
+                P(c[0], c[1], topH), P(a[0], a[1], topH), wall);
     }
-    let mx = 0, my = 0;
-    for (const [x, y] of pts) { mx += x; my += y; }
-    mx /= pts.length; my /= pts.length;
+
+    // A window grid on every facade; downtown keeps its ground floor for shops.
+    let street = null;
     for (let k = 0; k < pts.length; k++) {
       const a = pts[k], c = pts[(k + 1) % pts.length];
-      city.tri(P(mx, my, height), P(a[0], a[1], height), P(c[0], c[1], height), roofCol);
+      const ex = c[0] - a[0], ey = c[1] - a[1];
+      const len = Math.hypot(ex, ey);
+      if (len < 1.8) continue;
+      const ux = ex / len, uy = ey / len;
+      const nx = sgn * uy, ny = -sgn * ux;
+      const bays = Math.max(1, Math.round(len / 3.4));
+      const bayW = len / bays;
+
+      if (downtown && area > 70) {
+        const road = nearestRoadPoint(rGrid, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 42);
+        if (road && (!street || road[3] < street.gap)) {
+          street = { a, c, ux, uy, nx, ny, len, bayW, bays, gap: road[3] };
+        }
+      }
+
+      const first = downtown ? base + 2.9 : base + 1.0;
+      for (let b = 0; b < bays; b++) {
+        const t = (b + 0.5) / bays;
+        const wx = a[0] + ex * t, wy = a[1] + ey * t;
+        const half = Math.min(0.62, bayW * 0.27);
+        for (let s = 0; s < storeys; s++) {
+          const z0 = first + s * 3.3;
+          if (z0 + 1.35 > topH - 0.25) continue;
+          const lit = ((i * 31 + k * 17 + b * 7 + s * 3) % 11) === 0;
+          facadeQuad(city, lit ? COL.lit : COL.glass, wx, wy, ux, uy, nx, ny, 0.05,
+                     half, z0, z0 + 1.35);
+        }
+      }
+    }
+
+    // Storefront glass, awnings, a fascia sign and street furniture on the road side.
+    if (street) {
+      const a = street.a, c = street.c;
+      const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+      for (let b = 0; b < street.bays; b++) {
+        const t = (b + 0.5) / street.bays;
+        const wx = a[0] + (c[0] - a[0]) * t, wy = a[1] + (c[1] - a[1]) * t;
+        const half = street.bayW * 0.4;
+        facadeQuad(city, COL.glass, wx, wy, street.ux, street.uy, street.nx, street.ny,
+                   0.05, half, base + 0.35, base + 2.7);
+        awning(city, COL.awning[i % COL.awning.length], wx, wy, street.ux, street.uy,
+               street.nx, street.ny, half, base + 2.95);
+      }
+      signSpots.push({
+        tex: FASCIA_SIGNS[signIndex++ % FASCIA_SIGNS.length],
+        x: mid[0] + street.nx * 0.09, y: mid[1] + street.ny * 0.09,
+        ang: Math.atan2(street.ny, street.nx),
+        w: Math.min(3.2, street.len * 0.55), h: 0.62, z: base + 3.45,
+      });
+      if (rnd() < 0.34) {
+        const ang = Math.atan2(street.uy, street.ux) + (sgn > 0 ? 0 : Math.PI);
+        benchProp(props, mid[0] + street.nx * 2.3, mid[1] + street.ny * 2.3, ang);
+      }
+      if (rnd() < 0.16) {
+        const sx = mid[0] + street.nx * 2.6, sy = mid[1] + street.ny * 2.6;
+        const ang = Math.atan2(street.uy, street.ux);
+        if (rnd() < 0.5) handrailProp(props, sx, sy, ang, 4.0);
+        else ledgeProp(props, sx, sy, ang, 4.0);
+      }
+    }
+
+    if (gable) {
+      gableRoof(city, pts, topH, roofCol, wall);
+    } else {
+      roofFan(city, pts, topH, roofCol);
+      for (let k = 0; k < pts.length; k++) {
+        const a = pts[k], c = pts[(k + 1) % pts.length];
+        const ex = c[0] - a[0], ey = c[1] - a[1];
+        const len = Math.hypot(ex, ey);
+        if (len < 1.8) continue;
+        const nx = sgn * (ey / len), ny = -sgn * (ex / len);
+        edgeBand(city, COL.cornice, a, c, nx, ny, 0.08, topH - 0.34, topH + 0.26);
+      }
     }
   }
   scene.add(city.mesh(paintMat));
+
+  // --- the environment: trees along the roadsides, lights along the arterials and
+  // street-name blades downtown, sparse and placed with the world's guards ---
+  let streetSign = 0;
+  for (const r of data.roads) {
+    const width = ROAD_W[r.highway] || 6;
+    if (r.pts.length < 2) continue;
+    const cum = [0];
+    for (let i = 1; i < r.pts.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
+    }
+    const total = cum[cum.length - 1];
+    if (total < 40) continue;
+    const plant = width < 12;
+    const lit = width >= 9;
+    for (let along = 14; along < total; along += 30) {
+      const p = pointAt(r.pts, cum, along);
+      const q = pointAt(r.pts, cum, Math.min(total, along + 2));
+      let dx = q[0] - p[0], dy = q[1] - p[1];
+      const l = Math.hypot(dx, dy) || 1e-6;
+      dx /= l;
+      dy /= l;
+      const nx = -dy, ny = dx;
+      const side = ((along / 30) | 0) % 2 === 0 ? 1 : -1;
+
+      if (plant) {
+        if (rnd() < 0.34) continue;
+        const off = width / 2 + 4.2 + rnd() * 6;
+        const tx = p[0] + nx * off * side, ty = p[1] + ny * off * side;
+        if (!clearOfBuildings(bGrid, tx, ty, 11)) continue;
+        const s = 0.85 + rnd() * 0.55;
+        const kind = rnd();
+        if (kind < 0.45) cypressTree(trees, tx, ty, s, 0);
+        else if (kind < 0.93) oakTree(trees, tx, ty, s, 0);
+        else deadTree(trees, tx, ty, s, 0);
+      } else if (lit) {
+        const off = width / 2 + 1.5;
+        streetLight(props, p[0] + nx * off * side, p[1] + ny * off * side,
+                    Math.atan2(-nx * side, -ny * side), 6.5);
+      }
+    }
+
+    const ends = [r.pts[0], r.pts[r.pts.length - 1]];
+    const midRoad = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2];
+    if (Math.hypot(midRoad[0], midRoad[1]) < DOWNTOWN_R && total > 60) {
+      for (let along = 30; along < total; along += 150) {
+        if (rnd() < 0.45) continue;
+        const p = pointAt(r.pts, cum, along);
+        const q = pointAt(r.pts, cum, Math.min(total, along + 2));
+        let dx = q[0] - p[0], dy = q[1] - p[1];
+        const l = Math.hypot(dx, dy) || 1e-6;
+        dx /= l;
+        dy /= l;
+        const side = rnd() < 0.5 ? 1 : -1;
+        const off = width / 2 + 1.2;
+        const sx = p[0] - dy * off * side, sy = p[1] + dx * off * side;
+        const ang = Math.atan2(dx, dy);
+        lbox(props, COL.steel, sx, sy, ang, 0, 0, 0, 0.06, 0.06, 2.3);
+        signSpots.push({
+          tex: STREET_SIGNS[streetSign++ % STREET_SIGNS.length],
+          x: sx, y: sy, ang: ang + Math.PI / 2, w: 1.3, h: 0.34, z: 2.35,
+        });
+      }
+    }
+  }
+  scene.add(props.mesh(paintMat));
+  const treeMesh = trees.mesh(paintMat);
+  treeMesh.castShadow = false;
+  scene.add(treeMesh);
+  addSigns(signSpots);
 
   return { cx, cy };
 }

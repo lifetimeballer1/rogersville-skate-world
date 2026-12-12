@@ -49,10 +49,25 @@ stale-module purge, placement guards, render evidence).
 
 `index.html` at the top level is a third-person 3D test build of the town: the real
 Rogersville road centrelines, water and building footprints from `data/rogersville_osm.json`,
-extruded and lit in the browser, with the skateboard, bicycle and sedan and a chase camera
-behind the player. `web/game.js` is the game; its player kit is the Blender kit ported
-number for number from `player_transport.py` and `vehicles.py` (Blender local frame kept,
-mapped to three axes in one place), so the models match the world build.
+with the skateboard, bicycle and sedan and a chase camera behind the player. `web/game.js` is
+the game; its player kit is the Blender kit ported number for number from
+`player_transport.py` and `vehicles.py` (Blender local frame kept, mapped to three axes in
+one place), so the models match the world build.
+
+The detail is ported from the same modules that build it in Blender:
+
+- **Buildings** get a plinth, a window grid, a cornice and a flat roof with a parapet
+  downtown (shops: storefront glass, awnings and a fascia sign on the road-facing wall), and
+  a gabled roof over the footprint's own long axis out in the neighbourhoods — the
+  ranch / farmhouse / cabin / barn split of `skate_kit.build_tier2_archetypes`.
+- **Trees** are `gothic_oak`, `dark_cypress` and `dead_tree` at their template heights
+  (4.49 / 4.07 / 4.5 m), planted sparsely along the roadsides with the placement guards
+  from `AGENTS.md` (>8 m from a centreline, >11 m from a footprint).
+- **Street furniture** is the skate kit: street lights along the arterials (base, pole, arm
+  over the road), benches on the downtown pavements, and ledges and grind handrails at the
+  downtown corners.
+- **Signs** use the committed `assets/textures/signs/` PNGs: fascia boards over the
+  storefronts and street-name blades downtown. Parody names only, as generated.
 
 `web/three.module.js` is three.js r169, MIT, vendored so the build needs no CDN and no
 network at load (licence in `web/three.LICENSE.txt`).
