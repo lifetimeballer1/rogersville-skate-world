@@ -1,6 +1,8 @@
 from rogersville_world.terrain_math import (
     ElevationSampler,
+    GroundGrader,
     build_adaptive_terrain_grid,
+    compute_skirt_drops,
     smooth_road_profile,
 )
 
@@ -16,6 +18,24 @@ def _hill_elev():
         "cols": cols,
         "heights_m": heights,
     }
+
+
+class _CrossSlope:
+    """Ground falling 0.1 m/m toward +y; road runs along x at y=0, z=0."""
+
+    def sample(self, x, y):
+        return -0.1 * y
+
+
+def test_skirt_drops_are_per_side_on_cross_slope():
+    # Right vector for +x tangent is (0,-1): pos side samples y=-5 (ground
+    # +0.5, cut -> bottom capped at road z), neg side y=+5 (ground -0.5).
+    pts = [(float(x), 0.0, 0.0) for x in range(-50, 51, 10)]
+    drops = compute_skirt_drops(pts, 5.0, GroundGrader([]), _CrossSlope(), 0.8)
+    neg, pos = drops[len(drops) // 2]
+    assert pos == 0.85  # min(road_z, ground) - 0.85 embed, above fixed floor
+    assert abs(neg - 1.35) < 1e-9  # reaches downhill ground -0.5, minus embed
+    assert neg > pos
 
 
 def test_terrain_never_clips_above_road_corridor():

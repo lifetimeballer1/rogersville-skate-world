@@ -59,6 +59,15 @@ def _compute_miter_rights(
     return rights
 
 
+def _side_drops(skirt_drop, i: int) -> tuple[float, float]:
+    """(neg_lat, pos_lat) skirt drops at point i: float = symmetric,
+    list[float] = symmetric per-point, list[(neg, pos)] = per-side."""
+    d = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
+    if isinstance(d, (list, tuple)):
+        return float(d[0]), float(d[1])
+    return float(d), float(d)
+
+
 def _extrude_profile(
     points_xyz: list[tuple[float, float, float]],
     profile_builder,
@@ -106,7 +115,7 @@ def build_tier1_road_mesh(
     road_width: float,
     sidewalk_width: float = 3.0,
     curb_height: float = 0.15,
-    skirt_drop: float | list[float] = 0.60,
+    skirt_drop: float | list[float] | list[tuple[float, float]] = 0.60,
     center_tile: str | None = None,
 ) -> MeshBuffer:
     """Build Tier 1 road with asphalt markings, 0.15m curbs (curb-cut ends), and sidewalks."""
@@ -128,16 +137,16 @@ def build_tier1_road_mesh(
     def _profile(i: int, n: int):
         # Taper curbs down at road endpoints to form natural curb-cut intersection ramps
         ch = 0.02 if (i == 0 or i == n - 1) else curb_height
-        drop = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
+        drop_neg, drop_pos = _side_drops(skirt_drop, i)
         offsets = [
-            (-skirt, -drop),
+            (-skirt, -drop_neg),
             (-sw, ch),
             (-hw - 0.12, ch),
             (-hw, 0.0),
             (hw, 0.0),
             (hw + 0.12, ch),
             (sw, ch),
-            (skirt, -drop),
+            (skirt, -drop_pos),
         ]
         return offsets, strip_meta
 
@@ -148,7 +157,7 @@ def build_tier2_road_mesh(
     points_xyz: list[tuple[float, float, float]],
     road_width: float,
     shoulder_width: float = 1.5,
-    skirt_drop: float | list[float] = 0.8,
+    skirt_drop: float | list[float] | list[tuple[float, float]] = 0.8,
     center_tile: str | None = None,
     shoulder_tile: str = "curb_concrete",
     ditch: bool = False,
@@ -157,8 +166,9 @@ def build_tier2_road_mesh(
 
     center_tile/shoulder_tile override the default dashed-yellow centerline and
     concrete shoulders (e.g. rural roads: double-yellow solid + asphalt edge).
-    skirt_drop may be a per-point depth list so the skirt always reaches the
-    graded ground on embankments and at junctions.
+    skirt_drop may be a per-point depth list, or per-point (neg, pos) side
+    tuples from compute_skirt_drops, so each skirt reaches its own side's
+    graded ground on embankments, cross-slopes and at junctions.
     """
     hw = road_width * 0.5
     shw = hw + shoulder_width
@@ -180,10 +190,10 @@ def build_tier2_road_mesh(
         ]
 
     def _profile(i: int, n: int):
-        drop = skirt_drop[i] if isinstance(skirt_drop, (list, tuple)) else skirt_drop
+        drop_neg, drop_pos = _side_drops(skirt_drop, i)
         if ditch:
             offsets = [
-                (-skirt, -drop),
+                (-skirt, -drop_neg),
                 (-shw - 1.05, -0.06),
                 (-shw - 0.5, -0.34),
                 (-shw, -0.04),
@@ -192,16 +202,16 @@ def build_tier2_road_mesh(
                 (shw, -0.04),
                 (shw + 0.5, -0.34),
                 (shw + 1.05, -0.06),
-                (skirt, -drop),
+                (skirt, -drop_pos),
             ]
         else:
             offsets = [
-                (-skirt, -drop),
+                (-skirt, -drop_neg),
                 (-shw, -0.04),
                 (-hw, 0.0),
                 (hw, 0.0),
                 (shw, -0.04),
-                (skirt, -drop),
+                (skirt, -drop_pos),
             ]
         return offsets, strip_meta
 

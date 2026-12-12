@@ -192,7 +192,8 @@ def main() -> int:
         mask = bridge_mask_for_profile(cp, len(pts3d), spans, crossings, prof_seg)
         if skirt is not None:
             if "turner lindsey" in key.lower():
-                drops = [1.0 if (tier == "tier1" and not rural_rd and not is_trunk) else 1.2] * len(pts3d)
+                _tl_d = 1.0 if (tier == "tier1" and not rural_rd and not is_trunk) else 1.2
+                drops = [(_tl_d, _tl_d)] * len(pts3d)
             else:
                 fixed = 0.6 if (tier == "tier1" and not rural_rd and not is_trunk) else 0.8
                 drops = compute_skirt_drops(pts3d, skirt, grader, sampler, fixed)
@@ -227,7 +228,8 @@ def main() -> int:
                 if skirt is not None and not (mask[i_seg] or mask[i_seg + 1]):
                     for side in (-1.0, 1.0):
                         sx, sy = px + nx_ * skirt * side, py + ny_ * skirt * side
-                        skirt_bottom = pz - drops[i_seg]
+                        # audit normal is -right, so side +1 is neg-lat side
+                        skirt_bottom = pz - drops[i_seg][0 if side > 0 else 1]
                         gap = skirt_bottom - terrain.z_at(sx, sy)
                         if gap > SKIRT_GAP_TOLERANCE:
                             st["skirt_gap"] += 1

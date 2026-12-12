@@ -35,6 +35,17 @@ def test_road_uvs_valid():
             assert 0.0 <= u <= 1.0 and 0.0 <= v <= 1.0
 
 
+def test_per_side_skirt_drops_reach_each_side():
+    pts = [(0.0, 0.0, 10.0), (20.0, 0.0, 10.0)]
+    mb = build_tier2_road_mesh(pts, road_width=7.0, skirt_drop=[(2.0, 5.0)] * 2)
+    # ring = [-skirt, -shw, -hw, hw, shw, +skirt]; first/last verts are skirts
+    assert mb.verts[0][2] == 8.0
+    assert mb.verts[5][2] == 5.0
+    mb1 = build_tier1_road_mesh(pts, road_width=8.0, skirt_drop=[(1.5, 3.5)] * 2)
+    assert mb1.verts[0][2] == 8.5
+    assert mb1.verts[7][2] == 6.5
+
+
 def test_bridge_deck_clearance_over_water():
     pts = [(0.0, 0.0, 3.0), (30.0, 0.0, 3.0), (60.0, 0.0, 3.0)]
     mb = build_bridge_mesh(pts, deck_width=8.5, rail_height=0.9)

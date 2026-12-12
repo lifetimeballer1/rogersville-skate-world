@@ -514,29 +514,41 @@ def compute_skirt_drops(
     sampler: ElevationSampler,
     fixed_drop: float,
     cap: float = 9.0,
-) -> list[float]:
-    """Per-point skirt depth: at least fixed_drop, deep enough to reach the
-    final ground (with a 0.85 m bury margin) on either side, capped.
+) -> list[tuple[float, float]]:
+    """Per-point, per-side skirt depths.
 
-    Neighbor-max pass (±2 samples): the skirt edge is a straight line
-    between adjacent profile points, so a ground peak near either endpoint
-    must be covered by both — otherwise terrain pokes through the skirt
-    edge between samples (the skirt_gap failures in
-    scripts/audit_road_terrain.py). Deeper bury is invisible (below grade).
+    Returns [(neg_lat_drop, pos_lat_drop), ...] where neg/pos are the
+    -right/+right sides (road_mesh lat -skirt/+skirt). Each side's bottom
+    sits at min(road_z, final ground at the skirt offset on THAT side)
+    minus the 0.85 m bury margin, floored at fixed_drop and capped: a
+    single symmetric drop keyed to the higher (cut) side leaves the
+    downhill skirt floating over natural ground on cross-slopes (Jimmy
+    Sims Trail skirt_gap failures in scripts/audit_road_terrain.py).
+
+    Neighbor-max pass (±2 samples, per side): the skirt edge is a straight
+    line between adjacent profile points, so a ground peak/void near either
+    endpoint must be covered by both — otherwise terrain pokes through or
+    the skirt hangs over the skirt edge between samples. Deeper bury is
+    invisible (below grade).
     """
     n = len(pts3d)
-    drops: list[float] = []
+    drops: list[tuple[float, float]] = []
     for i, (px, py, pz) in enumerate(pts3d):
         i0, i1 = max(0, i - 1), min(n - 1, i + 1)
         dx, dy = pts3d[i1][0] - pts3d[i0][0], pts3d[i1][1] - pts3d[i0][1]
         ln = math.hypot(dx, dy) or 1.0
         rx, ry = dy / ln, -dx / ln
-        ground = max(
-            grader.ground_z(px + rx * skirt_offset, py + ry * skirt_offset, sampler),
-            grader.ground_z(px - rx * skirt_offset, py - ry * skirt_offset, sampler),
-        )
-        drops.append(min(cap, max(fixed_drop, pz - ground + 0.85)))
-    return [max(drops[max(0, i - 2): i + 3]) for i in range(n)]
+        sides = []
+        for s in (-1.0, 1.0):
+            ground = grader.ground_z(px + rx * skirt_offset * s,
+                                      py + ry * skirt_offset * s, sampler)
+            sides.append(min(cap, max(fixed_drop, pz - min(pz, ground) + 0.85)))
+        drops.append((sides[0], sides[1]))
+    return [
+        (max(drops[k][0] for k in range(max(0, i - 2), min(n, i + 3))),
+         max(drops[k][1] for k in range(max(0, i - 2), min(n, i + 3))))
+        for i in range(n)
+    ]
 
 
 def build_adaptive_terrain_grid(
