@@ -936,7 +936,8 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     # raw-graded terrain poked through ribbon entrances on banks, reading as
     # grass wedges splitting the concrete in pano views.
     tl_prof_drive = _turner_lindsey_profile(osm, sampler)
-    for corridor_pts, corridor_w in DRIVE_CORRIDORS:
+
+    def _grade_drive_corridor(corridor_pts, corridor_w, prof):
         dense: list[tuple[float, float, float]] = []
         cum_d = 0.0
         for (ax_, ay_), (bx_, by_) in zip(corridor_pts, corridor_pts[1:]):
@@ -946,14 +947,37 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
                 t = k / n_seg
                 px_, py_ = ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t
                 along_d = cum_d + t * seg_len
-                gz_ = _drive_base_z(px_, py_, sampler, tl_prof_drive,
+                gz_ = _drive_base_z(px_, py_, sampler, prof,
                                     along=along_d, flush=along_d < 3.0) - 0.10
                 dense.append((px_, py_, gz_))
             cum_d += seg_len
         ex_, ey_ = corridor_pts[-1]
-        dense.append((ex_, ey_, _drive_base_z(ex_, ey_, sampler, tl_prof_drive,
+        dense.append((ex_, ey_, _drive_base_z(ex_, ey_, sampler, prof,
                                               along=cum_d, flush=False) - 0.10))
         graded_roads_for_terrain.append((dense, corridor_w))
+
+    for corridor_pts, corridor_w in DRIVE_CORRIDORS:
+        _grade_drive_corridor(corridor_pts, corridor_w, tl_prof_drive)
+    # Downtown OSM service ways (48 pieces in this rect, DOWNTOWN_DETAIL_
+    # AUDIT) get the same graded-corridor treatment so their mouths sit on
+    # subdivided terrain instead of raw 24 m DEM triangles; stage-1 road
+    # jobs above still build their ribbons. Authored DRIVE_CORRIDORS rows
+    # win: a piece touching one within 10 m is skipped. _drive_base_z
+    # falls back to raw DEM >25 m from the TL profile (all of downtown).
+    _auth_drive_pts = [pt_ for _path, _w in DRIVE_CORRIDORS for pt_ in _path]
+    for _r_svc in osm["roads"]:
+        if (_r_svc.get("highway") or "").lower() != "service":
+            continue
+        _pts_svc = [latlon_to_meters(c_[0], c_[1], lat0, lon0) for c_ in _r_svc["coords"]]
+        for _cp_svc in clip_polyline_to_rect(_pts_svc, 600.0, 2750.0, -2800.0, -800.0):
+            if len(_cp_svc) < 2:
+                continue
+            if any(math.hypot(_x_svc - _ax_svc, _y_svc - _ay_svc) < 10.0
+                   for _x_svc, _y_svc in _cp_svc for _ax_svc, _ay_svc in _auth_drive_pts):
+                continue
+            _tier_svc = classify_road_tier(_r_svc.get("name", ""), "service", _cp_svc)
+            _w_svc = road_width_for_highway("service", _tier_svc)
+            _grade_drive_corridor(_cp_svc, _w_svc, tl_prof_drive)
 
     # Terrain mesh
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
@@ -7581,6 +7605,266 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _tln_n[0] += 3
         _px9 += 40.0
 
+    # --- Audit widening: systematic street props, interior pole rows and
+    # junction markings (DOWNTOWN_DETAIL_AUDIT fixes 1/3/4). One clipped
+    # piece list feeds all three loops; guards are the stage patterns
+    # (building footprint bbox, junction-centre clearance). ---
+    _dt_counts = {"mailboxes": 0, "trash_cans": 0, "hydrants": 0, "poles": 0,
+                  "pole_wires": 0, "junction_markings": 0, "junctions": 0}
+    _dt_rect = (600.0, 3400.0, -3300.0, -1400.0)
+    _dt_streets = ("lee street", "college street", "cedar street", "park street",
+                   "taylor street", "comer street", "dora drive", "dement street",
+                   "mackey street", "pine ridge place", "rolling brook drive",
+                   "church street", "rose street", "hickory drive", "patton street",
+                   "spring street", "bank street", "cherry street")
+    _dt_pieces = []  # (name_lower, highway, pts, cum, road_width)
+    for _r in osm["roads"]:
+        _nm = (_r.get("name") or "").lower()
+        if not any(_s in _nm for _s in _dt_streets):
+            continue
+        _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _r["coords"]]
+        for _cp in clip_polyline_to_rect(_pts, *_dt_rect):
+            if len(_cp) < 2:
+                continue
+            _cum = [0.0]
+            for _a, _b in zip(_cp, _cp[1:]):
+                _cum.append(_cum[-1] + math.hypot(_b[0] - _a[0], _b[1] - _a[1]))
+            if _cum[-1] <= 0.0:
+                continue
+            _tier = classify_road_tier(_r.get("name", ""), _r.get("highway", ""), _cp)
+            _dt_pieces.append((_nm, _r.get("highway") or "", _cp, _cum,
+                               road_width_for_highway(_r.get("highway", ""), _tier)))
+    _dt_bboxes = []  # (cx, cy, sx, sy, ang, reject_radius)
+    for _b in osm["buildings"]:
+        _pts_b = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+        if len(_pts_b) < 3:
+            continue
+        _bcx, _bcy, _bsx, _bsy, _bang = _footprint_box_params(_pts_b)
+        if not (_dt_rect[0] - 40.0 <= _bcx <= _dt_rect[1] + 40.0
+                and _dt_rect[2] - 40.0 <= _bcy <= _dt_rect[3] + 40.0):
+            continue
+        _dt_bboxes.append((_bcx, _bcy, _bsx, _bsy, _bang,
+                           0.5 * math.hypot(_bsx, _bsy) + 2.0))
+
+    def _dt_in_bldg(x_, y_):
+        for _bcx, _bcy, _bsx, _bsy, _bang, _brad in _dt_bboxes:
+            _dx, _dy = x_ - _bcx, y_ - _bcy
+            if _dx * _dx + _dy * _dy > _brad * _brad:
+                continue
+            _ca, _sa = math.cos(_bang), math.sin(_bang)
+            if abs(_dx * _ca + _dy * _sa) < _bsx / 2 + 1.5 \
+                    and abs(-_dx * _sa + _dy * _ca) < _bsy / 2 + 1.5:
+                return True
+        return False
+
+    # Junction centres: vertex-coincident pairs among audit streets (+US-72/
+    # Wheeler/Lurleen partners), deduped on a 25 m grid; hero junctions that
+    # already carry hand markings are skipped whole.
+    _dt_jset = set(_dt_streets) | {"united states highway 72", "wheeler street",
+                                   "lurleen street"}
+    _dt_jpieces = []
+    for _r in osm["roads"]:
+        _nm = (_r.get("name") or "").lower()
+        if not any(_s in _nm for _s in _dt_jset):
+            continue
+        _hw = (_r.get("highway") or "").lower()
+        if _hw in ("service", "path", "footway", "cycleway") and "lurleen" not in _nm:
+            continue
+        _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _r["coords"]]
+        for _cp in clip_polyline_to_rect(_pts, *_dt_rect):
+            if len(_cp) >= 2:
+                _dt_jpieces.append((_nm, _r.get("highway") or "", _cp))
+    _dt_junctions = []  # (cx, cy, [(ux, uy, road_width, is_terminus_arm), ...])
+    _dt_seen = set()
+    _dt_hero_j = ((2519.0, -2560.0), (3098.0, -2911.0), (1486.0, -2400.0),
+                  (2460.0, -2944.0))
+    for _ji in range(len(_dt_jpieces)):
+        for _jj in range(_ji + 1, len(_dt_jpieces)):
+            _na, _ha, _pa = _dt_jpieces[_ji]
+            _nb, _hb, _pb = _dt_jpieces[_jj]
+            if _na == _nb:
+                continue
+            _hit = None
+            for _pi, _p in enumerate(_pa):
+                for _qi, _q in enumerate(_pb):
+                    if math.hypot(_p[0] - _q[0], _p[1] - _q[1]) < 7.0:
+                        _hit = (_pi, _p, _qi, _q)
+                        break
+                if _hit is not None:
+                    break
+            if _hit is None:
+                continue
+            _pi, _p, _qi, _q = _hit
+            _cx, _cy = (_p[0] + _q[0]) / 2, (_p[1] + _q[1]) / 2
+            _key = (round(_cx / 25.0), round(_cy / 25.0))
+            if _key in _dt_seen:
+                continue
+            _dt_seen.add(_key)
+            if any(math.hypot(_cx - _hx, _cy - _hy) < 25.0 for _hx, _hy in _dt_hero_j):
+                continue
+            _arms = []
+            for _nm2, _hw2, _pts2, _idx2 in ((_na, _ha, _pa, _pi), (_nb, _hb, _pb, _qi)):
+                _w2 = road_width_for_highway(
+                    _hw2, classify_road_tier(_nm2, _hw2, _pts2))
+                if _idx2 > 0:
+                    _dx, _dy = _pts2[_idx2 - 1][0] - _cx, _pts2[_idx2 - 1][1] - _cy
+                    _ln = math.hypot(_dx, _dy) or 1.0
+                    _arms.append((_dx / _ln, _dy / _ln, _w2, _idx2 == len(_pts2) - 1))
+                if _idx2 < len(_pts2) - 1:
+                    _dx, _dy = _pts2[_idx2 + 1][0] - _cx, _pts2[_idx2 + 1][1] - _cy
+                    _ln = math.hypot(_dx, _dy) or 1.0
+                    _arms.append((_dx / _ln, _dy / _ln, _w2, _idx2 == 0))
+            _dt_junctions.append((_cx, _cy, _arms))
+
+    def _dt_clear(x_, y_, junc_r=12.0):
+        return not _dt_in_bldg(x_, y_) and all(
+            math.hypot(x_ - _jx, y_ - _jy) > junc_r for _jx, _jy, _a in _dt_junctions) \
+            and all(math.hypot(x_ - _hx, y_ - _hy) > junc_r for _hx, _hy in _dt_hero_j)
+
+    # Junction markings (Bank x Lee pattern generalized): ladder crosswalk
+    # stripes 11 m out on every arm narrower than a trunk carriageway, plus
+    # a stop bar behind them on terminating (T-mouth) arms only.
+    for _cx, _cy, _arms in _dt_junctions:
+        _marked = False
+        # Stop bar sits behind the crosswalk; 8 m clears a residential
+        # partner junction box, 13.5 m clears a trunk (US-72) mouth.
+        _sb_d = 13.5 if any(_w2 > 9.5 for _ux2, _uy2, _w2, _t2 in _arms) else 8.0
+        for _ux, _uy, _w2, _term in _arms:
+            if _w2 > 9.5:
+                continue
+            _ang = math.atan2(_uy, _ux)
+            _px, _py = -_uy, _ux
+            for _off in (-2.4, -1.2, 0.0, 1.2, 2.4):
+                _x, _y = _cx + _ux * 11.0 + _px * _off, _cy + _uy * 11.0 + _py * _off
+                _box_rot2(_x, _y, _sv_top_z(_x, _y, 0.35) + 0.02, 2.6, 0.55, 0.05, _ang,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _dt_counts["junction_markings"] += 1
+                _marked = True
+            if _term:
+                _x, _y = _cx + _ux * _sb_d, _cy + _uy * _sb_d
+                _box_rot2(_x, _y, _sv_top_z(_x, _y, 0.35) + 0.02,
+                          max(3.0, min(6.2, _w2 - 1.2)), 0.5, 0.05, _ang + math.pi / 2,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _dt_counts["junction_markings"] += 1
+                _marked = True
+        if _marked:
+            _dt_counts["junctions"] += 1
+
+    def _dt_stations(names, step, start):
+        for _pi, (_nm, _hw, _pts, _cum, _w) in enumerate(_dt_pieces):
+            if not any(_s in _nm for _s in names):
+                continue
+            _side, _d = 1, start
+            while _d < _cum[-1] - 8.0:
+                _i = next(i for i in range(len(_cum) - 1) if _cum[i] <= _d <= _cum[i + 1])
+                _sl = (_cum[_i + 1] - _cum[_i]) or 1.0
+                _t = (_d - _cum[_i]) / _sl
+                _x = _pts[_i][0] + (_pts[_i + 1][0] - _pts[_i][0]) * _t
+                _y = _pts[_i][1] + (_pts[_i + 1][1] - _pts[_i][1]) * _t
+                _dxr = _pts[_i + 1][0] - _pts[_i][0]
+                _dyr = _pts[_i + 1][1] - _pts[_i][1]
+                yield (_pi, _x, _y, math.atan2(_dyr, _dxr), _side, _w)
+                _side = -_side
+                _d += step
+
+    # Mailbox + trash can at 45 m lot-front stations (alternating sides,
+    # just past the sidewalk edge); fire hydrant every 5th station on the
+    # opposite verge. Small-prop bases: sampler - 0.15.
+    _dt_station_i = 0
+    for _pi, _x, _y, _ang, _side, _w in _dt_stations(_dt_streets, 45.0, 22.0):
+        _ux, _uy = math.cos(_ang), math.sin(_ang)
+        _px, _py = -_uy, _ux
+        _off = _w / 2 + 2.0
+        _mx, _my = _x + _px * _off * _side, _y + _py * _off * _side
+        if not _dt_clear(_mx, _my):
+            continue
+        _dt_station_i += 1
+        _base = sampler.sample(_mx, _my) - 0.15
+        _box_rot2(_mx, _my, _base, 0.09, 0.09, 1.05, _ang,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _box_rot2(_mx, _my, _base + 1.0, 0.62, 0.30, 0.28, _ang + math.pi / 2,
+                  "trim_roads", "asphalt_plain", M_BC_BLACK)
+        _box_rot2(_mx - _px * _side * 0.20, _my - _py * _side * 0.20, _base + 1.10,
+                  0.20, 0.05, 0.18, _ang, "trim_roads", "asphalt_plain", M_BC_RED)
+        _dt_counts["mailboxes"] += 1
+        _tx, _ty = _mx + _ux * 2.4, _my + _uy * 2.4
+        if _dt_clear(_tx, _ty):
+            _tb = sampler.sample(_tx, _ty) - 0.15
+            _box_rot2(_tx, _ty, _tb, 0.58, 0.68, 1.0, _ang,
+                      "trim_roads", "asphalt_plain", M_BC_BLACK)
+            _box_rot2(_tx, _ty, _tb + 1.0, 0.64, 0.74, 0.09, _ang,
+                      "trim_roads", "asphalt_plain", M_BC_BLACK)
+            _dt_counts["trash_cans"] += 1
+        if _dt_station_i % 5 == 0:
+            _hx, _hy = _x - _px * _off * _side, _y - _py * _off * _side
+            if _dt_clear(_hx, _hy):
+                _hb = sampler.sample(_hx, _hy) - 0.15
+                _hn = _dt_counts["hydrants"]
+                for _suf, _rad, _dep, _dz in (("Body", 0.16, 0.58, 0.36),
+                                              ("Cap", 0.13, 0.14, 0.72),
+                                              ("Nut", 0.06, 0.10, 0.83)):
+                    bpy.ops.mesh.primitive_cylinder_add(
+                        vertices=10, radius=_rad, depth=_dep,
+                        location=(_hx, _hy, _hb + _dz))
+                    _ho = bpy.context.active_object
+                    _ho.name = f"Downtown_DT_Hydrant_{_hn}_{_suf}"
+                    _ho.data.materials.append(_bc_red)
+                    for _c in list(_ho.users_collection):
+                        _c.objects.unlink(_ho)
+                    col.objects.link(_ho)
+                for _si2, _sc2 in enumerate((-1, 1)):
+                    bpy.ops.mesh.primitive_cylinder_add(
+                        vertices=8, radius=0.065, depth=0.22,
+                        location=(_hx + _px * _sc2 * 0.18, _hy + _py * _sc2 * 0.18,
+                                  _hb + 0.48))
+                    _ho2 = bpy.context.active_object
+                    _ho2.name = f"Downtown_DT_Hydrant_{_hn}_SideCap{_si2}"
+                    _ho2.rotation_mode = "ZYX"
+                    _ho2.rotation_euler = (0.0, math.pi / 2, _ang + math.pi / 2)
+                    _ho2.data.materials.append(_bc_red)
+                    for _c in list(_ho2.users_collection):
+                        _c.objects.unlink(_ho2)
+                    col.objects.link(_ho2)
+                _dt_counts["hydrants"] += 1
+
+    # Utility pole rows on interior streets (Lamoray triple + _cv_beam
+    # wires): 40 m stations on one verge (road half-width + 3.5 m), tops
+    # wired span-to-span per piece with a 0.9 m sag.
+    _dt_pole_streets = ("cedar street", "park street", "taylor street",
+                        "comer street", "dora drive", "dement street",
+                        "mackey street", "pine ridge place",
+                        "rolling brook drive", "church street", "rose street",
+                        "hickory drive", "patton street", "spring street")
+    _dt_hero_poles = ((2466.5, -2958.0), (2467.7, -2958.0))
+    _dt_pole_tops: dict[int, list] = {}
+    for _pi, _x, _y, _ang, _side, _w in _dt_stations(_dt_pole_streets, 40.0, 20.0):
+        _px, _py = -math.sin(_ang), math.cos(_ang)
+        _off = _w / 2 + 3.5
+        _ppx, _ppy = _x + _px * _off, _y + _py * _off
+        if not _dt_clear(_ppx, _ppy, junc_r=14.0):
+            continue
+        if any(math.hypot(_ppx - _hx, _ppy - _hy) < 16.0 for _hx, _hy in _dt_hero_poles):
+            continue
+        _pgz = sampler.sample(_ppx, _ppy) - 0.1
+        _box_rot2(_ppx, _ppy, _pgz, 0.30, 0.30, 10.0, 0.0,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx, _ppy, _pgz + 9.3, 2.4, 0.12, 0.14, _ang + math.pi / 2,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _box_rot2(_ppx, _ppy, _pgz + 8.5, 1.7, 0.10, 0.12, _ang + math.pi / 2,
+                  "trim_roads", "asphalt_plain", M_SV_WOOD)
+        _dt_counts["poles"] += 1
+        _dt_pole_tops.setdefault(_pi, []).append(
+            [(_ppx + _px * _oy, _ppy + _py * _oy, _pgz + _oz)
+             for _oy, _oz in ((-0.95, 9.4), (0.95, 9.4), (-0.65, 8.6), (0.65, 8.6))])
+    for _tops in _dt_pole_tops.values():
+        for _ta, _tb2 in zip(_tops, _tops[1:]):
+            for _wa, _wb in zip(_ta, _tb2):
+                _mid = ((_wa[0] + _wb[0]) / 2, (_wa[1] + _wb[1]) / 2,
+                        (_wa[2] + _wb[2]) / 2 - 0.9)
+                _cv_beam(_wa, _mid, 0.045)
+                _cv_beam(_mid, _wb, 0.045)
+                _dt_counts["pole_wires"] += 2
+
     mesh_buffer_to_object("Downtown_Details", detail, materials, col)
 
     # --- Street trees along Lee St + College St frontages ---
@@ -7607,7 +7891,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         return all(math.hypot(x - bx, y - by) > 12.0 for bx, by in bcenters)
 
     tree_jobs = []
-    for rname in ("lee street", "college street"):
+    for rname in ("lee street", "college street", "cedar street", "park street",
+                  "taylor street", "comer street", "dora drive", "dement street",
+                  "mackey street", "pine ridge place", "rolling brook drive",
+                  "church street", "rose street", "hickory drive", "patton street",
+                  "spring street", "bank street", "cherry street"):
         for r in osm["roads"]:
             if rname not in (r.get("name") or "").lower():
                 continue
@@ -7690,7 +7978,14 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             "spring_wheeler_props": _sv_n[0], "civitan_props": _cv_n[0],
             "lurleen_props": _lu_n[0], "cherrycoll_props": _cc_n[0],
             "turnerlane_props": _tl_n[0], "lamoray_props": _lm_n[0],
-            "tlbend_props": _tlb_n[0], "tlnorth_props": _tln_n[0]}
+            "tlbend_props": _tlb_n[0], "tlnorth_props": _tln_n[0],
+            "street_mailboxes": _dt_counts["mailboxes"],
+            "street_trash_cans": _dt_counts["trash_cans"],
+            "fire_hydrants": _dt_counts["hydrants"],
+            "interior_poles": _dt_counts["poles"],
+            "pole_wire_beams": _dt_counts["pole_wires"],
+            "junction_markings": _dt_counts["junction_markings"],
+            "junctions_marked": _dt_counts["junctions"]}
 
 
 # --- Rose St x Lee St / Adams Ln props (Phase 1: additive overlays only) ---

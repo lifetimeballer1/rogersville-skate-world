@@ -230,3 +230,28 @@ culls instanced templates (the 614k forward floor is the single terrain
 mesh + merged species meshes). Chunked GLB rejected; per-node pack
 restored. Earlier non-deterministic spawn measurements (camera settle
 state varied run to run) are superseded by this pinned-camera table.
+
+## Submitted tris at more spots
+
+Same pinned-camera probe as above (`probe_tris.py` method: teleport,
+settle to ground, `camera.position.set(px, pz+3, -py+10)`,
+`lookAt(px, pz+2, -py)` forward / `-py+20` back, read
+`renderer.info.render`), phone 390×844 DPR2 SwiftShader, current
+per-node GLB. Downtown re-measured first as sanity:
+
+| spot (scene x, y) | fwd calls / tris | back calls / tris |
+|---|---|---|
+| TL688 (684.3, −834.5) | 127 / 1,294,928 | 2,166 / 2,312,128 |
+| US72W (−310.6, −1678.7) | 603 / 1,559,653 | 56 / 1,261,352 |
+| Jimmy×McLean (1039.0, −3290.0) | 1,281 / 1,951,365 | 85 / 1,258,206 |
+| Downtown spawn (2279.6, −3041.1) | 954 / 1,744,634 | 49 / 1,257,152 |
+
+Heaviest is looking toward the downtown corridor (TL688 back 2.31M tris /
+2,166 calls, Jimmy×McLean fwd 1.95M / 1,281); everywhere else the floor is
+~1.26M tris in <90 calls, so submission is terrain/merged-span bound at
+baseline with town density added on top toward centre. Sanity note:
+downtown fwd is now 954 / 1,744,634 vs 137 / 614,154 in the chunked-trial
+table above — re-running the original `probe_tris.py` unchanged on the
+8de926f GLB today gives 962 / 1,744,814, so the submission baseline has
+shifted since that table (game/pack changed); the probe itself reproduces
+exactly across runs and contexts.
