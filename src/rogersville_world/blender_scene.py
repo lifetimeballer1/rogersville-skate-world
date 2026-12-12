@@ -252,9 +252,11 @@ def ensure_collections() -> dict[str, object]:
                       "dead_snag", "bush_1", "bush_2",
                       "proc_oak_a", "proc_pine_a", "proc_bush_a"):
         t_obj = bpy.data.objects.get(tree_name)
-        if (t_obj is None and tree_name not in ("dark_cypress", "dead_tree", "gothic_oak")
-                and not tree_name.startswith("proc_")):
+        if t_obj is None and not tree_name.startswith("proc_"):
             # AF-005 Quaternius placeholder: _upgrade_tree_templates() fills it.
+            # gothic_oak/dark_cypress/dead_tree used to be preserve-only, so a
+            # full purge deleted them and every placement of those species
+            # silently vanished (Lee north 139->83 etc). They are placeholders too.
             t_obj = bpy.data.objects.new(tree_name, bpy.data.meshes.new(tree_name))
             cols["04_Materials_And_Trim_Atlas"].objects.link(t_obj)
         if t_obj is not None:
@@ -754,6 +756,7 @@ def _upgrade_tree_templates(project_root: Path) -> None:
         "pine_2": ("PineTree_2.fbx", 4.07),
         "willow_1": ("Willow_1.fbx", 4.5),
         "dead_snag": ("CommonTree_Dead_1.fbx", 4.5),
+        "dead_tree": ("CommonTree_Dead_2.fbx", 4.5),
         "bush_1": ("Bush_1.fbx", 1.2),
         "bush_2": ("Bush_2.fbx", 1.2),
     }

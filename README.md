@@ -1,0 +1,114 @@
+# Rogersville Skate World
+
+A stylized, game-ready 3D reconstruction of **Rogersville, Alabama** — the downtown block,
+US-72, Turner Lindsey Road and the surrounding county roads — built procedurally in Blender
+and exported as GLB for a Godot skate game.
+
+Everything is placed from evidence: OpenStreetMap centrelines and building footprints, USGS
+DEM elevation, and Google Street View panoramas for colour, proportion and objects. Nothing is
+invented. Where Street View and the data disagree, Street View wins.
+
+```
+OSM / DEM / Street View  ->  Blender world factory  ->  .glb (+ collision .glb)  ->  Godot
+```
+
+**Scope rule:** this repository is the Rogersville world only. Do not port, copy or integrate it
+into Midnight Manor 2 without an explicit request.
+
+## Status (2026-12-11)
+
+- World builds end to end in ~90 s from committed data (`run_all`, 24 stages). GLB ≈ 85 MB,
+  1.27 M tris, collision GLB 7.4 MB.
+- **Critic-passed spots (≥7/10 vs Street View):** Turner Lindsey frontage and 12 spot loops,
+  Lee/College/Bank/Church/Spring/Wheeler × US-72 junctions, Civitan, Lamaloray, Turner Lane,
+  TL bend/north, 16060, Shell/McDonald's, Wheeler hero, Jimmy Sims × McLean (yaw90),
+  US-72 West north wall (yaw0), US-72W median (yaw270).
+- **In progress:** Lee north woods wall (houses still visible), Jimmy Sims south slope
+  (lake too open), US-72W westbound south side (sparse).
+- 38 python tests pass; the pure-python road/terrain audit reports 58 findings (US-72 21,
+  AL-207 17, Grisham 10, Lee 3, rest small).
+
+## Quick start
+
+```powershell
+python -m pytest tests -q                                  # 38 tests, no Blender needed
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python scripts/build_in_blender.py
+python scripts/audit_road_terrain.py                       # writes data/road_terrain_audit_failures.csv
+```
+
+Blender outputs (`rogersville_skate_world.blend`, `.glb`, `rogersville_collision.glb`) and
+`audit_renders/` are gitignored — rebuild them, they are not source. The CC0 asset zips are
+committed; extracted directories rebuild from them.
+
+See `AGENTS.md` for the invariants an agent must not break (plain GLB only, one live Blender,
+stale-module purge, placement guards, render evidence).
+
+## How it is built
+
+`src/rogersville_world/blender_scene.py` is the world. Stages run in order from
+`scripts/build_in_blender.py`:
+
+| Stage group | What it does |
+|---|---|
+| `build_stage_terrain_and_roads` | materials, adaptive graded terrain, water, tier-1/tier-2 road ribbons, bridges, tree templates |
+| `lot1205`, `infill`, `tl_east/south/remaining`, `detail`, `streetscape` | Turner Lindsey frontage lots, driveways, props |
+| `imported`, `us72_hero`, `wheeler_hero`, `downtown` | landmark builds from OSM + Street View |
+| `roseadams_*`, `swwest_*`, `necorr_*`, `tlmids_*` | neighbourhood spot loops (roads, terrain, props) |
+| `jimmysims_*`, `us72tails_*`, `leemid_*` | rural loops: McLean × Jimmy Sims, US-72 tails, Lee St Rose–Bank |
+| `collision_meshes` | merged collision GLB |
+| `organize_master_collections`, `save_compressed_world`, `export_world_glbs` | collection layout, `.blend`, GLBs |
+
+Helper modules: `geo.py` (projection, road tiers, bridge detection), `terrain_math.py`
+(elevation sampling, ground grading, skirt drops, the lake-bed raise zones), `road_mesh.py`
+(cross-sections, ribbons, guardrails), `skate_kit.py` (tier-2 archetypes).
+
+### Design rules that keep it consistent
+
+- **Camera + audit protocol.** Every Blender slot ends by parking the camera at the area's
+  panorama in Rendered shading and saving last, so the world can be watched live.
+- **Critic gate.** A view passes at ≥7/10 against its Street View partner. Every failure
+  becomes an AF work order in `docs/ASSET_FEEDBACK.md`, fixed cheapest-first:
+  RECOLOR > RESCALE/REPOSE > REDESIGN > NEW.
+- **Placement guards.** >8 m from a road centreline, >11 m from a building footprint, pairwise
+  spacing per pass, plus corridor rules (rural county roads get grass + ditch shoulders,
+  downtown keeps concrete sidewalks).
+- **Style.** Stylized low-poly (Quaternius + Kenney CC0 packs, procedural variants), flat-ish
+  colour, readable silhouettes over polygon detail.
+
+## Roadmap
+
+**Next (active fix loop)**
+1. Rebuild once with the template fix (gothic_oak / dark_cypress / dead_tree are now
+   created instead of assumed) — restores hundreds of dropped trees world-wide.
+2. Re-score Lee yaw0, Jimmy Sims yaw180, US-72W yaw0/270 in the same pass.
+3. Critic round 20 across all six newest spots; AF orders for anything <7.
+
+**Coverage still open**
+
+| Area | Length / notes |
+|---|---|
+| Downtown interior streets | Cedar (344 m), Park, Taylor, Comer, Dement, Mackey (457 m), Dora (565 m) |
+| Rolling Brook / Pine Ridge | residential loops, no spot loops yet |
+| Long rural | Co.92 (4.8 km), Co.559/55 beyond the NE corridor, AL-207 past Wheeler, Co.26 east |
+| Unnamed service tracks | 12.4 km, no Street View seed — lowest priority |
+
+**Ideas / later**
+- Per-area GLB split so the phone loads one neighbourhood at a time (the export path already
+  supports `use_selection`); 85 MB in one file is the main Safari risk.
+- Parked vehicles only where Street View shows them; traffic is deferred by design.
+- Parody signage only — no real trademarks.
+- After the world is accepted: Godot runtime integration (skating, collision, streaming) —
+  only on request.
+
+## Documentation
+
+- `AGENTS.md` — agent onboarding and hard invariants.
+- `docs/ASSET_FEEDBACK.md` — AF work-order ledger and the fix ladder.
+- `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence against Street View.
+- `data/road_terrain_audit_failures.csv` — current audit findings.
+
+## Data and licences
+
+`data/rogersville_osm.json` and `data/rogersville_elevation.json` are derived from
+OpenStreetMap (ODbL) and USGS 3DEP. Asset packs are CC0 (Quaternius Ultimate Nature,
+Kenney City Kit Suburban); their zips are stored with their licence files.
