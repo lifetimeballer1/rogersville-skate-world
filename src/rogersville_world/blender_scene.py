@@ -44,9 +44,12 @@ from rogersville_world.skate_kit import (
 from rogersville_world.terrain_math import (
     ElevationSampler,
     GroundGrader,
+    RAISE_ZONES,
     build_adaptive_terrain_grid,
     compute_skirt_drops,
     extend_polyline_ends,
+    in_raise_zone,
+    raised_ground_z,
     smooth_road_profile,
     span_index_ranges,
     split_grading_by_bridge,
@@ -943,6 +946,33 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
 
     # Terrain mesh
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
+    # DEM lakebed raise (terrain_math.RAISE_ZONES): displace zone verts
+    # toward -31.15 so SV land+woods (Z1 Jimmy/McLean, Z2 US-72W north) sit
+    # on land, not under the -32.1 plane. Border+road-corridor falloffs in
+    # raised_ground_z leave <=12 m-from-centreline verts (grading/skirts)
+    # untouched; road distance uses graded centrelines local to the zones.
+    _raise_segs = []
+    for _rpts, *_rkw in graded_roads_for_terrain:
+        for _ra, _rb in zip(_rpts, _rpts[1:]):
+            if any(min(_ra[0], _rb[0]) < zx1 + 20.0 and max(_ra[0], _rb[0]) > zx0 - 20.0
+                   and min(_ra[1], _rb[1]) < zy1 + 20.0 and max(_ra[1], _rb[1]) > zy0 - 20.0
+                   for zx0, zx1, zy0, zy1 in RAISE_ZONES):
+                _raise_segs.append((_ra, _rb))
+
+    def _raise_road_dist(px_, py_):
+        _bd = 1e18
+        for _ra, _rb in _raise_segs:
+            _dx, _dy = _rb[0] - _ra[0], _rb[1] - _ra[1]
+            _l2 = _dx * _dx + _dy * _dy
+            _t = 0.0 if _l2 < 1e-12 else max(0.0, min(1.0, ((px_ - _ra[0]) * _dx + (py_ - _ra[1]) * _dy) / _l2))
+            _d = math.hypot(px_ - (_ra[0] + _dx * _t), py_ - (_ra[1] + _dy * _t))
+            if _d < _bd:
+                _bd = _d
+        return _bd
+
+    t_verts = [(vx_, vy_, raised_ground_z(vx_, vy_, vz_, _raise_road_dist(vx_, vy_)))
+               if in_raise_zone(vx_, vy_) else (vx_, vy_, vz_)
+               for vx_, vy_, vz_ in t_verts]
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
     terrain_obj = mesh_buffer_to_object("Terrain_Rogersville_5Mi", t_buf, materials, cols["00_Terrain_And_Water"])
     # Weld duplicate verts from adaptive/per-face construction (seam/corridor
@@ -11508,6 +11538,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     Sim east road minima:
     row1 7.04 m, row2 7.09 m, bushes 7.28 m (parallel Jimmy Sims
     segments squeeze north-side candidates).
+    Lakebed raise: embankment fallbacks above key off raised_ground_z
+    inside Z1 (terrain_mesh.RAISE_ZONES; base toward -31.15, no lift
+    <=12 m from a road, acceptance raised >=-31.5) instead of road_z-cap;
+    outside Z1 the road_z-cap bases are unchanged. Stage-1 terrain verts
+    are displaced with the same profile, so bases sit on the mesh.
     Prototype linked-duplicates mirror _sw_tree (proto mesh check,
     hidden-template flags restored, sink 0.1 vs sampler/grader base).
     Idempotent via JimmyTerr_*.
@@ -11551,6 +11586,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
 
     def _road_dist(x, y):
         return min((_seg_dist(x, y, a, b) for a, b in _road_segs), default=1e9)
+
+    def _raised_z(tx, ty):
+        # Lakebed-raise ground (stage-1 mesh profile): sampler lifted toward
+        # -31.15 inside RAISE_ZONES, no lift within 12 m of any road.
+        return raised_ground_z(tx, ty, sampler.sample(tx, ty), _road_dist(tx, ty))
 
     def _cumlen(points):
         cum = [0.0]
@@ -11779,10 +11819,13 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     for _o in _tries:
                         _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
                         _gz = _grader.ground_z(_tx, _ty, sampler)
-                        _bz = max(_gz, _rz - 1.4)
+                        if in_raise_zone(_tx, _ty):
+                            _bz, _ms = _raised_z(_tx, _ty), -31.5
+                        else:
+                            _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
                         _sp = _tunnel_species(_tk, _tx, _ty)
                         _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
-                        if _jt_ok(_tx, _ty, _rz - 1.4, min_pair=5.0,
+                        if _jt_ok(_tx, _ty, _ms, min_pair=5.0,
                                   min_road=7.0, base_z=_bz) and _jt_tree(
                                 _sp, _tx, _ty, (_tk * 0.83) % 6.2832,
                                 (_sc2, _sc2, _sc2 * 1.08),
@@ -11844,10 +11887,13 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     for _o in _tries:
                         _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
                         _gz = _grader.ground_z(_tx, _ty, sampler)
-                        _bz = max(_gz, _rz - 2.2)
+                        if in_raise_zone(_tx, _ty):
+                            _bz, _ms = _raised_z(_tx, _ty), -31.5
+                        else:
+                            _bz, _ms = max(_gz, _rz - 2.2), _rz - 2.2
                         _sp = _tunnel_species(_tk, _tx, _ty)
                         _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
-                        if _jt_ok(_tx, _ty, _rz - 2.2, min_pair=5.0,
+                        if _jt_ok(_tx, _ty, _ms, min_pair=5.0,
                                   min_road=7.0, base_z=_bz) and _jt_tree(
                                 _sp, _tx, _ty, (_tk * 0.83) % 6.2832,
                                 (_sc2, _sc2, _sc2 * 1.08),
@@ -11885,8 +11931,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     for _o in _tries:
                         _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
                         _gz = _grader.ground_z(_tx, _ty, sampler)
-                        _bz = max(_gz, _rz - 1.2)
-                        if _jt_ok(_tx, _ty, _rz - 1.2, min_pair=4.0,
+                        if in_raise_zone(_tx, _ty):
+                            _bz, _ms = _raised_z(_tx, _ty), -31.5
+                        else:
+                            _bz, _ms = max(_gz, _rz - 1.2), _rz - 1.2
+                        if _jt_ok(_tx, _ty, _ms, min_pair=4.0,
                                   min_road=7.0, base_z=_bz) and _jt_tree(
                                 "bush_2", _tx, _ty, (_bi * 0.83) % 6.2832,
                                 (_sc, _sc, _sc), f"ShoreBush_{_bi:03d}",
@@ -12023,8 +12072,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                             if _gz >= -31.9:
                                 _bz, _ms, _tag = _gz, -31.9, "SouthEdge"
                             else:
-                                _bz = max(_gz, _rz - 1.4)
-                                _ms, _tag = _rz - 1.4, "SouthEdgeEmb"
+                                if in_raise_zone(_tx, _ty):
+                                    _bz, _ms = _raised_z(_tx, _ty), -31.5
+                                else:
+                                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
+                                _tag = "SouthEdgeEmb"
                             _sp = _scr_sp[_sk2 % 7]
                             if _sp == "pine_2":
                                 _sp = ("common_2", "gothic_oak")[_sk2 % 2]
@@ -12092,8 +12144,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                             if _gz >= -31.9:
                                 _bz, _ms, _tag = _gz, -31.9, "SouthBush"
                             else:
-                                _bz = max(_gz, _rz - 1.4)
-                                _ms, _tag = _rz - 1.4, "SouthBushEmb"
+                                if in_raise_zone(_tx, _ty):
+                                    _bz, _ms = _raised_z(_tx, _ty), -31.5
+                                else:
+                                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
+                                _tag = "SouthBushEmb"
                             if _jt_ok(_tx, _ty, _ms, min_pair=4.0,
                                       min_road=6.0, base_z=_bz) and _jt_tree(
                                     "bush_2", _tx, _ty, (_bk * 0.83) % 6.2832,
@@ -12236,8 +12291,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             if _gz >= -31.9:
                 _bz, _ms, _tag = _gz, -31.9, "JimmySlopeEast"
             else:
-                _bz = max(_gz, _rz - 1.4)
-                _ms, _tag = _rz - 1.4, "JimmySlopeEastEmb"
+                if in_raise_zone(_tx, _ty):
+                    _bz, _ms = _raised_z(_tx, _ty), -31.5
+                else:
+                    _bz, _ms = max(_gz, _rz - 1.4), _rz - 1.4
+                _tag = "JimmySlopeEastEmb"
             if _jimmy_dist_e(_tx, _ty) >= 10.0 and _jt_ok(
                     _tx, _ty, _ms, min_pair=5.0, min_road=8.0,
                     base_z=_bz) and _jt_tree(
@@ -12359,7 +12417,12 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     chain, so never in the <13 m-both band), >=9 m pairwise south/E
     (W min 9.1 m), >=5 m pairwise north rows (Jimmy east precedent;
     global sim min 6.32 m). Accepted sampler minima: W south -31.58,
-    E spec -13.2, treeline -12.91. Prototype linked-duplicates mirror
+    E spec -13.2, treeline -12.91.
+    Lakebed raise: north wall/row2 embankment fallbacks key off
+    raised_ground_z inside Z2 (base toward -31.15, no lift <=12 m from a
+    road, acceptance raised >=-31.5); outside Z2 unchanged. Stage-1
+    terrain verts carry the same profile, so bases sit on the mesh.
+    Prototype linked-duplicates mirror
     _sw_tree (proto mesh check, hidden-template flags restored, sink
     0.1 vs sampler/grader-embankment base).
     Idempotent via US72TailsTerr_*.
@@ -12389,6 +12452,11 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     def _road_dist(x, y):
         return min((_seg_dist(x, y, a, b) for a, b in _road_segs), default=1e9)
+
+    def _raised_z(tx, ty):
+        # Lakebed-raise ground (stage-1 mesh profile): sampler lifted toward
+        # -31.15 inside RAISE_ZONES, no lift within 12 m of any road.
+        return raised_ground_z(tx, ty, sampler.sample(tx, ty), _road_dist(tx, ty))
 
     # Building polygon edges near the W/E corridors, for the >11 m guard
     # (prefilter covers any building within 11 m of a candidate).
@@ -12628,10 +12696,13 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _tx, _ty = _x + _px * _o, _y + _py * _o
             _rz = _n_road_z_at(_x, _y)
             _gz = _n_grader.ground_z(_tx, _ty, sampler)
-            _bz = max(_gz, _rz - 1.6)
+            if in_raise_zone(_tx, _ty):
+                _bz, _ms = _raised_z(_tx, _ty), -31.5
+            else:
+                _bz, _ms = max(_gz, _rz - 1.6), _rz - 1.6
             _sc = _wall_sc[_k % 8]
             _label = f"WNorthEmb_{_k:03d}" if _rz - 1.6 > _gz else f"WNorth_{_k:03d}"
-            if _ut_ok(_tx, _ty, _rz - 1.6, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
+            if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
                     _n_species[_k % 6], _tx, _ty, (_k * 0.83) % 6.2832,
                     (_sc, _sc, _sc * 1.08), _label, base_z=_bz):
                 _wn1 += 1
@@ -12647,10 +12718,13 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _tx, _ty = _x + _px * _o, _y + _py * _o
             _rz = _n_road_z_at(_x, _y)
             _gz = _n_grader.ground_z(_tx, _ty, sampler)
-            _bz = max(_gz, _rz - 2.4)
+            if in_raise_zone(_tx, _ty):
+                _bz, _ms = _raised_z(_tx, _ty), -31.5
+            else:
+                _bz, _ms = max(_gz, _rz - 2.4), _rz - 2.4
             _sc = _r2_sc[_k % 7]
             _label = f"WNorth2Emb_{_k:03d}" if _rz - 2.4 > _gz else f"WNorth2_{_k:03d}"
-            if _ut_ok(_tx, _ty, _rz - 2.4, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
+            if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
                     _n_species[_k % 6], _tx, _ty, (_k * 0.83) % 6.2832,
                     (_sc, _sc, _sc * 1.08), _label, base_z=_bz):
                 _wn2 += 1
@@ -14124,8 +14198,9 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       front row 139 accepted / 170 attempts at constant 6 m spacing,
       NE offsets cycling 18/22/26/20/24/16/21/25 m (fallbacks
       26/16/21/18), scale cycling 3.4-4.2, species 5-cycle as before
-      (pine_2 28/139 = 20.1%); primary rejects 20 building + 11
-      pairwise. Back row (_NORTH2) 76 accepted / 113 attempts at
+      (pine_2 28/139 = 20.1% originally, 15/139 after the r21 east
+      swap in the infill bullet below); primary rejects 20 building
+      + 11 pairwise. Back row (_NORTH2) 76 accepted / 113 attempts at
       9 m spacing, offsets cycling within 36-40 m (inside the
       30-40 m spec band, house side so the >11 m building guard
       rejects 33 geographic stations + 4 pairwise), scale 3.6-4.4,
@@ -14139,6 +14214,17 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       row2/bush estimates are unreachable at the specified
       9 m/5 m spacings over 1015 m (113/204 attempts); the honest
       sim counts are coded.
+    - East infill (r21, code-only; SV yaw0 right side houses exposed
+      through front-row gaps/rejects): _NORTH_INFILL 23 accepted / 83
+      candidates at 7 m stations, centreline x 1650-2150, NE offsets
+      cycling 13/14/15 m (road-side of the 16-26 m front row, hence
+      further from the north-side houses), scale cycling
+      3.2/3.4/3.6/3.8/4.0, species cycle gothic_oak/common_2/common_3
+      (no pine_2), 0.83 rad/attempt rotation; pairwise >=5 m vs
+      front-row accepts + earlier infill (47 pairwise rejects in
+      dense stretches, 11 building, 2 road). Front-row pine_2 with
+      centreline x>1650 (13 trees, centre x 1657.9-2099.2) swapped to
+      common_2 at same coords/scale; row2 pines kept (>=3.6 scale).
     - South mature: 13 accepted. Candidates at 14/16/18/15/17 m arc
       steps, SW offsets cycling 16/22/28/19/25/14/21/27 m (fallbacks
       18/26/14/22), scale cycling 3.0-3.6, broadleaf cycle
@@ -14163,18 +14249,19 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       Mat_LeeMyrtlePink (0.55,0.25,0.35); if no slot matches, all
       polygons become pink.
     Guards (python check + runtime mirror, placement order myrtle,
-    pines, north, north2, bush, south = sim order; sim guard-checks
-    the literal rounded table coords): sampler >=-22.0 (accepted
-    minima front -21.48, row2 -21.30, bush -21.46, south -21.75),
-    >8 m from every clipped road centreline (mins front 15.94,
-    row2 30.49, bush 12.94, south 14.0, specimens 20.0), >11 m
-    from every building polygon edge (mins front 11.13, row2 11.03,
-    bush 11.14, south 12.32, specimens 13.2; runtime segs
-    prefiltered to buildings whose bbox meets the corridor rect
-    expanded 20 m, which covers any building within 11 m of a
-    candidate), >=9 m pairwise global for trees (min 9.0); the
-    bush row keeps >=9 m among bushes only (trees exempt by
-    design — bushes sit at trunk bases).
+    pines, north, infill, north2, bush, south = sim order; sim
+    guard-checks the literal rounded table coords): sampler >=-22.0
+    (accepted minima front -21.48, infill -21.06, row2 -21.30,
+    bush -21.46, south -21.75), >8 m from every clipped road
+    centreline (mins front 15.94, infill 9.49, row2 30.49, bush
+    12.94, south 14.0, specimens 20.0), >11 m from every building
+    polygon edge (mins front 11.13, infill 12.80, row2 11.03, bush
+    11.14, south 12.32, specimens 13.2; runtime segs prefiltered to
+    buildings whose bbox meets the corridor rect expanded 20 m,
+    which covers any building within 11 m of a candidate), >=9 m
+    pairwise global for trees (min 9.0) except infill >=5 m (min
+    5.06 vs front row); the bush row keeps >=9 m among bushes only
+    (trees exempt by design — bushes sit at trunk bases).
     Prototype linked-duplicates mirror _ut_tree/_sw_tree (proto mesh
     check, hidden-template flags restored, sink 0.1 vs sampler; the
     myrtle is the one mesh-copy exception above). Idempotent via
@@ -14226,14 +14313,14 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     _lm_accepted: list[tuple[float, float]] = []
     _lm_trees = [0]
 
-    def _lm_ok(tx, ty):
+    def _lm_ok(tx, ty, min_pair=9.0):
         if sampler.sample(tx, ty) < -22.0:
             return False
         if _road_dist(tx, ty) <= 8.0:
             return False
         if _bldg_dist(tx, ty) <= 11.0:
             return False
-        return all(math.hypot(tx - ax, ty - ay) >= 9.0
+        return all(math.hypot(tx - ax, ty - ay) >= min_pair
                    for ax, ay in _lm_accepted)
 
     _bush_accepted: list[tuple[float, float]] = []
@@ -14276,6 +14363,18 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                 placed += 1
         return placed
 
+    def _place_infill(table):
+        # East-zone infill: relaxed >=5 m pairwise vs accepted trees
+        # (front row + earlier infill) so road-side foreground trees can
+        # sit between front-row trunks; all other guards unchanged.
+        placed = 0
+        for i, (sp, tx, ty, rot, sc) in enumerate(table):
+            if _lm_ok(tx, ty, 5.0) and _lm_tree(
+                    sp, tx, ty, rot, (sc, sc, sc * 1.08),
+                    f"NorthInfill_{i:03d}"):
+                placed += 1
+        return placed
+
     def _place_bush(table):
         placed = 0
         for i, (sp, tx, ty, rot, sc) in enumerate(table):
@@ -14312,28 +14411,38 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         ("common_2",1590.0,-2063.2,2.381,3.8), ("common_3",1599.0,-2055.8,3.211,4.2), ("gothic_oak",1601.3,-2067.3,4.041,3.6),
         ("pine_2",1610.3,-2059.9,4.871,4.0), ("gothic_oak",1612.6,-2071.3,5.701,3.5), ("gothic_oak",1631.2,-2072.8,1.908,3.8),
         ("gothic_oak",1641.5,-2079.7,3.568,3.6), ("common_3",1655.5,-2076.2,5.228,3.5), ("gothic_oak",1657.7,-2087.7,6.058,3.9),
-        ("pine_2",1666.1,-2082.2,0.605,3.4), ("gothic_oak",1669.0,-2091.7,1.435,3.8), ("common_2",1678.0,-2084.4,2.265,4.2),
-        ("common_3",1680.3,-2095.8,3.095,3.6), ("gothic_oak",1689.5,-2088.6,3.925,4.0), ("pine_2",1691.6,-2100.0,4.755,3.5),
+        ("common_2",1666.1,-2082.2,0.605,3.4), ("gothic_oak",1669.0,-2091.7,1.435,3.8), ("common_2",1678.0,-2084.4,2.265,4.2),
+        ("common_3",1680.3,-2095.8,3.095,3.6), ("gothic_oak",1689.5,-2088.6,3.925,4.0), ("common_2",1691.6,-2100.0,4.755,3.5),
         ("gothic_oak",1700.7,-2092.7,5.585,3.9), ("common_2",1702.9,-2104.2,0.1318,3.4), ("common_3",1711.3,-2098.8,0.9618,3.8),
-        ("gothic_oak",1714.2,-2108.3,1.792,4.2), ("pine_2",1723.3,-2101.1,2.622,3.6), ("gothic_oak",1725.7,-2112.6,3.452,4.0),
-        ("common_2",1734.9,-2105.5,4.282,3.5), ("common_3",1736.9,-2117.0,5.112,3.9), ("pine_2",1776.7,-2130.5,4.639,3.9),
+        ("gothic_oak",1714.2,-2108.3,1.792,4.2), ("common_2",1723.3,-2101.1,2.622,3.6), ("gothic_oak",1725.7,-2112.6,3.452,4.0),
+        ("common_2",1734.9,-2105.5,4.282,3.5), ("common_3",1736.9,-2117.0,5.112,3.9), ("common_2",1776.7,-2130.5,4.639,3.9),
         ("gothic_oak",1785.2,-2125.2,5.469,3.4), ("common_2",1787.1,-2136.7,0.0154,3.8), ("common_3",1796.4,-2129.6,0.8454,4.2),
-        ("gothic_oak",1798.3,-2141.1,1.675,3.6), ("pine_2",1808.2,-2134.4,2.505,4.0), ("gothic_oak",1809.8,-2145.9,3.335,3.5),
+        ("gothic_oak",1798.3,-2141.1,1.675,3.6), ("common_2",1808.2,-2134.4,2.505,4.0), ("gothic_oak",1809.8,-2145.9,3.335,3.5),
         ("common_2",1818.8,-2140.0,4.165,3.9), ("common_3",1821.6,-2148.8,4.995,3.4), ("gothic_oak",1830.8,-2144.1,5.825,3.8),
-        ("pine_2",1832.1,-2155.7,0.3722,4.2), ("gothic_oak",1841.7,-2149.0,1.202,3.6), ("common_2",1843.0,-2160.6,2.032,4.0),
+        ("common_2",1832.1,-2155.7,0.3722,4.2), ("gothic_oak",1841.7,-2149.0,1.202,3.6), ("common_2",1843.0,-2160.6,2.032,4.0),
         ("common_3",1854.1,-2155.0,2.862,3.5), ("gothic_oak",1854.7,-2166.7,3.692,3.9), ("gothic_oak",1865.2,-2172.4,5.352,3.8),
-        ("common_3",1876.6,-2179.7,0.729,3.6), ("pine_2",1891.0,-2179.7,2.389,3.5), ("gothic_oak",1891.6,-2189.7,3.219,3.9),
+        ("common_3",1876.6,-2179.7,0.729,3.6), ("common_2",1891.0,-2179.7,2.389,3.5), ("gothic_oak",1891.6,-2189.7,3.219,3.9),
         ("common_2",1902.1,-2184.7,4.049,3.4), ("common_3",1901.6,-2196.4,4.879,3.8), ("gothic_oak",1912.4,-2191.7,5.709,4.2),
-        ("pine_2",1911.6,-2203.3,0.2558,3.6), ("common_2",1921.5,-2210.1,1.916,3.5), ("common_2",1946.3,-2227.4,6.066,3.6),
+        ("common_2",1911.6,-2203.3,0.2558,3.6), ("common_2",1921.5,-2210.1,1.916,3.5), ("common_2",1946.3,-2227.4,6.066,3.6),
         ("common_3",1957.0,-2222.7,0.6127,4.0), ("gothic_oak",1956.1,-2234.4,1.443,3.5), ("gothic_oak",1994.0,-2252.3,0.9695,3.5),
-        ("common_3",2002.9,-2260.7,2.63,3.4), ("pine_2",2010.6,-2270.7,4.29,4.2), ("gothic_oak",2021.6,-2266.0,5.12,3.6),
+        ("common_3",2002.9,-2260.7,2.63,3.4), ("common_2",2010.6,-2270.7,4.29,4.2), ("gothic_oak",2021.6,-2266.0,5.12,3.6),
         ("common_2",2020.8,-2277.6,5.949,4.0), ("common_3",2031.4,-2272.8,0.4963,3.5), ("gothic_oak",2030.6,-2284.5,1.326,3.9),
-        ("pine_2",2041.2,-2279.7,2.156,3.4), ("gothic_oak",2040.5,-2291.3,2.986,3.8), ("common_2",2049.9,-2288.2,3.816,4.2),
-        ("common_3",2050.3,-2298.2,4.646,3.6), ("gothic_oak",2061.5,-2293.8,5.476,4.0), ("pine_2",2060.4,-2305.5,0.0231,3.5),
+        ("common_2",2041.2,-2279.7,2.156,3.4), ("gothic_oak",2040.5,-2291.3,2.986,3.8), ("common_2",2049.9,-2288.2,3.816,4.2),
+        ("common_3",2050.3,-2298.2,4.646,3.6), ("gothic_oak",2061.5,-2293.8,5.476,4.0), ("common_2",2060.4,-2305.5,0.0231,3.5),
         ("gothic_oak",2071.1,-2301.0,0.8531,3.9), ("common_2",2070.0,-2312.6,1.683,3.4), ("common_3",2080.8,-2308.1,2.513,3.8),
-        ("gothic_oak",2079.7,-2319.7,3.343,4.2), ("pine_2",2089.3,-2316.8,4.173,3.6), ("gothic_oak",2089.4,-2326.8,5.003,4.0),
+        ("gothic_oak",2079.7,-2319.7,3.343,4.2), ("common_2",2089.3,-2316.8,4.173,3.6), ("gothic_oak",2089.4,-2326.8,5.003,4.0),
         ("common_2",2100.1,-2322.3,5.833,3.5), ("common_3",2099.0,-2333.9,0.3799,3.9), ("gothic_oak",2109.8,-2329.4,1.21,3.4),
-        ("pine_2",2108.7,-2341.0,2.04,3.8),
+        ("common_2",2108.7,-2341.0,2.04,3.8),
+    )
+    _NORTH_INFILL = (
+        ("gothic_oak",1674.2,-2096.8,2.49,3.8), ("common_3",1707.8,-2107.1,0.3568,3.8), ("common_2",1720.6,-2112.9,2.0168,3.2),
+        ("gothic_oak",1772.6,-2134.3,2.3736,3.8), ("common_2",1779.5,-2135.9,3.2036,4.0), ("gothic_oak",1792.2,-2141.9,4.8636,3.4),
+        ("common_3",1825.9,-2154.0,2.7304,3.4), ("gothic_oak",1870.5,-2179.1,2.2572,3.8), ("common_3",1883.2,-2185.3,3.9172,3.2),
+        ("gothic_oak",1905.5,-2202.7,0.954,4.0), ("common_3",1987.3,-2256.2,0.0076,3.8), ("gothic_oak",1992.0,-2261.8,0.8376,4.0),
+        ("common_2",1998.3,-2264.9,1.6676,3.2), ("common_3",2004.7,-2267.9,2.4976,3.4), ("gothic_oak",2044.1,-2297.6,2.0244,3.8),
+        ("common_3",2073.9,-2316.7,6.1744,3.8), ("common_2",2101.5,-2338.3,4.0412,3.8), ("gothic_oak",2112.2,-2347.4,5.7012,3.2),
+        ("common_2",2118.4,-2350.7,0.248,3.4), ("common_3",2124.5,-2353.8,1.078,3.6), ("gothic_oak",2129.0,-2359.4,1.908,3.8),
+        ("common_2",2135.3,-2362.7,2.738,4.0), ("common_3",2141.6,-2365.9,3.568,3.2),
     )
     _NORTH2 = (
         ("gothic_oak",1218.0,-1863.0,0,3.6), ("common_2",1225.0,-1868.9,0.83,4.0), ("common_3",1234.8,-1869.6,1.66,4.4),
@@ -14445,10 +14554,12 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
 
     _pine_n = _place(_PINES, "Pine")
     _north_n = _place(_NORTH, "North")
+    _infill_n = _place_infill(_NORTH_INFILL)
     _north2_n = _place(_NORTH2, "North2")
     _bush_n = _place_bush(_BUSHROW)
     _south_n = _place(_SOUTH, "South")
     return {"leemid_north_trees": _north_n,
+            "leemid_north_infill_trees": _infill_n,
             "leemid_north2_trees": _north2_n,
             "leemid_bush_row": _bush_n,
             "leemid_south_trees": _south_n,

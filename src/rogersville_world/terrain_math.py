@@ -37,6 +37,50 @@ class ElevationSampler:
         return h0 + (h1 - h0) * ty
 
 
+# DEM lakebed raise zones: SV shows land+woods where the sampler dips to
+# -32..-36, below the -32.1 water plane, at (Z1) Jimmy Sims/McLean
+# south+east and (Z2) north of US-72W. Stage-1 terrain verts and the
+# embankment-fallback tree bases in those zones key off raised_ground_z
+# so shore woods sit on land instead of levitating over the plane.
+RAISE_ZONES = ((780.0, 1550.0, -3480.0, -3260.0),
+               (-680.0, 80.0, -1660.0, -1380.0))  # (xmin, xmax, ymin, ymax)
+RAISE_TARGET_Z = -31.15  # ~0.95 m above the -32.1 lake plane
+RAISE_BORDER_M = 25.0    # smoothstep ramp inside zone borders
+RAISE_ROAD_INNER_M = 12.0  # no raise within this of a road centreline
+RAISE_ROAD_OUTER_M = 20.0  # full road falloff at/beyond this distance
+
+
+def _smoothstep01(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def in_raise_zone(x: float, y: float) -> bool:
+    return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in RAISE_ZONES)
+
+
+def raised_ground_z(x: float, y: float, z: float, road_dist: float = math.inf) -> float:
+    """z raised toward RAISE_TARGET_Z inside RAISE_ZONES (never lowered).
+
+    Factor = zone-border smoothstep (0 at the border, 1 at >=25 m inside)
+    times road-corridor smoothstep (0 within 12 m of a centreline, 1 at
+    >=20 m), so road grading/skirts are untouched. road_dist is the
+    caller's distance to the nearest road centreline (inf = no road near).
+    """
+    if z >= RAISE_TARGET_Z:
+        return z
+    border = 0.0
+    for x0, x1, y0, y1 in RAISE_ZONES:
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            edge = min(x - x0, x1 - x, y - y0, y1 - y)
+            border = max(border, _smoothstep01(edge / RAISE_BORDER_M))
+    if border <= 0.0 or road_dist <= RAISE_ROAD_INNER_M:
+        return z
+    road = _smoothstep01((road_dist - RAISE_ROAD_INNER_M)
+                         / (RAISE_ROAD_OUTER_M - RAISE_ROAD_INNER_M))
+    return z + (RAISE_TARGET_Z - z) * border * road
+
+
 def _resample_polyline(
     points_xy: list[tuple[float, float]],
     max_seg_len: float = 25.0,

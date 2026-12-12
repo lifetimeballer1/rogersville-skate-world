@@ -3,6 +3,8 @@ from rogersville_world.terrain_math import (
     GroundGrader,
     build_adaptive_terrain_grid,
     compute_skirt_drops,
+    in_raise_zone,
+    raised_ground_z,
     smooth_road_profile,
 )
 
@@ -94,6 +96,24 @@ def test_max_dem_deviation_clamps_profile_to_natural_ground():
     road_xyz = smooth_road_profile(pts, sampler, max_dem_deviation=0.35)
     for x, y, z in road_xyz:
         assert abs(z - sampler.sample(x, y)) <= 0.35 + 1e-9
+
+
+def test_raised_ground_z_profile_and_falloffs():
+    # Z1 core lakebed far from roads: lifted to the -31.15 target.
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 50.0) == -31.15
+    # High ground is never lowered; outside the zones nothing changes.
+    assert raised_ground_z(1150.0, -3370.0, -20.0, 50.0) == -20.0
+    assert raised_ground_z(0.0, 0.0, -35.0, 50.0) == -35.0
+    # Zone border: 0 at the edge, full 25 m inside, smoothstep between.
+    assert raised_ground_z(780.0, -3370.0, -35.0, 50.0) == -35.0
+    assert raised_ground_z(805.0, -3370.0, -35.0, 50.0) == -31.15
+    assert raised_ground_z(792.5, -3370.0, -35.0, 50.0) == -35.0 + 3.85 * 0.5
+    # Road corridor: no raise within 12 m, full at 20 m, half at 16 m.
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 12.0) == -35.0
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 20.0) == -31.15
+    assert raised_ground_z(1150.0, -3370.0, -35.0, 16.0) == -35.0 + 3.85 * 0.5
+    assert in_raise_zone(1150.0, -3370.0) and in_raise_zone(-300.0, -1500.0)
+    assert not in_raise_zone(30.1, -1845.5)  # SWwest pano stays outside Z2
 
 
 def test_fine_sampling_settings_still_track_dem():
