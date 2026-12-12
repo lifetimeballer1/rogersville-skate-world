@@ -8736,6 +8736,29 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
         if _sw_tree("willow_1", _ewx, _ewy, _ewrot, (3.4, 3.4, 3.4), _ewlab):
             _sw_ext_willows += 1
 
+    # --- AF-020 round2 second screen row (behind the first screen:
+    # under-canopy water gaps): 10 bush_2 scale 3.0-3.4 sunk 0.2,
+    # python-picked from pano (30.1,-1845.5) at az232-272 step ~4deg
+    # (az268 omitted: no spot at r50-58 is dry AND >=2.5m from existing
+    # centres), r50-58, sampler >=-30.8 all (range -28.25..-30.76),
+    # roads >=15.1 m (McLean/US-72 centrelines), >=2.5 m from existing
+    # SWWestTerr centres, 3.5-7.2 m apart. ---
+    _sw_screen2 = 0
+    for _s2x, _s2y, _s2s, _s2lab in (
+            (-15.6, -1881.2, 3.0, "Screen2_Bush1"),   # az232 r58.0
+            (-16.3, -1876.8, 3.4, "Screen2_Bush2"),   # az236 r56.0
+            (-14.5, -1871.2, 3.0, "Screen2_Bush3"),   # az240 r51.5
+            (-14.8, -1867.4, 3.4, "Screen2_Bush4"),   # az244 r50.0
+            (-16.3, -1864.2, 3.0, "Screen2_Bush5"),   # az248 r50.0
+            (-18.4, -1861.3, 3.4, "Screen2_Bush6"),   # az252 r51.0
+            (-19.4, -1857.8, 3.0, "Screen2_Bush7"),   # az256 r51.0
+            (-20.6, -1854.4, 3.4, "Screen2_Bush8"),   # az260 r51.5
+            (-21.1, -1850.9, 3.0, "Screen2_Bush9"),   # az264 r51.5
+            (-21.9, -1843.7, 3.4, "Screen2_Bush10")):  # az272 r52.0
+        if _sw_tree("bush_2", _s2x, _s2y, 0.4 + 0.5 * (_sw_screen2 % 5),
+                    (_s2s, _s2s, _s2s), _s2lab, sink=0.2):
+            _sw_screen2 += 1
+
     # --- South dirt spur: informal track east of McLean's first leg,
     # computed at build time from the McLean junction way (7781266:
     # (25.6,-1844.5)->(0.6,-1882.2)->(-6.2,-1896.9)) offset 16 m ESE
@@ -8855,6 +8878,7 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
             "screen_willows": _sw_screen_willows,
             "screen_ext_bushes": _sw_ext_bushes,
             "screen_ext_willows": _sw_ext_willows,
+            "screen2_bushes": _sw_screen2,
             "valley_oaks": _sw_valley, "farbank_oaks": _sw_far,
             "understory_bushes": _sw_under_bushes,
             "understory_removed": _sw_under_removed,
@@ -9339,9 +9363,12 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
 
     # --- Round-15 EAST backdrop densify behind the white house:
-    # +4 scale 2.5-2.8 (existing E trees stay). ---
+    # +4 scale 2.5-2.8 (existing E trees stay). RE_Back1 moved
+    # (2045,262)->(2085,250): python edge distance to the whitehouse
+    # footprint 95.2 m (>=25), nearest road centreline 135 m (>8), so
+    # its canopy no longer peeks over the whitehouse ridge centre. ---
     for _proto, _tx, _ty, _rot, _ws, _lab in (
-            ("gothic_oak", 2045.0, 262.0, 1.5, 2.6, "RE_Back1"),
+            ("gothic_oak", 2085.0, 250.0, 1.5, 2.6, "RE_Back1"),
             ("dark_cypress", 2060.0, 288.0, 0.7, 2.7, "RE_Back2"),
             ("gothic_oak", 2085.0, 308.0, 2.3, 2.5, "RE_Back3"),
             ("dark_cypress", 2115.0, 272.0, 1.1, 2.8, "RE_Back4")):
@@ -10000,24 +10027,25 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                         "trim_roads", "asphalt_plain", M_NC_TIRE)     # wheels
             _carport_parts = _nc_n[0] - _n0
 
-            # Round-15 ranch overlay: Tier2 massing is ranch_house scaled
-            # (sx/14, sy/9, z x1) -> wall ~4.7 m / ridge ~2.9 (raycast-
-            # measured on Tier2_metal_barn, see _wall_h note below; the
-            # original 3.2/2.0 assumption buried the slabs), roof foot
-            # 14.6/9.6-scaled along local-x (world N-S; bbox is 17.0 N-S x
-            # 27.4 E-W). Brick panels sit 0.07 m out (inner face), 0.12 thick,
-            # on south (+x local) and east (+y local) faces. East panel is
-            # split around the carport (roof local-x +-5.2, back panel
-            # +-5.0): gap +-5.5 m local-x (world y ~373.8-384.8).
+            # Round-15 ranch overlay, recomputed (boss-verified): the
+            # Tier2 guard forces overlay-dependent ids (649587211) onto the
+            # box ranch_house pool[0] - base 14x9, wall box 3.2, gable at
+            # 3.2 with ridge 2.0 over roof foot 14.6x9.6 (skate_kit
+            # build_tier2_archetypes), scaled (sx/14, sy/9, z x1). The old
+            # raycast dims (wall 4.7 / ridge 2.9, measured when it built
+            # as metal_barn) floated the slabs ~1.5 m and showed the black
+            # atlas band. For 649587211: sx16.96 x sy27.36 ang-90.39deg ->
+            # scale (1.211, 3.040), mass 16.96x27.36, roof foot 17.68x29.18
+            # (14.6/9.6-scaled, AF-001 compensation), half-span 14.590.
+            # Brick panels sit 0.07 m out (inner face), 0.12 thick, full
+            # 3.2 wall height, on south (+x local) and east (+y local)
+            # faces. East panel is split around the carport (roof
+            # local-x +-5.2, back panel +-5.0): gap +-5.5 m local-x.
             _n0 = _nc_n[0]
             _mscx = max(0.4, min(3.5, _rsx / 14.0))
             _mscy = max(0.4, min(3.5, _rsy / 9.0))
             _msx, _msy = 14.0 * _mscx, 9.0 * _mscy
-            # Raycast-measured Tier2_metal_barn dims (down-grid over ranch:
-            # eave z18.9, ridge z21.8 over _rz0=14.05) - the round-15
-            # assumption wall 3.2/ridge 2.0 buried the roof slabs 1.1-2.1 m
-            # under the Tier2 slope and left panels 1.5 m short of the eave.
-            _wall_h = 4.7
+            _wall_h = 3.2
             _rz0 = sampler.sample(_rcx, _rcy) - 0.15
             _off = 0.07 + 0.06  # inner face 0.07 out + half-thickness
             _spx, _spy = _loc(_rcx, _rcy, _rang, _msx / 2 + _off, 0.0)
@@ -10030,66 +10058,69 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                                       _esgn * (5.5 + _e_len / 2), _msy / 2 + _off)
                     _nc_box(_epx, _epy, _rz0, _e_len, 0.12, _wall_h, _rang,
                             "trim_arch", "brick_red", M_NC_BRICK)  # east, split
-            # AF-009 brown roof + AF-018 (r18: slab floats, black atlas
-            # band): two 0.08 slabs, eave nominal line at wall top
-            # (_wall_h 4.7), centre offset along normal 0.35 -> 0.12
-            # (underside 0.12-0.04=0.08 along normal; eave underside
-            # 5.00 -> 4.78 rel _rz0, ridge centreline 9.04 -> 8.82,
-            # delta z 0.22 / y 0.06; pitch unchanged atan2(4.0, hy~14.59)
-            # = 15.3deg). Python clearance (101 samples along span):
-            # min vertical vs TRUE atlas ranch slope (live raycast:
-            # Tier2_ranch_house wall 3.2 / ridge 2.0, NOT the 4.7/2.9
-            # metal-barn assumption above) = 1.58 m at the eave (>0.05,
-            # no intersection, band NOT raised); vs the assumed
-            # 4.7/2.9 slope = 0.08 m at the eave (>0.05). Eave underside
-            # ~4.78 m clears the carport top (~2.69 m) by ~2.1 m.
-            _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 4.0
+            # AF-009 brown roof, TRUE ranch dims: two 0.08 slabs pitched
+            # atan2(2.55, hy 14.590) = 9.9deg (true atlas pitch
+            # atan2(2.0, hy) = 7.8deg; ridge raised +0.55 for the SV
+            # gable read), eave nominal line at wall top (3.2), slab
+            # centre offset 0.16 along the new normal (AF-001 pattern;
+            # underside 0.12). Python clearance (101 samples along the
+            # span vs the true atlas slope wall3.2/ridge2.0 over the same
+            # roof foot): min vertical = 0.127 m at the eave, min
+            # perpendicular = 0.125 m (both >= 0.10, no intersection).
+            # Slab eave underside clears the carport roof top by
+            # 0.58-0.76 m where their plans overlap (local-y 13.58-14.61).
+            _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 2.55
             _hy_r = _roof_sy / 2
             _pitch = math.atan2(_ridge_h, _hy_r)
             _slope = math.hypot(_hy_r, _ridge_h)
+            _off_c = 0.16
             for _ssgn in (1.0, -1.0):
                 _tmp_s = MeshBuffer()
                 _add_box(_tmp_s, 0.0, 0.0, 0.0, _roof_sx, _slope, 0.08,
                          "trim_arch", "roof_shingle", M_NC_RBROWN)
                 _cth = math.cos(-_ssgn * _pitch)
                 _sth = math.sin(-_ssgn * _pitch)
-                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * 0.12
-                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * 0.12
+                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * _off_c
+                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * _off_c
                 _tmp_s.verts = [
                     (vx, _scy + vy * _cth - vz * _sth, _scz + vy * _sth + vz * _cth)
                     for vx, vy, vz in _tmp_s.verts]
                 _append_transformed(detail, _tmp_s, (_rcx, _rcy, _rz0), _rang)
                 _nc_n[0] += 1
-            # AF-009/AF-018 brown roofline: eave fascia (0.18h x 0.10,
-            # full _roof_sx length) centred on the slab eave line
-            # (local-y +-(_hy_r+ridge/slope*0.12+0.05), bottom
-            # _wall_h+hy/slope*0.12-0.09 rel. _rz0: slab end centreline
-            # 4.82) + ridge cap (0.25 wide x 0.12h, bottom ridge
-            # centreline-0.06 rel. _rz0: 8.82-0.06=8.76 vs slab top
-            # ~8.86), so the silhouette reads brown.
-            _eave_y = _hy_r + _ridge_h / _slope * 0.12
+            # AF-009/AF-018 brown roofline recomputed to the new slab
+            # line: eave fascia (0.18h x 0.10, full _roof_sx length)
+            # centred on the slab eave centreline (local-y
+            # +-(_hy_r+ridge/slope*_off_c+0.05) = +-14.67, bottom
+            # _wall_h+hy/slope*_off_c-0.09 = 3.268 rel. _rz0) + ridge cap
+            # (0.25 wide x 0.12h, bottom ridge centreline-0.06:
+            # 3.2+2.55+0.158-0.06 = 5.848 rel. _rz0), so the silhouette
+            # reads brown.
+            _eave_y = _hy_r + _ridge_h / _slope * _off_c
             for _fsgn in (1.0, -1.0):
                 _fpx, _fpy = _loc(_rcx, _rcy, _rang, 0.0,
                                   _fsgn * (_eave_y + 0.05))
-                _nc_box(_fpx, _fpy, _rz0 + _wall_h + _hy_r / _slope * 0.12 - 0.09,
+                _nc_box(_fpx, _fpy, _rz0 + _wall_h + _hy_r / _slope * _off_c - 0.09,
                         _roof_sx, 0.10, 0.18,
                         _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
-            _nc_box(_rcx, _rcy, _rz0 + _wall_h + _ridge_h + _hy_r / _slope * 0.12 - 0.06,
+            _nc_box(_rcx, _rcy, _rz0 + _wall_h + _ridge_h + _hy_r / _slope * _off_c - 0.06,
                     _roof_sx, 0.25, 0.12, _rang,
                     "trim_arch", "roof_shingle", M_NC_RBROWN)
-            # AF-018 brown frieze band: 4 thin boxes (0.12 thick, h0.5,
-            # bottom _wall_h-0.5 rel _rz0) perimeter at wall top covering
+            # AF-018 brown frieze band: 4 thin boxes (0.12 thick, h0.5
+            # from _wall_h-0.5, extended by the fascia-bottom offset
+            # _hy_r/_slope*_off_c-0.09 = +0.068 so the band top meets the
+            # fascia bottom with no gap) perimeter at wall top covering
             # the atlas black band. +x/+y faces sit flush outside the
             # brick panels (outer face at mass+0.19, band centre +0.25);
             # -x/-y faces at panel offset (+0.13) off the mass faces.
             # Lengths wrap corners (+0.48), corners overlap same-mat.
+            _fr_h = 0.5 + (_hy_r / _slope * _off_c - 0.09)
             for _flx, _fly, _fsx, _fsy in (
                     (_msx / 2 + 0.25, 0.0, 0.12, _msy + 0.48),
                     (-(_msx / 2 + 0.13), 0.0, 0.12, _msy + 0.48),
                     (0.0, _msy / 2 + 0.25, _msx + 0.48, 0.12),
                     (0.0, -(_msy / 2 + 0.13), _msx + 0.48, 0.12)):
                 _fbx, _fby = _loc(_rcx, _rcy, _rang, _flx, _fly)
-                _nc_box(_fbx, _fby, _rz0 + _wall_h - 0.5, _fsx, _fsy, 0.5,
+                _nc_box(_fbx, _fby, _rz0 + _wall_h - 0.5, _fsx, _fsy, _fr_h,
                         _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
             _ranch_overlay_parts = _nc_n[0] - _n0
 
@@ -10856,6 +10887,7 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
     # its Tier2 ranch_house dims (wall 3.2 / ridge 2.0 / roof foot
     # 14.6/9.6-scaled, underside +0.12 along normal like AF-001 slabs).
     _dup_slabs = 0
+    _dup_gables = 0
     for _b2 in osm["buildings"]:
         if int(_b2.get("id", -1)) != 649587588:
             continue
@@ -10883,6 +10915,19 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
             _append_transformed(detail, _tmp_d, (_dcx, _dcy, _drz0), _dang)
             _n[0] += 1
             _dup_slabs += 1
+        # AF-014 pattern: 2 thin gable prisms (0.12 thick in local-x,
+        # span _droof_sy, base wall 3.2+0.16-0.04, ridge 2.0) whose inner
+        # faces sit +0.06 out from the dup slab ends (_droof_sx/2),
+        # covering the near-black atlas gable triangles on both ends.
+        for _dgsgn in (1.0, -1.0):
+            _tmp_dg = MeshBuffer()
+            _add_gable_roof(_tmp_dg, _dgsgn * (_droof_sx / 2 + 0.12), 0.0,
+                            _wall_h + 0.16 - 0.04, 0.12, _droof_sy, 2.0,
+                            "trim_arch", "roof_shingle", M_AF_ROOF,
+                            gable_mat_idx=M_AF_ROOF, gable_tile_id="roof_shingle")
+            _append_transformed(detail, _tmp_dg, (_dcx, _dcy, _drz0), _dang)
+            _n[0] += 1
+            _dup_gables += 1
         break
 
     mesh_buffer_to_object("AF001_NEcorrWhiteHouse", detail, materials, col)
@@ -10890,7 +10935,8 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
             "af001_gable_panels": 2,
             "af001_window_panels": _wins, "af001_door_panels": 1,
             "af001_siding_panels": 3, "af001_side_windows": _side_wins,
-            "af001_dup_roof_slabs": _dup_slabs, "af001_osm_id": 649587209}
+            "af001_dup_roof_slabs": _dup_slabs,
+            "af001_dup_gable_panels": _dup_gables, "af001_osm_id": 649587209}
 
 
 # --- end AF-001 ---
