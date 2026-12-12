@@ -47,16 +47,23 @@ stale-module purge, placement guards, render evidence).
 
 ## Browser test build
 
-`index.html` at the top level is a canvas test build of the town: the real Rogersville road
-centrelines, water and building footprints from `data/rogersville_osm.json`, with the
-skateboard, bicycle and car (placeholder shapes — the Blender models are not in it yet).
+`index.html` at the top level is a third-person 3D test build of the town: the real
+Rogersville road centrelines, water and building footprints from `data/rogersville_osm.json`,
+extruded and lit in the browser, with the skateboard, bicycle and sedan and a chase camera
+behind the player. `web/game.js` is the game; its player kit is the Blender kit ported
+number for number from `player_transport.py` and `vehicles.py` (Blender local frame kept,
+mapped to three axes in one place), so the models match the world build.
+
+`web/three.module.js` is three.js r169, MIT, vendored so the build needs no CDN and no
+network at load (licence in `web/three.LICENSE.txt`).
+
 `town.json` is exported from the OSM data by `scripts/export_web_town.py`; the `town-data`
 workflow commits it, so the browser build always has it.
 
 - FreeMilk preview: Run, or `publish_preview`, from the chat.
-- GitHub Pages: `.github/workflows/pages.yml` deploys `index.html` plus a freshly exported
-  `town.json`, once Pages is enabled (Settings > Pages > Build and deployment, Source:
-  GitHub Actions).
+- GitHub Pages: `.github/workflows/pages.yml` deploys `index.html`, a freshly exported
+  `town.json` and `web/`, once Pages is enabled (Settings > Pages > Build and deployment,
+  Source: GitHub Actions).
 
 ## How it is built
 

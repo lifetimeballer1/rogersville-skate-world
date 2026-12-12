@@ -3,30 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Rogersville Skate World: test build</title>
+<title>Rogersville Skate World: third-person test build</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #2b2f33; overflow: hidden;
+  html, body { margin: 0; height: 100%; background: #9db2bd; overflow: hidden;
     font-family: -apple-system, system-ui, sans-serif; touch-action: none;
     -webkit-user-select: none; user-select: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #hud { position: fixed; top: 12px; left: 12px; color: #f4f1ea; font-size: 15px;
-    font-weight: 600; text-shadow: 0 1px 2px #000; pointer-events: none; }
-  #credit { position: fixed; left: 12px; bottom: 6px; color: #f4f1ea; font-size: 10px;
-    opacity: .7; text-shadow: 0 1px 2px #000; pointer-events: none; }
-  #veh { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; }
+  #hud { position: fixed; top: 12px; left: 12px; right: 12px; color: #f6f3ec; font-size: 15px;
+    font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.65); pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-start; }
+  #hint { position: fixed; left: 12px; right: 12px; bottom: 106px; text-align: center;
+    color: #f6f3ec; font-size: 12px; line-height: 1.35; opacity: .8;
+    text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity .8s; }
+  #credit { position: fixed; left: 12px; bottom: 6px; color: #f6f3ec; font-size: 10px;
+    opacity: .6; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  #veh { position: fixed; top: 40px; right: 10px; display: flex; gap: 6px; }
   #pad { position: fixed; left: 0; right: 0; bottom: 18px; display: flex;
     justify-content: space-between; padding: 0 14px; pointer-events: none; }
   .grp { display: flex; gap: 10px; pointer-events: auto; }
-  button { border: 2px solid rgba(255,255,255,.55); background: rgba(20,20,20,.5);
-    color: #fff; font-size: 14px; font-weight: 600; }
-  #veh button { height: 36px; padding: 0 12px; border-radius: 18px; }
-  #pad button { width: 76px; height: 76px; border-radius: 50%; }
-  button.on { background: rgba(255,190,70,.75); }
+  button { border: 2px solid rgba(255,255,255,.6); background: rgba(22,24,26,.45);
+    color: #fff; font-size: 14px; font-weight: 600; -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; }
+  #veh button { height: 34px; padding: 0 12px; border-radius: 17px; }
+  #pad button { width: 72px; height: 72px; border-radius: 50%; }
+  button.on { background: rgba(255,190,70,.82); color: #201a10; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud">Loading town...</div>
+<div id="hud"><span id="hud-veh">Loading town…</span><span id="hud-speed"></span></div>
+<div id="hint">Drag to look round the player · the camera follows from behind</div>
 <div id="veh">
   <button data-v="skate" class="on">Skate</button>
   <button data-v="bike">Bike</button>
@@ -37,265 +43,30 @@
   <div class="grp"><button data-k="brake">Brake</button><button data-k="gas">Go</button></div>
 </div>
 <div id="credit">Map data &copy; OpenStreetMap contributors (ODbL). Test build, not the final game.</div>
+
 <script>
-const VEH = {
-  skate: { name: 'Skateboard', maxV: 7,  accel: 3.0, brake: 6,  drag: 0.6,  turn: 2.6, len: 0.88, w: 0.25, color: '#c2452a' },
-  bike:  { name: 'Bicycle',    maxV: 10, accel: 2.4, brake: 7,  drag: 0.35, turn: 1.9, len: 1.72, w: 0.62, color: '#1f6f73' },
-  car:   { name: 'Car',        maxV: 20, accel: 5.0, brake: 12, drag: 0.15, turn: 1.4, len: 4.9,  w: 1.85, color: '#8c949a' },
-};
-// Metres shown across the shorter screen side, per vehicle: skate zooms in.
-const VIEW_M = { skate: 22, bike: 36, car: 60 };
-const ROAD_W = { motorway: 14, trunk: 12, primary: 11, secondary: 9, tertiary: 7.5,
-  residential: 6.5, living_street: 5, service: 4, unclassified: 6, track: 3.5, path: 2.5, footway: 2 };
-const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right',
-  ArrowUp: 'gas', w: 'gas', W: 'gas', ArrowDown: 'brake', s: 'brake', S: 'brake', ' ': 'brake' };
-const BLDG_COLORS = ['#c9b89b', '#b8a58a', '#d6cbb4', '#a98f74'];
-
-const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
-const hud = document.getElementById('hud');
-let W, H, DPR;
-function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-window.addEventListener('resize', resize);
-resize();
-
-const town = { roads: [], water: [], buildings: [], buildingBB: [] };
-const player = { x: 0, y: 0, h: 0, v: 0, type: 'skate' };
-const input = { left: false, right: false, gas: false, brake: false };
-
-function setVeh(t) {
-  player.type = t;
-  player.v = Math.min(player.v, VEH[t].maxV);
-  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === t));
-}
-
-window.addEventListener('keydown', e => {
-  if (KEYS[e.key]) { input[KEYS[e.key]] = true; e.preventDefault(); }
-  if (e.key === '1') setVeh('skate');
-  if (e.key === '2') setVeh('bike');
-  if (e.key === '3') setVeh('car');
-});
-window.addEventListener('keyup', e => { if (KEYS[e.key]) input[KEYS[e.key]] = false; });
-document.querySelectorAll('[data-k]').forEach(b => {
-  const on = e => { e.preventDefault(); input[b.dataset.k] = true; b.classList.add('on'); };
-  const off = e => { e.preventDefault(); input[b.dataset.k] = false; b.classList.remove('on'); };
-  b.addEventListener('pointerdown', on);
-  b.addEventListener('pointerup', off);
-  b.addEventListener('pointercancel', off);
-  b.addEventListener('pointerleave', off);
-});
-document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => setVeh(b.dataset.v)));
-
-// Bounding box as [minx, maxx, miny, maxy] for culling and collision.
-function bbox(pts) {
-  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
-  for (const [x, y] of pts) {
-    if (x < minx) minx = x; if (x > maxx) maxx = x;
-    if (y < miny) miny = y; if (y > maxy) maxy = y;
-  }
-  return [minx, maxx, miny, maxy];
-}
-
-function pointInPoly(x, y, pts) {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-// Push a circle of radius r out of every building it overlaps.
-// Returns the total push [dx, dy] and whether anything was hit.
-function pushOut(x, y, r) {
-  let dx = 0, dy = 0, hit = false;
-  for (let b = 0; b < town.buildings.length; b++) {
-    const bb = town.buildingBB[b];
-    const cx = x + dx, cy = y + dy;
-    if (cx < bb[0] - r || cx > bb[1] + r || cy < bb[2] - r || cy > bb[3] + r) continue;
-    const pts = town.buildings[b];
-    const inside = pointInPoly(cx, cy, pts);
-    let best = null, bd = Infinity;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i], c = pts[(i + 1) % pts.length];
-      const ex = c[0] - a[0], ey = c[1] - a[1];
-      const L2 = ex * ex + ey * ey || 1e-9;
-      const t = Math.max(0, Math.min(1, ((cx - a[0]) * ex + (cy - a[1]) * ey) / L2));
-      const qx = a[0] + ex * t, qy = a[1] + ey * t;
-      const d = Math.hypot(cx - qx, cy - qy);
-      if (d < bd) { bd = d; best = [qx, qy]; }
+  // No console is visible on a phone, so any failure says so in the HUD instead of going blank.
+  (function () {
+    var head = document.getElementById('hud-veh');
+    function say(what) {
+      if (head) head.textContent = what;
     }
-    if (inside || bd < r) {
-      hit = true;
-      let nx = cx - best[0], ny = cy - best[1];
-      const nl = Math.hypot(nx, ny) || 1e-9;
-      let push = r - bd;
-      if (inside) { nx = -nx; ny = -ny; push = bd + r; }
-      dx += nx / nl * push; dy += ny / nl * push;
-    }
-  }
-  return [dx, dy, hit];
-}
-
-function update(dt) {
-  const V = VEH[player.type];
-  if (input.gas) player.v += V.accel * dt;
-  if (input.brake) player.v -= V.brake * dt;
-  player.v -= V.drag * player.v * dt;
-  player.v = Math.max(0, Math.min(V.maxV, player.v));
-
-  const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  player.h += steer * V.turn * Math.min(1, player.v / 3) * dt;
-
-  const fx = Math.sin(player.h), fy = Math.cos(player.h);
-  player.x += fx * player.v * dt;
-  player.y += fy * player.v * dt;
-
-  // Collide with the body's front, middle and rear so long vehicles don't clip through corners.
-  const r = Math.max(0.3, V.w / 2);
-  const offs = V.len > 2 * r ? [-V.len / 2 + r, 0, V.len / 2 - r] : [0];
-  let hitAny = false;
-  for (const o of offs) {
-    const [dx, dy, hit] = pushOut(player.x + fx * o, player.y + fy * o, r);
-    if (hit) { player.x += dx; player.y += dy; hitAny = true; }
-  }
-  if (hitAny) player.v *= 0.5;
-}
-
-function roundRect(x, y, w, h, r, fill) {
-  r = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
-function drawVehicle(V, s) {
-  const L = V.len * s, Wd = V.w * s;
-  ctx.save();
-  ctx.translate(W / 2, H / 2 - 40);
-  ctx.rotate(player.h); // forward is screen-up at heading 0
-  if (player.type === 'car') {
-    roundRect(-Wd / 2, -L / 2, Wd, L, Wd * 0.25, V.color);
-    ctx.fillStyle = '#1d2a33';
-    ctx.fillRect(-Wd * 0.4, -L * 0.22, Wd * 0.8, L * 0.2);
-    ctx.fillStyle = '#111';
-    for (const [wx, wy] of [[-Wd / 2, -L * 0.32], [Wd / 2, -L * 0.32], [-Wd / 2, L * 0.3], [Wd / 2, L * 0.3]]) {
-      ctx.fillRect(wx - Wd * 0.08, wy - L * 0.09, Wd * 0.16, L * 0.18);
-    }
-  } else if (player.type === 'bike') {
-    ctx.strokeStyle = '#222';
-    ctx.lineWidth = Math.max(2, 0.1 * s);
-    for (const wy of [-0.52, 0.52]) {
-      ctx.beginPath(); ctx.arc(0, wy * s, 0.34 * s, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.strokeStyle = V.color;
-    ctx.lineWidth = Math.max(2, 0.12 * s);
-    ctx.beginPath(); ctx.moveTo(0, -0.52 * s); ctx.lineTo(0, 0.52 * s); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0.05 * s, Math.max(3, 0.3 * s), 0, Math.PI * 2); ctx.fillStyle = '#c4473a'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -0.1 * s, Math.max(2, 0.14 * s), 0, Math.PI * 2); ctx.fillStyle = '#c99a72'; ctx.fill();
-  } else {
-    roundRect(-Wd / 2, -L / 2, Wd, L, Wd * 0.2, V.color);
-    ctx.fillStyle = '#c4473a';
-    ctx.beginPath(); ctx.arc(0, 0.05 * s, Math.max(3, 0.3 * s), 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#c99a72';
-    ctx.beginPath(); ctx.arc(0, -0.1 * s, Math.max(2, 0.14 * s), 0, Math.PI * 2); ctx.fill();
-    roundRect(-Wd / 2, -L / 2, Wd, L * 0.22, Wd * 0.2, 'rgba(0,0,0,0)');
-    ctx.fillStyle = '#4a3a2a';
-    ctx.fillRect(-Wd / 2, -L / 2, Wd, Math.max(1, 0.02 * s));
-    ctx.restore();
-    return;
-  }
-  ctx.restore();
-}
-
-function draw() {
-  const s = Math.min(W, H) / VIEW_M[player.type];
-  const cx = W / 2, cy = H / 2 - 40;
-  const tx = x => cx + (x - player.x) * s;
-  const ty = y => cy - (y - player.y) * s;
-  const R = Math.max(W, H) / s * 0.75 + 10;
-  const visible = bb => bb[1] >= player.x - R && bb[0] <= player.x + R &&
-                        bb[3] >= player.y - R && bb[2] <= player.y + R;
-
-  ctx.fillStyle = '#7f9161';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  for (const p of town.water) {
-    const closed = p.length > 2 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 2;
-    if (!visible(bbox(p))) continue;
-    ctx.beginPath();
-    p.forEach(([x, y], i) => i ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y)));
-    if (closed) { ctx.closePath(); ctx.fillStyle = '#2d5e7a'; ctx.fill(); }
-    else { ctx.lineWidth = 12 * s; ctx.strokeStyle = '#2d5e7a'; ctx.stroke(); }
-  }
-
-  for (const r of town.roads) {
-    if (!visible(r.bb)) continue;
-    const w = ROAD_W[r.highway] || 6;
-    const path = () => {
-      ctx.beginPath();
-      r.pts.forEach(([x, y], i) => i ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y)));
-    };
-    path();
-    ctx.lineWidth = w * s + 2; ctx.strokeStyle = '#6b6e73'; ctx.stroke();
-    path();
-    ctx.lineWidth = w * s; ctx.strokeStyle = '#55585d'; ctx.stroke();
-    if (w >= 9) {
-      path();
-      ctx.lineWidth = Math.max(1, 0.25 * s); ctx.strokeStyle = '#e0c15a';
-      ctx.setLineDash([2 * s, 3 * s]); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-
-  for (let i = 0; i < town.buildings.length; i++) {
-    if (!visible(town.buildingBB[i])) continue;
-    const pts = town.buildings[i];
-    ctx.beginPath();
-    pts.forEach(([x, y], k) => k ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y)));
-    ctx.closePath();
-    ctx.fillStyle = BLDG_COLORS[i % BLDG_COLORS.length];
-    ctx.fill();
-    ctx.lineWidth = Math.max(1, 0.4 * s); ctx.strokeStyle = '#6d5d4b'; ctx.stroke();
-  }
-
-  drawVehicle(VEH[player.type], s);
-}
-
-function frame(t) {
-  const dt = Math.min(0.05, (t - (frame.last || t)) / 1000);
-  frame.last = t;
-  update(dt);
-  draw();
-  const V = VEH[player.type];
-  hud.textContent = `${V.name} · ${Math.round(player.v * 2.237)} mph`;
-  requestAnimationFrame(frame);
-}
-
-fetch('town.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(d => {
-    town.roads = d.roads.map(r => ({ ...r, bb: bbox(r.pts) }))
-      .sort((a, b) => (ROAD_W[a.highway] || 6) - (ROAD_W[b.highway] || 6));
-    town.water = d.water;
-    town.buildings = d.buildings;
-    town.buildingBB = d.buildings.map(bbox);
-    hud.textContent = 'Skateboard · 0 mph';
-    requestAnimationFrame(frame);
-  })
-  .catch(e => { hud.textContent = 'Could not load the town map: ' + e.message; });
+    window.addEventListener('error', function (e) {
+      say('Game error: ' + (e.message || 'script failed'));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      say('Game error: ' + (r && r.message ? r.message : r));
+    });
+  })();
 </script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./web/three.module.js"
+  }
+}
+</script>
+<script type="module" src="./web/game.js"></script>
 </body>
 </html>

@@ -50,6 +50,9 @@ python scripts/audit_road_terrain.py    # writes data/road_terrain_audit_failure
 - `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence.
 - `assets/imported/*.zip` — CC0 packs (Quaternius nature, Kenney suburbia) kept on disk, not
   tracked (the web preview refuses `.zip`); extract them into `extracted/`, which is gitignored.
+- `web/game.js` — the browser test build (third person, three.js); its player kit is the
+  Blender kit ported number for number. `web/three.module.js` is vendored three.js r169 (MIT,
+  `web/three.LICENSE.txt`) — do not edit it.
 
 ## Not in the repo (regenerable / local evidence)
 
