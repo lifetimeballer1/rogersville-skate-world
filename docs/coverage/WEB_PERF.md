@@ -114,3 +114,81 @@ Screenshots: `C:\Users\Bubs\AppData\Local\Temp\opencode\rsw_shots\`
 
 Skipped (per brief): no code edits, no real-phone Safari measurement,
 no long-session soak; fps capped by this host's 30 Hz vsync (see caveats).
+
+## A/B uncapped SwiftShader
+
+2026-12-12. OLD vs NEW Blender GLB pack, uncapped (no vsync) harness:
+Playwright Chromium headless, `--use-gl=angle --use-angle=swiftshader
+--enable-unsafe-swiftshader --disable-frame-rate-limit
+--disable-gpu-vsync --no-sandbox`. One local serve dir (repo `index.html`,
+`town.json`, `web/`, `assets/` copied once to temp, `python -m http.server`
+on 127.0.0.1:8765); only `assets/imported/rogersville_blender.glb` swapped
+between runs. OLD bytes extracted binary-safe via
+`git show 63339b1:assets/imported/rogersville_blender.glb` (15,886,216 B,
+119 merged meshes); NEW is the working-tree file (16,284,392 B, 458 meshes /
+3,156 nodes, per-node culling). Per variant: waited for the GLB response
+(≤120 s; landed in ~0.4–2.0 s on localhost), clicked `#play-btn`, waited 1 s,
+sampled rAF timestamps for 6 s. Phone = 390×844, touch, DPR 2; desktop =
+1280×800, DPR 1. Phone was repeated 3× per variant (alternating order,
+fresh browser each trial) because a single 6 s sample yields only 5–17
+frames at SwiftShader speed; desktop was run once per variant. Scripts/results:
+`C:\Users\Bubs\AppData\Local\Temp\opencode\rsw_ab\` (`run_ab.py`,
+`run_repeat.py`, `results.json`, `repeat_phone.json`, `old.png`, `new.png`,
+`old_desktop.png`, `new_desktop.png`). Playwright's own screenshot timed out
+under SwiftShader; screenshots were captured via CDP `Page.captureScreenshot`.
+
+| Variant | Viewport | Avg fps (per trial) | Mean / median fps | p95 frame (first run) | Frames in 6 s (first run) | GLB transfer (localhost) |
+|---|---|---|---|---|---|---|
+| OLD (63339b1) | Phone 390×844 DPR2 | 0.98 / 2.17 / 0.59 | 1.25 / 0.98 | 1,751.8 ms | 6 | 1,975 ms cold; 370–1,649 ms warm |
+| NEW (per-node) | Phone 390×844 DPR2 | 2.10 / 1.55 / 2.15 | 1.93 / 2.10 | 1,208.6 ms | 15 | 353 ms; 353–401 ms warm |
+| OLD (63339b1) | Desktop 1280×800 | 1.04 | — (n=1) | 2,324.1 ms | 8 | 382 ms (warm) |
+| NEW (per-node) | Desktop 1280×800 | 0.88 | — (n=1) | 3,091.8 ms | 6 | 385 ms (warm) |
+
+GLB sizes are near-identical (15.9 vs 16.3 MB), so localhost transfer time is
+warmup/cache noise, not a variant signal: first-ever request in a session
+~1.6–2.0 s, later requests ~0.35–0.40 s for both packs. First phone run's
+`PerformanceResourceTiming` for OLD: duration 2,521 ms, 15,886,516 B
+transferred. No console errors in any run.
+
+Verdict: **no measurable regression from the per-node pack; directionally
+NEW ≥ OLD on phone, unproven on desktop.** Phone means/medians favour NEW
+(1.93/2.10 vs 1.25/0.98 fps) over 3 alternating trials each, but the trial
+ranges overlap (OLD best trial 2.17 fps beats NEW worst 1.55) and each
+6 s sample holds only 5–17 frames, so p95 is within noise of the max frame.
+The single desktop pair (OLD 1.04 vs NEW 0.88 fps, 8 vs 6 frames) is far too
+small to read either way. Honest read: per-node culling does not hurt under
+SwiftShader and may help on the phone viewport; this harness cannot size
+the gain. Screenshots (phone + desktop, both variants): same Blender map in
+all four — graded road with yellow dashes, beige storefront right, dark
+gabled building left, trees — and the player centred on the road at spawn,
+identical framing in OLD and NEW (red cap/head and blue torso visible; lower
+body/board not discernible in either, pre-existing spawn framing, not a
+variant difference).
+
+Caveat: SwiftShader is software rendering — absolute fps (0.6–2.2) massively
+understates a real phone GPU and must never be quoted as phone performance.
+The OLD-vs-NEW delta under identical software rendering is the meaningful
+signal, and here it is small relative to run-to-run variance. A real-phone
+or hardware-GPU uncapped run is still needed to size the culling benefit.
+
+## Submitted triangles (renderer.info, spawn view, phone viewport)
+
+Frame times under SwiftShader are raster-bound, so the decisive uncapped
+metric is what the renderer actually submits. Measured via the `window.__rsw`
+probe hook after Play, forcing renders at spawn facing forward (rot 0) and
+rotated 180° (rot π). OLD = merged pack (63339b1), NEW = per-node pack
+(8de926f, gltfpack -kn -km):
+
+| variant | facing | draw calls | triangles |
+|---|---|---|---|
+| OLD merged | forward | 784 | 1,722,152 |
+| OLD merged | +180° | 32 | 1,303,152 |
+| NEW per-node | forward | 139 | 612,746 |
+| NEW per-node | +180° | 25 | 605,712 |
+
+Forward view: −64% triangles, −82% draw calls. The ~606k floor in both
+directions is always-visible spans: the single terrain mesh (~345k tris,
+bounding sphere covers the map) plus Tier1/Tier2 merged batch meshes.
+Further cuts would need spatial chunking of those batch meshes; at
+~0.6M tris / ~140 calls the phone GPU load at spawn is modest. Real-phone
+fps is now readable in-game (HUD speed line shows mph · fps).

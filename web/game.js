@@ -51,6 +51,7 @@ const state = {
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
 };
 let ollieWas = false;
+let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 
 function loadBest() {
   try {
@@ -175,6 +176,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
+// Perf probe for headless audits: renderer.info gives submitted tris/calls.
+window.__rsw = { renderer, scene, camera };
 
 function skyTexture() {
   const c = document.createElement('canvas');
@@ -2473,7 +2476,7 @@ function landTrick() {
 
 function updateHud() {
   hudVeh.textContent = VEH[player.type].name;
-  hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph';
+  hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
   hudScore.textContent = Math.round(state.score).toLocaleString();
   hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
   hudTime.classList.toggle('low', state.timed && state.time <= 10 && state.mode === 'play');
@@ -2963,6 +2966,7 @@ function placePlayer() {
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - (last || t)) / 1000);
+  if (dt > 0) fpsEma = fpsEma ? fpsEma * 0.95 + (1 / dt) * 0.05 : 1 / dt;
   last = t;
   try {
     update(dt);
