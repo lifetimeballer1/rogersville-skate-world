@@ -8101,9 +8101,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _dx91b, _dy91b = _b91[0] - _a91[0], _b91[1] - _a91[1]
                 _l291 = _dx91b * _dx91b + _dy91b * _dy91b
                 _t91b = 0.0 if _l291 <= 1e-12 else max(0.0, min(1.0,
-                    ((_x_ - _a91[0]) * _dx91b + (_y_ - _a91[1]) * _dy91b) / _l291))
+                    ((x_ - _a91[0]) * _dx91b + (y_ - _a91[1]) * _dy91b) / _l291))
                 _qx91, _qy91 = _a91[0] + _dx91b * _t91b, _a91[1] + _dy91b * _t91b
-                _d91 = math.hypot(_x_ - _qx91, _y_ - _qy91)
+                _d91 = math.hypot(x_ - _qx91, y_ - _qy91)
                 if _best91 is None or _d91 < _best91[0]:
                     _best91 = (_d91, _qx91, _qy91)
             return _best91
