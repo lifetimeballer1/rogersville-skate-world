@@ -105,9 +105,11 @@ def test_raised_ground_z_profile_and_falloffs():
     assert raised_ground_z(1150.0, -3370.0, -20.0, 50.0) == -20.0
     assert raised_ground_z(0.0, 0.0, -35.0, 50.0) == -35.0
     # Zone border: 0 at the edge, full 25 m inside, smoothstep between.
-    assert raised_ground_z(780.0, -3370.0, -35.0, 50.0) == -35.0
-    assert raised_ground_z(805.0, -3370.0, -35.0, 50.0) == -31.15
-    assert raised_ground_z(792.5, -3370.0, -35.0, 50.0) == -35.0 + 3.85 * 0.5
+    # (Z1 xmin moved 780 -> 0 for the McLean west leg; 780 is interior now.)
+    assert raised_ground_z(0.0, -3370.0, -35.0, 50.0) == -35.0
+    assert raised_ground_z(25.0, -3370.0, -35.0, 50.0) == -31.15
+    assert raised_ground_z(12.5, -3370.0, -35.0, 50.0) == -35.0 + 3.85 * 0.5
+    assert raised_ground_z(780.0, -3370.0, -35.0, 50.0) == -31.15
     # Road corridor: ditch floor RAISE_DITCH_Z within 12 m (never a lake-bed
     # hole), full raise at 20 m, half way at 16 m, never above the target.
     assert raised_ground_z(1150.0, -3370.0, -35.0, 12.0) == -31.9

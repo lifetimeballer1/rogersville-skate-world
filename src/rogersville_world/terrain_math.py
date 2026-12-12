@@ -42,8 +42,11 @@ class ElevationSampler:
 # south+east and (Z2) north of US-72W. Stage-1 terrain verts and the
 # embankment-fallback tree bases in those zones key off raised_ground_z
 # so shore woods sit on land instead of levitating over the plane.
-RAISE_ZONES = ((780.0, 1550.0, -3480.0, -3260.0),
+RAISE_ZONES = ((0.0, 1550.0, -3480.0, -3260.0),
                (-680.0, 80.0, -1660.0, -1380.0))  # (xmin, xmax, ymin, ymax)
+# Z1 xmin extended 780 -> 0 (2026-12-12): the McLean diagonal leg west of
+# x780 runs over lakebed below the -32.1 water plane, which showed through
+# as a winding grey-blue water strip along the road (critic R21/R22).
 RAISE_TARGET_Z = -31.15  # ~0.95 m above the -32.1 lake plane
 RAISE_BORDER_M = 25.0    # smoothstep ramp inside zone borders
 RAISE_ROAD_INNER_M = 12.0  # road-corridor floor applies within this of a centreline
