@@ -46,8 +46,11 @@ RAISE_ZONES = ((780.0, 1550.0, -3480.0, -3260.0),
                (-680.0, 80.0, -1660.0, -1380.0))  # (xmin, xmax, ymin, ymax)
 RAISE_TARGET_Z = -31.15  # ~0.95 m above the -32.1 lake plane
 RAISE_BORDER_M = 25.0    # smoothstep ramp inside zone borders
-RAISE_ROAD_INNER_M = 12.0  # no raise within this of a road centreline
-RAISE_ROAD_OUTER_M = 20.0  # full road falloff at/beyond this distance
+RAISE_ROAD_INNER_M = 12.0  # road-corridor floor applies within this of a centreline
+RAISE_ROAD_OUTER_M = 20.0  # full raise at/beyond this distance
+RAISE_DITCH_Z = -31.9  # corridor floor: above the -32.1 plane, below any graded
+# deck (roads here are graded >= water_z+0.35 = -31.75), so the DEM lake-bed
+# moat that used to show a water sheet along these roads is filled with ditch.
 
 
 def _smoothstep01(t: float) -> float:
@@ -63,22 +66,23 @@ def raised_ground_z(x: float, y: float, z: float, road_dist: float = math.inf) -
     """z raised toward RAISE_TARGET_Z inside RAISE_ZONES (never lowered).
 
     Factor = zone-border smoothstep (0 at the border, 1 at >=25 m inside)
-    times road-corridor smoothstep (0 within 12 m of a centreline, 1 at
-    >=20 m), so road grading/skirts are untouched. road_dist is the
-    caller's distance to the nearest road centreline (inf = no road near).
+    times a road-corridor target that bottoms out at RAISE_DITCH_Z (12 m and
+    closer to a centreline) and reaches RAISE_TARGET_Z at >=20 m, so the road
+    corridor becomes ditch rather than a lake-bed hole. Never lowers a vertex.
+    road_dist is the caller's distance to the nearest road centreline
+    (inf = no road near).
     """
-    if z >= RAISE_TARGET_Z:
-        return z
     border = 0.0
     for x0, x1, y0, y1 in RAISE_ZONES:
         if x0 <= x <= x1 and y0 <= y <= y1:
             edge = min(x - x0, x1 - x, y - y0, y1 - y)
             border = max(border, _smoothstep01(edge / RAISE_BORDER_M))
-    if border <= 0.0 or road_dist <= RAISE_ROAD_INNER_M:
+    if border <= 0.0:
         return z
     road = _smoothstep01((road_dist - RAISE_ROAD_INNER_M)
                          / (RAISE_ROAD_OUTER_M - RAISE_ROAD_INNER_M))
-    return z + (RAISE_TARGET_Z - z) * border * road
+    target = RAISE_DITCH_Z + (RAISE_TARGET_Z - RAISE_DITCH_Z) * road
+    return max(z, z + (target - z) * border)
 
 
 def _resample_polyline(

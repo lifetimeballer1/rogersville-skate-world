@@ -14,3 +14,8 @@ audit_renders/
 # Extracted CC0 pack contents (regenerable from the committed zips)
 assets/imported/quaternius_nature/extracted/
 assets/imported/kenney_suburban/extracted/
+
+*.glb.bak-*
+*.blend.bak-*
+*.blend1
+

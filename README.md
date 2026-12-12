@@ -17,8 +17,9 @@ into Midnight Manor 2 without an explicit request.
 
 ## Status (2026-12-11)
 
-- World builds end to end in ~90 s from committed data (`run_all`, 24 stages). GLB ≈ 85 MB,
-  1.27 M tris, collision GLB 7.4 MB.
+- World builds end to end in ~3 min from committed data (`run_all`, 24 stages). GLB ≈ 112 MB
+  (grew from 85 MB after the tree-template fix restored ~1,000 dropped trees), collision GLB
+  7.4 MB, `.blend` 32.8 MB.
 - **Critic-passed spots (≥7/10 vs Street View):** Turner Lindsey frontage and 12 spot loops,
   Lee/College/Bank/Church/Spring/Wheeler × US-72 junctions, Civitan, Lamaloray, Turner Lane,
   TL bend/north, 16060, Shell/McDonald's, Wheeler hero, Jimmy Sims × McLean (yaw90),
