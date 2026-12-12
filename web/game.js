@@ -673,21 +673,27 @@ const player = { x: 0, y: 0, h: 0, v: 0, type: 'skate' };
 const input = { left: false, right: false, gas: false, brake: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 
-// Merged geometry with per-vertex colour: roads, water, buildings.
+// Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
+const UV0 = [0, 0];
+
 class Paint {
-  constructor() { this.pos = []; this.col = []; }
-  tri(a, b, c, colour) {
+  constructor() { this.pos = []; this.col = []; this.uv = []; }
+  tri(a, b, c, colour, ua, ub, uc) {
     this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    for (let i = 0; i < 3; i++) this.col.push(colour.r, colour.g, colour.b);
+    const u0 = ua || UV0, u1 = ub || UV0, u2 = uc || UV0;
+    this.col.push(colour.r, colour.g, colour.b, colour.r, colour.g, colour.b,
+                  colour.r, colour.g, colour.b);
+    this.uv.push(u0[0], u0[1], u1[0], u1[1], u2[0], u2[1]);
   }
-  quad(a, b, c, d, colour) {
-    this.tri(a, b, c, colour);
-    this.tri(a, c, d, colour);
+  quad(a, b, c, d, colour, ua, ub, uc, ud) {
+    this.tri(a, b, c, colour, ua, ub, uc);
+    this.tri(a, c, d, colour, ua, uc, ud);
   }
   mesh(material) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = true;
@@ -1056,11 +1062,13 @@ function handrailProp(paint, x, y, ang, len) {
   lbox(paint, COL.steel, x, y, ang, 0, 0, 0.72, len, 0.06, 0.06);
 }
 
-// A quad on a wall: centred on the wall point, facing outward along its normal.
-function facadeQuad(paint, colour, wx, wy, ux, uy, nx, ny, off, half, z0, z1) {
+// A quad on a wall: centred on the wall point, facing outward along its normal. UVs are
+// passed in, so a tiled wall or a single window tile both work.
+function facadeQuad(paint, colour, wx, wy, ux, uy, nx, ny, off, half, z0, z1, u0, u1, v0, v1) {
   const x0 = wx + nx * off - ux * half, y0 = wy + ny * off - uy * half;
   const x1 = wx + nx * off + ux * half, y1 = wy + ny * off + uy * half;
-  paint.quad(P(x0, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y0, z1), colour);
+  paint.quad(P(x0, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y0, z1), colour,
+             [u0 || 0, v0 || 0], [u1 || 0, v0 || 0], [u1 || 0, v1 || 0], [u0 || 0, v1 || 0]);
 }
 
 // Storefront awning: sloped cloth out from the wall with a short front lip.
@@ -1084,18 +1092,130 @@ function edgeBand(paint, colour, a, c, nx, ny, off, z0, z1) {
              off, len / 2, z0, z1);
 }
 
+// --- the trim atlases: assets/textures/trim_*.png, the same tiles the Blender build
+// paints walls, roofs and ground with (src/rogersville_world/trim_atlas.py).
+
+const ATLAS_FILES = {
+  trim_arch: 'assets/textures/trim_arch.png',
+  trim_roads: 'assets/textures/trim_roads.png',
+};
+
+// Tile pixel boxes (x0, y0, x1, y1), y measured from the top.
+const TILE_BOXES = {
+  trim_arch: {
+    brick_red: [0, 0, 256, 102], brick_tan: [256, 0, 512, 102],
+    siding_white: [0, 102, 256, 204], siding_gray: [256, 102, 512, 204],
+    window_storefront: [0, 204, 256, 306], window_residential: [256, 204, 512, 306],
+    roof_shingle: [0, 306, 256, 408], roof_metal: [256, 306, 512, 408],
+    concrete_wall: [0, 408, 256, 512], wood_deck: [256, 408, 512, 512],
+  },
+  trim_roads: {
+    asphalt_plain: [0, 0, 512, 64], asphalt_dashed_yellow: [0, 64, 512, 128],
+    asphalt_double_yellow: [0, 128, 512, 192], asphalt_white_edge: [0, 192, 512, 256],
+    crosswalk: [0, 256, 512, 320], parking_stall: [0, 320, 512, 384],
+    sidewalk_concrete: [0, 384, 512, 448], curb_concrete: [0, 448, 512, 512],
+  },
+};
+
+// Metres of wall/roof/ground that one tile covers, so the courses and laps read real.
+const TILE_METRES = {
+  brick_red: [4.0, 3.2], brick_tan: [4.0, 3.2],
+  siding_white: [3.0, 3.0], siding_gray: [3.0, 3.0],
+  concrete_wall: [3.0, 3.0], wood_deck: [3.0, 2.4],
+  roof_shingle: [3.0, 3.0], roof_metal: [3.0, 3.0],
+  asphalt_plain: [6.0, 6.0], sidewalk_concrete: [3.0, 3.0],
+};
+
+const atlasImages = new Map();
+const tileTextures = new Map();
+
+function atlasImage(atlas) {
+  let img = atlasImages.get(atlas);
+  if (!img) {
+    img = new Image();
+    img.src = ATLAS_FILES[atlas];
+    atlasImages.set(atlas, img);
+  }
+  return img;
+}
+
+// One texture per tile: the atlas sub-rect drawn into its own small canvas, so it can
+// repeat freely without bleeding into the neighbouring tiles.
+function tileTexture(atlas, tile) {
+  const key = atlas + '/' + tile;
+  let tex = tileTextures.get(key);
+  if (tex) return tex;
+  const box = TILE_BOXES[atlas][tile];
+  const w = box[2] - box[0];
+  const h = box[3] - box[1];
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  // A flat base colour, so a missing atlas shows plain walls rather than black ones.
+  const base = canvas.getContext('2d');
+  base.fillStyle = '#c8c2b6';
+  base.fillRect(0, 0, w, h);
+  const metres = TILE_METRES[tile];
+  if (metres) tex.repeat.set(1 / metres[0], 1 / metres[1]);
+  const draw = img => {
+    if (!img.complete || !img.naturalWidth) return;
+    const g = canvas.getContext('2d');
+    g.drawImage(img, box[0], box[1], w, h, 0, 0, w, h);
+    tex.needsUpdate = true;
+  };
+  const img = atlasImage(atlas);
+  if (img.complete && img.naturalWidth) draw(img);
+  else img.addEventListener('load', () => draw(img));
+  tileTextures.set(key, tex);
+  return tex;
+}
+
+// One merged mesh per tile, each with its own tiled texture.
+class TileSet {
+  constructor(atlas) { this.atlas = atlas; this.paints = new Map(); }
+  paint(tile) {
+    let paint = this.paints.get(tile);
+    if (!paint) {
+      paint = new Paint();
+      this.paints.set(tile, paint);
+    }
+    return paint;
+  }
+  build() {
+    for (const [tile, paint] of this.paints) {
+      if (!paint.pos.length) continue;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tileTexture(this.atlas, tile),
+        vertexColors: true,
+        roughness: tile.indexOf('roof') === 0 ? 0.85 : 0.92,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      });
+      scene.add(paint.mesh(mat));
+    }
+  }
+}
+
+// Flat roof, UVs in map metres so the tile repeats across it.
 function roofFan(paint, pts, height, colour) {
   let mx = 0, my = 0;
   for (const [x, y] of pts) { mx += x; my += y; }
-  mx /= pts.length; my /= pts.length;
+  mx /= pts.length;
+  my /= pts.length;
   for (let k = 0; k < pts.length; k++) {
     const a = pts[k], c = pts[(k + 1) % pts.length];
-    paint.tri(P(mx, my, height), P(a[0], a[1], height), P(c[0], c[1], height), colour);
+    paint.tri(P(mx, my, height), P(a[0], a[1], height), P(c[0], c[1], height), colour,
+              [mx, my], [a[0], a[1]], [c[0], c[1]]);
   }
 }
 
 // Gabled roof over the footprint's own longest edge: ranch, farmhouse, cabin, barn.
-function gableRoof(paint, pts, eaveH, roofCol, gableCol) {
+function gableRoof(paint, gablePaint, pts, eaveH, roofCol, gableCol) {
   let best = 0, dir = [1, 0];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], c = pts[(i + 1) % pts.length];
@@ -1105,7 +1225,8 @@ function gableRoof(paint, pts, eaveH, roofCol, gableCol) {
   const nx = -dir[1], ny = dir[0];
   let cx = 0, cy = 0;
   for (const [x, y] of pts) { cx += x; cy += y; }
-  cx /= pts.length; cy /= pts.length;
+  cx /= pts.length;
+  cy /= pts.length;
   let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
   for (const [x, y] of pts) {
     const u = (x - cx) * dir[0] + (y - cy) * dir[1];
@@ -1119,14 +1240,58 @@ function gableRoof(paint, pts, eaveH, roofCol, gableCol) {
   const L = (a1 - a0) / 2 + 0.3, W = (b1 - b0) / 2 + 0.3;
   const ridge = Math.min(2.6, W * 0.62);
   const rc = [cx + dir[0] * uMid + nx * vMid, cy + dir[1] * uMid + ny * vMid];
-  const corner = (u, v, z) => P(rc[0] + dir[0] * u + nx * v, rc[1] + dir[1] * u + ny * v, z);
-  const e0 = corner(-L, -W, eaveH), e1 = corner(L, -W, eaveH);
-  const e2 = corner(L, W, eaveH), e3 = corner(-L, W, eaveH);
-  const r0 = corner(-L, 0, eaveH + ridge), r1 = corner(L, 0, eaveH + ridge);
-  paint.quad(e0, e1, r1, r0, roofCol);
-  paint.quad(e3, e2, r1, r0, roofCol);
-  paint.tri(e1, e2, r1, gableCol);
-  paint.tri(e0, e3, r0, gableCol);
+  const at = (u, v) => [rc[0] + dir[0] * u + nx * v, rc[1] + dir[1] * u + ny * v];
+  const e0 = at(-L, -W), e1 = at(L, -W), e2 = at(L, W), e3 = at(-L, W);
+  const r0 = at(-L, 0), r1 = at(L, 0);
+  const hi = eaveH + ridge;
+  paint.quad(P(e0[0], e0[1], eaveH), P(e1[0], e1[1], eaveH), P(r1[0], r1[1], hi),
+             P(r0[0], r0[1], hi), roofCol, e0, e1, r1, r0);
+  paint.quad(P(e3[0], e3[1], eaveH), P(e2[0], e2[1], eaveH), P(r1[0], r1[1], hi),
+             P(r0[0], r0[1], hi), roofCol, e3, e2, r1, r0);
+  gablePaint.tri(P(e1[0], e1[1], eaveH), P(e2[0], e2[1], eaveH), P(r1[0], r1[1], hi),
+                 gableCol, [0, 0], [3, 0], [1.5, 2]);
+  gablePaint.tri(P(e0[0], e0[1], eaveH), P(e3[0], e3[1], eaveH), P(r0[0], r0[1], hi),
+                 gableCol, [0, 0], [3, 0], [1.5, 2]);
+}
+
+// Hipped roof: four slopes, the ridge pulled in from both ends (Town Hall, the halls).
+function hipRoof(paint, pts, eaveH, roofCol) {
+  let best = 0, dir = [1, 0];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], c = pts[(i + 1) % pts.length];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (l > best) { best = l; dir = [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; }
+  }
+  const nx = -dir[1], ny = dir[0];
+  let cx = 0, cy = 0;
+  for (const [x, y] of pts) { cx += x; cy += y; }
+  cx /= pts.length;
+  cy /= pts.length;
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const [x, y] of pts) {
+    const u = (x - cx) * dir[0] + (y - cy) * dir[1];
+    const v = (x - cx) * nx + (y - cy) * ny;
+    if (u < a0) a0 = u;
+    if (u > a1) a1 = u;
+    if (v < b0) b0 = v;
+    if (v > b1) b1 = v;
+  }
+  const uMid = (a0 + a1) / 2, vMid = (b0 + b1) / 2;
+  const L = (a1 - a0) / 2 + 0.4, W = (b1 - b0) / 2 + 0.4;
+  const ridge = Math.min(2.8, W * 0.7);
+  const rc = [cx + dir[0] * uMid + nx * vMid, cy + dir[1] * uMid + ny * vMid];
+  const at = (u, v) => [rc[0] + dir[0] * u + nx * v, rc[1] + dir[1] * u + ny * v];
+  const e0 = at(-L, -W), e1 = at(L, -W), e2 = at(L, W), e3 = at(-L, W);
+  const r0 = at(-L + W, 0), r1 = at(L - W, 0);
+  const hi = eaveH + ridge;
+  paint.quad(P(e0[0], e0[1], eaveH), P(e1[0], e1[1], eaveH), P(r1[0], r1[1], hi),
+             P(r0[0], r0[1], hi), roofCol, e0, e1, r1, r0);
+  paint.quad(P(e3[0], e3[1], eaveH), P(e2[0], e2[1], eaveH), P(r1[0], r1[1], hi),
+             P(r0[0], r0[1], hi), roofCol, e3, e2, r1, r0);
+  paint.tri(P(e0[0], e0[1], eaveH), P(e3[0], e3[1], eaveH), P(r0[0], r0[1], hi),
+            roofCol, e0, e3, r0);
+  paint.tri(P(e1[0], e1[1], eaveH), P(e2[0], e2[1], eaveH), P(r1[0], r1[1], hi),
+            roofCol, e1, e2, r1);
 }
 
 const signLoader = new THREE.TextureLoader();
@@ -1275,11 +1440,14 @@ function buildWorld(data) {
   scene.add(roads.mesh(roadMat));
 
   const city = new Paint();
+  const arch = new TileSet('trim_arch');
   const props = new Paint();
   const trees = new Paint();
   const signSpots = [];
-  const wallCols = WALLS.map(c => new THREE.Color(c));
-  const plinthCols = WALLS.map(c => new THREE.Color(c).multiplyScalar(0.86));
+  const white = new THREE.Color('#ffffff');
+  // Brick tan, white siding, brick red, grey siding, concrete: Rogersville's walls.
+  const WALL_TILES = ['brick_tan', 'siding_white', 'brick_red', 'siding_gray',
+                      'concrete_wall', 'brick_tan'];
   let signIndex = 0;
 
   for (let i = 0; i < data.buildings.length; i++) {
@@ -1297,24 +1465,28 @@ function buildWorld(data) {
     mx /= pts.length;
     my /= pts.length;
     const downtown = downtownAt(mx, my);
-    const storeys = downtown ? 1 + Math.min(4, Math.floor(area / 300))
-                             : 1 + Math.min(2, Math.floor(area / 500));
-    const eaveH = 3.4 * storeys + ((i * 37) % 9) * 0.1;
+    // Rogersville is a one- and two-storey town: shops on the strip, houses behind.
+    const storeys = downtown ? (area > 900 ? 2 : 1) : (area > 700 ? 2 : 1);
+    const eaveH = storeys * 3.6 + ((i * 37) % 7) * 0.08;
     const gable = !downtown && area > 45 && area < 900;
     const topH = gable ? 3.3 + ((i * 13) % 4) * 0.1 : eaveH;
-    const wall = wallCols[i % wallCols.length];
-    const plinth = plinthCols[i % plinthCols.length];
-    const roofHere = (i % 3 === 0) ? COL.roofMetal : COL.roof;
     const base = Math.min(0.55, topH * 0.13);
     const sgn = signed > 0 ? 1 : -1;
+    const wallPaint = arch.paint(WALL_TILES[i % WALL_TILES.length]);
+    const plinthPaint = arch.paint('concrete_wall');
+    const roofPaint = arch.paint((i % 3 === 0) ? 'roof_metal' : 'roof_shingle');
 
-    // Walls with the plinth band at the pavement.
+    // Brick, siding and concrete, tiled in metres; the plinth band is concrete.
     for (let k = 0; k < pts.length; k++) {
       const a = pts[k], c = pts[(k + 1) % pts.length];
-      city.quad(P(a[0], a[1], 0), P(c[0], c[1], 0),
-                P(c[0], c[1], base), P(a[0], a[1], base), plinth);
-      city.quad(P(a[0], a[1], base), P(c[0], c[1], base),
-                P(c[0], c[1], topH), P(a[0], a[1], topH), wall);
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      if (len < 1e-3) continue;
+      plinthPaint.quad(P(a[0], a[1], 0), P(c[0], c[1], 0),
+                       P(c[0], c[1], base), P(a[0], a[1], base), white,
+                       [0, 0], [len, 0], [len, base], [0, base]);
+      wallPaint.quad(P(a[0], a[1], base), P(c[0], c[1], base),
+                     P(c[0], c[1], topH), P(a[0], a[1], topH), white,
+                     [0, base], [len, base], [len, topH], [0, topH]);
     }
 
     // A window grid on every facade; downtown keeps its ground floor for shops.
@@ -1345,10 +1517,9 @@ function buildWorld(data) {
           const z0 = first + s * 3.3;
           if (z0 + 1.35 > topH - 0.25) continue;
           const lit = ((i * 31 + k * 17 + b * 7 + s * 3) % 11) === 0;
-          facadeQuad(city, COL.frame, wx, wy, ux, uy, nx, ny, 0.04,
-                     half + 0.09, z0 - 0.09, z0 + 1.44);
-          facadeQuad(city, lit ? COL.lit : COL.glass, wx, wy, ux, uy, nx, ny, 0.05,
-                     half, z0, z0 + 1.35);
+          facadeQuad(arch.paint('window_residential'), lit ? COL.lit : white,
+                     wx, wy, ux, uy, nx, ny, 0.05, half, z0, z0 + 1.35,
+                     0, 1, 0, 1);
         }
       }
     }
@@ -1361,8 +1532,9 @@ function buildWorld(data) {
         const t = (b + 0.5) / street.bays;
         const wx = a[0] + (c[0] - a[0]) * t, wy = a[1] + (c[1] - a[1]) * t;
         const half = street.bayW * 0.4;
-        facadeQuad(city, COL.glass, wx, wy, street.ux, street.uy, street.nx, street.ny,
-                   0.05, half, base + 0.35, base + 2.7);
+        facadeQuad(arch.paint('window_storefront'), white, wx, wy, street.ux, street.uy,
+                   street.nx, street.ny, 0.05, half, base + 0.35, base + 2.7,
+                   0, 1, 0, 1);
         awning(city, COL.awning[i % COL.awning.length], wx, wy, street.ux, street.uy,
                street.nx, street.ny, half, base + 2.95);
       }
@@ -1385,9 +1557,11 @@ function buildWorld(data) {
     }
 
     if (gable) {
-      gableRoof(city, pts, topH, roofHere, wall);
+      gableRoof(roofPaint, wallPaint, pts, topH, white, white);
+    } else if (!downtown) {
+      hipRoof(roofPaint, pts, topH, white);
     } else {
-      roofFan(city, pts, topH, roofHere);
+      roofFan(roofPaint, pts, topH, white);
       for (let k = 0; k < pts.length; k++) {
         const a = pts[k], c = pts[(k + 1) % pts.length];
         const ex = c[0] - a[0], ey = c[1] - a[1];
@@ -1399,6 +1573,7 @@ function buildWorld(data) {
     }
   }
   scene.add(city.mesh(paintMat));
+  arch.build();
 
   // --- the environment: trees along the roadsides, lights along the arterials and
   // street-name blades downtown, sparse and placed with the world's guards ---

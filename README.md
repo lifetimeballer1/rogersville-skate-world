@@ -56,11 +56,15 @@ one place), so the models match the world build.
 
 The detail is ported from the same modules that build it in Blender:
 
-- **Colours, roofs and windows** come from the trim atlas palette (`trim_atlas.py`): brick red
-  and tan, white and grey siding, concrete, shingle and metal roofs, white-framed windows with
-  blue glass, the pale sun-bleached asphalt and faded double yellow of the rural roads, and the
-  concrete sidewalks the downtown arterials keep. The light is the world's high south-west sun
-  (energy 3.0) with a pale haze, not a wash-out.
+- **Colours, roofs and windows** come from the trim atlas itself (`trim_arch.png` /
+  `trim_roads.png`, tiles from `trim_atlas.py`), cut into one repeating texture per tile:
+  brick red and tan courses, white and grey siding laps, concrete, shingle and metal roofs,
+  the storefront glass module and the residential window module, the pale sun-bleached asphalt
+  and the concrete sidewalks the downtown arterials keep. The light is the world's high
+  south-west sun (energy 3.0) with a pale haze, not a wash-out.
+- **Heights and roof shapes** follow the Street View record: Rogersville is a one- and
+  two-storey town, so the strip units are single storey with parapets and the houses are one
+  storey with gables or hips — not the five-storey blocks an area rule produced.
 - **Buildings** get a plinth, a window grid, a cornice and a flat roof with a parapet
   downtown (shops: storefront glass, awnings and a fascia sign on the road-facing wall), and
   a gabled roof over the footprint's own long axis out in the neighbourhoods — the

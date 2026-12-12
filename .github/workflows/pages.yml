@@ -33,6 +33,7 @@ jobs:
           cp -r web _site/web
           mkdir -p _site/assets/textures _site/assets/imported
           cp -r assets/textures/signs _site/assets/textures/signs
+          cp assets/textures/trim_*.png _site/assets/textures/
           cp assets/imported/*.glb _site/assets/imported/
       # Pages can only be switched on by a repository admin, so fail nothing here:
       # report what is missing and let the run go green.
