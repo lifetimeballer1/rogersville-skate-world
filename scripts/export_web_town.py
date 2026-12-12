@@ -74,9 +74,29 @@ def main() -> int:
         )
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({"roads": roads, "water": water, "buildings": buildings,
-                               "focus_rect": list(FOCUS_RECT)}, separators=(",", ":")),
-                   encoding="utf-8")
+    payload = {"roads": roads, "water": water, "buildings": buildings,
+               "focus_rect": list(FOCUS_RECT)}
+
+    # Terrain: the DEM grid the Blender world grades against, every second cell
+    # (terrain_math.ElevationSampler reads the same keys, so both builds agree).
+    elev_path = ROOT / "data" / "rogersville_elevation.json"
+    if elev_path.exists():
+        src = json.loads(elev_path.read_text(encoding="utf-8"))
+        stride = 2
+        rows = int(src["rows"])
+        cols = int(src["cols"])
+        heights = src["heights_m"]
+        kept = [[round(float(heights[r][c]), 2) for c in range(0, cols, stride)]
+                for r in range(0, rows, stride)]
+        payload["elevation"] = {
+            "grid_min_m": float(src["grid_min_m"]),
+            "step_m": float(src["step_m"]) * stride,
+            "rows": len(kept),
+            "cols": len(kept[0]),
+            "heights_m": kept,
+        }
+
+    OUT.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     print(f"roads={len(roads)} water={len(water)} buildings={len(buildings)} -> {OUT}")
     return 0
 

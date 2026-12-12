@@ -18,6 +18,28 @@ const canvas = document.getElementById('c');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// Terrain height: the same bilinear DEM sampler the Blender world grades with
+// (terrain_math.ElevationSampler reads these keys), carried in town.json by the exporter.
+let groundHeight = () => 0;
+let drapeOrigin = null;
+
+function sampleElevation(grid, x, y) {
+  const step = grid.step_m;
+  let fx = (x - grid.grid_min_m) / step;
+  let fy = (y - grid.grid_min_m) / step;
+  fx = Math.max(0, Math.min(grid.cols - 1.000001, fx));
+  fy = Math.max(0, Math.min(grid.rows - 1.000001, fy));
+  const ix = Math.floor(fx);
+  const iy = Math.floor(fy);
+  const tx = fx - ix;
+  const ty = fy - iy;
+  const row0 = grid.heights_m[iy];
+  const row1 = grid.heights_m[iy + 1];
+  const h00 = row0[ix], h10 = row0[ix + 1];
+  const h01 = row1[ix], h11 = row1[ix + 1];
+  return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+}
+
 // ---------------------------------------------------------------- vehicles --
 
 // maxV m/s, accel/brake m/s^2, turn rad/s, cam chase distance in metres, fov degrees.
@@ -637,7 +659,7 @@ function placeCars() {
       });
       o.material = Array.isArray(o.material) ? mats : mats[0];
     });
-    copy.position.set(car.x, 0.012, -car.y);
+    copy.position.set(car.x, groundHeight(car.x, car.y) + 0.012, -car.y);
     copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
     group.add(copy);
     lbox(pads, COL.asphalt, car.x, car.y,
@@ -669,7 +691,7 @@ function installPlayerCar() {
 
 // ------------------------------------------------------------- the town -----
 
-const player = { x: 0, y: 0, h: 0, v: 0, type: 'skate' };
+const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate' };
 const input = { left: false, right: false, gas: false, brake: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 
@@ -679,7 +701,11 @@ const UV0 = [0, 0];
 class Paint {
   constructor() { this.pos = []; this.col = []; this.uv = []; }
   tri(a, b, c, colour, ua, ub, uc) {
-    this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    // Everything drapes onto the DEM: a building sets one height for all its faces.
+    const ya = a[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(a[0], -a[2]));
+    const yb = b[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(b[0], -b[2]));
+    const yc = c[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(c[0], -c[2]));
+    this.pos.push(a[0], ya, a[2], b[0], yb, b[2], c[0], yc, c[2]);
     const u0 = ua || UV0, u1 = ub || UV0, u2 = uc || UV0;
     this.col.push(colour.r, colour.g, colour.b, colour.r, colour.g, colour.b,
                   colour.r, colour.g, colour.b);
@@ -1464,12 +1490,27 @@ function buildWorld(data) {
 
   const grass = grassTexture();
   grass.repeat.set(w / 9, d / 9);
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, d),
-    new THREE.MeshStandardMaterial({ map: grass, color: 0xffffff, roughness: 0.95 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(cx, -0.02, -cy);
+  if (data.elevation) {
+    const grid = data.elevation;
+    groundHeight = (x, y) => sampleElevation(grid, x, y);
+  }
+  // The terrain mesh: the DEM sampled across the same extent the world grades, about
+  // a 24 m grid, so the hills, creek valleys and lake beds are the real ones.
+  const segX = Math.min(220, Math.max(60, Math.round(w / 24)));
+  const segY = Math.min(220, Math.max(60, Math.round(d / 24)));
+  const groundGeo = new THREE.PlaneGeometry(w, d, segX, segY);
+  groundGeo.rotateX(-Math.PI / 2);
+  const groundPos = groundGeo.attributes.position;
+  for (let i = 0; i < groundPos.count; i++) {
+    const lx = groundPos.getX(i);
+    const lz = groundPos.getZ(i);
+    groundPos.setY(i, groundHeight(cx + lx, cy - lz));
+  }
+  groundGeo.computeVertexNormals();
+  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+    map: grass, color: 0xffffff, roughness: 0.95,
+  }));
+  ground.position.set(cx, 0, -cy);
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -1612,6 +1653,9 @@ function buildWorld(data) {
     const plinthPaint = arch.paint('concrete_wall');
     const roofPaint = arch.paint((cls === 'barn' || cls === 'industrial') ? 'roof_metal'
                                  : (i % 3 === 0) ? 'roof_metal' : 'roof_shingle');
+    // One ground height for the whole building, so its walls stay true on a slope.
+    const g0 = groundHeight(mx, my);
+    drapeOrigin = g0;
 
     // Brick, siding and concrete, tiled in metres; the plinth band is concrete.
     for (let k = 0; k < pts.length; k++) {
@@ -1685,7 +1729,7 @@ function buildWorld(data) {
         tex: FASCIA_SIGNS[signIndex++ % FASCIA_SIGNS.length],
         x: mid[0] + street.nx * 0.09, y: mid[1] + street.ny * 0.09,
         ang: Math.atan2(street.ny, street.nx),
-        w: Math.min(3.2, street.len * 0.55), h: 0.62, z: base + 3.45,
+        w: Math.min(3.2, street.len * 0.55), h: 0.62, z: base + 3.45 + g0,
       });
       if (rnd() < 0.34) {
         const ang = Math.atan2(street.uy, street.ux) + (sgn > 0 ? 0 : Math.PI);
@@ -1714,6 +1758,7 @@ function buildWorld(data) {
         edgeBand(city, COL.cornice, a, c, nx, ny, 0.08, topH - 0.34, topH + 0.26);
       }
     }
+    drapeOrigin = null;
   }
   scene.add(city.mesh(paintMat));
   arch.build();
@@ -1953,8 +1998,10 @@ function update(dt) {
   }
   if (hitAny) player.v *= 0.5;
 
+  player.z = groundHeight(player.x, player.y);
+
   const rig = rigs[player.type];
-  rig.root.position.set(player.x, 0, -player.y);
+  rig.root.position.set(player.x, player.z, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
   const lean = steer * Math.min(1, player.v / 4) * (player.type === 'car' ? 0.05 : 0.2);
   rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
@@ -1974,8 +2021,9 @@ function updateCamera(dt) {
     const spot = compare.spot;
     const h = spot.yaw * Math.PI / 180;
     const fx = Math.sin(h), fz = -Math.cos(h);
-    camera.position.set(spot.x, 2.5, -spot.y);
-    camera.lookAt(spot.x + fx * 10, 2.35, -spot.y + fz * 10);
+    const gy = groundHeight(spot.x, spot.y);
+    camera.position.set(spot.x, gy + 2.5, -spot.y);
+    camera.lookAt(spot.x + fx * 10, gy + 2.35, -spot.y + fz * 10);
     sky.position.copy(camera.position);
     sun.position.set(spot.x + SUN_OFFSET.x, SUN_OFFSET.y, -spot.y + SUN_OFFSET.z);
     sun.target.position.set(spot.x, 0, -spot.y);
@@ -1990,9 +2038,10 @@ function updateCamera(dt) {
 
   const back = dist * (1 - camLook.pitch * 0.3);
   const up = 0.85 + dist * (0.2 + camLook.pitch * 0.6);
-  const wantPos = [px - fx * back, Math.max(0.65, up), pz - fz * back];
+  const base = player.z;
+  const wantPos = [px - fx * back, base + Math.max(0.65, up), pz - fz * back];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
-  const wantLook = [px + fhx * dist * 0.35, 1.05, pz + fhz * dist * 0.35];
+  const wantLook = [px + fhx * dist * 0.35, base + 1.05, pz + fhz * dist * 0.35];
 
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
@@ -2024,6 +2073,7 @@ function placePlayer() {
     player.x = town.spawn.x;
     player.y = town.spawn.y;
     player.h = town.spawn.h;
+    player.z = groundHeight(player.x, player.y);
     return;
   }
   let best = null;
@@ -2047,6 +2097,7 @@ function placePlayer() {
   player.x = best.road.pts[best.i][0];
   player.y = best.road.pts[best.i][1];
   player.h = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  player.z = groundHeight(player.x, player.y);
 }
 
 let last = 0;

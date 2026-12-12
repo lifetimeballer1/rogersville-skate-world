@@ -56,6 +56,11 @@ one place), so the models match the world build.
 
 The detail is ported from the same modules that build it in Blender:
 
+- **The ground is the real DEM.** The exporter writes the USGS elevation grid (every second
+  cell, keys identical to `terrain_math.ElevationSampler`), the browser samples it bilinearly
+  and drapes everything on it: the terrain mesh, the road ribbons, the buildings (one ground
+  height per building so walls stay true), trees, props, the parked fleet, the player and the
+  compare camera. Where the grid is missing the ground is flat, as before.
 - **Colours, roofs and windows** come from the trim atlas itself (`trim_arch.png` /
   `trim_roads.png`, tiles from `trim_atlas.py`), cut into one repeating texture per tile:
   brick red and tan courses, white and grey siding laps, concrete, shingle and metal roofs,
