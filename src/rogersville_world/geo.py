@@ -29,14 +29,16 @@ def latlon_to_meters(
     origin_lat: float,
     origin_lon: float,
 ) -> tuple[float, float]:
-    """Project (lat, lon) to local metric (x, y) centered at (origin_lat, origin_lon).
+    """Project (lat, lon) to the SCENE frame, centred on (origin_lat, origin_lon).
 
-    LEGACY project projection (equirectangular about the origin). The scene
-    was built in this frame; scripts/audit_geodesy.py quantifies its
-    divergence from EPSG:26916 (max 6.9 m along Turner Lindsey Rd, up to
-    76 m at the 5-mile fringe). Internal relative geometry is consistent;
-    absolute UTM migration is a tracked Phase-2 task (see
-    docs/RECONSTRUCTION_CONFIDENCE.md) — do not mix frames.
+    The scene frame is the legacy equirectangular projection the Blender world
+    was built in (hand-entered hero coordinates are in this frame). It is NOT
+    UTM: scripts/audit_geodesy.py measures its divergence from EPSG:26916 — up
+    to 6.9 m along Turner Lindsey Rd, up to 76 m at the 5-mile fringe.
+
+    Authoritative data (data/world/) uses :func:`utm_project` instead, in NAD83 /
+    UTM 16N. Convert between the two frames only through :func:`scene_to_utm` and
+    :func:`utm_to_scene`; do not mix frames in one calculation.
     """
     x = (lon - origin_lon) * _METERS_PER_DEG_LON_AT_EQ * math.cos(math.radians(origin_lat))
     y = (lat - origin_lat) * _METERS_PER_DEG_LAT
@@ -106,6 +108,49 @@ def utm_meters_to_latlon(
         lat += dlat
         lon += dlon
     return (lat, lon)
+
+
+# --- the project frame: NAD83 / UTM zone 16N, 1 unit = 1 metre ------------
+# data/world/ (roads, buildings, trees, overview) is written in this frame,
+# relative to the project origin. The Blender scene is still in the legacy
+# scene frame (hand-entered hero coordinates); convert only through
+# scene_to_utm / utm_to_scene so no value is ever half-converted.
+PROJECT_CRS = "EPSG:26916"
+PROJECT_ORIGIN_LAT = 34.848307
+PROJECT_ORIGIN_LON = -87.319506
+PROJECT_ORIGIN_UTM = utm16n(PROJECT_ORIGIN_LAT, PROJECT_ORIGIN_LON)
+
+
+def utm_project(lat: float, lon: float) -> tuple[float, float]:
+    """(lat, lon) degrees -> project metres in the UTM frame (EPSG:26916)."""
+    e, n = utm16n(lat, lon)
+    return (e - PROJECT_ORIGIN_UTM[0], n - PROJECT_ORIGIN_UTM[1])
+
+
+def utm_unproject(x: float, y: float) -> tuple[float, float]:
+    """Project metres in the UTM frame -> (lat, lon) degrees."""
+    return utm_meters_to_latlon(x, y, PROJECT_ORIGIN_LAT, PROJECT_ORIGIN_LON)
+
+
+def legacy_meters_to_latlon(x: float, y: float) -> tuple[float, float]:
+    """Exact inverse of latlon_to_meters (the scene frame): project metres -> lat/lon."""
+    lat = PROJECT_ORIGIN_LAT + y / _METERS_PER_DEG_LAT
+    lon = PROJECT_ORIGIN_LON + x / (
+        _METERS_PER_DEG_LON_AT_EQ * math.cos(math.radians(PROJECT_ORIGIN_LAT))
+    )
+    return (lat, lon)
+
+
+def scene_to_utm(x: float, y: float) -> tuple[float, float]:
+    """Convert a scene-frame point to the UTM project frame (same place, true UTM)."""
+    lat, lon = legacy_meters_to_latlon(x, y)
+    return utm_project(lat, lon)
+
+
+def utm_to_scene(x: float, y: float) -> tuple[float, float]:
+    """Convert a UTM project-frame point to the scene frame."""
+    lat, lon = utm_unproject(x, y)
+    return latlon_to_meters(lat, lon, PROJECT_ORIGIN_LAT, PROJECT_ORIGIN_LON)
 
 
 def _segment_circle_t_values(
@@ -292,7 +337,7 @@ def split_lee_mid_rural(points_m, way_id):
     """Split a clipped Lee St piece at its Rose/Bank junction vertices.
 
     Returns (points, force_rural) sub-pieces: west of Rose urban, Rose->Bank
-    rural (SV pano DaiPEHECTGgS1SXJSwqwxA legacy (1603,-2087): no
+    rural legacy (1603,-2087): no
     sidewalks/curbs, grass verges), Bank eastward urban downtown. Any other
     way, or a piece not containing both junction vertices, returns unchanged
     with force_rural=False -- blast is this one way only. A majority-point

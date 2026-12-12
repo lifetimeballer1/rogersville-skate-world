@@ -1,4 +1,12 @@
-"""Live Blender scene builder for the Rogersville, AL 5-mile skateboard game world."""
+"""Live Blender scene builder for the Rogersville, AL skateboard game world.
+
+Evidence rule (2026-12-12): Street View and Google satellite are banned. Panoids
+and "SV-verified" claims still written in the stage docstrings below are
+HISTORICAL and VOID: they do not describe evidence. The stage code runs, but the
+street-level appearance it encodes is class D and is being rebuilt from the
+local's photos and NAIP (docs/PROVENANCE_GOOGLE.md). Geometry from OSM, Census
+and USGS lidar is unaffected and remains evidence.
+"""
 
 from __future__ import annotations
 
@@ -1669,9 +1677,10 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     """Polygon-faithful detail pass for 1205 Turner Lindsey Rd (2026-12-10 revision).
 
     Dimensions/positions come from the OSM footprint polygons (traced outlines,
-    see data/google_maps_notes.md) cross-checked against Google Maps satellite
-    and Street View close-ups (west-road pano AGe2KHy_unnuk2CHUiK76w and the
-    1231 Turner Lindsey pano NHTOGpp8CWcjpM_A4sNYnA):
+    data/raw/osm_rogersville_2026-12-12.osm) and the USGS lidar heights; the
+    street-level appearance (roof, doors, porch, yard objects) is being rebuilt
+    from the author's photos and NAIP, so the values below are class C/D and are
+    listed in docs/PROVENANCE_GOOGLE.md until a photo confirms them:
     - Detached garage = west polygon (127.5..147.0, -704.3..-687.1), 16.4 x 13.2 m,
       long axis -15.9 deg, 2 white doors on the WNW gable end, grey metal roof,
       side door + windows on the south wall. White pickup parked west of the doors;
@@ -2608,7 +2617,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     """First Turner Lindsey cluster east of 1205 (chainage ~800-950 m).
 
     Four OSM buildings front Turner Lindsey between the 1205 hero lot and the
-    next houses east (inventory in data/google_maps_notes.md):
+    next houses east (inventory in data/notes.md, positions from OSM):
     - (217.1, -716.4) south side, 20.3 x 10.0 m, axis 169 deg: light siding,
       brown roof, shuttered front windows facing the road (NE face).
     - (322.7, -753.2) south side, 24.0 x 10.9 m, axis 172 deg: light siding,
@@ -4373,7 +4382,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     materials = base_materials + sign_mats + [dark_mat, hvac_mat]
     M_SIGN0 = 7
     M_DARK, M_HVAC = 12, 13
-    # Archetype-vehicle shared materials + SV-verified sign textures.
+    # Archetype-vehicle shared materials + original business sign textures
+    # (scripts/generate_sign_textures.py; no real brand names or looks).
     M_GLASS_CAR = len(materials)
     materials.append(_make_solid_material("Mat_US72CarGlass", (0.015, 0.025, 0.04, 1.0), 0.35))
     M_TIRE_CAR = len(materials)
@@ -4396,7 +4406,9 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         _bsdf_u.inputs["Emission Strength"].default_value = 0.9
     materials.append(_under_mat)
     SIGN_TEX: dict[str, int] = {}
-    for _sn in ("foodland", "dgmarket", "cocacola", "advance", "nailspa", "insurance", "shell", "shellfascia", "mcd_sign", "shell_price"):
+    for _sn in ("grocery_market", "discount_store", "soda_panel", "auto_parts",
+                "nails_salon", "insurance", "fuel_store", "fuel_fascia",
+                "grill_pylon", "fuel_price", "bank_sign", "realty_sign"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             materials.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.55))
@@ -4427,10 +4439,11 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     GAS_IDS = {642669445}                     # Marathon store (Shell store is kind=yes, by name)
     MOTEL_ID = 646104110                      # Economy Inn (2-story)
     GARAGE_DOOR_IDS = {642669442}             # Rogersville Tire
-    # Street-View-verified materials (360 sweep at 16060 AL-2, Sep 2026):
-    # north strip + Foodland are tan stucco; grey building SW is concrete
-    # with a red stripe; Advance Auto is grey metal; market is concrete
-    # with a dark fascia + green sign.
+    # Materials are ESTIMATED (NAIP roof tones + OSM building tags) until a
+    # photo settles them; the old Street-View readings are void:
+    # north strip + the grocery are tan stucco; grey building SW is concrete
+    # with a red stripe; the auto-parts store is grey metal; the market is
+    # concrete with a dark fascia and a green sign.
     WALL_TILE_OVERRIDE = {
         642669329: "brick_tan", 646104306: "brick_tan", 646104341: "brick_tan",
         646104363: "brick_tan", 642668741: "concrete_wall",
@@ -4525,18 +4538,18 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         tmp.faces.append(tuple(base + v for v in f))
                         tmp.uvs.append(uv)
                         tmp.mat_indices.append(mat_idx)
-                if "shellfascia" in SIGN_TEX:
-                    _fm = SIGN_TEX["shellfascia"]
+                if "fuel_fascia" in SIGN_TEX:
+                    _fm = SIGN_TEX["fuel_fascia"]
                     _tex_box(0, sy / 2 + 0.66, 4.38, sx + 1.3, 0.14, 0.62, "+y", _fm)
                     _tex_box(0, -sy / 2 - 0.66, 4.38, sx + 1.3, 0.14, 0.62, "-y", _fm)
                     _tex_box(sx / 2 + 0.66, 0, 4.38, 0.14, sy + 1.3, 0.62, "+x", _fm)
                     _tex_box(-sx / 2 - 0.66, 0, 4.38, 0.14, sy + 1.3, 0.62, "-x", _fm)
-                if "shell_price" in SIGN_TEX:
-                    # Tall price pylon at the road-side corner (SV Shell).
+                if "fuel_price" in SIGN_TEX:
+                    # Tall price pylon at the road-side corner.
                     _pxx, _pyy = sx * 0.62, front_sign * (sy * 0.72)
                     _local_box(tmp, _pxx, _pyy, 0, 0.28, 0.28, 8.6, "trim_arch", "concrete_wall", 1)
                     _tex_box(_pxx, _pyy + front_sign * 0.35, 7.3, 3.6, 0.18, 3.2,
-                             "+y" if front_sign > 0 else "-y", SIGN_TEX["shell_price"])
+                             "+y" if front_sign > 0 else "-y", SIGN_TEX["fuel_price"])
             elif front_axis == "y":
                 _local_box(tmp, 0, front_sign * (sy / 2 + 0.62), 4.35, sx + 1.3, 0.14, 0.62,
                            "trim_roads", "asphalt_plain", sign_idx)
@@ -4666,8 +4679,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         # tan awning strip, Coca-Cola panel at the west end.
                         _face_box(0, 0.10, 2.95, face_len * 0.98, 0.18, 1.5,
                                   "trim_roads", "asphalt_plain", M_DARK)
-                        if "dgmarket" in SIGN_TEX:
-                            _face_sign(-face_len * 0.28, 0.16, 3.05, 22.0, 1.9, SIGN_TEX["dgmarket"])
+                        if "discount_store" in SIGN_TEX:
+                            _face_sign(-face_len * 0.28, 0.16, 3.05, 22.0, 1.9, SIGN_TEX["discount_store"])
                         else:
                             _face_box(0, 0.16, 3.35, face_len * 0.42, 0.10, 0.7,
                                       "trim_roads", "asphalt_plain", M_SIGN0 + 3)
@@ -4676,23 +4689,23 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                         for _ap in (-0.4, -0.2, 0.0, 0.2, 0.4):
                             _face_box(face_len * _ap, 3.1, 0, 0.12, 0.12, 2.92,
                                       "trim_arch", "concrete_wall", 1)
-                        if "cocacola" in SIGN_TEX:
-                            _face_sign(-face_len * 0.30, 0.24, 0.35, 12.0, 3.0, SIGN_TEX["cocacola"])
-                    elif bid == 642669329 and "foodland" in SIGN_TEX:
-                        _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["foodland"])
+                        if "soda_panel" in SIGN_TEX:
+                            _face_sign(-face_len * 0.30, 0.24, 0.35, 12.0, 3.0, SIGN_TEX["soda_panel"])
+                    elif bid == 642669329 and "grocery_market" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.2, min(face_len * 0.4, 17.0), 1.3, SIGN_TEX["grocery_market"])
                         # Pilaster breaks across the 183 m mega-box south wall
                         # (reads as separate bays from west/downtown views).
                         for _pil in range(-2, 3):
                             _face_box(_pil * face_len * 0.18, 0.09, 0.3, 1.1, 0.16, wall_h - 0.6,
                                       "trim_arch", "concrete_wall", 1)
-                    elif bid == 642668746 and "shell" in SIGN_TEX:
-                        _face_sign(0, 0.10, 3.15, face_len * 0.5, 0.85, SIGN_TEX["shell"])
+                    elif bid == 642668746 and "fuel_store" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.15, face_len * 0.5, 0.85, SIGN_TEX["fuel_store"])
                         _face_box(0, 0.08, 3.55, face_len * 0.98, 0.08, 0.5,
                                   "trim_roads", "asphalt_plain", M_YELLOW)  # yellow band
                     elif bid == 646104341 and "insurance" in SIGN_TEX:
                         _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["insurance"])
-                    elif bid == 646104306 and "nailspa" in SIGN_TEX:
-                        _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["nailspa"])
+                    elif bid == 646104306 and "nails_salon" in SIGN_TEX:
+                        _face_sign(0, 0.10, 3.15, face_len * 0.55, 0.85, SIGN_TEX["nails_salon"])
                     else:
                         _sign_idx = M_SIGN0 + SIGN_COLOR_OVERRIDE.get(bid, hsh % 5)
                         _sign_w = 0.35 if bid == 642669329 else 0.8
@@ -4710,20 +4723,21 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 if bid == 642668791:
                     _face_box(0, 0.08, 3.3, face_len * 0.98, 0.08, 0.5,
                               "trim_roads", "asphalt_plain", M_SIGN0 + 0)  # red band
-                if "mcdonald" in name_l and "mcd_sign" in SIGN_TEX:
-                    # Golden-arches pylon at the lot front corner (SV views),
+                if "mcdonald" in name_l and "grill_pylon" in SIGN_TEX:
+                    # Original grill pylon at the lot front corner (burger
+                    # silhouette, no chain arches).
                     # textured on BOTH faces (back reads black otherwise).
                     _face_box(face_len * -0.42, half_norm + 6.0, 0, 0.3, 0.3, 7.5,
                               "trim_arch", "concrete_wall", 1)
-                    _face_sign(face_len * -0.42, half_norm + 6.0, 5.6, 4.2, 2.1, SIGN_TEX["mcd_sign"])
+                    _face_sign(face_len * -0.42, half_norm + 6.0, 5.6, 4.2, 2.1, SIGN_TEX["grill_pylon"])
                     if front_axis == "y":
                         _textured_box(tmp, face_len * -0.42, front_sign * (half_norm + 6.0), 6.65,
                                       4.2, 0.18, 2.1, "-y" if front_sign > 0 else "+y",
-                                      SIGN_TEX["mcd_sign"])
+                                      SIGN_TEX["grill_pylon"])
                     else:
                         _textured_box(tmp, front_sign * (half_norm + 6.0), face_len * -0.42, 6.65,
                                       0.18, 4.2, 2.1, "-x" if front_sign > 0 else "+x",
-                                      SIGN_TEX["mcd_sign"])
+                                      SIGN_TEX["grill_pylon"])
                 if is_gas and bid != 642668746:
                     # Forecourt canopy on columns + pump islands (Shell store
                     # excluded: its pumps live under canopy record 642668745).
@@ -4975,11 +4989,11 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                                            (2058.0, -2558.0, M_SIGN0 + 2, 3.0)]:
         gz_s = sampler.sample(px_s, py_s)
         _box_rot_d(px_s, py_s, gz_s, 0.28, 0.28, 8.4, 0.0, "trim_arch", "concrete_wall", 1)
-        if px_s == 2008.0 and "advance" in SIGN_TEX:
+        if px_s == 2008.0 and "auto_parts" in SIGN_TEX:
             _textured_box(detail, px_s + 0.13, py_s, gz_s + 7.35, 0.22, sign_w, 1.7,
-                          "+x", SIGN_TEX["advance"])
+                          "+x", SIGN_TEX["auto_parts"])
             _textured_box(detail, px_s - 0.13, py_s, gz_s + 7.35, 0.22, sign_w, 1.7,
-                          "-x", SIGN_TEX["advance"])
+                          "-x", SIGN_TEX["auto_parts"])
         else:
             _box_rot_d(px_s, py_s, gz_s + 6.55, 0.22, sign_w, 1.7, 0.0,
                        "trim_roads", "asphalt_plain", sign_idx)
@@ -5183,12 +5197,11 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
 
 def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
-    """Wheeler St downtown hero spots (SV 360 at Wheeler pano
-    7dlzLlejLgAqQQsYw8zPzQ): Rogersville Town Hall (red brick, hip roof,
-    white fascia, west door) and BrickDriven Realty (black walls,
-    mountain mural on the south wall, maroon awning, textured signs),
-    plus vintage lamp posts. Excluded from Tier-1 generic massing by
-    centroid. Idempotent via LotWheeler_*.
+    """Wheeler St downtown hero spots: Rogersville Town Hall (red brick, hip
+    roof, white fascia, west door) and the two-storey storefront strip (OSM
+    642669449; massing from OSM + lidar, appearance from NAIP + photos), plus
+    vintage lamp posts. Excluded from Tier-1 generic massing by centroid.
+    Idempotent via LotWheeler_*.
     """
     cols = ensure_collections()
     base_materials = [bpy.data.materials[n] for n in (
@@ -5200,7 +5213,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     lamp_mat = _make_solid_material("Mat_Wheeler_LampGlass", (0.85, 0.82, 0.70, 1.0), 0.4)
     sign_mats = []
     SIGN_W: dict[str, int] = {}
-    for _sn in ("brickdriven_sign", "brickdriven_mural", "brickdriven_tiger", "us_flag", "stop_sign", "bd_storefront"):
+    for _sn in ("realty_sign", "us_flag", "stop_sign", "bd_storefront"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
         if _sp.exists():
             sign_mats.append(_make_image_material(f"Mat_Sign_{_sn}", _sp, 0.6))
@@ -5337,9 +5350,9 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     _box_rot(2336.0, -2548.0, sampler.sample(2336.0, -2548.0), 0.16, 0.16, 0.9, 0.0,
              "trim_roads", "asphalt_plain", M_BLACKW)
 
-    # --- BrickDriven Realty: west unit of strip 642669449 (satellite-verified
-    # footprint; SV 360: black walls, tiger mural on south wall, mountain
-    # mural + storefront/awning/sign on west wall facing Wheeler St) ---
+    # --- West unit of strip 642669449 (footprint measured from OSM + lidar;
+    # street-level appearance estimated: dark walls, storefront/awning/sign on
+    # the west wall facing Wheeler St; wall art unknown until a photo) ---
     _b = _by_id(642669449)
     _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
     cx, cy, sx, sy, ang = _footprint_box_params(_pts)
@@ -5387,19 +5400,12 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     for _aw_step in range(5):  # stepped-slope maroon awning (fine steps)
         _face_box_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.32 + _aw_step * 0.32,
                     3.28 - _aw_step * 0.11, 8.4, 0.62, 0.15, "trim_roads", "asphalt_plain", M_MAROON)
-    if "brickdriven_sign" in SIGN_W:
+    if "realty_sign" in SIGN_W:
         _face_sign_w(tmp, ux, uy, _axw, _sgw, _store_c, 0.12, 3.55, 8.0, 1.1,
-                     SIGN_W["brickdriven_sign"])
-    if "brickdriven_mural" in SIGN_W:
-        _mural_w = _flen * 0.62
-        _mural_c = _s_end - _ssign * (9.0 + _mural_w / 2)
-        _face_sign_w(tmp, ux, uy, _axw, _sgw, _mural_c, 0.10, 0.55, _mural_w, 3.1,
-                     SIGN_W["brickdriven_mural"])
-    _axs, _sgs, _flens = _front_for(ang, ux, uy, 0.0, -1.0)  # south wall (tiger)
-    _w_sign_s = (1 if -_sa < 0 else -1) if _axs == "x" else (1 if _ca < 0 else -1)
-    if "brickdriven_tiger" in SIGN_W:
-        _face_sign_w(tmp, ux, uy, _axs, _sgs, _w_sign_s * (_flens / 2 - 4.5), 0.10, 0.55, 9.0, 3.1,
-                     SIGN_W["brickdriven_tiger"])
+                     SIGN_W["realty_sign"])
+    # The wall panels that carried a copied mural and a school-mascot board are
+    # left plain: no allowed source shows them, so they are marked unknown in
+    # data/world/ and wait for a photo (docs/PROVENANCE_GOOGLE.md, U7).
     _append_transformed(detail, tmp, (_uwx, _uwy, cz), ang)
 
     # Generic east units of strip 449 (satellite roof sections, US-72 fronts).
@@ -5595,7 +5601,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_BC_ROOFBR = len(materials); materials.append(_bc_roofbr)
     M_BC_ROOFDARK = len(materials); materials.append(_bc_roofdark)
     _bc_sign_idx: dict[str, int] = {}
-    for _sn in ("firstnational", "street_sign_church", "street_sign_spring",
+    for _sn in ("bank_sign", "street_sign_church", "street_sign_spring",
                 "street_sign_townview", "sports_sign", "street_sign_lee",
                 "cemetery_sign", "church_sign", "street_sign_co92"):
         _sp = project_root / "assets" / "textures" / "signs" / f"{_sn}.png"
@@ -5694,9 +5700,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # sign cropped at the left edge). Flagpole + lamp moved SE into the
     # pano yaw0 frame (baseline: both sat ~49-52 deg off-axis, outside lens18).
     _gz = sampler.sample(2491.0, -2538.0)
-    if "firstnational" in _bc_sign_idx:
-        _bc_textured_box(2493.0, -2538.6, _gz + 2.4, 12.0, 0.18, 2.2, "-y", _bc_sign_idx["firstnational"])
-        _bc_textured_box(2499.2, -2524.0, _gz + 2.4, 0.18, 14.0, 2.2, "+x", _bc_sign_idx["firstnational"])
+    if "bank_sign" in _bc_sign_idx:
+        _bc_textured_box(2493.0, -2538.6, _gz + 2.4, 12.0, 0.18, 2.2, "-y", _bc_sign_idx["bank_sign"])
+        _bc_textured_box(2499.2, -2524.0, _gz + 2.4, 0.18, 14.0, 2.2, "+x", _bc_sign_idx["bank_sign"])
         _bc_n[0] += 2
     # Round-14: brown gable overlay over the NW bank Tier1 flat metal roof
     # (OSM 642669346 retail, pitched=False; SV yaw0 shows a brown roof).

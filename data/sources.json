@@ -1,0 +1,157 @@
+{
+  "schema": 2,
+  "updated": "2026-12-12",
+  "note": "Every source the Rogersville world may use. Nothing else. scripts/generate_credits.py reads this file and writes CREDITS.md and web/credits.js; the in-game credits screen reads the same list. Add a row BEFORE using a new source, never after.",
+  "hard_rules": [
+    "No Google Maps, Street View or Earth, in any form: no screenshots, downloads, tracing, scripted requests, panoids, tiles, or 'just checking'.",
+    "No Bing, Apple or Esri imagery.",
+    "No ripped game assets, no real brand logos, no copies of murals, no school mascots.",
+    "Nothing whose licence cannot be shown in this file.",
+    "Mapillary is reference only: credit it, never paste its pixels into a texture."
+  ],
+  "sources": [
+    {
+      "id": "user_photos",
+      "title": "The author's own photos and video (Rogersville)",
+      "kind": "photo",
+      "license": "Mine, all rights reserved",
+      "url": "reference/photos/",
+      "terms": "How things look: colours, materials, signs, details, driveways, vegetation. The local's word beats any dataset. Never committed: reference/photos/ is in .gitignore because this repo is public.",
+      "fetched": "rolling, from Phase 3 of the build prompt",
+      "used": false
+    },
+    {
+      "id": "usgs_lidar_al17co2020",
+      "title": "USGS 3DEP lidar, AL_17Co_1_2020 (Lauderdale County)",
+      "kind": "lidar",
+      "license": "Public domain (US Government work)",
+      "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/AL_17Co_1_2020/ept.json",
+      "terms": "Ground, building heights, roof shapes, trees and bushes (derived from the point cloud ourselves, not from any pre-built vegetation class). Flown Dec 2020 - Jan 2021. EPT span 128 m, EPSG:3857, LASzip, classes + intensity per point. Metadata snapshot: data/raw/usgs_lidar_AL_17Co_1_2020_ept.json.",
+      "fetched": "2026-12-12 (metadata)"
+    },
+    {
+      "id": "usgs_3dep_dem",
+      "title": "USGS 3DEP elevation (3DEPElevation ImageServer / EPQS)",
+      "kind": "elevation",
+      "license": "Public domain (US Government work)",
+      "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "terms": "Ground elevations for the terrain grid and road profiles. Replaces the old terrarium z14 tiles (licence could not be shown).",
+      "fetched": "to fetch in Phase 1 (scripts/fetch_dem_3dep.py)",
+      "used": false
+    },
+    {
+      "id": "naip",
+      "title": "NAIP aerial imagery (USGS NAIP Plus)",
+      "kind": "aerial",
+      "license": "Public domain (USDA / USGS)",
+      "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer",
+      "terms": "Driveways, parking lots, surfaces, changes since the lidar flew, pine vs hardwood. Newest year available per view. Reference and measurement only: never a texture.",
+      "fetched": "to fetch in Phase 1 (scripts/fetch_naip.py)",
+      "used": false
+    },
+    {
+      "id": "osm",
+      "title": "OpenStreetMap",
+      "kind": "vector",
+      "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+      "url": "https://www.openstreetmap.org",
+      "terms": "Road centrelines, building footprints, water, landuse, businesses and their kinds. Snapshot of the town (bbox -87.360,34.790 .. -87.260,34.900): data/raw/osm_rogersville_2026-12-12.osm.",
+      "fetched": "2026-12-12"
+    },
+    {
+      "id": "census_tigerweb",
+      "title": "US Census TIGERweb, places (GEOID 0166216, Rogersville)",
+      "kind": "boundary",
+      "license": "Public domain (US Census Bureau)",
+      "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer",
+      "terms": "Town limits polygon, replacing the hand-drawn FOCUS_RECT. Snapshot: data/raw/census_place_0166216.geojson.",
+      "fetched": "2026-12-12"
+    },
+    {
+      "id": "microsoft_buildings",
+      "title": "Microsoft Building Footprints (Alabama)",
+      "kind": "vector",
+      "license": "ODbL 1.0 (OpenStreetMap-derived)",
+      "url": "https://github.com/microsoft/USBuildingFootprints",
+      "terms": "Footprint gaps OSM leaves, measured. Never overrides an OSM footprint.",
+      "fetched": "to fetch in Phase 1 (scripts/fetch_ms_buildings.py)",
+      "used": false
+    },
+    {
+      "id": "overture",
+      "title": "Overture Maps Foundation places and buildings",
+      "kind": "vector",
+      "license": "CDLA Permissive 2.0 (places); ODbL 1.0 (OSM-derived geometry)",
+      "url": "https://overturemaps.org",
+      "terms": "Business inventory gaps and building footprints, where OSM and Microsoft have none.",
+      "fetched": "to fetch in Phase 1 (scripts/fetch_overture.py)",
+      "used": false
+    },
+    {
+      "id": "mapillary",
+      "title": "Mapillary street-level imagery",
+      "kind": "photo",
+      "license": "CC BY-SA 4.0, per-image author",
+      "url": "https://www.mapillary.com",
+      "terms": "Extra street-level reference where coverage exists. Credit the image author. NEVER paste its pixels into a texture: read it, measure from it, then rebuild with our own geometry.",
+      "fetched": "on demand",
+      "used": false
+    },
+    {
+      "id": "kenney",
+      "title": "Kenney City Kit Suburban + Car Kit (CC0)",
+      "kind": "model",
+      "license": "CC0 1.0",
+      "url": "https://kenney.nl/assets",
+      "terms": "Buildings, props, sedan/truck/SUV/van bodies. Licence files travel with the packs in assets/imported/.",
+      "fetched": "on disk"
+    },
+    {
+      "id": "quaternius",
+      "title": "Quaternius Ultimate Nature Pack (CC0)",
+      "kind": "model",
+      "license": "CC0 1.0",
+      "url": "https://quaternius.com",
+      "terms": "Tree and bush meshes (common tree, pine, birch, dead tree). Licence file travels with the pack.",
+      "fetched": "on disk"
+    },
+    {
+      "id": "ambientcg",
+      "title": "ambientCG materials (CC0)",
+      "kind": "texture",
+      "license": "CC0 1.0",
+      "url": "https://ambientcg.com",
+      "terms": "Surface textures (asphalt, concrete, brick, shingle, grass) if a generated tile is not enough.",
+      "fetched": "on demand",
+      "used": false
+    },
+    {
+      "id": "polyhaven",
+      "title": "Poly Haven (CC0)",
+      "kind": "texture",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com",
+      "terms": "HDRI sky / surface textures. CC0 only (their CC BY assets need a credit line here first).",
+      "fetched": "on demand",
+      "used": false
+    },
+    {
+      "id": "threejs",
+      "title": "three.js r169 (vendored)",
+      "kind": "code",
+      "license": "MIT",
+      "url": "https://threejs.org",
+      "terms": "Browser test build only. web/three.LICENSE.txt; never edited.",
+      "fetched": "vendored 2026-12-11"
+    },
+    {
+      "id": "build_font",
+      "title": "Build-time lettering font (system Arial)",
+      "kind": "font",
+      "license": "Not redistributed: glyphs are rendered to PNG at build time only",
+      "url": "local system font",
+      "terms": "Sign lettering. Nothing is committed but the rendered PNG. OPEN ITEM: replace with an SIL OFL font so even the source of the lettering is redistributable.",
+      "fetched": "on disk"
+    }
+  ]
+}

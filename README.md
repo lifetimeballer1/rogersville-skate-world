@@ -1,182 +1,226 @@
 # Rogersville Skate World
 
-A stylized, game-ready 3D reconstruction of **Rogersville, Alabama** — the downtown block,
-US-72, Turner Lindsey Road and the surrounding county roads — built procedurally in Blender
-and exported as GLB for a Godot skate game.
-
-Everything is placed from evidence: OpenStreetMap centrelines and building footprints, USGS
-DEM elevation, and Google Street View panoramas for colour, proportion and objects. Nothing is
-invented. Where Street View and the data disagree, Street View wins.
+A stylized, game-ready 3D reconstruction of **Rogersville, Alabama**: Turner
+Lindsey Road, the roads that connect it to town, and everything inside the
+Census town limits (`GEOID 0166216`), built from open data and the local's own
+photographs, exported as GLB for a skate game.
 
 ```
-OSM / DEM / Street View  ->  Blender world factory  ->  .glb (+ collision .glb)  ->  Godot
+OSM + Census + USGS lidar + NAIP + local photos
+        -> data/world/  (one record per thing, with source + confidence)
+        -> Blender world factory + web build   (one generator, two readers)
+        -> .glb + collision .glb + town.json + tiles
 ```
 
-**Scope rule:** this repository is the Rogersville world only. Do not port, copy or integrate it
-into Midnight Manor 2 without an explicit request.
+**Data first.** The map is not hand-coded: every road, driveway, building,
+business, tree, fence, pole and sign is a record in `data/world/`, and one
+generator feeds both the Blender world and the browser build. Hand fixes live in
+`data/world/overrides.json`, so a rebuild never loses them.
 
-## Status (2026-12-11)
+**Copyright rules (hard).** No Google Maps, Street View or Earth in any form.
+No Bing, Apple or Esri imagery. No ripped assets, no real brand logos, no copies
+of murals, no school mascots. Allowed sources, each with its licence and date,
+are in [`data/sources.json`](data/sources.json) and [`CREDITS.md`](CREDITS.md);
+the in-game credits screen reads the same list. See
+[`docs/PROVENANCE_GOOGLE.md`](docs/PROVENANCE_GOOGLE.md) for what the old
+Street View build left behind and what replaces it.
 
-- World builds end to end in ~3 min from committed data (`run_all`, 24 stages). GLB ≈ 112 MB
-  (grew from 85 MB after the tree-template fix restored ~1,000 dropped trees), collision GLB
-  7.4 MB, `.blend` 32.8 MB.
-- **Critic-passed spots (≥7/10 vs Street View):** Turner Lindsey frontage and 12 spot loops,
-  Lee/College/Bank/Church/Spring/Wheeler × US-72 junctions, Civitan, Lamaloray, Turner Lane,
-  TL bend/north, 16060, Shell/McDonald's, Wheeler hero, Jimmy Sims × McLean (yaw90),
-  US-72 West north wall (yaw0), US-72W median (yaw270).
-- **In progress:** Lee north woods wall (houses still visible), Jimmy Sims south slope
-  (lake too open), US-72W westbound south side (sparse).
-- 38 python tests pass; the pure-python road/terrain audit reports 58 findings (US-72 21,
-  AL-207 17, Grisham 10, Lee 3, rest small).
+**Scope rule:** this repository is the Rogersville world only. Do not port, copy
+or integrate it into Midnight Manor 2 without an explicit request.
+
+## Status (2026-12-12)
+
+- **The game is complete in `index.html`**: title, a 2:00 run with a session
+  target, free skate, scoring with a combo multiplier, ollies with spin scoring,
+  storefront grinds, bails, pause, restart, saved best and synthesised sound.
+  It is built from the data and published from here, but this session had no
+  browser screen to play it on: the first play test is yours (tap Run).
+- **Phase 0 done.** The five Google-imagery scripts, the 13 real-brand/mural sign
+  PNGs and the old Street View notes are gone. Sign art is regenerated with
+  original identities (`scripts/generate_sign_textures.py`). Compare mode and
+  the critic gate now compare against `reference/photos/` and NAIP, not panos.
+- **Phase 1 begun.** Real OSM snapshot of the town and the Census place polygon
+  are in `data/raw/`; `scripts/build_world_data.py` turns them into UTM records
+  (roads, buildings, water, town limits) with source + confidence; the loader,
+  overrides and corridor replace the hand-drawn `FOCUS_RECT` clip. The authored
+  business inventory (`data/world/businesses.json`) carries real names as facts
+  and original game names/signs.
+- **Still open in the world, and not claimed:** NAIP/3DEP fetch, lidar collectors
+  (roof shapes, heights, trees, bushes), driveways, props, lots, the photo run,
+  the Blender rebuild from the new data, and the scene-frame switch to UTM
+  (`geo.scene_to_utm` exists; the hero constants are still in the legacy frame —
+  flipping one without the other moves roads metres off their houses; see
+  `docs/RECONSTRUCTION_CONFIDENCE.md` §2).
 
 ## Quick start
 
 ```powershell
-python -m pytest tests -q                                  # 38 tests, no Blender needed
+python -m pytest tests -q                    # no Blender needed
+python scripts/build_world_data.py           # data/world/ from OSM + Census
+python scripts/export_web_town.py            # town.json + web/photo_spots.js
+python scripts/generate_credits.py           # CREDITS.md + web/credits.js
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python scripts/build_in_blender.py
-python scripts/audit_road_terrain.py                       # writes data/road_terrain_audit_failures.csv
+python scripts/audit_road_terrain.py         # writes data/road_terrain_audit_failures.csv
 ```
 
-Blender outputs (`rogersville_skate_world.blend`, `.glb`, `rogersville_collision.glb`) and
-`audit_renders/` are gitignored — rebuild them, they are not source. The CC0 asset pack zips
-stay on disk but are not committed (the web preview refuses `.zip`); extract them into
-`extracted/`, which is where the build reads them.
+Blender outputs (`rogersville_skate_world.blend`, `.glb`, `rogersville_collision.glb`)
+and `audit_renders/` are gitignored — rebuild them, they are not source. The CC0
+asset pack zips stay on disk but are not committed (the web preview refuses
+`.zip`); extract them into `extracted/`, which is where the build reads them.
+`reference/photos/` is gitignored: the photos are the local's.
 
-See `AGENTS.md` for the invariants an agent must not break (plain GLB only, one live Blender,
-stale-module purge, placement guards, render evidence).
+See `AGENTS.md` for the invariants (plain GLB only, one live Blender,
+stale-module purge, confidence vocabulary, frames, placement guards).
 
-## Browser test build
+## The world data
 
-`index.html` at the top level is a third-person 3D test build of the town: the real
-Rogersville road centrelines, water and building footprints from `data/rogersville_osm.json`,
-with the skateboard, bicycle and sedan and a chase camera behind the player. `web/game.js` is
-the game; its player kit is the Blender kit ported number for number from
-`player_transport.py` and `vehicles.py` (Blender local frame kept, mapped to three axes in
-one place), so the models match the world build.
+`data/world/README.md` is the schema. In short: **EPSG:26916** (NAD83 / UTM 16N),
+1 unit = 1 m, metres relative to the project origin; every record carries `src`
+(ids from `data/sources.json`) and `conf` (`measured` / `seen` / `estimated` /
+`unknown`), and an `unknown` record says what is missing instead of guessing.
 
-The detail is ported from the same modules that build it in Blender:
+| File | Holds |
+|---|---|
+| `town.json` | Census town polygon + the corridor rule that replaces `FOCUS_RECT` |
+| `roads.json`, `buildings.json`, `water.json` | generated from OSM (+ lidar/NAIP when fetched) |
+| `businesses.json` | every store, station, restaurant, bank, church, school, town building: real name (fact) + original game name and sign |
+| `overrides.json` | the only hand-edited file: one item per hand fix, applied last |
 
-- **The ground is the real DEM.** The exporter writes the USGS elevation grid (every second
-  cell, keys identical to `terrain_math.ElevationSampler`), the browser samples it bilinearly
-  and drapes everything on it: the terrain mesh, the road ribbons, the buildings (one ground
-  height per building so walls stay true), trees, props, the parked fleet, the player and the
-  compare camera. Where the grid is missing the ground is flat, as before.
-- **Colours, roofs and windows** come from the trim atlas itself (`trim_arch.png` /
-  `trim_roads.png`, tiles from `trim_atlas.py`), cut into one repeating texture per tile:
-  brick red and tan courses, white and grey siding laps, concrete, shingle and metal roofs,
-  the storefront glass module and the residential window module, the pale sun-bleached asphalt
-  and the concrete sidewalks the downtown arterials keep. The light is the world's high
-  south-west sun (energy 3.0) with a pale haze, not a wash-out.
-- **Every building is built as its own OSM record**, not one averaged archetype: the export
-  carries each footprint's `building:levels`, `building` kind and `name`, and the browser
-  classifies the kind (house, garage/shed, barn, church, civic, retail, industrial) to choose
-  storeys, wall tile, window grid and roof shape — flat parapets on shops and warehouses,
-  gables on houses, barns and churches, hips on halls and schools, none on sheds except a
-  low flat roof — and the named landmarks (Town Hall, Foodland, the market, Shell,
-  McDonald's, Advance, Subway, Marathon) take their kind from the name. Where OSM has no
-  levels or kind, the kind's own rule stands and the building is class C/E in
-  `docs/RECONSTRUCTION_CONFIDENCE.md`, not individually verified.
-- **Buildings** get a plinth, a window grid, a cornice and a flat roof with a parapet
-  downtown (shops: storefront glass, awnings and a fascia sign on the road-facing wall), and
-  a gabled roof over the footprint's own long axis out in the neighbourhoods — the
-  ranch / farmhouse / cabin / barn split of `skate_kit.build_tier2_archetypes`.
-- **Trees** are `gothic_oak`, `dark_cypress` and `dead_tree` at their template heights
-  (4.49 / 4.07 / 4.5 m), planted sparsely along the roadsides with the placement guards
-  from `AGENTS.md` (>8 m from a centreline, >11 m from a footprint).
-- **Street furniture** is the skate kit: street lights along the arterials (base, pole, arm
-  over the road), benches on the downtown pavements, and ledges and grind handrails at the
-  downtown corners.
-- **Signs** use the committed `assets/textures/signs/` PNGs: fascia boards over the
-  storefronts and street-name blades downtown. Parody names only, as generated.
-- **Cars** are the repo's own CC0 Kenney GLBs (`sedan`, `truck`, `suv`, `suv-luxury`), loaded
-  with GLTFLoader and placed where the Street View record puts them: the Turner Lindsey yards
-  from `build_stage_imported_assets`, and the US-72 downtown lots (stall rows, market, motels,
-  pumps, tenants) — the same positions, headings and body colours as the Blender stage, each on
-  a stall pad. The player's car is the same sedan model.
+## The game
 
-`web/three.module.js` is three.js r169, MIT, vendored so the build needs no CDN and no
-network at load (licence in `web/three.LICENSE.txt`).
+`index.html` is the game, and it runs from the repo with no build step: a
+two-minute skate run through the real Rogersville, Alabama. The town is
+`town.json` (road centrelines, water and building footprints, the elevation
+grid), and the player kit is the Blender kit ported number for number from
+`player_transport.py` and `vehicles.py`.
 
-`town.json` is exported from the OSM data by `scripts/export_web_town.py`; the `town-data`
-workflow commits it, so the browser build always has it.
+**How it plays.** Ride with arrows/WASD (or the on-screen pad), Space to ollie
+(hold to charge a higher pop), P/Escape to pause. Ollie, spin in the air and
+grind the storefront rails and ledges for points; air time, spin and grind
+length all score, and the combo multiplier climbs to x8. Hitting a wall at
+speed is a bail: combo lost. The run is 2:00, the session target is 2,500, and
+the best score is kept on the device. Free skate drops the clock. Compare parks
+the camera at a numbered photo spot; Extras hides the skate rails and ledges.
 
-**Comparing against Street View.** The Compare button (or `c`) cycles the recorded audit
-panos: it parks the camera exactly at the pano's project metres and yaw, 2.5 m eye height,
-and the HUD shows a link that opens that Street View photo, so the game view and the photo
-line up frame for frame. The panoids are the ones the world build audits against
-(`data/google_maps_notes.md`). Moving the player leaves compare mode.
+**The rides.** Skateboard, bicycle, sedan, crew-cab pickup and SUV, all built
+from the same kit as the Blender models (`player_transport.py`, `vehicles.py`):
+the board has its own deck tilt and truck/wheel spin, the bike has turning
+cranks and a rider who leans, and the cars steer their front wheels, roll their
+bodies, pitch on the throttle and light their brake lenses. The parked fleet
+still uses the repo's CC0 Kenney GLBs.
+
+**Physics.** The ground is the real DEM, so the hills push and pull: the grade
+2 m either side of the rider feeds gravity, coasting downhill gains speed and
+climbing scrubs it. Steering tightens with speed, carving loses a little speed
+on the tyres, an ollie is charged by holding Space, and only a board or a bike
+can hop. Cars turn less at speed; every ride has its own acceleration, braking
+and chase camera.
+
+- **The ground is the real DEM.** `town.json` carries the elevation grid; the
+  browser samples it bilinearly and drapes everything on it.
+- **Colours, roofs and windows** come from the trim atlas (`trim_arch.png`,
+  `trim_roads.png`, tiles from `trim_atlas.py`).
+- **Every building is its own OSM record** — kind, levels, name — classified into
+  house, garage, barn, church, civic, retail or industrial for storeys, wall
+  tile, window grid and roof shape.
+- **Signs** use the committed, generated `assets/textures/signs/` PNGs (original
+  names and marks; real street blades and the public standards).
+- **Business boards are drawn from the data.** Each building whose OSM name
+  matches a record in `data/world/businesses.json` (exported to
+  `web/businesses.js`) gets a board with that place's original game name and a
+  colour pair for its kind — `Route 72 Grill`, `Bluebird Fuel`, `Pinewood
+  Outlet`, `Cypress Savings Bank`. Unnamed shops get a generic word (`MARKET`,
+  `HARDWARE`, `CAFE`). No brand image is loaded, and no board is a copy.
+- **Sound** is synthesised in the browser (no audio assets): a roll that follows
+  the speed, a chime for points, a thud for a bail. It starts on the Play tap,
+  because iOS needs a gesture, and every audio call is optional.
+- **Compare** (button or `c`) parks the camera at the numbered **photo spots** in
+  `data/photo_spots.json` (`web/photo_spots.js`), at eye height and the station's
+  yaw, and names the station and which way to face — so a photo taken there lines
+  up with the render. There is no Street View link and nothing is fetched.
+- **Extras** (button) hides the skate ledges and grind rails. They are gameplay
+  additions, not real objects, and live in their own mesh so they can be switched
+  off without hiding the benches, lights and mailboxes.
+
+`web/three.module.js` is three.js r169, MIT, vendored so the build needs no CDN
+(licence in `web/three.LICENSE.txt`). `town.json` is exported by
+`scripts/export_web_town.py`; the `town-data` workflow commits it.
 
 - FreeMilk preview: Run, or `publish_preview`, from the chat.
-- GitHub Pages: `.github/workflows/pages.yml` deploys `index.html`, a freshly exported
-  `town.json` and `web/`, once Pages is enabled (Settings > Pages > Build and deployment,
-  Source: GitHub Actions).
+- GitHub Pages: `.github/workflows/pages.yml` deploys `index.html`, `town.json`,
+  `web/` and the textures, once Pages is enabled (Settings > Pages > Build and
+  deployment, Source: GitHub Actions).
 
 ## How it is built
 
-`src/rogersville_world/blender_scene.py` is the world. Stages run in order from
-`scripts/build_in_blender.py`:
+`scripts/build_world_data.py` writes the data; the `build_stage_*` functions in
+`src/rogersville_world/blender_scene.py` build the world from it and from the
+remaining hero constants (being moved into `data/world/` chunk by chunk).
+`scripts/build_in_blender.py` runs the stages in order.
 
-| Stage group | What it does |
-|---|---|
-| `build_stage_terrain_and_roads` | materials, adaptive graded terrain, water, tier-1/tier-2 road ribbons, bridges, tree templates |
-| `lot1205`, `infill`, `tl_east/south/remaining`, `detail`, `streetscape` | Turner Lindsey frontage lots, driveways, props |
-| `imported`, `us72_hero`, `wheeler_hero`, `downtown` | landmark builds from OSM + Street View |
-| `roseadams_*`, `swwest_*`, `necorr_*`, `tlmids_*` | neighbourhood spot loops (roads, terrain, props) |
-| `jimmysims_*`, `us72tails_*`, `leemid_*` | rural loops: McLean × Jimmy Sims, US-72 tails, Lee St Rose–Bank |
-| `collision_meshes` | merged collision GLB |
-| `organize_master_collections`, `save_compressed_world`, `export_world_glbs` | collection layout, `.blend`, GLBs |
-
-Helper modules: `geo.py` (projection, road tiers, bridge detection), `terrain_math.py`
-(elevation sampling, ground grading, skirt drops, the lake-bed raise zones), `road_mesh.py`
-(cross-sections, ribbons, guardrails), `skate_kit.py` (tier-2 archetypes).
+Helper modules: `geo.py` (scene frame, UTM project frame, road tiers, bridge
+detection), `world_data.py` (loader, validation, overrides, town corridor),
+`terrain_math.py` (elevation sampling, grading, skirts), `road_mesh.py`
+(cross-sections, ribbons, guardrails), `skate_kit.py` (archetypes).
 
 ### Design rules that keep it consistent
 
-- **Camera + audit protocol.** Every Blender slot ends by parking the camera at the area's
-  panorama in Rendered shading and saving last, so the world can be watched live.
-- **Critic gate.** A view passes at ≥7/10 against its Street View partner. Every failure
-  becomes an AF work order in `docs/ASSET_FEEDBACK.md`, fixed cheapest-first:
-  RECOLOR > RESCALE/REPOSE > REDESIGN > NEW.
-- **Placement guards.** >8 m from a road centreline, >11 m from a building footprint, pairwise
-  spacing per pass, plus corridor rules (rural county roads get grass + ditch shoulders,
-  downtown keeps concrete sidewalks).
-- **Style.** Stylized low-poly (Quaternius + Kenney CC0 packs, procedural variants), flat-ish
-  colour, readable silhouettes over polygon detail.
+- **Build order.** One 400 m Turner Lindsey template, then the rest of Turner
+  Lindsey, then the connecting roads, then downtown, then the rest of town. Do
+  not pass the template until the local approves it.
+- **Per chunk.** Generate from the data; render at eye height from the photo
+  spots plus a top-down view; compare with the photos and NAIP; fix missing
+  landmarks, then layout, then shapes, then colours, then detail; run the tests
+  and the road/terrain audit; after at most three self-fix rounds show
+  side-by-sides. **The local scores it.** Below 8/10, fix what they name.
+- **Report honestly**: what is measured, what is seen in a photo, what is
+  estimated, what is still unknown. Never call an estimate verified.
+- **Gameplay extras** (rails, ledges) are flagged with an on/off switch, not
+  passed off as real objects.
+- **Tiles.** The map is split into tiles that load around the player, target
+  under 5 MB per tile, shared tree/bush meshes, tested in a phone browser.
 
 ## Roadmap
 
-**Next (active fix loop)**
-1. Rebuild once with the template fix (gothic_oak / dark_cypress / dead_tree are now
-   created instead of assumed) — restores hundreds of dropped trees world-wide.
-2. Re-score Lee yaw0, Jimmy Sims yaw180, US-72W yaw0/270 in the same pass.
-3. Critic round 20 across all six newest spots; AF orders for anything <7.
+**The game** is playable now: open `index.html` (or Run). What is left is the
+world behind it, not the run:
 
-**Coverage still open**
-
-| Area | Length / notes |
-|---|---|
-| Downtown interior streets | Cedar (344 m), Park, Taylor, Comer, Dement, Mackey (457 m), Dora (565 m) |
-| Rolling Brook / Pine Ridge | residential loops, no spot loops yet |
-| Long rural | Co.92 (4.8 km), Co.559/55 beyond the NE corridor, AL-207 past Wheeler, Co.26 east |
-| Unnamed service tracks | 12.4 km, no Street View seed — lowest priority |
-
-**Ideas / later**
-- Per-area GLB split so the phone loads one neighbourhood at a time (the export path already
-  supports `use_selection`); 85 MB in one file is the main Safari risk.
-- Parked vehicles only where Street View shows them; traffic is deferred by design.
-- Parody signage only — no real trademarks.
-- After the world is accepted: Godot runtime integration (skating, collision, streaming) —
-  only on request.
+1. **Photos** (`docs/PHOTO_LIST.md`): 10 numbered stations + 4 drive-through
+   videos. Until they arrive, the world's street-level detail is class D.
+2. **Collectors**: `fetch_naip.py`, `fetch_lidar.py`, `fetch_dem_3dep.py`,
+   `fetch_ms_buildings.py`, `fetch_overture.py` → driveways, roofs, trees,
+   bushes, props, lots into `data/world/`.
+3. **Rebuild the D-class layer** in `docs/PROVENANCE_GOOGLE.md` from photos, and
+   regenerate the sign atlas (`scripts/generate_sign_textures.py`).
+4. **Rebuild the Blender world from `data/world/`**, then the UTM scene-frame
+   switch (re-derive the hero anchors, flip in one step, re-audit).
+5. **Tiles for the phone GLB** (under 5 MB per tile) if the Blender export goes
+   to Godot; the browser game already streams nothing but `town.json`.
 
 ## Documentation
 
 - `AGENTS.md` — agent onboarding and hard invariants.
-- `docs/ASSET_FEEDBACK.md` — AF work-order ledger and the fix ladder.
-- `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence against Street View.
-- `data/road_terrain_audit_failures.csv` — current audit findings.
+- `data/world/README.md` — the world data schema.
+- `docs/PROVENANCE_GOOGLE.md` — Google-derived values and their rebuilds.
+- `docs/LANDMARK_CHECKLIST.md` — numbered landmark list for the local to fix.
+- `docs/PHOTO_LIST.md` — numbered photo stations and drive-through videos.
+- `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence.
+- `data/notes.md` — evidence log. `docs/ASSET_FEEDBACK.md` — AF work orders.
+
+## Git history
+
+The branch is `feat/rogersville-skate-world`. **History still contains** the
+deleted Street View scripts, the brand/mural PNGs and `data/google_maps_notes.md`
+(panoids and hand-entered Street View values). The purge is prepared, not run:
+[`docs/HISTORY_PURGE.md`](docs/HISTORY_PURGE.md) is the exact `git filter-repo`
+command, and `.github/workflows/purge-history.yml` runs the same rewrite on a
+manual dispatch (type `purge` to confirm) and force-pushes the branch. It changes
+every commit id, so every clone must be re-cloned, and GitHub keeps the old
+objects until Support purges them. Nothing has been committed or pushed since
+this cleanup.
 
 ## Data and licences
 
-`data/rogersville_osm.json` and `data/rogersville_elevation.json` are derived from
-OpenStreetMap (ODbL) and USGS 3DEP. Asset packs are CC0 (Quaternius Ultimate Nature,
-Kenney City Kit Suburban); their zips are stored with their licence files.
+OSM (ODbL, © OpenStreetMap contributors), USGS 3DEP lidar and DEM, NAIP, Census
+TIGER/Line (public domain), Kenney and Quaternius (CC0). Full list with dates:
+`CREDITS.md` and `data/sources.json`.

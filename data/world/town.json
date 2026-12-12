@@ -1,0 +1,35 @@
+{
+  "crs": "EPSG:4326",
+  "built": "2026-12-12",
+  "generator": "scripts/build_world_data.py",
+  "place": {
+    "geoid": "0166216",
+    "name": "Rogersville",
+    "state": "AL",
+    "county": "Lauderdale",
+    "source": "census_tigerweb",
+    "limits_file": "data/raw/census_place_0166216.geojson",
+    "area_note": "Census place polygon, about 3 square miles; the old hand-drawn FOCUS_RECT is retired"
+  },
+  "corridor": {
+    "rule": "every point inside the Census place polygon, or within buffer_m of a road centreline listed here, is built in full; everything else is simple backdrop",
+    "replaces": "blender_scene.FOCUS_RECT and scripts/export_web_town.py FOCUS_RECT",
+    "roads": [
+      {"name": "Turner Lindsey Road", "osm_way": 7774667, "buffer_m": 250, "scope": "1", "note": "full length, Turner Lane to Lauderdale County 92; every lot both sides"},
+      {"name": "Turner Lane", "buffer_m": 120, "scope": "2", "note": "south end connector"},
+      {"name": "Lee Street", "osm_way": 7785033, "buffer_m": 120, "scope": "2"},
+      {"name": "Wheeler Street", "buffer_m": 120, "scope": "2", "note": "south connector and the north connector via County 55 / AL-207"},
+      {"name": "Lauderdale County 92", "buffer_m": 150, "scope": "2", "note": "north end connector"},
+      {"name": "Lauderdale County 55", "buffer_m": 150, "scope": "2"},
+      {"name": "Alabama 207", "buffer_m": 150, "scope": "2"},
+      {"name": "Coleman Drive", "buffer_m": 80, "scope": "2", "note": "touches Turner Lindsey"},
+      {"name": "Haraway Way", "buffer_m": 80, "scope": "2"},
+      {"name": "Ditto Lane", "buffer_m": 80, "scope": "2"}
+    ]
+  },
+  "backdrop": {
+    "rule": "outside the corridor only landform, water, road ribbons and merged canopy: no per-building detail, no props",
+    "src": ["osm", "usgs_3dep_dem", "naip"],
+    "conf": "measured"
+  }
+}

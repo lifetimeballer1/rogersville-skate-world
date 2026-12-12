@@ -1,5 +1,20 @@
 # Rogersville Reconstruction — Accuracy & Confidence Report
 
+> **Void notice (2026-12-12).** Every confidence claim below that rests on
+> Google Street View is **void**: Street View and Google satellite are banned
+> from this project (see `AGENTS.md`, `data/sources.json`). The classes A-E keep
+> their meaning, but any sentence that reads "verified against Street View",
+> "SV-verified", "pano", or "8/10 vs Street View" no longer describes evidence.
+> Those values are D-class, they are being rebuilt from the local's photos and
+> NAIP, and the work order is `docs/PROVENANCE_GOOGLE.md`. What stays valid:
+> OSM geometry, Census limits, USGS lidar heights and roof shapes, and the
+> numbers measured from imagery other than Google's.
+>
+> Also new since: `data/world/` is the authoritative data (EPSG:26916, source +
+> confidence per record); the hand-drawn `FOCUS_RECT` is replaced by the Census
+> place polygon plus buffered roads (`data/world/town.json`); §2's frame
+> deviation is now expressible as `geo.scene_to_utm`.
+
 Adopted master prompt: high-detail open-world reconstruction of Rogersville, AL
 with Turner Lindsey Rd as the template corridor (2026-12-11).
 World: `rogersville_skate_world.blend` (+ visual GLB, + collision GLB below).
@@ -233,7 +248,7 @@ rebuilds, visual GLB byte-stable within camera-node delta).
    connectivity in the snapshot.
 6. Building footprint data ✓ (OSM snapshot; hero footprints measured from
    imagery live in stage code constants, cross-referenced in
-   `data/google_maps_notes.md`)
+   `docs/PROVENANCE_GOOGLE.md`)
 7. Terrain mesh ✓ (in blend / visual GLB)
 8. Collision meshes ✓ (`rogersville_collision.glb`, section 5 above)
 9. Overview render ✓ (`audit_renders/top_tl_ortho.png`, `top_us72_ortho.png`,

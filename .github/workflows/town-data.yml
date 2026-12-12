@@ -1,16 +1,27 @@
 name: Generate web town data
 
-# index.html loads town.json. It is generated, not hand-written: this workflow exports it
-# and commits it whenever the map data or the exporter changes, so both the preview and
-# GitHub Pages have a current file.
+# index.html loads town.json and web/photo_spots.js; the credits screen loads
+# web/credits.js. All three are generated, never hand-edited: this workflow
+# rebuilds them (and data/world/roads+buildings+water+town limits) whenever the
+# sources or the generators change, and commits the results, so the preview and
+# GitHub Pages always have current files.
 
 on:
   push:
     branches: [feat/rogersville-skate-world, main]
     paths:
       - data/rogersville_osm.json
+      - data/raw/osm_rogersville_2026-12-12.osm
+      - data/raw/census_place_0166216.geojson
+      - data/photo_spots.json
+      - data/sources.json
+      - data/world/town.json
+      - data/world/overrides.json
       - scripts/export_web_town.py
+      - scripts/build_world_data.py
+      - scripts/generate_credits.py
       - src/rogersville_world/geo.py
+      - src/rogersville_world/world_data.py
       - .github/workflows/town-data.yml
   workflow_dispatch:
 
@@ -31,16 +42,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Export town.json
+      - name: Build the world data from OSM + Census
+        run: python scripts/build_world_data.py
+      - name: Export town.json and the photo spots
         run: python scripts/export_web_town.py
-      - name: Commit town.json when it changed
+      - name: Generate the credits
+        run: python scripts/generate_credits.py
+      - name: Commit the generated files when they changed
         run: |
-          git add town.json
-          if git diff --cached --quiet -- town.json; then
-            echo "town.json is already current."
+          git add town.json web/photo_spots.js web/credits.js web/businesses.js CREDITS.md \
+                  data/world/roads.json data/world/buildings.json \
+                  data/world/water.json data/world/town_limits.json \
+                  data/world/build_report.json
+          if git diff --cached --quiet; then
+            echo "generated data is already current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Generate web town data"
+          git commit -m "Generate world data and web town data"
           git push origin "HEAD:$GITHUB_REF_NAME"

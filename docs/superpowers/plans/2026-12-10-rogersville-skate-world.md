@@ -1,5 +1,10 @@
 # Rogersville, AL — 5-Mile Skateboard Game World Implementation Plan
 
+> **SUPERSEDED 2026-12-12.** This plan is history. Every step below that inspects
+> or copies Google Maps / Street View is **void**: those sources are banned. The
+> current rules, sources and phases are in `AGENTS.md`, `data/sources.json` and
+> `docs/PROVENANCE_GOOGLE.md`; the data-first map is `data/world/`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a skateable, detailed, small-file (`<= 15 MB` compressed `.blend`, `.glb`/`.fbx` export-ready) 3D Blender world of Rogersville, AL and a 5-mile (`8,047 m`) radius centered on Turner Lindsey Rd.

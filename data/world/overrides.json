@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "rule": "The only hand-edited world file. One item per fix; the generator applies these last, so a rebuild never loses them. An item that names a record which no longer exists is reported by scripts/build_world_data.py.",
+  "built": "2026-12-12",
+  "items": [],
+  "examples": [
+    {
+      "target": "buildings/osm/way/642669449",
+      "field": "wall_tile",
+      "value": "concrete_wall",
+      "src": ["user_photos"],
+      "conf": "seen",
+      "photo": "reference/photos/2026-12-20/wheeler-01.jpg",
+      "why": "west unit is concrete, not brick"
+    },
+    {
+      "target": "roads/osm/way/7774667",
+      "field": "width_m",
+      "value": 6.2,
+      "src": ["naip"],
+      "conf": "measured",
+      "why": "measured across the pavement in NAIP, 3 places"
+    },
+    {
+      "target": "buildings/osm/way/648220689",
+      "field": "wall_art",
+      "value": null,
+      "src": [],
+      "conf": "unknown",
+      "why": "wall content unknown: left plain until a photo, never a copy of a mural"
+    }
+  ]
+}

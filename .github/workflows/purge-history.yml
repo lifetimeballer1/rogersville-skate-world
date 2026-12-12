@@ -1,0 +1,77 @@
+name: Purge banned Google imagery from git history
+
+# Manual only, and dangerous: this rewrites every commit id on the branch and
+# force-pushes it. Read docs/HISTORY_PURGE.md before running it.
+#
+# GitHub cannot purge dangling objects from its own storage: the old blobs stay
+# reachable until GitHub Support removes them, so treat them as public until
+# then. This workflow is the mechanical part, not the legal one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to rewrite (default: the current default branch)"
+        required: false
+        default: ""
+      confirm:
+        description: "Type purge to confirm the rewrite"
+        required: true
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  purge:
+    if: github.event.inputs.confirm == 'purge'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.branch || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install git-filter-repo
+        run: pip install git-filter-repo
+      - name: Drop the Google-derived files from every commit
+        run: |
+          git filter-repo --force --invert-paths \
+            --path scripts/fetch_streetview_us72.py \
+            --path scripts/fetch_satellite_audit.py \
+            --path scripts/fetch_satellite_us72.py \
+            --path scripts/make_audit_pairs.py \
+            --path scripts/make_us72_pairs.py \
+            --path data/google_maps_notes.md \
+            --path assets/textures/signs/foodland.png \
+            --path assets/textures/signs/dgmarket.png \
+            --path assets/textures/signs/cocacola.png \
+            --path assets/textures/signs/advance.png \
+            --path assets/textures/signs/nailspa.png \
+            --path assets/textures/signs/shell.png \
+            --path assets/textures/signs/shellfascia.png \
+            --path assets/textures/signs/shell_price.png \
+            --path assets/textures/signs/mcd_sign.png \
+            --path assets/textures/signs/brickdriven_sign.png \
+            --path assets/textures/signs/brickdriven_mural.png \
+            --path assets/textures/signs/brickdriven_tiger.png \
+            --path assets/textures/signs/firstnational.png
+      - name: Redact the panoid strings in old source versions
+        run: |
+          printf 'literal:wZEPcZNNGQpiySGHbagjJw==>REDACTED_PANO\n' > /tmp/panos.txt
+          for p in NHTOGpp8CWcjpM_A4sNYnA klWRNsILAXg32G7ka4hhuQ AGe2KHy_unnuk2CHUiK76w \
+                   SbyEacTEeT2dMuMOjQmgYQ 7nFaCwh3jU_s2Ld26S7G8Q yXRkOwIYkBWADA8_RVTiOA \
+                   IznnAEbB5pMXEJ89Qx6YvQ 9b8jPcGynjUYI1xYdJi81Q 6Hf6fSmlAo39zGjfmPDqRw \
+                   VCqyug_pQ4rVYErmC5YfHQ AgF25Sz52cPEwk-xbB9LcA 7IUqW4KX8wrZZbWwX64pKw \
+                   YHnZxlVt8fY629CnF4808Q xJkJRLcRBUiW_ONmTZp4QQ MBEh1s7j2B9-Tn37wdvmRg \
+                   lyZMclUsQesoyisNIPwANA DaiPEHECTGgS1SXJSwqwxA; do
+            printf 'literal:%s==>REDACTED_PANO\n' "$p" >> /tmp/panos.txt
+          done
+          git filter-repo --force --replace-text /tmp/panos.txt
+      - name: Force-push the rewritten branch
+        run: git push --force origin "HEAD:${{ github.event.inputs.branch || github.ref_name }}"
+      - name: Say what happened
+        run: |
+          echo "::notice title=History rewritten::Every commit id on the branch changed. Re-clone everywhere. GitHub still holds the old objects until Support purges them (docs/HISTORY_PURGE.md)."
