@@ -3525,7 +3525,11 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         _box_rot(_pxp, _pyp, _pgz688 + 8.9, 0.14, 2.4, 0.15, 0.0, "trim_arch", "wood_deck", 1)
     _pole688(668.0, -820.0)
     _pole688(665.0, -819.0)
-    _pole688(684.3, -822.5)
+    # R24: was (684.3,-822.5) = 12.0 m due N of the pano (bearing 0) — a
+    # full-height shaft dead-centre in yaw0. Moved to the SV yaw90-left
+    # spot: (673,-828) is 13.0 m WNW (bearing -60.1 deg), 3.5 m from the
+    # forced mailbox at (676.5,-827.6). yaw270-right pair above unchanged.
+    _pole688(673.0, -828.0)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
     _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
@@ -8169,15 +8173,21 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             else:
                 _fcx6, _fcy6 = _sfloc(0.0, _fsign * (_ssy / 2))
             _fd91 = _sf_nearest_co91(_fcx6, _fcy6)
-            _apr_d = (_fd91[0] - 6.25) if _fd91 else 0.0
+            _apr_gap = (_fd91[0] - 6.25) if _fd91 else 0.0
+            # R24: cap apron depth at 4 m from the sidewalk edge, anchored
+            # at the sidewalk (road) end. Sim: 7 aprons, gaps 4.8-50.1 m —
+            # the 50.1 m strip filled downtown_yaw270's bottom ~40%. Where
+            # the face sits >10 m back the strip stops at 4 m and grass
+            # beyond reads as the yard.
+            _apr_d = min(_apr_gap, 4.0)
             if _apr_d > 0.5:
                 _fu06, _fv06, _fu16, _fv16 = get_uv_rect("trim_roads", "sidewalk_concrete")
                 if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
-                    _lx0, _lx1 = _fsign * (_ssx / 2), _fsign * (_ssx / 2 + _apr_d)
+                    _lx0, _lx1 = _fsign * (_ssx / 2 + _apr_gap - _apr_d), _fsign * (_ssx / 2 + _apr_gap)
                     _ly0, _ly1 = -_flen / 2, _flen / 2
                 else:
                     _lx0, _lx1 = -_flen / 2, _flen / 2
-                    _ly0, _ly1 = _fsign * (_ssy / 2), _fsign * (_ssy / 2 + _apr_d)
+                    _ly0, _ly1 = _fsign * (_ssy / 2 + _apr_gap - _apr_d), _fsign * (_ssy / 2 + _apr_gap)
                 _na6 = max(1, int(abs(_lx1 - _lx0) // 3))
                 _nb6 = max(1, int(abs(_ly1 - _ly0) // 3))
                 _grid6 = []
@@ -12282,6 +12292,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
       908/1586 (was 677/1052), bases >=-31.5 kept.
     NOTE: no Blender run was made for this code-only slice; counts are
     the python simulation above, mirrored by the guards below.
+    - R24 understory (code-only, python-simmed): bush_1/bush_2/proc_bush_a
+      dome clusters -> gothic_oak/common_2 small trees scale 0.8-1.3,
+      2-5 per cluster, pano keep-out 18 m, 85 clusters kept; litter
+      ribbon widened 4.4-7.4 -> 4.0-11.0 m, floor -31.88 -> -31.5,
+      seating grader+0.03 (streak sim in the ribbon code below).
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -12568,22 +12583,22 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                         _row2_n += 1
                 else:
                     _band_rej += 1
-            # Irregular bush clusters inside the block (R23: tighter
-            # 2-4 bushes per cluster, scale 0.9-1.4, pano keep-out
-            # 18 m for bushes -- trees keep 12 m via _jt_ok; replaces
-            # the R21 6 m station understory row). Pair >=2.5 m vs
+            # Irregular understory clusters inside the block (R24: bush_1/
+            # bush_2 dome clusters replaced by small trees -- gothic_oak/
+            # common_2 at scale 0.8-1.3, 2-5 per cluster, pano keep-out
+            # 18 m; cluster count/caps unchanged from R23). Pair >=2.5 m vs
             # all accepted (trees too).
             _ctry = 0
             while _band_clusters < 85 and _ctry < 400 and _band_pts:
                 _ctry += 1
                 _cx, _cy = _rng_jt.choice(_band_pts)
-                _nb = _rng_jt.randint(2, 4)
+                _nb = _rng_jt.randint(2, 5)
                 _placed_c = 0
                 for _bj in range(_nb):
                     _ang = _rng_jt.uniform(0.0, 6.2832)
                     _rad = _rng_jt.uniform(2.5, 9.0)
-                    _bsp = _rng_jt.choice(("bush_2", "bush_1", "proc_bush_a"))
-                    _bsc = _rng_jt.uniform(0.9, 1.4)
+                    _bsp = _rng_jt.choice(("gothic_oak", "common_2"))
+                    _bsc = _rng_jt.uniform(0.8, 1.3)
                     _brot = _rng_jt.uniform(0.0, 6.2832)
                     _tx = _cx + math.cos(_ang) * _rad
                     _ty = _cy + math.sin(_ang) * _rad
@@ -12762,9 +12777,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     # (x0-1420, bases >=-31.5) supersedes them; counters stay 0.
     # R21/AF-038/041 leaf-litter shoulder ribbons along McLean west tunnel
     # (Jimmy leaf-ribbon pattern generalised): continuous quads at offsets
-    # 4.4-7.4 m both sides, stations every 6 m, z from the McLean corridor
-    # grader (+0.06) else sampler+0.3. No geometry east of x1212 (embankment
-    # bases there are grader-capped; shore bushes cover the south edge).
+    # 4.0-11.0 m both sides (R24 widened from 4.4-7.4 to cover the swale
+    # line between shoulder and tree line), stations every 6 m, z from the
+    # McLean corridor grader (+0.03) else sampler+0.3. No geometry east of
+    # x1212 (embankment bases there are grader-capped; shore bushes cover
+    # the south edge).
     if len(mclean) >= 2 and _s300 is not None and _s1212 is not None:
         _cum_l = _cumlen(mclean)
         _prev_lit = {}
@@ -12776,7 +12793,7 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             _px, _py = -_dy, _dx
             for _side in (1.0, -1.0):
                 _base = len(_jt_detail.verts)
-                for _o in (4.4, 7.4):
+                for _o in (4.0, 11.0):
                     _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
                     _gz = (_grader.ground_z(_tx, _ty, sampler)
                            if _grader is not None else sampler.sample(_tx, _ty) + 0.24)
@@ -12790,7 +12807,13 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     # Terrain mesh west of x780 is still lakebed --
                     # stage-1 RAISE_ZONES extension (terrain_math.py)
                     # remains the proper fix, outside this stage.
-                    _jt_detail.verts.append((_tx, _ty, max(_gz + 0.06, -31.88)))
+                    # R24 streak sim (mesh = raised(grader)): ribbon never
+                    # below mesh/water (min clearance 0.02 m at old floor),
+                    # but mesh sat below -32.1 at 170/892 ribbon samples
+                    # and 196/1338 swale samples (8-12 m) — water showed in
+                    # the swale outside the narrow ribbon. Floor -31.5 +
+                    # widened offsets above cover the swale line.
+                    _jt_detail.verts.append((_tx, _ty, max(_gz + 0.03, -31.5)))
                 if _side in _prev_lit:
                     _l0 = _prev_lit[_side]
                     _jt_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))
@@ -12970,6 +12993,12 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
       (was 164).
     NOTE: not yet registered in build_in_blender run_all (boss wires
     the call); no Blender run was made for this code-only slice.
+    - R24 understory/carpet/creek (code-only, python-simmed): bush
+      clusters -> gothic_oak/common_2 small trees scale 0.8-1.3, 2-5
+      per cluster, pano keep-out 18 m, 60 clusters kept; litter carpets
+      10-17 m offsets (north grader+0.03 floored -31.5, south
+      sampler+0.03); creek near-bank fill x-550..-50, y-1700..-1760,
+      500 attempts, pair >=5 m, base >=-32.0 (sim in code below).
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -12978,6 +13007,16 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     for obj in list(bpy.data.objects):
         if obj.name.startswith("US72TailsTerr_"):
             bpy.data.objects.remove(obj, do_unlink=True)
+    # R24 litter carpet ribbons (Jimmy/Lee pattern): brown Mat_Lot_Dirt.
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    M_LEAF_UT = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_Lot_Dirt", (0.14, 0.12, 0.08, 1.0), 1.0))
+    _ut_detail = MeshBuffer()
+    _litter_ut_n = [0]
 
     # Every clipped road segment, for the centreline guard.
     _road_segs = []
@@ -13306,6 +13345,26 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _block_pts.append((_tx, _ty, "N"))
             else:
                 _north_block_rej += 1
+        # R24 north litter carpet: offsets 10-17 m (shoulder -> tree line),
+        # stations every 6 m over the pano +/-300 m arc, z = north-grader
+        # ground +0.03 floored at -31.5 (raised ditch mesh sits at -31.9).
+        _prev_lit_n = None
+        _s_lit = _s_lo
+        while _s_lit <= _s_hi:
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_lit)
+            _px, _py = -_dy, _dx
+            _base_lit = len(_ut_detail.verts)
+            for _o in (10.0, 17.0):
+                _tx, _ty = _x + _px * _o, _y + _py * _o
+                _ut_detail.verts.append(
+                    (_tx, _ty, max(_n_grader.ground_z(_tx, _ty, sampler) + 0.03, -31.5)))
+            if _prev_lit_n is not None:
+                _ut_detail.faces.append((_prev_lit_n, _prev_lit_n + 1, _base_lit + 1, _base_lit))
+                _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
+                _ut_detail.mat_indices.append(M_LEAF_UT)
+                _litter_ut_n[0] += 1
+            _prev_lit_n = _base_lit
+            _s_lit += 6.0
 
     # R22 south-of-creek backdrop block + bush clusters (critic R22:
     # white void at yaw180/270 south of the creek bridge): uniform
@@ -13342,21 +13401,77 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _block_pts.append((_tx, _ty, "S"))
         else:
             _back_rej += 1
-    # Irregular bush clusters inside the north+south blocks (R23:
-    # tighter 2-4 per cluster, scale 0.9-1.4, pano keep-out 18 m;
-    # replaces the north inner screen + south screen station rows).
-    # _wn3/_sscr_n count cluster bushes by centre side.
+    # R24 creek near-bank fill (us72w_yaw180 centre-left white band):
+    # dense small trees south of the south carriageway, x-550..-50,
+    # y-1700..-1760, occluding the trench/water from the pano
+    # (-310.6,-1678.7) looking south. Sim: sampler in the rect spans
+    # -36.1..-8.0 (19% below the -32.1 plane, in the creek trench);
+    # the -32.0 base guard keeps trees on the banks, pair >=5 m.
+    _rng_creek = __import__("random").Random(20261227)
+    _creek_n = 0
+    _creek_rej = 0
+    for _ci in range(500):
+        _tx = _rng_creek.uniform(-550.0, -50.0)
+        _ty = _rng_creek.uniform(-1760.0, -1700.0)
+        _sp = _rng_creek.choice(("gothic_oak", "common_2"))
+        _sc = _rng_creek.uniform(0.8, 1.3)
+        _rot = _rng_creek.uniform(0.0, 6.2832)
+        _bz = _raised_z(_tx, _ty)
+        if not _near_pano(_tx, _ty, 18.0) and _ut_ok(
+                _tx, _ty, -32.0, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
+                _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
+                f"CreekBank_{_ci:04d}", base_z=_bz):
+            _creek_n += 1
+            _block_pts.append((_tx, _ty, "S"))
+        else:
+            _creek_rej += 1
+    # R24 south litter carpet: offsets 10-17 m south of the south
+    # carriageway segs (within 310 m of the pano), stations every 6 m,
+    # z = sampler +0.03 with no floor (submerged in trench spots reads
+    # as muddy bank; sim band 88% >=-31.5, ~10% below -32.1).
+    for _a, _b, _sl in _south_segs:
+        _mx2, _my2 = (_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2
+        _dx0, _dy0 = _b[0] - _a[0], _b[1] - _a[1]
+        _ln0 = math.hypot(_dx0, _dy0) or 1.0
+        _sgn_lit = 1.0 if _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[1]) < _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[0]) else -1.0
+        _pxl, _pyl = -_dy0 / _ln0, _dx0 / _ln0
+        _prev_lit_s = None
+        _d_lit = 0.0
+        while _d_lit <= _sl:
+            _t_lit = _d_lit / _sl if _sl > 1e-9 else 0.0
+            _bx, _by = _a[0] + (_b[0] - _a[0]) * _t_lit, _a[1] + (_b[1] - _a[1]) * _t_lit
+            _base_lit = len(_ut_detail.verts)
+            for _o in (10.0, 17.0):
+                _tx, _ty = _bx + _pxl * _sgn_lit * _o, _by + _pyl * _sgn_lit * _o
+                _ut_detail.verts.append((_tx, _ty, sampler.sample(_tx, _ty) + 0.03))
+            if _prev_lit_s is not None:
+                _ut_detail.faces.append((_prev_lit_s, _prev_lit_s + 1, _base_lit + 1, _base_lit))
+                _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
+                _ut_detail.mat_indices.append(M_LEAF_UT)
+                _litter_ut_n[0] += 1
+            _prev_lit_s = _base_lit
+            _d_lit += 6.0
+
+    # Irregular understory clusters inside the north+south blocks (R24:
+    # bush_1/bush_2 domes -> gothic_oak/common_2 small trees, scale
+    # 0.8-1.3, 2-5 per cluster, pano keep-out 18 m; replaces the north
+    # inner screen + south screen station rows).
+    # _wn3/_sscr_n count cluster trees by centre side.
     _ctry = 0
     while _clusters_ut < 60 and _ctry < 300 and _block_pts:
         _ctry += 1
         _cx, _cy, _cs = _rng_ut.choice(_block_pts)
-        _nb = _rng_ut.randint(2, 4)
+        _nb = _rng_ut.randint(2, 5)
         _placed_c = 0
         for _bj in range(_nb):
             _ang = _rng_ut.uniform(0.0, 6.2832)
             _rad = _rng_ut.uniform(2.5, 9.0)
-            _bsp = _rng_ut.choice(("bush_2", "bush_1", "proc_bush_a"))
-            _bsc = _rng_ut.uniform(0.9, 1.4)
+            _bsp = _rng_ut.choice(("gothic_oak", "common_2"))
+            _bsc = _rng_ut.uniform(0.8, 1.3)
             _brot = _rng_ut.uniform(0.0, 6.2832)
             _tx = _cx + math.cos(_ang) * _rad
             _ty = _cy + math.sin(_ang) * _rad
@@ -13375,6 +13490,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     _e_n = _place(_E_SPEC, "ESpec", -31.6, 12.0)
     _l_n = _place(_E_LINE, "ELine", -31.6, 12.0)
+    if _ut_detail.faces:
+        mesh_buffer_to_object("US72TailsTerr_LeafLitter", _ut_detail, materials, col)
     return {"us72w_wall_trees": _w_n,
             "us72w_north_wall_trees": _wn1,
             "us72w_north_row2_trees": _wn2,
@@ -13386,6 +13503,9 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             "us72w_south_backdrop_rejected": _back_rej,
             "us72w_forest_block_rejected": _south_block_rej + _north_block_rej,
             "us72w_bush_clusters": _clusters_ut,
+            "us72w_creek_bank_trees": _creek_n,
+            "us72w_creek_bank_rejected": _creek_rej,
+            "us72w_litter_segments": _litter_ut_n[0],
             "us72tails_terrain_trees": _ut_trees[0]}
 
 
@@ -14177,7 +14297,12 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
     # with window_residential tiles on both faces + the single white
     # steeple (AF-099: 2.2x2.2 tower centred on the front ridge end,
     # local (0, -sy/2-0.7) = 0.4 m overlap into the nave, box top =
-    # ridge 7.55 + 0.65, pyramid apex ~= ridge + 2.35, cross finial). ---
+    # ridge 7.55 + 0.65, pyramid apex ~= ridge + 2.35, cross finial).
+    # R24 sim (sampler bboxes, nave centre (3150.4,-2862.3) ang -102.3):
+    # old centre local y-10.7 overlapped the nave box only 0.4 m (roof
+    # overlay 1.0 m) and apex sat ridge+2.31 — the rendered sky gap.
+    # R24: centre local (0,-sy/2+0.1) overlaps nave 1.2 m / roof 1.8 m;
+    # _hh 8.2->7.45 puts the pyramid apex at ridge+1.57 (box top ridge-0.13). ---
     _church_parts = _steeple_parts = 0
     _cpts = _bldg_pts(642670833)
     if _cpts:
@@ -14197,10 +14322,10 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _tp_box(_wwx, _wwy, _cz0 + 1.15, 1.3, 0.08, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
-        _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.7)
+        _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 + 0.1)
         _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.2, 2.2, _cang)
         _ca, _sa = math.cos(_cang), math.sin(_cang)
-        _hh = 8.2
+        _hh = 7.45  # R24: apex (hh+1.7 pyramid) = CV ridge (cz0+7.55) + ~1.6
         _tp_box(_twx, _twy, _tz0, 2.2, 2.2, _hh, _cang, M_TP_WHITE,
                 "siding_white", atlas="trim_arch")
         _pb = len(detail.verts)
@@ -15013,6 +15138,10 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     NOTE: not yet wired into scripts/build_in_blender.py run_all
     (boss wires it before build_stage_collision_meshes); no Blender
     run was made for this code-only slice.
+    - R24 understory/carpet (code-only, python-simmed): bush clusters ->
+      gothic_oak/common_2 small trees scale effective 0.8-1.3 (literal
+      1.6-2.6 x0.50), 2-5 per cluster, pano keep-out 18 m, 45 clusters
+      kept; litter ribbon widened 4.4-7.2 -> 4.4-11.2 m at sampler+0.03.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -15259,21 +15388,22 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                         _south_n += 1
                 else:
                     _block_rej += 1
-            # Irregular bush clusters inside the block (R23: tighter
-            # 2-4 per cluster, scale 0.9-1.4; replaces _BUSHROW +
-            # R21 south station bush row). Pano keep-out 18 m via
-            # _lm_bush_ok.
+            # Irregular understory clusters inside the block (R24: bush_1/
+            # bush_2 domes -> gothic_oak/common_2 small trees, 2-5 per
+            # cluster; literal scale 1.6-2.6 = effective 0.8-1.3 after
+            # the x0.50 in _lm_tree). Replaces _BUSHROW + R21 south
+            # station bush row. Pano keep-out 18 m via _lm_bush_ok.
             _ctry = 0
             while _band_clusters < 45 and _ctry < 250 and _band_pts_lm:
                 _ctry += 1
                 _cx, _cy, _cs = _rng_lm.choice(_band_pts_lm)
-                _nb = _rng_lm.randint(2, 4)
+                _nb = _rng_lm.randint(2, 5)
                 _placed_c = 0
                 for _bj in range(_nb):
                     _ang = _rng_lm.uniform(0.0, 6.2832)
                     _rad = _rng_lm.uniform(2.5, 9.0)
-                    _bsp = _rng_lm.choice(("bush_1", "bush_2", "proc_bush_a"))
-                    _bsc = _rng_lm.uniform(0.9, 1.4)
+                    _bsp = _rng_lm.choice(("gothic_oak", "common_2"))
+                    _bsc = _rng_lm.uniform(1.6, 2.6)
                     _brot = _rng_lm.uniform(0.0, 6.2832)
                     _tx = _cx + math.cos(_ang) * _rad
                     _ty = _cy + math.sin(_ang) * _rad
@@ -15379,9 +15509,11 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
 
     # R22: litter ribbons only here (understory = bush clusters with
     # the forest block above; the R21 south station bush row is gone).
-    # Leaf-litter ribbons both edges, offsets 4.4-7.2 m, stations
-    # every 8 m, x1250-2150, z = sampler+0.22 (no corridor grader in
-    # this stage; Jimmy ribbon fallback pattern), brown Mat_Lot_Dirt.
+    # Leaf-litter ribbons both edges, offsets 4.4-11.2 m (R24 widened
+    # from 4.4-7.2 to reach the tree line), stations every 8 m,
+    # x1250-2150, z = sampler+0.03 (no corridor grader in this stage;
+    # Jimmy ribbon fallback pattern; sim: 0/762 samples below the rural
+    # grader mesh at +0.03), brown Mat_Lot_Dirt.
     _litter_n = 0  # _sbush_n counted in block clusters above
     _lee_line = []
     for _r in osm["roads"]:
@@ -15425,10 +15557,10 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                 _px, _py = -_dy, _dx
                 for _side in (1.0, -1.0):
                     _base = len(_lm_detail.verts)
-                    for _o in (4.4, 7.2):
+                    for _o in (4.4, 11.2):
                         _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
                         _lm_detail.verts.append(
-                            (_tx, _ty, sampler.sample(_tx, _ty) + 0.22))
+                            (_tx, _ty, sampler.sample(_tx, _ty) + 0.03))
                     if _side in _prev_lit:
                         _l0 = _prev_lit[_side]
                         _lm_detail.faces.append((_l0, _l0 + 1, _base + 1, _base))

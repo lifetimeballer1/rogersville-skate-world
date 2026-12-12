@@ -306,6 +306,13 @@ _FINE_STEP_M = 6.0        # sub-cell size near roads (GLB size pass; audit-guard
 _CLEARANCE_M = 0.10       # minimum pavement-to-terrain vertical clearance
 _CLEARANCE_BAND_M = 2.5   # lateral band where terrain is forced below the road
 _BLEND_BAND_M = 14.0      # outer band where the cut blends back to natural ground
+# R24: rural/ditch roads (ditch_off > 0 in the graded tuple) blend over a
+# wider band so the cut bank reads as a gentle grassy swale, not a steep
+# V trench (jimmysims/mcleanmid/leemid foregrounds). The audit mirror
+# passes the same ditch_off marker, so it exercises this scoped profile.
+_RURAL_BLEND_BAND_M = 26.0
+_DITCH_HALF_M = 1.05      # ditch carve half-width (was 0.75: spike trench)
+_DITCH_FLOOR_M = 0.45     # ditch centre depth below road_z (ribbon bottom -0.34)
 _SUBDIV_BAND_M = 8.0      # cells closer than this to the pavement edge get refined
 
 
@@ -369,12 +376,14 @@ def _grade_vertex(
     junctions, grades, and bridge decks stay uncovered.
     """
     best_d, best_rz, best_hw, best_cut = 1e9, z, 0.0, False
+    best_ditch_off = 0.0
     ceiling = None
     ditch_d, ditch_rz, ditch_off = 1e9, z, 0.0
     for a, b, hw, cut_only, *rest in nearby:
         d, rz = _point_to_seg_2d(x, y, a, b)
         if d - hw < best_d - best_hw:
             best_d, best_rz, best_hw, best_cut = d, rz, hw, cut_only
+            best_ditch_off = rest[0] if rest else 0.0
         if d <= hw + _CLEARANCE_BAND_M:
             ceiling = rz if ceiling is None else min(ceiling, rz)
         if rest and rest[0]:
@@ -384,7 +393,7 @@ def _grade_vertex(
         z_out = min(z, ceiling - _CLEARANCE_M)
     else:
         clearance_band = best_hw + _CLEARANCE_BAND_M
-        blend_band = best_hw + _BLEND_BAND_M
+        blend_band = best_hw + (_RURAL_BLEND_BAND_M if best_ditch_off else _BLEND_BAND_M)
         if best_d < blend_band:
             alpha = (best_d - clearance_band) / (blend_band - clearance_band)
             alpha = max(0.0, min(1.0, alpha))
@@ -395,10 +404,11 @@ def _grade_vertex(
             z_out = z
     # Roadside ditch carve (rural roads only, ditch_off = center offset m):
     # cosine depression under the ribbon's ditch strip (ribbon bottom at
-    # road_z - 0.34; terrain carved to road_z - 0.42 at ditch center).
-    if ditch_off and abs(ditch_d - ditch_off) < 0.75:
-        bump = 0.5 + 0.5 * math.cos(math.pi * (ditch_d - ditch_off) / 0.75)
-        z_out = min(z_out, ditch_rz - 0.42 * bump - 0.02 * (1.0 - bump))
+    # road_z - 0.34; terrain floor at road_z - 0.45 at ditch center, over a
+    # widened +-1.05 m cosine so the swale reads gentle, not a V spike).
+    if ditch_off and abs(ditch_d - ditch_off) < _DITCH_HALF_M:
+        bump = 0.5 + 0.5 * math.cos(math.pi * (ditch_d - ditch_off) / _DITCH_HALF_M)
+        z_out = min(z_out, ditch_rz - _DITCH_FLOOR_M * bump - 0.02 * (1.0 - bump))
     return z_out
 
 
