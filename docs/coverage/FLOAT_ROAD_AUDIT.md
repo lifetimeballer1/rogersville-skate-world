@@ -187,3 +187,41 @@ unchanged at 10.61 m (the `LotTlRem_Details` strip at (17.6, 703.9)).
 same unchanged non-buildings as baseline #1/#7. #4 improved from 4.11 m
 but its footprint spans 5.12 m of terrain, so no single base_z can both
 float <0.3 m at the low corner and not sink at the high one.
+
+## After round-2 patch
+
+2026-12-12, same Task 1 building-level method and in-memory terrain-only
+raster as "After rebuild" above, on the current rebuilt GLB. Reproduction
+checks vs round 1: 2,651 merged groups examined, 1,527 passed filters,
+1,526 usable (same single exclusion: `Tier2_metal_barn` at
+(2638.9, −3495.0), 1 of 9 samples NaN), usable by group identical
+(Tier1 780, Tier2_kenney 315, Tier2_other 254, Details 169, other 8).
+Terrain-only raster coverage 99.94 % of cells.
+
+| Metric | Before | After round 1 | After round 2 |
+|---|---|---|---|
+| gap_low > 0.3 m | 35.5 % (541/1526) | 3.3 % (51/1526) | **3.3 % (50/1526)** |
+| gap_low > 1 m | 5.6 % (86/1526) | 0.9 % (13/1526) | **0.8 % (12/1526)** |
+| gap_low > 2 m | 0.6 % (9/1526) | 0.4 % (6/1526) | **0.3 % (5/1526)** |
+| sunk > 0.5 m | 26.8 % (409/1526) | 67.9 % (1036/1526) | **68.0 % (1038/1526)** |
+| Median gap_low / sink | 0.19 m / 0.35 m | −0.13 m / 0.66 m | −0.13 m / 0.66 m |
+
+Round 2 moves exactly one component below the >1 m / >2 m thresholds
+(Details >1 m: 6/169 → 5/169; Tier1, Tier2_kenney, Tier2_other and the
+8-building "other" group are unchanged at 1, 0, 0 and 6 cases >1 m).
+The 5 worst remaining floaters are byte-identical to round 1:
+
+| # | Source mesh | Centre (scene x, y) | gap_low | base_z | Terrain range | sink | area / h |
+|---|---|---|---|---|---|---|---|
+| 1 | NECorrProps_Details | (1940.4, 197.7) | 8.82 m | 20.87 | 12.05…14.42 | −6.45 | 46 m² / 2.6 m |
+| 2 | Downtown_Details | (2304.6, −1142.4) | 3.44 m | 6.53 | 3.09…3.91 | −2.62 | 282 m² / 3.0 m |
+| 3 | Downtown_Details | (2484.6, −2522.8) | 3.19 m | −9.24 | −12.43…−11.61 | −2.37 | 860 m² / 3.0 m |
+| 4 | Tier1_Rogersville_Buildings | (1372.0, 1627.1) | 2.19 m | 0.21 | −1.98…3.14 | 2.94 | 287 m² / 6.1 m |
+| 5 | LotWheeler_Myrtle_0_0 | (2278.0, −2520.0) | 2.10 m | −9.58 | −11.68…−11.25 | −1.66 | 13 m² / 3.0 m |
+
+NECorr spot check: the component at scene (1940.4, 197.7) is still
+identifiable (`NECorrProps_Details`, merged centre (1940.43, 197.67))
+and its gap_low is unchanged at **8.82 m** (base_z 20.87 vs terrain
+12.05…14.42) — still the worst floater, still the thin strip flagged
+since baseline. A neighbouring duplicate strip at (1956.4, 197.5) gaps
+8.96 m but fails the height filter (1.9 m), so it is outside the counts.
