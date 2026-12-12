@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_decoder.module.js';
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 
@@ -847,9 +848,37 @@ function placeCars() {
     lbox(pads, COL.asphalt, car.x, car.y,
          car.heading * Math.PI / 180, 0, 0, 0.004, 5.4, 2.7, 0.004);
   }
-  scene.add(pads.mesh(paintMat));
+  parkedPadsMesh = pads.mesh(paintMat);
+  scene.add(parkedPadsMesh);
   scene.add(group);
   return group;
+}
+
+// The Blender world map: same scene frame as town.json (the exporter converts
+// UTM back to the scene frame), so it drops in at the origin. On load it hides
+// the procedural town meshes and the web parked fleet (the Blender map carries
+// its own parked cars); on error the procedural town stays as the fallback.
+function loadBlenderMap() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.load('assets/imported/rogersville_blender.glb', gltf => {
+    const map = gltf.scene;
+    map.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = true;
+    });
+    scene.add(map);
+    blenderMap = map;
+    for (const m of townMeshes) m.visible = false;
+    if (parkedCarsGroup) parkedCarsGroup.visible = false;
+    if (parkedPadsMesh) parkedPadsMesh.visible = false;
+  }, ev => {
+    if (ev.total) hudSpeed.textContent =
+      'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
+  }, err => {
+    hudSpeed.textContent = 'Blender map: ' + err.message;
+  });
 }
 
 // The player's car is the procedural kit (sedan / pickup / SUV), not a parked
@@ -861,6 +890,14 @@ function placeCars() {
 const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate', lift: 0 };
 const input = { left: false, right: false, gas: false, brake: false, ollie: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
+// The Blender world map (assets/imported/rogersville_blender.glb, meshopt-packed
+// from rogersville_skate_world.glb): when it loads it replaces the procedural
+// town meshes above; the town.json DEM still drives ground height and the
+// building collision, and the player rigs / skate extras stay untouched.
+let townMeshes = [];
+let parkedCarsGroup = null;
+let parkedPadsMesh = null;
+let blenderMap = null;
 
 // Skateable rails/ledges (gameplay extras): position, direction, length, height.
 // Recorded when the extras are built, so the game knows what can be ground.
@@ -2888,7 +2925,9 @@ hudTime.textContent = formatTime(RUN_SECONDS);
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
+    const preTown = new Set(scene.children);
     buildWorld(data);
+    townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh);
     placePlayer();
     setVeh('skate');
     state.best = loadBest();
@@ -2896,10 +2935,15 @@ fetch('town.json')
     if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
     updateHud();
     loadCars().then(() => {
-      placeCars();
+      parkedCarsGroup = placeCars();
+      if (blenderMap) {
+        parkedCarsGroup.visible = false;
+        if (parkedPadsMesh) parkedPadsMesh.visible = false;
+      }
     }).catch(err => {
       hudSpeed.textContent = 'Cars: ' + err.message;
     });
+    loadBlenderMap();
     requestAnimationFrame(frame);
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })
