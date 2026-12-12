@@ -38,11 +38,25 @@ python scripts/audit_road_terrain.py                       # writes data/road_te
 ```
 
 Blender outputs (`rogersville_skate_world.blend`, `.glb`, `rogersville_collision.glb`) and
-`audit_renders/` are gitignored — rebuild them, they are not source. The CC0 asset zips are
-committed; extracted directories rebuild from them.
+`audit_renders/` are gitignored — rebuild them, they are not source. The CC0 asset pack zips
+stay on disk but are not committed (the web preview refuses `.zip`); extract them into
+`extracted/`, which is where the build reads them.
 
 See `AGENTS.md` for the invariants an agent must not break (plain GLB only, one live Blender,
 stale-module purge, placement guards, render evidence).
+
+## Browser test build
+
+`index.html` at the top level is a canvas test build of the town: the real Rogersville road
+centrelines, water and building footprints from `data/rogersville_osm.json`, with the
+skateboard, bicycle and car (placeholder shapes — the Blender models are not in it yet).
+`town.json` is exported from the OSM data by `scripts/export_web_town.py`; the `town-data`
+workflow commits it, so the browser build always has it.
+
+- FreeMilk preview: Run, or `publish_preview`, from the chat.
+- GitHub Pages: `.github/workflows/pages.yml` deploys `index.html` plus a freshly exported
+  `town.json`, once Pages is enabled (Settings > Pages > Build and deployment, Source:
+  GitHub Actions).
 
 ## How it is built
 

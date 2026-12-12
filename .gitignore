@@ -11,9 +11,13 @@ rogersville_collision.glb
 # Matched-pano audit renders (includes downloaded Street View thumbnails;
 # keep local as evidence, do not commit)
 audit_renders/
-# Extracted CC0 pack contents (regenerable from the committed zips)
+# Extracted CC0 pack contents (regenerable from the pack zips kept on disk)
 assets/imported/quaternius_nature/extracted/
 assets/imported/kenney_suburban/extracted/
+# CC0 pack zips stay on disk but are not tracked: the web preview refuses .zip.
+# Restore a lost pack from git history (git checkout 00caf1d -- assets/imported).
+assets/imported/quaternius_nature/*.zip
+assets/imported/kenney_suburban/*.zip
 
 *.glb.bak-*
 *.blend.bak-*

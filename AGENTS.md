@@ -48,7 +48,8 @@ python scripts/audit_road_terrain.py    # writes data/road_terrain_audit_failure
 - `scripts/build_in_blender.py` — stage registration (s15–s24) and `run_all` order.
 - `docs/ASSET_FEEDBACK.md` — AF work-order ledger (action ladder RECOLOR > RESCALE > REDESIGN > NEW).
 - `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence.
-- `assets/imported/*.zip` — CC0 packs (Quaternius nature, Kenney suburbia); extracted dirs are gitignored.
+- `assets/imported/*.zip` — CC0 packs (Quaternius nature, Kenney suburbia) kept on disk, not
+  tracked (the web preview refuses `.zip`); extract them into `extracted/`, which is gitignored.
 
 ## Not in the repo (regenerable / local evidence)
 

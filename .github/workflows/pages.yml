@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,17 +30,39 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html town.json _site/
+      # Pages can only be switched on by a repository admin, so fail nothing here:
+      # report what is missing and let the run go green.
+      - name: Check that GitHub Pages deploys from Actions
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(curl -s -w '\n%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          code=$(printf '%s' "$body" | tail -n1)
+          json=$(printf '%s' "$body" | sed '$d')
+          build=$(printf '%s' "$json" | python -c \
+            'import json,sys; print(json.load(sys.stdin).get("build_type",""))' 2>/dev/null || true)
+          echo "Pages API: HTTP $code, build_type=${build:-unknown}"
+          if [ "$code" = "200" ] && [ "${build:-legacy}" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=GitHub Pages is not deploying from Actions::Open Settings > Pages > Build and deployment and set Source to GitHub Actions, then run this workflow again (Pages API: HTTP $code, build_type ${build:-unknown})."
+          fi
       - uses: actions/configure-pages@v5
-        with:
-          # Creates the Pages site (source: GitHub Actions) on the first run if the
-          # repository does not have one yet; a no-op once it exists.
-          enablement: true
+        if: steps.pages.outputs.enabled == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.enabled == 'true'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

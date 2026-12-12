@@ -1,0 +1,46 @@
+name: Generate web town data
+
+# index.html loads town.json. It is generated, not hand-written: this workflow exports it
+# and commits it whenever the map data or the exporter changes, so both the preview and
+# GitHub Pages have a current file.
+
+on:
+  push:
+    branches: [feat/rogersville-skate-world, main]
+    paths:
+      - data/rogersville_osm.json
+      - scripts/export_web_town.py
+      - src/rogersville_world/geo.py
+      - .github/workflows/town-data.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: town-data
+  cancel-in-progress: true
+
+jobs:
+  town:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Export town.json
+        run: python scripts/export_web_town.py
+      - name: Commit town.json when it changed
+        run: |
+          git add town.json
+          if git diff --cached --quiet -- town.json; then
+            echo "town.json is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Generate web town data"
+          git push origin "HEAD:$GITHUB_REF_NAME"
