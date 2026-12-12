@@ -102,6 +102,36 @@ re-verdicts; boss closes items only on pass (or user override).
   foreground specimen pines.
 - Status: OPEN
 
+### AF-017 TLmids yaw0 — foreground tiered pine still centre-frame
+- Action: raycast-ID placement in Blender slot, delete/replace broadleaf.
+- Status: OPEN (r18)
+
+### AF-018 NEcorr yaw0 — ranch slab floats, black atlas band (AF-009)
+- Action: REPOSE slabs flush on wall top + brown frieze band box
+  covering atlas band perimeter.
+- Status: OPEN (r18)
+
+### AF-019 NEcorr yaw0 — verge plates across asphalt, trench uncovered (AF-016)
+- Action: raycast-ID trench faces from NE0 camera; lay plates exactly
+  over trench, remove wrong centre strips.
+- Status: OPEN (r18)
+
+### AF-020 SWwest yaw270 — water leak left of screen az<240 (AF-011)
+- Action: RESCALE screen extension az226-242 bushes+willow.
+- Status: OPEN (r18)
+
+### AF-021 NEcorr yaw90 — whitehouse long facade/blue side grid (AF-008/014)
+- Action: REDESIGN side siding panels + front small windows;
+  raycast-ID duplicate black-roof house far-left (recolor slabs),
+  ridge blob tree.
+- Status: OPEN (r18, AF-008/014 partial-pass noted)
+
+### AF-022 NE270/TL180 — dome bush lines read as spaced domes
+- Action: REPOSE sink bushes 0.8, spacing 4m scale 2.4-2.8 overlap.
+- Status: OPEN (r18)
+
+### AF-010 Kenney bake — PASS r18 (closed). AF-012 parapets TL270 — PASS r18 (closed).
+
 ### AF-005 Global — tree/building monotony
 - Evidence: critic rounds 15-16 "lollipop/sparse/samey"
 - Action: NEW via packs (Quaternius nature templates + Kenney

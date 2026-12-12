@@ -1492,6 +1492,12 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     continue  # Spring pano foreground (round-14: merged Tier2
                     # cypress at ~(2470,-2956) dominated SV yaw180)
                 t_name, t_buf, _t_mats = tree_sources[(r_idx + pt_idx) % len(tree_sources)]
+                if t_name == "dark_cypress" and math.hypot(ox + 235.8, oy + 581.6) < 30.0:
+                    # AF-017: raycast-ID'd Trees_dark_cypress instance at
+                    # (-245.5,-566.4) scale1.4, 18.0m from TL pano (way
+                    # 7774667 pt12) = yaw0 foreground toy pine -> gothic_oak
+                    # same coords/scale (broadleaf).
+                    t_name, t_buf, _t_mats = tree_sources[0]
                 sc = 1.4 + ((r_idx + pt_idx) % 4) * 0.25
                 rot_z = ((r_idx * 37 + pt_idx * 53) % 360) * math.pi / 180.0
                 _append_transformed(
@@ -8696,6 +8702,40 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
         if _sw_tree("willow_1", _svx, _svy, _svrot, (_svs, _svs, _svs), _svlab):
             _sw_screen_willows += 1
 
+    # --- AF-020 screen extension (r18: water leak left of screen,
+    # az<240): python-picked from pano (30.1,-1845.5) vs ElevationSampler
+    # + all OSM road centrelines: 4 bush_2 az228/232/235/239 r48-52,
+    # sampler -26.8..-28.2 (all >=-30.8), McLean >=9.1m (az226 omitted:
+    # best spot 7.4m from McLean centreline at r52), >=3.5m from existing
+    # screen centres; +1 willow_1 az234 r45 (-6.3,-1872.0) sampler -26.85,
+    # McLean 11.4m. Bushes sunk 0.3 like the AF-011 screen row. ---
+    _sw_ext_bushes = 0
+    for _ebx, _eby, _ebs, _eblab in (
+            (-8.5, -1880.3, 2.4, "ScreenExt_Bush1"),
+            (-9.3, -1876.3, 2.7, "ScreenExt_Bush2"),
+            (-11.7, -1874.7, 2.2, "ScreenExt_Bush3"),
+            (-11.0, -1870.2, 2.6, "ScreenExt_Bush4"),
+            # Front row (iteration: rear row tops sat below the water
+            # sightline at az~231): az232/236/240 r40-42, sampler
+            # -26.2..-26.9 (higher/drier), McLean >=9.0m, sunk 0.3.
+            (-3.0, -1871.4, 2.6, "ScreenExtF_Bush1"),
+            (-4.7, -1869.0, 2.8, "ScreenExtF_Bush2"),
+            (-4.5, -1865.5, 2.4, "ScreenExtF_Bush3")):
+        if _sw_tree("bush_2", _ebx, _eby, 0.4 + 0.5 * (_sw_ext_bushes % 5),
+                    (_ebs, _ebs, _ebs), _eblab, sink=0.3):
+            _sw_ext_bushes += 1
+    # +2 willows (iteration: trunk-zone leak at az~231 persisted past
+    # the bush rows; willow canopy droops to ground like the centre
+    # screen): az230 r44 (-3.6,-1873.8) sampler -26.15 road 8.2m,
+    # az238 r44 (-7.2,-1868.8) sampler -27.26 road 13.9m, scale 3.4.
+    _sw_ext_willows = 0
+    for _ewx, _ewy, _ewrot, _ewlab in (
+            (-6.3, -1872.0, 1.4, "ScreenExt_Willow1"),
+            (-3.6, -1873.8, 0.8, "ScreenExt_Willow2"),
+            (-7.2, -1868.8, 2.1, "ScreenExt_Willow3")):
+        if _sw_tree("willow_1", _ewx, _ewy, _ewrot, (3.4, 3.4, 3.4), _ewlab):
+            _sw_ext_willows += 1
+
     # --- South dirt spur: informal track east of McLean's first leg,
     # computed at build time from the McLean junction way (7781266:
     # (25.6,-1844.5)->(0.6,-1882.2)->(-6.2,-1896.9)) offset 16 m ESE
@@ -8813,6 +8853,8 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
             "edge_oaks": 4, "bank_willows": 2, "waterline_bushes": 3,
             "screen_bushes": _sw_screen_bushes,
             "screen_willows": _sw_screen_willows,
+            "screen_ext_bushes": _sw_ext_bushes,
+            "screen_ext_willows": _sw_ext_willows,
             "valley_oaks": _sw_valley, "farbank_oaks": _sw_far,
             "understory_bushes": _sw_under_bushes,
             "understory_removed": _sw_under_removed,
@@ -9184,7 +9226,7 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         sobj.hide_viewport = False
         _n_spheres[0] += 1
 
-    def _ne_bush(proto_name, bx, by, rot_z, bscale, label):
+    def _ne_bush(proto_name, bx, by, rot_z, bscale, label, sink=0.1):
         # AF-013 r17 base-bush row: _tlm_bush pattern (linked duplicate,
         # returns False on a missing template so callers count honestly).
         proto = bpy.data.objects.get(proto_name)
@@ -9195,7 +9237,7 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         col.objects.link(dup)
         dup.hide_render = False
         dup.hide_viewport = False
-        dup.location = (bx, by, sampler.sample(bx, by) - 0.1)
+        dup.location = (bx, by, sampler.sample(bx, by) - sink)
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = bscale
         return True
@@ -9521,9 +9563,9 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
     for _by13 in range(240, 371, 6):
         if _by13 in (330, 336, 342, 354, 366):  # Co.55 west-arm road gap / ranch edge
             continue
-        _bws13 = (1.8, 2.0, 2.2, 1.9, 2.1)[(_by13 // 6) % 5]
+        _bws13 = (2.2, 2.4, 2.6, 2.3, 2.5)[(_by13 // 6) % 5]  # AF-022: was 1.8-2.2
         if _ne_bush("bush_2", 1898.0, float(_by13), 0.4 + 0.5 * ((_by13 // 6) % 5),
-                    (_bws13, _bws13, _bws13), f"AF013_WBase{_by13}"):
+                    (_bws13, _bws13, _bws13), f"AF013_WBase{_by13}", sink=0.6):  # AF-022: was sink 0.1
             _af013_ne_bushes += 1
 
     return {"trees": _n_trees[0], "north_oaks": 5, "east_oaks": 3,
@@ -9750,31 +9792,38 @@ def build_stage_necorr_roads(project_root: Path) -> dict[str, int]:
         # pano/J to ~220 m south along the way pts.
         _strip_run(south_line, 8.0, 220.0, (0.0,), 0.15, M_YELLOW,
                    "yellow_solid_segments")
-        # AF-016: grass verges over the grey west-arm ditch/skirt strip,
-        # first 60 m from J both sides. Arm = Co.55 way 7779002 west of J
-        # (pts s0 J(1949.4,304.9) -> s52.8 (1910.7,333.4) -> s60
-        # (1903.5,333.6)); way 7778697 is the far-north Co.559 segment
-        # (starts (2365.7,1523.5), ~1288 m from J) — see report risk.
-        # Offset +-5.4 m (1.2 wide: 4.8-6.0) covers the tier1 sidewalk
-        # outer edge (hw3.6+1.5=5.1) / grey skirt to 6.3; boxes every
-        # <=8 m, bottom = _paint_z (BVH hit+0.015) + 0.005 = hit+0.02.
-        _west_line = co55_line[pano_i:]
-        _wcum = _cumlen(_west_line)
-        _wstations = [float(_s8) for _s8 in range(0, 57, 8)] + [60.0]
-        _wpts = [_point_at(_west_line, _wcum, _st8) for _st8 in _wstations]
-        for _wa, _wb in zip(_wpts, _wpts[1:]):
-            _wdx, _wdy = _wb[0] - _wa[0], _wb[1] - _wa[1]
-            _wseg = math.hypot(_wdx, _wdy)
-            if _wseg < 1e-6:
+        # AF-019 (replaces AF-016, deleted: both-sides +-5.4 plates at
+        # _paint_z fallback floated ~0.7m over the skirt and crossed the
+        # junction): grass plates EXACTLY over the NE0 foreground-left
+        # trench. Raycast-ID (slot diag, NE0 eye sampler+2.5 lens18):
+        # trench = Roads_Tier2_Batch_0 south skirt+shoulder faces (Co.55
+        # west arm is tier2 here, NOT tier1 sidewalk; steep skirt faces
+        # 7733/7742/... at offset +4.98, visible upper faces at offset
+        # ~+4.1-4.4). Centreline pts below = median camera-raycast hits
+        # per 4m s-bin on those faces (world xyz, hit z; first pass at
+        # skirt-face centres z14.2 rendered buried under terrain, so
+        # pts are the VISIBLE face hits z14.53-14.69); plates 1.4 wide,
+        # segmented <=8m (long gaps subdivided), bottom = hit z + 0.02
+        # (lerped), Mat_Lot_Shrub (M_GRASS). Span s~2-30 = NE0-visible
+        # trench (no Tier2 hits beyond s32 in the NE0 frame).
+        _trench = [(1944.28, 306.94, 14.54), (1943.67, 308.24, 14.53),
+                   (1942.38, 312.26, 14.59), (1940.91, 315.12, 14.62),
+                   (1939.0, 318.33, 14.67), (1936.63, 321.07, 14.69),
+                   (1933.69, 323.26, 14.67), (1930.77, 324.6, 14.69)]
+        for _ta, _tb in zip(_trench, _trench[1:]):
+            _tdx, _tdy = _tb[0] - _ta[0], _tb[1] - _ta[1]
+            _tseg = math.hypot(_tdx, _tdy)
+            if _tseg < 1e-6:
                 continue
-            _wang = math.atan2(_wdy, _wdx)
-            _wpx, _wpy = -_wdy / _wseg, _wdx / _wseg
-            _wmx, _wmy = (_wa[0] + _wb[0]) / 2, (_wa[1] + _wb[1]) / 2
-            for _woff in (-5.4, 5.4):
-                _wcx, _wcy = _wmx + _wpx * _woff, _wmy + _wpy * _woff
-                _box_rot2(_wcx, _wcy, _paint_z(_wcx, _wcy) + 0.005,
-                          _wseg + 0.25, 1.2, 0.05, _wang, "trim_roads",
-                          "asphalt_plain", M_GRASS)
+            _tn = max(1, math.ceil(_tseg / 8.0))
+            _tang = math.atan2(_tdy, _tdx)
+            for _tk in range(_tn):
+                _t0, _t1 = _tk / _tn, (_tk + 1) / _tn
+                _tmx = _ta[0] + _tdx * (_t0 + _t1) / 2
+                _tmy = _ta[1] + _tdy * (_t0 + _t1) / 2
+                _tmz = _ta[2] + (_tb[2] - _ta[2]) * (_t0 + _t1) / 2
+                _box_rot2(_tmx, _tmy, _tmz + 0.02, _tseg / _tn + 0.25, 1.4,
+                          0.05, _tang, "trim_roads", "asphalt_plain", M_GRASS)
                 _counts["grass_verge"] += 1
 
     if co559_lines:
@@ -9981,16 +10030,19 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                                       _esgn * (5.5 + _e_len / 2), _msy / 2 + _off)
                     _nc_box(_epx, _epy, _rz0, _e_len, 0.12, _wall_h, _rang,
                             "trim_arch", "brick_red", M_NC_BRICK)  # east, split
-            # AF-009 brown roof: two 0.08 slabs, eave nominal line at wall
-            # top (_wall_h 4.7, unchanged centre offset 0.35 along normal),
-            # ridge_h 2.9 -> 4.0 (+1.1: nominal ridge 7.6 -> 8.7 m, slab-top
-            # ridge 7.98 -> 9.08 m). Pitch atan2(4.0, hy~14.59) = 15.3deg
-            # over the roof-foot run (16.3deg over the wall-face run),
-            # vs atlas pitch atan2(2.0, hy) = 7.8deg. Min vertical
-            # clearance along the span (python, 101 samples): 0.32 m at
-            # the eave vs the measured 4.7/2.9 atlas slope, 1.82 m vs the
-            # true archetype slope (3.2/2.0) — both > 0.15 m. Eave
-            # underside ~5.0 m clears the carport top (~2.69 m) by ~2.3 m.
+            # AF-009 brown roof + AF-018 (r18: slab floats, black atlas
+            # band): two 0.08 slabs, eave nominal line at wall top
+            # (_wall_h 4.7), centre offset along normal 0.35 -> 0.12
+            # (underside 0.12-0.04=0.08 along normal; eave underside
+            # 5.00 -> 4.78 rel _rz0, ridge centreline 9.04 -> 8.82,
+            # delta z 0.22 / y 0.06; pitch unchanged atan2(4.0, hy~14.59)
+            # = 15.3deg). Python clearance (101 samples along span):
+            # min vertical vs TRUE atlas ranch slope (live raycast:
+            # Tier2_ranch_house wall 3.2 / ridge 2.0, NOT the 4.7/2.9
+            # metal-barn assumption above) = 1.58 m at the eave (>0.05,
+            # no intersection, band NOT raised); vs the assumed
+            # 4.7/2.9 slope = 0.08 m at the eave (>0.05). Eave underside
+            # ~4.78 m clears the carport top (~2.69 m) by ~2.1 m.
             _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 4.0
             _hy_r = _roof_sy / 2
             _pitch = math.atan2(_ridge_h, _hy_r)
@@ -10001,27 +10053,44 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                          "trim_arch", "roof_shingle", M_NC_RBROWN)
                 _cth = math.cos(-_ssgn * _pitch)
                 _sth = math.sin(-_ssgn * _pitch)
-                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * 0.35
-                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * 0.35
+                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * 0.12
+                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * 0.12
                 _tmp_s.verts = [
                     (vx, _scy + vy * _cth - vz * _sth, _scz + vy * _sth + vz * _cth)
                     for vx, vy, vz in _tmp_s.verts]
                 _append_transformed(detail, _tmp_s, (_rcx, _rcy, _rz0), _rang)
                 _nc_n[0] += 1
-            # AF-009 brown roofline: eave fascia (0.18h x 0.10, full
-            # _roof_sx length) centred on the slab eave line (local-y
-            # +-(_hy_r+ridge/slope*0.35+0.05), z centre 5.04 rel. _rz0:
-            # slab end centreline) + ridge cap (0.25 wide x 0.12h, bottom
-            # 8.98 rel. _rz0 vs slab ridge centreline 9.04/top ~9.08), so
-            # the silhouette reads brown instead of a black band.
-            _eave_y = _hy_r + _ridge_h / _slope * 0.35
+            # AF-009/AF-018 brown roofline: eave fascia (0.18h x 0.10,
+            # full _roof_sx length) centred on the slab eave line
+            # (local-y +-(_hy_r+ridge/slope*0.12+0.05), bottom
+            # _wall_h+hy/slope*0.12-0.09 rel. _rz0: slab end centreline
+            # 4.82) + ridge cap (0.25 wide x 0.12h, bottom ridge
+            # centreline-0.06 rel. _rz0: 8.82-0.06=8.76 vs slab top
+            # ~8.86), so the silhouette reads brown.
+            _eave_y = _hy_r + _ridge_h / _slope * 0.12
             for _fsgn in (1.0, -1.0):
                 _fpx, _fpy = _loc(_rcx, _rcy, _rang, 0.0,
                                   _fsgn * (_eave_y + 0.05))
-                _nc_box(_fpx, _fpy, _rz0 + 4.95, _roof_sx, 0.10, 0.18,
+                _nc_box(_fpx, _fpy, _rz0 + _wall_h + _hy_r / _slope * 0.12 - 0.09,
+                        _roof_sx, 0.10, 0.18,
                         _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
-            _nc_box(_rcx, _rcy, _rz0 + 8.98, _roof_sx, 0.25, 0.12, _rang,
+            _nc_box(_rcx, _rcy, _rz0 + _wall_h + _ridge_h + _hy_r / _slope * 0.12 - 0.06,
+                    _roof_sx, 0.25, 0.12, _rang,
                     "trim_arch", "roof_shingle", M_NC_RBROWN)
+            # AF-018 brown frieze band: 4 thin boxes (0.12 thick, h0.5,
+            # bottom _wall_h-0.5 rel _rz0) perimeter at wall top covering
+            # the atlas black band. +x/+y faces sit flush outside the
+            # brick panels (outer face at mass+0.19, band centre +0.25);
+            # -x/-y faces at panel offset (+0.13) off the mass faces.
+            # Lengths wrap corners (+0.48), corners overlap same-mat.
+            for _flx, _fly, _fsx, _fsy in (
+                    (_msx / 2 + 0.25, 0.0, 0.12, _msy + 0.48),
+                    (-(_msx / 2 + 0.13), 0.0, 0.12, _msy + 0.48),
+                    (0.0, _msy / 2 + 0.25, _msx + 0.48, 0.12),
+                    (0.0, -(_msy / 2 + 0.13), _msx + 0.48, 0.12)):
+                _fbx, _fby = _loc(_rcx, _rcy, _rang, _flx, _fly)
+                _nc_box(_fbx, _fby, _rz0 + _wall_h - 0.5, _fsx, _fsy, 0.5,
+                        _rang, "trim_arch", "roof_shingle", M_NC_RBROWN)
             _ranch_overlay_parts = _nc_n[0] - _n0
 
     # --- NW leaning pole + guy wire, far NW corner approx (1920,345).
@@ -10258,7 +10327,7 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
         dup.scale = tscale
         _n_trees[0] += 1
 
-    def _tlm_bush(proto_name, tx, ty, rot_z, tscale, label):
+    def _tlm_bush(proto_name, tx, ty, rot_z, tscale, label, sink=0.1):
         # AF-005: dome spheres -> bush prototypes. Linked-duplicate
         # pattern of _tlm_tree (silently skips a missing template;
         # returns False then so callers count honestly). proc_bush_a is
@@ -10272,7 +10341,7 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
         col.objects.link(dup)
         dup.hide_render = False
         dup.hide_viewport = False
-        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.location = (tx, ty, sampler.sample(tx, ty) - sink)
         dup.rotation_euler = (0.0, 0.0, rot_z)
         dup.scale = tscale
         return True
@@ -10471,9 +10540,9 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
     _af013_tls = _n_trees[0] - _af013_before
     _af013_tl_bushes = 0
     for _bi13, _bx13 in enumerate(range(-322, -139, 7)):
-        _bws13 = (1.8, 2.0, 2.2, 1.9, 2.1)[_bi13 % 5]
+        _bws13 = (2.2, 2.4, 2.6, 2.3, 2.5)[_bi13 % 5]  # AF-022: was 1.8-2.2
         if _tlm_bush("bush_2", float(_bx13), -440.0, 0.4 + 0.6 * (_bi13 % 5),
-                     (_bws13, _bws13, _bws13), f"AF013_NBase{_bi13 + 1}"):
+                     (_bws13, _bws13, _bws13), f"AF013_NBase{_bi13 + 1}", sink=0.6):  # AF-022: was sink 0.1
             _af013_tl_bushes += 1
 
     return {"trees": _n_trees[0], "north_oaks": 4, "north_pines": 0,
@@ -10766,11 +10835,62 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
         _wins += 1
     _box(_lx, 0.0, 0.05, 0.06, 0.9, 2.0, "window_residential", M_AF_WIN)
 
+    # AF-021 (r18: long facade still reads atlas-blue on the long
+    # sides): SOUTH+NORTH siding panels (local -/+y faces; local +y
+    # maps to world south at ang~177.5deg), same pattern as the west
+    # panel (0.06 thick, inner face 0.05 out, full _msx length x
+    # _wall_h), +2 small dark windows each (centre 0.03 beyond panel
+    # outer face, same 0.75x0.95 at bottom 1.5 as the west windows).
+    _side_wins = 0
+    for _ysgn in (1.0, -1.0):
+        _box(0.0, _ysgn * (_msy / 2 + 0.08), 0.0, _msx, 0.06, _wall_h,
+             "siding_white", M_AF_SIDING)
+        for _wfrac in (-0.28, 0.28):
+            _box(_wfrac * _msx, _ysgn * (_msy / 2 + 0.14), 1.5, 0.75, 0.06, 0.95,
+                 "window_residential", M_AF_WIN)
+            _side_wins += 1
+
+    # AF-021 duplicate house (raycast-ID NE90 far-left: Tier2_ranch_house
+    # instance OSM 649587588 c(2025.7,341.4) 9.1x6.2 ang6.6deg, black
+    # atlas roof): mini AF-001 treatment = 2 green-grey roof slabs at
+    # its Tier2 ranch_house dims (wall 3.2 / ridge 2.0 / roof foot
+    # 14.6/9.6-scaled, underside +0.12 along normal like AF-001 slabs).
+    _dup_slabs = 0
+    for _b2 in osm["buildings"]:
+        if int(_b2.get("id", -1)) != 649587588:
+            continue
+        _pts2 = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b2["coords"]]
+        _dcx, _dcy, _dsx, _dsy, _dang = _footprint_box_params(_pts2)
+        _dscx = max(0.4, min(3.5, _dsx / 14.0))
+        _dscy = max(0.4, min(3.5, _dsy / 9.0))
+        _drz0 = sampler.sample(_dcx, _dcy) - 0.15
+        _droof_sx, _droof_sy = 14.6 * _dscx, 9.6 * _dscy
+        _dhy = _droof_sy / 2
+        _dpitch = math.atan2(2.0, _dhy)
+        _dslope = math.hypot(_dhy, 2.0)
+        for _dssgn in (1.0, -1.0):
+            _tmp_d = MeshBuffer()
+            _add_box(_tmp_d, 0.0, 0.0, 0.0, _droof_sx, _dslope, 0.08,
+                     "trim_arch", "roof_shingle", M_AF_ROOF)
+            _dcth = math.cos(-_dssgn * _dpitch)
+            _dsth = math.sin(-_dssgn * _dpitch)
+            _dslab_y = _dssgn * (_dhy / 2) + _dssgn * 2.0 / _dslope * 0.16
+            _dslab_z = _wall_h + 1.0 + _dhy / _dslope * 0.16
+            _tmp_d.verts = [
+                (vx, _dslab_y + vy * _dcth - vz * _dsth,
+                 _dslab_z + vy * _dsth + vz * _dcth)
+                for vx, vy, vz in _tmp_d.verts]
+            _append_transformed(detail, _tmp_d, (_dcx, _dcy, _drz0), _dang)
+            _n[0] += 1
+            _dup_slabs += 1
+        break
+
     mesh_buffer_to_object("AF001_NEcorrWhiteHouse", detail, materials, col)
     return {"af001_parts": _n[0], "af001_roof_slabs": 2,
             "af001_gable_panels": 2,
             "af001_window_panels": _wins, "af001_door_panels": 1,
-            "af001_siding_panels": 1, "af001_osm_id": 649587209}
+            "af001_siding_panels": 3, "af001_side_windows": _side_wins,
+            "af001_dup_roof_slabs": _dup_slabs, "af001_osm_id": 649587209}
 
 
 # --- end AF-001 ---
