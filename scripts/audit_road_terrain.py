@@ -29,6 +29,7 @@ from rogersville_world.geo import (  # noqa: E402
     is_rural_road,
     latlon_to_meters,
     road_width_for_highway,
+    split_lee_mid_rural,
 )
 from rogersville_world.terrain_math import (  # noqa: E402
     ElevationSampler,
@@ -105,13 +106,13 @@ def _load():
     return osm, ElevationSampler(elev)
 
 
-def _road_spec(r, cp, sampler):
+def _road_spec(r, cp, sampler, force_rural=False):
     """Mirror build_stage_terrain_and_roads cross-section decisions."""
     tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), cp)
     width = road_width_for_highway(r.get("highway", ""), tier)
     name_l = (r.get("name", "") or "").lower()
     hw_l = (r.get("highway", "") or "").lower()
-    rural_rd = is_rural_road(r.get("name", ""), cp)
+    rural_rd = force_rural or is_rural_road(r.get("name", ""), cp, r.get("highway", ""))
     is_trunk = hw_l in ("trunk", "trunk_link", "motorway")
     is_path = hw_l == "path"
     if is_path:
@@ -138,8 +139,12 @@ def main() -> int:
     road_jobs = []
     for r in osm["roads"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
-        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
-            tier, width, rural_rd, is_trunk, graded_w, is_path = _road_spec(r, cp, sampler)
+        # Lee St 7785033 Rose->Bank rural split; mirror of stage-1 dispatch.
+        _lee_pieces = []
+        for _cp0 in clip_polyline_to_rect(pts, *FOCUS_RECT):
+            _lee_pieces.extend(split_lee_mid_rural(_cp0, r.get("id", -1)))
+        for cp, _force_rural in _lee_pieces:
+            tier, width, rural_rd, is_trunk, graded_w, is_path = _road_spec(r, cp, sampler, _force_rural)
             spans = find_bridge_segments(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
             crossings = find_bridge_crossings(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
             is_tl = "turner lindsey" in (r.get("name") or "").lower()
