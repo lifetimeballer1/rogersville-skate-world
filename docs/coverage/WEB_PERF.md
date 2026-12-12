@@ -207,3 +207,26 @@ pushOut, ground). Target: Blender-only rect bbox x 345.7–364.9, y −2095.3…
   throttle held 45 s wall: first sample x=343.5, v=0.1 (impact killed
   velocity); pinned at x≈343.6 for the whole hold — never entered the
   polygon, never passed through. No page errors.
+
+## Spatial chunking trial (measured, rejected)
+
+31 map-spanning meshes (terrain, merged tree species, Tier batches) split
+into 3×3 tiles by triangle centroid (tools/chunk_glb.py + prune_glb.py),
+repacked identically (16.4 MB, tris unchanged 1,755,066). Submitted
+tris/calls re-measured with a pinned deterministic camera at spawn
+(2279.6, −3041.1), forward = looking north up the map, back = 180°:
+
+| pack | view | calls | tris |
+|---|---|---|---|
+| per-node (8de926f) | forward | 137 | 614,154 |
+| per-node (8de926f) | back | 24 | 605,710 |
+| chunked 3×3 | forward | 1,058 | 1,347,872 |
+| chunked 3×3 | back | 46 | 361,432 |
+
+Verdict: at spawn the forward frustum widens with distance and intersects
+nearly every tile, so chunking raises forward tris +119% and calls ×7.7;
+it only wins looking backward (−40% tris). The per-node pack already
+culls instanced templates (the 614k forward floor is the single terrain
+mesh + merged species meshes). Chunked GLB rejected; per-node pack
+restored. Earlier non-deterministic spawn measurements (camera settle
+state varied run to run) are superseded by this pinned-camera table.
