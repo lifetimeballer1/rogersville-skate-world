@@ -56,6 +56,11 @@ one place), so the models match the world build.
 
 The detail is ported from the same modules that build it in Blender:
 
+- **Colours, roofs and windows** come from the trim atlas palette (`trim_atlas.py`): brick red
+  and tan, white and grey siding, concrete, shingle and metal roofs, white-framed windows with
+  blue glass, the pale sun-bleached asphalt and faded double yellow of the rural roads, and the
+  concrete sidewalks the downtown arterials keep. The light is the world's high south-west sun
+  (energy 3.0) with a pale haze, not a wash-out.
 - **Buildings** get a plinth, a window grid, a cornice and a flat roof with a parapet
   downtown (shops: storefront glass, awnings and a fascia sign on the road-facing wall), and
   a gabled roof over the footprint's own long axis out in the neighbourhoods — the

@@ -36,16 +36,21 @@ const ROAD_W = {
   living_street: 5, service: 4, unclassified: 6, track: 3.5, path: 2.5, footway: 2,
 };
 
-// Sun-bleached palette, same family as the world build.
+// Sun-bleached palette, taken from the trim atlas the Blender build paints with
+// (src/rogersville_world/trim_atlas.py): pale asphalt, brick, siding, shingle.
 const MAT = {
-  body: '#8d979e', glass: '#22303a', tire: '#161a1c', dark: '#23272a', chrome: '#c7ccd1',
+  body: '#8d979e', glass: '#283a48', tire: '#161a1c', dark: '#23272a', chrome: '#c7ccd1',
   deck: '#c2452a', grip: '#26262a', hub: '#7d858b', truck: '#8d9499',
   frame: '#1f6f73', seat: '#3a2f28',
   hoodie: '#2f5d8a', jeans: '#3b4a5a', skin: '#c99a72', shoe: '#e8e4da', cap: '#c4473a',
-  asphalt: '#4b4e53', asphaltWide: '#43464b', dash: '#e2c45c',
-  water: '#2f6d8c', roof: '#5d5a54',
+  asphalt: '#707276', asphaltWide: '#6a6c70', dash: '#c9aa56', dashFaded: '#b6a368',
+  sidewalk: '#b6b4ae', kerb: '#a09e98',
+  water: '#3f6d84', roof: '#444244', roofMetal: '#707c84',
 };
-const WALLS = ['#cbbba1', '#bdac93', '#d5c9b6', '#b09a7f', '#c2b39b', '#a3907a'];
+// Brick red, brick tan, white siding, grey siding, concrete wall, wood deck.
+const WALLS = ['#984436', '#c2a884', '#e4e2dc', '#949ca4', '#a8a6a0', '#8e6642'];
+const WINDOW_GLASS = '#40607c';
+const WINDOW_FRAME = '#f2f2f0';
 
 // ------------------------------------------------------ renderer and scene --
 
@@ -54,10 +59,10 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc3d0d3, 240, 1250);
+scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
 
@@ -66,11 +71,11 @@ function skyTexture() {
   c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.00, '#4f7ea6');
-  grad.addColorStop(0.40, '#93b3c9');
-  grad.addColorStop(0.58, '#cfdcdd');
-  grad.addColorStop(0.72, '#d9dcc6');
-  grad.addColorStop(1.00, '#b9c0a4');
+  grad.addColorStop(0.00, '#5b86ac');
+  grad.addColorStop(0.42, '#a7c2d5');
+  grad.addColorStop(0.60, '#dde5e3');
+  grad.addColorStop(0.74, '#e2e4d2');
+  grad.addColorStop(1.00, '#c3c8ac');
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -84,9 +89,9 @@ const sky = new THREE.Mesh(
 );
 scene.add(sky);
 
-scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x6d7355, 1.05));
+scene.add(new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5));
 
-const sun = new THREE.DirectionalLight(0xfff1d8, 2.1);
+const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -48;
@@ -99,7 +104,8 @@ sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.035;
 scene.add(sun);
 scene.add(sun.target);
-const SUN_OFFSET = new THREE.Vector3(32, 62, 26);
+// A high sun from the south-west, the way the world build lights it.
+const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 
 function resize() {
   const w = window.innerWidth;
@@ -634,7 +640,7 @@ function placeCars() {
     copy.position.set(car.x, 0.012, -car.y);
     copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
     group.add(copy);
-    lbox(pads, new THREE.Color('#3d4045'), car.x, car.y,
+    lbox(pads, COL.asphalt, car.x, car.y,
          car.heading * Math.PI / 180, 0, 0, 0.004, 5.4, 2.7, 0.004);
   }
   scene.add(pads.mesh(paintMat));
@@ -723,6 +729,27 @@ function ribbon(paint, pts, width, colour, height) {
   }
 }
 
+// A ribbon offset sideways from a centreline: kerbs, sidewalks, shoulders.
+function offsetRibbon(paint, pts, width, offset, colour, height) {
+  const half = width / 2;
+  const left = [], right = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1e-6;
+    dx /= l; dy /= l;
+    const nx = -dy, ny = dx;
+    left.push([pts[i][0] + nx * (offset + half), pts[i][1] + ny * (offset + half)]);
+    right.push([pts[i][0] + nx * (offset - half), pts[i][1] + ny * (offset - half)]);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    paint.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
+               P(right[i + 1][0], right[i + 1][1], height), P(left[i + 1][0], left[i + 1][1], height),
+               colour);
+  }
+}
+
 function pointAt(pts, cum, d) {
   let i = 1;
   while (i < cum.length && cum[i] < d) i++;
@@ -759,11 +786,11 @@ function grassTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
-  g.fillStyle = '#7d8f57';
+  g.fillStyle = '#607a3e';
   g.fillRect(0, 0, size, size);
   for (let i = 0; i < 2600; i++) {
     const t = Math.random();
-    g.fillStyle = t < 0.4 ? '#6f8149' : (t < 0.75 ? '#8a9b62' : '#939f6a');
+    g.fillStyle = t < 0.4 ? '#546e34' : (t < 0.75 ? '#677f3c' : '#788444');
     g.fillRect(Math.random() * size, Math.random() * size, 1.7, 1.7);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -783,9 +810,11 @@ const COL = {
   oakLight: new THREE.Color('#556f3c'),
   steel: new THREE.Color('#8d9499'), dark: new THREE.Color('#4a4d52'),
   wood: new THREE.Color('#8a6b4a'), lamp: new THREE.Color('#f3e2b0'),
-  concrete: new THREE.Color('#b9b4a8'), glass: new THREE.Color('#2b353d'),
-  lit: new THREE.Color('#e8c98c'), cornice: new THREE.Color('#b7a992'),
-  roof: new THREE.Color('#5d5a54'),
+  concrete: new THREE.Color('#b9b4a8'),
+  glass: new THREE.Color(WINDOW_GLASS), frame: new THREE.Color(WINDOW_FRAME),
+  lit: new THREE.Color('#e8c98c'), cornice: new THREE.Color('#c8c6c0'),
+  roof: new THREE.Color(MAT.roof), roofMetal: new THREE.Color(MAT.roofMetal),
+  asphalt: new THREE.Color(MAT.asphalt), sidewalk: new THREE.Color(MAT.sidewalk),
   awning: [new THREE.Color('#9c3d33'), new THREE.Color('#3f6b52'), new THREE.Color('#37566f')],
 };
 
@@ -1188,6 +1217,24 @@ function buildWorld(data) {
     return [minx, maxx, miny, maxy];
   });
 
+  // Placement indexes: building footprints (guards) and road samples (frontages).
+  const bGrid = new Grid(28);
+  for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  const rGrid = new Grid(28);
+  for (const r of data.roads) {
+    const width = ROAD_W[r.highway] || 6;
+    for (let i = 0; i < r.pts.length; i += 2) {
+      rGrid.add(r.pts[i][0], r.pts[i][1], [r.pts[i][0], r.pts[i][1], width]);
+    }
+  }
+
+  // Downtown: the storefront block, which seeds both the spawn and the shop fronts.
+  const anchor = findDowntown(bGrid, data);
+  town.spawn = anchor;
+  const dc = anchor || { x: 0, y: 0 };
+  const DOWNTOWN_R = 420;
+  const downtownAt = (x, y) => Math.hypot(x - dc.x, y - dc.y) < DOWNTOWN_R;
+
   // Water first, just under the road surface so a causeway still reads as a road.
   const water = new Paint();
   const waterCol = new THREE.Color(MAT.water);
@@ -1210,6 +1257,7 @@ function buildWorld(data) {
   }
   scene.add(water.mesh(waterMat));
 
+  // Roads: sun-bleached asphalt, the faded double yellow, and downtown sidewalks.
   const roads = new Paint();
   const asphalt = new THREE.Color(MAT.asphalt);
   const asphaltWide = new THREE.Color(MAT.asphaltWide);
@@ -1218,33 +1266,20 @@ function buildWorld(data) {
     const width = ROAD_W[r.highway] || 6;
     ribbon(roads, r.pts, width, width >= 9 ? asphaltWide : asphalt, 0.02);
     if (width >= 9) centreDashes(roads, r.pts, dashCol, 0.03);
-  }
-  scene.add(roads.mesh(roadMat));
-
-  // Placement indexes: building footprints (guards) and road samples (frontages).
-  const bGrid = new Grid(28);
-  for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
-  const rGrid = new Grid(28);
-  for (const r of data.roads) {
-    const width = ROAD_W[r.highway] || 6;
-    for (let i = 0; i < r.pts.length; i += 2) {
-      rGrid.add(r.pts[i][0], r.pts[i][1], [r.pts[i][0], r.pts[i][1], width]);
+    const mid = r.pts[(r.pts.length / 2) | 0];
+    if (width >= 9 && mid && downtownAt(mid[0], mid[1])) {
+      offsetRibbon(roads, r.pts, 1.9, width / 2 + 1.0, COL.sidewalk, 0.024);
+      offsetRibbon(roads, r.pts, 1.9, -(width / 2 + 1.0), COL.sidewalk, 0.024);
     }
   }
-
-  // Spawn downtown, and keep the shop fronts around that same block.
-  const anchor = findDowntown(bGrid, data);
-  town.spawn = anchor;
-  const dc = anchor || { x: 0, y: 0 };
+  scene.add(roads.mesh(roadMat));
 
   const city = new Paint();
   const props = new Paint();
   const trees = new Paint();
   const signSpots = [];
-  const roofCol = new THREE.Color(MAT.roof);
   const wallCols = WALLS.map(c => new THREE.Color(c));
   const plinthCols = WALLS.map(c => new THREE.Color(c).multiplyScalar(0.86));
-  const DOWNTOWN_R = 420;
   let signIndex = 0;
 
   for (let i = 0; i < data.buildings.length; i++) {
@@ -1261,7 +1296,7 @@ function buildWorld(data) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
-    const downtown = Math.hypot(mx - dc.x, my - dc.y) < DOWNTOWN_R;
+    const downtown = downtownAt(mx, my);
     const storeys = downtown ? 1 + Math.min(4, Math.floor(area / 300))
                              : 1 + Math.min(2, Math.floor(area / 500));
     const eaveH = 3.4 * storeys + ((i * 37) % 9) * 0.1;
@@ -1269,6 +1304,7 @@ function buildWorld(data) {
     const topH = gable ? 3.3 + ((i * 13) % 4) * 0.1 : eaveH;
     const wall = wallCols[i % wallCols.length];
     const plinth = plinthCols[i % plinthCols.length];
+    const roofHere = (i % 3 === 0) ? COL.roofMetal : COL.roof;
     const base = Math.min(0.55, topH * 0.13);
     const sgn = signed > 0 ? 1 : -1;
 
@@ -1309,6 +1345,8 @@ function buildWorld(data) {
           const z0 = first + s * 3.3;
           if (z0 + 1.35 > topH - 0.25) continue;
           const lit = ((i * 31 + k * 17 + b * 7 + s * 3) % 11) === 0;
+          facadeQuad(city, COL.frame, wx, wy, ux, uy, nx, ny, 0.04,
+                     half + 0.09, z0 - 0.09, z0 + 1.44);
           facadeQuad(city, lit ? COL.lit : COL.glass, wx, wy, ux, uy, nx, ny, 0.05,
                      half, z0, z0 + 1.35);
         }
@@ -1347,9 +1385,9 @@ function buildWorld(data) {
     }
 
     if (gable) {
-      gableRoof(city, pts, topH, roofCol, wall);
+      gableRoof(city, pts, topH, roofHere, wall);
     } else {
-      roofFan(city, pts, topH, roofCol);
+      roofFan(city, pts, topH, roofHere);
       for (let k = 0; k < pts.length; k++) {
         const a = pts[k], c = pts[(k + 1) % pts.length];
         const ex = c[0] - a[0], ey = c[1] - a[1];
@@ -1522,7 +1560,7 @@ document.querySelectorAll('[data-v]').forEach(b => {
 });
 
 // Drag to look round the player, wheel to zoom.
-const camLook = { yaw: 0, pitch: 0.18, zoom: 1 };
+const camLook = { yaw: 0, pitch: 0.12, zoom: 1 };
 let dragAt = null;
 canvas.addEventListener('pointerdown', e => {
   dragAt = { x: e.clientX, y: e.clientY };
@@ -1593,11 +1631,11 @@ function updateCamera(dt) {
   const fx = Math.sin(h), fz = -Math.cos(h);
   const px = player.x, pz = -player.y;
 
-  const back = dist * (1 - camLook.pitch * 0.35);
-  const up = 1.0 + dist * (0.30 + camLook.pitch * 0.72);
+  const back = dist * (1 - camLook.pitch * 0.3);
+  const up = 0.85 + dist * (0.2 + camLook.pitch * 0.6);
   const wantPos = [px - fx * back, Math.max(0.65, up), pz - fz * back];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
-  const wantLook = [px + fhx * dist * 0.35, 1.15, pz + fhz * dist * 0.35];
+  const wantLook = [px + fhx * dist * 0.35, 1.05, pz + fhz * dist * 0.35];
 
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
