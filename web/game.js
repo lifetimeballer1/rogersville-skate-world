@@ -1,19 +1,80 @@
-// Rogersville Skate World: third-person 3D test build.
+// Rogersville Skate World: the game.
 //
-// The town is the real Rogersville footprint (town.json, exported from OpenStreetMap).
-// The player kit is the Blender kit ported from src/rogersville_world: the same numbers,
-// kept in the Blender local frame (+X forward, Y left, Z up) and mapped once on the way
-// in, so the models here match the ones the world build makes.
+// A two-minute skate run through the real Rogersville, Alabama (town.json,
+// exported from OpenStreetMap + Census + the elevation grid). Ollie, spin and
+// grind the storefront ledges for points; bail and you lose the combo. Free
+// skate drops the clock. Compare parks the camera at the numbered photo spots.
 //
-// Camera: third person, behind and above the player, drag to look round, wheel to zoom.
+// The town is drawn from data/world/: buildings by their OSM kind, names and
+// levels; businesses by their record (original game names, never brand art).
+// The player kit is the Blender kit ported from src/rogersville_world: the same
+// numbers, kept in the Blender local frame (+X forward, Y left, Z up) and mapped
+// once on the way in.
+//
+// Camera: third person, behind and above the player, drag to look round.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
+import { BUSINESSES } from './businesses.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
+const hudScore = document.getElementById('hud-score');
+const hudTime = document.getElementById('hud-time');
+const hudCombo = document.getElementById('hud-combo');
+const toastEl = document.getElementById('toast');
+const pauseBtn = document.getElementById('pause-btn');
+const titleScreen = document.getElementById('title');
+const pauseScreen = document.getElementById('pause');
+const overScreen = document.getElementById('over');
+const overTitle = document.getElementById('over-title');
+const overLine = document.getElementById('over-line');
+const overScore = document.getElementById('over-score');
+const overBest = document.getElementById('over-best');
+const overSpots = document.getElementById('over-spots');
+const titleBest = document.getElementById('title-best');
+const spotHint = document.getElementById('spot-hint');
+const spotArrow = document.getElementById('spot-arrow');
+const spotDist = document.getElementById('spot-dist');
 const hint = document.getElementById('hint');
 const canvas = document.getElementById('c');
+
+// ------------------------------------------------------------ game state ----
+// loading -> title -> play <-> paused -> over. A run is two minutes; free skate
+// has no clock. Points come from air tricks and grinds; a bail drops the combo.
+const RUN_SECONDS = 120;
+const RUN_TARGET = 2500;
+const state = {
+  mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
+  comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
+};
+let ollieWas = false;
+
+function loadBest() {
+  try {
+    const n = parseInt(localStorage.getItem('rsw.best') || '0', 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function saveBest() {
+  try {
+    localStorage.setItem('rsw.best', String(Math.round(state.best)));
+  } catch (e) {
+    // private mode: the best score simply does not persist
+  }
+}
+
+function rememberBest() {
+  const score = Math.round(state.score);
+  if (score > state.best) {
+    state.best = score;
+    saveBest();
+  }
+}
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -44,12 +105,16 @@ function sampleElevation(grid, x, y) {
 
 // maxV m/s, accel/brake m/s^2, turn rad/s, cam chase distance in metres, fov degrees.
 const VEH = {
-  skate: { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
-           len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
-  bike:  { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
-           len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
-  car:   { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
-           len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+            len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
+  bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
+            len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
+  car:    { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
+            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  pickup: { name: 'Pickup',     maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
+            len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
+  suv:    { name: 'SUV',        maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
+            len: 5.20, w: 2.05, cam: 9.8, fov: 58 },
 };
 
 // Road width in metres by OSM highway class, as in the Blender road cross-sections.
@@ -478,6 +543,84 @@ function sedanKit(kit) {
   }
 }
 
+// ---------------------------------------------------------- the car kits ----
+
+// Crew-cab pickup, 5.9 x 2.02 x 1.90 m, from vehicles.build_pickup: open bed
+// behind the cab, body-color bed walls and tailgate.
+function pickupKit(kit) {
+  const lower = [[2.97, 0.38], [2.90, 0.75], [2.35, 0.92], [1.55, 1.02],
+                 [-0.60, 1.05], [-2.80, 1.02], [-2.97, 0.85], [-2.95, 0.30],
+                 [-2.80, 0.24], [-2.32, 0.24], [-2.18, 0.52], [-1.85, 0.62],
+                 [-1.52, 0.52], [-1.38, 0.24], [1.38, 0.24], [1.52, 0.52],
+                 [1.85, 0.62], [2.18, 0.52], [2.32, 0.24], [2.80, 0.24]];
+  const widths = [0.94, 1.0, 1.01, 1.0, 1.0, 1.0, 1.0, 0.94,
+                  0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90];
+  extrude(kit, MAT.body, lower, widths);
+
+  const cab = [[2.25, 1.02], [2.05, 1.55], [1.85, 1.85], [0.75, 1.82],
+               [0.35, 1.55], [0.15, 1.02]];
+  extrude(kit, MAT.glass, cab, [0.92, 0.84, 0.80, 0.80, 0.84, 0.92]);
+  for (const px of [0.95, 1.70]) {
+    for (const sy of [-1, 1]) box(kit, MAT.body, px, sy * 0.84, 1.38, 0.10, 0.07, 0.42);
+  }
+  box(kit, MAT.body, 1.30, 0.0, 1.83, 1.15, 1.58, 0.07);
+  for (const sy of [-1, 1]) box(kit, MAT.body, 2.02, sy * 0.94, 1.48, 0.08, 0.12, 0.13);
+
+  // Open bed: dark floor, body-color walls and tailgate.
+  box(kit, MAT.dark, -1.42, 0.0, 1.03, 2.85, 1.62, 0.06);
+  for (const sy of [-1, 1]) box(kit, MAT.body, -1.42, sy * 0.93, 1.20, 2.95, 0.09, 0.40);
+  box(kit, MAT.body, -2.92, 0.0, 1.20, 0.09, 1.86, 0.40);
+
+  const hl = 2.95, width = 2.02;
+  box(kit, MAT.dark, hl - 0.02, 0.0, 0.34, 0.16, width * 0.92, 0.20);
+  box(kit, MAT.dark, -hl + 0.02, 0.0, 0.34, 0.16, width * 0.92, 0.20);
+  box(kit, MAT.dark, hl + 0.03, 0.0, 0.58, 0.06, width * 0.45, 0.20);
+  for (const sy of [-1, 1]) {
+    box(kit, MAT.chrome, hl + 0.02, sy * width * 0.30, 0.60, 0.06, width * 0.24, 0.15);
+    box(kit, MAT.dark, -hl - 0.02, sy * width * 0.30, 0.62, 0.06, width * 0.24, 0.14);
+  }
+}
+
+// Full-size SUV, 5.2 x 2.05 x 1.90 m, from vehicles.build_suv: long glasshouse.
+function suvKit(kit) {
+  const lower = [[2.60, 0.32], [2.58, 0.62], [2.30, 0.95], [1.60, 1.10],
+                 [-2.45, 1.08], [-2.62, 0.95], [-2.60, 0.25], [-2.40, 0.20],
+                 [-2.15, 0.20], [-2.02, 0.46], [-1.70, 0.56], [-1.38, 0.46],
+                 [-1.25, 0.20], [1.25, 0.20], [1.38, 0.46], [1.70, 0.56],
+                 [2.02, 0.46], [2.15, 0.20], [2.40, 0.20]];
+  const widths = [0.95, 1.02, 1.0, 0.99, 0.99, 1.02, 0.95,
+                  0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90, 0.90];
+  extrude(kit, MAT.body, lower, widths);
+
+  const glass = [[2.35, 1.10], [2.05, 1.45], [1.55, 1.82], [-1.95, 1.80],
+                 [-2.30, 1.62], [-2.35, 1.08]];
+  extrude(kit, MAT.glass, glass, [0.92, 0.84, 0.82, 0.82, 0.86, 0.92]);
+  for (const px of [-1.20, 0.20, 1.50]) {
+    for (const sy of [-1, 1]) box(kit, MAT.body, px, sy * 0.84, 1.42, 0.10, 0.07, 0.38);
+  }
+  box(kit, MAT.body, -0.20, 0.0, 1.81, 3.60, 1.62, 0.07);
+  for (const sy of [-1, 1]) box(kit, MAT.body, 1.98, sy * 0.94, 1.45, 0.08, 0.12, 0.13);
+
+  const hl = 2.60, width = 2.05;
+  box(kit, MAT.dark, hl - 0.02, 0.0, 0.34, 0.16, width * 0.92, 0.20);
+  box(kit, MAT.dark, -hl + 0.02, 0.0, 0.34, 0.16, width * 0.92, 0.20);
+  box(kit, MAT.dark, hl + 0.03, 0.0, 0.58, 0.06, width * 0.45, 0.20);
+  for (const sy of [-1, 1]) {
+    box(kit, MAT.chrome, hl + 0.02, sy * width * 0.30, 0.60, 0.06, width * 0.24, 0.15);
+    box(kit, MAT.dark, -hl - 0.02, sy * width * 0.30, 0.62, 0.06, width * 0.24, 0.14);
+  }
+}
+
+// Axles, wheels and rear-light position per drivable car, from vehicles._wheels.
+const CAR_SPECS = {
+  car:    { kit: sedanKit,  axleX: 1.50, trackY: 0.80, radius: 0.33, width: 0.24,
+            hl: 2.45, bodyW: 1.85 },
+  pickup: { kit: pickupKit, axleX: 1.85, trackY: 0.86, radius: 0.40, width: 0.28,
+            hl: 2.95, bodyW: 2.02 },
+  suv:    { kit: suvKit,    axleX: 1.70, trackY: 0.88, radius: 0.38, width: 0.27,
+            hl: 2.60, bodyW: 2.05 },
+};
+
 // --------------------------------------------------------------- the rigs ---
 
 // One spinning wheel: its own group so it turns about the axle (three +Z).
@@ -501,60 +644,99 @@ function makeRig(type) {
   const lean = new THREE.Group();
   root.add(lean);
   const wheels = [];
+  const steerWheels = [];
+  const brakeLights = [];
+  let deck = null;
+  let rider = null;
+  let cranks = null;
 
-  const addWheel = (x, y, z, radius, width, tire, hub, spokes) => {
+  const addWheel = (parent, x, y, z, radius, width, tire, hub, spokes, steer) => {
     const w = spinningWheel(radius, width, tire, hub, spokes);
     w.group.position.set(...to3(x, y, z));
-    lean.add(w.group);
+    parent.add(w.group);
     wheels.push(w);
+    if (steer) steerWheels.push(w);
   };
 
   if (type === 'skate') {
+    // The deck and the rider on it tilt for a carve and an ollie; the wheels
+    // belong to the deck, so they tilt with it instead of floating.
+    deck = new THREE.Group();
+    lean.add(deck);
     const kit = new Kit();
     skateboardKit(kit);
-    lean.add(kit.build(0.55));
-    const rider = new Kit();
-    riderKit('skate', rider);
-    lean.add(rider.build(0.9));
+    deck.add(kit.build(0.55));
+    rider = new THREE.Group();
+    const riderBuf = new Kit();
+    riderKit('skate', riderBuf);
+    rider.add(riderBuf.build(0.9));
+    deck.add(rider);
     for (const sx of [-0.25, 0.25]) {
       for (const sy of [-0.11, 0.11]) {
-        addWheel(sx, sy, 0.027, 0.027, 0.032, MAT.tire, MAT.hub, false);
+        addWheel(deck, sx, sy, 0.027, 0.027, 0.032, MAT.tire, MAT.hub, false, false);
       }
     }
   } else if (type === 'bike') {
     const kit = new Kit();
     bicycleKit(kit);
     lean.add(kit.build(0.6));
-    const rider = new Kit();
-    riderKit('bike', rider);
-    lean.add(rider.build(0.9));
-    addWheel(-0.52, 0, 0.34, 0.34, 0.05, MAT.tire, MAT.chrome, true);
-    addWheel(0.52, 0, 0.34, 0.34, 0.05, MAT.tire, MAT.chrome, true);
+    rider = new THREE.Group();
+    const riderBuf = new Kit();
+    riderKit('bike', riderBuf);
+    rider.add(riderBuf.build(0.9));
+    lean.add(rider);
+    // Cranks and pedals turn about the bottom bracket with the wheels.
+    cranks = new THREE.Group();
+    cranks.position.set(...to3(-0.02, 0.0, 0.30));
+    lean.add(cranks);
+    const crankKit = new Kit();
+    tube(crankKit, MAT.chrome, [0, -0.10, 0], [0, 0.10, 0], 0.014);
+    tube(crankKit, MAT.dark, [0, 0.10, 0], [0.17, 0.12, 0], 0.012);
+    box(crankKit, MAT.dark, 0.17, 0.12, -0.01, 0.10, 0.12, 0.02);
+    tube(crankKit, MAT.dark, [0, -0.10, 0], [-0.17, -0.12, 0], 0.012);
+    box(crankKit, MAT.dark, -0.17, -0.12, -0.01, 0.10, 0.12, 0.02);
+    cranks.add(crankKit.build(0.6));
+    addWheel(lean, -0.52, 0, 0.34, 0.34, 0.05, MAT.tire, MAT.chrome, true, false);
+    addWheel(lean, 0.52, 0, 0.34, 0.34, 0.05, MAT.tire, MAT.chrome, true, false);
   } else {
+    const spec = CAR_SPECS[type] || CAR_SPECS.car;
     const kit = new Kit();
-    sedanKit(kit);
+    spec.kit(kit);
     lean.add(kit.build(0.45));
-    for (const sx of [1.50, -1.50]) {
-      for (const sy of [-0.80, 0.80]) {
-        addWheel(sx, sy, 0.33, 0.33, 0.24, MAT.tire, MAT.chrome, false);
+    for (const sx of [spec.axleX, -spec.axleX]) {
+      for (const sy of [-spec.trackY, spec.trackY]) {
+        addWheel(lean, sx, sy, spec.radius, spec.radius, spec.width,
+                 MAT.tire, MAT.chrome, false, sx > 0);
       }
+    }
+    // Brake lights: two red lenses at the tail, lit only while braking.
+    const lensGeo = new THREE.BoxGeometry(0.05, 0.20, 0.11);
+    for (const sy of [-1, 1]) {
+      const lens = new THREE.Mesh(lensGeo, new THREE.MeshBasicMaterial({ color: '#ff3a26' }));
+      lens.position.set(...to3(-spec.hl - 0.02, sy * spec.bodyW * 0.30, 0.62));
+      lens.visible = false;
+      lean.add(lens);
+      brakeLights.push(lens);
     }
   }
 
   root.visible = false;
   scene.add(root);
-  return { root, lean, wheels };
+  return { root, lean, wheels, steerWheels, brakeLights, deck, rider, cranks };
 }
 
 const rigs = {
   skate: makeRig('skate'),
   bike: makeRig('bike'),
   car: makeRig('car'),
+  pickup: makeRig('pickup'),
+  suv: makeRig('suv'),
 };
 
 // ------------------------------------------- the Kenney cars (CC0, GLB) ------
 
-// The repo's own car models, used where the Street View record puts them: the yards on
+// The repo's own car models, placed from the lot records in data/world/ (the old
+// Street View positions were not evidence and are being re-derived from photos):
 // Turner Lindsey Rd (build_stage_imported_assets) and the US-72 downtown lots. Positions,
 // headings and body colours are the Blender stage's numbers, so the fleet lands in the
 // same spots in both builds. Kenney models face local -Y, which is +Z once exported.
@@ -574,7 +756,7 @@ function svCars() {
   const cars = [];
   const add = (model, x, y, heading, rgb) => cars.push({ model, x, y, heading, rgb });
 
-  // Turner Lindsey Rd yards, from the Street View panos.
+  // Turner Lindsey Rd yards, from the 1205/1295 lot records (class D until a photo).
   add('truck', 26.0, -578.0, 180, [0.03, 0.03, 0.035]);              // N1 black truck
   const a779 = -93.8 * Math.PI / 180;
   add('sedan',
@@ -670,30 +852,21 @@ function placeCars() {
   return group;
 }
 
-// The player's car is the same sedan model as the parked fleet.
-function installPlayerCar() {
-  const template = carTemplates.get('sedan');
-  if (!template) return;
-  const rig = rigs.car;
-  while (rig.lean.children.length) rig.lean.remove(rig.lean.children[0]);
-  const copy = template.clone(true);
-  copy.traverse(o => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  // The model faces +Z; the rig drives along its own +X.
-  copy.rotation.y = Math.PI / 2;
-  rig.lean.add(copy);
-  rig.wheels.length = 0;
-}
+// The player's car is the procedural kit (sedan / pickup / SUV), not a parked
+// GLB: it has its own spinning wheels, steering front wheels, brake lights and
+// suspension, so it animates. The parked fleet still uses the Kenney GLBs.
 
 // ------------------------------------------------------------- the town -----
 
-const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate' };
-const input = { left: false, right: false, gas: false, brake: false };
+const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate', lift: 0 };
+const input = { left: false, right: false, gas: false, brake: false, ollie: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
+
+// Skateable rails/ledges (gameplay extras): position, direction, length, height.
+// Recorded when the extras are built, so the game knows what can be ground.
+const grindSpots = [];
+let grind = null;
+const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0 };
 
 // Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
 const UV0 = [0, 0];
@@ -850,9 +1023,10 @@ const COL = {
   awning: [new THREE.Color('#9c3d33'), new THREE.Color('#3f6b52'), new THREE.Color('#37566f')],
 };
 
-const FASCIA_SIGNS = ['shellfascia.png', 'bd_storefront.png', 'foodland.png', 'mcd_sign.png',
-  'dgmarket.png', 'firstnational.png', 'insurance.png', 'jwsp_sign.png', 'nailspa.png',
-  'sports_sign.png'];
+// Shop boards where no business record names the building. Generic words only:
+// no real brand, no sound-alike, no chain colour layout.
+const FASCIA_NAMES = ['MARKET', 'HARDWARE', 'CAFE', 'SHOES', 'FEED & SEED', 'FLORIST',
+  'BAKERY', 'PHARMACY', 'BARBER', 'RESALE', 'LAUNDRY', 'DINER'];
 const STREET_SIGNS = ['street_sign_lee.png', 'street_sign_hannah.png', 'street_sign_co92.png',
   'street_sign_spring.png', 'street_sign_thornton.png', 'street_sign_townview.png',
   'street_sign_church.png'];
@@ -931,17 +1105,43 @@ const KIND_SETS = {
           'mobile_home', 'trailer', 'dormitory', 'farm'],
 };
 
-// Named landmarks, which the Street View record identifies by name.
+// Public-place words in the OSM building name, for places with no business record.
 const NAME_CLASSES = [
   ['town hall', 'civic'], ['city hall', 'civic'], ['school', 'civic'],
-  ['church', 'church'], ['chapel', 'church'], ['cemetery', 'church'],
-  ['foodland', 'retail'], ['market', 'retail'], ['shell', 'retail'],
-  ["mcdonald", 'retail'], ['dollar', 'retail'], ['advance', 'retail'],
-  ['subway', 'retail'], ['marathon', 'retail'], ['insurance', 'retail'],
-  ['nail', 'retail'], ['brickdriven', 'retail'], ['jwsp', 'retail'],
+  ['library', 'civic'], ['church', 'church'], ['chapel', 'church'],
+  ['cemetery', 'church'],
 ];
 
+// Buildings named after a real business are matched to the inventory record
+// (data/world/businesses.json) by name; the record supplies the original game
+// name for the board and the kind for the building class. Matching ignores
+// case and punctuation ("McDonald's" == "mcdonald s").
+function normaliseName(name) {
+  return (name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const BUSINESS_INDEX = BUSINESSES.map(b => ({ ...b, key: normaliseName(b.real) }))
+  .filter(b => b.key.length >= 4)
+  .sort((a, b) => b.key.length - a.key.length);
+
+function businessFor(name) {
+  const n = normaliseName(name);
+  if (n.length < 4) return null;
+  for (const biz of BUSINESS_INDEX) {
+    if (n.indexOf(biz.key) >= 0 || biz.key.indexOf(n) >= 0) return biz;
+  }
+  return null;
+}
+
+// Business kinds that are civic or religious buildings rather than shops.
+const BIZ_CLASS = {
+  bank: 'civic', library: 'civic', townhall: 'civic', school: 'civic',
+  park: 'civic', state_park: 'civic', church: 'church', cemetery: 'church',
+};
+
 function kindClass(kind, name) {
+  const biz = businessFor(name);
+  if (biz) return BIZ_CLASS[biz.kind] || 'retail';
   const n = (name || '').toLowerCase();
   if (n) {
     for (const [needle, cls] of NAME_CLASSES) {
@@ -962,20 +1162,15 @@ function roadWidth(road) {
   return ROAD_W[road.highway] || 6;
 }
 
-// Street View compare stations: the panos the world build audits against, with their
-// project-metre position, the yaw the world records and the panoid to open.
-const SV_SPOTS = [
-  { name: '16060 AL-2, US-72 strip', pano: 'wZEPcZNNGQpiySGHbagjJw', x: 2081, y: -2598, yaw: 0 },
-  { name: '1295 Turner Lindsey Rd', pano: 'NHTOGpp8CWcjpM_A4sNYnA', x: 163.5, y: -670.9, yaw: 0 },
-  { name: '1295 at Coleman Dr', pano: 'klWRNsILAXg32G7ka4hhuQ', x: 26.1, y: -629.6, yaw: 0 },
-  { name: 'S1 west yard', pano: '7nFaCwh3jU_s2Ld26S7G8Q', x: 112.1, y: -683.8, yaw: 195 },
-];
-const compare = { active: false, index: 0, spot: SV_SPOTS[0] };
+// Gameplay extras mesh (skate ledges + grind rails), built by buildTown().
+// It is a gameplay addition, never a real object: the HUD switch hides it.
+let extrasMesh = null;
 
-function svThumb(spot) {
-  return 'https://streetviewpixels-pa.clients6.google.com/v1/thumbnail?panoid=' + spot.pano +
-    '&cb_client=maps_sv.tactile&w=1400&h=900&pitch=0&yaw=' + spot.yaw + '&fov=90';
-}
+// Compare stations: the numbered photo spots from data/photo_spots.json (exported to
+// web/photo_spots.js). Compare parks the camera at the station's project metres and
+// yaw, at eye height, so a photo taken there overlays the render frame for frame.
+// There is no Street View here and nothing is fetched: the list is local.
+const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0] };
 
 // Leave the compare camera and snap the chase camera back behind the player.
 function leaveCompare() {
@@ -984,14 +1179,29 @@ function leaveCompare() {
   camera.fov = VEH[player.type].fov;
   camera.updateProjectionMatrix();
   camReady = false;
-  const link = document.getElementById('sv-link');
-  if (link) link.style.display = 'none';
+  const info = document.getElementById('cmp-info');
+  if (info) info.style.display = 'none';
 }
 
-// Park the camera exactly at the recorded pano: same place, same yaw, 2.5 m eye height,
-// so the game view and the Street View photo line up.
+// Park the camera exactly at the photo station: same place, same yaw, eye height,
+// and say which station and which way to face, so the photo lines up. Compare is
+// an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
-  const spot = SV_SPOTS[compare.index % SV_SPOTS.length];
+  if (state.mode === 'loading') return;
+  if (state.mode === 'play') {
+    state.mode = 'paused';
+    pauseBtn.hidden = false;
+  } else if (state.mode === 'title') {
+    state.mode = 'paused';
+    pauseBtn.hidden = false;
+  } else if (state.mode === 'over') {
+    state.mode = 'paused';
+    overScreen.classList.remove('open');
+    pauseBtn.hidden = false;
+  }
+  titleScreen.classList.remove('open');
+  pauseScreen.classList.remove('open');
+  const spot = PHOTO_SPOTS[compare.index % PHOTO_SPOTS.length];
   compare.index += 1;
   compare.active = true;
   compare.spot = spot;
@@ -1002,12 +1212,13 @@ function compareSpot() {
   camLook.yaw = 0;
   camera.fov = 75;
   camera.updateProjectionMatrix();
-  const link = document.getElementById('sv-link');
-  if (link) {
-    link.href = svThumb(spot);
-    link.textContent = spot.name + ' \u00b7 yaw ' + spot.yaw + ' \u2014 open Street View';
-    link.style.display = 'block';
+  const info = document.getElementById('cmp-info');
+  if (info) {
+    info.textContent = 'Photo spot ' + spot.n + ' \u00b7 ' + spot.name +
+      ' \u00b7 yaw ' + spot.yaw + ' \u2014 ' + spot.face;
+    info.style.display = 'block';
   }
+  toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
 }
 
 // Downtown: the point on a wide road with the most buildings around it. That is the
@@ -1422,6 +1633,7 @@ function hipRoof(paint, pts, eaveH, roofCol) {
 
 const signLoader = new THREE.TextureLoader();
 const signCache = new Map();
+const signTextCache = new Map();
 
 function signTexture(name) {
   let tex = signCache.get(name);
@@ -1433,18 +1645,60 @@ function signTexture(name) {
   return tex;
 }
 
+// Business boards are DRAWN from the data, never loaded from a brand image: a
+// canvas in a colour pair for the business kind, with the original game name.
+// Same colour layout per kind, so a row of shops reads as a row of shops.
+const SIGN_STYLES = {
+  fuel: ['#16305c', '#f2f2ee'], convenience: ['#f2f2ee', '#16305c'],
+  grocery: ['#ece5d8', '#145654'], discount: ['#3a1e34', '#f6c460'],
+  fast_food: ['#b4581f', '#faf2e4'], restaurant: ['#5b2320', '#f7e9d8'],
+  bank: ['#22344e', '#f6f6f2'], church: ['#eee7d8', '#1e1e22'],
+  school: ['#1e1e22', '#f5f5f5'], park: ['#1d3b28', '#eef2e6'],
+  civic: ['#3d3a34', '#f4f1e6'], car_parts: ['#182a4e', '#fafaf6'],
+  default: ['#23252a', '#f2f2ee'],
+};
+
+function signTextTexture(text, kind) {
+  const key = kind + '|' + text;
+  let tex = signTextCache.get(key);
+  if (tex) return tex;
+  const style = SIGN_STYLES[kind] || SIGN_STYLES.default;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = style[0];
+  g.fillRect(0, 0, 512, 96);
+  g.strokeStyle = style[1];
+  g.lineWidth = 5;
+  g.strokeRect(3, 3, 506, 90);
+  g.fillStyle = style[1];
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = 'bold 46px -apple-system, system-ui, sans-serif';
+  g.fillText(text, 256, 51, 462);
+  tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  signTextCache.set(key, tex);
+  return tex;
+}
+
 // Sign boards: fascia signs over storefronts and street-name blades on their poles.
-// One material per texture, shared by every board that uses it.
+// One material per texture, shared by every board that uses it. A board is either
+// a drawn business name (spot.text) or a committed PNG (spot.tex).
 function addSigns(spots) {
   const group = new THREE.Group();
   const mats = new Map();
   for (const spot of spots) {
-    let mat = mats.get(spot.tex);
+    const key = spot.text ? 'text|' + (spot.kind || '') + '|' + spot.text : 'file|' + spot.tex;
+    let mat = mats.get(key);
     if (!mat) {
+      const map = spot.text ? signTextTexture(spot.text, spot.kind) : signTexture(spot.tex);
       mat = new THREE.MeshStandardMaterial({
-        map: signTexture(spot.tex), roughness: 0.76, metalness: 0.04, side: THREE.DoubleSide,
+        map, roughness: 0.76, metalness: 0.04, side: THREE.DoubleSide,
       });
-      mats.set(spot.tex, mat);
+      mats.set(key, mat);
     }
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(spot.w, spot.h), mat);
     mesh.position.set(...P(spot.x, spot.y, spot.z));
@@ -1475,7 +1729,9 @@ function dataBounds(data) {
 }
 
 function buildWorld(data) {
+  grindSpots.length = 0;
   const b = dataBounds(data);
+  town.bounds = b;
   const pad = 260;
   const w = b.maxx - b.minx + pad * 2;
   const d = b.maxy - b.miny + pad * 2;
@@ -1589,6 +1845,34 @@ function buildWorld(data) {
   const city = new Paint();
   const arch = new TileSet('trim_arch');
   const props = new Paint();
+  // Gameplay extras (skate ledges and grind rails) are additions, not real
+  // objects: they get their own paint buffer and their own mesh so the HUD can
+  // switch them off without hiding benches, lights or mailboxes.
+  const extras = new Paint();
+  // A starter skate spot at the spawn block: two ledges and a rail on the road
+  // side, as gameplay extras, so the very first run has something to grind in
+  // sight. Skipped wherever a building footprint already fills the spot.
+  if (anchor) {
+    const fdx = Math.sin(anchor.h), fdy = Math.cos(anchor.h);
+    const rdx = Math.cos(anchor.h), rdy = -Math.sin(anchor.h);
+    let placed = 0;
+    for (const along of [-16, -6, 6, 16]) {
+      for (const side of [1, -1]) {
+        if (placed >= 3) break;
+        const x = anchor.x + fdx * along + rdx * 11.0 * side;
+        const y = anchor.y + fdy * along + rdy * 11.0 * side;
+        if (!clearOfBuildings(bGrid, x, y, 3.0)) continue;
+        if (placed === 1) handrailProp(extras, x, y, anchor.h, 4.0);
+        else ledgeProp(extras, x, y, anchor.h, 4.0);
+        grindSpots.push({
+          x, y, ang: anchor.h,
+          dx: Math.cos(anchor.h), dy: Math.sin(anchor.h),
+          len: 4.0, lift: 0.47,
+        });
+        placed += 1;
+      }
+    }
+  }
   const trees = new Paint();
   const signSpots = [];
   const white = new THREE.Color('#ffffff');
@@ -1599,6 +1883,7 @@ function buildWorld(data) {
 
   for (let i = 0; i < buildings.length; i++) {
     const rec = buildings[i];
+    const biz = businessFor(rec.name);
     const pts = rec.pts;
     if (pts.length < 3) continue;
     let signed = 0, mx = 0, my = 0;
@@ -1716,7 +2001,7 @@ function buildWorld(data) {
         facadeQuad(arch.paint('window_storefront'), white, wx, wy, street.ux, street.uy,
                    street.nx, street.ny, 0.05, half, base + 0.35, base + 2.7,
                    0, 1, 0, 1);
-        // The white fascia band over the shop fronts, as the strip shows in Street View.
+        // The white fascia band over the shop fronts (estimated from NAIP; photos pending).
         facadeQuad(arch.paint('siding_white'), white, wx, wy, street.ux, street.uy,
                    street.nx, street.ny, 0.05, half + 0.08, base + 2.74, base + 3.5,
                    0, 1, 0, 1);
@@ -1725,11 +2010,16 @@ function buildWorld(data) {
                  street.nx, street.ny, half, base + 2.95);
         }
       }
+      // A named building gets its own board (the original name from
+      // data/world/businesses.json); an unnamed shop gets a generic one.
+      const board = biz ? biz.game : FASCIA_NAMES[signIndex++ % FASCIA_NAMES.length];
       signSpots.push({
-        tex: FASCIA_SIGNS[signIndex++ % FASCIA_SIGNS.length],
+        text: board,
+        kind: biz ? biz.kind : 'default',
         x: mid[0] + street.nx * 0.09, y: mid[1] + street.ny * 0.09,
         ang: Math.atan2(street.ny, street.nx),
-        w: Math.min(3.2, street.len * 0.55), h: 0.62, z: base + 3.45 + g0,
+        w: Math.min(biz ? 4.4 : 3.2, street.len * (biz ? 0.72 : 0.55)),
+        h: biz ? 0.7 : 0.62, z: base + 3.45 + g0,
       });
       if (rnd() < 0.34) {
         const ang = Math.atan2(street.uy, street.ux) + (sgn > 0 ? 0 : Math.PI);
@@ -1738,8 +2028,13 @@ function buildWorld(data) {
       if (rnd() < 0.16) {
         const sx = mid[0] + street.nx * 2.6, sy = mid[1] + street.ny * 2.6;
         const ang = Math.atan2(street.uy, street.ux);
-        if (rnd() < 0.5) handrailProp(props, sx, sy, ang, 4.0);
-        else ledgeProp(props, sx, sy, ang, 4.0);
+        if (rnd() < 0.5) handrailProp(extras, sx, sy, ang, 4.0);
+        else ledgeProp(extras, sx, sy, ang, 4.0);
+        grindSpots.push({
+          x: sx, y: sy, ang,
+          dx: Math.cos(ang), dy: Math.sin(ang),
+          len: 4.0, lift: 0.47,
+        });
       }
     }
 
@@ -1850,6 +2145,8 @@ function buildWorld(data) {
     }
   }
   scene.add(props.mesh(paintMat));
+  extrasMesh = extras.mesh(paintMat);
+  scene.add(extrasMesh);
   const treeMesh = trees.mesh(paintMat);
   treeMesh.castShadow = false;
   scene.add(treeMesh);
@@ -1907,6 +2204,13 @@ function pushOut(x, y, r) {
 function setVeh(type) {
   player.type = type;
   player.v = Math.min(player.v, VEH[type].maxV);
+  // Only a board or a bike grinds and hops: switching clears any carry-over.
+  if (type !== 'skate') grind = null;
+  player.lift = 0;
+  trick.air = 0;
+  trick.airV = 0;
+  trick.airTime = 0;
+  trick.charge = 0;
   for (const key of Object.keys(rigs)) rigs[key].root.visible = key === type;
   camera.fov = VEH[type].fov;
   camera.updateProjectionMatrix();
@@ -1919,7 +2223,8 @@ const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
   ArrowRight: 'right', d: 'right', D: 'right',
   ArrowUp: 'gas', w: 'gas', W: 'gas',
-  ArrowDown: 'brake', s: 'brake', S: 'brake', ' ': 'brake',
+  ArrowDown: 'brake', s: 'brake', S: 'brake',
+  ' ': 'ollie',
 };
 
 window.addEventListener('keydown', e => {
@@ -1927,7 +2232,20 @@ window.addEventListener('keydown', e => {
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
-  if (e.key === 'c' || e.key === 'C') compareSpot();
+  if (e.key === '4') setVeh('pickup');
+  if (e.key === '5') setVeh('suv');
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    if (state.mode === 'play') pauseGame();
+    else if (state.mode === 'paused') resumeGame();
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
+      startRun(state.timed);
+    }
+  }
+  if (e.key === 'Enter' && (state.mode === 'title' || state.mode === 'over')) {
+    startRun(state.mode === 'title' ? true : state.timed);
+  }
 });
 window.addEventListener('keyup', e => {
   if (KEYS[e.key]) input[KEYS[e.key]] = false;
@@ -1946,6 +2264,35 @@ document.querySelectorAll('[data-v]').forEach(b => {
 });
 document.querySelectorAll('[data-cmp]').forEach(b => {
   b.addEventListener('click', () => compareSpot());
+});
+// The skate rails and ledges are gameplay extras, not real objects: this switch
+// hides them, so the world can also be seen exactly as the data describes it.
+document.querySelectorAll('[data-extra]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!extrasMesh) return;
+    extrasMesh.visible = !extrasMesh.visible;
+    b.classList.toggle('on', extrasMesh.visible);
+  });
+});
+
+// The run: Play, free skate, pause, restart, and the end screen.
+const onClick = (id, fn) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', fn);
+};
+onClick('play-btn', () => startRun(true));
+onClick('free-btn', () => startRun(false));
+onClick('resume-btn', () => resumeGame());
+onClick('restart-btn', () => startRun(state.timed));
+onClick('again-btn', () => startRun(true));
+onClick('over-free-btn', () => startRun(false));
+if (pauseBtn) pauseBtn.addEventListener('click', () => {
+  if (state.mode === 'play') pauseGame();
+  else if (state.mode === 'paused') resumeGame();
+});
+// Leaving the app pauses the run: the clock never runs off screen.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.mode === 'play') pauseGame();
 });
 
 // Drag to look round the player, wheel to zoom.
@@ -1969,20 +2316,354 @@ canvas.addEventListener('wheel', e => {
   camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.65, 1.9);
 }, { passive: false });
 
+// ------------------------------------------------------------- the run -----
+
+function formatTime(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const m = Math.floor(s / 60);
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+function toast(text, seconds) {
+  toastEl.textContent = text;
+  toastEl.style.opacity = '1';
+  state.messageTimer = seconds || 1.7;
+}
+
+function comboMult() {
+  return Math.min(8, 1 + Math.floor(state.combo / 2));
+}
+
+function scoreTick(points) {
+  state.score += points * comboMult();
+}
+
+function award(points, label) {
+  const mult = comboMult();
+  const total = Math.round(points * mult);
+  state.score += total;
+  state.combo += 1;
+  state.comboTimer = 4.0;
+  toast(label + '  +' + total + (mult > 1 ? '  x' + mult : ''));
+  sound('point');
+}
+
+function bail() {
+  state.combo = 0;
+  state.comboTimer = 0;
+  state.score = Math.max(0, state.score - 25);
+  grind = null;
+  player.v = 0;
+  player.lift = 0;
+  toast('Bail!  combo lost', 1.8);
+  sound('bail');
+}
+
+function landTrick() {
+  const air = trick.airTime;
+  const spin = Math.abs(trick.spin) * 180 / Math.PI;
+  trick.air = 0;
+  trick.airV = 0;
+  trick.airTime = 0;
+  trick.spin = 0;
+  if (air < 0.16) return;
+  const spins = Math.round(spin / 180) * 180;
+  const name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
+             : spins >= 180 ? '180 ollie' : 'Ollie';
+  award(30 + air * 70 + spins * 0.45, name);
+  sound('land');
+}
+
+function updateHud() {
+  hudVeh.textContent = VEH[player.type].name;
+  hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph';
+  hudScore.textContent = Math.round(state.score).toLocaleString();
+  hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
+  hudTime.classList.toggle('low', state.timed && state.time <= 10 && state.mode === 'play');
+  const mult = comboMult();
+  hudCombo.textContent = state.combo > 0 ? 'x' + mult : '';
+  hudCombo.style.opacity = state.combo > 0 ? '1' : '0';
+
+  // Point at the nearest rail or ledge while playing: that is where the points are.
+  let near = null;
+  let nearD = Infinity;
+  if (state.mode === 'play' && player.type === 'skate') {
+    for (const spot of grindSpots) {
+      const d = Math.hypot(spot.x - player.x, spot.y - player.y);
+      if (d < nearD) { nearD = d; near = spot; }
+    }
+  }
+  if (near) {
+    let rel = Math.atan2(near.x - player.x, near.y - player.y) - player.h;
+    while (rel > Math.PI) rel -= Math.PI * 2;
+    while (rel < -Math.PI) rel += Math.PI * 2;
+    spotArrow.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
+    spotDist.textContent = Math.round(nearD) + ' m to a ledge';
+    spotHint.style.opacity = '1';
+  } else {
+    spotHint.style.opacity = '0';
+  }
+}
+
+function tickUi(dt) {
+  if (state.messageTimer > 0) {
+    state.messageTimer -= dt;
+    if (state.messageTimer <= 0) toastEl.style.opacity = '0';
+  }
+  rollSound(state.mode === 'play' ? player.v : 0);
+}
+
+let audio = null;
+
+// Sound is a bonus, never a requirement: every call is guarded, and the audio
+// context is created on the Play tap so iOS lets it run.
+function initAudio() {
+  try {
+    if (audio) {
+      if (audio.ctx.state === 'suspended') audio.ctx.resume();
+      return;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+    audio = { ctx, gain };
+  } catch (e) {
+    audio = null;
+  }
+}
+
+function rollSound(speed) {
+  if (!audio) return;
+  try {
+    const want = clamp(Math.abs(speed) / 8, 0, 1) * 0.06;
+    audio.gain.gain.setTargetAtTime(want, audio.ctx.currentTime, 0.12);
+  } catch (e) {
+    // silent
+  }
+}
+
+function sound(kind) {
+  if (!audio) return;
+  try {
+    const ctx = audio.ctx;
+    let at = ctx.currentTime;
+    const notes = {
+      point: [[880, 0.09], [1320, 0.07]],
+      land: [[520, 0.08], [780, 0.1]],
+      ollie: [[300, 0.06]],
+      grind: [[1200, 0.04], [900, 0.05]],
+      bail: [[110, 0.22], [70, 0.3]],
+      start: [[520, 0.08], [660, 0.09], [880, 0.12]],
+      pause: [[440, 0.06]],
+      end: [[660, 0.12], [520, 0.16], [392, 0.24]],
+    }[kind];
+    if (!notes) return;
+    for (const [hz, dur] of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = kind === 'bail' ? 'sawtooth' : 'triangle';
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(kind === 'bail' ? 0.09 : 0.05, at + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + dur + 0.02);
+      at += dur * 0.85;
+    }
+  } catch (e) {
+    // audio is a bonus: never let it break the run
+  }
+}
+
+function startRun(timed) {
+  if (state.mode === 'loading') return;
+  if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
+  initAudio();
+  state.mode = 'play';
+  state.timed = timed !== false;
+  state.time = RUN_SECONDS;
+  state.score = 0;
+  state.combo = 0;
+  state.comboTimer = 0;
+  state.spots = new Set();
+  state.messageTimer = 0;
+  grind = null;
+  trick.air = 0;
+  trick.airV = 0;
+  trick.airTime = 0;
+  trick.spin = 0;
+  trick.charge = 0;
+  player.lift = 0;
+  player.v = 0;
+  placePlayer();
+  leaveCompare();
+  titleScreen.classList.remove('open');
+  pauseScreen.classList.remove('open');
+  overScreen.classList.remove('open');
+  pauseBtn.hidden = false;
+  setVeh('skate');
+  updateHud();
+  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (hint) {
+    hint.textContent = state.timed
+      ? 'Space to ollie, ride the storefront ledges to grind, P to pause'
+      : 'Free skate: no clock. P pauses.';
+    hint.style.opacity = '0.85';
+    setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
+  }
+  toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
+  sound('start');
+}
+
+function pauseGame() {
+  if (state.mode !== 'play') return;
+  rememberBest();
+  state.mode = 'paused';
+  pauseScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  sound('pause');
+}
+
+function resumeGame() {
+  if (state.mode !== 'paused') return;
+  leaveCompare();
+  state.mode = 'play';
+  pauseScreen.classList.remove('open');
+  pauseBtn.hidden = false;
+}
+
+function finishRun() {
+  if (state.mode === 'over') return;
+  state.mode = 'over';
+  grind = null;
+  player.v = 0;
+  player.lift = 0;
+  const score = Math.round(state.score);
+  const record = score > state.best;
+  if (record) {
+    state.best = score;
+    saveBest();
+  }
+  overTitle.textContent = score >= RUN_TARGET ? 'Session made!' : 'Run over';
+  overLine.textContent = record ? 'New best score.'
+    : score >= RUN_TARGET ? 'That is the town session.'
+    : 'Grind the ledges and spin the ollies for more.';
+  overScore.textContent = score.toLocaleString();
+  overBest.textContent = Math.round(state.best).toLocaleString();
+  overSpots.textContent = String(state.spots.size);
+  overScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  sound('end');
+}
+
 function update(dt) {
-  if (input.gas || input.brake || input.left || input.right) leaveCompare();
+  if (state.mode !== 'play') {
+    player.v = 0;
+    return;
+  }
+  state.frames += 1;
+
+  if (state.comboTimer > 0) {
+    state.comboTimer -= dt;
+    if (state.comboTimer <= 0) state.combo = 0;
+  }
+  if (state.timed) {
+    state.time -= dt;
+    if (state.time <= 0) {
+      state.time = 0;
+      finishRun();
+      return;
+    }
+  }
+
   const V = VEH[player.type];
+  if (input.gas || input.brake || input.left || input.right) leaveCompare();
+
+  // The ground is the real DEM, so the hills push and pull: sample the grade
+  // 2 m either side of the rider and let gravity do the rest.
+  const fx0 = Math.sin(player.h), fy0 = Math.cos(player.h);
+  const ahead = groundHeight(player.x + fx0 * 2.0, player.y + fy0 * 2.0);
+  const behind = groundHeight(player.x - fx0 * 2.0, player.y - fy0 * 2.0);
+  const grade = (ahead - behind) / 4.0;
+
   if (input.gas) player.v += V.accel * dt;
   if (input.brake) player.v -= V.brake * dt;
   player.v -= V.drag * player.v * dt;
-  player.v = clamp(player.v, 0, V.maxV);
+  if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
+  player.v = clamp(player.v, 0, V.maxV * 1.25);
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  player.h += steer * V.turn * Math.min(1, player.v / 3.2) * dt;
+  const grounded = trick.air <= 0.0001;
+  // A skateboard and a bike turn with the rider; a car turns less at speed.
+  // Carving scrubs a little speed off the tyres.
+  const isCar = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
+  const turnRate = V.turn * Math.min(1, player.v / 3.2)
+    * (isCar ? 1.15 - 0.45 * Math.min(1, player.v / V.maxV) : 1);
+  player.h += steer * turnRate * dt;
+  if (steer !== 0 && grounded && player.v > 1.0) {
+    player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
+  }
+  if (!grounded) {
+    // No wheels on the ground: the whole rider spins, and the spin is scored.
+    player.h += steer * 2.2 * dt;
+    trick.spin += steer * 2.2 * dt;
+  }
+
+  // Ollie: hold to charge, release to pop. A quick tap still clears the pavement.
+  const held = input.ollie;
+  const released = !held && ollieWas;
+  ollieWas = held;
+  const canOllie = player.type === 'skate' || player.type === 'bike';
+  if (held && grounded && !grind && canOllie) {
+    trick.charge = Math.min(0.4, trick.charge + dt);
+  }
+  if (released && grounded && !grind && canOllie && trick.charge > 0 && player.v > 0.3) {
+    trick.airV = 2.6 + 3.6 * (trick.charge / 0.4);
+    trick.air = 0.001;
+    trick.airTime = 0;
+    trick.spin = 0;
+    sound('ollie');
+  }
+  if (!held && grounded) trick.charge = 0;
+  if (!grounded) {
+    trick.air += trick.airV * dt;
+    trick.airV -= 9.81 * dt;
+    trick.airTime += dt;
+    if (trick.air <= 0) landTrick();
+  }
 
   const fx = Math.sin(player.h), fy = Math.cos(player.h);
   player.x += fx * player.v * dt;
   player.y += fy * player.v * dt;
+
+  // Stay inside the town: past the data there is only backdrop, so the run keeps
+  // its wheels on Rogersville instead of skating into an empty hillside.
+  if (town.bounds) {
+    const pad = 120;
+    const nx = clamp(player.x, town.bounds.minx - pad, town.bounds.maxx + pad);
+    const ny = clamp(player.y, town.bounds.miny - pad, town.bounds.maxy + pad);
+    if (nx !== player.x || ny !== player.y) player.v *= 0.7;
+    player.x = nx;
+    player.y = ny;
+  }
 
   // Collide with the body's front, middle and rear so long vehicles don't clip corners.
   const r = Math.max(0.3, V.w / 2);
@@ -1996,20 +2677,102 @@ function update(dt) {
       hitAny = true;
     }
   }
-  if (hitAny) player.v *= 0.5;
+  if (hitAny) {
+    if (!grind && player.v > 4.2) bail();
+    player.v *= 0.5;
+  }
+
+  // Grinding: on the skateboard, near a rail or ledge, moving along it.
+  if (player.type === 'skate' && !grind && trick.air <= 0.0001 && player.v > 2.0) {
+    for (let i = 0; i < grindSpots.length; i++) {
+      const spot = grindSpots[i];
+      const relx = player.x - spot.x, rely = player.y - spot.y;
+      const along = relx * spot.dx + rely * spot.dy;
+      const across = -relx * spot.dy + rely * spot.dx;
+      if (Math.abs(across) > 0.9) continue;
+      if (Math.abs(along) > spot.len / 2 - 0.3) continue;
+      const alongV = player.v * (fx * spot.dx + fy * spot.dy);
+      if (Math.abs(alongV) < 1.4) continue;
+      grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      state.spots.add(i);
+      toast('Grind!', 1.1);
+      sound('grind');
+      break;
+    }
+  }
+  if (grind) {
+    grind.timer += dt;
+    grind.along += grind.alongV * player.v * dt;
+    const spot = grind.spot;
+    if (Math.abs(grind.along) > spot.len / 2 - 0.25 || player.v < 1.4) {
+      state.score += Math.round(10 + grind.timer * 20);
+      if (grind.timer > 0.6) {
+        state.combo += 1;
+        state.comboTimer = 3.0;
+      }
+      grind = null;
+      player.lift = 0;
+    } else {
+      player.x = spot.x + spot.dx * grind.along;
+      player.y = spot.y + spot.dy * grind.along;
+      player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
+      player.lift = spot.lift;
+      scoreTick(16 * dt);
+      state.comboTimer = Math.max(state.comboTimer, 1.2);
+      if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
+    }
+  } else {
+    player.lift = Math.max(0, player.lift - dt * 4);
+  }
 
   player.z = groundHeight(player.x, player.y);
 
   const rig = rigs[player.type];
-  rig.root.position.set(player.x, player.z, -player.y);
+  rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
-  const lean = steer * Math.min(1, player.v / 4) * (player.type === 'car' ? 0.05 : 0.2);
-  rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
-  for (const w of rig.wheels) w.group.rotation.z -= (player.v / w.radius) * dt;
+  const speed01 = Math.min(1, player.v / Math.max(1, V.maxV));
+  const isCarRig = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
+  const lean = steer * Math.min(1, player.v / 4) * (isCarRig ? 0.05 : 0.2);
 
-  const mph = Math.round(player.v * 2.237);
-  hudVeh.textContent = V.name;
-  hudSpeed.textContent = mph + ' mph';
+  if (rig.deck) {
+    // Skateboard: roll into the carve, nose up on the pop, rider crouches to load.
+    const roll = -steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
+    rig.deck.rotation.z = lerp(rig.deck.rotation.z, roll, 1 - Math.exp(-dt * 9));
+    const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
+    rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
+    if (rig.rider) {
+      const crouch = 1 - 0.24 * (trick.charge / 0.4) - (trick.air > 0.02 ? 0.1 : 0);
+      rig.rider.scale.y = lerp(rig.rider.scale.y, crouch, 1 - Math.exp(-dt * 12));
+      const riderLean = (input.gas ? 0.10 : 0.03) + (trick.air > 0.02 ? 0.14 : 0);
+      rig.rider.rotation.x = lerp(rig.rider.rotation.x, riderLean, 1 - Math.exp(-dt * 8));
+    }
+  } else if (rig.cranks) {
+    // Bicycle: cranks turn with the drivetrain, the rider leans and turns the bars.
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
+    const cadence = Math.max(player.v, input.gas ? 1.6 : 0) / 0.34;
+    rig.cranks.rotation.z -= cadence * dt * 0.6;
+    if (rig.rider) {
+      rig.rider.rotation.y = lerp(rig.rider.rotation.y, steer * 0.12, 1 - Math.exp(-dt * 7));
+      rig.rider.rotation.x = lerp(rig.rider.rotation.x, input.gas ? 0.10 : 0.04,
+                                 1 - Math.exp(-dt * 6));
+    }
+  } else {
+    // Cars: steer the front wheels, roll the body, pitch the nose on the
+    // throttle and the brakes, and light the brake lenses only when braking.
+    const steerAngle = steer * (0.45 - 0.18 * speed01);
+    for (const w of rig.steerWheels) {
+      w.group.rotation.y = lerp(w.group.rotation.y, steerAngle, 1 - Math.exp(-dt * 10));
+    }
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, -steer * 0.05 * speed01,
+                               1 - Math.exp(-dt * 6));
+    const pitch = (input.gas ? -0.022 : 0) + (input.brake && player.v > 0.4 ? 0.03 : 0);
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean + pitch, 1 - Math.exp(-dt * 8));
+    const braking = input.brake && player.v > 0.3;
+    for (const lens of rig.brakeLights) lens.visible = braking;
+  }
+
+  for (const w of rig.wheels) w.group.rotation.z -= (player.v / w.radius) * dt;
 }
 
 const camPos = new THREE.Vector3();
@@ -2022,8 +2785,8 @@ function updateCamera(dt) {
     const h = spot.yaw * Math.PI / 180;
     const fx = Math.sin(h), fz = -Math.cos(h);
     const gy = groundHeight(spot.x, spot.y);
-    camera.position.set(spot.x, gy + 2.5, -spot.y);
-    camera.lookAt(spot.x + fx * 10, gy + 2.35, -spot.y + fz * 10);
+    camera.position.set(spot.x, gy + EYE_HEIGHT_M, -spot.y);
+    camera.lookAt(spot.x + fx * 10, gy + EYE_HEIGHT_M - 0.15, -spot.y + fz * 10);
     sky.position.copy(camera.position);
     sun.position.set(spot.x + SUN_OFFSET.x, SUN_OFFSET.y, -spot.y + SUN_OFFSET.z);
     sun.target.position.set(spot.x, 0, -spot.y);
@@ -2038,7 +2801,7 @@ function updateCamera(dt) {
 
   const back = dist * (1 - camLook.pitch * 0.3);
   const up = 0.85 + dist * (0.2 + camLook.pitch * 0.6);
-  const base = player.z;
+  const base = player.z + player.lift + trick.air;
   const wantPos = [px - fx * back, base + Math.max(0.65, up), pz - fz * back];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
   const wantLook = [px + fhx * dist * 0.35, base + 1.05, pz + fhz * dist * 0.35];
@@ -2107,6 +2870,8 @@ function frame(t) {
   try {
     update(dt);
     updateCamera(dt);
+    updateHud();
+    tickUi(dt);
     renderer.render(scene, camera);
   } catch (err) {
     hudVeh.textContent = 'Game error: ' + err.message;
@@ -2117,6 +2882,8 @@ function frame(t) {
 
 hudVeh.textContent = 'Building the town…';
 hudSpeed.textContent = '';
+hudScore.textContent = '0';
+hudTime.textContent = formatTime(RUN_SECONDS);
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -2124,8 +2891,11 @@ fetch('town.json')
     buildWorld(data);
     placePlayer();
     setVeh('skate');
+    state.best = loadBest();
+    state.mode = 'title';
+    if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+    updateHud();
     loadCars().then(() => {
-      installPlayerCar();
       placeCars();
     }).catch(err => {
       hudSpeed.textContent = 'Cars: ' + err.message;
