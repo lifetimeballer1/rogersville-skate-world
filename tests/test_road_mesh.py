@@ -3,6 +3,7 @@ from rogersville_world.road_mesh import (
     build_tier1_road_mesh,
     build_tier2_road_mesh,
 )
+from rogersville_world.trim_atlas import get_uv_rect
 
 
 def _face_normal_z(verts, face):
@@ -44,6 +45,19 @@ def test_per_side_skirt_drops_reach_each_side():
     mb1 = build_tier1_road_mesh(pts, road_width=8.0, skirt_drop=[(1.5, 3.5)] * 2)
     assert mb1.verts[0][2] == 8.5
     assert mb1.verts[7][2] == 6.5
+
+
+def test_path_tier2_params_are_narrow_and_plain():
+    # Dispatch params for highway=path: 1.8 m tread, 0.3 m plain shoulder.
+    pts = [(0.0, 0.0, 0.0), (20.0, 0.0, 0.0)]
+    mb = build_tier2_road_mesh(pts, road_width=1.8, shoulder_width=0.3,
+                               center_tile="asphalt_plain", shoulder_tile="asphalt_plain")
+    # skirt edge at hw + shoulder + 1.5 = 2.7 m each side (5.4 m corridor)
+    assert max(abs(v[1]) for v in mb.verts) == 2.7
+    plain = get_uv_rect("trim_roads", "asphalt_plain")
+    for face_uvs in mb.uvs:
+        assert face_uvs == [(plain[0], plain[1]), (plain[0], plain[3]),
+                            (plain[2], plain[3]), (plain[2], plain[1])]
 
 
 def test_bridge_deck_clearance_over_water():

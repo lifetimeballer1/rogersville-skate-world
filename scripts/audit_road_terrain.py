@@ -113,12 +113,15 @@ def _road_spec(r, cp, sampler):
     hw_l = (r.get("highway", "") or "").lower()
     rural_rd = is_rural_road(r.get("name", ""), cp)
     is_trunk = hw_l in ("trunk", "trunk_link", "motorway")
-    if rural_rd:
+    is_path = hw_l == "path"
+    if is_path:
+        width = 1.8
+    elif rural_rd:
         width = 4.8 if "coleman" in name_l else 6.2
     elif is_trunk and tier == "tier1":
         width = 17.0
     graded_w = 3.6 if (rural_rd or is_trunk) else (6.0 if tier == "tier1" else 3.0)
-    return tier, width, rural_rd, is_trunk, graded_w
+    return tier, width, rural_rd, is_trunk, graded_w, is_path
 
 
 def main() -> int:
@@ -136,7 +139,7 @@ def main() -> int:
     for r in osm["roads"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
         for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
-            tier, width, rural_rd, is_trunk, graded_w = _road_spec(r, cp, sampler)
+            tier, width, rural_rd, is_trunk, graded_w, is_path = _road_spec(r, cp, sampler)
             spans = find_bridge_segments(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
             crossings = find_bridge_crossings(cp, water_lines_m, is_bridge_tag=bool(r.get("bridge")))
             is_tl = "turner lindsey" in (r.get("name") or "").lower()
@@ -159,7 +162,7 @@ def main() -> int:
                                      (width / 2 + 1.15) if rural_rd else 0.0))
             for graded_piece in span_runs:
                 graded_roads.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True, 0.0))
-            road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
+            road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk, is_path))
 
     verts, faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads, bounds=TERRAIN_RECT)
     terrain = TerrainSurface(verts, faces)
@@ -171,15 +174,15 @@ def main() -> int:
     })
     failures = []
 
-    for r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk in road_jobs:
+    for r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk, is_path in road_jobs:
         key = r.get("name") or f"id={r.get('id', '?')}"
         st = stats[key]
         hw = width * 0.5
         if r.get("bridge"):
             lat_pts = [(-hw, 0.0), (0.0, 0.0), (hw, 0.0)]
             shw = skirt = None
-        elif rural_rd or is_trunk or tier == "tier2":
-            shw = hw + (0.6 if rural_rd else 0.8 if is_trunk else 1.5)
+        elif is_path or rural_rd or is_trunk or tier == "tier2":
+            shw = hw + (0.3 if is_path else 0.6 if rural_rd else 0.8 if is_trunk else 1.5)
             skirt = shw + 1.5
             lat_pts = [(-hw, 0.0), (-hw * 0.5, 0.0), (0.0, 0.0), (hw * 0.5, 0.0), (hw, 0.0),
                        (-shw, -0.04), (shw, -0.04)]
@@ -195,7 +198,7 @@ def main() -> int:
                 _tl_d = 1.0 if (tier == "tier1" and not rural_rd and not is_trunk) else 1.2
                 drops = [(_tl_d, _tl_d)] * len(pts3d)
             else:
-                fixed = 0.6 if (tier == "tier1" and not rural_rd and not is_trunk) else 0.8
+                fixed = 0.6 if (tier == "tier1" and not rural_rd and not is_trunk and not is_path) else 0.8
                 drops = compute_skirt_drops(pts3d, skirt, grader, sampler, fixed)
         else:
             drops = None

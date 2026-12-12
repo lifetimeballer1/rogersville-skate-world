@@ -809,7 +809,12 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             hw_l = (r.get("highway", "") or "").lower()
             rural_rd = is_rural_road(r.get("name", ""), cp)
             is_trunk = hw_l in ("trunk", "trunk_link", "motorway")
-            if rural_rd:
+            is_path = hw_l == "path"
+            if is_path:
+                # Unsurfaced trail (e.g. Jimmy Sims): narrow plain tread,
+                # not a 4.5 m dashed-yellow road in a curb corridor.
+                width = 1.8
+            elif rural_rd:
                 width = 4.8 if "coleman" in name_l else 6.2
             elif is_trunk and tier == "tier1":
                 width = 17.0
@@ -927,8 +932,17 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     for r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk in road_jobs:
         name_l = (r.get("name", "") or "").lower()
         is_turner_lindsey = "turner lindsey" in name_l
+        is_path = (r.get("highway", "") or "").lower() == "path"
         if spans and r.get("bridge"):
             bridge_buffers.append(build_bridge_mesh(pts3d, deck_width=width + 1.0))
+        elif is_path:
+            # Skirt offset = hw + shoulder (0.3) + skirt flare (1.5).
+            drops = compute_skirt_drops(pts3d, width * 0.5 + 1.8, grader, sampler, 0.8)
+            tier2_buffers.append(build_tier2_road_mesh(
+                pts3d, road_width=width, shoulder_width=0.3,
+                center_tile="asphalt_plain", shoulder_tile="asphalt_plain",
+                skirt_drop=drops,
+            ))
         elif tier == "tier1" and not rural_rd and not is_trunk:
             drops = 1.0 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.7, grader, sampler, 0.60)
             tier1_buffers.append(build_tier1_road_mesh(pts3d, road_width=width, sidewalk_width=1.5,
