@@ -323,6 +323,11 @@ def _make_image_material(name: str, img_path: Path, roughness: float) -> bpy.typ
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.extension = "REPEAT"
     img = bpy.data.images.load(str(img_path), check_existing=True)
+    # check_existing matches by image NAME: a stale datablock from a reimported
+    # atlas/blend can carry another file's path (Kenney colormap winning over
+    # grass_ground on Mat_Terrain). Pin the path before reload so reload/pack
+    # always read the requested file, never the stale datablock's.
+    img.filepath_raw = str(img_path)
     img.reload()  # atlas PNGs are regenerated each build; never reuse stale packed copies
     img.pack()
     tex.image = img
@@ -12006,8 +12011,13 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
         return sampler.sample(px, py) + fallback_off
 
     M_LEAF = len(materials)
+    # R26: flat brown Mat_LitterBrown (R25 pattern, roughness 1.0) instead of
+    # the leaf-olive solid — the olive read near-white in EEVEE where the strip
+    # surfaces through the raised terrain. Winding proved UP (GLB prim 500/500
+    # verts normal +Y; cross-product of the builder order is +z for any
+    # heading), so the face order below is intentionally unchanged.
     materials.append(_make_solid_material(
-        "Mat_JimmySims_LeafPath", (0.13, 0.11, 0.05, 1.0), 0.95))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
     M_YELLOW = len(materials)
     materials.append(_make_solid_material(
         "Mat_JimmySims_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
@@ -13431,13 +13441,17 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     _creek_rej = 0
     for _ci in range(500):
         _tx = _rng_creek.uniform(-550.0, -50.0)
-        _ty = _rng_creek.uniform(-1760.0, -1695.0)  # R25 #3: north edge to carriageway edge
+        # R26: north edge to y-1692 (touching the carriageway skirt); half the
+        # attempts concentrated in the near-edge band y-1705..-1692 so the
+        # strip between carriageway toe and the R25 ribbon is tree-occluded.
+        _ty = (_rng_creek.uniform(-1705.0, -1692.0) if _ci % 2 == 0
+               else _rng_creek.uniform(-1760.0, -1692.0))
         _sp = _rng_creek.choice(("gothic_oak", "common_2"))
         _sc = _rng_creek.uniform(0.8, 1.3)
         _rot = _rng_creek.uniform(0.0, 6.2832)
         _bz = _raised_z(_tx, _ty)
         if not _near_pano(_tx, _ty, 18.0) and _ut_ok(
-                _tx, _ty, -32.0, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
+                _tx, _ty, -31.5, 8.0, base_z=_bz, min_pair=5.0) and _ut_tree(
                 _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                 f"CreekBank_{_ci:04d}", base_z=_bz):
             _creek_n += 1
@@ -13466,7 +13480,10 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _base_lit = len(_ut_detail.verts)
             for _o in (10.0, 17.0):
                 _tx, _ty = _bx + _pxl * _sgn_lit * _o, _by + _pyl * _sgn_lit * _o
-                _ut_detail.verts.append((_tx, _ty, sampler.sample(_tx, _ty) + 0.03))
+                # R26: floor at -31.5 (was unfloored sampler+0.03, ~10% below
+                # the -32.1 water plane in the creek corridor -> water showed
+                # through the carpet at the carriageway toe).
+                _ut_detail.verts.append((_tx, _ty, max(sampler.sample(_tx, _ty) + 0.03, -31.5)))
             if _prev_lit_s is not None:
                 # R25 #2: _sgn_lit +1 faces down with old winding; reverse.
                 if _sgn_lit > 0:
@@ -13520,11 +13537,13 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     # in the trench). Ribbon spans y-1698 (carriageway toe) to y-1745 at
     # raised terrain height floored at -31.5 (above the plane), so no
     # water shows from the pano (-310.6,-1678.7) looking south.
+    # R26: north edge extended to y-1692 to touch the carriageway skirt —
+    # the y-1698..-1692 gap still showed the water plane (yaw180 band).
     _prev_bank = None
     _bx = -560.0
     while _bx <= -40.0:
         _base_bank = len(_ut_detail.verts)
-        for _by in (-1698.0, -1745.0):
+        for _by in (-1692.0, -1745.0):
             _ut_detail.verts.append(
                 (_bx, _by, max(_raised_z(_bx, _by) + 0.05, -31.5)))
         if _prev_bank is not None:
