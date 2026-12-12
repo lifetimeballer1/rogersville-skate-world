@@ -84,6 +84,28 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // (terrain_math.ElevationSampler reads these keys), carried in town.json by the exporter.
 let groundHeight = () => 0;
 let drapeOrigin = null;
+// The DEM sampler once town.json loads, and the baked Blender-terrain grid
+// (web/ground.bin, tools/bake_blender_ground.py): the grid carries the graded
+// road heights, so groundHeight prefers it and falls back to the DEM outside
+// the grid or on sentinel cells.
+let demHeight = () => 0;
+let groundGrid = null; // {minx, miny, step, cols, rows, data: Int16Array}
+
+function sampleGroundGrid(x, y) {
+  if (!groundGrid) return NaN;
+  const g = groundGrid;
+  const fx = (x - g.minx) / g.step - 0.5;
+  const fy = (y - g.miny) / g.step - 0.5;
+  const c0 = Math.floor(fx), r0 = Math.floor(fy);
+  if (c0 < 0 || r0 < 0 || c0 + 1 >= g.cols || r0 + 1 >= g.rows) return NaN;
+  const tx = fx - c0, ty = fy - r0;
+  const i = r0 * g.cols + c0;
+  const v00 = g.data[i], v10 = g.data[i + 1];
+  const v01 = g.data[i + g.cols], v11 = g.data[i + g.cols + 1];
+  if (v00 === -32768 || v10 === -32768 || v01 === -32768 || v11 === -32768) return NaN;
+  return ((v00 * (1 - tx) + v10 * tx) * (1 - ty)
+        + (v01 * (1 - tx) + v11 * tx) * ty) / 100;
+}
 
 function sampleElevation(grid, x, y) {
   const step = grid.step_m;
@@ -143,7 +165,7 @@ const WINDOW_FRAME = '#f2f2f0';
 // ------------------------------------------------------ renderer and scene --
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -181,7 +203,7 @@ scene.add(new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5));
 
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -48;
 sun.shadow.camera.right = 48;
 sun.shadow.camera.top = 48;
@@ -854,6 +876,42 @@ function placeCars() {
   return group;
 }
 
+// Collision follows what is drawn: keep an OSM footprint only while its bbox
+// overlaps a Blender building rect (or it lies outside the Blender terrain
+// rect), drop it inside the terrain otherwise (an invisible wall where the
+// Blender map shows grass), then add every Blender rect. Rects come from
+// tools/extract_blender_buildings.py (connected components of the GLB).
+function mergeBlenderCollision(rects) {
+  const bbOf = pts => {
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (const [x, y] of pts) {
+      if (x < minx) minx = x;
+      if (x > maxx) maxx = x;
+      if (y < miny) miny = y;
+      if (y > maxy) maxy = y;
+    }
+    return [minx, maxx, miny, maxy];
+  };
+  const bbs = rects.map(bbOf);
+  const inTerrain = bb => bb[1] > -712 && bb[0] < 3912 && bb[3] > -3512 && bb[2] < 1912;
+  const keptPts = [], keptBB = [];
+  town.buildings.forEach((pts, i) => {
+    const bb = town.buildingBB[i];
+    const overlaps = bbs.some(b =>
+      b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 && b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3);
+    if (overlaps || !inTerrain(bb)) {
+      keptPts.push(pts);
+      keptBB.push(bb);
+    }
+  });
+  town.buildings = keptPts;
+  town.buildingBB = keptBB;
+  rects.forEach((pts, i) => {
+    town.buildings.push(pts);
+    town.buildingBB.push(bbs[i]);
+  });
+}
+
 // The Blender world map: same scene frame as town.json (the exporter converts
 // UTM back to the scene frame), so it drops in at the origin. On load it hides
 // the procedural town meshes and the web parked fleet (the Blender map carries
@@ -864,6 +922,8 @@ function loadBlenderMap() {
   loader.load('assets/imported/rogersville_blender.glb', gltf => {
     const map = gltf.scene;
     map.traverse(o => {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false; // static map: compose local matrices once
       if (!o.isMesh) return;
       o.castShadow = false;
       o.receiveShadow = true;
@@ -1785,7 +1845,7 @@ function buildWorld(data) {
   grass.repeat.set(w / 9, d / 9);
   if (data.elevation) {
     const grid = data.elevation;
-    groundHeight = (x, y) => sampleElevation(grid, x, y);
+    demHeight = groundHeight = (x, y) => sampleElevation(grid, x, y);
   }
   // The terrain mesh: the DEM sampled across the same extent the world grades, about
   // a 24 m grid, so the hills, creek valleys and lake beds are the real ones.
@@ -2922,12 +2982,32 @@ hudSpeed.textContent = '';
 hudScore.textContent = '0';
 hudTime.textContent = formatTime(RUN_SECONDS);
 
+const blenderRectsP = fetch('web/blender_buildings.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
+
+fetch('web/ground.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(params => fetch('web/' + params.file)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(buf => {
+      groundGrid = { ...params, data: new Int16Array(buf) };
+      groundHeight = (x, y) => {
+        const z = sampleGroundGrid(x, y);
+        return Number.isFinite(z) ? z : demHeight(x, y);
+      };
+    }))
+  .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
+
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
     const preTown = new Set(scene.children);
     buildWorld(data);
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh);
+    blenderRectsP.then(data => {
+      if (data && data.rects) mergeBlenderCollision(data.rects);
+    });
     placePlayer();
     setVeh('skate');
     state.best = loadBest();
