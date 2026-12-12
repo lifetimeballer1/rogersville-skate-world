@@ -130,6 +130,36 @@ re-verdicts; boss closes items only on pass (or user override).
 - Action: REPOSE sink bushes 0.8, spacing 4m scale 2.4-2.8 overlap.
 - Status: OPEN (r18)
 
+### AF-023 NE0 ranch black band between brick and slab (AF-018)
+- Action: slabs offset 0.04 + overhang, frieze h0.95 flush.
+- Status: OPEN (r19, code slice dispatched)
+
+### AF-024 NE0 trench plates stepped/wrong, slit uncovered (AF-019)
+- Action: raycast trench grid in integration slot; single flush
+  ribbon over hits, no stepped boxes.
+- Status: OPEN (r19)
+
+### AF-025 NE90 dup house blue grid + whitehouse blank side (AF-021)
+- Action: dup west siding panel + small windows; whitehouse south windows.
+- Status: OPEN (r19, code slice dispatched)
+
+### AF-026 TL0/NE tiered pines remain in rows (AF-013/017)
+- Action: replace all pine_2/dark_cypress <250m of TL/NE panos with broadleaf.
+- Status: OPEN (r19, code slice dispatched)
+
+### AF-027 SW270 left leak az<228 + ground-line gaps (AF-020)
+- Action: screen az218-242 extension + ground-line knit row.
+- Status: OPEN (r19, code slice dispatched)
+
+### AF-028 Jimmy/McLean concrete sidewalks + stray slab/dashes/pine
+- Action: rural reclass (Jimmy slice running) + pull-off verify.
+- Status: OPEN (r19)
+
+### AF-029 Jimmy lakefront slabs/dam ribbon over water
+- Action: path bridge-deck skip (Jimmy slice) + vegetation screen;
+  re-judge after tunnel rebuild.
+- Status: OPEN (r19)
+
 ### AF-010 Kenney bake — PASS r18 (closed). AF-012 parapets TL270 — PASS r18 (closed).
 
 ### AF-005 Global — tree/building monotony
