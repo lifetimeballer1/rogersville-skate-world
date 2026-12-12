@@ -38,6 +38,7 @@ from rogersville_world.skate_kit import (
     build_skate_ledge,
     build_stair_set,
     build_tier2_archetypes,
+    KENNEY_TIER2_PICKS,
 )
 from rogersville_world.terrain_math import (
     ElevationSampler,
@@ -141,7 +142,14 @@ def _link_object_exclusively(obj, target_col) -> None:
 # Camera/Sun live in master collections after organization; without them in
 # this list the rebuild clear (which now scans master names) deletes the
 # Camera, which no stage recreates.
-PRESERVE_OBJECT_NAMES = ("dark_cypress", "dead_tree", "gothic_oak", "Camera", "Rogersville_Sun")
+# AF-005 tree/shrub templates: Quaternius names are placeholders filled by
+# _upgrade_tree_templates(); proc_* are joined procedural variants built there.
+PRESERVE_OBJECT_NAMES = (
+    "dark_cypress", "dead_tree", "gothic_oak",
+    "birch_1", "common_2", "common_3", "pine_2", "willow_1", "dead_snag",
+    "bush_1", "bush_2", "proc_oak_a", "proc_pine_a", "proc_bush_a",
+    "Camera", "Rogersville_Sun",
+)
 
 
 def _clear_generated_collections() -> None:
@@ -185,8 +193,16 @@ def ensure_collections() -> dict[str, object]:
         scene.camera = cam_obj
 
     # Preserve existing lightweight tree prototypes in 04_Materials_And_Trim_Atlas (hidden template)
-    for tree_name in ("dark_cypress", "dead_tree", "gothic_oak"):
+    for tree_name in ("dark_cypress", "dead_tree", "gothic_oak",
+                      "birch_1", "common_2", "common_3", "pine_2", "willow_1",
+                      "dead_snag", "bush_1", "bush_2",
+                      "proc_oak_a", "proc_pine_a", "proc_bush_a"):
         t_obj = bpy.data.objects.get(tree_name)
+        if (t_obj is None and tree_name not in ("dark_cypress", "dead_tree", "gothic_oak")
+                and not tree_name.startswith("proc_")):
+            # AF-005 Quaternius placeholder: _upgrade_tree_templates() fills it.
+            t_obj = bpy.data.objects.new(tree_name, bpy.data.meshes.new(tree_name))
+            cols["04_Materials_And_Trim_Atlas"].objects.link(t_obj)
         if t_obj is not None:
             _link_object_exclusively(t_obj, cols["04_Materials_And_Trim_Atlas"])
             t_obj.hide_viewport = True
@@ -617,15 +633,76 @@ def _add_drive_ribbon(
         detail.mat_indices.append(mat_idx)
 
 
+def _build_procedural_tree_templates(project_root: Path) -> None:
+    """AF-005: joined procedural prototypes from tools/asset_variants_draft.py.
+
+    Makers return an Empty root + child meshes; join the children into one
+    mesh object (origin at ground centre) so later placements can use linked
+    duplicates of the single proc_* template, like gothic_oak/dark_cypress.
+    Idempotent: skips names that already exist (saved templates preserved).
+    """
+    import sys
+
+    jobs = (("proc_oak_a", "make_tree_oak_variant", {"seed": 7, "height": 4.49}),
+            ("proc_pine_a", "make_tree_pine_variant", {"seed": 3, "height": 4.07}),
+            ("proc_bush_a", "make_bush_variant", {"seed": 5, "scale": 1.2}))
+    if all(bpy.data.objects.get(name) is not None for name, _, _ in jobs):
+        return
+    tools_dir = str(project_root / "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import asset_variants_draft as variants
+
+    col04 = _get_or_create_collection("04_Materials_And_Trim_Atlas")
+    for name, maker_name, kwargs in jobs:
+        if bpy.data.objects.get(name) is not None:
+            continue
+        root = getattr(variants, maker_name)(col04, **kwargs)
+        children = [c for c in root.children if c.type == "MESH"]
+        if not children:
+            bpy.data.objects.remove(root, do_unlink=True)
+            continue
+        for child in children:
+            world = child.matrix_world.copy()
+            child.parent = None
+            child.matrix_world = world
+        bpy.ops.object.select_all(action="DESELECT")
+        for child in children:
+            child.select_set(True)
+        bpy.context.view_layer.objects.active = children[0]
+        bpy.ops.object.join()
+        joined = children[0]
+        bpy.data.objects.remove(root, do_unlink=True)
+        joined.name = name
+        bpy.context.scene.cursor.location = (0.0, 0.0, 0.0)
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR", center="MEDIAN")
+        _link_object_exclusively(joined, col04)
+        joined.hide_viewport = True
+        joined.hide_render = True
+
+
 def _upgrade_tree_templates(project_root: Path) -> None:
     """Swap the primitive tree-template meshes for Quaternius CC0 geometry.
 
     Templates (gothic_oak/dark_cypress) are preserved scene objects that every
     lot/tier tree merge copies from, so replacing their mesh data upgrades
     all placed trees at once. Heights are normalized to the original
-    template heights so existing placement scales still work.
+    template heights so existing placement scales still work. AF-005 adds
+    birch/common/pine/willow/dead/bush templates on the same path (heights
+    match their family originals; bushes are shrub-scale ~1.2 m).
     """
-    mapping = {"gothic_oak": ("CommonTree_1.fbx", 4.49), "dark_cypress": ("PineTree_1.fbx", 4.07)}
+    mapping = {
+        "gothic_oak": ("CommonTree_1.fbx", 4.49),
+        "dark_cypress": ("PineTree_1.fbx", 4.07),
+        "birch_1": ("BirchTree_1.fbx", 4.5),
+        "common_2": ("CommonTree_2.fbx", 4.49),
+        "common_3": ("CommonTree_3.fbx", 4.49),
+        "pine_2": ("PineTree_2.fbx", 4.07),
+        "willow_1": ("Willow_1.fbx", 4.5),
+        "dead_snag": ("CommonTree_Dead_1.fbx", 4.5),
+        "bush_1": ("Bush_1.fbx", 1.2),
+        "bush_2": ("Bush_2.fbx", 1.2),
+    }
     for name, (fname, target_h) in mapping.items():
         tmpl = bpy.data.objects.get(name)
         if tmpl is None:
@@ -650,6 +727,9 @@ def _upgrade_tree_templates(project_root: Path) -> None:
                 bpy.data.objects.remove(tmp_obj, do_unlink=True)
             continue
         fpath = project_root / "assets" / "imported" / fname
+        if not fpath.exists():
+            fpath = (project_root / "assets" / "imported" / "quaternius_nature"
+                     / "extracted" / "FBX" / fname)
         if not fpath.exists():
             continue
         before = set(bpy.data.objects.keys())
@@ -689,6 +769,7 @@ def _upgrade_tree_templates(project_root: Path) -> None:
         tmpl.data = mesh
         for o in new_objs:
             bpy.data.objects.remove(o, do_unlink=True)
+    _build_procedural_tree_templates(project_root)
 
 
 def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
@@ -858,7 +939,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.6,
                 center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
-                shoulder_tile="curb_concrete" if "turner" in name_l else "asphalt_plain", skirt_drop=drops,
+                shoulder_tile="asphalt_plain", skirt_drop=drops,
                 ditch=True,
             ))
         elif is_trunk:
@@ -1162,6 +1243,21 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t2 = cols["03_Outer_5Mile_Instances"]
 
+    def _source_mesh_buffer(t_obj, bake_world: bool = False) -> MeshBuffer:
+        # bake_world: imported GLBs may carry axis conversion on the object,
+        # so Kenney buffers need matrix_world baked in (native templates don't).
+        src_mesh = t_obj.data
+        mw = t_obj.matrix_world if bake_world else None
+        buf = MeshBuffer(
+            verts=[tuple(mw @ v.co) if mw else tuple(v.co) for v in src_mesh.vertices],
+            faces=[tuple(p.vertices) for p in src_mesh.polygons],
+            mat_indices=[p.material_index for p in src_mesh.polygons],
+        )
+        if src_mesh.uv_layers.active:
+            uv_data = src_mesh.uv_layers.active.data
+            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
+        return buf
+
     # Build shared Tier 2 archetype buffers once (hidden templates kept in 04)
     archetype_buffers = build_tier2_archetypes()
     for aname, abuf in archetype_buffers.items():
@@ -1169,10 +1265,118 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         aobj.hide_viewport = True
         aobj.hide_render = True
 
+    # AF-005 pools: kind -> [(merged_name, buffer, materials, base_sx, base_sy)].
+    # Existing entries use the shared trim materials; Kenney entries (below)
+    # keep their own colormap material/UVs, so each variant merges into its
+    # own mesh (same pattern as the per-prototype trees in section 2).
+    _T2_BASE_DIMS = {
+        "ranch_house": (14.0, 9.0), "farmhouse": (12.0, 9.5),
+        "metal_barn": (18.0, 12.0), "commercial_box": (16.0, 12.0),
+        "church_hall": (15.0, 22.0), "lakeside_cabin": (10.0, 8.0),
+    }
+    t2_pools: dict[str, list[tuple]] = {
+        name: [(name, buf, materials, *_T2_BASE_DIMS[name])]
+        for name, buf in archetype_buffers.items() if name in _T2_BASE_DIMS
+    }
+
+    def _drop_imported(objs) -> None:
+        for _o in objs:
+            _mesh = _o.data if _o.type == "MESH" else None
+            bpy.data.objects.remove(_o, do_unlink=True)
+            if _mesh is not None and _mesh.users == 0:
+                bpy.data.meshes.remove(_mesh)
+
+    # AF-010: warm-grey multiply over Kenney colormaps — mint/teal roofs
+    # read as imports vs SV's muted houses (critic r16). Guarded/idempotent:
+    # skips mats with no direct TEX_IMAGE link (incl. already-Mix-fed ones,
+    # so shared/re-imported slots never double-tint).
+    def _tint_kenney_material(mat) -> None:
+        if mat is None or not mat.node_tree:
+            return
+        nt = mat.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf is None or "Base Color" not in bsdf.inputs:
+            return
+        bc = bsdf.inputs["Base Color"]
+        if not bc.links or bc.links[0].from_node.type != "TEX_IMAGE":
+            return
+        src, tint = bc.links[0].from_socket, (0.58, 0.52, 0.46, 1.0)
+        try:  # Blender 4/5 generic Mix (RGBA multiply); build before unlinking
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+            in_a = next(s for s in mix.inputs if s.type == "RGBA" and s.name.startswith("A"))
+            in_b = next(s for s in mix.inputs if s.type == "RGBA" and s.name.startswith("B"))
+            fac = next((s for s in mix.inputs if s.type == "VALUE" and s.name.startswith("Factor")), None)
+            if fac is not None:
+                fac.default_value = 1.0
+            in_b.default_value = tint
+            out_c = next(s for s in mix.outputs if s.type == "RGBA")
+        except (TypeError, ValueError, AttributeError, IndexError, KeyError, StopIteration):
+            try:  # legacy MixRGB fallback, same graph shape
+                mix = nt.nodes.new("ShaderNodeMixRGB")
+                mix.blend_type = "MULTIPLY"
+                mix.inputs["Fac"].default_value = 1.0
+                mix.inputs["Color2"].default_value = tint
+                in_a, out_c = mix.inputs["Color1"], mix.outputs["Color"]
+            except (TypeError, ValueError, AttributeError, IndexError, KeyError):
+                return  # keep original texture link untouched
+        nt.links.remove(bc.links[0])
+        nt.links.new(src, in_a)
+        nt.links.new(out_c, bc)
+
+    _kenney_dir = project_root / "assets" / "imported" / "kenney_suburban" / "extracted" / "Models" / "GLB format"
+    for _code, (_kind, _target_w) in KENNEY_TIER2_PICKS.items():
+        _path = _kenney_dir / f"building-type-{_code}.glb"
+        if not _path.exists():
+            print(f"[tier2] Kenney building-type-{_code} missing ({_path}), skipped")
+            continue
+        _before = set(bpy.data.objects.keys())
+        bpy.ops.import_scene.gltf(filepath=str(_path))
+        bpy.context.view_layer.update()  # matrix_world valid for bake_world
+        _new = [o for o in bpy.data.objects if o.name not in _before]
+        _mesh_objs = [o for o in _new if o.type == "MESH" and o.data.vertices and o.data.materials]
+        _buf = MeshBuffer()
+        _mats: list = []
+        for _o in _mesh_objs:
+            _b = _source_mesh_buffer(_o, bake_world=True)
+            _off, _moff = len(_buf.verts), len(_mats)
+            _buf.verts.extend(_b.verts)
+            _buf.faces.extend(tuple(_off + i for i in f) for f in _b.faces)
+            _buf.uvs.extend(_b.uvs)
+            _buf.mat_indices.extend(_moff + m for m in _b.mat_indices)
+            _mats.extend(list(_o.data.materials))
+        for _m in _mats:  # AF-010 recolor (no-op without a texture link)
+            _tint_kenney_material(_m)
+        if not _buf.faces:
+            print(f"[tier2] Kenney building-type-{_code}: no mesh imported, skipped")
+            _drop_imported(_new)
+            continue
+        # Normalise to the box-archetype convention: centred on origin,
+        # ground at z=0, uniform scale to the model's target width.
+        _xs = [v[0] for v in _buf.verts]
+        _ys = [v[1] for v in _buf.verts]
+        _zs = [v[2] for v in _buf.verts]
+        _w = max(_xs) - min(_xs)
+        if _w < 1e-6:
+            print(f"[tier2] Kenney building-type-{_code}: degenerate width, skipped")
+            _drop_imported(_new)
+            continue
+        _s = _target_w / _w
+        _cx, _cy, _z0 = (min(_xs) + max(_xs)) / 2, (min(_ys) + max(_ys)) / 2, min(_zs)
+        # AF-010: ×0.92 uniform on the baked verts (target 12->11.04,
+        # u 10->9.2) to sit lower; pool base dims below keep _target_w/_s,
+        # so the OSM-footprint stretch preserves the shrink (not just height).
+        _buf.verts = [((x - _cx) * _s * 0.92, (y - _cy) * _s * 0.92, (z - _z0) * _s * 0.92) for x, y, z in _buf.verts]
+        t2_pools.setdefault(_kind, []).append(
+            (f"kenney_{_code}", _buf, _mats, _target_w, (max(_ys) - min(_ys)) * _s)
+        )
+        _drop_imported(_new)  # buffers captured; keep only merged instances
+
     # 1. Tier 2 buildings across 5-mile radius, merged per archetype into single
     # meshes (same transforms/scales as the old per-building objects, but ~7 objects
     # instead of thousands of nodes for clean .glb/.fbx export)
     merged_buildings: dict[str, MeshBuffer] = {}
+    merged_mats: dict[str, list] = {}
     b_instances = 0
     us72_ids_t2 = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
     for b in osm["buildings"]:
@@ -1188,25 +1392,34 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         kind = (b.get("kind") or "yes").lower()
         name_l = (b.get("name") or "").lower()
         if "church" in kind or "church" in name_l:
-            key, base_sx, base_sy = "church_hall", 15.0, 22.0
+            key = "church_hall"
         elif "barn" in kind or "farm_auxiliary" in kind or (sx * sy > 280 and "retail" not in kind):
-            key, base_sx, base_sy = "metal_barn", 18.0, 12.0
+            key = "metal_barn"
         elif "retail" in kind or "commercial" in kind or "industrial" in kind:
-            key, base_sx, base_sy = "commercial_box", 16.0, 12.0
+            key = "commercial_box"
         elif cy < -3400.0:
-            key, base_sx, base_sy = "lakeside_cabin", 10.0, 8.0
+            key = "lakeside_cabin"
         elif b.get("levels", 1) >= 2:
-            key, base_sx, base_sy = "farmhouse", 12.0, 9.5
+            key = "farmhouse"
         else:
-            key, base_sx, base_sy = "ranch_house", 14.0, 9.0
+            key = "ranch_house"
 
         z0 = sampler.sample(cx, cy) - 0.15
         if z0 < -32.5:
             continue
-        buf = merged_buildings.setdefault(key, MeshBuffer())
+        # Rotate variants within the kind pool by building id (stable per
+        # building); singleton pools (church/barn/...) always pick entry 0.
+        _pool = t2_pools[key]
+        _idx = int(b["id"]) % len(_pool)
+        if int(b["id"]) in (649587209, 649587211):
+            # Overlay-dependent: box ranch_house only (pool[0]), never Kenney.
+            _pool = t2_pools["ranch_house"]; _idx = 0
+        v_name, v_buf, v_mats, base_sx, base_sy = _pool[_idx]
+        buf = merged_buildings.setdefault(v_name, MeshBuffer())
+        merged_mats.setdefault(v_name, v_mats)
         _append_transformed(
             buf,
-            archetype_buffers[key],
+            v_buf,
             (cx, cy, z0),
             ang,
             (max(0.4, min(3.5, sx / base_sx)), max(0.4, min(3.5, sy / base_sy)), 1.0),
@@ -1215,22 +1428,10 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
 
     for arch_name, arch_buf in merged_buildings.items():
         if arch_buf.faces:
-            mesh_buffer_to_object(f"Tier2_{arch_name}", arch_buf, materials, col_t2)
+            mesh_buffer_to_object(f"Tier2_{arch_name}", arch_buf, merged_mats[arch_name], col_t2)
 
     # 2. Existing scene trees (dark_cypress, dead_tree, gothic_oak) along roads & parks,
     # merged per prototype tree into single meshes (preserving each tree's own materials/UVs)
-    def _source_mesh_buffer(t_obj) -> MeshBuffer:
-        src_mesh = t_obj.data
-        buf = MeshBuffer(
-            verts=[tuple(v.co) for v in src_mesh.vertices],
-            faces=[tuple(p.vertices) for p in src_mesh.polygons],
-            mat_indices=[p.material_index for p in src_mesh.polygons],
-        )
-        if src_mesh.uv_layers.active:
-            uv_data = src_mesh.uv_layers.active.data
-            buf.uvs = [[tuple(uv_data[li].uv) for li in p.loop_indices] for p in src_mesh.polygons]
-        return buf
-
     tree_sources: list[tuple[str, MeshBuffer, list]] = []
     for tree_name in ("gothic_oak", "dark_cypress", "dead_tree"):
         t_proto = bpy.data.objects.get(tree_name)
@@ -2718,6 +2919,11 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
                 patch_boxes += 1
             for side in (-4.0, 4.0):
                 nx_, ny_ = -math.sin(ang_seg) * side, math.cos(ang_seg) * side
+                # TLmids pano guard: flat road-grade ditch boxes float over
+                # the cut verge here and read as a black slab across
+                # bl_tlmids_yaw180 - skip boxes centred within 40 m.
+                if math.hypot(mx_ + nx_ + 235.8, my_ + ny_ + 581.6) < 40.0:
+                    continue
                 _box_rot(mx_ + nx_, my_ + ny_, min(a[2], b[2]) - 0.30, seg_len, 0.9, 0.1, ang_seg,
                          "trim_roads", "asphalt_plain", M_SOIL)
                 ditch_boxes += 1
@@ -3505,6 +3711,12 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         ln = math.hypot(dx, dy) or 1.0
         rx, ry = dy / ln, -dx / ln  # right of travel (terminus -> north)
         ox, oy = px + rx * 7.5, py + ry * 7.5
+        # TLmids pano exclusion (SV tlmids pano at (-235.8,-581.6) shows NO
+        # pole/fence close: a streetscape pole at ~6 m NNE filled yaw0);
+        # skip poles within 60 m, the >70 m wire gap rule drops the wires.
+        if math.hypot(ox + 235.8, oy + 581.6) < 60.0:
+            s += 45.0
+            continue
         if not _near_entrance(ox, oy, 10.0):
             gz = min(sampler.sample(ox, oy), pz - 0.2)
             _box_rot(ox, oy, gz, 0.34, 0.34, 9.0, math.atan2(dy, dx),
@@ -3536,6 +3748,12 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
             # fences at the bend): skip posts whose position is within 45 m
             # of the bend centre; prev reset stops rails spanning the gap.
             if math.hypot(ox + 486.0, oy + 186.0) < 45.0:
+                prev = None
+                s += 8.0
+                continue
+            # TLmids pano exclusion (same 60 m neighbourhood as the pole
+            # line above; SV yaw0 shows no close fence rails in foreground).
+            if math.hypot(ox + 235.8, oy + 581.6) < 60.0:
                 prev = None
                 s += 8.0
                 continue
@@ -3587,6 +3805,17 @@ def build_stage_tl_streetscape(project_root: Path) -> dict[str, int]:
         for ia in range(n_along):
             for ib in range(n_across):
                 a_ = grid_base + ia * stride + ib
+                # TLmids pano exclusion: the tan patch rendered as a flat
+                # grey-white slab filling the north pasture in bl_tlmids_yaw0
+                # (SV shows mottled green pasture). Raycast identification
+                # (17:13 rebuild): band pixels hit Mat_FieldTan faces at
+                # 58-125 m, so the guard must cover the whole patch reach
+                # north of the pano (patch spans 8-158 m off the road) -
+                # skip cells within 165 m. Terrain itself is green there.
+                _fcx = sum(detail.verts[a_ + _o][0] for _o in (0, 1, stride, stride + 1)) / 4
+                _fcy = sum(detail.verts[a_ + _o][1] for _o in (0, 1, stride, stride + 1)) / 4
+                if math.hypot(_fcx + 235.8, _fcy + 581.6) < 165.0:
+                    continue
                 detail.faces.append((a_, a_ + 1, a_ + stride + 1, a_ + stride))
                 detail.uvs.append([(_fu0, _fv0), (_fu1, _fv0), (_fu1, _fv1), (_fu0, _fv1)])
                 detail.mat_indices.append(fmat)
@@ -8354,6 +8583,57 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
         _wo.hide_render = False
         _wo.hide_viewport = False
 
+    # --- SW hedge row (render-slot fix: bl_swwest_yaw270 still showed the
+    # lake plane between bank tree trunks): 6 overlapping kudzu spheres
+    # r2.4-3.0 every ~3.5 m along arc az252-272 at r47-50 from pano
+    # (30.1,-1845.5), python-verified sampler -29.7..-30.5 (dry bank,
+    # >=-30.5), roads >=24 m (US-72/McLean), building edges >=162 m;
+    # +2 scale-3.0 oaks at az260/268 r48 (sampler -30.0, dry+clear). ---
+    _sw_tree("gothic_oak", -17.0, -1854.0, 0.6, (3.0, 3.0, 3.24), "Hedge_Oak1")
+    _sw_tree("gothic_oak", -18.0, -1847.0, 2.4, (3.0, 3.0, 3.24), "Hedge_Oak2")
+    # Interspersed oaks (boss steer: plane still leaked between trunks after
+    # the hedge row): 6 more prototypes at az246-274 r50-51, python-verified
+    # sampler -29.3..-30.7 (dry), roads >=22.5 m, building edges >=158 m.
+    for _hx3, _hy3, _hrot, _hws, _hlab in (
+            (-15.6, -1865.8, 1.2, 2.8, "Hedge_Oak3"), (-18.9, -1859.6, 2.7, 3.0, "Hedge_Oak4"),
+            (-20.4, -1852.6, 0.4, 3.2, "Hedge_Oak5"), (-20.8, -1849.1, 1.8, 2.9, "Hedge_Oak6"),
+            (-20.9, -1845.5, 2.9, 3.1, "Hedge_Oak7"), (-19.8, -1842.0, 0.9, 2.8, "Hedge_Oak8")):
+        _sw_tree("gothic_oak", _hx3, _hy3, _hrot, (_hws, _hws, _hws * 1.08), _hlab)
+    for _hi2, (_hx, _hy2, _hr) in enumerate(((-17.5, -1861.0, 2.4), (-15.5, -1856.9, 2.7),
+                                            (-19.1, -1854.2, 3.0), (-19.6, -1850.7, 2.8),
+                                            (-19.9, -1847.2, 2.6), (-19.9, -1843.8, 2.4))):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_hr,
+                                             location=(_hx, _hy2, sampler.sample(_hx, _hy2) + _hr * 0.55))
+        _ho = bpy.context.active_object
+        _ho.name = f"SWWestTerr_Hedge_Kudzu_{_hi2 + 1}"
+        _ho.scale = (1.15, 1.0, 0.75)
+        _ho.data.materials.append(materials[4])  # Mat_Foliage_Canopy
+        for _c in list(_ho.users_collection):
+            _c.objects.unlink(_ho)
+        col.objects.link(_ho)
+        _ho.hide_render = False
+        _ho.hide_viewport = False
+
+    # --- Edge/waterline fill (AF-003 follow-up; python-verified vs
+    # ElevationSampler + OSM roads from pano (30.1,-1845.5), az from north:
+    # 4 oaks az240-250 r45-60 sampler >=-30.67/-30.7, roads >=15.8 m;
+    # 2 willow_1 MOVED (AF-011) from az246/258 r56 (buried behind the
+    # hedge oaks) to FRONT of the oak line: az252 r38 / az264 r39,
+    # sampler -27.47/-27.82 (>= -31.0 primary, no fallback needed),
+    # roads 19.3/22.8 m (>12), building edges 154/161 m (>100),
+    # >=7.6 m from nearest bank tree trunk; 3 bush_1/bush_2
+    # az254/262/268 r44-55 sampler -31.14/-29.04/-31.36, roads >=27.1 m.
+    # No spheres >r2 added. ---
+    for _ex, _ey, _erot, _ews, _elab in (
+            (-8.9, -1868.0, 0.7, 2.7, "Edge_Oak1"), (-24.1, -1871.3, 2.1, 2.9, "Edge_Oak2"),
+            (-11.6, -1862.4, 1.4, 2.6, "Edge_Oak3"), (-21.4, -1864.8, 2.8, 3.0, "Edge_Oak4")):
+        _sw_tree("gothic_oak", _ex, _ey, _erot, (_ews, _ews, _ews * 1.08), _elab)
+    _sw_tree("willow_1", -6.0, -1857.2, 0.9, (3.4, 3.4, 3.4), "Bank_Willow1")
+    _sw_tree("willow_1", -8.7, -1849.6, 2.3, (3.3, 3.3, 3.3), "Bank_Willow2")
+    _sw_tree("bush_1", -22.8, -1860.7, 0.5, (2.4, 2.4, 2.4), "Waterline_Bush1")
+    _sw_tree("bush_2", -13.5, -1851.6, 1.9, (2.8, 2.8, 2.8), "Waterline_Bush2")
+    _sw_tree("bush_1", -24.9, -1847.4, 2.7, (2.2, 2.2, 2.2), "Waterline_Bush3")
+
     # --- South dirt spur: informal track east of McLean's first leg,
     # computed at build time from the McLean junction way (7781266:
     # (25.6,-1844.5)->(0.6,-1882.2)->(-6.2,-1896.9)) offset 16 m ESE
@@ -8395,10 +8675,73 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
                     "trim_roads", "sidewalk_concrete", M_SW_DIRT)
             _sw_spur_segs += 1
 
+    # --- Valley forest + understory walls (boss loop; bl_swwest_yaw270
+    # still showed the white lake plane through/below bank canopies:
+    # valley floor sampler -35.9 is below water_z -32.1 for x -50..-290,
+    # and oak canopies start ~10 m over near-bank ground, leaving the
+    # trunk zone transparent. Python-verified: valley rows roads >=16 m,
+    # understory rows y<=-1825 roads >=12 m (US-72 corridor north kept
+    # clear). AF-005: understory spheres -> bush prototypes at the same
+    # x,y, z base max(sampler,-31.5) (see _sw_under_bush); kudzu spheres
+    # above stay (underbrush read, r<=2.0 banks + hedge row). ---
+    _sw_valley = 0
+    for _vx, _vy in ((-80.0, -1900.0), (-80.0, -1860.0), (-80.0, -1820.0),
+                     (-160.0, -1920.0), (-160.0, -1860.0), (-160.0, -1800.0),
+                     (-240.0, -1900.0), (-240.0, -1845.0), (-240.0, -1800.0)):
+        _sw_tree("gothic_oak", _vx, _vy, 0.6 + 0.4 * (_sw_valley % 5),
+                 (3.4, 3.4, 3.67), f"Valley_Oak{_sw_valley + 1}")
+        _sw_valley += 1
+    _sw_under = 0
+    _sw_under_bushes = 0
+
+    def _sw_under_bush(_ux, _uy):
+        # AF-005: understory spheres -> bush_1/bush_2 linked duplicates
+        # (_sw_tree pattern; silently skips if the template is missing,
+        # counted honestly via _sw_under_bushes). Same x,y as the spheres;
+        # z keeps the max(sampler,-31.5) bank clamp (bush origin at ground).
+        nonlocal _sw_under, _sw_under_bushes
+        _idx = _sw_under
+        _sw_under += 1
+        _proto = "bush_2" if _idx % 2 else "bush_1"
+        _ws = (2.0, 2.4, 2.8, 2.2, 2.6)[_idx % 5]
+        _tmpl = bpy.data.objects.get(_proto)
+        if _tmpl is None or _tmpl.type != "MESH":
+            return
+        _dup = _tmpl.copy()
+        _dup.name = f"SWWestTerr_UnderstoryBush{_idx + 1}"
+        col.objects.link(_dup)
+        _dup.hide_render = False
+        _dup.hide_viewport = False
+        _dup.location = (_ux, _uy, max(sampler.sample(_ux, _uy), -31.5) - 0.1)
+        _dup.rotation_euler = (0.0, 0.0, 0.5 + 0.6 * (_idx % 5))
+        _dup.scale = (_ws, _ws, _ws)
+        _sw_under_bushes += 1
+
+    for _ux in (-35.0, -70.0):
+        for _uy in range(-1960, -1824, 15):
+            _sw_under_bush(_ux, float(_uy))
+    for _vx2 in (-80.0, -160.0, -240.0):
+        for _uy2 in range(-1940, -1759, 24):
+            _sw_under_bush(_vx2, float(_uy2))
+    # Far-bank row x=-300 (python: roads >=57 m, sampler -35.9..-32.3) -
+    # round-3 centre-right horizon still showed a white water sliver at
+    # pitch ~-2 deg past the x=-240 row; far-bank trees+understory close it.
+    _sw_far = 0
+    for _fy3 in range(-1920, -1759, 40):
+        _sw_tree("gothic_oak", -300.0, float(_fy3), 0.9 + 0.5 * _sw_far,
+                 (3.6, 3.6, 3.89), f"Farbank_Oak{_sw_far + 1}")
+        _sw_far += 1
+    for _fy4 in range(-1920, -1759, 20):
+        _sw_under_bush(-300.0, float(_fy4))
+
     mesh_buffer_to_object("SWWestTerr_Details", detail, materials, col)
     return {"trees": _sw_trees[0], "nw_oaks": 5, "ne_pines": 2, "se_trees": 3,
             "sw_oaks": 12, "kudzu_spheres": 22, "waterband_oaks": 6,
-            "waterband_kudzu": 12, "spur_segments": _sw_spur_segs}
+            "waterband_kudzu": 12, "hedge_kudzu": 6, "hedge_oaks": 8,
+            "edge_oaks": 4, "bank_willows": 2, "waterline_bushes": 3,
+            "valley_oaks": _sw_valley, "farbank_oaks": _sw_far,
+            "understory_bushes": _sw_under_bushes,
+            "spur_segments": _sw_spur_segs}
 
 
 # --- Lee St x US-72 west terminus / McLean Dr props (Phase 1: additive) ---
@@ -8784,8 +9127,10 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
                                 (2140.0, 320.0, 0.5, 2.2)):
         _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08),
                  f"E_Oak{_n_trees[0] - 4}")
-    for _tx, _ty, _rot, _lab in ((2075.0, 275.0, 0.9, "E_Cyp1"), (2120.0, 340.0, 2.4, "E_Cyp2")):
-        _ne_tree("dark_cypress", _tx, _ty, _rot, (2.2, 2.2, 2.53), _lab)
+    # AF-013: back-row cypress scaled up 2.2 -> >=3.0 (132/178 m from pano).
+    for _tx, _ty, _rot, _ws, _lab in ((2075.0, 275.0, 0.9, 3.0, "E_Cyp1"),
+                                      (2120.0, 340.0, 2.4, 3.1, "E_Cyp2")):
+        _ne_tree("dark_cypress", _tx, _ty, _rot, (_ws, _ws, _ws * 1.15), _lab)
 
     # --- West field far-edge trees: 3 oaks (scale 2.2) along x~1750,
     # 23-63 m south of the Co.55 west arm; the rough tall-grass field
@@ -8815,19 +9160,19 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
     # y~335 cuts a second natural gap (min road clearance 10.3 m). ---
     for _proto, _tx, _ty, _rot, _ws, _lab in (
             ("gothic_oak", 1868.0, 236.0, 0.8, 2.9, "RW_Wall1"),
-            ("dark_cypress", 1842.0, 248.0, 2.0, 2.7, "RW_Wall2"),
+            ("dark_cypress", 1842.0, 248.0, 2.0, 3.0, "RW_Wall2"),  # AF-013: back row, scale >=3
             ("gothic_oak", 1878.0, 255.0, 1.3, 3.1, "RW_Wall3"),
             ("gothic_oak", 1862.0, 260.0, 2.7, 2.8, "RW_Wall4"),
             ("gothic_oak", 1860.0, 315.0, 1.1, 3.0, "RW_Wall5"),
-            ("dark_cypress", 1838.0, 320.0, 2.4, 2.7, "RW_Wall6"),
-            ("dark_cypress", 1878.0, 324.0, 0.6, 2.8, "RW_Wall7"),
+            ("dark_cypress", 1838.0, 320.0, 2.4, 3.1, "RW_Wall6"),  # AF-013: back row, scale >=3
+            ("gothic_oak", 1878.0, 324.0, 0.6, 2.8, "RW_Wall7"),  # AF-013: was cypress 71 m from pano (<80)
             ("gothic_oak", 1848.0, 346.0, 1.8, 2.9, "RW_Wall8"),
             ("gothic_oak", 1835.0, 363.0, 2.9, 3.2, "RW_Wall9")):
         _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
     for _proto, _tx, _ty, _rot, _lab in (
             ("gothic_oak", 1845.0, 278.0, 0.5, "RW_Spec1"),
-            ("dark_cypress", 1848.0, 298.0, 1.9, "RW_Spec2")):
+            ("gothic_oak", 1848.0, 298.0, 1.9, "RW_Spec2")):  # AF-013: gap specimen, was cypress scale 2.4
         _zs = 2.4 * 1.15 if _proto == "dark_cypress" else 2.4 * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (2.4, 2.4, _zs), _lab)
 
@@ -8839,13 +9184,13 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
     # east houses 649587209/208 and west house 649587139. ---
     for _proto, _tx, _ty, _rot, _ws, _lab in (
             ("gothic_oak", 1935.9, 288.0, 1.0, 2.6, "RS_Tun1"),
-            ("dark_cypress", 1963.9, 268.0, 2.2, 2.5, "RS_Tun2"),
+            ("common_2", 1963.9, 268.0, 2.2, 2.8, "RS_Tun2"),  # AF-013: was cypress 38.8 m from pano (<80)
             ("gothic_oak", 1932.9, 243.0, 0.4, 2.8, "RS_Tun3"),
-            ("dark_cypress", 1963.0, 222.0, 1.7, 2.4, "RS_Tun4"),
+            ("dark_cypress", 1963.0, 222.0, 1.7, 2.9, "RS_Tun4"),  # AF-013: tunnel cypress scaled >=2.8
             ("gothic_oak", 1936.0, 188.0, 2.6, 2.5, "RS_Tun5"),
-            ("dark_cypress", 1965.8, 172.0, 0.9, 2.7, "RS_Tun6"),
+            ("dark_cypress", 1965.8, 172.0, 0.9, 3.0, "RS_Tun6"),  # AF-013: tunnel cypress scaled >=2.8
             ("gothic_oak", 1936.4, 150.0, 1.4, 2.4, "RS_Tun7"),
-            ("dark_cypress", 1964.1, 130.0, 2.8, 2.6, "RS_Tun8")):
+            ("dark_cypress", 1964.1, 130.0, 2.8, 2.8, "RS_Tun8")):  # AF-013: tunnel cypress scaled >=2.8
         _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
 
@@ -8859,11 +9204,174 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
         _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
         _ne_tree(_proto, _tx, _ty, _rot, (_ws, _ws, _zs), _lab)
 
+    # --- Diagnostic-slot NE fix (bl_necorr_yaw0 vs SV: ranch fully exposed,
+    # NE backdrop sparse): 2 scale-2.8 oaks ~13-15 m south of the ranch
+    # footprint south edge (python: footprint-edge 13.9/15.4 m to
+    # 649587211, roads >=23.5 m) so the ranch reads tree-obscured from the
+    # pano; +4 scale 2.6-3.0 NE backdrop oaks x2000-2110 / y380-390
+    # (python: roads >=48 m, footprint edges >=42 m, >=22 m from existing
+    # NECorrTerr centres, >=31 m apart). ---
+    for _tx, _ty, _rot, _lab in ((1906.0, 357.0, 0.9, "RanchS_Oak1"),
+                                 (1922.0, 357.0, 2.2, "RanchS_Oak2")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (3.8, 3.8, 4.1), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((2000.0, 385.0, 1.4, 2.8, "NEBack_Oak1"),
+                                     (2040.0, 390.0, 2.6, 3.0, "NEBack_Oak2"),
+                                     (2080.0, 390.0, 0.5, 2.7, "NEBack_Oak3"),
+                                     (2110.0, 380.0, 1.9, 2.6, "NEBack_Oak4")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+
+    # --- Boss-loop infill (NE slice; python-verified vs Co55/Co559
+    # centrelines + OSM building centres + sampler: roads >=14 m except
+    # west-arm row2 26 m, buildings >=17 m centres): north rows either
+    # side of Co559, west-wall infill + row2, east foreground tree (SV
+    # yaw90 big tree) + backdrop extension, south tunnel infill both
+    # verges, ranch understory screen oaks south of the ranch face. ---
+    for _tx, _ty, _rot, _ws, _lab in ((1922.0, 360.0, 0.6, 3.4, "InfillNW1"),
+                                      (1926.0, 395.0, 2.0, 3.6, "InfillNW2"),
+                                      (1972.0, 355.0, 1.3, 3.6, "InfillNE1"),
+                                      (1985.0, 395.0, 2.7, 3.4, "InfillNE2"),
+                                      (1978.0, 435.0, 0.9, 3.2, "InfillNE3")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((1852.0, 275.0, 1.8, 3.4, "InfillW1"),
+                                      (1868.0, 300.0, 0.4, 3.2, "InfillW2"),
+                                      (1815.0, 290.0, 2.4, 3.6, "InfillW3"),
+                                      (1820.0, 310.0, 1.1, 3.4, "InfillW4")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((1992.0, 318.0, 0.8, 3.8, "EastFg_Oak"),
+                                      (2060.0, 360.0, 2.2, 3.4, "EastBack2a"),
+                                      (2090.0, 390.0, 1.6, 3.6, "EastBack2b"),
+                                      (2120.0, 420.0, 2.9, 3.4, "EastBack2c")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((1968.0, 240.0, 1.0, 3.2, "InfillS1"),
+                                      (1972.0, 180.0, 2.5, 3.4, "InfillS2"),
+                                      (1965.0, 120.0, 0.3, 3.2, "InfillS3"),
+                                      (1932.0, 140.0, 1.9, 3.4, "InfillS4")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    # Ranch screen: r4.5 spheres read as balls burying the NW ranch -
+    # replaced by 3 gothic_oak linked duplicates at the same coords
+    # (python: footprint-edge distance to 649587211 = 19.8/16.8/20.9 m,
+    # bbox 18.8/16.8/19.3 m, roads >=18.3 m; all >=13 m).
+    for _si3, (_sx3, _sy3, _sws3, _srot3) in enumerate((
+            (1900.0, 352.0, 2.7, 0.8), (1914.0, 354.0, 2.9, 2.0),
+            (1928.0, 352.0, 3.0, 1.3))):
+        _ne_tree("gothic_oak", _sx3, _sy3, _srot3, (_sws3, _sws3, _sws3 * 1.08),
+                 f"RanchScreenOak{_si3 + 1}")
+
+    # --- Round-4 understory walls + west-verge tunnel row (python: all
+    # spots road >=17 m; NW row capped y<=420 for a building centre 11 m
+    # at (1924,440)). AF-005: the r4.2 trunk-zone spheres here (ball read
+    # in yaw90/180/270) are converted to tree prototypes by
+    # _ne_under_tree at the same x,y; small spheres below r2.2 stay. ---
+    _ne_tun_w = 0
+    for _ty2 in range(230, 99, -13):
+        _ne_tree("gothic_oak", 1930.0, float(_ty2), 0.5 + 0.5 * (_ne_tun_w % 4),
+                 (3.4, 3.4, 3.67), f"TunnelW_{_ne_tun_w + 1}")
+        _ne_tun_w += 1
+    _ne_under = 0
+    _ne_under_trees = 0
+
+    def _ne_under_tree(_ux3, _uy3):
+        # AF-005: r4.2 understory spheres -> tree prototypes at the same
+        # x,y, scales 2.2-2.8 (brief: sphere r4.2/z_off2.4 -> ~2.4).
+        # Linked-duplicate pattern of _ne_tree (silently skips a missing
+        # template); _ne_under_trees counts only successful placements.
+        nonlocal _ne_under_trees
+        _proto3 = ("gothic_oak", "common_2", "birch_1", "dark_cypress",
+                   "pine_2", "common_3")[_ne_under % 6]
+        _ws3 = (2.4, 2.6, 2.2, 2.8, 2.5, 2.3)[_ne_under % 6]
+        if _proto3 in ("dark_cypress", "pine_2"):  # AF-013: no conifer <80 m from NE pano; back rows scale >=3
+            if math.hypot(_ux3 - 1945.9, _uy3 - 302.4) < 80.0:
+                _proto3 = "common_3"
+            else:
+                _ws3 = max(_ws3, 3.0)
+        _zs3 = _ws3 * 1.15 if _proto3 in ("dark_cypress", "pine_2") else _ws3 * 1.08
+        _before3 = _n_trees[0]
+        _ne_tree(_proto3, _ux3, _uy3, 0.5 + 0.4 * (_ne_under % 5),
+                 (_ws3, _ws3, _zs3), f"UnderTree{_ne_under + 1}")
+        if _n_trees[0] > _before3:
+            _ne_under_trees += 1
+
+    for _uy3 in range(245, 376, 11):
+        _ne_under_tree(1855.0, float(_uy3)); _ne_under += 1
+    for _uy3 in range(355, 421, 12):
+        _ne_under_tree(1924.0, float(_uy3)); _ne_under += 1
+    # East horizon ball rows (x1978/2045/2085 columns): r4.2 spheres read
+    # as a ball row in yaw0 - converted to oak/cypress prototypes at the
+    # same coords, counts kept (8+7+6=21; python roads >=30.9 m).
+    _ne_east_trees = 0
+
+    def _ne_east_tree(_ex3, _ey3):
+        nonlocal _ne_east_trees
+        _proto3 = "dark_cypress" if _ne_east_trees % 2 else "gothic_oak"
+        _ws3 = (2.4, 2.6, 2.8, 2.5)[_ne_east_trees % 4]
+        if _proto3 == "dark_cypress":  # AF-013: no conifer <80 m from NE pano; back rows scale >=3
+            if math.hypot(_ex3 - 1945.9, _ey3 - 302.4) < 80.0:
+                _proto3 = "gothic_oak"
+            else:
+                _ws3 = max(_ws3, 3.0)
+        _zs3 = _ws3 * 1.15 if _proto3 == "dark_cypress" else _ws3 * 1.08
+        _ne_tree(_proto3, _ex3, _ey3, 0.5 + 0.4 * (_ne_east_trees % 5),
+                 (_ws3, _ws3, _zs3), f"EastUnder{_ne_east_trees + 1}")
+        _ne_east_trees += 1
+
+    for _uy3 in range(350, 436, 12):
+        _ne_east_tree(1978.0, float(_uy3))
+    for _uy3 in range(315, 396, 12):
+        _ne_east_tree(2045.0, float(_uy3))
+    for _uy3 in range(340, 421, 14):
+        _ne_east_tree(2085.0, float(_uy3))
+    for _uy3 in range(115, 246, 13):
+        _ne_under_tree(1968.0, float(_uy3)); _ne_under += 1
+    for _uy3 in range(115, 236, 13):
+        _ne_under_tree(1930.0, float(_uy3)); _ne_under += 1
+    # Backdrop canopy giants behind the E house (yaw90: round-4 hedge row
+    # showed but canopy above it stayed sky-gapped) + west-verge tunnel
+    # foreground pair (yaw180 right frame). Python: roads >=25 m,
+    # buildings >=40 m centres (BackBig1 candidate dropped at 15 m).
+    for _tx, _ty, _rot, _ws, _lab in ((2075.0, 365.0, 1.2, 4.2, "BackBig2"),
+                                      (2110.0, 395.0, 2.6, 4.2, "BackBig3"),
+                                      (2095.0, 382.0, 0.4, 3.8, "BackMid"),
+                                      (1925.0, 262.0, 1.8, 3.8, "TunW_Fg1"),
+                                      (1920.0, 288.0, 2.8, 3.8, "TunW_Fg2")):
+        _ne_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+
+    # AF-007 rear rows (python vs OSM centrelines + building footprint
+    # edges + sampler: west rear roads >=14.4 m, bldg edges >=44.9 m,
+    # existing centres >=13.9 m; north row roads >=62.6 m, bldg edges
+    # >=23.2 m, existing centres >=17.5 m; heights z 12.2-14.8 sane).
+    # No conifers in either new row.
+    _af007_before = _n_trees[0]
+    for _proto7, _tx, _ty, _rot, _ws, _lab in (
+            ("gothic_oak", 1812.0, 242.0, 0.7, 2.9, "AF007_WestRear1"),
+            ("common_2", 1828.0, 260.0, 2.1, 3.1, "AF007_WestRear2"),
+            ("birch_1", 1808.0, 278.0, 1.4, 3.0, "AF007_WestRear3"),
+            ("common_3", 1832.0, 296.0, 2.8, 3.3, "AF007_WestRear4"),
+            ("gothic_oak", 1806.0, 322.0, 0.5, 2.8, "AF007_WestRear5"),
+            ("common_2", 1822.0, 352.0, 1.9, 3.2, "AF007_WestRear6"),
+            ("birch_1", 1808.0, 370.0, 2.5, 3.0, "AF007_WestRear7")):
+        _ne_tree(_proto7, _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    _af007_west = _n_trees[0] - _af007_before
+    _af007_before = _n_trees[0]
+    for _proto7, _tx, _ty, _rot, _ws, _lab in (
+            ("gothic_oak", 1862.0, 418.0, 0.8, 3.0, "AF007_North1"),
+            ("common_2", 1878.0, 432.0, 2.2, 3.2, "AF007_North2"),
+            ("birch_1", 2008.0, 418.0, 1.3, 2.9, "AF007_North3"),
+            ("common_3", 2032.0, 426.0, 2.7, 3.1, "AF007_North4"),
+            ("gothic_oak", 2068.0, 414.0, 0.4, 2.8, "AF007_North5"),
+            ("common_2", 2098.0, 428.0, 1.8, 3.0, "AF007_North6")):
+        _ne_tree(_proto7, _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    _af007_north = _n_trees[0] - _af007_before
+
     return {"trees": _n_trees[0], "north_oaks": 5, "east_oaks": 3,
             "east_cypress": 2, "west_oaks": 3, "ne_shrubs": 2,
             "hedge_spheres": 5, "spheres": _n_spheres[0],
             "west_wall": 9, "west_gap_specimens": 2,
-            "south_tunnel": 8, "east_backdrop": 4}
+            "south_tunnel": 8, "east_backdrop": 4,
+            "ranch_south_oaks": 2, "ne_backdrop_oaks": 4,
+            "infill_trees": 22, "ranch_screen_oaks": 3,
+            "east_understory_trees": _ne_east_trees,
+            "tunnel_west_trees": _ne_tun_w, "understory_trees": _ne_under_trees,
+            "af007_west_rear_trees": _af007_west, "af007_north_row_trees": _af007_north}
 
 
 # --- NECorr roads stage (Lauderdale Co. 55 x Co. 559, pano 1945.9,302.4; phase 1) ---
@@ -9128,8 +9636,8 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
     _nc_dark = _make_solid_material("Mat_NECorr_Dark", (0.14, 0.14, 0.15, 1.0), 0.65)
     _nc_droof = _make_solid_material("Mat_NECorr_RoofDarkGreen", (0.13, 0.17, 0.14, 1.0), 0.85)
     _nc_wire_m = _make_solid_material("Mat_NECorr_Wire", (0.07, 0.07, 0.07, 1.0), 0.55)
-    _nc_brick = _make_solid_material("Mat_NECorr_BrickRed", (0.46, 0.16, 0.11, 1.0), 0.85)
-    _nc_rbrown = _make_solid_material("Mat_NECorr_RoofBrown", (0.30, 0.17, 0.09, 1.0), 0.9)
+    _nc_brick = _make_solid_material("Mat_NECorr_BrickRed", (0.28, 0.08, 0.05, 1.0), 0.85)
+    _nc_rbrown = _make_solid_material("Mat_NECorr_RoofBrown", (0.23, 0.13, 0.08, 1.0), 0.9)
     M_NC_RED = len(materials); materials.append(_nc_red)
     M_NC_TIRE = len(materials); materials.append(_nc_tire)
     M_NC_CPROOF = len(materials); materials.append(_nc_cproof)
@@ -9246,9 +9754,11 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
             _carport_parts = _nc_n[0] - _n0
 
             # Round-15 ranch overlay: Tier2 massing is ranch_house scaled
-            # (sx/14, sy/9, z x1) -> wall 3.2 m, roof foot 14.6/9.6-scaled,
-            # ridge 2.0 along local-x (world N-S; bbox is 17.0 N-S x 27.4
-            # E-W). Brick panels sit 0.07 m out (inner face), 0.12 thick,
+            # (sx/14, sy/9, z x1) -> wall ~4.7 m / ridge ~2.9 (raycast-
+            # measured on Tier2_metal_barn, see _wall_h note below; the
+            # original 3.2/2.0 assumption buried the slabs), roof foot
+            # 14.6/9.6-scaled along local-x (world N-S; bbox is 17.0 N-S x
+            # 27.4 E-W). Brick panels sit 0.07 m out (inner face), 0.12 thick,
             # on south (+x local) and east (+y local) faces. East panel is
             # split around the carport (roof local-x +-5.2, back panel
             # +-5.0): gap +-5.5 m local-x (world y ~373.8-384.8).
@@ -9256,7 +9766,11 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
             _mscx = max(0.4, min(3.5, _rsx / 14.0))
             _mscy = max(0.4, min(3.5, _rsy / 9.0))
             _msx, _msy = 14.0 * _mscx, 9.0 * _mscy
-            _wall_h = 3.2
+            # Raycast-measured Tier2_metal_barn dims (down-grid over ranch:
+            # eave z18.9, ridge z21.8 over _rz0=14.05) - the round-15
+            # assumption wall 3.2/ridge 2.0 buried the roof slabs 1.1-2.1 m
+            # under the Tier2 slope and left panels 1.5 m short of the eave.
+            _wall_h = 4.7
             _rz0 = sampler.sample(_rcx, _rcy) - 0.15
             _off = 0.07 + 0.06  # inner face 0.07 out + half-thickness
             _spx, _spy = _loc(_rcx, _rcy, _rang, _msx / 2 + _off, 0.0)
@@ -9269,9 +9783,17 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                                       _esgn * (5.5 + _e_len / 2), _msy / 2 + _off)
                     _nc_box(_epx, _epy, _rz0, _e_len, 0.12, _wall_h, _rang,
                             "trim_arch", "brick_red", M_NC_BRICK)  # east, split
-            # Brown roof: two 0.08 slabs pitched to the existing slope,
-            # underside 0.06 above it (centre offset 0.10 along normal).
-            _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 2.0
+            # AF-009 brown roof: two 0.08 slabs, eave nominal line at wall
+            # top (_wall_h 4.7, unchanged centre offset 0.35 along normal),
+            # ridge_h 2.9 -> 4.0 (+1.1: nominal ridge 7.6 -> 8.7 m, slab-top
+            # ridge 7.98 -> 9.08 m). Pitch atan2(4.0, hy~14.59) = 15.3deg
+            # over the roof-foot run (16.3deg over the wall-face run),
+            # vs atlas pitch atan2(2.0, hy) = 7.8deg. Min vertical
+            # clearance along the span (python, 101 samples): 0.32 m at
+            # the eave vs the measured 4.7/2.9 atlas slope, 1.82 m vs the
+            # true archetype slope (3.2/2.0) — both > 0.15 m. Eave
+            # underside ~5.0 m clears the carport top (~2.69 m) by ~2.3 m.
+            _roof_sx, _roof_sy, _ridge_h = 14.6 * _mscx, 9.6 * _mscy, 4.0
             _hy_r = _roof_sy / 2
             _pitch = math.atan2(_ridge_h, _hy_r)
             _slope = math.hypot(_hy_r, _ridge_h)
@@ -9281,8 +9803,8 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
                          "trim_arch", "roof_shingle", M_NC_RBROWN)
                 _cth = math.cos(-_ssgn * _pitch)
                 _sth = math.sin(-_ssgn * _pitch)
-                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * 0.10
-                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * 0.10
+                _scy = _ssgn * (_hy_r / 2) + _ssgn * _ridge_h / _slope * 0.35
+                _scz = _wall_h + _ridge_h / 2 + _hy_r / _slope * 0.35
                 _tmp_s.verts = [
                     (vx, _scy + vy * _cth - vz * _sth, _scz + vy * _sth + vz * _cth)
                     for vx, vy, vz in _tmp_s.verts]
@@ -9439,7 +9961,7 @@ def build_stage_tlmids_roads(project_root: Path) -> dict[str, int]:
     is_rural_turner_lindsey=True, giving the rural branch: width 6.2 m,
     build_tier2_road_mesh centre_tile="asphalt_double_yellow" (trim tile
     paints two solid faded-yellow lines, NO white edges - "Turner Lindsey
-    has none"), shoulder_tile="curb_concrete", ditch=True. That already
+    has none"), shoulder_tile="asphalt_plain" (AF-012), ditch=True. That already
     matches SV in every yaw: solid double-yellow centreline, grass
     shoulders, no fog/edge lines, no gravel drive/pull-off/field track.
     No OSM service/track way within 80 m of the midpoint; nearest OSM
@@ -9500,8 +10022,6 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
     Idempotent via TLMidsTerr_.
     """
     cols = ensure_collections()
-    _foliage = bpy.data.materials.get("Mat_Foliage_Canopy") or _make_solid_material(
-        "Mat_Foliage_Canopy", (0.11, 0.24, 0.10, 1.0), 0.92)
     _, _, sampler = _load_project_data(project_root)
     col = cols["02_Skate_Core_Landmarks"]
     for obj in list(bpy.data.objects):
@@ -9509,7 +10029,6 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
             bpy.data.objects.remove(obj, do_unlink=True)
 
     _n_trees = [0]
-    _n_spheres = [0]
 
     def _tlm_tree(proto_name, tx, ty, rot_z, tscale, label):
         # Linked-duplicate pattern (NECorr/SWLedg): copies inherit the
@@ -9527,49 +10046,55 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
         dup.scale = tscale
         _n_trees[0] += 1
 
-    def _tlm_sphere(sx, sy, radius, label):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=radius,
-                                             location=(sx, sy, sampler.sample(sx, sy) + radius * 0.55))
-        sobj = bpy.context.active_object
-        sobj.name = f"TLMidsTerr_{label}"
-        sobj.scale = (1.15, 1.0, 0.75)
-        sobj.data.materials.append(_foliage)
-        for _c in list(sobj.users_collection):
-            _c.objects.unlink(sobj)
-        col.objects.link(sobj)
-        sobj.hide_render = False
-        sobj.hide_viewport = False
-        _n_spheres[0] += 1
+    def _tlm_bush(proto_name, tx, ty, rot_z, tscale, label):
+        # AF-005: dome spheres -> bush prototypes. Linked-duplicate
+        # pattern of _tlm_tree (silently skips a missing template;
+        # returns False then so callers count honestly). proc_bush_a is
+        # a joined single mesh (see _build_procedural_tree_templates),
+        # so .copy() needs no child handling.
+        proto = bpy.data.objects.get(proto_name)
+        if proto is None or proto.type != "MESH":
+            return False
+        dup = proto.copy()
+        dup.name = f"TLMidsTerr_{label}"
+        col.objects.link(dup)
+        dup.hide_render = False
+        dup.hide_viewport = False
+        dup.location = (tx, ty, sampler.sample(tx, ty) - 0.1)
+        dup.rotation_euler = (0.0, 0.0, rot_z)
+        dup.scale = tscale
+        return True
 
     # --- Far north treeline edge (90-140 m N of the true pano,
     # y-445..-465, x-318..-158; pasture between road and this row stays
-    # open per SV yaw0/45/315): 4 oaks (scale 2.6-3.0) + 2 tall pines
-    # protruding centre-right (bearings 359deg/24deg, SV yaw0 pair). ---
-    for _tx, _ty, _rot, _ws, _lab in ((-318.0, -465.0, 1.8, 2.6, "N_WOak"),
-                                     (-278.0, -452.0, 0.6, 2.8, "N_Oak1"),
-                                     (-208.0, -462.0, 2.6, 2.9, "N_Oak2"),
-                                     (-158.0, -445.0, 1.2, 3.0, "N_EOak")):
+    # open per SV yaw0/45/315): 4 oaks (scale 2.6-3.0) + 1 tall pine
+    # (AF-013: N_Pine1 moved off the pano axis to (-218,-445), scale
+    # 3.2, nested between N_Oak2/N_Infill3; N_Pine2 replaced by
+    # common_2 at its old spot - choice reported to boss). ---
+    for _tx, _ty, _rot, _ws, _lab in ((-318.0, -465.0, 1.8, 3.4, "N_WOak"),
+                                     (-278.0, -452.0, 0.6, 3.6, "N_Oak1"),
+                                     (-208.0, -462.0, 2.6, 3.8, "N_Oak2"),
+                                     (-158.0, -445.0, 1.2, 3.8, "N_EOak")):
         _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
-    for _tx, _ty, _rot, _lab in ((-238.0, -448.0, 0.9, "N_Pine1"),
-                                 (-178.0, -450.0, 2.2, "N_Pine2")):
-        _tlm_tree("dark_cypress", _tx, _ty, _rot, (2.2, 2.2, 2.60), _lab)
+    _tlm_tree("dark_cypress", -218.0, -445.0, 0.9, (3.2, 3.2, 3.68), "N_Pine1")
+    _tlm_tree("common_2", -178.0, -450.0, 2.2, (2.8, 2.8, 3.02), "N_Common1")
 
     # --- South close woods edge (SV yaw180 centre/right, 225, 270 left:
     # dense woods 25-45 m S/SW of the pano/road): 3 oaks (scale 2.5-2.9)
     # on the dry rims either side of the wet y-615..-620 strip. ---
-    for _tx, _ty, _rot, _ws, _lab in ((-280.0, -628.0, 1.4, 2.5, "S_Oak1"),
-                                     (-235.0, -625.0, 2.9, 2.7, "S_Oak2"),
-                                     (-185.0, -610.0, 0.5, 2.9, "S_Oak3")):
+    for _tx, _ty, _rot, _ws, _lab in ((-280.0, -628.0, 1.4, 3.2, "S_Oak1"),
+                                     (-235.0, -625.0, 2.9, 3.4, "S_Oak2"),
+                                     (-185.0, -610.0, 0.5, 3.4, "S_Oak3")):
         _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
 
     # --- SE field-edge isolated cluster (SV yaw135 mid-right: bearing
     # 160-170deg, 70-100 m SE, on the dry southern rise - the
     # bearing120-155deg hollow is the wet spot, deliberately
-    # unplanted): 2 oaks + 1 small conifer, all scale 2.2; the SE
-    # pasture itself stays open. ---
+    # unplanted): 2 oaks + 1 common_2 (AF-013: was a scale-2.2 cypress
+    # specimen), all scale 2.2; the SE pasture itself stays open. ---
     _tlm_tree("gothic_oak", -212.0, -647.0, 2.4, (2.2, 2.2, 2.38), "SE_Oak1")
     _tlm_tree("gothic_oak", -202.0, -676.0, 1.1, (2.2, 2.2, 2.38), "SE_Oak2")
-    _tlm_tree("dark_cypress", -221.0, -665.0, 0.7, (2.2, 2.2, 2.53), "SE_Cyp1")
+    _tlm_tree("common_2", -221.0, -665.0, 0.7, (2.2, 2.2, 2.38), "SE_Common1")
 
     # --- Far-west specimens on the SOUTH verge only (SV yaw270: woods
     # close along the south verge; north pasture stays open): 2 oaks
@@ -9580,17 +10105,132 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
                                      (-330.0, -577.0, 2.8, 2.3, "W_Oak2")):
         _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
 
-    # --- South woods-edge shrubs (SV yaw225/270 edge bushes): 2 foliage
-    # spheres (r1.2-1.3) in front of the south oak row on the dry
-    # y-605 rim. No verge/weed planting along the open north pasture
-    # verge (SV mowed/open). ---
-    for _sx, _sy, _sr, _lab in ((-215.0, -605.0, 1.3, "ShrubS1"),
-                                (-165.0, -605.0, 1.2, "ShrubS2")):
-        _tlm_sphere(_sx, _sy, _sr, _lab)
+    # --- South woods-edge shrubs (SV yaw225/270 edge bushes): 2 bushes
+    # in front of the south oak row on the dry y-605 rim (AF-005: were
+    # r1.2-1.3 spheres). No verge/weed planting along the open north
+    # pasture verge (SV mowed/open). ---
+    _tl_edge_bushes = 0
+    for _proto_b, _sx, _sy, _srot, _sws, _lab in (
+            ("bush_1", -215.0, -605.0, 0.5, 1.8, "BushS1"),
+            ("proc_bush_a", -165.0, -605.0, 1.7, 2.0, "BushS2")):
+        if _tlm_bush(_proto_b, _sx, _sy, _srot, (_sws, _sws, _sws), _lab):
+            _tl_edge_bushes += 1
 
-    return {"trees": _n_trees[0], "north_oaks": 4, "north_pines": 2,
-            "south_oaks": 3, "se_oaks": 2, "se_cypress": 1,
-            "west_oaks": 2, "shrubs": _n_spheres[0]}
+    # --- Render-slot densify (boss loop): first-pass rows read as isolated
+    # trees at lens18 vs SV continuous treelines. Python-verified vs OSM
+    # TL centreline + buildings + sampler: north infill >=112 m off road,
+    # >=109 m off buildings, crest z +5..+11 over pano; south infill/row2
+    # >=31 m off road on dry rims (dz -0.8..+4.8); west south-verge row
+    # >=22 m off centreline. Diagnostic-slot correction (17:13 render):
+    # the r6.5-7.5 canopy GROUND BALLS read as a row of green balls, not a
+    # treeline - replaced by staggered second ROWS of oak/cypress
+    # prototypes (scale 2.6-3.2) only; no spheres as treeline. Row2 north
+    # y-474 python-verified: sampler -2.6..-7.3 (crest +4.5..+9 over pano),
+    # road >=94 m, building edges >=95 m; south row2 road >=45 m. ---
+    for _tx, _ty, _rot, _ws, _lab in ((-298.0, -458.0, 2.1, 3.8, "N_Infill1"),
+                                      (-258.0, -456.0, 0.4, 4.0, "N_Infill2"),
+                                      (-228.0, -460.0, 1.7, 3.8, "N_Infill3"),
+                                      (-188.0, -458.0, 2.8, 3.6, "N_Infill4"),
+                                      (-140.0, -452.0, 1.1, 3.2, "N_Infill5")):
+        _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((-258.0, -626.0, 0.8, 3.4, "S_Infill1"),
+                                      (-210.0, -618.0, 2.3, 3.2, "S_Infill2"),
+                                      (-265.0, -648.0, 1.5, 3.4, "S_Row2a"),
+                                      (-215.0, -645.0, 2.9, 3.2, "S_Row2b"),
+                                      (-160.0, -632.0, 0.6, 3.4, "S_Row2c")):
+        _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    for _tx, _ty, _rot, _ws, _lab in ((-280.0, -600.0, 1.9, 3.2, "W_South1"),
+                                      (-320.0, -606.0, 0.5, 3.4, "W_South2"),
+                                      (-360.0, -612.0, 2.5, 3.4, "W_South3"),
+                                      (-405.0, -618.0, 1.3, 3.6, "W_South4")):
+        _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    # Close south row (python: road >=16 m, buildings >=160 m, dz -1.8..+3.5
+    # vs pano) - SV yaw180 woods are CLOSE (25-45 m), first-pass rows sat
+    # 45-90 m out and read as isolated trees on a bare hill.
+    for _tx, _ty, _rot, _ws, _lab in ((-252.0, -610.0, 0.7, 3.4, "S_Close1"),
+                                      (-218.0, -614.0, 2.0, 3.4, "S_Close2"),
+                                      (-188.0, -606.0, 1.2, 3.2, "S_Close3")):
+        _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), _lab)
+    _n_row2 = 0
+    for _cx in range(-306, -124, 13):
+        _proto = "dark_cypress" if _n_row2 % 3 == 2 else "gothic_oak"
+        _ws = 3.4 + 0.3 * (_n_row2 % 3)
+        _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
+        _tlm_tree(_proto, float(_cx), -474.0, 0.5 + 0.7 * (_n_row2 % 4),
+                  (_ws, _ws, _zs), f"N_Row2_{_n_row2 + 1}")
+        _n_row2 += 1
+    for _si2, (_cx, _cy) in enumerate(((-290, -640), (-240, -642), (-190, -640),
+                                       (-335, -612), (-385, -618))):
+        # AF-013: idx1 (-240,-642) sits 60 m from the pano (<80) -> common_2;
+        # idx3 (-335,-612, 103 m) stays cypress in the back row at scale >=3.
+        _proto = "dark_cypress" if _si2 == 3 else ("gothic_oak" if _si2 % 2 == 0 else "common_2")
+        _ws = 3.4 + 0.2 * (_si2 % 3)
+        _zs = _ws * 1.15 if _proto == "dark_cypress" else _ws * 1.08
+        _tlm_tree(_proto, float(_cx), float(_cy), 1.1 + 0.6 * _si2,
+                  (_ws, _ws, _zs), f"S_Row2_{_si2 + 1}")
+
+    # Centre-close south oak + understory (python: (-238,-614) road 31 m,
+    # buildings 207 m) - yaw180 centre gap between S_Close1/2 showed bare
+    # hill through trunk zone; AF-005: the r3.8/r4.2 dome spheres here
+    # (and at W_South tree bases) become bush prototypes at the same
+    # x,y, scales 1.6-2.4 rotating bush_1/bush_2/proc_bush_a.
+    _tlm_tree("gothic_oak", -238.0, -614.0, 1.6, (3.6, 3.6, 3.89), "S_Close0")
+    _tl_us = 0
+    _tl_s_bushes = 0
+    _tl_w_bushes = 0
+    for _ux2 in range(-275, -184, 11):
+        _proto_b = ("bush_1", "bush_2", "proc_bush_a")[_tl_us % 3]
+        _ws_b = (1.6, 1.9, 2.2, 2.4, 1.8, 2.1, 2.3, 1.7)[_tl_us % 8]
+        if _tlm_bush(_proto_b, float(_ux2), -618.0, 0.4 + 0.6 * (_tl_us % 5),
+                     (_ws_b, _ws_b, _ws_b), f"S_Bush{_tl_us + 1}"):
+            _tl_s_bushes += 1
+        _tl_us += 1
+    for _wx2, _wy2 in ((-280.0, -600.0), (-320.0, -606.0), (-360.0, -612.0),
+                       (-405.0, -618.0)):
+        _proto_b = ("bush_1", "bush_2", "proc_bush_a")[_tl_us % 3]
+        _ws_b = (1.6, 1.9, 2.2, 2.4, 1.8, 2.1, 2.3, 1.7)[_tl_us % 8]
+        if _tlm_bush(_proto_b, _wx2, _wy2, 0.4 + 0.6 * (_tl_us % 5),
+                     (_ws_b, _ws_b, _ws_b), f"W_Bush{_tl_us + 1}"):
+            _tl_w_bushes += 1
+        _tl_us += 1
+
+    # AF-007 density (python vs OSM TL centreline + building footprint
+    # edges + sampler: north row roads >=129 m, bldg edges >=110 m,
+    # existing centres >=31 m; south deepen roads >=76 m, bldg edges
+    # >=206 m, existing centres >=14.9 m, dry-rim margin sampler minus
+    # nearest TL-road sampler +4.0..+7.6 m, i.e. above the -1.0 m
+    # drainage allowance; x>-220 in the y-645..-665 band failed that
+    # margin (-1.2..-5.2) and was not planted). No conifers added.
+    _af007_before = _n_trees[0]
+    for _ti7, (_proto7, _tx, _ty, _rot, _ws) in enumerate((
+            ("gothic_oak", -330.0, -415.0, 0.7, 3.1),
+            ("common_2", -300.0, -420.0, 2.0, 3.3),
+            ("birch_1", -260.0, -410.0, 1.2, 3.0),
+            ("gothic_oak", -220.0, -415.0, 2.6, 3.4),
+            ("common_2", -180.0, -410.0, 0.5, 3.2),
+            ("birch_1", -150.0, -415.0, 1.8, 3.0))):
+        _tlm_tree(_proto7, _tx, _ty, _rot, (_ws, _ws, _ws * 1.08), f"N_AF007_{_ti7 + 1}")
+    _af007_tln = _n_trees[0] - _af007_before
+    _af007_before = _n_trees[0]
+    for _ti7, (_tx, _ty, _rot, _ws) in enumerate((
+            (-295.0, -655.0, 0.9, 2.9), (-275.0, -665.0, 2.1, 3.1),
+            (-255.0, -660.0, 1.4, 3.2), (-235.0, -660.0, 2.8, 2.8))):
+        _tlm_tree("gothic_oak", _tx, _ty, _rot, (_ws, _ws, _ws * 1.08),
+                  f"S_Deepen{_ti7 + 1}")
+    _af007_tls = _n_trees[0] - _af007_before
+
+    return {"trees": _n_trees[0], "north_oaks": 4, "north_pines": 1,
+            "north_common": 1,
+            "south_oaks": 3, "se_oaks": 2, "se_cypress": 0, "se_common": 1,
+            "west_oaks": 2, "edge_bushes": _tl_edge_bushes,
+            "north_infill_oaks": 5,
+            "south_infill_oaks": 5, "west_south_oaks": 4,
+            "north_row2_trees": _n_row2, "south_row2_trees": 5,
+            "south_close_oaks": 4, "south_understory_bushes": _tl_s_bushes,
+            "west_understory_bushes": _tl_w_bushes,
+            "af007_north_row_trees": _af007_tln,
+            "af007_south_deepen_trees": _af007_tls,
+            "bushes": _tl_edge_bushes + _tl_s_bushes + _tl_w_bushes}
 
 
 def build_stage_tlmids_props(project_root: Path) -> dict[str, int]:
@@ -9746,6 +10386,117 @@ def build_stage_tlmids_props(project_root: Path) -> dict[str, int]:
             "e_house_osm_id": 649225166, "ne_house_osm_id": 649586134}
 
 
+# --- AF-001 NEcorr white-house recolor/redesign (docs/ASSET_FEEDBACK.md) ---
+def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
+    """AF-001: OSM 649587209 white house (critic round15 yaw90, 4/10).
+
+    Params recomputed at build time via _footprint_box_params, then the
+    Tier2 ranch_house scaling of build_stage_necorr_props' ranch overlay
+    (sx/14, sy/9, z x1): wall 3.2 m, roof foot 14.6/9.6-scaled, ridge 2.0
+    along local-x. Current OSM: c(1985.9,287.4) 17.6x15.5 ang177.5deg ->
+    scale (1.259,1.719), mass 17.63x15.47, roof 18.39x16.50, half-span
+    8.25, pitch 13.6deg, slope 8.49. At this angle local +x points
+    world-west, so the hedge/pano-facing west face is the local +x gable
+    end (sign derived from cos(ang), not assumed). The ranch wall tile
+    (window_residential) is a repeating atlas texture with no discrete
+    window layout, hence evenly spaced fallback panels. Hedge row
+    (x1974.8, y281.5..295) untouched; window bottoms at 1.5 m above the
+    house base clear the ~1.0 m hedge tops. AF-008: roof slabs lightened
+    to (0.32,0.38,0.31) (+0.12 raise kept) and a white siding panel added
+    on the west face under the windows/door. Idempotent via AF001_.
+    """
+    cols = ensure_collections()
+    materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    _af_roof = _make_solid_material("Mat_AF001_RoofGreenGrey", (0.32, 0.38, 0.31, 1.0), 0.85)
+    _af_win = _make_solid_material("Mat_AF001_WindowDark", (0.05, 0.07, 0.10, 1.0), 0.4)
+    _af_siding = _make_solid_material("Mat_AF001_SidingWhite", (0.82, 0.81, 0.76, 1.0), 0.85)
+    M_AF_ROOF = len(materials); materials.append(_af_roof)
+    M_AF_WIN = len(materials); materials.append(_af_win)
+    M_AF_SIDING = len(materials); materials.append(_af_siding)
+    osm, _, sampler = _load_project_data(project_root)
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("AF001_"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    _b = None
+    for b in osm["buildings"]:
+        if int(b.get("id", -1)) == 649587209:
+            _b = b
+            break
+    if _b is None:
+        return {"af001_parts": 0, "af001_roof_slabs": 0, "af001_window_panels": 0,
+                "af001_door_panels": 0, "af001_siding_panels": 0,
+                "af001_osm_id": 649587209}
+    _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+    _cx, _cy, _sx, _sy, _ang = _footprint_box_params(_pts)
+    _scx = max(0.4, min(3.5, _sx / 14.0))
+    _scy = max(0.4, min(3.5, _sy / 9.0))
+    _msx, _msy = 14.0 * _scx, 9.0 * _scy
+    _wall_h = 3.2
+    _rz0 = sampler.sample(_cx, _cy) - 0.15
+
+    def _loc(lx, ly):
+        return (_cx + lx * math.cos(_ang) - ly * math.sin(_ang),
+                _cy + lx * math.sin(_ang) + ly * math.cos(_ang))
+
+    detail = MeshBuffer()
+    _n = [0]
+
+    def _box(lx, ly, z_off, sx, sy, sz, tile, mat_idx):
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, "trim_arch", tile, mat_idx)
+        _wx, _wy = _loc(lx, ly)
+        _append_transformed(detail, tmp, (_wx, _wy, _rz0 + z_off), _ang)
+        _n[0] += 1
+
+    # Roof: 2 slabs pitched to the existing slope, underside 0.12 m above
+    # it along the normal (centre offset 0.12 + half the 0.08 slab).
+    _roof_sx, _roof_sy, _ridge_h = 14.6 * _scx, 9.6 * _scy, 2.0
+    _hy = _roof_sy / 2
+    _pitch = math.atan2(_ridge_h, _hy)
+    _slope = math.hypot(_hy, _ridge_h)
+    _off = 0.12 + 0.04
+    for _ssgn in (1.0, -1.0):
+        _tmp_s = MeshBuffer()
+        _add_box(_tmp_s, 0.0, 0.0, 0.0, _roof_sx, _slope, 0.08,
+                 "trim_arch", "roof_shingle", M_AF_ROOF)
+        _cth = math.cos(-_ssgn * _pitch)
+        _sth = math.sin(-_ssgn * _pitch)
+        _slab_y = _ssgn * (_hy / 2) + _ssgn * _ridge_h / _slope * _off
+        _slab_z = _wall_h + _ridge_h / 2 + _hy / _slope * _off
+        _tmp_s.verts = [
+            (vx, _slab_y + vy * _cth - vz * _sth, _slab_z + vy * _sth + vz * _cth)
+            for vx, vy, vz in _tmp_s.verts]
+        _append_transformed(detail, _tmp_s, (_cx, _cy, _rz0), _ang)
+        _n[0] += 1
+
+    # AF-008 west facade: siding panel (depth _msy ~15.5 x wall_h 3.2,
+    # 0.06 thick, inner face 0.05 out from the wall face) covering the
+    # blue atlas grid; windows/door sit on it (centre 0.03 beyond the
+    # panel outer face at 0.11, i.e. flush). Windows 0.75x0.95, bottom
+    # 1.5 (top 2.45 < panel top 3.2, clear of hedge tops); door 0.9x2.0
+    # between the inner pair, unchanged.
+    _sgn = 1.0 if math.cos(_ang) < 0 else -1.0
+    _box(_sgn * (_msx / 2 + 0.08), 0.0, 0.0, 0.06, _msy, _wall_h,
+         "siding_white", M_AF_SIDING)
+    _lx = _sgn * (_msx / 2 + 0.14)
+    _wins = 0
+    for _frac in (-0.36, -0.13, 0.13, 0.36):
+        _box(_lx, _frac * _msy, 1.5, 0.06, 0.75, 0.95, "window_residential", M_AF_WIN)
+        _wins += 1
+    _box(_lx, 0.0, 0.05, 0.06, 0.9, 2.0, "window_residential", M_AF_WIN)
+
+    mesh_buffer_to_object("AF001_NEcorrWhiteHouse", detail, materials, col)
+    return {"af001_parts": _n[0], "af001_roof_slabs": 2,
+            "af001_window_panels": _wins, "af001_door_panels": 1,
+            "af001_siding_panels": 1, "af001_osm_id": 649587209}
+
+
+# --- end AF-001 ---
 def build_stage_collision_meshes(project_root: Path) -> dict[str, int]:
     """Simplified game collision (master-prompt section 8).
 

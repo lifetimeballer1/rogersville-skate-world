@@ -245,3 +245,20 @@ def build_tier2_archetypes() -> dict[str, MeshBuffer]:
     archetypes["canopy_patch"] = b
 
     return archetypes
+
+
+# AF-005: Kenney City Kit Suburban picks (thumbnail-verified), under
+# assets/imported/kenney_suburban/extracted/Models/GLB format/. Each GLB is a
+# single mesh with one colormap material (no walls/roof material split), so
+# they keep their own texture/materials and join a pool as separate merged
+# meshes — see build_stage_tier2_instances in blender_scene.py. Values are
+# (archetype-pool key, target width in metres); u is a steep-gable cottage
+# whose 10 m footprint matches lakeside_cabin (10x8), the rest are ranch.
+KENNEY_TIER2_PICKS: dict[str, tuple[str, float]] = {
+    "n": ("ranch_house", 12.0),
+    "g": ("ranch_house", 12.0),
+    "a": ("ranch_house", 12.0),
+    "m": ("ranch_house", 12.0),
+    "h": ("ranch_house", 12.0),
+    "u": ("lakeside_cabin", 10.0),
+}

@@ -11,3 +11,6 @@ rogersville_collision.glb
 # Matched-pano audit renders (includes downloaded Street View thumbnails;
 # keep local as evidence, do not commit)
 audit_renders/
+# Extracted CC0 pack contents (regenerable from the committed zips)
+assets/imported/quaternius_nature/extracted/
+assets/imported/kenney_suburban/extracted/

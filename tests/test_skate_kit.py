@@ -1,4 +1,9 @@
+import json
+import struct
+from pathlib import Path
+
 from rogersville_world.skate_kit import (
+    KENNEY_TIER2_PICKS,
     build_bench,
     build_light_pole,
     build_parking_block,
@@ -32,3 +37,33 @@ def test_archetype_vertex_budget():
     for prop_fn in (build_parking_block, build_bench, build_picnic_table, build_light_pole):
         buf = prop_fn()
         assert len(buf.verts) <= 120
+
+
+# AF-005 thumbnail-verified dims (W x D x H at target width) from the Blender
+# slot report; uniform scale of the GLB POSITION bounds must reproduce them.
+_KENNEY_EXPECTED_DIMS = {
+    "n": (12.0, 9.3, 7.7), "g": (12.0, 9.8, 6.4), "a": (12.0, 9.5, 7.7),
+    "m": (12.0, 11.8, 6.2), "h": (12.0, 8.5, 6.8), "u": (10.0, 7.6, 8.0),
+}
+
+
+def test_kenney_tier2_picks_match_glb_dims():
+    assert set(KENNEY_TIER2_PICKS) == set(_KENNEY_EXPECTED_DIMS)
+    assert KENNEY_TIER2_PICKS["u"] == ("lakeside_cabin", 10.0)
+    assert all(v[0] == "ranch_house" and v[1] == 12.0
+               for k, v in KENNEY_TIER2_PICKS.items() if k != "u")
+    glb_dir = (Path(__file__).resolve().parents[1] / "assets" / "imported"
+               / "kenney_suburban" / "extracted" / "Models" / "GLB format")
+    for code, (_kind, target_w) in KENNEY_TIER2_PICKS.items():
+        data = (glb_dir / f"building-type-{code}.glb").read_bytes()
+        clen = struct.unpack_from("<I", data, 12)[0]
+        gltf = json.loads(data[20:20 + clen])
+        # Single colormap material/mesh: the no-recolor assumption the loader
+        # relies on (materials keep their own texture, never trim tiles).
+        assert len(gltf["materials"]) == len(gltf["meshes"]) == 1
+        pos = gltf["accessors"][gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+        ext = [pos["max"][i] - pos["min"][i] for i in range(3)]  # glTF: x, y-up, z
+        s = target_w / ext[0]
+        dims = (ext[0] * s, ext[2] * s, ext[1] * s)
+        for got, want in zip(dims, _KENNEY_EXPECTED_DIMS[code]):
+            assert abs(got - want) < 0.3, f"{code}: {dims} != {_KENNEY_EXPECTED_DIMS[code]}"

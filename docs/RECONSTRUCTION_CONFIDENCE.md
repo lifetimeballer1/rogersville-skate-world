@@ -272,10 +272,28 @@ round-trip/known-value tests added with the UTM functions.
    275,878 polys) before Godot gameplay integration. In-engine lighting
    verified in throwaway Godot route test (neutral ambient + filmic;
    collision shapes grounded, 300 m drive, chase cam) — real integration
-   into Midnight Manor (`art/rogersville/`) still pending, incl. terrain
+   into Midnight Manor (`art/rogersville/`) still pending — DEFERRED-BY-USER 2026-12-11, incl. terrain
    collider and water-specular tuning.
 3. Downtown side-street hero infill continues (Lee/College blocks behind
    the US-72 frontage; Wheeler frontage done round 9) + parked cars on
    the new US-72 pads; remaining skirt-gap spots (Jimmy Sims
    Trail/US-72/Lee St) if side-bank dressing shows in close QA.
 4. Literal 04/05/07 collection splits if required (stage-buffer refactor).
+
+## 8b. Status update (2026-12-11, HEAD 8c49c93)
+
+- Rural county-road shoulders fixed (12 pieces flip, downtown/TL
+  unchanged, test_geo guard); audit failures 860 -> 826.
+- NEcorr + SWwest + TLmids completed to code+rebuild stage; TLmids true
+  pano (-235.8,-581.6) resolved by panoid, three wrong anchors corrected.
+  Confidence for these loops unrated until rebuild/critic + user verdict.
+- CC0 asset system (uncommitted): Quaternius Ultimate Nature + Kenney
+  Suburban in assets/imported/ (License.txt per pack); registry expanded
+  (10 Quaternius + 3 procedural); Kenney Tier2 rotation (ranch+5, cabin+u,
+  as-is single-texture); tools/asset_variants_draft.py draft builders.
+- Asset feedback: docs/ASSET_FEEDBACK.md; AF-001 coded (stage s16d);
+  critic must emit AF work orders; ladder RECOLOR>RESCALE>REDESIGN>NEW.
+- Scope (user 2026-12-11): skate world only, no Midnight Manor 2
+  integration. Section 8 item 2 above annotated DEFERRED-BY-USER.
+- Pending: integration rebuild results, critic round 16, remaining
+  coverage (audit clusters).

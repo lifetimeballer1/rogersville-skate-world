@@ -759,7 +759,7 @@ PASS ≥7, Lee/College PASS ≥7. All looped spots now user-passed
 (TL 1205-1295 ≥8 earlier). Critic remains advisory; user is arbiter.
 Midnight Manor integration live (art/rogersville/, drive-test scene
 verified SPAWN_OK/DRIVE_OK, welded GLB 70.8 MB, .scn 39.3 MB,
-export-excluded). User ride test in Midnight Manor pending.
+export-excluded). User ride test in Midnight Manor pending. DEFERRED-BY-USER 2026-12-11 (skate world only; see status below).
 
 User verdicts round 2 (2026-12-11, post round-3 fixes): Bank×Lee
 PASS ≥7, Church×College PASS ≥7, Spring×Townview PASS ≥7,
@@ -770,3 +770,23 @@ Civitan loop sealed
 (eb84cf4), Lurleen loop sealed (779b6c9). Remaining scout spots:
 CherryColl (running), TurnerLane, Lamoray, TL bend, TL north,
 Romney/Adams W, SW residential, NE corridor.
+
+Status 2026-12-11 (HEAD 8c49c93; asset/AF edits uncommitted, rebuild pending):
+- Rural county-road shoulder fix: 12 pieces flip, downtown/TL unchanged;
+  test_geo guard; road/terrain audit 860 -> 826 failures.
+- NEcorr + SWwest + TLmids loops completed to code+rebuild stage.
+  TLmids true pano (-235.8,-581.6) resolved by panoid; three agents'
+  wrong anchors corrected. Not yet user-verdicted.
+- CC0 packs downloaded (untracked): Quaternius Ultimate Nature +
+  Kenney Suburban under assets/imported/ (License.txt in each extracted/).
+  Template registry expanded (10 Quaternius + 3 procedural); Kenney Tier2
+  rotation (ranch+5, cabin+u, as-is single-texture); draft builders in
+  tools/asset_variants_draft.py.
+- AF feedback loop: docs/ASSET_FEEDBACK.md created; AF-001 coded as stage
+  s16d (NEcorr whitehouse); critics must emit AF work orders; action
+  ladder RECOLOR>RESCALE>REDESIGN>NEW.
+- SCOPE RULE (user 2026-12-11): skate world only, do NOT integrate
+  Midnight Manor 2. Older Midnight Manor integration mentions above are
+  DEFERRED-BY-USER; history retained, not deleted.
+- Pending: integration rebuild results, critic round 16, remaining
+  coverage (audit clusters).
