@@ -6,7 +6,8 @@ x,y,value,road,kind
 -313.12,-1683.87,0.088,United States Highway 72,pavement
 372.18,-2841.35,0.067,id=1545394943,pavement
 3103.72,-2921.39,0.059,United States Highway 72,pavement
-1113.30,-1847.06,0.052,Lee Street,pavement
+2148.54,-2385.30,0.052,Lee Street,pavement
+2149.32,-2393.51,0.051,Lee Street,pavement
 -314.72,-1683.53,0.047,United States Highway 72,pavement
 277.01,-1995.71,0.041,United States Highway 72,pavement
 2281.19,-1124.97,0.037,Alabama Highway 207,pavement
@@ -22,7 +23,6 @@ x,y,value,road,kind
 2281.06,-1113.75,0.013,Alabama Highway 207,pavement
 371.66,-2843.52,0.010,id=1545394943,pavement
 3491.87,-2982.10,0.009,Grisham Drive,pavement
-1103.30,-1841.92,0.008,Lee Street,pavement
 -196.30,-1716.34,0.008,United States Highway 72,pavement
 2281.04,-1111.91,0.006,Alabama Highway 207,pavement
 286.79,-2001.17,0.005,United States Highway 72,pavement
@@ -31,7 +31,6 @@ x,y,value,road,kind
 3491.89,-2976.69,0.004,Grisham Drive,pavement
 371.62,-2839.50,0.003,id=1545394943,pavement
 3491.91,-2972.94,0.001,Grisham Drive,pavement
-2142.77,-2380.62,-0.005,Lee Street,pavement
 3491.86,-2983.90,-0.006,Grisham Drive,pavement
 3101.94,-2920.82,-0.006,United States Highway 72,pavement
 3491.85,-2985.70,-0.009,Grisham Drive,pavement
@@ -50,6 +49,7 @@ x,y,value,road,kind
 2280.92,-1102.72,-0.016,Alabama Highway 207,pavement
 -212.33,-1711.16,-0.016,United States Highway 72,pavement
 2280.90,-1100.88,-0.019,Alabama Highway 207,pavement
+2150.82,-2394.74,-0.019,Lee Street,pavement
 904.93,-2230.82,-0.020,United States Highway 72,pavement
 868.97,-2220.21,-0.020,United States Highway 72,pavement
 2280.87,-1098.99,-0.022,Alabama Highway 207,pavement

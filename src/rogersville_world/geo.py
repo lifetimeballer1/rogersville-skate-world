@@ -282,6 +282,45 @@ def is_rural_road(
     return False
 
 
+LEE_ST_WAY_ID = 7785033
+# Rose St (idx14) / Bank St (idx51) junction vertices of Lee St way 7785033,
+# python-measured vs rogersville_osm.json (legacy frame).
+_LEE_MID_JUNCTIONS = ((738.6, -1660.4), (2518.9, -2559.8))
+
+
+def split_lee_mid_rural(points_m, way_id):
+    """Split a clipped Lee St piece at its Rose/Bank junction vertices.
+
+    Returns (points, force_rural) sub-pieces: west of Rose urban, Rose->Bank
+    rural (SV pano DaiPEHECTGgS1SXJSwqwxA legacy (1603,-2087): no
+    sidewalks/curbs, grass verges), Bank eastward urban downtown. Any other
+    way, or a piece not containing both junction vertices, returns unchanged
+    with force_rural=False -- blast is this one way only. A majority-point
+    tier rule was rejected: 12 network pieces flip effective branch and the
+    clipped Lee piece itself (63/76 pts in-zone) would stay tier1.
+    """
+    pts = list(points_m)
+    try:
+        is_lee = int(way_id) == LEE_ST_WAY_ID
+    except (TypeError, ValueError):
+        is_lee = False
+    if not is_lee or len(pts) < 3:
+        return [(pts, False)]
+    idx = []
+    for jx, jy in _LEE_MID_JUNCTIONS:
+        i = min(range(len(pts)),
+                key=lambda k: math.hypot(pts[k][0] - jx, pts[k][1] - jy))
+        if math.hypot(pts[i][0] - jx, pts[i][1] - jy) > 2.0:
+            return [(pts, False)]
+        idx.append(i)
+    rose_i, bank_i = idx
+    if not (0 < rose_i < bank_i < len(pts) - 1):
+        return [(pts, False)]
+    return [(pts[:rose_i + 1], False),
+            (pts[rose_i:bank_i + 1], True),
+            (pts[bank_i:], False)]
+
+
 def classify_road_tier(
     name: str,
     highway: str,

@@ -9,6 +9,7 @@ from rogersville_world.geo import (
     is_rural_turner_lindsey,
     latlon_to_meters,
     road_width_for_highway,
+    split_lee_mid_rural,
 )
 
 
@@ -92,6 +93,20 @@ def test_is_rural_road_far_southwest_mclean_only():
     # Near-in subdivision street south-west of the corridor but never
     # reaching far south (min_y -2335) is not swept rural.
     assert is_rural_road("Erica Drive", [(442.0, -2335.0)], "residential") is False
+
+
+def test_split_lee_mid_rural_only_lee_way():
+    # Lee 7785033 skeleton through the Rose (738.6,-1660.4) / Bank
+    # (2518.9,-2559.8) junction vertices: only Rose->Bank forces rural.
+    lee = [(25.6, -1844.5), (400.0, -1620.0), (738.6, -1660.4),
+           (1603.0, -2087.0), (2518.9, -2559.8), (3300.0, -2740.0)]
+    pieces = split_lee_mid_rural(lee, 7785033)
+    assert [f for _, f in pieces] == [False, True, False]
+    assert pieces[0][0][-1] == pieces[1][0][0] == (738.6, -1660.4)
+    assert pieces[1][0][-1] == pieces[2][0][0] == (2518.9, -2559.8)
+    # Other ways and Lee pieces lacking a junction pass through untouched.
+    assert split_lee_mid_rural(lee, 7778795) == [(lee, False)]
+    assert split_lee_mid_rural(lee[:3], 7785033) == [(lee[:3], False)]
 
 
 def test_clip_polyline_to_rect_keeps_inside_and_interpolates():
