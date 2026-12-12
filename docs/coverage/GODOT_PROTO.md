@@ -47,6 +47,16 @@ three.js build for comparison: page + three.module.js ~1.4 MB, packed GLB
 16.3 MB, town/ground data ~6 MB → ~24 MB, and the GLB is already proven to
 render, ground-snap and collide (see WEB_PERF.md runtime tests).
 
+## Browser run of the Web export
+
+Served `web_export/` locally to headless Chromium (SwiftShader): the
+single-threaded build boots without COOP/COEP headers (GitHub Pages viable),
+`PROTO_OK` and `PROTO_LANDED` appear in the console within ~2 s of page
+load (localhost), zero console errors, and a screenshot shows the rendered
+frame (clear colour + player box; the proto's hand-placed camera aims too
+high — the box sits at the top edge. Cosmetic proto flaw, not an engine
+failure; a real port uses look_at).
+
 ## Verdict
 
 Godot web is *feasible* (import of plain GLB + export both work) but strictly
