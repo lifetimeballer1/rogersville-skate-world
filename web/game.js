@@ -8,6 +8,7 @@
 // Camera: third person, behind and above the player, drag to look round, wheel to zoom.
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -522,6 +523,143 @@ const rigs = {
   bike: makeRig('bike'),
   car: makeRig('car'),
 };
+
+// ------------------------------------------- the Kenney cars (CC0, GLB) ------
+
+// The repo's own car models, used where the Street View record puts them: the yards on
+// Turner Lindsey Rd (build_stage_imported_assets) and the US-72 downtown lots. Positions,
+// headings and body colours are the Blender stage's numbers, so the fleet lands in the
+// same spots in both builds. Kenney models face local -Y, which is +Z once exported.
+
+const CAR_COLORS = [
+  [0.82, 0.82, 0.80], [0.30, 0.31, 0.33], [0.05, 0.05, 0.06],
+  [0.16, 0.03, 0.025], [0.02, 0.03, 0.07], [0.58, 0.59, 0.61],
+];
+const CAR_FILES = {
+  sedan: 'sedan.glb', truck: 'truck.glb', suv: 'suv.glb',
+  luxury: 'suv-luxury.glb', van: 'van.glb', hatch: 'hatchback-sports.glb',
+};
+const CAR_LEN = { sedan: 4.9, truck: 5.9, suv: 5.2, luxury: 5.2, van: 5.4, hatch: 4.5 };
+const CAR_KINDS = ['sedan', 'truck', 'suv'];
+
+function svCars() {
+  const cars = [];
+  const add = (model, x, y, heading, rgb) => cars.push({ model, x, y, heading, rgb });
+
+  // Turner Lindsey Rd yards, from the Street View panos.
+  add('truck', 26.0, -578.0, 180, [0.03, 0.03, 0.035]);              // N1 black truck
+  const a779 = -93.8 * Math.PI / 180;
+  add('sedan',
+      779.1 + (-3.0) * Math.cos(a779) - (-(26.3 / 2 + 2.6)) * Math.sin(a779),
+      -884.1 + (-3.0) * Math.sin(a779) + (-(26.3 / 2 + 2.6)) * Math.cos(a779),
+      -93.8, [0.32, 0.34, 0.37]);                                     // 779 carport sedan
+  add('truck', 120.0, -698.0, Math.atan2(-1, 0.15) * 180 / Math.PI, [0.82, 0.83, 0.82]);
+  add('suv', 167.0, -752.0, Math.atan2(0.85, -0.3) * 180 / Math.PI, [0.84, 0.84, 0.82]);
+  add('suv', 22.0, -668.0, Math.atan2(0.15, 1.0) * 180 / Math.PI, [0.85, 0.85, 0.83]);
+  add('truck', 2.0, -652.0, Math.atan2(1.0, 0.2) * 180 / Math.PI, [0.26, 0.035, 0.03]);
+  add('truck', 547.0, -826.0, Math.atan2(0.1, -1.0) * 180 / Math.PI, [0.05, 0.05, 0.055]);
+  add('luxury', -18.0, -556.0, Math.atan2(0.2, -1.0) * 180 / Math.PI, [0.12, 0.12, 0.13]);
+
+  // US-72 downtown lots: stall rows, market, motels, pumps and tenants.
+  for (let i = 0; i < 11; i++) {
+    add(CAR_KINDS[i % 3], 2068.7 + 5.4 * i, -2556.0, 180, CAR_COLORS[i % 6]);
+  }
+  for (let i = 0; i < 6; i++) {
+    add(CAR_KINDS[(i + 1) % 3], 2071.4 + 5.4 * i, -2544.0, 0, CAR_COLORS[(i + 3) % 6]);
+  }
+  for (let i = 0; i < 9; i++) {
+    add(CAR_KINDS[i % 3], 2094.7 + 5.4 * i, -2666.0, 0, CAR_COLORS[(i + 2) % 6]);
+  }
+  add('sedan', 2055.0, -2620.0, 0, [0.16, 0.03, 0.025]);
+  add('truck', 2070.0, -2620.0, 180, [0.82, 0.82, 0.80]);
+  add('sedan', 1892.0, -2548.0, 90, [0.62, 0.63, 0.65]);
+  add('truck', 1892.0, -2572.0, 90, [0.10, 0.10, 0.12]);
+  add('suv', 1892.0, -2596.0, 90, [0.82, 0.82, 0.80]);
+  add('sedan', 2252.0, -2682.0, 90, [0.35, 0.36, 0.38]);
+  add('truck', 2268.0, -2682.0, 270, [0.82, 0.82, 0.80]);
+  add('sedan', 2468.0, -2702.0, 180, [0.02, 0.03, 0.07]);
+  add('truck', 1992.0, -2592.0, 0, [0.10, 0.10, 0.12]);
+  add('sedan', 2005.0, -2592.0, 0, [0.58, 0.59, 0.61]);
+  add('sedan', 2200.0, -2676.0, 0, [0.58, 0.59, 0.61]);
+  return cars;
+}
+
+const carTemplates = new Map();
+
+// Scale a car to its real length and stand it on the ground, centred on its origin.
+function fitCar(holder, targetLen) {
+  const box = new THREE.Box3().setFromObject(holder);
+  const size = box.getSize(new THREE.Vector3());
+  const s = targetLen / Math.max(size.x, size.z, 0.001);
+  holder.scale.multiplyScalar(s);
+  const fitted = new THREE.Box3().setFromObject(holder);
+  const mid = fitted.getCenter(new THREE.Vector3());
+  holder.position.set(-mid.x, -fitted.min.y, -mid.z);
+}
+
+function loadCars() {
+  const loader = new GLTFLoader();
+  const jobs = Object.keys(CAR_FILES).map(name => new Promise(resolve => {
+    loader.load('assets/imported/' + CAR_FILES[name], gltf => {
+      const holder = new THREE.Group();
+      holder.add(gltf.scene);
+      fitCar(holder, CAR_LEN[name]);
+      carTemplates.set(name, holder);
+      resolve();
+    }, undefined, () => resolve());
+  }));
+  return Promise.all(jobs);
+}
+
+// Clone a template, tint its body by the recorded colour and park it on a stall pad.
+function placeCars() {
+  const group = new THREE.Group();
+  const pads = new Paint();
+  for (const car of svCars()) {
+    const template = carTemplates.get(car.model) || carTemplates.get('sedan');
+    if (!template) continue;
+    const copy = template.clone(true);
+    copy.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = true;
+      const src = Array.isArray(o.material) ? o.material : [o.material];
+      const mats = src.map(m => {
+        const c = m.clone();
+        if (c.color) c.color.setRGB(car.rgb[0], car.rgb[1], car.rgb[2]);
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? mats : mats[0];
+    });
+    copy.position.set(car.x, 0.012, -car.y);
+    copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
+    group.add(copy);
+    lbox(pads, new THREE.Color('#3d4045'), car.x, car.y,
+         car.heading * Math.PI / 180, 0, 0, 0.004, 5.4, 2.7, 0.004);
+  }
+  scene.add(pads.mesh(paintMat));
+  scene.add(group);
+  return group;
+}
+
+// The player's car is the same sedan model as the parked fleet.
+function installPlayerCar() {
+  const template = carTemplates.get('sedan');
+  if (!template) return;
+  const rig = rigs.car;
+  while (rig.lean.children.length) rig.lean.remove(rig.lean.children[0]);
+  const copy = template.clone(true);
+  copy.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  // The model faces +Z; the rig drives along its own +X.
+  copy.rotation.y = Math.PI / 2;
+  rig.lean.add(copy);
+  rig.wheels.length = 0;
+}
 
 // ------------------------------------------------------------- the town -----
 
@@ -1540,6 +1678,12 @@ fetch('town.json')
     buildWorld(data);
     placePlayer();
     setVeh('skate');
+    loadCars().then(() => {
+      installPlayerCar();
+      placeCars();
+    }).catch(err => {
+      hudSpeed.textContent = 'Cars: ' + err.message;
+    });
     requestAnimationFrame(frame);
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })

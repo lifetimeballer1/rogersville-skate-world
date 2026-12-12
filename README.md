@@ -68,6 +68,11 @@ The detail is ported from the same modules that build it in Blender:
   downtown corners.
 - **Signs** use the committed `assets/textures/signs/` PNGs: fascia boards over the
   storefronts and street-name blades downtown. Parody names only, as generated.
+- **Cars** are the repo's own CC0 Kenney GLBs (`sedan`, `truck`, `suv`, `suv-luxury`), loaded
+  with GLTFLoader and placed where the Street View record puts them: the Turner Lindsey yards
+  from `build_stage_imported_assets`, and the US-72 downtown lots (stall rows, market, motels,
+  pumps, tenants) — the same positions, headings and body colours as the Blender stage, each on
+  a stall pad. The player's car is the same sedan model.
 
 `web/three.module.js` is three.js r169, MIT, vendored so the build needs no CDN and no
 network at load (licence in `web/three.LICENSE.txt`).

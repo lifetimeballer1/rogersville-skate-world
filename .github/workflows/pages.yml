@@ -26,13 +26,14 @@ jobs:
           python-version: "3.12"
       - name: Export browser town data
         run: python scripts/export_web_town.py
-      - name: Stage the web build (page, town data, three.js and the sign textures)
+      - name: Stage the web build (page, town data, three.js, signs and car models)
         run: |
           mkdir -p _site
           cp index.html town.json _site/
           cp -r web _site/web
-          mkdir -p _site/assets/textures
+          mkdir -p _site/assets/textures _site/assets/imported
           cp -r assets/textures/signs _site/assets/textures/signs
+          cp assets/imported/*.glb _site/assets/imported/
       # Pages can only be switched on by a repository admin, so fail nothing here:
       # report what is missing and let the run go green.
       - name: Check that GitHub Pages deploys from Actions
