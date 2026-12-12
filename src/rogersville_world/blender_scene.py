@@ -101,6 +101,44 @@ FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)  # xmin, xmax, ymin, ymax (projec
 # double-yellow width default in road_mesh (tier1 >=11m / tier2 >=10m).
 DIVIDED_US72_W = frozenset({1540106924, 1540106921, 1543251863, 1540106923, 1540106919,
                             1540106927, 52254506, 562517730, 954403432, 954403433})
+# Divided carriageway centrelines for the median-exclusion guard (bridge
+# decks 562517740/562517744 included: the median continues across them and
+# the r20 offenders sat in the bridge gap). North = NE carriageway.
+US72_MEDIAN_NORTH_W = (1540106924, 562517740, 1540106921, 1543251863, 52254506, 954403432)
+US72_MEDIAN_SOUTH_W = (1540106923, 562517744, 1540106919, 1540106927, 562517730, 954403433)
+
+
+def _us72_median_chains(osm, lat0, lon0):
+    by_id = {int(r["id"]): r for r in osm["roads"]}
+
+    def _lines(wids):
+        return [[latlon_to_meters(c[0], c[1], lat0, lon0) for c in by_id[w]["coords"]]
+                for w in wids if w in by_id]
+
+    return _lines(US72_MEDIAN_NORTH_W), _lines(US72_MEDIAN_SOUTH_W)
+
+
+def _lines_dist(x, y, lines):
+    best = 1e18
+    for line in lines:
+        for (ax, ay), (bx, by) in zip(line, line[1:]):
+            dx, dy = bx - ax, by - ay
+            l2 = dx * dx + dy * dy
+            t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / l2))
+            best = min(best, math.hypot(x - (ax + dx * t), y - (ay + dy * t)))
+    return best
+
+
+def _in_us72_median(x, y, chains):
+    # Divided extent only (x -700..1117). Band = <13 m from BOTH centrelines:
+    # centres are 21.6-26.0 m apart, paved edges at 9.3 m (tier1) / 6.8 m
+    # (tier2) from centre, so <13 m both lands inside the paved-edge gap.
+    # A strict <11 m band measures 0 offenders (hero poles are placed at
+    # exactly 12 m offset; tier2 offender at 11.05/10.38 m) — hence 13 m.
+    if not (-700.0 <= x <= 1117.0):
+        return False
+    north, south = chains
+    return _lines_dist(x, y, north) < 13.0 and _lines_dist(x, y, south) < 13.0
 # Terrain/water extend past the road clip rect so road skirts at the boundary
 # never overhang the terrain edge.
 TERRAIN_RECT = (FOCUS_RECT[0] - 12.0, FOCUS_RECT[1] + 12.0, FOCUS_RECT[2] - 12.0, FOCUS_RECT[3] + 12.0)
@@ -1495,6 +1533,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     merged_trees: dict[str, MeshBuffer] = {}
     if tree_sources:
         seen_cells: set[tuple[int, int]] = set()
+        _median_chains = _us72_median_chains(osm, lat0, lon0)
         for r_idx, r in enumerate(osm["roads"]):
             if r_idx % 2 != 0:
                 continue
@@ -1509,6 +1548,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 # Offset slightly off-road onto roadside verge
                 ox = tx + (14.0 if (pt_idx % 2 == 0) else -14.0)
                 oy = ty + (14.0 if (r_idx % 4 == 0) else -14.0)
+                if _in_us72_median(ox, oy, _median_chains):
+                    continue  # divided US-72 median (r20 bl_us72w_yaw270 defect)
                 oz = sampler.sample(ox, oy)
                 if oz < -32.5:
                     continue
@@ -4805,12 +4846,16 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         return (ax + (bx - ax) * tt, ay + (by - ay) * tt, bx - ax, by - ay)
 
     pole_tops = []
+    _median_chains_u = _us72_median_chains(osm, lat0_u, lon0_u)
     _s = 40.0
     while _s < _arc[-1] - 25.0:
         px_u, py_u, dx_u, dy_u = _at_us72_arc(_s)
         ln_u = math.hypot(dx_u, dy_u) or 1.0
         nx_u, ny_u = dy_u / ln_u, -dx_u / ln_u   # south of eastward travel
         ox_u, oy_u = px_u + nx_u * 12.0, py_u + ny_u * 12.0
+        if _in_us72_median(ox_u, oy_u, _median_chains_u):
+            _s += 48.0  # zigzag chain runs the north carriageway: 12 m south
+            continue  # lands in the median gap (r20 bl_us72w_yaw270 pole)
         if not any(math.hypot(ox_u - r2["cx"], oy_u - r2["cy"]) < max(r2["sx"], r2["sy"]) / 2 + 2.5
                    for r2 in records):
             gz_u = sampler.sample(ox_u, oy_u) - 0.2
@@ -11413,9 +11458,31 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
       vertex (1038.4,-3300.1), offsets 8.5-14 m north / 10-20 m south;
       simulated coords shift west where the denser tunnel rows now
       block early stations. South slope sampler >=-31.8 only.
+    - West tunnel ext (r20; tunnel ended at x600, bare west of the
+      McLean-mid pano): row1+row2 west patterns mirrored x300-600
+      (s300-s600, both sides, fresh counters): row1 every 6 m, offsets
+      9-15 m, scale 3.2-3.8, sampler >=-31.6: 141/101 (242 att, road
+      min 8.88 m); row2 every 9 m from s300+4.5, offsets 22-28 m,
+      scale 3.4-4.0: 111/49 (160 att, road min 8.23 m).
+    - South edge screen (r20; open lake + grey skirt cliff band south
+      of the junction): McLean south side, x850-1350 every ~7 m —
+      broadleaf trees offset 8-14 m, scale 3.0-3.6: 38/34 (72 att;
+      18 normal + 20 embankment bases; road min 7.07 m, pair >=4 m)
+      and bush_2 between stations (+3.5 m, offset 7.5-10 m, scale
+      2.6-3.2): 23/49 (19 normal + 4 embankment; road min 6.07 m).
+      Base split: grader >=-31.9 -> normal (base = grader), else
+      embankment base = max(grader, road_z-1.4), labelled *Emb*.
+    - South slope woods (r20): seeded grid (Random(20261211), jitter
+      +/-4 m) x820-1180, y-3325..-3430 at 14 m pitch (~16 m target;
+      16 m pitch yields only 13 after prior-row pair guards),
+      sampler >=-31.9 contour band, pair >=5 m, road >8 m (min
+      10.16 m), scale 2.8-3.4: 23 accepted / 185 rejected (208 att;
+      accepted sampler -31.86..-23.35).
     Guards: sampler floors (-31.6 tunnel west/north, -31.8 south),
-    embankment floors road_z-1.4/-2.2/-1.2 east (base_z plumbed through
-    _jt_ok/_jt_tree), road >8 m west rows / >7 m east+bushes,
+    embankment floors road_z-1.4/-2.2/-1.2 east + south screen
+    (normal/embankment split at grader >=-31.9; base_z plumbed through
+    _jt_ok/_jt_tree), south slope sampler >=-31.9, road >8 m west
+    rows / >7 m east+bushes+screen trees / >6 m screen bushes,
     pair >=5 m tunnel / >=9 banks / >=4 bushes. Sim east road minima:
     row1 7.04 m, row2 7.09 m, bushes 7.28 m (parallel Jimmy Sims
     segments squeeze north-side candidates).
@@ -11592,18 +11659,37 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     _east2_rej = 0
     _bush_n = 0
     _bush_rej = 0
+    _west1_acc = 0
+    _west1_rej = 0
+    _west2_acc = 0
+    _west2_rej = 0
+    _screen_acc = 0
+    _screen_rej = 0
+    _screen_emb = 0
+    _screenbush_acc = 0
+    _screenbush_rej = 0
+    _screenbush_emb = 0
     mclean = _way_line(7781266)
     if len(mclean) >= 2:
         _cum_m = _cumlen(mclean)
+        _s300 = None
         _s600 = None
+        _s850 = None
         _s1212 = None
+        _s1350 = None
         _s1500 = None
         for _si in range(int(_cum_m[-1]) + 1):
             _sx = _arc_at(mclean, _cum_m, float(_si))[0]
+            if _s300 is None and _sx >= 300.0:
+                _s300 = float(_si)
             if _s600 is None and _sx >= 600.0:
                 _s600 = float(_si)
+            if _s850 is None and _sx >= 850.0:
+                _s850 = float(_si)
             if _s1212 is None and _sx >= 1212.0:
                 _s1212 = float(_si)
+            if _sx <= 1350.0:
+                _s1350 = float(_si)
             if _sx <= 1500.0:
                 _s1500 = float(_si)
         if _s600 is not None and _s1500 is not None and _s1500 >= _s600:
@@ -11776,6 +11862,161 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     _bi += 1
                     _s += 6.0
 
+            # West tunnel extension (r20): row1+row2 west patterns
+            # mirrored x300-600 (s300-s600), both sides, sampler>=-31.6.
+            if _s300 is not None:
+                _wk = 0
+                _s = _s300
+                while _s < _s600:
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
+                    if _x >= 600.0:
+                        break
+                    _px, _py = -_dy, _dx
+                    for _side in (1.0, -1.0):
+                        _sc = _r1_sc[_wk % 7]
+                        _tries = []
+                        for _o in (_r1_off[_wk % 7], 15.0, 9.0, 13.0):
+                            if _o not in _tries:
+                                _tries.append(_o)
+                        _placed = False
+                        for _o in _tries:
+                            _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
+                            _sp = _tunnel_species(_wk, _tx, _ty)
+                            _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
+                            if _jt_ok(_tx, _ty, -31.6, min_pair=5.0) and _jt_tree(
+                                    _sp, _tx, _ty, (_wk * 0.83) % 6.2832,
+                                    (_sc2, _sc2, _sc2 * 1.08), f"McLeanW1_{_wk:03d}"):
+                                _placed = True
+                                break
+                        if _placed:
+                            _west1_acc += 1
+                        else:
+                            _west1_rej += 1
+                        _wk += 1
+                    _s += 6.0
+
+                _wk = 0
+                _s = _s300 + 4.5
+                while _s < _s600:
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
+                    if _x >= 600.0:
+                        break
+                    _px, _py = -_dy, _dx
+                    for _side in (1.0, -1.0):
+                        _sc = _r2_sc[_wk % 7]
+                        _tries = []
+                        for _o in (_r2_off[_wk % 7], 28.0, 22.0, 25.0):
+                            if _o not in _tries:
+                                _tries.append(_o)
+                        _placed = False
+                        for _o in _tries:
+                            _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
+                            _sp = _tunnel_species(_wk, _tx, _ty)
+                            _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
+                            if _jt_ok(_tx, _ty, -31.6, min_pair=5.0) and _jt_tree(
+                                    _sp, _tx, _ty, (_wk * 0.83) % 6.2832,
+                                    (_sc2, _sc2, _sc2 * 1.08), f"McLeanW2_{_wk:03d}"):
+                                _placed = True
+                                break
+                        if _placed:
+                            _west2_acc += 1
+                        else:
+                            _west2_rej += 1
+                        _wk += 1
+                    _s += 9.0
+
+            # South edge screen (r20): McLean south side, x850-1350,
+            # trees every ~7 m (offset 8-14 m, scale 3.0-3.6, broadleaf
+            # cycle) + bush_2 between stations (+3.5 m, offset 7.5-10 m,
+            # scale 2.6-3.2). Base: grader >=-31.9 normal (base=grader),
+            # else embankment max(grader, road_z-1.4) labelled *Emb.
+            if _s850 is not None and _s1350 is not None:
+                _scr_off = (10.0, 12.0, 8.5, 14.0, 9.5, 13.0, 11.0)
+                _scr_sc = (3.0, 3.3, 3.6, 3.2, 3.5, 3.1, 3.4)
+                _scr_sp = ("gothic_oak", "common_2", "common_3",
+                           "common_2", "gothic_oak", "common_3", "common_2")
+                _sk2 = 0
+                _s = _s850
+                while _s <= _s1350:
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
+                    if 850.0 <= _x <= 1350.0:
+                        _px, _py = -_dy, _dx
+                        _side = -1.0 if _py > 0 else 1.0
+                        _rz = _road_z_at(_x, _y)
+                        _sc = _scr_sc[_sk2 % 7]
+                        _placed = False
+                        _tries = []
+                        for _o in (_scr_off[_sk2 % 7], 14.0, 8.0, 11.0):
+                            if _o not in _tries:
+                                _tries.append(_o)
+                        for _o in _tries:
+                            _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
+                            _gz = (_grader.ground_z(_tx, _ty, sampler)
+                                   if _grader is not None
+                                   else sampler.sample(_tx, _ty))
+                            if _gz >= -31.9:
+                                _bz, _ms, _tag = _gz, -31.9, "SouthEdge"
+                            else:
+                                _bz = max(_gz, _rz - 1.4)
+                                _ms, _tag = _rz - 1.4, "SouthEdgeEmb"
+                            if _jt_ok(_tx, _ty, _ms, min_pair=4.0,
+                                      min_road=7.0, base_z=_bz) and _jt_tree(
+                                    _scr_sp[_sk2 % 7], _tx, _ty,
+                                    (_sk2 * 0.83) % 6.2832, (_sc, _sc, _sc * 1.08),
+                                    f"{_tag}_{_sk2:03d}", base_z=_bz):
+                                _placed = True
+                                if _tag == "SouthEdgeEmb":
+                                    _screen_emb += 1
+                                break
+                        if _placed:
+                            _screen_acc += 1
+                        else:
+                            _screen_rej += 1
+                    _sk2 += 1
+                    _s += 7.0
+
+                _sb_sc = (2.6, 2.9, 3.2, 2.8, 3.0)
+                _sb_off = (8.5, 9.5, 7.5, 10.0, 8.0)
+                _bk = 0
+                _s = _s850 + 3.5
+                while _s <= _s1350:
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
+                    if 850.0 <= _x <= 1350.0:
+                        _px, _py = -_dy, _dx
+                        _side = -1.0 if _py > 0 else 1.0
+                        _rz = _road_z_at(_x, _y)
+                        _sc = _sb_sc[_bk % 5]
+                        _placed = False
+                        _tries = []
+                        for _o in (_sb_off[_bk % 5], 10.0, 7.0, 8.5):
+                            if _o not in _tries:
+                                _tries.append(_o)
+                        for _o in _tries:
+                            _tx, _ty = _x + _px * _side * _o, _y + _py * _side * _o
+                            _gz = (_grader.ground_z(_tx, _ty, sampler)
+                                   if _grader is not None
+                                   else sampler.sample(_tx, _ty))
+                            if _gz >= -31.9:
+                                _bz, _ms, _tag = _gz, -31.9, "SouthBush"
+                            else:
+                                _bz = max(_gz, _rz - 1.4)
+                                _ms, _tag = _rz - 1.4, "SouthBushEmb"
+                            if _jt_ok(_tx, _ty, _ms, min_pair=4.0,
+                                      min_road=6.0, base_z=_bz) and _jt_tree(
+                                    "bush_2", _tx, _ty, (_bk * 0.83) % 6.2832,
+                                    (_sc, _sc, _sc), f"{_tag}_{_bk:03d}",
+                                    base_z=_bz):
+                                _placed = True
+                                if _tag == "SouthBushEmb":
+                                    _screenbush_emb += 1
+                                break
+                        if _placed:
+                            _screenbush_acc += 1
+                        else:
+                            _screenbush_rej += 1
+                    _bk += 1
+                    _s += 7.0
+
     # --- Jimmy Sims banks (first 300 m west of the junction) ---
     def _north_sign(points):
         for a, b in zip(points, points[1:]):
@@ -11831,6 +12072,34 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             (10.0, 20.0, 15.0, 12.0, 18.0), (2.4, 3.0, 2.6, 2.9, 2.5, 2.8),
             -31.8, 2)
 
+    # --- South slope woods (r20): seeded grid scatter south of the
+    # Jimmy path + junction, x820-1180, y-3325..-3430, 14 m pitch
+    # (~16 m target), jitter +/-4 m, sampler >=-31.9 contour band,
+    # scale 2.8-3.4. Wooded slope descending toward the lake glints. ---
+    _slope_acc = 0
+    _slope_rej = 0
+    _rng_slope = __import__("random").Random(20261211)
+    _slope_sc = (2.8, 3.1, 3.4, 3.0, 3.2)
+    _sk3 = 0
+    _gy = -3325.0
+    while _gy >= -3430.0:
+        _gx = 820.0
+        while _gx <= 1180.0:
+            _tx = _gx + _rng_slope.uniform(-4.0, 4.0)
+            _ty = _gy + _rng_slope.uniform(-4.0, 4.0)
+            _sc = _slope_sc[_sk3 % 5]
+            _sp = _tunnel_species(_sk3, _tx, _ty)
+            _sc2 = min(_sc, 2.8) if _sp == "birch_1" else _sc
+            if _jt_ok(_tx, _ty, -31.9, min_pair=5.0) and _jt_tree(
+                    _sp, _tx, _ty, (_sk3 * 0.83) % 6.2832,
+                    (_sc2, _sc2, _sc2 * 1.08), f"JimmySlope_{_sk3:03d}"):
+                _slope_acc += 1
+            else:
+                _slope_rej += 1
+            _sk3 += 1
+            _gx += 14.0
+        _gy -= 14.0
+
     return {"jimmysims_tunnel_trees": _row1_n + _row2_n,
             "jimmysims_tunnel_row1_trees": _row1_n,
             "jimmysims_tunnel_row2_trees": _row2_n,
@@ -11840,6 +12109,18 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             "jimmysims_tunnel_east_row2_rejected": _east2_rej,
             "jimmysims_south_shore_bushes": _bush_n,
             "jimmysims_south_shore_rejected": _bush_rej,
+            "jimmysims_tunnel_west_ext_trees": _west1_acc,
+            "jimmysims_tunnel_west_ext_rejected": _west1_rej,
+            "jimmysims_tunnel_west_ext_row2_trees": _west2_acc,
+            "jimmysims_tunnel_west_ext_row2_rejected": _west2_rej,
+            "jimmysims_south_edge_trees": _screen_acc,
+            "jimmysims_south_edge_rejected": _screen_rej,
+            "jimmysims_south_edge_embankment_trees": _screen_emb,
+            "jimmysims_south_edge_bushes": _screenbush_acc,
+            "jimmysims_south_edge_bushes_rejected": _screenbush_rej,
+            "jimmysims_south_edge_bushes_embankment": _screenbush_emb,
+            "jimmysims_south_slope_trees": _slope_acc,
+            "jimmysims_south_slope_rejected": _slope_rej,
             "jimmysims_north_trees": _north_n,
             "jimmysims_south_trees": _south_n,
             "jimmysims_terrain_trees": _jt_trees[0]}
@@ -11912,8 +12193,12 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     _ut_accepted: list[tuple[float, float]] = []
     _ut_trees = [0]
+    _median_chains_w = _us72_median_chains(osm, lat0, lon0)
 
     def _ut_ok(tx, ty, min_samp, min_road):
+        if _in_us72_median(tx, ty, _median_chains_w):
+            return False  # median-band trees in the coded _W list (measured
+            # 26/84, incl. pine_2 27 m west of the W pano) — r20 yaw270 defect
         if sampler.sample(tx, ty) < min_samp:
             return False
         if _road_dist(tx, ty) <= min_road:
@@ -12067,7 +12352,15 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
     the stage-1 ribbon per segment (SWWest _paint_z pattern: BVH raycast
     down at each box centre, bottom = hit+0.015, fallback sampler+0.42);
     guardrail z follows SWWest (rail bottom sampler+0.42, posts from
-    sampler). Idempotent: US72TailsRoads_* objects removed and rebuilt.
+    sampler). Median grass strip (r20 bl_us72w_yaw270: the grey skirt/
+    shoulder gap between carriageways reads as concrete; SV shows a grass
+    median): 8 m stations along the south chain spanning between the two
+    paved edges (hw+0.8 shoulder, edges inset 0.5 m under the ribbons),
+    bridge and merge-taper (gap <0.8 m) stations skipped, z = BVH hit
+    -0.02 / sampler+0.05. Measured separations (python, bridge-inclusive
+    chains): centres 21.6-26.0 m (pano +/-250 m: 21.3-23.1), paved-edge
+    gap median 6.1 m. Idempotent: US72TailsRoads_* objects removed and
+    rebuilt.
     """
     cols = ensure_collections()
     materials = [bpy.data.materials[n] for n in (
@@ -12135,7 +12428,8 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
         "Mat_US72Tails_GalvSteel", (0.52, 0.54, 0.55, 1.0), 0.45, metallic=0.7))
 
     _counts = {"rail_segs": 0, "rail_posts": 0, "median_segs": 0,
-               "divider_segs": 0, "edge_segs": 0, "stop_bars": 0}
+               "divider_segs": 0, "edge_segs": 0, "stop_bars": 0,
+               "median_grass_segs": 0}
     rail_runs = 0
 
     by_id = {int(r["id"]): r for r in osm["roads"]}
@@ -12424,6 +12718,77 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
                           "trim_roads", "asphalt_plain", M_WHITE)
                 _counts["divider_segs"] += 1
 
+    # --- Divided median grass strip (see docstring): stations along the
+    # south chain (west + east continuation combined, _chain-ordered);
+    # strip edge verts sit hw_total-0.5 from each centreline toward the
+    # other carriageway (tucked under the ribbons), quad spanning the gap.
+    def _median_z(px, py):
+        if _ribbon_bvhs:
+            _ztop = sampler.sample(px, py) + 15.0
+            _best = None
+            for _ro, _rb in _ribbon_bvhs:
+                _inv = _ro.matrix_world.inverted()
+                _loc, _n, _i, _d = _rb.ray_cast(
+                    _inv @ _Vec((px, py, _ztop)),
+                    (_inv.to_3x3() @ _Vec((0.0, 0.0, -1.0))).normalized(), 60.0)
+                if _loc is not None:
+                    _wz = (_ro.matrix_world @ _loc).z
+                    if _best is None or _wz > _best:
+                        _best = _wz
+            if _best is not None:
+                return _best - 0.02
+        return sampler.sample(px, py) + 0.05
+
+    M_MEDGRASS = len(materials)
+    materials.append(_make_solid_material(
+        "Mat_US72Tails_MedianGrass", (0.22, 0.34, 0.16, 1.0), 1.0))
+    if len(chains) > 1 and len(_echains_e) > 1 and _echains_e[0][0] and _echains_e[1][0]:
+        _nsegs_m = chains[0][0] + _echains_e[0][0]
+        _ssegs_m = chains[1][0] + _echains_e[1][0]
+
+        def _nearest_north_m(pt):
+            _bd, _bq, _bbr, _bw = 1e18, None, True, 17.0
+            for _a, _b, _br, _w in _nsegs_m:
+                _dx, _dy = _b[0] - _a[0], _b[1] - _a[1]
+                _l2 = _dx * _dx + _dy * _dy or 1e-9
+                _t = max(0.0, min(1.0, ((pt[0] - _a[0]) * _dx + (pt[1] - _a[1]) * _dy) / _l2))
+                _qx, _qy = _a[0] + _dx * _t, _a[1] + _dy * _t
+                _d = math.hypot(pt[0] - _qx, pt[1] - _qy)
+                if _d < _bd:
+                    _bd, _bq, _bbr, _bw = _d, (_qx, _qy), _br, _w
+            return _bd, _bq, _bbr, _bw
+
+        _stot_m = sum(math.hypot(_b[0] - _a[0], _b[1] - _a[1]) for _a, _b, _, _ in _ssegs_m)
+        _stm = [0.0]
+        _sm = 8.0
+        while _sm < _stot_m - 1e-9:
+            _stm.append(_sm)
+            _sm += 8.0
+        _stm.append(_stot_m)
+        _prev_m = None
+        for _sa_m, _sb_m in zip(_stm, _stm[1:]):
+            (_mp_m, _mdir_m, _mbr_m, _mw_m) = _at(_ssegs_m, (_sa_m + _sb_m) / 2)
+            if _mbr_m or not (-700.0 <= _mp_m[0] <= 1117.0):
+                _prev_m = None
+                continue
+            (_sep_m, _qn_m, _nbr_m, _nw_m) = _nearest_north_m(_mp_m)
+            _hw_s, _hw_n = _mw_m / 2 + 0.8, _nw_m / 2 + 0.8
+            if _nbr_m or _sep_m - _hw_s - _hw_n < 0.8:
+                _prev_m = None
+                continue
+            _ux, _uy = (_qn_m[0] - _mp_m[0]) / _sep_m, (_qn_m[1] - _mp_m[1]) / _sep_m
+            _es = (_mp_m[0] + _ux * (_hw_s - 0.5), _mp_m[1] + _uy * (_hw_s - 0.5))
+            _en = (_qn_m[0] - _ux * (_hw_n - 0.5), _qn_m[1] - _uy * (_hw_n - 0.5))
+            _base_m = len(detail.verts)
+            detail.verts.append((_es[0], _es[1], _median_z(_es[0], _es[1])))
+            detail.verts.append((_en[0], _en[1], _median_z(_en[0], _en[1])))
+            if _prev_m is not None:
+                detail.faces.append((_prev_m, _base_m, _base_m + 1, _prev_m + 1))
+                detail.uvs.append([(0.0, 0.0)] * 4)
+                detail.mat_indices.append(M_MEDGRASS)
+                _counts["median_grass_segs"] += 1
+            _prev_m = _base_m
+
     # --- E: Comer St south arm (7779309), junction vertex (3098.3,-2910.7) ---
     comer_pts = _pts(7779309) or []
     if len(comer_pts) >= 2:
@@ -12469,6 +12834,7 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
             "us72tails_w_guardrail_segments": _counts["rail_segs"],
             "us72tails_w_guardrail_posts": _counts["rail_posts"],
             "us72tails_w_median_segments": _counts["median_segs"],
+            "us72tails_w_median_grass_segments": _counts["median_grass_segs"],
             "us72tails_w_divider_segments": _counts["divider_segs"],
             "us72tails_e_edge_segments": _counts["edge_segs"],
             "us72tails_e_stop_bars": _counts["stop_bars"]}
