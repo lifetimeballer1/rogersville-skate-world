@@ -308,7 +308,9 @@ def ensure_collections() -> dict[str, object]:
     return cols
 
 
-def _make_image_material(name: str, img_path: Path, roughness: float) -> bpy.types.Material:
+def _make_image_material(
+    name: str, img_path: Path, roughness: float, specular: float = 0.25
+) -> bpy.types.Material:
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -318,7 +320,7 @@ def _make_image_material(name: str, img_path: Path, roughness: float) -> bpy.typ
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.25
+        bsdf.inputs["Specular IOR Level"].default_value = specular
 
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.extension = "REPEAT"
@@ -342,6 +344,7 @@ def _make_solid_material(
     rgba: tuple[float, float, float, float],
     roughness: float,
     metallic: float = 0.0,
+    specular: float | None = None,
 ) -> bpy.types.Material:
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     mat.use_nodes = True
@@ -352,6 +355,10 @@ def _make_solid_material(
     bsdf.inputs["Base Color"].default_value = rgba
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+    # Socket name verified against _make_image_material above (5.x naming);
+    # only set when caller asks, so other solids keep the Blender default.
+    if specular is not None and "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = specular
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -372,12 +379,13 @@ def create_trim_materials(atlas_dir: Path) -> list[bpy.types.Material]:
             "Mat_Terrain",
             generate_grass_texture(atlas_dir / "grass_ground.png"),
             roughness=0.95,
+            specular=0.0,
         ),
         _make_solid_material("Mat_Water", (0.04, 0.18, 0.28, 1.0), roughness=0.08, metallic=0.05),
         # R25 #1: flat grass-green for road skirt/ditch strips (mat 7). No
         # texture: skirt UVs are trim_roads rects, which on any other atlas
         # sample wrong (blue-grey bands in critic R25).
-        _make_solid_material("Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), roughness=0.95),
+        _make_solid_material("Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), roughness=1.0, specular=0.0),
     ]
 
 
@@ -12017,7 +12025,7 @@ def build_stage_jimmysims_roads(project_root: Path) -> dict[str, int]:
     # verts normal +Y; cross-product of the builder order is +z for any
     # heading), so the face order below is intentionally unchanged.
     materials.append(_make_solid_material(
-        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0, specular=0.0))
     M_YELLOW = len(materials)
     materials.append(_make_solid_material(
         "Mat_JimmySims_LineYellow", (0.55, 0.42, 0.12, 1.0), 0.6))
@@ -12332,7 +12340,7 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     # fixed per side below (was 50% down-facing, GLB-proved).
     M_LEAF_JT = len(materials)
     materials.append(_make_solid_material(
-        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0, specular=0.0))
     _jt_detail = MeshBuffer()
 
     def _way_line(way_id):
@@ -13037,11 +13045,11 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     M_LEAF_UT = len(materials)
     # R25 #2: dedicated flat solid brown (see JimmyTerr note).
     materials.append(_make_solid_material(
-        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0, specular=0.0))
     # R25 #3: flat grass-green creek-bank ribbon material (no texture).
     M_BANK_UT = len(materials)
     materials.append(_make_solid_material(
-        "Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), 0.95))
+        "Mat_SkirtGrass", (0.15, 0.19, 0.07, 1.0), 1.0, specular=0.0))
     _ut_detail = MeshBuffer()
     _bank_ut_n = [0]
     _litter_ut_n = [0]
@@ -15222,7 +15230,7 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     M_LEAF_LM = len(materials)
     # R25 #2: dedicated flat solid brown (see JimmyTerr note).
     materials.append(_make_solid_material(
-        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0))  # R22: brown litter
+        "Mat_LitterBrown", (0.10, 0.07, 0.04, 1.0), 1.0, specular=0.0))  # R22: brown litter
     _lm_detail = MeshBuffer()
 
     # Every clipped road segment, for the >8 m centreline guard.
