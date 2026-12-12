@@ -1,5 +1,5 @@
 // Generated from data/sources.json by scripts/generate_credits.py.
-// Do not edit by hand. The in-game credits screen reads these arrays.
+// Do not edit by hand. The in-game credits screen reads this array.
 export const CREDITS = [
   {
     "title": "The author's own photos and video (Rogersville)",

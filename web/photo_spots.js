@@ -84,7 +84,7 @@ export const PHOTO_SPOTS = [
     "x": 2081.0,
     "y": -2598.0,
     "lat": 34.824811,
-    "lon": -87.296730,
+    "lon": -87.29673,
     "yaw": 0,
     "face": "east along the strip",
     "shoot": "the north strip fronts, signage, lots, poles, treelines"
@@ -95,7 +95,7 @@ export const PHOTO_SPOTS = [
     "x": 2255.0,
     "y": -2680.0,
     "lat": 34.824069,
-    "lon": -87.293790,
+    "lon": -87.29379,
     "yaw": 90,
     "face": "south into the forecourt",
     "shoot": "canopy, pumps, fascia colours, price pylon"

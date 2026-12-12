@@ -1,0 +1,49 @@
+{
+  "built": "2026-12-12",
+  "generator": "scripts/build_world_data.py",
+  "crs": "EPSG:26916",
+  "origin": {
+    "utm_e": 470790.79248299217,
+    "utm_n": 3856267.6344070267,
+    "lat": 34.848307,
+    "lon": -87.319506
+  },
+  "counts": {
+    "town_limits": 1,
+    "roads": 510,
+    "buildings": 1594,
+    "water": 43
+  },
+  "overrides_applied": 0,
+  "osm_elements": {
+    "nodes": 48430,
+    "ways": 4910,
+    "relations": 41
+  },
+  "business_issues": [
+    "osm/node/13974914201: sign_png bank_sign.png is not in assets/textures/signs",
+    "osm/node/13974894601: sign_png discount_store.png is not in assets/textures/signs",
+    "osm/node/13974894501: sign_png auto_parts.png is not in assets/textures/signs",
+    "osm/way/642669445: sign_png fuel_fascia.png is not in assets/textures/signs",
+    "osm/way/646455950: sign_png fuel_fascia.png is not in assets/textures/signs",
+    "osm/way/shell: sign_png fuel_fascia.png is not in assets/textures/signs",
+    "osm/way/shell_store: sign_png fuel_store.png is not in assets/textures/signs",
+    "osm/way/mcdonalds: sign_png grill_pylon.png is not in assets/textures/signs",
+    "osm/way/454894026: no position and no name to resolve it by",
+    "osm/way/863998614: no position and no name to resolve it by",
+    "osm/node/billiards: no OSM way is named 'The Breakroom Billiards'",
+    "osm/way/recreation_park: no OSM way is named 'Rogersville Recreation Park'",
+    "osm/relation/21794009: no OSM way is named 'Rogersville Recreation Park'",
+    "osm/rel/joe_wheeler: no OSM way is named 'Joe Wheeler State Park'",
+    "osm/way/642670833: no position and no name to resolve it by",
+    "osm/way/o_reilly: sign_png auto_parts.png is not in assets/textures/signs",
+    "osm/way/o_reilly: no OSM way is named \"O'Reilly's Auto Parts\""
+  ],
+  "unfilled": [
+    "driveways.json",
+    "trees.json",
+    "props.json",
+    "lots.json"
+  ],
+  "note": "driveways/trees/props/lots are filled by the NAIP and lidar collectors; they stay absent (not guessed) until those run."
+}
