@@ -1024,6 +1024,8 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     # Road ribbons: skirt depth follows the final ground so road edges never
     # float above embankments or hang over junctions with lower roads.
     grader = GroundGrader(graded_roads_for_terrain)
+    global _TERRAIN_GRADER, _TERRAIN_RAISE_ROAD_DIST
+    _TERRAIN_GRADER, _TERRAIN_RAISE_ROAD_DIST = grader, _raise_road_dist
     tier1_buffers: list[MeshBuffer] = []
     tier2_buffers: list[MeshBuffer] = []
     bridge_buffers: list[MeshBuffer] = []
@@ -1147,6 +1149,34 @@ def _footprint_box_params(pts_m: list[tuple[float, float]]) -> tuple[float, floa
     return cx, cy, sx, sy, best_ang
 
 
+_TERRAIN_GRADER = None
+_TERRAIN_RAISE_ROAD_DIST = None
+
+
+def _footprint_base_z(sampler, cx, cy, sx, sy, ang, sink=0.15):
+    """Min graded-ground height over footprint corners, minus sink.
+
+    Stage-1 terrain is graded (GroundGrader) then lakebed-raised, so the
+    raw DEM centre height floats downhill corners. Mirrors the tree-stage
+    idiom: grader.ground_z, then raised_ground_z in raise zones (road_dist
+    from the stashed stage-1 closure; inf when unavailable). Falls back to
+    sampler corners before stage 1 has run (standalone stage tests).
+    """
+    ca, sa = math.cos(ang), math.sin(ang)
+    zs = []
+    for lx in (-sx / 2, sx / 2):
+        for ly in (-sy / 2, sy / 2):
+            x, y = cx + lx * ca - ly * sa, cy + lx * sa + ly * ca
+            z = (_TERRAIN_GRADER.ground_z(x, y, sampler)
+                 if _TERRAIN_GRADER is not None else sampler.sample(x, y))
+            if in_raise_zone(x, y):
+                rd = (_TERRAIN_RAISE_ROAD_DIST(x, y)
+                      if _TERRAIN_RAISE_ROAD_DIST is not None else math.inf)
+                z = raised_ground_z(x, y, z, rd)
+            zs.append(z)
+    return min(zs) - sink
+
+
 def _add_oriented_building(
     buf: MeshBuffer,
     cx: float,
@@ -1226,7 +1256,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                               (-79.6, 1560.2), (-34.6, 1612.3), (-12.5, 1640.9),
                               (2318.0, -2553.0), (2332.7, -2529.4))):
             continue
-        z0 = sampler.sample(cx, cy) - 0.15
+        z0 = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         kind = (b.get("kind") or "yes").lower()
         levels = b.get("levels", 1)
         wall_h = max(3.3, levels * 3.5) * TIER1_HEIGHT_SCALE.get(int(b["id"]), 1.0)
@@ -1537,7 +1567,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         else:
             key = "ranch_house"
 
-        z0 = sampler.sample(cx, cy) - 0.15
+        z0 = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         if z0 < -32.5:
             continue
         # Rotate variants within the kind pool by building id (stable per
@@ -1754,7 +1784,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
 
     # --- Main house block: center (147.0, -712.3), 9.3 (E-W) x 11.5 (N-S), walls 3.0 m ---
     ax, ay = 147.0, -712.3
-    az = sampler.sample(ax, ay) - 0.15
+    az = _footprint_base_z(sampler, ax, ay, 9.3, 11.5, 0.0)
     _add_box(detail, ax, ay, az, 9.3, 11.5, 3.0, "trim_arch", "siding_white", M_SIDING)
     _gable(ax, ay, az + 3.0, 12.3, 10.1, 2.4, math.pi / 2, M_RBROWN)  # ridge N-S
     # North-face windows + shutters + entry door (north face y = -706.55)
@@ -1776,7 +1806,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     # --- North wing: center (152.4, -701.7), long axis 76.3 deg, 13.1 deep x 9.4 wide ---
     wx_c, wy_c = 152.4, -701.7
     hang = math.radians(76.3)
-    wz = sampler.sample(wx_c, wy_c) - 0.15
+    wz = _footprint_base_z(sampler, wx_c, wy_c, 13.1, 9.4, hang)
     _box_rot(wx_c, wy_c, wz, 13.1, 9.4, 3.2, hang, "trim_arch", "siding_white", M_SIDING)
     _gable(wx_c, wy_c, wz + 3.2, 13.9, 10.2, 2.3, hang, M_RBROWN)
     # Wing east-face windows (local y = -4.7 side) + small gable-end window (north)
@@ -1815,7 +1845,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     # --- Detached garage: center (137.2, -695.7), 16.4 (ESE) x 13.2, axis -15.9 deg ---
     gx_c, gy_c = 137.2, -695.7
     gang = math.radians(-15.9)
-    gz = sampler.sample(gx_c, gy_c) - 0.15
+    gz = _footprint_base_z(sampler, gx_c, gy_c, 16.4, 13.2, gang)
     _box_rot(gx_c, gy_c, gz, 16.4, 13.2, 3.4, gang, "trim_arch", "siding_white", M_SIDING)
     _gable(gx_c, gy_c, gz + 3.4, 17.0, 13.8, 2.2, gang, M_RMETAL)
     # Two white garage doors on the WNW gable end (local x = -8.2 face)
@@ -1899,7 +1929,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
             _beam(ca, cb, 0.06, "trim_roads", "asphalt_plain", M_BLACK)
 
     # --- South outbuilding (barn polygon) + log piles in the yard north of it ---
-    _add_oriented_building(detail, 143.3, -773.5, sampler.sample(143.3, -773.5) - 0.15,
+    _add_oriented_building(detail, 143.3, -773.5, _footprint_base_z(sampler, 143.3, -773.5, 18.6, 12.0, math.radians(2.8)),
                            18.6, 12.0, 3.6, math.radians(2.8), "siding_gray", "roof_metal", pitched=True)
     for lvl in range(3):
         _box(148.0, -762.5, 5.5 - lvl * 0.7, 0.9, 0.35, "trim_arch", "wood_deck", 1, base_off=0.08 + lvl * 0.37)
@@ -2082,7 +2112,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # --- White house at the pin: (13.1, -666.7), 14.5 x 11.6 m, axis -8.9 deg ---
     wx_c, wy_c = 13.1, -666.7
     wang = math.radians(-8.9)
-    wz0 = sampler.sample(wx_c, wy_c) - 0.15
+    wz0 = _footprint_base_z(sampler, wx_c, wy_c, 14.5, 11.6, wang)
     _box_rot(wx_c, wy_c, wz0, 14.5, 11.6, 3.4, wang, "trim_arch", "siding_white", M_SIDING)
     _gable(wx_c, wy_c, wz0 + 3.4, 15.3, 12.4, 2.6, wang, M_RBROWN)
     _dormer(wx_c, wy_c, wang, -3.5, 3.6, wz0 + 3.9, M_SIDING, M_RBROWN)
@@ -2122,7 +2152,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
 
     # --- Grey house west: center (-19.9, -664.7), ~16 x 12.5 m, axis -8.9 deg ---
     gx_c, gy_c = -19.9, -664.7
-    gz0 = sampler.sample(gx_c, gy_c) - 0.15
+    gz0 = _footprint_base_z(sampler, gx_c, gy_c, 16.0, 12.5, wang)
     _box_rot(gx_c, gy_c, gz0, 16.0, 12.5, 3.2, wang, "trim_arch", "brick_red", M_BRICK)
     _gable(gx_c, gy_c, gz0 + 3.2, 16.8, 13.3, 2.4, wang, M_RMETAL)
     for dlx in (-3.5, 3.0):
@@ -2151,7 +2181,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # --- Long barn SW: (-12.4, -684.6), 18.5 x 9.5 m, long axis -60.3 deg ---
     bx_c, by_c = -12.4, -684.6
     bang = math.radians(-60.3)
-    bz0 = sampler.sample(bx_c, by_c) - 0.15
+    bz0 = _footprint_base_z(sampler, bx_c, by_c, 18.5, 9.5, bang)
     _box_rot(bx_c, by_c, bz0, 18.5, 9.5, 3.8, bang, "trim_arch", "siding_white", M_SIDING)
     _gable(bx_c, by_c, bz0 + 3.8, 19.3, 10.3, 2.6, bang, M_RMETAL)
     fx, fy = _rp(bx_c, by_c, bang, 0.0, 4.81)
@@ -2425,7 +2455,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # --- S1 south house: (112.1, -683.8), 17.1 x 12.9 m, axis 154.8 deg ---
     s1x, s1y = 112.1, -683.8
     s1ang = math.radians(154.8)
-    s1z = sampler.sample(s1x, s1y) - 0.15
+    s1z = _footprint_base_z(sampler, s1x, s1y, 17.1, 12.9, s1ang)
     _box_rot(s1x, s1y, s1z, 17.1, 12.9, 3.3, s1ang, "trim_arch", "siding_white", M_SIDING)
     _gable(s1x, s1y, s1z + 3.3, 17.9, 13.7, 2.4, s1ang, M_RBROWN)
     # Front (road) face = local -y side (ly = -6.45): door west-center + porch,
@@ -2488,7 +2518,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # --- N1 north-west brick ranch: (15.8, -569.1), 17.8 deep x 21.3 wide, axis 85 deg ---
     n1x, n1y = 15.8, -569.1
     n1ang = math.radians(85.0)
-    n1z = sampler.sample(n1x, n1y) - 0.15
+    n1z = _footprint_base_z(sampler, n1x, n1y, 17.8, 21.3, n1ang)
     _box_rot(n1x, n1y, n1z, 17.8, 21.3, 3.0, n1ang, "trim_arch", "brick_red", M_BRICK)
     _gable(n1x, n1y, n1z + 3.0, 22.1, 18.6, 2.2, n1ang + math.pi / 2, M_RMETAL, gable_mat_idx=M_BRICK)
     # Front (south) face = local -x side (lx = -8.9): door + windows
@@ -2510,7 +2540,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # --- N2 north-east white house: (83.7, -574.8), 17.2 deep x 22.0 wide, axis 85.8 deg ---
     n2x, n2y = 83.7, -574.8
     n2ang = math.radians(85.8)
-    n2z = sampler.sample(n2x, n2y) - 0.15
+    n2z = _footprint_base_z(sampler, n2x, n2y, 17.2, 22.0, n2ang)
     _box_rot(n2x, n2y, n2z, 17.2, 22.0, 3.2, n2ang, "trim_arch", "siding_white", M_SIDING)
     _gable(n2x, n2y, n2z + 3.2, 22.8, 18.0, 2.4, n2ang + math.pi / 2, M_RBROWN)
     # Front projecting gable (east portion of south face) with tall arched window
@@ -2705,7 +2735,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     def _house(cx, cy, sx, sy, ang_deg, roof_mat, front_sign, door_lx, win_lxs,
                wall_h=3.1, chimney_lx=None, shrubs_at=()):
         ang = math.radians(ang_deg)
-        cz = sampler.sample(cx, cy) - 0.15
+        cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", M_SIDING)
         _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, 2.3, ang, roof_mat)
         fly = front_sign * sy / 2
@@ -2920,7 +2950,7 @@ def build_stage_tl_detail_pass(project_root: Path) -> dict[str, int]:
     def _house_detail(cx, cy, sx, sy, ang_deg, wall_h, ridge_h, ridge_axis,
                       front_axis, front_sign, door_along, win_alongs, found_tile, woodpile):
         ang = math.radians(ang_deg)
-        cz = sampler.sample(cx, cy) - 0.15
+        cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         top = cz + wall_h
         # Foundation skirt stem
         _box_rot(cx, cy, cz - 0.05, sx + 0.35, sy + 0.35, 0.6, ang, "trim_arch", found_tile, 1 if found_tile != "brick_red" else M_BRICK)
@@ -3214,7 +3244,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
                porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
         ang = math.radians(ang_deg)
-        cz = sampler.sample(cx, cy) - 0.15
+        cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
@@ -3514,7 +3544,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
                porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
         ang = math.radians(ang_deg)
-        cz = sampler.sample(cx, cy) - 0.15
+        cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
@@ -4501,7 +4531,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         yard = rec["dist"] - proj_half - 8.5             # centerline -> front yard to road edge
         pad_depth = max(3.0, min(34.0 if face_len > 60.0 else 28.0, yard - 1.0))
         pad_w = min(face_len + 8.0, 220.0) if face_len > 60.0 else min(face_len + 4.0, 36.0)
-        cz = sampler.sample(cx, cy) - 0.15
+        cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         hsh = bid % 997
 
         is_canopy = bid in CANOPY_IDS or kind == "roof"
@@ -5307,7 +5337,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     sx -= 3.0
     cx -= math.cos(ang) * 1.5
     cy -= math.sin(ang) * 1.5
-    cz = sampler.sample(cx, cy) - 0.15
+    cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
     tmp = MeshBuffer()
     _add_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
     _f0 = len(tmp.faces)
@@ -5364,7 +5394,7 @@ def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
     _mlx, _mly = (min(_lxs) + max(_lxs)) / 2, (min(_lys) + max(_lys)) / 2
     _ca, _sa = math.cos(ang), math.sin(ang)
     cx, cy = cx + _mlx * _ca - _mly * _sa, cy + _mlx * _sa + _mly * _ca
-    cz = sampler.sample(cx, cy) - 0.15
+    cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
     _ca, _sa = math.cos(ang), math.sin(ang)
     _wunit = 18.0 if sy >= sx else min(18.0, sx * 0.5)
     if sy >= sx:  # long axis = local Y; west end sign from local-Y world dir
@@ -5710,7 +5740,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         if str(_b.get("id")) == "642669346":
             _pts_bk = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
             _bkx, _bky, _bksx, _bksy, _bkang = _footprint_box_params(_pts_bk)
-            _bkz0 = sampler.sample(_bkx, _bky) - 0.15
+            _bkz0 = _footprint_base_z(sampler, _bkx, _bky, _bksx, _bksy, _bkang)
             _tmp_bk = MeshBuffer()
             _add_gable_roof(_tmp_bk, 0.0, 0.0, 3.35, _bksx + 0.9, _bksy + 0.9,
                             min(2.6, min(_bksx, _bksy) * 0.25) + 0.35,
@@ -5900,7 +5930,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         if str(_b.get("id")) == "642669505":
             _pts_sh = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
             _shx, _shy, _shsx, _shsy, _shang = _footprint_box_params(_pts_sh)
-            _shz0 = sampler.sample(_shx, _shy) - 0.15
+            _shz0 = _footprint_base_z(sampler, _shx, _shy, _shsx, _shsy, _shang)
             _tmp_sh = MeshBuffer()
             _add_gable_roof(_tmp_sh, 0.0, 0.0, 3.35, _shsx + 0.9, _shsy + 0.9,
                             min(2.6, min(_shsx, _shsy) * 0.25) + 0.35,
@@ -6068,7 +6098,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         if str(_b.get("id")) == "648220689":
             _pts_h = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
             _hcx, _hcy, _hsx, _hsy, _hang = _footprint_box_params(_pts_h)
-            _hz0 = sampler.sample(_hcx, _hcy) - 0.15
+            _hz0 = _footprint_base_z(sampler, _hcx, _hcy, _hsx, _hsy, _hang)
             _tmp_h = MeshBuffer()
             _add_gable_roof(_tmp_h, 0.0, 0.0, 3.35, _hsx + 0.9, _hsy + 0.9,
                             min(2.6, min(_hsx, _hsy) * 0.25) + 0.35,
@@ -6198,7 +6228,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             continue
         _pts_c = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
         _ccx, _ccy, _csx2, _csy2, _cang = _footprint_box_params(_pts_c)
-        _cz0 = sampler.sample(_ccx, _ccy) - 0.15
+        _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx2, _csy2, _cang)
         _tmp_c = MeshBuffer()
         _add_gable_roof(_tmp_c, 0.0, 0.0, 4.55, _csx2 + 1.2, _csy2 + 1.2, 3.0,
                         "trim_arch", "roof_shingle", M_CV_ROOFBR,
@@ -6211,7 +6241,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _tca, _tsa = math.cos(_cang), math.sin(_cang)
         _twx = _ccx + _tlx * _tca - _tly * _tsa
         _twy = _ccy + _tlx * _tsa + _tly * _tca
-        _tgz = sampler.sample(_twx, _twy) - 0.15
+        _tgz = _footprint_base_z(sampler, _twx, _twy, 2.3, 2.3, _cang)
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(_twx, _twy, _tgz + 5.25))
         _tw = bpy.context.active_object
         _tw.name = "Downtown_CV_SteepleTower"
@@ -6393,7 +6423,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         _lx2, _ly2, _lsx2, _lsy2, _lang = _footprint_box_params(_pts_lu)
         _ux2, _uy2 = math.cos(_lang), math.sin(_lang)
         _vx2, _vy2 = -math.sin(_lang), math.cos(_lang)  # local +y (north face dir)
-        _lz0 = sampler.sample(_lx2, _ly2) - 0.15
+        _lz0 = _footprint_base_z(sampler, _lx2, _ly2, _lsx2, _lsy2, _lang)
         # Brown gable overlay over the dark Tier1 roof (eave just above the
         # 3.5 m Tier1 wall top; ridge proud of the Tier1 2.6 m rise).
         _tmp_lu = MeshBuffer()
@@ -6877,7 +6907,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             continue
         _pts_tl = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
         _tlhx, _tlhy, _tlhsx, _tlsy, _tlang = _footprint_box_params(_pts_tl)
-        _tlhz0 = sampler.sample(_tlhx, _tlhy) - 0.15
+        _tlhz0 = _footprint_base_z(sampler, _tlhx, _tlhy, _tlhsx, _tlsy, _tlang)
         _tmp_tl = MeshBuffer()
         _add_gable_roof(_tmp_tl, 0.0, 0.0, 3.5, _tlhsx + 1.0, _tlsy + 1.0,
                         min(2.6, min(_tlhsx, _tlsy) * 0.25) + 0.35,
@@ -7291,7 +7321,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             continue
         _pts_lm = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
         _lmx, _lmy, _lsx6, _lsy6, _lang6 = _footprint_box_params(_pts_lm)
-        _lz06 = sampler.sample(_lmx, _lmy) - 0.15
+        _lz06 = _footprint_base_z(sampler, _lmx, _lmy, _lsx6, _lsy6, _lang6)
         _rmat6 = M_LM_ROOFLIGHT if _bid6 == "647456384" else M_LM_ROOFTAN
         _tmp_lm = MeshBuffer()
         _add_gable_roof(_tmp_lm, 0.0, 0.0, 3.5, _lsx6 + 1.0, _lsy6 + 1.0,
@@ -7417,7 +7447,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
 
     # NE house dressing (LotTlRem dims for 650376873).
     _nhx, _nhy, _nhang = -34.6, 1612.3, math.radians(93.9)
-    _nhsx, _nhsy, _nhcz = 26.8, 15.4, sampler.sample(-34.6, 1612.3) - 0.15
+    _nhsx, _nhsy = 26.8, 15.4
+    _nhcz = _footprint_base_z(sampler, _nhx, _nhy, _nhsx, _nhsy, _nhang)
     for _lx9, _ly9, _sx9, _sy9 in ((-13.44, 0.0, 0.08, _nhsy), (0.0, 7.74, _nhsx, 0.08)):
         _x9, _y9 = _tln_rp(_nhx, _nhy, _nhang, _lx9, _ly9)
         _box_rot2(_x9, _y9, _nhcz, _sx9, _sy9, 3.2, _nhang,
@@ -7483,7 +7514,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # SW green-roof shed: white shell + green gable over LotTlRem shed
     # 650376877 (-79.6,1560.2, 7.2x6.7 @118deg, wall 2.4, ridge 1.6).
     _sdx, _sdy, _sdang = -79.6, 1560.2, math.radians(118.0)
-    _sdcz = sampler.sample(_sdx, _sdy) - 0.15
+    _sdcz = _footprint_base_z(sampler, _sdx, _sdy, 7.5, 7.0, _sdang)
     _box_rot2(_sdx, _sdy, _sdcz, 7.5, 7.0, 2.45, _sdang,
               "trim_arch", "siding_white", M_BC_WHITE)
     _tmp_sd = MeshBuffer()
