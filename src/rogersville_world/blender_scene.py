@@ -3291,18 +3291,19 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
            None, (-6.5, 6.5), wall_h=3.2, shrubs_at=(-6.0, -3.0, 0.5, 3.0, 6.0), shutter_mat=M_RED,
            porch=True)
     _acx, _acy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.0)
-    _box_rot(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15, 4.5, 1.8, 3.2, math.radians(-12.0),
+    _az = _footprint_base_z(sampler, _acx, _acy, 4.5, 1.8, math.radians(-12.0))
+    _box_rot(_acx, _acy, _az, 4.5, 1.8, 3.2, math.radians(-12.0),
              "trim_arch", "siding_white", M_SIDING)
-    _gable(_acx, _acy, sampler.sample(687.9, -791.9) - 0.15 + 3.2, 2.6, 5.3, 1.3,
+    _gable(_acx, _acy, _az + 3.2, 2.6, 5.3, 1.3,
            math.radians(-12.0) + math.pi / 2, M_RMETAL)
     _awx, _awy = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.97)
-    _box_rot(_awx, _awy, sampler.sample(687.9, -791.9) - 0.15 + 2.3, 1.1, 0.12, 1.3, math.radians(-12.0),
+    _box_rot(_awx, _awy, _az + 2.3, 1.1, 0.12, 1.3, math.radians(-12.0),
              "trim_arch", "window_residential", M_GLASS)
     _adx, _ady = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -8.97)
-    _box_rot(_adx, _ady, sampler.sample(687.9, -791.9) - 0.15 + 0.05, 1.05, 0.14, 2.15, math.radians(-12.0),
+    _box_rot(_adx, _ady, _az + 0.05, 1.05, 0.14, 2.15, math.radians(-12.0),
              "trim_roads", "asphalt_plain", M_BLACK)
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
-    _box_rot(_stx, _sty, sampler.sample(687.9, -791.9) - 0.17, 1.7, 1.0, 0.3, math.radians(-12.0),
+    _box_rot(_stx, _sty, _az - 0.02, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
     _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=2.8, first_w=4.5, mat_idx=M_DIRT)
     _mailbox(685.0, -831.7)
@@ -3662,13 +3663,13 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     _mailbox(366.8, -731.9)
 
     # --- Big complex (-42.2, -538.9): long E-W block, front south, two front gables ---
-    _house(-42.2, -538.9, 40.1, 17.4, -3.9, "siding_white", M_SIDING, M_RBROWN, "y", -1,
+    _hbig = _house(-42.2, -538.9, 40.1, 17.4, -3.9, "siding_white", M_SIDING, M_RBROWN, "y", -1,
            0.0, (-14.0, -7.0, 7.0, 14.0), wall_h=3.4, ridge_h=2.6, shrubs_at=(-12.0, 12.0))
     for _glx in (-10.0, 10.0):
         _gx, _gy = _rp(-42.2, -538.9, math.radians(-3.9), _glx, -9.6)
-        _box_rot(_gx, _gy, sampler.sample(-42.2, -538.9) - 0.15, 5.0, 2.0, 3.4, math.radians(-3.9),
+        _box_rot(_gx, _gy, _hbig, 5.0, 2.0, 3.4, math.radians(-3.9),
                  "trim_arch", "siding_white", M_SIDING)
-        _gable(_gx, _gy, sampler.sample(-42.2, -538.9) - 0.15 + 3.4, 2.8, 5.8, 1.4,
+        _gable(_gx, _gy, _hbig + 3.4, 2.8, 5.8, 1.4,
                math.radians(-3.9) + math.pi / 2, M_RBROWN)
     _drive_path([(-55.0, -605.1), (-46.6, -577.6), (-44.1, -548.9)], width=4.2, first_w=7.0)
     _mailbox(-56.5, -606.6)
@@ -7837,7 +7838,7 @@ def build_stage_roseadams_props(project_root: Path) -> dict[str, int]:
     _b = _by_id(647450297)
     _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
     _ncx, _ncy, _nsx, _nsy, _nang = _footprint_box_params(_pts)
-    _ncz = sampler.sample(_ncx, _ncy) - 0.15
+    _ncz = _footprint_base_z(sampler, _ncx, _ncy, _nsx, _nsy, _nang)
     _nca, _nsa = math.cos(_nang), math.sin(_nang)
 
     def _nloc(lx, ly):
@@ -7896,7 +7897,7 @@ def build_stage_roseadams_props(project_root: Path) -> dict[str, int]:
         return (_wcx + lx * _wca - ly * _wsa, _wcy + lx * _wsa + ly * _wca)
 
     _ccx, _ccy = _wloc(0.0, _wsy / 2 + 2.2)
-    _wgz = sampler.sample(_ccx, _ccy) - 0.15
+    _wgz = _footprint_base_z(sampler, _ccx, _ccy, 10.5, 4.6, _wang)
     _box_rot2(_ccx, _ccy, _wgz + 2.6, 10.5, 4.6, 0.18, _wang,
               "trim_arch", "roof_shingle", 1)  # carport roof slab
     for _plx in (-4.6, 4.6):  # two outer posts at the east corners
@@ -9246,7 +9247,7 @@ def build_stage_swwest_props(project_root: Path) -> dict[str, int]:
     # between Lee arm and US-72 east arm (SV yaw0/45 tree-occluded from
     # pano — boss to confirm exact siting at render slot). ---
     _hcx, _hcy, _hsx, _hsy = 60.0, -1820.0, 12.0, 9.0
-    _hgz = sampler.sample(_hcx, _hcy) - 0.15
+    _hgz = _footprint_base_z(sampler, _hcx, _hcy, _hsx, _hsy, 0.0)
     _hw_h = 3.2
     _n0 = _sw_n[0]
     _sw_box(_hcx, _hcy, _hgz, _hsx, _hsy, _hw_h, 0.0,
@@ -10257,7 +10258,7 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
             _mscy = max(0.4, min(3.5, _rsy / 9.0))
             _msx, _msy = 14.0 * _mscx, 9.0 * _mscy
             _wall_h = 3.2
-            _rz0 = sampler.sample(_rcx, _rcy) - 0.15
+            _rz0 = _footprint_base_z(sampler, _rcx, _rcy, _msx, _msy, _rang)
             _off = 0.07 + 0.06  # inner face 0.07 out + half-thickness
             _spx, _spy = _loc(_rcx, _rcy, _rang, _msx / 2 + _off, 0.0)
             _nc_box(_spx, _spy, _rz0, 0.12, _msy, _wall_h, _rang,
@@ -10463,7 +10464,7 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
             continue
         _hpts = _bldg_pts(_hid)
         _hcx, _hcy, _hsx, _hsy, _hang = _footprint_box_params(_hpts)
-        _hz0 = sampler.sample(_hcx, _hcy) - 0.15
+        _hz0 = _footprint_base_z(sampler, _hcx, _hcy, _hsx, _hsy, _hang)
         _tmp_h = MeshBuffer()
         _add_gable_roof(_tmp_h, 0.0, 0.0, 3.2, _hsx + 0.9, _hsy + 0.9,
                         min(2.6, min(_hsx, _hsy) * 0.25) + 0.35,
@@ -10966,7 +10967,7 @@ def build_stage_tlmids_props(project_root: Path) -> dict[str, int]:
             continue
         _hpts = _bldg_pts(_hid)
         _hcx, _hcy, _hsx, _hsy, _hang = _footprint_box_params(_hpts)
-        _hz0 = sampler.sample(_hcx, _hcy) - 0.15
+        _hz0 = _footprint_base_z(sampler, _hcx, _hcy, _hsx, _hsy, _hang)
         _tmp_h = MeshBuffer()
         _add_gable_roof(_tmp_h, 0.0, 0.0, 3.2, _hsx + 0.9, _hsy + 0.9,
                         min(2.6, min(_hsx, _hsy) * 0.25) + 0.35,
@@ -11040,7 +11041,7 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
     _scy = max(0.4, min(3.5, _sy / 9.0))
     _msx, _msy = 14.0 * _scx, 9.0 * _scy
     _wall_h = 3.2
-    _rz0 = sampler.sample(_cx, _cy) - 0.15
+    _rz0 = _footprint_base_z(sampler, _cx, _cy, _msx, _msy, _ang)
 
     def _loc(lx, ly):
         return (_cx + lx * math.cos(_ang) - ly * math.sin(_ang),
@@ -11143,7 +11144,7 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
         _dscx = max(0.4, min(3.5, _dsx / 14.0))
         _dscy = max(0.4, min(3.5, _dsy / 9.0))
         _dmsx, _dmsy = 14.0 * _dscx, 9.0 * _dscy  # 9.10 x 6.20 mass
-        _drz0 = sampler.sample(_dcx, _dcy) - 0.15
+        _drz0 = _footprint_base_z(sampler, _dcx, _dcy, _dmsx, _dmsy, _dang)
         _droof_sx, _droof_sy = 14.6 * _dscx, 9.6 * _dscy
         _dhy = _droof_sy / 2
         _dpitch = math.atan2(2.0, _dhy)
@@ -13626,7 +13627,7 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
     _cpts = _bldg_pts(642670833)
     if _cpts:
         _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
-        _cz0 = sampler.sample(_ccx, _ccy) - 0.15
+        _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx, _csy, _cang)
         _n0 = _tp_n[0]
         _psx, _psy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.08, 0.0)
         _tp_box(_psx, _psy, _cz0, 0.12, _csy - 0.24, 4.7, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
@@ -13635,7 +13636,7 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
         _twx, _twy = _loc(_ccx, _ccy, _cang, _csx * 0.32, -_csy / 2)
-        _tz0 = sampler.sample(_twx, _twy) - 0.15
+        _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.9, 2.9, _cang)
         _ca, _sa = math.cos(_cang), math.sin(_cang)
         _hb, _ht, _hh = 1.45, 1.30, 10.9
         _fv = []
@@ -13967,7 +13968,7 @@ def build_stage_leemid_props(project_root: Path) -> dict[str, int]:
         _wall_h = max(3.3, _lv * 3.5)
         _hpts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _hb["coords"]]
         _hcx, _hcy, _hsx, _hsy, _hang = _footprint_box_params(_hpts)
-        _hz0 = sampler.sample(_hcx, _hcy) - 0.15
+        _hz0 = _footprint_base_z(sampler, _hcx, _hcy, _hsx, _hsy, _hang)
         _hca, _hsa = math.cos(_hang), math.sin(_hang)
 
         def _hloc(lx, ly):
