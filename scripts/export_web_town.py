@@ -21,7 +21,7 @@ from rogersville_world.geo import clip_polyline_to_rect, latlon_to_meters  # noq
 # from there because blender_scene needs bpy, which only exists inside Blender.
 FOCUS_RECT = (-700.0, 3900.0, -3500.0, 1900.0)
 
-OUT = ROOT / "web" / "town.json"
+OUT = ROOT / "town.json"
 
 
 def _round_pts(pts):
