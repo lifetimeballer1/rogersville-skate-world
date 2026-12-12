@@ -62,9 +62,15 @@ The detail is ported from the same modules that build it in Blender:
   the storefront glass module and the residential window module, the pale sun-bleached asphalt
   and the concrete sidewalks the downtown arterials keep. The light is the world's high
   south-west sun (energy 3.0) with a pale haze, not a wash-out.
-- **Heights and roof shapes** follow the Street View record: Rogersville is a one- and
-  two-storey town, so the strip units are single storey with parapets and the houses are one
-  storey with gables or hips — not the five-storey blocks an area rule produced.
+- **Every building is built as its own OSM record**, not one averaged archetype: the export
+  carries each footprint's `building:levels`, `building` kind and `name`, and the browser
+  classifies the kind (house, garage/shed, barn, church, civic, retail, industrial) to choose
+  storeys, wall tile, window grid and roof shape — flat parapets on shops and warehouses,
+  gables on houses, barns and churches, hips on halls and schools, none on sheds except a
+  low flat roof — and the named landmarks (Town Hall, Foodland, the market, Shell,
+  McDonald's, Advance, Subway, Marathon) take their kind from the name. Where OSM has no
+  levels or kind, the kind's own rule stands and the building is class C/E in
+  `docs/RECONSTRUCTION_CONFIDENCE.md`, not individually verified.
 - **Buildings** get a plinth, a window grid, a cornice and a flat roof with a parapet
   downtown (shops: storefront glass, awnings and a fascia sign on the road-facing wall), and
   a gabled roof over the footprint's own long axis out in the neighbourhoods — the

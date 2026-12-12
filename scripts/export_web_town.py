@@ -60,7 +60,18 @@ def main() -> int:
             continue
         if max(ys) < FOCUS_RECT[2] or min(ys) > FOCUS_RECT[3]:
             continue
-        buildings.append(_round_pts(pts))
+        # Keep the per-building facts the world build uses: OSM levels (real storey
+        # count), the building kind and its name, so the browser can build each one
+        # as the kind it is instead of one generic archetype.
+        buildings.append(
+            {
+                "id": b.get("id"),
+                "name": b.get("name") or "",
+                "kind": b.get("kind") or "yes",
+                "levels": int(b.get("levels") or 1),
+                "pts": _round_pts(pts),
+            }
+        )
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"roads": roads, "water": water, "buildings": buildings,

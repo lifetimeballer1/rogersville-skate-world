@@ -884,6 +884,51 @@ function nearestRoadPoint(index, x, y, maxR) {
   return best ? [best[0], best[1], best[2], bd] : null;
 }
 
+// OSM building kinds, grouped the way the world build's archetypes group them. Each
+// building is built as the kind it is: a shed is not a shop, a barn is not a house.
+const KIND_SETS = {
+  garage: ['garage', 'garages', 'shed', 'carport', 'storage', 'hangar', 'silo',
+           'greenhouse', 'roof'],
+  barn: ['barn', 'farm_auxiliary', 'stable', 'cowshed', 'sty'],
+  church: ['church', 'chapel', 'cathedral', 'mosque', 'shrine', 'religious'],
+  civic: ['school', 'college', 'university', 'civic', 'public', 'government',
+          'townhall', 'museum', 'library', 'hospital', 'community_centre',
+          'fire_station', 'police', 'courthouse'],
+  retail: ['retail', 'commercial', 'shop', 'supermarket', 'convenience', 'restaurant',
+           'fast_food', 'fuel', 'kiosk', 'hotel', 'motel', 'office', 'bank',
+           'pharmacy', 'department_store', 'mall', 'marketplace', 'bakery', 'cafe',
+           'bar', 'warehouse'],
+  industrial: ['industrial', 'factory', 'works', 'manufacture', 'storage_tank',
+               'shed_industrial'],
+  house: ['house', 'residential', 'detached', 'semidetached_house', 'apartments',
+          'terrace', 'bungalow', 'cabin', 'hut', 'yes', 'roof_line', 'static_caravan',
+          'mobile_home', 'trailer', 'dormitory', 'farm'],
+};
+
+// Named landmarks, which the Street View record identifies by name.
+const NAME_CLASSES = [
+  ['town hall', 'civic'], ['city hall', 'civic'], ['school', 'civic'],
+  ['church', 'church'], ['chapel', 'church'], ['cemetery', 'church'],
+  ['foodland', 'retail'], ['market', 'retail'], ['shell', 'retail'],
+  ["mcdonald", 'retail'], ['dollar', 'retail'], ['advance', 'retail'],
+  ['subway', 'retail'], ['marathon', 'retail'], ['insurance', 'retail'],
+  ['nail', 'retail'], ['brickdriven', 'retail'], ['jwsp', 'retail'],
+];
+
+function kindClass(kind, name) {
+  const n = (name || '').toLowerCase();
+  if (n) {
+    for (const [needle, cls] of NAME_CLASSES) {
+      if (n.indexOf(needle) >= 0) return cls;
+    }
+  }
+  const k = (kind || '').toLowerCase();
+  for (const cls of Object.keys(KIND_SETS)) {
+    if (KIND_SETS[cls].indexOf(k) >= 0) return cls;
+  }
+  return 'house';
+}
+
 // Downtown: the point on a wide road with the most buildings around it. That is the
 // storefront block, not the highway's outskirts, so it seeds the spawn and the shop fronts.
 function findDowntown(index, data) {
@@ -1340,7 +1385,7 @@ function dataBounds(data) {
   };
   for (const r of data.roads) hit(r.pts);
   for (const w of data.water) hit(w);
-  for (const b of data.buildings) hit(b);
+  for (const b of data.buildings) hit(Array.isArray(b) ? b : b.pts);
   if (!isFinite(minx)) {
     const f = data.focus_rect || [-700, 3900, -3500, 1900];
     return { minx: f[0], maxx: f[1], miny: f[2], maxy: f[3] };
@@ -1356,6 +1401,12 @@ function buildWorld(data) {
   const cx = (b.minx + b.maxx) / 2;
   const cy = (b.miny + b.maxy) / 2;
 
+  // Buildings arrive with their OSM levels, kind and name; an older export carried bare
+  // footprints, so both shapes are accepted.
+  const buildings = data.buildings.map(rec => (Array.isArray(rec)
+    ? { pts: rec, levels: 0, kind: 'yes', name: '' }
+    : { pts: rec.pts, levels: rec.levels || 0, kind: rec.kind || 'yes', name: rec.name || '' }));
+
   const grass = grassTexture();
   grass.repeat.set(w / 9, d / 9);
   const ground = new THREE.Mesh(
@@ -1370,8 +1421,8 @@ function buildWorld(data) {
   // Building collision in map metres.
   town.roads = data.roads;
   town.water = data.water;
-  town.buildings = data.buildings;
-  town.buildingBB = data.buildings.map(pts => {
+  town.buildings = buildings.map(rec => rec.pts);
+  town.buildingBB = town.buildings.map(pts => {
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
     for (const [x, y] of pts) {
       if (x < minx) minx = x;
@@ -1445,13 +1496,14 @@ function buildWorld(data) {
   const trees = new Paint();
   const signSpots = [];
   const white = new THREE.Color('#ffffff');
-  // Brick tan, white siding, brick red, grey siding, concrete: Rogersville's walls.
-  const WALL_TILES = ['brick_tan', 'siding_white', 'brick_red', 'siding_gray',
-                      'concrete_wall', 'brick_tan'];
+  // Rogersville's walls: siding and brick houses, brick and concrete shops.
+  const HOUSE_WALLS = ['siding_white', 'siding_gray', 'brick_tan', 'siding_white', 'brick_red'];
+  const SHOP_WALLS = ['brick_tan', 'brick_red', 'concrete_wall'];
   let signIndex = 0;
 
-  for (let i = 0; i < data.buildings.length; i++) {
-    const pts = data.buildings[i];
+  for (let i = 0; i < buildings.length; i++) {
+    const rec = buildings[i];
+    const pts = rec.pts;
     if (pts.length < 3) continue;
     let signed = 0, mx = 0, my = 0;
     for (let k = 0; k < pts.length; k++) {
@@ -1464,17 +1516,36 @@ function buildWorld(data) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
+    const cls = kindClass(rec.kind, rec.name);
     const downtown = downtownAt(mx, my);
-    // Rogersville is a one- and two-storey town: shops on the strip, houses behind.
-    const storeys = downtown ? (area > 900 ? 2 : 1) : (area > 700 ? 2 : 1);
-    const eaveH = storeys * 3.6 + ((i * 37) % 7) * 0.08;
-    const gable = !downtown && area > 45 && area < 900;
-    const topH = gable ? 3.3 + ((i * 13) % 4) * 0.1 : eaveH;
+    // Storeys: the OSM levels tag is the real building; otherwise the kind's own rule.
+    const tagged = rec.levels > 0 && rec.levels < 8;
+    let storeys = tagged ? Math.min(rec.levels, 4) : (downtown ? 1 : area > 700 ? 2 : 1);
+    if (cls === 'garage') storeys = 1;
+    const storeyH = (cls === 'civic' || cls === 'retail') ? 3.7 : 3.3;
+    const eaveH = (cls === 'garage' ? 2.7 : cls === 'barn' ? 4.6
+                    : cls === 'church' ? 5.6 : cls === 'industrial' ? 5.4
+                    : storeys * storeyH) + ((i * 37) % 7) * 0.08;
+    // Roof shape: what that kind of building has — shops flat, barns gabled, halls hipped.
+    const roofKind = cls === 'garage' ? 'flat'
+                   : (cls === 'barn' || cls === 'church') ? 'gable'
+                   : cls === 'civic' ? 'hip'
+                   : (cls === 'retail' || cls === 'industrial' || downtown) ? 'flat'
+                   : (area > 45 && area < 900 ? 'gable' : 'hip');
+    const gable = roofKind === 'gable';
+    const topH = gable ? (cls === 'church' ? 4.4 : 3.4) : eaveH;
     const base = Math.min(0.55, topH * 0.13);
     const sgn = signed > 0 ? 1 : -1;
-    const wallPaint = arch.paint(WALL_TILES[i % WALL_TILES.length]);
+    const windows = cls !== 'garage' && cls !== 'industrial';
+    const wallPaint = arch.paint(cls === 'barn' ? 'wood_deck'
+                   : cls === 'industrial' ? 'concrete_wall'
+                   : cls === 'garage' ? ((i % 2) ? 'concrete_wall' : 'siding_gray')
+                   : cls === 'church' ? ((i % 2) ? 'siding_white' : 'brick_tan')
+                   : cls === 'retail' ? SHOP_WALLS[i % SHOP_WALLS.length]
+                   : HOUSE_WALLS[i % HOUSE_WALLS.length]);
     const plinthPaint = arch.paint('concrete_wall');
-    const roofPaint = arch.paint((i % 3 === 0) ? 'roof_metal' : 'roof_shingle');
+    const roofPaint = arch.paint((cls === 'barn' || cls === 'industrial') ? 'roof_metal'
+                                 : (i % 3 === 0) ? 'roof_metal' : 'roof_shingle');
 
     // Brick, siding and concrete, tiled in metres; the plinth band is concrete.
     for (let k = 0; k < pts.length; k++) {
@@ -1501,7 +1572,7 @@ function buildWorld(data) {
       const bays = Math.max(1, Math.round(len / 3.4));
       const bayW = len / bays;
 
-      if (downtown && area > 70) {
+      if ((downtown || cls === 'retail') && area > 70) {
         const road = nearestRoadPoint(rGrid, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 42);
         if (road && (!street || road[3] < street.gap)) {
           street = { a, c, ux, uy, nx, ny, len, bayW, bays, gap: road[3] };
@@ -1515,7 +1586,7 @@ function buildWorld(data) {
         const half = Math.min(0.62, bayW * 0.27);
         for (let s = 0; s < storeys; s++) {
           const z0 = first + s * 3.3;
-          if (z0 + 1.35 > topH - 0.25) continue;
+          if (!windows || z0 + 1.35 > topH - 0.25) continue;
           const lit = ((i * 31 + k * 17 + b * 7 + s * 3) % 11) === 0;
           facadeQuad(arch.paint('window_residential'), lit ? COL.lit : white,
                      wx, wy, ux, uy, nx, ny, 0.05, half, z0, z0 + 1.35,
@@ -1556,9 +1627,9 @@ function buildWorld(data) {
       }
     }
 
-    if (gable) {
+    if (roofKind === 'gable') {
       gableRoof(roofPaint, wallPaint, pts, topH, white, white);
-    } else if (!downtown) {
+    } else if (roofKind === 'hip') {
       hipRoof(roofPaint, pts, topH, white);
     } else {
       roofFan(roofPaint, pts, topH, white);
