@@ -177,9 +177,16 @@ def build_tier2_road_mesh(
 
     if ditch:
         # Rural roadside ditch: shoulder -> ditch slope -> bottom -> lip.
-        strip_meta = ([("trim_roads", shoulder_tile, 0)] * 4
-                      + [("trim_roads", road_tile, 0)]
-                      + [("trim_roads", shoulder_tile, 0)] * 4)
+        # AF-101..103: skirt + ditch strips take mat 5 (Mat_Terrain grass in
+        # the stage-1 material list), not the asphalt/concrete shoulder
+        # tile — blue-grey ditch ribbons read as concrete channels. UVs
+        # still sample the shoulder tile rect, which on the grass texture
+        # is a mottled band; shoulders/carriageway stay trim_roads (0).
+        strip_meta = ([("trim_roads", shoulder_tile, 5)] * 3
+                      + [("trim_roads", shoulder_tile, 0),
+                         ("trim_roads", road_tile, 0),
+                         ("trim_roads", shoulder_tile, 0)]
+                      + [("trim_roads", shoulder_tile, 5)] * 3)
     else:
         strip_meta = [
             ("trim_roads", shoulder_tile, 0),   # left skirt
