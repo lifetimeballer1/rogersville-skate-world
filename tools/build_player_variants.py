@@ -369,6 +369,71 @@ def arm_hang(upper_rx=2, fore_rx=10, out=6):
     return d
 
 
+def clip_bail():
+    # 36f @24fps, non-loop: SkateGlide -> front foot slips + torso pitches
+    # forward/sideways + arms windmill -> body drops -> seated slump on the
+    # ground (hips head 0.92 -> 0.25), legs sprawled/splayed, R hand planted,
+    # head down. Rows like clip_ollie plus dy; R-leg/R-arm angles are
+    # probe-solved per key so sole/hand min-z stays >= 0 (FEET Bail lines).
+    gL, gR = FOOT_GLIDE_L, FOOT_GLIDE_R
+    # frame, dz, dy, Lleg(thRX, shRX, foot, thRZ), Rleg, Larm(up,fore),
+    # Rarm, hips, spine, chest, head
+    frames = [
+        (-0.023, 0.00, (20, -30, gL, -3), (20, -30, gR, 3),
+         ((8, 0, -58), (18, 0, -8)), ((-6, 0, 58), (24, 0, 8)),
+         (0, 18, -4), (-6, -8, -2), (-6, -10, -4), (-4, -6, 0)),
+        (-0.025, 0.04, (30, -12, (-12, 18, -72), -16), (35, -10, (-20, 20, -60), 45),
+         ((75, 0, -100), (35, 0, -25)), ((-35, 0, 95), (-25, 0, 20)),
+         (0, 16, 10), (-16, -6, 2), (-14, -8, 6), (-10, -2, 4)),
+        (-0.22, 0.12, (38, -12, (-18, 12, -55), -26), (50, -25, (-40, -20, -10), 65),
+         ((-95, 0, -75), (-45, 0, -15)), ((125, 0, 55), (45, 0, 10)),
+         (2, 12, 18), (-26, -4, 6), (-24, -6, 10), (-16, 2, 8)),
+        (-0.42, 0.18, (52, -5, (-24, 8, -35), -34), (65, 5, (-40, -20, 15), 45),
+         ((145, 0, -45), (55, 0, -10)), ((95, 0, 30), (20, 0, 5)),
+         (4, 10, 20), (-32, -2, 8), (-30, -4, 14), (-22, 6, 10)),
+        (-0.57, 0.12, (68, -8, (-30, 0, -18), -40), (80, -10, (-40, 20, -10), 45),
+         ((55, 0, -40), (45, 0, -10)), ((90, 0, 30), (-15, 0, 0), (-30, 0, 0)),
+         (4, 8, 14), (-30, 0, 7), (-28, -2, 11), (-26, 8, 8)),
+        (-0.66, 0.02, (80, -8, (-36, 0, -12), -42), (95, -25, (-60, 0, -10), 45),
+         ((28, 0, -32), (52, 0, -8)), ((90, 0, 30), (5, 0, 0), (-30, 0, 0)),
+         (2, 8, 11), (-28, 0, 6), (-26, 0, 10), (-28, 4, 10)),
+        (-0.67, -0.02, (80, -10, (-38, 0, -10), -44), (95, -10, (-40, -20, -10), 25),
+         ((22, 0, -28), (58, 0, -6)), ((90, 0, 10), (5, 0, 0), (0, 0, 0)),
+         (2, 9, 11), (-30, 0, 7), (-28, 0, 11), (-32, 6, 12)),
+    ]
+    key_frames = [0, 6, 12, 18, 24, 30, 36]
+    keys = []
+    for i, (dz, dy, lleg, rleg, larm, rarm, hips, spine, chest, head) in enumerate(frames):
+        d = {}
+        d.update(_leg("L", (lleg[0], 0, lleg[3]), (lleg[1], 0, 0), lleg[2]))
+        d.update(_leg("R", (rleg[0], 0, rleg[3]), (rleg[1], 0, 0), rleg[2]))
+        d.update(_arm("L", larm[0], larm[1]))
+        d.update(_arm("R", rarm[0], rarm[1], rarm[2] if len(rarm) > 2 else (0, 0, 0)))
+        d.update({"hips": hips, "spine": spine, "chest": chest, "head": head})
+        keys.append((key_frames[i], d, (0, dy, dz), (1, 1, 1)))
+    return keys
+
+
+def clip_idle_look():
+    # Idle variant: slow head turns L/R (chest/spine follow at fractions),
+    # breathing scale + arm sway borrowed from clip_idle. Loops to frame 0.
+    keys = []
+    head_ry = [0, 34, 6, -34, 0]
+    for i in range(5):
+        d = relaxed_legs()
+        d.update(arm_hang(upper_rx=2 + (2 if i % 2 else 0), out=6))
+        ry = head_ry[i]
+        d.update({
+            "hips": (0, 0, -1),
+            "spine": (-2, ry * 0.15, 0),
+            "chest": (-1, ry * 0.35, 0),
+            "head": (-4, ry, 0),
+        })
+        s = 1.035 if i % 2 else 1.0
+        keys.append((i * 12, d, (0, 0, 0), (s, 1.0, s)))
+    return keys
+
+
 def clip_idle():
     keys = []
     head_ry = [0, 8, 0, -8, 0]
@@ -590,7 +655,8 @@ def clip_car():
 
 CLIPS = [("SkatePush", clip_push), ("SkateGlide", clip_glide),
          ("SkateOllie", clip_ollie), ("BikePedal", clip_bike),
-         ("CarDrive", clip_car), ("Idle", clip_idle)]
+         ("CarDrive", clip_car), ("Idle", clip_idle),
+         ("Bail", clip_bail), ("IdleLook", clip_idle_look)]
 
 # Bike pedal geometry in PLAYER-LOCAL coords. build_vehicles.py: BB at
 # (0,-0.05,0.27) vehicle-Blender, crank radius 0.17, pedal centres x=+-0.135.
@@ -623,8 +689,10 @@ def measure_motion(arm, actions, stem, key):
     """Print evaluated sole min-z per clip frame + shoe-to-pedal offsets."""
     scene = bpy.context.scene
     soles = {s: bpy.data.objects[f"{key}_sole.{s}"] for s in ("L", "R")}
+    hands = {s: bpy.data.objects[f"{key}_hand.{s}"] for s in ("L", "R")}
     plan = [("SkatePush", range(0, 49, 3)), ("SkateGlide", range(0, 25, 6)),
-            ("SkateOllie", range(0, 25, 3)), ("BikePedal", range(0, 49, 6))]
+            ("SkateOllie", range(0, 25, 3)), ("BikePedal", range(0, 49, 6)),
+            ("Bail", range(0, 37, 3))]
     for clip_name, frames in plan:
         if clip_name not in actions:
             continue
@@ -638,6 +706,12 @@ def measure_motion(arm, actions, stem, key):
                     f"Lminz={lz:.3f} Rminz={rz:.3f} "
                     f"Lsole=({lm.x:.2f},{lm.y:.2f},{lm.z:.2f}) "
                     f"Rsole=({rm.x:.2f},{rm.y:.2f},{rm.z:.2f})")
+            if clip_name == "Bail":
+                lhz, _ = _sole_stats(hands["L"])
+                rhz, _ = _sole_stats(hands["R"])
+                hip = arm.pose.bones["hips"].head
+                line += (f" HIPz={hip.z:.3f} Lhandminz={lhz:.3f} "
+                         f"Rhandminz={rhz:.3f}")
             if clip_name == "BikePedal":
                 a = math.radians((f // 6 % 8) * 45)
                 lo = (lm - pedal_point(1, a + math.pi)).length
@@ -680,6 +754,8 @@ SHOTS2 = [
     ("BikePedal", 24, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side2"),
     ("BikePedal", 36, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side3"),
     ("CarDrive", 12, (2.6, 3.2, 1.65), (0, 0, 0.72), "car_drive2"),
+    ("Bail", 14, (3.4, 1.9, 1.15), (0, 0.05, 0.55), "bail_mid"),
+    ("Bail", 36, (3.4, 1.9, 1.15), (0, 0.10, 0.40), "bail_land"),
 ]
 
 
