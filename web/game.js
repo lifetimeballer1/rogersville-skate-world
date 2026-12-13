@@ -993,6 +993,12 @@ function tickPlayerAnimations(dt) {
   const rig = rigs[player.type];
   if (!rig || !rig.mixer || dt <= 0) return;
   if (player.type === 'skate') {
+    if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
+      rig.bailT -= dt;
+      rig._airPrev = trick.air;
+      rig.mixer.update(dt);
+      return;
+    }
     // Ollie: play the pop clip on takeoff, scaled to the jump's airtime.
     const airNow = trick.air;
     if (rig.ollieT === undefined) rig.ollieT = 0;
@@ -1140,6 +1146,374 @@ function placeCars() {
   scene.add(parkedPadsMesh);
   scene.add(group);
   return group;
+}
+
+// --------------------------------------- ambient traffic, minimap, governor --
+// Traffic: a graph snapped from the town.roads polylines (vertices within 2 m
+// share a node, each polyline segment is an edge). Cars random-walk it, taking
+// a random non-U-turn edge at junctions. The minimap is a JS-created canvas;
+// the governor steps pixel ratio (then shadows) down if fps stays low, and
+// only steps back up on a vehicle change (setVeh -> resetGovernor).
+
+const TRAFFIC_N = 12;
+const TRAFFIC_COLORS = [...CAR_COLORS,
+  [0.55, 0.10, 0.07], [0.07, 0.24, 0.42], [0.62, 0.52, 0.18], [0.15, 0.35, 0.22]];
+const trafficCars = [];
+let trafficGraph = null; // {nodes: [{x,y,edges}], edges: [{a,b,len}]}
+let trafficGroup = null;
+let trafficStats = null;
+
+function buildTrafficGraph() {
+  const nodes = [], edges = [], byKey = new Map(), grid = new Map();
+  const nodeFor = (x, y) => {
+    const cx = Math.floor(x / 2), cy = Math.floor(y / 2);
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+      const cell = grid.get(gx + ',' + gy);
+      if (!cell) continue;
+      for (const id of cell) {
+        const n = nodes[id], dx = n.x - x, dy = n.y - y;
+        if (dx * dx + dy * dy <= 4) return id;
+      }
+    }
+    const id = nodes.length;
+    nodes.push({ x, y, edges: [] });
+    const k = cx + ',' + cy;
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(id);
+    return id;
+  };
+  for (const r of town.roads || []) {
+    if (r.highway === 'path' || r.highway === 'footway' || r.highway === 'track') continue;
+    const pts = r.pts || r;
+    if (!pts || pts.length < 2) continue;
+    let prev = nodeFor(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const cur = nodeFor(pts[i][0], pts[i][1]);
+      if (cur !== prev) {
+        const a = nodes[prev], b = nodes[cur];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const key = prev < cur ? prev + '_' + cur : cur + '_' + prev;
+        if (len > 0.05 && !byKey.has(key)) {
+          const ei = edges.length;
+          edges.push({ a: prev, b: cur, len });
+          byKey.set(key, ei);
+          a.edges.push(ei);
+          b.edges.push(ei);
+        }
+      }
+      prev = cur;
+    }
+  }
+  return { nodes, edges };
+}
+
+function trafficEdgeDir(e, dir) {
+  const a = trafficGraph.nodes[e.a], b = trafficGraph.nodes[e.b], s = dir > 0 ? 1 : -1;
+  return [(b.x - a.x) / e.len * s, (b.y - a.y) / e.len * s];
+}
+
+function placeTrafficCar(car, ei, dir, s) {
+  const e = trafficGraph.edges[ei];
+  car.edge = ei; car.dir = dir; car.s = clamp(s, 0, e.len); car.farT = 0;
+  const a = trafficGraph.nodes[e.a], b = trafficGraph.nodes[e.b];
+  const t = dir > 0 ? car.s / e.len : 1 - car.s / e.len;
+  car.x = a.x + (b.x - a.x) * t;
+  car.y = a.y + (b.y - a.y) * t;
+  const d = trafficEdgeDir(e, dir);
+  car.dx = d[0]; car.dy = d[1];
+  car.yaw = Math.PI - Math.atan2(d[0], d[1]);
+}
+
+function applyTrafficTransform(car) {
+  car.obj.position.set(car.x, groundHeight(car.x, car.y) + 0.02, -car.y);
+  car.obj.rotation.y = car.yaw;
+}
+
+function randomEdgeNear(x, y, minD, maxD, tries) {
+  const es = trafficGraph.edges;
+  if (!es.length) return -1;
+  for (let i = 0; i < (tries || 60); i++) {
+    const ei = (Math.random() * es.length) | 0, e = es[ei];
+    const a = trafficGraph.nodes[e.a], b = trafficGraph.nodes[e.b];
+    const d = Math.hypot((a.x + b.x) / 2 - x, (a.y + b.y) / 2 - y);
+    if (d >= minD && d <= maxD) return ei;
+  }
+  return -1;
+}
+
+function initTraffic() {
+  if (trafficGroup || !carTemplates.size) return;
+  trafficGraph = buildTrafficGraph();
+  if (!trafficGraph.edges.length) return;
+  const ref = town.spawn || player;
+  const near = [];
+  trafficGraph.edges.forEach((e, ei) => {
+    const a = trafficGraph.nodes[e.a], b = trafficGraph.nodes[e.b];
+    const d = Math.hypot((a.x + b.x) / 2 - ref.x, (a.y + b.y) / 2 - ref.y);
+    if (d >= 35 && d < 600) near.push({ ei, d });
+  });
+  near.sort((p, q) => p.d - q.d);
+  // Bias the first cars ahead of spawn so traffic is in the opening view.
+  const fwd = { x: Math.sin(ref.h || 0), y: Math.cos(ref.h || 0) };
+  const aheadNear = near.filter(o => {
+    const a = trafficGraph.nodes[trafficGraph.edges[o.ei].a];
+    const b = trafficGraph.nodes[trafficGraph.edges[o.ei].b];
+    return o.d < 300 && ((a.x + b.x) / 2 - ref.x) * fwd.x + ((a.y + b.y) / 2 - ref.y) * fwd.y > 0;
+  });
+  trafficGroup = new THREE.Group();
+  scene.add(trafficGroup);
+  const kinds = ['sedan', 'truck', 'suv'];
+  for (let i = 0; i < TRAFFIC_N; i++) {
+    const tpl = carTemplates.get(kinds[i % 3]) || carTemplates.get('sedan');
+    if (!tpl) continue;
+    const obj = tpl.clone(true);
+    const rgb = TRAFFIC_COLORS[i % TRAFFIC_COLORS.length];
+    obj.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = true;
+      const src = Array.isArray(o.material) ? o.material : [o.material];
+      const mats = src.map(m => {
+        const c = m.clone();
+        if (c.color) c.color.setRGB(rgb[0], rgb[1], rgb[2]);
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? mats : mats[0];
+    });
+    trafficGroup.add(obj);
+    const car = { obj, edge: 0, dir: 1, s: 0, x: 0, y: 0, dx: 0, dy: 0, yaw: 0,
+                  speed: 0, cruise: 7 + Math.random() * 5, farT: 0,
+                  halfLen: (CAR_LEN[kinds[i % 3]] || 4.9) / 2 };
+    let ei;
+    if (i < 4 && aheadNear.length) {
+      const wantD = [55, 100, 160, 240][i];
+      let bestAhead = aheadNear[0];
+      for (const o of aheadNear) if (Math.abs(o.d - wantD) < Math.abs(bestAhead.d - wantD)) bestAhead = o;
+      ei = bestAhead.ei;
+    } else if (near.length && i < 4) ei = near[Math.min(near.length - 1, 2 + i * 10)].ei;
+    else if (near.length) ei = near[(Math.random() * near.length) | 0].ei;
+    else ei = (Math.random() * trafficGraph.edges.length) | 0;
+    const e = trafficGraph.edges[ei];
+    placeTrafficCar(car, ei, Math.random() < 0.5 ? -1 : 1, e.len * (0.25 + Math.random() * 0.5));
+    car.speed = car.cruise * 0.6;
+    applyTrafficTransform(car);
+    trafficCars.push(car);
+  }
+  trafficStats = { nodes: trafficGraph.nodes.length, edges: trafficGraph.edges.length,
+                   cars: trafficCars.length,
+                   speeds: trafficCars.map(c => +c.cruise.toFixed(1)) };
+  console.log('[rsw] ambient traffic: ' + trafficStats.nodes + ' nodes, ' +
+    trafficStats.edges + ' edges, ' + trafficStats.cars + ' cars');
+  Object.assign(window.__rsw, { trafficCars, trafficGraph, trafficStats });
+  drawMinimap();
+}
+
+function lerpAngle(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+function updateTraffic(dt) {
+  if (!trafficGraph || !trafficCars.length || dt <= 0) return;
+  const nodes = trafficGraph.nodes, edges = trafficGraph.edges;
+  for (const car of trafficCars) {
+    let e = edges[car.edge];
+    if (!e) continue;
+    let d = trafficEdgeDir(e, car.dir);
+    // Stop for the player directly ahead (within 6 m, near the car's line).
+    let target = car.cruise;
+    const prx = player.x - car.x, pry = player.y - car.y;
+    const ahead = prx * d[0] + pry * d[1], lat = Math.abs(prx * d[1] - pry * d[0]);
+    if (ahead > 0 && ahead < 6 && lat < 2.0) target = 0;
+    car.speed += clamp(target - car.speed, -4 * dt, 2.5 * dt);
+    car.s += car.speed * dt;
+    let guard = 0;
+    while (car.s >= e.len && guard++ < 8) {
+      car.s -= e.len;
+      const nodeId = car.dir > 0 ? e.b : e.a;
+      const opts = nodes[nodeId].edges.filter(x => x !== car.edge);
+      if (!opts.length) { // dead end: turn around on the same edge
+        car.dir *= -1;
+        car.s = e.len - car.s;
+      } else {
+        const ne = opts[(Math.random() * opts.length) | 0];
+        car.dir = edges[ne].a === nodeId ? 1 : -1;
+        car.edge = ne;
+        e = edges[ne];
+      }
+    }
+    if (car.s > e.len) car.s = e.len * 0.99;
+    if (car.s < 0) car.s = 0;
+    const a = nodes[e.a], b = nodes[e.b];
+    const t = car.dir > 0 ? car.s / e.len : 1 - car.s / e.len;
+    car.x = a.x + (b.x - a.x) * t;
+    car.y = a.y + (b.y - a.y) * t;
+    d = trafficEdgeDir(e, car.dir);
+    car.dx = d[0]; car.dy = d[1];
+    car.yaw = lerpAngle(car.yaw, Math.PI - Math.atan2(d[0], d[1]), 1 - Math.exp(-dt * 7));
+    applyTrafficTransform(car);
+    // Respawn far cars near the player (shortcut: random edge search, <=80 tries).
+    const pd = Math.hypot(player.x - car.x, player.y - car.y);
+    if (pd > 900) {
+      car.farT += dt;
+      if (car.farT > 20) {
+        const ei = randomEdgeNear(player.x, player.y, 300, 500, 80);
+        if (ei >= 0) {
+          placeTrafficCar(car, ei, Math.random() < 0.5 ? -1 : 1,
+                          edges[ei].len * Math.random());
+          car.speed = car.cruise * 0.6;
+          applyTrafficTransform(car);
+        }
+        car.farT = 0;
+      }
+    } else car.farT = 0;
+    // Player push-out in the car's frame (oriented box ~2.2m circle scale: a
+    // plain 2.2m centre circle embeds the player in a 5-6m body head-on);
+    // a hit at speed bails (existing scoring path).
+    const rx = player.x - car.x, ry = player.y - car.y;
+    const along = rx * car.dx + ry * car.dy;
+    const plat = -rx * car.dy + ry * car.dx;
+    const hl = car.halfLen + 0.35, hw = 1.35;
+    if (Math.abs(along) < hl && Math.abs(plat) < hw) {
+      const sp = player.v;
+      let na = along, nl = plat;
+      if (hl - Math.abs(along) < hw - Math.abs(plat)) na = (along >= 0 ? 1 : -1) * hl;
+      else nl = (plat >= 0 ? 1 : -1) * hw;
+      // perp axis (-dy, dx): pos = car + dir*na + perp*nl
+      player.x = car.x + car.dx * na - car.dy * nl;
+      player.y = car.y + car.dy * na + car.dx * nl;
+      if (sp > 3) bail();
+    }
+  }
+}
+
+// Minimap: ~700 m window centred on the player, north up. Created here (not in
+// index.html); pointer-events none so touch buttons underneath still work.
+const minimapCanvas = document.createElement('canvas');
+minimapCanvas.id = 'minimap';
+minimapCanvas.width = 150;
+minimapCanvas.height = 150;
+minimapCanvas.style.cssText = 'position:fixed;right:10px;bottom:104px;width:150px;height:150px;' +
+  'z-index:6;pointer-events:none;background:rgba(10,14,18,.72);' +
+  'border:1px solid rgba(255,255,255,.28);border-radius:10px;';
+document.body.appendChild(minimapCanvas);
+window.__rsw.minimap = minimapCanvas;
+let minimapT = 1, minimapLX = 1e9, minimapLY = 1e9;
+
+function drawMinimap() {
+  const g = minimapCanvas.getContext('2d');
+  if (!g) return;
+  const S = 150, half = 350, sc = S / 700;
+  const X = x => S / 2 + (x - player.x) * sc;
+  const Y = y => S / 2 - (y - player.y) * sc;
+  g.clearRect(0, 0, S, S);
+  g.fillStyle = 'rgba(10,14,18,.72)';
+  g.fillRect(0, 0, S, S);
+  if (town.roads && town.roads.length) {
+    g.strokeStyle = 'rgba(198,205,212,.9)';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const r of town.roads) {
+      const pts = r.pts || r;
+      if (!pts || pts.length < 2) continue;
+      let inside = false;
+      for (const p of pts) {
+        if (Math.abs(p[0] - player.x) < half + 20 && Math.abs(p[1] - player.y) < half + 20) {
+          inside = true; break;
+        }
+      }
+      if (!inside) continue;
+      g.lineWidth = clamp((roadWidth(r) || 6) * sc, 0.6, 2.4);
+      g.beginPath();
+      g.moveTo(X(pts[0][0]), Y(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1]));
+      g.stroke();
+    }
+  }
+  g.fillStyle = '#7ad7ff';
+  for (const s of grindSpots) {
+    const x = X(s.x), y = Y(s.y);
+    if (x >= -3 && x <= S + 3 && y >= -3 && y <= S + 3) {
+      g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fill();
+    }
+  }
+  g.fillStyle = '#ff7043';
+  for (const c of trafficCars) {
+    const x = X(c.x), y = Y(c.y);
+    if (x >= -3 && x <= S + 3 && y >= -3 && y <= S + 3) {
+      g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+  g.save();
+  g.translate(S / 2, S / 2);
+  g.rotate(player.h);
+  g.beginPath();
+  g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(0, 2.5); g.lineTo(-5, 6); g.closePath();
+  g.fillStyle = '#ffbe46'; g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.75)';
+  g.font = '700 10px sans-serif';
+  g.fillText('N', S - 13, 12);
+  minimapLX = player.x; minimapLY = player.y; minimapT = 0;
+}
+
+function tickMinimap(dt) {
+  minimapT += dt;
+  if (minimapT >= 0.1 || Math.hypot(player.x - minimapLX, player.y - minimapLY) > 5) {
+    drawMinimap();
+  }
+}
+
+// Auto-quality governor: sustained fpsEma < 28 for 4 s (wall clock, so a low
+// frame rate still accumulates in real time) steps pixelRatio down, then
+// turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
+let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+
+function govSteps() {
+  if (!govPrSteps) {
+    const init = renderer.getPixelRatio() || 1;
+    const cand = [init, 1.5, 1.25, 1].filter(v => v <= init + 1e-6);
+    govPrSteps = [...new Set(cand.map(v => Math.round(v * 100) / 100))].sort((a, b) => b - a);
+    if (!govPrSteps.length || govPrSteps[0] < 1) govPrSteps = [Math.max(1, init)];
+  }
+  return govPrSteps;
+}
+
+function resetGovernor() {
+  govLowT = 0;
+  if (!govStep && !govShadowOff) return;
+  const steps = govSteps();
+  govStep = 0; govShadowOff = false;
+  renderer.setPixelRatio(steps[0]);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  sun.castShadow = true;
+  console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] + ' shadows on');
+}
+
+function tickGovernor() {
+  const now = performance.now();
+  const dt = govLastT ? clamp((now - govLastT) / 1000, 0, 1) : 0;
+  govLastT = now;
+  if (state.mode !== 'play' || !fpsEma || fpsEma >= 28) { govLowT = 0; return; }
+  govLowT += dt;
+  if (govLowT < 4) return;
+  govLowT = 0;
+  const steps = govSteps();
+  if (govStep < steps.length - 1) {
+    govStep++;
+    renderer.setPixelRatio(steps[govStep]);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' <28 for 4s, pixelRatio -> ' + steps[govStep]);
+  } else if (!govShadowOff) {
+    govShadowOff = true;
+    sun.castShadow = false;
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' still <28, shadows off');
+  }
 }
 
 // Collision follows what is drawn: keep an OSM footprint only while its bbox
@@ -2570,6 +2944,7 @@ function pushOut(x, y, r) {
 // --------------------------------------------------------------- playing ----
 
 function setVeh(type) {
+  resetGovernor();
   player.type = type;
   player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
@@ -2725,6 +3100,13 @@ function bail() {
   player.lift = 0;
   toast('Bail!  combo lost', 1.8);
   sound('bail');
+  // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
+  // 1.2 s, then resumes its normal selection. playClip guards a missing clip.
+  const rig = rigs[player.type];
+  if (player.type === 'skate' && rig && rig.actions && rig.actions.Bail) {
+    playClip(rig, 'Bail');
+    rig.bailT = 1.2;
+  }
 }
 
 function landTrick() {
@@ -3093,6 +3475,8 @@ function update(dt) {
     player.lift = Math.max(0, player.lift - dt * 4);
   }
 
+  updateTraffic(dt);
+
   player.z = groundHeight(player.x, player.y);
 
   const rig = rigs[player.type];
@@ -3250,6 +3634,8 @@ function frame(t) {
     updateCamera(dt);
     updateHud();
     tickUi(dt);
+    tickGovernor();
+    tickMinimap(dt);
     renderer.render(scene, camera);
   } catch (err) {
     hudVeh.textContent = 'Game error: ' + err.message;
@@ -3301,6 +3687,7 @@ fetch('town.json')
         parkedCarsGroup.visible = false;
         if (parkedPadsMesh) parkedPadsMesh.visible = false;
       }
+      initTraffic();
     }).catch(err => {
       hudSpeed.textContent = 'Cars: ' + err.message;
     });
