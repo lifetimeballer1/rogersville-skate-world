@@ -26,10 +26,14 @@ RENDER_DIR.mkdir(parents=True, exist_ok=True)
 
 FPS = 24
 # Seated hip heights (world z of hips bone head in those actions):
-# rest hips head z = 0.92; bike dz -0.35 -> 0.57, car dz -0.42 -> 0.50.
-BIKE_HIP_DZ = -0.35
+# rest hips head z = 0.92; bike dz ~-0.375 -> ~0.545, car dz -0.42 -> 0.50.
+BIKE_HIP_DZ = -0.375
 CAR_HIP_DZ = -0.42
 REST_HIP_Z = 0.92
+# Flat sideways sole eulers (solved per leg pose: sole long axis -> toe dir
+# (0.906,0.423,0), sole normal -> up; verified spread = sole thickness).
+FOOT_GLIDE_L = (-11, 23, -83)
+FOOT_GLIDE_R = (-4, 22, -82)
 
 
 # ---------------------------------------------------------------- materials
@@ -386,13 +390,14 @@ def clip_idle():
 def clip_glide():
     keys = []
     rolls = [-4, 4, -4, 4, -4]
-    dzs = [-0.12, -0.15, -0.12, -0.15, -0.12]
+    # dz per roll key so the lower sole sits at z~0.005 (measured, flat soles)
+    dzs = [-0.023, -0.014, -0.023, -0.014, -0.023]
     armout = [(58, 58), (68, 50), (58, 58), (50, 68), (58, 58)]
     for i in range(5):
         d = {}
         # both feet sideways on the board (toes toward +X), knees bent
-        d.update(_leg("L", (20, 0, -3), (-30, 0, 0), (10, 65, 0)))
-        d.update(_leg("R", (20, 0, 3), (-30, 0, 0), (10, 65, 0)))
+        d.update(_leg("L", (20, 0, -3), (-30, 0, 0), FOOT_GLIDE_L))
+        d.update(_leg("R", (20, 0, 3), (-30, 0, 0), FOOT_GLIDE_R))
         d.update({
             "hips": (0, 18, rolls[i]),
             "spine": (-6, -8, rolls[i] * 0.5),
@@ -407,17 +412,26 @@ def clip_glide():
 
 def clip_push():
     # frame: hips_dz, hips_roll, Lleg, Rleg, Larm, Rarm, twist
+    # dz per key measured so board-foot (L) flat sole min-z ~ +0.005;
+    # R foot keeps toe-down push shapes (contact at key 1, f12).
     frames = [
-        (-0.12, -2, (20, -28, (8, 60, 0)), (12, -20, (-8, 10, 0)),
+        (-0.024, -2, (20, -28, (-12, 21, -81)), (16, -44, (24, 10, 0)),
          ((2, 0, -18), (16, 0, 0)), ((-4, 0, 18), (14, 0, 0)), -6),
-        (-0.07, 3, (16, -22, (6, 60, 0)), (-30, -6, (-38, 6, 0)),
+        # f6 mid-sweep: toe still tucked so the bezier path to contact
+        # at f12 does not dip the toe under the ground mid-swing.
+        (-0.024, 0, (18, -25, (-15, 22, -81)), (2, -34, (38, 10, 0)),
+         ((-13, 0, -20), (16, 0, 0)), ((13, 0, 20), (17, 0, 0)), -10),
+        (-0.024, 2, (17, -23, (-16, 22, -81)), (-16, -34, (8, 8, 0)),
+         ((-20, 0, -21), (16, 0, 0)), ((22, 0, 21), (18, 0, 0)), -12),
+        (-0.024, 3, (16, -22, (-17, 22, -81)), (-30, -6, (-38, 6, 0)),
          ((-28, 0, -22), (16, 0, 0)), ((30, 0, 22), (20, 0, 0)), -14),
-        (-0.17, -3, (28, -38, (10, 60, 0)), (-16, -28, (-42, 0, 0)),
+        (-0.049, -3, (28, -38, (-11, 23, -81)), (-10, -52, (10, 0, 0)),
          ((-20, 0, -18), (26, 0, 0)), ((22, 0, 18), (10, 0, 0)), -10),
-        (-0.10, 2, (18, -24, (6, 60, 0)), (22, -48, (-12, 15, 0)),
+        (-0.026, 2, (18, -24, (-16, 21, -81)), (26, -64, (16, 15, 0)),
          ((24, 0, -20), (14, 0, 0)), ((-14, 0, 20), (24, 0, 0)), 8),
         None,  # closing = first
     ]
+    key_frames = [0, 6, 9, 12, 24, 36, 48]
     keys = []
     for i, fr in enumerate(frames):
         if fr is None:
@@ -434,27 +448,110 @@ def clip_push():
             "chest": (-5, twist, 0),
             "head": (-2, -8, 0),
         })
-        keys.append((i * 12, d, (0, 0, dz), (1, 1, 1)))
+        keys.append((key_frames[i], d, (0, 0, dz), (1, 1, 1)))
     return keys
 
 
-def clip_bike():
-    # right-leg pedal phases (thigh, shin, footRX) every 45 degrees
-    phases = [
-        (75, -35, -38), (70, -58, -12), (55, -88, 28), (40, -58, 14),
-        (24, -16, -12), (34, -26, -16), (54, -52, -6), (70, -42, -24),
+def clip_ollie():
+    # 24f @24fps: glide -> crouch -> pop -> tuck -> descend -> land -> glide.
+    # frame: dz, Lleg(thighRX,shinRX,foot), Rleg, Larm(upper,fore), Rarm,
+    #        hips, spine, chest, head
+    gL, gR = FOOT_GLIDE_L, FOOT_GLIDE_R
+    cL, cR = (-14, 26, -83), (-7, 25, -81)
+    tL, tR = (-14, 30, -83), (-6, 29, -81)
+    frames = [
+        (-0.023, (20, -30, gL), (20, -30, gR),
+         ((8, 0, -58), (18, 0, -8)), ((-6, 0, 58), (24, 0, 8)),
+         (0, 18, -4), (-6, -8, -2), (-6, -10, -4), (-4, -6, 0)),
+        (-0.115, (44, -58, cL), (44, -58, cR),
+         ((-28, 0, -26), (8, 0, 0)), ((-28, 0, 26), (8, 0, 0)),
+         (0, 18, -2), (-16, -6, -1), (-12, -8, -2), (-8, -6, 0)),
+        (0.0, (26, -30, (-15, 18, -83)), (6, -32, (44, 18, -30)),
+         ((30, 0, -62), (24, 0, -6)), ((30, 0, 62), (24, 0, 6)),
+         (0, 18, 2), (-4, -10, 1), (-2, -12, 2), (-2, -8, 0)),
+        (-0.01, (52, -68, tL), (52, -68, tR),
+         ((12, 0, -72), (20, 0, -8)), ((12, 0, 72), (20, 0, 8)),
+         (0, 16, 0), (-10, -8, 0), (-8, -10, 0), (-6, -6, 0)),
+        (-0.065, (44, -58, tL), (44, -58, tR),
+         ((10, 0, -64), (18, 0, -6)), ((10, 0, 64), (18, 0, 6)),
+         (0, 17, -2), (-10, -8, -1), (-8, -10, -1), (-5, -6, 0)),
+        (-0.082, (38, -50, cL), (38, -50, cR),
+         ((-4, 0, -55), (18, 0, -4)), ((-4, 0, 55), (18, 0, 4)),
+         (0, 18, -3), (-14, -8, -1), (-10, -10, -2), (-6, -6, 0)),
+        None,  # closing = first (glide, loop-safe)
     ]
-    bobs = [-0.340, -0.345, -0.355, -0.365, -0.360, -0.355, -0.350, -0.340]
+    key_frames = [0, 6, 10, 14, 17, 20, 24]
+    keys = []
+    for i, fr in enumerate(frames):
+        if fr is None:
+            fr = frames[0]
+        dz, lleg, rleg, larm, rarm, hips, spine, chest, head = fr
+        d = {}
+        d.update(_leg("L", (lleg[0], 0, -3), (lleg[1], 0, 0), lleg[2]))
+        d.update(_leg("R", (rleg[0], 0, 3), (rleg[1], 0, 0), rleg[2]))
+        d.update(_arm("L", larm[0], larm[1]))
+        d.update(_arm("R", rarm[0], rarm[1]))
+        d.update({"hips": hips, "spine": spine, "chest": chest, "head": head})
+        keys.append((key_frames[i], d, (0, 0, dz), (1, 1, 1)))
+    return keys
+
+
+_BONE_BY_NAME = {b[0]: b for b in BONES}
+
+
+def _bone_len(name):
+    _, head, tail, _p = _BONE_BY_NAME[name]
+    return (Vector(tail) - Vector(head)).length
+
+
+def _rest_phi(name):
+    """Rest bone direction angle from straight-down, +forward (deg)."""
+    _, head, tail, _p = _BONE_BY_NAME[name]
+    return math.degrees(math.atan2(tail[1] - head[1], -(tail[2] - head[2])))
+
+
+THIGH_LEN = _bone_len("thigh.L")
+SHIN_LEN = _bone_len("shin.L")
+THIGH_REST_PHI = _rest_phi("thigh.L")
+SHIN_REST_PHI = _rest_phi("shin.L")
+
+
+def _bike_leg(hy, hz, ay, az):
+    """2-link IK (knee forward) in the sagittal plane -> (thighRX, shinRX)."""
+    dy, dz = ay - hy, az - hz
+    d = min(max(math.hypot(dy, dz), 0.05), (THIGH_LEN + SHIN_LEN) * 0.995)
+    phi_a = math.atan2(dy, -dz)
+    cos_a = (THIGH_LEN ** 2 + d ** 2 - SHIN_LEN ** 2) / (2 * THIGH_LEN * d)
+    phi_t = phi_a + math.acos(max(-1.0, min(1.0, cos_a)))
+    ky = hy + THIGH_LEN * math.sin(phi_t)
+    kz = hz - THIGH_LEN * math.cos(phi_t)
+    phi_s = math.atan2(ay - ky, -(az - kz))
+    thigh_rx = math.degrees(phi_t) - THIGH_REST_PHI
+    shin_rx = math.degrees(phi_s - phi_t) - (SHIN_REST_PHI - THIGH_REST_PHI)
+    return thigh_rx, shin_rx
+
+
+def clip_bike():
+    # Legs IK-solved so the shoe sole centre tracks the pedal circle
+    # (BIKE_BB_PLAYER, radius BIKE_CRANK_R; see measure_motion). Phase p:
+    # crank angle a=p*45deg from top, rotating forward; R at a, L at a+180.
+    # Ankle target = pedal + (0,-0.05,+0.139) (sole centre under ankle when
+    # foot is flat: rest offset (0,+0.05,-0.112) + sole-over-pedal 0.027).
     rolls = [0, 2, 3, 2, 0, -2, -3, -2]
     keys = []
     for i in range(9):
         p = i % 8
-        lp = (p + 4) % 8
-        rp = phases[p]
-        lph = phases[lp]
+        a_r = math.radians(p * 45)
+        bob = -0.375 - 0.010 * math.cos(2 * a_r)
+        hip_y, hip_z = 0.04, REST_HIP_Z + bob
         d = {}
-        d.update(_leg("R", (rp[0], 0, 3), (rp[1], 0, 0), (rp[2], 0, 0)))
-        d.update(_leg("L", (lph[0], 0, -3), (lph[1], 0, 0), (lph[2], 0, 0)))
+        for side, sx, ang in (("R", -1, a_r), ("L", 1, a_r + math.pi)):
+            py = BIKE_BB_PLAYER[1] + BIKE_CRANK_R * math.sin(ang)
+            pz = BIKE_BB_PLAYER[2] + BIKE_CRANK_R * math.cos(ang)
+            trx, srx = _bike_leg(hip_y, hip_z, py - 0.05, pz + 0.139)
+            # thigh RZ = hips roll counters roll-induced lateral foot drift
+            d.update(_leg(side, (trx, 0, rolls[p]), (srx, 0, 0),
+                          (-(trx + srx) - 2, 0, 0)))
         d.update(_arm("L", (40, 0, -14), (30, 0, 0), (12, 0, 0)))
         d.update(_arm("R", (40, 0, 14), (30, 0, 0), (12, 0, 0)))
         d.update({
@@ -463,21 +560,23 @@ def clip_bike():
             "chest": (-10, rolls[p] * 0.5, 0),
             "head": (16, 0, 0),  # head up against the forward lean
         })
-        keys.append((i * 6, d, (0, 0.04, bobs[p]), (1, 1, 1)))
+        keys.append((i * 6, d, (0, 0.04, bob), (1, 1, 1)))
     return keys
 
 
 def clip_car():
     keys = []
-    head_ry = [5, -4, -7, 2, 5]
+    head_ry = [6, -3, -8, 3, 6]  # subtle road glances (loop: last = first)
+    fore_drift = [0, 3, 0, -3, 0]  # steering-wheel hand drift, +-3 deg
     rolls = [-1.5, 1.5, -1.5, 1.5, -1.5]
     scales = [1.0, 1.03, 1.0, 1.02, 1.0]
     for i in range(5):
         d = {}
         d.update(_leg("L", (82, 0, -4), (-80, 0, 0), (-2, 6, 0)))
         d.update(_leg("R", (82, 0, 4), (-80, 0, 0), (-2, -6, 0)))
-        d.update(_arm("L", (44, 0, -16), (36, 0, 0), (18, 0, 0)))
-        d.update(_arm("R", (44, 0, 16), (36, 0, 0), (18, 0, 0)))
+        fd = fore_drift[i]
+        d.update(_arm("L", (44, 0, -16), (36 + fd, 0, fd * 0.7), (18, 0, 0)))
+        d.update(_arm("R", (44, 0, 16), (36 - fd, 0, -fd * 0.7), (18, 0, 0)))
         d.update({
             "hips": (0, 0, rolls[i]),
             "spine": (4, 0, 0),
@@ -490,7 +589,63 @@ def clip_car():
 
 
 CLIPS = [("SkatePush", clip_push), ("SkateGlide", clip_glide),
-         ("BikePedal", clip_bike), ("CarDrive", clip_car), ("Idle", clip_idle)]
+         ("SkateOllie", clip_ollie), ("BikePedal", clip_bike),
+         ("CarDrive", clip_car), ("Idle", clip_idle)]
+
+# Bike pedal geometry in PLAYER-LOCAL coords. build_vehicles.py: BB at
+# (0,-0.05,0.27) vehicle-Blender, crank radius 0.17, pedal centres x=+-0.135.
+# game.js GLB_RIDER_OFFSET.bike glTF [0,0.46,0.34] -> vehicle-Blender player
+# origin (0,-0.34,0.46), so BB in player space = (0, 0.29, -0.19).
+BIKE_BB_PLAYER = (0.0, 0.29, -0.19)
+BIKE_CRANK_R = 0.17
+BIKE_PEDAL_X = 0.135
+SOLE_OVER_PEDAL = 0.027  # sole centre sits this far above pedal centre
+
+
+def _sole_stats(obj):
+    """(min_z, mean Vector) of evaluated mesh verts (armature at origin)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = obj.evaluated_get(dg)
+    me = ev.to_mesh()
+    pts = [ev.matrix_world @ v.co for v in me.vertices]
+    ev.to_mesh_clear()
+    mean = sum(pts, Vector((0, 0, 0))) / len(pts)
+    return min(p.z for p in pts), mean
+
+
+def pedal_point(side_sign, angle_rad):
+    y = BIKE_BB_PLAYER[1] + BIKE_CRANK_R * math.sin(angle_rad)
+    z = BIKE_BB_PLAYER[2] + BIKE_CRANK_R * math.cos(angle_rad)
+    return Vector((side_sign * BIKE_PEDAL_X, y, z + SOLE_OVER_PEDAL))
+
+
+def measure_motion(arm, actions, stem, key):
+    """Print evaluated sole min-z per clip frame + shoe-to-pedal offsets."""
+    scene = bpy.context.scene
+    soles = {s: bpy.data.objects[f"{key}_sole.{s}"] for s in ("L", "R")}
+    plan = [("SkatePush", range(0, 49, 3)), ("SkateGlide", range(0, 25, 6)),
+            ("SkateOllie", range(0, 25, 3)), ("BikePedal", range(0, 49, 6))]
+    for clip_name, frames in plan:
+        if clip_name not in actions:
+            continue
+        arm.animation_data.action = actions[clip_name]
+        for f in frames:
+            scene.frame_set(f)
+            bpy.context.view_layer.update()
+            lz, lm = _sole_stats(soles["L"])
+            rz, rm = _sole_stats(soles["R"])
+            line = (f"FEET {stem} {clip_name} f{f} "
+                    f"Lminz={lz:.3f} Rminz={rz:.3f} "
+                    f"Lsole=({lm.x:.2f},{lm.y:.2f},{lm.z:.2f}) "
+                    f"Rsole=({rm.x:.2f},{rm.y:.2f},{rm.z:.2f})")
+            if clip_name == "BikePedal":
+                a = math.radians((f // 6 % 8) * 45)
+                lo = (lm - pedal_point(1, a + math.pi)).length
+                ro = (rm - pedal_point(-1, a)).length
+                hip = arm.pose.bones["hips"].head
+                line += (f" PEDALoff L={lo:.3f} R={ro:.3f} "
+                         f"hip=({hip.x:.2f},{hip.y:.2f},{hip.z:.2f})")
+            print(line)
 
 
 # ---------------------------------------------------------------- variants
@@ -513,6 +668,18 @@ SHOTS = [
     ("SkatePush", 16, (3.6, 1.3, 1.40), (0, -0.05, 0.82), "skate_push"),
     ("BikePedal", 6, (2.7, 3.2, 1.70), (0, 0.05, 0.68), "bike_pedal"),
     ("CarDrive", 6, (2.6, 3.2, 1.65), (0, 0, 0.72), "car_drive"),
+]
+
+# Animation-quality proof renders: player2_<key>_<pose>.png
+SHOTS2 = [
+    ("SkateOllie", 6, (3.6, 1.3, 1.40), (0, -0.05, 0.82), "ollie_crouch"),
+    ("SkateOllie", 10, (3.6, 1.3, 1.40), (0, -0.05, 0.85), "ollie_pop"),
+    ("SkateOllie", 20, (3.6, 1.3, 1.40), (0, -0.05, 0.82), "ollie_land"),
+    ("BikePedal", 0, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side0"),
+    ("BikePedal", 12, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side1"),
+    ("BikePedal", 24, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side2"),
+    ("BikePedal", 36, (3.9, 0.15, 0.75), (0, 0.15, 0.48), "bike_side3"),
+    ("CarDrive", 12, (2.6, 3.2, 1.65), (0, 0, 0.72), "car_drive2"),
 ]
 
 
@@ -564,12 +731,14 @@ def build_variant(spec):
     for clip_name, builder in CLIPS:
         actions[clip_name] = build_action(arm, clip_name, builder())
 
+    stem = f"player_{spec['key']}_{spec['name']}"
+    measure_motion(arm, actions, stem, spec["key"])
+
     # leave the saved .blend in a neutral Idle pose at frame 0
     arm.animation_data.action = actions["Idle"]
     scene.frame_set(0)
     bpy.context.view_layer.update()
 
-    stem = f"player_{spec['key']}_{spec['name']}"
     blend_path = PLAYER_DIR / f"{stem}.blend"
     glb_path = PLAYER_DIR / f"{stem}.glb"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
@@ -602,6 +771,16 @@ def build_variant(spec):
         cam.location = cam_loc
         look_at(cam, target)
         out = RENDER_DIR / f"player_{spec['key']}_{shot}.png"
+        scene.render.filepath = str(out)
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDER {out}")
+    for clip_name, frame, cam_loc, target, shot in SHOTS2:
+        arm.animation_data.action = actions[clip_name]
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        cam.location = cam_loc
+        look_at(cam, target)
+        out = RENDER_DIR / f"player2_{spec['key']}_{shot}.png"
         scene.render.filepath = str(out)
         bpy.ops.render.render(write_still=True)
         print(f"RENDER {out}")
