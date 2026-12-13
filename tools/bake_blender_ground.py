@@ -12,8 +12,9 @@ harmless. Trade-off: cells under/near roads ride up to road height, so
 terrain-vertex error grows slightly near roads.
 
 Scene frame: x = gltf x, y = -gltf z, z_up = gltf y.
-Grid: step 3.0 m over x[-712,3912), y[-3512,1912); cell centres at
-min + (i+0.5)*step. int16 little-endian centimetres, sentinel -32768,
+Grid: step 3.0 m over the terrain mesh span (scene-converted; currently
+x[-712,6100), y[-3512,4500)); cell centres at min + (i+0.5)*step. int16
+little-endian centimetres, sentinel -32768,
 row-major with row 0 = ymin.
 """
 import fnmatch
@@ -31,8 +32,9 @@ GLB_PATH = ROOT / "rogersville_skate_world.glb"
 OUT_DIR = ROOT / "web"
 NODE_NAME = "Terrain_Rogersville_5Mi"
 
+# Default grid bounds; main() re-derives them from the terrain mesh span.
 MINX, MINY = -712.0, -3512.0
-MAXX, MAXY = 3912.0, 1912.0
+MAXX, MAXY = 6100.0, 4500.0
 STEP = 3.0
 SENTINEL = -32768
 
@@ -257,11 +259,17 @@ def road_delta_stats(pos, tris, int_grid):
 
 
 def main():
+    global MINX, MINY, MAXX, MAXY
     glb = Path(sys.argv[1]) if len(sys.argv) > 1 else GLB_PATH
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT_DIR
+    print(f"GLB: {glb} ({glb.stat().st_size / 1e6:.1f} MB)")
+    gltf, bin_data = parse_glb(glb)
+    pos, tris = terrain_mesh(gltf, bin_data)
+    # Grid bounds derive from terrain span (scene: x=gltf x, y=-gltf z).
+    MINX, MAXX = float(pos[:, 0].min()), float(pos[:, 0].max())
+    MINY, MAXY = float(-pos[:, 2].max()), float(-pos[:, 2].min())
     cols = math.ceil((MAXX - MINX) / STEP)
     rows = math.ceil((MAXY - MINY) / STEP)
-    print(f"GLB: {glb} ({glb.stat().st_size / 1e6:.1f} MB)")
     print(f"grid: cols={cols} rows={rows} step={STEP} "
           f"x[{MINX},{MAXX}) y[{MINY},{MAXY})")
 
@@ -276,8 +284,6 @@ def main():
     else:
         print("no previous grid of matching size; old comparisons skipped")
 
-    gltf, bin_data = parse_glb(glb)
-    pos, tris = terrain_mesh(gltf, bin_data)
     print(f"terrain: {len(pos)} verts, {len(tris)} tris; "
           f"gltf x[{pos[:,0].min():.1f},{pos[:,0].max():.1f}] "
           f"y[{pos[:,1].min():.2f},{pos[:,1].max():.2f}] "
@@ -310,7 +316,7 @@ def main():
     bin_path = out_dir / "ground.bin"
     json_path = out_dir / "ground.json"
     int_grid.tofile(bin_path)
-    meta = {"minx": -712, "miny": -3512, "step": 3.0,
+    meta = {"minx": MINX, "miny": MINY, "step": STEP,
             "cols": cols, "rows": rows, "file": "ground.bin"}
     json_path.write_text(json.dumps(meta) + "\n", encoding="utf-8")
     print(f"wrote {bin_path} ({bin_path.stat().st_size} bytes), "

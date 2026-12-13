@@ -896,7 +896,7 @@ function mergeBlenderCollision(rects) {
     return [minx, maxx, miny, maxy];
   };
   const bbs = rects.map(bbOf);
-  const inTerrain = bb => bb[1] > -712 && bb[0] < 3912 && bb[3] > -3512 && bb[2] < 1912;
+  const inTerrain = bb => bb[1] > -712 && bb[0] < 6100 && bb[3] > -3512 && bb[2] < 4500; // matches TERRAIN_RECT in blender_scene.py
   const keptPts = [], keptBB = [];
   town.buildings.forEach((pts, i) => {
     const bb = town.buildingBB[i];

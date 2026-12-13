@@ -185,9 +185,10 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
             return True
     return False
 
-# Terrain/water extend past the road clip rect so road skirts at the boundary
-# never overhang the terrain edge.
-TERRAIN_RECT = (FOCUS_RECT[0] - 12.0, FOCUS_RECT[1] + 12.0, FOCUS_RECT[2] - 12.0, FOCUS_RECT[3] + 12.0)
+# Terrain/water rect (xmin, xmax, ymin, ymax): FOCUS +12 on W/S, extended
+# E/N past FOCUS so the planted tail roads (Co.26 E to x~6033, Co.55 N to
+# y~4442) have ground under them; FOCUS_RECT itself unchanged.
+TERRAIN_RECT = (-712.0, 6100.0, -3512.0, 4500.0)
 
 
 def _merge_buffers(buffers: Iterable[MeshBuffer]) -> MeshBuffer:

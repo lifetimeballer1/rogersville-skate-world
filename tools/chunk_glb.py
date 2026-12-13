@@ -29,8 +29,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 SPAN_THRESHOLD = 800.0
-X_EDGES = [-712.0, 830.0, 2372.0, 3912.0]
-Z_EDGES = [-1912.0, -58.0, 1795.0, 3512.0]
+X_EDGES = [-712.0, 1558.67, 3829.33, 6100.0]  # even thirds of [-712, 6100]
+Z_EDGES = [-4500.0, -1829.33, 841.33, 3512.0]  # even thirds of [-4500, 3512] (gltf z = -scene y)
 COMP_TYPE = {5120: np.int8, 5121: np.uint8, 5122: np.int16,
              5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 TYPE_N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
