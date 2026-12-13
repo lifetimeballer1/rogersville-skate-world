@@ -175,7 +175,12 @@ def build_tier2_road_mesh(
     """
     hw = road_width * 0.5
     shw = hw + shoulder_width
-    skirt = shw + 1.5
+    # R28 #5: ditch (rural) roads get a sloped grass apron — outer
+    # bottom verts 2.5 m out from the shoulder edge at the computed
+    # skirt drop (mat 7), replacing the near-vertical lip face that
+    # read as a concrete channel wall. Non-ditch tier2 (paths etc.)
+    # keeps the 1.5 m flare.
+    skirt = shw + (2.5 if ditch else 1.5)
     road_tile = center_tile or ("asphalt_double_yellow" if road_width >= 10.0 else "asphalt_dashed_yellow")
 
     if ditch:

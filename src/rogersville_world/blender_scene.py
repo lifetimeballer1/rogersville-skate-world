@@ -1288,7 +1288,8 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
                                                                    or int(r.get("id", -1)) == 7783603
                                                                    else "asphalt_double_yellow" if "wheeler" in name_l else None)))
         elif rural_rd:
-            drops = 1.2 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 2.1, grader, sampler, 0.8)
+            # R28 #5: +3.1 = hw + 0.6 shoulder + 2.5 apron flare (road_mesh).
+            drops = 1.2 if is_turner_lindsey else compute_skirt_drops(pts3d, width * 0.5 + 3.1, grader, sampler, 0.8)
             tier2_buffers.append(build_tier2_road_mesh(
                 pts3d, road_width=width, shoulder_width=0.6,
                 center_tile="asphalt_double_yellow" if "turner" in name_l else "asphalt_plain",
@@ -13472,6 +13473,19 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
         _ln = math.hypot(_dx, _dy) or 1.0
         _px, _py = -_dy / _ln, _dx / _ln
         _tx, _ty = _bx + _px * _sgn * _off, _by + _py * _sgn * _off
+        # R28 #6: feather band edges (offset 15/70 + segment ends):
+        # acceptance ramp + scaled jitter within 30 m of any edge.
+        _d_edge = min(_off - 15.0, 70.0 - _off, _t * _sl, (1.0 - _t) * _sl)
+        if _d_edge < 30.0:
+            _f_edge = 1.0 - max(_d_edge, 0.0) / 30.0
+            if _rng_ut.random() < 0.5 * _f_edge:
+                _south_block_rej += 1
+                continue
+            _off = max(12.0, min(90.0, _off + _rng_ut.uniform(-20.0, 20.0) * _f_edge))
+            _along = max(0.0, min(_sl, _t * _sl
+                                   + _rng_ut.uniform(-20.0, 20.0) * _f_edge))
+            _bx, _by = (_a[0] + _dx / _ln * _along, _a[1] + _dy / _ln * _along)
+            _tx, _ty = _bx + _px * _sgn * _off, _by + _py * _sgn * _off
         _bz = sampler.sample(_tx, _ty)
         if (_lines_dist(_tx, _ty, _median_chains_w[1])
                 < _lines_dist(_tx, _ty, _median_chains_w[0])
@@ -13518,6 +13532,17 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _s = _rng_ut.uniform(_s_lo, _s_hi)
             _off = (_rng_ut.uniform(15.0, 35.0) if _bi < _north_near
                     else _rng_ut.uniform(35.0, 70.0))
+            # R28 #6: feather band/arc edges (offset 15/70, arc ends):
+            # acceptance ramp + scaled jitter within 30 m of any edge.
+            _d_edge = min(_off - 15.0, 70.0 - _off, _s - _s_lo, _s_hi - _s)
+            if _d_edge < 30.0:
+                _f_edge = 1.0 - max(_d_edge, 0.0) / 30.0
+                if _rng_ut.random() < 0.5 * _f_edge:
+                    _north_block_rej += 1
+                    continue
+                _off = max(12.0, min(90.0, _off + _rng_ut.uniform(-20.0, 20.0) * _f_edge))
+                _s = max(0.0, min(_cum_n[-1], _s
+                                   + _rng_ut.uniform(-20.0, 20.0) * _f_edge))
             _sp = _rng_ut.choice(_UT_SPECIES)
             _sc = _rng_ut.uniform(1.6, 3.1)
             _rot = _rng_ut.uniform(0.0, 6.2832)
@@ -13583,6 +13608,16 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _ty = _rng_ut.uniform(-1785.0, -1750.0) + _rng_ut.uniform(-15.0, 15.0)
         else:
             _ty = _rng_ut.uniform(-1900.0, -1785.0) + _rng_ut.uniform(-15.0, 15.0)
+        # R28 #6: feather rect borders (x-600..0, y-1900..-1750):
+        # acceptance ramp + scaled jitter within 30 m of any border.
+        _d_edge = min(_tx + 600.0, -_tx, _ty + 1900.0, -1750.0 - _ty)
+        if _d_edge < 30.0:
+            _f_edge = 1.0 - max(_d_edge, 0.0) / 30.0
+            if _rng_ut.random() < 0.5 * _f_edge:
+                _back_rej += 1
+                continue
+            _tx += _rng_ut.uniform(-20.0, 20.0) * _f_edge
+            _ty += _rng_ut.uniform(-20.0, 20.0) * _f_edge
         _sp = _rng_ut.choice(_UT_SPECIES)
         _sc = _rng_ut.uniform(1.6, 3.1)
         _rot = _rng_ut.uniform(0.0, 6.2832)
@@ -13610,6 +13645,15 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
         # strip between carriageway toe and the R25 ribbon is tree-occluded.
         _ty = (_rng_creek.uniform(-1705.0, -1692.0) if _ci % 2 == 0
                else _rng_creek.uniform(-1760.0, -1692.0))
+        # R28 #6: feather rect borders (x-550..-50, y-1760..-1692).
+        _d_edge = min(_tx + 550.0, -50.0 - _tx, _ty + 1760.0, -1692.0 - _ty)
+        if _d_edge < 30.0:
+            _f_edge = 1.0 - max(_d_edge, 0.0) / 30.0
+            if _rng_creek.random() < 0.5 * _f_edge:
+                _creek_rej += 1
+                continue
+            _tx += _rng_creek.uniform(-20.0, 20.0) * _f_edge
+            _ty += _rng_creek.uniform(-20.0, 20.0) * _f_edge
         _sp = _rng_creek.choice(("gothic_oak", "common_2"))
         _sc = _rng_creek.uniform(0.8, 1.3)
         _rot = _rng_creek.uniform(0.0, 6.2832)
@@ -13712,6 +13756,24 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 (_bx, _by, max(_raised_z(_bx, _by) + 0.05, -31.5)))
         if _prev_bank is not None:
             _ut_detail.faces.append((_prev_bank, _prev_bank + 1, _base_bank + 1, _base_bank))
+            _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
+            _ut_detail.mat_indices.append(M_BANK_UT)
+            _bank_ut_n[0] += 1
+        _prev_bank = _base_bank
+        _bx += 8.0
+    # R28 #2: north-side twin ribbon (y-1648..-1598, same drape/floor) —
+    # the creek trench mouth north of the north carriageway had no
+    # ribbon, so the -32.1 water plane showed through it as the white
+    # trapezoid at road centre-distance (us72w_yaw270).
+    _prev_bank = None
+    _bx = -560.0
+    while _bx <= -40.0:
+        _base_bank = len(_ut_detail.verts)
+        for _by in (-1648.0, -1598.0):
+            _ut_detail.verts.append(
+                (_bx, _by, max(_raised_z(_bx, _by) + 0.05, -31.5)))
+        if _prev_bank is not None:
+            _ut_detail.faces.append((_prev_bank, _base_bank, _base_bank + 1, _prev_bank + 1))
             _ut_detail.uvs.append([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
             _ut_detail.mat_indices.append(M_BANK_UT)
             _bank_ut_n[0] += 1
@@ -14186,17 +14248,22 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
     # strip edge verts sit hw_total-0.5 from each centreline toward the
     # other carriageway (tucked under the ribbons), quad spanning the gap.
     # AF-032/033: strip z is seated per station from the two carriageway
-    # centrelines (_paint_z avg - 0.05, incl. bridge decks via the BVH
-    # list above), not per edge vert: edge verts in the creek gap at the
-    # W pano missed every ribbon and fell back to sampler+0.05, dropping
-    # the strip into a trench between the deck parapets/skirt walls
-    # (grey wall + tilting green slabs in bl2_us72w_yaw180/270). The strip
-    # also runs across the bridge decks now (grass over the gap between
-    # parapets reads as the SV median).
+    # centrelines (incl. bridge decks via the BVH list above), not per
+    # edge vert: edge verts in the creek gap at the W pano missed every
+    # ribbon and fell back to sampler+0.05, dropping the strip into a
+    # trench between the deck parapets/skirt walls (grey wall + tilting
+    # green slabs in bl2_us72w_yaw180/270). The strip also runs across
+    # the bridge decks now (grass over the gap between parapets reads
+    # as the SV median).
+    # R28 #1/#2: per-side seating (_paint_z of each centreline +0.02,
+    # smoothed over stations) replaces the cross-average -0.05, which
+    # buried the strip under the higher deck/ribbon in stepped grey
+    # bands at the creek bridge; colour matched to Mat_SkirtGrass
+    # (was pale mint vs the terrain grass).
 
     M_MEDGRASS = len(materials)
     materials.append(_make_solid_material(
-        "Mat_US72Tails_MedianGrass", (0.22, 0.34, 0.16, 1.0), 1.0))
+        "Mat_US72Tails_MedianGrass", (0.15, 0.19, 0.07, 1.0), 1.0))
     if len(chains) > 1 and len(_echains_e) > 1 and _echains_e[0][0] and _echains_e[1][0]:
         _nsegs_m = chains[0][0] + _echains_e[0][0]
         _ssegs_m = chains[1][0] + _echains_e[1][0]
@@ -14220,24 +14287,43 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
             _stm.append(_sm)
             _sm += 8.0
         _stm.append(_stot_m)
-        _prev_m = None
+        _msta = []
         for _sa_m, _sb_m in zip(_stm, _stm[1:]):
             (_mp_m, _mdir_m, _mbr_m, _mw_m) = _at(_ssegs_m, (_sa_m + _sb_m) / 2)
             if not (-700.0 <= _mp_m[0] <= 1117.0):  # AF-032: strip continues over bridge decks (was skipped -> trench gap at pano)
-                _prev_m = None
+                _msta.append(None)
                 continue
             (_sep_m, _qn_m, _nbr_m, _nw_m) = _nearest_north_m(_mp_m)
             _hw_s, _hw_n = _mw_m / 2 + 0.8, _nw_m / 2 + 0.8
             if _sep_m - _hw_s - _hw_n < 0.8:
-                _prev_m = None
+                _msta.append(None)
                 continue
             _ux, _uy = (_qn_m[0] - _mp_m[0]) / _sep_m, (_qn_m[1] - _mp_m[1]) / _sep_m
             _es = (_mp_m[0] + _ux * (_hw_s - 0.5), _mp_m[1] + _uy * (_hw_s - 0.5))
             _en = (_qn_m[0] - _ux * (_hw_n - 0.5), _qn_m[1] - _uy * (_hw_n - 0.5))
-            _mz_m = (_paint_z(_mp_m[0], _mp_m[1]) + _paint_z(_qn_m[0], _qn_m[1])) * 0.5 - 0.05
+            _msta.append((_es, _en, _paint_z(_mp_m[0], _mp_m[1]) + 0.02,
+                          _paint_z(_qn_m[0], _qn_m[1]) + 0.02))
+        for _pass_m in range(2):  # per-side z smoothing: no station steps
+            _sm_m = list(_msta)
+            for _mi in range(1, len(_msta) - 1):
+                if (_msta[_mi] is None or _msta[_mi - 1] is None
+                        or _msta[_mi + 1] is None):
+                    continue
+                _sm_m[_mi] = (_msta[_mi][0], _msta[_mi][1],
+                              0.25 * _msta[_mi - 1][2] + 0.5 * _msta[_mi][2]
+                              + 0.25 * _msta[_mi + 1][2],
+                              0.25 * _msta[_mi - 1][3] + 0.5 * _msta[_mi][3]
+                              + 0.25 * _msta[_mi + 1][3])
+            _msta = _sm_m
+        _prev_m = None
+        for _st_m in _msta:
+            if _st_m is None:
+                _prev_m = None
+                continue
+            _es, _en, _zs_m, _zn_m = _st_m
             _base_m = len(detail.verts)
-            detail.verts.append((_es[0], _es[1], _mz_m))
-            detail.verts.append((_en[0], _en[1], _mz_m))
+            detail.verts.append((_es[0], _es[1], _zs_m))
+            detail.verts.append((_en[0], _en[1], _zn_m))
             if _prev_m is not None:
                 detail.faces.append((_prev_m, _base_m, _base_m + 1, _prev_m + 1))
                 detail.uvs.append([(0.0, 0.0)] * 4)
