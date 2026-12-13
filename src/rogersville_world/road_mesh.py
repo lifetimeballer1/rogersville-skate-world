@@ -206,16 +206,20 @@ def build_tier2_road_mesh(
     def _profile(i: int, n: int):
         drop_neg, drop_pos = _side_drops(skirt_drop, i)
         if ditch:
+            # R29 #1: shallow wide swale, monotonic slope to -0.16 at
+            # shw+2.2 (terrain shoulder sits just below at -0.18, see
+            # terrain_math) — replaces the -0.34 V-bottom ditch vertex
+            # that read as a paved trench channel in every rural view.
             offsets = [
                 (-skirt, -drop_neg),
-                (-shw - 1.05, -0.06),
-                (-shw - 0.5, -0.34),
+                (-shw - 2.2, -0.16),
+                (-shw - 0.9, -0.12),
                 (-shw, -0.04),
                 (-hw, 0.0),
                 (hw, 0.0),
                 (shw, -0.04),
-                (shw + 0.5, -0.34),
-                (shw + 1.05, -0.06),
+                (shw + 0.9, -0.12),
+                (shw + 2.2, -0.16),
                 (skirt, -drop_pos),
             ]
         else:

@@ -316,8 +316,15 @@ _BLEND_BAND_M = 14.0      # outer band where the cut blends back to natural grou
 # V trench (jimmysims/mcleanmid/leemid foregrounds). The audit mirror
 # passes the same ditch_off marker, so it exercises this scoped profile.
 _RURAL_BLEND_BAND_M = 26.0
-_DITCH_HALF_M = 1.05      # ditch carve half-width (was 0.75: spike trench)
-_DITCH_FLOOR_M = 0.45     # ditch centre depth below road_z (ribbon bottom -0.34)
+# R29 #1: rural (ditch_off) shoulder is a continuous gentle slope, not a
+# carved ditch: road_z-0.10 at the paved edge (audit clearance) falling to
+# road_z-0.18 at the corridor/skirt edge (3.1 m past the paved edge: 0.6 m
+# ribbon shoulder + 2.5 m skirt flare), then blending to natural ground
+# over the full rural band. No V kink, no flat ditch floor (the old
+# +-1.05 m cosine carve to -0.45 read as a blue-grey trench in every
+# rural view; GLB/audit-proved channel facets at the 6 m fine step).
+_RURAL_SHOULDER_DROP_M = 0.18
+_RURAL_SLOPE_M = 3.1
 _SUBDIV_BAND_M = 8.0      # cells closer than this to the pavement edge get refined
 
 
@@ -383,19 +390,25 @@ def _grade_vertex(
     best_d, best_rz, best_hw, best_cut = 1e9, z, 0.0, False
     best_ditch_off = 0.0
     ceiling = None
-    ditch_d, ditch_rz, ditch_off = 1e9, z, 0.0
     for a, b, hw, cut_only, *rest in nearby:
         d, rz = _point_to_seg_2d(x, y, a, b)
         if d - hw < best_d - best_hw:
             best_d, best_rz, best_hw, best_cut = d, rz, hw, cut_only
             best_ditch_off = rest[0] if rest else 0.0
         if d <= hw + _CLEARANCE_BAND_M:
-            ceiling = rz if ceiling is None else min(ceiling, rz)
-        if rest and rest[0]:
-            if abs(d - rest[0]) < abs(ditch_d - ditch_off):
-                ditch_d, ditch_rz, ditch_off = d, rz, rest[0]
+            if rest and rest[0]:
+                # Rural shoulder slope (see _RURAL_SHOULDER_DROP_M): ditch_off
+                # is road_hw + 1.15 in every caller, so the paved-edge
+                # distance is d - (ditch_off - 1.15).
+                edge_d = d - (rest[0] - 1.15)
+                drop = _CLEARANCE_M + (_RURAL_SHOULDER_DROP_M - _CLEARANCE_M) \
+                    * _smoothstep01(edge_d / _RURAL_SLOPE_M)
+                cand = rz - drop
+            else:
+                cand = rz - _CLEARANCE_M
+            ceiling = cand if ceiling is None else min(ceiling, cand)
     if ceiling is not None:
-        z_out = min(z, ceiling - _CLEARANCE_M)
+        z_out = min(z, ceiling)
     else:
         clearance_band = best_hw + _CLEARANCE_BAND_M
         blend_band = best_hw + (_RURAL_BLEND_BAND_M if best_ditch_off else _BLEND_BAND_M)
@@ -403,17 +416,11 @@ def _grade_vertex(
             alpha = (best_d - clearance_band) / (blend_band - clearance_band)
             alpha = max(0.0, min(1.0, alpha))
             smooth_alpha = alpha * alpha * (3.0 - 2.0 * alpha)
-            target = min(z, best_rz - _CLEARANCE_M)
+            target_drop = _RURAL_SHOULDER_DROP_M if best_ditch_off else _CLEARANCE_M
+            target = min(z, best_rz - target_drop)
             z_out = target + (z - target) * smooth_alpha
         else:
             z_out = z
-    # Roadside ditch carve (rural roads only, ditch_off = center offset m):
-    # cosine depression under the ribbon's ditch strip (ribbon bottom at
-    # road_z - 0.34; terrain floor at road_z - 0.45 at ditch center, over a
-    # widened +-1.05 m cosine so the swale reads gentle, not a V spike).
-    if ditch_off and abs(ditch_d - ditch_off) < _DITCH_HALF_M:
-        bump = 0.5 + 0.5 * math.cos(math.pi * (ditch_d - ditch_off) / _DITCH_HALF_M)
-        z_out = min(z_out, ditch_rz - _DITCH_FLOOR_M * bump - 0.02 * (1.0 - bump))
     return z_out
 
 
