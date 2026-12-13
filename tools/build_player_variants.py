@@ -653,10 +653,94 @@ def clip_car():
     return keys
 
 
+# Walk gait table per leg at eighths of its cycle (0 = heel strike):
+# (thighRX, shinRX, foot_abs_pitch) foot_abs 0 = sole flat, + toe up.
+WALK_LEG = [(25, -2, 20), (17, -14, 0), (0, -24, -2), (-18, -12, -16),
+            (-25, -26, -52), (-16, -38, 2), (0, -45, 4), (18, -12, 8)]
+
+
+def _walk_leg(phase):
+    x = (phase % 1.0) * 8
+    i, f = int(x) % 8, x - int(x)
+    s = f * f * (3 - 2 * f)
+    a, b = WALK_LEG[i], WALK_LEG[(i + 1) % 8]
+    return tuple(a[k] + (b[k] - a[k]) * s for k in range(3))
+
+
+def _rot_x(v, deg):
+    a = math.radians(deg)
+    return (v[0] * math.cos(a) - v[1] * math.sin(a),
+            v[0] * math.sin(a) + v[1] * math.cos(a))
+
+
+def _limb_vec(name):
+    _, head, tail, _p = _BONE_BY_NAME[name]
+    return (tail[1] - head[1], tail[2] - head[2])
+
+
+WALK_THIGH_VEC = _limb_vec("thigh.L")
+WALK_SHIN_VEC = _limb_vec("shin.L")
+# Sole corners relative ankle (sole box centre (0.07,0.018) rel ankle (0.02,0.13)).
+WALK_SOLE_CORNERS = [(dy, dz) for dy in (-0.0975, 0.1975)
+                     for dz in (-0.13, -0.094)]
+
+
+def _walk_ankle(thigh, shin, dz):
+    ky, kz = _rot_x(WALK_THIGH_VEC, thigh)
+    ay, az = _rot_x(WALK_SHIN_VEC, thigh + shin)
+    return (ky + ay, REST_HIP_Z + dz + kz + az)
+
+
+def _walk_sole_min(thigh, shin, foot_rx, dz):
+    _ankle_y, ankle_z = _walk_ankle(thigh, shin, dz)
+    total = thigh + shin + foot_rx
+    return ankle_z + min(_rot_x(c, total)[1] for c in WALK_SOLE_CORNERS)
+
+
+def _walk_dz(p):
+    """Hips dz putting the stance foot's sole min-z at +0.006 (FK-solved)."""
+    mins = []
+    for phase in (p % 1.0, (p + 0.5) % 1.0):
+        if phase < 0.5:  # stance half of that leg's cycle
+            th, sh, fa = _walk_leg(phase)
+            mins.append(_walk_sole_min(th, sh, fa - (th + sh), 0.0))
+    return 0.006 - min(mins)
+
+
+def clip_walk():
+    # 48f @24fps (2s) loop. Keys every 2f from the gait table; hips dz is
+    # FK-solved per key so the stance sole sits at +0.006 (measured in
+    # measure_motion): dz range ~-0.045..-0.007 (bob +-~0.019, 2 cycles).
+    # Thigh +-25, knee flexes in swing (shin lag), foot rolls heel->toe
+    # (foot_abs +20 at strike -> 0 flat -> -52 toe-off), arms swing +-20
+    # opposite the same-side leg, pelvis yaw +-4 with chest counter-yaw.
+    keys = []
+    for f in range(0, 49, 2):
+        p = f / 48
+        c = math.cos(2 * math.pi * p)
+        s = math.sin(2 * math.pi * p)
+        d = {}
+        for side, phase, rz in (("L", p, -2), ("R", p + 0.5, 2)):
+            th, sh, fa = _walk_leg(phase)
+            d.update(_leg(side, (th, 0, rz), (sh, 0, 0),
+                          (fa - (th + sh), 0, 0)))
+        d.update(_arm("L", (2 - 20 * c, 0, -7), (19 - 4 * c, 0, 0)))
+        d.update(_arm("R", (2 + 20 * c, 0, 7), (19 + 4 * c, 0, 0)))
+        d.update({
+            "hips": (0, 4 * c, -2 * s),
+            "spine": (-4, -2 * c, 0),
+            "chest": (-3, -5 * c, 0),
+            "head": (-2, 2 * c, 0),
+        })
+        keys.append((f, d, (0, 0, _walk_dz(p)), (1, 1, 1)))
+    return keys
+
+
 CLIPS = [("SkatePush", clip_push), ("SkateGlide", clip_glide),
          ("SkateOllie", clip_ollie), ("BikePedal", clip_bike),
          ("CarDrive", clip_car), ("Idle", clip_idle),
-         ("Bail", clip_bail), ("IdleLook", clip_idle_look)]
+         ("Bail", clip_bail), ("IdleLook", clip_idle_look),
+         ("Walk", clip_walk)]
 
 # Bike pedal geometry in PLAYER-LOCAL coords. build_vehicles.py: BB at
 # (0,-0.05,0.27) vehicle-Blender, crank radius 0.17, pedal centres x=+-0.135.
@@ -690,9 +774,21 @@ def measure_motion(arm, actions, stem, key):
     scene = bpy.context.scene
     soles = {s: bpy.data.objects[f"{key}_sole.{s}"] for s in ("L", "R")}
     hands = {s: bpy.data.objects[f"{key}_hand.{s}"] for s in ("L", "R")}
+    if "Walk" in actions:
+        hs_th, hs_sh, _fa = _walk_leg(0.0)
+        to_th, to_sh, _fa = _walk_leg(0.5)
+        step = (_walk_ankle(hs_th, hs_sh, 0.0)[0]
+                - _walk_ankle(to_th, to_sh, 0.0)[0])
+        dzs = [_walk_dz(i / 8) for i in range(8)]
+        stride = 2 * step
+        print(f"WALKSTRIDE {stem} step_m={step:.3f} "
+              f"stride_m={stride:.3f}/cycle cycle_s=2.0 "
+              f"speed_at_1x_mps={stride / 2:.2f} "
+              f"timescale_1.4mps={1.4 / (stride / 2):.2f} "
+              f"hips_dz_range=({min(dzs):.3f}..{max(dzs):.3f})")
     plan = [("SkatePush", range(0, 49, 3)), ("SkateGlide", range(0, 25, 6)),
             ("SkateOllie", range(0, 25, 3)), ("BikePedal", range(0, 49, 6)),
-            ("Bail", range(0, 37, 3))]
+            ("Bail", range(0, 37, 3)), ("Walk", range(0, 49, 3))]
     for clip_name, frames in plan:
         if clip_name not in actions:
             continue
@@ -756,6 +852,9 @@ SHOTS2 = [
     ("CarDrive", 12, (2.6, 3.2, 1.65), (0, 0, 0.72), "car_drive2"),
     ("Bail", 14, (3.4, 1.9, 1.15), (0, 0.05, 0.55), "bail_mid"),
     ("Bail", 36, (3.4, 1.9, 1.15), (0, 0.10, 0.40), "bail_land"),
+    ("Walk", 6, (3.8, 0.0, 1.0), (0, 0, 0.82), "walk"),
+    ("Walk", 0, (0, 3.6, 1.05), (0, 0, 0.85), "walk_front0"),
+    ("Walk", 24, (0, 3.6, 1.05), (0, 0, 0.85), "walk_front24"),
 ]
 
 
