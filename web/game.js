@@ -138,7 +138,7 @@ const VEH = {
   pickup: { name: 'Pickup',     maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
             len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
   suv:    { name: 'SUV',        maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
-            len: 5.20, w: 2.05, cam: 9.8, fov: 58 },
+            len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
 };
 
 // Road width in metres by OSM highway class, as in the Blender road cross-sections.
@@ -776,10 +776,13 @@ const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, su
 // Rider-root offsets in vehicle glTF coords [x, y, z], from the clip hips
 // translations: BikePedal hips y~0.57,z-0.04 -> saddle (y~0.97,z~0.30) puts
 // hips at y~1.03; CarDrive hips y0.50,z0.03 -> seat hip point per car below
-// (driver side x<0); skate feet-origin on the deck top (y~0.095).
+// (driver side x<0); skate feet-origin on the deck top (y~0.095). The bike
+// offset sits forward/down of the saddle-centre solve (hips on the saddle
+// nose): the clip's hands then reach the grips and its feet orbit the
+// bottom bracket instead of floating behind/above the bars and cranks.
 const GLB_RIDER_OFFSET = {
   skate: [0, 0.095, 0],
-  bike: [0, 0.46, 0.34],
+  bike: [0, 0.39, 0.19],
   car: [-0.35, 0.02, -0.35],
   pickup: [-0.38, 0.28, -1.03],
   suv: [-0.38, 0.28, -0.93],
@@ -788,7 +791,10 @@ const GLB_RIDER_OFFSET = {
 // cranks at 0.6*v/0.34 rad/s, so match the clip to that: timeScale =
 // 0.6*v/(0.34*pi) (effective gear wheel/crank = 1/0.6 ~= 1.67).
 const BIKE_TS_PER_V = 0.6 / (0.34 * Math.PI);
-let BIKE_CRANK_PHASE = 0; // rig.cranks.rotation.z base, tuned from screenshots
+// rig.cranks.rotation.z base: measured foot-vs-crank angle offset through
+// the pedal cycle is a constant -125 deg (foot minus crank, orbit-centre
+// relative), so the cranks lag by that much.
+let BIKE_CRANK_PHASE = -2.18;
 
 let playerTemplate = null; // {scene, animations} from player_a_slate.glb
 const vehicleTemplates = {}; // type -> gltf.scene template
@@ -844,9 +850,11 @@ function makeGlbRig(type) {
       if (!m || !m.name) return m;
       if (m.name.includes('glass')) {
         // Opaque glass would hide the seated rider entirely; tint it clear.
+        // The SUV's tall glasshouse washes out to invisibility against the
+        // sky at 0.38 (floating roof), so it carries a denser tint.
         const g = m.clone();
         g.transparent = true;
-        g.opacity = 0.38;
+        g.opacity = type === 'suv' ? 0.55 : 0.38;
         g.depthWrite = false;
         o.castShadow = false;
         return g;
@@ -985,8 +993,22 @@ function tickPlayerAnimations(dt) {
   const rig = rigs[player.type];
   if (!rig || !rig.mixer || dt <= 0) return;
   if (player.type === 'skate') {
-    playClip(rig, player.v < 0.05 ? 'Idle'
-      : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
+    // Ollie: play the pop clip on takeoff, scaled to the jump's airtime.
+    const airNow = trick.air;
+    if (rig.ollieT === undefined) rig.ollieT = 0;
+    if (airNow > 0.0001 && (rig._airPrev || 0) <= 0.0001 && player.v > 0.3) {
+      rig.ollieT = Math.min(1.1, Math.max(0.4, 2 * trick.airV / 9.81));
+      playClip(rig, 'SkateOllie');
+      const oa = rig.actions && rig.actions.SkateOllie;
+      if (oa) oa.timeScale = 1.0 / rig.ollieT;
+    }
+    rig._airPrev = airNow;
+    if (rig.ollieT > 0) {
+      rig.ollieT -= dt;
+    } else {
+      playClip(rig, player.v < 0.05 ? 'Idle'
+        : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
+    }
   } else if (player.type === 'bike') {
     playClip(rig, 'BikePedal');
     const action = rig.actions.BikePedal;
@@ -3106,7 +3128,7 @@ function update(dt) {
   } else {
     // Cars: steer the front wheels, roll the body, pitch the nose on the
     // throttle and the brakes, and light the brake lenses only when braking.
-    const steerAngle = steer * (0.45 - 0.18 * speed01);
+    const steerAngle = steer * (0.34 - 0.12 * speed01);
     for (const w of rig.steerWheels) {
       w.group.rotation.y = lerp(w.group.rotation.y, steerAngle, 1 - Math.exp(-dt * 10));
     }
@@ -3151,7 +3173,10 @@ function updateCamera(dt) {
   const px = player.x, pz = -player.y;
 
   const back = dist * (1 - camLook.pitch * 0.3);
-  const up = 0.85 + dist * (0.2 + camLook.pitch * 0.6);
+  // camH (optional per-vehicle height scale): the SUV's rider sits well
+  // forward under a tall roof, so a lower chase eye sees them through the
+  // rear glass instead of only a sliver under the roof edge.
+  const up = (0.85 + dist * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
   const base = player.z + player.lift + trick.air;
   const wantPos = [px - fx * back, base + Math.max(0.65, up), pz - fz * back];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
