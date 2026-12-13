@@ -1820,11 +1820,24 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     merged_buildings: dict[str, MeshBuffer] = {}
     merged_mats: dict[str, list] = {}
     b_instances = 0
+    # Rural tails (docs/coverage/RURAL_TAILS_AUDIT.md): audited bare ways bypass
+    # the FOCUS_RECT / odd-road-parity gates below, hard-clipped to TERRAIN_RECT
+    # (terrain exists only there). Buildings: centroid <62 m of a tail centreline
+    # (same frontage distance as _us72_frontage_records).
+    _TAIL_WAYS = frozenset({7779012, 7784296, 7778697, 607799628, 1540085623, 96663508})
+    _tail_lines = [[latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]
+                   for r in osm["roads"] if int(r["id"]) in _TAIL_WAYS]
+    _t2_boxes: list[tuple[float, float, float, float, float]] = []  # placed tier2 footprints (tail-tree guard)
+    tail_buildings = 0
     us72_ids_t2 = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
-        if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
+        _in_focus = FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]
+        _is_tail_b = (not _in_focus and TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1]
+                      and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]
+                      and _lines_dist(cx, cy, _tail_lines) < 62.0)
+        if not (_in_focus or _is_tail_b):
             continue
         # US-72 frontage is hero-built in build_stage_us72_hero.
         if int(b["id"]) in us72_ids_t2:
@@ -1874,6 +1887,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             (max(0.4, min(3.5, _csx_t2 / base_sx)), max(0.4, min(3.5, _csy_t2 / base_sy)), 1.0),
         )
         b_instances += 1
+        _t2_boxes.append((cx, cy, sx, sy, ang))
+        if _is_tail_b:
+            tail_buildings += 1
 
     for arch_name, arch_buf in merged_buildings.items():
         if arch_buf.faces:
@@ -1887,30 +1903,71 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         if t_proto is not None and t_proto.type == "MESH":
             tree_sources.append((tree_name, _source_mesh_buffer(t_proto), list(t_proto.data.materials)))
     tree_instances = 0
+    tail_trees = 0
     merged_trees: dict[str, MeshBuffer] = {}
     if tree_sources:
         seen_cells: set[tuple[int, int]] = set()
         _median_chains = _us72_median_chains(osm, lat0, lon0)
+
+        def _tail_stations(pts, step=40.0):
+            # Arc-length stations (tx, ty, off_x, off_y): ±14 m perpendicular
+            # to the road, alternating side (existing verge offset magnitude).
+            _cum = [0.0]
+            for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                _cum.append(_cum[-1] + math.hypot(bx - ax, by - ay))
+            _side, _d = 1.0, step / 2
+            while _d < _cum[-1]:
+                _i = next(i for i in range(len(pts) - 1) if _cum[i] <= _d <= _cum[i + 1])
+                _sl = (_cum[_i + 1] - _cum[_i]) or 1.0
+                _t = (_d - _cum[_i]) / _sl
+                _ux = (pts[_i + 1][0] - pts[_i][0]) / _sl
+                _uy = (pts[_i + 1][1] - pts[_i][1]) / _sl
+                yield (pts[_i][0] + (pts[_i + 1][0] - pts[_i][0]) * _t,
+                       pts[_i][1] + (pts[_i + 1][1] - pts[_i][1]) * _t,
+                       -_uy * 14.0 * _side, _ux * 14.0 * _side)
+                _side = -_side
+                _d += step
+
+        def _in_t2_footprint(x, y):
+            for _bx, _by, _bsx, _bsy, _bang in _t2_boxes:
+                _ca, _sa = math.cos(_bang), math.sin(_bang)
+                _dx, _dy = x - _bx, y - _by
+                if abs(_dx * _ca + _dy * _sa) <= _bsx / 2 and abs(-_dx * _sa + _dy * _ca) <= _bsy / 2:
+                    return True
+            return False
+
         for r_idx, r in enumerate(osm["roads"]):
-            if r_idx % 2 != 0:
+            _is_tail = int(r["id"]) in _TAIL_WAYS
+            if r_idx % 2 != 0 and not _is_tail:
                 continue
-            for pt_idx, c in enumerate(r["coords"][::3]):
-                tx, ty = latlon_to_meters(c[0], c[1], lat0, lon0)
-                if not (FOCUS_RECT[0] - 30.0 <= tx <= FOCUS_RECT[1] + 30.0 and FOCUS_RECT[2] - 30.0 <= ty <= FOCUS_RECT[3] + 30.0):
+            if _is_tail:
+                _cands = [(pi, tx, ty, oxo, oyo) for pi, (tx, ty, oxo, oyo) in enumerate(
+                    _tail_stations([latlon_to_meters(c[0], c[1], lat0, lon0) for c in r["coords"]]))]
+            else:
+                _cands = [(pi, *latlon_to_meters(c[0], c[1], lat0, lon0),
+                           14.0 if pi % 2 == 0 else -14.0, 14.0 if r_idx % 4 == 0 else -14.0)
+                          for pi, c in enumerate(r["coords"][::3])]
+            for pt_idx, tx, ty, _offx, _offy in _cands:
+                if not _is_tail and not (FOCUS_RECT[0] - 30.0 <= tx <= FOCUS_RECT[1] + 30.0 and FOCUS_RECT[2] - 30.0 <= ty <= FOCUS_RECT[3] + 30.0):
                     continue
-                cell = (int(tx // 75), int(ty // 75))
-                if cell in seen_cells:
-                    continue
-                seen_cells.add(cell)
+                if not _is_tail:
+                    # 75 m cell dedupe is a vertex-density artefact; arc-length
+                    # stations are already spaced, so tails skip it.
+                    cell = (int(tx // 75), int(ty // 75))
+                    if cell in seen_cells:
+                        continue
+                    seen_cells.add(cell)
                 # Offset slightly off-road onto roadside verge
-                ox = tx + (14.0 if (pt_idx % 2 == 0) else -14.0)
-                oy = ty + (14.0 if (r_idx % 4 == 0) else -14.0)
+                ox = tx + _offx
+                oy = ty + _offy
+                if _is_tail and not (TERRAIN_RECT[0] <= ox <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= oy <= TERRAIN_RECT[3]):
+                    continue
                 if math.hypot(ox - 3097.1, oy + 2921.5) < 20.0:
                     oy -= 18.0  # AF-035: junction-corner tree at (3112,-2925) stood on the US-72 pavement edge; set back into the yard (S)
                 if _in_us72_median(ox, oy, _median_chains):
                     continue  # divided US-72 median (r20 bl_us72w_yaw270 defect)
                 oz = sampler.sample(ox, oy)
-                if oz < -32.5:
+                if oz < (-32.0 if _is_tail else -32.5):
                     continue
                 if 1980.0 <= ox <= 2200.0 and -2850.0 <= oy <= -2620.0:
                     continue  # market sign sightline corridor (SV rounds)
@@ -1919,6 +1976,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     # cypress at ~(2470,-2956) dominated SV yaw180)
                 if _near_pano(ox, oy, 15.0):
                     continue  # R23: pano foreground keep-out (AF-060/064)
+                if _is_tail and _in_t2_footprint(ox, oy):
+                    continue  # not inside a placed tier2 building footprint
                 t_name, t_buf, _t_mats = tree_sources[(r_idx + pt_idx) % len(tree_sources)]
                 if t_name == "dark_cypress" and math.hypot(ox + 235.8, oy + 581.6) < 30.0:
                     # AF-017: raycast-ID'd Trees_dark_cypress instance at
@@ -1941,6 +2000,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     (sc, sc, sc),
                 )
                 tree_instances += 1
+                if _is_tail:
+                    tail_trees += 1
                 if tree_instances >= 900:
                     break
             if tree_instances >= 900:
@@ -1997,6 +2058,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         "tier2_buildings": b_instances,
         "tree_instances": tree_instances,
         "canopy_patches": canopy_instances,
+        "tail_buildings": tail_buildings,
+        "tail_trees": tail_trees,
     }
 
 
