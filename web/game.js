@@ -802,8 +802,26 @@ const BIKE_TS_PER_V = 0.6 / (0.34 * Math.PI);
 // relative), so the cranks lag by that much.
 let BIKE_CRANK_PHASE = -2.18;
 
-let playerTemplate = null; // {scene, animations} from player_a_slate.glb
+let playerTemplate = null; // {scene, animations} from player_a_slate.glb (variant A alias)
 const vehicleTemplates = {}; // type -> gltf.scene template
+// Rider variants: A Slate / B Flannel / C Hoodie. B/C were already loaded for
+// pedestrians (pedTemplates); the same loads now also feed the player rider.
+const RIDER_VARIANTS = {
+  A: { file: 'assets/player/player_a_slate.glb', label: 'Slate' },
+  B: { file: 'assets/player/player_b_flannel.glb', label: 'Flannel' },
+  C: { file: 'assets/player/player_c_hoodie.glb', label: 'Hoodie' },
+};
+const riderTemplates = {}; // 'A'|'B'|'C' -> gltf (missing = that load failed)
+function loadRiderVariant() {
+  try {
+    const v = localStorage.getItem('rsw.rider');
+    return RIDER_VARIANTS[v] ? v : 'A';
+  } catch (e) { return 'A'; }
+}
+function saveRiderVariant(v) {
+  try { localStorage.setItem('rsw.rider', v); } catch (e) { /* private mode: choice does not persist */ }
+}
+let currentRider = loadRiderVariant(); // may fall back in initPlayerVehicles if its GLB failed
 
 // three r169 SkinnedMesh.copy shares the skeleton, so a plain clone(true)
 // would skin against the template's (never animated) bones. SkeletonUtils is
@@ -820,6 +838,31 @@ function cloneSkinnedScene(src) {
       o.skeleton.boneInverses.map(m => m.clone()));
   });
   return clone;
+}
+
+// One rider group (offset + yaw holder + skinned clone + mixer/actions) for a
+// vehicle type. Shared by makeGlbRig and the pause-menu rider swap, so both
+// attach at exactly the same place with the same GLB_RIDER_OFFSET.
+function buildGlbRider(type, tpl) {
+  const rider = new THREE.Group();
+  const off = GLB_RIDER_OFFSET[type] || [0, 0, 0];
+  rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
+  const rHolder = new THREE.Group();
+  rHolder.rotation.y = GLB_YAW_TO_RIG;
+  rider.add(rHolder);
+  const riderClone = cloneSkinnedScene(tpl.scene);
+  rHolder.add(riderClone);
+  riderClone.traverse(o => {
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+  });
+  const mixer = new THREE.AnimationMixer(riderClone);
+  const actions = {};
+  for (const clip of tpl.animations || []) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    actions[clip.name] = action;
+  }
+  return { rider, mixer, actions, riderClone };
 }
 
 function makeGlbRig(type) {
@@ -929,27 +972,15 @@ function makeGlbRig(type) {
   }
 
   let mixer = null;
-  const actions = {};
-  if (playerTemplate) {
-    rider = new THREE.Group();
-    const off = GLB_RIDER_OFFSET[type] || [0, 0, 0];
-    rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
-    const rHolder = new THREE.Group();
-    rHolder.rotation.y = GLB_YAW_TO_RIG;
-    rider.add(rHolder);
-    const riderClone = cloneSkinnedScene(playerTemplate.scene);
-    rHolder.add(riderClone);
-    riderClone.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-    });
+  let actions = {};
+  const riderTpl = riderTemplates[currentRider] || riderTemplates.A || playerTemplate;
+  if (riderTpl) {
+    const built = buildGlbRider(type, riderTpl);
+    rider = built.rider;
+    mixer = built.mixer;
+    actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
     (type === 'skate' ? deck : vehicleParent).add(rider);
-    mixer = new THREE.AnimationMixer(riderClone);
-    for (const clip of playerTemplate.animations) {
-      const action = mixer.clipAction(clip);
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      actions[clip.name] = action;
-    }
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
@@ -962,19 +993,27 @@ function makeGlbRig(type) {
 async function initPlayerVehicles() {
   try {
     const loader = new GLTFLoader();
-    const jobs = [
-      loader.loadAsync('assets/player/player_a_slate.glb')
-        .then(gltf => { playerTemplate = gltf; }).catch(() => {}),
-      loader.loadAsync('assets/player/player_b_flannel.glb')
-        .then(gltf => { pedTemplates.B = gltf; }).catch(() => {}),
-      loader.loadAsync('assets/player/player_c_hoodie.glb')
-        .then(gltf => { pedTemplates.C = gltf; }).catch(() => {}),
-    ];
+    const jobs = [];
+    for (const key of Object.keys(RIDER_VARIANTS)) {
+      // Per-asset catch: one failed variant keeps the current rider for it.
+      jobs.push(loader.loadAsync(RIDER_VARIANTS[key].file)
+        .then(gltf => {
+          riderTemplates[key] = gltf;
+          if (key === 'A') playerTemplate = gltf;
+          else pedTemplates[key] = gltf; // B/C double as pedestrian templates, as before
+        }).catch(() => {}));
+    }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
       jobs.push(loader.loadAsync(PLAYER_VEH_FILES[type])
         .then(gltf => { vehicleTemplates[type] = gltf.scene; }).catch(() => {}));
     }
     await Promise.all(jobs);
+    // Persisted variant failed to load: fall back in memory only (a transient
+    // failure must not overwrite the saved choice). A is the usual fallback.
+    if (!riderTemplates[currentRider]) {
+      currentRider = riderTemplates.A ? 'A'
+        : riderTemplates.B ? 'B' : riderTemplates.C ? 'C' : currentRider;
+    }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
       if (!vehicleTemplates[type]) continue;
       try {
@@ -984,6 +1023,7 @@ async function initPlayerVehicles() {
       } catch (err) { /* keep the procedural rig for this type */ }
     }
     try { initPedestrians(); } catch (err) { /* no pedestrians: game unaffected */ }
+    updateRiderButtons();
     setVeh(player.type);
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
@@ -999,6 +1039,93 @@ function playClip(rig, name) {
   if (prev && prev !== next) prev.fadeOut(0.15);
   rig.currentAnim = name;
 }
+
+// Swap the rider mesh inside every built GLB rig, in place (no restart).
+// Pedestrians are separate clones with their own mixers: untouched. The old
+// rider group comes off the same parent makeGlbRig used (deck for skate,
+// lean otherwise — vehicleParent); bailT/ollieT/idleT live on the rig, so
+// they survive; the previous clip (name, time, timeScale) is replayed on the
+// new mixer, and if the new variant lacks that clip, currentAnim stays null
+// and tickPlayerAnimations re-selects on the next tick.
+function swapRiderVariant(variant) {
+  if (!RIDER_VARIANTS[variant] || !riderTemplates[variant]) return false;
+  const tpl = riderTemplates[variant];
+  for (const type of Object.keys(rigs)) {
+    const rig = rigs[type];
+    if (!rig || !rig.glb || !rig.rider) continue;
+    const prevAnim = rig.currentAnim;
+    const prevAction = prevAnim && rig.actions ? rig.actions[prevAnim] : null;
+    const prevTime = prevAction ? prevAction.time : 0;
+    const prevTS = prevAction ? prevAction.timeScale : 1;
+    if (rig.mixer) { try { rig.mixer.stopAllAction(); } catch (e) { /* old mesh goes away anyway */ } }
+    if (rig.rider.parent) rig.rider.parent.remove(rig.rider);
+    const built = buildGlbRider(type, tpl);
+    (type === 'skate' ? rig.deck : rig.lean).add(built.rider);
+    rig.rider = built.rider;
+    rig.mixer = built.mixer;
+    rig.actions = built.actions;
+    rig.currentAnim = null;
+    if (prevAnim && built.actions[prevAnim]) {
+      playClip(rig, prevAnim);
+      const action = built.actions[prevAnim];
+      action.time = prevTime;
+      if (prevTS) action.timeScale = prevTS;
+    }
+  }
+  currentRider = variant;
+  saveRiderVariant(variant);
+  updateRiderButtons();
+  window.__rsw.riderVariant = variant;
+  return true;
+}
+
+function updateRiderButtons() {
+  document.querySelectorAll('[data-rider]').forEach(b => {
+    const key = b.dataset.rider;
+    b.classList.toggle('on', key === currentRider);
+    b.setAttribute('aria-pressed', String(key === currentRider));
+    // Failed/absent GLB: disable that variant instead of breaking the others.
+    b.disabled = !riderTemplates[key];
+  });
+}
+
+// Pause-menu Rider row, built in JS (index.html untouched): an h2 + a .row of
+// three buttons, so the existing .panel button/.row/button.on styles (46px)
+// apply unchanged. Inserted after the last vehicle row.
+function buildRiderMenu() {
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-rider]')) return;
+  const head = document.createElement('h2');
+  head.textContent = 'Rider';
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const key of Object.keys(RIDER_VARIANTS)) {
+    const b = document.createElement('button');
+    b.dataset.rider = key;
+    b.textContent = RIDER_VARIANTS[key].label;
+    b.setAttribute('aria-label', 'Rider: ' + RIDER_VARIANTS[key].label + ' (' + (key === 'A' ? 6 : key === 'B' ? 7 : 8) + ')');
+    b.addEventListener('click', () => swapRiderVariant(key));
+    row.appendChild(b);
+  }
+  const vehRow = panel.querySelector('[data-v="suv"]');
+  const anchor = vehRow ? vehRow.closest('.row') : panel.querySelector('.row');
+  if (anchor && anchor.parentNode === panel) {
+    anchor.after(head);
+    head.after(row);
+  } else {
+    panel.appendChild(head);
+    panel.appendChild(row);
+  }
+  updateRiderButtons();
+  // #hint already lists keys; document 6/7/8 there (game.js only).
+  if (hint && !/6\/7\/8/.test(hint.textContent || '')) {
+    hint.textContent += ' · 6/7/8 rider';
+  }
+}
+buildRiderMenu();
+window.__rsw.riderVariant = currentRider;
+window.__rsw.setRiderVariant = swapRiderVariant;
+window.__rsw.riderTemplates = riderTemplates;
 
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
@@ -3157,6 +3284,9 @@ window.addEventListener('keydown', e => {
   if (e.key === '3') setVeh('car');
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
+  if (e.key === '6') swapRiderVariant('A');
+  if (e.key === '7') swapRiderVariant('B');
+  if (e.key === '8') swapRiderVariant('C');
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
