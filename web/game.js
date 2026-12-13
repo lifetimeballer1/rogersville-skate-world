@@ -964,6 +964,10 @@ async function initPlayerVehicles() {
     const jobs = [
       loader.loadAsync('assets/player/player_a_slate.glb')
         .then(gltf => { playerTemplate = gltf; }).catch(() => {}),
+      loader.loadAsync('assets/player/player_b_flannel.glb')
+        .then(gltf => { pedTemplates.B = gltf; }).catch(() => {}),
+      loader.loadAsync('assets/player/player_c_hoodie.glb')
+        .then(gltf => { pedTemplates.C = gltf; }).catch(() => {}),
     ];
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
       jobs.push(loader.loadAsync(PLAYER_VEH_FILES[type])
@@ -978,6 +982,7 @@ async function initPlayerVehicles() {
         rigs[type] = fresh;
       } catch (err) { /* keep the procedural rig for this type */ }
     }
+    try { initPedestrians(); } catch (err) { /* no pedestrians: game unaffected */ }
     setVeh(player.type);
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
@@ -1401,6 +1406,157 @@ function updateTraffic(dt) {
       player.y = car.y + car.dy * na + car.dx * nl;
       if (sp > 3) bail();
     }
+  }
+}
+
+// Downtown pedestrians: B (flannel) / C (hoodie) player GLBs on their Walk
+// clip, walking town road polylines offset onto a sidewalk side. Each walker
+// has its own AnimationMixer (cloneSkinnedScene). Driven from update(), so
+// title/paused/over freezes them exactly like traffic. Load failure = none.
+const PED_N = 8, PED_SPEED = 1.4, PED_TS = 1.77, PED_OFFSET = 3.2;
+const pedTemplates = {}; // 'B'|'C' -> gltf (loaded in initPlayerVehicles)
+const pedestrians = [];
+window.__rsw.pedestrians = pedestrians;
+let pedPathsAll = [], pedPathsDowntown = []; // {pts, cum, total, minD, highway}
+
+function buildPedPaths() {
+  const anchor = town.spawn || player;
+  const all = [];
+  for (const r of town.roads || []) {
+    if (r.highway === 'path' || r.highway === 'footway' || r.highway === 'track') continue;
+    const pts = r.pts || r;
+    if (!pts || pts.length < 2) continue;
+    const cum = [0];
+    let minD = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      if (i) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      minD = Math.min(minD, Math.hypot(pts[i][0] - anchor.x, pts[i][1] - anchor.y));
+    }
+    if (cum[cum.length - 1] < 40) continue;
+    all.push({ pts, cum, total: cum[cum.length - 1], minD, highway: r.highway || '' });
+  }
+  all.sort((a, b) => a.minD - b.minD);
+  pedPathsAll = all;
+  pedPathsDowntown = all.filter(p => p.minD <= 500);
+  if (pedPathsDowntown.length < PED_N) pedPathsDowntown = all.slice(0, Math.max(PED_N, all.length));
+}
+
+function pedPointAt(path, s) {
+  s = clamp(s, 0, path.total);
+  let i = 0;
+  while (i < path.cum.length - 2 && path.cum[i + 1] < s) i++;
+  const a = path.pts[i], b = path.pts[i + 1];
+  const segLen = (path.cum[i + 1] - path.cum[i]) || 1e-6, t = (s - path.cum[i]) / segLen;
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t,
+           dx: (b[0] - a[0]) / segLen, dy: (b[1] - a[1]) / segLen };
+}
+
+function applyPedTransform(ped, dt) {
+  const pt = pedPointAt(ped.path, ped.s);
+  // Offset on the polyline's fixed sidewalk side (canonical segment perp),
+  // so ping-ponging at the ends keeps the walker on the same sidewalk.
+  ped.x = pt.x - pt.dy * ped.side * PED_OFFSET;
+  ped.y = pt.y + pt.dx * ped.side * PED_OFFSET;
+  ped.dx = pt.dx * ped.dir; ped.dy = pt.dy * ped.dir;
+  const targetH = Math.atan2(ped.dx, ped.dy);
+  ped.h = (!dt || ped.h === null || ped.h === undefined)
+    ? targetH : lerpAngle(ped.h, targetH, 1 - Math.exp(-dt * 6));
+  ped.obj.position.set(ped.x, groundHeight(ped.x, ped.y) + 0.02, -ped.y);
+  ped.obj.rotation.y = Math.PI / 2 - ped.h; // same root yaw as the player rig
+}
+
+function placePedestrian(ped, path, s, dir) {
+  ped.path = path; ped.s = clamp(s, 0, path.total); ped.dir = dir < 0 ? -1 : 1;
+  ped.farT = 0; ped.h = null;
+  applyPedTransform(ped, 0);
+}
+
+function relocatePedestrian(ped) {
+  // shortcut: random point search (<=80 tries), same pattern as traffic respawn.
+  const fx = Math.sin(player.h || 0), fy = Math.cos(player.h || 0);
+  let best = null;
+  for (let i = 0; i < 80; i++) {
+    const path = pedPathsAll[(Math.random() * pedPathsAll.length) | 0];
+    if (!path) continue;
+    const s = Math.random() * path.total, pt = pedPointAt(path, s);
+    const x = pt.x - pt.dy * ped.side * PED_OFFSET, y = pt.y + pt.dx * ped.side * PED_OFFSET;
+    const d = Math.hypot(x - player.x, y - player.y);
+    if (d < 200 || d > 400) continue;
+    const ahead = (x - player.x) * fx + (y - player.y) * fy;
+    if (ahead > 0) { best = { path, s }; break; }
+    if (!best) best = { path, s };
+  }
+  if (best) placePedestrian(ped, best.path, best.s, Math.random() < 0.5 ? -1 : 1);
+}
+
+function initPedestrians() {
+  if (pedestrians.length || !(pedTemplates.B || pedTemplates.C)) return;
+  if (!town.roads || !town.roads.length) return;
+  buildPedPaths();
+  if (!pedPathsDowntown.length) return;
+  const anchor = town.spawn || player;
+  for (let i = 0; i < PED_N; i++) {
+    const kind = i % 2 === 0 ? 'B' : 'C';
+    const tpl = pedTemplates[kind] || pedTemplates[kind === 'B' ? 'C' : 'B'];
+    if (!tpl) continue;
+    const walkClip = (tpl.animations || []).find(c => c.name === 'Walk');
+    if (!walkClip) continue;
+    const clone = cloneSkinnedScene(tpl.scene);
+    clone.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    const holder = new THREE.Group();
+    holder.rotation.y = GLB_YAW_TO_RIG; // same orientation wrap as the player rider
+    holder.add(clone);
+    const obj = new THREE.Group();
+    obj.add(holder);
+    scene.add(obj);
+    const mixer = new THREE.AnimationMixer(clone);
+    const action = mixer.clipAction(walkClip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.timeScale = PED_TS; // clip authored 0.79 m/s at 1x; 1.4/0.79 ~= 1.77
+    action.time = Math.random() * (walkClip.duration || 2);
+    action.play();
+    const ped = { obj, mixer, action, kind, x: 0, y: 0, dx: 0, dy: 1, h: null,
+                  side: i % 2 === 0 ? 1 : -1, s: 0, dir: 1, path: null, farT: 0, speed: PED_SPEED };
+    if (i === 0) {
+      // First walker on the spawn road, ~35 m past the spawn point.
+      const path = pedPathsDowntown[0];
+      let bestS = 0, bd = Infinity;
+      path.pts.forEach((p, j) => {
+        const d = Math.hypot(p[0] - anchor.x, p[1] - anchor.y);
+        if (d < bd) { bd = d; bestS = path.cum[j]; }
+      });
+      placePedestrian(ped, path, clamp(bestS + 35, 5, Math.max(5, path.total - 5)), 1);
+    } else {
+      const path = pedPathsDowntown[(Math.random() * pedPathsDowntown.length) | 0];
+      placePedestrian(ped, path, path.total * (0.15 + Math.random() * 0.7),
+                      Math.random() < 0.5 ? -1 : 1);
+    }
+    pedestrians.push(ped);
+  }
+  window.__rsw.pedestrians = pedestrians;
+  console.log('[rsw] pedestrians: ' + pedestrians.length +
+    ' (' + pedestrians.filter(p => p.kind === 'B').length + ' B, ' +
+    pedestrians.filter(p => p.kind === 'C').length + ' C), downtown paths ' +
+    pedPathsDowntown.length + '/' + pedPathsAll.length);
+}
+
+function updatePedestrians(dt) {
+  if (!pedestrians.length || dt <= 0) return;
+  for (const ped of pedestrians) {
+    if (!ped.path) continue;
+    const pd0 = Math.hypot(player.x - ped.x, player.y - ped.y);
+    if (pd0 >= 2.5) { // stop (gait frozen too) while the player is within 2.5 m
+      ped.s += ped.dir * ped.speed * dt;
+      if (ped.s >= ped.path.total) { ped.s = ped.path.total; ped.dir = -1; }
+      else if (ped.s <= 0) { ped.s = 0; ped.dir = 1; }
+      ped.mixer.update(dt);
+    }
+    applyPedTransform(ped, dt);
+    const pd = Math.hypot(player.x - ped.x, player.y - ped.y);
+    if (pd > 700) {
+      ped.farT += dt;
+      if (ped.farT > 20) { relocatePedestrian(ped); ped.farT = 0; }
+    } else ped.farT = 0;
   }
 }
 
@@ -3672,6 +3828,7 @@ function update(dt) {
   }
 
   updateTraffic(dt);
+  updatePedestrians(dt);
 
   player.z = groundHeight(player.x, player.y);
 
