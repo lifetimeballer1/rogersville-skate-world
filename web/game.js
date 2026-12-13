@@ -3000,6 +3000,7 @@ window.addEventListener('keydown', e => {
   if (e.key === '3') setVeh('car');
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
+  if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
     else if (state.mode === 'paused') resumeGame();
@@ -3134,6 +3135,7 @@ function bail() {
 
 function landTrick() {
   const air = trick.airTime;
+  const fallV = Math.abs(trick.airV); // impact speed for the landing thud
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
   const flip = Math.abs(trick.flip); // rad of board roll this air
   const shove = Math.abs(trick.shove); // rad of board yaw this air
@@ -3171,7 +3173,7 @@ function landTrick() {
     name = 'Shove-it! ' + name;
   }
   award(pts, name);
-  sound('land');
+  sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
 function updateHud() {
@@ -3210,13 +3212,20 @@ function tickUi(dt) {
     state.messageTimer -= dt;
     if (state.messageTimer <= 0) toastEl.style.opacity = '0';
   }
-  rollSound(state.mode === 'play' ? player.v : 0);
+  rollSound(dt);
 }
 
-let audio = null;
+let audio = null; // persistent graph, built once on the first Play tap
+let muted = false;
+let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
 
 // Sound is a bonus, never a requirement: every call is guarded, and the audio
-// context is created on the Play tap so iOS lets it run.
+// context is created on the Play tap (startRun) so iOS lets it run. One master
+// gain feeds the destination (M toggles it: muted). Persistent looped chains
+// (skate roll, bike tyre, car engine, traffic whoosh) are created once here
+// and only gain/frequency-managed per frame in rollSound(); one-shot heroes
+// (ollie pop, landing thud, chain clicks, bail) are short-lived nodes routed
+// through the same master, so a vehicle switch never leaks oscillators.
 function initAudio() {
   try {
     if (audio) {
@@ -3226,46 +3235,163 @@ function initAudio() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+    const master = ctx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(ctx.destination);
+    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 420;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    src.start();
-    audio = { ctx, gain };
+    const loopNoise = (type, freq, q) => { // one persistent looped source per chain
+      const src = ctx.createBufferSource();
+      src.buffer = buffer; src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.frequency.value = freq; f.Q.value = q || 0.7;
+      const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(master); src.start();
+      return [f, g];
+    };
+    const [skateBP, skateGain] = loopNoise('bandpass', 1200, 0.9);
+    const [, bikeGain] = loopNoise('lowpass', 900, 0.7);
+    const [trafBP, trafGain] = loopNoise('bandpass', 700, 0.6);
+    // Engine: one saw + lowpass shared by sedan/pickup/suv (pitch range per
+    // type in rollSound); a 9 Hz LFO adds the idle putt only at standstill.
+    const engine = ctx.createOscillator();
+    engine.type = 'sawtooth'; engine.frequency.value = 60;
+    const engineLP = ctx.createBiquadFilter();
+    engineLP.type = 'lowpass'; engineLP.frequency.value = 320; engineLP.Q.value = 2;
+    const engineGain = ctx.createGain(); engineGain.gain.value = 0;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine'; lfo.frequency.value = 9;
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = 0;
+    engine.connect(engineLP); engineLP.connect(engineGain); engineGain.connect(master);
+    lfo.connect(lfoGain); lfoGain.connect(engineGain.gain);
+    engine.start(); lfo.start();
+    audio = { ctx, master, buffer, skateBP, skateGain, bikeGain, trafBP, trafGain,
+              engine, engineLP, engineGain, lfoGain };
+    if (ctx.state === 'suspended') ctx.resume();
   } catch (e) {
     audio = null;
   }
 }
 
-function rollSound(speed) {
+function toggleMute() {
+  muted = !muted;
+  if (audio) try { audio.master.gain.setTargetAtTime(muted ? 0 : 1, audio.ctx.currentTime, 0.03); } catch (e) {}
+  try { toast(muted ? 'Sound off (M)' : 'Sound on (M)', 1.2); } catch (e) {}
+}
+
+// Per-shot noise burst through a filter (ollie pop, landing/grind scrape, ticks).
+function noiseBurst(at, dur, peak, type, freq, q) {
+  const ctx = audio.ctx;
+  const src = ctx.createBufferSource();
+  src.buffer = audio.buffer;
+  const f = ctx.createBiquadFilter();
+  f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f); f.connect(g); g.connect(audio.master);
+  src.start(at); src.stop(at + dur + 0.02);
+}
+
+// Per-shot pitch-dropping thump (ollie body, land/bail thud).
+function thump(at, dur, peak, fromHz, toHz) {
+  const ctx = audio.ctx;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(fromHz, at);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, toHz), at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g); g.connect(audio.master);
+  osc.start(at); osc.stop(at + dur + 0.02);
+}
+
+// Per-frame soundscape: called from tickUi with dt. Reads player/input/trick/
+// trafficCars directly; every chain is gain/frequency-managed in place.
+function rollSound(dt) {
   if (!audio) return;
   try {
-    const want = clamp(Math.abs(speed) / 8, 0, 1) * 0.06;
-    audio.gain.gain.setTargetAtTime(want, audio.ctx.currentTime, 0.12);
+    const ctx = audio.ctx, t = ctx.currentTime;
+    const play = state.mode === 'play' && ctx.state === 'running';
+    const grounded = trick.air <= 0.0001;
+    const v = player.v, type = player.type;
+    // Skate roll: looped bandpass noise, gain+centre by speed, ground only.
+    const skateOn = play && type === 'skate' && grounded && !grind && v > 0.2;
+    audio.skateGain.gain.setTargetAtTime(skateOn ? clamp(v / 8, 0, 1) * 0.14 : 0, t, 0.08);
+    audio.skateBP.frequency.setTargetAtTime(800 + clamp(v / 8, 0, 1) * 1200, t, 0.1);
+    // Bike tyre hum + chain ticks synced to the crank cadence update() uses.
+    const bikeOn = play && type === 'bike' && grounded && v > 0.2;
+    audio.bikeGain.gain.setTargetAtTime(bikeOn ? clamp(v / 11, 0, 1) * 0.05 : 0, t, 0.1);
+    if (play && type === 'bike' && grounded) {
+      const cad = Math.max(v, input.gas ? 1.6 : 0) / 0.34 * 0.6; // crank rad/s, as in update()
+      bikePhase += cad * (dt || 0);
+      const slot = Math.floor(bikePhase / Math.PI);
+      if (slot > bikeTick) {
+        bikeTick = slot;
+        if (cad > 0.8) noiseBurst(t, 0.03, input.gas ? 0.05 : 0.025, 'highpass', 2600);
+      }
+    }
+    // Car engine (shared chain): pitch by speed class, throttle bump on gas.
+    const isCar = type === 'car' || type === 'pickup' || type === 'suv';
+    let eGain = 0, eFreq = 60;
+    if (play && isCar) {
+      const rng = { car: [60, 220], pickup: [50, 185], suv: [55, 205] }[type];
+      const s01 = clamp(v / VEH[type].maxV, 0, 1);
+      eFreq = rng[0] + (rng[1] - rng[0]) * s01 + (input.gas ? 22 : 0);
+      eGain = 0.05 + 0.1 * s01 + (input.gas ? 0.03 : 0);
+    }
+    audio.engine.frequency.setTargetAtTime(eFreq, t, 0.08);
+    audio.engineLP.frequency.setTargetAtTime(300 + eFreq * 2.2, t, 0.1);
+    audio.engineGain.gain.setTargetAtTime(eGain, t, 0.09);
+    audio.lfoGain.gain.setTargetAtTime(play && isCar && v < 0.6 ? 0.025 : 0, t, 0.1);
+    // Traffic pass-by: nearest ambient car within 25 m, gain by proximity+speed.
+    let tGain = 0, tFreq = 700;
+    if (play) {
+      let nd = 25, ns = 0;
+      for (const c of trafficCars) {
+        const d = Math.hypot(c.x - player.x, c.y - player.y);
+        if (d < nd) { nd = d; ns = c.speed || 0; }
+      }
+      if (nd < 25) {
+        const p = 1 - nd / 25;
+        tGain = p * p * (0.04 + clamp(ns / 12, 0, 1) * 0.1);
+        tFreq = 500 + p * 900;
+      }
+    }
+    audio.trafGain.gain.setTargetAtTime(tGain, t, 0.12);
+    audio.trafBP.frequency.setTargetAtTime(tFreq, t, 0.15);
   } catch (e) {
     // silent
   }
 }
 
-function sound(kind) {
+function sound(kind, opt) {
   if (!audio) return;
   try {
     const ctx = audio.ctx;
-    let at = ctx.currentTime;
+    const at = ctx.currentTime;
+    if (kind === 'ollie') {
+      noiseBurst(at, 0.07, 0.18, 'bandpass', 1600, 1);
+      thump(at, 0.13, 0.16, 190, 75);
+      return;
+    }
+    if (kind === 'land') {
+      const s = opt && opt.scale !== undefined ? opt.scale : 0.5;
+      noiseBurst(at, 0.14, 0.08 + 0.2 * s, 'lowpass', 500);
+      thump(at, 0.12, 0.1 + 0.15 * s, 120, 50);
+      return;
+    }
+    if (kind === 'bail') {
+      noiseBurst(at, 0.32, 0.3, 'lowpass', 350);
+      thump(at, 0.3, 0.26, 95, 38);
+    } else if (kind === 'grind') {
+      noiseBurst(at, 0.18, 0.06, 'bandpass', 2400, 2);
+    }
     const notes = {
       point: [[880, 0.09], [1320, 0.07]],
-      land: [[520, 0.08], [780, 0.1]],
-      ollie: [[300, 0.06]],
       grind: [[1200, 0.04], [900, 0.05]],
       bail: [[110, 0.22], [70, 0.3]],
       start: [[520, 0.08], [660, 0.09], [880, 0.12]],
@@ -3273,19 +3399,20 @@ function sound(kind) {
       end: [[660, 0.12], [520, 0.16], [392, 0.24]],
     }[kind];
     if (!notes) return;
+    let nt = at;
     for (const [hz, dur] of notes) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = kind === 'bail' ? 'sawtooth' : 'triangle';
       osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(kind === 'bail' ? 0.09 : 0.05, at + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      gain.gain.setValueAtTime(0.0001, nt);
+      gain.gain.exponentialRampToValueAtTime(kind === 'bail' ? 0.09 : 0.05, nt + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, nt + dur);
       osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + dur + 0.02);
-      at += dur * 0.85;
+      gain.connect(audio.master);
+      osc.start(nt);
+      osc.stop(nt + dur + 0.02);
+      nt += dur * 0.85;
     }
   } catch (e) {
     // audio is a bonus: never let it break the run
@@ -3346,6 +3473,7 @@ function pauseGame() {
 
 function resumeGame() {
   if (state.mode !== 'paused') return;
+  initAudio();
   leaveCompare();
   state.mode = 'play';
   pauseScreen.classList.remove('open');
