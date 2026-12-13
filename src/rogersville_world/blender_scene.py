@@ -1511,13 +1511,16 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 # AF-034: OSM polygon is a 44x78 m church+hall mass whose
                 # Tier1 box read as a long blank brick wall (the separate
                 # tower sat 8 m behind its south face = detached slab).
-                # Rebuild as a small 11x20 nave at the polygon's west end
+                # Rebuild as a small nave at the polygon's west end
                 # (centre shifted -26.8 m along local y + 8 m east, AF-099,
                 # same angle), red brick; downtown_CV / US72TailsProps
-                # overlays key off these dims and build the front-ridge
+                # overlays key off these dims and build the ridge-centre
                 # steeple, so no Tier1 tower/spire here.
-                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 8.0, cy - 26.8 * math.cos(ang)
-                _add_oriented_building(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, max(4.8, wall_h), ang, "brick_red", "roof_shingle", pitched=True)
+                # R28 #8: 11x20 -> 9.5x16, centre +12 m north (world +y) so
+                # the nave sits fully in-frame at us72e_yaw0 (was cropped
+                # by the right edge at bearing ~42deg/dist80).
+                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 8.0, cy - 26.8 * math.cos(ang) + 12.0
+                _add_oriented_building(t1_bldg_buf, _ncx, _ncy, z0, 9.5, 16.0, max(4.8, wall_h), ang, "brick_red", "roof_shingle", pitched=True)
                 t1_count += 1
                 continue
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
@@ -1992,6 +1995,14 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     # centre-left over the tl688 curved drive (SV: leafy oak);
                     # swap species at same spot/scale.
                     t_name, t_buf, _t_mats = tree_sources[0]
+                if t_name in ("pine_2", "dark_cypress") and _near_pano(ox, oy, 25.0):
+                    # R28 #10/#14/#16: tiered toy pines crop huge in pano
+                    # foregrounds (mcleanmid_yaw180, downtown_yaw180) — the
+                    # tier2 source list here has no pine_2, so dark_cypress
+                    # (PineTree_1) is the tiered form; broadleaf same spot.
+                    t_name, t_buf, _t_mats = next(
+                        (s for s in tree_sources if s[0] == "gothic_oak"),
+                        tree_sources[0])
                 sc = 1.4 + ((r_idx + pt_idx) % 4) * 0.25
                 rot_z = ((r_idx * 37 + pt_idx * 53) % 360) * math.pi / 180.0
                 _append_transformed(
@@ -3681,13 +3692,35 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         _pgz688 = sampler.sample(_pxp, _pyp) - 0.1
         _box_rot(_pxp, _pyp, _pgz688, 0.32, 0.32, 9.5, 0.0, "trim_arch", "wood_deck", 1)
         _box_rot(_pxp, _pyp, _pgz688 + 8.9, 0.14, 2.4, 0.15, 0.0, "trim_arch", "wood_deck", 1)
+        return (_pxp, _pyp, _pgz688 + 8.9)
     _pole688(668.0, -820.0)
     _pole688(665.0, -819.0)
     # R24: was (684.3,-822.5) = 12.0 m due N of the pano (bearing 0) — a
-    # full-height shaft dead-centre in yaw0. Moved to the SV yaw90-left
-    # spot: (673,-828) is 13.0 m WNW (bearing -60.1 deg), 3.5 m from the
-    # forced mailbox at (676.5,-827.6). yaw270-right pair above unchanged.
-    _pole688(673.0, -828.0)
+    # full-height shaft dead-centre in yaw0. Moved to (673,-828), 13.0 m
+    # WNW (bearing -60.1 deg).
+    # R28 #16: (673,-828) still cropped its top in yaw270 (13 m, top angle
+    # ~36deg > lens18 vertical half ~32deg). Moved to (671,-817): 22.0 m
+    # at bearing -37.2deg (python) — yaw0 left-of-centre in-frame, top
+    # angle ~23deg not cropped, on the same north-verge pole line as the
+    # (668/665) pair (road_dist 14.6 m). NOTE: brief said "684+13 NE" —
+    # a +13 east pole (bearing +36deg) would sit right-of-centre in yaw0
+    # and out of frame in yaw270; the west bearing satisfies both stated
+    # view goals, so the sign was flipped (boss to confirm).
+    _pole688(671.0, -817.0)
+    # R28 #9 (AF-248): SV yaw180 pole pair left foreground with wires —
+    # both absent. Pair SSE of the pano at 24-28 m on the TL south side:
+    # (700,-854) bearing 137deg/dist27 (yaw180 left edge), (686,-859)
+    # bearing 169deg/dist26 (yaw180 left-of-centre); road_dist to TL
+    # way 7774667 ~14/23 m (south verge/field edge along the ESE curve).
+    _sp_a = _pole688(700.0, -854.0)
+    _sp_b = _pole688(686.0, -859.0)
+    for _woy in (-0.95, 0.95):  # sagging wires between the pair (TL pattern)
+        _wa = (_sp_a[0], _sp_a[1] + _woy, _sp_a[2])
+        _wb = (_sp_b[0], _sp_b[1] + _woy, _sp_b[2])
+        _wm = ((_wa[0] + _wb[0]) / 2, (_wa[1] + _wb[1]) / 2,
+               (_wa[2] + _wb[2]) / 2 - 0.7)
+        _beam(_wa, _wm, 0.04, "trim_roads", "asphalt_plain", M_BLACK)
+        _beam(_wm, _wb, 0.04, "trim_roads", "asphalt_plain", M_BLACK)
 
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
     _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
@@ -3767,6 +3800,13 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         ("common_2", 834.0, -739.0, 2.2, (2.0, 2.0, 2.2)),
         ("gothic_oak", 745.0, -872.0, 1.2, (2.2, 2.2, 2.4)),
         ("gothic_oak", 822.0, -880.0, 2.6, (2.2, 2.2, 2.4)),
+        # R28 #9 (AF-248): SE treeline row 60-110 m SE of the pano
+        # (python: dist/bearing from (684.3,-834.5) 71.6m/138deg,
+        # 94.2m/129deg, 103m/131deg; TL road_dist >20 m) — yaw180
+        # left-of-frame treeline behind the new south pole pair.
+        ("gothic_oak", 732.0, -888.0, 1.4, (2.3, 2.3, 2.5)),
+        ("common_2", 752.0, -900.0, 2.6, (2.5, 2.5, 2.6)),
+        ("gothic_oak", 762.0, -902.0, 0.3, (2.1, 2.1, 2.3)),
         ("gothic_oak", 672.0, -748.0, 0.8, (2.2, 2.2, 2.6)),
         ("gothic_oak", 696.0, -746.0, 2.1, (2.0, 2.0, 2.4)),
         ("gothic_oak", 565.0, -750.0, 4.2, (2.4, 2.4, 2.4)),
@@ -5254,7 +5294,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
         mid = ((road_edge[0] + pad_edge[0]) / 2, (road_edge[1] + pad_edge[1]) / 2)
         # AF-100: skip aprons whose road end lands within 18 m of a pano —
         # end-on drive ribbons fan across the frame (642670938 at us72e).
-        if not _near_pano(road_edge[0], road_edge[1], 18.0):
+        # R28 #9: GLB probe (rogersville_skate_world.glb, LotUS72_Details
+        # Mat_Trim_Roads faces x3070-3082, y-2929..-2960, z~-8.7) shows
+        # 938's apron ribbon still built: its road_edge lands 21.7 m from
+        # the us72e pano (3097.1,-2921.5), past the 18 m skip — the grey
+        # slab fanning SW across us72e_yaw270's left foreground. Widen
+        # the skip to 30 m (pad itself, 16x10 at ~28 m SW, stays).
+        if not _near_pano(road_edge[0], road_edge[1], 30.0):
             _add_drive_ribbon(detail, [road_edge, mid, pad_edge], 5.0, 7.0, sampler, tl_prof, 0)
         built += 1
 
@@ -6587,14 +6633,17 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # Red crepe-myrtle at the cemetery SW corner (SV yaw0 left / yaw315).
     # AF-073: was (3066,-2890) at bearing -44.6deg = the yaw0 frame edge
     # (cropped); (3074,-2886) bears -33deg, fully in-frame left as in SV.
-    _myx, _myy = 3074.0, -2886.0
+    # R28 #7/#11: at 42 m it still read as a pink dome blob mid-cemetery in
+    # us72e_yaw0; (3090,-2903) bears -21deg at 19.8 m (fully in-frame,
+    # junction NW corner) with the canopy scaled x0.65 (was ~4.2 m wide).
+    _myx, _myy = 3090.0, -2903.0
     _mygz = sampler.sample(_myx, _myy)
     _box_rot2(_myx, _myy, _mygz, 0.18, 0.18, 2.3, 0.0,
               "trim_roads", "asphalt_plain", M_SV_WOOD)
     _cv_n[0] += 1
-    for _si, (_ox, _oy, _oz, _or) in enumerate(((0.0, 0.0, 2.9, 1.3),
-                                                (-1.0, 0.6, 3.4, 1.0),
-                                                (1.1, -0.4, 3.2, 0.95))):
+    for _si, (_ox, _oy, _oz, _or) in enumerate(((0.0, 0.0, 1.9, 0.85),
+                                                (-0.65, 0.4, 2.2, 0.65),
+                                                (0.7, -0.26, 2.1, 0.62))):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=7, radius=_or,
                                              location=(_myx + _ox, _myy + _oy, _mygz + _oz))
         _mo = bpy.context.active_object
@@ -6627,11 +6676,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             continue
         _pts_c = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
         _ccx, _ccy, _csx2, _csy2, _cang = _footprint_box_params(_pts_c)
-        # AF-034/AF-099: same small nave as Tier1 (11x20 at the polygon
-        # west end, centre shifted -26.8 m along local y + 8 m east) so
-        # this roof overlay sits on the rebuilt church, not the 44x78 mass.
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang)
-        _csx2, _csy2 = 11.0, 20.0
+        # AF-034/AF-099: same small nave as Tier1 (polygon west end,
+        # centre shifted -26.8 m along local y + 8 m east) so this roof
+        # overlay sits on the rebuilt church, not the 44x78 mass.
+        # R28 #8: 9.5x16, centre +12 m north — keep in sync with Tier1.
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0
+        _csx2, _csy2 = 9.5, 16.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx2, _csy2, _cang)
         _tmp_c = MeshBuffer()
         _add_gable_roof(_tmp_c, 0.0, 0.0, 4.55, _csx2 + 1.2, _csy2 + 1.2, 3.0,
@@ -8327,26 +8377,28 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _box_rot2(_fx9, _fy9, _sfz + _sf_wall_h - 0.75, _flen * 0.7, 0.16, 0.85, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
                 _sf_n += 1
-            # AF-106/107: concrete apron from the sidewalk outer edge
-            # (Co91 Tier1: half-width 4.75 + 1.5 sidewalk = 6.25 m from
-            # centreline) to the road face, where the OSM footprint sits
-            # back (measured kept flank faces 17.7/18.3 m; Tier1 placement
-            # is the polygon box itself — no offset source to fix).
+            # AF-106/107: apron from the sidewalk outer edge (Co91 Tier1:
+            # half-width 4.75 + 1.5 sidewalk = 6.25 m from centreline) to
+            # the road face, where the OSM footprint sits back (measured
+            # kept flank faces 17.7/18.3 m; Tier1 placement is the polygon
+            # box itself — no offset source to fix).
             # Terrain-following grid strip, LotUS72 pad pattern.
+            # R28 #16: full-depth asphalt_plain aprons (sidewalk edge ->
+            # building face) instead of the R24 4 m-capped concrete
+            # strips, so the gaps read as parking lots, not lawns.
+            # Buildings stay put (face distances are OSM truth).
             if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
                 _fcx6, _fcy6 = _sfloc(_fsign * (_ssx / 2), 0.0)
             else:
                 _fcx6, _fcy6 = _sfloc(0.0, _fsign * (_ssy / 2))
             _fd91 = _sf_nearest_co91(_fcx6, _fcy6)
             _apr_gap = (_fd91[0] - 6.25) if _fd91 else 0.0
-            # R24: cap apron depth at 4 m from the sidewalk edge, anchored
-            # at the sidewalk (road) end. Sim: 7 aprons, gaps 4.8-50.1 m —
-            # the 50.1 m strip filled downtown_yaw270's bottom ~40%. Where
-            # the face sits >10 m back the strip stops at 4 m and grass
-            # beyond reads as the yard.
-            _apr_d = min(_apr_gap, 4.0)
+            # R28: full depth to the face (was R24's 4 m cap anchored at
+            # the sidewalk). R24 sim: 7 aprons, gaps 4.8-50.1 m; the one
+            # 50.1 m gap becomes a deep parking lot (accepted per brief).
+            _apr_d = _apr_gap
             if _apr_d > 0.5:
-                _fu06, _fv06, _fu16, _fv16 = get_uv_rect("trim_roads", "sidewalk_concrete")
+                _fu06, _fv06, _fu16, _fv16 = get_uv_rect("trim_roads", "asphalt_plain")
                 if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
                     _lx0, _lx1 = _fsign * (_ssx / 2 + _apr_gap - _apr_d), _fsign * (_ssx / 2 + _apr_gap)
                     _ly0, _ly1 = -_flen / 2, _flen / 2
@@ -8492,6 +8544,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             continue
         if _near_pano(tx, ty, 15.0):
             continue  # R23: pano keep-out (all tree jobs incl. frontage)
+        if proto_name == "dark_cypress" and _near_pano(tx, ty, 25.0):
+            proto_name = "gothic_oak"  # R28: tiered pine crops downtown_yaw180
+            t_obj = bpy.data.objects.get(proto_name)
+            if t_obj is None or t_obj.type != "MESH":
+                continue
         placed += 1
         dup = t_obj.copy()
         dup.name = f"Downtown_Tree_{proto_name}_{placed}"
@@ -12580,6 +12637,8 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
 
     def _jt_tree(proto_name, tx, ty, rot_z, tscale, label, base_z=None):
         # Linked-duplicate placement mirroring _sw_tree guards.
+        if proto_name == "pine_2" and _near_pano(tx, ty, 25.0):
+            proto_name = "gothic_oak"  # R28 #10: tiered pine crops pano foregrounds
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return False
@@ -13277,6 +13336,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     def _ut_tree(proto_name, tx, ty, rot_z, tscale, label, base_z=None):
         # Linked-duplicate placement mirroring _sw_tree guards.
+        if proto_name == "pine_2" and _near_pano(tx, ty, 25.0):
+            proto_name = "gothic_oak"  # R28 #10: tiered pine crops pano foregrounds
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return False
@@ -14604,46 +14665,44 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
             _stone(_sx2, _sy2, 0.52 + ((_r * 41 + _c * 19) % 10) * 0.018,
                    -0.31 + ((_r * 53 + _c * 23) % 12 - 6) * 0.017)
 
-    # --- Church 642670833: AF-034/AF-099 small nave (11x20 at the polygon
-    # west end, same dims/centre shift as Tier1 + Downtown_CV): brick-red
+    # --- Church 642670833: AF-034/AF-099 small nave at the polygon west
+    # end (same dims/centre shift as Tier1 + Downtown_CV): brick-red
     # south (+x local) and west (-y local) wall panels (0.12 thick; south
     # panel top 4.7 clears the Downtown cross-window rim bottom at 4.8)
     # with window_residential tiles on both faces + the single white
-    # steeple (AF-099: 2.2x2.2 tower centred on the front ridge end,
-    # local (0, -sy/2-0.7) = 0.4 m overlap into the nave, box top =
-    # ridge 7.55 + 0.65, pyramid apex ~= ridge + 2.35, cross finial).
-    # R24 sim (sampler bboxes, nave centre (3150.4,-2862.3) ang -102.3):
-    # old centre local y-10.7 overlapped the nave box only 0.4 m (roof
-    # overlay 1.0 m) and apex sat ridge+2.31 — the rendered sky gap.
-    # R24: centre local (0,-sy/2+0.1) overlaps nave 1.2 m / roof 1.8 m;
-    # _hh 8.2->7.45 puts the pyramid apex at ridge+1.57 (box top ridge-0.13). ---
+    # steeple.
+    # R28 #8: nave 11x20 -> 9.5x16, centre +12 m north (fully in-frame at
+    # us72e_yaw0); the 2.2x2.2 tower at the front ridge end read as a
+    # white corner tower abutting the nave — now a 2.0x2.0 tower at the
+    # ridge CENTRE local (0,0), box top at CV ridge (cz0+7.55) + 1.8,
+    # pyramid + cross above. Tier1/Downtown_CV build no tower (as now). ---
     _church_parts = _steeple_parts = 0
     _cpts = _bldg_pts(642670833)
     if _cpts:
         _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang)
-        _csx, _csy = 11.0, 20.0
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0
+        _csx, _csy = 9.5, 16.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx, _csy, _cang)
         _n0 = _tp_n[0]
         _psx, _psy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.08, 0.0)
         _tp_box(_psx, _psy, _cz0, 0.12, _csy - 0.24, 4.7, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
         _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
         _tp_box(_pwx, _pwy, _cz0, _csx - 0.24, 0.12, 4.55, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
-        for _wly in (-8.0, -2.7, 2.7, 8.0):  # south-face windows (trim_arch atlas)
+        for _wly in (-6.0, -2.0, 2.0, 6.0):  # south-face windows (16 m nave)
             _wwx, _wwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.16, _wly)
             _tp_box(_wwx, _wwy, _cz0 + 1.15, 0.08, 1.3, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _wwx, _wwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.16)  # west-cap window
         _tp_box(_wwx, _wwy, _cz0 + 1.15, 1.3, 0.08, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
-        _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 + 0.1)
-        _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.2, 2.2, _cang)
+        _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, 0.0)  # ridge centre
+        _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.0, 2.0, _cang)
         _ca, _sa = math.cos(_cang), math.sin(_cang)
-        _hh = 7.45  # R24: apex (hh+1.7 pyramid) = CV ridge (cz0+7.55) + ~1.6
-        _tp_box(_twx, _twy, _tz0, 2.2, 2.2, _hh, _cang, M_TP_WHITE,
+        _hh = _cz0 + 7.55 + 1.8 - _tz0  # box top at ridge+1.8 (R28 #8)
+        _tp_box(_twx, _twy, _tz0, 2.0, 2.0, _hh, _cang, M_TP_WHITE,
                 "siding_white", atlas="trim_arch")
         _pb = len(detail.verts)
-        _ph = 1.35
+        _ph = 1.2
         for _lx, _ly in ((-_ph, -_ph), (_ph, -_ph), (_ph, _ph), (-_ph, _ph)):
             detail.verts.append((_twx + _lx * _ca - _ly * _sa,
                                  _twy + _lx * _sa + _ly * _ca, _tz0 + _hh))
@@ -14976,9 +15035,11 @@ def build_stage_leemid_props(project_root: Path) -> dict[str, int]:
 
     _house_parts = _porch_parts = 0
 
-    # --- House 647451647: siding panels on the two pano/Lee-facing sides
-    # (local -x = NNE face, local -y = WNW face; ang-107.8deg; AF-075 was
-    # brick_red) full Tier1 wall_h 3.5 m, 0.12 thick outside baseline ---
+    # --- House 647451647: panels on the two pano/Lee-facing sides
+    # (local -x = NNE face, local -y = WNW face; ang-107.8deg) full Tier1
+    # wall_h 3.5 m, 0.12 thick outside baseline. R28 #12: AF-075's
+    # siding_white read as a plain white house centre-frame in
+    # leemid_yaw180 — reverted to the brick_red family (SV brick house). ---
     _hb = next((b for b in osm["buildings"] if int(b.get("id", -1)) == 647451647), None)
     if _hb is not None and (_hb.get("kind") or "yes").lower() == "yes":
         _lv = int(_hb.get("levels") or 1)
@@ -14993,12 +15054,10 @@ def build_stage_leemid_props(project_root: Path) -> dict[str, int]:
 
         _n0 = _lm_n[0]
         _px2, _py2 = _hloc(-_hsx / 2 - 0.08, 0.0)   # north (-x) face panel
-        _lm_box(_px2, _py2, _hz0, 0.12, _hsy - 0.24, _wall_h, _hang, M_LM_SIDING, "siding_white", "trim_arch")
+        _lm_box(_px2, _py2, _hz0, 0.12, _hsy - 0.24, _wall_h, _hang, M_LM_BRICK, "brick_red", "trim_arch")
         _wx2, _wy2 = _hloc(0.0, -_hsy / 2 - 0.08)   # west (-y) face panel
-        _lm_box(_wx2, _wy2, _hz0, _hsx - 0.24, 0.12, _wall_h, _hang, M_LM_SIDING, "siding_white", "trim_arch")
-        # AF-048/AF-075: window tiles on both panels + siding material (was
-        # flat brick_red panels, reading as a red-brown barn centre-frame
-        # in leemid_yaw180 despite the windows/porch below).
+        _lm_box(_wx2, _wy2, _hz0, _hsx - 0.24, 0.12, _wall_h, _hang, M_LM_BRICK, "brick_red", "trim_arch")
+        # AF-048 windows on both panels (R28: brick panels, not siding).
         for _wly2 in (-4.0, 0.0, 4.0):
             _wwx2, _wwy2 = _hloc(-_hsx / 2 - 0.15, _wly2)
             _lm_box(_wwx2, _wwy2, _hz0 + 1.15, 0.08, 1.3, 1.6, _hang, 1, "window_residential", "trim_arch")
@@ -15542,6 +15601,8 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
 
     def _lm_tree(proto_name, tx, ty, rot_z, tscale, label):
         # Linked-duplicate placement mirroring _ut_tree guards.
+        if proto_name == "pine_2" and _near_pano(tx, ty, 25.0):
+            proto_name = "gothic_oak"  # R28 #11: tiered pine crops pano foregrounds
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return False
@@ -15581,7 +15642,10 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     # Crepe-myrtle specimen first (sim order): bush_2 mesh-copy with
     # foliage slots swapped to Mat_LeeMyrtlePink; prototype untouched.
     _myrtle_n = 0
-    _mx, _my = 1623.5, -2066.5
+    # R28 #11: was (1623.5,-2066.5) bearing 45deg/dist29 (yaw0 right-edge /
+    # yaw90 left-edge crop); (1612,-2070) bears 27.9deg at 19.2 m — fully
+    # in-frame yaw0 (guards python-checked: Lee 17.1 m, bldg 25.1 m).
+    _mx, _my = 1612.0, -2070.0
     _mproto = bpy.data.objects.get("bush_2")
     if (_mproto is not None and _mproto.type == "MESH" and _lm_ok(_mx, _my)):
         _mdup = _mproto.copy()
@@ -15591,7 +15655,7 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         _mdup.hide_viewport = False
         _mdup.location = (_mx, _my, sampler.sample(_mx, _my) - 0.1)
         _mdup.rotation_euler = (0.0, 0.0, 0.7)
-        _mdup.scale = (2.2, 2.2, 2.2)
+        _mdup.scale = (1.6, 1.6, 1.6)  # R28 #11: was 2.2 (canopy ~3.4 m tall)
         _mdup.data = _mdup.data.copy()
         _pink = _make_solid_material(
             "Mat_LeeMyrtlePink", (0.55, 0.25, 0.35, 1.0), 0.9)
@@ -15675,13 +15739,21 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             # R23 canopy closure (critic R23: spaced trees, sky gaps,
             # exposed houses): near band (10-35 m) attempts x1.8;
             # far band (35-60 m) attempts unchanged, taller scale.
+            # R28 #12: mid-band (20-35 m) gets +x0.5 attempts (x1.5 total
+            # vs the near-band base) so fuller canopy conceals houses
+            # from road views; 10-20 m and far bands unchanged.
             _near_b = int((_s_hi_b - _s_lo_b) * 50.0 / 170.0 * 1.8)
-            _attempts_b = _near_b + int((_s_hi_b - _s_lo_b) * 50.0 / 170.0)
+            _mid_b = int((_s_hi_b - _s_lo_b) * 15.0 / 170.0 * 1.8 * 0.5)
+            _attempts_b = (_near_b + _mid_b
+                           + int((_s_hi_b - _s_lo_b) * 50.0 / 170.0))
             for _bi in range(_attempts_b):
                 _s = _rng_lm.uniform(_s_lo_b, _s_hi_b)
                 _side = 1.0 if _rng_lm.random() < 0.5 else -1.0
                 if _bi < _near_b:
                     _off = _rng_lm.uniform(10.0, 35.0)
+                    _sc_lo, _sc_hi = 3.0, 4.6  # literal; x0.50 -> 1.5-2.3
+                elif _bi < _near_b + _mid_b:
+                    _off = _rng_lm.uniform(20.0, 35.0)
                     _sc_lo, _sc_hi = 3.0, 4.6  # literal; x0.50 -> 1.5-2.3
                 else:
                     _off = _rng_lm.uniform(35.0, 60.0)
@@ -15753,15 +15825,20 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                 _ssp, _stx2, _sty2, _srot2, (_ssc2, _ssc2, _ssc2 * 1.08),
                 f"Shade_{_shi2:03d}"):
             _shade_n += 1
-    # AF-075: wall-hugging shade trees 6-8 m outside house 647451647's
-    # walls (local N1/N2/E/W spots, python-verified vs footprint: >19 m
-    # from the pano, ~17 m off the Lee centreline) so the house is
+    # AF-075: wall-hugging shade trees outside house 647451647's walls
+    # (local N1/N2/E/W spots, python-verified vs footprint: >19 m from
+    # the pano, ~17 m off the Lee centreline) so the house is
     # half-concealed by canopy from the pano. Bypasses _lm_ok's 11 m
     # building guard by design (canopy clears the walls); pano/sampler
     # guards kept.
+    # R28 #12: leemid_yaw180 still showed the house bare centre-frame —
+    # north pair scaled up to literal 5.6/5.4 (effective 2.8/2.7 after
+    # the x0.50 in _lm_tree) and the former E spot moved NE to
+    # (1630,-2104) at literal 5.2 (effective 2.6; python: bldg ~15 m,
+    # pano 32 m, Lee 15 m). W spot unchanged.
     _SHADE2 = (
-        ("gothic_oak", 1609.5, -2105.6, 0.9, 3.8), ("common_2", 1616.5, -2106.8, 2.0, 3.6),
-        ("common_3", 1621.5, -2123.0, 1.1, 4.0), ("gothic_oak", 1594.1, -2118.4, 2.8, 3.8),
+        ("gothic_oak", 1609.5, -2105.6, 0.9, 5.6), ("common_2", 1616.5, -2106.8, 2.0, 5.4),
+        ("common_3", 1630.0, -2104.0, 1.1, 5.2), ("gothic_oak", 1594.1, -2118.4, 2.8, 3.8),
     )
     for _shi3, (_ssp2, _stx3, _sty3, _srot3, _ssc3) in enumerate(_SHADE2):
         if _near_pano(_stx3, _sty3) or sampler.sample(_stx3, _sty3) < -22.0:
