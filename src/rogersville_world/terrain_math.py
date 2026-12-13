@@ -54,6 +54,11 @@ RAISE_ROAD_OUTER_M = 20.0  # full raise at/beyond this distance
 RAISE_DITCH_Z = -31.9  # corridor floor: above the -32.1 plane, below any graded
 # deck (roads here are graded >= water_z+0.35 = -31.75), so the DEM lake-bed
 # moat that used to show a water sheet along these roads is filled with ditch.
+RAISE_SWALE_FLOOR_Z = -31.7  # stage-1 terrain floor within RAISE_SWALE_BAND_M of
+# a graded centreline in a raise zone: 0.4 m above the -32.1 plane. The -31.9
+# ditch floor left only 0.2 m clearance and showed as pale streaks on the
+# McLean south lawn where coarse cells interpolate down to it.
+RAISE_SWALE_BAND_M = 35.0
 
 
 def _smoothstep01(t: float) -> float:

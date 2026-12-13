@@ -53,6 +53,8 @@ from rogersville_world.skate_kit import (
 from rogersville_world.terrain_math import (
     ElevationSampler,
     GroundGrader,
+    RAISE_SWALE_BAND_M,
+    RAISE_SWALE_FLOOR_Z,
     RAISE_ZONES,
     build_adaptive_terrain_grid,
     compute_skirt_drops,
@@ -1108,7 +1110,15 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
                 _bd = _d
         return _bd
 
-    t_verts = [(vx_, vy_, raised_ground_z(vx_, vy_, vz_, _raise_road_dist(vx_, vy_)))
+    def _raised_terrain_vert(vx_, vy_, vz_):
+        rd_ = _raise_road_dist(vx_, vy_)
+        z_ = raised_ground_z(vx_, vy_, vz_, rd_)
+        # Swale floor: within 35 m of a graded centreline, never below
+        # RAISE_SWALE_FLOOR_Z (see terrain_math) — no in-zone corridor/swale
+        # vertex dips toward the -32.1 plane as the -31.9 ditch floor did.
+        return max(z_, RAISE_SWALE_FLOOR_Z) if rd_ < RAISE_SWALE_BAND_M else z_
+
+    t_verts = [(vx_, vy_, _raised_terrain_vert(vx_, vy_, vz_))
                if in_raise_zone(vx_, vy_) else (vx_, vy_, vz_)
                for vx_, vy_, vz_ in t_verts]
     t_buf = MeshBuffer(verts=t_verts, faces=t_faces, mat_indices=[5] * len(t_faces))
@@ -1127,14 +1137,15 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     for _poly in terrain_obj.data.polygons:
         _poly.use_smooth = True
     terrain_obj.data.update()
-    # World-XY UVs (one grass tile per 110 m: large enough that the tile
-    # repeat does not quilt at top/pano views) for the Mat_Terrain texture.
+    # World-XY UVs (one grass tile per 28 m: ~2.7 cm texels at 1024 px so
+    # lawns mottle instead of reading flat; mipmaps handle distance aliasing)
+    # for the Mat_Terrain texture.
     tmesh = terrain_obj.data
     if not tmesh.uv_layers:
         uv_layer = tmesh.uv_layers.new(name="UVMap")
         for loop in tmesh.loops:
             vco = tmesh.vertices[loop.vertex_index].co
-            uv_layer.data[loop.index].uv = (vco.x / 110.0, vco.y / 110.0)
+            uv_layer.data[loop.index].uv = (vco.x / 28.0, vco.y / 28.0)
 
     # Water: OSM water polygons clipped to TERRAIN_RECT at water_z (same
     # material/object name as the old plane). The old full-rect plane showed
@@ -1542,16 +1553,16 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # corner reaches the College-SW corridor (top-down diagnostic
             # bl_church_topdown); brick_red walls + metal roof per SV.
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "brick_red", "roof_metal", pitched=True)
-        elif int(b["id"]) in (642670938, 642670964, 642670934):
-            # AF-036/AF-074: Comer St houses S of the US-72 junction
-            # (642670938 25.6x10.3 W, 642670964 26.4x12.2 E, 642670934
-            # 21.6x9.5 W farther S) read as long grey warehouse blocks in
-            # us72e_yaw180. Rescale to ranch-house footprints (<=14.5x10.0,
-            # tier2 ranch_house pattern) with siding walls + shingle
-            # pitched roof, and window tiles on both long faces (the plain
-            # siding box has no road-face windows).
+        elif max(sx, sy) > 15:
+            # AF-036 rule (was id-tuple 642670938/964/934, all >15 so still
+            # hit; 938 is US-72 hero-built and skipped above): oversize
+            # houses read as long warehouse blocks at full footprint.
+            # Rescale to <=14.5x10.0 ranch footprints with hashed siding
+            # walls (gable follows wall tile in _add_oriented_building)
+            # + shingle pitched roof + window tiles on both long faces.
             _wsx, _wsy = min(sx, 14.5), min(sy, 10.0)
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, "siding_white", "roof_shingle", pitched=True)
+            _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, "roof_shingle", pitched=True)
             _wca, _wsa = math.cos(ang), math.sin(ang)
             for _sgn_w in (1.0, -1.0):
                 for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
@@ -1826,7 +1837,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         name_l = (b.get("name") or "").lower()
         if "church" in kind or "church" in name_l:
             key = "church_hall"
-        elif "barn" in kind or "farm_auxiliary" in kind or (sx * sy > 280 and "retail" not in kind):
+        elif "barn" in kind or "farm_auxiliary" in kind or (sx * sy > 800 and "retail" not in kind):
             key = "metal_barn"
         elif "retail" in kind or "commercial" in kind or "industrial" in kind:
             key = "commercial_box"
@@ -1850,10 +1861,11 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         v_name, v_buf, v_mats, base_sx, base_sy = _pool[_idx]
         buf = merged_buildings.setdefault(v_name, MeshBuffer())
         merged_mats.setdefault(v_name, v_mats)
-        # AF-074: Comer-south tier2 houses in the us72e yaw180 cone
-        # (642670931 23.3x19.6 @142 m, 642670963 13.6x20.7 @116 m) stretch
-        # the ranch archetype to warehouse length; cap at 15x11 m.
-        _csx_t2, _csy_t2 = (min(sx, 15.0), min(sy, 11.0)) if int(b["id"]) in (642670931, 642670963) else (sx, sy)
+        # AF-074 rule (was id-tuple 642670931/963, still hit: areas <800
+        # now ranch_house, max>15): oversize ranches stretch the archetype
+        # to warehouse length; cap at 15x11 m. Overlay stages for the
+        # forced ranch ids (649587209/211) mirror this cap.
+        _csx_t2, _csy_t2 = (min(sx, 15.0), min(sy, 11.0)) if (key == "ranch_house" and max(sx, sy) > 15) else (sx, sy)
         _append_transformed(
             buf,
             v_buf,
@@ -4937,6 +4949,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                 wall_tile = ("siding_white", "siding_gray", "brick_tan")[hsh % 3]
             wall_h = WALL_H_OVERRIDE.get(bid, wall_h)
             wall_tile = WALL_TILE_OVERRIDE.get(bid, wall_tile)
+            if is_residential and max(sx, sy) > 15:
+                # AF-036 hero mirror (e.g. 642670938 25.6x10.3, Tier1-skipped
+                # as US-72 frontage): cap to 14.5x10. front_axis stays from
+                # uncapped scoring; face/half recomputed so _face_box, pad
+                # and apron below align to the capped walls.
+                sx, sy = min(sx, 14.5), min(sy, 10.0)
+                face_len, half_norm = (sx, sy / 2) if front_axis == "y" else (sy, sx / 2)
             _local_box(tmp, 0, 0, -0.3, sx + 0.2, sy + 0.2, 0.55, "trim_arch", "concrete_wall", 1)
             _local_box(tmp, 0, 0, 0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
             if is_residential or is_motel:
@@ -10959,6 +10978,11 @@ def build_stage_necorr_props(project_root: Path) -> dict[str, int]:
     _rpts = _bldg_pts(649587211)
     if _rpts:
         _rcx, _rcy, _rsx, _rsy, _rang = _footprint_box_params(_rpts)
+        # Mirror Tier2 AF-074 ranch cap (15x11 when max>15) so carport +
+        # ranch overlay below sit on the capped Tier2 body, not the
+        # uncapped 17.0x27.4 footprint.
+        if max(_rsx, _rsy) > 15:
+            _rsx, _rsy = min(_rsx, 15.0), min(_rsy, 11.0)
         if math.hypot(_rcx - 1946.0, _rcy - 302.0) < 110.0 and _rcx < 1946.0 and _rcy > 302.0:
             _nw_id = 649587211
             _n0 = _nc_n[0]
@@ -11785,6 +11809,10 @@ def build_stage_necorr_whitehouse_fix(project_root: Path) -> dict[str, int]:
                 "af001_osm_id": 649587209}
     _pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
     _cx, _cy, _sx, _sy, _ang = _footprint_box_params(_pts)
+    # Mirror Tier2 AF-074 ranch cap (15x11 when max>15; this house is
+    # 17.6x15.5) so roof/window overlays sit on the capped Tier2 body.
+    if max(_sx, _sy) > 15:
+        _sx, _sy = min(_sx, 15.0), min(_sy, 11.0)
     _scx = max(0.4, min(3.5, _sx / 14.0))
     _scy = max(0.4, min(3.5, _sy / 9.0))
     _msx, _msy = 14.0 * _scx, 9.0 * _scy
