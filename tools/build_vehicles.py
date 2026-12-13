@@ -49,6 +49,7 @@ def mats_for(key, body_rgb=None):
         "glass": make_mat(f"{key}_glass", (0.100, 0.160, 0.220), 0.25),
         "headlight": make_mat(f"{key}_headlight", (0.920, 0.900, 0.780), 0.30),
         "taillight": make_mat(f"{key}_taillight", (0.550, 0.040, 0.040), 0.30),
+        "plate": make_mat(f"{key}_plate", (0.900, 0.900, 0.870), 0.50),
     }
     if body_rgb is not None:
         m["body"] = make_mat(f"{key}_body", body_rgb, 0.40)
@@ -318,6 +319,12 @@ def build_skateboard():
                            [0.100] * 4)
     add_mesh("grip", grip, mats["grip"])
     add_mesh("stripe", box_geo((0, 0, 0.0808), (0.070, 0.520, 0.0025)), mats["stripe"])
+    # Underside graphic: white logo disc (teal deck mat centre dot) just below deck underside.
+    mats["logo"] = make_mat("skate_logo", (0.920, 0.920, 0.900), 0.6)
+    merge_mesh("underside_logo", [
+        (cylinder_geo((0, 0, 0.0790), (0, 0, 0.0820), 0.052, sides=20), mats["logo"]),
+        (cylinder_geo((0, 0, 0.0770), (0, 0, 0.0795), 0.028, sides=16), mats["deck"]),
+    ])
 
     truck_parts = []
     for wy in (0.29, -0.29):
@@ -382,15 +389,38 @@ def build_bicycle():
 
     add_mesh("saddle", sphere_geo((0, -0.300, 0.942), (0.065, 0.135, 0.028)), mats["saddle"])
 
-    # Chainring + chain runs (right side = -X)
+    # Chainring + rear cog + chain runs as thin boxes (right side = -X)
     add_mesh("chainring",
              cylinder_geo((-0.052, bb[1], bb[2]), (-0.040, bb[1], bb[2]), 0.095, sides=20),
              mats["metal"])
-    chain_parts = [
-        (cylinder_geo((-0.046, bb[1] - 0.010, bb[2] + 0.080), (-0.046, hub_r[1] + 0.010, hub_r[2] + 0.028), 0.006, sides=6), mats["dark"]),
-        (cylinder_geo((-0.046, bb[1] - 0.010, bb[2] - 0.080), (-0.046, hub_r[1] + 0.010, hub_r[2] - 0.028), 0.006, sides=6), mats["dark"]),
+    add_mesh("rear_cog",
+             cylinder_geo((-0.052, hub_r[1], hub_r[2]), (-0.040, hub_r[1], hub_r[2]), 0.045, sides=14),
+             mats["metal"])
+    chain_runs = [
+        ((-0.046, bb[1] - 0.010, bb[2] + 0.080), (-0.046, hub_r[1] + 0.010, hub_r[2] + 0.028)),
+        ((-0.046, bb[1] - 0.010, bb[2] - 0.080), (-0.046, hub_r[1] + 0.010, hub_r[2] - 0.028)),
     ]
+    chain_parts = []
+    for p1, p2 in chain_runs:
+        dy, dz = p2[1] - p1[1], p2[2] - p1[2]
+        center = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2)
+        chain_parts.append((box_geo(center, (0.014, math.hypot(dy, dz), 0.014),
+                                    rot_deg=(math.degrees(math.atan2(dz, dy)), 0, 0)), mats["dark"]))
     merge_mesh("chain", chain_parts)
+
+    # Brake calipers hint: small dark boxes astride each wheel top.
+    merge_mesh("calipers", [
+        (box_geo((0, hub_f[1], hub_f[2] + R - 0.015), (0.050, 0.070, 0.035)), mats["dark"]),
+        (box_geo((0, hub_r[1] - 0.020, hub_r[2] + R - 0.015), (0.050, 0.070, 0.035)), mats["dark"]),
+    ])
+
+    # Bottle on the down tube (axis along the tube, offset to the rider side).
+    tube_dir = (Vector(head_bot) - Vector(bb)).normalized()
+    perp = Vector((0, -tube_dir.z, tube_dir.y))
+    mid = Vector(bb).lerp(Vector(head_bot), 0.45) + perp * 0.050
+    add_mesh("bottle",
+             cylinder_geo(tuple(mid - tube_dir * 0.090), tuple(mid + tube_dir * 0.090), 0.032, sides=12),
+             mats["plate"])
 
     # Cranks: origins at the bottom bracket, pedal arms opposite.
     crank_names = []
@@ -422,7 +452,23 @@ def car_details(mats, length, width, door_x, handle_ys):
     for sx in (1, -1):
         for wy in handle_ys:
             trim_parts.append((box_geo((sx * door_x, wy, 0.70), (0.018, 0.160, 0.035)), mats["dark"]))
+        # side trim strip along the body between the wheel arches (flush, dark)
+        trim_parts.append((box_geo((sx * (door_x + 0.004), 0, 0.62),
+                                   (0.014, length * 0.44, 0.045)), mats["dark"]))
     merge_mesh("trim", trim_parts)
+
+    # License plates: thin light boxes flush on the bumper faces (no length growth).
+    plate_parts = [
+        (box_geo((0, hl - 0.007, 0.38), (0.46, 0.014, 0.130)), mats["plate"]),
+        (box_geo((0, -(hl - 0.007), 0.38), (0.46, 0.014, 0.130)), mats["plate"]),
+    ]
+    merge_mesh("plates", plate_parts)
+
+    # Exhaust pipe tip at the rear underside (recessed behind the rear bumper face).
+    ex_x = width * 0.28
+    add_mesh("exhaust",
+             cylinder_geo((ex_x, -(hl - 0.37), 0.24), (ex_x, -(hl - 0.02), 0.24), 0.032, sides=10),
+             mats["hub"])
 
     light_parts = []
     for sx in (1, -1):
@@ -438,17 +484,24 @@ def pillars_and_roof(mats, pillar_ys, pillar_x, pillar_z, pillar_h,
     parts = []
     for wy in pillar_ys:
         for sx in (1, -1):
-            parts.append(box_geo((sx * pillar_x, wy, pillar_z), (0.11, 0.10, pillar_h)))
+            # 0.07 thick, callers pass pillar_x so the outer face sits flush with glass
+            parts.append(box_geo((sx * pillar_x, wy, pillar_z), (0.07, 0.10, pillar_h)))
     merge_mesh("pillars", [(g, mats["body"]) for g in parts])
     add_mesh("roof", box_geo((0, roof_center_y, roof_cz), (roof_x, roof_size_y, roof_h)), mats["body"])
 
 
-def mirrors(mats, mirror_y, mirror_x, mirror_z):
+def mirrors(mats, mirror_y, mirror_x, mirror_z, attach_x):
+    """Housing at mirror_x (outer extent unchanged); thin dark stalk reaching
+    back to attach_x in the glasshouse/A-pillar base so it isn't floating."""
     parts = []
+    inner = mirror_x - 0.06
+    stalk_len = inner - attach_x + 0.04
+    stalk_cx = attach_x + stalk_len / 2 - 0.02
     for sx in (1, -1):
-        parts.append(box_geo((sx * mirror_x, mirror_y, mirror_z), (0.12, 0.08, 0.12)))
-        parts.append(box_geo((sx * (mirror_x - 0.07), mirror_y, mirror_z - 0.02), (0.08, 0.04, 0.04)))
-    merge_mesh("mirrors", [(g, mats["body"]) for g in parts])
+        parts.append((box_geo((sx * mirror_x, mirror_y, mirror_z), (0.12, 0.08, 0.12)), mats["body"]))
+        parts.append((box_geo((sx * stalk_cx, mirror_y, mirror_z - 0.02),
+                              (stalk_len, 0.035, 0.035)), mats["dark"]))
+    merge_mesh("mirrors", parts)
 
 
 def build_sedan():
@@ -463,8 +516,8 @@ def build_sedan():
     cabin = [(1.35, 0.72), (0.95, 1.22), (0.45, 1.42), (-0.45, 1.38),
              (-0.88, 1.12), (-1.15, 0.72)]
     add_mesh("glasshouse", extrude_profile(cabin, [0.80, 0.70, 0.66, 0.66, 0.70, 0.80]), mats["glass"])
-    pillars_and_roof(mats, (-0.45, 0.45), 0.67, 1.02, 0.38, 0.0, 1.05, 1.30, 1.42, 0.05)
-    mirrors(mats, 0.98, 0.90, 1.08)
+    pillars_and_roof(mats, (-0.45, 0.45), 0.625, 1.02, 0.38, 0.0, 1.05, 1.30, 1.42, 0.05)
+    mirrors(mats, 0.98, 0.90, 1.08, 0.66)
     add_mesh("antenna", box_geo((0, -0.55, 1.465), (0.030, 0.120, 0.050)), mats["body"])
     car_details(mats, 4.9, 1.85, 0.886, (0.50, -0.55))
     return add_car_wheels(mats, 0.80, (1.50, -1.50), 0.33, 0.24)
@@ -484,8 +537,8 @@ def build_pickup():
     cab = [(2.25, 0.88), (2.05, 1.55), (1.85, 1.85), (0.75, 1.82),
            (0.35, 1.55), (0.15, 0.88)]
     add_mesh("glasshouse", extrude_profile(cab, [0.92, 0.84, 0.80, 0.80, 0.84, 0.92]), mats["glass"])
-    pillars_and_roof(mats, (0.95, 1.70), 0.81, 1.38, 0.42, 1.30, 1.15, 1.58, 1.865, 0.07)
-    mirrors(mats, 2.02, 1.00, 1.48)
+    pillars_and_roof(mats, (0.95, 1.70), 0.765, 1.38, 0.42, 1.30, 1.15, 1.58, 1.865, 0.07)
+    mirrors(mats, 2.02, 1.00, 1.48, 0.74)
     # Open bed: dark floor, body walls + tailgate
     add_mesh("bed_floor", box_geo((0, -1.42, 1.06), (1.62, 2.85, 0.06)), mats["dark"])
     bed_parts = []
@@ -495,6 +548,16 @@ def build_pickup():
     merge_mesh("bed_walls", [(g, mats["body"]) for g in bed_parts])
     add_mesh("bed_crate", box_geo((-0.35, -2.05, 1.365), (0.60, 0.60, 0.55)), mats["crate"])
     add_mesh("bed_barrel", cylinder_geo((0.38, -0.85, 1.09), (0.38, -0.85, 1.81), 0.29, sides=14), mats["barrel"])
+    # Spare tyre lying flat in the bed (front-left, clear of crate/barrel) + hub disc on top.
+    merge_mesh("bed_spare", [
+        (cylinder_geo((-0.42, -0.62, 1.09), (-0.42, -0.62, 1.33), 0.33, sides=18), mats["tyre"]),
+        (cylinder_geo((-0.42, -0.62, 1.30), (-0.42, -0.62, 1.345), 0.17, sides=14), mats["hub"]),
+    ])
+    # Toolbox against the cab wall of the bed, dark lid strip on top.
+    merge_mesh("bed_toolbox", [
+        (box_geo((0.35, 0.0, 1.27), (0.85, 0.30, 0.36)), mats["hub"]),
+        (box_geo((0.35, 0.0, 1.46), (0.87, 0.32, 0.04)), mats["dark"]),
+    ])
     car_details(mats, 5.9, 2.02, 1.006, (1.05, 1.95))
     return add_car_wheels(mats, 0.86, (1.85, -1.85), 0.40, 0.28)
 
@@ -511,8 +574,8 @@ def build_suv():
     glass = [(2.35, 0.98), (2.05, 1.45), (1.55, 1.82), (-1.95, 1.80),
              (-2.30, 1.62), (-2.35, 0.98)]
     add_mesh("glasshouse", extrude_profile(glass, [0.92, 0.84, 0.82, 0.82, 0.86, 0.92]), mats["glass"])
-    pillars_and_roof(mats, (-1.20, 0.20, 1.50), 0.81, 1.42, 0.38, -0.20, 3.60, 1.62, 1.825, 0.05)
-    mirrors(mats, 1.98, 1.00, 1.45)
+    pillars_and_roof(mats, (-1.20, 0.20, 1.50), 0.785, 1.42, 0.38, -0.20, 3.60, 1.62, 1.825, 0.05)
+    mirrors(mats, 1.98, 1.00, 1.45, 0.73)
     rail_parts = []
     for sx in (1, -1):
         rail_parts.append(box_geo((sx * 0.55, -0.20, 1.885), (0.05, 3.20, 0.07)))
