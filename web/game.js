@@ -51,6 +51,8 @@ const state = {
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
 };
 let ollieWas = false;
+let brakeWas = false; // rising-edge check for the in-air shove-it press
+let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 
 function loadBest() {
@@ -673,6 +675,7 @@ function makeRig(type) {
   const steerWheels = [];
   const brakeLights = [];
   let deck = null;
+  let board = null; // skate board subgroup (board + wheels, not the rider)
   let rider = null;
   let cranks = null;
 
@@ -689,9 +692,11 @@ function makeRig(type) {
     // belong to the deck, so they tilt with it instead of floating.
     deck = new THREE.Group();
     lean.add(deck);
+    board = new THREE.Group();
+    deck.add(board);
     const kit = new Kit();
     skateboardKit(kit);
-    deck.add(kit.build(0.55));
+    board.add(kit.build(0.55));
     rider = new THREE.Group();
     const riderBuf = new Kit();
     riderKit('skate', riderBuf);
@@ -699,7 +704,7 @@ function makeRig(type) {
     deck.add(rider);
     for (const sx of [-0.25, 0.25]) {
       for (const sy of [-0.11, 0.11]) {
-        addWheel(deck, sx, sy, 0.027, 0.027, 0.032, MAT.tire, MAT.hub, false, false);
+        addWheel(board, sx, sy, 0.027, 0.027, 0.032, MAT.tire, MAT.hub, false, false);
       }
     }
   } else if (type === 'bike') {
@@ -748,7 +753,7 @@ function makeRig(type) {
 
   root.visible = false;
   scene.add(root);
-  return { root, lean, wheels, steerWheels, brakeLights, deck, rider, cranks };
+  return { root, lean, wheels, steerWheels, brakeLights, deck, board, rider, cranks };
 }
 
 const rigs = {
@@ -824,13 +829,16 @@ function makeGlbRig(type) {
   root.visible = false;
 
   let deck = null;
+  let board = null; // skate board subgroup: GLB deck mesh + wheels, not the rider
   let cranks = null;
   let rider = null;
   let vehicleParent = lean;
   if (type === 'skate') {
     deck = new THREE.Group();
     lean.add(deck);
-    vehicleParent = deck;
+    board = new THREE.Group();
+    deck.add(board);
+    vehicleParent = board;
   }
 
   const vehHolder = new THREE.Group();
@@ -933,7 +941,8 @@ function makeGlbRig(type) {
     riderClone.traverse(o => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
     });
-    vehicleParent.add(rider);
+    // Skate rider stays on deck so board flips roll under the feet, not the rider.
+    (type === 'skate' ? deck : vehicleParent).add(rider);
     mixer = new THREE.AnimationMixer(riderClone);
     for (const clip of playerTemplate.animations) {
       const action = mixer.clipAction(clip);
@@ -943,7 +952,7 @@ function makeGlbRig(type) {
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
-           deck, rider, cranks, mixer, actions, currentAnim: null, glb: true };
+           deck, board, rider, cranks, mixer, actions, currentAnim: null, glb: true };
 }
 
 // Load the Blender player + vehicles in parallel; any single failure keeps
@@ -995,6 +1004,7 @@ function tickPlayerAnimations(dt) {
   if (player.type === 'skate') {
     if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
       rig.bailT -= dt;
+      rig.idleT = 0;
       rig._airPrev = trick.air;
       rig.mixer.update(dt);
       return;
@@ -1012,7 +1022,12 @@ function tickPlayerAnimations(dt) {
     if (rig.ollieT > 0) {
       rig.ollieT -= dt;
     } else {
-      playClip(rig, player.v < 0.05 ? 'Idle'
+      // IdleLook only after 3 s standing still with no gas; playClip guards
+      // missing clips and procedural rigs never reach here (no mixer).
+      if (player.v < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
+      else rig.idleT = 0;
+      playClip(rig, player.v < 0.05 && !input.gas && rig.idleT > 3 ? 'IdleLook'
+        : player.v < 0.05 ? 'Idle'
         : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
     }
   } else if (player.type === 'bike') {
@@ -1608,7 +1623,7 @@ Object.assign(window.__rsw, {
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
 let grind = null;
-const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0 };
+const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0 };
 
 // Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
 const UV0 = [0, 0];
@@ -2953,8 +2968,16 @@ function setVeh(type) {
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
+  trick.spin = 0;
   trick.charge = 0;
-  for (const key of Object.keys(rigs)) rigs[key].root.visible = key === type;
+  trick.flip = 0;
+  trick.shove = 0;
+  trick.shoveTarget = 0;
+  camDipT = 0;
+  for (const key of Object.keys(rigs)) {
+    rigs[key].root.visible = key === type;
+    if (rigs[key].board) { rigs[key].board.rotation.x = 0; rigs[key].board.rotation.y = 0; }
+  }
   camera.fov = VEH[type].fov;
   camera.updateProjectionMatrix();
   document.querySelectorAll('[data-v]').forEach(b => {
@@ -3112,15 +3135,42 @@ function bail() {
 function landTrick() {
   const air = trick.airTime;
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
+  const flip = Math.abs(trick.flip); // rad of board roll this air
+  const shove = Math.abs(trick.shove); // rad of board yaw this air
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
   trick.spin = 0;
+  trick.flip = 0;
+  trick.shove = 0;
+  trick.shoveTarget = 0;
+  if (air > 0.25) camDipT = 0.25; // landing dip in updateCamera
+  // Board tricks snap at touchdown only near a completed rotation: a full
+  // 360 flip (or a 180 shove step) within ~57 deg counts, a board still
+  // mid-flip/mid-shove slipped out and bails.
+  const TOL = 1.0;
+  const flipTurns = Math.round(flip / (2 * Math.PI));
+  const flipOff = Math.abs(flip - flipTurns * 2 * Math.PI);
+  const shoveSteps = Math.round(shove / Math.PI); // 180-deg steps
+  const shoveOff = Math.abs(shove - shoveSteps * Math.PI);
+  if ((flip > 0.6 && flipOff > TOL) || (shove > 0.6 && shoveOff > TOL)) {
+    bail();
+    return;
+  }
   if (air < 0.16) return;
   const spins = Math.round(spin / 180) * 180;
-  const name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
-             : spins >= 180 ? '180 ollie' : 'Ollie';
-  award(30 + air * 70 + spins * 0.45, name);
+  let name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
+           : spins >= 180 ? '180 ollie' : 'Ollie';
+  let pts = 30 + air * 70 + spins * 0.45;
+  if (flipTurns >= 1) {
+    pts += 120 * flipTurns;
+    name = 'Kickflip! ' + name;
+  }
+  if (shoveSteps % 2 === 1) { // landed at 180 (540 counts its two 180 landings)
+    pts += 80 * Math.ceil(shoveSteps / 2);
+    name = 'Shove-it! ' + name;
+  }
+  award(pts, name);
   sound('land');
 }
 
@@ -3260,6 +3310,9 @@ function startRun(timed) {
   trick.airTime = 0;
   trick.spin = 0;
   trick.charge = 0;
+  trick.flip = 0;
+  trick.shove = 0;
+  trick.shoveTarget = 0;
   player.lift = 0;
   player.v = 0;
   placePlayer();
@@ -3375,7 +3428,19 @@ function update(dt) {
     // No wheels on the ground: the whole rider spins, and the spin is scored.
     player.h += steer * 2.2 * dt;
     trick.spin += steer * 2.2 * dt;
+    if (player.type === 'skate') {
+      // Kickflip: steering in air rolls the board about its long (travel)
+      // axis at 540 deg/s, so a charged ollie can complete a full flip.
+      if (steer !== 0) trick.flip += steer * (540 * Math.PI / 180) * dt;
+      // Shove-it: a brake press in air starts one 180-deg board yaw,
+      // animated at ~516 deg/s over the airtime.
+      if (input.brake && !brakeWas) trick.shoveTarget += Math.PI;
+      if (trick.shove < trick.shoveTarget) {
+        trick.shove = Math.min(trick.shoveTarget, trick.shove + 9 * dt);
+      }
+    }
   }
+  brakeWas = input.brake;
 
   // Ollie: hold to charge, release to pop. A quick tap still clears the pavement.
   const held = input.ollie;
@@ -3390,6 +3455,9 @@ function update(dt) {
     trick.air = 0.001;
     trick.airTime = 0;
     trick.spin = 0;
+    trick.flip = 0;
+    trick.shove = 0;
+    trick.shoveTarget = 0;
     sound('ollie');
   }
   if (!held && grounded) trick.charge = 0;
@@ -3492,6 +3560,13 @@ function update(dt) {
     rig.deck.rotation.z = lerp(rig.deck.rotation.z, roll, 1 - Math.exp(-dt * 9));
     const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
     rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
+    // Board tricks on the board subgroup only (rig frame: X travel/long
+    // axis = kickflip roll, Y up = shove-it yaw); landTrick cleared both
+    // to 0, so touchdown snaps the board flat / facing forward again.
+    if (rig.board) {
+      rig.board.rotation.x = trick.flip;
+      rig.board.rotation.y = trick.shove;
+    }
     rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
     if (rig.rider) {
       const crouch = 1 - 0.24 * (trick.charge / 0.4) - (trick.air > 0.02 ? 0.1 : 0);
@@ -3578,7 +3653,20 @@ function updateCamera(dt) {
                   lerp(camTarget.z, wantLook[2], k2));
   }
   camera.position.copy(camPos);
+  // Landing dip: a post-step offset on the copied position (camPos/camTarget
+  // and the drag-orbit math above are untouched), recovering over 0.25 s.
+  if (camDipT > 0) {
+    camDipT = Math.max(0, camDipT - dt);
+    camera.position.y -= 0.12 * (camDipT / 0.25);
+  }
   camera.lookAt(camTarget);
+  // Speed FOV: +5 skate / +10 bike+cars at full speed, smoothly lerped.
+  const spd01 = clamp(player.v / Math.max(1, V.maxV), 0, 1);
+  const wantFov = V.fov + spd01 * (player.type === 'skate' ? 5 : 10);
+  if (Math.abs(camera.fov - wantFov) > 0.05) {
+    camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-dt * 4));
+    camera.updateProjectionMatrix();
+  }
 
   // Recentre the look when rolling.
   if (player.v > 1) camLook.yaw *= Math.exp(-dt * 0.9);
