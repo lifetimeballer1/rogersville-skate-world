@@ -204,7 +204,8 @@ const sky = new THREE.Mesh(
 );
 scene.add(sky);
 
-scene.add(new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5));
+const hemi = new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5);
+scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
 sun.castShadow = true;
@@ -3157,7 +3158,10 @@ window.addEventListener('keydown', e => {
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
   if (e.key === 'm' || e.key === 'M') toggleMute();
-  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+  if (e.key === 'f' || e.key === 'F') togglePhotoMode();
+  if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
+  if (e.key === 'Escape' && photoMode) setPhotoMode(false);
+  else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
     else if (state.mode === 'paused') resumeGame();
   }
@@ -3218,26 +3222,167 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.mode === 'play') pauseGame();
 });
 
-// Drag to look round the player, wheel to zoom.
+// Drag to look round the player, wheel/pinch to zoom (also in photo mode).
 const camLook = { yaw: 0, pitch: 0.12, zoom: 1 };
 let dragAt = null;
+const activePointers = new Map();
+let pinchD = 0;
 canvas.addEventListener('pointerdown', e => {
-  dragAt = { x: e.clientX, y: e.clientY };
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePointers.size === 2) {
+    const [a, b] = [...activePointers.values()];
+    pinchD = Math.hypot(a.x - b.x, a.y - b.y);
+    dragAt = null;
+  } else {
+    dragAt = { x: e.clientX, y: e.clientY };
+  }
   canvas.setPointerCapture(e.pointerId);
   if (hint) hint.style.opacity = '0';
 });
 canvas.addEventListener('pointermove', e => {
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  if (activePointers.size === 2) {
+    const [a, b] = [...activePointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchD > 0 && d > 0) camLook.zoom = clamp(camLook.zoom * pinchD / d, 0.65, 1.9);
+    pinchD = d;
+    return;
+  }
   if (!dragAt) return;
   camLook.yaw -= (e.clientX - dragAt.x) * 0.005;
   camLook.pitch = clamp(camLook.pitch + (e.clientY - dragAt.y) * 0.0032, -0.12, 0.85);
   dragAt = { x: e.clientX, y: e.clientY };
 });
-canvas.addEventListener('pointerup', () => { dragAt = null; });
-canvas.addEventListener('pointercancel', () => { dragAt = null; });
+const endPointer = e => {
+  activePointers.delete(e.pointerId);
+  pinchD = 0;
+  const rest = [...activePointers.values()][0];
+  dragAt = rest ? { x: rest.x, y: rest.y } : null;
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
   camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.65, 1.9);
 }, { passive: false });
+
+// ------------------------------------------------- photo mode + time of day --
+// UI built from JS (index.html untouched), like the minimap. F / the camera
+// button toggles photo mode: a body class hides every HUD overlay, leaving
+// only the camera button (exit) and Save shot; drag-orbit and wheel/pinch
+// zoom above keep working. T / the sun button cycles Dawn/Noon/Golden/Dusk;
+// Noon is the shipped default look, the rest stay clearly readable.
+const TOD_PRESETS = {
+  Dawn:   { icon: '🌅', sun: 0xffc387, sunI: 2.2, sunPos: [110, 38, 40],
+            hemiSky: 0xbccfe8, hemiGround: 0x70705a, hemiI: 0.45,
+            fog: 0xd9d2c2, fogNear: 180, fogFar: 1100, sky: 0xffd9b0, exposure: 0.92 },
+  Noon:   { icon: '☀️', sun: 0xfff2dc, sunI: 3.1, sunPos: [-70, 118, 55],
+            hemiSky: 0xd6e6f4, hemiGround: 0x6b7050, hemiI: 0.5,
+            fog: 0xcfd6d2, fogNear: 260, fogFar: 1500, sky: 0xffffff, exposure: 0.95 },
+  Golden: { icon: '🌇', sun: 0xffb36b, sunI: 2.85, sunPos: [-120, 42, 60],
+            hemiSky: 0xe8d9b8, hemiGround: 0x77684a, hemiI: 0.42,
+            fog: 0xe3cdaa, fogNear: 200, fogFar: 1200, sky: 0xffc98a, exposure: 1.12 },
+  Dusk:   { icon: '🌆', sun: 0xff8a5c, sunI: 1.3, sunPos: [130, 18, 30],
+            hemiSky: 0x5f7596, hemiGround: 0x3d4450, hemiI: 0.38,
+            fog: 0x7d8aa0, fogNear: 140, fogFar: 900, sky: 0x8fa3cc, exposure: 0.88 },
+};
+const TOD_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk'];
+let todIdx = 1; // Noon, the default
+let photoMode = false;
+
+const photoStyle = document.createElement('style');
+photoStyle.textContent =
+  'body.photo-mode #hud, body.photo-mode #hud-combo, body.photo-mode #spot-hint,' +
+  'body.photo-mode #toast, body.photo-mode #hint, body.photo-mode #credit,' +
+  'body.photo-mode #cmp-info, body.photo-mode #pad, body.photo-mode #minimap,' +
+  'body.photo-mode #title, body.photo-mode #pause, body.photo-mode #over,' +
+  'body.photo-mode #credits, body.photo-mode #pause-btn,' +
+  'body.photo-mode #tod-btn { display: none !important; }' +
+  '#save-shot-btn { display: none; }' +
+  'body.photo-mode #save-shot-btn { display: block; }';
+document.head.appendChild(photoStyle);
+
+function cornerButton(id, text, right, label) {
+  const b = document.createElement('button');
+  b.id = id;
+  b.textContent = text;
+  b.setAttribute('aria-label', label);
+  // Below the pause row: the HUD score/time block owns the top-right corner.
+  b.style.cssText = 'position:fixed;top:62px;right:' + right + 'px;width:44px;height:44px;' +
+    'border-radius:22px;font-size:20px;z-index:7;';
+  document.body.appendChild(b);
+  return b;
+}
+const photoBtn = cornerButton('photo-btn', '📷', 60, 'Photo mode (F)');
+const todBtn = cornerButton('tod-btn', '☀️', 112, 'Time of day (T)');
+const saveBtn = document.createElement('button');
+saveBtn.id = 'save-shot-btn';
+saveBtn.textContent = 'Save shot';
+saveBtn.setAttribute('aria-label', 'Save shot');
+saveBtn.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);' +
+  'height:44px;padding:0 18px;font-size:15px;z-index:9;';
+document.body.appendChild(saveBtn);
+
+function applyTimeOfDay(name, silent) {
+  const p = TOD_PRESETS[name];
+  if (!p) return;
+  todIdx = TOD_ORDER.indexOf(name);
+  sun.color.set(p.sun);
+  sun.intensity = p.sunI;
+  SUN_OFFSET.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+  hemi.color.set(p.hemiSky);
+  hemi.groundColor.set(p.hemiGround);
+  hemi.intensity = p.hemiI;
+  scene.fog.color.set(p.fog);
+  scene.fog.near = p.fogNear;
+  scene.fog.far = p.fogFar;
+  sky.material.color.set(p.sky);
+  renderer.toneMappingExposure = p.exposure;
+  todBtn.textContent = p.icon;
+  todBtn.title = 'Time of day: ' + name + ' (T)';
+  window.__rsw.timeOfDay = name;
+  if (!silent) toast(name, 1.6);
+}
+
+function cycleTimeOfDay() {
+  applyTimeOfDay(TOD_ORDER[(todIdx + 1) % TOD_ORDER.length]);
+}
+
+function setPhotoMode(on) {
+  photoMode = on;
+  document.body.classList.toggle('photo-mode', on);
+  photoBtn.classList.toggle('on', on);
+  photoBtn.setAttribute('aria-pressed', String(on));
+  window.__rsw.photoMode = on;
+}
+
+function togglePhotoMode() {
+  setPhotoMode(!photoMode);
+}
+
+// Render on demand right before capture, so toDataURL works without
+// preserveDrawingBuffer (keeps the phone GPU path unchanged).
+function saveShot() {
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rogersville-' + window.__rsw.timeOfDay.toLowerCase() + '.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.__rsw.lastShotLength = url.length;
+  saveBtn.textContent = 'Saved ✓';
+  setTimeout(() => { saveBtn.textContent = 'Save shot'; }, 1500);
+}
+
+photoBtn.addEventListener('click', togglePhotoMode);
+todBtn.addEventListener('click', cycleTimeOfDay);
+saveBtn.addEventListener('click', saveShot);
+window.__rsw.photoMode = false;
+applyTimeOfDay('Noon', true);
 
 // ------------------------------------------------------------- the run -----
 
