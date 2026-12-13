@@ -759,6 +759,247 @@ const rigs = {
   suv: makeRig('suv'),
 };
 
+// ------------------------------------ the Blender player + vehicles (GLB) ---
+// Built in Blender, exported plain glTF: forward is -Z in three (front wheels /
+// headlights sit at -Z), up is +Y, axle is X. The rig frame is +X forward,
+// +Y up, +Z right, so a holder yaw of -PI/2 maps GLB -Z onto rig +X (and GLB
+// +X onto rig +Z). Verified in the headless screenshots (see task report).
+const GLB_YAW_TO_RIG = -Math.PI / 2;
+const PLAYER_VEH_FILES = {
+  skate: 'assets/player/vehicles/skateboard.glb',
+  bike: 'assets/player/vehicles/bicycle.glb',
+  car: 'assets/player/vehicles/sedan.glb',
+  pickup: 'assets/player/vehicles/pickup.glb',
+  suv: 'assets/player/vehicles/suv.glb',
+};
+const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38 };
+// Rider-root offsets in vehicle glTF coords [x, y, z], from the clip hips
+// translations: BikePedal hips y~0.57,z-0.04 -> saddle (y~0.97,z~0.30) puts
+// hips at y~1.03; CarDrive hips y0.50,z0.03 -> seat hip point per car below
+// (driver side x<0); skate feet-origin on the deck top (y~0.095).
+const GLB_RIDER_OFFSET = {
+  skate: [0, 0.095, 0],
+  bike: [0, 0.46, 0.34],
+  car: [-0.35, 0.02, -0.35],
+  pickup: [-0.38, 0.28, -1.03],
+  suv: [-0.38, 0.28, -0.93],
+};
+// BikePedal is one pedal rev per 2 s loop; update() turns the procedural
+// cranks at 0.6*v/0.34 rad/s, so match the clip to that: timeScale =
+// 0.6*v/(0.34*pi) (effective gear wheel/crank = 1/0.6 ~= 1.67).
+const BIKE_TS_PER_V = 0.6 / (0.34 * Math.PI);
+let BIKE_CRANK_PHASE = 0; // rig.cranks.rotation.z base, tuned from screenshots
+
+let playerTemplate = null; // {scene, animations} from player_a_slate.glb
+const vehicleTemplates = {}; // type -> gltf.scene template
+
+// three r169 SkinnedMesh.copy shares the skeleton, so a plain clone(true)
+// would skin against the template's (never animated) bones. SkeletonUtils is
+// not vendored in web/examples, so do its one job inline: clone, then point
+// each skinned mesh at the clone's same-named bones.
+function cloneSkinnedScene(src) {
+  const clone = src.clone(true);
+  const bonesByName = new Map();
+  clone.traverse(o => { if (o.isBone) bonesByName.set(o.name, o); });
+  clone.traverse(o => {
+    if (!o.isSkinnedMesh || !o.skeleton) return;
+    const bones = o.skeleton.bones.map(b => bonesByName.get(b.name) || b);
+    o.skeleton = new THREE.Skeleton(bones,
+      o.skeleton.boneInverses.map(m => m.clone()));
+  });
+  return clone;
+}
+
+function makeGlbRig(type) {
+  const root = new THREE.Group();
+  const lean = new THREE.Group();
+  root.add(lean);
+  scene.add(root);
+  root.visible = false;
+
+  let deck = null;
+  let cranks = null;
+  let rider = null;
+  let vehicleParent = lean;
+  if (type === 'skate') {
+    deck = new THREE.Group();
+    lean.add(deck);
+    vehicleParent = deck;
+  }
+
+  const vehHolder = new THREE.Group();
+  vehHolder.rotation.y = GLB_YAW_TO_RIG;
+  vehicleParent.add(vehHolder);
+  const vehClone = vehicleTemplates[type].clone(true);
+  vehHolder.add(vehClone);
+
+  const brakeLightMats = [];
+  const isCarType = type === 'car' || type === 'pickup' || type === 'suv';
+  vehClone.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const mapped = mats.map(m => {
+      if (!m || !m.name) return m;
+      if (m.name.includes('glass')) {
+        // Opaque glass would hide the seated rider entirely; tint it clear.
+        const g = m.clone();
+        g.transparent = true;
+        g.opacity = 0.38;
+        g.depthWrite = false;
+        o.castShadow = false;
+        return g;
+      }
+      if (isCarType && m.name.includes('taillight')) {
+        const t = m.clone();
+        if (t.emissive) t.emissive.setRGB(1, 0.08, 0.03);
+        t.emissiveIntensity = 0.12;
+        brakeLightMats.push(t);
+        return t;
+      }
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? mapped : mapped[0];
+  });
+
+  // Wheels/cranks: pull each GLB node out into a rig-space pivot positioned at
+  // its centre, so update()'s rotation.z (spin) and rotation.y (steer) act in
+  // rig axes exactly as for the procedural wheels.
+  const wheels = [];
+  const steerWheels = [];
+  const addGlbWheel = (name, steer) => {
+    const node = vehClone.getObjectByName(name);
+    if (!node) return;
+    root.updateMatrixWorld(true);
+    const centre = new THREE.Vector3();
+    node.getWorldPosition(centre);
+    const spin = new THREE.Group();
+    spin.position.copy(centre);
+    vehicleParent.add(spin);
+    const holder = new THREE.Group();
+    holder.rotation.y = GLB_YAW_TO_RIG;
+    spin.add(holder);
+    vehicleParent.updateMatrixWorld(true);
+    holder.attach(node);
+    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || 0.33 };
+    wheels.push(w);
+    if (steer) steerWheels.push(w);
+  };
+  if (type === 'bike') {
+    addGlbWheel('wheel_F', false);
+    addGlbWheel('wheel_R', false);
+    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0).
+    cranks = new THREE.Group();
+    cranks.position.set(-0.05, 0.27, 0);
+    lean.add(cranks);
+    const holder = new THREE.Group();
+    holder.rotation.y = GLB_YAW_TO_RIG;
+    cranks.add(holder);
+    lean.updateMatrixWorld(true);
+    for (const name of ['crank_L', 'crank_R']) {
+      const node = vehClone.getObjectByName(name);
+      if (node) holder.attach(node);
+    }
+    cranks.rotation.z = BIKE_CRANK_PHASE;
+  } else if (type === 'skate') {
+    for (const n of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) addGlbWheel(n, false);
+  } else {
+    addGlbWheel('wheel_FL', true);
+    addGlbWheel('wheel_FR', true);
+    addGlbWheel('wheel_RL', false);
+    addGlbWheel('wheel_RR', false);
+  }
+
+  let mixer = null;
+  const actions = {};
+  if (playerTemplate) {
+    rider = new THREE.Group();
+    const off = GLB_RIDER_OFFSET[type] || [0, 0, 0];
+    rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
+    const rHolder = new THREE.Group();
+    rHolder.rotation.y = GLB_YAW_TO_RIG;
+    rider.add(rHolder);
+    const riderClone = cloneSkinnedScene(playerTemplate.scene);
+    rHolder.add(riderClone);
+    riderClone.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    vehicleParent.add(rider);
+    mixer = new THREE.AnimationMixer(riderClone);
+    for (const clip of playerTemplate.animations) {
+      const action = mixer.clipAction(clip);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      actions[clip.name] = action;
+    }
+  }
+
+  return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
+           deck, rider, cranks, mixer, actions, currentAnim: null, glb: true };
+}
+
+// Load the Blender player + vehicles in parallel; any single failure keeps
+// that asset's procedural fallback (whole rig for a vehicle, no rider for the
+// player). Never throws, never breaks boot.
+async function initPlayerVehicles() {
+  try {
+    const loader = new GLTFLoader();
+    const jobs = [
+      loader.loadAsync('assets/player/player_a_slate.glb')
+        .then(gltf => { playerTemplate = gltf; }).catch(() => {}),
+    ];
+    for (const type of Object.keys(PLAYER_VEH_FILES)) {
+      jobs.push(loader.loadAsync(PLAYER_VEH_FILES[type])
+        .then(gltf => { vehicleTemplates[type] = gltf.scene; }).catch(() => {}));
+    }
+    await Promise.all(jobs);
+    for (const type of Object.keys(PLAYER_VEH_FILES)) {
+      if (!vehicleTemplates[type]) continue;
+      try {
+        const fresh = makeGlbRig(type);
+        scene.remove(rigs[type].root);
+        rigs[type] = fresh;
+      } catch (err) { /* keep the procedural rig for this type */ }
+    }
+    setVeh(player.type);
+  } catch (err) { /* procedural rigs remain as fallback */ }
+}
+
+function playClip(rig, name) {
+  const next = rig.actions && rig.actions[name];
+  if (!next || rig.currentAnim === name) return;
+  const prev = rig.currentAnim ? rig.actions[rig.currentAnim] : null;
+  next.reset();
+  next.setEffectiveWeight(1);
+  if (prev && prev !== next) next.fadeIn(0.15);
+  next.play();
+  if (prev && prev !== next) prev.fadeOut(0.15);
+  rig.currentAnim = name;
+}
+
+// Animation selection from the same state update() reads. Cars loop CarDrive;
+// the bike's clip timeScale tracks the crank cadence in update(); the skate
+// clip follows gas/speed per the task (push under power at low speed, glide
+// rolling, idle standing).
+function tickPlayerAnimations(dt) {
+  const rig = rigs[player.type];
+  if (!rig || !rig.mixer || dt <= 0) return;
+  if (player.type === 'skate') {
+    playClip(rig, player.v < 0.05 ? 'Idle'
+      : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
+  } else if (player.type === 'bike') {
+    playClip(rig, 'BikePedal');
+    const action = rig.actions.BikePedal;
+    if (action) {
+      const effV = Math.max(player.v, input.gas ? 1.6 : 0);
+      action.setEffectiveTimeScale(effV * BIKE_TS_PER_V);
+    }
+  } else {
+    playClip(rig, 'CarDrive');
+  }
+  rig.mixer.update(dt);
+}
+
 // ------------------------------------------- the Kenney cars (CC0, GLB) ------
 
 // The repo's own car models, placed from the lot records in data/world/ (the old
@@ -963,7 +1204,7 @@ let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
 Object.assign(window.__rsw, {
-  player, town, pushOut,
+  player, town, pushOut, rigs,
   ground: (x, y) => groundHeight(x, y),
 });
 
@@ -2875,6 +3116,11 @@ function update(dt) {
     rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean + pitch, 1 - Math.exp(-dt * 8));
     const braking = input.brake && player.v > 0.3;
     for (const lens of rig.brakeLights) lens.visible = braking;
+    // GLB cars have no lens meshes to toggle: their cloned taillight
+    // materials carry the same brake state as emissive intensity.
+    if (rig.brakeLightMats) {
+      for (const m of rig.brakeLightMats) m.emissiveIntensity = braking ? 3.5 : 0.12;
+    }
   }
 
   for (const w of rig.wheels) w.group.rotation.z -= (player.v / w.radius) * dt;
@@ -2975,6 +3221,7 @@ function frame(t) {
   last = t;
   try {
     update(dt);
+    tickPlayerAnimations(dt);
     updateCamera(dt);
     updateHud();
     tickUi(dt);
@@ -3033,6 +3280,7 @@ fetch('town.json')
       hudSpeed.textContent = 'Cars: ' + err.message;
     });
     loadBlenderMap();
+    initPlayerVehicles();
     requestAnimationFrame(frame);
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })

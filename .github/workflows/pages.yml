@@ -36,6 +36,9 @@ jobs:
           cp assets/textures/trim_*.png _site/assets/textures/
           cp assets/imported/*.glb _site/assets/imported/
           cp -r assets/imported/Textures _site/assets/imported/Textures
+          mkdir -p _site/assets/player/vehicles
+          cp assets/player/*.glb _site/assets/player/
+          cp assets/player/vehicles/*.glb _site/assets/player/vehicles/
       # Pages can only be switched on by a repository admin, so fail nothing here:
       # report what is missing and let the run go green.
       - name: Check that GitHub Pages deploys from Actions
