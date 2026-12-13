@@ -1,0 +1,626 @@
+"""Build 3 stylized low-poly player variants (shared rig) for the web game.
+
+Run from repo root:
+  "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" --background \
+      --python tools/build_player_variants.py
+
+Outputs per variant (assets/player/): .blend + .glb (three.js GLTFLoader),
+plus 3 proof renders in audit_renders/. Plain GLB, no Draco/meshopt.
+Character faces +Y, feet at z=0 in rest pose, up is +Z (Blender) -> +Y (glTF).
+"""
+import math
+import os
+from pathlib import Path
+
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+try:
+    ROOT = Path(__file__).resolve().parent.parent
+except NameError:
+    ROOT = Path.cwd()
+PLAYER_DIR = ROOT / "assets" / "player"
+RENDER_DIR = ROOT / "audit_renders"
+PLAYER_DIR.mkdir(parents=True, exist_ok=True)
+RENDER_DIR.mkdir(parents=True, exist_ok=True)
+
+FPS = 24
+# Seated hip heights (world z of hips bone head in those actions):
+# rest hips head z = 0.92; bike dz -0.35 -> 0.57, car dz -0.42 -> 0.50.
+BIKE_HIP_DZ = -0.35
+CAR_HIP_DZ = -0.42
+REST_HIP_Z = 0.92
+
+
+# ---------------------------------------------------------------- materials
+def make_mat(name, rgb, roughness=0.9):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = 0.0
+    return mat
+
+
+# ---------------------------------------------------------------- geometry
+# All meshes are authored in armature space (object at origin, verts in world
+# coords) and skinned 100% to one bone via vertex group + Armature modifier.
+def _rot(deg):
+    return Euler(tuple(math.radians(d) for d in deg), "XYZ").to_matrix()
+
+
+def box_geo(center, size, rot_deg=(0, 0, 0)):
+    cx, cy, cz = center
+    sx, sy, sz = (s / 2 for s in size)
+    corners = [(-sx, -sy, -sz), (sx, -sy, -sz), (sx, sy, -sz), (-sx, sy, -sz),
+               (-sx, -sy, sz), (sx, -sy, sz), (sx, sy, sz), (-sx, sy, sz)]
+    m = _rot(rot_deg)
+    verts = []
+    for c in corners:
+        v = m @ Vector(c)
+        verts.append((v.x + cx, v.y + cy, v.z + cz))
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (2, 3, 7, 6),
+             (0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)]
+    return verts, faces
+
+
+def tapered_box_geo(bot_c, bot_s, top_c, top_s):
+    def ring(c, s):
+        x, y, z = c
+        hx, hy = s[0] / 2, s[1] / 2
+        return [(x - hx, y - hy, z), (x + hx, y - hy, z),
+                (x + hx, y + hy, z), (x - hx, y + hy, z)]
+    verts = ring(bot_c, bot_s) + ring(top_c, top_s)
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (2, 3, 7, 6),
+             (0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)]
+    return verts, faces
+
+
+def _basis_u_v(d):
+    helper = Vector((1, 0, 0)) if abs(d.x) < 0.9 else Vector((0, 1, 0))
+    u = helper.cross(d).normalized()
+    v = d.cross(u).normalized()
+    return u, v
+
+
+def cylinder_geo(p1, p2, r1, r2, sides=10):
+    p1, p2 = Vector(p1), Vector(p2)
+    d = (p2 - p1).normalized()
+    u, v = _basis_u_v(d)
+    verts = []
+    for p, r in ((p1, r1), (p2, r2)):
+        for i in range(sides):
+            a = 2 * math.pi * i / sides
+            off = u * (math.cos(a) * r) + v * (math.sin(a) * r)
+            q = p + off
+            verts.append(tuple(q))
+    cb = len(verts); verts.append(tuple(p1))
+    ct = len(verts); verts.append(tuple(p2))
+    faces = []
+    for i in range(sides):
+        j = (i + 1) % sides
+        faces.append((i, j, sides + j, sides + i))
+        faces.append((cb, j, i))
+        faces.append((ct, sides + i, sides + j))
+    return verts, faces
+
+
+def sphere_geo(center, radii, seg=12, rings=8):
+    cx, cy, cz = center
+    rx, ry, rz = radii
+    verts = [(cx, cy, cz + rz)]
+    ring_start = []
+    for r in range(1, rings):
+        phi = math.pi * r / rings
+        ring_start.append(len(verts))
+        for s in range(seg):
+            th = 2 * math.pi * s / seg
+            verts.append((cx + rx * math.sin(phi) * math.cos(th),
+                          cy + ry * math.sin(phi) * math.sin(th),
+                          cz + rz * math.cos(phi)))
+    bot = len(verts); verts.append((cx, cy, cz - rz))
+    faces = []
+    first = ring_start[0]
+    for s in range(seg):
+        faces.append((0, first + s, first + (s + 1) % seg))
+    for ri in range(len(ring_start) - 1):
+        a0, b0 = ring_start[ri], ring_start[ri + 1]
+        for s in range(seg):
+            j = (s + 1) % seg
+            faces.append((a0 + s, b0 + s, b0 + j, a0 + j))
+    last = ring_start[-1]
+    for s in range(seg):
+        faces.append((last + s, bot, last + (s + 1) % seg))
+    return verts, faces
+
+
+def torus_arc_geo(center, radius, tube, arc_seg=12, tube_seg=6):
+    cx, cy, cz = center
+    verts = []
+    for i in range(arc_seg + 1):
+        a = math.pi * i / arc_seg
+        radial = Vector((math.cos(a), 0, math.sin(a)))
+        c = Vector(center) + radial * radius
+        for j in range(tube_seg):
+            b = 2 * math.pi * j / tube_seg
+            off = radial * (math.cos(b) * tube) + Vector((0, 1, 0)) * (math.sin(b) * tube)
+            verts.append(tuple(c + off))
+    faces = []
+    for i in range(arc_seg):
+        for j in range(tube_seg):
+            j2 = (j + 1) % tube_seg
+            a0, a1 = i * tube_seg, (i + 1) * tube_seg
+            faces.append((a0 + j, a0 + j2, a1 + j2, a1 + j))
+    return verts, faces
+
+
+def add_mesh(arm, name, geo, mat, bone):
+    verts, faces = geo
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    for p in mesh.polygons:
+        p.use_smooth = False
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.parent = arm
+    vg = obj.vertex_groups.new(name=bone)
+    vg.add(list(range(len(verts))), 1.0, "REPLACE")
+    mod = obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    mod.use_vertex_groups = True
+    if mat:
+        mesh.materials.append(mat)
+    return obj
+
+
+# ---------------------------------------------------------------- skeleton
+# name, head, tail, parent  (X = world X local axis for every bone, see builder)
+BONES = [
+    ("hips",        (0, 0, 0.92),        (0, 0, 1.04),        None),
+    ("spine",       (0, 0, 1.04),        (0, 0, 1.20),        "hips"),
+    ("chest",       (0, 0, 1.20),        (0, 0, 1.40),        "spine"),
+    ("head",        (0, 0, 1.40),        (0, 0, 1.66),        "chest"),
+    ("upper_arm.L", (0.21, 0, 1.34),     (0.28, 0.01, 1.09),  "chest"),
+    ("forearm.L",   (0.28, 0.01, 1.09),  (0.30, 0.07, 0.85),  "upper_arm.L"),
+    ("hand.L",      (0.30, 0.07, 0.85),  (0.31, 0.09, 0.73),  "forearm.L"),
+    ("upper_arm.R", (-0.21, 0, 1.34),    (-0.28, 0.01, 1.09), "chest"),
+    ("forearm.R",   (-0.28, 0.01, 1.09), (-0.30, 0.07, 0.85), "upper_arm.R"),
+    ("hand.R",      (-0.30, 0.07, 0.85), (-0.31, 0.09, 0.73), "forearm.R"),
+    ("thigh.L",     (0.11, 0, 0.92),     (0.12, 0.01, 0.50),  "hips"),
+    ("shin.L",      (0.12, 0.01, 0.50),  (0.12, 0.02, 0.13),  "thigh.L"),
+    ("foot.L",      (0.12, 0.02, 0.13),  (0.12, 0.22, 0.08),  "shin.L"),
+    ("thigh.R",     (-0.11, 0, 0.92),    (-0.12, 0.01, 0.50), "hips"),
+    ("shin.R",      (-0.12, 0.01, 0.50), (-0.12, 0.02, 0.13), "thigh.R"),
+    ("foot.R",      (-0.12, 0.02, 0.13), (-0.12, 0.22, 0.08), "shin.R"),
+]
+BONE_NAMES = [b[0] for b in BONES]
+# Connected bones (tail of parent == head of child): use_connect where exact.
+CONNECTED = {"spine", "chest", "head", "forearm.L", "hand.L", "forearm.R",
+             "hand.R", "shin.L", "foot.L", "shin.R", "foot.R"}
+
+
+def build_armature():
+    data = bpy.data.armatures.new("PlayerArmature")
+    arm = bpy.data.objects.new("PlayerArmature", data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    made = {}
+    for name, head, tail, parent in BONES:
+        eb = data.edit_bones.new(name)
+        eb.head = head
+        eb.tail = tail
+        if parent:
+            eb.parent = made[parent]
+        # Force local axes: Y along bone, X ~ world X (roll 0 equivalent).
+        h, t = Vector(head), Vector(tail)
+        y = (t - h).normalized()
+        x_hint = Vector((1, 0, 0)) if abs(y.x) < 0.9 else Vector((0, 1, 0))
+        z = x_hint.cross(y).normalized()
+        x = y.cross(z).normalized()
+        m = Matrix(((x.x, y.x, z.x, h.x), (x.y, y.y, z.y, h.y),
+                    (x.z, y.z, z.z, h.z), (0, 0, 0, 1)))
+        eb.matrix = m
+        eb.tail = tail  # restore length (matrix assignment preserves it, be safe)
+        if name in CONNECTED:
+            eb.use_connect = True
+        made[name] = eb
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return arm
+
+
+# ---------------------------------------------------------------- character
+def build_character(spec):
+    arm = build_armature()
+    k = spec["key"]
+    mats = {
+        "skin": make_mat(f"{k}_skin", spec["skin"]),
+        "torso": make_mat(f"{k}_torso", spec["torso"]),
+        "sleeve": make_mat(f"{k}_sleeve", spec.get("sleeve", spec["torso"])),
+        "pants": make_mat(f"{k}_pants", spec["pants"]),
+        "shoe": make_mat(f"{k}_shoe", spec["shoe"]),
+        "sole": make_mat(f"{k}_sole", spec["sole"]),
+        "dark": make_mat(f"{k}_dark", (0.08, 0.08, 0.09)),
+    }
+    forearm_mat = mats["sleeve"] if spec.get("sleeve_long") else mats["skin"]
+
+    # Head + neck + eyes (front = +Y)
+    add_mesh(arm, f"{k}_head", sphere_geo((0, 0, 1.535), (0.155, 0.145, 0.17)), mats["skin"], "head")
+    add_mesh(arm, f"{k}_neck", cylinder_geo((0, 0, 1.30), (0, 0, 1.46), 0.052, 0.048), mats["skin"], "chest")
+    for side, sx in (("L", 1), ("R", -1)):
+        add_mesh(arm, f"{k}_eye.{side}", box_geo((sx * 0.06, 0.135, 1.565), (0.028, 0.02, 0.045)), mats["dark"], "head")
+
+    # Torso (tapered) + pelvis
+    add_mesh(arm, f"{k}_torso", tapered_box_geo((0, 0, 0.96), (0.34, 0.21), (0, 0, 1.40), (0.40, 0.23)), mats["torso"], "chest")
+    add_mesh(arm, f"{k}_pelvis", box_geo((0, 0, 0.90), (0.36, 0.22, 0.24)), mats["pants"], "hips")
+
+    # Arms (slightly bent rest pose) + shoulder balls + mitten hands
+    for side, sx in (("L", 1), ("R", -1)):
+        sh = (sx * 0.205, 0, 1.345)
+        el = (sx * 0.28, 0.01, 1.09)
+        wr = (sx * 0.30, 0.07, 0.85)
+        add_mesh(arm, f"{k}_shoulder.{side}", sphere_geo(sh, (0.075,) * 3, seg=10, rings=6), mats["sleeve"], f"upper_arm.{side}")
+        add_mesh(arm, f"{k}_upper_arm.{side}", cylinder_geo(sh, el, 0.062, 0.05), mats["sleeve"], f"upper_arm.{side}")
+        if not spec.get("sleeve_long"):
+            # short tee sleeve cuff over top of forearm
+            top = Vector(el).lerp(Vector(wr), 0.38)
+            add_mesh(arm, f"{k}_sleeve_cuff.{side}", cylinder_geo(el, tuple(top), 0.058, 0.054), mats["sleeve"], f"forearm.{side}")
+        add_mesh(arm, f"{k}_forearm.{side}", cylinder_geo(el, wr, 0.05, 0.04), forearm_mat, f"forearm.{side}")
+        add_mesh(arm, f"{k}_hand.{side}", box_geo((sx * 0.305, 0.08, 0.78), (0.08, 0.07, 0.14), rot_deg=(-10, 0, 0)), mats["skin"], f"hand.{side}")
+
+    # Legs + shoes/boots
+    for side, sx in (("L", 1), ("R", -1)):
+        hip = (sx * 0.11, 0, 0.96)
+        knee = (sx * 0.12, 0.01, 0.50)
+        ank = (sx * 0.12, 0.02, 0.13)
+        add_mesh(arm, f"{k}_thigh.{side}", cylinder_geo(hip, knee, 0.088, 0.064), mats["pants"], f"thigh.{side}")
+        add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["pants"], f"shin.{side}")
+        if spec.get("boot"):
+            add_mesh(arm, f"{k}_boot_shaft.{side}", box_geo((sx * 0.12, 0.015, 0.25), (0.135, 0.165, 0.30)), mats["shoe"], f"shin.{side}")
+        add_mesh(arm, f"{k}_shoe.{side}", box_geo((sx * 0.12, 0.07, 0.062), (0.115, 0.28, 0.105)), mats["shoe"], f"foot.{side}")
+        add_mesh(arm, f"{k}_sole.{side}", box_geo((sx * 0.12, 0.07, 0.018), (0.125, 0.295, 0.036)), mats["sole"], f"foot.{side}")
+
+    # --- accessories per variant
+    acc = spec["accessory"]
+    if acc == "cap":
+        cap = make_mat(f"{k}_cap", spec["cap_mat"])
+        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.58), (0, 0, 1.72), 0.165, 0.14, sides=12), cap, "head")
+        add_mesh(arm, f"{k}_cap_brim_back", box_geo((0, -0.20, 1.63), (0.17, 0.16, 0.025), rot_deg=(-8, 0, 0)), cap, "head")
+    elif acc == "flannel":
+        hair = make_mat(f"{k}_hair", spec["hair_mat"])
+        add_mesh(arm, f"{k}_hair", sphere_geo((0, -0.01, 1.585), (0.168, 0.16, 0.135)), hair, "head")
+        pack = make_mat(f"{k}_pack", (0.30, 0.26, 0.13))
+        pack_dark = make_mat(f"{k}_pack_dark", (0.20, 0.17, 0.08))
+        add_mesh(arm, f"{k}_backpack", box_geo((0, -0.20, 1.18), (0.30, 0.13, 0.40)), pack, "chest")
+        add_mesh(arm, f"{k}_backpack_flap", box_geo((0, -0.205, 1.36), (0.32, 0.15, 0.10)), pack_dark, "chest")
+        add_mesh(arm, f"{k}_backpack_pocket", box_geo((0, -0.28, 1.10), (0.20, 0.04, 0.18)), pack_dark, "chest")
+        for side, sx in (("L", 1), ("R", -1)):
+            add_mesh(arm, f"{k}_pack_strap.{side}", box_geo((sx * 0.10, 0.125, 1.22), (0.07, 0.03, 0.30)), pack_dark, "chest")
+    elif acc == "hoodie":
+        add_mesh(arm, f"{k}_hood", sphere_geo((0, -0.145, 1.42), (0.17, 0.12, 0.19)), mats["sleeve"], "chest")
+        hp = make_mat(f"{k}_headphone", (0.10, 0.10, 0.12))
+        add_mesh(arm, f"{k}_headphone_band", torus_arc_geo((0, 0, 1.535), 0.175, 0.02), hp, "head")
+        for side, sx in (("L", 1), ("R", -1)):
+            add_mesh(arm, f"{k}_earcup.{side}", cylinder_geo((sx * 0.20, 0, 1.535), (sx * 0.155, 0, 1.535), 0.062, 0.062, sides=10), hp, "head")
+            add_mesh(arm, f"{k}_earcup_accent.{side}", cylinder_geo((sx * 0.205, 0, 1.535), (sx * 0.19, 0, 1.535), 0.034, 0.034, sides=10), mats["shoe"], "head")
+    return arm
+
+
+# ---------------------------------------------------------------- animation
+# Pose-bone local axes (forced in build_armature): X = world X.
+#  limbs pointing down: RX+ swings forward, RX- back; RZ- raises .L arm out, RZ+ .R.
+#  spine/chest/head pointing up: RX- leans forward; RY+ twists front toward +X;
+#  hips: RY = world-Z twist, location local = (world_dx, world_dz, -world_dy).
+def _leg(side, thigh, shin, foot):
+    return {f"thigh.{side}": thigh, f"shin.{side}": shin, f"foot.{side}": foot}
+
+
+def _arm(side, upper, fore, hand=(0, 0, 0)):
+    return {f"upper_arm.{side}": upper, f"forearm.{side}": fore, f"hand.{side}": hand}
+
+
+def key_pose(arm, frame, rotations, hips_world=(0, 0, 0), chest_scale=(1, 1, 1)):
+    for pb in arm.pose.bones:
+        e = rotations.get(pb.name, (0, 0, 0))
+        pb.rotation_euler = tuple(math.radians(d) for d in e)
+        pb.keyframe_insert("rotation_euler", frame=frame)
+    hips = arm.pose.bones["hips"]
+    hips.location = (hips_world[0], hips_world[2], -hips_world[1])
+    hips.keyframe_insert("location", frame=frame)
+    chest = arm.pose.bones["chest"]
+    chest.scale = chest_scale
+    chest.keyframe_insert("scale", frame=frame)
+
+
+def build_action(arm, name, keys):
+    """keys: list of (frame, rotations, hips_world, chest_scale)."""
+    act = bpy.data.actions.new(name)
+    arm.animation_data_create()
+    arm.animation_data.action = act
+    slot = act.slots.new(id_type="OBJECT", name=arm.name)
+    arm.animation_data.action_slot = slot
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    for bone in arm.pose.bones:
+        bone.rotation_mode = "XYZ"
+    for frame, rot, hips_w, cscale in keys:
+        key_pose(arm, frame, rot, hips_w, cscale)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return act
+
+
+def relaxed_legs():
+    d = {}
+    d.update(_leg("L", (3, 0, -2), (-5, 0, 0), (-1, 4, 0)))
+    d.update(_leg("R", (3, 0, 2), (-5, 0, 0), (-1, -4, 0)))
+    return d
+
+
+def arm_hang(upper_rx=2, fore_rx=10, out=6):
+    d = {}
+    d.update(_arm("L", (upper_rx, 0, -out), (fore_rx, 0, 0)))
+    d.update(_arm("R", (upper_rx, 0, out), (fore_rx, 0, 0)))
+    return d
+
+
+def clip_idle():
+    keys = []
+    head_ry = [0, 8, 0, -8, 0]
+    roll = [-1, -3, -1, 2, -1]
+    for i in range(5):
+        d = relaxed_legs()
+        d.update(arm_hang(upper_rx=2 + (2 if i % 2 else 0), out=6))
+        d.update({
+            "hips": (0, 0, roll[i]),
+            "spine": (-2, 0, 0),
+            "chest": (-1, 0, 0),
+            "head": (-2, head_ry[i], 0),
+        })
+        s = 1.035 if i % 2 else 1.0
+        keys.append((i * 12, d, (0, 0, 0), (s, 1.0, s)))
+    return keys
+
+
+def clip_glide():
+    keys = []
+    rolls = [-4, 4, -4, 4, -4]
+    dzs = [-0.12, -0.15, -0.12, -0.15, -0.12]
+    armout = [(58, 58), (68, 50), (58, 58), (50, 68), (58, 58)]
+    for i in range(5):
+        d = {}
+        # both feet sideways on the board (toes toward +X), knees bent
+        d.update(_leg("L", (20, 0, -3), (-30, 0, 0), (10, 65, 0)))
+        d.update(_leg("R", (20, 0, 3), (-30, 0, 0), (10, 65, 0)))
+        d.update({
+            "hips": (0, 18, rolls[i]),
+            "spine": (-6, -8, rolls[i] * 0.5),
+            "chest": (-6, -10, rolls[i]),
+            "head": (-4, -6, 0),
+        })
+        d.update(_arm("L", (8, 0, -armout[i][0]), (18, 0, -8)))
+        d.update(_arm("R", (-6, 0, armout[i][1]), (24, 0, 8)))
+        keys.append((i * 6, d, (0, 0, dzs[i]), (1, 1, 1)))
+    return keys
+
+
+def clip_push():
+    # frame: hips_dz, hips_roll, Lleg, Rleg, Larm, Rarm, twist
+    frames = [
+        (-0.12, -2, (20, -28, (8, 60, 0)), (12, -20, (-8, 10, 0)),
+         ((2, 0, -18), (16, 0, 0)), ((-4, 0, 18), (14, 0, 0)), -6),
+        (-0.07, 3, (16, -22, (6, 60, 0)), (-30, -6, (-38, 6, 0)),
+         ((-28, 0, -22), (16, 0, 0)), ((30, 0, 22), (20, 0, 0)), -14),
+        (-0.17, -3, (28, -38, (10, 60, 0)), (-16, -28, (-42, 0, 0)),
+         ((-20, 0, -18), (26, 0, 0)), ((22, 0, 18), (10, 0, 0)), -10),
+        (-0.10, 2, (18, -24, (6, 60, 0)), (22, -48, (-12, 15, 0)),
+         ((24, 0, -20), (14, 0, 0)), ((-14, 0, 20), (24, 0, 0)), 8),
+        None,  # closing = first
+    ]
+    keys = []
+    for i, fr in enumerate(frames):
+        if fr is None:
+            fr = frames[0]
+        dz, roll, lleg, rleg, larm, rarm, twist = fr
+        d = {}
+        d.update(_leg("L", (lleg[0], 0, -2), (lleg[1], 0, 0), lleg[2]))
+        d.update(_leg("R", (rleg[0], 0, 2), (rleg[1], 0, 0), rleg[2]))
+        d.update(_arm("L", larm[0], larm[1]))
+        d.update(_arm("R", rarm[0], rarm[1]))
+        d.update({
+            "hips": (0, 16, roll),
+            "spine": (-8, twist * 0.6, 0),
+            "chest": (-5, twist, 0),
+            "head": (-2, -8, 0),
+        })
+        keys.append((i * 12, d, (0, 0, dz), (1, 1, 1)))
+    return keys
+
+
+def clip_bike():
+    # right-leg pedal phases (thigh, shin, footRX) every 45 degrees
+    phases = [
+        (75, -35, -38), (70, -58, -12), (55, -88, 28), (40, -58, 14),
+        (24, -16, -12), (34, -26, -16), (54, -52, -6), (70, -42, -24),
+    ]
+    bobs = [-0.340, -0.345, -0.355, -0.365, -0.360, -0.355, -0.350, -0.340]
+    rolls = [0, 2, 3, 2, 0, -2, -3, -2]
+    keys = []
+    for i in range(9):
+        p = i % 8
+        lp = (p + 4) % 8
+        rp = phases[p]
+        lph = phases[lp]
+        d = {}
+        d.update(_leg("R", (rp[0], 0, 3), (rp[1], 0, 0), (rp[2], 0, 0)))
+        d.update(_leg("L", (lph[0], 0, -3), (lph[1], 0, 0), (lph[2], 0, 0)))
+        d.update(_arm("L", (40, 0, -14), (30, 0, 0), (12, 0, 0)))
+        d.update(_arm("R", (40, 0, 14), (30, 0, 0), (12, 0, 0)))
+        d.update({
+            "hips": (0, 0, rolls[p]),
+            "spine": (-12, 0, 0),
+            "chest": (-10, rolls[p] * 0.5, 0),
+            "head": (16, 0, 0),  # head up against the forward lean
+        })
+        keys.append((i * 6, d, (0, 0.04, bobs[p]), (1, 1, 1)))
+    return keys
+
+
+def clip_car():
+    keys = []
+    head_ry = [5, -4, -7, 2, 5]
+    rolls = [-1.5, 1.5, -1.5, 1.5, -1.5]
+    scales = [1.0, 1.03, 1.0, 1.02, 1.0]
+    for i in range(5):
+        d = {}
+        d.update(_leg("L", (82, 0, -4), (-80, 0, 0), (-2, 6, 0)))
+        d.update(_leg("R", (82, 0, 4), (-80, 0, 0), (-2, -6, 0)))
+        d.update(_arm("L", (44, 0, -16), (36, 0, 0), (18, 0, 0)))
+        d.update(_arm("R", (44, 0, 16), (36, 0, 0), (18, 0, 0)))
+        d.update({
+            "hips": (0, 0, rolls[i]),
+            "spine": (4, 0, 0),
+            "chest": (-2, head_ry[i] * 0.3, 0),
+            "head": (-3, head_ry[i], rolls[i] * 0.5),
+        })
+        s = scales[i]
+        keys.append((i * 6, d, (0, -0.03, CAR_HIP_DZ), (s, 1.0, s)))
+    return keys
+
+
+CLIPS = [("SkatePush", clip_push), ("SkateGlide", clip_glide),
+         ("BikePedal", clip_bike), ("CarDrive", clip_car), ("Idle", clip_idle)]
+
+
+# ---------------------------------------------------------------- variants
+VARIANTS = [
+    dict(key="a", name="slate", label="Slate", accessory="cap", cap_mat=(0.05, 0.45, 0.48),
+         skin=(0.72, 0.47, 0.31), torso=(0.86, 0.62, 0.14), sleeve=(0.86, 0.62, 0.14),
+         sleeve_long=False, pants=(0.13, 0.20, 0.38), shoe=(0.92, 0.92, 0.90),
+         sole=(0.25, 0.25, 0.27), boot=False),
+    dict(key="b", name="flannel", label="Flannel", accessory="flannel", hair_mat=(0.35, 0.20, 0.10),
+         skin=(0.83, 0.61, 0.43), torso=(0.62, 0.12, 0.10), sleeve=(0.62, 0.12, 0.10),
+         sleeve_long=True, pants=(0.20, 0.33, 0.56), shoe=(0.38, 0.22, 0.11),
+         sole=(0.16, 0.10, 0.06), boot=True),
+    dict(key="c", name="hoodie", label="Hoodie", accessory="hoodie",
+         skin=(0.46, 0.30, 0.19), torso=(0.10, 0.12, 0.28), sleeve=(0.10, 0.12, 0.28),
+         sleeve_long=True, pants=(0.07, 0.07, 0.09), shoe=(0.95, 0.42, 0.05),
+         sole=(0.90, 0.88, 0.85), boot=False),
+]
+
+SHOTS = [
+    ("SkatePush", 16, (3.6, 1.3, 1.40), (0, -0.05, 0.82), "skate_push"),
+    ("BikePedal", 6, (2.7, 3.2, 1.70), (0, 0.05, 0.68), "bike_pedal"),
+    ("CarDrive", 6, (2.6, 3.2, 1.65), (0, 0, 0.72), "car_drive"),
+]
+
+
+def setup_render_scene():
+    scene = bpy.context.scene
+    for engine in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+        try:
+            scene.render.engine = engine
+            break
+        except TypeError:
+            continue
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 480
+    scene.render.resolution_percentage = 100
+    world = bpy.data.worlds.new("World")
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.45, 0.45, 0.48, 1.0)
+    bg.inputs[1].default_value = 1.0
+    scene.world = world
+    sun_data = bpy.data.lights.new("Sun", "SUN")
+    sun_data.energy = 3.0
+    sun = bpy.data.objects.new("Sun", sun_data)
+    bpy.context.collection.objects.link(sun)
+    sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(35))
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.lens = 55
+    cam = bpy.data.objects.new("Cam", cam_data)
+    bpy.context.collection.objects.link(cam)
+    scene.camera = cam
+    return cam
+
+
+def look_at(cam, target):
+    direction = Vector(target) - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+
+def build_variant(spec):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.fps = FPS
+    scene.render.fps_base = 1.0
+    scene.frame_start = 0
+    scene.frame_end = 48
+
+    arm = build_character(spec)
+    actions = {}
+    for clip_name, builder in CLIPS:
+        actions[clip_name] = build_action(arm, clip_name, builder())
+
+    # leave the saved .blend in a neutral Idle pose at frame 0
+    arm.animation_data.action = actions["Idle"]
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+
+    stem = f"player_{spec['key']}_{spec['name']}"
+    blend_path = PLAYER_DIR / f"{stem}.blend"
+    glb_path = PLAYER_DIR / f"{stem}.glb"
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
+
+    bpy.ops.export_scene.gltf(
+        filepath=str(glb_path),
+        export_format="GLB",
+        export_yup=True,
+        export_apply=True,
+        export_animations=True,
+        export_animation_mode="ACTIONS",
+        export_anim_slide_to_zero=True,
+        export_force_sampling=True,
+        export_rest_position_armature=True,
+        export_leaf_bone=False,
+        export_draco_mesh_compression_enable=False,
+        export_meshopt_compression_enable=False,
+    )
+
+    # proof renders (camera/lights added after save/export so they stay out)
+    cam = setup_render_scene()
+    arm.animation_data.action = actions["Idle"]  # rebind after any resets
+    for clip_name, frame, cam_loc, target, shot in SHOTS:
+        arm.animation_data.action = actions[clip_name]
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        if clip_name in ("BikePedal", "CarDrive"):
+            hip_z = arm.pose.bones["hips"].head.z
+            print(f"HIPZ {stem} {clip_name} f{frame} hips_head_z={hip_z:.3f}")
+        cam.location = cam_loc
+        look_at(cam, target)
+        out = RENDER_DIR / f"player_{spec['key']}_{shot}.png"
+        scene.render.filepath = str(out)
+        bpy.ops.render.render(write_still=True)
+        print(f"RENDER {out}")
+
+    mesh_objs = [o for o in arm.children if o.type == "MESH"]
+    clip_info = []
+    for a in actions.values():
+        fr = a.frame_range
+        clip_info.append((a.name, int(fr[0]), int(fr[1])))
+    print(f"SUMMARY {stem} meshes={len(mesh_objs)} bones={len(arm.data.bones)} "
+          f"clips={clip_info} glb_bytes={os.path.getsize(glb_path)} "
+          f"blend_bytes={os.path.getsize(blend_path)}")
+    return stem, glb_path
+
+
+def main():
+    for spec in VARIANTS:
+        build_variant(spec)
+    print("BUILD_PLAYER_VARIANTS_DONE")
+
+
+main()
