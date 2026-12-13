@@ -187,9 +187,11 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
 
 
 def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
-    """R30 #2: real crepe-myrtle form (replaces pink dome blobs): 4 thin
-    splayed trunks from one base, wide flattened dark-green canopy (3
-    squashed spheres), 12 small pink flower clusters on the canopy surface.
+    """R30 #2/R31 #2: real crepe-myrtle form (replaces pink dome blobs):
+    4 thin splayed trunks from one base, wide flattened dark-green
+    canopy (3 squashed spheres), 6 small flattened pink flower
+    clusters embedded INTO the canopy top surface (count/radius halved
+    from R30's 12 floating balls — read as blobs at 20 m).
     Returns the object count created. Materials are bpy materials."""
     from mathutils import Vector as _V
     _n = 0
@@ -222,17 +224,19 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
             _c.objects.unlink(_o)
         col.objects.link(_o)
         _n += 1
-    for _k in range(12):  # flower clusters spread over the canopy surface
+    for _k in range(6):  # flower clusters embedded in the canopy top
         _a = _k * 2.399963  # golden-angle spread
-        _rr = 0.55 + 0.75 * ((_k * 37) % 10) / 10.0
         _cx, _cy, _cz, _cr = _centers[_k % 3]
+        _rr = _cr * (0.25 + 0.5 * ((_k * 37) % 10) / 10.0)  # within canopy ellipse
+        _top = _cr * 0.55 * math.sqrt(max(0.05, 1.0 - (_rr / (_cr * 1.3)) ** 2))
         bpy.ops.mesh.primitive_uv_sphere_add(
-            segments=8, ring_count=6, radius=0.24,
+            segments=8, ring_count=6, radius=0.17,
             location=(x + _cx + math.cos(_a) * _rr * 1.25,
                       y + _cy + math.sin(_a) * _rr * 1.05,
-                      gz + _cz + 0.35 + 0.45 * math.sin(_k * 1.7)))
+                      gz + _cz + _top - 0.02))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
+        _o.scale = (1.0, 1.0, 0.5)  # flattened into the canopy surface
         _o.data.materials.append(flower_mat)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
@@ -670,7 +674,7 @@ DRIVE_CORRIDORS: list[tuple[list[tuple[float, float]], float]] = [
     ([(325.0, -795.0), (323.0, -786.0), (322.0, -781.0)], 3.6),
     ([(362.9, -729.0), (368.0, -712.0), (366.0, -695.0)], 3.8),
     ([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], 2.2),  # AF-051: narrowed with the tl_south drive (was 3.8)
-    ([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], 3.6),
+    ([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], 2.4),  # R31 #6: grading width follows the 1.8 m pale drive + skirts (was 3.6)
     ([(587.8, -799.5), (588.0, -780.0), (587.0, -770.0)], 3.8),
     ([(537.5, -793.8), (540.0, -810.0), (541.0, -825.0), (541.0, -832.0)], 3.8),
     ([(516.9, -787.3), (518.0, -810.0), (518.0, -830.0)], 3.6),
@@ -963,7 +967,10 @@ def _build_guardrail_bridge_mesh(points_xyz, deck_width: float) -> MeshBuffer:
     """build_bridge_mesh profile with the solid parapet dropped to a 0.22 m
     curb (AF-071/072, US-72 divided decks only): deck soffit/edges unchanged,
     see-through above the curb; the metal guardrail beam+posts on this deck
-    are emitted by build_stage_us72tails_roads at the same parapet line."""
+    are emitted by build_stage_us72tails_roads at the same parapet line.
+    R31 #5: outer fascia face lowered 0.97 m (-0.75..+0.22, GLB-probed on
+    Bridges_Network prim1 at decks 562517740/744) -> 0.35 m total face
+    (-0.13..+0.22); curb above deck stays 0.22 m, guardrail beam continuous."""
     hw = deck_width * 0.5
     bw = hw + 0.45
     road_tile = "asphalt_double_yellow" if deck_width >= 10.0 else "asphalt_dashed_yellow"
@@ -979,14 +986,14 @@ def _build_guardrail_bridge_mesh(points_xyz, deck_width: float) -> MeshBuffer:
 
     def _profile(i: int, n: int):
         offsets = [
-            (-bw, -0.75),
+            (-bw, -0.13),
             (-bw, 0.22),
             (-hw - 0.15, 0.22),
             (-hw, 0.0),
             (hw, 0.0),
             (hw + 0.15, 0.22),
             (bw, 0.22),
-            (bw, -0.75),
+            (bw, -0.13),
         ]
         return offsets, strip_meta
 
@@ -994,15 +1001,16 @@ def _build_guardrail_bridge_mesh(points_xyz, deck_width: float) -> MeshBuffer:
 
 
 def _append_litter_patch(buf: MeshBuffer, cx: float, cy: float, rng, mat_idx: int, zfn) -> None:
-    """One irregular leaf-litter disc (8-gon fan, 2.5-5 m across) into buf.
+    """One irregular leaf-litter disc (8-gon fan, 2.0-3.5 m across) into buf.
 
     R29 #1b: replaces the continuous litter ribbons (flat brown apron
     bands in every rural view) with scattered patches; total area stays
     similar by count. zfn(x, y) drapes each vertex on the local ground
     (grader/sampler per stage, floors kept by the caller). Fan winding
-    is CCW from above (+Z normals).
+    is CCW from above (+Z normals). R31 #4: radius shrunk (read as big
+    flat slabs near panos); callers keep patches 15 m+ from panos.
     """
-    r = rng.uniform(1.25, 2.5)
+    r = rng.uniform(1.0, 1.75)
     rot = rng.uniform(0.0, 6.2832)
     base = len(buf.verts)
     buf.verts.append((cx, cy, zfn(cx, cy)))
@@ -1626,11 +1634,12 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 # same angle), red brick; downtown_CV / US72TailsProps
                 # overlays key off these dims and build the ridge-centre
                 # steeple, so no Tier1 tower/spire here.
-                # R28 #8: 11x20 -> 9.5x16, centre +12 m north (world +y) so
-                # the nave sits fully in-frame at us72e_yaw0 (was cropped
-                # by the right edge at bearing ~42deg/dist80).
-                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 28.0, cy - 26.8 * math.cos(ang) + 23.0  # R30 #3 (+20/+11 vs R28: centre (3170,-2839), brg42/dist110)
-                _add_oriented_building(t1_bldg_buf, _ncx, _ncy, z0, 9.5, 16.0, max(4.8, wall_h), ang, "brick_red", "roof_shingle", pitched=True)
+                # R31 #1: revert R30 #3 bearing compromise (shrunk the
+                # church to a distant barn at us72e_yaw0) to the R29
+                # winning config: nave 11x20, centre +8/+12 from the OSM
+                # footprint centre (bearing ~37deg, scored 5 at yaw0).
+                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 8.0, cy - 26.8 * math.cos(ang) + 12.0  # R31 #1: sync Downtown_CV/US72TailsProps
+                _add_oriented_building(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, max(4.8, wall_h), ang, "brick_red", "roof_shingle", pitched=True)
                 t1_count += 1
                 continue
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
@@ -3809,7 +3818,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
     _box_rot(_stx, _sty, _az - 0.02, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
-    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=1.6, first_w=1.9, mat_idx=M_PALE)  # AF-051/R30 #5: 2.2->1.6, dark dirt -> pale gravel; narrow first_w also shrinks the yaw90 mouth pad (same ribbon start)
+    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=1.6, first_w=1.8, mat_idx=M_PALE)  # AF-051/R30 #5/R31 #6: 2.2->1.6, dark dirt -> pale gravel; mouth flare capped 1.8 (was GLB 1.9 top / 2.5 footprint at the pano feet)
     # AF-112: SV yaw90 left-foreground mailbox ~10 m NW of the tl688 pano
     # (python: road_dist 5.3 m verge, pano_dist 10.4 m; deliberate SV
     # foreground, force past the R23 keep-out that suppressed the old one).
@@ -3861,7 +3870,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     # --- B shed behind A (693.8, -766.8): simple box, big south door ---
     _house(693.8, -766.8, 9.9, 8.0, 78.0, "siding_white", M_SIDING, M_RMETAL, "y", -1,
            0.0, (), wall_h=2.6, ridge_h=1.8, gable_mat=M_SIDING)
-    _drive_path([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], width=3.6, mat_idx=M_DIRT)
+    _drive_path([(688.0, -800.0), (692.0, -785.0), (694.0, -775.0)], width=1.8, mat_idx=M_PALE)  # R31 #6: widest dark ribbon at the 688 frontage (GLB LotTlSouth_Details prim10 Mat_Lot_Dirt, 3.6 m faces at (688,-799..-791)) -> 1.8 m pale gravel, same as A-house
 
     # --- C (587.2, -761.7) north brick hall: front = local +y (SSW, road side) ---
     _house(587.2, -761.7, 30.3, 15.6, 163.0, "brick_red", M_BRICK, M_RMETAL, "y", +1,
@@ -4728,6 +4737,8 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
 
     def _place_tree(filename: str, tag: str, px: float, py: float, scale: float, rot_z: float) -> None:
         nonlocal placed_trees
+        if filename.startswith("PineTree") and _near_pano(px, py, 60.0):
+            filename = "CommonTree_1.fbx"  # R31 #3: imported pines bypassed the R7-B swap (Imp_Tree_SouthA2 58 m from tl688 pano, GLB-proved)
         before = set(bpy.data.objects.keys())
         bpy.ops.import_scene.fbx(filepath=str(asset_dir / filename))
         new_objs = [o for o in bpy.data.objects if o.name not in before]
@@ -5748,6 +5759,8 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
 
     def _us72_tree(filename, tag, px, py, scale, rot_z):
         nonlocal tree_count
+        if filename.startswith("PineTree") and _near_pano(px, py, 60.0):
+            filename = "CommonTree_1.fbx"  # R31 #3: same missed source as _place_tree
         before = set(bpy.data.objects.keys())
         bpy.ops.import_scene.fbx(filepath=str(asset_dir_u / filename))
         new_objs = [o for o in bpy.data.objects if o.name not in before]
@@ -6818,9 +6831,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         # AF-034/AF-099: same small nave as Tier1 (polygon west end,
         # centre shifted -26.8 m along local y + 8 m east) so this roof
         # overlay sits on the rebuilt church, not the 44x78 mass.
-        # R28 #8: 9.5x16, centre +12 m north — keep in sync with Tier1.
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 28.0, _ccy - 26.8 * math.cos(_cang) + 23.0  # R30 #3: sync Tier1
-        _csx2, _csy2 = 9.5, 16.0
+        # R31 #1: R29 config 11x20, centre +8/+12 — keep in sync with Tier1.
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0  # R31 #1: sync Tier1
+        _csx2, _csy2 = 11.0, 20.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx2, _csy2, _cang)
         _tmp_c = MeshBuffer()
         _add_gable_roof(_tmp_c, 0.0, 0.0, 4.55, _csx2 + 1.2, _csy2 + 1.2, 3.0,
@@ -9254,6 +9267,8 @@ def build_stage_roseadams_terrain(project_root: Path) -> dict[str, int]:
     _ra_trees = [0]
 
     def _ra_tree(proto_name, tx, ty, rot_z, tscale, label):
+        if proto_name in ("pine_2", "dark_cypress") and _near_pano(tx, ty, 60.0):
+            proto_name = "gothic_oak"  # R31 #3: missed source — literal helpers bypassed the R7-B swap
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return
@@ -9722,6 +9737,8 @@ def build_stage_swwest_terrain(project_root: Path) -> dict[str, int]:
     _sw_trees = [0]
 
     def _sw_tree(proto_name, tx, ty, rot_z, tscale, label, sink=0.1):
+        if proto_name in ("pine_2", "dark_cypress") and _near_pano(tx, ty, 60.0):
+            proto_name = "gothic_oak"  # R31 #3: missed source (see _ra_tree)
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return False
@@ -10472,6 +10489,8 @@ def build_stage_necorr_terrain(project_root: Path) -> dict[str, int]:
     def _ne_tree(proto_name, tx, ty, rot_z, tscale, label):
         # Downtown linked-duplicate pattern: copies inherit the hidden
         # template flags, restored explicitly below.
+        if proto_name in ("pine_2", "dark_cypress") and _near_pano(tx, ty, 60.0):
+            proto_name = "gothic_oak"  # R31 #3: missed source (see _ra_tree)
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return
@@ -11641,6 +11660,8 @@ def build_stage_tlmids_terrain(project_root: Path) -> dict[str, int]:
     def _tlm_tree(proto_name, tx, ty, rot_z, tscale, label):
         # Linked-duplicate pattern (NECorr/SWLedg): copies inherit the
         # hidden template flags, restored explicitly below.
+        if proto_name in ("pine_2", "dark_cypress") and _near_pano(tx, ty, 60.0):
+            proto_name = "gothic_oak"  # R31 #3: missed source (see _ra_tree)
         proto = bpy.data.objects.get(proto_name)
         if proto is None or proto.type != "MESH":
             return
@@ -13224,21 +13245,24 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                 if _sx2 > 1212.0:
                     continue
                 _o = _rng_lit_jt.uniform(5.0, 10.5)
-                _append_litter_patch(
-                    _jt_detail, _sx2 - _dy2 * _side * _o, _sy2 + _dx2 * _side * _o,
-                    _rng_lit_jt, M_LEAF_JT, _jt_patch_z)
-                _litter_n += 1
+                _lx, _ly = _sx2 - _dy2 * _side * _o, _sy2 + _dx2 * _side * _o
+                if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                    _append_litter_patch(
+                        _jt_detail, _lx, _ly,
+                        _rng_lit_jt, M_LEAF_JT, _jt_patch_z)
+                    _litter_n += 1
             _s += 3.0
         for _tx, _ty in _jt_accepted:
             if _tx > 1212.0 or _rng_lit_jt.random() < 0.35:
                 continue
             if 8.0 <= _road_dist(_tx, _ty) <= 38.0:
-                _append_litter_patch(
-                    _jt_detail,
-                    _tx + _rng_lit_jt.uniform(-2.0, 2.0),
-                    _ty + _rng_lit_jt.uniform(-2.0, 2.0),
-                    _rng_lit_jt, M_LEAF_JT, _jt_patch_z)
-                _litter_n += 1
+                _lx, _ly = (_tx + _rng_lit_jt.uniform(-2.0, 2.0),
+                            _ty + _rng_lit_jt.uniform(-2.0, 2.0))
+                if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                    _append_litter_patch(
+                        _jt_detail, _lx, _ly,
+                        _rng_lit_jt, M_LEAF_JT, _jt_patch_z)
+                    _litter_n += 1
     if _jt_detail.faces:
         mesh_buffer_to_object("JimmyTerr_LeafLitter", _jt_detail, materials, col)
 
@@ -13808,19 +13832,23 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _x, _y, _dx, _dy = _n_arc_at(
                 _n_line, _cum_n, _rng_lit_ut.uniform(_s_lo, _s_hi))
             _o = _rng_lit_ut.uniform(11.0, 17.0)
+            _lx, _ly = _x - _dy * _o, _y + _dx * _o
+            if _near_pano(_lx, _ly, 15.0):
+                continue  # R31 #4: pano keep-out
             _append_litter_patch(
-                _ut_detail, _x - _dy * _o, _y + _dx * _o,
+                _ut_detail, _lx, _ly,
                 _rng_lit_ut, M_LEAF_UT, _ut_patch_n_z)
             _litter_ut_n[0] += 1
         for _tx, _ty, _sd in _block_pts:
             if _sd == "N" and _rng_lit_ut.random() >= 0.5 \
                     and 10.0 <= _lines_dist(_tx, _ty, _median_chains_w[0]) <= 35.0:
-                _append_litter_patch(
-                    _ut_detail,
-                    _tx + _rng_lit_ut.uniform(-2.0, 2.0),
-                    _ty + _rng_lit_ut.uniform(-2.0, 2.0),
-                    _rng_lit_ut, M_LEAF_UT, _ut_patch_n_z)
-                _litter_ut_n[0] += 1
+                _lx, _ly = (_tx + _rng_lit_ut.uniform(-2.0, 2.0),
+                            _ty + _rng_lit_ut.uniform(-2.0, 2.0))
+                if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                    _append_litter_patch(
+                        _ut_detail, _lx, _ly,
+                        _rng_lit_ut, M_LEAF_UT, _ut_patch_n_z)
+                    _litter_ut_n[0] += 1
 
     # R22 south-of-creek backdrop block + bush clusters (critic R22:
     # white void at yaw180/270 south of the creek bridge): uniform
@@ -13928,19 +13956,23 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _t_lit = _rng_lit_uts.uniform(0.0, 1.0)
             _bx, _by = _a[0] + (_b[0] - _a[0]) * _t_lit, _a[1] + (_b[1] - _a[1]) * _t_lit
             _o = _rng_lit_uts.uniform(11.0, 17.0)
+            _lx, _ly = _bx + _pxl * _sgn_lit * _o, _by + _pyl * _sgn_lit * _o
+            if _near_pano(_lx, _ly, 15.0):
+                continue  # R31 #4: pano keep-out
             _append_litter_patch(
-                _ut_detail, _bx + _pxl * _sgn_lit * _o, _by + _pyl * _sgn_lit * _o,
+                _ut_detail, _lx, _ly,
                 _rng_lit_uts, M_LEAF_UT, _ut_patch_s_z)
             _litter_ut_n[0] += 1
     for _tx, _ty, _sd in _block_pts:
         if _sd == "S" and _rng_lit_uts.random() >= 0.5 \
                 and 10.0 <= _lines_dist(_tx, _ty, _median_chains_w[1]) <= 35.0:
-            _append_litter_patch(
-                _ut_detail,
-                _tx + _rng_lit_uts.uniform(-2.0, 2.0),
-                _ty + _rng_lit_uts.uniform(-2.0, 2.0),
-                _rng_lit_uts, M_LEAF_UT, _ut_patch_s_z)
-            _litter_ut_n[0] += 1
+            _lx, _ly = (_tx + _rng_lit_uts.uniform(-2.0, 2.0),
+                        _ty + _rng_lit_uts.uniform(-2.0, 2.0))
+            if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                _append_litter_patch(
+                    _ut_detail, _lx, _ly,
+                    _rng_lit_uts, M_LEAF_UT, _ut_patch_s_z)
+                _litter_ut_n[0] += 1
 
     # Irregular understory clusters inside the north+south blocks (R24:
     # bush_1/bush_2 domes -> gothic_oak/common_2 small trees, scale
@@ -14568,8 +14600,9 @@ def build_stage_us72tails_roads(project_root: Path) -> dict[str, int]:
             _ux, _uy = (_qn_m[0] - _mp_m[0]) / _sep_m, (_qn_m[1] - _mp_m[1]) / _sep_m
             _es = (_mp_m[0] + _ux * (_hw_s - 0.5), _mp_m[1] + _uy * (_hw_s - 0.5))
             _en = (_qn_m[0] - _ux * (_hw_n - 0.5), _qn_m[1] - _uy * (_hw_n - 0.5))
-            _msta.append((_es, _en, _paint_z(_mp_m[0], _mp_m[1]) + 0.02,
-                          _paint_z(_qn_m[0], _qn_m[1]) + 0.02))
+            _zm = min(_paint_z(_mp_m[0], _mp_m[1]),
+                      _paint_z(_qn_m[0], _qn_m[1])) + 0.02  # R31 #5: flat strip at the lower deck level (per-side seating tilted quads 0.9-1.3 m between the stepped decks — GLB-probed US72TailsRoads_Details prim3)
+            _msta.append((_es, _en, _zm, _zm))
         for _pass_m in range(2):  # per-side z smoothing: no station steps
             _sm_m = list(_msta)
             for _mi in range(1, len(_msta) - 1):
@@ -14880,24 +14913,24 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
     # panel top 4.7 clears the Downtown cross-window rim bottom at 4.8)
     # with window_residential tiles on both faces + the single white
     # steeple.
-    # R28 #8: nave 11x20 -> 9.5x16, centre +12 m north (fully in-frame at
-    # us72e_yaw0); the 2.2x2.2 tower at the front ridge end read as a
-    # white corner tower abutting the nave — now a 2.0x2.0 tower at the
-    # ridge CENTRE local (0,0), box top at CV ridge (cz0+7.55) + 1.8,
-    # pyramid + cross above. Tier1/Downtown_CV build no tower (as now). ---
+    # R31 #1: revert R30 #3 to the R29 winning config: nave 11x20,
+    # centre +8/+12 (bearing ~37deg at us72e_yaw0, scored 5); ridge-
+    # CENTRE steeple kept (2.2x2.2 tower local (0,0), box top at CV
+    # ridge (cz0+7.55) + 1.8, pyramid + cross above — R7-B). Tier1/
+    # Downtown_CV build no tower. ---
     _church_parts = _steeple_parts = 0
     _cpts = _bldg_pts(642670833)
     if _cpts:
         _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 28.0, _ccy - 26.8 * math.cos(_cang) + 23.0  # R30 #3: sync Tier1
-        _csx, _csy = 9.5, 16.0
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0  # R31 #1: sync Tier1
+        _csx, _csy = 11.0, 20.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx, _csy, _cang)
         _n0 = _tp_n[0]
         _psx, _psy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.08, 0.0)
         _tp_box(_psx, _psy, _cz0, 0.12, _csy - 0.24, 4.7, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
         _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
         _tp_box(_pwx, _pwy, _cz0, _csx - 0.24, 0.12, 4.55, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
-        for _wly in (-6.0, -2.0, 2.0, 6.0):  # south-face windows (16 m nave)
+        for _wly in (-7.5, -2.5, 2.5, 7.5):  # south-face windows (20 m nave)
             _wwx, _wwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.16, _wly)
             _tp_box(_wwx, _wwy, _cz0 + 1.15, 0.08, 1.3, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _wwx, _wwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.16)  # west-cap window
@@ -14905,10 +14938,10 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
         _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, 0.0)  # ridge centre
-        _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.0, 2.0, _cang)
+        _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.2, 2.2, _cang)
         _ca, _sa = math.cos(_cang), math.sin(_cang)
-        _hh = _cz0 + 7.55 + 1.8 - _tz0  # box top at ridge+1.8 (R28 #8)
-        _tp_box(_twx, _twy, _tz0, 2.0, 2.0, _hh, _cang, M_TP_WHITE,
+        _hh = _cz0 + 7.55 + 1.8 - _tz0  # box top at ridge+1.8 (R7-B)
+        _tp_box(_twx, _twy, _tz0, 2.2, 2.2, _hh, _cang, M_TP_WHITE,
                 "siding_white", atlas="trim_arch")
         _pb = len(detail.verts)
         _ph = 1.2
@@ -16167,20 +16200,23 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                     if not (1250.0 <= _sx2 <= 2150.0):
                         continue
                     _o = _rng_lit_lm.uniform(5.5, 10.5)
-                    _append_litter_patch(
-                        _lm_detail, _sx2 - _dy2 * _side * _o, _sy2 + _dx2 * _side * _o,
-                        _rng_lit_lm, M_LEAF_LM, _lm_patch_z)
-                    _litter_n += 1
+                    _lx, _ly = _sx2 - _dy2 * _side * _o, _sy2 + _dx2 * _side * _o
+                    if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                        _append_litter_patch(
+                            _lm_detail, _lx, _ly,
+                            _rng_lit_lm, M_LEAF_LM, _lm_patch_z)
+                        _litter_n += 1
             _s += 3.0
         for _tx, _ty, _sd in _band_pts_lm:
             if _rng_lit_lm.random() < 0.4 or not (1250.0 <= _tx <= 2150.0):
                 continue
-            _append_litter_patch(
-                _lm_detail,
-                _tx + _rng_lit_lm.uniform(-2.0, 2.0),
-                _ty + _rng_lit_lm.uniform(-2.0, 2.0),
-                _rng_lit_lm, M_LEAF_LM, _lm_patch_z)
-            _litter_n += 1
+            _lx, _ly = (_tx + _rng_lit_lm.uniform(-2.0, 2.0),
+                        _ty + _rng_lit_lm.uniform(-2.0, 2.0))
+            if not _near_pano(_lx, _ly, 15.0):  # R31 #4: pano keep-out
+                _append_litter_patch(
+                    _lm_detail, _lx, _ly,
+                    _rng_lit_lm, M_LEAF_LM, _lm_patch_z)
+                _litter_n += 1
         if _lm_detail.faces:
             mesh_buffer_to_object("LeeTerr_LeafLitter", _lm_detail, materials, col)
 
