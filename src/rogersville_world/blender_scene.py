@@ -304,7 +304,7 @@ def _link_object_exclusively(obj, target_col) -> None:
 PRESERVE_OBJECT_NAMES = (
     "dark_cypress", "dead_tree", "gothic_oak",
     "birch_1", "common_2", "common_3", "pine_2", "willow_1", "dead_snag",
-    "bush_1", "bush_2", "proc_oak_a", "proc_pine_a", "proc_bush_a",
+    "bush_1", "bush_2", "proc_oak_a", "proc_pine_a", "proc_bush_a", "brush_wall",
     "Camera", "Rogersville_Sun",
 )
 
@@ -353,7 +353,7 @@ def ensure_collections() -> dict[str, object]:
     for tree_name in ("dark_cypress", "dead_tree", "gothic_oak",
                       "birch_1", "common_2", "common_3", "pine_2", "willow_1",
                       "dead_snag", "bush_1", "bush_2",
-                      "proc_oak_a", "proc_pine_a", "proc_bush_a"):
+                      "proc_oak_a", "proc_pine_a", "proc_bush_a", "brush_wall"):
         t_obj = bpy.data.objects.get(tree_name)
         if t_obj is None and not tree_name.startswith("proc_"):
             # AF-005 Quaternius placeholder: _upgrade_tree_templates() fills it.
@@ -809,6 +809,214 @@ def _add_drive_ribbon(
         detail.mat_indices.append(mat_idx)
 
 
+def _tree_palette() -> dict:
+    """Flat tree materials at the _fix_imported_materials palette values
+    (FBX Wood/Green/DarkGreen after deepening), so procedural template
+    bodies match the untouched FBX templates (birch/willow/dead)."""
+    return {
+        "bark": _make_solid_material("Mat_Tree_Bark", (0.08, 0.045, 0.032, 1.0), 0.95),
+        "leaf_dark": _make_solid_material("Mat_Tree_LeafDark", (0.028, 0.075, 0.02, 1.0), 0.95),
+        "leaf": _make_solid_material("Mat_Tree_Leaf", (0.05, 0.12, 0.03, 1.0), 0.95),
+        "pine": _make_solid_material("Mat_Tree_Pine", (0.035, 0.085, 0.04, 1.0), 0.95),
+    }
+
+
+def _ttube(parts, name, p1, p2, r1, r2, mat, sides=7):
+    """Tapered flat-shaded tube between two points (limb/trunk/stem)."""
+    from mathutils import Vector as _V
+    _a, _b = _V(p1), _V(p2)
+    _d = _b - _a
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=sides, radius1=r1, radius2=r2, depth=_d.length,
+        location=tuple((_a + _b) * 0.5))
+    _o = bpy.context.active_object
+    _o.name = name
+    _o.rotation_mode = "QUATERNION"
+    _o.rotation_quaternion = _d.normalized().to_track_quat("Z", "Y")
+    _o.data.materials.append(mat)
+    for _p in _o.data.polygons:
+        _p.use_smooth = False
+    parts.append(_o)
+    return _o
+
+
+def _tblob(parts, name, center, radius, mat, rng, sz=0.7, sy=1.0, jitter=0.13):
+    """Flattened jittered icosphere canopy blob (scale baked into verts)."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=radius, location=center)
+    _o = bpy.context.active_object
+    _o.name = name
+    for _v in _o.data.vertices:
+        _k = 1.0 + rng.uniform(-jitter, jitter)
+        _v.co = (_v.co.x * _k, _v.co.y * _k * sy, _v.co.z * _k * sz)
+    _o.data.materials.append(mat)
+    for _p in _o.data.polygons:
+        _p.use_smooth = False
+    parts.append(_o)
+    return _o
+
+
+def _tcone(parts, name, center, radius, depth, mat, rng, tilt=0.08):
+    """Flattened whorl disc: low cone with seeded radial jitter + droop tilt."""
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=9, radius1=radius, radius2=radius * 0.30, depth=depth, location=center)
+    _o = bpy.context.active_object
+    _o.name = name
+    _o.rotation_euler = (rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt),
+                         rng.uniform(0.0, 3.14))
+    for _v in _o.data.vertices:
+        _k = 1.0 + rng.uniform(-0.09, 0.09)
+        _v.co = (_v.co.x * _k, _v.co.y * _k, _v.co.z)
+    _o.data.materials.append(mat)
+    for _p in _o.data.polygons:
+        _p.use_smooth = False
+    parts.append(_o)
+    return _o
+
+
+def _proc_oak_parts(name, seed, height=4.49, spread=1.0):
+    """Broadleaf oak at the FBX template scale (4.49 m; placements scale
+    1.4-3.1x to 9-14 m): leaning tapered trunk, 4 limbs up-out into a
+    5-blob flattened canopy, dark underside blob. Origin at ground."""
+    import random as _random
+    rng = _random.Random(seed)
+    m = _tree_palette()
+    parts: list = []
+    _lean = (rng.uniform(-0.25, 0.35), rng.uniform(-0.2, 0.2))
+    _pts = [(0.0, 0.0, -0.05),
+            (_lean[0] * 0.4, _lean[1] * 0.4, height * 0.34),
+            (_lean[0], _lean[1], height * 0.56)]
+    for _i in range(2):
+        _ttube(parts, f"{name}_Trunk{_i}", _pts[_i], _pts[_i + 1],
+               (0.22, 0.16)[_i], (0.16, 0.11)[_i], m["bark"], sides=7)
+    _top = _pts[2]
+    _ends = []
+    for _i in range(4):
+        _az = _i * 1.62 + rng.uniform(-0.5, 0.5)
+        _run = rng.uniform(1.05, 1.45) * spread
+        _base = (_top[0] * rng.uniform(0.3, 0.8), _top[1] * rng.uniform(0.3, 0.8),
+                 height * rng.uniform(0.38, 0.54))
+        _end = (_base[0] + math.cos(_az) * _run, _base[1] + math.sin(_az) * _run,
+                _base[2] + rng.uniform(0.35, 0.75))
+        _ttube(parts, f"{name}_Limb{_i}", _base, _end, 0.065, 0.028, m["bark"], sides=6)
+        _ends.append(_end)
+    _tblob(parts, f"{name}_CanopyTop",
+           (_top[0] + rng.uniform(-0.15, 0.15), _top[1] + rng.uniform(-0.15, 0.15),
+            height - 0.72), 1.12 * spread, m["leaf"], rng, sz=0.72)
+    _tblob(parts, f"{name}_CanopyMid",
+           (_top[0] + rng.uniform(-0.3, 0.3), _top[1] + rng.uniform(-0.3, 0.3),
+            height * 0.72), 0.95 * spread, m["leaf_dark"], rng, sz=0.68)
+    for _i, _e in enumerate(_ends):
+        _tblob(parts, f"{name}_Canopy{_i}",
+               (_e[0] + rng.uniform(-0.1, 0.1), _e[1] + rng.uniform(-0.1, 0.1),
+                _e[2] + rng.uniform(0.0, 0.22)),
+               rng.uniform(0.9, 1.12) * spread, m["leaf"] if _i % 2 else m["leaf_dark"],
+               rng, sz=rng.uniform(0.64, 0.78))
+    _tblob(parts, f"{name}_CanopyUnder",
+           (_top[0] + rng.uniform(-0.35, 0.35), _top[1] + rng.uniform(-0.35, 0.35),
+            height * 0.58), 0.98 * spread, m["leaf_dark"], rng, sz=0.55)
+    return parts
+
+
+def _proc_pine_parts(name, seed, height=4.07, narrow=1.0):
+    """Pine at the FBX template scale (4.07 m): straight tapered trunk,
+    6 offset/tilted whorl discs (not a smooth cone stack), top spike."""
+    import random as _random
+    rng = _random.Random(seed)
+    m = _tree_palette()
+    parts: list = []
+    _lean = rng.uniform(-0.12, 0.12)
+    _ttube(parts, f"{name}_Trunk", (0.0, 0.0, -0.05), (_lean, 0.0, height * 0.97),
+           0.15, 0.045, m["bark"], sides=7)
+    for _i in range(6):
+        _r = (1.28 - _i * 0.19) * narrow * rng.uniform(0.82, 1.18)
+        _tcone(parts, f"{name}_Whorl{_i}",
+               (_lean * (0.3 + _i * 0.14) + rng.uniform(-0.2, 0.2) * narrow,
+                rng.uniform(-0.18, 0.18) * narrow, 1.42 + _i * 0.44),
+               _r, 0.30, m["pine"], rng, tilt=0.10 + 0.02 * (5 - _i))
+    _tcone(parts, f"{name}_Spike", (_lean, 0.0, height - 0.24), 0.13, 0.42,
+           m["pine"], rng, tilt=0.03)
+    return parts
+
+
+def _proc_bush_parts(name, seed):
+    """Understory clump at the FBX bush scale (~1.2 m tall, ~1.6 m wide,
+    kept within 20%): 5 stems into 7 small two-tone blobs."""
+    import random as _random
+    rng = _random.Random(seed)
+    m = _tree_palette()
+    parts: list = []
+    _centers = []
+    for _i in range(8):
+        _a = _i * 2.399963 + rng.uniform(-0.4, 0.4)  # golden-angle spread
+        _rad = 0.52 * math.sqrt((_i + 0.5) / 8.0) * rng.uniform(0.7, 1.15) if _i else 0.0
+        _centers.append((math.cos(_a) * _rad, math.sin(_a) * _rad,
+                         rng.uniform(0.40, 0.72) if _i else 0.90))
+    for _i, _c in enumerate(_centers):
+        if _i < 5:
+            _ttube(parts, f"{name}_Stem{_i}", (0.0, 0.0, -0.02),
+                   (_c[0] * 0.8, _c[1] * 0.8, _c[2] - 0.15), 0.035, 0.02, m["bark"], sides=5)
+        _tblob(parts, f"{name}_Blob{_i}", _c, rng.uniform(0.40, 0.54),
+               m["leaf"] if _c[2] > 0.62 else m["leaf_dark"], rng,
+               sz=rng.uniform(0.65, 0.8))
+    return parts
+
+
+def _proc_brush_wall_parts(name, seed):
+    """NEW hedge segment, built at literal size (6 m along X, 1.2 m tall,
+    ~1.2 m deep): stem row + 5 overlapping blobs. Not template-scaled;
+    placement loops that consume it must scale 1.0."""
+    import random as _random
+    rng = _random.Random(seed)
+    m = _tree_palette()
+    parts: list = []
+    for _i, _x in enumerate((-2.2, -1.1, 0.0, 1.1, 2.2)):
+        _cx = _x + rng.uniform(-0.15, 0.15)
+        _cy = rng.uniform(-0.18, 0.18)
+        _r = rng.uniform(0.80, 0.92)
+        _cz = 1.2 - _r * 0.72 + rng.uniform(-0.05, 0.08)
+        _ttube(parts, f"{name}_Stem{_i}", (_cx, _cy, -0.02), (_cx, _cy, _cz - 0.35),
+               0.04, 0.025, m["bark"], sides=5)
+        _tblob(parts, f"{name}_Blob{_i}", (_cx, _cy, _cz), _r,
+               m["leaf"] if _i % 2 else m["leaf_dark"], rng, sz=0.72, sy=0.72, jitter=0.08)
+    for _i, _x in enumerate((-1.65, -0.55, 0.55, 1.65)):  # underside fill
+        _tblob(parts, f"{name}_Fill{_i}",
+               (_x + rng.uniform(-0.1, 0.1), rng.uniform(-0.22, 0.22), 0.42),
+               rng.uniform(0.48, 0.56), m["leaf_dark"], rng, sz=0.7, sy=0.8, jitter=0.08)
+    return parts
+
+
+def _install_proc_template(tmpl, parts, mesh_name) -> None:
+    """Join parts into one mesh (origin at world 0,0,0 = ground centre,
+    matching the FBX/proc_* template convention) and assign to tmpl."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for _p in parts:
+        _p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    _joined = parts[0]
+    bpy.context.scene.cursor.location = (0.0, 0.0, 0.0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR", center="MEDIAN")
+    _joined.data.name = mesh_name
+    tmpl.data = _joined.data
+    bpy.data.objects.remove(_joined, do_unlink=True)
+
+
+# Procedural replacements for the FBX bodies that read as lollipops/toy
+# pines/domes (critic woods rounds). Template names/heights unchanged:
+# placements scale these 0.8-3.8x, so bodies stay at FBX-normalized size.
+# birch_1/willow_1/dead_* stay FBX (dead already brown branching, AF-041).
+_PROC_TREE_TEMPLATES = {
+    "gothic_oak": ("oak", 11, {"spread": 1.0}),
+    "common_2": ("oak", 23, {"spread": 0.9}),
+    "common_3": ("oak", 37, {"spread": 0.78}),
+    "dark_cypress": ("pine", 5, {"narrow": 0.85}),
+    "pine_2": ("pine", 17, {"narrow": 1.0}),
+    "bush_1": ("bush", 7, {}),
+    "bush_2": ("bush", 19, {}),
+    "brush_wall": ("brush", 3, {}),
+}
+
+
 def _build_procedural_tree_templates(project_root: Path) -> None:
     """AF-005: joined procedural prototypes from tools/asset_variants_draft.py.
 
@@ -866,19 +1074,26 @@ def _upgrade_tree_templates(project_root: Path) -> None:
     template heights so existing placement scales still work. AF-005 adds
     birch/common/pine/willow/dead/bush templates on the same path (heights
     match their family originals; bushes are shrub-scale ~1.2 m).
+
+    Oak/pine/bush bodies are now procedural (_PROC_TREE_TEMPLATES): the
+    FBX canopies read as lollipops/toy pines/domes. Rebuilt every run
+    (seeded, cheap) so a saved blend with old FBX templates upgrades too.
+    birch/willow/dead stay FBX; dead_tree/dead_snag are already brown
+    branching Wood (measured: single Wood slot, AF-041/042 forcing).
     """
+    _proc_builders = {"oak": _proc_oak_parts, "pine": _proc_pine_parts,
+                      "bush": _proc_bush_parts, "brush": _proc_brush_wall_parts}
+    for _tname, (_kind, _seed, _kw) in _PROC_TREE_TEMPLATES.items():
+        _tmpl = bpy.data.objects.get(_tname)
+        if _tmpl is None:
+            continue
+        _parts = _proc_builders[_kind](_tname, _seed, **_kw)
+        _install_proc_template(_tmpl, _parts, f"ProcTree_{_tname}")
     mapping = {
-        "gothic_oak": ("CommonTree_1.fbx", 4.49),
-        "dark_cypress": ("PineTree_1.fbx", 4.07),
         "birch_1": ("BirchTree_1.fbx", 4.5),
-        "common_2": ("CommonTree_2.fbx", 4.49),
-        "common_3": ("CommonTree_3.fbx", 4.49),
-        "pine_2": ("PineTree_2.fbx", 4.07),
         "willow_1": ("Willow_1.fbx", 4.5),
         "dead_snag": ("CommonTree_Dead_1.fbx", 4.5),
         "dead_tree": ("CommonTree_Dead_2.fbx", 4.5),
-        "bush_1": ("Bush_1.fbx", 1.2),
-        "bush_2": ("Bush_2.fbx", 1.2),
     }
     for name, (fname, target_h) in mapping.items():
         tmpl = bpy.data.objects.get(name)
