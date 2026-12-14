@@ -2580,7 +2580,7 @@ let extrasMesh = null;
 // web/photo_spots.js). Compare parks the camera at the station's project metres and
 // yaw, at eye height, so a photo taken there overlays the render frame for frame.
 // There is no Street View here and nothing is fetched: the list is local.
-const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0], saved: null };
+const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0], saved: null, origin: null };
 
 // Leave the compare camera, restore the pose saved on first entry, and snap
 // the chase camera back behind the player. startRun calls this BEFORE
@@ -2588,6 +2588,7 @@ const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0], saved: null };
 function leaveCompare() {
   if (!compare.active) return;
   compare.active = false;
+  compare.origin = null;
   if (compare.saved) {
     player.x = compare.saved.x;
     player.y = compare.saved.y;
@@ -2616,7 +2617,15 @@ function compareSpot() {
   if (buildMode) { toast('Exit build mode for photo spots', 1.7); return; }
   // Save the ride pose on FIRST entry only — advancing stations while already
   // comparing must not overwrite it with a station pose.
-  if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
+  if (!compare.active) {
+    compare.saved = { x: player.x, y: player.y, h: player.h };
+    // Bug-sweep F2/F3: remember where compare was entered from. resumeGame
+    // returns there instead of always entering play, and a play entry stamps
+    // pauseStartedAt so the survival wall clock is compensated on resume
+    // (compare-from-pause already has it from pauseGame).
+    compare.origin = state.mode;
+    if (state.mode === 'play' && !state.pauseStartedAt) state.pauseStartedAt = performance.now();
+  }
   if (state.mode === 'play') {
     state.mode = 'paused';
   } else if (state.mode === 'title') {
@@ -4192,6 +4201,7 @@ function rebuildBaseColliders() {
   for (const p of base.listPieces()) {
     if (p.type === 'gate') liveGateKeys.add(gateKeyOf(p));
     if (BASE_WALKTHROUGH.has(p.type)) continue;
+    if (!(p.hp > 0)) continue; // Phase E rubble: destroyed pieces never collide
     if (p.type === 'gate' && gates[gateKeyOf(p)]) continue; // open gate passes
     const fp = base.footprint(p.type, p.cell, p.rot);
     if (!fp) continue;
@@ -4227,7 +4237,7 @@ function rebuildGateVisuals() {
   }
   if (!base || !base.isLoaded()) return;
   for (const p of base.listPieces()) {
-    if (p.type !== 'gate' || isGateOpen(p)) continue;
+    if (p.type !== 'gate' || isGateOpen(p) || !(p.hp > 0)) continue; // destroyed gate: no panel
     const fp = base.footprint(p.type, p.cell, p.rot);
     if (!fp) continue;
     const gz = sampleGroundGrid(fp.cx, fp.cy);
@@ -4321,6 +4331,227 @@ function recLabel(type) {
   if (!base) return type;
   const rec = base.listTypes().find(r => r.type === type);
   return rec && rec.label ? rec.label : type;
+}
+// ------------------------------------------------- Phase E1: night raid ----
+// Abstracted night raid (docs/SURVIVAL_PHASE_E_SPEC.md §§2,5 E1; design
+// SURVIVAL_DESIGN.md:318-336): no raider actors in E1 — this resolver is the
+// damage contract future raiders call. E-D1 adopted: night-4 gate (day
+// increments at the finishSurvival day boundary, consumed at dawn;
+// persistence via rsw.survival.v1 lands in E3; __rsw.survivalDay is the
+// bridge) plus the __rsw.forceRaidNight probe override. Damage uses the Phase D
+// serialize()->mutate->load() round-trip (the module has no hp setter),
+// batched into one load and D6-gated like repair: a failed save reverts the
+// whole raid (raid damage is not a charge, but a half-saved raid that
+// resurrects on reload would be worse).
+let survivalDay = 1;
+let raidAutoResolved = false;
+let raidGoldenWarned = false;
+let raidDuskWarned = false;
+let raidObjectiveHold = '';
+let lastRaidReport = null;
+const RAID_S = 3;
+const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
+function raidDayNow() {
+  const d = window.__rsw ? Math.round(Number(window.__rsw.survivalDay)) : NaN;
+  return Number.isFinite(d) && d >= 1 ? d : survivalDay;
+}
+function isRaidNight() {
+  return !!(window.__rsw && window.__rsw.forceRaidNight) || raidDayNow() >= 4;
+}
+function maxHpOf(type) {
+  if (!base) return 100;
+  const rec = base.listTypes().find(r => r.type === type);
+  return (rec && rec.hp) || 100;
+}
+function raidScaled(amount) { return Math.round(amount * RAID_S / 3); }
+// Raid telegraph channel (overlap audit H2): raid warnings ride a dedicated
+// banner (inline-styled here, visible in survival regardless of the #toast
+// CSS) with toast() kept as secondary. Sits below the survival #toast slot
+// (index.html body.survival-mode #toast top:172px) so the stack reads
+// objective → toast → banner without overlap.
+const raidBannerEl = document.createElement('div');
+raidBannerEl.id = 'raid-banner';
+raidBannerEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);' +
+  'top:calc(210px + env(safe-area-inset-top,0px));width:min(92vw,560px);box-sizing:border-box;' +
+  'padding:9px 14px;text-align:center;font:800 14px/1.35 system-ui,sans-serif;color:#ffe9d6;' +
+  'background:rgba(60,12,8,.92);border:1px solid #e08a5a;border-radius:10px;' +
+  'z-index:30;display:none;pointer-events:none;';
+document.body.appendChild(raidBannerEl);
+let raidBannerTimer = null;
+function raidSay(text, seconds) {
+  const secs = Math.max(0.3, Number(seconds) || 2);
+  raidBannerEl.textContent = text;
+  raidBannerEl.style.display = 'block';
+  if (raidBannerTimer) clearTimeout(raidBannerTimer);
+  raidBannerTimer = setTimeout(() => { raidBannerEl.style.display = 'none'; }, secs * 1000);
+  toast(text, secs);
+}
+function hideRaidBanner() {
+  raidBannerEl.style.display = 'none';
+  if (raidBannerTimer) { clearTimeout(raidBannerTimer); raidBannerTimer = null; }
+}
+function applyBaseDamage(entries) {
+  if (!base || !base.isLoaded()) return { ok: false, applied: [] };
+  const byIndex = new Map();
+  for (const e of entries || []) {
+    const idx = e && Math.round(Number(e.index));
+    const amt = e && Number(e.amount);
+    if (!Number.isFinite(idx) || !Number.isFinite(amt) || amt <= 0) continue;
+    byIndex.set(idx, (byIndex.get(idx) || 0) + amt);
+  }
+  if (!byIndex.size) return { ok: true, applied: [] };
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  const selBefore = base.getSelected();
+  const data = base.serialize();
+  const applied = [];
+  for (const [idx, amt] of byIndex) {
+    const piece = data.pieces[idx];
+    if (!piece) continue;
+    const maxHp = maxHpOf(piece.type);
+    const before = Number.isFinite(piece.hp) ? piece.hp : maxHp;
+    const after = Math.max(0, Math.min(maxHp, before - amt));
+    piece.hp = after;
+    applied.push({ index: idx, type: piece.type, label: recLabel(piece.type), amount: Math.round(before - after), hp: after, maxHp, destroyed: after <= 0 });
+  }
+  if (!applied.length) return { ok: true, applied: [] };
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    raidSay('Damage not saved — reverted', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return { ok: false, applied: [] };
+  }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    raidSay('Damage not saved — reverted', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return { ok: false, applied: [] };
+  }
+  rebuildBaseColliders();
+  if (selBefore) {
+    const fp = base.footprint(selBefore.type, selBefore.cell, selBefore.rot);
+    if (fp) base.selectAt(fp.cx, fp.cy);
+  }
+  refreshPalette();
+  return { ok: true, applied };
+}
+// Shell-side applyDamage contract (spec §2.6 shape, round-trip mechanism):
+// future raider actors call this per hit; the raid resolver batches via
+// applyBaseDamage. hp clamps to 0..maxHp; destroyed pieces stay destroyed.
+function applyDamage(index, amount) {
+  const r = applyBaseDamage([{ index, amount }]);
+  const a = r.applied && r.applied[0];
+  if (!r.ok || !a) return { ok: false, index, type: null, hp: null, destroyed: false };
+  return { ok: true, index: a.index, type: a.type, hp: a.hp, maxHp: a.maxHp, destroyed: a.destroyed, amount: a.amount };
+}
+// Spec §2.2.4: steal 2 units from the largest wallet stock, capped at what
+// is held (never below 0). D6: the deduction only sticks if the wallet save
+// verifies, same as a charge.
+function stealFromWallet() {
+  let best = 'wood';
+  for (const k of ['wood', 'cloth', 'metal']) {
+    if ((inventory[k] || 0) > (inventory[best] || 0)) best = k;
+  }
+  const amt = Math.min(2, Math.max(0, inventory[best] | 0));
+  if (!amt) return { res: best, amount: 0 };
+  inventory[best] -= amt;
+  if (!saveInventory()) {
+    inventory[best] += amt;
+    return { res: best, amount: 0, notSaved: true };
+  }
+  refreshPalette();
+  return { res: best, amount: amt };
+}
+// Allocation (spec §2.2-2.3, S=3): a closed intact gate absorbs 45 and the
+// first intact fence chips 10, nothing interior, no steal. Otherwise the
+// first intact fence takes the 30 breach share (overflow past 0 spills to
+// the stash) and interior pieces take their shares scaled by defense:
+// each intact gate/fence cuts interior damage 25%, floored at 0 (§2.2.5).
+function resolveRaidNight(reason) {
+  if (!base || !base.isLoaded()) return { ok: false, damaged: [], stolen: null, lines: [] };
+  const pieces = base.listPieces();
+  const intact = p => p.hp > 0;
+  const firstOf = type => pieces.find(p => p.type === type && intact(p)) || null;
+  const closedGate = pieces.find(p => p.type === 'gate' && intact(p) && !isGateOpen(p)) || null;
+  const entries = [];
+  const add = (p, amt) => { if (p && amt > 0) entries.push({ index: p.index, amount: amt }); };
+  let stealEligible = false;
+  if (closedGate) {
+    add(closedGate, raidScaled(RAID_DMG.gate));
+    add(firstOf('fence'), raidScaled(RAID_DMG.fenceChip));
+  } else {
+    const fence = firstOf('fence');
+    let spill = 0;
+    if (fence) {
+      const amt = raidScaled(RAID_DMG.fence);
+      add(fence, amt);
+      if (fence.hp - amt <= 0) spill = amt - fence.hp;
+    }
+    const intactPerim = pieces.filter(p => (p.type === 'gate' || p.type === 'fence') && intact(p)).length;
+    const factor = Math.max(0, 1 - 0.25 * intactPerim);
+    const stash = firstOf('stash');
+    if (stash && spill > 0) add(stash, spill);
+    const interior = (type, amt) => add(firstOf(type), Math.round(amt * factor));
+    interior('stash', RAID_DMG.stash);
+    interior('workbench', RAID_DMG.workbench);
+    interior('water_collector', RAID_DMG.water_collector);
+    interior('campfire', RAID_DMG.campfire);
+    interior('garden_plot', RAID_DMG.garden_plot);
+    interior('bedroll', RAID_DMG.bedroll);
+    stealEligible = !!stash;
+  }
+  const res = applyBaseDamage(entries);
+  if (!res.ok) return { ok: false, damaged: [], stolen: null, lines: [] };
+  const stolen = stealEligible ? stealFromWallet() : null;
+  const lines = [];
+  if (!res.applied.length && !stolen) lines.push('Night raid: no base pieces hit.');
+  for (const d of res.applied) {
+    const costStr = Object.entries(repairCostOf(d.type)).map(([k, v]) => v + ' ' + k).join(' ');
+    lines.push(d.label + ' -' + d.amount + ' hp (' + d.hp + '/' + d.maxHp + ')' + (d.destroyed ? ' DESTROYED' : '') + (costStr ? ' · repair ' + costStr : ''));
+  }
+  if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
+  const report = { ok: true, reason: reason || 'raid', day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
+  lastRaidReport = report;
+  archiveActiveSite();
+  const msg = 'Night raid! ' + lines.join(' ');
+  raidSay(msg, state.survival ? 6 : 3.5);
+  return report;
+}
+// Golden/Dusk telegraphs (spec §2.4) at day-progress crossings, raid nights
+// only. The objective hold is re-asserted by updateSurvivalHud until dawn.
+function raidTelegraphTick(progress) {
+  if (!state.survival || !survival || !isRaidNight() || raidAutoResolved) return;
+  if (!raidGoldenWarned && progress >= 0.5) {
+    raidGoldenWarned = true;
+    const text = 'Tonight: 3 raiders, strength 90. Repair or run.';
+    raidSay(text, 4.5);
+    raidObjectiveHold = text;
+    survival.hud.setObjective(text);
+  }
+  if (!raidDuskWarned && progress >= 0.75) {
+    raidDuskWarned = true;
+    const perim = base ? base.listPieces().filter(p => p.type === 'gate' || p.type === 'fence') : [];
+    const damaged = perim.filter(p => p.hp < maxHpOf(p.type));
+    const gate = perim.find(p => p.type === 'gate');
+    let text;
+    if (damaged.length) {
+      text = 'Night falls soon — ' + damaged.map(p => recLabel(p.type) + ' hp ' + p.hp + '/' + maxHpOf(p.type)).join(' · ') + '. Repair now.';
+    } else if (gate) {
+      text = 'Night falls soon — gate ' + (isGateOpen(gate) ? 'open' : 'closed') + '? Repair or run.';
+    } else {
+      text = 'Night falls soon — no gate. Repair or run.';
+    }
+    raidSay(text, 4.5);
+    raidObjectiveHold = text;
+    survival.hud.setObjective(text);
+  }
 }
 // Claim/switch flow (§2): archive the active layout first (so a switch can
 // never lose it), then — for another site — require the player to be
@@ -4514,10 +4745,20 @@ pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
 }
 
 function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+function playerInActiveSite() {
+  const site = base && baseReady ? base.getSite() : null;
+  return !!(site && site.polygon_m && pointInPoly(player.x, player.y, site.polygon_m));
+}
+// Phase E1 (§2.4): survival build is site-scoped, not banned outright —
+// inside the active site polygon the repair/build window opens; outside it
+// (and in every timed run) building stays refused. Free skate unchanged.
+function survivalBuildHere() { return !!(state.survival && playerInActiveSite()); }
 function enterBuildMode() {
   if (buildMode) return;
   if (state.mode === 'paused') resumeGame();
-  if (state.mode !== 'play' || state.timed || state.survival) { toast('Building is free-skate only', 1.7); return; }
+  if (state.mode !== 'play' || (state.timed && !survivalBuildHere())) {
+    toast(state.survival ? 'Build in survival only at your site' : 'Building is free-skate only', 1.7); return;
+  }
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
   if (photoMode) setPhotoMode(false);
   buildMode = true;
@@ -4545,12 +4786,13 @@ buildBtn.addEventListener('click', () => toggleBuildMode());
 let lastBuildBtnVis = null;
 let lastPauseBuildVis = null;
 function refreshBuildBtn() {
-  const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode;
+  const show = state.mode === 'play' && !photoMode && (!state.timed || survivalBuildHere());
   // Phase D coherence (§1: timed runs keep the button hidden): the pause
   // menu's Build entry follows the same gate, tracked separately because
   // `show` is also false at the title screen where a timed/survival start
-  // would otherwise leave the pause button stale-visible.
-  const pbShow = !state.timed && !state.survival;
+  // would otherwise leave the pause button stale-visible. Phase E1: a
+  // survival run inside the active site counts as buildable here too.
+  const pbShow = !state.timed || survivalBuildHere();
   if (pbShow !== lastPauseBuildVis) {
     lastPauseBuildVis = pbShow;
     if (pauseBuildBtn) pauseBuildBtn.style.display = pbShow ? '' : 'none';
@@ -4613,6 +4855,19 @@ function initBase() {
   window.__rsw.lastSaveOk = () => lastSaveOk;
   window.__rsw.repairSelectedPiece = repairSelectedPiece;
   window.__rsw.repairCostOf = repairCostOf;
+  window.__rsw.applyDamage = applyDamage;
+  window.__rsw.resolveRaidNight = resolveRaidNight;
+  window.__rsw.runRaidNow = () => { const r = resolveRaidNight('probe'); if (r && r.ok) raidAutoResolved = true; return r; };
+  window.__rsw.isRaidNight = isRaidNight;
+  window.__rsw.lastRaidReport = () => lastRaidReport;
+  window.__rsw.raidBanner = () => raidBannerEl;
+  if (typeof window.__rsw.survivalDay !== 'number') window.__rsw.survivalDay = 1;
+  if (typeof window.__rsw.forceRaidNight !== 'boolean') window.__rsw.forceRaidNight = false;
+  window.__rsw.setSurvivalDay = n => {
+    window.__rsw.survivalDay = Math.max(1, Math.round(Number(n)) || 1);
+    survivalDay = window.__rsw.survivalDay;
+    return survivalDay;
+  };
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
@@ -4899,7 +5154,7 @@ function updateSurvivalHud() {
                  hunger: state.hunger, thirst: state.thirst });
   hud.setHaul(survival.loot.inventory());
   const step = survival.objectives.current();
-  hud.setObjective(step ? step.text : 'Day 1 complete — hold Town Hall');
+  hud.setObjective(raidObjectiveHold || (step ? step.text : 'Day 1 complete — hold Town Hall'));
 }
 
 function tickUi(dt) {
@@ -5211,9 +5466,18 @@ function startSurvivalMode() {
   survival.objectives.reset();
   survival.night.setProgress(0);
   survival.night.update(0, player.x, player.y);
+  // Dawn: consume the day advanced by finishSurvival (probe-set values
+  // survive via raidDayNow); raid telegraph state resets for the new day.
+  survivalDay = raidDayNow();
+  if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  hideRaidBanner();
+  raidAutoResolved = false;
+  raidGoldenWarned = false;
+  raidDuskWarned = false;
+  raidObjectiveHold = '';
   const hud = survival.hud;
   hud.show();
-  hud.setDay(1);
+  hud.setDay(survivalDay);
   hud.setClock(SURVIVAL_SECONDS);
   hud.setPhase('Dawn');
   hud.setNeeds({ health: state.health, stamina: state.stamina,
@@ -5222,15 +5486,23 @@ function startSurvivalMode() {
   const first = survival.objectives.current();
   hud.setObjective(first ? first.text : '');
   hud.prompt(null);
-  hud.intro({
-    title: 'DAY 1 · THE QUIET',
-    lines: ['Rogersville town limit, west of town.',
-            'Ride in. Search the way. Reach the strip before dark.'],
-    seconds: 5,
-  });
+  // Phase E1 (§2.4): last night's raid report is the dawn intro; cleared once shown.
+  const raidReport = lastRaidReport;
+  lastRaidReport = null;
+  if (raidReport && raidReport.lines && raidReport.lines.length) {
+    hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: raidReport.lines, seconds: 6 });
+  } else {
+    hud.intro({
+      title: 'DAY ' + survivalDay + ' · THE QUIET',
+      lines: ['Rogersville town limit, west of town.',
+              'Ride in. Search the way. Reach the strip before dark.'],
+      seconds: 5,
+    });
+  }
 }
 
 function stopSurvivalMode() {
+  hideRaidBanner();
   if (survival) {
     survival.hud.hide();
     survival.loot.group.visible = false;
@@ -5255,11 +5527,22 @@ function pauseGame() {
 function resumeGame() {
   if (state.mode !== 'paused') return;
   initAudio();
+  // Bug-sweep F3: exiting compare entered from title/over returns there
+  // (screen re-opened) instead of stealth-starting a play run.
+  const cmpOrigin = compare.active ? compare.origin : null;
   leaveCompare();
   // A survival clock is wall time, so add the paused span back to its start.
   if (state.survival && state.pauseStartedAt) {
     state.runStartedAt += performance.now() - state.pauseStartedAt;
     state.pauseStartedAt = 0;
+  }
+  if (cmpOrigin === 'title' || cmpOrigin === 'over') {
+    state.mode = cmpOrigin;
+    pauseScreen.classList.remove('open');
+    pauseBtn.hidden = true;
+    if (cmpOrigin === 'title') titleScreen.classList.add('open');
+    else overScreen.classList.add('open');
+    return;
   }
   state.mode = 'play';
   pauseScreen.classList.remove('open');
@@ -5319,6 +5602,14 @@ function finishRun() {
 
 // Day 1 result: the haul and the objectives, not the trick score.
 function finishSurvival() {
+  // Dawn increment (Phase E spec §3.1, overlap audit H4): timer-end and
+  // death both land here, so the day advances exactly once per finished
+  // day and is consumed at the next dawn (startSurvivalMode). Quit-to-
+  // title never reaches here, so a quit day replays. E3 seam: persist
+  // rsw.survival.v1 {day} at this same site (E2 V5).
+  survivalDay = raidDayNow() + 1;
+  if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  hideRaidBanner();
   if (survival) survival.hud.hide();
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
@@ -5376,6 +5667,11 @@ function update(dt, clockDt) {
     }
     if (state.time <= 0) {
       state.time = 0;
+      // Phase E1: nightfall (p=1 / timer 0) resolves the abstract raid once.
+      if (state.survival && isRaidNight() && !raidAutoResolved) {
+        raidAutoResolved = true;
+        resolveRaidNight('nightfall');
+      }
       finishRun();
       return;
     }
@@ -5629,6 +5925,7 @@ function update(dt, clockDt) {
     survival.objectives.update(dt, player);
     const day01 = Math.max(0, Math.min(1, 1 - state.time / SURVIVAL_SECONDS));
     survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+    raidTelegraphTick(day01);
     survival.night.update(dt, player.x, player.y);
   }
 
@@ -5990,10 +6287,15 @@ fetch('town.json')
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
+    // Capture town meshes BEFORE survival/base init (bug-sweep F1): their
+    // groups are JS-built gameplay objects, not town geometry, and must
+    // never enter the Blender-load hide set (game.js hide loop). Name
+    // exclusions are belt-and-braces if init order ever changes again.
+    townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
+      && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
+      && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance');
     initSurvival();
     initBase();
-    townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
-      && (!survival || o !== survival.entrance.group));
     window.__rsw.townMeshes = townMeshes;
     if (rects) mergeBlenderCollision(rects);
     placePlayer();
