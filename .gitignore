@@ -31,3 +31,6 @@ data/raw/_search/
 *.blend.bak-*
 *.blend1
 
+
+rogersville_skate_world_chunked*.glb
+rogersville_skate_world_merged*.glb

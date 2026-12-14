@@ -84,7 +84,7 @@
 
 <header>
   <h1>Rogersville Skate World <span class="sub">— Storyboard</span></h1>
-  <span class="meta">Updated 2026-12-14 09:56 CT · HEAD <code>3982435</code> ·
+  <span class="meta">Updated 2026-12-14 10:24 CT · HEAD <code>45df750</code> ·
     <a href="./">Play the game</a> · cap: <b>3 agents max</b> · boss integrates &amp; ships</span>
 </header>
 
@@ -190,29 +190,29 @@
 <p class="hint">Three worker lanes + boss. When a lane's job is perfected it rotates to the next item — it never idles while work remains.</p>
 <div class="lanes">
 
-  <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 6</div>
+  <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 8</div>
     <h3>Make buildings look like the real ones</h3>
     <ul>
-      <li>Downtown frontage: pull the building masses to the sidewalk line (skin failed boss re-score, now 4/10)</li>
-      <li>Crepe blossom over the full lobe surface, road-facing side proven</li>
+      <li>Downtown signs: real generated sign textures on the boards, readable names at street distance</li>
+      <li>Glazing variation so bays don't read as one flat band</li>
       <li>Files: <code>blender_scene.py</code> only · proves by render, boss scores</li>
     </ul>
     <div class="bar">Roof <span class="track"><span class="fill" style="width:80%"></span></span><span class="val">8</span></div>
     <div class="bar">Church <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Driveway <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Crepe <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
-    <div class="bar">Frontage <span class="track"><span class="fill" style="width:40%"></span></span><span class="val">4</span></div>
-    <div class="next">Slice 6: pull building masses to the sidewalk line (skin approach failed its proves). Rebuild ships after.</div>
+    <div class="bar">Frontage <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
+    <div class="next">Slice 8: readable sign textures + glazing variation. Rebuild #1 held on collision-rect fix.</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Core-loop · gameplay</div>
-    <h3>Downtown spawn check</h3>
+    <h3>Between assignments</h3>
     <ul>
-      <li>Verify spawn actually lands by the storefronts (reviewer measured ~500 m south of Town Hall)</li>
-      <li>Fix spawn selection if the measurement confirms it</li>
+      <li>Spawn FIXED: now 23.5 m from Town Hall facing the Wheeler storefronts (was 490 m out)</li>
+      <li>Next in queue for this lane: Golden-hour lighting balance</li>
       <li>Files: <code>web/game.js</code> only</li>
     </ul>
-    <div class="next">Just landed: real-time clock (12s = 11.55s), compare restores pose + C key, flat 180 now truly landable (224°).</div>
+    <div class="next">Just landed: real-time clock, compare restore + C key, honest 224° flat 180s, reverse-on-brake, phone UI.</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Dressing data</div>
