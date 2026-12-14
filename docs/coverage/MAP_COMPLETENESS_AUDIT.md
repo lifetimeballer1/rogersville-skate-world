@@ -194,3 +194,119 @@ builder regression. F6 plaza-pad rects remain in the small tail.
 5. Bridge-name artifact (1540085624) — geometry exists; rename
    blocked by exact-name consumers outside builder scope.
 6. Pano-guarded downtown holes (3–4 records) — owner call (F3).
+
+## Rebuild #4 re-audit (2026-12-14, measurement only)
+
+Evidence: `scripts/audit_map_completeness.py` run **twice** against the
+rebuild-#4 plain GLB (`rogersville_skate_world.glb`, 268,801,388 bytes,
+mtime 14:39; build log traceback-free, mtime/size stable across checks
+60s apart). Both runs byte-identical JSON outputs (552,646 bytes,
+SHA256 `62D7557F43E1D178134B8733BB17D9864F369814402C33BBCA8C5CB0F6611069`,
+deterministic): 42,985 components, 152,020 road tris. Input change vs
+#3: `data/world/buildings.json` widened 1,594 -> **2,427 records**
+(mtime 13:56, +833, all inside-extent by centroid; boss committed);
+`roads.json` denominators unchanged (510 records, 493 audited).
+Inside/outside split = footprint centroid in TERRAIN_RECT
+(-712..6100, -3512..4500); method validated by reproducing #3 exactly
+(inside 1442/1451, outside 1/143). Caveat now material to ghosts:
+`web/blender_buildings.json` is still the #3 extraction (2,439 rects,
+mtime 13:22) — it predates the #4 GLB, so the ghost number below
+measures #3 rects vs the widened footprint file, **not** #4 collision
+geometry (see Ghosts).
+
+| measure | rebuild #3 | rebuild #4 |
+|---|---|---|
+| Buildings covered (centroid ≤2m) | 1,443/1,594 = 90.5% | **2,272/2,427 = 93.6%** |
+| — inside terrain extent | 1,442/1,451 = 99.4% | **2,271/2,284 = 99.4%** |
+| — outside extent | 1/143 | 1/143 (same record, 0.8m past north edge) |
+| Corridor roads covered | 244/271 = 90.0% | **244/271 = 90.0%** (unchanged) |
+| All roads covered | 301/493 = 61.1% | 301/493 = 61.1% (backdrop 57/222 = 25.7%, unchanged) |
+| Ghost rects (>10m from any footprint) | 892/2,439 = 36.6% | **66/2,439 = 2.7%** (footprint widening only — see below) |
+
+### Buildings — overall % rise is composition, not new coverage
+
+Per-id partition vs the #3 audit: 0 records removed, +833 added
+(829 covered = 99.5%). Of the 1,594 common ids, **zero changed
+covered status** (1,443 still covered, 151 still missing, 0 gains,
+0 regressions) — so the entire +829 covered is the widened footprint
+set landing on existing GLB geometry, and the overall 90.5% -> 93.6%
+move is denominator composition (the 142 outside-extent misses are
+now a smaller share), not geometry improvement on the old set.
+Inside-extent rate is flat at 99.4% (99.38% -> 99.43%). Covered
+status of the old 9 inside misses is unchanged; inside misses are
+now 13 = those 9 + 4 added-footprint misses. Mean sampled area
+coverage 0.600 overall (0.641 covered-only). By kind, widening adds
+barn/garage/house/static_caravan (all covered) and +809 `yes`
+(805 covered); church 3/7, garages 14/16, industrial 0/1 unchanged.
+
+Worst remaining inside-extent misses (d = centroid distance, frac =
+sampled area coverage; "carry" = #3 cause, re-measured distance):
+
+| id | kind | centroid | d | frac | note |
+|---|---|---|---|---|---|
+| 646103358 | yes | (316,−2891) | 999.0 | 0.0 | NEW (widening) — no component near centroid, genuine hole |
+| 642670833 | church | (3169,−2864) | 28.1 | 0.082 | carry: AF-034 nave by design |
+| 652389085 | yes | (708,4302) | 26.9 | 0.0 | NEW (widening) |
+| 642669182 | yes | (2221,−3046) | 22.4 | 0.0 | carry: pulled Tier2 mass (F0) |
+| 727843895 | yes | (2240,−3039) | 17.4 | 0.137 | carry: pano-guarded |
+| 642669185 | garages | (2254,−3031) | 14.1 | 0.019 | carry: pano-guarded |
+| 649229155 | yes | (4867,62) | 13.7 | 0.0 | NEW (widening) |
+| 646104110 | yes | (1867,−2569) | 13.6 | 0.126 | carry: rescale (F4) |
+| 642669184 | garages | (2254,−3047) | 10.1 | 0.0 | carry: pano-guarded |
+| 642669189 | yes | (2326,−3062) | 9.1 | 0.220 | carry: pulled Tier2 mass (F0) |
+| 647456491 | yes | (2663,−2162) | 6.3 | 0.003 | carry: rescale (F4) |
+| 650379584 | yes | (5017,1649) | 5.1 | 0.498 | NEW (widening) — near miss, half footprint covered |
+| 647450262 | yes | (1047,−1767) | 4.8 | 0.086 | carry: rescale (F4) |
+
+### Corridor roads — identical to #3
+
+244/271 = 90.0%; per-id gained/lost vs #3 = 0/0, road tris identical
+at 152,020. The same 27 misses: 26 have at least one audit sample
+outside TERRAIN_RECT (west Co92/53/51 arms, far-north Co86/550/533
+and Alabama 207, south Co165/77 and service ways below y=-3512) —
+unmodelled by design; plus the bridge naming artifact 1540085624
+(max_d=12.9 vs tol 6.1, samples inside at ~(1470,1670), deck in
+`Bridges_Network`).
+
+### Ghosts — 892 -> 66 is footprint-file widening, separated out
+
+The rect set is **identical** to the #3 audit input (same file,
+2,439 rects, mtime 13:22, not re-extracted from the #4 GLB), so the
+geometry contribution to the ghost change is zero by construction:
+826 of #3's 892 ghosts are now within 10m of a widened footprint,
+and all 66 remaining ghosts were already ghosts in #3. That closes
+the #3 triage data-lane item ("include Tier2 masses in
+buildings.json") for those 826 rects. Remaining: nearest=None
+64/66 (finite 2 at 10.3m/10.5m, marginal). Area buckets: >=500m²: 2,
+100-500m²: 2, 10-100m²: 62; total ghost area 39,502 -> 4,516 m².
+Worst remaining is unchanged from #3: the 1,435.6 + 1,434.6 m² pair
+at (5728..5799, 3575..3629) — still no footprint within the ±10m
+search even after widening (2,870m² = 64% of remaining ghost area);
+then the 242.9m² pair at (1101..1119, -1101..-1075), a 59.5m² pair
+at (54..66, -1825..-1815), and a ~20m² tail clustered at the east
+edge (x≈5558..6090). **Honest read:** do not quote 2.7% as the #4
+collision-ghost rate — #4-geometry ghosts are unmeasured until
+rects are re-extracted from the #4 GLB; 2.7% is "#3 rects explained
+by the widened (2,427-record) footprint file".
+
+### Slice-19 materialization: YES, exact
+
+From GLB mesh stats (this audit's GLB header/primitive counts):
+`Trees_gothic_oak` = **342,916 tris = 662×518** (the expected
+post-cap-raise count; #3 measured 540×518 = 279,720) and
+`Trees_dead_tree` = **385,860 tris = 327×1180** (#3: 270×1180 =
+318,600). Slice-19 placements landed in full: +122 oak / +57 dead =
++179 trees, +130,196 tris, GLB +9,091,152 bytes vs #3.
+`Tier2_canopy_patch` is still 1 patch (24 tris), unchanged.
+
+### What remains (audit notes only)
+
+1. New inside-extent hole 646103358 (316,−2891, d=999) plus 3 smaller
+   added-footprint misses — triage whether geometry or footprint.
+2. Re-extract `web/blender_buildings.json` from the #4 GLB before
+   quoting any #4 ghost rate.
+3. NE ghost pair (5760,3600), 1,435m²×2, still footprint-less after
+   widening.
+4. Unchanged residuals: 142 outside-extent records, 26
+   outside-terrain corridor road misses + bridge-name artifact,
+   AF-034/pano/F0/F4 inside-extent 9.
