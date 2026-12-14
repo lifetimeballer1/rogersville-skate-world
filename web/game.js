@@ -3993,8 +3993,22 @@ document.body.appendChild(saveBtn);
 let base = null, baseReady = false, buildMode = false;
 const INV_KEY = 'rsw.inventory.v1';
 let inventory = { version: 1, wood: 10, cloth: 6, metal: 2 }; // starting kit (D4)
+// Phase D tail (§5): autosave indicator state. Only verified outcomes are
+// reported: wrappers set it from the same D6 storage-failure delta that
+// gates charging (plus the wallet save result), never optimistically — a
+// failed save must read "Not saved", and the failure toast already fired.
+let lastSaveOk = null; // null = no verified save outcome yet this session
+let saveLineEl = null;
+function noteSaveOutcome(ok) {
+  lastSaveOk = !!ok;
+  if (saveLineEl) {
+    saveLineEl.textContent = ok ? 'Saved ✓' : '✗ Not saved — storage unavailable';
+    saveLineEl.style.color = ok ? '#9db8a4' : '#e08a7a';
+  }
+}
 function saveInventory() {
-  try { localStorage.setItem(INV_KEY, JSON.stringify(inventory)); } catch (e) { /* wallet stays in memory */ }
+  try { localStorage.setItem(INV_KEY, JSON.stringify(inventory)); return true; }
+  catch (e) { noteSaveOutcome(false); return false; } // wallet stays in memory
 }
 function loadInventory() {
   try {
@@ -4052,31 +4066,39 @@ function missingCost(cost) {
 }
 function basePlaceAt(x, y) {
   const type = base.getGhostType();
-  if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); return { ok: false }; }
+  if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); sound('build-error'); return { ok: false }; }
   const fails0 = baseStorageFailures;
   let r;
-  try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); return { ok: false }; }
+  try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); sound('build-error'); return { ok: false }; }
+  if (r && !r.ok) sound('build-error'); // invalid placement refusal (module toast explains)
   if (r && r.ok) rebuildBaseColliders();
   if (r && r.ok && type) {
     if (baseStorageFailures > fails0) {
       toast('Placement not saved — not charged', 2.5);
+      sound('build-error');
+      noteSaveOutcome(false);
       refreshPalette();
     } else {
       for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
-      saveInventory();
+      noteSaveOutcome(saveInventory());
+      sound('build-place');
       refreshPalette();
     }
   }
   return r;
 }
 function baseRefundRemoved(r, saveFailed) {
+  if (r && !r.ok) sound('build-error');
   if (r && r.ok) rebuildBaseColliders();
   if (r && r.ok && r.removed) {
     if (saveFailed) {
       toast('Removal not saved — no refund', 2.5);
+      sound('build-error');
+      noteSaveOutcome(false);
     } else {
       for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
-      saveInventory();
+      noteSaveOutcome(saveInventory());
+      sound('build-remove');
     }
     refreshPalette();
   }
@@ -4114,7 +4136,8 @@ let gateOpenBySite = {};
 let baseSitesList = []; // shell-side copy of data/game/base_sites.json sites[]
 function gateKeyOf(p) { return p.type + '|' + p.cell[0] + ',' + p.cell[1] + '|' + (p.rot ? 1 : 0); }
 function saveGateState() {
-  try { localStorage.setItem(BASE_GATES_KEY, JSON.stringify(gateOpenBySite)); } catch (e) { /* in-memory only */ }
+  try { localStorage.setItem(BASE_GATES_KEY, JSON.stringify(gateOpenBySite)); return true; }
+  catch (e) { return false; } // in-memory only
 }
 function loadGateState() {
   try {
@@ -4223,7 +4246,8 @@ function setGateOpen(piece, open) {
   if (!gateOpenBySite[site.id]) gateOpenBySite[site.id] = {};
   if (open) gateOpenBySite[site.id][gateKeyOf(piece)] = true;
   else delete gateOpenBySite[site.id][gateKeyOf(piece)];
-  saveGateState();
+  if (!saveGateState()) noteSaveOutcome(false); // failure-only: success here does not verify the layout save
+  sound('build-gate');
   rebuildBaseColliders();
   refreshPalette();
   toast('Gate ' + (open ? 'open' : 'closed'), 1.7);
@@ -4231,18 +4255,19 @@ function setGateOpen(piece, open) {
 }
 function toggleSelectedGate() {
   const sel = base && base.getSelected();
-  if (!sel || sel.type !== 'gate') { toast('Select a gate first', 1.7); return false; }
+  if (!sel || sel.type !== 'gate') { toast('Select a gate first', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
 }
 function toggleGateAt(x, y) {
   if (!base) return false;
   const sel = base.selectAt(x, y);
-  if (!sel || sel.type !== 'gate') { toast('No gate there', 1.7); return false; }
+  if (!sel || sel.type !== 'gate') { toast('No gate there', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
 }
 function baseRotateSelected() {
+  const fails0 = baseStorageFailures;
   const r = base.rotateSelected();
-  if (r && r.ok) rebuildBaseColliders();
+  if (r && r.ok) { noteSaveOutcome(baseStorageFailures <= fails0); rebuildBaseColliders(); }
   return r;
 }
 // Phase D (§5): piece `hp` is stored but never damaged by the module and the
@@ -4261,27 +4286,30 @@ function repairCostOf(type) {
 function repairSelectedPiece() {
   if (!base) return false;
   const sel = base.getSelected();
-  if (!sel) { toast('Select a piece to repair', 1.7); return false; }
+  if (!sel) { toast('Select a piece to repair', 1.7); sound('build-error'); return false; }
   const rec = base.listTypes().find(r => r.type === sel.type);
   const maxHp = (rec && rec.hp) || 100;
-  if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); return false; }
+  if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); sound('build-error'); return false; }
   const cost = repairCostOf(sel.type);
-  if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); return false; }
+  if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); sound('build-error'); return false; }
   const fails0 = baseStorageFailures;
   const snapshot = base.serialize();
   const data = base.serialize();
   data.pieces[sel.index].hp = maxHp;
   const lr = base.load(data);
-  if (!lr || lr.ok === false) { toast('Repair failed', 2); return false; }
+  if (!lr || lr.ok === false) { toast('Repair failed', 2); sound('build-error'); return false; }
   if (baseStorageFailures > fails0 || !base.save()) {
     base.load(snapshot);
     rebuildBaseColliders();
     refreshPalette();
     toast('Repair not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
     return false;
   }
   for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
-  saveInventory();
+  noteSaveOutcome(saveInventory());
+  sound('build-repair');
   const fp = base.footprint(sel.type, sel.cell, sel.rot);
   if (fp) base.selectAt(fp.cx, fp.cy); // load() cleared the selection
   rebuildBaseColliders();
@@ -4365,6 +4393,12 @@ paletteEl.style.cssText = 'position:fixed;left:calc(10px + env(safe-area-inset-l
 document.body.appendChild(paletteEl);
 const invLine = document.createElement('div');
 invLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+// Phase D tail (§5): autosave state line. Fixed min-height so Saved/Not-saved
+// flips never shift the palette layout; text written only by noteSaveOutcome.
+saveLineEl = document.createElement('div');
+saveLineEl.id = 'build-save-state';
+saveLineEl.textContent = 'Base autosaves automatically';
+saveLineEl.style.cssText = 'min-height:16px;font-size:11.5px;margin:0 2px 6px;color:#8a97a3;';
 const siteLine = document.createElement('div');
 siteLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
 const siteSwitchBtn = document.createElement('button');
@@ -4374,6 +4408,13 @@ siteSwitchBtn.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;bord
   'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
 siteSwitchBtn.addEventListener('click', () => cycleSite());
 const palBtns = new Map();
+// Phase D tail (§5): geometric-shape icons per piece type (unicode shapes
+// only — no emoji, no image assets). Label text stays alongside, so a
+// missing glyph degrades to text-only, never to a wrong affordance.
+const PALETTE_ICONS = {
+  campfire: '▲', bedroll: '▬', stash: '■', fence: '▮',
+  gate: '▯', workbench: '▭', water_collector: '●', garden_plot: '▦',
+};
 let gateBtnEl = null;
 let repairBtnEl = null;
 let palBuilt = false;
@@ -4383,6 +4424,7 @@ function buildPalette() {
   paletteEl.appendChild(siteLine);
   paletteEl.appendChild(siteSwitchBtn);
   paletteEl.appendChild(invLine);
+  paletteEl.appendChild(saveLineEl);
   // Repair sits above the grid: the palette scrolls at 48vh on phones, and
   // a below-fold repair action would read as missing (Phase D probe).
   repairBtnEl = document.createElement('button');
@@ -4401,9 +4443,14 @@ function buildPalette() {
     bt.style.cssText = 'min-height:44px;padding:6px;border-radius:8px;' +
       'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:12.5px;';
     const costStr = Object.entries(rec.cost || {}).map(([k, v]) => v + ' ' + k).join(' ');
-    bt.textContent = rec.label + ' · ' + costStr;
+    const icon = document.createElement('span');
+    icon.textContent = PALETTE_ICONS[rec.type] || '■';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.cssText = 'display:inline-block;min-width:1.3em;margin-right:4px;text-align:center;';
+    bt.appendChild(icon);
+    bt.appendChild(document.createTextNode(rec.label + ' · ' + costStr));
     bt.addEventListener('click', () => {
-      if (!canAfford(rec.cost)) { toast(rec.label + ' needs ' + missingCost(rec.cost), 2); return; }
+      if (!canAfford(rec.cost)) { toast(rec.label + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return; }
       base.setGhostType(rec.type);
       refreshPalette();
     });
@@ -4563,6 +4610,7 @@ function initBase() {
   window.__rsw.basePlaceAt = basePlaceAt;
   window.__rsw.baseRemoveSelected = baseRemoveSelected;
   window.__rsw.baseRotateSelected = baseRotateSelected;
+  window.__rsw.lastSaveOk = () => lastSaveOk;
   window.__rsw.repairSelectedPiece = repairSelectedPiece;
   window.__rsw.repairCostOf = repairCostOf;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
@@ -5015,7 +5063,15 @@ function rollSound(dt) {
   }
 }
 
+// Phase D tail (§5): build-mode feedback kinds, logged for headless probes
+// (hook invocation is recorded even when no audio device is available).
+const buildSoundLog = [];
 function sound(kind, opt) {
+  if (kind.startsWith('build-')) {
+    buildSoundLog.push(kind);
+    if (buildSoundLog.length > 50) buildSoundLog.shift();
+    window.__rsw.buildSoundLog = buildSoundLog;
+  }
   if (!audio) return;
   try {
     const ctx = audio.ctx;
@@ -5036,7 +5092,15 @@ function sound(kind, opt) {
       thump(at, 0.3, 0.26, 95, 38);
     } else if (kind === 'grind') {
       noiseBurst(at, 0.18, 0.06, 'bandpass', 2400, 2);
+    } else if (kind === 'build-place') {
+      noiseBurst(at, 0.08, 0.14, 'bandpass', 700, 1);
+      thump(at, 0.1, 0.14, 160, 70);
+    } else if (kind === 'build-remove') {
+      noiseBurst(at, 0.1, 0.1, 'lowpass', 600);
+    } else if (kind === 'build-gate') {
+      noiseBurst(at, 0.06, 0.12, 'bandpass', 1100, 2);
     }
+    const saw = kind === 'bail' || kind === 'build-error';
     const notes = {
       point: [[880, 0.09], [1320, 0.07]],
       grind: [[1200, 0.04], [900, 0.05]],
@@ -5044,16 +5108,21 @@ function sound(kind, opt) {
       start: [[520, 0.08], [660, 0.09], [880, 0.12]],
       pause: [[440, 0.06]],
       end: [[660, 0.12], [520, 0.16], [392, 0.24]],
+      'build-place': [[262, 0.08], [392, 0.1]],
+      'build-remove': [[330, 0.07], [220, 0.1]],
+      'build-repair': [[660, 0.08], [990, 0.12]],
+      'build-gate': [[185, 0.09], [147, 0.12]],
+      'build-error': [[138, 0.11], [104, 0.15]],
     }[kind];
     if (!notes) return;
     let nt = at;
     for (const [hz, dur] of notes) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = kind === 'bail' ? 'sawtooth' : 'triangle';
+      osc.type = saw ? 'sawtooth' : 'triangle';
       osc.frequency.value = hz;
       gain.gain.setValueAtTime(0.0001, nt);
-      gain.gain.exponentialRampToValueAtTime(kind === 'bail' ? 0.09 : 0.05, nt + 0.01);
+      gain.gain.exponentialRampToValueAtTime(saw ? 0.09 : 0.05, nt + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, nt + dur);
       osc.connect(gain);
       gain.connect(audio.master);
