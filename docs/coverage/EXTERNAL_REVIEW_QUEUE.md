@@ -67,3 +67,18 @@ owner 2026-12-14 (geometry stays in builders; collision/entry lane later).
   legible at arm's length, no minimap/pad/toast overlap, bottom pads
   thumb-reachable. Desktop secondary but must not break. Verify with
   390x844 + 1280 screenshots of title/HUD/pause/over/results.
+
+## Beta priority (owner override 2026-12-14)
+Animations/polish (victory/emote refinement) PARKED — shipped emotes are
+good enough; revisit after beta. Beta bar: hand it to someone and it
+feels like a finished playable game on their phone. Order:
+1. Looks: MODELS slices shipped via boss world rebuild (+signs, interiors
+   geometry, merge step) — downtown frontage/signs/readability first.
+2. Phone playability: UI pass (above), reverse-on-brake, perf merge
+   shipped in the rebuild, run-timer real-elapsed fix.
+3. Core-loop correctness: compare restore-position + C key, spin/air
+   180 tune/honest scoring, spawn-at-downtown check, tree road-guard.
+4. Baseline set-dressing pass (driveways/fences/mailboxes/poles/curb
+   cuts near spawn+downtown) — enough that yards don't read bare.
+Post-beta: photo challenge, business missions, time trials, unlocks,
+ghost/clips, minimap zoom/names, flyover/ambience, animation polish.
