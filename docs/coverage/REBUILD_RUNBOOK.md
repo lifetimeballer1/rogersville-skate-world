@@ -148,9 +148,11 @@ exit 1 — that red frontage block is the expected pre-rebuild picture.
 
 Pushing to `feat/rogersville-skate-world` or `main` triggers
 `.github/workflows/pages.yml` (`:4-5`), which re-exports town data (`:28`)
-and stages exactly: `index.html`, `town.json`, `web/`, `assets/textures/signs/`,
+and stages exactly: `index.html`, `town.json`, `web/`, `data/game/base_sites.json` +
+`data/game/base_pieces.json` (base module data, fetched by `web/base.js` as
+`/data/game/*.json` from the site root), `assets/textures/signs/`,
 `assets/textures/trim_*.png`, `assets/imported/*.glb`, `assets/imported/Textures/`,
-`assets/player/*.glb`, `assets/player/vehicles/*.glb` (`:31-41`). First
+`assets/player/*.glb`, `assets/player/vehicles/*.glb` (`:31-43`). First
 confirm the Pages-source gate goes green (`enabled=true`, `:44-63`); if
 Pages source is not "GitHub Actions" the deploy job is skipped silently.
 Base URL: `https://lifetimeballer1.github.io/rogersville-skate-world/`
@@ -161,6 +163,7 @@ $B = "https://lifetimeballer1.github.io/rogersville-skate-world"
 curl.exe -sI "$B/" ; curl.exe -sI "$B/assets/imported/rogersville_blender.glb"
 curl.exe -s "$B/web/ground.json" ; curl.exe -sI "$B/web/blender_buildings.json"
 curl.exe -sI "$B/assets/textures/signs/discount_store.png"
+curl.exe -s "$B/data/game/base_sites.json" ; curl.exe -sI "$B/data/game/base_pieces.json"
 # md5 spot-check (local vs live must match):
 Get-FileHash assets\imported\rogersville_blender.glb -Algorithm MD5
 curl.exe -s "$B/assets/imported/rogersville_blender.glb" -o "$env:TEMP\live.glb"
