@@ -205,24 +205,24 @@
     <div class="next">Slice 8: readable sign textures + glazing variation. Rebuild #1 held on collision-rect fix.</div>
   </div>
 
-  <div class="lane"><div class="role"><span class="dot"></span>Core-loop · gameplay</div>
-    <h3>Between assignments</h3>
+  <div class="lane"><div class="role"><span class="dot"></span>Collision fix · publish gate</div>
+    <h3>Frontage rects at the pulled face</h3>
     <ul>
-      <li>Spawn FIXED: now 23.5 m from Town Hall facing the Wheeler storefronts (was 490 m out)</li>
-      <li>Next in queue for this lane: Golden-hour lighting balance</li>
-      <li>Files: <code>web/game.js</code> only</li>
+      <li>Extractor unions each pulled building's fragments into one hull at the sidewalk line</li>
+      <li>Verifier replicates the builder's exact pull math — all 5 must PASS before the rebuild publishes</li>
+      <li>Files: <code>tools/extract_blender_buildings.py</code>, <code>tools/verify_rebuild.py</code></li>
     </ul>
-    <div class="next">Just landed: real-time clock, compare restore + C key, honest 224° flat 180s, reverse-on-brake, phone UI.</div>
+    <div class="next">Gate: point-cover clean, no stale blockers at old positions, then boss publishes rebuild #1.</div>
   </div>
 
-  <div class="lane"><div class="role"><span class="dot"></span>Dressing data</div>
-    <h3>Driveways, fences, mailboxes as data</h3>
+  <div class="lane"><div class="role"><span class="dot"></span>Traffic avoidance</div>
+    <h3>Cars brake for the player</h3>
     <ul>
-      <li>Generate validated dressing primitives from real OSM tags (nothing invented)</li>
-      <li>Validates: touches road + building, outside footprints</li>
-      <li>Files: <code>scripts/build_world_data.py</code> → <code>data/world/dressing.json</code></li>
+      <li>Forward-corridor braking profile: vehicles stop 1.2 m behind you, cars slow earlier for riders (2.0 m)</li>
+      <li>No brake-checks from behind; near-miss challenge credit regression-checked</li>
+      <li>Files: <code>web/game.js</code> only</li>
     </ul>
-    <div class="next">Next: blender set-dressing pass once the data + MODELS land.</div>
+    <div class="next">Dressing data is done (982 records) — blender placing pass queues after MODELS.</div>
   </div>
 
   <div class="lane"><div class="role">Boss (me)</div>
@@ -232,7 +232,7 @@
       <li>Critic checkpoint every 30 min: scores buildings vs the real places</li>
       <li>Owns the world rebuild/publish pipeline</li>
     </ul>
-    <div class="next">Next ship: world rebuild after Models slice 5 (signs + merge + interiors geometry ride along).</div>
+    <div class="next">Next ship: rebuild #1 publishes on collision PASS; rebuild #2 after kit slice 11.</div>
   </div>
 
 </div>
