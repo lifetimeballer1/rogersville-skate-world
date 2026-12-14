@@ -5,7 +5,11 @@ disagree. It reads the raw source snapshots in data/raw/, projects everything
 into the project UTM frame (EPSG:26916, metres from the project origin), clips
 to the town corridor (Census place polygon + buffered roads in scope, replacing
 the old hand-drawn FOCUS_RECT), and writes one JSON file per collection with a
-source and a confidence on every record.
+source and a confidence on every record. Buildings are the one exception: the
+Blender Tier2 stage places masses for every OSM footprint whose centre lies in
+TERRAIN_RECT (slice-16), well outside the corridor, so buildings.json also
+admits those footprints (marked ``scope: "terrain"``) or most of their
+collision rects read as ghosts against it.
 
 Run from the repo root:
 
@@ -37,6 +41,11 @@ from rogersville_world import world_data as wd  # noqa: E402
 
 BUILT = "2026-12-12"
 GENERATOR = "scripts/build_world_data.py"
+# Scene-frame terrain extent; mirrors blender_scene.TERRAIN_RECT (slice-16:
+# Tier2 masses are placed for OSM footprints centred inside this rect). The
+# builder cannot import blender_scene (it pulls in bpy), so the numbers are
+# duplicated here; keep them in sync by hand.
+TERRAIN_RECT = (-712.0, 6100.0, -3512.0, 4500.0)
 HIGHWAY_SKIP = {"proposed", "construction", "abandoned", "razed", "corridor", "bus_guideway"}
 
 
@@ -162,10 +171,14 @@ def build_buildings(osm_ways: list[dict], nodes: dict, corridor: wd.TownCorridor
         utm_pts = [geo.utm_project(lat, lon) for lat, lon in pts]
         cx = sum(p[0] for p in utm_pts) / len(utm_pts)
         cy = sum(p[1] for p in utm_pts) / len(utm_pts)
-        if not corridor.contains(cx, cy):
+        in_corridor = corridor.contains(cx, cy)
+        sx, sy = geo.utm_to_scene(cx, cy)
+        in_terrain = (TERRAIN_RECT[0] <= sx <= TERRAIN_RECT[1]
+                      and TERRAIN_RECT[2] <= sy <= TERRAIN_RECT[3])
+        if not (in_corridor or in_terrain):
             continue
         levels = tags.get("building:levels")
-        records.append({
+        record = {
             "id": f"osm/way/{way['id']}",
             "kind": kind,
             "name": tags.get("name") or None,
@@ -179,7 +192,12 @@ def build_buildings(osm_ways: list[dict], nodes: dict, corridor: wd.TownCorridor
             "src": ["osm"],
             "conf": "measured",
             "unknown": "roof shape and colours need lidar + a photo",
-        })
+        }
+        if in_terrain and not in_corridor:
+            # Tier2 scatter footprint (placed in the GLB, outside the corridor);
+            # dressing stays corridor-scoped, so it filters on this marker.
+            record["scope"] = "terrain"
+        records.append(record)
     return records
 
 
@@ -633,9 +651,13 @@ def main(argv: list[str] | None = None) -> int:
 
     # Scene-frame dressing primitives (own schema, not a UTM collection, so
     # it bypasses validate_collection like the authored businesses list).
+    # Dressing is corridor-scoped: terrain-only buildings must not extend a
+    # tagged driveway or spawn a derived one (that would change dressing.json).
+    corridor_buildings = [r for r in collections["buildings"]["records"]
+                          if r.get("scope") != "terrain"]
     dressing_doc, dressing_stats = build_dressing(
         Path(args.osm), nodes, ways,
-        collections["roads"]["records"], collections["buildings"]["records"], corridor)
+        collections["roads"]["records"], corridor_buildings, corridor)
     (out / "dressing.json").write_text(
         json.dumps(dressing_doc, separators=(",", ":")), encoding="utf-8")
     print("dressing:", dict(sorted(dressing_stats.items())))
