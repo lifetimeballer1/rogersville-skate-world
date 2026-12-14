@@ -1,0 +1,49 @@
+# External playtest review — queue (owner-pasted 2026-12-14)
+
+Source: full-run playtest in another workspace (262 pts, 1 spot, best saved;
+cloud browser ~2 fps software-rendered, so speed/phone feel unjudged there).
+Boss mapping vs this repo's current HEAD — DONE / IN-LANE / QUEUED. Queue
+only; lanes rotate onto QUEUED items as slots free (cap 3 agents).
+
+## Bugs/risks from the review
+| # | Item | Status |
+|---|---|---|
+| 1 | Map heavy: 7,413 draw calls/view, 2.6M tris, 28k meshes all at once | QUEUED (big): merge static meshes per material per tile + instance trees; chunked meshopt GLB already shipped (submitted tris measured ~1.35M at spawn forward), merging is the next perf step, not started |
+| 2 | Clock slows below 20 fps (dt cap 0.05); HUD says 20 fps | FPS meter DONE `64401c6` (unclamped dt). Run TIMER still dt-based: QUEUED small fix (real elapsed for clock only) |
+| 3 | Photo spots wrong: headings vs "face" text (2,3,5,8,9); spot 4 inside footprint/27m off road; spot 9 xy↔latlon 94m apart; spot 10 23m off Wheeler between walls; spot 2 empty field | IN LANE: spot-fix lane expanded 2026-12-14 to validate+fix all 10 (on-road, outside footprints, heading matches text, xy==latlon) |
+| 4 | Storefront signs don't read; 6 missing sign PNGs, 17 business warnings in build_report | PARTLY IN LANE: MODELS slice 1 adds sign/awning boards (downtown). Missing sign PNG generation QUEUED (relates to known pytest bank_sign failure) |
+| 5 | Riders D/E on disk, menu offers only A/B/C | IN LANE: wiring rider D/E + vehicle variants/types now |
+| 6 | True 180 impossible on flat (max ~159°); scoring rounds >90° up to "180 ollie" | QUEUED gameplay tune (spin rate/air or honest thresholds) after wiring lane frees game.js |
+| 7 | Compare teleports player; clock reportedly keeps going; README says `c` but no C key bound | QUEUED small: restore pre-compare position on exit, bind C, verify clock paused in compare |
+| 8 | Trees on pavement (Wheeler, strip lot); web guard checks buildings not roads+8m | QUEUED: road guard ≥8m for trees/props in builder |
+| 9 | "Start downtown" spawn ~500m south of Town Hall, no lane paint | QUEUED: spawn selection at storefront block; verify lane paint there |
+| 10 | Bare yards/lots (driveways/trees/props unfilled in data/world) | QUEUED set-dressing (see Ideas 1) |
+
+## Ideas, ranked (reviewer's order)
+1. Town reads at skate speed — driveways, fences, mailboxes/bins/hydrants,
+   poles+wires, lamps, curb cuts, parking stalls, bushes/foundation planting,
+   legible shop boards, sidewalk/curb geometry, no bare black walls, road
+   guard for all vegetation/props. QUEUED (downtown props/poles partially
+   shipped already; rural yards are the gap). Set-dressing lane after MODELS.
+2. Board feel — ollie charge meter UI, spin/air tune (bug 6), ramps/banks/
+   stairs/drop-off set pieces near spawn, camera collision + pull-back at
+   speed, 20s first-run tutorial. QUEUED; manuals/wheelies + challenges
+   already DONE (`a6551d3`).
+3. Data into play — 10-spot photo challenge, business missions ("deliver
+   to Route 72 Grill"), landmark time trials, spot-of-the-day/per-run
+   stars/share card/local leaderboard. QUEUED later (8-challenge base done).
+4. Progression/sharing — unlock riders D/E/decks by score/spots, best-run
+   ghost/replay, 5-10s clip or trick photo share. QUEUED later (photo-mode
+   PNG save already in).
+5. Performance/mobile — merge/instance/stream tiles+load screen (bug 1),
+   quality presets with Low as phone default, analog/tilt steering.
+   QUEUED; auto-quality governor already in, explicit presets not.
+6. Presentation — title flyover, music/bird ambience, trick log on results,
+   minimap zoom + landmark names, Dawn/Golden/Dusk balance (Golden dark).
+   QUEUED; quit-to-menu DONE `64401c6`, synthesized SFX in.
+
+## Order
+Quick wins first (reviewer): timer fix, spot table (in lane), D/E (in lane),
+sign legibility (MODELS lane) — then map merge (makes phone testing honest),
+then set-dressing / board-feel queues above. Interiors entry: PARKED by
+owner 2026-12-14 (geometry stays in builders; collision/entry lane later).
