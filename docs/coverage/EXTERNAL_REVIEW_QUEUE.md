@@ -91,6 +91,17 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## Post-apocalyptic art direction + skill use (owner 2026-12-14 PM)
+Buildings should LOOK post-apocalyptic (survival backdrop): weathered
+faded tints, boarded windows on a subset, overgrown foundations, decayed
+storefronts (some boarded bays, signs kept). Applies to kit houses,
+pulled storefronts, and dressing. Boss standing rule: run owner prompts
+through the pstack skills where they fit — sharpen (deeper-not-bigger
+lane prompts), reframe (expert vocabulary for the build), blast-radius
+before integration changes, prove-it-works before any "done" claim,
+interrogate for audits — invoke by name / load the SKILL.md when a new
+session doesn't have it registered yet.
+
 ## SURVIVAL IS THE PRODUCT (owner override 2026-12-14 PM)
 Exact buildings no longer matter much; turning this into a survival game
 is the priority. Building/world work now serves survival readability
