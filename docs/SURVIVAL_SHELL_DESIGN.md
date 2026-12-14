@@ -1,11 +1,10 @@
 # Survival shell integration design — base module into game.js
 
-Design plus implementation status: Phase A shell wiring, the Phase B economy
-(`web/base_economy.js`) and the Phase C collider tail (`web/base_colliders.js`)
-are integrated in `web/game.js`. Module API: `docs/BASE_MODULE_API.md` +
-`web/base.js` (extensions: `listSites` / `selectSite` / `clearSelection`).
-`docs/SURVIVAL_DESIGN.md` exists. Line numbers below moved during integration;
-the named functions and selectors are authoritative.
+Spec only (no code yet). Module API: `docs/BASE_MODULE_API.md` + `web/base.js`
+(frozen contract; extensions flagged where needed). `docs/SURVIVAL_DESIGN.md`
+does **not** exist (verified 2026-12-14) — this document is the first design
+doc for the shell side; the module lane wrote against the brief alone
+(`BASE_MODULE_API.md:3-4`).
 
 ## 1. Mode/state integration
 
@@ -90,17 +89,21 @@ site centre scene (2180, −2650) → three (2180, −9.725, +2650);
 slope range 0.072m, well under the module's 0.6m limit (`base.js:20,380`),
 so the placeholder site is buildable as-is.
 
-**Claiming.** The module extension now exports `listSites()` and
-`selectSite(id)`; the active site still starts at the first record and
-`load()` rejects a save whose `siteId` differs. The live shell does **not**
-yet run a claim flow: it uses the single placeholder site, labels it
-`preview`, and does not archive per site. A future claim flow:
+**Claiming.** Today the module always activates `sites[0]`
+(`base.js:593`) and `load()` rejects a save whose `siteId` differs
+(`base.js:438-41`) — there is no site-switch API (doc comment at
+`base.js:233` claiming otherwise is wrong; see Contradictions). Phase C
+adds, as a module extension (owner approval): `opts.siteId` +
+`selectSite(id)` (rebuild meshes, keep pieces in memory per site is *not*
+possible — module holds one layout). Shell-side claim flow:
 
 1. Candidate sites come from `data/game/base_sites.json` records with
    `conf` measured/seen (placeholder `conf:"estimated"` is dev-only and
-   must not ship as claimable; the shell currently labels it `preview`).
+   must not ship as claimable).
 2. Claim = player walks within the site polygon (shell checks
-   `getPlayerPos()` against `listSites()` polygon copies), taps Claim (≥44px).
+   `getPlayerPos()` against `getSite()`-style polygon copies — needs the
+   sites list exposed; `getSite()` only returns the active one, so Phase C
+   also exports `listSites()`), taps Claim (≥44px).
 3. Persistence across sites: on switch, shell archives
    `base.serialize()` under `rsw.base.archive.<siteId>` in its own key
    `rsw.base.sites.v1` (`{siteId: serializeShape}`), then
@@ -160,12 +163,12 @@ one polygon per piece from `base.footprint(type, cell, rot).corners`
 **Shape per type** (from `data/game/base_pieces.json` dims): solid for
 fence, stash, workbench, water_collector; walkthrough props recommended for
 campfire (1×1), bedroll (2×1), garden_plot (2×2) — owner decision D3.
-**Gate — implemented:** gate is 2×0.3m like fence (`base_pieces.json:8`);
-open = no collider (passable, 2m opening — skate r≈0.3 `game.js:4505` fits,
-cars w=1.85 barely), closed = solid rect. Gate pieces carry `open`; the
-base module's `setGateOpen`/`toggleGate` saves it and renders a swung panel.
-The shell shows **Open gate / Close gate** when a gate is selected. The
-collider tail reads the saved `open` flag, so reload keeps the state.
+**Gate is the flagged unknown:** gate is 2×0.3m like fence (`base_pieces.json:8`);
+open = no rect (passable, 2m opening — skate r≈0.3 `game.js:4505` fits,
+cars w=1.85 barely), closed = solid rect. No open-state exists in the
+module today (pieces are `{type,cell,rot,hp}` only); Phase C adds a
+shell-side gate-state map keyed by piece index if the owner wants toggling,
+or a module `open` flag in Phase C scope (decision D1).
 
 **Persistence/migration:** module owns `rsw.base.v1`
 (`{version,siteId,pieces[]}`, `base.js:392-98`); shell owns
@@ -199,7 +202,7 @@ save (documented above).
 
 **Phase C — colliders + claiming.** Files: `web/base.js` (`selectSite`/
 `listSites` extension — API change, needs module owner sign-off),
-`web/game.js` (collider tail rebuild, gate control per D1, claim flow +
+`web/game.js` (collider tail rebuild, gate state per D1, claim flow +
 archives), `data/game/base_sites.json` (measured candidate sites replace
 placeholder). Proof: headless drive — fence blocks `pushOut`, gate
 open/closed per D1, switch site ⇒ both layouts restore, old-site pieces do
@@ -215,9 +218,9 @@ ghost/meshes; `getDrawCalls() ≤ 5`).
 
 ## Owner decisions needed
 
-- **D1 Gate behaviour — implemented:** toggleable, closed by default. Select
-  the gate in build mode, then tap **Open gate / Close gate**. The base saves
-  `open`; the collider is skipped while open.
+- **D1 Gate behaviour:** always-solid, always-open, or toggleable (and with
+  what input)? Recommendation: toggleable closed-by-default, tap gate in
+  build mode flips it (shell-side state map, no module change for Phase C).
 - **D2 Death/run-end:** base + inventory persist across timed-run end and
   quit-to-title (recommended yes — it is world state, not run state).
 - **D3 Walkthrough props:** campfire/bedroll/garden_plot non-colliding
@@ -231,18 +234,18 @@ ghost/meshes; `getDrawCalls() ≤ 5`).
 
 ## Contradictions with BASE_MODULE_API.md / base.js
 
-1. **Pages staging gap — fixed in Phase A:** `.github/workflows/pages.yml`
-   now stages `data/game/*.json`, so the live `ready` fetch can resolve.
+1. **Pages staging gap (integration blocker):** doc assumes data files load
+   (`BASE_MODULE_API.md:28-32`), but `pages.yml:31-41` never copies
+   `data/game/*.json` — live `ready` would resolve false. Fix is Phase A.
 2. **Adapter semantics:** doc snippet (`:45-52`) wires `groundHeight`
    directly, but game.js's current `groundHeight` falls back to DEM
    (`:4793-96`), so the doc's "NaN outside the grid" behaviour (`:55-56`)
    does not occur with that wiring. This design wires `sampleGroundGrid`
    directly instead.
-3. **Site switching — resolved by the Phase C extension:** `base.js` now has
-   `listSites()` and `selectSite(id)`. The live module still holds one layout;
-   the shell must archive per site (`serialize` before switching, `load` then
-   `save` after switching). The shell currently uses the single placeholder
-   site and labels it `preview`.
+3. **Site switching:** doc says single site, no switching API (`:191`), yet
+   `base.js:233` comments "first in file unless load() picks another" —
+   `load()` never switches (`:438-41` rejects mismatched siteId). Multi-site
+   claiming needs the Phase C extension above.
 4. **Deduct-on-ok is under-specified:** place/remove/rotate share
    `reason:'ok'` with differing fields (`base.js:475,504,526`), and the ok
    fires after `save()` (`:474`) — the sandbox doc's "deducts on the ok

@@ -480,3 +480,171 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     build_stage_dressing NOT implemented this slice — no stage edits
     there, grading hook not added).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 15 (dressing pass per DRESSING_PASS_SPEC + owner
+  post-apocalyptic aging addendum; rides rebuild #3, no rebuild run).
+  Proves: temp/opencode/models/s15_{downtown,lot1205,tail,leemid}_
+  {before,after}.png (3 rounds; r3 final) + s15age_{houses,
+  store_intact,store_boarded}.png.
+  - DRESSING stage landed: build_stage_dressing + shared
+    _dressing_driveways prep + stage-1 grading hook (same 10m authored
+    skip) + registration in run_all after streetscape (s11b, before
+    collision). Placed: 914 driveways (Phase A 102, Phase B 812;
+    derived 910, tagged 4) + 4 fences; skipped: service-way tagged 11,
+    authored<10m 18, crossing-third-footprint 23, pulled-host 4,
+    too-short-after-trim 8. Tris 64,580 actual = estimate (cap 150k,
+    0 budget skips) vs spec ~79.5k estimate. Derived: road end trimmed
+    to pavement edge (roads.json width/2-0.3), building end +0.5m into
+    footprint, path ordered road->building for ribbon flush logic.
+    Pulled-host skip added: dressing pts are pre-pull OSM edges, ribbons
+    to pulled faces would run into storefronts. Visual only:
+    Dressing_Details in landmarks collection, opaque atlas mats
+    (Mat_Lot_Gravel idx + trim_arch wood_deck), no point props.
+    Grading covers stage-1 terrain scope only; 81 corridor records sit
+    outside TERRAIN_RECT (other terrain stages grade their own roads) —
+    known limit, ribbons there still sample the DEM directly.
+  - AGING houses: _weather_archetype_house in import prep — grey-blue
+    wall faces remapped to 1 of 3 faded tints by code hash (alongside
+    roof tones), plank boxes baked over colour-detected glazing
+    (probe: 14-19 blue faces/house -> 7/10/8 window clusters).
+    Hash subset ~30% via _place_archetype weather_seed: Tier1 124 of
+    395 placed kit houses; tl-lot _house sites pass the coord-hash seed.
+    Tri delta per weathered house: a +168, b +240, c +204 tris (planks
+    14/20/17); +2 materials (Mat_ArchWallW_<a|b|c>, Mat_Arch_Plank
+    shared). Prove: clean vs weathered house_a pair — planks read on
+    every visible window, tint subtle-warm.
+  - AGING storefronts: pulled ids 642669189 + 642669182 get boarded
+    side bays (3 planks x 2 bays, Mat_Downtown_PlankWood), centre door
+    bay + textured sign kept; other 3 pulled stay intact. Prove:
+    square-on replicated fronts boarded vs intact (stage code is the
+    same plank sizes/positions in both overlay branches).
+  - FOUNDATION SHRUBS: dressing.json contains 0 shrub records (types
+    are driveway/fence only), so the dressing stage places none — no
+    scatter invented beyond sources per spec. Pre-existing tl-lot
+    _house shrubs_at foundation shrubs at kit houses are unchanged.
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 16 MAP HOLES (audit vs rebuild#2 GLB re-run to
+  temp audit16.json; fixes ride rebuild #3). Proves:
+  temp/opencode/models/s16_{se,north,ne}_{before,after}.png.
+  Method for coverage-after: light centroid sim (stage filters
+  replicated in prove16.py; fixes are pure widenings so audit-covered
+  records cannot regress; roads: audit samples vs TERRAIN-clipped ways).
+  - BUILDINGS inside TERRAIN_RECT: 1,251/1,451 (86.2%) -> ~1,373
+    (94.6%) centroid-covered; 191 more get geometry with box centre
+    >2m off the vertex-mean centroid (irregular polygons). Root causes
+    of the 200 inside-extent misses (sim first-skip order):
+    tier2_admission 191 (line 3302: FOCUS_RECT + <62m tail-ways gate;
+    clusters SE x>3900/y<=-2600: 111, north y>1900: 65, NE: 15),
+    pano_guard 3 (downtown pano R23, kept deliberate), design-offset
+    false-miss 3 (pulled Tier2 masses 182/189, AF-034 church nave),
+    tier1 centroid false-miss 3 (geometry exists, frac>0).
+    FIX: Tier2 admission widened to inside TERRAIN_RECT (line ~3302).
+    Tri delta: +182,029 tris for the 193 audit-missing Tier2
+    placements (177 ranch, 14 lakeside, 2 barn; ranch pools
+    30-1,612 tris/entry) — ~180k attributable to the fix.
+  - CORRIDOR ROADS: 203/271 (74.9%) -> ~245/271 (90.4%). Causes of
+    68 misses: outside-FOCUS/inside-TERRAIN 49 + partial-FOCUS
+    samples 7 (regional *_roads stages are markings-over-stage1 only;
+    none builds base ribbons outside FOCUS — verified per stage),
+    outside-TERRAIN entirely 12 (residual, stays unmodelled).
+    FIX: stage-1 road + water clip rects FOCUS_RECT -> TERRAIN_RECT
+    (+ extend_polyline_ends rect). Extra ribbon length 57,188m;
+    tri est +~78k (audit road tris/length 105,948/77,085m = 1.37/m;
+    tier2-only sections likely cheaper). NOTE: stage-1 now grades
+    those corridors + audit_road_terrain.py still mirrors the old
+    FOCUS clip (outside patch scope, boss follow-up).
+  - 142 outside-extent buildings + 26 residual corridor roads stay
+    unmodelled by design. Downtown pulled masses/signs untouched.
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 17 AGING ROLLOUT to procedural fallbacks (rides
+  rebuild #4; placement counts identical by construction — aging hooks
+  sit after every place/reject decision). Proves:
+  temp/opencode/models/s17_{pair,tllot,tail}.png (3 rounds).
+  Shared helpers: _aged_house_mats (appends slice-15 Mat_ArchWallW_a/b/c
+  + Mat_Arch_Plank datablocks by name — ZERO new materials),
+  _clone_mesh_buffer, _remap_tile_faces (UV-rect remap).
+  - TIER1 fallback (else branch): faded subset id%10<7 + siding tiles
+    (144 of 405 fallbacks; brick_tan exempt) via temp-buffer UV remap to
+    faded tones; boarded subset id%10<3 (122): 3 planks x 3 front-face
+    windows (+108 tris/house), front = road-nearer long face. Kit
+    placed count unchanged: 395 (slice-14/16 sim).
+  - TL-LOT _house fallbacks (3 stages): tint seed%10<7 (20 of 26
+    fallbacks incl. exempt tl688), boarded seed%10<3 (9): planks over
+    front windows per front_axis (+108 tris/house). Kit 8 / fallback
+    25+1 exempt unchanged (slice-11 count).
+  - TIER2 procedural ranch subset (pool idx 0; Kenney split untouched):
+    sub-variants by id (tone (id//10)%3 if id%10<7: 183 of 230 proc
+    placements; boarded (id//3)%10<3: 87, +72 tris/house = 6 planks on
+    front -y spots). Ranch placements 1,401 unchanged (slice-16 scope).
+  - Tri growth est: Tier1 +13.2k, tl +1.0k, Tier2 +6.3k (boarded only;
+    tints are material remaps, 0 tris).
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 18 REBUILD3 FIXLIST builder batches F1-F5 reconciled
+  vs slice-16 (fixlist written vs rebuild-#2 GLB; F0/F6 extractor lane
+  skipped). Proves: temp/opencode/models/s18_{east,north,lee}_{before,
+  after}.png + s18_f4_{646104110,647456491,647450262}.png (prove18.py,
+  pre-16 vs current gates through the real builders; rides rebuild #4).
+  Sim method (sim_fixlist2.py, audit universes: buildings.json 1,594 /
+  roads.json corridor 271; audit metric = centroid within 2 m of hull,
+  approximated by oriented footprint box; roads = audit samples vs
+  TERRAIN/FOCUS-clipped stage-1 centrelines): buildings inside-extent
+  1,252/1,451 (86.3%) -> 1,443/1,451 (99.4%), misses 199 -> 8 (4 pano
+  kept + 4 design-offset pulled/nave, geometry present; slice-16's
+  94.6% used centre-to-centre distance, not hull distance); corridor
+  roads 204/271 -> 245/271 (90.4%, matches slice-16), residual 26 all
+  samples outside TERRAIN_RECT.
+  - F1 east tail / F2 north: ALREADY FIXED by slice-16 — Tier2 admission
+    is TERRAIN_RECT-only (:3388; _is_tail_b :3385 now feeds only the
+    tail counter). No distinct remaining gate. East C1 window prove:
+    0 -> 10 placements (+11,123 tris) + 7 road pieces (+4,050 tris);
+    north (3168,2131): 1 -> 4 (+3,494 tris net) + 1 road piece (+2,960).
+  - F5 corridor roads: ALREADY FIXED by slice-16 stage-1 clips (:1633
+    water, :1645 roads, :1706/1710 extend-ends -> TERRAIN_RECT; slice-16
+    tri est +78k / +57,188 m ribbon). Lee St east piece 7785030 covered
+    (prove lee cluster). Co92 near-miss 1540085624 is a bridge-tagged
+    2-pt way: deck lands in Bridges_Network (:1957-62) — geometry
+    exists, audit Roads-name filter misses it; rename declined
+    (exact-name consumers in bake/script tools outside patch scope).
+  - F3 pano holes: intentionally skipped (R23 keep-out deliberate;
+    4 records sim-side: 642669184/185, 646455951, 727843895).
+  - F4 singles: verified no-ops by render — masses exist inside the
+    footprints; audit misses from the 14.5x10 rescale (:3059) vs
+    irregular-polygon centroids (833 nave by design AF-034).
+  - Only code change: stale LeeMid docstring corrected (east tails DO
+    get stage-1 ribbons since slice-16). Tri delta +0.
+  - Observed, NOT in fixlist scope, untouched: Tier2 trees/canopy
+    FOCUS gates (:3505/:3594), dressing driveways (:986), separate
+    collision-GLB stage FOCUS gate (:18597; web uses extractor rects).
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 19 VEGETATION FOCUS GATES widened (slice-18 flags;
+  rides rebuild #4). Proves: temp/opencode/models/s19_{east,north}_
+  {before,after}.png (prove19.py, real templates, replicated loop;
+  east=C1 (4211,-3199) 0->3 trees in 120 m, north=densest gained cell
+  (1979,4342) 0->2). Sims: sim19.py/sim19b.py (exact gate replication).
+  Template tris measured: gothic_oak 518, dark_cypress 248 (never
+  survives verge loop — always swapped to oak), dead_tree 1,180.
+  - TREES (:3505 FOCUS+30 -> TERRAIN plain, slice-16 pattern): uncapped
+    810 -> 989 (+179 net; gained 180 = 132 east + 48 north, lost 1
+    off-terrain south placement at (2575,-3533)). Cap 900 -> 1000
+    (:3579/:3581): at 900 the widening displaced 87 existing
+    placements (incl 43 Co92 tail trees); at 1000 pure widening.
+    Tri delta +130,456 (gained 122 oak*518 + 58 dead*1,180 = +131,636;
+    lost 1 dead -1,180). Slice-7 >=8m road-edge guards live in lot
+    stages (:3941 etc) — untouched; tier2 loop guards unchanged.
+  - CANOPY (:3594 FOCUS -> TERRAIN): sim delta 0 — 10/12 woods sit
+    south of the extent (y -6.6k..-9.7k), 1 in-focus slab-skipped
+    (808828446 pano viewshed), 1 placed. Widened for consistency.
+    Hillside loop (:3626) left alone: authored hy -3900/-4800/-5600
+    are outside TERRAIN too — dead under both rects.
+  - DRESSING dedup (:983 _svc_focus -> _svc_stage1, TERRAIN): gate
+    only filters TAGGED records whose service way stage-1 already
+    ribbons (derived records unaffected; 963 derived already place
+    east/north/west). Newly skipped: 3 tagged (886977481/482 north,
+    895116722 at y1932) — stage-1 ribbons cover since slice-16;
+    tri delta -720 est (3 driveway ribbons removed). 1 tagged
+    survivor outside TERRAIN unchanged (936351240).
+  - COLLISION stage (:18598 FOCUS gate): left — separate
+    rogersville_collision.glb, zero references in web/ (shipped
+    collision = extractor rects from visual GLB).
+  - Downtown props/detail stages keep their FOCUS/rect scopes
+    (deliberate density scope, not coverage gates).
+  - Validate: py_compile OK; pytest 52 passed.

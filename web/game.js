@@ -25,8 +25,6 @@ import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
-import { createBaseEconomy } from './base_economy.js';
-import { createBaseColliders } from './base_colliders.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -49,8 +47,37 @@ const spotArrow = document.getElementById('spot-arrow');
 const spotDist = document.getElementById('spot-dist');
 const hint = document.getElementById('hint');
 const canvas = document.getElementById('c');
-const buildPauseBtn = document.getElementById('build-btn-pause');
-const buildGateBtn = document.getElementById('build-gate');
+
+// Per-run trick log on the results panel (JS-built, like the minimap): discrete
+// awards land in state.trickLog, continuous trick scoring (manuals/grinds)
+// aggregates into state.trickBuckets. Skipped entirely in survival runs.
+const trickLogEl = document.createElement('div');
+trickLogEl.id = 'trick-log';
+trickLogEl.style.cssText = 'display:none;margin:8px 0 4px;padding:8px 10px;' +
+  'border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.05);' +
+  'max-height:150px;overflow-y:auto;font-size:12.5px;line-height:1.55;text-align:left;';
+{
+  const panel = overScreen.querySelector('.panel');
+  const again = document.getElementById('again-btn');
+  if (panel && again) panel.insertBefore(trickLogEl, again);
+}
+function renderTrickLog() {
+  if (state.survival) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  const agg = new Map();
+  const add = (label, pts, count) => {
+    const a = agg.get(label) || { label, pts: 0, count: 0 };
+    a.pts += pts; a.count += count; agg.set(label, a);
+  };
+  for (const e of state.trickLog || []) add(e.label, e.pts, 1);
+  for (const [label, b] of Object.entries(state.trickBuckets || {})) add(label, b.pts, b.count);
+  const rows = [...agg.values()].sort((a, b) => b.pts - a.pts);
+  if (!rows.length) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  trickLogEl.style.display = '';
+  trickLogEl.innerHTML = '<div style="font-weight:800;margin-bottom:2px">Tricks</div>' + rows.map(r =>
+    '<div style="display:flex;justify-content:space-between;gap:8px"><span>' +
+    r.label.replace(/</g, '') + ' ×' + r.count + '</span><strong>' +
+    Math.round(r.pts).toLocaleString() + '</strong></div>').join('');
+}
 
 // ------------------------------------------------------------ game state ----
 // loading -> title -> play <-> paused -> over. A run is two minutes; free skate
@@ -64,20 +91,15 @@ const SURVIVAL_SECONDS = 240;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
-  survival: false,
+  survival: false, runStartedAt: 0, pauseStartedAt: 0,
   health: 100, stamina: 100, hunger: 80, thirst: 80,
+  trickLog: [], trickBuckets: {},
 };
 let ollieWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
-let base = null; // base-camp module, created after the town and ground grid load
-let baseReady = false;
-let buildMode = false;
-let economy = null; // shell-side inventory, created after base.ready
-let baseColliders = null; // shell-side collision tail for base pieces
-let resetArmedUntil = 0; // two-tap Reset confirmation window
 
 function loadBest() {
   try {
@@ -1966,6 +1988,31 @@ document.body.appendChild(minimapCanvas);
 window.__rsw.minimap = minimapCanvas;
 let minimapT = 1, minimapLX = 1e9, minimapLY = 1e9;
 
+// Minimap landmark labels, derived once from town data (fixed ±350 m window,
+// no zoom): Town Hall + downtown church centroids, Turner Lindsey at its
+// south-end road point, and the US-72 strip at photo station 8.
+let landmarkLabels = null;
+function minimapLandmarks() {
+  if (landmarkLabels) return landmarkLabels;
+  if (!town.roads || !town.roads.length) return []; // town data not in yet; retry next draw
+  // Town Hall / Church centroids from town.json building records (OSM
+  // way/454893077, way/642669371): the runtime town.buildings arrays strip
+  // names/kinds, so these two are constants (re-derive if the data changes).
+  landmarkLabels = [
+    { label: 'Town Hall', x: 2317.7, y: -2553.1 },
+    { label: 'Church', x: 2503.8, y: -2428.7 },
+  ];
+  for (const r of town.roads || []) {
+    if (r.name === 'Turner Lindsey Road' && r.pts && r.pts.length) {
+      landmarkLabels.push({ label: 'Turner Lindsey', x: r.pts[0][0], y: r.pts[0][1] });
+      break;
+    }
+  }
+  const strip = PHOTO_SPOTS.find(s => s.n === 8);
+  if (strip) landmarkLabels.push({ label: 'US-72 strip', x: strip.x, y: strip.y });
+  return landmarkLabels;
+}
+
 function drawMinimap() {
   const g = minimapCanvas.getContext('2d');
   if (!g) return;
@@ -2008,6 +2055,27 @@ function drawMinimap() {
     const x = X(c.x), y = Y(c.y);
     if (x >= -3 && x <= S + 3 && y >= -3 && y <= S + 3) {
       g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // Landmark labels: only in-window, decluttered (skip if a label was just
+  // drawn within ~34x11 px), 9px with a dark outline so they read on roads.
+  {
+    const placed = [];
+    g.font = '600 9px sans-serif';
+    g.textAlign = 'left';
+    for (const lm of minimapLandmarks()) {
+      const x = X(lm.x), y = Y(lm.y);
+      if (x < -6 || x > S + 6 || y < -6 || y > S + 6) continue;
+      const w = g.measureText(lm.label).width;
+      const tx = Math.min(x + 5, S - w - 2), ty = Math.max(9, y - 4);
+      if (placed.some(p => Math.abs(p[0] - tx) < 34 && Math.abs(p[1] - ty) < 11)) continue;
+      placed.push([tx, ty]);
+      g.fillStyle = '#ffd98a';
+      g.beginPath(); g.arc(x, y, 1.8, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.6)';
+      g.strokeText(lm.label, tx, ty);
+      g.fillStyle = 'rgba(255,240,200,.95)';
+      g.fillText(lm.label, tx, ty);
     }
   }
   g.save();
@@ -2538,7 +2606,6 @@ function leaveCompare() {
   camReady = false;
   const info = document.getElementById('cmp-info');
   if (info) info.style.display = 'none';
-  updateBuildButtons();
 }
 
 // Park the camera exactly at the photo station: same place, same yaw, eye height,
@@ -2546,7 +2613,7 @@ function leaveCompare() {
 // an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
   if (state.mode === 'loading') return;
-  if (buildMode) { toast('Exit build mode first.', 1.5); return; }
+  if (buildMode) { toast('Exit build mode for photo spots', 1.7); return; }
   // Save the ride pose on FIRST entry only — advancing stations while already
   // comparing must not overwrite it with a station pose.
   if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
@@ -2581,7 +2648,6 @@ function compareSpot() {
     info.style.display = 'block';
   }
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
-  updateBuildButtons();
 }
 
 // Downtown: the wide-road point with the most buildings FRONTING it — footprint
@@ -3695,17 +3761,9 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
-  if (e.key === 'b' || e.key === 'B') {
-    if (state.mode === 'paused') {
-      if (!state.timed && !state.survival) { e.preventDefault(); enterBuildFromPause(); }
-    } else if (state.mode === 'play') {
-      e.preventDefault();
-      toggleBuildMode();
-    }
-    return;
-  }
   if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
   if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
+  if (e.key === 'b' || e.key === 'B') toggleBuildMode();
   if (e.key === 'c' || e.key === 'C') compareSpot();
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -3782,88 +3840,7 @@ onClick('again-btn', () => startRun(state.timed, state.survival));
 onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
-onBuildClick('build-btn-pause', enterBuildFromPause);
-onBuildClick('build-close', exitBuildMode);
-onBuildClick('build-rotate', () => {
-  if (!base || !buildMode) return;
-  const sel = base.getSelected();
-  const res = sel ? base.rotateSelected() : base.rotateGhost();
-  if (res && res.ok) {
-    if (sel) { rebuildBaseColliders(); refreshPaletteAffordability(); }
-    updateBuildGateButton();
-    buildMessage(sel ? 'Rotated the selected piece.' : 'Rotated the piece to place.', 'info');
-  }
-});
-onBuildClick('build-remove', () => {
-  if (!base || !buildMode) return;
-  const sel = base.getSelected();
-  if (!sel) {
-    buildMessage('Tap a piece to select it, then Remove.', 'error');
-    toast('Tap a piece first.', 1.8);
-    return;
-  }
-  const type = sel.type;
-  const res = base.removeSelected();
-  if (res && res.ok) {
-    if (economy) economy.refund(type);
-    rebuildBaseColliders();
-    refreshPaletteAffordability();
-    updateBuildGateButton();
-    buildMessage(`Removed ${type}; refunded ${buildCostText(economy ? economy.costOf(type) : null)}.`, 'ok');
-    toast(`Removed ${type}.`, 1.7);
-  }
-});
-onBuildClick('build-reset', () => {
-  if (!base || !buildMode) return;
-  const now = performance.now();
-  if (now > resetArmedUntil) {
-    resetArmedUntil = now + 4000;
-    buildMessage('Reset is armed. Tap Reset again within 4 seconds to clear the base and refund every piece.', 'error');
-    toast('Tap Reset again to confirm.', 2.4);
-    return;
-  }
-  resetArmedUntil = 0;
-  const pieces = base.listPieces();
-  const res = base.reset();
-  if (res && res.ok) {
-    const refunded = refundAllBasePieces(pieces);
-    rebuildBaseColliders();
-    refreshPaletteAffordability();
-    updateBuildGateButton();
-    buildMessage(refunded > 0 ? `Base cleared; ${refunded} resources refunded.` : 'Base cleared.', 'ok');
-    toast('Base reset.', 1.7);
-  }
-});
-onBuildClick('build-gate', () => {
-  if (!base || !buildMode) return;
-  const sel = base.getSelected();
-  if (!sel || sel.type !== 'gate') {
-    updateBuildGateButton();
-    buildMessage('Select a gate first.', 'error');
-    return;
-  }
-  if (typeof base.toggleGate !== 'function') {
-    buildMessage('Gate control is not ready yet.', 'error');
-    toast('Gate control is not ready yet.', 2);
-    return;
-  }
-  const res = base.toggleGate(sel.index);
-  if (!res || !res.ok) {
-    updateBuildGateButton();
-    return;
-  }
-  rebuildBaseColliders();
-  updateBuildGateButton();
-  const now = base.getSelected();
-  const open = now && now.index === sel.index ? now.open === true : res.open === true;
-  buildMessage(`Gate ${open ? 'open' : 'closed'}.`, 'ok');
-  toast(`Gate ${open ? 'open' : 'closed'}.`, 1.7);
-});
-if (pauseBtn) pauseBtn.addEventListener('click', (e) => {
-  // Hiding the button moves focus to Resume; prevent the button's default
-  // activation from clicking that newly focused button and resuming at once.
-  e.preventDefault();
-  e.stopPropagation();
+if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
 });
@@ -3875,6 +3852,7 @@ document.addEventListener('visibilitychange', () => {
 // Drag to look round the player, wheel/pinch to zoom (also in photo mode).
 const camLook = { yaw: 0, pitch: 0.12, zoom: 1 };
 let dragAt = null;
+let buildTap = null;
 const activePointers = new Map();
 let pinchD = 0;
 canvas.addEventListener('pointerdown', e => {
@@ -3883,12 +3861,10 @@ canvas.addEventListener('pointerdown', e => {
     const [a, b] = [...activePointers.values()];
     pinchD = Math.hypot(a.x - b.x, a.y - b.y);
     dragAt = null;
-    buildDrag = null;
-  } else if (buildMode) {
-    buildDrag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, look: e.button === 2 };
-    dragAt = null;
+    buildTap = null; // pinch wins over a pending build tap
   } else {
-    dragAt = { x: e.clientX, y: e.clientY };
+    dragAt = { x: e.clientX, y: e.clientY, button: e.button || 0 };
+    buildTap = buildMode ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), button: e.button || 0 } : null;
   }
   canvas.setPointerCapture(e.pointerId);
   if (hint) hint.style.opacity = '0';
@@ -3904,38 +3880,45 @@ canvas.addEventListener('pointermove', e => {
     pinchD = d;
     return;
   }
-  if (buildMode) {
-    if (buildDrag) {
-      const dx = e.clientX - buildDrag.x, dy = e.clientY - buildDrag.y;
-      buildDrag.moved += Math.abs(dx) + Math.abs(dy);
-      buildDrag.x = e.clientX;
-      buildDrag.y = e.clientY;
-      if (buildDrag.look) {
-        camLook.yaw -= dx * 0.005;
-        camLook.pitch = clamp(camLook.pitch + dy * 0.0032, -0.12, 0.85);
-      } else {
-        buildAimAt(e.clientX, e.clientY);
-      }
-    } else if (e.pointerType === 'mouse') {
-      buildAimAt(e.clientX, e.clientY);
-    }
+  if (buildMode && base && e.pointerType === 'mouse' && activePointers.size === 0) {
+    const gp = aimGroundPoint(e.clientX, e.clientY);
+    if (gp) base.setGhostWorld(gp.x, gp.y);
     return;
   }
   if (!dragAt) return;
+  if (buildMode && dragAt.button !== 2 && base) {
+    // Build mode: single-pointer drag aims the ghost; orbit only on right-drag.
+    const gp = aimGroundPoint(e.clientX, e.clientY);
+    if (gp) base.setGhostWorld(gp.x, gp.y);
+    dragAt.x = e.clientX; dragAt.y = e.clientY;
+    return;
+  }
   camLook.yaw -= (e.clientX - dragAt.x) * 0.005;
   camLook.pitch = clamp(camLook.pitch + (e.clientY - dragAt.y) * 0.0032, -0.12, 0.85);
-  dragAt = { x: e.clientX, y: e.clientY };
+  dragAt = { x: e.clientX, y: e.clientY, button: dragAt.button };
 });
 const endPointer = e => {
-  if (buildMode && buildDrag) {
-    const tap = !buildDrag.look && buildDrag.moved < 10 && performance.now() - buildDrag.t < 300;
-    buildDrag = null;
-    if (tap) buildTapAt(e.clientX, e.clientY);
+  if (buildMode && buildTap && e.pointerId === buildTap.id && activePointers.size === 1 && buildTap.button !== 2) {
+    const dx = e.clientX - buildTap.x, dy = e.clientY - buildTap.y;
+    if (dx * dx + dy * dy <= 100 && performance.now() - buildTap.t <= 350) {
+      const gp = aimGroundPoint(e.clientX, e.clientY);
+      if (gp && base) {
+        if (base.getGhostType()) basePlaceAt(gp.x, gp.y);
+        else {
+          const was = base.getSelected();
+          const sel = base.selectAt(gp.x, gp.y);
+          if (sel && sel.type === 'gate' && was && was.index === sel.index) toggleGateAt(gp.x, gp.y);
+          else if (sel && sel.type === 'gate') toast('Gate: tap again to ' + (isGateOpen(sel) ? 'close' : 'open'), 1.7);
+          refreshPalette();
+        }
+      }
+    }
+    buildTap = null;
   }
   activePointers.delete(e.pointerId);
   pinchD = 0;
   const rest = [...activePointers.values()][0];
-  dragAt = rest && !buildMode ? { x: rest.x, y: rest.y } : null;
+  dragAt = rest ? { x: rest.x, y: rest.y } : null;
 };
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
@@ -3943,7 +3926,6 @@ canvas.addEventListener('wheel', e => {
   e.preventDefault();
   camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.65, 1.9);
 }, { passive: false });
-canvas.addEventListener('contextmenu', e => { if (buildMode) e.preventDefault(); });
 
 // ------------------------------------------------- photo mode + time of day --
 // UI built from JS (index.html untouched), like the minimap. F / the camera
@@ -3976,7 +3958,8 @@ photoStyle.textContent =
   'body.photo-mode #cmp-info, body.photo-mode #pad, body.photo-mode #minimap,' +
   'body.photo-mode #title, body.photo-mode #pause, body.photo-mode #over,' +
   'body.photo-mode #credits, body.photo-mode #pause-btn,' +
-  'body.photo-mode #build-btn, body.photo-mode #tod-btn { display: none !important; }' +
+  'body.photo-mode #tod-btn, body.photo-mode #build-btn,' +
+  'body.photo-mode #build-palette { display: none !important; }' +
   '#save-shot-btn { display: none; }' +
   'body.photo-mode #save-shot-btn { display: block; }';
 document.head.appendChild(photoStyle);
@@ -3994,13 +3977,6 @@ function cornerButton(id, text, right, label) {
 }
 const photoBtn = cornerButton('photo-btn', '📷', 60, 'Photo mode (F)');
 const todBtn = cornerButton('tod-btn', '☀️', 112, 'Time of day (T)');
-const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build camp (B)');
-buildBtn.hidden = true;
-buildBtn.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  toggleBuildMode();
-});
 const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
@@ -4008,6 +3984,618 @@ saveBtn.setAttribute('aria-label', 'Save shot');
 saveBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);' +
   'height:44px;padding:0 18px;font-size:15px;z-index:9;';
 document.body.appendChild(saveBtn);
+
+// ------------------------------------------------------------- build mode --
+// Overlay flag inside free-skate play (docs/SURVIVAL_SHELL_DESIGN.md §1):
+// never a state.mode, never in timed runs or survival (Phase A/C scope).
+// Inventory lives shell-side (rsw.inventory.v1); the module only places
+// ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
+let base = null, baseReady = false, buildMode = false;
+const INV_KEY = 'rsw.inventory.v1';
+let inventory = { version: 1, wood: 10, cloth: 6, metal: 2 }; // starting kit (D4)
+function saveInventory() {
+  try { localStorage.setItem(INV_KEY, JSON.stringify(inventory)); } catch (e) { /* wallet stays in memory */ }
+}
+function loadInventory() {
+  try {
+    const raw = localStorage.getItem(INV_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.version === 1) {
+        inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
+        return;
+      }
+    }
+  } catch (e) { /* fall through to the starting grant */ }
+  saveInventory();
+}
+function grantResources(res) {
+  for (const [k, v] of Object.entries(res || {})) inventory[k] = (inventory[k] || 0) + v;
+  saveInventory();
+  refreshPalette();
+}
+// D6 (design §3 hazard): the module saves BEFORE emitting ok, so a placement
+// can report ok while its save failed (storage quota/private mode). Track
+// storage-error messages seen during a place/remove call: if the counter
+// moved, the piece did not persist — never charge for it, and never refund
+// a removal that may resurrect on reload.
+let baseStorageFailures = 0;
+// Phase B earning: scavenge haul deltas convert 1:1 into build resources
+// (wood→wood, scrap→metal, meds→cloth). A copy, not a transfer: the haul
+// HUD/inventory is untouched. Owner-tunable rates, shell-side only.
+const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal', meds: 'cloth' };
+let lastHaulSeen = null;
+function syncHaulToInventory() {
+  if (!survival) return;
+  const cur = survival.loot.inventory();
+  if (lastHaulSeen) {
+    const gain = {};
+    for (const [hk, bk] of Object.entries(HAUL_TO_BUILD)) {
+      const d = (cur[hk] || 0) - (lastHaulSeen[hk] || 0);
+      if (d > 0) gain[bk] = (gain[bk] || 0) + d;
+    }
+    if (Object.keys(gain).length) grantResources(gain);
+  }
+  lastHaulSeen = cur;
+}
+function baseCostOf(type) {
+  if (!base) return {};
+  const rec = base.listTypes().find(r => r.type === type);
+  return rec ? rec.cost : {};
+}
+function canAfford(cost) {
+  return Object.entries(cost || {}).every(([k, v]) => (inventory[k] || 0) >= v);
+}
+function missingCost(cost) {
+  return Object.entries(cost || {}).filter(([k, v]) => (inventory[k] || 0) < v)
+    .map(([k, v]) => v + ' ' + k).join(', ');
+}
+function basePlaceAt(x, y) {
+  const type = base.getGhostType();
+  if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); return { ok: false }; }
+  const fails0 = baseStorageFailures;
+  let r;
+  try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); return { ok: false }; }
+  if (r && r.ok) rebuildBaseColliders();
+  if (r && r.ok && type) {
+    if (baseStorageFailures > fails0) {
+      toast('Placement not saved — not charged', 2.5);
+      refreshPalette();
+    } else {
+      for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+      saveInventory();
+      refreshPalette();
+    }
+  }
+  return r;
+}
+function baseRefundRemoved(r, saveFailed) {
+  if (r && r.ok) rebuildBaseColliders();
+  if (r && r.ok && r.removed) {
+    if (saveFailed) {
+      toast('Removal not saved — no refund', 2.5);
+    } else {
+      for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
+      saveInventory();
+    }
+    refreshPalette();
+  }
+  return r;
+}
+function baseRemoveSelected() {
+  const fails0 = baseStorageFailures;
+  return baseRefundRemoved(base.removeSelected(), baseStorageFailures > fails0);
+}
+function baseRemoveAt(x, y) {
+  const fails0 = baseStorageFailures;
+  return baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
+}
+
+// ------------------------------------------------- Phase C: colliders, gates,
+// site claiming (docs/SURVIVAL_SHELL_DESIGN.md §§2,4; decisions D1-D3). The
+// module stores pieces as {type,cell,rot,hp} — no gate flag, no site-switch
+// API — so both live shell-side:
+// - gate open/closed in rsw.base.gates.v1, keyed `${type}|${cell}|${rot}`
+//   per site: stable across reloads and across piece-index shifts when an
+//   earlier piece is removed (index-keyed state would silently retarget).
+// - per-site layout archives in rsw.base.sites.v1 ({siteId: serialize()}),
+//   written before any switch; the switch itself uses the module's additive
+//   selectSite() extension (base.js, Phase C) + load() of the archive.
+// Colliders are the tail of town.buildings/buildingBB that pushOut (:3628)
+// and the camera clamp iterate: rebuilt from base.footprint() rects ONLY
+// when the layout or a gate changes, stripped by array identity first so a
+// wholesale town.buildings replacement (mergeBlenderCollision :2179) can
+// never duplicate or strand them. Built-in entries are never mutated.
+const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'garden_plot']); // D3
+const BASE_SITES_KEY = 'rsw.base.sites.v1';
+const BASE_GATES_KEY = 'rsw.base.gates.v1';
+let baseTailPolys = [];
+let gateOpenBySite = {};
+let baseSitesList = []; // shell-side copy of data/game/base_sites.json sites[]
+function gateKeyOf(p) { return p.type + '|' + p.cell[0] + ',' + p.cell[1] + '|' + (p.rot ? 1 : 0); }
+function saveGateState() {
+  try { localStorage.setItem(BASE_GATES_KEY, JSON.stringify(gateOpenBySite)); } catch (e) { /* in-memory only */ }
+}
+function loadGateState() {
+  try {
+    const raw = localStorage.getItem(BASE_GATES_KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    if (p && typeof p === 'object') gateOpenBySite = p;
+  } catch (e) { gateOpenBySite = {}; }
+}
+function isGateOpen(piece) {
+  const site = base && base.getSite();
+  if (!site || !piece) return false;
+  const m = gateOpenBySite[site.id];
+  return !!(m && m[gateKeyOf(piece)]);
+}
+function loadSiteArchives() {
+  try {
+    const raw = localStorage.getItem(BASE_SITES_KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    return (p && typeof p === 'object') ? p : {};
+  } catch (e) { return {}; }
+}
+function saveSiteArchives(arch) {
+  try { localStorage.setItem(BASE_SITES_KEY, JSON.stringify(arch)); } catch (e) { /* in-memory layout stays */ }
+}
+function archiveActiveSite() {
+  if (!base || !baseReady) return null;
+  const site = base.getSite();
+  if (!site) return null;
+  const arch = loadSiteArchives();
+  arch[site.id] = base.serialize();
+  saveSiteArchives(arch);
+  return site.id;
+}
+// Rebuild only the base tail of town.buildings/buildingBB from the module's
+// footprint rects. Walk-through types (D3) get no rect; a closed gate gets
+// one, an open gate passes. Also prunes gate state for pieces now gone.
+function rebuildBaseColliders() {
+  if (!base || !base.isLoaded()) return;
+  if (baseTailPolys.length && town.buildings.length) {
+    const oldTail = new Set(baseTailPolys);
+    const keptPts = [], keptBB = [];
+    town.buildings.forEach((pts, i) => {
+      if (!oldTail.has(pts)) { keptPts.push(pts); keptBB.push(town.buildingBB[i]); }
+    });
+    town.buildings = keptPts;
+    town.buildingBB = keptBB;
+  }
+  baseTailPolys = [];
+  const site = base.getSite();
+  const gates = (site && gateOpenBySite[site.id]) || {};
+  const liveGateKeys = new Set();
+  for (const p of base.listPieces()) {
+    if (p.type === 'gate') liveGateKeys.add(gateKeyOf(p));
+    if (BASE_WALKTHROUGH.has(p.type)) continue;
+    if (p.type === 'gate' && gates[gateKeyOf(p)]) continue; // open gate passes
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    const pts = fp.corners.map(c => [c[0], c[1]]);
+    town.buildings.push(pts);
+    town.buildingBB.push([fp.cx - fp.hw, fp.cx + fp.hw, fp.cy - fp.hd, fp.cy + fp.hd]);
+    baseTailPolys.push(pts);
+  }
+  if (site && gateOpenBySite[site.id]) {
+    let pruned = false;
+    for (const k of Object.keys(gateOpenBySite[site.id])) {
+      if (!liveGateKeys.has(k)) { delete gateOpenBySite[site.id][k]; pruned = true; }
+    }
+    if (pruned) saveGateState();
+  }
+  window.__rsw.baseColliders = baseTailPolys.length;
+  rebuildGateVisuals();
+}
+// Phase D (§5): the module's gate mesh is static merged geometry — it looks
+// identical open or closed. Shell-side read: one thin rust-orange panel per
+// CLOSED gate at its footprint (removed when open), rebuilt with the
+// colliders so visual and pushOut state can never drift apart. Open gates
+// show no panel. No module geometry change.
+const gateVisualGroup = new THREE.Group();
+gateVisualGroup.name = 'base-gate-visuals';
+scene.add(gateVisualGroup);
+const gatePanelMat = new THREE.MeshLambertMaterial({ color: 0xc65a28, emissive: 0x2a0f02 });
+function rebuildGateVisuals() {
+  while (gateVisualGroup.children.length) {
+    const mesh = gateVisualGroup.children[0];
+    gateVisualGroup.remove(mesh);
+    mesh.geometry.dispose();
+  }
+  if (!base || !base.isLoaded()) return;
+  for (const p of base.listPieces()) {
+    if (p.type !== 'gate' || isGateOpen(p)) continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    const gz = sampleGroundGrid(fp.cx, fp.cy);
+    const baseUp = Number.isFinite(gz) ? gz : 0;
+    const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
+    const mesh = new THREE.Mesh(geo, gatePanelMat);
+    mesh.name = 'base-gate-closed';
+    mesh.position.set(fp.cx, baseUp + 0.08 + 1.05 / 2, -fp.cy);
+    mesh.receiveShadow = true;
+    gateVisualGroup.add(mesh);
+  }
+}
+function setGateOpen(piece, open) {
+  const site = base && base.getSite();
+  if (!site || !piece || piece.type !== 'gate') return false;
+  if (!gateOpenBySite[site.id]) gateOpenBySite[site.id] = {};
+  if (open) gateOpenBySite[site.id][gateKeyOf(piece)] = true;
+  else delete gateOpenBySite[site.id][gateKeyOf(piece)];
+  saveGateState();
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Gate ' + (open ? 'open' : 'closed'), 1.7);
+  return true;
+}
+function toggleSelectedGate() {
+  const sel = base && base.getSelected();
+  if (!sel || sel.type !== 'gate') { toast('Select a gate first', 1.7); return false; }
+  return setGateOpen(sel, !isGateOpen(sel));
+}
+function toggleGateAt(x, y) {
+  if (!base) return false;
+  const sel = base.selectAt(x, y);
+  if (!sel || sel.type !== 'gate') { toast('No gate there', 1.7); return false; }
+  return setGateOpen(sel, !isGateOpen(sel));
+}
+function baseRotateSelected() {
+  const r = base.rotateSelected();
+  if (r && r.ok) rebuildBaseColliders();
+  return r;
+}
+// Phase D (§5): piece `hp` is stored but never damaged by the module and the
+// design specifies no piece decay rate (SURVIVAL_DESIGN.md only decays
+// heat), so no decay timer is invented here — only the repair action the
+// design names: pieces "repair with wood and metal", destroyed pieces at
+// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Flat half of build cost
+// (ceil per resource), full hp restore, shell-side via a
+// load(serialize()) round-trip with the mutated piece (the module has no
+// hp setter). D6 applies: if the save fails, revert and never charge.
+function repairCostOf(type) {
+  const out = {};
+  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.ceil(v / 2);
+  return out;
+}
+function repairSelectedPiece() {
+  if (!base) return false;
+  const sel = base.getSelected();
+  if (!sel) { toast('Select a piece to repair', 1.7); return false; }
+  const rec = base.listTypes().find(r => r.type === sel.type);
+  const maxHp = (rec && rec.hp) || 100;
+  if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); return false; }
+  const cost = repairCostOf(sel.type);
+  if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); return false; }
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  const data = base.serialize();
+  data.pieces[sel.index].hp = maxHp;
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) { toast('Repair failed', 2); return false; }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Repair not saved — not charged', 2.5);
+    return false;
+  }
+  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  saveInventory();
+  const fp = base.footprint(sel.type, sel.cell, sel.rot);
+  if (fp) base.selectAt(fp.cx, fp.cy); // load() cleared the selection
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Repaired ' + recLabel(sel.type) + ' · hp ' + maxHp, 1.7);
+  return true;
+}
+function recLabel(type) {
+  if (!base) return type;
+  const rec = base.listTypes().find(r => r.type === type);
+  return rec && rec.label ? rec.label : type;
+}
+// Claim/switch flow (§2): archive the active layout first (so a switch can
+// never lose it), then — for another site — require the player to be
+// standing inside its polygon (the walk-to claim), selectSite() in the
+// module, and load() that site's archived payload (empty if never built).
+function allBaseSites() {
+  return (base && base.listSites) ? base.listSites() : baseSitesList;
+}
+function switchSite(id) {
+  if (!base || !baseReady) { toast('Base data still loading…', 1.7); return false; }
+  const cur = base.getSite();
+  if (!cur) { toast('No active base site', 1.7); return false; }
+  archiveActiveSite();
+  if (id === cur.id) {
+    const arch = loadSiteArchives();
+    const r = arch[id] ? base.load(arch[id]) : { ok: true };
+    if (r && r.ok !== false) base.save(); // module key = active site layout (§2)
+    rebuildBaseColliders();
+    refreshPalette();
+    if (r && r.ok === false) { toast('Site layout failed to restore', 2); return false; }
+    toast('Site: ' + cur.name + ' (layout restored)', 2);
+    return true;
+  }
+  const rec = allBaseSites().find(s => s.id === id);
+  if (!rec) { toast('Unknown site: ' + id, 2); return false; }
+  if (rec.polygon_m && !pointInPoly(player.x, player.y, rec.polygon_m)) {
+    toast('Walk to ' + rec.name + ' to claim it', 2);
+    return false;
+  }
+  const sel = base.selectSite ? base.selectSite(id) : { ok: false };
+  if (!sel || sel.ok === false) { toast('Site switching unavailable in base module', 2.5); return false; }
+  const arch = loadSiteArchives();
+  const saved = arch[id];
+  const payload = saved && saved.siteId === id ? saved : { ...base.serialize(), pieces: [] };
+  const r = base.load(payload);
+  if (r && r.ok !== false) base.save(); // module key = active site layout (§2)
+  rebuildBaseColliders();
+  refreshPalette();
+  if (r && r.ok === false) { toast('Site layout failed to restore', 2); return false; }
+  toast('Site: ' + rec.name + (saved ? ' (layout restored)' : ' (claimed)'), 2);
+  return true;
+}
+function cycleSite() {
+  const sitesNow = allBaseSites();
+  if (!sitesNow.length) { toast('No base sites surveyed yet', 1.7); return; }
+  const cur = base && base.getSite();
+  const idx = cur ? sitesNow.findIndex(s => s.id === cur.id) : -1;
+  const next = sitesNow[(idx + 1) % sitesNow.length];
+  if (next && cur && next.id === cur.id) {
+    toast('Only one surveyed site so far — ' + cur.name, 2);
+    return;
+  }
+  if (next) switchSite(next.id);
+}
+
+const buildStyle = document.createElement('style');
+buildStyle.textContent =
+  'body.build-mode #pad { display: none !important; }' +
+  '#build-palette button[aria-disabled="true"] { opacity: .45; }';
+document.head.appendChild(buildStyle);
+
+const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build mode (B)');
+buildBtn.style.display = 'none';
+const paletteEl = document.createElement('div');
+paletteEl.id = 'build-palette';
+paletteEl.style.cssText = 'position:fixed;left:calc(10px + env(safe-area-inset-left,0px));' +
+  'bottom:calc(104px + env(safe-area-inset-bottom,0px));width:216px;max-height:48vh;overflow-y:auto;' +
+  'display:none;z-index:7;background:rgba(14,18,22,.92);border:1px solid rgba(255,255,255,.18);' +
+  'border-radius:12px;padding:8px;box-sizing:border-box;';
+document.body.appendChild(paletteEl);
+const invLine = document.createElement('div');
+invLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+const siteLine = document.createElement('div');
+siteLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+const siteSwitchBtn = document.createElement('button');
+siteSwitchBtn.type = 'button';
+siteSwitchBtn.textContent = 'Switch site';
+siteSwitchBtn.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;border-radius:8px;' +
+  'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+siteSwitchBtn.addEventListener('click', () => cycleSite());
+const palBtns = new Map();
+let gateBtnEl = null;
+let repairBtnEl = null;
+let palBuilt = false;
+function buildPalette() {
+  if (palBuilt || !base) return;
+  palBuilt = true;
+  paletteEl.appendChild(siteLine);
+  paletteEl.appendChild(siteSwitchBtn);
+  paletteEl.appendChild(invLine);
+  // Repair sits above the grid: the palette scrolls at 48vh on phones, and
+  // a below-fold repair action would read as missing (Phase D probe).
+  repairBtnEl = document.createElement('button');
+  repairBtnEl.type = 'button';
+  repairBtnEl.textContent = 'Repair';
+  repairBtnEl.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;border-radius:8px;' +
+    'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+  repairBtnEl.addEventListener('click', () => repairSelectedPiece());
+  paletteEl.appendChild(repairBtnEl);
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;';
+  for (const rec of base.listTypes()) {
+    const bt = document.createElement('button');
+    bt.type = 'button';
+    bt.dataset.type = rec.type;
+    bt.style.cssText = 'min-height:44px;padding:6px;border-radius:8px;' +
+      'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:12.5px;';
+    const costStr = Object.entries(rec.cost || {}).map(([k, v]) => v + ' ' + k).join(' ');
+    bt.textContent = rec.label + ' · ' + costStr;
+    bt.addEventListener('click', () => {
+      if (!canAfford(rec.cost)) { toast(rec.label + ' needs ' + missingCost(rec.cost), 2); return; }
+      base.setGhostType(rec.type);
+      refreshPalette();
+    });
+    palBtns.set(rec.type, bt);
+    grid.appendChild(bt);
+  }
+  paletteEl.appendChild(grid);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;';
+  const mkBtn = (label, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'flex:1;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);' +
+      'background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+    b.addEventListener('click', fn);
+    row.appendChild(b);
+    return b;
+  };
+  mkBtn('Rotate', () => base.rotateGhost());
+  mkBtn('Remove', () => baseRemoveSelected());
+  gateBtnEl = mkBtn('Gate', () => toggleSelectedGate());
+  paletteEl.appendChild(row);
+}
+function refreshPalette() {
+  if (!paletteEl) return;
+  invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
+  if (!base) return;
+  const siteNow = base.getSite();
+  siteLine.textContent = siteNow ? ('Site: ' + siteNow.name + (siteNow.conf === 'estimated' ? ' · dev placeholder' : '')) : 'Site: …';
+  if (gateBtnEl) {
+    const selGate = base.getSelected();
+    gateBtnEl.textContent = selGate && selGate.type === 'gate'
+      ? ('Gate: ' + (isGateOpen(selGate) ? 'Open' : 'Closed')) : 'Gate';
+  }
+  if (repairBtnEl) {
+    const sel = base.getSelected();
+    const rec = sel && base.listTypes().find(r => r.type === sel.type);
+    const maxHp = (rec && rec.hp) || 100;
+    const damaged = !!(sel && sel.hp < maxHp);
+    const cost = sel ? repairCostOf(sel.type) : {};
+    repairBtnEl.textContent = !sel ? 'Repair'
+      : damaged ? ('Repair ' + Object.entries(cost).map(([k, v]) => v + ' ' + k).join(' ') + ' · hp ' + sel.hp + '/' + maxHp)
+      : 'Undamaged · hp ' + sel.hp + '/' + maxHp;
+    repairBtnEl.setAttribute('aria-disabled', String(!damaged || !canAfford(cost)));
+  }
+  const armed = base.getGhostType();
+  for (const [type, bt] of palBtns) {
+    bt.setAttribute('aria-disabled', String(!canAfford(baseCostOf(type))));
+    bt.setAttribute('aria-pressed', String(armed === type));
+    bt.style.background = armed === type ? '#7a5b24' : '#2b333b';
+  }
+}
+// Pause-menu entry follows the emote buttons' resume-first pattern.
+const pauseBuildBtn = document.createElement('button');
+pauseBuildBtn.textContent = 'Build base';
+pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
+{
+  const panel = pauseScreen.querySelector('.panel');
+  if (panel) panel.appendChild(pauseBuildBtn);
+}
+
+function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+function enterBuildMode() {
+  if (buildMode) return;
+  if (state.mode === 'paused') resumeGame();
+  if (state.mode !== 'play' || state.timed || state.survival) { toast('Building is free-skate only', 1.7); return; }
+  if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (photoMode) setPhotoMode(false);
+  buildMode = true;
+  document.body.classList.add('build-mode');
+  zeroInput();
+  player.v = 0;
+  base.enter();
+  buildPalette();
+  paletteEl.style.display = '';
+  refreshPalette();
+}
+function exitBuildMode() {
+  if (!buildMode) return;
+  buildMode = false;
+  document.body.classList.remove('build-mode');
+  zeroInput();
+  if (base) base.exit();
+  archiveActiveSite();
+  rebuildBaseColliders();
+  paletteEl.style.display = 'none';
+}
+function toggleBuildMode() { if (buildMode) exitBuildMode(); else enterBuildMode(); }
+buildBtn.addEventListener('click', () => toggleBuildMode());
+
+let lastBuildBtnVis = null;
+let lastPauseBuildVis = null;
+function refreshBuildBtn() {
+  const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode;
+  // Phase D coherence (§1: timed runs keep the button hidden): the pause
+  // menu's Build entry follows the same gate, tracked separately because
+  // `show` is also false at the title screen where a timed/survival start
+  // would otherwise leave the pause button stale-visible.
+  const pbShow = !state.timed && !state.survival;
+  if (pbShow !== lastPauseBuildVis) {
+    lastPauseBuildVis = pbShow;
+    if (pauseBuildBtn) pauseBuildBtn.style.display = pbShow ? '' : 'none';
+  }
+  if (show === lastBuildBtnVis) return;
+  lastBuildBtnVis = show;
+  buildBtn.style.display = show ? '' : 'none';
+}
+
+// Ground aiming for build mode: march the camera ray in 2 m steps (max 120 m)
+// against groundHeight, then bisect (design §1). Module validation itself
+// uses the stricter sampleGroundGrid adapter wired in initBase.
+const aimRaycaster = new THREE.Raycaster();
+const aimNdc = new THREE.Vector2();
+function aimGroundPoint(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  aimNdc.set(((cx - rect.left) / rect.width) * 2 - 1, -(((cy - rect.top) / rect.height) * 2 - 1));
+  aimRaycaster.setFromCamera(aimNdc, camera);
+  const o = aimRaycaster.ray.origin, d = aimRaycaster.ray.direction;
+  if (d.y >= -1e-6) return null;
+  const f = t => (o.y + d.y * t) - groundHeight(o.x + d.x * t, -(o.z + d.z * t));
+  let prevT = 0, prevF = f(0), hit = null;
+  for (let t = 2; t <= 120; t += 2) {
+    const ft = f(t);
+    if (prevF > 0 && ft <= 0) { hit = [prevT, t]; break; }
+    prevT = t; prevF = ft;
+  }
+  if (!hit) return null;
+  let [a, b] = hit;
+  for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; }
+  const t = (a + b) / 2;
+  return { x: o.x + d.x * t, y: -(o.z + d.z * t) };
+}
+
+function initBase() {
+  loadInventory();
+  loadGateState();
+  fetch(new URL('../data/game/base_sites.json', import.meta.url).href)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { if (d && Array.isArray(d.sites)) baseSitesList = d.sites; })
+    .catch(() => { /* site line falls back to base.getSite() */ });
+  window.__rsw.inventory = inventory;
+  base = createBaseSystem({
+    THREE, scene,
+    sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
+    storage: localStorage,
+    getPlayerPos: () => ({ x: player.x, y: player.y }),
+  });
+  base.onMessage(m => {
+    if (m.reason === 'storage') baseStorageFailures++;
+    toast(m.message, m.level === 'error' ? 3 : 1.7);
+  });
+  window.__rsw.base = base;
+  window.__rsw.buildMode = () => buildMode;
+  window.__rsw.toggleBuild = toggleBuildMode;
+  window.__rsw.basePlaceAt = basePlaceAt;
+  window.__rsw.baseRemoveSelected = baseRemoveSelected;
+  window.__rsw.baseRotateSelected = baseRotateSelected;
+  window.__rsw.repairSelectedPiece = repairSelectedPiece;
+  window.__rsw.repairCostOf = repairCostOf;
+  window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
+  window.__rsw.grantResources = grantResources;
+  window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
+  window.__rsw.toggleGateAt = toggleGateAt;
+  window.__rsw.toggleSelectedGate = toggleSelectedGate;
+  window.__rsw.switchSite = switchSite;
+  window.__rsw.listSites = () => allBaseSites();
+  window.__rsw.siteArchives = () => loadSiteArchives();
+  window.__rsw.gateState = () => JSON.parse(JSON.stringify(gateOpenBySite));
+  window.__rsw.baseReset = () => { const r = base.reset(); rebuildBaseColliders(); return r; };
+  base.ready.then(ok => {
+    baseReady = !!ok;
+    if (ok) {
+      // The module boots on sites[0]; if the last active layout was for
+      // another site, re-select it before load() or it would be rejected.
+      let bootSiteId = null;
+      try {
+        const p = JSON.parse(localStorage.getItem('rsw.base.v1') || 'null');
+        bootSiteId = p && p.siteId;
+      } catch (e) { bootSiteId = null; }
+      const bootSite = base.getSite();
+      if (bootSiteId && bootSite && bootSiteId !== bootSite.id && base.selectSite) {
+        base.selectSite(bootSiteId);
+      }
+      base.load();
+      rebuildBaseColliders();
+      buildPalette();
+      refreshPalette();
+    }
+  });
+}
 
 function applyTimeOfDay(name, silent) {
   const p = TOD_PRESETS[name];
@@ -4043,7 +4631,7 @@ function setPhotoMode(on) {
 }
 
 function togglePhotoMode() {
-  if (buildMode) { toast('Exit build mode first.', 1.5); return; }
+  if (!photoMode && buildMode) { toast('Exit build mode for photo mode', 1.7); return; }
   setPhotoMode(!photoMode);
 }
 
@@ -4069,362 +4657,11 @@ saveBtn.addEventListener('click', saveShot);
 window.__rsw.photoMode = false;
 applyTimeOfDay('Noon', true);
 
-// ---------------------------------------------------------- base camp -----
-// Build mode is an overlay on free-skate play, not a new state.mode. The base
-// module owns the scene meshes and the save; this shell owns the palette, the
-// pointer aim and the guards. Timed and survival runs never show the button.
-let paletteBuilt = false;
-const buildRay = new THREE.Raycaster();
-const buildNdc = new THREE.Vector2();
-let buildDrag = null;
-
-function buildMessage(text, cls) {
-  const status = document.getElementById('build-status');
-  if (!status) return;
-  status.textContent = text;
-  status.className = cls || 'info';
-}
-
-function buildCostText(cost) {
-  if (!cost) return 'free';
-  const parts = ['wood', 'cloth', 'metal']
-    .filter(k => (cost[k] || 0) > 0)
-    .map(k => `${cost[k]} ${k}`);
-  return parts.length ? parts.join(', ') : 'free';
-}
-
-function refreshPaletteAffordability() {
-  const el = document.getElementById('build-palette');
-  if (!el) return;
-  for (const b of el.querySelectorAll('button[data-type]')) {
-    const afford = !!(economy && economy.canAfford(b.dataset.type));
-    b.setAttribute('aria-disabled', String(!afford));
-    if (afford) b.removeAttribute('title');
-    else {
-      const missing = economy ? economy.missing(b.dataset.type) : null;
-      b.title = `${b.querySelector('strong')?.textContent || b.dataset.type} needs ${buildCostText(missing)}`;
-    }
-  }
-}
-
-function rebuildBaseColliders() {
-  if (!baseColliders) return;
-  try {
-    baseColliders.rebuild();
-  } catch (e) {
-    buildMessage('Collision update failed: ' + e.message, 'error');
-    toast('Collision update failed: ' + e.message, 3);
-  }
-}
-
-// Reset refunds every placed piece, matching the full-refund decision (D5).
-function refundAllBasePieces(pieces) {
-  if (!economy) return 0;
-  const list = pieces || (base ? base.listPieces() : []);
-  const total = { wood: 0, cloth: 0, metal: 0 };
-  for (const p of list) {
-    const c = economy.costOf(p.type);
-    if (!c) continue;
-    for (const k of ['wood', 'cloth', 'metal']) total[k] += c[k] || 0;
-  }
-  const n = total.wood + total.cloth + total.metal;
-  if (n > 0) economy.grant(total);
-  return n;
-}
-
-function onBuildClick(id, fn) {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-}
-
-function updateBuildButtons() {
-  const free = !state.timed && !state.survival && baseReady;
-  if (buildBtn) {
-    buildBtn.hidden = !(free && state.mode === 'play');
-    buildBtn.classList.toggle('on', buildMode);
-    buildBtn.setAttribute('aria-label', buildMode ? 'Exit build (B)' : 'Build camp (B)');
-  }
-  if (buildPauseBtn) {
-    buildPauseBtn.hidden = !(free && (state.mode === 'play' || state.mode === 'paused'));
-  }
-}
-
-// The gate button is visible only while a placed gate is selected. The base
-// module owns the open flag and the save; this shell only reflects it.
-function updateBuildGateButton() {
-  if (!buildGateBtn) return;
-  const sel = base && buildMode ? base.getSelected() : null;
-  const gate = !!(sel && sel.type === 'gate');
-  buildGateBtn.hidden = !gate;
-  if (!gate) return;
-  const open = sel.open === true;
-  buildGateBtn.textContent = open ? 'Close gate' : 'Open gate';
-  buildGateBtn.setAttribute('aria-pressed', String(open));
-}
-
-function buildPalette() {
-  if (paletteBuilt || !base) return;
-  const el = document.getElementById('build-palette');
-  if (!el) return;
-  paletteBuilt = true;
-  for (const rec of base.listTypes()) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.type = rec.type;
-    b.setAttribute('aria-pressed', 'false');
-    const name = document.createElement('strong');
-    name.textContent = rec.label;
-    const cost = document.createElement('span');
-    cost.textContent = buildCostText(rec.cost);
-    b.append(name, cost);
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!buildMode || !base) return;
-      if (!economy || !economy.canAfford(rec.type)) {
-        const missing = economy ? economy.missing(rec.type) : rec.cost;
-        const msg = `${rec.label} needs ${buildCostText(missing)}`;
-        buildMessage(msg, 'error');
-        toast(msg, 2.4);
-        return;
-      }
-      base.clearSelection();
-      updateBuildGateButton();
-      base.setGhostType(rec.type);
-      for (const other of el.querySelectorAll('button')) {
-        other.setAttribute('aria-pressed', String(other === b));
-      }
-      buildMessage(`Tap the ground to place ${rec.label}.`, 'info');
-    });
-    el.appendChild(b);
-  }
-  refreshPaletteAffordability();
-}
-
-// Create the base system only after both the town roads and the baked ground
-// grid exist: the module's sampleGround must be grid-only so its no-ground
-// refusal is real, not hidden by the DEM fallback.
-function tryInitBase() {
-  if (base || !groundGrid || !town.roads) return;
-  base = createBaseSystem({
-    THREE, scene,
-    sampleGround: (x, y) => sampleGroundGrid(x, y),
-    getPlayerPos: () => ({ x: player.x, y: player.y }),
-    storage: localStorage,
-  });
-  window.__rsw.base = base;
-  base.onMessage(m => {
-    if (m.ghost) {
-      if (m.level === 'error') buildMessage(m.message, 'error');
-      else if (buildMode) buildMessage(m.message, 'info');
-      return;
-    }
-    buildMessage(m.message, m.level === 'error' ? 'error' : (m.level === 'ok' ? 'ok' : 'info'));
-    toast(m.message, m.level === 'error' ? 3 : 1.7);
-  });
-  base.ready.then(async ok => {
-    if (!ok) {
-      baseReady = false;
-      buildMessage('Base data failed to load.', 'error');
-      updateBuildButtons();
-      return;
-    }
-    try {
-      if (!baseColliders) baseColliders = createBaseColliders({ town, base });
-      economy = createBaseEconomy({ storage: localStorage, types: base.listTypes() });
-      economy.onMessage(m => {
-        if (m.level !== 'error') return;
-        buildMessage(m.message, 'error');
-        toast(m.message, 3);
-      });
-      const ecoOk = await economy.ready;
-      if (!ecoOk) {
-        economy = null;
-        baseReady = false;
-        buildMessage('Piece costs failed to load.', 'error');
-        updateBuildButtons();
-        return;
-      }
-      const inv = economy.load();
-      base.load();
-      rebuildBaseColliders();
-      baseReady = true;
-      buildPalette();
-      refreshPaletteAffordability();
-      const site = base.getSite();
-      const siteEl = document.getElementById('build-site');
-      const estimated = !!(site && site.conf && site.conf !== 'measured');
-      if (siteEl) {
-        siteEl.textContent = site
-          ? `${site.name || site.id}${estimated ? ' · preview' : ''}`
-          : 'Build camp';
-        siteEl.title = estimated
-          ? 'Estimated site: the base layout is a preview, not a measured claim.'
-          : '';
-      }
-      if (estimated) {
-        const hintEl = document.getElementById('build-hint');
-        if (hintEl) hintEl.textContent = 'Estimated site (preview). Tap a piece, then tap the ground.';
-      }
-      if (inv && inv.reset) buildMessage('Saved inventory was reset: ' + (inv.message || 'bad data'), 'error');
-      else if (inv && inv.fresh) buildMessage('Starting inventory: ' + buildCostText(inv.inventory), 'ok');
-      window.__rsw.economy = economy;
-      window.__rsw.baseColliders = baseColliders;
-      updateBuildButtons();
-    } catch (e) {
-      baseReady = false;
-      buildMessage('Base setup failed: ' + e.message, 'error');
-      toast('Base setup failed: ' + e.message, 3);
-      updateBuildButtons();
-    }
-  });
-}
-
-function enterBuildMode() {
-  if (buildMode) return;
-  if (state.mode !== 'play' || state.timed || state.survival) {
-    toast('Build camp is for free skate.', 2);
-    return;
-  }
-  if (!baseReady || !base || !economy) {
-    toast('Base data is still loading.', 2);
-    return;
-  }
-  if (photoMode) setPhotoMode(false);
-  if (compare.active) leaveCompare();
-  resetArmedUntil = 0;
-  base.clearSelection();
-  updateBuildGateButton();
-  if (baseColliders) baseColliders.rebuild();
-  buildMode = true;
-  document.body.classList.add('build-mode');
-  base.enter();
-  player.v = 0;
-  input.gas = input.brake = input.left = input.right = input.ollie = input.use = false;
-  for (const b of document.querySelectorAll('#pad .on, #use-btn.on')) b.classList.remove('on');
-  updateBuildButtons();
-  const status = document.getElementById('build-status');
-  if (status) { status.textContent = 'Choose a piece, then tap the ground.'; status.className = 'info'; }
-  if (hint) hint.style.opacity = '0';
-}
-
-function exitBuildMode() {
-  if (!buildMode) return;
-  buildMode = false;
-  resetArmedUntil = 0;
-  document.body.classList.remove('build-mode');
-  if (base) {
-    base.clearSelection();
-    base.setGhostType(null);
-    base.exit();
-  }
-  updateBuildGateButton();
-  player.v = 0;
-  input.gas = input.brake = input.left = input.right = input.ollie = input.use = false;
-  for (const b of document.querySelectorAll('#build-palette button')) b.setAttribute('aria-pressed', 'false');
-  updateBuildButtons();
-  const status = document.getElementById('build-status');
-  if (status) { status.textContent = 'Build camp closed.'; status.className = 'info'; }
-}
-
-function toggleBuildMode() {
-  if (buildMode) exitBuildMode();
-  else enterBuildMode();
-}
-
-function enterBuildFromPause() {
-  if (state.mode === 'paused') resumeGame();
-  enterBuildMode();
-}
-
-// Ground aim without a mesh raycast: march the camera ray in 2 m steps, then
-// bisect the first crossing of groundHeight(x, -z). Scene y is -three z.
-function buildAimAt(clientX, clientY) {
-  if (!base) return null;
-  const rect = canvas.getBoundingClientRect();
-  buildNdc.set(((clientX - rect.left) / rect.width) * 2 - 1,
-                -(((clientY - rect.top) / rect.height) * 2 - 1));
-  buildRay.setFromCamera(buildNdc, camera);
-  const o = buildRay.ray.origin, d = buildRay.ray.direction;
-  let prev = null;
-  for (let t = 0; t <= 120; t += 2) {
-    const x = o.x + d.x * t, yUp = o.y + d.y * t, z = o.z + d.z * t;
-    const gy = groundHeight(x, -z);
-    if (!Number.isFinite(gy)) { prev = { t }; continue; }
-    if (yUp <= gy) {
-      let lo = prev ? prev.t : Math.max(0, t - 2), hi = t;
-      for (let i = 0; i < 8; i++) {
-        const mid = (lo + hi) / 2;
-        const mx = o.x + d.x * mid, my = o.y + d.y * mid, mz = o.z + d.z * mid;
-        const mg = groundHeight(mx, -mz);
-        if (Number.isFinite(mg) && my <= mg) hi = mid;
-        else lo = mid;
-      }
-      const th = (lo + hi) / 2;
-      const hit = { x: o.x + d.x * th, y: -(o.z + d.z * th) };
-      base.setGhostWorld(hit.x, hit.y);
-      return hit;
-    }
-    prev = { t };
-  }
-  return null;
-}
-
-function buildTapAt(clientX, clientY) {
-  if (!base || !buildMode) return;
-  const hit = buildAimAt(clientX, clientY);
-  if (!hit) return;
-  const type = base.getGhostType();
-  if (type) {
-    if (!economy || !economy.canAfford(type)) {
-      const missing = economy ? economy.missing(type) : null;
-      const msg = `Not enough resources: ${buildCostText(missing)}`;
-      buildMessage(msg, 'error');
-      toast(msg, 2.4);
-      return;
-    }
-    const res = base.tryPlaceAt(hit.x, hit.y);
-    if (!res || !res.ok) return;
-    const placedType = res.type || type;
-    const pay = economy ? economy.charge(placedType) : { ok: true };
-    if (!pay.ok) {
-      base.removeAt(hit.x, hit.y);
-      base.clearGhost();
-      rebuildBaseColliders();
-      refreshPaletteAffordability();
-      updateBuildGateButton();
-      buildMessage((pay.message || 'Inventory refused the cost') + ' Piece removed.', 'error');
-      toast('Not enough resources; piece removed.', 2.4);
-      return;
-    }
-    // The module re-validates the ghost at the placed cell and reports the
-    // expected overlap; clear it and keep the success message on screen.
-    base.clearGhost();
-    rebuildBaseColliders();
-    refreshPaletteAffordability();
-    updateBuildGateButton();
-    const label = (base.listTypes().find(t => t.type === placedType) || {}).label || placedType;
-    buildMessage(`Placed ${label}.`, 'ok');
-    toast(`Placed ${label}.`, 1.7);
-  } else {
-    const sel = base.selectAt(hit.x, hit.y);
-    updateBuildGateButton();
-    buildMessage(sel
-      ? (sel.type === 'gate'
-        ? 'Selected gate. Tap Open gate or Remove.'
-        : `Selected ${sel.type}. Tap Rotate or Remove.`)
-      : 'No piece there.', sel ? 'info' : '');
-  }
-}
-
-window.__rsw.buildAimAt = buildAimAt;
-window.__rsw.buildTapAt = buildTapAt;
-
 // ------------------------------------------------------------- the run -----
 
 // Headless probes: live state/manual/challenge handles (getters stay live
 // across manual=null swaps). chalAdd/chalSet can force a completion.
-Object.assign(window.__rsw, { state, trick, trafficCars });
+Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots });
 Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
 Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
 window.__rsw.chalRun = () => chalRun;
@@ -4451,18 +4688,30 @@ function comboMult() {
   return Math.min(8, 1 + Math.floor(state.combo / 2));
 }
 
-function scoreTick(points) {
-  state.score += points * comboMult();
+function scoreTick(points, bucket) {
+  const pts = points * comboMult();
+  state.score += pts;
+  if (bucket && !state.survival) {
+    const b = state.trickBuckets[bucket] || (state.trickBuckets[bucket] = { pts: 0, count: 0 });
+    b.pts += pts;
+  }
 }
 
 function award(points, label) {
   const mult = comboMult();
   const total = Math.round(points * mult);
   state.score += total;
+  if (!state.survival) state.trickLog.push({ label, pts: total });
   state.combo += 1;
   state.comboTimer = 4.0;
   toast(label + '  +' + total + (mult > 1 ? '  x' + mult : ''));
   sound('point');
+}
+
+function trickBucketStart(label) {
+  if (state.survival) return;
+  const b = state.trickBuckets[label] || (state.trickBuckets[label] = { pts: 0, count: 0 });
+  b.count += 1;
 }
 
 function bail() {
@@ -4584,6 +4833,7 @@ function updateHud() {
   } else {
     spotHint.style.opacity = '0';
   }
+  refreshBuildBtn();
   if (state.survival) updateSurvivalHud();
 }
 
@@ -4827,11 +5077,15 @@ function startRun(timed, survivalMode) {
   state.mode = 'play';
   state.timed = timed !== false;
   state.time = isSurvival ? SURVIVAL_SECONDS : RUN_SECONDS;
+  state.runStartedAt = performance.now();
+  state.pauseStartedAt = 0;
   state.score = 0;
   state.combo = 0;
   state.comboTimer = 0;
   state.spots = new Set();
   state.messageTimer = 0;
+  state.trickLog = [];
+  state.trickBuckets = {};
   state.health = 100;
   state.stamina = 100;
   state.hunger = 80;
@@ -4875,7 +5129,6 @@ function startRun(timed, survivalMode) {
   if (isSurvival) survival.hud.toast('Follow US-72 east into town.', 4);
   else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
-  updateBuildButtons();
 }
 
 // Day 1: the survival HUD, the loot nodes and the day clock come on together.
@@ -4884,6 +5137,7 @@ function startSurvivalMode() {
   if (useBtn) useBtn.style.display = '';
   survival.lastObjective = -1;
   survival.loot.reset();
+  lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
   survival.objectives.reset();
   survival.night.setProgress(0);
@@ -4917,31 +5171,35 @@ function stopSurvivalMode() {
 }
 
 function pauseGame() {
-  if (state.mode !== 'play') return;
   if (buildMode) exitBuildMode();
+  if (state.mode !== 'play') return;
   rememberBest();
+  state.pauseStartedAt = performance.now();
   chalSyncScore();
   refreshChallengesMenu();
   state.mode = 'paused';
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('pause');
-  updateBuildButtons();
 }
 
 function resumeGame() {
   if (state.mode !== 'paused') return;
   initAudio();
   leaveCompare();
+  // A survival clock is wall time, so add the paused span back to its start.
+  if (state.survival && state.pauseStartedAt) {
+    state.runStartedAt += performance.now() - state.pauseStartedAt;
+    state.pauseStartedAt = 0;
+  }
   state.mode = 'play';
   pauseScreen.classList.remove('open');
   pauseBtn.hidden = false;
-  updateBuildButtons();
 }
 
 function quitToTitle() {
-  rememberBest();
   if (buildMode) exitBuildMode();
+  rememberBest();
   grind = null;
   manual = null;
   leaveCompare();
@@ -4957,7 +5215,6 @@ function quitToTitle() {
   titleScreen.classList.add('open');
   pauseBtn.hidden = true;
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
-  updateBuildButtons();
 }
 
 function finishRun() {
@@ -4969,7 +5226,6 @@ function finishRun() {
   chalSyncScore();
   player.v = 0;
   player.lift = 0;
-  updateBuildButtons();
   if (state.survival) { finishSurvival(); return; }
   const score = Math.round(state.score);
   const record = score > state.best;
@@ -4985,6 +5241,7 @@ function finishRun() {
   overScore.textContent = score.toLocaleString();
   overBest.textContent = Math.round(state.best).toLocaleString();
   overSpots.textContent = String(state.spots.size);
+  renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
@@ -5006,6 +5263,7 @@ function finishSurvival() {
   overScore.textContent = String(haul);
   overBest.textContent = stops + ' / 3';
   overSpots.textContent = '1';
+  renderTrickLog(); // survival guard hides the trick log
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('end');
@@ -5030,10 +5288,6 @@ function update(dt, clockDt) {
     player.v = 0;
     return;
   }
-  if (buildMode) {
-    player.v = 0;
-    return;
-  }
   state.frames += 1;
 
   if (state.comboTimer > 0) {
@@ -5041,12 +5295,10 @@ function update(dt, clockDt) {
     if (state.comboTimer <= 0) state.combo = 0;
   }
   if (state.timed) {
-    // Survival uses simulation time: a slow frame rate must not end the day
-    // before the route is rideable. At 60 fps this is 4 real minutes; at low
-    // fps the day takes longer in real time but the player gets the same
-    // 4 minutes of movement.
+    // A survival day is wall time: the render frame rate must not slow the
+    // clock, so this does not use the capped dt.
     if (state.survival) {
-      state.time -= dt;
+      state.time = Math.max(0, SURVIVAL_SECONDS - (performance.now() - state.runStartedAt) / 1000);
     } else {
       // Real elapsed, not the clamped sim dt: below 20 fps the 0.05 cap ran the
       // 2:00 clock in slow motion. frame() caps the credit at 0.5 s/frame
@@ -5147,6 +5399,7 @@ function update(dt, clockDt) {
   }
   if (!manual && manualWanted) {
     manual = { kind: player.type === 'bike' ? 'wheelie' : 'tail', pitch: 0, vel: 0, t: 0 };
+    trickBucketStart(manual.kind === 'wheelie' ? 'Wheelie' : 'Tail manual');
     toast(manual.kind === 'wheelie' ? 'Wheelie!' : 'Tail manual!', 1.1);
     sound('grind');
   }
@@ -5164,7 +5417,7 @@ function update(dt, clockDt) {
       manual = null;
       bail();
     } else {
-      scoreTick(25 * dt); // 25 pts/s before the combo multiplier
+      scoreTick(25 * dt, manual.kind === 'wheelie' ? 'Wheelie' : 'Tail manual'); // 25 pts/s before the combo multiplier
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (manual.t > 1.2 && manual.t % 1.2 < dt) state.combo += 1;
       chalAdd('manualT', dt);
@@ -5262,6 +5515,7 @@ function update(dt, clockDt) {
       const alongV = player.v * (fx * spot.dx + fy * spot.dy);
       if (Math.abs(alongV) < 1.4) continue;
       grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      trickBucketStart('Grind');
       manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
       toast('Grind!', 1.1);
@@ -5274,7 +5528,12 @@ function update(dt, clockDt) {
     grind.along += grind.alongV * player.v * dt;
     const spot = grind.spot;
     if (Math.abs(grind.along) > spot.len / 2 - 0.25 || player.v < 1.4) {
-      state.score += Math.round(10 + grind.timer * 20);
+      const lump = Math.round(10 + grind.timer * 20);
+      state.score += lump;
+      if (!state.survival) {
+        const b = state.trickBuckets.Grind || (state.trickBuckets.Grind = { pts: 0, count: 0 });
+        b.pts += lump;
+      }
       if (grind.timer > 0.6) {
         state.combo += 1;
         state.comboTimer = 3.0;
@@ -5287,7 +5546,7 @@ function update(dt, clockDt) {
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
       player.lift = spot.lift;
       chalAdd('grind', Math.abs(player.v) * dt);
-      scoreTick(16 * dt);
+      scoreTick(16 * dt, 'Grind');
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
     }
@@ -5297,6 +5556,7 @@ function update(dt, clockDt) {
 
   if (state.survival && survival) {
     survival.loot.update(dt, player, input.use);
+    syncHaulToInventory();
     survival.objectives.update(dt, player);
     const day01 = Math.max(0, Math.min(1, 1 - state.time / SURVIVAL_SECONDS));
     survival.night.setProgress(Math.round(day01 * 1000) / 1000);
@@ -5411,20 +5671,59 @@ function updateCamera(dt) {
     return;
   }
   const V = VEH[player.vehType || player.type];
-  const dist = V.cam * camLook.zoom;
+  // Speed pull-back: chase distance grows ~16% toward max speed (was absent;
+  // only FOV widened). Uses |v| so it also eases out in reverse.
+  const spdPull = 1 + 0.16 * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
+  const dist = V.cam * camLook.zoom * spdPull;
   const h = player.h + camLook.yaw;
   const fx = Math.sin(h), fz = -Math.cos(h);
   const px = player.x, pz = -player.y;
 
   const back = dist * (1 - camLook.pitch * 0.3);
+  // Camera collision (2.5D): clamp `back` to the first building footprint the
+  // camera azimuth ray meets (rects expanded 0.45 m). Data is the merged
+  // town.buildingBB set pushOut collides with; it carries no heights, so the
+  // test is plan-view and camera height is unchanged.
+  let allowedBack = back;
+  {
+    const dx = -Math.sin(h), dy = -Math.cos(h); // ray in map coords (x, y)
+    const py = player.y, M = 0.45;
+    const sMinX = Math.min(px, px + dx * back) - M, sMaxX = Math.max(px, px + dx * back) + M;
+    const sMinY = Math.min(py, py + dy * back) - M, sMaxY = Math.max(py, py + dy * back) + M;
+    let hitT = Infinity;
+    for (const bb of town.buildingBB) {
+      if (bb[1] < sMinX || bb[0] > sMaxX || bb[3] < sMinY || bb[2] > sMaxY) continue;
+      let t0 = 0, t1 = Infinity, ok = true;
+      if (Math.abs(dx) < 1e-9) { if (px < bb[0] - M || px > bb[1] + M) ok = false; }
+      else {
+        let ta = (bb[0] - M - px) / dx, tb = (bb[1] + M - px) / dx;
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (!ok || t0 > t1) continue;
+      if (Math.abs(dy) < 1e-9) { if (py < bb[2] - M || py > bb[3] + M) continue; }
+      else {
+        let ta = (bb[2] - M - py) / dy, tb = (bb[3] + M - py) / dy;
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) continue;
+      }
+      if (t0 < hitT) hitT = t0;
+    }
+    if (hitT !== Infinity) allowedBack = clamp(hitT, 0.85, back);
+  }
   // camH (optional per-vehicle height scale): the SUV's rider sits well
   // forward under a tall roof, so a lower chase eye sees them through the
   // rear glass instead of only a sliver under the roof edge.
-  const up = (0.85 + dist * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
+  const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
   const base = player.z + player.lift + trick.air;
-  const wantPos = [px - fx * back, base + Math.max(0.65, up), pz - fz * back];
+  const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
-  const wantLook = [px + fhx * dist * 0.35, base + 1.05, pz + fhz * dist * 0.35];
+  // Keep the look-ahead point on the player side of the (possibly clamped)
+  // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
+  // would sit behind the camera and the player would leave the frame.
+  const lookOff = Math.min(dist * 0.35, allowedBack * 0.45);
+  const wantLook = [px + fhx * lookOff, base + 1.05, pz + fhz * lookOff];
 
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
@@ -5436,6 +5735,16 @@ function updateCamera(dt) {
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
                   lerp(camTarget.z, wantLook[2], k2));
+    // Safety snap (inward only): if the smoothed camera is still farther from
+    // the player than the clamped distance, pull it to the clamp along its
+    // own offset — a fast reverse/turn must never leave it inside a rect.
+    // Outward recovery stays on the lerp above, so it never pops.
+    const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
+    const curD = Math.hypot(ox, oy);
+    if (curD > allowedBack && curD > 1e-6) {
+      camPos.x = px + ox * allowedBack / curD;
+      camPos.z = pz - oy * allowedBack / curD;
+    }
   }
   camera.position.copy(camPos);
   // Landing dip: a post-step offset on the copied position (camPos/camTarget
@@ -5567,7 +5876,7 @@ function frame(t) {
     update(dt, clockDt);
     tickPlayerAnimations(dt);
     updateCamera(dt);
-    if (base) base.update(dt);
+    if (buildMode && base) base.update(dt);
     updateHud();
     tickUi(dt);
     tickGovernor();
@@ -5599,7 +5908,6 @@ fetch('web/ground.json')
         const z = sampleGroundGrid(x, y);
         return Number.isFinite(z) ? z : demHeight(x, y);
       };
-      tryInitBase();
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 
@@ -5614,6 +5922,7 @@ fetch('town.json')
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
     initSurvival();
+    initBase();
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && (!survival || o !== survival.entrance.group));
     window.__rsw.townMeshes = townMeshes;
@@ -5631,7 +5940,6 @@ fetch('town.json')
     state.mode = 'title';
     if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
     updateHud();
-    tryInitBase();
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
       if (blenderMap) {

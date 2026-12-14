@@ -19,6 +19,7 @@ Usage: python tools/extract_blender_buildings.py [--glb PATH] [--town PATH] [--o
 """
 import argparse
 import json
+import math
 import re
 import struct
 import sys
@@ -30,14 +31,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from rogersville_world import geo  # noqa: E402
 
-# Slice-6 pulled frontage masses (mirrors blender_scene.PULL_TO_SIDEWALK_IDS,
-# blender_scene.py:1809). Their GLB geometry arrives as per-material islands
-# (walls/roof/overlay fragments), so the generic area/height filters either
-# drop pieces or emit partial rects at split lines. For these ids only, the
-# extractor unions every non-excluded component near the footprint into one
-# collision hull (see frontage_union_rects in main).
+# Slice-6 pulled frontage masses (mirrors blender_scene.PULL_TO_SIDEWALK_IDS).
+# Their GLB geometry arrives as per-material islands (walls/roof/overlay
+# fragments), so the generic area/height filters either drop pieces or emit
+# partial rects at split lines. For these ids only, the extractor unions
+# every non-excluded component near the PULLED footprint (builder box at the
+# pulled centre, see frontage_footprints) into one collision hull (see the
+# frontage union step in main).
 FRONTAGE_IDS = ["642668949", "642669183", "642669181", "642669189", "642669182"]
 FRONTAGE_ZONE_PAD_M = 65.0
+CO91_WAY = "7783603"
+PULL_TARGET_M = 6.55  # mirrors blender_scene._sidewalk_pull (face 6.55 m from Co91 centreline)
 # `terr`/`template` added after the first run: terrain tiles are named
 # JimmyTerr_*, LeeTerr_* etc. (evading `terrain`) and passed the size filter
 # 1,483 times; Arch_*_Template archetypes sit at the origin.
@@ -268,12 +272,93 @@ def _point_in_poly(x, y, poly):
     return inside
 
 
-def frontage_footprints(buildings_path):
-    """{fid: (scene_ring, gltf_zone_bbox, gltf_footprint_bbox)} for FRONTAGE_IDS."""
+# Pull math replicated from blender_scene._footprint_box_params /
+# _sidewalk_pull (same replica as tools/verify_rebuild.py:_sidewalk_pull):
+# the builder places these masses at the pulled box centre, so the collision
+# seed must be the pulled footprint, not the OSM footprint — deep pulls
+# (189: 24.1 m, 182: 49.8 m) move the mass clear of the old bbox.
+def _footprint_box_params(pts_m):
+    """Replica of blender_scene._footprint_box_params (vertex-average centre,
+    longest-edge angle, rotated-bbox dims, midpoint recentre)."""
+    uniq = pts_m[:-1] if len(pts_m) > 2 and pts_m[0] == pts_m[-1] else pts_m
+    cx = sum(p[0] for p in uniq) / len(uniq)
+    cy = sum(p[1] for p in uniq) / len(uniq)
+    best_len, best_ang = -1.0, 0.0
+    for a, b in zip(uniq, uniq[1:] + uniq[:1]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        if l2 > best_len:
+            best_len, best_ang = l2, math.atan2(dy, dx)
+    ca, sa = math.cos(-best_ang), math.sin(-best_ang)
+    lxs = [(p[0] - cx) * ca - (p[1] - cy) * sa for p in uniq]
+    lys = [(p[0] - cx) * sa + (p[1] - cy) * ca for p in uniq]
+    sx = max(4.0, max(lxs) - min(lxs))
+    sy = max(4.0, max(lys) - min(lys))
+    midx, midy = (min(lxs) + max(lxs)) / 2, (min(lys) + max(lys)) / 2
+    ca2, sa2 = math.cos(best_ang), math.sin(best_ang)
+    cx, cy = cx + midx * ca2 - midy * sa2, cy + midx * sa2 + midy * ca2
+    return cx, cy, sx, sy, best_ang
+
+
+def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
+    """Replica of blender_scene._sidewalk_pull: face-normal shift so the
+    road face sits PULL_TARGET_M from the Co91 centreline."""
+    def _near(x_, y_):
+        bd, bq = 1e18, None
+        for a_, b_ in zip(co91_pts, co91_pts[1:]):
+            dx_, dy_ = b_[0] - a_[0], b_[1] - a_[1]
+            l2 = dx_ * dx_ + dy_ * dy_
+            t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((x_ - a_[0]) * dx_ + (y_ - a_[1]) * dy_) / l2))
+            q = (a_[0] + dx_ * t, a_[1] + dy_ * t)
+            d = math.hypot(x_ - q[0], y_ - q[1])
+            if d < bd:
+                bd, bq = d, q
+        return bd, bq
+
+    _bd, _bq = _near(cx, cy)
+    if _bq is None:
+        return 0.0, 0.0, 0.0
+    ca, sa = math.cos(ang), math.sin(ang)
+    rvx, rvy = _bq[0] - cx, _bq[1] - cy
+    rlx, rly = rvx * ca + rvy * sa, -rvx * sa + rvy * ca
+    if abs(rlx) * sy >= abs(rly) * sx:
+        fs = 1 if rlx >= 0 else -1
+        fx, fy = cx + fs * (sx / 2) * ca, cy + fs * (sx / 2) * sa
+        nx, ny = fs * ca, fs * sa
+    else:
+        fs = 1 if rly >= 0 else -1
+        fx, fy = cx - fs * (sy / 2) * sa, cy + fs * (sy / 2) * ca
+        nx, ny = -fs * sa, fs * ca
+    fd, _fq = _near(fx, fy)
+    off = max(0.0, fd - PULL_TARGET_M)
+    return nx * off, ny * off, off
+
+
+def _co91_scene_points(roads_path):
+    """Co91 (OSM way 7783603) centreline points in scene coords, or []."""
+    path = Path(roads_path)
+    if not path.exists():
+        return []
+    pts = []
+    for rec in json.loads(path.read_text()).get("records", []):
+        if str(rec.get("id", "")).rsplit("/", 1)[-1].split("#")[0] == CO91_WAY:
+            pts += [tuple(geo.utm_to_scene(float(x), float(y))) for x, y in rec["geom"]]
+    return pts
+
+
+def frontage_footprints(buildings_path, roads_path=None):
+    """{fid: (scene_ring, gltf_zone_bbox, gltf_footprint_bbox,
+    gltf_pulled_footprint_bbox, pull_off, pulled_box)} for FRONTAGE_IDS,
+    pulled_box=(pcx, pcy, sx, sy, ang) in scene coords.
+
+    The pulled bbox is the builder's rotated box (sx x sy at the pulled
+    centre) in gltf coords; without Co91 points it falls back to the
+    unpulled footprint bbox."""
     out = {}
     path = Path(buildings_path)
     if not path.exists():
         return out
+    co91 = _co91_scene_points(roads_path) if roads_path else []
     for rec in json.loads(path.read_text()).get("records", []):
         fid = str(rec.get("id", "")).rsplit("/", 1)[-1]
         if fid not in FRONTAGE_IDS:
@@ -283,7 +368,17 @@ def frontage_footprints(buildings_path):
         zone_gltf = (min(xs) - FRONTAGE_ZONE_PAD_M, -(max(ys) + FRONTAGE_ZONE_PAD_M),
                      max(xs) + FRONTAGE_ZONE_PAD_M, -(min(ys) - FRONTAGE_ZONE_PAD_M))
         fp_gltf = (min(xs), -max(ys), max(xs), -min(ys))
-        out[fid] = (ring, zone_gltf, fp_gltf)
+        bcx, bcy, bsx, bsy, bang = _footprint_box_params(ring)
+        pdx, pdy, poff = _sidewalk_pull(bcx, bcy, bsx, bsy, bang, co91) if co91 else (0.0, 0.0, 0.0)
+        pcx, pcy = bcx + pdx, bcy + pdy
+        ca, sa = math.cos(bang), math.sin(bang)
+        corners = [(pcx + lx * ca - ly * sa, pcy + lx * sa + ly * ca)
+                   for lx, ly in ((bsx / 2, bsy / 2), (bsx / 2, -bsy / 2),
+                                  (-bsx / 2, bsy / 2), (-bsx / 2, -bsy / 2))]
+        cxs = [p[0] for p in corners]; cys = [p[1] for p in corners]
+        pulled_gltf = (min(cxs), -max(cys), max(cxs), -min(cys))
+        out[fid] = (ring, zone_gltf, fp_gltf, pulled_gltf, poff,
+                    (pcx, pcy, bsx, bsy, bang))
     return out
 
 
@@ -319,14 +414,15 @@ def main():
     ap.add_argument("--town", default=str(ROOT / "town.json"))
     ap.add_argument("--out", default=str(ROOT / "web" / "blender_buildings.json"))
     ap.add_argument("--buildings", default=str(ROOT / "data/world/buildings.json"))
+    ap.add_argument("--roads", default=str(ROOT / "data/world/roads.json"))
     args = ap.parse_args()
 
     gltf, bin_chunk = load_glb(args.glb)
     reader = AccessorReader(gltf, bin_chunk)
     worlds = world_matrices(gltf)
     mesh_nodes = sum(1 for n in gltf.get("nodes", []) if "mesh" in n)
-    footprints = frontage_footprints(args.buildings)
-    zone_boxes = [(fid, zone) for fid, (_ring, zone, _fp) in footprints.items()]
+    footprints = frontage_footprints(args.buildings, args.roads)
+    zone_boxes = [(fid, zone) for fid, (_ring, zone, _fp, _pfp, _off, _box) in footprints.items()]
     included, excluded_by_name, rejected_size, examined, zone_components = \
         classify(gltf, reader, worlds, zone_boxes or None)
     if not footprints:
@@ -350,13 +446,27 @@ def main():
     for fid in FRONTAGE_IDS:
         if fid not in footprints:
             continue
-        _ring, _zone, fp_gltf = footprints[fid]
-        # Only components actually touching the footprint (plus 2 m) take part:
-        # bbox-overlap chaining across the whole downtown zone would swallow
-        # neighbours and pulled-face overlay pieces into one giant hull.
-        fp_pad = (fp_gltf[0] - 2.0, fp_gltf[1] - 2.0, fp_gltf[2] + 2.0, fp_gltf[3] + 2.0)
-        comps = [c for c in zone_components.get(fid, [])
+        _ring, _zone, fp_gltf, pulled_gltf, poff, pulled_box = footprints[fid]
+        # Seed from the PULLED footprint (builder box at the pulled centre),
+        # not the OSM footprint: deep pulls (189/182) move the mass clear of
+        # the old bbox, so old-seeded unions only ever saw overlay fragments
+        # near the old face. Only components actually touching the pulled
+        # footprint (plus 2 m) take part: bbox-overlap chaining across the
+        # whole downtown zone would swallow neighbours into one giant hull.
+        # Components touching only the old footprint (stale unpulled
+        # remnants / old-face overlay pieces) are thereby excluded; their
+        # count is reported below.
+        fp_pad = (pulled_gltf[0] - 2.0, pulled_gltf[1] - 2.0, pulled_gltf[2] + 2.0, pulled_gltf[3] + 2.0)
+        old_pad = (fp_gltf[0] - 2.0, fp_gltf[1] - 2.0, fp_gltf[2] + 2.0, fp_gltf[3] + 2.0)
+        zone_comps = zone_components.get(fid, [])
+        comps = [c for c in zone_comps
                  if _bboxes_touch(_hull_bbox(c["hull_xz"]), fp_pad, 0.0)]
+        stale = sum(1 for c in zone_comps
+                    if _bboxes_touch(_hull_bbox(c["hull_xz"]), old_pad, 0.0)
+                    and not _bboxes_touch(_hull_bbox(c["hull_xz"]), fp_pad, 0.0))
+        if stale:
+            print(f"FRONTAGE {fid}: {stale} old-footprint-touching components "
+                  f"outside pulled seed (pull off={poff:.1f}m), excluded")
         boxes = [_hull_bbox(c["hull_xz"]) for c in comps]
         parent = list(range(len(comps)))
 
@@ -379,17 +489,35 @@ def main():
         for members in clusters.values():
             cbox = (min(boxes[i][0] for i in members), min(boxes[i][1] for i in members),
                     max(boxes[i][2] for i in members), max(boxes[i][3] for i in members))
-            if not _bboxes_touch(cbox, fp_gltf, 0.0):
+            if not _bboxes_touch(cbox, pulled_gltf, 0.0):
                 continue
             area = sum(comps[i]["area"] for i in members)
             if best is None or area > best[0]:
                 best = (area, members)
         if best is None:
-            print(f"FRONTAGE {fid}: no component cluster intersects footprint "
-                  f"({len(comps)} zone components, {len(clusters)} clusters)")
+            print(f"FRONTAGE {fid}: no component cluster intersects pulled footprint "
+                  f"(pull off={poff:.1f}m; {len(comps)} seeded components, {len(clusters)} clusters)")
             continue
         _area, members = best
-        pts = [p for i in members for p in comps[i]["hull_xz"]]
+        # Neighbour-swallow guard: seeded neighbours (pulled boxes of
+        # adjacent frontage masses overlap at corners) and flat face strips
+        # may chain into the cluster, but their hull points outside the
+        # pulled footprint box are not this building's mass — bound the
+        # hull points by that rotated box (builder geometry, not fitted to
+        # rects; the AABB alone would keep strip points west/east of the
+        # slanted face).
+        pcx, pcy, bsx, bsy, bang = pulled_box
+        bca, bsa = math.cos(bang), math.sin(bang)
+
+        def _in_pulled_box(p):
+            dx, dy = p[0] - pcx, -p[1] - pcy
+            return (abs(dx * bca + dy * bsa) <= bsx / 2
+                    and abs(-dx * bsa + dy * bca) <= bsy / 2)
+
+        pts_all = [p for i in members for p in comps[i]["hull_xz"]]
+        pts = [p for p in pts_all if _in_pulled_box(p)]
+        if len(pts) < 3:
+            pts = pts_all
         hull = convex_hull(pts)
         rect = to_scene_rect(hull)
         if not (3 <= len(rect) <= 24):

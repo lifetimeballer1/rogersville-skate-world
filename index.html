@@ -56,13 +56,6 @@
   #pause-btn { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
     right: calc(12px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px;
     border-radius: 24px; font-size: 16px; }
-  /* Survival: the haul panel owns the top-right; keep pause above the Use button. */
-  body.survival-mode #pause-btn {
-    top: auto;
-    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    z-index: 8;
-  }
   #pad { position: fixed; left: 0; right: 0; bottom: 16px; display: flex;
     justify-content: space-between; align-items: flex-end;
     padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(12px + env(safe-area-inset-left, 0px));
@@ -112,70 +105,15 @@
   body.survival-mode #hud, body.survival-mode #hud-combo,
   body.survival-mode #spot-hint, body.survival-mode #hint,
   body.survival-mode #toast, body.survival-mode #minimap,
-  body.survival-mode #photo-btn, body.survival-mode #tod-btn,
-  body.survival-mode #build-btn { display: none !important; }
-  #use-btn { position: fixed;
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  body.survival-mode #photo-btn, body.survival-mode #tod-btn { display: none !important; }
+  #use-btn { position: fixed; right: 12px; bottom: 104px;
     width: 104px; height: 46px; padding: 0; font-size: 14px; border-radius: 23px;
     background: rgba(255,190,70,.9); color: #201a10; border-color: rgba(255,190,70,.9);
     z-index: 7; display: none; }
   body.survival-mode #use-btn { display: block; }
-  /* Base camp: a bottom palette over free skate. The pads and old HUD stay
-     out of the way; the pause button stays so P/II can leave the mode. */
-  #build-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7;
-    display: none; box-sizing: border-box;
-    padding: 8px calc(8px + env(safe-area-inset-right, 0px))
-      calc(8px + env(safe-area-inset-bottom, 0px))
-      calc(8px + env(safe-area-inset-left, 0px));
-    background: rgba(14,18,22,.94); border-top: 1px solid rgba(255,255,255,.14);
-    box-shadow: 0 -8px 30px rgba(0,0,0,.35); color: var(--ink); }
-  body.build-mode #build-panel { display: block; }
-  body.build-mode #pad, body.build-mode #use-btn, body.build-mode #hint,
-  body.build-mode #hud-combo, body.build-mode #spot-hint,
-  body.build-mode #photo-btn, body.build-mode #tod-btn, body.build-mode #credit,
-  body.build-mode #minimap { display: none !important; }
-  #build-head { display: flex; align-items: center; gap: 8px; }
-  #build-site { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: .08em;
-    text-transform: uppercase; color: #a9b4be; }
-  #build-close { flex: 0 0 auto; height: 44px; min-height: 44px; padding: 0 14px;
-    font-size: 13px; border-radius: 10px; }
-  #build-palette { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 4px;
-    touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-  #build-palette button { flex: 0 0 auto; display: flex; flex-direction: column;
-    align-items: flex-start; justify-content: center; gap: 1px; min-width: 104px;
-    max-width: 140px; min-height: 44px; padding: 4px 8px; overflow: hidden;
-    border-radius: 10px; border: 1px solid rgba(255,255,255,.35);
-    background: rgba(255,255,255,.08); color: var(--ink); font-size: 12px;
-    font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer;
-    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  #build-palette button strong, #build-palette button span {
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #build-palette button span { font-size: 10px; font-weight: 600; opacity: .75; }
-  #build-palette button[aria-pressed="true"] { background: rgba(255,190,70,.9);
-    color: #201a10; border-color: rgba(255,190,70,.9); }
-  #build-palette button[aria-pressed="true"] span { opacity: .85; }
-  #build-palette button[aria-disabled="true"] { opacity: .52; }
-  #build-palette button[aria-disabled="true"] strong { text-decoration: line-through; }
-  #build-actions { display: flex; gap: 6px; margin-top: 4px; }
-  #build-actions button { flex: 1; min-width: 0; min-height: 44px; height: 44px;
-    padding: 0 4px; font-size: 13px; white-space: nowrap; border-radius: 10px; }
-  #build-gate[hidden] { display: none; }
-  #build-status { min-height: 2.7em; margin-top: 6px; font-size: 12px;
-    line-height: 1.35; color: #a9d6ff; }
-  #build-status.error { color: #ff8a72; }
-  #build-status.ok { color: #9fe3a0; }
-  #build-hint { margin-top: 2px; font-size: 10.5px; line-height: 1.35; color: #a9b4be; }
-  #build-btn-pause[hidden] { display: none; }
   /* Phone widths: keep the hint line clear of the minimap (bottom-right). */
   @media (max-width: 600px) {
     #hint { right: calc(168px + env(safe-area-inset-right, 0px)); }
-    #build-palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px; overflow-x: visible; overflow-y: auto; max-height: 34dvh;
-      touch-action: pan-y; }
-    #build-palette button { width: 100%; min-width: 0; max-width: none;
-      min-height: 48px; }
   }
 </style>
 </head>
@@ -199,22 +137,6 @@
 </div>
 
 <button id="use-btn" aria-label="Use or search">Use</button>
-
-<div id="build-panel" aria-label="Build camp">
-  <div id="build-head">
-    <span id="build-site">Build camp</span>
-    <button id="build-close" type="button">Done</button>
-  </div>
-  <div id="build-palette" role="group" aria-label="Base pieces"></div>
-  <div id="build-actions">
-    <button id="build-rotate" type="button">Rotate</button>
-    <button id="build-remove" type="button">Remove</button>
-    <button id="build-gate" type="button" hidden>Open gate</button>
-    <button id="build-reset" type="button">Reset</button>
-  </div>
-  <div id="build-status" role="status">Choose a piece.</div>
-  <div id="build-hint">Tap a piece, then tap the ground. Drag to aim. Pinch to zoom.</div>
-</div>
 
 <div id="credit">Rogersville, Alabama · map data &copy; OpenStreetMap contributors (ODbL) · USGS lidar · Census · <button id="credits-btn">Credits</button></div>
 
@@ -261,7 +183,6 @@
       <button data-v="ebike">E-Bike</button>
       <button data-v="atv">ATV</button>
     </div>
-    <button id="build-btn-pause" hidden>Build camp</button>
     <div class="row">
       <button data-emote="EmoteWave">Wave</button>
       <button data-emote="Point">Point</button>

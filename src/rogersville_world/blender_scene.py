@@ -887,6 +887,187 @@ def _add_drive_ribbon(
         detail.mat_indices.append(mat_idx)
 
 
+# --- Set-dressing pass (docs/DRESSING_PASS_SPEC.md) ------------------------
+# Consumes data/world/dressing.json: 978 driveways (963 derived centreline
+# hints + 15 tagged service ways) and 4 fences. No point props (zero source
+# records). Visual only: output lands in Dressing_Details (landmarks
+# collection, name-excluded from the collision extractor) — never collision.
+_DRESSING_PHASE_A_RECTS = (
+    (1900.0, 2700.0, -3400.0, -2600.0),  # downtown
+    (80.0, 220.0, -800.0, -620.0),       # lot 1205
+)
+_DRESSING_TRI_CAP = 150_000
+
+
+def _dressing_phase(pts) -> str:
+    cx = sum(p[0] for p in pts) / len(pts)
+    cy = sum(p[1] for p in pts) / len(pts)
+    for x0, x1, y0, y1 in _DRESSING_PHASE_A_RECTS:
+        if x0 <= cx <= x1 and y0 <= cy <= y1:
+            return "A"
+    return "B"
+
+
+def _pt_in_poly(px, py, poly) -> bool:
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / ((y2 - y1) or 1e-12):
+            inside = not inside
+    return inside
+
+
+def _seg_intersects_poly(ax_, ay_, bx_, by_, poly) -> bool:
+    if _pt_in_poly(ax_, ay_, poly) or _pt_in_poly(bx_, by_, poly):
+        return True
+
+    def _cr(ox, oy, px, py, qx, qy):
+        return (px - ox) * (qy - oy) - (py - oy) * (qx - ox)
+
+    n = len(poly)
+    for i in range(n):
+        cx_, cy_ = poly[i]
+        dx_, dy_ = poly[(i + 1) % n]
+        d1 = _cr(cx_, cy_, dx_, dy_, ax_, ay_)
+        d2 = _cr(cx_, cy_, dx_, dy_, bx_, by_)
+        d3 = _cr(ax_, ay_, bx_, by_, cx_, cy_)
+        d4 = _cr(ax_, ay_, bx_, by_, dx_, dy_)
+        if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)):
+            return True
+    return False
+
+
+def _dressing_driveways(osm, project_root):
+    """Prepared dressing driveway paths (spec s1), shared by the stage-1
+    grading loop and build_stage_dressing so both see identical geometry.
+
+    Derived records are [building_edge, road_centreline]: the road end is
+    trimmed back to the pavement edge (road width/2 - 0.3 m), the building
+    end extended 0.5 m into the footprint; the returned path runs
+    road -> building (ribbon flush entrance = first segment). Tagged
+    records pass as-is unless their service way is already a stage-1 road
+    ribbon or the path touches an authored DRIVE_CORRIDORS path (<10 m,
+    mirroring the downtown-service grading rule). Derived connectors
+    crossing a third building footprint are rejected.
+    Returns (placed, fences, stats): placed = [{pts, width, phase, kind}].
+    """
+    lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
+
+    def _bid(ref):
+        return str(ref).split("/")[-1].split("#")[0] if ref else ""
+
+    # Road widths: data/world/roads.json is the width authority the records
+    # were derived from; osm snapshot + geo helpers are the fallback.
+    _widths: dict[str, float] = {}
+    try:
+        for _r in json.loads((project_root / "data" / "world" / "roads.json").read_text(encoding="utf-8"))["records"]:
+            if _r.get("width_m"):
+                _widths[str(_r["id"]).split("/")[-1].split("#")[0]] = float(_r["width_m"])
+    except Exception:
+        pass
+    _osm_roads: dict[str, tuple[dict, list]] = {}
+    for _r in osm["roads"]:
+        _osm_roads[str(_r["id"])] = (_r, [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _r["coords"]])
+
+    def _road_width(rid):
+        if rid in _widths:
+            return _widths[rid]
+        if rid in _osm_roads:
+            _r, _pts = _osm_roads[rid]
+            return road_width_for_highway(_r.get("highway", ""),
+                                          classify_road_tier(_r.get("name", ""), _r.get("highway", ""), _pts))
+        return 6.2
+
+    _svc_stage1 = {
+        _rid for _rid, (_r, _pts) in _osm_roads.items()
+        if (_r.get("highway") or "").lower() == "service"
+        and any(TERRAIN_RECT[0] <= _x <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= _y <= TERRAIN_RECT[3] for _x, _y in _pts)
+    }  # slice-19: was FOCUS_RECT — dedup set for tagged records whose way stage-1 already ribbons (TERRAIN since slice-16)
+    _auth_pts = [_p for _path, _w in DRIVE_CORRIDORS for _p in _path]
+
+    def _near_authored(pts):
+        return any(math.hypot(_x - _ax, _y - _ay) < 10.0 for _x, _y in pts for _ax, _ay in _auth_pts)
+
+    # Building footprints on a coarse grid for the crossing rejection.
+    _bldgs = {str(_b["id"]): [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
+              for _b in osm["buildings"]}
+    _cell = 64.0
+    _grid: dict[tuple[int, int], list[str]] = {}
+    for _bid_, _poly in _bldgs.items():
+        _xs = [p[0] for p in _poly]
+        _ys = [p[1] for p in _poly]
+        for _ix in range(int(min(_xs) // _cell), int(max(_xs) // _cell) + 1):
+            for _iy in range(int(min(_ys) // _cell), int(max(_ys) // _cell) + 1):
+                _grid.setdefault((_ix, _iy), []).append(_bid_)
+
+    def _crosses_third(a, b, host):
+        _cand: set[str] = set()
+        for _ix in range(int(min(a[0], b[0]) // _cell), int(max(a[0], b[0]) // _cell) + 1):
+            for _iy in range(int(min(a[1], b[1]) // _cell), int(max(a[1], b[1]) // _cell) + 1):
+                _cand.update(_grid.get((_ix, _iy), []))
+        return any(_bid_ != host and _seg_intersects_poly(a[0], a[1], b[0], b[1], _bldgs[_bid_])
+                   for _bid_ in _cand)
+
+    _data = json.loads((project_root / "data" / "world" / "dressing.json").read_text(encoding="utf-8"))
+    _placed: list[dict] = []
+    _fences: list[dict] = []
+    _stats: dict[str, int] = {}
+    for _rec in _data["records"]:
+        _phase = _dressing_phase(_rec["geom"])
+        if _rec["type"] == "fence":
+            _fences.append(_rec)
+            _stats[f"fence_{_phase}"] = _stats.get(f"fence_{_phase}", 0) + 1
+            continue
+        if _rec["type"] != "driveway":
+            continue
+        if not _rec.get("derived"):  # tagged service way, polyline as-is
+            if _bid(_rec["id"]) in _svc_stage1:
+                _stats[f"tagged_skip_service_{_phase}"] = _stats.get(f"tagged_skip_service_{_phase}", 0) + 1
+                continue
+            if _near_authored(_rec["geom"]):
+                _stats[f"tagged_skip_authored_{_phase}"] = _stats.get(f"tagged_skip_authored_{_phase}", 0) + 1
+                continue
+            _placed.append({"pts": [(float(_x), float(_y)) for _x, _y in _rec["geom"]],
+                            "width": float(_rec.get("width_m") or 4.5), "phase": _phase, "kind": "tagged"})
+            _stats[f"tagged_placed_{_phase}"] = _stats.get(f"tagged_placed_{_phase}", 0) + 1
+            continue
+        if _bid(_rec.get("building")) in {str(_i) for _i in PULL_TO_SIDEWALK_IDS}:
+            # Pulled downtown masses sit metres in front of their OSM footprint
+            # edge (slice-6/13 pull); a ribbon to the record point would run
+            # into the storefront face. Commercial fronts get no drive ribbon.
+            _stats[f"derived_skip_pulled_{_phase}"] = _stats.get(f"derived_skip_pulled_{_phase}", 0) + 1
+            continue
+        _bp, _rp = _rec["geom"][0], _rec["geom"][1]  # building edge, road centreline
+        _dx, _dy = _rp[0] - _bp[0], _rp[1] - _bp[1]
+        _len = math.hypot(_dx, _dy)
+        _trim = max(0.0, _road_width(_bid(_rec.get("road"))) / 2 - 0.3)
+        if _len < 1e-6 or _len - _trim - 0.5 < 1.0:
+            _stats[f"derived_skip_short_{_phase}"] = _stats.get(f"derived_skip_short_{_phase}", 0) + 1
+            continue
+        _ux, _uy = _dx / _len, _dy / _len
+        _pts = [(_rp[0] - _ux * _trim, _rp[1] - _uy * _trim),       # road (pavement edge)
+                (_bp[0] - _ux * 0.5, _bp[1] - _uy * 0.5)]           # 0.5 m into footprint
+        if _near_authored(_pts):
+            _stats[f"derived_skip_authored_{_phase}"] = _stats.get(f"derived_skip_authored_{_phase}", 0) + 1
+            continue
+        if _crosses_third(_pts[0], _pts[1], _bid(_rec.get("building"))):
+            _stats[f"derived_skip_crossing_{_phase}"] = _stats.get(f"derived_skip_crossing_{_phase}", 0) + 1
+            continue
+        _placed.append({"pts": _pts, "width": float(_rec.get("width_m") or 3.6),
+                        "phase": _phase, "kind": "derived"})
+        _stats[f"derived_placed_{_phase}"] = _stats.get(f"derived_placed_{_phase}", 0) + 1
+    return _placed, _fences, _stats
+
+
+def _ribbon_tri_est(pts) -> int:
+    """Exact tri count _add_drive_ribbon emits: 3 quads (top + 2 skirts)
+    per station gap + 2 end-cap quads."""
+    _gaps = sum(max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / 2.0)) for a, b in zip(pts, pts[1:]))
+    return _gaps * 6 + 4
+
+
 def _tree_palette() -> dict:
     """Flat tree materials at the _fix_imported_materials palette values
     (FBX Wood/Green/DarkGreen after deepening), so procedural template
@@ -1328,6 +1509,106 @@ def _append_litter_patch(buf: MeshBuffer, cx: float, cy: float, rng, mat_idx: in
         buf.mat_indices.append(mat_idx)
 
 
+def build_stage_dressing(project_root: Path) -> dict[str, object]:
+    """Set-dressing pass (docs/DRESSING_PASS_SPEC.md): driveway ribbons and
+    post-and-rail fences from data/world/dressing.json into one
+    Dressing_Details object in the landmarks collection. Visual only —
+    never collision (name-excluded by the extractor; ribbons/fences are
+    also below its 2.2 m height gate). Phase A (downtown + lot1205 rects)
+    and Phase B (remaining corridor records) place in this one stage;
+    under the 150k-tri cap the order is Phase A, Phase B tagged, then
+    Phase B derived shortest-first. Stage 1 grades these paths
+    (_dressing_driveways is shared with the terrain stage)."""
+    cols = ensure_collections()
+    create_trim_materials(project_root / "assets" / "textures")  # lot stages read these by name; standalone-safe
+    base_materials = [bpy.data.materials[n] for n in (
+        "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
+        "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
+    )]
+    gravel = _make_solid_material("Mat_Lot_Gravel", (0.32, 0.30, 0.26, 1.0), 1.0)
+    materials = base_materials + [gravel]
+    M_GRAVEL = len(base_materials)  # 7 — mirrors the lot stages' gravel index
+
+    osm, _, sampler = _load_project_data(project_root)
+    tl_prof = _turner_lindsey_profile(osm, sampler)
+    col = cols["02_Skate_Core_Landmarks"]
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith("Dressing_Details"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    detail = MeshBuffer()
+
+    def _beam(p1, p2, thick, atlas, tile, mat_idx):
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        tmp = MeshBuffer()
+        _add_box(tmp, 0.0, 0.0, 0.0, math.hypot(dx, dy), thick, thick, atlas, tile, mat_idx)
+        _append_transformed(
+            detail, tmp,
+            ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2 - thick / 2),
+            math.atan2(dy, dx),
+        )
+
+    placed, fences, stats = _dressing_driveways(osm, project_root)
+    ordered = ([d for d in placed if d["phase"] == "A"]
+               + [d for d in placed if d["phase"] == "B" and d["kind"] == "tagged"]
+               + sorted((d for d in placed if d["phase"] == "B" and d["kind"] == "derived"),
+                        key=lambda d: _ribbon_tri_est(d["pts"])))
+    tris_est = 0
+    counts: dict[str, int] = {"A": 0, "B": 0, "tagged": 0, "derived": 0}
+    budget_skips = 0
+    for d in ordered:
+        est = _ribbon_tri_est(d["pts"])
+        if tris_est + est > _DRESSING_TRI_CAP:
+            budget_skips += 1
+            continue
+        _add_drive_ribbon(detail, d["pts"], d["width"], None, sampler, tl_prof, M_GRAVEL)
+        tris_est += est
+        counts[d["phase"]] += 1
+        counts[d["kind"]] += 1
+
+    fences_placed = 0
+    for rec in fences:
+        post_xy: list[tuple[float, float]] = []
+        for (ax_, ay_), (bx_, by_) in zip(rec["geom"], rec["geom"][1:]):
+            seg_len = math.hypot(bx_ - ax_, by_ - ay_)
+            n_seg = max(1, math.ceil(seg_len / 4.0))
+            for k in range(n_seg):
+                t = k / n_seg
+                post_xy.append((ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t))
+        post_xy.append((float(rec["geom"][-1][0]), float(rec["geom"][-1][1])))
+        est = len(post_xy) * 12 + max(0, len(post_xy) - 1) * 24  # post box + 2 rail boxes per span
+        if tris_est + est > _DRESSING_TRI_CAP:
+            budget_skips += 1
+            continue
+        post_xyz = [(px_, py_, sampler.sample(px_, py_)) for px_, py_ in post_xy]
+        for px_, py_, pz_ in post_xyz:
+            _add_box(detail, px_, py_, pz_ - 0.05, 0.16, 0.16, 1.15, "trim_arch", "wood_deck", 1)
+        for pa_, pb_ in zip(post_xyz, post_xyz[1:]):
+            for rail_h in (0.55, 1.0):
+                _beam((pa_[0], pa_[1], pa_[2] + rail_h), (pb_[0], pb_[1], pb_[2] + rail_h),
+                      0.09, "trim_arch", "wood_deck", 1)
+        tris_est += est
+        fences_placed += 1
+
+    mesh_buffer_to_object("Dressing_Details", detail, materials, col)
+    tris_actual = sum(len(f) - 2 for f in detail.faces)
+    assert tris_actual <= _DRESSING_TRI_CAP, f"dressing tris {tris_actual} over {_DRESSING_TRI_CAP} cap"
+    out: dict[str, object] = {
+        "driveways_placed": {k: counts[k] for k in ("A", "B")},
+        "by_kind": {k: counts[k] for k in ("tagged", "derived")},
+        "fences_placed": fences_placed,
+        "skipped_budget": budget_skips,
+        "prep_stats": stats,
+        "tris_est": tris_est,
+        "tris": tris_actual,
+        "tri_cap": _DRESSING_TRI_CAP,
+        "objects": ["Dressing_Details"],
+    }
+    print(f"[dressing] {out['driveways_placed']} driveways {out['by_kind']}, "
+          f"{fences_placed} fences, tris={tris_actual} (est {tris_est}), budget_skips={budget_skips}")
+    return out
+
+
 def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     """Build materials, adaptive graded terrain, water, Tier 1/2 roads, and bridges."""
     _clear_generated_collections()
@@ -1342,10 +1623,14 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     water_z = -32.1  # lake surface in new-DEM datum (was -33.0 @100 m DEM; +0.89 datum shift keeps the same shoreline)
 
     # Project water features for bridge crossing detection
+    # slice-16: clip rects widened FOCUS_RECT -> TERRAIN_RECT so corridor
+    # roads outside the focus rect get ribbons (completeness audit: 49 of
+    # 68 corridor misses entirely outside FOCUS; regional *_roads stages
+    # are markings-over-stage1 only, none builds base ribbons out there).
     water_lines_m: list[list[tuple[float, float]]] = []
     for w in osm["water"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
-        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
+        for cp in clip_polyline_to_rect(pts, *TERRAIN_RECT):
             water_lines_m.append(cp)
 
     graded_roads_for_terrain: list[tuple] = []
@@ -1357,7 +1642,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         # Rose->Bank stretch takes the rural branch (geo.split_lee_mid_rural;
         # SV mid-Lee shows no sidewalks/curbs). Mirrored in audit_road_terrain.
         _lee_pieces = []
-        for _cp0 in clip_polyline_to_rect(pts, *FOCUS_RECT):
+        for _cp0 in clip_polyline_to_rect(pts, *TERRAIN_RECT):  # slice-16: was FOCUS_RECT (see water clip note above)
             _lee_pieces.extend(split_lee_mid_rural(_cp0, r.get("id", -1)))
         for cp, _force_rural in _lee_pieces:
             tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), cp)
@@ -1418,11 +1703,11 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
             for graded_piece in outside_runs:
                 # 4th elem: ditch center offset from centerline (rural only)
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT),
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, TERRAIN_RECT),
                                                  width + graded_w, False,
                                                  (width / 2 + 1.15) if rural_rd else 0.0))
             for graded_piece in span_runs:
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True, 0.0))
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, TERRAIN_RECT), width + graded_w, True, 0.0))
             road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
 
     # Driveway corridors grade/subdivide the terrain under the TL drives so
@@ -1474,6 +1759,20 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             _tier_svc = classify_road_tier(_r_svc.get("name", ""), "service", _cp_svc)
             _w_svc = road_width_for_highway("service", _tier_svc)
             _grade_drive_corridor(_cp_svc, _w_svc, tl_prof_drive)
+
+    # Dressing-pass driveways (docs/DRESSING_PASS_SPEC.md): grade the exact
+    # paths build_stage_dressing places (dedup/crossing rules shared via
+    # _dressing_driveways) so ribbons sit on subdivided terrain instead of
+    # raw 24 m DEM triangles. Authored corridors win within 10 m, as above.
+    _dress_placed, _dress_fences, _dress_stats = _dressing_driveways(osm, project_root)
+    for _dpath in _dress_placed:
+        _dpts = _dpath["pts"]
+        if any(math.hypot(_x_d - _ax_d, _y_d - _ay_d) < 10.0
+               for _x_d, _y_d in _dpts for _ax_d, _ay_d in _auth_drive_pts):
+            continue
+        _grade_drive_corridor(_dpts, _dpath["width"] + 1.2, tl_prof_drive)
+    print(f"[dressing] stage-1 grading prepared {len(_dress_placed)} driveway paths "
+          f"({len(_dress_fences)} fences visual-only); stats={_dress_stats}")
 
     # Terrain mesh
     t_verts, t_faces = build_adaptive_terrain_grid(RADIUS_5_MI_M, sampler, graded_roads_for_terrain, bounds=TERRAIN_RECT)
@@ -1938,15 +2237,146 @@ def _remap_kenney_roofs(mesh, code):
     return _nremap
 
 
-def _load_archetype_mesh(project_root, filename):
+def _aged_house_mats(materials):
+    """Slice-17: append the shared slice-15 faded-tint + plank datablocks to
+    a stage materials list (idempotent per list; datablocks shared by name
+    across stages via _make_solid_material get-or-create, so the world
+    gains zero new materials beyond slice 15's). Returns (faded[3], plank)."""
+    _tones = [(0.46, 0.44, 0.38, 1.0), (0.42, 0.43, 0.40, 1.0), (0.48, 0.42, 0.35, 1.0)]
+    _by_name = {m.name: i for i, m in enumerate(materials) if m is not None}
+    _faded = []
+    for _i, _code in enumerate("abc"):
+        _nm = f"Mat_ArchWallW_{_code}"
+        if _nm not in _by_name:
+            _by_name[_nm] = len(materials)
+            materials.append(_make_solid_material(_nm, _tones[_i], 0.95))
+        _faded.append(_by_name[_nm])
+    if "Mat_Arch_Plank" not in _by_name:
+        _by_name["Mat_Arch_Plank"] = len(materials)
+        materials.append(_make_solid_material("Mat_Arch_Plank", (0.30, 0.22, 0.14, 1.0), 0.95))
+    return (_faded, _by_name["Mat_Arch_Plank"])
+
+
+def _clone_mesh_buffer(buf):
+    _n = MeshBuffer()
+    _n.verts = list(buf.verts)
+    _n.faces = list(buf.faces)
+    _n.uvs = [list(_u) for _u in buf.uvs]
+    _n.mat_indices = list(buf.mat_indices)
+    return _n
+
+
+def _remap_tile_faces(buf, atlas, tile, mat_idx):
+    """Reassign faces whose UV rect equals the tile atlas rect to mat_idx."""
+    _u0, _v0, _u1, _v1 = get_uv_rect(atlas, tile)
+    _n = 0
+    for _fi, _uv in enumerate(buf.uvs):
+        if (_uv and abs(_uv[0][0] - _u0) < 1e-6 and abs(_uv[0][1] - _v0) < 1e-6
+                and abs(_uv[2][0] - _u1) < 1e-6 and abs(_uv[2][1] - _v1) < 1e-6
+                and _fi < len(buf.mat_indices)):
+            buf.mat_indices[_fi] = mat_idx
+            _n += 1
+    return _n
+
+
+def _weather_archetype_house(mesh, code):
+    """Slice-15 aging prep for Kenney kit houses: colour-keyed remap of the
+    grey-blue wall bodies to a faded/dirty tint (3 tones rotated by code
+    hash, alongside the slice-11 roof tones) + plank boxes baked over the
+    detected blue glazing faces. Returns (wall_faces, clusters, planks)."""
+    import bmesh
+    from mathutils import Matrix, Vector
+
+    _tones = [(0.46, 0.44, 0.38, 1.0), (0.42, 0.43, 0.40, 1.0), (0.48, 0.42, 0.35, 1.0)]
+    _rgb = _tones[ord(code[0]) % 3] if code else _tones[0]
+    _img = None
+    for _m in mesh.materials:
+        if _m and _m.node_tree:
+            for _n in _m.node_tree.nodes:
+                if _n.type == "TEX_IMAGE" and _n.image:
+                    _img = _n.image
+    if _img is None or not mesh.uv_layers.active:
+        return (0, 0, 0)
+    _wmat = _make_solid_material(f"Mat_ArchWallW_{code}", _rgb, 0.95)
+    _widx = len(mesh.materials); mesh.materials.append(_wmat)
+    _pmat = _make_solid_material("Mat_Arch_Plank", (0.30, 0.22, 0.14, 1.0), 0.95)
+    _pidx = len(mesh.materials); mesh.materials.append(_pmat)
+    _px = list(_img.pixels); _iw = max(1, _img.size[0]); _ih = max(1, _img.size[1])
+    _uvl = mesh.uv_layers.active.data
+    _nwall = 0
+    _win_faces = []
+    for _poly in mesh.polygons:
+        _us = [_uvl[li].uv.x for li in _poly.loop_indices]; _vs = [_uvl[li].uv.y for li in _poly.loop_indices]
+        _eu = min(_iw - 1, max(0, int((sum(_us) / len(_us) % 1.0) * _iw)))
+        _ev = min(_ih - 1, max(0, int((sum(_vs) / len(_vs) % 1.0) * _ih)))
+        _io = (_ev * _iw + _eu) * 4
+        _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
+        if _b > _r + 0.12 and _b > _g + 0.03:  # glazing blue (probe: 14-19 faces per house, walls sit at b-r ~0.10)
+            _win_faces.append((_poly.center.copy(), _poly.normal.copy()))
+        elif 0.30 <= _r <= 0.62 and abs(_r - _g) <= 0.08 and 0.04 <= _b - _r <= 0.20:  # grey-blue wall bodies
+            _poly.material_index = _widx; _nwall += 1
+    _clusters: list = []
+    for _c, _n in _win_faces:
+        if abs(_n.z) > 0.5:
+            continue
+        for _cl in _clusters:
+            if (_c - _cl[0]).length < 0.30:
+                _cl[1].append((_c, _n))
+                break
+        else:
+            _clusters.append([_c, [(_c, _n)]])
+    _bm = bmesh.new(); _bm.from_mesh(mesh)
+    _nplanks = 0
+    for _seed_c, _members in _clusters:
+        _nacc = Vector((0.0, 0.0, 0.0))
+        for _mc, _mn in _members:
+            _nacc += _mn
+        _nh = Vector((_nacc.x, _nacc.y, 0.0))
+        if _nh.length < 1e-6:
+            continue
+        _n = _nh.normalized()
+        _t = Vector((-_n.y, _n.x, 0.0))
+        _cs = [_mc for _mc, _mn in _members]
+        _along = [_c.dot(_t) for _c in _cs]
+        _pw = (max(_along) - min(_along)) + 0.16
+        _z0 = min(_c.z for _c in _cs) - 0.06
+        _z1 = max(_c.z for _c in _cs) + 0.06
+        _ctr = Vector((0.0, 0.0, 0.0))
+        for _c in _cs:
+            _ctr += _c
+        _ctr /= len(_cs)
+        _rows = 3 if (_z1 - _z0) > 0.30 else 2
+        _ph = min(0.07, (_z1 - _z0) / _rows * 0.5)
+        for _ri in range(_rows):
+            _cz = _z0 + (_z1 - _z0) * (_ri + 0.5) / _rows
+            _cc = Vector((_ctr.x, _ctr.y, _cz)) + _n * 0.02
+            _ret = bmesh.ops.create_cube(_bm, size=1.0)
+            _m = Matrix(((_t.x * _pw, _n.x * 0.03, 0.0, _cc.x),
+                         (_t.y * _pw, _n.y * 0.03, 0.0, _cc.y),
+                         (0.0, 0.0, _ph, _cc.z),
+                         (0.0, 0.0, 0.0, 1.0)))
+            bmesh.ops.transform(_bm, matrix=_m, verts=_ret["verts"])
+            _vset = set(_ret["verts"])
+            for _f in _bm.faces:
+                if all(_v in _vset for _v in _f.verts):
+                    _f.material_index = _pidx
+            _nplanks += 1
+    _bm.to_mesh(mesh); _bm.free()
+    mesh.update()
+    print(f"ARCHWEATHER code={code} walls={_nwall} window_clusters={len(_clusters)} planks={_nplanks} plank_tris={_nplanks * 12}")
+    return (_nwall, len(_clusters), _nplanks)
+
+
+def _load_archetype_mesh(project_root, filename, weathered=False):
     """Import an archetype GLB/OBJ once: join to one mesh, bake transforms,
     normalize (plan centre at origin, base z=0), decimate to <=3000 tris.
     Returns (mesh, w, d, h) or None."""
-    if filename in _ARCHETYPE_CACHE:
-        return _ARCHETYPE_CACHE[filename]
+    _ckey = (filename, weathered)  # slice-15: weathered houses are a separate cached variant
+    if _ckey in _ARCHETYPE_CACHE:
+        return _ARCHETYPE_CACHE[_ckey]
     path = project_root / "assets" / "archetypes" / filename
     if not path.exists():
-        _ARCHETYPE_CACHE[filename] = None
+        _ARCHETYPE_CACHE[_ckey] = None
         return None
     before = set(bpy.data.objects.keys())
     if path.suffix.lower() in (".glb", ".gltf"):
@@ -1958,7 +2388,7 @@ def _load_archetype_mesh(project_root, filename):
     if not meshes:
         for o in new_objs:
             bpy.data.objects.remove(o, do_unlink=True)
-        _ARCHETYPE_CACHE[filename] = None
+        _ARCHETYPE_CACHE[_ckey] = None
         return None
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
@@ -1972,7 +2402,7 @@ def _load_archetype_mesh(project_root, filename):
     for o in new_objs:
         bpy.data.objects.remove(o, do_unlink=True)
     if not mesh.vertices:
-        _ARCHETYPE_CACHE[filename] = None
+        _ARCHETYPE_CACHE[_ckey] = None
         return None
     xs = [v.co.x for v in mesh.vertices]; ys = [v.co.y for v in mesh.vertices]; zs = [v.co.z for v in mesh.vertices]
     cx0, cy0, zmin = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
@@ -1980,6 +2410,8 @@ def _load_archetype_mesh(project_root, filename):
         v.co = (v.co.x - cx0, v.co.y - cy0, v.co.z - zmin)
     if "building-type" in filename:  # slice-11/14: colour-keyed roof remap via shared helper
         _remap_kenney_roofs(mesh, filename.split("building-type-")[1][0])
+        if weathered:  # slice-15: faded walls + boarded glazing on the weathered variant
+            _weather_archetype_house(mesh, filename.split("building-type-")[1][0])
     mesh.calc_loop_triangles()
     ntris = len(mesh.loop_triangles)
     if ntris > 3000:  # decimate to budget (import prep, documented)
@@ -1997,11 +2429,11 @@ def _load_archetype_mesh(project_root, filename):
         mesh.calc_loop_triangles()
     w, d, h = max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
     out = (mesh, w, d, h)
-    _ARCHETYPE_CACHE[filename] = out
+    _ARCHETYPE_CACHE[_ckey] = out
     return out
 
 
-def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col, max_h=None):
+def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col, max_h=None, weather_seed=None):
     """Place a category archetype scaled to footprint (sx, sy) at (cx, cy, cz).
 
     Rejects (returns False -> procedural fallback) when the file is absent
@@ -2011,7 +2443,9 @@ def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col, max_h
     fname = ARCHETYPE_FILES.get(category)
     if not fname:
         return False
-    got = _load_archetype_mesh(project_root, fname)
+    _weathered = (weather_seed is not None and int(weather_seed) % 10 < 3
+                  and category.startswith("house"))  # slice-15: ~30% of kit houses weathered/boarded
+    got = _load_archetype_mesh(project_root, fname, _weathered)
     if got is None:
         return False
     mesh, w, d, h = got
@@ -2403,7 +2837,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     )]
     _int_mats = _get_interior_materials(materials)  # enterable interiors (church + 1 shop)
     _church_brick = _make_tiled_material("Mat_ChurchBrickRed", "trim_arch", "brick_red", 4.0, 0.85)
-    M_CHURCH_BRICK = len(materials); materials.append(_church_brick)  # MODEL-LOOP AF-398: brick repeat via shader tiling (not shared-atlas UV scaling)
+    M_CHURCH_BRICK = len(materials); materials.append(_church_brick)  # MODEL-LOOP AF-398: brick repeat via shader tiling (not shared-atlas UV scaling
+    _T1_FADED, _T1_PLANK = _aged_house_mats(materials)  # slice-17: shared faded/plank datablocks for procedural fallbacks)
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t1 = cols["02_Skate_Core_Landmarks"]
@@ -2624,12 +3059,19 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             _wsx, _wsy = (min(sx, 14.5), min(sy, 10.0)) if max(sx, sy) > 15 else (sx, sy)
             if int(b["id"]) not in PULL_TO_SIDEWALK_IDS:  # slice-10: generic archetype first (pulled downtown masses keep procedural + overlay alignment)
                 _arch_cat = "barn" if (ARCHETYPE_BARN and kind == "barn") else (("house_a", "house_b", "house_c")[int(b["id"]) % 3] if ARCHETYPE_HOUSES else None)
-                if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, z0, _wsx, _wsy, ang, col_t1, max_h=9.0):
+                if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, z0, _wsx, _wsy, ang, col_t1, max_h=9.0, weather_seed=int(b["id"])):  # slice-15: hash weathered subset
                     t1_count += 1
                     continue
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
             _wtile_r = "roof_metal" if int(b["id"]) % 10 < 3 else "roof_shingle"  # MODEL-LOOP: hashed light-metal roofs break uniform dark slate
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)  # slice-9 anti-blocky: hero chamfer on pulled masses only
+            _bid_t1 = int(b["id"])
+            if _bid_t1 % 10 < 7 and _wtile_t1 != "brick_tan":  # slice-17: faded-tint subset (brick reads aged already); appearance-only, placement unchanged
+                _tmpb = MeshBuffer()
+                _add_oriented_building(_tmpb, 0.0, 0.0, 0.0, _wsx, _wsy, wall_h, 0.0, _wtile_t1, _wtile_r, pitched=True)
+                _remap_tile_faces(_tmpb, "trim_arch", _wtile_t1, _T1_FADED[(_bid_t1 // 10) % 3])
+                _append_transformed(t1_bldg_buf, _tmpb, (cx, cy, z0), ang)
+            else:
+                _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)  # slice-9 anti-blocky: hero chamfer on pulled masses only
             _wca, _wsa = math.cos(ang), math.sin(ang)
             for _sgn_w in (1.0, -1.0):
                 for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
@@ -2644,6 +3086,16 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                         t1_bldg_buf.faces.append(tuple(_wb0 + _i for _i in _f_w))
                     t1_bldg_buf.uvs.extend(_tmp_w.uvs)
                     t1_bldg_buf.mat_indices.extend(_tmp_w.mat_indices)
+            if _bid_t1 % 10 < 3:  # slice-17: boarded front windows (~30%; front = face nearer the road)
+                _fdp = _road_edge_dist(osm, cx - _wsy / 2 * _wsa, cy + _wsy / 2 * _wca)
+                _fdm = _road_edge_dist(osm, cx + _wsy / 2 * _wsa, cy - _wsy / 2 * _wca)
+                _front_t1 = 1.0 if _fdp <= _fdm else -1.0
+                _tmp_p = MeshBuffer()
+                for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
+                    for _pz_t1 in (1.35, 1.79, 2.23):
+                        _add_box(_tmp_p, _lx_w, _front_t1 * (_wsy / 2 + 0.12), _pz_t1, 1.36, 0.06, 0.22,
+                                 "trim_arch", "wood_deck", _T1_PLANK)
+                _append_transformed(t1_bldg_buf, _tmp_p, (cx, cy, z0), ang)
             _add_tier1_porch_chimney(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang,
                                     int(b["id"]), sx, _t1_road_dist)
         t1_count += 1
@@ -2748,6 +3200,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t2 = cols["03_Outer_5Mile_Instances"]
+    _T2_FADED, _T2_PLANK = _aged_house_mats(materials)  # slice-17: shared faded/plank datablocks (procedural ranch subset)
 
     def _source_mesh_buffer(t_obj, bake_world: bool = False) -> MeshBuffer:
         # bake_world: imported GLBs may carry axis conversion on the object,
@@ -2784,6 +3237,27 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         name: [(name, buf, materials, *_T2_BASE_DIMS[name])]
         for name, buf in archetype_buffers.items() if name in _T2_BASE_DIMS
     }
+    _ranch_proc_variants: dict[tuple, tuple] = {}
+
+    def _ranch_proc_variant(_bid_r, _src_buf):
+        """Slice-17: aged sub-variants of the procedural ranch buffer (pool
+        index untouched, so Kenney/procedural split and placement counts
+        are identical): tone -1 = clean, 0-2 = faded wall tint; boarded
+        bakes 3 planks over each of 2 front (-y) window spots."""
+        _tone_r = (_bid_r // 10) % 3 if _bid_r % 10 < 7 else -1
+        _boarded_r = (_bid_r // 3) % 10 < 3
+        _vkey = (_tone_r, _boarded_r)
+        if _vkey not in _ranch_proc_variants:
+            _vb = _clone_mesh_buffer(_src_buf)
+            if _tone_r >= 0:
+                _remap_tile_faces(_vb, "trim_arch", "window_residential", _T2_FADED[_tone_r])
+            if _boarded_r:
+                for _px_r in (-3.5, 3.5):
+                    for _pz_r in (1.05, 1.55, 2.05):
+                        _add_box(_vb, _px_r, -4.54, _pz_r, 1.5, 0.07, 0.24, "trim_arch", "wood_deck", _T2_PLANK)
+            _ranch_proc_variants[_vkey] = (f"ranch_house_t{_tone_r}{'_b' if _boarded_r else ''}", _vb)
+            print(f"[tier2] ranch proc variant {_ranch_proc_variants[_vkey][0]} tris={sum(len(f) - 2 for f in _vb.faces)}")
+        return _ranch_proc_variants[_vkey]
 
     def _drop_imported(objs) -> None:
         for _o in objs:
@@ -2911,8 +3385,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         _is_tail_b = (not _in_focus and TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1]
                       and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]
                       and _lines_dist(cx, cy, _tail_lines) < 62.0)
-        if not (_in_focus or _is_tail_b):
-            continue
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue  # slice-16 map-holes: every inside-extent tier2 footprint gets geometry (was FOCUS_RECT + <62m tail-ways; completeness audit: 191 inside-extent missing)
         # US-72 frontage is hero-built in build_stage_us72_hero.
         if int(b["id"]) in us72_ids_t2:
             continue
@@ -2949,6 +3423,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             # Overlay-dependent: box ranch_house only (pool[0]), never Kenney.
             _pool = t2_pools["ranch_house"]; _idx = 0
         v_name, v_buf, v_mats, base_sx, base_sy = _pool[_idx]
+        if v_name == "ranch_house":  # slice-17: procedural-subset aging (appearance only)
+            v_name, v_buf = _ranch_proc_variant(int(b["id"]), v_buf)
         buf = merged_buildings.setdefault(v_name, MeshBuffer())
         merged_mats.setdefault(v_name, v_mats)
         # AF-074 rule (was id-tuple 642670931/963, still hit: areas <800
@@ -3026,8 +3502,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                            14.0 if pi % 2 == 0 else -14.0, 14.0 if r_idx % 4 == 0 else -14.0)
                           for pi, c in enumerate(r["coords"][::3])]
             for pt_idx, tx, ty, _offx, _offy in _cands:
-                if not _is_tail and not (FOCUS_RECT[0] - 30.0 <= tx <= FOCUS_RECT[1] + 30.0 and FOCUS_RECT[2] - 30.0 <= ty <= FOCUS_RECT[3] + 30.0):
-                    continue
+                if not _is_tail and not (TERRAIN_RECT[0] <= tx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= ty <= TERRAIN_RECT[3]):
+                    continue  # slice-19: was FOCUS_RECT+30 (slice-16 pattern: verge trees on every inside-extent road)
                 if not _is_tail:
                     # 75 m cell dedupe is a vertex-density artefact; arc-length
                     # stations are already spaced, so tails skip it.
@@ -3100,9 +3576,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 tree_instances += 1
                 if _is_tail:
                     tail_trees += 1
-                if tree_instances >= 900:
+                if tree_instances >= 1000:  # slice-19: was 900; widened admission sims 989 uncapped, 900 displaced 87 existing placements
                     break
-            if tree_instances >= 900:
+            if tree_instances >= 1000:
                 break
         tree_mats_by_name = {n: m for n, _b, m in tree_sources}
         for t_name, t_buf in merged_trees.items():
@@ -3115,8 +3591,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     for w_idx, w in enumerate(osm.get("woods", [])):
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
-        if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
-            continue
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue  # slice-19: was FOCUS_RECT (slice-16 pattern; sim delta 0 — 10/12 woods sit south of the extent)
         cz = sampler.sample(cx, cy) - 0.5
         if cz < -32.5:
             continue
@@ -4217,11 +4693,14 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         ang = math.radians(ang_deg)
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
-        if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+        if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0, weather_seed=int(abs(cx * 3.7 + cy * 9.1))):  # slice-15: hash weathered subset (same coord hash as the category pick)
             for slx in shrubs_at:
                 shrub_pts.append((*_rp(cx, cy, ang, slx, front_sign * sy / 2 + front_sign * 1.1), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", M_SIDING)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else M_SIDING
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", _wmat_h)
         _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, 2.3, ang, roof_mat)
         fly = front_sign * sy / 2
         fx, fy = _rp(cx, cy, ang, door_lx, fly + front_sign * 0.07)
@@ -4229,6 +4708,11 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         for wlx in win_lxs:
             fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
             _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, shutters=True)
+        if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+            for wlx in win_lxs:
+                for _pz_h in (1.32, 1.74, 2.16):
+                    fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                    _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
         if chimney_lx is not None:
             chx, chy = _rp(cx, cy, ang, chimney_lx, 0.0)
             _box_rot(chx, chy, cz + wall_h + 1.1, 0.85, 0.85, 2.0, ang, "trim_arch", "brick_red", M_BRICK)
@@ -4745,7 +5229,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
-        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0, weather_seed=int(abs(cx * 3.7 + cy * 9.1))):  # slice-15: hash weathered subset
             # slice-11: archetype mass placed — keep porch + shrubs detail on its face, skip procedural body/door/windows
             if porch and front_axis == "y":
                 _fly = front_sign * sy / 2
@@ -4772,7 +5256,10 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                 for _sly in shrubs_at:
                     shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else wall_mat
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, _wmat_h)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
         else:
@@ -4785,6 +5272,11 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             for wlx in win_alongs:
                 fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wlx in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                        _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -4802,6 +5294,11 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wly in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.20, wly)
+                        _box_rot(fx, fy, cz + _pz_h, 0.06, 1.32, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -5115,7 +5612,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
-        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0, weather_seed=int(abs(cx * 3.7 + cy * 9.1))):  # slice-15: hash weathered subset
             # slice-11: archetype mass placed — keep porch + shrubs detail on its face, skip procedural body/door/windows
             if porch and front_axis == "y":
                 _fly = front_sign * sy / 2
@@ -5142,7 +5639,10 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                 for _sly in shrubs_at:
                     shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else wall_mat
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, _wmat_h)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
         else:
@@ -5155,6 +5655,11 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             for wlx in win_alongs:
                 fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wlx in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                        _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -5172,6 +5677,11 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wly in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.20, wly)
+                        _box_rot(fx, fy, cz + _pz_h, 0.06, 1.32, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -9555,6 +10065,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _sf_sign_by_id = {642668949: "auto_parts", 642669183: "fuel_store",
                       642669181: "grocery_market", 642669189: "discount_store",
                       642669182: "nails_salon"}
+    _sf_decay_ids = {642669182, 642669189}  # slice-15: abandoned-but-signed — boarded bays over glazing, sign kept
+    _sf_plank = _make_solid_material("Mat_Downtown_PlankWood", (0.30, 0.22, 0.14, 1.0), 0.95)
+    M_SF_PLANK = len(materials); materials.append(_sf_plank)
     _sf_sign_aspect = {"auto_parts": 4.0, "fuel_store": 5.33, "grocery_market": 8.0,
                        "discount_store": 4.0, "nails_salon": 5.33, "realty_sign": 4.0,
                        "insurance": 5.33, "soda_panel": 4.0, "fuel_fascia": 8.0,
@@ -9641,6 +10154,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
+                if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
+                    for _frc in (-0.27, 0.27):
+                        for _plz in (0.85, 1.55, 2.25):
+                            _px9, _py9 = _sfloc(_fsign * (_ssx / 2 + 0.17), _frc * _ssy)
+                            _box_rot2(_px9, _py9, _sfz + _plz, 0.06, _flen * 0.26, 0.24, _sang,
+                                      "trim_roads", "asphalt_plain", M_SF_PLANK)
+                            _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
                     _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.18, 0.22, 2.7, _sang,
@@ -9699,6 +10219,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
+                if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
+                    for _frc in (-0.27, 0.27):
+                        for _plz in (0.85, 1.55, 2.25):
+                            _px9, _py9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.17))
+                            _box_rot2(_px9, _py9, _sfz + _plz, _flen * 0.26, 0.06, 0.24, _sang,
+                                      "trim_roads", "asphalt_plain", M_SF_PLANK)
+                            _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
                     _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.22, 0.18, 2.7, _sang,
@@ -17095,7 +17622,8 @@ def build_stage_leemid_roads(project_root: Path) -> dict[str, int]:
     asphalt_plain — only Turner Lindsey gets the double-yellow tile, so the
     worn centreline genuinely missing), Bank eastward tier1 sidewalk
     (downtown core). East tails 7785030/7778795 sit outside FOCUS_RECT
-    (x>3900) and get no stage-1 ribbon — unchanged.
+    (x>3900); slice-16 widened the stage-1 clip to TERRAIN_RECT, so they
+    get stage-1 base ribbons (this stage's markings stay FOCUS-scoped).
 
     Markings added here as BVH-following paint boxes (NECorr/SWWest
     _paint_z pattern: bottom = ribbon hit + 0.015, fallback sampler+0.42):

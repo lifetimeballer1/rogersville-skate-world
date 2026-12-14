@@ -28,9 +28,8 @@ town limit on US-72, at the town sign by the First Creek bridge.
 - **Spawn:** scene metres (1500, -2405), facing east. The sign is at
 (1536, -2430), a quarantine barricade with a skate-width gap at x = 1540, and a
 BRIDGE OUT board at the crossing.
-- **Clock:** 4:00 game-time day, dawn to night. The clock uses the same
-  simulation time as movement, so a slow phone gets the same 4 minutes of
-  movement; the day takes longer in real time.
+- **Clock:** 4:00 wall-clock day, dawn to night. The clock does not use the
+capped render delta, so a slow phone cannot stretch the day.
 - **HUD:** day, clock, phase, four needs, haul, objective, prompt and intro card.
 - **Loot:** 10 searchable nodes on the ride in. Hold E or the Use button for
 1.2 s.
@@ -426,10 +425,9 @@ gate; do not add gameplay before it.
 4. **Collision stays cheap.** Keep OSM footprints and Blender rectangles. Add a
    spatial hash and capsules for props, trees and base pieces. Never raycast the
    2.3M-triangle render mesh.
-5. **Fix the clock.** `frame()` caps `dt` at 0.05 s, so a wall clock would end
-   the day before a slow device can ride the route. A survival day must use
-   simulation time; the 2:00 score run uses real elapsed time. Fix this before
-   any day/night system.
+5. **Fix the clock.** `frame()` caps `dt` at 0.05 s, so the clock runs slow on
+   weak devices, and the FPS readout uses `1/dt`, so it never shows below 20. A
+   survival day must use wall-clock time. Fix this before any day/night system.
 
 Targets: spawn view under 600 calls and 900k triangles on desktop; under 350
 calls and 500k triangles on phone; map download under 12 MB; first playable

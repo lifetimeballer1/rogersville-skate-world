@@ -91,6 +91,44 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## Agent session policy (boss, 2026-12-14)
+Default: FRESH sub-agent per bounded assignment (self-contained prompt +
+repo docs as memory — briefs/logs/checkpoints carry state, transcripts
+don't need to). Reuse a session only for tight iterative loops (same
+lane, next slice, ≤3 assignments) where accumulated context demonstrably
+pays (MODELS render/score rounds). Retire long sessions with a written
+handoff into the lane's log/brief. Rationale: context-window cost grows
+per round on continued sessions; fresh lanes here have repeatedly
+performed equal-or-better on bounded briefs (spawn fix, Phase A).
+
+## Post-apocalyptic art direction + skill use (owner 2026-12-14 PM)
+Buildings should LOOK post-apocalyptic (survival backdrop): weathered
+faded tints, boarded windows on a subset, overgrown foundations, decayed
+storefronts (some boarded bays, signs kept). Applies to kit houses,
+pulled storefronts, and dressing. Boss standing rule: run owner prompts
+through the pstack skills where they fit — sharpen (deeper-not-bigger
+lane prompts), reframe (expert vocabulary for the build), blast-radius
+before integration changes, prove-it-works before any "done" claim,
+interrogate for audits — invoke by name / load the SKILL.md when a new
+session doesn't have it registered yet.
+
+## SURVIVAL IS THE PRODUCT (owner override 2026-12-14 PM)
+Exact buildings no longer matter much; turning this into a survival game
+is the priority. Building/world work now serves survival readability
+(navigation, scatter/loot landmarks, claimable sites), not likeness.
+The other workspace's survival shell (entrance/Day1, scavenge, haul HUD,
+objectives, daynight) is LIVE in the merged build. Next survival work:
+integrate web/base.js into that shell per SURVIVAL_SHELL_DESIGN.md
+(phases A–D), reconcile overlaps (scavenge/objectives vs base economy).
+Proposed defaults for the design's open owner decisions (boss proposal,
+owner may override): D1 gate toggleable (open/closed), D2 base persists
+across death/run-end, D3 campfire/bedroll/garden walk-through, stash/
+fence/gate/workbench/collector collide, D4 start with small kit
+(bedroll+campfire affordable), D5 full refund on remove, D6 never charge
+for a placement that failed to save. Dressing pass continues (it aids
+survival navigation/looting readability) but no longer outranks shell
+integration; map-completeness audit stays (loot/navigation coverage).
+
 ## Likeness rule REMOVED (owner override 2026-12-14, supersedes 8/10 loop)
 The "loop until buildings look like the real ones, 8/10" gate is deleted
 from the plan. Buildings no longer need to match their real counterparts:
