@@ -677,3 +677,37 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Residual (not in boss items): 949 roof stays pitched roof_shingle
     (prove used flat roof_metal); QA-sky parity (doc fix 5) untouched.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 PULL GUARD (docs/PULL_OVERLAP_AUDIT.md R1; rides rebuild #5).
+  Proves: temp/opencode/pullguard_{before,after}_{square,oblique}.png +
+  pullguard_after_solo_square.png (960x600 EEVEE, prove_pull_guard.py;
+  centres from the real builder helpers).
+  - GUARD landed (audit R1, NOT the R2 hard table — it fit cleanly):
+    `_pulled_offsets` (pure, osm-only) caps each pulled mass at the largest
+    pull fraction whose OBB clears every drawn neighbour by >=0.3 m
+    (coarse scan + binary refine on true polygon clearance), priority to
+    deepest pull. Neighbours = TERRAIN_RECT footprints NOT pano-skipped
+    (Tier1/Tier2 drawn superset; audit R3 — storage/garage polys excluded).
+    `_sidewalk_pull(..., bid, osm, lat0, lon0)` returns the capped offset;
+    wired at all 3 sites (Tier1 :2904, Tier2 :3402, overlay :10138) so mass
+    and overlay stay in sync. Raw pull unchanged when bid/osm omitted.
+  - Offsets (builder math, before -> after): 949 11.743 -> 11.743,
+    181 7.487 -> 7.487, 182 49.776 -> 49.776 (full pull kept, priority),
+    189 24.137 -> 24.137 (all byte-identical); 183 11.199 -> 6.895
+    (first contact 7.28 m - 0.3 m clearance; final 182-183 clearance
+    exactly 0.300 m). 183 face retreats ~10.5 m from Co91 centreline.
+  - Renders: oblique pair — before shows tan 183 slab merged INTO blue 182
+    slab (T-junction interpenetration), after shows slabs separate with a
+    slot. Solo square-on (182 omitted — due-east axis is blocked by 182's
+    slab in situ in both modes; 183's east face fronts 182 across the slot)
+    shows glazing bays + sign proud of the capped face; in rebuild #4 those
+    boxes sat inside 182's volume. Tri delta 0 (pure centre shifts).
+  - Collision: capped-183 mass hull (280 m2 >> AREA_MIN 12) intersects the
+    extractor's uncapped replica seed box by 86% (92% with +2 m pad) — the
+    frontage union seeds it from GLB geometry at rebuild #5, no extractor
+    change in this patch (note: swallow-guard clips to that replica box;
+    extractor lane may mirror the cap there).
+  - Residual (audit-excluded dressing): overlay awning steps out 1.88 m
+    proud of 183's face, so its tip still crosses 182's west face at the
+    capped position (glazing/sign at <=+0.30 m clear). Boss decision if
+    awning must clear too (would cap 183 at ~5.1 m pull).
+  - Validate: py_compile OK; pytest 52 passed.

@@ -2115,13 +2115,18 @@ def _footprint_box_params(pts_m: list[tuple[float, float]]) -> tuple[float, floa
 # builder (boss direction — skin approach abandoned after s5r1 scored 5).
 # Gaps past the 6.25 m sidewalk outer edge, quantified 2026-12-14:
 # 642668949 12.0, 642669183 11.5, 642669181 7.8, 642669189 24.4, 642669182 50.1.
+# PULL_OVERLAP_AUDIT R1 (2026-12-14): with bid+osm passed, the offset is
+# neighbour-capped by _pulled_offsets (below) — rebuild #4 drew 182's full
+# 49.8 m pull interpenetrating 183's slab (34.1 m2, storefront buried).
 PULL_TO_SIDEWALK_IDS = {642668949, 642669183, 642669181, 642669189, 642669182}
 
 
-def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
+def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts, bid=None, osm=None, lat0=0.0, lon0=0.0):
     """(dx, dy, off): centre offset pulling a footprint so its road face sits
     6.55 m from the Co91 centreline (6.25 sidewalk outer edge + 0.3 embed).
-    Face branch mirrors the downtown storefront loop's dominant-axis face."""
+    Face branch mirrors the downtown storefront loop's dominant-axis face.
+    With bid+osm (all builder call sites) the offset is capped by the
+    neighbour guard in _pulled_offsets; without them the raw pull returns."""
     if not co91_pts:
         return 0.0, 0.0, 0.0
     def _near(x_, y_):
@@ -2151,7 +2156,123 @@ def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
         nx, ny = -fs * sa, fs * ca
     fd, _fq = _near(fx, fy)
     off = max(0.0, fd - 6.55)
+    if bid is not None and osm is not None:  # audit R1 neighbour guard (below)
+        _guarded = _pulled_offsets(osm, lat0, lon0, co91_pts)
+        if int(bid) in _guarded:
+            return _guarded[int(bid)]
     return nx * off, ny * off, off
+
+
+# PULL_OVERLAP_AUDIT R1: neighbour-aware cap for the raw pull above. Each
+# pulled mass keeps the largest pull fraction whose oriented box clears
+# every drawn neighbour by >= _PULL_CLEARANCE_M; priority to the deepest
+# pull (182 keeps its full 49.8 m, 183 caps at first contact 7.28 m minus
+# clearance ~= 7.0 m). Neighbours are the Tier1/Tier2 drawn superset: every
+# TERRAIN_RECT footprint NOT pano-skipped — audit R3: the pano-skipped
+# storage/garage polygons are not drawn masses, and capping against them
+# would zero 182/183/949 while leaving those overlaps in place.
+_PULL_CLEARANCE_M = 0.3
+
+
+def _obb_corners(cx, cy, sx, sy, ang):
+    ca, sa = math.cos(ang), math.sin(ang)
+    hx, hy = sx / 2, sy / 2
+    return [(cx + x * ca - y * sa, cy + x * sa + y * ca)
+            for x, y in ((-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy))]
+
+
+def _pt_seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    l2 = dx * dx + dy * dy
+    t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+    return math.hypot(px - (ax + dx * t), py - (ay + dy * t))
+
+
+def _obb_clearance(corners_a, corners_b):
+    """Plan clearance between two oriented boxes: <0 when they overlap
+    (SAT), else the min edge-to-edge distance."""
+    axes = []
+    for corners in (corners_a, corners_b):
+        for i in (0, 1):
+            ex = corners[i + 1][0] - corners[i][0]
+            ey = corners[i + 1][1] - corners[i][1]
+            ln = math.hypot(ex, ey) or 1.0
+            axes.append((-ey / ln, ex / ln))
+    for ux, uy in axes:
+        pa = [x * ux + y * uy for x, y in corners_a]
+        pb = [x * ux + y * uy for x, y in corners_b]
+        if max(pa) < min(pb) or max(pb) < min(pa):
+            break
+    else:
+        return -1.0
+    best = 1e18
+    for corners, other in ((corners_a, corners_b), (corners_b, corners_a)):
+        for i in range(4):
+            ax, ay = corners[i]
+            bx, by = corners[(i + 1) % 4]
+            for px, py in other:
+                best = min(best, _pt_seg_dist(px, py, ax, ay, bx, by))
+    return best
+
+
+def _pulled_offsets(osm, lat0, lon0, co91_pts):
+    """{bid: (dx, dy, off)} for PULL_TO_SIDEWALK_IDS with the R1 cap applied.
+    Computed from osm alone (identical at the Tier1/Tier2/overlay sites, so
+    mass and overlay stay in sync); pure function, no bpy state."""
+    boxes = {}
+    for b in osm["buildings"]:
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
+        if len(pts) < 3:
+            continue
+        cx, cy, sx, sy, ang = _footprint_box_params(pts)
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue
+        if _pano_in_footprint(cx, cy, sx, sy, ang):
+            continue  # not a drawn mass in Tier1/Tier2/overlay (R23 guard)
+        boxes[int(b["id"])] = (cx, cy, sx, sy, ang)
+    raw = {}
+    for bid in PULL_TO_SIDEWALK_IDS:
+        if bid in boxes:
+            raw[bid] = _sidewalk_pull(*boxes[bid], co91_pts)
+    out, finalised = {}, {}
+    for bid in sorted(raw, key=lambda b_: -raw[b_][2]):  # priority: deepest pull first
+        dx, dy, off = raw[bid]
+        cx, cy, sx, sy, ang = boxes[bid]
+        if off > 0.0:
+            r_self = math.hypot(sx, sy) / 2
+            cand = []
+            for nbid, nb in boxes.items():
+                if nbid == bid or (nbid in PULL_TO_SIDEWALK_IDS and nbid not in finalised):
+                    continue  # unplaced pulled neighbours constrain later, not now
+                last_nb = finalised[nbid] if nbid in PULL_TO_SIDEWALK_IDS else nb
+                if math.hypot(last_nb[0] - cx, last_nb[1] - cy) < off + r_self + math.hypot(last_nb[2], last_nb[3]) / 2 + _PULL_CLEARANCE_M:
+                    cand.append(_obb_corners(*last_nb))
+
+            def _clears(s_, _cand=cand, _cx=cx, _cy=cy, _dx=dx, _dy=dy, _sx=sx, _sy=sy, _ang=ang):
+                cc = _obb_corners(_cx + _dx * s_, _cy + _dy * s_, _sx, _sy, _ang)
+                return all(_obb_clearance(cc, nb_) >= _PULL_CLEARANCE_M - 1e-9 for nb_ in _cand)
+
+            s_cap = 1.0
+            if not _clears(0.0):
+                s_cap = 0.0
+            else:  # coarse scan for the first violating interval, then refine
+                prev, s_ = 0.0, 0.05
+                while s_ <= 1.0 + 1e-9:
+                    if not _clears(min(s_, 1.0)):
+                        lo_, hi_ = prev, min(s_, 1.0)
+                        for _ in range(24):
+                            mid_ = (lo_ + hi_) / 2
+                            if _clears(mid_):
+                                lo_ = mid_
+                            else:
+                                hi_ = mid_
+                        s_cap = lo_
+                        break
+                    prev, s_ = min(s_, 1.0), s_ + 0.05
+            dx, dy, off = dx * s_cap, dy * s_cap, off * s_cap
+        out[bid] = (dx, dy, off)
+        finalised[bid] = (cx + dx, cy + dy, sx, sy, ang)
+    return out
 
 
 _ROAD_EDGE_CACHE: dict[int, list] = {}
@@ -2901,8 +3022,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058: footprint face <12 m from a pano (downtown)
-        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-6: pull mass to the sidewalk line (collision follows at GLB extraction)
-            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-6: pull mass to the sidewalk line (collision follows at GLB extraction); audit R1: neighbour-capped
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull, bid=int(b["id"]), osm=osm, lat0=lat0, lon0=lon0)
             cx, cy = cx + _pdx, cy + _pdy
         # 1205 / 1295 / infill Turner Lindsey lot buildings are rebuilt
         # polygon-faithfully in build_stage_lot_1205 / _1295 / _infill_1205_1295;
@@ -3399,8 +3520,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             continue
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058/059: footprint face <12 m from a pano (downtown)
-        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-13: Tier2 masses for the pulled downtown ids (181/182/183/189 are tier2-classified — Tier1 pull never reached them)
-            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull_t2)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-13: Tier2 masses for the pulled downtown ids (181/182/183/189 are tier2-classified — Tier1 pull never reached them); audit R1: neighbour-capped
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull_t2, bid=int(b["id"]), osm=osm, lat0=lat0, lon0=lon0)
             cx, cy = cx + _pdx, cy + _pdy
         kind = (b.get("kind") or "yes").lower()
         name_l = (b.get("name") or "").lower()
@@ -10136,8 +10257,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             if _near91 is None:
                 continue
             _pulled = int(_b["id"]) in PULL_TO_SIDEWALK_IDS
-            if _pulled:  # slice-6: mass already pulled to the sidewalk line in Tier1 — move the overlay centre to match
-                _pdx, _pdy, _poff = _sidewalk_pull(_scx, _scy, _ssx, _ssy, _sang, _co91)
+            if _pulled:  # slice-6: mass already pulled to the sidewalk line in Tier1 — move the overlay centre to match; audit R1: same neighbour cap
+                _pdx, _pdy, _poff = _sidewalk_pull(_scx, _scy, _ssx, _ssy, _sang, _co91, bid=int(_b["id"]), osm=osm, lat0=lat0, lon0=lon0)
                 _scx, _scy = _scx + _pdx, _scy + _pdy
                 _near91 = _sf_nearest_co91(_scx, _scy)
             _sca, _ssa = math.cos(_sang), math.sin(_sang)
