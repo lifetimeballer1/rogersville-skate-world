@@ -7,7 +7,7 @@
 // API:
 //   const hud = createSurvivalHud();
 //   hud.show(); hud.hide(); hud.isVisible();
-//   hud.setDay(1); hud.setClock(240); hud.setPhase('Dawn');
+//   hud.setDay(1); hud.setClockText('06:00'); hud.setPhase('Dawn');
 //   hud.setNeeds({ health: 100, stamina: 80, hunger: 70, thirst: 65 });
 //   hud.setHaul({ scrap: 3, food: 1, water: 2, meds: 0 });
 //   hud.setObjective('Reach the US-72 strip before dark');
@@ -206,7 +206,7 @@ function clamp01to100(value) {
 export function createSurvivalHud() {
   const api = {
     show() {}, hide() {}, isVisible() { return false; },
-    setDay() {}, setClock() {}, setPhase() {},
+    setDay() {}, setClock() {}, setClockText() {}, setPhase() {},
     setNeeds() {}, setHaul() {}, setObjective() {}, prompt() {},
     toast() {}, intro() {}, destroy() {},
   };
@@ -353,6 +353,11 @@ export function createSurvivalHud() {
       timeEl.classList.toggle('sh-low', s <= LOW_CLOCK_SECONDS);
     };
 
+    api.setClockText = function setClockText(text) {
+      if (!mounted) return;
+      timeEl.textContent = text === undefined || text === null ? '' : String(text);
+    };
+
     api.setPhase = function setPhase(name) {
       if (!mounted) return;
       const key = String(name || '').toLowerCase();
@@ -453,9 +458,9 @@ export function createSurvivalHud() {
       errorEl = null;
     };
 
-    // Default state: the first day, dawn, a full clock and a full belly.
+    // Default state: the first day, dawn, a readable day clock and a full belly.
     api.setDay(1);
-    api.setClock(240);
+    api.setClockText('06:00');
     api.setPhase('Dawn');
     api.setNeeds({ health: 100, stamina: 100, hunger: 80, thirst: 80 });
     api.setHaul({ scrap: 0, food: 0, water: 0, meds: 0, fuel: 0, parts: 0 });
