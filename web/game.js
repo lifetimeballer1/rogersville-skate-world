@@ -24,6 +24,9 @@ import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
+import { createBaseSystem } from './base.js';
+import { createBaseEconomy } from './base_economy.js';
+import { createBaseColliders } from './base_colliders.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -46,6 +49,8 @@ const spotArrow = document.getElementById('spot-arrow');
 const spotDist = document.getElementById('spot-dist');
 const hint = document.getElementById('hint');
 const canvas = document.getElementById('c');
+const buildPauseBtn = document.getElementById('build-btn-pause');
+const buildGateBtn = document.getElementById('build-gate');
 
 // ------------------------------------------------------------ game state ----
 // loading -> title -> play <-> paused -> over. A run is two minutes; free skate
@@ -59,7 +64,7 @@ const SURVIVAL_SECONDS = 240;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
-  survival: false, runStartedAt: 0, pauseStartedAt: 0,
+  survival: false,
   health: 100, stamina: 100, hunger: 80, thirst: 80,
 };
 let ollieWas = false;
@@ -67,6 +72,12 @@ let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
+let base = null; // base-camp module, created after the town and ground grid load
+let baseReady = false;
+let buildMode = false;
+let economy = null; // shell-side inventory, created after base.ready
+let baseColliders = null; // shell-side collision tail for base pieces
+let resetArmedUntil = 0; // two-tap Reset confirmation window
 
 function loadBest() {
   try {
@@ -2527,6 +2538,7 @@ function leaveCompare() {
   camReady = false;
   const info = document.getElementById('cmp-info');
   if (info) info.style.display = 'none';
+  updateBuildButtons();
 }
 
 // Park the camera exactly at the photo station: same place, same yaw, eye height,
@@ -2534,6 +2546,7 @@ function leaveCompare() {
 // an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
   if (state.mode === 'loading') return;
+  if (buildMode) { toast('Exit build mode first.', 1.5); return; }
   // Save the ride pose on FIRST entry only — advancing stations while already
   // comparing must not overwrite it with a station pose.
   if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
@@ -2568,6 +2581,7 @@ function compareSpot() {
     info.style.display = 'block';
   }
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
+  updateBuildButtons();
 }
 
 // Downtown: the wide-road point with the most buildings FRONTING it — footprint
@@ -3681,6 +3695,15 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
+  if (e.key === 'b' || e.key === 'B') {
+    if (state.mode === 'paused') {
+      if (!state.timed && !state.survival) { e.preventDefault(); enterBuildFromPause(); }
+    } else if (state.mode === 'play') {
+      e.preventDefault();
+      toggleBuildMode();
+    }
+    return;
+  }
   if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
   if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
   if (e.key === 'c' || e.key === 'C') compareSpot();
@@ -3759,7 +3782,88 @@ onClick('again-btn', () => startRun(state.timed, state.survival));
 onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
-if (pauseBtn) pauseBtn.addEventListener('click', () => {
+onBuildClick('build-btn-pause', enterBuildFromPause);
+onBuildClick('build-close', exitBuildMode);
+onBuildClick('build-rotate', () => {
+  if (!base || !buildMode) return;
+  const sel = base.getSelected();
+  const res = sel ? base.rotateSelected() : base.rotateGhost();
+  if (res && res.ok) {
+    if (sel) { rebuildBaseColliders(); refreshPaletteAffordability(); }
+    updateBuildGateButton();
+    buildMessage(sel ? 'Rotated the selected piece.' : 'Rotated the piece to place.', 'info');
+  }
+});
+onBuildClick('build-remove', () => {
+  if (!base || !buildMode) return;
+  const sel = base.getSelected();
+  if (!sel) {
+    buildMessage('Tap a piece to select it, then Remove.', 'error');
+    toast('Tap a piece first.', 1.8);
+    return;
+  }
+  const type = sel.type;
+  const res = base.removeSelected();
+  if (res && res.ok) {
+    if (economy) economy.refund(type);
+    rebuildBaseColliders();
+    refreshPaletteAffordability();
+    updateBuildGateButton();
+    buildMessage(`Removed ${type}; refunded ${buildCostText(economy ? economy.costOf(type) : null)}.`, 'ok');
+    toast(`Removed ${type}.`, 1.7);
+  }
+});
+onBuildClick('build-reset', () => {
+  if (!base || !buildMode) return;
+  const now = performance.now();
+  if (now > resetArmedUntil) {
+    resetArmedUntil = now + 4000;
+    buildMessage('Reset is armed. Tap Reset again within 4 seconds to clear the base and refund every piece.', 'error');
+    toast('Tap Reset again to confirm.', 2.4);
+    return;
+  }
+  resetArmedUntil = 0;
+  const pieces = base.listPieces();
+  const res = base.reset();
+  if (res && res.ok) {
+    const refunded = refundAllBasePieces(pieces);
+    rebuildBaseColliders();
+    refreshPaletteAffordability();
+    updateBuildGateButton();
+    buildMessage(refunded > 0 ? `Base cleared; ${refunded} resources refunded.` : 'Base cleared.', 'ok');
+    toast('Base reset.', 1.7);
+  }
+});
+onBuildClick('build-gate', () => {
+  if (!base || !buildMode) return;
+  const sel = base.getSelected();
+  if (!sel || sel.type !== 'gate') {
+    updateBuildGateButton();
+    buildMessage('Select a gate first.', 'error');
+    return;
+  }
+  if (typeof base.toggleGate !== 'function') {
+    buildMessage('Gate control is not ready yet.', 'error');
+    toast('Gate control is not ready yet.', 2);
+    return;
+  }
+  const res = base.toggleGate(sel.index);
+  if (!res || !res.ok) {
+    updateBuildGateButton();
+    return;
+  }
+  rebuildBaseColliders();
+  updateBuildGateButton();
+  const now = base.getSelected();
+  const open = now && now.index === sel.index ? now.open === true : res.open === true;
+  buildMessage(`Gate ${open ? 'open' : 'closed'}.`, 'ok');
+  toast(`Gate ${open ? 'open' : 'closed'}.`, 1.7);
+});
+if (pauseBtn) pauseBtn.addEventListener('click', (e) => {
+  // Hiding the button moves focus to Resume; prevent the button's default
+  // activation from clicking that newly focused button and resuming at once.
+  e.preventDefault();
+  e.stopPropagation();
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
 });
@@ -3779,6 +3883,10 @@ canvas.addEventListener('pointerdown', e => {
     const [a, b] = [...activePointers.values()];
     pinchD = Math.hypot(a.x - b.x, a.y - b.y);
     dragAt = null;
+    buildDrag = null;
+  } else if (buildMode) {
+    buildDrag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, look: e.button === 2 };
+    dragAt = null;
   } else {
     dragAt = { x: e.clientX, y: e.clientY };
   }
@@ -3796,16 +3904,38 @@ canvas.addEventListener('pointermove', e => {
     pinchD = d;
     return;
   }
+  if (buildMode) {
+    if (buildDrag) {
+      const dx = e.clientX - buildDrag.x, dy = e.clientY - buildDrag.y;
+      buildDrag.moved += Math.abs(dx) + Math.abs(dy);
+      buildDrag.x = e.clientX;
+      buildDrag.y = e.clientY;
+      if (buildDrag.look) {
+        camLook.yaw -= dx * 0.005;
+        camLook.pitch = clamp(camLook.pitch + dy * 0.0032, -0.12, 0.85);
+      } else {
+        buildAimAt(e.clientX, e.clientY);
+      }
+    } else if (e.pointerType === 'mouse') {
+      buildAimAt(e.clientX, e.clientY);
+    }
+    return;
+  }
   if (!dragAt) return;
   camLook.yaw -= (e.clientX - dragAt.x) * 0.005;
   camLook.pitch = clamp(camLook.pitch + (e.clientY - dragAt.y) * 0.0032, -0.12, 0.85);
   dragAt = { x: e.clientX, y: e.clientY };
 });
 const endPointer = e => {
+  if (buildMode && buildDrag) {
+    const tap = !buildDrag.look && buildDrag.moved < 10 && performance.now() - buildDrag.t < 300;
+    buildDrag = null;
+    if (tap) buildTapAt(e.clientX, e.clientY);
+  }
   activePointers.delete(e.pointerId);
   pinchD = 0;
   const rest = [...activePointers.values()][0];
-  dragAt = rest ? { x: rest.x, y: rest.y } : null;
+  dragAt = rest && !buildMode ? { x: rest.x, y: rest.y } : null;
 };
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
@@ -3813,6 +3943,7 @@ canvas.addEventListener('wheel', e => {
   e.preventDefault();
   camLook.zoom = clamp(camLook.zoom * (1 + e.deltaY * 0.0012), 0.65, 1.9);
 }, { passive: false });
+canvas.addEventListener('contextmenu', e => { if (buildMode) e.preventDefault(); });
 
 // ------------------------------------------------- photo mode + time of day --
 // UI built from JS (index.html untouched), like the minimap. F / the camera
@@ -3845,7 +3976,7 @@ photoStyle.textContent =
   'body.photo-mode #cmp-info, body.photo-mode #pad, body.photo-mode #minimap,' +
   'body.photo-mode #title, body.photo-mode #pause, body.photo-mode #over,' +
   'body.photo-mode #credits, body.photo-mode #pause-btn,' +
-  'body.photo-mode #tod-btn { display: none !important; }' +
+  'body.photo-mode #build-btn, body.photo-mode #tod-btn { display: none !important; }' +
   '#save-shot-btn { display: none; }' +
   'body.photo-mode #save-shot-btn { display: block; }';
 document.head.appendChild(photoStyle);
@@ -3863,6 +3994,13 @@ function cornerButton(id, text, right, label) {
 }
 const photoBtn = cornerButton('photo-btn', '📷', 60, 'Photo mode (F)');
 const todBtn = cornerButton('tod-btn', '☀️', 112, 'Time of day (T)');
+const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build camp (B)');
+buildBtn.hidden = true;
+buildBtn.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  toggleBuildMode();
+});
 const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
@@ -3905,6 +4043,7 @@ function setPhotoMode(on) {
 }
 
 function togglePhotoMode() {
+  if (buildMode) { toast('Exit build mode first.', 1.5); return; }
   setPhotoMode(!photoMode);
 }
 
@@ -3929,6 +4068,357 @@ todBtn.addEventListener('click', cycleTimeOfDay);
 saveBtn.addEventListener('click', saveShot);
 window.__rsw.photoMode = false;
 applyTimeOfDay('Noon', true);
+
+// ---------------------------------------------------------- base camp -----
+// Build mode is an overlay on free-skate play, not a new state.mode. The base
+// module owns the scene meshes and the save; this shell owns the palette, the
+// pointer aim and the guards. Timed and survival runs never show the button.
+let paletteBuilt = false;
+const buildRay = new THREE.Raycaster();
+const buildNdc = new THREE.Vector2();
+let buildDrag = null;
+
+function buildMessage(text, cls) {
+  const status = document.getElementById('build-status');
+  if (!status) return;
+  status.textContent = text;
+  status.className = cls || 'info';
+}
+
+function buildCostText(cost) {
+  if (!cost) return 'free';
+  const parts = ['wood', 'cloth', 'metal']
+    .filter(k => (cost[k] || 0) > 0)
+    .map(k => `${cost[k]} ${k}`);
+  return parts.length ? parts.join(', ') : 'free';
+}
+
+function refreshPaletteAffordability() {
+  const el = document.getElementById('build-palette');
+  if (!el) return;
+  for (const b of el.querySelectorAll('button[data-type]')) {
+    const afford = !!(economy && economy.canAfford(b.dataset.type));
+    b.setAttribute('aria-disabled', String(!afford));
+    if (afford) b.removeAttribute('title');
+    else {
+      const missing = economy ? economy.missing(b.dataset.type) : null;
+      b.title = `${b.querySelector('strong')?.textContent || b.dataset.type} needs ${buildCostText(missing)}`;
+    }
+  }
+}
+
+function rebuildBaseColliders() {
+  if (!baseColliders) return;
+  try {
+    baseColliders.rebuild();
+  } catch (e) {
+    buildMessage('Collision update failed: ' + e.message, 'error');
+    toast('Collision update failed: ' + e.message, 3);
+  }
+}
+
+// Reset refunds every placed piece, matching the full-refund decision (D5).
+function refundAllBasePieces(pieces) {
+  if (!economy) return 0;
+  const list = pieces || (base ? base.listPieces() : []);
+  const total = { wood: 0, cloth: 0, metal: 0 };
+  for (const p of list) {
+    const c = economy.costOf(p.type);
+    if (!c) continue;
+    for (const k of ['wood', 'cloth', 'metal']) total[k] += c[k] || 0;
+  }
+  const n = total.wood + total.cloth + total.metal;
+  if (n > 0) economy.grant(total);
+  return n;
+}
+
+function onBuildClick(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+}
+
+function updateBuildButtons() {
+  const free = !state.timed && !state.survival && baseReady;
+  if (buildBtn) {
+    buildBtn.hidden = !(free && state.mode === 'play');
+    buildBtn.classList.toggle('on', buildMode);
+    buildBtn.setAttribute('aria-label', buildMode ? 'Exit build (B)' : 'Build camp (B)');
+  }
+  if (buildPauseBtn) {
+    buildPauseBtn.hidden = !(free && (state.mode === 'play' || state.mode === 'paused'));
+  }
+}
+
+// The gate button is visible only while a placed gate is selected. The base
+// module owns the open flag and the save; this shell only reflects it.
+function updateBuildGateButton() {
+  if (!buildGateBtn) return;
+  const sel = base && buildMode ? base.getSelected() : null;
+  const gate = !!(sel && sel.type === 'gate');
+  buildGateBtn.hidden = !gate;
+  if (!gate) return;
+  const open = sel.open === true;
+  buildGateBtn.textContent = open ? 'Close gate' : 'Open gate';
+  buildGateBtn.setAttribute('aria-pressed', String(open));
+}
+
+function buildPalette() {
+  if (paletteBuilt || !base) return;
+  const el = document.getElementById('build-palette');
+  if (!el) return;
+  paletteBuilt = true;
+  for (const rec of base.listTypes()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.type = rec.type;
+    b.setAttribute('aria-pressed', 'false');
+    const name = document.createElement('strong');
+    name.textContent = rec.label;
+    const cost = document.createElement('span');
+    cost.textContent = buildCostText(rec.cost);
+    b.append(name, cost);
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!buildMode || !base) return;
+      if (!economy || !economy.canAfford(rec.type)) {
+        const missing = economy ? economy.missing(rec.type) : rec.cost;
+        const msg = `${rec.label} needs ${buildCostText(missing)}`;
+        buildMessage(msg, 'error');
+        toast(msg, 2.4);
+        return;
+      }
+      base.clearSelection();
+      updateBuildGateButton();
+      base.setGhostType(rec.type);
+      for (const other of el.querySelectorAll('button')) {
+        other.setAttribute('aria-pressed', String(other === b));
+      }
+      buildMessage(`Tap the ground to place ${rec.label}.`, 'info');
+    });
+    el.appendChild(b);
+  }
+  refreshPaletteAffordability();
+}
+
+// Create the base system only after both the town roads and the baked ground
+// grid exist: the module's sampleGround must be grid-only so its no-ground
+// refusal is real, not hidden by the DEM fallback.
+function tryInitBase() {
+  if (base || !groundGrid || !town.roads) return;
+  base = createBaseSystem({
+    THREE, scene,
+    sampleGround: (x, y) => sampleGroundGrid(x, y),
+    getPlayerPos: () => ({ x: player.x, y: player.y }),
+    storage: localStorage,
+  });
+  window.__rsw.base = base;
+  base.onMessage(m => {
+    if (m.ghost) {
+      if (m.level === 'error') buildMessage(m.message, 'error');
+      else if (buildMode) buildMessage(m.message, 'info');
+      return;
+    }
+    buildMessage(m.message, m.level === 'error' ? 'error' : (m.level === 'ok' ? 'ok' : 'info'));
+    toast(m.message, m.level === 'error' ? 3 : 1.7);
+  });
+  base.ready.then(async ok => {
+    if (!ok) {
+      baseReady = false;
+      buildMessage('Base data failed to load.', 'error');
+      updateBuildButtons();
+      return;
+    }
+    try {
+      if (!baseColliders) baseColliders = createBaseColliders({ town, base });
+      economy = createBaseEconomy({ storage: localStorage, types: base.listTypes() });
+      economy.onMessage(m => {
+        if (m.level !== 'error') return;
+        buildMessage(m.message, 'error');
+        toast(m.message, 3);
+      });
+      const ecoOk = await economy.ready;
+      if (!ecoOk) {
+        economy = null;
+        baseReady = false;
+        buildMessage('Piece costs failed to load.', 'error');
+        updateBuildButtons();
+        return;
+      }
+      const inv = economy.load();
+      base.load();
+      rebuildBaseColliders();
+      baseReady = true;
+      buildPalette();
+      refreshPaletteAffordability();
+      const site = base.getSite();
+      const siteEl = document.getElementById('build-site');
+      const estimated = !!(site && site.conf && site.conf !== 'measured');
+      if (siteEl) {
+        siteEl.textContent = site
+          ? `${site.name || site.id}${estimated ? ' · preview' : ''}`
+          : 'Build camp';
+        siteEl.title = estimated
+          ? 'Estimated site: the base layout is a preview, not a measured claim.'
+          : '';
+      }
+      if (estimated) {
+        const hintEl = document.getElementById('build-hint');
+        if (hintEl) hintEl.textContent = 'Estimated site (preview). Tap a piece, then tap the ground.';
+      }
+      if (inv && inv.reset) buildMessage('Saved inventory was reset: ' + (inv.message || 'bad data'), 'error');
+      else if (inv && inv.fresh) buildMessage('Starting inventory: ' + buildCostText(inv.inventory), 'ok');
+      window.__rsw.economy = economy;
+      window.__rsw.baseColliders = baseColliders;
+      updateBuildButtons();
+    } catch (e) {
+      baseReady = false;
+      buildMessage('Base setup failed: ' + e.message, 'error');
+      toast('Base setup failed: ' + e.message, 3);
+      updateBuildButtons();
+    }
+  });
+}
+
+function enterBuildMode() {
+  if (buildMode) return;
+  if (state.mode !== 'play' || state.timed || state.survival) {
+    toast('Build camp is for free skate.', 2);
+    return;
+  }
+  if (!baseReady || !base || !economy) {
+    toast('Base data is still loading.', 2);
+    return;
+  }
+  if (photoMode) setPhotoMode(false);
+  if (compare.active) leaveCompare();
+  resetArmedUntil = 0;
+  base.clearSelection();
+  updateBuildGateButton();
+  if (baseColliders) baseColliders.rebuild();
+  buildMode = true;
+  document.body.classList.add('build-mode');
+  base.enter();
+  player.v = 0;
+  input.gas = input.brake = input.left = input.right = input.ollie = input.use = false;
+  for (const b of document.querySelectorAll('#pad .on, #use-btn.on')) b.classList.remove('on');
+  updateBuildButtons();
+  const status = document.getElementById('build-status');
+  if (status) { status.textContent = 'Choose a piece, then tap the ground.'; status.className = 'info'; }
+  if (hint) hint.style.opacity = '0';
+}
+
+function exitBuildMode() {
+  if (!buildMode) return;
+  buildMode = false;
+  resetArmedUntil = 0;
+  document.body.classList.remove('build-mode');
+  if (base) {
+    base.clearSelection();
+    base.setGhostType(null);
+    base.exit();
+  }
+  updateBuildGateButton();
+  player.v = 0;
+  input.gas = input.brake = input.left = input.right = input.ollie = input.use = false;
+  for (const b of document.querySelectorAll('#build-palette button')) b.setAttribute('aria-pressed', 'false');
+  updateBuildButtons();
+  const status = document.getElementById('build-status');
+  if (status) { status.textContent = 'Build camp closed.'; status.className = 'info'; }
+}
+
+function toggleBuildMode() {
+  if (buildMode) exitBuildMode();
+  else enterBuildMode();
+}
+
+function enterBuildFromPause() {
+  if (state.mode === 'paused') resumeGame();
+  enterBuildMode();
+}
+
+// Ground aim without a mesh raycast: march the camera ray in 2 m steps, then
+// bisect the first crossing of groundHeight(x, -z). Scene y is -three z.
+function buildAimAt(clientX, clientY) {
+  if (!base) return null;
+  const rect = canvas.getBoundingClientRect();
+  buildNdc.set(((clientX - rect.left) / rect.width) * 2 - 1,
+                -(((clientY - rect.top) / rect.height) * 2 - 1));
+  buildRay.setFromCamera(buildNdc, camera);
+  const o = buildRay.ray.origin, d = buildRay.ray.direction;
+  let prev = null;
+  for (let t = 0; t <= 120; t += 2) {
+    const x = o.x + d.x * t, yUp = o.y + d.y * t, z = o.z + d.z * t;
+    const gy = groundHeight(x, -z);
+    if (!Number.isFinite(gy)) { prev = { t }; continue; }
+    if (yUp <= gy) {
+      let lo = prev ? prev.t : Math.max(0, t - 2), hi = t;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        const mx = o.x + d.x * mid, my = o.y + d.y * mid, mz = o.z + d.z * mid;
+        const mg = groundHeight(mx, -mz);
+        if (Number.isFinite(mg) && my <= mg) hi = mid;
+        else lo = mid;
+      }
+      const th = (lo + hi) / 2;
+      const hit = { x: o.x + d.x * th, y: -(o.z + d.z * th) };
+      base.setGhostWorld(hit.x, hit.y);
+      return hit;
+    }
+    prev = { t };
+  }
+  return null;
+}
+
+function buildTapAt(clientX, clientY) {
+  if (!base || !buildMode) return;
+  const hit = buildAimAt(clientX, clientY);
+  if (!hit) return;
+  const type = base.getGhostType();
+  if (type) {
+    if (!economy || !economy.canAfford(type)) {
+      const missing = economy ? economy.missing(type) : null;
+      const msg = `Not enough resources: ${buildCostText(missing)}`;
+      buildMessage(msg, 'error');
+      toast(msg, 2.4);
+      return;
+    }
+    const res = base.tryPlaceAt(hit.x, hit.y);
+    if (!res || !res.ok) return;
+    const placedType = res.type || type;
+    const pay = economy ? economy.charge(placedType) : { ok: true };
+    if (!pay.ok) {
+      base.removeAt(hit.x, hit.y);
+      base.clearGhost();
+      rebuildBaseColliders();
+      refreshPaletteAffordability();
+      updateBuildGateButton();
+      buildMessage((pay.message || 'Inventory refused the cost') + ' Piece removed.', 'error');
+      toast('Not enough resources; piece removed.', 2.4);
+      return;
+    }
+    // The module re-validates the ghost at the placed cell and reports the
+    // expected overlap; clear it and keep the success message on screen.
+    base.clearGhost();
+    rebuildBaseColliders();
+    refreshPaletteAffordability();
+    updateBuildGateButton();
+    const label = (base.listTypes().find(t => t.type === placedType) || {}).label || placedType;
+    buildMessage(`Placed ${label}.`, 'ok');
+    toast(`Placed ${label}.`, 1.7);
+  } else {
+    const sel = base.selectAt(hit.x, hit.y);
+    updateBuildGateButton();
+    buildMessage(sel
+      ? (sel.type === 'gate'
+        ? 'Selected gate. Tap Open gate or Remove.'
+        : `Selected ${sel.type}. Tap Rotate or Remove.`)
+      : 'No piece there.', sel ? 'info' : '');
+  }
+}
+
+window.__rsw.buildAimAt = buildAimAt;
+window.__rsw.buildTapAt = buildTapAt;
 
 // ------------------------------------------------------------- the run -----
 
@@ -4328,6 +4818,7 @@ function sound(kind, opt) {
 
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
+  if (buildMode) exitBuildMode();
   if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
   state.survival = isSurvival;
@@ -4336,8 +4827,6 @@ function startRun(timed, survivalMode) {
   state.mode = 'play';
   state.timed = timed !== false;
   state.time = isSurvival ? SURVIVAL_SECONDS : RUN_SECONDS;
-  state.runStartedAt = performance.now();
-  state.pauseStartedAt = 0;
   state.score = 0;
   state.combo = 0;
   state.comboTimer = 0;
@@ -4386,6 +4875,7 @@ function startRun(timed, survivalMode) {
   if (isSurvival) survival.hud.toast('Follow US-72 east into town.', 4);
   else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
+  updateBuildButtons();
 }
 
 // Day 1: the survival HUD, the loot nodes and the day clock come on together.
@@ -4428,32 +4918,30 @@ function stopSurvivalMode() {
 
 function pauseGame() {
   if (state.mode !== 'play') return;
+  if (buildMode) exitBuildMode();
   rememberBest();
-  state.pauseStartedAt = performance.now();
   chalSyncScore();
   refreshChallengesMenu();
   state.mode = 'paused';
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('pause');
+  updateBuildButtons();
 }
 
 function resumeGame() {
   if (state.mode !== 'paused') return;
   initAudio();
   leaveCompare();
-  // A survival clock is wall time, so add the paused span back to its start.
-  if (state.survival && state.pauseStartedAt) {
-    state.runStartedAt += performance.now() - state.pauseStartedAt;
-    state.pauseStartedAt = 0;
-  }
   state.mode = 'play';
   pauseScreen.classList.remove('open');
   pauseBtn.hidden = false;
+  updateBuildButtons();
 }
 
 function quitToTitle() {
   rememberBest();
+  if (buildMode) exitBuildMode();
   grind = null;
   manual = null;
   leaveCompare();
@@ -4469,16 +4957,19 @@ function quitToTitle() {
   titleScreen.classList.add('open');
   pauseBtn.hidden = true;
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  updateBuildButtons();
 }
 
 function finishRun() {
   if (state.mode === 'over') return;
+  if (buildMode) exitBuildMode();
   state.mode = 'over';
   grind = null;
   manual = null;
   chalSyncScore();
   player.v = 0;
   player.lift = 0;
+  updateBuildButtons();
   if (state.survival) { finishSurvival(); return; }
   const score = Math.round(state.score);
   const record = score > state.best;
@@ -4539,6 +5030,10 @@ function update(dt, clockDt) {
     player.v = 0;
     return;
   }
+  if (buildMode) {
+    player.v = 0;
+    return;
+  }
   state.frames += 1;
 
   if (state.comboTimer > 0) {
@@ -4546,10 +5041,12 @@ function update(dt, clockDt) {
     if (state.comboTimer <= 0) state.combo = 0;
   }
   if (state.timed) {
-    // A survival day is wall time: the render frame rate must not slow the
-    // clock, so this does not use the capped dt.
+    // Survival uses simulation time: a slow frame rate must not end the day
+    // before the route is rideable. At 60 fps this is 4 real minutes; at low
+    // fps the day takes longer in real time but the player gets the same
+    // 4 minutes of movement.
     if (state.survival) {
-      state.time = Math.max(0, SURVIVAL_SECONDS - (performance.now() - state.runStartedAt) / 1000);
+      state.time -= dt;
     } else {
       // Real elapsed, not the clamped sim dt: below 20 fps the 0.05 cap ran the
       // 2:00 clock in slow motion. frame() caps the credit at 0.5 s/frame
@@ -5070,6 +5567,7 @@ function frame(t) {
     update(dt, clockDt);
     tickPlayerAnimations(dt);
     updateCamera(dt);
+    if (base) base.update(dt);
     updateHud();
     tickUi(dt);
     tickGovernor();
@@ -5101,6 +5599,7 @@ fetch('web/ground.json')
         const z = sampleGroundGrid(x, y);
         return Number.isFinite(z) ? z : demHeight(x, y);
       };
+      tryInitBase();
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 
@@ -5132,6 +5631,7 @@ fetch('town.json')
     state.mode = 'title';
     if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
     updateHud();
+    tryInitBase();
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
       if (blenderMap) {

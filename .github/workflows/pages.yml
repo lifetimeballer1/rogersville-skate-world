@@ -32,7 +32,7 @@ jobs:
           cp index.html storyboard.html town.json _site/
           cp -r web _site/web
           mkdir -p _site/data/game
-          cp data/game/base_sites.json data/game/base_pieces.json _site/data/game/
+          cp data/game/*.json _site/data/game/
           mkdir -p _site/assets/textures _site/assets/imported
           cp -r assets/textures/signs _site/assets/textures/signs
           cp assets/textures/trim_*.png _site/assets/textures/

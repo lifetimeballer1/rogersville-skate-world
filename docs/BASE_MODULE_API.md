@@ -1,10 +1,11 @@
 # Base-building module API (`web/base.js`)
 
-Standalone survival-workstream module. **No `docs/SURVIVAL_DESIGN.md` existed**
-when this was written, so the module follows the survival brief alone.
-Scene-only: it owns no DOM, no pointer listeners and no inventory. The caller
-(game or test harness) owns buttons/pointer and **must display every
-`onMessage` on screen** — the module never writes to the console itself.
+Standalone survival-workstream module. The survival design lives in
+`docs/SURVIVAL_DESIGN.md`; this module was written first and the shell design
+is in `docs/SURVIVAL_SHELL_DESIGN.md`. Scene-only: it owns no DOM, no pointer
+listeners and no inventory. The caller (game or test harness) owns
+buttons/pointer and **must display every `onMessage` on screen** — the module
+never writes to the console itself.
 
 ## Construction
 
@@ -83,10 +84,13 @@ and `exit()` was not. `load()`/`serialize()` work in either state.
 
 ## Grid, sites, validity
 
-- One site at a time (first record in `base_sites.json`). The shipped site is
-  a 12×16 m rectangle around scene metres **(2180, −2650)** (US-72 strip),
-  `"conf": "estimated"`, `"note": "placeholder, needs visual approval"` —
-  never treat it as checked/measured.
+- One active site at a time. `listSites()` returns every record; `selectSite(id)`
+  switches the active site and clears the current layout (archive it first with
+  `serialize()` if you need it). A save whose `siteId` differs is rejected by
+  `load()`. The shipped site is a 12×16 m rectangle around scene metres
+  **(2180, −2650)** (US-72 strip), `"conf": "estimated"`,
+  `"note": "placeholder, needs visual approval"` — never treat it as
+  checked/measured; the shell labels it `preview`.
 - Grid: 2.0 m cells local to the site origin (polygon min corner). A piece
   `cell` is its centre in grid units: `centre = origin + (cell + 0.5) * 2.0`.
   Integer cells are coarse 2 m cell centres; pointer placement
@@ -120,25 +124,32 @@ which counts the whole scene. Hard cap: 64 pieces.
 
 ## Persistence
 
-After every successful place/remove/rotate/reset the module saves to
-`storage` under `rsw.base.v1` (exceptions → `onMessage` `storage` error,
+After every successful place/remove/rotate/reset/gate change the module saves
+to `storage` under `rsw.base.v1` (exceptions → `onMessage` `storage` error,
 game continues in-memory). Save shape — nothing else is stored:
 
 ```json
 { "version": 1, "siteId": "us72-strip-placeholder",
-  "pieces": [ { "type": "fence", "cell": [1, 2], "rot": 0, "hp": 80 } ] }
+  "pieces": [ { "type": "gate", "cell": [1, 2], "rot": 0, "hp": 120, "open": false } ] }
 ```
 
-- `serialize()` returns exactly that shape (deep copy).
-- `load()` (no arg) reads storage; `load(data)` accepts a `serialize()` shape.
-  **Site switching is not supported**: the active site is always the first
-  record in `base_sites.json`, and data whose `siteId` differs from it is
-  rejected (`bad-data`, layout unchanged). Switching sites needs a
-  `selectSite`-style extension — it does not exist today.
-  Wrong version/shape/site → `onMessage` `bad-data` error, no throw, current
-  layout unchanged. Unknown types / malformed cells / over-cap entries are
-  skipped and reported once. Corrupt JSON in storage → `bad-data` error.
+- `serialize()` returns exactly that shape (deep copy). Every piece has
+  `open`; only gates use it. An old save without `open` loads as closed.
+- `load()` (no arg) reads storage; `load(data)` accepts a `serialize()` shape
+  for the active site. `selectSite(id)` switches sites; it saves an empty
+  layout for the new site, so the caller must archive the old layout before
+  switching and call `load(archive)` then `save()` after restoring one.
+  Data whose `siteId` differs from the active site is rejected (`bad-data`,
+  layout unchanged). Wrong version/shape/site → `onMessage` `bad-data` error,
+  no throw, current layout unchanged. Unknown types / malformed cells /
+  over-cap entries are skipped and reported once. Corrupt JSON in storage →
+  `bad-data` error. `SAVE_MIGRATIONS` is the version-bump shim; it is empty
+  at version 1.
 - `reset()` clears all pieces and saves the empty layout.
+- Gate state is a piece field: `listPieces()` and `getSelected()` expose
+  `open`. `setGateOpen(index, open)` and `toggleGate(index)` change it, save,
+  rebuild the meshes and emit `info`/`ok`. A non-gate index returns
+  `not-gate`; an out-of-range index returns `no-selection`.
 
 ## Methods
 
@@ -154,17 +165,19 @@ game continues in-memory). Save shape — nothing else is stored:
 | `validate(type, cell, rot, ignoreIndex?)` | pure check → `{ok, reason, message, ...}` |
 | `footprint(type, cell, rot)` / `cellAt(x, y)` (alias `worldToCell`) | geometry helpers |
 | `tryPlace(type, cell, rot)` / `tryPlaceAt(x, y)` | place; saves; `onMessage` result |
-| `selectAt(x, y)` / `getSelected()` | topmost piece whose footprint contains the point |
+| `selectAt(x, y)` / `getSelected()` / `clearSelection()` | topmost piece whose footprint contains the point; clear the selection after a palette choice |
+| `listSites()` / `selectSite(id)` | site list; switch the active site (clears that site's live layout) |
 | `removeSelected()` / `removeAt(x, y)` / `removeLast()` | removal; saves |
 | `rotateSelected()` / `rotateAt(x, y)` | rotate placed piece in place if still valid |
+| `setGateOpen(index, open)` / `toggleGate(index)` | change a gate, save, rebuild; `{ok,index,open}` |
 | `serialize()` / `load(data?)` / `save()` / `reset()` | persistence |
 | `getDrawCalls()` / `getMeshCount()` | tracked merged meshes, ghost excluded |
 | `onMessage(cb)` → unsubscribe | all errors/info/results; shapes below |
 
-Messages: `{level, reason, message, type?, cell?, rot?, index?, ghost?, slope_m?, conflictsWith?}`.
+Messages: `{level, reason, message, type?, cell?, rot?, index?, open?, ghost?, slope_m?, conflictsWith?}`.
 Reasons enum (also exported as `BASE_REASONS`):
 `ok, not-ready, not-active, unknown-type, outside-site, overlap, slope,
-no-ground, player-in-footprint, cap, no-selection, bad-data, storage, load`.
+no-ground, player-in-footprint, cap, no-selection, not-gate, bad-data, storage, load`.
 
 ## Adding a piece type
 
@@ -196,8 +209,9 @@ symmetrically on a successful remove return.
    north coordinate) and call `setGhostWorld` on move, `tryPlaceAt` on
    tap/click, `selectAt` on tap without a ghost type.
 3. Palette/buttons stay in the game's HUD; `setGhostType` + `rotateGhost`
-   are the only calls needed. Show every `onMessage` (the game already has a
-   toast/HUD pattern) — failures must never be console-only.
+   are the usual calls. For a selected gate, call `toggleGate(index)` and
+   update the button from its `open` result. Show every `onMessage` (the game
+   already has a toast/HUD pattern) — failures must never be console-only.
 4. Call `load()` once after `ready`, `enter()`/`exit()` with your build-mode
    toggle, and `update(dt)` in the main loop.
 5. `renderer.info` will include ≤5 extra calls from this module (plus the
@@ -205,14 +219,16 @@ symmetrically on a successful remove return.
 
 ## Known limits
 
-- Single active site (first in file); no multi-site switching API yet.
+- One layout is live at a time; the caller owns per-site archives. `selectSite`
+  clears the new site's live layout and saves it empty, so archive first.
 - Axis-aligned footprints only (90° rotation); overlap is AABB, so rotated
   pieces are exact but diagonal placement is impossible.
 - Ground slope is sampled at corners+centre only; a spike between samples
   is missed. Pieces sit at centre height −0.03 m.
 - No damage/decay: `hp` is stored and restored, never changed by the module.
-- No collision registration with the skate physics — fences/gates are visual
-  until the game adds colliders from `listPieces()`.
+- No collision registration inside this module. The shell's
+  `web/base_colliders.js` appends solid pieces to `town.buildings`; an open
+  gate is skipped there. The module only renders the open gate.
 - Storage failure (private mode/quota) keeps the base in memory only and
   reports `storage` errors; it does not retry.
 - Fractions: `cell` values from pointer placement are multiples of 0.25

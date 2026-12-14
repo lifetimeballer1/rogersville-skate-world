@@ -19,6 +19,7 @@
   #msg.info { background: #25324a; border-color: #69c; }
   #stats, #shi { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; }
   #ser { max-height: 110px; overflow: auto; background: #111; padding: 6px; border-radius: 6px; }
+  #site-test, #gate-test { margin-top: 8px; padding: 8px; border-radius: 6px; background: #111; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; }
   #hint { font-size: 12px; color: #bbb; }
   label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
   input[type="checkbox"] { width: 22px; height: 22px; }
@@ -36,7 +37,11 @@
     <button id="btn-rotate" type="button">Rotate (ghost / selected)</button>
     <button id="btn-remove" type="button">Remove selected</button>
     <button id="btn-reset" type="button">Reset base</button>
+    <button id="btn-site-test" type="button">Run site switch test</button>
+    <button id="btn-gate-test" type="button">Run gate test</button>
   </div>
+  <div id="site-test">site switch test: not run</div>
+  <div id="gate-test">gate test: not run</div>
   <div>
     <label><input type="checkbox" id="chk-slope"> Synthetic slope (east strip)</label>
     <label><input type="checkbox" id="chk-player"> Player stands at site centre</label>
@@ -138,8 +143,157 @@ function refreshStats() {
   serEl.textContent = JSON.stringify(s);
   try { localStorage.setItem('rsw.base.test.expect', JSON.stringify(s)); } catch (e) { /* shown via msg on next save */ }
 }
-const base = createBaseSystem({ THREE, scene, sampleGround, storage: localStorage, getPlayerPos });
+// Test-only second site: append it to the real sites file so selectSite()
+// and listSites() can be exercised without changing data/game.
+const TEST_SITE_B = {
+  id: 'test-site-b',
+  name: 'Test site B',
+  conf: 'estimated',
+  note: 'test harness only',
+  centre_m: [2188, -2650],
+  origin_m: [2182, -2658],
+  size_m: [12, 16],
+  polygon_m: [[2182, -2658], [2194, -2658], [2194, -2642], [2182, -2642]],
+};
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, opts) => {
+  if (String(url).includes('base_sites.json')) {
+    const res = await realFetch(url, opts);
+    const data = await res.json();
+    data.sites = [...(data.sites || []), TEST_SITE_B];
+    return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  return realFetch(url, opts);
+};
+let savedSiteId = null;
+try {
+  const saved = JSON.parse(localStorage.getItem('rsw.base.v1') || 'null');
+  savedSiteId = saved && saved.siteId;
+} catch (e) { /* ignore */ }
+const base = createBaseSystem({ THREE, scene, sampleGround, storage: localStorage, getPlayerPos, siteId: savedSiteId });
 base.onMessage((m) => { showMsg(m); refreshStats(); });
+
+function runSiteTest() {
+  const out = [];
+  const ok = (name, cond, detail) => {
+    out.push((cond ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+    return cond;
+  };
+  if (!base.isLoaded()) {
+    out.push('FAIL base data not loaded');
+    document.getElementById('site-test').textContent = out.join('\n');
+    return out;
+  }
+  const original = base.serialize();
+  const originalSite = base.getSite() ? base.getSite().id : null;
+  base.enter();
+  ok('listSites has the test site', base.listSites().some((s) => s.id === 'test-site-b'));
+  const a = base.selectSite('us72-strip-placeholder');
+  ok('select site A', a.ok && base.getSite().id === 'us72-strip-placeholder', a.reason);
+  base.reset();
+  base.setGhostType('fence');
+  const p1 = base.tryPlaceAt(2180, -2650);
+  ok('place on site A', p1.ok, p1.reason);
+  const first = base.serialize();
+  ok('site A layout has one piece', first.pieces.length === 1 && first.siteId === 'us72-strip-placeholder');
+  const b = base.selectSite('test-site-b');
+  ok('select site B', b.ok && base.getSite().id === 'test-site-b', b.reason);
+  ok('site B starts empty', base.getPieceCount() === 0);
+  const p2 = base.tryPlaceAt(2188, -2650);
+  ok('place on site B', p2.ok, p2.reason);
+  const second = base.serialize();
+  ok('site B layout has one piece', second.pieces.length === 1 && second.siteId === 'test-site-b');
+  const back = base.selectSite('us72-strip-placeholder');
+  ok('select site A again', back.ok && base.getSite().id === 'us72-strip-placeholder', back.reason);
+  const loaded = base.load(first);
+  ok('restore site A archive', loaded.ok && base.getPieceCount() === 1, loaded.reason);
+  base.save();
+  const reread = base.load();
+  ok('persistence reads site A', reread.ok && base.serialize().siteId === 'us72-strip-placeholder' && base.getPieceCount() === 1, reread.reason);
+  const bad = base.load({ version: 0, siteId: 'us72-strip-placeholder', pieces: [] });
+  ok('old version rejected', !bad.ok && bad.reason === 'bad-data', bad.reason);
+  const unknown = base.selectSite('no-such-site');
+  ok('unknown site rejected', !unknown.ok && unknown.reason === 'unknown-site', unknown.reason);
+  if (originalSite) base.selectSite(originalSite);
+  if (original && original.pieces && original.pieces.length) base.load(original);
+  else base.reset();
+  base.setGhostType(null);
+  base.clearGhost();
+  refreshStats();
+  document.getElementById('site-test').textContent = out.join('\n');
+  return out;
+}
+function meshSignature() {
+  let sum = 0, n = 0;
+  for (const name of ['base-wood', 'base-metal']) {
+    const mesh = scene.getObjectByName(name);
+    if (!mesh || !mesh.geometry || !mesh.geometry.attributes.position) continue;
+    const a = mesh.geometry.attributes.position.array;
+    for (let i = 0; i + 2 < a.length; i += 3) { sum += a[i] + a[i + 1] + a[i + 2]; n++; }
+  }
+  return n ? sum.toFixed(4) : 'none';
+}
+
+function runGateTest() {
+  const out = [];
+  const ok = (name, cond, detail) => {
+    out.push((cond ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+    return cond;
+  };
+  if (!base.isLoaded()) {
+    out.push('FAIL base data not loaded');
+    document.getElementById('gate-test').textContent = out.join('\n');
+    return out;
+  }
+  const original = base.serialize();
+  const originalSite = base.getSite() ? base.getSite().id : null;
+  const wasPlayerOn = playerOn;
+  playerOn = false;
+  const chk = document.getElementById('chk-player');
+  if (chk) chk.checked = false;
+  if (base.getSite()?.id !== 'us72-strip-placeholder') {
+    const selected = base.selectSite('us72-strip-placeholder');
+    ok('gate test uses site A', selected.ok, selected.reason);
+  }
+  base.enter();
+  base.reset();
+  base.setGhostType('gate');
+  const p = base.tryPlaceAt(2180, -2650);
+  ok('place gate', p.ok, p.reason);
+  ok('gate starts closed', base.getSelected()?.open === false);
+  ok('save includes open false', base.serialize().pieces[0]?.open === false);
+  const closedSig = meshSignature();
+  const opened = base.setGateOpen(0, true);
+  ok('setGateOpen(true) succeeds', opened.ok && opened.open === true, opened.reason);
+  ok('selected gate is open', base.getSelected()?.open === true);
+  ok('save includes open true', base.serialize().pieces[0]?.open === true);
+  const openSig = meshSignature();
+  ok('open gate changes the mesh', closedSig !== 'none' && openSig !== 'none' && closedSig !== openSig,
+    `${closedSig} -> ${openSig}`);
+  ok('draw calls stay in budget', base.getDrawCalls() <= 5, String(base.getDrawCalls()));
+  const saved = base.serialize();
+  const loadRes = base.load(saved);
+  ok('load accepts the saved gate', loadRes.ok, loadRes.reason);
+  ok('load keeps gate open', base.listPieces()[0]?.open === true);
+  const loadedSel = base.selectAt(2180, -2650);
+  ok('selected after load is open', !!loadedSel && loadedSel.open === true);
+  const closed = loadedSel ? base.toggleGate(loadedSel.index) : { ok: false, reason: 'no-selection' };
+  ok('toggleGate closes', closed.ok && closed.open === false, closed.reason);
+  const bad = base.setGateOpen(999, true);
+  ok('bad index refused', !bad.ok && bad.reason === 'no-selection', bad.reason);
+  if (originalSite) base.selectSite(originalSite);
+  if (original.pieces.length) { base.load(original); base.save(); } else base.reset();
+  base.setGhostType(null);
+  base.clearGhost();
+  playerOn = wasPlayerOn;
+  if (chk) chk.checked = wasPlayerOn;
+  refreshStats();
+  document.getElementById('gate-test').textContent = out.join('\n');
+  return out;
+}
+
+document.getElementById('btn-site-test').addEventListener('click', runSiteTest);
+document.getElementById('btn-gate-test').addEventListener('click', runGateTest);
 
 const paletteEl = document.getElementById('palette');
 let paletteReady = false;
@@ -270,6 +424,8 @@ window.__baseTest = {
     return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
   },
   renderer,
+  runSiteTest,
+  runGateTest,
 };
 
 let lastT = performance.now();

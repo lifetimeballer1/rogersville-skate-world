@@ -19,6 +19,24 @@ export const BASE_MAX_PIECES = 64;
 export const BASE_GRID_M = 2.0;
 export const BASE_MAX_SLOPE_M = 0.6;
 
+// Add one migration per old version when BASE_VERSION bumps. Each step must
+// return a save with the next version; load() rejects a save with no path.
+const SAVE_MIGRATIONS = {
+  // 1: (raw) => ({ ...raw, version: 2 }),
+};
+function migrateSave(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  let save = raw;
+  let guard = 0;
+  while (save.version !== BASE_VERSION) {
+    const step = SAVE_MIGRATIONS[save.version];
+    if (typeof step !== 'function' || guard++ > 8) return null;
+    save = step(save);
+    if (!save || typeof save !== 'object') return null;
+  }
+  return save;
+}
+
 // Validity / error reasons (stable strings; see docs/BASE_MODULE_API.md).
 export const BASE_REASONS = Object.freeze({
   OK: 'ok',
@@ -32,7 +50,9 @@ export const BASE_REASONS = Object.freeze({
   PLAYER_IN_FOOTPRINT: 'player-in-footprint',
   CAP: 'cap',                      // BASE_MAX_PIECES reached
   NO_SELECTION: 'no-selection',    // remove/rotate with nothing selected
+  NOT_GATE: 'not-gate',            // setGateOpen/toggleGate on another type
   BAD_DATA: 'bad-data',            // corrupt save / bad load() argument
+  UNKNOWN_SITE: 'unknown-site',    // selectSite(id) with no matching site
   STORAGE: 'storage',              // storage get/set threw
   LOAD: 'load',                    // fetch/parse of sites or pieces json failed
 });
@@ -49,7 +69,9 @@ const REASON_TEXT = {
   'player-in-footprint': 'You are standing there',
   'cap': 'Piece limit reached (64)',
   'no-selection': 'Nothing selected',
+  'not-gate': 'That piece is not a gate',
   'bad-data': 'Saved base data is corrupt or from another version',
+  'unknown-site': 'Unknown base site',
   'storage': 'Saving failed (storage unavailable)',
   'load': 'Could not load base data files',
 };
@@ -108,13 +130,27 @@ const BUILDERS = {
     }
     return parts;
   },
-  gate() {
+  gate(piece) {
+    const open = !!(piece && piece.open);
     const parts = [
       { mat: 'metal', kind: 'box', size: [0.12, 1.2, 0.12], pos: [-0.94, 0, 0] },
       { mat: 'metal', kind: 'box', size: [0.12, 1.2, 0.12], pos: [0.94, 0, 0] },
+    ];
+    if (open) {
+      // Swung 90 degrees around the left post: the opening is visible.
+      parts.push(
+        { mat: 'metal', kind: 'box', size: [0.08, 0.1, 1.9], pos: [-0.94, 1.02, 0.95] },
+        { mat: 'metal', kind: 'box', size: [0.08, 0.1, 1.9], pos: [-0.94, 0.18, 0.95] },
+      );
+      for (let i = 0; i < 5; i++) {
+        parts.push({ mat: 'wood', kind: 'box', size: [0.06, 1.05, 0.3], pos: [-0.94, 0.08, 0.08 + i * 0.36] });
+      }
+      return parts;
+    }
+    parts.push(
       { mat: 'metal', kind: 'box', size: [1.9, 0.1, 0.08], pos: [0, 1.02, 0] },
       { mat: 'metal', kind: 'box', size: [1.9, 0.1, 0.08], pos: [0, 0.18, 0] },
-    ];
+    );
     for (let i = 0; i < 5; i++) parts.push({ mat: 'wood', kind: 'box', size: [0.3, 1.05, 0.06], pos: [-0.72 + i * 0.36, 0.08, 0] });
     return parts;
   },
@@ -217,6 +253,7 @@ export function createBaseSystem(opts) {
   const storage = opts.storage || null;
   const getPlayerPos = typeof opts.getPlayerPos === 'function' ? opts.getPlayerPos : null;
   const storageKey = opts.storageKey || BASE_STORAGE_KEY;
+  const initialSiteId = typeof opts.siteId === 'string' ? opts.siteId : null;
 
   const listeners = new Set();
   const emit = (level, reason, message, extra) => {
@@ -234,7 +271,7 @@ export function createBaseSystem(opts) {
   let pieceTypes = new Map(); // type -> json record
   let loaded = false;
   let active = false;
-  let pieces = []; // {type, cell:[gx,gy], rot:0|1, hp}
+  let pieces = []; // {type, cell:[gx,gy], rot:0|1, hp, open}
   let selectedIndex = -1;
   let ghostType = null;
   let ghostRot = 0;
@@ -294,7 +331,7 @@ export function createBaseSystem(opts) {
       const baseUp = Number.isFinite(gz) ? gz - 0.03 : 0;
       const rotM = new THREE.Matrix4().makeRotationY(piece.rot ? Math.PI / 2 : 0);
       const transM = new THREE.Matrix4().makeTranslation(centre.x, baseUp, -centre.y);
-      for (const part of builder()) {
+      for (const part of builder(piece)) {
         const g = partGeometry(part);
         g.applyMatrix4(rotM);
         g.applyMatrix4(transM);
@@ -393,7 +430,7 @@ export function createBaseSystem(opts) {
     return {
       version: BASE_VERSION,
       siteId: site ? site.id : null,
-      pieces: pieces.map((p) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp })),
+      pieces: pieces.map((p) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, open: p.open === true })),
     };
   }
   function save() {
@@ -412,7 +449,8 @@ export function createBaseSystem(opts) {
     if (!rec || !BUILDERS[raw.type]) return null;
     if (!Array.isArray(raw.cell) || raw.cell.length !== 2 || !raw.cell.every(Number.isFinite)) return null;
     const hp = Number.isFinite(raw.hp) && raw.hp > 0 ? raw.hp : (rec.hp || 100);
-    return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp };
+    return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp,
+      open: raw.type === 'gate' ? raw.open === true : false };
   }
   // load() with no argument reads storage; load(data) takes a serialize() shape.
   function load(data) {
@@ -431,6 +469,12 @@ export function createBaseSystem(opts) {
       }
     }
     if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
+    const migrated = migrateSave(raw);
+    if (!migrated) {
+      emit('error', BASE_REASONS.BAD_DATA, `Saved base has unsupported version (expected ${BASE_VERSION})`);
+      return fail(BASE_REASONS.BAD_DATA);
+    }
+    raw = migrated;
     if (!raw || typeof raw !== 'object' || raw.version !== BASE_VERSION || !Array.isArray(raw.pieces)) {
       emit('error', BASE_REASONS.BAD_DATA, `Saved base has wrong shape or version (expected version ${BASE_VERSION})`);
       return fail(BASE_REASONS.BAD_DATA);
@@ -462,19 +506,54 @@ export function createBaseSystem(opts) {
     return okMsg();
   }
 
+  function listSites() {
+    return sites.map((s) => ({
+      ...s,
+      centre_m: Array.isArray(s.centre_m) ? [...s.centre_m] : s.centre_m,
+      origin_m: Array.isArray(s.origin_m) ? [...s.origin_m] : s.origin_m,
+      size_m: Array.isArray(s.size_m) ? [...s.size_m] : s.size_m,
+      polygon_m: Array.isArray(s.polygon_m) ? s.polygon_m.map((p) => [...p]) : [],
+    }));
+  }
+  // The caller archives the current layout before switching. This clears the
+  // active layout and saves an empty layout for the new site; load(archive)
+  // restores the new site's pieces.
+  function selectSite(id) {
+    if (!loaded || !site) {
+      const r = fail(BASE_REASONS.NOT_READY);
+      emit('error', r.reason, r.message);
+      return r;
+    }
+    const next = sites.find((s) => s && s.id === id);
+    if (!next) {
+      const r = fail(BASE_REASONS.UNKNOWN_SITE, { siteId: id });
+      emit('error', r.reason, r.message, { siteId: id });
+      return r;
+    }
+    if (next.id === site.id) return okMsg({ siteId: site.id, unchanged: true });
+    site = next;
+    pieces = [];
+    selectedIndex = -1;
+    clearGhost();
+    rebuildMeshes();
+    save();
+    emit('info', BASE_REASONS.OK, `Switched to base site ${site.id}`, { siteId: site.id });
+    return okMsg({ siteId: site.id, cleared: true });
+  }
+
   // ---- placement ----------------------------------------------------------
   function tryPlace(type, cell, rot) {
     if (!active) { const r = fail(BASE_REASONS.NOT_ACTIVE); emit('error', r.reason, r.message, { type, cell, rot }); return r; }
     const v = validate(type, cell, rot ? 1 : 0);
     if (!v.ok) { emit('error', v.reason, v.message, { type, cell, rot: rot ? 1 : 0 }); return v; }
     const rec = pieceTypes.get(type);
-    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp: rec.hp || 100 });
+    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp: rec.hp || 100, open: false });
     selectedIndex = pieces.length - 1;
     rebuildMeshes();
     save();
     emit('ok', BASE_REASONS.OK, `Placed ${rec.label || type}`, { type, cell: v.cell, rot: v.rot, index: selectedIndex });
     refreshGhost(true);
-    return { ...okMsg({ type, cell: v.cell, rot: v.rot, index: selectedIndex }) };
+    return { ...okMsg({ type, cell: v.cell, rot: v.rot, index: selectedIndex, open: pieces[selectedIndex].open }) };
   }
   function tryPlaceAt(x, y) {
     if (!ghostType) { const r = fail(BASE_REASONS.UNKNOWN_TYPE); emit('error', r.reason, 'No piece type selected for placement'); return r; }
@@ -492,6 +571,10 @@ export function createBaseSystem(opts) {
   function selectAt(x, y) {
     selectedIndex = findPieceAt(x, y);
     return selectedIndex >= 0 ? { ...pieces[selectedIndex], index: selectedIndex } : null;
+  }
+  function clearSelection() {
+    selectedIndex = -1;
+    return okMsg();
   }
   function removeSelected() {
     if (selectedIndex < 0 || selectedIndex >= pieces.length) {
@@ -529,6 +612,36 @@ export function createBaseSystem(opts) {
   function rotateAt(x, y) {
     selectAt(x, y);
     return rotateSelected();
+  }
+  function setGateOpen(index, open) {
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= pieces.length) {
+      const r = fail(BASE_REASONS.NO_SELECTION, { index });
+      emit('error', r.reason, r.message, r);
+      return r;
+    }
+    const p = pieces[i];
+    if (!p || p.type !== 'gate') {
+      const r = fail(BASE_REASONS.NOT_GATE, { index: i, type: p && p.type });
+      emit('error', r.reason, r.message, r);
+      return r;
+    }
+    p.open = open === true;
+    rebuildMeshes();
+    save();
+    emit('info', BASE_REASONS.OK, p.open ? 'Gate opened' : 'Gate closed',
+      { index: i, type: 'gate', open: p.open });
+    return okMsg({ index: i, type: 'gate', open: p.open });
+  }
+  function toggleGate(index) {
+    const i = Number(index);
+    const p = pieces[i];
+    if (!p || p.type !== 'gate') {
+      const r = fail(p ? BASE_REASONS.NOT_GATE : BASE_REASONS.NO_SELECTION, { index: i });
+      emit('error', r.reason, r.message, r);
+      return r;
+    }
+    return setGateOpen(i, !(p.open === true));
   }
 
   // ---- ghost ---------------------------------------------------------------
@@ -590,7 +703,17 @@ export function createBaseSystem(opts) {
       if (!sitesData || !Array.isArray(sitesData.sites) || !sitesData.sites.length) throw new Error('base_sites.json has no sites[]');
       if (!piecesData || !Array.isArray(piecesData.pieces) || !piecesData.pieces.length) throw new Error('base_pieces.json has no pieces[]');
       sites = sitesData.sites;
-      site = sites[0];
+      if (initialSiteId) {
+        const found = sites.find((s) => s && s.id === initialSiteId);
+        if (found) site = found;
+        else {
+          site = sites[0];
+          emit('error', BASE_REASONS.UNKNOWN_SITE,
+            `Unknown base site "${initialSiteId}"; using "${site.id}"`, { siteId: initialSiteId });
+        }
+      } else {
+        site = sites[0];
+      }
       for (const rec of piecesData.pieces) {
         if (rec && rec.type && BUILDERS[rec.type]) pieceTypes.set(rec.type, rec);
         else emit('error', BASE_REASONS.UNKNOWN_TYPE, `Ignoring piece type "${rec && rec.type}" with no builder`);
@@ -630,6 +753,8 @@ export function createBaseSystem(opts) {
     // data / listings
     isLoaded: () => loaded,
     getSite: () => (site ? { ...site, polygon_m: site.polygon_m.map((p) => [...p]) } : null),
+    listSites,
+    selectSite,
     listTypes: () => [...pieceTypes.values()].map((r) => ({ ...r, cost: { ...(r.cost || {}) } })),
     listPieces: () => pieces.map((p, i) => ({ ...p, cell: [...p.cell], index: i })),
     getPieceCount: () => pieces.length,
@@ -642,9 +767,10 @@ export function createBaseSystem(opts) {
       : null),
     validate, footprint, cellAt, worldToCell: cellAt,
     tryPlace, tryPlaceAt,
-    selectAt, getSelected: () => (selectedIndex >= 0 && pieces[selectedIndex] ? { ...pieces[selectedIndex], cell: [...pieces[selectedIndex].cell], index: selectedIndex } : null),
+    selectAt, clearSelection, getSelected: () => (selectedIndex >= 0 && pieces[selectedIndex] ? { ...pieces[selectedIndex], cell: [...pieces[selectedIndex].cell], index: selectedIndex } : null),
     removeSelected, removeAt, removeLast,
     rotateSelected, rotateAt,
+    setGateOpen, toggleGate,
     // persistence
     serialize, load, save, reset,
     // rendering accounting: tracked merged-mesh count (ghost excluded).

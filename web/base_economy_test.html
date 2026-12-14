@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Base economy — standalone test harness</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #171a17; color: #eee; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { padding: 16px; }
+  .panel { max-width: 720px; margin: 0 auto; background: #20241f; border: 1px solid #4a5148; border-radius: 12px; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .hint { color: #b9c0b7; font-size: 13px; margin: 0 0 12px; line-height: 1.4; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button { min-height: 44px; padding: 10px 14px; border-radius: 8px; border: 1px solid #6d776b; background: #333a33; color: #eee; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #summary { font-weight: 600; margin: 10px 0 6px; }
+  #results { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #results li { padding: 8px 10px; border-radius: 6px; border: 1px solid #4a5148; background: #1b1f1b; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+  #results li.pass { border-color: #3f7a4a; background: #14251a; }
+  #results li.fail { border-color: #a34b4b; background: #2a1717; }
+  #msg { min-height: 1.4em; color: #f0b4a8; font-size: 13px; margin: 10px 0 0; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h1>Base economy test</h1>
+  <p class="hint">Checks the shell inventory module in <code>web/base_economy.js</code>. It uses a test storage key, not the game wallet.</p>
+  <div class="row">
+    <button id="run" type="button">Run tests</button>
+    <button id="reload" type="button" disabled>Save + reload</button>
+  </div>
+  <p id="summary">—</p>
+  <ul id="results" aria-live="polite"></ul>
+  <p id="msg" role="alert"></p>
+</main>
+<script type="module">
+import { createBaseEconomy, INVENTORY_VERSION, STARTING_GRANT, RESOURCES } from './base_economy.js';
+
+const TEST_KEY = 'rsw.inventory.test.v1';
+const CORRUPT_KEY = 'rsw.inventory.test.corrupt';
+const BLOCKED_KEY = 'rsw.inventory.test.blocked';
+const EXPECT_KEY = 'rsw.econ.test.expect';
+
+const runBtn = document.getElementById('run');
+const reloadBtn = document.getElementById('reload');
+const summaryEl = document.getElementById('summary');
+const listEl = document.getElementById('results');
+const msgEl = document.getElementById('msg');
+
+const results = [];
+let reloadResult = null;
+let running = false;
+
+function same(a, b) {
+  return !!a && !!b && RESOURCES.every((k) => a[k] === b[k]);
+}
+
+function check(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail || '' });
+  render();
+}
+
+function render() {
+  const all = reloadResult ? [reloadResult, ...results] : results;
+  listEl.innerHTML = '';
+  for (const r of all) {
+    const li = document.createElement('li');
+    li.className = r.ok ? 'pass' : 'fail';
+    li.textContent = `${r.ok ? 'PASS' : 'FAIL'} — ${r.name}${r.detail ? ': ' + r.detail : ''}`;
+    listEl.appendChild(li);
+  }
+  summaryEl.textContent = all.length ? `${all.filter((r) => r.ok).length}/${all.length} passed` : '—';
+}
+
+async function run() {
+  if (running) return;
+  running = true;
+  runBtn.disabled = true;
+  reloadBtn.disabled = true;
+  results.length = 0;
+  msgEl.textContent = '';
+  render();
+  try {
+    try {
+      localStorage.removeItem(TEST_KEY);
+      localStorage.removeItem(CORRUPT_KEY);
+    } catch (e) {
+      check('localStorage available', false, e && e.message ? e.message : String(e));
+      return;
+    }
+    const econ = createBaseEconomy({ storage: localStorage, storageKey: TEST_KEY });
+    window.__baseEconomyTest.economy = econ;
+    econ.onMessage((m) => { if (m.level === 'error') msgEl.textContent = 'Last module message (expected errors included): ' + m.message; });
+    const ok = await econ.ready;
+    check('piece costs load', ok, ok ? `${econ.listTypes().length} types` : 'fetch failed');
+    if (!ok) return;
+    check('isReady after ready', econ.isReady() === true);
+    check('eight piece types', econ.listTypes().length >= 8, String(econ.listTypes().length));
+    check('fence cost is 4 wood', econ.costOf('fence') && econ.costOf('fence').wood === 4, JSON.stringify(econ.costOf('fence')));
+    check('gate cost is 6 wood + 2 metal', econ.costOf('gate') && econ.costOf('gate').wood === 6 && econ.costOf('gate').metal === 2, JSON.stringify(econ.costOf('gate')));
+
+    const load = econ.load();
+    check('fresh load grants starting inventory', load.ok === true && load.fresh === true && load.saved === true && same(load.inventory, STARTING_GRANT), JSON.stringify(load.inventory));
+    check('inventory returns a copy', (() => { const c = econ.inventory(); c.wood = 999; return econ.inventory().wood === 40; })());
+    check('costOf returns a copy', (() => { const c = econ.costOf('fence'); c.wood = 999; return econ.costOf('fence').wood === 4; })());
+    check('fence affordable', econ.canAfford('fence') === true);
+
+    const c1 = econ.charge('fence');
+    check('charge fence', c1.ok === true && c1.saved === true && c1.inventory.wood === 36, JSON.stringify(c1.inventory));
+    const r1 = econ.refund('fence');
+    check('refund fence', r1.ok === true && r1.saved === true && r1.inventory.wood === 40, JSON.stringify(r1.inventory));
+
+    const cg = econ.charge('gate');
+    const rg = econ.refund('gate');
+    check('charge/refund gate', cg.ok === true && rg.ok === true && econ.inventory().wood === 40 && econ.inventory().metal === 10, JSON.stringify(econ.inventory()));
+
+    for (let i = 0; i < 5; i++) econ.charge('gate');
+    const before = econ.inventory();
+    const c6 = econ.charge('gate');
+    check('insufficient gate', c6.ok === false && c6.reason === 'insufficient' && c6.missing && c6.missing.metal === 2 && same(econ.inventory(), before), JSON.stringify(c6.missing));
+    check('no negative resources', RESOURCES.every((k) => econ.inventory()[k] >= 0), JSON.stringify(econ.inventory()));
+    check('gate not affordable', econ.canAfford('gate') === false);
+    check('fence still affordable', econ.canAfford('fence') === true);
+    check('missing gate metal', (() => { const m = econ.missing('gate'); return m && m.metal === 2; })(), JSON.stringify(econ.missing('gate')));
+
+    const g = econ.grant({ wood: 5, cloth: 2, metal: 1 });
+    check('grant', g.ok === true && g.saved === true && econ.inventory().wood === 15 && econ.inventory().cloth === 12 && econ.inventory().metal === 1, JSON.stringify(econ.inventory()));
+    const g2 = econ.grant({ wood: -5, cloth: NaN, metal: 0, stone: 99 });
+    check('grant ignores invalid/unknown', g2.ok === true && econ.inventory().wood === 15 && econ.inventory().cloth === 12 && econ.inventory().metal === 1, JSON.stringify(econ.inventory()));
+    check('missing gate metal after grant', (() => { const m = econ.missing('gate'); return m && m.metal === 1; })(), JSON.stringify(econ.missing('gate')));
+    check('gate not affordable after grant', econ.canAfford('gate') === false);
+    check('fence affordable after grant', econ.canAfford('fence') === true);
+
+    const s = econ.save();
+    check('save', s.ok === true);
+    const raw = JSON.parse(localStorage.getItem(TEST_KEY));
+    check('saved shape', raw && raw.version === INVENTORY_VERSION && raw.wood === 15 && raw.cloth === 12 && raw.metal === 1, JSON.stringify(raw));
+
+    const econ2 = createBaseEconomy({ storage: localStorage, storageKey: TEST_KEY });
+    await econ2.ready;
+    const l2 = econ2.load();
+    check('reload persistence (new instance)', l2.ok === true && l2.fresh === false && l2.saved === true && same(l2.inventory, econ.inventory()), JSON.stringify(l2.inventory));
+
+    const cu = econ.charge('nope');
+    check('unknown type charge', cu.ok === false && cu.reason === 'unknown-type');
+    check('unknown type afford', econ.canAfford('nope') === false);
+    check('unknown type cost', econ.costOf('nope') === null);
+    check('unknown type missing', econ.missing('nope') === null);
+    const ru = econ.refund('nope');
+    check('unknown type refund', ru.ok === false && ru.reason === 'unknown-type');
+
+    localStorage.setItem(CORRUPT_KEY, '{bad');
+    const eCorrupt = createBaseEconomy({ storage: localStorage, storageKey: CORRUPT_KEY });
+    await eCorrupt.ready;
+    const lc = eCorrupt.load();
+    check('corrupt save resets', lc.ok === true && lc.reset === true && lc.reason === 'bad-data' && same(lc.inventory, STARTING_GRANT), JSON.stringify(lc.inventory));
+    const rawCorrupt = JSON.parse(localStorage.getItem(CORRUPT_KEY));
+    check('corrupt save replaced', rawCorrupt && rawCorrupt.version === INVENTORY_VERSION && rawCorrupt.wood === 40, JSON.stringify(rawCorrupt));
+
+    localStorage.setItem(CORRUPT_KEY, JSON.stringify({ version: 2, wood: 1, cloth: 1, metal: 1 }));
+    const eVer = createBaseEconomy({ storage: localStorage, storageKey: CORRUPT_KEY });
+    await eVer.ready;
+    const lv = eVer.load();
+    check('wrong version resets', lv.ok === true && lv.reset === true && lv.reason === 'bad-data' && same(lv.inventory, STARTING_GRANT), JSON.stringify(lv.inventory));
+
+    const throwing = {
+      getItem() { throw new Error('blocked'); },
+      setItem() { throw new Error('blocked'); },
+      removeItem() { throw new Error('blocked'); },
+    };
+    const eBlocked = createBaseEconomy({ storage: throwing, types: econ.listTypes(), storageKey: BLOCKED_KEY });
+    await eBlocked.ready;
+    const lb = eBlocked.load();
+    check('storage read guard', lb.ok === true && !!lb.storageError, lb.storageError || '');
+    const sb = eBlocked.save();
+    check('storage write guard', sb.ok === false && sb.reason === 'storage');
+    const cb = eBlocked.charge('fence');
+    check('charge with blocked storage', cb.ok === true && cb.saved === false && cb.inventory.wood === 36, JSON.stringify(cb.inventory));
+
+    check('final inventory', same(econ.inventory(), { wood: 15, cloth: 12, metal: 1 }), JSON.stringify(econ.inventory()));
+  } catch (e) {
+    check('test run', false, e && e.message ? e.message : String(e));
+  } finally {
+    running = false;
+    runBtn.disabled = false;
+    reloadBtn.disabled = !window.__baseEconomyTest.economy;
+    render();
+  }
+}
+
+function reload() {
+  const econ = window.__baseEconomyTest.economy;
+  if (!econ) {
+    msgEl.textContent = 'Run the tests first.';
+    return;
+  }
+  const saved = econ.save();
+  if (!saved.ok) {
+    msgEl.textContent = saved.message || 'Could not save the inventory.';
+    return;
+  }
+  try {
+    sessionStorage.setItem(EXPECT_KEY, JSON.stringify(econ.inventory()));
+  } catch (e) {
+    msgEl.textContent = 'Session storage unavailable: ' + (e && e.message ? e.message : e);
+    return;
+  }
+  location.reload();
+}
+
+window.__baseEconomyTest = {
+  run,
+  reload,
+  results,
+  reloadResult: null,
+  economy: null,
+};
+
+runBtn.addEventListener('click', () => { run(); });
+reloadBtn.addEventListener('click', reload);
+
+(async () => {
+  let expected = null;
+  try { expected = sessionStorage.getItem(EXPECT_KEY); } catch (e) { expected = null; }
+  if (expected) {
+    try { sessionStorage.removeItem(EXPECT_KEY); } catch (e) { /* ignore */ }
+    const econ = createBaseEconomy({ storage: localStorage, storageKey: TEST_KEY });
+    await econ.ready;
+    const l = econ.load();
+    let exp = null;
+    try { exp = JSON.parse(expected); } catch (e) { exp = null; }
+    reloadResult = {
+      name: 'reload persistence (page reload)',
+      ok: !!exp && same(l.inventory, exp),
+      detail: JSON.stringify(l.inventory),
+    };
+    window.__baseEconomyTest.reloadResult = reloadResult;
+  }
+  await run();
+})();
+</script>
+</body>
+</html>
