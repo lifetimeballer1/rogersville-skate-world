@@ -4035,7 +4035,36 @@ function loadInventory() {
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
 // day-locks scavenge respawn (T2) and persists the dawn-incremented day.
-// Missing/corrupt store -> {day: current, emptied: []} (never throws).
+// Phase E3a (§1.1): additive lastReport on the same v1 key (no bump) so the
+// dawn report survives reload; old v1 saves without it load as null.
+// Missing/corrupt store -> {day: current, emptied: [], lastReport: null}.
+function sanitizeSurvivalReport(r) {
+  if (!r || typeof r !== 'object') return null;
+  const day = Math.round(Number(r.day));
+  if (!Number.isFinite(day) || day < 1) return null;
+  if (!Array.isArray(r.lines)) return null;
+  const lines = r.lines.filter(s => typeof s === 'string').map(s => s.slice(0, 500)).slice(0, 50);
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+  const damaged = (Array.isArray(r.damaged) ? r.damaged : []).map(e => {
+    if (!e || typeof e !== 'object') return null;
+    const index = Math.round(Number(e.index));
+    if (!Number.isFinite(index) || index < 0) return null;
+    return {
+      index, type: String(e.type || ''), label: String(e.label || e.type || '').slice(0, 80),
+      amount: num(e.amount), hp: num(e.hp), maxHp: num(e.maxHp), destroyed: !!e.destroyed,
+    };
+  }).filter(Boolean);
+  let stolen = null;
+  if (r.stolen && typeof r.stolen === 'object' && ['wood', 'cloth', 'metal'].includes(r.stolen.res)) {
+    stolen = { res: r.stolen.res, amount: Math.round(num(r.stolen.amount)) };
+    if (r.stolen.notSaved) stolen.notSaved = true;
+  }
+  return {
+    ok: r.ok !== false,
+    reason: typeof r.reason === 'string' && r.reason ? r.reason.slice(0, 32) : 'raid',
+    day, forced: !!r.forced, damaged, stolen, lines,
+  };
+}
 function loadSurvivalStore() {
   try {
     const raw = localStorage.getItem(SURV_KEY);
@@ -4045,18 +4074,29 @@ function loadSurvivalStore() {
         const emptied = Array.isArray(p.emptied)
           ? [...new Set(p.emptied.filter(n => Number.isInteger(n) && n >= 0))]
           : [];
-        return { version: 1, day: Math.round(p.day), emptied };
+        return { version: 1, day: Math.round(p.day), emptied, lastReport: sanitizeSurvivalReport(p.lastReport) };
       }
     }
   } catch (e) { /* fall through */ }
-  return { version: 1, day: raidDayNow(), emptied: [] };
+  return { version: 1, day: raidDayNow(), emptied: [], lastReport: null };
 }
-function saveSurvivalStore(day, emptied) {
+// E3a §1.1 merge-write: patch-style — starts from the loaded store and
+// overwrites only keys present in patch, so a haul-delta write can never
+// clobber lastReport and a report write never drops day/emptied.
+function saveSurvivalStore(patch) {
+  const cur = loadSurvivalStore();
+  const next = { version: 1, day: cur.day, emptied: cur.emptied, lastReport: cur.lastReport };
+  if (patch && typeof patch === 'object') {
+    if ('day' in patch) next.day = Math.max(1, Math.round(Number(patch.day)) || 1);
+    if ('emptied' in patch) {
+      next.emptied = Array.isArray(patch.emptied)
+        ? [...new Set(patch.emptied.filter(n => Number.isInteger(n) && n >= 0))]
+        : [];
+    }
+    if ('lastReport' in patch) next.lastReport = sanitizeSurvivalReport(patch.lastReport);
+  }
   try {
-    localStorage.setItem(SURV_KEY, JSON.stringify({
-      version: 1, day: Math.max(1, Math.round(Number(day)) || 1),
-      emptied: Array.isArray(emptied) ? emptied : [],
-    }));
+    localStorage.setItem(SURV_KEY, JSON.stringify(next));
     return true;
   } catch (e) { noteSaveOutcome(false); return false; }
 }
@@ -4104,7 +4144,7 @@ function syncHaulToInventory() {
   }
   lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
   // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
-  if (hadDelta) saveSurvivalStore(raidDayNow(), loot.serialize().empty);
+  if (hadDelta) saveSurvivalStore({ day: raidDayNow(), emptied: loot.serialize().empty });
 }
 function baseCostOf(type) {
   if (!base) return {};
@@ -4560,6 +4600,25 @@ function stealFromWallet() {
   refreshPalette();
   return { res: best, amount: amt };
 }
+// E3a (§1.2 B+): death penalty is exactly 1 from the largest wallet stock
+// (floor 0, only if the wallet is non-empty; ties keep stealFromWallet's
+// wood>cloth>metal order), through the same save-verified path: if the
+// wallet save fails the deduction rolls back in memory and a toast fires.
+function deathPenaltyFromWallet() {
+  let best = 'wood';
+  for (const k of ['wood', 'cloth', 'metal']) {
+    if ((inventory[k] || 0) > (inventory[best] || 0)) best = k;
+  }
+  if (!((inventory[best] || 0) > 0)) return { res: best, amount: 0 };
+  inventory[best] -= 1;
+  if (!saveInventory()) {
+    inventory[best] += 1;
+    toast('Death penalty not saved — no deduction', 2.5);
+    return { res: best, amount: 0, notSaved: true };
+  }
+  refreshPalette();
+  return { res: best, amount: 1 };
+}
 // Allocation (spec §2.2-2.3; amounts scale by raidStrength(day)/3): a closed intact gate absorbs 45 and the
 // first intact fence chips 10, nothing interior, no steal. Otherwise the
 // first intact fence takes the 30 breach share (overflow past 0 spills to
@@ -4610,6 +4669,7 @@ function resolveRaidNight(reason) {
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
   const report = { ok: true, reason: reason || 'raid', day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
   lastRaidReport = report;
+  saveSurvivalStore({ lastReport: report }); // E3a §1.1: dawn report survives reload
   archiveActiveSite();
   const msg = 'Night raid! ' + lines.join(' ');
   raidSay(msg, state.survival ? 6 : 3.5);
@@ -4951,7 +5011,7 @@ function initBase() {
   window.__rsw.resolveRaidNight = resolveRaidNight;
   window.__rsw.runRaidNow = () => { const r = resolveRaidNight('probe'); if (r && r.ok) raidAutoResolved = true; return r; };
   window.__rsw.isRaidNight = isRaidNight;
-  window.__rsw.lastRaidReport = () => lastRaidReport;
+  window.__rsw.lastRaidReport = () => lastRaidReport || loadSurvivalStore().lastReport;
   window.__rsw.raidBanner = () => raidBannerEl;
   if (typeof window.__rsw.survivalDay !== 'number') window.__rsw.survivalDay = loadSurvivalStore().day;
   window.__rsw.survivalStore = () => loadSurvivalStore();
@@ -5574,10 +5634,18 @@ function startSurvivalMode() {
   if (storedSurv.day === survivalDay) {
     if (storedSurv.emptied.length) survival.loot.load({ inventory: survival.loot.inventory(), empty: storedSurv.emptied });
   } else {
-    saveSurvivalStore(survivalDay, []);
+    saveSurvivalStore({ day: survivalDay, emptied: [] });
   }
   hideRaidBanner();
-  raidAutoResolved = false;
+  // E3a §§1.1-1.2: the store is authoritative for last night's report. A
+  // report FOR today (raid already resolved today — e.g. on a death at
+  // p>=0.75, then same-day re-enter) counts as resolved for the rest of
+  // today so tonightfall never resolves the same raid twice; a past
+  // night's report is consumed (shown once, below) and today starts fresh.
+  const storedReport = storedSurv.lastReport || sanitizeSurvivalReport(lastRaidReport);
+  const reportDue = !!storedReport && (storedReport.day < survivalDay
+    || (storedReport.day === survivalDay && storedReport.reason !== 'death'));
+  raidAutoResolved = !!storedReport && storedReport.day === survivalDay;
   raidGoldenWarned = false;
   raidDuskWarned = false;
   raidObjectiveHold = '';
@@ -5592,11 +5660,15 @@ function startSurvivalMode() {
   const first = survival.objectives.current();
   hud.setObjective(first ? first.text : '');
   hud.prompt(null);
-  // Phase E1 (§2.4): last night's raid report is the dawn intro; cleared once shown.
-  const raidReport = lastRaidReport;
-  lastRaidReport = null;
-  if (raidReport && raidReport.lines && raidReport.lines.length) {
-    hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: raidReport.lines, seconds: 6 });
+  // E3a §1.1: the stored report is the dawn intro, shown exactly once when
+  // due (past night, or today's non-death report); a same-day death report
+  // stays stored until the next dawn. Consumed reports clear store+memory.
+  if (reportDue) {
+    lastRaidReport = null;
+    saveSurvivalStore({ lastReport: null });
+  }
+  if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
+    hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
   } else {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
@@ -5675,7 +5747,7 @@ function quitToTitle() {
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
 }
 
-function finishRun() {
+function finishRun(reason) {
   if (state.mode === 'over') return;
   if (buildMode) exitBuildMode();
   state.mode = 'over';
@@ -5684,7 +5756,10 @@ function finishRun() {
   chalSyncScore();
   player.v = 0;
   player.lift = 0;
-  if (state.survival) { finishSurvival(); return; }
+  if (state.survival) {
+    if (reason === 'death') finishSurvivalDeath(); else finishSurvival();
+    return;
+  }
   const score = Math.round(state.score);
   const record = score > state.best;
   if (record) {
@@ -5706,32 +5781,70 @@ function finishRun() {
   sound('end');
 }
 
-// Day 1 result: the haul and the objectives, not the trick score.
+// Day result (timer-end only): the haul and the objectives, not the score.
 function finishSurvival() {
-  // Dawn increment (Phase E spec §3.1, overlap audit H4): timer-end and
-  // death both land here, so the day advances exactly once per finished
-  // day and is consumed at the next dawn (startSurvivalMode). Quit-to-
-  // title never reaches here, so a quit day replays. E2 T2: persist
+  // Dawn increment (Phase E spec §3.1, overlap audit H4; E3a §1.2 split):
+  // timer-end advances the day exactly once, consumed at the next dawn
+  // (startSurvivalMode); death goes to finishSurvivalDeath instead.
+  // Quit-to-title never reaches here, so a quit day replays. E2 T2: persist
   // rsw.survival.v1 {day} here and clear the emptied lock (day boundary =
-  // node refill at next start).
-  survivalDay = raidDayNow() + 1;
+  // node refill at next start); merge-write preserves lastReport (§1.1).
+  const endedDay = raidDayNow();
+  survivalDay = endedDay + 1;
   if (window.__rsw) window.__rsw.survivalDay = survivalDay;
-  saveSurvivalStore(survivalDay, []);
+  saveSurvivalStore({ day: survivalDay, emptied: [] });
   hideRaidBanner();
   if (survival) survival.hud.hide();
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
   const haul = survival ? survival.loot.haulWeight() : 0;
-  const done = stops >= 3;
+  const done = survival ? survival.objectives.progress() >= 1 : stops >= 3;
   setOverLabels(true);
-  overTitle.textContent = done ? 'Town Hall reached' : 'Day 1 ends';
+  overTitle.textContent = done ? 'Town Hall reached' : 'Day ' + endedDay + ' ends';
   overLine.textContent = done
     ? 'You banked ' + haul + ' weight of salvage. Night is here.'
     : 'You banked ' + haul + ' weight. The dark caught you outside.';
   overScore.textContent = String(haul);
   overBest.textContent = stops + ' / 3';
-  overSpots.textContent = '1';
+  overSpots.textContent = String(endedDay);
   renderTrickLog(); // survival guard hides the trick log
+  overScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  sound('end');
+}
+
+// E3a §1.2 B+ death: same-day re-enter — no day advance, no emptied clear
+// (the T2 store re-applies today's locks at the next start). Costs 1 from
+// the largest wallet stock, save-verified. A raid night past Dusk (p>=0.75)
+// resolves the raid first (report persisted §1.1, guarded once via
+// raidAutoResolved); before Dusk death only postpones it to nightfall.
+function finishSurvivalDeath() {
+  const dayNow = raidDayNow();
+  survivalDay = dayNow;
+  let raidResolved = false;
+  const p = clamp(1 - state.time / SURVIVAL_SECONDS, 0, 1);
+  if (isRaidNight() && !raidAutoResolved && p >= 0.75) {
+    const r = resolveRaidNight('death');
+    if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
+  }
+  const penalty = deathPenaltyFromWallet();
+  if (!raidResolved) hideRaidBanner(); // a resolved raid's banner speaks for itself
+  if (survival) survival.hud.hide();
+  if (useBtn) useBtn.style.display = 'none';
+  const stops = survival ? survival.objectives.stepIndex() : 0;
+  const haul = survival ? survival.loot.haulWeight() : 0;
+  setOverLabels(true);
+  overTitle.textContent = 'Day ' + dayNow + ' — you went down';
+  const penBit = penalty.amount > 0 ? 'Lost 1 ' + penalty.res + '. '
+    : penalty.notSaved ? 'Death penalty not saved — no deduction. '
+    : 'Wallet empty — no penalty. ';
+  overLine.textContent = 'You banked ' + haul + ' weight of salvage. ' + penBit
+    + (raidResolved ? 'The raid came anyway. ' : '')
+    + 'Same day — emptied spots stay empty.';
+  overScore.textContent = String(haul);
+  overBest.textContent = stops + ' / 3';
+  overSpots.textContent = String(dayNow);
+  renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('end');
@@ -5748,7 +5861,7 @@ function setOverLabels(survivalOn) {
     if (i === 3) row.style.display = survivalOn ? 'none' : '';
   });
   const again = document.getElementById('again-btn');
-  if (again) again.textContent = survivalOn ? 'Run day 1 again' : 'Skate again';
+  if (again) again.textContent = survivalOn ? 'Run day ' + raidDayNow() + ' again' : 'Skate again';
 }
 
 function update(dt, clockDt) {
@@ -5780,7 +5893,7 @@ function update(dt, clockDt) {
         raidAutoResolved = true;
         resolveRaidNight('nightfall');
       }
-      finishRun();
+      finishRun('timer');
       return;
     }
   }
@@ -5789,7 +5902,7 @@ function update(dt, clockDt) {
     else if (player.v < 1.2 && trick.air <= 0.0001) {
       state.stamina = Math.min(100, state.stamina + 4 * dt);
     }
-    if (state.health <= 0) { finishRun(); return; }
+    if (state.health <= 0) { finishRun('death'); return; }
   }
 
   const V = VEH[player.vehType || player.type];
