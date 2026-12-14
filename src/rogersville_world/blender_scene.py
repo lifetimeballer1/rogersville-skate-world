@@ -1752,6 +1752,14 @@ def _footprint_base_z(sampler, cx, cy, sx, sy, ang, sink=0.15):
     return min(zs) - sink
 
 
+def _gable_rise(sx: float, sy: float) -> float:
+    # Single source for the Tier1 pitched-roof rise. Raising this cap is
+    # not one-line: additive overlays hardcode the old rise +0.35 proud
+    # (downtown 642669505/647450361/647456384/647456396 gables, RoseAdams
+    # 647450297 dormers) and would be buried — sweep those sites first.
+    return min(2.6, min(sx, sy) * 0.25)
+
+
 def _add_oriented_building(
     buf: MeshBuffer,
     cx: float,
@@ -1768,7 +1776,7 @@ def _add_oriented_building(
     tmp = MeshBuffer()
     _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
     if pitched:
-        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, min(2.6, min(sx, sy) * 0.25), "trim_arch", roof_tile, 1,
+        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, _gable_rise(sx, sy), "trim_arch", roof_tile, 1,
                         gable_tile_id="siding_white" if wall_tile == "window_residential" else wall_tile)
     else:
         _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "concrete_wall", 1)
@@ -1781,6 +1789,69 @@ def _add_oriented_building(
         buf.faces.append(tuple(base + idx for idx in f))
     buf.uvs.extend(tmp.uvs)
     buf.mat_indices.extend(tmp.mat_indices)
+
+
+def _add_tier1_porch_chimney(
+    buf: MeshBuffer,
+    cx: float,
+    cy: float,
+    z0: float,
+    eff_sx: float,
+    eff_sy: float,
+    wall_h: float,
+    ang: float,
+    bid: int,
+    orig_sx: float,
+    road_dist,
+) -> tuple[bool, bool]:
+    """Porch + chimney for Tier1 else-branch houses, in local footprint
+    coords appended rotated by ang. Porch (orig_sx <= 18): floor slab,
+    sloped shed roof, posts on the south long face (local -y faces south
+    when cos(ang) >= 0, else +y), skipped when the porch front edge is
+    <4 m from a road centreline (road_dist(x, y), None = far).
+    Chimney (even bid): 0.5x0.5x1.2 brick box on the ridge, offset from
+    centre, embedded 0.6 m into the roof. Returns (porch, chimney)."""
+    porch = chimney = False
+    ca, sa = math.cos(ang), math.sin(ang)
+    if orig_sx <= 18.0:
+        sgn = -1.0 if ca >= 0 else 1.0
+        _ly = sgn * (eff_sy / 2 + 1.6)
+        if road_dist is None or road_dist(cx - _ly * sa, cy + _ly * ca) >= 4.0:
+            porch = True
+            _pw = eff_sx * 0.6
+            _py0 = eff_sy / 2
+            tmp = MeshBuffer()
+            _add_box(tmp, 0.0, _py0 + 0.8, 0.02, _pw, 1.6, 0.18, "trim_arch", "wood_deck", 1)
+            _npost = 4 if _pw >= 8.0 else 3 if _pw >= 5.0 else 2
+            for _pi in range(_npost):
+                _plx = -_pw / 2 + 0.2 + _pi * (_pw - 0.4) / (_npost - 1)
+                _add_box(tmp, _plx, _py0 + 1.45, 0.02, 0.16, 0.16, 2.5, "trim_arch", "siding_white", 1)
+            # Shed-roof wedge (top slopes from wall 2.95 down to front 2.55).
+            _hw, _y0, _y1, _t = _pw / 2 + 0.15, _py0 - 0.05, _py0 + 1.85, 0.12
+            _zb, _zf = 2.95, 2.55
+            _wb = len(tmp.verts)
+            tmp.verts.extend([
+                (-_hw, _y0, _zb), (_hw, _y0, _zb), (_hw, _y1, _zf), (-_hw, _y1, _zf),
+                (-_hw, _y0, _zb - _t), (_hw, _y0, _zb - _t), (_hw, _y1, _zf - _t), (-_hw, _y1, _zf - _t),
+            ])
+            _u0, _v0, _u1, _v1 = get_uv_rect("trim_arch", "roof_shingle")
+            _quv = [(_u0, _v0), (_u1, _v0), (_u1, _v1), (_u0, _v1)]
+            for _f in ((0, 1, 2, 3), (4, 7, 6, 5), (3, 2, 6, 7), (1, 0, 4, 5), (0, 3, 7, 4), (1, 5, 6, 2)):
+                tmp.faces.append(tuple(_wb + _i for _i in _f))
+                tmp.uvs.append(list(_quv))
+                tmp.mat_indices.append(1)
+            if sgn < 0:  # mirror canonical +y-outward porch to the -y face
+                tmp.verts = [(x, -y, z) for x, y, z in tmp.verts]
+                tmp.faces = [tuple(reversed(f)) for f in tmp.faces]
+            _append_transformed(buf, tmp, (cx, cy, z0), ang)
+    if bid % 2 == 0:
+        chimney = True
+        tmp = MeshBuffer()
+        _lx = (1.0 if (bid // 2) % 2 == 0 else -1.0) * eff_sx * 0.25
+        _add_box(tmp, _lx, 0.0, wall_h + _gable_rise(eff_sx, eff_sy) - 0.6,
+                 0.5, 0.5, 1.2, "trim_arch", "brick_red", 1)
+        _append_transformed(buf, tmp, (cx, cy, z0), ang)
+    return porch, chimney
 
 
 def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
@@ -1805,6 +1876,36 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     # frame; 0.55x reads as the low single-story brick wing in SV.
     TIER1_HEIGHT_SCALE = {647456324: 0.55}
     us72_ids = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
+    # Road-centreline distance for the Tier1 porch guard: 50 m grid buckets
+    # over all OSM road segs (segs registered every <=25 m along their
+    # length, so a seg within 4 m of a query point lands in the 3x3 cells).
+    _t1_road_segs: list = []
+    _t1_road_grid: dict[tuple[int, int], list[int]] = {}
+    for _rr in osm["roads"]:
+        _rpts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _rr["coords"]]
+        for _ra, _rb in zip(_rpts, _rpts[1:]):
+            _ri = len(_t1_road_segs)
+            _t1_road_segs.append((_ra, _rb))
+            _rn = max(1, int(math.hypot(_rb[0] - _ra[0], _rb[1] - _ra[1]) // 25) + 1)
+            for _rk in range(_rn + 1):
+                _rt = _rk / _rn
+                _rx, _ry = _ra[0] + (_rb[0] - _ra[0]) * _rt, _ra[1] + (_rb[1] - _ra[1]) * _rt
+                _t1_road_grid.setdefault((int(_rx // 50), int(_ry // 50)), []).append(_ri)
+
+    def _t1_road_dist(px_: float, py_: float) -> float:
+        _bd, _seen = 1e18, set()
+        for _gx in range(int(px_ // 50) - 1, int(px_ // 50) + 2):
+            for _gy in range(int(py_ // 50) - 1, int(py_ // 50) + 2):
+                for _ri in _t1_road_grid.get((_gx, _gy), ()):
+                    if _ri in _seen:
+                        continue
+                    _seen.add(_ri)
+                    (_ax, _ay), (_bx, _by) = _t1_road_segs[_ri]
+                    _dx, _dy = _bx - _ax, _by - _ay
+                    _l2 = _dx * _dx + _dy * _dy
+                    _tt = 0.0 if _l2 < 1e-12 else max(0.0, min(1.0, ((px_ - _ax) * _dx + (py_ - _ay) * _dy) / _l2))
+                    _bd = min(_bd, math.hypot(px_ - (_ax + _dx * _tt), py_ - (_ay + _dy * _tt)))
+        return _bd
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         if classify_road_tier("", "yes", pts) != "tier1":
@@ -1892,14 +1993,18 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # corner reaches the College-SW corridor (top-down diagnostic
             # bl_church_topdown); brick_red walls + metal roof per SV.
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "brick_red", "roof_metal", pitched=True)
-        elif max(sx, sy) > 15:
+        else:
             # AF-036 rule (was id-tuple 642670938/964/934, all >15 so still
             # hit; 938 is US-72 hero-built and skipped above): oversize
             # houses read as long warehouse blocks at full footprint.
-            # Rescale to <=14.5x10.0 ranch footprints with hashed siding
-            # walls (gable follows wall tile in _add_oriented_building)
-            # + shingle pitched roof + window tiles on both long faces.
-            _wsx, _wsy = min(sx, 14.5), min(sy, 10.0)
+            # Rescale to <=14.5x10.0 ranch footprints. ALL else-branch
+            # houses take the hashed wall tile (uncapped previously
+            # stretched window_residential over the whole walls; the
+            # gable follows the wall tile in _add_oriented_building) +
+            # shingle pitched roof + window boxes on both long faces
+            # (keeps windows visible under siding/brick tiles) + porch
+            # (orig sx <= 18, road-guarded) / chimney (even id).
+            _wsx, _wsy = (min(sx, 14.5), min(sy, 10.0)) if max(sx, sy) > 15 else (sx, sy)
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, "roof_shingle", pitched=True)
             _wca, _wsa = math.cos(ang), math.sin(ang)
@@ -1916,8 +2021,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                         t1_bldg_buf.faces.append(tuple(_wb0 + _i for _i in _f_w))
                     t1_bldg_buf.uvs.extend(_tmp_w.uvs)
                     t1_bldg_buf.mat_indices.extend(_tmp_w.mat_indices)
-        else:
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_residential", "roof_shingle", pitched=True)
+            _add_tier1_porch_chimney(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang,
+                                    int(b["id"]), sx, _t1_road_dist)
         t1_count += 1
     if t1_bldg_buf.faces:
         mesh_buffer_to_object("Tier1_Rogersville_Buildings", t1_bldg_buf, materials, col_t1)
