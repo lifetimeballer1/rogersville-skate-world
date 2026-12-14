@@ -40,20 +40,28 @@ base.onMessage((m) => showOnHud(m));       // {level:'error'|'info'|'ok', reason
 
 `web/game.js` keeps terrain height in the module-level `groundHeight(x, y)`
 (scene metres in, up-metres out — see `sampleGroundGrid` /
-`sampleElevation` there). Wire it directly once the terrain grid is loaded:
+`sampleElevation` there). **Do not wire `groundHeight` directly**: in the
+game it falls back to the DEM sampler when the baked grid returns NaN
+(`web/game.js:4793-96`), so outside-grid/sentinel samples come back finite
+and the module's `no-ground` refusal never fires. Wire the grid sampler
+directly instead (it returns NaN outside the grid and on sentinel cells,
+`web/game.js:98-112`); the arrow reads the live binding, so creating the
+system before the grid fetch resolves only yields early `no-ground`
+refusals, which is the honest behaviour:
 
 ```js
 const base = createBaseSystem({
   THREE, scene,
-  sampleGround: (x, y) => groundHeight(x, y),
+  sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only; NaN = no-ground
   storage: localStorage,
   getPlayerPos: () => ({ x: player.x, y: player.y }),
 });
 base.onMessage((m) => hudToast(m.message, m.level === 'error'));
 ```
 
-Note `groundHeight` returns `NaN` outside the baked grid / on sentinel cells;
-the module treats non-finite samples as `no-ground` refusals, by design.
+The module treats non-finite samples as `no-ground` refusals, by design —
+with the grid-only adapter that is exactly what sentinel/outside-grid
+cells produce.
 
 ## Call order
 
@@ -123,6 +131,10 @@ game continues in-memory). Save shape — nothing else is stored:
 
 - `serialize()` returns exactly that shape (deep copy).
 - `load()` (no arg) reads storage; `load(data)` accepts a `serialize()` shape.
+  **Site switching is not supported**: the active site is always the first
+  record in `base_sites.json`, and data whose `siteId` differs from it is
+  rejected (`bad-data`, layout unchanged). Switching sites needs a
+  `selectSite`-style extension — it does not exist today.
   Wrong version/shape/site → `onMessage` `bad-data` error, no throw, current
   layout unchanged. Unknown types / malformed cells / over-cap entries are
   skipped and reported once. Corrupt JSON in storage → `bad-data` error.
@@ -168,7 +180,12 @@ no-ground, player-in-footprint, cap, no-selection, bad-data, storage, load`.
 
 Costs/HP live only in the json; the module does **not** charge inventory —
 the caller checks affordability (e.g. `listTypes()` costs) before offering a
-type, and deducts on the `ok` message from `tryPlace`.
+type, and deducts/refunds on the **`tryPlace*`/`remove*` return values**
+(`ok:true`), not on `onMessage` `ok` alone: place, remove and rotate all
+emit `reason:'ok'`, and `tryPlace` saves *before* its ok message fires, so
+a storage failure still returns ok — deducting on the message would charge
+for a piece that only exists in memory (private-mode/quota case). Refund
+symmetrically on a successful remove return.
 
 ## Integration notes for the game.js owner
 

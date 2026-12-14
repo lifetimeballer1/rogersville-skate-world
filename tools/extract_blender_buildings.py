@@ -41,9 +41,12 @@ FRONTAGE_ZONE_PAD_M = 65.0
 # `terr`/`template` added after the first run: terrain tiles are named
 # JimmyTerr_*, LeeTerr_* etc. (evading `terrain`) and passed the size filter
 # 1,483 times; Arch_*_Template archetypes sit at the origin.
+# `dressing` (DRESSING_PASS_SPEC): set-dressing ribbons/fences are visual-only
+# and must never become collision rects; today they also fail HEIGHT_MIN, but
+# a future taller dressing element would leak without the name exclusion.
 EXCLUDE_RE = re.compile(
     r"tree|bush|oak|cypress|pine|birch|common|dead_|shrub|water|terrain|terr|template|road|"
-    r"bridge|guard|sign|pole|fence|skirt|trunk|canopy|leaf|grass|flower",
+    r"bridge|guard|sign|pole|fence|skirt|trunk|canopy|leaf|grass|flower|dressing",
     re.IGNORECASE,
 )
 AREA_MIN, AREA_MAX = 12.0, 3000.0    # m2, XZ hull area
