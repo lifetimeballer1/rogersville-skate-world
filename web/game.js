@@ -2354,15 +2354,15 @@ function compareSpot() {
   if (state.mode === 'loading') return;
   if (state.mode === 'play') {
     state.mode = 'paused';
-    pauseBtn.hidden = false;
   } else if (state.mode === 'title') {
     state.mode = 'paused';
-    pauseBtn.hidden = false;
   } else if (state.mode === 'over') {
     state.mode = 'paused';
     overScreen.classList.remove('open');
-    pauseBtn.hidden = false;
   }
+  // The pause button is the touch exit from compare; show it on every entry
+  // path (entering from pause left it hidden - playthrough QA audit).
+  pauseBtn.hidden = false;
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   const spot = PHOTO_SPOTS[compare.index % PHOTO_SPOTS.length];
@@ -3469,6 +3469,8 @@ onClick('resume-btn', () => resumeGame());
 onClick('restart-btn', () => startRun(state.timed));
 onClick('again-btn', () => startRun(true));
 onClick('over-free-btn', () => startRun(false));
+onClick('quit-btn', () => quitToTitle());
+onClick('over-quit-btn', () => quitToTitle());
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -4078,6 +4080,20 @@ function resumeGame() {
   pauseBtn.hidden = false;
 }
 
+function quitToTitle() {
+  rememberBest();
+  grind = null;
+  manual = null;
+  leaveCompare();
+  state.mode = 'title';
+  player.v = 0;
+  pauseScreen.classList.remove('open');
+  overScreen.classList.remove('open');
+  titleScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+}
+
 function finishRun() {
   if (state.mode === 'over') return;
   state.mode = 'over';
@@ -4510,8 +4526,11 @@ function placePlayer() {
 
 let last = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - (last || t)) / 1000);
-  if (dt > 0) fpsEma = fpsEma ? fpsEma * 0.95 + (1 / dt) * 0.05 : 1 / dt;
+  const rawDt = (t - (last || t)) / 1000;
+  const dt = Math.min(0.05, rawDt);
+  // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
+  // the display at exactly 20 fps on anything slower (QA audit).
+  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsEma = fpsEma ? fpsEma * 0.95 + (1 / m) * 0.05 : 1 / m; }
   last = t;
   try {
     update(dt);
