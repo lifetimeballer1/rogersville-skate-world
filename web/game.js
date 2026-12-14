@@ -156,7 +156,7 @@ const VEH = {
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
-               len: 2.10, w: 1.15, cam: 9.8, camH: 0.72, fov: 58 },
+               len: 2.10, w: 1.15, cam: 8.0, camH: 0.72, fov: 58 },
 };
 
 // Every selectable type maps to a rig category: player.type stays the category
@@ -1234,6 +1234,13 @@ function chalSet(id, v) {
   if (nv >= def.target && !chalDone.has(id)) {
     chalDone.add(id);
     award(def.bonus, 'Challenge ✓ ' + def.label);
+    // Completion celebrates with Victory: now if clean and grounded, else
+    // queued for the first clean grounded frame (tickPlayerAnimations) so it
+    // never fights manual/grind/air/bail. Cleared by bail/restart/setVeh.
+    if (!startEmote('Victory')) {
+      const rig = rigs[player.vehType || player.type];
+      if (rig) rig.pendingVictory = true;
+    }
   }
   if (nv !== old) refreshChalRow(id);
 }
@@ -1278,6 +1285,29 @@ function buildChallengesMenu() {
 buildChallengesMenu();
 resetChallenges();
 
+// Emotes (Wave/Point/Victory rider clips): a temporary mixer override, like
+// the Bail hold in tickPlayerAnimations — dt-driven like bailT (no setTimeout
+// or wall clock), so it never jumps or double-fires across a pause. Guards
+// keep emotes out of manual/grind/
+// bail/air; trick engagement cancels back to locomotion (tickPlayerAnimations
+// + keydown/pad below). Victory is on-foot by design: it plays on the current
+// rig as-is, even in a car (no transform invented for the absurd cases).
+const EMOTE_DUR = { EmoteWave: 2, Victory: 1.5, Point: 1 };
+function startEmote(name) {
+  const rig = rigs[player.vehType || player.type];
+  if (!rig || !rig.mixer || !rig.actions || !rig.actions[name]) return false;
+  if (state.mode !== 'play' || manual || grind || trick.air > 0.0001 || rig.bailT > 0) return false;
+  playClip(rig, name);
+  rig.emoteName = name;
+  rig.emoteT = EMOTE_DUR[name] || 1;
+  return rig.currentAnim === name;
+}
+function cancelEmote() {
+  const rig = rigs[player.vehType || player.type];
+  if (rig) rig.emoteT = 0;
+}
+window.__rsw.startEmote = startEmote; // headless probes force emotes via this
+
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
@@ -1285,6 +1315,24 @@ resetChallenges();
 function tickPlayerAnimations(dt) {
   const rig = rigs[player.vehType || player.type];
   if (!rig || !rig.mixer || dt <= 0) return;
+  // Emote override: hold the emote clip until its dt timer runs out (or a
+  // trick state cancels it), then fall through to the normal per-frame
+  // selection below so locomotion resumes cleanly in every rig category.
+  if (rig.emoteT > 0) {
+    if (manual || grind || trick.air > 0.0001 || rig.bailT > 0 || input.ollie) {
+      rig.emoteT = 0;
+    } else {
+      rig.emoteT -= dt;
+      rig.mixer.update(dt);
+      return;
+    }
+  }
+  if (rig.pendingVictory && state.mode === 'play' && !manual && !grind
+      && trick.air <= 0.0001 && !(rig.bailT > 0)) {
+    rig.pendingVictory = false;
+    startEmote('Victory');
+    if (rig.emoteT > 0) { rig.mixer.update(dt); return; }
+  }
   if (player.type === 'skate') {
     if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
       rig.bailT -= dt;
@@ -3447,6 +3495,7 @@ function setVeh(type) {
   trick.shoveTarget = 0;
   camDipT = 0;
   for (const key of Object.keys(rigs)) {
+    rigs[key].emoteT = 0; rigs[key].pendingVictory = false;
     rigs[key].root.visible = key === type;
     if (rigs[key].board) { rigs[key].board.rotation.x = 0; rigs[key].board.rotation.y = 0; }
   }
@@ -3466,7 +3515,7 @@ const KEYS = {
 };
 
 window.addEventListener('keydown', e => {
-  if (KEYS[e.key]) { input[KEYS[e.key]] = true; e.preventDefault(); }
+  if (KEYS[e.key]) { input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault(); }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
@@ -3484,6 +3533,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
+  if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
@@ -3503,7 +3553,7 @@ window.addEventListener('keyup', e => {
 });
 
 document.querySelectorAll('[data-k]').forEach(b => {
-  const on = e => { e.preventDefault(); input[b.dataset.k] = true; b.classList.add('on'); };
+  const on = e => { e.preventDefault(); input[b.dataset.k] = true; cancelEmote(); b.classList.add('on'); };
   const off = e => { e.preventDefault(); input[b.dataset.k] = false; b.classList.remove('on'); };
   b.addEventListener('pointerdown', on);
   b.addEventListener('pointerup', off);
@@ -3512,6 +3562,14 @@ document.querySelectorAll('[data-k]').forEach(b => {
 });
 document.querySelectorAll('[data-v]').forEach(b => {
   b.addEventListener('click', () => setVeh(b.dataset.v));
+});
+// Emote buttons resume first (the touch path: pause menu is the only way in
+// on a phone), then startEmote's guards decide whether it may play.
+document.querySelectorAll('[data-emote]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (state.mode === 'paused') resumeGame();
+    startEmote(b.dataset.emote);
+  });
 });
 document.querySelectorAll('[data-cmp]').forEach(b => {
   b.addEventListener('click', () => compareSpot());
@@ -3768,6 +3826,7 @@ function bail() {
   // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
   // 1.2 s, then resumes its normal selection. playClip guards a missing clip.
   const rig = rigs[player.vehType || player.type];
+  if (rig) { rig.emoteT = 0; rig.pendingVictory = false; } // bail cancels emotes
   if (player.type === 'skate' && rig && rig.actions && rig.actions.Bail) {
     playClip(rig, 'Bail');
     rig.bailT = 1.2;
@@ -4000,7 +4059,7 @@ function rollSound(dt) {
     let eGain = 0, eFreq = 60;
     if (play && isCar) {
       const rng = { car: [60, 220], pickup: [50, 185], suv: [55, 205] }[type];
-      const s01 = clamp(v / VEH[type].maxV, 0, 1);
+      const s01 = clamp(v / VEH[player.vehType || type].maxV, 0, 1);
       eFreq = rng[0] + (rng[1] - rng[0]) * s01 + (input.gas ? 22 : 0);
       eGain = 0.05 + 0.1 * s01 + (input.gas ? 0.03 : 0);
     }
@@ -4094,6 +4153,7 @@ function startRun(timed) {
   state.messageTimer = 0;
   grind = null;
   manual = null;
+  for (const k of Object.keys(rigs)) { rigs[k].emoteT = 0; rigs[k].pendingVictory = false; }
   chalSyncScore(); // bank this score as the First Blood best before resetting
   resetChallenges();
   trick.air = 0;
@@ -4119,8 +4179,8 @@ function startRun(timed) {
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
     hint.textContent = state.timed
-      ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause'
-      : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses.';
+      ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave'
+      : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
