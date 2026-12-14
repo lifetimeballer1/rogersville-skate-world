@@ -457,3 +457,26 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     (crepe6_leemid.png, crepe6_us72e.png) show pink across front faces,
     not only tops. Still 40 objects/tree.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 14 (freeze landing; dressing deferred to slice 15 per
+  boss; boss's 4-line road-guard var fix at lot_1295/infill/tl_east/
+  imported sites verified intact — all 11 guard sites now reference
+  defined unpack vars, confirmed by stage-by-stage audit):
+  - KIT EXTENSION landed: the slice-11 roof remap extracted to a shared
+    `_remap_kenney_roofs(mesh, code)` helper, now also applied in the
+    Tier2 Kenney pool loader (assets/imported building-type-*.glb ->
+    ranch_house pool) before buffer conversion — Tier2 Kenney houses
+    were still green-roofed. Loader calls the same helper (no behaviour
+    change there). Coverage counts (Blender-side replication of the
+    actual stage filters, counts14.py): Tier1 else-branch 395 of 800
+    eligible placed as kit houses (rest procedural fallback by caps);
+    Tier2 ranch_house placements 650, of which 543 resolve to Kenney
+    pool entries (pool of 6: 1 procedural ranch + 5 Kenney picks);
+    farmhouse pool has no Kenney picks (0 placements hit that key in
+    the count). tl-lot _house sites: 8 placed / 25 rejected / 1 exempt
+    (slice-11 offline count, unchanged). Oak swap verified global via
+    template datablock (gothic_oak/common_2/common_3), placements
+    inherit unchanged counts.
+  - DRESSING PASS deferred to slice 15 per boss freeze (spec stands;
+    build_stage_dressing NOT implemented this slice — no stage edits
+    there, grading hook not added).
+  - Validate: py_compile OK; pytest 52 passed.

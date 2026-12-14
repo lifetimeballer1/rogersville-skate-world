@@ -1906,6 +1906,38 @@ ARCHETYPE_BARN = False  # slice-10 prove: medieval Stable (blue timber) loses to
 _ARCHETYPE_CACHE: dict = {}
 
 
+def _remap_kenney_roofs(mesh, code):
+    """Colour-keyed roof remap on an imported Kenney mesh (slice-11):
+    faces whose centre-UV colormap pixel is roof-green get a per-variant
+    roof-tone material appended (tone cycles dark/light/brown by code hash).
+    Shared by the archetype loader and the Tier2 Kenney pool loader."""
+    _tones = [(0.16, 0.15, 0.14), (0.62, 0.60, 0.56), (0.30, 0.19, 0.12)]
+    _rgb = _tones[ord(code[0]) % 3] if code else _tones[0]
+    _img = None
+    for _m in mesh.materials:
+        if _m and _m.node_tree:
+            for _n in _m.node_tree.nodes:
+                if _n.type == "TEX_IMAGE" and _n.image:
+                    _img = _n.image
+    if _img is None or not mesh.uv_layers.active:
+        return 0
+    _rmat = _make_solid_material(f"Mat_ArchRoof_{code}", (*_rgb, 1.0), 0.9)
+    _ridx = len(mesh.materials); mesh.materials.append(_rmat)
+    _px = list(_img.pixels); _iw = max(1, _img.size[0]); _ih = max(1, _img.size[1])
+    _uvl = mesh.uv_layers.active.data
+    _nremap = 0
+    for _poly in mesh.polygons:
+        _us = [_uvl[li].uv.x for li in _poly.loop_indices]; _vs = [_uvl[li].uv.y for li in _poly.loop_indices]
+        _eu = min(_iw - 1, max(0, int((sum(_us) / len(_us) % 1.0) * _iw)))
+        _ev = min(_ih - 1, max(0, int((sum(_vs) / len(_vs) % 1.0) * _ih)))
+        _io = (_ev * _iw + _eu) * 4
+        _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
+        if _g > _r + 0.12 and _g > _b + 0.05:  # colormap roof green
+            _poly.material_index = _ridx; _nremap += 1
+    print(f"ARCHROOF code={code} remapped={_nremap}/{len(mesh.polygons)}")
+    return _nremap
+
+
 def _load_archetype_mesh(project_root, filename):
     """Import an archetype GLB/OBJ once: join to one mesh, bake transforms,
     normalize (plan centre at origin, base z=0), decimate to <=3000 tris.
@@ -1946,32 +1978,8 @@ def _load_archetype_mesh(project_root, filename):
     cx0, cy0, zmin = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
     for v in mesh.vertices:
         v.co = (v.co.x - cx0, v.co.y - cy0, v.co.z - zmin)
-    if "building-type" in filename:  # slice-11: colour-keyed roof remap (Kenney colormap green -> Rogersville roof tones, per-variant rotation)
-        _tone = next((k for k in ("building-type-a", "building-type-b", "building-type-c") if k in filename), None)
-        if _tone:
-            _rgb = {"building-type-a": (0.16, 0.15, 0.14), "building-type-b": (0.62, 0.60, 0.56),
-                    "building-type-c": (0.30, 0.19, 0.12)}[_tone]
-            _img = None
-            for _m in mesh.materials:
-                if _m and _m.node_tree:
-                    for _n in _m.node_tree.nodes:
-                        if _n.type == "TEX_IMAGE" and _n.image:
-                            _img = _n.image
-            if _img is not None and mesh.uv_layers.active:
-                _rmat = _make_solid_material(f"Mat_ArchRoof_{_tone[-1]}", (*_rgb, 1.0), 0.9)
-                _ridx = len(mesh.materials); mesh.materials.append(_rmat)
-                _px = list(_img.pixels); _iw = max(1, _img.size[0]); _ih = max(1, _img.size[1])
-                _uvl = mesh.uv_layers.active.data
-                _nremap = 0
-                for _poly in mesh.polygons:
-                    _us = [_uvl[li].uv.x for li in _poly.loop_indices]; _vs = [_uvl[li].uv.y for li in _poly.loop_indices]
-                    _eu = min(_iw - 1, max(0, int((sum(_us) / len(_us) % 1.0) * _iw)))
-                    _ev = min(_ih - 1, max(0, int((sum(_vs) / len(_vs) % 1.0) * _ih)))
-                    _io = (_ev * _iw + _eu) * 4
-                    _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
-                    if _g > _r + 0.12 and _g > _b + 0.05:  # colormap roof green
-                        _poly.material_index = _ridx; _nremap += 1
-                print(f"ARCHROOF {filename} tone={_tone} remapped={_nremap}/{len(mesh.polygons)}")
+    if "building-type" in filename:  # slice-11/14: colour-keyed roof remap via shared helper
+        _remap_kenney_roofs(mesh, filename.split("building-type-")[1][0])
     mesh.calc_loop_triangles()
     ntris = len(mesh.loop_triangles)
     if ntris > 3000:  # decimate to budget (import prep, documented)
@@ -2836,6 +2844,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         bpy.context.view_layer.update()  # matrix_world valid for bake_world
         _new = [o for o in bpy.data.objects if o.name not in _before]
         _mesh_objs = [o for o in _new if o.type == "MESH" and o.data.vertices and o.data.materials]
+        for _mo in _mesh_objs:  # slice-14: same roof remap as the archetype loader (Tier2 Kenney houses were still green-roofed)
+            _remap_kenney_roofs(_mo.data, _code)
         _buf = MeshBuffer()
         _mats: list = []
         for _o in _mesh_objs:
@@ -3801,7 +3811,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
-        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+        if _road_edge_dist(_osm, tx, ty) < 8.0:  # slice-7 road guard
             continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
@@ -4091,7 +4101,7 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
-        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+        if _road_edge_dist(_osm, tx, ty) < 8.0:  # slice-7 road guard
             continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
@@ -4289,7 +4299,7 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
-        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+        if _road_edge_dist(_osm, tx, ty) < 8.0:  # slice-7 road guard
             continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
@@ -5648,7 +5658,7 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
     """
     cols = ensure_collections()
     col = cols["02_Skate_Core_Landmarks"]
-    _, _, sampler = _load_project_data(project_root)
+    osm, _, sampler = _load_project_data(project_root)
     asset_dir = project_root / "assets" / "imported"
 
     # Remove previous placements (roots named Imp_*, plus their children).
