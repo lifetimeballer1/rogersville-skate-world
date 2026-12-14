@@ -416,3 +416,44 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     framing — 6-lobe fuller with pink on front lobes; KEPT 6-lobe.
     Still 40 objects/tree.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slices 12+13 (boss anchors: roof 8, oak 8, church 7, drive 7,
+  frontage 7, crepe 6; slice-13 Tier2 pull outranked slice-12 items).
+  Proves: temp/opencode/models/s7r1_*.png (final set) + crepe6_leemid.png /
+  crepe6_us72e.png (labelled crepe arms).
+  - SLICE-13 Tier2 pull (top priority): 181/182/183/189 are Tier2-classified
+    (verified offline) — they never reached the Tier1 pull. Mirrored
+    `_sidewalk_pull` in build_stage_tier2_instances (offsets 181:7.5,
+    183:11.2, 189:24.1, 182:49.8m by the same face math) AND exempted
+    pulled ids from the ranch cap (15x11) in Tier2 placement — the cap
+    would have inset Tier2 mass faces up to 5.3m behind the pulled
+    overlay faces. Audit of all PULL_TO_SIDEWALK_IDS sites: Tier1 (949
+    only, others tier2-classified), downtown overlay (pulled, all 5),
+    Tier2 (now pulled, 4) — no other stage places these footprints.
+    Alignment proves (Tier2-style masses in prove): square-on 183 and
+    oblique 189 show overlay glazing/sign/awning flush on the mass face
+    at the line, side view shows no slot/ghost mass behind. Island:
+    mass hulls 401.7/292.2/499.8/590.9/182.1 m2 (949/183/181/189/182),
+    front dist to Co91 6.21/6.38/6.36/5.93/5.54m; weld mass-vs-overlay
+    False as expected (separate Tier1/Tier2 vs downtown-detail meshes;
+    extractor per-mesh components carry the pulled masses).
+  - CHURCH windows: taller framed panels both side walls (Tier1 north +
+    US72 south, incl. centre bay ly=0 aligned approx with interior
+    stained-glass panels at ly=0 z1.5 h2.6; glass h2.6/frame h2.8).
+    Yaw0 prove: framed windows read as insets on brick (white frames,
+    dark glass), not stick-ons. Cemetery frontage sign verified
+    existing: textured cemetery_sign board at (3053,-2901) + church_sign
+    board at (3188,-2901.5) both already in stage; prove close-up reads
+    "CITY CEMETERY" (s7r1_cemetery_sign.png).
+  - SIGN textures downtown-wide: loop radius widened 60->85m (adds
+    642668947/948, 642669144, 642670030 by the quantified census;
+    hash-pool fallback was already wired). All loop buildings now get
+    textured boards; pool mats created once (+6 datablocks vs slice-8,
+    shared Mat_Sign_*). Glazing full-height (cz+1.45 h2.7 outer, centre
+    door bay 1.3/2.4) + door raised (cz+1.25 h2.5): blank masonry band
+    below glazing essentially gone on pulled fronts.
+  - CREPE front faces: clusters now placed ON the lobe ellipsoid surface
+    (spherical parametrization, elevation -30..80deg) instead of
+    frac-of-height points buried inside the lobe — road-side proves
+    (crepe6_leemid.png, crepe6_us72e.png) show pink across front faces,
+    not only tops. Still 40 objects/tree.
+  - Validate: py_compile OK; pytest 52 passed.

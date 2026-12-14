@@ -232,15 +232,14 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
         if face_dir is not None and _k % 2 == 0:  # half the clusters biased to the road/pano-facing hemisphere
             _a = math.atan2(face_dir[1], face_dir[0]) + (((( _k * 41) % 10) / 10.0) - 0.5) * 3.0
         _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 6]
-        _rr = _cr * (0.30 + 0.65 * ((_k * 37) % 10) / 10.0)
-        _surf = _cr * _szz * math.sqrt(max(0.06, 1.0 - (_rr / _cr) ** 2))
-        _frac = -0.35 + 1.35 * (((_k * 29) % 10) / 10.0)  # full lobe surface: lower flank..top (was top-only)
+        _phi = math.radians(-30.0 + 110.0 * (((_k * 29) % 10) / 10.0))  # elevation -30..80deg: ON the lobe surface incl. road-facing flank (slice-12; frac-of-height buried clusters inside the lobe)
+        _el, _ch = math.sin(_phi), math.cos(_phi)
         _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 6) in (1, 2, 4, 5) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=10, ring_count=8, radius=_fr,
-            location=(x + _cx + math.cos(_a) * _rr * _sxy * 1.06,
-                      y + _cy + math.sin(_a) * _rr * _sxy * 1.06,
-                      gz + _cz + _surf * _frac + 0.03))
+            location=(x + _cx + math.cos(_a) * _ch * _cr * _sxy * 1.03,
+                      y + _cy + math.sin(_a) * _ch * _cr * _sxy * 1.03,
+                      gz + _cz + _el * _cr * _szz * 1.03 + 0.02))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
         _o.scale = (1.0, 1.0, 1.0)  # slice-7: fully round clusters (was flat pads, then 0.85)
@@ -2511,9 +2510,9 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 _add_oriented_building_open(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, _cw_h, ang, "brick_red", "roof_shingle", pitched=True, door_face="ny", wall_mat_idx=M_CHURCH_BRICK)
                 _build_church_interior(t1_bldg_buf, _ncx, _ncy, z0, ang, 11.0, 20.0, _cw_h, _int_mats)
                 _tmp9w = MeshBuffer()  # slice-9: framed north-face windows (south face gets US72Tails panels+frames)
-                for _wly9 in (-7.5, -2.5, 2.5, 7.5):
-                    _add_box(_tmp9w, -(11.0 / 2 + 0.06), _wly9, 1.15, 0.06, 1.5, 1.8, "trim_arch", "siding_white", 1)
-                    _add_box(_tmp9w, -(11.0 / 2 + 0.10), _wly9, 1.15, 0.08, 1.3, 1.6, "trim_arch", "window_residential", 1)
+                for _wly9 in (-7.5, -2.5, 0.0, 2.5, 7.5):  # slice-12: taller panels aligned approx with interior stained-glass bay (centre ly=0)
+                    _add_box(_tmp9w, -(11.0 / 2 + 0.06), _wly9, 1.3, 0.06, 1.8, 2.8, "trim_arch", "siding_white", 1)
+                    _add_box(_tmp9w, -(11.0 / 2 + 0.10), _wly9, 1.3, 0.08, 1.6, 2.6, "trim_arch", "window_residential", 1)
                 for _csx9, _csy9 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):  # slice-9 anti-blocky: corner trim strips catch light (open shell — chamfer would slit corners)
                     _add_box(_tmp9w, _csx9 * 5.5, _csy9 * 10.0, 0.0, 0.26, 0.26, _cw_h, "trim_arch", "brick_red", 1)
                 _append_transformed(t1_bldg_buf, _tmp9w, (_ncx, _ncy, z0), ang)
@@ -2890,6 +2889,11 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     _t2_boxes: list[tuple[float, float, float, float, float]] = []  # placed tier2 footprints (tail-tree guard)
     tail_buildings = 0
     us72_ids_t2 = {int(r["b"]["id"]) for r in _us72_frontage_records(osm)}
+    _co91_pull_t2 = []
+    for _rr91 in osm["roads"]:
+        if int(_rr91.get("id", -1)) == 7783603:
+            _co91_pull_t2 = [latlon_to_meters(_cc91p[0], _cc91p[1], lat0, lon0) for _cc91p in _rr91["coords"]]
+            break
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
@@ -2906,6 +2910,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             continue
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058/059: footprint face <12 m from a pano (downtown)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-13: Tier2 masses for the pulled downtown ids (181/182/183/189 are tier2-classified — Tier1 pull never reached them)
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull_t2)
+            cx, cy = cx + _pdx, cy + _pdy
         kind = (b.get("kind") or "yes").lower()
         name_l = (b.get("name") or "").lower()
         if "church" in kind or "church" in name_l:
@@ -2938,7 +2945,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         # now ranch_house, max>15): oversize ranches stretch the archetype
         # to warehouse length; cap at 15x11 m. Overlay stages for the
         # forced ranch ids (649587209/211) mirror this cap.
-        _csx_t2, _csy_t2 = (min(sx, 15.0), min(sy, 11.0)) if (key == "ranch_house" and max(sx, sy) > 15) else (sx, sy)
+        _csx_t2, _csy_t2 = (sx, sy) if int(b["id"]) in PULL_TO_SIDEWALK_IDS else ((min(sx, 15.0), min(sy, 11.0)) if (key == "ranch_house" and max(sx, sy) > 15) else (sx, sy))  # slice-13: pulled masses use full footprint so the Tier2 face coincides with the overlay face (ranch cap would inset it metres behind)
         _append_transformed(
             buf,
             v_buf,
@@ -9590,7 +9597,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             if len(_pts_sf) < 3:
                 continue
             _scx, _scy, _ssx, _ssy, _sang = _footprint_box_params(_pts_sf)
-            if math.hypot(_scx - 2279.6, _scy + 3041.1) >= 60.0:
+            if math.hypot(_scx - 2279.6, _scy + 3041.1) >= 85.0:  # slice-12: widened 60->85m (adds 947/948/9144/9030 textured-board coverage)
                 continue
             if _pano_in_footprint(_scx, _scy, _ssx, _ssy, _sang):
                 continue  # skipped in Tier1/Tier2 (R23 guard) - no overlay
@@ -16562,11 +16569,11 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
             _tp_box(_pwx, _pwy, _cz0, _pw_w, 0.12, 4.55, _cang, M_TP_CHBRICK, "brick_red", atlas="trim_arch")
         _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
         _tp_box(_pwx, _pwy, _cz0 + 2.4, 1.2, 0.12, 4.55 - 2.4, _cang, M_TP_CHBRICK, "brick_red", atlas="trim_arch")
-        for _wly in (-7.5, -2.5, 2.5, 7.5):  # south-face windows (20 m nave)
+        for _wly in (-7.5, -2.5, 0.0, 2.5, 7.5):  # south-face windows (20 m nave); slice-12: taller panels incl. centre bay
             _fwx, _fwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.10, _wly)  # slice-9: white frame behind the glass
-            _tp_box(_fwx, _fwy, _cz0 + 1.15, 0.06, 1.5, 1.8, _cang, M_TP_WHITE, "siding_white", atlas="trim_arch")
+            _tp_box(_fwx, _fwy, _cz0 + 1.3, 0.06, 1.8, 2.8, _cang, M_TP_WHITE, "siding_white", atlas="trim_arch")
             _wwx, _wwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.16, _wly)
-            _tp_box(_wwx, _wwy, _cz0 + 1.15, 0.08, 1.3, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
+            _tp_box(_wwx, _wwy, _cz0 + 1.3, 0.08, 1.6, 2.6, _cang, 1, "window_residential", atlas="trim_arch")
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
         _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, 0.0)  # ridge centre
