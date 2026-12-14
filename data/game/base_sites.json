@@ -10,6 +10,83 @@
       "origin_m": [2174, -2658],
       "size_m": [12, 16],
       "polygon_m": [[2174, -2658], [2186, -2658], [2186, -2642], [2174, -2642]]
+    },
+    {
+      "id": "survey-downtown-edge",
+      "name": "Downtown edge survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14 (ground grid + roads/buildings data); needs visual approval. Best all-round: flat, Wheeler St access, rich loot, creek 50m.",
+      "centre_m": [2306, -2572],
+      "origin_m": [2300, -2580],
+      "size_m": [12, 16],
+      "polygon_m": [[2300, -2580], [2312, -2580], [2312, -2564], [2300, -2564]],
+      "metrics": { "ground_range_m": 0.152, "ground_grid_range_m": 0.143, "road_dist_m": 5.5, "road_id": "osm/way/7783606", "road_name": "Wheeler Street", "building_conflicts": 0, "loot_100m": 11, "loot_250m": 58, "water_dist_m": 49.9, "water_name": "Neeley Branch", "footprint_area_30m_m2": 565.2, "buildings_30m": 1, "enclosed_frac": 0.2, "suitability": "Best all-round: gentle slope, Wheeler St frontage, 58 loot buildings within 250m, partial enclosure from one large neighbour." }
+    },
+    {
+      "id": "survey-us72-strip-east",
+      "name": "US-72 strip east survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. Lee St/US-72 junction area north of the strip; highest loot count surveyed.",
+      "centre_m": [2232, -2482],
+      "origin_m": [2226, -2490],
+      "size_m": [12, 16],
+      "polygon_m": [[2226, -2490], [2238, -2490], [2238, -2474], [2226, -2474]],
+      "metrics": { "ground_range_m": 0.42, "ground_grid_range_m": 0.411, "road_dist_m": 6.1, "road_id": "osm/way/7785033", "road_name": "Lee Street", "building_conflicts": 0, "loot_100m": 6, "loot_250m": 61, "water_dist_m": 166.4, "water_name": "Neeley Branch", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Richest loot (61 buildings/250m) at the Lee/US-72 junction; valid but steeper slope (0.42m), water 166m away." }
+    },
+    {
+      "id": "survey-us72-strip-west",
+      "name": "US-72 strip west survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. West US-72 frontage, trail/track access in source data.",
+      "centre_m": [-224, -1718],
+      "origin_m": [-230, -1726],
+      "size_m": [12, 16],
+      "polygon_m": [[-230, -1726], [-218, -1726], [-218, -1710], [-230, -1710]],
+      "metrics": { "ground_range_m": 0.24, "ground_grid_range_m": 0.154, "road_dist_m": 9.1, "road_id": "osm/way/1540106921", "road_name": "United States Highway 72", "building_conflicts": 0, "loot_100m": 0, "loot_250m": 0, "water_dist_m": 95.4, "water_name": "First Creek", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Right on US-72 (9.1m) with creek water 95m off; zero loot within 250m — a quiet highway camp, not a loot run." }
+    },
+    {
+      "id": "survey-turner-lindsey",
+      "name": "Turner Lindsey Coleman survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. Coleman Drive frontage near the 1295 lots, Turner Lindsey corridor.",
+      "centre_m": [128, -614],
+      "origin_m": [122, -622],
+      "size_m": [12, 16],
+      "polygon_m": [[122, -622], [134, -622], [134, -606], [122, -606]],
+      "metrics": { "ground_range_m": 0.187, "ground_grid_range_m": 0.15, "road_dist_m": 2.9, "road_id": "osm/way/7779413", "road_name": "Coleman Drive", "building_conflicts": 0, "loot_100m": 5, "loot_250m": 19, "water_dist_m": 120.3, "water_name": "First Creek", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Gentle lot on Coleman Drive with 19 loot buildings/250m; tight 2.9m clearance to the Coleman centreline (about 0.5m past the carriageway edge)." }
+    },
+    {
+      "id": "survey-leemid",
+      "name": "LeeMid survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. Flat field by Jimmy Sims Trail, LeeMid area.",
+      "centre_m": [1198, -3334],
+      "origin_m": [1192, -3342],
+      "size_m": [12, 16],
+      "polygon_m": [[1192, -3342], [1204, -3342], [1204, -3326], [1192, -3326]],
+      "metrics": { "ground_range_m": 0.002, "ground_grid_range_m": 0.007, "road_dist_m": 3.2, "road_id": "osm/way/1272206938", "road_name": "Jimmy Sims Trail", "building_conflicts": 0, "loot_100m": 0, "loot_250m": 0, "water_dist_m": 185.4, "water_name": "Neeley Branch", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Dead flat (0.002m range) and empty — safest build site surveyed, with zero loot within 250m; pure building plot by the trail." }
+    },
+    {
+      "id": "survey-wheeler-lake-shore",
+      "name": "Wheeler Lake shore survey site (pond proxy)",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. Wheeler Lake proper is not in data/world/water.json (no polygon within the corridor snapshot); this is the largest corridor pond (osm/way/646465574) + Weaver Branch shore as proxy.",
+      "centre_m": [1714.7, -2242.9],
+      "origin_m": [1708.7, -2250.9],
+      "size_m": [12, 16],
+      "polygon_m": [[1708.7, -2250.9], [1720.7, -2250.9], [1720.7, -2234.9], [1708.7, -2234.9]],
+      "metrics": { "ground_range_m": 0.411, "ground_grid_range_m": 0.425, "road_dist_m": 101.8, "road_id": "osm/way/7785033", "road_name": "Lee Street", "building_conflicts": 0, "loot_100m": 5, "loot_250m": 34, "water_dist_m": 9.0, "water_name": "Weaver Branch", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Only water-adjacent candidate (9m to Weaver Branch, ~24m to the corridor pond) with 34 loot buildings/250m; poor road access (102m to Lee St) is the trade-off." }
+    },
+    {
+      "id": "survey-north-terminus",
+      "name": "North terminus survey site",
+      "conf": "survey-estimated",
+      "note": "Surveyed 2026-12-14; needs visual approval. County 92 north terminus frontage (photo spot 7 area).",
+      "centre_m": [-70, 1604],
+      "origin_m": [-76, 1596],
+      "size_m": [12, 16],
+      "polygon_m": [[-76, 1596], [-64, 1596], [-64, 1612], [-76, 1612]],
+      "metrics": { "ground_range_m": 0.276, "ground_grid_range_m": 0.153, "road_dist_m": 8.4, "road_id": "osm/way/7774765", "road_name": "Lauderdale County 92", "building_conflicts": 0, "loot_100m": 7, "loot_250m": 14, "water_dist_m": 195.6, "water_name": "osm/way/772960096", "footprint_area_30m_m2": 0.0, "buildings_30m": 0, "enclosed_frac": 0.0, "suitability": "Remote northern base on County 92 with 7 loot buildings within 100m; nearest water is an unnamed creek 196m off." }
     }
   ]
 }
