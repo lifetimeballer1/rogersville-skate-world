@@ -10,43 +10,55 @@
     font-family: -apple-system, system-ui, sans-serif; touch-action: none;
     -webkit-user-select: none; user-select: none; color: var(--ink); }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #hud { position: fixed; top: 10px; left: 12px; right: 62px; display: flex;
+  #hud { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(68px + env(safe-area-inset-right, 0px)); display: flex;
     justify-content: space-between; align-items: flex-start; gap: 12px;
     font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.7);
     pointer-events: none; }
   #hud-left { display: flex; flex-direction: column; gap: 2px; }
-  #hud-speed { font-size: 12px; font-weight: 600; opacity: .85; }
+  #hud-speed { font-size: 13px; font-weight: 600; opacity: .9; }
   #hud-right { text-align: right; display: flex; flex-direction: column; gap: 2px; }
   #hud-score { font-size: 22px; letter-spacing: .02em; }
   #hud-time { font-size: 13px; font-weight: 700; opacity: .9; }
   #hud-time.low { color: #ff8a72; opacity: 1; }
-  #spot-hint { position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
+  #spot-hint { position: fixed; top: calc(46px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
     display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700;
     opacity: 0; transition: opacity .25s; pointer-events: none;
     text-shadow: 0 1px 4px rgba(0,0,0,.8); }
   #spot-arrow { display: inline-block; font-size: 15px; transition: transform .12s; }
-  #hud-combo { position: fixed; top: 78px; right: 62px; font-size: 20px; font-weight: 800;
+  #hud-combo { position: fixed; top: calc(78px + env(safe-area-inset-top, 0px));
+    right: calc(68px + env(safe-area-inset-right, 0px)); font-size: 20px; font-weight: 800;
     color: var(--accent); text-shadow: 0 2px 6px rgba(0,0,0,.6); pointer-events: none;
     opacity: 0; transition: opacity .18s; }
   #toast { position: fixed; left: 50%; top: 26%; transform: translate(-50%, -50%);
     max-width: 80vw; text-align: center; font-size: 17px; font-weight: 800;
     text-shadow: 0 2px 8px rgba(0,0,0,.75); pointer-events: none; opacity: 0;
     transition: opacity .25s; }
-  #hint { position: fixed; left: 12px; right: 12px; bottom: 118px; text-align: center;
+  #hint { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(118px + env(safe-area-inset-bottom, 0px)); text-align: center;
     color: var(--ink); font-size: 12px; line-height: 1.35; opacity: .8;
     text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity .8s; }
-  #credit { position: fixed; left: 12px; bottom: 4px; right: 12px; color: var(--ink);
+  #credit { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px));
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px)); color: var(--ink);
     font-size: 10px; opacity: .65; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  /* Hit area ≥44px tall without growing the credit line (negative margin). */
   #credit button { pointer-events: auto; color: var(--ink); background: none;
-    border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
-  #cmp-info { position: fixed; left: 12px; top: 62px; max-width: 82vw; color: #0d1b24;
+    border: 0; padding: 15px 10px; margin: -15px -10px; font: inherit;
+    text-decoration: underline; cursor: pointer; }
+  #cmp-info { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px));
+    top: calc(62px + env(safe-area-inset-top, 0px)); max-width: 82vw; color: #0d1b24;
     background: rgba(255,255,255,.92); border-radius: 9px; padding: 5px 9px;
     font-size: 11px; line-height: 1.35; font-weight: 700; display: none;
     box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: none; }
-  #pause-btn { position: fixed; top: 10px; right: 12px; width: 40px; height: 40px;
-    border-radius: 20px; font-size: 16px; }
+  #pause-btn { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px;
+    border-radius: 24px; font-size: 16px; }
   #pad { position: fixed; left: 0; right: 0; bottom: 16px; display: flex;
-    justify-content: space-between; align-items: flex-end; padding: 0 12px;
+    justify-content: space-between; align-items: flex-end;
+    padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(12px + env(safe-area-inset-left, 0px));
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     pointer-events: none; }
   .grp { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
@@ -58,26 +70,32 @@
   button.pad.big { width: 70px; height: 70px; border-radius: 35px; font-size: 14px; }
   button.on { background: rgba(255,190,70,.85); color: #201a10; }
   .overlay { position: fixed; inset: 0; display: none; align-items: center;
-    justify-content: center; padding: 16px; box-sizing: border-box;
+    justify-content: center; box-sizing: border-box;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+      calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
     background: rgba(6,9,12,.58); z-index: 8; }
   .overlay.open { display: flex; }
-  .panel { width: 100%; max-width: 460px; max-height: 92vh; overflow: auto;
+  /* dvh (not vh): mobile Safari's 100vh extends under the toolbar. */
+  .panel { width: 100%; max-width: 460px; max-height: 92vh;
+    max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
     background: var(--panel); border: 1px solid rgba(255,255,255,.12);
-    border-radius: 18px; padding: 20px; box-sizing: border-box;
+    border-radius: 18px; padding: 16px; box-sizing: border-box;
     box-shadow: 0 18px 50px rgba(0,0,0,.5); }
   .panel h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .01em; }
-  .panel h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase;
+  .panel h2 { font-size: 13px; margin: 10px 0 4px; text-transform: uppercase;
     letter-spacing: .09em; color: #a9b4be; }
-  .panel p { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #d7d2c6; }
+  .panel p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: #d7d2c6; }
   .panel p.small { font-size: 11.5px; color: #a9b4be; }
-  .panel button { display: block; width: 100%; margin: 8px 0 0; height: 46px;
+  .panel button { display: block; width: 100%; margin: 6px 0 0; height: 46px;
     border-radius: 12px; font-size: 15px; }
   .panel button.big { height: 54px; font-size: 17px; background: rgba(255,190,70,.9);
     color: #201a10; border-color: rgba(255,190,70,.9); }
   .panel .row { display: flex; gap: 8px; }
-  .panel .row button { margin: 8px 0 0; }
+  .panel .row button { margin: 6px 0 0; }
+  .panel .row button[data-rider] { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
   .stat { display: flex; justify-content: space-between; font-size: 15px;
-    padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+    padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
   .stat strong { font-variant-numeric: tabular-nums; }
   #credits .panel ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px;
     line-height: 1.45; }
@@ -93,6 +111,10 @@
     background: rgba(255,190,70,.9); color: #201a10; border-color: rgba(255,190,70,.9);
     z-index: 7; display: none; }
   body.survival-mode #use-btn { display: block; }
+  /* Phone widths: keep the hint line clear of the minimap (bottom-right). */
+  @media (max-width: 600px) {
+    #hint { right: calc(168px + env(safe-area-inset-right, 0px)); }
+  }
 </style>
 </head>
 <body>
@@ -107,7 +129,7 @@
 <div id="toast"></div>
 <div id="cmp-info"></div>
 <button id="pause-btn" hidden aria-label="Pause">II</button>
-<div id="hint">Drag to look · arrows/WASD to ride · Space to ollie · P to pause</div>
+<div id="hint">Drag to look · arrows/WASD to ride · Space to ollie · C photo spots · P to pause</div>
 
 <div id="pad">
   <div class="grp"><button class="pad" data-k="left">Left</button><button class="pad" data-k="right">Right</button></div>
@@ -140,6 +162,7 @@
     <h1>Paused</h1>
     <button class="big" id="resume-btn">Resume</button>
     <button id="restart-btn">Restart</button>
+    <button id="quit-btn">Quit to title</button>
     <div class="row">
       <button class="on" data-v="skate">Skate</button>
       <button data-v="bike">Bike</button>
@@ -148,6 +171,22 @@
       <button data-v="car">Sedan</button>
       <button data-v="pickup">Pickup</button>
       <button data-v="suv">SUV</button>
+    </div>
+    <div class="row">
+      <button data-v="police">Police</button>
+      <button data-v="taxi">Taxi</button>
+      <button data-v="farm">Farm</button>
+      <button data-v="trail">Trail</button>
+    </div>
+    <div class="row">
+      <button data-v="longboard">Longboard</button>
+      <button data-v="ebike">E-Bike</button>
+      <button data-v="atv">ATV</button>
+    </div>
+    <div class="row">
+      <button data-emote="EmoteWave">Wave</button>
+      <button data-emote="Point">Point</button>
+      <button data-emote="Victory">Victory</button>
     </div>
     <div class="row">
       <button class="on" data-extra>Extras</button>
@@ -168,6 +207,7 @@
     <div class="stat"><span>Session target</span><strong>2,500</strong></div>
     <button class="big" id="again-btn">Skate again</button>
     <button id="over-free-btn">Free skate</button>
+    <button id="over-quit-btn">Quit to title</button>
   </div>
 </div>
 

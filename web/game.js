@@ -64,6 +64,7 @@ const state = {
 };
 let ollieWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
+let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 
@@ -154,7 +155,32 @@ const VEH = {
             len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
   suv:    { name: 'SUV',        maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+  // Variants copy their base type's params verbatim (same GLB rig nodes).
+  police: { name: 'Police',     maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
+            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  taxi:   { name: 'Taxi',       maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
+            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  farm:   { name: 'Farm Pickup', maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
+            len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
+  trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
+            len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+  // New types: copy nearest base, adjusted only where GLB dims force it.
+  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+               len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
+  ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
+               len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
+  atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
+               len: 2.10, w: 1.15, cam: 8.0, camH: 0.72, fov: 58 },
 };
+
+// Every selectable type maps to a rig category: player.type stays the category
+// (all trick/ollie/camera logic keys off it), player.vehType is the selected
+// file type (GLB template, VEH params, rigs key).
+const VEH_CAT = {
+  police: 'car', taxi: 'car', farm: 'pickup', trail: 'suv',
+  longboard: 'skate', ebike: 'bike', atv: 'car',
+};
+function rigCat(t) { return VEH_CAT[t] || t; }
 
 // Road width in metres by OSM highway class, as in the Blender road cross-sections.
 const ROAD_W = {
@@ -790,8 +816,18 @@ const PLAYER_VEH_FILES = {
   car: 'assets/player/vehicles/sedan.glb',
   pickup: 'assets/player/vehicles/pickup.glb',
   suv: 'assets/player/vehicles/suv.glb',
+  police: 'assets/player/vehicles/sedan_police.glb',
+  taxi: 'assets/player/vehicles/sedan_taxi.glb',
+  farm: 'assets/player/vehicles/pickup_farm.glb',
+  trail: 'assets/player/vehicles/suv_trail.glb',
+  longboard: 'assets/player/vehicles/longboard.glb',
+  ebike: 'assets/player/vehicles/ebike.glb',
+  atv: 'assets/player/vehicles/atv.glb',
 };
-const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38 };
+// Variants reuse their base radius via the rigCat fallback in makeGlbRig;
+// new types carry their measured GLB wheel radius.
+const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38,
+                           longboard: 0.035, ebike: 0.33, atv: 0.28 };
 // Rider-root offsets in vehicle glTF coords [x, y, z], from the clip hips
 // translations: BikePedal hips y~0.57,z-0.04 -> saddle (y~0.97,z~0.30) puts
 // hips at y~1.03; CarDrive hips y0.50,z0.03 -> seat hip point per car below
@@ -805,7 +841,24 @@ const GLB_RIDER_OFFSET = {
   car: [-0.35, 0.02, -0.35],
   pickup: [-0.38, 0.28, -1.03],
   suv: [-0.38, 0.28, -0.93],
+  // Variants: identical seats to their base type.
+  police: [-0.35, 0.02, -0.35],
+  taxi: [-0.35, 0.02, -0.35],
+  farm: [-0.38, 0.28, -1.03],
+  trail: [-0.38, 0.28, -0.93],
+  // Longboard deck top y=0.128 in its GLB (skateboard 0.120 at offset 0.095).
+  longboard: [0, 0.103, 0],
+  // E-bike saddle/cranks match the bicycle GLB (saddle y 0.912-0.972).
+  ebike: [0, 0.39, 0.19],
+  // ATV single seat centred (mesh x ±0.26, cushion y~0.68, z centre ~0.20):
+  // hips land at y~0.80, z~0.20 with the CarDrive clip's local hips offset.
+  atv: [0, 0.30, 0.17],
 };
+// Procedural fallback rigs for variant/new types (category builds), replaced
+// by their GLB rig in initPlayerVehicles when the template loads.
+for (const t of Object.keys(PLAYER_VEH_FILES)) {
+  if (!rigs[t]) rigs[t] = makeRig(rigCat(t));
+}
 // BikePedal is one pedal rev per 2 s loop; update() turns the procedural
 // cranks at 0.6*v/0.34 rad/s, so match the clip to that: timeScale =
 // 0.6*v/(0.34*pi) (effective gear wheel/crank = 1/0.6 ~= 1.67).
@@ -817,14 +870,18 @@ let BIKE_CRANK_PHASE = -2.18;
 
 let playerTemplate = null; // {scene, animations} from player_a_slate.glb (variant A alias)
 const vehicleTemplates = {}; // type -> gltf.scene template
-// Rider variants: A Slate / B Flannel / C Hoodie. B/C were already loaded for
-// pedestrians (pedTemplates); the same loads now also feed the player rider.
+// Rider variants: A Slate / B Flannel / C Hoodie (those two also feed
+// pedestrians via pedTemplates) / D Workwear / E Summer (player only).
 const RIDER_VARIANTS = {
   A: { file: 'assets/player/player_a_slate.glb', label: 'Slate' },
   B: { file: 'assets/player/player_b_flannel.glb', label: 'Flannel' },
   C: { file: 'assets/player/player_c_hoodie.glb', label: 'Hoodie' },
+  D: { file: 'assets/player/player_d_workwear.glb', label: 'Workwear' },
+  E: { file: 'assets/player/player_e_summer.glb', label: 'Summer' },
 };
-const riderTemplates = {}; // 'A'|'B'|'C' -> gltf (missing = that load failed)
+// Rider variant -> digit key (6/7/8 were hardcoded ternaries before D/E).
+const RIDER_KEYS = { A: '6', B: '7', C: '8', D: '9', E: '0' };
+const riderTemplates = {}; // 'A'..'E' -> gltf (missing = that load failed)
 function loadRiderVariant() {
   try {
     const v = localStorage.getItem('rsw.rider');
@@ -858,7 +915,7 @@ function cloneSkinnedScene(src) {
 // attach at exactly the same place with the same GLB_RIDER_OFFSET.
 function buildGlbRider(type, tpl) {
   const rider = new THREE.Group();
-  const off = GLB_RIDER_OFFSET[type] || [0, 0, 0];
+  const off = GLB_RIDER_OFFSET[type] || GLB_RIDER_OFFSET[rigCat(type)] || [0, 0, 0];
   rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
   const rHolder = new THREE.Group();
   rHolder.rotation.y = GLB_YAW_TO_RIG;
@@ -890,7 +947,8 @@ function makeGlbRig(type) {
   let cranks = null;
   let rider = null;
   let vehicleParent = lean;
-  if (type === 'skate') {
+  const cat = rigCat(type);
+  if (cat === 'skate') {
     deck = new THREE.Group();
     lean.add(deck);
     board = new THREE.Group();
@@ -905,7 +963,7 @@ function makeGlbRig(type) {
   vehHolder.add(vehClone);
 
   const brakeLightMats = [];
-  const isCarType = type === 'car' || type === 'pickup' || type === 'suv';
+  const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
   vehClone.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = true;
@@ -919,7 +977,7 @@ function makeGlbRig(type) {
         // sky at 0.38 (floating roof), so it carries a denser tint.
         const g = m.clone();
         g.transparent = true;
-        g.opacity = type === 'suv' ? 0.55 : 0.38;
+        g.opacity = cat === 'suv' ? 0.55 : 0.38;
         g.depthWrite = false;
         o.castShadow = false;
         return g;
@@ -955,16 +1013,17 @@ function makeGlbRig(type) {
     spin.add(holder);
     vehicleParent.updateMatrixWorld(true);
     holder.attach(node);
-    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || 0.33 };
+    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || GLB_WHEEL_RADIUS[cat] || 0.33 };
     wheels.push(w);
     if (steer) steerWheels.push(w);
   };
-  if (type === 'bike') {
+  if (cat === 'bike') {
     addGlbWheel('wheel_F', false);
     addGlbWheel('wheel_R', false);
-    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0).
+    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0;
+    // the e-bike's bracket sits at glTF z 0.06).
     cranks = new THREE.Group();
-    cranks.position.set(-0.05, 0.27, 0);
+    cranks.position.set(type === 'ebike' ? -0.06 : -0.05, 0.27, 0);
     lean.add(cranks);
     const holder = new THREE.Group();
     holder.rotation.y = GLB_YAW_TO_RIG;
@@ -975,7 +1034,7 @@ function makeGlbRig(type) {
       if (node) holder.attach(node);
     }
     cranks.rotation.z = BIKE_CRANK_PHASE;
-  } else if (type === 'skate') {
+  } else if (cat === 'skate') {
     for (const n of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) addGlbWheel(n, false);
   } else {
     addGlbWheel('wheel_FL', true);
@@ -993,7 +1052,7 @@ function makeGlbRig(type) {
     mixer = built.mixer;
     actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
-    (type === 'skate' ? deck : vehicleParent).add(rider);
+    (cat === 'skate' ? deck : vehicleParent).add(rider);
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
@@ -1013,7 +1072,7 @@ async function initPlayerVehicles() {
         .then(gltf => {
           riderTemplates[key] = gltf;
           if (key === 'A') playerTemplate = gltf;
-          else pedTemplates[key] = gltf; // B/C double as pedestrian templates, as before
+          else if (key === 'B' || key === 'C') pedTemplates[key] = gltf; // peds unchanged
         }).catch(() => {}));
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
@@ -1025,7 +1084,8 @@ async function initPlayerVehicles() {
     // failure must not overwrite the saved choice). A is the usual fallback.
     if (!riderTemplates[currentRider]) {
       currentRider = riderTemplates.A ? 'A'
-        : riderTemplates.B ? 'B' : riderTemplates.C ? 'C' : currentRider;
+        : riderTemplates.B ? 'B' : riderTemplates.C ? 'C'
+        : riderTemplates.D ? 'D' : riderTemplates.E ? 'E' : currentRider;
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
       if (!vehicleTemplates[type]) continue;
@@ -1037,7 +1097,7 @@ async function initPlayerVehicles() {
     }
     try { initPedestrians(); } catch (err) { /* no pedestrians: game unaffected */ }
     updateRiderButtons();
-    setVeh(player.type);
+    setVeh(player.vehType || player.type);
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
 
@@ -1073,7 +1133,7 @@ function swapRiderVariant(variant) {
     if (rig.mixer) { try { rig.mixer.stopAllAction(); } catch (e) { /* old mesh goes away anyway */ } }
     if (rig.rider.parent) rig.rider.parent.remove(rig.rider);
     const built = buildGlbRider(type, tpl);
-    (type === 'skate' ? rig.deck : rig.lean).add(built.rider);
+    (rigCat(type) === 'skate' ? rig.deck : rig.lean).add(built.rider);
     rig.rider = built.rider;
     rig.mixer = built.mixer;
     rig.actions = built.actions;
@@ -1116,11 +1176,11 @@ function buildRiderMenu() {
     const b = document.createElement('button');
     b.dataset.rider = key;
     b.textContent = RIDER_VARIANTS[key].label;
-    b.setAttribute('aria-label', 'Rider: ' + RIDER_VARIANTS[key].label + ' (' + (key === 'A' ? 6 : key === 'B' ? 7 : 8) + ')');
+    b.setAttribute('aria-label', 'Rider: ' + RIDER_VARIANTS[key].label + ' (' + RIDER_KEYS[key] + ')');
     b.addEventListener('click', () => swapRiderVariant(key));
     row.appendChild(b);
   }
-  const vehRow = panel.querySelector('[data-v="suv"]');
+  const vehRow = panel.querySelector('[data-v="atv"]') || panel.querySelector('[data-v="suv"]');
   const anchor = vehRow ? vehRow.closest('.row') : panel.querySelector('.row');
   if (anchor && anchor.parentNode === panel) {
     anchor.after(head);
@@ -1130,9 +1190,9 @@ function buildRiderMenu() {
     panel.appendChild(row);
   }
   updateRiderButtons();
-  // #hint already lists keys; document 6/7/8 there (game.js only).
-  if (hint && !/6\/7\/8/.test(hint.textContent || '')) {
-    hint.textContent += ' · 6/7/8 rider';
+  // #hint already lists keys; document rider/extra-vehicle keys (game.js only).
+  if (hint && !/6\/7\/8\/9\/0/.test(hint.textContent || '')) {
+    hint.textContent += ' · 6/7/8/9/0 rider · Shift+1-7 Police/Taxi/Farm/Trail/Longboard/E-Bike/ATV';
   }
 }
 buildRiderMenu();
@@ -1140,13 +1200,153 @@ window.__rsw.riderVariant = currentRider;
 window.__rsw.setRiderVariant = swapRiderVariant;
 window.__rsw.riderTemplates = riderTemplates;
 
+// Session challenges (JS-built pause section after the Rider row, like the
+// Rider menu above). Per-run progress resets in startRun(); the best value
+// per challenge persists in localStorage 'rsw.challenges'. Completion pays
+// its bonus through award() (combo multiplier + toast apply as usual).
+const CHALLENGES = [
+  { id: 'firstBlood', label: 'First Blood — score 500', target: 500, bonus: 300 },
+  { id: 'kickflip', label: 'Kickflip ×3', target: 3, bonus: 250 },
+  { id: 'shove', label: 'Shove-it ×3', target: 3, bonus: 250 },
+  { id: 'grind', label: 'Grind 50 m total', target: 50, bonus: 300, fmt: v => Math.round(v) + ' m' },
+  { id: 'manualT', label: 'Manual 5 s total', target: 5, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
+  { id: 'airT', label: 'Airtime 10 s total', target: 10, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
+  { id: 'dodge', label: 'Traffic Dodge ×5', target: 5, bonus: 400 },
+  { id: 'topSpeed', label: 'Top Speed 40+ mph', target: 40, bonus: 300, fmt: v => Math.round(v) + ' mph' },
+];
+const CHAL = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
+let chalRun = {}; // this run's value per challenge id
+let chalDone = new Set(); // completed this run (bonus paid once per run)
+let chalBest = {}; // lifetime best per id, persisted
+function loadChalBest() {
+  try {
+    const o = JSON.parse(localStorage.getItem('rsw.challenges') || '{}');
+    return o && typeof o === 'object' ? o : {};
+  } catch (e) { return {}; }
+}
+function saveChalBest() {
+  try { localStorage.setItem('rsw.challenges', JSON.stringify(chalBest)); } catch (e) { /* private mode */ }
+}
+chalBest = loadChalBest();
+function chalFmt(def, v) { return def.fmt ? def.fmt(v) : String(Math.round(v)); }
+function refreshChalRow(id) {
+  const el = document.getElementById('chal-' + id);
+  const def = CHAL[id];
+  if (!el || !def) return;
+  const v = chalRun[id] || 0, best = chalBest[id] || 0;
+  el.textContent = (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
+    + (best ? ' · best ' + chalFmt(def, best) : '');
+}
+function refreshChallengesMenu() { for (const c of CHALLENGES) refreshChalRow(c.id); }
+function chalSet(id, v) {
+  const def = CHAL[id];
+  if (!def) return;
+  v = Math.max(0, +v || 0);
+  const old = chalRun[id] || 0, nv = Math.max(old, v);
+  chalRun[id] = nv;
+  if (nv > (chalBest[id] || 0)) { chalBest[id] = nv; saveChalBest(); }
+  if (nv >= def.target && !chalDone.has(id)) {
+    chalDone.add(id);
+    award(def.bonus, 'Challenge ✓ ' + def.label);
+    // Completion celebrates with Victory: now if clean and grounded, else
+    // queued for the first clean grounded frame (tickPlayerAnimations) so it
+    // never fights manual/grind/air/bail. Cleared by bail/restart/setVeh.
+    if (!startEmote('Victory')) {
+      const rig = rigs[player.vehType || player.type];
+      if (rig) rig.pendingVictory = true;
+    }
+  }
+  if (nv !== old) refreshChalRow(id);
+}
+function chalAdd(id, d) { chalSet(id, (chalRun[id] || 0) + d); }
+function resetChallenges() {
+  chalRun = {};
+  chalDone = new Set();
+  for (const c of CHALLENGES) chalRun[c.id] = 0;
+  refreshChallengesMenu();
+}
+// Best-score snapshot for First Blood: its live value is only sampled on
+// completion (per frame in update), so refresh it at pause/finish/start.
+function chalSyncScore() { chalSet('firstBlood', state.score); }
+function buildChallengesMenu() {
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-chal]')) return;
+  const head = document.createElement('h2');
+  head.textContent = 'Challenges';
+  const list = document.createElement('div');
+  for (const c of CHALLENGES) {
+    const row = document.createElement('div');
+    row.className = 'stat';
+    row.dataset.chal = c.id;
+    const name = document.createElement('span');
+    name.textContent = c.label;
+    const val = document.createElement('strong');
+    val.id = 'chal-' + c.id;
+    val.textContent = chalFmt(c, 0) + '/' + chalFmt(c, c.target);
+    row.append(name, val);
+    list.appendChild(row);
+  }
+  const riderBtn = panel.querySelector('[data-rider="C"]');
+  const anchor = riderBtn ? riderBtn.closest('.row') : null;
+  if (anchor && anchor.parentNode === panel) {
+    anchor.after(head);
+    head.after(list);
+  } else {
+    panel.appendChild(head);
+    panel.appendChild(list);
+  }
+}
+buildChallengesMenu();
+resetChallenges();
+
+// Emotes (Wave/Point/Victory rider clips): a temporary mixer override, like
+// the Bail hold in tickPlayerAnimations — dt-driven like bailT (no setTimeout
+// or wall clock), so it never jumps or double-fires across a pause. Guards
+// keep emotes out of manual/grind/
+// bail/air; trick engagement cancels back to locomotion (tickPlayerAnimations
+// + keydown/pad below). Victory is on-foot by design: it plays on the current
+// rig as-is, even in a car (no transform invented for the absurd cases).
+const EMOTE_DUR = { EmoteWave: 2, Victory: 1.5, Point: 1 };
+function startEmote(name) {
+  const rig = rigs[player.vehType || player.type];
+  if (!rig || !rig.mixer || !rig.actions || !rig.actions[name]) return false;
+  if (state.mode !== 'play' || manual || grind || trick.air > 0.0001 || rig.bailT > 0) return false;
+  playClip(rig, name);
+  rig.emoteName = name;
+  rig.emoteT = EMOTE_DUR[name] || 1;
+  return rig.currentAnim === name;
+}
+function cancelEmote() {
+  const rig = rigs[player.vehType || player.type];
+  if (rig) rig.emoteT = 0;
+}
+window.__rsw.startEmote = startEmote; // headless probes force emotes via this
+
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
 // rolling, idle standing).
 function tickPlayerAnimations(dt) {
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
   if (!rig || !rig.mixer || dt <= 0) return;
+  // Emote override: hold the emote clip until its dt timer runs out (or a
+  // trick state cancels it), then fall through to the normal per-frame
+  // selection below so locomotion resumes cleanly in every rig category.
+  if (rig.emoteT > 0) {
+    if (manual || grind || trick.air > 0.0001 || rig.bailT > 0 || input.ollie) {
+      rig.emoteT = 0;
+    } else {
+      rig.emoteT -= dt;
+      rig.mixer.update(dt);
+      return;
+    }
+  }
+  if (rig.pendingVictory && state.mode === 'play' && !manual && !grind
+      && trick.air <= 0.0001 && !(rig.bailT > 0)) {
+    rig.pendingVictory = false;
+    startEmote('Victory');
+    if (rig.emoteT > 0) { rig.mixer.update(dt); return; }
+  }
   if (player.type === 'skate') {
     if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
       rig.bailT -= dt;
@@ -1483,11 +1683,38 @@ function updateTraffic(dt) {
     let e = edges[car.edge];
     if (!e) continue;
     let d = trafficEdgeDir(e, car.dir);
-    // Stop for the player directly ahead (within 6 m, near the car's line).
+    // Player-as-obstacle (traffic side): project the player (any vehType, via
+    // VEH dims) into the car's frame; inside the forward corridor the car
+    // follows a braking profile to a standstill gap instead of driving into
+    // them (the old flat 6 m centre-distance stop overshot: braking from
+    // cruise needs up to ~18 m). Vehicles: 1.2 m gap, 3.2 m/s^2 profile.
+    // Skate/bike riders: gentler 2.2 m/s^2 profile, larger 2.0 m gap (cars
+    // slow earlier and wait further back). Player behind (ahead<=0) never
+    // brakes the car — no brake-checks. Uses the smoothed heading (dx,dy),
+    // not the current edge dir, so braking survives node/edge changes.
+    // Lanes do not exist in the centreline graph, so this is brake-only.
     let target = car.cruise;
-    const prx = player.x - car.x, pry = player.y - car.y;
-    const ahead = prx * d[0] + pry * d[1], lat = Math.abs(prx * d[1] - pry * d[0]);
-    if (ahead > 0 && ahead < 6 && lat < 2.0) target = 0;
+    {
+      const pdx = car.dx || d[0], pdy = car.dy || d[1];
+      const prx = player.x - car.x, pry = player.y - car.y;
+      const ahead = prx * pdx + pry * pdy;
+      if (ahead > 0) {
+        const pvx = Math.sin(player.h || 0), pvy = Math.cos(player.h || 0);
+        const ca = Math.abs(pvx * pdx + pvy * pdy), sa = Math.abs(pvx * pdy - pvy * pdx);
+        const PV = VEH[player.vehType || player.type] || VEH.skate;
+        const phAlong = ca * PV.len / 2 + sa * PV.w / 2;
+        const phLat = sa * PV.len / 2 + ca * PV.w / 2;
+        const lat = Math.abs(prx * pdy - pry * pdx);
+        if (lat < 1.35 + phLat + 0.25) {
+          const gap = ahead - car.halfLen - phAlong;
+          const small = player.type === 'skate' || player.type === 'bike';
+          const stopGap = small ? 2.0 : 1.2, profA = small ? 2.2 : 3.2;
+          const pvAlong = (player.v || 0) * (pvx * pdx + pvy * pdy);
+          const slack = Math.max(0, gap - stopGap);
+          target = clamp(pvAlong + Math.sqrt(2 * profA * slack), 0, car.cruise);
+        }
+      }
+    }
     car.speed += clamp(target - car.speed, -4 * dt, 2.5 * dt);
     car.s += car.speed * dt;
     let guard = 0;
@@ -1546,6 +1773,20 @@ function updateTraffic(dt) {
       player.x = car.x + car.dx * na - car.dy * nl;
       player.y = car.y + car.dy * na + car.dx * nl;
       if (sp > 3) bail();
+    }
+    // Near miss (Traffic Dodge challenge): passing within 1.5 m of this car's
+    // body box at speed, without being inside it (inside = the hit above).
+    // Per-car 4 s cooldown so one pass counts once. dt-driven: pause-safe.
+    car.nearCd = Math.max(0, (car.nearCd || 0) - dt);
+    if (player.v > 6 && car.nearCd <= 0) {
+      const ex = Math.max(Math.abs(along) - car.halfLen, 0);
+      const ey = Math.max(Math.abs(plat) - 1.35, 0);
+      const edgeD = Math.hypot(ex, ey);
+      const inside = Math.abs(along) < car.halfLen && Math.abs(plat) < 1.35;
+      if (!inside && edgeD > 0.05 && edgeD < 1.5) {
+        car.nearCd = 4;
+        chalAdd('dodge', 1);
+      }
     }
   }
 }
@@ -1707,7 +1948,7 @@ const minimapCanvas = document.createElement('canvas');
 minimapCanvas.id = 'minimap';
 minimapCanvas.width = 150;
 minimapCanvas.height = 150;
-minimapCanvas.style.cssText = 'position:fixed;right:10px;bottom:104px;width:150px;height:150px;' +
+minimapCanvas.style.cssText = 'position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));width:150px;height:150px;' +
   'z-index:6;pointer-events:none;background:rgba(10,14,18,.72);' +
   'border:1px solid rgba(255,255,255,.28);border-radius:10px;';
 document.body.appendChild(minimapCanvas);
@@ -1939,7 +2180,24 @@ Object.assign(window.__rsw, {
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
 let grind = null;
-const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0 };
+const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
+                popBonus: 0, popKind: '' };
+// Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
+// rolling grounded: pitch is the balance deviation in degrees from the
+// ~25 deg (20 bike) pose; past +/-35 deg is a bail. See update().
+let manual = null; // {kind:'tail'|'wheelie', pitch, vel, t}
+// Balance meter under the speed line (JS-built; index.html untouched).
+const manualHud = document.createElement('div');
+manualHud.id = 'manual-meter';
+manualHud.style.cssText = 'display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none;';
+manualHud.innerHTML = '<span data-m="label">MANUAL</span>'
+  + '<span style="position:relative;width:110px;height:8px;background:rgba(10,14,18,.55);border:1px solid rgba(255,255,255,.65);border-radius:4px;">'
+  + '<span data-m="needle" style="position:absolute;top:-3px;left:50%;width:4px;height:12px;background:#ffbe46;border-radius:2px;"></span></span>'
+  + '<span data-m="deg">0°</span>';
+if (hudSpeed && hudSpeed.parentNode) hudSpeed.after(manualHud);
+const manualNeedle = manualHud.querySelector('[data-m="needle"]');
+const manualDegEl = manualHud.querySelector('[data-m="deg"]');
+const manualLabelEl = manualHud.querySelector('[data-m="label"]');
 
 // Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
 const UV0 = [0, 0];
@@ -2243,13 +2501,28 @@ let extrasMesh = null;
 // web/photo_spots.js). Compare parks the camera at the station's project metres and
 // yaw, at eye height, so a photo taken there overlays the render frame for frame.
 // There is no Street View here and nothing is fetched: the list is local.
-const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0] };
+const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0], saved: null };
 
-// Leave the compare camera and snap the chase camera back behind the player.
+// Leave the compare camera, restore the pose saved on first entry, and snap
+// the chase camera back behind the player. startRun calls this BEFORE
+// placePlayer() so a restart from compare respawns instead of restoring.
 function leaveCompare() {
   if (!compare.active) return;
   compare.active = false;
-  camera.fov = VEH[player.type].fov;
+  if (compare.saved) {
+    player.x = compare.saved.x;
+    player.y = compare.saved.y;
+    player.h = compare.saved.h;
+    player.v = 0;
+    player.z = groundHeight(player.x, player.y);
+    compare.saved = null;
+    const rig = rigs[player.vehType || player.type];
+    if (rig) {
+      rig.root.position.set(player.x, player.z, -player.y);
+      rig.root.rotation.y = Math.PI / 2 - player.h;
+    }
+  }
+  camera.fov = VEH[player.vehType || player.type].fov;
   camera.updateProjectionMatrix();
   camReady = false;
   const info = document.getElementById('cmp-info');
@@ -2261,17 +2534,20 @@ function leaveCompare() {
 // an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
   if (state.mode === 'loading') return;
+  // Save the ride pose on FIRST entry only — advancing stations while already
+  // comparing must not overwrite it with a station pose.
+  if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
   if (state.mode === 'play') {
     state.mode = 'paused';
-    pauseBtn.hidden = false;
   } else if (state.mode === 'title') {
     state.mode = 'paused';
-    pauseBtn.hidden = false;
   } else if (state.mode === 'over') {
     state.mode = 'paused';
     overScreen.classList.remove('open');
-    pauseBtn.hidden = false;
   }
+  // The pause button is the touch exit from compare; show it on every entry
+  // path (entering from pause left it hidden - playthrough QA audit).
+  pauseBtn.hidden = false;
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   const spot = PHOTO_SPOTS[compare.index % PHOTO_SPOTS.length];
@@ -2294,8 +2570,12 @@ function compareSpot() {
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
 }
 
-// Downtown: the point on a wide road with the most buildings around it. That is the
-// storefront block, not the highway's outskirts, so it seeds the spawn and the shop fronts.
+// Downtown: the wide-road point with the most buildings FRONTING it — footprint
+// edge within 18 m of the centreline (half the 11 m primary carriageway + pavement
+// + a zero-setback facade; houses set back in their lots fall outside it). The old
+// 55 m radius counted every house in dense residential streets and seeded the
+// spawn ~490 m south of Town Hall; at frontage distance the Wheeler Street
+// storefront block by Town Hall wins. Seeds the spawn and the shop fronts.
 function findDowntown(index, data) {
   let best = null;
   let bestCount = 0;
@@ -2305,7 +2585,8 @@ function findDowntown(index, data) {
     for (let i = 1; i < r.pts.length - 1; i++) {
       const p = r.pts[i];
       let count = 0;
-      index.forNear(p[0], p[1], 55, bb => { if (bboxDist(bb, p[0], p[1]) < 55) count++; });
+      // Candidate radius 80 m (building-centre cells), frontage filter 18 m.
+      index.forNear(p[0], p[1], 80, bb => { if (bboxDist(bb, p[0], p[1]) < 18) count++; });
       if (count > bestCount) {
         bestCount = count;
         best = { road: r, i };
@@ -2801,7 +3082,7 @@ function dataBounds(data) {
   return { minx, maxx, miny, maxy };
 }
 
-function buildWorld(data) {
+function buildWorld(data, rects) {
   grindSpots.length = 0;
   const b = dataBounds(data);
   town.bounds = b;
@@ -2859,8 +3140,31 @@ function buildWorld(data) {
   });
 
   // Placement indexes: building footprints (guards) and road samples (frontages).
+  // The grid holds the MERGED footprint set mergeBlenderCollision will install
+  // (kept OSM + blender rects; filter mirrors that function): findDowntown
+  // judges the storefront block by the footprints that actually line Wheeler
+  // Street — on OSM footprints alone the Town Hall block has only 2 buildings
+  // within 18 m and a residential street 490 m south wins the spawn.
   const bGrid = new Grid(28);
-  for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  let gridBBs = town.buildingBB;
+  if (rects) {
+    const bbOf = pts => {
+      let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+      for (const [x, y] of pts) {
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+      }
+      return [minx, maxx, miny, maxy];
+    };
+    const rectBBs = rects.map(bbOf);
+    const inTerrain = bb => bb[1] > -712 && bb[0] < 6100 && bb[3] > -3512 && bb[2] < 4500;
+    gridBBs = town.buildingBB.filter(bb => !inTerrain(bb) || rectBBs.some(b =>
+      b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 && b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3));
+    gridBBs = gridBBs.concat(rectBBs);
+  }
+  for (const bb of gridBBs) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
   const rGrid = new Grid(28);
   for (const r of data.roads) {
     const width = roadWidth(r);
@@ -3317,10 +3621,17 @@ function pushOutExtra(x, y, r) {
 
 function setVeh(type) {
   resetGovernor();
-  player.type = type;
+  player.vehType = type;
+  player.type = rigCat(type); // category drives trick/ollie/camera logic
+  window.__rsw.vehType = type;
+  window.__rsw.rigCat = player.type;
   player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
-  if (type !== 'skate') grind = null;
+  if (player.type !== 'skate') grind = null;
+  manual = null;
+  revEngaged = false;
+  trick.popBonus = 0;
+  trick.popKind = '';
   player.lift = 0;
   trick.air = 0;
   trick.airV = 0;
@@ -3332,6 +3643,7 @@ function setVeh(type) {
   trick.shoveTarget = 0;
   camDipT = 0;
   for (const key of Object.keys(rigs)) {
+    rigs[key].emoteT = 0; rigs[key].pendingVictory = false;
     rigs[key].root.visible = key === type;
     if (rigs[key].board) { rigs[key].board.rotation.x = 0; rigs[key].board.rotation.y = 0; }
   }
@@ -3352,18 +3664,26 @@ const KEYS = {
 };
 
 window.addEventListener('keydown', e => {
-  if (KEYS[e.key]) { input[KEYS[e.key]] = true; e.preventDefault(); }
+  if (KEYS[e.key]) { input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault(); }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
-  if (e.key === '6') swapRiderVariant('A');
-  if (e.key === '7') swapRiderVariant('B');
-  if (e.key === '8') swapRiderVariant('C');
+  // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
+  if (e.shiftKey) {
+    const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
+                       Digit5: 'longboard', Digit6: 'ebike', Digit7: 'atv' };
+    if (extraVeh[e.code]) setVeh(extraVeh[e.code]);
+  }
+  for (const rk of Object.keys(RIDER_KEYS)) {
+    if (e.key === RIDER_KEYS[rk]) swapRiderVariant(rk);
+  }
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
+  if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
+  if (e.key === 'c' || e.key === 'C') compareSpot();
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
@@ -3384,7 +3704,7 @@ window.addEventListener('keyup', e => {
 });
 
 document.querySelectorAll('[data-k]').forEach(b => {
-  const on = e => { e.preventDefault(); input[b.dataset.k] = true; b.classList.add('on'); };
+  const on = e => { e.preventDefault(); input[b.dataset.k] = true; cancelEmote(); b.classList.add('on'); };
   const off = e => { e.preventDefault(); input[b.dataset.k] = false; b.classList.remove('on'); };
   b.addEventListener('pointerdown', on);
   b.addEventListener('pointerup', off);
@@ -3403,6 +3723,14 @@ if (useBtn) {
 }
 document.querySelectorAll('[data-v]').forEach(b => {
   b.addEventListener('click', () => setVeh(b.dataset.v));
+});
+// Emote buttons resume first (the touch path: pause menu is the only way in
+// on a phone), then startEmote's guards decide whether it may play.
+document.querySelectorAll('[data-emote]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (state.mode === 'paused') resumeGame();
+    startEmote(b.dataset.emote);
+  });
 });
 document.querySelectorAll('[data-cmp]').forEach(b => {
   b.addEventListener('click', () => compareSpot());
@@ -3429,6 +3757,8 @@ onClick('resume-btn', () => resumeGame());
 onClick('restart-btn', () => startRun(state.timed, state.survival));
 onClick('again-btn', () => startRun(state.timed, state.survival));
 onClick('over-free-btn', () => startRun(false, false));
+onClick('quit-btn', () => quitToTitle());
+onClick('over-quit-btn', () => quitToTitle());
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -3497,8 +3827,8 @@ const TOD_PRESETS = {
   Noon:   { icon: '☀️', sun: 0xfff2dc, sunI: 3.1, sunPos: [-70, 118, 55],
             hemiSky: 0xd6e6f4, hemiGround: 0x6b7050, hemiI: 0.5,
             fog: 0xcfd6d2, fogNear: 260, fogFar: 1500, sky: 0xffffff, exposure: 0.95 },
-  Golden: { icon: '🌇', sun: 0xffb36b, sunI: 2.85, sunPos: [-120, 42, 60],
-            hemiSky: 0xe8d9b8, hemiGround: 0x77684a, hemiI: 0.42,
+  Golden: { icon: '🌇', sun: 0xffb36b, sunI: 3.1, sunPos: [-120, 78, 60],
+            hemiSky: 0xe8d9b8, hemiGround: 0x8a7a58, hemiI: 0.72,
             fog: 0xe3cdaa, fogNear: 200, fogFar: 1200, sky: 0xffc98a, exposure: 1.12 },
   Dusk:   { icon: '🌆', sun: 0xff8a5c, sunI: 1.3, sunPos: [130, 18, 30],
             hemiSky: 0x5f7596, hemiGround: 0x3d4450, hemiI: 0.38,
@@ -3526,7 +3856,7 @@ function cornerButton(id, text, right, label) {
   b.textContent = text;
   b.setAttribute('aria-label', label);
   // Below the pause row: the HUD score/time block owns the top-right corner.
-  b.style.cssText = 'position:fixed;top:62px;right:' + right + 'px;width:44px;height:44px;' +
+  b.style.cssText = 'position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:calc(' + right + 'px + env(safe-area-inset-right,0px));width:44px;height:44px;' +
     'border-radius:22px;font-size:20px;z-index:7;';
   document.body.appendChild(b);
   return b;
@@ -3537,7 +3867,7 @@ const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
 saveBtn.setAttribute('aria-label', 'Save shot');
-saveBtn.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);' +
+saveBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);' +
   'height:44px;padding:0 18px;font-size:15px;z-index:9;';
 document.body.appendChild(saveBtn);
 
@@ -3602,6 +3932,19 @@ applyTimeOfDay('Noon', true);
 
 // ------------------------------------------------------------- the run -----
 
+// Headless probes: live state/manual/challenge handles (getters stay live
+// across manual=null swaps). chalAdd/chalSet can force a completion.
+Object.assign(window.__rsw, { state, trick, trafficCars });
+Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
+Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
+window.__rsw.chalRun = () => chalRun;
+window.__rsw.chalBest = () => chalBest;
+window.__rsw.chalDone = () => [...chalDone];
+window.__rsw.chalAdd = chalAdd;
+window.__rsw.chalSet = chalSet;
+window.__rsw.resetChallenges = resetChallenges;
+window.__rsw.setManualPitch = d => { if (manual) manual.pitch = +d; };
+
 function formatTime(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   const m = Math.floor(s / 60);
@@ -3633,6 +3976,7 @@ function award(points, label) {
 }
 
 function bail() {
+  manual = null;
   state.combo = 0;
   state.comboTimer = 0;
   state.score = Math.max(0, state.score - 25);
@@ -3647,7 +3991,8 @@ function bail() {
   sound('bail');
   // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
   // 1.2 s, then resumes its normal selection. playClip guards a missing clip.
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
+  if (rig) { rig.emoteT = 0; rig.pendingVictory = false; } // bail cancels emotes
   if (player.type === 'skate' && rig && rig.actions && rig.actions.Bail) {
     playClip(rig, 'Bail');
     rig.bailT = 1.2;
@@ -3660,6 +4005,10 @@ function landTrick() {
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
   const flip = Math.abs(trick.flip); // rad of board roll this air
   const shove = Math.abs(trick.shove); // rad of board yaw this air
+  const popBonus = trick.popBonus || 1; // x2 when the ollie popped out of a manual/wheelie
+  const popKind = trick.popKind || '';
+  trick.popBonus = 0;
+  trick.popKind = '';
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
@@ -3681,9 +4030,11 @@ function landTrick() {
     return;
   }
   if (air < 0.16) return;
-  const spins = Math.round(spin / 180) * 180;
-  let name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
-           : spins >= 180 ? '180 ollie' : 'Ollie';
+  const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
+  // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
+  // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
+  let name = spin >= 660 ? '720 ollie' : spin >= 330 ? '360 ollie'
+           : spin >= 165 ? '180 ollie' : 'Ollie';
   let pts = 30 + air * 70 + spins * 0.45;
   if (flipTurns >= 1) {
     pts += 120 * flipTurns;
@@ -3693,19 +4044,36 @@ function landTrick() {
     pts += 80 * Math.ceil(shoveSteps / 2);
     name = 'Shove-it! ' + name;
   }
+  if (popBonus > 1) {
+    pts *= popBonus;
+    name = (popKind === 'wheelie' ? 'Wheelie pop! ' : 'Manual pop! ') + name;
+  }
   award(pts, name);
+  if (flipTurns >= 1) chalAdd('kickflip', flipTurns);
+  if (shoveSteps % 2 === 1) chalAdd('shove', 1);
   sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
 function updateHud() {
-  hudVeh.textContent = VEH[player.type].name;
-  hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
+  hudVeh.textContent = VEH[player.vehType || player.type].name;
+  hudSpeed.textContent = (player.v < -0.05 ? 'R · ' : '')
+    + Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
   hudScore.textContent = Math.round(state.score).toLocaleString();
   hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
   hudTime.classList.toggle('low', state.timed && state.time <= 10 && state.mode === 'play');
   const mult = comboMult();
   hudCombo.textContent = state.combo > 0 ? 'x' + mult : '';
   hudCombo.style.opacity = state.combo > 0 ? '1' : '0';
+  // Manual/wheelie balance meter: needle at pitch/35 of half-scale, red near the bail.
+  if (manual && state.mode === 'play') {
+    manualHud.style.display = 'flex';
+    manualLabelEl.textContent = manual.kind === 'wheelie' ? 'WHEELIE' : 'MANUAL';
+    manualNeedle.style.left = (50 + clamp(manual.pitch, -35, 35) / 35 * 47) + '%';
+    manualNeedle.style.background = Math.abs(manual.pitch) > 25 ? '#ff5a3c' : '#ffbe46';
+    manualDegEl.textContent = Math.round(manual.pitch) + '°';
+  } else {
+    manualHud.style.display = 'none';
+  }
 
   // Point at the nearest rail or ledge while playing: that is where the points are.
   let near = null;
@@ -3878,7 +4246,7 @@ function rollSound(dt) {
     let eGain = 0, eFreq = 60;
     if (play && isCar) {
       const rng = { car: [60, 220], pickup: [50, 185], suv: [55, 205] }[type];
-      const s01 = clamp(v / VEH[type].maxV, 0, 1);
+      const s01 = clamp(v / VEH[player.vehType || type].maxV, 0, 1);
       eFreq = rng[0] + (rng[1] - rng[0]) * s01 + (input.gas ? 22 : 0);
       eGain = 0.05 + 0.1 * s01 + (input.gas ? 0.03 : 0);
     }
@@ -3980,6 +4348,10 @@ function startRun(timed, survivalMode) {
   state.hunger = 80;
   state.thirst = 80;
   grind = null;
+  manual = null;
+  for (const k of Object.keys(rigs)) { rigs[k].emoteT = 0; rigs[k].pendingVictory = false; }
+  chalSyncScore(); // bank this score as the First Blood best before resetting
+  resetChallenges();
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
@@ -3988,15 +4360,17 @@ function startRun(timed, survivalMode) {
   trick.flip = 0;
   trick.shove = 0;
   trick.shoveTarget = 0;
+  trick.popBonus = 0;
+  trick.popKind = '';
   player.lift = 0;
   player.v = 0;
+  leaveCompare(); // restore-then-respawn: placePlayer below wins on a restart
   placePlayer();
-  leaveCompare();
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
-  setVeh('skate');
+  setVeh(isSurvival ? 'skate' : (player.vehType || 'skate'));
   if (isSurvival) startSurvivalMode(); else stopSurvivalMode();
   updateHud();
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
@@ -4004,8 +4378,8 @@ function startRun(timed, survivalMode) {
     hint.textContent = isSurvival
       ? 'Ride with arrows or WASD · E to search · P to pause'
       : state.timed
-        ? 'Space to ollie, ride the storefront ledges to grind, P to pause'
-        : 'Free skate: no clock. P pauses.';
+        ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave, C photo spots'
+        : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
@@ -4048,6 +4422,7 @@ function stopSurvivalMode() {
     survival.hud.hide();
     survival.loot.group.visible = false;
   }
+  if (useBtn) useBtn.style.display = 'none';
   applyTimeOfDay('Noon', true);
 }
 
@@ -4055,6 +4430,8 @@ function pauseGame() {
   if (state.mode !== 'play') return;
   rememberBest();
   state.pauseStartedAt = performance.now();
+  chalSyncScore();
+  refreshChallengesMenu();
   state.mode = 'paused';
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -4075,10 +4452,31 @@ function resumeGame() {
   pauseBtn.hidden = false;
 }
 
+function quitToTitle() {
+  rememberBest();
+  grind = null;
+  manual = null;
+  leaveCompare();
+  if (state.survival) {
+    stopSurvivalMode();
+    state.survival = false;
+    document.body.classList.remove('survival-mode');
+  }
+  state.mode = 'title';
+  player.v = 0;
+  pauseScreen.classList.remove('open');
+  overScreen.classList.remove('open');
+  titleScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+}
+
 function finishRun() {
   if (state.mode === 'over') return;
   state.mode = 'over';
   grind = null;
+  manual = null;
+  chalSyncScore();
   player.v = 0;
   player.lift = 0;
   if (state.survival) { finishSurvival(); return; }
@@ -4136,7 +4534,7 @@ function setOverLabels(survivalOn) {
   if (again) again.textContent = survivalOn ? 'Run day 1 again' : 'Skate again';
 }
 
-function update(dt) {
+function update(dt, clockDt) {
   if (state.mode !== 'play') {
     player.v = 0;
     return;
@@ -4153,7 +4551,10 @@ function update(dt) {
     if (state.survival) {
       state.time = Math.max(0, SURVIVAL_SECONDS - (performance.now() - state.runStartedAt) / 1000);
     } else {
-      state.time -= dt;
+      // Real elapsed, not the clamped sim dt: below 20 fps the 0.05 cap ran the
+      // 2:00 clock in slow motion. frame() caps the credit at 0.5 s/frame
+      // against tab-switch jumps; this branch only runs in play (above).
+      state.time -= clockDt === undefined ? dt : clockDt;
     }
     if (state.time <= 0) {
       state.time = 0;
@@ -4169,7 +4570,7 @@ function update(dt) {
     if (state.health <= 0) { finishRun(); return; }
   }
 
-  const V = VEH[player.type];
+  const V = VEH[player.vehType || player.type];
   if (input.gas || input.brake || input.left || input.right) leaveCompare();
 
   // The ground is the real DEM, so the hills push and pull: sample the grade
@@ -4179,27 +4580,49 @@ function update(dt) {
   const behind = groundHeight(player.x - fx0 * 2.0, player.y - fy0 * 2.0);
   const grade = (ahead - behind) / 4.0;
 
+  // Manual key held rolling-and-grounded: skate Down would brake the manual
+  // to a stop, so the brake is suppressed while it engages (coast instead).
+  const manualWanted = trick.air <= 0.0001 && !grind && player.v > 2 &&
+    ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.gas));
+  // Reverse shares the brake (car/bike categories only; the skateboard's
+  // brake stays brake/manual): holding brake near standstill latches reverse
+  // with hysteresis (engage below 0.4 m/s, drop out above 0.8) and ramps
+  // toward maxRev — at speed the same pedal only decelerates. dt-driven, so
+  // pause freezes it like the run clock. Skate/longboard never reverse.
+  const canRev = player.type !== 'skate';
+  const maxRev = player.type === 'bike' ? 1.5 : 3.5;
+  if (revEngaged && (!input.brake || !canRev || player.v > 0.8)) revEngaged = false;
+  if (!revEngaged && input.brake && canRev && player.v < 0.4) revEngaged = true;
   if (input.gas) player.v += V.accel * dt;
-  if (input.brake) player.v -= V.brake * dt;
-  player.v -= V.drag * player.v * dt;
+  if (input.brake && !(manualWanted && player.type === 'skate')) {
+    if (revEngaged) player.v = Math.max(player.v - (player.type === 'bike' ? 2.6 : 3.4) * dt, -maxRev);
+    else player.v -= V.brake * dt;
+  }
+  player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
-  player.v = clamp(player.v, 0, V.maxV * 1.25);
+  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * 1.25);
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
   // A skateboard and a bike turn with the rider; a car turns less at speed.
   // Carving scrubs a little speed off the tyres.
   const isCar = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
-  const turnRate = V.turn * Math.min(1, player.v / 3.2)
-    * (isCar ? 1.15 - 0.45 * Math.min(1, player.v / V.maxV) : 1);
+  // Signed v: in reverse the heading change flips sign (rear swings the way
+  // a backing car's does) — magnitude keys off |v|, no invented heading flip.
+  const turnRate = V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
+    * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
+    * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
   if (steer !== 0 && grounded && player.v > 1.0) {
     player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
   }
   if (!grounded) {
+    chalAdd('airT', dt);
     // No wheels on the ground: the whole rider spins, and the spin is scored.
-    player.h += steer * 2.2 * dt;
-    trick.spin += steer * 2.2 * dt;
+    // 2.9 rad/s: a full-charge flat ollie (~1.27 s air) reaches ~211 deg, so a
+    // flat 180 is truly landable (at the old 2.2 it capped at ~160 deg).
+    player.h += steer * 2.9 * dt;
+    trick.spin += steer * 2.9 * dt;
     if (player.type === 'skate') {
       // Kickflip: steering in air rolls the board about its long (travel)
       // axis at 540 deg/s, so a charged ollie can complete a full flip.
@@ -4213,6 +4636,43 @@ function update(dt) {
     }
   }
   brakeWas = input.brake;
+
+  // Manual / wheelie balance. Skate: hold Down (brake suppressed above).
+  // Bike: hold Up. Pitch (deg) drifts under speed/time-scaled sine noise;
+  // tap Left/Right to correct (heading only turns at 0.35x while in one).
+  // Release the key, grind, slow under 2 m/s or leave the ground = clean
+  // exit; |pitch| past 35 deg bails. Everything here is dt-driven, so
+  // pause (update early-return) freezes it exactly like the run clock.
+  if (manual) {
+    const heldKey = manual.kind === 'wheelie' ? input.gas : input.brake;
+    const typeOk = manual.kind === 'wheelie' ? player.type === 'bike' : player.type === 'skate';
+    if (!heldKey || !typeOk || !grounded || grind || player.v <= 2) manual = null;
+  }
+  if (!manual && manualWanted) {
+    manual = { kind: player.type === 'bike' ? 'wheelie' : 'tail', pitch: 0, vel: 0, t: 0 };
+    toast(manual.kind === 'wheelie' ? 'Wheelie!' : 'Tail manual!', 1.1);
+    sound('grind');
+  }
+  if (manual) {
+    manual.t += dt;
+    const stiff = 0.55 + manual.t * 0.11 + player.v * 0.015;
+    manual.vel += (Math.sin(manual.t * 2.3) * 13 + Math.sin(manual.t * 5.1 + 1.7) * 9
+                   + Math.sin(manual.t * 11.3) * 4) * stiff * dt;
+    manual.vel += steer * 95 * dt;
+    manual.vel += manual.pitch * (0.45 + manual.t * 0.04) * dt; // inverted pendulum: drift feeds itself, taps must counter it
+    manual.vel *= Math.exp(-dt * 0.45);
+    manual.vel = clamp(manual.vel, -70, 70);
+    manual.pitch += manual.vel * dt;
+    if (Math.abs(manual.pitch) > 35) {
+      manual = null;
+      bail();
+    } else {
+      scoreTick(25 * dt); // 25 pts/s before the combo multiplier
+      state.comboTimer = Math.max(state.comboTimer, 1.2);
+      if (manual.t > 1.2 && manual.t % 1.2 < dt) state.combo += 1;
+      chalAdd('manualT', dt);
+    }
+  }
 
   // Ollie: hold to charge, release to pop. A quick tap still clears the pavement.
   const held = input.ollie;
@@ -4231,6 +4691,11 @@ function update(dt) {
     trick.shove = 0;
     trick.shoveTarget = 0;
     if (state.survival) state.stamina = Math.max(0, state.stamina - 4);
+    if (manual) { // popping out of a manual/wheelie doubles the landing
+      trick.popBonus = 2;
+      trick.popKind = manual.kind;
+      manual = null;
+    }
     sound('ollie');
   }
   if (!held && grounded) trick.charge = 0;
@@ -4300,6 +4765,7 @@ function update(dt) {
       const alongV = player.v * (fx * spot.dx + fy * spot.dy);
       if (Math.abs(alongV) < 1.4) continue;
       grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
       toast('Grind!', 1.1);
       sound('grind');
@@ -4323,6 +4789,7 @@ function update(dt) {
       player.y = spot.y + spot.dy * grind.along;
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
       player.lift = spot.lift;
+      chalAdd('grind', Math.abs(player.v) * dt);
       scoreTick(16 * dt);
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
@@ -4339,6 +4806,10 @@ function update(dt) {
     survival.night.update(dt, player.x, player.y);
   }
 
+  // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
+  if (player.type !== 'skate') chalSet('topSpeed', player.v * 2.237);
+  if (state.score >= 500 && !chalDone.has('firstBlood')) chalSet('firstBlood', state.score);
+
   // The apocalypse emptied US-72: no ambient traffic in survival, so a car
   // cannot pin the skater and bail them every few seconds.
   if (state.survival) {
@@ -4350,7 +4821,7 @@ function update(dt) {
 
   player.z = groundHeight(player.x, player.y);
 
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
   rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
   const speed01 = Math.min(1, player.v / Math.max(1, V.maxV));
@@ -4360,7 +4831,13 @@ function update(dt) {
   if (rig.deck) {
     // Skateboard: roll into the carve, nose up on the pop, rider crouches to load.
     const roll = -steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
-    rig.deck.rotation.z = lerp(rig.deck.rotation.z, roll, 1 - Math.exp(-dt * 9));
+    // Manual: pitch about the lateral axle (rotation.z, as the wheels spin)
+    // nose-up 25 deg + balance deviation, lifted so the tail truck stays down.
+    // The rider is a deck child, so it leans back with the board.
+    const manPitch = manual ? (25 + manual.pitch) * Math.PI / 180 : 0;
+    rig.deck.rotation.z = lerp(rig.deck.rotation.z, manual ? manPitch : roll, 1 - Math.exp(-dt * 9));
+    rig.deck.position.y = manual ? Math.max(0, 0.25 * Math.sin(manPitch))
+      : lerp(rig.deck.position.y, 0, 1 - Math.exp(-dt * 8));
     const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
     rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
     // Board tricks on the board subgroup only (rig frame: X travel/long
@@ -4376,6 +4853,7 @@ function update(dt) {
       rig.rider.scale.y = lerp(rig.rider.scale.y, crouch, 1 - Math.exp(-dt * 12));
       const riderLean = (input.gas ? 0.10 : 0.03) + (trick.air > 0.02 ? 0.14 : 0);
       rig.rider.rotation.x = lerp(rig.rider.rotation.x, riderLean, 1 - Math.exp(-dt * 8));
+      rig.rider.rotation.z = lerp(rig.rider.rotation.z, manual ? 0.18 : 0, 1 - Math.exp(-dt * 8));
     }
   } else if (rig.cranks) {
     // Bicycle: cranks turn with the drivetrain, the rider leans and turns the bars.
@@ -4386,7 +4864,14 @@ function update(dt) {
       rig.rider.rotation.y = lerp(rig.rider.rotation.y, steer * 0.12, 1 - Math.exp(-dt * 7));
       rig.rider.rotation.x = lerp(rig.rider.rotation.x, input.gas ? 0.10 : 0.04,
                                  1 - Math.exp(-dt * 6));
+      rig.rider.rotation.z = lerp(rig.rider.rotation.z, manual ? 0.15 : 0, 1 - Math.exp(-dt * 8));
     }
+    // Wheelie: pitch the whole bike about the rear axle side (rotation.z),
+    // front up 20 deg + balance deviation, lifted so the rear wheel stays down.
+    const whPitch = manual ? (20 + manual.pitch) * Math.PI / 180 : 0;
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, whPitch, 1 - Math.exp(-dt * 8));
+    rig.lean.position.y = manual ? Math.max(0, 0.52 * Math.sin(whPitch))
+      : lerp(rig.lean.position.y, 0, 1 - Math.exp(-dt * 8));
   } else {
     // Cars: steer the front wheels, roll the body, pitch the nose on the
     // throttle and the brakes, and light the brake lenses only when braking.
@@ -4428,7 +4913,7 @@ function updateCamera(dt) {
     sun.target.updateMatrixWorld();
     return;
   }
-  const V = VEH[player.type];
+  const V = VEH[player.vehType || player.type];
   const dist = V.cam * camLook.zoom;
   const h = player.h + camLook.yaw;
   const fx = Math.sin(h), fz = -Math.cos(h);
@@ -4574,11 +5059,15 @@ function initSurvival() {
 
 let last = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - (last || t)) / 1000);
-  if (dt > 0) fpsEma = fpsEma ? fpsEma * 0.95 + (1 / dt) * 0.05 : 1 / dt;
+  const rawDt = (t - (last || t)) / 1000;
+  const dt = Math.min(0.05, rawDt);
+  const clockDt = Math.min(rawDt, 0.5); // run-clock credit: real elapsed, capped
+  // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
+  // the display at exactly 20 fps on anything slower (QA audit).
+  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsEma = fpsEma ? fpsEma * 0.95 + (1 / m) * 0.05 : 1 / m; }
   last = t;
   try {
-    update(dt);
+    update(dt, clockDt);
     tickPlayerAnimations(dt);
     updateCamera(dt);
     updateHud();
@@ -4617,16 +5106,19 @@ fetch('web/ground.json')
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(data => {
+  // Wait briefly for the blender rects so buildWorld can seed the downtown
+  // anchor from the merged footprint set (see buildWorld); null = OSM only.
+  .then(data => Promise.all([data, Promise.race([blenderRectsP,
+    new Promise(res => setTimeout(() => res(null), 4000))])]))
+  .then(([data, rectsData]) => {
+    const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
-    buildWorld(data);
+    buildWorld(data, rects);
     initSurvival();
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
-      && o !== survival.entrance.group);
+      && (!survival || o !== survival.entrance.group));
     window.__rsw.townMeshes = townMeshes;
-    blenderRectsP.then(data => {
-      if (data && data.rects) mergeBlenderCollision(data.rects);
-    });
+    if (rects) mergeBlenderCollision(rects);
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
     if (survival) {

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rogersville Skate World — Storyboard</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#171c24; --panel2:#1d242f; --line:#2b3442;
+    --ink:#e8edf4; --mut:#9fb0c3; --acc:#ffb52e;
+    --done:#3ecf6e; --prog:#ffb52e; --queue:#5ea8ff; --park:#b48cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px}
+  a{color:#7cc4ff}
+  header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline;
+    border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+  h1{font-size:26px;margin:0;letter-spacing:.3px}
+  h1 .sub{color:var(--acc)}
+  .meta{color:var(--mut);font-size:13px}
+  h2{font-size:18px;margin:28px 0 6px;color:var(--acc);letter-spacing:.4px}
+  .hint{color:var(--mut);font-size:13px;margin:0 0 12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);border-radius:999px;padding:7px 14px;font-size:13px;min-height:36px}
+  .chip.on{background:var(--acc);color:#171106;border-color:var(--acc);font-weight:700}
+  /* story frames */
+  .frames{display:flex;flex-wrap:wrap;align-items:stretch;gap:0}
+  .frame{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:14px 14px 12px;width:238px;min-height:150px;display:flex;flex-direction:column}
+  .frame .no{font-size:12px;color:var(--mut);letter-spacing:1.5px}
+  .frame h3{margin:2px 0 6px;font-size:16px}
+  .frame p{margin:0;color:var(--mut);font-size:13px;flex:1}
+  .arrow{display:flex;align-items:center;padding:0 6px;color:var(--acc);
+    font-size:22px;font-weight:700}
+  .pill{align-self:flex-start;margin-top:10px;font-size:11px;font-weight:700;
+    letter-spacing:.6px;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+  .s-done{background:rgba(62,207,110,.16);color:var(--done);border:1px solid var(--done)}
+  .s-prog{background:rgba(255,181,46,.16);color:var(--prog);border:1px solid var(--prog)}
+  .s-queue{background:rgba(94,168,255,.14);color:var(--queue);border:1px solid var(--queue)}
+  .s-park{background:rgba(180,140,255,.14);color:var(--park);border:1px solid var(--park)}
+  .frame.dim{opacity:.18}
+  .frame details{margin-top:6px;font-size:12px;color:var(--mut)}
+  .frame summary{cursor:pointer;color:#7cc4ff}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;
+    padding:0 5px;font-size:12px;color:#ffd98a}
+  /* systems map */
+  .map{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .node{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 13px;min-width:150px}
+  .node b{display:block;font-size:14px}
+  .node span{color:var(--mut);font-size:12px}
+  .node.hot{border-color:var(--acc)}
+  .arr{color:var(--acc);font-weight:700;font-size:18px}
+  .branch{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    padding-left:26px;border-left:2px dashed var(--line);margin:2px 0 2px 10px}
+  /* agent board */
+  .lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px}
+  .lane{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .lane h3{margin:0 0 2px;font-size:16px}
+  .lane .role{color:var(--mut);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+  .lane ul{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13px}
+  .lane li{margin:3px 0}
+  .lane .next{margin-top:10px;font-size:13px;color:var(--ink)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--prog);
+    margin-right:7px;box-shadow:0 0 8px var(--prog)}
+  .bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:4px 0}
+  .bar .track{flex:1;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--acc)}
+  .bar .val{width:34px;text-align:right;color:var(--ink);font-weight:700}
+  /* tables */
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--panel2)}
+  td{color:var(--mut)} td:first-child{color:var(--ink);font-weight:600}
+  .check{font-weight:700}
+  .c-done{color:var(--done)} .c-prog{color:var(--prog)} .c-queue{color:var(--queue)} .c-park{color:var(--park)}
+  footer{margin-top:30px;color:var(--mut);font-size:12.5px;border-top:1px solid var(--line);padding-top:12px}
+  @media (max-width:640px){ body{padding:14px} .frame{width:100%} .arrow{transform:rotate(90deg);padding:4px 0} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rogersville Skate World <span class="sub">— Storyboard</span></h1>
+  <span class="meta">Updated 2026-12-14 11:25 CT · HEAD <code>0b21db2</code> ·
+    <a href="./">Play the game</a> · cap: <b>3 agents max</b> · boss integrates &amp; ships</span>
+</header>
+
+<h2>1 · The story — a player's run, frame by frame</h2>
+<p class="hint">Left to right is the order a player lives it. Filter by status:</p>
+<div class="chips" id="chips">
+  <button class="chip on" data-f="all">All frames</button>
+  <button class="chip" data-f="done">Done</button>
+  <button class="chip" data-f="prog">In progress</button>
+  <button class="chip" data-f="queue">Queued</button>
+  <button class="chip" data-f="park">Parked</button>
+</div>
+<div class="frames" id="frames">
+
+  <div class="frame" data-s="done"><div class="no">FRAME 01</div><h3>Title</h3>
+    <p>Real town intro: Play 2:00, Free skate, Photo spots, Credits, saved best score.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 02</div><h3>Spawn downtown</h3>
+    <p>Drop in near the storefronts. Checking the spawn truly reads “downtown” is queued.</p>
+    <span class="pill s-done">Done</span>
+    <details><summary>queued polish</summary>Spawn-point check (reviewer: ~500 m south of Town Hall).</details></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 03</div><h3>Ride anything</h3>
+    <p>Skateboard, bike, sedan, pickup, SUV + police/taxi/farm/trail + longboard, e-bike, ATV. Reverse shares the brake.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="prog"><div class="no">FRAME 04</div><h3>Tricks &amp; score</h3>
+    <p>Ollie, kickflip, shove-it, spins, grinds, manuals/wheelies with balance meter. A flat 180 is truly landable now (224°) with labels true to measured yaw.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 05</div><h3>Challenges</h3>
+    <p>8 session challenges (kickflip ×3, grind 50 m, manual 5 s, traffic dodge…) with bonuses and saved bests. Living traffic + pedestrians around you.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 06</div><h3>Pause &amp; customize</h3>
+    <p>Riders A–E (Slate → Summer), all vehicles, emotes (Wave/Victory/Point), mute, restart, quit-to-title.</p>
+    <span class="pill s-done">Done</span>
+    <details><summary>parked</summary>More animation polish — owner parked it until after beta.</details></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="prog"><div class="no">FRAME 07</div><h3>Photo spots</h3>
+    <p>10 real stations that park the camera for your photo run. All 10 re-validated and fixed; compare restores your position on exit and the <code>C</code> key works.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 08</div><h3>Photo mode &amp; time</h3>
+    <p>Free camera (F), save PNG, time-of-day cycle (T) — dawn to night over the real streets.</p>
+    <span class="pill s-done">Done</span>
+    <details><summary>queued</summary>Golden-hour brightness balance.</details></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="done"><div class="no">FRAME 09</div><h3>Results</h3>
+    <p>Score, best saved locally, spots hit, skate again / free skate / quit to title. Free skate has no clock.</p>
+    <span class="pill s-done">Done</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="park"><div class="no">FRAME 10</div><h3>Walk inside buildings</h3>
+    <p>Church + shop interiors are built in the world geometry. Doorway collision/entry is parked by owner until after beta.</p>
+    <span class="pill s-park">Parked</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="park"><div class="no">FRAME 11 · FUTURE</div><h3>Survival base building</h3>
+    <p>Post-apocalyptic version: claim a site, place campfire/bedroll/stash/fences/workbench on a grid with harvested wood/cloth/metal. The standalone module is built and tested; wiring it into the game shell comes after beta.</p>
+    <span class="pill s-park">Module done · integration queued</span>
+    <details><summary>how it works</summary><code>web/base.js</code> — ghost placement (green/red + reason), merged meshes ≤5 draw calls, saves to <code>rsw.base.v1</code>. Test harness: <code>web/base_test.html</code>. API: <code>docs/BASE_MODULE_API.md</code>.</details></div>
+
+</div>
+
+<h2>2 · How everything connects — the systems map</h2>
+<p class="hint">Gold-outlined boxes are the ones agents are changing right now. Data flows left → right into the shipped game.</p>
+
+<div class="map">
+  <div class="node"><b>Real-world data</b><span>OSM · USGS lidar · Census</span></div><div class="arr">→</div>
+  <div class="node hot"><b>build_world_data.py</b><span>roads · buildings · businesses · spots</span></div><div class="arr">→</div>
+  <div class="node hot"><b>blender_scene.py</b><span>world factory: houses, church, trees, roads</span></div><div class="arr">→</div>
+  <div class="node"><b>chunk → prune → merge → pack</b><span>3×3 tiles · 750 m merged cells · meshopt</span></div><div class="arr">→</div>
+  <div class="node"><b>Shipped world GLB</b><span>~29 MB, streamed by tile</span></div><div class="arr">→</div>
+  <div class="node"><b>web/game.js</b><span>the playable game in the browser</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Sign generator</b><span>parody shop signs → textures</span></div><div class="arr">→</div>
+  <div class="node"><b>Signs placed in world</b><span>readable at the sidewalk line</span></div><div class="arr">→</div>
+  <div class="node"><b>Downtown frame 02/06</b></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Ground bake</b><span>terrain+roads height grid</span></div><div class="arr">→</div>
+  <div class="node"><b>No sinking through roads</b><span>game ground follows the bake</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Collision extractor</b><span>footprints from the GLB</span></div><div class="arr">→</div>
+  <div class="node"><b>Can't drive through buildings</b><span>push-out in game.js</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Vehicle &amp; rider builders</b><span>build_vehicles / build_player_variants</span></div><div class="arr">→</div>
+  <div class="node"><b>12 rides · 5 riders · 12 clips</b><span>swappable in pause (frame 06)</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node hot"><b>Dressing data</b><span>driveways/fences from data (new)</span></div><div class="arr">→</div>
+  <div class="node"><b>Baseline set-dressing pass</b><span>after MODELS, before beta</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Survival shell (future)</b><span>game.js integration post-beta</span></div><div class="arr">→</div>
+  <div class="node"><b>Base module web/base.js</b><span>standalone DONE: sites/pieces JSON, ghost placement, save/load</span></div><div class="arr">→</div>
+  <div class="node"><b>Frame 11</b><span>build your base in the real town</span></div>
+</div>
+
+<h2>3 · Agent board — who is working on what right now</h2>
+<p class="hint">Three worker lanes + boss. When a lane's job is perfected it rotates to the next item — it never idles while work remains.</p>
+<div class="lanes">
+
+  <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 8</div>
+    <h3>Generic building kit (new plan)</h3>
+    <ul>
+      <li>CC0 archetypes by category — church, houses, stores, barn, oaks — placed by footprint, procedural fallback</li>
+      <li>Prove per category vs current buildings; adopt only winners</li>
+      <li>Files: <code>blender_scene.py</code> only · proves by render, boss scores</li>
+    </ul>
+    <div class="bar">Roof <span class="track"><span class="fill" style="width:80%"></span></span><span class="val">8</span></div>
+    <div class="bar">Church <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
+    <div class="bar">Driveway <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
+    <div class="bar">Crepe <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
+    <div class="bar">Frontage <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
+    <div class="next">Slice 13: Tier2 masses pulled to the line (code PASS). Rebuild #2 publishes once it lands + rects verify.</div>
+  </div>
+
+  <div class="lane"><div class="role"><span class="dot"></span>Collision fix · publish gate</div>
+    <h3>Frontage rects at the pulled face</h3>
+    <ul>
+      <li>Extractor unions each pulled building's fragments into one hull at the sidewalk line</li>
+      <li>Verifier replicates the builder's exact pull math — all 5 must PASS before the rebuild publishes</li>
+      <li>Files: <code>tools/extract_blender_buildings.py</code>, <code>tools/verify_rebuild.py</code></li>
+    </ul>
+    <div class="next">Gate: point-cover clean, no stale blockers at old positions, then boss publishes rebuild #1.</div>
+  </div>
+
+  <div class="lane"><div class="role"><span class="dot"></span>Traffic avoidance</div>
+    <h3>Cars brake for the player</h3>
+    <ul>
+      <li>Forward-corridor braking profile: vehicles stop 1.2 m behind you, cars slow earlier for riders (2.0 m)</li>
+      <li>No brake-checks from behind; near-miss challenge credit regression-checked</li>
+      <li>Files: <code>web/game.js</code> only</li>
+    </ul>
+    <div class="next">Dressing data is done (982 records) — blender placing pass queues after MODELS.</div>
+  </div>
+
+  <div class="lane"><div class="role">Survival module · done standalone</div>
+    <h3>Base building (web/base.js)</h3>
+    <ul>
+      <li>Placeholder site on US-72 strip (estimated, needs visual approval) + 8 pieces with wood/cloth/metal costs</li>
+      <li>Ghost placement rules: inside site, no overlap, slope ≤0.6 m, not on the player</li>
+      <li>Proven: 18/18 headless, ≤5 draw calls at 64 pieces, reload-exact saves</li>
+    </ul>
+    <div class="next">Next (post-beta): wire into the survival shell in game.js — module API is frozen in docs/BASE_MODULE_API.md.</div>
+  </div>
+
+  <div class="lane"><div class="role">Boss (me)</div>
+    <h3>Integrate, rebuild, ship</h3>
+    <ul>
+      <li>Reviews every lane's proof, commits + pushes each landing</li>
+      <li>Critic checkpoint every 30 min: scores buildings vs the real places</li>
+      <li>Owns the world rebuild/publish pipeline</li>
+    </ul>
+    <div class="next">Next ship: rebuild #1 publishes on collision PASS; rebuild #2 after kit slice 11.</div>
+  </div>
+
+</div>
+
+<h2>4 · “I want to add / change X” — where it goes</h2>
+<table>
+  <tr><th style="width:24%">You want…</th><th style="width:30%">Where it lives</th><th>How it flows (and proves itself)</th></tr>
+  <tr><td>A building to look right</td><td><code>blender_scene.py</code> builders + <code>MODEL_LOOP_BRIEF.md</code></td>
+      <td>MODELS lane edits → mini render vs the real place → boss scores to 8/10 → next world rebuild ships it.</td></tr>
+  <tr><td>A new vehicle / paint job</td><td><code>tools/build_vehicles.py</code> → <code>game.js</code> (VEH + rig map)</td>
+      <td>Build GLB (same wheel/steer node names) → boss verifies node names → pause-menu button → drive-test screenshot.</td></tr>
+  <tr><td>A new rider outfit</td><td><code>tools/build_player_variants.py</code> → <code>game.js</code> RIDER_VARIANTS</td>
+      <td>Same skeleton/clips, new clothes → menu row + digit key → swap test in browser.</td></tr>
+  <tr><td>Gameplay / scoring change</td><td><code>web/game.js</code> update loop</td>
+      <td>Core-loop lane → headless drive with measured proof (speeds, yaw, clock) → boss screenshots.</td></tr>
+  <tr><td>UI / HUD / phone layout</td><td><code>index.html</code> + <code>game.js</code> HUD</td>
+      <td>Phone-first rules: 390×844, ≥44px targets, safe areas, panels fit/scroll. Proven by phone-size screenshots.</td></tr>
+  <tr><td>A photo spot moved/fixed</td><td><code>data/photo_spots.json</code> (+ <code>docs/PHOTO_LIST.md</code>)</td>
+      <td>Must validate: on its road, outside buildings, heading matches its text, xy ≡ GPS.</td></tr>
+  <tr><td>Yards/lots dressed (fences, mailboxes…)</td><td><code>data/world/dressing.json</code> → blender builders</td>
+      <td>Data lane generates from real tags only → MODELS lane places → rebuild ships.</td></tr>
+  <tr><td>Publish a new world</td><td>Boss pipeline</td>
+      <td>Blender rebuild → chunk → prune → merge (750 m) → pack → collision re-extract → ground re-bake → deploy + live check.</td></tr>
+</table>
+
+<h2>5 · Beta checklist</h2>
+<table>
+  <tr><th style="width:62%">Beta bar: hand it to someone, it feels finished on their phone</th><th>State</th></tr>
+  <tr><td>Start → ride → pause → customize → results → quit/restart, all touchable</td><td class="check c-done">DONE</td></tr>
+  <tr><td>Phone UI: panels fit, ≥44px targets, safe areas (390×844)</td><td class="check c-done">DONE v1</td></tr>
+  <tr><td>Reverse on brake + manuals/challenges/emotes wired</td><td class="check c-done">DONE</td></tr>
+  <tr><td>Clock &amp; FPS honest on slow devices</td><td class="check c-done">DONE</td></tr>
+  <tr><td>Downtown looks the part (frontage at the line, readable signs)</td><td class="check c-prog">MODELS SLICE 6</td></tr>
+  <tr><td>Smooth on phones (merged chunks: −92% draw calls at spawn)</td><td class="check c-prog">READY — ships at rebuild</td></tr>
+  <tr><td>Yards dressed baseline (driveways/fences/mailboxes)</td><td class="check c-prog">DATA IN PROGRESS</td></tr>
+  <tr><td>Walk-inside buildings</td><td class="check c-park">PARKED (owner)</td></tr>
+  <tr><td>Animation polish</td><td class="check c-park">PARKED (owner)</td></tr>
+  <tr><td>Photo challenge · business missions · unlocks · ghost replays</td><td class="check c-queue">POST-BETA</td></tr>
+  <tr><td>Survival base building — standalone module (game integration post-beta)</td><td class="check c-park">MODULE DONE</td></tr>
+</table>
+
+<footer>
+  Boss updates this board at every 30-minute critic checkpoint. Deeper docs:
+  <a href="docs/coverage/EXTERNAL_REVIEW_QUEUE.md">review queue</a> ·
+  <a href="docs/coverage/MODEL_LOOP_BRIEF.md">model loop brief</a> ·
+  <a href="docs/coverage/PERF_MERGE_PROTO.md">perf merge proof</a> ·
+  <a href="https://github.com/lifetimeballer1/rogersville-skate-world">repo</a>.
+  Reference imagery rule: Street View may inform modelling locally, never ships in the game.
+</footer>
+
+<script>
+  const chips = document.querySelectorAll('#chips .chip');
+  const frames = document.querySelectorAll('.frame');
+  chips.forEach(c => c.addEventListener('click', () => {
+    chips.forEach(x => x.classList.toggle('on', x === c));
+    const f = c.dataset.f;
+    frames.forEach(fr => fr.classList.toggle('dim', f !== 'all' && fr.dataset.s !== f));
+  }));
+</script>
+</body>
+</html>

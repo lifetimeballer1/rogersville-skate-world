@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "id": "us72-strip-placeholder",
+      "name": "US-72 strip placeholder site",
+      "conf": "estimated",
+      "note": "placeholder, needs visual approval",
+      "centre_m": [2180, -2650],
+      "origin_m": [2174, -2658],
+      "size_m": [12, 16],
+      "polygon_m": [[2174, -2658], [2186, -2658], [2186, -2642], [2174, -2642]]
+    }
+  ]
+}

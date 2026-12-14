@@ -152,6 +152,24 @@
       "url": "local system font",
       "terms": "Sign lettering. Nothing is committed but the rendered PNG. OPEN ITEM: replace with an SIL OFL font so even the source of the lettering is redistributable.",
       "fetched": "on disk"
+    },
+    {
+      "id": "kenney_city_suburban",
+      "title": "Kenney City Kit Suburban (building-type a/b/c)",
+      "kind": "model",
+      "license": "CC0 1.0",
+      "url": "https://kenney.nl/assets/city-kit-suburban",
+      "terms": "Generic suburban house archetypes (3 variants, ~1.2k tris ea) placed by footprint in the world builder; bundled LICENSE.txt in assets/archetypes/kenney_suburban/. Commercial kit scouted and rejected (tower scale). Provenance: assets/archetypes/SOURCES.md.",
+      "fetched": "2026-12-14"
+    },
+    {
+      "id": "quaternius_simple_nature_tree2",
+      "title": "Quaternius Simple Nature Pack Tree2",
+      "kind": "model",
+      "license": "CC0 1.0",
+      "url": "https://quaternius.com/packs/simplenature.html",
+      "terms": "Oak canopy archetype (518 tris) replacing the procedural oak template; licence per pack page/showcase LICENSES.md. Provenance: assets/archetypes/SOURCES.md.",
+      "fetched": "2026-12-14"
     }
   ]
 }

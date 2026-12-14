@@ -21,17 +21,32 @@ import argparse
 import json
 import re
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+from rogersville_world import geo  # noqa: E402
+
+# Slice-6 pulled frontage masses (mirrors blender_scene.PULL_TO_SIDEWALK_IDS,
+# blender_scene.py:1809). Their GLB geometry arrives as per-material islands
+# (walls/roof/overlay fragments), so the generic area/height filters either
+# drop pieces or emit partial rects at split lines. For these ids only, the
+# extractor unions every non-excluded component near the footprint into one
+# collision hull (see frontage_union_rects in main).
+FRONTAGE_IDS = ["642668949", "642669183", "642669181", "642669189", "642669182"]
+FRONTAGE_ZONE_PAD_M = 65.0
 # `terr`/`template` added after the first run: terrain tiles are named
 # JimmyTerr_*, LeeTerr_* etc. (evading `terrain`) and passed the size filter
 # 1,483 times; Arch_*_Template archetypes sit at the origin.
+# `dressing` (DRESSING_PASS_SPEC): set-dressing ribbons/fences are visual-only
+# and must never become collision rects; today they also fail HEIGHT_MIN, but
+# a future taller dressing element would leak without the name exclusion.
 EXCLUDE_RE = re.compile(
     r"tree|bush|oak|cypress|pine|birch|common|dead_|shrub|water|terrain|terr|template|road|"
-    r"bridge|guard|sign|pole|fence|skirt|trunk|canopy|leaf|grass|flower",
+    r"bridge|guard|sign|pole|fence|skirt|trunk|canopy|leaf|grass|flower|dressing",
     re.IGNORECASE,
 )
 AREA_MIN, AREA_MAX = 12.0, 3000.0    # m2, XZ hull area
@@ -199,8 +214,13 @@ def components(reader, gltf, mesh_idx, world_m):
                 yield pos[verts]
 
 
-def classify(gltf, reader, worlds):
+def classify(gltf, reader, worlds, zone_boxes=None):
+    """zone_boxes: [(fid, (gx0, gz0, gx1, gz1))] in gltf XZ coords. Every
+    non-name-excluded component whose hull bbox centre lands in a zone is
+    also returned in zone_components[fid] (including area/height rejects),
+    for the frontage union step in main."""
     included, excluded_by_name, rejected_size, examined = [], 0, 0, 0
+    zone_components: dict[str, list] = {fid: [] for fid, _ in (zone_boxes or [])}
     for i, node in enumerate(gltf.get("nodes", [])):
         if "mesh" not in node:
             continue
@@ -216,11 +236,55 @@ def classify(gltf, reader, worlds):
                 continue
             area = polygon_area(hull)
             height = float(pts[:, 1].max() - pts[:, 1].min())
+            if zone_boxes:
+                xs = [p[0] for p in hull]; zs = [p[1] for p in hull]
+                cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+                for fid, (gx0, gz0, gx1, gz1) in zone_boxes:
+                    if gx0 <= cx <= gx1 and gz0 <= cz <= gz1:
+                        zone_components[fid].append(
+                            {"name": name, "area": area, "height": height, "hull_xz": hull})
             if AREA_MIN <= area <= AREA_MAX and HEIGHT_MIN <= height <= HEIGHT_MAX:
                 included.append({"name": name, "area": area, "height": height, "hull_xz": hull})
             else:
                 rejected_size += 1
-    return included, excluded_by_name, rejected_size, examined
+    return included, excluded_by_name, rejected_size, examined, zone_components
+
+
+def _hull_bbox(hull_xz):
+    xs = [p[0] for p in hull_xz]; zs = [p[1] for p in hull_xz]
+    return min(xs), min(zs), max(xs), max(zs)
+
+
+def _bboxes_touch(a, b, pad):
+    return a[0] - pad <= b[2] and b[0] - pad <= a[2] and a[1] - pad <= b[3] and b[1] - pad <= a[3]
+
+
+def _point_in_poly(x, y, poly):
+    inside = False
+    for i in range(len(poly)):
+        xi, yi = poly[i]; xj, yj = poly[(i + 1) % len(poly)]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+    return inside
+
+
+def frontage_footprints(buildings_path):
+    """{fid: (scene_ring, gltf_zone_bbox, gltf_footprint_bbox)} for FRONTAGE_IDS."""
+    out = {}
+    path = Path(buildings_path)
+    if not path.exists():
+        return out
+    for rec in json.loads(path.read_text()).get("records", []):
+        fid = str(rec.get("id", "")).rsplit("/", 1)[-1]
+        if fid not in FRONTAGE_IDS:
+            continue
+        ring = [geo.utm_to_scene(float(x), float(y)) for x, y in rec["geom"]]
+        xs = [p[0] for p in ring]; ys = [p[1] for p in ring]
+        zone_gltf = (min(xs) - FRONTAGE_ZONE_PAD_M, -(max(ys) + FRONTAGE_ZONE_PAD_M),
+                     max(xs) + FRONTAGE_ZONE_PAD_M, -(min(ys) - FRONTAGE_ZONE_PAD_M))
+        fp_gltf = (min(xs), -max(ys), max(xs), -min(ys))
+        out[fid] = (ring, zone_gltf, fp_gltf)
+    return out
 
 
 def to_scene_rect(hull_xz):
@@ -254,13 +318,19 @@ def main():
     ap.add_argument("--glb", default=str(ROOT / "rogersville_skate_world.glb"))
     ap.add_argument("--town", default=str(ROOT / "town.json"))
     ap.add_argument("--out", default=str(ROOT / "web" / "blender_buildings.json"))
+    ap.add_argument("--buildings", default=str(ROOT / "data/world/buildings.json"))
     args = ap.parse_args()
 
     gltf, bin_chunk = load_glb(args.glb)
     reader = AccessorReader(gltf, bin_chunk)
     worlds = world_matrices(gltf)
     mesh_nodes = sum(1 for n in gltf.get("nodes", []) if "mesh" in n)
-    included, excluded_by_name, rejected_size, examined = classify(gltf, reader, worlds)
+    footprints = frontage_footprints(args.buildings)
+    zone_boxes = [(fid, zone) for fid, (_ring, zone, _fp) in footprints.items()]
+    included, excluded_by_name, rejected_size, examined, zone_components = \
+        classify(gltf, reader, worlds, zone_boxes or None)
+    if not footprints:
+        print(f"WARNING: no frontage footprints from {args.buildings}; union step skipped")
 
     rects, seen, dupes = [], set(), 0
     for item in included:
@@ -273,6 +343,75 @@ def main():
             continue
         seen.add(key)
         rects.append(rect)
+
+    # Frontage union hulls: cluster zone components by bbox overlap, take the
+    # largest cluster intersecting the footprint, emit one hull for it and
+    # drop fragment rects whose centroid falls inside that hull.
+    for fid in FRONTAGE_IDS:
+        if fid not in footprints:
+            continue
+        _ring, _zone, fp_gltf = footprints[fid]
+        # Only components actually touching the footprint (plus 2 m) take part:
+        # bbox-overlap chaining across the whole downtown zone would swallow
+        # neighbours and pulled-face overlay pieces into one giant hull.
+        fp_pad = (fp_gltf[0] - 2.0, fp_gltf[1] - 2.0, fp_gltf[2] + 2.0, fp_gltf[3] + 2.0)
+        comps = [c for c in zone_components.get(fid, [])
+                 if _bboxes_touch(_hull_bbox(c["hull_xz"]), fp_pad, 0.0)]
+        boxes = [_hull_bbox(c["hull_xz"]) for c in comps]
+        parent = list(range(len(comps)))
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+
+        for i in range(len(comps)):
+            for j in range(i + 1, len(comps)):
+                if _bboxes_touch(boxes[i], boxes[j], 0.6):
+                    ri, rj = find(i), find(j)
+                    if ri != rj:
+                        parent[rj] = ri
+        clusters: dict[int, list] = {}
+        for i in range(len(comps)):
+            clusters.setdefault(find(i), []).append(i)
+        best = None
+        for members in clusters.values():
+            cbox = (min(boxes[i][0] for i in members), min(boxes[i][1] for i in members),
+                    max(boxes[i][2] for i in members), max(boxes[i][3] for i in members))
+            if not _bboxes_touch(cbox, fp_gltf, 0.0):
+                continue
+            area = sum(comps[i]["area"] for i in members)
+            if best is None or area > best[0]:
+                best = (area, members)
+        if best is None:
+            print(f"FRONTAGE {fid}: no component cluster intersects footprint "
+                  f"({len(comps)} zone components, {len(clusters)} clusters)")
+            continue
+        _area, members = best
+        pts = [p for i in members for p in comps[i]["hull_xz"]]
+        hull = convex_hull(pts)
+        rect = to_scene_rect(hull)
+        if not (3 <= len(rect) <= 24):
+            print(f"FRONTAGE {fid}: union hull has {len(rect)} pts, skipped")
+            continue
+        hull_scene = [tuple(p) for p in rect]
+        kept_rects, dropped = [], 0
+        for r in rects:
+            rcx = sum(p[0] for p in r) / len(r)
+            rcy = sum(p[1] for p in r) / len(r)
+            if _point_in_poly(rcx, rcy, hull_scene):
+                dropped += 1
+            else:
+                kept_rects.append(r)
+        rects = kept_rects
+        key = tuple(map(tuple, rect))
+        if key not in seen:
+            seen.add(key)
+            rects.append(rect)
+        names = sorted({comps[i]["name"] for i in members})
+        print(f"FRONTAGE {fid}: cluster of {len(members)} components {names[:4]} "
+              f"-> union rect {rect} (dropped {dropped} fragment rects)")
 
     if not (100 <= len(rects) <= 4000):
         print(f"WARNING: included rects={len(rects)} outside expected 100..4000 "

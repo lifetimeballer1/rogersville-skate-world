@@ -679,6 +679,291 @@ def build_suv_trail():
     return wheels
 
 
+# ------------------------------------------------------- longboard / ebike / atv
+# New vehicle types appended after the original five; existing builders and
+# their outputs are untouched. Same frame/material/node conventions.
+def build_longboard():
+    mats = mats_for("longboard")
+    wood = make_mat("longboard_wood", (0.560, 0.380, 0.200), 0.65)
+    wood_light = make_mat("longboard_wood_light", (0.640, 0.450, 0.250), 0.65)
+    mats["grip"] = make_mat("longboard_grip", (0.020, 0.020, 0.025), 0.95)
+    mats["teal"] = make_mat("longboard_teal", (0.050, 0.450, 0.480), 0.55)
+
+    # 1.00 x 0.24 deck, kicktail only at the rear (-Y), flat front tip.
+    outline = [(0.50, 0.078), (0.38, 0.075), (0.0, 0.075), (-0.35, 0.075),
+               (-0.43, 0.083), (-0.50, 0.108), (-0.50, 0.128), (-0.43, 0.103),
+               (-0.35, 0.093), (0.0, 0.093), (0.38, 0.093), (0.50, 0.096)]
+    # Constant half-width: varying widths make extrude_profile's side-cap fan
+    # overshoot the thin deck and poke through the grip as spikes.
+    widths = [0.120] * len(outline)
+    add_mesh("deck", extrude_profile(outline, widths), wood)
+
+    grip = extrude_profile([(-0.36, 0.0940), (0.46, 0.0940),
+                            (0.46, 0.0970), (-0.36, 0.0970)], [0.110] * 4)
+    add_mesh("grip", grip, mats["grip"])
+
+    # Underside: wood panel + teal centre stripe below it.
+    merge_mesh("underside", [
+        (extrude_profile([(-0.42, 0.0725), (0.42, 0.0725),
+                          (0.42, 0.0755), (-0.42, 0.0755)],
+                         [0.085, 0.085, 0.085, 0.085]), wood_light),
+        (box_geo((0, 0, 0.0710), (0.075, 0.720, 0.0025)), mats["teal"]),
+    ])
+
+    # Drop-through trucks: baseplate on top of the deck, hanger/axle below.
+    truck_parts = []
+    for wy in (0.32, -0.32):
+        truck_parts.append((box_geo((0, wy, 0.099), (0.110, 0.150, 0.010)), mats["metal"]))
+        truck_parts.append((cylinder_geo((0, wy, 0.045), (0, wy, 0.095), 0.010, sides=8), mats["metal"]))
+        truck_parts.append((box_geo((0, wy, 0.043), (0.190, 0.040, 0.022)), mats["metal"]))
+        truck_parts.append((cylinder_geo((-0.130, wy, 0.035), (0.130, wy, 0.035), 0.006, sides=8), mats["metal"]))
+    merge_mesh("trucks", truck_parts)
+
+    cream = make_mat("longboard_wheel", (0.920, 0.870, 0.720), 0.85)
+    wheel_mats = dict(mats)
+    wheel_mats["tyre"] = cream
+    wheel_mats["hub"] = make_mat("longboard_wheel_hub", (0.780, 0.740, 0.660), 0.70)
+    names = []
+    for tag, wy in (("F", 0.32), ("R", -0.32)):
+        for side, sx in (("L", 1), ("R", -1)):
+            nm = f"wheel_{tag}{side}"
+            add_wheel(nm, (sx * 0.112, wy, 0.035), 0.035, 0.034, wheel_mats)
+            names.append(nm)
+    return [], names
+
+
+def _fat_wheel(name, center, radius, mats, tube=0.045):
+    """Bike wheel like wheel_parts(spoked=True) but with a fat torus tyre."""
+    parts = [(torus_geo((0, 0, 0), radius - tube, tube, arc_seg=24, tube_seg=10), mats["tyre"]),
+             (torus_geo((0, 0, 0), radius - 0.065, 0.009, arc_seg=24, tube_seg=6), mats["hub"])]
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        xo = 0.016 if k % 2 else -0.016
+        hub_p = (xo, 0.032 * math.cos(a + 0.35), 0.032 * math.sin(a + 0.35))
+        rim_p = (0.0, (radius - 0.07) * math.cos(a), (radius - 0.07) * math.sin(a))
+        parts.append((cylinder_geo(hub_p, rim_p, 0.0035, sides=5), mats["hub"]))
+    parts.append((cylinder_geo((-0.045, 0, 0), (0.045, 0, 0), 0.022, sides=10), mats["hub"]))
+    wheel = merge_mesh(name, parts)
+    wheel.location = center
+    return wheel
+
+
+def build_ebike():
+    mats = mats_for("ebike")
+    mats["frame"] = make_mat("ebike_frame", (0.800, 0.320, 0.090), 0.45, 0.1)
+    mats["saddle"] = make_mat("ebike_saddle", (0.080, 0.060, 0.050), 0.8)
+    mats["battery"] = make_mat("ebike_battery", (0.075, 0.075, 0.085), 0.55, 0.2)
+
+    R = 0.33
+    hub_f = (0.0, 0.52, R)
+    hub_r = (0.0, -0.52, R)
+    bb = (0.0, -0.06, 0.27)
+    seat_cluster = (0.0, -0.27, 0.85)
+    head_top = (0.0, 0.420, 0.910)
+    head_bot = (0.0, 0.455, 0.810)
+    low_mid = (0.0, 0.080, 0.600)        # low step-through top tube
+    seat_join = (0.0, -0.170, 0.575)     # meets the seat tube well below the saddle
+
+    tubes = [
+        (bb, head_bot, 0.021),                    # down tube (battery mounts on it)
+        (low_mid, head_bot, 0.018),               # step-through top tube, front leg
+        (seat_join, low_mid, 0.018),              # step-through top tube, low run
+        (bb, seat_cluster, 0.018),                # seat tube
+        (head_top, head_bot, 0.022),              # head tube
+        ((0.012, 0.450, 0.830), (0.055, hub_f[1], hub_f[2]), 0.012),   # fork L
+        ((-0.012, 0.450, 0.830), (-0.055, hub_f[1], hub_f[2]), 0.012),  # fork R
+        ((0.0, seat_cluster[1], seat_cluster[2]), (0.055, hub_r[1], hub_r[2]), 0.009),   # seat stay L
+        ((0.0, seat_cluster[1], seat_cluster[2]), (-0.055, hub_r[1], hub_r[2]), 0.009),  # seat stay R
+        ((0.035, bb[1], bb[2]), (0.055, hub_r[1], hub_r[2]), 0.010),    # chain stay L
+        ((-0.035, bb[1], bb[2]), (-0.055, hub_r[1], hub_r[2]), 0.010),  # chain stay R
+        (head_top, (0.0, 0.415, 0.980), 0.014),   # stem
+        (seat_cluster, (0.0, -0.285, 0.925), 0.012),  # seat post
+    ]
+    merge_mesh("frame", [(cylinder_geo(p1, p2, r, sides=10), mats["frame"]) for p1, p2, r in tubes])
+
+    _fat_wheel("wheel_F", hub_f, R, mats, tube=0.045)
+    _fat_wheel("wheel_R", hub_r, R, mats, tube=0.045)
+
+    bar_parts = [
+        (cylinder_geo((-0.215, 0.415, 0.985), (0.215, 0.415, 0.985), 0.011, sides=8), mats["metal"]),
+        (cylinder_geo((-0.215, 0.415, 0.985), (-0.130, 0.415, 0.985), 0.016, sides=8), mats["dark"]),
+        (cylinder_geo((0.130, 0.415, 0.985), (0.215, 0.415, 0.985), 0.016, sides=8), mats["dark"]),
+    ]
+    for sx in (1, -1):  # brake hoods hint at bar ends (as bicycle)
+        bar_parts.append((box_geo((sx * 0.195, 0.452, 0.978), (0.034, 0.105, 0.042),
+                                  rot_deg=(-18, 0, 0)), mats["dark"]))
+    merge_mesh("handlebar", bar_parts)
+
+    add_mesh("saddle", sphere_geo((0, -0.300, 0.942), (0.070, 0.140, 0.030)), mats["saddle"])
+
+    # Bottom-bracket motor drum + cranks (crank construction follows bicycle).
+    add_mesh("motor", cylinder_geo((-0.058, bb[1], bb[2]), (0.058, bb[1], bb[2]), 0.088, sides=18),
+             mats["dark"])
+
+    # Battery box strapped along the down tube, with a metal top strip.
+    tube_dir = (Vector(head_bot) - Vector(bb)).normalized()
+    perp = Vector((0, -tube_dir.z, tube_dir.y))
+    rot_x = math.degrees(math.atan2(tube_dir.z, tube_dir.y))
+    mid = Vector(bb).lerp(Vector(head_bot), 0.46) + perp * 0.060
+    top_mid = Vector(bb).lerp(Vector(head_bot), 0.46) + perp * 0.108
+    merge_mesh("battery", [
+        (box_geo(tuple(mid), (0.078, 0.360, 0.090), rot_deg=(rot_x, 0, 0)), mats["battery"]),
+        (box_geo(tuple(top_mid), (0.082, 0.300, 0.016), rot_deg=(rot_x, 0, 0)), mats["hub"]),
+    ])
+
+    # Rear rack: platform, stays to the rear hub and up to the seat cluster.
+    rack_parts = [(box_geo((0, -0.430, 0.720), (0.340, 0.380, 0.025)), mats["metal"])]
+    for sx in (1, -1):
+        rack_parts.append((cylinder_geo((sx * 0.140, -0.280, 0.715),
+                                        (sx * 0.050, hub_r[1], hub_r[2] + 0.020), 0.009, sides=8), mats["metal"]))
+        rack_parts.append((cylinder_geo((sx * 0.140, -0.560, 0.715),
+                                        (sx * 0.050, hub_r[1], hub_r[2] + 0.020), 0.009, sides=8), mats["metal"]))
+        rack_parts.append((cylinder_geo((sx * 0.140, -0.280, 0.715),
+                                        (0.0, -0.260, 0.800), 0.008, sides=8), mats["metal"]))
+    merge_mesh("rear_rack", rack_parts)
+
+    # Pannier boxes hung either side of the rear wheel under the rack.
+    pannier_parts = []
+    for sx in (1, -1):
+        pannier_parts.append((box_geo((sx * 0.200, -0.430, 0.500), (0.130, 0.380, 0.340)), mats["dark"]))
+        pannier_parts.append((box_geo((sx * 0.200, -0.430, 0.678), (0.142, 0.400, 0.040)), mats["frame"]))
+        pannier_parts.append((box_geo((sx * 0.268, -0.430, 0.550), (0.006, 0.240, 0.050)), mats["plate"]))
+        for py in (-0.350, -0.520):
+            pannier_parts.append((box_geo((sx * 0.200, py, 0.698), (0.050, 0.050, 0.045)), mats["dark"]))
+    merge_mesh("panniers", pannier_parts)
+
+    # Headlight box on a short bracket off the fork crown.
+    merge_mesh("headlight", [
+        (cylinder_geo((0, 0.460, 0.835), (0, 0.505, 0.835), 0.012, sides=8), mats["metal"]),
+        (box_geo((0, 0.520, 0.835), (0.120, 0.070, 0.100)), mats["dark"]),
+        (box_geo((0, 0.558, 0.835), (0.100, 0.018, 0.080)), mats["headlight"]),
+    ])
+
+    # Chainring + rear cog + chain runs (right side = -X), as bicycle.
+    add_mesh("chainring",
+             cylinder_geo((-0.048, bb[1], bb[2]), (-0.062, bb[1], bb[2]), 0.095, sides=20),
+             mats["metal"])
+    add_mesh("rear_cog",
+             cylinder_geo((-0.048, hub_r[1], hub_r[2]), (-0.062, hub_r[1], hub_r[2]), 0.045, sides=14),
+             mats["metal"])
+    chain_runs = [
+        ((-0.060, bb[1] - 0.010, bb[2] + 0.080), (-0.060, hub_r[1] + 0.010, hub_r[2] + 0.028)),
+        ((-0.060, bb[1] - 0.010, bb[2] - 0.080), (-0.060, hub_r[1] + 0.010, hub_r[2] - 0.028)),
+    ]
+    chain_parts = []
+    for p1, p2 in chain_runs:
+        dy, dz = p2[1] - p1[1], p2[2] - p1[2]
+        center = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2)
+        chain_parts.append((box_geo(center, (0.014, math.hypot(dy, dz), 0.014),
+                                    rot_deg=(math.degrees(math.atan2(dz, dy)), 0, 0)), mats["dark"]))
+    merge_mesh("chain", chain_parts)
+
+    # Cranks: origins at the bottom bracket, pedal arms opposite (as bicycle).
+    crank_names = []
+    ang = math.radians(40)
+    for tag, sx, sgn in (("L", 1, 1), ("R", -1, -1)):
+        dy, dz = sgn * math.cos(ang), sgn * math.sin(ang)
+        x_arm = sx * 0.075
+        parts = [
+            (box_geo((x_arm, dy * 0.085, dz * 0.085), (0.022, 0.170, 0.032),
+                     rot_deg=(sgn * 40, 0, 0)), mats["metal"]),
+            (cylinder_geo((x_arm, dy * 0.155, dz * 0.155),
+                          (sx * 0.120, dy * 0.170, dz * 0.170), 0.008, sides=8), mats["metal"]),
+            (box_geo((sx * 0.150, dy * 0.170, dz * 0.170), (0.100, 0.075, 0.018)), mats["dark"]),
+        ]
+        crank = merge_mesh(f"crank_{tag}", parts)
+        crank.location = bb
+        crank_names.append(f"crank_{tag}")
+    return [], crank_names
+
+
+def build_atv():
+    mats = mats_for("atv", (0.320, 0.360, 0.180))
+    mats["tan"] = make_mat("atv_tan", (0.620, 0.520, 0.350), 0.60)
+    mats["crate"] = make_mat("atv_crate", (0.550, 0.380, 0.200), 0.9)
+
+    # Chunky layered body: main tub, sloped nose, rear deck, side stripes.
+    body_parts = [
+        (box_geo((0, 0, 0.520), (0.780, 1.550, 0.380)), mats["body"]),
+        (box_geo((0, 0.750, 0.620), (0.720, 0.550, 0.300), rot_deg=(-15, 0, 0)), mats["body"]),
+        (box_geo((0, -0.780, 0.600), (0.760, 0.500, 0.340)), mats["body"]),
+        (box_geo((0, 0.350, 0.750), (0.360, 0.450, 0.180)), mats["tan"]),  # tank spine
+    ]
+    for sx in (1, -1):
+        body_parts.append((box_geo((sx * 0.395, 0.150, 0.550), (0.016, 0.900, 0.120)), mats["tan"]))
+    merge_mesh("body", body_parts)
+
+    trim_parts = [
+        (box_geo((0, 0.990, 0.480), (0.600, 0.120, 0.280)), mats["dark"]),    # front bumper/grille block
+        (box_geo((0, 0.960, 0.680), (0.360, 0.050, 0.120)), mats["dark"]),    # headlight housing
+    ]
+    for sx in (1, -1):  # footwells clear of the main tub
+        trim_parts.append((box_geo((sx * 0.430, -0.020, 0.300), (0.260, 0.750, 0.070)), mats["dark"]))
+    merge_mesh("trim", trim_parts)
+
+    merge_mesh("lights", [
+        (box_geo((0, 0.990, 0.680), (0.300, 0.016, 0.090)), mats["headlight"]),
+        (box_geo((0, -1.020, 0.680), (0.300, 0.050, 0.100)), mats["taillight"]),
+    ])
+
+    # Stepped seat: low front nose, main pad, raised rear pad.
+    merge_mesh("seat", [
+        (box_geo((0, 0.120, 0.740), (0.420, 0.300, 0.120)), mats["dark"]),
+        (box_geo((0, -0.250, 0.780), (0.520, 0.750, 0.160)), mats["dark"]),
+        (box_geo((0, -0.480, 0.920), (0.500, 0.380, 0.140), rot_deg=(-8, 0, 0)), mats["dark"]),
+    ])
+
+    # Steering column, handlebar with grips and centre pad (top z ~1.11).
+    bar_parts = [
+        (cylinder_geo((0, 0.480, 0.720), (0, 0.380, 1.050), 0.030, sides=10), mats["metal"]),
+        (cylinder_geo((-0.340, 0.360, 1.080), (0.340, 0.360, 1.080), 0.022, sides=10), mats["metal"]),
+        (cylinder_geo((-0.360, 0.360, 1.080), (-0.240, 0.360, 1.080), 0.032, sides=10), mats["dark"]),
+        (cylinder_geo((0.240, 0.360, 1.080), (0.360, 0.360, 1.080), 0.032, sides=10), mats["dark"]),
+        (box_geo((0, 0.360, 1.080), (0.160, 0.080, 0.090)), mats["tan"]),
+    ]
+    merge_mesh("handlebar", bar_parts)
+
+    # Fender boxes flat over each wheel (wheel top z=0.56, fender underside 0.565).
+    fender_parts = []
+    for sx in (1, -1):
+        for wy in (0.680, -0.680):
+            fender_parts.append((box_geo((sx * 0.440, wy, 0.600), (0.270, 0.660, 0.070)), mats["body"]))
+    merge_mesh("fenders", fender_parts)
+
+    # Front + rear racks: platform plus a low perimeter rail on short posts.
+    rack_parts = [
+        (box_geo((0, 0.830, 0.870), (0.620, 0.380, 0.035)), mats["dark"]),
+        (box_geo((0, -0.840, 0.880), (0.660, 0.420, 0.035)), mats["dark"]),
+    ]
+    for sx in (1, -1):
+        rack_parts.append((box_geo((sx * 0.290, 0.830, 0.905), (0.030, 0.380, 0.030)), mats["metal"]))
+        rack_parts.append((box_geo((sx * 0.315, -0.840, 0.915), (0.030, 0.420, 0.030)), mats["metal"]))
+    rack_parts.append((box_geo((0, 1.005, 0.905), (0.610, 0.030, 0.030)), mats["metal"]))
+    rack_parts.append((box_geo((0, 0.655, 0.905), (0.610, 0.030, 0.030)), mats["metal"]))
+    rack_parts.append((box_geo((0, -1.035, 0.915), (0.660, 0.030, 0.030)), mats["metal"]))
+    rack_parts.append((box_geo((0, -0.645, 0.915), (0.660, 0.030, 0.030)), mats["metal"]))
+    for sx in (1, -1):
+        for py, pz in ((0.690, 0.820), (0.970, 0.820)):
+            rack_parts.append((box_geo((sx * 0.260, py, pz), (0.040, 0.040, 0.100)), mats["metal"]))
+        for py in (-0.680, -1.000):
+            rack_parts.append((box_geo((sx * 0.280, py, 0.830), (0.040, 0.040, 0.090)), mats["metal"]))
+    merge_mesh("racks", rack_parts)
+
+    # Crate strapped on the rear rack, with lid and dark bands.
+    merge_mesh("crate", [
+        (box_geo((0, -0.850, 1.008), (0.520, 0.340, 0.220)), mats["crate"]),
+        (box_geo((0, -0.850, 1.125), (0.550, 0.370, 0.025)), mats["tan"]),
+        (box_geo((0, -0.950, 1.008), (0.535, 0.050, 0.235)), mats["dark"]),
+        (box_geo((0, -0.750, 1.008), (0.535, 0.050, 0.235)), mats["dark"]),
+    ])
+
+    add_mesh("exhaust",
+             cylinder_geo((-0.380, -0.450, 0.420), (-0.380, -1.000, 0.480), 0.045, sides=10),
+             mats["hub"])
+
+    return add_car_wheels(mats, 0.440, (0.680, -0.680), 0.280, 0.220)
+
+
 # ---------------------------------------------------------------- rendering
 def look_at(cam, target):
     direction = Vector(target) - cam.location
@@ -746,6 +1031,9 @@ VEHICLES = [
     ("sedan_taxi", build_sedan_taxi),
     ("pickup_farm", build_pickup_farm),
     ("suv_trail", build_suv_trail),
+    ("longboard", build_longboard),
+    ("ebike", build_ebike),
+    ("atv", build_atv),
 ]
 
 

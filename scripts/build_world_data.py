@@ -21,8 +21,10 @@ an empty field is honest, a guessed number is not.
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import math
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -40,9 +42,10 @@ HIGHWAY_SKIP = {"proposed", "construction", "abandoned", "razed", "corridor", "b
 
 # --- source parsing --------------------------------------------------------
 
-def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], list[dict]]:
-    """(nodes by id, ways, relations) from an OSM XML snapshot."""
+def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], list[dict], dict[int, str]]:
+    """(nodes by id, ways, relations, node names by id) from an OSM XML snapshot."""
     nodes: dict[int, tuple[float, float]] = {}
+    node_names: dict[int, str] = {}
     ways: list[dict] = []
     relations: list[dict] = []
     for _, elem in ET.iterparse(path, events=("end",)):
@@ -53,6 +56,9 @@ def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], l
                 nodes[nid] = (float(elem.get("lat")), float(elem.get("lon")))
             except (TypeError, ValueError):
                 pass
+            for t in elem.findall("tag"):
+                if t.get("k") == "name" and t.get("v"):
+                    node_names[nid] = t.get("v")
             elem.clear()
         elif tag == "way":
             ways.append({
@@ -69,9 +75,9 @@ def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], l
                             for m in elem.findall("member")],
             })
             elem.clear()
-    # Named business positions from nodes are resolved by the authored list in
-    # data/world/businesses.json (lat/lon there), so nodes need no side channel.
-    return nodes, ways, relations
+    # Node names ride along so enrich_businesses can resolve authored
+    # businesses that exist in OSM only as tagged nodes (no footprint way).
+    return nodes, ways, relations, node_names
 
 
 def way_latlon(way: dict, nodes: dict[int, tuple[float, float]]) -> list[tuple[float, float]]:
@@ -223,17 +229,332 @@ def build_limits(census_path: Path) -> dict:
     }
 
 
-def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[dict]]) -> list[str]:
-    """Validate the authored business list; report unresolved identities."""
+# --- set dressing (scene-frame primitives for the Blender lane) ------------
+
+def _pt_seg(p, a, b):
+    ax, ay = a; bx, by = b; px, py = p
+    dx, dy = bx - ax, by - ay
+    l2 = dx * dx + dy * dy
+    t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+    q = (ax + dx * t, ay + dy * t)
+    return math.hypot(px - q[0], py - q[1]), q
+
+
+def _seg_seg(p1, p2, p3, p4):
+    """(dist, closest point on seg1, closest point on seg2)."""
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    d1, d2 = cross(p3, p4, p1), cross(p3, p4, p2)
+    d3, d4 = cross(p1, p2, p3), cross(p1, p2, p4)
+    if d1 * d2 < 0 and d3 * d4 < 0:
+        # proper intersection: closest points coincide; midpoint is fine here
+        # because dressing touches only need the gap measurement.
+        return 0.0, p1, p1
+    cands = []
+    d, q = _pt_seg(p1, p3, p4); cands.append((d, p1, q))
+    d, q = _pt_seg(p2, p3, p4); cands.append((d, p2, q))
+    d, q = _pt_seg(p3, p1, p2); cands.append((d, q, p3))
+    d, q = _pt_seg(p4, p1, p2); cands.append((d, q, p4))
+    return min(cands, key=lambda c: c[0])
+
+
+class _SegGrid:
+    """100 m-cell bucket index over segments, for near-neighbour queries."""
+
+    def __init__(self, cell=100.0):
+        self.cell = cell
+        self.buckets: dict[tuple[int, int], list[int]] = {}
+        self.segs: list = []
+
+    def add(self, a, b, payload):
+        idx = len(self.segs)
+        self.segs.append((a, b, payload))
+        x0, x1 = sorted((a[0], b[0])); y0, y1 = sorted((a[1], b[1]))
+        for ix in range(int(x0 // self.cell), int(x1 // self.cell) + 1):
+            for iy in range(int(y0 // self.cell), int(y1 // self.cell) + 1):
+                self.buckets.setdefault((ix, iy), []).append(idx)
+
+    def candidates(self, x0, y0, x1, y1):
+        seen = set()
+        for ix in range(int(x0 // self.cell), int(x1 // self.cell) + 1):
+            for iy in range(int(y0 // self.cell), int(y1 // self.cell) + 1):
+                seen.update(self.buckets.get((ix, iy), ()))
+        return [self.segs[i] for i in seen]
+
+
+def _osm_points_by_tag(path: Path, wanted: dict[tuple[str, str], str]):
+    """{type: [(node_id, lat, lon)]} for nodes carrying any wanted k=v tag."""
+    out: dict[str, list] = {t: [] for t in wanted.values()}
+    for _, elem in ET.iterparse(path, events=("end",)):
+        if elem.tag.rsplit("}", 1)[-1] != "node":
+            continue
+        tags = {t.get("k"): t.get("v") for t in elem.findall("tag")}
+        for (k, v), typ in wanted.items():
+            if tags.get(k) == v:
+                try:
+                    out[typ].append((int(elem.get("id", "0")),
+                                     float(elem.get("lat")), float(elem.get("lon"))))
+                except (TypeError, ValueError):
+                    pass
+        elem.clear()
+    return out
+
+
+def build_dressing(osm_path: Path, nodes: dict, ways: list[dict],
+                   road_records: list[dict], building_records: list[dict],
+                   corridor: wd.TownCorridor) -> tuple[dict, dict]:
+    """Set-dressing primitives in SCENE metres (the Blender lane's frame).
+
+    Scope: the town corridor, same clip as every other collection.
+    Rules (all geometry derived from OSM tags or the rules below, nothing
+    scattered):
+    * driveway (tagged): OSM highway=service + service=driveway ways,
+      emitted only when the polyline touches a corridor road centreline
+      (<=1 m). If it stops 1-40 m short of the nearest footprint, its nearer
+      end is extended to the footprint edge (conf=estimated for that record);
+      farther than 40 m from every footprint it is dropped.
+    * driveway (derived): a corridor building (kind != roof) not touched by
+      a tagged driveway whose nearest corridor road centreline is 2-40 m
+      from its footprint edge gets the shortest edge->centreline connector.
+      Flagged derived=true, conf=estimated.
+    * fence: OSM barrier=fence ways.
+    * mailbox/hydrant/bin: OSM nodes tagged amenity=post_box /
+      emergency=fire_hydrant / amenity=waste_basket (absent types emit none).
+    Distances are measured in UTM; output points are converted with
+    geo.utm_to_scene and rounded to 2 dp like the other collections.
+    """
+    road_highways = {"residential", "tertiary", "secondary", "primary", "trunk",
+                     "trunk_link", "unclassified", "living_street", "service"}
+    raw_by_id = {w["id"]: w for w in ways}
+
+    def to_scene(utm_pts):
+        return [[round(x, 2), round(y, 2)]
+                for x, y in (geo.utm_to_scene(px, py) for px, py in utm_pts)]
+
+    def utm_way_pts(way):
+        return [geo.utm_project(lat, lon) for lat, lon in way_latlon(way, nodes)]
+
+    def in_corridor(utm_pts):
+        if not utm_pts:
+            return False
+        cx = sum(p[0] for p in utm_pts) / len(utm_pts)
+        cy = sum(p[1] for p in utm_pts) / len(utm_pts)
+        return corridor.contains(cx, cy)
+
+    # Road centreline segments (corridor records; driveway/service parking
+    # aisles are not valid driveway endpoints).
+    road_grid = _SegGrid()
+    for rec in road_records:
+        if rec.get("scope") != "corridor":
+            continue
+        wid = int(rec["id"].split("/")[-1].split("#")[0])
+        raw = raw_by_id.get(wid)
+        if raw is None or raw["tags"].get("highway") not in road_highways:
+            continue
+        if raw["tags"].get("service") in ("driveway", "drive-through", "parking_aisle"):
+            continue
+        pts = [tuple(p) for p in rec["geom"]]
+        for a, b in zip(pts, pts[1:]):
+            road_grid.add(a, b, rec["id"])
+
+    # Building footprint edges + index.
+    buildings = []  # (id, kind, ring pts)
+    bld_grid = _SegGrid()
+    for rec in building_records:
+        ring = [tuple(p) for p in rec["geom"]]
+        if len(ring) < 3:
+            continue
+        idx = len(buildings)
+        buildings.append((rec["id"], rec.get("kind"), ring))
+        edges = list(zip(ring, ring[1:]))
+        if ring[0] != ring[-1]:
+            edges.append((ring[-1], ring[0]))
+        for a, b in edges:
+            bld_grid.add(a, b, idx)
+
+    def nearest_to_grid(grid, segs, pad):
+        """(dist, q_on_query, q_on_grid_seg, payload) for query segments."""
+        best = None
+        for a, b in segs:
+            x0 = min(a[0], b[0]) - pad; x1 = max(a[0], b[0]) + pad
+            y0 = min(a[1], b[1]) - pad; y1 = max(a[1], b[1]) + pad
+            for ga, gb, payload in grid.candidates(x0, y0, x1, y1):
+                d, q1, q2 = _seg_seg(a, b, ga, gb)
+                if best is None or d < best[0]:
+                    best = (d, q1, q2, payload)
+        return best
+
+    records: list[dict] = []
+    stats: collections.Counter = collections.Counter()
+    touched_buildings: set[str] = set()
+
+    # (a) Tagged driveways.
+    width_by_way = {}
+    for rec in road_records:
+        base = rec["id"].split("#")[0]
+        width_by_way.setdefault(base, rec.get("width_m"))
+    for way in ways:
+        tags = way["tags"]
+        if tags.get("highway") != "service" or tags.get("service") != "driveway":
+            continue
+        utm_pts = utm_way_pts(way)
+        if len(utm_pts) < 2 or not in_corridor(utm_pts):
+            stats["driveway_tagged_scope_out"] += 1
+            continue
+        segs = list(zip(utm_pts, utm_pts[1:]))
+        rd = nearest_to_grid(road_grid, segs, 2.0)
+        bd = nearest_to_grid(bld_grid, segs, 2.0)
+        if rd is None or rd[0] > 1.0:
+            stats["driveway_tagged_rejected_no_road"] += 1
+            continue
+        if bd is None or bd[0] > 40.0:
+            stats["driveway_tagged_rejected_no_building_far"] += 1
+            continue
+        bid = buildings[bd[3]][0]
+        touched_buildings.add(bid)
+        width = width_by_way.get(f"osm/way/{way['id']}")
+        if width is None and str(tags.get("width", "")).replace(".", "", 1).isdigit():
+            width = float(tags["width"])
+        conf = "measured"
+        if bd[0] > 1.0:
+            # Tagged way reaches the road but stops short of the footprint
+            # (common in OSM): extend its nearer end to the footprint edge.
+            bpt = bd[2]
+            if math.hypot(utm_pts[0][0] - bpt[0], utm_pts[0][1] - bpt[1]) <= \
+                    math.hypot(utm_pts[-1][0] - bpt[0], utm_pts[-1][1] - bpt[1]):
+                utm_pts = [bpt] + utm_pts
+            else:
+                utm_pts = utm_pts + [bpt]
+            conf = "estimated"
+            stats["driveway_tagged_extended"] += 1
+        rec = {
+            "id": f"osm/way/{way['id']}",
+            "type": "driveway",
+            "geom": to_scene(utm_pts),
+            "width_m": width,
+            "material_hint": tags.get("surface"),
+            "building": bid,
+            "road": rd[3],
+            "src": ["osm"],
+            "conf": conf,
+        }
+        if conf == "estimated":
+            rec["extended"] = True
+        records.append(rec)
+        stats["driveway_tagged"] += 1
+
+    # (b) Derived connectors for untouched lots, 2-40 m from a corridor road.
+    drive_segs_by_bldg = _SegGrid()
+    for rec in records:
+        pts = [tuple(geo.scene_to_utm(x, y)) for x, y in rec["geom"]]
+        for a, b in zip(pts, pts[1:]):
+            drive_segs_by_bldg.add(a, b, rec["building"])
+    for bid, kind, ring in buildings:
+        if kind == "roof":
+            stats["derived_skipped_roof_kind"] += 1
+            continue
+        edges = list(zip(ring, ring[1:]))
+        if ring[0] != ring[-1]:
+            edges.append((ring[-1], ring[0]))
+        if bid in touched_buildings:
+            continue
+        near = nearest_to_grid(drive_segs_by_bldg, edges, 2.0)
+        if near is not None and near[0] <= 1.0:
+            touched_buildings.add(bid)
+            continue
+        rd = nearest_to_grid(road_grid, edges, 42.0)
+        if rd is None or not (2.0 < rd[0] <= 40.0):
+            stats["derived_skipped_no_road_in_range"] += 1
+            continue
+        # rd[1] is on the building edge seg, rd[2] on the road centreline.
+        records.append({
+            "id": f"derived:{bid}@{rd[3]}",
+            "type": "driveway",
+            "geom": to_scene([rd[1], rd[2]]),
+            "width_m": None,
+            "material_hint": "gravel",
+            "building": bid,
+            "road": rd[3],
+            "derived": True,
+            "src": ["osm"],
+            "conf": "estimated",
+        })
+        stats["driveway_derived"] += 1
+
+    # (c) Fences from tagged ways.
+    for way in ways:
+        if way["tags"].get("barrier") != "fence":
+            continue
+        utm_pts = utm_way_pts(way)
+        if len(utm_pts) < 2 or not in_corridor(utm_pts):
+            stats["fence_scope_out"] += 1
+            continue
+        records.append({
+            "id": f"osm/way/{way['id']}",
+            "type": "fence",
+            "geom": to_scene(utm_pts),
+            "width_m": None,
+            "material_hint": way["tags"].get("fence_type") or way["tags"].get("material"),
+            "src": ["osm"],
+            "conf": "measured",
+        })
+        stats["fence"] += 1
+
+    # (d) Tagged point props (nodes only in source data).
+    by_tag = _osm_points_by_tag(osm_path, {
+        ("amenity", "post_box"): "mailbox",
+        ("emergency", "fire_hydrant"): "hydrant",
+        ("amenity", "waste_basket"): "bin",
+    })
+    for typ, pts_found in by_tag.items():
+        for nid, lat, lon in pts_found:
+            utm = geo.utm_project(lat, lon)
+            if not corridor.contains(utm[0], utm[1]):
+                stats[f"{typ}_scope_out"] += 1
+                continue
+            records.append({
+                "id": f"osm/node/{nid}",
+                "type": typ,
+                "geom": to_scene([utm]),
+                "width_m": None,
+                "material_hint": None,
+                "src": ["osm"],
+                "conf": "measured",
+            })
+            stats[typ] += 1
+
+    records.sort(key=lambda r: (r["type"], r["id"]))
+    doc = {
+        "schema": 1,
+        "crs": "project-scene-metres (legacy scene frame; geo.utm_to_scene of UTM)",
+        "scope": "town corridor (Census place polygon + buffered roads), as other collections",
+        "generator": GENERATOR,
+        "records": records,
+    }
+    return doc, stats
+
+
+def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[dict]],
+                      element_ids: set[tuple[str, int]] | None = None,
+                      all_names: set[str] | None = None) -> list[str]:
+    """Validate the authored business list; report unresolved identities.
+
+    A record resolves by position (lat/lon), by numeric OSM id present in
+    the snapshot, or by name_match naming any OSM element (way, relation or
+    tagged node)."""
     issues: list[str] = []
     doc = wd.load_json(businesses_path)
     known_signs = {p.name for p in (ROOT / "assets" / "textures" / "signs").glob("*.png")}
+    names = all_names if all_names is not None else set(ways_by_tag_name)
     for record in doc.get("records", []):
         rid = record.get("id", "?")
         has_position = (isinstance(record.get("lat"), (int, float))
                         and isinstance(record.get("lon"), (int, float)))
-        if not has_position and not record.get("name_match"):
-            issues.append(f"{rid}: no position and no name to resolve it by")
+        id_match = re.fullmatch(r"osm/(node|way|relation)/(\d+)", rid or "")
+        resolves_by_id = bool(id_match and element_ids
+                              and (id_match.group(1), int(id_match.group(2))) in element_ids)
+        if not has_position and not resolves_by_id and not record.get("name_match"):
+            issues.append(f"{rid}: no position, name, or OSM id to resolve it by")
         if record.get("sign_png") and record["sign_png"] not in known_signs:
             issues.append(f"{rid}: sign_png {record['sign_png']} is not in assets/textures/signs")
         if (record.get("conf") != "unknown" and record.get("kind") not in
@@ -241,9 +562,9 @@ def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[di
                  "state_park")):
             if record.get("game_name") == record.get("name_real") and not record.get("name_policy"):
                 issues.append(f"{rid}: a business needs an original game_name, not the real name")
-        if (not has_position and record.get("name_match")
-                and record["name_match"].lower() not in ways_by_tag_name):
-            issues.append(f"{rid}: no OSM way is named {record['name_match']!r}")
+        if (not has_position and not resolves_by_id and record.get("name_match")
+                and record["name_match"].lower() not in names):
+            issues.append(f"{rid}: no OSM element is named {record['name_match']!r}")
     return issues
 
 
@@ -257,7 +578,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    nodes, ways, relations = parse_osm(Path(args.osm))
+    nodes, ways, relations, node_names = parse_osm(Path(args.osm))
     osm_roads = []
     ways_by_tag_name: dict[str, list[dict]] = {}
     for way in ways:
@@ -310,15 +631,31 @@ def main(argv: list[str] | None = None) -> int:
         (out / f"{name}.json").write_text(
             json.dumps(doc, separators=(",", ":")), encoding="utf-8")
 
+    # Scene-frame dressing primitives (own schema, not a UTM collection, so
+    # it bypasses validate_collection like the authored businesses list).
+    dressing_doc, dressing_stats = build_dressing(
+        Path(args.osm), nodes, ways,
+        collections["roads"]["records"], collections["buildings"]["records"], corridor)
+    (out / "dressing.json").write_text(
+        json.dumps(dressing_doc, separators=(",", ":")), encoding="utf-8")
+    print("dressing:", dict(sorted(dressing_stats.items())))
+
+    element_ids = ({("node", i) for i in nodes}
+                   | {("way", w["id"]) for w in ways}
+                   | {("relation", r["id"]) for r in relations})
+    all_names = (set(ways_by_tag_name)
+                 | {r["tags"]["name"].lower() for r in relations if r["tags"].get("name")}
+                 | {n.lower() for n in node_names.values()})
     business_issues = enrich_businesses(ROOT / "data" / "world" / "businesses.json",
-                                        ways_by_tag_name)
+                                        ways_by_tag_name, element_ids, all_names)
     report = {
         "built": BUILT,
         "generator": GENERATOR,
         "crs": geo.PROJECT_CRS,
         "origin": {"utm_e": geo.PROJECT_ORIGIN_UTM[0], "utm_n": geo.PROJECT_ORIGIN_UTM[1],
                    "lat": geo.PROJECT_ORIGIN_LAT, "lon": geo.PROJECT_ORIGIN_LON},
-        "counts": {name: len(doc["records"]) for name, doc in collections.items()},
+        "counts": {**{name: len(doc["records"]) for name, doc in collections.items()},
+                   "dressing": len(dressing_doc["records"])},
         "overrides_applied": applied,
         "osm_elements": {"nodes": len(nodes), "ways": len(ways), "relations": len(relations)},
         "business_issues": business_issues,

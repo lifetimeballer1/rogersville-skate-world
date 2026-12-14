@@ -14,15 +14,19 @@ Midnight Manor 2 without an explicit request.
 
 ## Copyright: hard rules
 
-Allowed (and nothing else): your own photos and video; USGS 3DEP lidar
+Allowed as shipped-evidence sources (and nothing else): your own photos and video; USGS 3DEP lidar
 `AL_17Co_1_2020`; USGS 3DEP DEM; NAIP aerial imagery; OpenStreetMap, Microsoft
 building footprints, Overture; Census TIGER/Line; Mapillary (credit, reference
 only); Kenney, Quaternius, ambientCG, Poly Haven (CC0). Every source is listed
 with its licence in `data/sources.json`, and `CREDITS.md` + `web/credits.js` are
 generated from it.
 
-- **No Google Maps, Street View or Earth**, in any form: no screenshots,
-  downloads, tracing, scripted requests, panoids, tiles, or "just checking".
+- **Google Maps / Street View / Earth: reference only, never shipped** (owner
+  decision 2026-12-13, vetoing the earlier blanket ban): Street View MAY be
+  viewed locally — including gitignored audit thumbnails — to model buildings
+  and score renders, but NO Google imagery, screenshots, tiles or derived
+  textures may be committed to the repo or shipped in the game. Everything the
+  game displays must come from the allowed sources above.
 - No Bing, Apple or Esri imagery. No ripped game assets. No real brand logos, no
   copied murals, no school mascots.
 - Businesses: real names are inventory facts; the game shows an original name

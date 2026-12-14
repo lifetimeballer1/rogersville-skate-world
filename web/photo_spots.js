@@ -19,8 +19,8 @@ export const PHOTO_SPOTS = [
     "y": -670.9,
     "lat": 34.8422395,
     "lon": -87.3177159,
-    "yaw": 0,
-    "face": "south at the 1205 house and garage",
+    "yaw": 214,
+    "face": "south-west at the 1205 house and garage",
     "shoot": "driveway material, porch, garage doors, mailbox, bins, poles"
   },
   {
@@ -30,19 +30,19 @@ export const PHOTO_SPOTS = [
     "y": -629.6,
     "lat": 34.8426129,
     "lon": -87.3192203,
-    "yaw": 0,
-    "face": "east down the shared drive",
+    "yaw": 216,
+    "face": "south-west at the 1295 houses and shared drive",
     "shoot": "the white and grey houses, the shared concrete drive, the big oak"
   },
   {
     "n": 4,
     "name": "Turner Lindsey S1 west yard",
-    "x": 112.1,
-    "y": -683.8,
-    "lat": 34.842123,
-    "lon": -87.318279,
-    "yaw": 195,
-    "face": "west-south-west at S1",
+    "x": 121.2,
+    "y": -658.1,
+    "lat": 34.8423553,
+    "lon": -87.3181793,
+    "yaw": 200,
+    "face": "south-south-west at S1",
     "shoot": "shed, fence, garden plot, tractor, field edge"
   },
   {
@@ -52,7 +52,7 @@ export const PHOTO_SPOTS = [
     "y": -581.6,
     "lat": 34.843047,
     "lon": -87.322087,
-    "yaw": 90,
+    "yaw": 278,
     "face": "west into the bend",
     "shoot": "ditch lines, poles and wires, canopy over the road"
   },
@@ -85,7 +85,7 @@ export const PHOTO_SPOTS = [
     "y": -2598.0,
     "lat": 34.824811,
     "lon": -87.29673,
-    "yaw": 0,
+    "yaw": 108,
     "face": "east along the strip",
     "shoot": "the north strip fronts, signage, lots, poles, treelines"
   },
@@ -94,19 +94,19 @@ export const PHOTO_SPOTS = [
     "name": "US-72 strip, fuel station forecourt",
     "x": 2255.0,
     "y": -2680.0,
-    "lat": 34.824069,
-    "lon": -87.29379,
-    "yaw": 90,
+    "lat": 34.8240698,
+    "lon": -87.2948225,
+    "yaw": 180,
     "face": "south into the forecourt",
     "shoot": "canopy, pumps, fascia colours, price pylon"
   },
   {
     "n": 10,
     "name": "Downtown Wheeler Street at Town Hall",
-    "x": 2318.0,
-    "y": -2540.0,
-    "lat": 34.825336,
-    "lon": -87.294136,
+    "x": 2294.6,
+    "y": -2539.8,
+    "lat": 34.8253378,
+    "lon": -87.2943891,
     "yaw": 270,
     "face": "west along Wheeler",
     "shoot": "Town Hall entrance, storefront strip, lamps, flags, sidewalks"

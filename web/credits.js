@@ -90,6 +90,18 @@ export const CREDITS = [
     "license": "Not redistributed: glyphs are rendered to PNG at build time only",
     "url": "local system font",
     "used": true
+  },
+  {
+    "title": "Kenney City Kit Suburban (building-type a/b/c)",
+    "license": "CC0 1.0",
+    "url": "https://kenney.nl/assets/city-kit-suburban",
+    "used": true
+  },
+  {
+    "title": "Quaternius Simple Nature Pack Tree2",
+    "license": "CC0 1.0",
+    "url": "https://quaternius.com/packs/simplenature.html",
+    "used": true
   }
 ];
 

@@ -768,11 +768,122 @@ def clip_walk():
     return keys
 
 
+def _stand_legs():
+    # Relaxed stand with flat soles (foot_abs ~0); used at hips dz +0.010 so
+    # sole min-z stays >= 0 (FEET EmoteWave/Point/Victory lines).
+    d = {}
+    d.update(_leg("L", (3, 0, -2), (-5, 0, 0), (2, 3, 0)))
+    d.update(_leg("R", (3, 0, 2), (-5, 0, 0), (2, -3, 0)))
+    return d
+
+
+def clip_emote_wave():
+    # 48f @24fps loop: relaxed stand, R upper arm raised out-up (RZ+142),
+    # elbow bent (forearm RZ 48+-24 -> hand above head, swings inboard/
+    # outboard 3x over the clip), forearm RX flop + lagging hand, head
+    # tilted/yawed toward the wave, L arm hangs. Keys every 4f; f48 == f0
+    # (sin completes 3 cycles), hips dz +0.010 flat-footed throughout.
+    keys = []
+    for f in range(0, 49, 4):
+        ph = 2 * math.pi * 3 * f / 48
+        br = 2 * math.pi * f / 48
+        d = _stand_legs()
+        d.update(_arm("L", (2, 0, -6), (12 + 2 * math.sin(br), 0, 0)))
+        d.update(_arm("R", (-4, 0, 142),
+                      (10 * math.cos(ph), 0, 48 + 24 * math.sin(ph)),
+                      (0, 0, 12 * math.sin(ph - 0.7))))
+        d.update({
+            "hips": (0, 0, -1),
+            "spine": (-2, -2, 0),
+            "chest": (-1, -3, 2 + math.sin(br)),
+            "head": (2 + 2 * math.sin(br), -6, 10),
+        })
+        keys.append((f, d, (0, 0, 0.010), (1.0, 1.0, 1.0)))
+    return keys
+
+
+def clip_victory():
+    # 36f @24fps non-loop: Idle-ish stand -> crouch gather (f3 halfway,
+    # f6 dz-0.12 FK-solved flat soles) -> push-off (f9) -> takeoff (f12)
+    # -> apex (f18, hips dz+0.25,
+    # arms V overhead, legs scissored, toes pointed; airborne by design)
+    # -> land absorb crouch (f24, dz-0.08 flat soles) -> settle (f30) ->
+    # Idle start-ish end pose (f36, = f0, loop-safe). Grounded keys FK-
+    # solved like clip_walk so sole min-z ~ +0.006; measured per FEET line.
+    # frame: dz, Lleg(th,sh,foot,thRZ,footRY), Rleg, Larm(up,fore,hand), Rarm,
+    #        hips, spine, chest, head
+    frames = [
+        (0.010, (3, -5, (2, 3, 0), -2), (3, -5, (2, -3, 0), 2),
+         ((2, 0, -6), (10, 0, 0), (0, 0, 0)), ((2, 0, 6), (10, 0, 0), (0, 0, 0)),
+         (0, 0, -1), (-2, 0, 0), (-1, 0, 0), (-2, 0, 0)),
+        (-0.03, (24, -30, (6, 3, 0), -3), (24, -30, (6, -3, 0), 3),
+         ((-13, 0, -10), (2, 0, 0), (0, 0, 0)), ((-13, 0, 10), (2, 0, 0), (0, 0, 0)),
+         (0, 0, 0), (-9, 0, 0), (-6, 0, 0), (-4, 0, 0)),
+        (-0.12, (44, -54, (10, 3, 0), -4), (44, -54, (10, -3, 0), 4),
+         ((-28, 0, -14), (-6, 0, 0), (0, 0, 0)), ((-28, 0, 14), (-6, 0, 0), (0, 0, 0)),
+         (0, 0, 0), (-16, 0, 0), (-12, 0, 1), (-6, 0, 0)),
+        (-0.02, (33, -42, (-2, 2, 0), -3), (27, -36, (2, -2, 0), 3),
+         ((14, 0, -50), (7, 0, -8), (0, 0, 0)), ((14, 0, 50), (7, 0, 8), (0, 0, 0)),
+         (0, 0, 0), (-7, 0, 0), (-6, 0, 0), (-1, 0, 0)),
+        (0.10, (22, -30, (-22, 2, 0), -3), (10, -18, (-25, -2, 0), 3),
+         ((55, 0, -85), (20, 0, -15), (0, 0, 0)), ((55, 0, 85), (20, 0, 15), (0, 0, 0)),
+         (0, 0, 0), (2, 0, 0), (0, 0, 0), (4, 0, 0)),
+        (0.25, (28, -38, (-12, 2, 0), -6), (-20, -10, (-28, -2, 0), 8),
+         ((-6, 0, -145), (-4, 0, -18), (0, 0, -8)), ((-6, 0, 145), (-4, 0, 18), (0, 0, 8)),
+         (0, -4, 0), (6, -4, 0), (5, -3, 0), (8, -2, 0)),
+        (-0.08, (36, -46, (10, 3, 0), -4), (36, -46, (10, -3, 0), 4),
+         ((15, 0, -55), (15, 0, -10), (0, 0, 0)), ((15, 0, 55), (15, 0, 10), (0, 0, 0)),
+         (0, 0, 0), (-12, 0, 0), (-9, 0, 0), (-4, 0, 0)),
+        (-0.02, (20, -26, (6, 3, 0), -2), (20, -26, (6, -3, 0), 2),
+         ((6, 0, -22), (10, 0, 0), (0, 0, 0)), ((6, 0, 22), (10, 0, 0), (0, 0, 0)),
+         (0, 0, -1), (-6, 0, 0), (-4, 0, 0), (-2, 0, 0)),
+        None,  # closing = first (Idle-ish stand, loop-safe)
+    ]
+    key_frames = [0, 3, 6, 9, 12, 18, 24, 30, 36]
+    keys = []
+    for i, fr in enumerate(frames):
+        if fr is None:
+            fr = frames[0]
+        dz, lleg, rleg, larm, rarm, hips, spine, chest, head = fr
+        d = {}
+        d.update(_leg("L", (lleg[0], 0, lleg[3]), (lleg[1], 0, 0), lleg[2]))
+        d.update(_leg("R", (rleg[0], 0, rleg[3]), (rleg[1], 0, 0), rleg[2]))
+        d.update(_arm("L", larm[0], larm[1], larm[2]))
+        d.update(_arm("R", rarm[0], rarm[1], rarm[2]))
+        d.update({"hips": hips, "spine": spine, "chest": chest, "head": head})
+        keys.append((key_frames[i], d, (0, 0, dz), (1, 1, 1)))
+    return keys
+
+
+def clip_point():
+    # 24f @24fps loop: relaxed stand, R arm extended forward pointing
+    # (upper RX+~88, elbow near-straight), head/chest/spine yawed toward
+    # the pointing (-X) side so the gaze follows the hand, L arm hangs.
+    # Small bob on a 5-key cycle; f24 == f0.
+    bob = [0, -4, 0, 4, 0]
+    head_ry = [-12, -9, -12, -9, -12]
+    chest_ry = [-8, -6, -8, -6, -8]
+    keys = []
+    for i in range(5):
+        d = _stand_legs()
+        d.update(_arm("L", (2, 0, -8), (14, 0, 0)))
+        d.update(_arm("R", (88 + bob[i], 0, 10), (4, 0, 3), (-4, 0, 0)))
+        d.update({
+            "hips": (0, 0, -1),
+            "spine": (-2, chest_ry[i] * 0.4, 0),
+            "chest": (-3, chest_ry[i], 0),
+            "head": (-2, head_ry[i], 0),
+        })
+        keys.append((i * 6, d, (0, 0, 0.010), (1, 1, 1)))
+    return keys
+
+
 CLIPS = [("SkatePush", clip_push), ("SkateGlide", clip_glide),
          ("SkateOllie", clip_ollie), ("BikePedal", clip_bike),
          ("CarDrive", clip_car), ("Idle", clip_idle),
          ("Bail", clip_bail), ("IdleLook", clip_idle_look),
-         ("Walk", clip_walk)]
+         ("Walk", clip_walk), ("EmoteWave", clip_emote_wave),
+         ("Victory", clip_victory), ("Point", clip_point)]
 
 # Bike pedal geometry in PLAYER-LOCAL coords. build_vehicles.py: BB at
 # (0,-0.05,0.27) vehicle-Blender, crank radius 0.17, pedal centres x=+-0.135.
@@ -820,7 +931,9 @@ def measure_motion(arm, actions, stem, key):
               f"hips_dz_range=({min(dzs):.3f}..{max(dzs):.3f})")
     plan = [("SkatePush", range(0, 49, 3)), ("SkateGlide", range(0, 25, 6)),
             ("SkateOllie", range(0, 25, 3)), ("BikePedal", range(0, 49, 6)),
-            ("Bail", range(0, 37, 3)), ("Walk", range(0, 49, 3))]
+            ("Bail", range(0, 37, 3)), ("Walk", range(0, 49, 3)),
+            ("EmoteWave", range(0, 49, 6)), ("Victory", range(0, 37, 3)),
+            ("Point", range(0, 25, 6))]
     for clip_name, frames in plan:
         if clip_name not in actions:
             continue
@@ -834,7 +947,7 @@ def measure_motion(arm, actions, stem, key):
                     f"Lminz={lz:.3f} Rminz={rz:.3f} "
                     f"Lsole=({lm.x:.2f},{lm.y:.2f},{lm.z:.2f}) "
                     f"Rsole=({rm.x:.2f},{rm.y:.2f},{rm.z:.2f})")
-            if clip_name == "Bail":
+            if clip_name in ("Bail", "Victory"):
                 lhz, _ = _sole_stats(hands["L"])
                 rhz, _ = _sole_stats(hands["R"])
                 hip = arm.pose.bones["hips"].head
@@ -895,6 +1008,9 @@ SHOTS2 = [
     ("Walk", 6, (3.8, 0.0, 1.0), (0, 0, 0.82), "walk"),
     ("Walk", 0, (0, 3.6, 1.05), (0, 0, 0.85), "walk_front0"),
     ("Walk", 24, (0, 3.6, 1.05), (0, 0, 0.85), "walk_front24"),
+    ("EmoteWave", 8, (0, 4.6, 1.25), (0, 0, 1.00), "wave"),
+    ("Victory", 18, (3.6, 3.6, 1.50), (0, 0, 1.05), "victory"),
+    ("Point", 12, (4.4, 0.6, 1.15), (0, 0.05, 0.92), "point"),
 ]
 
 
@@ -990,6 +1106,10 @@ def build_variant(spec):
         bpy.ops.render.render(write_still=True)
         print(f"RENDER {out}")
     for clip_name, frame, cam_loc, target, shot in SHOTS2:
+        if shot in ("wave", "point") and spec["key"] != "a":
+            continue  # shared builder: emote proof renders for A only
+        if shot == "victory" and spec["key"] not in ("a", "b"):
+            continue  # victory spot-check also on B
         arm.animation_data.action = actions[clip_name]
         scene.frame_set(frame)
         bpy.context.view_layer.update()
