@@ -104,14 +104,14 @@ def main() -> None:
     # --- Discount store: plum board, amber caps over a white OUTLET ---
     img = Image.new("RGB", (1024, 256), (58, 30, 52))
     d = ImageDraw.Draw(img)
-    _centered(d, 512, 86, ORIGINAL_NAMES["discount"], _font(F_BOLD, 56), (246, 196, 96), spacing=5)
+    _centered(d, 512, 84, "PINEWOOD", _font(F_BOLD, 80), (246, 196, 96), spacing=10)
     _centered(d, 512, 172, "OUTLET", _font(F_BOLD, 104), (246, 246, 242), spacing=8)
     img.save(OUT / "discount_store.png")
 
     # --- Soda panel: teal field, white slab caps and a plain ring ---
     img = Image.new("RGB", (1024, 256), (16, 78, 88))
     d = ImageDraw.Draw(img)
-    _centered(d, 560, 128, ORIGINAL_NAMES["soda"], _font(F_BOLD, 112), (248, 246, 238))
+    _centered(d, 615, 128, ORIGINAL_NAMES["soda"], _font(F_BOLD, 84), (248, 246, 238))
     _badge(d, 128, 128, 76)
     _centered(d, 128, 128, "HS", _font(F_BOLD, 64), (248, 246, 238))
     img.save(OUT / "soda_panel.png")
@@ -120,17 +120,17 @@ def main() -> None:
     img = Image.new("RGB", (512, 256), (196, 92, 38))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([20, 20, 492, 236], radius=28, outline=(250, 246, 236), width=8)
-    _centered(d, 256, 118, ORIGINAL_NAMES["grill"], _font(F_BOLD, 48), (250, 246, 236))
-    d.rounded_rectangle([176, 178, 336, 200], radius=11, fill=(250, 232, 190))
-    d.rectangle([184, 200, 328, 214], fill=(112, 62, 34))
-    d.rounded_rectangle([176, 214, 336, 228], radius=11, fill=(250, 232, 190))
+    _centered(d, 256, 102, ORIGINAL_NAMES["grill"], _font(F_BOLD, 48), (250, 246, 236))
+    d.rounded_rectangle([176, 150, 336, 163], radius=6, fill=(250, 232, 190))
+    d.rectangle([184, 163, 328, 176], fill=(112, 62, 34))
+    d.rounded_rectangle([176, 176, 336, 189], radius=6, fill=(250, 232, 190))
     img.save(OUT / "grill_pylon.png")
 
     # --- Auto parts: navy field, white caps, amber rule underneath ---
     img = Image.new("RGB", (1024, 256), (24, 42, 78))
     d = ImageDraw.Draw(img)
     _centered(d, 512, 106, ORIGINAL_NAMES["auto_parts"], _font(F_BOLD, 110), (250, 250, 246))
-    _centered(d, 512, 196, "AUTO PARTS", _font(F_BOLD, 46), (250, 250, 246), spacing=10)
+    _centered(d, 512, 196, "PARTS & ACCESSORIES", _font(F_BOLD, 42), (250, 250, 246), spacing=6)
     d.rectangle([0, 240, 1024, 256], fill=(224, 156, 40))
     img.save(OUT / "auto_parts.png")
 
@@ -144,17 +144,17 @@ def main() -> None:
     img = Image.new("RGB", (1024, 128), (22, 46, 92))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 108, 1024, 128], fill=(238, 238, 234))
-    _centered(d, 340, 56, ORIGINAL_NAMES["fuel"], _font(F_BOLD, 74), (246, 246, 242))
-    _centered(d, 840, 56, ORIGINAL_NAMES["fuel"], _font(F_BOLD, 74), (246, 246, 242))
-    _badge(d, 78, 56, 34)
+    for _seg in (0, 512):
+        _badge(d, _seg + 52, 54, 30)
+        _centered(d, _seg + 302, 56, ORIGINAL_NAMES["fuel"], _font(F_BOLD, 48), (246, 246, 242))
     img.save(OUT / "fuel_fascia.png")
 
     # --- Fuel price pylon face ---
     img = Image.new("RGB", (512, 512), (238, 238, 234))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 512, 150], fill=(22, 46, 92))
-    _badge(d, 64, 78, 40)
-    _centered(d, 300, 78, ORIGINAL_NAMES["fuel"], _font(F_BOLD, 52), (246, 246, 242))
+    _badge(d, 60, 78, 36)
+    _centered(d, 312, 78, ORIGINAL_NAMES["fuel"], _font(F_BOLD, 46), (246, 246, 242))
     d.rectangle([36, 176, 476, 476], fill=(28, 30, 36))
     _centered(d, 256, 222, "REGULAR", _font(F_BOLD, 44), (240, 240, 236), spacing=6)
     _centered(d, 256, 300, "3.19", _font(F_BOLD, 110), (250, 236, 150))
