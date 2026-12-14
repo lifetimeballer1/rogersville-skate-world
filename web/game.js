@@ -84,10 +84,10 @@ function renderTrickLog() {
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
-// Day 1 is a one-way ride from the town sign into town: the entrance is about
-// 830 m from the strip, so four minutes of daylight replaces the two-minute
-// downtown session. Later days at the base return to 2:00.
-const SURVIVAL_SECONDS = 240;
+// Survival is an untimed sandbox: a five-minute day/night cycle, with the
+// Hollow swarm active from dusk to dawn. The timed skate run keeps RUN_SECONDS.
+const SURVIVAL_DAY_SECONDS = 300;
+const SWARM_NIGHT_AT = 0.8;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
@@ -4539,11 +4539,17 @@ pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
 }
 
 function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+function atBaseSite() {
+  if (!base) return false;
+  const site = base.getSite();
+  return !!(site && site.polygon_m && pointInPoly(player.x, player.y, site.polygon_m));
+}
 function enterBuildMode() {
   if (buildMode) return;
   if (state.mode === 'paused') resumeGame();
-  if (state.mode !== 'play' || state.timed || state.survival) { toast('Building is free-skate only', 1.7); return; }
+  if (state.mode !== 'play' || state.timed) { toast('Building is free-skate only', 1.7); return; }
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (state.survival && !atBaseSite()) { toast('Build at your base site', 2); return; }
   if (photoMode) setPhotoMode(false);
   buildMode = true;
   document.body.classList.add('build-mode');
@@ -4570,12 +4576,13 @@ buildBtn.addEventListener('click', () => toggleBuildMode());
 let lastBuildBtnVis = null;
 let lastPauseBuildVis = null;
 function refreshBuildBtn() {
-  const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode;
+  const atBase = !state.survival || atBaseSite();
+  const show = state.mode === 'play' && !state.timed && !photoMode && atBase;
   // Phase D coherence (§1: timed runs keep the button hidden): the pause
   // menu's Build entry follows the same gate, tracked separately because
   // `show` is also false at the title screen where a timed/survival start
   // would otherwise leave the pause button stale-visible.
-  const pbShow = !state.timed && !state.survival;
+  const pbShow = !state.timed && atBase;
   if (pbShow !== lastPauseBuildVis) {
     lastPauseBuildVis = pbShow;
     if (pauseBuildBtn) pauseBuildBtn.style.display = pbShow ? '' : 'none';
@@ -4918,13 +4925,19 @@ function updateSurvivalHud() {
   if (now - lastSurvivalHudAt < 200) return;
   lastSurvivalHudAt = now;
   const hud = survival.hud;
-  hud.setClock(Math.ceil(state.time));
+  const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+  hud.setDay(survival.day);
+  hud.setClockText(dayClockText(day01));
   hud.setPhase(survival.night.getPhase());
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
   hud.setHaul(survival.loot.inventory());
   const step = survival.objectives.current();
-  hud.setObjective(step ? step.text : 'Day 1 complete — hold Town Hall');
+  const swarm = survival.swarm;
+  const night = swarm && swarm.active;
+  hud.setObjective(step ? step.text
+    : (night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
+             : 'Survive the swarm — build and hold'));
 }
 
 function tickUi(dt) {
@@ -5169,8 +5182,8 @@ function startRun(timed, survivalMode) {
   document.body.classList.toggle('survival-mode', isSurvival);
   initAudio();
   state.mode = 'play';
-  state.timed = timed !== false;
-  state.time = isSurvival ? SURVIVAL_SECONDS : RUN_SECONDS;
+  state.timed = isSurvival ? false : timed !== false;
+  state.time = isSurvival ? 0 : RUN_SECONDS;
   state.runStartedAt = performance.now();
   state.pauseStartedAt = 0;
   state.score = 0;
@@ -5213,14 +5226,14 @@ function startRun(timed, survivalMode) {
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
     hint.textContent = isSurvival
-      ? 'Ride with arrows or WASD · E to search · P to pause'
+      ? 'Ride with arrows or WASD · E to search or fight · P to pause'
       : state.timed
         ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave, C photo spots'
         : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
-  if (isSurvival) survival.hud.toast('Follow US-72 east into town.', 4);
+  if (isSurvival) survival.hud.toast('Scavenge, build, survive the night swarm.', 4);
   else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
 }
@@ -5230,6 +5243,9 @@ function startSurvivalMode() {
   if (!survival) return;
   if (useBtn) useBtn.style.display = '';
   survival.lastObjective = -1;
+  survival.cycle = 0;
+  survival.day = 1;
+  if (survival.swarm) survival.swarm.clear();
   survival.loot.reset();
   lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
@@ -5239,7 +5255,7 @@ function startSurvivalMode() {
   const hud = survival.hud;
   hud.show();
   hud.setDay(1);
-  hud.setClock(SURVIVAL_SECONDS);
+  hud.setClockText('06:00');
   hud.setPhase('Dawn');
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
@@ -5250,7 +5266,7 @@ function startSurvivalMode() {
   hud.intro({
     title: 'DAY 1 · THE QUIET',
     lines: ['Rogersville town limit, west of town.',
-            'Ride in. Search the way. Reach the strip before dark.'],
+            'Ride in. Scavenge. Build. Survive the swarm.'],
     seconds: 5,
   });
 }
@@ -5259,6 +5275,7 @@ function stopSurvivalMode() {
   if (survival) {
     survival.hud.hide();
     survival.loot.group.visible = false;
+    if (survival.swarm) survival.swarm.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
   applyTimeOfDay('Noon', true);
@@ -5342,21 +5359,23 @@ function finishRun() {
   sound('end');
 }
 
-// Day 1 result: the haul and the objectives, not the trick score.
+// Survival result: death ends the sandbox; the day counter is the score.
 function finishSurvival() {
-  if (survival) survival.hud.hide();
+  if (survival) {
+    survival.hud.hide();
+    if (survival.swarm) survival.swarm.clear();
+  }
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
   const haul = survival ? survival.loot.haulWeight() : 0;
-  const done = stops >= 3;
+  const days = survival ? survival.day : 1;
   setOverLabels(true);
-  overTitle.textContent = done ? 'Town Hall reached' : 'Day 1 ends';
-  overLine.textContent = done
-    ? 'You banked ' + haul + ' weight of salvage. Night is here.'
-    : 'You banked ' + haul + ' weight. The dark caught you outside.';
+  overTitle.textContent = 'You died';
+  overLine.textContent = 'You survived ' + days + ' day' + (days === 1 ? '' : 's')
+    + ' and banked ' + haul + ' weight.';
   overScore.textContent = String(haul);
-  overBest.textContent = stops + ' / 3';
-  overSpots.textContent = '1';
+  overBest.textContent = String(days);
+  overSpots.textContent = stops + ' / 3';
   renderTrickLog(); // survival guard hides the trick log
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -5366,7 +5385,7 @@ function finishSurvival() {
 function setOverLabels(survivalOn) {
   const rows = overScreen.querySelectorAll('.stat');
   const labels = survivalOn
-    ? ['Haul weight', 'Stops reached', 'Day']
+    ? ['Haul weight', 'Days survived', 'Stops reached']
     : ['Score', 'Best', 'Skate spots hit'];
   rows.forEach((row, i) => {
     const span = row.querySelector('span');
@@ -5374,7 +5393,7 @@ function setOverLabels(survivalOn) {
     if (i === 3) row.style.display = survivalOn ? 'none' : '';
   });
   const again = document.getElementById('again-btn');
-  if (again) again.textContent = survivalOn ? 'Run day 1 again' : 'Skate again';
+  if (again) again.textContent = survivalOn ? 'Survive again' : 'Skate again';
 }
 
 function update(dt, clockDt) {
@@ -5389,16 +5408,9 @@ function update(dt, clockDt) {
     if (state.comboTimer <= 0) state.combo = 0;
   }
   if (state.timed) {
-    // A survival day is wall time: the render frame rate must not slow the
-    // clock, so this does not use the capped dt.
-    if (state.survival) {
-      state.time = Math.max(0, SURVIVAL_SECONDS - (performance.now() - state.runStartedAt) / 1000);
-    } else {
-      // Real elapsed, not the clamped sim dt: below 20 fps the 0.05 cap ran the
-      // 2:00 clock in slow motion. frame() caps the credit at 0.5 s/frame
-      // against tab-switch jumps; this branch only runs in play (above).
-      state.time -= clockDt === undefined ? dt : clockDt;
-    }
+    // The timed skate run uses real elapsed time, capped against tab-switch
+    // jumps. Survival is untimed and never enters this branch.
+    state.time -= clockDt === undefined ? dt : clockDt;
     if (state.time <= 0) {
       state.time = 0;
       finishRun();
@@ -5652,9 +5664,23 @@ function update(dt, clockDt) {
     survival.loot.update(dt, player, input.use);
     syncHaulToInventory();
     survival.objectives.update(dt, player);
-    const day01 = Math.max(0, Math.min(1, 1 - state.time / SURVIVAL_SECONDS));
-    survival.night.setProgress(Math.round(day01 * 1000) / 1000);
-    survival.night.update(dt, player.x, player.y);
+    // Building at the base pauses the sandbox clock and the swarm.
+    if (!buildMode) {
+      // The day cycle is wall time, not capped sim time: a slow frame rate
+      // must not stretch a five-minute day into an hour.
+      const cycleDt = clockDt === undefined ? dt : clockDt;
+      survival.cycle += cycleDt;
+      if (survival.cycle >= SURVIVAL_DAY_SECONDS) {
+        survival.cycle -= SURVIVAL_DAY_SECONDS;
+        survival.day += 1;
+        survival.hud.setDay(survival.day);
+        survival.hud.toast('Dawn — day ' + survival.day + '.', 4);
+      }
+      const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+      survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+      survival.night.update(dt, player.x, player.y);
+      if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
+    }
   }
 
   // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
@@ -5907,6 +5933,131 @@ function placePlayer() {
   player.z = groundHeight(player.x, player.y);
 }
 
+// Night swarm: simple Hollow actors that spawn around the player after dusk,
+// chase on foot, and hit at contact range. E swings at the nearest one. They
+// use the same pushOut as the player, so a closed gate or fence stops them.
+function createSwarm() {
+  const group = new THREE.Group();
+  group.name = 'hollow-swarm';
+  scene.add(group);
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x3d4a3a });
+  const headMat = new THREE.MeshLambertMaterial({ color: 0x9a9a86 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd94b3a });
+  const enemies = [];
+  let active = false, spawnT = 0, useWas = false;
+
+  function makeHollow() {
+    const g = new THREE.Group();
+    const part = (w, h, d, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      g.add(m);
+    };
+    part(0.55, 0.95, 0.32, bodyMat, 0, 0.95, 0);
+    part(0.34, 0.34, 0.34, headMat, 0, 1.55, 0);
+    part(0.14, 0.65, 0.14, bodyMat, -0.36, 1.05, 0);
+    part(0.14, 0.65, 0.14, bodyMat, 0.36, 1.05, 0);
+    part(0.18, 0.7, 0.18, bodyMat, -0.15, 0.35, 0);
+    part(0.18, 0.7, 0.18, bodyMat, 0.15, 0.35, 0);
+    part(0.07, 0.06, 0.04, eyeMat, -0.08, 1.58, 0.18);
+    part(0.07, 0.06, 0.04, eyeMat, 0.08, 1.58, 0.18);
+    return g;
+  }
+  function disposeGroup(g) {
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
+  function clear() {
+    for (const e of enemies) { group.remove(e.group); disposeGroup(e.group); }
+    enemies.length = 0;
+    active = false;
+    spawnT = 0;
+    useWas = false;
+  }
+  function spawn() {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 24 + Math.random() * 14;
+    let x = player.x + Math.cos(ang) * rad;
+    let y = player.y + Math.sin(ang) * rad;
+    const gz = groundHeight(x, y);
+    if (!Number.isFinite(gz)) return;
+    const push = pushOut(x, y, 0.5);
+    if (push[2]) { x += push[0]; y += push[1]; }
+    const g = makeHollow();
+    g.position.set(x, gz, -y);
+    group.add(g);
+    enemies.push({ group: g, x, y, hitCd: 0, phase: Math.random() * Math.PI * 2 });
+  }
+  function update(dt, day01, realDt) {
+    if (day01 < SWARM_NIGHT_AT) {
+      if (active) clear();
+      useWas = input.use;
+      return;
+    }
+    if (!active) {
+      active = true;
+      spawnT = 0;
+      if (survival && survival.hud) survival.hud.toast('Night — the Hollow are coming.', 4);
+    }
+    const cap = Math.min(18, 3 + (survival ? survival.day : 1) * 2);
+    spawnT -= (realDt === undefined ? dt : realDt);
+    if (enemies.length < cap && spawnT <= 0) { spawn(); spawnT = 4.5; }
+    const usePressed = input.use && !useWas;
+    useWas = input.use;
+    if (usePressed) {
+      let best = -1, bd = 2.4;
+      for (let i = 0; i < enemies.length; i++) {
+        const d = Math.hypot(enemies[i].x - player.x, enemies[i].y - player.y);
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best >= 0) {
+        const e = enemies[best];
+        group.remove(e.group);
+        disposeGroup(e.group);
+        enemies.splice(best, 1);
+        if (survival && survival.hud) survival.hud.toast('Hollow down.', 1.2);
+        sound('build-gate');
+      }
+    }
+    const speed = 2.6 + Math.min(1.2, (survival ? survival.day : 1) * 0.12);
+    for (const e of enemies) {
+      const dx = player.x - e.x, dy = player.y - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > 0.9) {
+        e.x += (dx / d) * speed * dt;
+        e.y += (dy / d) * speed * dt;
+        const push = pushOut(e.x, e.y, 0.45);
+        if (push[2]) { e.x += push[0]; e.y += push[1]; }
+      }
+      const gz = groundHeight(e.x, e.y);
+      if (Number.isFinite(gz)) {
+        e.group.position.set(e.x, gz + 0.02 + Math.sin(performance.now() * 0.006 + e.phase) * 0.03, -e.y);
+      }
+      e.group.rotation.y = Math.atan2(dx, dy);
+      e.hitCd = Math.max(0, e.hitCd - dt);
+      if (d < 1.35 && e.hitCd <= 0) {
+        e.hitCd = 1.2;
+        state.health = Math.max(0, state.health - 10);
+        if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
+        sound('bail');
+        if (state.health <= 0) { finishRun(); return; }
+      }
+    }
+  }
+  return { group, enemies, update, clear, get active() { return active; } };
+}
+
+function dayClockText(p) {
+  const keys = [[0, 6], [0.25, 12], [0.5, 18], [0.75, 21], [1, 24]];
+  let i = 0;
+  while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
+  const a = keys[i], b = keys[i + 1];
+  const f = (p - a[0]) / (b[0] - a[0] || 1);
+  const hours = (a[1] + (b[1] - a[1]) * f) % 24;
+  const hh = Math.floor(hours);
+  const mm = Math.floor((hours - hh) * 60);
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
 // Build the survival layer once the town is in: the entrance set piece at the
 // west town limit, the loot nodes on the ride in, the HUD and the day light.
 function initSurvival() {
@@ -5939,7 +6090,7 @@ function initSurvival() {
     ],
     onUpdate: ({ step, index }) => {
       if (!survival) return;
-      if (!step) { survival.hud.setObjective('Day 1 complete — hold Town Hall'); return; }
+      if (!step) { survival.hud.setObjective('Survive the swarm — build and hold'); return; }
       survival.hud.setObjective(step.text);
       if (index !== survival.lastObjective) {
         survival.lastObjective = index;
@@ -5948,11 +6099,13 @@ function initSurvival() {
     },
     onComplete: () => {
       if (!survival) return;
-      survival.hud.setObjective('Day 1 complete — hold Town Hall');
-      survival.hud.toast('You made it. Night falls on Rogersville.', 5);
+      survival.hud.setObjective('Survive the swarm — build and hold');
+      survival.hud.toast('Town Hall reached. Now survive the swarm.', 5);
     },
   });
-  survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn, lastObjective: -1 };
+  const swarm = createSwarm();
+  survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
+    lastObjective: -1, cycle: 0, day: 1, swarm };
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
 }
@@ -6018,7 +6171,8 @@ fetch('town.json')
     initSurvival();
     initBase();
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
-      && (!survival || o !== survival.entrance.group));
+      && (!survival || o !== survival.entrance.group)
+      && (!survival || !survival.swarm || o !== survival.swarm.group));
     window.__rsw.townMeshes = townMeshes;
     if (rects) mergeBlenderCollision(rects);
     placePlayer();
