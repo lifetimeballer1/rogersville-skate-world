@@ -263,6 +263,51 @@ def _bboxes_touch(a, b, pad):
     return a[0] - pad <= b[2] and b[0] - pad <= a[2] and a[1] - pad <= b[3] and b[1] - pad <= a[3]
 
 
+def _clip_hull_to_box(hull_xz, pulled_box, pad=0.0):
+    """Clip a gltf-XZ hull polygon to the rotated pulled box (scene coords).
+
+    Point-filtering hull vertices to the box drops the Tier2 ranch slabs:
+    their corners sit ON the box boundary (float32 export nudges them just
+    outside), leaving only stray overlay points. Clipping the polygon keeps
+    boundary-crossing geometry and still bounds hull points to the box."""
+    pcx, pcy, bsx, bsy, bang = pulled_box
+    bca, bsa = math.cos(bang), math.sin(bang)
+
+    def to_local(p):
+        dx, dy = p[0] - pcx, -p[1] - pcy
+        return (dx * bca + dy * bsa, -dx * bsa + dy * bca)
+
+    def to_gltf(l):
+        lx, ly = l
+        return (pcx + lx * bca - ly * bsa, -(pcy + lx * bsa + ly * bca))
+
+    pts = [to_local(p) for p in hull_xz]
+    for axis, lim, keep_le in ((0, bsx / 2 + pad, True), (0, -(bsx / 2 + pad), False),
+                               (1, bsy / 2 + pad, True), (1, -(bsy / 2 + pad), False)):
+        if not pts:
+            break
+        out = []
+
+        def inside(q):
+            return q[axis] <= lim if keep_le else q[axis] >= lim
+
+        def intersect(a, b):
+            va, vb = a[axis], b[axis]
+            t = 0.0 if vb == va else (lim - va) / (vb - va)
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+        prev, prev_in = pts[-1], inside(pts[-1])
+        for cur in pts:
+            cur_in = inside(cur)
+            if cur_in != prev_in:
+                out.append(intersect(prev, cur))
+            if cur_in:
+                out.append(cur)
+            prev, prev_in = cur, cur_in
+        pts = out
+    return [to_gltf(p) for p in pts]
+
+
 def _point_in_poly(x, y, poly):
     inside = False
     for i in range(len(poly)):
@@ -450,20 +495,23 @@ def main():
         # Seed from the PULLED footprint (builder box at the pulled centre),
         # not the OSM footprint: deep pulls (189/182) move the mass clear of
         # the old bbox, so old-seeded unions only ever saw overlay fragments
-        # near the old face. Only components actually touching the pulled
-        # footprint (plus 2 m) take part: bbox-overlap chaining across the
+        # near the old face. Only components actually intersecting the pulled
+        # footprint box (plus 2 m) take part: bbox-overlap chaining across the
         # whole downtown zone would swallow neighbours into one giant hull.
         # Components touching only the old footprint (stale unpulled
         # remnants / old-face overlay pieces) are thereby excluded; their
         # count is reported below.
-        fp_pad = (pulled_gltf[0] - 2.0, pulled_gltf[1] - 2.0, pulled_gltf[2] + 2.0, pulled_gltf[3] + 2.0)
         old_pad = (fp_gltf[0] - 2.0, fp_gltf[1] - 2.0, fp_gltf[2] + 2.0, fp_gltf[3] + 2.0)
         zone_comps = zone_components.get(fid, [])
+        # Seed by intersection with the ROTATED pulled box (+2 m), not the
+        # AABB: AABB corners seed components up to ~half-diagonal away from
+        # the actual mass.
         comps = [c for c in zone_comps
-                 if _bboxes_touch(_hull_bbox(c["hull_xz"]), fp_pad, 0.0)]
+                 if _clip_hull_to_box(c["hull_xz"], pulled_box, 2.0)]
+        seeded = {id(c) for c in comps}
         stale = sum(1 for c in zone_comps
                     if _bboxes_touch(_hull_bbox(c["hull_xz"]), old_pad, 0.0)
-                    and not _bboxes_touch(_hull_bbox(c["hull_xz"]), fp_pad, 0.0))
+                    and id(c) not in seeded)
         if stale:
             print(f"FRONTAGE {fid}: {stale} old-footprint-touching components "
                   f"outside pulled seed (pull off={poff:.1f}m), excluded")
@@ -502,20 +550,15 @@ def main():
         # Neighbour-swallow guard: seeded neighbours (pulled boxes of
         # adjacent frontage masses overlap at corners) and flat face strips
         # may chain into the cluster, but their hull points outside the
-        # pulled footprint box are not this building's mass — bound the
-        # hull points by that rotated box (builder geometry, not fitted to
-        # rects; the AABB alone would keep strip points west/east of the
-        # slanted face).
-        pcx, pcy, bsx, bsy, bang = pulled_box
-        bca, bsa = math.cos(bang), math.sin(bang)
-
-        def _in_pulled_box(p):
-            dx, dy = p[0] - pcx, -p[1] - pcy
-            return (abs(dx * bca + dy * bsa) <= bsx / 2
-                    and abs(-dx * bsa + dy * bca) <= bsy / 2)
-
+        # pulled footprint box are not this building's mass — clip every
+        # member hull POLYGON to that rotated box (builder geometry, not
+        # fitted to rects; the AABB alone would keep strip points west/east
+        # of the slanted face). Polygon clip, not point filter: the ranch
+        # slab corners sit on the box boundary and were all dropped by the
+        # point filter (183 kept 4/272 pts -> 2-pt hull, skipped).
         pts_all = [p for i in members for p in comps[i]["hull_xz"]]
-        pts = [p for p in pts_all if _in_pulled_box(p)]
+        pts = [p for i in members
+               for p in _clip_hull_to_box(comps[i]["hull_xz"], pulled_box)]
         if len(pts) < 3:
             pts = pts_all
         hull = convex_hull(pts)
