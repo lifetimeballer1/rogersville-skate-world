@@ -1127,6 +1127,98 @@ window.__rsw.riderVariant = currentRider;
 window.__rsw.setRiderVariant = swapRiderVariant;
 window.__rsw.riderTemplates = riderTemplates;
 
+// Session challenges (JS-built pause section after the Rider row, like the
+// Rider menu above). Per-run progress resets in startRun(); the best value
+// per challenge persists in localStorage 'rsw.challenges'. Completion pays
+// its bonus through award() (combo multiplier + toast apply as usual).
+const CHALLENGES = [
+  { id: 'firstBlood', label: 'First Blood — score 500', target: 500, bonus: 300 },
+  { id: 'kickflip', label: 'Kickflip ×3', target: 3, bonus: 250 },
+  { id: 'shove', label: 'Shove-it ×3', target: 3, bonus: 250 },
+  { id: 'grind', label: 'Grind 50 m total', target: 50, bonus: 300, fmt: v => Math.round(v) + ' m' },
+  { id: 'manualT', label: 'Manual 5 s total', target: 5, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
+  { id: 'airT', label: 'Airtime 10 s total', target: 10, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
+  { id: 'dodge', label: 'Traffic Dodge ×5', target: 5, bonus: 400 },
+  { id: 'topSpeed', label: 'Top Speed 40+ mph', target: 40, bonus: 300, fmt: v => Math.round(v) + ' mph' },
+];
+const CHAL = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
+let chalRun = {}; // this run's value per challenge id
+let chalDone = new Set(); // completed this run (bonus paid once per run)
+let chalBest = {}; // lifetime best per id, persisted
+function loadChalBest() {
+  try {
+    const o = JSON.parse(localStorage.getItem('rsw.challenges') || '{}');
+    return o && typeof o === 'object' ? o : {};
+  } catch (e) { return {}; }
+}
+function saveChalBest() {
+  try { localStorage.setItem('rsw.challenges', JSON.stringify(chalBest)); } catch (e) { /* private mode */ }
+}
+chalBest = loadChalBest();
+function chalFmt(def, v) { return def.fmt ? def.fmt(v) : String(Math.round(v)); }
+function refreshChalRow(id) {
+  const el = document.getElementById('chal-' + id);
+  const def = CHAL[id];
+  if (!el || !def) return;
+  const v = chalRun[id] || 0, best = chalBest[id] || 0;
+  el.textContent = (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
+    + (best ? ' · best ' + chalFmt(def, best) : '');
+}
+function refreshChallengesMenu() { for (const c of CHALLENGES) refreshChalRow(c.id); }
+function chalSet(id, v) {
+  const def = CHAL[id];
+  if (!def) return;
+  v = Math.max(0, +v || 0);
+  const old = chalRun[id] || 0, nv = Math.max(old, v);
+  chalRun[id] = nv;
+  if (nv > (chalBest[id] || 0)) { chalBest[id] = nv; saveChalBest(); }
+  if (nv >= def.target && !chalDone.has(id)) {
+    chalDone.add(id);
+    award(def.bonus, 'Challenge ✓ ' + def.label);
+  }
+  if (nv !== old) refreshChalRow(id);
+}
+function chalAdd(id, d) { chalSet(id, (chalRun[id] || 0) + d); }
+function resetChallenges() {
+  chalRun = {};
+  chalDone = new Set();
+  for (const c of CHALLENGES) chalRun[c.id] = 0;
+  refreshChallengesMenu();
+}
+// Best-score snapshot for First Blood: its live value is only sampled on
+// completion (per frame in update), so refresh it at pause/finish/start.
+function chalSyncScore() { chalSet('firstBlood', state.score); }
+function buildChallengesMenu() {
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-chal]')) return;
+  const head = document.createElement('h2');
+  head.textContent = 'Challenges';
+  const list = document.createElement('div');
+  for (const c of CHALLENGES) {
+    const row = document.createElement('div');
+    row.className = 'stat';
+    row.dataset.chal = c.id;
+    const name = document.createElement('span');
+    name.textContent = c.label;
+    const val = document.createElement('strong');
+    val.id = 'chal-' + c.id;
+    val.textContent = chalFmt(c, 0) + '/' + chalFmt(c, c.target);
+    row.append(name, val);
+    list.appendChild(row);
+  }
+  const riderBtn = panel.querySelector('[data-rider="C"]');
+  const anchor = riderBtn ? riderBtn.closest('.row') : null;
+  if (anchor && anchor.parentNode === panel) {
+    anchor.after(head);
+    head.after(list);
+  } else {
+    panel.appendChild(head);
+    panel.appendChild(list);
+  }
+}
+buildChallengesMenu();
+resetChallenges();
+
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
@@ -1534,6 +1626,20 @@ function updateTraffic(dt) {
       player.y = car.y + car.dy * na + car.dx * nl;
       if (sp > 3) bail();
     }
+    // Near miss (Traffic Dodge challenge): passing within 1.5 m of this car's
+    // body box at speed, without being inside it (inside = the hit above).
+    // Per-car 4 s cooldown so one pass counts once. dt-driven: pause-safe.
+    car.nearCd = Math.max(0, (car.nearCd || 0) - dt);
+    if (player.v > 6 && car.nearCd <= 0) {
+      const ex = Math.max(Math.abs(along) - car.halfLen, 0);
+      const ey = Math.max(Math.abs(plat) - 1.35, 0);
+      const edgeD = Math.hypot(ex, ey);
+      const inside = Math.abs(along) < car.halfLen && Math.abs(plat) < 1.35;
+      if (!inside && edgeD > 0.05 && edgeD < 1.5) {
+        car.nearCd = 4;
+        chalAdd('dodge', 1);
+      }
+    }
   }
 }
 
@@ -1907,7 +2013,24 @@ Object.assign(window.__rsw, {
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
 let grind = null;
-const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0 };
+const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
+                popBonus: 0, popKind: '' };
+// Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
+// rolling grounded: pitch is the balance deviation in degrees from the
+// ~25 deg (20 bike) pose; past +/-35 deg is a bail. See update().
+let manual = null; // {kind:'tail'|'wheelie', pitch, vel, t}
+// Balance meter under the speed line (JS-built; index.html untouched).
+const manualHud = document.createElement('div');
+manualHud.id = 'manual-meter';
+manualHud.style.cssText = 'display:none;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none;';
+manualHud.innerHTML = '<span data-m="label">MANUAL</span>'
+  + '<span style="position:relative;width:110px;height:8px;background:rgba(10,14,18,.55);border:1px solid rgba(255,255,255,.65);border-radius:4px;">'
+  + '<span data-m="needle" style="position:absolute;top:-3px;left:50%;width:4px;height:12px;background:#ffbe46;border-radius:2px;"></span></span>'
+  + '<span data-m="deg">0°</span>';
+if (hudSpeed && hudSpeed.parentNode) hudSpeed.after(manualHud);
+const manualNeedle = manualHud.querySelector('[data-m="needle"]');
+const manualDegEl = manualHud.querySelector('[data-m="deg"]');
+const manualLabelEl = manualHud.querySelector('[data-m="label"]');
 
 // Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
 const UV0 = [0, 0];
@@ -3248,6 +3371,9 @@ function setVeh(type) {
   player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
   if (type !== 'skate') grind = null;
+  manual = null;
+  trick.popBonus = 0;
+  trick.popKind = '';
   player.lift = 0;
   trick.air = 0;
   trick.airV = 0;
@@ -3516,6 +3642,19 @@ applyTimeOfDay('Noon', true);
 
 // ------------------------------------------------------------- the run -----
 
+// Headless probes: live state/manual/challenge handles (getters stay live
+// across manual=null swaps). chalAdd/chalSet can force a completion.
+Object.assign(window.__rsw, { state, trick, trafficCars });
+Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
+Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
+window.__rsw.chalRun = () => chalRun;
+window.__rsw.chalBest = () => chalBest;
+window.__rsw.chalDone = () => [...chalDone];
+window.__rsw.chalAdd = chalAdd;
+window.__rsw.chalSet = chalSet;
+window.__rsw.resetChallenges = resetChallenges;
+window.__rsw.setManualPitch = d => { if (manual) manual.pitch = +d; };
+
 function formatTime(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   const m = Math.floor(s / 60);
@@ -3547,6 +3686,7 @@ function award(points, label) {
 }
 
 function bail() {
+  manual = null;
   state.combo = 0;
   state.comboTimer = 0;
   state.score = Math.max(0, state.score - 25);
@@ -3570,6 +3710,10 @@ function landTrick() {
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
   const flip = Math.abs(trick.flip); // rad of board roll this air
   const shove = Math.abs(trick.shove); // rad of board yaw this air
+  const popBonus = trick.popBonus || 1; // x2 when the ollie popped out of a manual/wheelie
+  const popKind = trick.popKind || '';
+  trick.popBonus = 0;
+  trick.popKind = '';
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
@@ -3603,7 +3747,13 @@ function landTrick() {
     pts += 80 * Math.ceil(shoveSteps / 2);
     name = 'Shove-it! ' + name;
   }
+  if (popBonus > 1) {
+    pts *= popBonus;
+    name = (popKind === 'wheelie' ? 'Wheelie pop! ' : 'Manual pop! ') + name;
+  }
   award(pts, name);
+  if (flipTurns >= 1) chalAdd('kickflip', flipTurns);
+  if (shoveSteps % 2 === 1) chalAdd('shove', 1);
   sound('land', { scale: clamp(fallV / 7, 0.15, 1) });
 }
 
@@ -3616,6 +3766,16 @@ function updateHud() {
   const mult = comboMult();
   hudCombo.textContent = state.combo > 0 ? 'x' + mult : '';
   hudCombo.style.opacity = state.combo > 0 ? '1' : '0';
+  // Manual/wheelie balance meter: needle at pitch/35 of half-scale, red near the bail.
+  if (manual && state.mode === 'play') {
+    manualHud.style.display = 'flex';
+    manualLabelEl.textContent = manual.kind === 'wheelie' ? 'WHEELIE' : 'MANUAL';
+    manualNeedle.style.left = (50 + clamp(manual.pitch, -35, 35) / 35 * 47) + '%';
+    manualNeedle.style.background = Math.abs(manual.pitch) > 25 ? '#ff5a3c' : '#ffbe46';
+    manualDegEl.textContent = Math.round(manual.pitch) + '°';
+  } else {
+    manualHud.style.display = 'none';
+  }
 
   // Point at the nearest rail or ledge while playing: that is where the points are.
   let near = null;
@@ -3863,6 +4023,9 @@ function startRun(timed) {
   state.spots = new Set();
   state.messageTimer = 0;
   grind = null;
+  manual = null;
+  chalSyncScore(); // bank this score as the First Blood best before resetting
+  resetChallenges();
   trick.air = 0;
   trick.airV = 0;
   trick.airTime = 0;
@@ -3871,6 +4034,8 @@ function startRun(timed) {
   trick.flip = 0;
   trick.shove = 0;
   trick.shoveTarget = 0;
+  trick.popBonus = 0;
+  trick.popKind = '';
   player.lift = 0;
   player.v = 0;
   placePlayer();
@@ -3884,8 +4049,8 @@ function startRun(timed) {
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
     hint.textContent = state.timed
-      ? 'Space to ollie, ride the storefront ledges to grind, P to pause'
-      : 'Free skate: no clock. P pauses.';
+      ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause'
+      : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
@@ -3896,6 +4061,8 @@ function startRun(timed) {
 function pauseGame() {
   if (state.mode !== 'play') return;
   rememberBest();
+  chalSyncScore();
+  refreshChallengesMenu();
   state.mode = 'paused';
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -3915,6 +4082,8 @@ function finishRun() {
   if (state.mode === 'over') return;
   state.mode = 'over';
   grind = null;
+  manual = null;
+  chalSyncScore();
   player.v = 0;
   player.lift = 0;
   const score = Math.round(state.score);
@@ -3966,9 +4135,13 @@ function update(dt) {
   const behind = groundHeight(player.x - fx0 * 2.0, player.y - fy0 * 2.0);
   const grade = (ahead - behind) / 4.0;
 
+  // Manual key held rolling-and-grounded: skate Down would brake the manual
+  // to a stop, so the brake is suppressed while it engages (coast instead).
+  const manualWanted = trick.air <= 0.0001 && !grind && player.v > 2 &&
+    ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.gas));
   if (input.gas) player.v += V.accel * dt;
-  if (input.brake) player.v -= V.brake * dt;
-  player.v -= V.drag * player.v * dt;
+  if (input.brake && !(manualWanted && player.type === 'skate')) player.v -= V.brake * dt;
+  player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
   player.v = clamp(player.v, 0, V.maxV * 1.25);
 
@@ -3978,12 +4151,14 @@ function update(dt) {
   // Carving scrubs a little speed off the tyres.
   const isCar = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   const turnRate = V.turn * Math.min(1, player.v / 3.2)
-    * (isCar ? 1.15 - 0.45 * Math.min(1, player.v / V.maxV) : 1);
+    * (isCar ? 1.15 - 0.45 * Math.min(1, player.v / V.maxV) : 1)
+    * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
   if (steer !== 0 && grounded && player.v > 1.0) {
     player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
   }
   if (!grounded) {
+    chalAdd('airT', dt);
     // No wheels on the ground: the whole rider spins, and the spin is scored.
     player.h += steer * 2.2 * dt;
     trick.spin += steer * 2.2 * dt;
@@ -4001,6 +4176,43 @@ function update(dt) {
   }
   brakeWas = input.brake;
 
+  // Manual / wheelie balance. Skate: hold Down (brake suppressed above).
+  // Bike: hold Up. Pitch (deg) drifts under speed/time-scaled sine noise;
+  // tap Left/Right to correct (heading only turns at 0.35x while in one).
+  // Release the key, grind, slow under 2 m/s or leave the ground = clean
+  // exit; |pitch| past 35 deg bails. Everything here is dt-driven, so
+  // pause (update early-return) freezes it exactly like the run clock.
+  if (manual) {
+    const heldKey = manual.kind === 'wheelie' ? input.gas : input.brake;
+    const typeOk = manual.kind === 'wheelie' ? player.type === 'bike' : player.type === 'skate';
+    if (!heldKey || !typeOk || !grounded || grind || player.v <= 2) manual = null;
+  }
+  if (!manual && manualWanted) {
+    manual = { kind: player.type === 'bike' ? 'wheelie' : 'tail', pitch: 0, vel: 0, t: 0 };
+    toast(manual.kind === 'wheelie' ? 'Wheelie!' : 'Tail manual!', 1.1);
+    sound('grind');
+  }
+  if (manual) {
+    manual.t += dt;
+    const stiff = 0.55 + manual.t * 0.11 + player.v * 0.015;
+    manual.vel += (Math.sin(manual.t * 2.3) * 13 + Math.sin(manual.t * 5.1 + 1.7) * 9
+                   + Math.sin(manual.t * 11.3) * 4) * stiff * dt;
+    manual.vel += steer * 95 * dt;
+    manual.vel += manual.pitch * (0.45 + manual.t * 0.04) * dt; // inverted pendulum: drift feeds itself, taps must counter it
+    manual.vel *= Math.exp(-dt * 0.45);
+    manual.vel = clamp(manual.vel, -70, 70);
+    manual.pitch += manual.vel * dt;
+    if (Math.abs(manual.pitch) > 35) {
+      manual = null;
+      bail();
+    } else {
+      scoreTick(25 * dt); // 25 pts/s before the combo multiplier
+      state.comboTimer = Math.max(state.comboTimer, 1.2);
+      if (manual.t > 1.2 && manual.t % 1.2 < dt) state.combo += 1;
+      chalAdd('manualT', dt);
+    }
+  }
+
   // Ollie: hold to charge, release to pop. A quick tap still clears the pavement.
   const held = input.ollie;
   const released = !held && ollieWas;
@@ -4017,6 +4229,11 @@ function update(dt) {
     trick.flip = 0;
     trick.shove = 0;
     trick.shoveTarget = 0;
+    if (manual) { // popping out of a manual/wheelie doubles the landing
+      trick.popBonus = 2;
+      trick.popKind = manual.kind;
+      manual = null;
+    }
     sound('ollie');
   }
   if (!held && grounded) trick.charge = 0;
@@ -4071,6 +4288,7 @@ function update(dt) {
       const alongV = player.v * (fx * spot.dx + fy * spot.dy);
       if (Math.abs(alongV) < 1.4) continue;
       grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
       toast('Grind!', 1.1);
       sound('grind');
@@ -4094,6 +4312,7 @@ function update(dt) {
       player.y = spot.y + spot.dy * grind.along;
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
       player.lift = spot.lift;
+      chalAdd('grind', Math.abs(player.v) * dt);
       scoreTick(16 * dt);
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
@@ -4101,6 +4320,10 @@ function update(dt) {
   } else {
     player.lift = Math.max(0, player.lift - dt * 4);
   }
+
+  // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
+  if (player.type !== 'skate') chalSet('topSpeed', player.v * 2.237);
+  if (state.score >= 500 && !chalDone.has('firstBlood')) chalSet('firstBlood', state.score);
 
   updateTraffic(dt);
   updatePedestrians(dt);
@@ -4117,7 +4340,13 @@ function update(dt) {
   if (rig.deck) {
     // Skateboard: roll into the carve, nose up on the pop, rider crouches to load.
     const roll = -steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
-    rig.deck.rotation.z = lerp(rig.deck.rotation.z, roll, 1 - Math.exp(-dt * 9));
+    // Manual: pitch about the lateral axle (rotation.z, as the wheels spin)
+    // nose-up 25 deg + balance deviation, lifted so the tail truck stays down.
+    // The rider is a deck child, so it leans back with the board.
+    const manPitch = manual ? (25 + manual.pitch) * Math.PI / 180 : 0;
+    rig.deck.rotation.z = lerp(rig.deck.rotation.z, manual ? manPitch : roll, 1 - Math.exp(-dt * 9));
+    rig.deck.position.y = manual ? Math.max(0, 0.25 * Math.sin(manPitch))
+      : lerp(rig.deck.position.y, 0, 1 - Math.exp(-dt * 8));
     const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
     rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
     // Board tricks on the board subgroup only (rig frame: X travel/long
@@ -4133,6 +4362,7 @@ function update(dt) {
       rig.rider.scale.y = lerp(rig.rider.scale.y, crouch, 1 - Math.exp(-dt * 12));
       const riderLean = (input.gas ? 0.10 : 0.03) + (trick.air > 0.02 ? 0.14 : 0);
       rig.rider.rotation.x = lerp(rig.rider.rotation.x, riderLean, 1 - Math.exp(-dt * 8));
+      rig.rider.rotation.z = lerp(rig.rider.rotation.z, manual ? 0.18 : 0, 1 - Math.exp(-dt * 8));
     }
   } else if (rig.cranks) {
     // Bicycle: cranks turn with the drivetrain, the rider leans and turns the bars.
@@ -4143,7 +4373,14 @@ function update(dt) {
       rig.rider.rotation.y = lerp(rig.rider.rotation.y, steer * 0.12, 1 - Math.exp(-dt * 7));
       rig.rider.rotation.x = lerp(rig.rider.rotation.x, input.gas ? 0.10 : 0.04,
                                  1 - Math.exp(-dt * 6));
+      rig.rider.rotation.z = lerp(rig.rider.rotation.z, manual ? 0.15 : 0, 1 - Math.exp(-dt * 8));
     }
+    // Wheelie: pitch the whole bike about the rear axle side (rotation.z),
+    // front up 20 deg + balance deviation, lifted so the rear wheel stays down.
+    const whPitch = manual ? (20 + manual.pitch) * Math.PI / 180 : 0;
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, whPitch, 1 - Math.exp(-dt * 8));
+    rig.lean.position.y = manual ? Math.max(0, 0.52 * Math.sin(whPitch))
+      : lerp(rig.lean.position.y, 0, 1 - Math.exp(-dt * 8));
   } else {
     // Cars: steer the front wheels, roll the body, pitch the nose on the
     // throttle and the brakes, and light the brake lenses only when braking.
