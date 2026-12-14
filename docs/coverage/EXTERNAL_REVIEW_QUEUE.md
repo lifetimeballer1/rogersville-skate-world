@@ -47,3 +47,23 @@ Quick wins first (reviewer): timer fix, spot table (in lane), D/E (in lane),
 sign legibility (MODELS lane) — then map merge (makes phone testing honest),
 then set-dressing / board-feel queues above. Interiors entry: PARKED by
 owner 2026-12-14 (geometry stays in builders; collision/entry lane later).
+
+## Owner additions 2026-12-14
+- **Reverse shared with brake** (QUEUED, game.js lane after emotes): the
+  brake input (↓/S + touch Brake pad — already one shared `input.brake`)
+  doubles as reverse at standstill. Spec for lane: cars/pickup/suv/atv +
+  variants — brake held while v < ~0.4 m/s ramps reverse to maxRev ≈
+  3.5 m/s (bike/ebike ≈ 1.5 m/s pedal-back); at speed brake still brakes
+  (skate/longboard unchanged: brake/manual only, no reverse). Hysteresis
+  so it doesn't jitter around 0. HUD shows signed speed already — add a
+  small R indicator while reversing. Steering in reverse follows v sign.
+- **UI pass — PHONE-FIRST** (owner 2026-12-14: "very phone friendly";
+  QUEUED after emote lane frees game.js/index.html): primary target is
+  phone Safari portrait ~390x844, single-thumb use. Bar: ≥44px touch
+  targets (aim 48), no hover-only affordances, safe-area insets
+  (notch/home-bar), every panel reachable without page scroll (pause
+  panel currently overflows — challenges rows fall off the bottom at
+  390x844 — needs max-height + internal scroll or compaction), HUD
+  legible at arm's length, no minimap/pad/toast overlap, bottom pads
+  thumb-reachable. Desktop secondary but must not break. Verify with
+  390x844 + 1280 screenshots of title/HUD/pause/over/results.
