@@ -82,3 +82,18 @@ feels like a finished playable game on their phone. Order:
    cuts near spawn+downtown) — enough that yards don't read bare.
 Post-beta: photo challenge, business missions, time trials, unlocks,
 ghost/clips, minimap zoom/names, flyover/ambience, animation polish.
+
+## Free-asset scout (owner suggestion 2026-12-14)
+Boss assessment: CC0 assets cannot match SPECIFIC Rogersville buildings
+(no free model of that church/storefronts exists) — generic houses would
+regress likeness vs the procedural loop. Where free assets may win:
+canopy trees (anti-blocky), dressing props, possibly a hero church.
+Scout lane at next rotation (CC0 only per AGENTS.md allowed sources:
+Kenney/Quaternius/ambientCG/Poly Haven + verified CC0 packs; licences
+recorded in data/sources.json + credits regen if adopted): candidates
+for (1) hero church, (2) downtown storefront archetypes, (3) oak canopy
+trees, (4) fence/mailbox/hydrant/lamp props — each with licence proof,
+poly/texture budget, and ONE hero swap proven by boss-scored render
+side-by-side vs current procedural (adopt only if it out-scores).
+Integration cost (decimation, material fit, merged-buffer placement)
+counts against the asset, not just its looks.
