@@ -225,13 +225,13 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
             _c.objects.unlink(_o)
         col.objects.link(_o)
         _n += 1
-    _fm2 = flower_mat2 or _make_solid_material("Mat_CrepeFlowerLight", (0.80, 0.30, 0.42, 1.0), 0.95)
+    _fm2 = flower_mat2 or _make_solid_material("Mat_CrepeFlowerLight", (0.74, 0.24, 0.36, 1.0), 0.95)
     for _k in range(32):  # blossom proud on upper+flank of every lobe, two shades, varied radius
         _a = _k * 2.399963  # golden-angle spread
         _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 4]
         _rr = _cr * (0.30 + 0.65 * ((_k * 37) % 10) / 10.0)
         _surf = _cr * _szz * math.sqrt(max(0.06, 1.0 - (_rr / _cr) ** 2))
-        _frac = 0.55 + 0.45 * (((_k * 29) % 10) / 10.0)  # flank..top of the lobe surface
+        _frac = 0.35 + 0.60 * (((_k * 29) % 10) / 10.0)  # flank..top of the lobe surface (road-facing flanks included)
         _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 4) in (1, 2) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=8, ring_count=6, radius=_fr,
@@ -240,7 +240,7 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
                       gz + _cz + _surf * _frac + 0.03))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
-        _o.scale = (1.0, 1.0, 0.55)  # flattened into the canopy surface
+        _o.scale = (1.0, 1.0, 0.85)  # rounder clusters (was flat pads)
         _o.data.materials.append(flower_mat if _k % 2 == 0 else _fm2)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
@@ -2226,7 +2226,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 # church to a distant barn at us72e_yaw0) to the R29
                 # winning config: nave 11x20, centre +8/+12 from the OSM
                 # footprint centre (bearing ~37deg, scored 5 at yaw0).
-                _ncx, _ncy = cx + 26.8 * math.sin(ang) - 3.0, cy - 26.8 * math.cos(ang) - 14.5  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps — nave centre bearing ~43deg/62m (spire fringe-in yaw0, in frame at yaw90)
+                _ncx, _ncy = cx + 26.8 * math.sin(ang) - 11.0, cy - 26.8 * math.cos(ang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps — nave centre bearing ~38deg/61m (full nave+spire in yaw0 frame, fringe at yaw90)
                 # Enterable prototype: open shell (door on local -y face,
                 # altar at +y) + interior kit in the same buffer. The
                 # Downtown_CV roof overlay sits above the eave and the
@@ -4342,7 +4342,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     # is the same material the downtown stage uses, not a new colour).
     materials.append(_make_solid_material("Mat_Downtown_Gravel", (0.72, 0.68, 0.60, 1.0), 0.95))
     M_PALE = len(materials) - 1
-    materials.append(_make_solid_material("Mat_Lot_GravelPale", (0.30, 0.27, 0.21, 1.0), 1.0))  # MODEL-LOOP AF-414: warm pale gravel tint (was bright white runway; deepened after r2 prove still washed out)
+    materials.append(_make_solid_material("Mat_Lot_GravelPale", (0.16, 0.145, 0.115, 1.0), 1.0))  # MODEL-LOOP AF-414: warm pale gravel tint (was bright white runway; 0.30 linear still washed out in r1 prove sun, settled 0.16)
     M_GRAVELPALE = len(materials) - 1
 
     osm, _, sampler = _load_project_data(project_root)
@@ -7404,7 +7404,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_CV_STONE = len(materials); materials.append(_cv_stone)
     _cv_roofbr = _make_solid_material("Mat_Downtown_CivRoofBrown", (0.30, 0.19, 0.12, 1.0), 0.8)
     M_CV_ROOFBR = len(materials); materials.append(_cv_roofbr)
-    _cv_pink = _make_solid_material("Mat_Downtown_CivMyrtle", (0.62, 0.14, 0.28, 1.0), 0.95)
+    _cv_pink = _make_solid_material("Mat_Downtown_CivMyrtle", (0.55, 0.10, 0.24, 1.0), 0.95)
     _cv_yellow = _make_solid_material("Mat_Downtown_CivYellow", (0.85, 0.62, 0.12, 1.0), 0.6)
     M_CV_YELLOW = len(materials); materials.append(_cv_yellow)
     _cv_dark = _make_solid_material("Mat_Downtown_CivDarkWin", (0.10, 0.12, 0.16, 1.0), 0.4)
@@ -7497,7 +7497,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         # centre shifted -26.8 m along local y + 8 m east) so this roof
         # overlay sits on the rebuilt church, not the 44x78 mass.
         # R31 #1: R29 config 11x20, centre +8/+12 — keep in sync with Tier1.
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) - 3.0, _ccy - 26.8 * math.cos(_cang) - 14.5  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) - 11.0, _ccy - 26.8 * math.cos(_cang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
         # Enterable nave: Tier1 shell now has a doorway on the local -y
         # face below this roof overlay (eave pre-existing 4.55 vs wall
         # 4.8); this overlay is unchanged and does not seal it.
@@ -9203,14 +9203,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                         _soff = max(0.0, _fd_s[0] - 6.25 - 0.3)
                     if _soff > 0:
                         _skx, _sky = _sfloc(_fsign * (_ssx / 2 + _soff), 0.0)
-                        _skh = max(_sf_wall_h, 4.2)
+                        _skh = _sf_wall_h  # slice-4: capped at eave (was parapet above mass roofline)
                         _box_rot2(_skx, _sky, _sfz + _skh / 2, 0.3, _flen * 1.05, _skh, _sang,
                                   "trim_arch", "brick_tan", 1)
                         _sf_n += 1
+                        for _rs in (-1.0, 1.0):  # returns from skin ends back to the mass face (closes the side gap)
+                            _rkx, _rky = _sfloc(_fsign * (_ssx / 2 + _soff / 2), _rs * _flen * 1.05 / 2)
+                            _box_rot2(_rkx, _rky, _sfz + _skh / 2, _soff + 0.3, 0.25, _skh, _sang,
+                                      "trim_arch", "brick_tan", 1)
+                            _sf_n += 1
                 for _frc in (-0.27, 0.0, 0.27):
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07 + _soff), _frc * _ssy)
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + (0.22 if _soff > 0 else 0.07) + _soff), _frc * _ssy)  # slice-4: glazing proud of the SKIN face (was buried inside it)
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen / 3, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
+                    _sf_n += 1
+                if _soff > 0:  # door inset on the skin face (centre bay)
+                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.20 + _soff), 0.0)
+                    _box_rot2(_dx9, _dy9, _sfz + 1.1, 0.10, 1.1, 2.2, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15 + _soff), 0.0)
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.30, _flen * 0.85, 1.0, _sang,
@@ -9250,14 +9260,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                         _soff = max(0.0, _fd_s[0] - 6.25 - 0.3)
                     if _soff > 0:
                         _skx, _sky = _sfloc(0.0, _fsign * (_ssy / 2 + _soff))
-                        _skh = max(_sf_wall_h, 4.2)
+                        _skh = _sf_wall_h  # slice-4: capped at eave
                         _box_rot2(_skx, _sky, _sfz + _skh / 2, _flen * 1.05, 0.3, _skh, _sang,
                                   "trim_arch", "brick_tan", 1)
                         _sf_n += 1
+                        for _rs in (-1.0, 1.0):  # returns from skin ends back to the mass face
+                            _rkx, _rky = _sfloc(_rs * _flen * 1.05 / 2, _fsign * (_ssy / 2 + _soff / 2))
+                            _box_rot2(_rkx, _rky, _sfz + _skh / 2, 0.25, _soff + 0.3, _skh, _sang,
+                                      "trim_arch", "brick_tan", 1)
+                            _sf_n += 1
                 for _frc in (-0.27, 0.0, 0.27):
-                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07 + _soff))
+                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + (0.22 if _soff > 0 else 0.07) + _soff))
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen / 3, 0.14, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
+                    _sf_n += 1
+                if _soff > 0:  # door inset on the skin face (centre bay)
+                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.20 + _soff))
+                    _box_rot2(_dx9, _dy9, _sfz + 1.1, 1.1, 0.10, 2.2, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15 + _soff))
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85, 0.30, 1.0, _sang,
@@ -16100,7 +16120,7 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
     _cpts = _bldg_pts(642670833)
     if _cpts:
         _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) - 3.0, _ccy - 26.8 * math.cos(_cang) - 14.5  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) - 11.0, _ccy - 26.8 * math.cos(_cang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
         _csx, _csy = 11.0, 20.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx, _csy, _cang)
         _n0 = _tp_n[0]
@@ -17132,7 +17152,7 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             "LeeTerr_Crepe", _mx, _my, sampler.sample(_mx, _my), col,
             _make_solid_material("Mat_LeeMyrtleTrunk", (0.30, 0.21, 0.13, 1.0), 0.9),
             _make_solid_material("Mat_LeeMyrtleGreen", (0.10, 0.22, 0.09, 1.0), 0.95),
-            _make_solid_material("Mat_LeeMyrtlePink", (0.62, 0.14, 0.28, 1.0), 0.95))
+            _make_solid_material("Mat_LeeMyrtlePink", (0.55, 0.10, 0.24, 1.0), 0.95))
         _lm_accepted.append((_mx, _my))
         _lm_trees[0] += 1
         _myrtle_n = 1

@@ -154,3 +154,43 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     remaining loop buildings (189/182 deep-lot cases need apron redesign,
     not skins); real fix remains massing pull-to-line in placement.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 4 (boss anchors: church 7, crepe 6, drive 6, downtown 5,
+  roof 8; checkpoints 08:45+09:23 folded in). Proves s3r{0,1,2} (r2 final;
+  downtown front camera re-aimed in r2 but still oblique — r1 close front
+  is the glazed-skin evidence).
+  - FRONTAGE: skin now carries the storefront — glazing boxes proud of the
+    SKIN face (offset fix: was buried 0.01 m inside the skin), door inset
+    at centre bay, returns from skin ends to the mass face, skin capped at
+    eave height (_sf_wall_h, was max(...,4.2) parapet). Front read (r1
+    close): glazed bays + door + seated sign/awning on the skin at the
+    sidewalk line ✓. Side read: void slot still visible between skin back
+    and mass from oblique-east (returns close only the ends) — freestanding
+    wall risk remains, quantified for slice 5 mass-move below.
+  - CREPE: clusters rounder (z-scale 0.55->0.85), both shades deepened
+    (deep (0.62,0.14,0.28)->(0.55,0.10,0.24); light (0.80,0.30,0.42)->
+    (0.74,0.24,0.36)), surface fraction 0.35-0.95 so flank/road-facing
+    surfaces carry blossom too. Still 40 objects/tree. Leemid prove now
+    SV-matched (left-foreground ~35% frame, both shades read); us72e close
+    likewise. Close-range clusters still slightly pill-like.
+  - DRIVE: Mat_Lot_GravelPale settled (0.16,0.145,0.115) linear — r2 prove
+    renders warm grey-tan gravel, no longer white runway (previous 0.30
+    washed out under prove sun; final value now RENDERED, not code-only).
+  - CHURCH prove reframed: shift constants (0,-16)->(-11,-16) at all 3
+    synced sites (nave centre bearing ~38deg/61m). Lens-18 r2: full nave +
+    spire inside yaw0 right edge ✓; yaw90 fringe-in at left edge (spire
+    out, east portion in) — accepted compromise, boss arbitrates in-world.
+  - BRICK (slice 3) re-verified in r2: fract-wrap shader tiling clean at
+    scale 4, scoped to nave segment faces + 3 US72 panel calls only.
+  - MASS-MOVE scope (slice 5 candidate, if boss rejects glazed skin):
+    translate Tier1 masses toward Co91 by measured gaps — 642668949
+    12.0m, 642669183 11.5m, 642669181 7.8m, 642669189 24.4m, 642669182
+    50.1m (face-to-centreline minus 6.25m sidewalk edge). Aprons shrink
+    by the same amounts (949/183 parking depth ~11-12m -> ~0; 189's
+    24m lot halves; 182's 50m lot stays deep). Collision rects derive
+    from OSM footprints at rebuild extraction, so masses must move in
+    data (buildings.json rects) or builder collision offsets must follow
+    — visual-only move desyncs collision. Also 642668949's Tier1 shell
+    is rescaled 14.5x10 vs overlay original footprint (pre-existing).
+    Cheaper middle path: deepen skin to a solid facade block (skin back
+    to mass face = full-depth extension, no void, no mass move).
+  - Validate: py_compile OK; pytest 52 passed.
