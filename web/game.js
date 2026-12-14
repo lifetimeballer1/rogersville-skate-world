@@ -52,6 +52,7 @@ const state = {
 };
 let ollieWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
+let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 
@@ -1907,7 +1908,7 @@ const minimapCanvas = document.createElement('canvas');
 minimapCanvas.id = 'minimap';
 minimapCanvas.width = 150;
 minimapCanvas.height = 150;
-minimapCanvas.style.cssText = 'position:fixed;right:10px;bottom:104px;width:150px;height:150px;' +
+minimapCanvas.style.cssText = 'position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));width:150px;height:150px;' +
   'z-index:6;pointer-events:none;background:rgba(10,14,18,.72);' +
   'border:1px solid rgba(255,255,255,.28);border-radius:10px;';
 document.body.appendChild(minimapCanvas);
@@ -3482,6 +3483,7 @@ function setVeh(type) {
   // Only a board or a bike grinds and hops: switching clears any carry-over.
   if (player.type !== 'skate') grind = null;
   manual = null;
+  revEngaged = false;
   trick.popBonus = 0;
   trick.popKind = '';
   player.lift = 0;
@@ -3694,7 +3696,7 @@ function cornerButton(id, text, right, label) {
   b.textContent = text;
   b.setAttribute('aria-label', label);
   // Below the pause row: the HUD score/time block owns the top-right corner.
-  b.style.cssText = 'position:fixed;top:62px;right:' + right + 'px;width:44px;height:44px;' +
+  b.style.cssText = 'position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:calc(' + right + 'px + env(safe-area-inset-right,0px));width:44px;height:44px;' +
     'border-radius:22px;font-size:20px;z-index:7;';
   document.body.appendChild(b);
   return b;
@@ -3705,7 +3707,7 @@ const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
 saveBtn.setAttribute('aria-label', 'Save shot');
-saveBtn.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);' +
+saveBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);' +
   'height:44px;padding:0 18px;font-size:15px;z-index:9;';
 document.body.appendChild(saveBtn);
 
@@ -3888,7 +3890,8 @@ function landTrick() {
 
 function updateHud() {
   hudVeh.textContent = VEH[player.vehType || player.type].name;
-  hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
+  hudSpeed.textContent = (player.v < -0.05 ? 'R · ' : '')
+    + Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
   hudScore.textContent = Math.round(state.score).toLocaleString();
   hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
   hudTime.classList.toggle('low', state.timed && state.time <= 10 && state.mode === 'play');
@@ -4283,19 +4286,33 @@ function update(dt) {
   // to a stop, so the brake is suppressed while it engages (coast instead).
   const manualWanted = trick.air <= 0.0001 && !grind && player.v > 2 &&
     ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.gas));
+  // Reverse shares the brake (car/bike categories only; the skateboard's
+  // brake stays brake/manual): holding brake near standstill latches reverse
+  // with hysteresis (engage below 0.4 m/s, drop out above 0.8) and ramps
+  // toward maxRev — at speed the same pedal only decelerates. dt-driven, so
+  // pause freezes it like the run clock. Skate/longboard never reverse.
+  const canRev = player.type !== 'skate';
+  const maxRev = player.type === 'bike' ? 1.5 : 3.5;
+  if (revEngaged && (!input.brake || !canRev || player.v > 0.8)) revEngaged = false;
+  if (!revEngaged && input.brake && canRev && player.v < 0.4) revEngaged = true;
   if (input.gas) player.v += V.accel * dt;
-  if (input.brake && !(manualWanted && player.type === 'skate')) player.v -= V.brake * dt;
+  if (input.brake && !(manualWanted && player.type === 'skate')) {
+    if (revEngaged) player.v = Math.max(player.v - (player.type === 'bike' ? 2.6 : 3.4) * dt, -maxRev);
+    else player.v -= V.brake * dt;
+  }
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
-  player.v = clamp(player.v, 0, V.maxV * 1.25);
+  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * 1.25);
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
   // A skateboard and a bike turn with the rider; a car turns less at speed.
   // Carving scrubs a little speed off the tyres.
   const isCar = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
-  const turnRate = V.turn * Math.min(1, player.v / 3.2)
-    * (isCar ? 1.15 - 0.45 * Math.min(1, player.v / V.maxV) : 1)
+  // Signed v: in reverse the heading change flips sign (rear swings the way
+  // a backing car's does) — magnitude keys off |v|, no invented heading flip.
+  const turnRate = V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
+    * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
     * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
   if (steer !== 0 && grounded && player.v > 1.0) {
