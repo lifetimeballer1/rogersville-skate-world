@@ -91,6 +91,18 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## Likeness rule REMOVED (owner override 2026-12-14, supersedes 8/10 loop)
+The "loop until buildings look like the real ones, 8/10" gate is deleted
+from the plan. Buildings no longer need to match their real counterparts:
+place generic category assets (CC0 kit, procedural fallback) on the real
+footprints viewed from above — correct location/shape/orientation is the
+requirement; close-up likeness nitpicks come later, after a better-looking
+whole-game build is playable. Roads stay procedurally ribboned from the
+real road graph (placement-exact by construction; free road tiles would
+break alignment) — road looks improve via markings/curbs/dressing passes.
+MODELS lane works placement-completeness + anti-blocky only; boss
+critic scores are advisory context, not gates, until owner reinstates one.
+
 ## PLAN CHANGE (owner override 2026-12-14): generic archetype buildings
 Speed over per-building sculpting. Buildings become category-generic
 (CC0 kits: church / house variants / store / barn + oak trees), placed
