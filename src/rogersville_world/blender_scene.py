@@ -425,6 +425,25 @@ def _make_solid_material(
     return mat
 
 
+def _make_emissive_material(
+    name: str,
+    rgba: tuple[float, float, float, float],
+    roughness: float,
+    emission_strength: float,
+) -> bpy.types.Material:
+    """Solid Principled + emission (stained glass, fridge pane). Socket
+    names guarded: 5.x uses Emission Color/Strength, older builds differ."""
+    mat = _make_solid_material(name, rgba, roughness)
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    if "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Emission Color"].default_value = rgba
+    elif "Emission" in bsdf.inputs:
+        bsdf.inputs["Emission"].default_value = rgba
+    if "Emission Strength" in bsdf.inputs:
+        bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
 def create_trim_materials(atlas_dir: Path) -> list[bpy.types.Material]:
     """Create and pack export-safe Principled BSDF materials ordered by mat_index 0..7."""
     paths = generate_all_trim_atlases(atlas_dir)
@@ -1791,6 +1810,198 @@ def _add_oriented_building(
     buf.mat_indices.extend(tmp.mat_indices)
 
 
+# --- Enterable interiors (prototype, geometry only) ---------------------
+# _add_oriented_building builds a SOLID box, so nothing inside is ever
+# visible. _add_oriented_building_open builds the same exterior massing
+# as 4 thin walls (0.3 m) + the same roof, with the door face segmented
+# (left/right/lintel) leaving a door_w x door_h gap at face centre, plus
+# a proud door frame. Interior kits append local-space boxes into the
+# caller's stage buffer (parentless merged meshes, same pattern as the
+# rest of Tier1). Entry in the web game is NOT done here: building
+# collision (pushOut rects) still blocks doorways -- that needs door
+# gaps in the collision rects, out of scope for this round.
+
+
+def _get_interior_materials(materials: list) -> dict[str, int]:
+    """Append the shared interior palette to a stage materials list and
+    return {name: mat_idx}. Idempotent material values (get-or-create by
+    name in _make_solid_material); call once per materials list."""
+    specs = [
+        ("floor_wood", (0.42, 0.28, 0.15, 1.0), 0.8, None),
+        ("pew_wood", (0.33, 0.21, 0.11, 1.0), 0.85, None),
+        ("beam_dark", (0.22, 0.14, 0.08, 1.0), 0.9, None),
+        ("altar_white", (0.86, 0.83, 0.76, 1.0), 0.7, None),
+        ("runner_red", (0.48, 0.10, 0.10, 1.0), 0.95, None),
+        ("cross_gold", (0.85, 0.62, 0.18, 1.0), 0.35, 0.35),
+        ("glass_amber", (0.95, 0.55, 0.08, 1.0), 0.4, 0.8),
+        ("glass_blue", (0.12, 0.28, 0.75, 1.0), 0.4, 0.8),
+        ("tile_floor", (0.78, 0.75, 0.70, 1.0), 0.6, None),
+        ("counter", (0.38, 0.40, 0.43, 1.0), 0.4, None),
+        ("shelf", (0.28, 0.30, 0.33, 1.0), 0.6, None),
+        ("prod_red", (0.65, 0.12, 0.10, 1.0), 0.7, None),
+        ("prod_green", (0.15, 0.45, 0.15, 1.0), 0.7, None),
+        ("prod_blue", (0.12, 0.25, 0.65, 1.0), 0.7, None),
+        ("prod_gold", (0.85, 0.65, 0.15, 1.0), 0.7, None),
+        ("fridge_dark", (0.07, 0.09, 0.11, 1.0), 0.3, None),
+        ("fridge_glass", (0.55, 0.72, 0.78, 1.0), 0.15, 0.5),
+        ("sign_dark", (0.10, 0.10, 0.12, 1.0), 0.6, None),
+    ]
+    out = {}
+    for _nm, _col, _rough, _em in specs:
+        _mat = (_make_emissive_material("Mat_Interior_" + _nm, _col, _rough, _em)
+                if _em is not None else
+                _make_solid_material("Mat_Interior_" + _nm, _col, _rough))
+        out[_nm] = len(materials)
+        materials.append(_mat)
+    return out
+
+
+def _add_oriented_building_open(
+    buf: MeshBuffer,
+    cx: float,
+    cy: float,
+    z0: float,
+    sx: float,
+    sy: float,
+    wall_h: float,
+    angle: float,
+    wall_tile: str,
+    roof_tile: str,
+    pitched: bool = True,
+    door_face: str = "ny",
+    door_w: float = 1.2,
+    door_h: float = 2.4,
+) -> None:
+    """_add_oriented_building massing as an enterable shell: 4 thin walls,
+    door face (door_face: ny/py/nx/px local) segmented around a centred
+    door_w x door_h gap + proud frame; roof identical to the solid
+    variant. Local coords match _add_oriented_building (sx along x)."""
+    tmp = MeshBuffer()
+    t = 0.3
+    _door_ax, _door_sgn = (("y", -1.0) if door_face == "ny" else
+                           ("y", 1.0) if door_face == "py" else
+                           ("x", -1.0) if door_face == "nx" else ("x", 1.0))
+    for _ax, _sgn in (("y", -1.0), ("y", 1.0), ("x", -1.0), ("x", 1.0)):
+        _len = sx if _ax == "y" else sy
+        _off = _sgn * ((sy / 2 if _ax == "y" else sx / 2) - t / 2)
+        if (_ax, _sgn) == (_door_ax, _door_sgn):
+            _segs = ((-_len / 2, -door_w / 2, 0.0, wall_h),
+                     (door_w / 2, _len / 2, 0.0, wall_h),
+                     (-door_w / 2, door_w / 2, door_h, wall_h))
+        else:
+            _segs = ((-_len / 2, _len / 2, 0.0, wall_h),)
+        for _a, _b, _za, _zb in _segs:
+            if _b - _a <= 0.01 or _zb - _za <= 0.01:
+                continue
+            _cu, _lu = (_a + _b) / 2, _b - _a
+            if _ax == "y":
+                _add_box(tmp, _cu, _off, _za, _lu, t, _zb - _za, "trim_arch", wall_tile, 1)
+            else:
+                _add_box(tmp, _off, _cu, _za, t, _lu, _zb - _za, "trim_arch", wall_tile, 1)
+    # Door frame: jambs + header proud of the door face (siding_white trim).
+    _fd = _door_sgn * ((sy / 2 if _door_ax == "y" else sx / 2) - t / 2)
+    for _u, _wu, _z, _hz in ((-door_w / 2 - 0.09, 0.18, 0.0, door_h),
+                             (door_w / 2 + 0.09, 0.18, 0.0, door_h),
+                             (0.0, door_w + 0.36, door_h, 0.18)):
+        if _door_ax == "y":
+            _add_box(tmp, _u, _fd, _z, _wu, t + 0.14, _hz, "trim_arch", "siding_white", 1)
+        else:
+            _add_box(tmp, _fd, _u, _z, t + 0.14, _wu, _hz, "trim_arch", "siding_white", 1)
+    if pitched:
+        _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, _gable_rise(sx, sy), "trim_arch", roof_tile, 1,
+                        gable_tile_id="siding_white" if wall_tile == "window_residential" else wall_tile)
+    else:
+        _add_box(tmp, 0.0, 0.0, wall_h, sx + 0.3, sy + 0.3, 0.45, "trim_arch", "concrete_wall", 1)
+    _append_transformed(buf, tmp, (cx, cy, z0), angle)
+
+
+def _build_church_interior(buf, cx, cy, z0, ang, sx, sy, wall_h, mats) -> int:
+    """Church kit in local coords (door -y, altar +y, sx across, sy along):
+    plank floor + red aisle runner, 7x2 pews (seat + backrest box each),
+    altar platform/table, gold cross on the back wall, pulpit, amber/blue
+    stained-glass panels on the side walls, 4 ceiling beams. Returns the
+    box count. `mats` is from _get_interior_materials."""
+    tmp = MeshBuffer()
+    _n = [0]
+
+    def B(x, y, z, bx, by, bz, m):
+        _add_box(tmp, x, y, z, bx, by, bz, "trim_arch", "concrete_wall", mats[m])
+        _n[0] += 1
+
+    B(0.0, 0.0, 0.02, sx - 0.6, sy - 0.6, 0.1, "floor_wood")
+    B(0.0, -0.5, 0.12, 1.6, sy - 5.0, 0.04, "runner_red")
+    for _row in range(7):
+        _py = -sy / 2 + 3.4 + _row * 1.55
+        for _side in (-1.0, 1.0):
+            _px = _side * (sx / 4 + 0.35)
+            B(_px, _py, 0.12, sx * 0.31, 0.45, 0.42, "pew_wood")        # seat block
+            B(_px, _py - 0.26, 0.12, sx * 0.31, 0.14, 0.95, "pew_wood")  # backrest (rear)
+    B(0.0, sy / 2 - 1.7, 0.12, sx - 3.5, 2.6, 0.35, "altar_white")   # platform
+    B(0.0, sy / 2 - 1.9, 0.47, 2.6, 0.9, 0.95, "altar_white")        # altar table
+    B(0.0, sy / 2 - 0.42, wall_h * 0.42, 0.14, 0.1, wall_h * 0.4, "cross_gold")   # cross upright
+    B(0.0, sy / 2 - 0.42, wall_h * 0.62, 1.0, 0.1, 0.14, "cross_gold")            # crossbar
+    B(-(sx / 2 - 1.6), sy / 2 - 3.4, 0.12, 1.0, 1.0, 1.35, "floor_wood")          # pulpit
+    B(-(sx / 2 - 1.6), sy / 2 - 3.4, 1.47, 1.25, 1.25, 0.12, "pew_wood")          # pulpit top
+    B(-(sx / 2 - 0.36), 0.0, 1.5, 0.08, 2.4, 2.6, "glass_amber")     # stained glass L
+    B(sx / 2 - 0.36, 0.0, 1.5, 0.08, 2.4, 2.6, "glass_blue")         # stained glass R
+    for _fy in (-0.3, -0.1, 0.1, 0.3):
+        B(0.0, _fy * sy, wall_h - 0.45, sx - 0.7, 0.28, 0.3, "beam_dark")
+    _append_transformed(buf, tmp, (cx, cy, z0), ang)
+    return _n[0]
+
+
+def _build_shop_interior(buf, cx, cy, z0, ang, sx, sy, wall_h, door_face, mats) -> int:
+    """Shop kit in canonical coords (door centred on -y face, u along the
+    door face, v into the room) rotated onto door_face (ny/py/nx/px):
+    tile floor, L counter, 3 back-wall shelf units with deterministic
+    seeded product scatter, fridge with emissive glass front facing the
+    door, hanging sign inside the doorway. Returns the box count."""
+    import random as _random
+    tmp = MeshBuffer()
+    _n = [0]
+    _csx, _csy = (sx, sy) if door_face in ("ny", "py") else (sy, sx)
+
+    def B(u, v, z, su, sv, sz, m):
+        if door_face == "ny":
+            _lx, _ly, _sx2, _sy2 = u, v, su, sv
+        elif door_face == "py":
+            _lx, _ly, _sx2, _sy2 = -u, -v, su, sv
+        elif door_face == "nx":
+            _lx, _ly, _sx2, _sy2 = v, u, sv, su
+        else:  # px
+            _lx, _ly, _sx2, _sy2 = -v, u, sv, su
+        _add_box(tmp, _lx, _ly, z, _sx2, _sy2, sz, "trim_arch", "concrete_wall", mats[m])
+        _n[0] += 1
+
+    B(0.0, 0.0, 0.02, _csx - 0.6, _csy - 0.6, 0.1, "tile_floor")
+    # L counter: main run across + return toward the door at its left end.
+    B(-_csx * 0.20, _csy * 0.16, 0.12, _csx * 0.52, 0.75, 1.02, "counter")
+    B(-_csx * 0.20, _csy * 0.16, 1.14, _csx * 0.56, 0.85, 0.08, "altar_white")
+    B(-_csx * 0.42, _csy * 0.02, 0.12, 0.75, _csy * 0.34, 1.02, "counter")
+    B(-_csx * 0.42, _csy * 0.02, 1.14, 0.85, _csy * 0.37, 0.08, "altar_white")
+    _prod = ("prod_red", "prod_green", "prod_blue", "prod_gold")
+    for _i, _fx in enumerate((-0.3, 0.0, 0.3)):
+        _su, _sv = _csx * 0.24, _csy / 2 - 0.55
+        B(_fx * _csx, _sv, 0.12, _su, 0.5, 1.85, "shelf")
+        _rng = _random.Random(11 + _i * 7)
+        for _lv, _lz in enumerate((0.5, 1.1, 1.6)):
+            B(_fx * _csx, _sv - 0.3, _lz, _su + 0.08, 0.14, 0.06, "counter")  # board
+            for _k in range(3):
+                _pu = (_fx - 0.08 + _k * 0.08) * _csx + _rng.uniform(-0.05, 0.05)
+                B(_pu, _sv - 0.3, _lz + 0.06, 0.2, 0.16, 0.28,
+                  _prod[_rng.randrange(4)])
+    # Fridge near the door, glass front facing the door (-v canonical).
+    B(_csx * 0.33, -_csy / 2 + 1.05, 0.12, 1.5, 0.85, 2.0, "fridge_dark")
+    B(_csx * 0.33, -_csy / 2 + 0.59, 0.55, 1.2, 0.06, 1.35, "fridge_glass")
+    # Hanging sign just inside the door (blank board; text is a game/UI job).
+    B(0.0, -_csy / 2 + 0.85, 2.35, 1.7, 0.07, 0.55, "sign_dark")
+    if wall_h > 3.2:
+        for _rx in (-0.7, 0.7):
+            B(_rx, -_csy / 2 + 0.85, 2.9, 0.05, 0.05, wall_h - 2.9, "counter")
+    _append_transformed(buf, tmp, (cx, cy, z0), ang)
+    return _n[0]
+
+
 def _add_tier1_porch_chimney(
     buf: MeshBuffer,
     cx: float,
@@ -1861,6 +2072,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         "Mat_Trim_Roads", "Mat_Trim_Arch", "Mat_Trim_Signs",
         "Mat_Metal_Rail", "Mat_Foliage_Canopy", "Mat_Terrain", "Mat_Water",
     )]
+    _int_mats = _get_interior_materials(materials)  # enterable interiors (church + 1 shop)
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t1 = cols["02_Skate_Core_Landmarks"]
@@ -1955,7 +2167,14 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 # winning config: nave 11x20, centre +8/+12 from the OSM
                 # footprint centre (bearing ~37deg, scored 5 at yaw0).
                 _ncx, _ncy = cx + 26.8 * math.sin(ang) + 8.0, cy - 26.8 * math.cos(ang) + 12.0  # R31 #1: sync Downtown_CV/US72TailsProps
-                _add_oriented_building(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, max(4.8, wall_h), ang, "brick_red", "roof_shingle", pitched=True)
+                # Enterable prototype: open shell (door on local -y face,
+                # altar at +y) + interior kit in the same buffer. The
+                # Downtown_CV roof overlay sits above the eave and the
+                # US72TailsProps west panel is segmented to match (below);
+                # neither seals the doorway.
+                _cw_h = max(4.8, wall_h)
+                _add_oriented_building_open(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, _cw_h, ang, "brick_red", "roof_shingle", pitched=True, door_face="ny")
+                _build_church_interior(t1_bldg_buf, _ncx, _ncy, z0, ang, 11.0, 20.0, _cw_h, _int_mats)
                 t1_count += 1
                 continue
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
@@ -1993,6 +2212,48 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # corner reaches the College-SW corridor (top-down diagnostic
             # bl_church_topdown); brick_red walls + metal roof per SV.
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "brick_red", "roof_metal", pitched=True)
+        elif int(b["id"]) == 642668949:
+            # Enterable shop prototype: closest kept frontage building to
+            # the downtown pano (2279.6,-3041.1) in the R23 storefront
+            # loop (<60 m, passes _pano_in_footprint). Kind=garages would
+            # take the else-branch ranch rescale below, so the shell keeps
+            # those 14.5x10 dims/hash tile, but as an open shell with the
+            # door on the pano-facing local face + shop interior kit.
+            # The downtown storefront overlay band (original-footprint
+            # dims) is pre-existing and untouched -- its alignment with
+            # this rescaled shell is a known mismatch, door included.
+            _ssx9, _ssy9 = min(sx, 14.5), min(sy, 10.0)
+            _stile9 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
+            _ca9, _sa9 = math.cos(ang), math.sin(ang)
+            _dx9, _dy9 = 2279.6 - cx, -3041.1 - cy
+            _lx9, _ly9 = _dx9 * _ca9 + _dy9 * _sa9, -_dx9 * _sa9 + _dy9 * _ca9
+            if abs(_lx9) / _ssx9 >= abs(_ly9) / _ssy9:
+                _sdoor9 = "px" if _lx9 >= 0 else "nx"
+            else:
+                _sdoor9 = "py" if _ly9 >= 0 else "ny"
+            _add_oriented_building_open(t1_bldg_buf, cx, cy, z0, _ssx9, _ssy9, wall_h, ang, _stile9, "roof_shingle", pitched=True, door_face=_sdoor9)
+            _build_shop_interior(t1_bldg_buf, cx, cy, z0, ang, _ssx9, _ssy9, wall_h, _sdoor9, _int_mats)
+            for _sgn9 in (1.0, -1.0):  # else-branch windows, minus any in the doorway
+                for _lx9w in (-_ssx9 / 3.0, 0.0, _ssx9 / 3.0):
+                    if (_sdoor9 == ("py" if _sgn9 > 0 else "ny")) and abs(_lx9w) < 1.0:
+                        continue
+                    _tmp9 = MeshBuffer()
+                    _add_box(_tmp9, _lx9w, _sgn9 * (_ssy9 / 2 + 0.05), 1.15, 1.3, 0.08, 1.5,
+                             "trim_arch", "window_residential", 1)
+                    _wb9 = len(t1_bldg_buf.verts)
+                    for _vx9, _vy9, _vz9 in _tmp9.verts:
+                        t1_bldg_buf.verts.append((cx + _vx9 * _ca9 - _vy9 * _sa9,
+                                                  cy + _vx9 * _sa9 + _vy9 * _ca9, z0 + _vz9))
+                    for _f9 in _tmp9.faces:
+                        t1_bldg_buf.faces.append(tuple(_wb9 + _i for _i in _f9))
+                    t1_bldg_buf.uvs.extend(_tmp9.uvs)
+                    t1_bldg_buf.mat_indices.extend(_tmp9.mat_indices)
+            # Porch (helper) sits on the -y/+y face opposite the door here;
+            # skip the helper if the door ever lands on the porch face.
+            _porch9 = "ny" if _ca9 >= 0 else "py"
+            if _sdoor9 != _porch9:
+                _add_tier1_porch_chimney(t1_bldg_buf, cx, cy, z0, _ssx9, _ssy9, wall_h, ang,
+                                         int(b["id"]), sx, _t1_road_dist)
         else:
             # AF-036 rule (was id-tuple 642670938/964/934, all >15 so still
             # hit; 938 is US-72 hero-built and skipped above): oversize
@@ -7164,6 +7425,9 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         # overlay sits on the rebuilt church, not the 44x78 mass.
         # R31 #1: R29 config 11x20, centre +8/+12 — keep in sync with Tier1.
         _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0  # R31 #1: sync Tier1
+        # Enterable nave: Tier1 shell now has a doorway on the local -y
+        # face below this roof overlay (eave pre-existing 4.55 vs wall
+        # 4.8); this overlay is unchanged and does not seal it.
         _csx2, _csy2 = 11.0, 20.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx2, _csy2, _cang)
         _tmp_c = MeshBuffer()
@@ -15718,13 +15982,20 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _n0 = _tp_n[0]
         _psx, _psy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.08, 0.0)
         _tp_box(_psx, _psy, _cz0, 0.12, _csy - 0.24, 4.7, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
+        # West (-y local) panel segmented around the Tier1 nave doorway
+        # (1.2 m wide x 2.4 m high at centre, see _add_oriented_building_open
+        # at the Tier1 church site): left/right/lintel pieces instead of
+        # one skin; the old centre west-cap window sat in the doorway and
+        # is dropped (south-face windows unchanged).
+        _pw_w = (_csx - 0.24 - 1.2) / 2
+        for _sgn_p in (-1.0, 1.0):
+            _pwx, _pwy = _loc(_ccx, _ccy, _cang, _sgn_p * (0.6 + _pw_w / 2), -_csy / 2 - 0.08)
+            _tp_box(_pwx, _pwy, _cz0, _pw_w, 0.12, 4.55, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
         _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
-        _tp_box(_pwx, _pwy, _cz0, _csx - 0.24, 0.12, 4.55, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
+        _tp_box(_pwx, _pwy, _cz0 + 2.4, 1.2, 0.12, 4.55 - 2.4, _cang, M_TP_BRICK, "brick_red", atlas="trim_arch")
         for _wly in (-7.5, -2.5, 2.5, 7.5):  # south-face windows (20 m nave)
             _wwx, _wwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.16, _wly)
             _tp_box(_wwx, _wwy, _cz0 + 1.15, 0.08, 1.3, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
-        _wwx, _wwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.16)  # west-cap window
-        _tp_box(_wwx, _wwy, _cz0 + 1.15, 1.3, 0.08, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _church_parts = _tp_n[0] - _n0
         _n0 = _tp_n[0]
         _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, 0.0)  # ridge centre
