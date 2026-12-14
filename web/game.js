@@ -2259,7 +2259,7 @@ function mergeBlenderCollision(rects) {
 // Default instancing for the Blender map when no ?inst mode is given.
 // Null = off (flag-only) until headless proof meets the design ship bar;
 // flip to { cellTiles: true } to ship on by default (?inst=off escapes).
-const INSTANCING_DEFAULT_OPTS = null;
+const INSTANCING_DEFAULT_OPTS = { cellSize: 150 };
 
 // The Blender world map: same scene frame as town.json (the exporter converts
 // UTM back to the scene frame), so it drops in at the origin. On load it hides
@@ -3811,11 +3811,22 @@ const SURVIVAL_VEH_UNLOCK_DAY = {
   suv: 8, trail: 8,
 };
 const SURVIVAL_VEH_CAT_UNLOCK_DAY = { skate: 1, bike: 2, car: 5, pickup: 7, suv: 8 };
+// Objective-linked unlocks on top of the day gates (docs/
+// OBJECTIVES_DAYGATING_SPEC.md §2.1): 'or-complete' = the day gate OR a
+// completed objective chain opens the vehicle early. Absent = day-only
+// (all cars). Bike only for now: an AND gate would strand Day 2+ (120 s
+// cycles) at skate speed (spec §3), so the day path always opens it.
+const SURVIVAL_VEH_OBJ_MODE = { bike: 'or-complete', ebike: 'or-complete' };
 function survivalVehBlock(type) {
   if (!state.survival) return null;
   const unlock = SURVIVAL_VEH_UNLOCK_DAY[type] ?? SURVIVAL_VEH_CAT_UNLOCK_DAY[rigCat(type)] ?? 1;
   if (raidDayNow() >= unlock) return null;
-  return (VEH[type] ? VEH[type].name : type) + ' unlocks on Day ' + unlock + '.';
+  const name = VEH[type] ? VEH[type].name : type;
+  if (SURVIVAL_VEH_OBJ_MODE[type] === 'or-complete' && survival && survival.objectives &&
+      survival.objectives.progress() >= 1) return null; // chain complete: early unlock
+  if (SURVIVAL_VEH_OBJ_MODE[type] === 'or-complete')
+    return name + ' unlocks on Day ' + unlock + ' — or reach Town Hall today.';
+  return name + ' unlocks on Day ' + unlock + '.';
 }
 function survivalVehRefuse(type) {
   const msg = survivalVehBlock(type);
@@ -4169,6 +4180,7 @@ const SURV_KEY = 'rsw.survival.v1';
 // day-locks scavenge respawn (T2) and persists the dawn-incremented day.
 // Phase E3a (§1.1): additive lastReport on the same v1 key (no bump) so the
 // dawn report survives reload; old v1 saves without it load as null.
+// Objective day-gating (§2.3): additive objIndex (banked chain steps) likewise.
 // Missing/corrupt store -> {day: current, emptied: [], lastReport: null}.
 function sanitizeSurvivalReport(r) {
   if (!r || typeof r !== 'object') return null;
@@ -4197,6 +4209,13 @@ function sanitizeSurvivalReport(r) {
     day, forced: !!r.forced, damaged, stolen, lines,
   };
 }
+// Objective-chain progress (OBJECTIVES_DAYGATING_SPEC §2.3): banked step
+// index 0..3 (chain length today; restore clamps to the live step list).
+// Absent/corrupt -> 0: the chain restarts, day/emptied/lastReport intact.
+function sanitizeObjIndex(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(0, Math.min(3, n)) : 0;
+}
 function loadSurvivalStore() {
   try {
     const raw = localStorage.getItem(SURV_KEY);
@@ -4206,18 +4225,19 @@ function loadSurvivalStore() {
         const emptied = Array.isArray(p.emptied)
           ? [...new Set(p.emptied.filter(n => Number.isInteger(n) && n >= 0))]
           : [];
-        return { version: 1, day: Math.round(p.day), emptied, lastReport: sanitizeSurvivalReport(p.lastReport) };
+        return { version: 1, day: Math.round(p.day), emptied, lastReport: sanitizeSurvivalReport(p.lastReport),
+          objIndex: sanitizeObjIndex(p.objIndex) };
       }
     }
   } catch (e) { /* fall through */ }
-  return { version: 1, day: raidDayNow(), emptied: [], lastReport: null };
+  return { version: 1, day: raidDayNow(), emptied: [], lastReport: null, objIndex: 0 };
 }
 // E3a §1.1 merge-write: patch-style — starts from the loaded store and
 // overwrites only keys present in patch, so a haul-delta write can never
 // clobber lastReport and a report write never drops day/emptied.
 function saveSurvivalStore(patch) {
   const cur = loadSurvivalStore();
-  const next = { version: 1, day: cur.day, emptied: cur.emptied, lastReport: cur.lastReport };
+  const next = { version: 1, day: cur.day, emptied: cur.emptied, lastReport: cur.lastReport, objIndex: cur.objIndex };
   if (patch && typeof patch === 'object') {
     if ('day' in patch) next.day = Math.max(1, Math.round(Number(patch.day)) || 1);
     if ('emptied' in patch) {
@@ -4226,6 +4246,7 @@ function saveSurvivalStore(patch) {
         : [];
     }
     if ('lastReport' in patch) next.lastReport = sanitizeSurvivalReport(patch.lastReport);
+    if ('objIndex' in patch) next.objIndex = sanitizeObjIndex(patch.objIndex);
   }
   try {
     localStorage.setItem(SURV_KEY, JSON.stringify(next));
