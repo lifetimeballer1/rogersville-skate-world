@@ -1670,11 +1670,38 @@ function updateTraffic(dt) {
     let e = edges[car.edge];
     if (!e) continue;
     let d = trafficEdgeDir(e, car.dir);
-    // Stop for the player directly ahead (within 6 m, near the car's line).
+    // Player-as-obstacle (traffic side): project the player (any vehType, via
+    // VEH dims) into the car's frame; inside the forward corridor the car
+    // follows a braking profile to a standstill gap instead of driving into
+    // them (the old flat 6 m centre-distance stop overshot: braking from
+    // cruise needs up to ~18 m). Vehicles: 1.2 m gap, 3.2 m/s^2 profile.
+    // Skate/bike riders: gentler 2.2 m/s^2 profile, larger 2.0 m gap (cars
+    // slow earlier and wait further back). Player behind (ahead<=0) never
+    // brakes the car — no brake-checks. Uses the smoothed heading (dx,dy),
+    // not the current edge dir, so braking survives node/edge changes.
+    // Lanes do not exist in the centreline graph, so this is brake-only.
     let target = car.cruise;
-    const prx = player.x - car.x, pry = player.y - car.y;
-    const ahead = prx * d[0] + pry * d[1], lat = Math.abs(prx * d[1] - pry * d[0]);
-    if (ahead > 0 && ahead < 6 && lat < 2.0) target = 0;
+    {
+      const pdx = car.dx || d[0], pdy = car.dy || d[1];
+      const prx = player.x - car.x, pry = player.y - car.y;
+      const ahead = prx * pdx + pry * pdy;
+      if (ahead > 0) {
+        const pvx = Math.sin(player.h || 0), pvy = Math.cos(player.h || 0);
+        const ca = Math.abs(pvx * pdx + pvy * pdy), sa = Math.abs(pvx * pdy - pvy * pdx);
+        const PV = VEH[player.vehType || player.type] || VEH.skate;
+        const phAlong = ca * PV.len / 2 + sa * PV.w / 2;
+        const phLat = sa * PV.len / 2 + ca * PV.w / 2;
+        const lat = Math.abs(prx * pdy - pry * pdx);
+        if (lat < 1.35 + phLat + 0.25) {
+          const gap = ahead - car.halfLen - phAlong;
+          const small = player.type === 'skate' || player.type === 'bike';
+          const stopGap = small ? 2.0 : 1.2, profA = small ? 2.2 : 3.2;
+          const pvAlong = (player.v || 0) * (pvx * pdx + pvy * pdy);
+          const slack = Math.max(0, gap - stopGap);
+          target = clamp(pvAlong + Math.sqrt(2 * profA * slack), 0, car.cruise);
+        }
+      }
+    }
     car.speed += clamp(target - car.speed, -4 * dt, 2.5 * dt);
     car.s += car.speed * dt;
     let guard = 0;
