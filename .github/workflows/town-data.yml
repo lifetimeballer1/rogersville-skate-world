@@ -48,6 +48,12 @@ jobs:
         run: python scripts/export_web_town.py
       - name: Generate the credits
         run: python scripts/generate_credits.py
+      # Race fix (run 49378977273): a concurrent human push used to reject
+      # this push non-fast-forward and lose the generated commit. On
+      # rejection the step drops the bot commit, resets to the remote tip,
+      # regenerates from the new sources (generated files win; no rebase
+      # conflicts on generated content), recommits only if still differing,
+      # and retries with backoff.
       - name: Commit the generated files when they changed
         run: |
           git add town.json web/photo_spots.js web/credits.js web/businesses.js CREDITS.md \
@@ -61,4 +67,32 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Generate world data and web town data"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          attempt=1
+          while true; do
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "pushed generated data (attempt $attempt)."
+              exit 0
+            fi
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::push rejected 3 times; generated commit not landed."
+              exit 1
+            fi
+            backoff=$((attempt * 10))
+            echo "push rejected (attempt $attempt); updating to remote tip in ${backoff}s..."
+            sleep "$backoff"
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard FETCH_HEAD
+            python scripts/build_world_data.py
+            python scripts/export_web_town.py
+            python scripts/generate_credits.py
+            git add town.json web/photo_spots.js web/credits.js web/businesses.js CREDITS.md \
+                    data/world/roads.json data/world/buildings.json \
+                    data/world/water.json data/world/town_limits.json \
+                    data/world/build_report.json
+            if git diff --cached --quiet; then
+              echo "generated data already current on the new remote tip."
+              exit 0
+            fi
+            git commit -m "Generate world data and web town data"
+            attempt=$((attempt + 1))
+          done
