@@ -249,7 +249,9 @@ export function createBaseSystem(opts) {
   for (const [name, color] of Object.entries(PALETTE)) {
     materials[name] = new THREE.MeshLambertMaterial({ color });
   }
-  const mergedMeshes = new Map(); // matName -> Mesh (rebuilt on change)
+  const mergedMeshes = new Map(); // matName -> Mesh, intact pieces (rebuilt on change)
+  const rubbleMeshes = new Map(); // matName -> Mesh, destroyed (hp<=0) pieces, Y-squashed (E3c)
+  const RUBBLE_SQUASH = 0.3; // destroyed pieces stub to ~30% height, grounded at the piece base
   const ghostMat = new THREE.MeshBasicMaterial({ color: 0x33ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMat);
   ghostMesh.name = 'base-ghost';
@@ -284,7 +286,14 @@ export function createBaseSystem(opts) {
       mesh.geometry.dispose();
     }
     mergedMeshes.clear();
+    for (const mesh of rubbleMeshes.values()) {
+      group.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    rubbleMeshes.clear();
     const byMat = new Map();
+    const rubbleByMat = new Map();
+    const squashM = new THREE.Matrix4().makeScale(1, RUBBLE_SQUASH, 1);
     for (const piece of pieces) {
       const rec = pieceTypes.get(piece.type);
       const builder = BUILDERS[piece.type];
@@ -294,23 +303,34 @@ export function createBaseSystem(opts) {
       const baseUp = Number.isFinite(gz) ? gz - 0.03 : 0;
       const rotM = new THREE.Matrix4().makeRotationY(piece.rot ? Math.PI / 2 : 0);
       const transM = new THREE.Matrix4().makeTranslation(centre.x, baseUp, -centre.y);
+      // E3c §4: destroyed pieces (hp<=0; colliders/panel already skip them)
+      // render as squashed stubs in a parallel merged set. Part origins sit
+      // at the piece base, so scaling local Y before rotY/translation keeps
+      // the stub grounded (Y-scale commutes with the Y-rotation).
+      const rubble = !(piece.hp > 0);
+      const target = rubble ? rubbleByMat : byMat;
       for (const part of builder()) {
         const g = partGeometry(part);
+        if (rubble) g.applyMatrix4(squashM);
         g.applyMatrix4(rotM);
         g.applyMatrix4(transM);
-        if (!byMat.has(part.mat)) byMat.set(part.mat, []);
-        byMat.get(part.mat).push(g);
+        if (!target.has(part.mat)) target.set(part.mat, []);
+        target.get(part.mat).push(g);
       }
     }
-    for (const [matName, geoms] of byMat) {
-      const merged = concatGeoms(geoms, THREE);
-      for (const g of geoms) g.dispose();
-      const mesh = new THREE.Mesh(merged, materials[matName]);
-      mesh.name = `base-${matName}`;
-      mesh.matrixAutoUpdate = false;
-      group.add(mesh);
-      mergedMeshes.set(matName, mesh);
-    }
+    const emit = (map, prefix, set) => {
+      for (const [matName, geoms] of map) {
+        const merged = concatGeoms(geoms, THREE);
+        for (const g of geoms) g.dispose();
+        const mesh = new THREE.Mesh(merged, materials[matName]);
+        mesh.name = `${prefix}${matName}`;
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+        set.set(matName, mesh);
+      }
+    };
+    emit(byMat, 'base-', mergedMeshes);
+    emit(rubbleByMat, 'base-rubble-', rubbleMeshes);
   }
 
   // ---- grid / footprint ---------------------------------------------------
@@ -667,9 +687,10 @@ export function createBaseSystem(opts) {
     // persistence
     serialize, load, save, reset,
     // rendering accounting: tracked merged-mesh count (ghost excluded).
-    // This is NOT renderer.info.render.calls (that includes every scene object).
-    getDrawCalls: () => mergedMeshes.size,
-    getMeshCount: () => mergedMeshes.size,
+    // E3c: intact set <=5 + rubble set <=5 = <=10. This is NOT
+    // renderer.info.render.calls (that includes every scene object).
+    getDrawCalls: () => mergedMeshes.size + rubbleMeshes.size,
+    getMeshCount: () => mergedMeshes.size + rubbleMeshes.size,
     onMessage(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
