@@ -4032,10 +4032,39 @@ function loadInventory() {
   } catch (e) { /* fall through to the starting grant */ }
   saveInventory();
 }
+const SURV_KEY = 'rsw.survival.v1';
+// Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
+// day-locks scavenge respawn (T2) and persists the dawn-incremented day.
+// Missing/corrupt store -> {day: current, emptied: []} (never throws).
+function loadSurvivalStore() {
+  try {
+    const raw = localStorage.getItem(SURV_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.version === 1 && Number.isFinite(p.day) && p.day >= 1) {
+        const emptied = Array.isArray(p.emptied)
+          ? [...new Set(p.emptied.filter(n => Number.isInteger(n) && n >= 0))]
+          : [];
+        return { version: 1, day: Math.round(p.day), emptied };
+      }
+    }
+  } catch (e) { /* fall through */ }
+  return { version: 1, day: raidDayNow(), emptied: [] };
+}
+function saveSurvivalStore(day, emptied) {
+  try {
+    localStorage.setItem(SURV_KEY, JSON.stringify({
+      version: 1, day: Math.max(1, Math.round(Number(day)) || 1),
+      emptied: Array.isArray(emptied) ? emptied : [],
+    }));
+    return true;
+  } catch (e) { noteSaveOutcome(false); return false; }
+}
 function grantResources(res) {
   for (const [k, v] of Object.entries(res || {})) inventory[k] = (inventory[k] || 0) + v;
-  saveInventory();
+  const ok = saveInventory();
   refreshPalette();
+  return ok;
 }
 // D6 (design §3 hazard): the module saves BEFORE emitting ok, so a placement
 // can report ok while its save failed (storage quota/private mode). Track
@@ -4044,22 +4073,38 @@ function grantResources(res) {
 // a removal that may resurrect on reload.
 let baseStorageFailures = 0;
 // Phase B earning: scavenge haul deltas convert 1:1 into build resources
-// (wood→wood, scrap→metal, meds→cloth). A copy, not a transfer: the haul
-// HUD/inventory is untouched. Owner-tunable rates, shell-side only.
+// (wood→wood, scrap→metal, meds→cloth). Phase E2 T1: a transfer, not a copy —
+// granted haul keys are decremented (empties-preserving loot.load), so
+// haul+wallet grows only by each search's yield. Rates shell-side only.
 const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal', meds: 'cloth' };
 let lastHaulSeen = null;
 function syncHaulToInventory() {
   if (!survival) return;
-  const cur = survival.loot.inventory();
+  const loot = survival.loot;
+  const cur = loot.inventory();
+  const hadDelta = !!lastHaulSeen && Object.keys(cur).some(k => (cur[k] || 0) !== (lastHaulSeen[k] || 0));
   if (lastHaulSeen) {
-    const gain = {};
+    const gain = {}, spend = {};
     for (const [hk, bk] of Object.entries(HAUL_TO_BUILD)) {
       const d = (cur[hk] || 0) - (lastHaulSeen[hk] || 0);
-      if (d > 0) gain[bk] = (gain[bk] || 0) + d;
+      if (d > 0) { gain[bk] = (gain[bk] || 0) + d; spend[hk] = d; }
     }
-    if (Object.keys(gain).length) grantResources(gain);
+    if (Object.keys(gain).length) {
+      if (grantResources(gain)) {
+        const empties = loot.serialize().empty; // capture before load repaints
+        const after = { ...cur };
+        for (const hk of Object.keys(spend)) after[hk] = Math.max(0, (after[hk] || 0) - spend[hk]);
+        loot.load({ inventory: after, empty: empties });
+      } else {
+        // D6: wallet save failed — roll the grant back, haul stays unspent.
+        for (const [bk, v] of Object.entries(gain)) inventory[bk] = Math.max(0, (inventory[bk] || 0) - v);
+        refreshPalette();
+      }
+    }
   }
-  lastHaulSeen = cur;
+  lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
+  // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
+  if (hadDelta) saveSurvivalStore(raidDayNow(), loot.serialize().empty);
 }
 function baseCostOf(type) {
   if (!base) return {};
@@ -4362,8 +4407,8 @@ function recLabel(type) {
 // SURVIVAL_DESIGN.md:318-336): no raider actors in E1 — this resolver is the
 // damage contract future raiders call. E-D1 adopted: night-4 gate (day
 // increments at the finishSurvival day boundary, consumed at dawn;
-// persistence via rsw.survival.v1 lands in E3; __rsw.survivalDay is the
-// bridge) plus the __rsw.forceRaidNight probe override. Damage uses the Phase D
+// persisted in rsw.survival.v1 (E2 T2); __rsw.survivalDay is the probe
+// bridge seeded from that store) plus the __rsw.forceRaidNight probe override. Damage uses the Phase D
 // serialize()->mutate->load() round-trip (the module has no hp setter),
 // batched into one load and D6-gated like repair: a failed save reverts the
 // whole raid (raid damage is not a charge, but a half-saved raid that
@@ -4886,7 +4931,8 @@ function initBase() {
   window.__rsw.isRaidNight = isRaidNight;
   window.__rsw.lastRaidReport = () => lastRaidReport;
   window.__rsw.raidBanner = () => raidBannerEl;
-  if (typeof window.__rsw.survivalDay !== 'number') window.__rsw.survivalDay = 1;
+  if (typeof window.__rsw.survivalDay !== 'number') window.__rsw.survivalDay = loadSurvivalStore().day;
+  window.__rsw.survivalStore = () => loadSurvivalStore();
   if (typeof window.__rsw.forceRaidNight !== 'boolean') window.__rsw.forceRaidNight = false;
   window.__rsw.setSurvivalDay = n => {
     window.__rsw.survivalDay = Math.max(1, Math.round(Number(n)) || 1);
@@ -5495,6 +5541,19 @@ function startSurvivalMode() {
   // survive via raidDayNow); raid telegraph state resets for the new day.
   survivalDay = raidDayNow();
   if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  // Phase E2 T2: day-locked respawn — re-apply today's emptied nodes after
+  // the reset above. Stored day ahead (reload race) is adopted; stored day
+  // behind (probe jump) refills and clears the lock (spec §1.1/§4).
+  const storedSurv = loadSurvivalStore();
+  if (storedSurv.day > survivalDay) {
+    survivalDay = storedSurv.day;
+    if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  }
+  if (storedSurv.day === survivalDay) {
+    if (storedSurv.emptied.length) survival.loot.load({ inventory: survival.loot.inventory(), empty: storedSurv.emptied });
+  } else {
+    saveSurvivalStore(survivalDay, []);
+  }
   hideRaidBanner();
   raidAutoResolved = false;
   raidGoldenWarned = false;
@@ -5630,10 +5689,12 @@ function finishSurvival() {
   // Dawn increment (Phase E spec §3.1, overlap audit H4): timer-end and
   // death both land here, so the day advances exactly once per finished
   // day and is consumed at the next dawn (startSurvivalMode). Quit-to-
-  // title never reaches here, so a quit day replays. E3 seam: persist
-  // rsw.survival.v1 {day} at this same site (E2 V5).
+  // title never reaches here, so a quit day replays. E2 T2: persist
+  // rsw.survival.v1 {day} here and clear the emptied lock (day boundary =
+  // node refill at next start).
   survivalDay = raidDayNow() + 1;
   if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  saveSurvivalStore(survivalDay, []);
   hideRaidBanner();
   if (survival) survival.hud.hide();
   if (useBtn) useBtn.style.display = 'none';
