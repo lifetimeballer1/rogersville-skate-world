@@ -13088,6 +13088,13 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
       424 + south fill 94 + banks 0), zero accepted pines <35 m.
       Knock-on: Jimmy banks sim 3 north + 9 south (pair vs the
       denser band); south fill 904/1586 (was 908).
+    - R34 brush wall (critic R33 #1/#2: crowns closed, ground line
+      open; code-only, python-simmed 2026-12-13, Random(20261238)):
+      brush_wall segments (6 m along X) ~4.5 m stepped (+/-1.2
+      jitter, offsets 6.5-9.5 m, heading +/-8 deg, scale 0.9-1.4)
+      on both McLean edges (s300-s1650) + Jimmy west leg (s0-292),
+      placed last, no pair guard. Sim: McLean 560/800 (pano 21,
+      water 198 east lakebed, road 21), west leg 116/132; 676 total.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -13749,6 +13756,78 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     if _jt_detail.faces:
         mesh_buffer_to_object("JimmyTerr_LeafLitter", _jt_detail, materials, col)
 
+    # R34 brush wall (critic R33 #1/#2: crowns closed but the ground
+    # line stayed open -- sky between spaced trunks on lawn, no
+    # understory at bases): brush_wall hedge segments (6 m along X,
+    # ~1.2 m tall, _proc_brush_wall_parts) stepped ~4.5 m (+/-1.2
+    # jitter) along both edges at offsets 6.5-9.5 m, rotation = road
+    # heading +/-8 deg, scale 0.9-1.4. Same station walks as the R33
+    # edge-understory rows (McLean _s300-_s1650, Jimmy west s0-292),
+    # placed LAST with no pair guard (5.4-8.4 m segments at 4.5 m
+    # pitch overlap = continuous wall; a pair guard vs accepted
+    # trees would re-open it). Gaps only where guards fire: pano
+    # 15 m, road >6 m (crossings/parallel squeeze; the 6.5 m minimum
+    # offset must pass its own road), building >11 m (local segs
+    # below -- _jt_ok has no building guard), water (McLean
+    # _jt_base/_ms like the edge rows; west leg sampler >=-31.8).
+    _brush_n = _brush_rej = 0
+    _rng_jt_bw = __import__("random").Random(20261238)  # R34 brush wall
+    _bldg_segs_bw = []
+    for _b in osm.get("buildings", []):
+        _bp = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b.get("coords", [])]
+        if len(_bp) >= 2 and _bp[0] == _bp[-1]:
+            _bp = _bp[:-1]
+        if len(_bp) < 3:
+            continue
+        if not (max(p[0] for p in _bp) >= -50.0 and min(p[0] for p in _bp) <= 1750.0
+                and max(p[1] for p in _bp) >= -3450.0 and min(p[1] for p in _bp) <= -2650.0):
+            continue
+        _bldg_segs_bw.extend(zip(_bp, _bp[1:] + _bp[:1]))
+
+    def _bldg_dist_bw(_qx, _qy):
+        return min((_seg_dist(_qx, _qy, _a, _b) for _a, _b in _bldg_segs_bw), default=1e9)
+
+    if len(mclean) >= 2 and _s300 is not None and _s1650 is not None and _s1650 > _s300:
+        _s_bw = _s300 + _rng_jt_bw.uniform(3.3, 5.7)
+        while _s_bw <= _s1650:
+            for _side in (1.0, -1.0):
+                _off = _rng_jt_bw.uniform(6.5, 9.5)
+                _sc = _rng_jt_bw.uniform(0.9, 1.4)
+                _jit = _rng_jt_bw.uniform(-math.radians(8.0), math.radians(8.0))
+                _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s_bw)
+                _px, _py = -_dy, _dx
+                _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                _bz, _ms = _jt_base(_tx, _ty)
+                if not _near_pano(_tx, _ty, 15.0) and _bz >= _ms and _bz >= -31.8 \
+                        and _road_dist(_tx, _ty) > 6.0 and _bldg_dist_bw(_tx, _ty) > 11.0 \
+                        and _jt_tree("brush_wall", _tx, _ty,
+                                     math.atan2(_dy, _dx) + _jit, (_sc, _sc, _sc),
+                                     f"McLeanBrushWall_{_brush_n:04d}", base_z=_bz):
+                    _brush_n += 1
+                else:
+                    _brush_rej += 1
+            _s_bw += _rng_jt_bw.uniform(3.3, 5.7)
+    if len(jimmy) >= 2:
+        _s_bw = _rng_jt_bw.uniform(3.3, 5.7)
+        while _s_bw <= 292.0:
+            for _side in (1.0, -1.0):
+                _off = _rng_jt_bw.uniform(6.5, 9.5)
+                _sc = _rng_jt_bw.uniform(0.9, 1.4)
+                _jit = _rng_jt_bw.uniform(-math.radians(8.0), math.radians(8.0))
+                _x, _y, _dx, _dy = _arc_at(_west, _cum_w, _s_bw)
+                _px, _py = -_dy, _dx
+                _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                _bz = sampler.sample(_tx, _ty)
+                if not _near_pano(_tx, _ty, 15.0) and _bz >= -31.8 \
+                        and _road_dist(_tx, _ty) > 6.0 and _bldg_dist_bw(_tx, _ty) > 11.0 \
+                        and _jt_tree("brush_wall", _tx, _ty,
+                                     math.atan2(_dy, _dx) + _jit, (_sc, _sc, _sc),
+                                     f"JimmyWestBrushWall_{_brush_n:04d}"):
+                    _brush_n += 1
+                else:
+                    _brush_rej += 1
+            _s_bw += _rng_jt_bw.uniform(3.3, 5.7)
+
     return {"jimmysims_tunnel_trees": _row1_n + _row2_n,
             "jimmysims_tunnel_row1_trees": _row1_n,
             "jimmysims_tunnel_row2_trees": _row2_n,
@@ -13799,6 +13878,8 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             "jimmysims_south_fill_rejected": _fill_rej,
             "jimmysims_edge_understory_trees": _edge_under_n,
             "jimmysims_edge_understory_rejected": _edge_under_rej,
+            "jimmysims_brush_wall_segments": _brush_n,
+            "jimmysims_brush_wall_rejected": _brush_rej,
             "jimmysims_canopy_overhang_trees": _over_n,
             "jimmysims_canopy_overhang_rejected": _over_rej,
             "jimmysims_pine_swaps": _pine_swaps_jt,
@@ -13953,6 +14034,14 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
       144 accepted (south 86 + north 58), pine swaps 43 accepted
       (south 14 + north 24 + backdrop 5), zero accepted pines at
       final offset <35 m in the south/north blocks.
+    - R34 brush wall (critic R33 #1/#2 ground-line closure;
+      code-only, python-simmed 2026-12-13, Random(20261239)):
+      brush_wall segments (6 m along X) ~4.5 m stepped (+/-1.2
+      jitter, offsets 6.5-9.5 m, heading +/-8 deg, scale 0.9-1.4)
+      on the outer edges within pano +/-350 m (south chains
+      midpoint<=350 m, north arc _s_pano+/-350), placed last, no
+      pair guard. Sim: south 134/147 (water 13), north 91/123
+      (pano 4, water 25, road 3); 225 total.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -14695,6 +14784,87 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _bx += 8.0
     if _ut_detail.faces:
         mesh_buffer_to_object("US72TailsTerr_LeafLitter", _ut_detail, materials, col)
+
+    # R34 brush wall (critic R33 #1/#2 ground-line closure):
+    # brush_wall hedge segments (6 m along X, _proc_brush_wall_parts)
+    # stepped ~4.5 m (+/-1.2 jitter) along both OUTER edges at
+    # offsets 6.5-9.5 m, rotation = road heading +/-8 deg, scale
+    # 0.9-1.4, within pano +/-350 m (south: chain segs with
+    # midpoint <=350 m of (-310.6,-1678.7), cf. the 310 m block
+    # filter; north: arc _s_pano+/-350, cf. the +/-300 m block arc).
+    # Same walks as the R33 edge-understory rows, placed LAST with
+    # no pair guard (segments overlap at 4.5 m pitch = continuous
+    # wall). Gaps only where guards fire: pano 15 m, road >6 m
+    # (crossings; 6.5 m min offset must pass its own road), building
+    # >11 m + median guard (_ut_ok guards, inlined here so the pair
+    # guard stays out), water (south sampler >=-31.8; north
+    # _raised_z/embankment base + floor like the north edge row).
+    _brush_ut = _brush_rej_ut = 0
+    _rng_ut_bw = __import__("random").Random(20261239)  # R34 brush wall
+    _south_segs_bw = []
+    for _sline in _median_chains_w[1]:
+        for _a, _b in zip(_sline, _sline[1:]):
+            _mx, _my = (_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2
+            if math.hypot(_mx + 310.6, _my + 1678.7) <= 350.0:
+                _south_segs_bw.append((_a, _b, math.hypot(_b[0] - _a[0],
+                                                           _b[1] - _a[1])))
+    for _a, _b, _sl in _south_segs_bw:
+        _mx2, _my2 = (_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2
+        _dx0, _dy0 = _b[0] - _a[0], _b[1] - _a[1]
+        _ln0 = math.hypot(_dx0, _dy0) or 1.0
+        _sgn_bw = 1.0 if _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[1]) < _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[0]) else -1.0
+        _pxl, _pyl = -_dy0 / _ln0, _dx0 / _ln0
+        _along_bw = _rng_ut_bw.uniform(3.3, 5.7)
+        while _along_bw <= _sl:
+            _t_bw = _along_bw / _sl
+            _off = _rng_ut_bw.uniform(6.5, 9.5)
+            _sc = _rng_ut_bw.uniform(0.9, 1.4)
+            _jit = _rng_ut_bw.uniform(-math.radians(8.0), math.radians(8.0))
+            _bx, _by = (_a[0] + (_b[0] - _a[0]) * _t_bw,
+                        _a[1] + (_b[1] - _a[1]) * _t_bw)
+            _tx, _ty = _bx + _pxl * _sgn_bw * _off, _by + _pyl * _sgn_bw * _off
+            _bz = sampler.sample(_tx, _ty)
+            if not _near_pano(_tx, _ty, 15.0) and _bz >= -31.8 \
+                    and _road_dist(_tx, _ty) > 6.0 and _bldg_dist(_tx, _ty) > 11.0 \
+                    and not _in_us72_median(_tx, _ty, _median_chains_w) \
+                    and _ut_tree("brush_wall", _tx, _ty,
+                                 math.atan2(_dy0, _dx0) + _jit, (_sc, _sc, _sc),
+                                 f"WSBrushWall_{_brush_ut:04d}", base_z=_bz):
+                _brush_ut += 1
+            else:
+                _brush_rej_ut += 1
+            _along_bw += _rng_ut_bw.uniform(3.3, 5.7)
+    if _n_grader is not None and len(_n_line) >= 2:
+        _s_lo_bw = max(0.0, _s_pano - 350.0)
+        _s_hi_bw = min(_cum_n[-1], _s_pano + 350.0)
+        _s_bw = _s_lo_bw + _rng_ut_bw.uniform(3.3, 5.7)
+        while _s_bw <= _s_hi_bw:
+            _off = _rng_ut_bw.uniform(6.5, 9.5)
+            _sc = _rng_ut_bw.uniform(0.9, 1.4)
+            _jit = _rng_ut_bw.uniform(-math.radians(8.0), math.radians(8.0))
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_bw)
+            _px, _py = -_dy, _dx
+            _tx, _ty = _x + _px * _off, _y + _py * _off
+            _rz = _n_road_z_at(_x, _y)
+            _gz = _n_grader.ground_z(_tx, _ty, sampler)
+            if in_raise_zone(_tx, _ty):
+                _bz, _ms = _raised_z(_tx, _ty), -32.0
+            else:
+                _bz, _ms = max(_gz, _rz - 2.4), _rz - 2.4
+            if not _near_pano(_tx, _ty, 15.0) and _bz >= _ms and _bz >= -31.8 \
+                    and _road_dist(_tx, _ty) > 6.0 and _bldg_dist(_tx, _ty) > 11.0 \
+                    and not _in_us72_median(_tx, _ty, _median_chains_w) \
+                    and _ut_tree("brush_wall", _tx, _ty,
+                                 math.atan2(_dy, _dx) + _jit, (_sc, _sc, _sc),
+                                 f"WNBrushWall_{_brush_ut:04d}", base_z=_bz):
+                _brush_ut += 1
+            else:
+                _brush_rej_ut += 1
+            _s_bw += _rng_ut_bw.uniform(3.3, 5.7)
     return {"us72w_wall_trees": _w_n,
             "us72w_north_wall_trees": _wn1,
             "us72w_north_row2_trees": _wn2,
@@ -14708,6 +14878,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             "us72w_bush_clusters": _clusters_ut,
             "us72w_edge_understory_trees": _edge_under_ut,
             "us72w_edge_understory_rejected": _edge_under_rej_ut,
+            "us72w_brush_wall_segments": _brush_ut,
+            "us72w_brush_wall_rejected": _brush_rej_ut,
             "us72w_pine_swaps": _pine_swaps_ut,
             "us72w_creek_bank_trees": _creek_n,
             "us72w_creek_bank_rejected": _creek_rej,
@@ -16410,6 +16582,13 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       band -> overhang -> clusters -> understory): overhang 81
       accepted, edge understory 399, pine swaps 234 accepted
       (band 232 + specimen pair 2), zero accepted pines <35 m.
+    - R34 brush wall (critic R33 #1/#2 ground-line closure;
+      code-only, python-simmed 2026-12-13, Random(20261240)):
+      brush_wall segments (6 m along X) ~4.5 m stepped (+/-1.2
+      jitter, offsets 6.5-9.5 m, heading +/-8 deg, literal scale
+      1.8-2.8 = effective 0.9-1.4 after _lm_tree x0.50) on both
+      Lee edges (x1150-2250 arc), placed last, no pair guard.
+      Sim: 528/556 (pano 11, road 13, building 4); 528 total.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -16932,6 +17111,43 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         if _lm_detail.faces:
             mesh_buffer_to_object("LeeTerr_LeafLitter", _lm_detail, materials, col)
 
+    # R34 brush wall (critic R33 #1/#2 ground-line closure):
+    # brush_wall hedge segments (6 m along X, _proc_brush_wall_parts)
+    # stepped ~4.5 m (+/-1.2 jitter) along both Lee edges at offsets
+    # 6.5-9.5 m, rotation = road heading +/-8 deg, placed LAST with
+    # no pair guard (segments overlap at 4.5 m pitch = continuous
+    # wall); same x1150-2250 arc as the R33 edge-understory row.
+    # _lm_tree halves non-bush scales, so the literal scale is
+    # doubled (1.8-2.8 -> effective 0.9-1.4, the Lee literal
+    # convention). Gaps only where guards fire: pano 15 m (task;
+    # _lm_bush_ok keeps 18 m for cluster bushes), sampler >=-22.0
+    # (neighbour floor; Lee ground is far above the water plane),
+    # road >6 m (crossings; 6.5 m min offset must pass its own
+    # road), building >11 m (_bldg_dist).
+    _brush_lm = _brush_rej_lm = 0
+    _rng_lm_bw = __import__("random").Random(20261240)  # R34 brush wall
+    if len(_lee_b) >= 2 and _s_lo_b is not None and _s_hi_b is not None and _s_hi_b > _s_lo_b:
+        _s_bw = _s_lo_b + _rng_lm_bw.uniform(3.3, 5.7)
+        while _s_bw <= _s_hi_b:
+            for _side in (1.0, -1.0):
+                _off = _rng_lm_bw.uniform(6.5, 9.5)
+                _sc = _rng_lm_bw.uniform(0.9, 1.4)
+                _jit = _rng_lm_bw.uniform(-math.radians(8.0), math.radians(8.0))
+                _x, _y, _dx, _dy = _lee_at_b(_s_bw)
+                _px, _py = -_dy, _dx
+                _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                _bz = sampler.sample(_tx, _ty)
+                if not _near_pano(_tx, _ty, 15.0) and _bz >= -22.0 \
+                        and _road_dist(_tx, _ty) > 6.0 and _bldg_dist(_tx, _ty) > 11.0 \
+                        and _lm_tree("brush_wall", _tx, _ty,
+                                     math.atan2(_dy, _dx) + _jit,
+                                     (_sc * 2.0, _sc * 2.0, _sc * 2.0),
+                                     f"LeeBrushWall_{_brush_lm:04d}"):
+                    _brush_lm += 1
+                else:
+                    _brush_rej_lm += 1
+            _s_bw += _rng_lm_bw.uniform(3.3, 5.7)
+
     return {"leemid_north_trees": _north_n,
             "leemid_north_infill_trees": _infill_n,
             "leemid_verge_trees": _verge_n,
@@ -16949,6 +17165,8 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             "leemid_bush_clusters": _band_clusters,
             "leemid_edge_understory_trees": _edge_under_lm,
             "leemid_edge_understory_rejected": _edge_under_rej_lm,
+            "leemid_brush_wall_segments": _brush_lm,
+            "leemid_brush_wall_rejected": _brush_rej_lm,
             "leemid_canopy_overhang_trees": _over_lm,
             "leemid_canopy_overhang_rejected": _over_rej_lm,
             "leemid_pine_swaps": _pine_swaps_lm,
