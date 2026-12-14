@@ -2207,9 +2207,10 @@ _ARCHETYPE_CACHE: dict = {}
 
 def _remap_kenney_roofs(mesh, code):
     """Colour-keyed roof remap on an imported Kenney mesh (slice-11):
-    faces whose centre-UV colormap pixel is roof-green get a per-variant
+    faces with ANY loop-UV colormap texel roof-green get a per-variant
     roof-tone material appended (tone cycles dark/light/brown by code hash).
-    Shared by the archetype loader and the Tier2 Kenney pool loader."""
+    Palette-fix: any-corner test (was centre-texel only, missed faces whose
+    centre landed off the swatch). Shared by both Kenney loaders."""
     _tones = [(0.16, 0.15, 0.14), (0.62, 0.60, 0.56), (0.30, 0.19, 0.12)]
     _rgb = _tones[ord(code[0]) % 3] if code else _tones[0]
     _img = None
@@ -2226,13 +2227,14 @@ def _remap_kenney_roofs(mesh, code):
     _uvl = mesh.uv_layers.active.data
     _nremap = 0
     for _poly in mesh.polygons:
-        _us = [_uvl[li].uv.x for li in _poly.loop_indices]; _vs = [_uvl[li].uv.y for li in _poly.loop_indices]
-        _eu = min(_iw - 1, max(0, int((sum(_us) / len(_us) % 1.0) * _iw)))
-        _ev = min(_ih - 1, max(0, int((sum(_vs) / len(_vs) % 1.0) * _ih)))
-        _io = (_ev * _iw + _eu) * 4
-        _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
-        if _g > _r + 0.12 and _g > _b + 0.05:  # colormap roof green
-            _poly.material_index = _ridx; _nremap += 1
+        for li in _poly.loop_indices:  # any-corner green wins (palette-fix)
+            _eu = min(_iw - 1, max(0, int((_uvl[li].uv.x % 1.0) * _iw)))
+            _ev = min(_ih - 1, max(0, int((_uvl[li].uv.y % 1.0) * _ih)))
+            _io = (_ev * _iw + _eu) * 4
+            _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
+            if _g > _r + 0.12 and _g > _b + 0.05:  # colormap roof green
+                _poly.material_index = _ridx; _nremap += 1
+                break
     print(f"ARCHROOF code={code} remapped={_nremap}/{len(mesh.polygons)}")
     return _nremap
 
@@ -3002,15 +3004,15 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         elif int(b["id"]) == 642668949:
             # Enterable shop prototype: closest kept frontage building to
             # the downtown pano (2279.6,-3041.1) in the R23 storefront
-            # loop (<60 m, passes _pano_in_footprint). Kind=garages would
-            # take the else-branch ranch rescale below, so the shell keeps
-            # those 14.5x10 dims/hash tile, but as an open shell with the
-            # door on the pano-facing local face + shop interior kit.
-            # The downtown storefront overlay band (original-footprint
-            # dims) is pre-existing and untouched -- its alignment with
-            # this rescaled shell is a known mismatch, door included.
-            _ssx9, _ssy9 = min(sx, 14.5), min(sy, 10.0)
-            _stile9 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
+            # loop (<60 m, passes _pano_in_footprint). Palette-fix: open
+            # shell at FULL footprint (mirrors the Tier2 pulled rule at the
+            # pool site) so its face coincides with the downtown overlay
+            # band's original-footprint dims -- the old 14.5x10 rescale left
+            # the sign/glass band floating over void. Tile fixed brick_tan
+            # (prove-validated tan reading; hash gave siding_white, which
+            # read blue-grey behind the overlay in rebuild #3 QA).
+            _ssx9, _ssy9 = sx, sy
+            _stile9 = "brick_tan"
             _ca9, _sa9 = math.cos(ang), math.sin(ang)
             _dx9, _dy9 = 2279.6 - cx, -3041.1 - cy
             _lx9, _ly9 = _dx9 * _ca9 + _dy9 * _sa9, -_dx9 * _sa9 + _dy9 * _ca9
@@ -3307,6 +3309,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         except Exception:
             pass
 
+    _kenney_tint_later: list = []  # palette-fix: desat-bake AFTER every code's roof remap (shared colormap: baking after code 1 shrank green margins for later codes)
     _kenney_dir = project_root / "assets" / "imported" / "kenney_suburban" / "extracted" / "Models" / "GLB format"
     for _code, (_kind, _target_w) in KENNEY_TIER2_PICKS.items():
         _path = _kenney_dir / f"building-type-{_code}.glb"
@@ -3330,8 +3333,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             _buf.uvs.extend(_b.uvs)
             _buf.mat_indices.extend(_moff + m for m in _b.mat_indices)
             _mats.extend(list(_o.data.materials))
-        for _m in _mats:  # AF-010 recolor (no-op without a texture link)
-            _tint_kenney_material(_m)
+        _kenney_tint_later.extend(_mats)  # palette-fix: deferred until all remaps ran (post-loop below)
         if not _buf.faces:
             print(f"[tier2] Kenney building-type-{_code}: no mesh imported, skipped")
             _drop_imported(_new)
@@ -3356,6 +3358,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             (f"kenney_{_code}", _buf, _mats, _target_w, (max(_ys) - min(_ys)) * _s)
         )
         _drop_imported(_new)  # buffers captured; keep only merged instances
+
+    for _m in _kenney_tint_later:  # AF-010 desat bake, now after ALL roof remaps (palette-fix ordering)
+        _tint_kenney_material(_m)
 
     # 1. Tier 2 buildings across 5-mile radius, merged per archetype into single
     # meshes (same transforms/scales as the old per-building objects, but ~7 objects
@@ -3419,8 +3424,11 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         # building); singleton pools (church/barn/...) always pick entry 0.
         _pool = t2_pools[key]
         _idx = int(b["id"]) % len(_pool)
-        if int(b["id"]) in (649587209, 649587211):
+        if int(b["id"]) in (649587209, 649587211) or int(b["id"]) in PULL_TO_SIDEWALK_IDS - {642668949}:
             # Overlay-dependent: box ranch_house only (pool[0]), never Kenney.
+            # Palette-fix: pulled downtown ids (181/182/183/189) forced here too
+            # so the mass matches the prove-validated pale procedural ranch
+            # (949 is Tier1, never reaches this loop). Overlay fronts unchanged.
             _pool = t2_pools["ranch_house"]; _idx = 0
         v_name, v_buf, v_mats, base_sx, base_sy = _pool[_idx]
         if v_name == "ranch_house":  # slice-17: procedural-subset aging (appearance only)

@@ -648,3 +648,32 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Downtown props/detail stages keep their FOCUS/rect scopes
     (deliberate density scope, not coverage gates).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 palette-fix (docs/PALETTE_DIAGNOSIS.md implemented, doc order;
+  rides rebuild #4 — no rebuild in-lane). Proves: temp palette_fix_prove.py
+  (old/new modes, fresh processes) -> pf_949.png, pf_183_pale.png,
+  pf_183_kenney_before.png, pf_se_old.png, pf_se_new.png (960x600).
+  - 949 (:3013): tile fixed brick_tan (was id-hash siding_white) AND option
+    (b) full-footprint shell (_ssx9,_ssy9 = sx,sy — mirrors the Tier2 pulled
+    rule), NOT the overlay special-case (a). Prove: footprint 39.6x9.8,
+    overlay flen 32.5 — old sign overhang 6.6 m/end past the 14.5 shell,
+    new shell half-len 19.8 vs sign half 13.8 (6.0 m margin); pf_949 tan
+    brick full-length behind sign/glass/awning. Shell tris 114 -> 114
+    (delta 0; same topology, larger area; +interior 702 both ways).
+  - Pulled Tier2 ids 181/182/183/189 (:3427): forced pool[0] procedural
+    ranch_house via the existing forced-ranch exemption (was id%6 ->
+    kenney_n/g/a/a grey-blue masses). Overlay fronts untouched. Tri delta
+    per pulled instance: kenney_a 1174 polys -> ranch 30 tris.
+  - Kenney green roofs (Tier2 GLB path): mechanism 2 CONFIRMED — all six
+    codes share one `colormap` datablock; the old bake-after-code-n
+    desaturated it so codes g/a/m/h/u remapped 0 (old-mode prove), while
+    deferred bake (remap ALL codes, then bake once) restores pristine
+    counts n281 g334 a296 m235 h80 u236 (== slice-11 OBJ counts).
+    Any-corner test also landed in _remap_kenney_roofs: delta 0 on this
+    data (centre texel already on-swatch) — kept as belt-and-braces.
+    Green roofish faces remaining (post-bake loose test): old 354 total
+    (g120 a76 m72 h20 u66) -> new 0 all codes; pf_se_new roofs
+    dark/pale/brown (Mat_ArchRoof_*), pf_se_old mint. Material delta:
+    +0 (same per-code roof datablocks, more faces assigned); tri delta 0.
+  - Residual (not in boss items): 949 roof stays pitched roof_shingle
+    (prove used flat roof_metal); QA-sky parity (doc fix 5) untouched.
+  - Validate: py_compile OK; pytest 52 passed.
