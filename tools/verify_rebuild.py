@@ -137,6 +137,63 @@ def check_glbs(args):
             report(False, label, f"{path}: {e}")
 
 
+def _footprint_box_params(pts_m):
+    """Replica of blender_scene._footprint_box_params (vertex-average centre,
+    longest-edge angle, rotated-bbox dims, midpoint recentre)."""
+    uniq = pts_m[:-1] if len(pts_m) > 2 and pts_m[0] == pts_m[-1] else pts_m
+    cx = sum(p[0] for p in uniq) / len(uniq)
+    cy = sum(p[1] for p in uniq) / len(uniq)
+    best_len, best_ang = -1.0, 0.0
+    for a, b in zip(uniq, uniq[1:] + uniq[:1]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        if l2 > best_len:
+            best_len, best_ang = l2, math.atan2(dy, dx)
+    ca, sa = math.cos(-best_ang), math.sin(-best_ang)
+    lxs = [(p[0] - cx) * ca - (p[1] - cy) * sa for p in uniq]
+    lys = [(p[0] - cx) * sa + (p[1] - cy) * ca for p in uniq]
+    sx = max(4.0, max(lxs) - min(lxs))
+    sy = max(4.0, max(lys) - min(lys))
+    midx, midy = (min(lxs) + max(lxs)) / 2, (min(lys) + max(lys)) / 2
+    ca2, sa2 = math.cos(best_ang), math.sin(best_ang)
+    cx, cy = cx + midx * ca2 - midy * sa2, cy + midx * sa2 + midy * ca2
+    return cx, cy, sx, sy, best_ang
+
+
+def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
+    """Replica of blender_scene._sidewalk_pull: face-normal shift so the
+    road face sits PULL_TARGET_M from the Co91 centreline."""
+    def _near(x_, y_):
+        bd, bq = 1e18, None
+        for a_, b_ in zip(co91_pts, co91_pts[1:]):
+            dx_, dy_ = b_[0] - a_[0], b_[1] - a_[1]
+            l2 = dx_ * dx_ + dy_ * dy_
+            t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((x_ - a_[0]) * dx_ + (y_ - a_[1]) * dy_) / l2))
+            q = (a_[0] + dx_ * t, a_[1] + dy_ * t)
+            d = math.hypot(x_ - q[0], y_ - q[1])
+            if d < bd:
+                bd, bq = d, q
+        return bd, bq
+
+    _bd, _bq = _near(cx, cy)
+    if _bq is None:
+        return 0.0, 0.0, 0.0
+    ca, sa = math.cos(ang), math.sin(ang)
+    rvx, rvy = _bq[0] - cx, _bq[1] - cy
+    rlx, rly = rvx * ca + rvy * sa, -rvx * sa + rvy * ca
+    if abs(rlx) * sy >= abs(rly) * sx:
+        fs = 1 if rlx >= 0 else -1
+        fx, fy = cx + fs * (sx / 2) * ca, cy + fs * (sx / 2) * sa
+        nx, ny = fs * ca, fs * sa
+    else:
+        fs = 1 if rly >= 0 else -1
+        fx, fy = cx - fs * (sy / 2) * sa, cy + fs * (sy / 2) * ca
+        nx, ny = -fs * sa, fs * ca
+    fd, _fq = _near(fx, fy)
+    off = max(0.0, fd - PULL_TARGET_M)
+    return nx * off, ny * off, off
+
+
 def check_frontage(args):
     buildings = {r["id"]: r for r in json.load(open(args.buildings))["records"]}
     roads = json.load(open(args.roads))["records"]
@@ -168,12 +225,11 @@ def check_frontage(args):
         fp_edges = poly_edges(fp)
         fc = centroid(fp)
         d_fp, road_pt = dist_to_road(fp_edges)
-        # predicted pulled centre: footprint centre moved toward the road
-        # point so the front face lands at PULL_TARGET_M from the centreline.
-        nx, ny = road_pt[0] - fc[0], road_pt[1] - fc[1]
-        nl = math.hypot(nx, ny) or 1.0
-        shift = max(0.0, d_fp - PULL_TARGET_M)
-        pred = (fc[0] + nx / nl * shift, fc[1] + ny / nl * shift)
+        # predicted pulled centre via the builder's own face-normal pull
+        # (blender_scene._sidewalk_pull), not a centroid-direction estimate.
+        bcx, bcy, bsx, bsy, bang = _footprint_box_params(fp)
+        pdx, pdy, poff = _sidewalk_pull(bcx, bcy, bsx, bsy, bang, co91)
+        pred = (bcx + pdx, bcy + pdy)
         # candidate rect: centroid nearest the predicted pulled centre
         best = None
         for rect in rects:
@@ -183,18 +239,29 @@ def check_frontage(args):
                 best = (dc, rect, rc)
         if best is None:
             report(False, f"frontage.{fid}",
-                   f"footprint front {d_fp:.1f}m from Co91 (gap past sidewalk "
-                   f"{d_fp - PULL_TARGET_M:.1f}m); no rect within 15m of pulled centre")
+                   f"footprint front {d_fp:.1f}m from Co91 (builder pull off={poff:.1f}m); "
+                   f"no rect within 15m of pulled centre {pred}")
             continue
         _, rect, rc = best
         rect_poly = [tuple(p) for p in rect]
         d_rect, _ = dist_to_road(poly_edges(rect_poly))
-        covers = point_in_poly(pred[0], pred[1], rect_poly) or point_in_poly(fc[0], fc[1], rect_poly)
-        ok = abs(d_rect - PULL_TARGET_M) <= 1.0
+        pred_in = point_in_poly(pred[0], pred[1], rect_poly)
+        old_in = point_in_poly(fc[0], fc[1], rect_poly)
+        def _poly_area(poly):
+            s = 0.0
+            for i in range(len(poly)):
+                x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % len(poly)]
+                s += x1 * y2 - x2 * y1
+            return abs(s) / 2.0
+        ratio = _poly_area(rect_poly) / max(1.0, _poly_area(fp))
+        # PASS needs the pulled mass itself: front at target, pulled centre
+        # inside the rect, and mass-sized area (not a road/overlay strip).
+        ok = abs(d_rect - PULL_TARGET_M) <= 1.0 and pred_in and ratio >= 0.25
         report(ok, f"frontage.{fid}",
-               f"footprint front {d_fp:.1f}m from Co91; rect front {d_rect:.1f}m "
-               f"(target {PULL_TARGET_M}m, offset {d_rect - PULL_TARGET_M:+.1f}m); "
-               f"rect covers centre={covers}")
+               f"footprint front {d_fp:.1f}m from Co91 (builder pull off={poff:.1f}m); "
+               f"rect front {d_rect:.1f}m (target {PULL_TARGET_M}m, offset "
+               f"{d_rect - PULL_TARGET_M:+.1f}m); pred_in={pred_in} old_in={old_in} "
+               f"rect_area_ratio={ratio:.2f}")
 
 
 def check_ground(args):
