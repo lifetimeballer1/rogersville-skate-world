@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Objectives test — Rogersville day 1</title>
+<style>
+  :root { --ink: #f6f3ec; --panel: #14181c; --accent: #ffbe46; }
+  html, body { margin: 0; min-height: 100%; background: #0e1216; color: var(--ink);
+    font-family: -apple-system, system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: #b9c2c9; font-size: 13px; line-height: 1.45; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px;
+    border: 1px solid #2a3238; background: #1a2025; touch-action: none; }
+  .panel { background: var(--panel); border: 1px solid #2a3238; border-radius: 12px;
+    padding: 12px 14px; margin-top: 12px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  #objective { font-size: 16px; font-weight: 800; }
+  #hint { color: #b9c2c9; font-size: 12px; margin-top: 3px; }
+  #dist { color: #9fb0bd; font-size: 12px; white-space: nowrap; }
+  #bar { height: 8px; border-radius: 4px; background: #293238; margin-top: 10px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  #status { font-size: 13px; margin-top: 8px; color: var(--accent); min-height: 18px; }
+  button { border: 2px solid #4a565f; background: #222a30; color: #fff;
+    font: inherit; font-weight: 700; border-radius: 10px; padding: 8px 14px;
+    cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .small { font-size: 11.5px; color: #8fa0ac; margin-top: 8px; }
+  .done #objective { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Day 1 — ride into Rogersville</h1>
+  <p>Arrow keys or WASD move the dot. The chain advances when the dot is inside
+    a step circle. The distance line updates only every 5 m.</p>
+  <canvas id="map" width="600" height="400" aria-label="Objective map"></canvas>
+
+  <div class="panel" id="panel">
+    <div class="row">
+      <span id="objective">Loading…</span>
+      <span id="dist"></span>
+    </div>
+    <div id="hint"></div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="status"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="reset" type="button">Reset chain</button>
+      <span class="small" id="count"></span>
+    </div>
+    <div class="small">Click the canvas to place the dot at that map point (test shortcut).</div>
+  </div>
+</main>
+
+<script type="module">
+import { createObjectives } from './objectives.js';
+
+// Day-1 route: west town-limit sign, the strip, then Town Hall.
+const STEPS = [
+  { id: 'sign', text: 'Leave the Rogersville town sign', hint: 'The bridge is ahead. Ride east into town.', x: 1560, y: -2422, radius: 22 },
+  { id: 'strip', text: 'Reach the US-72 strip', hint: 'Search the shops. Keep moving before dark.', x: 2250, y: -2680, radius: 35 },
+  { id: 'hall', text: 'Find a place to hole up', hint: 'Town Hall is on Wheeler Street. Get inside.', x: 2318, y: -2540, radius: 26 },
+];
+
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const objectiveEl = document.getElementById('objective');
+const hintEl = document.getElementById('hint');
+const distEl = document.getElementById('dist');
+const fillEl = document.getElementById('fill');
+const statusEl = document.getElementById('status');
+const countEl = document.getElementById('count');
+const panel = document.getElementById('panel');
+
+const keys = new Set();
+const SPEED = 120; // metres per second, fast so the test page is quick
+
+// Fit every step circle into the canvas with a margin.
+const bounds = (() => {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const s of STEPS) {
+    minX = Math.min(minX, s.x - s.radius);
+    maxX = Math.max(maxX, s.x + s.radius);
+    minY = Math.min(minY, s.y - s.radius);
+    maxY = Math.max(maxY, s.y + s.radius);
+  }
+  const m = 80;
+  return { minX: minX - m, maxX: maxX + m, minY: minY - m, maxY: maxY + m };
+})();
+const scale = Math.min((W - 60) / (bounds.maxX - bounds.minX),
+                       (H - 60) / (bounds.maxY - bounds.minY));
+const originX = (W - (bounds.maxX - bounds.minX) * scale) / 2;
+const originY = (H - (bounds.maxY - bounds.minY) * scale) / 2;
+
+function toScreen(x, y) {
+  return [
+    originX + (x - bounds.minX) * scale,
+    H - originY - (y - bounds.minY) * scale,
+  ];
+}
+function toWorld(px, py) {
+  return [
+    bounds.minX + (px - originX) / scale,
+    bounds.minY + (H - originY - py) / scale,
+  ];
+}
+
+const start = { x: STEPS[0].x - 120, y: STEPS[0].y + 60 };
+const player = { x: start.x, y: start.y };
+
+let objectives = null;
+
+function onUpdate({ step, index, total, distance }) {
+  if (step) {
+    objectiveEl.textContent = step.text;
+    hintEl.textContent = step.hint || '';
+    distEl.textContent = Math.round(distance) + ' m';
+    statusEl.textContent = '';
+    panel.classList.remove('done');
+  } else {
+    objectiveEl.textContent = 'All objectives complete';
+    hintEl.textContent = 'You made it to Town Hall.';
+    distEl.textContent = '';
+    statusEl.textContent = 'Chain complete. Reset to run it again.';
+    panel.classList.add('done');
+  }
+  fillEl.style.width = (total ? (index / total) * 100 : 100) + '%';
+  countEl.textContent = Math.min(index + (step ? 1 : 0), total) + ' / ' + total;
+}
+
+function onComplete() {
+  statusEl.textContent = 'Chain complete. Reset to run it again.';
+}
+
+function build() {
+  objectives = createObjectives({ steps: STEPS, onUpdate, onComplete });
+  player.x = start.x;
+  player.y = start.y;
+  objectives.update(0, player);
+  draw();
+}
+
+function stepAt(px, py) {
+  for (let i = 0; i < STEPS.length; i++) {
+    const s = STEPS[i];
+    if (Math.hypot(px - s.x, py - s.y) <= s.radius) return i;
+  }
+  return -1;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Soft grid, in world metres, so the map reads as a place not a diagram.
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  ctx.lineWidth = 1;
+  for (let x = Math.ceil(bounds.minX / 100) * 100; x <= bounds.maxX; x += 100) {
+    const [sx] = toScreen(x, 0);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+  }
+  for (let y = Math.ceil(bounds.minY / 100) * 100; y <= bounds.maxY; y += 100) {
+    const [, sy] = toScreen(0, y);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+  }
+
+  // Route line.
+  ctx.strokeStyle = 'rgba(255,190,70,.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  STEPS.forEach((s, i) => {
+    const [sx, sy] = toScreen(s.x, s.y);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  });
+  ctx.stroke();
+
+  const active = objectives ? objectives.stepIndex() : 0;
+  STEPS.forEach((s, i) => {
+    const [sx, sy] = toScreen(s.x, s.y);
+    const r = Math.max(10, s.radius * scale);
+    const isActive = i === active;
+    const isPast = i < active;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = isPast ? 'rgba(120,200,140,.16)'
+      : isActive ? 'rgba(255,190,70,.18)' : 'rgba(255,255,255,.05)';
+    ctx.fill();
+    ctx.lineWidth = isActive ? 3 : 1.5;
+    ctx.strokeStyle = isPast ? '#78c88c' : isActive ? '#ffbe46' : 'rgba(255,255,255,.3)';
+    ctx.stroke();
+
+    ctx.fillStyle = isPast ? '#78c88c' : isActive ? '#ffbe46' : '#9fb0bd';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), sx, sy);
+
+    ctx.fillStyle = '#c7d0d6';
+    ctx.font = '11px system-ui, sans-serif';
+    const label = s.text.length > 26 ? s.text.slice(0, 24) + '…' : s.text;
+    ctx.fillText(label, sx, sy + r + 12);
+  });
+
+  // Player dot.
+  const [psx, psy] = toScreen(player.x, player.y);
+  ctx.beginPath();
+  ctx.arc(psx, psy, 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#e8f2ff';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#1b6fa8';
+  ctx.stroke();
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - (last || t)) / 1000);
+  last = t;
+
+  let dx = 0, dy = 0;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) dx -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) dx += 1;
+  if (keys.has('ArrowUp') || keys.has('KeyW')) dy += 1;
+  if (keys.has('ArrowDown') || keys.has('KeyS')) dy -= 1;
+  if (dx || dy) {
+    const l = Math.hypot(dx, dy);
+    player.x += (dx / l) * SPEED * dt;
+    player.y += (dy / l) * SPEED * dt;
+  }
+
+  if (objectives) objectives.update(dt, player);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+canvas.addEventListener('pointerdown', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const [wx, wy] = toWorld((e.clientX - r.left) * (W / r.width),
+                           (e.clientY - r.top) * (H / r.height));
+  player.x = wx;
+  player.y = wy;
+  if (objectives) objectives.update(0, player);
+  draw();
+});
+document.getElementById('reset').addEventListener('click', build);
+
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

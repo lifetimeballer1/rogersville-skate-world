@@ -18,6 +18,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_decoder.module.js';
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
+import { createEntrance } from './entrance.js';
+import { createSurvivalHud } from './survival_hud.js';
+import { createDayNight } from './daynight.js';
+import { createScavenge, planRouteNodes } from './scavenge.js';
+import { createObjectives } from './objectives.js';
+import { instanceRepeatedMeshes } from './instancing.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -46,9 +52,15 @@ const canvas = document.getElementById('c');
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
+// Day 1 is a one-way ride from the town sign into town: the entrance is about
+// 830 m from the strip, so four minutes of daylight replaces the two-minute
+// downtown session. Later days at the base return to 2:00.
+const SURVIVAL_SECONDS = 240;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
+  survival: false, runStartedAt: 0, pauseStartedAt: 0,
+  health: 100, stamina: 100, hunger: 80, thirst: 80,
 };
 let ollieWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
@@ -73,6 +85,7 @@ function saveBest() {
 }
 
 function rememberBest() {
+  if (state.survival) return; // survival tracks the haul, not the trick score
   const score = Math.round(state.score);
   if (score > state.best) {
     state.best = score;
@@ -1869,6 +1882,19 @@ function loadBlenderMap() {
     });
     scene.add(map);
     blenderMap = map;
+    window.__rsw.blenderMap = map;
+    // Optional runtime instancing pass, behind ?inst=1 until it is measured on
+    // the real map. It never runs by default.
+    if (new URLSearchParams(location.search).has('inst')) {
+      try {
+        const stats = instanceRepeatedMeshes(map);
+        window.__rsw.instancing = stats;
+        hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
+          + stats.before + ' -> ' + stats.after + ' calls';
+      } catch (err) {
+        hudSpeed.textContent = 'Instancing: ' + err.message;
+      }
+    }
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
@@ -1887,8 +1913,14 @@ function loadBlenderMap() {
 // ------------------------------------------------------------- the town -----
 
 const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate', lift: 0 };
-const input = { left: false, right: false, gas: false, brake: false, ollie: false };
+const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
+// Survival modules, built once the town data is in. The entrance set piece and
+// its barricades are gameplay additions, not map data, so they live outside
+// town.buildings and get their own collision list.
+let survival = null;
+let lastSurvivalHudAt = 0;
+const extraColliders = [];
 // The Blender world map (assets/imported/rogersville_blender.glb, meshopt-packed
 // from rogersville_skate_world.glb): when it loads it replaces the procedural
 // town meshes above; the town.json DEM still drives ground height and the
@@ -1899,7 +1931,7 @@ let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
 Object.assign(window.__rsw, {
-  player, town, pushOut, rigs,
+  player, town, pushOut, pushOutExtra, rigs, state, input,
   ground: (x, y) => groundHeight(x, y),
 });
 
@@ -3240,6 +3272,47 @@ function pushOut(x, y, r) {
   return [dx, dy, hit];
 }
 
+// Entrance set pieces (barricades, burned cars) are not part of the town data:
+// their convex footprints live in extraColliders and push the player like a
+// building does. Only a few pieces, so a linear test is enough.
+function pushOutExtra(x, y, r) {
+  let dx = 0, dy = 0, hit = false;
+  for (const c of extraColliders) {
+    const pts = c && c.pts;
+    if (!pts || pts.length < 3) continue;
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (const [px, py] of pts) {
+      if (px < minx) minx = px;
+      if (px > maxx) maxx = px;
+      if (py < miny) miny = py;
+      if (py > maxy) maxy = py;
+    }
+    const cx = x + dx, cy = y + dy;
+    if (cx < minx - r || cx > maxx + r || cy < miny - r || cy > maxy + r) continue;
+    const inside = pointInPoly(cx, cy, pts);
+    let bx = 0, by = 0, bd = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], c2 = pts[(i + 1) % pts.length];
+      const ex = c2[0] - a[0], ey = c2[1] - a[1];
+      const l2 = ex * ex + ey * ey || 1e-9;
+      const t = clamp(((cx - a[0]) * ex + (cy - a[1]) * ey) / l2, 0, 1);
+      const qx = a[0] + ex * t, qy = a[1] + ey * t;
+      const d = Math.hypot(cx - qx, cy - qy);
+      if (d < bd) { bd = d; bx = qx; by = qy; }
+    }
+    if (inside || bd < r) {
+      hit = true;
+      let nx = cx - bx, ny = cy - by;
+      const nl = Math.hypot(nx, ny) || 1e-9;
+      let push = r - bd;
+      if (inside) { nx = -nx; ny = -ny; push = bd + r; }
+      dx += nx / nl * push;
+      dy += ny / nl * push;
+    }
+  }
+  return [dx, dy, hit];
+}
+
 // --------------------------------------------------------------- playing ----
 
 function setVeh(type) {
@@ -3275,6 +3348,7 @@ const KEYS = {
   ArrowUp: 'gas', w: 'gas', W: 'gas',
   ArrowDown: 'brake', s: 'brake', S: 'brake',
   ' ': 'ollie',
+  e: 'use', E: 'use',
 };
 
 window.addEventListener('keydown', e => {
@@ -3289,7 +3363,7 @@ window.addEventListener('keydown', e => {
   if (e.key === '8') swapRiderVariant('C');
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
-  if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
+  if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
@@ -3297,11 +3371,12 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'r' || e.key === 'R') {
     if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
-      startRun(state.timed);
+      startRun(state.timed, state.survival);
     }
   }
   if (e.key === 'Enter' && (state.mode === 'title' || state.mode === 'over')) {
-    startRun(state.mode === 'title' ? true : state.timed);
+    startRun(state.mode === 'title' ? true : state.timed,
+             state.mode === 'title' ? true : state.survival);
   }
 });
 window.addEventListener('keyup', e => {
@@ -3316,6 +3391,16 @@ document.querySelectorAll('[data-k]').forEach(b => {
   b.addEventListener('pointercancel', off);
   b.addEventListener('pointerleave', off);
 });
+// Touch search: hold Use while near a scavenge node, same as holding E.
+const useBtn = document.getElementById('use-btn');
+if (useBtn) {
+  const on = e => { e.preventDefault(); input.use = true; useBtn.classList.add('on'); };
+  const off = e => { e.preventDefault(); input.use = false; useBtn.classList.remove('on'); };
+  useBtn.addEventListener('pointerdown', on);
+  useBtn.addEventListener('pointerup', off);
+  useBtn.addEventListener('pointercancel', off);
+  useBtn.addEventListener('pointerleave', off);
+}
 document.querySelectorAll('[data-v]').forEach(b => {
   b.addEventListener('click', () => setVeh(b.dataset.v));
 });
@@ -3337,12 +3422,13 @@ const onClick = (id, fn) => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('click', fn);
 };
-onClick('play-btn', () => startRun(true));
-onClick('free-btn', () => startRun(false));
+onClick('survive-btn', () => startRun(true, true));
+onClick('play-btn', () => startRun(true, false));
+onClick('free-btn', () => startRun(false, false));
 onClick('resume-btn', () => resumeGame());
-onClick('restart-btn', () => startRun(state.timed));
-onClick('again-btn', () => startRun(true));
-onClick('over-free-btn', () => startRun(false));
+onClick('restart-btn', () => startRun(state.timed, state.survival));
+onClick('again-btn', () => startRun(state.timed, state.survival));
+onClick('over-free-btn', () => startRun(false, false));
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -3550,6 +3636,10 @@ function bail() {
   state.combo = 0;
   state.comboTimer = 0;
   state.score = Math.max(0, state.score - 25);
+  if (state.survival) {
+    state.health = Math.max(0, state.health - 8);
+    state.stamina = Math.max(0, state.stamina - 15);
+  }
   grind = null;
   player.v = 0;
   player.lift = 0;
@@ -3636,6 +3726,24 @@ function updateHud() {
   } else {
     spotHint.style.opacity = '0';
   }
+  if (state.survival) updateSurvivalHud();
+}
+
+// The survival HUD changes slowly: 5 updates a second is enough and keeps DOM
+// writes off the render path.
+function updateSurvivalHud() {
+  if (!survival) return;
+  const now = performance.now();
+  if (now - lastSurvivalHudAt < 200) return;
+  lastSurvivalHudAt = now;
+  const hud = survival.hud;
+  hud.setClock(Math.ceil(state.time));
+  hud.setPhase(survival.night.getPhase());
+  hud.setNeeds({ health: state.health, stamina: state.stamina,
+                 hunger: state.hunger, thirst: state.thirst });
+  hud.setHaul(survival.loot.inventory());
+  const step = survival.objectives.current();
+  hud.setObjective(step ? step.text : 'Day 1 complete — hold Town Hall');
 }
 
 function tickUi(dt) {
@@ -3850,18 +3958,27 @@ function sound(kind, opt) {
   }
 }
 
-function startRun(timed) {
+function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
   if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
+  const isSurvival = survivalMode === true && !!survival;
+  state.survival = isSurvival;
+  document.body.classList.toggle('survival-mode', isSurvival);
   initAudio();
   state.mode = 'play';
   state.timed = timed !== false;
-  state.time = RUN_SECONDS;
+  state.time = isSurvival ? SURVIVAL_SECONDS : RUN_SECONDS;
+  state.runStartedAt = performance.now();
+  state.pauseStartedAt = 0;
   state.score = 0;
   state.combo = 0;
   state.comboTimer = 0;
   state.spots = new Set();
   state.messageTimer = 0;
+  state.health = 100;
+  state.stamina = 100;
+  state.hunger = 80;
+  state.thirst = 80;
   grind = null;
   trick.air = 0;
   trick.airV = 0;
@@ -3880,22 +3997,64 @@ function startRun(timed) {
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
   setVeh('skate');
+  if (isSurvival) startSurvivalMode(); else stopSurvivalMode();
   updateHud();
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
-    hint.textContent = state.timed
-      ? 'Space to ollie, ride the storefront ledges to grind, P to pause'
-      : 'Free skate: no clock. P pauses.';
+    hint.textContent = isSurvival
+      ? 'Ride with arrows or WASD · E to search · P to pause'
+      : state.timed
+        ? 'Space to ollie, ride the storefront ledges to grind, P to pause'
+        : 'Free skate: no clock. P pauses.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
-  toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
+  if (isSurvival) survival.hud.toast('Follow US-72 east into town.', 4);
+  else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
+}
+
+// Day 1: the survival HUD, the loot nodes and the day clock come on together.
+function startSurvivalMode() {
+  if (!survival) return;
+  if (useBtn) useBtn.style.display = '';
+  survival.lastObjective = -1;
+  survival.loot.reset();
+  survival.loot.group.visible = true;
+  survival.objectives.reset();
+  survival.night.setProgress(0);
+  survival.night.update(0, player.x, player.y);
+  const hud = survival.hud;
+  hud.show();
+  hud.setDay(1);
+  hud.setClock(SURVIVAL_SECONDS);
+  hud.setPhase('Dawn');
+  hud.setNeeds({ health: state.health, stamina: state.stamina,
+                 hunger: state.hunger, thirst: state.thirst });
+  hud.setHaul({ scrap: 0, food: 0, water: 0, meds: 0, fuel: 0, parts: 0 });
+  const first = survival.objectives.current();
+  hud.setObjective(first ? first.text : '');
+  hud.prompt(null);
+  hud.intro({
+    title: 'DAY 1 · THE QUIET',
+    lines: ['Rogersville town limit, west of town.',
+            'Ride in. Search the way. Reach the strip before dark.'],
+    seconds: 5,
+  });
+}
+
+function stopSurvivalMode() {
+  if (survival) {
+    survival.hud.hide();
+    survival.loot.group.visible = false;
+  }
+  applyTimeOfDay('Noon', true);
 }
 
 function pauseGame() {
   if (state.mode !== 'play') return;
   rememberBest();
+  state.pauseStartedAt = performance.now();
   state.mode = 'paused';
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -3906,6 +4065,11 @@ function resumeGame() {
   if (state.mode !== 'paused') return;
   initAudio();
   leaveCompare();
+  // A survival clock is wall time, so add the paused span back to its start.
+  if (state.survival && state.pauseStartedAt) {
+    state.runStartedAt += performance.now() - state.pauseStartedAt;
+    state.pauseStartedAt = 0;
+  }
   state.mode = 'play';
   pauseScreen.classList.remove('open');
   pauseBtn.hidden = false;
@@ -3917,12 +4081,14 @@ function finishRun() {
   grind = null;
   player.v = 0;
   player.lift = 0;
+  if (state.survival) { finishSurvival(); return; }
   const score = Math.round(state.score);
   const record = score > state.best;
   if (record) {
     state.best = score;
     saveBest();
   }
+  setOverLabels(false);
   overTitle.textContent = score >= RUN_TARGET ? 'Session made!' : 'Run over';
   overLine.textContent = record ? 'New best score.'
     : score >= RUN_TARGET ? 'That is the town session.'
@@ -3934,6 +4100,40 @@ function finishRun() {
   pauseBtn.hidden = true;
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   sound('end');
+}
+
+// Day 1 result: the haul and the objectives, not the trick score.
+function finishSurvival() {
+  if (survival) survival.hud.hide();
+  if (useBtn) useBtn.style.display = 'none';
+  const stops = survival ? survival.objectives.stepIndex() : 0;
+  const haul = survival ? survival.loot.haulWeight() : 0;
+  const done = stops >= 3;
+  setOverLabels(true);
+  overTitle.textContent = done ? 'Town Hall reached' : 'Day 1 ends';
+  overLine.textContent = done
+    ? 'You banked ' + haul + ' weight of salvage. Night is here.'
+    : 'You banked ' + haul + ' weight. The dark caught you outside.';
+  overScore.textContent = String(haul);
+  overBest.textContent = stops + ' / 3';
+  overSpots.textContent = '1';
+  overScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  sound('end');
+}
+
+function setOverLabels(survivalOn) {
+  const rows = overScreen.querySelectorAll('.stat');
+  const labels = survivalOn
+    ? ['Haul weight', 'Stops reached', 'Day']
+    : ['Score', 'Best', 'Skate spots hit'];
+  rows.forEach((row, i) => {
+    const span = row.querySelector('span');
+    if (span && labels[i]) span.textContent = labels[i];
+    if (i === 3) row.style.display = survivalOn ? 'none' : '';
+  });
+  const again = document.getElementById('again-btn');
+  if (again) again.textContent = survivalOn ? 'Run day 1 again' : 'Skate again';
 }
 
 function update(dt) {
@@ -3948,12 +4148,25 @@ function update(dt) {
     if (state.comboTimer <= 0) state.combo = 0;
   }
   if (state.timed) {
-    state.time -= dt;
+    // A survival day is wall time: the render frame rate must not slow the
+    // clock, so this does not use the capped dt.
+    if (state.survival) {
+      state.time = Math.max(0, SURVIVAL_SECONDS - (performance.now() - state.runStartedAt) / 1000);
+    } else {
+      state.time -= dt;
+    }
     if (state.time <= 0) {
       state.time = 0;
       finishRun();
       return;
     }
+  }
+  if (state.survival) {
+    if (grind) state.stamina = Math.max(0, state.stamina - 3 * dt);
+    else if (player.v < 1.2 && trick.air <= 0.0001) {
+      state.stamina = Math.min(100, state.stamina + 4 * dt);
+    }
+    if (state.health <= 0) { finishRun(); return; }
   }
 
   const V = VEH[player.type];
@@ -4017,6 +4230,7 @@ function update(dt) {
     trick.flip = 0;
     trick.shove = 0;
     trick.shoveTarget = 0;
+    if (state.survival) state.stamina = Math.max(0, state.stamina - 4);
     sound('ollie');
   }
   if (!held && grounded) trick.charge = 0;
@@ -4057,6 +4271,21 @@ function update(dt) {
   if (hitAny) {
     if (!grind && player.v > 4.2) bail();
     player.v *= 0.5;
+  }
+
+  // Entrance barricades and the burned car.
+  if (extraColliders.length) {
+    for (const o of offs) {
+      const push = pushOutExtra(player.x + fx * o, player.y + fy * o, r);
+      if (!push[2]) continue;
+      player.x += push[0];
+      player.y += push[1];
+      hitAny = true;
+    }
+    if (hitAny && player.v > 4.2) {
+      if (!grind) bail();
+      player.v *= 0.5;
+    }
   }
 
   // Grinding: on the skateboard, near a rail or ledge, moving along it.
@@ -4102,7 +4331,21 @@ function update(dt) {
     player.lift = Math.max(0, player.lift - dt * 4);
   }
 
-  updateTraffic(dt);
+  if (state.survival && survival) {
+    survival.loot.update(dt, player, input.use);
+    survival.objectives.update(dt, player);
+    const day01 = Math.max(0, Math.min(1, 1 - state.time / SURVIVAL_SECONDS));
+    survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+    survival.night.update(dt, player.x, player.y);
+  }
+
+  // The apocalypse emptied US-72: no ambient traffic in survival, so a car
+  // cannot pin the skater and bail them every few seconds.
+  if (state.survival) {
+    if (trafficGroup) trafficGroup.visible = false;
+  } else {
+    updateTraffic(dt);
+  }
   updatePedestrians(dt);
 
   player.z = groundHeight(player.x, player.y);
@@ -4240,6 +4483,14 @@ function updateCamera(dt) {
 // Start downtown, in the street, facing along it; fall back to the widest road nearest
 // the OSM origin if the data has no downtown block.
 function placePlayer() {
+  // Survival starts at the town sign; the skate run still starts downtown.
+  if (state.survival && survival) {
+    player.x = survival.spawn.x;
+    player.y = survival.spawn.y;
+    player.h = survival.spawn.h;
+    player.z = groundHeight(player.x, player.y);
+    return;
+  }
   if (town.spawn) {
     player.x = town.spawn.x;
     player.y = town.spawn.y;
@@ -4269,6 +4520,56 @@ function placePlayer() {
   player.y = best.road.pts[best.i][1];
   player.h = Math.atan2(b[0] - a[0], b[1] - a[1]);
   player.z = groundHeight(player.x, player.y);
+}
+
+// Build the survival layer once the town is in: the entrance set piece at the
+// west town limit, the loot nodes on the ride in, the HUD and the day light.
+function initSurvival() {
+  const hud = createSurvivalHud();
+  const entrance = createEntrance({ scene, groundHeight });
+  const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
+  const nodes = planRouteNodes({
+    buildings: town.buildings,
+    from: [1500, -2420],
+    to: [2280, -2665],
+    max: 10,
+    spacing: 55,
+  });
+  const loot = createScavenge({
+    scene, groundHeight, nodes,
+    onPrompt: text => hud.prompt(text ? 'E / USE · ' + text : null),
+  });
+  loot.group.visible = false;
+  const objectives = createObjectives({
+    steps: [
+      { id: 'sign', text: 'Pass the Rogersville town sign',
+        hint: 'The board is still standing on the south shoulder.',
+        x: 1536, y: -2430, radius: 16 },
+      { id: 'strip', text: 'Reach the US-72 strip',
+        hint: 'Follow US-72 east. Search what you pass.',
+        x: 2255, y: -2655, radius: 45 },
+      { id: 'hall', text: 'Find a place to hole up: Town Hall',
+        hint: 'North of the strip, on Wheeler Street.',
+        x: 2318, y: -2568, radius: 24 },
+    ],
+    onUpdate: ({ step, index }) => {
+      if (!survival) return;
+      if (!step) { survival.hud.setObjective('Day 1 complete — hold Town Hall'); return; }
+      survival.hud.setObjective(step.text);
+      if (index !== survival.lastObjective) {
+        survival.lastObjective = index;
+        if (step.hint) survival.hud.toast(step.hint, 3.6);
+      }
+    },
+    onComplete: () => {
+      if (!survival) return;
+      survival.hud.setObjective('Day 1 complete — hold Town Hall');
+      survival.hud.toast('You made it. Night falls on Rogersville.', 5);
+    },
+  });
+  survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn, lastObjective: -1 };
+  extraColliders.push(...entrance.colliders);
+  window.__rsw.survival = survival;
 }
 
 let last = 0;
@@ -4319,11 +4620,21 @@ fetch('town.json')
   .then(data => {
     const preTown = new Set(scene.children);
     buildWorld(data);
-    townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh);
+    initSurvival();
+    townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
+      && o !== survival.entrance.group);
+    window.__rsw.townMeshes = townMeshes;
     blenderRectsP.then(data => {
       if (data && data.rects) mergeBlenderCollision(data.rects);
     });
     placePlayer();
+    // The title screen opens at the town entrance, the survival start.
+    if (survival) {
+      player.x = survival.spawn.x;
+      player.y = survival.spawn.y;
+      player.h = survival.spawn.h;
+      player.z = groundHeight(player.x, player.y);
+    }
     setVeh('skate');
     state.best = loadBest();
     state.mode = 'title';

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrance set piece test</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fa6b5;
+    font: 13px/1.4 system-ui, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; top: 10px; left: 12px; padding: 8px 10px;
+    background: rgba(10,14,18,.78); border-radius: 8px; pointer-events: none;
+    max-width: 340px; }
+  #ui b { color: #ffbe46; }
+  #err { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 9px 11px;
+    background: #7a1f1f; border-radius: 8px; display: none; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <b>Rogersville west entrance</b><br>
+  Town sign, quarantine barricade and bridge board.<br>
+  <span id="stats">Loading...</span><br>
+  <span style="opacity:.7">Drag to look. Flat test ground, not the town.</span>
+</div>
+<div id="err"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { createEntrance, ENTRANCE } from './entrance.js';
+
+const err = document.getElementById('err');
+const stats = document.getElementById('stats');
+function fail(message) {
+  err.style.display = 'block';
+  err.textContent = String(message);
+}
+window.addEventListener('error', e => fail(e.message || 'script error'));
+window.addEventListener('unhandledrejection', e => fail(e.reason && e.reason.message ? e.reason.message : e.reason));
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#c6d2cd');
+scene.fog = new THREE.Fog('#c6d2cd', 90, 260);
+
+const camera = new THREE.PerspectiveCamera(64, 1, 0.1, 800);
+const target = new THREE.Vector3(1550, 1.4, 2440);
+
+const hemi = new THREE.HemisphereLight('#d8e6f2', '#6b7050', 0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff2dc', 2.6);
+sun.position.set(1450, 70, 2350);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -60;
+sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60;
+sun.shadow.camera.bottom = -60;
+sun.shadow.camera.far = 220;
+scene.add(sun);
+scene.add(sun.target);
+sun.target.position.copy(target);
+
+// Flat test ground and a strip of asphalt, so the set piece reads as a road.
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshStandardMaterial({ color: '#6f7458', roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(1560, -0.03, 2440);
+ground.receiveShadow = true;
+scene.add(ground);
+// A short ribbon following the real US-72 bend into town, so the barricade
+// and sign sit on the road instead of a straight test plane.
+const roadPts = [[1460, -2406], [1540, -2431], [1614, -2457], [1679, -2475], [1740, -2497]];
+const roadPos = [];
+const HW = 8.5;
+for (let i = 0; i < roadPts.length - 1; i++) {
+  const a = roadPts[i], b = roadPts[i + 1];
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const quad = [
+    [a[0] - nx * HW, -a[1] - ny * HW], [a[0] + nx * HW, -a[1] + ny * HW],
+    [b[0] + nx * HW, -b[1] + ny * HW], [b[0] - nx * HW, -b[1] - ny * HW],
+  ];
+  for (const idx of [0, 1, 2, 0, 2, 3]) {
+    roadPos.push(quad[idx][0], 0.005, quad[idx][1]);
+  }
+}
+const roadGeo = new THREE.BufferGeometry();
+roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPos, 3));
+roadGeo.computeVertexNormals();
+const road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({
+  color: '#707276', roughness: 0.95, side: THREE.DoubleSide,
+}));
+road.receiveShadow = true;
+scene.add(road);
+
+let entrance = null;
+try {
+  entrance = createEntrance({ scene, groundHeight: () => 0 });
+  console.log('entrance', entrance.spawn, entrance.colliders.length, 'colliders', entrance.drawCalls, 'draw calls');
+} catch (e) {
+  fail('createEntrance failed: ' + e.message);
+}
+window.__scene = scene;
+window.__camera = camera;
+window.__THREE = THREE;
+window.__entranceGroup = entrance ? entrance.group : null;
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let yaw = 0;
+let drag = false, lastX = 0;
+canvas.addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; });
+window.addEventListener('pointerup', () => { drag = false; });
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw -= (e.clientX - lastX) * 0.006;
+  lastX = e.clientX;
+});
+
+const EYE = new THREE.Vector3(1474, 2.2, 2406);
+function placeCamera() {
+  camera.position.copy(EYE);
+  const t = target.clone();
+  if (yaw) {
+    // Drag looks left/right around the spawn eye, not a full orbit behind the sign.
+    const dx = t.x - EYE.x, dz = t.z - EYE.z;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    t.x = EYE.x + dx * c - dz * s;
+    t.z = EYE.z + dx * s + dz * c;
+  }
+  camera.lookAt(t);
+}
+
+let frames = 0;
+function report() {
+  const calls = renderer.info.render.calls;
+  stats.textContent = 'Scene draw calls: ' + calls + ' · entrance meshes: ' +
+    (entrance ? entrance.drawCalls : '?') + ' · colliders: ' +
+    (entrance ? entrance.colliders.length : '?');
+  window.__entranceTest = {
+    drawCalls: calls,
+    entranceCalls: entrance ? entrance.drawCalls : null,
+    colliders: entrance ? entrance.colliders : null,
+    spawn: entrance ? entrance.spawn : null,
+  };
+}
+
+// One render now, so a screenshot taken before the first animation frame still
+// shows the set piece (headless tabs throttle requestAnimationFrame).
+placeCamera();
+renderer.render(scene, camera);
+report();
+window.__renderOnce = () => { placeCamera(); renderer.render(scene, camera); report(); };
+
+function frame(t) {
+  placeCamera();
+  renderer.render(scene, camera);
+  frames++;
+  if (frames % 30 === 0) report();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
