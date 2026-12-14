@@ -584,6 +584,101 @@ def build_suv():
     return add_car_wheels(mats, 0.88, (1.70, -1.70), 0.38, 0.27)
 
 
+# ---------------------------------------------------------- paint variants
+# Variants wrap the base builders (same nodes/origins/wheels) and only add
+# paint + accessories kept inside the base silhouette envelope, so the
+# overall dims stay identical to the base vehicle.
+def _recolor(key, rgb, roughness=None):
+    """Retint the base builder's `<key>_body` material for a variant."""
+    bsdf = next(n for n in bpy.data.materials.get(key + "_body").node_tree.nodes
+                if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    if roughness is not None:
+        bsdf.inputs["Roughness"].default_value = roughness
+
+
+def build_sedan_police():
+    wheels = build_sedan()
+    _recolor("sedan", (0.900, 0.900, 0.900), 0.35)
+    black = make_mat("sedan_police_black", (0.030, 0.030, 0.035), 0.50)
+    red = make_mat("sedan_police_red", (0.850, 0.040, 0.040), 0.30)
+    blue = make_mat("sedan_police_blue", (0.050, 0.100, 0.850), 0.30)
+    # Two-tone: black door panels + hood/trunk bands over the white body.
+    band_parts = []
+    for sx in (1, -1):
+        band_parts.append((box_geo((sx * 0.898, -0.05, 0.60), (0.034, 1.80, 0.34)), black))
+    band_parts.append((box_geo((0, 1.82, 0.735), (1.10, 0.85, 0.055), rot_deg=(-6, 0, 0)), black))
+    band_parts.append((box_geo((0, -1.92, 0.730), (1.10, 0.65, 0.055), rot_deg=(6, 0, 0)), black))
+    merge_mesh("police_bands", band_parts)
+    # Roof light bar (red/blue halves): top stays below the antenna tip (1.49).
+    merge_mesh("light_bar", [
+        (box_geo((0, 0, 1.420), (1.12, 0.24, 0.070)), black),
+        (box_geo((0.285, 0, 1.460), (0.55, 0.20, 0.055)), red),
+        (box_geo((-0.285, 0, 1.460), (0.55, 0.20, 0.055)), blue),
+    ])
+    # Push bumper frame flush inside the front face (body front y=2.47).
+    push_parts = []
+    for bx in (0.42, -0.42):
+        push_parts.append((box_geo((bx, 2.430, 0.48), (0.070, 0.070, 0.44)), black))
+        push_parts.append((box_geo((bx, 2.330, 0.48), (0.060, 0.20, 0.060)), black))
+    for bz in (0.66, 0.48, 0.30):
+        push_parts.append((box_geo((0, 2.430, bz), (0.91, 0.060, 0.070)), black))
+    merge_mesh("push_bumper", push_parts)
+    return wheels
+
+
+def build_sedan_taxi():
+    wheels = build_sedan()
+    _recolor("sedan", (0.920, 0.680, 0.040), 0.40)
+    sign = make_mat("sedan_taxi_sign", (0.950, 0.920, 0.800), 0.40)
+    trim = make_mat("sedan_taxi_trim", (0.050, 0.050, 0.055), 0.60)
+    # Low roof sign kept under the antenna tip so the silhouette is unchanged.
+    merge_mesh("roof_sign", [
+        (box_geo((0, 0, 1.425), (0.66, 0.22, 0.120)), sign),
+        (box_geo((0, 0, 1.462), (0.68, 0.24, 0.024)), trim),
+    ])
+    return wheels
+
+
+def build_pickup_farm():
+    wheels = build_pickup()
+    _recolor("pickup", (0.230, 0.470, 0.390), 0.65)
+    rail = bpy.data.materials.get("pickup_metal")
+    # Tube rails around the bed top (bed wall top z=1.60; cab roof is 1.90).
+    parts = []
+    for sx in (1, -1):
+        parts.append((box_geo((sx * 0.93, -1.42, 1.630), (0.050, 2.90, 0.050)), rail))
+        for py in (-2.80, -1.42, -0.05):
+            parts.append((box_geo((sx * 0.93, py, 1.560), (0.050, 0.050, 0.170)), rail))
+    parts.append((box_geo((0, -2.90, 1.630), (1.86, 0.050, 0.050)), rail))
+    parts.append((box_geo((0, 0.02, 1.630), (1.86, 0.050, 0.050)), rail))
+    merge_mesh("bed_rails", parts)
+    return wheels
+
+
+def build_suv_trail():
+    wheels = build_suv()
+    _recolor("suv", (0.270, 0.310, 0.170), 0.60)
+    metal = bpy.data.materials.get("suv_metal")
+    hub = bpy.data.materials.get("suv_hub")
+    # Roof-rack crossbars between the existing rails (rail top z=1.92).
+    merge_mesh("roof_rack", [
+        (box_geo((0, ry, 1.885), (1.15, 0.070, 0.050)), metal)
+        for ry in (1.20, -0.20, -1.60)
+    ])
+    # Bull bar inside the front face (body front y=2.60) + skid plate hint.
+    bull_parts = []
+    for bx in (0.30, -0.30):
+        bull_parts.append((box_geo((bx, 2.520, 0.650), (0.070, 0.080, 0.560)), metal))
+        bull_parts.append((box_geo((bx, 2.400, 0.480), (0.070, 0.170, 0.070)), metal))
+    for bz in (0.880, 0.650, 0.420):
+        bull_parts.append((box_geo((0, 2.520, bz), (0.67, 0.070, 0.070)), metal))
+    merge_mesh("bull_bar", bull_parts)
+    add_mesh("skid_plate",
+             box_geo((0, 2.300, 0.250), (0.950, 0.550, 0.040), rot_deg=(14, 0, 0)), hub)
+    return wheels
+
+
 # ---------------------------------------------------------------- rendering
 def look_at(cam, target):
     direction = Vector(target) - cam.location
@@ -647,6 +742,10 @@ VEHICLES = [
     ("sedan", build_sedan),
     ("pickup", build_pickup),
     ("suv", build_suv),
+    ("sedan_police", build_sedan_police),
+    ("sedan_taxi", build_sedan_taxi),
+    ("pickup_farm", build_pickup_farm),
+    ("suv_trail", build_suv_trail),
 ]
 
 
