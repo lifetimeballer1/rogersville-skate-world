@@ -76,6 +76,7 @@
     color: #201a10; border-color: rgba(255,190,70,.9); }
   .panel .row { display: flex; gap: 8px; }
   .panel .row button { margin: 8px 0 0; }
+  .panel .row button[data-rider] { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
   .stat { display: flex; justify-content: space-between; font-size: 15px;
     padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
   .stat strong { font-variant-numeric: tabular-nums; }
@@ -135,6 +136,17 @@
       <button data-v="car">Sedan</button>
       <button data-v="pickup">Pickup</button>
       <button data-v="suv">SUV</button>
+    </div>
+    <div class="row">
+      <button data-v="police">Police</button>
+      <button data-v="taxi">Taxi</button>
+      <button data-v="farm">Farm</button>
+      <button data-v="trail">Trail</button>
+    </div>
+    <div class="row">
+      <button data-v="longboard">Longboard</button>
+      <button data-v="ebike">E-Bike</button>
+      <button data-v="atv">ATV</button>
     </div>
     <div class="row">
       <button class="on" data-extra>Extras</button>

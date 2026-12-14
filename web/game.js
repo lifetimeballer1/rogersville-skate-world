@@ -141,7 +141,32 @@ const VEH = {
             len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
   suv:    { name: 'SUV',        maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+  // Variants copy their base type's params verbatim (same GLB rig nodes).
+  police: { name: 'Police',     maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
+            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  taxi:   { name: 'Taxi',       maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
+            len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
+  farm:   { name: 'Farm Pickup', maxV: 21, accel: 4.8, brake: 12.0, drag: 0.17, turn: 1.38,
+            len: 5.90, w: 2.02, cam: 10.4, fov: 58 },
+  trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
+            len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
+  // New types: copy nearest base, adjusted only where GLB dims force it.
+  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+               len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
+  ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
+               len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
+  atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
+               len: 2.10, w: 1.15, cam: 9.8, camH: 0.72, fov: 58 },
 };
+
+// Every selectable type maps to a rig category: player.type stays the category
+// (all trick/ollie/camera logic keys off it), player.vehType is the selected
+// file type (GLB template, VEH params, rigs key).
+const VEH_CAT = {
+  police: 'car', taxi: 'car', farm: 'pickup', trail: 'suv',
+  longboard: 'skate', ebike: 'bike', atv: 'car',
+};
+function rigCat(t) { return VEH_CAT[t] || t; }
 
 // Road width in metres by OSM highway class, as in the Blender road cross-sections.
 const ROAD_W = {
@@ -777,8 +802,18 @@ const PLAYER_VEH_FILES = {
   car: 'assets/player/vehicles/sedan.glb',
   pickup: 'assets/player/vehicles/pickup.glb',
   suv: 'assets/player/vehicles/suv.glb',
+  police: 'assets/player/vehicles/sedan_police.glb',
+  taxi: 'assets/player/vehicles/sedan_taxi.glb',
+  farm: 'assets/player/vehicles/pickup_farm.glb',
+  trail: 'assets/player/vehicles/suv_trail.glb',
+  longboard: 'assets/player/vehicles/longboard.glb',
+  ebike: 'assets/player/vehicles/ebike.glb',
+  atv: 'assets/player/vehicles/atv.glb',
 };
-const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38 };
+// Variants reuse their base radius via the rigCat fallback in makeGlbRig;
+// new types carry their measured GLB wheel radius.
+const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38,
+                           longboard: 0.035, ebike: 0.33, atv: 0.28 };
 // Rider-root offsets in vehicle glTF coords [x, y, z], from the clip hips
 // translations: BikePedal hips y~0.57,z-0.04 -> saddle (y~0.97,z~0.30) puts
 // hips at y~1.03; CarDrive hips y0.50,z0.03 -> seat hip point per car below
@@ -792,7 +827,24 @@ const GLB_RIDER_OFFSET = {
   car: [-0.35, 0.02, -0.35],
   pickup: [-0.38, 0.28, -1.03],
   suv: [-0.38, 0.28, -0.93],
+  // Variants: identical seats to their base type.
+  police: [-0.35, 0.02, -0.35],
+  taxi: [-0.35, 0.02, -0.35],
+  farm: [-0.38, 0.28, -1.03],
+  trail: [-0.38, 0.28, -0.93],
+  // Longboard deck top y=0.128 in its GLB (skateboard 0.120 at offset 0.095).
+  longboard: [0, 0.103, 0],
+  // E-bike saddle/cranks match the bicycle GLB (saddle y 0.912-0.972).
+  ebike: [0, 0.39, 0.19],
+  // ATV single seat centred (mesh x ±0.26, cushion y~0.68, z centre ~0.20):
+  // hips land at y~0.80, z~0.20 with the CarDrive clip's local hips offset.
+  atv: [0, 0.30, 0.17],
 };
+// Procedural fallback rigs for variant/new types (category builds), replaced
+// by their GLB rig in initPlayerVehicles when the template loads.
+for (const t of Object.keys(PLAYER_VEH_FILES)) {
+  if (!rigs[t]) rigs[t] = makeRig(rigCat(t));
+}
 // BikePedal is one pedal rev per 2 s loop; update() turns the procedural
 // cranks at 0.6*v/0.34 rad/s, so match the clip to that: timeScale =
 // 0.6*v/(0.34*pi) (effective gear wheel/crank = 1/0.6 ~= 1.67).
@@ -804,14 +856,18 @@ let BIKE_CRANK_PHASE = -2.18;
 
 let playerTemplate = null; // {scene, animations} from player_a_slate.glb (variant A alias)
 const vehicleTemplates = {}; // type -> gltf.scene template
-// Rider variants: A Slate / B Flannel / C Hoodie. B/C were already loaded for
-// pedestrians (pedTemplates); the same loads now also feed the player rider.
+// Rider variants: A Slate / B Flannel / C Hoodie (those two also feed
+// pedestrians via pedTemplates) / D Workwear / E Summer (player only).
 const RIDER_VARIANTS = {
   A: { file: 'assets/player/player_a_slate.glb', label: 'Slate' },
   B: { file: 'assets/player/player_b_flannel.glb', label: 'Flannel' },
   C: { file: 'assets/player/player_c_hoodie.glb', label: 'Hoodie' },
+  D: { file: 'assets/player/player_d_workwear.glb', label: 'Workwear' },
+  E: { file: 'assets/player/player_e_summer.glb', label: 'Summer' },
 };
-const riderTemplates = {}; // 'A'|'B'|'C' -> gltf (missing = that load failed)
+// Rider variant -> digit key (6/7/8 were hardcoded ternaries before D/E).
+const RIDER_KEYS = { A: '6', B: '7', C: '8', D: '9', E: '0' };
+const riderTemplates = {}; // 'A'..'E' -> gltf (missing = that load failed)
 function loadRiderVariant() {
   try {
     const v = localStorage.getItem('rsw.rider');
@@ -845,7 +901,7 @@ function cloneSkinnedScene(src) {
 // attach at exactly the same place with the same GLB_RIDER_OFFSET.
 function buildGlbRider(type, tpl) {
   const rider = new THREE.Group();
-  const off = GLB_RIDER_OFFSET[type] || [0, 0, 0];
+  const off = GLB_RIDER_OFFSET[type] || GLB_RIDER_OFFSET[rigCat(type)] || [0, 0, 0];
   rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
   const rHolder = new THREE.Group();
   rHolder.rotation.y = GLB_YAW_TO_RIG;
@@ -877,7 +933,8 @@ function makeGlbRig(type) {
   let cranks = null;
   let rider = null;
   let vehicleParent = lean;
-  if (type === 'skate') {
+  const cat = rigCat(type);
+  if (cat === 'skate') {
     deck = new THREE.Group();
     lean.add(deck);
     board = new THREE.Group();
@@ -892,7 +949,7 @@ function makeGlbRig(type) {
   vehHolder.add(vehClone);
 
   const brakeLightMats = [];
-  const isCarType = type === 'car' || type === 'pickup' || type === 'suv';
+  const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
   vehClone.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = true;
@@ -906,7 +963,7 @@ function makeGlbRig(type) {
         // sky at 0.38 (floating roof), so it carries a denser tint.
         const g = m.clone();
         g.transparent = true;
-        g.opacity = type === 'suv' ? 0.55 : 0.38;
+        g.opacity = cat === 'suv' ? 0.55 : 0.38;
         g.depthWrite = false;
         o.castShadow = false;
         return g;
@@ -942,16 +999,17 @@ function makeGlbRig(type) {
     spin.add(holder);
     vehicleParent.updateMatrixWorld(true);
     holder.attach(node);
-    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || 0.33 };
+    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || GLB_WHEEL_RADIUS[cat] || 0.33 };
     wheels.push(w);
     if (steer) steerWheels.push(w);
   };
-  if (type === 'bike') {
+  if (cat === 'bike') {
     addGlbWheel('wheel_F', false);
     addGlbWheel('wheel_R', false);
-    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0).
+    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0;
+    // the e-bike's bracket sits at glTF z 0.06).
     cranks = new THREE.Group();
-    cranks.position.set(-0.05, 0.27, 0);
+    cranks.position.set(type === 'ebike' ? -0.06 : -0.05, 0.27, 0);
     lean.add(cranks);
     const holder = new THREE.Group();
     holder.rotation.y = GLB_YAW_TO_RIG;
@@ -962,7 +1020,7 @@ function makeGlbRig(type) {
       if (node) holder.attach(node);
     }
     cranks.rotation.z = BIKE_CRANK_PHASE;
-  } else if (type === 'skate') {
+  } else if (cat === 'skate') {
     for (const n of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) addGlbWheel(n, false);
   } else {
     addGlbWheel('wheel_FL', true);
@@ -980,7 +1038,7 @@ function makeGlbRig(type) {
     mixer = built.mixer;
     actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
-    (type === 'skate' ? deck : vehicleParent).add(rider);
+    (cat === 'skate' ? deck : vehicleParent).add(rider);
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
@@ -1000,7 +1058,7 @@ async function initPlayerVehicles() {
         .then(gltf => {
           riderTemplates[key] = gltf;
           if (key === 'A') playerTemplate = gltf;
-          else pedTemplates[key] = gltf; // B/C double as pedestrian templates, as before
+          else if (key === 'B' || key === 'C') pedTemplates[key] = gltf; // peds unchanged
         }).catch(() => {}));
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
@@ -1012,7 +1070,8 @@ async function initPlayerVehicles() {
     // failure must not overwrite the saved choice). A is the usual fallback.
     if (!riderTemplates[currentRider]) {
       currentRider = riderTemplates.A ? 'A'
-        : riderTemplates.B ? 'B' : riderTemplates.C ? 'C' : currentRider;
+        : riderTemplates.B ? 'B' : riderTemplates.C ? 'C'
+        : riderTemplates.D ? 'D' : riderTemplates.E ? 'E' : currentRider;
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
       if (!vehicleTemplates[type]) continue;
@@ -1024,7 +1083,7 @@ async function initPlayerVehicles() {
     }
     try { initPedestrians(); } catch (err) { /* no pedestrians: game unaffected */ }
     updateRiderButtons();
-    setVeh(player.type);
+    setVeh(player.vehType || player.type);
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
 
@@ -1060,7 +1119,7 @@ function swapRiderVariant(variant) {
     if (rig.mixer) { try { rig.mixer.stopAllAction(); } catch (e) { /* old mesh goes away anyway */ } }
     if (rig.rider.parent) rig.rider.parent.remove(rig.rider);
     const built = buildGlbRider(type, tpl);
-    (type === 'skate' ? rig.deck : rig.lean).add(built.rider);
+    (rigCat(type) === 'skate' ? rig.deck : rig.lean).add(built.rider);
     rig.rider = built.rider;
     rig.mixer = built.mixer;
     rig.actions = built.actions;
@@ -1103,11 +1162,11 @@ function buildRiderMenu() {
     const b = document.createElement('button');
     b.dataset.rider = key;
     b.textContent = RIDER_VARIANTS[key].label;
-    b.setAttribute('aria-label', 'Rider: ' + RIDER_VARIANTS[key].label + ' (' + (key === 'A' ? 6 : key === 'B' ? 7 : 8) + ')');
+    b.setAttribute('aria-label', 'Rider: ' + RIDER_VARIANTS[key].label + ' (' + RIDER_KEYS[key] + ')');
     b.addEventListener('click', () => swapRiderVariant(key));
     row.appendChild(b);
   }
-  const vehRow = panel.querySelector('[data-v="suv"]');
+  const vehRow = panel.querySelector('[data-v="atv"]') || panel.querySelector('[data-v="suv"]');
   const anchor = vehRow ? vehRow.closest('.row') : panel.querySelector('.row');
   if (anchor && anchor.parentNode === panel) {
     anchor.after(head);
@@ -1117,9 +1176,9 @@ function buildRiderMenu() {
     panel.appendChild(row);
   }
   updateRiderButtons();
-  // #hint already lists keys; document 6/7/8 there (game.js only).
-  if (hint && !/6\/7\/8/.test(hint.textContent || '')) {
-    hint.textContent += ' · 6/7/8 rider';
+  // #hint already lists keys; document rider/extra-vehicle keys (game.js only).
+  if (hint && !/6\/7\/8\/9\/0/.test(hint.textContent || '')) {
+    hint.textContent += ' · 6/7/8/9/0 rider · Shift+1-7 Police/Taxi/Farm/Trail/Longboard/E-Bike/ATV';
   }
 }
 buildRiderMenu();
@@ -1224,7 +1283,7 @@ resetChallenges();
 // clip follows gas/speed per the task (push under power at low speed, glide
 // rolling, idle standing).
 function tickPlayerAnimations(dt) {
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
   if (!rig || !rig.mixer || dt <= 0) return;
   if (player.type === 'skate') {
     if (rig.bailT > 0) { // bail() is showing the Bail clip; hold it 1.2 s
@@ -2340,7 +2399,7 @@ const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0] };
 function leaveCompare() {
   if (!compare.active) return;
   compare.active = false;
-  camera.fov = VEH[player.type].fov;
+  camera.fov = VEH[player.vehType || player.type].fov;
   camera.updateProjectionMatrix();
   camReady = false;
   const info = document.getElementById('cmp-info');
@@ -3367,10 +3426,13 @@ function pushOut(x, y, r) {
 
 function setVeh(type) {
   resetGovernor();
-  player.type = type;
+  player.vehType = type;
+  player.type = rigCat(type); // category drives trick/ollie/camera logic
+  window.__rsw.vehType = type;
+  window.__rsw.rigCat = player.type;
   player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
-  if (type !== 'skate') grind = null;
+  if (player.type !== 'skate') grind = null;
   manual = null;
   trick.popBonus = 0;
   trick.popKind = '';
@@ -3410,9 +3472,15 @@ window.addEventListener('keydown', e => {
   if (e.key === '3') setVeh('car');
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
-  if (e.key === '6') swapRiderVariant('A');
-  if (e.key === '7') swapRiderVariant('B');
-  if (e.key === '8') swapRiderVariant('C');
+  // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
+  if (e.shiftKey) {
+    const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
+                       Digit5: 'longboard', Digit6: 'ebike', Digit7: 'atv' };
+    if (extraVeh[e.code]) setVeh(extraVeh[e.code]);
+  }
+  for (const rk of Object.keys(RIDER_KEYS)) {
+    if (e.key === RIDER_KEYS[rk]) swapRiderVariant(rk);
+  }
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
@@ -3699,7 +3767,7 @@ function bail() {
   sound('bail');
   // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
   // 1.2 s, then resumes its normal selection. playClip guards a missing clip.
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
   if (player.type === 'skate' && rig && rig.actions && rig.actions.Bail) {
     playClip(rig, 'Bail');
     rig.bailT = 1.2;
@@ -3760,7 +3828,7 @@ function landTrick() {
 }
 
 function updateHud() {
-  hudVeh.textContent = VEH[player.type].name;
+  hudVeh.textContent = VEH[player.vehType || player.type].name;
   hudSpeed.textContent = Math.round(player.v * 2.237) + ' mph · ' + Math.round(fpsEma) + ' fps';
   hudScore.textContent = Math.round(state.score).toLocaleString();
   hudTime.textContent = state.timed ? formatTime(state.time) : 'free';
@@ -4046,7 +4114,7 @@ function startRun(timed) {
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
-  setVeh('skate');
+  setVeh(player.vehType || 'skate'); // keep the selected ride across restarts
   updateHud();
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
@@ -4141,7 +4209,7 @@ function update(dt) {
     }
   }
 
-  const V = VEH[player.type];
+  const V = VEH[player.vehType || player.type];
   if (input.gas || input.brake || input.left || input.right) leaveCompare();
 
   // The ground is the real DEM, so the hills push and pull: sample the grade
@@ -4346,7 +4414,7 @@ function update(dt) {
 
   player.z = groundHeight(player.x, player.y);
 
-  const rig = rigs[player.type];
+  const rig = rigs[player.vehType || player.type];
   rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
   const speed01 = Math.min(1, player.v / Math.max(1, V.maxV));
@@ -4438,7 +4506,7 @@ function updateCamera(dt) {
     sun.target.updateMatrixWorld();
     return;
   }
-  const V = VEH[player.type];
+  const V = VEH[player.vehType || player.type];
   const dist = V.cam * camLook.zoom;
   const h = player.h + camLook.yaw;
   const fx = Math.sin(h), fz = -Math.cos(h);
