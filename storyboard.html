@@ -150,6 +150,12 @@
   <div class="frame" data-s="park"><div class="no">FRAME 10</div><h3>Walk inside buildings</h3>
     <p>Church + shop interiors are built in the world geometry. Doorway collision/entry is parked by owner until after beta.</p>
     <span class="pill s-park">Parked</span></div>
+  <div class="arrow">→</div>
+
+  <div class="frame" data-s="park"><div class="no">FRAME 11 · FUTURE</div><h3>Survival base building</h3>
+    <p>Post-apocalyptic version: claim a site, place campfire/bedroll/stash/fences/workbench on a grid with harvested wood/cloth/metal. The standalone module is built and tested; wiring it into the game shell comes after beta.</p>
+    <span class="pill s-park">Module done · integration queued</span>
+    <details><summary>how it works</summary><code>web/base.js</code> — ghost placement (green/red + reason), merged meshes ≤5 draw calls, saves to <code>rsw.base.v1</code>. Test harness: <code>web/base_test.html</code>. API: <code>docs/BASE_MODULE_API.md</code>.</details></div>
 
 </div>
 
@@ -184,6 +190,11 @@
 <div class="branch"><span class="arr">↳</span>
   <div class="node hot"><b>Dressing data</b><span>driveways/fences from data (new)</span></div><div class="arr">→</div>
   <div class="node"><b>Baseline set-dressing pass</b><span>after MODELS, before beta</span></div>
+</div>
+<div class="branch"><span class="arr">↳</span>
+  <div class="node"><b>Survival shell (future)</b><span>game.js integration post-beta</span></div><div class="arr">→</div>
+  <div class="node"><b>Base module web/base.js</b><span>standalone DONE: sites/pieces JSON, ghost placement, save/load</span></div><div class="arr">→</div>
+  <div class="node"><b>Frame 11</b><span>build your base in the real town</span></div>
 </div>
 
 <h2>3 · Agent board — who is working on what right now</h2>
@@ -223,6 +234,16 @@
       <li>Files: <code>web/game.js</code> only</li>
     </ul>
     <div class="next">Dressing data is done (982 records) — blender placing pass queues after MODELS.</div>
+  </div>
+
+  <div class="lane"><div class="role">Survival module · done standalone</div>
+    <h3>Base building (web/base.js)</h3>
+    <ul>
+      <li>Placeholder site on US-72 strip (estimated, needs visual approval) + 8 pieces with wood/cloth/metal costs</li>
+      <li>Ghost placement rules: inside site, no overlap, slope ≤0.6 m, not on the player</li>
+      <li>Proven: 18/18 headless, ≤5 draw calls at 64 pieces, reload-exact saves</li>
+    </ul>
+    <div class="next">Next (post-beta): wire into the survival shell in game.js — module API is frozen in docs/BASE_MODULE_API.md.</div>
   </div>
 
   <div class="lane"><div class="role">Boss (me)</div>
@@ -271,6 +292,7 @@
   <tr><td>Walk-inside buildings</td><td class="check c-park">PARKED (owner)</td></tr>
   <tr><td>Animation polish</td><td class="check c-park">PARKED (owner)</td></tr>
   <tr><td>Photo challenge · business missions · unlocks · ghost replays</td><td class="check c-queue">POST-BETA</td></tr>
+  <tr><td>Survival base building — standalone module (game integration post-beta)</td><td class="check c-park">MODULE DONE</td></tr>
 </table>
 
 <footer>
