@@ -84,7 +84,7 @@
 
 <header>
   <h1>Rogersville Skate World <span class="sub">— Storyboard</span></h1>
-  <span class="meta">Updated 2026-12-14 14:59 CT · HEAD <code>e70ce49</code> · rebuild #4 live · rebuild #3 live · rebuild #2 live ·
+  <span class="meta">Updated 2026-12-14 15:26 CT · HEAD <code>d7abe44</code> · rebuild #4 live · rebuild #3 live · rebuild #2 live ·
     <a href="./">Play the game</a> · cap: <b>3 agents max</b> · boss integrates &amp; ships</span>
 </header>
 
@@ -211,9 +211,9 @@
     <div class="bar">Roof <span class="track"><span class="fill" style="width:80%"></span></span><span class="val">8</span></div>
     <div class="bar">Church <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Driveway <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
-    <div class="bar">Crepe <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
-    <div class="bar">Frontage <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
-    <div class="next">Slice 16: fill the map holes (200 missing buildings inside extent) — dressing + aging landed.</div>
+    <div class="bar">Crepe <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
+    <div class="bar">Frontage <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
+    <div class="next">Rebuild #4 shipped (dressing, aging, map holes, palette). Next world slice after E3a.</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Collision fix · publish gate</div>
@@ -223,17 +223,17 @@
       <li>Verifier replicates the builder's exact pull math — all 5 must PASS before the rebuild publishes</li>
       <li>Files: <code>tools/extract_blender_buildings.py</code>, <code>tools/verify_rebuild.py</code></li>
     </ul>
-    <div class="next">Rebuild #2 published. Remaining: 189/182 side rects (rects-only fix queued).</div>
+    <div class="next">Rebuild #4 live, rects v2 verified in-game. Remaining: Mini-Storage footprint dedup.</div>
   </div>
 
-  <div class="lane"><div class="role"><span class="dot"></span>Traffic avoidance</div>
-    <h3>Survival Phase A: base wiring (traffic landed ✓)</h3>
+  <div class="lane"><div class="role"><span class="dot"></span>Survival E3a · persistence</div>
+    <h3>Death split + persisted dawn reports</h3>
     <ul>
-      <li>Forward-corridor braking profile: vehicles stop 1.2 m behind you, cars slow earlier for riders (2.0 m)</li>
-      <li>No brake-checks from behind; near-miss challenge credit regression-checked</li>
+      <li>Death = same-day re-enter (−1 stock, raid dice), timer-end = dawn advance</li>
+      <li><code>rsw.survival.v1</code> additive: day + emptied + lastReport</li>
       <li>Files: <code>web/game.js</code> only</li>
     </ul>
-    <div class="next">Dressing data is done (982 records) — blender placing pass queues after MODELS.</div>
+    <div class="next">Done so far: Phases A–D + E1 raids + E2 economy/cadence. E3b (bike + day length) queued after.</div>
   </div>
 
   <div class="lane"><div class="role">Survival module · done standalone</div>
