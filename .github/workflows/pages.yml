@@ -33,6 +33,8 @@ jobs:
           cp -r web _site/web
           mkdir -p _site/data/game
           cp data/game/*.json _site/data/game/
+          mkdir -p _site/docs/coverage
+          cp docs/coverage/EXTERNAL_REVIEW_QUEUE.md docs/coverage/MODEL_LOOP_BRIEF.md docs/coverage/PERF_MERGE_PROTO.md _site/docs/coverage/
           mkdir -p _site/assets/textures _site/assets/imported
           cp -r assets/textures/signs _site/assets/textures/signs
           cp assets/textures/trim_*.png _site/assets/textures/
