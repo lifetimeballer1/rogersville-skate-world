@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scavenge test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1d1c; overflow: hidden;
+    font-family: system-ui, sans-serif; color: #f2efe7; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 12px; top: 12px; max-width: 330px;
+    background: rgba(10,14,16,.82); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5;
+    pointer-events: none; }
+  #ui b { color: #ffbe46; }
+  #prompt { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
+    background: rgba(10,14,16,.85); border: 1px solid #ffbe46; border-radius: 8px;
+    padding: 6px 12px; font-weight: 700; font-size: 14px; opacity: 0; }
+  #prompt.on { opacity: 1; }
+  #bottom { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 8px; }
+  button { border: 2px solid rgba(255,255,255,.5); background: rgba(18,22,26,.8);
+    color: #fff; border-radius: 10px; padding: 10px 14px; font-weight: 700;
+    cursor: pointer; }
+  #err { position: fixed; right: 12px; top: 12px; max-width: 40vw; color: #ff9a80;
+    font-size: 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div><b>Scavenge test</b> — WASD to move, hold <b>E</b> to search.</div>
+  <div id="stats">Loading…</div>
+  <div id="inv"></div>
+</div>
+<div id="prompt"></div>
+<div id="bottom">
+  <button id="search-btn">Search</button>
+  <button id="save-btn">Save</button>
+  <button id="load-btn">Load</button>
+  <button id="reset-btn">Reset</button>
+</div>
+<div id="err"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { planRouteNodes, createScavenge } from './scavenge.js';
+
+const errEl = document.getElementById('err');
+const statsEl = document.getElementById('stats');
+const invEl = document.getElementById('inv');
+const promptEl = document.getElementById('prompt');
+const say = (msg) => { errEl.textContent = msg || ''; };
+window.addEventListener('error', e => say('Error: ' + e.message));
+window.addEventListener('unhandledrejection', e => say('Error: ' + (e.reason?.message || e.reason)));
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fa3ad);
+scene.fog = new THREE.Fog(0x8fa3ad, 90, 260);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+
+scene.add(new THREE.HemisphereLight(0xdceaf5, 0x5c6248, 1.4));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
+sun.position.set(-40, 60, 30);
+scene.add(sun);
+
+// Ground in map coords (x, y) -> three (x, z, -y).
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshStandardMaterial({ color: 0x6f7757, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(180, 0, 0);
+scene.add(ground);
+
+// A road strip for scale.
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 8),
+  new THREE.MeshStandardMaterial({ color: 0x6d7074, roughness: 1 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.set(180, 0.01, 0);
+scene.add(road);
+
+// Fake buildings: rectangles 12 m off the route, alternating sides.
+const buildings = [];
+for (let i = 0; i < 9; i++) {
+  const cx = 20 + i * 40;
+  const cy = i % 2 ? 20 : -20;
+  const w = 7, d = 8;
+  buildings.push([[cx - w / 2, cy - d / 2], [cx + w / 2, cy - d / 2],
+                  [cx + w / 2, cy + d / 2], [cx - w / 2, cy + d / 2]]);
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 4, d),
+    new THREE.MeshStandardMaterial({ color: i % 2 ? 0xb9a98e : 0xa89078, roughness: .9 })
+  );
+  box.position.set(cx, 2, -cy);
+  scene.add(box);
+}
+
+const nodes = planRouteNodes({ buildings, from: [0, 0], to: [360, 0], max: 9, spacing: 35 });
+say(nodes.length ? '' : 'planRouteNodes returned no nodes');
+
+const player = { x: 4, y: 0 };
+const marker = new THREE.Mesh(
+  new THREE.ConeGeometry(0.55, 1.5, 8),
+  new THREE.MeshStandardMaterial({ color: 0x2f6f8a, emissive: 0x0b1c24 })
+);
+marker.rotation.x = Math.PI;
+scene.add(marker);
+
+let prompt = null;
+const scav = createScavenge({
+  scene,
+  groundHeight: () => 0,
+  nodes,
+  onPrompt: (text) => {
+    prompt = text;
+    promptEl.textContent = text || '';
+    promptEl.classList.toggle('on', !!text);
+  },
+});
+
+const keys = new Set();
+const down = (e) => {
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+    keys.add(e.code);
+  }
+};
+const up = (e) => keys.delete(e.code);
+window.addEventListener('keydown', down);
+window.addEventListener('keyup', up);
+window.addEventListener('blur', () => keys.clear());
+document.getElementById('search-btn').addEventListener('click', () => scav.interactNow());
+let saved = null;
+document.getElementById('save-btn').addEventListener('click', () => {
+  saved = scav.serialize();
+  say('Saved ' + JSON.stringify(saved));
+});
+document.getElementById('load-btn').addEventListener('click', () => {
+  if (!saved) return say('Nothing saved yet.');
+  scav.load(saved);
+  say('Loaded.');
+});
+document.getElementById('reset-btn').addEventListener('click', () => {
+  scav.reset();
+  say('Reset.');
+});
+
+function refresh() {
+  const inv = scav.inventory();
+  statsEl.innerHTML = 'Nodes: <b>' + nodes.length + '</b> · draw calls: <b>' + scav.drawCalls +
+    '</b> · haul: <b>' + scav.haulWeight() + '</b> · render calls: <b>' + renderer.info.render.calls + '</b>';
+  invEl.innerHTML = Object.entries(inv)
+    .map(([k, v]) => k + ': <b>' + v + '</b>').join(' · ');
+}
+
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+  const speed = 12;
+  let dx = 0, dy = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) dy += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) dy -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
+  const l = Math.hypot(dx, dy) || 1;
+  if (dx || dy) {
+    player.x += dx / l * speed * dt;
+    player.y += dy / l * speed * dt;
+  }
+  marker.position.set(player.x, 0.75, -player.y);
+  if (!(window.__scavTest && window.__scavTest.freeze)) {
+    camera.position.set(player.x + 9, 13, -player.y + 16);
+    camera.lookAt(player.x, 0.8, -player.y);
+  }
+  scav.update(dt, player, keys.has('KeyE'));
+  refresh();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+// Exposed for the headless check: inspect nodes and frame the whole test route.
+window.__scavTest = { scene, camera, renderer, scav, nodes, player, marker, buildings };
+refresh();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -101,6 +101,16 @@
     line-height: 1.45; }
   #credits .lic { color: #8fb3c9; }
   #credits .panel { max-width: 620px; }
+  /* Survival mode: the old score HUD steps aside for the survival HUD. */
+  body.survival-mode #hud, body.survival-mode #hud-combo,
+  body.survival-mode #spot-hint, body.survival-mode #hint,
+  body.survival-mode #toast, body.survival-mode #minimap,
+  body.survival-mode #photo-btn, body.survival-mode #tod-btn { display: none !important; }
+  #use-btn { position: fixed; right: 12px; bottom: 104px;
+    width: 104px; height: 46px; padding: 0; font-size: 14px; border-radius: 23px;
+    background: rgba(255,190,70,.9); color: #201a10; border-color: rgba(255,190,70,.9);
+    z-index: 7; display: none; }
+  body.survival-mode #use-btn { display: block; }
   /* Phone widths: keep the hint line clear of the minimap (bottom-right). */
   @media (max-width: 600px) {
     #hint { right: calc(168px + env(safe-area-inset-right, 0px)); }
@@ -123,8 +133,10 @@
 
 <div id="pad">
   <div class="grp"><button class="pad" data-k="left">Left</button><button class="pad" data-k="right">Right</button></div>
-  <div class="grp"><button class="pad" data-k="brake">Brake</button><button class="pad big" data-k="ollie">Ollie</button><button class="pad big" data-k="gas">Go</button></div>
+  <div class="grp"><button class="pad" data-k="brake">Brake</button><button class="pad big" data-k="ollie">Ollie</button><button class="pad big" data-k="gas">Go</button>  </div>
 </div>
+
+<button id="use-btn" aria-label="Use or search">Use</button>
 
 <div id="credit">Rogersville, Alabama · map data &copy; OpenStreetMap contributors (ODbL) · USGS lidar · Census · <button id="credits-btn">Credits</button></div>
 
@@ -133,8 +145,10 @@
     <h1>Rogersville Skate World</h1>
     <p>Skate the real streets of Rogersville, Alabama. Ollie, spin and grind the storefront ledges; score 2,500 in two minutes for a made session.</p>
     <p class="small">Best score: <strong id="title-best">0</strong></p>
-    <button class="big" id="play-btn">Play · 2:00 run</button>
+    <button class="big" id="survive-btn">Begin · Day 1</button>
+    <button id="play-btn">Skate · 2:00 run</button>
     <button id="free-btn">Free skate</button>
+    <p class="small">Day 1 starts at the Rogersville town sign on US-72. Ride in, search the way, and reach the strip before dark.</p>
     <div class="row">
       <button data-cmp>Photo spots</button>
       <button id="credits-btn-title">Credits</button>

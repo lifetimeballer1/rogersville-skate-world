@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day/night test — Rogersville</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111;
+    font-family: -apple-system, system-ui, sans-serif; color: #f2efe7; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; left: 14px; top: 14px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(10,14,18,.78); border: 1px solid rgba(255,255,255,.15);
+    font-size: 13px; line-height: 1.5; max-width: min(360px, 88vw); }
+  #ui h1 { margin: 0 0 6px; font-size: 15px; letter-spacing: .02em; }
+  #ui .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  #ui button { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.28);
+    border-radius: 8px; padding: 5px 9px; font: inherit; cursor: pointer; }
+  #ui button:hover { background: rgba(255,255,255,.2); }
+  input[type=range] { width: 100%; margin: 8px 0 2px; }
+  #phase { font-weight: 800; color: #ffbe46; }
+  #stats { opacity: .75; font-size: 11.5px; margin-top: 6px; }
+  #hint { position: fixed; left: 14px; bottom: 12px; font-size: 11.5px; opacity: .7; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>Day / night test</h1>
+  <div>Phase: <span id="phase">Noon</span> · progress <span id="p">0.25</span></div>
+  <input id="slider" type="range" min="0" max="1" step="0.001" value="0.25">
+  <div class="row">
+    <button data-p="0">Dawn</button>
+    <button data-p="0.25">Noon</button>
+    <button data-p="0.5">Golden</button>
+    <button data-p="0.75">Dusk</button>
+    <button data-p="1">Night</button>
+  </div>
+  <div id="stats">…</div>
+</div>
+<div id="hint">Drag to orbit · slider drives setProgress(t01)</div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { createDayNight } from './daynight.js';
+
+const canvas = document.getElementById('c');
+const slider = document.getElementById('slider');
+const phaseEl = document.getElementById('phase');
+const pEl = document.getElementById('p');
+const stats = document.getElementById('stats');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
+
+// A sky dome whose material colour the module tints, same as the game.
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(260, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, depthWrite: false, fog: false })
+);
+scene.add(sky);
+
+const hemi = new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.5);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2dc, 3.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -30;
+sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30;
+sun.shadow.camera.bottom = -30;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 180;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+scene.add(sun.target);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0x707276, roughness: 0.95, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(500, 50, 0x9a9a94, 0x8a8a84);
+grid.position.y = 0.02;
+grid.material.opacity = 0.35;
+grid.material.transparent = true;
+scene.add(grid);
+
+// A few blocks: enough to read shadows, sun direction and fog.
+const colours = [0x984436, 0xc2a884, 0xe4e2dc, 0x949ca4, 0x8e6642, 0x40607c];
+for (let i = 0; i < 9; i++) {
+  const w = 3 + (i % 3), h = 2 + (i % 4), d = 3 + ((i + 1) % 3);
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color: colours[i % colours.length], roughness: 0.8, metalness: 0.05 })
+  );
+  m.position.set(-12 + (i % 3) * 11, h / 2, -10 + Math.floor(i / 3) * 12);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+const pole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12, 0.14, 7, 8),
+  new THREE.MeshStandardMaterial({ color: 0x8d9499, roughness: 0.6 })
+);
+pole.position.set(3, 3.5, 2);
+pole.castShadow = true;
+scene.add(pole);
+const board = new THREE.Mesh(
+  new THREE.BoxGeometry(3.4, 1.1, 0.12),
+  new THREE.MeshStandardMaterial({ color: 0xe4e2dc, roughness: 0.7 })
+);
+board.position.set(3, 6.2, 2);
+board.castShadow = true;
+scene.add(board);
+
+const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 900);
+const look = { yaw: 0.35, pitch: 0.32, dist: 42 };
+function placeCamera() {
+  const cy = Math.cos(look.pitch);
+  camera.position.set(
+    Math.sin(look.yaw) * look.dist * cy,
+    8 + Math.sin(look.pitch) * look.dist,
+    Math.cos(look.yaw) * look.dist * cy
+  );
+  camera.lookAt(0, 2, 0);
+}
+function resize() {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  look.yaw -= (e.clientX - drag.x) * 0.006;
+  look.pitch = Math.max(-0.05, Math.min(0.85, look.pitch + (e.clientY - drag.y) * 0.004));
+  drag = { x: e.clientX, y: e.clientY };
+});
+
+const dayNight = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
+window.__daynight = dayNight;
+
+function readout() {
+  const p = dayNight.getProgress();
+  phaseEl.textContent = dayNight.getPhase();
+  pEl.textContent = p.toFixed(3);
+  slider.value = String(p);
+  stats.textContent = 'sun ' + sun.intensity.toFixed(2) +
+    ' · hemi ' + hemi.intensity.toFixed(2) +
+    ' · exposure ' + renderer.toneMappingExposure.toFixed(2) +
+    ' · draw calls ' + renderer.info.render.calls;
+}
+
+slider.addEventListener('input', () => {
+  dayNight.setProgress(parseFloat(slider.value));
+  readout();
+});
+document.querySelectorAll('[data-p]').forEach(b => {
+  b.addEventListener('click', () => {
+    dayNight.setProgress(parseFloat(b.dataset.p));
+    readout();
+  });
+});
+
+placeCamera();
+dayNight.setProgress(0.25);
+readout();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  dayNight.update(dt, 0, 0);
+  placeCamera();
+  renderer.render(scene, camera);
+  readout();
+  requestAnimationFrame(frame);
+}
+renderer.render(scene, camera);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

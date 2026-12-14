@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Survival HUD test</title>
+<style>
+  :root { --ink: #f6f3ec; --panel: rgba(14,18,22,.92); --accent: #ffbe46; }
+  html, body { margin: 0; min-height: 100%; background:
+    radial-gradient(1200px 700px at 30% 10%, #2c3e4b 0%, #172129 45%, #0b1115 100%);
+    color: var(--ink); font-family: -apple-system, system-ui, sans-serif; }
+  #err { position: fixed; left: 50%; top: 10px; transform: translateX(-50%);
+    z-index: 30; max-width: 92vw; padding: 6px 10px; border-radius: 8px;
+    background: #7a1a10; color: #ffd4cc; font: 700 12px system-ui;
+    display: none; white-space: pre-wrap; }
+  #check { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    z-index: 30; padding: 5px 10px; border-radius: 8px; font: 700 12px system-ui;
+    background: rgba(10,14,18,.85); border: 1px solid rgba(255,255,255,.15);
+    pointer-events: none; max-width: 220px; }
+  #check.ok { color: #8fe3a4; }
+  #check.bad { color: #ffb3a6; }
+  #panel-toggle { position: fixed; left: 50%; top: 10px; transform: translateX(-50%);
+    z-index: 25; height: 30px; padding: 0 12px; border-radius: 15px;
+    border: 1px solid rgba(255,255,255,.3); background: rgba(14,18,22,.9);
+    color: #fff; font: 700 11px system-ui; cursor: pointer; }
+  body.clean #controls, body.clean #check, body.clean #panel-toggle { display: none; }
+  #controls { position: fixed; right: 12px; top: 12px; bottom: 12px; z-index: 20;
+    width: 240px; overflow: auto; box-sizing: border-box; padding: 14px 14px 58px;
+    background: var(--panel); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+  #controls h1 { font-size: 14px; margin: 0 0 8px; letter-spacing: .02em; }
+  #controls p { font-size: 11px; line-height: 1.4; color: #a9b4be; margin: 0 0 10px; }
+  #controls h2 { font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: #8fa0ac; margin: 14px 0 5px; }
+  #controls button { display: block; width: 100%; margin: 5px 0 0; height: 34px;
+    border-radius: 9px; border: 1px solid rgba(255,255,255,.32);
+    background: rgba(255,255,255,.07); color: #fff; font: 700 12px system-ui;
+    cursor: pointer; }
+  #controls button:active { background: rgba(255,190,70,.8); color: #201a10; }
+  #controls button.wide { height: 38px; background: rgba(255,190,70,.88);
+    color: #201a10; border-color: rgba(255,190,70,.9); font-size: 13px; }
+  #controls label { display: flex; justify-content: space-between;
+    font-size: 11px; color: #cfd7dd; margin-top: 8px; }
+  #controls input[type=range] { width: 100%; }
+  #controls .row { display: flex; gap: 6px; }
+  #controls .row button { margin-top: 5px; }
+  @media (max-width: 640px) {
+    #controls { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto;
+      height: 42vh; }
+  }
+</style>
+</head>
+<body>
+<button id="panel-toggle" aria-label="Show or hide the test controls">Controls</button>
+<div id="controls">
+  <h1>Survival HUD test</h1>
+  <p>Buttons drive the module API. The HUD itself never blocks clicks.</p>
+
+  <h2>Visibility</h2>
+  <div class="row">
+    <button id="show">Show</button>
+    <button id="hide">Hide</button>
+  </div>
+
+  <h2>Day and clock</h2>
+  <button id="day">Next day</button>
+  <label><span>Clock</span><span id="clock-out">4:00</span></label>
+  <input id="clock" type="range" min="0" max="240" step="5" value="240">
+  <button id="phase">Next phase</button>
+
+  <h2>Needs</h2>
+  <button id="needs">Randomise needs</button>
+  <button id="needs-low">Low health and thirst</button>
+
+  <h2>Haul</h2>
+  <button id="haul">Add loot</button>
+  <button id="haul-clear">Clear haul</button>
+
+  <h2>Text</h2>
+  <button id="objective">Set objective</button>
+  <button id="objective-clear">Clear objective</button>
+  <button id="prompt">Toggle prompt</button>
+  <button id="toast" class="wide">Toast</button>
+  <button id="intro" class="wide">Intro card</button>
+
+  <h2>Lifecycle</h2>
+  <button id="destroy">Destroy HUD</button>
+  <button id="recreate">Recreate HUD</button>
+</div>
+
+<div id="err"></div>
+<div id="check">Self-check pending…</div>
+
+<script>
+  (function () {
+    var box = document.getElementById('err');
+    function say(message) {
+      box.textContent = message;
+      box.style.display = 'block';
+    }
+    window.addEventListener('error', function (e) { say('Page error: ' + (e.message || 'script failed')); });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      say('Page error: ' + (r && r.message ? r.message : r));
+    });
+    window.__testSay = say;
+  })();
+</script>
+
+<script type="module">
+import { createSurvivalHud } from './survival_hud.js';
+
+const err = document.getElementById('err');
+const check = document.getElementById('check');
+function say(message) {
+  err.textContent = message;
+  err.style.display = 'block';
+}
+function ok(message) {
+  check.textContent = message;
+  check.className = 'ok';
+}
+function bad(message) {
+  check.textContent = message;
+  check.className = 'bad';
+}
+function assert(cond, message) {
+  if (!cond) throw new Error(message);
+}
+
+if (new URLSearchParams(location.search).get('clean') === '1') {
+  document.body.classList.add('clean');
+}
+const panelToggle = document.getElementById('panel-toggle');
+if (panelToggle) {
+  panelToggle.addEventListener('click', () => {
+    const panel = document.getElementById('controls');
+    const hidden = panel.style.display === 'none';
+    panel.style.display = hidden ? '' : 'none';
+    panelToggle.textContent = hidden ? 'Controls' : 'Show controls';
+  });
+}
+
+let hud = createSurvivalHud();
+let day = 1;
+let clock = 240;
+const phases = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
+let phaseIndex = 0;
+let promptOn = false;
+let haul = { scrap: 0, food: 0, water: 0, meds: 0 };
+
+const byId = (id) => document.getElementById(id);
+
+function refreshClock() {
+  hud.setClock(clock);
+  byId('clock-out').textContent = Math.floor(Math.ceil(clock) / 60) + ':' +
+    String(Math.ceil(clock) % 60).padStart(2, '0');
+}
+
+function wire() {
+  byId('show').onclick = () => { hud.show(); };
+  byId('hide').onclick = () => { hud.hide(); };
+  byId('day').onclick = () => { day += 1; hud.setDay(day); };
+  byId('clock').oninput = (e) => { clock = Number(e.target.value); refreshClock(); };
+  byId('phase').onclick = () => {
+    phaseIndex = (phaseIndex + 1) % phases.length;
+    hud.setPhase(phases[phaseIndex]);
+  };
+  byId('needs').onclick = () => hud.setNeeds({
+    health: 30 + Math.random() * 70,
+    stamina: 20 + Math.random() * 80,
+    hunger: 15 + Math.random() * 85,
+    thirst: 10 + Math.random() * 90,
+  });
+  byId('needs-low').onclick = () => hud.setNeeds({ health: 12, stamina: 35, hunger: 20, thirst: 8 });
+  byId('haul').onclick = () => {
+    haul = { scrap: haul.scrap + 2, food: haul.food + 1, water: haul.water + 1, meds: haul.meds + (Math.random() < 0.3 ? 1 : 0) };
+    hud.setHaul(haul);
+  };
+  byId('haul-clear').onclick = () => {
+    haul = { scrap: 0, food: 0, water: 0, meds: 0 };
+    hud.setHaul(haul);
+  };
+  byId('objective').onclick = () => hud.setObjective('Reach the US-72 strip. Find food and water.');
+  byId('objective-clear').onclick = () => hud.setObjective('');
+  byId('prompt').onclick = () => {
+    promptOn = !promptOn;
+    hud.prompt(promptOn ? 'E — Search the crate' : null);
+  };
+  byId('toast').onclick = () => hud.toast('Found 2 scrap and a bottle of water', 2.4);
+  byId('intro').onclick = () => hud.intro({
+    title: 'DAY 1 — THE QUIET',
+    lines: ['Rogersville town limit. The bridge is blocked.', 'Ride in. Find the strip. Be back before dark.'],
+    seconds: 4,
+  });
+  byId('destroy').onclick = () => { hud.destroy(); };
+  byId('recreate').onclick = () => {
+    hud = createSurvivalHud();
+    wire();
+    hud.show();
+    hud.setDay(day);
+    hud.setClock(clock);
+    hud.setPhase(phases[phaseIndex]);
+    hud.setHaul(haul);
+    hud.setNeeds({ health: 100, stamina: 100, hunger: 80, thirst: 80 });
+  };
+}
+
+try {
+  wire();
+  hud.show();
+  refreshClock();
+  hud.setPhase(phases[phaseIndex]);
+  hud.setObjective('Reach the US-72 strip. Find food and water.');
+  hud.setHaul(haul);
+
+  // API self-check: read the DOM back and assert each setter took effect.
+  assert(document.getElementById('rsw-survival-hud'), 'root element missing');
+  assert(document.getElementById('rsw-survival-hud').classList.contains('sh-on'), 'show() did not open the HUD');
+  hud.setDay(7);
+  assert(document.querySelector('#rsw-survival-hud .sh-day').textContent === 'DAY 7', 'setDay failed');
+  hud.setClock(240);
+  assert(document.querySelector('#rsw-survival-hud .sh-time').textContent === '4:00', 'setClock failed');
+  hud.setPhase('Dusk');
+  assert(document.querySelector('#rsw-survival-hud .sh-phase-label').textContent === 'Dusk', 'setPhase failed');
+  hud.setNeeds({ health: 50, stamina: 25 });
+  assert(document.querySelector('#rsw-survival-hud .sh-health').style.width === '50%', 'health bar width failed');
+  assert(document.querySelector('#rsw-survival-hud .sh-stamina').style.width === '25%', 'stamina bar width failed');
+  hud.setHaul({ scrap: 3 });
+  assert(document.querySelectorAll('#rsw-survival-hud .sh-v')[0].textContent === '3', 'setHaul failed');
+  hud.setObjective('Test objective');
+  assert(document.getElementById('sh-objective').classList.contains('sh-on'), 'setObjective failed');
+  hud.prompt('E - Test');
+  assert(document.getElementById('sh-prompt').classList.contains('sh-on'), 'prompt failed');
+  hud.intro({ title: 'TEST', lines: ['Line one.', 'Line two.'], seconds: 0.9 });
+  assert(document.querySelector('#rsw-survival-hud .sh-intro').classList.contains('sh-on'), 'intro failed');
+  assert(document.querySelectorAll('#rsw-survival-hud .sh-intro-line').length === 2, 'intro lines failed');
+  hud.hide();
+  assert(!hud.isVisible(), 'hide failed');
+  hud.show();
+  assert(hud.isVisible(), 'show after hide failed');
+
+  // Leave the page in a readable, representative state.
+  hud.setDay(1);
+  clock = 240;
+  refreshClock();
+  phaseIndex = 0;
+  hud.setPhase('Dawn');
+  hud.setNeeds({ health: 100, stamina: 82, hunger: 74, thirst: 68 });
+  hud.setObjective('Reach the US-72 strip. Find food and water.');
+  hud.prompt('E — Search the crate');
+  hud.setHaul({ scrap: 0, food: 0, water: 0, meds: 0 });
+  hud.toast('The town sign creaks in the wind.', 1.8);
+  hud.intro({
+    title: 'DAY 1 — THE QUIET',
+    lines: ['Rogersville town limit. The bridge is blocked.', 'Ride in. Find the strip. Be back before dark.'],
+    seconds: 3.2,
+  });
+  ok('Self-check passed: 18 API assertions.');
+} catch (err) {
+  say('Self-check failed: ' + (err && err.message ? err.message : err));
+  bad('Self-check failed.');
+}
+</script>
+</body>
+</html>

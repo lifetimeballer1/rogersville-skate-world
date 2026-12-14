@@ -1,0 +1,407 @@
+// Scavenging for the Rogersville survival start.
+//
+// Two jobs, both self-contained:
+//   planRouteNodes()  - pick searchable buildings along a ride into town and
+//                       place one loot node at each, off the road.
+//   createScavenge()  - draw the nodes, run the 1.2 s search, keep the haul.
+//
+// No DOM, no game state, no save storage: the caller passes the scene, the
+// ground sampler and the nodes, and reads back a plain inventory. Map
+// coordinates are (x, y) in metres with +y north; three.js uses (x, z, -y).
+
+import * as THREE from 'three';
+
+export const LOOT_KINDS = ['crate', 'fridge', 'toolbox', 'duffel', 'fuelcan'];
+
+const KIND_LABEL = {
+  crate: 'crate',
+  fridge: 'fridge',
+  toolbox: 'toolbox',
+  duffel: 'duffel',
+  fuelcan: 'fuel can',
+};
+
+// [width, height, depth] per kind, in metres. The fuel can is a cylinder.
+const KIND_SIZE = {
+  crate: [0.78, 0.56, 0.62],
+  fridge: [0.72, 1.52, 0.66],
+  toolbox: [0.56, 0.30, 0.34],
+  duffel: [0.72, 0.36, 0.36],
+  fuelcan: [0.28, 0.56, 0.28],
+};
+
+const KIND_COLOUR = {
+  crate: 0x9a7648,
+  fridge: 0xc9ccc4,
+  toolbox: 0x8c3f32,
+  duffel: 0x4f5c3f,
+  fuelcan: 0xb04a2e,
+};
+
+const INVENTORY_KEYS = ['scrap', 'wood', 'food', 'water', 'meds', 'fuel', 'parts'];
+const SEARCH_SECONDS = 1.2;
+const NODE_REACH_M = 2.5;
+const MAX_CALLS = 6;
+
+// ------------------------------------------------------------ small maths --
+
+function pointSegDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1e-9;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+  const qx = ax + dx * t, qy = ay + dy * t;
+  return { d: Math.hypot(px - qx, py - qy), t, qx, qy };
+}
+
+function segSegDist(a, b, c, d) {
+  // Proper crossing: distance zero.
+  const cross = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  const d1 = cross(c, d, a), d2 = cross(c, d, b);
+  const d3 = cross(a, b, c), d4 = cross(a, b, d);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+      ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0;
+  return Math.min(
+    pointSegDist(a[0], a[1], c[0], c[1], d[0], d[1]).d,
+    pointSegDist(b[0], b[1], c[0], c[1], d[0], d[1]).d,
+    pointSegDist(c[0], c[1], a[0], a[1], b[0], b[1]).d,
+    pointSegDist(d[0], d[1], a[0], a[1], b[0], b[1]).d,
+  );
+}
+
+function polyRouteDistance(poly, a, b) {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    best = Math.min(best, pointSegDist(p[0], p[1], a[0], a[1], b[0], b[1]).d);
+    const q = poly[(i + 1) % poly.length];
+    best = Math.min(best, segSegDist(p, q, a, b));
+  }
+  return best;
+}
+
+function nearestOnPoly(poly, x, y) {
+  let best = null;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const r = pointSegDist(x, y, a[0], a[1], b[0], b[1]);
+    if (!best || r.d < best.d) best = { x: r.qx, y: r.qy, d: r.d };
+  }
+  return best;
+}
+
+function centroid(poly) {
+  let x = 0, y = 0;
+  for (const p of poly) { x += p[0]; y += p[1]; }
+  return [x / poly.length, y / poly.length];
+}
+
+function wrappingText(keys, i) {
+  return keys[i % keys.length];
+}
+
+// -------------------------------------------------------------- planning ---
+
+/**
+ * Pick searchable buildings along the segment from -> to and return one node
+ * per building, plus evenly spaced roadside nodes if there are too few.
+ * Deterministic. Nodes sit 5-8 m from a wall on the road side.
+ */
+export function planRouteNodes({ buildings, from, to, max = 10, spacing = 35 }) {
+  const a = [Number(from[0]), Number(from[1])];
+  const b = [Number(to[0]), Number(to[1])];
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const segLen = Math.hypot(dx, dy) || 1e-9;
+  const ux = dx / segLen, uy = dy / segLen;
+  const limit = Math.max(0, Math.min(30, max | 0));
+  if (!limit) return [];
+
+  const candidates = [];
+  for (const poly of Array.isArray(buildings) ? buildings : []) {
+    if (!Array.isArray(poly) || poly.length < 3) continue;
+    const dist = polyRouteDistance(poly, a, b);
+    if (dist > 35) continue;
+    const c = centroid(poly);
+    const t = Math.max(0, Math.min(1, ((c[0] - a[0]) * ux + (c[1] - a[1]) * uy) / segLen));
+    const roadX = a[0] + ux * t * segLen, roadY = a[1] + uy * t * segLen;
+    const wall = nearestOnPoly(poly, roadX, roadY);
+    if (!wall) continue;
+    const away = Math.hypot(roadX - wall.x, roadY - wall.y) || 1e-9;
+    // 6 m out from the wall puts the node on the shoulder. If the building is
+    // too close to the centreline for that, skip it: never place on the road.
+    if (away - 6 < 8.5) continue;
+    const offset = 6;
+    const nx = wall.x + (roadX - wall.x) / away * offset;
+    const ny = wall.y + (roadY - wall.y) / away * offset;
+    candidates.push({ t, x: nx, y: ny });
+  }
+
+  candidates.sort((p, q) => p.t - q.t);
+  const out = [];
+  let lastAlong = -Infinity;
+  for (const c of candidates) {
+    if (out.length >= limit) break;
+    const along = c.t * segLen;
+    if (along - lastAlong < spacing) continue;
+    out.push({ x: c.x, y: c.y });
+    lastAlong = along;
+  }
+
+  // Not enough buildings: fill the route with roadside nodes, alternating sides.
+  if (out.length < limit) {
+    const side = [1, -1];
+    let k = 0;
+    for (let along = Math.min(spacing, segLen * 0.2); along < segLen * 0.9 && out.length < limit; along += spacing) {
+      const t = along / segLen;
+      const px = a[0] + ux * along;
+      const py = a[1] + uy * along;
+      const nx = -uy * 9.5 * side[k % 2];
+      const ny = ux * 9.5 * side[k % 2];
+      const x = px + nx, y = py + ny;
+      if (out.some(p => Math.hypot(p.x - x, p.y - y) < spacing * 0.75)) continue;
+      out.push({ x, y });
+      k += 1;
+    }
+  }
+
+  return out.slice(0, limit).map((p, i) => ({
+    x: Number(p.x.toFixed(2)),
+    y: Number(p.y.toFixed(2)),
+    kind: wrappingText(LOOT_KINDS, i),
+  }));
+}
+
+// --------------------------------------------------------------- runtime ---
+
+function emptyInventory() {
+  const inv = {};
+  for (const k of INVENTORY_KEYS) inv[k] = 0;
+  return inv;
+}
+
+function lootFor(kind, index) {
+  const amount = 1 + (index % 3);
+  const pick = {
+    crate: ['scrap', 'wood'],
+    fridge: ['food', 'water'],
+    toolbox: ['parts', 'scrap'],
+    duffel: ['meds'],
+    fuelcan: ['fuel'],
+  }[kind] || ['scrap'];
+  return { key: pick[index % pick.length], amount };
+}
+
+/**
+ * Draw and run the searchable nodes. One InstancedMesh per kind plus one
+ * progress ring: six draw calls at most.
+ */
+export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
+  const list = (Array.isArray(nodes) ? nodes : []).map((n, i) => ({
+    x: Number(n.x),
+    y: Number(n.y),
+    kind: LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
+    index: i,
+    empty: false,
+  }));
+
+  const inv = emptyInventory();
+  const group = new THREE.Group();
+  group.name = 'scavenge-nodes';
+  scene.add(group);
+
+  const meshes = [];
+  const byKind = new Map();
+  for (const kind of LOOT_KINDS) byKind.set(kind, []);
+  for (const n of list) byKind.get(n.kind).push(n);
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.82,
+    metalness: 0.08,
+    emissive: 0x15100a,
+    emissiveIntensity: 0.35,
+  });
+
+  for (const kind of LOOT_KINDS) {
+    const bucket = byKind.get(kind);
+    if (!bucket.length) continue;
+    const [w, h, d] = KIND_SIZE[kind];
+    const geo = kind === 'fuelcan'
+      ? new THREE.CylinderGeometry(w / 2, w / 2, h, 8)
+      : new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.InstancedMesh(geo, material, bucket.length);
+    mesh.name = 'scavenge-' + kind;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const base = new THREE.Color(KIND_COLOUR[kind]);
+    const dark = new THREE.Color(0x3b3d3c);
+    const colour = new THREE.Color();
+    const matrix = new THREE.Matrix4();
+    bucket.forEach((n, i) => {
+      const z = Number.isFinite(groundHeight(n.x, n.y)) ? groundHeight(n.x, n.y) : 0;
+      matrix.makeTranslation(n.x, z + h / 2 + 0.02, -n.y);
+      mesh.setMatrixAt(i, matrix);
+      colour.copy(n.empty ? dark : base);
+      mesh.setColorAt(i, colour);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    // Instance matrices move the nodes far from the group origin; without this
+    // the default geometry bounds would frustum-cull the whole batch.
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    meshes.push({ kind, mesh, bucket, base, dark, geo });
+  }
+
+  // Progress arc: a flat ring above the node being searched.
+  const ringGeo = new THREE.RingGeometry(0.30, 0.40, 32);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffbe46, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    depthWrite: false, depthTest: false,
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.name = 'scavenge-progress';
+  ring.rotation.x = -Math.PI / 2;
+  ring.renderOrder = 999;
+  ring.visible = false;
+  group.add(ring);
+
+  let active = null;
+  let channel = 0;
+  let lastPrompt = '';
+  let ringNode = -1;
+
+  function promptTextFor(node) {
+    return node ? 'Search the ' + (KIND_LABEL[node.kind] || node.kind) : null;
+  }
+
+  function emitPrompt() {
+    const text = promptTextFor(active);
+    if (text === lastPrompt) return;
+    lastPrompt = text;
+    if (typeof onPrompt === 'function') onPrompt(text);
+  }
+
+  function repaint(node) {
+    for (const entry of meshes) {
+      const i = entry.bucket.indexOf(node);
+      if (i < 0) continue;
+      entry.mesh.setColorAt(i, node.empty ? entry.dark : entry.base);
+      if (entry.mesh.instanceColor) entry.mesh.instanceColor.needsUpdate = true;
+      return;
+    }
+  }
+
+  function nearestNode(player) {
+    if (!player) return null;
+    let best = null, bestD = NODE_REACH_M;
+    for (const n of list) {
+      if (n.empty) continue;
+      const d = Math.hypot(n.x - player.x, n.y - player.y);
+      if (d <= bestD) { bestD = d; best = n; }
+    }
+    return best;
+  }
+
+  function placeRing(node) {
+    if (!node) { ring.visible = false; return; }
+    const z = Number.isFinite(groundHeight(node.x, node.y)) ? groundHeight(node.x, node.y) : 0;
+    ring.position.set(node.x, z + 1.95, -node.y);
+    ring.visible = true;
+  }
+
+  function updateRing(progress01) {
+    const segs = 32;
+    const n = Math.max(0, Math.min(segs, Math.floor(progress01 * segs)));
+    ringGeo.setDrawRange(0, n * 6);
+    if (n > 0) ring.visible = true;
+  }
+
+  function complete(node) {
+    if (!node || node.empty) return false;
+    const loot = lootFor(node.kind, node.index);
+    node.empty = true;
+    inv[loot.key] = (inv[loot.key] || 0) + loot.amount;
+    repaint(node);
+    channel = 0;
+    ring.visible = false;
+    ringNode = -1;
+    active = null;
+    emitPrompt();
+    return true;
+  }
+
+  function update(dt, player, interactHeld) {
+    const near = nearestNode(player);
+    if (near !== active) {
+      active = near;
+      channel = 0;
+      ring.visible = false;
+      emitPrompt();
+    }
+    if (!active) {
+      ring.visible = false;
+      return;
+    }
+    if (interactHeld) {
+      channel = Math.min(SEARCH_SECONDS, channel + Math.max(0, dt));
+      if (ringNode !== active.index) {
+        ringNode = active.index;
+        placeRing(active);
+      }
+      updateRing(channel / SEARCH_SECONDS);
+      if (channel >= SEARCH_SECONDS) complete(active);
+    } else {
+      channel = 0;
+      ring.visible = false;
+    }
+  }
+
+  function interactNow() {
+    return complete(active);
+  }
+
+  const api = {
+    group,
+    update,
+    promptText: () => promptTextFor(active),
+    nearby: () => active,
+    interactNow,
+    inventory: () => ({ ...inv }),
+    haulWeight: () => INVENTORY_KEYS.reduce((sum, k) => sum + (inv[k] || 0), 0),
+    serialize: () => ({
+      v: 1,
+      inventory: { ...inv },
+      empty: list.filter(n => n.empty).map(n => n.index),
+    }),
+    load(data) {
+      for (const k of INVENTORY_KEYS) inv[k] = 0;
+      if (data && data.inventory) {
+        for (const k of INVENTORY_KEYS) {
+          const v = Number(data.inventory[k]);
+          inv[k] = Number.isFinite(v) && v > 0 ? v : 0;
+        }
+      }
+      const empties = new Set(Array.isArray(data && data.empty) ? data.empty : []);
+      for (const n of list) {
+        n.empty = empties.has(n.index);
+        repaint(n);
+      }
+      active = null;
+      channel = 0;
+      ring.visible = false;
+      emitPrompt();
+    },
+    reset() {
+      for (const k of INVENTORY_KEYS) inv[k] = 0;
+      for (const n of list) { n.empty = false; repaint(n); }
+      active = null;
+      channel = 0;
+      ring.visible = false;
+      emitPrompt();
+    },
+    get drawCalls() {
+      return Math.min(MAX_CALLS, meshes.length + 1);
+    },
+  };
+  return api;
+}
