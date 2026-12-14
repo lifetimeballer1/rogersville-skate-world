@@ -186,12 +186,12 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
     return False
 
 
-def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
+def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, flower_mat2=None):
     """R30 #2/R31 #2: real crepe-myrtle form (replaces pink dome blobs):
-    4 thin splayed trunks from one base, wide flattened dark-green
-    canopy (3 squashed spheres), 14 small flattened pink flower
-    clusters sprinkled proud of the upper canopy surface.
-    Returns the object count created. Materials are bpy materials."""
+    4 thin splayed trunks from one base, irregular multi-lobe dark-green
+    canopy volume (4 offset lobes at varied heights), 32 small flattened
+    pink flower clusters (two shades) proud of the upper AND flank
+    surfaces. Returns the object count created. Materials are bpy materials."""
     from mathutils import Vector as _V
     _n = 0
     _base = _V((x, y, gz))
@@ -210,34 +210,38 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
             _c.objects.unlink(_o)
         col.objects.link(_o)
         _n += 1
-    _centers = ((0.0, 0.0, 3.4, 1.55), (-1.0, 0.45, 3.7, 1.15), (1.0, -0.35, 3.6, 1.1))
-    for _i, (_ox, _oy, _oz, _r) in enumerate(_centers):
+    # irregular multi-lobe volume (ox, oy, oz, r, scale_xy, scale_z): varied heights/radii, not one flat disc
+    _lobes = ((0.0, 0.0, 3.5, 1.45, 1.25, 0.78), (-1.1, 0.5, 3.95, 1.05, 1.20, 0.80),
+              (1.05, -0.4, 3.8, 1.0, 1.15, 0.75), (0.15, 0.75, 4.35, 0.85, 1.10, 0.80))
+    for _i, (_ox, _oy, _oz, _r, _sxy, _szz) in enumerate(_lobes):
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=12, ring_count=8, radius=_r,
             location=(x + _ox, y + _oy, gz + _oz))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Canopy_{_i}"
-        _o.scale = (1.35, 1.35, 0.55)  # wide + flattened
+        _o.scale = (_sxy, _sxy, _szz)
         _o.data.materials.append(canopy_mat)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
         col.objects.link(_o)
         _n += 1
-    for _k in range(14):  # flower clusters sprinkled proud of the upper canopy surface (MODEL-LOOP AF-398/410/411: top-to-flank heights so pink speckles the canopy like SV, was hidden-inside)
+    _fm2 = flower_mat2 or _make_solid_material("Mat_CrepeFlowerLight", (0.90, 0.48, 0.58, 1.0), 0.95)
+    for _k in range(32):  # blossom proud on upper+flank of every lobe, two shades, varied radius
         _a = _k * 2.399963  # golden-angle spread
-        _cx, _cy, _cz, _cr = _centers[_k % 3]
-        _rr = _cr * (0.30 + 0.60 * ((_k * 37) % 10) / 10.0)  # within canopy ellipse, toward the flank
-        _top = _cr * 0.55 * math.sqrt(max(0.05, 1.0 - (_rr / (_cr * 1.3)) ** 2))
-        _frac = 0.68 + 0.32 * (((_k * 29) % 10) / 10.0)  # surface height fraction (flank..top)
+        _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 4]
+        _rr = _cr * (0.30 + 0.65 * ((_k * 37) % 10) / 10.0)
+        _surf = _cr * _szz * math.sqrt(max(0.06, 1.0 - (_rr / _cr) ** 2))
+        _frac = 0.55 + 0.45 * (((_k * 29) % 10) / 10.0)  # flank..top of the lobe surface
+        _fr = 0.17 + 0.17 * (((_k * 53) % 10) / 10.0)  # varied cluster radius 0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
-            segments=8, ring_count=6, radius=0.24,
-            location=(x + _cx + math.cos(_a) * _rr * 1.38,
-                      y + _cy + math.sin(_a) * _rr * 1.18,
-                      gz + _cz + _top * _frac + 0.04))
+            segments=8, ring_count=6, radius=_fr,
+            location=(x + _cx + math.cos(_a) * _rr * _sxy * 1.06,
+                      y + _cy + math.sin(_a) * _rr * _sxy * 1.06,
+                      gz + _cz + _surf * _frac + 0.03))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
-        _o.scale = (1.05, 1.05, 0.58)  # flattened into the canopy surface
-        _o.data.materials.append(flower_mat)
+        _o.scale = (1.0, 1.0, 0.55)  # flattened into the canopy surface
+        _o.data.materials.append(flower_mat if _k % 2 == 0 else _fm2)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
         col.objects.link(_o)
@@ -735,6 +739,7 @@ def _add_drive_ribbon(
     tl_prof: list[tuple[float, float, float]],
     mat_idx: int,
     along_offset: float = 0.0,
+    flush_all: bool = False,
 ) -> None:
     """Append a continuous driveway ribbon to a MeshBuffer.
 
@@ -778,8 +783,8 @@ def _add_drive_ribbon(
         hw = w_here / 2
         lx_, ly_ = sx + rx * hw, sy + ry * hw
         rx_, ry_ = sx - rx * hw, sy - ry * hw
-        flush = seg_i == 0 and along_seg < 3.0
-        top_off = 0.06 if flush else 0.16
+        flush = flush_all or (seg_i == 0 and along_seg < 3.0)
+        top_off = 0.03 if flush_all else (0.06 if flush else 0.16)  # MODEL-LOOP AF-414: flush drives hug the graded ground instead of floating 0.26 m proud
         top_l = _drive_base_z(lx_, ly_, sampler, tl_prof, along, flush=flush) + top_off
         top_r = _drive_base_z(rx_, ry_, sampler, tl_prof, along, flush=flush) + top_off
         lbx, lby = lx_ + rx * 0.3, ly_ + ry * 0.3
@@ -795,8 +800,10 @@ def _add_drive_ribbon(
             if bd < 11.0:
                 gb = min(gb, bz - 0.1)
             # Clamp skirt depth: deep/wide skirts read as loose triangles at
-            # drive entrances in pano views. 0.25-0.40 m band hugs the edge.
-            return max(top_ - 0.40, min(top_ - 0.25, gb - 0.15))
+            # drive entrances in pano views. 0.25-0.40 m band hugs the edge;
+            # flush drives use a shallow 0.04-0.14 m band (no side walls).
+            _sk_lo, _sk_hi = (0.04, 0.14) if flush_all else (0.25, 0.40)
+            return max(top_ - _sk_hi, min(top_ - _sk_lo, gb - 0.15))
 
         base = len(detail.verts)
         detail.verts.extend([
@@ -2166,7 +2173,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 # church to a distant barn at us72e_yaw0) to the R29
                 # winning config: nave 11x20, centre +8/+12 from the OSM
                 # footprint centre (bearing ~37deg, scored 5 at yaw0).
-                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 8.0, cy - 26.8 * math.cos(ang) + 12.0  # R31 #1: sync Downtown_CV/US72TailsProps
+                _ncx, _ncy = cx + 26.8 * math.sin(ang) + 0.0, cy - 26.8 * math.cos(ang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps — nave centre bearing ~46deg/63m from us72e pano (SV: left-edge at yaw90, right-foreground at yaw0)
                 # Enterable prototype: open shell (door on local -y face,
                 # altar at +y) + interior kit in the same buffer. The
                 # Downtown_CV roof overlay sits above the eave and the
@@ -4338,10 +4345,10 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                     _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
                              0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
 
-    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None):
+    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None, flush_all=False):
         tl_prof = _turner_lindsey_profile(osm, sampler)
         _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof,
-                          M_GRAVEL if mat_idx is None else mat_idx)
+                          M_GRAVEL if mat_idx is None else mat_idx, flush_all=flush_all)
 
     def _mailbox(mx, my, white_post=False, force=False):
         if not force and _near_pano(mx, my, 15.0):
@@ -4418,7 +4425,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     _stx, _sty = _rp(687.9, -791.9, math.radians(-12.0), 0.0, -9.45)
     _box_rot(_stx, _sty, _az - 0.02, 1.7, 1.0, 0.3, math.radians(-12.0),
              "trim_roads", "sidewalk_concrete", 0)
-    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=1.6, first_w=1.8, mat_idx=M_PALE)  # AF-051/R30 #5/R31 #6: 2.2->1.6, dark dirt -> pale gravel; mouth flare capped 1.8 (was GLB 1.9 top / 2.5 footprint at the pano feet)
+    _drive_path([(687.6, -831.5), (688.0, -810.0), (688.0, -800.0)], width=1.8, first_w=1.8, mat_idx=M_PALE, flush_all=True)  # AF-051/R30 #5/R31 #6 + MODEL-LOOP AF-414: flush 1.8 m pale gravel hugging grade (was 0.26 m proud slab with 0.25-0.40 m skirt walls reading as a raised ramp)
     # AF-112: SV yaw90 left-foreground mailbox ~10 m NW of the tl688 pano
     # (python: road_dist 5.3 m verge, pano_dist 10.4 m; deliberate SV
     # foreground, force past the R23 keep-out that suppressed the old one).
@@ -4678,10 +4685,10 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                     _box_rot(cx - math.sin(rot_z) * off, cy + math.cos(rot_z) * off, cz,
                              0.1, 0.35, h, rot_z, "trim_roads", "asphalt_plain", sm)
 
-    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None):
+    def _drive_path(path_pts, width=4.2, first_w=None, mat_idx=None, flush_all=False):
         tl_prof = _turner_lindsey_profile(osm, sampler)
         _add_drive_ribbon(detail, path_pts, width, first_w, sampler, tl_prof,
-                          M_GRAVEL if mat_idx is None else mat_idx)
+                          M_GRAVEL if mat_idx is None else mat_idx, flush_all=flush_all)
 
     def _mailbox(mx, my, white_post=False):
         if _near_pano(mx, my, 15.0):
@@ -7435,7 +7442,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
         # centre shifted -26.8 m along local y + 8 m east) so this roof
         # overlay sits on the rebuilt church, not the 44x78 mass.
         # R31 #1: R29 config 11x20, centre +8/+12 — keep in sync with Tier1.
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0  # R31 #1: sync Tier1
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 0.0, _ccy - 26.8 * math.cos(_cang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
         # Enterable nave: Tier1 shell now has a doorway on the local -y
         # face below this roof overlay (eave pre-existing 4.55 vs wall
         # 4.8); this overlay is unchanged and does not seal it.
@@ -9083,14 +9090,14 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # R30 #9: awning canvas (green/red alternating by building id hash).
     _sf_cg = _make_solid_material("Mat_Downtown_CanvasGreen", (0.16, 0.35, 0.22, 1.0), 0.9)
     M_SF_CG = len(materials); materials.append(_sf_cg)
-    _sf_cr = _make_solid_material("Mat_Downtown_CanvasRed", (0.55, 0.16, 0.14, 1.0), 0.9)
+    _sf_cr = _make_solid_material("Mat_Downtown_CanvasRed", (0.48, 0.12, 0.10, 1.0), 0.9)
     M_SF_CR = len(materials); materials.append(_sf_cr)
     # MODEL-LOOP AF-418..421: plain coloured sign-board palette (parody colours, no text/trademarks)
-    _sf_teal = _make_solid_material("Mat_Downtown_SignTeal", (0.13, 0.35, 0.38, 1.0), 0.7)
+    _sf_teal = _make_solid_material("Mat_Downtown_SignTeal", (0.08, 0.26, 0.30, 1.0), 0.7)
     M_SF_TEAL = len(materials); materials.append(_sf_teal)
-    _sf_must = _make_solid_material("Mat_Downtown_SignMustard", (0.72, 0.55, 0.18, 1.0), 0.7)
+    _sf_must = _make_solid_material("Mat_Downtown_SignMustard", (0.62, 0.42, 0.10, 1.0), 0.7)
     M_SF_MUST = len(materials); materials.append(_sf_must)
-    _sf_navy = _make_solid_material("Mat_Downtown_SignNavy", (0.16, 0.22, 0.42, 1.0), 0.7)
+    _sf_navy = _make_solid_material("Mat_Downtown_SignNavy", (0.10, 0.14, 0.30, 1.0), 0.7)
     M_SF_NAVY = len(materials); materials.append(_sf_navy)
     if len(_co91) >= 2:
         def _sf_nearest_co91(x_, y_):
@@ -9137,27 +9144,31 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen / 3, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)
-                _box_rot2(_fx9, _fy9, _sfz + _sf_wall_h - 0.75, 0.16, _flen * 0.7, 0.85, _sang,
-                          "trim_roads", "asphalt_plain", _sf_sign)
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
+                _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.30, _flen * 0.85, 1.0, _sang,
+                          "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line (was thin, floating at wall_h-0.75)
+                _sf_n += 1
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
+                _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.06, _flen * 0.85 * 0.55, 0.55, _sang,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: stepped sloped awning over the storefront band
                 # (two thin slabs stepping down/out) + hanging sign on a
                 # bracket at the face corner (board perpendicular to face).
-                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.7)):
+                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
                     _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o), 0.0)
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
                 _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
-                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.16, 0.06, _flen * 0.82, 0.32, _sang,
+                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, 0.06, _flen * 0.82, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.5), 0.38 * _flen)
-                _box_rot2(_bx9, _by9, _sfz + 3.35, 1.0, 0.08, 0.08, _sang,
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.65), 0.38 * _flen)
+                _box_rot2(_bx9, _by9, _sfz + 3.35, 1.3, 0.08, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.95), 0.38 * _flen)
-                _box_rot2(_bx9, _by9, _sfz + 2.95, 0.95, 0.07, 0.65, _sang,
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 1.3), 0.38 * _flen)
+                _box_rot2(_bx9, _by9, _sfz + 2.80, 1.2, 0.07, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
             else:  # +/-y face (length sx)
@@ -9168,25 +9179,29 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen / 3, 0.14, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))
-                _box_rot2(_fx9, _fy9, _sfz + _sf_wall_h - 0.75, _flen * 0.7, 0.16, 0.85, _sang,
-                          "trim_roads", "asphalt_plain", _sf_sign)
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
+                _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85, 0.30, 1.0, _sang,
+                          "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line
+                _sf_n += 1
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
+                _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85 * 0.55, 0.06, 0.55, _sang,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
-                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.7)):
+                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
                     _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o))
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
                 _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8))  # MODEL-LOOP: awning valance drop at the outer edge
-                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.16, _flen * 0.82, 0.06, 0.32, _sang,
+                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, _flen * 0.82, 0.06, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.5))
-                _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.0, 0.08, _sang,
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.65))
+                _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.3, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.95))
-                _box_rot2(_bx9, _by9, _sfz + 2.95, 0.07, 0.95, 0.65, _sang,
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 1.3))
+                _box_rot2(_bx9, _by9, _sfz + 2.80, 0.07, 1.2, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
             # AF-106/107: apron from the sidewalk outer edge (Co91 Tier1:
@@ -16003,7 +16018,7 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
     _cpts = _bldg_pts(642670833)
     if _cpts:
         _ccx, _ccy, _csx, _csy, _cang = _footprint_box_params(_cpts)
-        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 8.0, _ccy - 26.8 * math.cos(_cang) + 12.0  # R31 #1: sync Tier1
+        _ccx, _ccy = _ccx + 26.8 * math.sin(_cang) + 0.0, _ccy - 26.8 * math.cos(_cang) - 16.0  # MODEL-LOOP AF-399: sync Tier1/Downtown_CV/US72TailsProps
         _csx, _csy = 11.0, 20.0
         _cz0 = _footprint_base_z(sampler, _ccx, _ccy, _csx, _csy, _cang)
         _n0 = _tp_n[0]

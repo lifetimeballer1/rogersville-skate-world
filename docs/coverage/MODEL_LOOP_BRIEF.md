@@ -69,3 +69,44 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     Downtown sign/awning aspect 4 -> 7 (frontage pull-to-line is slice 2+).
   - Validate: py_compile OK; pytest 51 passed / 1 known bank_sign failure
     (unchanged). No full rebuild (boss slot).
+- 2026-12-14 slice 2 (boss checkpoint 08:45 scores vs slice-1 self-scores:
+  church 5 not 7, crepe 4 not ~6, tl688 roof 8 confirmed, tl688 building 6,
+  downtown signs 5 not 7). Proves: temp/opencode/models/s2r{0,1,2}_*.png
+  (r0 before, r1/r2 iterations; final r2 re-rendered at lens 18 to match the
+  world audit cameras).
+  - CREPE form rebuilt (boss checkpoint #1): canopy is now 4 offset lobes at
+    varied heights/radii (was one flattened disc, scale z 0.55); 32 blossom
+    clusters (r 0.17-0.34 varied, two shades deep/light pink alternating)
+    proud on upper AND flank surfaces of every lobe. Per tree: objects
+    21 -> 40 (trunks 4 + canopy 4 + flowers 32), +1 global material
+    (Mat_CrepeFlowerLight, get-or-create). Self ~6 (boss slice-1: 4).
+  - CHURCH position (AF-399): shift synced at all 3 sites (Tier1 nave,
+    Downtown_CV overlay, US72Tails panels/steeple): formula constants
+    (+8,+12) -> (0,-16) => nave centre bearing ~46deg/63m from us72e pano
+    (was 37deg/89m, absent at yaw90). Lens-18 prove: present cropped at
+    left edge yaw90 (spire in frame) and right edge yaw0 (spire fringe);
+    SV spire sits just inside the yaw0 right edge — residual ~5deg FOV/
+    crop uncertainty, boss in-world yaw centres will arbitrate.
+  - CHURCH BRICK SCALE: attempted static-UV repeat x4 in slice — REVERTED.
+    Scaling quad UVs beyond the tile rect samples neighbouring atlas tiles
+    (patchwork bands proven in s2r1 yaw90). Slice-3 knob: a dedicated
+    Mat_ChurchBrick image material (trim_arch texture + Mapping scale 4
+    with tile-crop offset into brick_red rect, extension REPEAT) assigned
+    to nave wall faces (builder mat param) + US72Tails brick panels.
+  - TL688 DRIVE (AF-414): root cause = ribbon floated 0.26 m over graded
+    terrain (top_off 0.16 over _drive_base_z) with 0.25-0.40 m skirt walls
+    both sides = raised ramp. _add_drive_ribbon gained flush_all (top_off
+    0.03, skirt band 0.04-0.14); tl_south _drive_path passes it through;
+    A-house drive now width 1.8 flush_all (was 1.6 raised). Prove (real
+    ribbon on sampled DEM grid): side walls gone, pale gravel hugs grade.
+  - DOWNTOWN signs (boss 5 -> ~7 self): boards thickened 0.16 -> 0.30,
+    seated on the awning line (centre z = base+3.55, bottom overlapping
+    awning top; was floating at wall_h-0.75), palette deepened, cream
+    inset panel proud of the board face (+1 box/face, M_BC_WHITE reused),
+    hanging signs enlarged (1.2x0.85 on 1.3 m brackets), awning outer
+    step 0.85 wide, valance 0.40. Pull-frontage-to-sidewalk DEFERRED to
+    slice 3: buildings sit at OSM footprint faces ~17-18 m off centreline
+    with aprons already bridging to the sidewalk; moving Tier1 masses is
+    a placement redesign (collision/perf), not a loop-local offset.
+  - Validate: py_compile OK; pytest 52 passed (bank_sign fixed upstream
+    during slice; no new failures).
