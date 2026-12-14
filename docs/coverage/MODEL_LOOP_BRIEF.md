@@ -193,4 +193,81 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     is rescaled 14.5x10 vs overlay original footprint (pre-existing).
     Cheaper middle path: deepen skin to a solid facade block (skin back
     to mass face = full-depth extension, no void, no mass move).
+- 2026-12-14 slice 5 (boss anchors: church 7, crepe 6, drive 7, downtown 5,
+  roof 8). Proves: temp/opencode/models/s5r1_*.png (r1 = solid block; one
+  in-round fix for skin base height).
+  - FRONTAGE solid block (main): skin deepened from 0.3 m shell to a solid
+    block filling skin-to-mass (depth _soff+0.35, embedded 0.10 into the
+    mass face; front plane _sfront=_soff+0.25), eave-capped, ends flush
+    (former returns now internal, removed). Glazing proud of the BLOCK
+    front (_sfront+0.07 — slice-4 windows were buried 0.10 inside the
+    block with the old offsets, fixed), door inset at _sfront+0.05, sign/
+    inset/awning/valance/hanging all re-based on _sfront. Skin base now
+    sampled at the skin line (sampler-0.15) — mass-base _sfz floated the
+    skin ~1 m over the road-side grade (949: centre -17.9 vs skin -19.0).
+    Square-on street prove (s5r1_downtown_949): glazed bays + door + seated
+    sign/awning read as a storefront at the line; side prove: block end
+    flush to mass, no void slot. Remaining weaknesses: glazing is one flat
+    dark band (no mullions), sign board top (z 4.05) pokes above the
+    eave-capped skin (3.5) against the mass roof — reads as rooftop sign.
+    VERDICT: glazed solid skin passes the front read; mass-move only if
+    boss wants real depth behind the facade (scope in slice-4 log).
+  - COLLISION ISLAND (extractor-faithful): extractor components are
+    shared-index union-find PER MESH (DEDUP_EPS applies only to hull
+    points — there is no proximity welding). Skin boxes live in the
+    downtown details mesh, masses in Tier1 — separate islands by
+    construction in the rebuilt GLB too. Prove merged-buffer weld check
+    (eps 0.05 grid + union-find): same_component=False for all 3 (block
+    back verts sit inside the mass volume, >0.05 m from mass verts).
+    Functional seal instead: solid block plan hulls 412.7 / 91.5 / 128.4
+    m2 (949/183/181) all pass AREA_MIN 12 alone, combined hulls overlap
+    the mass hulls (block embedded 0.10 into the mass face, spans the
+    full depth to the skin line) — collision rects tile the gap, no
+    walk-through-glass. Boss to re-verify rects on rebuilt GLB.
+  - CREPE: half the clusters now biased to the road-facing hemisphere
+    (face_dir per site: us72e pano dir at Downtown_CV, leemid pano dir at
+    LeeMid; other half full-circle golden angle). Still 40 objects/tree.
+    Prove: SV-matched leemid left-foreground + us72e close (s5r1).
+  - CHURCH: shift constants (-3,-14.5) -> (-11,-16) all 3 sites (nave
+    centre bearing ~38deg/61m). Lens-18 prove: full nave + spire inside
+    yaw0 right frame; yaw90 fringe-in left. Brick fract tiling unchanged
+    (scoped nave/panels only, re-verified s3r2/s5r1).
+  - DRIVE: final tint (0.16,0.145,0.115) rendered in s5r1_tl688 — warm
+    grey-tan gravel, no white runway. (Slice-4's code-only 0.30 superseded.)
+  - Validate: py_compile OK; pytest 52 passed.
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 6 (boss anchors: church 7, crepe 6, drive 7, downtown 5,
+  roof 8; skin approach ABANDONED per boss direction). Proves:
+  temp/opencode/models/s6r{1,2}_*.png (r1 full set, r2 DT-only bay-gap fix).
+  - FRONTAGE mass pull landed: `_sidewalk_pull` (shared helper) offsets
+    each pulled mass in Tier1 AND the downtown overlay centre by
+    (face_dist_to_Co91 - 6.55) along its road-face normal — applied
+    949: 11.7m, 183: 11.2m, 181: 7.5m (189/182 same code path, 24.1/49.8m
+    by formula). Skin code paths DELETED (shell + solid block + returns +
+    _soff/_sfront offsets; door inset retained on the pulled mass face for
+    pulled ids). Aprons shrink automatically (loop recomputes gap from
+    the pulled face: ~0.3m residual strip). Square-on eye-level proves
+    (s6r2_downtown_949/183): pulled facades at the sidewalk line read as
+    storefronts — separated glazing bays (width _flen*0.26 after r2 fix,
+    brick piers between), door tab centre bay, seated sign+inset+awning.
+    Remaining: glazing is one flat dark tone per bay (no frames/mullion
+    variation), sign board top (z 4.05) sits above the 1-storey eave line
+    against the roof slab. Side prove: plain flank, no slot/gap (mass is
+    simply there). VERDICT: pulled-mass frontage reads; no further skin
+    iteration needed. Self ~6-7 (boss re-scores).
+  - ISLAND: extractor = per-mesh shared-index components (no welding);
+    masses pulled in Tier1 mesh carry collision at extraction (boss
+    verified). Prove merged weld check: mass hulls 401.7/292.2/499.8 m2,
+    front distance to Co91 6.21/6.38/6.36 m (sidewalk line 6.55 target,
+    hull-corner effect); mass+overlay weld=False as expected (separate
+    boxes touching at the face plane, no shared verts within eps 0.05) —
+    overlay elements are their own islands >12 m2 where sized so.
+  - CREPE: blossom redistributed over the full lobe surface (surface
+    fraction -0.35..1.0 incl. lower flank) with half the clusters biased
+    to the road-facing hemisphere (face_dir per site, ±~86deg arc).
+    Still 40 objects/tree. Prove from road-side cameras (leemid/us72e):
+    pink now on front faces as well as tops; close clusters still
+    slightly pill-like.
+  - Church/drive/roof: unchanged (7/7/8 hold; drive tint already landed
+    in slice 5 at (0.16,0.145,0.115), rendered in s3r2).
   - Validate: py_compile OK; pytest 52 passed.

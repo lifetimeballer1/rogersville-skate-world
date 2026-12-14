@@ -186,7 +186,7 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
     return False
 
 
-def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, flower_mat2=None):
+def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, flower_mat2=None, face_dir=None):
     """R30 #2/R31 #2: real crepe-myrtle form (replaces pink dome blobs):
     4 thin splayed trunks from one base, irregular multi-lobe dark-green
     canopy volume (4 offset lobes at varied heights), 32 small flattened
@@ -228,10 +228,12 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
     _fm2 = flower_mat2 or _make_solid_material("Mat_CrepeFlowerLight", (0.74, 0.24, 0.36, 1.0), 0.95)
     for _k in range(32):  # blossom proud on upper+flank of every lobe, two shades, varied radius
         _a = _k * 2.399963  # golden-angle spread
+        if face_dir is not None and _k % 2 == 0:  # half the clusters biased to the road/pano-facing hemisphere
+            _a = math.atan2(face_dir[1], face_dir[0]) + (((( _k * 41) % 10) / 10.0) - 0.5) * 3.0
         _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 4]
         _rr = _cr * (0.30 + 0.65 * ((_k * 37) % 10) / 10.0)
         _surf = _cr * _szz * math.sqrt(max(0.06, 1.0 - (_rr / _cr) ** 2))
-        _frac = 0.35 + 0.60 * (((_k * 29) % 10) / 10.0)  # flank..top of the lobe surface (road-facing flanks included)
+        _frac = -0.35 + 1.35 * (((_k * 29) % 10) / 10.0)  # full lobe surface: lower flank..top (was top-only)
         _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 4) in (1, 2) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=8, ring_count=6, radius=_fr,
@@ -1800,6 +1802,49 @@ def _footprint_box_params(pts_m: list[tuple[float, float]]) -> tuple[float, floa
     return cx, cy, sx, sy, best_ang
 
 
+# MODEL-LOOP slice-6: downtown masses pulled to the Co91 sidewalk line in the
+# builder (boss direction — skin approach abandoned after s5r1 scored 5).
+# Gaps past the 6.25 m sidewalk outer edge, quantified 2026-12-14:
+# 642668949 12.0, 642669183 11.5, 642669181 7.8, 642669189 24.4, 642669182 50.1.
+PULL_TO_SIDEWALK_IDS = {642668949, 642669183, 642669181, 642669189, 642669182}
+
+
+def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
+    """(dx, dy, off): centre offset pulling a footprint so its road face sits
+    6.55 m from the Co91 centreline (6.25 sidewalk outer edge + 0.3 embed).
+    Face branch mirrors the downtown storefront loop's dominant-axis face."""
+    if not co91_pts:
+        return 0.0, 0.0, 0.0
+    def _near(x_, y_):
+        bd, bq = 1e18, None
+        for a_, b_ in zip(co91_pts, co91_pts[1:]):
+            dx_, dy_ = b_[0] - a_[0], b_[1] - a_[1]
+            l2 = dx_ * dx_ + dy_ * dy_
+            t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((x_ - a_[0]) * dx_ + (y_ - a_[1]) * dy_) / l2))
+            q = (a_[0] + dx_ * t, a_[1] + dy_ * t)
+            d = math.hypot(x_ - q[0], y_ - q[1])
+            if d < bd:
+                bd, bq = d, q
+        return bd, bq
+    _bd, _bq = _near(cx, cy)
+    if _bq is None:
+        return 0.0, 0.0, 0.0
+    ca, sa = math.cos(ang), math.sin(ang)
+    rvx, rvy = _bq[0] - cx, _bq[1] - cy
+    rlx, rly = rvx * ca + rvy * sa, -rvx * sa + rvy * ca
+    if abs(rlx) * sy >= abs(rly) * sx:
+        fs = 1 if rlx >= 0 else -1
+        fx, fy = cx + fs * (sx / 2) * ca, cy + fs * (sx / 2) * sa
+        nx, ny = fs * ca, fs * sa
+    else:
+        fs = 1 if rly >= 0 else -1
+        fx, fy = cx - fs * (sy / 2) * sa, cy + fs * (sy / 2) * ca
+        nx, ny = -fs * sa, fs * ca
+    fd, _fq = _near(fx, fy)
+    off = max(0.0, fd - 6.55)
+    return nx * off, ny * off, off
+
+
 _TERRAIN_GRADER = None
 _TERRAIN_RAISE_ROAD_DIST = None
 
@@ -2178,6 +2223,11 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                     _tt = 0.0 if _l2 < 1e-12 else max(0.0, min(1.0, ((px_ - _ax) * _dx + (py_ - _ay) * _dy) / _l2))
                     _bd = min(_bd, math.hypot(px_ - (_ax + _dx * _tt), py_ - (_ay + _dy * _tt)))
         return _bd
+    _co91_pull = []
+    for _rr91 in osm["roads"]:
+        if int(_rr91.get("id", -1)) == 7783603:
+            _co91_pull = [latlon_to_meters(_cc91p[0], _cc91p[1], lat0, lon0) for _cc91p in _rr91["coords"]]
+            break
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
         if classify_road_tier("", "yes", pts) != "tier1":
@@ -2188,6 +2238,9 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058: footprint face <12 m from a pano (downtown)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-6: pull mass to the sidewalk line (collision follows at GLB extraction)
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull)
+            cx, cy = cx + _pdx, cy + _pdy
         # 1205 / 1295 / infill Turner Lindsey lot buildings are rebuilt
         # polygon-faithfully in build_stage_lot_1205 / _1295 / _infill_1205_1295;
         # skip them here so they are not doubled as boxes.
@@ -7470,7 +7523,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     _myx, _myy = 3090.0, -2903.0
     _cv_n[0] += _add_crepe_tree(
         "Downtown_CV_Crepe", _myx, _myy, sampler.sample(_myx, _myy), col,
-        _sv_wood, _bc_shrub, _cv_pink)
+        _sv_wood, _bc_shrub, _cv_pink, face_dir=(0.36, -0.93))  # toward the us72e pano
     # Small brown cemetery sign at the field S edge, facing US-72 (SV yaw315).
     _csx, _csy = 3053.0, -2901.0
     _csgz = sampler.sample(_csx, _csy)
@@ -9142,7 +9195,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # sign/awning helper existed in this stage before this loop.
     _sf_n = 0
     _apr_n = 0
-    _sf_skin_ids = {642668949, 642669183, 642669181}  # MODEL-LOOP slice-3 prototype block (gaps 12.0/11.5/7.8 m past sidewalk line, quantified 2026-12-14)
+    # slice-6: skin approach abandoned (boss-scored 4-5); masses pulled in Tier1 via PULL_TO_SIDEWALK_IDS
     # R30 #9: awning canvas (green/red alternating by building id hash).
     _sf_cg = _make_solid_material("Mat_Downtown_CanvasGreen", (0.16, 0.35, 0.22, 1.0), 0.9)
     M_SF_CG = len(materials); materials.append(_sf_cg)
@@ -9181,6 +9234,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _near91 = _sf_nearest_co91(_scx, _scy)
             if _near91 is None:
                 continue
+            _pulled = int(_b["id"]) in PULL_TO_SIDEWALK_IDS
+            if _pulled:  # slice-6: mass already pulled to the sidewalk line in Tier1 — move the overlay centre to match
+                _pdx, _pdy, _poff = _sidewalk_pull(_scx, _scy, _ssx, _ssy, _sang, _co91)
+                _scx, _scy = _scx + _pdx, _scy + _pdy
+                _near91 = _sf_nearest_co91(_scx, _scy)
             _sca, _ssa = math.cos(_sang), math.sin(_sang)
             _rvx, _rvy = _near91[1] - _scx, _near91[2] - _scy
             _rlx, _rly = _rvx * _sca + _rvy * _ssa, -_rvx * _ssa + _rvy * _sca
@@ -9195,38 +9253,22 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             if abs(_rlx) * _ssy >= abs(_rly) * _ssx:  # +/-x face (length sy)
                 _fsign = 1 if _rlx >= 0 else -1
                 _flen = _ssy * 0.82
-                _soff = 0.0
-                if int(_b["id"]) in _sf_skin_ids:  # slice-3 prototype: facade skin at the sidewalk line, mass unmoved behind
-                    _fcx_s, _fcy_s = _sfloc(_fsign * (_ssx / 2), 0.0)
-                    _fd_s = _sf_nearest_co91(_fcx_s, _fcy_s)
-                    if _fd_s:
-                        _soff = max(0.0, _fd_s[0] - 6.25 - 0.3)
-                    if _soff > 0:
-                        _skx, _sky = _sfloc(_fsign * (_ssx / 2 + _soff), 0.0)
-                        _skh = _sf_wall_h  # slice-4: capped at eave (was parapet above mass roofline)
-                        _box_rot2(_skx, _sky, _sfz + _skh / 2, 0.3, _flen * 1.05, _skh, _sang,
-                                  "trim_arch", "brick_tan", 1)
-                        _sf_n += 1
-                        for _rs in (-1.0, 1.0):  # returns from skin ends back to the mass face (closes the side gap)
-                            _rkx, _rky = _sfloc(_fsign * (_ssx / 2 + _soff / 2), _rs * _flen * 1.05 / 2)
-                            _box_rot2(_rkx, _rky, _sfz + _skh / 2, _soff + 0.3, 0.25, _skh, _sang,
-                                      "trim_arch", "brick_tan", 1)
-                            _sf_n += 1
+
                 for _frc in (-0.27, 0.0, 0.27):
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + (0.22 if _soff > 0 else 0.07) + _soff), _frc * _ssy)  # slice-4: glazing proud of the SKIN face (was buried inside it)
-                    _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen / 3, 2.6, _sang,
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)  # slice-4: glazing proud of the SKIN face (was buried inside it)
+                    _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen * 0.26, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
-                if _soff > 0:  # door inset on the skin face (centre bay)
-                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.20 + _soff), 0.0)
+                if _pulled:  # door inset on the pulled mass face (centre bay)
+                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.05), 0.0)
                     _box_rot2(_dx9, _dy9, _sfz + 1.1, 0.10, 1.1, 2.2, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15 + _soff), 0.0)
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.30, _flen * 0.85, 1.0, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line (was thin, floating at wall_h-0.75)
                 _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32 + _soff), 0.0)  # cream inset panel proud of the board face
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.06, _flen * 0.85 * 0.55, 0.55, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
@@ -9234,73 +9276,57 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 # (two thin slabs stepping down/out) + hanging sign on a
                 # bracket at the face corner (board perpendicular to face).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o + _soff), 0.0)
+                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o), 0.0)
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8 + _soff), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, 0.06, _flen * 0.82, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.65 + _soff), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.65), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 1.3, 0.08, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 1.3 + _soff), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 1.3), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 1.2, 0.07, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
             else:  # +/-y face (length sx)
                 _fsign = 1 if _rly >= 0 else -1
                 _flen = _ssx * 0.82
-                _soff = 0.0
-                if int(_b["id"]) in _sf_skin_ids:  # slice-3 prototype: facade skin at the sidewalk line, mass unmoved behind
-                    _fcx_s, _fcy_s = _sfloc(0.0, _fsign * (_ssy / 2))
-                    _fd_s = _sf_nearest_co91(_fcx_s, _fcy_s)
-                    if _fd_s:
-                        _soff = max(0.0, _fd_s[0] - 6.25 - 0.3)
-                    if _soff > 0:
-                        _skx, _sky = _sfloc(0.0, _fsign * (_ssy / 2 + _soff))
-                        _skh = _sf_wall_h  # slice-4: capped at eave
-                        _box_rot2(_skx, _sky, _sfz + _skh / 2, _flen * 1.05, 0.3, _skh, _sang,
-                                  "trim_arch", "brick_tan", 1)
-                        _sf_n += 1
-                        for _rs in (-1.0, 1.0):  # returns from skin ends back to the mass face
-                            _rkx, _rky = _sfloc(_rs * _flen * 1.05 / 2, _fsign * (_ssy / 2 + _soff / 2))
-                            _box_rot2(_rkx, _rky, _sfz + _skh / 2, 0.25, _soff + 0.3, _skh, _sang,
-                                      "trim_arch", "brick_tan", 1)
-                            _sf_n += 1
+
                 for _frc in (-0.27, 0.0, 0.27):
-                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + (0.22 if _soff > 0 else 0.07) + _soff))
-                    _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen / 3, 0.14, 2.6, _sang,
+                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07))
+                    _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen * 0.26, 0.14, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
-                if _soff > 0:  # door inset on the skin face (centre bay)
-                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.20 + _soff))
+                if _pulled:  # door inset on the pulled mass face (centre bay)
+                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.05))
                     _box_rot2(_dx9, _dy9, _sfz + 1.1, 1.1, 0.10, 2.2, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15 + _soff))
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85, 0.30, 1.0, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line
                 _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32 + _soff))  # cream inset panel proud of the board face
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
                 _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85 * 0.55, 0.06, 0.55, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o + _soff))
+                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o))
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8 + _soff))  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8))  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, _flen * 0.82, 0.06, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.65 + _soff))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.65))
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.3, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 1.3 + _soff))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 1.3))
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 0.07, 1.2, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
@@ -17152,7 +17178,8 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             "LeeTerr_Crepe", _mx, _my, sampler.sample(_mx, _my), col,
             _make_solid_material("Mat_LeeMyrtleTrunk", (0.30, 0.21, 0.13, 1.0), 0.9),
             _make_solid_material("Mat_LeeMyrtleGreen", (0.10, 0.22, 0.09, 1.0), 0.95),
-            _make_solid_material("Mat_LeeMyrtlePink", (0.55, 0.10, 0.24, 1.0), 0.95))
+            _make_solid_material("Mat_LeeMyrtlePink", (0.55, 0.10, 0.24, 1.0), 0.95),
+            face_dir=(-0.64, -0.76))  # toward the leemid pano (1603,-2087)
         _lm_accepted.append((_mx, _my))
         _lm_trees[0] += 1
         _myrtle_n = 1
