@@ -91,6 +91,16 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## Agent session policy (boss, 2026-12-14)
+Default: FRESH sub-agent per bounded assignment (self-contained prompt +
+repo docs as memory — briefs/logs/checkpoints carry state, transcripts
+don't need to). Reuse a session only for tight iterative loops (same
+lane, next slice, ≤3 assignments) where accumulated context demonstrably
+pays (MODELS render/score rounds). Retire long sessions with a written
+handoff into the lane's log/brief. Rationale: context-window cost grows
+per round on continued sessions; fresh lanes here have repeatedly
+performed equal-or-better on bounded briefs (spawn fix, Phase A).
+
 ## Post-apocalyptic art direction + skill use (owner 2026-12-14 PM)
 Buildings should LOOK post-apocalyptic (survival backdrop): weathered
 faded tints, boarded windows on a subset, overgrown foundations, decayed
