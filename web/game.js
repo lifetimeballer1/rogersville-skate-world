@@ -2256,10 +2256,12 @@ function mergeBlenderCollision(rects) {
   });
 }
 
-// Default instancing for the Blender map when no ?inst mode is given.
-// Null = off (flag-only) until headless proof meets the design ship bar;
-// flip to { cellTiles: true } to ship on by default (?inst=off escapes).
-const INSTANCING_DEFAULT_OPTS = { cellSize: 150 };
+// Default instancing for the Blender map when no ?inst mode is given:
+// 150 m cells, 100 m for heavy signatures (>=300 uses: trees/brush) —
+// the mixed scheme measured within the tris bar at spawn, downtown-east
+// AND downtown-west (see docs/INSTANCING_DESIGN.md follow-ups). ?inst=off
+// disables; ?inst=150 forces uniform.
+const INSTANCING_DEFAULT_OPTS = { cellSize: 150, denseCellSize: 100, denseMinCount: 300 };
 
 // The Blender world map: same scene frame as town.json (the exporter converts
 // UTM back to the scene frame), so it drops in at the origin. On load it hides
@@ -2283,15 +2285,21 @@ function loadBlenderMap() {
     // Runtime instancing pass over the shared-geometry GLB placements
     // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
     // per-cell instanced meshes), ?inst=<metres> (uniform cells),
-    // ?inst=global (legacy whole-map groups), ?inst=1 (= tile). Runs only
-    // when ?inst names a mode, or by default when INSTANCING_DEFAULT_OPTS
-    // is set after headless proof; ?inst=off always disables.
+    // ?inst=<cell>:<dense> (mixed: heavy signatures at dense metres,
+    // e.g. ?inst=150:100), ?inst=global (legacy whole-map groups),
+    // ?inst=1 (= tile). Runs by default (INSTANCING_DEFAULT_OPTS) unless
+    // ?inst=off disables it.
     {
       const mode = new URLSearchParams(location.search).get('inst');
       let instOpts = null;
       if (mode === 'global') instOpts = {};
       else if (mode === 'tile' || mode === '1') instOpts = { cellTiles: true };
-      else if (mode !== null && mode !== 'off' && Number(mode) > 0) instOpts = { cellSize: Number(mode) };
+      else if (mode !== null && mode !== 'off') {
+        const parts = mode.split(':');
+        if (parts.length === 2 && Number(parts[0]) > 0 && Number(parts[1]) > 0) {
+          instOpts = { cellSize: Number(parts[0]), denseCellSize: Number(parts[1]) };
+        } else if (Number(mode) > 0) instOpts = { cellSize: Number(mode) };
+      }
       else if (mode === null) instOpts = INSTANCING_DEFAULT_OPTS;
       if (instOpts) {
         try {
@@ -5780,6 +5788,19 @@ function startSurvivalMode() {
   lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
   survival.objectives.reset();
+  // Restore banked objective progress by replaying the public update API at
+  // each completed step's centre (OBJECTIVES_DAYGATING_SPEC §2.3; no
+  // objectives.js edit needed). Callbacks muted via objMuted so the replay
+  // fires no toasts/objective-line churn; lastObjective presets to the
+  // restored index so the first live update does not re-toast the hint.
+  {
+    const want = Math.max(0, Math.min(SURVIVAL_STEPS.length, loadSurvivalStore().objIndex || 0));
+    survival.objMuted = true;
+    for (let k = 0; k < want; k++)
+      survival.objectives.update(0, { x: SURVIVAL_STEPS[k].x, y: SURVIVAL_STEPS[k].y });
+    survival.objMuted = false;
+    survival.lastObjective = survival.objectives.stepIndex();
+  }
   survival.night.setProgress(0);
   survival.night.update(0, player.x, player.y);
   // Adopt the persisted day; a probe can set it before the run.
@@ -5800,6 +5821,10 @@ function startSurvivalMode() {
   }
   hideRaidBanner();
   syncVehButtons(); // E3b: dim vehicles locked at today's day (finalized above)
+  // Re-check the active vehicle now that day + restored objectives are final
+  // (startRun's setVeh read the pre-restore in-memory index; the save-on-change
+  // invariant makes them agree except after probe/store edits).
+  if (survivalVehBlock(player.vehType || 'skate')) setVeh('skate');
   // E3a §§1.1-1.2: the store is authoritative for last night's report. A
   // report FOR today (raid already resolved today — e.g. on a death at
   // p>=0.75, then same-day re-enter) counts as resolved for the rest of
@@ -6729,6 +6754,20 @@ function dayClockText(p) {
   return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 
+// Survival objective chain (single source: passed to createObjectives and
+// replayed at startSurvivalMode to restore banked progress, spec §2.3).
+const SURVIVAL_STEPS = [
+  { id: 'sign', text: 'Pass the Rogersville town sign',
+    hint: 'The board is still standing on the south shoulder.',
+    x: 1536, y: -2430, radius: 16 },
+  { id: 'strip', text: 'Reach the US-72 strip',
+    hint: 'Follow US-72 east. Search what you pass.',
+    x: 2255, y: -2655, radius: 45 },
+  { id: 'hall', text: 'Find a place to hole up: Town Hall',
+    hint: 'North of the strip, on Wheeler Street.',
+    x: 2318, y: -2568, radius: 24 },
+];
+
 // Build the survival layer once the town is in: the entrance set piece at the
 // west town limit, the loot nodes on the ride in, the HUD and the day light.
 function initSurvival() {
@@ -6748,30 +6787,24 @@ function initSurvival() {
   });
   loot.group.visible = false;
   const objectives = createObjectives({
-    steps: [
-      { id: 'sign', text: 'Pass the Rogersville town sign',
-        hint: 'The board is still standing on the south shoulder.',
-        x: 1536, y: -2430, radius: 16 },
-      { id: 'strip', text: 'Reach the US-72 strip',
-        hint: 'Follow US-72 east. Search what you pass.',
-        x: 2255, y: -2655, radius: 45 },
-      { id: 'hall', text: 'Find a place to hole up: Town Hall',
-        hint: 'North of the strip, on Wheeler Street.',
-        x: 2318, y: -2568, radius: 24 },
-    ],
+    steps: SURVIVAL_STEPS,
     onUpdate: ({ step, index }) => {
-      if (!survival) return;
+      if (!survival || survival.objMuted) return; // muted during replay-restore
+      const advanced = index !== survival.lastObjective;
+      if (advanced) {
+        survival.lastObjective = index;
+        saveSurvivalStore({ objIndex: index }); // bank progress (incl. completion)
+        syncVehButtons(); // chain completion may early-unlock the bike
+      }
       if (!step) { survival.hud.setObjective('Survive the swarm — build and hold'); return; }
       survival.hud.setObjective(step.text);
-      if (index !== survival.lastObjective) {
-        survival.lastObjective = index;
-        if (step.hint) survival.hud.toast(step.hint, 3.6);
-      }
+      if (advanced && step.hint) survival.hud.toast(step.hint, 3.6);
     },
     onComplete: () => {
-      if (!survival) return;
+      if (!survival || survival.objMuted) return;
       survival.hud.setObjective('Survive the swarm — build and hold');
       survival.hud.toast('Town Hall reached. Now survive the swarm.', 5);
+      syncVehButtons();
     },
   });
   const swarm = createSwarm();
