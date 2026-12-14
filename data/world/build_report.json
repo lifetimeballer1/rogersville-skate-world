@@ -12,7 +12,8 @@
     "town_limits": 1,
     "roads": 510,
     "buildings": 1594,
-    "water": 43
+    "water": 43,
+    "dressing": 982
   },
   "overrides_applied": 0,
   "osm_elements": {
