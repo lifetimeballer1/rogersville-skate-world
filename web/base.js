@@ -230,7 +230,7 @@ export function createBaseSystem(opts) {
   const okMsg = (extra) => ({ ok: true, reason: BASE_REASONS.OK, message: REASON_TEXT.ok, ...(extra || {}) });
 
   let sites = [];
-  let site = null; // active site record (first in file unless load() picks another)
+  let site = null; // active site record (first in file; selectSite(id) switches)
   let pieceTypes = new Map(); // type -> json record
   let loaded = false;
   let active = false;
@@ -630,6 +630,23 @@ export function createBaseSystem(opts) {
     // data / listings
     isLoaded: () => loaded,
     getSite: () => (site ? { ...site, polygon_m: site.polygon_m.map((p) => [...p]) } : null),
+    // Phase C extension (SURVIVAL_SHELL_DESIGN §2): site listing + switching.
+    // Additive only — save shape and BASE_VERSION unchanged. selectSite
+    // clears the in-memory layout WITHOUT saving: the shell archives the old
+    // site's serialize() first and load()s the new site's archive right
+    // after, so an empty save can never clobber the active-site key.
+    listSites: () => sites.map((s) => ({ ...s, polygon_m: s.polygon_m.map((p) => [...p]) })),
+    selectSite(id) {
+      const rec = sites.find((s) => s.id === id);
+      if (!rec) return fail(BASE_REASONS.BAD_DATA, { siteId: id });
+      site = rec;
+      pieces = [];
+      selectedIndex = -1;
+      clearGhost();
+      lastGhostSig = '';
+      rebuildMeshes();
+      return okMsg({ siteId: id });
+    },
     listTypes: () => [...pieceTypes.values()].map((r) => ({ ...r, cost: { ...(r.cost || {}) } })),
     listPieces: () => pieces.map((p, i) => ({ ...p, cell: [...p.cell], index: i })),
     getPieceCount: () => pieces.length,

@@ -3904,7 +3904,13 @@ const endPointer = e => {
       const gp = aimGroundPoint(e.clientX, e.clientY);
       if (gp && base) {
         if (base.getGhostType()) basePlaceAt(gp.x, gp.y);
-        else { base.selectAt(gp.x, gp.y); refreshPalette(); }
+        else {
+          const was = base.getSelected();
+          const sel = base.selectAt(gp.x, gp.y);
+          if (sel && sel.type === 'gate' && was && was.index === sel.index) toggleGateAt(gp.x, gp.y);
+          else if (sel && sel.type === 'gate') toast('Gate: tap again to ' + (isGateOpen(sel) ? 'close' : 'open'), 1.7);
+          refreshPalette();
+        }
       }
     }
     buildTap = null;
@@ -4050,6 +4056,7 @@ function basePlaceAt(x, y) {
   const fails0 = baseStorageFailures;
   let r;
   try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); return { ok: false }; }
+  if (r && r.ok) rebuildBaseColliders();
   if (r && r.ok && type) {
     if (baseStorageFailures > fails0) {
       toast('Placement not saved — not charged', 2.5);
@@ -4063,6 +4070,7 @@ function basePlaceAt(x, y) {
   return r;
 }
 function baseRefundRemoved(r, saveFailed) {
+  if (r && r.ok) rebuildBaseColliders();
   if (r && r.ok && r.removed) {
     if (saveFailed) {
       toast('Removal not saved — no refund', 2.5);
@@ -4083,6 +4091,183 @@ function baseRemoveAt(x, y) {
   return baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
 }
 
+// ------------------------------------------------- Phase C: colliders, gates,
+// site claiming (docs/SURVIVAL_SHELL_DESIGN.md §§2,4; decisions D1-D3). The
+// module stores pieces as {type,cell,rot,hp} — no gate flag, no site-switch
+// API — so both live shell-side:
+// - gate open/closed in rsw.base.gates.v1, keyed `${type}|${cell}|${rot}`
+//   per site: stable across reloads and across piece-index shifts when an
+//   earlier piece is removed (index-keyed state would silently retarget).
+// - per-site layout archives in rsw.base.sites.v1 ({siteId: serialize()}),
+//   written before any switch; the switch itself uses the module's additive
+//   selectSite() extension (base.js, Phase C) + load() of the archive.
+// Colliders are the tail of town.buildings/buildingBB that pushOut (:3628)
+// and the camera clamp iterate: rebuilt from base.footprint() rects ONLY
+// when the layout or a gate changes, stripped by array identity first so a
+// wholesale town.buildings replacement (mergeBlenderCollision :2179) can
+// never duplicate or strand them. Built-in entries are never mutated.
+const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'garden_plot']); // D3
+const BASE_SITES_KEY = 'rsw.base.sites.v1';
+const BASE_GATES_KEY = 'rsw.base.gates.v1';
+let baseTailPolys = [];
+let gateOpenBySite = {};
+let baseSitesList = []; // shell-side copy of data/game/base_sites.json sites[]
+function gateKeyOf(p) { return p.type + '|' + p.cell[0] + ',' + p.cell[1] + '|' + (p.rot ? 1 : 0); }
+function saveGateState() {
+  try { localStorage.setItem(BASE_GATES_KEY, JSON.stringify(gateOpenBySite)); } catch (e) { /* in-memory only */ }
+}
+function loadGateState() {
+  try {
+    const raw = localStorage.getItem(BASE_GATES_KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    if (p && typeof p === 'object') gateOpenBySite = p;
+  } catch (e) { gateOpenBySite = {}; }
+}
+function isGateOpen(piece) {
+  const site = base && base.getSite();
+  if (!site || !piece) return false;
+  const m = gateOpenBySite[site.id];
+  return !!(m && m[gateKeyOf(piece)]);
+}
+function loadSiteArchives() {
+  try {
+    const raw = localStorage.getItem(BASE_SITES_KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    return (p && typeof p === 'object') ? p : {};
+  } catch (e) { return {}; }
+}
+function saveSiteArchives(arch) {
+  try { localStorage.setItem(BASE_SITES_KEY, JSON.stringify(arch)); } catch (e) { /* in-memory layout stays */ }
+}
+function archiveActiveSite() {
+  if (!base || !baseReady) return null;
+  const site = base.getSite();
+  if (!site) return null;
+  const arch = loadSiteArchives();
+  arch[site.id] = base.serialize();
+  saveSiteArchives(arch);
+  return site.id;
+}
+// Rebuild only the base tail of town.buildings/buildingBB from the module's
+// footprint rects. Walk-through types (D3) get no rect; a closed gate gets
+// one, an open gate passes. Also prunes gate state for pieces now gone.
+function rebuildBaseColliders() {
+  if (!base || !base.isLoaded()) return;
+  if (baseTailPolys.length && town.buildings.length) {
+    const oldTail = new Set(baseTailPolys);
+    const keptPts = [], keptBB = [];
+    town.buildings.forEach((pts, i) => {
+      if (!oldTail.has(pts)) { keptPts.push(pts); keptBB.push(town.buildingBB[i]); }
+    });
+    town.buildings = keptPts;
+    town.buildingBB = keptBB;
+  }
+  baseTailPolys = [];
+  const site = base.getSite();
+  const gates = (site && gateOpenBySite[site.id]) || {};
+  const liveGateKeys = new Set();
+  for (const p of base.listPieces()) {
+    if (p.type === 'gate') liveGateKeys.add(gateKeyOf(p));
+    if (BASE_WALKTHROUGH.has(p.type)) continue;
+    if (p.type === 'gate' && gates[gateKeyOf(p)]) continue; // open gate passes
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    const pts = fp.corners.map(c => [c[0], c[1]]);
+    town.buildings.push(pts);
+    town.buildingBB.push([fp.cx - fp.hw, fp.cx + fp.hw, fp.cy - fp.hd, fp.cy + fp.hd]);
+    baseTailPolys.push(pts);
+  }
+  if (site && gateOpenBySite[site.id]) {
+    let pruned = false;
+    for (const k of Object.keys(gateOpenBySite[site.id])) {
+      if (!liveGateKeys.has(k)) { delete gateOpenBySite[site.id][k]; pruned = true; }
+    }
+    if (pruned) saveGateState();
+  }
+  window.__rsw.baseColliders = baseTailPolys.length;
+}
+function setGateOpen(piece, open) {
+  const site = base && base.getSite();
+  if (!site || !piece || piece.type !== 'gate') return false;
+  if (!gateOpenBySite[site.id]) gateOpenBySite[site.id] = {};
+  if (open) gateOpenBySite[site.id][gateKeyOf(piece)] = true;
+  else delete gateOpenBySite[site.id][gateKeyOf(piece)];
+  saveGateState();
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Gate ' + (open ? 'open' : 'closed'), 1.7);
+  return true;
+}
+function toggleSelectedGate() {
+  const sel = base && base.getSelected();
+  if (!sel || sel.type !== 'gate') { toast('Select a gate first', 1.7); return false; }
+  return setGateOpen(sel, !isGateOpen(sel));
+}
+function toggleGateAt(x, y) {
+  if (!base) return false;
+  const sel = base.selectAt(x, y);
+  if (!sel || sel.type !== 'gate') { toast('No gate there', 1.7); return false; }
+  return setGateOpen(sel, !isGateOpen(sel));
+}
+function baseRotateSelected() {
+  const r = base.rotateSelected();
+  if (r && r.ok) rebuildBaseColliders();
+  return r;
+}
+// Claim/switch flow (§2): archive the active layout first (so a switch can
+// never lose it), then — for another site — require the player to be
+// standing inside its polygon (the walk-to claim), selectSite() in the
+// module, and load() that site's archived payload (empty if never built).
+function allBaseSites() {
+  return (base && base.listSites) ? base.listSites() : baseSitesList;
+}
+function switchSite(id) {
+  if (!base || !baseReady) { toast('Base data still loading…', 1.7); return false; }
+  const cur = base.getSite();
+  if (!cur) { toast('No active base site', 1.7); return false; }
+  archiveActiveSite();
+  if (id === cur.id) {
+    const arch = loadSiteArchives();
+    const r = arch[id] ? base.load(arch[id]) : { ok: true };
+    if (r && r.ok !== false) base.save(); // module key = active site layout (§2)
+    rebuildBaseColliders();
+    refreshPalette();
+    if (r && r.ok === false) { toast('Site layout failed to restore', 2); return false; }
+    toast('Site: ' + cur.name + ' (layout restored)', 2);
+    return true;
+  }
+  const rec = allBaseSites().find(s => s.id === id);
+  if (!rec) { toast('Unknown site: ' + id, 2); return false; }
+  if (rec.polygon_m && !pointInPoly(player.x, player.y, rec.polygon_m)) {
+    toast('Walk to ' + rec.name + ' to claim it', 2);
+    return false;
+  }
+  const sel = base.selectSite ? base.selectSite(id) : { ok: false };
+  if (!sel || sel.ok === false) { toast('Site switching unavailable in base module', 2.5); return false; }
+  const arch = loadSiteArchives();
+  const saved = arch[id];
+  const payload = saved && saved.siteId === id ? saved : { ...base.serialize(), pieces: [] };
+  const r = base.load(payload);
+  if (r && r.ok !== false) base.save(); // module key = active site layout (§2)
+  rebuildBaseColliders();
+  refreshPalette();
+  if (r && r.ok === false) { toast('Site layout failed to restore', 2); return false; }
+  toast('Site: ' + rec.name + (saved ? ' (layout restored)' : ' (claimed)'), 2);
+  return true;
+}
+function cycleSite() {
+  const sitesNow = allBaseSites();
+  if (!sitesNow.length) { toast('No base sites surveyed yet', 1.7); return; }
+  const cur = base && base.getSite();
+  const idx = cur ? sitesNow.findIndex(s => s.id === cur.id) : -1;
+  const next = sitesNow[(idx + 1) % sitesNow.length];
+  if (next && cur && next.id === cur.id) {
+    toast('Only one surveyed site so far — ' + cur.name, 2);
+    return;
+  }
+  if (next) switchSite(next.id);
+}
+
 const buildStyle = document.createElement('style');
 buildStyle.textContent =
   'body.build-mode #pad { display: none !important; }' +
@@ -4100,11 +4285,22 @@ paletteEl.style.cssText = 'position:fixed;left:calc(10px + env(safe-area-inset-l
 document.body.appendChild(paletteEl);
 const invLine = document.createElement('div');
 invLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+const siteLine = document.createElement('div');
+siteLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+const siteSwitchBtn = document.createElement('button');
+siteSwitchBtn.type = 'button';
+siteSwitchBtn.textContent = 'Switch site';
+siteSwitchBtn.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;border-radius:8px;' +
+  'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+siteSwitchBtn.addEventListener('click', () => cycleSite());
 const palBtns = new Map();
+let gateBtnEl = null;
 let palBuilt = false;
 function buildPalette() {
   if (palBuilt || !base) return;
   palBuilt = true;
+  paletteEl.appendChild(siteLine);
+  paletteEl.appendChild(siteSwitchBtn);
   paletteEl.appendChild(invLine);
   const grid = document.createElement('div');
   grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;';
@@ -4139,12 +4335,20 @@ function buildPalette() {
   };
   mkBtn('Rotate', () => base.rotateGhost());
   mkBtn('Remove', () => baseRemoveSelected());
+  gateBtnEl = mkBtn('Gate', () => toggleSelectedGate());
   paletteEl.appendChild(row);
 }
 function refreshPalette() {
   if (!paletteEl) return;
   invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
   if (!base) return;
+  const siteNow = base.getSite();
+  siteLine.textContent = siteNow ? ('Site: ' + siteNow.name + (siteNow.conf === 'estimated' ? ' · dev placeholder' : '')) : 'Site: …';
+  if (gateBtnEl) {
+    const selGate = base.getSelected();
+    gateBtnEl.textContent = selGate && selGate.type === 'gate'
+      ? ('Gate: ' + (isGateOpen(selGate) ? 'Open' : 'Closed')) : 'Gate';
+  }
   const armed = base.getGhostType();
   for (const [type, bt] of palBtns) {
     bt.setAttribute('aria-disabled', String(!canAfford(baseCostOf(type))));
@@ -4183,6 +4387,8 @@ function exitBuildMode() {
   document.body.classList.remove('build-mode');
   zeroInput();
   if (base) base.exit();
+  archiveActiveSite();
+  rebuildBaseColliders();
   paletteEl.style.display = 'none';
 }
 function toggleBuildMode() { if (buildMode) exitBuildMode(); else enterBuildMode(); }
@@ -4224,6 +4430,11 @@ function aimGroundPoint(cx, cy) {
 
 function initBase() {
   loadInventory();
+  loadGateState();
+  fetch(new URL('../data/game/base_sites.json', import.meta.url).href)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { if (d && Array.isArray(d.sites)) baseSitesList = d.sites; })
+    .catch(() => { /* site line falls back to base.getSite() */ });
   window.__rsw.inventory = inventory;
   base = createBaseSystem({
     THREE, scene,
@@ -4240,10 +4451,35 @@ function initBase() {
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
   window.__rsw.baseRemoveSelected = baseRemoveSelected;
+  window.__rsw.baseRotateSelected = baseRotateSelected;
   window.__rsw.grantResources = grantResources;
+  window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
+  window.__rsw.toggleGateAt = toggleGateAt;
+  window.__rsw.toggleSelectedGate = toggleSelectedGate;
+  window.__rsw.switchSite = switchSite;
+  window.__rsw.listSites = () => allBaseSites();
+  window.__rsw.siteArchives = () => loadSiteArchives();
+  window.__rsw.gateState = () => JSON.parse(JSON.stringify(gateOpenBySite));
+  window.__rsw.baseReset = () => { const r = base.reset(); rebuildBaseColliders(); return r; };
   base.ready.then(ok => {
     baseReady = !!ok;
-    if (ok) { base.load(); buildPalette(); refreshPalette(); }
+    if (ok) {
+      // The module boots on sites[0]; if the last active layout was for
+      // another site, re-select it before load() or it would be rejected.
+      let bootSiteId = null;
+      try {
+        const p = JSON.parse(localStorage.getItem('rsw.base.v1') || 'null');
+        bootSiteId = p && p.siteId;
+      } catch (e) { bootSiteId = null; }
+      const bootSite = base.getSite();
+      if (bootSiteId && bootSite && bootSiteId !== bootSite.id && base.selectSite) {
+        base.selectSite(bootSiteId);
+      }
+      base.load();
+      rebuildBaseColliders();
+      buildPalette();
+      refreshPalette();
+    }
   });
 }
 
