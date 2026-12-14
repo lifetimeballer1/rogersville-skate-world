@@ -2511,8 +2511,12 @@ function compareSpot() {
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
 }
 
-// Downtown: the point on a wide road with the most buildings around it. That is the
-// storefront block, not the highway's outskirts, so it seeds the spawn and the shop fronts.
+// Downtown: the wide-road point with the most buildings FRONTING it — footprint
+// edge within 18 m of the centreline (half the 11 m primary carriageway + pavement
+// + a zero-setback facade; houses set back in their lots fall outside it). The old
+// 55 m radius counted every house in dense residential streets and seeded the
+// spawn ~490 m south of Town Hall; at frontage distance the Wheeler Street
+// storefront block by Town Hall wins. Seeds the spawn and the shop fronts.
 function findDowntown(index, data) {
   let best = null;
   let bestCount = 0;
@@ -2522,7 +2526,8 @@ function findDowntown(index, data) {
     for (let i = 1; i < r.pts.length - 1; i++) {
       const p = r.pts[i];
       let count = 0;
-      index.forNear(p[0], p[1], 55, bb => { if (bboxDist(bb, p[0], p[1]) < 55) count++; });
+      // Candidate radius 80 m (building-centre cells), frontage filter 18 m.
+      index.forNear(p[0], p[1], 80, bb => { if (bboxDist(bb, p[0], p[1]) < 18) count++; });
       if (count > bestCount) {
         bestCount = count;
         best = { road: r, i };
@@ -3018,7 +3023,7 @@ function dataBounds(data) {
   return { minx, maxx, miny, maxy };
 }
 
-function buildWorld(data) {
+function buildWorld(data, rects) {
   grindSpots.length = 0;
   const b = dataBounds(data);
   town.bounds = b;
@@ -3076,8 +3081,31 @@ function buildWorld(data) {
   });
 
   // Placement indexes: building footprints (guards) and road samples (frontages).
+  // The grid holds the MERGED footprint set mergeBlenderCollision will install
+  // (kept OSM + blender rects; filter mirrors that function): findDowntown
+  // judges the storefront block by the footprints that actually line Wheeler
+  // Street — on OSM footprints alone the Town Hall block has only 2 buildings
+  // within 18 m and a residential street 490 m south wins the spawn.
   const bGrid = new Grid(28);
-  for (const bb of town.buildingBB) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  let gridBBs = town.buildingBB;
+  if (rects) {
+    const bbOf = pts => {
+      let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+      for (const [x, y] of pts) {
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+      }
+      return [minx, maxx, miny, maxy];
+    };
+    const rectBBs = rects.map(bbOf);
+    const inTerrain = bb => bb[1] > -712 && bb[0] < 6100 && bb[3] > -3512 && bb[2] < 4500;
+    gridBBs = town.buildingBB.filter(bb => !inTerrain(bb) || rectBBs.some(b =>
+      b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 && b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3));
+    gridBBs = gridBBs.concat(rectBBs);
+  }
+  for (const bb of gridBBs) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
   const rGrid = new Grid(28);
   for (const r of data.roads) {
     const width = roadWidth(r);
@@ -4744,13 +4772,16 @@ fetch('web/ground.json')
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(data => {
+  // Wait briefly for the blender rects so buildWorld can seed the downtown
+  // anchor from the merged footprint set (see buildWorld); null = OSM only.
+  .then(data => Promise.all([data, Promise.race([blenderRectsP,
+    new Promise(res => setTimeout(() => res(null), 4000))])]))
+  .then(([data, rectsData]) => {
+    const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
-    buildWorld(data);
+    buildWorld(data, rects);
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh);
-    blenderRectsP.then(data => {
-      if (data && data.rects) mergeBlenderCollision(data.rects);
-    });
+    if (rects) mergeBlenderCollision(rects);
     placePlayer();
     setVeh('skate');
     state.best = loadBest();
