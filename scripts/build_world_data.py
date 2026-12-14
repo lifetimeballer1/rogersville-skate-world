@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -40,9 +41,10 @@ HIGHWAY_SKIP = {"proposed", "construction", "abandoned", "razed", "corridor", "b
 
 # --- source parsing --------------------------------------------------------
 
-def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], list[dict]]:
-    """(nodes by id, ways, relations) from an OSM XML snapshot."""
+def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], list[dict], dict[int, str]]:
+    """(nodes by id, ways, relations, node names by id) from an OSM XML snapshot."""
     nodes: dict[int, tuple[float, float]] = {}
+    node_names: dict[int, str] = {}
     ways: list[dict] = []
     relations: list[dict] = []
     for _, elem in ET.iterparse(path, events=("end",)):
@@ -53,6 +55,9 @@ def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], l
                 nodes[nid] = (float(elem.get("lat")), float(elem.get("lon")))
             except (TypeError, ValueError):
                 pass
+            for t in elem.findall("tag"):
+                if t.get("k") == "name" and t.get("v"):
+                    node_names[nid] = t.get("v")
             elem.clear()
         elif tag == "way":
             ways.append({
@@ -69,9 +74,9 @@ def parse_osm(path: Path) -> tuple[dict[int, tuple[float, float]], list[dict], l
                             for m in elem.findall("member")],
             })
             elem.clear()
-    # Named business positions from nodes are resolved by the authored list in
-    # data/world/businesses.json (lat/lon there), so nodes need no side channel.
-    return nodes, ways, relations
+    # Node names ride along so enrich_businesses can resolve authored
+    # businesses that exist in OSM only as tagged nodes (no footprint way).
+    return nodes, ways, relations, node_names
 
 
 def way_latlon(way: dict, nodes: dict[int, tuple[float, float]]) -> list[tuple[float, float]]:
@@ -223,17 +228,27 @@ def build_limits(census_path: Path) -> dict:
     }
 
 
-def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[dict]]) -> list[str]:
-    """Validate the authored business list; report unresolved identities."""
+def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[dict]],
+                      element_ids: set[tuple[str, int]] | None = None,
+                      all_names: set[str] | None = None) -> list[str]:
+    """Validate the authored business list; report unresolved identities.
+
+    A record resolves by position (lat/lon), by numeric OSM id present in
+    the snapshot, or by name_match naming any OSM element (way, relation or
+    tagged node)."""
     issues: list[str] = []
     doc = wd.load_json(businesses_path)
     known_signs = {p.name for p in (ROOT / "assets" / "textures" / "signs").glob("*.png")}
+    names = all_names if all_names is not None else set(ways_by_tag_name)
     for record in doc.get("records", []):
         rid = record.get("id", "?")
         has_position = (isinstance(record.get("lat"), (int, float))
                         and isinstance(record.get("lon"), (int, float)))
-        if not has_position and not record.get("name_match"):
-            issues.append(f"{rid}: no position and no name to resolve it by")
+        id_match = re.fullmatch(r"osm/(node|way|relation)/(\d+)", rid or "")
+        resolves_by_id = bool(id_match and element_ids
+                              and (id_match.group(1), int(id_match.group(2))) in element_ids)
+        if not has_position and not resolves_by_id and not record.get("name_match"):
+            issues.append(f"{rid}: no position, name, or OSM id to resolve it by")
         if record.get("sign_png") and record["sign_png"] not in known_signs:
             issues.append(f"{rid}: sign_png {record['sign_png']} is not in assets/textures/signs")
         if (record.get("conf") != "unknown" and record.get("kind") not in
@@ -241,9 +256,9 @@ def enrich_businesses(businesses_path: Path, ways_by_tag_name: dict[str, list[di
                  "state_park")):
             if record.get("game_name") == record.get("name_real") and not record.get("name_policy"):
                 issues.append(f"{rid}: a business needs an original game_name, not the real name")
-        if (not has_position and record.get("name_match")
-                and record["name_match"].lower() not in ways_by_tag_name):
-            issues.append(f"{rid}: no OSM way is named {record['name_match']!r}")
+        if (not has_position and not resolves_by_id and record.get("name_match")
+                and record["name_match"].lower() not in names):
+            issues.append(f"{rid}: no OSM element is named {record['name_match']!r}")
     return issues
 
 
@@ -257,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    nodes, ways, relations = parse_osm(Path(args.osm))
+    nodes, ways, relations, node_names = parse_osm(Path(args.osm))
     osm_roads = []
     ways_by_tag_name: dict[str, list[dict]] = {}
     for way in ways:
@@ -310,8 +325,14 @@ def main(argv: list[str] | None = None) -> int:
         (out / f"{name}.json").write_text(
             json.dumps(doc, separators=(",", ":")), encoding="utf-8")
 
+    element_ids = ({("node", i) for i in nodes}
+                   | {("way", w["id"]) for w in ways}
+                   | {("relation", r["id"]) for r in relations})
+    all_names = (set(ways_by_tag_name)
+                 | {r["tags"]["name"].lower() for r in relations if r["tags"].get("name")}
+                 | {n.lower() for n in node_names.values()})
     business_issues = enrich_businesses(ROOT / "data" / "world" / "businesses.json",
-                                        ways_by_tag_name)
+                                        ways_by_tag_name, element_ids, all_names)
     report = {
         "built": BUILT,
         "generator": GENERATOR,

@@ -20,25 +20,7 @@
     "ways": 4910,
     "relations": 41
   },
-  "business_issues": [
-    "osm/node/13974914201: sign_png bank_sign.png is not in assets/textures/signs",
-    "osm/node/13974894601: sign_png discount_store.png is not in assets/textures/signs",
-    "osm/node/13974894501: sign_png auto_parts.png is not in assets/textures/signs",
-    "osm/way/642669445: sign_png fuel_fascia.png is not in assets/textures/signs",
-    "osm/way/646455950: sign_png fuel_fascia.png is not in assets/textures/signs",
-    "osm/way/shell: sign_png fuel_fascia.png is not in assets/textures/signs",
-    "osm/way/shell_store: sign_png fuel_store.png is not in assets/textures/signs",
-    "osm/way/mcdonalds: sign_png grill_pylon.png is not in assets/textures/signs",
-    "osm/way/454894026: no position and no name to resolve it by",
-    "osm/way/863998614: no position and no name to resolve it by",
-    "osm/node/billiards: no OSM way is named 'The Breakroom Billiards'",
-    "osm/way/recreation_park: no OSM way is named 'Rogersville Recreation Park'",
-    "osm/relation/21794009: no OSM way is named 'Rogersville Recreation Park'",
-    "osm/rel/joe_wheeler: no OSM way is named 'Joe Wheeler State Park'",
-    "osm/way/642670833: no position and no name to resolve it by",
-    "osm/way/o_reilly: sign_png auto_parts.png is not in assets/textures/signs",
-    "osm/way/o_reilly: no OSM way is named \"O'Reilly's Auto Parts\""
-  ],
+  "business_issues": [],
   "unfilled": [
     "driveways.json",
     "trees.json",
