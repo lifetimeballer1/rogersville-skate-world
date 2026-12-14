@@ -578,3 +578,40 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Tri growth est: Tier1 +13.2k, tl +1.0k, Tier2 +6.3k (boarded only;
     tints are material remaps, 0 tris).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 18 REBUILD3 FIXLIST builder batches F1-F5 reconciled
+  vs slice-16 (fixlist written vs rebuild-#2 GLB; F0/F6 extractor lane
+  skipped). Proves: temp/opencode/models/s18_{east,north,lee}_{before,
+  after}.png + s18_f4_{646104110,647456491,647450262}.png (prove18.py,
+  pre-16 vs current gates through the real builders; rides rebuild #4).
+  Sim method (sim_fixlist2.py, audit universes: buildings.json 1,594 /
+  roads.json corridor 271; audit metric = centroid within 2 m of hull,
+  approximated by oriented footprint box; roads = audit samples vs
+  TERRAIN/FOCUS-clipped stage-1 centrelines): buildings inside-extent
+  1,252/1,451 (86.3%) -> 1,443/1,451 (99.4%), misses 199 -> 8 (4 pano
+  kept + 4 design-offset pulled/nave, geometry present; slice-16's
+  94.6% used centre-to-centre distance, not hull distance); corridor
+  roads 204/271 -> 245/271 (90.4%, matches slice-16), residual 26 all
+  samples outside TERRAIN_RECT.
+  - F1 east tail / F2 north: ALREADY FIXED by slice-16 — Tier2 admission
+    is TERRAIN_RECT-only (:3388; _is_tail_b :3385 now feeds only the
+    tail counter). No distinct remaining gate. East C1 window prove:
+    0 -> 10 placements (+11,123 tris) + 7 road pieces (+4,050 tris);
+    north (3168,2131): 1 -> 4 (+3,494 tris net) + 1 road piece (+2,960).
+  - F5 corridor roads: ALREADY FIXED by slice-16 stage-1 clips (:1633
+    water, :1645 roads, :1706/1710 extend-ends -> TERRAIN_RECT; slice-16
+    tri est +78k / +57,188 m ribbon). Lee St east piece 7785030 covered
+    (prove lee cluster). Co92 near-miss 1540085624 is a bridge-tagged
+    2-pt way: deck lands in Bridges_Network (:1957-62) — geometry
+    exists, audit Roads-name filter misses it; rename declined
+    (exact-name consumers in bake/script tools outside patch scope).
+  - F3 pano holes: intentionally skipped (R23 keep-out deliberate;
+    4 records sim-side: 642669184/185, 646455951, 727843895).
+  - F4 singles: verified no-ops by render — masses exist inside the
+    footprints; audit misses from the 14.5x10 rescale (:3059) vs
+    irregular-polygon centroids (833 nave by design AF-034).
+  - Only code change: stale LeeMid docstring corrected (east tails DO
+    get stage-1 ribbons since slice-16). Tri delta +0.
+  - Observed, NOT in fixlist scope, untouched: Tier2 trees/canopy
+    FOCUS gates (:3505/:3594), dressing driveways (:986), separate
+    collision-GLB stage FOCUS gate (:18597; web uses extractor rects).
+  - Validate: py_compile OK; pytest 52 passed.

@@ -17622,7 +17622,8 @@ def build_stage_leemid_roads(project_root: Path) -> dict[str, int]:
     asphalt_plain — only Turner Lindsey gets the double-yellow tile, so the
     worn centreline genuinely missing), Bank eastward tier1 sidewalk
     (downtown core). East tails 7785030/7778795 sit outside FOCUS_RECT
-    (x>3900) and get no stage-1 ribbon — unchanged.
+    (x>3900); slice-16 widened the stage-1 clip to TERRAIN_RECT, so they
+    get stage-1 base ribbons (this stage's markings stay FOCUS-scoped).
 
     Markings added here as BVH-following paint boxes (NECorr/SWWest
     _paint_z pattern: bottom = ribbon hit + 0.015, fallback sampler+0.42):
