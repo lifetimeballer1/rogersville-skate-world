@@ -128,6 +128,39 @@ def _draw_trim_roads() -> bytes:
             h = _hash(cx_ * 17 + band_y)
             c.fill_rect(cx_, band_y + (h % 40), cx_ + 10 + (h % 14), band_y + (h % 40) + 1, crack)
 
+    # asphalt_plain detail (tile y=0..64 ONLY; every write below is clipped
+    # to that tile so other tiles/UV rects stay byte-identical): per-pixel
+    # grit ±10%, a few darker elliptical stains, 2 jittered crack polylines.
+    def _px(x: int, y: int) -> int:
+        return (y * c.width + x) * 4
+
+    def _scale_px(x: int, y: int, factor: float) -> None:
+        i = _px(x, y)
+        for ch in range(3):
+            c.buf[i + ch] = max(0, min(255, round(c.buf[i + ch] * factor)))
+
+    for yy in range(64):
+        for xx in range(512):
+            delta = (_hash((yy * 512 + xx) * 2654435761 ^ 0x9E3779B9) % 21) - 10
+            if delta:
+                _scale_px(xx, yy, 1 + delta / 100)
+    for scx, scy, srx, sry in ((90, 20, 64, 13), (210, 44, 82, 16), (330, 16, 56, 11), (440, 38, 72, 14)):
+        for yy in range(max(0, scy - sry), min(64, scy + sry + 1)):
+            for xx in range(max(0, scx - srx), min(512, scx + srx + 1)):
+                d2 = ((xx - scx) / srx) ** 2 + ((yy - scy) / sry) ** 2
+                if d2 < 1:
+                    _scale_px(xx, yy, 0.80 + 0.20 * d2 ** 0.5)
+    for start_x, start_y, seed in ((16, 28, 1), (238, 46, 7)):
+        x, y = start_x, start_y
+        while x < 500:
+            i = _px(x, y)
+            c.buf[i : i + 3] = bytes((54, 56, 60))
+            if _hash(x * 13 + seed) % 4 == 0 and y + 1 < 64:
+                j = _px(x, y + 1)
+                c.buf[j : j + 3] = bytes((54, 56, 60))
+            x += 5 + (_hash(x * 7 + seed) % 5)
+            y = max(2, min(61, y + ((_hash(x * 31 + seed) % 5) - 2)))
+
     # Dashed yellow center line (y=64..128), worn/faded
     for dx in range(16, 512, 64):
         c.fill_rect(dx, 93, dx + 32, 99, yellow)
