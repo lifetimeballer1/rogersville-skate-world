@@ -4008,6 +4008,30 @@ function grantResources(res) {
   saveInventory();
   refreshPalette();
 }
+// D6 (design §3 hazard): the module saves BEFORE emitting ok, so a placement
+// can report ok while its save failed (storage quota/private mode). Track
+// storage-error messages seen during a place/remove call: if the counter
+// moved, the piece did not persist — never charge for it, and never refund
+// a removal that may resurrect on reload.
+let baseStorageFailures = 0;
+// Phase B earning: scavenge haul deltas convert 1:1 into build resources
+// (wood→wood, scrap→metal, meds→cloth). A copy, not a transfer: the haul
+// HUD/inventory is untouched. Owner-tunable rates, shell-side only.
+const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal', meds: 'cloth' };
+let lastHaulSeen = null;
+function syncHaulToInventory() {
+  if (!survival) return;
+  const cur = survival.loot.inventory();
+  if (lastHaulSeen) {
+    const gain = {};
+    for (const [hk, bk] of Object.entries(HAUL_TO_BUILD)) {
+      const d = (cur[hk] || 0) - (lastHaulSeen[hk] || 0);
+      if (d > 0) gain[bk] = (gain[bk] || 0) + d;
+    }
+    if (Object.keys(gain).length) grantResources(gain);
+  }
+  lastHaulSeen = cur;
+}
 function baseCostOf(type) {
   if (!base) return {};
   const rec = base.listTypes().find(r => r.type === type);
@@ -4023,25 +4047,41 @@ function missingCost(cost) {
 function basePlaceAt(x, y) {
   const type = base.getGhostType();
   if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); return { ok: false }; }
+  const fails0 = baseStorageFailures;
   let r;
   try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); return { ok: false }; }
   if (r && r.ok && type) {
-    for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
-    saveInventory();
-    refreshPalette();
+    if (baseStorageFailures > fails0) {
+      toast('Placement not saved — not charged', 2.5);
+      refreshPalette();
+    } else {
+      for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+      saveInventory();
+      refreshPalette();
+    }
   }
   return r;
 }
-function baseRefundRemoved(r) {
+function baseRefundRemoved(r, saveFailed) {
   if (r && r.ok && r.removed) {
-    for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
-    saveInventory();
+    if (saveFailed) {
+      toast('Removal not saved — no refund', 2.5);
+    } else {
+      for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
+      saveInventory();
+    }
     refreshPalette();
   }
   return r;
 }
-function baseRemoveSelected() { const r = base.removeSelected(); return baseRefundRemoved(r); }
-function baseRemoveAt(x, y) { const r = base.removeAt(x, y); return baseRefundRemoved(r); }
+function baseRemoveSelected() {
+  const fails0 = baseStorageFailures;
+  return baseRefundRemoved(base.removeSelected(), baseStorageFailures > fails0);
+}
+function baseRemoveAt(x, y) {
+  const fails0 = baseStorageFailures;
+  return baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
+}
 
 const buildStyle = document.createElement('style');
 buildStyle.textContent =
@@ -4191,12 +4231,16 @@ function initBase() {
     storage: localStorage,
     getPlayerPos: () => ({ x: player.x, y: player.y }),
   });
-  base.onMessage(m => toast(m.message, m.level === 'error' ? 3 : 1.7));
+  base.onMessage(m => {
+    if (m.reason === 'storage') baseStorageFailures++;
+    toast(m.message, m.level === 'error' ? 3 : 1.7);
+  });
   window.__rsw.base = base;
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
   window.__rsw.baseRemoveSelected = baseRemoveSelected;
+  window.__rsw.grantResources = grantResources;
   base.ready.then(ok => {
     baseReady = !!ok;
     if (ok) { base.load(); buildPalette(); refreshPalette(); }
@@ -4743,6 +4787,7 @@ function startSurvivalMode() {
   if (useBtn) useBtn.style.display = '';
   survival.lastObjective = -1;
   survival.loot.reset();
+  lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
   survival.objectives.reset();
   survival.night.setProgress(0);
@@ -5161,6 +5206,7 @@ function update(dt, clockDt) {
 
   if (state.survival && survival) {
     survival.loot.update(dt, player, input.use);
+    syncHaulToInventory();
     survival.objectives.update(dt, player);
     const day01 = Math.max(0, Math.min(1, 1 - state.time / SURVIVAL_SECONDS));
     survival.night.setProgress(Math.round(day01 * 1000) / 1000);
