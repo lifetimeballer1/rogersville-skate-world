@@ -14,15 +14,15 @@ can be overlaid on your frame without scaling.
 | # | Where | Face | What to fill |
 |---|---|---|---|
 | 1 | Turner Lindsey, south end at Turner Lane (34.840175, -87.307357) | north up the road | road width, shoulder, the first houses, the church, the junction |
-| 2 | 1205 Turner Lindsey frontage (34.8422395, -87.3177159) | south at the house | driveway material, porch, garage doors, mailbox, bins, poles |
-| 3 | 1295 at Coleman Drive (34.8426129, -87.3192203) | east down the shared drive | white and grey houses, shared concrete drive, big oak |
-| 4 | S1 west yard (34.842123, -87.318279) | west-south-west | shed, fence, garden plot, tractor, field edge |
+| 2 | 1205 Turner Lindsey frontage (34.8422395, -87.3177159) | south-west at the 1205 house and garage | driveway material, porch, garage doors, mailbox, bins, poles |
+| 3 | 1295 at Coleman Drive (34.8426129, -87.3192203) | south-west at the 1295 houses and shared drive | white and grey houses, shared concrete drive, big oak |
+| 4 | S1 west yard (34.8423553, -87.3181793) | south-south-west at S1 | shed, fence, garden plot, tractor, field edge |
 | 5 | Turner Lindsey mid-south bend (34.843047, -87.322087) | west into the bend | ditch lines, poles and wires, canopy over the road |
 | 6 | Turner Lindsey east cluster (34.841903, -87.316485) | east at the wooded lots | the U-drive, the 323 house, the woods wall |
 | 7 | Turner Lindsey north terminus (34.862651, -87.320048) | south toward town | County 92 junction, the last houses, what changed |
 | 8 | US-72 strip at 16060 AL-2 (34.824811, -87.296730) | east along the strip | north strip fronts, signage, lots, poles, treelines |
-| 9 | US-72 fuel forecourt (34.824069, -87.293790) | south into the forecourt | canopy, pumps, fascia colours, price pylon |
-| 10 | Wheeler St at Town Hall (34.825336, -87.294136) | west along Wheeler | Town Hall entrance, storefront strip, lamps, flags, sidewalks |
+| 9 | US-72 fuel forecourt (34.8240698, -87.2948225) | south into the forecourt | canopy, pumps, fascia colours, price pylon |
+| 10 | Wheeler St at Town Hall (34.8253378, -87.2943891) | west along Wheeler | Town Hall entrance, storefront strip, lamps, flags, sidewalks |
 
 At each station, shoot a **four-way set** (0/90/180/270 relative to the facing
 heading) plus a **close-up** of the nearest building's road face. The four-way
