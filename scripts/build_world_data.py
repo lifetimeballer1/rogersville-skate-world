@@ -9,7 +9,10 @@ source and a confidence on every record. Buildings are the one exception: the
 Blender Tier2 stage places masses for every OSM footprint whose centre lies in
 TERRAIN_RECT (slice-16), well outside the corridor, so buildings.json also
 admits those footprints (marked ``scope: "terrain"``) or most of their
-collision rects read as ghosts against it.
+collision rects read as ghosts against it. Footprints present in the
+Blender-lane snapshot (`data/rogersville_osm.json`) but absent from the raw
+extract are appended the same way (polygon-intersects-TERRAIN admission),
+so snapshot-placed Tier2 masses never read as ghosts for want of a record.
 
 Run from the repo root:
 
@@ -198,6 +201,75 @@ def build_buildings(osm_ways: list[dict], nodes: dict, corridor: wd.TownCorridor
             # dressing stays corridor-scoped, so it filters on this marker.
             record["scope"] = "terrain"
         records.append(record)
+    return records
+
+
+def _poly_intersects_rect(poly, rect) -> bool:
+    """True if a scene-frame ring touches rect (xmin, xmax, ymin, ymax)."""
+    x0, x1, y0, y1 = rect
+    if any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in poly):
+        return True
+
+    def seg_hits(a, b):  # Liang-Barsky clip of segment a-b against rect
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t0, t1 = 0.0, 1.0
+        for p, q in ((-dx, a[0] - x0), (dx, x1 - a[0]), (-dy, a[1] - y0), (dy, y1 - a[1])):
+            if p == 0:
+                if q < 0:
+                    return False
+            else:
+                t = q / p
+                if p < 0:
+                    if t > t1:
+                        return False
+                    t0 = max(t0, t)
+                else:
+                    if t < t0:
+                        return False
+                    t1 = min(t1, t)
+        return True
+
+    n = len(poly)
+    return any(seg_hits(poly[i], poly[(i + 1) % n]) for i in range(n))
+
+
+def build_snapshot_buildings(existing_ids: set[str]) -> list[dict]:
+    """Snapshot footprints the raw extract never carried (east-tail ways
+    absent from the .osm as way elements at all), admitted when their
+    polygon intersects TERRAIN_RECT. Appended after build_buildings
+    records so existing order/bytes are untouched; every record is
+    scope="terrain" so the dressing shield (scope != "terrain" filter
+    in main) keeps dressing.json byte-identical."""
+    snap_path = ROOT / "data/rogersville_osm.json"
+    if not snap_path.exists():
+        return []
+    records: list[dict] = []
+    for rec in json.loads(snap_path.read_text(encoding="utf-8"))["buildings"]:
+        rid = f"osm/way/{rec['id']}"
+        if rid in existing_ids:
+            continue
+        utm_pts = [geo.utm_project(float(lat), float(lon)) for lat, lon in rec["coords"]]
+        if len(utm_pts) < 3:
+            continue
+        scene = [geo.utm_to_scene(x, y) for x, y in utm_pts]
+        if not _poly_intersects_rect(scene, TERRAIN_RECT):
+            continue
+        records.append({
+            "id": rid,
+            "kind": rec.get("kind") or "yes",
+            "name": rec.get("name") or None,
+            "levels": int(rec.get("levels") or 1),
+            "levels_src": "default",
+            "roof": None,
+            "roof_conf": "unknown",
+            "wall": None,
+            "appearance_conf": "unknown",
+            "geom": [[round(x, 2), round(y, 2)] for x, y in utm_pts],
+            "src": ["osm"],
+            "conf": "measured",
+            "unknown": "roof shape and colours need lidar + a photo",
+            "scope": "terrain",
+        })
     return records
 
 
@@ -612,6 +684,11 @@ def main(argv: list[str] | None = None) -> int:
         {"name": r["tags"].get("name") or "", "coords": r["pts"]} for r in osm_roads
     ])
 
+    building_records = build_buildings(ways, nodes, corridor)
+    # Raw-extract gaps (see build_snapshot_buildings): snapshot footprints
+    # appended last so existing building records keep order and bytes.
+    building_records += build_snapshot_buildings({r["id"] for r in building_records})
+
     collections = {
         "town_limits": build_limits(Path(args.census)),
         "roads": {
@@ -625,7 +702,7 @@ def main(argv: list[str] | None = None) -> int:
             "crs": geo.PROJECT_CRS,
             "built": BUILT,
             "generator": GENERATOR,
-            "records": build_buildings(ways, nodes, corridor),
+            "records": building_records,
         },
         "water": {
             "crs": geo.PROJECT_CRS,
