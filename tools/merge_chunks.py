@@ -29,7 +29,10 @@ Exclusions (nodes left untouched, logged with reasons): skinned, animated
 or skin-joint nodes; instanced nodes; morph targets; non-triangle modes;
 sparse / non-buffer-0 / unsupported attributes; transparent materials
 (alphaMode BLEND/MASK — merging would break per-object sort order);
-*Template* archetype nodes; singular world matrices. A node with any
+*Template* archetype nodes; singular world matrices; meshes used by more
+than --reuse-max reachable nodes (hybrid reuse: baking every occurrence of
+a shared mesh would multiply its vertex data per use, so heavily reused
+meshes keep their shared accessors and node transforms). A node with any
 excluded primitive is excluded whole.
 
 Runtime visibility toggles in web/game.js act only on objects built or
@@ -40,7 +43,7 @@ per-node show/hide, so no world-GLB node group needs toggle exclusion.
 
 Usage:
     python tools/merge_chunks.py [--input PATH] [--output PATH]
-        [--cell METRES] [--tile t12]
+        [--cell METRES] [--tile t12] [--reuse-max N]
 """
 import argparse
 import collections
@@ -248,6 +251,9 @@ def main():
                     help="merge cell size in metres over gltf XZ (0 = chunk tiles)")
     ap.add_argument("--tile", default=None,
                     help="only merge nodes whose AABB centre is in this tile, e.g. t12")
+    ap.add_argument("--reuse-max", type=int, default=4,
+                    help="meshes used by more than this many reachable nodes are kept "
+                         "shared (not merge-baked); 0 merges nothing, large = merge all")
     args = ap.parse_args()
 
     gltf, bin_chunk = load_glb(args.input)
@@ -300,6 +306,12 @@ def main():
 
     total_in = reachable_tris(gltf)
     reach = reachable(gltf)
+    # Hybrid reuse: mesh multiplicity across all reachable nodes. Meshes used
+    # by many nodes store their verts once in the source; baking every
+    # occurrence into world-space groups would multiply that data per use,
+    # so heavily reused meshes stay as shared-accessor nodes instead.
+    mesh_uses = collections.Counter(gltf["nodes"][i]["mesh"] for i in reach
+                                    if "mesh" in gltf["nodes"][i])
 
     def exclusion_reason(ni):
         node = gltf["nodes"][ni]
@@ -346,6 +358,8 @@ def main():
     # Survey reachable mesh nodes.
     selected, excluded = [], collections.Counter()
     excluded_tris = 0
+    reuse_meshes, reuse_pos_accs = set(), set()
+    reuse_tris = reuse_verts_occ = 0
     for ni in sorted(reach):
         node = gltf["nodes"][ni]
         if "mesh" not in node:
@@ -365,11 +379,22 @@ def main():
                 excluded_tris += mesh_tris(gltf, node["mesh"])
                 continue
         reason = exclusion_reason(ni)
+        if reason is None and mesh_uses[node["mesh"]] > args.reuse_max:
+            reason = "reused mesh (kept shared)"
         if reason:
             excluded[reason] += 1
             excluded_tris += mesh_tris(gltf, node["mesh"])
+            if reason == "reused mesh (kept shared)":
+                reuse_meshes.add(node["mesh"])
+                reuse_tris += mesh_tris(gltf, node["mesh"])
+                for prim in gltf["meshes"][node["mesh"]].get("primitives", []):
+                    pai = prim.get("attributes", {}).get("POSITION")
+                    if pai is not None:
+                        reuse_pos_accs.add(pai)
+                        reuse_verts_occ += gltf["accessors"][pai]["count"]
         else:
             selected.append(ni)
+    reuse_verts_stored = sum(gltf["accessors"][a]["count"] for a in reuse_pos_accs)
     sel_set = set(selected)
 
     # Bake + group by (cell, material, attribute signature), triangles by centroid.
@@ -745,6 +770,10 @@ def main():
           f"e.g. {gone[:6]}) src prims: {src_prims} -> merged prims: {len(merged_nodes)}")
     print(f"unmerged mesh nodes surviving by name: {len(survived)} (e.g. {survived[:6]})")
     print(f"excluded nodes: {sum(excluded.values())} tris {excluded_tris} reasons: {dict(excluded)}")
+    print(f"hybrid reuse (--reuse-max {args.reuse_max}): {len(reuse_meshes)} meshes kept shared "
+          f"({reuse_verts_stored} distinct stored POSITION verts; {reuse_verts_occ} "
+          f"per-occurrence verts not baked; {reuse_tris} tris; "
+          f"{excluded.get('reused mesh (kept shared)', 0)} nodes)")
     print(f"materials touched by merge: {len({k[1] for k in groups})} "
           f"of {len(gltf.get('materials', []))}; primitive extras dropped: {extras_dropped}")
     print(f"merged verts: {merged_verts} (source {src_verts}; per-cell dedup may drop "

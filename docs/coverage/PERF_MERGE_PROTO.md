@@ -127,3 +127,6 @@ plain chunked GLB (same Reader/world-matrix pattern as chunk_glb):
 3. Re-measure the full pack (size, spawn/downtown/TL688 calls+tris via the
    WEB_PERF probe method) before publishing; consider 500–1000 m cells if
    tris regress.
+
+## Boss decision 2026-12-14 (post hybrid measurement)
+Cliff, no knee: --reuse-max 4 -> 33.2MB packed but prims 28,373 (vs 28,450 unmerged, -0.3%); bake-all -> 1,728 prims at 62.55MB. Ship this rebuild UNMERGED (29.6MB packed; chunk culling + auto-quality governor as before). Merge is post-beta: proper fix is instancing reused template meshes in the loader (shared accessors, ~1 draw call per template per tile) instead of baking occurrences. Tool default --reuse-max 4 kept (size-safe); a large value only if a future build accepts ~62MB packed.
