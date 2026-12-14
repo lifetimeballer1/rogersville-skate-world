@@ -615,3 +615,36 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     FOCUS gates (:3505/:3594), dressing driveways (:986), separate
     collision-GLB stage FOCUS gate (:18597; web uses extractor rects).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 19 VEGETATION FOCUS GATES widened (slice-18 flags;
+  rides rebuild #4). Proves: temp/opencode/models/s19_{east,north}_
+  {before,after}.png (prove19.py, real templates, replicated loop;
+  east=C1 (4211,-3199) 0->3 trees in 120 m, north=densest gained cell
+  (1979,4342) 0->2). Sims: sim19.py/sim19b.py (exact gate replication).
+  Template tris measured: gothic_oak 518, dark_cypress 248 (never
+  survives verge loop — always swapped to oak), dead_tree 1,180.
+  - TREES (:3505 FOCUS+30 -> TERRAIN plain, slice-16 pattern): uncapped
+    810 -> 989 (+179 net; gained 180 = 132 east + 48 north, lost 1
+    off-terrain south placement at (2575,-3533)). Cap 900 -> 1000
+    (:3579/:3581): at 900 the widening displaced 87 existing
+    placements (incl 43 Co92 tail trees); at 1000 pure widening.
+    Tri delta +130,456 (gained 122 oak*518 + 58 dead*1,180 = +131,636;
+    lost 1 dead -1,180). Slice-7 >=8m road-edge guards live in lot
+    stages (:3941 etc) — untouched; tier2 loop guards unchanged.
+  - CANOPY (:3594 FOCUS -> TERRAIN): sim delta 0 — 10/12 woods sit
+    south of the extent (y -6.6k..-9.7k), 1 in-focus slab-skipped
+    (808828446 pano viewshed), 1 placed. Widened for consistency.
+    Hillside loop (:3626) left alone: authored hy -3900/-4800/-5600
+    are outside TERRAIN too — dead under both rects.
+  - DRESSING dedup (:983 _svc_focus -> _svc_stage1, TERRAIN): gate
+    only filters TAGGED records whose service way stage-1 already
+    ribbons (derived records unaffected; 963 derived already place
+    east/north/west). Newly skipped: 3 tagged (886977481/482 north,
+    895116722 at y1932) — stage-1 ribbons cover since slice-16;
+    tri delta -720 est (3 driveway ribbons removed). 1 tagged
+    survivor outside TERRAIN unchanged (936351240).
+  - COLLISION stage (:18598 FOCUS gate): left — separate
+    rogersville_collision.glb, zero references in web/ (shipped
+    collision = extractor rects from visual GLB).
+  - Downtown props/detail stages keep their FOCUS/rect scopes
+    (deliberate density scope, not coverage gates).
+  - Validate: py_compile OK; pytest 52 passed.

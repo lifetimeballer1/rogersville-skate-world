@@ -980,11 +980,11 @@ def _dressing_driveways(osm, project_root):
                                           classify_road_tier(_r.get("name", ""), _r.get("highway", ""), _pts))
         return 6.2
 
-    _svc_focus = {
+    _svc_stage1 = {
         _rid for _rid, (_r, _pts) in _osm_roads.items()
         if (_r.get("highway") or "").lower() == "service"
-        and any(FOCUS_RECT[0] <= _x <= FOCUS_RECT[1] and FOCUS_RECT[2] <= _y <= FOCUS_RECT[3] for _x, _y in _pts)
-    }
+        and any(TERRAIN_RECT[0] <= _x <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= _y <= TERRAIN_RECT[3] for _x, _y in _pts)
+    }  # slice-19: was FOCUS_RECT — dedup set for tagged records whose way stage-1 already ribbons (TERRAIN since slice-16)
     _auth_pts = [_p for _path, _w in DRIVE_CORRIDORS for _p in _path]
 
     def _near_authored(pts):
@@ -1023,7 +1023,7 @@ def _dressing_driveways(osm, project_root):
         if _rec["type"] != "driveway":
             continue
         if not _rec.get("derived"):  # tagged service way, polyline as-is
-            if _bid(_rec["id"]) in _svc_focus:
+            if _bid(_rec["id"]) in _svc_stage1:
                 _stats[f"tagged_skip_service_{_phase}"] = _stats.get(f"tagged_skip_service_{_phase}", 0) + 1
                 continue
             if _near_authored(_rec["geom"]):
@@ -3502,8 +3502,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                            14.0 if pi % 2 == 0 else -14.0, 14.0 if r_idx % 4 == 0 else -14.0)
                           for pi, c in enumerate(r["coords"][::3])]
             for pt_idx, tx, ty, _offx, _offy in _cands:
-                if not _is_tail and not (FOCUS_RECT[0] - 30.0 <= tx <= FOCUS_RECT[1] + 30.0 and FOCUS_RECT[2] - 30.0 <= ty <= FOCUS_RECT[3] + 30.0):
-                    continue
+                if not _is_tail and not (TERRAIN_RECT[0] <= tx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= ty <= TERRAIN_RECT[3]):
+                    continue  # slice-19: was FOCUS_RECT+30 (slice-16 pattern: verge trees on every inside-extent road)
                 if not _is_tail:
                     # 75 m cell dedupe is a vertex-density artefact; arc-length
                     # stations are already spaced, so tails skip it.
@@ -3576,9 +3576,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                 tree_instances += 1
                 if _is_tail:
                     tail_trees += 1
-                if tree_instances >= 900:
+                if tree_instances >= 1000:  # slice-19: was 900; widened admission sims 989 uncapped, 900 displaced 87 existing placements
                     break
-            if tree_instances >= 900:
+            if tree_instances >= 1000:
                 break
         tree_mats_by_name = {n: m for n, _b, m in tree_sources}
         for t_name, t_buf in merged_trees.items():
@@ -3591,8 +3591,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     for w_idx, w in enumerate(osm.get("woods", [])):
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
-        if not (FOCUS_RECT[0] <= cx <= FOCUS_RECT[1] and FOCUS_RECT[2] <= cy <= FOCUS_RECT[3]):
-            continue
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue  # slice-19: was FOCUS_RECT (slice-16 pattern; sim delta 0 — 10/12 woods sit south of the extent)
         cz = sampler.sample(cx, cy) - 0.5
         if cz < -32.5:
             continue
