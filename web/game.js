@@ -2159,6 +2159,30 @@ function tickGovernor() {
 // rect), drop it inside the terrain otherwise (an invisible wall where the
 // Blender map shows grass), then add every Blender rect. Rects come from
 // tools/extract_blender_buildings.py (connected components of the GLB).
+//
+// Two further ghost classes are dropped on top of that rule (both only
+// inside the terrain; the overlap/outside-terrain keeps above are
+// otherwise unchanged):
+// 1. Pulled sidewalk frontage rings (OSM ids 642668949, 642669183,
+//    642669181, 642669189, 642669182): the drawn mass was pulled up to
+//    ~50 m toward Co91, so its rect no longer covers the old ring, which
+//    blocks grass behind the building. Runtime town records strip ids
+//    (buildWorld keeps only pts), so the five rings are matched by their
+//    town.json bbox centre+size (exact in the shipped data, 2 m tolerance;
+//    the nearest other building is 16 m+ away in centre). Dropped only
+//    when some rect centre lies within 60 m of the ring centre (the
+//    pulled union). 642669182 is already dropped by the no-overlap rule.
+// 2. Undrawn parcel outlines (727843895 Mini Storage 3594 m2 and 646455951
+//    North Lake 8892 m2, pano-skip: no mass in the GLB, see
+//    docs/PULL_OVERLAP_AUDIT.md): site-scale polygons whose only
+//    overlapping rects are neighbours' masses. Discriminator: footprint
+//    area >= 3000 m2, footprint area > 4x the total overlapping-rect area,
+//    and no overlapping rect centred within 15 m of the parcel centre.
+//    Measured over all town footprints, legit large footprints with
+//    ratio > 4 have their own rect centred within 3.6 m of their centre,
+//    while the two parcels' nearest overlapping rect centres are
+//    18.1/19.7 m away; ratio > 4 alone would drop ~334 real buildings
+//    (median ratio 2.8), so neither gate is safe without the others.
 function mergeBlenderCollision(rects) {
   const bbOf = pts => {
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -2172,16 +2196,58 @@ function mergeBlenderCollision(rects) {
   };
   const bbs = rects.map(bbOf);
   const inTerrain = bb => bb[1] > -712 && bb[0] < 6100 && bb[3] > -3512 && bb[2] < 4500; // matches TERRAIN_RECT in blender_scene.py
-  const keptPts = [], keptBB = [];
+  const polyArea = pts => {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], c = pts[(i + 1) % pts.length];
+      s += a[0] * c[1] - c[0] * a[1];
+    }
+    return Math.abs(s) / 2;
+  };
+  const rectArea = rects.map(polyArea);
+  const rectCen = bbs.map(b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2]);
+  const FRONTAGE_SIGS = [ // [centreX, centreY, width, height] from town.json
+    [2305.3, -3016.5, 12.8, 40.2], // 642668949
+    [2250.3, -3093.2, 25.6, 19.3], // 642669181
+    [2220.3, -3049.8, 4.7, 38.5],  // 642669182
+    [2245.1, -3061.2, 31.1, 11.4], // 642669183
+    [2324.7, -3063.9, 32.0, 18.4], // 642669189
+  ];
+  const keptPts = [], keptBB = [], dropped = [];
   town.buildings.forEach((pts, i) => {
     const bb = town.buildingBB[i];
-    const overlaps = bbs.some(b =>
-      b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 && b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3);
-    if (overlaps || !inTerrain(bb)) {
+    const fc = [(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2];
+    let overlaps = false, rectAreaSum = 0, nearestCen = Infinity, nearRect = false;
+    for (let j = 0; j < bbs.length; j++) {
+      const dcx = rectCen[j][0] - fc[0], dcy = rectCen[j][1] - fc[1];
+      if (Math.abs(dcx) <= 60 && Math.abs(dcy) <= 60 &&
+          Math.hypot(dcx, dcy) <= 60) nearRect = true;
+      const b = bbs[j];
+      if (!(b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 &&
+            b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3)) continue;
+      overlaps = true;
+      rectAreaSum += rectArea[j];
+      const d = Math.hypot(dcx, dcy);
+      if (d < nearestCen) nearestCen = d;
+    }
+    const fpArea = polyArea(pts);
+    const isFrontageGhost = nearRect && FRONTAGE_SIGS.some(s =>
+      Math.hypot(fc[0] - s[0], fc[1] - s[1]) <= 2 &&
+      Math.abs((bb[1] - bb[0]) - s[2]) <= 2 &&
+      Math.abs((bb[3] - bb[2]) - s[3]) <= 2);
+    const isUndrawnParcel = overlaps && fpArea >= 3000 && rectAreaSum > 0 &&
+      fpArea > 4 * rectAreaSum && nearestCen > 15;
+    const terrain = inTerrain(bb);
+    if (terrain && (isFrontageGhost || isUndrawnParcel)) {
+      dropped.push({ cx: fc[0], cy: fc[1], w: bb[1] - bb[0], h: bb[3] - bb[2],
+        fpArea, rectAreaSum, nearestCen: nearestCen === Infinity ? null : nearestCen,
+        reason: isFrontageGhost ? 'frontage' : 'parcel' });
+    } else if (overlaps || !terrain) {
       keptPts.push(pts);
       keptBB.push(bb);
     }
   });
+  window.__rsw.collisionDropped = dropped;
   town.buildings = keptPts;
   town.buildingBB = keptBB;
   rects.forEach((pts, i) => {
@@ -2189,6 +2255,11 @@ function mergeBlenderCollision(rects) {
     town.buildingBB.push(bbs[i]);
   });
 }
+
+// Default instancing for the Blender map when no ?inst mode is given.
+// Null = off (flag-only) until headless proof meets the design ship bar;
+// flip to { cellTiles: true } to ship on by default (?inst=off escapes).
+const INSTANCING_DEFAULT_OPTS = null;
 
 // The Blender world map: same scene frame as town.json (the exporter converts
 // UTM back to the scene frame), so it drops in at the origin. On load it hides
@@ -2209,16 +2280,28 @@ function loadBlenderMap() {
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
-    // Optional runtime instancing pass, behind ?inst=1 until it is measured on
-    // the real map. It never runs by default.
-    if (new URLSearchParams(location.search).has('inst')) {
-      try {
-        const stats = instanceRepeatedMeshes(map);
-        window.__rsw.instancing = stats;
-        hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
-          + stats.before + ' -> ' + stats.after + ' calls';
-      } catch (err) {
-        hudSpeed.textContent = 'Instancing: ' + err.message;
+    // Runtime instancing pass over the shared-geometry GLB placements
+    // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
+    // per-cell instanced meshes), ?inst=<metres> (uniform cells),
+    // ?inst=global (legacy whole-map groups), ?inst=1 (= tile). Runs only
+    // when ?inst names a mode, or by default when INSTANCING_DEFAULT_OPTS
+    // is set after headless proof; ?inst=off always disables.
+    {
+      const mode = new URLSearchParams(location.search).get('inst');
+      let instOpts = null;
+      if (mode === 'global') instOpts = {};
+      else if (mode === 'tile' || mode === '1') instOpts = { cellTiles: true };
+      else if (mode !== null && mode !== 'off' && Number(mode) > 0) instOpts = { cellSize: Number(mode) };
+      else if (mode === null) instOpts = INSTANCING_DEFAULT_OPTS;
+      if (instOpts) {
+        try {
+          const stats = instanceRepeatedMeshes(map, instOpts);
+          window.__rsw.instancing = stats;
+          hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
+            + stats.before + ' -> ' + stats.after + ' calls';
+        } catch (err) {
+          hudSpeed.textContent = 'Instancing: ' + err.message;
+        }
       }
     }
     for (const m of townMeshes) m.visible = false;
@@ -3711,19 +3794,28 @@ function pushOutExtra(x, y, r) {
 
 // --------------------------------------------------------------- playing ----
 
-// E3b survival vehicle gate (E3 spec §2.2): skate-category (skate,
-// longboard) always; bike-category (bike, ebike) from Day 2; car-category
-// (car, pickup, suv, police, taxi, farm, trail, atv) from Day 3 — no unlock
-// hooks exist in objectives/daynight, so Day 3 is the spec'd default.
-// Keyed off raidDayNow() (persisted store day / probe bridge). Returns a
-// refusal message when locked, else null. Timed/free skate: never locked.
+// E2 T6 survival vehicle unlock days (SURVIVAL_DESIGN.md:192 Vehicles row:
+// bike day 2, sedan day 5, pickup day 7, SUV day 8; the :145 "day-5" bike
+// stray resolves to Day 2 per E3 spec §2.2 + ten-day curve :200). Variants
+// follow their rig category's design row (ebike=bike, police/taxi/atv=sedan,
+// farm=pickup, trail=SUV, longboard=skate). Keyed off raidDayNow()
+// (persisted store day / probe bridge); days only advance in real play
+// (dawn +1, death same-day), so an active vehicle can never become locked
+// by time passing. Returns a refusal message naming the unlock day, else
+// null. Timed/free skate: never locked.
+const SURVIVAL_VEH_UNLOCK_DAY = {
+  skate: 1, longboard: 1,
+  bike: 2, ebike: 2,
+  car: 5, police: 5, taxi: 5, atv: 5,
+  pickup: 7, farm: 7,
+  suv: 8, trail: 8,
+};
+const SURVIVAL_VEH_CAT_UNLOCK_DAY = { skate: 1, bike: 2, car: 5, pickup: 7, suv: 8 };
 function survivalVehBlock(type) {
   if (!state.survival) return null;
-  const cat = rigCat(type);
-  const d = raidDayNow();
-  if (cat === 'skate') return null;
-  if (cat === 'bike') return d >= 2 ? null : 'Bikes unlock on Day 2 — skate only today.';
-  return d >= 3 ? null : (d >= 2 ? 'Cars unlock on Day 3.' : 'Vehicles locked in survival — cars from Day 3.');
+  const unlock = SURVIVAL_VEH_UNLOCK_DAY[type] ?? SURVIVAL_VEH_CAT_UNLOCK_DAY[rigCat(type)] ?? 1;
+  if (raidDayNow() >= unlock) return null;
+  return (VEH[type] ? VEH[type].name : type) + ' unlocks on Day ' + unlock + '.';
 }
 function survivalVehRefuse(type) {
   const msg = survivalVehBlock(type);
