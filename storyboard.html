@@ -84,7 +84,7 @@
 
 <header>
   <h1>Rogersville Skate World <span class="sub">— Storyboard</span></h1>
-  <span class="meta">Updated 2026-12-14 09:50 CT · HEAD <code>2e41fc4</code> ·
+  <span class="meta">Updated 2026-12-14 09:56 CT · HEAD <code>3982435</code> ·
     <a href="./">Play the game</a> · cap: <b>3 agents max</b> · boss integrates &amp; ships</span>
 </header>
 
@@ -116,8 +116,8 @@
   <div class="arrow">→</div>
 
   <div class="frame" data-s="prog"><div class="no">FRAME 04</div><h3>Tricks &amp; score</h3>
-    <p>Ollie, kickflip, shove-it, spins, grinds, manuals/wheelies with balance meter. Making a true flat 180 possible + honest labels is in progress now.</p>
-    <span class="pill s-prog">In progress</span></div>
+    <p>Ollie, kickflip, shove-it, spins, grinds, manuals/wheelies with balance meter. A flat 180 is truly landable now (224°) with labels true to measured yaw.</p>
+    <span class="pill s-done">Done</span></div>
   <div class="arrow">→</div>
 
   <div class="frame" data-s="done"><div class="no">FRAME 05</div><h3>Challenges</h3>
@@ -132,8 +132,8 @@
   <div class="arrow">→</div>
 
   <div class="frame" data-s="prog"><div class="no">FRAME 07</div><h3>Photo spots</h3>
-    <p>10 real stations that park the camera for your photo run. All 10 re-validated and fixed; restoring your position on exit + <code>C</code> key is in progress.</p>
-    <span class="pill s-prog">In progress</span></div>
+    <p>10 real stations that park the camera for your photo run. All 10 re-validated and fixed; compare restores your position on exit and the <code>C</code> key works.</p>
+    <span class="pill s-done">Done</span></div>
   <div class="arrow">→</div>
 
   <div class="frame" data-s="done"><div class="no">FRAME 08</div><h3>Photo mode &amp; time</h3>
@@ -190,30 +190,29 @@
 <p class="hint">Three worker lanes + boss. When a lane's job is perfected it rotates to the next item — it never idles while work remains.</p>
 <div class="lanes">
 
-  <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 5</div>
+  <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 6</div>
     <h3>Make buildings look like the real ones</h3>
     <ul>
-      <li>Downtown frontage: solid glazed facade block at the sidewalk line (glass was hidden behind the old skin)</li>
-      <li>Crepe blossom onto road-facing surfaces</li>
+      <li>Downtown frontage: pull the building masses to the sidewalk line (skin failed boss re-score, now 4/10)</li>
+      <li>Crepe blossom over the full lobe surface, road-facing side proven</li>
       <li>Files: <code>blender_scene.py</code> only · proves by render, boss scores</li>
     </ul>
     <div class="bar">Roof <span class="track"><span class="fill" style="width:80%"></span></span><span class="val">8</span></div>
     <div class="bar">Church <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Driveway <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Crepe <span class="track"><span class="fill" style="width:60%"></span></span><span class="val">6</span></div>
-    <div class="bar">Frontage <span class="track"><span class="fill" style="width:50%"></span></span><span class="val">5</span></div>
-    <div class="next">Next: boss world rebuild ships slices 1–5 together.</div>
+    <div class="bar">Frontage <span class="track"><span class="fill" style="width:40%"></span></span><span class="val">4</span></div>
+    <div class="next">Slice 6: pull building masses to the sidewalk line (skin approach failed its proves). Rebuild ships after.</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Core-loop · gameplay</div>
-    <h3>Timer, compare, honest 180s</h3>
+    <h3>Downtown spawn check</h3>
     <ul>
-      <li>Run clock on real elapsed time (no slow-motion on slow phones)</li>
-      <li>Photo-compare restores your spot on exit + <code>C</code> key works</li>
-      <li>Spin tuned so a flat 180 is real; labels only by measured yaw</li>
+      <li>Verify spawn actually lands by the storefronts (reviewer measured ~500 m south of Town Hall)</li>
+      <li>Fix spawn selection if the measurement confirms it</li>
       <li>Files: <code>web/game.js</code> only</li>
     </ul>
-    <div class="next">Just landed: reverse-on-brake + phone-first UI (pause fits, ≥44px targets, safe areas).</div>
+    <div class="next">Just landed: real-time clock (12s = 11.55s), compare restores pose + C key, flat 180 now truly landable (224°).</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Dressing data</div>
@@ -265,8 +264,8 @@
   <tr><td>Start → ride → pause → customize → results → quit/restart, all touchable</td><td class="check c-done">DONE</td></tr>
   <tr><td>Phone UI: panels fit, ≥44px targets, safe areas (390×844)</td><td class="check c-done">DONE v1</td></tr>
   <tr><td>Reverse on brake + manuals/challenges/emotes wired</td><td class="check c-done">DONE</td></tr>
-  <tr><td>Clock &amp; FPS honest on slow devices</td><td class="check c-prog">IN PROGRESS</td></tr>
-  <tr><td>Downtown looks the part (frontage at the line, readable signs)</td><td class="check c-prog">MODELS SLICE 5</td></tr>
+  <tr><td>Clock &amp; FPS honest on slow devices</td><td class="check c-done">DONE</td></tr>
+  <tr><td>Downtown looks the part (frontage at the line, readable signs)</td><td class="check c-prog">MODELS SLICE 6</td></tr>
   <tr><td>Smooth on phones (merged chunks: −92% draw calls at spawn)</td><td class="check c-prog">READY — ships at rebuild</td></tr>
   <tr><td>Yards dressed baseline (driveways/fences/mailboxes)</td><td class="check c-prog">DATA IN PROGRESS</td></tr>
   <tr><td>Walk-inside buildings</td><td class="check c-park">PARKED (owner)</td></tr>
