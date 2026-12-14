@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "pieces": [
+    { "type": "campfire",        "label": "Campfire",        "w": 1,   "d": 1,   "h": 0.5,  "cost": { "wood": 5 },                  "hp": 60 },
+    { "type": "bedroll",         "label": "Bedroll",         "w": 2,   "d": 1,   "h": 0.25, "cost": { "cloth": 4 },                 "hp": 40 },
+    { "type": "stash",           "label": "Stash",           "w": 1,   "d": 1,   "h": 0.8,  "cost": { "wood": 6 },                  "hp": 80 },
+    { "type": "fence",           "label": "Fence",           "w": 2,   "d": 0.3, "h": 1.1,  "cost": { "wood": 4 },                  "hp": 80 },
+    { "type": "gate",            "label": "Gate",            "w": 2,   "d": 0.3, "h": 1.2,  "cost": { "wood": 6, "metal": 2 },      "hp": 120 },
+    { "type": "workbench",       "label": "Workbench",       "w": 2,   "d": 1,   "h": 0.95, "cost": { "wood": 8, "metal": 4 },      "hp": 100 },
+    { "type": "water_collector", "label": "Water Collector", "w": 1,   "d": 1,   "h": 1.1,  "cost": { "cloth": 3, "metal": 2 },     "hp": 70 },
+    { "type": "garden_plot",     "label": "Garden Plot",     "w": 2,   "d": 2,   "h": 0.35, "cost": { "wood": 4 },                  "hp": 50 }
+  ]
+}
