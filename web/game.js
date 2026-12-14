@@ -4141,6 +4141,17 @@ function basePlaceAt(x, y) {
   }
   return r;
 }
+// E2 T3: hp-scaled refund — floor(cost x hp/maxHp) per resource (rubble 0).
+function refundOf(piece) {
+  const maxHp = maxHpOf(piece.type);
+  const frac = maxHp > 0 ? Math.max(0, Math.min(1, (piece.hp || 0) / maxHp)) : 0;
+  const out = {};
+  for (const [k, v] of Object.entries(baseCostOf(piece.type))) {
+    const r = Math.floor(v * frac);
+    if (r > 0) out[k] = r;
+  }
+  return out;
+}
 function baseRefundRemoved(r, saveFailed) {
   if (r && !r.ok) sound('build-error');
   if (r && r.ok) rebuildBaseColliders();
@@ -4150,9 +4161,12 @@ function baseRefundRemoved(r, saveFailed) {
       sound('build-error');
       noteSaveOutcome(false);
     } else {
-      for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
+      const refund = refundOf(r.removed);
+      for (const [k, v] of Object.entries(refund)) inventory[k] = (inventory[k] || 0) + v;
       noteSaveOutcome(saveInventory());
       sound('build-remove');
+      const rStr = Object.entries(refund).map(([k, v]) => v + ' ' + k).join(' ');
+      if (rStr) toast('Refunded ' + rStr, 1.7);
     }
     refreshPalette();
   }
@@ -4419,21 +4433,27 @@ let raidGoldenWarned = false;
 let raidDuskWarned = false;
 let raidObjectiveHold = '';
 let lastRaidReport = null;
-const RAID_S = 3;
 const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
+// E2 T5: S(day) = min(9, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
+// tier damage table is S=3-based); cadence every 3rd night from day 4.
+function raidStrength(day) {
+  const d = Math.round(Number(day === undefined ? raidDayNow() : day)) || 1;
+  return Math.min(9, 3 + Math.max(0, Math.floor((d - 4) / 2)));
+}
 function raidDayNow() {
   const d = window.__rsw ? Math.round(Number(window.__rsw.survivalDay)) : NaN;
   return Number.isFinite(d) && d >= 1 ? d : survivalDay;
 }
 function isRaidNight() {
-  return !!(window.__rsw && window.__rsw.forceRaidNight) || raidDayNow() >= 4;
+  const d = raidDayNow();
+  return !!(window.__rsw && window.__rsw.forceRaidNight) || (d >= 4 && (d - 4) % 3 === 0);
 }
 function maxHpOf(type) {
   if (!base) return 100;
   const rec = base.listTypes().find(r => r.type === type);
   return (rec && rec.hp) || 100;
 }
-function raidScaled(amount) { return Math.round(amount * RAID_S / 3); }
+function raidScaled(amount, day) { return Math.round(amount * raidStrength(day) / 3); }
 // Raid telegraph channel (overlap audit H2): raid warnings ride a dedicated
 // banner (inline-styled here, visible in survival regardless of the #toast
 // CSS) with toast() kept as secondary. Sits below the survival #toast slot
@@ -4521,15 +4541,16 @@ function applyDamage(index, amount) {
   if (!r.ok || !a) return { ok: false, index, type: null, hp: null, destroyed: false };
   return { ok: true, index: a.index, type: a.type, hp: a.hp, maxHp: a.maxHp, destroyed: a.destroyed, amount: a.amount };
 }
-// Spec §2.2.4: steal 2 units from the largest wallet stock, capped at what
-// is held (never below 0). D6: the deduction only sticks if the wallet save
-// verifies, same as a charge.
+// E2 T4 (balance §4.4): steal min(2, floor(largest/2), floor(total/10)) from
+// the largest wallet stock — the floor(largest/2) term leaves >=1 behind.
+// D6: the deduction only sticks if the wallet save verifies, as a charge.
 function stealFromWallet() {
   let best = 'wood';
   for (const k of ['wood', 'cloth', 'metal']) {
     if ((inventory[k] || 0) > (inventory[best] || 0)) best = k;
   }
-  const amt = Math.min(2, Math.max(0, inventory[best] | 0));
+  const total = ['wood', 'cloth', 'metal'].reduce((s, k) => s + Math.max(0, inventory[k] | 0), 0);
+  const amt = Math.min(2, Math.floor(Math.max(0, inventory[best] | 0) / 2), Math.floor(total / 10));
   if (!amt) return { res: best, amount: 0 };
   inventory[best] -= amt;
   if (!saveInventory()) {
@@ -4539,7 +4560,7 @@ function stealFromWallet() {
   refreshPalette();
   return { res: best, amount: amt };
 }
-// Allocation (spec §2.2-2.3, S=3): a closed intact gate absorbs 45 and the
+// Allocation (spec §2.2-2.3; amounts scale by raidStrength(day)/3): a closed intact gate absorbs 45 and the
 // first intact fence chips 10, nothing interior, no steal. Otherwise the
 // first intact fence takes the 30 breach share (overflow past 0 spills to
 // the stash) and interior pieces take their shares scaled by defense:
@@ -4568,7 +4589,7 @@ function resolveRaidNight(reason) {
     const factor = Math.max(0, 1 - 0.25 * intactPerim);
     const stash = firstOf('stash');
     if (stash && spill > 0) add(stash, spill);
-    const interior = (type, amt) => add(firstOf(type), Math.round(amt * factor));
+    const interior = (type, amt) => add(firstOf(type), Math.round(raidScaled(amt) * factor));
     interior('stash', RAID_DMG.stash);
     interior('workbench', RAID_DMG.workbench);
     interior('water_collector', RAID_DMG.water_collector);
@@ -4600,7 +4621,8 @@ function raidTelegraphTick(progress) {
   if (!state.survival || !survival || !isRaidNight() || raidAutoResolved) return;
   if (!raidGoldenWarned && progress >= 0.5) {
     raidGoldenWarned = true;
-    const text = 'Tonight: 3 raiders, strength 90. Repair or run.';
+    const S = raidStrength();
+    const text = 'Tonight: ' + S + ' raiders, strength ' + 30 * S + '. Repair or run.';
     raidSay(text, 4.5);
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
