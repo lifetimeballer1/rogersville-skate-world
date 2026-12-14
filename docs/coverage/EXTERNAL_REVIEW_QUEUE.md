@@ -91,6 +91,23 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## SURVIVAL IS THE PRODUCT (owner override 2026-12-14 PM)
+Exact buildings no longer matter much; turning this into a survival game
+is the priority. Building/world work now serves survival readability
+(navigation, scatter/loot landmarks, claimable sites), not likeness.
+The other workspace's survival shell (entrance/Day1, scavenge, haul HUD,
+objectives, daynight) is LIVE in the merged build. Next survival work:
+integrate web/base.js into that shell per SURVIVAL_SHELL_DESIGN.md
+(phases A–D), reconcile overlaps (scavenge/objectives vs base economy).
+Proposed defaults for the design's open owner decisions (boss proposal,
+owner may override): D1 gate toggleable (open/closed), D2 base persists
+across death/run-end, D3 campfire/bedroll/garden walk-through, stash/
+fence/gate/workbench/collector collide, D4 start with small kit
+(bedroll+campfire affordable), D5 full refund on remove, D6 never charge
+for a placement that failed to save. Dressing pass continues (it aids
+survival navigation/looting readability) but no longer outranks shell
+integration; map-completeness audit stays (loot/navigation coverage).
+
 ## Likeness rule REMOVED (owner override 2026-12-14, supersedes 8/10 loop)
 The "loop until buildings look like the real ones, 8/10" gate is deleted
 from the plan. Buildings no longer need to match their real counterparts:
