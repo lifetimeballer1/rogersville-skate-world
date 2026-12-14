@@ -101,3 +101,96 @@ they read as ghosts here (see Limits).
   the modelled terrain (buildings 142 outside extent, roads 238 backdrop
   records). Headline road % mixes both; corridor-only is the actionable
   number. No fix is proposed by this audit — it gates rebuild #3 triage.
+
+## Rebuild #3 re-audit (2026-12-14, measurement only)
+
+Evidence: `scripts/audit_map_completeness.py` run **twice** against the
+rebuild-#3 plain GLB (`rogersville_skate_world.glb`, 259.7 MB, mtime
+13:17) and current `web/blender_buildings.json` (2439 rects, mtime
+13:22 — extracted from this build; the rebuild-#2 rects-staleness
+caveat above no longer applies). Both runs byte-identical JSON
+(deterministic): 43,087 components, 152,020 road tris. This is
+**GLB-measured**, not simulated — compare slice-16's centre-distance
+sim (94.6%) and slice-18's hull-distance sim (99.4%) with that in mind.
+
+| measure | rebuild #2 | rebuild #3 |
+|---|---|---|
+| Buildings covered (centroid ≤2m) | 1,252/1,594 = 78.5% | **1,443/1,594 = 90.5%** |
+| — inside terrain extent | 1,251/1,451 = 86.2% | **1,442/1,451 = 99.4%** |
+| — outside extent | ~0/143 | 1/143 (centroid 0.8m past the north edge, box overlaps in) |
+| Corridor roads covered | 203/271 = 74.9% | **244/271 = 90.0%** |
+| All roads covered | 237/493 = 48.1% | 301/493 = 61.1% (backdrop 57/222 = 25.7%, was 15.3%) |
+| Ghost rects (>10m from any footprint) | 488/1,878 = 26.0% | 892/2,439 = 36.6% (see below) |
+
+### Buildings — inside-extent residual is 9 records, all explained
+
+| id | kind | centroid | d | frac | cause |
+|---|---|---|---|---|---|
+| 642670833 | church | (3169,−2864) | 28.1 | 0.082 | AF-034 nave by design |
+| 642669182 | yes | (2221,−3046) | 25.5 | 0.0 | pulled Tier2 mass (F0 extractor-side) |
+| 727843895 | yes | (2240,−3039) | 18.8 | 0.101 | pano-guarded (R23 keep-out) |
+| 642669185 | garages | (2254,−3031) | 15.1 | 0.006 | pano-guarded |
+| 646104110 | yes | (1867,−2569) | 13.6 | 0.126 | 14.5×10 rescale vs 74×19 footprint (F4) |
+| 642669189 | yes | (2326,−3062) | 11.1 | 0.155 | pulled Tier2 mass (F0) |
+| 642669184 | garages | (2254,−3047) | 10.9 | 0.0 | pano-guarded |
+| 647456491 | yes | (2663,−2162) | 6.3 | 0.003 | rescale vs 104×58 footprint (F4) |
+| 647450262 | yes | (1047,−1767) | 4.8 | 0.086 | rescale vs 52×46 footprint (F4) |
+
+Worst cluster: 5 of 9 in the downtown cell x2100–2400/y−3300…−3000
+(pano + pulled frontage — deliberate/F0). No east (C1/C2), north (C4)
+or west inside-extent clusters remain — slice-16's Tier2 TERRAIN
+admission materialized in the GLB (sim predicted 1443 hull-covered
+inside; GLB measures 1442, 1-record diff from component
+fragmentation). Outside-extent misses are unchanged by design
+(142 records: south clusters at y<−3512, `645812xxx`/`645784xxx`/
+`646079xxx`, industrial 494694590 at (4788,−3567) 55m past the edge).
+By kind, only `yes` moved (1,170→1,361 covered); church 3/7 and
+industrial 0/1 unchanged (both outside-extent or AF-034 cases).
+
+### Corridor roads — 27 misses: 26 outside-extent + 1 naming artifact
+
+244/271 covered (sim predicted 245). The 26 genuine misses all have
+audit samples outside TERRAIN_RECT (Co92 west arm x<−712, Co53/51 west,
+Co86/550/533 far north y>4500, Co76 north edge, south Co165/77 and
+service ways y<−3512, Alabama 207 samples to y8994) — unmodelled by
+design, same list as the slice-16/18 sims. The 27th is the known
+artifact: Co92 way 1540085624 (bridge-tagged 2-pt way, deck in
+`Bridges_Network`) still reads max_d=12.9 vs tol 6.1 because the audit
+only counts "Roads"-named meshes. Road tris grew 105,948 → 152,020.
+
+### Ghosts — 892/2,439 (36.6%), mostly legit masses without footprints
+
+Rects grew +561 (slice-16 east/north Tier2 masses now extract
+collision) and ghosts grew with them: 872/892 have *no* footprint
+within the ±10m search (nearest=None). Area buckets: 860 rects
+10–100 m², 16 at 100–500 m², 16 ≥500 m² (top-20 = 15,106 of 39,502 m²
+total ghost area). Worst are paired adjacent rects (one mass split
+per component, ~1,435 m² pairs at (4947,1662) and (5728,3619), ~730 m²
+pairs along y≈3014–3080 north, ~530 m² at (4373,3900s)) — the same
+class as rebuild #2's metal-barn ghosts: real Tier2 masses outside
+the corridor polygon `buildings.json` filters by. Given 99.4%
+inside-extent footprint coverage, this is a data-lane follow-up
+(include tail/east/north Tier2 masses in `buildings.json`), not a
+builder regression. F6 plaza-pad rects remain in the small tail.
+
+### Slice materialization in rebuild #3
+
+- **Slice-16: YES** — buildings 99.4% inside-extent, corridor roads
+  90.0%, Tier2 kenney masses + east/north ribbons in the GLB.
+- **Slice-17: YES** — `Tier2_ranch_house_t*` aged variants present.
+- **Slice-19: NO — rides rebuild #4.** `Trees_gothic_oak` = 279,720
+  tris = 540×518 and `Trees_dead_tree` = 318,600 = 270×1,180 exactly
+  the pre-19 placement counts (slice-19 sims 662/327 after widening);
+  `Tier2_canopy_patch` = 1 patch (24 tris), unchanged. The dressing
+  dedup change is not visible to this audit.
+
+### Rebuild #4 triage (what remains)
+
+1. Slice-19 vegetation gains (already coded; +179 trees, +130k tris).
+2. F0 extractor pulled-footprint union (182/189 ghosts-in-waiting).
+3. F6 plaza-pad exclusion (small ghost tail).
+4. Data lane: `buildings.json` corridor filter vs Tier2 masses
+   (the 872 None-nearest ghosts) + 142 outside-extent records.
+5. Bridge-name artifact (1540085624) — geometry exists; rename
+   blocked by exact-name consumers outside builder scope.
+6. Pano-guarded downtown holes (3–4 records) — owner call (F3).
