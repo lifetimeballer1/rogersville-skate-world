@@ -24,6 +24,7 @@ import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
+import { createBaseSystem } from './base.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -2612,6 +2613,7 @@ function leaveCompare() {
 // an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
   if (state.mode === 'loading') return;
+  if (buildMode) { toast('Exit build mode for photo spots', 1.7); return; }
   // Save the ride pose on FIRST entry only — advancing stations while already
   // comparing must not overwrite it with a station pose.
   if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
@@ -3761,6 +3763,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if ((e.key === 't' || e.key === 'T') && !state.survival) cycleTimeOfDay();
   if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
+  if (e.key === 'b' || e.key === 'B') toggleBuildMode();
   if (e.key === 'c' || e.key === 'C') compareSpot();
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -3849,6 +3852,7 @@ document.addEventListener('visibilitychange', () => {
 // Drag to look round the player, wheel/pinch to zoom (also in photo mode).
 const camLook = { yaw: 0, pitch: 0.12, zoom: 1 };
 let dragAt = null;
+let buildTap = null;
 const activePointers = new Map();
 let pinchD = 0;
 canvas.addEventListener('pointerdown', e => {
@@ -3857,8 +3861,10 @@ canvas.addEventListener('pointerdown', e => {
     const [a, b] = [...activePointers.values()];
     pinchD = Math.hypot(a.x - b.x, a.y - b.y);
     dragAt = null;
+    buildTap = null; // pinch wins over a pending build tap
   } else {
-    dragAt = { x: e.clientX, y: e.clientY };
+    dragAt = { x: e.clientX, y: e.clientY, button: e.button || 0 };
+    buildTap = buildMode ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), button: e.button || 0 } : null;
   }
   canvas.setPointerCapture(e.pointerId);
   if (hint) hint.style.opacity = '0';
@@ -3874,12 +3880,35 @@ canvas.addEventListener('pointermove', e => {
     pinchD = d;
     return;
   }
+  if (buildMode && base && e.pointerType === 'mouse' && activePointers.size === 0) {
+    const gp = aimGroundPoint(e.clientX, e.clientY);
+    if (gp) base.setGhostWorld(gp.x, gp.y);
+    return;
+  }
   if (!dragAt) return;
+  if (buildMode && dragAt.button !== 2 && base) {
+    // Build mode: single-pointer drag aims the ghost; orbit only on right-drag.
+    const gp = aimGroundPoint(e.clientX, e.clientY);
+    if (gp) base.setGhostWorld(gp.x, gp.y);
+    dragAt.x = e.clientX; dragAt.y = e.clientY;
+    return;
+  }
   camLook.yaw -= (e.clientX - dragAt.x) * 0.005;
   camLook.pitch = clamp(camLook.pitch + (e.clientY - dragAt.y) * 0.0032, -0.12, 0.85);
-  dragAt = { x: e.clientX, y: e.clientY };
+  dragAt = { x: e.clientX, y: e.clientY, button: dragAt.button };
 });
 const endPointer = e => {
+  if (buildMode && buildTap && e.pointerId === buildTap.id && activePointers.size === 1 && buildTap.button !== 2) {
+    const dx = e.clientX - buildTap.x, dy = e.clientY - buildTap.y;
+    if (dx * dx + dy * dy <= 100 && performance.now() - buildTap.t <= 350) {
+      const gp = aimGroundPoint(e.clientX, e.clientY);
+      if (gp && base) {
+        if (base.getGhostType()) basePlaceAt(gp.x, gp.y);
+        else { base.selectAt(gp.x, gp.y); refreshPalette(); }
+      }
+    }
+    buildTap = null;
+  }
   activePointers.delete(e.pointerId);
   pinchD = 0;
   const rest = [...activePointers.values()][0];
@@ -3923,7 +3952,8 @@ photoStyle.textContent =
   'body.photo-mode #cmp-info, body.photo-mode #pad, body.photo-mode #minimap,' +
   'body.photo-mode #title, body.photo-mode #pause, body.photo-mode #over,' +
   'body.photo-mode #credits, body.photo-mode #pause-btn,' +
-  'body.photo-mode #tod-btn { display: none !important; }' +
+  'body.photo-mode #tod-btn, body.photo-mode #build-btn,' +
+  'body.photo-mode #build-palette { display: none !important; }' +
   '#save-shot-btn { display: none; }' +
   'body.photo-mode #save-shot-btn { display: block; }';
 document.head.appendChild(photoStyle);
@@ -3948,6 +3978,230 @@ saveBtn.setAttribute('aria-label', 'Save shot');
 saveBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);' +
   'height:44px;padding:0 18px;font-size:15px;z-index:9;';
 document.body.appendChild(saveBtn);
+
+// ------------------------------------------------------------- build mode --
+// Overlay flag inside free-skate play (docs/SURVIVAL_SHELL_DESIGN.md §1):
+// never a state.mode, never in timed runs or survival (Phase A/C scope).
+// Inventory lives shell-side (rsw.inventory.v1); the module only places
+// ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
+let base = null, baseReady = false, buildMode = false;
+const INV_KEY = 'rsw.inventory.v1';
+let inventory = { version: 1, wood: 10, cloth: 6, metal: 2 }; // starting kit (D4)
+function saveInventory() {
+  try { localStorage.setItem(INV_KEY, JSON.stringify(inventory)); } catch (e) { /* wallet stays in memory */ }
+}
+function loadInventory() {
+  try {
+    const raw = localStorage.getItem(INV_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.version === 1) {
+        inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
+        return;
+      }
+    }
+  } catch (e) { /* fall through to the starting grant */ }
+  saveInventory();
+}
+function grantResources(res) {
+  for (const [k, v] of Object.entries(res || {})) inventory[k] = (inventory[k] || 0) + v;
+  saveInventory();
+  refreshPalette();
+}
+function baseCostOf(type) {
+  if (!base) return {};
+  const rec = base.listTypes().find(r => r.type === type);
+  return rec ? rec.cost : {};
+}
+function canAfford(cost) {
+  return Object.entries(cost || {}).every(([k, v]) => (inventory[k] || 0) >= v);
+}
+function missingCost(cost) {
+  return Object.entries(cost || {}).filter(([k, v]) => (inventory[k] || 0) < v)
+    .map(([k, v]) => v + ' ' + k).join(', ');
+}
+function basePlaceAt(x, y) {
+  const type = base.getGhostType();
+  if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); return { ok: false }; }
+  let r;
+  try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); return { ok: false }; }
+  if (r && r.ok && type) {
+    for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+    saveInventory();
+    refreshPalette();
+  }
+  return r;
+}
+function baseRefundRemoved(r) {
+  if (r && r.ok && r.removed) {
+    for (const [k, v] of Object.entries(baseCostOf(r.removed.type))) inventory[k] = (inventory[k] || 0) + v;
+    saveInventory();
+    refreshPalette();
+  }
+  return r;
+}
+function baseRemoveSelected() { const r = base.removeSelected(); return baseRefundRemoved(r); }
+function baseRemoveAt(x, y) { const r = base.removeAt(x, y); return baseRefundRemoved(r); }
+
+const buildStyle = document.createElement('style');
+buildStyle.textContent =
+  'body.build-mode #pad { display: none !important; }' +
+  '#build-palette button[aria-disabled="true"] { opacity: .45; }';
+document.head.appendChild(buildStyle);
+
+const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build mode (B)');
+buildBtn.style.display = 'none';
+const paletteEl = document.createElement('div');
+paletteEl.id = 'build-palette';
+paletteEl.style.cssText = 'position:fixed;left:calc(10px + env(safe-area-inset-left,0px));' +
+  'bottom:calc(104px + env(safe-area-inset-bottom,0px));width:216px;max-height:48vh;overflow-y:auto;' +
+  'display:none;z-index:7;background:rgba(14,18,22,.92);border:1px solid rgba(255,255,255,.18);' +
+  'border-radius:12px;padding:8px;box-sizing:border-box;';
+document.body.appendChild(paletteEl);
+const invLine = document.createElement('div');
+invLine.style.cssText = 'font-size:12.5px;font-weight:700;margin:0 2px 6px;';
+const palBtns = new Map();
+let palBuilt = false;
+function buildPalette() {
+  if (palBuilt || !base) return;
+  palBuilt = true;
+  paletteEl.appendChild(invLine);
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;';
+  for (const rec of base.listTypes()) {
+    const bt = document.createElement('button');
+    bt.type = 'button';
+    bt.dataset.type = rec.type;
+    bt.style.cssText = 'min-height:44px;padding:6px;border-radius:8px;' +
+      'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:12.5px;';
+    const costStr = Object.entries(rec.cost || {}).map(([k, v]) => v + ' ' + k).join(' ');
+    bt.textContent = rec.label + ' · ' + costStr;
+    bt.addEventListener('click', () => {
+      if (!canAfford(rec.cost)) { toast(rec.label + ' needs ' + missingCost(rec.cost), 2); return; }
+      base.setGhostType(rec.type);
+      refreshPalette();
+    });
+    palBtns.set(rec.type, bt);
+    grid.appendChild(bt);
+  }
+  paletteEl.appendChild(grid);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;';
+  const mkBtn = (label, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'flex:1;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);' +
+      'background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+    b.addEventListener('click', fn);
+    row.appendChild(b);
+    return b;
+  };
+  mkBtn('Rotate', () => base.rotateGhost());
+  mkBtn('Remove', () => baseRemoveSelected());
+  paletteEl.appendChild(row);
+}
+function refreshPalette() {
+  if (!paletteEl) return;
+  invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
+  if (!base) return;
+  const armed = base.getGhostType();
+  for (const [type, bt] of palBtns) {
+    bt.setAttribute('aria-disabled', String(!canAfford(baseCostOf(type))));
+    bt.setAttribute('aria-pressed', String(armed === type));
+    bt.style.background = armed === type ? '#7a5b24' : '#2b333b';
+  }
+}
+// Pause-menu entry follows the emote buttons' resume-first pattern.
+const pauseBuildBtn = document.createElement('button');
+pauseBuildBtn.textContent = 'Build base';
+pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
+{
+  const panel = pauseScreen.querySelector('.panel');
+  if (panel) panel.appendChild(pauseBuildBtn);
+}
+
+function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+function enterBuildMode() {
+  if (buildMode) return;
+  if (state.mode === 'paused') resumeGame();
+  if (state.mode !== 'play' || state.timed || state.survival) { toast('Building is free-skate only', 1.7); return; }
+  if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (photoMode) setPhotoMode(false);
+  buildMode = true;
+  document.body.classList.add('build-mode');
+  zeroInput();
+  player.v = 0;
+  base.enter();
+  buildPalette();
+  paletteEl.style.display = '';
+  refreshPalette();
+}
+function exitBuildMode() {
+  if (!buildMode) return;
+  buildMode = false;
+  document.body.classList.remove('build-mode');
+  zeroInput();
+  if (base) base.exit();
+  paletteEl.style.display = 'none';
+}
+function toggleBuildMode() { if (buildMode) exitBuildMode(); else enterBuildMode(); }
+buildBtn.addEventListener('click', () => toggleBuildMode());
+
+let lastBuildBtnVis = null;
+function refreshBuildBtn() {
+  const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode;
+  if (show === lastBuildBtnVis) return;
+  lastBuildBtnVis = show;
+  buildBtn.style.display = show ? '' : 'none';
+}
+
+// Ground aiming for build mode: march the camera ray in 2 m steps (max 120 m)
+// against groundHeight, then bisect (design §1). Module validation itself
+// uses the stricter sampleGroundGrid adapter wired in initBase.
+const aimRaycaster = new THREE.Raycaster();
+const aimNdc = new THREE.Vector2();
+function aimGroundPoint(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  aimNdc.set(((cx - rect.left) / rect.width) * 2 - 1, -(((cy - rect.top) / rect.height) * 2 - 1));
+  aimRaycaster.setFromCamera(aimNdc, camera);
+  const o = aimRaycaster.ray.origin, d = aimRaycaster.ray.direction;
+  if (d.y >= -1e-6) return null;
+  const f = t => (o.y + d.y * t) - groundHeight(o.x + d.x * t, -(o.z + d.z * t));
+  let prevT = 0, prevF = f(0), hit = null;
+  for (let t = 2; t <= 120; t += 2) {
+    const ft = f(t);
+    if (prevF > 0 && ft <= 0) { hit = [prevT, t]; break; }
+    prevT = t; prevF = ft;
+  }
+  if (!hit) return null;
+  let [a, b] = hit;
+  for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; }
+  const t = (a + b) / 2;
+  return { x: o.x + d.x * t, y: -(o.z + d.z * t) };
+}
+
+function initBase() {
+  loadInventory();
+  window.__rsw.inventory = inventory;
+  base = createBaseSystem({
+    THREE, scene,
+    sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
+    storage: localStorage,
+    getPlayerPos: () => ({ x: player.x, y: player.y }),
+  });
+  base.onMessage(m => toast(m.message, m.level === 'error' ? 3 : 1.7));
+  window.__rsw.base = base;
+  window.__rsw.buildMode = () => buildMode;
+  window.__rsw.toggleBuild = toggleBuildMode;
+  window.__rsw.basePlaceAt = basePlaceAt;
+  window.__rsw.baseRemoveSelected = baseRemoveSelected;
+  base.ready.then(ok => {
+    baseReady = !!ok;
+    if (ok) { base.load(); buildPalette(); refreshPalette(); }
+  });
+}
 
 function applyTimeOfDay(name, silent) {
   const p = TOD_PRESETS[name];
@@ -3983,6 +4237,7 @@ function setPhotoMode(on) {
 }
 
 function togglePhotoMode() {
+  if (!photoMode && buildMode) { toast('Exit build mode for photo mode', 1.7); return; }
   setPhotoMode(!photoMode);
 }
 
@@ -4184,6 +4439,7 @@ function updateHud() {
   } else {
     spotHint.style.opacity = '0';
   }
+  refreshBuildBtn();
   if (state.survival) updateSurvivalHud();
 }
 
@@ -4418,6 +4674,7 @@ function sound(kind, opt) {
 
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
+  if (buildMode) exitBuildMode();
   if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
   state.survival = isSurvival;
@@ -4519,6 +4776,7 @@ function stopSurvivalMode() {
 }
 
 function pauseGame() {
+  if (buildMode) exitBuildMode();
   if (state.mode !== 'play') return;
   rememberBest();
   state.pauseStartedAt = performance.now();
@@ -4545,6 +4803,7 @@ function resumeGame() {
 }
 
 function quitToTitle() {
+  if (buildMode) exitBuildMode();
   rememberBest();
   grind = null;
   manual = null;
@@ -4565,6 +4824,7 @@ function quitToTitle() {
 
 function finishRun() {
   if (state.mode === 'over') return;
+  if (buildMode) exitBuildMode();
   state.mode = 'over';
   grind = null;
   manual = null;
@@ -5220,6 +5480,7 @@ function frame(t) {
     update(dt, clockDt);
     tickPlayerAnimations(dt);
     updateCamera(dt);
+    if (buildMode && base) base.update(dt);
     updateHud();
     tickUi(dt);
     tickGovernor();
@@ -5265,6 +5526,7 @@ fetch('town.json')
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
     initSurvival();
+    initBase();
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && (!survival || o !== survival.entrance.group));
     window.__rsw.townMeshes = townMeshes;
