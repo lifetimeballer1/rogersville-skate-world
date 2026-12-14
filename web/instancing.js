@@ -11,6 +11,12 @@
 // A source mesh is only removed when at least `minCount` meshes share its
 // full signature (geometry, material set, shadow flags, render order, layers,
 // frustum culling). Look and draw order are preserved, not approximated.
+//
+// Optional cell bucketing (opts.cellSize metres, or opts.cellTiles for the
+// 3x3 chunk-tile edges from tools/chunk_glb.py) splits each signature group
+// per spatial cell under an `instanced-cell-<i>-<j>` Group, so each
+// InstancedMesh frustum-culls on its own cell instead of one whole-world
+// bounding sphere. Default (no cell opts) is the legacy global grouping.
 
 import * as THREE from 'three';
 
@@ -65,18 +71,36 @@ function signatureOf(mesh) {
   ].join('|');
 }
 
+// Chunk-tile edges in gltf/three XZ, identical to tools/chunk_glb.py.
+const TILE_X_EDGES = [-712.0, 1558.67, 3829.33, 6100.0];
+const TILE_Z_EDGES = [-4500.0, -1829.33, 841.33, 3512.0];
+
+function tileIndex(v, edges) {
+  return Math.min(edges.length - 2, Math.max(0, edges.reduce((n, e, i) => (i > 0 && v >= e ? i : n), 0)));
+}
+
+function cellKeyOf(object, cell) {
+  if (!cell) return null;
+  const e = object.matrixWorld.elements;
+  if (cell.tiles) return 't' + tileIndex(e[12], TILE_X_EDGES) + tileIndex(e[14], TILE_Z_EDGES);
+  return Math.floor(e[12] / cell.size) + ',' + Math.floor(e[14] / cell.size);
+}
+
 // Collapse repeated static meshes under `root` into InstancedMesh groups.
 // Returns estimates for the caller and leaves a record on root.userData so
 // restoreInstancing(root) can undo the whole pass.
 export function instanceRepeatedMeshes(root, opts = {}) {
   if (!root || typeof root.traverse !== 'function') {
-    return { groups: 0, instanced: 0, removed: 0, before: 0, after: 0, skipped: 0, signatures: [] };
+    return { groups: 0, instanced: 0, removed: 0, before: 0, after: 0, skipped: 0, cells: 0, signatures: [] };
   }
   // A second call replaces the first pass instead of nesting two records.
   if (root.userData && root.userData[RECORD_KEY]) restoreInstancing(root);
 
   const minCount = Math.max(2, Number.isFinite(opts.minCount) ? opts.minCount : 2);
   const includeTransparent = opts.includeTransparent === true;
+  const cell = opts.cellTiles === true
+    ? { tiles: true }
+    : (Number.isFinite(opts.cellSize) && opts.cellSize > 0 ? { size: opts.cellSize } : null);
 
   root.updateMatrixWorld(true);
   const rootInverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -98,10 +122,12 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     if (!includeTransparent && hasTransparentMaterial(object)) { skipped += 1; return; }
 
     before += 1;
-    const key = signatureOf(object);
+    const sig = signatureOf(object);
+    const cellKey = cellKeyOf(object, cell);
+    const key = cellKey ? sig + '|' + cellKey : sig;
     let bucket = bySignature.get(key);
     if (!bucket) {
-      bucket = { key, meshes: [], triangles: triangleCount(object.geometry) };
+      bucket = { key, sig, cellKey, meshes: [], triangles: triangleCount(object.geometry) };
       bySignature.set(key, bucket);
     }
     bucket.meshes.push(object);
@@ -109,15 +135,18 @@ export function instanceRepeatedMeshes(root, opts = {}) {
 
   const sources = [];
   const instancedMeshes = [];
-  const signatures = [];
+  const cellGroups = new Map();
+  const sigAgg = new Map();
   let removed = 0;
 
   for (const bucket of bySignature.values()) {
-    signatures.push({
-      key: bucket.key,
-      count: bucket.meshes.length,
-      triangles: bucket.triangles * bucket.meshes.length,
-    });
+    let agg = sigAgg.get(bucket.sig);
+    if (!agg) {
+      agg = { key: bucket.sig, count: 0, triangles: 0 };
+      sigAgg.set(bucket.sig, agg);
+    }
+    agg.count += bucket.meshes.length;
+    agg.triangles += bucket.triangles * bucket.meshes.length;
     if (bucket.meshes.length < minCount) continue;
 
     const first = bucket.meshes[0];
@@ -150,14 +179,26 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     instanced.computeBoundingSphere();
     instanced.updateMatrix();
-    root.add(instanced);
+    let parent = root;
+    if (bucket.cellKey) {
+      parent = cellGroups.get(bucket.cellKey);
+      if (!parent) {
+        parent = new THREE.Group();
+        parent.name = 'instanced-cell-' + bucket.cellKey.replace(',', '-');
+        parent.matrixAutoUpdate = false;
+        root.add(parent);
+        cellGroups.set(bucket.cellKey, parent);
+      }
+    }
+    parent.add(instanced);
     instancedMeshes.push(instanced);
   }
 
+  const signatures = [...sigAgg.values()];
   signatures.sort((a, b) => b.triangles - a.triangles || b.count - a.count);
 
   root.userData = root.userData || {};
-  root.userData[RECORD_KEY] = { sources, instanced: instancedMeshes };
+  root.userData[RECORD_KEY] = { sources, instanced: instancedMeshes, cells: [...cellGroups.values()] };
 
   return {
     groups: instancedMeshes.length,
@@ -166,6 +207,7 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     before,
     after: (before - removed) + instancedMeshes.length,
     skipped,
+    cells: cellGroups.size,
     signatures: signatures.slice(0, 10),
   };
 }
@@ -181,6 +223,10 @@ export function restoreInstancing(root) {
     // The geometry and material belong to the sources: only release the
     // instance matrix buffer this helper created.
     if (typeof instanced.dispose === 'function') instanced.dispose();
+  }
+
+  for (const cellGroup of record.cells || []) {
+    if (cellGroup.parent) cellGroup.parent.remove(cellGroup);
   }
 
   for (const source of record.sources) {
