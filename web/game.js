@@ -2442,12 +2442,27 @@ let extrasMesh = null;
 // web/photo_spots.js). Compare parks the camera at the station's project metres and
 // yaw, at eye height, so a photo taken there overlays the render frame for frame.
 // There is no Street View here and nothing is fetched: the list is local.
-const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0] };
+const compare = { active: false, index: 0, spot: PHOTO_SPOTS[0], saved: null };
 
-// Leave the compare camera and snap the chase camera back behind the player.
+// Leave the compare camera, restore the pose saved on first entry, and snap
+// the chase camera back behind the player. startRun calls this BEFORE
+// placePlayer() so a restart from compare respawns instead of restoring.
 function leaveCompare() {
   if (!compare.active) return;
   compare.active = false;
+  if (compare.saved) {
+    player.x = compare.saved.x;
+    player.y = compare.saved.y;
+    player.h = compare.saved.h;
+    player.v = 0;
+    player.z = groundHeight(player.x, player.y);
+    compare.saved = null;
+    const rig = rigs[player.vehType || player.type];
+    if (rig) {
+      rig.root.position.set(player.x, player.z, -player.y);
+      rig.root.rotation.y = Math.PI / 2 - player.h;
+    }
+  }
   camera.fov = VEH[player.vehType || player.type].fov;
   camera.updateProjectionMatrix();
   camReady = false;
@@ -2460,6 +2475,9 @@ function leaveCompare() {
 // an inspection tool: it pauses the run and leaves the camera free of the overlay.
 function compareSpot() {
   if (state.mode === 'loading') return;
+  // Save the ride pose on FIRST entry only — advancing stations while already
+  // comparing must not overwrite it with a station pose.
+  if (!compare.active) compare.saved = { x: player.x, y: player.y, h: player.h };
   if (state.mode === 'play') {
     state.mode = 'paused';
   } else if (state.mode === 'title') {
@@ -3536,6 +3554,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'f' || e.key === 'F') togglePhotoMode();
   if (e.key === 't' || e.key === 'T') cycleTimeOfDay();
   if (e.key === 'v' || e.key === 'V') startEmote('EmoteWave');
+  if (e.key === 'c' || e.key === 'C') compareSpot();
   if (e.key === 'Escape' && photoMode) setPhotoMode(false);
   else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     if (state.mode === 'play') pauseGame();
@@ -3866,9 +3885,11 @@ function landTrick() {
     return;
   }
   if (air < 0.16) return;
-  const spins = Math.round(spin / 180) * 180;
-  let name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
-           : spins >= 180 ? '180 ollie' : 'Ollie';
+  const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
+  // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
+  // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
+  let name = spin >= 660 ? '720 ollie' : spin >= 330 ? '360 ollie'
+           : spin >= 165 ? '180 ollie' : 'Ollie';
   let pts = 30 + air * 70 + spins * 0.45;
   if (flipTurns >= 1) {
     pts += 120 * flipTurns;
@@ -4171,8 +4192,8 @@ function startRun(timed) {
   trick.popKind = '';
   player.lift = 0;
   player.v = 0;
+  leaveCompare(); // restore-then-respawn: placePlayer below wins on a restart
   placePlayer();
-  leaveCompare();
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
@@ -4182,8 +4203,8 @@ function startRun(timed) {
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
     hint.textContent = state.timed
-      ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave'
-      : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves.';
+      ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave, C photo spots'
+      : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
@@ -4252,7 +4273,7 @@ function finishRun() {
   sound('end');
 }
 
-function update(dt) {
+function update(dt, clockDt) {
   if (state.mode !== 'play') {
     player.v = 0;
     return;
@@ -4264,7 +4285,10 @@ function update(dt) {
     if (state.comboTimer <= 0) state.combo = 0;
   }
   if (state.timed) {
-    state.time -= dt;
+    // Real elapsed, not the clamped sim dt: below 20 fps the 0.05 cap ran the
+    // 2:00 clock in slow motion. frame() caps the credit at 0.5 s/frame
+    // against tab-switch jumps; this branch only runs in play (above).
+    state.time -= clockDt === undefined ? dt : clockDt;
     if (state.time <= 0) {
       state.time = 0;
       finishRun();
@@ -4321,8 +4345,10 @@ function update(dt) {
   if (!grounded) {
     chalAdd('airT', dt);
     // No wheels on the ground: the whole rider spins, and the spin is scored.
-    player.h += steer * 2.2 * dt;
-    trick.spin += steer * 2.2 * dt;
+    // 2.9 rad/s: a full-charge flat ollie (~1.27 s air) reaches ~211 deg, so a
+    // flat 180 is truly landable (at the old 2.2 it capped at ~160 deg).
+    player.h += steer * 2.9 * dt;
+    trick.spin += steer * 2.9 * dt;
     if (player.type === 'skate') {
       // Kickflip: steering in air rolls the board about its long (travel)
       // axis at 540 deg/s, so a charged ollie can complete a full flip.
@@ -4673,12 +4699,13 @@ let last = 0;
 function frame(t) {
   const rawDt = (t - (last || t)) / 1000;
   const dt = Math.min(0.05, rawDt);
+  const clockDt = Math.min(rawDt, 0.5); // run-clock credit: real elapsed, capped
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
   if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsEma = fpsEma ? fpsEma * 0.95 + (1 / m) * 0.05 : 1 / m; }
   last = t;
   try {
-    update(dt);
+    update(dt, clockDt);
     tickPlayerAnimations(dt);
     updateCamera(dt);
     updateHud();
