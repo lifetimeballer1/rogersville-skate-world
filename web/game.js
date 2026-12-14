@@ -84,9 +84,15 @@ function renderTrickLog() {
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
-// Survival is an untimed sandbox: a five-minute day/night cycle, with the
-// Hollow swarm active from dusk to dawn. The timed skate run keeps RUN_SECONDS.
-const SURVIVAL_DAY_SECONDS = 300;
+// Survival is an untimed sandbox: a day/night cycle (240 s Day 1, 120 s
+// Day 2+ once the bike unlocks — E3 spec §2), with the Hollow swarm active
+// from dusk to dawn. The timed skate run keeps RUN_SECONDS.
+const SURVIVAL_DAY1_SECONDS = 240;
+const SURVIVAL_DAY2_SECONDS = 120;
+function dayLengthFor(day) {
+  const d = Math.round(Number(day)) || 1;
+  return d <= 1 ? SURVIVAL_DAY1_SECONDS : SURVIVAL_DAY2_SECONDS;
+}
 const SWARM_NIGHT_AT = 0.8;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
@@ -3705,7 +3711,43 @@ function pushOutExtra(x, y, r) {
 
 // --------------------------------------------------------------- playing ----
 
+// E3b survival vehicle gate (E3 spec §2.2): skate-category (skate,
+// longboard) always; bike-category (bike, ebike) from Day 2; car-category
+// (car, pickup, suv, police, taxi, farm, trail, atv) from Day 3 — no unlock
+// hooks exist in objectives/daynight, so Day 3 is the spec'd default.
+// Keyed off raidDayNow() (persisted store day / probe bridge). Returns a
+// refusal message when locked, else null. Timed/free skate: never locked.
+function survivalVehBlock(type) {
+  if (!state.survival) return null;
+  const cat = rigCat(type);
+  const d = raidDayNow();
+  if (cat === 'skate') return null;
+  if (cat === 'bike') return d >= 2 ? null : 'Bikes unlock on Day 2 — skate only today.';
+  return d >= 3 ? null : (d >= 2 ? 'Cars unlock on Day 3.' : 'Vehicles locked in survival — cars from Day 3.');
+}
+function survivalVehRefuse(type) {
+  const msg = survivalVehBlock(type);
+  if (!msg) return false;
+  toast(msg, 2.5);
+  if (survival && survival.hud && survival.hud.toast) survival.hud.toast(msg, 2.5);
+  document.querySelectorAll('[data-v]').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === player.vehType);
+  });
+  return true;
+}
+// Dim (but keep clickable, so a tap still refuses with a toast) locked
+// pause-panel vehicles in survival; clears outside survival.
+function syncVehButtons() {
+  document.querySelectorAll('[data-v]').forEach(b => {
+    const msg = survivalVehBlock(b.dataset.v);
+    b.style.opacity = msg ? '0.45' : '';
+    b.title = msg || '';
+    b.setAttribute('aria-disabled', msg ? 'true' : 'false');
+  });
+}
+
 function setVeh(type) {
+  if (survivalVehRefuse(type)) return false;
   resetGovernor();
   player.vehType = type;
   player.type = rigCat(type); // category drives trick/ollie/camera logic
@@ -3738,6 +3780,7 @@ function setVeh(type) {
   document.querySelectorAll('[data-v]').forEach(b => {
     b.classList.toggle('on', b.dataset.v === type);
   });
+  return true;
 }
 
 const KEYS = {
@@ -5014,6 +5057,8 @@ function initBase() {
     survivalDay = window.__rsw.survivalDay;
     return survivalDay;
   };
+  window.__rsw.dayLengthFor = dayLengthFor;
+  window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
@@ -5294,7 +5339,7 @@ function updateSurvivalHud() {
   if (now - lastSurvivalHudAt < 200) return;
   lastSurvivalHudAt = now;
   const hud = survival.hud;
-  const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+  const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
   hud.setDay(survivalDay);
   hud.setClockText(dayClockText(day01));
   hud.setPhase(survival.night.getPhase());
@@ -5587,7 +5632,12 @@ function startRun(timed, survivalMode) {
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
-  setVeh(isSurvival ? 'skate' : (player.vehType || 'skate'));
+  // Survival start: keep an already-allowed vehicle (no downgrade when the
+  // day advances or on same-day death re-enter); a locked one falls back to
+  // the skate. state.survival is already set, so the gate reads today's day.
+  setVeh(isSurvival
+    ? (survivalVehBlock(player.vehType || 'skate') ? 'skate' : (player.vehType || 'skate'))
+    : (player.vehType || 'skate'));
   if (isSurvival) startSurvivalMode(); else stopSurvivalMode();
   updateHud();
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
@@ -5636,6 +5686,7 @@ function startSurvivalMode() {
     saveSurvivalStore({ day: survivalDay, emptied: [] });
   }
   hideRaidBanner();
+  syncVehButtons(); // E3b: dim vehicles locked at today's day (finalized above)
   // E3a §§1.1-1.2: the store is authoritative for last night's report. A
   // report FOR today (raid already resolved today — e.g. on a death at
   // p>=0.75, then same-day re-enter) counts as resolved for the rest of
@@ -5686,6 +5737,7 @@ function stopSurvivalMode() {
     if (survival.swarm) survival.swarm.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
+  syncVehButtons(); // state.survival already false here: clears survival dimming
   applyTimeOfDay('Noon', true);
 }
 
@@ -5824,8 +5876,8 @@ function finishSurvivalDeath() {
   let raidResolved = false;
   // Merged untimed model: canonical day progress is the cycle (state.time is
   // frozen at 0 in survival); fall back to the timed formula off-survival.
-  const p = clamp(survival ? survival.cycle / SURVIVAL_DAY_SECONDS
-    : 1 - state.time / SURVIVAL_SECONDS, 0, 1);
+  const p = clamp(survival ? survival.cycle / dayLengthFor(dayNow)
+    : 1 - state.time / RUN_SECONDS, 0, 1);
   if (isRaidNight() && !raidAutoResolved && p >= 0.75) {
     const r = resolveRaidNight('death');
     if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
@@ -6145,11 +6197,12 @@ function update(dt, clockDt) {
     // Building at the base pauses the sandbox clock and the swarm.
     if (!buildMode) {
       // The day cycle is wall time, not capped sim time: a slow frame rate
-      // must not stretch a five-minute day into an hour.
+      // must not stretch the day into an hour.
       const cycleDt = clockDt === undefined ? dt : clockDt;
       survival.cycle += cycleDt;
-      if (survival.cycle >= SURVIVAL_DAY_SECONDS) {
-        survival.cycle -= SURVIVAL_DAY_SECONDS;
+      const lenBefore = dayLengthFor(raidDayNow());
+      if (survival.cycle >= lenBefore) {
+        survival.cycle -= lenBefore;
         survivalDay += 1;
         if (window.__rsw) window.__rsw.survivalDay = survivalDay;
         saveSurvivalStore({ day: survivalDay, emptied: [] }); // E2 T2 at the untimed cycle dawn (merge-write keeps lastReport)
@@ -6162,6 +6215,7 @@ function update(dt, clockDt) {
         raidObjectiveHold = '';
         hideRaidBanner();
         survival.hud.setDay(survivalDay);
+        syncVehButtons(); // the new day may unlock the bike / cars
         // E3a §1.1: store is authoritative (survives reload); shown once here
         // at cycle dawn, then consumed from store+memory so a later restart
         // dawn cannot show it twice.
@@ -6175,7 +6229,7 @@ function update(dt, clockDt) {
         }
         survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
       }
-      const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+      const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
       survival.night.setProgress(Math.round(day01 * 1000) / 1000);
       raidTelegraphTick(day01);
       if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
