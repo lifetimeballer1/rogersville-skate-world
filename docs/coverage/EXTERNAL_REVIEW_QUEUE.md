@@ -83,6 +83,15 @@ feels like a finished playable game on their phone. Order:
 Post-beta: photo challenge, business missions, time trials, unlocks,
 ghost/clips, minimap zoom/names, flyover/ambience, animation polish.
 
+## PLAN CHANGE (owner override 2026-12-14): generic archetype buildings
+Speed over per-building sculpting. Buildings become category-generic
+(CC0 kits: church / house variants / store / barn + oak trees), placed
+by OSM kind+footprint with scale caps and procedural fallback. Stays:
+pulled-to-line positions, sign textures, bake/extract pipeline.
+MODELS loop re-scoped: per-category adoption proven by boss-scored
+renders vs current procedural (adopt only winners). The CC0 scout
+below is now the MODELS lane's main path, not a side quest.
+
 ## Free-asset scout (owner suggestion 2026-12-14)
 Boss assessment: CC0 assets cannot match SPECIFIC Rogersville buildings
 (no free model of that church/storefronts exists) — generic houses would
