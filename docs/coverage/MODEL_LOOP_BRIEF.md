@@ -110,3 +110,47 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     a placement redesign (collision/perf), not a loop-local offset.
   - Validate: py_compile OK; pytest 52 passed (bank_sign fixed upstream
     during slice; no new failures).
+- 2026-12-14 slice 3 (boss scores carried: church 6, crepe 5, drive 6,
+  downtown 6, roof 8; checkpoints 08:45/09:23 folded in). Proves:
+  temp/opencode/models/s3r{0,1,2}_*.png (r0=slice-2 baseline incl. DT-only
+  rerun with rotated sign boxes; r2 final lens-18 matched).
+  - CHURCH BRICK landed: `Mat_ChurchBrickRed` via new `_make_tiled_material`
+    (per-fragment fract tile-wrap in shader, scale 4 — Mapping-node and
+    static-UV variants both patchworked, proven r1). Scoped ONLY to nave
+    wall-segment faces (`wall_mat_idx` on _add_oriented_building_open,
+    Tier1 church 642670833) + the 3 US72Tails brick panel _tp_box calls
+    (M_TP_CHBRICK). All other faces keep mat_idx 1 / existing mats — no
+    neighbour-tile bleed (r2 renders: small brick courses, clean walls).
+  - CHURCH position micro-tweak while touching sites: constants
+    (0,-16) -> (-3,-14.5), nave centre bearing ~43deg/62m. r2 lens-18:
+    spire inside yaw0 right edge, building fringe-in at yaw90 left edge.
+  - CREPE distance read: outer-lobe clusters enlarged (r 0.30-0.50 vs
+    0.17-0.34 top/inner), light shade deepened (0.90,0.48,0.58)->
+    (0.80,0.30,0.42), site pinks deepened (0.72,0.22,0.34)->(0.62,0.14,0.28)
+    at Downtown_CV + LeeMid. Object count unchanged (40/tree: 4 trunks +
+    4 lobes + 32 flowers; sizes only). Prove framings now SV-matched:
+    leemid crepe left-foreground ~35% of frame at 8m (boss 09:23 note),
+    us72e close at yaw0. Pink reads on lobes in both; close-range clusters
+    still slightly pill-like (boss to re-score).
+  - TL688 DRIVE gravel: dedicated Mat_Lot_GravelPale on the flush 1.8 m
+    ribbon; tint deepened twice (0.72 -> 0.38 -> 0.30 linear) — r2 prove
+    still washed near-white under prove sun, final 0.30 tint is a
+    code-only last tweak pending boss render (direction certain, hue
+    unverified in-frame). Flush profile unchanged.
+  - FRONTAGE prototype (3 buildings, quantified): gaps past Co91 sidewalk
+    outer edge (6.25 m): 642668949 face 18.3m/gap 12.0, 642669183 17.7/11.5,
+    642669181 14.0/7.8 (others in loop: 642669189 24.4, 642669182 50.1).
+    `_sf_skin_ids` prototype in the storefront loop: 0.3 m facade skin at
+    the sidewalk line (height max(wall_h,4.2)), masses unmoved, existing
+    sign/awning/hanging treatment offset onto the skin (_soff per branch).
+    r1/r2 prove (front + side): front reads at the line with seated sign;
+    risks — void behind skin visible from side/oblique, skin parapet
+    stands above lower mass roofs, open skin ends need returns, skin at
+    sidewalk vs game doorway collision (footprint-based) mismatch, and
+    642668949's Tier1 shell is rescaled 14.5x10 while overlay uses the
+    original footprint (pre-existing mismatch the skin inherits).
+    Recommendation slice 4: extend skin returns to the mass face (close
+    the side gap), cap skin height to mass eave, then roll to the two
+    remaining loop buildings (189/182 deep-lot cases need apron redesign,
+    not skins); real fix remains massing pull-to-line in placement.
+  - Validate: py_compile OK; pytest 52 passed.
