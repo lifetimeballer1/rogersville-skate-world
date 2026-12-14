@@ -4665,20 +4665,59 @@ function updateCamera(dt) {
     return;
   }
   const V = VEH[player.vehType || player.type];
-  const dist = V.cam * camLook.zoom;
+  // Speed pull-back: chase distance grows ~16% toward max speed (was absent;
+  // only FOV widened). Uses |v| so it also eases out in reverse.
+  const spdPull = 1 + 0.16 * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
+  const dist = V.cam * camLook.zoom * spdPull;
   const h = player.h + camLook.yaw;
   const fx = Math.sin(h), fz = -Math.cos(h);
   const px = player.x, pz = -player.y;
 
   const back = dist * (1 - camLook.pitch * 0.3);
+  // Camera collision (2.5D): clamp `back` to the first building footprint the
+  // camera azimuth ray meets (rects expanded 0.45 m). Data is the merged
+  // town.buildingBB set pushOut collides with; it carries no heights, so the
+  // test is plan-view and camera height is unchanged.
+  let allowedBack = back;
+  {
+    const dx = -Math.sin(h), dy = -Math.cos(h); // ray in map coords (x, y)
+    const py = player.y, M = 0.45;
+    const sMinX = Math.min(px, px + dx * back) - M, sMaxX = Math.max(px, px + dx * back) + M;
+    const sMinY = Math.min(py, py + dy * back) - M, sMaxY = Math.max(py, py + dy * back) + M;
+    let hitT = Infinity;
+    for (const bb of town.buildingBB) {
+      if (bb[1] < sMinX || bb[0] > sMaxX || bb[3] < sMinY || bb[2] > sMaxY) continue;
+      let t0 = 0, t1 = Infinity, ok = true;
+      if (Math.abs(dx) < 1e-9) { if (px < bb[0] - M || px > bb[1] + M) ok = false; }
+      else {
+        let ta = (bb[0] - M - px) / dx, tb = (bb[1] + M - px) / dx;
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (!ok || t0 > t1) continue;
+      if (Math.abs(dy) < 1e-9) { if (py < bb[2] - M || py > bb[3] + M) continue; }
+      else {
+        let ta = (bb[2] - M - py) / dy, tb = (bb[3] + M - py) / dy;
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) continue;
+      }
+      if (t0 < hitT) hitT = t0;
+    }
+    if (hitT !== Infinity) allowedBack = clamp(hitT, 0.85, back);
+  }
   // camH (optional per-vehicle height scale): the SUV's rider sits well
   // forward under a tall roof, so a lower chase eye sees them through the
   // rear glass instead of only a sliver under the roof edge.
-  const up = (0.85 + dist * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
+  const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
   const base = player.z + player.lift + trick.air;
-  const wantPos = [px - fx * back, base + Math.max(0.65, up), pz - fz * back];
+  const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
-  const wantLook = [px + fhx * dist * 0.35, base + 1.05, pz + fhz * dist * 0.35];
+  // Keep the look-ahead point on the player side of the (possibly clamped)
+  // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
+  // would sit behind the camera and the player would leave the frame.
+  const lookOff = Math.min(dist * 0.35, allowedBack * 0.45);
+  const wantLook = [px + fhx * lookOff, base + 1.05, pz + fhz * lookOff];
 
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
@@ -4690,6 +4729,16 @@ function updateCamera(dt) {
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
                   lerp(camTarget.z, wantLook[2], k2));
+    // Safety snap (inward only): if the smoothed camera is still farther from
+    // the player than the clamped distance, pull it to the clamp along its
+    // own offset — a fast reverse/turn must never leave it inside a rect.
+    // Outward recovery stays on the lerp above, so it never pops.
+    const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
+    const curD = Math.hypot(ox, oy);
+    if (curD > allowedBack && curD > 1e-6) {
+      camPos.x = px + ox * allowedBack / curD;
+      camPos.z = pz - oy * allowedBack / curD;
+    }
   }
   camera.position.copy(camPos);
   // Landing dip: a post-step offset on the copied position (camPos/camTarget
