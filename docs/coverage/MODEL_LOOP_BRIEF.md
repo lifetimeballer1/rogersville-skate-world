@@ -387,3 +387,32 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     False -> procedural fallback). Anti-blocky: decimation in import
     prep; Kenney flat-shaded colormap fits atlas look; oak smooth-shaded.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 11 (boss anchors: roof 8, church 7, drive 7, crepe 6,
+  frontage 7, kit houses 6). Proves: temp/opencode/models/kit_house.png
+  (palette), s7r1_leemid_crepe.png (6-lobe A/B vs s9_leemid_4lobe.png).
+  - HOUSE ROOF REMAP landed in import prep: colour-keyed face remap of
+    the Kenney colormap green (g>r+0.12 and g>b+0.05 at face-centre UV)
+    to per-variant roof tones — type-a dark slate (0.16,0.15,0.14),
+    type-b light grey (0.62,0.60,0.56), type-c brown (0.30,0.19,0.12);
+    remapped 296/1174, 363/1748, 228/1196 faces. Palette prove vs SV
+    white-house/light-roof read now matches (kit_house.png).
+  - HOUSE KIT extended to tl-lot _house helpers (tl_east, tl_south,
+    tl_remaining): archetype-first with porch+shrubs retained on the
+    archetype face (body/gable/door/windows skipped when placed),
+    variant by coord hash, same caps + new max_h=9.0 height cap
+    (Kenney houses balloon to 12-18m on big footprints — rejected to
+    procedural). Offline count over 34 _house calls: 8 placed,
+    25 rejected (aspect/height), 1 exempt (tl688 hero A-house at
+    687.9,-791.9 — its front-gable addition keys off the procedural
+    body). lot1205/lot1295 hero houses stay procedural (extensive
+    detail passes keyed to their masses; kit wins plain-vs-plain at
+    lot1205 wing in slice-10 prove but not against detailed masses).
+  - OAK ROLLOUT verified: _upgrade_tree_templates swaps template mesh
+    data for gothic_oak/common_2/common_3 only; every placement copying
+    those templates inherits Tree2 (518 tris vs ~2.5k proc). Still
+    procedural by design: pine whorls (pine_2/dark_cypress), bush/brush
+    proc templates, FBX birch/willow/dead, crepe helper trees.
+  - CREPE A/B: 6-lobe (slice-9) vs 4-lobe (slice-7) at leemid SV
+    framing — 6-lobe fuller with pink on front lobes; KEPT 6-lobe.
+    Still 40 objects/tree.
+  - Validate: py_compile OK; pytest 52 passed.

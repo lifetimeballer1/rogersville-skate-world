@@ -1947,6 +1947,32 @@ def _load_archetype_mesh(project_root, filename):
     cx0, cy0, zmin = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
     for v in mesh.vertices:
         v.co = (v.co.x - cx0, v.co.y - cy0, v.co.z - zmin)
+    if "building-type" in filename:  # slice-11: colour-keyed roof remap (Kenney colormap green -> Rogersville roof tones, per-variant rotation)
+        _tone = next((k for k in ("building-type-a", "building-type-b", "building-type-c") if k in filename), None)
+        if _tone:
+            _rgb = {"building-type-a": (0.16, 0.15, 0.14), "building-type-b": (0.62, 0.60, 0.56),
+                    "building-type-c": (0.30, 0.19, 0.12)}[_tone]
+            _img = None
+            for _m in mesh.materials:
+                if _m and _m.node_tree:
+                    for _n in _m.node_tree.nodes:
+                        if _n.type == "TEX_IMAGE" and _n.image:
+                            _img = _n.image
+            if _img is not None and mesh.uv_layers.active:
+                _rmat = _make_solid_material(f"Mat_ArchRoof_{_tone[-1]}", (*_rgb, 1.0), 0.9)
+                _ridx = len(mesh.materials); mesh.materials.append(_rmat)
+                _px = list(_img.pixels); _iw = max(1, _img.size[0]); _ih = max(1, _img.size[1])
+                _uvl = mesh.uv_layers.active.data
+                _nremap = 0
+                for _poly in mesh.polygons:
+                    _us = [_uvl[li].uv.x for li in _poly.loop_indices]; _vs = [_uvl[li].uv.y for li in _poly.loop_indices]
+                    _eu = min(_iw - 1, max(0, int((sum(_us) / len(_us) % 1.0) * _iw)))
+                    _ev = min(_ih - 1, max(0, int((sum(_vs) / len(_vs) % 1.0) * _ih)))
+                    _io = (_ev * _iw + _eu) * 4
+                    _r, _g, _b = _px[_io], _px[_io + 1], _px[_io + 2]
+                    if _g > _r + 0.12 and _g > _b + 0.05:  # colormap roof green
+                        _poly.material_index = _ridx; _nremap += 1
+                print(f"ARCHROOF {filename} tone={_tone} remapped={_nremap}/{len(mesh.polygons)}")
     mesh.calc_loop_triangles()
     ntris = len(mesh.loop_triangles)
     if ntris > 3000:  # decimate to budget (import prep, documented)
@@ -1968,7 +1994,7 @@ def _load_archetype_mesh(project_root, filename):
     return out
 
 
-def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col):
+def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col, max_h=None):
     """Place a category archetype scaled to footprint (sx, sy) at (cx, cy, cz).
 
     Rejects (returns False -> procedural fallback) when the file is absent
@@ -1988,6 +2014,8 @@ def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col):
     if not (0.5 <= scx <= 20 and 0.5 <= scy <= 20):
         return False
     if abs(scx - scy) / max(scx, scy) > 0.35:
+        return False
+    if max_h is not None and h * (scx + scy) / 2 > max_h:  # scaled height cap (Kenney unit models balloon on big footprints)
         return False
     obj = bpy.data.objects.new(f"Archetype_{category}", mesh)
     col.objects.link(obj)
@@ -2589,7 +2617,7 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             _wsx, _wsy = (min(sx, 14.5), min(sy, 10.0)) if max(sx, sy) > 15 else (sx, sy)
             if int(b["id"]) not in PULL_TO_SIDEWALK_IDS:  # slice-10: generic archetype first (pulled downtown masses keep procedural + overlay alignment)
                 _arch_cat = "barn" if (ARCHETYPE_BARN and kind == "barn") else (("house_a", "house_b", "house_c")[int(b["id"]) % 3] if ARCHETYPE_HOUSES else None)
-                if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, z0, _wsx, _wsy, ang, col_t1):
+                if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, z0, _wsx, _wsy, ang, col_t1, max_h=9.0):
                     t1_count += 1
                     continue
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
@@ -4171,6 +4199,11 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
                wall_h=3.1, chimney_lx=None, shrubs_at=()):
         ang = math.radians(ang_deg)
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
+        _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
+        if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+            for slx in shrubs_at:
+                shrub_pts.append((*_rp(cx, cy, ang, slx, front_sign * sy / 2 + front_sign * 1.1), 0.85))
+            return cz
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", M_SIDING)
         _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, 2.3, ang, roof_mat)
         fly = front_sign * sy / 2
@@ -4694,6 +4727,34 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
         if roof_mat == M_RBROWN and int(abs(cx * 3.7 + cy * 9.1)) % 10 < 3:
             roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
+        _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
+        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+            # slice-11: archetype mass placed — keep porch + shrubs detail on its face, skip procedural body/door/windows
+            if porch and front_axis == "y":
+                _fly = front_sign * sy / 2
+                _pcx, _pcy = _rp(cx, cy, ang, 0.0, _fly + front_sign * 1.0)
+                _box_rot(_pcx, _pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(_pcx, _pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
+                for _clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
+                    _qx, _qy = _rp(cx, cy, ang, _clx, _fly + front_sign * 1.85)
+                    _box_rot(_qx, _qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            elif porch:
+                _flx = front_sign * sx / 2
+                _pcx, _pcy = _rp(cx, cy, ang, _flx + front_sign * 1.0, 0.0)
+                _box_rot(_pcx, _pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(_pcx, _pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
+                for _cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
+                    _qx, _qy = _rp(cx, cy, ang, _flx + front_sign * 1.85, _cly)
+                    _box_rot(_qx, _qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            if front_axis == "y":
+                _fly = front_sign * sy / 2
+                for _slx in shrubs_at:
+                    shrub_pts.append((*_rp(cx, cy, ang, _slx, _fly + front_sign * 1.1), 0.85))
+            else:
+                _flx = front_sign * sx / 2
+                for _sly in shrubs_at:
+                    shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
+            return cz
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
@@ -5036,6 +5097,34 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
         if roof_mat == M_RBROWN and int(abs(cx * 3.7 + cy * 9.1)) % 10 < 3:
             roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
+        _arch_cat = ("house_a", "house_b", "house_c")[int(abs(cx * 3.7 + cy * 9.1)) % 3] if ARCHETYPE_HOUSES else None
+        if _arch_cat and not (abs(cx - 687.9) < 1.0 and abs(cy + 791.9) < 1.0) and _place_archetype(project_root, _arch_cat, cx, cy, cz, sx, sy, ang, col, max_h=9.0):
+            # slice-11: archetype mass placed — keep porch + shrubs detail on its face, skip procedural body/door/windows
+            if porch and front_axis == "y":
+                _fly = front_sign * sy / 2
+                _pcx, _pcy = _rp(cx, cy, ang, 0.0, _fly + front_sign * 1.0)
+                _box_rot(_pcx, _pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(_pcx, _pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
+                for _clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
+                    _qx, _qy = _rp(cx, cy, ang, _clx, _fly + front_sign * 1.85)
+                    _box_rot(_qx, _qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            elif porch:
+                _flx = front_sign * sx / 2
+                _pcx, _pcy = _rp(cx, cy, ang, _flx + front_sign * 1.0, 0.0)
+                _box_rot(_pcx, _pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
+                _box_rot(_pcx, _pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
+                for _cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
+                    _qx, _qy = _rp(cx, cy, ang, _flx + front_sign * 1.85, _cly)
+                    _box_rot(_qx, _qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
+            if front_axis == "y":
+                _fly = front_sign * sy / 2
+                for _slx in shrubs_at:
+                    shrub_pts.append((*_rp(cx, cy, ang, _slx, _fly + front_sign * 1.1), 0.85))
+            else:
+                _flx = front_sign * sx / 2
+                for _sly in shrubs_at:
+                    shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
+            return cz
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
