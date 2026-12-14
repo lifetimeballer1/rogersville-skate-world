@@ -47,6 +47,37 @@ const spotDist = document.getElementById('spot-dist');
 const hint = document.getElementById('hint');
 const canvas = document.getElementById('c');
 
+// Per-run trick log on the results panel (JS-built, like the minimap): discrete
+// awards land in state.trickLog, continuous trick scoring (manuals/grinds)
+// aggregates into state.trickBuckets. Skipped entirely in survival runs.
+const trickLogEl = document.createElement('div');
+trickLogEl.id = 'trick-log';
+trickLogEl.style.cssText = 'display:none;margin:8px 0 4px;padding:8px 10px;' +
+  'border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.05);' +
+  'max-height:150px;overflow-y:auto;font-size:12.5px;line-height:1.55;text-align:left;';
+{
+  const panel = overScreen.querySelector('.panel');
+  const again = document.getElementById('again-btn');
+  if (panel && again) panel.insertBefore(trickLogEl, again);
+}
+function renderTrickLog() {
+  if (state.survival) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  const agg = new Map();
+  const add = (label, pts, count) => {
+    const a = agg.get(label) || { label, pts: 0, count: 0 };
+    a.pts += pts; a.count += count; agg.set(label, a);
+  };
+  for (const e of state.trickLog || []) add(e.label, e.pts, 1);
+  for (const [label, b] of Object.entries(state.trickBuckets || {})) add(label, b.pts, b.count);
+  const rows = [...agg.values()].sort((a, b) => b.pts - a.pts);
+  if (!rows.length) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  trickLogEl.style.display = '';
+  trickLogEl.innerHTML = '<div style="font-weight:800;margin-bottom:2px">Tricks</div>' + rows.map(r =>
+    '<div style="display:flex;justify-content:space-between;gap:8px"><span>' +
+    r.label.replace(/</g, '') + ' ×' + r.count + '</span><strong>' +
+    Math.round(r.pts).toLocaleString() + '</strong></div>').join('');
+}
+
 // ------------------------------------------------------------ game state ----
 // loading -> title -> play <-> paused -> over. A run is two minutes; free skate
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
@@ -61,6 +92,7 @@ const state = {
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
   survival: false, runStartedAt: 0, pauseStartedAt: 0,
   health: 100, stamina: 100, hunger: 80, thirst: 80,
+  trickLog: [], trickBuckets: {},
 };
 let ollieWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
@@ -1955,6 +1987,31 @@ document.body.appendChild(minimapCanvas);
 window.__rsw.minimap = minimapCanvas;
 let minimapT = 1, minimapLX = 1e9, minimapLY = 1e9;
 
+// Minimap landmark labels, derived once from town data (fixed ±350 m window,
+// no zoom): Town Hall + downtown church centroids, Turner Lindsey at its
+// south-end road point, and the US-72 strip at photo station 8.
+let landmarkLabels = null;
+function minimapLandmarks() {
+  if (landmarkLabels) return landmarkLabels;
+  if (!town.roads || !town.roads.length) return []; // town data not in yet; retry next draw
+  // Town Hall / Church centroids from town.json building records (OSM
+  // way/454893077, way/642669371): the runtime town.buildings arrays strip
+  // names/kinds, so these two are constants (re-derive if the data changes).
+  landmarkLabels = [
+    { label: 'Town Hall', x: 2317.7, y: -2553.1 },
+    { label: 'Church', x: 2503.8, y: -2428.7 },
+  ];
+  for (const r of town.roads || []) {
+    if (r.name === 'Turner Lindsey Road' && r.pts && r.pts.length) {
+      landmarkLabels.push({ label: 'Turner Lindsey', x: r.pts[0][0], y: r.pts[0][1] });
+      break;
+    }
+  }
+  const strip = PHOTO_SPOTS.find(s => s.n === 8);
+  if (strip) landmarkLabels.push({ label: 'US-72 strip', x: strip.x, y: strip.y });
+  return landmarkLabels;
+}
+
 function drawMinimap() {
   const g = minimapCanvas.getContext('2d');
   if (!g) return;
@@ -1997,6 +2054,27 @@ function drawMinimap() {
     const x = X(c.x), y = Y(c.y);
     if (x >= -3 && x <= S + 3 && y >= -3 && y <= S + 3) {
       g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // Landmark labels: only in-window, decluttered (skip if a label was just
+  // drawn within ~34x11 px), 9px with a dark outline so they read on roads.
+  {
+    const placed = [];
+    g.font = '600 9px sans-serif';
+    g.textAlign = 'left';
+    for (const lm of minimapLandmarks()) {
+      const x = X(lm.x), y = Y(lm.y);
+      if (x < -6 || x > S + 6 || y < -6 || y > S + 6) continue;
+      const w = g.measureText(lm.label).width;
+      const tx = Math.min(x + 5, S - w - 2), ty = Math.max(9, y - 4);
+      if (placed.some(p => Math.abs(p[0] - tx) < 34 && Math.abs(p[1] - ty) < 11)) continue;
+      placed.push([tx, ty]);
+      g.fillStyle = '#ffd98a';
+      g.beginPath(); g.arc(x, y, 1.8, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.6)';
+      g.strokeText(lm.label, tx, ty);
+      g.fillStyle = 'rgba(255,240,200,.95)';
+      g.fillText(lm.label, tx, ty);
     }
   }
   g.save();
@@ -3934,7 +4012,7 @@ applyTimeOfDay('Noon', true);
 
 // Headless probes: live state/manual/challenge handles (getters stay live
 // across manual=null swaps). chalAdd/chalSet can force a completion.
-Object.assign(window.__rsw, { state, trick, trafficCars });
+Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots });
 Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
 Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
 window.__rsw.chalRun = () => chalRun;
@@ -3961,18 +4039,30 @@ function comboMult() {
   return Math.min(8, 1 + Math.floor(state.combo / 2));
 }
 
-function scoreTick(points) {
-  state.score += points * comboMult();
+function scoreTick(points, bucket) {
+  const pts = points * comboMult();
+  state.score += pts;
+  if (bucket && !state.survival) {
+    const b = state.trickBuckets[bucket] || (state.trickBuckets[bucket] = { pts: 0, count: 0 });
+    b.pts += pts;
+  }
 }
 
 function award(points, label) {
   const mult = comboMult();
   const total = Math.round(points * mult);
   state.score += total;
+  if (!state.survival) state.trickLog.push({ label, pts: total });
   state.combo += 1;
   state.comboTimer = 4.0;
   toast(label + '  +' + total + (mult > 1 ? '  x' + mult : ''));
   sound('point');
+}
+
+function trickBucketStart(label) {
+  if (state.survival) return;
+  const b = state.trickBuckets[label] || (state.trickBuckets[label] = { pts: 0, count: 0 });
+  b.count += 1;
 }
 
 function bail() {
@@ -4343,6 +4433,8 @@ function startRun(timed, survivalMode) {
   state.comboTimer = 0;
   state.spots = new Set();
   state.messageTimer = 0;
+  state.trickLog = [];
+  state.trickBuckets = {};
   state.health = 100;
   state.stamina = 100;
   state.hunger = 80;
@@ -4494,6 +4586,7 @@ function finishRun() {
   overScore.textContent = score.toLocaleString();
   overBest.textContent = Math.round(state.best).toLocaleString();
   overSpots.textContent = String(state.spots.size);
+  renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
@@ -4515,6 +4608,7 @@ function finishSurvival() {
   overScore.textContent = String(haul);
   overBest.textContent = stops + ' / 3';
   overSpots.textContent = '1';
+  renderTrickLog(); // survival guard hides the trick log
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('end');
@@ -4650,6 +4744,7 @@ function update(dt, clockDt) {
   }
   if (!manual && manualWanted) {
     manual = { kind: player.type === 'bike' ? 'wheelie' : 'tail', pitch: 0, vel: 0, t: 0 };
+    trickBucketStart(manual.kind === 'wheelie' ? 'Wheelie' : 'Tail manual');
     toast(manual.kind === 'wheelie' ? 'Wheelie!' : 'Tail manual!', 1.1);
     sound('grind');
   }
@@ -4667,7 +4762,7 @@ function update(dt, clockDt) {
       manual = null;
       bail();
     } else {
-      scoreTick(25 * dt); // 25 pts/s before the combo multiplier
+      scoreTick(25 * dt, manual.kind === 'wheelie' ? 'Wheelie' : 'Tail manual'); // 25 pts/s before the combo multiplier
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (manual.t > 1.2 && manual.t % 1.2 < dt) state.combo += 1;
       chalAdd('manualT', dt);
@@ -4765,6 +4860,7 @@ function update(dt, clockDt) {
       const alongV = player.v * (fx * spot.dx + fy * spot.dy);
       if (Math.abs(alongV) < 1.4) continue;
       grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      trickBucketStart('Grind');
       manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
       toast('Grind!', 1.1);
@@ -4777,7 +4873,12 @@ function update(dt, clockDt) {
     grind.along += grind.alongV * player.v * dt;
     const spot = grind.spot;
     if (Math.abs(grind.along) > spot.len / 2 - 0.25 || player.v < 1.4) {
-      state.score += Math.round(10 + grind.timer * 20);
+      const lump = Math.round(10 + grind.timer * 20);
+      state.score += lump;
+      if (!state.survival) {
+        const b = state.trickBuckets.Grind || (state.trickBuckets.Grind = { pts: 0, count: 0 });
+        b.pts += lump;
+      }
       if (grind.timer > 0.6) {
         state.combo += 1;
         state.comboTimer = 3.0;
@@ -4790,7 +4891,7 @@ function update(dt, clockDt) {
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
       player.lift = spot.lift;
       chalAdd('grind', Math.abs(player.v) * dt);
-      scoreTick(16 * dt);
+      scoreTick(16 * dt, 'Grind');
       state.comboTimer = Math.max(state.comboTimer, 1.2);
       if (grind.timer > 1.2 && grind.timer % 1.2 < dt) state.combo += 1;
     }
