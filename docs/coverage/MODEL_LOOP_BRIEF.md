@@ -522,3 +522,36 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     scatter invented beyond sources per spec. Pre-existing tl-lot
     _house shrubs_at foundation shrubs at kit houses are unchanged.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 16 MAP HOLES (audit vs rebuild#2 GLB re-run to
+  temp audit16.json; fixes ride rebuild #3). Proves:
+  temp/opencode/models/s16_{se,north,ne}_{before,after}.png.
+  Method for coverage-after: light centroid sim (stage filters
+  replicated in prove16.py; fixes are pure widenings so audit-covered
+  records cannot regress; roads: audit samples vs TERRAIN-clipped ways).
+  - BUILDINGS inside TERRAIN_RECT: 1,251/1,451 (86.2%) -> ~1,373
+    (94.6%) centroid-covered; 191 more get geometry with box centre
+    >2m off the vertex-mean centroid (irregular polygons). Root causes
+    of the 200 inside-extent misses (sim first-skip order):
+    tier2_admission 191 (line 3302: FOCUS_RECT + <62m tail-ways gate;
+    clusters SE x>3900/y<=-2600: 111, north y>1900: 65, NE: 15),
+    pano_guard 3 (downtown pano R23, kept deliberate), design-offset
+    false-miss 3 (pulled Tier2 masses 182/189, AF-034 church nave),
+    tier1 centroid false-miss 3 (geometry exists, frac>0).
+    FIX: Tier2 admission widened to inside TERRAIN_RECT (line ~3302).
+    Tri delta: +182,029 tris for the 193 audit-missing Tier2
+    placements (177 ranch, 14 lakeside, 2 barn; ranch pools
+    30-1,612 tris/entry) — ~180k attributable to the fix.
+  - CORRIDOR ROADS: 203/271 (74.9%) -> ~245/271 (90.4%). Causes of
+    68 misses: outside-FOCUS/inside-TERRAIN 49 + partial-FOCUS
+    samples 7 (regional *_roads stages are markings-over-stage1 only;
+    none builds base ribbons outside FOCUS — verified per stage),
+    outside-TERRAIN entirely 12 (residual, stays unmodelled).
+    FIX: stage-1 road + water clip rects FOCUS_RECT -> TERRAIN_RECT
+    (+ extend_polyline_ends rect). Extra ribbon length 57,188m;
+    tri est +~78k (audit road tris/length 105,948/77,085m = 1.37/m;
+    tier2-only sections likely cheaper). NOTE: stage-1 now grades
+    those corridors + audit_road_terrain.py still mirrors the old
+    FOCUS clip (outside patch scope, boss follow-up).
+  - 142 outside-extent buildings + 26 residual corridor roads stay
+    unmodelled by design. Downtown pulled masses/signs untouched.
+  - Validate: py_compile OK; pytest 52 passed.

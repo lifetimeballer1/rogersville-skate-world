@@ -1623,10 +1623,14 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
     water_z = -32.1  # lake surface in new-DEM datum (was -33.0 @100 m DEM; +0.89 datum shift keeps the same shoreline)
 
     # Project water features for bridge crossing detection
+    # slice-16: clip rects widened FOCUS_RECT -> TERRAIN_RECT so corridor
+    # roads outside the focus rect get ribbons (completeness audit: 49 of
+    # 68 corridor misses entirely outside FOCUS; regional *_roads stages
+    # are markings-over-stage1 only, none builds base ribbons out there).
     water_lines_m: list[list[tuple[float, float]]] = []
     for w in osm["water"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
-        for cp in clip_polyline_to_rect(pts, *FOCUS_RECT):
+        for cp in clip_polyline_to_rect(pts, *TERRAIN_RECT):
             water_lines_m.append(cp)
 
     graded_roads_for_terrain: list[tuple] = []
@@ -1638,7 +1642,7 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
         # Rose->Bank stretch takes the rural branch (geo.split_lee_mid_rural;
         # SV mid-Lee shows no sidewalks/curbs). Mirrored in audit_road_terrain.
         _lee_pieces = []
-        for _cp0 in clip_polyline_to_rect(pts, *FOCUS_RECT):
+        for _cp0 in clip_polyline_to_rect(pts, *TERRAIN_RECT):  # slice-16: was FOCUS_RECT (see water clip note above)
             _lee_pieces.extend(split_lee_mid_rural(_cp0, r.get("id", -1)))
         for cp, _force_rural in _lee_pieces:
             tier = classify_road_tier(r.get("name", ""), r.get("highway", ""), cp)
@@ -1699,11 +1703,11 @@ def build_stage_terrain_and_roads(project_root: Path) -> dict[str, object]:
             outside_runs, span_runs = split_grading_by_bridge(cp, pts3d, spans, crossings, prof_seg)
             for graded_piece in outside_runs:
                 # 4th elem: ditch center offset from centerline (rural only)
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT),
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, TERRAIN_RECT),
                                                  width + graded_w, False,
                                                  (width / 2 + 1.15) if rural_rd else 0.0))
             for graded_piece in span_runs:
-                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, FOCUS_RECT), width + graded_w, True, 0.0))
+                graded_roads_for_terrain.append((extend_polyline_ends(graded_piece, TERRAIN_RECT), width + graded_w, True, 0.0))
             road_jobs.append((r, cp, pts3d, spans, crossings, prof_seg, tier, width, rural_rd, is_trunk))
 
     # Driveway corridors grade/subdivide the terrain under the TL drives so
@@ -3299,8 +3303,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         _is_tail_b = (not _in_focus and TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1]
                       and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]
                       and _lines_dist(cx, cy, _tail_lines) < 62.0)
-        if not (_in_focus or _is_tail_b):
-            continue
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue  # slice-16 map-holes: every inside-extent tier2 footprint gets geometry (was FOCUS_RECT + <62m tail-ways; completeness audit: 191 inside-extent missing)
         # US-72 frontage is hero-built in build_stage_us72_hero.
         if int(b["id"]) in us72_ids_t2:
             continue
