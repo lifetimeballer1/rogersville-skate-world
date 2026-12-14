@@ -411,7 +411,9 @@ export function createBaseSystem(opts) {
     const rec = pieceTypes.get(raw.type);
     if (!rec || !BUILDERS[raw.type]) return null;
     if (!Array.isArray(raw.cell) || raw.cell.length !== 2 || !raw.cell.every(Number.isFinite)) return null;
-    const hp = Number.isFinite(raw.hp) && raw.hp > 0 ? raw.hp : (rec.hp || 100);
+    // Phase E (§2.5/§6.7): an explicit hp (incl. 0 = destroyed rubble) persists
+    // clamped to 0..max; only a missing/non-finite hp means legacy full hp.
+    const hp = Number.isFinite(raw.hp) ? Math.max(0, Math.min(rec.hp || 100, raw.hp)) : (rec.hp || 100);
     return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp };
   }
   // load() with no argument reads storage; load(data) takes a serialize() shape.

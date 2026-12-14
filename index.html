@@ -101,11 +101,16 @@
     line-height: 1.45; }
   #credits .lic { color: #8fb3c9; }
   #credits .panel { max-width: 620px; }
-  /* Survival mode: the old score HUD steps aside for the survival HUD. */
+  /* Survival mode: the old score HUD steps aside for the survival HUD.
+     #toast stays: most survival build/repair/storage messages go through it
+     (incl. pre-build refusals and raid damage), so hiding it silenced them.
+     In survival it sits between the objective (ends ~132px) and the survival
+     toast (from ~215px at 390x844), clear of #build-palette below. */
   body.survival-mode #hud, body.survival-mode #hud-combo,
   body.survival-mode #spot-hint, body.survival-mode #hint,
-  body.survival-mode #toast, body.survival-mode #minimap,
+  body.survival-mode #minimap,
   body.survival-mode #photo-btn, body.survival-mode #tod-btn { display: none !important; }
+  body.survival-mode #toast { top: calc(172px + env(safe-area-inset-top, 0px)); }
   #use-btn { position: fixed; right: 12px; bottom: 104px;
     width: 104px; height: 46px; padding: 0; font-size: 14px; border-radius: 23px;
     background: rgba(255,190,70,.9); color: #201a10; border-color: rgba(255,190,70,.9);
