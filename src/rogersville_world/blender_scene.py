@@ -236,13 +236,13 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
         _frac = -0.35 + 1.35 * (((_k * 29) % 10) / 10.0)  # full lobe surface: lower flank..top (was top-only)
         _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 4) in (1, 2) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
-            segments=8, ring_count=6, radius=_fr,
+            segments=10, ring_count=8, radius=_fr,
             location=(x + _cx + math.cos(_a) * _rr * _sxy * 1.06,
                       y + _cy + math.sin(_a) * _rr * _sxy * 1.06,
                       gz + _cz + _surf * _frac + 0.03))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
-        _o.scale = (1.0, 1.0, 0.85)  # rounder clusters (was flat pads)
+        _o.scale = (1.0, 1.0, 1.0)  # slice-7: fully round clusters (was flat pads, then 0.85)
         _o.data.materials.append(flower_mat if _k % 2 == 0 else _fm2)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
@@ -1845,6 +1845,37 @@ def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
     return nx * off, ny * off, off
 
 
+_ROAD_EDGE_CACHE: dict[int, list] = {}
+
+
+def _road_edge_dist(osm, x, y):
+    """Distance from (x,y) to the nearest carriageway EDGE (centreline
+    distance minus per-class half-width). Slice-7 guard: placed trees/props
+    must sit >= 8 m from the edge (never on pavement/shoulder)."""
+    key = id(osm)
+    segs = _ROAD_EDGE_CACHE.get(key)
+    if segs is None:
+        segs = []
+        lat0_, lon0_ = osm["origin"]["lat"], osm["origin"]["lon"]
+        for _r in osm["roads"]:
+            _pts = [latlon_to_meters(_c[0], _c[1], lat0_, lon0_) for _c in _r["coords"]]
+            if len(_pts) < 2:
+                continue
+            _tier = classify_road_tier(_r.get("name", ""), _r.get("highway", ""), _pts)
+            _hw = road_width_for_highway(_r.get("highway", ""), _tier) / 2
+            segs.extend((_a, _b, _hw) for _a, _b in zip(_pts, _pts[1:]))
+        _ROAD_EDGE_CACHE[key] = segs
+    best = 1e18
+    for (a, b, hw) in segs:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / l2))
+        d = math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)) - hw
+        if d < best:
+            best = d
+    return best
+
+
 _TERRAIN_GRADER = None
 _TERRAIN_RAISE_ROAD_DIST = None
 
@@ -3204,6 +3235,8 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -3551,6 +3584,8 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -3839,6 +3874,8 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -4030,6 +4067,8 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -4683,6 +4722,8 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -5048,6 +5089,8 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
     # meshes; merged copies repeated prototype verts per tree).
     placed_trees = 0
     for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7 road guard
+            continue
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -5453,8 +5496,13 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
         root.location = (px, py, sampler.sample(px, py) + 0.02 + z_off)
         placed_cars += 1
 
+    _imp_road_guard = [0]
+
     def _place_tree(filename: str, tag: str, px: float, py: float, scale: float, rot_z: float) -> None:
         nonlocal placed_trees
+        if _road_edge_dist(osm, px, py) < 8.0:  # slice-7: >=8m from carriageway edge (offline count: 4 explicit offenders)
+            _imp_road_guard[0] += 1
+            return
         if filename.startswith("PineTree") and _near_pano(px, py, 60.0):
             filename = "CommonTree_1.fbx"  # R31 #3: imported pines bypassed the R7-B swap (Imp_Tree_SouthA2 58 m from tl688 pano, GLB-proved)
         before = set(bpy.data.objects.keys())
@@ -5597,7 +5645,7 @@ def build_stage_imported_assets(project_root: Path) -> dict[str, int]:
 
     # Trees/cars are linked duplicates only where imported once per placement;
     # each _place_tree/_import_car above imports a fresh copy (few placements).
-    return {"imp_cars": placed_cars, "imp_trees": placed_trees}
+    return {"imp_cars": placed_cars, "imp_trees": placed_trees, "imp_trees_road_guard": _imp_road_guard[0]}
 
 
 def purge_orphan_data() -> int:
@@ -6475,8 +6523,13 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
     # --- Downtown trees (SV: mature trees behind south row + north strip) ---
     tree_count = 0
 
+    _us72_road_guard = [0]
+
     def _us72_tree(filename, tag, px, py, scale, rot_z):
         nonlocal tree_count
+        if _road_edge_dist(osm, px, py) < 8.0:  # slice-7: >=8m from carriageway edge
+            _us72_road_guard[0] += 1
+            return
         if filename.startswith("PineTree") and _near_pano(px, py, 60.0):
             filename = "CommonTree_1.fbx"  # R31 #3: same missed source as _place_tree
         before = set(bpy.data.objects.keys())
@@ -6536,7 +6589,7 @@ def build_stage_us72_hero(project_root: Path) -> dict[str, int]:
                    _txs, -2795.0, 5.6 + (_bi % 3) * 0.4, _bi * 0.9)
 
     return {"buildings": built, "records": len(records), "poles": len(pole_tops),
-            "cars": car_count, "trees": tree_count}
+            "cars": car_count, "trees": tree_count, "trees_road_guard": _us72_road_guard[0]}
 
 
 def build_stage_wheeler_hero(project_root: Path) -> dict[str, int]:
@@ -9259,17 +9312,26 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen * 0.26, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
+                for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
+                    _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
+                    _box_rot2(_mx9, _my9, _sfz + 0.3, 0.18, 0.22, 2.6, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_WHITE)
+                    _sf_n += 1
+                _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)  # sill strip under the glazing band
+                _box_rot2(_sx9, _sy9, _sfz + 0.12, 0.18, _flen * 0.9, 0.24, _sang,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
                     _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.05), 0.0)
                     _box_rot2(_dx9, _dy9, _sfz + 1.1, 0.10, 1.1, 2.2, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
-                _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.30, _flen * 0.85, 1.0, _sang,
+                _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.30, _flen * 0.85, 0.8, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line (was thin, floating at wall_h-0.75)
                 _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
-                _box_rot2(_fx9, _fy9, _sfz + 3.55, 0.06, _flen * 0.85 * 0.55, 0.55, _sang,
+                _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.06, _flen * 0.85 * 0.55, 0.45, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: stepped sloped awning over the storefront band
@@ -9300,17 +9362,26 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen * 0.26, 0.14, 2.6, _sang,
                               "trim_arch", "window_storefront", 1)
                     _sf_n += 1
+                for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
+                    _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
+                    _box_rot2(_mx9, _my9, _sfz + 0.3, 0.22, 0.18, 2.6, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_WHITE)
+                    _sf_n += 1
+                _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))  # sill strip under the glazing band
+                _box_rot2(_sx9, _sy9, _sfz + 0.12, _flen * 0.9, 0.18, 0.24, _sang,
+                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
                     _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.05))
                     _box_rot2(_dx9, _dy9, _sfz + 1.1, 1.1, 0.10, 2.2, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
-                _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85, 0.30, 1.0, _sang,
+                _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85, 0.30, 0.8, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line
                 _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
-                _box_rot2(_fx9, _fy9, _sfz + 3.55, _flen * 0.85 * 0.55, 0.06, 0.55, _sang,
+                _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85 * 0.55, 0.06, 0.45, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
@@ -9491,7 +9562,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     # Linked duplicates sharing prototype mesh data (GLB dedups shared
     # meshes — merged copies cost ~21 MB for these 236 trees).
     placed = 0
-    for proto_name, tx, ty, rot_z, tscale in tree_jobs:
+    for proto_name, tx, ty, rot_z, tscale in tree_jobs:  # slice-7 EXEMPT: deliberate SV-positioned sidewalk street trees (by design ~2-5 m from carriageway edge); the >=8m guard applies to scatter/lot/imported placements
         t_obj = bpy.data.objects.get(proto_name)
         if t_obj is None or t_obj.type != "MESH":
             continue
@@ -14559,6 +14630,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             return False
         if _road_dist(tx, ty) <= min_road:
             return False
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7: >=8m from carriageway edge
+            return False
         if _bldg_dist(tx, ty) <= 11.0:
             return False
         return all(math.hypot(tx - ax, ty - ay) >= min_pair
@@ -17092,6 +17165,8 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             return False
         if _road_dist(tx, ty) <= 8.0:
             return False
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7: >=8m from carriageway edge
+            return False
         if _bldg_dist(tx, ty) <= 11.0:
             return False
         return all(math.hypot(tx - ax, ty - ay) >= min_pair
@@ -17109,6 +17184,8 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         if sampler.sample(tx, ty) < -22.0:
             return False
         if _road_dist(tx, ty) <= 8.0:
+            return False
+        if _road_edge_dist(osm, tx, ty) < 8.0:  # slice-7: >=8m from carriageway edge
             return False
         if _bldg_dist(tx, ty) <= 11.0:
             return False

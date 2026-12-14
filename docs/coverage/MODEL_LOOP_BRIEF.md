@@ -271,3 +271,39 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Church/drive/roof: unchanged (7/7/8 hold; drive tint already landed
     in slice 5 at (0.16,0.145,0.115), rendered in s3r2).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 7 (boss anchors: church 7, crepe 6, drive 7, downtown 6,
+  roof 8). Proves: temp/opencode/models/s7r{1,2}_*.png (r2 = DT-only
+  camera fix for 189/182).
+  - BIG PULLS verified: 642669189 pulled 24.1m and 642669182 pulled 49.8m
+    (same _sidewalk_pull path; prove front dist to Co91 after pull
+    5.93m / 5.54m vs 6.55 target — hull-corner effect on the curved
+    centreline, faces at/inside the sidewalk outer edge). s7r2 fronts:
+    both grounded, sign/awning/glazing readable at the line, apron
+    ~0.3m residual as designed. 189 square-on is physically blocked by
+    the opposite 183 mass (camera would sit inside it) — r2 uses the
+    closest road-side oblique; 182 oblique-oblique likewise. No floating
+    or buried storefronts on either big pull.
+  - FRONTAGE detail (949/183): cream mullions between glazing bays +
+    sill strip under the band (frame contrast); sign board lowered
+    (centre z _sfz+3.35, height 0.8, inset 0.45) so its top no longer
+    floats above the 1-storey eave line against the roof slab. Glazing
+    bays already separated in slice 6 (width _flen*0.26).
+  - TREE ROAD-GUARD: new `_road_edge_dist(osm,x,y)` (centreline distance
+    minus per-class half-width via classify_road_tier +
+    road_width_for_highway, cached per osm). Enforced >=8m from
+    carriageway edge in: imported-assets _place_tree (counter
+    imp_trees_road_guard), wheeler-hero _us72_tree (trees_road_guard),
+    all 6 lot-stage tree_jobs loops, US72Tails _ut_ok and LeeMid
+    _lm_ok/_lm_bush_ok. EXEMPT: downtown_props street tree_jobs —
+    deliberate SV-positioned sidewalk trees by design (~2-5m from edge);
+    guard targets scatter/lot/imported placements landing on pavement.
+    Offline count (explicit coords, pre-guard): 10 offenders <8m —
+    imported 4 (SouthA1 at -1.7m ON pavement, SouthA2 6.3, Lot1295E 6.6,
+    Lot1295FrontE 3.6), lot jobs 6 (infill 2, tl_south 3, tl_remaining 1);
+    us72 strip list all >60m centreline (0). Terrain _place tables are
+    SV-positioned >=35m centreline (guard is a no-op there by design).
+    Prove: GUARD prints in s7r1 log (SouthA1 -1.75 ... good_far 16.24);
+    no pavement trees in the downtown/wheeler prove framings.
+  - CREPE polish: clusters fully round (z-scale 1.0, segments 10x8),
+    within the unchanged 40/tree cap.
+  - Validate: py_compile OK; pytest 52 passed.
