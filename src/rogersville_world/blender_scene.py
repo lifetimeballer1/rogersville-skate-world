@@ -189,7 +189,7 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
 def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, flower_mat2=None, face_dir=None):
     """R30 #2/R31 #2: real crepe-myrtle form (replaces pink dome blobs):
     4 thin splayed trunks from one base, irregular multi-lobe dark-green
-    canopy volume (4 offset lobes at varied heights), 32 small flattened
+    canopy volume (6 offset lobes at varied heights), 32 small flattened
     pink flower clusters (two shades) proud of the upper AND flank
     surfaces. Returns the object count created. Materials are bpy materials."""
     from mathutils import Vector as _V
@@ -212,7 +212,8 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
         _n += 1
     # irregular multi-lobe volume (ox, oy, oz, r, scale_xy, scale_z): varied heights/radii, not one flat disc
     _lobes = ((0.0, 0.0, 3.5, 1.45, 1.25, 0.78), (-1.1, 0.5, 3.95, 1.05, 1.20, 0.80),
-              (1.05, -0.4, 3.8, 1.0, 1.15, 0.75), (0.15, 0.75, 4.35, 0.85, 1.10, 0.80))
+              (1.05, -0.4, 3.8, 1.0, 1.15, 0.75), (0.15, 0.75, 4.35, 0.85, 1.10, 0.80),
+              (-0.7, -0.9, 3.75, 0.8, 1.10, 0.75), (0.9, 0.85, 4.05, 0.75, 1.05, 0.78))  # slice-9 A/B: 6 lobes vs slice-7's 4
     for _i, (_ox, _oy, _oz, _r, _sxy, _szz) in enumerate(_lobes):
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=12, ring_count=8, radius=_r,
@@ -230,11 +231,11 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat, fl
         _a = _k * 2.399963  # golden-angle spread
         if face_dir is not None and _k % 2 == 0:  # half the clusters biased to the road/pano-facing hemisphere
             _a = math.atan2(face_dir[1], face_dir[0]) + (((( _k * 41) % 10) / 10.0) - 0.5) * 3.0
-        _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 4]
+        _cx, _cy, _cz, _cr, _sxy, _szz = _lobes[_k % 6]
         _rr = _cr * (0.30 + 0.65 * ((_k * 37) % 10) / 10.0)
         _surf = _cr * _szz * math.sqrt(max(0.06, 1.0 - (_rr / _cr) ** 2))
         _frac = -0.35 + 1.35 * (((_k * 29) % 10) / 10.0)  # full lobe surface: lower flank..top (was top-only)
-        _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 4) in (1, 2) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
+        _fr = (0.30 + 0.20 * (((_k * 53) % 10) / 10.0)) if (_k % 6) in (1, 2, 4, 5) else (0.17 + 0.17 * (((_k * 53) % 10) / 10.0))  # outer-lobe clusters r0.30-0.50 read at 25-40 m; inner/top r0.17-0.34
         bpy.ops.mesh.primitive_uv_sphere_add(
             segments=10, ring_count=8, radius=_fr,
             location=(x + _cx + math.cos(_a) * _rr * _sxy * 1.06,
@@ -920,7 +921,7 @@ def _ttube(parts, name, p1, p2, r1, r2, mat, sides=7):
 
 def _tblob(parts, name, center, radius, mat, rng, sz=0.7, sy=1.0, jitter=0.13):
     """Flattened jittered icosphere canopy blob (scale baked into verts)."""
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=radius, location=center)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=radius, location=center)  # slice-9 anti-blocky: subdiv 2 (was 1)
     _o = bpy.context.active_object
     _o.name = name
     for _v in _o.data.vertices:
@@ -928,7 +929,7 @@ def _tblob(parts, name, center, radius, mat, rng, sz=0.7, sy=1.0, jitter=0.13):
         _v.co = (_v.co.x * _k, _v.co.y * _k * sy, _v.co.z * _k * sz)
     _o.data.materials.append(mat)
     for _p in _o.data.polygons:
-        _p.use_smooth = False
+        _p.use_smooth = True  # slice-9 anti-blocky: smooth canopy normals (was flat-shaded gem facets)
     parts.append(_o)
     return _o
 
@@ -1165,6 +1166,16 @@ def _upgrade_tree_templates(project_root: Path) -> None:
         _tmpl = bpy.data.objects.get(_tname)
         if _tmpl is None:
             continue
+        if _kind == "oak":  # slice-10: generic oak archetype replaces proc parts where adopted (fallback: proc)
+            _arch_oak = _load_archetype_mesh(project_root, ARCHETYPE_FILES.get("oak") or "")
+            if _arch_oak is not None:
+                _amesh_o, _aw_o, _ad_o, _ah_o = _arch_oak
+                _acopy_o = _amesh_o.copy()
+                _ko = 4.49 / _ah_o if _ah_o > 0 else 1.0
+                for _v in _acopy_o.vertices:
+                    _v.co = (_v.co.x * _ko, _v.co.y * _ko, _v.co.z * _ko)
+                _tmpl.data = _acopy_o
+                continue
         _parts = _proc_builders[_kind](_tname, _seed, **_kw)
         _install_proc_template(_tmpl, _parts, f"ProcTree_{_tname}")
     mapping = {
@@ -1876,6 +1887,116 @@ def _road_edge_dist(osm, x, y):
     return best
 
 
+# --- Generic archetype kit (slice-10, CC0 — see assets/archetypes/SOURCES.md) ---
+# Category placement prefers archetype instances scaled to footprint;
+# procedural builders remain the fallback wherever the archetype is absent
+# or the footprint/aspect doesn't fit (caps in _place_archetype).
+ARCHETYPE_FILES = {
+    "house_a": "kenney_suburban/building-type-a.obj",
+    "house_b": "kenney_suburban/building-type-b.obj",
+    "house_c": "kenney_suburban/building-type-c.obj",
+    "store_a": "kenney_commercial/building-a.obj",
+    "store_b": "kenney_commercial/building-b.obj",
+    "barn": "quaternius_medieval_stable.glb",
+    "oak": "quaternius_simple_nature_tree2.glb",
+    "church": None,  # rejected in scouting: no CC0 church silhouette in Kenney/Quaternius/Poly Haven packs
+}
+ARCHETYPE_STORES = False  # flipped only if the generic store wins its prove (slice-10)
+ARCHETYPE_HOUSES = True  # else-branch houses (excl. pulled downtown ids — overlay alignment)
+ARCHETYPE_BARN = False  # slice-10 prove: medieval Stable (blue timber) loses to procedural brick barn — rejected
+_ARCHETYPE_CACHE: dict = {}
+
+
+def _load_archetype_mesh(project_root, filename):
+    """Import an archetype GLB/OBJ once: join to one mesh, bake transforms,
+    normalize (plan centre at origin, base z=0), decimate to <=3000 tris.
+    Returns (mesh, w, d, h) or None."""
+    if filename in _ARCHETYPE_CACHE:
+        return _ARCHETYPE_CACHE[filename]
+    path = project_root / "assets" / "archetypes" / filename
+    if not path.exists():
+        _ARCHETYPE_CACHE[filename] = None
+        return None
+    before = set(bpy.data.objects.keys())
+    if path.suffix.lower() in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=str(path))
+    else:
+        bpy.ops.wm.obj_import(filepath=str(path))
+    new_objs = [o for o in bpy.data.objects if o.name not in before]
+    meshes = [o for o in new_objs if o.type == "MESH"]
+    if not meshes:
+        for o in new_objs:
+            bpy.data.objects.remove(o, do_unlink=True)
+        _ARCHETYPE_CACHE[filename] = None
+        return None
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    src = meshes[0]
+    mesh = src.data.copy()
+    mesh.transform(src.matrix_world)
+    for o in new_objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    if not mesh.vertices:
+        _ARCHETYPE_CACHE[filename] = None
+        return None
+    xs = [v.co.x for v in mesh.vertices]; ys = [v.co.y for v in mesh.vertices]; zs = [v.co.z for v in mesh.vertices]
+    cx0, cy0, zmin = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
+    for v in mesh.vertices:
+        v.co = (v.co.x - cx0, v.co.y - cy0, v.co.z - zmin)
+    mesh.calc_loop_triangles()
+    ntris = len(mesh.loop_triangles)
+    if ntris > 3000:  # decimate to budget (import prep, documented)
+        tmp_obj = bpy.data.objects.new("TmpDecimateArch", mesh)
+        bpy.context.scene.collection.objects.link(tmp_obj)
+        try:
+            mod = tmp_obj.modifiers.new("Decimate", "DECIMATE")
+            mod.ratio = max(0.05, 3000 / ntris)
+            bpy.context.view_layer.objects.active = tmp_obj
+            tmp_obj.select_set(True)
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        except Exception:
+            pass
+        bpy.data.objects.remove(tmp_obj, do_unlink=True)
+        mesh.calc_loop_triangles()
+    w, d, h = max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
+    out = (mesh, w, d, h)
+    _ARCHETYPE_CACHE[filename] = out
+    return out
+
+
+def _place_archetype(project_root, category, cx, cy, cz, sx, sy, ang, col):
+    """Place a category archetype scaled to footprint (sx, sy) at (cx, cy, cz).
+
+    Rejects (returns False -> procedural fallback) when the file is absent
+    or the required per-axis scale is outside [0.5, 20] (Kenney OBJs are
+    unit-scale ~1m, needing 10-17x; colormap flat-shading tolerates it) or
+    the x/y scales differ by >35% (aspect stretch cap)."""
+    fname = ARCHETYPE_FILES.get(category)
+    if not fname:
+        return False
+    got = _load_archetype_mesh(project_root, fname)
+    if got is None:
+        return False
+    mesh, w, d, h = got
+    if w <= 0 or d <= 0:
+        return False
+    scx, scy = sx / w, sy / d
+    if not (0.5 <= scx <= 20 and 0.5 <= scy <= 20):
+        return False
+    if abs(scx - scy) / max(scx, scy) > 0.35:
+        return False
+    obj = bpy.data.objects.new(f"Archetype_{category}", mesh)
+    col.objects.link(obj)
+    obj.location = (cx, cy, cz)
+    obj.rotation_euler = (0.0, 0.0, ang)
+    obj.scale = (scx, scy, (scx + scy) / 2)
+    return True
+
+
 _TERRAIN_GRADER = None
 _TERRAIN_RAISE_ROAD_DIST = None
 
@@ -1912,6 +2033,41 @@ def _gable_rise(sx: float, sy: float) -> float:
     return min(2.6, min(sx, sy) * 0.25)
 
 
+def _add_chamfer_box(buf, cx, cy, cz, sx, sy, sz, atlas, tile, mat_idx, cham=0.12):
+    """Box with vertical corners cut at 45deg (cz is the BASE, like _add_box).
+    32 tris vs a plain box's 12 — hero buildings only (slice-9 anti-blocky)."""
+    hx, hy = sx / 2, sy / 2
+    c = min(float(cham), hx * 0.9, hy * 0.9)
+    ring = [(hx, hy - c), (hx - c, hy), (-(hx - c), hy), (-hx, hy - c),
+            (-hx, -(hy - c)), (-(hx - c), -hy), (hx - c, -hy), (hx, -(hy - c))]
+    u0, v0, u1, v1 = get_uv_rect(atlas, tile)
+    quad_uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    base = len(buf.verts)
+    for (x, y) in ring:
+        buf.verts.append((cx + x, cy + y, cz))
+    for (x, y) in ring:
+        buf.verts.append((cx + x, cy + y, cz + sz))
+    for i in range(8):
+        j = (i + 1) % 8
+        buf.faces.append((base + i, base + j, base + 8 + j, base + 8 + i))
+        buf.uvs.append(quad_uv); buf.mat_indices.append(mat_idx)
+    ct = len(buf.verts); buf.verts.append((cx, cy, cz + sz))
+    cb = len(buf.verts); buf.verts.append((cx, cy, cz))
+    for i in range(8):
+        j = (i + 1) % 8
+        buf.faces.append((base + 8 + i, base + 8 + j, ct))
+        buf.uvs.append([(u0, v0), (u1, v0), (0.5, 1.0)]); buf.mat_indices.append(mat_idx)
+        buf.faces.append((base + j, base + i, cb))
+        buf.uvs.append([(u0, v0), (u1, v0), (0.5, 1.0)]); buf.mat_indices.append(mat_idx)
+
+
+def _box_rot_chamfer(dst, cx, cy, cz, sx, sy, sz, rot_z, atlas, tile, mat_idx, cham=0.12):
+    """_box_rot equivalent with chamfered vertical corners (lot hero houses)."""
+    tmp = MeshBuffer()
+    _add_chamfer_box(tmp, 0.0, 0.0, 0.0, sx, sy, sz, atlas, tile, mat_idx, cham)
+    _append_transformed(dst, tmp, (cx, cy, cz), rot_z)
+
+
 def _add_oriented_building(
     buf: MeshBuffer,
     cx: float,
@@ -1924,9 +2080,13 @@ def _add_oriented_building(
     wall_tile: str,
     roof_tile: str,
     pitched: bool = True,
+    chamfer: float = 0.0,
 ) -> None:
     tmp = MeshBuffer()
-    _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
+    if chamfer > 0:
+        _add_chamfer_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1, chamfer)
+    else:
+        _add_box(tmp, 0.0, 0.0, 0.0, sx, sy, wall_h, "trim_arch", wall_tile, 1)
     if pitched:
         _add_gable_roof(tmp, 0.0, 0.0, wall_h, sx + 0.4, sy + 0.4, _gable_rise(sx, sy), "trim_arch", roof_tile, 1,
                         gable_tile_id="siding_white" if wall_tile == "window_residential" else wall_tile)
@@ -2295,7 +2455,10 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         levels = b.get("levels", 1)
         wall_h = max(3.3, levels * 3.5) * TIER1_HEIGHT_SCALE.get(int(b["id"]), 1.0)
         if kind in ("retail", "commercial", "industrial"):
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_storefront", "roof_metal", pitched=False)
+            if ARCHETYPE_STORES and _place_archetype(project_root, ("store_a", "store_b")[int(b["id"]) % 2], cx, cy, z0, sx, sy, ang, col_t1):  # slice-10 gated on prove
+                t1_count += 1
+                continue
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, wall_h, ang, "window_storefront", "roof_metal", pitched=False, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)
         elif kind == "church":
             if int(b["id"]) == 642670833:
                 # AF-034: OSM polygon is a 44x78 m church+hall mass whose
@@ -2319,6 +2482,16 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                 _cw_h = max(4.8, wall_h)
                 _add_oriented_building_open(t1_bldg_buf, _ncx, _ncy, z0, 11.0, 20.0, _cw_h, ang, "brick_red", "roof_shingle", pitched=True, door_face="ny", wall_mat_idx=M_CHURCH_BRICK)
                 _build_church_interior(t1_bldg_buf, _ncx, _ncy, z0, ang, 11.0, 20.0, _cw_h, _int_mats)
+                _tmp9w = MeshBuffer()  # slice-9: framed north-face windows (south face gets US72Tails panels+frames)
+                for _wly9 in (-7.5, -2.5, 2.5, 7.5):
+                    _add_box(_tmp9w, -(11.0 / 2 + 0.06), _wly9, 1.15, 0.06, 1.5, 1.8, "trim_arch", "siding_white", 1)
+                    _add_box(_tmp9w, -(11.0 / 2 + 0.10), _wly9, 1.15, 0.08, 1.3, 1.6, "trim_arch", "window_residential", 1)
+                for _csx9, _csy9 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):  # slice-9 anti-blocky: corner trim strips catch light (open shell — chamfer would slit corners)
+                    _add_box(_tmp9w, _csx9 * 5.5, _csy9 * 10.0, 0.0, 0.26, 0.26, _cw_h, "trim_arch", "brick_red", 1)
+                _append_transformed(t1_bldg_buf, _tmp9w, (_ncx, _ncy, z0), ang)
+                t1_count += 1
+                continue
+            if _place_archetype(project_root, "church", cx, cy, z0, sx, sy, ang, col_t1):  # slice-10: generic church if adopted (currently rejected — no CC0 candidate)
                 t1_count += 1
                 continue
             _add_oriented_building(t1_bldg_buf, cx, cy, z0, sx, sy, max(4.8, wall_h), ang, "brick_tan", "roof_shingle", pitched=True)
@@ -2398,6 +2571,10 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             if _sdoor9 != _porch9:
                 _add_tier1_porch_chimney(t1_bldg_buf, cx, cy, z0, _ssx9, _ssy9, wall_h, ang,
                                          int(b["id"]), sx, _t1_road_dist)
+            _tmp9c = MeshBuffer()  # slice-9 anti-blocky: corner trim strips on the open shop shell
+            for _csx9, _csy9 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                _add_box(_tmp9c, _csx9 * _ssx9 / 2, _csy9 * _ssy9 / 2, 0.0, 0.24, 0.24, wall_h, "trim_arch", _stile9, 1)
+            _append_transformed(t1_bldg_buf, _tmp9c, (cx, cy, z0), ang)
         else:
             # AF-036 rule (was id-tuple 642670938/964/934, all >15 so still
             # hit; 938 is US-72 hero-built and skipped above): oversize
@@ -2410,9 +2587,14 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # (keeps windows visible under siding/brick tiles) + porch
             # (orig sx <= 18, road-guarded) / chimney (even id).
             _wsx, _wsy = (min(sx, 14.5), min(sy, 10.0)) if max(sx, sy) > 15 else (sx, sy)
+            if int(b["id"]) not in PULL_TO_SIDEWALK_IDS:  # slice-10: generic archetype first (pulled downtown masses keep procedural + overlay alignment)
+                _arch_cat = "barn" if (ARCHETYPE_BARN and kind == "barn") else (("house_a", "house_b", "house_c")[int(b["id"]) % 3] if ARCHETYPE_HOUSES else None)
+                if _arch_cat and _place_archetype(project_root, _arch_cat, cx, cy, z0, _wsx, _wsy, ang, col_t1):
+                    t1_count += 1
+                    continue
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
             _wtile_r = "roof_metal" if int(b["id"]) % 10 < 3 else "roof_shingle"  # MODEL-LOOP: hashed light-metal roofs break uniform dark slate
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True)
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)  # slice-9 anti-blocky: hero chamfer on pulled masses only
             _wca, _wsa = math.cos(ang), math.sin(ang)
             for _sgn_w in (1.0, -1.0):
                 for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
@@ -3051,7 +3233,7 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
     wx_c, wy_c = 152.4, -701.7
     hang = math.radians(76.3)
     wz = _footprint_base_z(sampler, wx_c, wy_c, 13.1, 9.4, hang)
-    _box_rot(wx_c, wy_c, wz, 13.1, 9.4, 3.2, hang, "trim_arch", "siding_white", M_SIDING)
+    _box_rot_chamfer(detail, wx_c, wy_c, wz, 13.1, 9.4, 3.2, hang, "trim_arch", "siding_white", M_SIDING, 0.12)  # slice-9 anti-blocky hero chamfer
     _gable(wx_c, wy_c, wz + 3.2, 13.9, 10.2, 2.3, hang, M_RBROWN)
     # Wing east-face windows (local y = -4.7 side) + small gable-end window (north)
     for along in (-3.0, 3.0):
@@ -3360,7 +3542,7 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
     wx_c, wy_c = 13.1, -666.7
     wang = math.radians(-8.9)
     wz0 = _footprint_base_z(sampler, wx_c, wy_c, 14.5, 11.6, wang)
-    _box_rot(wx_c, wy_c, wz0, 14.5, 11.6, 3.4, wang, "trim_arch", "siding_white", M_SIDING)
+    _box_rot_chamfer(detail, wx_c, wy_c, wz0, 14.5, 11.6, 3.4, wang, "trim_arch", "siding_white", M_SIDING, 0.12)  # slice-9 anti-blocky hero chamfer
     _gable(wx_c, wy_c, wz0 + 3.4, 15.3, 12.4, 2.6, wang, M_RBROWN)
     _dormer(wx_c, wy_c, wang, -3.5, 3.6, wz0 + 3.9, M_SIDING, M_RBROWN)
     # Front cross-gable: two-story east section (Street View yaw205)
@@ -9268,9 +9450,14 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                       642669181: "grocery_market", 642669189: "discount_store",
                       642669182: "nails_salon"}
     _sf_sign_aspect = {"auto_parts": 4.0, "fuel_store": 5.33, "grocery_market": 8.0,
-                       "discount_store": 4.0, "nails_salon": 5.33}
+                       "discount_store": 4.0, "nails_salon": 5.33, "realty_sign": 4.0,
+                       "insurance": 5.33, "soda_panel": 4.0, "fuel_fascia": 8.0,
+                       "grill_pylon": 2.0, "bd_storefront": 3.2}
+    _sf_sign_pool = ["auto_parts", "discount_store", "fuel_store", "grocery_market",
+                     "nails_salon", "realty_sign", "insurance", "soda_panel",
+                     "fuel_fascia", "grill_pylon", "bd_storefront"]  # slice-9: hash rotation for unmapped loop buildings (shared Mat_Sign_* datablocks)
     _sf_sign_mats: dict[str, int] = {}
-    for _sn8 in _sf_sign_by_id.values():
+    for _sn8 in _sf_sign_pool:
         if _sn8 in _sf_sign_mats:
             continue
         _sp8 = project_root / "assets" / "textures" / "signs" / f"{_sn8}.png"
@@ -9344,13 +9531,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
                     _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)
-                    _box_rot2(_fx9, _fy9, _sfz + (0.1 if _bay == 1 else 0.3), 0.14,
-                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.2 if _bay == 1 else 2.6, _sang,
+                    _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45), 0.14,
+                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
                     _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
-                    _box_rot2(_mx9, _my9, _sfz + 0.3, 0.18, 0.22, 2.6, _sang,
+                    _box_rot2(_mx9, _my9, _sfz + 1.45, 0.18, 0.22, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
                 _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)  # sill strip under the glazing band
@@ -9359,11 +9546,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
                     _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.05), 0.0)
-                    _box_rot2(_dx9, _dy9, _sfz + 1.1, 0.10, 1.1, 2.2, _sang,
+                    _box_rot2(_dx9, _dy9, _sfz + 1.25, 0.10, 1.1, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
-                _sign8 = _sf_sign_by_id.get(int(_b["id"]))
+                _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face (repeat keeps the sign aspect readable)
                     _blen8 = _flen * 0.85
                     _sf_textured_board(_fx9, _fy9, _sfz + 3.35, 0.30, _blen8, 0.8, _sang,
@@ -9402,13 +9589,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
                     _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07))
-                    _box_rot2(_fx9, _fy9, _sfz + (0.1 if _bay == 1 else 0.3),
-                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.2 if _bay == 1 else 2.6, _sang,
+                    _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45),
+                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
                     _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
-                    _box_rot2(_mx9, _my9, _sfz + 0.3, 0.22, 0.18, 2.6, _sang,
+                    _box_rot2(_mx9, _my9, _sfz + 1.45, 0.22, 0.18, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
                 _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))  # sill strip under the glazing band
@@ -9417,11 +9604,11 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
                     _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.05))
-                    _box_rot2(_dx9, _dy9, _sfz + 1.1, 1.1, 0.10, 2.2, _sang,
+                    _box_rot2(_dx9, _dy9, _sfz + 1.25, 1.1, 0.10, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
-                _sign8 = _sf_sign_by_id.get(int(_b["id"]))
+                _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face
                     _blen8 = _flen * 0.85
                     _sf_textured_board(_fx9, _fy9, _sfz + 3.35, _blen8, 0.30, 0.8, _sang,
@@ -16287,6 +16474,8 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _pwx, _pwy = _loc(_ccx, _ccy, _cang, 0.0, -_csy / 2 - 0.08)
         _tp_box(_pwx, _pwy, _cz0 + 2.4, 1.2, 0.12, 4.55 - 2.4, _cang, M_TP_CHBRICK, "brick_red", atlas="trim_arch")
         for _wly in (-7.5, -2.5, 2.5, 7.5):  # south-face windows (20 m nave)
+            _fwx, _fwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.10, _wly)  # slice-9: white frame behind the glass
+            _tp_box(_fwx, _fwy, _cz0 + 1.15, 0.06, 1.5, 1.8, _cang, M_TP_WHITE, "siding_white", atlas="trim_arch")
             _wwx, _wwy = _loc(_ccx, _ccy, _cang, _csx / 2 + 0.16, _wly)
             _tp_box(_wwx, _wwy, _cz0 + 1.15, 0.08, 1.3, 1.6, _cang, 1, "window_residential", atlas="trim_arch")
         _church_parts = _tp_n[0] - _n0

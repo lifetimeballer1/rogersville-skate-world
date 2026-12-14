@@ -331,3 +331,59 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Island/collision unchanged from slice 6 (pulled Tier1 masses carry
     collision at extraction; sign/glazing boxes are own islands).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 9 (boss anchors: roof 8, church 7, drive 7, crepe 6,
+  frontage 6) + anti-blocky addendum. Proves s7r{1,2} (slice-9 set) —
+  log written retrospectively in slice 10.
+  - FRONTAGE: glazing extended full-height (cz _sfz+1.45 h2.7 outer,
+    centre door bay 1.3/2.4), mullions retained, door raised (cz+1.25
+    h2.5); sign textures wired per building table (see slice-8 entry
+    mapping carried in code `_sf_sign_by_id`) with hash-pool fallback
+    for unmapped loop buildings (slice-8/9). Boss scored frontage 6 on
+    s3 finals (sign text readable; flat navy glazing + blank boards
+    capped it) — slice-9 edits aimed at both caps.
+  - CHURCH: framed windows both side walls (Tier1 north face boxes;
+    US72 south-face white frames behind existing glass); cemetery +
+    church signboards already textured in stage (cemetery_sign at
+    (3053,-2901), church_sign at (3188,-2901.5)) — verified, no change.
+  - ANTI-BLOCKY: `_add_chamfer_box` (vertical corner cuts, 32 tris vs 12)
+    wired into _add_oriented_building(chamfer=) for pulled Tier1 masses
+    + retail hook, lot1205/1295 main bodies via `_box_rot_chamfer`;
+    open-shell church/shop get corner trim strips instead (chamfer
+    would slit segmented thin walls). Oak _tblob subdiv 1->2 + smooth
+    normals (pine _tcone untouched).
+  - CREPE A/B (6-lobe slice-9 vs 4-lobe slice-7): 6 lobes kept (leemid
+    framing fuller, no wash observed); 40 objects/tree unchanged.
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 10 PLAN CHANGE (owner override): generic CC0 archetype
+  kit replaces per-building sculpting; slice-9 polish stopped (its edits
+  remain as the procedural fallback path). Assets in assets/archetypes/
+  (SOURCES.md per-file licence+URL). Proves: temp/opencode/models/
+  kit_{house,store,barn,oak}.png (r2 with scale caps fixed).
+  - ADOPTED houses: Kenney City Kit (Suburban) building-type-a/b/c
+    (1174/1748/1196 tris, CC0) — prove at lot1205 main wing beats the
+    procedural box+gabled+siding read (formed windows/doors/roof planes).
+    Wired into Tier1 else-branch (hash by id), EXCLUDING pulled downtown
+    ids (overlay alignment); ARCHETYPE_HOUSES=True.
+  - ADOPTED oak: Quaternius Simple Nature Tree2 (518 tris, CC0) — prove
+    at leemid roadside: full smooth lobed canopy beats proc oak parts
+    (~2.5k tris/template) at 1/5 the tris. Wired into
+    _upgrade_tree_templates (oak kinds only; proc fallback retained).
+  - REJECTED store: Kenney City Kit (Commercial) building-a/b scaled to
+    a 14.7x15.5m retail footprint become 21m towers (unit-scale models,
+    height follows footprint scale) — wrong class for strip retail.
+    ARCHETYPE_STORES=False; pulled procedural masses + textured boards
+    stay (boss frontage 6-7 path).
+  - REJECTED barn: Quaternius Medieval Stable (6246->3000 tris decimated,
+    blue timber roof) loses to the procedural brick barn in prove.
+    ARCHETYPE_BARN=False (code path kept).
+  - REJECTED church: no CC0 church silhouette exists in scouted packs
+    (Kenney city/castle kits, Quaternius buildings/medieval/downtown
+    packs, Poly Haven catalog — no church/chapel/steeple assets; PH is
+    photogrammetry scans in any case). Procedural church (boss 7) stays;
+    category slot is None in ARCHETYPE_FILES for a future find.
+  - Integration: `_load_archetype_mesh` (join+bake+normalize+decimate
+    <=3000 tris, cached) + `_place_archetype` (scale caps [0.5,20] per
+    axis — Kenney unit-scale needs 10-17x — and <=35% axis-stretch cap;
+    False -> procedural fallback). Anti-blocky: decimation in import
+    prep; Kenney flat-shaded colormap fits atlas look; oak smooth-shaded.
+  - Validate: py_compile OK; pytest 52 passed.

@@ -122,4 +122,18 @@ this repository.
 - **Where:** local system font
 - **Accessed:** on disk
 
+### Kenney City Kit Suburban (building-type a/b/c)
+
+- **Used for:** Generic suburban house archetypes (3 variants, ~1.2k tris ea) placed by footprint in the world builder; bundled LICENSE.txt in assets/archetypes/kenney_suburban/. Commercial kit scouted and rejected (tower scale). Provenance: assets/archetypes/SOURCES.md.
+- **Licence:** CC0 1.0
+- **Where:** https://kenney.nl/assets/city-kit-suburban
+- **Accessed:** 2026-12-14
+
+### Quaternius Simple Nature Pack Tree2
+
+- **Used for:** Oak canopy archetype (518 tris) replacing the procedural oak template; licence per pack page/showcase LICENSES.md. Provenance: assets/archetypes/SOURCES.md.
+- **Licence:** CC0 1.0
+- **Where:** https://quaternius.com/packs/simplenature.html
+- **Accessed:** 2026-12-14
+
 _Last generated: 2026-12-12._
