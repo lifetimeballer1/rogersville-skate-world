@@ -555,3 +555,26 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - 142 outside-extent buildings + 26 residual corridor roads stay
     unmodelled by design. Downtown pulled masses/signs untouched.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 17 AGING ROLLOUT to procedural fallbacks (rides
+  rebuild #4; placement counts identical by construction — aging hooks
+  sit after every place/reject decision). Proves:
+  temp/opencode/models/s17_{pair,tllot,tail}.png (3 rounds).
+  Shared helpers: _aged_house_mats (appends slice-15 Mat_ArchWallW_a/b/c
+  + Mat_Arch_Plank datablocks by name — ZERO new materials),
+  _clone_mesh_buffer, _remap_tile_faces (UV-rect remap).
+  - TIER1 fallback (else branch): faded subset id%10<7 + siding tiles
+    (144 of 405 fallbacks; brick_tan exempt) via temp-buffer UV remap to
+    faded tones; boarded subset id%10<3 (122): 3 planks x 3 front-face
+    windows (+108 tris/house), front = road-nearer long face. Kit
+    placed count unchanged: 395 (slice-14/16 sim).
+  - TL-LOT _house fallbacks (3 stages): tint seed%10<7 (20 of 26
+    fallbacks incl. exempt tl688), boarded seed%10<3 (9): planks over
+    front windows per front_axis (+108 tris/house). Kit 8 / fallback
+    25+1 exempt unchanged (slice-11 count).
+  - TIER2 procedural ranch subset (pool idx 0; Kenney split untouched):
+    sub-variants by id (tone (id//10)%3 if id%10<7: 183 of 230 proc
+    placements; boarded (id//3)%10<3: 87, +72 tris/house = 6 planks on
+    front -y spots). Ranch placements 1,401 unchanged (slice-16 scope).
+  - Tri growth est: Tier1 +13.2k, tl +1.0k, Tier2 +6.3k (boarded only;
+    tints are material remaps, 0 tris).
+  - Validate: py_compile OK; pytest 52 passed.

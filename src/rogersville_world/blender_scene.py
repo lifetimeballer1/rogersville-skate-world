@@ -2237,6 +2237,48 @@ def _remap_kenney_roofs(mesh, code):
     return _nremap
 
 
+def _aged_house_mats(materials):
+    """Slice-17: append the shared slice-15 faded-tint + plank datablocks to
+    a stage materials list (idempotent per list; datablocks shared by name
+    across stages via _make_solid_material get-or-create, so the world
+    gains zero new materials beyond slice 15's). Returns (faded[3], plank)."""
+    _tones = [(0.46, 0.44, 0.38, 1.0), (0.42, 0.43, 0.40, 1.0), (0.48, 0.42, 0.35, 1.0)]
+    _by_name = {m.name: i for i, m in enumerate(materials) if m is not None}
+    _faded = []
+    for _i, _code in enumerate("abc"):
+        _nm = f"Mat_ArchWallW_{_code}"
+        if _nm not in _by_name:
+            _by_name[_nm] = len(materials)
+            materials.append(_make_solid_material(_nm, _tones[_i], 0.95))
+        _faded.append(_by_name[_nm])
+    if "Mat_Arch_Plank" not in _by_name:
+        _by_name["Mat_Arch_Plank"] = len(materials)
+        materials.append(_make_solid_material("Mat_Arch_Plank", (0.30, 0.22, 0.14, 1.0), 0.95))
+    return (_faded, _by_name["Mat_Arch_Plank"])
+
+
+def _clone_mesh_buffer(buf):
+    _n = MeshBuffer()
+    _n.verts = list(buf.verts)
+    _n.faces = list(buf.faces)
+    _n.uvs = [list(_u) for _u in buf.uvs]
+    _n.mat_indices = list(buf.mat_indices)
+    return _n
+
+
+def _remap_tile_faces(buf, atlas, tile, mat_idx):
+    """Reassign faces whose UV rect equals the tile atlas rect to mat_idx."""
+    _u0, _v0, _u1, _v1 = get_uv_rect(atlas, tile)
+    _n = 0
+    for _fi, _uv in enumerate(buf.uvs):
+        if (_uv and abs(_uv[0][0] - _u0) < 1e-6 and abs(_uv[0][1] - _v0) < 1e-6
+                and abs(_uv[2][0] - _u1) < 1e-6 and abs(_uv[2][1] - _v1) < 1e-6
+                and _fi < len(buf.mat_indices)):
+            buf.mat_indices[_fi] = mat_idx
+            _n += 1
+    return _n
+
+
 def _weather_archetype_house(mesh, code):
     """Slice-15 aging prep for Kenney kit houses: colour-keyed remap of the
     grey-blue wall bodies to a faded/dirty tint (3 tones rotated by code
@@ -2795,7 +2837,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
     )]
     _int_mats = _get_interior_materials(materials)  # enterable interiors (church + 1 shop)
     _church_brick = _make_tiled_material("Mat_ChurchBrickRed", "trim_arch", "brick_red", 4.0, 0.85)
-    M_CHURCH_BRICK = len(materials); materials.append(_church_brick)  # MODEL-LOOP AF-398: brick repeat via shader tiling (not shared-atlas UV scaling)
+    M_CHURCH_BRICK = len(materials); materials.append(_church_brick)  # MODEL-LOOP AF-398: brick repeat via shader tiling (not shared-atlas UV scaling
+    _T1_FADED, _T1_PLANK = _aged_house_mats(materials)  # slice-17: shared faded/plank datablocks for procedural fallbacks)
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t1 = cols["02_Skate_Core_Landmarks"]
@@ -3021,7 +3064,14 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                     continue
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
             _wtile_r = "roof_metal" if int(b["id"]) % 10 < 3 else "roof_shingle"  # MODEL-LOOP: hashed light-metal roofs break uniform dark slate
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)  # slice-9 anti-blocky: hero chamfer on pulled masses only
+            _bid_t1 = int(b["id"])
+            if _bid_t1 % 10 < 7 and _wtile_t1 != "brick_tan":  # slice-17: faded-tint subset (brick reads aged already); appearance-only, placement unchanged
+                _tmpb = MeshBuffer()
+                _add_oriented_building(_tmpb, 0.0, 0.0, 0.0, _wsx, _wsy, wall_h, 0.0, _wtile_t1, _wtile_r, pitched=True)
+                _remap_tile_faces(_tmpb, "trim_arch", _wtile_t1, _T1_FADED[(_bid_t1 // 10) % 3])
+                _append_transformed(t1_bldg_buf, _tmpb, (cx, cy, z0), ang)
+            else:
+                _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True, chamfer=0.12 if int(b["id"]) in PULL_TO_SIDEWALK_IDS else 0.0)  # slice-9 anti-blocky: hero chamfer on pulled masses only
             _wca, _wsa = math.cos(ang), math.sin(ang)
             for _sgn_w in (1.0, -1.0):
                 for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
@@ -3036,6 +3086,16 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
                         t1_bldg_buf.faces.append(tuple(_wb0 + _i for _i in _f_w))
                     t1_bldg_buf.uvs.extend(_tmp_w.uvs)
                     t1_bldg_buf.mat_indices.extend(_tmp_w.mat_indices)
+            if _bid_t1 % 10 < 3:  # slice-17: boarded front windows (~30%; front = face nearer the road)
+                _fdp = _road_edge_dist(osm, cx - _wsy / 2 * _wsa, cy + _wsy / 2 * _wca)
+                _fdm = _road_edge_dist(osm, cx + _wsy / 2 * _wsa, cy - _wsy / 2 * _wca)
+                _front_t1 = 1.0 if _fdp <= _fdm else -1.0
+                _tmp_p = MeshBuffer()
+                for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
+                    for _pz_t1 in (1.35, 1.79, 2.23):
+                        _add_box(_tmp_p, _lx_w, _front_t1 * (_wsy / 2 + 0.12), _pz_t1, 1.36, 0.06, 0.22,
+                                 "trim_arch", "wood_deck", _T1_PLANK)
+                _append_transformed(t1_bldg_buf, _tmp_p, (cx, cy, z0), ang)
             _add_tier1_porch_chimney(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang,
                                     int(b["id"]), sx, _t1_road_dist)
         t1_count += 1
@@ -3140,6 +3200,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
     osm, _, sampler = _load_project_data(project_root)
     lat0, lon0 = osm["origin"]["lat"], osm["origin"]["lon"]
     col_t2 = cols["03_Outer_5Mile_Instances"]
+    _T2_FADED, _T2_PLANK = _aged_house_mats(materials)  # slice-17: shared faded/plank datablocks (procedural ranch subset)
 
     def _source_mesh_buffer(t_obj, bake_world: bool = False) -> MeshBuffer:
         # bake_world: imported GLBs may carry axis conversion on the object,
@@ -3176,6 +3237,27 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         name: [(name, buf, materials, *_T2_BASE_DIMS[name])]
         for name, buf in archetype_buffers.items() if name in _T2_BASE_DIMS
     }
+    _ranch_proc_variants: dict[tuple, tuple] = {}
+
+    def _ranch_proc_variant(_bid_r, _src_buf):
+        """Slice-17: aged sub-variants of the procedural ranch buffer (pool
+        index untouched, so Kenney/procedural split and placement counts
+        are identical): tone -1 = clean, 0-2 = faded wall tint; boarded
+        bakes 3 planks over each of 2 front (-y) window spots."""
+        _tone_r = (_bid_r // 10) % 3 if _bid_r % 10 < 7 else -1
+        _boarded_r = (_bid_r // 3) % 10 < 3
+        _vkey = (_tone_r, _boarded_r)
+        if _vkey not in _ranch_proc_variants:
+            _vb = _clone_mesh_buffer(_src_buf)
+            if _tone_r >= 0:
+                _remap_tile_faces(_vb, "trim_arch", "window_residential", _T2_FADED[_tone_r])
+            if _boarded_r:
+                for _px_r in (-3.5, 3.5):
+                    for _pz_r in (1.05, 1.55, 2.05):
+                        _add_box(_vb, _px_r, -4.54, _pz_r, 1.5, 0.07, 0.24, "trim_arch", "wood_deck", _T2_PLANK)
+            _ranch_proc_variants[_vkey] = (f"ranch_house_t{_tone_r}{'_b' if _boarded_r else ''}", _vb)
+            print(f"[tier2] ranch proc variant {_ranch_proc_variants[_vkey][0]} tris={sum(len(f) - 2 for f in _vb.faces)}")
+        return _ranch_proc_variants[_vkey]
 
     def _drop_imported(objs) -> None:
         for _o in objs:
@@ -3341,6 +3423,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             # Overlay-dependent: box ranch_house only (pool[0]), never Kenney.
             _pool = t2_pools["ranch_house"]; _idx = 0
         v_name, v_buf, v_mats, base_sx, base_sy = _pool[_idx]
+        if v_name == "ranch_house":  # slice-17: procedural-subset aging (appearance only)
+            v_name, v_buf = _ranch_proc_variant(int(b["id"]), v_buf)
         buf = merged_buildings.setdefault(v_name, MeshBuffer())
         merged_mats.setdefault(v_name, v_mats)
         # AF-074 rule (was id-tuple 642670931/963, still hit: areas <800
@@ -4613,7 +4697,10 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
             for slx in shrubs_at:
                 shrub_pts.append((*_rp(cx, cy, ang, slx, front_sign * sy / 2 + front_sign * 1.1), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", M_SIDING)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else M_SIDING
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", "siding_white", _wmat_h)
         _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, 2.3, ang, roof_mat)
         fly = front_sign * sy / 2
         fx, fy = _rp(cx, cy, ang, door_lx, fly + front_sign * 0.07)
@@ -4621,6 +4708,11 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
         for wlx in win_lxs:
             fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
             _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, shutters=True)
+        if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+            for wlx in win_lxs:
+                for _pz_h in (1.32, 1.74, 2.16):
+                    fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                    _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
         if chimney_lx is not None:
             chx, chy = _rp(cx, cy, ang, chimney_lx, 0.0)
             _box_rot(chx, chy, cz + wall_h + 1.1, 0.85, 0.85, 2.0, ang, "trim_arch", "brick_red", M_BRICK)
@@ -5164,7 +5256,10 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                 for _sly in shrubs_at:
                     shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else wall_mat
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, _wmat_h)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
         else:
@@ -5177,6 +5272,11 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             for wlx in win_alongs:
                 fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wlx in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                        _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -5194,6 +5294,11 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wly in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.20, wly)
+                        _box_rot(fx, fy, cz + _pz_h, 0.06, 1.32, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -5534,7 +5639,10 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                 for _sly in shrubs_at:
                     shrub_pts.append((*_rp(cx, cy, ang, _flx + front_sign * 1.1, _sly), 0.85))
             return cz
-        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
+        _seed_h = int(abs(cx * 3.7 + cy * 9.1))  # slice-17: faded/boarded hash (same coord hash as category pick)
+        _faded_h, _plank_h = _aged_house_mats(materials)
+        _wmat_h = _faded_h[_seed_h % 3] if _seed_h % 10 < 7 else wall_mat
+        _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, _wmat_h)
         if ridge_axis == "x":
             _gable(cx, cy, cz + wall_h, sx + 0.8, sy + 0.8, ridge_h, ang, roof_mat, gable_mat_idx=gable_mat)
         else:
@@ -5547,6 +5655,11 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             for wlx in win_alongs:
                 fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.07)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="y", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wlx in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, wlx, fly + front_sign * 0.20)
+                        _box_rot(fx, fy, cz + _pz_h, 1.32, 0.06, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
@@ -5564,6 +5677,11 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             for wly in win_alongs:
                 fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.07, wly)
                 _win(fx, fy, cz + 1.1, 1.25, 1.4, ang, axis="x", shutters=True, shutter_mat=shutter_mat)
+            if _seed_h % 10 < 3:  # slice-17: boarded front windows (~30%)
+                for wly in win_alongs:
+                    for _pz_h in (1.32, 1.74, 2.16):
+                        fx, fy = _rp(cx, cy, ang, flx + front_sign * 0.20, wly)
+                        _box_rot(fx, fy, cz + _pz_h, 0.06, 1.32, 0.22, ang, "trim_roads", "asphalt_plain", _plank_h)
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
