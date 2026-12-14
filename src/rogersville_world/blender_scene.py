@@ -2347,6 +2347,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
         if t_proto is not None and t_proto.type == "MESH":
             tree_sources.append((tree_name, _source_mesh_buffer(t_proto), list(t_proto.data.materials)))
     tree_instances = 0
+    _t2_pine_swaps = 0  # R33 #4: roadside pine->gothic_oak swaps at the site below
     tail_trees = 0
     merged_trees: dict[str, MeshBuffer] = {}
     if tree_sources:
@@ -2434,7 +2435,9 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     # centre-left over the tl688 curved drive (SV: leafy oak);
                     # swap species at same spot/scale.
                     t_name, t_buf, _t_mats = tree_sources[0]
-                if t_name in ("pine_2", "dark_cypress") and _near_pano(ox, oy, 60.0):
+                if t_name in ("pine_2", "dark_cypress") and (
+                        _near_pano(ox, oy, 60.0)
+                        or math.hypot(_offx, _offy) < 35.0):
                     # R28 #10/#14/#16 + R30 #1: tiered toy pines crop huge in
                     # pano foregrounds (mcleanmid_yaw180, downtown_yaw180) —
                     # the tier2 source list here has no pine_2, so
@@ -2442,6 +2445,13 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
                     # same spot. Radius 25 -> 60 m (R29: still failed 10+
                     # views). Swap is before _append_transformed below, so no
                     # pine_2/dark_cypress placement survives within 60 m.
+                    # R33 #4 (critic R32: toy tiered pines at roadside in
+                    # pano views): also swap when the road offset <35 m.
+                    # Every placement here is a verge offset (tail stations
+                    # 14 m perp, non-tail points hypot(14,14)=19.8 m), so
+                    # dark_cypress never survives in this loop; pines are
+                    # kept only >=35 m deep in forest (terrain stages).
+                    _t2_pine_swaps += 1
                     t_name, t_buf, _t_mats = next(
                         (s for s in tree_sources if s[0] == "gothic_oak"),
                         tree_sources[0])
@@ -2522,6 +2532,7 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
 
     return {
         "tier2_buildings": b_instances,
+        "tier2_pine_swaps": _t2_pine_swaps,
         "tree_instances": tree_instances,
         "canopy_patches": canopy_instances,
         "tail_buildings": tail_buildings,
@@ -13051,6 +13062,32 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
       2-5 per cluster, pano keep-out 18 m, 85 clusters kept; litter
       ribbon widened 4.4-7.4 -> 4.0-11.0 m, floor -31.88 -> -31.5,
       seating grader+0.03 (streak sim in the ribbon code below).
+    - R33 placement/density (critic R32: archetype shapes changed,
+      scores flat; dominant gap = woods-to-shoulder density, no
+      understory, no canopy closure; code-only, python-simmed
+      2026-12-13, Random(20261222) band stream + fresh
+      Random(20261233/20261234) edge loops, guards mirrored):
+      McLean band near (10-35 m) attempts x3 vs R23 (mult 1.8 -> 5.4),
+      near pair >=5 -> >=4 m (pair was the dominant near reject,
+      2215/~4600 at pair 5): sim 5622 attempts / 2108 accepted
+      (near 1539 over 89,450 m2 = ~1/58 m2, was 683 = 1/131; far 569).
+      Edge understory: R24 small trees (gothic_oak/common_2, scale
+      0.8-1.3) at jittered 4-6 m stations, offsets 7.5-11 m, both
+      McLean edges (s300-s1650) + Jimmy west leg (s0-292), pano
+      keep-out 15 m, pair >=2.5 m (cluster guard). Canopy overhang:
+      broadleaf scale 2.6-3.2 at offsets 8-12 m both sides every
+      12 m on the McLean tunnel segment + Jimmy west leg, pair
+      >=5 m, existing pano/road guards. Roadside pine swap: pine_2/
+      dark_cypress at offset <35 m -> gothic_oak at the species
+      point in the band, south-fill (road distance <35 m) and Jimmy
+      bank loops; pines kept only >=35 m deep. Sim counts (final
+      order band -> overhang -> clusters -> understory, overhang
+      first or the understory line starves it via pair): overhang
+      74 accepted (McLean 54 + west leg 20), edge understory 327
+      (McLean 273 + west leg 54), pine swaps 518 accepted (band
+      424 + south fill 94 + banks 0), zero accepted pines <35 m.
+      Knock-on: Jimmy banks sim 3 north + 9 south (pair vs the
+      denser band); south fill 904/1586 (was 908).
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -13268,9 +13305,14 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
     _band_acc = 0
     _band_rej = 0
     _band_clusters = 0
+    _edge_under_n = _edge_under_rej = 0  # R33 #2 edge understory
+    _over_n = _over_rej = 0  # R33 #3 canopy overhang
+    _pine_swaps_jt = 0  # R33 #4 roadside pine -> gothic_oak (accepted)
     _JT_SPECIES = ("gothic_oak", "common_2", "common_3", "pine_2",
                    "common_2", "common_3", "gothic_oak", "pine_2")
     _rng_jt = __import__("random").Random(20261222)
+    _rng_jt_us = __import__("random").Random(20261233)  # R33 #2 edge understory
+    _rng_jt_over = __import__("random").Random(20261234)  # R33 #3 overhang
 
     def _jt_base(tx, ty):
         if in_raise_zone(tx, ty):
@@ -13312,7 +13354,10 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             # R23 canopy closure (critic R23: spaced trees on lawn, sky
             # gaps): near band (10-35 m) attempts x1.8 (~1 attempt per
             # 58 m2 pre-guard), far band (35-65 m) attempts unchanged.
-            _near_attempts = int((_s1650 - _s300) * 50.0 / 105.0 * 1.8)
+            # R33 #1 (critic R32: density still 1/131 m2 near): near
+            # attempts x3 vs R23 (mult 1.8 -> 5.4) and near pair >=5 ->
+            # >=4 m (pair was the dominant near reject in sim).
+            _near_attempts = int((_s1650 - _s300) * 50.0 / 105.0 * 5.4)
             _attempts = _near_attempts + int((_s1650 - _s300) * 60.0 / 105.0)
             for _bi in range(_attempts):
                 _s = _rng_jt.uniform(_s300, _s1650)
@@ -13324,16 +13369,24 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                     _off = _rng_jt.uniform(35.0, 65.0)
                     _sc_lo, _sc_hi = 2.1, 3.1  # taller backdrop layer
                 _sp = _rng_jt.choice(_JT_SPECIES)
+                # R33 #4: no roadside pines <35 m (species point; far
+                # band offsets >=35 m keep pine_2 deep in forest).
+                _pine_swapped = _off < 35.0 and _sp in ("pine_2", "dark_cypress")
+                if _pine_swapped:
+                    _sp = "gothic_oak"
                 _sc = _rng_jt.uniform(_sc_lo, _sc_hi)
                 _rot = _rng_jt.uniform(0.0, 6.2832)
                 _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s)
                 _px, _py = -_dy, _dx
                 _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
                 _bz, _ms = _jt_base(_tx, _ty)
-                if _jt_ok(_tx, _ty, _ms, min_pair=5.0, min_road=8.0,
-                          base_z=_bz) and _jt_tree(
+                if _jt_ok(_tx, _ty, _ms,
+                          min_pair=4.0 if _bi < _near_attempts else 5.0,
+                          min_road=8.0, base_z=_bz) and _jt_tree(
                         _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                         f"McLeanBlock_{_bi:04d}", base_z=_bz):
+                    if _pine_swapped:
+                        _pine_swaps_jt += 1
                     _band_acc += 1
                     _band_pts.append((_tx, _ty))
                     if _off < 32.0:
@@ -13342,6 +13395,33 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                         _row2_n += 1
                 else:
                     _band_rej += 1
+            # R33 #3 canopy overhang (tunnel cue): large broadleaf
+            # scale 2.6-3.2 at offsets 8-12 m both sides every 12 m
+            # along the McLean tunnel segment, so crowns overlap the
+            # road edges; _jt_ok guards (pano 12 m, road >8 m) apply.
+            # Placed FIRST after the band (before clusters/understory):
+            # sim showed the edge-understory line at the same offsets
+            # otherwise starves it via the pair guard (4/346 accepted).
+            _s_ov = _s300 + 6.0
+            while _s_ov <= _s1650:
+                for _side in (1.0, -1.0):
+                    _off = _rng_jt_over.uniform(8.0, 12.0)
+                    _sp = _rng_jt_over.choice(
+                        ("gothic_oak", "common_2", "common_3"))
+                    _sc = _rng_jt_over.uniform(2.6, 3.2)
+                    _rot = _rng_jt_over.uniform(0.0, 6.2832)
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s_ov)
+                    _px, _py = -_dy, _dx
+                    _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                    _bz, _ms = _jt_base(_tx, _ty)
+                    if _jt_ok(_tx, _ty, _ms, min_pair=5.0, min_road=8.0,
+                              base_z=_bz) and _jt_tree(
+                            _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
+                            f"McLeanOverhang_{_over_n:04d}", base_z=_bz):
+                        _over_n += 1
+                    else:
+                        _over_rej += 1
+                _s_ov += 12.0
             # Irregular understory clusters inside the block (R24: bush_1/
             # bush_2 dome clusters replaced by small trees -- gothic_oak/
             # common_2 at scale 0.8-1.3, 2-5 per cluster, pano keep-out
@@ -13374,7 +13454,31 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                         _underbush_rej += 1
                 if _placed_c:
                     _band_clusters += 1
-
+            # R33 #2 edge understory (critic R32: trunk bases on bare
+            # lawn, no brush line at the shoulder): R24 small-tree
+            # understory stepped along BOTH McLean edges at jittered
+            # 4-6 m stations, offsets 7.5-11 m (road guard >8 m in
+            # _jt_ok still applies), pano keep-out 15 m, pair >=2.5 m.
+            _s_us = _s300 + _rng_jt_us.uniform(4.0, 6.0)
+            while _s_us <= _s1650:
+                for _side in (1.0, -1.0):
+                    _off = _rng_jt_us.uniform(7.5, 11.0)
+                    _sp = _rng_jt_us.choice(("gothic_oak", "common_2"))
+                    _sc = _rng_jt_us.uniform(0.8, 1.3)
+                    _rot = _rng_jt_us.uniform(0.0, 6.2832)
+                    _x, _y, _dx, _dy = _arc_at(mclean, _cum_m, _s_us)
+                    _px, _py = -_dy, _dx
+                    _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                    _bz, _ms = _jt_base(_tx, _ty)
+                    if not _near_pano(_tx, _ty, 15.0) and _jt_ok(
+                            _tx, _ty, _ms, min_pair=2.5, min_road=8.0,
+                            base_z=_bz) and _jt_tree(
+                            _sp, _tx, _ty, _rot, (_sc, _sc, _sc),
+                            f"McLeanEdgeUnder_{_edge_under_n:04d}", base_z=_bz):
+                        _edge_under_n += 1
+                    else:
+                        _edge_under_rej += 1
+                _s_us += _rng_jt_us.uniform(4.0, 6.0)
     # --- Jimmy Sims banks (first 300 m west of the junction) ---
     def _north_sign(points):
         for a, b in zip(points, points[1:]):
@@ -13395,6 +13499,7 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
 
         def _scan_group(prefix, sign, off_cycle, off_tries, scales,
                         min_samp, species_shift, broadleaf_south=False):
+            nonlocal _pine_swaps_jt
             placed = 0
             for pass_s0 in (24.0, 15.0):
                 kk = 0
@@ -13413,10 +13518,18 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                         _sp = _SPECIES[(placed + species_shift) % 5]
                         if broadleaf_south and _sp == "pine_2":
                             _sp = ("common_2", "gothic_oak")[placed % 2]
+                        # R33 #4: bank offsets are all <35 m, so any
+                        # surviving pine_2 slot becomes gothic_oak.
+                        _bank_swapped = (_o < 35.0
+                                         and _sp in ("pine_2", "dark_cypress"))
+                        if _bank_swapped:
+                            _sp = "gothic_oak"
                         if _jt_ok(_tx, _ty, min_samp) and _jt_tree(
                                 _sp,
                                 _tx, _ty, (placed * 0.83) % 6.2832,
                                 (_sc, _sc, _sc * 1.08), f"{prefix}_{placed}"):
+                            if _bank_swapped:
+                                _pine_swaps_jt += 1
                             placed += 1
                             break
                     kk += 1
@@ -13435,7 +13548,49 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             (15.0, 19.0, 23.0, 17.0, 21.0, 14.0, 18.0, 22.0),
             (14.0, 23.0, 18.0, 15.0, 21.0), (1.5, 1.75, 1.6, 1.7, 1.55, 1.65),
             -31.8, 2, broadleaf_south=True)
-
+        # R33 #3/#2 west leg: canopy overhang (scale 2.6-3.2, offsets
+        # 8-12 m every 12 m) FIRST, then edge understory (4-6 m
+        # jittered stations, offsets 7.5-11 m) on BOTH Jimmy west-leg
+        # edges (sim: understory-first starves overhang via pair);
+        # sampler bases like the banks (south floor -31.8), pano
+        # keep-out 15 m (understory) / _jt_ok 12 m (overhang).
+        _s_wov = 6.0
+        while _s_wov <= 292.0:
+            for _side in (1.0, -1.0):
+                _off = _rng_jt_over.uniform(8.0, 12.0)
+                _sp = _rng_jt_over.choice(
+                    ("gothic_oak", "common_2", "common_3"))
+                _sc = _rng_jt_over.uniform(2.6, 3.2)
+                _rot = _rng_jt_over.uniform(0.0, 6.2832)
+                _x, _y, _dx, _dy = _arc_at(_west, _cum_w, _s_wov)
+                _px, _py = -_dy, _dx
+                _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                if _jt_ok(_tx, _ty, -31.8, min_pair=5.0, min_road=8.0) \
+                        and _jt_tree(
+                            _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
+                            f"JimmyWestOverhang_{_over_n:04d}"):
+                    _over_n += 1
+                else:
+                    _over_rej += 1
+            _s_wov += 12.0
+        _s_wu = _rng_jt_us.uniform(4.0, 6.0)
+        while _s_wu <= 292.0:
+            for _side in (1.0, -1.0):
+                _off = _rng_jt_us.uniform(7.5, 11.0)
+                _sp = _rng_jt_us.choice(("gothic_oak", "common_2"))
+                _sc = _rng_jt_us.uniform(0.8, 1.3)
+                _rot = _rng_jt_us.uniform(0.0, 6.2832)
+                _x, _y, _dx, _dy = _arc_at(_west, _cum_w, _s_wu)
+                _px, _py = -_dy, _dx
+                _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                if not _near_pano(_tx, _ty, 15.0) and _jt_ok(
+                        _tx, _ty, -31.8, min_pair=2.5, min_road=8.0) and _jt_tree(
+                        _sp, _tx, _ty, _rot, (_sc, _sc, _sc),
+                        f"JimmyWestEdgeUnder_{_edge_under_n:04d}"):
+                    _edge_under_n += 1
+                else:
+                    _edge_under_rej += 1
+            _s_wu += _rng_jt_us.uniform(4.0, 6.0)
     # --- South fill block (R22; replaces slope grid + backdrop rows):
     # uniform scatter x0-1420, y-3446..-3320 between McLean and the far
     # shore, bases _raised_full lifted to >=-31.5 (lakebed west of Z1
@@ -13482,6 +13637,12 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             _ty = _rng_fill.uniform(-3446.0, -3400.0)
             _sc_lo, _sc_hi = 2.4, 3.2
         _sp = _rng_fill.choice(_JT_SPECIES)
+        # R33 #4: swap roadside pines (<35 m from any road centreline)
+        # at the species point; deep fill pines (south band) stay.
+        _fill_swapped = (_sp in ("pine_2", "dark_cypress")
+                         and _road_dist(_tx, _ty) < 35.0)
+        if _fill_swapped:
+            _sp = "gothic_oak"
         _sc = _rng_fill.uniform(_sc_lo, _sc_hi)
         _rot = _rng_fill.uniform(0.0, 6.2832)
         _bz = max(_raised_full(_tx, _ty), -31.5)
@@ -13491,6 +13652,8 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
                            base_z=_bz) and _jt_tree(
                 _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                 f"SouthFill_{_fi:04d}", base_z=_bz)):
+            if _fill_swapped:
+                _pine_swaps_jt += 1
             _fill_acc += 1
             _slope_acc += 1
             if _tx > 1180.0:
@@ -13634,6 +13797,11 @@ def build_stage_jimmysims_terrain(project_root: Path) -> dict[str, int]:
             "jimmysims_bush_clusters": _band_clusters,
             "jimmysims_south_fill_trees": _fill_acc,
             "jimmysims_south_fill_rejected": _fill_rej,
+            "jimmysims_edge_understory_trees": _edge_under_n,
+            "jimmysims_edge_understory_rejected": _edge_under_rej,
+            "jimmysims_canopy_overhang_trees": _over_n,
+            "jimmysims_canopy_overhang_rejected": _over_rej,
+            "jimmysims_pine_swaps": _pine_swaps_jt,
             "jimmysims_terrain_trees": _jt_trees[0]}
 
 
@@ -13760,6 +13928,31 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
       10-17 m offsets (north grader+0.03 floored -31.5, south
       sampler+0.03); creek near-bank fill x-550..-50, y-1700..-1760,
       500 attempts, pair >=5 m, base >=-32.0 (sim in code below).
+    - R33 placement/density (critic R32: spaced blobs on bare lawn,
+      no understory, toy tiered pines at roadside; code-only,
+      python-simmed 2026-12-13, Random(20261226) block stream +
+      fresh Random(20261235) edge loop, guards mirrored incl. the
+      R28 feather): south+north near sub-bands (15-35 m) attempts
+      x3 vs R23 (mult 1.8 -> 5.4), near pair >=7 -> >=4 m (pair the
+      dominant _ut_ok guard reject in the north block): sim north
+      419 att / 146 acc (near 113 over 10,006 m2 = ~1/89 m2, was
+      30 = 1/334 at current code), south 497 att / 84 acc (near 66
+      = 1/179 m2 gross, ~1/72 m2 on plantable ground -- ~60% of
+      the south band is lakebed below the -32.0 sampler floor, so
+      the gross density is floor-capped). Backdrop attempts/pair
+      unchanged (rect block, not a road-offset band). Edge
+      understory: R24 small trees (gothic_oak/common_2, scale
+      0.8-1.3) at jittered 4-6 m stations, offsets 7.5-11 m on
+      both outer edges (south segs + north pano+/-300 m arc),
+      pano keep-out 15 m, pair >=2.5 m. Roadside pine swap:
+      pine_2/dark_cypress at final offset <35 m -> gothic_oak in
+      the south/north blocks (after the feather jitter), at road
+      distance <35 m in the backdrop block and in _place (E
+      tables; their pines sit >=35 m out, sim 0 swaps there);
+      pines kept only >=35 m deep. Sim counts: edge understory
+      144 accepted (south 86 + north 58), pine swaps 43 accepted
+      (south 14 + north 24 + backdrop 5), zero accepted pines at
+      final offset <35 m in the south/north blocks.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -13829,6 +14022,7 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
 
     _ut_accepted: list[tuple[float, float]] = []
     _ut_trees = [0]
+    _pine_swaps_ut = 0  # R33 #4 (init before _place calls at stage end)
     _median_chains_w = _us72_median_chains(osm, lat0, lon0)
 
     def _ut_ok(tx, ty, min_samp, min_road, base_z=None, min_pair=9.0):
@@ -13872,12 +14066,21 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     def _place(table, prefix, min_samp, min_road):
         # R21 scale-down: literal-table trees x0.52 (_W 2.8-3.6 ->
         # 1.46-1.87, E spec 3.0-3.6 -> 1.56-1.87, E line 3.2-3.6 -> 1.66-1.87).
+        nonlocal _pine_swaps_ut
         placed = 0
         for i, (sp, tx, ty, rot, sc) in enumerate(table):
             _sc2 = sc * 0.52
+            # R33 #4: no roadside pines <35 m (E tables sit >=35 m
+            # out in sim, so this is a guard, not a change, there).
+            _ut_swapped = (sp in ("pine_2", "dark_cypress")
+                           and _road_dist(tx, ty) < 35.0)
+            if _ut_swapped:
+                sp = "gothic_oak"
             if _ut_ok(tx, ty, min_samp, min_road) and _ut_tree(
                     sp, tx, ty, rot, (_sc2, _sc2, _sc2 * 1.08),
                     f"{prefix}_{i:03d}"):
+                if _ut_swapped:
+                    _pine_swaps_ut += 1
                 placed += 1
         return placed
 
@@ -13999,6 +14202,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
     # clamp shelf — flat-topped wall); only underwater avoidance
     # (base >= -32.0, water -32.1 + 0.1) rejects.
     _rng_ut = __import__("random").Random(20261226)
+    _rng_ut_us = __import__("random").Random(20261235)  # R33 #2 edge understory
+    _edge_under_ut = _edge_under_rej_ut = 0  # R33 #2 (init before south loop)
     _UT_SPECIES = ("gothic_oak", "common_2", "common_3", "pine_2",
                    "common_2", "common_3", "gothic_oak", "pine_2")
     _block_pts = []  # (x, y, side) side 'N'/'S', for bush clusters
@@ -14014,7 +14219,9 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                                                         _b[1] - _a[1])))
     _south_len = sum(_l for _a, _b, _l in _south_segs)
     # R23: near sub-band (15-35 m) attempts x1.8; far unchanged.
-    _south_near = int(_south_len * 20.0 / 170.0 * 1.8)
+    # R33 #1: near attempts x3 vs R23 (mult 1.8 -> 5.4), near pair
+    # >=7 -> >=4 m in the acceptance calls below.
+    _south_near = int(_south_len * 20.0 / 170.0 * 5.4)
     _south_attempts = _south_near + int(_south_len * 35.0 / 170.0)
     for _bi in range(_south_attempts):
         if _rng_ut.random() < 0.25:  # AF-091/097: break uniform density
@@ -14063,15 +14270,58 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _bx, _by = (_a[0] + _dx / _ln * _along, _a[1] + _dy / _ln * _along)
             _tx, _ty = _bx + _px * _sgn * _off, _by + _py * _sgn * _off
         _bz = sampler.sample(_tx, _ty)
+        # R33 #4: swap on the FINAL offset (after feather jitter).
+        _s_swapped = _off < 35.0 and _sp in ("pine_2", "dark_cypress")
+        if _s_swapped:
+            _sp = "gothic_oak"
         if (_lines_dist(_tx, _ty, _median_chains_w[1])
                 < _lines_dist(_tx, _ty, _median_chains_w[0])
-                and _ut_ok(_tx, _ty, -32.0, 8.0, base_z=_bz, min_pair=7.0)
+                and _ut_ok(_tx, _ty, -32.0, 8.0, base_z=_bz,
+                           min_pair=4.0 if _bi < _south_near else 7.0)
                 and _ut_tree(_sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                              f"WSouthBlock_{_bi:04d}", base_z=_bz)):
+            if _s_swapped:
+                _pine_swaps_ut += 1
             _w_n += 1
             _block_pts.append((_tx, _ty, "S"))
         else:
             _south_block_rej += 1
+
+    # R33 #2 south edge understory (critic R32: woods-to-shoulder
+    # gap): R24 small trees at jittered 4-6 m stations along the
+    # south segs, offsets 7.5-11 m south, pano keep-out 15 m,
+    # pair >=2.5 m; _ut_ok guards (median/road/building) apply.
+    for _a, _b, _sl in _south_segs:
+        _mx2, _my2 = (_a[0] + _b[0]) / 2, (_a[1] + _b[1]) / 2
+        _dx0, _dy0 = _b[0] - _a[0], _b[1] - _a[1]
+        _ln0 = math.hypot(_dx0, _dy0) or 1.0
+        _sgn_us = 1.0 if _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[1]) < _lines_dist(
+            _mx2 - _dy0 / _ln0 * 30.0, _my2 + _dx0 / _ln0 * 30.0,
+            _median_chains_w[0]) else -1.0
+        _pxl, _pyl = -_dy0 / _ln0, _dx0 / _ln0
+        _along_us = _rng_ut_us.uniform(4.0, 6.0)
+        while _along_us <= _sl:
+            _t_us = _along_us / _sl
+            _off = _rng_ut_us.uniform(7.5, 11.0)
+            _sp = _rng_ut_us.choice(("gothic_oak", "common_2"))
+            _sc = _rng_ut_us.uniform(0.8, 1.3)
+            _rot = _rng_ut_us.uniform(0.0, 6.2832)
+            _bx, _by = (_a[0] + (_b[0] - _a[0]) * _t_us,
+                        _a[1] + (_b[1] - _a[1]) * _t_us)
+            _tx, _ty = _bx + _pxl * _sgn_us * _off, _by + _pyl * _sgn_us * _off
+            _bz = sampler.sample(_tx, _ty)
+            if not _near_pano(_tx, _ty, 15.0) and _ut_ok(
+                    _tx, _ty, -32.0, 8.0, base_z=_bz, min_pair=2.5) \
+                    and _ut_tree(_sp, _tx, _ty, _rot, (_sc, _sc, _sc),
+                                 f"WSEdgeUnder_{_edge_under_ut:04d}",
+                                 base_z=_bz):
+                _edge_under_ut += 1
+                _block_pts.append((_tx, _ty, "S"))
+            else:
+                _edge_under_rej_ut += 1
+            _along_us += _rng_ut_us.uniform(4.0, 6.0)
 
     _wn1 = 0
     _wn2 = 0
@@ -14099,7 +14349,8 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
         # _raised_z >=-32.0; outside Z2 the old row2 embankment rule
         # max(grader, road_z-2.4) as base+floor (inside _n_grader block).
         # R23: near sub-band (15-35 m) attempts x1.8; far unchanged.
-        _north_near = int((_s_hi - _s_lo) * 20.0 / 170.0 * 1.8)
+        # R33 #1: near attempts x3 (mult 1.8 -> 5.4), near pair ->4 m.
+        _north_near = int((_s_hi - _s_lo) * 20.0 / 170.0 * 5.4)
         _north_attempts = _north_near + int((_s_hi - _s_lo) * 35.0 / 170.0)
         for _bi in range(_north_attempts):
             if _rng_ut.random() < 0.25:  # AF-091/097: same break-up as south
@@ -14120,6 +14371,10 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _s = max(0.0, min(_cum_n[-1], _s
                                    + _rng_ut.uniform(-20.0, 20.0) * _f_edge))
             _sp = _rng_ut.choice(_UT_SPECIES)
+            # R33 #4: swap on the final offset (feather already ran).
+            _n_swapped = _off < 35.0 and _sp in ("pine_2", "dark_cypress")
+            if _n_swapped:
+                _sp = "gothic_oak"
             _sc = _rng_ut.uniform(1.6, 3.1)
             _rot = _rng_ut.uniform(0.0, 6.2832)
             _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s)
@@ -14131,13 +14386,45 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
                 _bz, _ms = _raised_z(_tx, _ty), -32.0
             else:
                 _bz, _ms = max(_gz, _rz - 2.4), _rz - 2.4
-            if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz, min_pair=7.0) and _ut_tree(
+            if _ut_ok(_tx, _ty, _ms, 8.0, base_z=_bz,
+                      min_pair=4.0 if _bi < _north_near else 7.0) and _ut_tree(
                     _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                     f"WNorthBlock_{_bi:04d}", base_z=_bz):
+                if _n_swapped:
+                    _pine_swaps_ut += 1
                 _wn1 += 1
                 _block_pts.append((_tx, _ty, "N"))
             else:
                 _north_block_rej += 1
+        # R33 #2 north edge understory: R24 small trees at jittered
+        # 4-6 m stations, offsets 7.5-11 m north of the north chain
+        # (pano +/-300 m arc), pano keep-out 15 m, pair >=2.5 m;
+        # bases/floors mirror the north block above.
+        _s_us = _s_lo + _rng_ut_us.uniform(4.0, 6.0)
+        while _s_us <= _s_hi:
+            _off = _rng_ut_us.uniform(7.5, 11.0)
+            _sp = _rng_ut_us.choice(("gothic_oak", "common_2"))
+            _sc = _rng_ut_us.uniform(0.8, 1.3)
+            _rot = _rng_ut_us.uniform(0.0, 6.2832)
+            _x, _y, _dx, _dy = _n_arc_at(_n_line, _cum_n, _s_us)
+            _px, _py = -_dy, _dx
+            _tx, _ty = _x + _px * _off, _y + _py * _off
+            _rz = _n_road_z_at(_x, _y)
+            _gz = _n_grader.ground_z(_tx, _ty, sampler)
+            if in_raise_zone(_tx, _ty):
+                _bz, _ms = _raised_z(_tx, _ty), -32.0
+            else:
+                _bz, _ms = max(_gz, _rz - 2.4), _rz - 2.4
+            if not _near_pano(_tx, _ty, 15.0) and _ut_ok(
+                    _tx, _ty, _ms, 8.0, base_z=_bz, min_pair=2.5) \
+                    and _ut_tree(_sp, _tx, _ty, _rot, (_sc, _sc, _sc),
+                                 f"WNEdgeUnder_{_edge_under_ut:04d}",
+                                 base_z=_bz):
+                _edge_under_ut += 1
+                _block_pts.append((_tx, _ty, "N"))
+            else:
+                _edge_under_rej_ut += 1
+            _s_us += _rng_ut_us.uniform(4.0, 6.0)
         # R29 #1b: north litter PATCHES replace the R24 continuous
         # 10-17 m carpet ribbon (flat brown band): ~420 scattered
         # 2.5-5 m discs over the pano +/-300 m arc at offsets 11-17 m
@@ -14205,12 +14492,20 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             _tx += _rng_ut.uniform(-20.0, 20.0) * _f_edge
             _ty += _rng_ut.uniform(-20.0, 20.0) * _f_edge
         _sp = _rng_ut.choice(_UT_SPECIES)
+        # R33 #4: swap roadside pines (<35 m from any centreline) at
+        # the species point (attempts/pair unchanged in this block).
+        _b_swapped = (_sp in ("pine_2", "dark_cypress")
+                      and _road_dist(_tx, _ty) < 35.0)
+        if _b_swapped:
+            _sp = "gothic_oak"
         _sc = _rng_ut.uniform(1.6, 3.1)
         _rot = _rng_ut.uniform(0.0, 6.2832)
         _bz = _raised_z(_tx, _ty)
         if _ut_ok(_tx, _ty, -32.0, 8.0, base_z=_bz, min_pair=7.0) and _ut_tree(
                 _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                 f"WSouthBack_{_fi:04d}", base_z=_bz):
+            if _b_swapped:
+                _pine_swaps_ut += 1
             _back_n += 1
             _block_pts.append((_tx, _ty, "S"))
         else:
@@ -14411,6 +14706,9 @@ def build_stage_us72tails_terrain(project_root: Path) -> dict[str, int]:
             "us72w_south_backdrop_rejected": _back_rej,
             "us72w_forest_block_rejected": _south_block_rej + _north_block_rej,
             "us72w_bush_clusters": _clusters_ut,
+            "us72w_edge_understory_trees": _edge_under_ut,
+            "us72w_edge_understory_rejected": _edge_under_rej_ut,
+            "us72w_pine_swaps": _pine_swaps_ut,
             "us72w_creek_bank_trees": _creek_n,
             "us72w_creek_bank_rejected": _creek_rej,
             "us72w_litter_segments": _litter_ut_n[0],
@@ -16090,6 +16388,28 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
       gothic_oak/common_2 small trees scale effective 0.8-1.3 (literal
       1.6-2.6 x0.50), 2-5 per cluster, pano keep-out 18 m, 45 clusters
       kept; litter ribbon widened 4.4-7.2 -> 4.4-11.2 m at sampler+0.03.
+    - R33 placement/density (critic R32: spaced parkland blobs, no
+      understory, no canopy closure; code-only, python-simmed
+      2026-12-13, Random(20261225) band stream + fresh
+      Random(20261236/20261237) edge loops, guards mirrored):
+      band near (10-35 m) + mid (20-35 m) attempts x3 vs R23/R28
+      (mult 1.8 -> 5.4), near/mid pair >=7 -> >=4 m (pair was the
+      dominant near reject, 1429/~2300 at pair 7): sim 2676 attempts
+      / 1146 accepted (near+mid 997 over 63,150 m2 = ~1/63 m2, was
+      344 = 1/184 at current code). Edge understory: R24 small
+      trees (literal scale 1.6-2.6) at jittered 4-6 m stations,
+      offsets 7.5-11 m both edges (centreline x1150-2250), pano
+      keep-out 18 m via _lm_bush_ok, pair >=2.5 m among bushes.
+      Canopy overhang: broadleaf literal scale 5.2-6.4 (effective
+      2.6-3.2 after x0.50) at offsets 8-12 m both sides every 12 m,
+      pair >=5 m, _lm_ok guards (pano 12 m, building >11 m) apply.
+      Roadside pine swap: pine_2/dark_cypress at offset <35 m ->
+      gothic_oak at the species point in the band loop and in
+      _place (the 2 literal specimen pines at 20-24 m likewise);
+      band pines kept only >=35 m deep. Sim counts (final order
+      band -> overhang -> clusters -> understory): overhang 81
+      accepted, edge understory 399, pine swaps 234 accepted
+      (band 232 + specimen pair 2), zero accepted pines <35 m.
     """
     cols = ensure_collections()
     osm, _, sampler = _load_project_data(project_root)
@@ -16143,6 +16463,7 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
 
     _lm_accepted: list[tuple[float, float]] = []
     _lm_trees = [0]
+    _pine_swaps_lm = 0  # R33 #4 (init before the _PINES _place call)
 
     def _lm_ok(tx, ty, min_pair=9.0):
         if _near_pano(tx, ty):  # R22 global pano keep-out (12 m)
@@ -16199,11 +16520,20 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
         return True
 
     def _place(table, prefix):
+        nonlocal _pine_swaps_lm
         placed = 0
         for i, (sp, tx, ty, rot, sc) in enumerate(table):
+            # R33 #4: no roadside pines <35 m (covers the _PINES
+            # specimen pair at 20-24 m offsets).
+            _lm_swapped = (sp in ("pine_2", "dark_cypress")
+                           and _road_dist(tx, ty) < 35.0)
+            if _lm_swapped:
+                sp = "gothic_oak"
             if _lm_ok(tx, ty) and _lm_tree(
                     sp, tx, ty, rot, (sc, sc, sc * 1.08),
                     f"{prefix}_{i:03d}"):
+                if _lm_swapped:
+                    _pine_swaps_lm += 1
                 placed += 1
         return placed
 
@@ -16247,7 +16577,11 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
     _block_acc = 0
     _block_rej = 0
     _band_clusters = 0
+    _edge_under_lm = _edge_under_rej_lm = 0  # R33 #2 edge understory
+    _over_lm = _over_rej_lm = 0  # R33 #3 canopy overhang
     _rng_lm = __import__("random").Random(20261225)
+    _rng_lm_us = __import__("random").Random(20261236)  # R33 #2
+    _rng_lm_over = __import__("random").Random(20261237)  # R33 #3
     _LM_SPECIES = ("gothic_oak", "common_2", "common_3", "pine_2",
                    "common_2", "common_3", "gothic_oak", "pine_2")
     _lee_b = []
@@ -16298,8 +16632,10 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             # R28 #12: mid-band (20-35 m) gets +x0.5 attempts (x1.5 total
             # vs the near-band base) so fuller canopy conceals houses
             # from road views; 10-20 m and far bands unchanged.
-            _near_b = int((_s_hi_b - _s_lo_b) * 50.0 / 170.0 * 1.8)
-            _mid_b = int((_s_hi_b - _s_lo_b) * 15.0 / 170.0 * 1.8 * 0.5)
+            # R33 #1: near+mid attempts x3 vs R23/R28 (mult 1.8 -> 5.4;
+            # sim density ~1/63 m2 near with the pair relax below).
+            _near_b = int((_s_hi_b - _s_lo_b) * 50.0 / 170.0 * 5.4)
+            _mid_b = int((_s_hi_b - _s_lo_b) * 15.0 / 170.0 * 5.4 * 0.5)
             _attempts_b = (_near_b + _mid_b
                            + int((_s_hi_b - _s_lo_b) * 50.0 / 170.0))
             for _bi in range(_attempts_b):
@@ -16315,14 +16651,23 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                     _off = _rng_lm.uniform(35.0, 60.0)
                     _sc_lo, _sc_hi = 4.2, 6.2  # literal; x0.50 -> 2.1-3.1
                 _sp = _rng_lm.choice(_LM_SPECIES)
+                # R33 #4: no roadside pines <35 m (species point;
+                # far band offsets >=35 m keep pine_2).
+                _pine_swapped = _off < 35.0 and _sp in ("pine_2", "dark_cypress")
+                if _pine_swapped:
+                    _sp = "gothic_oak"
                 _sc = _rng_lm.uniform(_sc_lo, _sc_hi)
                 _rot = _rng_lm.uniform(0.0, 6.2832)
                 _x, _y, _dx, _dy = _lee_at_b(_s)
                 _px, _py = -_dy, _dx
                 _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
-                if _lm_ok(_tx, _ty, 7.0) and _lm_tree(
+                # R33 #1: near/mid pair >=7 -> >=4 m (pair dominant).
+                if _lm_ok(_tx, _ty, 4.0 if _bi < _near_b + _mid_b
+                          else 7.0) and _lm_tree(
                         _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
                         f"LeeBlock_{_bi:04d}"):
+                    if _pine_swapped:
+                        _pine_swaps_lm += 1
                     _block_acc += 1
                     _band_pts_lm.append((_tx, _ty, _side))
                     if _side > 0:
@@ -16331,6 +16676,31 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                         _south_n += 1
                 else:
                     _block_rej += 1
+            # R33 #3 canopy overhang (tunnel cue): large broadleaf
+            # (literal 5.2-6.4 = effective 2.6-3.2) at offsets 8-12 m
+            # both sides every 12 m along Lee mid, crowns overlapping
+            # the road edges; _lm_ok guards apply (pair >=5 m).
+            # Placed FIRST after the band (before clusters/understory):
+            # sim showed the edge-understory line at the same offsets
+            # otherwise starves it via the pair guard (1/210 accepted).
+            _s_ov = _s_lo_b + 6.0
+            while _s_ov <= _s_hi_b:
+                for _side in (1.0, -1.0):
+                    _off = _rng_lm_over.uniform(8.0, 12.0)
+                    _sp = _rng_lm_over.choice(
+                        ("gothic_oak", "common_2", "common_3"))
+                    _sc = _rng_lm_over.uniform(5.2, 6.4)
+                    _rot = _rng_lm_over.uniform(0.0, 6.2832)
+                    _x, _y, _dx, _dy = _lee_at_b(_s_ov)
+                    _px, _py = -_dy, _dx
+                    _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                    if _lm_ok(_tx, _ty, 5.0) and _lm_tree(
+                            _sp, _tx, _ty, _rot, (_sc, _sc, _sc * 1.08),
+                            f"LeeOverhang_{_over_lm:04d}"):
+                        _over_lm += 1
+                    else:
+                        _over_rej_lm += 1
+                _s_ov += 12.0
             # Irregular understory clusters inside the block (R24: bush_1/
             # bush_2 domes -> gothic_oak/common_2 small trees, 2-5 per
             # cluster; literal scale 1.6-2.6 = effective 0.8-1.3 after
@@ -16360,7 +16730,29 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
                             _sbush_n += 1
                 if _placed_c:
                     _band_clusters += 1
-
+            # R33 #2 edge understory (critic R32: no brush line at the
+            # shoulder): R24 small trees at jittered 4-6 m stations,
+            # offsets 7.5-11 m on BOTH Lee edges (x1150-2250 arc),
+            # _lm_bush_ok guards (pano 18 m, road >8 m, building
+            # >11 m, pair >=2.5 m among bushes).
+            _s_us = _s_lo_b + _rng_lm_us.uniform(4.0, 6.0)
+            while _s_us <= _s_hi_b:
+                for _side in (1.0, -1.0):
+                    _off = _rng_lm_us.uniform(7.5, 11.0)
+                    _bsp = _rng_lm_us.choice(("gothic_oak", "common_2"))
+                    _bsc = _rng_lm_us.uniform(1.6, 2.6)
+                    _brot = _rng_lm_us.uniform(0.0, 6.2832)
+                    _x, _y, _dx, _dy = _lee_at_b(_s_us)
+                    _px, _py = -_dy, _dx
+                    _tx, _ty = _x + _px * _side * _off, _y + _py * _side * _off
+                    if _lm_bush_ok(_tx, _ty) and _lm_tree(
+                            _bsp, _tx, _ty, _brot, (_bsc, _bsc, _bsc * 1.08),
+                            f"LeeEdgeUnder_{_edge_under_lm:04d}"):
+                        _bush_accepted.append((_tx, _ty))
+                        _edge_under_lm += 1
+                    else:
+                        _edge_under_rej_lm += 1
+                _s_us += _rng_lm_us.uniform(4.0, 6.0)
     # AF-048 shade cluster around brick house 647451647 (centre-front arc
     # between the pano and the house + flanks; SV yaw180 house glimpsed
     # through shade trees, render showed it bare centre-frame). Coords
@@ -16555,6 +16947,11 @@ def build_stage_leemid_terrain(project_root: Path) -> dict[str, int]:
             "leemid_forest_block_trees": _block_acc,
             "leemid_forest_block_rejected": _block_rej,
             "leemid_bush_clusters": _band_clusters,
+            "leemid_edge_understory_trees": _edge_under_lm,
+            "leemid_edge_understory_rejected": _edge_under_rej_lm,
+            "leemid_canopy_overhang_trees": _over_lm,
+            "leemid_canopy_overhang_rejected": _over_rej_lm,
+            "leemid_pine_swaps": _pine_swaps_lm,
             "leemid_yard_trees": _yard_n,
             "leemid_terrain_trees": _lm_trees[0]}
 
