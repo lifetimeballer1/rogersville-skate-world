@@ -5805,8 +5805,8 @@ function finishSurvival() {
     ? 'You banked ' + haul + ' weight of salvage. Night is here.'
     : 'You banked ' + haul + ' weight. The dark caught you outside.';
   overScore.textContent = String(haul);
-  overBest.textContent = stops + ' / 3';
-  overSpots.textContent = String(endedDay);
+  overBest.textContent = String(endedDay); // 'Days survived' label (merged setOverLabels)
+  overSpots.textContent = stops + ' / 3';
   renderTrickLog(); // survival guard hides the trick log
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -5822,7 +5822,10 @@ function finishSurvivalDeath() {
   const dayNow = raidDayNow();
   survivalDay = dayNow;
   let raidResolved = false;
-  const p = clamp(1 - state.time / SURVIVAL_SECONDS, 0, 1);
+  // Merged untimed model: canonical day progress is the cycle (state.time is
+  // frozen at 0 in survival); fall back to the timed formula off-survival.
+  const p = clamp(survival ? survival.cycle / SURVIVAL_DAY_SECONDS
+    : 1 - state.time / SURVIVAL_SECONDS, 0, 1);
   if (isRaidNight() && !raidAutoResolved && p >= 0.75) {
     const r = resolveRaidNight('death');
     if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
@@ -5843,8 +5846,8 @@ function finishSurvivalDeath() {
     + (raidResolved ? 'The raid came anyway. ' : '')
     + 'Same day — emptied spots stay empty.';
   overScore.textContent = String(haul);
-  overBest.textContent = stops + ' / 3';
-  overSpots.textContent = String(dayNow);
+  overBest.textContent = String(dayNow); // 'Days survived' label (merged setOverLabels)
+  overSpots.textContent = stops + ' / 3';
   renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
@@ -6149,7 +6152,7 @@ function update(dt, clockDt) {
         survival.cycle -= SURVIVAL_DAY_SECONDS;
         survivalDay += 1;
         if (window.__rsw) window.__rsw.survivalDay = survivalDay;
-        saveSurvivalStore(survivalDay, []);
+        saveSurvivalStore({ day: survivalDay, emptied: [] }); // E2 T2 at the untimed cycle dawn (merge-write keeps lastReport)
         // Dawn: refill the nodes but keep the haul in hand.
         survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
         lastHaulSeen = null;
@@ -6159,9 +6162,16 @@ function update(dt, clockDt) {
         raidObjectiveHold = '';
         hideRaidBanner();
         survival.hud.setDay(survivalDay);
-        if (lastRaidReport && lastRaidReport.lines && lastRaidReport.lines.length) {
-          survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: lastRaidReport.lines, seconds: 6 });
+        // E3a §1.1: store is authoritative (survives reload); shown once here
+        // at cycle dawn, then consumed from store+memory so a later restart
+        // dawn cannot show it twice.
+        const dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport);
+        if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
+          survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
+        }
+        if (dawnReport) {
           lastRaidReport = null;
+          saveSurvivalStore({ lastReport: null });
         }
         survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
       }
