@@ -83,6 +83,14 @@ feels like a finished playable game on their phone. Order:
 Post-beta: photo challenge, business missions, time trials, unlocks,
 ghost/clips, minimap zoom/names, flyover/ambience, animation polish.
 
+## Map-wide rebalance (owner 2026-12-14)
+Downtown frontage is good-enough at boss 7 (pulled, readable signs,
+collision honest) — stop micro-polishing that one stop. MODELS effort
+shifts map-wide: kit-house coverage audit + extension to every stage,
+then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
+derived driveways per DRESSING_PASS_SPEC.md), proven at spread
+locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
+
 ## PLAN CHANGE (owner override 2026-12-14): generic archetype buildings
 Speed over per-building sculpting. Buildings become category-generic
 (CC0 kits: church / house variants / store / barn + oak trees), placed
