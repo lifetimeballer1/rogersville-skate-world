@@ -307,3 +307,27 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - CREPE polish: clusters fully round (z-scale 1.0, segments 10x8),
     within the unchanged 40/tree cap.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 8 (boss anchors: roof 8, church 7, drive 7, crepe 6,
+  frontage 6). Proves: temp/opencode/models/s7r{1,2}_*.png (prove3 script,
+  prefix s7r; r2 = DT-only with deepened centre bay + 183 re-aim).
+  - SIGN TEXTURES landed on downtown boards (front face only, `_sf_textured_board`
+    mirroring _bc_textured_box UVs, rotated like _box_rot2; UV repeat keeps
+    each repeat at the sign's native aspect so text stays readable on the
+    long 949 board). Mapping (explicit table — these OSM records carry no
+    business linkage; nearest business records 200m+ away, only 10/32 have
+    coords): 642668949->auto_parts.png, 642669183->fuel_store.png,
+    642669181->grocery_market.png, 642669189->discount_store.png,
+    642669182->nails_salon.png. Unmapped loop buildings keep coloured
+    boards + cream inset (inset skipped when textured). Materials: +5
+    image mats (Mat_Sign_*, shared datablocks by name) on the downtown
+    details mesh; board geometry/seat unchanged (z+3.35, h0.8).
+    Prove readability: "RIDGELINE AUTO" repeated along the 949 board,
+    "PINEWOOD" on 189, "LAKESIDE NAILS" oblique — text legible at prove
+    distance in s7r1/s7r2 downtown renders.
+  - GLAZING variation: two glass tones (outer bays dark, centre door bay
+    lighter + narrower/shorter: width x0.85, height 2.2 vs 2.6) via new
+    Mat_Downtown_GlassA/B (+2 mats). Centre tone deepened after r1
+    (0.24,0.32,0.38 read pale/blank -> 0.16,0.22,0.28 in r2).
+  - Island/collision unchanged from slice 6 (pulled Tier1 masses carry
+    collision at extraction; sign/glazing boxes are own islands).
+  - Validate: py_compile OK; pytest 52 passed.

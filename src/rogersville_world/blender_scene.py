@@ -9261,6 +9261,26 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_SF_MUST = len(materials); materials.append(_sf_must)
     _sf_navy = _make_solid_material("Mat_Downtown_SignNavy", (0.10, 0.14, 0.30, 1.0), 0.7)
     M_SF_NAVY = len(materials); materials.append(_sf_navy)
+    # slice-8: parody sign textures for the pulled-mass loop buildings (explicit
+    # table — these OSM records carry no business linkage; nearest business
+    # records are 200m+ away). Unmapped loop buildings keep coloured boards.
+    _sf_sign_by_id = {642668949: "auto_parts", 642669183: "fuel_store",
+                      642669181: "grocery_market", 642669189: "discount_store",
+                      642669182: "nails_salon"}
+    _sf_sign_aspect = {"auto_parts": 4.0, "fuel_store": 5.33, "grocery_market": 8.0,
+                       "discount_store": 4.0, "nails_salon": 5.33}
+    _sf_sign_mats: dict[str, int] = {}
+    for _sn8 in _sf_sign_by_id.values():
+        if _sn8 in _sf_sign_mats:
+            continue
+        _sp8 = project_root / "assets" / "textures" / "signs" / f"{_sn8}.png"
+        if _sp8.exists():
+            _sf_sign_mats[_sn8] = len(materials)
+            materials.append(_make_image_material(f"Mat_Sign_{_sn8}", _sp8, 0.55))
+    _sf_gla = _make_solid_material("Mat_Downtown_GlassA", (0.10, 0.16, 0.22, 1.0), 0.35, metallic=0.1)
+    M_SF_GLA = len(materials); materials.append(_sf_gla)
+    _sf_glb = _make_solid_material("Mat_Downtown_GlassB", (0.16, 0.22, 0.28, 1.0), 0.3, metallic=0.15)
+    M_SF_GLB = len(materials); materials.append(_sf_glb)
     if len(_co91) >= 2:
         def _sf_nearest_co91(x_, y_):
             _best91 = None
@@ -9274,6 +9294,20 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 if _best91 is None or _d91 < _best91[0]:
                     _best91 = (_d91, _qx91, _qy91)
             return _best91
+
+        def _sf_textured_board(ccx, ccy, ccz, sx_, sy_, sz_, rot_z, front, mat_idx, uv_rep=1.0):
+            # sign board box with the texture on ONE face (front), rotated like _box_rot2 (slice-8)
+            _tmp = MeshBuffer()
+            hx, hy, hz = sx_ / 2, sy_ / 2, sz_ / 2
+            for (dx, dy, dz) in ((-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz),
+                                 (-hx, hy, -hz), (-hx, -hy, hz), (hx, -hy, hz),
+                                 (hx, hy, hz), (-hx, hy, hz)):
+                _tmp.verts.append((dx, dy, dz))
+            _fronts = {"+y": (2, 3, 7, 6), "-y": (0, 1, 5, 4), "+x": (1, 2, 6, 5), "-x": (3, 0, 4, 7)}
+            for _f in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)):
+                _uv = [(0.0, 0.0), (uv_rep, 0.0), (uv_rep, 1.0), (0.0, 1.0)] if _fronts.get(front) == _f else [(0.0, 0.0)] * 4
+                _tmp.faces.append(tuple(_f)); _tmp.uvs.append(_uv); _tmp.mat_indices.append(mat_idx)
+            _append_transformed(detail, _tmp, (ccx, ccy, ccz), rot_z)
 
         for _b in osm["buildings"]:
             _pts_sf = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in _b["coords"]]
@@ -9307,10 +9341,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _fsign = 1 if _rlx >= 0 else -1
                 _flen = _ssy * 0.82
 
-                for _frc in (-0.27, 0.0, 0.27):
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)  # slice-4: glazing proud of the SKIN face (was buried inside it)
-                    _box_rot2(_fx9, _fy9, _sfz + 0.3, 0.14, _flen * 0.26, 2.6, _sang,
-                              "trim_arch", "window_storefront", 1)
+                for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
+                    _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)
+                    _box_rot2(_fx9, _fy9, _sfz + (0.1 if _bay == 1 else 0.3), 0.14,
+                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.2 if _bay == 1 else 2.6, _sang,
+                              "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
                     _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
@@ -9327,12 +9363,18 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
-                _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.30, _flen * 0.85, 0.8, _sang,
-                          "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line (was thin, floating at wall_h-0.75)
-                _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
-                _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.06, _flen * 0.85 * 0.55, 0.45, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _sign8 = _sf_sign_by_id.get(int(_b["id"]))
+                if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face (repeat keeps the sign aspect readable)
+                    _blen8 = _flen * 0.85
+                    _sf_textured_board(_fx9, _fy9, _sfz + 3.35, 0.30, _blen8, 0.8, _sang,
+                                       "+x" if _fsign > 0 else "-x", _sf_sign_mats[_sign8],
+                                       max(1, round(_blen8 / (0.8 * _sf_sign_aspect[_sign8]))))
+                else:
+                    _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.30, _flen * 0.85, 0.8, _sang,
+                              "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
+                    _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.06, _flen * 0.85 * 0.55, 0.45, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: stepped sloped awning over the storefront band
                 # (two thin slabs stepping down/out) + hanging sign on a
@@ -9357,10 +9399,12 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 _fsign = 1 if _rly >= 0 else -1
                 _flen = _ssx * 0.82
 
-                for _frc in (-0.27, 0.0, 0.27):
+                for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
+                    _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
                     _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07))
-                    _box_rot2(_fx9, _fy9, _sfz + 0.3, _flen * 0.26, 0.14, 2.6, _sang,
-                              "trim_arch", "window_storefront", 1)
+                    _box_rot2(_fx9, _fy9, _sfz + (0.1 if _bay == 1 else 0.3),
+                              _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.2 if _bay == 1 else 2.6, _sang,
+                              "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
                     _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
                     _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
@@ -9377,12 +9421,18 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
-                _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85, 0.30, 0.8, _sang,
-                          "trim_roads", "asphalt_plain", _sf_sign)  # MODEL-LOOP: thick board seated on the awning line
-                _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
-                _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85 * 0.55, 0.06, 0.45, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_WHITE)
+                _sign8 = _sf_sign_by_id.get(int(_b["id"]))
+                if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face
+                    _blen8 = _flen * 0.85
+                    _sf_textured_board(_fx9, _fy9, _sfz + 3.35, _blen8, 0.30, 0.8, _sang,
+                                       "+y" if _fsign > 0 else "-y", _sf_sign_mats[_sign8],
+                                       max(1, round(_blen8 / (0.8 * _sf_sign_aspect[_sign8]))))
+                else:
+                    _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85, 0.30, 0.8, _sang,
+                              "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
+                    _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
+                    _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85 * 0.55, 0.06, 0.45, _sang,
+                              "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
