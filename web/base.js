@@ -109,14 +109,14 @@ const BUILDERS = {
     return parts;
   },
   gate() {
-    const parts = [
-      { mat: 'metal', kind: 'box', size: [0.12, 1.2, 0.12], pos: [-0.94, 0, 0] },
-      { mat: 'metal', kind: 'box', size: [0.12, 1.2, 0.12], pos: [0.94, 0, 0] },
-      { mat: 'metal', kind: 'box', size: [1.9, 0.1, 0.08], pos: [0, 1.02, 0] },
-      { mat: 'metal', kind: 'box', size: [1.9, 0.1, 0.08], pos: [0, 0.18, 0] },
+    // Posts only: the shell draws the closed leaf panel between them, so an
+    // open gate shows a real opening instead of a static closed leaf.
+    return [
+      { mat: 'metal', kind: 'box', size: [0.14, 1.3, 0.14], pos: [-0.93, 0, 0] },
+      { mat: 'metal', kind: 'box', size: [0.14, 1.3, 0.14], pos: [0.93, 0, 0] },
+      { mat: 'metal', kind: 'box', size: [0.18, 0.08, 0.18], pos: [-0.93, 1.3, 0] },
+      { mat: 'metal', kind: 'box', size: [0.18, 0.08, 0.18], pos: [0.93, 1.3, 0] },
     ];
-    for (let i = 0; i < 5; i++) parts.push({ mat: 'wood', kind: 'box', size: [0.3, 1.05, 0.06], pos: [-0.72 + i * 0.36, 0.08, 0] });
-    return parts;
   },
   workbench() {
     return [

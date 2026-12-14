@@ -4220,34 +4220,59 @@ function rebuildBaseColliders() {
   window.__rsw.baseColliders = baseTailPolys.length;
   rebuildGateVisuals();
 }
-// Phase D (§5): the module's gate mesh is static merged geometry — it looks
-// identical open or closed. Shell-side read: one thin rust-orange panel per
-// CLOSED gate at its footprint (removed when open), rebuilt with the
-// colliders so visual and pushOut state can never drift apart. Open gates
-// show no panel. No module geometry change.
+// Phase D (§5): the module's gate posts are static; the shell draws the
+// moving leaf. A CLOSED gate gets the rust-orange panel across its opening;
+// an OPEN gate gets a wood leaf swung about its west post. gateVisualCount()
+// still counts closed panels only (the QA probe's contract), so the open
+// leaf lives in its own group. Both rebuild with the colliders, never apart.
 const gateVisualGroup = new THREE.Group();
 gateVisualGroup.name = 'base-gate-visuals';
 scene.add(gateVisualGroup);
+const gateLeafGroup = new THREE.Group();
+gateLeafGroup.name = 'base-gate-open-leaves';
+scene.add(gateLeafGroup);
 const gatePanelMat = new THREE.MeshLambertMaterial({ color: 0xc65a28, emissive: 0x2a0f02 });
-function rebuildGateVisuals() {
-  while (gateVisualGroup.children.length) {
-    const mesh = gateVisualGroup.children[0];
-    gateVisualGroup.remove(mesh);
-    mesh.geometry.dispose();
+const gateLeafMat = new THREE.MeshLambertMaterial({ color: 0x8a5a33 });
+function clearGateGroup(g) {
+  while (g.children.length) {
+    const mesh = g.children[0];
+    g.remove(mesh);
+    if (mesh.geometry) mesh.geometry.dispose();
   }
+}
+function rebuildGateVisuals() {
+  clearGateGroup(gateVisualGroup);
+  clearGateGroup(gateLeafGroup);
   if (!base || !base.isLoaded()) return;
   for (const p of base.listPieces()) {
-    if (p.type !== 'gate' || isGateOpen(p) || !(p.hp > 0)) continue; // destroyed gate: no panel
+    if (p.type !== 'gate' || !(p.hp > 0)) continue; // destroyed gate: no panel, no leaf (E1 rubble)
     const fp = base.footprint(p.type, p.cell, p.rot);
     if (!fp) continue;
     const gz = sampleGroundGrid(fp.cx, fp.cy);
     const baseUp = Number.isFinite(gz) ? gz : 0;
-    const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
-    const mesh = new THREE.Mesh(geo, gatePanelMat);
-    mesh.name = 'base-gate-closed';
-    mesh.position.set(fp.cx, baseUp + 0.08 + 1.05 / 2, -fp.cy);
-    mesh.receiveShadow = true;
-    gateVisualGroup.add(mesh);
+    if (isGateOpen(p)) {
+      // Hinge on the east end of the 2 m gate, leaf swung ~75 deg south so it
+      // reads as an opening from the approach and leaves the gap clear.
+      const leafLen = Math.max(0.8, fp.w - 0.14);
+      const acrossY = fp.d > fp.w; // rot=1: the gate's width runs north-south
+      const hx = acrossY ? fp.cx : fp.cx + fp.hw - 0.07;
+      const hy = acrossY ? fp.cy + fp.hw - 0.07 : fp.cy;
+      const geo = new THREE.BoxGeometry(leafLen, 1.0, 0.06);
+      geo.translate(leafLen / 2, 0, 0);
+      const leaf = new THREE.Mesh(geo, gateLeafMat);
+      leaf.name = 'base-gate-open';
+      leaf.position.set(hx, baseUp + 0.08 + 0.5, -hy);
+      leaf.rotation.y = (acrossY ? -Math.PI / 2 : 0) - Math.PI * 0.42;
+      leaf.receiveShadow = true;
+      gateLeafGroup.add(leaf);
+    } else {
+      const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
+      const mesh = new THREE.Mesh(geo, gatePanelMat);
+      mesh.name = 'base-gate-closed';
+      mesh.position.set(fp.cx, baseUp + 0.08 + 1.05 / 2, -fp.cy);
+      mesh.receiveShadow = true;
+      gateVisualGroup.add(mesh);
+    }
   }
 }
 function setGateOpen(piece, open) {
