@@ -189,9 +189,8 @@ def _pano_in_footprint(cx, cy, sx, sy, ang, pad=12.0):
 def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
     """R30 #2/R31 #2: real crepe-myrtle form (replaces pink dome blobs):
     4 thin splayed trunks from one base, wide flattened dark-green
-    canopy (3 squashed spheres), 6 small flattened pink flower
-    clusters embedded INTO the canopy top surface (count/radius halved
-    from R30's 12 floating balls — read as blobs at 20 m).
+    canopy (3 squashed spheres), 14 small flattened pink flower
+    clusters sprinkled proud of the upper canopy surface.
     Returns the object count created. Materials are bpy materials."""
     from mathutils import Vector as _V
     _n = 0
@@ -224,19 +223,20 @@ def _add_crepe_tree(prefix, x, y, gz, col, trunk_mat, canopy_mat, flower_mat):
             _c.objects.unlink(_o)
         col.objects.link(_o)
         _n += 1
-    for _k in range(6):  # flower clusters embedded in the canopy top
+    for _k in range(14):  # flower clusters sprinkled proud of the upper canopy surface (MODEL-LOOP AF-398/410/411: top-to-flank heights so pink speckles the canopy like SV, was hidden-inside)
         _a = _k * 2.399963  # golden-angle spread
         _cx, _cy, _cz, _cr = _centers[_k % 3]
-        _rr = _cr * (0.25 + 0.5 * ((_k * 37) % 10) / 10.0)  # within canopy ellipse
+        _rr = _cr * (0.30 + 0.60 * ((_k * 37) % 10) / 10.0)  # within canopy ellipse, toward the flank
         _top = _cr * 0.55 * math.sqrt(max(0.05, 1.0 - (_rr / (_cr * 1.3)) ** 2))
+        _frac = 0.68 + 0.32 * (((_k * 29) % 10) / 10.0)  # surface height fraction (flank..top)
         bpy.ops.mesh.primitive_uv_sphere_add(
-            segments=8, ring_count=6, radius=0.17,
-            location=(x + _cx + math.cos(_a) * _rr * 1.25,
-                      y + _cy + math.sin(_a) * _rr * 1.05,
-                      gz + _cz + _top - 0.02))
+            segments=8, ring_count=6, radius=0.24,
+            location=(x + _cx + math.cos(_a) * _rr * 1.38,
+                      y + _cy + math.sin(_a) * _rr * 1.18,
+                      gz + _cz + _top * _frac + 0.04))
         _o = bpy.context.active_object
         _o.name = f"{prefix}_Flower_{_k}"
-        _o.scale = (1.0, 1.0, 0.5)  # flattened into the canopy surface
+        _o.scale = (1.05, 1.05, 0.58)  # flattened into the canopy surface
         _o.data.materials.append(flower_mat)
         for _c in list(_o.users_collection):
             _c.objects.unlink(_o)
@@ -2194,8 +2194,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             for _uc in list(_tower.users_collection):
                 _uc.objects.unlink(_tower)
             col_t1.objects.link(_tower)
-            bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.5, radius2=0.05, depth=2.6,
-                                            location=(_twx, _twy, z0 + _tw_h + 1.3))
+            bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.3, radius2=0.05, depth=4.4,
+                                            location=(_twx, _twy, z0 + _tw_h + 2.2))
             _spire = bpy.context.active_object
             _spire.name = f"Tier1_Steeple_{t1_count}"
             _spire.rotation_euler = (0.0, 0.0, ang + math.pi / 4)
@@ -2267,7 +2267,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
             # (orig sx <= 18, road-guarded) / chimney (even id).
             _wsx, _wsy = (min(sx, 14.5), min(sy, 10.0)) if max(sx, sy) > 15 else (sx, sy)
             _wtile_t1 = ("siding_white", "siding_gray", "brick_tan")[int(b["id"]) % 3]
-            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, "roof_shingle", pitched=True)
+            _wtile_r = "roof_metal" if int(b["id"]) % 10 < 3 else "roof_shingle"  # MODEL-LOOP: hashed light-metal roofs break uniform dark slate
+            _add_oriented_building(t1_bldg_buf, cx, cy, z0, _wsx, _wsy, wall_h, ang, _wtile_t1, _wtile_r, pitched=True)
             _wca, _wsa = math.cos(ang), math.sin(ang)
             for _sgn_w in (1.0, -1.0):
                 for _lx_w in (-_wsx / 3.0, 0.0, _wsx / 3.0):
@@ -2876,7 +2877,8 @@ def build_stage_lot_1205(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -3196,7 +3198,8 @@ def build_stage_lot_1295(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -3527,7 +3530,8 @@ def build_stage_infill_1205_1295(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -3808,7 +3812,8 @@ def build_stage_tl_east_1205(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -4313,7 +4318,8 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -4349,6 +4355,8 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
                door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
                porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
         ang = math.radians(ang_deg)
+        if roof_mat == M_RBROWN and int(abs(cx * 3.7 + cy * 9.1)) % 10 < 3:
+            roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
@@ -4366,7 +4374,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
-                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
                 for clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
                     qx, qy = _rp(cx, cy, ang, clx, fly + front_sign * 1.85)
                     _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
@@ -4383,7 +4391,7 @@ def build_stage_tl_south_465_808(project_root: Path) -> dict[str, int]:
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
-                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
                 for cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
                     qx, qy = _rp(cx, cy, ang, flx + front_sign * 1.85, cly)
                     _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
@@ -4650,7 +4658,8 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
 
     def _gable(cx, cy, cz_eave, sx, sy, ridge_h, rot_z, mat_idx, gable_mat_idx=None):
         tmp = MeshBuffer()
-        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", "roof_shingle", mat_idx,
+        _rtile = "roof_metal" if mat_idx == M_RMETAL else "roof_shingle"  # MODEL-LOOP AF-414: metal mat is atlas-driven; shingle UVs made light roofs slate-dark
+        _add_gable_roof(tmp, 0.0, 0.0, 0.0, sx, sy, ridge_h, "trim_arch", _rtile, mat_idx,
                         M_SIDING if gable_mat_idx is None else gable_mat_idx, gable_tile_id="siding_white")
         _append_transformed(detail, tmp, (cx, cy, cz_eave), rot_z)
 
@@ -4686,6 +4695,8 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
                door_along, win_alongs, wall_h=3.1, ridge_axis="x", ridge_h=2.3,
                porch=False, shutter_mat=None, gable_mat=None, shrubs_at=()):
         ang = math.radians(ang_deg)
+        if roof_mat == M_RBROWN and int(abs(cx * 3.7 + cy * 9.1)) % 10 < 3:
+            roof_mat = M_RMETAL  # MODEL-LOOP: hashed light-grey roofs break uniform dark slate
         cz = _footprint_base_z(sampler, cx, cy, sx, sy, ang)
         _box_rot(cx, cy, cz, sx, sy, wall_h, ang, "trim_arch", wall_tile, wall_mat)
         if ridge_axis == "x":
@@ -4703,7 +4714,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, 0.0, fly + front_sign * 1.0)
                 _box_rot(pcx, pcy, cz + 0.02, sx * 0.92, 2.0, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
-                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                _box_rot(pcx, pcy, cz + 2.6, sx * 0.96, 2.4, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
                 for clx in (-sx * 0.42, -sx * 0.14, sx * 0.14, sx * 0.42):
                     qx, qy = _rp(cx, cy, ang, clx, fly + front_sign * 1.85)
                     _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
@@ -4720,7 +4731,7 @@ def build_stage_tl_remaining(project_root: Path) -> dict[str, int]:
             if porch:
                 pcx, pcy = _rp(cx, cy, ang, flx + front_sign * 1.0, 0.0)
                 _box_rot(pcx, pcy, cz + 0.02, 2.0, sy * 0.92, 0.16, ang, "trim_roads", "sidewalk_concrete", 0)
-                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_shingle", roof_mat)
+                _box_rot(pcx, pcy, cz + 2.6, 2.4, sy * 0.96, 0.12, ang, "trim_arch", "roof_metal" if roof_mat == M_RMETAL else "roof_shingle", roof_mat)
                 for cly in (-sy * 0.42, -sy * 0.14, sy * 0.14, sy * 0.42):
                     qx, qy = _rp(cx, cy, ang, flx + front_sign * 1.85, cly)
                     _box_rot(qx, qy, cz, 0.16, 0.16, 2.6, ang, "trim_arch", "siding_white", M_WHITE)
@@ -9074,6 +9085,13 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
     M_SF_CG = len(materials); materials.append(_sf_cg)
     _sf_cr = _make_solid_material("Mat_Downtown_CanvasRed", (0.55, 0.16, 0.14, 1.0), 0.9)
     M_SF_CR = len(materials); materials.append(_sf_cr)
+    # MODEL-LOOP AF-418..421: plain coloured sign-board palette (parody colours, no text/trademarks)
+    _sf_teal = _make_solid_material("Mat_Downtown_SignTeal", (0.13, 0.35, 0.38, 1.0), 0.7)
+    M_SF_TEAL = len(materials); materials.append(_sf_teal)
+    _sf_must = _make_solid_material("Mat_Downtown_SignMustard", (0.72, 0.55, 0.18, 1.0), 0.7)
+    M_SF_MUST = len(materials); materials.append(_sf_must)
+    _sf_navy = _make_solid_material("Mat_Downtown_SignNavy", (0.16, 0.22, 0.42, 1.0), 0.7)
+    M_SF_NAVY = len(materials); materials.append(_sf_navy)
     if len(_co91) >= 2:
         def _sf_nearest_co91(x_, y_):
             _best91 = None
@@ -9106,6 +9124,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             _sfz = _footprint_base_z(sampler, _scx, _scy, _ssx, _ssy, _sang)
             _sf_wall_h = max(3.3, int(_b.get("levels", 1) or 1) * 3.5)
             _sf_canvas = M_SF_CG if int(_b["id"]) % 2 == 0 else M_SF_CR  # R30 #9 by id hash
+            _sf_sign = (M_SF_CR, M_SF_TEAL, M_SF_MUST, M_SF_NAVY)[int(_b["id"]) % 4]  # MODEL-LOOP: hashed coloured sign board (was black trim stripe)
 
             def _sfloc(lx_, ly_):
                 return (_scx + lx_ * _sca - ly_ * _ssa, _scy + lx_ * _ssa + ly_ * _sca)
@@ -9120,22 +9139,26 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)
                 _box_rot2(_fx9, _fy9, _sfz + _sf_wall_h - 0.75, 0.16, _flen * 0.7, 0.85, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_BLACK)
+                          "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 1
                 # R30 #9: stepped sloped awning over the storefront band
                 # (two thin slabs stepping down/out) + hanging sign on a
                 # bracket at the face corner (board perpendicular to face).
-                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.25, 2.78, 0.7)):
+                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.7)):
                     _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o), 0.0)
-                    _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.07, _sang,
+                    _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
+                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
+                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.16, 0.06, _flen * 0.82, 0.32, _sang,
+                          "trim_roads", "asphalt_plain", _sf_canvas)
+                _sf_n += 1
                 _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.5), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 1.0, 0.08, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
                 _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.95), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 2.95, 0.95, 0.07, 0.65, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_BLACK)
+                          "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
             else:  # +/-y face (length sx)
                 _fsign = 1 if _rly >= 0 else -1
@@ -9147,20 +9170,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                     _sf_n += 1
                 _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))
                 _box_rot2(_fx9, _fy9, _sfz + _sf_wall_h - 0.75, _flen * 0.7, 0.16, 0.85, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_BLACK)
+                          "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
-                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.25, 2.78, 0.7)):
+                for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.7)):
                     _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o))
-                    _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.07, _sang,
+                    _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
+                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8))  # MODEL-LOOP: awning valance drop at the outer edge
+                _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.16, _flen * 0.82, 0.06, 0.32, _sang,
+                          "trim_roads", "asphalt_plain", _sf_canvas)
+                _sf_n += 1
                 _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.5))
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.0, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
                 _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.95))
                 _box_rot2(_bx9, _by9, _sfz + 2.95, 0.07, 0.95, 0.65, _sang,
-                          "trim_roads", "asphalt_plain", M_BC_BLACK)
+                          "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
             # AF-106/107: apron from the sidewalk outer edge (Co91 Tier1:
             # half-width 4.75 + 1.5 sidewalk = 6.25 m from centreline) to
@@ -16001,24 +16028,24 @@ def build_stage_us72tails_props(project_root: Path) -> dict[str, int]:
         _twx, _twy = _loc(_ccx, _ccy, _cang, 0.0, 0.0)  # ridge centre
         _tz0 = _footprint_base_z(sampler, _twx, _twy, 2.2, 2.2, _cang)
         _ca, _sa = math.cos(_cang), math.sin(_cang)
-        _hh = _cz0 + 7.55 + 1.8 - _tz0  # box top at ridge+1.8 (R7-B)
+        _hh = _cz0 + 7.55 + 3.0 - _tz0  # MODEL-LOOP AF-398: tower top ridge+3.0 (was +1.8 cupola-peek)
         _tp_box(_twx, _twy, _tz0, 2.2, 2.2, _hh, _cang, M_TP_WHITE,
                 "siding_white", atlas="trim_arch")
         _pb = len(detail.verts)
-        _ph = 1.2
+        _ph = 1.0  # MODEL-LOOP AF-398: narrower than the 2.2 tower (thin spire)
         for _lx, _ly in ((-_ph, -_ph), (_ph, -_ph), (_ph, _ph), (-_ph, _ph)):
             detail.verts.append((_twx + _lx * _ca - _ly * _sa,
                                  _twy + _lx * _sa + _ly * _ca, _tz0 + _hh))
-        detail.verts.append((_twx, _twy, _tz0 + _hh + 1.7))
+        detail.verts.append((_twx, _twy, _tz0 + _hh + 3.8))
         for _f in ((_pb + 3, _pb + 2, _pb + 1, _pb),
                    (_pb, _pb + 1, _pb + 4), (_pb + 1, _pb + 2, _pb + 4),
                    (_pb + 2, _pb + 3, _pb + 4), (_pb + 3, _pb, _pb + 4)):
             detail.faces.append(tuple(_f))
             detail.uvs.append([(0.0, 0.0)] * len(_f)); detail.mat_indices.append(M_TP_WHITE)
         _tp_n[0] += 1  # pyramid only; siding tower counted by _tp_box
-        _apex_z = _tz0 + _hh + 1.7
-        _tp_box(_twx, _twy, _apex_z - 0.12, 0.07, 0.07, 0.95, _cang, M_TP_WHITE)
-        _tp_box(_twx, _twy, _apex_z + 0.48, 0.55, 0.07, 0.07, _cang, M_TP_WHITE)
+        _apex_z = _tz0 + _hh + 3.8
+        _tp_box(_twx, _twy, _apex_z - 0.12, 0.07, 0.07, 1.45, _cang, M_TP_WHITE)
+        _tp_box(_twx, _twy, _apex_z + 0.9, 0.55, 0.07, 0.07, _cang, M_TP_WHITE)
         _steeple_parts = _tp_n[0] - _n0
 
     # --- South-arm stop sign: Comer St 7779309 reversed (station 0 =

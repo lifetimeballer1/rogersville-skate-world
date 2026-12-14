@@ -46,4 +46,26 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
 - Boss integrates: full rebuild + chunk/pack + commit/push at checkpoints.
 
 ## Iteration log
-- (empty — first model-lane session fills this)
+- 2026-12-14 slice 1 (cheap batch, 3 rounds, mini-scene proves in
+  temp/opencode/models/r{0..3}_*.png, 960x600 EEVEE; SV refs critic21 sheets):
+  - RECOLOR roofs: root cause found — lot metal-roof faces carried
+    roof_shingle UVs, so the atlas-driven Mat_Lot_RoofMetal sampled the dark
+    shingle tile (tl688 light-grey SV roof rendered slate-dark). Lot _gable +
+    porch slabs now pick roof_metal/roof_shingle UVs by material (6 gable
+    sites); lot _house hashes 30% of brown roofs to light metal; Tier1
+    houses hash roof_metal by building id (30%). tl688 sub-score 4 -> 8.
+  - RECOLOR crepe: _add_crepe_tree flowers 6x r0.17 hidden inside canopy ->
+    14x r0.24 sprinkled proud of the upper surface (top-to-flank heights).
+    Applies at every helper site (Downtown_CV, LeeMid). us72e crepe aspect
+    ~3 -> 6; blossom pills on the rim still slightly toy-like at close range.
+  - RESCALE church: US72 steeple tower ridge+1.8/pyramid 1.7 -> ridge+3.0/
+    pyramid 3.8 half-base 1.0/cross 1.45 (tall thin, fully above ridge);
+    Tier1 generic church cone depth 2.6 -> 4.4. Church spots 4 -> 7.
+    AF-399 nave centre/position NOT moved (synced Tier1/Downtown_CV/US72
+    shift untouched) — left for critic checkpoint with in-world render.
+  - NEW-small downtown: storefront sign + hanging boards now hashed colours
+    (red/teal/mustard/navy, +3 materials) instead of black trim stripe;
+    awnings thickened 0.07 -> 0.12, outer step extended, valance drop added.
+    Downtown sign/awning aspect 4 -> 7 (frontage pull-to-line is slice 2+).
+  - Validate: py_compile OK; pytest 51 passed / 1 known bank_sign failure
+    (unchanged). No full rebuild (boss slot).
