@@ -480,3 +480,45 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     build_stage_dressing NOT implemented this slice — no stage edits
     there, grading hook not added).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 slice 15 (dressing pass per DRESSING_PASS_SPEC + owner
+  post-apocalyptic aging addendum; rides rebuild #3, no rebuild run).
+  Proves: temp/opencode/models/s15_{downtown,lot1205,tail,leemid}_
+  {before,after}.png (3 rounds; r3 final) + s15age_{houses,
+  store_intact,store_boarded}.png.
+  - DRESSING stage landed: build_stage_dressing + shared
+    _dressing_driveways prep + stage-1 grading hook (same 10m authored
+    skip) + registration in run_all after streetscape (s11b, before
+    collision). Placed: 914 driveways (Phase A 102, Phase B 812;
+    derived 910, tagged 4) + 4 fences; skipped: service-way tagged 11,
+    authored<10m 18, crossing-third-footprint 23, pulled-host 4,
+    too-short-after-trim 8. Tris 64,580 actual = estimate (cap 150k,
+    0 budget skips) vs spec ~79.5k estimate. Derived: road end trimmed
+    to pavement edge (roads.json width/2-0.3), building end +0.5m into
+    footprint, path ordered road->building for ribbon flush logic.
+    Pulled-host skip added: dressing pts are pre-pull OSM edges, ribbons
+    to pulled faces would run into storefronts. Visual only:
+    Dressing_Details in landmarks collection, opaque atlas mats
+    (Mat_Lot_Gravel idx + trim_arch wood_deck), no point props.
+    Grading covers stage-1 terrain scope only; 81 corridor records sit
+    outside TERRAIN_RECT (other terrain stages grade their own roads) —
+    known limit, ribbons there still sample the DEM directly.
+  - AGING houses: _weather_archetype_house in import prep — grey-blue
+    wall faces remapped to 1 of 3 faded tints by code hash (alongside
+    roof tones), plank boxes baked over colour-detected glazing
+    (probe: 14-19 blue faces/house -> 7/10/8 window clusters).
+    Hash subset ~30% via _place_archetype weather_seed: Tier1 124 of
+    395 placed kit houses; tl-lot _house sites pass the coord-hash seed.
+    Tri delta per weathered house: a +168, b +240, c +204 tris (planks
+    14/20/17); +2 materials (Mat_ArchWallW_<a|b|c>, Mat_Arch_Plank
+    shared). Prove: clean vs weathered house_a pair — planks read on
+    every visible window, tint subtle-warm.
+  - AGING storefronts: pulled ids 642669189 + 642669182 get boarded
+    side bays (3 planks x 2 bays, Mat_Downtown_PlankWood), centre door
+    bay + textured sign kept; other 3 pulled stay intact. Prove:
+    square-on replicated fronts boarded vs intact (stage code is the
+    same plank sizes/positions in both overlay branches).
+  - FOUNDATION SHRUBS: dressing.json contains 0 shrub records (types
+    are driveway/fence only), so the dressing stage places none — no
+    scatter invented beyond sources per spec. Pre-existing tl-lot
+    _house shrubs_at foundation shrubs at kit houses are unchanged.
+  - Validate: py_compile OK; pytest 52 passed.
