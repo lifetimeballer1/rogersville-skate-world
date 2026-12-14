@@ -11,6 +11,15 @@ one primitive per group: one draw call per material per cell. Triangles are
 assigned to cells by centroid (never split), mirroring chunk_glb.py; with
 --cell 0 the cells are the 3x3 chunk tiles themselves.
 
+The output BIN is rebuilt from scratch: only bufferViews still referenced
+after the splice (surviving/excluded prims, images, skins, animations) are
+copied verbatim, followed by the merged group data. The source BIN prefix is
+NOT retained, so source orphans and the now-superseded originals of merged
+prims do not bloat the output (the old append-after-prefix scheme produced
+~2.3x the source buffer, and prune_glb.py cannot shrink it afterwards
+because it keeps the BIN verbatim). No follow-up prune is needed for size;
+prune_glb after merge only trims unused JSON entries.
+
 Input MUST be plain: meshopt-packed or quantized GLBs are refused (their
 accessors cannot be read/baked here; run this on chunk_glb output before
 gltfpack). Triangle conservation is asserted in-tool and the tool refuses
@@ -392,17 +401,22 @@ def main():
                     t[:, 3] = -t[:, 3]
                 tan_w = t
             passthrough = []
-            sig = [("POSITION", "VEC3")]
+            sig = [("POSITION", 5126, "VEC3", False, False)]
             if nrm_w is not None:
-                sig.append(("NORMAL", "VEC3"))
+                sig.append(("NORMAL", 5126, "VEC3", False, False))
             if tan_w is not None:
-                sig.append(("TANGENT", "VEC4"))
+                sig.append(("TANGENT", 5126, "VEC4", False, False))
             for aname, aidx in attrs.items():
                 if aname in ("POSITION", "NORMAL", "TANGENT"):
                     continue
-                arr = reader.floats(aidx)
-                passthrough.append((aname, arr))
-                sig.append((aname, gltf["accessors"][aidx]["type"]))
+                # Keep the source encoding verbatim (componentType/normalized);
+                # only POSITION/NORMAL/TANGENT are rebaked as float32.
+                sacc = gltf["accessors"][aidx]
+                meta = (sacc["componentType"], sacc["type"],
+                        bool(sacc.get("normalized")),
+                        "min" in sacc and "max" in sacc)
+                passthrough.append((aname, reader.raw(aidx), meta))
+                sig.append((aname,) + meta)
             if "indices" in prim:
                 tris = reader.raw(prim["indices"]).astype(np.int64).ravel().reshape(-1, 3)
             else:
@@ -421,15 +435,17 @@ def main():
                 inverse = np.asarray(inverse).reshape(tt.shape).astype("<u4")
                 key = (cell, mat, tuple(sorted(sig)))
                 G = groups.setdefault(key, {"pos": [], "nrm": [], "tan": [],
-                                             "pass": {}, "idx": [], "verts": 0, "tris": 0})
+                                             "pass": {}, "passmeta": {},
+                                             "idx": [], "verts": 0, "tris": 0})
                 base = G["verts"]
                 G["pos"].append(pos_w[uniq].astype("<f4"))
                 if nrm_w is not None:
                     G["nrm"].append(nrm_w[uniq].astype("<f4"))
                 if tan_w is not None:
                     G["tan"].append(tan_w[uniq].astype("<f4"))
-                for aname, arr in passthrough:
-                    G["pass"].setdefault(aname, []).append(arr[uniq].astype("<f4"))
+                for aname, raw_arr, meta in passthrough:
+                    G["pass"].setdefault(aname, []).append(raw_arr[uniq])
+                    G["passmeta"][aname] = meta
                 G["idx"].append((inverse.reshape(-1).astype(np.int64) + base).astype("<u4"))
                 G["verts"] += len(uniq)
                 G["tris"] += len(tt)
@@ -445,17 +461,24 @@ def main():
     if src_tris + untouched_tris != total_in:
         raise SystemExit("internal accounting error: tris do not add up")
 
-    extra = bytearray()
+    # Merged payloads are staged in merged_bin; bin_base is set to the
+    # compacted-survivor length by the compaction pass (which runs before
+    # the merged meshes are built), so offsets land at their final place.
+    # The source BIN is not retained.
+    merged_bin = bytearray()
+    bin_base = [0]
 
-    def add_accessor(data, comp_type, type_, count, target, arr=None):
-        while len(extra) % 4:
-            extra.append(0)
-        offset = orig_bin_len + len(extra)
-        extra.extend(data)
+    def add_accessor(data, comp_type, type_, count, target, arr=None, normalized=False):
+        while (bin_base[0] + len(merged_bin)) % 4:
+            merged_bin.append(0)
+        offset = bin_base[0] + len(merged_bin)
+        merged_bin.extend(data)
         gltf["bufferViews"].append({"buffer": 0, "byteOffset": offset,
                                      "byteLength": len(data), "target": target})
         acc = {"bufferView": len(gltf["bufferViews"]) - 1, "byteOffset": 0,
                "componentType": comp_type, "count": int(count), "type": type_}
+        if normalized:
+            acc["normalized"] = True
         if arr is not None and len(arr):
             acc["min"] = arr.min(axis=0).astype(np.float64).tolist()
             acc["max"] = arr.max(axis=0).astype(np.float64).tolist()
@@ -463,30 +486,6 @@ def main():
         return len(gltf["accessors"]) - 1
 
     merged_nodes, merged_meshes = [], []
-    for (cell, mat, sig), G in sorted(groups.items(), key=lambda kv: (kv[0][0], str(kv[0][1]))):
-        out_attrs = {}
-        pos = np.concatenate(G["pos"]) if G["pos"] else np.zeros((0, 3), "<f4")
-        out_attrs["POSITION"] = add_accessor(pos.tobytes(), 5126, "VEC3", len(pos), 34962, arr=pos)
-        if G["nrm"]:
-            na = np.concatenate(G["nrm"])
-            out_attrs["NORMAL"] = add_accessor(na.tobytes(), 5126, "VEC3", len(na), 34962)
-        if G["tan"]:
-            ta = np.concatenate(G["tan"])
-            out_attrs["TANGENT"] = add_accessor(ta.tobytes(), 5126, "VEC4", len(ta), 34962)
-        sigd = dict(sig)
-        for aname, chunks in G["pass"].items():
-            aa = np.concatenate(chunks)
-            out_attrs[aname] = add_accessor(aa.tobytes(), 5126, sigd[aname], len(aa), 34962)
-        idx = np.concatenate(G["idx"]) if G["idx"] else np.zeros(0, "<u4")
-        ia = add_accessor(idx.tobytes(), 5125, "SCALAR", len(idx), 34963)
-        prim = {"attributes": out_attrs, "indices": ia, "mode": 4}
-        if mat is not None:
-            prim["material"] = mat
-        mname = f"merged_c{cell[0]}_{cell[1]}_m{mat}"
-        gltf["meshes"].append({"name": mname, "primitives": [prim]})
-        gltf["nodes"].append({"name": mname, "mesh": len(gltf["meshes"]) - 1})
-        merged_nodes.append(len(gltf["nodes"]) - 1)
-        merged_meshes.append(mname)
 
     # Splice: merged nodes become scene roots in place of each selected node
     # (children, if any, keep their place under a world-matrix anchor).
@@ -518,6 +517,190 @@ def main():
         if si is not None:
             gltf["scenes"][si]["nodes"].extend(replacements)
             scenes_touched.setdefault(si, True)
+
+    # Buffer compaction with full remap: keep only scene-reachable (post-
+    # splice, i.e. surviving/excluded) nodes and the meshes/accessors/views
+    # they transitively reference — plus images, skins and animations.
+    # Referenced source views are copied verbatim into a fresh BIN prefix;
+    # everything else (superseded originals of merged prims, pre-existing
+    # orphans, unreachable nodes/meshes) is dropped. Dropping, not dummy-
+    # repointing, is required: gltfpack validates every accessor in the file.
+    ref_accs = set()
+    for i in reachable(gltf):
+        node = gltf["nodes"][i]
+        if "mesh" not in node:
+            continue
+        for prim in gltf["meshes"][node["mesh"]].get("primitives", []):
+            ref_accs.update(prim.get("attributes", {}).values())
+            if "indices" in prim:
+                ref_accs.add(prim["indices"])
+            for tgt in prim.get("targets", []):
+                ref_accs.update(tgt.values())
+    for skin in gltf.get("skins", []):
+        if "inverseBindMatrices" in skin:
+            ref_accs.add(skin["inverseBindMatrices"])
+    for anim in gltf.get("animations", []):
+        for samp in anim.get("samplers", []):
+            ref_accs.update(x for x in (samp.get("input"), samp.get("output"))
+                            if x is not None)
+    kept_nodes = sorted(reachable(gltf))
+    ref_views = set()
+    for ai in ref_accs:
+        sacc = gltf["accessors"][ai]
+        if "bufferView" in sacc:
+            ref_views.add(sacc["bufferView"])
+        sp = sacc.get("sparse")
+        if sp:
+            ref_views.add(sp["indices"]["bufferView"])
+            ref_views.add(sp["values"]["bufferView"])
+    for im in gltf.get("images", []):
+        if "bufferView" in im:
+            ref_views.add(im["bufferView"])
+    compact_bin = bytearray()
+    survivor_views = []
+    vmap = {}
+    old_views = gltf["bufferViews"]
+
+    def copy_view(vi):
+        if vi in vmap:
+            return vmap[vi]
+        while len(compact_bin) % 4:
+            compact_bin.append(0)
+        src = old_views[vi]
+        off = src.get("byteOffset", 0)
+        ln = src["byteLength"]
+        payload = bytes(bin_chunk[off:off + ln])
+        if len(payload) < ln:
+            payload += b"\0" * (ln - len(payload))
+        nv = dict(src)
+        nv["buffer"] = 0
+        nv["byteOffset"] = len(compact_bin)
+        nv["byteLength"] = ln
+        compact_bin.extend(payload)
+        vmap[vi] = len(survivor_views)
+        survivor_views.append(nv)
+        return vmap[vi]
+
+    for vi in sorted(ref_views):
+        copy_view(vi)
+    for im in gltf.get("images", []):
+        if "bufferView" in im:
+            im["bufferView"] = vmap[im["bufferView"]]
+
+    dropped_view_bytes = sum(old_views[v]["byteLength"]
+                             for v in range(len(old_views)) if v not in vmap)
+    kept_accs = sorted(ref_accs)
+    acc_remap = {o: n for n, o in enumerate(kept_accs)}
+    unref_accs = len(gltf["accessors"]) - len(kept_accs)
+    old_accs = gltf["accessors"]
+    new_accs = []
+    for ai in kept_accs:
+        a = dict(old_accs[ai])
+        if "bufferView" in a:
+            a["bufferView"] = vmap[a["bufferView"]]
+        sp = a.get("sparse")
+        if sp:
+            a["sparse"] = dict(sp)
+            a["sparse"]["indices"] = {**sp["indices"],
+                                      "bufferView": vmap[sp["indices"]["bufferView"]]}
+            a["sparse"]["values"] = {**sp["values"],
+                                     "bufferView": vmap[sp["values"]["bufferView"]]}
+        new_accs.append(a)
+    gltf["accessors"] = new_accs
+    kept_meshes = sorted({gltf["nodes"][i]["mesh"] for i in kept_nodes
+                          if "mesh" in gltf["nodes"][i]})
+    mesh_remap = {o: n for n, o in enumerate(kept_meshes)}
+    old_meshes = gltf["meshes"]
+    new_meshes = []
+    for mi in kept_meshes:
+        m = dict(old_meshes[mi])
+        prims = []
+        for prim in m.get("primitives", []):
+            p = dict(prim)
+            if "attributes" in p:
+                p["attributes"] = {k: acc_remap[v] for k, v in p["attributes"].items()}
+            if "indices" in p:
+                p["indices"] = acc_remap[p["indices"]]
+            if "targets" in p:
+                p["targets"] = [{k: acc_remap[v] for k, v in t.items()}
+                                for t in p["targets"]]
+            prims.append(p)
+        m["primitives"] = prims
+        new_meshes.append(m)
+    gltf["meshes"] = new_meshes
+    node_remap = {o: n for n, o in enumerate(kept_nodes)}
+    old_nodes = gltf["nodes"]
+    new_nodes = []
+    for ni in kept_nodes:
+        nd = dict(old_nodes[ni])
+        if "mesh" in nd:
+            nd["mesh"] = mesh_remap[nd["mesh"]]
+        if "children" in nd:
+            nd["children"] = [node_remap[c] for c in nd["children"]]
+        new_nodes.append(nd)
+    gltf["nodes"] = new_nodes
+    for sc in gltf.get("scenes", []):
+        if "nodes" in sc:
+            sc["nodes"] = [node_remap[n] for n in sc["nodes"]]
+    for skin in gltf.get("skins", []):
+        if "inverseBindMatrices" in skin:
+            skin["inverseBindMatrices"] = acc_remap[skin["inverseBindMatrices"]]
+        if "skeleton" in skin:
+            skin["skeleton"] = node_remap[skin["skeleton"]]
+        if "joints" in skin:
+            skin["joints"] = [node_remap[j] for j in skin["joints"]]
+    for anim in gltf.get("animations", []):
+        for samp in anim.get("samplers", []):
+            for kk in ("input", "output"):
+                if kk in samp:
+                    samp[kk] = acc_remap[samp[kk]]
+        for ch in anim.get("channels", []):
+            tgt = ch.get("target", {})
+            if "node" in tgt:
+                tgt["node"] = node_remap[tgt["node"]]
+    gltf["bufferViews"] = survivor_views
+    bin_base[0] = len(compact_bin)
+    prims_before = sum(len(old_meshes[old_nodes[i]["mesh"]].get("primitives", []))
+                       for i in reach if "mesh" in old_nodes[i])
+    survived_names = [old_nodes[i].get("name", "") for i in sorted(reach - sel_set)
+                      if "mesh" in old_nodes[i]]
+    gone_names = [old_nodes[i].get("name", "") for i in sorted(sel_set)]
+
+    for (cell, mat, sig), G in sorted(groups.items(), key=lambda kv: (kv[0][0], str(kv[0][1]))):
+        out_attrs = {}
+        pos = np.concatenate(G["pos"]) if G["pos"] else np.zeros((0, 3), "<f4")
+        out_attrs["POSITION"] = add_accessor(pos.tobytes(), 5126, "VEC3", len(pos), 34962, arr=pos)
+        if G["nrm"]:
+            na = np.concatenate(G["nrm"])
+            out_attrs["NORMAL"] = add_accessor(na.tobytes(), 5126, "VEC3", len(na), 34962)
+        if G["tan"]:
+            ta = np.concatenate(G["tan"])
+            out_attrs["TANGENT"] = add_accessor(ta.tobytes(), 5126, "VEC4", len(ta), 34962)
+        for aname, chunks in G["pass"].items():
+            aa = np.concatenate(chunks)
+            comp, typ, norm, has_mm = G["passmeta"][aname]
+            arr = None
+            if has_mm and len(aa):
+                arr = aa.astype(np.float64)
+                if norm:
+                    info = np.iinfo(COMP_TYPE[comp])
+                    arr = arr / max(abs(info.min), info.max)
+            out_attrs[aname] = add_accessor(aa.tobytes(), comp, typ, len(aa), 34962,
+                                            arr=arr, normalized=norm)
+        idx = np.concatenate(G["idx"]) if G["idx"] else np.zeros(0, np.uint32)
+        if len(pos) <= 65535:
+            ia = add_accessor(idx.astype("<u2").tobytes(), 5123, "SCALAR", len(idx), 34963)
+        else:
+            ia = add_accessor(idx.astype("<u4").tobytes(), 5125, "SCALAR", len(idx), 34963)
+        prim = {"attributes": out_attrs, "indices": ia, "mode": 4}
+        if mat is not None:
+            prim["material"] = mat
+        mname = f"merged_c{cell[0]}_{cell[1]}_m{mat}"
+        gltf["meshes"].append({"name": mname, "primitives": [prim]})
+        gltf["nodes"].append({"name": mname, "mesh": len(gltf["meshes"]) - 1})
+        merged_nodes.append(len(gltf["nodes"]) - 1)
+        merged_meshes.append(mname)
+
     for si in scenes_touched:
         gltf["scenes"][si]["nodes"].extend(merged_nodes)
 
@@ -526,14 +709,14 @@ def main():
         raise SystemExit(f"total triangle mismatch after splice: in={total_in} "
                          f"out={total_out}; refusing to write output")
 
-    new_bin_len = orig_bin_len + len(extra)
+    bin_payload = bytes(compact_bin) + bytes(merged_bin)
+    new_bin_len = len(bin_payload)
     for bv in gltf["bufferViews"]:
         if bv.get("buffer", 0) == 0 and bv.get("byteOffset", 0) + bv["byteLength"] > new_bin_len:
             raise SystemExit("internal error: bufferView beyond new buffer length")
     gltf["buffers"][0]["byteLength"] = new_bin_len
     json_bytes = json.dumps(gltf, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     json_bytes += b" " * (-len(json_bytes) % 4)
-    bin_payload = bytes(bin_chunk[:orig_bin_len]) + bytes(extra)
     bin_padded = bin_payload + b"\0" * (-len(bin_payload) % 4)
     total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_padded)
     out_path = Path(args.output)
@@ -549,15 +732,14 @@ def main():
         if magic != 0x46546C67 or length != out_path.stat().st_size:
             raise SystemExit("post-write validation failed: header length")
 
-    survived = [gltf["nodes"][i].get("name", "") for i in sorted(reach - sel_set)
-                if "mesh" in gltf["nodes"][i]]
-    gone = [gltf["nodes"][i].get("name", "") for i in sorted(sel_set)]
+    survived = survived_names
+    gone = gone_names
     print(f"input:  {args.input}")
     print(f"output: {out_path} ({out_path.stat().st_size} bytes, "
           f"buffer 0: {orig_bin_len} -> {new_bin_len} bytes)")
     print(f"cell: {args.cell if args.cell and args.cell > 0 else 'chunk tiles (3x3)'}"
           f"{' tile-scope ' + args.tile if args.tile else ''}")
-    print(f"reachable mesh nodes: {sum(1 for i in reach if 'mesh' in gltf['nodes'][i])} "
+    print(f"reachable mesh nodes: {sum(1 for i in reach if 'mesh' in old_nodes[i])} "
           f"(before splice numbering)")
     print(f"merged nodes: {len(selected)} ({len(gone)} names orphaned from scene graph, "
           f"e.g. {gone[:6]}) src prims: {src_prims} -> merged prims: {len(merged_nodes)}")
@@ -567,8 +749,12 @@ def main():
           f"of {len(gltf.get('materials', []))}; primitive extras dropped: {extras_dropped}")
     print(f"merged verts: {merged_verts} (source {src_verts}; per-cell dedup may drop "
           f"unreferenced/cross-cell-duplicated verts, index count is conserved)")
+    print(f"buffer compaction: kept {len(compact_bin)} survivor bytes "
+          f"({len(vmap)} views), dropped {dropped_view_bytes} unreferenced view bytes, "
+          f"{unref_accs} source accessors dropped; "
+          f"merged payload {len(merged_bin)} bytes")
     print(f"total tris (scene-reachable): in={total_in} out={total_out} preserved={total_in == total_out}")
-    print(f"estimated draw calls (reachable prims): before={sum(len(gltf['meshes'][gltf['nodes'][i]['mesh']].get('primitives', [])) for i in reach if 'mesh' in gltf['nodes'][i])} "
+    print(f"estimated draw calls (reachable prims): before={prims_before} "
           f"after={sum(len(gltf['meshes'][gltf['nodes'][i]['mesh']].get('primitives', [])) for i in reachable(gltf) if 'mesh' in gltf['nodes'][i])}")
 
 
