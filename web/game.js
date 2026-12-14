@@ -4185,6 +4185,37 @@ function rebuildBaseColliders() {
     if (pruned) saveGateState();
   }
   window.__rsw.baseColliders = baseTailPolys.length;
+  rebuildGateVisuals();
+}
+// Phase D (§5): the module's gate mesh is static merged geometry — it looks
+// identical open or closed. Shell-side read: one thin rust-orange panel per
+// CLOSED gate at its footprint (removed when open), rebuilt with the
+// colliders so visual and pushOut state can never drift apart. Open gates
+// show no panel. No module geometry change.
+const gateVisualGroup = new THREE.Group();
+gateVisualGroup.name = 'base-gate-visuals';
+scene.add(gateVisualGroup);
+const gatePanelMat = new THREE.MeshLambertMaterial({ color: 0xc65a28, emissive: 0x2a0f02 });
+function rebuildGateVisuals() {
+  while (gateVisualGroup.children.length) {
+    const mesh = gateVisualGroup.children[0];
+    gateVisualGroup.remove(mesh);
+    mesh.geometry.dispose();
+  }
+  if (!base || !base.isLoaded()) return;
+  for (const p of base.listPieces()) {
+    if (p.type !== 'gate' || isGateOpen(p)) continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    const gz = sampleGroundGrid(fp.cx, fp.cy);
+    const baseUp = Number.isFinite(gz) ? gz : 0;
+    const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
+    const mesh = new THREE.Mesh(geo, gatePanelMat);
+    mesh.name = 'base-gate-closed';
+    mesh.position.set(fp.cx, baseUp + 0.08 + 1.05 / 2, -fp.cy);
+    mesh.receiveShadow = true;
+    gateVisualGroup.add(mesh);
+  }
 }
 function setGateOpen(piece, open) {
   const site = base && base.getSite();
@@ -4213,6 +4244,55 @@ function baseRotateSelected() {
   const r = base.rotateSelected();
   if (r && r.ok) rebuildBaseColliders();
   return r;
+}
+// Phase D (§5): piece `hp` is stored but never damaged by the module and the
+// design specifies no piece decay rate (SURVIVAL_DESIGN.md only decays
+// heat), so no decay timer is invented here — only the repair action the
+// design names: pieces "repair with wood and metal", destroyed pieces at
+// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Flat half of build cost
+// (ceil per resource), full hp restore, shell-side via a
+// load(serialize()) round-trip with the mutated piece (the module has no
+// hp setter). D6 applies: if the save fails, revert and never charge.
+function repairCostOf(type) {
+  const out = {};
+  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.ceil(v / 2);
+  return out;
+}
+function repairSelectedPiece() {
+  if (!base) return false;
+  const sel = base.getSelected();
+  if (!sel) { toast('Select a piece to repair', 1.7); return false; }
+  const rec = base.listTypes().find(r => r.type === sel.type);
+  const maxHp = (rec && rec.hp) || 100;
+  if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); return false; }
+  const cost = repairCostOf(sel.type);
+  if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); return false; }
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  const data = base.serialize();
+  data.pieces[sel.index].hp = maxHp;
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) { toast('Repair failed', 2); return false; }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Repair not saved — not charged', 2.5);
+    return false;
+  }
+  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  saveInventory();
+  const fp = base.footprint(sel.type, sel.cell, sel.rot);
+  if (fp) base.selectAt(fp.cx, fp.cy); // load() cleared the selection
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Repaired ' + recLabel(sel.type) + ' · hp ' + maxHp, 1.7);
+  return true;
+}
+function recLabel(type) {
+  if (!base) return type;
+  const rec = base.listTypes().find(r => r.type === type);
+  return rec && rec.label ? rec.label : type;
 }
 // Claim/switch flow (§2): archive the active layout first (so a switch can
 // never lose it), then — for another site — require the player to be
@@ -4295,6 +4375,7 @@ siteSwitchBtn.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;bord
 siteSwitchBtn.addEventListener('click', () => cycleSite());
 const palBtns = new Map();
 let gateBtnEl = null;
+let repairBtnEl = null;
 let palBuilt = false;
 function buildPalette() {
   if (palBuilt || !base) return;
@@ -4302,6 +4383,15 @@ function buildPalette() {
   paletteEl.appendChild(siteLine);
   paletteEl.appendChild(siteSwitchBtn);
   paletteEl.appendChild(invLine);
+  // Repair sits above the grid: the palette scrolls at 48vh on phones, and
+  // a below-fold repair action would read as missing (Phase D probe).
+  repairBtnEl = document.createElement('button');
+  repairBtnEl.type = 'button';
+  repairBtnEl.textContent = 'Repair';
+  repairBtnEl.style.cssText = 'width:100%;min-height:44px;margin-bottom:6px;border-radius:8px;' +
+    'border:1px solid rgba(255,255,255,.25);background:#2b333b;color:#f6f3ec;font-size:13px;font-weight:700;';
+  repairBtnEl.addEventListener('click', () => repairSelectedPiece());
+  paletteEl.appendChild(repairBtnEl);
   const grid = document.createElement('div');
   grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;';
   for (const rec of base.listTypes()) {
@@ -4349,6 +4439,17 @@ function refreshPalette() {
     gateBtnEl.textContent = selGate && selGate.type === 'gate'
       ? ('Gate: ' + (isGateOpen(selGate) ? 'Open' : 'Closed')) : 'Gate';
   }
+  if (repairBtnEl) {
+    const sel = base.getSelected();
+    const rec = sel && base.listTypes().find(r => r.type === sel.type);
+    const maxHp = (rec && rec.hp) || 100;
+    const damaged = !!(sel && sel.hp < maxHp);
+    const cost = sel ? repairCostOf(sel.type) : {};
+    repairBtnEl.textContent = !sel ? 'Repair'
+      : damaged ? ('Repair ' + Object.entries(cost).map(([k, v]) => v + ' ' + k).join(' ') + ' · hp ' + sel.hp + '/' + maxHp)
+      : 'Undamaged · hp ' + sel.hp + '/' + maxHp;
+    repairBtnEl.setAttribute('aria-disabled', String(!damaged || !canAfford(cost)));
+  }
   const armed = base.getGhostType();
   for (const [type, bt] of palBtns) {
     bt.setAttribute('aria-disabled', String(!canAfford(baseCostOf(type))));
@@ -4395,8 +4496,18 @@ function toggleBuildMode() { if (buildMode) exitBuildMode(); else enterBuildMode
 buildBtn.addEventListener('click', () => toggleBuildMode());
 
 let lastBuildBtnVis = null;
+let lastPauseBuildVis = null;
 function refreshBuildBtn() {
   const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode;
+  // Phase D coherence (§1: timed runs keep the button hidden): the pause
+  // menu's Build entry follows the same gate, tracked separately because
+  // `show` is also false at the title screen where a timed/survival start
+  // would otherwise leave the pause button stale-visible.
+  const pbShow = !state.timed && !state.survival;
+  if (pbShow !== lastPauseBuildVis) {
+    lastPauseBuildVis = pbShow;
+    if (pauseBuildBtn) pauseBuildBtn.style.display = pbShow ? '' : 'none';
+  }
   if (show === lastBuildBtnVis) return;
   lastBuildBtnVis = show;
   buildBtn.style.display = show ? '' : 'none';
@@ -4452,6 +4563,9 @@ function initBase() {
   window.__rsw.basePlaceAt = basePlaceAt;
   window.__rsw.baseRemoveSelected = baseRemoveSelected;
   window.__rsw.baseRotateSelected = baseRotateSelected;
+  window.__rsw.repairSelectedPiece = repairSelectedPiece;
+  window.__rsw.repairCostOf = repairCostOf;
+  window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
   window.__rsw.toggleGateAt = toggleGateAt;
