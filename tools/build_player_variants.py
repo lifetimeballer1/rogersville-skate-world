@@ -261,13 +261,14 @@ def build_character(spec):
     add_mesh(arm, f"{k}_pelvis", box_geo((0, 0, 0.90), (0.36, 0.22, 0.24)), mats["pants"], "hips")
 
     # Arms (slightly bent rest pose) + shoulder balls + mitten hands
+    arm_mat = mats["skin"] if spec.get("tank") else mats["sleeve"]
     for side, sx in (("L", 1), ("R", -1)):
         sh = (sx * 0.205, 0, 1.345)
         el = (sx * 0.28, 0.01, 1.09)
         wr = (sx * 0.30, 0.07, 0.85)
-        add_mesh(arm, f"{k}_shoulder.{side}", sphere_geo(sh, (0.075,) * 3, seg=10, rings=6), mats["sleeve"], f"upper_arm.{side}")
-        add_mesh(arm, f"{k}_upper_arm.{side}", cylinder_geo(sh, el, 0.062, 0.05), mats["sleeve"], f"upper_arm.{side}")
-        if not spec.get("sleeve_long"):
+        add_mesh(arm, f"{k}_shoulder.{side}", sphere_geo(sh, (0.075,) * 3, seg=10, rings=6), arm_mat, f"upper_arm.{side}")
+        add_mesh(arm, f"{k}_upper_arm.{side}", cylinder_geo(sh, el, 0.062, 0.05), arm_mat, f"upper_arm.{side}")
+        if not spec.get("sleeve_long") and not spec.get("tank"):
             # short tee sleeve cuff over top of forearm
             top = Vector(el).lerp(Vector(wr), 0.38)
             add_mesh(arm, f"{k}_sleeve_cuff.{side}", cylinder_geo(el, tuple(top), 0.058, 0.054), mats["sleeve"], f"forearm.{side}")
@@ -279,8 +280,14 @@ def build_character(spec):
         hip = (sx * 0.11, 0, 0.96)
         knee = (sx * 0.12, 0.01, 0.50)
         ank = (sx * 0.12, 0.02, 0.13)
-        add_mesh(arm, f"{k}_thigh.{side}", cylinder_geo(hip, knee, 0.088, 0.064), mats["pants"], f"thigh.{side}")
-        add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["pants"], f"shin.{side}")
+        if spec.get("shorts"):
+            mid = tuple(Vector(hip).lerp(Vector(knee), 0.55))
+            add_mesh(arm, f"{k}_short_leg.{side}", cylinder_geo(hip, mid, 0.09, 0.078), mats["pants"], f"thigh.{side}")
+            add_mesh(arm, f"{k}_thigh_skin.{side}", cylinder_geo(mid, knee, 0.072, 0.064), mats["skin"], f"thigh.{side}")
+            add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["skin"], f"shin.{side}")
+        else:
+            add_mesh(arm, f"{k}_thigh.{side}", cylinder_geo(hip, knee, 0.088, 0.064), mats["pants"], f"thigh.{side}")
+            add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["pants"], f"shin.{side}")
         if spec.get("boot"):
             add_mesh(arm, f"{k}_boot_shaft.{side}", box_geo((sx * 0.12, 0.015, 0.25), (0.135, 0.165, 0.30)), mats["shoe"], f"shin.{side}")
         add_mesh(arm, f"{k}_shoe.{side}", box_geo((sx * 0.12, 0.07, 0.062), (0.115, 0.28, 0.105)), mats["shoe"], f"foot.{side}")
@@ -309,6 +316,31 @@ def build_character(spec):
         for side, sx in (("L", 1), ("R", -1)):
             add_mesh(arm, f"{k}_earcup.{side}", cylinder_geo((sx * 0.20, 0, 1.535), (sx * 0.155, 0, 1.535), 0.062, 0.062, sides=10), hp, "head")
             add_mesh(arm, f"{k}_earcup_accent.{side}", cylinder_geo((sx * 0.205, 0, 1.535), (sx * 0.19, 0, 1.535), 0.034, 0.034, sides=10), mats["shoe"], "head")
+    elif acc == "workwear":
+        cap = make_mat(f"{k}_cap", spec["cap_mat"])
+        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.58), (0, 0, 1.72), 0.165, 0.14, sides=12), cap, "head")
+        add_mesh(arm, f"{k}_cap_brim_front", box_geo((0, 0.20, 1.63), (0.17, 0.16, 0.025), rot_deg=(-8, 0, 0)), cap, "head")
+        hivis = make_mat(f"{k}_hivis", (0.98, 0.42, 0.06))
+        refl = make_mat(f"{k}_refl", (0.78, 0.80, 0.82), roughness=0.5)
+        # hi-vis vest shell over the grey tee torso (+ reflective stripe)
+        add_mesh(arm, f"{k}_vest", tapered_box_geo((0, 0, 1.00), (0.365, 0.24), (0, 0, 1.38), (0.425, 0.26)), hivis, "chest")
+        add_mesh(arm, f"{k}_vest_stripe", tapered_box_geo((0, 0, 1.16), (0.40, 0.258), (0, 0, 1.22), (0.41, 0.263)), refl, "chest")
+        # tool belt: box strip around the waist (hips) + front pouches/buckle
+        belt = make_mat(f"{k}_belt", (0.32, 0.19, 0.10))
+        pouch = make_mat(f"{k}_pouch", (0.55, 0.40, 0.22))
+        for sname, sy in (("front", 1), ("back", -1)):
+            add_mesh(arm, f"{k}_belt_{sname}", box_geo((0, sy * 0.125, 0.97), (0.39, 0.03, 0.09)), belt, "hips")
+        for side, sx in (("L", 1), ("R", -1)):
+            add_mesh(arm, f"{k}_belt_side.{side}", box_geo((sx * 0.195, 0, 0.97), (0.03, 0.25, 0.09)), belt, "hips")
+            add_mesh(arm, f"{k}_belt_pouch.{side}", box_geo((sx * 0.11, 0.16, 0.94), (0.11, 0.05, 0.13)), pouch, "hips")
+        add_mesh(arm, f"{k}_belt_buckle", box_geo((0, 0.145, 0.97), (0.09, 0.015, 0.05)), refl, "hips")
+    elif acc == "summer":
+        hair = make_mat(f"{k}_hair", spec["hair_mat"])
+        # messy hair: flattened sphere tufts on top of the head
+        add_mesh(arm, f"{k}_hair_tuft", sphere_geo((0, -0.015, 1.625), (0.175, 0.165, 0.085)), hair, "head")
+        add_mesh(arm, f"{k}_hair_tuft2", sphere_geo((0.06, -0.06, 1.66), (0.09, 0.09, 0.05)), hair, "head")
+        # sunglasses: single dark strip across the eyes
+        add_mesh(arm, f"{k}_sunglasses", box_geo((0, 0.148, 1.565), (0.27, 0.028, 0.075)), mats["dark"], "head")
     return arm
 
 
@@ -832,6 +864,14 @@ VARIANTS = [
          skin=(0.46, 0.30, 0.19), torso=(0.10, 0.12, 0.28), sleeve=(0.10, 0.12, 0.28),
          sleeve_long=True, pants=(0.07, 0.07, 0.09), shoe=(0.95, 0.42, 0.05),
          sole=(0.90, 0.88, 0.85), boot=False),
+    dict(key="d", name="workwear", label="Workwear", accessory="workwear", cap_mat=(0.10, 0.09, 0.08),
+         skin=(0.72, 0.50, 0.34), torso=(0.48, 0.49, 0.50), sleeve=(0.48, 0.49, 0.50),
+         sleeve_long=False, pants=(0.60, 0.52, 0.34), shoe=(0.34, 0.20, 0.11),
+         sole=(0.18, 0.12, 0.08), boot=True),
+    dict(key="e", name="summer", label="Summer", accessory="summer", hair_mat=(0.48, 0.32, 0.16),
+         skin=(0.84, 0.60, 0.42), torso=(0.94, 0.93, 0.90), sleeve=(0.94, 0.93, 0.90),
+         sleeve_long=False, tank=True, shorts=True, pants=(0.17, 0.29, 0.54),
+         shoe=(0.04, 0.55, 0.56), sole=(0.92, 0.92, 0.90), boot=False),
 ]
 
 SHOTS = [
