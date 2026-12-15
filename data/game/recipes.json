@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "chitValue": {
+    "wood": 1,
+    "metal": 2,
+    "cloth": 2,
+    "parts": 5,
+    "food": 1,
+    "water": 1,
+    "fuel": 3,
+    "junk": 1,
+    "chits": 1
+  },
+  "salvage": {
+    "junkCost": 3,
+    "learnChance": 0.35,
+    "learnEvery": 4,
+    "learnPool": ["brace_repair", "temper_barrier"],
+    "gainPool": [
+      { "resource": "wood", "amount": 2 },
+      { "resource": "metal", "amount": 1 },
+      { "resource": "cloth", "amount": 1 },
+      { "resource": "fuel", "amount": 1 }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "bandage",
+      "name": "Bandage",
+      "tier": 1,
+      "cost": { "cloth": 2 },
+      "effect": "heal",
+      "amount": 25,
+      "desc": "Heal 25 health",
+      "repeatable": true,
+      "learnedBy": "start"
+    },
+    {
+      "id": "field_repair",
+      "name": "Field repair",
+      "tier": 2,
+      "cost": { "metal": 3 },
+      "effect": "repair30",
+      "amount": 30,
+      "desc": "Restore 30 HP to damaged pieces",
+      "repeatable": true,
+      "learnedBy": "start"
+    },
+    {
+      "id": "harden",
+      "name": "Harden barrier",
+      "tier": 3,
+      "cost": { "metal": 4, "cloth": 2 },
+      "effect": "harden",
+      "amount": 1,
+      "desc": "Upgrade the weakest barrier one tier",
+      "repeatable": true,
+      "learnedBy": "start"
+    },
+    {
+      "id": "brace_repair",
+      "name": "Brace repair",
+      "tier": 4,
+      "cost": { "metal": 5, "cloth": 1, "parts": 1 },
+      "effect": "repair30",
+      "amount": 45,
+      "desc": "Restore 45 HP to damaged pieces",
+      "repeatable": true,
+      "learnedBy": "salvage"
+    },
+    {
+      "id": "temper_barrier",
+      "name": "Temper barrier",
+      "tier": 5,
+      "cost": { "metal": 7, "cloth": 3, "parts": 2 },
+      "effect": "harden",
+      "amount": 1,
+      "desc": "Upgrade the weakest barrier one tier",
+      "repeatable": true,
+      "learnedBy": "salvage"
+    }
+  ]
+}
