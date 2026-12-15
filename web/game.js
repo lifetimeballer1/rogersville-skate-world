@@ -116,6 +116,7 @@ let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
+let fpsTimeEma = 0; // EMA of frame time (s); fpsEma = 1/this
 
 function loadBest() {
   try {
@@ -194,7 +195,7 @@ function sampleElevation(grid, x, y) {
 
 // maxV m/s, accel/brake m/s^2, turn rad/s, cam chase distance in metres, fov degrees.
 const VEH = {
-  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -214,7 +215,7 @@ const VEH = {
   trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
   // New types: copy nearest base, adjusted only where GLB dims force it.
-  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -4241,17 +4242,18 @@ function saveInventory() {
   catch (e) { noteSaveOutcome(false); return false; } // wallet stays in memory
 }
 function loadInventory() {
+  let raw = null;
+  try { raw = localStorage.getItem(INV_KEY); } catch (e) { return; } // storage unavailable: keep in-memory starter, never overwrite blind
+  if (!raw) { saveInventory(); return; } // first run only: starting grant
   try {
-    const raw = localStorage.getItem(INV_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && p.version === 1) {
-        inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
-        return;
-      }
+    const p = JSON.parse(raw);
+    if (p && p.version === 1) {
+      inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
+      return;
     }
-  } catch (e) { /* fall through to the starting grant */ }
-  saveInventory();
+  } catch (e) { /* fall through to quarantine */ }
+  // Corrupt/unknown-version save: quarantine a copy, NEVER overwrite the only copy with the starter grant.
+  try { localStorage.setItem(INV_KEY + '.bak', raw); } catch (e) { /* quota: original still untouched */ }
 }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
@@ -5589,7 +5591,9 @@ function initAudio() {
     const ctx = new Ctx();
     const master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
-    master.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.24;
+    master.connect(comp); comp.connect(ctx.destination);
     const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -5794,7 +5798,7 @@ function sound(kind, opt) {
 
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
-  if (buildMode) exitBuildMode();
+  clearTransientOverlays();
   if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
   state.survival = isSurvival;
@@ -5963,8 +5967,14 @@ function stopSurvivalMode() {
   applyTimeOfDay('Noon', true);
 }
 
-function pauseGame() {
+function clearTransientOverlays() {
+  if (photoMode) setPhotoMode(false);
   if (buildMode) exitBuildMode();
+  zeroInput();
+}
+
+function pauseGame() {
+  clearTransientOverlays();
   if (state.mode !== 'play') return;
   rememberBest();
   chalSyncScore();
@@ -5996,7 +6006,7 @@ function resumeGame() {
 }
 
 function quitToTitle() {
-  if (buildMode) exitBuildMode();
+  clearTransientOverlays();
   rememberBest();
   grind = null;
   manual = null;
@@ -6017,7 +6027,7 @@ function quitToTitle() {
 
 function finishRun(reason) {
   if (state.mode === 'over') return;
-  if (buildMode) exitBuildMode();
+  clearTransientOverlays();
   state.mode = 'over';
   grind = null;
   manual = null;
@@ -6667,7 +6677,7 @@ function updateCamera(dt) {
   if (player.v > 1) camLook.yaw *= Math.exp(-dt * 0.9);
 
   sky.position.copy(camera.position);
-  sun.position.set(player.x + SUN_OFFSET.x, SUN_OFFSET.y, -player.y + SUN_OFFSET.z);
+  if (!state.survival) sun.position.set(player.x + SUN_OFFSET.x, SUN_OFFSET.y, -player.y + SUN_OFFSET.z); // survival: night.update owns the sun
   sun.target.position.set(player.x, 0, -player.y);
   sun.target.updateMatrixWorld();
 }
@@ -6906,7 +6916,7 @@ function frame(t) {
   const clockDt = Math.min(rawDt, 0.5); // run-clock credit: real elapsed, capped
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
-  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsEma = fpsEma ? fpsEma * 0.95 + (1 / m) * 0.05 : 1 / m; }
+  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsTimeEma = fpsTimeEma ? fpsTimeEma * 0.95 + m * 0.05 : m; fpsEma = 1 / fpsTimeEma; }
   last = t;
   try {
     update(dt, clockDt);
