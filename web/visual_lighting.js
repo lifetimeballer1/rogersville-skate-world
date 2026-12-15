@@ -31,40 +31,40 @@ const QUALITY = {
   },
   1: {
     shadowSize: 1024,
-    shadowExtent: 44,
+    shadowExtent: 38,
     shadowFar: 220,
     bias: -0.0005,
     normalBias: 0.035,
     radius: 2,
-    envIntensity: 0.32,
-    fillScale: 0.75,
-    bounceScale: 0.8,
+    envIntensity: 0.24,
+    fillScale: 0.62,
+    bounceScale: 0.75,
   },
   2: {
     shadowSize: 2048,
-    shadowExtent: 55,
+    shadowExtent: 40,
     shadowFar: 260,
     bias: -0.00035,
     normalBias: 0.025,
     radius: 3,
-    envIntensity: 0.5,
-    fillScale: 1,
-    bounceScale: 1,
+    envIntensity: 0.36,
+    fillScale: 0.8,
+    bounceScale: 0.92,
   },
 };
 
 // Noon is the shipped default. The game passes its own preset object, so this
 // is only a safe fallback for a test page or a missing preset.
 const DEFAULT_PRESET = {
-  sun: 0xfff2dc,
-  sunI: 3.1,
-  sunPos: [-70, 118, 55],
-  hemiSky: 0xd6e6f4,
-  hemiGround: 0x6b7050,
-  hemiI: 0.5,
-  fog: 0xcfd6d2,
-  sky: 0xffffff,
-  exposure: 0.95,
+  sun: 0xffd8ab,
+  sunI: 3.6,
+  sunPos: [-105, 82, 44],
+  hemiSky: 0xbcc4c1,
+  hemiGround: 0x8b7a62,
+  hemiI: 0.55,
+  fog: 0xd7c4a5,
+  sky: 0xe9d8ba,
+  exposure: 0.97,
 };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -78,10 +78,10 @@ function colorFrom(value, fallback) {
 function makeEnvironmentScene() {
   const envScene = new THREE.Scene();
   const uniforms = {
-    uSkyTop: { value: new THREE.Color(0xd6e6f4) },
-    uSkyHorizon: { value: new THREE.Color(0xcfd6d2) },
-    uGround: { value: new THREE.Color(0x6b7050) },
-    uSunColor: { value: new THREE.Color(0xfff2dc) },
+    uSkyTop: { value: new THREE.Color(0xbcc4c1) },
+    uSkyHorizon: { value: new THREE.Color(0xd7c4a5) },
+    uGround: { value: new THREE.Color(0x8b7a62) },
+    uSunColor: { value: new THREE.Color(0xffd6a4) },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uSunIntensity: { value: 1 },
     uNight: { value: 0 },
@@ -117,16 +117,16 @@ function makeEnvironmentScene() {
       '  col = mix(col, uGround, below);',
       // A warm horizon band. It reads as haze, not as a second sun.
       '  float horizon = pow(1.0 - abs(dir.y), 6.0);',
-      '  col += uSunColor * horizon * 0.035 * uSunIntensity;',
+      '  col += uSunColor * horizon * 0.055 * uSunIntensity;',
       // Sun/moon disk and a soft glow. The disk is small so PMREM does not
       // smear a huge white blob across every reflection.
       '  float d = max(dot(dir, normalize(uSunDir)), 0.0);',
       '  float disk = smoothstep(0.99955, 0.99992, d);',
-      '  float glow = pow(d, 48.0) * 0.22 + pow(d, 10.0) * 0.06;',
-      '  col += uSunColor * (disk * 6.0 + glow) * uSunIntensity;',
-      // Night keeps a little blue ambient so black materials do not go pure
-      // black. Stars are the atmosphere module's job, not the probe's.
-      '  col += vec3(0.012, 0.018, 0.032) * uNight;',
+      '  float glow = pow(d, 48.0) * 0.18 + pow(d, 10.0) * 0.05;',
+      '  col += uSunColor * (disk * 4.5 + glow) * uSunIntensity;',
+      // Night keeps only a trace of ambient so black materials do not go pure
+      // black. Fires and lamps supply the warm contrast.
+      '  col += vec3(0.004, 0.006, 0.011) * uNight;',
       '  gl_FragColor = vec4(col, 1.0);',
       '}',
     ].join('\n'),
@@ -201,12 +201,12 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
   const _sunDir = new THREE.Vector3(0, 1, 0);
   const _fillPos = new THREE.Vector3();
   const _target = new THREE.Vector3();
-  const _sunColor = new THREE.Color(0xfff2dc);
-  const _skyColor = new THREE.Color(0xd6e6f4);
-  const _groundColor = new THREE.Color(0x6b7050);
-  const _horizonColor = new THREE.Color(0xcfd6d2);
-  const _coolColor = new THREE.Color(0x9fc4ff);
-  const _warmColor = new THREE.Color(0xffc98a);
+  const _sunColor = new THREE.Color(0xffd8ab);
+  const _skyColor = new THREE.Color(0xbcc4c1);
+  const _groundColor = new THREE.Color(0x8b7a62);
+  const _horizonColor = new THREE.Color(0xd7c4a5);
+  const _coolColor = new THREE.Color(0x9aa6a8);
+  const _warmColor = new THREE.Color(0xd9a25f);
 
   function applyShadowSettings() {
     const q = QUALITY[quality];
@@ -309,9 +309,9 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
     presetKey = key;
 
     _sunColor.copy(colorFrom(p.sun, sun.color));
-    _skyColor.copy(colorFrom(p.hemiSky, hemiRef ? hemiRef.color : 0xd6e6f4));
-    _groundColor.copy(colorFrom(p.hemiGround, hemiRef ? hemiRef.groundColor : 0x6b7050));
-    _horizonColor.copy(colorFrom(p.fog, p.sky !== undefined ? p.sky : 0xcfd6d2));
+    _skyColor.copy(colorFrom(p.hemiSky, hemiRef ? hemiRef.color : 0xbcc4c1));
+    _groundColor.copy(colorFrom(p.hemiGround, hemiRef ? hemiRef.groundColor : 0x8b7a62));
+    _horizonColor.copy(colorFrom(p.fog, p.sky !== undefined ? p.sky : 0xd7c4a5));
 
     if (Array.isArray(p.sunPos) && p.sunPos.length >= 3) {
       _sunDir.set(+p.sunPos[0] || 0, +p.sunPos[1] || 0, +p.sunPos[2] || 0);
@@ -323,15 +323,15 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
 
     const sunI = Number.isFinite(+p.sunI) ? +p.sunI : (sun.intensity || 3.1);
     const hemiI = Number.isFinite(+p.hemiI) ? +p.hemiI : (hemiRef ? hemiRef.intensity : 0.5);
-    const day = clamp(sunI / 3.1, 0.2, 1.4);
+    const day = clamp(sunI / 3.6, 0.2, 1.4);
     const night = label === 'Night' || sunI < 1.0;
-    sunIntensity = clamp(sunI / 3.1, 0.2, 1.4);
-    baseFill = (0.2 + 0.12 * clamp(hemiI / 0.5, 0, 1.5)) * (night ? 0.55 : 1);
-    baseBounce = (0.12 + 0.06 * day) * (night ? 0.6 : 1);
+    sunIntensity = clamp(sunI / 3.6, 0.2, 1.4);
+    baseFill = (0.15 + 0.10 * clamp(hemiI / 0.5, 0, 1.5)) * (night ? 0.45 : 1);
+    baseBounce = (0.12 + 0.07 * day) * (night ? 0.6 : 1);
 
-    fill.color.copy(_skyColor).lerp(_coolColor, 0.35);
+    fill.color.copy(_skyColor).lerp(_coolColor, 0.22);
     bounce.color.set(0x000000);
-    bounce.groundColor.copy(_groundColor).lerp(_warmColor, 0.25);
+    bounce.groundColor.copy(_groundColor).lerp(_warmColor, 0.35);
 
     if (quality > 0 && !contextLost) buildEnvironment();
     else if (quality <= 0 && envRT) {
@@ -494,7 +494,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
     };
   }
 
-  // Start on the shipped Noon look. The game will call setPreset() again with
+  // Start on the painted Noon look. The game will call setPreset() again with
   // its own preset, which is cheap because the key is unchanged.
   setPreset('Noon', DEFAULT_PRESET);
 

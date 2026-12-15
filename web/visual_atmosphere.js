@@ -16,11 +16,11 @@ const PRESET_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
 // Art-directed sky palettes. The game presets own the sun, exposure and fog;
 // these values keep the sky itself from washing out under ACES tone mapping.
 const SKY_LOOKS = {
-  Dawn:   { top: 0x2f4f7a, mid: 0x8fa8c8, horizon: 0xffd2a8, ground: 0x8a7a62, haze: 0.75, cloud: 0xffd9c0, cloudOpacity: 0.42, sunGlow: 0.26 },
-  Noon:   { top: 0x123f6a, mid: 0x6f9bc0, horizon: 0xdde5e3, ground: 0x8a8a6a, haze: 0.55, cloud: 0xffffff, cloudOpacity: 0.50, sunGlow: 0.18 },
-  Golden: { top: 0x2f4f78, mid: 0x9fa8b8, horizon: 0xffc98a, ground: 0x9a7a50, haze: 0.85, cloud: 0xffd0a0, cloudOpacity: 0.48, sunGlow: 0.34 },
-  Dusk:   { top: 0x152a4a, mid: 0x4f6588, horizon: 0x8fa3cc, ground: 0x3d4450, haze: 0.65, cloud: 0x9aa8c4, cloudOpacity: 0.28, sunGlow: 0.22, moon: [0.35, 0.10, -0.93] },
-  Night:  { top: 0x0a1a30, mid: 0x142a44, horizon: 0x1b2838, ground: 0x101820, haze: 0.35, cloud: 0x33445e, cloudOpacity: 0.14, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
+  Dawn:   { top: 0x3d4c5a, mid: 0x8c908c, horizon: 0xe8c9a2, ground: 0x83725d, haze: 0.85, cloud: 0xefd6b8, cloudOpacity: 0.40, sunGlow: 0.28 },
+  Noon:   { top: 0x5b7078, mid: 0x9aa8a3, horizon: 0xe7d7ba, ground: 0x8d7d64, haze: 0.74, cloud: 0xf2e4ca, cloudOpacity: 0.40, sunGlow: 0.22 },
+  Golden: { top: 0x4b5b69, mid: 0xa39a8c, horizon: 0xe7b985, ground: 0x92795a, haze: 0.92, cloud: 0xedc69b, cloudOpacity: 0.46, sunGlow: 0.38 },
+  Dusk:   { top: 0x2b3442, mid: 0x625f63, horizon: 0xa88d79, ground: 0x47413a, haze: 0.78, cloud: 0x9c8e84, cloudOpacity: 0.26, sunGlow: 0.22, moon: [0.35, 0.10, -0.93] },
+  Night:  { top: 0x0c1624, mid: 0x152232, horizon: 0x1f2a36, ground: 0x0f1318, haze: 0.30, cloud: 0x2c3744, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
 };
 const STAR_MAX = 700;
 const DOME_RADIUS = 2600;
@@ -45,21 +45,30 @@ function mulberry32(seed) {
 }
 
 function cloudTexture() {
+  // Painted cloud daubs: a dusty underside wash and flatter warm-white tops
+  // with a firm edge, not an airbrushed radial blob. Same 256x128 canvas.
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
   const g = c.getContext('2d');
   const puffs = [
-    [64, 78, 52], [112, 60, 58], [160, 66, 54],
-    [204, 80, 44], [132, 88, 46], [88, 90, 40],
+    [58, 74, 42], [102, 56, 48], [148, 62, 50],
+    [188, 74, 40], [124, 82, 36], [80, 84, 34],
   ];
+  g.fillStyle = 'rgba(120,104,88,0.62)';
   for (const [x, y, r] of puffs) {
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0.00, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(0.55, 'rgba(255,255,255,0.55)');
-    grad.addColorStop(1.00, 'rgba(255,255,255,0)');
+    g.beginPath();
+    g.ellipse(x + 4, y + 8, r * 1.04, r * 0.58, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (const [x, y, r] of puffs) {
+    const grad = g.createRadialGradient(x, y - r * 0.12, 0, x, y, r);
+    grad.addColorStop(0.00, 'rgba(255,250,238,0.98)');
+    grad.addColorStop(0.70, 'rgba(255,245,228,0.94)');
+    grad.addColorStop(0.86, 'rgba(246,232,212,0.66)');
+    grad.addColorStop(1.00, 'rgba(240,224,202,0)');
     g.fillStyle = grad;
     g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
+    g.ellipse(x, y, r * 1.10, r * 0.68, 0, 0, Math.PI * 2);
     g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -166,7 +175,14 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
 
         // Thin horizon haze band.
         float haze = exp(-abs(h) * 9.0) * uHaze;
-        col = mix(col, uHorizonColor, haze * 0.35);
+        col = mix(col, uHorizonColor, haze * 0.42);
+
+        // Broad hand-painted wash bands across the dome: two cheap sine
+        // streaks flatten the gradient into a comic-panel sky without a
+        // texture sample. World-stable because the dome follows the camera.
+        float wash = sin(h * 34.0 + dir.x * 3.0) * 0.5 + 0.5;
+        wash = mix(wash, sin(h * 11.0 - dir.z * 2.2 + 1.7) * 0.5 + 0.5, 0.5);
+        col *= 0.945 + wash * 0.075;
 
         // Sun disk and two-scale glow. The disk is about 0.5 degrees wide.
         float sd = max(dot(dir, uSunDir), 0.0);
@@ -281,7 +297,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   // ---------------------------------------------------------------- moon ----
   const moonGeo = new THREE.SphereGeometry(1, 16, 12);
   const moonMat = new THREE.MeshBasicMaterial({
-    color: 0xe8efff,
+    color: 0xd9cfbc,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -298,7 +314,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   const glowTex = glowTexture();
   const moonGlowMat = new THREE.SpriteMaterial({
     map: glowTex,
-    color: 0xdfe8ff,
+    color: 0xcbb89a,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -388,9 +404,9 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       : n === 'Dusk' ? 0.65
       : n === 'Night' ? 0.35 : 0.55;
 
-    starMat.opacity = n === 'Night' ? 1.0 : n === 'Dusk' ? 0.10 : 0;
-    moonMat.opacity = n === 'Night' ? 1 : n === 'Dusk' ? 0.16 : 0;
-    moonGlowMat.opacity = n === 'Night' ? 0.42 : n === 'Dusk' ? 0.07 : 0;
+    starMat.opacity = n === 'Night' ? 0.78 : n === 'Dusk' ? 0.08 : 0;
+    moonMat.opacity = n === 'Night' ? 0.92 : n === 'Dusk' ? 0.14 : 0;
+    moonGlowMat.opacity = n === 'Night' ? 0.30 : n === 'Dusk' ? 0.06 : 0;
 
     cloudMat.color.set(look ? look.cloud
       : n === 'Night' ? 0x33445e
@@ -485,10 +501,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     glowTex.dispose();
   }
 
-  // Start at the shipped Noon look. The caller can immediately override it.
+  // Start at the painted Noon look. The caller can immediately override it.
   setPreset('Noon', {
-    sun: 0xfff2dc, sunI: 3.1, sunPos: [-70, 118, 55],
-    hemiSky: 0xd6e6f4, hemiGround: 0x6b7050, fog: 0xcfd6d2,
+    sun: 0xffd8ab, sunI: 3.6, sunPos: [-105, 82, 44],
+    hemiSky: 0xbcc4c1, hemiGround: 0x8b7a62, fog: 0xd7c4a5,
   });
   if (camera && camera.position) group.position.copy(camera.position);
 
