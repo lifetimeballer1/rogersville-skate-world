@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "raid": {
+    "startDay": 2,
+    "hitInterval": 1.25,
+    "barrierTypes": ["wall", "gate", "door", "fence"]
+  },
+  "heat": {
+    "max": 100,
+    "decayPerDay": 5,
+    "bothThreshold": 65
+  },
+  "hollow": {
+    "baseCap": 3,
+    "capPerDay": 2,
+    "capMax": 18,
+    "spawnInterval": 4.5,
+    "baseSpeed": 2.6,
+    "speedPerDay": 0.12,
+    "speedCapBonus": 1.2,
+    "damage": 10,
+    "hitInterval": 1.2,
+    "swingRange": 2.4,
+    "alertRadius": 18
+  },
+  "decay": {
+    "enabled": false,
+    "fractionPerDay": 0.03,
+    "minHp": 1
+  },
+  "traps": [
+    { "type": "snare", "label": "Snare", "cost": { "wood": 2, "cloth": 1 }, "effect": "slow", "desc": "Slows raiders for 3 s" },
+    { "type": "spike", "label": "Spike Strip", "cost": { "metal": 2, "wood": 1 }, "effect": "damage", "desc": "Hurts raiders at the barrier" },
+    { "type": "alarm", "label": "Tin Alarm", "cost": { "metal": 1, "cloth": 1 }, "effect": "alarm", "desc": "Wakes the base and raises alert" }
+  ]
+}
