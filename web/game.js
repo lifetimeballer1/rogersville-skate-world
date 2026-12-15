@@ -2666,6 +2666,13 @@ function clearOfBuildings(index, x, y, r) {
   return clear;
 }
 
+// Guard census probe (permanent inert instrument): min bboxDist over exactly the cells clearOfBuildings scans.
+function clearDist(index, x, y, r) {
+  let d = Infinity;
+  index.forNear(x, y, r, bb => { const v = bboxDist(bb, x, y); if (v < d) d = v; });
+  return d;
+}
+
 // Nearest road sample within maxR: [x, y, width, distance], or null.
 function nearestRoadPoint(index, x, y, maxR) {
   let best = null;
@@ -3436,6 +3443,8 @@ function buildWorld(data, rects) {
     gridBBs = gridBBs.concat(rectBBs);
   }
   for (const bb of gridBBs) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  const fcMeta = { rectsLoaded: !!rects, rectsN: rects ? rects.length : 0, rectsSource: window.__rswRectsSource || 'unknown', osmN: town.buildingBB.length, bGridN: gridBBs.length, cell: 28, seedBeforeFrontage: null, seedAfterFrontage: null };
+  const fcByName = {};
   const rGrid = new Grid(28);
   for (const r of data.roads) {
     const width = roadWidth(r);
@@ -3771,8 +3780,14 @@ function buildWorld(data, rects) {
     }
   }
   // The strip's frontage trees: the big broadleaf row along US-72 (SV yaw0 canopies).
-  for (const r of data.roads) {
+  fcMeta.seedBeforeFrontage = seedState;
+  for (let fcRi = 0; fcRi < data.roads.length; fcRi++) {
+    const r = data.roads[fcRi];
     if ((r.name || '').indexOf('72') < 0 || r.pts.length < 2) continue;
+    const fcRec = { index: fcRi, name: r.name || '', highway: r.highway || '', stations: 0, passFlags: '', fails: [] };
+    const fcName = r.name || '';
+    if (!fcByName[fcName]) fcByName[fcName] = { stations: 0, pass: 0, fail: 0, records: [] };
+    fcByName[fcName].records.push(fcRec);
     const cum = [0];
     for (let i = 1; i < r.pts.length; i++) {
       cum.push(cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
@@ -3788,10 +3803,15 @@ function buildWorld(data, rects) {
       const side = (((along / 34) | 0) % 2) ? 1 : -1;
       const off = 17 / 2 + 3.5;
       const tx = p[0] - dy * off * side, ty = p[1] + dx * off * side;
-      if (!clearOfBuildings(bGrid, tx, ty, 9)) continue;
+      fcRec.stations++; fcByName[fcName].stations++;
+      const fcD = clearDist(bGrid, tx, ty, 9);
+      if (fcD < 9) { fcRec.fails.push({ along: along, side: side, x: +tx.toFixed(1), y: +ty.toFixed(1), minDist: +fcD.toFixed(2) }); fcRec.passFlags += '0'; fcByName[fcName].fail++; continue; }
+      fcRec.passFlags += '1'; fcByName[fcName].pass++;
       oakTree(trees, tx, ty, 1.5 + rnd() * 0.7, 0);
     }
   }
+  fcMeta.seedAfterFrontage = seedState;
+  window.__rsw.guardCensus = { complete: true, meta: fcMeta, byName: fcByName };
   scene.add(props.mesh(paintMat));
   extrasMesh = extras.mesh(paintMat);
   scene.add(extrasMesh);
@@ -7012,8 +7032,9 @@ fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   // Wait briefly for the blender rects so buildWorld can seed the downtown
   // anchor from the merged footprint set (see buildWorld); null = OSM only.
-  .then(data => Promise.all([data, Promise.race([blenderRectsP,
-    new Promise(res => setTimeout(() => res(null), 4000))])]))
+  .then(data => Promise.all([data, Promise.race([
+    blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
+    new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })])]))
   .then(([data, rectsData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
