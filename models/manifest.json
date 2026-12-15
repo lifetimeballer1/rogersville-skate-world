@@ -75,7 +75,7 @@
     {
       "id": "cypress-savings-bank",
       "file": "cypress-savings-bank/cypress-savings-bank.glb",
-      "bytes": 407376
+      "bytes": 403444
     },
     {
       "id": "deli-mile",
@@ -100,12 +100,12 @@
     {
       "id": "fishing-pier",
       "file": "fishing-pier/fishing-pier.glb",
-      "bytes": 277272
+      "bytes": 277260
     },
     {
       "id": "garage-shed",
       "file": "garage-shed/garage-shed.glb",
-      "bytes": 233836
+      "bytes": 233856
     },
     {
       "id": "high-school",
@@ -195,12 +195,12 @@
     {
       "id": "mobile-home",
       "file": "mobile-home/mobile-home.glb",
-      "bytes": 200640
+      "bytes": 200636
     },
     {
       "id": "orchard-coop-stand",
       "file": "orchard-coop-stand/orchard-coop-stand.glb",
-      "bytes": 353172
+      "bytes": 416236
     },
     {
       "id": "park-pavilion",
@@ -315,7 +315,7 @@
     {
       "id": "sunshine-car-wash",
       "file": "sunshine-car-wash/sunshine-car-wash.glb",
-      "bytes": 423628
+      "bytes": 419792
     },
     {
       "id": "suv",
