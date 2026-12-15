@@ -2178,6 +2178,7 @@ function tickMinimap(dt) {
 // frame rate still accumulates in real time) steps pixelRatio down, then
 // turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
 let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
 
 function govSteps() {
   if (!govPrSteps) {
@@ -2193,7 +2194,7 @@ function resetGovernor() {
   govLowT = 0;
   if (!govStep && !govShadowOff) return;
   const steps = govSteps();
-  govStep = 0; govShadowOff = false;
+  govStep = 0; govShadowOff = false; govLampOff = false;
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   sun.castShadow = true;
@@ -2215,6 +2216,10 @@ function tickGovernor() {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, pixelRatio -> ' + steps[govStep]);
+  } else if (!govLampOff) {
+    govLampOff = true;
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' still <28, campfire light off');
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
@@ -2361,25 +2366,37 @@ function loadBlenderMap() {
     {
       const mode = new URLSearchParams(location.search).get('inst');
       let instOpts = null;
-      if (mode === 'global') instOpts = {};
-      else if (mode === 'tile' || mode === '1') instOpts = { cellTiles: true };
-      else if (mode !== null && mode !== 'off') {
-        const parts = mode.split(':');
-        if (parts.length === 2 && Number(parts[0]) > 0 && Number(parts[1]) > 0) {
-          instOpts = { cellSize: Number(parts[0]), denseCellSize: Number(parts[1]) };
-        } else if (Number(mode) > 0) instOpts = { cellSize: Number(mode) };
+      const instProbe = { requested: mode, source: 'default', fallback: false, parseError: null, appliedOpts: null, enabled: false };
+      if (mode === 'global') { instOpts = {}; instProbe.source = 'global'; }
+      else if (mode === 'tile' || mode === '1') { instOpts = { cellTiles: true }; instProbe.source = 'tile'; }
+      else if (mode === 'off') { instProbe.source = 'explicit-off'; }
+      else if (mode !== null) {
+        const m = /^(\d+(?:\.\d+)?)(?::(\d+(?:\.\d+)?))?$/.exec(mode.trim());
+        const cell = m ? Number(m[1]) : NaN;
+        const dense = m && m[2] !== undefined ? Number(m[2]) : null;
+        if (m && cell >= 10 && cell <= 5000 && (dense === null || (dense >= 10 && dense <= 5000))) {
+          instOpts = dense !== null ? { cellSize: cell, denseCellSize: dense } : { cellSize: cell };
+          instProbe.source = 'url';
+        } else {
+          instOpts = { ...INSTANCING_DEFAULT_OPTS };
+          instProbe.fallback = true; instProbe.parseError = mode;
+        }
       }
-      else if (mode === null) instOpts = INSTANCING_DEFAULT_OPTS;
+      else instOpts = INSTANCING_DEFAULT_OPTS;
+      instProbe.appliedOpts = instOpts;
       if (instOpts) {
+        instProbe.enabled = true;
         try {
           const stats = instanceRepeatedMeshes(map, instOpts);
-          window.__rsw.instancing = stats;
+          window.__rsw.instancing = Object.assign({}, stats, instProbe);
           hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
             + stats.before + ' -> ' + stats.after + ' calls';
         } catch (err) {
+          instProbe.passError = err.message;
+          window.__rsw.instancing = instProbe;
           hudSpeed.textContent = 'Instancing: ' + err.message;
         }
-      }
+      } else window.__rsw.instancing = instProbe;
     }
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
@@ -4643,13 +4660,14 @@ function baseRotateSelected() {
 // design specifies no piece decay rate (SURVIVAL_DESIGN.md only decays
 // heat), so no decay timer is invented here — only the repair action the
 // design names: pieces "repair with wood and metal", destroyed pieces at
-// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Flat half of build cost
+// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Pro-rata: ceil(cost*missing), capped at half cost,
 // (ceil per resource), full hp restore, shell-side via a
 // load(serialize()) round-trip with the mutated piece (the module has no
 // hp setter). D6 applies: if the save fails, revert and never charge.
-function repairCostOf(type) {
+function repairCostOf(type, hp, maxHp) {
+  const missing = maxHp > 0 ? Math.max(0, 1 - hp / maxHp) : 1;
   const out = {};
-  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.ceil(v / 2);
+  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.max(1, Math.min(Math.ceil(v / 2), Math.ceil(v * missing)));
   return out;
 }
 function repairSelectedPiece() {
@@ -4659,7 +4677,7 @@ function repairSelectedPiece() {
   const rec = base.listTypes().find(r => r.type === sel.type);
   const maxHp = (rec && rec.hp) || 100;
   if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); sound('build-error'); return false; }
-  const cost = repairCostOf(sel.type);
+  const cost = repairCostOf(sel.type, sel.hp, maxHp);
   if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); sound('build-error'); return false; }
   const fails0 = baseStorageFailures;
   const snapshot = base.serialize();
@@ -4860,7 +4878,7 @@ function deathPenaltyFromWallet() {
 // first intact fence chips 10, nothing interior, no steal. Otherwise the
 // first intact fence takes the 30 breach share (overflow past 0 spills to
 // the stash) and interior pieces take their shares scaled by defense:
-// each intact gate/fence cuts interior damage 25%, floored at 0 (§2.2.5).
+// each intact gate/fence cuts interior damage 25%, floored at 0.25 (§2.2.5).
 function resolveRaidNight(reason) {
   if (!base || !base.isLoaded()) return { ok: false, damaged: [], stolen: null, lines: [] };
   const pieces = base.listPieces();
@@ -4882,7 +4900,7 @@ function resolveRaidNight(reason) {
       if (fence.hp - amt <= 0) spill = amt - fence.hp;
     }
     const intactPerim = pieces.filter(p => (p.type === 'gate' || p.type === 'fence') && intact(p)).length;
-    const factor = Math.max(0, 1 - 0.25 * intactPerim);
+    const factor = Math.max(0.25, 1 - 0.25 * intactPerim);
     const stash = firstOf('stash');
     if (stash && spill > 0) add(stash, spill);
     const interior = (type, amt) => add(firstOf(type), Math.round(raidScaled(amt) * factor));
@@ -5128,9 +5146,11 @@ function refreshPalette() {
 const pauseBuildBtn = document.createElement('button');
 pauseBuildBtn.textContent = 'Build base';
 pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
+const pauseBuildHint = document.createElement('div');
+pauseBuildHint.setAttribute('aria-live', 'polite');
 {
   const panel = pauseScreen.querySelector('.panel');
-  if (panel) panel.appendChild(pauseBuildBtn);
+  if (panel) { panel.appendChild(pauseBuildBtn); panel.appendChild(pauseBuildHint); }
 }
 
 function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
@@ -5141,12 +5161,20 @@ function playerInActiveSite() {
 function survivalBuildHere() { return !!(state.survival && playerInActiveSite()); }
 function enterBuildMode() {
   if (buildMode) return;
-  if (state.mode === 'paused') resumeGame();
+  // Validate BEFORE resumeGame: a refused entry must not stealth-resume (buildentry S1).
+  const fromPaused = state.mode === 'paused' && !compare.active;
   const buildable = state.survival ? survivalBuildHere() : !state.timed;
-  if (state.mode !== 'play' || !buildable) {
-    toast(state.survival ? 'Build in survival only at your site' : 'Building is free-skate only', 1.7); return;
+  if (!(state.mode === 'play' || fromPaused) || !buildable) {
+    const msg = state.survival ? 'Build in survival only at your site' : 'Building is free-skate only';
+    if (state.mode === 'paused' && pauseBuildHint) pauseBuildHint.textContent = msg;
+    else toast(msg, 1.7);
+    return;
   }
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (state.survival && survival && survival.night.getProgress && survival.night.getProgress() >= SWARM_NIGHT_AT) {
+    toast('Night is here — building closed until dawn', 1.7); sound('build-error'); return;
+  }
+  if (state.mode === 'paused') resumeGame();
   if (photoMode) setPhotoMode(false);
   buildMode = true;
   document.body.classList.add('build-mode');
@@ -5968,6 +5996,7 @@ function stopSurvivalMode() {
 }
 
 function clearTransientOverlays() {
+  if (pauseBuildHint) pauseBuildHint.textContent = '';
   if (photoMode) setPhotoMode(false);
   if (buildMode) exitBuildMode();
   zeroInput();
@@ -6426,8 +6455,8 @@ function update(dt, clockDt) {
     survival.loot.update(dt, player, input.use);
     syncHaulToInventory();
     survival.objectives.update(dt, player);
-    // Building at the base pauses the sandbox clock and the swarm.
-    if (!buildMode) {
+    // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
+    {
       // The day cycle is wall time, not capped sim time: a slow frame rate
       // must not stretch the day into an hour.
       const cycleDt = clockDt === undefined ? dt : clockDt;
@@ -6462,14 +6491,34 @@ function update(dt, clockDt) {
         survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
       }
       const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
-      survival.night.setProgress(Math.round(day01 * 1000) / 1000);
-      raidTelegraphTick(day01);
-      if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
-        raidAutoResolved = true;
-        resolveRaidNight('nightfall');
+      if (buildMode) {
+        if (day01 >= SWARM_NIGHT_AT) exitBuildMode();
+      } else {
+        survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+        raidTelegraphTick(day01);
+        if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
+          raidAutoResolved = true;
+          resolveRaidNight('nightfall');
+        }
+        survival.night.update(dt, player.x, player.y);
+        if (campLight && base) {
+          let best = null, bestD = Infinity;
+          for (const pc of base.listPieces()) {
+            if (pc.type !== 'campfire' || pc.hp <= 0) continue;
+            const fp = base.footprint(pc.type, pc.cell, pc.rot);
+            if (!fp) continue;
+            const d = (fp.cx - player.x) * (fp.cx - player.x) + (fp.cy - player.y) * (fp.cy - player.y);
+            if (d < bestD) { bestD = d; best = fp; }
+          }
+          const ramp = Math.max(0, Math.min(1, (day01 - 0.7) / 0.2));
+          if (best && ramp > 0 && !govLampOff) {
+            const tNow = performance.now() / 1000;
+            campLight.intensity = 12 * ramp * (0.9 + 0.08 * Math.sin(tNow * 11) + 0.05 * Math.sin(tNow * 23));
+            campLight.position.set(best.cx, sampleGroundGrid(best.cx, best.cy) + 1.1, -best.cy);
+          } else campLight.intensity = 0;
+        }
+        if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
       }
-      survival.night.update(dt, player.x, player.y);
-      if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
     }
   }
 
@@ -6905,6 +6954,8 @@ function initSurvival() {
   const swarm = createSwarm();
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
     lastObjective: -1, cycle: 0, banked: 0, swarm };
+  campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
+  scene.add(campLight);
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
 }
