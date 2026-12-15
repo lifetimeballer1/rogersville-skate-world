@@ -4625,13 +4625,12 @@ if (useBtn) {
     e.preventDefault();
     useBtn.classList.remove('on');
     usePointerDown = false;
-    const near = state.survival && survival && survival.loot.nearby();
-    if (!useTapCancel && near) {
-      useLatch = true; // keep searching with the finger lifted
-      input.use = false;
-    } else if (input.use) {
-      useTapKeep = 1; // one more update() sees the press, then it clears
-    }
+    // In survival a touch press always latches the search: the update below
+    // clears the latch on its next pass when no loot node is in reach (and
+    // after the node is emptied). Latching here rather than testing "nearby"
+    // also covers a tap that lands in the frame the player arrives at a node.
+    if (!useTapCancel && state.survival && survival) useLatch = true;
+    if (input.use) useTapKeep = 1; // one more update() sees the press, then it clears
     useTapCancel = false;
   };
   useBtn.addEventListener('pointerdown', on);
