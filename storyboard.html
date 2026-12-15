@@ -84,7 +84,7 @@
 
 <header>
   <h1>Rogersville Skate World <span class="sub">— Storyboard</span></h1>
-  <span class="meta">Updated 2026-12-14 20:05 CT · HEAD <code>f95db94</code> · rebuild #4 live ·</span>
+  <span class="meta">Updated 2026-12-14 20:55 CT · HEAD <code>544f7b1</code> · rebuild #5 pushed (verify 14/14, live redeploy unverified) · cloud swarm: 10/10 aspect reports in ·</span>
 </header>
 
 <h2>1 · The story — a player's run, frame by frame</h2>
@@ -197,7 +197,7 @@
 </div>
 
 <h2>3 · Agent board — who is working on what right now</h2>
-<p class="hint">Three worker lanes + boss. When a lane's job is perfected it rotates to the next item — it never idles while work remains.</p>
+<p class="hint">Boss + rotating lanes: currently a 10-lane cloud swarm (one per game aspect, reports only — local heavy work stays serialized through boss). When a lane's job is perfected it rotates to the next item.</p>
 <div class="lanes">
 
   <div class="lane"><div class="role"><span class="dot"></span>Models loop · slice 8</div>
@@ -212,7 +212,7 @@
     <div class="bar">Driveway <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Crepe <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
     <div class="bar">Frontage <span class="track"><span class="fill" style="width:70%"></span></span><span class="val">7</span></div>
-    <div class="next">Awning-tip clearance in flight. Rebuild #5 when blender lanes land.</div>
+    <div class="next">Rebuild #5 shipped (pine anti-blocky in). Next world change needs a proven template slice first.</div>
   </div>
 
   <div class="lane"><div class="role"><span class="dot"></span>Collision fix · publish gate</div>
@@ -252,7 +252,17 @@
       <li>Critic checkpoint every 30 min: scores buildings vs the real places</li>
       <li>Owns the world rebuild/publish pipeline</li>
     </ul>
-    <div class="next">Next ship: rebuild #1 publishes on collision PASS; rebuild #2 after kit slice 11.</div>
+    <div class="next">Next: live-verify rebuild #5 on your phone, then the single-session QA suite (next heavy slot).</div>
+  </div>
+
+  <div class="lane"><div class="role"><span class="dot"></span>Cloud swarm · 10 aspects</div>
+    <h3>One lane per aspect, reports only</h3>
+    <ul>
+      <li>Landed: perf, AI/traffic, audio, lore, QA strategy, level/POIs, mobile UX, skate feel, visuals, economy (10/10)</li>
+      <li>Headlines: phone perf unproven (merge/LOD), east+north built but POI-starved, build palette covers ~94% of the aim band, raid warning is visual-only, drag 0.55 caps flat speed at 5.8 &lt; maxV 8 (try 0.40)</li>
+      <li>Reports: <code>docs/coverage/SWARM_20261214_*.md</code> — batch-commit when 10/10 land</li>
+    </ul>
+    <div class="next">Top slices queue behind one serialized QA proof session (max-1 heavy local).</div>
   </div>
 
 </div>
