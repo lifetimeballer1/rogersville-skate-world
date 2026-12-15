@@ -83,6 +83,29 @@
     line-height: 1.45; }
   #credits .lic { color: #8fb3c9; }
   #credits .panel { max-width: 620px; }
+  /* The update plan: docs/UPDATE_PLAN_ROADS_AND_BUILDINGS.md rendered in a
+     panel. It is a long document, so the panel is wider and scrolls. */
+  #plan .panel { max-width: 760px; }
+  #plan-md { font-size: 12.5px; line-height: 1.5; color: #d7d2c6; }
+  #plan-md h1 { font-size: 19px; margin: 0 0 10px; }
+  #plan-md h2 { font-size: 12px; margin: 20px 0 8px; }
+  #plan-md h3 { font-size: 12px; margin: 14px 0 4px; color: #e7e2d6; }
+  #plan-md p { font-size: 12.5px; margin: 0 0 9px; }
+  #plan-md ul, #plan-md ol { margin: 0 0 10px; padding-left: 20px; }
+  #plan-md li { margin: 0 0 5px; }
+  #plan-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; background: rgba(255,255,255,.09); border-radius: 4px;
+    padding: 0 3px; }
+  #plan-md pre { background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px; padding: 9px 10px; overflow-x: auto; margin: 0 0 10px; }
+  #plan-md pre code { background: none; padding: 0; font-size: 11px; line-height: 1.45; }
+  #plan-md table { width: 100%; border-collapse: collapse; margin: 0 0 12px;
+    font-size: 11.5px; }
+  #plan-md th, #plan-md td { border: 1px solid rgba(255,255,255,.14);
+    padding: 4px 6px; text-align: left; vertical-align: top; }
+  #plan-md th { background: rgba(255,255,255,.07); font-weight: 700; }
+  #plan-md hr { border: 0; border-top: 1px solid rgba(255,255,255,.14); margin: 14px 0; }
+  #plan-md a { color: #8fb3c9; }
 </style>
 </head>
 <body>
@@ -104,7 +127,7 @@
   <div class="grp"><button class="pad" data-k="brake">Brake</button><button class="pad big" data-k="ollie">Ollie</button><button class="pad big" data-k="gas">Go</button></div>
 </div>
 
-<div id="credit">Rogersville, Alabama · map data &copy; OpenStreetMap contributors (ODbL) · USGS lidar · Census · <button id="credits-btn">Credits</button></div>
+<div id="credit">Rogersville, Alabama · map data &copy; OpenStreetMap contributors (ODbL) · USGS lidar · Census · <button id="plan-btn">Update plan</button> · <button id="credits-btn">Credits</button></div>
 
 <div id="title" class="overlay open">
   <div class="panel">
@@ -115,6 +138,9 @@
     <button id="free-btn">Free skate</button>
     <div class="row">
       <button data-cmp>Photo spots</button>
+      <button data-plan>Plan</button>
+    </div>
+    <div class="row">
       <button id="credits-btn-title">Credits</button>
     </div>
     <p class="small">Arrows or WASD to ride, Space to ollie, P to pause. On a phone use the buttons at the bottom and drag to look around. No Google imagery: the town is OSM, USGS lidar, Census and the local's photos.</p>
@@ -139,8 +165,11 @@
       <button class="on" data-extra>Extras</button>
       <button data-cmp>Photo spots</button>
     </div>
-    <button id="credits-btn-pause">Credits</button>
-    <p class="small">Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
+    <div class="row">
+      <button data-plan>Update plan</button>
+      <button id="credits-btn-pause">Credits</button>
+    </div>
+    <p class="small">Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run. The update plan is the roads-and-buildings work list, read from docs/UPDATE_PLAN_ROADS_AND_BUILDINGS.md.</p>
   </div>
 </div>
 
@@ -166,6 +195,17 @@
     <h2>Rules</h2>
     <ul id="credits-rules"></ul>
     <button id="credits-close">Close</button>
+  </div>
+</div>
+
+<div id="plan" class="overlay">
+  <div class="panel">
+    <h1>Update plan</h1>
+    <p class="small">Roads and buildings: right place, real connection. Read from
+      <code>docs/UPDATE_PLAN_ROADS_AND_BUILDINGS.md</code>, the same file the
+      repository keeps.</p>
+    <div id="plan-md"><p class="small">Loading the plan…</p></div>
+    <button id="plan-close">Close</button>
   </div>
 </div>
 
@@ -221,6 +261,11 @@
   }
   document.getElementById('credits-close')
     .addEventListener('click', () => credits.classList.remove('open'));
+</script>
+<script type="module">
+  // The update plan panel reads docs/UPDATE_PLAN_ROADS_AND_BUILDINGS.md.
+  import { setupPlanPanel } from './web/plan.js';
+  setupPlanPanel();
 </script>
 <script type="module" src="./web/game.js"></script>
 </body>

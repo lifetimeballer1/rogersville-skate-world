@@ -129,7 +129,9 @@ const MAT = {
   body: '#8d979e', glass: '#283a48', tire: '#161a1c', dark: '#23272a', chrome: '#c7ccd1',
   deck: '#c2452a', grip: '#26262a', hub: '#7d858b', truck: '#8d9499',
   frame: '#1f6f73', seat: '#3a2f28',
-  hoodie: '#2f5d8a', jeans: '#3b4a5a', skin: '#c99a72', shoe: '#e8e4da', cap: '#c4473a',
+  hoodie: '#2f5d8a', hoodieDark: '#22456a', jeans: '#3b4a5a', jeansDark: '#2c3947',
+  skin: '#c99a72', skinDark: '#a87a55', shoe: '#e8e4da', shoeDark: '#c9c2b6',
+  cap: '#c4473a', capDark: '#9c342a', hair: '#2a211c', eye: '#20232a',
   asphalt: '#707276', asphaltWide: '#6a6c70', dash: '#c9aa56', dashFaded: '#b6a368',
   sidewalk: '#b6b4ae', kerb: '#a09e98',
   water: '#3f6d84', roof: '#444244', roofMetal: '#707c84',
@@ -428,8 +430,13 @@ function bicycleKit(kit) {
   const front = [0.52, 0.0, radius];
   const bb = [-0.02, 0.0, 0.30];
   const seatTop = [-0.20, 0.0, 0.92];
-  const headLow = [0.42, 0.0, 0.90];
-  const headTop = [0.40, 0.0, 1.02];
+  const headLow = [0.40, 0.0, 0.90];
+  const headTop = [0.38, 0.0, 1.04];
+  // Riser bars 0.34 m forward and 1.24 m up, near the rider's chest: at 0.42
+  // forward and 1.12 up the grips were 0.54 m out from the shoulders, past the
+  // 0.55 m arm, so a hand could not reach the bar at all (player_transport.py
+  // builds the same bar).
+  const bar = [0.34, 0.0, 1.24];
 
   tube(kit, MAT.frame, bb, seatTop, 0.017);
   tube(kit, MAT.frame, seatTop, headTop, 0.017);
@@ -443,10 +450,10 @@ function bicycleKit(kit) {
   tube(kit, MAT.chrome, [rear[0], -0.04, rear[2]], [rear[0], 0.04, rear[2]], 0.012);
   tube(kit, MAT.chrome, [front[0], -0.04, front[2]], [front[0], 0.04, front[2]], 0.012);
 
-  tube(kit, MAT.chrome, headTop, [0.42, 0.0, 1.12], 0.018);
-  tube(kit, MAT.chrome, [0.42, -0.30, 1.12], [0.42, 0.30, 1.12], 0.014);
+  tube(kit, MAT.chrome, headTop, bar, 0.018);
+  tube(kit, MAT.chrome, [bar[0], -0.30, bar[2]], [bar[0], 0.30, bar[2]], 0.014);
   for (const sy of [-1, 1]) {
-    tube(kit, MAT.dark, [0.42, sy * 0.22, 1.12], [0.42, sy * 0.31, 1.12], 0.022);
+    tube(kit, MAT.dark, [bar[0], sy * 0.22, bar[2]], [bar[0], sy * 0.31, bar[2]], 0.022);
   }
   box(kit, MAT.seat, seatTop[0], 0.0, seatTop[2], 0.26, 0.11, 0.05);
 
@@ -457,54 +464,418 @@ function bicycleKit(kit) {
   box(kit, MAT.dark, -0.19, -0.12, 0.29, 0.10, 0.12, 0.02);
 }
 
-// Joint positions per pose, straight from player_transport._RIDER_POSES.
-const RIDER_POSES = {
-  skate: {
-    hip: [0.0, 0.0, 0.98], chest: [0.0, 0.0, 1.40], head: [0.0, 0.0, 1.56],
-    shoulder: { 1: [0.0, 0.20, 1.36], '-1': [0.0, -0.20, 1.36] },
-    elbow: { 1: [0.08, 0.32, 1.16], '-1': [0.08, -0.32, 1.16] },
-    hand: { 1: [0.14, 0.36, 1.00], '-1': [0.14, -0.36, 1.00] },
-    hipSide: { 1: [0.0, 0.10, 0.98], '-1': [0.0, -0.10, 0.98] },
-    knee: { 1: [0.08, 0.11, 0.58], '-1': [0.08, -0.11, 0.58] },
-    ankle: { 1: [0.02, 0.11, 0.20], '-1': [0.02, -0.11, 0.20] },
-    footZ: 0.13,
-  },
-  bike: {
-    hip: [-0.16, 0.0, 1.02], chest: [0.08, 0.0, 1.34], head: [0.16, 0.0, 1.50],
-    shoulder: { 1: [0.06, 0.20, 1.30], '-1': [0.06, -0.20, 1.30] },
-    elbow: { 1: [0.26, 0.22, 1.16], '-1': [0.26, -0.22, 1.16] },
-    hand: { 1: [0.40, 0.26, 1.10], '-1': [0.40, -0.26, 1.10] },
-    hipSide: { 1: [-0.16, 0.10, 1.02], '-1': [-0.16, -0.10, 1.02] },
-    knee: { 1: [0.10, 0.12, 0.72], '-1': [0.00, -0.12, 0.72] },
-    ankle: { 1: [0.15, 0.12, 0.40], '-1': [-0.19, -0.12, 0.40] },
-    footZ: 0.33,
-  },
-};
+// ------------------------------------------------------- the character -----
+// A jointed rider, not a statue: hips, torso, head; two arms (shoulder, elbow,
+// hand); two legs (hip, knee, shoe). Every joint is a Group at its pivot and its
+// limb is built down the group's -Y, so aiming a joint is one quaternion
+// (down -> direction). Animation only aims joints, and every state (stance,
+// push, crouch, ollie, grind, bail, pedalling) is a set of target directions
+// blended with damping: no state ever snaps into the next.
 
-function riderKit(pose, kit) {
-  const p = RIDER_POSES[pose];
-  const hip = p.hip, chest = p.chest, head = p.head;
+const DOWN3 = new THREE.Vector3(0, -1, 0);
 
-  tube(kit, MAT.jeans, p.hipSide[1], p.hipSide['-1'], 0.12);
-  tube(kit, MAT.hoodie, hip, chest, 0.16);
-  tube(kit, MAT.hoodie, p.shoulder[1], p.shoulder['-1'], 0.07);
-  tube(kit, MAT.skin, chest, [head[0], head[1], head[2] - 0.12], 0.05);
-  ball(kit, MAT.skin, head, 0.11);
-  ball(kit, MAT.cap, [head[0] - 0.02, head[1], head[2] + 0.035], 0.118);
-  box(kit, MAT.cap, head[0] + 0.07, head[1], head[2] + 0.05, 0.09, 0.16, 0.015);
+// Bone lengths in metres, read off the geometry buildRider makes: hip to knee,
+// knee to ankle, shoulder to elbow, elbow to hand, and the ankle down to the
+// sole. The solver below needs them as numbers, so they are named once here
+// rather than repeated as magic offsets.
+const BONE = { thigh: 0.44, shin: 0.41, upper: 0.30, fore: 0.25, sole: 0.076 };
+// The deck's grip surface in the board's own frame: skateboardKit lays the
+// 2 mm grip sheet at z 0.105, so its top face is 0.106. The feet stand on this.
+const DECK_TOP = 0.106;
+// Hip height over the deck standing on the board, and over the road on a saddle.
+// A leg is BONE.thigh + BONE.shin = 0.85 long and the sole hangs another 0.076
+// under the ankle, so a hip much above 0.93 cannot reach the road with a foot.
+// 0.955 leaves both feet a shade bent on the deck. Pushing drops the hips to
+// HIP_PUSH, which is the crouch a skater actually makes to reach the ground:
+// at 0.955 the pushing foot was 60 mm past the end of the leg and locked
+// straight, so it skimmed the road instead of planting on it.
+const HIP_SKATE = 0.955;
+const HIP_PUSH = 0.78;
+// On a bike the rider SITS: bicycleKit's saddle spans z 0.895 to 0.945, so the
+// pelvis (a 0.19 box centred 0.03 above the hips, its underside 0.065 below
+// them) rests on that top with the hips at 0.945 + 0.065 = 1.01.
+const HIP_BIKE = 1.01;
+// A regular-footed stance: the body turns toward the leading side and both feet
+// lie across the deck, so the rider stands sideways instead of square to it.
+const STANCE_YAW = 0.72;
+
+// Scratch vectors for the solver, reused every frame so a pose costs no garbage.
+const _d = new THREE.Vector3();
+const _perp = new THREE.Vector3();
+const _mid = new THREE.Vector3();
+const _boneA = new THREE.Vector3();
+const _boneB = new THREE.Vector3();
+
+function quatDown(dir) {
+  return new THREE.Quaternion().setFromUnitVectors(DOWN3, dir.clone().normalize());
+}
+
+// Aim the parent limb along parentDir (in body space), then the child along
+// childDir (also body space), so a bent knee or elbow is two directions.
+function aimChain(parent, child, parentDir, childDir) {
+  parent.quaternion.copy(quatDown(parentDir));
+  child.quaternion.copy(parent.quaternion).invert().multiply(quatDown(childDir));
+}
+
+// Put a two-bone limb's end exactly on a target point instead of guessing a
+// direction. Everything is in the body's own frame: the joint's parent, the
+// target, and the pole (the direction the knee or elbow must bend toward).
+//
+// The joint chain is parent -> hinge (knee/elbow) -> end (ankle/hand), each
+// built down its own -Y, so aiming the parent bone at the point that solves the
+// triangle puts the end on the target to within a millimetre. This is what puts
+// a foot on the deck or the ground and a hand on the bar, instead of a limb
+// aimed near it.
+//
+// Returns false when the target is out of reach; the limb is then stretched
+// straight at it, which reads as a locked arm and never as a random pose.
+function solveTwoBone(parent, hinge, target, pole, lenA, lenB) {
+  _d.subVectors(target, parent.position);
+  let dist = _d.length();
+  if (dist < 1e-6) return false;
+  _d.divideScalar(dist);
+  // Clamp just inside full extension so the triangle never degenerates.
+  const reach = (lenA + lenB) * 0.999;
+  const clamped = Math.min(dist, reach);
+  const a = (lenA * lenA - lenB * lenB + clamped * clamped) / (2 * clamped);
+  const h = Math.sqrt(Math.max(0, lenA * lenA - a * a));
+
+  // The bend plane: the pole projected off the bone axis, so the knee leads the
+  // way the pole says even when the pole is nearly parallel to the bone.
+  _perp.copy(pole).addScaledVector(_d, -pole.dot(_d));
+  if (_perp.lengthSq() < 1e-8) {
+    _perp.set(0, 0, 1).addScaledVector(_d, -_d.z);
+    if (_perp.lengthSq() < 1e-8) _perp.set(1, 0, 0);
+  }
+  _perp.normalize();
+
+  _mid.copy(_d).multiplyScalar(a).addScaledVector(_perp, h).add(parent.position);
+  _boneA.subVectors(_mid, parent.position);
+  _boneB.subVectors(target, _mid);
+  aimChain(parent, hinge, _boneA, _boneB);
+  return dist <= reach;
+}
+
+// Pull a body-space target in to the farthest point a limb can actually reach,
+// leaving a hair of bend so the joint never locks. The poses below are all
+// inside reach at rest; this is the guard for the moments when several state
+// weights peak together (a bail at the top of a grind, say) and the sum of
+// their offsets would otherwise straighten the arm.
+function clampReach(from, target, reach) {
+  _d.subVectors(target, from);
+  const dist = _d.length();
+  const limit = reach * 0.985;
+  if (dist > limit) target.copy(from).addScaledVector(_d.divideScalar(dist), limit);
+  return target;
+}
+
+function buildRider(pose) {
+  const isBike = pose === 'bike';
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  // Hips sit one straight-leg reach above the surface the feet stand on, less a
+  // crouch: the deck's grip top for a board, the saddle for a bike. The old 0.99
+  // put the soles 43 mm inside the deck, so the feet never touched it.
+  body.position.set(...to3(isBike ? -0.14 : 0.0, 0, isBike ? HIP_BIKE : HIP_SKATE));
+  // Yaw first, then lean and pitch in the yawed frame, so turning the shoulders
+  // into a stance does not tilt the rider off the board.
+  body.rotation.order = 'YXZ';
+  group.add(body);
+
+  const joint = (parent, x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(...to3(x, y, z));
+    parent.add(g);
+    return g;
+  };
+
+  // Pelvis: jeans, belt, seams, back pockets, hoodie hem.
+  const pelvis = new Kit();
+  box(pelvis, MAT.jeans, 0.0, 0.0, 0.03, 0.24, 0.31, 0.19);
+  box(pelvis, MAT.jeansDark, 0.0, 0.0, -0.07, 0.235, 0.29, 0.02);
+  box(pelvis, MAT.dark, 0.0, 0.0, 0.125, 0.25, 0.32, 0.025);
+  for (const sy of [-1, 1]) {
+    box(pelvis, MAT.jeansDark, -0.03, sy * 0.15, -0.01, 0.12, 0.016, 0.09);
+    box(pelvis, MAT.hoodie, 0.0, sy * 0.15, 0.135, 0.20, 0.022, 0.055);
+  }
+  body.add(pelvis.build(0.9));
+
+  // The chest turns into the stance on a board (a skater stands sideways) and
+  // stays square on a bike. Everything above the waist hangs off it, so the
+  // shoulders, arms and head all turn together.
+  const chest = new THREE.Group();
+  chest.rotation.z = isBike ? 0 : STANCE_YAW * -1;
+  body.add(chest);
+
+  // Torso: hoodie body, hood and inner shadow, kangaroo pocket, seams,
+  // drawstrings and shoulders.
+  const torso = new Kit();
+  tube(torso, MAT.hoodie, [0, 0, 0.12], [0.02, 0, 0.30], 0.175);
+  tube(torso, MAT.hoodie, [0.02, 0, 0.30], [0.03, 0, 0.41], 0.162);
+  tube(torso, MAT.hoodie, [0.02, 0, 0.41], [0.02, 0, 0.47], 0.135);
+  tube(torso, MAT.hoodie, [0.02, -0.20, 0.41], [0.02, 0.20, 0.41], 0.078);
+  for (const sy of [-1, 1]) {
+    tube(torso, MAT.hoodieDark, [0.05, sy * 0.12, 0.29], [0.05, sy * 0.12, 0.15], 0.011);
+    box(torso, MAT.hoodieDark, 0.02, sy * 0.215, 0.37, 0.02, 0.03, 0.11);
+    tube(torso, MAT.shoe, [0.10, sy * 0.06, 0.44], [0.17, sy * 0.045, 0.25], 0.008);
+  }
+  box(torso, MAT.hoodie, 0.15, 0, 0.20, 0.075, 0.25, 0.13);       // pocket
+  box(torso, MAT.hoodieDark, 0.172, 0, 0.14, 0.02, 0.26, 0.03);    // pocket lip
+  ball(torso, MAT.hoodie, [0.09, 0, 0.49], 0.13, 8, 5);            // hood
+  ball(torso, MAT.dark, [0.06, 0, 0.475], 0.095, 8, 5);            // hood inside
+  chest.add(torso.build(0.92));
+
+  // Neck, head and face: skull, jaw, nose, ears, eyes, brow, hair, cap, brim,
+  // cap button and strap.
+  const headJoint = joint(chest, 0.03, 0, 0.47);
+  const head = new Kit();
+  tube(head, MAT.skin, [0, 0, 0], [0.008, 0, 0.09], 0.052);
+  ball(head, MAT.skin, [0.06, 0, 0.18], 0.104, 10, 6);             // skull
+  box(head, MAT.skin, 0.085, 0, 0.105, 0.10, 0.135, 0.07);          // jaw
+  box(head, MAT.skinDark, 0.158, 0, 0.175, 0.035, 0.032, 0.038);     // nose
+  for (const sy of [-1, 1]) {
+    ball(head, MAT.skin, [0.035, sy * 0.098, 0.18], 0.03, 6, 4);     // ears
+    box(head, MAT.eye, 0.122, sy * 0.042, 0.202, 0.014, 0.036, 0.022);
+    box(head, MAT.hair, 0.118, sy * 0.052, 0.232, 0.02, 0.05, 0.016); // brow
+  }
+  box(head, MAT.hair, 0.0, 0, 0.205, 0.09, 0.19, 0.10);              // hair at the back
+  box(head, MAT.skinDark, 0.148, 0, 0.128, 0.022, 0.062, 0.009);      // mouth
+  box(head, MAT.skinDark, 0.13, 0, 0.098, 0.05, 0.10, 0.02);           // chin shade
+  for (const sy of [-1, 1]) {
+    box(head, MAT.skin, 0.115, sy * 0.068, 0.162, 0.035, 0.04, 0.03);  // cheekbone
+  }
+  ball(head, MAT.cap, [0.045, 0, 0.252], 0.118, 10, 6);               // cap dome
+  box(head, MAT.capDark, 0.045, 0, 0.247, 0.21, 0.20, 0.02);          // cap band
+  box(head, MAT.cap, 0.168, 0, 0.238, 0.13, 0.20, 0.014);             // brim
+  ball(head, MAT.capDark, [0.045, 0, 0.36], 0.016, 6, 4);             // cap button
+  box(head, MAT.capDark, -0.05, 0, 0.26, 0.03, 0.16, 0.02);           // strap
+  headJoint.add(head.build(0.9));
+
+  // Arms: hoodie sleeve, rolled cuff at the elbow, bare forearm, wrist and a
+  // hand with a palm, thumb and four fingers. Bone lengths are BONE.upper and
+  // BONE.fore, so the solver can put the hand on a bar or a pocket.
+  const arms = {};
+  for (const side of [1, -1]) {
+    const shoulder = joint(chest, 0.02, side * 0.20, 0.42);
+    const upper = new Kit();
+    tube(upper, MAT.hoodie, [0, 0, 0], [0, 0, -0.29], 0.06);
+    tube(upper, MAT.hoodieDark, [0, 0, -0.245], [0, 0, -0.30], 0.063);
+    shoulder.add(upper.build(0.9));
+
+    const elbow = joint(shoulder, 0, 0, -BONE.upper);
+    const fore = new Kit();
+    ball(fore, MAT.hoodie, [0, 0, 0.005], 0.058, 6, 4);
+    tube(fore, MAT.skin, [0, 0, 0], [0, 0, -0.24], 0.047);
+    elbow.add(fore.build(0.9));
+
+    const hand = joint(elbow, 0, 0, -BONE.fore);
+    const palm = new Kit();
+    box(palm, MAT.skin, 0.005, 0, -0.035, 0.055, 0.085, 0.09);
+    box(palm, MAT.dark, 0.006, 0, -0.07, 0.05, 0.075, 0.014);         // glove back
+    box(palm, MAT.skinDark, 0.0, -side * 0.045, -0.01, 0.03, 0.03, 0.06); // thumb
+    for (let f = 0; f < 4; f++) {
+      box(palm, MAT.skin, 0.005, -side * (0.03 - f * 0.022), -0.09,
+          0.045, 0.018, 0.06);                                       // fingers
+    }
+    hand.add(palm.build(0.9));
+    arms[side] = { shoulder, elbow, hand };
+  }
+
+  // Legs: jeans thigh with a seam, knee, shin with a cuff, sock and a sneaker
+  // (sole, upper, toe cap, tongue, laces, heel). BONE.thigh and BONE.shin are
+  // these two joint offsets, and the sole sits BONE.sole under the ankle, so a
+  // solved foot lands its sole exactly on the deck, a pedal or the road.
+  const legs = {};
+  for (const side of [1, -1]) {
+    const hip = joint(body, 0.0, side * 0.10, 0.0);
+    const thigh = new Kit();
+    tube(thigh, MAT.jeans, [0, 0, 0], [0, 0, -0.43], 0.085);
+    tube(thigh, MAT.jeansDark, [0.075, 0, -0.06], [0.075, 0, -0.34], 0.011);
+    hip.add(thigh.build(0.9));
+
+    const knee = joint(hip, 0, 0, -BONE.thigh);
+    const shin = new Kit();
+    ball(shin, MAT.jeans, [0, 0, 0], 0.082, 8, 5);
+    tube(shin, MAT.jeans, [0, 0, 0], [0, 0, -0.40], 0.067);
+    tube(shin, MAT.jeansDark, [0, 0, -0.335], [0, 0, -0.41], 0.069);
+    knee.add(shin.build(0.9));
+
+    const ankle = joint(knee, 0, 0, -BONE.shin);
+    const shoe = new Kit();
+    tube(shoe, MAT.shoeDark, [0, 0, 0.0], [0, 0, -0.03], 0.052);        // sock
+    box(shoe, MAT.shoe, 0.06, 0, -0.02, 0.26, 0.11, 0.075);             // upper
+    box(shoe, MAT.shoeDark, 0.06, 0, -0.062, 0.27, 0.115, 0.028);        // sole
+    box(shoe, MAT.shoe, 0.185, 0, -0.005, 0.065, 0.10, 0.06);            // toe cap
+    box(shoe, MAT.shoeDark, 0.05, 0, 0.03, 0.13, 0.075, 0.02);            // tongue
+    for (const k of [-1, 0, 1]) {
+      box(shoe, MAT.shoeDark, 0.095 + k * 0.035, 0, 0.036, 0.012, 0.07, 0.012); // laces
+    }
+    box(shoe, MAT.shoeDark, -0.055, 0, -0.01, 0.03, 0.10, 0.055);        // heel
+    ankle.add(shoe.build(0.9));
+    legs[side] = { hip, knee, ankle };
+  }
+
+  return { group, body, chest, head: headJoint, arms, legs };
+}
+
+// Pose the rider from the animation state. Nothing here aims a limb "roughly":
+// both feet are solved onto the surface they stand on (the deck's grip, a
+// pedal, or the road under a pushing foot) and both hands onto the bars on a
+// bike or out for balance on a board. Because the targets move and the hip
+// height is recomputed every frame, the knees and elbows bend by themselves and
+// a crouch lowers the hips over planted feet instead of sinking the soles into
+// the board.
+//
+// Every value is given in the Blender frame the kit is built in (+X forward, Y
+// left, Z up) and converted once by to3, exactly as the geometry above is.
+const _chestInv = new THREE.Quaternion();
+const _tgt = new THREE.Vector3();
+const _pole = new THREE.Vector3();
+const _poleC = new THREE.Vector3();
+
+function animateRider(rider, pose, a) {
+  if (!rider) return;
+  const bike = pose === 'bike';
+  const body = rider.body;
+  const chest = rider.chest;
+
+  // Hips. A push drops them a little so the trailing leg can reach the road; a
+  // crouch, a tuck, a landing and a bail drop them more. The feet are re-planted
+  // from the new height below, so the knees take the bend.
+  let bodyY = bike ? HIP_BIKE : lerp(HIP_SKATE, HIP_PUSH, a.push);
+  if (!bike) {
+    bodyY -= 0.09 * a.crouch + 0.05 * a.air + 0.075 * a.land + 0.22 * a.bail;
+  }
+  body.position.y = bodyY;
+
+  // The body. The rider stands ON the deck, and the deck is the parent of the
+  // rider, so every tilt of the deck already tilts the rider with it. The body
+  // therefore adds only what a body adds to a board rather than a second copy
+  // of the board's own roll: the sway of a push and the tumble of a bail.
+  // Positive X drops the right side, positive Z lifts the nose.
+  body.rotation.x = -0.10 * Math.sin(a.phase * Math.PI * 2) * a.push;
+  body.rotation.z = (bike ? 0 : 0.05 * a.crouch + 0.07 * a.air) + 0.55 * a.bail;
+
+  // Shoulders: turned into a skater's stance on a board, leaning forward onto
+  // the bars on a bike. Yaw first, then pitch, so the lean stays in the rider's
+  // own frame. A cruiser rider sits fairly upright: the bar at 0.34 forward and
+  // 1.24 up is only 0.40 from the shoulder, well inside the 0.55 m arm.
+  chest.rotation.order = 'YXZ';
+  chest.rotation.y = bike ? 0 : -STANCE_YAW;
+  chest.rotation.z = bike ? (-0.18 - 0.04 * a.steer)
+    : (0.10 * a.crouch + 0.16 * a.air - 0.10 * a.land);
+
+  // The head stays over the shoulders and looks where the rider is going. On a
+  // board the chest is already turned STANCE_YAW, so the head turns back by
+  // most of it to face along the deck (a skater looks where they travel, not at
+  // their own shoulder) while still reading as a turned stance.
+  rider.head.rotation.z = (bike ? 0.30 : -0.14 * a.crouch) - 0.18 * a.bail;
+  rider.head.rotation.y = -a.steer * 0.22 + (bike ? 0.10 : STANCE_YAW * 0.72);
+
+  // Hip-relative heights of the two surfaces a foot can stand on. The solver
+  // lands the ANKLE on its target and the sole hangs BONE.sole below it, so a
+  // sole resting on a surface puts the ankle that much higher.
+  const deckZ = DECK_TOP - bodyY + BONE.sole;
+  const roadZ = -bodyY + BONE.sole;
+  _chestInv.copy(chest.quaternion).invert();
 
   for (const side of [1, -1]) {
-    const key = String(side);
-    const sh = p.shoulder[key], el = p.elbow[key], hd = p.hand[key];
-    tube(kit, MAT.hoodie, sh, el, 0.055);
-    tube(kit, MAT.hoodie, el, hd, 0.05);
-    ball(kit, MAT.skin, hd, 0.055, 6, 4);
+    const arm = rider.arms[side];
+    const leg = rider.legs[side];
 
-    const hs = p.hipSide[key], kn = p.knee[key], an = p.ankle[key];
-    tube(kit, MAT.jeans, hs, kn, 0.085);
-    tube(kit, MAT.jeans, kn, an, 0.07);
-    ball(kit, MAT.jeans, kn, 0.075);
-    tube(kit, MAT.shoe, [an[0] - 0.06, an[1], p.footZ], [an[0] + 0.12, an[1], p.footZ], 0.045);
+    // ------------------------------------------------------------- legs ----
+    if (bike) {
+      // Feet ride the pedals. The cranks turn about the bottom bracket, which
+      // bicycleKit puts at (x -0.02, z 0.30); the body hangs at x -0.14, so in
+      // body space the bracket is at x 0.12. Pedal radius 0.17, sides opposed.
+      const th = a.crank + (side > 0 ? 0 : Math.PI);
+      const px = 0.12 + 0.17 * Math.cos(th);
+      const pz = (0.30 + 0.17 * Math.sin(th)) + BONE.sole - bodyY;
+      _tgt.set(...to3(px, side * 0.12, pz));
+      _pole.set(...to3(0.8, side * 0.15, 0));
+      solveTwoBone(leg.hip, leg.knee, _tgt, _pole, BONE.thigh, BONE.shin);
+    } else {
+      // On the board the leading foot is planted forward of the trailing one,
+      // both across the deck: that fore-and-aft split is the stance.
+      let tx = side > 0 ? 0.22 : -0.20;
+      let ty = side * 0.06;
+      let tz = deckZ;
+      if (side < 0 && a.push > 0.001) {
+        // The trailing foot pushes: planted on the road beside the board and
+        // sweeping back, then lifted clear and swung forward again. Without
+        // this the foot slid along the deck while the arm pretended to push.
+        const u = a.phase;
+        let sx, sz;
+        if (u < 0.55) {
+          const k = u / 0.55;
+          sx = 0.02 - 0.34 * k;
+          sz = roadZ;
+        } else {
+          const k = (u - 0.55) / 0.45;
+          sx = -0.32 + 0.34 * k;
+          sz = roadZ + 0.18 * Math.sin(k * Math.PI);
+        }
+        tx = lerp(tx, sx, a.push);
+        ty = lerp(ty, -0.26, a.push);
+        tz = lerp(tz, sz, a.push);
+      }
+      // The loaded crouch widens the stance a little; a tuck draws the feet in.
+      tx += (side > 0 ? 1 : -1) * (0.03 * a.crouch + 0.05 * a.air);
+      tz += 0.06 * a.air;
+      if (a.bail > 0.02) {
+        tx += side * 0.30 * a.bail;
+        ty += side * 0.18 * a.bail;
+        tz += 0.22 * a.bail;
+      }
+      _tgt.set(...to3(tx, ty, tz));
+      _pole.set(...to3(1, side * 0.45, 0));
+      solveTwoBone(leg.hip, leg.knee, _tgt, _pole, BONE.thigh, BONE.shin);
+    }
+
+    // The shoe stays level with the body rather than with the swinging shin, so
+    // a planted foot lies flat on the deck or the road and a foot on a pedal
+    // sits flat on it.
+    leg.ankle.quaternion
+      .copy(leg.hip.quaternion)
+      .multiply(leg.knee.quaternion)
+      .invert();
+
+    // ------------------------------------------------------------- arms ----
+    if (bike) {
+      // Hands close on the grips. bicycleKit puts the bar at (x 0.34, z 1.24)
+      // in the rig frame and the body hangs at x -0.14, so in body space the
+      // bar is 0.48 forward and 0.23 above the hips, with the grips 0.26 out to
+      // each side. That is inside the 0.55 m arm at the upright lean above.
+      _tgt.set(...to3(0.48, side * 0.26, 0.23));
+      _pole.set(...to3(-0.5, side * 0.9, -0.5));
+    } else {
+      // Arms hang at the sides with the elbows bent, the way a skater actually
+      // stands: a hand pushed as far forward as it is down reads as hands on
+      // hips (akimbo), and both held out level reads as a scarecrow. From the
+      // shoulder a drop of 0.40 and 0.10 out is 0.42 from the joint, which
+      // leaves the 0.30 + 0.25 arm bent by about 90 degrees.
+      const swing = a.push * Math.sin(a.phase * Math.PI * 2 + (side > 0 ? 0 : Math.PI));
+      let hx = (side > 0 ? 0.10 : -0.04) + 0.16 * swing;
+      let hy = side * (0.30 + 0.10 * a.air + 0.06 * a.grind);
+      let hz = 0.02 + 0.08 * a.air + 0.05 * a.grind - 0.05 * a.crouch;
+      if (a.bail > 0.02) {
+        hx += 0.14 * a.bail;
+        hy += side * 0.16 * a.bail;
+        hz += 0.22 * a.bail;
+      }
+      _tgt.set(...to3(hx, hy, hz));
+      // The elbow bends BACKWARD, not outward: a pole pointing out to the side
+      // bows the elbows away from the body and the hands then converge on the
+      // hips, which read as akimbo again. Down and slightly back is where an
+      // arm hangs when it is not pushing.
+      _pole.set(...to3(-1, side * 0.2, -0.35));
+    }
+    // The arms hang off the chest, so bring the body-space target into chest
+    // space before solving: the yawed stance moves the shoulders with it.
+    _tgt.applyQuaternion(_chestInv);
+    _poleC.copy(_pole).applyQuaternion(_chestInv);
+    clampReach(arm.shoulder.position, _tgt, BONE.upper + BONE.fore);
+    solveTwoBone(arm.shoulder, arm.elbow, _tgt, _poleC, BONE.upper, BONE.fore);
   }
 }
 
@@ -666,11 +1037,8 @@ function makeRig(type) {
     const kit = new Kit();
     skateboardKit(kit);
     deck.add(kit.build(0.55));
-    rider = new THREE.Group();
-    const riderBuf = new Kit();
-    riderKit('skate', riderBuf);
-    rider.add(riderBuf.build(0.9));
-    deck.add(rider);
+    rider = buildRider('skate');
+    deck.add(rider.group);
     for (const sx of [-0.25, 0.25]) {
       for (const sy of [-0.11, 0.11]) {
         addWheel(deck, sx, sy, 0.027, 0.027, 0.032, MAT.tire, MAT.hub, false, false);
@@ -680,11 +1048,8 @@ function makeRig(type) {
     const kit = new Kit();
     bicycleKit(kit);
     lean.add(kit.build(0.6));
-    rider = new THREE.Group();
-    const riderBuf = new Kit();
-    riderKit('bike', riderBuf);
-    rider.add(riderBuf.build(0.9));
-    lean.add(rider);
+    rider = buildRider('bike');
+    lean.add(rider.group);
     // Cranks and pedals turn about the bottom bracket with the wheels.
     cranks = new THREE.Group();
     cranks.position.set(...to3(-0.02, 0.0, 0.30));
@@ -867,6 +1232,14 @@ const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null 
 const grindSpots = [];
 let grind = null;
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0 };
+// The character's blended animation state: push amount and phase, crouch load,
+// air tuck, steer lean, grind balance, and the landing / bail impulses
+// (one-shot, decayed), plus the clock for the idle sway and the crank angle the
+// bike pedals and the rider's feet both follow.
+const anim = {
+  push: 0, phase: 0, crouch: 0, air: 0, steer: 0, land: 0, bail: 0, grind: 0, t: 0,
+  crank: 0,
+};
 
 // Merged geometry with per-vertex colour and UV: roads, water, buildings, props.
 const UV0 = [0, 0];
@@ -2355,6 +2728,8 @@ function bail() {
   grind = null;
   player.v = 0;
   player.lift = 0;
+  anim.bail = 1;
+  anim.land = 0;
   toast('Bail!  combo lost', 1.8);
   sound('bail');
 }
@@ -2366,6 +2741,8 @@ function landTrick() {
   trick.airV = 0;
   trick.airTime = 0;
   trick.spin = 0;
+  trick.charge = 0;
+  anim.land = 1;
   if (air < 0.16) return;
   const spins = Math.round(spin / 180) * 180;
   const name = spins >= 720 ? '720 ollie' : spins >= 360 ? '360 ollie'
@@ -2730,44 +3107,90 @@ function update(dt) {
   const rig = rigs[player.type];
   rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
+  // Sit the whole rig on the slope it stands on. One height sample under the
+  // middle left a 5.9 m pickup standing level half-buried in a hill and floating
+  // at the crest; sampling the four corners and pitching and rolling to them
+  // puts every wheel on the surface. Pitch is about the lateral axis (three Z),
+  // roll about the forward axis (three X), in that order with yaw outermost.
+  rig.root.rotation.order = 'YXZ';
+  {
+    const half = Math.max(0.4, V.len / 2);
+    const across = Math.max(0.25, V.w / 2);
+    const rx = Math.cos(player.h), ry = -Math.sin(player.h);
+    const hF = groundHeight(player.x + fx * half, player.y + fy * half);
+    const hB = groundHeight(player.x - fx * half, player.y - fy * half);
+    const hR = groundHeight(player.x + rx * across, player.y + ry * across);
+    const hL = groundHeight(player.x - rx * across, player.y - ry * across);
+    // Ground contact holds the rig on the surface even when it is airborne only
+    // by a hop, so the grade blend fades out while the wheels are off the road.
+    const contact = Math.max(0, 1 - (player.lift + trick.air) / 0.25);
+    rig.root.rotation.z = lerp(rig.root.rotation.z,
+      Math.atan2(hF - hB, half * 2) * contact, 1 - Math.exp(-dt * 9));
+    rig.root.rotation.x = lerp(rig.root.rotation.x,
+      -Math.atan2(hR - hL, across * 2) * contact, 1 - Math.exp(-dt * 9));
+  }
   const speed01 = Math.min(1, player.v / Math.max(1, V.maxV));
   const isCarRig = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   const lean = steer * Math.min(1, player.v / 4) * (isCarRig ? 0.05 : 0.2);
 
+  // The character's own state, damped so no pose ever snaps: push cycle,
+  // loaded crouch, airborne tuck and steer.
+  const approach = (v, target, k) => lerp(v, target, 1 - Math.exp(-k * dt));
+  anim.steer = approach(anim.steer, steer, 6);
+  anim.crouch = approach(anim.crouch, trick.charge / 0.4, 10);
+  anim.air = approach(anim.air, trick.air > 0.02 ? 1 : 0, 8);
+  const pushing = !isCarRig && grounded && !grind && (input.gas || player.v > 1.2);
+  anim.push = approach(anim.push, pushing ? 1 : 0, 4);
+  anim.land = approach(anim.land, 0, 5);
+  anim.bail = approach(anim.bail, 0, 3.5);
+  anim.grind = approach(anim.grind, grind ? 1 : 0, 8);
+  anim.t += dt;
+  anim.phase = (anim.phase + dt * (0.5 + Math.min(1.6, player.v * 0.22))) % 1;
+  // The bike's feet follow the cranks the drivetrain actually turns, so a
+  // planted foot never drifts off its pedal.
+  if (rig.cranks) anim.crank = rig.cranks.rotation.z;
+
   if (rig.deck) {
-    // Skateboard: roll into the carve, nose up on the pop, rider crouches to load.
-    const roll = -steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
-    rig.deck.rotation.z = lerp(rig.deck.rotation.z, roll, 1 - Math.exp(-dt * 9));
-    const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
-    rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
+    // Skateboard: the deck rolls into the carve (about the forward axis) and
+    // pitches nose-up on the pop (about the lateral axis). These two were the
+    // wrong way round, so a carve pitched the nose and an ollie rolled the deck.
+    //
+    // The sign: the rig's local +X is forward and +Z is the rider's right, so a
+    // positive X rotation drops the right side. Steering right increases the
+    // heading toward that same right, and a board carves by leaning INTO the
+    // turn, so the roll has the same sign as the steer.
+    const roll = steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
+    rig.deck.rotation.x = lerp(rig.deck.rotation.x, roll, 1 - Math.exp(-dt * 9));
+    // A pop lifts the nose: positive Z rotation raises local +X toward +Y.
+    const pitch = trick.air > 0.02 ? 0.20 * clamp(trick.airV / 4, -1, 1) : 0;
+    rig.deck.rotation.z = lerp(rig.deck.rotation.z, pitch, 1 - Math.exp(-dt * 8));
     rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
-    if (rig.rider) {
-      const crouch = 1 - 0.24 * (trick.charge / 0.4) - (trick.air > 0.02 ? 0.1 : 0);
-      rig.rider.scale.y = lerp(rig.rider.scale.y, crouch, 1 - Math.exp(-dt * 12));
-      const riderLean = (input.gas ? 0.10 : 0.03) + (trick.air > 0.02 ? 0.14 : 0);
-      rig.rider.rotation.x = lerp(rig.rider.rotation.x, riderLean, 1 - Math.exp(-dt * 8));
-    }
+    animateRider(rig.rider, 'skate', anim);
   } else if (rig.cranks) {
     // Bicycle: cranks turn with the drivetrain, the rider leans and turns the bars.
     rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean, 1 - Math.exp(-dt * 6));
     const cadence = Math.max(player.v, input.gas ? 1.6 : 0) / 0.34;
     rig.cranks.rotation.z -= cadence * dt * 0.6;
-    if (rig.rider) {
-      rig.rider.rotation.y = lerp(rig.rider.rotation.y, steer * 0.12, 1 - Math.exp(-dt * 7));
-      rig.rider.rotation.x = lerp(rig.rider.rotation.x, input.gas ? 0.10 : 0.04,
-                                 1 - Math.exp(-dt * 6));
-    }
+    animateRider(rig.rider, 'bike', anim);
   } else {
     // Cars: steer the front wheels, roll the body, pitch the nose on the
     // throttle and the brakes, and light the brake lenses only when braking.
+    // The body rolls about the forward axis (three X) and pitches about the
+    // lateral one (three Z); these were the wrong way round, so a corner made
+    // the car dive and a braking car leaned onto two wheels.
     const steerAngle = steer * (0.45 - 0.18 * speed01);
     for (const w of rig.steerWheels) {
       w.group.rotation.y = lerp(w.group.rotation.y, steerAngle, 1 - Math.exp(-dt * 10));
     }
-    rig.lean.rotation.z = lerp(rig.lean.rotation.z, -steer * 0.05 * speed01,
+    // Body roll: a car leans OUT of a corner, so a right turn (steer > 0) lifts
+    // the right side, which is a negative X rotation. Nose pitch: positive Z
+    // lifts the nose, so the throttle squats the tail and raises the nose while
+    // the brakes dive it. Both signs were inverted before, so the car leaned
+    // into corners like a motorcycle and dipped its nose when accelerating.
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x, -steer * 0.05 * speed01,
                                1 - Math.exp(-dt * 6));
-    const pitch = (input.gas ? -0.022 : 0) + (input.brake && player.v > 0.4 ? 0.03 : 0);
-    rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean + pitch, 1 - Math.exp(-dt * 8));
+    const pitch = (input.gas ? 0.022 : 0) + (input.brake && player.v > 0.4 ? -0.030 : 0);
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, pitch, 1 - Math.exp(-dt * 8));
     const braking = input.brake && player.v > 0.3;
     for (const lens of rig.brakeLights) lens.visible = braking;
   }
@@ -2891,6 +3314,12 @@ fetch('town.json')
     buildWorld(data);
     placePlayer();
     setVeh('skate');
+    // Pose both riders once before anything is drawn. Until now the joints sit
+    // in their unposed build directions, so the first frame (and the title
+    // screen behind the panel) showed a rider with straight, splayed limbs.
+    // Every joint is driven by animateRider, so an idle state is all it takes.
+    animateRider(rigs.skate.rider, 'skate', anim);
+    animateRider(rigs.bike.rider, 'bike', anim);
     state.best = loadBest();
     state.mode = 'title';
     if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();

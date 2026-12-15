@@ -109,6 +109,32 @@ cranks and a rider who leans, and the cars steer their front wheels, roll their
 bodies, pitch on the throttle and light their brake lenses. The parked fleet
 still uses the repo's CC0 Kenney GLBs.
 
+**The character.** The rider is jointed, not a statue: hips, torso, head, two
+arms (shoulder, elbow, hand) and two legs (hip, knee, shoe), each joint its own
+group, with a face (eyes, brow, nose, ears, jaw), a cap with a brim and strap,
+a hoodie with its hood, kangaroo pocket, seams and drawstrings, jeans with
+seams and pockets, hands with fingers, and sneakers with soles, toe caps,
+tongues and laces. Every state — stance, push cycle, loaded crouch, airborne
+tuck, carve, landing compression, bail, sitting and pedalling — is a set of
+targets and damped parameters, so transitions blend instead of snapping.
+
+**The feet and hands are solved, not guessed.** Each foot and hand has a real
+point it has to reach, and a two-bone solve puts it there (`solveTwoBone`): the
+hips sit one straight-leg reach above the surface they stand on, so the knees
+bend by themselves and a crouch lowers the hips over planted feet instead of
+sinking the soles into the board. Both soles land exactly on the deck's grip
+top (0.106 m up the kit), a pushing foot lands on the road beside the board
+and the hips drop to the crouch that reaches it, and on the bike the feet ride
+the pedals the drivetrain turns, the hips rest exactly on the saddle, and the
+hands close on the riser bars at 0.34 m forward and 1.24 m up (they were at
+0.42 and 1.12, past the end of a 0.55 m arm, so no hand could reach them).
+The shoe stays level with the body (it cancels the thigh and knee aim), so a
+pushing foot is flat on the ground and a planted foot lies flat on the deck or
+pedal. The chest turns into a skater's sideways stance, so the shoulders and
+arms turn while the feet stay across the deck. The rig itself sits on the slope
+it stands on: four height samples pitch and roll it, so a pickup does not stand
+level in a hill.
+
 **Physics.** The ground is the real DEM, so the hills push and pull: the grade
 2 m either side of the rider feeds gravity, coasting downhill gains speed and
 climbing scrubs it. Steering tightens with speed, carving loses a little speed
@@ -201,10 +227,17 @@ world behind it, not the run:
 
 - `AGENTS.md` — agent onboarding and hard invariants.
 - `data/world/README.md` — the world data schema.
+- `docs/LORE.md`, `docs/LOOT.md` — **lore and loot**: the story bible
+  (Quiet Week, the Charter, the runners) and the loot and loot tables, both
+  working drafts.
 - `docs/PROVENANCE_GOOGLE.md` — Google-derived values and their rebuilds.
 - `docs/LANDMARK_CHECKLIST.md` — numbered landmark list for the local to fix.
 - `docs/PHOTO_LIST.md` — numbered photo stations and drive-through videos.
 - `docs/RECONSTRUCTION_CONFIDENCE.md` — per-spot confidence.
+- `docs/UPDATE_PLAN_ROADS_AND_BUILDINGS.md` — the roads-and-buildings update plan
+  (right place, real connection): frame, junctions, terrain contact, buildings.
+  The game shows the same file in its **Update plan** panel (`web/plan.js`), so
+  there is one copy of it and it cannot drift.
 - `data/notes.md` — evidence log. `docs/ASSET_FEEDBACK.md` — AF work orders.
 
 ## Git history

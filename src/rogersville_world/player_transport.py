@@ -123,8 +123,9 @@ def build_bicycle(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
     front = (0.52, 0.0, radius)
     bb = (-0.02, 0.0, 0.30)
     seat_top = (-0.20, 0.0, 0.92)
-    head_low = (0.42, 0.0, 0.90)
-    head_top = (0.40, 0.0, 1.02)
+    head_low = (0.40, 0.0, 0.90)
+    head_top = (0.38, 0.0, 1.04)
+    bar = (0.34, 0.0, 1.24)
 
     # Diamond frame: seat tube, top tube, down tube, head tube.
     _tube(buf, bb, seat_top, 0.017, frame)
@@ -143,11 +144,14 @@ def build_bicycle(mats: tuple[int, int, int, int, int]) -> MeshBuffer:
         _wheel(buf, wx, 0.0, radius, radius, 0.05, tire, chrome)
         _spokes(buf, wx, radius, 0.30, chrome)
 
-    # Cruiser riser bars with grips, stem on the head tube.
-    _tube(buf, head_top, (0.42, 0.0, 1.12), 0.018, chrome)
-    _tube(buf, (0.42, -0.30, 1.12), (0.42, 0.30, 1.12), 0.014, chrome)
+    # Cruiser riser bars with grips, stem on the head tube. The bar sits 0.34 m
+    # forward and 1.24 m up, near the rider's chest: at 0.42 forward and 1.12
+    # up the grips were 0.54 m out from the shoulders, past the 0.55 m arm plus
+    # the side offset, so the hands could not reach the bar at all.
+    _tube(buf, head_top, bar, 0.018, chrome)
+    _tube(buf, (bar[0], -0.30, bar[2]), (bar[0], 0.30, bar[2]), 0.014, chrome)
     for sy in (-1, 1):
-        _tube(buf, (0.42, sy * 0.22, 1.12), (0.42, sy * 0.31, 1.12), 0.022, dark)
+        _tube(buf, (bar[0], sy * 0.22, bar[2]), (bar[0], sy * 0.31, bar[2]), 0.022, dark)
 
     # Saddle on the seat tube.
     _add_box(buf, seat_top[0], 0.0, seat_top[2], 0.26, 0.11, 0.05, "trim_arch", "concrete_wall", seat)
