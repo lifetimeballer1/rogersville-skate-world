@@ -171,6 +171,10 @@ def find_odds_maps(data):
         if not isinstance(node, dict):
             continue
         if set(node.keys()) == set(RARITIES) and all(isinstance(node[r], (int, float)) for r in RARITIES):
+            # keys.chance is the key-drop chance per rarity, not a rarity
+            # distribution; do not treat it as an odds map.
+            if trail.split('.')[-1] == 'chance':
+                continue
             maps.append((trail, {r: float(node[r]) for r in RARITIES}))
         # list-style rarity rows are handled by their parent list below
     for trail, node in walk_json(data):

@@ -5624,11 +5624,11 @@ function grantResources(res) {
 // a removal that may resurrect on reload.
 let baseStorageFailures = 0;
 // Phase B earning: scavenge haul deltas convert 1:1 into build resources
-// (wood→wood, scrap→metal). Meds stay in the haul as bandages (Use heals),
-// and fuel cans fill the vehicle tank. Phase E2 T1: a transfer, not a copy —
+// using canonical IDs (wood→wood, metal→metal, cloth→cloth). Food/water/
+// fuel/parts stay in the haul for Use and refuel; fuel cans also fill the tank. Phase E2 T1: a transfer, not a copy —
 // granted haul keys are decremented (empties-preserving loot.load), so
 // haul+wallet grows only by each search's yield. Rates shell-side only.
-const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal' };
+const HAUL_TO_BUILD = { wood: 'wood', metal: 'metal', cloth: 'cloth' };
 let lastHaulSeen = null;
 function syncHaulToInventory() {
   if (!survival) return;
@@ -7416,7 +7416,8 @@ function survivalUseAction() {
     }
   }
   const haul = survival.loot.inventory();
-  if (state.health < 100 && (haul.meds || 0) > 0) return { kind: 'bandage', label: 'Bandage' };
+  const bandages = (inventory.cloth || 0) + (haul.cloth || 0);
+  if (state.health < 100 && bandages > 0) return { kind: 'bandage', label: 'Bandage' };
   if (state.hunger < 70 && (haul.food || 0) > 0) return { kind: 'eat', label: 'Eat' };
   if (state.thirst < 70 && (haul.water || 0) > 0) return { kind: 'drink', label: 'Drink' };
   const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
@@ -7432,8 +7433,15 @@ function survivalConsume(kind) {
     if (survival.hud) survival.hud.toast(text, 2);
     sound('point');
   };
-  if (kind === 'bandage' && (haul.meds || 0) > 0) {
-    loot.consume('meds', 1);
+  if (kind === 'bandage') {
+    if ((haul.cloth || 0) > 0) {
+      loot.consume('cloth', 1);
+    } else if ((inventory.cloth || 0) > 0) {
+      inventory.cloth = Math.max(0, inventory.cloth - 1);
+      if (!saveInventory()) return false;
+    } else {
+      return false;
+    }
     state.health = Math.min(100, state.health + 25);
     say('Bandaged +25 health');
     return true;
@@ -7486,7 +7494,7 @@ function updateSurvivalHud() {
   hud.setHaul({
     wood: inventory.wood || 0,
     metal: inventory.metal || 0,
-    meds: haul.meds || 0,
+    meds: (inventory.cloth || 0) + (haul.cloth || 0),
     food: haul.food || 0,
     water: haul.water || 0,
     fuel: Math.round(state.fuel || 0),
@@ -7927,7 +7935,7 @@ function startSurvivalMode() {
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
   hud.setHaul({ wood: inventory.wood || 0, metal: inventory.metal || 0,
-                meds: 0, food: 0, water: 0,
+                meds: inventory.cloth || 0, food: 0, water: 0,
                 fuel: Math.round(state.fuel || 0), parts: 0 });
   if (survival.guide) survival.guide.onRunStart();
   const guideOn = !!(survival.guide && survival.guide.isActive());
