@@ -1076,7 +1076,7 @@ def _tree_palette() -> dict:
         "bark": _make_solid_material("Mat_Tree_Bark", (0.08, 0.045, 0.032, 1.0), 0.95),
         "leaf_dark": _make_solid_material("Mat_Tree_LeafDark", (0.028, 0.075, 0.02, 1.0), 0.95),
         "leaf": _make_solid_material("Mat_Tree_Leaf", (0.05, 0.12, 0.03, 1.0), 0.95),
-        "pine": _make_solid_material("Mat_Tree_Pine", (0.035, 0.085, 0.04, 1.0), 0.95),
+        "pine": _make_solid_material("Mat_Tree_Pine", (0.026, 0.062, 0.030, 1.0), 0.95),  # anti-blocky: darker/cooler than leaf, same oak family
     }
 
 
@@ -1115,19 +1115,23 @@ def _tblob(parts, name, center, radius, mat, rng, sz=0.7, sy=1.0, jitter=0.13):
 
 
 def _tcone(parts, name, center, radius, depth, mat, rng, tilt=0.08):
-    """Flattened whorl disc: low cone with seeded radial jitter + droop tilt."""
+    """Pine whorl cone (anti-blocky): 14-seg deep cone, small top cap,
+    seeded radial + rim-z jitter, smooth normals — reads as a tiered
+    fringe, not a flat disc."""
     bpy.ops.mesh.primitive_cone_add(
-        vertices=9, radius1=radius, radius2=radius * 0.30, depth=depth, location=center)
+        vertices=14, radius1=radius, radius2=radius * 0.16, depth=depth, location=center)
     _o = bpy.context.active_object
     _o.name = name
     _o.rotation_euler = (rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt),
                          rng.uniform(0.0, 3.14))
     for _v in _o.data.vertices:
-        _k = 1.0 + rng.uniform(-0.09, 0.09)
-        _v.co = (_v.co.x * _k, _v.co.y * _k, _v.co.z)
+        _k = 1.0 + rng.uniform(-0.10, 0.10)
+        _rf = min(1.0, math.hypot(_v.co.x, _v.co.y) / radius) if radius > 0 else 0.0
+        _v.co = (_v.co.x * _k, _v.co.y * _k,
+                 _v.co.z + rng.uniform(-0.06, 0.06) * depth * _rf)
     _o.data.materials.append(mat)
     for _p in _o.data.polygons:
-        _p.use_smooth = False
+        _p.use_smooth = True
     parts.append(_o)
     return _o
 
@@ -1177,22 +1181,28 @@ def _proc_oak_parts(name, seed, height=4.49, spread=1.0):
 
 
 def _proc_pine_parts(name, seed, height=4.07, narrow=1.0):
-    """Pine at the FBX template scale (4.07 m): straight tapered trunk,
-    6 offset/tilted whorl discs (not a smooth cone stack), top spike."""
+    """Pine at the FBX template scale (4.07 m): two-segment tapered trunk,
+    8 overlapping whorled cones (continuous tapered silhouette, two-tone
+    pine/leaf_dark tiers) + top spike. Template height/bounds preserved so
+    placement scales and counts are unchanged."""
     import random as _random
     rng = _random.Random(seed)
     m = _tree_palette()
     parts: list = []
-    _lean = rng.uniform(-0.12, 0.12)
-    _ttube(parts, f"{name}_Trunk", (0.0, 0.0, -0.05), (_lean, 0.0, height * 0.97),
-           0.15, 0.045, m["bark"], sides=7)
-    for _i in range(6):
-        _r = (1.28 - _i * 0.19) * narrow * rng.uniform(0.82, 1.18)
+    _lean = rng.uniform(-0.10, 0.10)
+    _ttube(parts, f"{name}_Trunk0", (0.0, 0.0, -0.05), (_lean * 0.4, 0.0, height * 0.45),
+           0.17, 0.10, m["bark"], sides=8)
+    _ttube(parts, f"{name}_Trunk1", (_lean * 0.4, 0.0, height * 0.45), (_lean, 0.0, height * 0.97),
+           0.10, 0.04, m["bark"], sides=8)
+    for _i in range(8):
+        _t = _i / 7.0
+        _r = (1.32 - _t * 1.0) * narrow * rng.uniform(0.90, 1.10)
         _tcone(parts, f"{name}_Whorl{_i}",
-               (_lean * (0.3 + _i * 0.14) + rng.uniform(-0.2, 0.2) * narrow,
-                rng.uniform(-0.18, 0.18) * narrow, 1.42 + _i * 0.44),
-               _r, 0.30, m["pine"], rng, tilt=0.10 + 0.02 * (5 - _i))
-    _tcone(parts, f"{name}_Spike", (_lean, 0.0, height - 0.24), 0.13, 0.42,
+               (_lean * (0.3 + _i * 0.11) + rng.uniform(-0.16, 0.16) * narrow,
+                rng.uniform(-0.15, 0.15) * narrow, 1.15 + _i * 0.36),
+               _r, 0.62, m["pine"] if _i % 2 == 0 else m["leaf_dark"], rng,
+               tilt=0.16 - 0.12 * _t)
+    _tcone(parts, f"{name}_Spike", (_lean, 0.0, height - 0.30), 0.14, 0.50,
            m["pine"], rng, tilt=0.03)
     return parts
 

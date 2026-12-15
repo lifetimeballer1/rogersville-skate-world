@@ -738,3 +738,26 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     empty. Solo square-on after: sign (top, front layer) / awning bands /
     glazing read as before. Due-east in situ stays blocked by 182 (R1 note).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 BACKDROP PINE/CYPRESS anti-blocky (template-only; rides #5;
+  code landed, heavy proves QUEUED for boss serialization — owner PC
+  overloaded, Blender stood down). Before evidence on disk:
+  temp/opencode/pine_before_qa949.png (qa_rebuild4 downtown_949 cam:
+  separated flat whorl discs, trunk gaps).
+  - TEMPLATE edits (blender_scene.py): Mat_Tree_Pine darkened/cooled
+    (0.035,0.085,0.04) -> (0.026,0.062,0.030), oak-family; `_tcone` 9->14
+    segments, top ratio 0.30->0.16, radial+rim-z jitter, smooth normals
+    (pine-only helper, no other callers); `_proc_pine_parts` 6 flat discs
+    depth 0.30/spacing 0.44 -> 8 overlapping whorls depth 0.62/spacing
+    0.36, two-tone pine/leaf_dark tiers, 2-segment tapered trunk (8 sides),
+    spike depth 0.50. Template names/seeds/heights unchanged (top 4.02 m
+    <= 4.07 m; width similar) — placements scale by name from fixed base
+    dims, geometry feeds no placement decision, so counts identical by
+    construction (dark_cypress/pine_2 stage swaps untouched).
+  - Tris: est ~524/tree (9 cones x 52 + 2 trunk cones x 28) vs 248 before,
+    under the ~800 cap — MEASURED readout queued (prove script prints
+    loop-triangles per template).
+  - QUEUED heavy steps (boss serialization): (1) blender prove_pine.py
+    after renders (qa949 + roadside cams vs pine_before_qa949.png; roadside
+    before via patch-save/checkout dance — <=3 rounds total, 1 used);
+    (2) tris/bounds readout from that run; (3) pytest 52.
+  - Validate so far: py_compile OK (light check only this round).
