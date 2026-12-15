@@ -187,7 +187,7 @@ function emptyInventory() {
 function lootFor(kind, index) {
   const amount = 1 + (index % 3);
   const pick = {
-    crate: ['scrap', 'wood'],
+    crate: ['wood', 'wood'],
     fridge: ['food', 'water'],
     toolbox: ['parts', 'scrap'],
     duffel: ['meds'],
