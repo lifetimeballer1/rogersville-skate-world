@@ -17,7 +17,7 @@
   html, body { margin: 0; height: 100%; background: #9db2bd; overflow: hidden;
     font-family: -apple-system, system-ui, sans-serif; touch-action: none;
     -webkit-user-select: none; user-select: none; color: var(--ink); }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
   #hud { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
     right: calc(68px + env(safe-area-inset-right, 0px)); display: flex;
@@ -478,7 +478,8 @@
     box-shadow: 0 3px 12px rgba(0, 0, 0, .16);
   }
   #credit {
-    font-size: 9.5px;
+    font-size: 10px;
+    line-height: 1.2;
     color: #c7d0d4;
     opacity: .72;
   }
@@ -549,6 +550,12 @@
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
+  /* Survival: keep the build button beside the pause button, clear of the
+     haul panel, the objective and the touch pad. */
+  body.survival-mode #build-btn {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+  }
   #save-shot-btn {
     background: linear-gradient(180deg, #ffd36e, #ffb13b);
     border-color: #ffe19a;
@@ -580,21 +587,22 @@
     }
     #hud-left { min-width: 112px; }
     #hud-right { min-width: 78px; }
-    #hud-veh { font-size: 11px; }
-    #hud-speed { font-size: 10.5px; }
+    #hud-veh { font-size: 12px; }
+    #hud-speed { font-size: 11.5px; }
     #hud-score { font-size: 22px; }
-    #hud-time { font-size: 10.5px; }
+    #hud-time { font-size: 11.5px; }
     #hud-combo { top: calc(116px + env(safe-area-inset-top, 0px)); font-size: 17px; }
-    #spot-hint { top: calc(116px + env(safe-area-inset-top, 0px)); font-size: 10.5px; max-width: 58vw; }
+    #spot-hint { top: calc(116px + env(safe-area-inset-top, 0px)); font-size: 11.5px; max-width: 58vw; }
     #photo-btn, #tod-btn, #build-btn { top: calc(70px + env(safe-area-inset-top, 0px)) !important; }
+    body.survival-mode #build-btn { top: calc(138px + env(safe-area-inset-top, 0px)) !important; right: calc(12px + env(safe-area-inset-right, 0px)) !important; }
     body:not(.survival-mode) #greet-btn { top: calc(164px + env(safe-area-inset-top, 0px)) !important; }
-    #hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 10.5px; }
-    #credit { font-size: 9px; }
+    #hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 11.5px; }
+    #credit { bottom: calc(2px + env(safe-area-inset-bottom, 0px)); font-size: 10px; }
     #pause-btn { width: 44px; height: 44px; border-radius: 22px; }
-    #pad { bottom: 10px; padding-left: calc(10px + env(safe-area-inset-left, 0px)); padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
+    #pad { bottom: 12px; padding-left: calc(10px + env(safe-area-inset-left, 0px)); padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
     .grp { gap: 6px; }
-    button.pad { width: 54px; height: 54px; border-radius: 27px; font-size: 11.5px; }
-    button.pad.big { width: 62px; height: 62px; border-radius: 31px; font-size: 12.5px; }
+    button.pad { width: 54px; height: 54px; border-radius: 27px; font-size: 12.5px; }
+    button.pad.big { width: 62px; height: 62px; border-radius: 31px; font-size: 13.5px; }
     .panel { padding: 16px 16px 15px; border-radius: 16px; }
     .panel::before { margin-bottom: 11px; }
     .panel h1 { font-size: 22px; }
@@ -602,12 +610,12 @@
     #title .panel h1 { font-size: 27px; }
     #title .panel h1::after { font-size: 8.5px; letter-spacing: .16em; }
     #title .panel > p:first-of-type { font-size: 12.5px; }
-    .panel p { font-size: 12.5px; }
-    .panel p.small { font-size: 11px; }
+    .panel p { font-size: 13px; }
+    .panel p.small { font-size: 12px; }
     .panel button { min-height: 44px; }
     .panel button.big { min-height: 50px; font-size: 16px; }
-    .panel .row button { height: 42px; min-height: 42px; font-size: 12px; }
-    #pause .panel .row button { font-size: 11.5px; }
+    .panel .row button { height: 44px; min-height: 44px; font-size: 12px; padding: 0 4px; }
+    #pause .panel .row button { font-size: 12px; }
     #credits .panel { padding: 16px; }
     #credits .panel ul { font-size: 11.5px; }
   }
@@ -615,7 +623,7 @@
   @media (max-width: 380px) {
     #hud-left { min-width: 104px; }
     #hud-right { min-width: 72px; }
-    #hud-veh { font-size: 10.5px; }
+    #hud-veh { font-size: 11.5px; }
     #hud-score { font-size: 20px; }
     button.pad { width: 50px; height: 50px; border-radius: 25px; }
     button.pad.big { width: 58px; height: 58px; border-radius: 29px; }
@@ -645,11 +653,11 @@
     }
     #pause .panel > p.small { display: none; }
     #pause .panel h1 { font-size: 20px; margin-bottom: 2px; }
-    #pause .panel h2 { margin: 6px 0 2px; font-size: 10px; }
+    #pause .panel h2 { margin: 6px 0 2px; font-size: 11px; }
     #pause .panel .row { margin-top: 4px; gap: 4px; }
-    #pause .panel .row button { height: 38px; min-height: 38px; font-size: 11px; }
-    #pause .panel > button:not(.big) { height: 40px; min-height: 40px; margin-top: 4px; }
-    #pause .panel button.big { height: 48px; min-height: 48px; }
+    #pause .panel .row button { height: 44px; min-height: 44px; font-size: 11.5px; padding: 0 1px; }
+    #pause .panel > button:not(.big) { height: 44px; min-height: 44px; margin-top: 4px; }
+    #pause .panel button.big { height: 50px; min-height: 50px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

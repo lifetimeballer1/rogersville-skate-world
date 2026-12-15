@@ -69,7 +69,7 @@ const CSS = `
   background: #f0b56a; box-shadow: 0 0 8px currentColor;
 }
 #rsw-survival-hud .sh-haul {
-  position: absolute; right: calc(12px + env(safe-area-inset-right, 0px));
+  position: absolute; right: calc(64px + env(safe-area-inset-right, 0px));
   top: calc(10px + env(safe-area-inset-top, 0px));
   display: grid; grid-template-columns: repeat(3, minmax(38px, auto));
   gap: 5px 10px; padding: 8px 11px;
@@ -159,19 +159,30 @@ const CSS = `
 }
 @media (max-width: 520px) {
   #rsw-survival-hud .sh-clock { padding: 7px 10px 8px; min-width: 92px; }
+  #rsw-survival-hud .sh-day { font-size: 12px; }
   #rsw-survival-hud .sh-time { font-size: 26px; }
+  #rsw-survival-hud .sh-phase { font-size: 12px; }
   #rsw-survival-hud .sh-haul { grid-template-columns: repeat(3, minmax(30px, auto)); gap: 4px 7px; padding: 7px 8px; }
   #rsw-survival-hud .sh-item { min-width: 27px; }
-  #rsw-survival-hud .sh-v { font-size: 14px; }
-  #rsw-survival-hud .sh-objective { top: calc(92px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 11.5px; }
-  #rsw-survival-hud .sh-needs { width: 172px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); padding: 8px 9px 9px; }
-  #rsw-survival-hud .sh-need { grid-template-columns: 42px 1fr 24px; gap: 5px; }
-  #rsw-survival-hud .sh-prompt { bottom: calc(218px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+  #rsw-survival-hud .sh-k { font-size: 10px; letter-spacing: .08em; }
+  #rsw-survival-hud .sh-v { font-size: 15px; }
+  #rsw-survival-hud .sh-objective { top: calc(100px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 12.5px; }
+  #rsw-survival-hud .sh-needs { width: 190px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); padding: 8px 9px 9px; }
+  #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 26px; gap: 6px; font-size: 11px; }
+  #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
+  #rsw-survival-hud .sh-nv { font-size: 11px; }
+  #rsw-survival-hud .sh-prompt { bottom: calc(218px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; }
   #rsw-survival-hud .sh-intro-title { font-size: 19px; }
 }
 @media (max-height: 520px) {
   /* Landscape phones: move the prompt clear of the pad and keep the toast
      below the top row so it cannot cover the objective or the prompt. */
+  #rsw-survival-hud .sh-day, #rsw-survival-hud .sh-phase { font-size: 12px; }
+  #rsw-survival-hud .sh-k { font-size: 10px; letter-spacing: .08em; }
+  #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 26px; font-size: 11px; }
+  #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
+  #rsw-survival-hud .sh-nv { font-size: 11px; }
+  #rsw-survival-hud .sh-objective { top: calc(104px + env(safe-area-inset-top, 0px)); font-size: 13px; }
   #rsw-survival-hud .sh-prompt { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   #rsw-survival-hud .sh-toast { top: 40%; }
   /* The intro card is modal for a few seconds; do not let the prompt or toast
