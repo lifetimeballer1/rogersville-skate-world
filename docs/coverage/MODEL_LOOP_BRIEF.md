@@ -756,8 +756,15 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Tris: est ~524/tree (9 cones x 52 + 2 trunk cones x 28) vs 248 before,
     under the ~800 cap — MEASURED readout queued (prove script prints
     loop-triangles per template).
-  - QUEUED heavy steps (boss serialization): (1) blender prove_pine.py
-    after renders (qa949 + roadside cams vs pine_before_qa949.png; roadside
-    before via patch-save/checkout dance — <=3 rounds total, 1 used);
-    (2) tris/bounds readout from that run; (3) pytest 52.
-  - Validate so far: py_compile OK (light check only this round).
+  - RESULT (boss heavy slot, single prove run): measured tris 524/tree
+    both templates (was 248, slice-19 measurement; cap ~800 met), dims
+    z=4.07 m preserved (cypress 2.37x2.35, pine_2 2.88x2.82). After renders
+    temp/opencode/pine_after_{qa949,roadside}.png vs pine_before_qa949.png
+    (qa_rebuild4 downtown_949 cam): continuous tapered two-tone tiered
+    cones, no trunk gaps/disc read; roadside close-up shows smooth whorl
+    bands. Before-roadside pair skipped (single-run budget; qa949 pair is
+    the discriminating same-camera evidence).
+  - Counts: unchanged by construction — template names/seeds/heights same,
+    placements scale from fixed base dims, dark_cypress/pine_2 swaps by
+    name untouched; no placement code edited.
+  - Validate: py_compile OK; pytest 52 passed.
