@@ -209,11 +209,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 let groundHeight = () => 0;
 let drapeOrigin = null;
 // The DEM sampler once town.json loads, and the baked Blender-terrain grid
-// (web/ground.bin, tools/bake_blender_ground.py): the grid carries the graded
-// road heights, so groundHeight prefers it and falls back to the DEM outside
-// the grid or on sentinel cells.
+// (web/ground.bin, tools/bake_blender_ground.py). Once the Blender map is in,
+// the painted road and the wheels/loot all use the terrain mesh itself (the
+// exact triangle surface the shader paints), with the grid/DEM only as fallback.
 let demHeight = () => 0;
 let groundGrid = null; // {minx, miny, step, cols, rows, data: Int16Array}
+let terrainHeightSampler = null; // exact triangle sampler of the visible terrain mesh
 
 function sampleGroundGrid(x, y) {
   if (!groundGrid) return NaN;
@@ -229,6 +230,18 @@ function sampleGroundGrid(x, y) {
   if (v00 === -32768 || v10 === -32768 || v01 === -32768 || v11 === -32768) return NaN;
   return ((v00 * (1 - tx) + v10 * tx) * (1 - ty)
         + (v01 * (1 - tx) + v11 * tx) * ty) / 100;
+}
+
+// One height authority for the whole game: the visible terrain mesh when it is
+// loaded, then the baked grid, then the DEM. Wheels, loot and painted roads all
+// call this, so there is no second road height.
+function worldGroundHeight(x, y) {
+  if (terrainHeightSampler) {
+    const z = terrainHeightSampler.sample(x, y);
+    if (Number.isFinite(z)) return z;
+  }
+  const gz = sampleGroundGrid(x, y);
+  return Number.isFinite(gz) ? gz : demHeight(x, y);
 }
 
 function sampleElevation(grid, x, y) {
@@ -2993,6 +3006,70 @@ function loadBlenderMap() {
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
+    // Road painting: remove the separate raised road/bridge ribbons from the
+    // Blender map, paint the same roads onto the terrain material, and switch
+    // ground height to the visible terrain mesh (one surface for everything).
+    try {
+      map.updateMatrixWorld(true);
+      const terrainMeshes = [];
+      map.traverse(o => {
+        if (!o.isMesh || !o.geometry) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        if (mats.some(m => m && /^Mat_Terrain/.test(m.name || ''))) terrainMeshes.push(o);
+      });
+      let strippedMeshes = 0, strippedTriangles = 0;
+      const parser = gltf.parser;
+      const assoc = parser && parser.associations;
+      const nodesJson = parser && parser.json && parser.json.nodes;
+      if (assoc && nodesJson) {
+        const roadNodes = [];
+        map.traverse(o => {
+          const a = assoc.get(o);
+          if (!a || a.nodes === undefined) return;
+          const nd = nodesJson[a.nodes];
+          const nm = nd && nd.name;
+          if (!nm) return;
+          if (/^(Roads_Tier1_Core|Roads_Tier2_Batch_\d+|Bridges_Network)_t\d\d$/.test(nm)
+            || /Roads_Details(?:_t\d\d)?$/.test(nm)
+            || /Roads_TurnArrowHead$/.test(nm)) roadNodes.push(o);
+        });
+        for (const o of roadNodes) {
+          if (o.visible === false) continue;
+          let tris = 0;
+          o.traverse(c => {
+            if (!c.isMesh || !c.geometry) return;
+            const n = c.geometry.index ? c.geometry.index.count : (c.geometry.attributes.position ? c.geometry.attributes.position.count : 0);
+            tris += n / 3;
+          });
+          o.visible = false;
+          strippedMeshes++;
+          strippedTriangles += tris;
+        }
+      }
+      let sampler = null;
+      try { sampler = createTerrainSurfaceSampler(terrainMeshes); } catch (err) {
+        modelPack.warn('road-paint', 'terrain height sampler: ' + String((err && err.message) || err));
+      }
+      if (sampler) {
+        terrainHeightSampler = sampler;
+        groundHeight = worldGroundHeight;
+        window.__rsw.terrainHeight = sampler;
+        try { player.z = groundHeight(player.x, player.y); } catch (e) { /* early */ }
+        try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
+        catch (e) { /* loot refresh is best-effort */ }
+      }
+      if (!roadPaintNetwork) roadPaintNetwork = buildRoadPaintNetwork();
+      const hooked = applyRoadPaintToTerrain(terrainMeshes, roadPaintNetwork);
+      window.__rsw.roadPaint = {
+        strippedMeshes, strippedTriangles: Math.round(strippedTriangles),
+        terrainMeshes: terrainMeshes.length, materialHooks: hooked,
+        segments: roadPaintNetwork ? roadPaintNetwork.segCount : 0,
+        maxSegmentsPerCell: roadPaintNetwork ? roadPaintNetwork.maxCount : 0,
+        terrainSampler: sampler ? { triangles: sampler.triangles, cells: sampler.cells, buildMs: sampler.buildMs } : null,
+      };
+    } catch (err) {
+      modelPack.warn('road-paint', String((err && err.message) || err));
+    }
     // Building swap pass: cut or hide old building geometry before the
     // instancing pass so removed pieces are not re-instanced.
     try {
@@ -3430,6 +3507,364 @@ function roadWidth(road) {
   const name = (road.name || '').toLowerCase();
   if (isUS72(name)) return 17;
   return ROAD_W[road.highway] || 6;
+}
+
+// ---------------------------------------------------------- painted roads ---
+// Roads are painted ON the terrain mesh by its material shader. No ribbon
+// geometry sits above the ground: the terrain triangle surface is the road,
+// the wheels, the player and the loot (one height sampler: the mesh itself).
+let roadPaintSpecs = [];
+let roadPaintNetwork = null;
+let roadPaintSource = null;
+
+// Exact triangle sampler for the visible Blender terrain tiles. Positions stay
+// in their existing typed arrays; a 96 m bucket grid narrows each query to the
+// few triangles that can contain the point.
+function createTerrainSurfaceSampler(meshes) {
+  const CELL = 96;
+  const started = performance.now();
+  const entries = [];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const mesh of meshes) {
+    const geo = mesh && mesh.geometry;
+    const pos = geo && geo.attributes && geo.attributes.position;
+    if (!pos || !pos.array) continue;
+    const arr = pos.array;
+    const stride = pos.itemSize || 3;
+    const index = geo.index;
+    const idx = index ? index.array : null;
+    const triCount = index ? (index.count / 3) | 0 : (pos.count / 3) | 0;
+    const m = mesh.matrixWorld ? mesh.matrixWorld.elements : null;
+    const identity = !m || (Math.abs(m[0] - 1) < 1e-6 && Math.abs(m[5] - 1) < 1e-6
+      && Math.abs(m[10] - 1) < 1e-6 && Math.abs(m[12]) < 1e-6 && Math.abs(m[13]) < 1e-6
+      && Math.abs(m[14]) < 1e-6 && Math.abs(m[1]) < 1e-6 && Math.abs(m[2]) < 1e-6
+      && Math.abs(m[4]) < 1e-6 && Math.abs(m[6]) < 1e-6 && Math.abs(m[8]) < 1e-6
+      && Math.abs(m[9]) < 1e-6);
+    entries.push({ arr, stride, idx, triCount, m: identity ? null : m });
+    for (let i = 0; i < pos.count; i++) {
+      const o = i * stride;
+      let x, y, h;
+      if (identity) {
+        x = arr[o]; h = arr[o + 1]; y = -arr[o + 2];
+      } else {
+        const a = arr[o], b = arr[o + 1], c = arr[o + 2];
+        x = m[0] * a + m[4] * b + m[8] * c + m[12];
+        h = m[1] * a + m[5] * b + m[9] * c + m[13];
+        y = -(m[2] * a + m[6] * b + m[10] * c + m[14]);
+      }
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  if (!entries.length) return null;
+  const cols = Math.max(1, Math.ceil((maxX - minX) / CELL) + 1);
+  const rows = Math.max(1, Math.ceil((maxY - minY) / CELL) + 1);
+  const buckets = new Array(cols * rows);
+  let nTris = 0;
+  for (let mi = 0; mi < entries.length; mi++) {
+    const e = entries[mi];
+    const arr = e.arr, stride = e.stride, idx = e.idx, m = e.m, triCount = e.triCount;
+    for (let t = 0; t < triCount; t++) {
+      const ia = idx ? idx[t * 3] : t * 3;
+      const ib = idx ? idx[t * 3 + 1] : t * 3 + 1;
+      const ic = idx ? idx[t * 3 + 2] : t * 3 + 2;
+      let ax, ay, bx, by, cx, cy;
+      if (!m) {
+        let o = ia * stride; ax = arr[o]; ay = -arr[o + 2];
+        o = ib * stride; bx = arr[o]; by = -arr[o + 2];
+        o = ic * stride; cx = arr[o]; cy = -arr[o + 2];
+      } else {
+        let o = ia * stride; ax = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; ay = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+        o = ib * stride; bx = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; by = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+        o = ic * stride; cx = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; cy = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+      }
+      if (ax !== ax || bx !== bx || cx !== cx || ay !== ay || by !== by || cy !== cy) continue;
+      const x0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - minX) / CELL));
+      const x1 = Math.min(cols - 1, Math.floor((Math.max(ax, bx, cx) - minX) / CELL));
+      const y0 = Math.max(0, Math.floor((Math.min(ay, by, cy) - minY) / CELL));
+      const y1 = Math.min(rows - 1, Math.floor((Math.max(ay, by, cy) - minY) / CELL));
+      if (x0 > x1 || y0 > y1) continue;
+      const packed = mi * 1048576 + t;
+      for (let gy = y0; gy <= y1; gy++) {
+        let k = gy * cols + x0;
+        for (let gx = x0; gx <= x1; gx++, k++) {
+          const b = buckets[k];
+          if (b) b.push(packed); else buckets[k] = [packed];
+        }
+      }
+    }
+    nTris += triCount;
+  }
+
+  function sample(x, y) {
+    if (!(x >= minX && x <= maxX && y >= minY && y <= maxY)) return NaN;
+    const gx = Math.floor((x - minX) / CELL), gy = Math.floor((y - minY) / CELL);
+    if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) return NaN;
+    const list = buckets[gy * cols + gx];
+    if (!list) return NaN;
+    let best = NaN;
+    for (let k = 0; k < list.length; k++) {
+      const packed = list[k];
+      const mi = Math.floor(packed / 1048576);
+      const tri = packed - mi * 1048576;
+      const e = entries[mi];
+      const arr = e.arr, stride = e.stride, idx = e.idx, m = e.m;
+      const ia = idx ? idx[tri * 3] : tri * 3;
+      const ib = idx ? idx[tri * 3 + 1] : tri * 3 + 1;
+      const ic = idx ? idx[tri * 3 + 2] : tri * 3 + 2;
+      let ax, ay, ah, bx, by, bh, cx, cy, ch;
+      if (!m) {
+        let o = ia * stride; ax = arr[o]; ah = arr[o + 1]; ay = -arr[o + 2];
+        o = ib * stride; bx = arr[o]; bh = arr[o + 1]; by = -arr[o + 2];
+        o = ic * stride; cx = arr[o]; ch = arr[o + 1]; cy = -arr[o + 2];
+      } else {
+        let o = ia * stride; ax = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; ah = m[1] * arr[o] + m[5] * arr[o + 1] + m[9] * arr[o + 2] + m[13]; ay = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+        o = ib * stride; bx = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; bh = m[1] * arr[o] + m[5] * arr[o + 1] + m[9] * arr[o + 2] + m[13]; by = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+        o = ic * stride; cx = m[0] * arr[o] + m[4] * arr[o + 1] + m[8] * arr[o + 2] + m[12]; ch = m[1] * arr[o] + m[5] * arr[o + 1] + m[9] * arr[o + 2] + m[13]; cy = -(m[2] * arr[o] + m[6] * arr[o + 1] + m[10] * arr[o + 2] + m[14]);
+      }
+      const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      if (Math.abs(den) < 1e-12) continue;
+      const w0 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den;
+      if (w0 < -1e-5 || w0 > 1 + 1e-5) continue;
+      const w1 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den;
+      if (w1 < -1e-5 || w1 > 1 + 1e-5) continue;
+      const w2 = 1 - w0 - w1;
+      if (w2 < -1e-5 || w2 > 1 + 1e-5) continue;
+      const h = w0 * ah + w1 * bh + w2 * ch;
+      if (!(h <= best)) best = h;
+    }
+    return best;
+  }
+  return { sample, minX, maxX, minY, maxY, cell: CELL, triangles: nTris, cells: buckets.length,
+    buildMs: Math.round(performance.now() - started) };
+}
+
+// Pack the road network into three small float textures: cell start/count,
+// a flat segment-index list, and two texels per segment. The terrain shader
+// reads only the cell for its pixel, so grass pixels pay one lookup and no
+// loop; road pixels test only the handful of centreline segments nearby.
+function buildRoadPaintNetwork() {
+  const CELL = 16;
+  const X0 = -712, Y0 = -3512, X1 = 6100, Y1 = 4500;
+  const cols = Math.ceil((X1 - X0) / CELL), rows = Math.ceil((Y1 - Y0) / CELL);
+  const segs = [];
+  for (let ri = 0; ri < roadPaintSpecs.length; ri++) {
+    const spec = roadPaintSpecs[ri];
+    if (!spec || !spec.pts || spec.pts.length < 2) continue;
+    const code = ri * 8 + (spec.sidewalk ? 4 : 0) + spec.style;
+    const shoulderW = Number.isFinite(spec.shoulderWidth) ? spec.shoulderWidth : 0.55;
+    let s0 = 0;
+    for (let i = 0; i < spec.pts.length - 1; i++) {
+      const a = spec.pts[i], b = spec.pts[i + 1];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 0.05) continue;
+      if (!(Math.max(a[0], b[0]) < X0 - 12 || Math.min(a[0], b[0]) > X1 + 12
+        || Math.max(a[1], b[1]) < Y0 - 12 || Math.min(a[1], b[1]) > Y1 + 12)) {
+        segs.push(a[0], a[1], b[0], b[1], spec.width * 0.5, s0, code, shoulderW);
+      }
+      s0 += len;
+    }
+  }
+  const segCount = (segs.length / 8) | 0;
+  const buckets = new Map();
+  for (let si = 0; si < segCount; si++) {
+    const o = si * 8;
+    const ax = segs[o], ay = segs[o + 1], bx = segs[o + 2], by = segs[o + 3];
+    const hw = segs[o + 4], code = segs[o + 6] | 0, shoulderW = segs[o + 7];
+    const sidewalk = (code & 4) !== 0;
+    const pad = hw + (sidewalk ? 1.5 : shoulderW) + 0.8;
+    const c0 = Math.max(0, Math.floor((Math.min(ax, bx) - pad - X0) / CELL));
+    const c1 = Math.min(cols - 1, Math.floor((Math.max(ax, bx) + pad - X0) / CELL));
+    const r0 = Math.max(0, Math.floor((Math.min(ay, by) - pad - Y0) / CELL));
+    const r1 = Math.min(rows - 1, Math.floor((Math.max(ay, by) + pad - Y0) / CELL));
+    for (let cy = r0; cy <= r1; cy++) {
+      for (let cx = c0; cx <= c1; cx++) {
+        const k = cy * cols + cx;
+        let arr = buckets.get(k);
+        if (!arr) { arr = []; buckets.set(k, arr); }
+        arr.push(si);
+      }
+    }
+  }
+  const cellData = new Float32Array(cols * rows * 4);
+  const listArr = [];
+  let maxCount = 0;
+  for (const [k, arr] of buckets) {
+    cellData[k * 4] = listArr.length;
+    cellData[k * 4 + 1] = arr.length;
+    for (const si of arr) listArr.push(si);
+    if (arr.length > maxCount) maxCount = arr.length;
+  }
+  const TW = 1024;
+  const listRows = Math.max(1, Math.ceil(listArr.length / TW));
+  const listData = new Float32Array(TW * listRows * 4);
+  for (let i = 0; i < listArr.length; i++) listData[i * 4] = listArr[i];
+  const dataRows = Math.max(1, Math.ceil((segCount * 2) / TW));
+  const data = new Float32Array(TW * dataRows * 4);
+  for (let si = 0; si < segCount; si++) {
+    const o = si * 8, d = si * 8;
+    data[d] = segs[o]; data[d + 1] = segs[o + 1]; data[d + 2] = segs[o + 2]; data[d + 3] = segs[o + 3];
+    data[d + 4] = segs[o + 4]; data[d + 5] = segs[o + 5]; data[d + 6] = segs[o + 6]; data[d + 7] = segs[o + 7];
+  }
+  function makeTex(dataArr, w, h) {
+    const tex = new THREE.DataTexture(dataArr, w, h, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  return {
+    grid: new THREE.Vector4(X0, Y0, CELL, cols), rows, cols, segCount, maxCount,
+    listLen: listArr.length,
+    cellTex: makeTex(cellData, cols, rows),
+    listTex: makeTex(listData, TW, listRows),
+    dataTex: makeTex(data, TW, dataRows),
+  };
+}
+
+function applyRoadPaintToTerrain(terrainMeshes, net) {
+  if (!net || !terrainMeshes || !terrainMeshes.length) return 0;
+  const mats = new Set();
+  for (const mesh of terrainMeshes) {
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of list) if (mat && mat.isMeshStandardMaterial) mats.add(mat);
+  }
+  const maxSeg = Math.max(1, net.maxCount | 0);
+  const roadGlsl = `
+uniform vec4 uRoadGrid;
+uniform sampler2D uRoadCellTex;
+uniform sampler2D uRoadListTex;
+uniform sampler2D uRoadDataTex;
+uniform vec3 uRoadAsphalt;
+uniform vec3 uRoadAsphaltWide;
+uniform vec3 uRoadYellow;
+uniform vec3 uRoadWhite;
+uniform vec3 uRoadShoulder;
+uniform vec3 uRoadSidewalk;
+float rswRoadMask;
+
+void rswPaintRoad(inout vec3 col) {
+  rswRoadMask = 0.0;
+  vec2 p = vRoadMapPos;
+  // Edge width from the screen-space footprint, sampled once in uniform flow
+  // (fwidth inside a per-pixel-size loop is undefined on mobile GPUs).
+  float aa = clamp(length(fwidth(p)) * 0.75, 0.03, 0.4);
+  vec2 gp = (p - uRoadGrid.xy) / uRoadGrid.z;
+  ivec2 cell = ivec2(floor(gp));
+  ivec2 cs = textureSize(uRoadCellTex, 0);
+  if (cell.x < 0 || cell.y < 0 || cell.x >= cs.x || cell.y >= cs.y) return;
+  vec2 info = texelFetch(uRoadCellTex, cell, 0).rg;
+  int start = int(info.x + 0.5);
+  int count = int(info.y + 0.5);
+  if (count <= 0) return;
+  float asphalt = 0.0, shoulder = 0.0, sidewalk = 0.0;
+  float bestNorm = 1e9, bestW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
+  float coverId = -1.0, otherCover = 0.0;
+  for (int k = 0; k < ${maxSeg}; k++) {
+    if (k >= count) break;
+    int li = start + k;
+    int seg = int(texelFetch(uRoadListTex, ivec2(li & 1023, li >> 10), 0).r + 0.5);
+    int t0 = seg * 2;
+    vec4 d0 = texelFetch(uRoadDataTex, ivec2(t0 & 1023, t0 >> 10), 0);
+    int t1 = t0 + 1;
+    vec4 d1 = texelFetch(uRoadDataTex, ivec2(t1 & 1023, t1 >> 10), 0);
+    vec2 a = d0.xy;
+    vec2 ab = d0.zw - a;
+    float len2 = max(dot(ab, ab), 1e-6);
+    float t = clamp(dot(p - a, ab) / len2, 0.0, 1.0);
+    float dist = length(p - (a + ab * t));
+    float hw = d1.x;
+    float aMask = 1.0 - smoothstep(hw - aa * 0.5, hw + aa * 0.5, dist);
+    asphalt = max(asphalt, aMask);
+    float code = d1.z;
+    float sw = mod(floor(code / 4.0), 2.0);
+    float shoulderW = d1.w > 0.01 ? d1.w : 0.55;
+    float outer = hw + (sw > 0.5 ? 1.5 : shoulderW);
+    float band = 1.0 - smoothstep(outer - aa * 0.5, outer + aa * 0.5, dist);
+    if (sw > 0.5) sidewalk = max(sidewalk, band);
+    else shoulder = max(shoulder, band);
+    if (dist < hw + 0.05) {
+      float rid = floor(code / 8.0);
+      if (coverId < -0.5) coverId = rid;
+      else if (abs(rid - coverId) > 0.5) otherCover = 1.0;
+    }
+    float norm = dist / max(hw, 0.1);
+    if (norm < bestNorm) {
+      bestNorm = norm; bestW = hw; bestDist = dist;
+      bestS = d1.y + t * sqrt(len2); bestCode = code; bestShoulder = shoulderW;
+    }
+  }
+  vec3 base = col;
+  vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, clamp((bestW - 3.0) / 5.5, 0.0, 1.0));
+  vec3 shoulderCol = mix(uRoadShoulder, uRoadSidewalk, step(0.9, bestShoulder));
+  base = mix(base, shoulderCol, shoulder);
+  base = mix(base, uRoadSidewalk, sidewalk);
+  base = mix(base, asphaltCol, asphalt);
+  float white = 0.0, yellow = 0.0;
+  if (bestNorm < 1.5 && otherCover < 0.5) {
+    float style = mod(bestCode, 4.0);
+    if (bestW >= 7.9) {
+      float inset = min(0.5, max(0.18, bestW * 0.12));
+      float edgeDist = abs(bestDist - (bestW - inset));
+      float lw = 0.075;
+      white = (1.0 - smoothstep(lw - aa * 0.5, lw + aa * 0.5, edgeDist)) * asphalt;
+    }
+    if (style > 1.5) {
+      float yd = abs(bestDist - 0.18);
+      float lw = 0.06;
+      yellow = (1.0 - smoothstep(lw - aa * 0.5, lw + aa * 0.5, yd)) * asphalt;
+    } else if (style > 0.5) {
+      float dash = step(mod(bestS, 7.5), 3.2);
+      float lw = 0.085;
+      yellow = (1.0 - smoothstep(lw - aa * 0.5, lw + aa * 0.5, bestDist)) * dash * asphalt;
+    }
+  }
+  base = mix(base, uRoadWhite, white);
+  base = mix(base, uRoadYellow, yellow);
+  col = base;
+  rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
+}
+`;
+  const colors = {
+    uRoadAsphalt: new THREE.Color(MAT.asphalt),
+    uRoadAsphaltWide: new THREE.Color(MAT.asphaltWide),
+    uRoadYellow: new THREE.Color(MAT.dash),
+    uRoadWhite: new THREE.Color('#ddd8c8'),
+    uRoadShoulder: new THREE.Color('#8e8875'),
+    uRoadSidewalk: new THREE.Color(MAT.sidewalk),
+  };
+  let hooked = 0;
+  for (const mat of mats) {
+    if (mat.userData && mat.userData.rswRoadPaint) continue;
+    mat.userData = mat.userData || {};
+    mat.userData.rswRoadPaint = true;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uRoadGrid = { value: net.grid };
+      shader.uniforms.uRoadCellTex = { value: net.cellTex };
+      shader.uniforms.uRoadListTex = { value: net.listTex };
+      shader.uniforms.uRoadDataTex = { value: net.dataTex };
+      for (const [k, v] of Object.entries(colors)) shader.uniforms[k] = { value: v };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vRoadMapPos;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec4 rswWp = modelMatrix * vec4(transformed, 1.0);
+          vRoadMapPos = vec2(rswWp.x, -rswWp.z);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec2 vRoadMapPos;\n${roadGlsl}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol; }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.82, rswRoadMask);`);
+    };
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v1';
+    mat.needsUpdate = true;
+    hooked++;
+  }
+  return hooked;
 }
 
 // Gameplay extras mesh (skate ledges + grind rails), built by buildTown().
@@ -4050,7 +4485,8 @@ function buildWorld(data, rects) {
   grass.repeat.set(w / 9, d / 9);
   if (data.elevation) {
     const grid = data.elevation;
-    demHeight = groundHeight = (x, y) => sampleElevation(grid, x, y);
+    demHeight = (x, y) => sampleElevation(grid, x, y);
+    if (!terrainHeightSampler && !groundGrid) groundHeight = demHeight;
   }
   // The terrain mesh: the DEM sampled across the same extent the world grades, about
   // a 24 m grid, so the hills, creek valleys and lake beds are the real ones.
@@ -4129,6 +4565,24 @@ function buildWorld(data, rects) {
   const dc = anchor || { x: 0, y: 0 };
   const DOWNTOWN_R = 420;
   const downtownAt = (x, y) => Math.hypot(x - dc.x, y - dc.y) < DOWNTOWN_R;
+  if (roadPaintSource && Array.isArray(roadPaintSource.roads)) {
+    roadPaintSpecs = roadPaintSource.roads.map(r => ({
+      pts: r[4], width: r[0], style: r[1],
+      sidewalk: r[2] > 0, shoulderWidth: r[3],
+    }));
+  } else {
+    roadPaintSpecs = data.roads.map(r => {
+      const width = roadWidth(r);
+      const mid = r.pts[(r.pts.length / 2) | 0];
+      return {
+        pts: r.pts, width,
+        style: width >= 11 ? 2 : (width >= 8.5 ? 1 : 0),
+        sidewalk: !!(width >= 9 && mid && downtownAt(mid[0], mid[1])),
+        shoulderWidth: width >= 9 ? 0.8 : 0.55,
+      };
+    });
+  }
+  roadPaintNetwork = null;
 
   // Water first, just under the road surface so a causeway still reads as a road.
   const water = new Paint();
@@ -8665,7 +9119,7 @@ function initSurvival() {
     modelSources['entrance.' + slot] = tpl ? 'new:' + id : 'old';
     if (tpl) entranceModels[id] = tpl;
   }
-  const entrance = createEntrance({ scene, groundHeight, models: entranceModels });
+  const entrance = createEntrance({ scene, groundHeight: (x, y) => groundHeight(x, y), models: entranceModels });
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
   // Loot nodes: on the road shoulder along US-72, 2 m from the centreline
   // (within 2 m of the road, never under it), each with an amber beacon.
@@ -8684,9 +9138,9 @@ function initSurvival() {
     if (tpl) lootModels[kind] = tpl;
   }
   const loot = createScavenge({
-    scene, groundHeight, nodes,
+    scene, groundHeight: (x, y) => groundHeight(x, y), nodes,
     models: lootModels,
-    // Sit above both the ground mesh and the road ribbon (+0.02); quick tap.
+    // Sit just above the one terrain surface the painted road uses; quick tap.
     surfaceLift: 0.06,
     searchSeconds: 0.4,
     onPrompt: text => hud.prompt(text ? 'TAP USE · ' + text : null),
@@ -8863,15 +9317,16 @@ fetch('web/ground.json')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
     .then(buf => {
       groundGrid = { ...params, data: new Int16Array(buf) };
-      groundHeight = (x, y) => {
-        const z = sampleGroundGrid(x, y);
-        return Number.isFinite(z) ? z : demHeight(x, y);
-      };
+      groundHeight = worldGroundHeight;
       // Loot placed before the grid arrived may still hold old DEM heights.
       try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
       catch (e) { /* loot placement refresh is best-effort */ }
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
+
+const roadPaintReady = fetch('data/game/road_paint.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -8880,9 +9335,10 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady]))
-  .then(([data, rectsData]) => {
+    itemModelsReady, buildingOverridesReady, roadPaintReady]))
+  .then(([data, rectsData, , , paintData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
+    if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
     // Capture town meshes BEFORE survival/base init (bug-sweep F1): their
