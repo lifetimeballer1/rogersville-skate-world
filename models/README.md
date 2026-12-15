@@ -56,7 +56,7 @@ updated by hand.
 | Rider C — Hoodie | `rider-c-hoodie` | ~1.72 m tall | Player + pedestrian |
 | Rider D — Workwear | `rider-d-workwear` | ~1.78 m tall | Player + pedestrian |
 | Rider E — Summer | `rider-e-summer` | ~1.70 m tall | Player + pedestrian |
-| Hollow | `hollow-swarm` | ~1.95 m tall | Night swarm enemy; static mesh is fine |
+| Hollow | `hollow-swarm` | ~1.95 m tall | Night swarm enemy; rigged with the same 19 bones and 17 clips |
 
 Riders must be skinned and must carry these animation clips, with the same
 names and timing as the old rider GLBs:
@@ -67,6 +67,12 @@ names and timing as the old rider GLBs:
 A new rider is still used when clips are missing, but it holds its rest pose
 and the status report adds a warning. New riders keep their own materials; the
 old face/cloth add-ons in `web/player_look.js` are not applied to them.
+
+All seven character ids are rigged with 19 bones and these 17 clips:
+`rider-a-slate`, `rider-b-flannel`, `rider-c-hoodie`, `rider-d-workwear`,
+`rider-e-summer`, `hollow-swarm` and `raider-night` (1.85 m, reserved for the
+night raiders; not used by the current game yet). Each has its own fitted bone
+heights and weights; the `Fall` and `Bail` clips end face-down on the ground.
 
 ## Vehicles
 
