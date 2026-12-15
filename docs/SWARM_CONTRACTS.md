@@ -1,6 +1,6 @@
 # Swarm contracts — Survival base and loot loop
 
-Status: **Phase 2 contract, workers not spawned.**
+Status: **Phase 3 live fan-out.** Workers build in their own worktrees. The Lead merges one at a time and pushes after each green check.
 Date: 2026-12-15. Owner: Lead chat (`feat/rogersville-skate-world`).
 Source plan: owner's master plan summary (`rogersville-master-prompt-plan.md`, jesce 15:42).
 Rules followed: `AGENTS.md` and the `pstack-agent-direction` skill (goal first, data shape before code, one owner per file, proof by running, short reports with PASS / ISSUES / BLOCKED).
@@ -637,3 +637,31 @@ These are contradictions found against the live code above. `docs/coverage/*` fi
 - `web/game.js` raid comments still describe the old night-4 cadence/abstract resolver; Lead updates them when wiring SIEGE.
 - `web/base_build.js` header still says "Slice 2"; Lead/BUILD-FEEL updates after pre-split.
 - `web/game.js` `createSwarm` and `web/scavenge.js` `complete` use `Math.random()` (fence violation for new work); Lead/LOOT-DIRECTOR replace them with seeded PRNG paths.
+
+---
+
+## 9. Owner green-light addendum (2026-12-15, live fan-out)
+
+These rules are active for every worker in this fan-out. If they conflict with earlier text, this section wins.
+
+### 9.1 Live repo jobs to avoid
+
+Another chat is repainting roads onto the terrain. Another chat is building the guided first ten minutes with objectives and HUD goals.
+
+1. **Road, terrain and world-surface freeze.** Do not edit anything under `web/` that draws or measures the road or ground, or any world/terrain data. This includes `web/game.js` (already Lead-only), `web/ground.bin`, `web/ground.json`, `web/building_overrides.js`, `data/game/building_overrides.json`, `data/game/world/**`, `data/world/**`, and any new `web/road*.js`, `web/terrain*.js`, `web/ground*.js`, `web/world*.js`, `data/game/road*.json` or `data/game/terrain*.json`. If you need the road or ground height, call the existing `groundHeight(x, y)` or the injected `sampleGround` callback. Do not copy, re-measure or reimplement ground/road height.
+2. **Objectives and onboarding freeze.** Do not edit `web/objectives.js` or rewrite the objective chain or the guided first-ten-minutes flow. BUILD-FEEL may add its own HUD elements (goal strip, cue text) and must keep the objective strip working and visible. New hints must not block, replace or reorder the guided objectives.
+3. **Rebase before integration.** Other chats may push while workers run. Workers stay on their own worktree branch tip; the Lead fetches and rebases before merging one worker at a time.
+
+### 9.2 Owner knobs
+
+- **COMMIT_POLICY:** workers do not run git. The Lead merges each worker slice, runs checks, pushes to `feat/rogersville-skate-world` and lets Pages deploy. Keep Pages green after every merge; never leave the branch broken.
+- **COMBAT_SCOPE:** traps, barricades, board-swing melee, evade, shove. No guns. Do not add gun items, recipes, POIs or UI.
+- **BASE_FREEDOM:** the 8 existing sites, multi-site switching and archives, plus wild claim behind `?wild=1` (STRUCTURE API; Lead wires the URL flag).
+- **Lead extra fix:** `base-garden-plot` is scaled in `web/game.js` to its 2 x 2 m footprint and gets real footprint collision. This is Lead-owned; workers do not edit `models/` or `web/game.js`.
+
+### 9.3 Gate order
+
+1. Workers build against this contract in own worktrees and report PASS / ISSUES / BLOCKED.
+2. Lead integrates one worker at a time: rebase, merge, run `python3 -m pytest -q` and `node --check` on touched JS, push, confirm Pages is green.
+3. Run `node tools/economy_sim.mjs --days 30 --json` and record numbers.
+4. Run the real phone playtest at 390x844 on the live link, then two fresh read-only critics.

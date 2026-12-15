@@ -26,7 +26,8 @@ import { createObjectives } from './objectives.js';
 import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
-import { createHouseKit, createBaseBuildController } from './base_build.js';
+import { createHouseKit } from './base_house.js';
+import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
@@ -5413,7 +5414,7 @@ function stealFromBaseStash() {
 // when the layout or a gate changes, stripped by array identity first so a
 // wholesale town.buildings replacement (mergeBlenderCollision :2179) can
 // never duplicate or strand them. Built-in entries are never mutated.
-const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'garden_plot', 'floor', 'roof']); // D3 + house floors/roofs
+const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'floor', 'roof']); // D3 + house floors/roofs; garden_plot has a 2 x 2 footprint collider
 const BASE_OPENABLE = new Set(['gate', 'door']);
 const BASE_SITES_KEY = 'rsw.base.sites.v1';
 const BASE_GATES_KEY = 'rsw.base.gates.v1';
@@ -5534,9 +5535,33 @@ function gateVisualMat(p, leaf) {
   return mat;
 }
 // Shared new-model template for a base piece, or null for the old builder.
+// The garden-plot GLB is authored wider than its 2 x 2 m footprint (2.53 x 2.61
+// including the beans), so fit it to the footprint once and cache the wrapper.
+const baseFitTemplates = new WeakMap();
+function fitBaseTemplate(tpl, type) {
+  if (type !== 'garden_plot') return tpl;
+  let fit = baseFitTemplates.get(tpl);
+  if (fit) return fit;
+  const box = new THREE.Box3().setFromObject(tpl);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  fit = new THREE.Group();
+  fit.name = 'base-garden-plot-fit';
+  const inner = tpl.clone(true);
+  inner.position.set(
+    -(box.min.x + box.max.x) / 2,
+    -box.min.y,
+    -(box.min.z + box.max.z) / 2,
+  );
+  fit.add(inner);
+  fit.scale.set(2.0 / Math.max(0.001, size.x), 1, 2.0 / Math.max(0.001, size.z));
+  baseFitTemplates.set(tpl, fit);
+  return fit;
+}
 function basePieceTemplate(type) {
   const id = MODEL_IDS.base[type];
-  return id ? modelPack.peek(id) : null;
+  const tpl = id ? modelPack.peek(id) : null;
+  return tpl ? fitBaseTemplate(tpl, type) : null;
 }
 function clearGateGroup(g) {
   while (g.children.length) {
