@@ -53,6 +53,7 @@ function triangleCount(geometry) {
 }
 
 function signatureOf(mesh) {
+  const dr = mesh.geometry.drawRange;
   return [
     mesh.geometry.uuid,
     materialUuid(mesh.material),
@@ -62,6 +63,7 @@ function signatureOf(mesh) {
     mesh.layers ? mesh.layers.mask : 1,
     mesh.frustumCulled ? 1 : 0,
     mesh.geometry.groups ? mesh.geometry.groups.length : 0,
+    dr ? `${dr.start}:${dr.count}` : '',
   ].join('|');
 }
 
@@ -72,6 +74,7 @@ export function instanceRepeatedMeshes(root, opts = {}) {
   if (!root || typeof root.traverse !== 'function') {
     return { groups: 0, instanced: 0, removed: 0, before: 0, after: 0, skipped: 0, signatures: [] };
   }
+  opts = opts || {};
   // A second call replaces the first pass instead of nesting two records.
   if (root.userData && root.userData[RECORD_KEY]) restoreInstancing(root);
 
@@ -104,7 +107,14 @@ export function instanceRepeatedMeshes(root, opts = {}) {
       bucket = { key, meshes: [], triangles: triangleCount(object.geometry) };
       bySignature.set(key, bucket);
     }
-    bucket.meshes.push(object);
+    // Record the original parent/index BEFORE any mesh is removed. If this is
+    // read later during the removal loop, earlier siblings have already shifted
+    // the array and restoreInstancing() cannot put the graph back exactly.
+    bucket.meshes.push({
+      mesh: object,
+      parent: object.parent,
+      index: object.parent ? object.parent.children.indexOf(object) : -1,
+    });
   });
 
   const sources = [];
@@ -120,7 +130,8 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     });
     if (bucket.meshes.length < minCount) continue;
 
-    const first = bucket.meshes[0];
+    const firstEntry = bucket.meshes[0];
+    const first = firstEntry.mesh;
     const instanced = new THREE.InstancedMesh(first.geometry, first.material, bucket.meshes.length);
     instanced.name = 'instanced:' + (first.geometry.name || 'geometry') + ':' + instancedMeshes.length;
     instanced.castShadow = first.castShadow;
@@ -132,17 +143,14 @@ export function instanceRepeatedMeshes(root, opts = {}) {
 
     const local = new THREE.Matrix4();
     for (let i = 0; i < bucket.meshes.length; i++) {
-      const mesh = bucket.meshes[i];
+      const entry = bucket.meshes[i];
+      const mesh = entry.mesh;
       // `root` may itself carry a transform, so use root-local matrices. When
       // root is an untransformed scene (the usual case) these are the world
       // matrices exactly.
       local.multiplyMatrices(rootInverse, mesh.matrixWorld);
       instanced.setMatrixAt(i, local);
-      sources.push({
-        mesh,
-        parent: mesh.parent,
-        index: mesh.parent ? mesh.parent.children.indexOf(mesh) : -1,
-      });
+      sources.push({ mesh, parent: entry.parent, index: entry.index });
       if (mesh.parent) mesh.parent.remove(mesh);
       removed += 1;
     }
@@ -183,14 +191,25 @@ export function restoreInstancing(root) {
     if (typeof instanced.dispose === 'function') instanced.dispose();
   }
 
+  // Restore per parent, in original index order, so sibling order is exact
+  // even when buckets were created in a different order than the scene graph.
+  const byParent = new Map();
   for (const source of record.sources) {
-    const { mesh, parent, index } = source;
-    if (!parent) continue;
-    parent.add(mesh);
-    const at = parent.children.indexOf(mesh);
-    if (at !== -1) parent.children.splice(at, 1);
-    const target = index >= 0 ? Math.min(index, parent.children.length) : parent.children.length;
-    parent.children.splice(target, 0, mesh);
+    if (!source || !source.parent) continue;
+    let list = byParent.get(source.parent);
+    if (!list) { list = []; byParent.set(source.parent, list); }
+    list.push(source);
+  }
+  for (const [parent, list] of byParent) {
+    list.sort((a, b) => a.index - b.index);
+    for (const source of list) {
+      const { mesh, index } = source;
+      parent.add(mesh);
+      const at = parent.children.indexOf(mesh);
+      if (at !== -1) parent.children.splice(at, 1);
+      const target = index >= 0 ? Math.min(index, parent.children.length) : parent.children.length;
+      parent.children.splice(target, 0, mesh);
+    }
     parent.updateMatrixWorld(true);
   }
 

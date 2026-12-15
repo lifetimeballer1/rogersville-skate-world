@@ -158,8 +158,10 @@ const BUILDERS = {
 function concatGeoms(list, THREE) {
   // Merge non-indexed position/normal/uv attributes; no addons needed.
   let total = 0;
+  const temp = [];
   const prepared = list.map((g) => {
     const ng = g.index ? g.toNonIndexed() : g;
+    if (ng !== g) temp.push(ng); // caller disposes the originals; release these clones
     total += ng.attributes.position.count;
     return ng;
   });
@@ -172,6 +174,9 @@ function concatGeoms(list, THREE) {
     nor.set(g.attributes.normal.array, o * 3);
     if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
     o += g.attributes.position.count;
+  }
+  for (const g of temp) {
+    try { g.dispose(); } catch (e) { /* already released */ }
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -217,6 +222,14 @@ export function createBaseSystem(opts) {
   const storage = opts.storage || null;
   const getPlayerPos = typeof opts.getPlayerPos === 'function' ? opts.getPlayerPos : null;
   const storageKey = opts.storageKey || BASE_STORAGE_KEY;
+  // Ground sampling is optional and must never throw into the game loop.
+  const safeGround = (x, y) => {
+    if (!sampleGround) return NaN;
+    try {
+      const z = sampleGround(x, y);
+      return typeof z === 'number' && Number.isFinite(z) ? z : NaN;
+    } catch (e) { return NaN; }
+  };
 
   const listeners = new Set();
   const emit = (level, reason, message, extra) => {
@@ -240,6 +253,9 @@ export function createBaseSystem(opts) {
   let ghostRot = 0;
   let ghostWorld = null; // {x,y} scene metres, last pointer position
   let lastGhostSig = '';
+  // A failed boot read must not let the next placement overwrite the saved
+  // layout. Cleared by a successful no-arg load() or an explicit reset().
+  let saveBlocked = false;
 
   const group = new THREE.Group();
   group.name = 'base-system';
@@ -249,7 +265,8 @@ export function createBaseSystem(opts) {
   for (const [name, color] of Object.entries(PALETTE)) {
     materials[name] = new THREE.MeshLambertMaterial({ color });
   }
-  const mergedMeshes = new Map(); // matName -> Mesh (rebuilt on change)
+  const mergedMeshes = new Map(); // matName -> intact Mesh (rebuilt on change)
+  const mergedRubbleMeshes = new Map(); // matName -> squashed destroyed Mesh
   const ghostMat = new THREE.MeshBasicMaterial({ color: 0x33ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMat);
   ghostMesh.name = 'base-ghost';
@@ -279,38 +296,54 @@ export function createBaseSystem(opts) {
   }
 
   function rebuildMeshes() {
-    for (const mesh of mergedMeshes.values()) {
+    for (const mesh of [...mergedMeshes.values(), ...mergedRubbleMeshes.values()]) {
       group.remove(mesh);
       mesh.geometry.dispose();
     }
     mergedMeshes.clear();
+    mergedRubbleMeshes.clear();
     const byMat = new Map();
+    const rubbleByMat = new Map();
     for (const piece of pieces) {
       const rec = pieceTypes.get(piece.type);
       const builder = BUILDERS[piece.type];
       if (!rec || !builder) continue;
       const centre = cellCentre(piece.cell);
-      const gz = sampleGround ? sampleGround(centre.x, centre.y) : 0;
+      const gz = safeGround(centre.x, centre.y);
       const baseUp = Number.isFinite(gz) ? gz - 0.03 : 0;
       const rotM = new THREE.Matrix4().makeRotationY(piece.rot ? Math.PI / 2 : 0);
       const transM = new THREE.Matrix4().makeTranslation(centre.x, baseUp, -centre.y);
+      const isRubble = Number.isFinite(piece.hp) && piece.hp <= 0;
+      const target = isRubble ? rubbleByMat : byMat;
       for (const part of builder()) {
         const g = partGeometry(part);
+        if (isRubble) {
+          // E3c-1: destroyed pieces draw as a low pile. partGeometry returns
+          // local piece coords with the piece base at local y=0, so squash Y
+          // around local zero before the piece is rotated and moved to the
+          // site. The old code pivoted around the world ground height, then
+          // translated by it again, which buried the rubble.
+          g.scale(1, 0.3, 1);
+        }
         g.applyMatrix4(rotM);
         g.applyMatrix4(transM);
-        if (!byMat.has(part.mat)) byMat.set(part.mat, []);
-        byMat.get(part.mat).push(g);
+        if (!target.has(part.mat)) target.set(part.mat, []);
+        target.get(part.mat).push(g);
       }
     }
-    for (const [matName, geoms] of byMat) {
-      const merged = concatGeoms(geoms, THREE);
-      for (const g of geoms) g.dispose();
-      const mesh = new THREE.Mesh(merged, materials[matName]);
-      mesh.name = `base-${matName}`;
-      mesh.matrixAutoUpdate = false;
-      group.add(mesh);
-      mergedMeshes.set(matName, mesh);
-    }
+    const buildMerged = (map, prefix, dest) => {
+      for (const [matName, geoms] of map) {
+        const merged = concatGeoms(geoms, THREE);
+        for (const g of geoms) g.dispose();
+        const mesh = new THREE.Mesh(merged, materials[matName]);
+        mesh.name = `base-${prefix}${matName}`;
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+        dest.set(matName, mesh);
+      }
+    };
+    buildMerged(byMat, '', mergedMeshes);
+    buildMerged(rubbleByMat, 'rubble-', mergedRubbleMeshes);
   }
 
   // ---- grid / footprint ---------------------------------------------------
@@ -373,8 +406,8 @@ export function createBaseSystem(opts) {
     const pts = [...fp.corners, [fp.cx, fp.cy]];
     let mn = Infinity, mx = -Infinity;
     for (const [px, py] of pts) {
-      const z = sampleGround(px, py);
-      if (typeof z !== 'number' || !Number.isFinite(z)) return fail(BASE_REASONS.NO_GROUND, { type, cell });
+      const z = safeGround(px, py);
+      if (!Number.isFinite(z)) return fail(BASE_REASONS.NO_GROUND, { type, cell });
       mn = Math.min(mn, z); mx = Math.max(mx, z);
     }
     if (mx - mn > BASE_MAX_SLOPE_M) return fail(BASE_REASONS.SLOPE, { type, cell, rot: rot ? 1 : 0, slope_m: mx - mn });
@@ -398,6 +431,10 @@ export function createBaseSystem(opts) {
   }
   function save() {
     if (!storage) return true; // in-memory only; documented, not an error
+    if (saveBlocked) {
+      emit('error', BASE_REASONS.STORAGE, 'Saving blocked: the saved base could not be loaded (reset to overwrite)');
+      return false;
+    }
     try {
       storage.setItem(storageKey, JSON.stringify(serialize()));
       return true;
@@ -419,28 +456,34 @@ export function createBaseSystem(opts) {
   // load() with no argument reads storage; load(data) takes a serialize() shape.
   function load(data) {
     let raw = data;
-    if (raw === undefined) {
-      if (!storage) { pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg(); }
+    const fromStorage = raw === undefined;
+    if (fromStorage) {
+      if (!storage) { saveBlocked = false; pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg(); }
       let text = null;
       try { text = storage.getItem(storageKey); } catch (e) {
+        saveBlocked = true;
         emit('error', BASE_REASONS.STORAGE, `Reading saved base failed: ${e && e.message ? e.message : e}`);
         return fail(BASE_REASONS.STORAGE);
       }
-      if (text == null) { pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg({ empty: true }); }
+      if (text == null) { saveBlocked = false; pieces = []; selectedIndex = -1; rebuildMeshes(); return okMsg({ empty: true }); }
       try { raw = JSON.parse(text); } catch (e) {
+        saveBlocked = true;
         emit('error', BASE_REASONS.BAD_DATA, `Saved base is corrupt JSON: ${e && e.message ? e.message : e}`);
         return fail(BASE_REASONS.BAD_DATA);
       }
     }
     if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
     if (!raw || typeof raw !== 'object' || raw.version !== BASE_VERSION || !Array.isArray(raw.pieces)) {
+      if (fromStorage) saveBlocked = true;
       emit('error', BASE_REASONS.BAD_DATA, `Saved base has wrong shape or version (expected version ${BASE_VERSION})`);
       return fail(BASE_REASONS.BAD_DATA);
     }
     if (raw.siteId != null && raw.siteId !== site.id) {
+      if (fromStorage) saveBlocked = true;
       emit('error', BASE_REASONS.BAD_DATA, `Saved base is for site "${raw.siteId}", this site is "${site.id}"`);
       return fail(BASE_REASONS.BAD_DATA);
     }
+    if (fromStorage) saveBlocked = false;
     const next = [];
     let skipped = 0;
     for (const rawPiece of raw.pieces) {
@@ -458,6 +501,7 @@ export function createBaseSystem(opts) {
   function reset() {
     pieces = [];
     selectedIndex = -1;
+    saveBlocked = false; // an explicit reset is allowed to overwrite a bad save
     rebuildMeshes();
     save();
     emit('info', BASE_REASONS.OK, 'Base cleared');
@@ -481,7 +525,7 @@ export function createBaseSystem(opts) {
   function tryPlaceAt(x, y) {
     if (!ghostType) { const r = fail(BASE_REASONS.UNKNOWN_TYPE); emit('error', r.reason, 'No piece type selected for placement'); return r; }
     const cell = cellAt(x, y);
-    if (!cell) return fail(BASE_REASONS.NOT_READY);
+    if (!cell) { const r = fail(BASE_REASONS.NOT_READY); emit('error', r.reason, r.message); return r; }
     return tryPlace(ghostType, cell, ghostRot);
   }
   function findPieceAt(x, y) {
@@ -541,7 +585,7 @@ export function createBaseSystem(opts) {
     const rec = pieceTypes.get(ghostType);
     const fp = rec ? footprint(ghostType, cell, ghostRot) : null;
     if (!fp) { ghostMesh.visible = false; return v; }
-    const gz = sampleGround ? sampleGround(fp.cx, fp.cy) : 0;
+    const gz = safeGround(fp.cx, fp.cy);
     ghostMesh.visible = true;
     ghostMesh.scale.set(fp.w, rec.h || 0.5, fp.d);
     ghostMesh.position.set(fp.cx, (Number.isFinite(gz) ? gz : 0) + (rec.h || 0.5) / 2, -fp.cy);
@@ -556,6 +600,12 @@ export function createBaseSystem(opts) {
     return v;
   }
   function setGhostWorld(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      clearGhost();
+      const r = fail(BASE_REASONS.BAD_DATA, { message: 'Invalid pointer position' });
+      emit('error', r.reason, r.message, { ghost: true });
+      return r;
+    }
     ghostWorld = { x, y };
     return refreshGhost(false);
   }
@@ -667,9 +717,10 @@ export function createBaseSystem(opts) {
     // persistence
     serialize, load, save, reset,
     // rendering accounting: tracked merged-mesh count (ghost excluded).
+    // Intact pieces cost <=5 and rubble adds <=5 (E3c-1), so the cap is <=10.
     // This is NOT renderer.info.render.calls (that includes every scene object).
-    getDrawCalls: () => mergedMeshes.size,
-    getMeshCount: () => mergedMeshes.size,
+    getDrawCalls: () => mergedMeshes.size + mergedRubbleMeshes.size,
+    getMeshCount: () => mergedMeshes.size + mergedRubbleMeshes.size,
     onMessage(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

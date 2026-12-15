@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Inter, 'Segoe UI', system-ui, sans-serif" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">Survival Sandbox Flow</title>
+  <desc id="flow-desc">Untimed survival flow: start at 06:00, scavenge and prepare by day, survive the Hollow swarm at night, reach dawn to advance the day. Build mode pauses the clock and swarm; death ends the run; raid nights add one raid at nightfall.</desc>
+  <defs>
+    <style><![CDATA[
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+    ]]></style>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+    <marker id="arrow-gray" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#8ea7b8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#76dfb4"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#ffb454"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#ff8272"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#79b8ff"/>
+    </marker>
+    <clipPath id="day-track">
+      <rect x="416" y="598" width="300" height="6" rx="3"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="1080" fill="#0b141c"/>
+
+  <!-- Header -->
+  <rect x="72" y="54" width="6" height="94" rx="3" fill="#ffb454"/>
+  <text x="96" y="60" font-size="12" font-weight="600" letter-spacing="1.8" fill="#ffb454">ROGERSVILLE: AFTER THE QUIET  ·  SURVIVAL MODE</text>
+  <text x="96" y="106" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="46" font-weight="700" letter-spacing="-1" fill="#eef5f5">Survival Sandbox Flow</text>
+  <text x="96" y="145" font-size="16" fill="#a8bbc6">Untimed day/night loop. No countdown and no timer loss. Only death ends the run.</text>
+
+  <!-- Legend -->
+  <g>
+    <rect x="1196" y="65" width="62" height="30" rx="15" fill="#172935" stroke="#2d4352" stroke-width="1"/>
+    <circle cx="1215" cy="80" r="4" fill="#ffb454"/>
+    <text x="1225" y="84" font-size="11" font-weight="600" letter-spacing="1" fill="#cfdce4">DAY</text>
+
+    <rect x="1266" y="65" width="78" height="30" rx="15" fill="#172935" stroke="#2d4352" stroke-width="1"/>
+    <circle cx="1285" cy="80" r="4" fill="#79b8ff"/>
+    <text x="1295" y="84" font-size="11" font-weight="600" letter-spacing="1" fill="#cfdce4">NIGHT</text>
+
+    <rect x="1352" y="65" width="104" height="30" rx="15" fill="#172935" stroke="#2d4352" stroke-width="1"/>
+    <circle cx="1371" cy="80" r="4" fill="#a8bbc6"/>
+    <text x="1381" y="84" font-size="11" font-weight="600" letter-spacing="1" fill="#cfdce4">SIDE LOOP</text>
+
+    <rect x="1464" y="65" width="64" height="30" rx="15" fill="#172935" stroke="#2d4352" stroke-width="1"/>
+    <circle cx="1483" cy="80" r="4" fill="#ff8272"/>
+    <text x="1493" y="84" font-size="11" font-weight="600" letter-spacing="1" fill="#cfdce4">END</text>
+  </g>
+
+  <!-- Dawn loop rail -->
+  <text x="980" y="186" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="1.4" fill="#76dfb4">DAWN LOOP  ·  DAY +1  ·  LOOT REFILLS  ·  HAUL KEPT</text>
+  <path d="M1387 300 V202 H566 V248" fill="none" stroke="#4d7568" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <circle cx="1387" cy="300" r="4" fill="#76dfb4"/>
+
+  <!-- Start card -->
+  <g>
+    <rect x="72" y="354" width="260" height="200" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="96" y="378" width="30" height="4" rx="2" fill="#76dfb4"/>
+    <text x="96" y="399" font-size="11" font-weight="600" letter-spacing="1.4" fill="#76dfb4">START · UNTIMED</text>
+    <text x="96" y="442" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="24" font-weight="700" fill="#eef5f5">Begin · Survival</text>
+    <text x="96" y="478" font-size="14" fill="#cfdce4">Saved day starts at 06:00.</text>
+    <text x="96" y="497" font-size="14" fill="#cfdce4">No countdown. No timer loss.</text>
+    <text x="96" y="535" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#a8bbc6">NO TIMER · DAY KEPT</text>
+  </g>
+
+  <!-- Main arrows -->
+  <line x1="332" y1="454" x2="386" y2="454" stroke="#8ea7b8" stroke-width="4" marker-end="url(#arrow-gray)"/>
+  <line x1="744" y1="454" x2="810" y2="454" stroke="#8ea7b8" stroke-width="4" marker-end="url(#arrow-gray)"/>
+  <line x1="1186" y1="454" x2="1244" y2="454" stroke="#8ea7b8" stroke-width="4" marker-end="url(#arrow-gray)"/>
+
+  <!-- Daytime card -->
+  <g>
+    <rect x="388" y="252" width="356" height="404" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="416" y="280" width="30" height="4" rx="2" fill="#ffb454"/>
+    <text x="416" y="301" font-size="11" font-weight="600" letter-spacing="1.4" fill="#ffb454">DAYTIME · UNTIMED</text>
+    <text x="416" y="343" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="28" font-weight="700" fill="#eef5f5">Explore &amp; scavenge</text>
+
+    <circle cx="419" cy="390" r="3" fill="#ffb454"/>
+    <text x="435" y="395" font-size="15" fill="#cfdce4">Ride town and search loot.</text>
+    <text x="435" y="416" font-size="15" fill="#cfdce4">Hold E for 1.2 s.</text>
+
+    <circle cx="419" cy="442.6" r="3" fill="#ffb454"/>
+    <text x="435" y="447.6" font-size="15" fill="#cfdce4">Haul converts to build stock:</text>
+    <text x="435" y="468.9" font-size="15" fill="#cfdce4">wood, scrap, meds.</text>
+
+    <circle cx="419" cy="495.2" r="3" fill="#ffb454"/>
+    <text x="435" y="500.2" font-size="15" fill="#cfdce4">5-minute day, 06:00 → 00:00.</text>
+
+    <circle cx="419" cy="526.5" r="3" fill="#ffb454"/>
+    <text x="435" y="531.5" font-size="15" fill="#cfdce4">Night begins at 80% (about 20:24).</text>
+
+    <g clip-path="url(#day-track)">
+      <rect x="416" y="598" width="240" height="6" fill="#ffb454"/>
+      <rect x="656" y="598" width="60" height="6" fill="#79b8ff"/>
+    </g>
+    <circle cx="656" cy="601" r="7" fill="#79b8ff" stroke="#13212b" stroke-width="2"/>
+    <text x="416" y="621" font-size="10.5" font-weight="600" letter-spacing="1" fill="#a8bbc6">06:00 · DAY</text>
+    <text x="716" y="621" text-anchor="end" font-size="10.5" font-weight="600" letter-spacing="1" fill="#79b8ff">NIGHT · 80%</text>
+  </g>
+
+  <!-- Nightfall card -->
+  <g>
+    <rect x="812" y="252" width="374" height="404" rx="20" fill="#112237" stroke="#79b8ff" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="840" y="280" width="30" height="4" rx="2" fill="#79b8ff"/>
+    <text x="840" y="301" font-size="11" font-weight="600" letter-spacing="1.4" fill="#79b8ff">NIGHTFALL · 80% OF DAY</text>
+    <text x="840" y="343" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="28" font-weight="700" fill="#eef5f5">Hollow swarm attacks</text>
+
+    <circle cx="843" cy="386.8" r="3" fill="#79b8ff"/>
+    <text x="859" y="391.5" font-size="14.5" fill="#cfdce4">Hollow spawn 24–38 m away,</text>
+    <text x="859" y="412.1" font-size="14.5" fill="#cfdce4">one every 4.5 s.</text>
+
+    <circle cx="843" cy="437" r="3" fill="#79b8ff"/>
+    <text x="859" y="441.7" font-size="14.5" fill="#cfdce4">Cap: 3 + 2 × day, up to 18 Hollow.</text>
+
+    <circle cx="843" cy="466.6" r="3" fill="#79b8ff"/>
+    <text x="859" y="471.3" font-size="14.5" fill="#cfdce4">They chase you and stop at base walls.</text>
+
+    <circle cx="843" cy="496" r="3" fill="#79b8ff"/>
+    <text x="859" y="500.9" font-size="14.5" fill="#cfdce4">Contact costs 10 health,</text>
+    <text x="859" y="521.5" font-size="14.5" fill="#cfdce4">once per 1.2 s.</text>
+
+    <circle cx="843" cy="546.2" r="3" fill="#79b8ff"/>
+    <text x="859" y="551.1" font-size="14.5" fill="#cfdce4">Press E within 2.4 m to kill</text>
+    <text x="859" y="571.7" font-size="14.5" fill="#cfdce4">the nearest Hollow.</text>
+
+    <rect x="840" y="602" width="318" height="28" rx="8" fill="#79b8ff" fill-opacity="0.09" stroke="#79b8ff" stroke-opacity="0.24" stroke-width="1"/>
+    <text x="999" y="620" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#79b8ff">SWARM CLEARS AT DAWN</text>
+  </g>
+
+  <!-- Dawn card -->
+  <g>
+    <rect x="1246" y="300" width="282" height="308" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="1270" y="324" width="28" height="4" rx="2" fill="#76dfb4"/>
+    <text x="1270" y="345" font-size="11" font-weight="600" letter-spacing="1.4" fill="#76dfb4">DAY 100% · DAWN</text>
+    <text x="1270" y="383" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="26" font-weight="700" fill="#eef5f5">Day ends at dawn</text>
+
+    <circle cx="1273" cy="418.8" r="3" fill="#76dfb4"/>
+    <text x="1289" y="423.2" font-size="14" fill="#cfdce4">Day +1 and save the new day.</text>
+
+    <circle cx="1273" cy="447.7" r="3" fill="#76dfb4"/>
+    <text x="1289" y="452.1" font-size="14" fill="#cfdce4">Loot refills. Haul stays.</text>
+
+    <circle cx="1273" cy="476.6" r="3" fill="#76dfb4"/>
+    <text x="1289" y="481" font-size="14" fill="#cfdce4">Swarm clears. Raid</text>
+    <text x="1289" y="500.9" font-size="14" fill="#cfdce4">warnings reset.</text>
+
+    <circle cx="1273" cy="525.4" r="3" fill="#76dfb4"/>
+    <text x="1289" y="529.8" font-size="14" fill="#cfdce4">Show the dawn report</text>
+    <text x="1289" y="549.7" font-size="14" fill="#cfdce4">if a raid hit.</text>
+  </g>
+
+  <!-- Side loop arrows -->
+  <line x1="474" y1="658" x2="474" y2="712" stroke="#ffb454" stroke-width="4" marker-end="url(#arrow-amber)"/>
+  <line x1="668" y1="712" x2="668" y2="660" stroke="#ffb454" stroke-width="4" marker-end="url(#arrow-amber)"/>
+  <text x="482" y="681" font-size="10.5" font-weight="600" letter-spacing="1" fill="#ffb454">B AT BASE</text>
+  <text x="656" y="681" text-anchor="end" font-size="10.5" font-weight="600" letter-spacing="1" fill="#ffb454">EXIT B</text>
+
+  <line x1="962" y1="658" x2="962" y2="712" stroke="#ff8272" stroke-width="4" marker-end="url(#arrow-red)"/>
+  <text x="948" y="681" text-anchor="end" font-size="10.5" font-weight="600" letter-spacing="1" fill="#ff8272">HEALTH 0</text>
+
+  <line x1="1174" y1="658" x2="1174" y2="712" stroke="#79b8ff" stroke-width="4" marker-end="url(#arrow-blue)"/>
+  <text x="1188" y="681" font-size="10.5" font-weight="600" letter-spacing="1" fill="#79b8ff">RAID NIGHT</text>
+
+  <!-- At a glance card -->
+  <g>
+    <rect x="72" y="716" width="260" height="252" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="96" y="740" width="28" height="4" rx="2" fill="#76dfb4"/>
+    <text x="96" y="759" font-size="11" font-weight="600" letter-spacing="1.4" fill="#76dfb4">AT A GLANCE</text>
+
+    <circle cx="99" cy="794" r="3" fill="#76dfb4"/>
+    <text x="114" y="800" font-size="14" fill="#cfdce4">One full day = 5 minutes.</text>
+
+    <circle cx="99" cy="821.9" r="3" fill="#76dfb4"/>
+    <text x="114" y="827.9" font-size="14" fill="#cfdce4">Night at 80% (≈ 20:24).</text>
+
+    <circle cx="99" cy="849.8" r="3" fill="#76dfb4"/>
+    <text x="114" y="855.8" font-size="14" fill="#cfdce4">No timer loss.</text>
+
+    <circle cx="99" cy="877.7" r="3" fill="#76dfb4"/>
+    <text x="114" y="883.7" font-size="14" fill="#cfdce4">Build pauses clock + swarm.</text>
+
+    <circle cx="99" cy="905.6" r="3" fill="#76dfb4"/>
+    <text x="114" y="911.6" font-size="14" fill="#cfdce4">Death is the only end.</text>
+  </g>
+
+  <!-- Build side loop card -->
+  <g>
+    <rect x="388" y="716" width="356" height="252" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="416" y="740" width="28" height="4" rx="2" fill="#ffb454"/>
+    <text x="416" y="759" font-size="11" font-weight="600" letter-spacing="1.4" fill="#ffb454">SIDE LOOP · BUILD MODE</text>
+    <text x="416" y="797" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="23" font-weight="700" fill="#eef5f5">Build pauses the sandbox</text>
+    <text x="416" y="830" font-size="14.5" fill="#cfdce4">Press B inside your base site to place,</text>
+    <text x="416" y="851" font-size="14.5" fill="#cfdce4">repair, or remove pieces. The day clock</text>
+    <text x="416" y="872" font-size="14.5" fill="#cfdce4">and Hollow swarm wait until you exit</text>
+    <text x="416" y="893" font-size="14.5" fill="#cfdce4">with B.</text>
+    <text x="416" y="939" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#79b8ff">CLOCK + SWARM PAUSED</text>
+  </g>
+
+  <!-- Death card -->
+  <g>
+    <rect x="812" y="716" width="300" height="252" rx="20" fill="#13212b" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="836" y="740" width="28" height="4" rx="2" fill="#ff8272"/>
+    <text x="836" y="759" font-size="11" font-weight="600" letter-spacing="1.4" fill="#ff8272">FAIL STATE · ANY TIME</text>
+    <text x="836" y="797" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="23" font-weight="700" fill="#eef5f5">Death ends the run</text>
+    <text x="836" y="830" font-size="14" fill="#cfdce4">You died. Shows days survived,</text>
+    <text x="836" y="850" font-size="14" fill="#cfdce4">haul weight, and stops reached.</text>
+    <text x="836" y="879" font-size="14" fill="#cfdce4">Same day stays saved.</text>
+    <text x="836" y="899" font-size="14" fill="#cfdce4">“Survive again” starts at 06:00.</text>
+    <text x="836" y="939" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#ff8272">DAY DOES NOT ADVANCE</text>
+  </g>
+
+  <!-- Raid nights card -->
+  <g>
+    <rect x="1142" y="716" width="386" height="252" rx="20" fill="#112237" stroke="#2d4352" stroke-width="1.5" filter="url(#shadow)"/>
+    <rect x="1166" y="740" width="28" height="4" rx="2" fill="#79b8ff"/>
+    <text x="1166" y="759" font-size="11" font-weight="600" letter-spacing="1.2" fill="#79b8ff">RAID NIGHTS · DAY 4, 7, 10…</text>
+    <text x="1166" y="795" font-family="'Space Grotesk', Inter, 'Segoe UI', sans-serif" font-size="23" font-weight="700" fill="#eef5f5">Raid resolves at nightfall</text>
+
+    <circle cx="1169" cy="822" r="3" fill="#79b8ff"/>
+    <text x="1185" y="828" font-size="14" fill="#cfdce4">Warnings at 50% and 75% of the day.</text>
+
+    <circle cx="1169" cy="848.9" r="3" fill="#79b8ff"/>
+    <text x="1185" y="854.9" font-size="14" fill="#cfdce4">Closed gate absorbs it; a fence can chip.</text>
+
+    <circle cx="1169" cy="875.8" r="3" fill="#79b8ff"/>
+    <text x="1185" y="881.8" font-size="14" fill="#cfdce4">Open or no gate: breach, interior</text>
+    <text x="1185" y="901.7" font-size="14" fill="#cfdce4">damage, stock theft.</text>
+
+    <circle cx="1169" cy="922.6" r="3" fill="#79b8ff"/>
+    <text x="1185" y="928.6" font-size="14" fill="#cfdce4">Dawn report shows the damage.</text>
+  </g>
+
+  <!-- Footer -->
+  <rect x="72" y="1000" width="1456" height="1" fill="#2d4352"/>
+  <text x="72" y="1030" font-size="11" font-weight="600" letter-spacing="1.2" fill="#a8bbc6">MAIN PATH: START → DAYTIME → NIGHT → DAWN → NEXT DAY</text>
+  <text x="1528" y="1030" text-anchor="end" font-size="11" font-weight="600" letter-spacing="1.2" fill="#a8bbc6">BUILD PAUSES THE CLOCK  ·  DEATH ENDS THE RUN  ·  RAID NIGHTS ADD A NIGHT EVENT</text>
+</svg>

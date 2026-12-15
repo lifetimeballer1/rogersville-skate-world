@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual post test — Rogersville</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10151a; color: #f4efe4;
+    font-family: -apple-system, system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; top: 12px; left: 12px; width: 250px; padding: 12px;
+    background: rgba(10,14,18,.82); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; backdrop-filter: blur(8px); font-size: 12px; line-height: 1.35;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #ui h1 { margin: 0 0 6px; font-size: 15px; letter-spacing: .02em; }
+  #ui p { margin: 0 0 8px; color: #b9c3cc; font-size: 11px; }
+  .row { display: flex; gap: 5px; margin: 6px 0; }
+  .row button { flex: 1; padding: 6px 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.08); color: #f4efe4; font: inherit; cursor: pointer; }
+  .row button.on { background: #ffbe46; color: #201a10; border-color: #ffbe46; font-weight: 700; }
+  label { display: block; margin: 5px 0 2px; color: #c9d2d9; }
+  input[type=range] { width: 100%; accent-color: #ffbe46; }
+  #debug { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.12);
+    color: #9fb0bd; font-size: 10.5px; white-space: pre-line; }
+  #sample { margin-top: 6px; width: 100%; padding: 6px; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08);
+    color: #f4efe4; font: inherit; cursor: pointer; }
+  #readout { color: #ffbe46; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>Post FX test</h1>
+  <p>Bright spheres, color chart, sky gradient. Drag to orbit, wheel to zoom.</p>
+  <div class="row" id="quality">
+    <button data-q="0">Off</button>
+    <button data-q="1">Low</button>
+    <button data-q="2" class="on">High</button>
+  </div>
+  <label>Bloom <input id="bloom" type="range" min="0" max="1.5" step="0.01" value="0.35"></label>
+  <label>Exposure <input id="exposure" type="range" min="0.4" max="2" step="0.01" value="1"></label>
+  <label>Temperature <input id="temperature" type="range" min="-0.5" max="0.5" step="0.01" value="0.08"></label>
+  <label>Grain <input id="grain" type="range" min="0" max="0.08" step="0.001" value="0.008"></label>
+  <label>Vignette <input id="vignette" type="range" min="0" max="0.6" step="0.01" value="0.12"></label>
+  <label><input id="ca" type="checkbox"> Chromatic aberration (subtle)</label>
+  <div class="row">
+    <button id="toggle">Disable post</button>
+    <button id="autoexposure">Auto exposure</button>
+  </div>
+  <button id="sample">Sample center pixel</button>
+  <div id="readout"></div>
+  <div id="debug"></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "/web/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { createVisualPost } from './visual_post.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x9db2bd, 32, 95);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 220);
+let yaw = 0.18;
+let pitch = 0.22;
+let dist = 12.5;
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+function updateCamera() {
+  const cp = Math.cos(pitch);
+  camera.position.set(
+    Math.sin(yaw) * cp * dist,
+    2.4 + Math.sin(pitch) * dist,
+    Math.cos(yaw) * cp * dist
+  );
+  camera.lookAt(0, 1.2, 0);
+}
+updateCamera();
+
+// Sky dome: a simple procedural gradient. It is intentionally bright enough
+// to show dithering and bloom behavior without an external HDRI.
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x3f6d9e) },
+    uHorizon: { value: new THREE.Color(0xf2c58a) },
+    uBottom: { value: new THREE.Color(0x8a7a5a) },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uTop;
+    uniform vec3 uHorizon;
+    uniform vec3 uBottom;
+    varying vec3 vDir;
+    void main() {
+      float h = vDir.y;
+      vec3 c = mix(uBottom, uHorizon, smoothstep(-0.25, 0.02, h));
+      c = mix(c, uTop, smoothstep(0.0, 0.65, h));
+      gl_FragColor = vec4(c, 1.0);
+    }
+  `,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat);
+scene.add(sky);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({ color: 0x6f6a5c, roughness: 0.95, metalness: 0.0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 90),
+  new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.9, metalness: 0.0 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.y = 0.012;
+road.receiveShadow = true;
+scene.add(road);
+
+for (const side of [-1, 1]) {
+  const walk = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.8, 90),
+    new THREE.MeshStandardMaterial({ color: 0xb6b4ae, roughness: 0.92 })
+  );
+  walk.rotation.x = -Math.PI / 2;
+  walk.position.set(side * 5.1, 0.018, 0);
+  walk.receiveShadow = true;
+  scene.add(walk);
+}
+
+// Color chart: 18% gray, white, black and a few hue checks.
+const swatches = [
+  0x2e2e2e, 0x808080, 0xd0d0d0, 0xffffff, 0x8b2f2f, 0x2f6b3a,
+  0x2f4f8b, 0x8b7a2f, 0x7a3f8b, 0x2f7a7a, 0xc47a4a, 0x9aa7b0,
+];
+const chart = new THREE.Group();
+chart.position.set(0, 0, -5.2);
+const board = new THREE.Mesh(
+  new THREE.BoxGeometry(7.0, 2.9, 0.18),
+  new THREE.MeshStandardMaterial({ color: 0x1b2025, roughness: 0.9 })
+);
+board.position.set(0, 1.75, -0.12);
+board.receiveShadow = true;
+chart.add(board);
+swatches.forEach((hex, i) => {
+  const col = i % 6;
+  const row = Math.floor(i / 6);
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.92, 0.08),
+    new THREE.MeshStandardMaterial({ color: hex, roughness: 0.82, metalness: 0.0 })
+  );
+  m.position.set((col - 2.5) * 1.08, 2.2 - row * 1.08, 0.02);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  chart.add(m);
+});
+scene.add(chart);
+
+// Bright emissive spheres: bloom should pick these up, not the whole sky.
+const sphereData = [
+  { x: -4.0, color: 0xff3b2f, emissive: 0xff2a1e, intensity: 6.0 },
+  { x: 0.0, color: 0x3bff6a, emissive: 0x22ff55, intensity: 5.0 },
+  { x: 4.0, color: 0x3b7bff, emissive: 0x2f6bff, intensity: 5.0 },
+];
+for (const s of sphereData) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: s.color,
+    emissive: s.emissive,
+    emissiveIntensity: s.intensity,
+    roughness: 0.35,
+    metalness: 0.0,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 20), mat);
+  mesh.position.set(s.x, 1.15, 1.8);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// A small sun disk for a bright, compact bloom source.
+const sun = new THREE.Mesh(
+  new THREE.SphereGeometry(1.7, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0xfff2d0 })
+);
+sun.position.set(-10, 12, -24);
+scene.add(sun);
+
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6b5a44, 0.7));
+const key = new THREE.DirectionalLight(0xffe0b0, 2.6);
+key.position.set(-6, 10, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -14;
+key.shadow.camera.right = 14;
+key.shadow.camera.top = 14;
+key.shadow.camera.bottom = -14;
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 40;
+key.shadow.bias = -0.0005;
+key.shadow.normalBias = 0.03;
+scene.add(key);
+scene.add(key.target);
+
+const fill = new THREE.PointLight(0x6fa8ff, 0.6, 30);
+fill.position.set(6, 4, 4);
+scene.add(fill);
+const warm = new THREE.PointLight(0xffb060, 0.5, 20);
+warm.position.set(-6, 3, -2);
+scene.add(warm);
+
+const post = createVisualPost({ renderer, scene, camera });
+post.setSize(window.innerWidth, window.innerHeight);
+post.setQuality(2);
+
+const qualityButtons = [...document.querySelectorAll('#quality button')];
+function setQuality(q) {
+  post.setQuality(q);
+  for (const b of qualityButtons) b.classList.toggle('on', +b.dataset.q === q);
+}
+for (const b of qualityButtons) b.addEventListener('click', () => setQuality(+b.dataset.q));
+
+document.getElementById('bloom').addEventListener('input', e => post.setGrade({ bloomStrength: +e.target.value }));
+document.getElementById('temperature').addEventListener('input', e => post.setGrade({ temperature: +e.target.value }));
+document.getElementById('grain').addEventListener('input', e => post.setGrade({ grain: +e.target.value }));
+document.getElementById('vignette').addEventListener('input', e => post.setGrade({ vignette: +e.target.value }));
+document.getElementById('ca').addEventListener('change', e => post.setGrade({ chromaticAberration: e.target.checked ? 0.35 : 0 }));
+document.getElementById('exposure').addEventListener('input', e => post.setExposure(+e.target.value));
+document.getElementById('autoexposure').addEventListener('click', () => {
+  post.setExposure(null);
+  document.getElementById('exposure').value = renderer.toneMappingExposure;
+});
+
+let postEnabled = true;
+document.getElementById('toggle').addEventListener('click', e => {
+  postEnabled = !postEnabled;
+  post.setEnabled(postEnabled);
+  e.target.textContent = postEnabled ? 'Disable post' : 'Enable post';
+});
+
+function readPixel(x, y) {
+  const gl = renderer.getContext();
+  const px = new Uint8Array(4);
+  gl.readPixels(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return [px[0], px[1], px[2], px[3]];
+}
+
+function sampleCenter() {
+  const gl = renderer.getContext();
+  const px = readPixel(gl.drawingBufferWidth / 2, gl.drawingBufferHeight / 2);
+  document.getElementById('readout').textContent = 'center rgba: ' + px.join(', ');
+  return px;
+}
+document.getElementById('sample').addEventListener('click', sampleCenter);
+
+window.__postTest = {
+  renderer, scene, camera, post,
+  readPixel, sampleCenter,
+  setQuality, setGrade: (g) => post.setGrade(g), setEnabled: (b) => post.setEnabled(b),
+  setExposure: (v) => post.setExposure(v),
+  renderOnce: () => { updateCamera(); post.render(); },
+  ready: true,
+};
+
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  post.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.006;
+  pitch = Math.max(-0.15, Math.min(0.85, pitch + (e.clientY - lastY) * 0.004));
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.max(5, Math.min(22, dist + e.deltaY * 0.01));
+}, { passive: false });
+
+let lastDebug = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!dragging) yaw += 0.00008;
+  updateCamera();
+  sky.position.copy(camera.position);
+  post.render();
+  if (now - lastDebug > 250) {
+    lastDebug = now;
+    const d = post.debug();
+    document.getElementById('debug').textContent =
+      'quality ' + d.quality + ' · ' + d.targetType + ' · msaa ' + d.msaa +
+      '\n' + d.width + 'x' + d.height + ' · bloom ' + d.bloomWidth + 'x' + d.bloomHeight +
+      '\nexposure ' + d.exposure.toFixed(2) + ' · hdr ' + d.hdr;
+  }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

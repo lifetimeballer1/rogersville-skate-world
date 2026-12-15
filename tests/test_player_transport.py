@@ -33,11 +33,22 @@ def test_bicycle_dimensions_and_ground_contact():
     assert 1.0 < max(v[2] for v in buf.verts) < 1.3
 
 
-@pytest.mark.parametrize("pose", ["skate", "bike"])
-def test_rider_builds_in_both_poses(pose):
+@pytest.mark.parametrize("pose", ["skate", "bike", "walk", "stand"])
+def test_rider_builds_in_all_poses(pose):
     buf = build_rider(pose, (0, 1, 2, 3, 4))
     _assert_well_formed(buf, 5)
     assert 1.5 < max(v[2] for v in buf.verts) < 1.8
+
+
+def test_walk_and_stand_are_the_same_on_foot_rider():
+    walk = build_rider("walk", (0, 1, 2, 3, 4))
+    stand = build_rider("stand", (0, 1, 2, 3, 4))
+    assert walk.verts == stand.verts
+    assert walk.faces == stand.faces
+    # On foot the feet sit at ground height and the body is upright/symmetric.
+    assert min(v[2] for v in walk.verts) >= 0.0
+    xs = [v[0] for v in walk.verts]
+    assert abs(min(xs) + max(xs)) <= 0.15
 
 
 def test_unknown_rider_pose_rejected():

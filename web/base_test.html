@@ -261,6 +261,8 @@ applyCamera();
 // Exposed for automated tests (same public API the game would use).
 window.__baseTest = {
   base,
+  scene,
+  THREE,
   sampleGround,
   setSlope: (v) => { slopeOn = !!v; document.getElementById('chk-slope').checked = !!v; refreshGround(); },
   setPlayer: (v) => { playerOn = !!v; document.getElementById('chk-player').checked = !!v; },

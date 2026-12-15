@@ -18,7 +18,9 @@ export const ENTRANCE = {
   // runs through (1500, -2405); the sign stands on the south shoulder.
   x: 1500, y: -2405, h: 1.885,
   signX: 1536, signY: -2430,
-  bridgeX: 1620.7, bridgeY: -2402.8,
+  // BRIDGE OUT board on the south shoulder at the Weaver Branch crossing
+  // (US-72 centreline crosses the creek at about 1685.6, -2462.8).
+  bridgeX: 1683.0, bridgeY: -2470.0,
   barricadeX: 1540,
 };
 
@@ -249,7 +251,7 @@ export function createEntrance({ scene, groundHeight }) {
   green.box(bx + 1, qbase + 0.9, qz + 1.25, 0.14, 1.8, 0.14);
 
   // ---- bridge out sign -----------------------------------------------------
-  const brX = 1620.7, brY = -2412;
+  const brX = ENTRANCE.bridgeX, brY = ENTRANCE.bridgeY;
   const brZ = -brY;
   const brBase = ground(gz, brX, brY);
   const bTex = canvasTex([

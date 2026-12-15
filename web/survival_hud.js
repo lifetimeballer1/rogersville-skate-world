@@ -169,6 +169,16 @@ const CSS = `
   #rsw-survival-hud .sh-prompt { bottom: calc(218px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }
   #rsw-survival-hud .sh-intro-title { font-size: 19px; }
 }
+@media (max-height: 520px) {
+  /* Landscape phones: move the prompt clear of the pad and keep the toast
+     below the top row so it cannot cover the objective or the prompt. */
+  #rsw-survival-hud .sh-prompt { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+  #rsw-survival-hud .sh-toast { top: 40%; }
+  /* The intro card is modal for a few seconds; do not let the prompt or toast
+     poke out behind it on a short screen. */
+  #rsw-survival-hud.sh-intro-on .sh-prompt,
+  #rsw-survival-hud.sh-intro-on .sh-toast { visibility: hidden; }
+}
 `;
 
 function addStyle() {
@@ -438,11 +448,13 @@ export function createSurvivalHud() {
       introTimers = [];
       introPanel.classList.remove('sh-fade');
       intro.classList.add('sh-on');
+      root.classList.add('sh-intro-on');
       const ms = Math.max(0.8, Number(seconds) || 5) * 1000;
       introTimers.push(later(() => introPanel.classList.add('sh-fade'), Math.max(200, ms - 450)));
       introTimers.push(later(() => {
         intro.classList.remove('sh-on');
         introPanel.classList.remove('sh-fade');
+        root.classList.remove('sh-intro-on');
         introTimers = [];
       }, ms));
     };
@@ -456,6 +468,7 @@ export function createSurvivalHud() {
       if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
       styleEl = null;
       errorEl = null;
+      try { delete window.__rswSurvivalPhase; } catch (e) { /* ignore */ }
     };
 
     // Default state: the first day, dawn, a readable day clock and a full belly.

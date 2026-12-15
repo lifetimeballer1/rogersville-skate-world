@@ -106,9 +106,13 @@ function wrappingText(keys, i) {
  * per building, plus evenly spaced roadside nodes if there are too few.
  * Deterministic. Nodes sit 5-8 m from a wall on the road side.
  */
-export function planRouteNodes({ buildings, from, to, max = 10, spacing = 35 }) {
+export function planRouteNodes(options = {}) {
+  const { buildings, from, to, max = 10, spacing = 35 } = options || {};
+  if (!Array.isArray(from) || !Array.isArray(to)) return [];
   const a = [Number(from[0]), Number(from[1])];
   const b = [Number(to[0]), Number(to[1])];
+  if (![...a, ...b].every(Number.isFinite)) return [];
+  const gap = Number.isFinite(spacing) && spacing > 0 ? spacing : 35;
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const segLen = Math.hypot(dx, dy) || 1e-9;
   const ux = dx / segLen, uy = dy / segLen;
@@ -141,7 +145,7 @@ export function planRouteNodes({ buildings, from, to, max = 10, spacing = 35 }) 
   for (const c of candidates) {
     if (out.length >= limit) break;
     const along = c.t * segLen;
-    if (along - lastAlong < spacing) continue;
+    if (along - lastAlong < gap) continue;
     out.push({ x: c.x, y: c.y });
     lastAlong = along;
   }
@@ -150,14 +154,14 @@ export function planRouteNodes({ buildings, from, to, max = 10, spacing = 35 }) 
   if (out.length < limit) {
     const side = [1, -1];
     let k = 0;
-    for (let along = Math.min(spacing, segLen * 0.2); along < segLen * 0.9 && out.length < limit; along += spacing) {
+    for (let along = Math.min(gap, segLen * 0.2); along < segLen * 0.9 && out.length < limit; along += gap) {
       const t = along / segLen;
       const px = a[0] + ux * along;
       const py = a[1] + uy * along;
       const nx = -uy * 9.5 * side[k % 2];
       const ny = ux * 9.5 * side[k % 2];
       const x = px + nx, y = py + ny;
-      if (out.some(p => Math.hypot(p.x - x, p.y - y) < spacing * 0.75)) continue;
+      if (out.some(p => Math.hypot(p.x - x, p.y - y) < gap * 0.75)) continue;
       out.push({ x, y });
       k += 1;
     }
@@ -194,14 +198,29 @@ function lootFor(kind, index) {
  * Draw and run the searchable nodes. One InstancedMesh per kind plus one
  * progress ring: six draw calls at most.
  */
-export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
-  const list = (Array.isArray(nodes) ? nodes : []).map((n, i) => ({
-    x: Number(n.x),
-    y: Number(n.y),
-    kind: LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
-    index: i,
-    empty: false,
-  }));
+export function createScavenge(options = {}) {
+  const { scene, groundHeight, nodes, onPrompt } = options || {};
+  if (!scene) throw new Error('createScavenge needs a scene');
+  const heightAt = typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const groundZ = (x, y) => {
+    try {
+      const z = heightAt(x, y);
+      return Number.isFinite(z) ? z : 0;
+    } catch (e) { return 0; }
+  };
+  // Keep the original input index so saved empty-node indices stay stable even
+  // if a malformed node is filtered out.
+  const list = [];
+  (Array.isArray(nodes) ? nodes : []).forEach((n, i) => {
+    const x = Number(n && n.x), y = Number(n && n.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    list.push({
+      x, y,
+      kind: n && LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
+      index: i,
+      empty: false,
+    });
+  });
 
   const inv = emptyInventory();
   const group = new THREE.Group();
@@ -237,7 +256,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
     const colour = new THREE.Color();
     const matrix = new THREE.Matrix4();
     bucket.forEach((n, i) => {
-      const z = Number.isFinite(groundHeight(n.x, n.y)) ? groundHeight(n.x, n.y) : 0;
+      const z = groundZ(n.x, n.y);
       matrix.makeTranslation(n.x, z + h / 2 + 0.02, -n.y);
       mesh.setMatrixAt(i, matrix);
       colour.copy(n.empty ? dark : base);
@@ -304,7 +323,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
 
   function placeRing(node) {
     if (!node) { ring.visible = false; return; }
-    const z = Number.isFinite(groundHeight(node.x, node.y)) ? groundHeight(node.x, node.y) : 0;
+    const z = groundZ(node.x, node.y);
     ring.position.set(node.x, z + 1.95, -node.y);
     ring.visible = true;
   }
@@ -313,7 +332,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
     const segs = 32;
     const n = Math.max(0, Math.min(segs, Math.floor(progress01 * segs)));
     ringGeo.setDrawRange(0, n * 6);
-    if (n > 0) ring.visible = true;
+    ring.visible = n > 0;
   }
 
   function complete(node) {
@@ -335,6 +354,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
     if (near !== active) {
       active = near;
       channel = 0;
+      ringNode = -1; // forget any old ring position after a node change
       ring.visible = false;
       emitPrompt();
     }
@@ -388,6 +408,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
       }
       active = null;
       channel = 0;
+      ringNode = -1;
       ring.visible = false;
       emitPrompt();
     },
@@ -396,6 +417,7 @@ export function createScavenge({ scene, groundHeight, nodes, onPrompt }) {
       for (const n of list) { n.empty = false; repaint(n); }
       active = null;
       channel = 0;
+      ringNode = -1;
       ring.visible = false;
       emitPrompt();
     },

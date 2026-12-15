@@ -125,7 +125,11 @@ export function createDayNight({ scene, sun, hemi, sky, fog, renderer } = {}) {
   }
 
   function setProgress(t) {
-    const v = clamp01(t);
+    const n = Number(t);
+    // Ignore NaN/undefined: keep the last valid lighting rather than writing
+    // NaN into colors or leaving progress stuck at a non-finite value.
+    if (!Number.isFinite(n)) return progress;
+    const v = clamp01(n);
     // Same frame or a repeated call: do nothing. Colours are expensive writes.
     if (Math.abs(v - lastWritten) < 1e-6) { progress = v; return progress; }
     progress = v;

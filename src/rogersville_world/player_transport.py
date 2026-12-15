@@ -187,11 +187,32 @@ _RIDER_POSES = {
         "ankle": {1: (0.15, 0.12, 0.40), -1: (-0.19, -0.12, 0.40)},
         "foot_z": 0.33,
     },
+    # On foot: no deck or saddle under the rider. Upright, relaxed arms, feet
+    # flat at ground height (0.13 m soles, the same foot height as the skate
+    # pose). Used by the web on-foot mode and as a neutral standing fallback.
+    "walk": {
+        "hip": (0.0, 0.0, 0.98),
+        "chest": (0.0, 0.0, 1.40),
+        "head": (0.0, 0.0, 1.56),
+        "shoulder": {1: (0.0, 0.20, 1.36), -1: (0.0, -0.20, 1.36)},
+        "elbow": {1: (0.04, 0.25, 1.12), -1: (0.04, -0.25, 1.12)},
+        "hand": {1: (0.08, 0.27, 0.90), -1: (0.08, -0.27, 0.90)},
+        "hip_side": {1: (0.0, 0.10, 0.98), -1: (0.0, -0.10, 0.98)},
+        "knee": {1: (0.02, 0.11, 0.56), -1: (0.02, -0.11, 0.56)},
+        "ankle": {1: (0.0, 0.11, 0.20), -1: (0.0, -0.11, 0.20)},
+        "foot_z": 0.13,
+    },
 }
+# Clean alias for callers that want a neutral standing rider rather than a gait.
+_RIDER_POSES["stand"] = _RIDER_POSES["walk"]
 
 
 def build_rider(pose: str, mats: tuple[int, int, int, int, int]) -> MeshBuffer:
-    """Stylized rider in a hoodie, jeans and a cap: 'skate' stands on a deck, 'bike' sits on a saddle."""
+    """Stylized rider in a hoodie, jeans and a cap.
+
+    Poses: 'skate' stands on a deck, 'bike' sits on a saddle, and 'walk' (alias
+    'stand') is upright on foot with no board or bicycle under the rider.
+    """
     if pose not in _RIDER_POSES:
         raise ValueError(f"unknown rider pose {pose!r}")
     hoodie, jeans, skin, shoe, cap = mats

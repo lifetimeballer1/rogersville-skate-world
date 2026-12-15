@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rogersville Skate World</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23101719'/%3E%3Cpath%20d='M6%2022c5-1%209-4%2011-9%202%205%205%207%209%208'%20fill='none'%20stroke='%23ffbe46'%20stroke-width='3'%20stroke-linecap='round'/%3E%3Ccircle%20cx='11'%20cy='10'%20r='2.4'%20fill='%23ffbe46'/%3E%3C/svg%3E">
 <style>
   :root { --ink: #f6f3ec; --panel: rgba(14,18,22,.92); --accent: #ffbe46; }
   html, body { margin: 0; height: 100%; background: #9db2bd; overflow: hidden;
@@ -69,12 +70,20 @@
   button.pad { width: 60px; height: 60px; border-radius: 30px; font-size: 13px; }
   button.pad.big { width: 70px; height: 70px; border-radius: 35px; font-size: 14px; }
   button.on { background: rgba(255,190,70,.85); color: #201a10; }
-  .overlay { position: fixed; inset: 0; display: none; align-items: center;
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center;
     justify-content: center; box-sizing: border-box;
     padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
       calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
-    background: rgba(6,9,12,.58); z-index: 8; }
-  .overlay.open { display: flex; }
+    background: rgba(6,9,12,.58); z-index: 8; opacity: 0; visibility: hidden;
+    pointer-events: none; transition: opacity .26s ease, visibility .26s; }
+  .overlay.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .overlay .panel { opacity: 0; transform: translateY(10px) scale(.985);
+    transition: opacity .24s ease, transform .3s cubic-bezier(.2,.7,.2,1); }
+  .overlay.open .panel { opacity: 1; transform: translateY(0) scale(1); }
+  @media (prefers-reduced-motion: reduce) {
+    .overlay, .overlay .panel { transition: none; }
+    .overlay .panel { transform: none; }
+  }
   /* dvh (not vh): mobile Safari's 100vh extends under the toolbar. */
   .panel { width: 100%; max-width: 460px; max-height: 92vh;
     max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
@@ -121,6 +130,531 @@
     #hint { right: calc(168px + env(safe-area-inset-right, 0px)); }
   }
 </style>
+<style id="visual-polish">
+  /* Visual polish: sun-bleached small-town skate look. This block only
+     restyles existing elements; every ID, button and control stays the same. */
+  :root {
+    --ink: #f7f1e4;
+    --ink-dim: #c8d0d2;
+    --accent: #ffbe46;
+    --accent-hot: #ff9d4d;
+    --panel: rgba(13, 17, 19, .96);
+    --panel-2: rgba(24, 28, 29, .96);
+    --line: rgba(255, 255, 255, .14);
+    --line-warm: rgba(255, 190, 70, .24);
+    --glass: rgba(10, 14, 18, .58);
+    --glass-strong: rgba(10, 14, 18, .78);
+    --shadow: 0 18px 50px rgba(0, 0, 0, .46);
+  }
+
+  /* A very light cinematic frame. It sits above the canvas and below every
+     HUD/overlay, so it never hides the road, the player or a button. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(125% 95% at 50% 46%, transparent 58%, rgba(5, 9, 11, .18) 100%),
+      linear-gradient(to bottom, rgba(5, 9, 11, .16), transparent 12%, transparent 86%, rgba(5, 9, 11, .22));
+  }
+  body.photo-mode::after { display: none; }
+
+  /* A title, pause, result or credits panel owns the screen. Hide the live
+     HUD and touch pad behind it so the panel is the only focus. :has() is a
+     progressive enhancement; older browsers keep the old behaviour. */
+  body:has(.overlay.open) #hud,
+  body:has(.overlay.open) #hud-combo,
+  body:has(.overlay.open) #spot-hint,
+  body:has(.overlay.open) #toast,
+  body:has(.overlay.open) #hint,
+  body:has(.overlay.open) #credit,
+  body:has(.overlay.open) #pad,
+  body:has(.overlay.open) #minimap,
+  body:has(.overlay.open) #pause-btn,
+  body:has(.overlay.open) #photo-btn,
+  body:has(.overlay.open) #tod-btn,
+  body:has(.overlay.open) #build-btn,
+  body:has(.overlay.open) #greet-btn,
+  body:has(.overlay.open) #manual-meter,
+  body:has(.overlay.open) #use-btn,
+  body:has(.overlay.open) #build-palette,
+  body:has(.overlay.open) #cmp-info,
+  body:has(.overlay.open) #raid-banner,
+  body:has(.overlay.open) #save-shot-btn,
+  body:has(.overlay.open) #rsw-survival-hud {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* Photo mode is a clean frame: the survival HUD, Use button, greet pill and
+     raid banner must not appear in the saved shot (F12). */
+  body.photo-mode #rsw-survival-hud,
+  body.photo-mode #use-btn,
+  body.photo-mode #greet-btn,
+  body.photo-mode #raid-banner { display: none !important; }
+  body:has(.overlay.open) #raid-banner,
+  body:has(.overlay.open) #save-shot-btn { display: none !important; }
+  /* Photo mode hides the live HUD, but the pause panel must still open and
+     stay clickable when the player pauses during a photo session. */
+  body.photo-mode #pause.open { display: flex !important; }
+
+  /* Keep every interactive layer above the frame. */
+  #hud, #hud-combo, #spot-hint, #toast, #hint, #credit, #pad, #pause-btn,
+  #use-btn, #minimap, #photo-btn, #tod-btn, #build-btn, #greet-btn,
+  #save-shot-btn, #manual-meter, #build-palette { z-index: 4; }
+  #pause-btn, #use-btn, #greet-btn, #photo-btn, #tod-btn, #build-btn,
+  #save-shot-btn { z-index: 7; }
+
+  /* ---------------------------------------------------------- title ---- */
+  #title.overlay {
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(9, 13, 15, .30), rgba(5, 8, 10, .70) 72%),
+      linear-gradient(180deg, rgba(255, 190, 70, .055), transparent 34%);
+  }
+  @media (min-width: 700px) {
+    #title.overlay { -webkit-backdrop-filter: blur(2px) saturate(.92); backdrop-filter: blur(2px) saturate(.92); }
+  }
+
+  .panel {
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .045), transparent 30%),
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 7px),
+      linear-gradient(160deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line-warm);
+    border-radius: 20px;
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .07);
+    padding: 22px 22px 20px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 190, 70, .35) transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-track { background: transparent; }
+  .panel::-webkit-scrollbar-thumb { background: rgba(255, 190, 70, .28); border-radius: 8px; }
+  .panel::before {
+    content: "";
+    display: block;
+    width: 46px;
+    height: 3px;
+    margin: 0 0 14px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hot));
+    box-shadow: 0 0 18px rgba(255, 190, 70, .28);
+    position: relative;
+    z-index: 2;
+  }
+  .panel > * { position: relative; z-index: 1; }
+  .panel h1 {
+    font-size: 24px;
+    line-height: 1.12;
+    letter-spacing: -.02em;
+    margin: 0 0 8px;
+    color: var(--ink);
+  }
+  .panel h2 {
+    font-size: 11.5px;
+    margin: 14px 0 5px;
+    letter-spacing: .12em;
+    color: #d9b36a;
+  }
+  .panel p { color: #ddd6c8; font-size: 13px; line-height: 1.55; }
+  .panel p.small { color: #aeb8be; font-size: 11.5px; line-height: 1.5; }
+  .panel .stat { border-bottom-color: rgba(255, 255, 255, .1); }
+  .panel .stat strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  #over-score, #over-best { color: #ffd27a; }
+
+  #title .panel {
+    max-width: 500px;
+    padding: 24px 24px 22px;
+    border-color: rgba(255, 190, 70, .26);
+    box-shadow: 0 26px 80px rgba(0, 0, 0, .58), 0 0 0 1px rgba(255, 190, 70, .04), inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+  @media (min-width: 700px) {
+    #title .panel { -webkit-backdrop-filter: blur(10px) saturate(.9); backdrop-filter: blur(10px) saturate(.9); }
+  }
+  #title .panel::after {
+    content: "";
+    position: absolute;
+    top: -90px;
+    right: -70px;
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 190, 70, .15), transparent 68%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  #title .panel h1 {
+    font-size: clamp(27px, 5vw, 34px);
+    line-height: 1.04;
+    letter-spacing: -.03em;
+    margin-bottom: 6px;
+    text-wrap: balance;
+  }
+  #title .panel h1::after {
+    content: "ROGERSVILLE, ALABAMA";
+    display: block;
+    margin-top: 9px;
+    font-size: 9.5px;
+    line-height: 1.2;
+    letter-spacing: .19em;
+    font-weight: 800;
+    color: #ffcf7a;
+    text-transform: uppercase;
+  }
+  #title .panel > p:first-of-type {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #e7dfd1;
+  }
+  #title .panel p.small { margin-bottom: 8px; }
+  #title .panel #title-best { color: #ffd27a; }
+
+  /* ---------------------------------------------------------- buttons --- */
+  .panel button {
+    min-height: 46px;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .055);
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: .01em;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, .18);
+    transition: background .16s ease, border-color .16s ease, transform .12s ease, filter .16s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .panel button:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 190, 70, .38); }
+  .panel button:active { transform: translateY(1px) scale(.995); }
+  .panel button.big {
+    min-height: 54px;
+    background: linear-gradient(180deg, #ffd36e, #ffb13b);
+    border-color: #ffd36e;
+    color: #241a0c;
+    font-size: 17px;
+    font-weight: 800;
+    box-shadow: 0 7px 22px rgba(255, 160, 40, .22), inset 0 1px 0 rgba(255, 255, 255, .55);
+  }
+  .panel button.big:hover { filter: brightness(1.045); border-color: #ffe19a; }
+  .panel button.big:active { transform: translateY(1px) scale(.997); }
+  .panel .row { gap: 8px; margin-top: 8px; }
+  .panel .row button {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #pause .panel { padding: 16px 16px 14px; scrollbar-gutter: stable; }
+  #pause .panel h1 { font-size: 22px; margin-bottom: 6px; }
+  #pause .panel h2 { margin: 10px 0 3px; }
+  #pause .panel .stat { font-size: 12.5px; padding: 2px 0; }
+  #pause .panel .stat strong { font-size: 12.5px; }
+  #pause .panel .row button { font-size: 12.5px; }
+  #pause .panel .row { gap: 6px; margin-top: 6px; }
+
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  .panel button:focus-visible {
+    outline: 3px solid #ffe2a0;
+    outline-offset: 3px;
+  }
+  button:focus:not(:focus-visible) { outline: none; }
+
+  /* ------------------------------------------------------------- HUD ---- */
+  #hud {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(68px + env(safe-area-inset-right, 0px));
+    gap: 10px;
+    align-items: flex-start;
+  }
+  #hud-left, #hud-right {
+    background: linear-gradient(180deg, rgba(22, 27, 29, .72), rgba(8, 12, 15, .66));
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 14px;
+    padding: 8px 12px 9px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(8px) saturate(.95);
+    backdrop-filter: blur(8px) saturate(.95);
+  }
+  #hud-left { min-width: 132px; }
+  #hud-right { min-width: 92px; }
+  #hud-veh {
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: .055em;
+    color: #f4ecdd;
+  }
+  #hud-speed {
+    font-size: 11.5px;
+    line-height: 1.25;
+    color: #c3ced3;
+    font-variant-numeric: tabular-nums;
+  }
+  #hud-score {
+    font-size: 26px;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: #ffd27a;
+    font-variant-numeric: tabular-nums;
+  }
+  #hud-time {
+    margin-top: 3px;
+    font-size: 11.5px;
+    line-height: 1.2;
+    letter-spacing: .06em;
+    color: #c3ced3;
+    font-variant-numeric: tabular-nums;
+  }
+  #hud-time.low { color: #ff9b84; }
+  #hud-combo {
+    top: calc(116px + env(safe-area-inset-top, 0px));
+    right: calc(68px + env(safe-area-inset-right, 0px));
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(10, 14, 18, .62);
+    border: 1px solid rgba(255, 190, 70, .24);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+    font-size: 19px;
+    line-height: 1.15;
+  }
+  #spot-hint {
+    top: calc(116px + env(safe-area-inset-top, 0px));
+    max-width: min(62vw, 340px);
+    padding: 5px 10px;
+    border-radius: 9px;
+    background: rgba(10, 14, 18, .56);
+    border: 1px solid rgba(255, 255, 255, .1);
+    font-size: 11.5px;
+    color: #e8e2d6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #spot-arrow { color: #ffcf7a; }
+  #toast {
+    padding: 8px 14px;
+    border-radius: 11px;
+    background: rgba(10, 14, 18, .56);
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  #hint {
+    bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #e6dfd2;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+    background: linear-gradient(90deg, rgba(8, 12, 14, .58), rgba(8, 12, 14, .38));
+    border: 1px solid rgba(255, 255, 255, .08);
+    padding: 5px 8px;
+    border-radius: 8px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .16);
+  }
+  #credit {
+    font-size: 9.5px;
+    color: #c7d0d4;
+    opacity: .72;
+  }
+  #credit button { color: #e8dfcf; }
+  #cmp-info {
+    background: rgba(255, 255, 255, .9);
+    color: #10202a;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .28);
+  }
+
+  /* -------------------------------------------------------- controls ---- */
+  #pause-btn {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: rgba(10, 14, 18, .58);
+    border: 1px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-size: 15px;
+  }
+  #pad { bottom: 16px; }
+  button.pad {
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    background: linear-gradient(180deg, rgba(30, 36, 38, .62), rgba(8, 12, 15, .58));
+    border: 1px solid rgba(255, 255, 255, .2);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-size: 12.5px;
+    transition: background .12s ease, transform .1s ease, border-color .12s ease;
+  }
+  button.pad.big {
+    width: 70px;
+    height: 70px;
+    border-radius: 35px;
+    font-size: 13.5px;
+  }
+  button.pad:active, button.pad.on {
+    background: linear-gradient(180deg, #ffd36e, #ffb13b);
+    border-color: #ffe19a;
+    color: #241a0c;
+    transform: scale(.96);
+  }
+  #use-btn {
+    background: linear-gradient(180deg, #ffd36e, #ffb13b);
+    border-color: #ffe19a;
+    color: #241a0c;
+    box-shadow: 0 6px 18px rgba(255, 160, 40, .2);
+  }
+  #greet-btn {
+    background: linear-gradient(180deg, #ffd36e, #ffb13b) !important;
+    border-color: rgba(255, 255, 255, .62) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .3) !important;
+  }
+  body:not(.survival-mode) #greet-btn { top: calc(164px + env(safe-area-inset-top, 0px)) !important; }
+  #photo-btn, #tod-btn, #build-btn {
+    top: calc(70px + env(safe-area-inset-top, 0px)) !important;
+    background: rgba(10, 14, 18, .58) !important;
+    border: 1px solid rgba(255, 255, 255, .18) !important;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .22) !important;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  #save-shot-btn {
+    background: linear-gradient(180deg, #ffd36e, #ffb13b);
+    border-color: #ffe19a;
+    color: #241a0c;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  }
+  #minimap {
+    border-radius: 16px !important;
+    border-color: rgba(255, 255, 255, .18) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+    opacity: .94;
+  }
+  #manual-meter { color: #f6f3ec; }
+
+  /* ---------------------------------------------------------- mobile ---- */
+  @media (max-width: 520px) {
+    #hud {
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(64px + env(safe-area-inset-right, 0px));
+      gap: 8px;
+    }
+    #hud-left, #hud-right {
+      padding: 6px 9px 7px;
+      border-radius: 12px;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: rgba(10, 14, 18, .72);
+    }
+    #hud-left { min-width: 112px; }
+    #hud-right { min-width: 78px; }
+    #hud-veh { font-size: 11px; }
+    #hud-speed { font-size: 10.5px; }
+    #hud-score { font-size: 22px; }
+    #hud-time { font-size: 10.5px; }
+    #hud-combo { top: calc(116px + env(safe-area-inset-top, 0px)); font-size: 17px; }
+    #spot-hint { top: calc(116px + env(safe-area-inset-top, 0px)); font-size: 10.5px; max-width: 58vw; }
+    #photo-btn, #tod-btn, #build-btn { top: calc(70px + env(safe-area-inset-top, 0px)) !important; }
+    body:not(.survival-mode) #greet-btn { top: calc(164px + env(safe-area-inset-top, 0px)) !important; }
+    #hint { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); font-size: 10.5px; }
+    #credit { font-size: 9px; }
+    #pause-btn { width: 44px; height: 44px; border-radius: 22px; }
+    #pad { bottom: 10px; padding-left: calc(10px + env(safe-area-inset-left, 0px)); padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
+    .grp { gap: 6px; }
+    button.pad { width: 54px; height: 54px; border-radius: 27px; font-size: 11.5px; }
+    button.pad.big { width: 62px; height: 62px; border-radius: 31px; font-size: 12.5px; }
+    .panel { padding: 16px 16px 15px; border-radius: 16px; }
+    .panel::before { margin-bottom: 11px; }
+    .panel h1 { font-size: 22px; }
+    #title .panel { padding: 18px 16px 16px; }
+    #title .panel h1 { font-size: 27px; }
+    #title .panel h1::after { font-size: 8.5px; letter-spacing: .16em; }
+    #title .panel > p:first-of-type { font-size: 12.5px; }
+    .panel p { font-size: 12.5px; }
+    .panel p.small { font-size: 11px; }
+    .panel button { min-height: 44px; }
+    .panel button.big { min-height: 50px; font-size: 16px; }
+    .panel .row button { height: 42px; min-height: 42px; font-size: 12px; }
+    #pause .panel .row button { font-size: 11.5px; }
+    #credits .panel { padding: 16px; }
+    #credits .panel ul { font-size: 11.5px; }
+  }
+
+  @media (max-width: 380px) {
+    #hud-left { min-width: 104px; }
+    #hud-right { min-width: 72px; }
+    #hud-veh { font-size: 10.5px; }
+    #hud-score { font-size: 20px; }
+    button.pad { width: 50px; height: 50px; border-radius: 25px; }
+    button.pad.big { width: 58px; height: 58px; border-radius: 29px; }
+    #title .panel h1 { font-size: 25px; }
+  }
+
+  /* The credits list can be longer than a small phone screen. Keep Close
+     pinned to the bottom of the scroll panel so it is always reachable. */
+  #credits .panel { display: flex; flex-direction: column; }
+  #credits .panel > * { flex: 0 0 auto; }
+  #credits-close {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-top: 12px;
+    background: rgba(28, 32, 33, .97);
+    box-shadow: 0 -12px 20px rgba(13, 17, 19, .88), 0 2px 0 rgba(0, 0, 0, .18);
+  }
+
+  /* Short phones: the pause menu has 28 controls. Compact the rows and hide
+     the long helper paragraph so every button, including Build base, fits
+     without scrolling on a 390x844 screen. */
+  @media (max-width: 520px) and (max-height: 900px) {
+    #pause .panel {
+      padding: 10px 12px 10px;
+      max-height: calc(100dvh - 16px);
+    }
+    #pause .panel > p.small { display: none; }
+    #pause .panel h1 { font-size: 20px; margin-bottom: 2px; }
+    #pause .panel h2 { margin: 6px 0 2px; font-size: 10px; }
+    #pause .panel .row { margin-top: 4px; gap: 4px; }
+    #pause .panel .row button { height: 38px; min-height: 38px; font-size: 11px; }
+    #pause .panel > button:not(.big) { height: 40px; min-height: 40px; margin-top: 4px; }
+    #pause .panel button.big { height: 48px; min-height: 48px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .overlay .panel { transform: none !important; }
+  }
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -134,7 +668,7 @@
 <div id="toast"></div>
 <div id="cmp-info"></div>
 <button id="pause-btn" hidden aria-label="Pause">II</button>
-<div id="hint">Drag to look · arrows/WASD to ride · Space to ollie · C photo spots · P to pause</div>
+<div id="hint">Drag to look · arrows/WASD to move · G walk on foot · Space to ollie · C photo spots · P to pause</div>
 
 <div id="pad">
   <div class="grp"><button class="pad" data-k="left">Left</button><button class="pad" data-k="right">Right</button></div>
@@ -158,7 +692,7 @@
       <button data-cmp>Photo spots</button>
       <button id="credits-btn-title">Credits</button>
     </div>
-    <p class="small">Arrows or WASD to ride, Space to ollie, P to pause. On a phone use the buttons at the bottom and drag to look around. No Google imagery: the town is OSM, USGS lidar, Census and the local's photos.</p>
+    <p class="small">Arrows or WASD to ride, G to walk on foot, Space to ollie, P to pause. On a phone use the buttons at the bottom and drag to look around. No Google imagery: the town is OSM, USGS lidar, Census and the local's photos.</p>
   </div>
 </div>
 
@@ -171,6 +705,7 @@
     <div class="row">
       <button class="on" data-v="skate">Skate</button>
       <button data-v="bike">Bike</button>
+      <button data-v="walk">Walk (G)</button>
     </div>
     <div class="row">
       <button data-v="car">Sedan</button>
@@ -198,7 +733,7 @@
       <button data-cmp>Photo spots</button>
     </div>
     <button id="credits-btn-pause">Credits</button>
-    <p class="small">Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
+    <p class="small">Walk (G) leaves every ride behind and moves on foot. Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
   </div>
 </div>
 

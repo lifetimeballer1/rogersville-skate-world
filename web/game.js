@@ -25,6 +25,12 @@ import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
+import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
+import { createCharacterSocial } from './character_social.js';
+import { createAtmosphere } from './visual_atmosphere.js';
+import { createVisualPost } from './visual_post.js';
+import { createVisualLighting } from './visual_lighting.js';
+import { createVisualDressing } from './visual_dressing.js';
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -100,6 +106,7 @@ let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
+let overSurvival = false; // the over screen is a survival result (again restart uses it)
 
 function loadBest() {
   try {
@@ -178,6 +185,10 @@ function sampleElevation(grid, x, y) {
 
 // maxV m/s, accel/brake m/s^2, turn rad/s, cam chase distance in metres, fov degrees.
 const VEH = {
+  // On foot is a real mode, not a ride: no vehicle, no gravity roll, no tricks.
+  // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
+  walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
+            len: 0.5, w: 0.5, cam: 3.7, fov: 70 },
   skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
@@ -295,10 +306,24 @@ scene.add(sun.target);
 // A high sun from the south-west, the way the world build lights it.
 const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 
+// Visual upgrade modules. Each one is optional: a failure leaves the shipped
+// look in place and records the reason for the debug probe, never a console
+// error. The post chain is created before resize() so its targets follow the
+// first pixel ratio.
+let atmosphere = null, lighting = null, post = null, dressing = null;
+try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
+catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
+try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera }); }
+catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
+try { post = createVisualPost({ renderer, scene, camera }); }
+catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
+window.__rsw.visual = { atmosphere, lighting, post, dressing };
+
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
+  if (post) post.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -760,7 +785,16 @@ function makeRig(type) {
     if (steer) steerWheels.push(w);
   };
 
-  if (type === 'skate') {
+  if (type === 'walk') {
+    // Procedural fallback for on foot: the standing rider only, no deck/bike/car.
+    // Replaced by the rider GLB rig in initPlayerVehicles when the assets load.
+    rider = new THREE.Group();
+    const riderBuf = new Kit();
+    riderKit('skate', riderBuf);
+    rider.add(riderBuf.build(0.9));
+    rider.position.y = -0.09; // plant the fallback's soles on the ground
+    lean.add(rider);
+  } else if (type === 'skate') {
     // The deck and the rider on it tilt for a carve and an ollie; the wheels
     // belong to the deck, so they tilt with it instead of floating.
     deck = new THREE.Group();
@@ -830,6 +864,7 @@ function makeRig(type) {
 }
 
 const rigs = {
+  walk: makeRig('walk'),
   skate: makeRig('skate'),
   bike: makeRig('bike'),
   car: makeRig('car'),
@@ -861,6 +896,9 @@ const PLAYER_VEH_FILES = {
 // new types carry their measured GLB wheel radius.
 const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, suv: 0.38,
                            longboard: 0.035, ebike: 0.33, atv: 0.28 };
+// Every player rig initPlayerVehicles replaces with a GLB build. `walk` has no
+// vehicle GLB: it reuses the current rider template and drops the vehicle mesh.
+const PLAYER_RIG_TYPES = [...Object.keys(PLAYER_VEH_FILES), 'walk'];
 // Rider-root offsets in vehicle glTF coords [x, y, z], from the clip hips
 // translations: BikePedal hips y~0.57,z-0.04 -> saddle (y~0.97,z~0.30) puts
 // hips at y~1.03; CarDrive hips y0.50,z0.03 -> seat hip point per car below
@@ -869,6 +907,7 @@ const GLB_WHEEL_RADIUS = { skate: 0.027, bike: 0.34, car: 0.33, pickup: 0.40, su
 // nose): the clip's hands then reach the grips and its feet orbit the
 // bottom bracket instead of floating behind/above the bars and cranks.
 const GLB_RIDER_OFFSET = {
+  walk: [0, 0, 0], // feet are the rig origin: no deck or seat to clear
   skate: [0, 0.095, 0],
   bike: [0, 0.39, 0.19],
   car: [-0.35, 0.02, -0.35],
@@ -946,7 +985,7 @@ function cloneSkinnedScene(src) {
 // One rider group (offset + yaw holder + skinned clone + mixer/actions) for a
 // vehicle type. Shared by makeGlbRig and the pause-menu rider swap, so both
 // attach at exactly the same place with the same GLB_RIDER_OFFSET.
-function buildGlbRider(type, tpl) {
+function buildGlbRider(type, tpl, variant) {
   const rider = new THREE.Group();
   const off = GLB_RIDER_OFFSET[type] || GLB_RIDER_OFFSET[rigCat(type)] || [0, 0, 0];
   rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
@@ -954,10 +993,16 @@ function buildGlbRider(type, tpl) {
   rHolder.rotation.y = GLB_YAW_TO_RIG;
   rider.add(rHolder);
   const riderClone = cloneSkinnedScene(tpl.scene);
+  // Look upgrade: per-clone PBR materials + low-poly face/cloth details. Falls
+  // back to the plain meshes if anything in the look module is unavailable.
+  try {
+    enhanceRider(riderClone, { variant: variant || currentRider });
+  } catch (err) {
+    riderClone.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+  }
   rHolder.add(riderClone);
-  riderClone.traverse(o => {
-    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-  });
   const mixer = new THREE.AnimationMixer(riderClone);
   const actions = {};
   for (const clip of tpl.animations || []) {
@@ -966,6 +1011,21 @@ function buildGlbRider(type, tpl) {
     actions[clip.name] = action;
   }
   return { rider, mixer, actions, riderClone };
+}
+
+// Release the per-clone look resources when a rider rig is replaced (rider
+// swap or the async GLB rig replacing the procedural rig at boot). The shared
+// template geometry and materials are never disposed.
+function disposeRigRider(rig) {
+  const clone = rig && rig.riderClone;
+  if (!clone) return;
+  try { disposeRiderLook(clone); } catch (e) { /* look polish already gone */ }
+  clone.traverse(o => {
+    if (o.isSkinnedMesh && o.skeleton && typeof o.skeleton.dispose === 'function') {
+      try { o.skeleton.dispose(); } catch (e) { /* template data stays shared */ }
+    }
+  });
+  rig.riderClone = null;
 }
 
 function makeGlbRig(type) {
@@ -979,6 +1039,7 @@ function makeGlbRig(type) {
   let board = null; // skate board subgroup: GLB deck mesh + wheels, not the rider
   let cranks = null;
   let rider = null;
+  let riderClone = null;
   let vehicleParent = lean;
   const cat = rigCat(type);
   if (cat === 'skate') {
@@ -989,99 +1050,105 @@ function makeGlbRig(type) {
     vehicleParent = board;
   }
 
-  const vehHolder = new THREE.Group();
-  vehHolder.rotation.y = GLB_YAW_TO_RIG;
-  vehicleParent.add(vehHolder);
-  const vehClone = vehicleTemplates[type].clone(true);
-  vehHolder.add(vehClone);
-
   const brakeLightMats = [];
-  const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
-  vehClone.traverse(o => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const mapped = mats.map(m => {
-      if (!m || !m.name) return m;
-      if (m.name.includes('glass')) {
-        // Opaque glass would hide the seated rider entirely; tint it clear.
-        // The SUV's tall glasshouse washes out to invisibility against the
-        // sky at 0.38 (floating roof), so it carries a denser tint.
-        const g = m.clone();
-        g.transparent = true;
-        g.opacity = cat === 'suv' ? 0.55 : 0.38;
-        g.depthWrite = false;
-        o.castShadow = false;
-        return g;
-      }
-      if (isCarType && m.name.includes('taillight')) {
-        const t = m.clone();
-        if (t.emissive) t.emissive.setRGB(1, 0.08, 0.03);
-        t.emissiveIntensity = 0.12;
-        brakeLightMats.push(t);
-        return t;
-      }
-      return m;
-    });
-    o.material = Array.isArray(o.material) ? mapped : mapped[0];
-  });
-
-  // Wheels/cranks: pull each GLB node out into a rig-space pivot positioned at
-  // its centre, so update()'s rotation.z (spin) and rotation.y (steer) act in
-  // rig axes exactly as for the procedural wheels.
   const wheels = [];
   const steerWheels = [];
-  const addGlbWheel = (name, steer) => {
-    const node = vehClone.getObjectByName(name);
-    if (!node) return;
-    root.updateMatrixWorld(true);
-    const centre = new THREE.Vector3();
-    node.getWorldPosition(centre);
-    const spin = new THREE.Group();
-    spin.position.copy(centre);
-    vehicleParent.add(spin);
-    const holder = new THREE.Group();
-    holder.rotation.y = GLB_YAW_TO_RIG;
-    spin.add(holder);
-    vehicleParent.updateMatrixWorld(true);
-    holder.attach(node);
-    const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || GLB_WHEEL_RADIUS[cat] || 0.33 };
-    wheels.push(w);
-    if (steer) steerWheels.push(w);
-  };
-  if (cat === 'bike') {
-    addGlbWheel('wheel_F', false);
-    addGlbWheel('wheel_R', false);
-    // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0;
-    // the e-bike's bracket sits at glTF z 0.06).
-    cranks = new THREE.Group();
-    cranks.position.set(type === 'ebike' ? -0.06 : -0.05, 0.27, 0);
-    lean.add(cranks);
-    const holder = new THREE.Group();
-    holder.rotation.y = GLB_YAW_TO_RIG;
-    cranks.add(holder);
-    lean.updateMatrixWorld(true);
-    for (const name of ['crank_L', 'crank_R']) {
+  // On foot has no vehicle template and no vehicle mesh: only the rider is built.
+  if (cat !== 'walk') {
+    const vehHolder = new THREE.Group();
+    vehHolder.rotation.y = GLB_YAW_TO_RIG;
+    vehicleParent.add(vehHolder);
+    const vehClone = vehicleTemplates[type].clone(true);
+    vehHolder.add(vehClone);
+
+    const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
+    vehClone.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const mapped = mats.map(m => {
+        if (!m || !m.name) return m;
+        if (m.name.includes('glass')) {
+          // Opaque glass would hide the seated rider entirely; tint it clear.
+          // The SUV's tall glasshouse washes out to invisibility against the
+          // sky at 0.38 (floating roof), so it carries a denser tint.
+          const g = m.clone();
+          g.transparent = true;
+          g.opacity = cat === 'suv' ? 0.55 : 0.38;
+          g.depthWrite = false;
+          o.castShadow = false;
+          return g;
+        }
+        if (isCarType && m.name.includes('taillight')) {
+          const t = m.clone();
+          if (t.emissive) t.emissive.setRGB(1, 0.08, 0.03);
+          t.emissiveIntensity = 0.12;
+          brakeLightMats.push(t);
+          return t;
+        }
+        return m;
+      });
+      o.material = Array.isArray(o.material) ? mapped : mapped[0];
+    });
+
+    // Wheels/cranks: pull each GLB node out into a rig-space pivot positioned at
+    // its centre, so update()'s rotation.z (spin) and rotation.y (steer) act in
+    // rig axes exactly as for the procedural wheels.
+    const addGlbWheel = (name, steer) => {
       const node = vehClone.getObjectByName(name);
-      if (node) holder.attach(node);
+      if (!node) return;
+      root.updateMatrixWorld(true);
+      const centre = new THREE.Vector3();
+      node.getWorldPosition(centre);
+      const spin = new THREE.Group();
+      spin.position.copy(centre);
+      vehicleParent.add(spin);
+      const holder = new THREE.Group();
+      holder.rotation.y = GLB_YAW_TO_RIG;
+      spin.add(holder);
+      vehicleParent.updateMatrixWorld(true);
+      holder.attach(node);
+      const w = { group: spin, radius: GLB_WHEEL_RADIUS[type] || GLB_WHEEL_RADIUS[cat] || 0.33 };
+      wheels.push(w);
+      if (steer) steerWheels.push(w);
+    };
+    if (cat === 'bike') {
+      addGlbWheel('wheel_F', false);
+      addGlbWheel('wheel_R', false);
+      // Cranks pivot on the bottom bracket (glTF 0,0.27,0.05 -> rig -0.05,0.27,0;
+      // the e-bike's bracket sits at glTF z 0.06).
+      cranks = new THREE.Group();
+      cranks.position.set(type === 'ebike' ? -0.06 : -0.05, 0.27, 0);
+      lean.add(cranks);
+      const holder = new THREE.Group();
+      holder.rotation.y = GLB_YAW_TO_RIG;
+      cranks.add(holder);
+      lean.updateMatrixWorld(true);
+      for (const name of ['crank_L', 'crank_R']) {
+        const node = vehClone.getObjectByName(name);
+        if (node) holder.attach(node);
+      }
+      cranks.rotation.z = BIKE_CRANK_PHASE;
+    } else if (cat === 'skate') {
+      for (const n of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) addGlbWheel(n, false);
+    } else {
+      addGlbWheel('wheel_FL', true);
+      addGlbWheel('wheel_FR', true);
+      addGlbWheel('wheel_RL', false);
+      addGlbWheel('wheel_RR', false);
     }
-    cranks.rotation.z = BIKE_CRANK_PHASE;
-  } else if (cat === 'skate') {
-    for (const n of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) addGlbWheel(n, false);
-  } else {
-    addGlbWheel('wheel_FL', true);
-    addGlbWheel('wheel_FR', true);
-    addGlbWheel('wheel_RL', false);
-    addGlbWheel('wheel_RR', false);
   }
 
   let mixer = null;
   let actions = {};
-  const riderTpl = riderTemplates[currentRider] || riderTemplates.A || playerTemplate;
+  const riderKey = riderTemplates[currentRider] ? currentRider
+    : (riderTemplates.A ? 'A' : Object.keys(riderTemplates)[0] || 'A');
+  const riderTpl = riderTemplates[riderKey] || playerTemplate;
   if (riderTpl) {
-    const built = buildGlbRider(type, riderTpl);
+    const built = buildGlbRider(type, riderTpl, riderKey);
     rider = built.rider;
+    riderClone = built.riderClone;
     mixer = built.mixer;
     actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
@@ -1089,7 +1156,7 @@ function makeGlbRig(type) {
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
-           deck, board, rider, cranks, mixer, actions, currentAnim: null, glb: true };
+           deck, board, rider, riderClone, cranks, mixer, actions, currentAnim: null, glb: true };
 }
 
 // Load the Blender player + vehicles in parallel; any single failure keeps
@@ -1105,7 +1172,7 @@ async function initPlayerVehicles() {
         .then(gltf => {
           riderTemplates[key] = gltf;
           if (key === 'A') playerTemplate = gltf;
-          else if (key === 'B' || key === 'C') pedTemplates[key] = gltf; // peds unchanged
+          pedTemplates[key] = gltf; // every rider variant can walk the town
         }).catch(() => {}));
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
@@ -1120,11 +1187,15 @@ async function initPlayerVehicles() {
         : riderTemplates.B ? 'B' : riderTemplates.C ? 'C'
         : riderTemplates.D ? 'D' : riderTemplates.E ? 'E' : currentRider;
     }
-    for (const type of Object.keys(PLAYER_VEH_FILES)) {
-      if (!vehicleTemplates[type]) continue;
+    const haveRider = !!(riderTemplates[currentRider] || riderTemplates.A || playerTemplate);
+    for (const type of PLAYER_RIG_TYPES) {
+      // `walk` needs a rider template only; every ride also needs its vehicle GLB.
+      if (type === 'walk' ? !haveRider : !vehicleTemplates[type]) continue;
       try {
+        const oldRig = rigs[type];
         const fresh = makeGlbRig(type);
-        scene.remove(rigs[type].root);
+        scene.remove(oldRig.root);
+        disposeRigRider(oldRig);
         rigs[type] = fresh;
       } catch (err) { /* keep the procedural rig for this type */ }
     }
@@ -1134,16 +1205,71 @@ async function initPlayerVehicles() {
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
 
-function playClip(rig, name) {
+// Per-clip crossfade length: quick for tricks/falls, gentle for locomotion and
+// emotes. Longer blends hide the gap between very different poses (standing ->
+// stride, seated -> jump) without slowing the trick timing timers.
+const CLIP_FADE = {
+  Bail: 0.08, SkateOllie: 0.08, EmoteWave: 0.2, Point: 0.16, Victory: 0.2,
+  Walk: 0.26, Idle: 0.24, IdleLook: 0.3,
+  SkatePush: 0.16, SkateGlide: 0.16, BikePedal: 0.18, CarDrive: 0.22,
+};
+const ONE_SHOT_CLIPS = new Set(['Bail', 'SkateOllie', 'EmoteWave', 'Point', 'Victory']);
+function clipFadeFor(name) { return CLIP_FADE[name] !== undefined ? CLIP_FADE[name] : 0.18; }
+
+function resetRigTimers(rig) {
+  if (!rig) return;
+  rig.emoteT = 0; rig.emoteName = ''; rig.pendingVictory = false;
+  rig.bailT = 0; rig.ollieT = 0; rig.idleT = 0; rig._airPrev = 0; rig.walkSpeed = 0;
+  rig.enterT = 0; rig.enterDur = 0;
+  if (rig.lean) rig.lean.scale.setScalar(1);
+}
+
+// Hand a clip to a rig with a crossfade. Emotes, Bail and SkateOllie are
+// one-shots (clamp on the last frame); locomotion loops. Calling it with the
+// active clip is a no-op unless opts.restart is set. The old action fades out
+// while the new one fades in, so handoffs blend in the mixer instead of snapping.
+function playClip(rig, name, opts = {}) {
   const next = rig.actions && rig.actions[name];
-  if (!next || rig.currentAnim === name) return;
-  const prev = rig.currentAnim ? rig.actions[rig.currentAnim] : null;
+  if (!next) return false;
+  const restart = !!opts.restart;
+  if (rig.currentAnim === name && !restart) return false;
+  const prev = rig.currentAnim && rig.currentAnim !== name && rig.actions
+    ? rig.actions[rig.currentAnim] : null;
+  const once = opts.once !== undefined ? !!opts.once : ONE_SHOT_CLIPS.has(name);
+  const fade = opts.fade !== undefined ? Math.max(0, opts.fade) : clipFadeFor(name);
   next.reset();
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+  next.clampWhenFinished = once;
   next.setEffectiveWeight(1);
-  if (prev && prev !== next) next.fadeIn(0.15);
+  next.setEffectiveTimeScale(1);
   next.play();
-  if (prev && prev !== next) prev.fadeOut(0.15);
+  if (prev && prev !== next) {
+    if (fade > 0) {
+      next.fadeIn(fade);
+      prev.fadeOut(fade);
+    } else prev.stop();
+  } else if (fade > 0 && !rig.currentAnim) {
+    next.fadeIn(Math.min(fade, 0.12));
+  }
   rig.currentAnim = name;
+  return true;
+}
+
+// Mount/dismount settle: a short scale-in on the new rig's visual group (never
+// on the root, so world position stays exact). update() keeps writing rotations
+// and offsets while this eases from 0.86 to 1 over about 0.28 s.
+function tickRigSettle(rig, dt) {
+  if (!rig || !rig.lean) return;
+  if (!(rig.enterT > 0)) {
+    if (rig.enterDur) { rig.enterT = 0; rig.enterDur = 0; rig.lean.scale.setScalar(1); }
+    return;
+  }
+  rig.enterT = Math.max(0, rig.enterT - dt);
+  const dur = rig.enterDur || 0.28;
+  const k = clamp(1 - rig.enterT / dur, 0, 1);
+  const e = 1 - Math.pow(1 - k, 3);
+  rig.lean.scale.setScalar(lerp(0.86, 1, e));
+  if (rig.enterT <= 0) { rig.enterDur = 0; rig.lean.scale.setScalar(1); }
 }
 
 // Swap the rider mesh inside every built GLB rig, in place (no restart).
@@ -1165,17 +1291,23 @@ function swapRiderVariant(variant) {
     const prevTS = prevAction ? prevAction.timeScale : 1;
     if (rig.mixer) { try { rig.mixer.stopAllAction(); } catch (e) { /* old mesh goes away anyway */ } }
     if (rig.rider.parent) rig.rider.parent.remove(rig.rider);
-    const built = buildGlbRider(type, tpl);
+    disposeRigRider(rig);
+    const built = buildGlbRider(type, tpl, variant);
     (rigCat(type) === 'skate' ? rig.deck : rig.lean).add(built.rider);
     rig.rider = built.rider;
+    rig.riderClone = built.riderClone;
+    try { setRiderOutline(built.riderClone, visualQualityLevel() >= 1); } catch (e) { /* optional */ }
     rig.mixer = built.mixer;
     rig.actions = built.actions;
     rig.currentAnim = null;
     if (prevAnim && built.actions[prevAnim]) {
-      playClip(rig, prevAnim);
+      // While paused the mixer does not tick: show the new rider at full weight
+      // in the held pose right away instead of leaving it in the rest pose.
+      playClip(rig, prevAnim, state.mode === 'play' ? {} : { fade: 0 });
       const action = built.actions[prevAnim];
       action.time = prevTime;
       if (prevTS) action.timeScale = prevTS;
+      if (state.mode !== 'play') rig.mixer.update(0);
     }
   }
   currentRider = variant;
@@ -1272,6 +1404,8 @@ function refreshChalRow(id) {
 }
 function refreshChallengesMenu() { for (const c of CHALLENGES) refreshChalRow(c.id); }
 function chalSet(id, v) {
+  // Survival tracks the haul, not trick scores or challenge bests.
+  if (state.survival) return;
   const def = CHAL[id];
   if (!def) return;
   v = Math.max(0, +v || 0);
@@ -1344,9 +1478,14 @@ function startEmote(name) {
   const rig = rigs[player.vehType || player.type];
   if (!rig || !rig.mixer || !rig.actions || !rig.actions[name]) return false;
   if (state.mode !== 'play' || manual || grind || trick.air > 0.0001 || rig.bailT > 0) return false;
-  playClip(rig, name);
+  if (rig.currentAnim === name && rig.emoteT > 0) return true; // already waving/pointing
+  playClip(rig, name, { once: true, restart: rig.currentAnim === name });
   rig.emoteName = name;
   rig.emoteT = EMOTE_DUR[name] || 1;
+  // A wave is also a greeting: the nearest walker waves back and says hello.
+  if (name === 'EmoteWave' && social && !state.survival) {
+    try { social.playerWave(); } catch (e) { /* social is optional polish */ }
+  }
   return rig.currentAnim === name;
 }
 function cancelEmote() {
@@ -1355,13 +1494,66 @@ function cancelEmote() {
 }
 window.__rsw.startEmote = startEmote; // headless probes force emotes via this
 
+// Walk-up greeting prompt: a clickable HUD pill that appears only when a
+// walker is close enough to answer a wave. The V key / Wave pause button still
+// work without it; this makes the interaction discoverable on touch screens.
+const greetBtn = document.createElement('button');
+greetBtn.id = 'greet-btn';
+greetBtn.type = 'button';
+greetBtn.textContent = 'Wave (V)';
+const greetStyle = document.createElement('style');
+greetStyle.textContent =
+  '#greet-btn { position: fixed; left: 50%; top: calc(92px + env(safe-area-inset-top, 0px));' +
+  ' transform: translateX(-50%); min-height: 44px; padding: 0 16px; border-radius: 22px;' +
+  ' z-index: 7; display: none; font-size: 13px; font-weight: 800; color: #201a10;' +
+  ' background: rgba(255,190,70,.94); border: 2px solid rgba(255,255,255,.55);' +
+  ' box-shadow: 0 4px 14px rgba(0,0,0,.32); white-space: nowrap; cursor: pointer;' +
+  ' -webkit-tap-highlight-color: transparent; }' +
+  ' body.survival-mode #greet-btn { top: auto; bottom: calc(270px + env(safe-area-inset-bottom, 0px)); }' +
+  ' body.photo-mode #greet-btn, body.build-mode #greet-btn { display: none !important; }';
+document.head.appendChild(greetStyle);
+document.body.appendChild(greetBtn);
+let greetLabel = '';
+greetBtn.addEventListener('click', () => {
+  if (state.mode === 'paused') resumeGame();
+  startEmote('EmoteWave');
+});
+function updateGreetPrompt() {
+  const hit = (social && state.mode === 'play' && !photoMode && !buildMode && !state.survival)
+    ? social.nearestTarget(7) : null;
+  if (!hit) {
+    if (greetBtn.style.display !== 'none') greetBtn.style.display = 'none';
+    greetLabel = '';
+    return;
+  }
+  const label = 'Wave to ' + hit.name + ' (V)';
+  if (label !== greetLabel) {
+    greetLabel = label;
+    greetBtn.textContent = label;
+    greetBtn.setAttribute('aria-label', 'Wave to ' + hit.name);
+  }
+  if (greetBtn.style.display !== 'block') greetBtn.style.display = 'block';
+}
+window.__rsw.updateGreetPrompt = updateGreetPrompt;
+
 // Animation selection from the same state update() reads. Cars loop CarDrive;
 // the bike's clip timeScale tracks the crank cadence in update(); the skate
 // clip follows gas/speed per the task (push under power at low speed, glide
 // rolling, idle standing).
 function tickPlayerAnimations(dt) {
+  if (dt <= 0) return;
+  // Freeze timers and mixers outside play: pause keeps the current pose, and an
+  // active bail/emote/ollie never burns down behind the pause/over menu.
+  if (state.mode !== 'play') return;
   const rig = rigs[player.vehType || player.type];
-  if (!rig || !rig.mixer || dt <= 0) return;
+  if (!rig) return;
+  tickRigSettle(rig, dt);
+  if (!rig.mixer) return;
+  if (player.type === 'walk') {
+    const fs = Math.abs(player.v);
+    rig.walkSpeed = lerp(rig.walkSpeed === undefined ? fs : rig.walkSpeed, fs,
+      1 - Math.exp(-dt * 10));
+  }
   // Emote override: hold the emote clip until its dt timer runs out (or a
   // trick state cancels it), then fall through to the normal per-frame
   // selection below so locomotion resumes cleanly in every rig category.
@@ -1403,10 +1595,12 @@ function tickPlayerAnimations(dt) {
     } else {
       // IdleLook only after 3 s standing still with no gas; playClip guards
       // missing clips and procedural rigs never reach here (no mixer).
-      if (player.v < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
+      // A small rolling speed still reads as standing: use Idle below 0.6 m/s
+      // so the rider never holds the wide SkateGlide balance pose at rest.
+      if (player.v < 0.6 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
       else rig.idleT = 0;
-      playClip(rig, player.v < 0.05 && !input.gas && rig.idleT > 3 ? 'IdleLook'
-        : player.v < 0.05 ? 'Idle'
+      playClip(rig, player.v < 0.6 && !input.gas && rig.idleT > 3 ? 'IdleLook'
+        : player.v < 0.6 ? 'Idle'
         : (input.gas && player.v < 3 ? 'SkatePush' : 'SkateGlide'));
     }
   } else if (player.type === 'bike') {
@@ -1415,6 +1609,25 @@ function tickPlayerAnimations(dt) {
     if (action) {
       const effV = Math.max(player.v, input.gas ? 1.6 : 0);
       action.setEffectiveTimeScale(effV * BIKE_TS_PER_V);
+    }
+  } else if (player.type === 'walk') {
+    const speed = Math.abs(player.v);
+    const smoothed = rig.walkSpeed || 0;
+    const moving = speed > 0.12 || smoothed > 0.16 || !!input.gas;
+    if (!moving) {
+      if (speed < 0.05 && !input.gas) rig.idleT = (rig.idleT || 0) + dt;
+      else rig.idleT = 0;
+      playClip(rig, rig.idleT > 3 ? 'IdleLook' : 'Idle');
+    } else {
+      rig.idleT = 0;
+      playClip(rig, 'Walk');
+      const action = rig.actions.Walk;
+      if (action) {
+        // Walk clip is ~0.79 m/s at 1x: tie cadence to real ground speed and cap
+        // at 2.67x, so a brisk walk never turns into a sprint blur.
+        const cadence = clamp(Math.max(smoothed, input.gas ? 1.05 : 0.95) / 0.79, 1.15, 2.67);
+        action.setEffectiveTimeScale(cadence);
+      }
     }
   } else {
     playClip(rig, 'CarDrive');
@@ -1740,7 +1953,7 @@ function updateTraffic(dt) {
         const lat = Math.abs(prx * pdy - pry * pdx);
         if (lat < 1.35 + phLat + 0.25) {
           const gap = ahead - car.halfLen - phAlong;
-          const small = player.type === 'skate' || player.type === 'bike';
+          const small = player.type === 'skate' || player.type === 'bike' || player.type === 'walk';
           const stopGap = small ? 2.0 : 1.2, profA = small ? 2.2 : 3.2;
           const pvAlong = (player.v || 0) * (pvx * pdx + pvy * pdy);
           const slack = Math.max(0, gap - stopGap);
@@ -1824,13 +2037,18 @@ function updateTraffic(dt) {
   }
 }
 
-// Downtown pedestrians: B (flannel) / C (hoodie) player GLBs on their Walk
-// clip, walking town road polylines offset onto a sidewalk side. Each walker
-// has its own AnimationMixer (cloneSkinnedScene). Driven from update(), so
-// title/paused/over freezes them exactly like traffic. Load failure = none.
+// Downtown pedestrians: all five rider variants on their Walk clip, walking
+// town road polylines offset onto a sidewalk side. Each walker has its own
+// AnimationMixer (cloneSkinnedScene) and the same look upgrade as the player.
+// Driven from update(), so title/paused/over freezes them exactly like traffic.
+// A social layer (character_social.js) pauses them for waves and greetings.
 const PED_N = 8, PED_SPEED = 1.4, PED_TS = 1.77, PED_OFFSET = 3.2;
-const pedTemplates = {}; // 'B'|'C' -> gltf (loaded in initPlayerVehicles)
+const PED_KINDS = ['B', 'C', 'D', 'E', 'A', 'B', 'C', 'D'];
+const PED_NAMES = ['June', 'Cole', 'Maya', 'Eli', 'Rosa', 'Beau', 'Ada', 'Sam'];
+const PED_ONE_SHOT = new Set(['EmoteWave', 'Point', 'Victory']);
+const pedTemplates = {}; // 'A'..'E' -> gltf (all rider variants; loaded in initPlayerVehicles)
 const pedestrians = [];
+let social = null;
 window.__rsw.pedestrians = pedestrians;
 let pedPathsAll = [], pedPathsDowntown = []; // {pts, cum, total, minD, highway}
 
@@ -1873,9 +2091,16 @@ function applyPedTransform(ped, dt) {
   ped.x = pt.x - pt.dy * ped.side * PED_OFFSET;
   ped.y = pt.y + pt.dx * ped.side * PED_OFFSET;
   ped.dx = pt.dx * ped.dir; ped.dy = pt.dy * ped.dir;
-  const targetH = Math.atan2(ped.dx, ped.dy);
+  let targetH = Math.atan2(ped.dx, ped.dy);
+  let turnRate = 6;
+  // Social face target (another walker or the player): turn in place toward
+  // them while the path hold is active, then ease back onto the path heading.
+  if (Number.isFinite(ped.faceX) && Number.isFinite(ped.faceY)) {
+    const fx = ped.faceX - ped.x, fy = ped.faceY - ped.y;
+    if (Math.hypot(fx, fy) > 0.08) { targetH = Math.atan2(fx, fy); turnRate = 9; }
+  }
   ped.h = (!dt || ped.h === null || ped.h === undefined)
-    ? targetH : lerpAngle(ped.h, targetH, 1 - Math.exp(-dt * 6));
+    ? targetH : lerpAngle(ped.h, targetH, 1 - Math.exp(-dt * turnRate));
   ped.obj.position.set(ped.x, groundHeight(ped.x, ped.y) + 0.02, -ped.y);
   ped.obj.rotation.y = Math.PI / 2 - ped.h; // same root yaw as the player rig
 }
@@ -1883,6 +2108,7 @@ function applyPedTransform(ped, dt) {
 function placePedestrian(ped, path, s, dir) {
   ped.path = path; ped.s = clamp(s, 0, path.total); ped.dir = dir < 0 ? -1 : 1;
   ped.farT = 0; ped.h = null;
+  ped.socialHoldT = 0; ped.faceX = null; ped.faceY = null;
   applyPedTransform(ped, 0);
 }
 
@@ -1901,37 +2127,109 @@ function relocatePedestrian(ped) {
     if (ahead > 0) { best = { path, s }; break; }
     if (!best) best = { path, s };
   }
-  if (best) placePedestrian(ped, best.path, best.s, Math.random() < 0.5 ? -1 : 1);
+  if (best) {
+    placePedestrian(ped, best.path, best.s, Math.random() < 0.5 ? -1 : 1);
+    if (ped.actions) playPedClip(ped, 'Walk', { fade: 0 });
+  }
+}
+
+// One pedestrian's clip handoff: Walk and Idle loop, waves/points play once and
+// hold their last frame until social calls Walk again. Missing clips are safe.
+function playPedClip(ped, name, opts = {}) {
+  const next = ped && ped.actions && ped.actions[name];
+  if (!next) return false;
+  const prevName = ped.currentAnim;
+  const fade = opts.fade !== undefined ? Math.max(0, +opts.fade || 0) : 0.22;
+  const once = opts.loop !== undefined ? !opts.loop : PED_ONE_SHOT.has(name);
+  const ts = opts.timeScale !== undefined ? +opts.timeScale
+    : (name === 'Walk' ? PED_TS : 1);
+  if (prevName === name) {
+    if (!once) next.setEffectiveTimeScale(Number.isFinite(ts) ? ts : 1);
+    return true;
+  }
+  const prev = prevName ? ped.actions[prevName] : null;
+  next.reset();
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+  next.clampWhenFinished = once;
+  next.setEffectiveWeight(1);
+  next.setEffectiveTimeScale(Number.isFinite(ts) ? ts : 1);
+  next.play();
+  if (prev && prev !== next) {
+    if (fade > 0) { next.fadeIn(fade); prev.fadeOut(fade); }
+    else prev.stop();
+  } else if (fade > 0 && !prevName) {
+    next.fadeIn(Math.min(fade, 0.12));
+  }
+  ped.currentAnim = name;
+  return true;
+}
+
+function initSocial() {
+  if (social) return social;
+  social = createCharacterSocial({
+    scene, camera,
+    getPeds: () => pedestrians,
+    getPlayer: () => ({
+      x: player.x, y: player.y, h: player.h, v: player.v,
+      onFoot: player.type === 'walk' || player.vehType === 'walk',
+      type: player.type,
+    }),
+    getActive: () => state.mode === 'play' && !buildMode && !photoMode && !state.survival,
+    playPedClip,
+  });
+  window.__rsw.social = social;
+  window.__rsw.playPedClip = playPedClip;
+  return social;
 }
 
 function initPedestrians() {
-  if (pedestrians.length || !(pedTemplates.B || pedTemplates.C)) return;
+  initSocial();
+  const haveAny = Object.keys(pedTemplates).some(k => pedTemplates[k]);
+  if (pedestrians.length || !haveAny) return;
   if (!town.roads || !town.roads.length) return;
   buildPedPaths();
   if (!pedPathsDowntown.length) return;
   const anchor = town.spawn || player;
   for (let i = 0; i < PED_N; i++) {
-    const kind = i % 2 === 0 ? 'B' : 'C';
-    const tpl = pedTemplates[kind] || pedTemplates[kind === 'B' ? 'C' : 'B'];
+    let kind = PED_KINDS[i % PED_KINDS.length];
+    let tpl = pedTemplates[kind];
+    if (!tpl) {
+      kind = Object.keys(pedTemplates).find(k => pedTemplates[k]) || kind;
+      tpl = pedTemplates[kind];
+    }
     if (!tpl) continue;
     const walkClip = (tpl.animations || []).find(c => c.name === 'Walk');
     if (!walkClip) continue;
     const clone = cloneSkinnedScene(tpl.scene);
+    try { enhanceRider(clone, { variant: kind, pedestrian: true }); } catch (err) { /* plain walker */ }
+    // Walkers stay shadow-cheap: the soft contact shadow grounds them instead.
     clone.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
     const holder = new THREE.Group();
     holder.rotation.y = GLB_YAW_TO_RIG; // same orientation wrap as the player rider
     holder.add(clone);
     const obj = new THREE.Group();
     obj.add(holder);
+    const shadow = createContactShadow(0.46, 0.25);
+    shadow.position.y = 0.006;
+    obj.add(shadow);
     scene.add(obj);
     const mixer = new THREE.AnimationMixer(clone);
-    const action = mixer.clipAction(walkClip);
-    action.setLoop(THREE.LoopRepeat, Infinity);
+    const actions = {};
+    for (const clip of tpl.animations || []) {
+      const a = mixer.clipAction(clip);
+      a.setLoop(THREE.LoopRepeat, Infinity);
+      actions[clip.name] = a;
+    }
+    const action = actions.Walk;
+    if (!action) { scene.remove(obj); continue; }
     action.timeScale = PED_TS; // clip authored 0.79 m/s at 1x; 1.4/0.79 ~= 1.77
     action.time = Math.random() * (walkClip.duration || 2);
     action.play();
-    const ped = { obj, mixer, action, kind, x: 0, y: 0, dx: 0, dy: 1, h: null,
-                  side: i % 2 === 0 ? 1 : -1, s: 0, dir: 1, path: null, farT: 0, speed: PED_SPEED };
+    const ped = { obj, mixer, action, actions, currentAnim: 'Walk', kind,
+                  name: PED_NAMES[i % PED_NAMES.length],
+                  x: 0, y: 0, dx: 0, dy: 1, h: null,
+                  side: i % 2 === 0 ? 1 : -1, s: 0, dir: 1, path: null, farT: 0, speed: PED_SPEED,
+                  socialHoldT: 0, faceX: null, faceY: null, socialCooldown: 0 };
     if (i === 0) {
       // First walker on the spawn road, ~35 m past the spawn point.
       const path = pedPathsDowntown[0];
@@ -1948,25 +2246,39 @@ function initPedestrians() {
     }
     pedestrians.push(ped);
   }
+  if (state.survival) setPedestriansHidden(true);
   window.__rsw.pedestrians = pedestrians;
-  console.log('[rsw] pedestrians: ' + pedestrians.length +
-    ' (' + pedestrians.filter(p => p.kind === 'B').length + ' B, ' +
-    pedestrians.filter(p => p.kind === 'C').length + ' C), downtown paths ' +
-    pedPathsDowntown.length + '/' + pedPathsAll.length);
+  const kinds = pedestrians.reduce((m, p) => { m[p.kind] = (m[p.kind] || 0) + 1; return m; }, {});
+  console.log('[rsw] pedestrians: ' + pedestrians.length + ' (' +
+    Object.entries(kinds).map(([k, n]) => n + ' ' + k).join(', ') + '), downtown paths ' +
+    pedPathsDowntown.length + '/' + pedPathsAll.length + ', social ready');
+}
+
+// Survival has no pedestrians: hide them and skip their update/social loop.
+// Called on mode switches and after late pedestrian creation.
+function setPedestriansHidden(hidden) {
+  for (const ped of pedestrians) {
+    if (ped && ped.obj) ped.obj.visible = !hidden;
+  }
 }
 
 function updatePedestrians(dt) {
   if (!pedestrians.length || dt <= 0) return;
   for (const ped of pedestrians) {
     if (!ped.path) continue;
-    const pd0 = Math.hypot(player.x - ped.x, player.y - ped.y);
-    if (pd0 >= 2.5) { // stop (gait frozen too) while the player is within 2.5 m
+    const held = (Number(ped.socialHoldT) || 0) > 0;
+    if (!held) {
       ped.s += ped.dir * ped.speed * dt;
       if (ped.s >= ped.path.total) { ped.s = ped.path.total; ped.dir = -1; }
       else if (ped.s <= 0) { ped.s = 0; ped.dir = 1; }
-      ped.mixer.update(dt);
+    }
+    // Safety net: after a social hold (or a cleared run), any emote/idle that
+    // was not handed back to Walk returns here so nobody moonwalks.
+    if (!held && ped.currentAnim && ped.currentAnim !== 'Walk') {
+      playPedClip(ped, 'Walk', { fade: 0.24 });
     }
     applyPedTransform(ped, dt);
+    ped.mixer.update(dt); // keep wave/idle moving while a hold pauses the path
     const pd = Math.hypot(player.x - ped.x, player.y - ped.y);
     if (pd > 700) {
       ped.farT += dt;
@@ -2114,14 +2426,41 @@ function govSteps() {
   return govPrSteps;
 }
 
+// Map the existing governor to the visual modules. Desktop starts at 2;
+// coarse pointers start at 1 so the post chain and extra lights stay cheap.
+function visualQualityLevel() {
+  if (govShadowOff) return 0;
+  if (govStep >= 2) return 0;
+  if (govStep === 1) return 1;
+  return window.matchMedia('(pointer: coarse)').matches ? 1 : 2;
+}
+
+function applyVisualQuality() {
+  const q = visualQualityLevel();
+  if (post) post.setQuality(q);
+  if (atmosphere) atmosphere.setQuality(q);
+  if (lighting) lighting.setQuality(q);
+  if (dressing) dressing.setQuality(q);
+  // The player outline is an extra ~9-10 draw calls. Keep it on at quality
+  // 1/2 and drop it on the lowest tier (quality 0).
+  try {
+    const activeRig = rigs[player.vehType || player.type];
+    if (activeRig && activeRig.riderClone) {
+      setRiderOutline(activeRig.riderClone, q >= 1);
+    }
+  } catch (e) { /* outline is optional polish */ }
+  window.__rsw.visualQuality = q;
+}
+
 function resetGovernor() {
   govLowT = 0;
-  if (!govStep && !govShadowOff) return;
+  govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
   govStep = 0; govShadowOff = false;
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   sun.castShadow = true;
+  applyVisualQuality();
   console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] + ' shadows on');
 }
 
@@ -2138,11 +2477,13 @@ function tickGovernor() {
     govStep++;
     renderer.setPixelRatio(steps[govStep]);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
+    applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, pixelRatio -> ' + steps[govStep]);
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
+    applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' still <28, shadows off');
   }
@@ -2233,6 +2574,27 @@ function loadBlenderMap() {
 // ------------------------------------------------------------- the town -----
 
 const player = { x: 0, y: 0, z: 0, h: 0, v: 0, type: 'skate', lift: 0 };
+let lastRideType = 'skate'; // G on foot -> G again returns to this ride
+// Soft contact shadow under the active player: stays on the ground during
+// ollies and shrinks/fades with height. Never parented to the jumping rig.
+const playerShadow = createContactShadow(0.55, 0.28);
+playerShadow.name = 'player-contact-shadow';
+scene.add(playerShadow);
+function syncPlayerShadow() {
+  const type = player.vehType || player.type || 'skate';
+  const cat = rigCat(type);
+  let baseScale = 2.05, baseOp = 0.18;
+  if (cat === 'walk') { baseScale = 0.95; baseOp = 0.32; }
+  else if (cat === 'skate') { baseScale = 0.78; baseOp = 0.20; }
+  else if (cat === 'bike') { baseScale = 1.05; baseOp = 0.22; }
+  const air = Math.max(0, (trick.air || 0) + (player.lift || 0));
+  const airK = air > 0.02 ? Math.max(0.55, 1 - air * 0.22) : 1;
+  const fade = air > 0.02 ? Math.max(0.25, 1 - air * 0.7) : 1;
+  playerShadow.position.set(player.x, player.z + 0.025, -player.y);
+  playerShadow.scale.set(baseScale * airK, baseScale * airK, 1);
+  playerShadow.material.opacity = baseOp * fade;
+}
+window.__rsw.playerShadow = playerShadow;
 const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 // Survival modules, built once the town data is in. The entrance set piece and
@@ -3706,12 +4068,26 @@ function pushOutExtra(x, y, r) {
 // --------------------------------------------------------------- playing ----
 
 function setVeh(type) {
+  if (!VEH[type]) return;
+  const prevType = player.vehType || player.type || 'skate';
+  // Same-type refresh (the async GLB load finishing mid-build) is always safe.
+  if (buildMode && type !== prevType) { toast('Exit build mode to change rides', 1.7); return; }
+  // Bug-sweep F4: survival is on foot or skateboard only. Pause-menu and digit
+  // keys must not drop the player into a car mid-run.
+  if (state.survival && type !== 'walk' && type !== 'skate') {
+    toast('Survival stays on foot or skateboard', 1.7); return;
+  }
+  if (type !== 'walk') lastRideType = type; // remember the ride for G toggle
   resetGovernor();
   player.vehType = type;
   player.type = rigCat(type); // category drives trick/ollie/camera logic
   window.__rsw.vehType = type;
   window.__rsw.rigCat = player.type;
-  player.v = Math.min(player.v, VEH[type].maxV);
+  window.__rsw.onFoot = type === 'walk';
+  // Mount/dismount starts from a standstill; same-mode refresh and other ride
+  // swaps keep momentum.
+  if (prevType !== type && (type === 'walk' || prevType === 'walk')) player.v = 0;
+  else player.v = Math.min(player.v, VEH[type].maxV);
   // Only a board or a bike grinds and hops: switching clears any carry-over.
   if (player.type !== 'skate') grind = null;
   manual = null;
@@ -3729,9 +4105,31 @@ function setVeh(type) {
   trick.shoveTarget = 0;
   camDipT = 0;
   for (const key of Object.keys(rigs)) {
-    rigs[key].emoteT = 0; rigs[key].pendingVictory = false;
-    rigs[key].root.visible = key === type;
-    if (rigs[key].board) { rigs[key].board.rotation.x = 0; rigs[key].board.rotation.y = 0; }
+    const r = rigs[key];
+    resetRigTimers(r); // clears emote/bail/ollie/idle timers and any old settle
+    r.root.visible = key === type;
+    if (r.lean) { r.lean.scale.setScalar(1); r.lean.rotation.set(0, 0, 0); r.lean.position.set(0, 0, 0); }
+    if (r.deck) { r.deck.rotation.set(0, 0, 0); r.deck.position.y = 0; }
+    if (r.board) { r.board.rotation.x = 0; r.board.rotation.y = 0; }
+  }
+  // Short settle on a real mode change: the new rig eases from 0.86 to 1.
+  if (prevType !== type && rigs[type]) {
+    rigs[type].enterDur = 0.28;
+    rigs[type].enterT = 0.28;
+  }
+  // Outside play, the mixer is frozen so timers and poses hold. Put the target
+  // rig into its neutral clip at t=0 once, so the title/pause screen never shows
+  // a bind-pose mannequin after a mode switch.
+  const shownRig = rigs[type];
+  if (state.mode !== 'play' && shownRig && shownRig.mixer && shownRig.actions) {
+    const idleClip = player.type === 'skate' || player.type === 'walk' ? 'Idle'
+      : player.type === 'bike' ? 'BikePedal' : 'CarDrive';
+    if (shownRig.actions[idleClip]) {
+      shownRig.mixer.stopAllAction();
+      shownRig.currentAnim = null;
+      playClip(shownRig, idleClip, { fade: 0 });
+      shownRig.mixer.update(0);
+    }
   }
   camera.fov = VEH[type].fov;
   camera.updateProjectionMatrix();
@@ -3739,6 +4137,16 @@ function setVeh(type) {
     b.classList.toggle('on', b.dataset.v === type);
   });
 }
+
+function toggleOnFoot() {
+  if (state.mode === 'loading') return;
+  const cur = player.vehType || player.type || 'skate';
+  // In survival only foot and skateboard are allowed, so leaving foot must
+  // not try to restore a bike/car from an earlier free-skate session.
+  const back = state.survival ? 'skate' : (lastRideType || 'skate');
+  setVeh(cur === 'walk' ? back : 'walk');
+}
+window.__rsw.toggleOnFoot = toggleOnFoot;
 
 const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
@@ -3750,12 +4158,17 @@ const KEYS = {
 };
 
 window.addEventListener('keydown', e => {
-  if (KEYS[e.key]) { input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault(); }
+  if (KEYS[e.key]) {
+    // Movement/trick keys never tick while paused, over or building.
+    if (state.mode === 'paused' || state.mode === 'over' || buildMode) { e.preventDefault(); return; }
+    input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
+  }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
   if (e.key === '4') setVeh('pickup');
   if (e.key === '5') setVeh('suv');
+  if (e.key === 'g' || e.key === 'G') { toggleOnFoot(); e.preventDefault(); }
   // Extra vehicles on Shift+digits (plain digits 1-5 are base types, 6-0 riders).
   if (e.shiftKey) {
     const extraVeh = { Digit1: 'police', Digit2: 'taxi', Digit3: 'farm', Digit4: 'trail',
@@ -3778,12 +4191,12 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'r' || e.key === 'R') {
     if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
-      startRun(state.timed, state.survival);
+      startRun(state.timed, state.mode === 'over' ? overSurvival : state.survival);
     }
   }
   if (e.key === 'Enter' && (state.mode === 'title' || state.mode === 'over')) {
     startRun(state.mode === 'title' ? true : state.timed,
-             state.mode === 'title' ? true : state.survival);
+             state.mode === 'title' ? true : overSurvival);
   }
 });
 window.addEventListener('keyup', e => {
@@ -3842,7 +4255,7 @@ onClick('play-btn', () => startRun(true, false));
 onClick('free-btn', () => startRun(false, false));
 onClick('resume-btn', () => resumeGame());
 onClick('restart-btn', () => startRun(state.timed, state.survival));
-onClick('again-btn', () => startRun(state.timed, state.survival));
+onClick('again-btn', () => startRun(state.timed, overSurvival));
 onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
@@ -3967,7 +4380,9 @@ photoStyle.textContent =
   'body.photo-mode #tod-btn, body.photo-mode #build-btn,' +
   'body.photo-mode #build-palette { display: none !important; }' +
   '#save-shot-btn { display: none; }' +
-  'body.photo-mode #save-shot-btn { display: block; }';
+  'body.photo-mode #save-shot-btn { display: block; }' +
+  // Never let the photo Save button float over a pause/result/credits panel.
+  'body:has(.overlay.open) #save-shot-btn { display: none !important; }';
 document.head.appendChild(photoStyle);
 
 function cornerButton(id, text, right, label) {
@@ -4836,6 +5251,37 @@ pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
 }
 
 function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+// Clear every live motion/trick timer so a restart, quit or finish never leaks
+// a bail, ollie, manual, grind or held key into the next state.
+function clearMotionState() {
+  grind = null;
+  manual = null;
+  player.v = 0;
+  player.lift = 0;
+  trick.air = 0;
+  trick.airV = 0;
+  trick.airTime = 0;
+  trick.spin = 0;
+  trick.charge = 0;
+  trick.flip = 0;
+  trick.shove = 0;
+  trick.shoveTarget = 0;
+  trick.popBonus = 0;
+  trick.popKind = '';
+  revEngaged = false;
+  brakeWas = false;
+  ollieWas = false;
+  zeroInput();
+}
+// Put the visible rig back on the ground after a freeze/quit, even if the run
+// ended mid-air. update() stops writing the rig outside play.
+function settleRigToPlayer() {
+  const rig = rigs[player.vehType || player.type];
+  if (!rig) return;
+  player.z = groundHeight(player.x, player.y);
+  rig.root.position.set(player.x, player.z, -player.y);
+  rig.root.rotation.y = Math.PI / 2 - player.h;
+}
 function playerInActiveSite() {
   const site = base && baseReady ? base.getSite() : null;
   return !!(site && site.polygon_m && pointInPoly(player.x, player.y, site.polygon_m));
@@ -4843,17 +5289,19 @@ function playerInActiveSite() {
 function survivalBuildHere() { return !!(state.survival && playerInActiveSite()); }
 function enterBuildMode() {
   if (buildMode) return;
-  if (state.mode === 'paused') resumeGame();
+  // Bug-sweep F7: validate BEFORE resuming a pause, so pressing B in a timed
+  // or survival pause never unpauses the run just to refuse the build.
   const buildable = state.survival ? survivalBuildHere() : !state.timed;
-  if (state.mode !== 'play' || !buildable) {
+  if ((state.mode !== 'play' && state.mode !== 'paused') || !buildable) {
     toast(state.survival ? 'Build in survival only at your site' : 'Building is free-skate only', 1.7); return;
   }
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (state.mode === 'paused') resumeGame();
+  if (state.mode !== 'play') return; // compare entered from title/over returns there
   if (photoMode) setPhotoMode(false);
   buildMode = true;
   document.body.classList.add('build-mode');
-  zeroInput();
-  player.v = 0;
+  clearMotionState(); // freeze the rider before the build palette opens
   base.enter();
   buildPalette();
   paletteEl.style.display = '';
@@ -5001,6 +5449,11 @@ function applyTimeOfDay(name, silent) {
   scene.fog.far = p.fogFar;
   sky.material.color.set(p.sky);
   renderer.toneMappingExposure = p.exposure;
+  if (atmosphere) atmosphere.setPreset(name, p);
+  if (lighting) lighting.setPreset(name, p);
+  if (dressing) dressing.setPreset(name);
+  if (post) post.setExposure(null);
+  applyVisualQuality();
   todBtn.textContent = p.icon;
   todBtn.title = 'Time of day: ' + name + ' (T)';
   window.__rsw.timeOfDay = name;
@@ -5009,6 +5462,25 @@ function applyTimeOfDay(name, silent) {
 
 function cycleTimeOfDay() {
   applyTimeOfDay(TOD_ORDER[(todIdx + 1) % TOD_ORDER.length]);
+}
+
+// Survival has its own wall-clock day cycle. Map its progress to the same sky,
+// lighting and dressing presets so the survival morning does not keep the last
+// free-skate time of day. Only called when the phase changes (or on start).
+let survivalVisualPhase = '';
+function syncSurvivalVisualTod(force) {
+  if (!survival || !survival.night) return;
+  const prog = survival.night.getProgress();
+  const name = prog < 0.12 ? 'Dawn' : prog < 0.38 ? 'Noon'
+    : prog < 0.62 ? 'Golden' : prog < 0.88 ? 'Dusk' : 'Night';
+  if (!force && name === survivalVisualPhase) return;
+  survivalVisualPhase = name;
+  const key = (survival.night._keys || []).find(k => k.name === name);
+  const p = key || TOD_PRESETS[name] || TOD_PRESETS.Dawn;
+  if (window.__rsw) window.__rsw.timeOfDay = name;
+  if (atmosphere) atmosphere.setPreset(name, p);
+  if (lighting) lighting.setPreset(name, p);
+  if (dressing) dressing.setPreset(name);
 }
 
 function setPhotoMode(on) {
@@ -5020,6 +5492,7 @@ function setPhotoMode(on) {
 }
 
 function togglePhotoMode() {
+  if (state.mode !== 'play') return;
   if (!photoMode && buildMode) { toast('Exit build mode for photo mode', 1.7); return; }
   setPhotoMode(!photoMode);
 }
@@ -5027,7 +5500,7 @@ function togglePhotoMode() {
 // Render on demand right before capture, so toDataURL works without
 // preserveDrawingBuffer (keeps the phone GPU path unchanged).
 function saveShot() {
-  renderer.render(scene, camera);
+  if (post) post.render(); else renderer.render(scene, camera);
   const url = renderer.domElement.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
@@ -5078,6 +5551,7 @@ function comboMult() {
 }
 
 function scoreTick(points, bucket) {
+  if (state.survival) return;
   const pts = points * comboMult();
   state.score += pts;
   if (bucket && !state.survival) {
@@ -5087,6 +5561,7 @@ function scoreTick(points, bucket) {
 }
 
 function award(points, label) {
+  if (state.survival) return;
   const mult = comboMult();
   const total = Math.round(points * mult);
   state.score += total;
@@ -5260,6 +5735,7 @@ function tickUi(dt) {
 let audio = null; // persistent graph, built once on the first Play tap
 let muted = false;
 let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
+let walkPhase = 0, walkTick = 0; // footstep phase, half a Walk clip cycle per step
 
 // Sound is a bonus, never a requirement: every call is guarded, and the audio
 // context is created on the Play tap (startRun) so iOS lets it run. One master
@@ -5376,6 +5852,23 @@ function rollSound(dt) {
         if (cad > 0.8) noiseBurst(t, 0.03, input.gas ? 0.05 : 0.025, 'highpass', 2600);
       }
     }
+    // On foot: soft heel/toe taps synced to the Walk clip cadence (two steps per
+    // 2 s clip cycle, same timescale rule as tickPlayerAnimations).
+    if (play && type === 'walk' && grounded) {
+      const wv = Math.abs(player.v);
+      const active = wv > 0.12 || !!input.gas;
+      const ts = active ? clamp(Math.max(wv, input.gas ? 1.05 : 0.95) / 0.79, 1.15, 2.67) : 0;
+      if (ts > 0) {
+        walkPhase += Math.PI * ts * (dt || 0);
+        const slot = Math.floor(walkPhase / Math.PI);
+        if (slot > walkTick) {
+          walkTick = slot;
+          const peak = 0.022 + 0.026 * clamp(wv / 2.1, 0, 1);
+          noiseBurst(t, 0.055, peak, 'bandpass', slot % 2 ? 520 : 460, 1.2);
+          thump(t, 0.065, peak * 0.8, slot % 2 ? 118 : 104, 58);
+        }
+      }
+    }
     // Car engine (shared chain): pitch by speed class, throttle bump on gas.
     const isCar = type === 'car' || type === 'pickup' || type === 'suv';
     let eGain = 0, eFreq = 60;
@@ -5390,8 +5883,9 @@ function rollSound(dt) {
     audio.engineGain.gain.setTargetAtTime(eGain, t, 0.09);
     audio.lfoGain.gain.setTargetAtTime(play && isCar && v < 0.6 ? 0.025 : 0, t, 0.1);
     // Traffic pass-by: nearest ambient car within 25 m, gain by proximity+speed.
+    // Survival has no traffic (the cars are frozen/hidden), so no phantom whoosh.
     let tGain = 0, tFreq = 700;
-    if (play) {
+    if (play && !state.survival) {
       let nd = 25, ns = 0;
       for (const c of trafficCars) {
         const d = Math.hypot(c.x - player.x, c.y - player.y);
@@ -5485,8 +5979,13 @@ function sound(kind, opt) {
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
   if (buildMode) exitBuildMode();
-  if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
+  // Do not bank a survival result as a free-skate best, and do not bank a run
+  // that is restarting in survival. overSurvival is read before it is cleared.
+  if (!isSurvival && !overSurvival &&
+      (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over')) rememberBest();
+  overSurvival = false;
+  if (photoMode) setPhotoMode(false);
   state.survival = isSurvival;
   document.body.classList.toggle('survival-mode', isSurvival);
   initAudio();
@@ -5504,39 +6003,42 @@ function startRun(timed, survivalMode) {
   state.stamina = 100;
   state.hunger = 80;
   state.thirst = 80;
-  grind = null;
-  manual = null;
-  for (const k of Object.keys(rigs)) { rigs[k].emoteT = 0; rigs[k].pendingVictory = false; }
+  clearMotionState();
+  for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
+  if (social) social.clear(); // drop old bubbles/holds before the new run
   chalSyncScore(); // bank this score as the First Blood best before resetting
   resetChallenges();
-  trick.air = 0;
-  trick.airV = 0;
-  trick.airTime = 0;
-  trick.spin = 0;
-  trick.charge = 0;
-  trick.flip = 0;
-  trick.shove = 0;
-  trick.shoveTarget = 0;
-  trick.popBonus = 0;
-  trick.popKind = '';
-  player.lift = 0;
-  player.v = 0;
   leaveCompare(); // restore-then-respawn: placePlayer below wins on a restart
   placePlayer();
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
-  setVeh(isSurvival ? 'skate' : (player.vehType || 'skate'));
-  if (isSurvival) startSurvivalMode(); else stopSurvivalMode();
+  const curVeh = player.vehType || player.type || 'skate';
+  // Survival keeps its usual skateboard start, unless the player is already on
+  // foot: then their walking choice carries into the run. Timed/free keep the
+  // selected mode.
+  setVeh(isSurvival ? (curVeh === 'walk' ? 'walk' : 'skate') : curVeh);
+  if (isSurvival) { startSurvivalMode(); syncSurvivalVisualTod(true); }
+  else {
+    // Capture the chosen free-skate time before stopping survival. Pass false
+    // so stopSurvivalMode() does not apply Noon first: applying Golden/Dusk
+    // twice would rebuild the PMREM environment twice for no reason.
+    const wantedTod = TOD_ORDER[todIdx] || 'Noon';
+    stopSurvivalMode(false);
+    survivalVisualPhase = '';
+    // Leaving survival: restore the chosen free-skate time of day.
+    applyTimeOfDay(wantedTod, true);
+  }
+
   updateHud();
   if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
   if (hint) {
     hint.textContent = isSurvival
-      ? 'Ride with arrows or WASD · E to search or fight · P to pause'
+      ? 'Move with arrows or WASD · G walks on foot · E to search or fight · V waves · P to pause'
       : state.timed
-        ? 'Space to ollie, hold ↓ for a tail manual (bike: hold ↑ wheelie), grind the ledges, P to pause, V to wave, C photo spots'
-        : 'Free skate: no clock. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
+        ? 'Space to ollie, hold ↓ manual (bike: hold ↑ wheelie), G walks on foot, P to pause, V to wave, C photo spots'
+        : 'Free skate: no clock. G walks on foot. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
@@ -5549,6 +6051,7 @@ function startRun(timed, survivalMode) {
 function startSurvivalMode() {
   if (!survival) return;
   if (useBtn) useBtn.style.display = '';
+  setPedestriansHidden(true);
   survival.lastObjective = -1;
   survival.cycle = 0;
   survival.banked = 0;
@@ -5606,7 +6109,7 @@ function startSurvivalMode() {
   }
 }
 
-function stopSurvivalMode() {
+function stopSurvivalMode(applyNoon = true) {
   hideRaidBanner();
   if (survival) {
     survival.hud.hide();
@@ -5614,16 +6117,23 @@ function stopSurvivalMode() {
     if (survival.swarm) survival.swarm.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
-  applyTimeOfDay('Noon', true);
+  setPedestriansHidden(false);
+  survivalVisualPhase = '';
+  if (applyNoon !== false) applyTimeOfDay('Noon', true);
 }
 
 function pauseGame() {
   if (buildMode) exitBuildMode();
   if (state.mode !== 'play') return;
+  // Photo mode owns the HUD-less view; pause must leave it so Save shot cannot
+  // float above the pause panel.
+  if (photoMode) setPhotoMode(false);
   rememberBest();
   chalSyncScore();
   refreshChallengesMenu();
   state.mode = 'paused';
+  govLastT = 0;
+  zeroInput(); // released keys during a tab switch must not stick on resume
   pauseScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('pause');
@@ -5632,6 +6142,7 @@ function pauseGame() {
 function resumeGame() {
   if (state.mode !== 'paused') return;
   initAudio();
+  govLastT = 0; // do not count paused/photo time toward the low-fps window
   // Bug-sweep F3: exiting compare entered from title/over returns there
   // (screen re-opened) instead of stealth-starting a play run.
   const cmpOrigin = compare.active ? compare.origin : null;
@@ -5651,17 +6162,19 @@ function resumeGame() {
 
 function quitToTitle() {
   if (buildMode) exitBuildMode();
-  rememberBest();
-  grind = null;
-  manual = null;
+  if (!overSurvival) rememberBest();
+  if (photoMode) setPhotoMode(false);
   leaveCompare();
+  if (social) social.clear();
   if (state.survival) {
     stopSurvivalMode();
     state.survival = false;
     document.body.classList.remove('survival-mode');
   }
+  clearMotionState();
+  settleRigToPlayer();
+  overSurvival = false;
   state.mode = 'title';
-  player.v = 0;
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
   titleScreen.classList.add('open');
@@ -5672,13 +6185,14 @@ function quitToTitle() {
 function finishRun() {
   if (state.mode === 'over') return;
   if (buildMode) exitBuildMode();
+  if (photoMode) setPhotoMode(false);
   state.mode = 'over';
-  grind = null;
-  manual = null;
   chalSyncScore();
-  player.v = 0;
-  player.lift = 0;
+  clearMotionState();
+  settleRigToPlayer();
+  if (social) social.clear();
   if (state.survival) { finishSurvival(); return; }
+  overSurvival = false;
   const score = Math.round(state.score);
   const record = score > state.best;
   if (record) {
@@ -5705,15 +6219,14 @@ function finishSurvival() {
   // A death ends the run on the current day. Keep the day and clear the
   // day-locked loot so the next run starts fresh on the same day.
   saveSurvivalStore(survivalDay, []);
-  hideRaidBanner();
-  if (survival) {
-    survival.hud.hide();
-    if (survival.swarm) survival.swarm.clear();
-  }
-  if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
   const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
   const days = survivalDay;
+  // Bug-sweep F13: hide the survival HUD/loot/swarm and restore the Noon sky
+  // on the result screen instead of leaving survival-mode CSS and night light
+  // latched. The over screen's again button uses overSurvival, so clearing
+  // state.survival here does not break restarting survival.
+  stopSurvivalMode();
   setOverLabels(true);
   overTitle.textContent = 'You died';
   overLine.textContent = 'You survived ' + days + ' day' + (days === 1 ? '' : 's')
@@ -5721,7 +6234,10 @@ function finishSurvival() {
   overScore.textContent = String(haul);
   overBest.textContent = String(days);
   overSpots.textContent = stops + ' / 3';
-  renderTrickLog(); // survival guard hides the trick log
+  renderTrickLog(); // still state.survival=true here, so the trick log stays hidden
+  state.survival = false;
+  document.body.classList.remove('survival-mode');
+  overSurvival = true;
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('end');
@@ -5771,6 +6287,9 @@ function update(dt, clockDt) {
   }
 
   const V = VEH[player.vehType || player.type];
+  // Bug-sweep F5: build mode freezes the rider. Held keys and the touch pad
+  // keep writing input, so clear it here every frame until build mode exits.
+  if (buildMode) clearMotionState();
   if (input.gas || input.brake || input.left || input.right) leaveCompare();
 
   // The ground is the real DEM, so the hills push and pull: sample the grade
@@ -5789,7 +6308,8 @@ function update(dt, clockDt) {
   // with hysteresis (engage below 0.4 m/s, drop out above 0.8) and ramps
   // toward maxRev — at speed the same pedal only decelerates. dt-driven, so
   // pause freezes it like the run clock. Skate/longboard never reverse.
-  const canRev = player.type !== 'skate';
+  const isWalk = player.type === 'walk';
+  const canRev = player.type !== 'skate' && !isWalk; // walking only goes forward
   const maxRev = player.type === 'bike' ? 1.5 : 3.5;
   if (revEngaged && (!input.brake || !canRev || player.v > 0.8)) revEngaged = false;
   if (!revEngaged && input.brake && canRev && player.v < 0.4) revEngaged = true;
@@ -5799,21 +6319,25 @@ function update(dt, clockDt) {
     else player.v -= V.brake * dt;
   }
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
-  if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
+  // On foot the grade never pushes you around (no downhill roll or uphill scrub).
+  if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * 0.85 * dt;
   player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * 1.25);
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
   // A skateboard and a bike turn with the rider; a car turns less at speed.
-  // Carving scrubs a little speed off the tyres.
+  // Walking turns in place and tightens toward its full rate with speed.
+  // Carving scrubs a little speed off the tyres (never off walking feet).
   const isCar = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   // Signed v: in reverse the heading change flips sign (rear swings the way
   // a backing car's does) — magnitude keys off |v|, no invented heading flip.
-  const turnRate = V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
-    * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
-    * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
+  const turnRate = isWalk
+    ? V.turn * (0.35 + 0.65 * Math.min(1, Math.abs(player.v) / 1.1))
+    : V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
+      * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
+      * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
-  if (steer !== 0 && grounded && player.v > 1.0) {
+  if (steer !== 0 && grounded && player.v > 1.0 && !isWalk) {
     player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
   }
   if (!grounded) {
@@ -6048,7 +6572,7 @@ function update(dt, clockDt) {
   }
 
   // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
-  if (player.type !== 'skate') chalSet('topSpeed', player.v * 2.237);
+  if (player.type !== 'skate' && player.type !== 'walk') chalSet('topSpeed', player.v * 2.237);
   if (state.score >= 500 && !chalDone.has('firstBlood')) chalSet('firstBlood', state.score);
 
   // The apocalypse emptied US-72: no ambient traffic in survival, so a car
@@ -6058,7 +6582,8 @@ function update(dt, clockDt) {
   } else {
     updateTraffic(dt);
   }
-  updatePedestrians(dt);
+  // Survival hides walkers and skips their social/mixer update entirely.
+  if (!state.survival) updatePedestrians(dt);
 
   player.z = groundHeight(player.x, player.y);
 
@@ -6113,6 +6638,21 @@ function update(dt, clockDt) {
     rig.lean.rotation.z = lerp(rig.lean.rotation.z, whPitch, 1 - Math.exp(-dt * 8));
     rig.lean.position.y = manual ? Math.max(0, 0.52 * Math.sin(whPitch))
       : lerp(rig.lean.position.y, 0, 1 - Math.exp(-dt * 8));
+  } else if (player.type === 'walk') {
+    // On foot: lean gently into turns and slightly forward with walking speed.
+    // No vehicle tilt, wheel spin, brake lights or engine branch is touched.
+    const sp = Math.min(1, Math.abs(player.v) / VEH.walk.maxV);
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x,
+      steer * 0.075 * (0.35 + 0.65 * sp), 1 - Math.exp(-dt * 8));
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, -0.028 * sp, 1 - Math.exp(-dt * 8));
+    rig.lean.rotation.y = lerp(rig.lean.rotation.y, 0, 1 - Math.exp(-dt * 8));
+    rig.lean.position.y = lerp(rig.lean.position.y, 0, 1 - Math.exp(-dt * 8));
+    if (rig.rider) {
+      rig.rider.rotation.x = lerp(rig.rider.rotation.x, 0, 1 - Math.exp(-dt * 8));
+      rig.rider.rotation.y = lerp(rig.rider.rotation.y, 0, 1 - Math.exp(-dt * 8));
+      rig.rider.rotation.z = lerp(rig.rider.rotation.z, 0, 1 - Math.exp(-dt * 8));
+      rig.rider.scale.y = lerp(rig.rider.scale.y, 1, 1 - Math.exp(-dt * 10));
+    }
   } else {
     // Cars: steer the front wheels, roll the body, pitch the nose on the
     // throttle and the brakes, and light the brake lenses only when braking.
@@ -6240,7 +6780,7 @@ function updateCamera(dt) {
   camera.lookAt(camTarget);
   // Speed FOV: +5 skate / +10 bike+cars at full speed, smoothly lerped.
   const spd01 = clamp(player.v / Math.max(1, V.maxV), 0, 1);
-  const wantFov = V.fov + spd01 * (player.type === 'skate' ? 5 : 10);
+  const wantFov = V.fov + spd01 * (player.type === 'skate' ? 5 : player.type === 'walk' ? 3 : 10);
   if (Math.abs(camera.fov - wantFov) > 0.05) {
     camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-dt * 4));
     camera.updateProjectionMatrix();
@@ -6486,13 +7026,23 @@ function frame(t) {
   try {
     update(dt, clockDt);
     tickPlayerAnimations(dt);
+    if (social && !state.survival) social.update(dt);
     updateCamera(dt);
+    if (atmosphere) atmosphere.update(dt, camera);
+    if (lighting) lighting.update(dt, player);
+    if (dressing) dressing.update(dt, camera);
+    if (survival && state.survival) {
+      syncSurvivalVisualTod();
+      if (dressing) dressing.setNight(survival.night.getProgress());
+    }
     if (buildMode && base) base.update(dt);
     updateHud();
     tickUi(dt);
     tickGovernor();
     tickMinimap(dt);
-    renderer.render(scene, camera);
+    syncPlayerShadow();
+    updateGreetPrompt();
+    if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
     hudVeh.textContent = 'Game error: ' + err.message;
     throw err;
@@ -6544,6 +7094,15 @@ fetch('town.json')
     initBase();
     window.__rsw.townMeshes = townMeshes;
     if (rects) mergeBlenderCollision(rects);
+    // Street dressing is added after the town-mesh capture and after the
+    // Blender collision merge: it is a visual layer, not town geometry, and
+    // must stay visible when the Blender map replaces the procedural town.
+    try {
+      dressing = createVisualDressing({ scene, town, groundHeight, quality: 2 });
+      window.__rsw.visual.dressing = dressing;
+      dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
+      applyVisualQuality();
+    } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
     if (survival) {

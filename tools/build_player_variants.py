@@ -1,12 +1,17 @@
-"""Build 3 stylized low-poly player variants (shared rig) for the web game.
+"""Build 5 stylized low-poly player variants (shared rig) for the web game.
 
 Run from repo root:
   "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" --background \
       --python tools/build_player_variants.py
 
 Outputs per variant (assets/player/): .blend + .glb (three.js GLTFLoader),
-plus 3 proof renders in audit_renders/. Plain GLB, no Draco/meshopt.
+plus proof renders in audit_renders/. Plain GLB, no Draco/meshopt.
 Character faces +Y, feet at z=0 in rest pose, up is +Z (Blender) -> +Y (glTF).
+Source model details: ears, brows, nose, mouth (head bone); wrist watch
+(forearm.L); laces, toe caps and heel tabs (foot bones); per-variant clothing
+trim, pockets, hoodie strings, flannel/backpack straps, workwear cross-stripes
+and tool loop, and summer tank/shorts trim. Runtime web/player_look.js adds
+matching accents to the shipped GLBs without needing a Blender rebuild.
 """
 import math
 import os
@@ -247,14 +252,29 @@ def build_character(spec):
         "shoe": make_mat(f"{k}_shoe", spec["shoe"]),
         "sole": make_mat(f"{k}_sole", spec["sole"]),
         "dark": make_mat(f"{k}_dark", (0.08, 0.08, 0.09)),
+        # Extra small-detail materials (runtime web/player_look.js adds matching
+        # face/trim/watch accents if these GLBs have not been rebuilt yet).
+        "brow": make_mat(f"{k}_brow", spec.get("hair_mat", (0.12, 0.09, 0.07))),
+        "mouth": make_mat(f"{k}_mouth", (0.32, 0.16, 0.14), roughness=0.8),
+        "lace": make_mat(f"{k}_lace", spec.get("lace_mat", (0.90, 0.88, 0.82))),
+        "trim": make_mat(f"{k}_trim", spec.get("trim_mat", spec.get("cap_mat", spec["shoe"]))),
+        "watch": make_mat(f"{k}_watch", (0.82, 0.88, 0.92), roughness=0.3),
     }
     forearm_mat = mats["sleeve"] if spec.get("sleeve_long") else mats["skin"]
 
-    # Head + neck + eyes (front = +Y)
+    # Head + neck + eyes (front = +Y). Face details sit outside the head
+    # sphere but clear of the eye boxes: ears, brows, a low-poly nose and a
+    # subtle mouth line. All bind to the head bone so they follow IdleLook /
+    # emote head turns and BikePedal/CarDrive glance keys.
     add_mesh(arm, f"{k}_head", sphere_geo((0, 0, 1.535), (0.155, 0.145, 0.17)), mats["skin"], "head")
     add_mesh(arm, f"{k}_neck", cylinder_geo((0, 0, 1.30), (0, 0, 1.46), 0.052, 0.048), mats["skin"], "chest")
     for side, sx in (("L", 1), ("R", -1)):
         add_mesh(arm, f"{k}_eye.{side}", box_geo((sx * 0.06, 0.135, 1.565), (0.028, 0.02, 0.045)), mats["dark"], "head")
+        add_mesh(arm, f"{k}_ear.{side}", box_geo((sx * 0.151, 0.0, 1.535), (0.032, 0.055, 0.07)), mats["skin"], "head")
+        # Outer end tilted down a little: a relaxed, friendly brow line.
+        add_mesh(arm, f"{k}_brow.{side}", box_geo((sx * 0.06, 0.135, 1.597), (0.058, 0.022, 0.013), rot_deg=(0, 8 * sx, 0)), mats["brow"], "head")
+    add_mesh(arm, f"{k}_nose", box_geo((0, 0.152, 1.536), (0.04, 0.044, 0.052)), mats["skin"], "head")
+    add_mesh(arm, f"{k}_mouth", box_geo((0, 0.139, 1.468), (0.06, 0.018, 0.014)), mats["mouth"], "head")
 
     # Torso (tapered) + pelvis
     add_mesh(arm, f"{k}_torso", tapered_box_geo((0, 0, 0.96), (0.34, 0.21), (0, 0, 1.40), (0.40, 0.23)), mats["torso"], "chest")
@@ -275,7 +295,24 @@ def build_character(spec):
         add_mesh(arm, f"{k}_forearm.{side}", cylinder_geo(el, wr, 0.05, 0.04), forearm_mat, f"forearm.{side}")
         add_mesh(arm, f"{k}_hand.{side}", box_geo((sx * 0.305, 0.08, 0.78), (0.08, 0.07, 0.14), rot_deg=(-10, 0, 0)), mats["skin"], f"hand.{side}")
 
-    # Legs + shoes/boots
+    # Wrist watch on the left forearm: dark strap ring + pale dial on the
+    # outer (+X) side, just above the wrist. Mirrors web/player_look.js so a
+    # future Blender export and the runtime add-on read as the same detail.
+    fore_elbow = Vector((0.28, 0.01, 1.09))
+    fore_wrist = Vector((0.30, 0.07, 0.85))
+    fore_dir = (fore_wrist - fore_elbow).normalized()
+    wrist_c = fore_wrist - fore_dir * 0.032
+    add_mesh(arm, f"{k}_watch_strap",
+             cylinder_geo(tuple(wrist_c - fore_dir * 0.024), tuple(wrist_c + fore_dir * 0.024),
+                          0.054, 0.053, sides=10), mats["dark"], "forearm.L")
+    add_mesh(arm, f"{k}_watch_dial",
+             box_geo(tuple(wrist_c + Vector((0.05, 0.004, 0.0))), (0.024, 0.052, 0.058)),
+             mats["watch"], "forearm.L")
+
+    # Legs + shoes/boots. Shoe details bind to the foot bone: three lace bars
+    # across the top, a rubber toe cap on low sneakers (not boots), and a heel
+    # pull tab. They follow every Walk/Bail/Victory foot key without clipping
+    # the existing shoe/sole boxes.
     for side, sx in (("L", 1), ("R", -1)):
         hip = (sx * 0.11, 0, 0.96)
         knee = (sx * 0.12, 0.01, 0.50)
@@ -285,6 +322,11 @@ def build_character(spec):
             add_mesh(arm, f"{k}_short_leg.{side}", cylinder_geo(hip, mid, 0.09, 0.078), mats["pants"], f"thigh.{side}")
             add_mesh(arm, f"{k}_thigh_skin.{side}", cylinder_geo(mid, knee, 0.072, 0.064), mats["skin"], f"thigh.{side}")
             add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["skin"], f"shin.{side}")
+            # Rolled shorts cuff in the shirt trim colour, slightly proud of
+            # the short leg and ending just past its hem so it reads at distance.
+            cuff_a = tuple(Vector(hip).lerp(Vector(knee), 0.48))
+            cuff_b = tuple(Vector(hip).lerp(Vector(knee), 0.62))
+            add_mesh(arm, f"{k}_shorts_cuff.{side}", cylinder_geo(cuff_a, cuff_b, 0.087, 0.083), mats["trim"], f"thigh.{side}")
         else:
             add_mesh(arm, f"{k}_thigh.{side}", cylinder_geo(hip, knee, 0.088, 0.064), mats["pants"], f"thigh.{side}")
             add_mesh(arm, f"{k}_shin.{side}", cylinder_geo(knee, ank, 0.06, 0.046), mats["pants"], f"shin.{side}")
@@ -292,16 +334,66 @@ def build_character(spec):
             add_mesh(arm, f"{k}_boot_shaft.{side}", box_geo((sx * 0.12, 0.015, 0.25), (0.135, 0.165, 0.30)), mats["shoe"], f"shin.{side}")
         add_mesh(arm, f"{k}_shoe.{side}", box_geo((sx * 0.12, 0.07, 0.062), (0.115, 0.28, 0.105)), mats["shoe"], f"foot.{side}")
         add_mesh(arm, f"{k}_sole.{side}", box_geo((sx * 0.12, 0.07, 0.018), (0.125, 0.295, 0.036)), mats["sole"], f"foot.{side}")
+        for li, ly in enumerate((0.075, 0.107, 0.139)):
+            add_mesh(arm, f"{k}_lace_{li}.{side}", box_geo((sx * 0.12, ly, 0.117), (0.078, 0.017, 0.014)), mats["lace"], f"foot.{side}")
+        if not spec.get("boot"):
+            add_mesh(arm, f"{k}_toe_cap.{side}", box_geo((sx * 0.12, 0.183, 0.057), (0.122, 0.06, 0.075)), mats["sole"], f"foot.{side}")
+        add_mesh(arm, f"{k}_heel_tab.{side}", box_geo((sx * 0.12, -0.079, 0.108), (0.045, 0.022, 0.07)), mats["lace"], f"foot.{side}")
 
-    # --- accessories per variant
+    # Clothing details per variant. Every piece binds to the existing chest,
+    # hips or thigh bone, uses the established box/cylinder helpers, and stays
+    # proud of the torso by ~5-20 mm so it reads without z-fighting.
     acc = spec["accessory"]
     if acc == "cap":
+        # Slate: teal tee pocket, hem band and crew-neck collar (matches cap).
+        add_mesh(arm, f"{k}_tee_pocket", box_geo((0.085, 0.120, 1.265), (0.08, 0.02, 0.085)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tee_hem", tapered_box_geo((0, 0, 0.978), (0.36, 0.226), (0, 0, 1.018), (0.356, 0.224)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tee_collar", box_geo((0, 0.119, 1.372), (0.15, 0.018, 0.028)), mats["trim"], "chest")
+    elif acc == "flannel":
+        # Flannel: darker button placket, lower pocket, hem band, and more
+        # readable backpack straps (side compression straps + rear buckle).
+        add_mesh(arm, f"{k}_flannel_placket", box_geo((0, 0.122, 1.20), (0.036, 0.022, 0.34)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_flannel_pocket", box_geo((0.09, 0.119, 1.047), (0.15, 0.02, 0.052)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_flannel_hem", tapered_box_geo((0, 0, 0.978), (0.36, 0.226), (0, 0, 1.018), (0.356, 0.224)), mats["trim"], "chest")
+        for side, sx in (("L", 1), ("R", -1)):
+            for zi, zz in enumerate((1.10, 1.28)):
+                add_mesh(arm, f"{k}_pack_side_strap_{zi}.{side}", box_geo((sx * 0.155, -0.20, zz), (0.026, 0.15, 0.045)), mats["dark"], "chest")
+        add_mesh(arm, f"{k}_pack_buckle", box_geo((0, -0.278, 1.255), (0.10, 0.028, 0.045)), mats["dark"], "chest")
+    elif acc == "hoodie":
+        # Hoodie: flat drawstrings, kangaroo pocket and ribbed hem band.
+        add_mesh(arm, f"{k}_hoodie_pocket", box_geo((0, 0.119, 1.0885), (0.22, 0.022, 0.105)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_hoodie_hem", tapered_box_geo((0, 0, 0.978), (0.36, 0.226), (0, 0, 1.018), (0.356, 0.224)), mats["trim"], "chest")
+        for side, sx in (("L", 1), ("R", -1)):
+            add_mesh(arm, f"{k}_hoodie_string.{side}", box_geo((sx * 0.045, 0.127, 1.325), (0.016, 0.022, 0.11)), mats["lace"], "chest")
+    elif acc == "workwear":
+        # Workwear: reflective cross-stripes (two vertical bars front and back
+        # crossing the existing horizontal stripe) and a hanging tool loop.
+        for side, sx in (("L", 1), ("R", -1)):
+            for face, fy in (("front", 1), ("back", -1)):
+                for zi, zz, hh in ((0, 1.10, 0.11), (1, 1.29, 0.13)):
+                    add_mesh(arm, f"{k}_vest_cross_{zi}_{face}.{side}",
+                             box_geo((sx * 0.10, fy * 0.128, zz), (0.045, 0.016, hh)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tool_loop", box_geo((-0.212, 0.02, 0.86), (0.034, 0.07, 0.14)), mats["dark"], "hips")
+        add_mesh(arm, f"{k}_tool_loop_clip", box_geo((-0.233, 0.02, 0.902), (0.018, 0.055, 0.045)), mats["trim"], "hips")
+    elif acc == "summer":
+        # Summer: tank neckline and chest band trim (front + back), hem band.
+        add_mesh(arm, f"{k}_tank_neck_trim", box_geo((0, 0.119, 1.355), (0.16, 0.018, 0.03)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tank_band_front", box_geo((0, 0.119, 1.20), (0.36, 0.016, 0.04)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tank_band_back", box_geo((0, -0.119, 1.20), (0.36, 0.016, 0.04)), mats["trim"], "chest")
+        add_mesh(arm, f"{k}_tank_hem", tapered_box_geo((0, 0, 0.978), (0.36, 0.226), (0, 0, 1.018), (0.356, 0.224)), mats["trim"], "chest")
+
+    # --- accessories per variant
+    if acc == "cap":
         cap = make_mat(f"{k}_cap", spec["cap_mat"])
-        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.58), (0, 0, 1.72), 0.165, 0.14, sides=12), cap, "head")
+        # Crown starts above the brow line (z 1.606) and hugs the head sphere,
+        # leaving the new brows/eyes clear instead of hiding the forehead.
+        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.606), (0, 0, 1.72), 0.152, 0.14, sides=12), cap, "head")
         add_mesh(arm, f"{k}_cap_brim_back", box_geo((0, -0.20, 1.63), (0.17, 0.16, 0.025), rot_deg=(-8, 0, 0)), cap, "head")
     elif acc == "flannel":
         hair = make_mat(f"{k}_hair", spec["hair_mat"])
-        add_mesh(arm, f"{k}_hair", sphere_geo((0, -0.01, 1.585), (0.168, 0.16, 0.135)), hair, "head")
+        # Hair cap sits slightly higher and shallower at the front so the brow
+        # line stays readable while the top/back silhouette is unchanged.
+        add_mesh(arm, f"{k}_hair", sphere_geo((0, -0.02, 1.60), (0.168, 0.155, 0.115)), hair, "head")
         pack = make_mat(f"{k}_pack", (0.30, 0.26, 0.13))
         pack_dark = make_mat(f"{k}_pack_dark", (0.20, 0.17, 0.08))
         add_mesh(arm, f"{k}_backpack", box_geo((0, -0.20, 1.18), (0.30, 0.13, 0.40)), pack, "chest")
@@ -318,11 +410,13 @@ def build_character(spec):
             add_mesh(arm, f"{k}_earcup_accent.{side}", cylinder_geo((sx * 0.205, 0, 1.535), (sx * 0.19, 0, 1.535), 0.034, 0.034, sides=10), mats["shoe"], "head")
     elif acc == "workwear":
         cap = make_mat(f"{k}_cap", spec["cap_mat"])
-        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.58), (0, 0, 1.72), 0.165, 0.14, sides=12), cap, "head")
+        # Same brow-clearing cap crown as Slate; front brim unchanged in shape.
+        add_mesh(arm, f"{k}_cap_top", cylinder_geo((0, 0, 1.606), (0, 0, 1.72), 0.152, 0.14, sides=12), cap, "head")
         add_mesh(arm, f"{k}_cap_brim_front", box_geo((0, 0.20, 1.63), (0.17, 0.16, 0.025), rot_deg=(-8, 0, 0)), cap, "head")
         hivis = make_mat(f"{k}_hivis", (0.98, 0.42, 0.06))
         refl = make_mat(f"{k}_refl", (0.78, 0.80, 0.82), roughness=0.5)
-        # hi-vis vest shell over the grey tee torso (+ reflective stripe)
+        # hi-vis vest shell over the grey tee torso (+ horizontal reflective
+        # stripe; the vertical cross-stripes are added in the clothing pass).
         add_mesh(arm, f"{k}_vest", tapered_box_geo((0, 0, 1.00), (0.365, 0.24), (0, 0, 1.38), (0.425, 0.26)), hivis, "chest")
         add_mesh(arm, f"{k}_vest_stripe", tapered_box_geo((0, 0, 1.16), (0.40, 0.258), (0, 0, 1.22), (0.41, 0.263)), refl, "chest")
         # tool belt: box strip around the waist (hips) + front pouches/buckle
@@ -966,22 +1060,27 @@ def measure_motion(arm, actions, stem, key):
 # ---------------------------------------------------------------- variants
 VARIANTS = [
     dict(key="a", name="slate", label="Slate", accessory="cap", cap_mat=(0.05, 0.45, 0.48),
+         trim_mat=(0.05, 0.45, 0.48), lace_mat=(0.05, 0.45, 0.48),
          skin=(0.72, 0.47, 0.31), torso=(0.86, 0.62, 0.14), sleeve=(0.86, 0.62, 0.14),
          sleeve_long=False, pants=(0.13, 0.20, 0.38), shoe=(0.92, 0.92, 0.90),
          sole=(0.25, 0.25, 0.27), boot=False),
     dict(key="b", name="flannel", label="Flannel", accessory="flannel", hair_mat=(0.35, 0.20, 0.10),
+         trim_mat=(0.36, 0.07, 0.06), lace_mat=(0.86, 0.80, 0.68),
          skin=(0.83, 0.61, 0.43), torso=(0.62, 0.12, 0.10), sleeve=(0.62, 0.12, 0.10),
          sleeve_long=True, pants=(0.20, 0.33, 0.56), shoe=(0.38, 0.22, 0.11),
          sole=(0.16, 0.10, 0.06), boot=True),
     dict(key="c", name="hoodie", label="Hoodie", accessory="hoodie",
+         trim_mat=(0.07, 0.085, 0.19), lace_mat=(0.90, 0.88, 0.85),
          skin=(0.46, 0.30, 0.19), torso=(0.10, 0.12, 0.28), sleeve=(0.10, 0.12, 0.28),
          sleeve_long=True, pants=(0.07, 0.07, 0.09), shoe=(0.95, 0.42, 0.05),
          sole=(0.90, 0.88, 0.85), boot=False),
     dict(key="d", name="workwear", label="Workwear", accessory="workwear", cap_mat=(0.10, 0.09, 0.08),
+         trim_mat=(0.78, 0.80, 0.82), lace_mat=(0.82, 0.72, 0.55),
          skin=(0.72, 0.50, 0.34), torso=(0.48, 0.49, 0.50), sleeve=(0.48, 0.49, 0.50),
          sleeve_long=False, pants=(0.60, 0.52, 0.34), shoe=(0.34, 0.20, 0.11),
          sole=(0.18, 0.12, 0.08), boot=True),
     dict(key="e", name="summer", label="Summer", accessory="summer", hair_mat=(0.48, 0.32, 0.16),
+         trim_mat=(0.04, 0.55, 0.56), lace_mat=(0.92, 0.92, 0.90),
          skin=(0.84, 0.60, 0.42), torso=(0.94, 0.93, 0.90), sleeve=(0.94, 0.93, 0.90),
          sleeve_long=False, tank=True, shorts=True, pants=(0.17, 0.29, 0.54),
          shoe=(0.04, 0.55, 0.56), sole=(0.92, 0.92, 0.90), boot=False),

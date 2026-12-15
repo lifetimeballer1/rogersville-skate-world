@@ -7,7 +7,8 @@
 // require the player to revisit earlier steps: each update tests only the
 // current one, so a later position can satisfy a step directly.
 
-export function createObjectives({ steps = [], onUpdate, onComplete } = {}) {
+export function createObjectives(options = {}) {
+  const { steps = [], onUpdate, onComplete } = options || {};
   let list = normalize(steps);
   let index = 0;
   let lastBucket = null; // last reported 5 m distance bucket

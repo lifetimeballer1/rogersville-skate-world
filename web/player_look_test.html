@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player look test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a2026; overflow: hidden;
+    font-family: system-ui, sans-serif; color: #f6f3ec; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; top: 10px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #ui button { background: #2b333b; color: #f6f3ec; border: 1px solid rgba(255,255,255,.3);
+    border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  #ui button.on { background: #ffbe46; color: #201a10; }
+  #status { position: fixed; left: 12px; bottom: 10px; font-size: 12px; opacity: .85; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button data-clip="Idle" class="on">Idle</button>
+  <button data-clip="Walk">Walk</button>
+  <button data-clip="EmoteWave">Wave</button>
+  <button data-cam="line" class="on">Line</button>
+  <button data-cam="play">Gameplay</button>
+  <button data-cam="close">Close-up</button>
+  <button data-cam="face">Face</button>
+  <button data-toggle="rim" class="on">Rim</button>
+  <button data-toggle="outline" class="on">Outline</button>
+  <button data-toggle="blink">Blink</button>
+  <button data-test="dispose">Dispose A</button>
+</div>
+<div id="status">Loading riders…</div>
+<script type="importmap">
+{ "imports": { "three": "/web/three.module.js", "three/addons/": "/web/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { enhanceRider, createContactShadow, disposeRiderLook, setRiderRim, setRiderOutline, setRiderBlink } from '/web/player_look.js';
+
+const canvas = document.getElementById('c');
+const statusEl = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#c7d4d8');
+scene.fog = new THREE.Fog(0xc7d4d8, 25, 70);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 100);
+const hemi = new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.8);
+sun.position.set(-5, 9, -6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -8; sun.shadow.camera.right = 8;
+sun.shadow.camera.top = 8; sun.shadow.camera.bottom = -8;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ color: '#8e9595', roughness: 0.95 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(20, 20, 0x777777, 0xa5aaaa);
+grid.position.y = 0.002;
+scene.add(grid);
+
+function cloneSkinnedScene(src) {
+  const clone = src.clone(true);
+  const bonesByName = new Map();
+  clone.traverse(o => { if (o.isBone) bonesByName.set(o.name, o); });
+  clone.traverse(o => {
+    if (!o.isSkinnedMesh || !o.skeleton) return;
+    const bones = o.skeleton.bones.map(b => bonesByName.get(b.name) || b);
+    o.skeleton = new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => m.clone()));
+  });
+  return clone;
+}
+
+const FILES = [
+  ['A', '/assets/player/player_a_slate.glb', 'Slate'],
+  ['B', '/assets/player/player_b_flannel.glb', 'Flannel'],
+  ['C', '/assets/player/player_c_hoodie.glb', 'Hoodie'],
+  ['D', '/assets/player/player_d_workwear.glb', 'Workwear'],
+  ['E', '/assets/player/player_e_summer.glb', 'Summer'],
+];
+const riders = [];
+const loader = new GLTFLoader();
+let currentClip = 'Idle';
+let currentCam = 'line';
+let rimOn = true;
+let outlineOn = true;
+let blinkTimer = 0;
+
+function refreshStatus() {
+  if (!riders.length) return;
+  statusEl.textContent = 'Loaded ' + riders.length + ' riders. Detail meshes: ' +
+    riders.map(r => {
+      let n = 0;
+      r.rig.traverse(o => { if (o.userData && o.userData.rswLookDetail) n++; });
+      return r.key + ':' + n;
+    }).join(' ') +
+    ' · rim ' + (rimOn ? 'on' : 'off') +
+    ' · outline ' + (outlineOn ? 'on' : 'off') +
+    ' · blink ' + (riders[0].rig.userData.__rswBlinkMesh ? 'ready' : 'none');
+}
+
+function toggleRim() {
+  rimOn = !rimOn;
+  for (const r of riders) setRiderRim(r.rig, { strength: rimOn ? 0.16 : 0 });
+  document.querySelector('[data-toggle="rim"]').classList.toggle('on', rimOn);
+  refreshStatus();
+}
+
+function toggleOutline() {
+  outlineOn = !outlineOn;
+  for (const r of riders) setRiderOutline(r.rig, outlineOn);
+  document.querySelector('[data-toggle="outline"]').classList.toggle('on', outlineOn);
+  refreshStatus();
+}
+
+function testBlink() {
+  if (!riders.length) return;
+  if (blinkTimer) clearTimeout(blinkTimer);
+  setRiderBlink(riders[0].rig, 1);
+  blinkTimer = setTimeout(() => { blinkTimer = 0; setRiderBlink(riders[0].rig, null); }, 650);
+}
+
+function disposeFirst() {
+  if (!riders.length) return;
+  const r = riders[0];
+  disposeRiderLook(r.rig);
+  enhanceRider(r.rig, { variant: r.key, rim: rimOn, outline: outlineOn });
+  refreshStatus();
+}
+
+function setCam(name) {
+  currentCam = name;
+  document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === name));
+  // Characters face glTF -Z, so the camera sits on the -Z side to see fronts.
+  if (name === 'close') {
+    camera.position.set(2.2, 1.45, -4.9);
+    camera.lookAt(0, 0.95, 0);
+  } else if (name === 'play') {
+    camera.position.set(0, 1.62, -7.4);
+    camera.lookAt(0, 1.02, 0);
+  } else if (name === 'face') {
+    camera.position.set(-2.05, 1.57, -1.55);
+    camera.lookAt(-2.3, 1.44, 0);
+  } else {
+    camera.position.set(0, 2.15, -16.0);
+    camera.lookAt(0, 0.93, 0);
+  }
+}
+
+function setClip(name) {
+  currentClip = name;
+  document.querySelectorAll('[data-clip]').forEach(b => b.classList.toggle('on', b.dataset.clip === name));
+  for (const r of riders) {
+    if (!r.actions[name]) continue;
+    for (const [n, action] of Object.entries(r.actions)) {
+      if (n === name) { action.reset().setEffectiveWeight(1).fadeIn(0.2).play(); }
+      else action.fadeOut(0.2);
+    }
+  }
+}
+
+document.querySelectorAll('[data-clip]').forEach(b => b.addEventListener('click', () => setClip(b.dataset.clip)));
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => setCam(b.dataset.cam)));
+document.querySelector('[data-toggle="rim"]').addEventListener('click', toggleRim);
+document.querySelector('[data-toggle="outline"]').addEventListener('click', toggleOutline);
+document.querySelector('[data-toggle="blink"]').addEventListener('click', testBlink);
+document.querySelector('[data-test="dispose"]').addEventListener('click', disposeFirst);
+
+const params = new URLSearchParams(location.search);
+if (params.get('cam')) setCam(params.get('cam'));
+
+Promise.all(FILES.map(([key, file, label]) => loader.loadAsync(file).then(gltf => ({ key, file, label, gltf }))))
+  .then(list => {
+    list.forEach((entry, i) => {
+      const { key, gltf, label } = entry;
+      const rig = cloneSkinnedScene(gltf.scene);
+      enhanceRider(rig, { variant: key, outline: true, rim: true });
+      const holder = new THREE.Group();
+      holder.position.set((i - 2) * 1.15, 0, 0);
+      holder.rotation.y = 0.16; // slight 3/4 turn toward the test camera
+      holder.add(rig);
+      scene.add(holder);
+
+      const shadow = createContactShadow(0.52, 0.32);
+      shadow.position.set(holder.position.x, 0.016, holder.position.z);
+      scene.add(shadow);
+
+      const mixer = new THREE.AnimationMixer(rig);
+      const actions = {};
+      for (const clip of gltf.animations) {
+        const a = mixer.clipAction(clip);
+        a.setLoop(clip.name === 'Bail' || clip.name === 'SkateOllie' || clip.name === 'Victory'
+          ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+        actions[clip.name] = a;
+      }
+      actions.Idle.play();
+      riders.push({ key, label, holder, rig, mixer, actions, gltf, shadow });
+    });
+    if (params.get('clip')) setClip(params.get('clip'));
+    setCam(params.get('cam') || 'line');
+    refreshStatus();
+    window.__lookTest = {
+      scene, camera, renderer, riders, setClip, setCam, cloneSkinnedScene,
+      enhanceRider, createContactShadow, disposeRiderLook,
+      setRiderRim, setRiderOutline, setRiderBlink,
+      toggleRim, toggleOutline, testBlink, disposeFirst, refreshStatus, THREE,
+    };
+    window.__lookReady = true;
+  })
+  .catch(err => {
+    statusEl.textContent = 'Load failed: ' + err.message;
+    window.__lookError = String(err && err.stack || err);
+  });
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - (last || t)) / 1000);
+  last = t;
+  for (const r of riders) {
+    if (currentClip === 'Walk') {
+      for (const a of Object.values(r.actions)) a.setEffectiveTimeScale(a.getClip().name === 'Walk' ? 2.2 : 1);
+    }
+    r.mixer.update(dt);
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+setCam('line');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

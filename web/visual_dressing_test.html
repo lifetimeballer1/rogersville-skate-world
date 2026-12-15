@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street dressing test — Rogersville</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10151a; }
+  body { font: 13px/1.4 -apple-system, system-ui, sans-serif; color: #e9eef2; }
+  #c { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; top: 12px; left: 12px; width: min(360px, calc(100vw - 24px));
+    background: rgba(12,18,23,.9); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    backdrop-filter: blur(8px); }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 8px; color: #a9b6c0; font-size: 12px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  button { font: inherit; font-weight: 700; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid #3a4a57; background: #1d2831; color: #e9eef2; cursor: pointer; }
+  button.on { background: #ffbe46; color: #201a10; border-color: #ffbe46; }
+  label { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: #c7d2da; }
+  input[type=range] { flex: 1; accent-color: #ffbe46; }
+  #stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12);
+    font-size: 11.5px; color: #c7d2da; white-space: pre-wrap; }
+  #status { font-weight: 700; margin-top: 6px; }
+  .ok { color: #8fe3a4; } .bad { color: #ff9a85; }
+  code { background: #1a242d; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>Street dressing test</h1>
+  <p>Procedural grass, flowers, rocks, bushes, lamps, benches, bins, mailboxes,
+    hydrants, newspaper boxes and utility wires. Visual only; no collision.</p>
+  <div class="row" id="quality-row">
+    <button data-q="0">Quality 0</button>
+    <button data-q="1">Quality 1</button>
+    <button data-q="2" class="on">Quality 2</button>
+  </div>
+  <label>Night <input id="night" type="range" min="0" max="1" step="0.01" value="0.12">
+    <span id="night-val">0.12</span></label>
+  <div class="row" id="preset-row">
+    <button data-preset="Dawn">Dawn</button>
+    <button data-preset="Noon">Noon</button>
+    <button data-preset="Golden">Golden</button>
+    <button data-preset="Dusk">Dusk</button>
+    <button data-preset="Night">Night</button>
+  </div>
+  <div id="stats">Loading town…</div>
+  <div id="status">Building scene…</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./three.module.js"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { createVisualDressing } from './visual_dressing.js';
+
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#9db2bd');
+  scene.fog = new THREE.Fog('#9db2bd', 120, 620);
+
+  const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1600);
+  const hemi = new THREE.HemisphereLight(0xd6e6f4, 0x6b7050, 0.75);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -90;
+  sun.shadow.camera.right = 90;
+  sun.shadow.camera.top = 90;
+  sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 320;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.035;
+  scene.add(sun);
+  scene.add(sun.target);
+
+  const ROAD_W = {
+    motorway: 14, trunk: 12, primary: 11, secondary: 9, tertiary: 7.5,
+    residential: 6.5, living_street: 5, service: 4, unclassified: 6,
+    track: 3.5, path: 2.5, footway: 2,
+  };
+  const roadWidth = r => ROAD_W[r && r.highway] || 6.5;
+
+  function bbOf(pts) {
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (const [x, y] of pts) {
+      if (x < minx) minx = x;
+      if (x > maxx) maxx = x;
+      if (y < miny) miny = y;
+      if (y > maxy) maxy = y;
+    }
+    return [minx, maxx, miny, maxy];
+  }
+
+  function focusOf(town, bbs) {
+    if (town.spawn && Number.isFinite(town.spawn.x)) return { x: town.spawn.x, y: town.spawn.y };
+    let sx = 0, sy = 0, n = 0;
+    for (const bb of bbs) { sx += (bb[0] + bb[1]) / 2; sy += (bb[2] + bb[3]) / 2; n += 1; }
+    return n ? { x: sx / n, y: sy / n } : { x: 0, y: 0 };
+  }
+
+  function buildRoadMesh(town) {
+    const pos = [];
+    for (const road of town.roads || []) {
+      const pts = road.pts;
+      if (!Array.isArray(pts) || pts.length < 2) continue;
+      const w = roadWidth(road) / 2;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy);
+        if (len < 0.2) continue;
+        const nx = -dy / len * w, ny = dx / len * w;
+        const y = 0.035;
+        const ax = a[0] + nx, ay = a[1] + ny;
+        const bx = b[0] + nx, by = b[1] + ny;
+        const cx = b[0] - nx, cy = b[1] - ny;
+        const dx2 = a[0] - nx, dy2 = a[1] - ny;
+        pos.push(ax, y, -ay, bx, y, -by, cx, y, -cy);
+        pos.push(ax, y, -ay, cx, y, -cy, dx2, y, -dy2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    const m = new THREE.MeshStandardMaterial({ color: '#5c6064', roughness: 0.96 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.receiveShadow = true;
+    mesh.name = 'TestRoads';
+    scene.add(mesh);
+  }
+
+  function buildBuildings(town, bbs, focus) {
+    const near = [];
+    for (const bb of bbs) {
+      const cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+      if (Math.hypot(cx - focus.x, cy - focus.y) < 360) near.push(bb);
+    }
+    if (!near.length) return;
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const mat = new THREE.MeshStandardMaterial({ color: '#c9c2b4', roughness: 0.9 });
+    const mesh = new THREE.InstancedMesh(geo, mat, near.length);
+    mesh.name = 'TestBuildings';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const p = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    for (let i = 0; i < near.length; i++) {
+      const bb = near[i];
+      const w = Math.max(2, bb[1] - bb[0]);
+      const d = Math.max(2, bb[3] - bb[2]);
+      const h = 3.4 + (i % 3) * 1.2;
+      p.set((bb[0] + bb[1]) / 2, h / 2, -(bb[2] + bb[3]) / 2);
+      s.set(w, h, d);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    scene.add(mesh);
+  }
+
+  const $ = id => document.getElementById(id);
+  let dressing = null;
+  let townData = null;
+
+  function updateStats() {
+    if (!dressing) return;
+    const d = dressing.debug();
+    $('stats').textContent =
+      'quality ' + d.quality + ' · night ' + d.night.toFixed(2) + '\n' +
+      'draw calls ' + d.drawCalls + ' · triangles ' + d.triangles.toLocaleString() + '\n' +
+      'counts ' + JSON.stringify(d.counts) + '\n' +
+      'focus ' + d.focus.x.toFixed(0) + ', ' + d.focus.y.toFixed(0) +
+      ' · roads ' + d.roads + ' · buildings ' + d.buildings;
+    window.__dressingTest = { dressing, town: townData, scene, camera, renderer, debug: d };
+  }
+
+  function setQuality(q) {
+    if (!dressing) return;
+    dressing.setQuality(q);
+    for (const b of document.querySelectorAll('#quality-row button')) {
+      b.classList.toggle('on', Number(b.dataset.q) === q);
+    }
+    updateStats();
+  }
+
+  function setNight(t) {
+    if (!dressing) return;
+    dressing.setNight(t);
+    $('night').value = String(t);
+    $('night-val').textContent = Number(t).toFixed(2);
+    updateStats();
+  }
+
+  for (const b of document.querySelectorAll('#quality-row button')) {
+    b.addEventListener('click', () => setQuality(Number(b.dataset.q)));
+  }
+  for (const b of document.querySelectorAll('#preset-row button')) {
+    b.addEventListener('click', () => {
+      if (!dressing) return;
+      dressing.setPreset(b.dataset.preset);
+      const t = dressing.debug().night;
+      $('night').value = String(t);
+      $('night-val').textContent = t.toFixed(2);
+      updateStats();
+    });
+  }
+  $('night').addEventListener('input', e => setNight(Number(e.target.value)));
+
+  function resize() {
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  async function boot() {
+    try {
+      const res = await fetch(new URL('../town.json', import.meta.url));
+      if (!res.ok) throw new Error('town.json HTTP ' + res.status);
+      townData = await res.json();
+      // The game computes this anchor from road frontage (findDowntown). Use
+      // the same downtown point here so the test view shows storefronts, not
+      // the geographic centre of every building in the town.
+      townData.spawn = { x: 2279.3, y: -3045.6, h: 0 };
+      const bbs = (townData.buildings || []).map(b => Array.isArray(b) ? bbOf(b) : bbOf(b.pts));
+      const focus = focusOf(townData, bbs);
+
+      const groundGeo = new THREE.PlaneGeometry(1800, 1800);
+      groundGeo.rotateX(-Math.PI / 2);
+      const groundMat = new THREE.MeshStandardMaterial({ color: '#7d8a72', roughness: 1 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.position.set(focus.x, -0.02, -focus.y);
+      ground.receiveShadow = true;
+      ground.name = 'TestGround';
+      scene.add(ground);
+
+      buildRoadMesh(townData);
+      buildBuildings(townData, bbs, focus);
+
+      camera.position.set(focus.x + 14, 6, -focus.y + 14);
+      camera.lookAt(focus.x, 1.6, -focus.y);
+      sun.position.set(focus.x - 70, 118, -focus.y + 55);
+      sun.target.position.set(focus.x, 0, -focus.y);
+      sun.target.updateMatrixWorld();
+
+      dressing = createVisualDressing({
+        scene,
+        town: townData,
+        groundHeight: () => 0,
+        quality: 2,
+      });
+      dressing.setNight(0.12);
+      updateStats();
+      $('status').innerHTML = '<span class="ok">Dressing ready.</span>';
+      window.__dressingTest = { dressing, town: townData, scene, camera, renderer, debug: dressing.debug() };
+    } catch (err) {
+      $('status').innerHTML = '<span class="bad">Error: ' + err.message + '</span>';
+      console.error(err);
+    }
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (dressing) dressing.update(1 / 60, camera);
+    renderer.render(scene, camera);
+  }
+
+  resize();
+  boot();
+  frame();
+</script>
+</body>
+</html>
