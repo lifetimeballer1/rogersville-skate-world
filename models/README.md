@@ -88,7 +88,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
   multiplied by the `Col` vertex colour, which holds three value steps
   (light/mid/dark) per face. Roughness 0.95, metallic 0, specular 0.10.
   Flat-colour riders use a 512 px swatch atlas; `rider-b-flannel` uses one
-  1024 px baked atlas instead of its old 17 textures.
+  2048 px baked atlas instead of its old 17 textures.
 - Same 19 bones, same skinning and the same 17 clips as the rigged builds.
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
@@ -103,6 +103,13 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
+
+`rider-b-flannel` is the one exception to a full silhouette hull: its ink
+covers the head, shirt torso, legs and sleeves only. Its hair, boots and
+backpack/bedroll are left un-outlined because the legacy 37,990-tri paint mesh
+plus a full silhouette hull (16,923 tris) would total 54,913 tris, over the
+45,000 budget. The hull displacement is capped at 2.5x thickness at folded
+seams and kept on or above the ground plane (y >= 0).
 
 ## Vehicles
 

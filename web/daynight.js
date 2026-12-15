@@ -1,9 +1,10 @@
 // Day/night cycle for Rogersville: one progress value drives the sky.
 //
 // Progress 0 = dawn, 0.25 = noon, 0.5 = golden, 0.75 = dusk, 1 = night.
-// The four daylight keys copy the shipped TOD_PRESETS values from game.js, so
-// the town looks unchanged at those points. Night is a fifth, readable key:
-// a deep blue-grey sky and a low cool sun, not black.
+// The four daylight keys mirror the shipped TOD_PRESETS values from game.js.
+// All keys use the warm, dusty, sun-bleached palette of the painted look:
+// lower and warmer sun, stronger distance haze, muted sky, and a darker night
+// so lamps and campfires read warm by contrast.
 //
 // The module does not read input or the clock. The caller owns the run timer and
 // calls setProgress(t01). update(dt, playerX, playerY) only keeps the sun near
@@ -15,35 +16,35 @@ import * as THREE from 'three';
 const PRESETS = [
   {
     name: 'Dawn', icon: '\u{1F305}', p: 0,
-    sun: 0xffc387, sunI: 2.2, sunPos: [110, 38, 40],
-    hemiSky: 0xbccfe8, hemiGround: 0x70705a, hemiI: 0.45,
-    fog: 0xd9d2c2, fogNear: 180, fogFar: 1100, sky: 0xffd9b0, exposure: 0.92,
+    sun: 0xffb878, sunI: 2.9, sunPos: [125, 36, 48],
+    hemiSky: 0xaeb9bf, hemiGround: 0x7a6b57, hemiI: 0.50,
+    fog: 0xd8c3a3, fogNear: 95, fogFar: 680, sky: 0xe8c59b, exposure: 0.94,
   },
   {
     name: 'Noon', icon: '\u2600\uFE0F', p: 0.25,
-    sun: 0xfff2dc, sunI: 3.1, sunPos: [-70, 118, 55],
-    hemiSky: 0xd6e6f4, hemiGround: 0x6b7050, hemiI: 0.5,
-    fog: 0xcfd6d2, fogNear: 260, fogFar: 1500, sky: 0xffffff, exposure: 0.95,
+    sun: 0xffd8ab, sunI: 3.6, sunPos: [-105, 82, 44],
+    hemiSky: 0xbcc4c1, hemiGround: 0x8b7a62, hemiI: 0.55,
+    fog: 0xd7c4a5, fogNear: 115, fogFar: 760, sky: 0xe9d8ba, exposure: 0.97,
   },
   {
     name: 'Golden', icon: '\u{1F307}', p: 0.5,
-    sun: 0xffb36b, sunI: 2.85, sunPos: [-120, 42, 60],
-    hemiSky: 0xe8d9b8, hemiGround: 0x77684a, hemiI: 0.42,
-    fog: 0xe3cdaa, fogNear: 200, fogFar: 1200, sky: 0xffc98a, exposure: 1.12,
+    sun: 0xffac60, sunI: 3.5, sunPos: [-135, 42, 58],
+    hemiSky: 0xd2bda0, hemiGround: 0x8c7250, hemiI: 0.52,
+    fog: 0xdcb88a, fogNear: 95, fogFar: 620, sky: 0xe9b981, exposure: 1.04,
   },
   {
     name: 'Dusk', icon: '\u{1F306}', p: 0.75,
-    sun: 0xff8a5c, sunI: 1.3, sunPos: [130, 18, 30],
-    hemiSky: 0x5f7596, hemiGround: 0x3d4450, hemiI: 0.38,
-    fog: 0x7d8aa0, fogNear: 140, fogFar: 900, sky: 0x8fa3cc, exposure: 0.88,
+    sun: 0xee8552, sunI: 2.0, sunPos: [135, 20, 34],
+    hemiSky: 0x6f7078, hemiGround: 0x4e463d, hemiI: 0.46,
+    fog: 0x8d8178, fogNear: 75, fogFar: 500, sky: 0x9e8c80, exposure: 0.86,
   },
   {
-    // Night is a gameplay addition, not a shipped look. It stays readable:
-    // a cool moon, enough hemisphere light to see the road, fog closing in.
+    // Night is a gameplay addition: a cool moon and a deep warm-neutral
+    // blue-grey haze with low ambient. Fires and lamps stay warm by contrast.
     name: 'Night', icon: '\u{1F319}', p: 1,
-    sun: 0xb3c8e6, sunI: 0.7, sunPos: [80, 62, -40],
-    hemiSky: 0x3d5578, hemiGround: 0x20262f, hemiI: 0.9,
-    fog: 0x1b2838, fogNear: 110, fogFar: 750, sky: 0x17263a, exposure: 0.84,
+    sun: 0xa7b4c8, sunI: 0.86, sunPos: [78, 60, -42],
+    hemiSky: 0x2c3745, hemiGround: 0x181a1f, hemiI: 0.72,
+    fog: 0x101822, fogNear: 70, fogFar: 470, sky: 0x0c1420, exposure: 0.86,
   },
 ];
 

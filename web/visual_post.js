@@ -114,7 +114,11 @@ uniform float uGrain;
 uniform float uDither;
 uniform float uCA;
 uniform float uSRGB;
+uniform float uInk;
+uniform float uPaper;
 varying vec2 vUv;
+
+float luma3(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 vec3 ACESFilmicToneMapping(vec3 color) {
   const mat3 ACESInputMat = mat3(
@@ -148,6 +152,13 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
+float valueNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+             mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void main() {
   vec2 uv = vUv;
   vec3 scene;
@@ -158,6 +169,21 @@ void main() {
     scene.b = texture2D(tScene, uv - d).b;
   } else {
     scene = texture2D(tScene, uv).rgb;
+  }
+
+  // Cheap ink contour: four neighbouring scene taps (no extra pass, no new
+  // target) detect strong relative luma breaks and turn them into a warm
+  // charcoal outline. The taps are skipped when the ink grade is off.
+  float ink = 0.0;
+  if (uInk > 0.001) {
+    vec2 px = 1.35 / uResolution;
+    float lC = luma3(scene);
+    float lN = luma3(texture2D(tScene, uv + vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, uv - vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, uv + vec2(0.0, px.y)).rgb)
+             + luma3(texture2D(tScene, uv - vec2(0.0, px.y)).rgb);
+    float rel = abs(lN * 0.25 - lC) / (0.22 + lC);
+    ink = smoothstep(0.14, 0.55, rel) * uInk;
   }
 
   vec3 bloom = texture2D(tBloom, uv).rgb;
@@ -180,6 +206,9 @@ void main() {
   color = (color - 0.5) * uContrast + 0.5;
   color = max(color, 0.0);
 
+  // Warm charcoal ink line on strong edges, before the sRGB transfer.
+  color = mix(color, vec3(0.035, 0.027, 0.022), ink * 0.75);
+
   // Soft vignette. It must not hide the road or the HUD.
   vec2 q = uv - 0.5;
   float vig = 1.0 - uVignette * smoothstep(0.35, 0.85, length(q) * 1.25);
@@ -191,6 +220,14 @@ void main() {
   color = clamp(color, 0.0, 1.0);
 
   if (uSRGB > 0.5) color = linearToSRGB(color);
+
+  // Static canvas tooth in display space: broad, soft paper mottle (11 m and
+  // 28 m cells on a 390 px screen), not per-pixel speckle. No time term so it
+  // never shimmers; two value-noise calls, no texture taps.
+  vec2 qp = uv * uResolution;
+  float tooth = (valueNoise(qp * 0.09) - 0.5) * 0.7
+              + (valueNoise(qp * 0.035 + 7.0) - 0.5) * 0.6;
+  color += tooth * uPaper * vec3(1.0, 0.93, 0.82);
 
   // Dither after the transfer curve, in display space, to break sky banding.
   float d = hash12(uv * uResolution + 17.0) - 0.5;
@@ -247,20 +284,22 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   const texel = new THREE.Vector2(1, 1);
 
   const grade = {
-    bloomStrength: 0.35,
-    bloomThreshold: hdr ? 1.15 : 0.72,
+    bloomStrength: 0.15,
+    bloomThreshold: hdr ? 1.25 : 0.78,
     bloomKnee: 0.35,
-    temperature: 0.08,
-    tint: 0.0,
-    saturation: 1.02,
-    contrast: 1.015,
-    shadowTint: new THREE.Color(0.0, 0.0, 0.012),
-    highlightTint: new THREE.Color(0.018, 0.008, 0.0),
-    gradeStrength: 0.8,
-    vignette: 0.12,
-    grain: 0.008,
+    temperature: 0.16,
+    tint: 0.01,
+    saturation: 0.80,
+    contrast: 1.02,
+    shadowTint: new THREE.Color(0.007, 0.004, -0.0015),
+    highlightTint: new THREE.Color(0.022, 0.012, -0.003),
+    gradeStrength: 1.0,
+    vignette: 0.15,
+    grain: 0.003,
     dither: 1.0,
     chromaticAberration: 0.0,
+    ink: 0.65,
+    paper: 0.03,
   };
 
   const quadScene = new THREE.Scene();
@@ -318,6 +357,8 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       uDither: { value: grade.dither },
       uCA: { value: grade.chromaticAberration },
       uSRGB: { value: 1 },
+      uInk: { value: grade.ink },
+      uPaper: { value: grade.paper },
     },
     vertexShader: FULLSCREEN_VERT,
     fragmentShader: COMPOSITE_FRAG,
@@ -490,6 +531,14 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       grade.chromaticAberration = Math.max(0, Math.min(1, Number(opts.chromaticAberration) || 0));
       u.uCA.value = grade.chromaticAberration;
     }
+    if (opts.ink !== undefined) {
+      grade.ink = Math.max(0, Math.min(1, Number(opts.ink) || 0));
+      u.uInk.value = grade.ink;
+    }
+    if (opts.paper !== undefined) {
+      grade.paper = Math.max(0, Math.min(0.2, Number(opts.paper) || 0));
+      u.uPaper.value = grade.paper;
+    }
   }
 
   function syncSize() {
@@ -626,6 +675,8 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
         grain: grade.grain,
         dither: grade.dither,
         chromaticAberration: grade.chromaticAberration,
+        ink: grade.ink,
+        paper: grade.paper,
       },
     };
   }

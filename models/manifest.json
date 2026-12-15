@@ -183,7 +183,7 @@
     {
       "id": "hollow-swarm",
       "file": "hollow-swarm/hollow-swarm.glb",
-      "bytes": 1300492
+      "bytes": 1300472
     },
     {
       "id": "item-food",
@@ -338,7 +338,7 @@
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 3871204
+      "bytes": 4888132
     },
     {
       "id": "rider-c-hoodie",
@@ -353,7 +353,7 @@
     {
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
-      "bytes": 1169076
+      "bytes": 1169056
     },
     {
       "id": "sedan",

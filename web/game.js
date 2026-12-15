@@ -3766,9 +3766,31 @@ uniform vec3 uRoadShoulder;
 uniform vec3 uRoadSidewalk;
 float rswRoadMask;
 
+float rswHash12(vec2 q) {
+  return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
+float rswNoise2(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rswHash12(i), rswHash12(i + vec2(1.0, 0.0)), f.x),
+             mix(rswHash12(i + vec2(0.0, 1.0)), rswHash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void rswPaintRoad(inout vec3 col) {
   rswRoadMask = 0.0;
   vec2 p = vRoadMapPos;
+  // Hand-painted terrain wash: cut saturated greens, warm the whole surface
+  // and break the smooth tiling with two world-stable brush washes and a
+  // long streak. No texture fetch, no extra pass; three value-noise checks
+  // (12 sin hashes) per terrain pixel.
+  float washA = rswNoise2(p * 0.085);
+  float washB = rswNoise2(p * 0.31 + 11.7);
+  float streak = rswNoise2(vec2(p.x * 0.055, p.y * 0.42) + 3.1);
+  float lum0 = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(lum0), col, 0.76);
+  col *= vec3(1.04, 1.0, 0.90);
+  col *= 0.90 + washA * 0.15 + washB * 0.09;
+  col += vec3(0.042, 0.031, 0.014) * (streak - 0.5);
   // Edge width from the screen-space footprint, sampled once in uniform flow
   // (fwidth inside a per-pixel-size loop is undefined on mobile GPUs).
   float aa = clamp(length(fwidth(p)) * 0.75, 0.03, 0.4);
@@ -3844,17 +3866,20 @@ void rswPaintRoad(inout vec3 col) {
   }
   base = mix(base, uRoadWhite, white);
   base = mix(base, uRoadYellow, yellow);
+  // Painted road patina: same wash data, dunks the asphalt and markings into
+  // one hand-painted value family without adding draws or samples.
+  base *= 0.92 + washA * 0.14 + washB * 0.08;
   col = base;
   rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
 }
 `;
   const colors = {
-    uRoadAsphalt: new THREE.Color(MAT.asphalt),
-    uRoadAsphaltWide: new THREE.Color(MAT.asphaltWide),
-    uRoadYellow: new THREE.Color(MAT.dash),
-    uRoadWhite: new THREE.Color('#ddd8c8'),
-    uRoadShoulder: new THREE.Color('#8e8875'),
-    uRoadSidewalk: new THREE.Color(MAT.sidewalk),
+    uRoadAsphalt: new THREE.Color('#767065'),
+    uRoadAsphaltWide: new THREE.Color('#6c665b'),
+    uRoadYellow: new THREE.Color('#c8a55e'),
+    uRoadWhite: new THREE.Color('#dbd1bd'),
+    uRoadShoulder: new THREE.Color('#938875'),
+    uRoadSidewalk: new THREE.Color('#b9ae9b'),
   };
   let hooked = 0;
   for (const mat of mats) {
@@ -3879,7 +3904,7 @@ void rswPaintRoad(inout vec3 col) {
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.82, rswRoadMask);`);
     };
-    mat.customProgramCacheKey = () => 'rsw-road-paint-v1';
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v2';
     mat.needsUpdate = true;
     hooked++;
   }
@@ -5459,18 +5484,18 @@ canvas.addEventListener('wheel', e => {
 // zoom above keep working. T / the sun button cycles Dawn/Noon/Golden/Dusk;
 // Noon is the shipped default look, the rest stay clearly readable.
 const TOD_PRESETS = {
-  Dawn:   { icon: '🌅', sun: 0xffc387, sunI: 2.2, sunPos: [110, 38, 40],
-            hemiSky: 0xbccfe8, hemiGround: 0x70705a, hemiI: 0.45,
-            fog: 0xd9d2c2, fogNear: 180, fogFar: 1100, sky: 0xffd9b0, exposure: 0.92 },
-  Noon:   { icon: '☀️', sun: 0xfff2dc, sunI: 3.1, sunPos: [-70, 118, 55],
-            hemiSky: 0xd6e6f4, hemiGround: 0x6b7050, hemiI: 0.5,
-            fog: 0xcfd6d2, fogNear: 260, fogFar: 1500, sky: 0xffffff, exposure: 0.95 },
-  Golden: { icon: '🌇', sun: 0xffb36b, sunI: 3.1, sunPos: [-120, 78, 60],
-            hemiSky: 0xe8d9b8, hemiGround: 0x8a7a58, hemiI: 0.72,
-            fog: 0xe3cdaa, fogNear: 200, fogFar: 1200, sky: 0xffc98a, exposure: 1.12 },
-  Dusk:   { icon: '🌆', sun: 0xff8a5c, sunI: 1.3, sunPos: [130, 18, 30],
-            hemiSky: 0x5f7596, hemiGround: 0x3d4450, hemiI: 0.38,
-            fog: 0x7d8aa0, fogNear: 140, fogFar: 900, sky: 0x8fa3cc, exposure: 0.88 },
+  Dawn:   { icon: '🌅', sun: 0xffb878, sunI: 2.9, sunPos: [125, 36, 48],
+            hemiSky: 0xaeb9bf, hemiGround: 0x7a6b57, hemiI: 0.50,
+            fog: 0xd8c3a3, fogNear: 95, fogFar: 680, sky: 0xe8c59b, exposure: 0.94 },
+  Noon:   { icon: '☀️', sun: 0xffd8ab, sunI: 3.6, sunPos: [-105, 82, 44],
+            hemiSky: 0xbcc4c1, hemiGround: 0x8b7a62, hemiI: 0.55,
+            fog: 0xd7c4a5, fogNear: 115, fogFar: 760, sky: 0xe9d8ba, exposure: 0.97 },
+  Golden: { icon: '🌇', sun: 0xffac60, sunI: 3.5, sunPos: [-135, 42, 58],
+            hemiSky: 0xd2bda0, hemiGround: 0x8c7250, hemiI: 0.52,
+            fog: 0xdcb88a, fogNear: 95, fogFar: 620, sky: 0xe9b981, exposure: 1.04 },
+  Dusk:   { icon: '🌆', sun: 0xee8552, sunI: 2.0, sunPos: [135, 20, 34],
+            hemiSky: 0x6f7078, hemiGround: 0x4e463d, hemiI: 0.46,
+            fog: 0x8d8178, fogNear: 75, fogFar: 500, sky: 0x9e8c80, exposure: 0.86 },
 };
 const TOD_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk'];
 let todIdx = 1; // Noon, the default
