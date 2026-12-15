@@ -74,6 +74,36 @@ All seven character ids are rigged with 19 bones and these 17 clips:
 night raiders; not used by the current game yet). Each has its own fitted bone
 heights and weights; the `Fall` and `Bail` clips end face-down on the ground.
 
+### Ink-and-paint style pass
+
+All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
+
+- One merged painted body node `<Prefix>_Body` and up to three grouped,
+  separately removable gear nodes `<Prefix>_Gear_*` (see table below).
+- One merged skinned ink hull `<Prefix>_ink`: a duplicate shell of the main
+  silhouette parts only (head, torso, pelvis, legs, arms, cap/hair/backpack),
+  flipped normals, backface culling on, rim off, offset 0.012 m (Hollow
+  0.013 m), material `ink` (#2A1C14, specular 0, roughness 1.0).
+- One painted material `mat_<slug>`: base colour is a single embedded atlas
+  multiplied by the `Col` vertex colour, which holds three value steps
+  (light/mid/dark) per face. Roughness 0.95, metallic 0, specular 0.10.
+  Flat-colour riders use a 512 px swatch atlas; `rider-b-flannel` uses one
+  1024 px baked atlas instead of its old 17 textures.
+- Same 19 bones, same skinning and the same 17 clips as the rigged builds.
+
+| Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
+|---|---|---|---|
+| `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
+| `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 37990 + 6664 = 44654 | 5 |
+| `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
+| `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
+| `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
+| `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
+| `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
+
+Node names carry the rider prefix, for example `RiderASlate_Body`,
+`RiderASlate_Gear_Radio` and `RiderASlate_ink`.
+
 ## Vehicles
 
 | Game type | Folder / file id | Size (metres) |
