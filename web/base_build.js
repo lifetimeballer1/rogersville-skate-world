@@ -9,7 +9,11 @@
 //   - the one-button phone build UI: picture tiles, affordances, player-
 //     following ghost, nudge/rotate/drag controls and place.
 //
-// No walk-in interiors, raiders or night raid in this slice.
+// Slice 2 adds piece tiers, repair all, workbench recipes, stash summaries and
+// the sound-free raid warning flash on the claimed marker.
+
+import { TIER_MAX, tierOf, tierLabel, tierMaxHp, upgradeCost, repairCostFor } from './base_tiers.js';
+import { recipesForTier } from './base_storage.js';
 
 export const HOUSE_TYPES = ['floor', 'wall', 'door', 'roof'];
 export const CLAIM_KEY = 'rsw.base.claim.v1';
@@ -396,7 +400,11 @@ const STYLE = `
 #bb-panel::-webkit-scrollbar{width:6px;height:6px}
 #bb-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
 #bb-panel.bb-on{display:block}
-body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body.photo-mode #bb-panel,body.photo-mode #bb-action{display:none !important}
+#bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
+#bb-repair-all.bb-on{display:block}
+#bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
+body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body:has(.overlay.open) #bb-repair-all,body.photo-mode #bb-panel,body.photo-mode #bb-action,body.photo-mode #bb-repair-all{display:none !important}
+body.build-mode #bb-repair-all{display:none !important}
 body.build-mode #rsw-survival-hud .sh-needs,body.build-mode #rsw-survival-hud .sh-prompt,body.build-mode #toast{display:none !important}
 body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
@@ -417,14 +425,26 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 .bb-tile[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
 .bb-tile.bb-poor{opacity:.45}
 .bb-tile.bb-poor .bb-cost{color:#ff9c8c}
-#bb-status{min-height:17px;font-size:12px;font-weight:700;margin:2px 2px 6px;color:#c9e7b7}
+#bb-status{min-height:17px;font-size:12px;font-weight:700;line-height:1.3;margin:2px 2px 3px;color:#c9e7b7}
 #bb-status.bb-bad{color:#ffb0a0}
+#bb-detail{display:none;font-size:11px;line-height:1.35;color:#d7d3c6;margin:0 2px 5px}
+#bb-detail.bb-on{display:block}
+#bb-hp{display:none;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:0 2px 6px}
+#bb-hp.bb-on{display:block}
+#bb-hp-fill{height:100%;width:100%;border-radius:3px;transition:width .15s linear}
+#bb-craft-row{display:flex;gap:5px;padding:0;margin-bottom:4px}
+#bb-craft-row.bb-hidden{display:none}
+#bb-panel:has(#bb-detail.bb-on) .bb-hint{display:none}
+#bb-craft-row .bb-recipe{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;font-size:11px;font-weight:800;line-height:1.15;white-space:normal;text-align:center}
+#bb-craft-row .bb-rcost{font-size:10px;font-weight:700;color:#cbd5c9;line-height:1.1}
 #bb-place-row{display:grid;grid-template-columns:repeat(4,44px) 52px minmax(64px,1fr);gap:5px}
-#bb-select-row{display:flex;gap:6px}
+#bb-select-row{display:flex;gap:5px}
 #bb-place-row.bb-hidden,#bb-select-row.bb-hidden{display:none}
+#bb-select-row .bb-ctl{flex:1 1 0;min-width:0;padding:0 2px;font-size:12px}
 .bb-ctl{min-height:46px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#2b332e;color:#f1efe7;font:800 13px/1 system-ui,sans-serif;padding:0 6px;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .bb-ctl.bb-arrow{font-size:17px;padding:0}
 .bb-ctl.bb-primary{background:#ffbe46;color:#1e1708;border-color:#fff0c0;font-size:14px}
+.bb-ctl.bb-dim{opacity:.5}
 .bb-ctl.bb-primary.bb-dim{opacity:.5}
 .bb-ctl.bb-danger{background:#4a2620;border-color:#e08a5a;color:#ffe9d6}
 .bb-ctl:disabled{opacity:.35;cursor:default}
@@ -435,6 +455,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
   .bb-tile{min-height:82px;flex-basis:80px}
   .bb-hint{display:none}
   #bb-action{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  #bb-repair-all{bottom:calc(214px + env(safe-area-inset-bottom,0px))}
 }
 `;
 
@@ -506,6 +527,10 @@ export function createBaseBuildController(opts = {}) {
   let pointerDrag = null;
   let lastRefresh = 0;
   let lastPromptKey = '';
+  let raidWarning = false;
+  let warnPhase = false;
+  let lastRepairKey = '';
+  let lastRepairAt = 0;
 
   // ---- styles + DOM -------------------------------------------------------
   if (!document.getElementById('bb-style')) {
@@ -521,6 +546,11 @@ export function createBaseBuildController(opts = {}) {
   actionBtn.appendChild(actionMain);
   actionBtn.appendChild(actionSub);
   document.body.appendChild(actionBtn);
+  const repairAllBtn = makeEl('button', { id: 'bb-repair-all', type: 'button', 'aria-live': 'polite' });
+  const repairAllMain = makeEl('span', { id: 'bb-repair-all-main' }, 'Repair all');
+  const repairAllSub = makeEl('small', { id: 'bb-repair-all-sub' }, '');
+  repairAllBtn.append(repairAllMain, repairAllSub);
+  document.body.appendChild(repairAllBtn);
 
   const panel = makeEl('div', { id: 'bb-panel', role: 'dialog', 'aria-label': 'Build base' });
   const head = makeEl('div', { id: 'bb-head' });
@@ -534,6 +564,12 @@ export function createBaseBuildController(opts = {}) {
   tabsEl.append(tabHouse, tabCamp);
   const tilesEl = makeEl('div', { id: 'bb-tiles', role: 'group', 'aria-label': 'Pieces' });
   const statusEl = makeEl('div', { id: 'bb-status' }, 'Tap a piece tile to start.');
+  const detailEl = makeEl('div', { id: 'bb-detail' }, '');
+  const hpWrap = makeEl('div', { id: 'bb-hp', 'aria-hidden': 'true' });
+  const hpFill = makeEl('div', { id: 'bb-hp-fill' });
+  hpWrap.appendChild(hpFill);
+  const craftRow = makeEl('div', { id: 'bb-craft-row', 'aria-label': 'Workbench recipes' });
+  craftRow.classList.add('bb-hidden');
   const controls = makeEl('div', { id: 'bb-controls' });
   const placeRow = makeEl('div', { id: 'bb-place-row' });
   const btnLeft = makeEl('button', { id: 'bb-left', class: 'bb-ctl bb-arrow', type: 'button', 'aria-label': 'Move piece left' }, '◀');
@@ -546,13 +582,14 @@ export function createBaseBuildController(opts = {}) {
   const selectRow = makeEl('div', { id: 'bb-select-row' });
   const btnOpen = makeEl('button', { id: 'bb-open', class: 'bb-ctl', type: 'button' }, 'Open');
   const btnRepair = makeEl('button', { id: 'bb-repair', class: 'bb-ctl', type: 'button' }, 'Repair');
+  const btnUpgrade = makeEl('button', { id: 'bb-upgrade', class: 'bb-ctl', type: 'button' }, 'Upgrade');
   const btnRemove = makeEl('button', { id: 'bb-remove', class: 'bb-ctl bb-danger', type: 'button' }, 'Remove');
   const btnBack = makeEl('button', { id: 'bb-back', class: 'bb-ctl', type: 'button' }, 'Back');
-  selectRow.append(btnOpen, btnRepair, btnRemove, btnBack);
+  selectRow.append(btnOpen, btnRepair, btnUpgrade, btnRemove, btnBack);
   const hintEl = makeEl('div', { class: 'bb-hint' },
     'Tap a tile, drag the ground or use arrows to aim, then Place. Tap the selected tile again to edit placed pieces.');
   controls.append(placeRow, selectRow);
-  panel.append(head, stockEl, tabsEl, tilesEl, statusEl, controls, hintEl);
+  panel.append(head, stockEl, tabsEl, tilesEl, statusEl, detailEl, hpWrap, craftRow, controls, hintEl);
   document.body.appendChild(panel);
 
   // ---- markers ------------------------------------------------------------
@@ -570,6 +607,12 @@ export function createBaseBuildController(opts = {}) {
     const spriteClaimedMat = new THREE.SpriteMaterial({ map: labelClaimedTex, transparent: true, depthTest: false });
     const outlineEmpty = new THREE.LineBasicMaterial({ color: 0xc9c3b3, transparent: true, opacity: 0.55 });
     const outlineClaimed = new THREE.LineBasicMaterial({ color: 0xffbe46, transparent: true, opacity: 0.95 });
+    // Sound-free raid warning flash: red flag, red outline and a RAID TONIGHT
+    // label alternate with the claimed amber marker.
+    const flagWarn = new THREE.MeshLambertMaterial({ color: 0xff5a3c, emissive: 0x7a1c08, emissiveIntensity: 0.85 });
+    const labelWarnTex = makeLabelTexture(THREE, 'RAID TONIGHT', 'rgba(64,12,8,0.96)', '#ffd7c2');
+    const spriteWarnMat = new THREE.SpriteMaterial({ map: labelWarnTex, transparent: true, depthTest: false });
+    const outlineWarn = new THREE.LineBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 1 });
 
     for (const site of getSites()) {
       const poly = site.polygon_m || [];
@@ -609,18 +652,38 @@ export function createBaseBuildController(opts = {}) {
       markerRecords.push({
         siteId: site.id, flag, label, outline, flagEmpty, flagClaimed,
         spriteEmptyMat, spriteClaimedMat, outlineEmpty, outlineClaimed,
+        flagWarn, spriteWarnMat, outlineWarn,
       });
     }
     updateMarkers();
   }
 
-  function updateMarkers() {
+  function applyMarkerLook() {
     for (const r of markerRecords) {
       const claimed = r.siteId === claimedSiteId;
-      r.flag.material = claimed ? r.flagClaimed : r.flagEmpty;
-      r.label.material = claimed ? r.spriteClaimedMat : r.spriteEmptyMat;
-      r.outline.material = claimed ? r.outlineClaimed : r.outlineEmpty;
+      if (!claimed) {
+        r.flag.material = r.flagEmpty;
+        r.label.material = r.spriteEmptyMat;
+        r.outline.material = r.outlineEmpty;
+        continue;
+      }
+      const flash = raidWarning && warnPhase;
+      r.flag.material = flash ? r.flagWarn : r.flagClaimed;
+      r.label.material = flash ? r.spriteWarnMat : r.spriteClaimedMat;
+      r.outline.material = flash ? r.outlineWarn : r.outlineClaimed;
     }
+  }
+
+  function updateMarkers() {
+    applyMarkerLook();
+  }
+
+  function setRaidWarning(on) {
+    const next = !!on;
+    if (raidWarning === next) return;
+    raidWarning = next;
+    warnPhase = false;
+    applyMarkerLook();
   }
 
   // ---- tile picker --------------------------------------------------------
@@ -711,6 +774,28 @@ export function createBaseBuildController(opts = {}) {
     return null;
   }
 
+  function renderCraftRow(sel, tier) {
+    craftRow.innerHTML = '';
+    if (!sel || sel.type !== 'workbench' || sel.hp <= 0) { craftRow.classList.add('bb-hidden'); return; }
+    const recipes = recipesForTier(tier);
+    if (!recipes.length) { craftRow.classList.add('bb-hidden'); return; }
+    for (const rec of recipes) {
+      const b = makeEl('button', { class: 'bb-ctl bb-recipe', type: 'button', 'data-recipe': rec.id });
+      b.append(makeEl('span', { class: 'bb-rname' }, rec.name), makeEl('span', { class: 'bb-rcost' }, costText(rec.cost)));
+      b.title = rec.desc || '';
+      b.setAttribute('aria-label', rec.name + ' — ' + (rec.desc || '') + ' — ' + costText(rec.cost));
+      const afford = opts.canAfford(rec.cost);
+      b.classList.toggle('bb-dim', !afford);
+      b.setAttribute('aria-disabled', String(!afford));
+      b.addEventListener('click', () => {
+        if (typeof opts.onCraftRecipe === 'function') opts.onCraftRecipe(rec.id);
+        refresh();
+      });
+      craftRow.appendChild(b);
+    }
+    craftRow.classList.remove('bb-hidden');
+  }
+
   function refresh() {
     if (!buildOpen) return;
     const site = base.getSite();
@@ -729,6 +814,9 @@ export function createBaseBuildController(opts = {}) {
     placeRow.classList.toggle('bb-hidden', !ghostType);
     selectRow.classList.toggle('bb-hidden', !!ghostType);
     statusEl.classList.remove('bb-bad');
+    detailEl.classList.remove('bb-on');
+    hpWrap.classList.remove('bb-on');
+    craftRow.classList.add('bb-hidden');
 
     if (ghostType) {
       const label = (tiles.get(ghostType) && tiles.get(ghostType).rec.label) || ghostType;
@@ -761,7 +849,11 @@ export function createBaseBuildController(opts = {}) {
     } else {
       const sel = selectedPiece();
       if (sel) {
-        const label = (tiles.get(sel.type) && tiles.get(sel.type).rec.label) || sel.type;
+        const rec = base.listTypes().find((r) => r.type === sel.type) || {};
+        const label = rec.label || (tiles.get(sel.type) && tiles.get(sel.type).rec.label) || sel.type;
+        const tier = tierOf(sel);
+        const maxHp = maxHpOf(sel.type, tier);
+        const hp = Math.max(0, Math.min(maxHp, Number.isFinite(sel.hp) ? sel.hp : maxHp));
         const openable = sel.type === 'door' || sel.type === 'gate';
         btnOpen.hidden = !openable;
         if (openable) {
@@ -769,17 +861,48 @@ export function createBaseBuildController(opts = {}) {
           btnOpen.textContent = open ? 'Close' : 'Open';
           btnOpen.setAttribute('aria-label', (open ? 'Close ' : 'Open ') + label.toLowerCase());
         }
-        statusEl.textContent = label + ' selected — hp ' + (sel.hp || 0) + ' / ' + maxHpOf(sel.type);
+        statusEl.textContent = label + ' · Tier ' + tier + ' ' + tierLabel(tier) + ' · HP ' + Math.round(hp) + ' / ' + maxHp + (hp <= 0 ? ' · RUBBLE' : '');
+        const repairCost = repairCostFor(rec, tier, hp);
+        const upCost = tier < TIER_MAX ? upgradeCost(rec, tier + 1) : null;
+        const bits = [];
+        bits.push(hp < maxHp ? ('Repair: ' + (costText(repairCost) || 'free')) : 'Undamaged');
+        bits.push(tier >= TIER_MAX ? 'Max tier' : ('Upgrade: ' + costText(upCost)));
+        if (sel.type === 'stash' && typeof opts.stashSummary === 'function') {
+          let stash = '';
+          try { stash = opts.stashSummary() || ''; } catch (e) { stash = ''; }
+          if (stash) bits.push(stash);
+        }
+        detailEl.textContent = bits.join(' · ');
+        detailEl.classList.add('bb-on');
+        hpWrap.classList.add('bb-on');
+        hpFill.style.width = Math.round(maxHp > 0 ? (hp / maxHp) * 100 : 0) + '%';
+        const frac = maxHp > 0 ? hp / maxHp : 0;
+        hpFill.style.background = hp <= 0 ? '#6b5a52' : frac <= 0.25 ? '#e05a3c' : frac <= 0.5 ? '#ffbe46' : '#7fcf6a';
+        btnRepair.textContent = 'Repair';
+        btnRepair.classList.toggle('bb-dim', hp >= maxHp || !opts.canAfford(repairCost));
+        btnRepair.setAttribute('aria-label', hp >= maxHp ? 'Repair (undamaged)' : 'Repair ' + label + ' for ' + costText(repairCost));
+        btnUpgrade.textContent = tier >= TIER_MAX ? 'Max' : 'Upgrade';
+        const canUp = tier < TIER_MAX && hp > 0;
+        btnUpgrade.classList.toggle('bb-dim', !canUp || !!(upCost && !opts.canAfford(upCost)));
+        btnUpgrade.setAttribute('aria-disabled', String(!canUp));
+        btnUpgrade.setAttribute('aria-label', tier >= TIER_MAX ? label + ' is max tier'
+          : (hp <= 0 ? 'Repair ' + label + ' before upgrading' : 'Upgrade ' + label + ' to Tier ' + (tier + 1) + ' for ' + costText(upCost)));
+        renderCraftRow(sel, tier);
       } else {
-        statusEl.textContent = 'Tap a piece tile to start.';
+        statusEl.textContent = 'Tap a piece tile to start, or tap a placed piece to inspect.';
+        btnOpen.hidden = true;
+        btnRepair.classList.remove('bb-dim');
+        btnUpgrade.textContent = 'Upgrade';
+        btnUpgrade.classList.add('bb-dim');
+        btnUpgrade.setAttribute('aria-disabled', 'true');
       }
       placeRow.classList.add('bb-hidden');
     }
   }
 
-  function maxHpOf(type) {
+  function maxHpOf(type, tier) {
     const rec = base.listTypes().find((r) => r.type === type);
-    return (rec && rec.hp) || 100;
+    return tierMaxHp(rec, tier || 1);
   }
 
   // ---- ghost placement ----------------------------------------------------
@@ -951,6 +1074,13 @@ export function createBaseBuildController(opts = {}) {
     refresh();
   }
 
+  function onUpgradeSelected() {
+    const sel = selectedPiece();
+    if (!sel) { toast('Select a piece first', 1.7); sound('build-error'); return; }
+    if (typeof opts.onUpgradeSelected === 'function') opts.onUpgradeSelected();
+    refresh();
+  }
+
   function onRemoveSelected() {
     const sel = selectedPiece();
     if (!sel) { toast('Select a piece first', 1.7); sound('build-error'); return; }
@@ -976,6 +1106,7 @@ export function createBaseBuildController(opts = {}) {
     activeTab = 'house';
     setTab('house');
     actionBtn.classList.remove('bb-on');
+    repairAllBtn.classList.remove('bb-on');
     refresh();
   }
   function close() {
@@ -1032,6 +1163,44 @@ export function createBaseBuildController(opts = {}) {
       if (typeof opts.canPrompt === 'function') return !!opts.canPrompt();
     } catch (e) { return false; }
     return true;
+  }
+
+  function canRepairPrompt() {
+    try {
+      if (typeof opts.canRepairPrompt === 'function') return !!opts.canRepairPrompt();
+    } catch (e) { /* fall through */ }
+    return canPrompt();
+  }
+
+  function hideRepairAll() {
+    if (repairAllBtn.classList.contains('bb-on')) repairAllBtn.classList.remove('bb-on');
+  }
+
+  // "Repair all" sits on the claimed base marker prompt. It shows the live
+  // total cost and stays available at night so a player can patch up at home.
+  function updateRepairAllPrompt(force) {
+    const now = performance.now();
+    if (!force && now - lastRepairAt < 220) return;
+    lastRepairAt = now;
+    if (buildOpen || !canRepairPrompt()) { hideRepairAll(); lastRepairKey = ''; return; }
+    const lot = playerLot();
+    const own = !!(lot && claimedSiteId && claimedSiteId === lot.id);
+    if (!own) { hideRepairAll(); lastRepairKey = ''; return; }
+    let info = null;
+    try { info = typeof opts.repairAllInfo === 'function' ? opts.repairAllInfo() : null; } catch (e) { info = null; }
+    if (!info || !info.count) { hideRepairAll(); lastRepairKey = ''; return; }
+    const costStr = costText(info.cost);
+    const missing = opts.canAfford(info.cost) ? '' : ' — need ' + opts.missingCost(info.cost);
+    const key = info.count + '|' + costStr + '|' + missing;
+    if (!force && key === lastRepairKey) {
+      if (!repairAllBtn.classList.contains('bb-on')) repairAllBtn.classList.add('bb-on');
+      return;
+    }
+    lastRepairKey = key;
+    repairAllMain.textContent = 'Repair all (' + info.count + ')';
+    repairAllSub.textContent = costStr + missing;
+    repairAllBtn.setAttribute('aria-label', repairAllMain.textContent + ' — ' + costStr + missing);
+    repairAllBtn.classList.add('bb-on');
   }
 
   function updatePrompt(force) {
@@ -1175,7 +1344,12 @@ export function createBaseBuildController(opts = {}) {
   btnPlace.addEventListener('click', onPlace);
   btnOpen.addEventListener('click', onOpenSelected);
   btnRepair.addEventListener('click', onRepairSelected);
+  btnUpgrade.addEventListener('click', onUpgradeSelected);
   btnRemove.addEventListener('click', onRemoveSelected);
+  repairAllBtn.addEventListener('click', () => {
+    if (typeof opts.onRepairAll === 'function') opts.onRepairAll();
+    updateRepairAllPrompt(true);
+  });
   btnBack.addEventListener('click', () => {
     if (base.clearSelection) base.clearSelection();
     refresh();
@@ -1187,6 +1361,12 @@ export function createBaseBuildController(opts = {}) {
 
   // ---- per-frame update ---------------------------------------------------
   function update(dt, nowMs) {
+    const t = nowMs !== undefined ? nowMs : performance.now();
+    if (raidWarning) {
+      const phase = (Math.floor(t / 320) % 2) === 0;
+      if (phase !== warnPhase) { warnPhase = phase; applyMarkerLook(); }
+    }
+    updateRepairAllPrompt(false);
     if (buildOpen && !opts.isBuildMode()) close();
     if (buildOpen) {
       if (ghostType) {
@@ -1200,7 +1380,6 @@ export function createBaseBuildController(opts = {}) {
           }
         }
       }
-      const t = nowMs !== undefined ? nowMs : performance.now();
       if (t - lastRefresh > 180) {
         lastRefresh = t;
         refresh();
@@ -1217,6 +1396,7 @@ export function createBaseBuildController(opts = {}) {
     refresh: () => refresh(),
     restore,
     updateMarkers,
+    setRaidWarning,
     claimLot,
     playerAtClaimedLot() {
       const id = claimedSiteId;
@@ -1231,11 +1411,18 @@ export function createBaseBuildController(opts = {}) {
     capturesPointer: () => buildOpen && !!(opts.isBuildMode && opts.isBuildMode()),
     // Test/probe helpers.
     panel, actionBtn,
-    getState: () => ({
-      buildOpen, ghostType, ghostRot, follow, claimedSiteId,
-      request: request ? { ...request } : null,
-      lastApplied: lastApplied ? { ...lastApplied } : null,
-    }),
+    getState: () => {
+      const r = markerRecords.find((rec) => rec.siteId === claimedSiteId) || null;
+      return {
+        buildOpen, ghostType, ghostRot, follow, claimedSiteId,
+        request: request ? { ...request } : null,
+        lastApplied: lastApplied ? { ...lastApplied } : null,
+        raidWarning, warnPhase,
+        markerFlag: r ? '#' + r.flag.material.color.getHexString() : null,
+        markerLabelWarn: !!(r && r.label.material === r.spriteWarnMat),
+        repairAll: repairAllBtn.classList.contains('bb-on') ? repairAllBtn.innerText : '',
+      };
+    },
   };
   return api;
 }

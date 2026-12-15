@@ -13,6 +13,8 @@
 // so integer cells are coarse 2 m cell centres. Pointer placement snaps to
 // quarter-cells (0.5 m) so sub-cell pieces (1x1, fence) can tile a cell.
 
+import { TIER_MAX, tierOf, tierMaxHp, tierLook, damageLook } from './base_tiers.js';
+
 export const BASE_VERSION = 1;
 export const BASE_STORAGE_KEY = 'rsw.base.v1';
 export const BASE_MAX_PIECES = 64;
@@ -289,8 +291,30 @@ export function createBaseSystem(opts) {
   for (const [name, color] of Object.entries(PALETTE)) {
     materials[name] = new THREE.MeshLambertMaterial({ color });
   }
-  const mergedMeshes = new Map(); // matName -> intact Mesh (rebuilt on change)
-  const mergedRubbleMeshes = new Map(); // matName -> squashed destroyed Mesh
+  const tintedMaterials = new Map(); // 'matName|tier|hpBucket' -> tinted Lambert material
+  const modelMaterials = []; // cloned per-instance materials disposed on rebuild
+  const mergedMeshes = new Map(); // key -> intact Mesh (rebuilt on change)
+  const mergedRubbleMeshes = new Map(); // key -> squashed destroyed Mesh
+  function lookedColor(srcColor, tier, hpFrac) {
+    const c = srcColor.clone();
+    const tl = tierLook(tier);
+    if (tl && tl.mix > 0 && tl.target != null) c.lerp(new THREE.Color(tl.target), tl.mix);
+    const dl = damageLook(hpFrac);
+    if (dl && dl.mix > 0) c.lerp(new THREE.Color(dl.target), dl.mix);
+    return c;
+  }
+  function tintedMaterial(key) {
+    if (tintedMaterials.has(key)) return tintedMaterials.get(key);
+    const [matName, tierStr, bucketStr] = String(key).split('|');
+    const baseMat = materials[matName];
+    if (!baseMat) return null;
+    const mat = baseMat.clone();
+    const tier = Math.max(1, Math.min(TIER_MAX, Number(tierStr) || 1));
+    const hpFrac = Math.max(0, Math.min(1, (Number(bucketStr) || 0) / 10));
+    mat.color.copy(lookedColor(baseMat.color, tier, hpFrac));
+    tintedMaterials.set(key, mat);
+    return mat;
+  }
   const ghostMat = new THREE.MeshBasicMaterial({ color: 0x33ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMat);
   ghostMesh.name = 'base-ghost';
@@ -335,7 +359,9 @@ export function createBaseSystem(opts) {
     }
     mergedMeshes.clear();
     mergedRubbleMeshes.clear();
-    // Model clones share their template geometry: removing them is enough.
+    // Model clones share template geometry; their tinted materials are ours.
+    for (const mat of modelMaterials) { try { mat.dispose(); } catch (e) { /* already released */ } }
+    modelMaterials.length = 0;
     for (const node of [...modelGroup.children]) modelGroup.remove(node);
     const byMat = new Map();
     const rubbleByMat = new Map();
@@ -346,18 +372,33 @@ export function createBaseSystem(opts) {
       const centre = cellCentre(piece.cell);
       const gz = safeGround(centre.x, centre.y);
       const isRubble = Number.isFinite(piece.hp) && piece.hp <= 0;
+      const maxHp = tierMaxHp(rec, tierOf(piece));
       // New model for an intact piece; destroyed pieces keep the rubble pile.
       let custom = null;
       if (!isRubble && pieceModel) {
         try {
-          custom = pieceModel(piece.type, { type: piece.type, cell: [...piece.cell], rot: piece.rot ? 1 : 0, hp: piece.hp });
+          custom = pieceModel(piece.type, { type: piece.type, cell: [...piece.cell], rot: piece.rot ? 1 : 0, hp: piece.hp, tier: tierOf(piece) });
         } catch (e) { custom = null; }
       }
       if (custom && typeof custom.clone === 'function') {
         const inst = custom.clone(true);
         inst.position.set(centre.x, Number.isFinite(gz) ? gz : 0, -centre.y);
         inst.rotation.y = piece.rot ? Math.PI / 2 : 0;
-        inst.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        const tier = tierOf(piece);
+        const hpFrac = maxHp > 0 ? Math.max(0, Math.min(1, (piece.hp || 0) / maxHp)) : 0;
+        inst.traverse(o => {
+          if (!o.isMesh) return;
+          o.castShadow = true; o.receiveShadow = true;
+          const tintOne = (src) => {
+            if (!src || !src.color) return src;
+            const mat = src.clone();
+            mat.color.copy(lookedColor(src.color, tier, hpFrac));
+            modelMaterials.push(mat);
+            return mat;
+          };
+          if (Array.isArray(o.material)) o.material = o.material.map(tintOne);
+          else if (o.material) o.material = tintOne(o.material);
+        });
         modelGroup.add(inst);
         continue;
       }
@@ -365,6 +406,9 @@ export function createBaseSystem(opts) {
       const rotM = new THREE.Matrix4().makeRotationY(piece.rot ? Math.PI / 2 : 0);
       const transM = new THREE.Matrix4().makeTranslation(centre.x, baseUp, -centre.y);
       const target = isRubble ? rubbleByMat : byMat;
+      const tier = tierOf(piece);
+      const hpFrac = maxHp > 0 ? Math.max(0, Math.min(1, (piece.hp || 0) / maxHp)) : 0;
+      const bucket = Math.max(0, Math.min(10, Math.round(hpFrac * 10)));
       for (const part of builder()) {
         const g = partGeometry(part);
         if (isRubble) {
@@ -377,19 +421,23 @@ export function createBaseSystem(opts) {
         }
         g.applyMatrix4(rotM);
         g.applyMatrix4(transM);
-        if (!target.has(part.mat)) target.set(part.mat, []);
-        target.get(part.mat).push(g);
+        const key = `${part.mat}|${tier}|${bucket}`;
+        if (!target.has(key)) target.set(key, []);
+        target.get(key).push(g);
       }
     }
     const buildMerged = (map, prefix, dest) => {
-      for (const [matName, geoms] of map) {
+      for (const [key, geoms] of map) {
+        const [matName] = String(key).split('|');
         const merged = concatGeoms(geoms, THREE);
         for (const g of geoms) g.dispose();
-        const mesh = new THREE.Mesh(merged, materials[matName]);
-        mesh.name = `base-${prefix}${matName}`;
+        const mat = tintedMaterial(key);
+        if (!mat) continue;
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.name = `base-${prefix}${key}`;
         mesh.matrixAutoUpdate = false;
         group.add(mesh);
-        dest.set(matName, mesh);
+        dest.set(key, mesh);
       }
     };
     buildMerged(byMat, '', mergedMeshes);
@@ -478,7 +526,7 @@ export function createBaseSystem(opts) {
       try {
         extra = validateExtra(type, cell, rot ? 1 : 0, {
           site: { id: site.id },
-          pieces: pieces.map((p, idx) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, index: idx })),
+          pieces: pieces.map((p, idx) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p), index: idx })),
           footprint: (t, c, r) => footprint(t, c, r ? 1 : 0),
           cellAt, gridM: BASE_GRID_M,
         });
@@ -493,7 +541,7 @@ export function createBaseSystem(opts) {
     return {
       version: BASE_VERSION,
       siteId: site ? site.id : null,
-      pieces: pieces.map((p) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp })),
+      pieces: pieces.map((p) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p) })),
     };
   }
   function save() {
@@ -517,8 +565,10 @@ export function createBaseSystem(opts) {
     if (!Array.isArray(raw.cell) || raw.cell.length !== 2 || !raw.cell.every(Number.isFinite)) return null;
     // Phase E (§2.5/§6.7): an explicit hp (incl. 0 = destroyed rubble) persists
     // clamped to 0..max; only a missing/non-finite hp means legacy full hp.
-    const hp = Number.isFinite(raw.hp) ? Math.max(0, Math.min(rec.hp || 100, raw.hp)) : (rec.hp || 100);
-    return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp };
+    const tier = Math.max(1, Math.min(TIER_MAX, Math.round(Number(raw.tier)) || 1));
+    const maxHp = tierMaxHp(rec, tier);
+    const hp = Number.isFinite(raw.hp) ? Math.max(0, Math.min(maxHp, raw.hp)) : maxHp;
+    return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp, tier };
   }
   // load() with no argument reads storage; load(data) takes a serialize() shape.
   function load(data) {
@@ -581,7 +631,7 @@ export function createBaseSystem(opts) {
     const v = validate(type, cell, rot ? 1 : 0);
     if (!v.ok) { emit('error', v.reason, v.message, { type, cell, rot: rot ? 1 : 0 }); return v; }
     const rec = pieceTypes.get(type);
-    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp: rec.hp || 100 });
+    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp: tierMaxHp(rec, 1), tier: 1 });
     selectedIndex = pieces.length - 1;
     rebuildMeshes();
     save();

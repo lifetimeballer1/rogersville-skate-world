@@ -26,6 +26,9 @@ import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit, createBaseBuildController } from './base_build.js';
+import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, refundFor, repairCostFor } from './base_tiers.js';
+import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
+import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
@@ -5098,7 +5101,7 @@ function sanitizeSurvivalReport(r) {
     };
   }).filter(Boolean);
   let stolen = null;
-  if (r.stolen && typeof r.stolen === 'object' && ['wood', 'cloth', 'metal'].includes(r.stolen.res)) {
+  if (r.stolen && typeof r.stolen === 'object' && ['wood', 'cloth', 'metal', 'food', 'water', 'parts'].includes(r.stolen.res)) {
     stolen = { res: r.stolen.res, amount: Math.round(num(r.stolen.amount)) };
     if (r.stolen.notSaved) stolen.notSaved = true;
   }
@@ -5268,20 +5271,16 @@ function basePlaceAt(x, y) {
       noteSaveOutcome(saveInventory());
       sound('build-place');
       refreshPalette();
+      syncBaseStash();
     }
   }
   return r;
 }
-// E2 T3: hp-scaled refund — floor(cost x hp/maxHp) per resource (rubble 0).
+// Fair refund: every resource paid for the piece at its tier (build + both
+// upgrades), scaled by current HP/maxHP and floored per resource (rubble 0).
 function refundOf(piece) {
-  const maxHp = maxHpOf(piece.type);
-  const frac = maxHp > 0 ? Math.max(0, Math.min(1, (piece.hp || 0) / maxHp)) : 0;
-  const out = {};
-  for (const [k, v] of Object.entries(baseCostOf(piece.type))) {
-    const r = Math.floor(v * frac);
-    if (r > 0) out[k] = r;
-  }
-  return out;
+  const rec = base ? base.listTypes().find(r => r.type === piece.type) : null;
+  return refundFor(rec || { hp: 100, cost: {} }, tierOf(piece), piece.hp);
 }
 function baseRefundRemoved(r, saveFailed) {
   if (r && !r.ok) sound('build-error');
@@ -5300,6 +5299,7 @@ function baseRefundRemoved(r, saveFailed) {
       if (rStr) toast('Refunded ' + rStr, 1.7);
     }
     refreshPalette();
+    syncBaseStash();
   }
   return r;
 }
@@ -5310,6 +5310,91 @@ function baseRemoveSelected() {
 function baseRemoveAt(x, y) {
   const fails0 = baseStorageFailures;
   return baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
+}
+// ---- Slice 2: base stash ledger, tier upgrades, repair all, workbench ------
+// The stash holds what the player carries home: while on the claimed lot with
+// an intact stash, the carried wallet/haul is mirrored into rsw.base.stash.v1
+// per site. Raiders steal from this ledger; an empty or missing stash is safe.
+function claimedBaseId() {
+  const st = baseBuildUi && baseBuildUi.getState ? baseBuildUi.getState() : null;
+  return st ? (st.claimedSiteId || null) : null;
+}
+function siteClaimedHere() {
+  if (!base || !baseReady) return false;
+  const site = base.getSite();
+  return !!(site && claimedBaseId() === site.id);
+}
+function hasIntactStash() {
+  return !!(base && base.listPieces().some(p => p.type === 'stash' && p.hp > 0));
+}
+function carriedStashValues() {
+  const out = normalizeStash(null);
+  for (const k of ['wood', 'metal', 'cloth']) out[k] = Math.max(0, Math.round(Number(inventory[k]) || 0));
+  if (survival && survival.loot && typeof survival.loot.inventory === 'function') {
+    let h = {};
+    try { h = survival.loot.inventory() || {}; } catch (e) { h = {}; }
+    for (const k of STASH_RES_KEYS) {
+      if (Number(h[k]) > 0) out[k] = Math.max(0, Math.round(Number(h[k]) || 0));
+    }
+  }
+  return out;
+}
+function syncBaseStash() {
+  if (!state.survival || !base || !baseReady || !siteClaimedHere()) return null;
+  const site = base.getSite();
+  if (!site || !site.polygon_m || !pointInPoly(player.x, player.y, site.polygon_m)) return null;
+  if (!hasIntactStash()) return null;
+  const values = carriedStashValues();
+  const prev = stashForSite(localStorage, site.id);
+  if (JSON.stringify(prev) !== JSON.stringify(values)) setStashForSite(localStorage, site.id, values);
+  return values;
+}
+function currentStashSummary() {
+  if (!base || !baseReady) return '';
+  const site = base.getSite();
+  if (!site) return '';
+  const s = stashForSite(localStorage, site.id);
+  const parts = STASH_RES_KEYS.filter(k => (s[k] || 0) > 0).map(k => s[k] + ' ' + k);
+  return parts.length ? ('Stash: ' + parts.join(', ')) : 'Stash: empty';
+}
+// Raid break-in loot: take a small share from the richest stash resource and
+// remove it from the real wallet/haul too when the player is carrying it.
+function stealFromBaseStash() {
+  if (!base || !baseReady) return { res: null, amount: 0 };
+  const site = base.getSite();
+  if (!site) return { res: null, amount: 0 };
+  if (!hasIntactStash()) return { res: null, amount: 0 };
+  syncBaseStash(); // freshen the ledger if the player is home
+  const stash = stashForSite(localStorage, site.id);
+  const key = highestStashKey(stash);
+  if (!key || !(stash[key] > 0)) return { res: key, amount: 0 };
+  const total = STASH_RES_KEYS.reduce((s, k) => s + (stash[k] || 0), 0);
+  const amount = Math.min(3, Math.max(1, Math.floor(total / 4)), stash[key]);
+  if (!(amount > 0)) return { res: key, amount: 0 };
+  stash[key] -= amount;
+  if (!setStashForSite(localStorage, site.id, stash)) return { res: key, amount: 0, notSaved: true };
+  let left = amount;
+  if (['wood', 'metal', 'cloth'].includes(key)) {
+    const take = Math.min(left, inventory[key] || 0);
+    inventory[key] = Math.max(0, (inventory[key] || 0) - take);
+    left -= take;
+  }
+  if (left > 0 && survival && survival.loot) {
+    try {
+      const inv = survival.loot.inventory();
+      const hTake = Math.min(left, inv[key] || 0);
+      if (hTake > 0) {
+        inv[key] = Math.max(0, (inv[key] || 0) - hTake);
+        const empties = survival.loot.serialize().empty;
+        survival.loot.load({ inventory: inv, empty: empties });
+        lastHaulSeen = survival.loot.inventory();
+        left -= hTake;
+      }
+    } catch (e) { /* haul stays if its store cannot be updated */ }
+  }
+  saveInventory();
+  refreshPalette();
+  return { res: key, amount };
 }
 
 // ------------------------------------------------- Phase C: colliders, gates,
@@ -5425,6 +5510,28 @@ gateLeafGroup.name = 'base-gate-open-leaves';
 scene.add(gateLeafGroup);
 const gatePanelMat = new THREE.MeshLambertMaterial({ color: 0xc65a28, emissive: 0x2a0f02 });
 const gateLeafMat = new THREE.MeshLambertMaterial({ color: 0x8a5a33 });
+const gateMatCache = new Map();
+// Shell-drawn gate panel / open leaf follow the gate's tier tint and damage
+// darkening so a damaged closed gate reads the same as the module's pieces.
+function gateVisualMat(p, leaf) {
+  const tier = tierOf(p);
+  const maxHp = maxHpOf(p.type, tier);
+  const frac = maxHp > 0 ? Math.max(0, Math.min(1, (Number.isFinite(p.hp) ? p.hp : maxHp) / maxHp)) : 0;
+  const bucket = Math.max(0, Math.min(10, Math.round(frac * 10)));
+  const key = (leaf ? 'leaf' : 'panel') + '|' + tier + '|' + bucket;
+  if (gateMatCache.has(key)) return gateMatCache.get(key);
+  const baseMat = leaf ? gateLeafMat : gatePanelMat;
+  const mat = baseMat.clone();
+  const c = baseMat.color.clone();
+  const tl = tierLook(tier);
+  if (tl && tl.mix > 0 && tl.target != null) c.lerp(new THREE.Color(tl.target), tl.mix);
+  const dl = damageLook(frac);
+  if (dl && dl.mix > 0) c.lerp(new THREE.Color(dl.target), dl.mix);
+  mat.color.copy(c);
+  if (mat.emissive && !leaf) mat.emissiveIntensity = Math.max(0.05, (mat.emissiveIntensity || 1) * (0.35 + 0.65 * frac));
+  gateMatCache.set(key, mat);
+  return mat;
+}
 // Shared new-model template for a base piece, or null for the old builder.
 function basePieceTemplate(type) {
   const id = MODEL_IDS.base[type];
@@ -5456,7 +5563,7 @@ function rebuildGateVisuals() {
       const hy = acrossY ? fp.cy + fp.hw - 0.07 : fp.cy;
       const geo = new THREE.BoxGeometry(leafLen, 1.0, 0.06);
       geo.translate(leafLen / 2, 0, 0);
-      const leaf = new THREE.Mesh(geo, gateLeafMat);
+      const leaf = new THREE.Mesh(geo, gateVisualMat(p, true));
       leaf.name = 'base-gate-open';
       leaf.position.set(hx, baseUp + 0.08 + 0.5, -hy);
       leaf.rotation.y = (acrossY ? -Math.PI / 2 : 0) - Math.PI * 0.42;
@@ -5471,7 +5578,7 @@ function rebuildGateVisuals() {
       gateVisualGroup.add(marker);
     } else {
       const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
-      const mesh = new THREE.Mesh(geo, gatePanelMat);
+      const mesh = new THREE.Mesh(geo, gateVisualMat(p, false));
       mesh.name = 'base-gate-closed';
       mesh.position.set(fp.cx, baseUp + 0.08 + 1.05 / 2, -fp.cy);
       mesh.receiveShadow = true;
@@ -5518,25 +5625,28 @@ function baseRotateSelected() {
 // (ceil per resource), full hp restore, shell-side via a
 // load(serialize()) round-trip with the mutated piece (the module has no
 // hp setter). D6 applies: if the save fails, revert and never charge.
-function repairCostOf(type, hp, maxHp) {
-  const missing = maxHp > 0 ? Math.max(0, 1 - hp / maxHp) : 1;
-  const out = {};
-  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.max(1, Math.min(Math.ceil(v / 2), Math.ceil(v * missing)));
-  return out;
+function repairCostOf(type, hp, maxHpArg, tierArg) {
+  const rec = base ? base.listTypes().find(r => r.type === type) : null;
+  const tier = tierOf(tierArg);
+  const maxHp = maxHpArg > 0 ? maxHpArg : maxHpOf(type, tier);
+  const h = Number.isFinite(Number(hp)) ? Number(hp) : maxHp;
+  return repairCostFor(rec || { hp: 100, cost: {} }, tier, h);
 }
 function repairSelectedPiece() {
   if (!base) return false;
   const sel = base.getSelected();
   if (!sel) { toast('Select a piece to repair', 1.7); sound('build-error'); return false; }
   const rec = base.listTypes().find(r => r.type === sel.type);
-  const maxHp = (rec && rec.hp) || 100;
+  const tier = tierOf(sel);
+  const maxHp = maxHpOf(sel.type, tier);
   if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); sound('build-error'); return false; }
-  const cost = repairCostOf(sel.type, sel.hp, maxHp);
+  const cost = repairCostOf(sel.type, sel.hp, maxHp, tier);
   if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); sound('build-error'); return false; }
   const fails0 = baseStorageFailures;
   const snapshot = base.serialize();
   const data = base.serialize();
   data.pieces[sel.index].hp = maxHp;
+  data.pieces[sel.index].tier = tier;
   const lr = base.load(data);
   if (!lr || lr.ok === false) { toast('Repair failed', 2); sound('build-error'); return false; }
   if (baseStorageFailures > fails0 || !base.save()) {
@@ -5555,7 +5665,214 @@ function repairSelectedPiece() {
   if (fp) base.selectAt(fp.cx, fp.cy); // load() cleared the selection
   rebuildBaseColliders();
   refreshPalette();
-  toast('Repaired ' + recLabel(sel.type) + ' · hp ' + maxHp, 1.7);
+  syncBaseStash();
+  toast('Repaired ' + recLabel(sel.type) + ' Tier ' + tier + ' · hp ' + maxHp, 1.8);
+  return true;
+}
+function baseRepairAllInfo() {
+  if (!base || !base.isLoaded()) return { count: 0, cost: {}, pieces: [] };
+  const cost = {};
+  const list = [];
+  for (const p of base.listPieces()) {
+    if (!p || p.index == null) continue;
+    const tier = tierOf(p);
+    const maxHp = maxHpOf(p.type, tier);
+    const hp = Number.isFinite(p.hp) ? p.hp : maxHp;
+    if (hp >= maxHp) continue;
+    const c = repairCostOf(p.type, hp, maxHp, tier);
+    for (const [k, v] of Object.entries(c)) cost[k] = (cost[k] || 0) + v;
+    list.push(p.index);
+  }
+  return { count: list.length, cost, pieces: list };
+}
+function baseRepairAll() {
+  if (!base) return false;
+  const info = baseRepairAllInfo();
+  if (!info.count) { toast('Nothing to repair', 1.7); sound('build-error'); return false; }
+  if (!canAfford(info.cost)) { toast('Repair all needs ' + missingCost(info.cost), 2.2); sound('build-error'); return false; }
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  const data = base.serialize();
+  const selBefore = base.getSelected();
+  for (const idx of info.pieces) {
+    const p = data.pieces[idx];
+    if (!p) continue;
+    const tier = tierOf(p);
+    p.tier = tier;
+    p.hp = maxHpOf(p.type, tier);
+  }
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) { toast('Repair all failed', 2); sound('build-error'); return false; }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Repair all not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return false;
+  }
+  for (const [k, v] of Object.entries(info.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  noteSaveOutcome(saveInventory());
+  sound('build-repair');
+  if (selBefore) {
+    const fp = base.footprint(selBefore.type, selBefore.cell, selBefore.rot);
+    if (fp) base.selectAt(fp.cx, fp.cy);
+  }
+  rebuildBaseColliders();
+  refreshPalette();
+  syncBaseStash();
+  const costStr = Object.entries(info.cost).map(([k, v]) => v + ' ' + k).join(' ');
+  toast('Repaired ' + info.count + ' piece' + (info.count === 1 ? '' : 's') + ' for ' + costStr, 2.2);
+  return true;
+}
+function baseUpgradeSelected() {
+  if (!base) return false;
+  const sel = base.getSelected();
+  if (!sel) { toast('Select a piece to upgrade', 1.7); sound('build-error'); return false; }
+  const tier = tierOf(sel);
+  if (tier >= TIER_MAX) {
+    toast(recLabel(sel.type) + ' is already Tier ' + TIER_MAX + ' · ' + tierLabel(TIER_MAX), 1.9);
+    sound('build-error');
+    return false;
+  }
+  if (!(sel.hp > 0)) { toast('Repair the rubble before upgrading it', 2); sound('build-error'); return false; }
+  const rec = base.listTypes().find(r => r.type === sel.type);
+  const cost = upgradeCost(rec, tier + 1);
+  if (!canAfford(cost)) { toast('Upgrade needs ' + missingCost(cost), 2); sound('build-error'); return false; }
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  const data = base.serialize();
+  const p = data.pieces[sel.index];
+  if (!p) return false;
+  const oldMax = maxHpOf(sel.type, tier);
+  const newMax = maxHpOf(sel.type, tier + 1);
+  const oldHp = Number.isFinite(p.hp) ? p.hp : oldMax;
+  p.tier = tier + 1;
+  p.hp = Math.max(1, Math.min(newMax, Math.round((oldHp / oldMax) * newMax)));
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) { toast('Upgrade failed', 2); sound('build-error'); return false; }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Upgrade not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return false;
+  }
+  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  noteSaveOutcome(saveInventory());
+  sound('build-place');
+  const fp = base.footprint(sel.type, sel.cell, sel.rot);
+  if (fp) base.selectAt(fp.cx, fp.cy);
+  rebuildBaseColliders();
+  refreshPalette();
+  syncBaseStash();
+  toast(recLabel(sel.type) + ' upgraded to Tier ' + (tier + 1) + ' · ' + tierLabel(tier + 1) + ' · HP ' + newMax, 2.4);
+  return true;
+}
+function baseCraftRecipe(id) {
+  if (!base) return false;
+  const rec = recipeById(id);
+  if (!rec) return false;
+  const sel = base.getSelected();
+  const benches = base.listPieces().filter(p => p.type === 'workbench' && p.hp > 0 && tierOf(p) >= rec.tier);
+  const bench = (sel && benches.find(p => p.index === sel.index)) || benches[0];
+  if (!bench) { toast('Needs an intact Tier ' + rec.tier + ' workbench', 2); sound('build-error'); return false; }
+  if (!canAfford(rec.cost)) { toast(rec.name + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return false; }
+  const benchTier = tierOf(bench);
+  if (rec.effect === 'heal') {
+    if (state.health >= 100) { toast('Health is already full', 1.7); sound('build-error'); return false; }
+    for (const [k, v] of Object.entries(rec.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+    if (!saveInventory()) {
+      for (const [k, v] of Object.entries(rec.cost)) inventory[k] = (inventory[k] || 0) + v;
+      refreshPalette();
+      toast('Craft not saved — not charged', 2.5);
+      sound('build-error');
+      return false;
+    }
+    state.health = Math.min(100, state.health + rec.amount);
+    noteSaveOutcome(true);
+    sound('build-repair');
+    refreshPalette();
+    syncBaseStash();
+    toast(rec.name + ' used · +' + rec.amount + ' health', 2);
+    return true;
+  }
+  // Repair-based crafts share the save-guarded round trip: mutate -> load ->
+  // save -> charge wallet; any failure restores the snapshot and charges nothing.
+  const fails0 = baseStorageFailures;
+  const snapshot = base.serialize();
+  let data = base.serialize();
+  const selBefore = base.getSelected();
+  let summary = '';
+  if (rec.effect === 'repair30') {
+    const targets = []
+      .concat(base.listPieces())
+      .filter(p => p.hp < maxHpOf(p.type, tierOf(p)));
+    if (!targets.length) { toast('No damaged pieces', 1.7); sound('build-error'); return false; }
+    data = base.serialize();
+    for (const t of targets) {
+      const p = data.pieces[t.index];
+      if (!p) continue;
+      const tier = tierOf(p);
+      const maxHp = maxHpOf(p.type, tier);
+      p.tier = tier;
+      p.hp = Math.min(maxHp, (Number.isFinite(p.hp) ? p.hp : maxHp) + rec.amount);
+    }
+    summary = rec.name + ': +' + rec.amount + ' HP to ' + targets.length + ' piece' + (targets.length === 1 ? '' : 's');
+  } else if (rec.effect === 'harden') {
+    const barriers = base.listPieces()
+      .filter(p => ['wall', 'gate', 'door', 'fence'].includes(p.type) && p.hp > 0 && tierOf(p) < TIER_MAX);
+    if (!barriers.length) { toast('No barrier can be hardened', 2); sound('build-error'); return false; }
+    barriers.sort((a, b) => (a.hp - b.hp)
+      || ((a.hp / maxHpOf(a.type, tierOf(a))) - (b.hp / maxHpOf(b.type, tierOf(b)))));
+    const t = barriers[0];
+    const tier = tierOf(t);
+    const p = data.pieces[t.index];
+    if (!p) return false;
+    const oldMax = maxHpOf(t.type, tier);
+    const newMax = maxHpOf(t.type, tier + 1);
+    const oldHp = Number.isFinite(p.hp) ? p.hp : oldMax;
+    p.tier = tier + 1;
+    p.hp = Math.max(1, Math.min(newMax, Math.round((oldHp / oldMax) * newMax)));
+    summary = rec.name + ': ' + recLabel(t.type) + ' -> Tier ' + (tier + 1) + ' ' + tierLabel(tier + 1);
+  } else {
+    return false;
+  }
+  const lr = base.load(data);
+  if (!lr || lr.ok === false) { toast(rec.name + ' failed', 2); sound('build-error'); return false; }
+  if (baseStorageFailures > fails0 || !base.save()) {
+    base.load(snapshot);
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Craft not saved — not charged', 2.5);
+    sound('build-error');
+    noteSaveOutcome(false);
+    return false;
+  }
+  for (const [k, v] of Object.entries(rec.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  if (!saveInventory()) {
+    for (const [k, v] of Object.entries(rec.cost)) inventory[k] = (inventory[k] || 0) + v;
+    base.load(snapshot);
+    base.save();
+    rebuildBaseColliders();
+    refreshPalette();
+    toast('Craft not saved — not charged', 2.5);
+    sound('build-error');
+    return false;
+  }
+  noteSaveOutcome(true);
+  sound('build-repair');
+  if (selBefore) {
+    const fp = base.footprint(selBefore.type, selBefore.cell, selBefore.rot);
+    if (fp) base.selectAt(fp.cx, fp.cy);
+  }
+  rebuildBaseColliders();
+  refreshPalette();
+  syncBaseStash();
+  toast(summary + ' (workbench Tier ' + benchTier + ')', 2.4);
   return true;
 }
 function recLabel(type) {
@@ -5575,6 +5892,8 @@ function recLabel(type) {
 // whole raid (raid damage is not a charge, but a half-saved raid that
 // resurrects on reload would be worse).
 let survivalDay = 1;
+let lastStashSyncAt = 0;
+let raidEndedAtDawn = false;
 let raidAutoResolved = false;
 let raidGoldenWarned = false;
 let raidDuskWarned = false;
@@ -5597,12 +5916,20 @@ function raidDayNow() {
 }
 function isRaidNight() {
   const d = raidDayNow();
-  return !!(window.__rsw && window.__rsw.forceRaidNight) || (d >= 4 && (d - 4) % 3 === 0);
+  return !!(window.__rsw && window.__rsw.forceRaidNight) || d >= 2;
 }
-function maxHpOf(type) {
-  if (!base) return 100;
+function maxHpOf(type, tier) {
+  if (!base) return tierMaxHp(100, tier || 1);
   const rec = base.listTypes().find(r => r.type === type);
-  return (rec && rec.hp) || 100;
+  return tierMaxHp(rec || { hp: 100 }, tier || 1);
+}
+function raidHasBase() {
+  if (!base || !baseReady) return false;
+  const site = base.getSite();
+  return !!(site && claimedBaseId() === site.id);
+}
+function setRaidWarningUi(on) {
+  if (baseBuildUi && typeof baseBuildUi.setRaidWarning === 'function') baseBuildUi.setRaidWarning(!!on);
 }
 function raidScaled(amount, day) { return Math.round(amount * raidStrength(day) / 3); }
 // Raid telegraph channel (overlap audit H2): raid warnings ride a dedicated
@@ -5625,7 +5952,9 @@ function raidSay(text, seconds) {
   raidBannerEl.style.display = 'block';
   if (raidBannerTimer) clearTimeout(raidBannerTimer);
   raidBannerTimer = setTimeout(() => { raidBannerEl.style.display = 'none'; }, secs * 1000);
-  toast(text, secs);
+  // In survival the HUD objective line already carries the message, so the
+  // banner is the single raid channel (no toast stacking on a phone).
+  if (!state.survival) toast(text, secs);
 }
 function hideRaidBanner() {
   raidBannerEl.style.display = 'none';
@@ -5649,11 +5978,13 @@ function applyBaseDamage(entries) {
   for (const [idx, amt] of byIndex) {
     const piece = data.pieces[idx];
     if (!piece) continue;
-    const maxHp = maxHpOf(piece.type);
+    const tier = tierOf(piece);
+    const maxHp = maxHpOf(piece.type, tier);
     const before = Number.isFinite(piece.hp) ? piece.hp : maxHp;
     const after = Math.max(0, Math.min(maxHp, before - amt));
     piece.hp = after;
-    applied.push({ index: idx, type: piece.type, label: recLabel(piece.type), amount: Math.round(before - after), hp: after, maxHp, destroyed: after <= 0 });
+    piece.tier = tier;
+    applied.push({ index: idx, type: piece.type, label: recLabel(piece.type), amount: Math.round(before - after), hp: after, maxHp, tier, destroyed: after <= 0 });
   }
   if (!applied.length) return { ok: true, applied: [] };
   const lr = base.load(data);
@@ -5774,7 +6105,7 @@ function resolveRaidNight(reason) {
   const lines = [];
   if (!res.applied.length && !stolen) lines.push('Night raid: no base pieces hit.');
   for (const d of res.applied) {
-    const costStr = Object.entries(repairCostOf(d.type)).map(([k, v]) => v + ' ' + k).join(' ');
+    const costStr = Object.entries(repairCostOf(d.type, d.hp, d.maxHp, d.tier)).map(([k, v]) => v + ' ' + k).join(' ');
     lines.push(d.label + ' -' + d.amount + ' hp (' + d.hp + '/' + d.maxHp + ')' + (d.destroyed ? ' DESTROYED' : '') + (costStr ? ' · repair ' + costStr : ''));
   }
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
@@ -5786,35 +6117,41 @@ function resolveRaidNight(reason) {
   raidSay(msg, state.survival ? 6 : 3.5);
   return report;
 }
-// Golden/Dusk telegraphs (spec §2.4) at day-progress crossings, raid nights
-// only. The objective hold is re-asserted by updateSurvivalHud until dawn.
+// Golden/Dusk telegraphs at day-progress crossings on raid nights, plus a
+// sound-free flash on the claimed base marker. The HUD objective line stays
+// on the warning (and then the live raid line) until dawn. Only players with
+// a claimed base get the warning because only their base can be raided.
 function raidTelegraphTick(progress) {
+  const raid = survival && survival.nightRaid ? survival.nightRaid : null;
+  const raidActive = !!(raid && raid.isActive && raid.isActive());
+  if (state.survival && raidActive) {
+    if (!raidEndedAtDawn) setRaidWarningUi(true);
+    return;
+  }
   if (!state.survival || !survival || !isRaidNight() || raidAutoResolved) return;
+  if (!raidHasBase() && !(window.__rsw && window.__rsw.forceRaidNight)) return;
+  const count = raidWaveSize(raidDayNow());
   if (!raidGoldenWarned && progress >= 0.5) {
     raidGoldenWarned = true;
-    const S = raidStrength();
-    const text = 'Tonight: ' + S + ' raiders, strength ' + 30 * S + '. Repair or run.';
-    raidSay(text, 4.5);
+    const text = 'Tonight: ' + count + ' raiders will hit your base. Get home and repair.';
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
+    setRaidWarningUi(true);
   }
   if (!raidDuskWarned && progress >= 0.75) {
     raidDuskWarned = true;
-    const perim = base ? base.listPieces().filter(p => p.type === 'gate' || p.type === 'fence') : [];
-    const damaged = perim.filter(p => p.hp < maxHpOf(p.type));
-    const gate = perim.find(p => p.type === 'gate');
-    let text;
-    if (damaged.length) {
-      text = 'Night falls soon — ' + damaged.map(p => recLabel(p.type) + ' hp ' + p.hp + '/' + maxHpOf(p.type)).join(' · ') + '. Repair now.';
-    } else if (gate) {
-      text = 'Night falls soon — gate ' + (isGateOpen(gate) ? 'open' : 'closed') + '? Repair or run.';
-    } else {
-      text = 'Night falls soon — no gate. Repair or run.';
+    const info = baseRepairAllInfo();
+    let text = 'Night falls soon — ' + count + ' raiders coming. Get home and repair!';
+    if (info.count) {
+      const costStr = Object.entries(info.cost).map(([k, v]) => v + ' ' + k).join(' ');
+      text = 'Night falls soon — ' + info.count + ' damaged piece' + (info.count === 1 ? '' : 's')
+        + '. Repair all costs ' + costStr + '. Raiders: ' + count + '.';
     }
-    raidSay(text, 4.5);
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
+    setRaidWarningUi(true);
   }
+  if (progress >= 0.5) setRaidWarningUi(true);
 }
 // Claim/switch flow (§2): archive the active layout first (so a switch can
 // never lose it), then — for another site — require the player to be
@@ -5984,13 +6321,13 @@ function refreshPalette() {
   }
   if (repairBtnEl) {
     const sel = base.getSelected();
-    const rec = sel && base.listTypes().find(r => r.type === sel.type);
-    const maxHp = (rec && rec.hp) || 100;
+    const tier = sel ? tierOf(sel) : 1;
+    const maxHp = sel ? maxHpOf(sel.type, tier) : 100;
     const damaged = !!(sel && sel.hp < maxHp);
-    const cost = sel ? repairCostOf(sel.type) : {};
+    const cost = sel ? repairCostOf(sel.type, sel.hp, maxHp, tier) : {};
     repairBtnEl.textContent = !sel ? 'Repair'
-      : damaged ? ('Repair ' + Object.entries(cost).map(([k, v]) => v + ' ' + k).join(' ') + ' · hp ' + sel.hp + '/' + maxHp)
-      : 'Undamaged · hp ' + sel.hp + '/' + maxHp;
+      : damaged ? ('Repair ' + Object.entries(cost).map(([k, v]) => k + ' ' + v).join(' ') + ' · hp ' + sel.hp + '/' + maxHp)
+      : 'Undamaged · hp ' + (sel ? sel.hp : 0) + '/' + maxHp;
     repairBtnEl.setAttribute('aria-disabled', String(!damaged || !canAfford(cost)));
   }
   const armed = base.getGhostType();
@@ -6191,6 +6528,19 @@ function initBase() {
   window.__rsw.lastSaveOk = () => lastSaveOk;
   window.__rsw.repairSelectedPiece = repairSelectedPiece;
   window.__rsw.repairCostOf = repairCostOf;
+  window.__rsw.baseUpgradeSelected = baseUpgradeSelected;
+  window.__rsw.baseRepairAllInfo = baseRepairAllInfo;
+  window.__rsw.baseRepairAll = baseRepairAll;
+  window.__rsw.baseCraftRecipe = baseCraftRecipe;
+  window.__rsw.syncBaseStash = syncBaseStash;
+  window.__rsw.stealFromBaseStash = stealFromBaseStash;
+  window.__rsw.getStash = () => {
+    const s = base && base.getSite();
+    return s ? stashForSite(localStorage, s.id) : normalizeStash(null);
+  };
+  window.__rsw.currentStashSummary = currentStashSummary;
+  window.__rsw.raidWaveSize = raidWaveSize;
+  window.__rsw.maxHpOf = maxHpOf;
   window.__rsw.applyDamage = applyDamage;
   window.__rsw.resolveRaidNight = resolveRaidNight;
   window.__rsw.runRaidNow = () => { const r = resolveRaidNight('probe'); if (r && r.ok) raidAutoResolved = true; return r; };
@@ -6206,6 +6556,9 @@ function initBase() {
     return survivalDay;
   };
   window.__rsw.dayLengthFor = dayLengthFor;
+  window.__rsw.raidTelegraphTick = raidTelegraphTick;
+  window.__rsw.refreshSurvivalHud = () => updateSurvivalHud();
+  window.__rsw.stepGame = (dt, clockDt) => update(dt === undefined ? 0.05 : dt, clockDt === undefined ? 0.05 : clockDt);
   window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
@@ -6260,6 +6613,15 @@ function initBase() {
           onPlace: (x, y) => basePlaceAt(x, y),
           onToggleOpen: () => toggleSelectedGate(),
           onRepairSelected: () => repairSelectedPiece(),
+          onUpgradeSelected: () => baseUpgradeSelected(),
+          onRepairAll: () => baseRepairAll(),
+          repairAllInfo: () => baseRepairAllInfo(),
+          stashSummary: () => currentStashSummary(),
+          onCraftRecipe: (id) => baseCraftRecipe(id),
+          canRepairPrompt: () => state.mode === 'play' && state.survival && !photoMode && !buildMode
+            && !compare.active
+            && !(document.getElementById('rsw-survival-hud')
+                 && document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')),
           onRemoveSelected: () => baseRemoveSelected(),
           onRotateSelected: () => baseRotateSelected(),
           aimGroundPoint: (cx, cy) => aimGroundPoint(cx, cy),
@@ -6650,7 +7012,9 @@ function updateSurvivalHud() {
   const step = survival.objectives.current();
   const swarm = survival.swarm;
   const night = swarm && swarm.active;
-  hud.setObjective(raidObjectiveHold || (step ? step.text
+  const raidLine = survival.nightRaid && typeof survival.nightRaid.hudLine === 'function'
+    ? survival.nightRaid.hudLine() : '';
+  hud.setObjective(raidLine || raidObjectiveHold || (step ? step.text
     : (night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
              : 'Survive the swarm — build and hold')));
 }
@@ -7004,6 +7368,9 @@ function startSurvivalMode() {
   survival.cycle = 0;
   survival.banked = 0;
   if (survival.swarm) survival.swarm.clear();
+  if (survival.nightRaid) survival.nightRaid.clear();
+  raidEndedAtDawn = false;
+  setRaidWarningUi(false);
   survival.loot.reset();
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
   lastHaulSeen = null; // re-baseline haul deltas for the new day
@@ -7093,10 +7460,12 @@ function startSurvivalMode() {
 
 function stopSurvivalMode(applyNoon = true) {
   hideRaidBanner();
+  setRaidWarningUi(false);
   if (survival) {
     survival.hud.hide();
     survival.loot.group.visible = false;
     if (survival.swarm) survival.swarm.clear();
+    if (survival.nightRaid) survival.nightRaid.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
   // Survival-only world state, cleared unconditionally: state.survival is
@@ -7239,7 +7608,9 @@ function finishSurvival() {
   if (survival) {
     survival.hud.hide();
     if (survival.swarm) survival.swarm.clear();
+    if (survival.nightRaid) survival.nightRaid.clear();
   }
+  setRaidWarningUi(false);
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
   const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
@@ -7279,7 +7650,13 @@ function finishSurvivalDeath() {
     const r = resolveRaidNight('death');
     if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
   }
+  if (!raidResolved && survival && survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive()) {
+    const rr = survival.nightRaid.atDawn(); // keep the report so the player sees why pieces broke
+    if (rr && rr.ok) raidResolved = true;
+  }
   const penalty = deathPenaltyFromWallet();
+  if (survival && survival.nightRaid) survival.nightRaid.clear();
+  setRaidWarningUi(false);
   if (!raidResolved) hideRaidBanner(); // a resolved raid's banner speaks for itself
   if (survival) survival.hud.hide();
   if (useBtn) useBtn.style.display = 'none';
@@ -7633,6 +8010,10 @@ function update(dt, clockDt) {
     if (useLatch && !survival.loot.nearby()) useLatch = false;
     syncUseButton();
     syncHaulToInventory();
+    {
+      const nowSync = performance.now();
+      if (nowSync - lastStashSyncAt > 600) { lastStashSyncAt = nowSync; syncBaseStash(); }
+    }
     survival.objectives.update(dt, player);
     // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
     {
@@ -7646,6 +8027,9 @@ function update(dt, clockDt) {
         const dawnDay = survivalDay + 1;
         if (saveSurvivalStore({ day: dawnDay, emptied: [] })) {
           dawnWarned = false;
+          if (survival.nightRaid) survival.nightRaid.atDawn();
+          raidEndedAtDawn = true;
+          setRaidWarningUi(false);
           survival.cycle -= lenBefore;
           survivalDay = dawnDay;
           if (window.__rsw) window.__rsw.survivalDay = survivalDay;
@@ -7697,7 +8081,12 @@ function update(dt, clockDt) {
       } else {
         if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
           raidAutoResolved = true;
-          resolveRaidNight('nightfall');
+          if (survival.nightRaid) {
+            const started = survival.nightRaid.start(survivalDay);
+            if (started) { raidEndedAtDawn = false; setRaidWarningUi(true); }
+          } else {
+            resolveRaidNight('nightfall');
+          }
         }
         survival.night.update(dt, player.x, player.y);
         if (campLight && base) {
@@ -7717,6 +8106,7 @@ function update(dt, clockDt) {
           } else campLight.intensity = 0;
         }
         if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
+        if (survival.nightRaid) survival.nightRaid.update(dt);
       }
     }
   }
@@ -8245,8 +8635,32 @@ function initSurvival() {
   });
   modelSources['hollow'] = modelPack.peek(MODEL_IDS.hollow) ? 'new:' + MODEL_IDS.hollow : 'old';
   const swarm = createSwarm();
+  const nightRaid = createNightRaid({
+    THREE, scene,
+    groundHeight: (x, y) => {
+      const z = sampleGroundGrid(x, y);
+      return Number.isFinite(z) ? z : groundHeight(x, y);
+    },
+    getPieces: () => (base && base.isLoaded() ? base.listPieces() : []),
+    footprintOf: (p) => (base ? base.footprint(p.type, p.cell, p.rot) : null),
+    getSite: () => (base && base.isLoaded() ? base.getSite() : null),
+    getClaimedSiteId: () => claimedBaseId(),
+    isGateOpen: (p) => isGateOpen(p),
+    maxHpOf: (p) => maxHpOf(p.type, tierOf(p)),
+    labelOf: (p) => recLabel(p.type),
+    applyDamage: (index, amount) => applyDamage(index, amount),
+    steal: () => stealFromBaseStash(),
+    onBanner: (text, secs) => raidSay(text, secs),
+    onReport: (report) => {
+      lastRaidReport = report;
+      saveSurvivalStore({ lastReport: report });
+      archiveActiveSite();
+    },
+    isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
+  });
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
-    lastObjective: -1, cycle: 0, banked: 0, swarm };
+    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid };
+  if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
   campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
   scene.add(campLight);
