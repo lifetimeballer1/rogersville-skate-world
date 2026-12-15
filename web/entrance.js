@@ -293,8 +293,10 @@ export function createEntrance({ scene, groundHeight, models }) {
     bx, ground(gz, bx, -2412.6), 2412.6, Math.PI / 2);
 
   // ---- burned car, long axis across the road, south of the barriers --------
-  // The gap is between its south end and the south edge of the carriageway.
-  const carY = -2420.0;
+  // The gap is between the car's north end and the last barrier's south end.
+  // It is 1.2 m wide (was 0.5 m): the rider is 0.6 m wide, so the first
+  // obstacle no longer bails them.
+  const carY = -2420.7;
   const carZ = -carY;
   const carOld = new THREE.Group();
   carOld.name = 'old-burned-car';
@@ -318,6 +320,27 @@ export function createEntrance({ scene, groundHeight, models }) {
   colliders.push(boxCollider(bx, carY, 0.95, 2.3));
   // New car length is along Z, origin at ground centre: yaw 0.
   addProp('burned-car', 'prop-burned-car', carOld, bx, ground(gz, bx, carY), carZ, 0);
+
+  // ---- skate gap marker ----------------------------------------------------
+  // An amber beam and downward chevron over the gap, so the way through is
+  // visible from the spawn. The beam is thin and has no collider.
+  const gapY = (-2417.2 + (carY + 2.3)) / 2; // between barrier and car
+  const gapZ = -gapY;
+  const gapBase = ground(gz, bx, gapY);
+  const gapMarker = new THREE.Group();
+  gapMarker.name = 'entrance-gap-marker';
+  const gapBeamMat = new THREE.MeshBasicMaterial({
+    color: 0xffbe46, transparent: true, opacity: 0.5,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const gapBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4, 6), gapBeamMat);
+  gapBeam.position.set(bx, gapBase + 1.7, gapZ);
+  const gapCone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.85, 4),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  gapCone.position.set(bx, gapBase + 3.9, gapZ);
+  gapCone.rotation.x = Math.PI; // point down at the gap
+  gapMarker.add(gapBeam, gapCone);
+  group.add(gapMarker);
 
   // ---- bridge out sign -----------------------------------------------------
   const brX = ENTRANCE.bridgeX, brY = ENTRANCE.bridgeY;
