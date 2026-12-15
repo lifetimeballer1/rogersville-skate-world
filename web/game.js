@@ -4676,6 +4676,7 @@ onClick('again-btn', () => startRun(state.timed, overSurvival || state.survival)
 onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
+onClick('mute-btn', () => toggleMute()); // touch path for M (pause panel)
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -6323,6 +6324,12 @@ function initAudio() {
 function toggleMute() {
   muted = !muted;
   if (audio) try { audio.master.gain.setTargetAtTime(muted ? 0 : 1, audio.ctx.currentTime, 0.03); } catch (e) {}
+  // Touch path: the pause panel's Sound button reads back the current state.
+  const mb = document.getElementById('mute-btn');
+  if (mb) {
+    mb.textContent = muted ? 'Sound: off' : 'Sound: on';
+    mb.setAttribute('aria-pressed', String(muted));
+  }
   try { toast(muted ? 'Sound off (M)' : 'Sound on (M)', 1.2); } catch (e) {}
 }
 
@@ -7890,5 +7897,11 @@ fetch('town.json')
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })
   .catch(err => {
-    hudVeh.textContent = 'Could not load the town map: ' + err.message;
+    hudVeh.textContent = 'Could not load the town map: ' + err.message + ' ';
+    // A dead end needs a way out: name the failure and offer a 44 px retry.
+    const retry = document.createElement('button');
+    retry.textContent = 'Tap to retry';
+    retry.style.cssText = 'pointer-events:auto;margin-left:8px;min-height:44px;padding:8px 12px;';
+    retry.addEventListener('click', () => location.reload());
+    hudVeh.appendChild(retry);
   });
