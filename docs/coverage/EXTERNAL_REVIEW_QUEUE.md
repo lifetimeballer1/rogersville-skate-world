@@ -91,6 +91,13 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## Cloud swarm rule (owner, 2026-12-14 PM)
+Mass-swarm anything cloud-side: design/analysis/code-writing/spec lanes
+can run many in parallel. Local-heavy work (Blender builds/renders,
+headless-Chromium proofs, big GLB parses, test servers) stays
+boss-serialized, max 1 at a time, until owner raises it. When in doubt
+whether a task is heavy, treat it as heavy.
+
 ## PC load rule (owner, 2026-12-14 PM — overrides speed pressure)
 Never overrun the user's PC: at most 2 heavy local processes at once
 (Blender builds/renders, big GLB parses, headless Chromium proof runs).
