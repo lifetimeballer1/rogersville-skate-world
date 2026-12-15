@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "pois": [
+    {
+      "id": "ledger",
+      "name": "The Ledger",
+      "kind": "town_hall",
+      "x": 2312,
+      "y": -2568,
+      "radius": 26,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_ledger_1", "type": "fire", "radius": 8, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["store", "house"],
+      "faction": "town",
+      "beacon": true
+    },
+    {
+      "id": "vault",
+      "name": "Cypress Vault",
+      "kind": "bank",
+      "x": 2352,
+      "y": -2518,
+      "radius": 18,
+      "risk": 3,
+      "hazards": [
+        { "id": "h_vault_1", "type": "electric", "radius": 6, "severity": 2 }
+      ],
+      "lock": { "type": "key", "keyId": "key_vault", "vehicle": null },
+      "lootTags": ["store", "container"],
+      "faction": "town",
+      "beacon": false
+    },
+    {
+      "id": "archive",
+      "name": "The Archive",
+      "kind": "library",
+      "x": 2521,
+      "y": -2623,
+      "radius": 24,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_archive_1", "type": "smoke", "radius": 10, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["house", "container"],
+      "faction": "town",
+      "beacon": false
+    },
+    {
+      "id": "gym",
+      "name": "The Old Gym",
+      "kind": "school_gym",
+      "x": 2005,
+      "y": -2435,
+      "radius": 30,
+      "risk": 3,
+      "hazards": [
+        { "id": "h_gym_1", "type": "collapse", "radius": 9, "severity": 2 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["container", "store"],
+      "faction": "town",
+      "beacon": false
+    },
+    {
+      "id": "diamond",
+      "name": "Diamond Field",
+      "kind": "ballfield",
+      "x": 2450,
+      "y": -2740,
+      "radius": 34,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_diamond_1", "type": "flood", "radius": 12, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["wreck", "shed"],
+      "faction": "road",
+      "beacon": false
+    },
+    {
+      "id": "first_light",
+      "name": "First Light Chapel",
+      "kind": "chapel",
+      "x": 1850,
+      "y": -2400,
+      "radius": 22,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_first_light_1", "type": "cold", "radius": 14, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["house", "container"],
+      "faction": "drifters",
+      "beacon": true
+    },
+    {
+      "id": "strip",
+      "name": "The Strip",
+      "kind": "market_row",
+      "x": 2180,
+      "y": -2650,
+      "radius": 28,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_strip_1", "type": "fire", "radius": 10, "severity": 1 },
+        { "id": "h_strip_2", "type": "noise", "radius": 12, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["store", "container"],
+      "faction": "road",
+      "beacon": false
+    },
+    {
+      "id": "redrock",
+      "name": "Redrock Fuel",
+      "kind": "fuel_station",
+      "x": 2255,
+      "y": -2680,
+      "radius": 22,
+      "risk": 3,
+      "hazards": [
+        { "id": "h_redrock_1", "type": "fire", "radius": 9, "severity": 2 },
+        { "id": "h_redrock_2", "type": "toxin", "radius": 7, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["store", "wreck"],
+      "faction": "road",
+      "beacon": false
+    },
+    {
+      "id": "lockers",
+      "name": "Lakeview Lockers",
+      "kind": "storage",
+      "x": 1198,
+      "y": -3255,
+      "radius": 26,
+      "risk": 3,
+      "hazards": [
+        { "id": "h_lockers_1", "type": "toxin", "radius": 8, "severity": 2 }
+      ],
+      "lock": { "type": "key", "keyId": "key_lockers", "vehicle": null },
+      "lootTags": ["shed", "container"],
+      "faction": "drifters",
+      "beacon": false
+    },
+    {
+      "id": "broken_span",
+      "name": "Broken Span",
+      "kind": "bridge",
+      "x": 930,
+      "y": -2680,
+      "radius": 20,
+      "risk": 4,
+      "hazards": [
+        { "id": "h_broken_span_1", "type": "collapse", "radius": 8, "severity": 3 },
+        { "id": "h_broken_span_2", "type": "flood", "radius": 11, "severity": 2 }
+      ],
+      "lock": { "type": "vehicle", "keyId": null, "vehicle": "pickup" },
+      "lootTags": ["wreck", "shed"],
+      "faction": "wardens",
+      "beacon": false
+    },
+    {
+      "id": "north_gate",
+      "name": "North Gate",
+      "kind": "road_junction",
+      "x": -60,
+      "y": 1585,
+      "radius": 28,
+      "risk": 3,
+      "hazards": [
+        { "id": "h_north_gate_1", "type": "cold", "radius": 15, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["container", "wreck"],
+      "faction": "wardens",
+      "beacon": true
+    },
+    {
+      "id": "long_mile",
+      "name": "Long Mile Yard",
+      "kind": "works_yard",
+      "x": 128,
+      "y": -614,
+      "radius": 24,
+      "risk": 2,
+      "hazards": [
+        { "id": "h_long_mile_1", "type": "fire", "radius": 10, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["shed", "wreck"],
+      "faction": "road",
+      "beacon": false
+    },
+    {
+      "id": "orchard",
+      "name": "Orchard Co-op",
+      "kind": "orchard",
+      "x": -300,
+      "y": -1780,
+      "radius": 30,
+      "risk": 1,
+      "hazards": [
+        { "id": "h_orchard_1", "type": "toxin", "radius": 8, "severity": 1 }
+      ],
+      "lock": { "type": "none", "keyId": null, "vehicle": null },
+      "lootTags": ["shed", "house"],
+      "faction": "drifters",
+      "beacon": false
+    },
+    {
+      "id": "shallows",
+      "name": "The Shallows",
+      "kind": "lake_shore",
+      "x": 1715,
+      "y": -2243,
+      "radius": 32,
+      "risk": 4,
+      "hazards": [
+        { "id": "h_shallows_1", "type": "flood", "radius": 16, "severity": 2 },
+        { "id": "h_shallows_2", "type": "toxin", "radius": 10, "severity": 1 }
+      ],
+      "lock": { "type": "vehicle", "keyId": null, "vehicle": "atv" },
+      "lootTags": ["wreck", "container"],
+      "faction": "wardens",
+      "beacon": false
+    },
+    {
+      "id": "stones",
+      "name": "Standing Stones",
+      "kind": "overlook",
+      "x": 620,
+      "y": -1480,
+      "radius": 26,
+      "risk": 5,
+      "hazards": [
+        { "id": "h_stones_1", "type": "electric", "radius": 9, "severity": 2 },
+        { "id": "h_stones_2", "type": "cold", "radius": 18, "severity": 2 }
+      ],
+      "lock": { "type": "key", "keyId": "key_stones", "vehicle": null },
+      "lootTags": ["container", "wreck"],
+      "faction": "wardens",
+      "beacon": true
+    }
+  ]
+}
