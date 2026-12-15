@@ -163,6 +163,12 @@ export function planRouteNodes({ buildings, from, to, max = 10, spacing = 35 }) 
     }
   }
 
+  // Travel order == list order: fills above were appended after the sorted
+  // building candidates, so re-sort by along-route projection before the
+  // kind/index assignment in the map below (pacing audit R3).
+  out.sort((p, q) => ((p.x - a[0]) * ux + (p.y - a[1]) * uy)
+    - ((q.x - a[0]) * ux + (q.y - a[1]) * uy));
+
   return out.slice(0, limit).map((p, i) => ({
     x: Number(p.x.toFixed(2)),
     y: Number(p.y.toFixed(2)),
