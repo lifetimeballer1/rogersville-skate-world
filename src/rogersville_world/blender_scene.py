@@ -1076,7 +1076,7 @@ def _tree_palette() -> dict:
         "bark": _make_solid_material("Mat_Tree_Bark", (0.08, 0.045, 0.032, 1.0), 0.95),
         "leaf_dark": _make_solid_material("Mat_Tree_LeafDark", (0.028, 0.075, 0.02, 1.0), 0.95),
         "leaf": _make_solid_material("Mat_Tree_Leaf", (0.05, 0.12, 0.03, 1.0), 0.95),
-        "pine": _make_solid_material("Mat_Tree_Pine", (0.035, 0.085, 0.04, 1.0), 0.95),
+        "pine": _make_solid_material("Mat_Tree_Pine", (0.026, 0.062, 0.030, 1.0), 0.95),  # anti-blocky: darker/cooler than leaf, same oak family
     }
 
 
@@ -1115,19 +1115,23 @@ def _tblob(parts, name, center, radius, mat, rng, sz=0.7, sy=1.0, jitter=0.13):
 
 
 def _tcone(parts, name, center, radius, depth, mat, rng, tilt=0.08):
-    """Flattened whorl disc: low cone with seeded radial jitter + droop tilt."""
+    """Pine whorl cone (anti-blocky): 14-seg deep cone, small top cap,
+    seeded radial + rim-z jitter, smooth normals — reads as a tiered
+    fringe, not a flat disc."""
     bpy.ops.mesh.primitive_cone_add(
-        vertices=9, radius1=radius, radius2=radius * 0.30, depth=depth, location=center)
+        vertices=14, radius1=radius, radius2=radius * 0.16, depth=depth, location=center)
     _o = bpy.context.active_object
     _o.name = name
     _o.rotation_euler = (rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt),
                          rng.uniform(0.0, 3.14))
     for _v in _o.data.vertices:
-        _k = 1.0 + rng.uniform(-0.09, 0.09)
-        _v.co = (_v.co.x * _k, _v.co.y * _k, _v.co.z)
+        _k = 1.0 + rng.uniform(-0.10, 0.10)
+        _rf = min(1.0, math.hypot(_v.co.x, _v.co.y) / radius) if radius > 0 else 0.0
+        _v.co = (_v.co.x * _k, _v.co.y * _k,
+                 _v.co.z + rng.uniform(-0.06, 0.06) * depth * _rf)
     _o.data.materials.append(mat)
     for _p in _o.data.polygons:
-        _p.use_smooth = False
+        _p.use_smooth = True
     parts.append(_o)
     return _o
 
@@ -1177,22 +1181,28 @@ def _proc_oak_parts(name, seed, height=4.49, spread=1.0):
 
 
 def _proc_pine_parts(name, seed, height=4.07, narrow=1.0):
-    """Pine at the FBX template scale (4.07 m): straight tapered trunk,
-    6 offset/tilted whorl discs (not a smooth cone stack), top spike."""
+    """Pine at the FBX template scale (4.07 m): two-segment tapered trunk,
+    8 overlapping whorled cones (continuous tapered silhouette, two-tone
+    pine/leaf_dark tiers) + top spike. Template height/bounds preserved so
+    placement scales and counts are unchanged."""
     import random as _random
     rng = _random.Random(seed)
     m = _tree_palette()
     parts: list = []
-    _lean = rng.uniform(-0.12, 0.12)
-    _ttube(parts, f"{name}_Trunk", (0.0, 0.0, -0.05), (_lean, 0.0, height * 0.97),
-           0.15, 0.045, m["bark"], sides=7)
-    for _i in range(6):
-        _r = (1.28 - _i * 0.19) * narrow * rng.uniform(0.82, 1.18)
+    _lean = rng.uniform(-0.10, 0.10)
+    _ttube(parts, f"{name}_Trunk0", (0.0, 0.0, -0.05), (_lean * 0.4, 0.0, height * 0.45),
+           0.17, 0.10, m["bark"], sides=8)
+    _ttube(parts, f"{name}_Trunk1", (_lean * 0.4, 0.0, height * 0.45), (_lean, 0.0, height * 0.97),
+           0.10, 0.04, m["bark"], sides=8)
+    for _i in range(8):
+        _t = _i / 7.0
+        _r = (1.32 - _t * 1.0) * narrow * rng.uniform(0.90, 1.10)
         _tcone(parts, f"{name}_Whorl{_i}",
-               (_lean * (0.3 + _i * 0.14) + rng.uniform(-0.2, 0.2) * narrow,
-                rng.uniform(-0.18, 0.18) * narrow, 1.42 + _i * 0.44),
-               _r, 0.30, m["pine"], rng, tilt=0.10 + 0.02 * (5 - _i))
-    _tcone(parts, f"{name}_Spike", (_lean, 0.0, height - 0.24), 0.13, 0.42,
+               (_lean * (0.3 + _i * 0.11) + rng.uniform(-0.16, 0.16) * narrow,
+                rng.uniform(-0.15, 0.15) * narrow, 1.15 + _i * 0.36),
+               _r, 0.62, m["pine"] if _i % 2 == 0 else m["leaf_dark"], rng,
+               tilt=0.16 - 0.12 * _t)
+    _tcone(parts, f"{name}_Spike", (_lean, 0.0, height - 0.30), 0.14, 0.50,
            m["pine"], rng, tilt=0.03)
     return parts
 
@@ -2115,13 +2125,18 @@ def _footprint_box_params(pts_m: list[tuple[float, float]]) -> tuple[float, floa
 # builder (boss direction — skin approach abandoned after s5r1 scored 5).
 # Gaps past the 6.25 m sidewalk outer edge, quantified 2026-12-14:
 # 642668949 12.0, 642669183 11.5, 642669181 7.8, 642669189 24.4, 642669182 50.1.
+# PULL_OVERLAP_AUDIT R1 (2026-12-14): with bid+osm passed, the offset is
+# neighbour-capped by _pulled_offsets (below) — rebuild #4 drew 182's full
+# 49.8 m pull interpenetrating 183's slab (34.1 m2, storefront buried).
 PULL_TO_SIDEWALK_IDS = {642668949, 642669183, 642669181, 642669189, 642669182}
 
 
-def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
+def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts, bid=None, osm=None, lat0=0.0, lon0=0.0):
     """(dx, dy, off): centre offset pulling a footprint so its road face sits
     6.55 m from the Co91 centreline (6.25 sidewalk outer edge + 0.3 embed).
-    Face branch mirrors the downtown storefront loop's dominant-axis face."""
+    Face branch mirrors the downtown storefront loop's dominant-axis face.
+    With bid+osm (all builder call sites) the offset is capped by the
+    neighbour guard in _pulled_offsets; without them the raw pull returns."""
     if not co91_pts:
         return 0.0, 0.0, 0.0
     def _near(x_, y_):
@@ -2151,7 +2166,184 @@ def _sidewalk_pull(cx, cy, sx, sy, ang, co91_pts):
         nx, ny = -fs * sa, fs * ca
     fd, _fq = _near(fx, fy)
     off = max(0.0, fd - 6.55)
+    if bid is not None and osm is not None:  # audit R1 neighbour guard (below)
+        _guarded = _pulled_offsets(osm, lat0, lon0, co91_pts)
+        if int(bid) in _guarded:
+            return _guarded[int(bid)]
     return nx * off, ny * off, off
+
+
+# PULL_OVERLAP_AUDIT R1: neighbour-aware cap for the raw pull above. Each
+# pulled mass keeps the largest pull fraction whose oriented box clears
+# every drawn neighbour by >= _PULL_CLEARANCE_M; priority to the deepest
+# pull (182 keeps its full 49.8 m, 183 caps at first contact 7.28 m minus
+# clearance ~= 7.0 m). Neighbours are the Tier1/Tier2 drawn superset: every
+# TERRAIN_RECT footprint NOT pano-skipped — audit R3: the pano-skipped
+# storage/garage polygons are not drawn masses, and capping against them
+# would zero 182/183/949 while leaving those overlaps in place.
+_PULL_CLEARANCE_M = 0.3
+
+
+def _obb_corners(cx, cy, sx, sy, ang):
+    ca, sa = math.cos(ang), math.sin(ang)
+    hx, hy = sx / 2, sy / 2
+    return [(cx + x * ca - y * sa, cy + x * sa + y * ca)
+            for x, y in ((-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy))]
+
+
+def _pt_seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    l2 = dx * dx + dy * dy
+    t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+    return math.hypot(px - (ax + dx * t), py - (ay + dy * t))
+
+
+def _obb_clearance(corners_a, corners_b):
+    """Plan clearance between two oriented boxes: <0 when they overlap
+    (SAT), else the min edge-to-edge distance."""
+    axes = []
+    for corners in (corners_a, corners_b):
+        for i in (0, 1):
+            ex = corners[i + 1][0] - corners[i][0]
+            ey = corners[i + 1][1] - corners[i][1]
+            ln = math.hypot(ex, ey) or 1.0
+            axes.append((-ey / ln, ex / ln))
+    for ux, uy in axes:
+        pa = [x * ux + y * uy for x, y in corners_a]
+        pb = [x * ux + y * uy for x, y in corners_b]
+        if max(pa) < min(pb) or max(pb) < min(pa):
+            break
+    else:
+        return -1.0
+    best = 1e18
+    for corners, other in ((corners_a, corners_b), (corners_b, corners_a)):
+        for i in range(4):
+            ax, ay = corners[i]
+            bx, by = corners[(i + 1) % 4]
+            for px, py in other:
+                best = min(best, _pt_seg_dist(px, py, ax, ay, bx, by))
+    return best
+
+
+def _drawn_boxes(osm, lat0, lon0):
+    """{bid: (cx, cy, sx, sy, ang)} for every footing the Tier1/Tier2 stages
+    can draw: TERRAIN_RECT footprints NOT pano-skipped (the R23 guard both
+    stages apply; audit R3 superset). Shared by the R1 mass guard and the
+    dressing clamp below — one neighbour definition, same final positions."""
+    boxes = {}
+    for b in osm["buildings"]:
+        pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
+        if len(pts) < 3:
+            continue
+        cx, cy, sx, sy, ang = _footprint_box_params(pts)
+        if not (TERRAIN_RECT[0] <= cx <= TERRAIN_RECT[1] and TERRAIN_RECT[2] <= cy <= TERRAIN_RECT[3]):
+            continue
+        if _pano_in_footprint(cx, cy, sx, sy, ang):
+            continue  # not a drawn mass in Tier1/Tier2/overlay (R23 guard)
+        boxes[int(b["id"])] = (cx, cy, sx, sy, ang)
+    return boxes
+
+
+def _pulled_offsets(osm, lat0, lon0, co91_pts):
+    """{bid: (dx, dy, off)} for PULL_TO_SIDEWALK_IDS with the R1 cap applied.
+    Computed from osm alone (identical at the Tier1/Tier2/overlay sites, so
+    mass and overlay stay in sync); pure function, no bpy state."""
+    boxes = _drawn_boxes(osm, lat0, lon0)
+    raw = {}
+    for bid in PULL_TO_SIDEWALK_IDS:
+        if bid in boxes:
+            raw[bid] = _sidewalk_pull(*boxes[bid], co91_pts)
+    out, finalised = {}, {}
+    for bid in sorted(raw, key=lambda b_: -raw[b_][2]):  # priority: deepest pull first
+        dx, dy, off = raw[bid]
+        cx, cy, sx, sy, ang = boxes[bid]
+        if off > 0.0:
+            r_self = math.hypot(sx, sy) / 2
+            cand = []
+            for nbid, nb in boxes.items():
+                if nbid == bid or (nbid in PULL_TO_SIDEWALK_IDS and nbid not in finalised):
+                    continue  # unplaced pulled neighbours constrain later, not now
+                last_nb = finalised[nbid] if nbid in PULL_TO_SIDEWALK_IDS else nb
+                if math.hypot(last_nb[0] - cx, last_nb[1] - cy) < off + r_self + math.hypot(last_nb[2], last_nb[3]) / 2 + _PULL_CLEARANCE_M:
+                    cand.append(_obb_corners(*last_nb))
+
+            def _clears(s_, _cand=cand, _cx=cx, _cy=cy, _dx=dx, _dy=dy, _sx=sx, _sy=sy, _ang=ang):
+                cc = _obb_corners(_cx + _dx * s_, _cy + _dy * s_, _sx, _sy, _ang)
+                return all(_obb_clearance(cc, nb_) >= _PULL_CLEARANCE_M - 1e-9 for nb_ in _cand)
+
+            s_cap = 1.0
+            if not _clears(0.0):
+                s_cap = 0.0
+            else:  # coarse scan for the first violating interval, then refine
+                prev, s_ = 0.0, 0.05
+                while s_ <= 1.0 + 1e-9:
+                    if not _clears(min(s_, 1.0)):
+                        lo_, hi_ = prev, min(s_, 1.0)
+                        for _ in range(24):
+                            mid_ = (lo_ + hi_) / 2
+                            if _clears(mid_):
+                                lo_ = mid_
+                            else:
+                                hi_ = mid_
+                        s_cap = lo_
+                        break
+                    prev, s_ = min(s_, 1.0), s_ + 0.05
+            dx, dy, off = dx * s_cap, dy * s_cap, off * s_cap
+        out[bid] = (dx, dy, off)
+        finalised[bid] = (cx + dx, cy + dy, sx, sy, ang)
+    return out
+
+
+def _ray_obb_t(ox, oy, dx, dy, box):
+    """Distance along ray (o + t*d, t>=0) to first entry into an oriented
+    box (slab method in the box frame); 0.0 if the origin is inside,
+    None if the ray misses."""
+    cx, cy, sx, sy, ang = box
+    ca, sa = math.cos(ang), math.sin(ang)
+    rx, ry = ox - cx, oy - cy
+    lox, loy = rx * ca + ry * sa, -rx * sa + ry * ca
+    ldx, ldy = dx * ca + dy * sa, -dx * sa + dy * ca
+    tmin, tmax = 0.0, math.inf
+    for o_, d_, h_ in ((lox, ldx, sx / 2), (loy, ldy, sy / 2)):
+        if abs(d_) < 1e-12:
+            if abs(o_) > h_:
+                return None
+        else:
+            t1, t2 = (-h_ - o_) / d_, (h_ - o_) / d_
+            if t1 > t2:
+                t1, t2 = t2, t1
+            tmin, tmax = max(tmin, t1), min(tmax, t2)
+            if tmin > tmax:
+                return None
+    return tmin
+
+
+def _dressing_avail(osm, lat0, lon0, co91_pts, bid, face_pt, normal, half_len):
+    """Max outward extension (m from the face plane, along `normal`) that
+    overlay dressing on pulled building `bid` may take while keeping
+    >= _PULL_CLEARANCE_M to every drawn neighbour at its FINAL position
+    (pulled neighbours per _pulled_offsets — the R1 positions). Rays are
+    sampled across the full face (17 stations); the binding station caps
+    the whole face, so no dressing element can cross a neighbour anywhere
+    along the face. No neighbour ahead -> 1e9 (no clamp)."""
+    boxes = _drawn_boxes(osm, lat0, lon0)
+    offsets = _pulled_offsets(osm, lat0, lon0, co91_pts)
+    nx, ny = normal
+    tx, ty = -ny, nx
+    best = math.inf
+    for k in range(17):
+        s_ = -half_len + 2 * half_len * k / 16
+        ox, oy = face_pt[0] + tx * s_, face_pt[1] + ty * s_
+        for nbid, nb in boxes.items():
+            if nbid == bid:
+                continue
+            if nbid in offsets:
+                _ndx, _ndy, _ = offsets[nbid]
+                nb = (nb[0] + _ndx, nb[1] + _ndy, nb[2], nb[3], nb[4])
+            t_ = _ray_obb_t(ox, oy, nx, ny, nb)
+            if t_ is not None and t_ < best:
+                best = t_
+    return max(0.0, best - _PULL_CLEARANCE_M) if best < math.inf else 1e9
 
 
 _ROAD_EDGE_CACHE: dict[int, list] = {}
@@ -2901,8 +3093,8 @@ def build_stage_tier1_landmarks(project_root: Path) -> dict[str, int]:
         cx, cy, sx, sy, ang = _footprint_box_params(pts)
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058: footprint face <12 m from a pano (downtown)
-        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-6: pull mass to the sidewalk line (collision follows at GLB extraction)
-            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-6: pull mass to the sidewalk line (collision follows at GLB extraction); audit R1: neighbour-capped
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull, bid=int(b["id"]), osm=osm, lat0=lat0, lon0=lon0)
             cx, cy = cx + _pdx, cy + _pdy
         # 1205 / 1295 / infill Turner Lindsey lot buildings are rebuilt
         # polygon-faithfully in build_stage_lot_1205 / _1295 / _infill_1205_1295;
@@ -3399,8 +3591,8 @@ def build_stage_tier2_instances(project_root: Path) -> dict[str, int]:
             continue
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # R23 AF-058/059: footprint face <12 m from a pano (downtown)
-        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-13: Tier2 masses for the pulled downtown ids (181/182/183/189 are tier2-classified — Tier1 pull never reached them)
-            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull_t2)
+        if int(b["id"]) in PULL_TO_SIDEWALK_IDS:  # slice-13: Tier2 masses for the pulled downtown ids (181/182/183/189 are tier2-classified — Tier1 pull never reached them); audit R1: neighbour-capped
+            _pdx, _pdy, _poff = _sidewalk_pull(cx, cy, sx, sy, ang, _co91_pull_t2, bid=int(b["id"]), osm=osm, lat0=lat0, lon0=lon0)
             cx, cy = cx + _pdx, cy + _pdy
         kind = (b.get("kind") or "yes").lower()
         name_l = (b.get("name") or "").lower()
@@ -10136,8 +10328,8 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             if _near91 is None:
                 continue
             _pulled = int(_b["id"]) in PULL_TO_SIDEWALK_IDS
-            if _pulled:  # slice-6: mass already pulled to the sidewalk line in Tier1 — move the overlay centre to match
-                _pdx, _pdy, _poff = _sidewalk_pull(_scx, _scy, _ssx, _ssy, _sang, _co91)
+            if _pulled:  # slice-6: mass already pulled to the sidewalk line in Tier1 — move the overlay centre to match; audit R1: same neighbour cap
+                _pdx, _pdy, _poff = _sidewalk_pull(_scx, _scy, _ssx, _ssy, _sang, _co91, bid=int(_b["id"]), osm=osm, lat0=lat0, lon0=lon0)
                 _scx, _scy = _scx + _pdx, _scy + _pdy
                 _near91 = _sf_nearest_co91(_scx, _scy)
             _sca, _ssa = math.cos(_sang), math.sin(_sang)
@@ -10151,13 +10343,48 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             def _sfloc(lx_, ly_):
                 return (_scx + lx_ * _sca - ly_ * _ssa, _scy + lx_ * _ssa + ly_ * _sca)
 
+            # Awning-tip dressing clamp (PULL_OVERLAP_AUDIT follow-up): the R1
+            # mass cap leaves pulled masses >=0.3 m clear of drawn neighbours,
+            # but overlay dressing steps out up to 1.9 m proud of the face
+            # (awning valance/hanging sign) and can still cross a neighbour
+            # slab (183's awning tip vs 182). For pulled ids, _doff clamps
+            # every dressing centre offset so its outer face stays within
+            # _davail (same 0.3 m clearance rule, neighbour final positions);
+            # thickness kept, front faces stay readable square-on. Non-pulled
+            # buildings (_davail None) and unclamped pulls are identity.
+            _davail = None
+            if _pulled:
+                if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
+                    _fsgn9 = 1 if _rlx >= 0 else -1
+                    _fnx9, _fny9 = _fsgn9 * _sca, _fsgn9 * _ssa
+                    _fh9, _fa9 = _ssx / 2, _ssy / 2
+                else:
+                    _fsgn9 = 1 if _rly >= 0 else -1
+                    _fnx9, _fny9 = -_fsgn9 * _ssa, _fsgn9 * _sca
+                    _fh9, _fa9 = _ssy / 2, _ssx / 2
+                _davail = _dressing_avail(osm, lat0, lon0, _co91, int(_b["id"]),
+                                          (_scx + _fnx9 * _fh9, _scy + _fny9 * _fh9),
+                                          (_fnx9, _fny9), _fa9)
+
+            def _doff(_off, _w):
+                # clamped elements keep their thickness; front face lands at
+                # _davail plus a <=2 cm extent-proportional stagger so the
+                # original front layering (sign over glazing over awning
+                # bands) still reads square-on at flush fit
+                if _davail is None:
+                    return _off
+                _ext = _off + _w / 2
+                if _ext <= _davail:
+                    return _off
+                return _davail + min(0.02, _ext * 0.01) - _w / 2
+
             if abs(_rlx) * _ssy >= abs(_rly) * _ssx:  # +/-x face (length sy)
                 _fsign = 1 if _rlx >= 0 else -1
                 _flen = _ssy * 0.82
 
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.07, 0.14)), _frc * _ssy)
                     _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45), 0.14,
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
@@ -10165,25 +10392,25 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
                     for _frc in (-0.27, 0.27):
                         for _plz in (0.85, 1.55, 2.25):
-                            _px9, _py9 = _sfloc(_fsign * (_ssx / 2 + 0.17), _frc * _ssy)
+                            _px9, _py9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.17, 0.06)), _frc * _ssy)
                             _box_rot2(_px9, _py9, _sfz + _plz, 0.06, _flen * 0.26, 0.24, _sang,
                                       "trim_roads", "asphalt_plain", M_SF_PLANK)
                             _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
-                    _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
+                    _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.09, 0.18)), _mrc * _ssy)
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.18, 0.22, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
-                _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)  # sill strip under the glazing band
+                _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.09, 0.18)), 0.0)  # sill strip under the glazing band
                 _box_rot2(_sx9, _sy9, _sfz + 0.12, 0.18, _flen * 0.9, 0.24, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
-                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.05), 0.0)
+                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.05, 0.10)), 0.0)
                     _box_rot2(_dx9, _dy9, _sfz + 1.25, 0.10, 1.1, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.15, 0.30)), 0.0)
                 _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face (repeat keeps the sign aspect readable)
                     _blen8 = _flen * 0.85
@@ -10193,7 +10420,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 else:
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.30, _flen * 0.85, 0.8, _sang,
                               "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.32, 0.06)), 0.0)  # cream inset panel proud of the board face
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.06, _flen * 0.85 * 0.55, 0.45, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
@@ -10201,18 +10428,18 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 # (two thin slabs stepping down/out) + hanging sign on a
                 # bracket at the face corner (board perpendicular to face).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o), 0.0)
+                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _doff(_aw_o, _aw_w)), 0.0)
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _doff(1.8, 0.06)), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, 0.06, _flen * 0.82, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.65), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.65, 1.3)), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 1.3, 0.08, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 1.3), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + _doff(1.3, 1.2)), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 1.2, 0.07, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
@@ -10222,7 +10449,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
 
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
-                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07))
+                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + _doff(0.07, 0.14)))
                     _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45),
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
@@ -10230,25 +10457,25 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
                     for _frc in (-0.27, 0.27):
                         for _plz in (0.85, 1.55, 2.25):
-                            _px9, _py9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.17))
+                            _px9, _py9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + _doff(0.17, 0.06)))
                             _box_rot2(_px9, _py9, _sfz + _plz, _flen * 0.26, 0.06, 0.24, _sang,
                                       "trim_roads", "asphalt_plain", M_SF_PLANK)
                             _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
-                    _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
+                    _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + _doff(0.09, 0.18)))
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.22, 0.18, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
-                _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))  # sill strip under the glazing band
+                _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.09, 0.18)))  # sill strip under the glazing band
                 _box_rot2(_sx9, _sy9, _sfz + 0.12, _flen * 0.9, 0.18, 0.24, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
-                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.05))
+                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.05, 0.10)))
                     _box_rot2(_dx9, _dy9, _sfz + 1.25, 1.1, 0.10, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.15, 0.30)))
                 _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face
                     _blen8 = _flen * 0.85
@@ -10258,24 +10485,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 else:
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85, 0.30, 0.8, _sang,
                               "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
-                    _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
+                    _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.32, 0.06)))  # cream inset panel proud of the board face
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85 * 0.55, 0.06, 0.45, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o))
+                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(_aw_o, _aw_w)))
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8))  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(1.8, 0.06)))  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, _flen * 0.82, 0.06, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.65))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + _doff(0.65, 1.3)))
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.3, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 1.3))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + _doff(1.3, 1.2)))
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 0.07, 1.2, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
@@ -10298,15 +10525,19 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             # R28: full depth to the face (was R24's 4 m cap anchored at
             # the sidewalk). R24 sim: 7 aprons, gaps 4.8-50.1 m; the one
             # 50.1 m gap becomes a deep parking lot (accepted per brief).
-            _apr_d = _apr_gap
+            # dressing clamp (above): apron depth limited to _davail too, and
+            # anchored at the face when clamped (never floats road-side)
+            _apr_d = _apr_gap if _davail is None else min(_apr_gap, _davail)
+            _ap_hi = _apr_d if (_davail is not None and _apr_d < _apr_gap) else _apr_gap
+            _ap_lo = _ap_hi - _apr_d
             if _apr_d > 0.5:
                 _fu06, _fv06, _fu16, _fv16 = get_uv_rect("trim_roads", "asphalt_plain")
                 if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
-                    _lx0, _lx1 = _fsign * (_ssx / 2 + _apr_gap - _apr_d), _fsign * (_ssx / 2 + _apr_gap)
+                    _lx0, _lx1 = _fsign * (_ssx / 2 + _ap_lo), _fsign * (_ssx / 2 + _ap_hi)
                     _ly0, _ly1 = -_flen / 2, _flen / 2
                 else:
                     _lx0, _lx1 = -_flen / 2, _flen / 2
-                    _ly0, _ly1 = _fsign * (_ssy / 2 + _apr_gap - _apr_d), _fsign * (_ssy / 2 + _apr_gap)
+                    _ly0, _ly1 = _fsign * (_ssy / 2 + _ap_lo), _fsign * (_ssy / 2 + _ap_hi)
                 _na6 = max(1, int(abs(_lx1 - _lx0) // 3))
                 _nb6 = max(1, int(abs(_ly1 - _ly0) // 3))
                 _grid6 = []

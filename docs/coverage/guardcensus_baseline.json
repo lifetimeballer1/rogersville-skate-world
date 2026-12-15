@@ -1,0 +1,242 @@
+{
+  "byName": {
+    "Lauderdale County 572": {
+      "fail": 0,
+      "pass": 75,
+      "records": [
+        {
+          "fails": [],
+          "highway": "residential",
+          "index": 58,
+          "name": "Lauderdale County 572",
+          "passFlags": "1111111111111111111111111111111111111111111111111111",
+          "stations": 52
+        },
+        {
+          "fails": [],
+          "highway": "residential",
+          "index": 394,
+          "name": "Lauderdale County 572",
+          "passFlags": "11111111111111111111111",
+          "stations": 23
+        }
+      ],
+      "stations": 75
+    },
+    "United States Highway 72": {
+      "fail": 5,
+      "pass": 416,
+      "records": [
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 105,
+          "name": "United States Highway 72",
+          "passFlags": "1111111111111111111111111",
+          "stations": 25
+        },
+        {
+          "fails": [
+            {
+              "along": 294,
+              "minDist": 2.11,
+              "side": -1,
+              "x": 5302.5,
+              "y": -3598.6
+            },
+            {
+              "along": 3252,
+              "minDist": 7.07,
+              "side": 1,
+              "x": 2476.3,
+              "y": -2725.9
+            }
+          ],
+          "highway": "trunk",
+          "index": 106,
+          "name": "United States Highway 72",
+          "passFlags": "11111111011111111111111111111111111111111111111111111111111111111111111111111111111111111111111011111",
+          "stations": 101
+        },
+        {
+          "fails": [
+            {
+              "along": 90,
+              "minDist": 8.03,
+              "side": -1,
+              "x": 71.3,
+              "y": -1831
+            }
+          ],
+          "highway": "trunk",
+          "index": 228,
+          "name": "United States Highway 72",
+          "passFlags": "110",
+          "stations": 3
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 244,
+          "name": "United States Highway 72",
+          "passFlags": "11111111111111111111111111111111111111111111111111111111111111111111111",
+          "stations": 71
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 262,
+          "name": "United States Highway 72",
+          "passFlags": "11111111111",
+          "stations": 11
+        },
+        {
+          "fails": [
+            {
+              "along": 226,
+              "minDist": 8.74,
+              "side": -1,
+              "x": 368.6,
+              "y": -2066.4
+            }
+          ],
+          "highway": "trunk",
+          "index": 263,
+          "name": "United States Highway 72",
+          "passFlags": "111111011111111111111",
+          "stations": 21
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 264,
+          "name": "United States Highway 72",
+          "passFlags": "1111",
+          "stations": 4
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 265,
+          "name": "United States Highway 72",
+          "passFlags": "111",
+          "stations": 3
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 383,
+          "name": "United States Highway 72",
+          "passFlags": "11111111",
+          "stations": 8
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 384,
+          "name": "United States Highway 72",
+          "passFlags": "11111111",
+          "stations": 8
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 463,
+          "name": "United States Highway 72",
+          "passFlags": "111111",
+          "stations": 6
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 464,
+          "name": "United States Highway 72",
+          "passFlags": "1111111",
+          "stations": 7
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 466,
+          "name": "United States Highway 72",
+          "passFlags": "111111111111",
+          "stations": 12
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 467,
+          "name": "United States Highway 72",
+          "passFlags": "11111111111111111111111111111111111111",
+          "stations": 38
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 469,
+          "name": "United States Highway 72",
+          "passFlags": "1111111111111111111111111111111111",
+          "stations": 34
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 470,
+          "name": "United States Highway 72",
+          "passFlags": "1",
+          "stations": 1
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 472,
+          "name": "United States Highway 72",
+          "passFlags": "111111111111111111111111111111111111",
+          "stations": 36
+        },
+        {
+          "fails": [],
+          "highway": "trunk",
+          "index": 473,
+          "name": "United States Highway 72",
+          "passFlags": "1111111111111111111111111111",
+          "stations": 28
+        },
+        {
+          "fails": [
+            {
+              "along": 22,
+              "minDist": 3.79,
+              "side": -1,
+              "x": 50,
+              "y": -1816.9
+            }
+          ],
+          "highway": "trunk",
+          "index": 478,
+          "name": "United States Highway 72",
+          "passFlags": "0111",
+          "stations": 4
+        }
+      ],
+      "stations": 421
+    }
+  },
+  "complete": true,
+  "driver": {
+    "attempts": 1,
+    "fetchedAt": "2026-12-15T04:10:16.113781+00:00",
+    "head": "52dbde2e157957ff08851b45701740ca68a660ce",
+    "url": "http://127.0.0.1:63769/index.html"
+  },
+  "meta": {
+    "bGridN": 3665,
+    "cell": 28,
+    "osmN": 2557,
+    "rectsLoaded": true,
+    "rectsN": 2439,
+    "rectsSource": "loaded",
+    "seedAfterFrontage": 630765287,
+    "seedBeforeFrontage": 687374899
+  }
+}

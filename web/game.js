@@ -32,6 +32,31 @@ import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
 
+// Boot timestamps for the phone baseline (B0-baseline needs real device stages:
+// the shim-owned array is the primary store; performance.mark is the enhancement).
+// dump() derives the endpoints on demand so a healthy boot pays for nothing.
+const __bootTimes = (() => {
+  const t0 = performance.now(), wall0 = Date.now(), marks = [];
+  const at = name => { const m = marks.find(e => e[0] === name); return m ? Math.round(m[1]) : null; };
+  function mark(name) {
+    if (!marks.some(e => e[0] === name)) marks.push([name, performance.now() - t0]);
+    try { performance.mark(name); } catch (e) {}
+  }
+  const bt = {
+    t0, wall0, marks,
+    dump: () => ({
+      schema: 1, wall0,
+      marks: marks.map(m => [m[0], Math.round(m[1])]),
+      T_title: at('rsw:title'), T_peds: at('rsw:peds-done'), T_world: at('rsw:glb-instanced'),
+    }),
+  };
+  window.__rswBoot = bt;
+  window.__rswMark = mark;
+  mark('rsw:shim');
+  return bt;
+})();
+if (window.__rsw) window.__rsw.bootTimes = __bootTimes;
+
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
 const hudScore = document.getElementById('hud-score');
@@ -77,12 +102,19 @@ function renderTrickLog() {
   for (const e of state.trickLog || []) add(e.label, e.pts, 1);
   for (const [label, b] of Object.entries(state.trickBuckets || {})) add(label, b.pts, b.count);
   const rows = [...agg.values()].sort((a, b) => b.pts - a.pts);
-  if (!rows.length) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  // Photo Tour progress line: the award row covers completion; an unfinished
+  // tour still reports n/10 here (timed expiry banks lifetime stamps only).
+  const photoDone = [...agg.keys()].some(l => l.includes('Photo Tour'));
+  const photoLine = (!photoDone && photoRunVisited.size > 0)
+    ? 'Photo Tour ' + photoRunVisited.size + '/10' : '';
+  if (!rows.length && !photoLine) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
   trickLogEl.style.display = '';
   trickLogEl.innerHTML = '<div style="font-weight:800;margin-bottom:2px">Tricks</div>' + rows.map(r =>
     '<div style="display:flex;justify-content:space-between;gap:8px"><span>' +
     r.label.replace(/</g, '') + ' ×' + r.count + '</span><strong>' +
-    Math.round(r.pts).toLocaleString() + '</strong></div>').join('');
+    Math.round(r.pts).toLocaleString() + '</strong></div>').join('')
+    + (photoLine ? '<div style="display:flex;justify-content:space-between;gap:8px"><span>'
+      + photoLine + '</span><strong></strong></div>' : '');
 }
 
 // ------------------------------------------------------------ game state ----
@@ -90,9 +122,18 @@ function renderTrickLog() {
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
-// Survival is an untimed sandbox: a five-minute day/night cycle, with the
-// Hollow swarm active from dusk to dawn. The timed skate run keeps RUN_SECONDS.
-const SURVIVAL_DAY_SECONDS = 300;
+// Survival is an untimed sandbox: a day/night cycle banded by vehicle tier
+// (240 s Day 1 skate, 210 s Days 2-4 bike at drag-cruise 7.43 m/s, 120 s
+// Day 5+ car — pacing audit R1), with the Hollow swarm active from dusk to
+// dawn. The timed skate run keeps RUN_SECONDS.
+const SURVIVAL_DAY1_SECONDS = 240;
+const SURVIVAL_BIKE_TIER_SECONDS = 210;
+const SURVIVAL_CAR_TIER_SECONDS = 120;
+function dayLengthFor(day) {
+  const d = Math.round(Number(day)) || 1;
+  return d <= 1 ? SURVIVAL_DAY1_SECONDS
+    : d <= 4 ? SURVIVAL_BIKE_TIER_SECONDS : SURVIVAL_CAR_TIER_SECONDS;
+}
 const SWARM_NIGHT_AT = 0.8;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
@@ -106,20 +147,36 @@ let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
+let fpsTimeEma = 0; // EMA of frame time (s); fpsEma = 1/this
 let overSurvival = false; // the over screen is a survival result (again restart uses it)
 
-function loadBest() {
+const BEST_ERA = 'e3';
+function bestKey(bucket) { return 'rsw.best.' + bucket + '.' + BEST_ERA; }
+function loadBestBucket(bucket) {
   try {
-    const n = parseInt(localStorage.getItem('rsw.best') || '0', 10);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    const raw = localStorage.getItem(bestKey(bucket));
+    if (raw !== null) {
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    const legacy = parseInt(localStorage.getItem('rsw.best') || '0', 10);
+    const seed = Number.isFinite(legacy) && legacy > 0 ? legacy : 0;
+    if (seed > 0) { try { localStorage.setItem(bestKey(bucket), String(seed)); } catch (e) {} }
+    return seed;
   } catch (e) {
     return 0;
   }
 }
-
+function loadBest() { return loadBestBucket('timed'); }
+function bestBucket() { return state.timed ? 'timed' : 'free'; }
+function paintBest() {
+  if (!titleBest) return;
+  titleBest.textContent = 'Best (2:00) ' + loadBestBucket('timed').toLocaleString()
+    + ' · Free best ' + loadBestBucket('free').toLocaleString();
+}
 function saveBest() {
   try {
-    localStorage.setItem('rsw.best', String(Math.round(state.best)));
+    localStorage.setItem(bestKey(bestBucket()), String(Math.round(state.best)));
   } catch (e) {
     // private mode: the best score simply does not persist
   }
@@ -189,7 +246,7 @@ const VEH = {
   // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
   walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
             len: 0.5, w: 0.5, cam: 3.7, fov: 70 },
-  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -209,7 +266,7 @@ const VEH = {
   trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
   // New types: copy nearest base, adjusted only where GLB dims force it.
-  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.55, turn: 2.7,
+  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -1365,6 +1422,89 @@ window.__rsw.riderVariant = currentRider;
 window.__rsw.setRiderVariant = swapRiderVariant;
 window.__rsw.riderTemplates = riderTemplates;
 
+// Pause-panel diagnostics (phone baseline): one tap builds a compact plain-text
+// snapshot from live state only. Fixed allowlist — no store contents, no
+// identifiers — and it never sends anything anywhere.
+const __diagErrors = [];
+window.addEventListener('error', e => {
+  if (__diagErrors.length < 5) __diagErrors.push(String((e && e.message) || 'error').slice(0, 160));
+});
+window.addEventListener('unhandledrejection', e => {
+  if (__diagErrors.length < 5) __diagErrors.push(('promise: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')).slice(0, 160));
+});
+
+function diagnosticsText() {
+  const bt = (window.__rswBoot && window.__rswBoot.dump) ? window.__rswBoot.dump() : null;
+  const meta = (window.__rsw.guardCensus && window.__rsw.guardCensus.meta) || {};
+  const inst = window.__rsw.instancing || {};
+  const info = (renderer.info && renderer.info.render) || {};
+  const out = {
+    schema: 1,
+    build: 'unknown', // export-time stamp (diagnostics M-slice) not shipped yet
+    took_at: new Date().toISOString(),
+    device: {
+      ua: navigator.userAgent,
+      platform: navigator.platform || '',
+      dpr: window.devicePixelRatio,
+      viewport: [window.innerWidth, window.innerHeight],
+      screen: [screen.width, screen.height],
+      cores: navigator.hardwareConcurrency || null,
+      memory_gb: navigator.deviceMemory || null,
+      touch: (navigator.maxTouchPoints || 0) > 0,
+    },
+    fps_ema: Math.round(fpsEma * 10) / 10, // smoothed (optimistic), not a benchmark
+    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio() },
+    renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
+    world: {
+      mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
+      rectsLoaded: meta.rectsLoaded ?? null, rectsN: meta.rectsN ?? null, rectsSource: meta.rectsSource ?? null,
+      osmN: meta.osmN ?? null, bGridN: meta.bGridN ?? null,
+      instanced: !!inst.enabled, instancing: { before: inst.before ?? null, after: inst.after ?? null, fallback: !!inst.fallback },
+      blenderMap: !!window.__rsw.blenderMap, collisionDropped: window.__rsw.collisionDropped ?? null,
+    },
+    boot: bt,
+    errors: __diagErrors.slice(0, 5),
+  };
+  return JSON.stringify(out, null, 1);
+}
+
+function buildDiagnosticsMenu() {
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-diag]')) return;
+  const head = document.createElement('h2');
+  head.textContent = 'Diagnostics';
+  const btn = document.createElement('button');
+  btn.dataset.diag = 'copy';
+  btn.className = 'big';
+  btn.textContent = 'Copy diagnostics';
+  const ta = document.createElement('textarea');
+  ta.readOnly = true;
+  ta.hidden = true;
+  ta.setAttribute('aria-label', 'Game diagnostics (select and copy)');
+  ta.style.cssText = 'width:100%;height:150px;margin-top:6px;font:11px/1.35 monospace;';
+  btn.addEventListener('click', async () => {
+    const text = diagnosticsText();
+    ta.value = text;
+    ta.hidden = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Diagnostics copied', 2.5);
+    } catch (e) {
+      try {
+        ta.focus(); ta.select(); document.execCommand('copy');
+        toast('Diagnostics copied (fallback)', 2.5);
+      } catch (e2) {
+        toast('Copy blocked — long-press the text below', 3);
+      }
+    }
+  });
+  panel.appendChild(head);
+  panel.appendChild(btn);
+  panel.appendChild(ta);
+}
+buildDiagnosticsMenu();
+window.__rsw.diagnostics = diagnosticsText;
+
 // Session challenges (JS-built pause section after the Rider row, like the
 // Rider menu above). Per-run progress resets in startRun(); the best value
 // per challenge persists in localStorage 'rsw.challenges'. Completion pays
@@ -1378,6 +1518,7 @@ const CHALLENGES = [
   { id: 'airT', label: 'Airtime 10 s total', target: 10, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
   { id: 'dodge', label: 'Traffic Dodge ×5', target: 5, bonus: 400 },
   { id: 'topSpeed', label: 'Top Speed 40+ mph', target: 40, bonus: 300, fmt: v => Math.round(v) + ' mph' },
+  { id: 'photoTour', label: 'Photo Tour — all 10 spots', target: 10, bonus: 500 },
 ];
 const CHAL = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
 let chalRun = {}; // this run's value per challenge id
@@ -1393,13 +1534,69 @@ function saveChalBest() {
   try { localStorage.setItem('rsw.challenges', JSON.stringify(chalBest)); } catch (e) { /* private mode */ }
 }
 chalBest = loadChalBest();
+// Photo Tour lifetime layer (spec §1): stations stamped in any non-survival
+// run bank forever in 'rsw.photo.v1'; the per-run set feeds chalSet('photoTour').
+// cosmeticUnlocked = the ★ Photo Tourist star (knob: star marker v1, no variant lock).
+const PHOTO_TOUR_RADIUS = 25;
+let photoLife = { visited: [], tourRuns: 0, cosmeticUnlocked: false };
+let photoRunVisited = new Set();
+function loadPhotoTour() {
+  try {
+    const o = JSON.parse(localStorage.getItem('rsw.photo.v1') || 'null');
+    if (!o || typeof o !== 'object') return;
+    const seen = new Set();
+    for (const n of Array.isArray(o.visited) ? o.visited : []) {
+      if (Number.isInteger(n) && PHOTO_SPOTS.some(s => s.n === n)) seen.add(n);
+    }
+    photoLife = {
+      visited: [...seen],
+      tourRuns: Math.max(0, Math.round(+o.tourRuns) || 0),
+      cosmeticUnlocked: !!o.cosmeticUnlocked,
+    };
+  } catch (e) { /* private mode: tour starts empty */ }
+}
+function savePhotoTour() {
+  try { localStorage.setItem('rsw.photo.v1', JSON.stringify(photoLife)); } catch (e) { /* private mode */ }
+}
+loadPhotoTour();
+// Visit-only stamp (spec §1): own-motion proximity in play mode only. Compare
+// pauses + teleports, so its frames never stamp; survival never stamps.
+function photoTourStampCheck() {
+  if (state.mode !== 'play' || state.survival || compare.active) return;
+  for (const s of PHOTO_SPOTS) {
+    if (photoRunVisited.has(s.n)) continue;
+    if (Math.hypot(player.x - s.x, player.y - s.y) > PHOTO_TOUR_RADIUS) continue;
+    photoRunVisited.add(s.n);
+    if (!photoLife.visited.includes(s.n)) photoLife.visited.push(s.n);
+    let starJustEarned = false;
+    if (!photoLife.cosmeticUnlocked && photoLife.visited.length >= PHOTO_SPOTS.length) {
+      photoLife.cosmeticUnlocked = true;
+      starJustEarned = true;
+    }
+    savePhotoTour();
+    const wasDone = chalDone.has('photoTour');
+    chalSet('photoTour', photoRunVisited.size); // completion pays via award() once per run
+    const justCompleted = !wasDone && chalDone.has('photoTour');
+    if (justCompleted) {
+      photoLife.tourRuns += 1;
+      savePhotoTour();
+    }
+    // Award toast wins on a completing stamp (§2); the ★ toast covers a
+    // lifetime completion banked across runs (§4.6), the stamp toast else.
+    if (starJustEarned && !justCompleted) toast('★ Photo Tourist — all 10 spots stamped', 3.5);
+    else if (!justCompleted)
+      toast('Photo spot ' + s.n + ' ✓ (' + photoRunVisited.size + '/10) — press C to compare', 3);
+    break; // one stamp per frame; a neighbouring station stamps next frame
+  }
+}
 function chalFmt(def, v) { return def.fmt ? def.fmt(v) : String(Math.round(v)); }
 function refreshChalRow(id) {
   const el = document.getElementById('chal-' + id);
   const def = CHAL[id];
   if (!el || !def) return;
   const v = chalRun[id] || 0, best = chalBest[id] || 0;
-  el.textContent = (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
+  el.textContent = ((id === 'photoTour' && photoLife.cosmeticUnlocked) ? '★ ' : '')
+    + (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
     + (best ? ' · best ' + chalFmt(def, best) : '');
 }
 function refreshChallengesMenu() { for (const c of CHALLENGES) refreshChalRow(c.id); }
@@ -1429,6 +1626,7 @@ function chalAdd(id, d) { chalSet(id, (chalRun[id] || 0) + d); }
 function resetChallenges() {
   chalRun = {};
   chalDone = new Set();
+  photoRunVisited = new Set(); // per-run tour layer; lifetime photoLife never resets
   for (const c of CHALLENGES) chalRun[c.id] = 0;
   refreshChallengesMenu();
 }
@@ -1868,6 +2066,7 @@ function initTraffic() {
     return o.d < 300 && ((a.x + b.x) / 2 - ref.x) * fwd.x + ((a.y + b.y) / 2 - ref.y) * fwd.y > 0;
   });
   trafficGroup = new THREE.Group();
+  trafficGroup.name = 'traffic'; // probe handle: teardown restores its visibility
   scene.add(trafficGroup);
   const kinds = ['sedan', 'truck', 'suv'];
   for (let i = 0; i < TRAFFIC_N; i++) {
@@ -2248,6 +2447,7 @@ function initPedestrians() {
   }
   if (state.survival) setPedestriansHidden(true);
   window.__rsw.pedestrians = pedestrians;
+  if (window.__rswMark) window.__rswMark('rsw:peds-done');
   const kinds = pedestrians.reduce((m, p) => { m[p.kind] = (m[p.kind] || 0) + 1; return m; }, {});
   console.log('[rsw] pedestrians: ' + pedestrians.length + ' (' +
     Object.entries(kinds).map(([k, n]) => n + ' ' + k).join(', ') + '), downtown paths ' +
@@ -2415,6 +2615,7 @@ function tickMinimap(dt) {
 // frame rate still accumulates in real time) steps pixelRatio down, then
 // turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
 let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
 
 function govSteps() {
   if (!govPrSteps) {
@@ -2456,7 +2657,7 @@ function resetGovernor() {
   govLowT = 0;
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
-  govStep = 0; govShadowOff = false;
+  govStep = 0; govShadowOff = false; govLampOff = false;
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   sun.castShadow = true;
@@ -2480,6 +2681,10 @@ function tickGovernor() {
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, pixelRatio -> ' + steps[govStep]);
+  } else if (!govLampOff) {
+    govLampOff = true;
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' still <28, campfire light off');
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
@@ -2494,6 +2699,30 @@ function tickGovernor() {
 // rect), drop it inside the terrain otherwise (an invisible wall where the
 // Blender map shows grass), then add every Blender rect. Rects come from
 // tools/extract_blender_buildings.py (connected components of the GLB).
+//
+// Two further ghost classes are dropped on top of that rule (both only
+// inside the terrain; the overlap/outside-terrain keeps above are
+// otherwise unchanged):
+// 1. Pulled sidewalk frontage rings (OSM ids 642668949, 642669183,
+//    642669181, 642669189, 642669182): the drawn mass was pulled up to
+//    ~50 m toward Co91, so its rect no longer covers the old ring, which
+//    blocks grass behind the building. Runtime town records strip ids
+//    (buildWorld keeps only pts), so the five rings are matched by their
+//    town.json bbox centre+size (exact in the shipped data, 2 m tolerance;
+//    the nearest other building is 16 m+ away in centre). Dropped only
+//    when some rect centre lies within 60 m of the ring centre (the
+//    pulled union). 642669182 is already dropped by the no-overlap rule.
+// 2. Undrawn parcel outlines (727843895 Mini Storage 3594 m2 and 646455951
+//    North Lake 8892 m2, pano-skip: no mass in the GLB, see
+//    docs/PULL_OVERLAP_AUDIT.md): site-scale polygons whose only
+//    overlapping rects are neighbours' masses. Discriminator: footprint
+//    area >= 3000 m2, footprint area > 4x the total overlapping-rect area,
+//    and no overlapping rect centred within 15 m of the parcel centre.
+//    Measured over all town footprints, legit large footprints with
+//    ratio > 4 have their own rect centred within 3.6 m of their centre,
+//    while the two parcels' nearest overlapping rect centres are
+//    18.1/19.7 m away; ratio > 4 alone would drop ~334 real buildings
+//    (median ratio 2.8), so neither gate is safe without the others.
 function mergeBlenderCollision(rects) {
   const bbOf = pts => {
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -2507,16 +2736,58 @@ function mergeBlenderCollision(rects) {
   };
   const bbs = rects.map(bbOf);
   const inTerrain = bb => bb[1] > -712 && bb[0] < 6100 && bb[3] > -3512 && bb[2] < 4500; // matches TERRAIN_RECT in blender_scene.py
-  const keptPts = [], keptBB = [];
+  const polyArea = pts => {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], c = pts[(i + 1) % pts.length];
+      s += a[0] * c[1] - c[0] * a[1];
+    }
+    return Math.abs(s) / 2;
+  };
+  const rectArea = rects.map(polyArea);
+  const rectCen = bbs.map(b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2]);
+  const FRONTAGE_SIGS = [ // [centreX, centreY, width, height] from town.json
+    [2305.3, -3016.5, 12.8, 40.2], // 642668949
+    [2250.3, -3093.2, 25.6, 19.3], // 642669181
+    [2220.3, -3049.8, 4.7, 38.5],  // 642669182
+    [2245.1, -3061.2, 31.1, 11.4], // 642669183
+    [2324.7, -3063.9, 32.0, 18.4], // 642669189
+  ];
+  const keptPts = [], keptBB = [], dropped = [];
   town.buildings.forEach((pts, i) => {
     const bb = town.buildingBB[i];
-    const overlaps = bbs.some(b =>
-      b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 && b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3);
-    if (overlaps || !inTerrain(bb)) {
+    const fc = [(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2];
+    let overlaps = false, rectAreaSum = 0, nearestCen = Infinity, nearRect = false;
+    for (let j = 0; j < bbs.length; j++) {
+      const dcx = rectCen[j][0] - fc[0], dcy = rectCen[j][1] - fc[1];
+      if (Math.abs(dcx) <= 60 && Math.abs(dcy) <= 60 &&
+          Math.hypot(dcx, dcy) <= 60) nearRect = true;
+      const b = bbs[j];
+      if (!(b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 &&
+            b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3)) continue;
+      overlaps = true;
+      rectAreaSum += rectArea[j];
+      const d = Math.hypot(dcx, dcy);
+      if (d < nearestCen) nearestCen = d;
+    }
+    const fpArea = polyArea(pts);
+    const isFrontageGhost = nearRect && FRONTAGE_SIGS.some(s =>
+      Math.hypot(fc[0] - s[0], fc[1] - s[1]) <= 2 &&
+      Math.abs((bb[1] - bb[0]) - s[2]) <= 2 &&
+      Math.abs((bb[3] - bb[2]) - s[3]) <= 2);
+    const isUndrawnParcel = overlaps && fpArea >= 3000 && rectAreaSum > 0 &&
+      fpArea > 4 * rectAreaSum && nearestCen > 15;
+    const terrain = inTerrain(bb);
+    if (terrain && (isFrontageGhost || isUndrawnParcel)) {
+      dropped.push({ cx: fc[0], cy: fc[1], w: bb[1] - bb[0], h: bb[3] - bb[2],
+        fpArea, rectAreaSum, nearestCen: nearestCen === Infinity ? null : nearestCen,
+        reason: isFrontageGhost ? 'frontage' : 'parcel' });
+    } else if (overlaps || !terrain) {
       keptPts.push(pts);
       keptBB.push(bb);
     }
   });
+  window.__rsw.collisionDropped = dropped;
   town.buildings = keptPts;
   town.buildingBB = keptBB;
   rects.forEach((pts, i) => {
@@ -2524,6 +2795,13 @@ function mergeBlenderCollision(rects) {
     town.buildingBB.push(bbs[i]);
   });
 }
+
+// Default instancing for the Blender map when no ?inst mode is given:
+// 150 m cells, 100 m for heavy signatures (>=300 uses: trees/brush) —
+// the mixed scheme measured within the tris bar at spawn, downtown-east
+// AND downtown-west (see docs/INSTANCING_DESIGN.md follow-ups). ?inst=off
+// disables; ?inst=150 forces uniform.
+const INSTANCING_DEFAULT_OPTS = { cellSize: 150, denseCellSize: 100, denseMinCount: 300 };
 
 // The Blender world map: same scene frame as town.json (the exporter converts
 // UTM back to the scene frame), so it drops in at the origin. On load it hides
@@ -2544,17 +2822,48 @@ function loadBlenderMap() {
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
-    // Optional runtime instancing pass, behind ?inst=1 until it is measured on
-    // the real map. It never runs by default.
-    if (new URLSearchParams(location.search).has('inst')) {
-      try {
-        const stats = instanceRepeatedMeshes(map);
-        window.__rsw.instancing = stats;
-        hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
-          + stats.before + ' -> ' + stats.after + ' calls';
-      } catch (err) {
-        hudSpeed.textContent = 'Instancing: ' + err.message;
+    // Runtime instancing pass over the shared-geometry GLB placements
+    // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
+    // per-cell instanced meshes), ?inst=<metres> (uniform cells),
+    // ?inst=<cell>:<dense> (mixed: heavy signatures at dense metres,
+    // e.g. ?inst=150:100), ?inst=global (legacy whole-map groups),
+    // ?inst=1 (= tile). Runs by default (INSTANCING_DEFAULT_OPTS) unless
+    // ?inst=off disables it.
+    {
+      const mode = new URLSearchParams(location.search).get('inst');
+      let instOpts = null;
+      const instProbe = { requested: mode, source: 'default', fallback: false, parseError: null, appliedOpts: null, enabled: false };
+      if (mode === 'global') { instOpts = {}; instProbe.source = 'global'; }
+      else if (mode === 'tile' || mode === '1') { instOpts = { cellTiles: true }; instProbe.source = 'tile'; }
+      else if (mode === 'off') { instProbe.source = 'explicit-off'; }
+      else if (mode !== null) {
+        const m = /^(\d+(?:\.\d+)?)(?::(\d+(?:\.\d+)?))?$/.exec(mode.trim());
+        const cell = m ? Number(m[1]) : NaN;
+        const dense = m && m[2] !== undefined ? Number(m[2]) : null;
+        if (m && cell >= 10 && cell <= 5000 && (dense === null || (dense >= 10 && dense <= 5000))) {
+          instOpts = dense !== null ? { cellSize: cell, denseCellSize: dense } : { cellSize: cell };
+          instProbe.source = 'url';
+        } else {
+          instOpts = { ...INSTANCING_DEFAULT_OPTS };
+          instProbe.fallback = true; instProbe.parseError = mode;
+        }
       }
+      else instOpts = INSTANCING_DEFAULT_OPTS;
+      instProbe.appliedOpts = instOpts;
+      if (instOpts) {
+        instProbe.enabled = true;
+        try {
+          const stats = instanceRepeatedMeshes(map, instOpts);
+          window.__rsw.instancing = Object.assign({}, stats, instProbe);
+          hudSpeed.textContent = 'Instanced ' + stats.instanced + ' meshes: '
+            + stats.before + ' -> ' + stats.after + ' calls';
+        } catch (err) {
+          instProbe.passError = err.message;
+          window.__rsw.instancing = instProbe;
+          hudSpeed.textContent = 'Instancing: ' + err.message;
+        }
+      } else window.__rsw.instancing = instProbe;
+      if (window.__rswMark) window.__rswMark('rsw:glb-instanced');
     }
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
@@ -2845,6 +3154,13 @@ function clearOfBuildings(index, x, y, r) {
   return clear;
 }
 
+// Guard census probe (permanent inert instrument): min bboxDist over exactly the cells clearOfBuildings scans.
+function clearDist(index, x, y, r) {
+  let d = Infinity;
+  index.forNear(x, y, r, bb => { const v = bboxDist(bb, x, y); if (v < d) d = v; });
+  return d;
+}
+
 // Nearest road sample within maxR: [x, y, width, distance], or null.
 function nearestRoadPoint(index, x, y, maxR) {
   let best = null;
@@ -2928,9 +3244,13 @@ function kindClass(kind, name) {
 }
 
 // US-72 through town is the world build's 17 m ribbon, not the generic highway width.
+function isUS72(name) {
+  const toks = String(name || '').toLowerCase().replace(/\./g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
+  return toks.indexOf('72') >= 0 && (toks.indexOf('us') >= 0 || toks.indexOf('united') >= 0);
+}
 function roadWidth(road) {
   const name = (road.name || '').toLowerCase();
-  if (name.indexOf('72') >= 0) return 17;
+  if (isUS72(name)) return 17;
   return ROAD_W[road.highway] || 6;
 }
 
@@ -3012,7 +3332,9 @@ function compareSpot() {
   const info = document.getElementById('cmp-info');
   if (info) {
     info.textContent = 'Photo spot ' + spot.n + ' \u00b7 ' + spot.name +
-      ' \u00b7 yaw ' + spot.yaw + ' \u2014 ' + spot.face;
+      ' \u00b7 yaw ' + spot.yaw + ' \u2014 ' + spot.face + ' \u00b7 ' +
+      (state.survival ? 'inspection only'
+        : photoLife.visited.includes(spot.n) ? '\u2713 stamped' : 'not stamped \u2014 ride here to stamp');
     info.style.display = 'block';
   }
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
@@ -3613,6 +3935,8 @@ function buildWorld(data, rects) {
     gridBBs = gridBBs.concat(rectBBs);
   }
   for (const bb of gridBBs) bGrid.add((bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, bb);
+  const fcMeta = { rectsLoaded: !!rects, rectsN: rects ? rects.length : 0, rectsSource: window.__rswRectsSource || 'unknown', osmN: town.buildingBB.length, bGridN: gridBBs.length, cell: 28, seedBeforeFrontage: null, seedAfterFrontage: null };
+  const fcByName = {};
   const rGrid = new Grid(28);
   for (const r of data.roads) {
     const width = roadWidth(r);
@@ -3948,8 +4272,14 @@ function buildWorld(data, rects) {
     }
   }
   // The strip's frontage trees: the big broadleaf row along US-72 (SV yaw0 canopies).
-  for (const r of data.roads) {
-    if ((r.name || '').indexOf('72') < 0 || r.pts.length < 2) continue;
+  fcMeta.seedBeforeFrontage = seedState;
+  for (let fcRi = 0; fcRi < data.roads.length; fcRi++) {
+    const r = data.roads[fcRi];
+    if (!isUS72(r.name) || r.pts.length < 2) continue;
+    const fcRec = { index: fcRi, name: r.name || '', highway: r.highway || '', stations: 0, passFlags: '', fails: [] };
+    const fcName = r.name || '';
+    if (!fcByName[fcName]) fcByName[fcName] = { stations: 0, pass: 0, fail: 0, records: [] };
+    fcByName[fcName].records.push(fcRec);
     const cum = [0];
     for (let i = 1; i < r.pts.length; i++) {
       cum.push(cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
@@ -3965,10 +4295,15 @@ function buildWorld(data, rects) {
       const side = (((along / 34) | 0) % 2) ? 1 : -1;
       const off = 17 / 2 + 3.5;
       const tx = p[0] - dy * off * side, ty = p[1] + dx * off * side;
-      if (!clearOfBuildings(bGrid, tx, ty, 9)) continue;
+      fcRec.stations++; fcByName[fcName].stations++;
+      const fcD = clearDist(bGrid, tx, ty, 9);
+      if (fcD < 9) { fcRec.fails.push({ along: along, side: side, x: +tx.toFixed(1), y: +ty.toFixed(1), minDist: +fcD.toFixed(2) }); fcRec.passFlags += '0'; fcByName[fcName].fail++; continue; }
+      fcRec.passFlags += '1'; fcByName[fcName].pass++;
       oakTree(trees, tx, ty, 1.5 + rnd() * 0.7, 0);
     }
   }
+  fcMeta.seedAfterFrontage = seedState;
+  window.__rsw.guardCensus = { complete: true, meta: fcMeta, byName: fcByName };
   scene.add(props.mesh(paintMat));
   extrasMesh = extras.mesh(paintMat);
   scene.add(extrasMesh);
@@ -4067,16 +4402,69 @@ function pushOutExtra(x, y, r) {
 
 // --------------------------------------------------------------- playing ----
 
+// E2 T6 survival vehicle unlock days (SURVIVAL_DESIGN.md:192 Vehicles row:
+// bike day 2, sedan day 5, pickup day 7, SUV day 8; the :145 "day-5" bike
+// stray resolves to Day 2 per E3 spec §2.2 + ten-day curve :200). Variants
+// follow their rig category's design row (ebike=bike, police/taxi/atv=sedan,
+// farm=pickup, trail=SUV, longboard=skate). Keyed off raidDayNow()
+// (persisted store day / probe bridge); days only advance in real play
+// (dawn +1, death same-day), so an active vehicle can never become locked
+// by time passing. Returns a refusal message naming the unlock day, else
+// null. Timed/free skate: never locked.
+const SURVIVAL_VEH_UNLOCK_DAY = {
+  skate: 1, longboard: 1,
+  bike: 2, ebike: 2,
+  car: 5, police: 5, taxi: 5, atv: 5,
+  pickup: 7, farm: 7,
+  suv: 8, trail: 8,
+};
+const SURVIVAL_VEH_CAT_UNLOCK_DAY = { skate: 1, bike: 2, car: 5, pickup: 7, suv: 8 };
+// Objective-linked unlocks on top of the day gates (docs/
+// OBJECTIVES_DAYGATING_SPEC.md §2.1): 'or-complete' = the day gate OR a
+// completed objective chain opens the vehicle early. Absent = day-only
+// (all cars). Bike only for now: an AND gate would strand Day 2+ (120 s
+// cycles) at skate speed (spec §3), so the day path always opens it.
+const SURVIVAL_VEH_OBJ_MODE = { bike: 'or-complete', ebike: 'or-complete' };
+function survivalVehBlock(type) {
+  if (!state.survival) return null;
+  const unlock = SURVIVAL_VEH_UNLOCK_DAY[type] ?? SURVIVAL_VEH_CAT_UNLOCK_DAY[rigCat(type)] ?? 1;
+  if (raidDayNow() >= unlock) return null;
+  const name = VEH[type] ? VEH[type].name : type;
+  if (SURVIVAL_VEH_OBJ_MODE[type] === 'or-complete' && survival && survival.objectives &&
+      survival.objectives.progress() >= 1) return null; // chain complete: early unlock
+  if (SURVIVAL_VEH_OBJ_MODE[type] === 'or-complete')
+    return name + ' unlocks on Day ' + unlock + ' — or reach Town Hall today.';
+  return name + ' unlocks on Day ' + unlock + '.';
+}
+function survivalVehRefuse(type) {
+  const msg = survivalVehBlock(type);
+  if (!msg) return false;
+  toast(msg, 2.5);
+  if (survival && survival.hud && survival.hud.toast) survival.hud.toast(msg, 2.5);
+  document.querySelectorAll('[data-v]').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === player.vehType);
+  });
+  return true;
+}
+// Dim (but keep clickable, so a tap still refuses with a toast) locked
+// pause-panel vehicles in survival; clears outside survival.
+function syncVehButtons() {
+  document.querySelectorAll('[data-v]').forEach(b => {
+    const msg = survivalVehBlock(b.dataset.v);
+    b.style.opacity = msg ? '0.45' : '';
+    b.title = msg || '';
+    b.setAttribute('aria-disabled', msg ? 'true' : 'false');
+  });
+}
+
 function setVeh(type) {
   if (!VEH[type]) return;
   const prevType = player.vehType || player.type || 'skate';
   // Same-type refresh (the async GLB load finishing mid-build) is always safe.
   if (buildMode && type !== prevType) { toast('Exit build mode to change rides', 1.7); return; }
-  // Bug-sweep F4: survival is on foot or skateboard only. Pause-menu and digit
-  // keys must not drop the player into a car mid-run.
-  if (state.survival && type !== 'walk' && type !== 'skate') {
-    toast('Survival stays on foot or skateboard', 1.7); return;
-  }
+  // Survival vehicle gates (day/objective unlocks) apply to pause-menu, digit
+  // keys and G alike; on foot (walk) is always allowed.
+  if (survivalVehRefuse(type)) return false;
   if (type !== 'walk') lastRideType = type; // remember the ride for G toggle
   resetGovernor();
   player.vehType = type;
@@ -4136,6 +4524,7 @@ function setVeh(type) {
   document.querySelectorAll('[data-v]').forEach(b => {
     b.classList.toggle('on', b.dataset.v === type);
   });
+  return true;
 }
 
 function toggleOnFoot() {
@@ -4191,12 +4580,12 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'r' || e.key === 'R') {
     if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') {
-      startRun(state.timed, state.mode === 'over' ? overSurvival : state.survival);
+      startRun(state.timed, state.mode === 'over' ? (overSurvival || state.survival) : state.survival);
     }
   }
   if (e.key === 'Enter' && (state.mode === 'title' || state.mode === 'over')) {
     startRun(state.mode === 'title' ? true : state.timed,
-             state.mode === 'title' ? true : overSurvival);
+             state.mode === 'title' ? true : (overSurvival || state.survival));
   }
 });
 window.addEventListener('keyup', e => {
@@ -4255,7 +4644,7 @@ onClick('play-btn', () => startRun(true, false));
 onClick('free-btn', () => startRun(false, false));
 onClick('resume-btn', () => resumeGame());
 onClick('restart-btn', () => startRun(state.timed, state.survival));
-onClick('again-btn', () => startRun(state.timed, overSurvival));
+onClick('again-btn', () => startRun(state.timed, overSurvival || state.survival));
 onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
@@ -4432,22 +4821,60 @@ function saveInventory() {
   catch (e) { noteSaveOutcome(false); return false; } // wallet stays in memory
 }
 function loadInventory() {
+  let raw = null;
+  try { raw = localStorage.getItem(INV_KEY); } catch (e) { return; } // storage unavailable: keep in-memory starter, never overwrite blind
+  if (!raw) { saveInventory(); return; } // first run only: starting grant
   try {
-    const raw = localStorage.getItem(INV_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && p.version === 1) {
-        inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
-        return;
-      }
+    const p = JSON.parse(raw);
+    if (p && p.version === 1) {
+      inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
+      return;
     }
-  } catch (e) { /* fall through to the starting grant */ }
-  saveInventory();
+  } catch (e) { /* fall through to quarantine */ }
+  // Corrupt/unknown-version save: quarantine a copy, NEVER overwrite the only copy with the starter grant.
+  try { localStorage.setItem(INV_KEY + '.bak', raw); } catch (e) { /* quota: original still untouched */ }
 }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
 // day-locks scavenge respawn (T2) and persists the dawn-incremented day.
-// Missing/corrupt store -> {day: current, emptied: []} (never throws).
+// Phase E3a (§1.1): additive lastReport on the same v1 key (no bump) so the
+// dawn report survives reload; old v1 saves without it load as null.
+// Objective day-gating (§2.3): additive objIndex (banked chain steps) likewise.
+// Missing/corrupt store -> {day: current, emptied: [], lastReport: null}.
+function sanitizeSurvivalReport(r) {
+  if (!r || typeof r !== 'object') return null;
+  const day = Math.round(Number(r.day));
+  if (!Number.isFinite(day) || day < 1) return null;
+  if (!Array.isArray(r.lines)) return null;
+  const lines = r.lines.filter(s => typeof s === 'string').map(s => s.slice(0, 500)).slice(0, 50);
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+  const damaged = (Array.isArray(r.damaged) ? r.damaged : []).map(e => {
+    if (!e || typeof e !== 'object') return null;
+    const index = Math.round(Number(e.index));
+    if (!Number.isFinite(index) || index < 0) return null;
+    return {
+      index, type: String(e.type || ''), label: String(e.label || e.type || '').slice(0, 80),
+      amount: num(e.amount), hp: num(e.hp), maxHp: num(e.maxHp), destroyed: !!e.destroyed,
+    };
+  }).filter(Boolean);
+  let stolen = null;
+  if (r.stolen && typeof r.stolen === 'object' && ['wood', 'cloth', 'metal'].includes(r.stolen.res)) {
+    stolen = { res: r.stolen.res, amount: Math.round(num(r.stolen.amount)) };
+    if (r.stolen.notSaved) stolen.notSaved = true;
+  }
+  return {
+    ok: r.ok !== false,
+    reason: typeof r.reason === 'string' && r.reason ? r.reason.slice(0, 32) : 'raid',
+    day, forced: !!r.forced, damaged, stolen, lines,
+  };
+}
+// Objective-chain progress (OBJECTIVES_DAYGATING_SPEC §2.3): banked step
+// index 0..3 (chain length today; restore clamps to the live step list).
+// Absent/corrupt -> 0: the chain restarts, day/emptied/lastReport intact.
+function sanitizeObjIndex(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(0, Math.min(3, n)) : 0;
+}
 function loadSurvivalStore() {
   try {
     const raw = localStorage.getItem(SURV_KEY);
@@ -4457,18 +4884,31 @@ function loadSurvivalStore() {
         const emptied = Array.isArray(p.emptied)
           ? [...new Set(p.emptied.filter(n => Number.isInteger(n) && n >= 0))]
           : [];
-        return { version: 1, day: Math.round(p.day), emptied };
+        return { version: 1, day: Math.round(p.day), emptied, lastReport: sanitizeSurvivalReport(p.lastReport),
+          objIndex: sanitizeObjIndex(p.objIndex) };
       }
     }
   } catch (e) { /* fall through */ }
-  return { version: 1, day: raidDayNow(), emptied: [] };
+  return { version: 1, day: raidDayNow(), emptied: [], lastReport: null, objIndex: 0 };
 }
-function saveSurvivalStore(day, emptied) {
+// E3a §1.1 merge-write: patch-style — starts from the loaded store and
+// overwrites only keys present in patch, so a haul-delta write can never
+// clobber lastReport and a report write never drops day/emptied.
+function saveSurvivalStore(patch) {
+  const cur = loadSurvivalStore();
+  const next = { version: 1, day: cur.day, emptied: cur.emptied, lastReport: cur.lastReport, objIndex: cur.objIndex };
+  if (patch && typeof patch === 'object') {
+    if ('day' in patch) next.day = Math.max(1, Math.round(Number(patch.day)) || 1);
+    if ('emptied' in patch) {
+      next.emptied = Array.isArray(patch.emptied)
+        ? [...new Set(patch.emptied.filter(n => Number.isInteger(n) && n >= 0))]
+        : [];
+    }
+    if ('lastReport' in patch) next.lastReport = sanitizeSurvivalReport(patch.lastReport);
+    if ('objIndex' in patch) next.objIndex = sanitizeObjIndex(patch.objIndex);
+  }
   try {
-    localStorage.setItem(SURV_KEY, JSON.stringify({
-      version: 1, day: Math.max(1, Math.round(Number(day)) || 1),
-      emptied: Array.isArray(emptied) ? emptied : [],
-    }));
+    localStorage.setItem(SURV_KEY, JSON.stringify(next));
     return true;
   } catch (e) { noteSaveOutcome(false); return false; }
 }
@@ -4518,7 +4958,7 @@ function syncHaulToInventory() {
   }
   lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
   // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
-  if (hadDelta) saveSurvivalStore(raidDayNow(), loot.serialize().empty);
+  if (hadDelta) saveSurvivalStore({ day: raidDayNow(), emptied: loot.serialize().empty });
 }
 function baseCostOf(type) {
   if (!base) return {};
@@ -4782,13 +5222,14 @@ function baseRotateSelected() {
 // design specifies no piece decay rate (SURVIVAL_DESIGN.md only decays
 // heat), so no decay timer is invented here — only the repair action the
 // design names: pieces "repair with wood and metal", destroyed pieces at
-// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Flat half of build cost
+// "half-cost repair" (SURVIVAL_DESIGN.md:326-328). Pro-rata: ceil(cost*missing), capped at half cost,
 // (ceil per resource), full hp restore, shell-side via a
 // load(serialize()) round-trip with the mutated piece (the module has no
 // hp setter). D6 applies: if the save fails, revert and never charge.
-function repairCostOf(type) {
+function repairCostOf(type, hp, maxHp) {
+  const missing = maxHp > 0 ? Math.max(0, 1 - hp / maxHp) : 1;
   const out = {};
-  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.ceil(v / 2);
+  for (const [k, v] of Object.entries(baseCostOf(type))) out[k] = Math.max(1, Math.min(Math.ceil(v / 2), Math.ceil(v * missing)));
   return out;
 }
 function repairSelectedPiece() {
@@ -4798,7 +5239,7 @@ function repairSelectedPiece() {
   const rec = base.listTypes().find(r => r.type === sel.type);
   const maxHp = (rec && rec.hp) || 100;
   if (sel.hp >= maxHp) { toast(recLabel(sel.type) + ' is undamaged', 1.7); sound('build-error'); return false; }
-  const cost = repairCostOf(sel.type);
+  const cost = repairCostOf(sel.type, sel.hp, maxHp);
   if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); sound('build-error'); return false; }
   const fails0 = baseStorageFailures;
   const snapshot = base.serialize();
@@ -4846,13 +5287,17 @@ let raidAutoResolved = false;
 let raidGoldenWarned = false;
 let raidDuskWarned = false;
 let raidObjectiveHold = '';
+let pendingDawn = null; // dawn UI deferred while building (skyhoist)
+let dawnWarned = false; // save-fail dawn warning fired this streak (dawnorder S0)
 let lastRaidReport = null;
 const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
-// E2 T5: S(day) = min(9, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
-// tier damage table is S=3-based); cadence every 3rd night from day 4.
+// E2 T5: S(day) = min(7, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
+// tier damage table is S=3-based); cadence every 3rd night from day 4. Cap 7
+// (pacing audit R2): max gate dmg 105 < 120 hp, so a repaired gate is never
+// one-shot.
 function raidStrength(day) {
   const d = Math.round(Number(day === undefined ? raidDayNow() : day)) || 1;
-  return Math.min(9, 3 + Math.max(0, Math.floor((d - 4) / 2)));
+  return Math.min(7, 3 + Math.max(0, Math.floor((d - 4) / 2)));
 }
 function raidDayNow() {
   const d = window.__rsw ? Math.round(Number(window.__rsw.survivalDay)) : NaN;
@@ -4974,11 +5419,30 @@ function stealFromWallet() {
   refreshPalette();
   return { res: best, amount: amt };
 }
+// E3a (§1.2 B+): death penalty is exactly 1 from the largest wallet stock
+// (floor 0, only if the wallet is non-empty; ties keep stealFromWallet's
+// wood>cloth>metal order), through the same save-verified path: if the
+// wallet save fails the deduction rolls back in memory and a toast fires.
+function deathPenaltyFromWallet() {
+  let best = 'wood';
+  for (const k of ['wood', 'cloth', 'metal']) {
+    if ((inventory[k] || 0) > (inventory[best] || 0)) best = k;
+  }
+  if (!((inventory[best] || 0) > 0)) return { res: best, amount: 0 };
+  inventory[best] -= 1;
+  if (!saveInventory()) {
+    inventory[best] += 1;
+    toast('Death penalty not saved — no deduction', 2.5);
+    return { res: best, amount: 0, notSaved: true };
+  }
+  refreshPalette();
+  return { res: best, amount: 1 };
+}
 // Allocation (spec §2.2-2.3; amounts scale by raidStrength(day)/3): a closed intact gate absorbs 45 and the
 // first intact fence chips 10, nothing interior, no steal. Otherwise the
 // first intact fence takes the 30 breach share (overflow past 0 spills to
 // the stash) and interior pieces take their shares scaled by defense:
-// each intact gate/fence cuts interior damage 25%, floored at 0 (§2.2.5).
+// each intact gate/fence cuts interior damage 25%, floored at 0.25 (§2.2.5).
 function resolveRaidNight(reason) {
   if (!base || !base.isLoaded()) return { ok: false, damaged: [], stolen: null, lines: [] };
   const pieces = base.listPieces();
@@ -5000,7 +5464,7 @@ function resolveRaidNight(reason) {
       if (fence.hp - amt <= 0) spill = amt - fence.hp;
     }
     const intactPerim = pieces.filter(p => (p.type === 'gate' || p.type === 'fence') && intact(p)).length;
-    const factor = Math.max(0, 1 - 0.25 * intactPerim);
+    const factor = Math.max(0.25, 1 - 0.25 * intactPerim);
     const stash = firstOf('stash');
     if (stash && spill > 0) add(stash, spill);
     const interior = (type, amt) => add(firstOf(type), Math.round(raidScaled(amt) * factor));
@@ -5024,6 +5488,7 @@ function resolveRaidNight(reason) {
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
   const report = { ok: true, reason: reason || 'raid', day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
   lastRaidReport = report;
+  saveSurvivalStore({ lastReport: report }); // E3a §1.1: dawn report survives reload
   archiveActiveSite();
   const msg = 'Night raid! ' + lines.join(' ');
   raidSay(msg, state.survival ? 6 : 3.5);
@@ -5245,9 +5710,12 @@ function refreshPalette() {
 const pauseBuildBtn = document.createElement('button');
 pauseBuildBtn.textContent = 'Build base';
 pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
+const pauseBuildHint = document.createElement('div');
+pauseBuildHint.id = 'pause-build-hint';
+pauseBuildHint.setAttribute('aria-live', 'polite');
 {
   const panel = pauseScreen.querySelector('.panel');
-  if (panel) panel.appendChild(pauseBuildBtn);
+  if (panel) { panel.appendChild(pauseBuildBtn); panel.appendChild(pauseBuildHint); }
 }
 
 function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
@@ -5289,15 +5757,20 @@ function playerInActiveSite() {
 function survivalBuildHere() { return !!(state.survival && playerInActiveSite()); }
 function enterBuildMode() {
   if (buildMode) return;
-  // Bug-sweep F7: validate BEFORE resuming a pause, so pressing B in a timed
-  // or survival pause never unpauses the run just to refuse the build.
+  // Validate BEFORE resumeGame: a refused entry must not stealth-resume (buildentry S1).
+  const fromPaused = state.mode === 'paused' && !compare.active;
   const buildable = state.survival ? survivalBuildHere() : !state.timed;
-  if ((state.mode !== 'play' && state.mode !== 'paused') || !buildable) {
-    toast(state.survival ? 'Build in survival only at your site' : 'Building is free-skate only', 1.7); return;
+  if (!(state.mode === 'play' || fromPaused) || !buildable) {
+    const msg = state.survival ? 'Build in survival only at your site' : 'Building is free-skate only';
+    if (state.mode === 'paused' && pauseBuildHint) pauseBuildHint.textContent = msg;
+    else toast(msg, 1.7);
+    return;
   }
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return; }
+  if (state.survival && survival && survival.night.getProgress && survival.night.getProgress() >= SWARM_NIGHT_AT) {
+    toast('Night is here — building closed until dawn', 1.7); sound('build-error'); return;
+  }
   if (state.mode === 'paused') resumeGame();
-  if (state.mode !== 'play') return; // compare entered from title/over returns there
   if (photoMode) setPhotoMode(false);
   buildMode = true;
   document.body.classList.add('build-mode');
@@ -5392,7 +5865,7 @@ function initBase() {
   window.__rsw.resolveRaidNight = resolveRaidNight;
   window.__rsw.runRaidNow = () => { const r = resolveRaidNight('probe'); if (r && r.ok) raidAutoResolved = true; return r; };
   window.__rsw.isRaidNight = isRaidNight;
-  window.__rsw.lastRaidReport = () => lastRaidReport;
+  window.__rsw.lastRaidReport = () => lastRaidReport || loadSurvivalStore().lastReport;
   window.__rsw.raidBanner = () => raidBannerEl;
   if (typeof window.__rsw.survivalDay !== 'number') window.__rsw.survivalDay = loadSurvivalStore().day;
   window.__rsw.survivalStore = () => loadSurvivalStore();
@@ -5402,6 +5875,8 @@ function initBase() {
     survivalDay = window.__rsw.survivalDay;
     return survivalDay;
   };
+  window.__rsw.dayLengthFor = dayLengthFor;
+  window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
@@ -5531,6 +6006,7 @@ window.__rsw.chalBest = () => chalBest;
 window.__rsw.chalDone = () => [...chalDone];
 window.__rsw.chalAdd = chalAdd;
 window.__rsw.chalSet = chalSet;
+window.__rsw.photoTour = () => ({ run: [...photoRunVisited], life: JSON.parse(JSON.stringify(photoLife)) });
 window.__rsw.resetChallenges = resetChallenges;
 window.__rsw.setManualPitch = d => { if (manual) manual.pitch = +d; };
 
@@ -5678,21 +6154,32 @@ function updateHud() {
     manualHud.style.display = 'none';
   }
 
-  // Point at the nearest rail or ledge while playing: that is where the points are.
+  // Guidance: an unfinished Photo Tour wins (any vehicle); otherwise point at
+  // the nearest rail or ledge while playing: that is where the points are.
   let near = null;
   let nearD = Infinity;
-  if (state.mode === 'play' && player.type === 'skate') {
+  let nearLabel = '';
+  if (state.mode === 'play' && !state.survival && photoRunVisited.size < PHOTO_SPOTS.length) {
+    for (const s of PHOTO_SPOTS) {
+      if (photoRunVisited.has(s.n)) continue;
+      const d = Math.hypot(s.x - player.x, s.y - player.y);
+      if (d < nearD) { nearD = d; near = s; }
+    }
+    if (near) nearLabel = ' m \u00b7 Photo spot ' + near.n + ' \u00b7 ' + photoRunVisited.size + '/10';
+  }
+  if (!near && state.mode === 'play' && player.type === 'skate') {
     for (const spot of grindSpots) {
       const d = Math.hypot(spot.x - player.x, spot.y - player.y);
       if (d < nearD) { nearD = d; near = spot; }
     }
+    if (near) nearLabel = ' m to a ledge';
   }
   if (near) {
     let rel = Math.atan2(near.x - player.x, near.y - player.y) - player.h;
     while (rel > Math.PI) rel -= Math.PI * 2;
     while (rel < -Math.PI) rel += Math.PI * 2;
     spotArrow.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
-    spotDist.textContent = Math.round(nearD) + ' m to a ledge';
+    spotDist.textContent = Math.round(nearD) + nearLabel;
     spotHint.style.opacity = '1';
   } else {
     spotHint.style.opacity = '0';
@@ -5709,7 +6196,7 @@ function updateSurvivalHud() {
   if (now - lastSurvivalHudAt < 200) return;
   lastSurvivalHudAt = now;
   const hud = survival.hud;
-  const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+  const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
   hud.setDay(survivalDay);
   hud.setClockText(dayClockText(day01));
   hud.setPhase(survival.night.getPhase());
@@ -5755,7 +6242,9 @@ function initAudio() {
     const ctx = new Ctx();
     const master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
-    master.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.24;
+    master.connect(comp); comp.connect(ctx.destination);
     const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -5979,6 +6468,8 @@ function sound(kind, opt) {
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
   if (buildMode) exitBuildMode();
+  clearTransientOverlays();
+  if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
   // Do not bank a survival result as a free-skate best, and do not bank a run
   // that is restarting in survival. overSurvival is read before it is cleared.
@@ -5991,6 +6482,8 @@ function startRun(timed, survivalMode) {
   initAudio();
   state.mode = 'play';
   state.timed = isSurvival ? false : timed !== false;
+  state.best = loadBestBucket(bestBucket());
+  chalSyncScore(); // bank the previous run's score as the First Blood best before the reset
   state.time = isSurvival ? 0 : RUN_SECONDS;
   state.score = 0;
   state.combo = 0;
@@ -6006,7 +6499,8 @@ function startRun(timed, survivalMode) {
   clearMotionState();
   for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
   if (social) social.clear(); // drop old bubbles/holds before the new run
-  chalSyncScore(); // bank this score as the First Blood best before resetting
+  grind = null;
+  manual = null;
   resetChallenges();
   leaveCompare(); // restore-then-respawn: placePlayer below wins on a restart
   placePlayer();
@@ -6015,10 +6509,13 @@ function startRun(timed, survivalMode) {
   overScreen.classList.remove('open');
   pauseBtn.hidden = false;
   const curVeh = player.vehType || player.type || 'skate';
-  // Survival keeps its usual skateboard start, unless the player is already on
-  // foot: then their walking choice carries into the run. Timed/free keep the
-  // selected mode.
-  setVeh(isSurvival ? (curVeh === 'walk' ? 'walk' : 'skate') : curVeh);
+  // Survival start: keep an already-allowed vehicle (no downgrade when the
+  // day advances or on same-day death re-enter) and keep on foot (walk): it
+  // is always allowed there. A locked ride falls back to the skate. state.survival
+  // is already set, so the gate reads today's day. Timed/free keep the selected mode.
+  setVeh(isSurvival
+    ? ((curVeh === 'walk' || !survivalVehBlock(curVeh)) ? curVeh : 'skate')
+    : curVeh);
   if (isSurvival) { startSurvivalMode(); syncSurvivalVisualTod(true); }
   else {
     // Capture the chosen free-skate time before stopping survival. Pass false
@@ -6030,9 +6527,8 @@ function startRun(timed, survivalMode) {
     // Leaving survival: restore the chosen free-skate time of day.
     applyTimeOfDay(wantedTod, true);
   }
-
   updateHud();
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
   if (hint) {
     hint.textContent = isSurvival
       ? 'Move with arrows or WASD · G walks on foot · E to search or fight · V waves · P to pause'
@@ -6060,6 +6556,19 @@ function startSurvivalMode() {
   lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
   survival.objectives.reset();
+  // Restore banked objective progress by replaying the public update API at
+  // each completed step's centre (OBJECTIVES_DAYGATING_SPEC §2.3; no
+  // objectives.js edit needed). Callbacks muted via objMuted so the replay
+  // fires no toasts/objective-line churn; lastObjective presets to the
+  // restored index so the first live update does not re-toast the hint.
+  {
+    const want = Math.max(0, Math.min(SURVIVAL_STEPS.length, loadSurvivalStore().objIndex || 0));
+    survival.objMuted = true;
+    for (let k = 0; k < want; k++)
+      survival.objectives.update(0, { x: SURVIVAL_STEPS[k].x, y: SURVIVAL_STEPS[k].y });
+    survival.objMuted = false;
+    survival.lastObjective = survival.objectives.stepIndex();
+  }
   survival.night.setProgress(0);
   survival.night.update(0, player.x, player.y);
   // Adopt the persisted day; a probe can set it before the run.
@@ -6076,10 +6585,23 @@ function startSurvivalMode() {
   if (storedSurv.day === survivalDay) {
     if (storedSurv.emptied.length) survival.loot.load({ inventory: survival.loot.inventory(), empty: storedSurv.emptied });
   } else {
-    saveSurvivalStore(survivalDay, []);
+    saveSurvivalStore({ day: survivalDay, emptied: [] });
   }
   hideRaidBanner();
-  raidAutoResolved = false;
+  syncVehButtons(); // E3b: dim vehicles locked at today's day (finalized above)
+  // Re-check the active vehicle now that day + restored objectives are final
+  // (startRun's setVeh read the pre-restore in-memory index; the save-on-change
+  // invariant makes them agree except after probe/store edits).
+  if (survivalVehBlock(player.vehType || 'skate')) setVeh('skate');
+  // E3a §§1.1-1.2: the store is authoritative for last night's report. A
+  // report FOR today (raid already resolved today — e.g. on a death at
+  // p>=0.75, then same-day re-enter) counts as resolved for the rest of
+  // today so tonightfall never resolves the same raid twice; a past
+  // night's report is consumed (shown once, below) and today starts fresh.
+  const storedReport = storedSurv.lastReport || sanitizeSurvivalReport(lastRaidReport);
+  const reportDue = !!storedReport && (storedReport.day < survivalDay
+    || (storedReport.day === survivalDay && storedReport.reason !== 'death'));
+  raidAutoResolved = !!storedReport && storedReport.day === survivalDay;
   raidGoldenWarned = false;
   raidDuskWarned = false;
   raidObjectiveHold = '';
@@ -6094,11 +6616,15 @@ function startSurvivalMode() {
   const first = survival.objectives.current();
   hud.setObjective(first ? first.text : '');
   hud.prompt(null);
-  // Phase E1 (§2.4): last night's raid report is the dawn intro; cleared once shown.
-  const raidReport = lastRaidReport;
-  lastRaidReport = null;
-  if (raidReport && raidReport.lines && raidReport.lines.length) {
-    hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: raidReport.lines, seconds: 6 });
+  // E3a §1.1: the stored report is the dawn intro, shown exactly once when
+  // due (past night, or today's non-death report); a same-day death report
+  // stays stored until the next dawn. Consumed reports clear store+memory.
+  if (reportDue) {
+    lastRaidReport = null;
+    saveSurvivalStore({ lastReport: null });
+  }
+  if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
+    hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
   } else {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
@@ -6117,13 +6643,28 @@ function stopSurvivalMode(applyNoon = true) {
     if (survival.swarm) survival.swarm.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
+  // Survival-only world state, cleared unconditionally: state.survival is
+  // already false on some paths here (startRun clears it before the stop).
+  if (trafficGroup) trafficGroup.visible = true;
+  if (campLight) campLight.intensity = 0;
+  pendingDawn = null;
+  dawnWarned = false;
+  if (survival) survival.night.setProgress(0.25); // Noon: keep the sky owner in step with applyTimeOfDay
+  syncVehButtons(); // state.survival already false here: clears survival dimming
   setPedestriansHidden(false);
   survivalVisualPhase = '';
   if (applyNoon !== false) applyTimeOfDay('Noon', true);
 }
 
-function pauseGame() {
+function clearTransientOverlays() {
+  if (pauseBuildHint) pauseBuildHint.textContent = '';
+  if (photoMode) setPhotoMode(false);
   if (buildMode) exitBuildMode();
+  zeroInput();
+}
+
+function pauseGame() {
+  clearTransientOverlays();
   if (state.mode !== 'play') return;
   // Photo mode owns the HUD-less view; pause must leave it so Save shot cannot
   // float above the pause panel.
@@ -6161,9 +6702,11 @@ function resumeGame() {
 }
 
 function quitToTitle() {
-  if (buildMode) exitBuildMode();
-  if (!overSurvival) rememberBest();
-  if (photoMode) setPhotoMode(false);
+  clearTransientOverlays();
+  rememberBest();
+  chalSyncScore(); // quit without pausing must not lose the First Blood best
+  grind = null;
+  manual = null;
   leaveCompare();
   if (social) social.clear();
   if (state.survival) {
@@ -6179,29 +6722,36 @@ function quitToTitle() {
   overScreen.classList.remove('open');
   titleScreen.classList.add('open');
   pauseBtn.hidden = true;
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
 }
 
-function finishRun() {
+function finishRun(reason) {
   if (state.mode === 'over') return;
-  if (buildMode) exitBuildMode();
-  if (photoMode) setPhotoMode(false);
+  clearTransientOverlays();
   state.mode = 'over';
+  grind = null;
+  manual = null;
   chalSyncScore();
   clearMotionState();
   settleRigToPlayer();
   if (social) social.clear();
-  if (state.survival) { finishSurvival(); return; }
+  player.v = 0;
+  player.lift = 0;
+  if (state.survival) {
+    if (reason === 'death') finishSurvivalDeath(); else finishSurvival();
+    return;
+  }
   overSurvival = false;
   const score = Math.round(state.score);
-  const record = score > state.best;
+  const prevBest = state.best;
+  const record = score > prevBest;
   if (record) {
     state.best = score;
     saveBest();
   }
   setOverLabels(false);
   overTitle.textContent = score >= RUN_TARGET ? 'Session made!' : 'Run over';
-  overLine.textContent = record ? 'New best score.'
+  overLine.textContent = record ? ('New best (' + (bestBucket() === 'timed' ? '2:00' : 'free') + ')! +' + (score - prevBest).toLocaleString())
     : score >= RUN_TARGET ? 'That is the town session.'
     : 'Grind the ledges and spin the ollies for more.';
   overScore.textContent = score.toLocaleString();
@@ -6210,34 +6760,88 @@ function finishRun() {
   renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
   sound('end');
 }
 
-// Survival result: death ends the sandbox; the day counter is the score.
+// Day result (timer-end only): the haul and the objectives, not the score.
+// NOTE (untimed merge): survival is now untimed — reachability of this path
+// is via timed skate runs only (state.survival false there); in survival the
+// cycle dawn drives day advance. Death always routes to finishSurvivalDeath.
 function finishSurvival() {
-  // A death ends the run on the current day. Keep the day and clear the
-  // day-locked loot so the next run starts fresh on the same day.
-  saveSurvivalStore(survivalDay, []);
+  // Dawn increment (Phase E spec §3.1, overlap audit H4; E3a §1.2 split):
+  // timer-end advances the day exactly once, consumed at the next dawn
+  // (startSurvivalMode); death goes to finishSurvivalDeath instead.
+  // Quit-to-title never reaches here, so a quit day replays. E2 T2: persist
+  // rsw.survival.v1 {day} here and clear the emptied lock (day boundary =
+  // node refill at next start); merge-write preserves lastReport (§1.1).
+  const endedDay = raidDayNow();
+  survivalDay = endedDay + 1;
+  if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  saveSurvivalStore({ day: survivalDay, emptied: [] });
+  hideRaidBanner();
+  if (survival) {
+    survival.hud.hide();
+    if (survival.swarm) survival.swarm.clear();
+  }
+  if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
   const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
-  const days = survivalDay;
-  // Bug-sweep F13: hide the survival HUD/loot/swarm and restore the Noon sky
-  // on the result screen instead of leaving survival-mode CSS and night light
-  // latched. The over screen's again button uses overSurvival, so clearing
-  // state.survival here does not break restarting survival.
-  stopSurvivalMode();
+  const done = survival ? survival.objectives.progress() >= 1 : stops >= 3;
   setOverLabels(true);
-  overTitle.textContent = 'You died';
-  overLine.textContent = 'You survived ' + days + ' day' + (days === 1 ? '' : 's')
-    + ' and banked ' + haul + ' weight.';
+  overTitle.textContent = done ? 'Town Hall reached' : 'Day ' + endedDay + ' ends';
+  overLine.textContent = done
+    ? 'You banked ' + haul + ' weight of salvage. Night is here.'
+    : 'You banked ' + haul + ' weight. The dark caught you outside.';
   overScore.textContent = String(haul);
-  overBest.textContent = String(days);
+  overBest.textContent = String(endedDay); // 'Days survived' label (merged setOverLabels)
   overSpots.textContent = stops + ' / 3';
   renderTrickLog(); // still state.survival=true here, so the trick log stays hidden
   state.survival = false;
   document.body.classList.remove('survival-mode');
+  setPedestriansHidden(false); // back on the title/free-skate streets
   overSurvival = true;
+  overScreen.classList.add('open');
+  pauseBtn.hidden = true;
+  sound('end');
+}
+
+// E3a §1.2 B+ death: same-day re-enter — no day advance, no emptied clear
+// (the T2 store re-applies today's locks at the next start). Costs 1 from
+// the largest wallet stock, save-verified. A raid night past Dusk (p>=0.75)
+// resolves the raid first (report persisted §1.1, guarded once via
+// raidAutoResolved); before Dusk death only postpones it to nightfall.
+function finishSurvivalDeath() {
+  const dayNow = raidDayNow();
+  survivalDay = dayNow;
+  let raidResolved = false;
+  // Merged untimed model: canonical day progress is the cycle (state.time is
+  // frozen at 0 in survival); fall back to the timed formula off-survival.
+  const p = clamp(survival ? survival.cycle / dayLengthFor(dayNow)
+    : 1 - state.time / RUN_SECONDS, 0, 1);
+  if (isRaidNight() && !raidAutoResolved && p >= 0.75) {
+    const r = resolveRaidNight('death');
+    if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
+  }
+  const penalty = deathPenaltyFromWallet();
+  if (!raidResolved) hideRaidBanner(); // a resolved raid's banner speaks for itself
+  if (survival) survival.hud.hide();
+  if (useBtn) useBtn.style.display = 'none';
+  const stops = survival ? survival.objectives.stepIndex() : 0;
+  const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
+  setOverLabels(true);
+  { const again = document.getElementById('again-btn'); if (again) again.textContent = 'Run day ' + dayNow + ' again'; }
+  overTitle.textContent = 'Day ' + dayNow + ' — you went down';
+  const penBit = penalty.amount > 0 ? 'Lost 1 ' + penalty.res + '. '
+    : penalty.notSaved ? 'Death penalty not saved — no deduction. '
+    : 'Wallet empty — no penalty. ';
+  overLine.textContent = 'You banked ' + haul + ' weight of salvage. ' + penBit
+    + (raidResolved ? 'The raid came anyway. ' : '')
+    + 'Same day — emptied spots stay empty.';
+  overScore.textContent = String(haul);
+  overBest.textContent = String(dayNow); // 'Days survived' label (merged setOverLabels)
+  overSpots.textContent = stops + ' / 3';
+  renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
   sound('end');
@@ -6274,7 +6878,13 @@ function update(dt, clockDt) {
     state.time -= clockDt === undefined ? dt : clockDt;
     if (state.time <= 0) {
       state.time = 0;
-      finishRun();
+      // Phase E1: nightfall (p=1 / timer 0) resolves the abstract raid once.
+      // (Untimed survival never enters this branch; kept for timed paths.)
+      if (state.survival && isRaidNight() && !raidAutoResolved) {
+        raidAutoResolved = true;
+        resolveRaidNight('nightfall');
+      }
+      finishRun('timer');
       return;
     }
   }
@@ -6283,7 +6893,7 @@ function update(dt, clockDt) {
     else if (player.v < 1.2 && trick.air <= 0.0001) {
       state.stamina = Math.min(100, state.stamina + 4 * dt);
     }
-    if (state.health <= 0) { finishRun(); return; }
+    if (state.health <= 0) { finishRun('death'); return; }
   }
 
   const V = VEH[player.vehType || player.type];
@@ -6320,8 +6930,8 @@ function update(dt, clockDt) {
   }
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   // On foot the grade never pushes you around (no downhill roll or uphill scrub).
-  if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * 0.85 * dt;
-  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * 1.25);
+  if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * dt;
+  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * ((rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv') ? 1.10 : 1.25));
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
@@ -6533,45 +7143,95 @@ function update(dt, clockDt) {
     survival.loot.update(dt, player, input.use);
     syncHaulToInventory();
     survival.objectives.update(dt, player);
-    // Building at the base pauses the sandbox clock and the swarm.
-    if (!buildMode) {
+    // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
+    {
       // The day cycle is wall time, not capped sim time: a slow frame rate
-      // must not stretch a five-minute day into an hour.
+      // must not stretch the day into an hour.
       const cycleDt = clockDt === undefined ? dt : clockDt;
       survival.cycle += cycleDt;
-      if (survival.cycle >= SURVIVAL_DAY_SECONDS) {
-        survival.cycle -= SURVIVAL_DAY_SECONDS;
-        survivalDay += 1;
-        if (window.__rsw) window.__rsw.survivalDay = survivalDay;
-        saveSurvivalStore(survivalDay, []);
-        // Dawn: refill the nodes but keep the haul in hand.
-        survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
-        lastHaulSeen = null;
-        raidAutoResolved = false;
-        raidGoldenWarned = false;
-        raidDuskWarned = false;
-        raidObjectiveHold = '';
-        hideRaidBanner();
-        survival.hud.setDay(survivalDay);
-        if (lastRaidReport && lastRaidReport.lines && lastRaidReport.lines.length) {
-          survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: lastRaidReport.lines, seconds: 6 });
-          lastRaidReport = null;
+      const lenBefore = dayLengthFor(raidDayNow());
+      if (survival.cycle >= lenBefore) {
+        // Dawn order S0: compute -> save -> commit (never advance the day on an unchecked save).
+        const dawnDay = survivalDay + 1;
+        if (saveSurvivalStore({ day: dawnDay, emptied: [] })) {
+          dawnWarned = false;
+          survival.cycle -= lenBefore;
+          survivalDay = dawnDay;
+          if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+          // Dawn: refill the nodes but keep the haul in hand.
+          survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+          lastHaulSeen = null;
+          raidAutoResolved = false;
+          raidGoldenWarned = false;
+          raidDuskWarned = false;
+          raidObjectiveHold = '';
+          hideRaidBanner();
+          survival.hud.setDay(survivalDay);
+          syncVehButtons(); // the new day may unlock the bike / cars
+          if (base) refreshPalette();
+          // E3a §1.1: store is authoritative (survives reload); shown once here
+          // at cycle dawn, then consumed from store+memory so a later restart
+          // dawn cannot show it twice. In build mode intro/toast defer to build
+          // exit (skyhoist) and the report stays unconsumed until flush.
+          const dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport);
+          if (buildMode) {
+            pendingDawn = { day: survivalDay, lines: (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines : null };
+          } else {
+            if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
+              survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
+            }
+            survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
+          }
+          if (dawnReport && !buildMode) {
+            lastRaidReport = null;
+            saveSurvivalStore({ lastReport: null });
+          }
+        } else {
+          survival.cycle = lenBefore - 1; // retry next ~1s; day never advances unsaved
+          if (!dawnWarned) { dawnWarned = true; survival.hud.toast('Dawn not saved — storage unavailable', 4); }
         }
-        survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
       }
-      const day01 = Math.max(0, Math.min(1, survival.cycle / SURVIVAL_DAY_SECONDS));
+      const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
       survival.night.setProgress(Math.round(day01 * 1000) / 1000);
       raidTelegraphTick(day01);
-      if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
-        raidAutoResolved = true;
-        resolveRaidNight('nightfall');
+      if (pendingDawn && !buildMode && state.mode === 'play') {
+        if (pendingDawn.lines) survival.hud.intro({ title: 'DAY ' + pendingDawn.day + ' · DAWN REPORT', lines: pendingDawn.lines, seconds: 6 });
+        survival.hud.toast('Dawn — day ' + pendingDawn.day + '.', 4);
+        pendingDawn = null;
+        lastRaidReport = null;
+        saveSurvivalStore({ lastReport: null });
       }
-      survival.night.update(dt, player.x, player.y);
-      if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
+      if (buildMode) {
+        if (day01 >= SWARM_NIGHT_AT) exitBuildMode();
+      } else {
+        if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
+          raidAutoResolved = true;
+          resolveRaidNight('nightfall');
+        }
+        survival.night.update(dt, player.x, player.y);
+        if (campLight && base) {
+          let best = null, bestD = Infinity;
+          for (const pc of base.listPieces()) {
+            if (pc.type !== 'campfire' || pc.hp <= 0) continue;
+            const fp = base.footprint(pc.type, pc.cell, pc.rot);
+            if (!fp) continue;
+            const d = (fp.cx - player.x) * (fp.cx - player.x) + (fp.cy - player.y) * (fp.cy - player.y);
+            if (d < bestD) { bestD = d; best = fp; }
+          }
+          const ramp = Math.max(0, Math.min(1, (day01 - 0.7) / 0.2));
+          if (best && ramp > 0 && !govLampOff) {
+            const tNow = performance.now() / 1000;
+            campLight.intensity = 12 * ramp * (0.9 + 0.08 * Math.sin(tNow * 11) + 0.05 * Math.sin(tNow * 23));
+            campLight.position.set(best.cx, sampleGroundGrid(best.cx, best.cy) + 1.1, -best.cy);
+          } else campLight.intensity = 0;
+        }
+        if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
+      }
     }
   }
 
   // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
+  photoTourStampCheck();
   if (player.type !== 'skate' && player.type !== 'walk') chalSet('topSpeed', player.v * 2.237);
   if (state.score >= 500 && !chalDone.has('firstBlood')) chalSet('firstBlood', state.score);
 
@@ -6790,7 +7450,7 @@ function updateCamera(dt) {
   if (player.v > 1) camLook.yaw *= Math.exp(-dt * 0.9);
 
   sky.position.copy(camera.position);
-  sun.position.set(player.x + SUN_OFFSET.x, SUN_OFFSET.y, -player.y + SUN_OFFSET.z);
+  if (!state.survival) sun.position.set(player.x + SUN_OFFSET.x, SUN_OFFSET.y, -player.y + SUN_OFFSET.z); // survival: night.update owns the sun
   sun.target.position.set(player.x, 0, -player.y);
   sun.target.updateMatrixWorld();
 }
@@ -6943,7 +7603,7 @@ function createSwarm() {
         state.health = Math.max(0, state.health - 10);
         if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
         sound('bail');
-        if (state.health <= 0) { finishRun(); return; }
+        if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
       }
     }
   }
@@ -6961,6 +7621,20 @@ function dayClockText(p) {
   const mm = Math.floor((hours - hh) * 60);
   return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
+
+// Survival objective chain (single source: passed to createObjectives and
+// replayed at startSurvivalMode to restore banked progress, spec §2.3).
+const SURVIVAL_STEPS = [
+  { id: 'sign', text: 'Pass the Rogersville town sign',
+    hint: 'The board is still standing on the south shoulder.',
+    x: 1536, y: -2430, radius: 16 },
+  { id: 'strip', text: 'Reach the US-72 strip',
+    hint: 'Follow US-72 east. Search what you pass.',
+    x: 2255, y: -2655, radius: 45 },
+  { id: 'hall', text: 'Find a place to hole up: Town Hall',
+    hint: 'North of the strip, on Wheeler Street.',
+    x: 2318, y: -2568, radius: 24 },
+];
 
 // Build the survival layer once the town is in: the entrance set piece at the
 // west town limit, the loot nodes on the ride in, the HUD and the day light.
@@ -6981,35 +7655,32 @@ function initSurvival() {
   });
   loot.group.visible = false;
   const objectives = createObjectives({
-    steps: [
-      { id: 'sign', text: 'Pass the Rogersville town sign',
-        hint: 'The board is still standing on the south shoulder.',
-        x: 1536, y: -2430, radius: 16 },
-      { id: 'strip', text: 'Reach the US-72 strip',
-        hint: 'Follow US-72 east. Search what you pass.',
-        x: 2255, y: -2655, radius: 45 },
-      { id: 'hall', text: 'Find a place to hole up: Town Hall',
-        hint: 'North of the strip, on Wheeler Street.',
-        x: 2318, y: -2568, radius: 24 },
-    ],
+    steps: SURVIVAL_STEPS,
     onUpdate: ({ step, index }) => {
-      if (!survival) return;
+      if (!survival || survival.objMuted) return; // muted during replay-restore
+      const advanced = index !== survival.lastObjective;
+      if (advanced) {
+        survival.lastObjective = index;
+        saveSurvivalStore({ objIndex: index }); // bank progress (incl. completion)
+        syncVehButtons(); // chain completion may early-unlock the bike
+      }
       if (!step) { survival.hud.setObjective('Survive the swarm — build and hold'); return; }
       survival.hud.setObjective(step.text);
-      if (index !== survival.lastObjective) {
-        survival.lastObjective = index;
-        if (step.hint) survival.hud.toast(step.hint, 3.6);
-      }
+      if (advanced && step.hint) survival.hud.toast(step.hint, 3.6);
     },
     onComplete: () => {
-      if (!survival) return;
+      if (!survival || survival.objMuted) return;
       survival.hud.setObjective('Survive the swarm — build and hold');
       survival.hud.toast('Town Hall reached. Now survive the swarm.', 5);
+      syncVehButtons();
     },
   });
   const swarm = createSwarm();
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
     lastObjective: -1, cycle: 0, banked: 0, swarm };
+  campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
+  campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
+  scene.add(campLight);
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
 }
@@ -7021,7 +7692,7 @@ function frame(t) {
   const clockDt = Math.min(rawDt, 0.5); // run-clock credit: real elapsed, capped
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
-  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsEma = fpsEma ? fpsEma * 0.95 + (1 / m) * 0.05 : 1 / m; }
+  if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsTimeEma = fpsTimeEma ? fpsTimeEma * 0.95 + m * 0.05 : m; fpsEma = 1 / fpsTimeEma; }
   last = t;
   try {
     update(dt, clockDt);
@@ -7076,8 +7747,9 @@ fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   // Wait briefly for the blender rects so buildWorld can seed the downtown
   // anchor from the merged footprint set (see buildWorld); null = OSM only.
-  .then(data => Promise.all([data, Promise.race([blenderRectsP,
-    new Promise(res => setTimeout(() => res(null), 4000))])]))
+  .then(data => Promise.all([data, Promise.race([
+    blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
+    new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })])]))
   .then(([data, rectsData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
@@ -7114,8 +7786,9 @@ fetch('town.json')
     setVeh('skate');
     state.best = loadBest();
     state.mode = 'title';
-    if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+    if (titleBest) paintBest();
     updateHud();
+    if (window.__rswMark) window.__rswMark('rsw:title');
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
       if (blenderMap) {

@@ -677,3 +677,94 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
   - Residual (not in boss items): 949 roof stays pitched roof_shingle
     (prove used flat roof_metal); QA-sky parity (doc fix 5) untouched.
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 PULL GUARD (docs/PULL_OVERLAP_AUDIT.md R1; rides rebuild #5).
+  Proves: temp/opencode/pullguard_{before,after}_{square,oblique}.png +
+  pullguard_after_solo_square.png (960x600 EEVEE, prove_pull_guard.py;
+  centres from the real builder helpers).
+  - GUARD landed (audit R1, NOT the R2 hard table — it fit cleanly):
+    `_pulled_offsets` (pure, osm-only) caps each pulled mass at the largest
+    pull fraction whose OBB clears every drawn neighbour by >=0.3 m
+    (coarse scan + binary refine on true polygon clearance), priority to
+    deepest pull. Neighbours = TERRAIN_RECT footprints NOT pano-skipped
+    (Tier1/Tier2 drawn superset; audit R3 — storage/garage polys excluded).
+    `_sidewalk_pull(..., bid, osm, lat0, lon0)` returns the capped offset;
+    wired at all 3 sites (Tier1 :2904, Tier2 :3402, overlay :10138) so mass
+    and overlay stay in sync. Raw pull unchanged when bid/osm omitted.
+  - Offsets (builder math, before -> after): 949 11.743 -> 11.743,
+    181 7.487 -> 7.487, 182 49.776 -> 49.776 (full pull kept, priority),
+    189 24.137 -> 24.137 (all byte-identical); 183 11.199 -> 6.895
+    (first contact 7.28 m - 0.3 m clearance; final 182-183 clearance
+    exactly 0.300 m). 183 face retreats ~10.5 m from Co91 centreline.
+  - Renders: oblique pair — before shows tan 183 slab merged INTO blue 182
+    slab (T-junction interpenetration), after shows slabs separate with a
+    slot. Solo square-on (182 omitted — due-east axis is blocked by 182's
+    slab in situ in both modes; 183's east face fronts 182 across the slot)
+    shows glazing bays + sign proud of the capped face; in rebuild #4 those
+    boxes sat inside 182's volume. Tri delta 0 (pure centre shifts).
+  - Collision: capped-183 mass hull (280 m2 >> AREA_MIN 12) intersects the
+    extractor's uncapped replica seed box by 86% (92% with +2 m pad) — the
+    frontage union seeds it from GLB geometry at rebuild #5, no extractor
+    change in this patch (note: swallow-guard clips to that replica box;
+    extractor lane may mirror the cap there).
+  - Residual (audit-excluded dressing): overlay awning steps out 1.88 m
+    proud of 183's face, so its tip still crosses 182's west face at the
+    capped position (glazing/sign at <=+0.30 m clear). Boss decision if
+    awning must clear too (would cap 183 at ~5.1 m pull).
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 AWNING TIP CLAMP (follow-up to PULL GUARD above; boss decision:
+  mass stays, dressing clamps; rides rebuild #5). Proves:
+  temp/opencode/pullguard_{before,after}_slot.png (+_slot_crop) +
+  pullguard_after_solo_square.png (960x600 EEVEE; masses pinned at R1
+  offsets in both modes, dressing raw vs clamped via real
+  bs._dressing_avail).
+  - CLAMP landed: overlay dressing for PULL_TO_SIDEWALK_IDS limited by
+    `_dressing_avail` (17 ray samples across the face vs drawn neighbours at
+    R1 final positions via shared `_drawn_boxes`/`_pulled_offsets`, minus
+    0.3 m clearance). `_doff(off, w)` centre-clamps every element in both
+    face branches (glazing/planks/mullions/sill/door/sign/inset/awning
+    steps/valance/bracket/hanging; extents 0.10-1.90 m), thickness kept,
+    <=2 cm extent-proportional stagger preserves square-on front layering
+    (sign over awning bands over glazing). Apron depth clamped to avail
+    too, face-anchored when clamped. Non-pulled buildings identity.
+  - Avail per id: 183 = 0.001 m (flush-fit; face gap is the R1 0.3 m), all
+    others >= 12.1 m (unclamped, byte-identical). 183 raw awning clearance
+    -1.0 (crossing 182) -> clamped min +0.371 m across all 9 elements
+    (awning tips +0.378/+0.379). Apron: 183 gap 4.61 m -> 0 (no strip in
+    slot); others ~0.3 m already suppressed, unchanged.
+  - Mass offsets unchanged vs R1 (11.743/7.487/49.776/24.137/6.895).
+    Tri delta 0 (centre shifts only; prove 78 faces both modes).
+  - Renders: slot-mouth pair — before shows red awning bar crossing the
+    slot into 182's west face; after shows flush bands on 183's face, slot
+    empty. Solo square-on after: sign (top, front layer) / awning bands /
+    glazing read as before. Due-east in situ stays blocked by 182 (R1 note).
+  - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 BACKDROP PINE/CYPRESS anti-blocky (template-only; rides #5;
+  code landed, heavy proves QUEUED for boss serialization — owner PC
+  overloaded, Blender stood down). Before evidence on disk:
+  temp/opencode/pine_before_qa949.png (qa_rebuild4 downtown_949 cam:
+  separated flat whorl discs, trunk gaps).
+  - TEMPLATE edits (blender_scene.py): Mat_Tree_Pine darkened/cooled
+    (0.035,0.085,0.04) -> (0.026,0.062,0.030), oak-family; `_tcone` 9->14
+    segments, top ratio 0.30->0.16, radial+rim-z jitter, smooth normals
+    (pine-only helper, no other callers); `_proc_pine_parts` 6 flat discs
+    depth 0.30/spacing 0.44 -> 8 overlapping whorls depth 0.62/spacing
+    0.36, two-tone pine/leaf_dark tiers, 2-segment tapered trunk (8 sides),
+    spike depth 0.50. Template names/seeds/heights unchanged (top 4.02 m
+    <= 4.07 m; width similar) — placements scale by name from fixed base
+    dims, geometry feeds no placement decision, so counts identical by
+    construction (dark_cypress/pine_2 stage swaps untouched).
+  - Tris: est ~524/tree (9 cones x 52 + 2 trunk cones x 28) vs 248 before,
+    under the ~800 cap — MEASURED readout queued (prove script prints
+    loop-triangles per template).
+  - RESULT (boss heavy slot, single prove run): measured tris 524/tree
+    both templates (was 248, slice-19 measurement; cap ~800 met), dims
+    z=4.07 m preserved (cypress 2.37x2.35, pine_2 2.88x2.82). After renders
+    temp/opencode/pine_after_{qa949,roadside}.png vs pine_before_qa949.png
+    (qa_rebuild4 downtown_949 cam): continuous tapered two-tone tiered
+    cones, no trunk gaps/disc read; roadside close-up shows smooth whorl
+    bands. Before-roadside pair skipped (single-run budget; qa949 pair is
+    the discriminating same-camera evidence).
+  - Counts: unchanged by construction — template names/seeds/heights same,
+    placements scale from fixed base dims, dark_cypress/pine_2 swaps by
+    name untouched; no placement code edited.
+  - Validate: py_compile OK; pytest 52 passed.

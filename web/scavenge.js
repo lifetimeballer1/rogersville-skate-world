@@ -167,6 +167,12 @@ export function planRouteNodes(options = {}) {
     }
   }
 
+  // Travel order == list order: fills above were appended after the sorted
+  // building candidates, so re-sort by along-route projection before the
+  // kind/index assignment in the map below (pacing audit R3).
+  out.sort((p, q) => ((p.x - a[0]) * ux + (p.y - a[1]) * uy)
+    - ((q.x - a[0]) * ux + (q.y - a[1]) * uy));
+
   return out.slice(0, limit).map((p, i) => ({
     x: Number(p.x.toFixed(2)),
     y: Number(p.y.toFixed(2)),
@@ -185,7 +191,7 @@ function emptyInventory() {
 function lootFor(kind, index) {
   const amount = 1 + (index % 3);
   const pick = {
-    crate: ['scrap', 'wood'],
+    crate: ['wood', 'wood'],
     fridge: ['food', 'water'],
     toolbox: ['parts', 'scrap'],
     duffel: ['meds'],

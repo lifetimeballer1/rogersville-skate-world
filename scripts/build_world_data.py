@@ -9,7 +9,13 @@ source and a confidence on every record. Buildings are the one exception: the
 Blender Tier2 stage places masses for every OSM footprint whose centre lies in
 TERRAIN_RECT (slice-16), well outside the corridor, so buildings.json also
 admits those footprints (marked ``scope: "terrain"``) or most of their
-collision rects read as ghosts against it.
+collision rects read as ghosts against it. Footprints present in the
+Blender-lane snapshot (`data/rogersville_osm.json`) but absent from the raw
+extract are appended the same way (polygon-intersects-TERRAIN admission),
+so snapshot-placed Tier2 masses never read as ghosts for want of a record.
+GLB-only authored masses with no OSM/snapshot footprint at all (class B of
+docs/GHOST_RESIDUAL_66.md) are appended last from the GLB collision rects
+(``scope: "glb"``), hullled per touching-rect mass.
 
 Run from the repo root:
 
@@ -198,6 +204,240 @@ def build_buildings(osm_ways: list[dict], nodes: dict, corridor: wd.TownCorridor
             # dressing stays corridor-scoped, so it filters on this marker.
             record["scope"] = "terrain"
         records.append(record)
+    return records
+
+
+def _poly_intersects_rect(poly, rect) -> bool:
+    """True if a scene-frame ring touches rect (xmin, xmax, ymin, ymax)."""
+    x0, x1, y0, y1 = rect
+    if any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in poly):
+        return True
+
+    def seg_hits(a, b):  # Liang-Barsky clip of segment a-b against rect
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t0, t1 = 0.0, 1.0
+        for p, q in ((-dx, a[0] - x0), (dx, x1 - a[0]), (-dy, a[1] - y0), (dy, y1 - a[1])):
+            if p == 0:
+                if q < 0:
+                    return False
+            else:
+                t = q / p
+                if p < 0:
+                    if t > t1:
+                        return False
+                    t0 = max(t0, t)
+                else:
+                    if t < t0:
+                        return False
+                    t1 = min(t1, t)
+        return True
+
+    n = len(poly)
+    return any(seg_hits(poly[i], poly[(i + 1) % n]) for i in range(n))
+
+
+def build_snapshot_buildings(existing_ids: set[str]) -> list[dict]:
+    """Snapshot footprints the raw extract never carried (east-tail ways
+    absent from the .osm as way elements at all), admitted when their
+    polygon intersects TERRAIN_RECT. Appended after build_buildings
+    records so existing order/bytes are untouched; every record is
+    scope="terrain" so the dressing shield (terrain/glb excluded
+    in main) keeps dressing.json byte-identical."""
+    snap_path = ROOT / "data/rogersville_osm.json"
+    if not snap_path.exists():
+        return []
+    records: list[dict] = []
+    for rec in json.loads(snap_path.read_text(encoding="utf-8"))["buildings"]:
+        rid = f"osm/way/{rec['id']}"
+        if rid in existing_ids:
+            continue
+        utm_pts = [geo.utm_project(float(lat), float(lon)) for lat, lon in rec["coords"]]
+        if len(utm_pts) < 3:
+            continue
+        scene = [geo.utm_to_scene(x, y) for x, y in utm_pts]
+        if not _poly_intersects_rect(scene, TERRAIN_RECT):
+            continue
+        records.append({
+            "id": rid,
+            "kind": rec.get("kind") or "yes",
+            "name": rec.get("name") or None,
+            "levels": int(rec.get("levels") or 1),
+            "levels_src": "default",
+            "roof": None,
+            "roof_conf": "unknown",
+            "wall": None,
+            "appearance_conf": "unknown",
+            "geom": [[round(x, 2), round(y, 2)] for x, y in utm_pts],
+            "src": ["osm"],
+            "conf": "measured",
+            "unknown": "roof shape and colours need lidar + a photo",
+            "scope": "terrain",
+        })
+    return records
+
+
+# GLB-only authored masses (GHOST_RESIDUAL_66 class B): (bbox centre, kind,
+# id, GLB component). Kinds are build_buildings' OSM building= vocabulary:
+# the UMC at 51 Turner Lindsey Rd is authored in blender_scene at
+# (1110,-1088) 18x26m ("church"); the SWWest NE house at (60,-1820) is a
+# 1-storey house ("house", SWWestProps_Details roof quads). Unmatched ghost
+# masses fall back to kind "yes" (OSM unspecified, the dominant kind here).
+GLB_AUTHORED = (
+    ((1110.0, -1088.0), "church", "glb/authored/umc-51-turner-lindsey",
+     "Tier1_Skate_Plazas_And_Pads"),
+    ((60.0, -1820.0), "house", "glb/authored/swwest-ne-house",
+     "SWWestProps_Details"),
+)
+
+
+def _pip(pt, poly) -> bool:
+    x, y = pt
+    inside = False
+    for (xi, yi), (xj, yj) in zip(poly, poly[1:] + poly[:1]):
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+    return inside
+
+
+def _poly_edges(poly):
+    edges = list(zip(poly, poly[1:]))
+    if poly and poly[0] != poly[-1]:
+        edges.append((poly[-1], poly[0]))
+    return edges
+
+
+def _poly_dist(a, b) -> float:
+    """Polygon distance; 0 when touching, crossing, or one contains the other
+    (the audit script's seg-seg-only distance misses containment, which is
+    how GHOST_RESIDUAL_66 class C reads as ghosts: both rects lie inside
+    their exported footprints)."""
+    d = min(_seg_seg(p, q, r, s)[0] for p, q in _poly_edges(a)
+            for r, s in _poly_edges(b))
+    if d == 0.0 or _pip(a[0], b) or _pip(b[0], a):
+        return 0.0
+    return d
+
+
+def _hull(pts) -> list:
+    """Monotone-chain convex hull (no repeated closing point)."""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower = []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    upper = []
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def build_glb_buildings(existing_records: list[dict]) -> list[dict]:
+    """Footprints for GLB collision rects >10 m from every exported footprint
+    (containment-aware), one hullled record per touching-rect mass, appended
+    after the snapshot records with scope="glb"; main() shields glb records
+    out of dressing like terrain, so dressing.json stays byte-identical
+    (derived driveways to these masses are a follow-up, not this round).
+    Levels default to 1: a component rect's height is its roof-quad span
+    (2.2-2.6 m), not a storey count. conf="unknown" with src=[] because no
+    allowed source carries these footprints (src must name an entry in
+    data/sources.json, and OSM has none here)."""
+    rects_path = ROOT / "web" / "blender_buildings.json"
+    if not rects_path.exists():
+        return []
+    rects = [[tuple(map(float, p)) for p in r]
+             for r in json.loads(rects_path.read_text(encoding="utf-8"))["rects"]
+             if len(r) >= 3]
+    cell = 50.0
+
+    def bucket_keys(poly, pad):
+        x0 = min(p[0] for p in poly) - pad; x1 = max(p[0] for p in poly) + pad
+        y0 = min(p[1] for p in poly) - pad; y1 = max(p[1] for p in poly) + pad
+        return [(ix, iy) for ix in range(int(x0 // cell), int(x1 // cell) + 1)
+                for iy in range(int(y0 // cell), int(y1 // cell) + 1)]
+
+    polys, grid = [], {}
+    for rec in existing_records:
+        poly = [geo.utm_to_scene(float(x), float(y)) for x, y in rec["geom"]]
+        if len(poly) < 3:
+            continue
+        idx = len(polys)
+        polys.append(poly)
+        for key in bucket_keys(poly, 10.0):
+            grid.setdefault(key, []).append(idx)
+    ghosts = []
+    for rect in rects:
+        cand = set()
+        for key in bucket_keys(rect, 10.0):
+            cand.update(grid.get(key, ()))
+        if all(_poly_dist(rect, polys[i]) > 10.0 for i in cand):
+            ghosts.append(rect)
+    parent = list(range(len(ghosts)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def bbox(poly):
+        return (min(p[0] for p in poly), max(p[0] for p in poly),
+                min(p[1] for p in poly), max(p[1] for p in poly))
+
+    boxes = [bbox(r) for r in ghosts]
+    for i, a in enumerate(ghosts):
+        for j in range(i + 1, len(ghosts)):
+            ba, bb = boxes[i], boxes[j]
+            # interval gap <= 0.5 on both axes (overlap counts as gap <= 0)
+            if (max(ba[0], bb[0]) - min(ba[1], bb[1]) <= 0.5
+                    and max(ba[2], bb[2]) - min(ba[3], bb[3]) <= 0.5
+                    and _poly_dist(a, ghosts[j]) <= 0.5):
+                parent[find(j)] = find(i)
+    groups: dict[int, list] = {}
+    for i, rect in enumerate(ghosts):
+        groups.setdefault(find(i), []).append(rect)
+    records = []
+    for group in groups.values():
+        hull = _hull([p for rect in group for p in rect])
+        if len(hull) < 3:
+            continue
+        cx = (min(p[0] for p in hull) + max(p[0] for p in hull)) / 2
+        cy = (min(p[1] for p in hull) + max(p[1] for p in hull)) / 2
+        kind, rid, component = "yes", f"glb/rect/{round(cx):.0f}_{round(cy):.0f}", None
+        near = min(GLB_AUTHORED, key=lambda a: math.hypot(cx - a[0][0], cy - a[0][1]))
+        if math.hypot(cx - near[0][0], cy - near[0][1]) <= 5.0:
+            kind, rid, component = near[1], near[2], near[3]
+        geom = [[round(x, 2), round(y, 2)]
+                for x, y in (geo.scene_to_utm(px, py) for px, py in hull)]
+        geom.append(geom[0])  # close the ring like the OSM way geoms
+        records.append({
+            "id": rid,
+            "kind": kind,
+            "name": None,
+            "levels": 1,
+            "levels_src": "default",
+            "roof": None,
+            "roof_conf": "unknown",
+            "wall": None,
+            "appearance_conf": "unknown",
+            "geom": geom,
+            "src": [],
+            "conf": "unknown",
+            "unknown": "no OSM or snapshot footprint; footprint is the GLB "
+                       "collision-rect hull (roof projection incl. overhang); "
+                       "roof shape and colours need lidar + a photo",
+            "scope": "glb",
+            "glb_component": component,
+        })
+    records.sort(key=lambda r: r["id"])
     return records
 
 
@@ -612,6 +852,14 @@ def main(argv: list[str] | None = None) -> int:
         {"name": r["tags"].get("name") or "", "coords": r["pts"]} for r in osm_roads
     ])
 
+    building_records = build_buildings(ways, nodes, corridor)
+    # Raw-extract gaps (see build_snapshot_buildings): snapshot footprints
+    # appended last so existing building records keep order and bytes.
+    building_records += build_snapshot_buildings({r["id"] for r in building_records})
+    # GLB-only authored masses (no OSM/snapshot footprint): appended last so
+    # every existing building record keeps order and bytes.
+    building_records += build_glb_buildings(building_records)
+
     collections = {
         "town_limits": build_limits(Path(args.census)),
         "roads": {
@@ -625,7 +873,7 @@ def main(argv: list[str] | None = None) -> int:
             "crs": geo.PROJECT_CRS,
             "built": BUILT,
             "generator": GENERATOR,
-            "records": build_buildings(ways, nodes, corridor),
+            "records": building_records,
         },
         "water": {
             "crs": geo.PROJECT_CRS,
@@ -651,10 +899,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Scene-frame dressing primitives (own schema, not a UTM collection, so
     # it bypasses validate_collection like the authored businesses list).
-    # Dressing is corridor-scoped: terrain-only buildings must not extend a
-    # tagged driveway or spawn a derived one (that would change dressing.json).
+    # Dressing is corridor-scoped: terrain/glb-only buildings must not extend
+    # a tagged driveway or spawn a derived one (that would change
+    # dressing.json). Driveways to GLB-only masses are a follow-up.
     corridor_buildings = [r for r in collections["buildings"]["records"]
-                          if r.get("scope") != "terrain"]
+                          if r.get("scope") not in ("terrain", "glb")]
     dressing_doc, dressing_stats = build_dressing(
         Path(args.osm), nodes, ways,
         collections["roads"]["records"], corridor_buildings, corridor)
