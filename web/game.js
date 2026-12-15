@@ -26,7 +26,6 @@ import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit, createBaseBuildController } from './base_build.js';
-import { filterOffRoadPlaces, fillOffRoadPlaces, insideAnyFootprint } from './loot_places.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
@@ -145,6 +144,7 @@ const state = {
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
   survival: false,
   health: 100, stamina: 100, hunger: 80, thirst: 80,
+  fuel: 60, needWarned: false,
   trickLog: [], trickBuckets: {},
 };
 let ollieWas = false;
@@ -1527,9 +1527,10 @@ function buildRiderMenu() {
   const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
   if (!panel || panel.querySelector('[data-rider]')) return;
   const head = document.createElement('h2');
+  head.className = 'free-skate-only';
   head.textContent = 'Rider';
   const row = document.createElement('div');
-  row.className = 'row';
+  row.className = 'row free-skate-only';
   for (const key of Object.keys(RIDER_VARIANTS)) {
     const b = document.createElement('button');
     b.dataset.rider = key;
@@ -1608,12 +1609,14 @@ function buildDiagnosticsMenu() {
   const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
   if (!panel || panel.querySelector('[data-diag]')) return;
   const head = document.createElement('h2');
+  head.className = 'free-skate-only';
   head.textContent = 'Diagnostics';
   const btn = document.createElement('button');
   btn.dataset.diag = 'copy';
-  btn.className = 'big';
+  btn.className = 'big free-skate-only';
   btn.textContent = 'Copy diagnostics';
   const ta = document.createElement('textarea');
+  ta.className = 'free-skate-only';
   ta.readOnly = true;
   ta.hidden = true;
   ta.setAttribute('aria-label', 'Game diagnostics (select and copy)');
@@ -1773,8 +1776,10 @@ function buildChallengesMenu() {
   const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
   if (!panel || panel.querySelector('[data-chal]')) return;
   const head = document.createElement('h2');
+  head.className = 'free-skate-only';
   head.textContent = 'Challenges';
   const list = document.createElement('div');
+  list.className = 'free-skate-only';
   for (const c of CHALLENGES) {
     const row = document.createElement('div');
     row.className = 'stat';
@@ -4623,6 +4628,8 @@ function syncVehButtons() {
     const msg = survivalVehBlock(b.dataset.v);
     b.style.opacity = msg ? '0.45' : '';
     b.title = msg || '';
+    b.classList.toggle('locked', !!msg);
+    if (b.dataset.v === 'walk') b.textContent = state.survival ? 'Walk' : 'Walk (G)';
     b.setAttribute('aria-disabled', msg ? 'true' : 'false');
   });
 }
@@ -4788,10 +4795,24 @@ let useLatch = false;   // legacy tail variable; one-tap no longer needs it
 let useTapKeep = 0;     // frames left where a released tap still reads as held
 let useTapCancel = false;
 let usePointerDown = false;
+let useConsumed = false; // this press was a bandage/eat/drink/refuel tap
 const useBtn = document.getElementById('use-btn');
 if (useBtn) {
   const on = e => {
     e.preventDefault();
+    // Context Use: a tap that bandages, eats, drinks or refuels resolves at
+    // once and does not also start a search or a swing.
+    const act = state.survival && survival ? survivalUseAction() : { kind: null };
+    if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel') {
+      useConsumed = true;
+      useLatch = false;
+      useTapCancel = false;
+      survivalConsume(act.kind);
+      useBtn.classList.add('on');
+      cancelEmote();
+      return;
+    }
+    useConsumed = false;
     useTapCancel = false;
     useLatch = false;
     usePointerDown = true;
@@ -4803,6 +4824,12 @@ if (useBtn) {
     e.preventDefault();
     useBtn.classList.remove('on');
     usePointerDown = false;
+    if (useConsumed) {
+      useConsumed = false;
+      useTapCancel = false;
+      useTapKeep = 0;
+      return;
+    }
     // One tap: start the search for the nearest loot node if one is in reach.
     if (!useTapCancel && state.survival && survival && survival.loot
         && typeof survival.loot.nearby === 'function' && survival.loot.nearby()) {
@@ -5138,10 +5165,11 @@ function grantResources(res) {
 // a removal that may resurrect on reload.
 let baseStorageFailures = 0;
 // Phase B earning: scavenge haul deltas convert 1:1 into build resources
-// (wood→wood, scrap→metal, meds→cloth). Phase E2 T1: a transfer, not a copy —
+// (wood→wood, scrap→metal). Meds stay in the haul as bandages (Use heals),
+// and fuel cans fill the vehicle tank. Phase E2 T1: a transfer, not a copy —
 // granted haul keys are decremented (empties-preserving loot.load), so
 // haul+wallet grows only by each search's yield. Rates shell-side only.
-const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal', meds: 'cloth' };
+const HAUL_TO_BUILD = { wood: 'wood', scrap: 'metal' };
 let lastHaulSeen = null;
 function syncHaulToInventory() {
   if (!survival) return;
@@ -5172,8 +5200,25 @@ function syncHaulToInventory() {
       }
     }
   }
-  // Confirm the pickup with its rarity. A search that finds wood, scrap or
-  // meds moves them straight into the build wallet, so the HUD haul can look
+  // Fuel cans fill the vehicle tank; the HUD FUEL counter shows the tank, so
+  // a pickup is visible even though the haul key is spent. A full tank leaves
+  // the can in the haul for the Refuel action.
+  if (lastHaulSeen) {
+    const dFuel = (cur.fuel || 0) - (lastHaulSeen.fuel || 0);
+    if (dFuel > 0) {
+      const room = Math.max(0, 100 - (state.fuel || 0));
+      const used = Math.min(room, dFuel * 25);
+      if (used > 0) {
+        state.fuel = Math.min(100, (state.fuel || 0) + used);
+        const empties = loot.serialize().empty;
+        const after = { ...cur };
+        after.fuel = Math.max(0, (after.fuel || 0) - Math.ceil(used / 25));
+        loot.load({ inventory: after, empty: empties });
+      }
+    }
+  }
+  // Confirm the pickup with its rarity. A search that finds wood or scrap
+  // moves it straight into the build wallet, so the HUD haul can look
   // unchanged; say what was found and how rare it is.
   if (lastHaulSeen && hadDelta) {
     const bits = [];
@@ -5183,7 +5228,9 @@ function syncHaulToInventory() {
     }
     if (bits.length) {
       const rareBit = found && found.rarityLabel ? ' · ' + found.rarityLabel : '';
-      toast('Found ' + bits.join(', ') + rareBit, 1.8);
+      const line = 'Found ' + bits.join(', ') + rareBit;
+      toast(line, 1.8);
+      if (survival && survival.hud) survival.hud.toast(line, 1.8);
     }
   }
   lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
@@ -6511,6 +6558,71 @@ function updateHud() {
   if (state.survival) updateSurvivalHud();
 }
 
+// Context Use: search loot > swing at a Hollow > bandage > eat > drink >
+// refuel. The button label says what a tap will do, and it is disabled when
+// nothing applies, so a tap never does nothing silently.
+function survivalUseAction() {
+  if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
+  const swarm = survival.swarm;
+  if (swarm && swarm.active) {
+    for (const e of swarm.enemies) {
+      if (Math.hypot(e.x - player.x, e.y - player.y) < 2.6) return { kind: 'swing', label: 'Swing' };
+    }
+  }
+  const haul = survival.loot.inventory();
+  if (state.health < 100 && (haul.meds || 0) > 0) return { kind: 'bandage', label: 'Bandage' };
+  if (state.hunger < 70 && (haul.food || 0) > 0) return { kind: 'eat', label: 'Eat' };
+  if (state.thirst < 70 && (haul.water || 0) > 0) return { kind: 'drink', label: 'Drink' };
+  const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
+  if (motor && (state.fuel || 0) < 100 && (haul.fuel || 0) > 0) return { kind: 'refuel', label: 'Refuel' };
+  return { kind: null, label: 'Use' };
+}
+function survivalConsume(kind) {
+  if (!state.survival || !survival) return false;
+  const loot = survival.loot;
+  const haul = loot.inventory();
+  const say = (text) => {
+    toast(text, 2);
+    if (survival.hud) survival.hud.toast(text, 2);
+    sound('point');
+  };
+  if (kind === 'bandage' && (haul.meds || 0) > 0) {
+    loot.consume('meds', 1);
+    state.health = Math.min(100, state.health + 25);
+    say('Bandaged +25 health');
+    return true;
+  }
+  if (kind === 'eat' && (haul.food || 0) > 0) {
+    loot.consume('food', 1);
+    state.hunger = Math.min(100, state.hunger + 30);
+    say('Ate food +30 hunger');
+    return true;
+  }
+  if (kind === 'drink' && (haul.water || 0) > 0) {
+    loot.consume('water', 1);
+    state.thirst = Math.min(100, state.thirst + 35);
+    say('Drank water +35 thirst');
+    return true;
+  }
+  if (kind === 'refuel' && (haul.fuel || 0) > 0 && (state.fuel || 0) < 100) {
+    loot.consume('fuel', 1);
+    state.fuel = Math.min(100, (state.fuel || 0) + 25);
+    say('Refueled +25');
+    return true;
+  }
+  return false;
+}
+function syncUseButton() {
+  if (!useBtn || !state.survival || !survival) return;
+  const act = survivalUseAction();
+  if (useBtn.textContent !== act.label) useBtn.textContent = act.label;
+  const dis = !act.kind;
+  if (useBtn.disabled !== dis) useBtn.disabled = dis;
+}
+window.__rsw.survivalUseAction = survivalUseAction;
+window.__rsw.survivalConsume = survivalConsume;
+
 // The survival HUD changes slowly: 5 updates a second is enough and keeps DOM
 // writes off the render path.
 function updateSurvivalHud() {
@@ -6522,10 +6634,19 @@ function updateSurvivalHud() {
   const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
   hud.setDay(survivalDay);
   hud.setClockText(dayClockText(day01));
-  hud.setPhase(survival.night.getPhase());
+  hud.setPhase(day01 >= SWARM_NIGHT_AT ? 'night' : survival.night.getPhase());
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
-  hud.setHaul(survival.loot.inventory());
+  const haul = survival.loot.inventory();
+  hud.setHaul({
+    wood: inventory.wood || 0,
+    metal: inventory.metal || 0,
+    meds: haul.meds || 0,
+    food: haul.food || 0,
+    water: haul.water || 0,
+    fuel: Math.round(state.fuel || 0),
+    parts: haul.parts || 0,
+  });
   const step = survival.objectives.current();
   const swarm = survival.swarm;
   const night = swarm && swarm.active;
@@ -6825,6 +6946,8 @@ function startRun(timed, survivalMode) {
   state.stamina = 100;
   state.hunger = 80;
   state.thirst = 80;
+  state.fuel = 60;
+  state.needWarned = false;
   clearMotionState();
   for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
   if (social) social.clear(); // drop old bubbles/holds before the new run
@@ -6942,10 +7065,13 @@ function startSurvivalMode() {
   hud.setPhase('Dawn');
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
-  hud.setHaul({ scrap: 0, food: 0, water: 0, meds: 0, fuel: 0, parts: 0 });
+  hud.setHaul({ wood: inventory.wood || 0, metal: inventory.metal || 0,
+                meds: 0, food: 0, water: 0,
+                fuel: Math.round(state.fuel || 0), parts: 0 });
   const first = survival.objectives.current();
   hud.setObjective(first ? first.text : '');
   hud.prompt(null);
+  syncUseButton();
   // E3a §1.1: the stored report is the dawn intro, shown exactly once when
   // due (past night, or today's non-death report); a same-day death report
   // stays stored until the next dawn. Consumed reports clear store+memory.
@@ -6959,7 +7085,7 @@ function startSurvivalMode() {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
       lines: ['Rogersville town limit, west of town.',
-              'Ride in. Scavenge. Build. Survive the swarm.'],
+              'Ride in. Tap Use to search. Build at the strip. Survive the night.'],
       seconds: 5,
     });
   }
@@ -7219,6 +7345,23 @@ function update(dt, clockDt) {
     }
   }
   if (state.survival) {
+    // Needs run on wall time (clockDt), like the day clock: a slow phone must
+    // not stretch a day of hunger. Day 1 is safe: 80 hunger lasts ~11 min,
+    // 80 thirst ~7 min. At zero, health drains at 1.2 a second.
+    const needDt = clockDt === undefined ? dt : clockDt;
+    state.hunger = Math.max(0, state.hunger - 0.12 * needDt);
+    state.thirst = Math.max(0, state.thirst - 0.18 * needDt);
+    if (state.hunger <= 0 || state.thirst <= 0) {
+      state.health = Math.max(0, state.health - 1.2 * needDt);
+      if (!state.needWarned) {
+        state.needWarned = true;
+        const msg = state.thirst <= 0 ? 'Dehydrated — find water' : 'Starving — find food';
+        toast(msg, 3);
+        if (survival && survival.hud) survival.hud.toast(msg, 3);
+      }
+    } else if (state.hunger > 10 && state.thirst > 10) {
+      state.needWarned = false;
+    }
     if (grind) state.stamina = Math.max(0, state.stamina - 3 * dt);
     else if (player.v < 1.2 && trick.air <= 0.0001) {
       state.stamina = Math.min(100, state.stamina + 4 * dt);
@@ -7253,7 +7396,11 @@ function update(dt, clockDt) {
   const maxRev = player.type === 'bike' ? 1.5 : 3.5;
   if (revEngaged && (!input.brake || !canRev || player.v > 0.8)) revEngaged = false;
   if (!revEngaged && input.brake && canRev && player.v < 0.4) revEngaged = true;
-  if (input.gas) player.v += V.accel * dt;
+  // Survival fuel: a motor vehicle with an empty tank crawls at 30% speed and
+  // half acceleration. Fuel burns while it moves (0.5 per second).
+  const motorCat = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv';
+  const fuelEmpty = state.survival && motorCat && (state.fuel || 0) <= 0;
+  if (input.gas) player.v += V.accel * dt * (fuelEmpty ? 0.45 : 1);
   if (input.brake && !(manualWanted && player.type === 'skate')) {
     if (revEngaged) player.v = Math.max(player.v - (player.type === 'bike' ? 2.6 : 3.4) * dt, -maxRev);
     else player.v -= V.brake * dt;
@@ -7261,7 +7408,15 @@ function update(dt, clockDt) {
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   // On foot the grade never pushes you around (no downhill roll or uphill scrub).
   if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * dt;
-  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * ((rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv') ? 1.10 : 1.25));
+  const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1);
+  player.v = clamp(player.v, canRev ? -maxRev : 0, vCap);
+  if (state.survival && motorCat && Math.abs(player.v) > 0.5 && (state.fuel || 0) > 0) {
+    state.fuel = Math.max(0, state.fuel - 0.5 * dt);
+    if (state.fuel <= 0) {
+      toast('Out of fuel — find a fuel can', 2.5);
+      if (survival && survival.hud) survival.hud.toast('Out of fuel — find a fuel can', 2.5);
+    }
+  }
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
@@ -7476,6 +7631,7 @@ function update(dt, clockDt) {
     // lands when the player is rolling out of reach.
     survival.loot.update(clockDt === undefined ? dt : clockDt, player, input.use || useLatch);
     if (useLatch && !survival.loot.nearby()) useLatch = false;
+    syncUseButton();
     syncHaulToInventory();
     survival.objectives.update(dt, player);
     // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
@@ -7953,7 +8109,7 @@ function createSwarm() {
     if (!active) {
       active = true;
       spawnT = 0;
-      if (survival && survival.hud) survival.hud.toast('Night — the Hollow are coming.', 4);
+      if (survival && survival.hud) survival.hud.toast('Night — the Hollow are coming. Tap Use to swing.', 4);
     }
     const cap = Math.min(18, 3 + survivalDay * 2);
     spawnT -= (realDt === undefined ? dt : realDt);
@@ -8041,24 +8197,15 @@ function initSurvival() {
   }
   const entrance = createEntrance({ scene, groundHeight, models: entranceModels });
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
-  // Loot nodes: drop anything on or too close to a road ribbon, then top the
-  // route back up to 10 spots on clear ground off the roads (loot_places.js).
-  const routeOpts = {
+  // Loot nodes: on the road shoulder along US-72, 2 m from the centreline
+  // (within 2 m of the road, never under it), each with an amber beacon.
+  const nodes = planRouteNodes({
     buildings: town.buildings,
+    roads: town.roads,
     from: [1500, -2420],
     to: [2280, -2665],
     max: 10,
     spacing: 55,
-  };
-  const rawNodes = planRouteNodes(routeOpts);
-  const safeNodes = filterOffRoadPlaces(rawNodes, town.roads, { margin: 1.25 });
-  const nodes = fillOffRoadPlaces(safeNodes, town.roads, {
-    count: 10,
-    from: routeOpts.from,
-    to: routeOpts.to,
-    spacing: routeOpts.spacing,
-    margin: 1.25,
-    isBlocked: (x, y) => insideAnyFootprint(x, y, town.buildings, town.buildingBB, 0.9),
   });
   const lootModels = {};
   for (const [kind, id] of Object.entries(MODEL_IDS.loot)) {
@@ -8105,6 +8252,28 @@ function initSurvival() {
   scene.add(campLight);
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
+  // Probe handles for survival verification: read the live needs, place the
+  // rider, set speed, and set needs without playing the whole day.
+  window.__rsw.survivalState = () => ({
+    health: state.health, stamina: state.stamina, hunger: state.hunger, thirst: state.thirst,
+    fuel: state.fuel, x: player.x, y: player.y, z: player.z, h: player.h, v: player.v,
+    type: player.type, mode: state.mode,
+  });
+  window.__rsw.setPlayerPos = (x, y, h) => {
+    player.x = Number(x); player.y = Number(y);
+    if (Number.isFinite(h)) player.h = h;
+    player.v = 0;
+    player.z = groundHeight(player.x, player.y);
+  };
+  window.__rsw.setPlayerV = v => { player.v = Number(v) || 0; };
+  window.__rsw.setSurvivalNeeds = v => {
+    if (!v) return;
+    for (const k of ['health', 'hunger', 'thirst', 'fuel']) {
+      if (Number.isFinite(v[k])) state[k] = Math.max(0, Math.min(100, v[k]));
+    }
+  };
+  window.__rsw.setVeh = setVeh;
+  window.__rsw.syncVehButtons = syncVehButtons;
 }
 
 let last = 0;

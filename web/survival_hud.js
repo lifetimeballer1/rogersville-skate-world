@@ -9,7 +9,7 @@
 //   hud.show(); hud.hide(); hud.isVisible();
 //   hud.setDay(1); hud.setClockText('06:00'); hud.setPhase('Dawn');
 //   hud.setNeeds({ health: 100, stamina: 80, hunger: 70, thirst: 65 });
-//   hud.setHaul({ scrap: 3, food: 1, water: 2, meds: 0 });
+//   hud.setHaul({ wood: 3, metal: 1, meds: 1, food: 1, water: 2, fuel: 60, parts: 0 });
 //   hud.setObjective('Reach the US-72 strip before dark');
 //   hud.prompt('E — Search the crate');
 //   hud.toast('Found 2 scrap', 2.4);
@@ -71,8 +71,8 @@ const CSS = `
 #rsw-survival-hud .sh-haul {
   position: absolute; right: calc(64px + env(safe-area-inset-right, 0px));
   top: calc(10px + env(safe-area-inset-top, 0px));
-  display: grid; grid-template-columns: repeat(3, minmax(38px, auto));
-  gap: 5px 10px; padding: 8px 11px;
+  display: grid; grid-template-columns: repeat(4, minmax(34px, auto));
+  gap: 5px 8px; padding: 8px 10px;
 }
 #rsw-survival-hud .sh-item { text-align: center; min-width: 33px; }
 #rsw-survival-hud .sh-k {
@@ -113,6 +113,10 @@ const CSS = `
   font-size: 10px; opacity: .92;
 }
 #rsw-survival-hud .sh-health { background: #e86154; }
+#rsw-survival-hud .sh-need.sh-low .sh-nk,
+#rsw-survival-hud .sh-need.sh-low .sh-nv { color: #ff8a72; }
+#rsw-survival-hud .sh-need.sh-low .sh-fill { animation: sh-pulse 1s ease-in-out infinite; }
+@keyframes sh-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 #rsw-survival-hud .sh-stamina { background: #ffbe46; }
 #rsw-survival-hud .sh-hunger { background: #e8953f; }
 #rsw-survival-hud .sh-thirst { background: #57a9d6; }
@@ -163,7 +167,7 @@ const CSS = `
   #rsw-survival-hud .sh-day { font-size: 12px; }
   #rsw-survival-hud .sh-time { font-size: 26px; }
   #rsw-survival-hud .sh-phase { font-size: 12px; }
-  #rsw-survival-hud .sh-haul { grid-template-columns: repeat(3, minmax(30px, auto)); gap: 4px 7px; padding: 7px 8px; }
+  #rsw-survival-hud .sh-haul { grid-template-columns: repeat(4, minmax(30px, auto)); gap: 4px 6px; padding: 7px 8px; }
   #rsw-survival-hud .sh-item { min-width: 27px; }
   #rsw-survival-hud .sh-k { font-size: 10px; letter-spacing: .08em; }
   #rsw-survival-hud .sh-v { font-size: 15px; }
@@ -291,8 +295,9 @@ export function createSurvivalHud() {
     // Top-right: haul.
     const haul = make('div', 'sh-panel sh-haul');
     const haulValues = {};
-    for (const [key, label] of [['scrap', 'SCRAP'], ['food', 'FOOD'], ['water', 'WATER'],
-                                ['meds', 'MEDS'], ['fuel', 'FUEL'], ['parts', 'PARTS']]) {
+    for (const [key, label] of [['wood', 'WOOD'], ['metal', 'METAL'], ['meds', 'MEDS'],
+                                ['food', 'FOOD'], ['water', 'WATER'], ['fuel', 'FUEL'],
+                                ['parts', 'PARTS']]) {
       const item = make('div', 'sh-item');
       const k = make('span', 'sh-k', label);
       const v = make('span', 'sh-v', '0');
@@ -318,7 +323,7 @@ export function createSurvivalHud() {
       bar.appendChild(fill);
       row.append(label, bar, value);
       needs.appendChild(row);
-      needRows[key] = { fill, value };
+      needRows[key] = { fill, value, el: row };
     }
 
     // Bottom-centre: prompt.
@@ -400,6 +405,7 @@ export function createSurvivalHud() {
         const row = needRows[key];
         row.fill.style.width = n + '%';
         row.value.textContent = String(n);
+        if (key === 'health') row.el.classList.toggle('sh-low', n < 30);
       }
     };
 
@@ -490,7 +496,7 @@ export function createSurvivalHud() {
     api.setClockText('06:00');
     api.setPhase('Dawn');
     api.setNeeds({ health: 100, stamina: 100, hunger: 80, thirst: 80 });
-    api.setHaul({ scrap: 0, food: 0, water: 0, meds: 0, fuel: 0, parts: 0 });
+    api.setHaul({ wood: 0, metal: 0, meds: 0, food: 0, water: 0, fuel: 0, parts: 0 });
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     if (root && errorEl) {
