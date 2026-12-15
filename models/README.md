@@ -123,6 +123,10 @@ along X and depth along Z.
 | Workbench | `base-workbench` | 2 × 1 m footprint, 0.95 m high |
 | Water collector | `base-water-collector` | 1 × 1 m footprint, 1.1 m high |
 | Garden plot | `base-garden-plot` | 2 × 2 m footprint, 0.35 m high |
+| House floor | `base-floor` | 4 × 4 m footprint, deck top 0.25 m (0.26 m with bolt heads), on low posts |
+| House wall | `base-wall` | 4.0 m wide × 2.4 m tall × 0.22 m thick |
+| House door | `base-door` | 1.2 m wide × 2.2 m tall × 0.20 m thick, in its frame |
+| House roof | `base-roof` | 4 × 4 m footprint, 0.13 m at the front eave to 0.58 m at the back beam (shallow 5.7° slope) |
 | Town sign | `prop-town-sign` | ~4.7 m wide, ~2.7 m tall |
 | Quarantine barricade | `prop-quarantine-barricade` | ~5–6 m wide, ~1.2 m high |
 | Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
@@ -132,6 +136,30 @@ Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
 gate is opened, the game hides the new gate model for that piece and draws the
 old posts and open leaf, so the opening stays real.
+
+### House pieces and material tiers
+
+The four house kit pieces (`base-floor`, `base-wall`, `base-door`, `base-roof`)
+form a 4 m modular survivor set: floor 4 × 4 m, wall 4 × 2.4 m, door 1.2 × 2.2 m
+in its own frame, roof 4 × 4 m sloping up from the front eave to the back beam.
+They are 4 m kit pieces, not the smaller placeholder grid currently listed in
+`data/game/base_pieces.json`. Front is -Z: the door latch, hinges and barred
+window face the front, and the roof's low eave is at the front.
+
+Each piece has material-only tier variants beside the main file, built from the
+same mesh with no geometry change:
+
+| Tier | Files | Look |
+|---|---|---|
+| 1 | `<id>.glb` | Weathered survivors' timber and galvanized sheet (the base `build(P, tier=1)` look) |
+| 2 | `<id>-t2.glb` | Scrap metal patchwork: mismatched rust, steel, blue and cream scrap panels on scrap iron |
+| 3 | `<id>-t3.glb` | Painted steel: teal painted panels and steel sheet with cream/ochre trim on steel frame |
+
+Tier files have the same node names, geometry, bounds and triangle count as the
+tier-1 file; only material names (`T2_*`, `T3_*`) and colours differ. The
+manifest lists them under the model's `variants` array. The current game still
+draws placeholder shapes for the base house pieces, so it does not load these
+yet.
 
 The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows

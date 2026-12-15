@@ -23,9 +23,43 @@
       "bytes": 210432
     },
     {
+      "id": "base-door",
+      "file": "base-door/base-door.glb",
+      "bytes": 93728,
+      "variants": [
+        {
+          "tier": 2,
+          "file": "base-door/base-door-t2.glb",
+          "bytes": 93900
+        },
+        {
+          "tier": 3,
+          "file": "base-door/base-door-t3.glb",
+          "bytes": 93896
+        }
+      ]
+    },
+    {
       "id": "base-fence",
       "file": "base-fence/base-fence.glb",
       "bytes": 80400
+    },
+    {
+      "id": "base-floor",
+      "file": "base-floor/base-floor.glb",
+      "bytes": 171100,
+      "variants": [
+        {
+          "tier": 2,
+          "file": "base-floor/base-floor-t2.glb",
+          "bytes": 171288
+        },
+        {
+          "tier": 3,
+          "file": "base-floor/base-floor-t3.glb",
+          "bytes": 171280
+        }
+      ]
     },
     {
       "id": "base-garden-plot",
@@ -38,9 +72,43 @@
       "bytes": 146412
     },
     {
+      "id": "base-roof",
+      "file": "base-roof/base-roof.glb",
+      "bytes": 79232,
+      "variants": [
+        {
+          "tier": 2,
+          "file": "base-roof/base-roof-t2.glb",
+          "bytes": 79292
+        },
+        {
+          "tier": 3,
+          "file": "base-roof/base-roof-t3.glb",
+          "bytes": 79292
+        }
+      ]
+    },
+    {
       "id": "base-stash",
       "file": "base-stash/base-stash.glb",
       "bytes": 247884
+    },
+    {
+      "id": "base-wall",
+      "file": "base-wall/base-wall.glb",
+      "bytes": 79632,
+      "variants": [
+        {
+          "tier": 2,
+          "file": "base-wall/base-wall-t2.glb",
+          "bytes": 79820
+        },
+        {
+          "tier": 3,
+          "file": "base-wall/base-wall-t3.glb",
+          "bytes": 79812
+        }
+      ]
     },
     {
       "id": "base-water-collector",

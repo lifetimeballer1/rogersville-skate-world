@@ -6,6 +6,9 @@ of the same name:
 
     models/rider-a-slate/rider-a-slate.glb
 
+Optional material-only tier variants sit beside it as <id>-t<N>.glb (for example
+models/base-floor/base-floor-t2.glb) and are listed under the model's "variants".
+
 Usage:
     python3 scripts/update_models_manifest.py [MODELS_DIR]
 
@@ -33,11 +36,23 @@ def scan(models_dir: Path) -> list[dict]:
         glb = folder / f"{folder.name}.glb"
         if not glb.is_file():
             continue
-        found.append({
+        entry = {
             "id": folder.name,
             "file": f"{folder.name}/{glb.name}",
             "bytes": glb.stat().st_size,
-        })
+        }
+        variants = []
+        for var in folder.glob(f"{folder.name}-t*.glb"):
+            m = re.match(rf"^{re.escape(folder.name)}-t(\d+)\.glb$", var.name)
+            if m and var.is_file():
+                variants.append({
+                    "tier": int(m.group(1)),
+                    "file": f"{folder.name}/{var.name}",
+                    "bytes": var.stat().st_size,
+                })
+        if variants:
+            entry["variants"] = sorted(variants, key=lambda v: v["tier"])
+        found.append(entry)
     return found
 
 
