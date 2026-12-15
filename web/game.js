@@ -71,12 +71,19 @@ function renderTrickLog() {
   for (const e of state.trickLog || []) add(e.label, e.pts, 1);
   for (const [label, b] of Object.entries(state.trickBuckets || {})) add(label, b.pts, b.count);
   const rows = [...agg.values()].sort((a, b) => b.pts - a.pts);
-  if (!rows.length) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
+  // Photo Tour progress line: the award row covers completion; an unfinished
+  // tour still reports n/10 here (timed expiry banks lifetime stamps only).
+  const photoDone = [...agg.keys()].some(l => l.includes('Photo Tour'));
+  const photoLine = (!photoDone && photoRunVisited.size > 0)
+    ? 'Photo Tour ' + photoRunVisited.size + '/10' : '';
+  if (!rows.length && !photoLine) { trickLogEl.style.display = 'none'; trickLogEl.textContent = ''; return; }
   trickLogEl.style.display = '';
   trickLogEl.innerHTML = '<div style="font-weight:800;margin-bottom:2px">Tricks</div>' + rows.map(r =>
     '<div style="display:flex;justify-content:space-between;gap:8px"><span>' +
     r.label.replace(/</g, '') + ' ×' + r.count + '</span><strong>' +
-    Math.round(r.pts).toLocaleString() + '</strong></div>').join('');
+    Math.round(r.pts).toLocaleString() + '</strong></div>').join('')
+    + (photoLine ? '<div style="display:flex;justify-content:space-between;gap:8px"><span>'
+      + photoLine + '</span><strong></strong></div>' : '');
 }
 
 // ------------------------------------------------------------ game state ----
@@ -84,14 +91,17 @@ function renderTrickLog() {
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
-// Survival is an untimed sandbox: a day/night cycle (240 s Day 1, 120 s
-// Day 2+ once the bike unlocks — E3 spec §2), with the Hollow swarm active
-// from dusk to dawn. The timed skate run keeps RUN_SECONDS.
+// Survival is an untimed sandbox: a day/night cycle banded by vehicle tier
+// (240 s Day 1 skate, 210 s Days 2-4 bike at drag-cruise 7.43 m/s, 120 s
+// Day 5+ car — pacing audit R1), with the Hollow swarm active from dusk to
+// dawn. The timed skate run keeps RUN_SECONDS.
 const SURVIVAL_DAY1_SECONDS = 240;
-const SURVIVAL_DAY2_SECONDS = 120;
+const SURVIVAL_BIKE_TIER_SECONDS = 210;
+const SURVIVAL_CAR_TIER_SECONDS = 120;
 function dayLengthFor(day) {
   const d = Math.round(Number(day)) || 1;
-  return d <= 1 ? SURVIVAL_DAY1_SECONDS : SURVIVAL_DAY2_SECONDS;
+  return d <= 1 ? SURVIVAL_DAY1_SECONDS
+    : d <= 4 ? SURVIVAL_BIKE_TIER_SECONDS : SURVIVAL_CAR_TIER_SECONDS;
 }
 const SWARM_NIGHT_AT = 0.8;
 const state = {
@@ -1252,6 +1262,7 @@ const CHALLENGES = [
   { id: 'airT', label: 'Airtime 10 s total', target: 10, bonus: 250, fmt: v => (+v).toFixed(1) + ' s' },
   { id: 'dodge', label: 'Traffic Dodge ×5', target: 5, bonus: 400 },
   { id: 'topSpeed', label: 'Top Speed 40+ mph', target: 40, bonus: 300, fmt: v => Math.round(v) + ' mph' },
+  { id: 'photoTour', label: 'Photo Tour — all 10 spots', target: 10, bonus: 500 },
 ];
 const CHAL = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
 let chalRun = {}; // this run's value per challenge id
@@ -1267,13 +1278,69 @@ function saveChalBest() {
   try { localStorage.setItem('rsw.challenges', JSON.stringify(chalBest)); } catch (e) { /* private mode */ }
 }
 chalBest = loadChalBest();
+// Photo Tour lifetime layer (spec §1): stations stamped in any non-survival
+// run bank forever in 'rsw.photo.v1'; the per-run set feeds chalSet('photoTour').
+// cosmeticUnlocked = the ★ Photo Tourist star (knob: star marker v1, no variant lock).
+const PHOTO_TOUR_RADIUS = 25;
+let photoLife = { visited: [], tourRuns: 0, cosmeticUnlocked: false };
+let photoRunVisited = new Set();
+function loadPhotoTour() {
+  try {
+    const o = JSON.parse(localStorage.getItem('rsw.photo.v1') || 'null');
+    if (!o || typeof o !== 'object') return;
+    const seen = new Set();
+    for (const n of Array.isArray(o.visited) ? o.visited : []) {
+      if (Number.isInteger(n) && PHOTO_SPOTS.some(s => s.n === n)) seen.add(n);
+    }
+    photoLife = {
+      visited: [...seen],
+      tourRuns: Math.max(0, Math.round(+o.tourRuns) || 0),
+      cosmeticUnlocked: !!o.cosmeticUnlocked,
+    };
+  } catch (e) { /* private mode: tour starts empty */ }
+}
+function savePhotoTour() {
+  try { localStorage.setItem('rsw.photo.v1', JSON.stringify(photoLife)); } catch (e) { /* private mode */ }
+}
+loadPhotoTour();
+// Visit-only stamp (spec §1): own-motion proximity in play mode only. Compare
+// pauses + teleports, so its frames never stamp; survival never stamps.
+function photoTourStampCheck() {
+  if (state.mode !== 'play' || state.survival || compare.active) return;
+  for (const s of PHOTO_SPOTS) {
+    if (photoRunVisited.has(s.n)) continue;
+    if (Math.hypot(player.x - s.x, player.y - s.y) > PHOTO_TOUR_RADIUS) continue;
+    photoRunVisited.add(s.n);
+    if (!photoLife.visited.includes(s.n)) photoLife.visited.push(s.n);
+    let starJustEarned = false;
+    if (!photoLife.cosmeticUnlocked && photoLife.visited.length >= PHOTO_SPOTS.length) {
+      photoLife.cosmeticUnlocked = true;
+      starJustEarned = true;
+    }
+    savePhotoTour();
+    const wasDone = chalDone.has('photoTour');
+    chalSet('photoTour', photoRunVisited.size); // completion pays via award() once per run
+    const justCompleted = !wasDone && chalDone.has('photoTour');
+    if (justCompleted) {
+      photoLife.tourRuns += 1;
+      savePhotoTour();
+    }
+    // Award toast wins on a completing stamp (§2); the ★ toast covers a
+    // lifetime completion banked across runs (§4.6), the stamp toast else.
+    if (starJustEarned && !justCompleted) toast('★ Photo Tourist — all 10 spots stamped', 3.5);
+    else if (!justCompleted)
+      toast('Photo spot ' + s.n + ' ✓ (' + photoRunVisited.size + '/10) — press C to compare', 3);
+    break; // one stamp per frame; a neighbouring station stamps next frame
+  }
+}
 function chalFmt(def, v) { return def.fmt ? def.fmt(v) : String(Math.round(v)); }
 function refreshChalRow(id) {
   const el = document.getElementById('chal-' + id);
   const def = CHAL[id];
   if (!el || !def) return;
   const v = chalRun[id] || 0, best = chalBest[id] || 0;
-  el.textContent = (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
+  el.textContent = ((id === 'photoTour' && photoLife.cosmeticUnlocked) ? '★ ' : '')
+    + (chalDone.has(id) ? '✓ ' : '') + chalFmt(def, v) + '/' + chalFmt(def, def.target)
     + (best ? ' · best ' + chalFmt(def, best) : '');
 }
 function refreshChallengesMenu() { for (const c of CHALLENGES) refreshChalRow(c.id); }
@@ -1301,6 +1368,7 @@ function chalAdd(id, d) { chalSet(id, (chalRun[id] || 0) + d); }
 function resetChallenges() {
   chalRun = {};
   chalDone = new Set();
+  photoRunVisited = new Set(); // per-run tour layer; lifetime photoLife never resets
   for (const c of CHALLENGES) chalRun[c.id] = 0;
   refreshChallengesMenu();
 }
@@ -2747,7 +2815,9 @@ function compareSpot() {
   const info = document.getElementById('cmp-info');
   if (info) {
     info.textContent = 'Photo spot ' + spot.n + ' \u00b7 ' + spot.name +
-      ' \u00b7 yaw ' + spot.yaw + ' \u2014 ' + spot.face;
+      ' \u00b7 yaw ' + spot.yaw + ' \u2014 ' + spot.face + ' \u00b7 ' +
+      (state.survival ? 'inspection only'
+        : photoLife.visited.includes(spot.n) ? '\u2713 stamped' : 'not stamped \u2014 ride here to stamp');
     info.style.display = 'block';
   }
   toast('Photo spot ' + spot.n + ': ' + spot.face + '. Tap II to leave.', 3.0);
@@ -4637,11 +4707,13 @@ let raidDuskWarned = false;
 let raidObjectiveHold = '';
 let lastRaidReport = null;
 const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
-// E2 T5: S(day) = min(9, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
-// tier damage table is S=3-based); cadence every 3rd night from day 4.
+// E2 T5: S(day) = min(7, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
+// tier damage table is S=3-based); cadence every 3rd night from day 4. Cap 7
+// (pacing audit R2): max gate dmg 105 < 120 hp, so a repaired gate is never
+// one-shot.
 function raidStrength(day) {
   const d = Math.round(Number(day === undefined ? raidDayNow() : day)) || 1;
-  return Math.min(9, 3 + Math.max(0, Math.floor((d - 4) / 2)));
+  return Math.min(7, 3 + Math.max(0, Math.floor((d - 4) / 2)));
 }
 function raidDayNow() {
   const d = window.__rsw ? Math.round(Number(window.__rsw.survivalDay)) : NaN;
@@ -5284,6 +5356,7 @@ window.__rsw.chalBest = () => chalBest;
 window.__rsw.chalDone = () => [...chalDone];
 window.__rsw.chalAdd = chalAdd;
 window.__rsw.chalSet = chalSet;
+window.__rsw.photoTour = () => ({ run: [...photoRunVisited], life: JSON.parse(JSON.stringify(photoLife)) });
 window.__rsw.resetChallenges = resetChallenges;
 window.__rsw.setManualPitch = d => { if (manual) manual.pitch = +d; };
 
@@ -5429,21 +5502,32 @@ function updateHud() {
     manualHud.style.display = 'none';
   }
 
-  // Point at the nearest rail or ledge while playing: that is where the points are.
+  // Guidance: an unfinished Photo Tour wins (any vehicle); otherwise point at
+  // the nearest rail or ledge while playing: that is where the points are.
   let near = null;
   let nearD = Infinity;
-  if (state.mode === 'play' && player.type === 'skate') {
+  let nearLabel = '';
+  if (state.mode === 'play' && !state.survival && photoRunVisited.size < PHOTO_SPOTS.length) {
+    for (const s of PHOTO_SPOTS) {
+      if (photoRunVisited.has(s.n)) continue;
+      const d = Math.hypot(s.x - player.x, s.y - player.y);
+      if (d < nearD) { nearD = d; near = s; }
+    }
+    if (near) nearLabel = ' m \u00b7 Photo spot ' + near.n + ' \u00b7 ' + photoRunVisited.size + '/10';
+  }
+  if (!near && state.mode === 'play' && player.type === 'skate') {
     for (const spot of grindSpots) {
       const d = Math.hypot(spot.x - player.x, spot.y - player.y);
       if (d < nearD) { nearD = d; near = spot; }
     }
+    if (near) nearLabel = ' m to a ledge';
   }
   if (near) {
     let rel = Math.atan2(near.x - player.x, near.y - player.y) - player.h;
     while (rel > Math.PI) rel -= Math.PI * 2;
     while (rel < -Math.PI) rel += Math.PI * 2;
     spotArrow.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(0) + 'deg)';
-    spotDist.textContent = Math.round(nearD) + ' m to a ledge';
+    spotDist.textContent = Math.round(nearD) + nearLabel;
     spotHint.style.opacity = '1';
   } else {
     spotHint.style.opacity = '0';
@@ -6380,6 +6464,7 @@ function update(dt, clockDt) {
   }
 
   // Live challenge samples (cars/bike only reach 40 mph; the skateboard caps ~22).
+  photoTourStampCheck();
   if (player.type !== 'skate') chalSet('topSpeed', player.v * 2.237);
   if (state.score >= 500 && !chalDone.has('firstBlood')) chalSet('firstBlood', state.score);
 
