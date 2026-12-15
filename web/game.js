@@ -26,6 +26,31 @@ import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 
+// Boot timestamps for the phone baseline (B0-baseline needs real device stages:
+// the shim-owned array is the primary store; performance.mark is the enhancement).
+// dump() derives the endpoints on demand so a healthy boot pays for nothing.
+const __bootTimes = (() => {
+  const t0 = performance.now(), wall0 = Date.now(), marks = [];
+  const at = name => { const m = marks.find(e => e[0] === name); return m ? Math.round(m[1]) : null; };
+  function mark(name) {
+    if (!marks.some(e => e[0] === name)) marks.push([name, performance.now() - t0]);
+    try { performance.mark(name); } catch (e) {}
+  }
+  const bt = {
+    t0, wall0, marks,
+    dump: () => ({
+      schema: 1, wall0,
+      marks: marks.map(m => [m[0], Math.round(m[1])]),
+      T_title: at('rsw:title'), T_peds: at('rsw:peds-done'), T_world: at('rsw:glb-instanced'),
+    }),
+  };
+  window.__rswBoot = bt;
+  window.__rswMark = mark;
+  mark('rsw:shim');
+  return bt;
+})();
+if (window.__rsw) window.__rsw.bootTimes = __bootTimes;
+
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
 const hudScore = document.getElementById('hud-score');
@@ -1265,6 +1290,89 @@ window.__rsw.riderVariant = currentRider;
 window.__rsw.setRiderVariant = swapRiderVariant;
 window.__rsw.riderTemplates = riderTemplates;
 
+// Pause-panel diagnostics (phone baseline): one tap builds a compact plain-text
+// snapshot from live state only. Fixed allowlist — no store contents, no
+// identifiers — and it never sends anything anywhere.
+const __diagErrors = [];
+window.addEventListener('error', e => {
+  if (__diagErrors.length < 5) __diagErrors.push(String((e && e.message) || 'error').slice(0, 160));
+});
+window.addEventListener('unhandledrejection', e => {
+  if (__diagErrors.length < 5) __diagErrors.push(('promise: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '')).slice(0, 160));
+});
+
+function diagnosticsText() {
+  const bt = (window.__rswBoot && window.__rswBoot.dump) ? window.__rswBoot.dump() : null;
+  const meta = (window.__rsw.guardCensus && window.__rsw.guardCensus.meta) || {};
+  const inst = window.__rsw.instancing || {};
+  const info = (renderer.info && renderer.info.render) || {};
+  const out = {
+    schema: 1,
+    build: 'unknown', // export-time stamp (diagnostics M-slice) not shipped yet
+    took_at: new Date().toISOString(),
+    device: {
+      ua: navigator.userAgent,
+      platform: navigator.platform || '',
+      dpr: window.devicePixelRatio,
+      viewport: [window.innerWidth, window.innerHeight],
+      screen: [screen.width, screen.height],
+      cores: navigator.hardwareConcurrency || null,
+      memory_gb: navigator.deviceMemory || null,
+      touch: (navigator.maxTouchPoints || 0) > 0,
+    },
+    fps_ema: Math.round(fpsEma * 10) / 10, // smoothed (optimistic), not a benchmark
+    governor: { step: govStep, shadowOff: govShadowOff, lampOff: govLampOff, pixelRatio: renderer.getPixelRatio() },
+    renderer: { calls: info.calls ?? null, tris: info.triangles ?? null, programs: (renderer.info.programs || []).length },
+    world: {
+      mode: state.mode, survival: !!state.survival, day: window.__rsw.survivalDay ?? null,
+      rectsLoaded: meta.rectsLoaded ?? null, rectsN: meta.rectsN ?? null, rectsSource: meta.rectsSource ?? null,
+      osmN: meta.osmN ?? null, bGridN: meta.bGridN ?? null,
+      instanced: !!inst.enabled, instancing: { before: inst.before ?? null, after: inst.after ?? null, fallback: !!inst.fallback },
+      blenderMap: !!window.__rsw.blenderMap, collisionDropped: window.__rsw.collisionDropped ?? null,
+    },
+    boot: bt,
+    errors: __diagErrors.slice(0, 5),
+  };
+  return JSON.stringify(out, null, 1);
+}
+
+function buildDiagnosticsMenu() {
+  const panel = pauseScreen ? pauseScreen.querySelector('.panel') : null;
+  if (!panel || panel.querySelector('[data-diag]')) return;
+  const head = document.createElement('h2');
+  head.textContent = 'Diagnostics';
+  const btn = document.createElement('button');
+  btn.dataset.diag = 'copy';
+  btn.className = 'big';
+  btn.textContent = 'Copy diagnostics';
+  const ta = document.createElement('textarea');
+  ta.readOnly = true;
+  ta.hidden = true;
+  ta.setAttribute('aria-label', 'Game diagnostics (select and copy)');
+  ta.style.cssText = 'width:100%;height:150px;margin-top:6px;font:11px/1.35 monospace;';
+  btn.addEventListener('click', async () => {
+    const text = diagnosticsText();
+    ta.value = text;
+    ta.hidden = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Diagnostics copied', 2.5);
+    } catch (e) {
+      try {
+        ta.focus(); ta.select(); document.execCommand('copy');
+        toast('Diagnostics copied (fallback)', 2.5);
+      } catch (e2) {
+        toast('Copy blocked — long-press the text below', 3);
+      }
+    }
+  });
+  panel.appendChild(head);
+  panel.appendChild(btn);
+  panel.appendChild(ta);
+}
+buildDiagnosticsMenu();
+window.__rsw.diagnostics = diagnosticsText;
+
 // Session challenges (JS-built pause section after the Rider row, like the
 // Rider menu above). Per-run progress resets in startRun(); the best value
 // per challenge persists in localStorage 'rsw.challenges'. Completion pays
@@ -2040,6 +2148,7 @@ function initPedestrians() {
     pedestrians.push(ped);
   }
   window.__rsw.pedestrians = pedestrians;
+  if (window.__rswMark) window.__rswMark('rsw:peds-done');
   console.log('[rsw] pedestrians: ' + pedestrians.length +
     ' (' + pedestrians.filter(p => p.kind === 'B').length + ' B, ' +
     pedestrians.filter(p => p.kind === 'C').length + ' C), downtown paths ' +
@@ -2413,6 +2522,7 @@ function loadBlenderMap() {
           hudSpeed.textContent = 'Instancing: ' + err.message;
         }
       } else window.__rsw.instancing = instProbe;
+      if (window.__rswMark) window.__rswMark('rsw:glb-instanced');
     }
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
@@ -7118,6 +7228,7 @@ fetch('town.json')
     state.mode = 'title';
     if (titleBest) paintBest();
     updateHud();
+    if (window.__rswMark) window.__rswMark('rsw:title');
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
       if (blenderMap) {
