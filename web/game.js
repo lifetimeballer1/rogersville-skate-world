@@ -4600,11 +4600,40 @@ document.querySelectorAll('[data-k]').forEach(b => {
   b.addEventListener('pointercancel', off);
   b.addEventListener('pointerleave', off);
 });
-// Touch search: hold Use while near a scavenge node, same as holding E.
+// Touch search: holding Use while near a scavenge node is the same as holding
+// E, and a tap latches the search so the pickup finishes without the finger
+// down. (Before, a tap did nothing at all, and a phone dropping frames
+// stretched the 1.2 s hold to several seconds.) A second tap, or walking out
+// of reach, cancels the latch. A tap away from a node is kept one frame longer
+// so it still counts as a Use edge for the night swarm.
+let useLatch = false;   // touch search running with the finger lifted
+let useTapKeep = 0;     // frames left where a released tap still reads as held
+let useTapCancel = false;
+let usePointerDown = false;
 const useBtn = document.getElementById('use-btn');
 if (useBtn) {
-  const on = e => { e.preventDefault(); input.use = true; useBtn.classList.add('on'); };
-  const off = e => { e.preventDefault(); input.use = false; useBtn.classList.remove('on'); };
+  const on = e => {
+    e.preventDefault();
+    useTapCancel = useLatch; // a tap while latched cancels the search
+    useLatch = false;
+    usePointerDown = true;
+    input.use = true;
+    cancelEmote();
+    useBtn.classList.add('on');
+  };
+  const off = e => {
+    e.preventDefault();
+    useBtn.classList.remove('on');
+    usePointerDown = false;
+    const near = state.survival && survival && survival.loot.nearby();
+    if (!useTapCancel && near) {
+      useLatch = true; // keep searching with the finger lifted
+      input.use = false;
+    } else if (input.use) {
+      useTapKeep = 1; // one more update() sees the press, then it clears
+    }
+    useTapCancel = false;
+  };
   useBtn.addEventListener('pointerdown', on);
   useBtn.addEventListener('pointerup', off);
   useBtn.addEventListener('pointercancel', off);
@@ -4955,6 +4984,17 @@ function syncHaulToInventory() {
         refreshPalette();
       }
     }
+  }
+  // Confirm the pickup. A search that finds wood, scrap or meds moves them
+  // straight into the build wallet, so the HUD haul can look unchanged; say
+  // what was picked up so a completed search never reads as nothing happened.
+  if (lastHaulSeen && hadDelta) {
+    const bits = [];
+    for (const k of Object.keys(cur)) {
+      const d = (cur[k] || 0) - (lastHaulSeen[k] || 0);
+      if (d > 0) bits.push(d + ' ' + k);
+    }
+    if (bits.length) toast('Picked up ' + bits.join(', '), 1.8);
   }
   lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
   // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
@@ -7140,7 +7180,12 @@ function update(dt, clockDt) {
   }
 
   if (state.survival && survival) {
-    survival.loot.update(dt, player, input.use);
+    // The search channel runs on real elapsed time (clockDt): 1.2 s of holding
+    // is 1.2 s on a phone dropping frames instead of 24 half-second steps. The
+    // touch latch (useLatch) keeps searching after the finger lifts; it ends
+    // when the node is done or the player walks out of reach.
+    survival.loot.update(clockDt === undefined ? dt : clockDt, player, input.use || useLatch);
+    if (useLatch && !survival.loot.nearby()) useLatch = false;
     syncHaulToInventory();
     survival.objectives.update(dt, player);
     // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
@@ -7250,22 +7295,55 @@ function update(dt, clockDt) {
   const rig = rigs[player.vehType || player.type];
   rig.root.position.set(player.x, player.z + player.lift + trick.air, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
+  // Sit the whole rig on the slope it stands on. One height sample under the
+  // middle left a 5.9 m pickup standing level half-buried in a hill and floating
+  // at the crest; sampling the four corners and pitching and rolling to them
+  // puts every wheel on the surface. Pitch is about the lateral axis (three Z),
+  // roll about the forward axis (three X), in that order with yaw outermost.
+  rig.root.rotation.order = 'YXZ';
+  {
+    const half = Math.max(0.4, V.len / 2);
+    const across = Math.max(0.25, V.w / 2);
+    const rx = Math.cos(player.h), ry = -Math.sin(player.h);
+    const hF = groundHeight(player.x + fx * half, player.y + fy * half);
+    const hB = groundHeight(player.x - fx * half, player.y - fy * half);
+    const hR = groundHeight(player.x + rx * across, player.y + ry * across);
+    const hL = groundHeight(player.x - rx * across, player.y - ry * across);
+    // Ground contact holds the rig on the surface even when it is airborne only
+    // by a hop, so the grade blend fades out while the wheels are off the road.
+    const contact = Math.max(0, 1 - (player.lift + trick.air) / 0.25);
+    rig.root.rotation.z = lerp(rig.root.rotation.z,
+      Math.atan2(hF - hB, half * 2) * contact, 1 - Math.exp(-dt * 9));
+    rig.root.rotation.x = lerp(rig.root.rotation.x,
+      -Math.atan2(hR - hL, across * 2) * contact, 1 - Math.exp(-dt * 9));
+  }
   const speed01 = Math.min(1, player.v / Math.max(1, V.maxV));
   const isCarRig = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   const lean = steer * Math.min(1, player.v / 4) * (isCarRig ? 0.05 : 0.2);
 
   if (rig.deck) {
-    // Skateboard: roll into the carve, nose up on the pop, rider crouches to load.
-    const roll = -steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
+    // Skateboard: the deck rolls into the carve (about the forward axis, X) and
+    // pitches nose-up on the pop or a manual (about the lateral axle, Z). These
+    // two were the wrong way round, so a carve pitched the nose and an ollie
+    // rolled the deck.
+    //
+    // The sign: the rig's local +X is forward and +Z is the rider's right, so a
+    // positive X rotation drops the right side. Steering right increases the
+    // heading toward that same right, and a board carves by leaning INTO the
+    // turn, so the roll has the same sign as the steer.
+    const roll = steer * 0.26 * Math.min(1, player.v / 5) * (grounded ? 1 : 0.4);
+    rig.deck.rotation.x = lerp(rig.deck.rotation.x, roll, 1 - Math.exp(-dt * 9));
     // Manual: pitch about the lateral axle (rotation.z, as the wheels spin)
     // nose-up 25 deg + balance deviation, lifted so the tail truck stays down.
     // The rider is a deck child, so it leans back with the board.
     const manPitch = manual ? (25 + manual.pitch) * Math.PI / 180 : 0;
-    rig.deck.rotation.z = lerp(rig.deck.rotation.z, manual ? manPitch : roll, 1 - Math.exp(-dt * 9));
+    // A pop lifts the nose (positive Z raises local +X toward +Y) and the nose
+    // comes back down as the air speed turns negative.
+    const airPitch = trick.air > 0.02 ? 0.20 * clamp(trick.airV / 4, -1, 1) : 0;
+    rig.deck.rotation.z = lerp(rig.deck.rotation.z,
+      manual ? manPitch : airPitch, 1 - Math.exp(-dt * 8));
     rig.deck.position.y = manual ? Math.max(0, 0.25 * Math.sin(manPitch))
       : lerp(rig.deck.position.y, 0, 1 - Math.exp(-dt * 8));
-    const pitch = trick.air > 0.02 ? -0.16 * Math.sign(trick.airV || 1) : 0;
-    rig.deck.rotation.x = lerp(rig.deck.rotation.x, pitch, 1 - Math.exp(-dt * 8));
     // Board tricks on the board subgroup only (rig frame: X travel/long
     // axis = kickflip roll, Y up = shove-it yaw); landTrick cleared both
     // to 0, so touchdown snaps the board flat / facing forward again.
@@ -7320,10 +7398,16 @@ function update(dt, clockDt) {
     for (const w of rig.steerWheels) {
       w.group.rotation.y = lerp(w.group.rotation.y, steerAngle, 1 - Math.exp(-dt * 10));
     }
-    rig.lean.rotation.z = lerp(rig.lean.rotation.z, -steer * 0.05 * speed01,
+    // Body roll about the forward axis (three X) and nose pitch about the
+    // lateral one (three Z). These were the wrong way round, so a corner made
+    // the car dive and a braking car leaned onto two wheels. A car leans OUT of
+    // a corner, so a right turn (steer > 0) lifts the right side (negative X
+    // rotation); the throttle squats the tail and lifts the nose (positive Z),
+    // and the brakes dive it.
+    rig.lean.rotation.x = lerp(rig.lean.rotation.x, -steer * 0.05 * speed01,
                                1 - Math.exp(-dt * 6));
-    const pitch = (input.gas ? -0.022 : 0) + (input.brake && player.v > 0.4 ? 0.03 : 0);
-    rig.lean.rotation.x = lerp(rig.lean.rotation.x, lean + pitch, 1 - Math.exp(-dt * 8));
+    const pitch = (input.gas ? 0.022 : 0) + (input.brake && player.v > 0.4 ? -0.030 : 0);
+    rig.lean.rotation.z = lerp(rig.lean.rotation.z, pitch, 1 - Math.exp(-dt * 8));
     const braking = input.brake && player.v > 0.3;
     for (const lens of rig.brakeLights) lens.visible = braking;
     // GLB cars have no lens meshes to toggle: their cloned taillight
@@ -7696,6 +7780,8 @@ function frame(t) {
   last = t;
   try {
     update(dt, clockDt);
+    // A released Use tap stays true for the one update() that reads it above.
+    if (useTapKeep > 0 && --useTapKeep === 0 && !usePointerDown) input.use = false;
     tickPlayerAnimations(dt);
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
