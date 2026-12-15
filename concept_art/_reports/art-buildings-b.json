@@ -1,0 +1,37 @@
+[
+  {
+    "id": "country-church",
+    "file": "concept_art/buildings/country-church.jpg",
+    "status": "minor-issues",
+    "views_seen": "five views in one horizontal row: front, left side, rear, right side, three-quarter (the last is slightly front-facing)",
+    "note": "White clapboard country church with steep gable roof, white bell steeple and plain cross, tall windows (some boarded), peeling white paint, front steps, blank sign boards on posts, kudzu at both corners, thin red-clay ground strip. Consistent design across all five views; no text, people or watermarks. Attempt 1."
+  },
+  {
+    "id": "mobile-home",
+    "file": "concept_art/buildings/mobile-home.jpg",
+    "status": "minor-issues",
+    "views_seen": "six views in a tidy 2x3 grid: front-left, front, front-right, low three-quarter, side/rear, three-quarter",
+    "note": "Faded beige single-wide mobile home on cinder-block piers with sagging porch awning, cinder-block steps, rust streaks, torn skirting patched with scrap metal, rain barrel and overgrown grass border. Minor: reads a little more like a small house than a long single-wide trailer and has no flat rear elevation; no text or people. Attempt 1."
+  },
+  {
+    "id": "garage-shed",
+    "file": "concept_art/buildings/garage-shed.jpg",
+    "status": "minor-issues",
+    "views_seen": "six views in a tidy 2x3 grid: front, front, three-quarter, three-quarter, rear, three-quarter",
+    "note": "Weathered grey board siding, scraped roll-up door, side door, rusted tin roof with scrap patch, stacked tyres and coiled hose, red-clay ground strip. Minor: siding alternates between vertical board-and-batten (top row) and horizontal clapboard (bottom row); rear view is present. No text or people. Attempt 1."
+  },
+  {
+    "id": "apartment-block",
+    "file": "concept_art/buildings/apartment-block.jpg",
+    "status": "minor-issues",
+    "views_seen": "six views in a tidy 2x3 grid: front, front-left, front-right, side, side/rear, three-quarter aerial",
+    "note": "Two-storey small-town apartment building: red-brick lower floor, beige siding above, exterior metal stair, balcony rails, window AC units, faded green shutters, weeds. Minor: compact duplex-like massing rather than a long apartment block and no clear rear elevation with four doors per level; consistent design. No text or people. Attempt 1."
+  },
+  {
+    "id": "fire-station",
+    "file": "concept_art/buildings/fire-station.jpg",
+    "status": "minor-issues",
+    "views_seen": "six views in a tidy 2x3 grid, mostly front and three-quarter angles; no clear side or rear elevation",
+    "note": "Red-brick fire station with two apparatus bays (one damaged and half open), cream trim, faded red door frames, blank shield plaque with no letters, concrete apron and weeds. Minor: the slender hose-drying tower is not clearly shown (reads as a vertical pipe/pole), and no clear side/rear view. Attempt 2 was discarded (no tower, inconsistent windows). No text or people."
+  }
+]

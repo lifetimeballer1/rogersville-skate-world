@@ -1,0 +1,51 @@
+[
+  {
+    "id": "rider-a-slate",
+    "file": "concept_art/characters/rider-a-slate.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "Pre-made and checked by lead; re-viewed for QA. Teal cap, mustard tee, olive vest, radio on left chest, satchel on right hip, taped knee patches, white sneakers; plain warm-grey backdrop; no text."
+  },
+  {
+    "id": "rider-b-flannel",
+    "file": "concept_art/characters/rider-b-flannel.jpg",
+    "status": "minor-issues",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "5 views, plaid flannel, patched elbows, rope belt, jeans, work boots, backpack with bedroll and canteen; plain backdrop, no text. Minor: one leather work glove is shown worn in the three-quarter view instead of both gloves tucked in the back pocket."
+  },
+  {
+    "id": "rider-c-hoodie",
+    "file": "concept_art/characters/rider-c-hoodie.jpg",
+    "status": "minor-issues",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "5 views, hoodie with hood down, headphones, stitched left-sleeve patch, black pants with knee wrap, orange sneakers, crossbody bag with parts; no text. Minor: the crossbody bag sits on his left hip in the front view (brief said right hip) and the hoodie reads slate-blue rather than faded indigo; consistent across views and usable."
+  },
+  {
+    "id": "rider-d-workwear",
+    "file": "concept_art/characters/rider-d-workwear.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "5 views, black work cap, grey short-sleeve shirt, stained high-vis vest with reflective stripes, tan cargo pants, tool pouches, tape measure, wrench at left hip, gloves, work boots; plain backdrop, no text."
+  },
+  {
+    "id": "rider-e-summer",
+    "file": "concept_art/characters/rider-e-summer.jpg",
+    "status": "minor-issues",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "5 views, messy sun-bleached hair, aviator sunglasses, faded tank top with stitched repair, denim cut-offs, teal high-tops, belt canteen and pouch, road dust; no text. Minor: the teal bandana appears on both wrists (brief said left wrist only), and the build reads athletic rather than lanky."
+  },
+  {
+    "id": "hollow-swarm",
+    "file": "concept_art/characters/hollow-swarm.jpg",
+    "status": "minor-issues",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "Second generation (first had only 4 views and a printed-looking badge). Now 5 views; gaunt grey-green figure, ember-red eyes, plaid shirt, work pants, completely blank ID badge, no gore, no text. Minor: both boots appear in the front/side/back views while the three-quarter view shows one boot and one bare foot; asymmetric footwear varies between views. Usable."
+  },
+  {
+    "id": "raider-night",
+    "file": "concept_art/characters/raider-night.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back, right side, three-quarter",
+    "note": "Second generation (first had readable numbers on the shoulder plate and the club in hand). Now 5 views; red bandanna, goggles on forehead, oil-stained jacket with tyre-tread vest, blank road-sign plate on his left shoulder, cargo pants, knee pads, boots, backpack, flashlight, pipe club looped at the right hip, hands empty; no text. Minor note: club attachment reads slightly ambiguous in the front/side views but it is never raised."
+  }
+]

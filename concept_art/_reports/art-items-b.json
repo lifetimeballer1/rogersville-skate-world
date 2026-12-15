@@ -1,0 +1,58 @@
+[
+  {
+    "id": "loot-crate",
+    "file": "concept_art/items/loot-crate.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back, three-quarter, three-quarter top-down (5 views in one row; 5th shows the braced lid from above, not a flat orthographic top)",
+    "note": "Attempt 2 of 3. 5 views, consistent plywood crate with rope handles, metal corner brackets, strapped tarp corner, scoop marks and dust; blank white paint patches, no readable text or logo. First attempt had only 4 views and was replaced."
+  },
+  {
+    "id": "loot-fridge",
+    "file": "concept_art/items/loot-fridge.jpg",
+    "status": "minor-issues",
+    "views_seen": "closed front, side with door ajar, open front showing shelves/towel, side/back closed, top-down into open fridge (5 views in one row)",
+    "note": "Attempt 2 of 3. Dented 1970s cream enamel fridge, rust along the base and handle, blank note, slumped towel, blank torn sticker. Minor: two tiny unreadable dark badge rectangles sit on the door (brief asked for no brand badge) and the 5th view is a top-down of the open fridge, not the roof. No readable text/logo/watermark."
+  },
+  {
+    "id": "loot-toolbox",
+    "file": "concept_art/items/loot-toolbox.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back/front, three-quarter, top-down (5 views in one row; top-down is a larger fifth copy at the right end)",
+    "note": "Attempt 3 of 3. Low, wide red steel mechanic's toolbox with flat hinged lid, chrome latch, folding carry handle, rust and blank sticker patches; no readable text or logo. First two attempts were either too tall/tower-like or only 4 views in two rows."
+  },
+  {
+    "id": "loot-duffel",
+    "file": "concept_art/items/loot-duffel.jpg",
+    "status": "minor-issues",
+    "views_seen": "front, left/right end, back end, other end, top/three-quarter showing zipper and handles (5 views in one row)",
+    "note": "Attempt 2 of 3. Olive-green canvas duffel with brass zipper, black webbing handles and shoulder strap, blank stitched patch, red clay dust. Minor: views 2-4 are similar end-on angles and only the front and last views show the patch/zipper clearly. No readable text or logo."
+  },
+  {
+    "id": "loot-fuelcan",
+    "file": "concept_art/items/loot-fuelcan.jpg",
+    "status": "ok",
+    "views_seen": "front, left side, back (spout visible), other side/back, top-down (5 views in one row)",
+    "note": "Attempt 2 of 3. Red steel jerrycan with rounded shoulders, three-bar handle, screw cap, taped spout and torn blank cream label; rust/fuel stains, no text. First attempt had 4 views and a corner watermark/logo; both fixed in this version."
+  },
+  {
+    "id": "item-scrap",
+    "file": "concept_art/items/item-scrap.jpg",
+    "status": "ok",
+    "views_seen": "front, side/back, other side, angled side, top-down (5 views in one row)",
+    "note": "Attempt 1 of 3. Compact scrap bundle: corrugated galvanized sheet, copper pipes, wire coil, teal tin, rusted hinge, bolts and a blank scrap tag, tied with wire. Two views are edge-on because the bundle is flattish. No readable text or logo."
+  },
+  {
+    "id": "item-wood",
+    "file": "concept_art/items/item-wood.jpg",
+    "status": "ok",
+    "views_seen": "front, side, back, other side, top/three-quarter (5 views in one row)",
+    "note": "Attempt 1 of 3. Bundle of split weathered planks and logs tied with two loops of rope, pale raw ends, sawdust, bent nail. Views 2 and 4 are similar side profiles. No readable text or logo."
+  },
+  {
+    "id": "item-food",
+    "file": "concept_art/items/item-food.jpg",
+    "status": "minor-issues",
+    "views_seen": "four near-identical front/back angles of one dented can with cloth ration pouch and jerky, plus apple in the fourth; fifth view is top-down into the can (5 objects in one row)",
+    "note": "Attempt 3 of 3. Readable text from attempt 1 fixed: labels are completely blank, no letters/words/logos. Minor: brief asks for a cluster of three dented cans; final sheet shows one main can with ration pouch, jerky strip and apple, and views 1-3 are nearly the same angle. Usable as a canned-food resource item but weaker on angle variety than the rest of the set."
+  }
+]

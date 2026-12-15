@@ -1,0 +1,86 @@
+{
+  "contact-characters-1.jpg": [
+    "rider-a-slate",
+    "rider-b-flannel",
+    "rider-c-hoodie",
+    "rider-d-workwear",
+    "rider-e-summer",
+    "hollow-swarm",
+    "raider-night"
+  ],
+  "contact-vehicles-1.jpg": [
+    "skateboard",
+    "longboard",
+    "bicycle",
+    "ebike",
+    "atv",
+    "sedan",
+    "police-cruiser",
+    "taxi",
+    "pickup"
+  ],
+  "contact-vehicles-2.jpg": [
+    "farm-pickup",
+    "suv",
+    "trail-suv"
+  ],
+  "contact-items-1.jpg": [
+    "base-campfire",
+    "base-bedroll",
+    "base-stash",
+    "base-fence",
+    "base-gate",
+    "base-workbench",
+    "base-water-collector",
+    "base-garden-plot",
+    "loot-crate"
+  ],
+  "contact-items-2.jpg": [
+    "loot-fridge",
+    "loot-toolbox",
+    "loot-duffel",
+    "loot-fuelcan",
+    "item-scrap",
+    "item-wood",
+    "item-food",
+    "item-water",
+    "item-meds"
+  ],
+  "contact-items-3.jpg": [
+    "item-fuel",
+    "item-parts",
+    "prop-town-sign",
+    "prop-quarantine-barricade",
+    "prop-burned-car",
+    "prop-bridge-out-board"
+  ],
+  "contact-buildings-1.jpg": [
+    "ranch-house",
+    "lakeside-cabin",
+    "metal-barn",
+    "commercial-storefront",
+    "country-church",
+    "mobile-home",
+    "garage-shed",
+    "apartment-block",
+    "fire-station"
+  ],
+  "contact-buildings-2.jpg": [
+    "public-library",
+    "high-school",
+    "cypress-savings-bank",
+    "self-storage",
+    "redrock-fuel",
+    "pinewood-outlet",
+    "sombrero-express",
+    "char-and-grill",
+    "shoals-tire-and-wheel"
+  ],
+  "contact-buildings-3.jpg": [
+    "deli-mile",
+    "sunshine-car-wash",
+    "park-pavilion",
+    "orchard-coop-stand",
+    "fishing-pier"
+  ]
+}
