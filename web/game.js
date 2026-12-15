@@ -1745,6 +1745,7 @@ function initTraffic() {
     return o.d < 300 && ((a.x + b.x) / 2 - ref.x) * fwd.x + ((a.y + b.y) / 2 - ref.y) * fwd.y > 0;
   });
   trafficGroup = new THREE.Group();
+  trafficGroup.name = 'traffic'; // probe handle: teardown restores its visibility
   scene.add(trafficGroup);
   const kinds = ['sedan', 'truck', 'suv'];
   for (let i = 0; i < TRAFFIC_N; i++) {
@@ -5877,6 +5878,7 @@ function startRun(timed, survivalMode) {
   state.mode = 'play';
   state.timed = isSurvival ? false : timed !== false;
   state.best = loadBestBucket(bestBucket());
+  chalSyncScore(); // bank the previous run's score as the First Blood best before the reset
   state.time = isSurvival ? 0 : RUN_SECONDS;
   state.score = 0;
   state.combo = 0;
@@ -5892,7 +5894,6 @@ function startRun(timed, survivalMode) {
   grind = null;
   manual = null;
   for (const k of Object.keys(rigs)) { rigs[k].emoteT = 0; rigs[k].pendingVictory = false; }
-  chalSyncScore(); // bank this score as the First Blood best before resetting
   resetChallenges();
   trick.air = 0;
   trick.airV = 0;
@@ -6034,6 +6035,13 @@ function stopSurvivalMode() {
     if (survival.swarm) survival.swarm.clear();
   }
   if (useBtn) useBtn.style.display = 'none';
+  // Survival-only world state, cleared unconditionally: state.survival is
+  // already false on some paths here (startRun clears it before the stop).
+  if (trafficGroup) trafficGroup.visible = true;
+  if (campLight) campLight.intensity = 0;
+  pendingDawn = null;
+  dawnWarned = false;
+  if (survival) survival.night.setProgress(0.25); // Noon: keep the sky owner in step with applyTimeOfDay
   syncVehButtons(); // state.survival already false here: clears survival dimming
   applyTimeOfDay('Noon', true);
 }
@@ -6080,6 +6088,7 @@ function resumeGame() {
 function quitToTitle() {
   clearTransientOverlays();
   rememberBest();
+  chalSyncScore(); // quit without pausing must not lose the First Blood best
   grind = null;
   manual = null;
   leaveCompare();
@@ -7019,6 +7028,7 @@ function initSurvival() {
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
     lastObjective: -1, cycle: 0, banked: 0, swarm };
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
+  campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
   scene.add(campLight);
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
