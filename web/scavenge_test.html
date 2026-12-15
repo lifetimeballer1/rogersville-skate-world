@@ -109,7 +109,8 @@ for (let i = 0; i < 9; i++) {
   scene.add(box);
 }
 
-const nodes = planRouteNodes({ buildings, from: [0, 0], to: [360, 0], max: 9, spacing: 35 });
+const roads = [{ name: 'Test Road', pts: [[0, 0], [360, 0]] }];
+const nodes = planRouteNodes({ buildings, roads, from: [0, 0], to: [360, 0], max: 9, spacing: 35 });
 say(nodes.length ? '' : 'planRouteNodes returned no nodes');
 
 const player = { x: 4, y: 0 };
@@ -161,8 +162,10 @@ document.getElementById('reset-btn').addEventListener('click', () => {
 
 function refresh() {
   const inv = scav.inventory();
+  const maxOff = nodes.reduce((m, n) => Math.max(m, Math.abs(n.y)), 0);
   statsEl.innerHTML = 'Nodes: <b>' + nodes.length + '</b> · draw calls: <b>' + scav.drawCalls +
-    '</b> · haul: <b>' + scav.haulWeight() + '</b> · render calls: <b>' + renderer.info.render.calls + '</b>';
+    '</b> · haul: <b>' + scav.haulWeight() + '</b> · render calls: <b>' + renderer.info.render.calls +
+    '</b> · max road offset: <b>' + maxOff.toFixed(2) + ' m</b>';
   invEl.innerHTML = Object.entries(inv)
     .map(([k, v]) => k + ': <b>' + v + '</b>').join(' · ');
 }
@@ -199,7 +202,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 // Exposed for the headless check: inspect nodes and frame the whole test route.
-window.__scavTest = { scene, camera, renderer, scav, nodes, player, marker, buildings };
+window.__scavTest = { scene, camera, renderer, scav, nodes, player, marker, buildings, roads };
 refresh();
 requestAnimationFrame(frame);
 </script>

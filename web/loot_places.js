@@ -80,6 +80,9 @@ export function rollLoot(kind, rng = Math.random, place) {
   const placeType = place && PLACE_RARITY[place] ? place : (KIND_PLACE[kind] || 'container');
   const rarity = rollRarity(placeType, rng);
   const bundle = pickBundle(rarity, rng);
+  // Fuel cans always give fuel: the rarity tables cover wood, scrap, meds,
+  // food, water and parts only. 1 can common, 2 uncommon or rare.
+  if (kind === 'fuelcan') bundle.fuel = (bundle.fuel || 0) + (rarity === 'common' ? 1 : 2);
   return {
     rarity,
     rarityLabel: RARITY_LABEL[rarity] || rarity,

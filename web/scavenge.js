@@ -1,10 +1,10 @@
 // Scavenging for the Rogersville survival start.
 //
 // Two jobs, both self-contained:
-//   planRouteNodes()  - pick searchable buildings along a ride into town and
-//                       place one loot node at each, off the road.
-//   createScavenge()  - draw the nodes, run the quick one-tap search and roll
-//                       rarity loot (see web/loot_places.js), keep the haul.
+//   planRouteNodes()  - place loot nodes on the road shoulder along the ride
+//                       into town (within 2 m of the road, never under it).
+//   createScavenge()  - draw the nodes with amber beacons, run the quick
+//                       one-tap search and roll rarity loot (web/loot_places.js).
 //
 // No DOM, no game state, no save storage: the caller passes the scene, the
 // ground sampler and the nodes, and reads back a plain inventory. Map
@@ -43,7 +43,8 @@ const KIND_COLOUR = {
 const INVENTORY_KEYS = ['scrap', 'wood', 'food', 'water', 'meds', 'fuel', 'parts'];
 const SEARCH_SECONDS = 0.4; // design: one tap, 0.4 s ring
 const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
-const NODE_REACH_M = 2.5;
+const NODE_REACH_M = 6;        // reach to start a search (was 2.5: too tight)
+const SEARCH_KEEP_M = 14;      // a started search may finish within this leash
 const PROMPT_REACH_M = 9.0;    // show the prompt well before the node
 const MAX_CALLS = 6;
 
@@ -99,6 +100,17 @@ function centroid(poly) {
   return [x / poly.length, y / poly.length];
 }
 
+function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    if (((yi > y) !== (yj > y)) &&
+        (x < (xj - xi) * (y - yi) / (yj - yi || 1e-9) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
 function wrappingText(keys, i) {
   return keys[i % keys.length];
 }
@@ -106,12 +118,13 @@ function wrappingText(keys, i) {
 // -------------------------------------------------------------- planning ---
 
 /**
- * Pick searchable buildings along the segment from -> to and return one node
- * per building, plus evenly spaced roadside nodes if there are too few.
- * Deterministic. Nodes sit 5-8 m from a wall on the road side.
+ * Plan nodes along the segment from -> to, in route order. With roads given,
+ * each node sits 2 m from the road centreline (on the pavement or at the
+ * edge), never in a building and never under the road. Without roads it
+ * falls back to searchable buildings and roadside spots.
  */
 export function planRouteNodes(options = {}) {
-  const { buildings, from, to, max = 10, spacing = 35 } = options || {};
+  const { buildings, roads, from, to, max = 10, spacing = 35 } = options || {};
   if (!Array.isArray(from) || !Array.isArray(to)) return [];
   const a = [Number(from[0]), Number(from[1])];
   const b = [Number(to[0]), Number(to[1])];
@@ -122,6 +135,60 @@ export function planRouteNodes(options = {}) {
   const ux = dx / segLen, uy = dy / segLen;
   const limit = Math.max(0, Math.min(30, max | 0));
   if (!limit) return [];
+
+  // Road-aware placement: the survival route follows US-72, so put each node
+  // 2 m from the road centreline. The old building rule put nodes 6 m off a
+  // wall, which left 3 of 10 nodes 23 m off the road. Never place inside a
+  // building footprint.
+  const roadSegs = [];
+  for (const road of Array.isArray(roads) ? roads : []) {
+    const pts = road && Array.isArray(road.pts) ? road.pts : null;
+    if (!pts || pts.length < 2) continue;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      if (!Array.isArray(p) || !Array.isArray(q)) continue;
+      const ax = Number(p[0]), ay = Number(p[1]);
+      const bx = Number(q[0]), by = Number(q[1]);
+      if (![ax, ay, bx, by].every(Number.isFinite)) continue;
+      if (segSegDist([ax, ay], [bx, by], a, b) > 30) continue;
+      roadSegs.push({ ax, ay, bx, by });
+    }
+  }
+  if (roadSegs.length) {
+    const roadOut = [];
+    const side = [1, -1];
+    let k = 0;
+    for (let along = Math.min(gap, segLen * 0.2); along < segLen * 0.9 && roadOut.length < limit; along += gap) {
+      const px = a[0] + ux * along, py = a[1] + uy * along;
+      let best = null;
+      for (const s of roadSegs) {
+        const r = pointSegDist(px, py, s.ax, s.ay, s.bx, s.by);
+        if (!best || r.d < best.d) best = { d: r.d, qx: r.qx, qy: r.qy, s };
+      }
+      if (!best || best.d > 25) continue;
+      const s = best.s;
+      const rdx = s.bx - s.ax, rdy = s.by - s.ay;
+      const rlen = Math.hypot(rdx, rdy) || 1e-9;
+      const off = 2.0 * side[k % 2];
+      const x = best.qx + (-rdy / rlen) * off;
+      const y = best.qy + (rdx / rlen) * off;
+      if (roadOut.some(p => Math.hypot(p.x - x, p.y - y) < gap * 0.6)) continue;
+      let inside = false;
+      for (const poly of Array.isArray(buildings) ? buildings : []) {
+        if (Array.isArray(poly) && poly.length >= 3 && pointInPoly(x, y, poly)) { inside = true; break; }
+      }
+      if (inside) continue;
+      roadOut.push({ x, y });
+      k += 1;
+    }
+    if (roadOut.length) {
+      return roadOut.slice(0, limit).map((p, i) => ({
+        x: Number(p.x.toFixed(2)),
+        y: Number(p.y.toFixed(2)),
+        kind: wrappingText(LOOT_KINDS, i),
+      }));
+    }
+  }
 
   const candidates = [];
   for (const poly of Array.isArray(buildings) ? buildings : []) {
@@ -302,6 +369,46 @@ export function createScavenge(options = {}) {
     meshes.push({ kind, mesh, bucket, base, dark, geo, h });
   }
 
+  // Beacons: one amber beam and one floating diamond per node, so a crate is
+  // visible from far down US-72. Two instanced draw calls for all nodes.
+  const beaconBeamGeo = new THREE.CylinderGeometry(0.09, 0.09, 3.4, 6);
+  const beaconBeamMat = new THREE.MeshBasicMaterial({
+    color: 0xffbe46, transparent: true, opacity: 0.42,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const beaconDiaGeo = new THREE.OctahedronGeometry(0.34, 0);
+  const beaconDiaMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  const beaconBeams = new THREE.InstancedMesh(beaconBeamGeo, beaconBeamMat, Math.max(1, list.length));
+  const beaconDias = new THREE.InstancedMesh(beaconDiaGeo, beaconDiaMat, Math.max(1, list.length));
+  beaconBeams.name = 'scavenge-beacon-beams';
+  beaconDias.name = 'scavenge-beacon-diamonds';
+  beaconBeams.count = list.length;
+  beaconDias.count = list.length;
+  beaconBeams.frustumCulled = false;
+  beaconDias.frustumCulled = false;
+  group.add(beaconBeams, beaconDias);
+  const beaconMatrix = new THREE.Matrix4();
+  function setBeacon(node) {
+    const i = list.indexOf(node);
+    if (i < 0) return;
+    if (node.empty) {
+      beaconMatrix.makeScale(0, 0, 0);
+      beaconBeams.setMatrixAt(i, beaconMatrix);
+      beaconDias.setMatrixAt(i, beaconMatrix);
+    } else {
+      const z = groundZ(node.x, node.y);
+      beaconMatrix.makeTranslation(node.x, z + 1.7, -node.y);
+      beaconBeams.setMatrixAt(i, beaconMatrix);
+      beaconMatrix.makeTranslation(node.x, z + 3.9, -node.y);
+      beaconDias.setMatrixAt(i, beaconMatrix);
+    }
+    beaconBeams.instanceMatrix.needsUpdate = true;
+    beaconDias.instanceMatrix.needsUpdate = true;
+  }
+  for (const n of list) setBeacon(n);
+  beaconBeams.computeBoundingSphere();
+  beaconDias.computeBoundingSphere();
+
   // Progress arc: a flat ring above the node being searched.
   const ringGeo = new THREE.RingGeometry(0.30, 0.40, 32);
   const ringMat = new THREE.MeshBasicMaterial({
@@ -335,6 +442,7 @@ export function createScavenge(options = {}) {
   }
 
   function repaint(node) {
+    setBeacon(node);
     // New-model clone: an emptied node swaps to a flat dark material; the
     // original authored materials are kept per mesh and restored on reset.
     const model = node && modelNodes.get(node);
@@ -395,6 +503,7 @@ export function createScavenge(options = {}) {
       entry.mesh.computeBoundingSphere();
     }
     if (active && ring.visible) placeRing(active);
+    for (const n of list) setBeacon(n);
   }
 
   function complete(node) {
@@ -440,9 +549,12 @@ export function createScavenge(options = {}) {
       promptNode = shown;
       emitPrompt();
     }
-    // A one-tap search keeps its target for the short 0.4 s ring even if the
-    // player rolls out of reach, so a tap made while moving still lands.
-    if (!(autoSearch && active && !active.empty) && near !== active) {
+    // A one-tap or held search that has started keeps its target while the
+    // rider rolls on, so a 0.4 s search lands at 8 m/s without stopping dead.
+    const kept = active && !active.empty && (autoSearch
+      || (interactHeld && channel > 0 && Math.hypot(active.x - player.x, active.y - player.y) <= SEARCH_KEEP_M));
+    const keep = kept;
+    if (!keep && near !== active) {
       active = near;
       channel = 0;
       autoSearch = false;
@@ -471,6 +583,13 @@ export function createScavenge(options = {}) {
     return complete(active);
   }
 
+  function consume(key, amount = 1) {
+    if (!INVENTORY_KEYS.includes(key)) return 0;
+    const n = Math.max(0, (inv[key] || 0) - Math.max(0, Math.floor(Number(amount) || 0)));
+    inv[key] = n;
+    return n;
+  }
+
   const api = {
     group,
     update,
@@ -479,6 +598,7 @@ export function createScavenge(options = {}) {
     promptText: () => promptTextFor(promptNode),
     nearby: () => active,
     interactNow,
+    consume,
     tap,
     cancelTap,
     isSearching: () => autoSearch,
@@ -530,8 +650,9 @@ export function createScavenge(options = {}) {
       emitPrompt();
     },
     get drawCalls() {
-      if (modelNodes.size) return meshes.length + modelNodes.size + 1;
-      return Math.min(MAX_CALLS, meshes.length + 1);
+      // +2 for the beacon beams and diamonds.
+      if (modelNodes.size) return meshes.length + modelNodes.size + 3;
+      return Math.min(MAX_CALLS + 2, meshes.length + 3);
     },
   };
   return api;
