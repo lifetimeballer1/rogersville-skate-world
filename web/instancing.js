@@ -17,6 +17,13 @@
 // per spatial cell under an `instanced-cell-<i>-<j>` Group, so each
 // InstancedMesh frustum-culls on its own cell instead of one whole-world
 // bounding sphere. Default (no cell opts) is the legacy global grouping.
+//
+// Mixed cells: opts.denseCellSize (metres) + opts.denseMinCount (global
+// per-signature mesh count, default 300) bucket heavy signatures (the
+// thousands-of-trees templates) at the finer dense size while everything
+// else keeps opts.cellSize. Whole-cell submission of a 150 m cell full of
+// trees is the dominant overdraw in corridor views; finer cells on just
+// those signatures cut the waste without multiplying small-prop groups.
 
 import * as THREE from 'three';
 
@@ -101,11 +108,16 @@ export function instanceRepeatedMeshes(root, opts = {}) {
   const cell = opts.cellTiles === true
     ? { tiles: true }
     : (Number.isFinite(opts.cellSize) && opts.cellSize > 0 ? { size: opts.cellSize } : null);
+  const denseSize = Number.isFinite(opts.denseCellSize) && opts.denseCellSize > 0 ? opts.denseCellSize : 0;
+  const denseMinCount = Math.max(2, Number.isFinite(opts.denseMinCount) ? opts.denseMinCount : 300);
 
   root.updateMatrixWorld(true);
   const rootInverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
 
-  const bySignature = new Map();
+  // Phase 1: collect meshes per signature. Cell bucketing happens in
+  // phase 2 so a signature's global count can pick its cell size
+  // (denseCellSize for heavy signatures, cellSize for the rest).
+  const bySig = new Map();
   let before = 0;
   let skipped = 0;
 
@@ -123,15 +135,32 @@ export function instanceRepeatedMeshes(root, opts = {}) {
 
     before += 1;
     const sig = signatureOf(object);
-    const cellKey = cellKeyOf(object, cell);
-    const key = cellKey ? sig + '|' + cellKey : sig;
-    let bucket = bySignature.get(key);
-    if (!bucket) {
-      bucket = { key, sig, cellKey, meshes: [], triangles: triangleCount(object.geometry) };
-      bySignature.set(key, bucket);
+    let entry = bySig.get(sig);
+    if (!entry) {
+      entry = { sig, meshes: [], triangles: triangleCount(object.geometry) };
+      bySig.set(sig, entry);
     }
-    bucket.meshes.push(object);
+    entry.meshes.push(object);
   });
+
+  // Phase 2: bucket each signature's meshes into (cell) groups.
+  const bySignature = new Map();
+  let denseSignatures = 0;
+  for (const entry of bySig.values()) {
+    const dense = denseSize > 0 && cell && !cell.tiles && entry.meshes.length >= denseMinCount;
+    if (dense) denseSignatures += 1;
+    const useCell = dense ? { size: denseSize } : cell;
+    for (const mesh of entry.meshes) {
+      const cellKey = cellKeyOf(mesh, useCell);
+      const key = cellKey ? entry.sig + '|' + (dense ? 'd' : '') + cellKey : entry.sig;
+      let bucket = bySignature.get(key);
+      if (!bucket) {
+        bucket = { key, sig: entry.sig, cellKey: (dense ? 'd' : '') + (cellKey || ''), meshes: [], triangles: entry.triangles };
+        bySignature.set(key, bucket);
+      }
+      bucket.meshes.push(mesh);
+    }
+  }
 
   const sources = [];
   const instancedMeshes = [];
@@ -208,6 +237,7 @@ export function instanceRepeatedMeshes(root, opts = {}) {
     after: (before - removed) + instancedMeshes.length,
     skipped,
     cells: cellGroups.size,
+    denseSignatures,
     signatures: signatures.slice(0, 10),
   };
 }
