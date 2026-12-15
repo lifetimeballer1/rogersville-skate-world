@@ -13,11 +13,12 @@
 // so integer cells are coarse 2 m cell centres. Pointer placement snaps to
 // quarter-cells (0.5 m) so sub-cell pieces (1x1, fence) can tile a cell.
 
-import { TIER_MAX, tierOf, tierMaxHp, tierLook, damageLook } from './base_tiers.js';
+import { TIER_MAX, tierOf, tierMaxHp, tierLook, damageLook, upgradeCost, repairCostFor } from './base_tiers.js';
+import { roofSideCount } from './base_house.js';
 
-export const BASE_VERSION = 1;
+export const BASE_VERSION = 2;
 export const BASE_STORAGE_KEY = 'rsw.base.v1';
-export const BASE_MAX_PIECES = 64;
+export const BASE_MAX_PIECES = 400;
 export const BASE_GRID_M = 2.0;
 export const BASE_MAX_SLOPE_M = 0.6;
 
@@ -39,6 +40,11 @@ export const BASE_REASONS = Object.freeze({
   LOAD: 'load',                    // fetch/parse of sites or pieces json failed
 });
 
+const DEFAULT_PIECE_HP = {
+  floor: 40, wall: 100, door: 120, roof: 60, campfire: 60, bedroll: 40,
+  stash: 80, fence: 80, gate: 120, workbench: 100, water_collector: 70, garden_plot: 50,
+};
+const WALKTHROUGH_TYPES = new Set(['floor', 'roof', 'campfire', 'bedroll']);
 const REASON_TEXT = {
   ok: 'OK',
   'not-ready': 'Base data not loaded yet',
@@ -49,7 +55,7 @@ const REASON_TEXT = {
   'slope': 'Ground too steep here (over 0.6 m across footprint)',
   'no-ground': 'No ground height at this spot',
   'player-in-footprint': 'You are standing there',
-  'cap': 'Piece limit reached (64)',
+  'cap': 'Piece limit reached (400)',
   'no-selection': 'Nothing selected',
   'bad-data': 'Saved base data is corrupt or from another version',
   'storage': 'Saving failed (storage unavailable)',
@@ -225,6 +231,48 @@ function polygonEdgeDistance(x, y, poly) {
   return best;
 }
 
+// Pure v1/v2 base save migration. Accepts legacy {type, cell:[gx,gy], rot, hp, tier}
+// and the compact v2 shape {t,x,y,r,hp,tier} where x/y are quarter-cell ints.
+// Optional opts.pieceTypes (Map or object keyed by type) gives exact piece HP.
+export function migrateBaseSave(data, opts = {}) {
+  const src = data && typeof data === 'object' ? data : {};
+  const table = opts && opts.pieceTypes ? opts.pieceTypes : null;
+  const recOf = (type) => {
+    if (!table) return null;
+    if (typeof table.get === 'function') return table.get(type) || null;
+    return table[type] || null;
+  };
+  const pieces = [];
+  for (const raw of Array.isArray(src.pieces) ? src.pieces : []) {
+    if (pieces.length >= BASE_MAX_PIECES) break;
+    if (!raw || typeof raw !== 'object') continue;
+    const type = String(raw.t || raw.type || '');
+    if (!type) continue;
+    let x, y;
+    if (Number.isFinite(Number(raw.x)) && Number.isFinite(Number(raw.y))) {
+      x = Math.round(Number(raw.x));
+      y = Math.round(Number(raw.y));
+    } else if (Array.isArray(raw.cell) && raw.cell.length === 2 &&
+      Number.isFinite(Number(raw.cell[0])) && Number.isFinite(Number(raw.cell[1]))) {
+      x = Math.round(Number(raw.cell[0]) * 4);
+      y = Math.round(Number(raw.cell[1]) * 4);
+    } else continue;
+    const r = raw.r !== undefined ? (raw.r ? 1 : 0) : (raw.rot ? 1 : 0);
+    const tier = Math.max(1, Math.min(TIER_MAX, Math.round(Number(raw.tier)) || 1));
+    const rec = recOf(type);
+    const baseHp = rec && Number.isFinite(Number(rec.hp)) ? Number(rec.hp) : (DEFAULT_PIECE_HP[type] || 100);
+    const maxHp = tierMaxHp(baseHp, tier);
+    const hp = Number.isFinite(Number(raw.hp)) ? Math.max(0, Math.min(maxHp, Math.round(Number(raw.hp)))) : maxHp;
+    pieces.push({ t: type, x, y, r, hp, tier });
+  }
+  return {
+    version: BASE_VERSION,
+    siteId: src.siteId != null ? String(src.siteId) : null,
+    wild: !!src.wild,
+    pieces,
+  };
+}
+
 /**
  * Create a base-building system bound to a THREE scene.
  * opts: { THREE, scene, sampleGround(x,y)->zUp, storage, getPlayerPos?, storageKey? }
@@ -248,6 +296,12 @@ export function createBaseSystem(opts) {
   const overlapAllowed = typeof opts.overlapAllowed === 'function' ? opts.overlapAllowed : null;
   const validateExtra = typeof opts.validateExtra === 'function' ? opts.validateExtra : null;
   const outsidePad = Number.isFinite(opts.outsidePad) ? Math.max(0, Number(opts.outsidePad)) : 0;
+  const onEvent = typeof opts.onEvent === 'function' ? opts.onEvent : null;
+  const persist = typeof opts.persist === 'function' ? opts.persist : null;
+  const isOpenOpt = typeof opts.isOpen === 'function' ? opts.isOpen : null;
+  const allowWild = opts.allowWild !== false;
+  const initialSiteId = opts.siteId || null;
+  const initialWild = !!opts.wild;
   // Ground sampling is optional and must never throw into the game loop.
   const safeGround = (x, y) => {
     if (!sampleGround) return NaN;
@@ -267,6 +321,17 @@ export function createBaseSystem(opts) {
   };
   const fail = (reason, extra) => ({ ok: false, reason, message: REASON_TEXT[reason] || reason, ...(extra || {}) });
   const okMsg = (extra) => ({ ok: true, reason: BASE_REASONS.OK, message: REASON_TEXT.ok, ...(extra || {}) });
+  const emitEvent = (type, payload) => {
+    if (!onEvent) return;
+    try { onEvent(type, payload || {}); } catch (e) { /* listener errors never break the loop */ }
+  };
+  const failHud = (reason, message, extra) => {
+    const r = fail(reason, extra);
+    if (message) r.message = message;
+    emit('error', reason, r.message, extra);
+    emitEvent('error:hud', { reason, message: r.message, source: 'structure' });
+    return r;
+  };
 
   let sites = [];
   let site = null; // active site record (first in file; selectSite(id) switches)
@@ -282,6 +347,7 @@ export function createBaseSystem(opts) {
   // A failed boot read must not let the next placement overwrite the saved
   // layout. Cleared by a successful no-arg load() or an explicit reset().
   let saveBlocked = false;
+  let hearth = (opts.hearth && typeof opts.hearth === 'object') ? { ...opts.hearth } : null;
 
   const group = new THREE.Group();
   group.name = 'base-system';
@@ -537,14 +603,50 @@ export function createBaseSystem(opts) {
   }
 
   // ---- persistence --------------------------------------------------------
+  function serializePiece(p) {
+    const tier = tierOf(p);
+    const rec = pieceTypes.get(p.type);
+    const maxHp = tierMaxHp(rec, tier);
+    const hp = Number.isFinite(Number(p.hp)) ? Math.max(0, Math.min(maxHp, Math.round(Number(p.hp)))) : maxHp;
+    const out = {
+      t: p.type,
+      x: Math.round(p.cell[0] * 4),
+      y: Math.round(p.cell[1] * 4),
+      r: p.rot ? 1 : 0,
+      hp,
+      tier,
+    };
+    // Non-enumerable aliases keep the old game.js repair/upgrade helpers
+    // working without bloating the saved JSON (JSON.stringify skips these).
+    Object.defineProperties(out, {
+      type: { get() { return this.t; }, enumerable: false },
+      cell: { get() { return [this.x / 4, this.y / 4]; }, enumerable: false },
+    });
+    return out;
+  }
   function serialize() {
     return {
       version: BASE_VERSION,
       siteId: site ? site.id : null,
-      pieces: pieces.map((p) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p) })),
+      wild: !!(site && site.wild),
+      pieces: pieces.map(serializePiece),
+      hearth: hearth ? { ...hearth } : null,
     };
   }
   function save() {
+    if (persist) {
+      try {
+        const r = persist();
+        if (r === false || (r && r.ok === false)) {
+          emit('error', BASE_REASONS.STORAGE, (r && r.message) || 'Saving base failed');
+          return false;
+        }
+        return true;
+      } catch (e) {
+        emit('error', BASE_REASONS.STORAGE, `Saving base failed: ${e && e.message ? e.message : e}`);
+        return false;
+      }
+    }
     if (!storage) return true; // in-memory only; documented, not an error
     if (saveBlocked) {
       emit('error', BASE_REASONS.STORAGE, 'Saving blocked: the saved base could not be loaded (reset to overwrite)');
@@ -560,17 +662,26 @@ export function createBaseSystem(opts) {
   }
   function normalizePiece(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    const rec = pieceTypes.get(raw.type);
-    if (!rec || !builderOf(raw.type)) return null;
-    if (!Array.isArray(raw.cell) || raw.cell.length !== 2 || !raw.cell.every(Number.isFinite)) return null;
-    // Phase E (§2.5/§6.7): an explicit hp (incl. 0 = destroyed rubble) persists
-    // clamped to 0..max; only a missing/non-finite hp means legacy full hp.
+    const type = raw.t || raw.type;
+    const rec = pieceTypes.get(type);
+    if (!rec || !builderOf(type)) return null;
+    let cell = null;
+    if (Number.isFinite(Number(raw.x)) && Number.isFinite(Number(raw.y))) {
+      cell = [Number(raw.x) / 4, Number(raw.y) / 4];
+    } else if (Array.isArray(raw.cell) && raw.cell.length === 2 && raw.cell.every(Number.isFinite)) {
+      cell = [raw.cell[0], raw.cell[1]];
+    }
+    if (!cell || !Number.isFinite(cell[0]) || !Number.isFinite(cell[1])) return null;
+    // An explicit hp (incl. 0 = destroyed rubble) persists clamped to 0..max;
+    // only a missing/non-finite hp means legacy full hp.
     const tier = Math.max(1, Math.min(TIER_MAX, Math.round(Number(raw.tier)) || 1));
     const maxHp = tierMaxHp(rec, tier);
-    const hp = Number.isFinite(raw.hp) ? Math.max(0, Math.min(maxHp, raw.hp)) : maxHp;
-    return { type: raw.type, cell: [raw.cell[0], raw.cell[1]], rot: raw.rot ? 1 : 0, hp, tier };
+    const hp = Number.isFinite(Number(raw.hp)) ? Math.max(0, Math.min(maxHp, Number(raw.hp))) : maxHp;
+    const rot = raw.r !== undefined ? (raw.r ? 1 : 0) : (raw.rot ? 1 : 0);
+    return { type, cell, rot, hp, tier };
   }
-  // load() with no argument reads storage; load(data) takes a serialize() shape.
+  // load() with no argument reads storage; load(data) takes a serialize() or
+  // legacy v1 shape. Both v1 and v2 are accepted.
   function load(data) {
     let raw = data;
     const fromStorage = raw === undefined;
@@ -590,7 +701,7 @@ export function createBaseSystem(opts) {
       }
     }
     if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
-    if (!raw || typeof raw !== 'object' || raw.version !== BASE_VERSION || !Array.isArray(raw.pieces)) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pieces) || (raw.version !== 1 && raw.version !== 2)) {
       if (fromStorage) saveBlocked = true;
       emit('error', BASE_REASONS.BAD_DATA, `Saved base has wrong shape or version (expected version ${BASE_VERSION})`);
       return fail(BASE_REASONS.BAD_DATA);
@@ -601,28 +712,311 @@ export function createBaseSystem(opts) {
       return fail(BASE_REASONS.BAD_DATA);
     }
     if (fromStorage) saveBlocked = false;
+    const migrated = migrateBaseSave(raw, { pieceTypes });
     const next = [];
     let skipped = 0;
-    for (const rawPiece of raw.pieces) {
-      const p = normalizePiece(rawPiece);
+    for (const rawPiece of migrated.pieces) {
+      let p = normalizePiece(rawPiece);
       if (!p) { skipped++; continue; }
       if (next.length >= BASE_MAX_PIECES) { skipped++; continue; }
       next.push(p);
     }
     pieces = next;
     selectedIndex = -1;
+    if (raw.hearth && typeof raw.hearth === 'object') {
+      const h = raw.hearth;
+      const idx = Math.round(Number(h.pieceIndex));
+      if (Number.isFinite(idx) && idx >= 0 && idx < pieces.length) {
+        hearth = { siteId: site.id, pieceIndex: idx, tier: tierOf(pieces[idx]) };
+      }
+    }
     rebuildMeshes();
     if (skipped > 0) emit('error', BASE_REASONS.BAD_DATA, `Skipped ${skipped} invalid saved piece(s)`);
-    return okMsg({ loaded: pieces.length, skipped });
+    return okMsg({ loaded: pieces.length, skipped, migrated: raw.version === 1 });
   }
   function reset() {
     pieces = [];
     selectedIndex = -1;
+    hearth = null;
     saveBlocked = false; // an explicit reset is allowed to overwrite a bad save
     rebuildMeshes();
     save();
     emit('info', BASE_REASONS.OK, 'Base cleared');
     return okMsg();
+  }
+
+  function piecesSnapshot() {
+    return pieces.map((p) => ({ type: p.type, cell: [...p.cell], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p) }));
+  }
+  function restoreSnapshot(snapshot) {
+    pieces = snapshot.map((p) => ({ type: p.type, cell: [...p.cell], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p) }));
+    rebuildMeshes();
+  }
+  function isOpenPiece(p, openFn) {
+    const fn = openFn || isOpenOpt;
+    if (!fn) return false;
+    try {
+      return !!fn({ type: p.type, cell: [...p.cell], rot: p.rot ? 1 : 0, hp: p.hp, tier: tierOf(p) });
+    } catch (e) { return false; }
+  }
+
+  // ---- damage, repair, upgrade ---------------------------------------------
+  function applyDamage(entries) {
+    if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
+    const list = Array.isArray(entries) ? entries : (entries && typeof entries === 'object' ? [entries] : []);
+    const byIndex = new Map();
+    for (const e of list) {
+      const idx = e && Math.round(Number(e.index));
+      const amt = e && Number(e.amount);
+      if (!Number.isFinite(idx) || idx < 0 || idx >= pieces.length || !Number.isFinite(amt) || amt <= 0) continue;
+      byIndex.set(idx, (byIndex.get(idx) || 0) + amt);
+    }
+    if (!byIndex.size) return { ok: true, applied: [] };
+    const snapshot = piecesSnapshot();
+    const selBefore = selectedIndex;
+    const applied = [];
+    for (const [idx, amt] of byIndex) {
+      const p = pieces[idx];
+      if (!p) continue;
+      const rec = pieceTypes.get(p.type);
+      const tier = tierOf(p);
+      const maxHp = tierMaxHp(rec, tier);
+      const before = Number.isFinite(Number(p.hp)) ? Math.max(0, Math.min(maxHp, Number(p.hp))) : maxHp;
+      const after = Math.max(0, Math.min(maxHp, before - amt));
+      if (after === before) continue;
+      p.hp = after;
+      p.tier = tier;
+      applied.push({
+        index: idx, type: p.type, label: (rec && rec.label) || p.type,
+        amount: Math.round(before - after), hp: after, maxHp, tier, destroyed: after <= 0,
+      });
+    }
+    if (!applied.length) return { ok: true, applied: [] };
+    if (!save()) {
+      restoreSnapshot(snapshot);
+      selectedIndex = selBefore;
+      emitEvent('error:hud', { reason: 'storage', message: 'Damage not saved', source: 'structure' });
+      return { ok: false, reason: 'storage', message: 'Damage not saved — reverted', applied: [] };
+    }
+    rebuildMeshes();
+    selectedIndex = selBefore < pieces.length ? selBefore : -1;
+    for (const a of applied) {
+      emitEvent('piece:damaged', a);
+      if (a.destroyed) emitEvent('piece:destroyed', a);
+    }
+    return { ok: true, applied };
+  }
+
+  function repairPiece(index) {
+    if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
+    const idx = Math.round(Number(index));
+    const p = Number.isFinite(idx) ? pieces[idx] : null;
+    if (!p) return failHud('no-selection', 'Select a piece to repair');
+    const rec = pieceTypes.get(p.type);
+    const tier = tierOf(p);
+    const maxHp = tierMaxHp(rec, tier);
+    const hp = Number.isFinite(Number(p.hp)) ? Math.max(0, Math.min(maxHp, Number(p.hp))) : maxHp;
+    if (hp >= maxHp) return failHud('full-hp', ((rec && rec.label) || p.type) + ' is already undamaged');
+    const cost = repairCostFor(rec, tier, hp);
+    const snapshot = piecesSnapshot();
+    const selBefore = selectedIndex;
+    p.hp = maxHp;
+    p.tier = tier;
+    if (!save()) {
+      restoreSnapshot(snapshot);
+      selectedIndex = selBefore;
+      emitEvent('error:hud', { reason: 'storage', message: 'Repair not saved', source: 'structure' });
+      return { ok: false, reason: 'storage', message: 'Repair not saved — not charged' };
+    }
+    rebuildMeshes();
+    selectedIndex = selBefore;
+    const payload = { index: idx, type: p.type, hp: maxHp, maxHp, cost };
+    emitEvent('piece:repaired', payload);
+    return { ok: true, ...payload };
+  }
+
+  function upgradePiece(index, toTier) {
+    if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
+    const idx = Math.round(Number(index));
+    const p = Number.isFinite(idx) ? pieces[idx] : null;
+    if (!p) return failHud('no-selection', 'Select a piece to upgrade');
+    const rec = pieceTypes.get(p.type);
+    const tier = tierOf(p);
+    if (tier >= TIER_MAX) return failHud('max-tier', ((rec && rec.label) || p.type) + ' is already Tier ' + TIER_MAX);
+    const target = toTier === undefined ? tier + 1 : Math.round(Number(toTier));
+    if (!Number.isFinite(target) || target <= tier) return failHud('tier', 'Pick a higher tier');
+    if (target > TIER_MAX) return failHud('max-tier', 'Maximum tier is ' + TIER_MAX);
+    if (!(Number(p.hp) > 0)) return failHud('rubble', 'Repair the rubble before upgrading it');
+    const oldMax = tierMaxHp(rec, tier);
+    const newMax = tierMaxHp(rec, target);
+    const oldHp = Math.max(0, Math.min(oldMax, Number.isFinite(Number(p.hp)) ? Number(p.hp) : oldMax));
+    let cost = {};
+    for (let t = tier + 1; t <= target; t++) {
+      for (const [k, v] of Object.entries(upgradeCost(rec, t))) cost[k] = (cost[k] || 0) + v;
+    }
+    const newHp = Math.max(1, Math.min(newMax, Math.round((oldHp / oldMax) * newMax)));
+    const snapshot = piecesSnapshot();
+    const selBefore = selectedIndex;
+    p.tier = target;
+    p.hp = newHp;
+    if (!save()) {
+      restoreSnapshot(snapshot);
+      selectedIndex = selBefore;
+      emitEvent('error:hud', { reason: 'storage', message: 'Upgrade not saved', source: 'structure' });
+      return { ok: false, reason: 'storage', message: 'Upgrade not saved — not charged' };
+    }
+    rebuildMeshes();
+    selectedIndex = selBefore;
+    const payload = { index: idx, type: p.type, fromTier: tier, tier: target, hp: newHp, maxHp: newMax, cost };
+    emitEvent('piece:upgraded', payload);
+    return { ok: true, ...payload };
+  }
+
+  // ---- support, hearth, collision ------------------------------------------
+  function findFloorBelow(p) {
+    if (!p) return null;
+    if (p.type === 'floor') return p;
+    const fp = footprint(p.type, p.cell, p.rot);
+    if (!fp) return null;
+    for (const q of pieces) {
+      if (q.type !== 'floor') continue;
+      const ffp = footprint('floor', q.cell, 0);
+      if (!ffp) continue;
+      const sameCentre = Math.abs(ffp.cx - fp.cx) <= 0.2 && Math.abs(ffp.cy - fp.cy) <= 0.2;
+      const onEdge = (p.type === 'wall' || p.type === 'door') && (
+        (Math.abs(ffp.cx - fp.cx) <= 0.2 && Math.abs(Math.abs(ffp.cy - fp.cy) - ffp.hd) <= 0.2) ||
+        (Math.abs(ffp.cy - fp.cy) <= 0.2 && Math.abs(Math.abs(ffp.cx - fp.cx) - ffp.hw) <= 0.2)
+      );
+      if (sameCentre || onEdge) return q;
+    }
+    return null;
+  }
+  function getSupport(pieceIndex) {
+    const idx = Math.round(Number(pieceIndex));
+    const p = Number.isFinite(idx) ? pieces[idx] : null;
+    if (!p) return { ok: false, floorBelow: false, sides: 0, roofOk: false, reason: 'no-selection' };
+    const floor = findFloorBelow(p);
+    let sides = 0;
+    if (floor) {
+      const indexed = pieces.map((q, i) => ({ type: q.type, cell: [...q.cell], rot: q.rot ? 1 : 0, index: i }));
+      try {
+        sides = roofSideCount(floor, indexed, {
+          footprint: (t, c, r) => footprint(t, c, r ? 1 : 0),
+          pieces: indexed,
+        });
+      } catch (e) { sides = 0; }
+    }
+    return { ok: true, floorBelow: !!floor, sides, roofOk: !!floor && sides >= 2 };
+  }
+  function getHearth() {
+    if (!hearth) return null;
+    if (site && hearth.siteId && hearth.siteId !== site.id) return null;
+    return { ...hearth };
+  }
+  function claimHearth(siteId, pieceIndex) {
+    if (!site) return fail(BASE_REASONS.NOT_READY);
+    const sid = siteId || site.id;
+    if (sid !== site.id) return failHud('bad-data', 'Hearth must be on the active site');
+    const idx = Math.round(Number(pieceIndex));
+    if (!Number.isFinite(idx) || idx < 0 || idx >= pieces.length) return failHud('no-selection', 'Select a piece for the hearth');
+    hearth = { siteId: sid, pieceIndex: idx, tier: tierOf(pieces[idx]) };
+    save();
+    return okMsg({ hearth: { ...hearth } });
+  }
+  function getCollisionRects(collisionOpts = {}) {
+    const out = [];
+    const openFn = collisionOpts && collisionOpts.isOpen ? collisionOpts.isOpen : null;
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i];
+      if (!(Number(p.hp) > 0)) continue; // rubble never collides
+      if (isOpenPiece(p, openFn)) continue; // open gate/door passes
+      const fp = footprint(p.type, p.cell, p.rot);
+      if (!fp) continue;
+      out.push({
+        index: i,
+        type: p.type,
+        rect: { cx: fp.cx, cy: fp.cy, w: fp.w, d: fp.d },
+        solid: !WALKTHROUGH_TYPES.has(p.type),
+      });
+    }
+    return out;
+  }
+
+  // ---- wild claim / sites ---------------------------------------------------
+  function insideTown(x, y) {
+    if (typeof opts.insideTown === 'function') return !!opts.insideTown(x, y);
+    const b = opts.townBounds || (Array.isArray(opts.town) && opts.town.length === 4 && opts.town.every(Number.isFinite) ? opts.town : null);
+    if (Array.isArray(b) && b.length === 4) return x >= Math.min(b[0], b[2]) && x <= Math.max(b[0], b[2]) && y >= Math.min(b[1], b[3]) && y <= Math.max(b[1], b[3]);
+    if (b && typeof b === 'object') return x >= Number(b.minX) && x <= Number(b.maxX) && y >= Number(b.minY) && y <= Number(b.maxY);
+    const poly = opts.townPolygon || (Array.isArray(opts.town) && opts.town.length >= 3 ? opts.town : null);
+    if (Array.isArray(poly) && poly.length >= 3) return pointInPolygon(x, y, poly);
+    return true;
+  }
+  function createWildSite(claim = {}) {
+    if (!allowWild) return failHud('wild-unsupported', 'Wild claims are off in this run');
+    const x = Number(claim.x), y = Number(claim.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return failHud('no-ground', 'Stand on open ground to claim a wild site');
+    if (!sampleGround) return failHud('no-ground', 'Ground height is not available here');
+    const hw = 6, hd = 8;
+    const corners = [[x - hw, y - hd], [x + hw, y - hd], [x + hw, y + hd], [x - hw, y + hd]];
+    for (const [cx, cy] of corners) {
+      if (!insideTown(cx, cy)) return failHud('outside-town', 'Wild claims must be inside the town limits');
+    }
+    let mn = Infinity, mx = -Infinity;
+    const pts = [...corners, [x, y]];
+    for (const [px, py] of pts) {
+      const z = safeGround(px, py);
+      if (!Number.isFinite(z)) return failHud('no-ground', 'No ground height across the wild lot');
+      mn = Math.min(mn, z); mx = Math.max(mx, z);
+    }
+    if (mx - mn > BASE_MAX_SLOPE_M) return failHud('slope', 'Wild lot ground is too steep');
+    const id = `wild-${Math.round(x)}-${Math.round(y)}`;
+    const site = {
+      id,
+      name: 'Wild claim',
+      conf: 'player',
+      note: 'Player-cleared 12 x 16 m wild lot',
+      wild: true,
+      heading: Number.isFinite(Number(claim.heading)) ? Number(claim.heading) : 0,
+      centre_m: [x, y],
+      origin_m: [x - hw, y - hd],
+      size_m: [12, 16],
+      polygon_m: corners,
+    };
+    return okMsg({ site, siteId: id });
+  }
+  function claimSite(claim = {}) {
+    if (!loaded) return fail(BASE_REASONS.NOT_READY);
+    if (claim.wild) {
+      const pos = claim.playerPos || claim;
+      const r = createWildSite({ x: pos.x, y: pos.y, heading: claim.heading });
+      if (!r.ok) return r;
+      const existing = sites.find((s) => s.id === r.site.id);
+      if (!existing) sites.push(r.site);
+      const prev = site ? site.id : null;
+      site = existing || r.site;
+      pieces = [];
+      selectedIndex = -1;
+      clearGhost();
+      lastGhostSig = '';
+      rebuildMeshes();
+      emitEvent('base:claimed', { siteId: site.id, wild: true });
+      if (prev !== site.id) emitEvent('base:site-changed', { siteId: site.id, previous: prev });
+      return okMsg({ siteId: site.id, site: { ...site, polygon_m: site.polygon_m.map((p) => [...p]) } });
+    }
+    const sid = claim.siteId || claim.id;
+    const rec = sites.find((s) => s.id === sid);
+    if (!rec) return failHud(BASE_REASONS.BAD_DATA, 'Unknown base site', { siteId: sid });
+    const prev = site ? site.id : null;
+    site = rec;
+    pieces = [];
+    selectedIndex = -1;
+    clearGhost();
+    lastGhostSig = '';
+    rebuildMeshes();
+    emitEvent('base:claimed', { siteId: sid });
+    if (prev !== sid) emitEvent('base:site-changed', { siteId: sid, previous: prev });
+    return okMsg({ siteId: sid, site: { ...rec, polygon_m: rec.polygon_m.map((p) => [...p]) } });
   }
 
   // ---- placement ----------------------------------------------------------
@@ -631,10 +1025,12 @@ export function createBaseSystem(opts) {
     const v = validate(type, cell, rot ? 1 : 0);
     if (!v.ok) { emit('error', v.reason, v.message, { type, cell, rot: rot ? 1 : 0 }); return v; }
     const rec = pieceTypes.get(type);
-    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp: tierMaxHp(rec, 1), tier: 1 });
+    const hp = tierMaxHp(rec, 1);
+    pieces.push({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, hp, tier: 1 });
     selectedIndex = pieces.length - 1;
     rebuildMeshes();
     save();
+    emitEvent('piece:placed', { index: selectedIndex, type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, tier: 1, hp });
     emit('ok', BASE_REASONS.OK, `Placed ${rec.label || type}`, { type, cell: v.cell, rot: v.rot, index: selectedIndex });
     refreshGhost(true);
     return { ...okMsg({ type, cell: v.cell, rot: v.rot, index: selectedIndex }) };
@@ -661,16 +1057,23 @@ export function createBaseSystem(opts) {
   }
   function selectAt(x, y) {
     selectedIndex = findPieceAt(x, y);
-    return selectedIndex >= 0 ? { ...pieces[selectedIndex], index: selectedIndex } : null;
+    if (selectedIndex >= 0) {
+      const p = pieces[selectedIndex];
+      emitEvent('piece:selected', { index: selectedIndex, type: p.type, cell: [...p.cell], rot: p.rot ? 1 : 0, tier: tierOf(p), hp: p.hp });
+      return { ...p, cell: [...p.cell], index: selectedIndex };
+    }
+    return null;
   }
   function removeSelected() {
     if (selectedIndex < 0 || selectedIndex >= pieces.length) {
       const r = fail(BASE_REASONS.NO_SELECTION); emit('error', r.reason, r.message); return r;
     }
+    const removedIndex = selectedIndex;
     const removed = pieces.splice(selectedIndex, 1)[0];
     selectedIndex = -1;
     rebuildMeshes();
     save();
+    emitEvent('piece:removed', { index: removedIndex, type: removed.type, cell: [...removed.cell], rot: removed.rot ? 1 : 0, tier: tierOf(removed), hp: removed.hp });
     emit('ok', BASE_REASONS.OK, `Removed ${removed.type}`, { type: removed.type });
     return okMsg({ removed: { ...removed } });
   }
@@ -761,13 +1164,13 @@ export function createBaseSystem(opts) {
     try {
       if (!sampleGround) emit('error', BASE_REASONS.NO_GROUND, 'createBaseSystem: no sampleGround(x,y) provided; placement will fail validation');
       const [sitesData, piecesData] = await Promise.all([
-        fetchJson('../data/game/base_sites.json'),
-        fetchJson('../data/game/base_pieces.json'),
+        opts.sitesData ? Promise.resolve(opts.sitesData) : fetchJson('../data/game/base_sites.json'),
+        opts.piecesData ? Promise.resolve(opts.piecesData) : fetchJson('../data/game/base_pieces.json'),
       ]);
       if (!sitesData || !Array.isArray(sitesData.sites) || !sitesData.sites.length) throw new Error('base_sites.json has no sites[]');
       if (!piecesData || !Array.isArray(piecesData.pieces) || !piecesData.pieces.length) throw new Error('base_pieces.json has no pieces[]');
       sites = sitesData.sites;
-      site = sites[0];
+      site = (initialSiteId && sites.find((s) => s.id === initialSiteId)) || (initialWild && sites.find((s) => s.wild)) || sites[0];
       for (const rec of piecesData.pieces) {
         if (rec && rec.type && builderOf(rec.type)) pieceTypes.set(rec.type, rec);
         else emit('error', BASE_REASONS.UNKNOWN_TYPE, `Ignoring piece type "${rec && rec.type}" with no builder`);
@@ -807,6 +1210,7 @@ export function createBaseSystem(opts) {
     // data / listings
     isLoaded: () => loaded,
     getSite: () => (site ? { ...site, polygon_m: site.polygon_m.map((p) => [...p]) } : null),
+    isWild: () => !!(site && site.wild),
     // Phase C extension (SURVIVAL_SHELL_DESIGN §2): site listing + switching.
     // Additive only — save shape and BASE_VERSION unchanged. selectSite
     // clears the in-memory layout WITHOUT saving: the shell archives the old
@@ -816,15 +1220,17 @@ export function createBaseSystem(opts) {
     selectSite(id) {
       const rec = sites.find((s) => s.id === id);
       if (!rec) return fail(BASE_REASONS.BAD_DATA, { siteId: id });
+      const prev = site ? site.id : null;
       site = rec;
       pieces = [];
       selectedIndex = -1;
       clearGhost();
       lastGhostSig = '';
       rebuildMeshes();
+      emitEvent('base:site-changed', { siteId: id, previous: prev });
       return okMsg({ siteId: id });
     },
-    listTypes: () => [...pieceTypes.values()].map((r) => ({ ...r, cost: { ...(r.cost || {}) } })),
+    listTypes: () => [...pieceTypes.values()].map((r) => ({ ...r, tier: r.tier || 1, cost: { ...(r.cost || {}) } })),
     listPieces: () => pieces.map((p, i) => ({ ...p, cell: [...p.cell], index: i })),
     getPieceCount: () => pieces.length,
     // ghost / placement
@@ -842,6 +1248,10 @@ export function createBaseSystem(opts) {
     selectAt, getSelected: () => (selectedIndex >= 0 && pieces[selectedIndex] ? { ...pieces[selectedIndex], cell: [...pieces[selectedIndex].cell], index: selectedIndex } : null),
     removeSelected, removeAt, removeLast,
     rotateSelected, rotateAt,
+    // multi-site / wild claim
+    createWildSite, claimSite,
+    // damage / repair / upgrade / support / hearth / collision
+    applyDamage, repairPiece, upgradePiece, getSupport, getHearth, claimHearth, getCollisionRects,
     // persistence
     serialize, load, save, reset,
     // rendering accounting: tracked mesh-group count (ghost excluded).
