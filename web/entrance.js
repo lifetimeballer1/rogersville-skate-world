@@ -5,8 +5,9 @@
 // car, and a BRIDGE OUT board at the Weaver Branch crossing.
 //
 // All art is procedural and original: no brand marks, no copied signs, no
-// downloaded textures. Solid pieces are merged per material so the whole
-// entrance costs single-digit draw calls.
+// downloaded textures. Each set piece keeps its own compact group so a new
+// model from models/ can replace just that piece; the old piece is hidden,
+// never rebuilt, when a new model is present.
 //
 // Map frame: x east, y north, metres. three frame: x east, y up, z south
 // (world z = -map y). groundHeight(x, y) returns the ground height.
@@ -161,17 +162,61 @@ function boxCollider(x, y, hx, hy) {
   };
 }
 
-export function createEntrance({ scene, groundHeight }) {
+// One entrance set piece: old procedural meshes in their own group, plus the
+// new GLB clone from models/ when present. `models` is keyed by canonical id
+// (prop-town-sign, prop-quarantine-barricade, prop-burned-car,
+// prop-bridge-out-board) and holds already-loaded THREE scenes. Old and new
+// share the same anchors; old geometry is hidden, never rebuilt, when a model
+// is used. Colliders are untouched.
+export function createEntrance({ scene, groundHeight, models }) {
   const group = new THREE.Group();
   group.name = 'rogersville-entrance';
   const colliders = [];
   const gz = groundHeight || (() => 0);
+  const modelTemplates = models || {};
 
+  function addProp(name, id, oldGroup, x, baseY, z, yaw) {
+    const piece = new THREE.Group();
+    piece.name = 'entrance-' + name;
+    piece.add(oldGroup);
+    const tpl = modelTemplates[id];
+    if (tpl && typeof tpl.clone === 'function') {
+      oldGroup.visible = false;
+      const holder = new THREE.Group();
+      holder.name = 'entrance-model-' + id;
+      const inst = tpl.clone(true);
+      inst.traverse(o => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      holder.add(inst);
+      holder.position.set(x, baseY, z);
+      holder.rotation.y = yaw;
+      piece.add(holder);
+    }
+    group.add(piece);
+    return piece;
+  }
+  function addBatch(batch, target) {
+    const mesh = batch.build();
+    if (mesh) target.add(mesh);
+  }
+  function countVisibleMeshes(root) {
+    let n = 0;
+    const walk = o => {
+      if (!o.visible) return;
+      if (o.isMesh) { n += 1; return; }
+      for (const c of o.children) walk(c);
+    };
+    walk(root);
+    return n;
+  }
+
+  // ---- town sign -----------------------------------------------------------
   const sx = ENTRANCE.signX, sy = ENTRANCE.signY;
   const signZ = -sy;
   const baseZ = ground(gz, sx, sy);
-
-  // ---- town sign -----------------------------------------------------------
+  const signOld = new THREE.Group();
+  signOld.name = 'old-town-sign';
   const signTex = canvasTex([
     { text: 'TOWN LIMIT', y: 0.14, font: '600 34px Georgia, serif', spacing: '10px', colour: INK_LIGHT },
     { text: 'ROGERSVILLE', y: 0.44, font: '700 116px Georgia, serif', spacing: '2px' },
@@ -183,59 +228,35 @@ export function createEntrance({ scene, groundHeight }) {
   board.rotation.y = -Math.PI / 2; // face west, readable from the spawn
   board.castShadow = true;
   board.receiveShadow = true;
-  group.add(board);
+  signOld.add(board);
 
-  const wood = new Batch(MAT.board, { roughness: 0.95 });
-  wood.box(sx, baseZ + 1.9, signZ, 0.1, 1.5, 4.7);
-  // Posts, just inside the board ends.
-  const green = new Batch(MAT.post, { roughness: 0.8, metalness: 0.15 });
-  green.box(sx, baseZ + 1.35, signZ - 2.0, 0.16, 2.7, 0.16);
-  green.box(sx, baseZ + 1.35, signZ + 2.0, 0.16, 2.7, 0.16);
-  // Small feet.
-  green.box(sx, baseZ + 0.06, signZ - 2.0, 0.5, 0.12, 0.5);
-  green.box(sx, baseZ + 0.06, signZ + 2.0, 0.5, 0.12, 0.5);
+  const signWood = new Batch(MAT.board, { roughness: 0.95 });
+  signWood.box(sx, baseZ + 1.9, signZ, 0.1, 1.5, 4.7);
+  addBatch(signWood, signOld);
+  // Posts, just inside the board ends, with small feet.
+  const signGreen = new Batch(MAT.post, { roughness: 0.8, metalness: 0.15 });
+  signGreen.box(sx, baseZ + 1.35, signZ - 2.0, 0.16, 2.7, 0.16);
+  signGreen.box(sx, baseZ + 1.35, signZ + 2.0, 0.16, 2.7, 0.16);
+  signGreen.box(sx, baseZ + 0.06, signZ - 2.0, 0.5, 0.12, 0.5);
+  signGreen.box(sx, baseZ + 0.06, signZ + 2.0, 0.5, 0.12, 0.5);
+  addBatch(signGreen, signOld);
+  // Ground skirts so the posts do not float on the graded road edge.
+  const skirt = new Batch('#6d6a5c', { roughness: 1 });
+  skirt.box(sx, baseZ - 0.12, signZ - 2.0, 0.6, 0.3, 0.6);
+  skirt.box(sx, baseZ - 0.12, signZ + 2.0, 0.6, 0.3, 0.6);
+  addBatch(skirt, signOld);
+  // New GLB faces -Z; yaw +PI/2 makes it face west like the old board.
+  addProp('town-sign', 'prop-town-sign', signOld, sx, baseZ, signZ, Math.PI / 2);
 
-  // ---- quarantine barricade ------------------------------------------------
+  // ---- quarantine board (always old procedural: no new model slot) ---------
   const bx = ENTRANCE.barricadeX;
   const roadY = -2417.5; // US-72 centreline at x = 1540, scene frame
   const base = ground(gz, bx, roadY);
-  const concrete = new Batch(MAT.concrete, { roughness: 0.98 });
-  const burnt = new Batch(MAT.burnt, { roughness: 0.9, metalness: 0.1 });
-  const steel = new Batch(MAT.steel, { roughness: 0.8, metalness: 0.35 });
-  const rust = new Batch(MAT.rust, { roughness: 0.95 });
-
-  // Three jersey barriers across the north half of the road. Each one is a
-  // wide foot and a tapered upper body, merged into the same colour.
-  for (const my of [-2409.5, -2412.6, -2415.7]) {
-    const wz = -my;
-    concrete.box(bx, base + 0.18, wz, 0.78, 0.36, 3.0);
-    concrete.box(bx, base + 0.62, wz, 0.52, 0.52, 2.9);
-    concrete.box(bx, base + 0.9, wz, 0.3, 0.06, 2.8);
-    colliders.push(boxCollider(bx, my, 0.4, 1.5));
-  }
-
-  // Burned car, long axis across the road, south of the barriers. The gap is
-  // between its south end and the south edge of the carriageway.
-  const carY = -2420.0;
-  const carZ = -carY;
-  burnt.box(bx, base + 0.52, carZ, 1.8, 0.62, 4.4);
-  burnt.box(bx, base + 0.98, carZ - 0.1, 1.55, 0.5, 2.2);
-  burnt.box(bx, base + 0.28, carZ, 1.9, 0.18, 4.5);
-  for (const dz of [-1.35, 1.35]) {
-    for (const dx of [-0.86, 0.86]) {
-      burnt.cylinder(bx + dx, base + 0.32, carZ + dz, 0.32, 0.2, 10, 'x');
-    }
-  }
-  // A bent steel rail across the hood.
-  steel.box(bx + 0.2, base + 0.86, carZ - 1.4, 0.1, 0.1, 1.6, 0.4);
-  rust.box(bx - 0.6, base + 0.72, carZ + 1.0, 0.7, 0.34, 0.5);
-  colliders.push(boxCollider(bx, carY, 0.95, 2.3));
-
-  // Hand-painted quarantine board on the north shoulder, clear of the town
-  // sign and the south gap, facing the spawn.
   const qy = -2404.5;
   const qz = -qy;
   const qbase = ground(gz, bx + 1, qy);
+  const quarantineBoard = new THREE.Group();
+  quarantineBoard.name = 'entrance-quarantine-board';
   const qTex = canvasTex([
     { text: 'QUARANTINE', y: 0.36, font: '700 86px Georgia, serif', spacing: '2px' },
     { text: 'TOWN CLOSED', y: 0.72, font: '600 40px Georgia, serif', spacing: '8px', colour: INK_LIGHT },
@@ -245,15 +266,65 @@ export function createEntrance({ scene, groundHeight }) {
   qBoard.position.set(bx + 0.94, qbase + 1.55, qz);
   qBoard.rotation.y = -Math.PI / 2;
   qBoard.castShadow = true;
-  group.add(qBoard);
-  wood.box(bx + 1, qbase + 1.55, qz, 0.1, 1.15, 3.2);
-  green.box(bx + 1, qbase + 0.9, qz - 1.25, 0.14, 1.8, 0.14);
-  green.box(bx + 1, qbase + 0.9, qz + 1.25, 0.14, 1.8, 0.14);
+  quarantineBoard.add(qBoard);
+  const boardWood = new Batch(MAT.board, { roughness: 0.95 });
+  boardWood.box(bx + 1, qbase + 1.55, qz, 0.1, 1.15, 3.2);
+  addBatch(boardWood, quarantineBoard);
+  const boardGreen = new Batch(MAT.post, { roughness: 0.8, metalness: 0.15 });
+  boardGreen.box(bx + 1, qbase + 0.9, qz - 1.25, 0.14, 1.8, 0.14);
+  boardGreen.box(bx + 1, qbase + 0.9, qz + 1.25, 0.14, 1.8, 0.14);
+  addBatch(boardGreen, quarantineBoard);
+  group.add(quarantineBoard);
+
+  // ---- quarantine barricade: three jersey barriers across the north half ---
+  const barricadeOld = new THREE.Group();
+  barricadeOld.name = 'old-quarantine-barricade';
+  const concrete = new Batch(MAT.concrete, { roughness: 0.98 });
+  for (const my of [-2409.5, -2412.6, -2415.7]) {
+    const wz = -my;
+    concrete.box(bx, base + 0.18, wz, 0.78, 0.36, 3.0);
+    concrete.box(bx, base + 0.62, wz, 0.52, 0.52, 2.9);
+    concrete.box(bx, base + 0.9, wz, 0.3, 0.06, 2.8);
+    colliders.push(boxCollider(bx, my, 0.4, 1.5));
+  }
+  addBatch(concrete, barricadeOld);
+  // New barricade width runs along X -> yaw PI/2 across the road (along Z).
+  addProp('quarantine-barricade', 'prop-quarantine-barricade', barricadeOld,
+    bx, ground(gz, bx, -2412.6), 2412.6, Math.PI / 2);
+
+  // ---- burned car, long axis across the road, south of the barriers --------
+  // The gap is between its south end and the south edge of the carriageway.
+  const carY = -2420.0;
+  const carZ = -carY;
+  const carOld = new THREE.Group();
+  carOld.name = 'old-burned-car';
+  const burnt = new Batch(MAT.burnt, { roughness: 0.9, metalness: 0.1 });
+  burnt.box(bx, base + 0.52, carZ, 1.8, 0.62, 4.4);
+  burnt.box(bx, base + 0.98, carZ - 0.1, 1.55, 0.5, 2.2);
+  burnt.box(bx, base + 0.28, carZ, 1.9, 0.18, 4.5);
+  for (const dz of [-1.35, 1.35]) {
+    for (const dx of [-0.86, 0.86]) {
+      burnt.cylinder(bx + dx, base + 0.32, carZ + dz, 0.32, 0.2, 10, 'x');
+    }
+  }
+  addBatch(burnt, carOld);
+  // A bent steel rail across the hood, and a rust patch.
+  const steel = new Batch(MAT.steel, { roughness: 0.8, metalness: 0.35 });
+  steel.box(bx + 0.2, base + 0.86, carZ - 1.4, 0.1, 0.1, 1.6, 0.4);
+  addBatch(steel, carOld);
+  const rust = new Batch(MAT.rust, { roughness: 0.95 });
+  rust.box(bx - 0.6, base + 0.72, carZ + 1.0, 0.7, 0.34, 0.5);
+  addBatch(rust, carOld);
+  colliders.push(boxCollider(bx, carY, 0.95, 2.3));
+  // New car length is along Z, origin at ground centre: yaw 0.
+  addProp('burned-car', 'prop-burned-car', carOld, bx, ground(gz, bx, carY), carZ, 0);
 
   // ---- bridge out sign -----------------------------------------------------
   const brX = ENTRANCE.bridgeX, brY = ENTRANCE.bridgeY;
   const brZ = -brY;
   const brBase = ground(gz, brX, brY);
+  const bridgeOld = new THREE.Group();
+  bridgeOld.name = 'old-bridge-out-board';
   const bTex = canvasTex([
     { text: 'BRIDGE OUT', y: 0.5, font: '700 72px Georgia, serif', spacing: '2px' },
   ], 512, 160);
@@ -262,22 +333,15 @@ export function createEntrance({ scene, groundHeight }) {
   bBoard.position.set(brX - 0.05, brBase + 1.55, brZ);
   bBoard.rotation.y = -Math.PI / 2;
   bBoard.castShadow = true;
-  group.add(bBoard);
-  wood.box(brX, brBase + 1.55, brZ, 0.08, 0.7, 1.9);
-  green.box(brX, brBase + 0.78, brZ, 0.12, 1.56, 0.12);
-  green.box(brX, brBase + 0.04, brZ, 0.4, 0.1, 0.4);
-
-  // ---- merge and add -------------------------------------------------------
-  for (const batch of [green, wood, concrete, burnt, steel, rust]) {
-    const mesh = batch.build();
-    if (mesh) group.add(mesh);
-  }
-  // Ground skirts so the posts do not float on the graded road edge.
-  const skirt = new Batch('#6d6a5c', { roughness: 1 });
-  skirt.box(sx, baseZ - 0.12, signZ - 2.0, 0.6, 0.3, 0.6);
-  skirt.box(sx, baseZ - 0.12, signZ + 2.0, 0.6, 0.3, 0.6);
-  const skirtMesh = skirt.build();
-  if (skirtMesh) group.add(skirtMesh);
+  bridgeOld.add(bBoard);
+  const bridgeWood = new Batch(MAT.board, { roughness: 0.95 });
+  bridgeWood.box(brX, brBase + 1.55, brZ, 0.08, 0.7, 1.9);
+  addBatch(bridgeWood, bridgeOld);
+  const bridgeGreen = new Batch(MAT.post, { roughness: 0.8, metalness: 0.15 });
+  bridgeGreen.box(brX, brBase + 0.78, brZ, 0.12, 1.56, 0.12);
+  bridgeGreen.box(brX, brBase + 0.04, brZ, 0.4, 0.1, 0.4);
+  addBatch(bridgeGreen, bridgeOld);
+  addProp('bridge-out-board', 'prop-bridge-out-board', bridgeOld, brX, brBase, brZ, Math.PI / 2);
 
   scene.add(group);
 
@@ -285,6 +349,6 @@ export function createEntrance({ scene, groundHeight }) {
     group,
     colliders,
     spawn: { x: ENTRANCE.x, y: ENTRANCE.y, h: ENTRANCE.h },
-    drawCalls: group.children.length,
+    get drawCalls() { return countVisibleMeshes(group); },
   };
 }

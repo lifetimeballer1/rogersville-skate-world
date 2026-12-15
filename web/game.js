@@ -31,6 +31,8 @@ import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
+import { MODEL_IDS, createModelPack } from './model_pack.js';
+import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
 
 // Boot timestamps for the phone baseline (B0-baseline needs real device stages:
 // the shim-owned array is the primary store; performance.mark is the enhancement).
@@ -320,6 +322,51 @@ scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
+
+// New models from the repo's models/ folder. Every slot falls back to its old
+// asset when the new GLB is absent or fails to load. The world items (loot,
+// base pieces, entrance props, the Hollow) preload in parallel with town.json.
+const modelPack = createModelPack();
+const modelSources = {};
+window.__rsw.modelPack = modelPack;
+window.__rsw.modelSources = modelSources;
+const itemModelIds = [
+  MODEL_IDS.hollow,
+  ...Object.values(MODEL_IDS.loot),
+  ...Object.values(MODEL_IDS.base),
+  ...Object.values(MODEL_IDS.entrance),
+];
+const itemModelsReady = modelPack.ensure(itemModelIds);
+
+// Building overrides: data/game/building_overrides.json + models/<id>/<id>.glb.
+// Only loaded models become active; a missing or broken file keeps the old
+// building in both the procedural fallback and the merged Blender map.
+const buildingOverrides = createBuildingOverrides({
+  modelPack, scene, groundHeight: (x, y) => groundHeight(x, y),
+});
+window.__rsw.buildingOverrides = buildingOverrides;
+const buildingOverridesReady = loadBuildingPlacements()
+  .then(({ placements, error }) => {
+    if (error) {
+      modelPack.warn('building-overrides', `could not load placements: ${error}`);
+      buildingOverrides.setPlacements([]);
+      return { active: [], inactive: [], error };
+    }
+    return modelPack.ensure(placements.map(p => p.id)).then(() => {
+      const res = buildingOverrides.setPlacements(placements);
+      for (const id of buildingOverrides.allIds()) {
+        modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
+      }
+      window.__rsw.buildingOverridesSet = res;
+      return res;
+    });
+  })
+  .catch(err => {
+    const text = String((err && err.message) || err);
+    modelPack.warn('building-overrides', text);
+    buildingOverrides.setPlacements([]);
+    return { active: [], inactive: [], error: text };
+  });
 
 function skyTexture() {
   const c = document.createElement('canvas');
@@ -1039,6 +1086,28 @@ function cloneSkinnedScene(src) {
   return clone;
 }
 
+// Old riders get the look upgrade (tuned materials + face/cloth detail on the
+// old rig bones). A new model from models/ keeps its authored materials and
+// meshes; its skin clips still drive it through the same mixer. Fail-soft to
+// plain shadows in both cases.
+function enhanceRiderClone(riderClone, tpl, variant, opts = {}) {
+  const pedestrian = !!opts.pedestrian;
+  const isNew = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
+  if (isNew) {
+    riderClone.traverse(o => {
+      if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
+    });
+    return;
+  }
+  try {
+    enhanceRider(riderClone, { variant: variant || currentRider, pedestrian });
+  } catch (err) {
+    riderClone.traverse(o => {
+      if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
+    });
+  }
+}
+
 // One rider group (offset + yaw holder + skinned clone + mixer/actions) for a
 // vehicle type. Shared by makeGlbRig and the pause-menu rider swap, so both
 // attach at exactly the same place with the same GLB_RIDER_OFFSET.
@@ -1050,15 +1119,8 @@ function buildGlbRider(type, tpl, variant) {
   rHolder.rotation.y = GLB_YAW_TO_RIG;
   rider.add(rHolder);
   const riderClone = cloneSkinnedScene(tpl.scene);
-  // Look upgrade: per-clone PBR materials + low-poly face/cloth details. Falls
-  // back to the plain meshes if anything in the look module is unavailable.
-  try {
-    enhanceRider(riderClone, { variant: variant || currentRider });
-  } catch (err) {
-    riderClone.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-    });
-  }
+  // Look upgrade (old riders) or plain authored materials (new models).
+  enhanceRiderClone(riderClone, tpl, variant || currentRider, { pedestrian: false });
   rHolder.add(riderClone);
   const mixer = new THREE.AnimationMixer(riderClone);
   const actions = {};
@@ -1216,25 +1278,79 @@ function makeGlbRig(type) {
            deck, board, rider, riderClone, cranks, mixer, actions, currentAnim: null, glb: true };
 }
 
-// Load the Blender player + vehicles in parallel; any single failure keeps
-// that asset's procedural fallback (whole rig for a vehicle, no rider for the
-// player). Never throws, never breaks boot.
+// Required animation-node names for a new player vehicle GLB. Missing nodes
+// do not stop the swap (the model still rides), but wheels/cranks then stay
+// fixed, so the status report records a warning for the model team.
+function warnVehicleNodes(id, scene, type) {
+  const cat = rigCat(type);
+  const need = cat === 'bike' ? ['wheel_F', 'wheel_R', 'crank_L', 'crank_R']
+    : ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'];
+  const names = new Set();
+  scene.traverse(o => { if (o.name) names.add(o.name); });
+  const missing = need.filter(n => !names.has(n));
+  if (missing.length) modelPack.warn(id, 'missing nodes: ' + missing.join(', '));
+}
+
+// New model first (models/<id>/<id>.glb), then the old asset. A missing new
+// model is cached as absent by the pack, so the old path costs no retries.
+async function loadRiderTemplate(key, loader) {
+  const id = MODEL_IDS.riders[key];
+  const fresh = id ? await modelPack.load(id) : null;
+  if (fresh) {
+    modelSources['rider.' + key] = 'new:' + id;
+    if (!Array.isArray(fresh.animations) || !fresh.animations.length) {
+      modelPack.warn(id, 'no animation clips; rider stays in its rest pose');
+    }
+    return fresh;
+  }
+  try {
+    const gltf = await loader.loadAsync(RIDER_VARIANTS[key].file);
+    modelSources['rider.' + key] = 'old';
+    return gltf;
+  } catch (err) {
+    modelSources['rider.' + key] = 'missing';
+    return null;
+  }
+}
+
+async function loadPlayerVehicleTemplate(type, loader) {
+  const id = MODEL_IDS.playerVehicles[type];
+  const fresh = id ? await modelPack.load(id) : null;
+  if (fresh && fresh.scene) {
+    modelSources['playerVehicle.' + type] = 'new:' + id;
+    warnVehicleNodes(id, fresh.scene, type);
+    return fresh.scene;
+  }
+  try {
+    const gltf = await loader.loadAsync(PLAYER_VEH_FILES[type]);
+    modelSources['playerVehicle.' + type] = 'old';
+    return gltf.scene;
+  } catch (err) {
+    modelSources['playerVehicle.' + type] = 'missing';
+    return null;
+  }
+}
+
+// Load the player + vehicles in parallel; any single failure keeps that
+// asset's old fallback (whole rig for a vehicle, no rider for the player).
+// Never throws, never breaks boot.
 async function initPlayerVehicles() {
   try {
     const loader = new GLTFLoader();
     const jobs = [];
     for (const key of Object.keys(RIDER_VARIANTS)) {
       // Per-asset catch: one failed variant keeps the current rider for it.
-      jobs.push(loader.loadAsync(RIDER_VARIANTS[key].file)
+      jobs.push(loadRiderTemplate(key, loader)
         .then(gltf => {
+          if (!gltf) return;
           riderTemplates[key] = gltf;
           if (key === 'A') playerTemplate = gltf;
           pedTemplates[key] = gltf; // every rider variant can walk the town
-        }).catch(() => {}));
+        }));
     }
     for (const type of Object.keys(PLAYER_VEH_FILES)) {
-      jobs.push(loader.loadAsync(PLAYER_VEH_FILES[type])
-        .then(gltf => { vehicleTemplates[type] = gltf.scene; }).catch(() => {}));
+      jobs.push(loadPlayerVehicleTemplate(type, loader)
+        .then(scene => { if (scene) vehicleTemplates[type] = scene; }));
     }
     await Promise.all(jobs);
     // Persisted variant failed to load: fall back in memory only (a transient
@@ -1907,18 +2023,59 @@ function fitCar(holder, targetLen) {
   holder.position.set(-mid.x, -fitted.min.y, -mid.z);
 }
 
+// Tint a car copy by its recorded body colour. Old Kenney GLBs have one
+// colormap material, so the whole mesh tints. New models have separate
+// materials: only body/paint materials tint, so glass, tyres, racks and props
+// keep their authored look. Shared non-body materials are left untouched.
+function tintCarCopy(copy, rgb, newModel) {
+  copy.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = true;
+    const src = Array.isArray(o.material) ? o.material : [o.material];
+    const mats = src.map(m => {
+      if (!m) return m;
+      if (newModel && !/(^|_)(body|paint)(_|$)/i.test(m.name || '')) return m;
+      const c = m.clone();
+      if (c.color) c.color.setRGB(rgb[0], rgb[1], rgb[2]);
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? mats : mats[0];
+  });
+}
+
+// New model first (sedan / pickup / suv from models/), then the old Kenney GLB.
+// New models use the shared convention (front -Z); the old Kenney cars face +Z,
+// so the new scene is rotated 180 deg before fitCar and every placement reuses
+// the same heading math. New pickup replaces the old truck template, and the
+// old luxury template uses the new SUV.
+async function loadCarTemplate(name, loader) {
+  const id = MODEL_IDS.parkedCars[name];
+  const fresh = id ? await modelPack.load(id) : null;
+  if (fresh && fresh.scene) {
+    const holder = new THREE.Group();
+    holder.userData.rswNewModel = true;
+    const inner = fresh.scene.clone(true);
+    inner.rotation.y = Math.PI;
+    holder.add(inner);
+    fitCar(holder, CAR_LEN[name]);
+    carTemplates.set(name, holder);
+    modelSources['car.' + name] = 'new:' + id;
+    return;
+  }
+  try {
+    const gltf = await loader.loadAsync('assets/imported/' + CAR_FILES[name]);
+    const holder = new THREE.Group();
+    holder.add(gltf.scene);
+    fitCar(holder, CAR_LEN[name]);
+    carTemplates.set(name, holder);
+    modelSources['car.' + name] = 'old';
+  } catch (err) { modelSources['car.' + name] = 'missing'; }
+}
+
 function loadCars() {
   const loader = new GLTFLoader();
-  const jobs = Object.keys(CAR_FILES).map(name => new Promise(resolve => {
-    loader.load('assets/imported/' + CAR_FILES[name], gltf => {
-      const holder = new THREE.Group();
-      holder.add(gltf.scene);
-      fitCar(holder, CAR_LEN[name]);
-      carTemplates.set(name, holder);
-      resolve();
-    }, undefined, () => resolve());
-  }));
-  return Promise.all(jobs);
+  return Promise.all(Object.keys(CAR_FILES).map(name => loadCarTemplate(name, loader)));
 }
 
 // Clone a template, tint its body by the recorded colour and park it on a stall pad.
@@ -1929,18 +2086,7 @@ function placeCars() {
     const template = carTemplates.get(car.model) || carTemplates.get('sedan');
     if (!template) continue;
     const copy = template.clone(true);
-    copy.traverse(o => {
-      if (!o.isMesh) return;
-      o.castShadow = false;
-      o.receiveShadow = true;
-      const src = Array.isArray(o.material) ? o.material : [o.material];
-      const mats = src.map(m => {
-        const c = m.clone();
-        if (c.color) c.color.setRGB(car.rgb[0], car.rgb[1], car.rgb[2]);
-        return c;
-      });
-      o.material = Array.isArray(o.material) ? mats : mats[0];
-    });
+    tintCarCopy(copy, car.rgb, !!template.userData.rswNewModel);
     copy.position.set(car.x, groundHeight(car.x, car.y) + 0.012, -car.y);
     copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
     group.add(copy);
@@ -2074,18 +2220,7 @@ function initTraffic() {
     if (!tpl) continue;
     const obj = tpl.clone(true);
     const rgb = TRAFFIC_COLORS[i % TRAFFIC_COLORS.length];
-    obj.traverse(o => {
-      if (!o.isMesh) return;
-      o.castShadow = false;
-      o.receiveShadow = true;
-      const src = Array.isArray(o.material) ? o.material : [o.material];
-      const mats = src.map(m => {
-        const c = m.clone();
-        if (c.color) c.color.setRGB(rgb[0], rgb[1], rgb[2]);
-        return c;
-      });
-      o.material = Array.isArray(o.material) ? mats : mats[0];
-    });
+    tintCarCopy(obj, rgb, !!tpl.userData.rswNewModel);
     trafficGroup.add(obj);
     const car = { obj, edge: 0, dir: 1, s: 0, x: 0, y: 0, dx: 0, dy: 0, yaw: 0,
                   speed: 0, cruise: 7 + Math.random() * 5, farT: 0,
@@ -2400,7 +2535,7 @@ function initPedestrians() {
     const walkClip = (tpl.animations || []).find(c => c.name === 'Walk');
     if (!walkClip) continue;
     const clone = cloneSkinnedScene(tpl.scene);
-    try { enhanceRider(clone, { variant: kind, pedestrian: true }); } catch (err) { /* plain walker */ }
+    enhanceRiderClone(clone, tpl, kind, { pedestrian: true });
     // Walkers stay shadow-cheap: the soft contact shadow grounds them instead.
     clone.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
     const holder = new THREE.Group();
@@ -2822,6 +2957,13 @@ function loadBlenderMap() {
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
+    // Building swap pass: cut or hide old building geometry before the
+    // instancing pass so removed pieces are not re-instanced.
+    try {
+      window.__rsw.buildingRemoval = buildingOverrides.applyToMap(map);
+    } catch (err) {
+      modelPack.warn('building-overrides', 'map removal: ' + String((err && err.message) || err));
+    }
     // Runtime instancing pass over the shared-geometry GLB placements
     // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
     // per-cell instanced meshes), ?inst=<metres> (uniform cells),
@@ -3865,8 +4007,8 @@ function buildWorld(data, rects) {
   // Buildings arrive with their OSM levels, kind and name; an older export carried bare
   // footprints, so both shapes are accepted.
   const buildings = data.buildings.map(rec => (Array.isArray(rec)
-    ? { pts: rec, levels: 0, kind: 'yes', name: '' }
-    : { pts: rec.pts, levels: rec.levels || 0, kind: rec.kind || 'yes', name: rec.name || '' }));
+    ? { id: '', pts: rec, levels: 0, kind: 'yes', name: '' }
+    : { id: rec.id || '', pts: rec.pts, levels: rec.levels || 0, kind: rec.kind || 'yes', name: rec.name || '' }));
 
   const grass = grassTexture();
   grass.repeat.set(w / 9, d / 9);
@@ -4046,6 +4188,8 @@ function buildWorld(data, rects) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
+    // A loaded building model replaces this old procedural building.
+    if (buildingOverrides.blocksRecord(rec.id, mx, my)) continue;
     let cls = kindClass(rec.kind, rec.name);
     // OSM types only 87 of these 1,518 buildings (the rest are "yes"), so where the tag is
     // silent the footprint and the frontage decide: sheds are small, the wide-road frontage
@@ -5171,6 +5315,7 @@ function rebuildBaseColliders() {
     if (pruned) saveGateState();
   }
   window.__rsw.baseColliders = baseTailPolys.length;
+  if (base && typeof base.refreshModels === 'function') base.refreshModels();
   rebuildGateVisuals();
 }
 // Phase D (§5): the module's gate posts are static; the shell draws the
@@ -5186,6 +5331,11 @@ gateLeafGroup.name = 'base-gate-open-leaves';
 scene.add(gateLeafGroup);
 const gatePanelMat = new THREE.MeshLambertMaterial({ color: 0xc65a28, emissive: 0x2a0f02 });
 const gateLeafMat = new THREE.MeshLambertMaterial({ color: 0x8a5a33 });
+// Shared new-model template for a base piece, or null for the old builder.
+function basePieceTemplate(type) {
+  const id = MODEL_IDS.base[type];
+  return id ? modelPack.peek(id) : null;
+}
 function clearGateGroup(g) {
   while (g.children.length) {
     const mesh = g.children[0];
@@ -5218,6 +5368,13 @@ function rebuildGateVisuals() {
       leaf.rotation.y = (acrossY ? -Math.PI / 2 : 0) - Math.PI * 0.42;
       leaf.receiveShadow = true;
       gateLeafGroup.add(leaf);
+    } else if (basePieceTemplate('gate')) {
+      // The new base-gate GLB is the closed gate. Keep the closed-panel count
+      // contract without drawing the old flat panel over the model.
+      const marker = new THREE.Object3D();
+      marker.name = 'base-gate-closed-new-model';
+      marker.visible = false;
+      gateVisualGroup.add(marker);
     } else {
       const geo = new THREE.BoxGeometry(Math.max(0.1, fp.w - 0.1), 1.05, Math.max(0.05, fp.d * 0.9));
       const mesh = new THREE.Mesh(geo, gatePanelMat);
@@ -5882,11 +6039,22 @@ function initBase() {
     .then(d => { if (d && Array.isArray(d.sites)) baseSitesList = d.sites; })
     .catch(() => { /* site line falls back to base.getSite() */ });
   window.__rsw.inventory = inventory;
+  for (const [slot, id] of Object.entries(MODEL_IDS.base)) {
+    modelSources['base.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
+  }
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
     storage: localStorage,
     getPlayerPos: () => ({ x: player.x, y: player.y }),
+    // New base-piece GLB when present. An open gate keeps the old posts + leaf
+    // so the opening stays real; a closed gate uses the new closed-gate model.
+    pieceModel: (type, piece) => {
+      const tpl = basePieceTemplate(type);
+      if (!tpl) return null;
+      if (type === 'gate' && isGateOpen(piece)) return null;
+      return tpl;
+    },
   });
   base.onMessage(m => {
     if (m.reason === 'storage') baseStorageFailures++;
@@ -7601,6 +7769,22 @@ function createSwarm() {
   let active = false, spawnT = 0, useWas = false;
 
   function makeHollow() {
+    // New Hollow model (models/hollow-swarm/hollow-swarm.glb): static mesh
+    // facing -Z, wrapped so it faces the same way as the old box Hollow.
+    const hollowTpl = modelPack.peek(MODEL_IDS.hollow);
+    if (hollowTpl) {
+      const g = new THREE.Group();
+      const holder = new THREE.Group();
+      holder.rotation.y = Math.PI;
+      const clone = hollowTpl.clone(true);
+      clone.traverse(o => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      holder.add(clone);
+      g.add(holder);
+      g.userData.rswSharedModel = true;
+      return g;
+    }
     const g = new THREE.Group();
     const part = (w, h, d, mat, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -7618,6 +7802,9 @@ function createSwarm() {
     return g;
   }
   function disposeGroup(g) {
+    // A new-model Hollow is a clone sharing the template geometry: removing
+    // it is enough, disposing would break the next spawn.
+    if (g && g.userData && g.userData.rswSharedModel) return;
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   }
   function clear() {
@@ -7730,7 +7917,13 @@ const SURVIVAL_STEPS = [
 // west town limit, the loot nodes on the ride in, the HUD and the day light.
 function initSurvival() {
   const hud = createSurvivalHud();
-  const entrance = createEntrance({ scene, groundHeight });
+  const entranceModels = {};
+  for (const [slot, id] of Object.entries(MODEL_IDS.entrance)) {
+    const tpl = modelPack.peek(id);
+    modelSources['entrance.' + slot] = tpl ? 'new:' + id : 'old';
+    if (tpl) entranceModels[id] = tpl;
+  }
+  const entrance = createEntrance({ scene, groundHeight, models: entranceModels });
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
   const nodes = planRouteNodes({
     buildings: town.buildings,
@@ -7739,8 +7932,15 @@ function initSurvival() {
     max: 10,
     spacing: 55,
   });
+  const lootModels = {};
+  for (const [kind, id] of Object.entries(MODEL_IDS.loot)) {
+    const tpl = modelPack.peek(id);
+    modelSources['loot.' + kind] = tpl ? 'new:' + id : 'old';
+    if (tpl) lootModels[kind] = tpl;
+  }
   const loot = createScavenge({
     scene, groundHeight, nodes,
+    models: lootModels,
     onPrompt: text => hud.prompt(text ? 'E / USE · ' + text : null),
   });
   loot.group.visible = false;
@@ -7765,6 +7965,7 @@ function initSurvival() {
       syncVehButtons();
     },
   });
+  modelSources['hollow'] = modelPack.peek(MODEL_IDS.hollow) ? 'new:' + MODEL_IDS.hollow : 'old';
   const swarm = createSwarm();
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
     lastObjective: -1, cycle: 0, banked: 0, swarm };
@@ -7841,7 +8042,8 @@ fetch('town.json')
   // anchor from the merged footprint set (see buildWorld); null = OSM only.
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
-    new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })])]))
+    new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
+    itemModelsReady, buildingOverridesReady]))
   .then(([data, rectsData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     const preTown = new Set(scene.children);
@@ -7858,6 +8060,15 @@ fetch('town.json')
     initBase();
     window.__rsw.townMeshes = townMeshes;
     if (rects) mergeBlenderCollision(rects);
+    // Building overrides: drop in loaded models after town capture (so the
+    // group is not hidden with townMeshes) and add colliders only where the
+    // old building left none. Old collisions are kept.
+    try {
+      buildingOverrides.placeModels();
+      window.__rsw.buildingColliders = buildingOverrides.applyColliders(town);
+    } catch (err) {
+      modelPack.warn('building-overrides', 'placement: ' + String((err && err.message) || err));
+    }
     // Street dressing is added after the town-mesh capture and after the
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.

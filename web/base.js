@@ -273,6 +273,15 @@ export function createBaseSystem(opts) {
   ghostMesh.visible = false;
   group.add(ghostMesh);
 
+  // Optional new-model source: pieceModel(type, piece) returns an Object3D
+  // template (e.g. a GLB scene) or null to use the old box/cylinder builder.
+  // New models live in their own group so the old merged meshes and the draw
+  // call count stay exactly as before when no new model is supplied.
+  const pieceModel = typeof opts.pieceModel === 'function' ? opts.pieceModel : null;
+  const modelGroup = new THREE.Group();
+  modelGroup.name = 'base-model-pieces';
+  group.add(modelGroup);
+
   // ---- geometry -----------------------------------------------------------
   function partGeometry(part) {
     let g;
@@ -302,6 +311,8 @@ export function createBaseSystem(opts) {
     }
     mergedMeshes.clear();
     mergedRubbleMeshes.clear();
+    // Model clones share their template geometry: removing them is enough.
+    for (const node of [...modelGroup.children]) modelGroup.remove(node);
     const byMat = new Map();
     const rubbleByMat = new Map();
     for (const piece of pieces) {
@@ -310,10 +321,25 @@ export function createBaseSystem(opts) {
       if (!rec || !builder) continue;
       const centre = cellCentre(piece.cell);
       const gz = safeGround(centre.x, centre.y);
+      const isRubble = Number.isFinite(piece.hp) && piece.hp <= 0;
+      // New model for an intact piece; destroyed pieces keep the rubble pile.
+      let custom = null;
+      if (!isRubble && pieceModel) {
+        try {
+          custom = pieceModel(piece.type, { type: piece.type, cell: [...piece.cell], rot: piece.rot ? 1 : 0, hp: piece.hp });
+        } catch (e) { custom = null; }
+      }
+      if (custom && typeof custom.clone === 'function') {
+        const inst = custom.clone(true);
+        inst.position.set(centre.x, Number.isFinite(gz) ? gz : 0, -centre.y);
+        inst.rotation.y = piece.rot ? Math.PI / 2 : 0;
+        inst.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        modelGroup.add(inst);
+        continue;
+      }
       const baseUp = Number.isFinite(gz) ? gz - 0.03 : 0;
       const rotM = new THREE.Matrix4().makeRotationY(piece.rot ? Math.PI / 2 : 0);
       const transM = new THREE.Matrix4().makeTranslation(centre.x, baseUp, -centre.y);
-      const isRubble = Number.isFinite(piece.hp) && piece.hp <= 0;
       const target = isRubble ? rubbleByMat : byMat;
       for (const part of builder()) {
         const g = partGeometry(part);
@@ -716,11 +742,16 @@ export function createBaseSystem(opts) {
     rotateSelected, rotateAt,
     // persistence
     serialize, load, save, reset,
-    // rendering accounting: tracked merged-mesh count (ghost excluded).
-    // Intact pieces cost <=5 and rubble adds <=5 (E3c-1), so the cap is <=10.
-    // This is NOT renderer.info.render.calls (that includes every scene object).
-    getDrawCalls: () => mergedMeshes.size + mergedRubbleMeshes.size,
-    getMeshCount: () => mergedMeshes.size + mergedRubbleMeshes.size,
+    // rendering accounting: tracked mesh-group count (ghost excluded).
+    // Old intact pieces cost <=5 and rubble adds <=5 (E3c-1), so the cap is
+    // <=10. Each new-model piece is one cloned group. This is NOT
+    // renderer.info.render.calls (that includes every scene object).
+    getDrawCalls: () => mergedMeshes.size + mergedRubbleMeshes.size + modelGroup.children.length,
+    getMeshCount: () => mergedMeshes.size + mergedRubbleMeshes.size + modelGroup.children.length,
+    // Re-clone new-model pieces after an external state change (the game uses
+    // this when a gate opens/closes so the closed model is not left across an
+    // open gateway). Old builders rebuild exactly as before.
+    refreshModels: () => rebuildMeshes(),
     onMessage(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

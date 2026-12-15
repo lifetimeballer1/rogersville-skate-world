@@ -75,6 +75,11 @@ jobs:
           mkdir -p _site/assets/player/vehicles
           cp assets/player/*.glb _site/assets/player/
           cp assets/player/vehicles/*.glb _site/assets/player/vehicles/
+          # New models from models/<id>/<id>.glb: copy the folders and rebuild
+          # the manifest from what is actually in the repo at deploy time.
+          mkdir -p _site/models
+          cp -r models/. _site/models/
+          python scripts/update_models_manifest.py _site/models
       # Pages can only be switched on by a repository admin, so fail nothing here:
       # report what is missing and let the run go green.
       - name: Check that GitHub Pages deploys from Actions

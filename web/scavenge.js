@@ -237,6 +237,12 @@ export function createScavenge(options = {}) {
   const byKind = new Map();
   for (const kind of LOOT_KINDS) byKind.set(kind, []);
   for (const n of list) byKind.get(n.kind).push(n);
+  // Optional new-model templates (options.models[kind] = Object3D scene from
+  // models/<id>/<id>.glb). A kind with a model draws clones at the node spots;
+  // the other kinds keep the old InstancedMesh boxes/cylinders.
+  const modelTemplates = options.models || {};
+  const modelNodes = new Map();
+  const emptyModelMat = new THREE.MeshLambertMaterial({ color: 0x3b3d3c });
 
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -249,6 +255,28 @@ export function createScavenge(options = {}) {
   for (const kind of LOOT_KINDS) {
     const bucket = byKind.get(kind);
     if (!bucket.length) continue;
+    const tpl = modelTemplates[kind];
+    if (tpl && typeof tpl.clone === 'function') {
+      for (const n of bucket) {
+        const clone = tpl.clone(true);
+        const z = groundZ(n.x, n.y);
+        clone.position.set(n.x, z + 0.02, -n.y);
+        clone.rotation.y = (n.index * 1.7) % (Math.PI * 2);
+        clone.name = 'scavenge-model-' + kind + '-' + n.index;
+        const meshesIn = [], matsIn = [];
+        clone.traverse(o => {
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          meshesIn.push(o);
+          matsIn.push(o.material);
+        });
+        n._model = { meshes: meshesIn, mats: matsIn };
+        modelNodes.set(n, n._model);
+        group.add(clone);
+      }
+      continue;
+    }
     const [w, h, d] = KIND_SIZE[kind];
     const geo = kind === 'fuelcan'
       ? new THREE.CylinderGeometry(w / 2, w / 2, h, 8)
@@ -307,6 +335,15 @@ export function createScavenge(options = {}) {
   }
 
   function repaint(node) {
+    // New-model clone: an emptied node swaps to a flat dark material; the
+    // original authored materials are kept per mesh and restored on reset.
+    const model = node && modelNodes.get(node);
+    if (model) {
+      model.meshes.forEach((mesh, i) => {
+        mesh.material = node.empty ? emptyModelMat : model.mats[i];
+      });
+      return;
+    }
     for (const entry of meshes) {
       const i = entry.bucket.indexOf(node);
       if (i < 0) continue;
@@ -428,6 +465,7 @@ export function createScavenge(options = {}) {
       emitPrompt();
     },
     get drawCalls() {
+      if (modelNodes.size) return meshes.length + modelNodes.size + 1;
       return Math.min(MAX_CALLS, meshes.length + 1);
     },
   };

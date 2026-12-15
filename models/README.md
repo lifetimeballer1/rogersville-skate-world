@@ -1,0 +1,251 @@
+# New 3D models
+
+Drop each finished model into its own folder:
+
+```
+models/<id>/<id>.glb
+```
+
+`<id>` is the model id from `concept_art/models.json` (for example
+`models/rider-a-slate/rider-a-slate.glb`). Use the same name for the folder and
+the `.glb` file. No game code edit is needed for a model that already has a
+slot below.
+
+After adding a model locally, refresh the list the game reads:
+
+```
+python3 scripts/update_models_manifest.py
+```
+
+The GitHub Pages workflow also runs that command on `_site/models` on every
+deploy, so a pushed folder is picked up even if `models/manifest.json` was not
+updated by hand.
+
+## How the swap works
+
+- At boot the game reads `models/manifest.json`. It loads a new `.glb` only when
+  its id is listed. If the manifest is missing, it tries the known URLs directly.
+- If the new model is absent, unlisted, or fails to load, the game keeps the old
+  asset. One bad file never stops boot.
+- `window.__rsw.modelSources` shows which asset each slot uses
+  (`new:<id>`, `old`, or `missing`).
+- `window.__rsw.modelPack.report()` lists loaded, absent and failed models plus
+  warnings (for example, a new rider with no animation clips).
+- Parked and traffic cars reuse the `sedan`, `pickup` and `suv` models. The old
+  `truck` slot uses `pickup`; the old `luxury` slot uses `suv`.
+
+## Common geometry contract
+
+- **Units:** metres, true real-world size. Do not rely on the loader to rescale.
+- **Up:** glTF +Y. In Blender this is +Z up.
+- **Front:** glTF -Z. In Blender model the front toward +Y, then export with the
+  normal glTF +Y-up conversion.
+- **Origin:** ground centre. Feet, tyre bottoms or the base of the prop sit at
+  Y = 0; X/Z is centred on the footprint.
+- **Format:** plain `.glb`, textures embedded. Do not use Draco or
+  `EXT_meshopt_compression`.
+- **Scale/rotation:** apply scale and rotation to the meshes/nodes before
+  export; leave the scene root at scale 1, rotation 0.
+
+## Characters
+
+| Game slot | Folder / file id | Size | Notes |
+|---|---|---|---|
+| Rider A — Slate | `rider-a-slate` | ~1.75 m tall | Player + pedestrian |
+| Rider B — Flannel | `rider-b-flannel` | ~1.80 m tall | Player + pedestrian |
+| Rider C — Hoodie | `rider-c-hoodie` | ~1.72 m tall | Player + pedestrian |
+| Rider D — Workwear | `rider-d-workwear` | ~1.78 m tall | Player + pedestrian |
+| Rider E — Summer | `rider-e-summer` | ~1.70 m tall | Player + pedestrian |
+| Hollow | `hollow-swarm` | ~1.95 m tall | Night swarm enemy; static mesh is fine |
+
+Riders must be skinned and must carry these animation clips, with the same
+names and timing as the old rider GLBs:
+
+`Bail`, `BikePedal`, `CarDrive`, `EmoteWave`, `Idle`, `IdleLook`, `Point`,
+`SkateGlide`, `SkateOllie`, `SkatePush`, `Victory`, `Walk`.
+
+A new rider is still used when clips are missing, but it holds its rest pose
+and the status report adds a warning. New riders keep their own materials; the
+old face/cloth add-ons in `web/player_look.js` are not applied to them.
+
+## Vehicles
+
+| Game type | Folder / file id | Size (metres) |
+|---|---|---|
+| `skate` | `skateboard` | 0.88 × 0.26 |
+| `longboard` | `longboard` | 1.00 × 0.27 |
+| `bike` | `bicycle` | 1.72 × 0.70 |
+| `ebike` | `ebike` | 1.72 × 0.70 |
+| `atv` | `atv` | 2.10 × 1.15 |
+| `car` | `sedan` | 4.90 × 1.85 × 1.44 |
+| `police` | `police-cruiser` | 4.90 × 1.85 |
+| `taxi` | `taxi` | 4.90 × 1.85 |
+| `pickup` | `pickup` | 5.90 × 2.02 × 1.90 |
+| `farm` | `farm-pickup` | 5.90 × 2.02 |
+| `suv` | `suv` | 5.20 × 2.05 |
+| `trail` | `trail-suv` | 5.20 × 2.05 |
+
+Player vehicles must use the same node names as the old ones so wheels, steering
+and cranks animate. Nodes need their origin at the hub / bottom bracket; keep
+the vehicle root at the origin:
+
+- Cars, SUV, ATV: `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`.
+- Bicycle, e-bike: `wheel_F`, `wheel_R`, `crank_L`, `crank_R`.
+- Skateboards: `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`.
+
+Missing nodes do not block the swap, but those parts stay fixed and
+`modelPack.report()` adds a warning. A glass material must have `glass` in its
+name (the game makes it see-through for the seated rider). A car tail lamp
+material must have `taillight` in its name (the game lights it while braking).
+
+Parked and traffic cars use `sedan`, `pickup` and `suv`; they are fitted to the
+road-car lengths automatically. Their body materials should have `body` or
+`paint` in the name because only those materials get the parked car's colour.
+Other materials (glass, tyres, racks, cargo) keep their authored look.
+
+## Items
+
+All item models are static meshes, origin at ground centre, front -Z. Width runs
+along X and depth along Z.
+
+| Slot | Folder / file id | Base size |
+|---|---|---|
+| Loot crate | `loot-crate` | 0.78 × 0.56 × 0.62 m |
+| Loot fridge | `loot-fridge` | 0.72 × 1.52 × 0.66 m |
+| Loot toolbox | `loot-toolbox` | 0.56 × 0.30 × 0.34 m |
+| Loot duffel | `loot-duffel` | 0.72 × 0.36 × 0.36 m |
+| Loot fuel can | `loot-fuelcan` | 0.28 m across × 0.56 m tall |
+| Campfire | `base-campfire` | 1 × 1 m footprint, 0.5 m high |
+| Bedroll | `base-bedroll` | 2 × 1 m footprint, 0.25 m high |
+| Stash | `base-stash` | 1 × 1 m footprint, 0.8 m high |
+| Fence | `base-fence` | 2 × 0.3 m footprint, 1.1 m high |
+| Gate (closed) | `base-gate` | 2 × 0.3 m footprint, 1.2 m high |
+| Workbench | `base-workbench` | 2 × 1 m footprint, 0.95 m high |
+| Water collector | `base-water-collector` | 1 × 1 m footprint, 1.1 m high |
+| Garden plot | `base-garden-plot` | 2 × 2 m footprint, 0.35 m high |
+| Town sign | `prop-town-sign` | ~4.7 m wide, ~2.7 m tall |
+| Quarantine barricade | `prop-quarantine-barricade` | ~5–6 m wide, ~1.2 m high |
+| Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
+| Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
+
+Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
+uses that footprint, not the mesh. A new gate model is shown closed. When the
+gate is opened, the game hides the new gate model for that piece and draws the
+old posts and open leaf, so the opening stays real.
+
+The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
+`item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
+them only as HUD counts, so there is no world mesh to swap yet. A model dropped
+into those folders is listed in the manifest but not drawn.
+
+## Buildings
+
+The 23 building models with concept art in `concept_art/buildings/` have
+placements in `data/game/building_overrides.json`. Drop a model in its folder:
+
+```
+models/<id>/<id>.glb
+```
+
+Then run `python3 scripts/update_models_manifest.py`. The game loads the new
+model and replaces one old building at a time. A missing, unlisted or broken
+file leaves the old building in place, so the town always loads.
+
+How the swap works (`web/building_overrides.js`):
+
+- The old building is skipped in the procedural town fallback and removed from
+  the merged `assets/imported/rogersville_blender.glb` map: building-layer
+  triangles inside the placement's `clear` box are cut, and shared-geometry
+  instances (for example archetype houses and steeples) are hidden. Roads,
+  terrain, water and vegetation are never cut.
+- Old building collision is kept, so the player still walks around the same
+  footprint. A collider from `footprint` is added only when `collide` is true
+  and no old collider already covers the spot (pier and pavilion have
+  `collide: false`).
+- The new model is cloned at `anchor` and `yaw`, at the ground height for that
+  spot. Scale and rotation from the model file are kept as authored.
+- `window.__rsw.buildingOverrides.report()` shows active slots, model sizes,
+  warnings, removed triangles and hidden meshes. `window.__rsw.buildingRemoval`
+  has the merged-map result; `window.__rsw.buildingColliders` lists added
+  colliders; `window.__rsw.modelSources['building.<id>']` is `new:<id>` or
+  `old`.
+
+### Placement fields (`data/game/building_overrides.json`)
+
+- `anchor`: `[x, y]` in the `town.json` scene frame (metres; x east, y north).
+- `yaw`: degrees around the up axis. `0` faces map north (`+y`); `90` faces
+  map west (`-x`). This matches Three `rotation.y = yaw`.
+- `footprint`: `[width, depth]` in metres, along the model's local X and Z.
+  Also used for the optional collider and for size warnings.
+- `clear`: `[width, depth]` of the old-building box removed from the merged map.
+  `[0, 0]` removes nothing. `pad` adds metres on every side (default 0 for no
+  clear box, otherwise set in the file).
+- `old`: old `town.json` building id to skip in the procedural fallback
+  (`null` when there is no old record).
+- `collide`: `true` adds a footprint collider only if no old collider is in the
+  clear box; `false` never adds one.
+- `yOffset`: optional lift above the anchor ground height (default `0`).
+
+To tune a placement, edit `anchor`, `yaw`, `footprint`, `clear` or `pad` in
+that file. Increase `clear` or `pad` if old pieces remain; decrease it if
+neighbouring geometry is cut.
+
+### Building model contract
+
+- **Name:** folder `models/<id>/`, file `<id>.glb`, root node `<id>`, where
+  `<id>` is the exact id in the table below.
+- **Units and size:** metres, real-world scale. Width runs along local X and
+  depth along local Z. Stay within the table footprint (about ±10%) and height.
+  Do not rely on the loader to rescale.
+- **Origin:** base centre. X/Z are centred on the footprint and the ground
+  contact is at Y = 0. Do not put the origin at the ground corner or at the
+  building mid-height.
+- **Up:** glTF +Y. In Blender this is +Z up.
+- **Facing:** glTF front is -Z. In Blender model the front toward +Y, then
+  export with the normal glTF +Y-up conversion. The front faces the street for
+  each placement in the file.
+- **Format:** plain `.glb`, textures embedded. Do not use Draco or
+  `EXT_meshopt_compression`. Apply scale and rotation to nodes; leave the root
+  at scale 1, rotation 0.
+- **Content:** one building per model. Do not include terrain, roads, trees,
+  neighbouring buildings, or a large ground pad outside the footprint. Roofs,
+  signs, towers and canopies must stay inside the footprint; collision comes
+  from the old building or the `footprint` field, not from the mesh.
+
+### The 23 building slots
+
+| Model id | Building | Footprint W x D (m) | Height (m) | Anchor `(x, y)`, yaw |
+|---|---|---|---|---|
+| `apartment-block` | Small-town apartments | 18 x 12 | 7.5 | (3823.3, -3034.1), 358.8 deg |
+| `char-and-grill` | Char & Grill | 13 x 9 | 5.0, pylon sign to 8.0 | (2254.3, -2592.9), 267.6 deg |
+| `commercial-storefront` | Commercial storefront | 16 x 12 | 5.5 | (2484.6, -2522.8), 75.9 deg |
+| `country-church` | Country church | 15 x 22 | nave 6.0, steeple 12.0 | (2503.6, -2430.6), 88.4 deg |
+| `cypress-savings-bank` | Cypress Savings Bank | 24 x 14 | 6.5 | (2531.5, -2691.8), 108 deg |
+| `deli-mile` | Deli Mile | 7 x 9 | 5.0 | (2200.2, -2692.6), 87.8 deg |
+| `fire-station` | Fire station | 16 x 12 | 5.5, hose tower 9.0 | (2347.6, -2595), 33.9 deg |
+| `fishing-pier` | The Shallows fishing pier | 2.5 x 18 | 2.2 | (1622, -2374), 90 deg |
+| `garage-shed` | Garage / tool shed | 6 x 5 | 3.6 | (5424.9, 3316.7), 179.6 deg |
+| `high-school` | Lauderdale County High School | 126 x 52 | 9.5 | (2782.9, -2121.8), 197.3 deg |
+| `lakeside-cabin` | Lakeside cabin | 10 x 8 | 4.5 | (1521.1, -2376), 160.5 deg |
+| `metal-barn` | Metal barn | 18 x 12 | 4.5 eaves, 6.5 ridge | (2348.6, 4149.9), 268 deg |
+| `mobile-home` | Mobile home | 16 x 4 | 3.6 | (5434, 3200.2), 244.7 deg |
+| `orchard-coop-stand` | The Orchard farm co-op stand | 8 x 6 | 4.0 | (2200, 4050), 183.1 deg |
+| `park-pavilion` | Park pavilion | 8 x 5 | 4.0 | (2255.9, -2497.8), 325.4 deg |
+| `pinewood-outlet` | Pinewood Outlet | 28 x 20 | 6.5 | (2109.7, -2690.2), 179.2 deg |
+| `public-library` | Rogersville Public Library | 16 x 12 | 6.0 | (2528.1, -2612.1), 83.3 deg |
+| `ranch-house` | Ranch house | 15 x 11 | 4.5 | (2567.5, -2320.1), 0 deg |
+| `redrock-fuel` | Redrock Fuel | 24 x 16 | canopy 5.5, kiosk 3.5 | (2476.8, -2668.4), 258.4 deg |
+| `self-storage` | Cypress Mini Storage | 56 x 30 | 4.5 | (2245.2, -3044.8), 266.3 deg |
+| `shoals-tire-and-wheel` | Shoals Tire & Wheel | 15 x 11 | 5.5 | (2374.4, -2641.3), 252.6 deg |
+| `sombrero-express` | Sombrero Express | 11 x 9 | 5.0, tower sign to 8.0 | (2572.3, -2691.7), 158.8 deg |
+| `sunshine-car-wash` | Sunshine Car Wash | 16 x 9 | 5.0 | (2266.2, -2746.9), 270.7 deg |
+
+Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
+`sports-complex-fieldhouse`, `hometown-fuel`, `bluebird-fuel-and-mart`,
+`route-72-grill`, `hearthstone-pizza`, `casa-rosita`,
+`corner-pocket-billiards`, `shoals-family-dental`, `creekbank-winery`,
+`auto-parts-store`, `broken-span-bridge`, `north-gate-checkpoint`,
+`cemetery-gate`) stay reserved. A model for one of those needs a new placement
+row in `data/game/building_overrides.json` before it can swap.
+
+`raider-night` is also reserved (not used by the current game).
