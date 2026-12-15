@@ -1,5 +1,286 @@
 {
   "version": 1,
   "rule": "<id>/<id>.glb, canonical id from concept_art/models.json",
-  "models": []
+  "models": [
+    {
+      "id": "apartment-block",
+      "file": "apartment-block/apartment-block.glb",
+      "bytes": 449160
+    },
+    {
+      "id": "atv",
+      "file": "atv/atv.glb",
+      "bytes": 229028
+    },
+    {
+      "id": "base-bedroll",
+      "file": "base-bedroll/base-bedroll.glb",
+      "bytes": 135532
+    },
+    {
+      "id": "base-campfire",
+      "file": "base-campfire/base-campfire.glb",
+      "bytes": 210432
+    },
+    {
+      "id": "base-fence",
+      "file": "base-fence/base-fence.glb",
+      "bytes": 80400
+    },
+    {
+      "id": "base-garden-plot",
+      "file": "base-garden-plot/base-garden-plot.glb",
+      "bytes": 236596
+    },
+    {
+      "id": "base-gate",
+      "file": "base-gate/base-gate.glb",
+      "bytes": 146412
+    },
+    {
+      "id": "base-stash",
+      "file": "base-stash/base-stash.glb",
+      "bytes": 247884
+    },
+    {
+      "id": "base-water-collector",
+      "file": "base-water-collector/base-water-collector.glb",
+      "bytes": 75448
+    },
+    {
+      "id": "base-workbench",
+      "file": "base-workbench/base-workbench.glb",
+      "bytes": 194128
+    },
+    {
+      "id": "bicycle",
+      "file": "bicycle/bicycle.glb",
+      "bytes": 212108
+    },
+    {
+      "id": "char-and-grill",
+      "file": "char-and-grill/char-and-grill.glb",
+      "bytes": 370908
+    },
+    {
+      "id": "commercial-storefront",
+      "file": "commercial-storefront/commercial-storefront.glb",
+      "bytes": 356008
+    },
+    {
+      "id": "country-church",
+      "file": "country-church/country-church.glb",
+      "bytes": 472012
+    },
+    {
+      "id": "ebike",
+      "file": "ebike/ebike.glb",
+      "bytes": 258372
+    },
+    {
+      "id": "farm-pickup",
+      "file": "farm-pickup/farm-pickup.glb",
+      "bytes": 427048
+    },
+    {
+      "id": "fire-station",
+      "file": "fire-station/fire-station.glb",
+      "bytes": 378884
+    },
+    {
+      "id": "garage-shed",
+      "file": "garage-shed/garage-shed.glb",
+      "bytes": 254060
+    },
+    {
+      "id": "hollow-swarm",
+      "file": "hollow-swarm/hollow-swarm.glb",
+      "bytes": 363424
+    },
+    {
+      "id": "item-fuel",
+      "file": "item-fuel/item-fuel.glb",
+      "bytes": 67420
+    },
+    {
+      "id": "item-meds",
+      "file": "item-meds/item-meds.glb",
+      "bytes": 82824
+    },
+    {
+      "id": "item-scrap",
+      "file": "item-scrap/item-scrap.glb",
+      "bytes": 64568
+    },
+    {
+      "id": "item-water",
+      "file": "item-water/item-water.glb",
+      "bytes": 65532
+    },
+    {
+      "id": "item-wood",
+      "file": "item-wood/item-wood.glb",
+      "bytes": 85956
+    },
+    {
+      "id": "lakeside-cabin",
+      "file": "lakeside-cabin/lakeside-cabin.glb",
+      "bytes": 406044
+    },
+    {
+      "id": "longboard",
+      "file": "longboard/longboard.glb",
+      "bytes": 171608
+    },
+    {
+      "id": "loot-crate",
+      "file": "loot-crate/loot-crate.glb",
+      "bytes": 218120
+    },
+    {
+      "id": "loot-duffel",
+      "file": "loot-duffel/loot-duffel.glb",
+      "bytes": 132396
+    },
+    {
+      "id": "loot-fridge",
+      "file": "loot-fridge/loot-fridge.glb",
+      "bytes": 137252
+    },
+    {
+      "id": "loot-fuelcan",
+      "file": "loot-fuelcan/loot-fuelcan.glb",
+      "bytes": 98808
+    },
+    {
+      "id": "loot-toolbox",
+      "file": "loot-toolbox/loot-toolbox.glb",
+      "bytes": 82304
+    },
+    {
+      "id": "metal-barn",
+      "file": "metal-barn/metal-barn.glb",
+      "bytes": 337172
+    },
+    {
+      "id": "mobile-home",
+      "file": "mobile-home/mobile-home.glb",
+      "bytes": 186400
+    },
+    {
+      "id": "orchard-coop-stand",
+      "file": "orchard-coop-stand/orchard-coop-stand.glb",
+      "bytes": 402924
+    },
+    {
+      "id": "park-pavilion",
+      "file": "park-pavilion/park-pavilion.glb",
+      "bytes": 335680
+    },
+    {
+      "id": "pickup",
+      "file": "pickup/pickup.glb",
+      "bytes": 299196
+    },
+    {
+      "id": "pinewood-outlet",
+      "file": "pinewood-outlet/pinewood-outlet.glb",
+      "bytes": 434260
+    },
+    {
+      "id": "police-cruiser",
+      "file": "police-cruiser/police-cruiser.glb",
+      "bytes": 351760
+    },
+    {
+      "id": "public-library",
+      "file": "public-library/public-library.glb",
+      "bytes": 506580
+    },
+    {
+      "id": "raider-night",
+      "file": "raider-night/raider-night.glb",
+      "bytes": 320432
+    },
+    {
+      "id": "ranch-house",
+      "file": "ranch-house/ranch-house.glb",
+      "bytes": 328920
+    },
+    {
+      "id": "redrock-fuel",
+      "file": "redrock-fuel/redrock-fuel.glb",
+      "bytes": 461760
+    },
+    {
+      "id": "rider-a-slate",
+      "file": "rider-a-slate/rider-a-slate.glb",
+      "bytes": 341036
+    },
+    {
+      "id": "rider-b-flannel",
+      "file": "rider-b-flannel/rider-b-flannel.glb",
+      "bytes": 7392720
+    },
+    {
+      "id": "rider-c-hoodie",
+      "file": "rider-c-hoodie/rider-c-hoodie.glb",
+      "bytes": 231252
+    },
+    {
+      "id": "rider-d-workwear",
+      "file": "rider-d-workwear/rider-d-workwear.glb",
+      "bytes": 397652
+    },
+    {
+      "id": "rider-e-summer",
+      "file": "rider-e-summer/rider-e-summer.glb",
+      "bytes": 347028
+    },
+    {
+      "id": "sedan",
+      "file": "sedan/sedan.glb",
+      "bytes": 244208
+    },
+    {
+      "id": "self-storage",
+      "file": "self-storage/self-storage.glb",
+      "bytes": 609448
+    },
+    {
+      "id": "shoals-tire-and-wheel",
+      "file": "shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
+      "bytes": 328380
+    },
+    {
+      "id": "skateboard",
+      "file": "skateboard/skateboard.glb",
+      "bytes": 151836
+    },
+    {
+      "id": "sombrero-express",
+      "file": "sombrero-express/sombrero-express.glb",
+      "bytes": 258924
+    },
+    {
+      "id": "sunshine-car-wash",
+      "file": "sunshine-car-wash/sunshine-car-wash.glb",
+      "bytes": 456660
+    },
+    {
+      "id": "suv",
+      "file": "suv/suv.glb",
+      "bytes": 336020
+    },
+    {
+      "id": "taxi",
+      "file": "taxi/taxi.glb",
+      "bytes": 289388
+    },
+    {
+      "id": "trail-suv",
+      "file": "trail-suv/trail-suv.glb",
+      "bytes": 457684
+    }
+  ]
 }
