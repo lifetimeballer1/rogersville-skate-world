@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "rarityOrder": [
+    "common",
+    "uncommon",
+    "rare",
+    "legendary"
+  ],
+  "rarityLabels": {
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "legendary": "Legendary"
+  },
+  "odds": {
+    "container": {
+      "common": 0.68,
+      "uncommon": 0.24,
+      "rare": 0.07,
+      "legendary": 0.01
+    },
+    "house": {
+      "common": 0.52,
+      "uncommon": 0.34,
+      "rare": 0.11,
+      "legendary": 0.03
+    },
+    "store": {
+      "common": 0.48,
+      "uncommon": 0.33,
+      "rare": 0.15,
+      "legendary": 0.04
+    },
+    "shed": {
+      "common": 0.58,
+      "uncommon": 0.3,
+      "rare": 0.1,
+      "legendary": 0.02
+    },
+    "wreck": {
+      "common": 0.56,
+      "uncommon": 0.31,
+      "rare": 0.1,
+      "legendary": 0.03
+    }
+  },
+  "bundles": {
+    "common": [
+      {
+        "wood": 3
+      },
+      {
+        "metal": 3
+      },
+      {
+        "cloth": 2
+      },
+      {
+        "food": 1,
+        "water": 1
+      },
+      {
+        "junk": 2
+      }
+    ],
+    "uncommon": [
+      {
+        "wood": 5,
+        "cloth": 1
+      },
+      {
+        "metal": 5,
+        "cloth": 1
+      },
+      {
+        "cloth": 3,
+        "wood": 1
+      },
+      {
+        "food": 2,
+        "water": 2
+      },
+      {
+        "parts": 1,
+        "junk": 2
+      },
+      {
+        "fuel": 1
+      }
+    ],
+    "rare": [
+      {
+        "parts": 2,
+        "metal": 3
+      },
+      {
+        "parts": 2,
+        "cloth": 2
+      },
+      {
+        "parts": 1,
+        "wood": 4,
+        "food": 2
+      },
+      {
+        "fuel": 2,
+        "parts": 1
+      },
+      {
+        "metal": 4,
+        "cloth": 2
+      }
+    ],
+    "legendary": [
+      {
+        "parts": 5,
+        "cloth": 4,
+        "food": 3,
+        "water": 3
+      },
+      {
+        "parts": 4,
+        "metal": 6,
+        "fuel": 2
+      },
+      {
+        "wood": 8,
+        "metal": 6,
+        "parts": 2
+      },
+      {
+        "parts": 3,
+        "cloth": 3,
+        "fuel": 2,
+        "junk": 4
+      }
+    ]
+  },
+  "labels": {
+    "container": [
+      "Yard container",
+      "Roadside tote"
+    ],
+    "house": [
+      "House cache",
+      "Porch box"
+    ],
+    "store": [
+      "Store back room",
+      "Stock crate"
+    ],
+    "shed": [
+      "Shed toolbox",
+      "Work shed"
+    ],
+    "wreck": [
+      "Wrecked car",
+      "Abandoned pickup"
+    ]
+  },
+  "respawn": {
+    "container": "dawn",
+    "wreck": "dawn",
+    "house": 3,
+    "store": 3,
+    "shed": 3
+  },
+  "risk": {
+    "container": 1,
+    "wreck": 1,
+    "shed": 1,
+    "house": 2,
+    "store": 3
+  },
+  "noiseRadius": {
+    "container": 10,
+    "wreck": 12,
+    "shed": 12,
+    "house": 15,
+    "store": 18
+  },
+  "kindBonuses": {
+    "wreck": {
+      "fuel": 1
+    }
+  },
+  "buildingTypes": {
+    "house": [
+      "house",
+      "residential",
+      "apartment",
+      "dwelling",
+      "duplex",
+      "mobile_home"
+    ],
+    "store": [
+      "commercial",
+      "retail",
+      "shop",
+      "store",
+      "office",
+      "restaurant",
+      "school",
+      "church",
+      "public",
+      "civic",
+      "bank",
+      "library"
+    ],
+    "shed": [
+      "shed",
+      "garage",
+      "outbuilding",
+      "barn",
+      "warehouse",
+      "industrial"
+    ]
+  },
+  "tilt": {
+    "resources": [
+      "food",
+      "water",
+      "cloth"
+    ],
+    "perNeed": 0.25,
+    "maxPerNeed": 0.15,
+    "cap": 0.25
+  },
+  "pity": {
+    "rareThreshold": 6,
+    "rareBoostPerMiss": 0.02,
+    "rareMaxBoost": 0.15,
+    "legendaryThreshold": 25,
+    "legendaryBoostPerMiss": 0.004,
+    "legendaryMaxBoost": 0.04
+  },
+  "jackpot": {
+    "chance": 0.04,
+    "multiplier": 2
+  },
+  "keys": {
+    "chance": {
+      "common": 0,
+      "uncommon": 0.015,
+      "rare": 0.08,
+      "legendary": 0.35
+    },
+    "pool": [
+      "key_ledger",
+      "key_vault",
+      "key_archive",
+      "key_gym",
+      "key_diamond",
+      "key_first_light",
+      "key_strip",
+      "key_redrock",
+      "key_lockers",
+      "key_broken_span",
+      "key_north_gate",
+      "key_long_mile",
+      "key_orchard",
+      "key_shallows",
+      "key_stones"
+    ]
+  },
+  "broadcast": {
+    "days": 1,
+    "rareBonus": 0.06,
+    "legendaryBonus": 0.02
+  },
+  "lock": {
+    "chance": 0.08,
+    "keyPool": [
+      "key_ledger",
+      "key_vault",
+      "key_archive",
+      "key_gym",
+      "key_diamond",
+      "key_first_light",
+      "key_strip",
+      "key_redrock",
+      "key_lockers",
+      "key_broken_span",
+      "key_north_gate",
+      "key_long_mile",
+      "key_orchard",
+      "key_shallows",
+      "key_stones"
+    ]
+  },
+  "roof": {
+    "minArea": 60,
+    "heightM": 3.2,
+    "maxRoofPlaces": 6
+  },
+  "spacingM": 35,
+  "baseSiteMin": 6,
+  "baseSiteRadiusM": 200
+}

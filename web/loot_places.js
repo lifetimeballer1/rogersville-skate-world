@@ -1,61 +1,91 @@
-// Scavenge loot rarity and safe surface placement (docs/LOOT_AND_BASE_DESIGN.md).
+// Scavenge loot rarity and safe surface placement (docs/SWARM_CONTRACTS.md §5.4).
 // Pure module: no THREE, no DOM, no game state, so Node can import it directly.
 //
-// The design tables use the survival stock names metal and cloth. The existing
-// scavenge haul uses scrap (converted to metal 1:1) and meds (converted to
-// cloth 1:1), so the bundles below keep those haul keys and convert through the
-// existing HAUL_TO_BUILD map in web/game.js.
+// Bundles use the canonical Survival resource IDs (wood, metal, cloth, parts,
+// food, water, fuel, junk). Legacy haul aliases scrap/meds are accepted only
+// by old save loaders, never emitted here.
 
-export const RARITY_ORDER = ['common', 'uncommon', 'rare'];
-export const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare' };
+import { RARITY_ORDER, RARITY_LABEL } from './ids.js';
 
-// Odds per place type, in RARITY_ORDER. Sorted rarest-first: rare, uncommon, common.
+export { RARITY_ORDER, RARITY_LABEL };
+
+// Odds per place type, in RARITY_ORDER (common, uncommon, rare, legendary).
+// Sorted common -> legendary, matching RARITY_ORDER. Each row sums to 1.0.
 export const PLACE_RARITY = Object.freeze({
-  container: [0.70, 0.25, 0.05],
-  house: [0.55, 0.35, 0.10],
-  shed: [0.45, 0.40, 0.15],
-  wreck: [0.55, 0.35, 0.10],
+  container: Object.freeze([0.68, 0.24, 0.07, 0.01]),
+  house: Object.freeze([0.52, 0.34, 0.11, 0.03]),
+  store: Object.freeze([0.48, 0.33, 0.15, 0.04]),
+  shed: Object.freeze([0.58, 0.30, 0.10, 0.02]),
+  wreck: Object.freeze([0.56, 0.31, 0.10, 0.03]),
 });
 
-// Loot kinds already in web/scavenge.js mapped to the design's place types.
+// Legacy visual kinds already in web/scavenge.js mapped to place types.
 export const KIND_PLACE = Object.freeze({
-  crate: 'container',   // yard container
-  duffel: 'container',  // yard container
-  toolbox: 'shed',      // store / open shed
-  fridge: 'house',      // house door cache
-  fuelcan: 'wreck',     // vehicle wreck
+  crate: 'container',
+  duffel: 'container',
+  toolbox: 'shed',
+  fridge: 'house',
+  fuelcan: 'wreck',
 });
 
-// One bundle is rolled uniformly after the rarity roll. Keys match scavenge's
-// INVENTORY_KEYS: wood, scrap, food, water, meds (cloth), parts.
+// One bundle is rolled after the rarity roll. Keys are canonical resource IDs.
 export const RARITY_BUNDLES = Object.freeze({
   common: Object.freeze([
     Object.freeze({ wood: 3 }),
-    Object.freeze({ scrap: 3 }),
-    Object.freeze({ meds: 2 }),
+    Object.freeze({ metal: 3 }),
+    Object.freeze({ cloth: 2 }),
     Object.freeze({ food: 1, water: 1 }),
+    Object.freeze({ junk: 2 }),
   ]),
   uncommon: Object.freeze([
-    Object.freeze({ wood: 5, meds: 1 }),
-    Object.freeze({ scrap: 5, meds: 1 }),
-    Object.freeze({ meds: 3, wood: 1 }),
+    Object.freeze({ wood: 5, cloth: 1 }),
+    Object.freeze({ metal: 5, cloth: 1 }),
+    Object.freeze({ cloth: 3, wood: 1 }),
     Object.freeze({ food: 2, water: 2 }),
+    Object.freeze({ parts: 1, junk: 2 }),
+    Object.freeze({ fuel: 1 }),
   ]),
   rare: Object.freeze([
-    Object.freeze({ parts: 2, scrap: 3 }),
-    Object.freeze({ parts: 2, meds: 2 }),
+    Object.freeze({ parts: 2, metal: 3 }),
+    Object.freeze({ parts: 2, cloth: 2 }),
     Object.freeze({ parts: 1, wood: 4, food: 2 }),
+    Object.freeze({ fuel: 2, parts: 1 }),
+    Object.freeze({ metal: 4, cloth: 2 }),
+  ]),
+  legendary: Object.freeze([
+    Object.freeze({ parts: 5, cloth: 4, food: 3, water: 3 }),
+    Object.freeze({ parts: 4, metal: 6, fuel: 2 }),
+    Object.freeze({ wood: 8, metal: 6, parts: 2 }),
+    Object.freeze({ parts: 3, cloth: 3, fuel: 2, junk: 4 }),
   ]),
 });
 
-function unit(rng) {
-  const v = Number(typeof rng === 'function' ? rng() : Math.random());
-  if (!Number.isFinite(v)) return 0;
-  return Math.max(0, Math.min(0.999999, v));
+// Deterministic fallback stream, used only when an old caller omits rng.
+// New code should pass a seeded stream from web/prng.js or the director.
+let fallbackState = 0x12345678;
+function fallbackUnit() {
+  fallbackState = (Math.imul(fallbackState, 1664525) + 1013904223) >>> 0;
+  return fallbackState / 4294967296;
 }
 
-export function rollRarity(place, rng = Math.random) {
-  const odds = PLACE_RARITY[place] || PLACE_RARITY.container;
+function unit(rng) {
+  let v;
+  if (typeof rng === 'function') v = rng();
+  else if (rng && typeof rng.next === 'function') v = rng.next();
+  else v = fallbackUnit();
+  v = Number(v);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(0.999999999, v));
+}
+
+function oddsArray(odds) {
+  if (Array.isArray(odds)) return RARITY_ORDER.map((_, i) => Math.max(0, Number(odds[i]) || 0));
+  if (odds && typeof odds === 'object') return RARITY_ORDER.map((r) => Math.max(0, Number(odds[r]) || 0));
+  return [...PLACE_RARITY.container];
+}
+
+export function rollRarity(place, rng) {
+  const odds = oddsArray(PLACE_RARITY[place] || PLACE_RARITY.container);
   const sum = odds.reduce((a, b) => a + b, 0) || 1;
   let r = unit(rng) * sum;
   for (let i = 0; i < odds.length; i++) {
@@ -65,23 +95,27 @@ export function rollRarity(place, rng = Math.random) {
   return RARITY_ORDER[RARITY_ORDER.length - 1];
 }
 
-export function pickBundle(rarity, rng = Math.random) {
+export function pickBundle(rarity, rng) {
   const list = RARITY_BUNDLES[rarity] || RARITY_BUNDLES.common;
   const i = Math.min(list.length - 1, Math.floor(unit(rng) * list.length));
   return { ...list[i] };
 }
 
 export function bundleLabel(bundle) {
-  return Object.entries(bundle || {}).map(([k, n]) => n + ' ' + k).join(', ');
+  const parts = [];
+  for (const [k, v] of Object.entries(bundle || {})) {
+    const n = Math.round(Number(v) || 0);
+    if (n > 0) parts.push(n + ' ' + k);
+  }
+  return parts.join(', ');
 }
 
-// kind: scavenge node kind; place: optional explicit place type override.
-export function rollLoot(kind, rng = Math.random, place) {
+// kind: legacy scavenge visual kind; place: optional explicit place type.
+export function rollLoot(kind, rng, place) {
   const placeType = place && PLACE_RARITY[place] ? place : (KIND_PLACE[kind] || 'container');
   const rarity = rollRarity(placeType, rng);
   const bundle = pickBundle(rarity, rng);
-  // Fuel cans always give fuel: the rarity tables cover wood, scrap, meds,
-  // food, water and parts only. 1 can common, 2 uncommon or rare.
+  // Fuel cans always give fuel: 1 common, 2 uncommon or better.
   if (kind === 'fuelcan') bundle.fuel = (bundle.fuel || 0) + (rarity === 'common' ? 1 : 2);
   return {
     rarity,

@@ -1,19 +1,22 @@
 // Scavenging for the Rogersville survival start.
 //
 // Two jobs, both self-contained:
-//   planRouteNodes()  - place loot nodes on the road shoulder along the ride
-//                       into town (within 2 m of the road, never under it).
-//   createScavenge()  - draw the nodes with amber beacons, run the quick
-//                       one-tap search and roll rarity loot (web/loot_places.js).
+//   planRouteNodes()  - legacy 10-node route planner kept for compatibility.
+//   createScavenge()  - draw typed loot places (or legacy nodes), run the
+//                       one-tap search ring and route rolls through the seeded
+//                       director. Seeded PRNG only in this module.
 //
 // No DOM, no game state, no save storage: the caller passes the scene, the
-// ground sampler and the nodes, and reads back a plain inventory. Map
-// coordinates are (x, y) in metres with +y north; three.js uses (x, z, -y).
+// ground sampler and the nodes/places, and reads back a plain inventory.
+// Coordinates are (x, y) metres, +y north; three.js uses (x, z, -y).
 
 import * as THREE from 'three';
 import { rollLoot } from './loot_places.js';
+import { LOOT_KINDS as SHARED_LOOT_KINDS, RARITY_LABEL, LEGACY_RESOURCE_ALIASES } from './ids.js';
+import { streamRng } from './prng.js';
+import { searchSecondsFor } from './loot_director.js';
 
-export const LOOT_KINDS = ['crate', 'fridge', 'toolbox', 'duffel', 'fuelcan'];
+export const LOOT_KINDS = [...SHARED_LOOT_KINDS];
 
 const KIND_LABEL = {
   crate: 'crate',
@@ -21,9 +24,14 @@ const KIND_LABEL = {
   toolbox: 'toolbox',
   duffel: 'duffel',
   fuelcan: 'fuel can',
+  container: 'container',
+  house: 'house cache',
+  store: 'store cache',
+  shed: 'shed cache',
+  wreck: 'wreck',
 };
 
-// [width, height, depth] per kind, in metres. The fuel can is a cylinder.
+// [width, height, depth] per visual kind, in metres. Fuel can is a cylinder.
 const KIND_SIZE = {
   crate: [0.78, 0.56, 0.62],
   fridge: [0.72, 1.52, 0.66],
@@ -40,12 +48,13 @@ const KIND_COLOUR = {
   fuelcan: 0xb04a2e,
 };
 
-const INVENTORY_KEYS = ['scrap', 'wood', 'food', 'water', 'meds', 'fuel', 'parts'];
-const SEARCH_SECONDS = 0.4; // design: one tap, 0.4 s ring
+// Canonical haul keys. scrap/meds are accepted only when loading old saves.
+const INVENTORY_KEYS = ['wood', 'metal', 'cloth', 'parts', 'food', 'water', 'fuel', 'junk'];
+const SEARCH_SECONDS = 0.4; // base: one tap, 0.4 s ring
 const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
-const NODE_REACH_M = 6;        // reach to start a search (was 2.5: too tight)
-const SEARCH_KEEP_M = 14;      // a started search may finish within this leash
-const PROMPT_REACH_M = 9.0;    // show the prompt well before the node
+const NODE_REACH_M = 6;
+const SEARCH_KEEP_M = 14;
+const PROMPT_REACH_M = 9.0;
 const MAX_CALLS = 6;
 
 // ------------------------------------------------------------ small maths --
@@ -59,7 +68,6 @@ function pointSegDist(px, py, ax, ay, bx, by) {
 }
 
 function segSegDist(a, b, c, d) {
-  // Proper crossing: distance zero.
   const cross = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
   const d1 = cross(c, d, a), d2 = cross(c, d, b);
   const d3 = cross(a, b, c), d4 = cross(a, b, d);
@@ -118,10 +126,8 @@ function wrappingText(keys, i) {
 // -------------------------------------------------------------- planning ---
 
 /**
- * Plan nodes along the segment from -> to, in route order. With roads given,
- * each node sits 2 m from the road centreline (on the pavement or at the
- * edge), never in a building and never under the road. Without roads it
- * falls back to searchable buildings and roadside spots.
+ * Legacy route planner kept for compatibility and old tests. New loot uses
+ * planLootPlaces() in web/loot_director.js.
  */
 export function planRouteNodes(options = {}) {
   const { buildings, roads, from, to, max = 10, spacing = 35 } = options || {};
@@ -136,10 +142,6 @@ export function planRouteNodes(options = {}) {
   const limit = Math.max(0, Math.min(30, max | 0));
   if (!limit) return [];
 
-  // Road-aware placement: the survival route follows US-72, so put each node
-  // 2 m from the road centreline. The old building rule put nodes 6 m off a
-  // wall, which left 3 of 10 nodes 23 m off the road. Never place inside a
-  // building footprint.
   const roadSegs = [];
   for (const road of Array.isArray(roads) ? roads : []) {
     const pts = road && Array.isArray(road.pts) ? road.pts : null;
@@ -201,13 +203,8 @@ export function planRouteNodes(options = {}) {
     const wall = nearestOnPoly(poly, roadX, roadY);
     if (!wall) continue;
     const away = Math.hypot(roadX - wall.x, roadY - wall.y) || 1e-9;
-    // 6 m out from the wall puts the node on the shoulder. If the building is
-    // too close to the centreline for that, skip it: never place on the road.
     if (away - 6 < 8.5) continue;
-    const offset = 6;
-    const nx = wall.x + (roadX - wall.x) / away * offset;
-    const ny = wall.y + (roadY - wall.y) / away * offset;
-    candidates.push({ t, x: nx, y: ny });
+    candidates.push({ t, x: wall.x + (roadX - wall.x) / away * 6, y: wall.y + (roadY - wall.y) / away * 6 });
   }
 
   candidates.sort((p, q) => p.t - q.t);
@@ -221,26 +218,20 @@ export function planRouteNodes(options = {}) {
     lastAlong = along;
   }
 
-  // Not enough buildings: fill the route with roadside nodes, alternating sides.
   if (out.length < limit) {
     const side = [1, -1];
     let k = 0;
     for (let along = Math.min(gap, segLen * 0.2); along < segLen * 0.9 && out.length < limit; along += gap) {
-      const t = along / segLen;
       const px = a[0] + ux * along;
       const py = a[1] + uy * along;
-      const nx = -uy * 9.5 * side[k % 2];
-      const ny = ux * 9.5 * side[k % 2];
-      const x = px + nx, y = py + ny;
+      const x = px - uy * 9.5 * side[k % 2];
+      const y = py + ux * 9.5 * side[k % 2];
       if (out.some(p => Math.hypot(p.x - x, p.y - y) < gap * 0.75)) continue;
       out.push({ x, y });
       k += 1;
     }
   }
 
-  // Travel order == list order: fills above were appended after the sorted
-  // building candidates, so re-sort by along-route projection before the
-  // kind/index assignment in the map below (pacing audit R3).
   out.sort((p, q) => ((p.x - a[0]) * ux + (p.y - a[1]) * uy)
     - ((q.x - a[0]) * ux + (q.y - a[1]) * uy));
 
@@ -259,37 +250,105 @@ function emptyInventory() {
   return inv;
 }
 
+function visualKindFor(place, index) {
+  if (!place) return wrappingText(LOOT_KINDS, index);
+  if (LOOT_KINDS.includes(place.visualKind)) return place.visualKind;
+  switch (place.kind) {
+    case 'house': return 'fridge';
+    case 'store': return 'toolbox';
+    case 'shed': return index % 2 ? 'toolbox' : 'crate';
+    case 'wreck': return 'fuelcan';
+    case 'container': return index % 2 ? 'duffel' : 'crate';
+    default: return wrappingText(LOOT_KINDS, index);
+  }
+}
 
-/**
- * Draw and run the searchable nodes. One InstancedMesh per kind plus one
- * progress ring: six draw calls at most.
- */
 export function createScavenge(options = {}) {
   const { scene, groundHeight, nodes, onPrompt } = options || {};
   if (!scene) throw new Error('createScavenge needs a scene');
   const heightAt = typeof groundHeight === 'function' ? groundHeight : () => 0;
   const surfaceLift = Number.isFinite(options.surfaceLift) ? Math.max(0, options.surfaceLift) : SURFACE_LIFT_M;
-  const searchSeconds = Number.isFinite(options.searchSeconds) && options.searchSeconds > 0
+  const baseSearchSeconds = Number.isFinite(options.searchSeconds) && options.searchSeconds > 0
     ? options.searchSeconds : SEARCH_SECONDS;
+  const director = options.director && typeof options.director.search === 'function' ? options.director : null;
+  const onEvent = typeof options.onEvent === 'function' ? options.onEvent : null;
+  const canReach = typeof options.canReach === 'function' ? options.canReach : null;
+  const getDay = typeof options.getDay === 'function' ? options.getDay : () => (director && director.getDay ? director.getDay() : 1);
+  const getFlow = typeof options.getFlow === 'function' ? options.getFlow : () => 1;
+  const getNeeds = typeof options.getNeeds === 'function' ? options.getNeeds : () => null;
+  const getKeys = typeof options.getKeys === 'function' ? options.getKeys : () => options.keys || [];
+  const getWallet = typeof options.getWallet === 'function' ? options.getWallet : () => null;
+  const getEntity = typeof options.getEntity === 'function' ? options.getEntity : () => undefined;
+  const seed = Number.isFinite(Number(options.seed)) ? (Number(options.seed) >>> 0) : 1;
+  const legacyRng = options.rng || streamRng(seed, 'scavenge-legacy');
+
   const groundZ = (x, y) => {
     try {
       const z = heightAt(x, y);
       return Number.isFinite(z) ? z : 0;
     } catch (e) { return 0; }
   };
-  // Keep the original input index so saved empty-node indices stay stable even
-  // if a malformed node is filtered out.
+  const placeOffset = (node) => (node && node.access === 'roof' ? Math.max(0.5, Number(node.roofHeight) || 3.2) : 0);
+
+  // Places come from the director/planner; legacy nodes keep the 10-node API.
+  let placeSource = null;
+  if (Array.isArray(options.places)) placeSource = options.places;
+  else if (director && typeof director.listPlaces === 'function') placeSource = director.listPlaces();
+  const usingPlaces = Array.isArray(placeSource);
   const list = [];
-  (Array.isArray(nodes) ? nodes : []).forEach((n, i) => {
-    const x = Number(n && n.x), y = Number(n && n.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    list.push({
-      x, y,
-      kind: n && LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
-      index: i,
-      empty: false,
+
+  if (usingPlaces) {
+    placeSource.forEach((pl, i) => {
+      if (!pl || typeof pl !== 'object') return;
+      const x = Number(pl.x), y = Number(pl.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      const placeId = typeof pl.id === 'string' && pl.id ? pl.id : 'place:' + i;
+      let empty = pl.empty;
+      if (empty === undefined && director && typeof director.isPlaceEmpty === 'function') {
+        try { empty = director.isPlaceEmpty(placeId, getDay()); } catch (e) { empty = false; }
+      }
+      list.push({
+        x, y,
+        kind: visualKindFor(pl, i),
+        placeKind: pl.kind || 'container',
+        placeId,
+        placeLabel: pl.label || '',
+        access: pl.access === 'roof' ? 'roof' : 'ground',
+        roofHeight: Number.isFinite(Number(pl.roofHeight)) ? Number(pl.roofHeight) : 3.2,
+        locked: pl.locked && pl.locked.keyId ? { ...pl.locked } : null,
+        respawn: pl.respawn,
+        refillDay: pl.refillDay !== undefined && pl.refillDay !== null ? Number(pl.refillDay) : null,
+        index: i,
+        empty: !!empty,
+        place: pl,
+      });
     });
-  });
+  } else {
+    (Array.isArray(nodes) ? nodes : []).forEach((n, i) => {
+      const x = Number(n && n.x), y = Number(n && n.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      list.push({
+        x, y,
+        kind: n && LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
+        placeKind: null,
+        placeId: 'node:' + i,
+        placeLabel: '',
+        access: 'ground',
+        roofHeight: 0,
+        locked: null,
+        respawn: undefined,
+        refillDay: null,
+        index: i,
+        empty: false,
+        place: null,
+      });
+    });
+  }
+
+  function emit(type, payload) {
+    if (!onEvent) return;
+    try { onEvent(type, payload); } catch (e) { /* audio/UI callback never breaks search */ }
+  }
 
   const inv = emptyInventory();
   const group = new THREE.Group();
@@ -300,9 +359,6 @@ export function createScavenge(options = {}) {
   const byKind = new Map();
   for (const kind of LOOT_KINDS) byKind.set(kind, []);
   for (const n of list) byKind.get(n.kind).push(n);
-  // Optional new-model templates (options.models[kind] = Object3D scene from
-  // models/<id>/<id>.glb). A kind with a model draws clones at the node spots;
-  // the other kinds keep the old InstancedMesh boxes/cylinders.
   const modelTemplates = options.models || {};
   const modelNodes = new Map();
   const emptyModelMat = new THREE.MeshLambertMaterial({ color: 0x3b3d3c });
@@ -322,7 +378,7 @@ export function createScavenge(options = {}) {
     if (tpl && typeof tpl.clone === 'function') {
       for (const n of bucket) {
         const clone = tpl.clone(true);
-        const z = groundZ(n.x, n.y);
+        const z = groundZ(n.x, n.y) + placeOffset(n);
         clone.position.set(n.x, z + surfaceLift, -n.y);
         clone.rotation.y = (n.index * 1.7) % (Math.PI * 2);
         clone.name = 'scavenge-model-' + kind + '-' + n.index;
@@ -354,7 +410,7 @@ export function createScavenge(options = {}) {
     const colour = new THREE.Color();
     const matrix = new THREE.Matrix4();
     bucket.forEach((n, i) => {
-      const z = groundZ(n.x, n.y);
+      const z = groundZ(n.x, n.y) + placeOffset(n);
       matrix.makeTranslation(n.x, z + h / 2 + surfaceLift, -n.y);
       mesh.setMatrixAt(i, matrix);
       colour.copy(n.empty ? dark : base);
@@ -362,15 +418,12 @@ export function createScavenge(options = {}) {
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    // Instance matrices move the nodes far from the group origin; without this
-    // the default geometry bounds would frustum-cull the whole batch.
     mesh.computeBoundingSphere();
     group.add(mesh);
     meshes.push({ kind, mesh, bucket, base, dark, geo, h });
   }
 
-  // Beacons: one amber beam and one floating diamond per node, so a crate is
-  // visible from far down US-72. Two instanced draw calls for all nodes.
+  // Beacons: one amber beam and one floating diamond per node.
   const beaconBeamGeo = new THREE.CylinderGeometry(0.09, 0.09, 3.4, 6);
   const beaconBeamMat = new THREE.MeshBasicMaterial({
     color: 0xffbe46, transparent: true, opacity: 0.42,
@@ -396,7 +449,7 @@ export function createScavenge(options = {}) {
       beaconBeams.setMatrixAt(i, beaconMatrix);
       beaconDias.setMatrixAt(i, beaconMatrix);
     } else {
-      const z = groundZ(node.x, node.y);
+      const z = groundZ(node.x, node.y) + placeOffset(node);
       beaconMatrix.makeTranslation(node.x, z + 1.7, -node.y);
       beaconBeams.setMatrixAt(i, beaconMatrix);
       beaconMatrix.makeTranslation(node.x, z + 3.9, -node.y);
@@ -409,7 +462,7 @@ export function createScavenge(options = {}) {
   beaconBeams.computeBoundingSphere();
   beaconDias.computeBoundingSphere();
 
-  // Progress arc: a flat ring above the node being searched.
+  // Progress arc above the node being searched.
   const ringGeo = new THREE.RingGeometry(0.30, 0.40, 32);
   const ringMat = new THREE.MeshBasicMaterial({
     color: 0xffbe46, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
@@ -422,16 +475,26 @@ export function createScavenge(options = {}) {
   ring.visible = false;
   group.add(ring);
 
-  let active = null;       // node being searched (within NODE_REACH_M)
-  let promptNode = null;   // node shown in the prompt (within PROMPT_REACH_M)
+  let active = null;
+  let promptNode = null;
   let channel = 0;
   let lastPrompt = '';
   let ringNode = -1;
-  let autoSearch = false; // one-tap channel runs without holding Use
-  let pendingFound = null; // last rarity result, consumed by the HUD toast
+  let autoSearch = false;
+  let pendingFound = null;
+  let pendingError = null;
+  let lastDirectorDay = getDay();
+
+  function nodeTitle(node) {
+    if (node.placeLabel) return node.placeLabel;
+    if (node.placeKind && KIND_LABEL[node.placeKind]) return KIND_LABEL[node.placeKind];
+    return KIND_LABEL[node.kind] || node.kind;
+  }
 
   function promptTextFor(node) {
-    return node ? 'Search the ' + (KIND_LABEL[node.kind] || node.kind) : null;
+    if (!node) return null;
+    const tail = node.locked && node.locked.keyId ? ' · needs key' : '';
+    return 'Search the ' + nodeTitle(node) + tail;
   }
 
   function emitPrompt() {
@@ -443,8 +506,6 @@ export function createScavenge(options = {}) {
 
   function repaint(node) {
     setBeacon(node);
-    // New-model clone: an emptied node swaps to a flat dark material; the
-    // original authored materials are kept per mesh and restored on reset.
     const model = node && modelNodes.get(node);
     if (model) {
       model.meshes.forEach((mesh, i) => {
@@ -461,11 +522,23 @@ export function createScavenge(options = {}) {
     }
   }
 
+  function nodeReachable(node, player) {
+    if (node.access !== 'roof') return true;
+    if (canReach) {
+      try { return !!canReach(node.place || node, player); } catch (e) { return false; }
+    }
+    if (!player) return false;
+    const pz = Number(player.z);
+    if (!Number.isFinite(pz)) return false;
+    return pz >= groundZ(node.x, node.y) + placeOffset(node) - 1.0;
+  }
+
   function nearestNode(player, reach = NODE_REACH_M) {
     if (!player) return null;
     let best = null, bestD = reach;
     for (const n of list) {
       if (n.empty) continue;
+      if (!nodeReachable(n, player)) continue;
       const d = Math.hypot(n.x - player.x, n.y - player.y);
       if (d <= bestD) { bestD = d; best = n; }
     }
@@ -474,7 +547,7 @@ export function createScavenge(options = {}) {
 
   function placeRing(node) {
     if (!node) { ring.visible = false; return; }
-    const z = groundZ(node.x, node.y);
+    const z = groundZ(node.x, node.y) + placeOffset(node);
     ring.position.set(node.x, z + surfaceLift + 1.95, -node.y);
     ring.visible = true;
   }
@@ -486,17 +559,23 @@ export function createScavenge(options = {}) {
     ring.visible = n > 0;
   }
 
-  // Re-seat every node on the current ground/road surface. The baked ground
-  // grid can arrive after initSurvival; without this the nodes would keep the
-  // old DEM height and could sit under the road ribbon on reload.
+  function effectiveSearchSeconds() {
+    if (director) {
+      let flow = 1;
+      try { flow = getFlow(); } catch (e) { flow = 1; }
+      return searchSecondsFor(flow);
+    }
+    return baseSearchSeconds;
+  }
+
   function refreshGround() {
     for (const n of list) {
-      if (n._clone) n._clone.position.set(n.x, groundZ(n.x, n.y) + surfaceLift, -n.y);
+      if (n._clone) n._clone.position.set(n.x, groundZ(n.x, n.y) + placeOffset(n) + surfaceLift, -n.y);
     }
     const m = new THREE.Matrix4();
     for (const entry of meshes) {
       entry.bucket.forEach((n, i) => {
-        m.makeTranslation(n.x, groundZ(n.x, n.y) + entry.h / 2 + surfaceLift, -n.y);
+        m.makeTranslation(n.x, groundZ(n.x, n.y) + placeOffset(n) + entry.h / 2 + surfaceLift, -n.y);
         entry.mesh.setMatrixAt(i, m);
       });
       entry.mesh.instanceMatrix.needsUpdate = true;
@@ -506,11 +585,118 @@ export function createScavenge(options = {}) {
     for (const n of list) setBeacon(n);
   }
 
+  // Keep local empty flags in step with director refills on day change.
+  function syncDirectorState() {
+    if (!director || typeof director.listPlaces !== 'function') return false;
+    let fresh = null;
+    try { fresh = director.listPlaces(); } catch (e) { fresh = null; }
+    if (!Array.isArray(fresh)) return false;
+    const map = new Map();
+    for (const p of fresh) if (p && typeof p.id === 'string') map.set(p.id, p);
+    let changed = false;
+    for (const n of list) {
+      const p = map.get(n.placeId);
+      if (!p) continue;
+      const empty = !!p.empty;
+      const refillDay = p.refillDay !== undefined && p.refillDay !== null ? Number(p.refillDay) : null;
+      if (empty !== n.empty || refillDay !== n.refillDay) {
+        n.empty = empty;
+        n.refillDay = refillDay;
+        changed = true;
+        repaint(n);
+        if (empty && active === n) {
+          active = null; channel = 0; autoSearch = false; ring.visible = false;
+          emitPrompt();
+        }
+      }
+    }
+    return changed;
+  }
+
+  function refreshPlaces() {
+    lastDirectorDay = getDay();
+    const changed = syncDirectorState();
+    if (changed) emitPrompt();
+    return changed;
+  }
+
   function complete(node) {
     if (!node || node.empty) return false;
-    const found = rollLoot(node.kind, Math.random);
+    let found = null;
+    let refillDay = null;
+    pendingError = null;
+    if (director) {
+      let ctx;
+      try {
+        ctx = {
+          day: getDay(),
+          flow: getFlow(),
+          needs: getNeeds(),
+          wallet: getWallet(),
+          keys: getKeys(),
+          entity: getEntity(),
+        };
+      } catch (e) { ctx = { day: getDay() }; }
+      let res;
+      try { res = director.search(node.placeId, ctx); }
+      catch (e) { res = { ok: false, reason: 'loot-failed', message: 'Search failed: ' + (e && e.message ? e.message : e) }; }
+      if (!res || !res.ok) {
+        const reason = (res && res.reason) || 'loot-failed';
+        const message = (res && res.message) || 'Search failed';
+        pendingError = { ok: false, reason, message };
+        emit('error:hud', { message: String(message).slice(0, 80), reason, source: 'loot' });
+        channel = 0;
+        autoSearch = false;
+        ring.visible = false;
+        ringNode = -1;
+        return false;
+      }
+      found = res.found;
+      refillDay = res.refillDay;
+      if (Array.isArray(res.events)) {
+        for (const ev of res.events) {
+          if (!ev || typeof ev.type !== 'string') continue;
+          const { type, ...payload } = ev;
+          emit(type, payload);
+        }
+      }
+    } else {
+      let roll;
+      try { roll = rollLoot(node.kind, legacyRng); }
+      catch (e) { roll = { rarity: 'common', rarityLabel: RARITY_LABEL.common, bundle: { wood: 1 }, label: '1 wood' }; }
+      found = {
+        placeId: node.placeId,
+        rarity: roll.rarity,
+        rarityLabel: roll.rarityLabel || RARITY_LABEL[roll.rarity] || roll.rarity,
+        bundle: roll.bundle || {},
+        label: roll.label || '',
+        odds: null,
+        jackpot: false,
+      };
+      emit('loot:searched', {
+        placeId: node.placeId,
+        day: getDay(),
+        rarity: found.rarity,
+        bundle: { ...found.bundle },
+        label: found.label,
+        jackpot: false,
+      });
+      emit('loot:found', {
+        placeId: node.placeId,
+        rarity: found.rarity,
+        rarityLabel: found.rarityLabel,
+        bundle: { ...found.bundle },
+        label: found.label,
+        jackpot: false,
+      });
+    }
     node.empty = true;
-    for (const [k, n] of Object.entries(found.bundle)) inv[k] = (inv[k] || 0) + n;
+    if (refillDay !== null && refillDay !== undefined) node.refillDay = Number(refillDay);
+    for (const [k, n] of Object.entries(found.bundle || {})) {
+      if (!INVENTORY_KEYS.includes(k)) continue;
+      const add = Math.max(0, Math.round(Number(n) || 0));
+      if (add) inv[k] = (inv[k] || 0) + add;
+    }
     pendingFound = found;
     repaint(node);
     channel = 0;
@@ -526,13 +712,16 @@ export function createScavenge(options = {}) {
   // One tap starts the short search; it finishes without holding the finger.
   function tap() {
     if (!active || active.empty) return false;
+    const started = !autoSearch || channel === 0;
     if (!autoSearch) channel = 0;
     autoSearch = true;
     if (ringNode !== active.index) {
       ringNode = active.index;
       placeRing(active);
     }
-    updateRing(Math.max(0.001, channel / searchSeconds));
+    const dur = effectiveSearchSeconds();
+    if (started) emit('loot:search-start', { placeId: active.placeId, seconds: dur });
+    updateRing(Math.max(0.001, channel / dur));
     return true;
   }
 
@@ -543,14 +732,19 @@ export function createScavenge(options = {}) {
   }
 
   function update(dt, player, interactHeld) {
+    if (director) {
+      const day = getDay();
+      if (day !== lastDirectorDay) {
+        lastDirectorDay = day;
+        syncDirectorState();
+      }
+    }
     const near = nearestNode(player);
     const shown = nearestNode(player, PROMPT_REACH_M);
     if (shown !== promptNode) {
       promptNode = shown;
       emitPrompt();
     }
-    // A one-tap or held search that has started keeps its target while the
-    // rider rolls on, so a 0.4 s search lands at 8 m/s without stopping dead.
     const kept = active && !active.empty && (autoSearch
       || (interactHeld && channel > 0 && Math.hypot(active.x - player.x, active.y - player.y) <= SEARCH_KEEP_M));
     const keep = kept;
@@ -558,7 +752,7 @@ export function createScavenge(options = {}) {
       active = near;
       channel = 0;
       autoSearch = false;
-      ringNode = -1; // forget any old ring position after a node change
+      ringNode = -1;
       ring.visible = false;
     }
     if (!active) {
@@ -566,13 +760,14 @@ export function createScavenge(options = {}) {
       return;
     }
     if (interactHeld || autoSearch) {
-      channel = Math.min(searchSeconds, channel + Math.max(0, dt));
+      const dur = effectiveSearchSeconds();
+      channel = Math.min(dur, channel + Math.max(0, dt));
       if (ringNode !== active.index) {
         ringNode = active.index;
         placeRing(active);
       }
-      updateRing(channel / searchSeconds);
-      if (channel >= searchSeconds) complete(active);
+      updateRing(channel / dur);
+      if (channel >= dur) complete(active);
     } else {
       channel = 0;
       ring.visible = false;
@@ -594,7 +789,15 @@ export function createScavenge(options = {}) {
     group,
     update,
     refreshGround,
+    refreshPlaces,
     nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty })),
+    places: () => list.map((n) => {
+      const base = n.place ? { ...n.place } : {
+        id: n.placeId, kind: n.placeKind || 'container', x: n.x, y: n.y,
+        access: n.access, risk: 1, noiseRadius: 12, respawn: n.respawn,
+      };
+      return { ...base, id: n.placeId, empty: n.empty, refillDay: n.refillDay };
+    }),
     promptText: () => promptTextFor(promptNode),
     nearby: () => active,
     interactNow,
@@ -602,11 +805,17 @@ export function createScavenge(options = {}) {
     tap,
     cancelTap,
     isSearching: () => autoSearch,
-    searchSeconds: () => searchSeconds,
+    searchSeconds: () => baseSearchSeconds,
+    effectiveSearchSeconds: () => effectiveSearchSeconds(),
     takeFound() {
       const f = pendingFound;
       pendingFound = null;
       return f;
+    },
+    takeError() {
+      const e = pendingError;
+      pendingError = null;
+      return e;
     },
     inventory: () => ({ ...inv }),
     haulWeight: () => INVENTORY_KEYS.reduce((sum, k) => sum + (inv[k] || 0), 0),
@@ -620,12 +829,27 @@ export function createScavenge(options = {}) {
       if (data && data.inventory) {
         for (const k of INVENTORY_KEYS) {
           const v = Number(data.inventory[k]);
-          inv[k] = Number.isFinite(v) && v > 0 ? v : 0;
+          inv[k] = Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+        }
+        // Old scavenge saves use scrap/meds; accept only here, in the old loader.
+        const invIn = data.inventory;
+        if (invIn.metal === undefined && invIn.scrap !== undefined) {
+          const v = Number(invIn.scrap); if (Number.isFinite(v) && v > 0) inv.metal = Math.round(v);
+        }
+        if (invIn.cloth === undefined && invIn.meds !== undefined) {
+          const v = Number(invIn.meds); if (Number.isFinite(v) && v > 0) inv.cloth = Math.round(v);
+        }
+        for (const [alias, canonical] of Object.entries(LEGACY_RESOURCE_ALIASES)) {
+          if (!INVENTORY_KEYS.includes(canonical)) continue;
+          if (invIn[canonical] === undefined && invIn[alias] !== undefined) {
+            const v = Number(invIn[alias]); if (Number.isFinite(v) && v > 0) inv[canonical] = Math.round(v);
+          }
         }
       }
-      const empties = new Set(Array.isArray(data && data.empty) ? data.empty : []);
+      const hasEmpty = Array.isArray(data && data.empty);
+      const empties = new Set(hasEmpty ? data.empty : []);
       for (const n of list) {
-        n.empty = empties.has(n.index);
+        if (hasEmpty) n.empty = empties.has(n.index);
         repaint(n);
       }
       active = null;
@@ -633,24 +857,26 @@ export function createScavenge(options = {}) {
       channel = 0;
       autoSearch = false;
       pendingFound = null;
+      pendingError = null;
       ringNode = -1;
       ring.visible = false;
+      if (director && !hasEmpty) syncDirectorState();
       emitPrompt();
     },
     reset() {
       for (const k of INVENTORY_KEYS) inv[k] = 0;
-      for (const n of list) { n.empty = false; repaint(n); }
+      for (const n of list) { n.empty = false; n.refillDay = null; repaint(n); }
       active = null;
       promptNode = null;
       channel = 0;
       autoSearch = false;
       pendingFound = null;
+      pendingError = null;
       ringNode = -1;
       ring.visible = false;
       emitPrompt();
     },
     get drawCalls() {
-      // +2 for the beacon beams and diamonds.
       if (modelNodes.size) return meshes.length + modelNodes.size + 3;
       return Math.min(MAX_CALLS + 2, meshes.length + 3);
     },
