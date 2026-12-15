@@ -711,3 +711,30 @@ Local `sv_*` audit thumbs are gitignored. Also NAIP + OSM footprints.
     capped position (glazing/sign at <=+0.30 m clear). Boss decision if
     awning must clear too (would cap 183 at ~5.1 m pull).
   - Validate: py_compile OK; pytest 52 passed.
+- 2026-12-14 AWNING TIP CLAMP (follow-up to PULL GUARD above; boss decision:
+  mass stays, dressing clamps; rides rebuild #5). Proves:
+  temp/opencode/pullguard_{before,after}_slot.png (+_slot_crop) +
+  pullguard_after_solo_square.png (960x600 EEVEE; masses pinned at R1
+  offsets in both modes, dressing raw vs clamped via real
+  bs._dressing_avail).
+  - CLAMP landed: overlay dressing for PULL_TO_SIDEWALK_IDS limited by
+    `_dressing_avail` (17 ray samples across the face vs drawn neighbours at
+    R1 final positions via shared `_drawn_boxes`/`_pulled_offsets`, minus
+    0.3 m clearance). `_doff(off, w)` centre-clamps every element in both
+    face branches (glazing/planks/mullions/sill/door/sign/inset/awning
+    steps/valance/bracket/hanging; extents 0.10-1.90 m), thickness kept,
+    <=2 cm extent-proportional stagger preserves square-on front layering
+    (sign over awning bands over glazing). Apron depth clamped to avail
+    too, face-anchored when clamped. Non-pulled buildings identity.
+  - Avail per id: 183 = 0.001 m (flush-fit; face gap is the R1 0.3 m), all
+    others >= 12.1 m (unclamped, byte-identical). 183 raw awning clearance
+    -1.0 (crossing 182) -> clamped min +0.371 m across all 9 elements
+    (awning tips +0.378/+0.379). Apron: 183 gap 4.61 m -> 0 (no strip in
+    slot); others ~0.3 m already suppressed, unchanged.
+  - Mass offsets unchanged vs R1 (11.743/7.487/49.776/24.137/6.895).
+    Tri delta 0 (centre shifts only; prove 78 faces both modes).
+  - Renders: slot-mouth pair — before shows red awning bar crossing the
+    slot into 182's west face; after shows flush bands on 183's face, slot
+    empty. Solo square-on after: sign (top, front layer) / awning bands /
+    glazing read as before. Due-east in situ stays blocked by 182 (R1 note).
+  - Validate: py_compile OK; pytest 52 passed.

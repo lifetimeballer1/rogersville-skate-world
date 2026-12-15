@@ -2215,10 +2215,11 @@ def _obb_clearance(corners_a, corners_b):
     return best
 
 
-def _pulled_offsets(osm, lat0, lon0, co91_pts):
-    """{bid: (dx, dy, off)} for PULL_TO_SIDEWALK_IDS with the R1 cap applied.
-    Computed from osm alone (identical at the Tier1/Tier2/overlay sites, so
-    mass and overlay stay in sync); pure function, no bpy state."""
+def _drawn_boxes(osm, lat0, lon0):
+    """{bid: (cx, cy, sx, sy, ang)} for every footing the Tier1/Tier2 stages
+    can draw: TERRAIN_RECT footprints NOT pano-skipped (the R23 guard both
+    stages apply; audit R3 superset). Shared by the R1 mass guard and the
+    dressing clamp below — one neighbour definition, same final positions."""
     boxes = {}
     for b in osm["buildings"]:
         pts = [latlon_to_meters(c[0], c[1], lat0, lon0) for c in b["coords"]]
@@ -2230,6 +2231,14 @@ def _pulled_offsets(osm, lat0, lon0, co91_pts):
         if _pano_in_footprint(cx, cy, sx, sy, ang):
             continue  # not a drawn mass in Tier1/Tier2/overlay (R23 guard)
         boxes[int(b["id"])] = (cx, cy, sx, sy, ang)
+    return boxes
+
+
+def _pulled_offsets(osm, lat0, lon0, co91_pts):
+    """{bid: (dx, dy, off)} for PULL_TO_SIDEWALK_IDS with the R1 cap applied.
+    Computed from osm alone (identical at the Tier1/Tier2/overlay sites, so
+    mass and overlay stay in sync); pure function, no bpy state."""
+    boxes = _drawn_boxes(osm, lat0, lon0)
     raw = {}
     for bid in PULL_TO_SIDEWALK_IDS:
         if bid in boxes:
@@ -2273,6 +2282,58 @@ def _pulled_offsets(osm, lat0, lon0, co91_pts):
         out[bid] = (dx, dy, off)
         finalised[bid] = (cx + dx, cy + dy, sx, sy, ang)
     return out
+
+
+def _ray_obb_t(ox, oy, dx, dy, box):
+    """Distance along ray (o + t*d, t>=0) to first entry into an oriented
+    box (slab method in the box frame); 0.0 if the origin is inside,
+    None if the ray misses."""
+    cx, cy, sx, sy, ang = box
+    ca, sa = math.cos(ang), math.sin(ang)
+    rx, ry = ox - cx, oy - cy
+    lox, loy = rx * ca + ry * sa, -rx * sa + ry * ca
+    ldx, ldy = dx * ca + dy * sa, -dx * sa + dy * ca
+    tmin, tmax = 0.0, math.inf
+    for o_, d_, h_ in ((lox, ldx, sx / 2), (loy, ldy, sy / 2)):
+        if abs(d_) < 1e-12:
+            if abs(o_) > h_:
+                return None
+        else:
+            t1, t2 = (-h_ - o_) / d_, (h_ - o_) / d_
+            if t1 > t2:
+                t1, t2 = t2, t1
+            tmin, tmax = max(tmin, t1), min(tmax, t2)
+            if tmin > tmax:
+                return None
+    return tmin
+
+
+def _dressing_avail(osm, lat0, lon0, co91_pts, bid, face_pt, normal, half_len):
+    """Max outward extension (m from the face plane, along `normal`) that
+    overlay dressing on pulled building `bid` may take while keeping
+    >= _PULL_CLEARANCE_M to every drawn neighbour at its FINAL position
+    (pulled neighbours per _pulled_offsets — the R1 positions). Rays are
+    sampled across the full face (17 stations); the binding station caps
+    the whole face, so no dressing element can cross a neighbour anywhere
+    along the face. No neighbour ahead -> 1e9 (no clamp)."""
+    boxes = _drawn_boxes(osm, lat0, lon0)
+    offsets = _pulled_offsets(osm, lat0, lon0, co91_pts)
+    nx, ny = normal
+    tx, ty = -ny, nx
+    best = math.inf
+    for k in range(17):
+        s_ = -half_len + 2 * half_len * k / 16
+        ox, oy = face_pt[0] + tx * s_, face_pt[1] + ty * s_
+        for nbid, nb in boxes.items():
+            if nbid == bid:
+                continue
+            if nbid in offsets:
+                _ndx, _ndy, _ = offsets[nbid]
+                nb = (nb[0] + _ndx, nb[1] + _ndy, nb[2], nb[3], nb[4])
+            t_ = _ray_obb_t(ox, oy, nx, ny, nb)
+            if t_ is not None and t_ < best:
+                best = t_
+    return max(0.0, best - _PULL_CLEARANCE_M) if best < math.inf else 1e9
 
 
 _ROAD_EDGE_CACHE: dict[int, list] = {}
@@ -10272,13 +10333,48 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             def _sfloc(lx_, ly_):
                 return (_scx + lx_ * _sca - ly_ * _ssa, _scy + lx_ * _ssa + ly_ * _sca)
 
+            # Awning-tip dressing clamp (PULL_OVERLAP_AUDIT follow-up): the R1
+            # mass cap leaves pulled masses >=0.3 m clear of drawn neighbours,
+            # but overlay dressing steps out up to 1.9 m proud of the face
+            # (awning valance/hanging sign) and can still cross a neighbour
+            # slab (183's awning tip vs 182). For pulled ids, _doff clamps
+            # every dressing centre offset so its outer face stays within
+            # _davail (same 0.3 m clearance rule, neighbour final positions);
+            # thickness kept, front faces stay readable square-on. Non-pulled
+            # buildings (_davail None) and unclamped pulls are identity.
+            _davail = None
+            if _pulled:
+                if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
+                    _fsgn9 = 1 if _rlx >= 0 else -1
+                    _fnx9, _fny9 = _fsgn9 * _sca, _fsgn9 * _ssa
+                    _fh9, _fa9 = _ssx / 2, _ssy / 2
+                else:
+                    _fsgn9 = 1 if _rly >= 0 else -1
+                    _fnx9, _fny9 = -_fsgn9 * _ssa, _fsgn9 * _sca
+                    _fh9, _fa9 = _ssy / 2, _ssx / 2
+                _davail = _dressing_avail(osm, lat0, lon0, _co91, int(_b["id"]),
+                                          (_scx + _fnx9 * _fh9, _scy + _fny9 * _fh9),
+                                          (_fnx9, _fny9), _fa9)
+
+            def _doff(_off, _w):
+                # clamped elements keep their thickness; front face lands at
+                # _davail plus a <=2 cm extent-proportional stagger so the
+                # original front layering (sign over glazing over awning
+                # bands) still reads square-on at flush fit
+                if _davail is None:
+                    return _off
+                _ext = _off + _w / 2
+                if _ext <= _davail:
+                    return _off
+                return _davail + min(0.02, _ext * 0.01) - _w / 2
+
             if abs(_rlx) * _ssy >= abs(_rly) * _ssx:  # +/-x face (length sy)
                 _fsign = 1 if _rlx >= 0 else -1
                 _flen = _ssy * 0.82
 
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.07), _frc * _ssy)
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.07, 0.14)), _frc * _ssy)
                     _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45), 0.14,
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
@@ -10286,25 +10382,25 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
                     for _frc in (-0.27, 0.27):
                         for _plz in (0.85, 1.55, 2.25):
-                            _px9, _py9 = _sfloc(_fsign * (_ssx / 2 + 0.17), _frc * _ssy)
+                            _px9, _py9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.17, 0.06)), _frc * _ssy)
                             _box_rot2(_px9, _py9, _sfz + _plz, 0.06, _flen * 0.26, 0.24, _sang,
                                       "trim_roads", "asphalt_plain", M_SF_PLANK)
                             _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays (frame contrast so glazing doesn't read as one band)
-                    _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + 0.09), _mrc * _ssy)
+                    _mx9, _my9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.09, 0.18)), _mrc * _ssy)
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.18, 0.22, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
-                _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + 0.09), 0.0)  # sill strip under the glazing band
+                _sx9, _sy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.09, 0.18)), 0.0)  # sill strip under the glazing band
                 _box_rot2(_sx9, _sy9, _sfz + 0.12, 0.18, _flen * 0.9, 0.24, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
-                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + 0.05), 0.0)
+                    _dx9, _dy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.05, 0.10)), 0.0)
                     _box_rot2(_dx9, _dy9, _sfz + 1.25, 0.10, 1.1, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.15), 0.0)
+                _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.15, 0.30)), 0.0)
                 _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face (repeat keeps the sign aspect readable)
                     _blen8 = _flen * 0.85
@@ -10314,7 +10410,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 else:
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.30, _flen * 0.85, 0.8, _sang,
                               "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
-                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + 0.32), 0.0)  # cream inset panel proud of the board face
+                    _fx9, _fy9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.32, 0.06)), 0.0)  # cream inset panel proud of the board face
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, 0.06, _flen * 0.85 * 0.55, 0.45, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
@@ -10322,18 +10418,18 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 # (two thin slabs stepping down/out) + hanging sign on a
                 # bracket at the face corner (board perpendicular to face).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _aw_o), 0.0)
+                    _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _doff(_aw_o, _aw_w)), 0.0)
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _aw_w, _flen * 0.82, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + 1.8), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(_fsign * (_ssx / 2 + _doff(1.8, 0.06)), 0.0)  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, 0.06, _flen * 0.82, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 0.65), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + _doff(0.65, 1.3)), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 1.3, 0.08, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + 1.3), 0.38 * _flen)
+                _bx9, _by9 = _sfloc(_fsign * (_ssx / 2 + _doff(1.3, 1.2)), 0.38 * _flen)
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 1.2, 0.07, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
@@ -10343,7 +10439,7 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
 
                 for _frc in (-0.27, 0.0, 0.27):  # slice-8: two glass tones + varied bay size (centre door bay distinct)
                     _bay = 0 if _frc < 0 else (2 if _frc > 0 else 1)
-                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.07))
+                    _fx9, _fy9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + _doff(0.07, 0.14)))
                     _box_rot2(_fx9, _fy9, _sfz + (1.3 if _bay == 1 else 1.45),
                               _flen * 0.26 * (0.85 if _bay == 1 else 1.0), 0.14, 2.4 if _bay == 1 else 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_SF_GLB if _bay == 1 else M_SF_GLA)
@@ -10351,25 +10447,25 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 if int(_b["id"]) in _sf_decay_ids:  # slice-15: boarded side bays (centre door bay stays glazed)
                     for _frc in (-0.27, 0.27):
                         for _plz in (0.85, 1.55, 2.25):
-                            _px9, _py9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + 0.17))
+                            _px9, _py9 = _sfloc(_frc * _ssx, _fsign * (_ssy / 2 + _doff(0.17, 0.06)))
                             _box_rot2(_px9, _py9, _sfz + _plz, _flen * 0.26, 0.06, 0.24, _sang,
                                       "trim_roads", "asphalt_plain", M_SF_PLANK)
                             _sf_n += 1
                 for _mrc in (-0.135, 0.135):  # slice-7: cream mullions between bays
-                    _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + 0.09))
+                    _mx9, _my9 = _sfloc(_mrc * _ssx, _fsign * (_ssy / 2 + _doff(0.09, 0.18)))
                     _box_rot2(_mx9, _my9, _sfz + 1.45, 0.22, 0.18, 2.7, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                     _sf_n += 1
-                _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.09))  # sill strip under the glazing band
+                _sx9, _sy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.09, 0.18)))  # sill strip under the glazing band
                 _box_rot2(_sx9, _sy9, _sfz + 0.12, _flen * 0.9, 0.18, 0.24, _sang,
                           "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 if _pulled:  # door inset on the pulled mass face (centre bay)
-                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.05))
+                    _dx9, _dy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.05, 0.10)))
                     _box_rot2(_dx9, _dy9, _sfz + 1.25, 1.1, 0.10, 2.5, _sang,
                               "trim_roads", "asphalt_plain", M_BC_BLACK)
                     _sf_n += 1
-                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.15))
+                _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.15, 0.30)))
                 _sign8 = _sf_sign_by_id.get(int(_b["id"])) or _sf_sign_pool[int(_b["id"]) % len(_sf_sign_pool)]
                 if _sign8 and _sign8 in _sf_sign_mats:  # slice-8: textured board face
                     _blen8 = _flen * 0.85
@@ -10379,24 +10475,24 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
                 else:
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85, 0.30, 0.8, _sang,
                               "trim_roads", "asphalt_plain", _sf_sign)  # thick board seated on the awning line
-                    _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + 0.32))  # cream inset panel proud of the board face
+                    _fx9, _fy9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(0.32, 0.06)))  # cream inset panel proud of the board face
                     _box_rot2(_fx9, _fy9, _sfz + 3.35, _flen * 0.85 * 0.55, 0.06, 0.45, _sang,
                               "trim_roads", "asphalt_plain", M_BC_WHITE)
                 _sf_n += 1
                 # R30 #9: awning + hanging sign (mirror of the +/-x branch).
                 for _aw_o, _aw_z, _aw_w in ((0.45, 3.02, 0.9), (1.45, 2.72, 0.85)):
-                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _aw_o))
+                    _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(_aw_o, _aw_w)))
                     _box_rot2(_ax9, _ay9, _sfz + _aw_z, _flen * 0.82, _aw_w, 0.12, _sang,
                               "trim_roads", "asphalt_plain", _sf_canvas)
                     _sf_n += 1
-                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + 1.8))  # MODEL-LOOP: awning valance drop at the outer edge
+                _ax9, _ay9 = _sfloc(0.0, _fsign * (_ssy / 2 + _doff(1.8, 0.06)))  # MODEL-LOOP: awning valance drop at the outer edge
                 _box_rot2(_ax9, _ay9, _sfz + 2.72 - 0.20, _flen * 0.82, 0.06, 0.40, _sang,
                           "trim_roads", "asphalt_plain", _sf_canvas)
                 _sf_n += 1
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 0.65))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + _doff(0.65, 1.3)))
                 _box_rot2(_bx9, _by9, _sfz + 3.35, 0.08, 1.3, 0.08, _sang,
                           "trim_roads", "asphalt_plain", M_BC_BLACK)
-                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + 1.3))
+                _bx9, _by9 = _sfloc(0.38 * _flen, _fsign * (_ssy / 2 + _doff(1.3, 1.2)))
                 _box_rot2(_bx9, _by9, _sfz + 2.80, 0.07, 1.2, 0.85, _sang,
                           "trim_roads", "asphalt_plain", _sf_sign)
                 _sf_n += 2
@@ -10419,15 +10515,19 @@ def build_stage_downtown_props(project_root: Path) -> dict[str, int]:
             # R28: full depth to the face (was R24's 4 m cap anchored at
             # the sidewalk). R24 sim: 7 aprons, gaps 4.8-50.1 m; the one
             # 50.1 m gap becomes a deep parking lot (accepted per brief).
-            _apr_d = _apr_gap
+            # dressing clamp (above): apron depth limited to _davail too, and
+            # anchored at the face when clamped (never floats road-side)
+            _apr_d = _apr_gap if _davail is None else min(_apr_gap, _davail)
+            _ap_hi = _apr_d if (_davail is not None and _apr_d < _apr_gap) else _apr_gap
+            _ap_lo = _ap_hi - _apr_d
             if _apr_d > 0.5:
                 _fu06, _fv06, _fu16, _fv16 = get_uv_rect("trim_roads", "asphalt_plain")
                 if abs(_rlx) * _ssy >= abs(_rly) * _ssx:
-                    _lx0, _lx1 = _fsign * (_ssx / 2 + _apr_gap - _apr_d), _fsign * (_ssx / 2 + _apr_gap)
+                    _lx0, _lx1 = _fsign * (_ssx / 2 + _ap_lo), _fsign * (_ssx / 2 + _ap_hi)
                     _ly0, _ly1 = -_flen / 2, _flen / 2
                 else:
                     _lx0, _lx1 = -_flen / 2, _flen / 2
-                    _ly0, _ly1 = _fsign * (_ssy / 2 + _apr_gap - _apr_d), _fsign * (_ssy / 2 + _apr_gap)
+                    _ly0, _ly1 = _fsign * (_ssy / 2 + _ap_lo), _fsign * (_ssy / 2 + _ap_hi)
                 _na6 = max(1, int(abs(_lx1 - _lx0) // 3))
                 _nb6 = max(1, int(abs(_ly1 - _ly0) // 3))
                 _grid6 = []
