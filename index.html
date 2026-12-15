@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rogersville Skate World</title>
+<meta name="theme-color" content="#101719">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rogersville">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffbe46'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23121822'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffbe46'/%3E%3C/svg%3E">
 <style>
   :root { --ink: #f6f3ec; --panel: rgba(14,18,22,.92); --accent: #ffbe46; }
@@ -665,7 +672,7 @@
 </div>
 <div id="hud-combo"></div>
 <div id="spot-hint"><span id="spot-arrow">&#9650;</span><span id="spot-dist"></span></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="cmp-info"></div>
 <button id="pause-btn" hidden aria-label="Pause">II</button>
 <div id="hint">Drag to look · arrows/WASD to move · G walk on foot · Space to ollie · C photo spots · P to pause</div>
@@ -702,6 +709,7 @@
     <button class="big" id="resume-btn">Resume</button>
     <button id="restart-btn">Restart</button>
     <button id="quit-btn">Quit to title</button>
+    <button id="mute-btn" aria-pressed="false">Sound: on</button>
     <div class="row">
       <button class="on" data-v="skate">Skate</button>
       <button data-v="bike">Bike</button>
@@ -817,5 +825,15 @@
     .addEventListener('click', () => credits.classList.remove('open'));
 </script>
 <script type="module" src="./web/game.js"></script>
+<script>
+  // Offline support: the service worker caches what the page loads, so the
+  // game opens without a network after one online visit. Fail-soft: a refused
+  // or failed registration leaves the game exactly as it was.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
