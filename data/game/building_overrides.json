@@ -11,7 +11,8 @@
       "clear": [25, 14],
       "pad": 1.0,
       "old": "osm/way/646105469",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.23
     },
     {
       "id": "char-and-grill",
@@ -22,7 +23,8 @@
       "clear": [26, 16],
       "pad": 1.0,
       "old": "osm/way/642669331",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.22
     },
     {
       "id": "commercial-storefront",
@@ -33,7 +35,8 @@
       "clear": [29, 31],
       "pad": 1.0,
       "old": "osm/way/642669346",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.07
     },
     {
       "id": "country-church",
@@ -41,10 +44,11 @@
       "anchor": [2503.6, -2430.6],
       "yaw": 88.4,
       "footprint": [15, 22],
-      "clear": [40, 62],
+      "clear": [66, 70],
       "pad": 1.0,
       "old": "osm/way/642669371",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.26
     },
     {
       "id": "cypress-savings-bank",
@@ -55,7 +59,8 @@
       "clear": [30, 15],
       "pad": 1.0,
       "old": "osm/way/642669420",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.05
     },
     {
       "id": "deli-mile",
@@ -66,7 +71,8 @@
       "clear": [28, 23],
       "pad": 1.0,
       "old": "osm/way/642669187",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.12
     },
     {
       "id": "fire-station",
@@ -74,10 +80,11 @@
       "anchor": [2347.6, -2595.0],
       "yaw": 33.9,
       "footprint": [16, 12],
-      "clear": [24, 24],
+      "clear": [76, 40],
       "pad": 1.0,
       "old": "osm/way/642668780",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.37
     },
     {
       "id": "fishing-pier",
@@ -88,7 +95,8 @@
       "clear": [0, 0],
       "pad": 0,
       "old": null,
-      "collide": false
+      "collide": false,
+      "yOffset": 0.29
     },
     {
       "id": "garage-shed",
@@ -99,7 +107,8 @@
       "clear": [17, 13],
       "pad": 1.0,
       "old": "osm/way/651560914",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.05
     },
     {
       "id": "high-school",
@@ -110,7 +119,8 @@
       "clear": [0, 0],
       "pad": 0,
       "old": null,
-      "collide": true
+      "collide": true,
+      "yOffset": -0.07
     },
     {
       "id": "lakeside-cabin",
@@ -121,7 +131,8 @@
       "clear": [18, 17],
       "pad": 1.0,
       "old": "osm/way/646104217",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.63
     },
     {
       "id": "metal-barn",
@@ -132,7 +143,8 @@
       "clear": [13, 13],
       "pad": 1.0,
       "old": "osm/way/651874694",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.07
     },
     {
       "id": "mobile-home",
@@ -143,7 +155,8 @@
       "clear": [26, 7],
       "pad": 1.0,
       "old": "osm/way/651560970",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.16
     },
     {
       "id": "orchard-coop-stand",
@@ -154,7 +167,8 @@
       "clear": [0, 0],
       "pad": 0,
       "old": null,
-      "collide": true
+      "collide": true,
+      "yOffset": 0.34
     },
     {
       "id": "park-pavilion",
@@ -165,7 +179,8 @@
       "clear": [0, 0],
       "pad": 0,
       "old": null,
-      "collide": false
+      "collide": false,
+      "yOffset": -0.54
     },
     {
       "id": "pinewood-outlet",
@@ -176,7 +191,8 @@
       "clear": [68, 52],
       "pad": 1.0,
       "old": "osm/way/642668743",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.05
     },
     {
       "id": "public-library",
@@ -198,7 +214,8 @@
       "clear": [14, 13],
       "pad": 1.0,
       "old": "osm/way/642669506",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.18
     },
     {
       "id": "redrock-fuel",
@@ -209,7 +226,8 @@
       "clear": [43, 24],
       "pad": 1.0,
       "old": "osm/way/642669445",
-      "collide": true
+      "collide": true,
+      "yOffset": -0.03
     },
     {
       "id": "self-storage",
@@ -220,40 +238,44 @@
       "clear": [70, 60],
       "pad": 1.0,
       "old": "osm/way/727843895",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.54
     },
     {
       "id": "shoals-tire-and-wheel",
       "name": "Shoals Tire & Wheel",
-      "anchor": [2374.4, -2641.3],
-      "yaw": 252.6,
+      "anchor": [2359.0, -2632.0],
+      "yaw": 270.0,
       "footprint": [15, 11],
-      "clear": [34, 13],
+      "clear": [52, 48],
       "pad": 1.0,
       "old": "osm/way/642669443",
-      "collide": true
+      "collide": true,
+      "yOffset": 0.17
     },
     {
       "id": "sombrero-express",
       "name": "Sombrero Express",
-      "anchor": [2572.3, -2691.7],
-      "yaw": 158.8,
-      "footprint": [11, 9],
-      "clear": [12, 10],
-      "pad": 1.0,
-      "old": null,
-      "collide": true
+      "anchor": [2514.0, -2659.0],
+      "yaw": 90.0,
+      "footprint": [12, 10],
+      "clear": [0, 0],
+      "pad": 0,
+      "old": "osm/way/642669432",
+      "collide": true,
+      "yOffset": -0.04
     },
     {
       "id": "sunshine-car-wash",
       "name": "Sunshine Car Wash",
-      "anchor": [2266.2, -2746.9],
-      "yaw": 270.7,
-      "footprint": [16, 9],
-      "clear": [38, 15],
+      "anchor": [2330.0, -2724.0],
+      "yaw": 270.0,
+      "footprint": [17, 10],
+      "clear": [70, 26],
       "pad": 1.0,
-      "old": "osm/way/642668747",
-      "collide": true
+      "old": "osm/way/642668791",
+      "collide": true,
+      "yOffset": -0.08
     }
   ]
 }
