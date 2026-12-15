@@ -1,19 +1,24 @@
 // Rogersville: base piece tiers, costs, repair/refund math and tint looks.
 //
 // Pure JS (no THREE, no DOM) so game.js, base.js, base_build.js and Node
-// checks share one rule set. Tier 1 is the built piece; tiers 2 and 3 are
-// paid upgrades: scrap metal, then painted steel.
+// checks share one rule set. Tier 1 is the built piece; tiers 2-5 are paid
+// upgrades: Lash -> Timber -> Block -> Sheet -> Plate.
+// Tiers 1-3 keep the live formulas; tiers 4-5 extend them with a strictly
+// increasing metal cost.
 
 export const TIER_MIN = 1;
-export const TIER_MAX = 3;
-export const TIER_HP_MULT = [1, 1.5, 2];
-export const TIER_NAMES = { 1: 'Camp', 2: 'Scrap Metal', 3: 'Painted Steel' };
+export const TIER_MAX = 5;
+export const TIER_IDS = [1, 2, 3, 4, 5];
+export const TIER_HP_MULT = [1, 1.5, 2, 2.5, 3];
+export const TIER_NAMES = { 1: 'Lash', 2: 'Timber', 3: 'Block', 4: 'Sheet', 5: 'Plate' };
 
 // Material tint by tier (blended toward the target before damage darkening).
 export const TIER_TINT = {
   1: { target: null, mix: 0 },
-  2: { target: 0x8d949c, mix: 0.58 }, // scrap metal: bare gunmetal grey
-  3: { target: 0x55738f, mix: 0.74 }, // painted steel: blue-grey paint
+  2: { target: 0x8d949c, mix: 0.58 }, // timber/bare metal grey
+  3: { target: 0x55738f, mix: 0.74 }, // block/painted blue-grey
+  4: { target: 0xb7b0a0, mix: 0.58 }, // sheet/corrugated pale zinc
+  5: { target: 0x3f4a55, mix: 0.78 }, // plate/dark steel
 };
 
 export function tierOf(piece) {
@@ -40,10 +45,11 @@ function addCost(a, b) {
 }
 
 // Upgrade cost grows in scrap (metal) and keeps the other build resources
-// proportional to the piece. Tier 3 always costs more scrap than Tier 2.
+// proportional to the piece. Every tier costs more metal than the one before.
 export function upgradeCost(rec, toTier) {
   const base = (rec && rec.cost) || {};
   const t = tierOf(toTier);
+  if (t === 1) return {};
   if (t === 2) {
     const out = { metal: 2 + (base.metal || 0) };
     if (base.wood) out.wood = Math.max(1, Math.ceil(base.wood / 2));
@@ -56,7 +62,16 @@ export function upgradeCost(rec, toTier) {
     if (base.cloth) out.cloth = base.cloth;
     return out;
   }
-  return {};
+  if (t === 4) {
+    const out = { metal: 9 + (base.metal || 0) * 3 };
+    if (base.wood) out.wood = Math.max(1, Math.ceil(base.wood * 1.5));
+    if (base.cloth) out.cloth = Math.max(1, Math.ceil(base.cloth * 1.5));
+    return out;
+  }
+  const out = { metal: 14 + (base.metal || 0) * 4 };
+  if (base.wood) out.wood = Math.max(1, base.wood * 2);
+  if (base.cloth) out.cloth = Math.max(1, base.cloth * 2);
+  return out;
 }
 
 // Every resource paid to own this piece at this tier (build + upgrades).
