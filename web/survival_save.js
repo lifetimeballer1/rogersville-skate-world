@@ -142,7 +142,7 @@ export function normalizeBaseV2(raw, legacy = false) {
   };
 }
 
-function normalizeGateKey(k) {
+function normalizeGateKey(k, legacy = false) {
   const parts = String(k).split('|');
   if (parts.length !== 3) return null;
   const [type, xy, rot] = parts;
@@ -150,17 +150,19 @@ function normalizeGateKey(k) {
   if (c.length !== 2) return null;
   const x = Number(c[0]), y = Number(c[1]);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return type + '|' + Math.round(x * 4) + ',' + Math.round(y * 4) + '|' + (Number(rot) ? 1 : 0);
+  const qx = legacy ? Math.round(x * 4) : Math.round(x);
+  const qy = legacy ? Math.round(y * 4) : Math.round(y);
+  return type + '|' + qx + ',' + qy + '|' + (Number(rot) ? 1 : 0);
 }
 
-function normalizeGates(raw) {
+function normalizeGates(raw, legacy = false) {
   const out = {};
   const src = raw && typeof raw === 'object' ? raw : {};
   for (const [siteId, gates] of Object.entries(src)) {
     if (!gates || typeof gates !== 'object') continue;
     const map = {};
     for (const [k, v] of Object.entries(gates)) {
-      const nk = k.split('|').length === 3 ? normalizeGateKey(k) : k;
+      const nk = k.split('|').length === 3 ? normalizeGateKey(k, legacy) : k;
       if (nk) map[nk] = !!v;
     }
     if (Object.keys(map).length) out[String(siteId)] = map;
@@ -375,7 +377,7 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
     // sites v1 value: {siteId: layout}. Old layouts carry version 1.
     profile.base.archives = normalizeArchives(sites);
   }
-  if (gates && typeof gates === 'object') profile.base.gates = normalizeGates(gates);
+  if (gates && typeof gates === 'object') profile.base.gates = normalizeGates(gates, true);
   if (stash && typeof stash === 'object' && stash.sites && typeof stash.sites === 'object') {
     profile.base.stash = normalizeStashMap(stash.sites);
   }

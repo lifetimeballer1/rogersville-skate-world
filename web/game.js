@@ -40,6 +40,25 @@ import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
+import { loadProfile, saveProfile } from './survival_save.js';
+import { RESOURCE_IDS, TIER_NAMES } from './ids.js';
+import { streamRng } from './prng.js';
+import { planLootPlaces, createLootDirector } from './loot_director.js';
+import { createSiegeDirector } from './siege.js';
+import { createRiskMap } from './risk_map.js';
+import { createRiskMapUi } from './risk_map_ui.js';
+import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js';
+import { createBuildSfx } from './build_sfx.js';
+import { availableRecipes } from './economy.js';
+
+// One versioned Survival profile. It loads (and migrates old keys once) before
+// any subsystem reads state; only survival_save.js writes rsw.survival.v2.
+let profileStore = null;
+try { profileStore = window.localStorage; } catch (e) { profileStore = null; }
+const profileLoadResult = loadProfile({ storage: profileStore });
+let survivalProfile = profileLoadResult.profile;
+let profileLoadErrors = Array.isArray(profileLoadResult.errors) ? profileLoadResult.errors.slice() : [];
+let profileMigrated = !!profileLoadResult.migrated;
 
 // Boot timestamps for the phone baseline (B0-baseline needs real device stages:
 // the shim-owned array is the primary store; performance.mark is the enhancement).
@@ -5500,8 +5519,13 @@ document.body.appendChild(saveBtn);
 // ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
 let base = null, baseReady = false, buildMode = false;
 let baseBuildUi = null, houseKit = null;
+let lootDirector = null, lootDirectorReady = false;
+let siegeDirector = null, siegeDirectorReady = false;
+let riskMap = null, riskMapReady = false, riskUi = null, riskBtn = null;
+let goalStrip = null, onboarding = null, buildSfx = null, lastRiskUiUpdate = 0, lastGoalKey = '';
+const riskVisited = new Map();
 const INV_KEY = 'rsw.inventory.v1';
-let inventory = { version: 1, wood: 10, cloth: 6, metal: 2 }; // starting kit (D4)
+let inventory = { wood: 10, metal: 2, cloth: 6, parts: 0, food: 0, water: 0, fuel: 0, junk: 0, chits: 0 }; // starting kit (D4)
 // Phase D tail (§5): autosave indicator state. Only verified outcomes are
 // reported: wrappers set it from the same D6 storage-failure delta that
 // gates charging (plus the wallet save result), never optimistically — a
@@ -5515,24 +5539,134 @@ function noteSaveOutcome(ok) {
     saveLineEl.style.color = ok ? '#9db8a4' : '#e08a7a';
   }
 }
+let lastProfileFailAt = 0;
+function syncBaseToProfile() {
+  if (!base || !baseReady || typeof base.serialize !== 'function') return;
+  try {
+    const b = base.serialize();
+    const pb = survivalProfile.base;
+    pb.version = 2;
+    pb.siteId = b.siteId;
+    pb.wild = !!b.wild;
+    pb.pieces = b.pieces;
+    pb.hearth = b.hearth || null;
+  } catch (e) { /* keep last good base slice */ }
+}
+function syncLootHaulToProfile() {
+  if (!survival || !survival.loot || typeof survival.loot.inventory !== 'function') return;
+  try {
+    const h = survival.loot.inventory() || {};
+    const out = {};
+    for (const k of ['wood', 'metal', 'cloth', 'parts', 'food', 'water', 'fuel', 'junk']) {
+      out[k] = Math.max(0, Math.round(Number(h[k]) || 0));
+    }
+    survivalProfile.haul = out;
+  } catch (e) { /* keep last haul */ }
+}
+function saveProfileNow() {
+  syncBaseToProfile();
+  syncLootHaulToProfile();
+  if (lootDirector && lootDirectorReady) {
+    try { survivalProfile.loot = lootDirector.serialize(); } catch (e) { /* keep last loot */ }
+  }
+  if (siegeDirector && siegeDirectorReady) {
+    try { survivalProfile.siege = siegeDirector.serialize(); } catch (e) { /* keep last siege */ }
+  }
+  if (riskMap && riskMapReady) {
+    try { survivalProfile.risk = riskMap.serialize(); } catch (e) { /* keep last risk */ }
+  }
+  const r = saveProfile(survivalProfile, { storage: profileStore });
+  if (r && r.ok === false) {
+    noteSaveOutcome(false);
+    const now = performance.now();
+    if (now - lastProfileFailAt > 2500) {
+      lastProfileFailAt = now;
+      const msg = r.message || 'Save failed: storage is unavailable';
+      try { toast(msg, 3); } catch (e) {}
+      try { if (survival && survival.hud) survival.hud.toast(msg, 3); } catch (e) {}
+    }
+    return false;
+  }
+  return true;
+}
 function saveInventory() {
-  try { localStorage.setItem(INV_KEY, JSON.stringify(inventory)); return true; }
-  catch (e) { noteSaveOutcome(false); return false; } // wallet stays in memory
+  for (const k of RESOURCE_IDS) survivalProfile.wallet[k] = Math.max(0, Math.round(Number(inventory[k]) || 0));
+  const ok = saveProfileNow();
+  if (!ok) noteSaveOutcome(false);
+  return ok;
 }
 function loadInventory() {
-  let raw = null;
-  try { raw = localStorage.getItem(INV_KEY); } catch (e) { return; } // storage unavailable: keep in-memory starter, never overwrite blind
-  if (!raw) { saveInventory(); return; } // first run only: starting grant
-  try {
-    const p = JSON.parse(raw);
-    if (p && p.version === 1) {
-      inventory = { version: 1, wood: Math.max(0, p.wood | 0), cloth: Math.max(0, p.cloth | 0), metal: Math.max(0, p.metal | 0) };
-      return;
-    }
-  } catch (e) { /* fall through to quarantine */ }
-  // Corrupt/unknown-version save: quarantine a copy, NEVER overwrite the only copy with the starter grant.
-  try { localStorage.setItem(INV_KEY + '.bak', raw); } catch (e) { /* quota: original still untouched */ }
+  const w = survivalProfile.wallet || {};
+  for (const k of RESOURCE_IDS) inventory[k] = Math.max(0, Math.round(Number(w[k]) || 0));
 }
+// The build UI and stash helpers expect localStorage-like objects. Map their
+// legacy keys onto the v2 profile so only survival_save.js writes storage.
+const profileStorageShim = {
+  getItem(key) {
+    try {
+      if (key === 'rsw.base.claim.v1') {
+        return survivalProfile.base.siteId
+          ? JSON.stringify({ version: 1, siteId: survivalProfile.base.siteId, at: 0 })
+          : null;
+      }
+      if (key === 'rsw.base.v1') return JSON.stringify(survivalProfile.base || null);
+      if (key === 'rsw.base.stash.v1') {
+        return JSON.stringify({ version: 1, sites: survivalProfile.base.stash || {} });
+      }
+      if (key === INV_KEY) {
+        const w = { version: 1 };
+        for (const k of RESOURCE_IDS) w[k] = survivalProfile.wallet[k] || 0;
+        return JSON.stringify(w);
+      }
+      return profileStore ? profileStore.getItem(key) : null;
+    } catch (e) { return null; }
+  },
+  setItem(key, value) {
+    try {
+      if (key === 'rsw.base.claim.v1') {
+        const p = typeof value === 'string' ? JSON.parse(value) : value;
+        if (p && typeof p.siteId === 'string' && p.siteId) {
+          survivalProfile.base.siteId = p.siteId;
+          saveProfileNow();
+        }
+        return;
+      }
+      if (key === 'rsw.base.stash.v1') {
+        const p = typeof value === 'string' ? JSON.parse(value) : value;
+        if (p && p.sites && typeof p.sites === 'object') {
+          const next = {};
+          for (const [id, val] of Object.entries(p.sites)) {
+            const out = {};
+            for (const rk of RESOURCE_IDS) out[rk] = Math.max(0, Math.round(Number(val && val[rk]) || 0));
+            next[id] = out;
+          }
+          survivalProfile.base.stash = next;
+          saveProfileNow();
+        }
+        return;
+      }
+      if (key === INV_KEY) {
+        const p = typeof value === 'string' ? JSON.parse(value) : value;
+        if (p && typeof p === 'object') {
+          for (const rk of RESOURCE_IDS) {
+            if (p[rk] !== undefined) survivalProfile.wallet[rk] = Math.max(0, Math.round(Number(p[rk]) || 0));
+          }
+          saveProfileNow();
+        }
+        return;
+      }
+      if (key === 'rsw.base.v1' || key === 'rsw.survival.v1' || key === 'rsw.base.sites.v1' || key === 'rsw.base.gates.v1') return;
+      if (profileStore) profileStore.setItem(key, value);
+    } catch (e) { /* storage failures surface through saveProfileNow callers */ }
+  },
+  removeItem(key) {
+    try { if (profileStore) profileStore.removeItem(key); } catch (e) { /* ignore */ }
+  },
+};
+// Pull base_build's claim state from the profile before its controller boots.
+try {
+  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = 'us72-strip-placeholder';
+} catch (e) { /* default profile already has a site */ }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
 // day-locks scavenge respawn (T2) and persists the dawn-incremented day.
@@ -5553,11 +5687,12 @@ function sanitizeSurvivalReport(r) {
     if (!Number.isFinite(index) || index < 0) return null;
     return {
       index, type: String(e.type || ''), label: String(e.label || e.type || '').slice(0, 80),
-      amount: num(e.amount), hp: num(e.hp), maxHp: num(e.maxHp), destroyed: !!e.destroyed,
+      amount: num(e.amount), hp: num(e.hp), maxHp: num(e.maxHp),
+      tier: Math.max(1, Math.min(5, Math.round(Number(e.tier) || 1))), destroyed: !!e.destroyed,
     };
   }).filter(Boolean);
   let stolen = null;
-  if (r.stolen && typeof r.stolen === 'object' && ['wood', 'cloth', 'metal', 'food', 'water', 'parts'].includes(r.stolen.res)) {
+  if (r.stolen && typeof r.stolen === 'object' && RESOURCE_IDS.includes(r.stolen.res)) {
     stolen = { res: r.stolen.res, amount: Math.round(num(r.stolen.amount)) };
     if (r.stolen.notSaved) stolen.notSaved = true;
   }
@@ -5575,41 +5710,34 @@ function sanitizeObjIndex(v) {
   return Number.isFinite(n) ? Math.max(0, Math.min(3, n)) : 0;
 }
 function loadSurvivalStore() {
-  try {
-    const raw = localStorage.getItem(SURV_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && p.version === 1 && Number.isFinite(p.day) && p.day >= 1) {
-        const emptied = Array.isArray(p.emptied)
-          ? [...new Set(p.emptied.filter(n => Number.isInteger(n) && n >= 0))]
-          : [];
-        return { version: 1, day: Math.round(p.day), emptied, lastReport: sanitizeSurvivalReport(p.lastReport),
-          objIndex: sanitizeObjIndex(p.objIndex) };
+  const p = survivalProfile;
+  const lastReport = sanitizeSurvivalReport(p.survival && p.survival.lastReport);
+  return {
+    version: 1,
+    day: Math.max(1, Math.round(Number(p.day)) || 1),
+    emptied: [],
+    lastReport,
+    objIndex: sanitizeObjIndex(p.survival && p.survival.objIndex),
+  };
+}
+// Patch-style save into the v2 profile. Typed loot places refill by director
+// state, so the old emptied-index array is no longer stored.
+function saveSurvivalStore(patch) {
+  const p = survivalProfile;
+  if (patch && typeof patch === 'object') {
+    if ('day' in patch) p.day = Math.max(1, Math.round(Number(patch.day)) || 1);
+    if ('lastReport' in patch) {
+      const r = sanitizeSurvivalReport(patch.lastReport);
+      p.survival.lastReport = r;
+      if (siegeDirector && siegeDirectorReady) {
+        try { p.siege.lastReport = r; } catch (e) {}
       }
     }
-  } catch (e) { /* fall through */ }
-  return { version: 1, day: raidDayNow(), emptied: [], lastReport: null, objIndex: 0 };
-}
-// E3a §1.1 merge-write: patch-style — starts from the loaded store and
-// overwrites only keys present in patch, so a haul-delta write can never
-// clobber lastReport and a report write never drops day/emptied.
-function saveSurvivalStore(patch) {
-  const cur = loadSurvivalStore();
-  const next = { version: 1, day: cur.day, emptied: cur.emptied, lastReport: cur.lastReport, objIndex: cur.objIndex };
-  if (patch && typeof patch === 'object') {
-    if ('day' in patch) next.day = Math.max(1, Math.round(Number(patch.day)) || 1);
-    if ('emptied' in patch) {
-      next.emptied = Array.isArray(patch.emptied)
-        ? [...new Set(patch.emptied.filter(n => Number.isInteger(n) && n >= 0))]
-        : [];
-    }
-    if ('lastReport' in patch) next.lastReport = sanitizeSurvivalReport(patch.lastReport);
-    if ('objIndex' in patch) next.objIndex = sanitizeObjIndex(patch.objIndex);
+    if ('objIndex' in patch) p.survival.objIndex = sanitizeObjIndex(patch.objIndex);
   }
-  try {
-    localStorage.setItem(SURV_KEY, JSON.stringify(next));
-    return true;
-  } catch (e) { noteSaveOutcome(false); return false; }
+  const ok = saveProfileNow();
+  if (!ok) noteSaveOutcome(false);
+  return ok;
 }
 function grantResources(res) {
   for (const [k, v] of Object.entries(res || {})) inventory[k] = (inventory[k] || 0) + v;
@@ -5801,15 +5929,15 @@ function syncBaseStash() {
   if (!site || !site.polygon_m || !pointInPoly(player.x, player.y, site.polygon_m)) return null;
   if (!hasIntactStash()) return null;
   const values = carriedStashValues();
-  const prev = stashForSite(localStorage, site.id);
-  if (JSON.stringify(prev) !== JSON.stringify(values)) setStashForSite(localStorage, site.id, values);
+  const prev = stashForSite(profileStorageShim, site.id);
+  if (JSON.stringify(prev) !== JSON.stringify(values)) setStashForSite(profileStorageShim, site.id, values);
   return values;
 }
 function currentStashSummary() {
   if (!base || !baseReady) return '';
   const site = base.getSite();
   if (!site) return '';
-  const s = stashForSite(localStorage, site.id);
+  const s = stashForSite(profileStorageShim, site.id);
   const parts = STASH_RES_KEYS.filter(k => (s[k] || 0) > 0).map(k => s[k] + ' ' + k);
   return parts.length ? ('Stash: ' + parts.join(', ')) : 'Stash: empty';
 }
@@ -5821,14 +5949,14 @@ function stealFromBaseStash() {
   if (!site) return { res: null, amount: 0 };
   if (!hasIntactStash()) return { res: null, amount: 0 };
   syncBaseStash(); // freshen the ledger if the player is home
-  const stash = stashForSite(localStorage, site.id);
+  const stash = stashForSite(profileStorageShim, site.id);
   const key = highestStashKey(stash);
   if (!key || !(stash[key] > 0)) return { res: key, amount: 0 };
   const total = STASH_RES_KEYS.reduce((s, k) => s + (stash[k] || 0), 0);
   const amount = Math.min(3, Math.max(1, Math.floor(total / 4)), stash[key]);
   if (!(amount > 0)) return { res: key, amount: 0 };
   stash[key] -= amount;
-  if (!setStashForSite(localStorage, site.id, stash)) return { res: key, amount: 0, notSaved: true };
+  if (!setStashForSite(profileStorageShim, site.id, stash)) return { res: key, amount: 0, notSaved: true };
   let left = amount;
   if (['wood', 'metal', 'cloth'].includes(key)) {
     const take = Math.min(left, inventory[key] || 0);
@@ -5875,16 +6003,17 @@ const BASE_GATES_KEY = 'rsw.base.gates.v1';
 let baseTailPolys = [];
 let gateOpenBySite = {};
 let baseSitesList = []; // shell-side copy of data/game/base_sites.json sites[]
-function gateKeyOf(p) { return p.type + '|' + p.cell[0] + ',' + p.cell[1] + '|' + (p.rot ? 1 : 0); }
+function gateKeyOf(p) { return p.type + '|' + Math.round(p.cell[0] * 4) + ',' + Math.round(p.cell[1] * 4) + '|' + (p.rot ? 1 : 0); }
 function saveGateState() {
-  try { localStorage.setItem(BASE_GATES_KEY, JSON.stringify(gateOpenBySite)); return true; }
-  catch (e) { return false; } // in-memory only
+  try {
+    survivalProfile.base.gates = JSON.parse(JSON.stringify(gateOpenBySite));
+    return saveProfileNow();
+  } catch (e) { return false; } // in-memory only
 }
 function loadGateState() {
   try {
-    const raw = localStorage.getItem(BASE_GATES_KEY);
-    const p = raw ? JSON.parse(raw) : null;
-    if (p && typeof p === 'object') gateOpenBySite = p;
+    const g = survivalProfile.base && survivalProfile.base.gates;
+    gateOpenBySite = (g && typeof g === 'object') ? JSON.parse(JSON.stringify(g)) : {};
   } catch (e) { gateOpenBySite = {}; }
 }
 function isGateOpen(piece) {
@@ -5895,13 +6024,15 @@ function isGateOpen(piece) {
 }
 function loadSiteArchives() {
   try {
-    const raw = localStorage.getItem(BASE_SITES_KEY);
-    const p = raw ? JSON.parse(raw) : null;
-    return (p && typeof p === 'object') ? p : {};
+    const arch = survivalProfile.base && survivalProfile.base.archives;
+    return (arch && typeof arch === 'object') ? JSON.parse(JSON.stringify(arch)) : {};
   } catch (e) { return {}; }
 }
 function saveSiteArchives(arch) {
-  try { localStorage.setItem(BASE_SITES_KEY, JSON.stringify(arch)); } catch (e) { /* in-memory layout stays */ }
+  try {
+    survivalProfile.base.archives = JSON.parse(JSON.stringify(arch));
+    return saveProfileNow();
+  } catch (e) { return false; }
 }
 function archiveActiveSite() {
   if (!base || !baseReady) return null;
@@ -6258,6 +6389,12 @@ function baseCraftRecipe(id) {
   if (!rec) return false;
   const sel = base.getSelected();
   const benches = base.listPieces().filter(p => p.type === 'workbench' && p.hp > 0 && tierOf(p) >= rec.tier);
+  const learned = (survivalProfile.economy && Array.isArray(survivalProfile.economy.learned)) ? survivalProfile.economy.learned : [];
+  if (rec.learnedBy === 'salvage' && !learned.includes(rec.id)) {
+    toast('Recipe not learned yet — salvage junk at a workbench', 2.2);
+    sound('build-error');
+    return false;
+  }
   const bench = (sel && benches.find(p => p.index === sel.index)) || benches[0];
   if (!bench) { toast('Needs an intact Tier ' + rec.tier + ' workbench', 2); sound('build-error'); return false; }
   if (!canAfford(rec.cost)) { toast(rec.name + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return false; }
@@ -6272,6 +6409,9 @@ function baseCraftRecipe(id) {
       sound('build-error');
       return false;
     }
+    const econ = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
+    econ.crafted[rec.id] = (Math.round(Number(econ.crafted[rec.id]) || 0) + 1);
+    saveProfileNow();
     state.health = Math.min(100, state.health + rec.amount);
     noteSaveOutcome(true);
     sound('build-repair');
@@ -6343,6 +6483,9 @@ function baseCraftRecipe(id) {
     sound('build-error');
     return false;
   }
+  const econ2 = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
+  econ2.crafted[rec.id] = (Math.round(Number(econ2.crafted[rec.id]) || 0) + 1);
+  saveProfileNow();
   noteSaveOutcome(true);
   sound('build-repair');
   if (selBefore) {
@@ -6972,8 +7115,10 @@ function initBase() {
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
-    storage: localStorage,
+    persist: () => saveProfileNow(),
+    siteId: survivalProfile.base.siteId || undefined,
     getPlayerPos: () => ({ x: player.x, y: player.y }),
+    onEvent: (type, payload) => handleSurvivalEvent(type, payload),
     // House slice extension hooks (web/base_build.js).
     builders: houseKit.builders,
     overlapAllowed: houseKit.overlapAllowed,
@@ -7019,7 +7164,7 @@ function initBase() {
   window.__rsw.stealFromBaseStash = stealFromBaseStash;
   window.__rsw.getStash = () => {
     const s = base && base.getSite();
-    return s ? stashForSite(localStorage, s.id) : normalizeStash(null);
+    return s ? stashForSite(profileStorageShim, s.id) : normalizeStash(null);
   };
   window.__rsw.currentStashSummary = currentStashSummary;
   window.__rsw.raidWaveSize = raidWaveSize;
@@ -7056,23 +7201,22 @@ function initBase() {
   base.ready.then(ok => {
     baseReady = !!ok;
     if (ok) {
-      // The module boots on sites[0]; if the last active layout was for
-      // another site, re-select it before load() or it would be rejected.
-      let bootSiteId = null;
-      try {
-        const p = JSON.parse(localStorage.getItem('rsw.base.v1') || 'null');
-        bootSiteId = p && p.siteId;
-      } catch (e) { bootSiteId = null; }
+      const bootSiteId = survivalProfile.base && survivalProfile.base.siteId;
       const bootSite = base.getSite();
       if (bootSiteId && bootSite && bootSiteId !== bootSite.id && base.selectSite) {
         base.selectSite(bootSiteId);
       }
-      base.load();
+      const loadRes = base.load(survivalProfile.base);
+      if (loadRes && loadRes.ok === false) {
+        toast(loadRes.message || 'Saved base could not be loaded', 3);
+      }
       rebuildBaseColliders();
       try {
         baseBuildUi = createBaseBuildController({
-          THREE, scene, canvas, base, storage: localStorage, player, inventory,
+          THREE, scene, canvas, base, storage: profileStorageShim, player, inventory,
           sites: base.listSites(),
+          onEvent: (type, payload) => handleSurvivalEvent(type, payload),
+          isNight: () => !!(state.survival && survival && survival.night && survival.night.getProgress() >= SWARM_NIGHT_AT),
           groundHeight: (x, y) => {
             const z = sampleGroundGrid(x, y);
             return Number.isFinite(z) ? z : groundHeight(x, y);
@@ -7867,6 +8011,7 @@ function startSurvivalMode() {
   if (useBtn) useBtn.style.display = '';
   setPedestriansHidden(true);
   survival.lastObjective = -1;
+  lastGoalKey = '';
   survival.cycle = 0;
   survival.banked = 0;
   if (survival.swarm) survival.swarm.clear();
@@ -7874,6 +8019,13 @@ function startSurvivalMode() {
   raidEndedAtDawn = false;
   setRaidWarningUi(false);
   survival.loot.reset();
+  if (lootDirector && lootDirectorReady) {
+    try {
+      const d = loadSurvivalStore().day;
+      if (lootDirector.getDay && lootDirector.getDay() !== d && lootDirector.onDawn) lootDirector.onDawn(d);
+      if (survival.loot.refreshPlaces) survival.loot.refreshPlaces();
+    } catch (e) {}
+  }
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
   lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
@@ -7929,6 +8081,16 @@ function startSurvivalMode() {
   raidObjectiveHold = '';
   const hud = survival.hud;
   hud.show();
+  if (profileLoadErrors.length) {
+    for (const e of profileLoadErrors.slice(0, 2)) {
+      if (e && e.message) hud.toast(String(e.message), 4);
+    }
+    profileLoadErrors = [];
+  }
+  if (profileMigrated) {
+    profileMigrated = false;
+    hud.toast('Save updated to the new format.', 2.6);
+  }
   hud.setDay(survivalDay);
   hud.setClockText('06:00');
   hud.setPhase('Dawn');
@@ -8530,6 +8692,57 @@ function update(dt, clockDt) {
       if (nowSync - lastStashSyncAt > 600) { lastStashSyncAt = nowSync; syncBaseStash(); }
     }
     survival.objectives.update(dt, player);
+    if (goalStrip) {
+      try {
+        if (state.survival && state.mode === 'play' && !photoMode) {
+          const g = (survival.guide && survival.guide.ownsObjective && survival.guide.ownsObjective())
+            ? { id: 'guide', text: survival.guide.currentText ? survival.guide.currentText() : '' }
+            : (() => { const o = survival.objectives.current(); return o ? { id: 'obj-' + survival.objectives.stepIndex(), text: o.text } : null; })();
+          const key = g ? g.id + '|' + g.text : '';
+          if (key && key !== lastGoalKey) {
+            lastGoalKey = key;
+            goalStrip.update({ survival: true, timed: false, mode: state.mode, goal: g });
+          }
+        } else {
+          lastGoalKey = '';
+          goalStrip.update({ survival: false, timed: !!state.timed, mode: state.mode, photo: !!photoMode });
+        }
+      } catch (e) {}
+    }
+    if (riskMap) {
+      try { riskMap.discoverNear(player.x, player.y, 18, 'proximity'); } catch (e) {}
+      if (state.survival && state.mode === 'play' && !buildMode) {
+        try {
+          const nowVisit = performance.now();
+          const plist = riskMap.list ? riskMap.list() : [];
+          for (const poi of plist) {
+            if (!poi || !poi.discovered) continue;
+            if (Math.hypot(player.x - poi.x, player.y - poi.y) > 12) continue;
+            const lastV = riskVisited.get(poi.id) || -1e9;
+            if (nowVisit - lastV < 20000) continue;
+            riskVisited.set(poi.id, nowVisit);
+            const vr = riskMap.visit(poi.id, { triggerHazards: true, hasHearth: false });
+            if (vr && vr.ok && vr.hazards && vr.hazards.length) {
+              try { if (buildSfx) buildSfx.play('raid-warn'); } catch (e) {}
+            }
+          }
+        } catch (e) {}
+      }
+      if (riskUi && riskUi.isOpen && riskUi.isOpen()) {
+        const nowMs = performance.now();
+        if (nowMs - lastRiskUiUpdate > 250) {
+          lastRiskUiUpdate = nowMs;
+          try {
+            riskUi.update({
+              player: { x: player.x, y: player.y },
+              vehicle: player.vehType || player.type || 'skate',
+              wallet: inventory,
+              day: survivalDay,
+            });
+          } catch (e) {}
+        }
+      }
+    }
     // Day clock always runs (build mode must not stall it at dusk); night systems freeze while building.
     {
       // The day cycle is wall time, not capped sim time: a slow frame rate
@@ -8548,8 +8761,19 @@ function update(dt, clockDt) {
           survival.cycle -= lenBefore;
           survivalDay = dawnDay;
           if (window.__rsw) window.__rsw.survivalDay = survivalDay;
-          // Dawn: refill the nodes but keep the haul in hand.
-          survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+          // Dawn: refill typed places and cool siege heat, keep the haul in hand.
+          if (lootDirector && lootDirectorReady) {
+            try {
+              lootDirector.onDawn(survivalDay);
+              if (survival.loot.refreshPlaces) survival.loot.refreshPlaces();
+            } catch (e) { /* keep current places; next refresh retries */ }
+          } else {
+            survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+          }
+          if (siegeDirector && siegeDirectorReady) {
+            try { siegeDirector.rolloverDay(survivalDay); } catch (e) {}
+          }
+          saveProfileNow();
           lastHaulSeen = null;
           raidAutoResolved = false;
           raidGoldenWarned = false;
@@ -8597,7 +8821,11 @@ function update(dt, clockDt) {
         if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
           raidAutoResolved = true;
           if (survival.nightRaid) {
-            const started = survival.nightRaid.start(survivalDay);
+            let plan = undefined;
+            if (siegeDirector && siegeDirectorReady) {
+              try { plan = siegeDirector.forecast(survivalDay); } catch (e) { plan = undefined; }
+            }
+            const started = survival.nightRaid.start(survivalDay, plan);
             if (started) { raidEndedAtDawn = false; setRaidWarningUi(true); }
           } else {
             resolveRaidNight('nightfall');
@@ -9018,9 +9246,19 @@ function createSwarm() {
     spawnT = 0;
     useWas = false;
   }
+  let swarmRng = null;
+  let swarmRngDay = -1;
+  function ensureSwarmRng() {
+    if (!swarmRng || swarmRngDay !== survivalDay) {
+      swarmRngDay = survivalDay;
+      swarmRng = streamRng(survivalProfile.seed, 'hollow', survivalDay);
+    }
+    return swarmRng;
+  }
   function spawn() {
-    const ang = Math.random() * Math.PI * 2;
-    const rad = 24 + Math.random() * 14;
+    const rng = ensureSwarmRng();
+    const ang = rng.next() * Math.PI * 2;
+    const rad = 24 + rng.next() * 14;
     let x = player.x + Math.cos(ang) * rad;
     let y = player.y + Math.sin(ang) * rad;
     const gz = groundHeight(x, y);
@@ -9030,7 +9268,7 @@ function createSwarm() {
     const g = makeHollow();
     g.position.set(x, gz, -y);
     group.add(g);
-    enemies.push({ group: g, x, y, hitCd: 0, phase: Math.random() * Math.PI * 2 });
+    enemies.push({ group: g, x, y, hitCd: 0, phase: rng.next() * Math.PI * 2 });
   }
   function update(dt, day01, realDt) {
     if (day01 < SWARM_NIGHT_AT) {
@@ -9043,13 +9281,19 @@ function createSwarm() {
       spawnT = 0;
       if (survival && survival.hud) survival.hud.toast('Night — the Hollow are coming. Tap Use to swing.', 4);
     }
-    const cap = Math.min(18, 3 + survivalDay * 2);
+    let plan = null;
+    if (siegeDirector && siegeDirectorReady) {
+      try { plan = siegeDirector.hollowPlan(survivalDay); } catch (e) { plan = null; }
+    }
+    const cap = plan && Number.isFinite(plan.cap) ? plan.cap : Math.min(18, 3 + survivalDay * 2);
+    const spawnInterval = plan && Number.isFinite(plan.spawnInterval) ? plan.spawnInterval : 4.5;
     spawnT -= (realDt === undefined ? dt : realDt);
-    if (enemies.length < cap && spawnT <= 0) { spawn(); spawnT = 4.5; }
+    if (enemies.length < cap && spawnT <= 0) { spawn(); spawnT = spawnInterval; }
     const usePressed = input.use && !useWas;
     useWas = input.use;
     if (usePressed) {
-      let best = -1, bd = 2.4;
+      const swingRange = plan && Number.isFinite(plan.swingRange) ? plan.swingRange : 2.4;
+      let best = -1, bd = swingRange;
       for (let i = 0; i < enemies.length; i++) {
         const d = Math.hypot(enemies[i].x - player.x, enemies[i].y - player.y);
         if (d < bd) { bd = d; best = i; }
@@ -9063,7 +9307,9 @@ function createSwarm() {
         sound('build-gate');
       }
     }
-    const speed = 2.6 + Math.min(1.2, survivalDay * 0.12);
+    const speed = plan && Number.isFinite(plan.speed) ? plan.speed : (2.6 + Math.min(1.2, survivalDay * 0.12));
+    const hollowDamage = plan && Number.isFinite(plan.damage) ? plan.damage : 10;
+    const hollowHitInterval = plan && Number.isFinite(plan.hitInterval) ? plan.hitInterval : 1.2;
     for (const e of enemies) {
       const dx = player.x - e.x, dy = player.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -9080,8 +9326,8 @@ function createSwarm() {
       e.group.rotation.y = Math.atan2(dx, dy);
       e.hitCd = Math.max(0, e.hitCd - dt);
       if (d < 1.35 && e.hitCd <= 0) {
-        e.hitCd = 1.2;
-        state.health = Math.max(0, state.health - 10);
+        e.hitCd = hollowHitInterval;
+        state.health = Math.max(0, state.health - hollowDamage);
         if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
         sound('bail');
         if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
@@ -9117,9 +9363,88 @@ const SURVIVAL_STEPS = [
     x: 2318, y: -2568, radius: 24 },
 ];
 
+// One event fan-in for every Swarm module. Errors always reach the HUD; keys
+// forward to RISK-MAP; build events drive optional synth cues and hints.
+function handleSurvivalEvent(type, payload = {}) {
+  if (type && typeof type === 'object') {
+    const ev = type;
+    type = String(ev.type || '');
+    payload = ev;
+  }
+  const data = payload && typeof payload === 'object' ? payload : {};
+  if (type === 'error:hud') {
+    const msg = String(data.message || 'Something went wrong').slice(0, 80);
+    try { if (survival && survival.hud) survival.hud.toast(msg, 3); else toast(msg, 3); } catch (e) {}
+    try { if (buildSfx) buildSfx.play('build-error'); } catch (e) {}
+    return;
+  }
+  if (type === 'key:found' && riskMap) {
+    try { riskMap.grantKey(data.keyId || ('key_' + data.poiId), 'loot'); } catch (e) {}
+  }
+  if (type === 'poi:discovered' && riskMap) {
+    let nm = data.name || '';
+    try { const rec = riskMap.get ? riskMap.get(data.poiId) : null; if (rec && rec.name) nm = rec.name; } catch (e) {}
+    const line = 'Map: ' + (nm || 'new place') + ' discovered';
+    try { if (survival && survival.hud) survival.hud.toast(line, 2.2); else toast(line, 2.2); } catch (e) {}
+  }
+  if (type === 'hazard:hit') {
+    const eff = data.effect || {};
+    if (Number.isFinite(eff.health) && eff.health < 0) {
+      state.health = Math.max(0, state.health + eff.health);
+      const line = 'Hazard: ' + eff.health + ' health';
+      try { if (survival && survival.hud) { survival.hud.toast(line, 2.2); survival.hud.setNeeds({ health: state.health, stamina: state.stamina, hunger: state.hunger, thirst: state.thirst }); } else toast(line, 2.2); } catch (e) {}
+    }
+    saveProfileNow();
+  }
+  if (type === 'poi:entered' && riskMap) {
+    let nm = ''; try { const rec = riskMap.get ? riskMap.get(data.poiId) : null; if (rec && rec.name) nm = rec.name; } catch (e) {}
+    if (nm) { try { if (survival && survival.hud) survival.hud.toast('Entering ' + nm, 1.8); } catch (e) {} }
+  }
+  if (type === 'goal:changed') {
+    try { if (goalStrip) goalStrip.onEvent(type, data); } catch (e) {}
+  }
+  if (type === 'loot:jackpot' || type === 'loot:broadcast-drop') {
+    const msg = type === 'loot:jackpot' ? 'Jackpot! ' + (data.label || 'Rare haul')
+      : 'Broadcast drop spotted on the map.';
+    try { if (survival && survival.hud) survival.hud.toast(msg, 2.4); else toast(msg, 2.4); } catch (e) {}
+    try { if (buildSfx) buildSfx.play('goal-pop'); } catch (e) {}
+  }
+  if ((type === 'recipe:learned' || type === 'salvage:done' || type === 'economy:crafted') && data.message) {
+    try { if (survival && survival.hud) survival.hud.toast(String(data.message), 2.4); else toast(String(data.message), 2.4); } catch (e) {}
+  }
+  if (type === 'raid:warn' || type === 'raid:start') {
+    try { if (buildSfx) buildSfx.play('raid-warn'); } catch (e) {}
+    if (data.line) raidSay(String(data.line), 3.5);
+  }
+  if (type === 'piece:placed' || type === 'piece:removed' || type === 'piece:upgraded'
+      || type === 'piece:repaired' || type === 'piece:selected' || type === 'build:invalid'
+      || type === 'build:enter' || type === 'build:exit' || type === 'build:repair-all') {
+    try {
+      const fb = feedbackFor({ ...data, type });
+      if (fb && fb.cue && buildSfx) buildSfx.play(fb.cue);
+    } catch (e) {}
+  }
+  if (type === 'build:enter' && onboarding && goalStrip) {
+    const inGuide = document.body && document.body.classList.contains('guide-active');
+    if (!inGuide) {
+      const hint = onboarding.next();
+      if (hint) {
+        onboarding.markSeen(hint.id);
+        survivalProfile.flags.buildFeel = onboarding.serialize();
+        goalStrip.show(hint.text, 3000);
+        saveProfileNow();
+      }
+    }
+  }
+  if (type === 'key:found' || type === 'poi:discovered' || type === 'poi:cleared'
+      || type === 'loot:searched' || type === 'loot:found' || type === 'loot:refill') {
+    saveProfileNow();
+  }
+}
+
 // Build the survival layer once the town is in: the entrance set piece at the
 // west town limit, the loot nodes on the ride in, the HUD and the day light.
-function initSurvival() {
+function initSurvival(poisData, siteData) {
   const hud = createSurvivalHud();
   const entranceModels = {};
   for (const [slot, id] of Object.entries(MODEL_IDS.entrance)) {
@@ -9129,15 +9454,41 @@ function initSurvival() {
   }
   const entrance = createEntrance({ scene, groundHeight: (x, y) => groundHeight(x, y), models: entranceModels });
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
-  // Loot nodes: on the road shoulder along US-72, 2 m from the centreline
-  // (within 2 m of the road, never under it), each with an amber beacon.
+  if (siteData && Array.isArray(siteData.sites)) baseSitesList = siteData.sites;
+  // Typed loot places from LOOT-DIRECTOR: up to 60 stable places, with at
+  // least 6 within 200 m of every base site. The old 10-node route is kept
+  // only as a legacy fallback when the planner returns nothing.
+  let lootPlaces = [];
+  try {
+    lootPlaces = planLootPlaces({
+      buildings: town.buildings,
+      roads: town.roads,
+      cars: [],
+      water: town.water,
+      bounds: town.bounds,
+      baseSites: baseSitesList,
+      seed: survivalProfile.seed,
+      groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
+      max: 60,
+    });
+  } catch (e) { lootPlaces = []; }
+  if (Array.isArray(lootPlaces) && lootPlaces.length) {
+    try {
+      lootDirector = createLootDirector({
+        seed: survivalProfile.seed, places: lootPlaces,
+        day: loadSurvivalStore().day,
+        onEvent: handleSurvivalEvent,
+      });
+      if (survivalProfile.loot) lootDirector.load(survivalProfile.loot);
+      lootDirectorReady = true;
+    } catch (e) {
+      lootDirector = null; lootDirectorReady = false;
+      profileLoadErrors.push({ reason: 'loot', message: 'Loot places failed to load; using the old route.' });
+    }
+  }
   const nodes = planRouteNodes({
-    buildings: town.buildings,
-    roads: town.roads,
-    from: [1500, -2420],
-    to: [2280, -2665],
-    max: 10,
-    spacing: 55,
+    buildings: town.buildings, roads: town.roads,
+    from: [1500, -2420], to: [2280, -2665], max: 10, spacing: 55,
   });
   const lootModels = {};
   for (const [kind, id] of Object.entries(MODEL_IDS.loot)) {
@@ -9147,13 +9498,96 @@ function initSurvival() {
   }
   const loot = createScavenge({
     scene, groundHeight: (x, y) => groundHeight(x, y), nodes,
+    director: lootDirector,
+    places: lootDirector ? lootDirector.listPlaces() : undefined,
     models: lootModels,
     // Sit just above the one terrain surface the painted road uses; quick tap.
     surfaceLift: 0.06,
     searchSeconds: 0.4,
+    getDay: () => loadSurvivalStore().day,
+    getFlow: () => 3,
+    getNeeds: () => ({
+      food: Math.max(0, 1 - state.hunger / 100),
+      water: Math.max(0, 1 - state.thirst / 100),
+      cloth: Math.max(0, 1 - state.health / 100),
+    }),
+    getKeys: () => (survivalProfile.risk && survivalProfile.risk.keys) || [],
+    getWallet: () => inventory,
+    onEvent: handleSurvivalEvent,
     onPrompt: text => hud.prompt(text ? 'TAP USE · ' + text : null),
   });
   loot.group.visible = false;
+
+  // RISK-MAP: 15 POIs with locks, hazards, vehicle rings, routes and Beacon.
+  if (poisData) {
+    try {
+      riskMap = createRiskMap({ data: poisData, onEvent: handleSurvivalEvent });
+      if (survivalProfile.risk) riskMap.load(survivalProfile.risk);
+      riskMapReady = true;
+      riskUi = createRiskMapUi({
+        map: riskMap,
+        onEvent: handleSurvivalEvent,
+        toast: (msg) => { try { hud.toast(String(msg), 2.4); } catch (e) {} },
+      });
+    } catch (e) {
+      riskMap = null; riskMapReady = false;
+      profileLoadErrors.push({ reason: 'risk', message: 'Risk map failed to load.' });
+    }
+  }
+  if (riskUi && !riskBtn) {
+    riskBtn = document.createElement('button');
+    riskBtn.id = 'rsw-map-btn';
+    riskBtn.type = 'button';
+    riskBtn.textContent = 'Map';
+    riskBtn.setAttribute('aria-label', 'Open risk map');
+    riskBtn.style.cssText = 'position:fixed;right:calc(12px + env(safe-area-inset-right,0px));'
+      + 'top:calc(190px + env(safe-area-inset-top,0px));min-width:64px;min-height:44px;'
+      + 'padding:0 12px;border-radius:11px;border:1px solid #4d5b55;background:rgba(20,28,26,.9);'
+      + 'color:#f2e7cf;font:700 13px system-ui,sans-serif;z-index:14;display:none;pointer-events:auto;';
+    document.body.appendChild(riskBtn);
+    if (!document.getElementById('rsw-map-btn-style')) {
+      const st = document.createElement('style');
+      st.id = 'rsw-map-btn-style';
+      st.textContent = 'body.survival-mode #rsw-map-btn{display:block !important}';
+      document.head.appendChild(st);
+    }
+    riskBtn.addEventListener('click', () => { if (riskUi) riskUi.toggle(); });
+  }
+
+  // SIEGE: forecast, breach graph, heat, traps, decay and report normalizer.
+  try {
+    siegeDirector = createSiegeDirector({
+      seed: survivalProfile.seed,
+      getDay: () => raidDayNow(),
+      getPieces: () => (base && base.isLoaded() ? base.listPieces() : []),
+      footprintOf: (p) => (base ? base.footprint(p.type, p.cell, p.rot) : null),
+      maxHpOf: (p) => maxHpOf(p.type, tierOf(p)),
+      labelOf: (p) => recLabel(p.type),
+      isGateOpen: (p) => isGateOpen(p),
+      getSite: () => (base && base.isLoaded() ? base.getSite() : null),
+      getClaimedSiteId: () => claimedBaseId(),
+      isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
+      applyDamage: (index, amount) => applyDamage(index, amount),
+      onEvent: handleSurvivalEvent,
+      onBanner: (text, secs) => raidSay(text, secs),
+    });
+    if (survivalProfile.siege) siegeDirector.load(survivalProfile.siege);
+    siegeDirectorReady = true;
+  } catch (e) { siegeDirector = null; siegeDirectorReady = false; }
+
+  // BUILD-FEEL: passive goal strip, short hints and synth cues. Existing
+  // objective strip and guided start stay untouched.
+  if (!goalStrip) {
+    goalStrip = createGoalStrip({
+      isActive: () => !!(state.survival && !state.timed && state.mode === 'play' && !photoMode),
+    });
+  }
+  if (!onboarding) {
+    onboarding = createOnboarding();
+    onboarding.load(survivalProfile.flags && survivalProfile.flags.buildFeel);
+  }
+  if (!buildSfx) buildSfx = createBuildSfx();
+
   const objectives = createObjectives({
     steps: SURVIVAL_STEPS,
     onUpdate: ({ step, index }) => {
@@ -9201,11 +9635,16 @@ function initSurvival() {
       archiveActiveSite();
     },
     isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
+    onEvent: (type, payload) => handleSurvivalEvent(type, payload),
+    rng: streamRng(survivalProfile.seed, 'raid', 'walk'),
   });
   const guide = createGuidedStart({
-    THREE, scene, camera, storage: localStorage,
+    THREE, scene, camera, storage: profileStorageShim,
     hasPriorProgress: () => {
       try {
+        if (survivalProfile && ((Number(survivalProfile.day) || 1) > 1
+          || (Number(survivalProfile.survival && survivalProfile.survival.objIndex) || 0) > 0
+          || (survivalProfile.base && Array.isArray(survivalProfile.base.pieces) && survivalProfile.base.pieces.length))) return true;
         const s = JSON.parse(localStorage.getItem('rsw.survival.v1') || 'null');
         if (s && ((Math.round(Number(s.day)) || 1) > 1 || (Math.round(Number(s.objIndex)) || 0) > 0)) return true;
         const c = JSON.parse(localStorage.getItem('rsw.base.claim.v1') || 'null');
@@ -9238,7 +9677,7 @@ function initSurvival() {
     sound: (name) => sound(name),
   });
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
-    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide };
+    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
   campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
@@ -9246,6 +9685,10 @@ function initSurvival() {
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
   window.__rsw.guide = guide;
+  window.__rsw.profile = () => survivalProfile;
+  window.__rsw.lootDirector = () => lootDirector;
+  window.__rsw.siege = () => siegeDirector;
+  window.__rsw.riskMap = () => riskMap;
   // Probe handles for survival verification: read the live needs, place the
   // rider, set speed, and set needs without playing the whole day.
   window.__rsw.survivalState = () => ({
@@ -9335,6 +9778,12 @@ fetch('web/ground.json')
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+const poisReady = fetch('data/game/pois.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
+const baseSitesReady = fetch('data/game/base_sites.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -9343,8 +9792,8 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady, roadPaintReady]))
-  .then(([data, rectsData, , , paintData]) => {
+    itemModelsReady, buildingOverridesReady, roadPaintReady, poisReady, baseSitesReady]))
+  .then(([data, rectsData, , , paintData, poisData, siteData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
     const preTown = new Set(scene.children);
@@ -9357,7 +9806,7 @@ fetch('town.json')
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
       && o.name !== 'hollow-swarm');
-    initSurvival();
+    initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
     if (rects) mergeBlenderCollision(rects);
