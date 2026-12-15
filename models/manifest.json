@@ -5,7 +5,7 @@
     {
       "id": "apartment-block",
       "file": "apartment-block/apartment-block.glb",
-      "bytes": 449160
+      "bytes": 434448
     },
     {
       "id": "atv",
@@ -60,17 +60,27 @@
     {
       "id": "char-and-grill",
       "file": "char-and-grill/char-and-grill.glb",
-      "bytes": 370908
+      "bytes": 339796
     },
     {
       "id": "commercial-storefront",
       "file": "commercial-storefront/commercial-storefront.glb",
-      "bytes": 356008
+      "bytes": 331688
     },
     {
       "id": "country-church",
       "file": "country-church/country-church.glb",
-      "bytes": 472012
+      "bytes": 393940
+    },
+    {
+      "id": "cypress-savings-bank",
+      "file": "cypress-savings-bank/cypress-savings-bank.glb",
+      "bytes": 407376
+    },
+    {
+      "id": "deli-mile",
+      "file": "deli-mile/deli-mile.glb",
+      "bytes": 338216
     },
     {
       "id": "ebike",
@@ -85,17 +95,32 @@
     {
       "id": "fire-station",
       "file": "fire-station/fire-station.glb",
-      "bytes": 378884
+      "bytes": 349856
+    },
+    {
+      "id": "fishing-pier",
+      "file": "fishing-pier/fishing-pier.glb",
+      "bytes": 277272
     },
     {
       "id": "garage-shed",
       "file": "garage-shed/garage-shed.glb",
-      "bytes": 254060
+      "bytes": 233836
+    },
+    {
+      "id": "high-school",
+      "file": "high-school/high-school.glb",
+      "bytes": 572604
     },
     {
       "id": "hollow-swarm",
       "file": "hollow-swarm/hollow-swarm.glb",
       "bytes": 363424
+    },
+    {
+      "id": "item-food",
+      "file": "item-food/item-food.glb",
+      "bytes": 87992
     },
     {
       "id": "item-fuel",
@@ -106,6 +131,11 @@
       "id": "item-meds",
       "file": "item-meds/item-meds.glb",
       "bytes": 82824
+    },
+    {
+      "id": "item-parts",
+      "file": "item-parts/item-parts.glb",
+      "bytes": 92764
     },
     {
       "id": "item-scrap",
@@ -125,7 +155,7 @@
     {
       "id": "lakeside-cabin",
       "file": "lakeside-cabin/lakeside-cabin.glb",
-      "bytes": 406044
+      "bytes": 336740
     },
     {
       "id": "longboard",
@@ -160,22 +190,22 @@
     {
       "id": "metal-barn",
       "file": "metal-barn/metal-barn.glb",
-      "bytes": 337172
+      "bytes": 320024
     },
     {
       "id": "mobile-home",
       "file": "mobile-home/mobile-home.glb",
-      "bytes": 186400
+      "bytes": 200640
     },
     {
       "id": "orchard-coop-stand",
       "file": "orchard-coop-stand/orchard-coop-stand.glb",
-      "bytes": 402924
+      "bytes": 353172
     },
     {
       "id": "park-pavilion",
       "file": "park-pavilion/park-pavilion.glb",
-      "bytes": 335680
+      "bytes": 288016
     },
     {
       "id": "pickup",
@@ -185,7 +215,7 @@
     {
       "id": "pinewood-outlet",
       "file": "pinewood-outlet/pinewood-outlet.glb",
-      "bytes": 434260
+      "bytes": 407416
     },
     {
       "id": "police-cruiser",
@@ -193,9 +223,29 @@
       "bytes": 352056
     },
     {
+      "id": "prop-bridge-out-board",
+      "file": "prop-bridge-out-board/prop-bridge-out-board.glb",
+      "bytes": 83552
+    },
+    {
+      "id": "prop-burned-car",
+      "file": "prop-burned-car/prop-burned-car.glb",
+      "bytes": 254180
+    },
+    {
+      "id": "prop-quarantine-barricade",
+      "file": "prop-quarantine-barricade/prop-quarantine-barricade.glb",
+      "bytes": 217448
+    },
+    {
+      "id": "prop-town-sign",
+      "file": "prop-town-sign/prop-town-sign.glb",
+      "bytes": 182152
+    },
+    {
       "id": "public-library",
       "file": "public-library/public-library.glb",
-      "bytes": 506580
+      "bytes": 461848
     },
     {
       "id": "raider-night",
@@ -205,12 +255,12 @@
     {
       "id": "ranch-house",
       "file": "ranch-house/ranch-house.glb",
-      "bytes": 328920
+      "bytes": 264060
     },
     {
       "id": "redrock-fuel",
       "file": "redrock-fuel/redrock-fuel.glb",
-      "bytes": 461760
+      "bytes": 424604
     },
     {
       "id": "rider-a-slate",
@@ -220,7 +270,7 @@
     {
       "id": "rider-b-flannel",
       "file": "rider-b-flannel/rider-b-flannel.glb",
-      "bytes": 7392720
+      "bytes": 4333012
     },
     {
       "id": "rider-c-hoodie",
@@ -245,12 +295,12 @@
     {
       "id": "self-storage",
       "file": "self-storage/self-storage.glb",
-      "bytes": 609448
+      "bytes": 576980
     },
     {
       "id": "shoals-tire-and-wheel",
       "file": "shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
-      "bytes": 328380
+      "bytes": 146636
     },
     {
       "id": "skateboard",
@@ -260,12 +310,12 @@
     {
       "id": "sombrero-express",
       "file": "sombrero-express/sombrero-express.glb",
-      "bytes": 258924
+      "bytes": 204404
     },
     {
       "id": "sunshine-car-wash",
       "file": "sunshine-car-wash/sunshine-car-wash.glb",
-      "bytes": 456660
+      "bytes": 423628
     },
     {
       "id": "suv",
