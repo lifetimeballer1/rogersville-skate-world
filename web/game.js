@@ -23,6 +23,7 @@ import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
+import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit, createBaseBuildController } from './base_build.js';
@@ -253,9 +254,9 @@ const VEH = {
   // On foot is a real mode, not a ride: no vehicle, no gravity roll, no tricks.
   // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
   walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
-            len: 0.5, w: 0.5, cam: 3.7, fov: 70 },
+            len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
   skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
-            len: 0.88, w: 0.26, cam: 4.2, fov: 68 },
+            len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   car:    { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
@@ -6339,6 +6340,7 @@ function refreshPalette() {
 }
 // Pause-menu entry follows the emote buttons' resume-first pattern.
 const pauseBuildBtn = document.createElement('button');
+pauseBuildBtn.id = 'pause-build-btn';
 pauseBuildBtn.textContent = 'Build base';
 pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
 const pauseBuildHint = document.createElement('div');
@@ -6516,6 +6518,8 @@ function initBase() {
     // Ghost validity is shown in the build panel status line; don't spam the
     // toast every time the ghost moves to a new cell.
     if (m.ghost && baseBuildUi) { baseBuildUi.refresh(); return; }
+    // During the guided build step the one confirmation comes from the guide.
+    if (survival && survival.guide && survival.guide.isActive() && m.level !== 'error' && /^Placed /.test(m.message || '')) return;
     toast(m.message, m.level === 'error' ? 3 : 1.7);
   });
   window.__rsw.base = base;
@@ -7012,11 +7016,21 @@ function updateSurvivalHud() {
   const step = survival.objectives.current();
   const swarm = survival.swarm;
   const night = swarm && swarm.active;
+  const guide = survival.guide;
+  const guideOn = !!(guide && !guide.isDone());
+  const guideOwns = !!(guide && guide.ownsObjective());
   const raidLine = survival.nightRaid && typeof survival.nightRaid.hudLine === 'function'
     ? survival.nightRaid.hudLine() : '';
-  hud.setObjective(raidLine || raidObjectiveHold || (step ? step.text
+  let objText;
+  if (raidLine) objText = raidLine;
+  else if (raidObjectiveHold) objText = raidObjectiveHold;
+  else if (guideOn) objText = guide.currentText();
+  else if (guideOwns) objText = night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
+                                      : 'Survive the swarm — build and hold';
+  else objText = step ? step.text
     : (night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
-             : 'Survive the swarm — build and hold')));
+             : 'Survive the swarm — build and hold');
+  hud.setObjective(objText);
 }
 
 function tickUi(dt) {
@@ -7354,8 +7368,9 @@ function startRun(timed, survivalMode) {
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
-  if (isSurvival) survival.hud.toast('Scavenge, build, survive the night swarm.', 4);
-  else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
+  if (isSurvival) {
+    if (!(survival.guide && survival.guide.isActive())) survival.hud.toast('Scavenge, build, survive the night swarm.', 4);
+  } else toast(state.timed ? 'Two minutes: go!' : 'Free skate: go!', 1.8);
   sound('start');
 }
 
@@ -7435,8 +7450,12 @@ function startSurvivalMode() {
   hud.setHaul({ wood: inventory.wood || 0, metal: inventory.metal || 0,
                 meds: 0, food: 0, water: 0,
                 fuel: Math.round(state.fuel || 0), parts: 0 });
+  if (survival.guide) survival.guide.onRunStart();
+  const guideOn = !!(survival.guide && survival.guide.isActive());
+  const guideOwns = !!(survival.guide && survival.guide.ownsObjective());
   const first = survival.objectives.current();
-  hud.setObjective(first ? first.text : '');
+  hud.setObjective(guideOn ? survival.guide.currentText()
+    : (guideOwns ? 'Survive the swarm — build and hold' : (first ? first.text : '')));
   hud.prompt(null);
   syncUseButton();
   // E3a §1.1: the stored report is the dawn intro, shown exactly once when
@@ -7448,6 +7467,14 @@ function startSurvivalMode() {
   }
   if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
     hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
+  } else if (guideOn) {
+    hud.intro({
+      title: 'DAY ' + survivalDay + ' · THE QUIET',
+      lines: survival.guide.stepIndex() === 0
+        ? ['Your board is just ahead.', 'Follow the arrow. Survive until morning.']
+        : ['Follow the arrow.', 'One goal at a time.'],
+      seconds: survival.guide.stepIndex() === 0 ? 3.4 : 2.6,
+    });
   } else {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
@@ -7462,6 +7489,7 @@ function stopSurvivalMode(applyNoon = true) {
   hideRaidBanner();
   setRaidWarningUi(false);
   if (survival) {
+    if (survival.guide) survival.guide.stop();
     survival.hud.hide();
     survival.loot.group.visible = false;
     if (survival.swarm) survival.swarm.clear();
@@ -8279,19 +8307,16 @@ function updateCamera(dt) {
   // only FOV widened). Uses |v| so it also eases out in reverse.
   const spdPull = 1 + 0.16 * clamp(Math.abs(player.v) / Math.max(1, V.maxV), 0, 1);
   const dist = V.cam * camLook.zoom * spdPull;
-  const h = player.h + camLook.yaw;
-  const fx = Math.sin(h), fz = -Math.cos(h);
-  const px = player.x, pz = -player.y;
+  const baseAz = player.h + camLook.yaw;
+  const px = player.x, py = player.y, pz = -py;
 
   const back = dist * (1 - camLook.pitch * 0.3);
-  // Camera collision (2.5D): clamp `back` to the first building footprint the
-  // camera azimuth ray meets (rects expanded 0.45 m). Data is the merged
-  // town.buildingBB set pushOut collides with; it carries no heights, so the
-  // test is plan-view and camera height is unchanged.
-  let allowedBack = back;
-  {
-    const dx = -Math.sin(h), dy = -Math.cos(h); // ray in map coords (x, y)
-    const py = player.y, M = 0.45;
+  // Camera collision (2.5D): find the first building footprint the camera
+  // azimuth ray meets (rects expanded 0.45 m). Data is the merged
+  // town.buildingBB set pushOut collides with; it carries no heights.
+  const rayBack = (az) => {
+    const dx = -Math.sin(az), dy = -Math.cos(az); // ray in map coords (x, y)
+    const M = 0.45;
     const sMinX = Math.min(px, px + dx * back) - M, sMaxX = Math.max(px, px + dx * back) + M;
     const sMinY = Math.min(py, py + dy * back) - M, sMaxY = Math.max(py, py + dy * back) + M;
     let hitT = Infinity;
@@ -8314,20 +8339,45 @@ function updateCamera(dt) {
       }
       if (t0 < hitT) hitT = t0;
     }
-    if (hitT !== Infinity) allowedBack = clamp(hitT, 0.85, back);
+    return hitT;
+  };
+  let camAz = baseAz;
+  const hitT = rayBack(camAz);
+  let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
+  // Backed against a wall: never push the camera through it (the old 0.85 m
+  // floor did). Swing to the clearest open side first; only if boxed in on
+  // every side, pull in and lift over the rider.
+  if (allowedBack < Math.min(back, 1.8)) {
+    let bestAz = camAz, bestBack = allowedBack, bestScore = allowedBack;
+    for (const deg of [45, -45, 80, -80, 95, -95, 120, -120]) {
+      const az = baseAz + deg * Math.PI / 180;
+      const t = rayBack(az);
+      const clear = t === Infinity ? back : Math.min(back, Math.max(0.02, t));
+      const score = clear - Math.abs(deg) * 0.006;
+      if (clear > allowedBack + 0.6 && score > bestScore) {
+        bestScore = score; bestAz = az; bestBack = clear;
+      }
+    }
+    if (bestAz !== camAz) { camAz = bestAz; allowedBack = bestBack; }
   }
+  const fx = Math.sin(camAz), fz = -Math.cos(camAz);
   // camH (optional per-vehicle height scale): the SUV's rider sits well
   // forward under a tall roof, so a lower chase eye sees them through the
   // rear glass instead of only a sliver under the roof edge.
-  const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1);
+  const closeIn = clamp(1 - allowedBack / Math.max(back, 0.001), 0, 1);
+  const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1) + closeIn * 1.1;
   const base = player.z + player.lift + trick.air;
   const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
   // Keep the look-ahead point on the player side of the (possibly clamped)
   // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
-  // would sit behind the camera and the player would leave the frame.
-  const lookOff = Math.min(dist * 0.35, allowedBack * 0.45);
-  const wantLook = [px + fhx * lookOff, base + 1.05, pz + fhz * lookOff];
+  // would sit behind the camera and the player would leave the frame. A
+  // wall-swing camera looks straight at the player so they stay centred.
+  const swung = Math.abs(camAz - baseAz) > 1e-3;
+  const lookOff = swung ? 0 : Math.min(dist * 0.35, allowedBack * 0.45);
+  // Walk/skate use a lower look point so the whole rider sits higher on a
+  // phone screen, clear of the base lot button and the bottom controls.
+  const wantLook = [px + fhx * lookOff, base + (V.look || 1.05), pz + fhz * lookOff];
 
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
@@ -8339,15 +8389,20 @@ function updateCamera(dt) {
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
                   lerp(camTarget.z, wantLook[2], k2));
-    // Safety snap (inward only): if the smoothed camera is still farther from
-    // the player than the clamped distance, pull it to the clamp along its
-    // own offset — a fast reverse/turn must never leave it inside a rect.
-    // Outward recovery stays on the lerp above, so it never pops.
+    // Safety snap (inward only): keep the smoothed camera in front of any
+    // wall along its current offset too, so a fast turn or a side swing can
+    // never drag it through a rect. Outward recovery stays on the lerp above.
     const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
     const curD = Math.hypot(ox, oy);
-    if (curD > allowedBack && curD > 1e-6) {
-      camPos.x = px + ox * allowedBack / curD;
-      camPos.z = pz - oy * allowedBack / curD;
+    if (curD > 1e-6) {
+      const offAz = Math.atan2(-ox / curD, -oy / curD);
+      const offHit = rayBack(offAz);
+      const offMax = offHit === Infinity ? allowedBack
+        : Math.min(allowedBack, Math.max(0.02, offHit));
+      if (curD > offMax) {
+        camPos.x = px + ox * offMax / curD;
+        camPos.z = pz - oy * offMax / curD;
+      }
     }
   }
   camera.position.copy(camPos);
@@ -8622,12 +8677,14 @@ function initSurvival() {
         saveSurvivalStore({ objIndex: index }); // bank progress (incl. completion)
         syncVehButtons(); // chain completion may early-unlock the bike
       }
+      if (survival.guide && survival.guide.ownsObjective()) return; // guided start owns the objective line
       if (!step) { survival.hud.setObjective('Survive the swarm — build and hold'); return; }
       survival.hud.setObjective(step.text);
       if (advanced && step.hint) survival.hud.toast(step.hint, 3.6);
     },
     onComplete: () => {
       if (!survival || survival.objMuted) return;
+      if (survival.guide && survival.guide.ownsObjective()) { syncVehButtons(); return; }
       survival.hud.setObjective('Survive the swarm — build and hold');
       survival.hud.toast('Town Hall reached. Now survive the swarm.', 5);
       syncVehButtons();
@@ -8658,14 +8715,50 @@ function initSurvival() {
     },
     isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
   });
+  const guide = createGuidedStart({
+    THREE, scene, camera, storage: localStorage,
+    hasPriorProgress: () => {
+      try {
+        const s = JSON.parse(localStorage.getItem('rsw.survival.v1') || 'null');
+        if (s && ((Math.round(Number(s.day)) || 1) > 1 || (Math.round(Number(s.objIndex)) || 0) > 0)) return true;
+        const c = JSON.parse(localStorage.getItem('rsw.base.claim.v1') || 'null');
+        if (c && c.siteId) return true;
+        const layout = JSON.parse(localStorage.getItem('rsw.base.v1') || 'null');
+        if (layout && (layout.siteId || (Array.isArray(layout.pieces) && layout.pieces.length))) return true;
+      } catch (e) { /* ignore */ }
+      return false;
+    },
+    getPlayer: () => player,
+    getMode: () => state.mode,
+    isSurvival: () => state.survival,
+    isIntroActive: () => {
+      const h = document.getElementById('rsw-survival-hud');
+      return !!(h && h.classList.contains('sh-intro-on'));
+    },
+    getLoot: () => (survival ? survival.loot : null),
+    getSites: () => (base && base.listSites ? base.listSites() : []),
+    getActiveSite: () => (base && base.getSite ? base.getSite() : null),
+    getClaimedSiteId: () => (baseBuildUi && baseBuildUi.getClaimedSiteId ? baseBuildUi.getClaimedSiteId() : null),
+    getPieces: () => (base && base.listPieces ? base.listPieces() : []),
+    getDay: () => survivalDay,
+    getBoardTemplate: () => vehicleTemplates.skate || null,
+    setVeh: (type) => setVeh(type),
+    getOnFoot: () => ((player.vehType || player.type) === 'walk'),
+    groundHeight: (x, y) => groundHeight(x, y),
+    toast: (text, secs) => toast(text, secs),
+    hudToast: (text, secs) => { if (survival && survival.hud && survival.hud.toast) survival.hud.toast(text, secs); },
+    isBuildMode: () => buildMode,
+    sound: (name) => sound(name),
+  });
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
-    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid };
+    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
   campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
   scene.add(campLight);
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
+  window.__rsw.guide = guide;
   // Probe handles for survival verification: read the live needs, place the
   // rider, set speed, and set needs without playing the whole day.
   window.__rsw.survivalState = () => ({
@@ -8715,6 +8808,7 @@ function frame(t) {
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
+    if (survival && survival.guide && state.survival) survival.guide.update(dt, clockDt);
     updateHud();
     tickUi(dt);
     tickGovernor();
