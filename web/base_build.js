@@ -2,15 +2,17 @@
 //
 // New code lives here; web/base.js only gains small extension hooks
 // (extra builders, overlap/placement hooks, outside tolerance, ghost lift,
-// ghost rotation setter, clearSelection). This module owns:
-//   - the four placeholder house pieces (floor, wall, door, roof) as meshes
-//     and fallback builders, plus their placement rules;
+// ghost rotation setter, clearSelection). The house kit itself lives in
+// web/base_house.js (STRUCTURE-owned); this module owns:
 //   - "claim this lot" state and world markers;
 //   - the one-button phone build UI: picture tiles, affordances, player-
 //     following ghost, nudge/rotate/drag controls and place.
 //
 // Slice 2 adds piece tiers, repair all, workbench recipes, stash summaries and
-// the sound-free raid warning flash on the claimed marker.
+// the sound-free raid warning flash on the claimed marker. BUILD-FEEL adds
+// phone-safe controls, tier/cost clarity, CSS-only action feedback and the
+// optional onEvent callback (build:enter/exit/invalid/repair-all, feedback:cue).
+// It never edits the objective chain or guided start.
 
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, upgradeCost, repairCostFor } from './base_tiers.js';
 import { recipesForTier } from './base_storage.js';
@@ -126,7 +128,8 @@ const STYLE = `
 #bb-repair-all.bb-on{display:block}
 #bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
 body:has(.overlay.open) #bb-panel,body:has(.overlay.open) #bb-action,body:has(.overlay.open) #bb-repair-all,body.photo-mode #bb-panel,body.photo-mode #bb-action,body.photo-mode #bb-repair-all{display:none !important}
-body.build-mode #bb-repair-all{display:none !important}
+body.build-mode #bb-repair-all,body.bb-panel-open #bb-repair-all{display:none !important}
+body.bb-panel-open #bb-action{display:none !important}
 body.build-mode #rsw-survival-hud .sh-needs,body.build-mode #rsw-survival-hud .sh-prompt,body.build-mode #toast{display:none !important}
 body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
@@ -134,7 +137,7 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-stock{font-size:11.5px;font-weight:700;color:#ffd88a;margin:0 2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bb-done{min-height:44px;min-width:64px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#e9e4d5;color:#1c211e;font:800 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #bb-tabs{display:flex;gap:6px;margin-bottom:6px}
-.bb-tab{flex:1;min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#232a26;color:#d8d5ca;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.bb-tab{flex:1;min-height:44px;min-width:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#232a26;color:#d8d5ca;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .bb-tab[aria-selected="true"]{background:#3a2d17;border-color:#ffbe46;color:#ffe9b0}
 #bb-tiles{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
 #bb-tiles::-webkit-scrollbar{height:5px}
@@ -172,6 +175,9 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 .bb-ctl:disabled{opacity:.35;cursor:default}
 #bb-select-row .bb-ctl{flex:1;min-width:0}
 .bb-hint{font-size:10.5px;line-height:1.3;color:#9fa9a0;margin:6px 2px 0}
+@keyframes bbFlash{0%{filter:brightness(1);transform:scale(1)}35%{filter:brightness(1.35);transform:scale(1.02)}100%{filter:brightness(1);transform:scale(1)}}
+.bb-flash{animation:bbFlash .32s ease}
+@media (prefers-reduced-motion:reduce){.bb-flash{animation:none}}
 @media (max-height:600px){
   #bb-panel{max-height:58vh}
   .bb-tile{min-height:82px;flex-basis:80px}
@@ -213,6 +219,28 @@ export function createBaseBuildController(opts = {}) {
   };
   const toast = (msg, secs) => { if (typeof opts.toast === 'function') opts.toast(msg, secs); };
   const sound = (name) => { if (typeof opts.sound === 'function') opts.sound(name); };
+  const emit = (type, payload) => {
+    try {
+      if (typeof opts.onEvent === 'function') opts.onEvent({ type, ...(payload || {}) });
+    } catch (e) { /* feedback must never break a tap */ }
+  };
+  const cue = (name, target) => emit('feedback:cue', target ? { cue: name, target } : { cue: name });
+  const invalid = (reason, message, type) => emit('build:invalid', {
+    reason: String(reason || 'invalid'),
+    message: String(message || 'Cannot do that here').slice(0, 80),
+    type: type ? String(type) : '',
+  });
+  let flashTimer = null;
+  function flash(el) {
+    if (!el || !el.classList) return;
+    try {
+      el.classList.remove('bb-flash');
+      void el.offsetWidth;
+      el.classList.add('bb-flash');
+      if (flashTimer) clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => { try { el.classList.remove('bb-flash'); } catch (e) { /* ignore */ } flashTimer = null; }, 380);
+    } catch (e) { /* optional visual */ }
+  }
   const groundZ = (x, y) => {
     try {
       const z = typeof opts.groundHeight === 'function' ? opts.groundHeight(x, y) : 0;
@@ -444,10 +472,14 @@ export function createBaseBuildController(opts = {}) {
         const recNow = base.listTypes().find((r) => r.type === type);
         const cNow = recNow ? recNow.cost : rec.cost;
         if (!opts.canAfford(cNow)) {
-          toast('Need ' + opts.missingCost(cNow) + ' for ' + (rec.label || type), 1.9);
+          const msg = 'Need ' + opts.missingCost(cNow) + ' for ' + (rec.label || type);
+          toast(msg, 1.9);
           sound('build-error');
+          invalid('cannot-afford', msg, type);
+          refresh();
           return;
         }
+        cue('build-select', type);
         ghostType = type;
         ghostRot = 0;
         follow = true;
@@ -588,7 +620,8 @@ export function createBaseBuildController(opts = {}) {
         const upCost = tier < TIER_MAX ? upgradeCost(rec, tier + 1) : null;
         const bits = [];
         bits.push(hp < maxHp ? ('Repair: ' + (costText(repairCost) || 'free')) : 'Undamaged');
-        bits.push(tier >= TIER_MAX ? 'Max tier' : ('Upgrade: ' + costText(upCost)));
+        bits.push(tier >= TIER_MAX ? 'Max tier'
+          : ('Upgrade to ' + tierLabel(tier + 1) + ': ' + costText(upCost)));
         if (sel.type === 'stash' && typeof opts.stashSummary === 'function') {
           let stash = '';
           try { stash = opts.stashSummary() || ''; } catch (e) { stash = ''; }
@@ -724,18 +757,33 @@ export function createBaseBuildController(opts = {}) {
 
   // ---- actions ------------------------------------------------------------
   function onPlace() {
-    if (!ghostType) { toast('Pick a piece first', 1.7); sound('build-error'); return; }
+    if (!ghostType) {
+      toast('Pick a piece first', 1.7); sound('build-error');
+      invalid('no-piece', 'Pick a piece first');
+      return;
+    }
     const cost = opts.costOf(ghostType);
     if (!opts.canAfford(cost)) {
-      toast('Need ' + opts.missingCost(cost) + ' for ' + ((tiles.get(ghostType) || {}).rec || {}).label, 1.9);
+      const msg = 'Need ' + opts.missingCost(cost) + ' for ' + ((tiles.get(ghostType) || {}).rec || {}).label;
+      toast(msg, 1.9);
       sound('build-error');
+      invalid('cannot-afford', msg, ghostType);
       return;
     }
     const g = base.getGhost();
-    if (!g) { toast('Move the ghost onto the lot first', 1.7); sound('build-error'); return; }
+    if (!g) {
+      toast('Move the ghost onto the lot first', 1.7); sound('build-error');
+      invalid('no-ghost', 'Move the ghost onto the lot first', ghostType);
+      return;
+    }
     const r = opts.onPlace(g.world.x, g.world.y);
     if (r && r.ok) {
       recenterAfterPlace();
+      cue('build-place', ghostType);
+      flash(statusEl);
+    } else if (r && r.ok === false) {
+      invalid(r.reason || 'place-failed', r.message || 'Cannot place here', ghostType);
+      flash(statusEl);
     }
     refresh();
   }
@@ -777,44 +825,75 @@ export function createBaseBuildController(opts = {}) {
       return;
     }
     const sel = selectedPiece();
-    if (!sel) { toast('Pick a piece to rotate', 1.7); sound('build-error'); return; }
-    opts.onRotateSelected();
+    if (!sel) {
+      toast('Pick a piece to rotate', 1.7); sound('build-error');
+      invalid('no-selection', 'Pick a piece to rotate');
+      return;
+    }
+    const r = opts.onRotateSelected();
+    if (r && r.ok === false) invalid(r.reason || 'rotate-failed', r.message || 'Cannot rotate that piece', sel.type);
     refresh();
   }
 
   function onOpenSelected() {
     const sel = selectedPiece();
     if (!sel) return;
-    opts.onToggleOpen();
+    const r = opts.onToggleOpen();
+    if (r === false) invalid('toggle-failed', 'Cannot open or close that piece', sel.type);
+    else { cue('build-gate', sel.type); flash(detailEl); }
     refresh();
   }
 
   function onRepairSelected() {
     const sel = selectedPiece();
-    if (!sel) { toast('Select a piece first', 1.7); sound('build-error'); return; }
-    opts.onRepairSelected();
+    if (!sel) {
+      toast('Select a piece first', 1.7); sound('build-error');
+      invalid('no-selection', 'Select a piece first');
+      return;
+    }
+    const r = opts.onRepairSelected();
+    if (r === false) invalid('repair-failed', 'Cannot repair that piece', sel.type);
+    else { cue('build-repair', sel.type); flash(detailEl); }
     refresh();
   }
 
   function onUpgradeSelected() {
     const sel = selectedPiece();
-    if (!sel) { toast('Select a piece first', 1.7); sound('build-error'); return; }
-    if (typeof opts.onUpgradeSelected === 'function') opts.onUpgradeSelected();
+    if (!sel) {
+      toast('Select a piece first', 1.7); sound('build-error');
+      invalid('no-selection', 'Select a piece first');
+      return;
+    }
+    const r = typeof opts.onUpgradeSelected === 'function' ? opts.onUpgradeSelected() : undefined;
+    if (r === false) invalid('upgrade-failed', 'Cannot upgrade that piece', sel.type);
+    else if (r !== undefined) { cue('build-upgrade', sel.type); flash(detailEl); }
     refresh();
   }
 
   function onRemoveSelected() {
     const sel = selectedPiece();
-    if (!sel) { toast('Select a piece first', 1.7); sound('build-error'); return; }
+    if (!sel) {
+      toast('Select a piece first', 1.7); sound('build-error');
+      invalid('no-selection', 'Select a piece first');
+      return;
+    }
     const problem = removalProblem(sel);
-    if (problem) { toast(problem, 2.2); sound('build-error'); return; }
-    opts.onRemoveSelected();
+    if (problem) {
+      toast(problem, 2.2); sound('build-error');
+      invalid('support', problem, sel.type);
+      return;
+    }
+    const r = opts.onRemoveSelected();
+    if (r && r.ok === false) invalid(r.reason || 'remove-failed', r.message || 'Cannot remove that piece', sel.type);
+    else { cue('build-remove', sel.type); flash(detailEl); }
     refresh();
   }
 
   // ---- panel open / close -------------------------------------------------
   function open() {
+    if (buildOpen) return;
     buildOpen = true;
+    if (document.body && document.body.classList) document.body.classList.add('bb-panel-open');
     panel.classList.add('bb-on');
     const site = base.getSite();
     titleEl.textContent = 'Build — ' + (site && site.name ? site.name : 'Base');
@@ -829,16 +908,20 @@ export function createBaseBuildController(opts = {}) {
     setTab('house');
     actionBtn.classList.remove('bb-on');
     repairAllBtn.classList.remove('bb-on');
+    emit('build:enter', { siteId: base.getSite && base.getSite() ? base.getSite().id : null });
     refresh();
   }
   function close() {
+    if (!buildOpen) return;
     buildOpen = false;
+    if (document.body && document.body.classList) document.body.classList.remove('bb-panel-open');
     panel.classList.remove('bb-on');
     ghostType = null;
     request = null;
     lastApplied = null;
     pointerDrag = null;
     lastPromptKey = '';
+    emit('build:exit', { siteId: base.getSite && base.getSite() ? base.getSite().id : null });
   }
 
   // ---- lot claim ----------------------------------------------------------
@@ -859,6 +942,7 @@ export function createBaseBuildController(opts = {}) {
       toast('Lot claimed — your base is here', 2.2);
     }
     sound('build-place');
+    cue('build-place', 'claim');
     refresh();
     return true;
   }
@@ -1006,6 +1090,7 @@ export function createBaseBuildController(opts = {}) {
     } else {
       const sel = base.selectAt(gp.x, gp.y);
       if (!sel && opts.sound) sound('build-select');
+      if (sel) cue('build-select', sel.type);
       refresh();
     }
   }
@@ -1069,7 +1154,18 @@ export function createBaseBuildController(opts = {}) {
   btnUpgrade.addEventListener('click', onUpgradeSelected);
   btnRemove.addEventListener('click', onRemoveSelected);
   repairAllBtn.addEventListener('click', () => {
-    if (typeof opts.onRepairAll === 'function') opts.onRepairAll();
+    let info = null;
+    try { info = typeof opts.repairAllInfo === 'function' ? opts.repairAllInfo() : null; } catch (e) { info = null; }
+    const r = typeof opts.onRepairAll === 'function' ? opts.onRepairAll() : undefined;
+    if (r === false) {
+      invalid('repair-all-failed', 'Cannot repair all pieces right now');
+    } else {
+      emit('build:repair-all', {
+        count: info && Number.isFinite(Number(info.count)) ? Number(info.count) : 0,
+        cost: info && info.cost && typeof info.cost === 'object' ? { ...info.cost } : {},
+      });
+      flash(panel);
+    }
     updateRepairAllPrompt(true);
   });
   btnBack.addEventListener('click', () => {
@@ -1089,7 +1185,8 @@ export function createBaseBuildController(opts = {}) {
       if (phase !== warnPhase) { warnPhase = phase; applyMarkerLook(); }
     }
     updateRepairAllPrompt(false);
-    if (buildOpen && !opts.isBuildMode()) close();
+    const nightNow = typeof opts.isNight === 'function' ? !!opts.isNight() : false;
+    if (buildOpen && (nightNow || (typeof opts.isBuildMode === 'function' && !opts.isBuildMode()))) close();
     if (buildOpen) {
       if (ghostType) {
         if (follow) {

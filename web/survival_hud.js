@@ -11,6 +11,8 @@
 //   hud.setNeeds({ health: 100, stamina: 80, hunger: 70, thirst: 65 });
 //   hud.setHaul({ wood: 3, metal: 1, meds: 1, food: 1, water: 2, fuel: 60, parts: 0 });
 //   hud.setObjective('Reach the US-72 strip before dark');
+//   hud.setGoal('Repair the gate');           // optional, additive line
+//   hud.setRaidLine('Raid tonight — wave 2'); // optional, additive line
 //   hud.prompt('E — Search the crate');
 //   hud.toast('Found 2 scrap', 2.4);
 //   hud.intro({ title: 'DAY 1', lines: ['Rogersville town limit.', 'Ride in.'], seconds: 5 });
@@ -92,6 +94,23 @@ const CSS = `
   display: none;
 }
 #rsw-survival-hud .sh-objective.sh-on { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#rsw-survival-hud .sh-goal {
+  position: absolute; left: 50%; top: calc(142px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); width: min(78vw, 420px); padding: 4px 10px;
+  box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 700;
+  line-height: 1.3; color: #fff4dc; background: rgba(12, 16, 20, .58);
+  border: 1px solid rgba(255, 190, 70, .42); border-radius: 9px; display: none;
+}
+#rsw-survival-hud .sh-goal.sh-on { display: block; }
+#rsw-survival-hud .sh-raid {
+  position: absolute; left: 50%; top: calc(176px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); width: min(78vw, 420px); padding: 4px 10px;
+  box-sizing: border-box; text-align: center; font-size: 11.5px; font-weight: 700;
+  line-height: 1.3; color: #ffd7c2; background: rgba(64, 12, 8, .72);
+  border: 1px solid rgba(255, 120, 90, .48); border-radius: 9px; display: none;
+}
+#rsw-survival-hud .sh-raid.sh-on { display: block; }
+body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-needs {
   position: absolute; left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(108px + env(safe-area-inset-bottom, 0px));
@@ -172,6 +191,8 @@ const CSS = `
   #rsw-survival-hud .sh-k { font-size: 10px; letter-spacing: .08em; }
   #rsw-survival-hud .sh-v { font-size: 15px; }
   #rsw-survival-hud .sh-objective { top: calc(100px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 12.5px; }
+  #rsw-survival-hud .sh-goal { top: calc(138px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 11.5px; }
+  #rsw-survival-hud .sh-raid { top: calc(170px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 11px; }
   #rsw-survival-hud .sh-needs { width: 190px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); padding: 8px 9px 9px; }
   #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 26px; gap: 6px; font-size: 11px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
@@ -188,6 +209,7 @@ const CSS = `
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
   #rsw-survival-hud .sh-objective { top: calc(104px + env(safe-area-inset-top, 0px)); font-size: 13px; }
+  #rsw-survival-hud .sh-goal, #rsw-survival-hud .sh-raid { display: none !important; }
   /* Landscape: top-centre under the clock/haul row, clear of the objective,
      needs panel, Use button and touch pad. */
   #rsw-survival-hud .sh-prompt { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
@@ -235,7 +257,7 @@ export function createSurvivalHud() {
   const api = {
     show() {}, hide() {}, isVisible() { return false; },
     setDay() {}, setClock() {}, setClockText() {}, setPhase() {},
-    setNeeds() {}, setHaul() {}, setObjective() {}, prompt() {},
+    setNeeds() {}, setHaul() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {},
     toast() {}, intro() {}, destroy() {},
   };
 
@@ -306,9 +328,13 @@ export function createSurvivalHud() {
       haul.appendChild(item);
     }
 
-    // Top-centre: objective.
+    // Top-centre: objective, plus optional goal and raid lines below it.
     const objective = make('div', 'sh-objective');
     objective.id = 'sh-objective';
+    const goalEl = make('div', 'sh-goal');
+    goalEl.id = 'sh-goal';
+    const raidEl = make('div', 'sh-raid');
+    raidEl.id = 'sh-raid';
 
     // Bottom-left: needs.
     const needs = make('div', 'sh-panel sh-needs');
@@ -346,7 +372,7 @@ export function createSurvivalHud() {
     errorEl = make('div', 'sh-error');
     errorEl.style.display = 'none';
 
-    root.append(clock, haul, objective, needs, promptEl, toastEl, intro, errorEl);
+    root.append(clock, haul, objective, goalEl, raidEl, needs, promptEl, toastEl, intro, errorEl);
     document.body.appendChild(root);
     mounted = true;
 
@@ -423,6 +449,22 @@ export function createSurvivalHud() {
       const s = text === undefined || text === null ? '' : String(text).trim();
       objective.textContent = s;
       objective.classList.toggle('sh-on', s.length > 0);
+    };
+
+    api.setGoal = function setGoal(goal) {
+      if (!mounted) return;
+      let text = goal;
+      if (goal && typeof goal === 'object') text = goal.text || goal.label || '';
+      const s = text === undefined || text === null ? '' : String(text).trim().slice(0, 70);
+      goalEl.textContent = s;
+      goalEl.classList.toggle('sh-on', s.length > 0);
+    };
+
+    api.setRaidLine = function setRaidLine(text) {
+      if (!mounted) return;
+      const s = text === undefined || text === null ? '' : String(text).trim().slice(0, 80);
+      raidEl.textContent = s;
+      raidEl.classList.toggle('sh-on', s.length > 0);
     };
 
     api.prompt = function prompt(text) {
