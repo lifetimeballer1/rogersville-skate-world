@@ -118,8 +118,9 @@ const CSS = `
 #rsw-survival-hud .sh-thirst { background: #57a9d6; }
 #rsw-survival-hud .sh-prompt {
   position: absolute; left: 50%; bottom: calc(232px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%); padding: 7px 13px;
-  font-size: 13px; font-weight: 800; white-space: nowrap;
+  transform: translateX(-50%); padding: 7px 13px; z-index: 3;
+  max-width: min(86vw, 360px); text-align: center; line-height: 1.25;
+  font-size: 13px; font-weight: 800; white-space: normal;
   display: none;
 }
 #rsw-survival-hud .sh-prompt.sh-on { display: block; }
@@ -183,7 +184,9 @@ const CSS = `
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
   #rsw-survival-hud .sh-objective { top: calc(104px + env(safe-area-inset-top, 0px)); font-size: 13px; }
-  #rsw-survival-hud .sh-prompt { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+  /* Landscape: top-centre under the clock/haul row, clear of the objective,
+     needs panel, Use button and touch pad. */
+  #rsw-survival-hud .sh-prompt { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
   #rsw-survival-hud .sh-toast { top: 40%; }
   /* The intro card is modal for a few seconds; do not let the prompt or toast
      poke out behind it on a short screen. */

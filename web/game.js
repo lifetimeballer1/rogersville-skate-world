@@ -28,6 +28,7 @@ import { createBaseSystem } from './base.js';
 import { createHouseKit, createBaseBuildController } from './base_build.js';
 import { filterOffRoadPlaces, fillOffRoadPlaces, insideAnyFootprint } from './loot_places.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
+import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
 import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
@@ -1113,7 +1114,7 @@ function enhanceRiderClone(riderClone, tpl, variant, opts = {}) {
 // One rider group (offset + yaw holder + skinned clone + mixer/actions) for a
 // vehicle type. Shared by makeGlbRig and the pause-menu rider swap, so both
 // attach at exactly the same place with the same GLB_RIDER_OFFSET.
-function buildGlbRider(type, tpl, variant) {
+function buildGlbRider(type, tpl, variant, vehicle) {
   const rider = new THREE.Group();
   const off = GLB_RIDER_OFFSET[type] || GLB_RIDER_OFFSET[rigCat(type)] || [0, 0, 0];
   rider.position.set(-off[2], off[1], off[0]); // glTF [x,y,z] -> rig [-z,y,x]
@@ -1124,20 +1125,31 @@ function buildGlbRider(type, tpl, variant) {
   // Look upgrade (old riders) or plain authored materials (new models).
   enhanceRiderClone(riderClone, tpl, variant || currentRider, { pedestrian: false });
   rHolder.add(riderClone);
+  // New riders have no bones or clips: animate their existing part nodes.
+  const riderMotion = createRiderMotion(riderClone, { type, vehicle: vehicle || null });
   const mixer = new THREE.AnimationMixer(riderClone);
   const actions = {};
+  // A newly rigged rider can spell the shared clips differently. Map those
+  // names onto the keys the player state machine already asks for.
+  const CLIP_ALIAS = { SkateCruise: 'SkateGlide', Ollie: 'SkateOllie', Fall: 'Bail' };
   for (const clip of tpl.animations || []) {
     const action = mixer.clipAction(clip);
     action.setLoop(THREE.LoopRepeat, Infinity);
     actions[clip.name] = action;
+    const alias = CLIP_ALIAS[clip.name];
+    if (alias && !actions[alias]) actions[alias] = action;
   }
-  return { rider, mixer, actions, riderClone };
+  return { rider, mixer, actions, riderClone, riderMotion };
 }
 
 // Release the per-clone look resources when a rider rig is replaced (rider
 // swap or the async GLB rig replacing the procedural rig at boot). The shared
 // template geometry and materials are never disposed.
 function disposeRigRider(rig) {
+  if (rig && rig.riderMotion) {
+    try { rig.riderMotion.dispose(); } catch (e) { /* motion already gone */ }
+    rig.riderMotion = null;
+  }
   const clone = rig && rig.riderClone;
   if (!clone) return;
   try { disposeRiderLook(clone); } catch (e) { /* look polish already gone */ }
@@ -1161,6 +1173,8 @@ function makeGlbRig(type) {
   let cranks = null;
   let rider = null;
   let riderClone = null;
+  let riderMotion = null;
+  let vehicleClone = null;
   let vehicleParent = lean;
   const cat = rigCat(type);
   if (cat === 'skate') {
@@ -1180,6 +1194,7 @@ function makeGlbRig(type) {
     vehHolder.rotation.y = GLB_YAW_TO_RIG;
     vehicleParent.add(vehHolder);
     const vehClone = vehicleTemplates[type].clone(true);
+    vehicleClone = vehClone;
     vehHolder.add(vehClone);
 
     const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
@@ -1267,9 +1282,10 @@ function makeGlbRig(type) {
     : (riderTemplates.A ? 'A' : Object.keys(riderTemplates)[0] || 'A');
   const riderTpl = riderTemplates[riderKey] || playerTemplate;
   if (riderTpl) {
-    const built = buildGlbRider(type, riderTpl, riderKey);
+    const built = buildGlbRider(type, riderTpl, riderKey, vehicleClone);
     rider = built.rider;
     riderClone = built.riderClone;
+    riderMotion = built.riderMotion;
     mixer = built.mixer;
     actions = built.actions;
     // Skate rider stays on deck so board flips roll under the feet, not the rider.
@@ -1277,7 +1293,8 @@ function makeGlbRig(type) {
   }
 
   return { root, lean, wheels, steerWheels, brakeLights: [], brakeLightMats,
-           deck, board, rider, riderClone, cranks, mixer, actions, currentAnim: null, glb: true };
+           deck, board, rider, riderClone, riderMotion, vehicleClone, cranks,
+           mixer, actions, currentAnim: null, glb: true };
 }
 
 // Required animation-node names for a new player vehicle GLB. Missing nodes
@@ -1467,10 +1484,11 @@ function swapRiderVariant(variant) {
     if (rig.mixer) { try { rig.mixer.stopAllAction(); } catch (e) { /* old mesh goes away anyway */ } }
     if (rig.rider.parent) rig.rider.parent.remove(rig.rider);
     disposeRigRider(rig);
-    const built = buildGlbRider(type, tpl, variant);
+    const built = buildGlbRider(type, tpl, variant, rig.vehicleClone);
     (rigCat(type) === 'skate' ? rig.deck : rig.lean).add(built.rider);
     rig.rider = built.rider;
     rig.riderClone = built.riderClone;
+    rig.riderMotion = built.riderMotion;
     try { setRiderOutline(built.riderClone, visualQualityLevel() >= 1); } catch (e) { /* optional */ }
     rig.mixer = built.mixer;
     rig.actions = built.actions;
@@ -1949,6 +1967,12 @@ function tickPlayerAnimations(dt) {
     playClip(rig, 'CarDrive');
   }
   rig.mixer.update(dt);
+  if (rig.riderMotion) {
+    const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    rig.riderMotion.update(dt, player.vehType || player.type, player.v, steer,
+      !!input.gas, !!input.brake, trick.air, trick.charge,
+      rig.cranks ? rig.cranks.rotation.z : 0);
+  }
 }
 
 // ------------------------------------------- the Kenney cars (CC0, GLB) ------
@@ -4641,6 +4665,7 @@ function setVeh(type) {
   for (const key of Object.keys(rigs)) {
     const r = rigs[key];
     resetRigTimers(r); // clears emote/bail/ollie/idle timers and any old settle
+    if (r.riderMotion) r.riderMotion.reset(key);
     r.root.visible = key === type;
     if (r.lean) { r.lean.scale.setScalar(1); r.lean.rotation.set(0, 0, 0); r.lean.position.set(0, 0, 0); }
     if (r.deck) { r.deck.rotation.set(0, 0, 0); r.deck.position.y = 0; }
@@ -4670,6 +4695,11 @@ function setVeh(type) {
   document.querySelectorAll('[data-v]').forEach(b => {
     b.classList.toggle('on', b.dataset.v === type);
   });
+  const walkBtn = document.getElementById('walk-btn');
+  if (walkBtn) {
+    walkBtn.classList.toggle('on', type === 'walk');
+    walkBtn.setAttribute('aria-pressed', String(type === 'walk'));
+  }
   return true;
 }
 
@@ -4789,6 +4819,8 @@ if (useBtn) {
 document.querySelectorAll('[data-v]').forEach(b => {
   b.addEventListener('click', () => setVeh(b.dataset.v));
 });
+const walkBtn = document.getElementById('walk-btn');
+if (walkBtn) walkBtn.addEventListener('click', () => toggleOnFoot());
 // Emote buttons resume first (the touch path: pause menu is the only way in
 // on a phone), then startEmote's guards decide whether it may play.
 document.querySelectorAll('[data-emote]').forEach(b => {
@@ -6370,6 +6402,8 @@ function bail() {
 function landTrick() {
   const air = trick.airTime;
   const fallV = Math.abs(trick.airV); // impact speed for the landing thud
+  const landRig = rigs[player.vehType || player.type];
+  if (landRig && landRig.riderMotion) landRig.riderMotion.land(fallV);
   const spin = Math.abs(trick.spin) * 180 / Math.PI;
   const flip = Math.abs(trick.flip); // rad of board roll this air
   const shove = Math.abs(trick.shove); // rad of board yaw this air
@@ -7436,10 +7470,10 @@ function update(dt, clockDt) {
   }
 
   if (state.survival && survival) {
-    // The search channel runs on real elapsed time (clockDt): 1.2 s of holding
-    // is 1.2 s on a phone dropping frames instead of 24 half-second steps. The
-    // touch latch (useLatch) keeps searching after the finger lifts; it ends
-    // when the node is done or the player walks out of reach.
+    // The search channel runs on real elapsed time (clockDt): the 0.4 s tap
+    // ring is 0.4 s on a phone dropping frames instead of 24 half-second steps.
+    // A one-tap search keeps its target through the short ring, so it still
+    // lands when the player is rolling out of reach.
     survival.loot.update(clockDt === undefined ? dt : clockDt, player, input.use || useLatch);
     if (useLatch && !survival.loot.nearby()) useLatch = false;
     syncHaulToInventory();

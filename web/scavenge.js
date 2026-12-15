@@ -44,6 +44,7 @@ const INVENTORY_KEYS = ['scrap', 'wood', 'food', 'water', 'meds', 'fuel', 'parts
 const SEARCH_SECONDS = 0.4; // design: one tap, 0.4 s ring
 const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
 const NODE_REACH_M = 2.5;
+const PROMPT_REACH_M = 9.0;    // show the prompt well before the node
 const MAX_CALLS = 6;
 
 // ------------------------------------------------------------ small maths --
@@ -314,7 +315,8 @@ export function createScavenge(options = {}) {
   ring.visible = false;
   group.add(ring);
 
-  let active = null;
+  let active = null;       // node being searched (within NODE_REACH_M)
+  let promptNode = null;   // node shown in the prompt (within PROMPT_REACH_M)
   let channel = 0;
   let lastPrompt = '';
   let ringNode = -1;
@@ -326,7 +328,7 @@ export function createScavenge(options = {}) {
   }
 
   function emitPrompt() {
-    const text = promptTextFor(active);
+    const text = promptTextFor(promptNode);
     if (text === lastPrompt) return;
     lastPrompt = text;
     if (typeof onPrompt === 'function') onPrompt(text);
@@ -351,9 +353,9 @@ export function createScavenge(options = {}) {
     }
   }
 
-  function nearestNode(player) {
+  function nearestNode(player, reach = NODE_REACH_M) {
     if (!player) return null;
-    let best = null, bestD = NODE_REACH_M;
+    let best = null, bestD = reach;
     for (const n of list) {
       if (n.empty) continue;
       const d = Math.hypot(n.x - player.x, n.y - player.y);
@@ -407,6 +409,7 @@ export function createScavenge(options = {}) {
     ring.visible = false;
     ringNode = -1;
     active = null;
+    promptNode = null;
     emitPrompt();
     return true;
   }
@@ -432,13 +435,19 @@ export function createScavenge(options = {}) {
 
   function update(dt, player, interactHeld) {
     const near = nearestNode(player);
-    if (near !== active) {
+    const shown = nearestNode(player, PROMPT_REACH_M);
+    if (shown !== promptNode) {
+      promptNode = shown;
+      emitPrompt();
+    }
+    // A one-tap search keeps its target for the short 0.4 s ring even if the
+    // player rolls out of reach, so a tap made while moving still lands.
+    if (!(autoSearch && active && !active.empty) && near !== active) {
       active = near;
       channel = 0;
       autoSearch = false;
       ringNode = -1; // forget any old ring position after a node change
       ring.visible = false;
-      emitPrompt();
     }
     if (!active) {
       ring.visible = false;
@@ -467,7 +476,7 @@ export function createScavenge(options = {}) {
     update,
     refreshGround,
     nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty })),
-    promptText: () => promptTextFor(active),
+    promptText: () => promptTextFor(promptNode),
     nearby: () => active,
     interactNow,
     tap,
@@ -500,6 +509,7 @@ export function createScavenge(options = {}) {
         repaint(n);
       }
       active = null;
+      promptNode = null;
       channel = 0;
       autoSearch = false;
       pendingFound = null;
@@ -511,6 +521,7 @@ export function createScavenge(options = {}) {
       for (const k of INVENTORY_KEYS) inv[k] = 0;
       for (const n of list) { n.empty = false; repaint(n); }
       active = null;
+      promptNode = null;
       channel = 0;
       autoSearch = false;
       pendingFound = null;
