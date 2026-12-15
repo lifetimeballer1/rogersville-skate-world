@@ -207,6 +207,22 @@ function pointInPolygon(x, y, poly) {
   return inside;
 }
 
+// Distance from a point to the nearest polygon edge (0 on the edge).
+function polygonEdgeDistance(x, y, poly) {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i];
+    const [bx, by] = poly[(i + 1) % poly.length];
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 > 0 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(ax + t * dx - x, ay + t * dy - y);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 /**
  * Create a base-building system bound to a THREE scene.
  * opts: { THREE, scene, sampleGround(x,y)->zUp, storage, getPlayerPos?, storageKey? }
@@ -222,6 +238,14 @@ export function createBaseSystem(opts) {
   const storage = opts.storage || null;
   const getPlayerPos = typeof opts.getPlayerPos === 'function' ? opts.getPlayerPos : null;
   const storageKey = opts.storageKey || BASE_STORAGE_KEY;
+  // Optional extension hooks (base_build.js house kit): extra builders, an
+  // overlap exception, post-validation rules, a small outside-lot tolerance
+  // for edge-hugging walls, and a ghost height offset for lifted pieces.
+  const extraBuilders = (opts.builders && typeof opts.builders === 'object') ? opts.builders : {};
+  const builderOf = (type) => BUILDERS[type] || extraBuilders[type] || null;
+  const overlapAllowed = typeof opts.overlapAllowed === 'function' ? opts.overlapAllowed : null;
+  const validateExtra = typeof opts.validateExtra === 'function' ? opts.validateExtra : null;
+  const outsidePad = Number.isFinite(opts.outsidePad) ? Math.max(0, Number(opts.outsidePad)) : 0;
   // Ground sampling is optional and must never throw into the game loop.
   const safeGround = (x, y) => {
     if (!sampleGround) return NaN;
@@ -317,7 +341,7 @@ export function createBaseSystem(opts) {
     const rubbleByMat = new Map();
     for (const piece of pieces) {
       const rec = pieceTypes.get(piece.type);
-      const builder = BUILDERS[piece.type];
+      const builder = builderOf(piece.type);
       if (!rec || !builder) continue;
       const centre = cellCentre(piece.cell);
       const gz = safeGround(centre.x, centre.y);
@@ -414,19 +438,24 @@ export function createBaseSystem(opts) {
   function validate(type, cell, rot, ignoreIndex = -1) {
     if (!loaded || !site) return fail(BASE_REASONS.NOT_READY);
     const rec = pieceTypes.get(type);
-    if (!rec || !BUILDERS[type]) return fail(BASE_REASONS.UNKNOWN_TYPE, { type });
+    if (!rec || !builderOf(type)) return fail(BASE_REASONS.UNKNOWN_TYPE, { type });
     if (!Array.isArray(cell) || cell.length !== 2 || !cell.every(Number.isFinite)) {
       return fail(BASE_REASONS.BAD_DATA, { type, cell });
     }
     if (ignoreIndex < 0 && pieces.length >= BASE_MAX_PIECES) return fail(BASE_REASONS.CAP);
     const fp = footprint(type, cell, rot ? 1 : 0);
     for (const [cx, cy] of fp.corners) {
-      if (!pointInPolygon(cx, cy, site.polygon_m)) return fail(BASE_REASONS.OUTSIDE_SITE, { type, cell, rot: rot ? 1 : 0 });
+      if (pointInPolygon(cx, cy, site.polygon_m)) continue;
+      // Edge-hugging walls/doors may sit a few centimetres past the lot line.
+      if (outsidePad > 0 && polygonEdgeDistance(cx, cy, site.polygon_m) <= outsidePad) continue;
+      return fail(BASE_REASONS.OUTSIDE_SITE, { type, cell, rot: rot ? 1 : 0 });
     }
     for (let i = 0; i < pieces.length; i++) {
       if (i === ignoreIndex) continue;
       const other = footprint(pieces[i].type, pieces[i].cell, pieces[i].rot);
-      if (other && rectsOverlap(fp, other)) return fail(BASE_REASONS.OVERLAP, { type, cell, rot: rot ? 1 : 0, conflictsWith: i });
+      if (!other || !rectsOverlap(fp, other)) continue;
+      if (overlapAllowed && overlapAllowed(type, fp, pieces[i].type, other, pieces[i])) continue;
+      return fail(BASE_REASONS.OVERLAP, { type, cell, rot: rot ? 1 : 0, conflictsWith: i });
     }
     if (!sampleGround) return fail(BASE_REASONS.NO_GROUND, { type, cell });
     const pts = [...fp.corners, [fp.cx, fp.cy]];
@@ -443,6 +472,18 @@ export function createBaseSystem(opts) {
       if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && pointInRect(p.x, p.y, fp)) {
         return fail(BASE_REASONS.PLAYER_IN_FOOTPRINT, { type, cell, rot: rot ? 1 : 0 });
       }
+    }
+    if (validateExtra) {
+      let extra = null;
+      try {
+        extra = validateExtra(type, cell, rot ? 1 : 0, {
+          site: { id: site.id },
+          pieces: pieces.map((p, idx) => ({ type: p.type, cell: [p.cell[0], p.cell[1]], rot: p.rot ? 1 : 0, hp: p.hp, index: idx })),
+          footprint: (t, c, r) => footprint(t, c, r ? 1 : 0),
+          cellAt, gridM: BASE_GRID_M,
+        });
+      } catch (e) { extra = null; }
+      if (extra && extra.ok === false) return { ...fail(extra.reason || BASE_REASONS.OVERLAP, extra), ...extra };
     }
     return okMsg({ type, cell: [cell[0], cell[1]], rot: rot ? 1 : 0, footprint: fp });
   }
@@ -472,7 +513,7 @@ export function createBaseSystem(opts) {
   function normalizePiece(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const rec = pieceTypes.get(raw.type);
-    if (!rec || !BUILDERS[raw.type]) return null;
+    if (!rec || !builderOf(raw.type)) return null;
     if (!Array.isArray(raw.cell) || raw.cell.length !== 2 || !raw.cell.every(Number.isFinite)) return null;
     // Phase E (§2.5/§6.7): an explicit hp (incl. 0 = destroyed rubble) persists
     // clamped to 0..max; only a missing/non-finite hp means legacy full hp.
@@ -555,11 +596,18 @@ export function createBaseSystem(opts) {
     return tryPlace(ghostType, cell, ghostRot);
   }
   function findPieceAt(x, y) {
-    for (let i = pieces.length - 1; i >= 0; i--) {
+    // Pick the smallest footprint under the tap (walls/doors over their floor
+    // and roof), ties to the newest piece (roof over floor, prop over floor).
+    let best = -1, bestArea = Infinity;
+    for (let i = 0; i < pieces.length; i++) {
       const fp = footprint(pieces[i].type, pieces[i].cell, pieces[i].rot);
-      if (fp && pointInRect(x, y, fp)) return i;
+      if (!fp || !pointInRect(x, y, fp)) continue;
+      const area = fp.w * fp.d;
+      if (area < bestArea - 1e-6 || (Math.abs(area - bestArea) <= 1e-6 && i > best)) {
+        best = i; bestArea = area;
+      }
     }
-    return -1;
+    return best;
   }
   function selectAt(x, y) {
     selectedIndex = findPieceAt(x, y);
@@ -613,8 +661,9 @@ export function createBaseSystem(opts) {
     if (!fp) { ghostMesh.visible = false; return v; }
     const gz = safeGround(fp.cx, fp.cy);
     ghostMesh.visible = true;
+    const lift = Number(rec.ghostLift) || 0;
     ghostMesh.scale.set(fp.w, rec.h || 0.5, fp.d);
-    ghostMesh.position.set(fp.cx, (Number.isFinite(gz) ? gz : 0) + (rec.h || 0.5) / 2, -fp.cy);
+    ghostMesh.position.set(fp.cx, (Number.isFinite(gz) ? gz : 0) + lift + (rec.h || 0.5) / 2, -fp.cy);
     ghostMat.color.setHex(v.ok ? 0x33ff66 : 0xff4444);
     const sig = `${ghostType}|${cell[0]},${cell[1]}|${ghostRot}|${v.reason}`;
     if (force || sig !== lastGhostSig) {
@@ -670,7 +719,7 @@ export function createBaseSystem(opts) {
       sites = sitesData.sites;
       site = sites[0];
       for (const rec of piecesData.pieces) {
-        if (rec && rec.type && BUILDERS[rec.type]) pieceTypes.set(rec.type, rec);
+        if (rec && rec.type && builderOf(rec.type)) pieceTypes.set(rec.type, rec);
         else emit('error', BASE_REASONS.UNKNOWN_TYPE, `Ignoring piece type "${rec && rec.type}" with no builder`);
       }
       loaded = true;
@@ -730,6 +779,9 @@ export function createBaseSystem(opts) {
     getPieceCount: () => pieces.length,
     // ghost / placement
     setGhostType, getGhostType: () => ghostType,
+    getGhostRot: () => ghostRot,
+    setGhostRot(r) { ghostRot = r ? 1 : 0; lastGhostSig = ''; return ghostRot; },
+    clearSelection() { selectedIndex = -1; },
     rotateGhost, rotate: rotateGhost,
     setGhostWorld, clearGhost,
     getGhost: () => (ghostMesh.visible && ghostWorld

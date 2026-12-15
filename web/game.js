@@ -25,6 +25,8 @@ import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
+import { createHouseKit, createBaseBuildController } from './base_build.js';
+import { filterOffRoadPlaces, fillOffRoadPlaces, insideAnyFootprint } from './loot_places.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createCharacterSocial } from './character_social.js';
 import { createAtmosphere } from './visual_atmosphere.js';
@@ -4696,6 +4698,10 @@ window.addEventListener('keydown', e => {
     if (state.mode === 'paused' || state.mode === 'over' || buildMode) { e.preventDefault(); return; }
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
+      && state.survival && survival && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
+    survival.loot.tap();
+  }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
   if (e.key === '3') setVeh('car');
@@ -4744,13 +4750,11 @@ document.querySelectorAll('[data-k]').forEach(b => {
   b.addEventListener('pointercancel', off);
   b.addEventListener('pointerleave', off);
 });
-// Touch search: holding Use while near a scavenge node is the same as holding
-// E, and a tap latches the search so the pickup finishes without the finger
-// down. (Before, a tap did nothing at all, and a phone dropping frames
-// stretched the 1.2 s hold to several seconds.) A second tap, or walking out
-// of reach, cancels the latch. A tap away from a node is kept one frame longer
-// so it still counts as a Use edge for the night swarm.
-let useLatch = false;   // touch search running with the finger lifted
+// Touch search: one tap starts the quick 0.4 s loot search and it finishes
+// without holding the finger (docs/LOOT_AND_BASE_DESIGN.md). Holding Use still
+// works for keyboard/controller players. A tap away from a node is kept one
+// frame longer so it still counts as a Use edge for the night swarm.
+let useLatch = false;   // legacy tail variable; one-tap no longer needs it
 let useTapKeep = 0;     // frames left where a released tap still reads as held
 let useTapCancel = false;
 let usePointerDown = false;
@@ -4758,7 +4762,7 @@ const useBtn = document.getElementById('use-btn');
 if (useBtn) {
   const on = e => {
     e.preventDefault();
-    useTapCancel = useLatch; // a tap while latched cancels the search
+    useTapCancel = false;
     useLatch = false;
     usePointerDown = true;
     input.use = true;
@@ -4769,11 +4773,11 @@ if (useBtn) {
     e.preventDefault();
     useBtn.classList.remove('on');
     usePointerDown = false;
-    // In survival a touch press always latches the search: the update below
-    // clears the latch on its next pass when no loot node is in reach (and
-    // after the node is emptied). Latching here rather than testing "nearby"
-    // also covers a tap that lands in the frame the player arrives at a node.
-    if (!useTapCancel && state.survival && survival) useLatch = true;
+    // One tap: start the search for the nearest loot node if one is in reach.
+    if (!useTapCancel && state.survival && survival && survival.loot
+        && typeof survival.loot.nearby === 'function' && survival.loot.nearby()) {
+      survival.loot.tap();
+    }
     if (input.use) useTapKeep = 1; // one more update() sees the press, then it clears
     useTapCancel = false;
   };
@@ -4837,6 +4841,7 @@ let buildTap = null;
 const activePointers = new Map();
 let pinchD = 0;
 canvas.addEventListener('pointerdown', e => {
+  if (baseBuildUi && baseBuildUi.capturesPointer()) return;
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (activePointers.size === 2) {
     const [a, b] = [...activePointers.values()];
@@ -4851,6 +4856,7 @@ canvas.addEventListener('pointerdown', e => {
   if (hint) hint.style.opacity = '0';
 });
 canvas.addEventListener('pointermove', e => {
+  if (baseBuildUi && baseBuildUi.capturesPointer()) return;
   if (activePointers.has(e.pointerId)) {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
@@ -4879,6 +4885,7 @@ canvas.addEventListener('pointermove', e => {
   dragAt = { x: e.clientX, y: e.clientY, button: dragAt.button };
 });
 const endPointer = e => {
+  if (baseBuildUi && baseBuildUi.capturesPointer()) return;
   if (buildMode && buildTap && e.pointerId === buildTap.id && activePointers.size === 1 && buildTap.button !== 2) {
     const dx = e.clientX - buildTap.x, dy = e.clientY - buildTap.y;
     if (dx * dx + dy * dy <= 100 && performance.now() - buildTap.t <= 350) {
@@ -4974,6 +4981,7 @@ document.body.appendChild(saveBtn);
 // Inventory lives shell-side (rsw.inventory.v1); the module only places
 // ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
 let base = null, baseReady = false, buildMode = false;
+let baseBuildUi = null, houseKit = null;
 const INV_KEY = 'rsw.inventory.v1';
 let inventory = { version: 1, wood: 10, cloth: 6, metal: 2 }; // starting kit (D4)
 // Phase D tail (§5): autosave indicator state. Only verified outcomes are
@@ -5107,6 +5115,9 @@ function syncHaulToInventory() {
   if (!survival) return;
   const loot = survival.loot;
   const cur = loot.inventory();
+  // Snapshot the rarity result before the transfer below calls loot.load()
+  // (load clears the module's pendingFound).
+  const found = loot.takeFound ? loot.takeFound() : null;
   const hadDelta = !!lastHaulSeen && Object.keys(cur).some(k => (cur[k] || 0) !== (lastHaulSeen[k] || 0));
   if (lastHaulSeen) {
     const gain = {}, spend = {};
@@ -5129,16 +5140,19 @@ function syncHaulToInventory() {
       }
     }
   }
-  // Confirm the pickup. A search that finds wood, scrap or meds moves them
-  // straight into the build wallet, so the HUD haul can look unchanged; say
-  // what was picked up so a completed search never reads as nothing happened.
+  // Confirm the pickup with its rarity. A search that finds wood, scrap or
+  // meds moves them straight into the build wallet, so the HUD haul can look
+  // unchanged; say what was found and how rare it is.
   if (lastHaulSeen && hadDelta) {
     const bits = [];
     for (const k of Object.keys(cur)) {
       const d = (cur[k] || 0) - (lastHaulSeen[k] || 0);
       if (d > 0) bits.push(d + ' ' + k);
     }
-    if (bits.length) toast('Picked up ' + bits.join(', '), 1.8);
+    if (bits.length) {
+      const rareBit = found && found.rarityLabel ? ' · ' + found.rarityLabel : '';
+      toast('Found ' + bits.join(', ') + rareBit, 1.8);
+    }
   }
   lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
   // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
@@ -5234,7 +5248,8 @@ function baseRemoveAt(x, y) {
 // when the layout or a gate changes, stripped by array identity first so a
 // wholesale town.buildings replacement (mergeBlenderCollision :2179) can
 // never duplicate or strand them. Built-in entries are never mutated.
-const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'garden_plot']); // D3
+const BASE_WALKTHROUGH = new Set(['campfire', 'bedroll', 'garden_plot', 'floor', 'roof']); // D3 + house floors/roofs
+const BASE_OPENABLE = new Set(['gate', 'door']);
 const BASE_SITES_KEY = 'rsw.base.sites.v1';
 const BASE_GATES_KEY = 'rsw.base.gates.v1';
 let baseTailPolys = [];
@@ -5296,10 +5311,10 @@ function rebuildBaseColliders() {
   const gates = (site && gateOpenBySite[site.id]) || {};
   const liveGateKeys = new Set();
   for (const p of base.listPieces()) {
-    if (p.type === 'gate') liveGateKeys.add(gateKeyOf(p));
+    if (BASE_OPENABLE.has(p.type)) liveGateKeys.add(gateKeyOf(p));
     if (BASE_WALKTHROUGH.has(p.type)) continue;
     if (!(p.hp > 0)) continue; // Phase E rubble: destroyed pieces never collide
-    if (p.type === 'gate' && gates[gateKeyOf(p)]) continue; // open gate passes
+    if (BASE_OPENABLE.has(p.type) && gates[gateKeyOf(p)]) continue; // open gate/door passes
     const fp = base.footprint(p.type, p.cell, p.rot);
     if (!fp) continue;
     const pts = fp.corners.map(c => [c[0], c[1]]);
@@ -5387,7 +5402,7 @@ function rebuildGateVisuals() {
 }
 function setGateOpen(piece, open) {
   const site = base && base.getSite();
-  if (!site || !piece || piece.type !== 'gate') return false;
+  if (!site || !piece || !BASE_OPENABLE.has(piece.type)) return false;
   if (!gateOpenBySite[site.id]) gateOpenBySite[site.id] = {};
   if (open) gateOpenBySite[site.id][gateKeyOf(piece)] = true;
   else delete gateOpenBySite[site.id][gateKeyOf(piece)];
@@ -5395,18 +5410,19 @@ function setGateOpen(piece, open) {
   sound('build-gate');
   rebuildBaseColliders();
   refreshPalette();
-  toast('Gate ' + (open ? 'open' : 'closed'), 1.7);
+  const what = piece.type === 'door' ? 'Door' : 'Gate';
+  toast(what + ' ' + (open ? 'open' : 'closed'), 1.7);
   return true;
 }
 function toggleSelectedGate() {
   const sel = base && base.getSelected();
-  if (!sel || sel.type !== 'gate') { toast('Select a gate first', 1.7); sound('build-error'); return false; }
+  if (!sel || !BASE_OPENABLE.has(sel.type)) { toast('Select a gate or door first', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
 }
 function toggleGateAt(x, y) {
   if (!base) return false;
   const sel = base.selectAt(x, y);
-  if (!sel || sel.type !== 'gate') { toast('No gate there', 1.7); sound('build-error'); return false; }
+  if (!sel || !BASE_OPENABLE.has(sel.type)) { toast('No gate or door there', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
 }
 function baseRotateSelected() {
@@ -5728,10 +5744,11 @@ function raidTelegraphTick(progress) {
 function allBaseSites() {
   return (base && base.listSites) ? base.listSites() : baseSitesList;
 }
-function switchSite(id) {
+function switchSite(id, opts) {
   if (!base || !baseReady) { toast('Base data still loading…', 1.7); return false; }
   const cur = base.getSite();
   if (!cur) { toast('No active base site', 1.7); return false; }
+  const force = !!(opts && opts.force);
   archiveActiveSite();
   if (id === cur.id) {
     const arch = loadSiteArchives();
@@ -5745,7 +5762,7 @@ function switchSite(id) {
   }
   const rec = allBaseSites().find(s => s.id === id);
   if (!rec) { toast('Unknown site: ' + id, 2); return false; }
-  if (rec.polygon_m && !pointInPoly(player.x, player.y, rec.polygon_m)) {
+  if (!force && rec.polygon_m && !pointInPoly(player.x, player.y, rec.polygon_m)) {
     toast('Walk to ' + rec.name + ' to claim it', 2);
     return false;
   }
@@ -5875,6 +5892,7 @@ function buildPalette() {
   paletteEl.appendChild(row);
 }
 function refreshPalette() {
+  if (baseBuildUi) baseBuildUi.refresh();
   if (!paletteEl) return;
   invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
   if (!base) return;
@@ -5951,7 +5969,11 @@ function playerInActiveSite() {
   const site = base && baseReady ? base.getSite() : null;
   return !!(site && site.polygon_m && pointInPoly(player.x, player.y, site.polygon_m));
 }
-function survivalBuildHere() { return !!(state.survival && playerInActiveSite()); }
+function survivalBuildHere() {
+  if (!state.survival) return false;
+  if (baseBuildUi) return baseBuildUi.playerAtClaimedLot();
+  return false;
+}
 function enterBuildMode() {
   if (buildMode) return;
   // Validate BEFORE resumeGame: a refused entry must not stealth-resume (buildentry S1).
@@ -5973,8 +5995,13 @@ function enterBuildMode() {
   document.body.classList.add('build-mode');
   clearMotionState(); // freeze the rider before the build palette opens
   base.enter();
-  buildPalette();
-  paletteEl.style.display = '';
+  if (baseBuildUi) {
+    paletteEl.style.display = 'none';
+    baseBuildUi.open();
+  } else {
+    buildPalette();
+    paletteEl.style.display = '';
+  }
   refreshPalette();
 }
 function exitBuildMode() {
@@ -5983,6 +6010,7 @@ function exitBuildMode() {
   document.body.classList.remove('build-mode');
   zeroInput();
   if (base) base.exit();
+  if (baseBuildUi) baseBuildUi.close();
   archiveActiveSite();
   rebuildBaseColliders();
   paletteEl.style.display = 'none';
@@ -5994,7 +6022,8 @@ let lastBuildBtnVis = null;
 let lastPauseBuildVis = null;
 function refreshBuildBtn() {
   const atBase = !state.survival || survivalBuildHere();
-  const show = state.mode === 'play' && !state.timed && !photoMode && atBase;
+  // Survival uses the one-tap lot prompt instead of the corner build button.
+  const show = state.mode === 'play' && !state.timed && !state.survival && !photoMode && atBase;
   const pbShow = !state.timed && atBase;
   if (pbShow !== lastPauseBuildVis) {
     lastPauseBuildVis = pbShow;
@@ -6042,14 +6071,24 @@ function initBase() {
   for (const [slot, id] of Object.entries(MODEL_IDS.base)) {
     modelSources['base.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
   }
+  houseKit = createHouseKit(THREE);
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
     storage: localStorage,
     getPlayerPos: () => ({ x: player.x, y: player.y }),
+    // House slice extension hooks (web/base_build.js).
+    builders: houseKit.builders,
+    overlapAllowed: houseKit.overlapAllowed,
+    validateExtra: houseKit.validateExtra,
+    outsidePad: 0.22,
     // New base-piece GLB when present. An open gate keeps the old posts + leaf
     // so the opening stays real; a closed gate uses the new closed-gate model.
+    // Floor, wall, door and roof use placeholder meshes until the modeler
+    // ships their GLBs; an open door uses its frame builder for a real gap.
     pieceModel: (type, piece) => {
+      const house = houseKit.modelFor(type, piece, isGateOpen);
+      if (house !== undefined) return house;
       const tpl = basePieceTemplate(type);
       if (!tpl) return null;
       if (type === 'gate' && isGateOpen(piece)) return null;
@@ -6058,9 +6097,13 @@ function initBase() {
   });
   base.onMessage(m => {
     if (m.reason === 'storage') baseStorageFailures++;
+    // Ghost validity is shown in the build panel status line; don't spam the
+    // toast every time the ghost moves to a new cell.
+    if (m.ghost && baseBuildUi) { baseBuildUi.refresh(); return; }
     toast(m.message, m.level === 'error' ? 3 : 1.7);
   });
   window.__rsw.base = base;
+  window.__rsw.baseBuild = () => baseBuildUi;
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
@@ -6111,8 +6154,46 @@ function initBase() {
       }
       base.load();
       rebuildBaseColliders();
-      buildPalette();
+      try {
+        baseBuildUi = createBaseBuildController({
+          THREE, scene, canvas, base, storage: localStorage, player, inventory,
+          sites: base.listSites(),
+          groundHeight: (x, y) => {
+            const z = sampleGroundGrid(x, y);
+            return Number.isFinite(z) ? z : groundHeight(x, y);
+          },
+          getPlayerPos: () => ({ x: player.x, y: player.y, h: player.h }),
+          costOf: baseCostOf,
+          canAfford,
+          missingCost,
+          isOpen: isGateOpen,
+          isBuildMode: () => buildMode,
+          canPrompt: () => state.mode === 'play' && state.survival && !photoMode && !buildMode
+            && !compare.active
+            && !(survival && survival.night && survival.night.getProgress
+                 && survival.night.getProgress() >= SWARM_NIGHT_AT)
+            && !(document.getElementById('rsw-survival-hud')
+                 && document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')),
+          onClaim: (id) => switchSite(id),
+          onRestoreSite: (id) => switchSite(id, { force: true }),
+          onEnterBuild: () => enterBuildMode(),
+          onExitBuild: () => exitBuildMode(),
+          onPlace: (x, y) => basePlaceAt(x, y),
+          onToggleOpen: () => toggleSelectedGate(),
+          onRepairSelected: () => repairSelectedPiece(),
+          onRemoveSelected: () => baseRemoveSelected(),
+          onRotateSelected: () => baseRotateSelected(),
+          aimGroundPoint: (cx, cy) => aimGroundPoint(cx, cy),
+          toast: (msg, secs) => toast(msg, secs),
+          sound: (name) => sound(name),
+        });
+        baseBuildUi.restore();
+      } catch (err) {
+        baseBuildUi = null;
+        buildPalette(); // fallback to the old palette if the new UI fails
+      }
       refreshPalette();
+      refreshBuildBtn();
     }
   });
 }
@@ -6767,6 +6848,7 @@ function startSurvivalMode() {
   survival.banked = 0;
   if (survival.swarm) survival.swarm.clear();
   survival.loot.reset();
+  if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
   lastHaulSeen = null; // re-baseline haul deltas for the new day
   survival.loot.group.visible = true;
   survival.objectives.reset();
@@ -7925,12 +8007,24 @@ function initSurvival() {
   }
   const entrance = createEntrance({ scene, groundHeight, models: entranceModels });
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
-  const nodes = planRouteNodes({
+  // Loot nodes: drop anything on or too close to a road ribbon, then top the
+  // route back up to 10 spots on clear ground off the roads (loot_places.js).
+  const routeOpts = {
     buildings: town.buildings,
     from: [1500, -2420],
     to: [2280, -2665],
     max: 10,
     spacing: 55,
+  };
+  const rawNodes = planRouteNodes(routeOpts);
+  const safeNodes = filterOffRoadPlaces(rawNodes, town.roads, { margin: 1.25 });
+  const nodes = fillOffRoadPlaces(safeNodes, town.roads, {
+    count: 10,
+    from: routeOpts.from,
+    to: routeOpts.to,
+    spacing: routeOpts.spacing,
+    margin: 1.25,
+    isBlocked: (x, y) => insideAnyFootprint(x, y, town.buildings, town.buildingBB, 0.9),
   });
   const lootModels = {};
   for (const [kind, id] of Object.entries(MODEL_IDS.loot)) {
@@ -7941,7 +8035,10 @@ function initSurvival() {
   const loot = createScavenge({
     scene, groundHeight, nodes,
     models: lootModels,
-    onPrompt: text => hud.prompt(text ? 'E / USE · ' + text : null),
+    // Sit above both the ground mesh and the road ribbon (+0.02); quick tap.
+    surfaceLift: 0.06,
+    searchSeconds: 0.4,
+    onPrompt: text => hud.prompt(text ? 'TAP USE · ' + text : null),
   });
   loot.group.visible = false;
   const objectives = createObjectives({
@@ -7999,6 +8096,7 @@ function frame(t) {
       syncSurvivalVisualTod();
       if (dressing) dressing.setNight(survival.night.getProgress());
     }
+    if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
     updateHud();
     tickUi(dt);
@@ -8033,6 +8131,9 @@ fetch('web/ground.json')
         const z = sampleGroundGrid(x, y);
         return Number.isFinite(z) ? z : demHeight(x, y);
       };
+      // Loot placed before the grid arrived may still hold old DEM heights.
+      try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
+      catch (e) { /* loot placement refresh is best-effort */ }
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 

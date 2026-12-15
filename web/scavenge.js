@@ -3,13 +3,15 @@
 // Two jobs, both self-contained:
 //   planRouteNodes()  - pick searchable buildings along a ride into town and
 //                       place one loot node at each, off the road.
-//   createScavenge()  - draw the nodes, run the 1.2 s search, keep the haul.
+//   createScavenge()  - draw the nodes, run the quick one-tap search and roll
+//                       rarity loot (see web/loot_places.js), keep the haul.
 //
 // No DOM, no game state, no save storage: the caller passes the scene, the
 // ground sampler and the nodes, and reads back a plain inventory. Map
 // coordinates are (x, y) in metres with +y north; three.js uses (x, z, -y).
 
 import * as THREE from 'three';
+import { rollLoot } from './loot_places.js';
 
 export const LOOT_KINDS = ['crate', 'fridge', 'toolbox', 'duffel', 'fuelcan'];
 
@@ -39,7 +41,8 @@ const KIND_COLOUR = {
 };
 
 const INVENTORY_KEYS = ['scrap', 'wood', 'food', 'water', 'meds', 'fuel', 'parts'];
-const SEARCH_SECONDS = 1.2;
+const SEARCH_SECONDS = 0.4; // design: one tap, 0.4 s ring
+const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
 const NODE_REACH_M = 2.5;
 const MAX_CALLS = 6;
 
@@ -188,17 +191,6 @@ function emptyInventory() {
   return inv;
 }
 
-function lootFor(kind, index) {
-  const amount = 1 + (index % 3);
-  const pick = {
-    crate: ['wood', 'wood'],
-    fridge: ['food', 'water'],
-    toolbox: ['parts', 'scrap'],
-    duffel: ['meds'],
-    fuelcan: ['fuel'],
-  }[kind] || ['scrap'];
-  return { key: pick[index % pick.length], amount };
-}
 
 /**
  * Draw and run the searchable nodes. One InstancedMesh per kind plus one
@@ -208,6 +200,9 @@ export function createScavenge(options = {}) {
   const { scene, groundHeight, nodes, onPrompt } = options || {};
   if (!scene) throw new Error('createScavenge needs a scene');
   const heightAt = typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const surfaceLift = Number.isFinite(options.surfaceLift) ? Math.max(0, options.surfaceLift) : SURFACE_LIFT_M;
+  const searchSeconds = Number.isFinite(options.searchSeconds) && options.searchSeconds > 0
+    ? options.searchSeconds : SEARCH_SECONDS;
   const groundZ = (x, y) => {
     try {
       const z = heightAt(x, y);
@@ -260,9 +255,10 @@ export function createScavenge(options = {}) {
       for (const n of bucket) {
         const clone = tpl.clone(true);
         const z = groundZ(n.x, n.y);
-        clone.position.set(n.x, z + 0.02, -n.y);
+        clone.position.set(n.x, z + surfaceLift, -n.y);
         clone.rotation.y = (n.index * 1.7) % (Math.PI * 2);
         clone.name = 'scavenge-model-' + kind + '-' + n.index;
+        n._clone = clone;
         const meshesIn = [], matsIn = [];
         clone.traverse(o => {
           if (!o.isMesh) return;
@@ -291,7 +287,7 @@ export function createScavenge(options = {}) {
     const matrix = new THREE.Matrix4();
     bucket.forEach((n, i) => {
       const z = groundZ(n.x, n.y);
-      matrix.makeTranslation(n.x, z + h / 2 + 0.02, -n.y);
+      matrix.makeTranslation(n.x, z + h / 2 + surfaceLift, -n.y);
       mesh.setMatrixAt(i, matrix);
       colour.copy(n.empty ? dark : base);
       mesh.setColorAt(i, colour);
@@ -302,7 +298,7 @@ export function createScavenge(options = {}) {
     // the default geometry bounds would frustum-cull the whole batch.
     mesh.computeBoundingSphere();
     group.add(mesh);
-    meshes.push({ kind, mesh, bucket, base, dark, geo });
+    meshes.push({ kind, mesh, bucket, base, dark, geo, h });
   }
 
   // Progress arc: a flat ring above the node being searched.
@@ -322,6 +318,8 @@ export function createScavenge(options = {}) {
   let channel = 0;
   let lastPrompt = '';
   let ringNode = -1;
+  let autoSearch = false; // one-tap channel runs without holding Use
+  let pendingFound = null; // last rarity result, consumed by the HUD toast
 
   function promptTextFor(node) {
     return node ? 'Search the ' + (KIND_LABEL[node.kind] || node.kind) : null;
@@ -367,7 +365,7 @@ export function createScavenge(options = {}) {
   function placeRing(node) {
     if (!node) { ring.visible = false; return; }
     const z = groundZ(node.x, node.y);
-    ring.position.set(node.x, z + 1.95, -node.y);
+    ring.position.set(node.x, z + surfaceLift + 1.95, -node.y);
     ring.visible = true;
   }
 
@@ -378,13 +376,34 @@ export function createScavenge(options = {}) {
     ring.visible = n > 0;
   }
 
+  // Re-seat every node on the current ground/road surface. The baked ground
+  // grid can arrive after initSurvival; without this the nodes would keep the
+  // old DEM height and could sit under the road ribbon on reload.
+  function refreshGround() {
+    for (const n of list) {
+      if (n._clone) n._clone.position.set(n.x, groundZ(n.x, n.y) + surfaceLift, -n.y);
+    }
+    const m = new THREE.Matrix4();
+    for (const entry of meshes) {
+      entry.bucket.forEach((n, i) => {
+        m.makeTranslation(n.x, groundZ(n.x, n.y) + entry.h / 2 + surfaceLift, -n.y);
+        entry.mesh.setMatrixAt(i, m);
+      });
+      entry.mesh.instanceMatrix.needsUpdate = true;
+      entry.mesh.computeBoundingSphere();
+    }
+    if (active && ring.visible) placeRing(active);
+  }
+
   function complete(node) {
     if (!node || node.empty) return false;
-    const loot = lootFor(node.kind, node.index);
+    const found = rollLoot(node.kind, Math.random);
     node.empty = true;
-    inv[loot.key] = (inv[loot.key] || 0) + loot.amount;
+    for (const [k, n] of Object.entries(found.bundle)) inv[k] = (inv[k] || 0) + n;
+    pendingFound = found;
     repaint(node);
     channel = 0;
+    autoSearch = false;
     ring.visible = false;
     ringNode = -1;
     active = null;
@@ -392,11 +411,31 @@ export function createScavenge(options = {}) {
     return true;
   }
 
+  // One tap starts the short search; it finishes without holding the finger.
+  function tap() {
+    if (!active || active.empty) return false;
+    if (!autoSearch) channel = 0;
+    autoSearch = true;
+    if (ringNode !== active.index) {
+      ringNode = active.index;
+      placeRing(active);
+    }
+    updateRing(Math.max(0.001, channel / searchSeconds));
+    return true;
+  }
+
+  function cancelTap() {
+    autoSearch = false;
+    channel = 0;
+    ring.visible = false;
+  }
+
   function update(dt, player, interactHeld) {
     const near = nearestNode(player);
     if (near !== active) {
       active = near;
       channel = 0;
+      autoSearch = false;
       ringNode = -1; // forget any old ring position after a node change
       ring.visible = false;
       emitPrompt();
@@ -405,14 +444,14 @@ export function createScavenge(options = {}) {
       ring.visible = false;
       return;
     }
-    if (interactHeld) {
-      channel = Math.min(SEARCH_SECONDS, channel + Math.max(0, dt));
+    if (interactHeld || autoSearch) {
+      channel = Math.min(searchSeconds, channel + Math.max(0, dt));
       if (ringNode !== active.index) {
         ringNode = active.index;
         placeRing(active);
       }
-      updateRing(channel / SEARCH_SECONDS);
-      if (channel >= SEARCH_SECONDS) complete(active);
+      updateRing(channel / searchSeconds);
+      if (channel >= searchSeconds) complete(active);
     } else {
       channel = 0;
       ring.visible = false;
@@ -426,9 +465,20 @@ export function createScavenge(options = {}) {
   const api = {
     group,
     update,
+    refreshGround,
+    nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty })),
     promptText: () => promptTextFor(active),
     nearby: () => active,
     interactNow,
+    tap,
+    cancelTap,
+    isSearching: () => autoSearch,
+    searchSeconds: () => searchSeconds,
+    takeFound() {
+      const f = pendingFound;
+      pendingFound = null;
+      return f;
+    },
     inventory: () => ({ ...inv }),
     haulWeight: () => INVENTORY_KEYS.reduce((sum, k) => sum + (inv[k] || 0), 0),
     serialize: () => ({
@@ -451,6 +501,8 @@ export function createScavenge(options = {}) {
       }
       active = null;
       channel = 0;
+      autoSearch = false;
+      pendingFound = null;
       ringNode = -1;
       ring.visible = false;
       emitPrompt();
@@ -460,6 +512,8 @@ export function createScavenge(options = {}) {
       for (const n of list) { n.empty = false; repaint(n); }
       active = null;
       channel = 0;
+      autoSearch = false;
+      pendingFound = null;
       ringNode = -1;
       ring.visible = false;
       emitPrompt();
