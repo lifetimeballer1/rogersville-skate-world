@@ -8,7 +8,10 @@
 // base centre.
 //
 // All failures are reported through callbacks; the module never throws into
-// the game loop.
+// the game loop. SIEGE extends the raid with forecast/plan hooks, seeded rng
+// jitter when opts.rng is supplied, and the raid:* events from the contract.
+
+import { normalizeReport, raidHitDamage } from './siege.js';
 
 export const RAIDER_HIT_DAMAGE = 6;
 export const RAIDER_HIT_INTERVAL = 1.25;
@@ -68,6 +71,12 @@ export function createNightRaid(opts = {}) {
   };
   const labelOf = (p) => (p && (opts.labelOf ? opts.labelOf(p) : p.label || p.type)) || 'piece';
   const banner = (text, secs) => { try { if (opts.onBanner) opts.onBanner(text, secs); } catch (e) { /* UI best-effort */ } };
+  const emit = (type, payload) => { try { if (typeof opts.onEvent === 'function') opts.onEvent(type, payload); } catch (e) { /* HUD best-effort */ } };
+  const rng = opts.rng && typeof opts.rng.next === 'function' ? opts.rng : null;
+  let currentPlan = opts.plan && typeof opts.plan === 'object' ? { ...opts.plan } : null;
+  let currentMode = (opts.plan && opts.plan.kind) || opts.mode || 'raiders';
+  let currentInterval = RAIDER_HIT_INTERVAL;
+  let breachEmitted = false;
 
   const group = new THREE.Group();
   group.name = 'night-raiders';
@@ -240,6 +249,21 @@ export function createNightRaid(opts = {}) {
     damageLog.set(idx, prev);
   }
 
+  function setPlan(plan) {
+    currentPlan = plan && typeof plan === 'object' ? { ...plan } : null;
+    if (currentPlan && typeof currentPlan.kind === 'string' && currentPlan.kind) currentMode = currentPlan.kind;
+    return currentPlan ? { ...currentPlan } : null;
+  }
+
+  function emitBreached(index, type) {
+    if (breachEmitted) return;
+    breachEmitted = true;
+    const payload = { day: startedDay };
+    if (Number.isInteger(index) && index >= 0) payload.index = index;
+    if (type) payload.type = type;
+    emit('raid:breached', payload);
+  }
+
   function finalizeReport(reason) {
     if (reportSaved && report) return report;
     const damaged = [...damageLog.values()].map((d) => ({ ...d }));
@@ -256,22 +280,25 @@ export function createNightRaid(opts = {}) {
     if (reason === 'dawn') lines.push('They left at dawn.');
     else if (breached) lines.push('They left after the break-in.');
     if (!lines.length) lines.push('Raiders left.');
-    report = {
+    report = normalizeReport({
       ok: true,
       reason: reason || 'raid',
       day: startedDay,
       forced: !!(opts.isForced && opts.isForced()),
       damaged,
-      stolen: (stolen && stolen.amount > 0) ? { res: stolen.res, amount: stolen.amount } : null,
+      stolen: (stolen && stolen.amount > 0) ? { res: stolen.res, amount: stolen.amount, notSaved: !!stolen.notSaved } : null,
       lines: lines.slice(0, 12),
-    };
+    });
     reportSaved = true;
     try { if (opts.onReport) opts.onReport(report); } catch (e) { /* save is best-effort */ }
+    emit('raid:end', { day: startedDay, reason: report.reason, report: { ...report } });
+    emit('raid:report', { report: { ...report } });
     return report;
   }
 
   function breachOrLeave() {
     breached = true;
+    emitBreached(targetIndex, undefined);
     const pieces = piecesNow();
     const stash = intactStash(pieces);
     if (stash) {
@@ -296,6 +323,7 @@ export function createNightRaid(opts = {}) {
     if (breached) return;
     breached = true;
     if (hit && hit.amount > 0) recordDamage(hit, piece);
+    emitBreached(piece && piece.index, piece && piece.type);
     banner('Raiders broke the ' + labelOf(piece) + '! It is rubble now.', 4.5);
     breachOrLeave();
   }
@@ -312,6 +340,15 @@ export function createNightRaid(opts = {}) {
       }
       return;
     }
+    emit('raid:hit', {
+      day: startedDay,
+      index: piece.index,
+      type: hit.type || piece.type,
+      amount: Number.isFinite(Number(hit.amount)) ? Number(hit.amount) : a.damage,
+      hp: hit.hp,
+      maxHp: Number.isFinite(Number(hit.maxHp)) ? Number(hit.maxHp) : maxHpOf(piece),
+      destroyed: !!hit.destroyed,
+    });
     if (hit.destroyed) {
       onBarrierDestroyed(piece, hit);
     } else {
@@ -338,6 +375,7 @@ export function createNightRaid(opts = {}) {
     let res = null;
     try { res = opts.steal ? opts.steal() : null; } catch (e) { res = null; }
     stolen = res && typeof res === 'object' ? res : { res: null, amount: 0 };
+    emit('raid:stolen', { day: startedDay, res: stolen.res || null, amount: Number(stolen.amount) || 0 });
     if (stolen.amount > 0) {
       banner('Raiders stole ' + stolen.amount + ' ' + stolen.res + ' from your stash! They leave.', 5);
     } else {
@@ -348,14 +386,21 @@ export function createNightRaid(opts = {}) {
     finalizeReport('breach');
   }
 
-  function start(day) {
+  function start(day, plan) {
     if (active) return false;
     let claimed = null;
     try { claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null; } catch (e) { claimed = null; }
     const site = opts.getSite ? opts.getSite() : null;
     if (!site || (!claimed && !(opts.isForced && opts.isForced()))) return false;
     startedDay = Math.max(1, Math.round(Number(day) || 1));
-    const count = raidWaveSize(startedDay);
+    const activePlan = plan !== undefined ? setPlan(plan) : (currentPlan ? { ...currentPlan } : null);
+    const count = activePlan && Number.isFinite(Number(activePlan.wave))
+      ? Math.max(1, Math.min(8, Math.round(Number(activePlan.wave))))
+      : raidWaveSize(startedDay);
+    currentMode = (activePlan && typeof activePlan.kind === 'string' && activePlan.kind)
+      ? activePlan.kind : (opts.mode || 'raiders');
+    currentInterval = activePlan && Number.isFinite(Number(activePlan.interval)) && Number(activePlan.interval) > 0
+      ? Number(activePlan.interval) : RAIDER_HIT_INTERVAL;
     const c = siteCentre(site);
     actors = [];
     damageLog.clear();
@@ -368,14 +413,18 @@ export function createNightRaid(opts = {}) {
     lastDamageNote = '';
     stateTime = 0;
     raidClock = 0;
+    breachEmitted = false;
     const pieces = piecesNow();
     const target = pickWeakestBarrier(pieces, c.x, c.y);
     targetIndex = target ? target.index : -1;
-    const damage = RAIDER_HIT_DAMAGE + Math.min(3, Math.max(0, Math.floor((startedDay - 2) / 3)));
+    const damage = activePlan && Number.isFinite(Number(activePlan.hitDamage))
+      ? Math.max(1, Math.round(Number(activePlan.hitDamage))) : raidHitDamage(startedDay);
     for (let i = 0; i < count; i++) {
-      const ang = (i / count) * Math.PI * 2 + ((startedDay % 5) * 0.43) + 0.35;
-      const sx = c.x + Math.sin(ang) * RAIDER_SPAWN_RADIUS_M;
-      const sy = c.y + Math.cos(ang) * RAIDER_SPAWN_RADIUS_M;
+      let jitterAng = 0, jitterRad = 0;
+      if (rng) { jitterAng = (rng.next() - 0.5) * 0.16; jitterRad = (rng.next() - 0.5) * 1.2; }
+      const ang = (i / count) * Math.PI * 2 + ((startedDay % 5) * 0.43) + 0.35 + jitterAng;
+      const sx = c.x + Math.sin(ang) * (RAIDER_SPAWN_RADIUS_M + jitterRad);
+      const sy = c.y + Math.cos(ang) * (RAIDER_SPAWN_RADIUS_M + jitterRad);
       const mesh = makeActorMesh(i);
       group.add(mesh.group);
       const a = {
@@ -404,6 +453,7 @@ export function createNightRaid(opts = {}) {
     phase = target ? 'walking' : (intactStash(pieces) ? 'toStash' : 'idle');
     if (phase === 'toStash') {
       breached = true;
+      emitBreached();
       const stash = intactStash(pieces);
       stashIndex = stash ? stash.index : -1;
       for (const a of actors) {
@@ -424,6 +474,12 @@ export function createNightRaid(opts = {}) {
     } else {
       banner('Night raid — ' + count + ' raiders are coming for your base!', 4);
     }
+    emit('raid:start', {
+      day: startedDay,
+      wave: count,
+      kind: currentMode,
+      ...(targetIndex >= 0 ? { targetIndex } : {}),
+    });
     return true;
   }
 
@@ -477,7 +533,7 @@ export function createNightRaid(opts = {}) {
           if (fp) face(a, fp.cx, fp.cy, step);
           a.hitCd -= step;
           if (a.hitCd <= 0) {
-            a.hitCd = RAIDER_HIT_INTERVAL;
+            a.hitCd = currentInterval;
             a.hitSwing = 0.35;
             hitBarrier(a, target);
           }
@@ -548,6 +604,10 @@ export function createNightRaid(opts = {}) {
     stolen = null;
     report = null;
     reportSaved = false;
+    breachEmitted = false;
+    currentPlan = null;
+    currentMode = opts.mode || 'raiders';
+    currentInterval = RAIDER_HIT_INTERVAL;
     damageLog.clear();
     lastDamageNote = '';
   }
@@ -574,6 +634,8 @@ export function createNightRaid(opts = {}) {
     const c = siteCentre(opts.getSite ? opts.getSite() : null);
     return {
       active, phase, day: startedDay, wave: actors.length,
+      mode: currentMode, kind: currentMode, interval: currentInterval,
+      plan: currentPlan ? { ...currentPlan } : null,
       targetIndex, targetType: target ? target.type : null,
       targetHp: target ? target.hp : null, targetMaxHp: target ? maxHpOf(target) : null,
       breached, stolen: stolen ? { ...stolen } : null,
@@ -588,6 +650,7 @@ export function createNightRaid(opts = {}) {
 
   return {
     group,
+    setPlan,
     start,
     update,
     atDawn,
