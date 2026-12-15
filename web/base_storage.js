@@ -1,39 +1,40 @@
-// Rogersville: base stash ledger and workbench crafting recipes.
+// Rogersville: base stash ledger and workbench recipes (ECONOMY-QA owned).
 //
-// Pure JS (no DOM, no THREE). The base stash records what the player carries
-// home while an intact stash stands on the lot; raiders steal from this ledger.
-// The workbench unlocks one better recipe per tier.
+// Pure JS (no DOM, no THREE). Stash uses canonical resource IDs from ids.js
+// while reading legacy v1 stash stores (six keys, missing keys become zero).
+// Recipe data comes from economy.js (embedded fallback mirroring
+// data/game/recipes.json); the existing exported names stay compatible.
+
+import { RESOURCE_IDS } from './ids.js';
+import { WORKBENCH_RECIPES, recipesForTier, recipeById } from './economy.js';
+
+export { WORKBENCH_RECIPES, recipesForTier, recipeById };
 
 export const STASH_KEY = 'rsw.base.stash.v1';
-export const STASH_RES_KEYS = ['wood', 'metal', 'cloth', 'food', 'water', 'parts'];
-export const STASH_LABELS = {
-  wood: 'wood', metal: 'metal', cloth: 'cloth',
-  food: 'food', water: 'water', parts: 'parts',
-};
-
-export const WORKBENCH_RECIPES = Object.freeze([
-  { id: 'bandage', tier: 1, name: 'Bandage', cost: { cloth: 2 }, effect: 'heal', amount: 25, desc: 'Heal 25 health' },
-  { id: 'field_repair', tier: 2, name: 'Field repair', cost: { metal: 3 }, effect: 'repair30', amount: 30, desc: 'Restore 30 HP to damaged pieces' },
-  { id: 'harden', tier: 3, name: 'Harden barrier', cost: { metal: 4, cloth: 2 }, effect: 'harden', amount: 1, desc: 'Upgrade the weakest barrier one tier' },
-]);
-
-export function recipesForTier(tier) {
-  const t = Math.max(1, Math.min(3, Math.round(Number(tier) || 1)));
-  return WORKBENCH_RECIPES.filter((r) => r.tier <= t);
-}
-
-export function recipeById(id) {
-  return WORKBENCH_RECIPES.find((r) => r.id === id) || null;
-}
+export const STASH_RES_KEYS = [...RESOURCE_IDS];
+export const STASH_LABELS = Object.freeze({
+  wood: 'wood', metal: 'metal', cloth: 'cloth', parts: 'parts',
+  food: 'food', water: 'water', fuel: 'fuel', junk: 'junk', chits: 'chits',
+});
+const LEGACY_ALIASES = Object.freeze({ scrap: 'metal', meds: 'cloth' });
 
 export function normalizeStash(value) {
+  const src = value && typeof value === 'object' ? value : {};
   const out = {};
-  for (const k of STASH_RES_KEYS) out[k] = Math.max(0, Math.round(Number(value && value[k]) || 0));
+  for (const k of RESOURCE_IDS) {
+    let v = src[k];
+    if (v === undefined) {
+      for (const [alias, id] of Object.entries(LEGACY_ALIASES)) {
+        if (id === k && src[alias] !== undefined) { v = src[alias]; break; }
+      }
+    }
+    out[k] = Math.max(0, Math.round(Number(v) || 0));
+  }
   return out;
 }
 
 function emptyStore() {
-  return { version: 1, sites: {} };
+  return { version: 2, sites: {} };
 }
 
 export function readStashStore(storage) {
@@ -43,8 +44,8 @@ export function readStashStore(storage) {
     const p = raw ? JSON.parse(raw) : null;
     if (!p || typeof p !== 'object' || typeof p.sites !== 'object') return emptyStore();
     const sites = {};
-    for (const [id, val] of Object.entries(p.sites || {})) sites[id] = normalizeStash(val);
-    return { version: 1, sites };
+    for (const [id, val] of Object.entries(p.sites || {})) sites[String(id)] = normalizeStash(val);
+    return { version: 2, sites };
   } catch (e) {
     return emptyStore();
   }
@@ -53,7 +54,9 @@ export function readStashStore(storage) {
 export function writeStashStore(storage, store) {
   if (!storage) return true;
   try {
-    storage.setItem(STASH_KEY, JSON.stringify(store));
+    const sites = {};
+    for (const [id, val] of Object.entries((store && store.sites) || {})) sites[String(id)] = normalizeStash(val);
+    storage.setItem(STASH_KEY, JSON.stringify({ version: 2, sites }));
     return true;
   } catch (e) {
     return false;
@@ -74,8 +77,8 @@ export function setStashForSite(storage, siteId, values) {
 
 export function highestStashKey(stash) {
   let best = null;
-  for (const k of STASH_RES_KEYS) {
-    if ((stash[k] || 0) > 0 && (best == null || (stash[k] || 0) > (stash[best] || 0))) best = k;
+  for (const k of RESOURCE_IDS) {
+    if (((stash && stash[k]) || 0) > 0 && (best == null || (stash[k] || 0) > (stash[best] || 0))) best = k;
   }
   return best;
 }
