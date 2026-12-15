@@ -91,6 +91,12 @@ then the dressing pass (Phase A downtown/lot1205, Phase B town-wide
 derived driveways per DRESSING_PASS_SPEC.md), proven at spread
 locations (downtown, lot1205, rural tail, LeeMid) — not one stop.
 
+## PC load rule (owner, 2026-12-14 PM — overrides speed pressure)
+Never overrun the user's PC: at most 2 heavy local processes at once
+(Blender builds/renders, big GLB parses, headless Chromium proof runs).
+Boss serializes rebuilds/renders; lanes stagger heavy proofs; cloud
+analysis/design lanes don't count. If in doubt, queue the heavy proof.
+
 ## Agent session policy (boss, 2026-12-14)
 Default: FRESH sub-agent per bounded assignment (self-contained prompt +
 repo docs as memory — briefs/logs/checkpoints carry state, transcripts
