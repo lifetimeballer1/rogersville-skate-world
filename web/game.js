@@ -118,18 +118,33 @@ let camDipT = 0; // seconds of landing-dip left (set by landTrick)
 let fpsEma = 0; // smoothed frame rate, shown in the HUD speed line
 let fpsTimeEma = 0; // EMA of frame time (s); fpsEma = 1/this
 
-function loadBest() {
+const BEST_ERA = 'e3';
+function bestKey(bucket) { return 'rsw.best.' + bucket + '.' + BEST_ERA; }
+function loadBestBucket(bucket) {
   try {
-    const n = parseInt(localStorage.getItem('rsw.best') || '0', 10);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    const raw = localStorage.getItem(bestKey(bucket));
+    if (raw !== null) {
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    const legacy = parseInt(localStorage.getItem('rsw.best') || '0', 10);
+    const seed = Number.isFinite(legacy) && legacy > 0 ? legacy : 0;
+    if (seed > 0) { try { localStorage.setItem(bestKey(bucket), String(seed)); } catch (e) {} }
+    return seed;
   } catch (e) {
     return 0;
   }
 }
-
+function loadBest() { return loadBestBucket('timed'); }
+function bestBucket() { return state.timed ? 'timed' : 'free'; }
+function paintBest() {
+  if (!titleBest) return;
+  titleBest.textContent = 'Best (2:00) ' + loadBestBucket('timed').toLocaleString()
+    + ' · Free best ' + loadBestBucket('free').toLocaleString();
+}
 function saveBest() {
   try {
-    localStorage.setItem('rsw.best', String(Math.round(state.best)));
+    localStorage.setItem(bestKey(bestBucket()), String(Math.round(state.best)));
   } catch (e) {
     // private mode: the best score simply does not persist
   }
@@ -2756,9 +2771,13 @@ function kindClass(kind, name) {
 }
 
 // US-72 through town is the world build's 17 m ribbon, not the generic highway width.
+function isUS72(name) {
+  const toks = String(name || '').toLowerCase().replace(/\./g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
+  return toks.indexOf('72') >= 0 && (toks.indexOf('us') >= 0 || toks.indexOf('united') >= 0);
+}
 function roadWidth(road) {
   const name = (road.name || '').toLowerCase();
-  if (name.indexOf('72') >= 0) return 17;
+  if (isUS72(name)) return 17;
   return ROAD_W[road.highway] || 6;
 }
 
@@ -3783,7 +3802,7 @@ function buildWorld(data, rects) {
   fcMeta.seedBeforeFrontage = seedState;
   for (let fcRi = 0; fcRi < data.roads.length; fcRi++) {
     const r = data.roads[fcRi];
-    if ((r.name || '').indexOf('72') < 0 || r.pts.length < 2) continue;
+    if (!isUS72(r.name) || r.pts.length < 2) continue;
     const fcRec = { index: fcRi, name: r.name || '', highway: r.highway || '', stations: 0, passFlags: '', fails: [] };
     const fcName = r.name || '';
     if (!fcByName[fcName]) fcByName[fcName] = { stations: 0, pass: 0, fail: 0, records: [] };
@@ -4745,6 +4764,8 @@ let raidAutoResolved = false;
 let raidGoldenWarned = false;
 let raidDuskWarned = false;
 let raidObjectiveHold = '';
+let pendingDawn = null; // dawn UI deferred while building (skyhoist)
+let dawnWarned = false; // save-fail dawn warning fired this streak (dawnorder S0)
 let lastRaidReport = null;
 const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
 // E2 T5: S(day) = min(7, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
@@ -5167,6 +5188,7 @@ const pauseBuildBtn = document.createElement('button');
 pauseBuildBtn.textContent = 'Build base';
 pauseBuildBtn.addEventListener('click', () => toggleBuildMode());
 const pauseBuildHint = document.createElement('div');
+pauseBuildHint.id = 'pause-build-hint';
 pauseBuildHint.setAttribute('aria-live', 'polite');
 {
   const panel = pauseScreen.querySelector('.panel');
@@ -5854,6 +5876,7 @@ function startRun(timed, survivalMode) {
   initAudio();
   state.mode = 'play';
   state.timed = isSurvival ? false : timed !== false;
+  state.best = loadBestBucket(bestBucket());
   state.time = isSurvival ? 0 : RUN_SECONDS;
   state.score = 0;
   state.combo = 0;
@@ -5897,7 +5920,7 @@ function startRun(timed, survivalMode) {
     : (player.vehType || 'skate'));
   if (isSurvival) startSurvivalMode(); else stopSurvivalMode();
   updateHud();
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
   if (hint) {
     hint.textContent = isSurvival
       ? 'Ride with arrows or WASD · E to search or fight · P to pause'
@@ -6071,7 +6094,7 @@ function quitToTitle() {
   overScreen.classList.remove('open');
   titleScreen.classList.add('open');
   pauseBtn.hidden = true;
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
 }
 
 function finishRun(reason) {
@@ -6088,14 +6111,15 @@ function finishRun(reason) {
     return;
   }
   const score = Math.round(state.score);
-  const record = score > state.best;
+  const prevBest = state.best;
+  const record = score > prevBest;
   if (record) {
     state.best = score;
     saveBest();
   }
   setOverLabels(false);
   overTitle.textContent = score >= RUN_TARGET ? 'Session made!' : 'Run over';
-  overLine.textContent = record ? 'New best score.'
+  overLine.textContent = record ? ('New best (' + (bestBucket() === 'timed' ? '2:00' : 'free') + ')! +' + (score - prevBest).toLocaleString())
     : score >= RUN_TARGET ? 'That is the town session.'
     : 'Grind the ledges and spin the ollies for more.';
   overScore.textContent = score.toLocaleString();
@@ -6104,7 +6128,7 @@ function finishRun(reason) {
   renderTrickLog();
   overScreen.classList.add('open');
   pauseBtn.hidden = true;
-  if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+  if (titleBest) paintBest();
   sound('end');
 }
 
@@ -6265,8 +6289,8 @@ function update(dt, clockDt) {
     else player.v -= V.brake * dt;
   }
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
-  if (trick.air <= 0.0001) player.v -= 9.81 * grade * 0.85 * dt;
-  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * 1.25);
+  if (trick.air <= 0.0001) player.v -= 9.81 * grade * dt;
+  player.v = clamp(player.v, canRev ? -maxRev : 0, V.maxV * ((rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv') ? 1.10 : 1.25));
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
@@ -6483,39 +6507,59 @@ function update(dt, clockDt) {
       survival.cycle += cycleDt;
       const lenBefore = dayLengthFor(raidDayNow());
       if (survival.cycle >= lenBefore) {
-        survival.cycle -= lenBefore;
-        survivalDay += 1;
-        if (window.__rsw) window.__rsw.survivalDay = survivalDay;
-        saveSurvivalStore({ day: survivalDay, emptied: [] }); // E2 T2 at the untimed cycle dawn (merge-write keeps lastReport)
-        // Dawn: refill the nodes but keep the haul in hand.
-        survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
-        lastHaulSeen = null;
-        raidAutoResolved = false;
-        raidGoldenWarned = false;
-        raidDuskWarned = false;
-        raidObjectiveHold = '';
-        hideRaidBanner();
-        survival.hud.setDay(survivalDay);
-        syncVehButtons(); // the new day may unlock the bike / cars
-        // E3a §1.1: store is authoritative (survives reload); shown once here
-        // at cycle dawn, then consumed from store+memory so a later restart
-        // dawn cannot show it twice.
-        const dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport);
-        if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
-          survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
+        // Dawn order S0: compute -> save -> commit (never advance the day on an unchecked save).
+        const dawnDay = survivalDay + 1;
+        if (saveSurvivalStore({ day: dawnDay, emptied: [] })) {
+          dawnWarned = false;
+          survival.cycle -= lenBefore;
+          survivalDay = dawnDay;
+          if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+          // Dawn: refill the nodes but keep the haul in hand.
+          survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+          lastHaulSeen = null;
+          raidAutoResolved = false;
+          raidGoldenWarned = false;
+          raidDuskWarned = false;
+          raidObjectiveHold = '';
+          hideRaidBanner();
+          survival.hud.setDay(survivalDay);
+          syncVehButtons(); // the new day may unlock the bike / cars
+          if (base) refreshPalette();
+          // E3a §1.1: store is authoritative (survives reload); shown once here
+          // at cycle dawn, then consumed from store+memory so a later restart
+          // dawn cannot show it twice. In build mode intro/toast defer to build
+          // exit (skyhoist) and the report stays unconsumed until flush.
+          const dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport);
+          if (buildMode) {
+            pendingDawn = { day: survivalDay, lines: (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines : null };
+          } else {
+            if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
+              survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
+            }
+            survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
+          }
+          if (dawnReport && !buildMode) {
+            lastRaidReport = null;
+            saveSurvivalStore({ lastReport: null });
+          }
+        } else {
+          survival.cycle = lenBefore - 1; // retry next ~1s; day never advances unsaved
+          if (!dawnWarned) { dawnWarned = true; survival.hud.toast('Dawn not saved — storage unavailable', 4); }
         }
-        if (dawnReport) {
-          lastRaidReport = null;
-          saveSurvivalStore({ lastReport: null });
-        }
-        survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
       }
       const day01 = Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow())));
+      survival.night.setProgress(Math.round(day01 * 1000) / 1000);
+      raidTelegraphTick(day01);
+      if (pendingDawn && !buildMode && state.mode === 'play') {
+        if (pendingDawn.lines) survival.hud.intro({ title: 'DAY ' + pendingDawn.day + ' · DAWN REPORT', lines: pendingDawn.lines, seconds: 6 });
+        survival.hud.toast('Dawn — day ' + pendingDawn.day + '.', 4);
+        pendingDawn = null;
+        lastRaidReport = null;
+        saveSurvivalStore({ lastReport: null });
+      }
       if (buildMode) {
         if (day01 >= SWARM_NIGHT_AT) exitBuildMode();
       } else {
-        survival.night.setProgress(Math.round(day01 * 1000) / 1000);
-        raidTelegraphTick(day01);
         if (day01 >= SWARM_NIGHT_AT && isRaidNight() && !raidAutoResolved) {
           raidAutoResolved = true;
           resolveRaidNight('nightfall');
@@ -7062,7 +7106,7 @@ fetch('town.json')
     setVeh('skate');
     state.best = loadBest();
     state.mode = 'title';
-    if (titleBest) titleBest.textContent = Math.round(state.best).toLocaleString();
+    if (titleBest) paintBest();
     updateHud();
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
