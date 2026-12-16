@@ -13,14 +13,41 @@
       "bytes": 229316
     },
     {
+      "id": "base-barricade",
+      "file": "base-barricade/base-barricade.glb",
+      "bytes": 136780,
+      "variants": [
+        {
+          "tier": 2,
+          "file": "base-barricade/base-barricade-t2.glb",
+          "bytes": 137332
+        },
+        {
+          "tier": 3,
+          "file": "base-barricade/base-barricade-t3.glb",
+          "bytes": 137348
+        }
+      ]
+    },
+    {
+      "id": "base-beacon",
+      "file": "base-beacon/base-beacon.glb",
+      "bytes": 162072
+    },
+    {
       "id": "base-bedroll",
       "file": "base-bedroll/base-bedroll.glb",
-      "bytes": 135532
+      "bytes": 138324
+    },
+    {
+      "id": "base-board-rack",
+      "file": "base-board-rack/base-board-rack.glb",
+      "bytes": 134152
     },
     {
       "id": "base-campfire",
       "file": "base-campfire/base-campfire.glb",
-      "bytes": 210432
+      "bytes": 173420
     },
     {
       "id": "base-door",
@@ -64,12 +91,12 @@
     {
       "id": "base-garden-plot",
       "file": "base-garden-plot/base-garden-plot.glb",
-      "bytes": 236596
+      "bytes": 241904
     },
     {
       "id": "base-gate",
       "file": "base-gate/base-gate.glb",
-      "bytes": 146412
+      "bytes": 142868
     },
     {
       "id": "base-house",
@@ -96,7 +123,7 @@
     {
       "id": "base-stash",
       "file": "base-stash/base-stash.glb",
-      "bytes": 247884
+      "bytes": 127208
     },
     {
       "id": "base-wall",
@@ -118,12 +145,12 @@
     {
       "id": "base-water-collector",
       "file": "base-water-collector/base-water-collector.glb",
-      "bytes": 75448
+      "bytes": 155680
     },
     {
       "id": "base-workbench",
       "file": "base-workbench/base-workbench.glb",
-      "bytes": 194128
+      "bytes": 191164
     },
     {
       "id": "bicycle",
