@@ -549,6 +549,23 @@ export const INTEREST_BANDS = Object.freeze([
   { max: Infinity, label: 'Beacon', line: 'Interest: Beacon. You are basically ringing a dinner bell.' },
 ]);
 
+// Bridge to the live game: game.js duskInterest() scores 0..11 (neutral 4),
+// not mendInterest's 0..100. Same labels/lines, thresholds on the live scale,
+// so the band shown at dusk is the band the raid scale actually used.
+export const LIVE_INTEREST_BANDS = Object.freeze([
+  { max: 2, label: 'Quiet', line: 'Interest: Quiet. The town is minding its business.' },
+  { max: 4, label: 'Noticed', line: 'Interest: Noticed. Something out there knows the porch light.' },
+  { max: 6, label: 'Moderate', line: 'Interest: Moderate. The town has noticed your soup.' },
+  { max: 8, label: 'Loud', line: 'Interest: Loud. That is a lot of stored supper.' },
+  { max: Infinity, label: 'Beacon', line: 'Interest: Beacon. You are basically ringing a dinner bell.' },
+]);
+
+export function interestBandForScore(score) {
+  const n = Number.isFinite(Number(score)) ? Number(score) : 0;
+  const band = LIVE_INTEREST_BANDS.find((b) => n <= b.max) || LIVE_INTEREST_BANDS[LIVE_INTEREST_BANDS.length - 1];
+  return { label: band.label, line: band.line };
+}
+
 // Honest dusk score. `input` is a mend state or { pieces, stored }.
 // opts: { lanternsLit, stoveLit } — defaults count placed lanterns/stove as
 // lit, so dousing them for a quiet night is an explicit caller choice.

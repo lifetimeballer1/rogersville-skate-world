@@ -55,9 +55,13 @@ import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
+import { createPlacementConsumer } from './placement_consumer.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
+import { createRainHook } from './rain_hook.js';
+import { interestBandForScore } from './mend_building.js';
+import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -503,6 +507,52 @@ try {
   window.__rsw.weather = () => weatherState;
 } catch (err) { window.__rsw.visualError = 'weather: ' + err.message; }
 window.__rsw.visual = { atmosphere, lighting, post, dressing };
+
+// Minimal seeded rain (rain_hook.js): line streaks around the player, driven
+// by __rsw.setRainRate override, else PR #18 weather state if present
+// (__rsw.weather() -> { rainRate }), else the seeded schedule. Optional like
+// the other visual modules: a failure leaves the shipped look in place.
+let rainHook = null, rainLines = null, rainPosAttr = null;
+try {
+  rainHook = createRainHook({ seed: survivalProfile.seed });
+  const max = rainHook.state.maxParticles;
+  const geo = new THREE.BufferGeometry();
+  rainPosAttr = new THREE.BufferAttribute(new Float32Array(max * 2 * 3), 3);
+  rainPosAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', rainPosAttr);
+  geo.setDrawRange(0, 0);
+  rainLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    color: PALE_FIELDS_PALETTE.rain, transparent: true,
+    opacity: PALE_FIELDS_PALETTE.rainOpacity, depthWrite: false,
+  }));
+  rainLines.frustumCulled = false;
+  rainLines.visible = false;
+  scene.add(rainLines);
+  window.__rsw.setRainRate = (v) => rainHook.setRainRate(v);
+  window.__rsw.rain = () => rainHook.summary();
+} catch (err) { window.__rsw.visualError = 'rain: ' + err.message; }
+function tickRain(dt) {
+  if (!rainHook || !rainLines) return;
+  try {
+    const day01 = (survival && survival.cycle != null)
+      ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+    rainHook.update(dt, {
+      weather: window.__rsw.weather, day: raidDayNow(), day01,
+      center: { x: player.x, y: player.y },
+    });
+    const st = rainHook.state;
+    rainLines.visible = st.activeCount > 0;
+    if (!rainLines.visible) return;
+    const arr = rainPosAttr.array, pos = st.positions, ground = player.z || 0;
+    for (let i = 0; i < st.activeCount; i++) {
+      const i3 = i * 3, o = i * 6;
+      arr[o] = pos[i3]; arr[o + 1] = ground + pos[i3 + 1]; arr[o + 2] = -pos[i3 + 2];
+      arr[o + 3] = pos[i3]; arr[o + 4] = ground + pos[i3 + 1] + st.lengths[i]; arr[o + 5] = -pos[i3 + 2];
+    }
+    rainLines.geometry.setDrawRange(0, st.activeCount * 2);
+    rainPosAttr.needsUpdate = true;
+  } catch (e) { /* rain is atmosphere, never a requirement */ }
+}
 
 function resize() {
   const w = window.innerWidth;
@@ -3221,6 +3271,9 @@ function loadBlenderMap() {
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
+    // Placement layer (signs/cars/aprons) is procedural-town dressing; the
+    // Blender map carries its own. setVisible also drops its car colliders.
+    if (placement) placement.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
       'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
@@ -3271,6 +3324,7 @@ const extraColliders = [];
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
 let parkedCarsGroup = null;
+let placement = null; // placement_consumer layer (signs/cars/aprons)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -7229,7 +7283,8 @@ function duskInterest() {
   const fuelPts = Math.min(3, Math.floor(fuel / 5));
   const score = foodPts + fuelPts + light + smoke + quiet;
   const scale = Math.max(0.8, Math.min(1.3, 1 + (score - 4) * 0.05));
-  return { score, scale, food, fuel, foodPts, fuelPts, light, smoke, quiet };
+  const band = interestBandForScore(score);
+  return { score, scale, food, fuel, foodPts, fuelPts, light, smoke, quiet, band: band.label, bandLine: band.line };
 }
 // Comfort: a lit, barricaded, rested base gives a next-day skateboard buff.
 // Score 3+ (for example one barricaded door + a bedroll, or two barricaded
@@ -7248,6 +7303,9 @@ function computeComfort() {
     if (has('bedroll')) { score += 1; bits.push('bed'); }
     if (has('garden_plot')) { score += 1; bits.push('garden'); }
     if (has('water_collector')) { score += 1; bits.push('water'); }
+    // Mend board comfort (mend_building board_rack: board 2 on its 0..10
+    // scale) at this scale, where a bedroll is 1: a racked board counts.
+    if (has('board_rack')) { score += 1; bits.push('board rack'); }
   }
   return { score, buff: score >= 3, bits };
 }
@@ -7492,6 +7550,7 @@ function raidTelegraphTick(progress) {
       text = 'Night falls soon — ' + info.count + ' damaged piece' + (info.count === 1 ? '' : 's')
         + '. Repair all costs ' + costStr + '. Raiders: ' + count + '.';
     }
+    text += ' ' + duskInterest().bandLine;
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
     setRaidWarningUi(true);
@@ -10940,6 +10999,7 @@ function frame(t) {
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
     if (atmosphere) atmosphere.update(dt, camera);
+    tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
     if (survival && state.survival) {
@@ -11025,6 +11085,20 @@ const poisReady = fetch('data/game/pois.json')
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+// Placement layer (sign blades, parked cars, driveway aprons from the
+// placement hooks): loads beside the town, never blocks it. Failure is a
+// missing dressing layer, not a dead game. Car colliders go to
+// extraColliders and exist only while the layer is visible.
+fetch('data/game/placement.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    placement = createPlacementConsumer({
+      scene, groundAuthority, data, colliderSink: extraColliders,
+    });
+    if (blenderMap) placement.setVisible(false);
+    window.__rsw.placement = placement;
+  })
+  .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -11046,7 +11120,7 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
