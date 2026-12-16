@@ -127,7 +127,7 @@ export function normalizeBaseV2(raw, legacy = false) {
   const isLegacy = legacy || src.version === 1 || (Array.isArray(src.pieces) && src.pieces.some((p) => p && (p.type || Array.isArray(p.cell))));
   const pieces = [];
   for (const p of Array.isArray(src.pieces) ? src.pieces : []) {
-    if (pieces.length >= 400) break;
+    if (pieces.length >= 64) break;
     const n = normalizePieceV2(isLegacy && p && p.type && p.cell && p.x === undefined ? p : p);
     if (!n) continue;
     // Legacy layouts had no overlap rules for duplicate cells; keep order.
@@ -294,7 +294,7 @@ export function defaultProfile(seed = 0x1a2b3c4d) {
     day: 1,
     wallet: { ...START_WALLET },
     haul: normalizeHaul({}),
-    base: { version: 2, siteId: 'us72-strip-placeholder', wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
+    base: { version: 2, siteId: 'lee-st-house', wild: false, pieces: [], archives: {}, gates: {}, stash: {}, hearth: null },
     loot: normalizeLoot({}),
     siege: normalizeSiege({}),
     risk: normalizeRisk({}),
@@ -316,7 +316,7 @@ export function normalizeProfile(raw, seedFallback) {
   base.gates = normalizeGates(baseSrc.gates);
   base.stash = normalizeStashMap(baseSrc.stash);
   base.hearth = normalizeHearth(baseSrc.hearth, base.pieces);
-  if (!base.siteId) base.siteId = 'us72-strip-placeholder';
+  if (!base.siteId) base.siteId = 'lee-st-house';
   out.base = base;
   out.loot = normalizeLoot(src.loot);
   out.siege = normalizeSiege(src.siege);
@@ -368,7 +368,7 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
 
   if (baseV1 || claim) {
     const base = normalizeBaseV2(baseV1 || {}, true);
-    base.siteId = (baseV1 && baseV1.siteId) || (claim && claim.siteId) || base.siteId || 'us72-strip-placeholder';
+    base.siteId = (baseV1 && baseV1.siteId) || (claim && claim.siteId) || base.siteId || 'lee-st-house';
     profile.base = { ...profile.base, ...base };
     const firstFire = base.pieces.findIndex((p) => p.t === 'campfire');
     if (firstFire >= 0) profile.base.hearth = { siteId: base.siteId, pieceIndex: firstFire, tier: base.pieces[firstFire].tier };

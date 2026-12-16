@@ -126,6 +126,19 @@
       "tier": 1
     },
     {
+      "type": "board_rack",
+      "label": "Board Rack",
+      "w": 1,
+      "d": 1,
+      "h": 1.2,
+      "cost": {
+        "wood": 3,
+        "metal": 1
+      },
+      "hp": 60,
+      "tier": 1
+    },
+    {
       "type": "water_collector",
       "label": "Water Collector",
       "w": 1,

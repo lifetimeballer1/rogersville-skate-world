@@ -47,6 +47,7 @@ export const MODEL_IDS = Object.freeze({
     luxury: 'suv',
   },
   hollow: 'hollow-swarm',
+  baseHouse: 'base-house',
   loot: {
     crate: 'loot-crate',
     fridge: 'loot-fridge',
