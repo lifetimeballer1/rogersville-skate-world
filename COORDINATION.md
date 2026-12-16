@@ -91,3 +91,24 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
   web/placement_consumer_test.html. No assets, no data/world edits.
 
 Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; recreated onto a3ed61d (supersedes PR #22)
+
+## Base house slice 2: gaps A-E
+
+- Branch: `feat/base-house-gaps`, rebased onto `feat/rogersville-skate-world` at `a4cc444` (includes PR #25, #30 sound/weather and later merges).
+- PR opens against `feat/rogersville-skate-world`; never pushed directly, never self-merged.
+- Town layout and placement data untouched; `models/` untouched. Owner HUD redesign, `isConcaveGhost`, `contactWas` and the `groundHeight` wrapper intact. `web/survival_hud_test.html` untouched.
+
+### Exact files touched in this slice
+
+- `index.html` — phone and short-landscape button heights at least 44 px; credit link hit area 44 px.
+- `web/guided_start.js` — guide help button 44 x 44 px; HUD box height stays 46 px.
+- `web/base_house_site.js` — barricade upgrade next tier text/cost; expected GLB node names and drift rejection; house raid pseudo-pieces, approach points and path obstacles.
+- `web/night_raid.js` — four-side pathing around obstacles, gate/door pass rules, fallback targets and window barriers.
+- `web/siege.js` — window barrier type and raid hit damage curve (night 10 finale).
+- `web/game.js` — raid bridge for house openings, model swap source update, guide route probes, route through entrance gap, camera/ground probes.
+- `web/road_route.js` — final off-road next waypoint fix.
+- `tests/js/base_house_barricade_test.mjs` — new barricade upgrade test.
+- `tests/js/base_house_raid_test.mjs` — new four-side/fence/balance raid test.
+- `tests/js/base_house_glb_swap_test.mjs` — new GLB swap and node drift test.
+- `tests/test_base_house_gaps.py` — new pytest wrapper and GLB node-name check.
+- `COORDINATION.md` — this entry.

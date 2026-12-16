@@ -72,6 +72,79 @@ export const BARRICADE_TIER_HINTS = Object.freeze({
   3: 'Proper (+parts)',
 });
 
+// GLB swap contract: a dropped-in models/base-house/base-house.glb must carry
+// every one of these node names. useModelTemplate() rejects a template that
+// drifts so the stand-in stays visible, and tests fail on the drift.
+export const EXPECTED_GLB_NODE_NAMES = Object.freeze([
+  'base-house', 'house_body', 'roof', 'front_door', 'front_window_1',
+  'front_window_2', 'steps', 'carport', 'carport_post_1', 'carport_post_2',
+  'carport_post_3', 'carport_post_4', 'woodpile', 'board_rack', 'chimney',
+]);
+
+// Raid pseudo-piece indices sit far above the 64 real base piece slots.
+export const HOUSE_RAID_INDEX_BASE = 100000;
+
+function openingRaidFootprint(id) {
+  const spec = HOUSE_SPEC.openings[id];
+  const hd = spec.width / 2;
+  return {
+    cx: HOUSE_SPEC.body.x1 + 0.05, cy: spec.scene[1],
+    w: 0.2, d: spec.width, hw: 0.1, hd,
+    corners: [
+      [HOUSE_SPEC.body.x1 - 0.05, spec.scene[1] - hd],
+      [HOUSE_SPEC.body.x1 + 0.15, spec.scene[1] - hd],
+      [HOUSE_SPEC.body.x1 + 0.15, spec.scene[1] + hd],
+      [HOUSE_SPEC.body.x1 - 0.05, spec.scene[1] + hd],
+    ],
+  };
+}
+
+// Raid-facing view of the barricaded openings. They join the base pieces in
+// night_raid/siege with stable indices, the same hp/tier fields and an east
+// approach point outside the front wall. Open (tier 0) openings are not
+// targets; the door leaf and windows stay authored geometry.
+export function houseRaidPieces(house) {
+  if (!house || typeof house.getOpenings !== 'function') return [];
+  let openings = [];
+  try { openings = house.getOpenings() || []; } catch (e) { return []; }
+  const byId = new Map(openings.map((o) => [o && o.id, o]));
+  const out = [];
+  for (let i = 0; i < OPENING_IDS.length; i++) {
+    const id = OPENING_IDS[i];
+    const op = byId.get(id);
+    const spec = HOUSE_SPEC.openings[id];
+    if (!op || !spec || !(Number(op.tier) > 0) || !(Number(op.hp) > 0)) continue;
+    const maxHp = Number(op.maxHp) > 0 ? Number(op.maxHp) : spec.hp[Math.min(3, Math.max(1, Math.round(Number(op.tier) || 1)))];
+    out.push({
+      index: HOUSE_RAID_INDEX_BASE + i,
+      type: spec.kind === 'door' ? 'door' : 'window',
+      label: spec.label,
+      hp: Number(op.hp), maxHp,
+      tier: Math.max(1, Math.min(3, Math.round(Number(op.tier) || 0))),
+      cell: [0, 0], rot: 0,
+      houseOpening: id,
+      kind: spec.kind,
+      footprint: openingRaidFootprint(id),
+      approach: {
+        x: HOUSE_SPEC.body.x1 + 1.05,
+        y: spec.scene[1],
+        nx: 1, ny: 0,
+      },
+    });
+  }
+  return out;
+}
+
+// Static path obstacles for raiders: the house body walls (outer face padded by
+// 0.1 m). Fence/gate pieces are added by the raid from live base pieces.
+export function housePathObstacles() {
+  const b = HOUSE_SPEC.body;
+  return [{
+    id: 'house_body', x0: b.x0 - 0.1, x1: b.x1 + 0.1,
+    y0: b.y0 - 0.1, y1: b.y1 + 0.1,
+  }];
+}
+
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
@@ -166,6 +239,7 @@ export function createBaseHouseSite(opts = {}) {
   let state = normalizeHouseState(opts.state);
   let modelTemplate = opts.modelTemplate || null;
   let modelApplied = false;
+  let modelNodeReport = null;
 
   function groundAt(x, y) {
     try {
@@ -664,6 +738,8 @@ export function createBaseHouseSite(opts = {}) {
         tier: o.tier, tierName: BARRICADE_TIER_NAMES[o.tier], tierHint: BARRICADE_TIER_HINTS[o.tier],
         hp: o.hp, maxHp: o.maxHp,
         nextCost: costFor(id), repairCost: repairCost(id),
+        nextTierName: o.tier < 3 ? BARRICADE_TIER_NAMES[o.tier + 1] : '',
+        nextTierHint: o.tier < 3 ? BARRICADE_TIER_HINTS[o.tier + 1] : '',
         openable: id === 'front_door' && o.tier === 0,
         open: id === 'front_door' ? !!state.doorOpen : false,
       };
@@ -714,8 +790,16 @@ export function createBaseHouseSite(opts = {}) {
   // ------------------------------------------------------------- model swap --
   function useModelTemplate(tpl) {
     if (!tpl || typeof tpl.clone !== 'function') return false;
-    modelTemplate = tpl;
     const clone = tpl.clone(true);
+    const names = new Set();
+    clone.traverse((o) => { if (o && typeof o.name === 'string' && o.name) names.add(o.name); });
+    const missing = EXPECTED_GLB_NODE_NAMES.filter((n) => !names.has(n));
+    if (missing.length) {
+      modelNodeReport = { ok: false, missing: missing.slice(), source: modelApplied ? 'new:base-house' : 'stand-in' };
+      emit('house:model-rejected', { id: 'base-house', missing: missing.slice() });
+      return false;
+    }
+    modelTemplate = tpl;
     clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     // Fit the authored model to the compound bounds (local x -3..4.2, z -5.5..8).
     const box3 = new THREE.Box3().setFromObject(clone);
@@ -737,7 +821,8 @@ export function createBaseHouseSite(opts = {}) {
     overlayRoot.visible = true;
     detailRoot = visualRoot;
     modelApplied = true;
-    emit('house:model-swapped', { id: 'base-house' });
+    modelNodeReport = { ok: true, missing: [], nodes: EXPECTED_GLB_NODE_NAMES.slice(), source: 'new:base-house' };
+    emit('house:model-swapped', { id: 'base-house', nodes: EXPECTED_GLB_NODE_NAMES.slice() });
     return true;
   }
 
@@ -799,6 +884,7 @@ export function createBaseHouseSite(opts = {}) {
     isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
     useModelTemplate,
     modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
+    getModelNodeReport: () => (modelNodeReport ? JSON.parse(JSON.stringify(modelNodeReport)) : null),
     getAnchor: (name) => (HOUSE_SPEC.anchors[name] ? { ...HOUSE_SPEC.anchors[name] } : null),
     worldDoor: () => ({ x: HOUSE_SPEC.door_scene[0], y: HOUSE_SPEC.door_scene[1] }),
     staticCollisionRects,

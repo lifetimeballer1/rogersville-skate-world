@@ -115,13 +115,13 @@ function readState(storage) {
 }
 
 const STYLE = `
-#guide-hud{position:fixed;left:50%;top:calc(98px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;display:none;align-items:center;gap:8px;padding:4px 5px 4px 6px;border-radius:14px;background:rgba(12,16,20,.82);border:1px solid rgba(255,190,70,.62);box-shadow:0 4px 16px rgba(0,0,0,.38);color:#f7f3ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none;z-index:8;min-height:46px;}
+#guide-hud{position:fixed;left:50%;top:calc(98px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;display:none;align-items:center;gap:8px;padding:0 5px 0 6px;border-radius:14px;background:rgba(12,16,20,.82);border:1px solid rgba(255,190,70,.62);box-shadow:0 4px 16px rgba(0,0,0,.38);color:#f7f3ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none;z-index:8;min-height:46px;}
 #guide-hud.guide-on{display:flex;}
 #guide-arrow{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#ffbe46;color:#20180a;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;box-shadow:0 0 10px rgba(255,190,70,.4);will-change:transform;}
 #guide-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;}
 #guide-text{font-size:13px;font-weight:800;line-height:1.15;letter-spacing:.1px;color:#fff7e6;overflow-wrap:break-word;}
 #guide-meta{font-size:10.5px;font-weight:700;line-height:1.1;color:#ffd88a;letter-spacing:.2px;white-space:nowrap;}
-#guide-help{flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f7f3ea;font:800 16px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+#guide-help{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f7f3ea;font:800 16px/1 system-ui,-apple-system,sans-serif;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 #guide-help:active{background:rgba(255,190,70,.35);}
 #guide-hud.guide-pulse{animation:guidePulse .6s ease;}
 body:has(.overlay.open) #guide-hud,body.photo-mode #guide-hud{opacity:0 !important;visibility:hidden !important;}
