@@ -109,6 +109,7 @@ const ART = {
   fence: '<rect x="4" y="20" width="56" height="4" fill="#8a5a33"/><rect x="4" y="31" width="56" height="4" fill="#8a5a33"/><path d="M12 7l4 5 4-5v33h-8zM28 7l4 5 4-5v33h-8zM44 7l4 5 4-5v33h-8z" fill="#b98854"/>',
   gate: '<rect x="8" y="6" width="7" height="33" rx="2" fill="#8a5a33"/><rect x="49" y="6" width="7" height="33" rx="2" fill="#8a5a33"/><path d="M15 14h34M15 22h34M15 30h34M34 14v16" stroke="#9aa3ad" stroke-width="3"/>',
   workbench: '<rect x="5" y="15" width="54" height="6" rx="2" fill="#b98854"/><rect x="9" y="21" width="6" height="19" fill="#7a4e2b"/><rect x="49" y="21" width="6" height="19" fill="#7a4e2b"/><rect x="29" y="21" width="6" height="13" fill="#8a5a33"/><rect x="38" y="7" width="12" height="8" rx="2" fill="#9aa3ad"/><rect x="18" y="9" width="4" height="6" fill="#5f6670"/>',
+  board_rack: '<rect x="14" y="8" width="6" height="36" rx="1" fill="#7a4e2b"/><rect x="44" y="8" width="6" height="36" rx="1" fill="#7a4e2b"/><rect x="12" y="10" width="40" height="6" rx="2" fill="#b98854"/><rect x="22" y="14" width="10" height="28" rx="3" fill="#e6dcc0" transform="rotate(8 27 28)"/><rect x="35" y="16" width="8" height="26" rx="3" fill="#9aa3ad" transform="rotate(-6 39 29)"/>',
   water_collector: '<rect x="17" y="12" width="30" height="28" rx="5" fill="#8b939c"/><rect x="14" y="19" width="36" height="4" fill="#626a72"/><rect x="14" y="30" width="36" height="4" fill="#626a72"/><ellipse cx="32" cy="12" rx="15" ry="4" fill="#d6c39a"/><path d="M22 4l4 6M42 4l-4 6M32 2v8" stroke="#7fb2d6" stroke-width="2.5" stroke-linecap="round"/>',
   garden_plot: '<rect x="6" y="25" width="52" height="15" rx="2" fill="#6b4a2f"/><path d="M10 32h44" stroke="#4a3320" stroke-width="2"/><path d="M18 25c0-7 3-10 6-12M32 25c0-8 3-12 6-14M46 25c0-7 3-10 6-12" stroke="#6d9a4a" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="12" r="3.5" fill="#8fbf5c"/><circle cx="38" cy="10" r="3.5" fill="#8fbf5c"/><circle cx="52" cy="12" r="3.5" fill="#8fbf5c"/>',
 };
@@ -136,6 +137,18 @@ body.build-mode #use-btn,body.build-mode #pad{display:none !important}
 #bb-title{font-weight:800;font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bb-stock{font-size:11.5px;font-weight:700;color:#ffd88a;margin:0 2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bb-done{min-height:44px;min-width:64px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#e9e4d5;color:#1c211e;font:800 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bb-undo{min-height:44px;min-width:64px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#2b332e;color:#f1efe7;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bb-undo.bb-dim{opacity:.45}
+#bb-house{display:none;margin:4px 0 6px;padding:6px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#1c221f}
+#bb-house.bb-on{display:block}
+#bb-house-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.bb-opening{min-height:56px;min-width:44px;padding:4px 3px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#242b27;color:#ece9df;font-family:system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.bb-opening[aria-pressed="true"]{border-color:#ffbe46;background:#3a2d17;box-shadow:0 0 0 1px #ffbe46 inset}
+.bb-opening .bb-oname{font-size:11px;font-weight:800;line-height:1.1}
+.bb-opening .bb-ometa{font-size:9.5px;font-weight:700;line-height:1.1;color:#c9d3c3}
+#bb-house-actions{display:flex;gap:5px;margin-top:5px}
+#bb-house-actions .bb-ctl{flex:1 1 0;min-width:0;min-height:46px;padding:0 4px;font-size:12px}
+#bb-house-actions .bb-ctl[hidden]{display:none}
 #bb-tabs{display:flex;gap:6px;margin-bottom:6px}
 .bb-tab{flex:1;min-height:44px;min-width:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#232a26;color:#d8d5ca;font:800 13px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .bb-tab[aria-selected="true"]{background:#3a2d17;border-color:#ffbe46;color:#ffe9b0}
@@ -275,6 +288,8 @@ export function createBaseBuildController(opts = {}) {
   let markerRecords = [];
   let markersGroup = null;
   let pointerDrag = null;
+  let lastPaintKey = '';
+  let selectedOpeningId = null;
   let lastRefresh = 0;
   let lastPromptKey = '';
   let raidWarning = false;
@@ -306,8 +321,9 @@ export function createBaseBuildController(opts = {}) {
   const head = makeEl('div', { id: 'bb-head' });
   const titleEl = makeEl('div', { id: 'bb-title' }, 'Build');
   const stockEl = makeEl('div', { id: 'bb-stock' }, '');
+  const undoBtn = makeEl('button', { id: 'bb-undo', type: 'button', 'aria-label': 'Undo last base change' }, 'Undo');
   const doneBtn = makeEl('button', { id: 'bb-done', type: 'button' }, 'Done');
-  head.append(titleEl, doneBtn);
+  head.append(titleEl, undoBtn, doneBtn);
   const tabsEl = makeEl('div', { id: 'bb-tabs', role: 'tablist', 'aria-label': 'Piece groups' });
   const tabHouse = makeEl('button', { class: 'bb-tab', type: 'button', role: 'tab', 'aria-selected': 'true' }, 'House');
   const tabCamp = makeEl('button', { class: 'bb-tab', type: 'button', role: 'tab', 'aria-selected': 'false' }, 'Camp');
@@ -337,9 +353,17 @@ export function createBaseBuildController(opts = {}) {
   const btnBack = makeEl('button', { id: 'bb-back', class: 'bb-ctl', type: 'button' }, 'Back');
   selectRow.append(btnOpen, btnRepair, btnUpgrade, btnRemove, btnBack);
   const hintEl = makeEl('div', { class: 'bb-hint' },
-    'Tap a tile, drag the ground or use arrows to aim, then Place. Tap the selected tile again to edit placed pieces.');
+    'Tap a tile, drag the ground to paint, or use arrows to aim, then Place. Tap the selected tile again to edit placed pieces.');
+  const houseBox = makeEl('div', { id: 'bb-house', 'aria-label': 'House openings' });
+  const houseRow = makeEl('div', { id: 'bb-house-row' });
+  const houseActions = makeEl('div', { id: 'bb-house-actions' });
+  const btnHBarr = makeEl('button', { id: 'bb-house-barricade', class: 'bb-ctl bb-primary', type: 'button' }, 'Barricade');
+  const btnHRepair = makeEl('button', { id: 'bb-house-repair', class: 'bb-ctl', type: 'button' }, 'Repair');
+  const btnHDoor = makeEl('button', { id: 'bb-house-door', class: 'bb-ctl', type: 'button' }, 'Open');
+  houseActions.append(btnHBarr, btnHRepair, btnHDoor);
+  houseBox.append(houseRow, houseActions);
   controls.append(placeRow, selectRow);
-  panel.append(head, stockEl, tabsEl, tilesEl, statusEl, detailEl, hpWrap, craftRow, controls, hintEl);
+  panel.append(head, stockEl, tabsEl, tilesEl, houseBox, statusEl, detailEl, hpWrap, craftRow, controls, hintEl);
   document.body.appendChild(panel);
 
   // ---- markers ------------------------------------------------------------
@@ -550,11 +574,58 @@ export function createBaseBuildController(opts = {}) {
     craftRow.classList.remove('bb-hidden');
   }
 
+  function refreshHouse() {
+    const info = typeof opts.houseInfo === 'function' ? opts.houseInfo() : null;
+    const site = base.getSite();
+    const active = !!(info && info.active && site && site.id === (opts.houseSiteId || info.siteId));
+    houseBox.classList.toggle('bb-on', active);
+    if (!active) { selectedOpeningId = null; return; }
+    const openings = Array.isArray(info.openings) ? info.openings.slice() : [];
+    if (!selectedOpeningId || !openings.some((o) => o.id === selectedOpeningId)) {
+      selectedOpeningId = openings.length ? openings[0].id : null;
+    }
+    const sig = openings.map((o) => o.id + ':' + o.tier + ':' + Math.round(o.hp) + ':' + (o.open ? 1 : 0)).join('|') + '|' + selectedOpeningId;
+    if (houseRow.dataset.sig !== sig) {
+      houseRow.dataset.sig = sig;
+      houseRow.innerHTML = '';
+      for (const op of openings) {
+        const b = makeEl('button', {
+          class: 'bb-opening', type: 'button', 'data-opening': op.id,
+          'aria-pressed': String(op.id === selectedOpeningId),
+          'aria-label': op.label + ' — ' + (op.tier > 0 ? (op.tierName + ' ' + Math.round(op.hp) + ' of ' + op.maxHp + ' HP') : 'open'),
+        });
+        b.append(
+          makeEl('span', { class: 'bb-oname' }, op.label),
+          makeEl('span', { class: 'bb-ometa' }, op.tier > 0 ? (op.tierName + ' ' + Math.round(op.hp) + '/' + op.maxHp) : 'Open'),
+        );
+        b.addEventListener('click', () => { selectedOpeningId = op.id; refresh(); });
+        houseRow.appendChild(b);
+      }
+    }
+    const sel = openings.find((o) => o.id === selectedOpeningId) || null;
+    if (!sel) return;
+    const nextCost = sel.nextCost || {};
+    const costStr = costText(nextCost);
+    btnHBarr.textContent = sel.tier >= 3 ? 'Max' : (sel.tier === 0 ? 'Barricade' : 'Upgrade');
+    btnHBarr.classList.toggle('bb-dim', sel.tier >= 3 || !opts.canAfford(nextCost));
+    btnHBarr.title = sel.tier >= 3 ? 'Proper barricade — max strength'
+      : sel.label + (sel.tier === 0 ? ': Makeshift ' : ': upgrade to ' + (sel.nextTierName || '') + ' ') + costStr;
+    const rcost = sel.repairCost || {};
+    const canRepair = sel.tier > 0 && sel.hp < sel.maxHp;
+    btnHRepair.hidden = sel.tier <= 0;
+    btnHRepair.classList.toggle('bb-dim', !canRepair || !opts.canAfford(rcost));
+    btnHRepair.title = canRepair ? 'Repair for ' + (costText(rcost) || 'free') : 'Undamaged';
+    btnHDoor.hidden = !sel.openable;
+    btnHDoor.textContent = sel.open ? 'Close' : 'Open';
+  }
+
   function refresh() {
     if (!buildOpen) return;
     const site = base.getSite();
     titleEl.textContent = 'Build — ' + (site && site.name ? site.name : 'Base');
     refreshStock();
+    refreshHouse();
+    undoBtn.classList.toggle('bb-dim', !(typeof opts.canUndo === 'function' && opts.canUndo()));
     for (const [type, t] of tiles.entries()) {
       const cost = t.rec.cost || {};
       const afford = opts.canAfford(cost);
@@ -666,6 +737,10 @@ export function createBaseBuildController(opts = {}) {
   }
 
   function snapForType(type, x, y, rot) {
+    if (typeof opts.snapAnchor === 'function') {
+      const anchor = opts.snapAnchor(type, x, y, rot);
+      if (anchor) return anchor;
+    }
     const site = base.getSite();
     if (!site || !site.polygon_m || !site.polygon_m.length) return { x, y };
     let ox = Infinity, oy = Infinity;
@@ -722,6 +797,33 @@ export function createBaseBuildController(opts = {}) {
       return { x, y };
     }
     return { x, y };
+  }
+
+  // Drag-paint: once a piece is armed, moving a held pointer over new valid
+  // tiles places pieces as it goes (same wallet + save checks as Place).
+  function tryDragPaint(e) {
+    if (!ghostType || !opts.onPlace) return;
+    const gp = opts.aimGroundPoint(e.clientX, e.clientY);
+    if (!gp) return;
+    follow = false;
+    request = { x: gp.x, y: gp.y };
+    applyGhost(true);
+    const g = base.getGhost();
+    if (!g || !g.valid) return;
+    const cell = g.cell || [0, 0];
+    const key = ghostType + '|' + cell[0] + ',' + cell[1] + '|' + ghostRot;
+    if (key === lastPaintKey) return;
+    const cost = opts.costOf(ghostType);
+    if (!opts.canAfford(cost)) return;
+    const r = opts.onPlace(g.world.x, g.world.y);
+    if (r && r.ok) {
+      lastPaintKey = key;
+      cue('build-place', ghostType);
+      refresh();
+    } else if (r && r.ok === false) {
+      lastPaintKey = key;
+      invalid(r.reason || 'place-failed', r.message || 'Cannot place here', ghostType);
+    }
   }
 
   function applyGhost(force = false) {
@@ -904,6 +1006,8 @@ export function createBaseBuildController(opts = {}) {
     follow = true;
     request = null;
     lastApplied = null;
+    selectedOpeningId = null;
+    lastPaintKey = '';
     activeTab = 'house';
     setTab('house');
     actionBtn.classList.remove('bb-on');
@@ -920,6 +1024,7 @@ export function createBaseBuildController(opts = {}) {
     request = null;
     lastApplied = null;
     pointerDrag = null;
+    lastPaintKey = '';
     lastPromptKey = '';
     emit('build:exit', { siteId: base.getSite && base.getSite() ? base.getSite().id : null });
   }
@@ -1049,6 +1154,7 @@ export function createBaseBuildController(opts = {}) {
   function canvasPointerDown(e) {
     if (!buildOpen || pointerDrag) return;
     if (e.button !== undefined && e.button !== 0) return;
+    lastPaintKey = '';
     pointerDrag = {
       id: e.pointerId, x: e.clientX, y: e.clientY,
       startX: e.clientX, startY: e.clientY, t: performance.now(), moved: false,
@@ -1064,14 +1170,7 @@ export function createBaseBuildController(opts = {}) {
     const dx = e.clientX - pointerDrag.x, dy = e.clientY - pointerDrag.y;
     if (Math.hypot(e.clientX - pointerDrag.startX, e.clientY - pointerDrag.startY) > 8) pointerDrag.moved = true;
     pointerDrag.x = e.clientX; pointerDrag.y = e.clientY;
-    if (ghostType && pointerDrag.moved) {
-      const gp = opts.aimGroundPoint(e.clientX, e.clientY);
-      if (gp) {
-        follow = false;
-        request = { x: gp.x, y: gp.y };
-        applyGhost(true);
-      }
-    }
+    if (ghostType && pointerDrag.moved) tryDragPaint(e);
   }
   function canvasPointerUp(e) {
     if (!pointerDrag || e.pointerId !== pointerDrag.id) return;
@@ -1116,6 +1215,34 @@ export function createBaseBuildController(opts = {}) {
   doneBtn.addEventListener('click', () => {
     if (typeof opts.onExitBuild === 'function') opts.onExitBuild();
     else close();
+  });
+  undoBtn.addEventListener('click', () => {
+    if (typeof opts.canUndo === 'function' && !opts.canUndo()) {
+      toast('Nothing to undo', 1.5); sound('build-error');
+      return;
+    }
+    if (typeof opts.onUndo === 'function') opts.onUndo();
+    refresh();
+  });
+  btnHBarr.addEventListener('click', () => {
+    if (!selectedOpeningId || typeof opts.onHouseBarricade !== 'function') return;
+    const ok = opts.onHouseBarricade(selectedOpeningId);
+    if (ok) { cue('build-place', selectedOpeningId); flash(houseBox); }
+    refresh();
+  });
+  btnHRepair.addEventListener('click', () => {
+    if (!selectedOpeningId || typeof opts.onHouseRepair !== 'function') return;
+    const ok = opts.onHouseRepair(selectedOpeningId);
+    if (ok) { cue('build-repair', selectedOpeningId); flash(houseBox); }
+    refresh();
+  });
+  btnHDoor.addEventListener('click', () => {
+    const info = typeof opts.houseInfo === 'function' ? opts.houseInfo() : null;
+    const op = info && info.openings ? info.openings.find((o) => o.id === (selectedOpeningId || 'front_door')) : null;
+    if (!op || !op.openable || typeof opts.onHouseDoor !== 'function') return;
+    const ok = opts.onHouseDoor(!op.open);
+    if (ok) { cue('build-gate', 'front_door'); flash(houseBox); }
+    refresh();
   });
   tabHouse.addEventListener('click', () => setTab('house'));
   tabCamp.addEventListener('click', () => setTab('camp'));

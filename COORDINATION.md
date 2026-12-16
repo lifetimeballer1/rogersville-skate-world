@@ -1,5 +1,6 @@
 # Coordination
-Base: feat/rogersville-skate-world (head b8e1b6a, PR #7+#12 merged)
+
+Base: feat/rogersville-skate-world (head b8e1b6a, PR #7+#12 merged; owner base moved ahead to 097440f while this slice ran, and this branch is rebased onto it)
 Merged: PR #3 sink/stuck, PR #4 HUD, PR #6 invisible walls, PR #7 collider slide/first loot
 Open: PR #5 ground authority REBASED onto e9ae1ac (Muse; web/game.js, web/ground_authority.js, web/ground_authority_test.html, COORDINATION.md (layout audit superseded by PR #12)) — ready for user merge; hazard slice B rebases after this
 Model agent current: base house model, assets/, lot (2196,-2446) — do not touch
@@ -34,3 +35,31 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 - Not verified: live Pages deploy (branch not merged), phone ride spawn-to-base on batch 3,
   collision/invisible walls, sinking/floating under the player, touch-target sizes. Night captures use
   the Night sky/lighting preset with exposure lifted to 2.2 for review (game Night exposure is 0.86).
+
+## Current job: boarded base house on Lee Street
+
+- Branch: `feat/base-house-lee-st` (started at `e9ae1ac`, rebased onto `097440f`; PR opens against `feat/rogersville-skate-world`; never pushed directly, never self-merged).
+- Owner: game code lane for the Lee Street base house. `web/game.js` and `index.html` — `web/game.js` **is** touched (imports, house init/save/load, colliders, undo, barricades, raid/weather/comfort, guided options, probes, lot tree cleanup); `index.html` is **not** touched.
+- Model agent (Blender, owner PC): `models/base-house/base-house.glb`, `assets/`, and the Lee Street lot `(2196,-2446)` until this PR merges. The game uses a stand-in mesh with the same footprint/node names until the GLB lands; `useModelTemplate()` swaps it in and keeps authored collision/openings/anchors.
+- Muse: `web/` + `tools/` outside this slice's files. Town layout outside the Lee Street lot is untouched; no other buildings, props, trees or placement tables were changed.
+- QA agent: `docs/qa-log.md` only.
+
+### Exact files touched in this job
+
+- `web/game.js` — shared: base house creation, `validateExtra` wrapper, house colliders, undo stack/full base-phase refund, barricade/repair/door actions, raid targets, weather wear, comfort board buff, Dusk Interest scaling, guided start options/road router, probes. Lee Street lot only: procedural roadside tree guard and removal of 17 Blender-map tree meshes (trunk world position inside the lot, before instancing); all other trees/props/buildings untouched.
+- `web/base_house_site.js` — new: stand-in house + GLB swap hook, exact collision rects, barricade tiers/HP/costs, anchors, placement validation, terrain reseating, serialization.
+- `web/road_route.js` — new: road-first router for the guided "start your base" arrow.
+- `web/base_build.js` — house opening row (3 buttons >= 44 px), undo button, drag-paint, anchor snapping, house actions.
+- `web/guided_start.js` — Lee Street house objective text/target, road-route waypoint arrow, barricaded-opening completion.
+- `web/base.js` — 64-piece cap, `board_rack` piece builder/HP.
+- `web/base_tiers.js` — unchanged (uses existing `totalInvested` for base-phase refund).
+- `web/survival_save.js` — 64-piece normalize cap, default site `lee-st-house`.
+- `web/model_pack.js` — `MODEL_IDS.baseHouse = 'base-house'` and item model preload.
+- `web/ids.js` — added site id `lee-st-house`.
+- `data/game/base_sites.json` — added `lee-st-house` site first (16x16 m, centre `[2196,-2446]`).
+- `data/game/base_pieces.json` — added buildable `board_rack` piece for the carport anchor.
+- `COORDINATION.md` — this file.
+
+### Shared-file lock
+
+`web/game.js` is touched by this branch in the base/survival regions listed above. `web/survival_hud_test.html` is untouched and stays passing.

@@ -2,6 +2,37 @@
   "version": 1,
   "sites": [
     {
+      "id": "lee-st-house",
+      "name": "Lee Street base house",
+      "conf": "survey-estimated",
+      "note": "Boarded base house lot on Lee Street. 16 x 16 m (8 x 8 tiles at 2 m), front door and gate face Lee Street. House body, carport and woodpile occupy the west/south side; the yard stays free for base building. Verified 2026-12-16: no buildings within 35 m, 64/64 cells under 0.24 m ground range, 61 buildings within 250 m. Caveat: Lee Street centreline passes ~1.4 m from the NE lot corner, so the NE cell touches the road shoulder; keep the gate there and check in-game before placing fences.",
+      "baseHouse": true,
+      "centre_m": [2196, -2446],
+      "origin_m": [2188, -2454],
+      "size_m": [16, 16],
+      "house_door_m": [2195, -2446],
+      "house_centre_m": [2192, -2446],
+      "heading_deg": 90,
+      "polygon_m": [[2188, -2454], [2204, -2454], [2204, -2438], [2188, -2438]],
+      "metrics": {
+        "ground_range_m": 0.75,
+        "worst_cell_range_m": 0.233,
+        "clear_cells": 64,
+        "road_dist_m": 12.7,
+        "plot_edge_road_m": 1.4,
+        "road_id": "osm/way/7785033",
+        "road_name": "Lee Street",
+        "building_conflicts": 0,
+        "nearest_building_m": 35.1,
+        "loot_250m": 61,
+        "water_dist_m": 166.4,
+        "water_name": "Neeley Branch",
+        "route_from_spawn_m": 1000,
+        "route_skate_seconds": 139,
+        "suitability": "Starter base house on Lee Street; front faces Lee Street and the 8x8 yard stays open for fences, gate, garden, workbench and beacon."
+      }
+    },
+    {
       "id": "us72-strip-placeholder",
       "name": "US-72 strip camp",
       "conf": "estimated",
