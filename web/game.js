@@ -55,6 +55,7 @@ import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
+import { createPlacementConsumer } from './placement_consumer.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
@@ -3196,6 +3197,9 @@ function loadBlenderMap() {
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
+    // Placement layer (signs/cars/aprons) is procedural-town dressing; the
+    // Blender map carries its own. setVisible also drops its car colliders.
+    if (placement) placement.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
       'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
@@ -3246,6 +3250,7 @@ const extraColliders = [];
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
 let parkedCarsGroup = null;
+let placement = null; // placement_consumer layer (signs/cars/aprons)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -10965,6 +10970,20 @@ const poisReady = fetch('data/game/pois.json')
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+// Placement layer (sign blades, parked cars, driveway aprons from the
+// placement hooks): loads beside the town, never blocks it. Failure is a
+// missing dressing layer, not a dead game. Car colliders go to
+// extraColliders and exist only while the layer is visible.
+fetch('data/game/placement.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    placement = createPlacementConsumer({
+      scene, groundAuthority, data, colliderSink: extraColliders,
+    });
+    if (blenderMap) placement.setVisible(false);
+    window.__rsw.placement = placement;
+  })
+  .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -10986,7 +11005,7 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
