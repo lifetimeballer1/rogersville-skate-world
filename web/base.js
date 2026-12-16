@@ -285,6 +285,9 @@ export function createBaseSystem(opts) {
   const THREE = opts.THREE;
   const scene = opts.scene;
   const sampleGround = typeof opts.sampleGround === 'function' ? opts.sampleGround : null;
+  // Visual seat height: may use a broader ground source than validation so a
+  // saved piece never renders at y=0 while the terrain grid is still loading.
+  const pieceGround = typeof opts.pieceGround === 'function' ? opts.pieceGround : sampleGround;
   const storage = opts.storage || null;
   const getPlayerPos = typeof opts.getPlayerPos === 'function' ? opts.getPlayerPos : null;
   const storageKey = opts.storageKey || BASE_STORAGE_KEY;
@@ -307,6 +310,13 @@ export function createBaseSystem(opts) {
     if (!sampleGround) return NaN;
     try {
       const z = sampleGround(x, y);
+      return typeof z === 'number' && Number.isFinite(z) ? z : NaN;
+    } catch (e) { return NaN; }
+  };
+  const safePieceGround = (x, y) => {
+    if (!pieceGround) return NaN;
+    try {
+      const z = pieceGround(x, y);
       return typeof z === 'number' && Number.isFinite(z) ? z : NaN;
     } catch (e) { return NaN; }
   };
@@ -436,7 +446,7 @@ export function createBaseSystem(opts) {
       const builder = builderOf(piece.type);
       if (!rec || !builder) continue;
       const centre = cellCentre(piece.cell);
-      const gz = safeGround(centre.x, centre.y);
+      const gz = safePieceGround(centre.x, centre.y);
       const isRubble = Number.isFinite(piece.hp) && piece.hp <= 0;
       const maxHp = tierMaxHp(rec, tierOf(piece));
       // New model for an intact piece; destroyed pieces keep the rubble pile.

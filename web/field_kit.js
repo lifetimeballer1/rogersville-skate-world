@@ -149,6 +149,24 @@ export function createFieldKit(opts = {}) {
       ready
         ? 'Place a trap on the piece raiders hit first. It fires once, then it is gone.'
         : 'Claim a base first. Traps need a piece to guard.'));
+    body.appendChild(el(doc, 'h3', { class: 'fk-name' }, 'Armed traps'));
+    if (!traps.length) {
+      body.appendChild(el(doc, 'div', { class: 'fk-empty' }, 'No traps armed.'));
+    } else {
+      const list = el(doc, 'ul', { class: 'fk-list' });
+      for (const t of traps) {
+        const li = el(doc, 'li', { class: 'fk-item' });
+        const main = el(doc, 'span', { class: 'fk-item-main' });
+        main.appendChild(el(doc, 'span', {}, t.label || t.type));
+        main.appendChild(el(doc, 'span', { class: 'fk-item-sub' }, 'On ' + (t.pieceLabel || 'base piece')));
+        li.appendChild(main);
+        const rm = el(doc, 'button', { class: 'fk-btn', type: 'button', 'data-fk-action': 'remove-trap' }, 'Remove');
+        rm.addEventListener('click', () => act('remove-trap', { index: t.index }));
+        li.appendChild(rm);
+        list.appendChild(li);
+      }
+      body.appendChild(list);
+    }
     if (!defs.length) {
       body.appendChild(el(doc, 'div', { class: 'fk-empty' }, 'No trap plans loaded.'));
     }
@@ -171,24 +189,6 @@ export function createFieldKit(opts = {}) {
       actions.appendChild(place);
       card.appendChild(actions);
       body.appendChild(card);
-    }
-    body.appendChild(el(doc, 'h3', { class: 'fk-name' }, 'Armed traps'));
-    if (!traps.length) {
-      body.appendChild(el(doc, 'div', { class: 'fk-empty' }, 'No traps armed.'));
-    } else {
-      const list = el(doc, 'ul', { class: 'fk-list' });
-      for (const t of traps) {
-        const li = el(doc, 'li', { class: 'fk-item' });
-        const main = el(doc, 'span', { class: 'fk-item-main' });
-        main.appendChild(el(doc, 'span', {}, t.label || t.type));
-        main.appendChild(el(doc, 'span', { class: 'fk-item-sub' }, 'On ' + (t.pieceLabel || 'base piece')));
-        li.appendChild(main);
-        const rm = el(doc, 'button', { class: 'fk-btn', type: 'button', 'data-fk-action': 'remove-trap' }, 'Remove');
-        rm.addEventListener('click', () => act('remove-trap', { index: t.index }));
-        li.appendChild(rm);
-        list.appendChild(li);
-      }
-      body.appendChild(list);
     }
   }
 

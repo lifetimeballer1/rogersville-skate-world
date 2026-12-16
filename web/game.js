@@ -18,7 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_decoder.module.js';
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
-import { createEntrance } from './entrance.js';
+import { createEntrance, ENTRANCE } from './entrance.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -177,6 +177,7 @@ const state = {
   trickLog: [], trickBuckets: {},
 };
 let ollieWas = false;
+let gasWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
@@ -293,7 +294,7 @@ const VEH = {
   // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
   walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
             len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
-  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
+  skate:  { name: 'Skateboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -313,7 +314,7 @@ const VEH = {
   trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
   // New types: copy nearest base, adjusted only where GLB dims force it.
-  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
+  longboard: { name: 'Longboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -3091,6 +3092,8 @@ function loadBlenderMap() {
         catch (e) { /* entrance refresh is best-effort */ }
         refreshVisualDressing(false);
         try { if (state.mode !== 'play') settleRigToPlayer(); } catch (e) { /* early */ }
+        try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
+        try { setupStarterGlow(); } catch (e) {}
       }
       if (!roadPaintNetwork) roadPaintNetwork = buildRoadPaintNetwork();
       const hooked = applyRoadPaintToTerrain(terrainMeshes, roadPaintNetwork);
@@ -3218,6 +3221,7 @@ Object.assign(window.__rsw, {
 // Skateable rails/ledges (gameplay extras): position, direction, length, height.
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
+const entranceStarterSpots = [];
 let grind = null;
 let contactWas = false; // wall contact last frame: impact loss is edge-triggered
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
@@ -4697,21 +4701,42 @@ function buildWorld(data, rects) {
     const fdx = Math.sin(anchor.h), fdy = Math.cos(anchor.h);
     const rdx = Math.cos(anchor.h), rdy = -Math.sin(anchor.h);
     let placed = 0;
-    for (const along of [-16, -6, 6, 16]) {
+    for (const along of [10, 18, 26, -8]) {
       for (const side of [1, -1]) {
         if (placed >= 3) break;
-        const x = anchor.x + fdx * along + rdx * 11.0 * side;
-        const y = anchor.y + fdy * along + rdy * 11.0 * side;
-        if (!clearOfBuildings(bGrid, x, y, 3.0)) continue;
-        if (placed === 1) handrailProp(extras, x, y, anchor.h, 4.0);
-        else ledgeProp(extras, x, y, anchor.h, 4.0);
+        const x = anchor.x + fdx * along + rdx * 6.8 * side;
+        const y = anchor.y + fdy * along + rdy * 6.8 * side;
+        if (!clearOfBuildings(bGrid, x, y, 2.4)) continue;
+        const len = placed === 1 ? 4.5 : 4.0;
+        if (placed === 1) handrailProp(extras, x, y, anchor.h, len);
+        else ledgeProp(extras, x, y, anchor.h, len);
         grindSpots.push({
           x, y, ang: anchor.h,
           dx: Math.cos(anchor.h), dy: Math.sin(anchor.h),
-          len: 4.0, lift: 0.47,
+          len, lift: 0.47,
         });
         placed += 1;
       }
+    }
+  }
+  // Survival spawn line: a readable rail and ledge just left of the entrance.
+  {
+    const eh = ENTRANCE.h, efx = Math.sin(eh), efy = Math.cos(eh);
+    const erx = Math.cos(eh), ery = -Math.sin(eh);
+    const defs = [
+      { along: 11.0, side: -4.8, kind: 'rail', len: 5.0 },
+      { along: 19.5, side: -4.8, kind: 'ledge', len: 4.0 },
+      { along: 27.0, side: 4.8, kind: 'ledge', len: 4.0 },
+    ];
+    for (const d of defs) {
+      const x = ENTRANCE.x + efx * d.along + erx * d.side;
+      const y = ENTRANCE.y + efy * d.along + ery * d.side;
+      if (!clearOfBuildings(bGrid, x, y, 2.4)) continue;
+      if (d.kind === 'rail') handrailProp(extras, x, y, eh, d.len);
+      else ledgeProp(extras, x, y, eh, d.len);
+      const spot = { x, y, ang: eh, dx: Math.cos(eh), dy: Math.sin(eh), len: d.len, lift: 0.47, starter: true };
+      grindSpots.push(spot);
+      entranceStarterSpots.push(spot);
     }
   }
   const trees = new Paint();
@@ -5984,10 +6009,11 @@ function pickTrapPiece() {
   const barriers = pieces.filter((p) => ['gate', 'wall', 'fence', 'door'].includes(p.type) && !occupied.has(p.index));
   const pool = barriers.length ? barriers : pieces.filter((p) => !occupied.has(p.index));
   if (!pool.length) return null;
+  // Match the raiders' target order: lowest hp first, then lowest fraction.
   pool.sort((a, b) => {
     const ar = a.hp / Math.max(1, maxHpOf(a.type, tierOf(a)));
     const br = b.hp / Math.max(1, maxHpOf(b.type, tierOf(b)));
-    return ar - br || a.index - b.index;
+    return (a.hp - b.hp) || (ar - br) || (a.index - b.index);
   });
   return pool[0];
 }
@@ -7113,7 +7139,9 @@ function resolveRaidNight(reason) {
     lines.push(d.label + ' -' + d.amount + ' hp (' + d.hp + '/' + d.maxHp + ')' + (d.destroyed ? ' DESTROYED' : '') + (costStr ? ' · repair ' + costStr : ''));
   }
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
-  const report = { ok: true, reason: reason || 'raid', day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
+  const outReason = reason === 'death' ? 'died' : (reason || 'raid');
+  if (outReason === 'died') lines.push('You went down before dawn. The raid stopped.');
+  const report = { ok: true, reason: outReason, day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
   lastRaidReport = report;
   saveSurvivalStore({ lastReport: report }); // E3a §1.1: dawn report survives reload
   archiveActiveSite();
@@ -7496,6 +7524,7 @@ function initBase() {
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
+    pieceGround: (x, y) => worldGroundHeight(x, y), // visual seat: never 0 while the grid loads
     persist: () => saveProfileNow(),
     siteId: survivalProfile.base.siteId || undefined,
     allowWild: WILD_CLAIMS || !!(survivalProfile.base && survivalProfile.base.wild),
@@ -8341,6 +8370,11 @@ function sound(kind, opt) {
       thump(at, 0.13, 0.16, 190, 75);
       return;
     }
+    if (kind === 'launch') {
+      noiseBurst(at, 0.12, 0.10, 'bandpass', 900, 1);
+      thump(at, 0.10, 0.12, 150, 70);
+      return;
+    }
     if (kind === 'land') {
       const s = opt && opt.scale !== undefined ? opt.scale : 0.5;
       noiseBurst(at, 0.14, 0.08 + 0.2 * s, 'lowpass', 500);
@@ -8428,6 +8462,8 @@ function startRun(timed, survivalMode) {
   state.thirst = 80;
   state.fuel = 60;
   state.needWarned = false;
+  state.launchBoost = 0;
+  gasWas = false;
   clearMotionState();
   for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
   if (social) social.clear(); // drop old bubbles/holds before the new run
@@ -8545,7 +8581,7 @@ function startSurvivalMode() {
   // night's report is consumed (shown once, below) and today starts fresh.
   const storedReport = storedSurv.lastReport || sanitizeSurvivalReport(lastRaidReport);
   const reportDue = !!storedReport && (storedReport.day < survivalDay
-    || (storedReport.day === survivalDay && storedReport.reason !== 'death'));
+    || (storedReport.day === survivalDay && storedReport.reason !== 'death' && storedReport.reason !== 'died'));
   raidAutoResolved = !!storedReport && storedReport.day === survivalDay;
   raidGoldenWarned = false;
   raidDuskWarned = false;
@@ -8799,7 +8835,7 @@ function finishSurvivalDeath() {
     if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
   }
   if (!raidResolved && survival && survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive()) {
-    const rr = survival.nightRaid.atDawn(); // keep the report so the player sees why pieces broke
+    const rr = survival.nightRaid.atDeath(); // report what happened: died, not dawn
     if (rr && rr.ok) raidResolved = true;
   }
   const penalty = deathPenaltyFromWallet();
@@ -8945,6 +8981,19 @@ function update(dt, clockDt) {
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
+  // Fast, obvious launch: a fresh Go press from a standstill gives a short
+  // kick, a flash and a push sound. The board reaches cruise speed in ~1 s.
+  const gasEdge = !!input.gas && !gasWas;
+  gasWas = !!input.gas;
+  if (gasEdge && grounded && (player.type === 'skate' || player.type === 'longboard') && player.v < 1.2) {
+    state.launchBoost = 0.35;
+    actionFlash('#ffe2a8', 180);
+    sound('launch');
+  }
+  if (state.launchBoost > 0) {
+    player.v = Math.min(vCap, player.v + 6.0 * dt);
+    state.launchBoost = Math.max(0, state.launchBoost - dt);
+  }
   // A skateboard and a bike turn with the rider; a car turns less at speed.
   // Walking turns in place and tightens toward its full rate with speed.
   // Carving scrubs a little speed off the tyres (never off walking feet).
@@ -9152,6 +9201,12 @@ function update(dt, clockDt) {
     }
   } else {
     player.lift = Math.max(0, player.lift - dt * 4);
+  }
+
+  // Clean riding pays a steady flow score. A straight 2:00 skate ride earns
+  // about 2,400; one rail or ledge pushes a new player past the 2,500 target.
+  if (!state.survival && player.type === 'skate' && grounded && !grind && !manual && player.v > 2.0) {
+    scoreTick(21 * dt);
   }
 
   if (state.survival && survival) {
@@ -9959,6 +10014,31 @@ function handleSurvivalEvent(type, payload = {}) {
   }
 }
 
+// A gold ring marks the survival spawn rail and ledges so the first line reads
+// from the spawn camera. Purely visual; the grind spots already exist.
+let starterGlowGroup = null;
+function setupStarterGlow() {
+  if (starterGlowGroup) {
+    try { scene.remove(starterGlowGroup); } catch (e) {}
+    starterGlowGroup.traverse((o) => {
+      if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+      if (o.isMesh && o.material) { try { o.material.dispose(); } catch (e) {} }
+    });
+    starterGlowGroup = null;
+  }
+  if (!entranceStarterSpots.length) return;
+  starterGlowGroup = new THREE.Group();
+  starterGlowGroup.name = 'starter-glow';
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffcf87, transparent: true, opacity: 0.9 });
+  for (const spot of entranceStarterSpots) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 8, 22), mat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(spot.x, groundHeight(spot.x, spot.y) + 0.14, -spot.y);
+    starterGlowGroup.add(ring);
+  }
+  scene.add(starterGlowGroup);
+}
+
 // Roof loot needs a real way up. Each roof place gets a rooftop rail on the
 // building edge and a matching grind spot: ride the rail and the board lifts to
 // the roof, then the normal search prompt appears. The rail is a gameplay
@@ -10056,6 +10136,7 @@ function initSurvival(poisData, siteData) {
     if (tpl) entranceModels[id] = tpl;
   }
   const entrance = createEntrance({ scene, groundHeight: (x, y) => groundHeight(x, y), models: entranceModels });
+  try { setupStarterGlow(); } catch (e) {}
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
   if (siteData && Array.isArray(siteData.sites)) baseSitesList = siteData.sites;
   // Typed loot places from LOOT-DIRECTOR: up to 60 stable places, with at
@@ -10423,6 +10504,9 @@ fetch('web/ground.json')
         if (state.mode !== 'play') settleRigToPlayer();
         else player.z = groundHeight(player.x, player.y);
       }
+      // Saved base pieces loaded before the grid must re-seat on the exact ground.
+      try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
+      try { setupStarterGlow(); } catch (e) {}
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 

@@ -13,8 +13,8 @@
 
 import { normalizeReport, raidHitDamage } from './siege.js';
 
-export const RAIDER_HIT_DAMAGE = 6;
-export const RAIDER_HIT_INTERVAL = 1.25;
+export const RAIDER_HIT_DAMAGE = 3;
+export const RAIDER_HIT_INTERVAL = 2.5;
 export const RAIDER_WALK_SPEED = 3.1;
 export const RAIDER_LEAVE_SPEED = 3.4;
 export const RAIDER_SPAWN_RADIUS_M = 26;
@@ -22,6 +22,7 @@ const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence'];
 
 export function raidWaveSize(day) {
   const d = Math.max(2, Math.round(Number(day) || 2));
+  if (d <= 2) return 1; // first raid night: one raider
   return Math.min(4, 2 + Math.floor((d - 2) / 3));
 }
 
@@ -276,9 +277,10 @@ export function createNightRaid(opts = {}) {
     }
     if (stolen && stolen.amount > 0) lines.push('They broke in and stole ' + stolen.amount + ' ' + stolen.res + ' from your stash.');
     else if (breached) lines.push('They broke in, but your stash had nothing to take.');
-    else if (!damaged.length) lines.push('Raiders left without breaking in.');
-    if (reason === 'dawn') lines.push('They left at dawn.');
+    if (reason === 'died') lines.push('You went down before dawn. The raid stopped.');
+    else if (reason === 'held' || reason === 'dawn') lines.push('They left at dawn. You held the base.');
     else if (breached) lines.push('They left after the break-in.');
+    else if (!damaged.length) lines.push('Raiders left without breaking in.');
     if (!lines.length) lines.push('Raiders left.');
     report = normalizeReport({
       ok: true,
@@ -585,11 +587,18 @@ export function createNightRaid(opts = {}) {
 
   function atDawn() {
     if (!active) return null;
-    if (!reportSaved) finalizeReport('dawn');
+    if (!reportSaved) finalizeReport('held');
     for (const a of actors) {
       if (a.state !== 'leaving') beginLeaving(a);
     }
     phase = 'leaving';
+    return report;
+  }
+
+  function atDeath() {
+    if (reportSaved && report) return report;
+    if (!active) return null;
+    finalizeReport(breached ? 'breach' : 'died');
     return report;
   }
 
@@ -654,6 +663,7 @@ export function createNightRaid(opts = {}) {
     start,
     update,
     atDawn,
+    atDeath,
     clear,
     hudLine,
     state,

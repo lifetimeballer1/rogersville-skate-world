@@ -2,7 +2,7 @@
   "version": 1,
   "raid": {
     "startDay": 2,
-    "hitInterval": 1.25,
+    "hitInterval": 2.5,
     "barrierTypes": ["wall", "gate", "door", "fence"]
   },
   "heat": {

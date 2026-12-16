@@ -344,6 +344,70 @@ function checkRecipeData(recipesData) {
   return failures;
 }
 
+// Night raid model: one gate (120 hp), one wall (100 hp) and one trap. The
+// raiders hit the weakest barrier (the wall) for the whole night window.
+const NIGHT_RAID_CANDIDATES = [
+  { id: 'baseline', label: 'Current: 2 raiders, 6 dmg, 1.25 s', firstOne: false, baseHit: 6, interval: 1.25, gateHp: 120, wallHp: 100 },
+  { id: 'gate_hp_240', label: 'Gate hp 240 only', firstOne: false, baseHit: 6, interval: 1.25, gateHp: 240, wallHp: 100 },
+  { id: 'damage_3', label: 'Raider damage 3 only', firstOne: false, baseHit: 3, interval: 1.25, gateHp: 120, wallHp: 100 },
+  { id: 'cadence_2_5', label: 'Cadence 2.5 s only', firstOne: false, baseHit: 6, interval: 2.5, gateHp: 120, wallHp: 100 },
+  { id: 'first_one', label: 'First night one raider only', firstOne: true, baseHit: 6, interval: 1.25, gateHp: 120, wallHp: 100 },
+  { id: 'first_one_damage_3', label: 'First night one + damage 3', firstOne: true, baseHit: 3, interval: 1.25, gateHp: 120, wallHp: 100 },
+  { id: 'first_one_cadence_2_5', label: 'First night one + cadence 2.5 s', firstOne: true, baseHit: 6, interval: 2.5, gateHp: 120, wallHp: 100 },
+  { id: 'chosen', label: 'First night one + damage 3 + cadence 2.5 s', firstOne: true, baseHit: 3, interval: 2.5, gateHp: 120, wallHp: 100 },
+];
+
+function nightLengthForDay(day) {
+  return day <= 1 ? 48 : day <= 4 ? 42 : 24; // 20% of the 240 / 210 / 120 s day
+}
+
+function raidModel(cfg, day) {
+  const nightSeconds = nightLengthForDay(day);
+  const walkSeconds = 6.0;
+  const attackSeconds = Math.max(0, nightSeconds - walkSeconds - 0.25);
+  const wave = cfg.firstOne && day <= 2 ? 1 : Math.min(4, 2 + Math.floor((Math.max(2, day) - 2) / 3));
+  const hitDamage = cfg.baseHit + Math.min(3, Math.floor((Math.max(2, day) - 2) / 3));
+  const hitsPerRaider = attackSeconds > 0 ? 1 + Math.floor(attackSeconds / cfg.interval) : 0;
+  const totalDamage = wave * hitsPerRaider * hitDamage;
+  const target = cfg.wallHp <= cfg.gateHp ? 'wall' : 'gate';
+  const targetHp = target === 'wall' ? cfg.wallHp : cfg.gateHp;
+  const left = targetHp - totalDamage;
+  return {
+    day, nightSeconds, attackSeconds: +attackSeconds.toFixed(1), wave, hitDamage, interval: cfg.interval,
+    hitsPerRaider, totalDamage, target, targetHp,
+    gateLeft: target === 'gate' ? Math.max(0, left) : cfg.gateHp,
+    wallLeft: target === 'wall' ? Math.max(0, left) : cfg.wallHp,
+    held: left > 0, outcome: left > 0 ? 'held' : 'breach',
+  };
+}
+
+function nightRaidReport() {
+  const candidates = NIGHT_RAID_CANDIDATES.map((cfg) => {
+    const night1 = raidModel(cfg, 2);
+    const night3 = raidModel(cfg, 3);
+    const night10 = raidModel(cfg, 10);
+    const night10Tier3 = raidModel({ ...cfg, gateHp: 240, wallHp: 200 }, 10); // both pieces tier 3
+    return {
+      id: cfg.id, label: cfg.label, night1, night3, night10, night10Tier3,
+      pass: night1.held && night3.held && night10Tier3.held,
+    };
+  });
+  const chosen = candidates.find((c) => c.pass) || null;
+  const chosenCfg = NIGHT_RAID_CANDIDATES.find((c) => chosen && c.id === chosen.id) || null;
+  const outcomes = {};
+  if (chosenCfg) {
+    for (const [key, day] of [['night-1', 2], ['night-3', 3], ['night-10', 10]]) {
+      const o = raidModel(chosenCfg, day);
+      const tier3 = raidModel({ ...chosenCfg, gateHp: 240, wallHp: 200 }, day); // both pieces tier 3
+      outcomes[key] = { ...o, wallTier3Left: tier3.wallLeft, wallTier3Held: tier3.held };
+    }
+  }
+  return {
+    referenceBuild: { gateHp: 120, wallHp: 100, trap: 'one trap on the wall' },
+    candidates, chosen: chosen ? chosen.id : null, outcomes,
+  };
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   let recipesData;
@@ -373,6 +437,8 @@ function main() {
   }
   const odds = checkOddsData(lootUrl);
   if (odds.checked && !odds.ok) failures.push('loot odds: ' + odds.note);
+  const nightRaid = nightRaidReport();
+  if (!nightRaid.chosen) failures.push('night raid: no candidate holds night 1, night 3 and a tier-3 base on night 10');
   const all = Object.values(results);
   const mean = (fn) => all.length ? Math.round((all.reduce((s, r) => s + fn(r), 0) / all.length) * 100) / 100 : 0;
   const metrics = {
@@ -403,6 +469,7 @@ function main() {
     },
     failures,
     metrics,
+    nightRaid,
     archetypes: results,
   };
   if (args.json) {
@@ -428,6 +495,10 @@ function main() {
       );
     }
     console.log('metrics:', JSON.stringify(metrics));
+    console.log('night raid chosen:', nightRaid.chosen, '· reference: gate 120 hp, wall 100 hp, one trap');
+    for (const [key, o] of Object.entries(nightRaid.outcomes)) {
+      console.log('  ' + key.padEnd(8) + ' day ' + String(o.day).padStart(2) + ' · wave ' + o.wave + ' · hit ' + o.hitDamage + ' · every ' + o.interval + ' s · ' + o.totalDamage + ' dmg · wall ' + o.targetHp + ' -> ' + o.wallLeft + ' (' + o.outcome + ') · tier-3 wall -> ' + o.wallTier3Left);
+    }
     if (failures.length) console.log('failures:', failures.join(' | '));
   }
   if (!pass) process.exitCode = 1;

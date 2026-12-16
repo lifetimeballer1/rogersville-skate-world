@@ -226,15 +226,15 @@ try {
   hud.setNeeds({ health: 50, stamina: 25 });
   assert(document.querySelector('#rsw-survival-hud .sh-health').style.width === '50%', 'health bar width failed');
   assert(document.querySelector('#rsw-survival-hud .sh-stamina').style.width === '25%', 'stamina bar width failed');
-  hud.setHaul({ scrap: 3 });
+  hud.setHaul({ wood: 3 });
   assert(document.querySelectorAll('#rsw-survival-hud .sh-v')[0].textContent === '3', 'setHaul failed');
   hud.setHaul({ wood: 14, food: 0 });
   assert(!document.querySelectorAll('#rsw-survival-hud .sh-item')[0].classList.contains('sh-zero'), 'nonzero haul hidden');
   assert(document.querySelectorAll('#rsw-survival-hud .sh-item')[3].classList.contains('sh-zero'), 'zero haul not hidden');
   assert(document.querySelector('#rsw-survival-hud .sh-haul').getAttribute('aria-label').includes('food 0'), 'haul aria summary failed');
-  hud.setNeeds({ hunger: 20 });
+  hud.setNeeds({ hunger: 20, stamina: 80 });
   assert(document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'low need did not raise alert');
-  hud.setNeeds({ hunger: 80 });
+  hud.setNeeds({ hunger: 80, stamina: 80 });
   assert(!document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'alert did not clear');
   hud.setObjective('Test objective');
   assert(document.getElementById('sh-objective').classList.contains('sh-on'), 'setObjective failed');
@@ -269,7 +269,7 @@ try {
   hud.setNeeds({ health: 100, stamina: 82, hunger: 74, thirst: 68 });
   hud.setObjective('Reach the US-72 strip. Find food and water.');
   hud.prompt('E — Search the crate');
-  hud.setHaul({ scrap: 0, food: 0, water: 0, meds: 0 });
+  hud.setHaul({ wood: 0, metal: 0, meds: 0, food: 0, water: 0, fuel: 0, parts: 0 });
   hud.toast('The town sign creaks in the wind.', 1.8);
   hud.intro({
     title: 'DAY 1 — THE QUIET',

@@ -16,7 +16,7 @@ import { RESOURCE_IDS } from './ids.js';
 
 export const RAID_START_DAY = 2;
 export const BASE_SPAWN_RADIUS_M = 26;
-export const RAID_HIT_INTERVAL = 1.25;
+export const RAID_HIT_INTERVAL = 2.5;
 export const HEAT_MAX = 100;
 export const HEAT_DECAY_PER_DAY = 5;
 export const raidInterval = RAID_HIT_INTERVAL;
@@ -51,12 +51,13 @@ export const TRAP_DEFS = SIEGE_DATA.traps;
 
 export function raidWaveSize(day) {
   const d = Math.max(RAID_START_DAY, Math.round(Number(day) || RAID_START_DAY));
+  if (d <= 2) return 1; // first raid night: one raider
   return Math.min(4, 2 + Math.floor((d - 2) / 3));
 }
 
 export function raidHitDamage(day) {
   const d = Math.max(RAID_START_DAY, Math.round(Number(day) || RAID_START_DAY));
-  return 6 + Math.min(3, Math.floor((d - 2) / 3));
+  return 3 + Math.min(3, Math.floor((d - 2) / 3));
 }
 
 function clampNumber(v, min, max, fallback) {
