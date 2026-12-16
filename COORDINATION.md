@@ -63,3 +63,5 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 ### Shared-file lock
 
 `web/game.js` is touched by this branch in the base/survival regions listed above. `web/survival_hud_test.html` is untouched and stays passing.
+
+Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; recreated onto a3ed61d (supersedes PR #22)
