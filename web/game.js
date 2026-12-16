@@ -57,6 +57,9 @@ import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
+import { createRainHook } from './rain_hook.js';
+import { interestBandForScore } from './mend_building.js';
+import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -366,6 +369,15 @@ const WINDOW_FRAME = '#f2f2f0';
 // ------------------------------------------------------ renderer and scene --
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); // allow the browser to restore instead of a dead canvas
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = 'Graphics reset — recovering…';
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = '';
+});
 renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -375,7 +387,11 @@ renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 
-const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
+// Far plane just past the fog (max preset fogFar 760): at 6000 the whole
+// 5.3M-tri town stayed in the frustum down the US-72 sightline and the
+// phone tab crashed skating the highway. Sky dome sits inside this.
+const CAMERA_FAR = 950;
+const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
 
@@ -443,7 +459,7 @@ function skyTexture() {
 }
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(2600, 24, 16),
+  new THREE.SphereGeometry(830, 24, 16),
   new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false })
 );
 scene.add(sky);
@@ -479,6 +495,52 @@ catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try { post = createVisualPost({ renderer, scene, camera }); }
 catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
 window.__rsw.visual = { atmosphere, lighting, post, dressing };
+
+// Minimal seeded rain (rain_hook.js): line streaks around the player, driven
+// by __rsw.setRainRate override, else PR #18 weather state if present
+// (__rsw.weather() -> { rainRate }), else the seeded schedule. Optional like
+// the other visual modules: a failure leaves the shipped look in place.
+let rainHook = null, rainLines = null, rainPosAttr = null;
+try {
+  rainHook = createRainHook({ seed: survivalProfile.seed });
+  const max = rainHook.state.maxParticles;
+  const geo = new THREE.BufferGeometry();
+  rainPosAttr = new THREE.BufferAttribute(new Float32Array(max * 2 * 3), 3);
+  rainPosAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', rainPosAttr);
+  geo.setDrawRange(0, 0);
+  rainLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    color: PALE_FIELDS_PALETTE.rain, transparent: true,
+    opacity: PALE_FIELDS_PALETTE.rainOpacity, depthWrite: false,
+  }));
+  rainLines.frustumCulled = false;
+  rainLines.visible = false;
+  scene.add(rainLines);
+  window.__rsw.setRainRate = (v) => rainHook.setRainRate(v);
+  window.__rsw.rain = () => rainHook.summary();
+} catch (err) { window.__rsw.visualError = 'rain: ' + err.message; }
+function tickRain(dt) {
+  if (!rainHook || !rainLines) return;
+  try {
+    const day01 = (survival && survival.cycle != null)
+      ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+    rainHook.update(dt, {
+      weather: window.__rsw.weather, day: raidDayNow(), day01,
+      center: { x: player.x, y: player.y },
+    });
+    const st = rainHook.state;
+    rainLines.visible = st.activeCount > 0;
+    if (!rainLines.visible) return;
+    const arr = rainPosAttr.array, pos = st.positions, ground = player.z || 0;
+    for (let i = 0; i < st.activeCount; i++) {
+      const i3 = i * 3, o = i * 6;
+      arr[o] = pos[i3]; arr[o + 1] = ground + pos[i3 + 1]; arr[o + 2] = -pos[i3 + 2];
+      arr[o + 3] = pos[i3]; arr[o + 4] = ground + pos[i3 + 1] + st.lengths[i]; arr[o + 5] = -pos[i3 + 2];
+    }
+    rainLines.geometry.setDrawRange(0, st.activeCount * 2);
+    rainPosAttr.needsUpdate = true;
+  } catch (e) { /* rain is atmosphere, never a requirement */ }
+}
 
 function resize() {
   const w = window.innerWidth;
@@ -7209,7 +7271,8 @@ function duskInterest() {
   const fuelPts = Math.min(3, Math.floor(fuel / 5));
   const score = foodPts + fuelPts + light + smoke + quiet;
   const scale = Math.max(0.8, Math.min(1.3, 1 + (score - 4) * 0.05));
-  return { score, scale, food, fuel, foodPts, fuelPts, light, smoke, quiet };
+  const band = interestBandForScore(score);
+  return { score, scale, food, fuel, foodPts, fuelPts, light, smoke, quiet, band: band.label, bandLine: band.line };
 }
 // Comfort: a lit, barricaded, rested base gives a next-day skateboard buff.
 // Score 3+ (for example one barricaded door + a bedroll, or two barricaded
@@ -7228,6 +7291,9 @@ function computeComfort() {
     if (has('bedroll')) { score += 1; bits.push('bed'); }
     if (has('garden_plot')) { score += 1; bits.push('garden'); }
     if (has('water_collector')) { score += 1; bits.push('water'); }
+    // Mend board comfort (mend_building board_rack: board 2 on its 0..10
+    // scale) at this scale, where a bedroll is 1: a racked board counts.
+    if (has('board_rack')) { score += 1; bits.push('board rack'); }
   }
   return { score, buff: score >= 3, bits };
 }
@@ -7472,6 +7538,7 @@ function raidTelegraphTick(progress) {
       text = 'Night falls soon — ' + info.count + ' damaged piece' + (info.count === 1 ? '' : 's')
         + '. Repair all costs ' + costStr + '. Raiders: ' + count + '.';
     }
+    text += ' ' + duskInterest().bandLine;
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
     setRaidWarningUi(true);
@@ -10887,6 +10954,7 @@ function frame(t) {
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
     if (atmosphere) atmosphere.update(dt, camera);
+    tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
     if (survival && state.survival) {
@@ -10906,8 +10974,10 @@ function frame(t) {
     updateGreetPrompt();
     if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
+    // One bad frame must not kill the loop: rethrowing here skipped the
+    // requestAnimationFrame below and froze the game permanently.
     hudVeh.textContent = 'Game error: ' + err.message;
-    throw err;
+    if (window.__rsw) window.__rsw.lastFrameError = String(err && err.message || err);
   }
   requestAnimationFrame(frame);
 }

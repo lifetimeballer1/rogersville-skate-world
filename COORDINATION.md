@@ -79,3 +79,5 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
   wiring only: import, non-blocking fetch, hide site, town-mesh exclusion.
 - Tests: tools/test_build_placement_data.py, tools/test_placement_consumer.mjs,
   web/placement_consumer_test.html. No assets, no data/world edits.
+
+Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; recreated onto a3ed61d (supersedes PR #22)
