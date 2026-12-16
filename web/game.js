@@ -52,6 +52,7 @@ import { createBuildSfx } from './build_sfx.js';
 import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
+import { createGroundAuthority } from './ground_authority.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -241,6 +242,15 @@ let drapeOrigin = null;
 let demHeight = () => 0;
 let groundGrid = null; // {minx, miny, step, cols, rows, data: Int16Array}
 let terrainHeightSampler = null; // exact triangle sampler of the visible terrain mesh
+// Slice 1: one authority owns the cascade and reseats seated-once objects
+// (parked cars, signs, base pieces, loot, player) on every upgrade, so
+// nothing keeps a stale DEM/grid height after a better source arrives.
+const groundAuthority = createGroundAuthority();
+groundAuthority.register((height) => {
+  try { player.z = height(player.x, player.y); } catch (e) { /* player not placed yet */ }
+  try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); } catch (e) { /* best-effort */ }
+  try { if (base && base.refreshModels) base.refreshModels(); } catch (e) { /* base not ready */ }
+});
 
 function sampleGroundGrid(x, y) {
   if (!groundGrid) return NaN;
@@ -262,12 +272,7 @@ function sampleGroundGrid(x, y) {
 // loaded, then the baked grid, then the DEM. Wheels, loot and painted roads all
 // call this, so there is no second road height.
 function worldGroundHeight(x, y) {
-  if (terrainHeightSampler) {
-    const z = terrainHeightSampler.sample(x, y);
-    if (Number.isFinite(z)) return z;
-  }
-  const gz = sampleGroundGrid(x, y);
-  return Number.isFinite(gz) ? gz : demHeight(x, y);
+  return groundAuthority.height(x, y);
 }
 
 function sampleElevation(grid, x, y) {
@@ -2163,11 +2168,18 @@ function placeCars() {
     const copy = template.clone(true);
     tintCarCopy(copy, car.rgb, !!template.userData.rswNewModel);
     copy.position.set(car.x, groundHeight(car.x, car.y) + 0.012, -car.y);
+    copy.userData.rswSeat = { x: car.x, y: car.y, offset: 0.012 };
     copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
     group.add(copy);
     lbox(pads, COL.asphalt, car.x, car.y,
          car.heading * Math.PI / 180, 0, 0, 0.004, 5.4, 2.7, 0.004);
   }
+  groundAuthority.register((height) => {
+    for (const copy of group.children) {
+      const seat = copy.userData && copy.userData.rswSeat;
+      if (seat) copy.position.y = height(seat.x, seat.y) + seat.offset;
+    }
+  });
   parkedPadsMesh = pads.mesh(paintMat);
   scene.add(parkedPadsMesh);
   scene.add(group);
@@ -3086,9 +3098,9 @@ function loadBlenderMap() {
         terrainHeightSampler = sampler;
         groundHeight = worldGroundHeight;
         window.__rsw.terrainHeight = sampler;
-        try { player.z = groundHeight(player.x, player.y); } catch (e) { /* early */ }
-        try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
-        catch (e) { /* loot refresh is best-effort */ }
+        // Upgrade reseats player/loot/base/cars/signs off grid heights.
+        groundAuthority.setMesh((x, y) => sampler.sample(x, y));
+        window.__rsw.groundAuthority = groundAuthority;
         try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
         catch (e) { /* entrance refresh is best-effort */ }
         refreshVisualDressing(false);
@@ -4505,9 +4517,19 @@ function addSigns(spots) {
     }
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(spot.w, spot.h), mat);
     mesh.position.set(...P(spot.x, spot.y, spot.z));
+    mesh.userData.rswSeat = { x: spot.x, y: spot.y, groundAtBuild: groundHeight(spot.x, spot.y) };
     mesh.rotation.y = Math.PI / 2 + spot.ang;
     group.add(mesh);
   }
+  groundAuthority.register((height) => {
+    for (const mesh of group.children) {
+      const seat = mesh.userData && mesh.userData.rswSeat;
+      if (!seat) continue;
+      const now = height(seat.x, seat.y);
+      mesh.position.y += now - seat.groundAtBuild;
+      seat.groundAtBuild = now;
+    }
+  });
   scene.add(group);
 }
 
@@ -4552,6 +4574,7 @@ function buildWorld(data, rects) {
   if (data.elevation) {
     const grid = data.elevation;
     demHeight = (x, y) => sampleElevation(grid, x, y);
+    groundAuthority.setDem(demHeight);
     if (!terrainHeightSampler && !groundGrid) groundHeight = demHeight;
   }
   // The terrain mesh: the DEM sampled across the same extent the world grades, about
@@ -9413,7 +9436,7 @@ function update(dt, clockDt) {
           if (best && ramp > 0 && !govLampOff) {
             const tNow = performance.now() / 1000;
             campLight.intensity = 12 * ramp * (0.9 + 0.08 * Math.sin(tNow * 11) + 0.05 * Math.sin(tNow * 23));
-            campLight.position.set(best.cx, sampleGroundGrid(best.cx, best.cy) + 1.1, -best.cy);
+            campLight.position.set(best.cx, groundHeight(best.cx, best.cy) + 1.1, -best.cy);
           } else campLight.intensity = 0;
         }
         if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
@@ -10529,16 +10552,14 @@ fetch('web/ground.json')
     .then(buf => {
       groundGrid = { ...params, data: new Int16Array(buf) };
       groundHeight = worldGroundHeight;
-      // Loot, entrance and dressing placed before the grid arrived may still
-      // hold old DEM heights; re-seat them on the current ground authority.
-      try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
-      catch (e) { /* loot placement refresh is best-effort */ }
+      // Upgrade reseats everything placed on DEM heights (loot included).
+      groundAuthority.setGrid((x, y) => sampleGroundGrid(x, y));
+      if (window.__rsw) window.__rsw.groundAuthority = groundAuthority;
       try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
       catch (e) { /* entrance refresh is best-effort */ }
       if (town.roads.length) {
         refreshVisualDressing(false);
         if (state.mode !== 'play') settleRigToPlayer();
-        else player.z = groundHeight(player.x, player.y);
       }
       // Saved base pieces loaded before the grid must re-seat on the exact ground.
       try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
