@@ -172,6 +172,7 @@ export function createEntrance({ scene, groundHeight, models }) {
   const group = new THREE.Group();
   group.name = 'rogersville-entrance';
   const colliders = [];
+  const groundPieces = []; // { object, x, y, baseY }: pieces re-seated when ground changes
   const gz = groundHeight || (() => 0);
   const modelTemplates = models || {};
 
@@ -194,6 +195,7 @@ export function createEntrance({ scene, groundHeight, models }) {
       piece.add(holder);
     }
     group.add(piece);
+    groundPieces.push({ object: piece, x, y: -z, baseY });
     return piece;
   }
   function addBatch(batch, target) {
@@ -275,6 +277,7 @@ export function createEntrance({ scene, groundHeight, models }) {
   boardGreen.box(bx + 1, qbase + 0.9, qz + 1.25, 0.14, 1.8, 0.14);
   addBatch(boardGreen, quarantineBoard);
   group.add(quarantineBoard);
+  groundPieces.push({ object: quarantineBoard, x: bx + 1, y: qy, baseY: qbase });
 
   // ---- quarantine barricade: three jersey barriers across the north half ---
   const barricadeOld = new THREE.Group();
@@ -341,6 +344,7 @@ export function createEntrance({ scene, groundHeight, models }) {
   gapCone.rotation.x = Math.PI; // point down at the gap
   gapMarker.add(gapBeam, gapCone);
   group.add(gapMarker);
+  groundPieces.push({ object: gapMarker, x: bx, y: gapY, baseY: gapBase });
 
   // ---- bridge out sign -----------------------------------------------------
   const brX = ENTRANCE.bridgeX, brY = ENTRANCE.bridgeY;
@@ -368,10 +372,24 @@ export function createEntrance({ scene, groundHeight, models }) {
 
   scene.add(group);
 
+  // Re-seat every piece on the current ground authority: the entrance is
+  // built once the town lands, before ground.bin or the visible terrain mesh
+  // may arrive, so its baked y would otherwise stay on the coarse DEM.
+  function refreshGround() {
+    for (const p of groundPieces) {
+      const next = ground(gz, p.x, p.y);
+      const dy = next - p.baseY;
+      if (!Number.isFinite(dy) || Math.abs(dy) < 1e-4) continue;
+      p.object.position.y += dy;
+      p.baseY = next;
+    }
+  }
+
   return {
     group,
     colliders,
     spawn: { x: ENTRANCE.x, y: ENTRANCE.y, h: ENTRANCE.h },
     get drawCalls() { return countVisibleMeshes(group); },
+    refreshGround,
   };
 }
