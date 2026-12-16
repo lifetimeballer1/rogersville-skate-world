@@ -11,6 +11,7 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 
 ## Model agent batch 3
 - Spec writer (branch `specs/model-specs`, own PR): `models/specs/*.md` + `models/specs/QUEUE.md` — 38 build-ready specs (base pieces, vehicles, weapons/tools, hollow, player, night raid raiders/props); only `models/specs/` and this line touched, no Blender, `web/`, `tools/` or town data.
+- Spec fix wave (branch `specs/model-specs-fix-wave`, off `f8151dd`, own PR): rewrites all 38 `models/specs/*.md` to the fixed contract template (class-table ink, hull manifest, consistent bounds/collision/done-when, real budgets, waivers), adds `tools/check_model_spec.py` and `tests/test_model_specs.py` (38/38 pass), updates `models/specs/QUEUE.md` and this line; no Blender, `web/`, `data/` or town data; buildings wave follows as a second PR.
 - Main branch: `model/batch-3-buildings`; PR #19 was merged by the owner at `5c147b1` (head `d06c97e`).
 - Follow-up branch: `model/batch-3-audit-fixes`, off `feat/rogersville-skate-world` at `097440f`.
 - Follow-up PR: carries the post-audit README/COORDINATION corrections, reframed batch 3 captures,

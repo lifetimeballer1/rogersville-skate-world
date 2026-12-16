@@ -1,6 +1,6 @@
 # Model spec queue
 
-Owner refs: six sheets in the Drive "Refs" folder (`1pbUri2_u2Q5wxWEZjxGklvCPQb1ky965`) — `base_pieces_sheet.webp`, `vehicles_sheet.webp`, `weapons_sheet.webp`, `hollow_sheet.webp`, `player_sheet.webp`, `night_raid_sheet.webp`. Specs live in `models/specs/<id>.md`. Branch `specs/model-specs`, one PR for the whole wave. Only `models/specs/*.md` and one line of `COORDINATION.md` are touched.
+Owner refs: six sheets in the Drive "Refs" folder (`1pbUri2_u2Q5wxWEZjxGklvCPQb1ky965`) — `base_pieces_sheet.webp`, `vehicles_sheet.webp`, `weapons_sheet.webp`, `hollow_sheet.webp`, `player_sheet.webp`, `night_raid_sheet.webp`. Specs live in `models/specs/<id>.md`. Fix wave branch `specs/model-specs-fix-wave` (off `f8151dd`), one PR: rewrites all 38 specs to the fixed contract template, adds `tools/check_model_spec.py` and `tests/test_model_specs.py`, and one `COORDINATION.md` line. Run `python3 tools/check_model_spec.py` before sending any spec to Blender; all 38 pass.
 
 ## Build order (Blender agent)
 
@@ -71,7 +71,9 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | Player sheet "2048 MAPS" | Painted atlas ≤ 1024 px. |
 | Old "no guns" docs | Superseded by the owner: `weapon-rifle` and raider C's rifle are allowed. |
 | Decals, labels, lettering, plates, logos | Paint only, no readable text, no geometry. |
-| Ink numbers | Task numbers used everywhere: thickness 0.012 m, roughness 0.95, metallic 0, specular 0.10, base #2A1C14; they override `STYLE_BLENDER.md`'s per-class table. `Col` steps 1.00 / 0.80,0.75,0.68 / 0.56,0.46,0.38; hull any part over 0.20 m; coverage ≤ 0.085 m. |
+| Ink numbers | Ink thickness comes from the `STYLE_BLENDER.md` class table, not a flat 0.012 m: item 0.004, base piece 0.008, prop 0.008, bicycle 0.014, vehicle 0.014, rider 0.012, hero 0.012, building 0.030. Roughness 0.95, metallic 0, specular 0.10, base #2A1C14. `Col` steps 1.00 / 0.80,0.75,0.68 / 0.56,0.46,0.38. Every hulled part ≥ 2 × ink + 4 mm painted core; thinner parts are `detail` rows on a carrier. |
+| Hull manifest and bounds | Each spec has an explicit `Hull manifest: N hull, M detail parts` line (also in Done when). Header size = part-table AABB = collision box = Done-when bounds; parts touch (gap ≤ 0.020 m), no part hidden inside another part's AABB, no AABB containment. |
+| Budgets and draws | Paint tris inside the class gate (item 300–1500, base 600–1500, prop 900–4000, bicycle 2500–4000, vehicle 3000–6000, rider 3000–6000, hero 3500–8000, building 2500–6000); total, draws, materials and GLB size checked by `tools/check_model_spec.py`. Waivers in headers: vehicles 4 materials / 8 draws (wheel nodes + glass + taillight, same as README `police-cruiser`), bicycle 6 draws, characters 4–5 draws (Body + removable gear meshes + ink). |
 | GLB budget | Task ceiling < 1.5 MB; `audit_model.py` class caps are stricter (item 400 KB, prop 1 MB); tri budget per part in each spec. |
 
 ## Characters — shared contract
@@ -80,13 +82,30 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 - Clips: the 12 required by `MODEL_PACK.riderClips` (`Bail, BikePedal, CarDrive, EmoteWave, Idle, IdleLook, Point, SkateGlide, SkateOllie, SkatePush, Victory, Walk`) plus the 3 legacy alias pairs present in the existing files (`SkateCruise` = `SkateGlide`, `Ollie` = `SkateOllie`, `Fall` = `Bail`) = 17 clip names.
 - Node pattern: `<Prefix>_Root` → `<Prefix>_Armature` (skin) → `<Prefix>_Body`, `<Prefix>_Gear_*`, `<Prefix>_ink`. Material names: `mat_<id>` + `ink`.
 
+## Contract checker
+
+- `python3 tools/check_model_spec.py` — stdlib only; parses every `models/specs/*.md` and fails on missing sections, header/part-table/collision/done-when bounds mismatch, ink thickness below the class minimum, hulled parts thinner than 2 × ink + 4 mm, `detail` rows that are thick enough to hull, floating gaps over 0.020 m, parts hidden inside another part's AABB, budgets over the class gate, missing hull manifest, missing done-when, or a draw/material count over the class cap without a `Waiver:` header line.
+- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 38 specs, checks every spec is listed in this queue, and has negative tests for each trap.
+- Current result: **38/38 specs pass**.
+
+## Waivers recorded in spec headers
+
+- `sedan`, `pickup`: 4 materials (`mat_<id>`, glass, taillight, `ink`) and 8 draws (4 animated wheel nodes + paint, glass, taillight, ink) — same exception as README `police-cruiser`; needs the README/AUDIT note (outside this PR's files).
+- `bicycle`: 6 draws (`Bicycle_Paint`, `wheel_F`, `wheel_R`, `crank_L`, `crank_R`, `ink`), 2 materials.
+- `rider-a-slate`, `hollow-swarm`, `raider-night`, `raider-night-b`, `raider-night-c`: 4–5 draws (Body + removable gear meshes + ink), 2 materials — matches the existing character files' gear-node layout; needs the README/AUDIT note (outside this PR's files).
+
 ## How to add a spec to this PR
 
-1. Edit/create `models/specs/<id>.md` using the same headings as its neighbours (size/grid/origin, parts table, budget, ink, collision, sheet traps, done when).
-2. Add a row to the table above.
-3. Commit to `specs/model-specs` and push — the same PR updates.
+1. Edit/create `models/specs/<id>.md` using the fixed template: header (`Ref`, `One line`, `Class`, `Ink thickness`, `Size`, `Bounds`, `Collision box`, optional `Waiver`), then `## Size, grid, origin`, `## Parts`, `## Ink`, `## Collision and use`, `## Sheet traps`, `## Done when`.
+2. Run `python3 tools/check_model_spec.py` until the spec passes.
+3. Add a row to the table above.
 
 ## Skills used for these specs
 
-- **create-game-assets** — style guide and palette discipline, per-part tri/atlas budgets, the "done when" QA checklist, trap list (fake transparency, text, decals-as-geometry, wrong atlas sizes).
+- **create-game-assets** — style guide and palette discipline, per-part tri/atlas budgets, the "done when" QA checklist, trap list (fake transparency, text, decals-as-geometry, wrong atlas sizes), class-table ink thickness and hull/detail rules.
 - **level-design** — footprint/grid rules (2 m grid, 0.5 m quarter-cell snap, walkthrough vs solid pieces, exact collision rects matching visible mesh, no invisible larger footprints), placement/use notes per piece and soft-lock checks for gated pieces (`base-gate`, `base-barricade`, `base-board-rack` anchor).
+- **pstack-agent-direction** — plan before code, parallel slices with clear reports, adversarial checks (the critic's traps T1–T6 became checker rules), proof by running (`tools/check_model_spec.py` + pytest), plain writing.
+
+## Wave 2 (next step)
+
+- Buildings wave follows as a short second step on its own branch/PR: `town-hall`, `country-church`, `redrock-fuel`, `survivor-camp`, `base-house`, `farmhouse`, `lakeside-cabin` (class `building`, ink 0.030 m, 3 draws, 2 materials, 2500–6000 paint tris).
