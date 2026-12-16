@@ -64,4 +64,20 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 
 `web/game.js` is touched by this branch in the base/survival regions listed above. `web/survival_hud_test.html` is untouched and stays passing.
 
+## Placement consumer (lane slice B, branch placement-consumer)
+
+- Base: feat/rogersville-skate-world at a3ed61d (PR #25, then #21 hooks,
+  #20, #11 merged while this slice ran; rebased onto it). Only hooks-file
+  change: driveway detail.road_end in tools/placement_hooks.py.
+- New: tools/build_placement_data.py generates data/game/placement.json
+  from the 1589 hooks (scene metres via geo.utm_to_scene): 184 street
+  signs, 196 parked cars (1 excluded within 30 m of base lot 2196,-2446),
+  374 driveway aprons (connected only; road_to_road/stubs/orphans none).
+- New: web/placement_consumer.js renders it instanced (6 meshes), seats
+  and reseats via groundAuthority, car colliders = visible body footprint
+  and exist only while visible (hidden with Blender map). web/game.js
+  wiring only: import, non-blocking fetch, hide site, town-mesh exclusion.
+- Tests: tools/test_build_placement_data.py, tools/test_placement_consumer.mjs,
+  web/placement_consumer_test.html. No assets, no data/world edits.
+
 Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; recreated onto a3ed61d (supersedes PR #22)

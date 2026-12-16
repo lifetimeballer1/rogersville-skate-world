@@ -96,6 +96,12 @@ def build_hooks(world: dict, frame: str = WORLD_FRAME) -> dict:
             "detail": {
                 "source": r["source"], "status": r["status"],
                 "length_m": r["length_m"], "stub": r["stub"],
+                # Which end meets a through road ("a"|"b"|"both"|None):
+                # apron consumers anchor at the road end, not the building.
+                "road_end": ("both" if r["end_a"]["road_connected"]
+                             and r["end_b"]["road_connected"] else
+                             "a" if r["end_a"]["road_connected"] else
+                             "b" if r["end_b"]["road_connected"] else None),
                 "reason": None if usable else f"status={r['status']}",
                 "declared_building": r.get("declared_building"),
                 "declared_road": r.get("declared_road"),
@@ -185,6 +191,10 @@ def check_hooks(doc: dict, world: dict) -> list[str]:
         elif h["kind"] == "driveway":
             if h["usable"] != (h["detail"]["status"] in ("connected", "road_to_road")):
                 failures.append(f"{h['id']}: usable disagrees with status")
+            if h["detail"].get("road_end") not in ("a", "b", "both", None):
+                failures.append(f"{h['id']}: bad road_end {h['detail'].get('road_end')!r}")
+            if h["detail"]["status"] == "connected" and h["detail"].get("road_end") not in ("a", "b"):
+                failures.append(f"{h['id']}: connected driveway without single road end")
         else:
             failures.append(f"{h['id']}: unknown kind {h['kind']!r}")
     for i, a in enumerate(cars):
