@@ -72,6 +72,11 @@
       "bytes": 146412
     },
     {
+      "id": "base-house",
+      "file": "base-house/base-house.glb",
+      "bytes": 439968
+    },
+    {
       "id": "base-roof",
       "file": "base-roof/base-roof.glb",
       "bytes": 79232,
