@@ -90,7 +90,8 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
   (light/mid/dark) per face. Roughness 0.95, metallic 0, specular 0.10.
   Flat-colour riders use a 512 px swatch atlas; `rider-b-flannel` uses one
   1024 px baked atlas (indexed 128-colour PNG) instead of its old 17 textures.
-- Same 19 bones, same skinning and the same 17 clips as the rigged builds.
+- Same 19 bones, same 17 clips and the same rest pose/seat height as the rigged
+  builds; rider-b's paint weights are renormalised after its decimation.
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
@@ -112,12 +113,19 @@ collar, torso, sleeves, cuffs, forearms, hands, pelvis, legs, boots, backpack
 parts thinner than 2x the 0.012 m thickness stay bare paint per
 `STYLE_BLENDER.md` (eyes, eyebrows, mouth, stubble, buttons, buckle plates,
 shirt pockets, placket, chest opening, jean tears/back pockets, sleeve patch,
-logo). The 1024 px atlas is an indexed 128-colour PNG and the GLB is 1.41 MB.
-`verify_game_glb.py` checks full-hull riders: every painted vertex must be
-within 0.05 m of the ink surface and the ink hull must carry at least 88% of
-the painted triangles, so a missing hair, boot, backpack or bedroll shell
-fails the build. The hull displacement is capped at 2.5x thickness at folded
-seams and kept on or above the ground plane (y >= 0).
+logo). The 1024 px atlas is an indexed 128-colour PNG and the GLB is
+1,467,020 bytes (1.43 MiB). `verify_game_glb.py` checks full-hull riders:
+every painted vertex must be within 0.05 m of the ink surface, the ink hull
+must carry at least 88% of the painted triangles, and the ink mesh carries a
+part-ID UV plus a 44-part manifest in its node extras so the verifier counts
+ink triangles per part. A missing hair, boot, backpack, bedroll or even the
+52-triangle canteen cap fails the build. The hull displacement is capped at
+2.5x thickness at folded seams and kept on or above the ground plane (y >= 0).
+
+This is an explicit exception to `STYLE_BLENDER.md`'s 12,000-triangle / 3-draw
+"other riders" cap: the requested budget is ~10k paint plus a full hull on
+every visible chunk, so rider-b ships 18,457 tris / 5 draws under the project's
+45,000-triangle / 6-draw styled-rider budget.
 
 ## Vehicles
 
