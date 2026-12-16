@@ -53,6 +53,7 @@ import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
+import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -5621,7 +5622,7 @@ let roofAccessGroup = null, trapGroup = null;
 const roofAccessSpots = [];
 const trapVisuals = new Map();
 let goalStrip = null, onboarding = null, buildSfx = null, lastRiskUiUpdate = 0, lastGoalKey = '';
-const riskVisited = new Map();
+const hazardTelegraph = createHazardTelegraph(); // warn-before-damage state per POI
 const INV_KEY = 'rsw.inventory.v1';
 let inventory = { wood: 10, metal: 2, cloth: 6, parts: 0, food: 0, water: 0, fuel: 0, junk: 0, chits: 0 }; // starting kit (D4)
 // Phase D tail (§5): autosave indicator state. Only verified outcomes are
@@ -7370,7 +7371,7 @@ function refreshPalette() {
   invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
   if (!base) return;
   const siteNow = base.getSite();
-  siteLine.textContent = siteNow ? ('Site: ' + siteNow.name + (siteNow.conf === 'estimated' ? ' · dev placeholder' : '')) : 'Site: …';
+  siteLine.textContent = siteNow ? ('Site: ' + siteNow.name) : 'Site: …';
   if (gateBtnEl) {
     const selGate = base.getSelected();
     gateBtnEl.textContent = selGate && selGate.type === 'gate'
@@ -8931,12 +8932,14 @@ function update(dt, clockDt) {
     }
   }
   if (state.survival) {
-    // Needs run on wall time (clockDt), like the day clock: a slow phone must
-    // not stretch a day of hunger. Day 1 is safe: 80 hunger lasts ~11 min,
-    // 80 thirst ~7 min. At zero, health drains at 1.2 a second.
+    // Needs run on credited clock time (clockDt), like the day clock: a slow
+    // phone must not stretch a day of hunger, and load hitches credit only
+    // the sim cap (clockCredit) so stalls don't burn needs either. Rates
+    // halved 2026-12-16 (NEED_RATES): 80 hunger lasts ~22 min, 80 thirst
+    // ~15 min, against a 4 min day 1. At zero, health drains 1.2 a second.
     const needDt = clockDt === undefined ? dt : clockDt;
-    state.hunger = Math.max(0, state.hunger - 0.12 * needDt);
-    state.thirst = Math.max(0, state.thirst - 0.18 * needDt);
+    state.hunger = Math.max(0, state.hunger - NEED_RATES.hunger * needDt);
+    state.thirst = Math.max(0, state.thirst - NEED_RATES.thirst * needDt);
     if (state.hunger <= 0 || state.thirst <= 0) {
       state.health = Math.max(0, state.health - 1.2 * needDt);
       if (!state.needWarned) {
@@ -9288,17 +9291,46 @@ function update(dt, clockDt) {
       try { riskMap.discoverNear(player.x, player.y, 18, 'proximity'); } catch (e) {}
       if (state.survival && state.mode === 'play' && !buildMode) {
         try {
+          // Hazard telegraph: warn (banner + sound) on entering the ring
+          // around a hazard, damage only after the grace expires inside
+          // the ring itself. A hazard centred on the active/claimed base
+          // lot — or the rider standing on that lot — never triggers:
+          // home is safe even where a lot sits on a POI centre (the Strip
+          // lot centre IS the Strip POI centre, inside its fire ring).
           const nowVisit = performance.now();
           const plist = riskMap.list ? riskMap.list() : [];
+          const homeSites = [];
+          try {
+            const active = base && base.getSite ? base.getSite() : null;
+            if (active) homeSites.push(active);
+            const claimedId = claimedBaseId();
+            if (claimedId && (!active || claimedId !== active.id)) {
+              const claimed = allBaseSites().find((s) => s && s.id === claimedId);
+              if (claimed) homeSites.push(claimed);
+            }
+          } catch (e) {}
           for (const poi of plist) {
-            if (!poi || !poi.discovered) continue;
-            if (Math.hypot(player.x - poi.x, player.y - poi.y) > 12) continue;
-            const lastV = riskVisited.get(poi.id) || -1e9;
-            if (nowVisit - lastV < 20000) continue;
-            riskVisited.set(poi.id, nowVisit);
-            const vr = riskMap.visit(poi.id, { triggerHazards: true, hasHearth: false });
-            if (vr && vr.ok && vr.hazards && vr.hazards.length) {
+            if (!poi || !poi.discovered || !poi.hazards || !poi.hazards.length) continue;
+            if (hazardSuppressedAtBase(poi, player, homeSites)) {
+              hazardTelegraph.clear(poi.id);
+              continue;
+            }
+            const dist = Math.hypot(player.x - poi.x, player.y - poi.y);
+            const maxRing = Math.max(...poi.hazards.map((h) => h.radius || 0));
+            if (dist > maxRing + HAZARD_WARN_BUFFER_M) {
+              hazardTelegraph.update(poi.id, nowVisit, false, false);
+              continue;
+            }
+            const inDamage = riskMap.hazardsAt(player.x, player.y, { poiId: poi.id });
+            const verdict = hazardTelegraph.update(
+              poi.id, nowVisit, true, inDamage.length > 0);
+            if (verdict === 'warn') {
+              const line = hazardWarningLine(poi.name, poi.hazards);
+              try { raidSay(line, 2.8); } catch (e) {}
               try { if (buildSfx) buildSfx.play('raid-warn'); } catch (e) {}
+            } else if (verdict === 'hit') {
+              riskMap.visit(poi.id, { triggerHazards: false, hasHearth: false });
+              for (const h of inDamage) riskMap.resolveHazard(h.id, { poiId: poi.id });
             }
           }
         } catch (e) {}
@@ -10468,7 +10500,10 @@ let last = 0;
 function frame(t) {
   const rawDt = (t - (last || t)) / 1000;
   const dt = Math.min(0.05, rawDt);
-  const clockDt = Math.min(rawDt, 0.5); // run-clock credit: real elapsed, capped
+  // Run-clock credit: real elapsed on normal frames; a >0.25 s frame is a
+  // load hitch / stall, credited only the sim cap so the day clock, needs
+  // and search channel pause with the rider instead of burning wall time.
+  const clockDt = clockCredit(rawDt);
   // Meter/governor read the unclamped dt (capped at 0.5s): clamped dt pinned
   // the display at exactly 20 fps on anything slower (QA audit).
   if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsTimeEma = fpsTimeEma ? fpsTimeEma * 0.95 + m * 0.05 : m; fpsEma = 1 / fpsTimeEma; }
