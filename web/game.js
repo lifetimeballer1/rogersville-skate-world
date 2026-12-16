@@ -462,7 +462,7 @@ const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 let atmosphere = null, lighting = null, post = null, dressing = null;
 try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
-try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera }); }
+try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
 catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try { post = createVisualPost({ renderer, scene, camera }); }
 catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
@@ -3027,9 +3027,25 @@ function loadBlenderMap() {
       o.castShadow = false;
       o.receiveShadow = true;
     });
+    // Visual cleanup: the hero stages built drooping US flags as three flat
+    // boxes on 9 cm poles. At street distance the pole vanishes and the
+    // striped sign texture reads as a floating pink pixel block. Remove every
+    // mesh that uses that sign material (Town Hall's 3 flags + Bank x Lee's 1).
+    const flagMeshes = [];
+    map.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (mats.some(m => m && m.name === 'Mat_Sign_us_flag')) flagMeshes.push(o);
+    });
+    for (const o of flagMeshes) {
+      if (o.parent) o.parent.remove(o);
+      if (o.geometry) o.geometry.dispose();
+    }
+    window.__rsw.strippedFlagMeshes = flagMeshes.length;
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
+    try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
     // Road painting: remove the separate raised road/bridge ribbons from the
     // Blender map, paint the same roads onto the terrain material, and switch
     // ground height to the visible terrain mesh (one surface for everything).
@@ -10347,7 +10363,9 @@ function frame(t) {
     if (dressing) dressing.update(dt, camera);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
-      if (dressing) dressing.setNight(survival.night.getProgress());
+      const nightP = survival.night.getProgress();
+      if (dressing) dressing.setNight(nightP);
+      if (lighting && lighting.setNight) lighting.setNight(nightP);
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
@@ -10440,6 +10458,7 @@ fetch('town.json')
       window.__rsw.visual.dressing = dressing;
       dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
       applyVisualQuality();
+      try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
     } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
     placePlayer();
     // The title screen opens at the town entrance, the survival start.

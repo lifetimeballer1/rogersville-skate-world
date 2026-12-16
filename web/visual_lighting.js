@@ -75,6 +75,194 @@ function colorFrom(value, fallback) {
   return new THREE.Color(fallback);
 }
 
+// Night light cards: lamp pools, painted cones, lamp-head halos and the
+// campfire flame halo. One instanced mesh draws every street lamp and one
+// textured quad draws the active campfire halo: at most two draw calls, no
+// real lights added, one small procedural atlas (384x128, no external art).
+const NIGHT_PRESETS = { Dawn: 0.18, Noon: 0, Golden: 0.22, Dusk: 0.68, Night: 1 };
+const LAMP_CARD_CAP = 64;
+const LAMP_ATLAS_W = 384;
+const LAMP_ATLAS_H = 128;
+const LAMP_POOL_RADIUS = 4.8;
+const LAMP_POOL_LIFT = 0.985;
+const LAMP_CONE_BOTTOM = 0.96;
+const LAMP_CONE_RADIUS = 0.44;
+const LAMP_HALO_SIZE = 0.13;
+const FLAME_HALO_SIZE = 1.35;
+
+function cardNoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => {
+    const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+function makeLightAtlas() {
+  const S = LAMP_ATLAS_H;
+  const canvas = document.createElement('canvas');
+  canvas.width = LAMP_ATLAS_W;
+  canvas.height = LAMP_ATLAS_H;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(LAMP_ATLAS_W, LAMP_ATLAS_H);
+  const data = img.data;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < LAMP_ATLAS_W; x++) {
+      const cell = Math.floor(x / S);
+      const cx = (x % S + 0.5) / S;
+      const cy = (y + 0.5) / S;
+      const o = (y * LAMP_ATLAS_W + x) * 4;
+      let r = 255, g = 210, b = 150, a = 0;
+      if (cell === 0) {
+        // Ground pool: warm oval with dry-brush dapple and a soft edge.
+        const u = cx * 2 - 1, v = cy * 2 - 1;
+        const edge = 1 + 0.10 * (cardNoise(u * 2.1 + 3.4, v * 2.1 + 8.2) - 0.5);
+        const rad = Math.hypot(u, v) / Math.max(0.55, edge);
+        const fall = Math.pow(Math.max(0, 1 - rad), 1.75);
+        const dapple = 0.72 + 0.36 * cardNoise(u * 3.4 + 4.2, v * 3.4 + 9.7) + 0.14 * cardNoise(u * 7.8 + 1.1, v * 7.8 + 3.3);
+        a = clamp(fall * dapple * 0.90, 0, 1);
+        g = 199; b = 125;
+      } else if (cell === 1) {
+        // Light cone: bright at the lamp head, dry-brush streaks, fades down.
+        const fall = Math.pow(Math.max(0, 1 - cy), 1.45);
+        const ang = cx * Math.PI * 2;
+        const n1 = cardNoise(Math.cos(ang) * 1.7 + 2.5 + cy * 0.45, Math.sin(ang) * 1.7 + 5.7 - cy * 0.3);
+        const n2 = cardNoise(Math.cos(ang) * 4.3 + 8.1, Math.sin(ang) * 4.3 + 1.6 + cy * 1.3);
+        const streak = 0.42 + 0.58 * n1;
+        const grit = 0.86 + 0.14 * n2;
+        a = clamp((0.035 + 0.965 * fall) * streak * grit * 0.66, 0, 1);
+        r = 255; g = 217; b = 158;
+      } else {
+        // Lamp-head / flame halo: small warm core with a painted falloff.
+        const u = cx * 2 - 1, v = cy * 2 - 1;
+        const edge = 1 + 0.12 * (cardNoise(u * 2.6 + 6.1, v * 2.6 + 2.4) - 0.5);
+        const rad = Math.hypot(u, v) / Math.max(0.5, edge);
+        const fall = Math.pow(Math.max(0, 1 - rad), 2.15);
+        const brush = 0.78 + 0.32 * cardNoise(u * 4.8 + 2.2, v * 4.8 + 7.4);
+        a = clamp(fall * brush, 0, 1);
+        r = 255; g = 231; b = 188;
+      }
+      data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = Math.round(a * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.name = 'rsw_visual_light_atlas';
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeLampCardGeometry() {
+  const pos = [];
+  const uv = [];
+  const tri = (a, b, c, ua, ub, uc) => {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    uv.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+  };
+  const quad = (p0, p1, p2, p3, u0, v0, u1, v1) => {
+    tri(p0, p1, p2, [u0, v0], [u1, v0], [u1, v1]);
+    tri(p0, p2, p3, [u0, v0], [u1, v1], [u0, v1]);
+  };
+  const pad = 0.0012;
+  // Pool card (cell 0): unit quad at ground level, y = -poolLift.
+  const py = -LAMP_POOL_LIFT;
+  quad([-1, py, -1], [1, py, -1], [1, py, 1], [-1, py, 1], pad, pad, 1 / 3 - pad, 1 - pad);
+  // Two crossed halo cards at the lamp head (cell 2).
+  const h = LAMP_HALO_SIZE;
+  const u2 = 2 / 3 + pad, u3 = 1 - pad;
+  quad([-h, -h, 0], [h, -h, 0], [h, h, 0], [-h, h, 0], u2, pad, u3, 1 - pad);
+  quad([0, -h, -h], [0, -h, h], [0, h, h], [0, h, -h], u2, pad, u3, 1 - pad);
+  // Open cone (cell 1): narrow at the lamp head, widening to the pool.
+  const seg = 12;
+  const yTop = -0.02, yBot = -LAMP_CONE_BOTTOM;
+  const rTop = 0.034, rBot = LAMP_CONE_RADIUS;
+  const uA = 1 / 3 + pad, uB = 2 / 3 - pad;
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const t0 = [c0 * rTop, yTop, s0 * rTop];
+    const t1 = [c1 * rTop, yTop, s1 * rTop];
+    const b0 = [c0 * rBot, yBot, s0 * rBot];
+    const b1 = [c1 * rBot, yBot, s1 * rBot];
+    const u0 = uA + (i / seg) * (uB - uA);
+    const u1 = uA + ((i + 1) / seg) * (uB - uA);
+    tri(t0, t1, b1, [u0, pad], [u1, pad], [u1, 1 - pad]);
+    tri(t0, b1, b0, [u0, pad], [u1, 1 - pad], [u0, 1 - pad]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeBoundingSphere();
+  return g;
+}
+
+function makeFlameHaloGeometry() {
+  const pad = 0.0012;
+  const u0 = 2 / 3 + pad, u1 = 1 - pad, v0 = pad, v1 = 1 - pad;
+  const pos = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
+  const uv = [u0, v0, u1, v0, u1, v1, u0, v1];
+  const idx = [0, 1, 2, 0, 2, 3];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+
+function makeCardMaterial(map, tint, gain) {
+  return new THREE.ShaderMaterial({
+    name: 'rsw_visual_light_card',
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uMap: { value: map },
+      uTint: { value: new THREE.Color(tint) },
+      uGain: { value: gain },
+      uOpacity: { value: 0 },
+    },
+    vertexShader: [
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vUv = uv;',
+      '#ifdef USE_INSTANCING',
+      '  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);',
+      '#else',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '#endif',
+      '  gl_Position = projectionMatrix * mv;',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D uMap;',
+      'uniform vec3 uTint;',
+      'uniform float uGain;',
+      'uniform float uOpacity;',
+      'varying vec2 vUv;',
+      'void main() {',
+      '  vec4 t = texture2D(uMap, vUv);',
+      '  float a = t.a * uOpacity;',
+      '  if (a < 0.003) discard;',
+      '  gl_FragColor = vec4(t.rgb * uTint * uGain, a);',
+      '}',
+    ].join('\n'),
+  });
+}
+
 function makeEnvironmentScene() {
   const envScene = new THREE.Scene();
   const uniforms = {
@@ -138,7 +326,7 @@ function makeEnvironmentScene() {
   return { envScene, mesh, material, uniforms };
 }
 
-export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}) {
+export function createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight } = {}) {
   if (!scene || !renderer || !sun) {
     throw new Error('createVisualLighting needs scene, renderer and sun');
   }
@@ -181,6 +369,13 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
   let sunIntensity = 1;
   let envBuilds = 0;
   let lastShadowQuality = -1;
+  let nightAmount = 0;
+  let elapsed = 0;
+  let scanTries = 0;
+  let scanCooldown = 0;
+  let campFindCooldown = 0;
+  let campLightRef = null;
+  const groundAt = typeof groundHeight === 'function' ? groundHeight : null;
 
   // Cool fill from the side opposite the sun. No shadow: it is a fill.
   const fill = new THREE.DirectionalLight(0xbfd8ff, baseFill);
@@ -197,7 +392,39 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
   bounce.name = 'rsw_visual_ground_bounce';
   scene.add(bounce);
 
+  // Night light cards: pools + cones + lamp halos in one instanced mesh, and
+  // one additive quad for the active campfire halo. No real lights added.
+  const lightGroup = new THREE.Group();
+  lightGroup.name = 'rsw_light_cards';
+  const lightAtlas = makeLightAtlas();
+  const lampGeo = makeLampCardGeometry();
+  const flameGeo = makeFlameHaloGeometry();
+  const lampMat = makeCardMaterial(lightAtlas, 0xffc986, 1.25);
+  const flameMat = makeCardMaterial(lightAtlas, 0xffb267, 1.05);
+  const lampCards = new THREE.InstancedMesh(lampGeo, lampMat, LAMP_CARD_CAP);
+  lampCards.name = 'rsw_visual_lamp_cards';
+  lampCards.count = 0;
+  lampCards.visible = false;
+  lampCards.castShadow = false;
+  lampCards.receiveShadow = false;
+  lampCards.renderOrder = 6;
+  lampCards.frustumCulled = true;
+  const flameHalo = new THREE.Mesh(flameGeo, flameMat);
+  flameHalo.name = 'rsw_visual_flame_halo';
+  flameHalo.visible = false;
+  flameHalo.frustumCulled = false;
+  flameHalo.renderOrder = 7;
+  lightGroup.add(lampCards, flameHalo);
+  scene.add(lightGroup);
+
   // Reused objects: update() must not allocate.
+  const lampAnchors = [];
+  const _cardM = new THREE.Matrix4();
+  const _cardP = new THREE.Vector3();
+  const _cardQ = new THREE.Quaternion();
+  const _cardS = new THREE.Vector3();
+  const _cardHead = new THREE.Vector3();
+  const _cardIdentity = new THREE.Quaternion();
   const _sunDir = new THREE.Vector3(0, 1, 0);
   const _fillPos = new THREE.Vector3();
   const _target = new THREE.Vector3();
@@ -207,6 +434,115 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
   const _horizonColor = new THREE.Color(0xd7c4a5);
   const _coolColor = new THREE.Color(0x9aa6a8);
   const _warmColor = new THREE.Color(0xd9a25f);
+
+  function addLampAnchor(headX, headY, headZ, height, radius) {
+    if (lampAnchors.length >= LAMP_CARD_CAP) return;
+    if (!Number.isFinite(headX) || !Number.isFinite(headY) || !Number.isFinite(headZ)) return;
+    const h = clamp(Number.isFinite(height) ? height : 4, 2.2, 12);
+    const r = clamp(Number.isFinite(radius) ? radius : LAMP_POOL_RADIUS, 2.6, 7.5);
+    lampAnchors.push({ x: headX, y: headY, z: headZ, h, r });
+  }
+
+  function scanLampAnchors() {
+    lampAnchors.length = 0;
+    // 1) Dressing lamp bodies: instanced posts with the arm toward the road.
+    const bodies = scene.getObjectByName('Dressing_lampBodies');
+    if (bodies && bodies.isInstancedMesh) {
+      const cap = bodies.userData.rswDressingMax || bodies.count || 0;
+      const n = Math.min(bodies.count || cap, cap);
+      for (let i = 0; i < n; i++) {
+        bodies.getMatrixAt(i, _cardM);
+        _cardM.decompose(_cardP, _cardQ, _cardS);
+        _cardHead.set(0.9, 4.02, 0).applyQuaternion(_cardQ).multiply(_cardS).add(_cardP);
+        addLampAnchor(_cardHead.x, _cardHead.y, _cardHead.z, _cardHead.y - _cardP.y, LAMP_POOL_RADIUS);
+      }
+    }
+    // 2) Blender Wheeler St lamp glass (two vintage heads share one material).
+    scene.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (!mats.some(m => m && m.name === 'Mat_Wheeler_LampGlass')) return;
+      const pos = o.geometry.getAttribute('position');
+      if (!pos) return;
+      o.updateWorldMatrix(true, false);
+      const pts = [];
+      for (let i = 0; i < pos.count; i++) {
+        _cardP.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        pts.push(_cardP.clone());
+      }
+      const used = new Array(pts.length).fill(false);
+      for (let i = 0; i < pts.length; i++) {
+        if (used[i]) continue;
+        const group = [pts[i]];
+        used[i] = true;
+        for (let j = i + 1; j < pts.length; j++) {
+          if (!used[j] && pts[j].distanceTo(pts[i]) < 1.6) { group.push(pts[j]); used[j] = true; }
+        }
+        if (group.length < 4) continue;
+        let sx = 0, sy = 0, sz = 0;
+        for (const p of group) { sx += p.x; sy += p.y; sz += p.z; }
+        const hx = sx / group.length, hy = sy / group.length, hz = sz / group.length;
+        let gz = NaN;
+        if (groundAt) { try { gz = groundAt(hx, -hz); } catch (e) { gz = NaN; } }
+        if (!Number.isFinite(gz)) gz = hy - 3.55;
+        addLampAnchor(hx, hy, hz, hy - gz, 5.0);
+      }
+    });
+    // 3) Skate-plaza light poles (school lot pair).
+    const box = new THREE.Box3();
+    scene.traverse(o => {
+      if (!o || typeof o.name !== 'string' || !/^Prop_LightPole_\d+$/.test(o.name)) return;
+      box.setFromObject(o);
+      if (box.isEmpty()) return;
+      const hx = (box.min.x + box.max.x) / 2;
+      const hz = (box.min.z + box.max.z) / 2;
+      const hy = box.max.y - 0.25;
+      let gz = NaN;
+      if (groundAt) { try { gz = groundAt(hx, -hz); } catch (e) { gz = NaN; } }
+      if (!Number.isFinite(gz)) gz = box.min.y;
+      addLampAnchor(hx, hy, hz, hy - gz, 5.6);
+    });
+    // Fill the one instanced mesh; cap any excess above the budget.
+    for (let i = 0; i < lampAnchors.length; i++) {
+      const a = lampAnchors[i];
+      _cardP.set(a.x, a.y, a.z);
+      _cardS.set(a.r, a.h, a.r);
+      _cardM.compose(_cardP, _cardIdentity, _cardS);
+      lampCards.setMatrixAt(i, _cardM);
+    }
+    lampCards.count = lampAnchors.length;
+    lampCards.instanceMatrix.needsUpdate = true;
+    if (lampAnchors.length) lampCards.computeBoundingSphere();
+    applyNight();
+    return lampAnchors.length;
+  }
+
+  function applyNight() {
+    const on = quality > 0 && nightAmount > 0.02;
+    if (lampCards) lampCards.visible = !!(on && lampCards.count > 0);
+    lampMat.uniforms.uOpacity.value = on ? clamp(nightAmount, 0, 1) * 0.98 : 0;
+    if (flameHalo && !on) flameHalo.visible = false;
+  }
+
+  // Day progress (0..1: dawn, noon, golden, dusk, night) to light amount.
+  // Street lights are off through noon and come up from golden hour to full
+  // night, so noon never pays for the cards and dusk gets a warm head start.
+  function nightFactorForProgress(progress) {
+    return clamp((progress - 0.50) / (0.875 - 0.50), 0, 1);
+  }
+
+  function setNight(progress) {
+    if (disposed) return nightAmount;
+    const p = Number(progress);
+    nightAmount = Number.isFinite(p) ? nightFactorForProgress(clamp(p, 0, 1)) : 0;
+    applyNight();
+    return nightAmount;
+  }
+
+  function refreshLamps() {
+    if (disposed) return 0;
+    return scanLampAnchors();
+  }
 
   function applyShadowSettings() {
     const q = QUALITY[quality];
@@ -254,6 +590,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
       lastShadowQuality = quality;
       applyShadowSettings();
     }
+    applyNight();
   }
 
   function buildEnvironment() {
@@ -333,6 +670,13 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
     bounce.color.set(0x000000);
     bounce.groundColor.copy(_groundColor).lerp(_warmColor, 0.35);
 
+    nightAmount = clamp(
+      Object.prototype.hasOwnProperty.call(NIGHT_PRESETS, label)
+        ? NIGHT_PRESETS[label]
+        : (night ? 1 : 0),
+      0, 1,
+    );
+    if (lampAnchors.length === 0) scanLampAnchors();
     if (quality > 0 && !contextLost) buildEnvironment();
     else if (quality <= 0 && envRT) {
       // Release the probe while the off tier is active. scene.environment is
@@ -341,6 +685,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
       envRT = null;
     }
     applyQuality();
+    applyNight();
     return true;
   }
 
@@ -360,6 +705,42 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
 
   function update(dt, player) {
     if (disposed) return;
+    const d = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
+    elapsed += d;
+    // If the map/dressing was not ready at creation, retry a few times; the
+    // game also calls refreshLamps() right after each layer lands.
+    if (lampAnchors.length === 0 && scanTries < 6) {
+      scanCooldown -= d;
+      if (scanCooldown <= 0) {
+        scanCooldown = 1.0;
+        scanTries += 1;
+        scanLampAnchors();
+      }
+    }
+    if (!campLightRef) {
+      campFindCooldown -= d;
+      if (campFindCooldown <= 0) {
+        campFindCooldown = 1.0;
+        campLightRef = scene.getObjectByName('camp-light');
+      }
+    }
+    if (flameHalo) {
+      const cl = campLightRef;
+      const ci = cl ? Number(cl.intensity) || 0 : 0;
+      const on = quality > 0 && nightAmount > 0.02 && ci > 0.05;
+      flameHalo.visible = on;
+      if (on) {
+        const flick = 0.93 + 0.055 * Math.sin(elapsed * 11.3) + 0.025 * Math.sin(elapsed * 23.7 + 1.3);
+        const k = clamp(ci / 12, 0, 1.2) * clamp(nightAmount, 0, 1);
+        const size = FLAME_HALO_SIZE * (0.9 + 0.16 * k);
+        flameHalo.position.set(cl.position.x, cl.position.y - 0.42, cl.position.z);
+        if (cameraRef) flameHalo.quaternion.copy(cameraRef.quaternion);
+        flameHalo.scale.set(size, size, 1);
+        flameMat.uniforms.uOpacity.value = clamp((0.18 + 0.72 * k) * flick * 0.62, 0, 1.05);
+      } else {
+        flameMat.uniforms.uOpacity.value = 0;
+      }
+    }
     const px = player && Number.isFinite(player.x) ? player.x : 0;
     const py = player && Number.isFinite(player.y) ? player.y : 0;
     // Map Y is three's -Z, the same convention as the game.
@@ -423,6 +804,13 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
     scene.remove(bounce);
     if (fill.dispose) fill.dispose();
     if (bounce.dispose) bounce.dispose();
+    if (lightGroup.parent) scene.remove(lightGroup);
+    lightGroup.clear();
+    lampGeo.dispose();
+    flameGeo.dispose();
+    lampMat.dispose();
+    flameMat.dispose();
+    lightAtlas.dispose();
     if (envRT) {
       if (scene.environment === envRT.texture || scene.environment === null) {
         scene.environment = original.environment;
@@ -491,6 +879,16 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
         radius: sun.shadow.radius,
       },
       sunDir: { x: +_sunDir.x.toFixed(3), y: +_sunDir.y.toFixed(3), z: +_sunDir.z.toFixed(3) },
+      night: +nightAmount.toFixed(3),
+      lightCards: {
+        lamps: lampAnchors.length,
+        lampVisible: !!(lampCards && lampCards.visible),
+        lampOpacity: +lampMat.uniforms.uOpacity.value.toFixed(3),
+        flameVisible: !!(flameHalo && flameHalo.visible),
+        flameOpacity: +flameMat.uniforms.uOpacity.value.toFixed(3),
+        drawCalls: (lampCards && lampCards.visible && lampCards.count > 0 ? 1 : 0) + (flameHalo && flameHalo.visible ? 1 : 0),
+        atlas: LAMP_ATLAS_W + 'x' + LAMP_ATLAS_H,
+      },
     };
   }
 
@@ -498,5 +896,5 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera } = {}
   // its own preset, which is cheap because the key is unchanged.
   setPreset('Noon', DEFAULT_PRESET);
 
-  return { update, setPreset, setQuality, dispose, debug };
+  return { update, setPreset, setQuality, setNight, refreshLamps, dispose, debug };
 }

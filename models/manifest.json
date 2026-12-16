@@ -128,7 +128,7 @@
     {
       "id": "char-and-grill",
       "file": "char-and-grill/char-and-grill.glb",
-      "bytes": 339796
+      "bytes": 873636
     },
     {
       "id": "commercial-storefront",
@@ -143,12 +143,12 @@
     {
       "id": "cypress-savings-bank",
       "file": "cypress-savings-bank/cypress-savings-bank.glb",
-      "bytes": 403444
+      "bytes": 976756
     },
     {
       "id": "deli-mile",
       "file": "deli-mile/deli-mile.glb",
-      "bytes": 338216
+      "bytes": 965320
     },
     {
       "id": "ebike",
@@ -368,7 +368,7 @@
     {
       "id": "shoals-tire-and-wheel",
       "file": "shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
-      "bytes": 146636
+      "bytes": 405020
     },
     {
       "id": "skateboard",
@@ -378,12 +378,12 @@
     {
       "id": "sombrero-express",
       "file": "sombrero-express/sombrero-express.glb",
-      "bytes": 204404
+      "bytes": 561824
     },
     {
       "id": "sunshine-car-wash",
       "file": "sunshine-car-wash/sunshine-car-wash.glb",
-      "bytes": 419792
+      "bytes": 1030428
     },
     {
       "id": "suv",
