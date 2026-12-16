@@ -2,44 +2,54 @@
 
 - **Ref:** `base_pieces_sheet.webp` 05 Bedroll. **Id:** `base-bedroll` (game type `bedroll`, `MODEL_IDS.base.bedroll`). **File:** `models/base-bedroll/base-bedroll.glb` (replaces the old GLB).
 - **One line:** 2 × 1 m bedroll on a low frame: olive blanket, cream pillow, pack and lantern.
+- **Class:** base
+- **Ink thickness:** 0.008 m
+- **Size (W × D × H):** 2.00 × 1.00 × 0.45 m
+- **Bounds (x, y, z):** x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m
+- **Collision box:** x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m
 
 ## Size, grid, origin
 
-- W × D × H: 2.00 × 1.00 × 0.45 m. Mat/bedding top at 0.25 m; pack/lantern rise to 0.45 m (existing GLB is 1.96 × 1.00 × 0.45).
+- W × D × H: 2.00 × 1.00 × 0.45 m (header = part-table bounds = collision box = Done-when bounds).
 - 2 m grid: `data/game/base_pieces.json` footprint `w: 2, d: 1`; one 2 m tile × half tile (0.5 m quarter-cell snap). Sheet "1 m grid" does not apply.
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Head end at -X, foot end at +X. Root node `BaseBedroll_Root`.
+- Mat/bedding top at 0.30 m; pillow, roll, pack flap and lantern rise to 0.45 m. Mesh stays inside 2.00 × 1.00 × 0.45 m.
 
-## Parts (painted mesh `BaseBedroll_Paint`, atlas `mat_base-bedroll`)
+## Parts (painted meshes `BaseBedroll_Paint`, one atlas `mat_base-bedroll`, 1024 px; hull rule in Ink)
 
-| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris |
-|---|---|---|---|---|---|
-| Frame_Skirt | box | 1.90 × 0.10 × 0.90 | 0, 0.05, 0 | #6A5040 | 12 |
-| Foam_Pad | box | 1.84 × 0.12 × 0.88 | 0, 0.16, 0 | #B59E78 | 12 |
-| Mattress | box | 1.76 × 0.10 × 0.84 | 0.02, 0.27, 0 | #D6C3A3 | 12 |
-| Blanket_Main | box | 1.06 × 0.10 × 0.90 | 0.34, 0.33, 0 | #6E7048 | 12 |
-| Blanket_Roll | box | 0.30 × 0.14 × 0.82 | 0.82, 0.31, 0 | #5A5E3C | 12 |
-| Pillow | box | 0.36 × 0.15 × 0.62 | -0.66, 0.31, 0 | #D6C3A3 | 12 |
-| Pack | box | 0.32 × 0.30 × 0.40 | -0.82, 0.26, 0.24 | #B59E78 | 12 |
-| Pack_Flap | box | 0.34 × 0.08 × 0.42 | -0.82, 0.40, 0.24 | #6B4630 | 12 |
-| Lantern_Base | box | 0.14 × 0.06 × 0.14 | -0.84, 0.22, -0.26 | #56606A | 12 |
-| Lantern_Globe | box | 0.10 × 0.12 × 0.10 | -0.84, 0.31, -0.26 | #E8A43A | 12 |
-| Strap_A | box | 0.06 × 0.04 × 0.92 | 0.14, 0.38, 0 | #6B4630 | 12 |
-| Strap_B | box | 0.06 × 0.04 × 0.92 | 0.62, 0.38, 0 | #6B4630 | 12 |
-| Dirt_Patch | paint only | — | outer frame corners | #5C4A3A | 0 |
+### BaseBedroll_Paint
 
-**Budget:** atlas ≤ 1024 px. Paint tris ≤ 150 (ceiling 6,000). Ink tris ≤ paint. Total ≤ 300 (ceiling 20,000; `item` cap 3,000). Draws: 2 (paint + ink). GLB < 1.5 MB (aim < 400 KB).
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Frame_Skirt | box, chamfered | 2 × 0.12 × 1 | 0, 0.06, 0 | #6A5040 | 60 | hull |
+| Foam_Pad | box, quilted | 1.88 × 0.1 × 0.92 | 0, 0.17, 0 | #B59E78 | 44 | hull |
+| Mattress | box, quilted, 2 loops | 1.74 × 0.08 × 0.84 | 0.02, 0.26, 0 | #D6C3A3 | 72 | hull |
+| Blanket_Main | draped box, folded edge | 1.04 × 0.06 × 0.9 | 0.36, 0.33, 0 | #6E7048 | 96 | hull |
+| Blanket_Roll | rolled blanket, 12-sided | 0.24 × 0.14 × 0.82 | 0.86, 0.36, 0 | #5A5E3C | 96 | hull |
+| Pillow | pillow, beveled | 0.36 × 0.13 × 0.62 | -0.68, 0.31, 0 | #D6C3A3 | 84 | hull |
+| Pack | canvas pack, beveled | 0.3 × 0.3 × 0.4 | -0.84, 0.28, 0.25 | #B59E78 | 84 | hull |
+| Pack_Flap | box, curved flap | 0.32 × 0.08 × 0.42 | -0.84, 0.41, 0.25 | #6B4630 | 36 | hull |
+| Lantern_Base | box, beveled | 0.14 × 0.06 × 0.14 | -0.86, 0.15, -0.3 | #56606A | 28 | hull |
+| Lantern_Globe | lantern globe, 8-sided | 0.1 × 0.12 × 0.1 | -0.86, 0.25, -0.3 | #E8A43A | 48 | hull |
+| Strap_A | leather strap | 0.06 × 0.036 × 0.9 | 0.16, 0.39, 0 | #6B4630 | 44 | hull |
+| Strap_B | leather strap | 0.06 × 0.036 × 0.9 | 0.66, 0.39, 0 | #6B4630 | 44 | hull |
+| Buckle_A | buckle | 0.09 × 0.06 × 0.1 | 0.16, 0.39, 0.28 | #8B939C | 16 | hull |
+| Buckle_B | buckle | 0.09 × 0.06 × 0.1 | 0.66, 0.39, 0.28 | #8B939C | 16 | hull |
 
-## Ink (all parts)
+## Ink (all hulled parts, class thickness 0.008 m)
 
-- One shell `BaseBedroll_ink`: duplicate of painted mesh, Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Material `ink`: #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1.
-- Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) d ≥ 0.20; mid (0.80, 0.75, 0.68) -0.25 ≤ d < 0.20; dark (0.56, 0.46, 0.38) d < -0.25; d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- **Ink mesh:** `BaseBedroll_ink`
+- Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
+- **Hull manifest:** 14 hull, 0 detail parts (14 rows). Hull: Frame_Skirt, Foam_Pad, Mattress, Blanket_Main, Blanket_Roll, Pillow, Pack, Pack_Flap, Lantern_Base, Lantern_Globe, Strap_A, Strap_B, Buckle_A, Buckle_B. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-bedroll`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
-- Hand rule: parts over 0.20 m are hulled; only parts ≤ 0.20 m stay paint only. Coverage ≤ 0.085 m. Overrides `STYLE_BLENDER.md` thickness table.
 
 ## Collision and use
 
-- Game collision rect: `w 2.0 × d 1.0 m` from `data/game/base_pieces.json`. `bedroll` is a walkthrough type (`web/base.js`), so the rect does not block movement; it reserves the cell and blocks overlapping builds.
-- Player use: rest/spawn piece. "Owned / guest tint" is applied by the game to the whole piece; do not bake owner/guest variants.
+- Collision box: x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m — matches Bounds and part-table AABB.
+- Game collision rect: `w 2.0 × d 1.0 m`, centred on the piece origin, axis-aligned; built from `data/game/base_pieces.json` (`bedroll`), not from the mesh. Mesh stays inside it.
+- Player use: sleeper/rest spot in the base; solid, low enough to step over visually but treated as a blocking piece by the footprint.
 
 ## Sheet traps
 
@@ -47,10 +57,18 @@
 - "All pieces snap to 1m grid" — game grid is 2.0 m; the 2 × 1 m data footprint wins.
 - Concept labels ("REST / SPAWN", "SIDE", "FRONT") are sheet chrome, not mesh text.
 - Blanket folds, stitches, dirt and lantern glass are paint only; lantern is not emissive.
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
+- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
 
 ## Done when
 
-- [ ] Bounds x ±1.00, z ±0.50, y 0.00–0.45; root `BaseBedroll_Root`.
-- [ ] Paint tris ≤ 150; ink ≤ paint; 2 draws; atlas ≤ 1024; GLB plain < 1.5 MB; `audit_model.py` passes.
-- [ ] `BaseBedroll_ink` 0.012 m, flipped, rim off, material checks pass; parts > 0.20 m hulled; coverage ≤ 0.085 m.
-- [ ] Head end at -X; game loads `new:base-bedroll` with no warning.
+- [ ] Bounds: x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m
+- [ ] Collision box matches Bounds: x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m
+- [ ] Budget: paint tris 768 / cap 1500; ink tris 768; total 1536 / cap 3000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 400 KB
+- [ ] Hull manifest: 14 hull, 0 detail parts (see Ink)

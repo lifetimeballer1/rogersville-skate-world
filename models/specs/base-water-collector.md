@@ -2,45 +2,58 @@
 
 - **Ref:** `base_pieces_sheet.webp` 08 Water Collector. **Id:** `base-water-collector` (game type `water_collector`, `MODEL_IDS.base.water_collector`). **File:** `models/base-water-collector/base-water-collector.glb` (replaces the old GLB).
 - **One line:** 1 m rain collector: blue-grey barrel on a low stand, tarp funnel, pipe spigot, tin cup and small filter can.
+- **Class:** base
+- **Ink thickness:** 0.008 m
+- **Size (W × D × H):** 1.00 × 1.00 × 1.10 m
+- **Bounds (x, y, z):** x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m
+- **Collision box:** x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m
 
 ## Size, grid, origin
 
-- W × D × H: 1.00 × 1.00 × 1.10 m. Barrel Ø0.62 m, funnel Ø0.74 m, spigot/cup to z -0.46 (inside 1.00 × 1.00 m). Existing GLB is 0.981 × 0.897 × 1.187: keep the new top ≤ 1.10 m.
+- W × D × H: 1.00 × 1.00 × 1.10 m (header = part-table bounds = collision box = Done-when bounds).
 - 2 m grid: `data/game/base_pieces.json` footprint `w: 1, d: 1`; sits centred inside one 2 m tile (1 × 1 tile, 0.5 m quarter-cell snap). Sheet "1 m grid" does not apply.
 - Origin: ground centre, front -Z (spigot/cup side faces -Z; +Y up; Blender front +Y). Root node `BaseWaterCollector_Root`.
+- Visible mesh fills 1.00 × 1.00 × 1.10 m: stand cross rails reach x ±0.50, cup tray reaches z -0.50 and rear foot rail z +0.50, funnel rim is Ø0.78 m, funnel rim top is 1.10 m (≤ 1.10 m cap; existing GLB is 1.187 m).
 
-## Parts (painted mesh `BaseWaterCollector_Paint`, atlas `mat_base-water-collector`)
+## Parts (painted meshes `BaseWaterCollector_Paint`, one atlas `mat_base-water-collector`, 1024 px; hull rule in Ink)
 
-| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris |
-|---|---|---|---|---|---|
-| Stand_FL/FR/RL/RR | box ×4 | 0.10 × 0.16 × 0.10 | ±0.26, 0.08, ±0.26 | #6A5040 | 48 |
-| Barrel | cylinder Ø0.62 × 0.86 | 0.62 × 0.86 × 0.62 | 0, 0.47, 0 | #6F7E86 + rust #A6512A paint | 24 |
-| Hoop_Lower | cylinder Ø0.64 × 0.05 | 0.64 × 0.05 × 0.64 | 0, 0.26, 0 | #56606A | 24 |
-| Hoop_Upper | cylinder Ø0.64 × 0.05 | 0.64 × 0.05 × 0.64 | 0, 0.68, 0 | #56606A | 24 |
-| Funnel | cone Ø0.74 × 0.22 | 0.74 × 0.22 × 0.74 | 0, 0.94, 0 | #B59E78 | 24 |
-| Funnel_Hoop | cylinder Ø0.76 × 0.04 | 0.76 × 0.04 × 0.76 | 0, 1.05, 0 | #8B939C | 24 |
-| Spigot | box | 0.06 × 0.08 × 0.18 | 0, 0.30, -0.34 | #8B939C | 12 |
-| Spigot_Handle | box | 0.04 × 0.04 × 0.08 | 0, 0.36, -0.38 | #56606A | 12 |
-| Tin_Cup | cylinder Ø0.10 × 0.12 | 0.10 × 0.12 × 0.10 | 0, 0.06, -0.42 | #8B939C | 16 |
-| Filter_Can | cylinder Ø0.26 × 0.42 | 0.26 × 0.42 × 0.26 | 0.30, 0.21, 0.28 | #708089 | 20 |
-| Filter_Lid | box | 0.28 × 0.04 × 0.28 | 0.30, 0.44, 0.28 | #56606A | 12 |
-| Rope_Tie | box | 0.42 × 0.03 × 0.03 | 0, 0.88, -0.10, rot Z 0 | #B59E78 | 12 |
-| Moss | paint only | — | base/stand | #5A7830 | 0 |
-| Drip | paint only | — | spigot to cup | #B9C2B8 | 0 |
+### BaseWaterCollector_Paint
 
-**Budget:** atlas ≤ 1024 px. Paint tris ≤ 280 (ceiling 6,000). Ink tris ≤ paint. Total ≤ 560 (ceiling 20,000; `item` cap 3,000). Draws: 2 (paint + ink). GLB < 1.5 MB (aim < 400 KB).
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Stand_FL | stand leg, chamfered | 0.1 × 0.16 × 0.1 | -0.26, 0.08, -0.26 | #6A5040 | 36 | hull |
+| Stand_FR | stand leg, chamfered | 0.1 × 0.16 × 0.1 | 0.26, 0.08, -0.26 | #6A5040 | 36 | hull |
+| Stand_RL | stand leg, chamfered | 0.1 × 0.16 × 0.1 | -0.26, 0.08, 0.26 | #6A5040 | 36 | hull |
+| Stand_RR | stand leg, chamfered | 0.1 × 0.16 × 0.1 | 0.26, 0.08, 0.26 | #6A5040 | 36 | hull |
+| Barrel | barrel, 12-sided | 0.62 × 0.86 × 0.62 | 0, 0.47, 0 | #6F7E86 + rust #A6512A paint | 88 | hull |
+| Hoop_Lower | steel hoop, 12-sided ring | 0.66 × 0.05 × 0.66 | 0, 0.26, 0 | #56606A | 48 | hull |
+| Hoop_Upper | steel hoop, 12-sided ring | 0.66 × 0.05 × 0.66 | 0, 0.68, 0 | #56606A | 48 | hull |
+| Funnel | tarp funnel cone, 12-sided | 0.74 × 0.2 × 0.74 | 0, 0.96, 0 | #B59E78 | 60 | hull |
+| Funnel_Hoop | steel rim, 12-sided ring | 0.78 × 0.04 × 0.78 | 0, 1.08, 0 | #8B939C | 48 | hull |
+| Spigot | pipe spigot | 0.06 × 0.08 × 0.22 | 0, 0.3, -0.38 | #8B939C | 36 | hull |
+| Spigot_Handle | valve handle | 0.04 × 0.04 × 0.07 | 0, 0.37, -0.44 | #56606A | 20 | hull |
+| Tin_Cup | tin cup, 8-sided | 0.1 × 0.12 × 0.1 | 0, 0.06, -0.42 | #8B939C | 44 | hull |
+| Cup_Tray | drip tray | 0.56 × 0.04 × 0.24 | 0, 0.02, -0.38 | #6A5040 | 36 | hull |
+| Stand_Cross_F | stand cross rail | 1 × 0.06 × 0.1 | 0, 0.03, -0.26 | #6A5040 | 48 | hull |
+| Stand_Cross_B | stand cross rail | 1 × 0.06 × 0.1 | 0, 0.03, 0.26 | #6A5040 | 48 | hull |
+| Rear_Foot_Rail | stand foot rail | 0.56 × 0.04 × 0.24 | 0, 0.02, 0.38 | #6A5040 | 48 | hull |
+| Filter_Can | filter can, 8-sided | 0.26 × 0.42 × 0.26 | 0.24, 0.21, 0.24 | #708089 | 60 | hull |
+| Filter_Lid | filter lid | 0.28 × 0.04 × 0.28 | 0.24, 0.44, 0.24 | #56606A | 28 | hull |
 
-## Ink (all parts)
+## Ink (all hulled parts, class thickness 0.008 m)
 
-- One shell `BaseWaterCollector_ink`: duplicate of painted mesh, Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Material `ink`: #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1.
-- Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) d ≥ 0.20; mid (0.80, 0.75, 0.68) -0.25 ≤ d < 0.20; dark (0.56, 0.46, 0.38) d < -0.25; d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- **Ink mesh:** `BaseWaterCollector_ink`
+- Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
+- **Hull manifest:** 18 hull, 0 detail parts (18 rows). Hull: Stand_FL, Stand_FR, Stand_RL, Stand_RR, Barrel, Hoop_Lower, Hoop_Upper, Funnel, Funnel_Hoop, Spigot, Spigot_Handle, Tin_Cup, Cup_Tray, Stand_Cross_F, Stand_Cross_B, Rear_Foot_Rail, Filter_Can, Filter_Lid. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-water-collector`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
-- Hand rule: parts over 0.20 m are hulled; only parts ≤ 0.20 m (spigot, handle, cup) stay paint only. Coverage ≤ 0.085 m. Overrides `STYLE_BLENDER.md` thickness table.
 
 ## Collision and use
 
-- Game collision rect: `w 1.0 × d 1.0 m` from `data/game/base_pieces.json`; mesh stays inside it. `solid: true`: blocks the player and enemies.
-- Player use: survival water facility; needs sky exposure (game checks the cell, not the mesh). Keep the funnel open top inside the rect.
+- Collision box: x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m — matches Bounds and part-table AABB.
+- Game collision rect: `w 1.0 × d 1.0 m`, centred on the piece origin, axis-aligned; built from `data/game/base_pieces.json` (`water_collector`), not from the mesh. Mesh stays inside it.
+- Player use: rain collector for the base; solid. Water/drip is paint colour only (no transparent liquid mesh, no emission); collect interaction is game-side.
 
 ## Sheet traps
 
@@ -48,10 +61,18 @@
 - "All pieces snap to 1m grid" — game grid is 2.0 m.
 - Concept labels ("SURVIVAL / WATER", "SIDE") are sheet chrome, not mesh text.
 - Rust streaks, moss, drip line and water in the cup are paint only; no transparent liquid mesh or emission.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
+- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
 
 ## Done when
 
-- [ ] Bounds x ±0.50, z ±0.50, y 0.00–1.10; spigot/cup face -Z; root `BaseWaterCollector_Root`.
-- [ ] Paint tris ≤ 280; ink ≤ paint; 2 draws; atlas ≤ 1024; GLB plain < 1.5 MB; `audit_model.py` passes.
-- [ ] `BaseWaterCollector_ink` 0.012 m, flipped, rim off, material checks pass; parts > 0.20 m hulled; coverage ≤ 0.085 m.
-- [ ] Game loads `new:base-water-collector` with no warning.
+- [ ] Bounds: x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m
+- [ ] Collision box matches Bounds: x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m
+- [ ] Budget: paint tris 804 / cap 1500; ink tris 804; total 1608 / cap 3000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 400 KB
+- [ ] Hull manifest: 18 hull, 0 detail parts (see Ink)

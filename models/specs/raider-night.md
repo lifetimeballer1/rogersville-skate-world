@@ -1,59 +1,87 @@
 # raider-night
 
 - **Ref:** `night_raid_sheet.webp` 06 Raiders approaching — **Raider A — Bat / Mask**. **Id:** `raider-night` (existing `MODEL_IDS.raiderNight` / `MODEL_IDS.raiders.night`; the first night raider, variant A). Replacement for `models/raider-night/raider-night.glb` (same id, nodes, rig and clip names).
-- **One line:** Night raider A: hooded, masked scavenger in a long dark rain coat, mitts and boots, carrying a worn wooden bat over the shoulder.
+- **One line:** Night raider A: hooded, masked scavenger in a long dark rain coat, mitts and boots, carrying a worn wooden bat at his right side.
+- **Class:** rider
+- **Ink thickness:** 0.012 m
+- **Size (W × D × H):** 0.72 × 0.36 × 1.86 m
+- **Bounds (x, y, z):** x -0.36..0.36, y 0.00..1.86, z -0.18..0.18 m
+- **Collision box:** x -0.36..0.36, y 0.00..1.86, z -0.18..0.18 m
+- **Waiver:** 5 draws / 2 materials: Body + 3 removable gear meshes (`RaiderNight_Gear_Coat`, `RaiderNight_Gear_Head` with hood + mask, `RaiderNight_Gear_Bat`) + one merged ink mesh, all paint on one atlas material. Draw count matches the existing raider-night file's 5 draws; needs the same gear-node/README waiver note as the existing file (outside this PR's files).
 
-## Size, rig, origin
+## Size, grid, origin
 
-- Height: **1.86 m** to top of hood (existing GLB 1.862 m; the night raid placeholder is 1.85–1.9 m). Width 0.72 m, depth 0.55 m including hood and pack. Sheet section 06 gives no dimensions; these follow the existing file and the 1.75 m player for scale contrast.
-- Origin: ground centre between the feet, front -Z (+Y up; Blender front +Y). Root node `RaiderNight_Root`.
+- W × D × H: 0.72 × 0.36 × 1.86 m (header = part-table bounds = collision box = Done-when bounds).
+- Height: **1.86 m** to top of hood (existing GLB 1.862 m; the night raid placeholder is 1.85–1.9 m). Width **0.72 m** (sleeve outer faces at x ±0.36); depth from table bounds (boots toe z -0.18, coat back z +0.18). Sheet section 06 gives no dimensions; these follow the existing file scale and the game's raid fit.
+- Origin: ground centre between the feet, front -Z (+Y up; Blender front +Y). Root node `RaiderNight_Root`. Table positions are model-space bind-pose rest metres.
+- **Mesh nodes (5 draws):** `RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Head` (hood + mask), `RaiderNight_Gear_Bat`, `RaiderNight_ink`.
 - **Rig (exact, same as the existing file):** skin `RaiderNight_Armature`, 19 bones — `hips, spine, chest, neck, head, shoulder.L, shoulder.R, upper_arm.L, upper_arm.R, lower_arm.L, lower_arm.R, hand.L, hand.R, upper_leg.L, upper_leg.R, lower_leg.L, lower_leg.R, foot.L, foot.R`. `.L` = -X, `.R` = +X. No other bones; no IK/constraints exported.
 - **Clips (exact 17 names):** `Idle, Walk, SkatePush, SkateCruise, Ollie, Brake, Fall, BikePedal, Sit, CarDrive, SkateGlide, SkateOllie, Bail, IdleLook, EmoteWave, Point, Victory`. Used by raids: `Idle` (breathing, bat resting on shoulder), `Walk` (steady approach, ~1.1 m/s), `Point` (bat swing / attack one-shot, no jump). Other slots (includes the 12 `MODEL_PACK.riderClips` names and the legacy aliases) are short low-key reuse clips derived from Idle/Walk, present by name only.
-- **Bind pose: standing, bat held in `hand.R` resting on the right shoulder** (so a static spawn reads as an armed raider; the mesh node `RaiderNightA_Bat` is skinned 100% to `hand.R`). Existing nodes: `RaiderNight_Root` → `RaiderNight_Armature` (skin) → `RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Hood`, `RaiderNight_Gear_Mask`, `RaiderNight_Gear_Bat`, `RaiderNight_ink`.
 
-## Parts (painted meshes, one atlas `mat_raider-night`, 1024 px; all skinned to the 19 bones)
+## Parts (painted meshes `RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Head`, `RaiderNight_Gear_Bat`, one atlas `mat_raider-night`, 1024 px; hull rule in Ink)
 
-| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris |
-|---|---|---|---|---|---|---|
-| **RaiderNight_Body** | | | | | | |
-| Head | sphere-ish low-poly | 0.18 × 0.22 × 0.20 | 0, 1.70, -0.01 | head | #3B3F3D balaclava (only eye slit skin #B5805A) | 280 |
-| Neck | cylinder Ø 0.11 × 0.10 | 0.11 × 0.10 × 0.11 | 0, 1.56, 0 | neck | #2E2E2C | 40 |
-| Torso | box-ish | 0.42 × 0.48 × 0.25 | 0, 1.26, 0 | spine 0.4, chest 0.6 | #2E2E2C | 200 |
-| Trousers_Waist | box | 0.36 × 0.16 × 0.23 | 0, 0.96, 0 | hips | #3A4448 | 140 |
-| Thigh_L/R | tapered box | 0.15 × 0.44 × 0.17 each | ±0.10, 0.70, 0 | upper_leg.L/R | #3A4448 | 120 |
-| Shin_L/R | tapered box | 0.12 × 0.40 × 0.14 each | ±0.10, 0.27, 0 | lower_leg.L/R | #3A4448, knee patch #6E7048 paint | 120 |
-| Boot_L/R | box + toe box | 0.12 × 0.18 × 0.28 each | ±0.10, 0.09, -0.04 | foot.L/R | #2E2E2E, sole #1E2A32 | 160 |
-| Mits_L/R | box + thumb | 0.09 × 0.15 × 0.06 each | ±0.28, 0.84, 0.03 | hand.L/R | #6E7048 wool | 100 |
-| **RaiderNight_Gear_Coat** | | | | | | |
-| Coat_Body | long box shell, open front | 0.48 × 0.86 × 0.30 | 0, 0.92, 0.01 | chest 0.4, spine 0.4, hips 0.2 | #2E2E2C | 320 |
-| Coat_Skirt_L/R | box ×2 lower flaps | 0.18 × 0.42 × 0.26 | ±0.16, 0.48, 0.01 | upper_leg.L/R 0.6, hips 0.4 | #2E2E2C with #3A4448 wear paint | 48 |
-| Coat_Sleeve_Upper_L/R | tapered box | 0.12 × 0.32 × 0.13 each | ±0.27, 1.36, 0.01 | upper_arm.L/R | #2E2E2C | 96 |
-| Coat_Sleeve_Fore_L/R | tapered box | 0.10 × 0.28 × 0.11 each | ±0.28, 1.06, 0.02 | lower_arm.L/R | #2E2E2C, cuff #3A4448 | 96 |
-| Coat_Buttons | paint only | — | front placket | — | #56606A | 0 |
-| **RaiderNight_Gear_Hood** | | | | | | |
-| Hood_Crown | box-ish low dome | 0.24 × 0.20 × 0.26 | 0, 1.80, 0.02 | head | #2E2E2C | 120 |
-| Hood_Collar | box | 0.30 × 0.14 × 0.26 | 0, 1.62, 0.05 | chest 0.5, neck 0.5 | #2A343A | 36 |
-| **RaiderNight_Gear_Mask** | | | | | | |
-| Mask_Face | box, flat front | 0.17 × 0.16 × 0.04 | 0, 1.68, -0.11 | head | #E8DFC8 with #B15E3A stripe and #8C7A64 stitch paint | 24 |
-| Mask_Strap | 2 boxes | 0.02 × 0.04 × 0.22 | ±0.095, 1.68, 0.0 | head | #2E2E2C | 24 |
-| **RaiderNight_Gear_Bat** (= `weapon-bat.glb` dims 0.07 × 0.78 m, held) | | | | | | |
-| Bat_Handle | cylinder Ø 0.028 × 0.24 | 0.028 × 0.028 × 0.24 | local to hand.R | hand.R | #907060 with #2E2E2C tape | 16 |
-| Bat_Barrel | cylinder Ø 0.065 × 0.50 | 0.065 × 0.065 × 0.50 | local to hand.R | hand.R | #B98854, scuffs | 16 |
-| Bat_End | cylinder Ø 0.066 × 0.02 | 0.066 × 0.066 × 0.02 | local to hand.R | hand.R | #8B6E4E | 12 |
+### RaiderNight_Body
 
-**Budget:** one 1024 px atlas (1 atlas, `mat_raider-night`). Paint tris: budget ≤ 2,500, ceiling 6,000. Ink tris ≤ paint. Total ≤ 5,000 (ceilings 20,000; `audit_model.py` rider/enemy cap 12,000). Draws: 6 paint meshes + `ink` = 7. GLB < 1.5 MB.
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|---|
+| Head | sphere-ish low-poly | 0.18 × 0.22 × 0.2 | 0, 1.66, -0.02 | head | #3B3F3D balaclava (only eye slit skin #B5805A) | 300 | hull |
+| Neck | cylinder Ø 0.11 × 0.10 | 0.11 × 0.1 × 0.11 | 0, 1.51, 0 | neck | #2E2E2C | 52 | hull |
+| Torso | box-ish | 0.42 × 0.48 × 0.25 | 0, 1.22, 0 | spine 0.4, chest 0.6 | #2E2E2C | 220 | hull |
+| Trousers_Waist | box | 0.36 × 0.16 × 0.23 | 0, 0.94, 0 | hips | #3A4448 | 160 | hull |
+| Thigh_L | tapered box | 0.15 × 0.44 × 0.17 | -0.1, 0.68, 0 | upper_leg.L | #3A4448 | 140 | hull |
+| Thigh_R | tapered box | 0.15 × 0.44 × 0.17 | 0.1, 0.68, 0 | upper_leg.R | #3A4448 | 140 | hull |
+| Shin_L | tapered box | 0.12 × 0.4 × 0.14 | -0.1, 0.26, 0 | lower_leg.L | #3A4448, knee patch #6E7048 paint | 130 | hull |
+| Shin_R | tapered box | 0.12 × 0.4 × 0.14 | 0.1, 0.26, 0 | lower_leg.R | #3A4448, knee patch #6E7048 paint | 130 | hull |
+| Boot_L | box + toe box | 0.12 × 0.18 × 0.28 | -0.1, 0.09, -0.04 | foot.L | #2E2E2E, sole #1E2A32 | 170 | hull |
+| Boot_R | box + toe box | 0.12 × 0.18 × 0.28 | 0.1, 0.09, -0.04 | foot.R | #2E2E2E, sole #1E2A32 | 170 | hull |
+| Mits_L | box + thumb | 0.09 × 0.15 × 0.06 | -0.3, 0.87, 0.02 | hand.L | #6E7048 wool | 120 | hull |
+| Mits_R | box + thumb | 0.09 × 0.15 × 0.06 | 0.3, 0.87, 0.02 | hand.R | #6E7048 wool | 120 | hull |
 
-## Ink (all parts)
+### RaiderNight_Gear_Coat
 
-- One shell `RaiderNight_ink`: duplicate of `Body`, `Gear_Coat`, `Gear_Hood`, `Gear_Bat` (exclude thin `Gear_Mask` and its strap from the hull; they stay paint only), joined into one mesh, skinned with the same weights, Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Material `ink`: #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1.
-- Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) d ≥ 0.20; mid (0.80, 0.75, 0.68) -0.25 ≤ d < 0.20; dark (0.56, 0.46, 0.38) d < -0.25; d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|---|
+| Coat_Body | long box shell, open front | 0.48 × 0.86 × 0.26 | 0, 0.9, 0.05 | chest 0.4, spine 0.4, hips 0.2 | #2E2E2C | 360 | hull |
+| Coat_Skirt_L | lower coat flap | 0.18 × 0.42 × 0.26 | -0.16, 0.44, 0.04 | upper_leg.L 0.6, hips 0.4 | #2E2E2C with #3A4448 wear paint | 48 | hull |
+| Coat_Skirt_R | lower coat flap | 0.18 × 0.42 × 0.26 | 0.16, 0.44, 0.04 | upper_leg.R 0.6, hips 0.4 | #2E2E2C with #3A4448 wear paint | 48 | hull |
+| Coat_Sleeve_Upper_L | tapered sleeve | 0.12 × 0.32 × 0.13 | -0.3, 1.3, 0.01 | upper_arm.L | #2E2E2C | 120 | hull |
+| Coat_Sleeve_Upper_R | tapered sleeve | 0.12 × 0.32 × 0.13 | 0.3, 1.3, 0.01 | upper_arm.R | #2E2E2C | 120 | hull |
+| Coat_Sleeve_Fore_L | tapered sleeve + cuff | 0.1 × 0.28 × 0.11 | -0.3, 0.98, 0.02 | lower_arm.L | #2E2E2C, cuff #3A4448 | 110 | hull |
+| Coat_Sleeve_Fore_R | tapered sleeve + cuff | 0.1 × 0.28 × 0.11 | 0.3, 0.98, 0.02 | lower_arm.R | #2E2E2C, cuff #3A4448 | 110 | hull |
+
+### RaiderNight_Gear_Head
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|---|
+| Hood_Crown | box-ish low dome | 0.24 × 0.2 × 0.26 | 0, 1.76, 0.02 | head | #2E2E2C | 140 | hull |
+| Hood_Collar | box | 0.3 × 0.14 × 0.26 | 0, 1.58, 0.05 | chest 0.5, neck 0.5 | #2A343A | 48 | hull |
+| Mask_Face | box, flat front | 0.17 × 0.16 × 0.04 | 0, 1.64, -0.11 | head | #E8DFC8 with #B15E3A stripe and #8C7A64 stitch paint | 36 | hull |
+| Mask_Strap_L | box strap | 0.03 × 0.04 × 0.22 | -0.095, 1.64, 0 | head | #2E2E2C | 24 | hull |
+| Mask_Strap_R | box strap | 0.03 × 0.04 × 0.22 | 0.095, 1.64, 0 | head | #2E2E2C | 24 | hull |
+
+### RaiderNight_Gear_Bat
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|---|
+| Bat_Handle | handle, 8-sided | 0.034 × 0.42 × 0.034 | 0.3, 0.98, -0.04 | hand.R | #907060 with #2E2E2C tape | 44 | hull |
+| Bat_Knob | knob, 8-sided | 0.04 × 0.03 × 0.04 | 0.3, 0.755, -0.04 | hand.R | #8B6E4E | 28 | hull |
+| Bat_Taper | taper, 8-sided | 0.044 × 0.16 × 0.044 | 0.3, 1.27, -0.04 | hand.R | #907060 | 40 | hull |
+| Bat_Barrel | barrel, 12-sided | 0.07 × 0.42 × 0.07 | 0.3, 1.49, -0.04 | hand.R | #B98854, scuffs | 72 | hull |
+
+## Ink (all hulled parts, class thickness 0.012 m)
+
+- **Ink mesh:** `RaiderNight_ink`
+- Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (rider = 0.012 m).
+- **Hull manifest:** 28 hull, 0 detail parts (28 rows). Hull: Head, Neck, Torso, Trousers_Waist, Thigh_L, Thigh_R, Shin_L, Shin_R, Boot_L, Boot_R, Mits_L, Mits_R, Coat_Body, Coat_Skirt_L, Coat_Skirt_R, Coat_Sleeve_Upper_L, Coat_Sleeve_Upper_R, Coat_Sleeve_Fore_L, Coat_Sleeve_Fore_R, Hood_Crown, Hood_Collar, Mask_Face, Mask_Strap_L, Mask_Strap_R, Bat_Handle, Bat_Knob, Bat_Taper, Bat_Barrel. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.028 m (2 × 0.012 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_raider-night`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
-- Hand rule: every body/coat/bat part over 0.20 m is hulled; only ≤ 0.20 m parts (mits, mask, boots) may stay paint only. Coverage ≤ 0.085 m. Overrides `STYLE_BLENDER.md` thickness table.
 
 ## Collision and use
 
-- Game collision: raider capsule (radius ≈ 0.32 m, height 1.86 m) from enemy stats; mesh fits inside it; feet at y 0. No invisible larger box.
-- Player use: night raid attacker A (`web/night_raid.js` currently spawns a placeholder box figure; this model replaces it — model only, code lane wires it). Raid role: bat melee; appears in a 2–4 raider group with B and C.
+- Collision box: x -0.36..0.36, y 0.00..1.86, z -0.18..0.18 m — matches Bounds and part-table AABB.
+- Game collision: raider capsule from the controller (not the mesh); height 1.86 m in the hood; feet at y 0, forward -Z.
+- Player use: night raid enemy A (bat variant); weapon bat is held at its right side in `RaiderNight_Gear_Bat` (hand.R), dims match `weapon-bat` (0.78 m long, barrel down).
 
 ## Sheet traps
 
@@ -62,12 +90,21 @@
 - `RaiderNight_Bat` inside the model uses the same dimensions as `weapon-bat.glb` but is a separate skinned mesh in this file (plain GLB, no external links). Do not reference `weapon-bat.glb`.
 - Sheet text ("RAIDER A — BAT / MASK", "SILHOUETTE FIRST", "HOODS + MASKS", "2–4 GROUP") is sheet chrome, not mesh text.
 - No readable text on mask, coat or bat.
+- Hood crown top is y 1.86 m (old 1.90 m was over the contract height); bat is held at his right side (handle y 0.77..1.19, barrel y 1.28..1.70) and stays inside the 0.72 m width (barrel x 0.265..0.335).
+- 4 gear pieces are merged into 3 removable gear meshes (hood + mask in `Gear_Head`), so Body + 3 gear + ink = 5 draws matching the existing file. Every part is ≥ 0.028 m, so all rows are hulled (Detail: none).
+- Hood crown top is y 1.86 m (old 1.90 m was over the contract height); bat is held at his right side (handle y 0.77..1.19, barrel y 1.28..1.70) and stays inside the 0.72 m width (barrel x 0.265..0.335).
+- 4 gear pieces are merged into 3 removable gear meshes (hood + mask in `Gear_Head`), so Body + 3 gear + ink = 5 draws matching the existing file. Every part is ≥ 0.028 m, so all rows are hulled (Detail: none).
+- Hood crown top is y 1.86 m (old 1.90 m was over the contract height); bat is held at his right side in front of the sleeve (z -0.075..-0.005, handle y 0.77..1.19, barrel y 1.28..1.70) and stays inside the 0.72 m width (barrel x 0.265..0.335).
+- 4 gear pieces are merged into 3 removable gear meshes (hood + mask in `Gear_Head`), so Body + 3 gear + ink = 5 draws matching the existing file. Every part is ≥ 0.028 m, so all rows are hulled (Detail: none).
+- Hood crown top is y 1.86 m (old 1.90 m was over the contract height); bat is held at his right side in front of the sleeve (z -0.075..-0.005, handle y 0.77..1.19, barrel y 1.28..1.70) and stays inside the 0.72 m width (barrel x 0.265..0.335).
+- 4 gear pieces are merged into 3 removable gear meshes (hood + mask in `Gear_Head`), so Body + 3 gear + ink = 5 draws matching the existing file. Every part is ≥ 0.028 m, so all rows are hulled (Detail: none).
 
 ## Done when
 
-- [ ] Nodes exactly: `RaiderNight_Root`, `RaiderNight_Armature` (skin, 19 bones), `RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Hood`, `RaiderNight_Gear_Mask`, `RaiderNight_Gear_Bat`, `RaiderNight_ink`; no other meshes.
-- [ ] Bind pose: top of hood y = 1.86 m, feet at y 0, bounds x ±0.36, z −0.30…+0.25; front -Z; bat held on the right shoulder in `hand.R`.
-- [ ] 17 clips exist with the exact names; `Idle`, `Walk` and `Point` (bat swing) are usable; all skinned only to the 19 bones.
-- [ ] Paint tris ≤ 2,500; ink ≤ paint; total ≤ 5,000; draws ≤ 7; atlas ≤ 1024; one `mat_raider-night` + `ink`.
-- [ ] `RaiderNight_ink` 0.012 m, flipped, rim off, material checks pass; parts > 0.20 m hulled; coverage ≤ 0.085 m.
-- [ ] Plain GLB, no Draco/meshopt, < 1.5 MB; `audit_model.py` passes; loads `new:raider-night` with no missing-bone/clip warning.
+- [ ] Bounds: x -0.36..0.36, y 0.00..1.86, z -0.18..0.18 m
+- [ ] Collision box matches Bounds: x -0.36..0.36, y 0.00..1.86, z -0.18..0.18 m
+- [ ] Budget: paint tris 3224 / cap 6000; ink tris 3224; total 6448 / cap 12000; draws 5 / max 5; materials 2 / max 2; atlas 1024 px; GLB < 1400 KB
+- [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)
+- [ ] Nodes: `RaiderNight_Root`, `RaiderNight_Armature` (skin, 19 bones), `RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Head`, `RaiderNight_Gear_Bat`, `RaiderNight_ink`.
+- [ ] 17 clips exist with the exact names above; height 1.86 m to hood top, width 0.72 m, feet at y 0, front -Z.
+- [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` passes (`rider` class; waiver in header for the existing 5-draw gear layout); game loads `new:raider-night` with no missing-bone/clip warning.

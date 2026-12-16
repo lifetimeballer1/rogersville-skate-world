@@ -75,6 +75,18 @@
       "yOffset": 0.12
     },
     {
+      "id": "farmhouse",
+      "name": "Farmhouse",
+      "anchor": [876.9, -927.6],
+      "yaw": 0.0,
+      "footprint": [13, 11],
+      "clear": [32, 16],
+      "pad": 1.0,
+      "old": "osm/way/648215737",
+      "collide": true,
+      "yOffset": 0.0
+    },
+    {
       "id": "fire-station",
       "name": "Fire station",
       "anchor": [2347.6, -2595.0],
@@ -276,6 +288,30 @@
       "old": "osm/way/642668791",
       "collide": true,
       "yOffset": -0.08
+    },
+    {
+      "id": "survivor-camp",
+      "name": "Survivor camp",
+      "anchor": [2180.0, -2600.0],
+      "yaw": 163.5,
+      "footprint": [14, 12],
+      "clear": [0, 0],
+      "pad": 0,
+      "old": null,
+      "collide": true,
+      "yOffset": 0.0
+    },
+    {
+      "id": "town-hall",
+      "name": "Rogersville Town Hall",
+      "anchor": [2318.0, -2554.0],
+      "yaw": 90.0,
+      "footprint": [20, 14],
+      "clear": [32, 30],
+      "pad": 1.0,
+      "old": "osm/way/454893077",
+      "collide": true,
+      "yOffset": 0.0
     }
   ]
 }

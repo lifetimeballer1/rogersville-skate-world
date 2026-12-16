@@ -2,51 +2,75 @@
 
 - **Ref:** `night_raid_sheet.webp` 10 — Props set dressing (stone box / planter with shrub). **Id:** `prop-planter-box` — **new prop id, not in `web/model_pack.js` yet**. **File:** `models/prop-planter-box/prop-planter-box.glb`.
 - **One line:** Low weathered timber/stone planter box with dry soil and a low overgrown shrub.
+- **Class:** prop
+- **Ink thickness:** 0.008 m
+- **Size (W × D × H):** 0.90 × 0.60 × 0.62 m
+- **Bounds (x, y, z):** x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m
+- **Collision box:** x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m
 
 ## Size, grid, origin
 
-- W × D × H: 0.90 × 0.60 × 0.62 m. Planter box 0.90 × 0.60 × 0.44 m; shrub tips at y 0.62 m.
-- No build-grid footprint (scene prop; fits inside one 2 m tile if placed on the yard grid).
+- W × D × H: 0.90 × 0.60 × 0.62 m (header = part-table bounds = collision box = Done-when bounds).
+- No grid footprint (yard/road prop).
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Root node `PropPlanterBox_Root`.
+- 0.90 × 0.60 × 0.62 m: planter box 0.90 × 0.60 × 0.44 m with stone corners and top rim boards, soil at y 0.38..0.42, five shrub cones and three dry stems; highest shrub tip is y 0.62 m.
 
-## Parts (painted mesh `PropPlanterBox_Paint`, atlas `mat_prop-planter-box`)
+## Parts (painted meshes `PropPlanterBox_Paint`, one atlas `mat_prop-planter-box`, 1024 px; hull rule in Ink)
 
-| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris |
-|---|---|---|---|---|---|
-| Box_Front | box | 0.90 × 0.40 × 0.08 | 0, 0.20, -0.26 | #8C7A64 | 12 |
-| Box_Back | box | 0.90 × 0.40 × 0.08 | 0, 0.20, 0.26 | #8C7A64 | 12 |
-| Box_L | box | 0.08 × 0.40 × 0.44 | -0.41, 0.20, 0 | #6B4630 | 12 |
-| Box_R | box | 0.08 × 0.40 × 0.44 | 0.41, 0.20, 0 | #6B4630 | 12 |
-| Corner_FL/FR/BL/BR | box ×4 | 0.10 × 0.44 × 0.10 | ±0.40, 0.22, ±0.25 | #56606A (stone) | 48 |
-| Soil | box | 0.74 × 0.04 × 0.44 | 0, 0.40, 0 | #5C4A3A | 12 |
-| Shrub_1 | cone Ø 0.40 × 0.22 | 0.40 × 0.22 × 0.40 | -0.14, 0.53, 0 | #5A7830 | 16 |
-| Shrub_2 | cone Ø 0.34 × 0.26 | 0.34 × 0.26 × 0.34 | 0.16, 0.55, 0.04 | #6E7048 | 16 |
-| Dry_Stem_1..3 | box ×3 | 0.02 × 0.20 × 0.02 | ±0.28, 0.50, ±0.10 | #8C7A64 | 36 |
-| Moss_And_Stain | paint only | — | box faces | #5A7830 / #A6512A | 0 |
+### PropPlanterBox_Paint
 
-**Budget:** atlas ≤ 1024 px (512 px fine). Paint tris ≤ 170 (ceiling 6,000). Ink tris ≤ paint. Total ≤ 340 (ceiling 20,000; `prop` cap 8,000). Draws: 2 (ceiling 3). GLB < 1.5 MB (aim < 1 MB).
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Box_Front | planter board, chamfered | 0.9 × 0.4 × 0.08 | 0, 0.2, -0.26 | #8C7A64 | 60 | hull |
+| Box_Back | planter board, chamfered | 0.9 × 0.4 × 0.08 | 0, 0.2, 0.26 | #8C7A64 | 60 | hull |
+| Box_L | planter board, chamfered | 0.08 × 0.4 × 0.52 | -0.41, 0.2, 0 | #6B4630 | 60 | hull |
+| Box_R | planter board, chamfered | 0.08 × 0.4 × 0.52 | 0.41, 0.2, 0 | #6B4630 | 60 | hull |
+| Corner_FL | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | -0.4, 0.22, -0.25 | #56606A | 56 | hull |
+| Corner_FR | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | 0.4, 0.22, -0.25 | #56606A | 56 | hull |
+| Corner_BL | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | -0.4, 0.22, 0.25 | #56606A | 56 | hull |
+| Corner_BR | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | 0.4, 0.22, 0.25 | #56606A | 56 | hull |
+| Lid_F | top rim board | 0.9 × 0.04 × 0.06 | 0, 0.42, -0.27 | #6B4630 | 40 | hull |
+| Lid_B | top rim board | 0.9 × 0.04 × 0.06 | 0, 0.42, 0.27 | #6B4630 | 40 | hull |
+| Soil | soil fill, 2 loops | 0.74 × 0.04 × 0.44 | 0, 0.4, 0 | #5C4A3A | 64 | hull |
+| Shrub_1 | shrub cone, 8-sided | 0.36 × 0.2 × 0.36 | -0.14, 0.5, 0 | #5A7830 | 80 | hull |
+| Shrub_2 | shrub cone, 8-sided | 0.3 × 0.2 × 0.3 | 0.16, 0.5, 0.04 | #6E7048 | 72 | hull |
+| Shrub_3 | shrub cone, 8-sided | 0.24 × 0.16 × 0.24 | 0.02, 0.52, -0.12 | #4F5F4A | 56 | hull |
+| Shrub_4 | shrub cone, 8-sided | 0.2 × 0.14 × 0.2 | -0.24, 0.49, -0.1 | #5A7830 | 48 | hull |
+| Shrub_Top | shrub tip cone, 8-sided | 0.14 × 0.1 × 0.14 | -0.1, 0.57, 0 | #6E7048 | 32 | hull |
+| Dry_Stem_1 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | -0.28, 0.52, 0.06 | #8C7A64 | 32 | hull |
+| Dry_Stem_2 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | 0.28, 0.52, -0.06 | #8C7A64 | 32 | hull |
+| Dry_Stem_3 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | 0.3, 0.52, 0.12 | #8C7A64 | 32 | hull |
 
-## Ink (all parts)
+## Ink (all hulled parts, class thickness 0.008 m)
 
-- One shell `PropPlanterBox_ink`: duplicate of painted mesh, Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Material `ink`: #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1.
-- Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) d ≥ 0.20; mid (0.80, 0.75, 0.68) -0.25 ≤ d < 0.20; dark (0.56, 0.46, 0.38) d < -0.25; d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_prop-planter-box`: one sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
-- Hand rule: box walls and corner posts exceed 0.20 m and are hulled; shrubs, soil and dry stems ≤ 0.20 m stay paint only. Coverage ≤ 0.085 m. Overrides `STYLE_BLENDER.md` thickness table.
+- **Ink mesh:** `PropPlanterBox_ink`
+- Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (prop = 0.008 m).
+- **Hull manifest:** 19 hull, 0 detail parts (19 rows). Hull: Box_Front, Box_Back, Box_L, Box_R, Corner_FL, Corner_FR, Corner_BL, Corner_BR, Lid_F, Lid_B, Soil, Shrub_1, Shrub_2, Shrub_3, Shrub_4, Shrub_Top, Dry_Stem_1, Dry_Stem_2, Dry_Stem_3. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_prop-planter-box`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
 
-- Collision: one box matching the visible mesh: 0.90 × 0.60 × 0.62 m centred on the origin. No invisible larger box.
-- Player use: yard/porch dressing and low solid obstacle. Not the buildable `base-garden-plot` (different file, 2 × 2 m).
+- Collision box: x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m — matches Bounds and part-table AABB.
+- Collision: one box matching the visible mesh: 0.90 × 0.60 × 0.62 m centred on the origin; solid obstacle/cover.
+- Player use: yard/road set dressing; solid. Moss, stains and dry soil colour are paint only.
 
 ## Sheet traps
 
 - Section 10 gives no dimensions: 0.90 × 0.60 × 0.62 m is this spec's value.
 - Section 08 has no stone swatch; the "cream stucco" and "weed/overgrowth" reference swatches are the closest paint references (stone corners #56606A, shrub greens #5A7830 / #6E7048).
 - No readable text; overgrowth is paint and the listed low-poly cones only — no grass blades or extra foliage outside the 0.90 × 0.60 m rect.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
+- Shrub tips stop at y 0.62 m (old Shrub_1/2 reached 0.64/0.68 m); shrubs and stems sit on the soil top (y 0.42 m), none half-buried or floating.
 
 ## Done when
 
-- [ ] Bounds x ±0.45, z ±0.30, y 0.00–0.62; root `PropPlanterBox_Root`.
-- [ ] Paint tris ≤ 170; ink ≤ paint; 2 draws; atlas ≤ 1024; one paint material + `ink`; GLB plain < 1.5 MB; `audit_model.py` `prop` passes.
-- [ ] `PropPlanterBox_ink` 0.012 m, flipped, rim off, material checks pass; coverage ≤ 0.085 m.
-- [ ] Collision box equals visible bounds; no readable text.
+- [ ] Bounds: x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m
+- [ ] Collision box matches Bounds: x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m
+- [ ] Budget: paint tris 992 / cap 4000; ink tris 992; total 1984 / cap 8000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 1024 KB
+- [ ] Hull manifest: 19 hull, 0 detail parts (see Ink)

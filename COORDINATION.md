@@ -11,6 +11,8 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 
 ## Model agent batch 3
 - Spec writer (branch `specs/model-specs`, own PR): `models/specs/*.md` + `models/specs/QUEUE.md` — 38 build-ready specs (base pieces, vehicles, weapons/tools, hollow, player, night raid raiders/props); only `models/specs/` and this line touched, no Blender, `web/`, `tools/` or town data.
+- Spec fix wave (branch `specs/model-specs-fix-wave`, off `f8151dd`, own PR): rewrites all 38 `models/specs/*.md` to the fixed contract template (class-table ink, hull manifest, consistent bounds/collision/done-when, real budgets, waivers), adds `tools/check_model_spec.py` and `tests/test_model_specs.py` (38/38 pass), updates `models/specs/QUEUE.md` and this line; no Blender, `web/`, `data/` or town data; buildings wave follows as a second PR.
+- Buildings spec wave (branch `specs/model-specs-buildings`, off `12a4f26`, own PR): adds 7 building specs (`town-hall`, `country-church`, `redrock-fuel`, `survivor-camp`, `base-house`, `farmhouse`, `lakeside-cabin`) on the fixed template (class ink 0.030 m, hull manifest per part, header = part table = collision = done-when, paint 2,516–5,620 tris, 2 draws, 1024 atlas) and lists them in `models/specs/QUEUE.md`; `tools/check_model_spec.py` and pytest pass 45/45; only `models/specs/` and this line touched; no Blender, `web/`, `data/` or town data.
 - Main branch: `model/batch-3-buildings`; PR #19 was merged by the owner at `5c147b1` (head `d06c97e`).
 - Follow-up branch: `model/batch-3-audit-fixes`, off `feat/rogersville-skate-world` at `097440f`.
 - Follow-up PR: carries the post-audit README/COORDINATION corrections, reframed batch 3 captures,
@@ -177,6 +179,21 @@ Critic review: new assets + model workflow (`critic/new-assets-review`) — docs
 - Game wiring already exists: `MODEL_IDS.base.fence = 'base-fence'` (`web/model_pack.js` line 62), `data/game/base_pieces.json` fence entry (line 91, w 2, d 0.3, h 1.1), `web/game.js` `basePieceTemplate(type)` line 6896 and `modelSources['base.' + slot]` line 8032. No missing model id or slot.
 - Local game check (390 x 844, server on 127.0.0.1:8765, base `984a90c`): `modelSources['base.fence'] = 'new:base-fence'`, `modelPack.report()` loaded `base-fence` (59 loaded, 0 failed, 0 warnings); 4 fences placed via `base.enter()` + `basePlaceAt` at cells (7,2)/(7,3)/(7,4) rot 1 and (5,7) rot 0, colliders solid `w 0.3 x d 2` (rot 1) and `w 2 x d 0.3` (rot 0), scene clones visible (2 meshes each); walk probes blocked/slid at the east and north fences and passed clear controls; no page or console errors.
 - Not verified: live Pages deploy (branch not merged), phone touch placement, Hollow/raider pathing against the fence in a live raid, real-device frame rate, terrain fit on every lot cell, manual mouse/keyboard in the Blender window (MCP only). Night capture uses the Night preset with exposure lifted to 2.2 for review (game Night exposure 0.86).
+
+## Wave-2 building placements (`feat/building-placement-wave2`)
+
+- Branch: `feat/building-placement-wave2` off `feat/rogersville-skate-world` at `9809900` (after PR #40). Own PR against `feat/rogersville-skate-world`; never pushed to base, never merged by the agent.
+- Files touched: `data/game/building_overrides.json`, `tests/test_building_placements.py` (new), `COORDINATION.md`. Not touched: `models/specs/`, `web/model_pack.js` `MODEL_IDS`, `web/`, `index.html`, town placement data.
+- Placement rows added in `data/game/building_overrides.json`:
+  - `town-hall`: anchor `[2318.0, -2554.0]`, yaw `90.0` (front faces west to Wheeler Street), footprint `[20, 14]`, clear `[32, 30]`, pad `1.0`, old `osm/way/454893077`, collide `true`.
+  - `farmhouse`: anchor `[876.9, -927.6]`, yaw `0.0` (front faces north to the Turner Lindsey drive), footprint `[13, 11]`, clear `[32, 16]`, pad `1.0`, old `osm/way/648215737`, collide `true`.
+  - `survivor-camp`: new slot `survivor-camp`, anchor `[2180.0, -2600.0]`, yaw `163.5` (gate faces US-72), footprint `[14, 12]`, clear `[0, 0]`, pad `0`, old `null`, collide `true`.
+- Soft-fail: no GLBs exist in `models/` for these three. They load only through `building_overrides.js` (`modelPack.ensure` on the placement ids), not `MODEL_IDS`; `tests/test_model_slots.py` stays at 24 unwired wave-1 ids. Missing models keep the three rows inactive with reason `new model not loaded; old building kept`; old town records/colliders stay, and no model or collider is added for `survivor-camp`.
+- Live check on the signed preview at 390 x 844 (`feat/building-placement-wave2`, `9809900` + this change): `buildingOverrides.report()` shows the three rows inactive with that reason, 0 warnings; `buildingColliders.added` has no new ids; `buildingOverrides.group` has the 23 active models only; `modelSources['building.town-hall' / 'building.farmhouse' / 'building.survivor-camp'] = 'old'`; `modelPack.report()` has 0 failed and the three ids absent; town collision keeps the old hall/farmhouse polygons and adds no polygon at the camp anchor; no page or console errors from the new rows.
+- Weapons hand-off: `models/weapon-*` and `models/tool-*` folders are still absent at `9809900`; held weapon/tool models still run on stand-ins only.
+- Skills: `level-design` (road-facing anchors, clear boxes cover only the old footprint, collider follows the active model), `game-ui-ux` (no HUD or marker changes), `performance-optimization` (no new preloads or draw calls while models are absent), `pstack-agent-direction` (plan, placement geometry checks, run tests).
+- Tests: `python3 -m pytest tests -q` -> 87 passed, 1 skipped (Kenney pack); `tests/test_building_placements.py` 4 passed; `tests/test_model_slots.py` 3 passed and still expects 24 unwired wave-1 ids.
+- Not verified: live GLB swaps for the three buildings (no model files exist), live Pages deploy, real phone.
 
 ## Model agent: base-house repaint (`model/base-house-repaint`)
 

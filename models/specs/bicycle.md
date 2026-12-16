@@ -2,72 +2,110 @@
 
 - **Ref:** `vehicles_sheet.webp` 01 Bicycle. **Id:** `bicycle` (`MODEL_IDS.playerVehicles.bike = 'bicycle'`; player ride `bike`). **File:** `models/bicycle/bicycle.glb` (replaces the old GLB in the game's new-model slot).
 - **One line:** Worn single-speed town bike: faded green step-through frame, wire front basket, rear rack, cream-brown tyres, brown saddle.
+- **Class:** bike
+- **Ink thickness:** 0.014 m
+- **Size (W × D × H):** 0.70 × 1.72 × 1.165 m
+- **Bounds (x, y, z):** x -0.35..0.35, y 0.00..1.165, z -0.86..0.86 m
+- **Collision box:** x -0.35..0.35, y 0.00..1.165, z -0.86..0.86 m
+- **Waiver:** 6 draws / 2 materials: the game's bike contract needs animated nodes `wheel_F`, `wheel_R`, `crank_L`, `crank_R` (web/game.js `warnVehicleNodes`), so paint is 5 meshes + one merged ink mesh. Same exception pattern as the README `police-cruiser` 8-draw case; needs the matching README/AUDIT entry (outside this PR's files).
 
 ## Size, grid, origin
 
-- W × D × H: 0.70 × 1.72 × 1.16 m (sheet says ≈ 1.78 m long; game contract is 1.72 × 0.70 m). Wheels Ø0.68 m (game wheel radius 0.34 m).
+- W × D × H: 0.70 × 1.72 × 1.165 m (header = part-table bounds = collision box = Done-when bounds).
 - Origin: ground centre, front -Z (front wheel and basket at -Z; +Y up; Blender front +Y). Root node `Bicycle_Root` at scale 1, rotation 0. No road grid footprint (vehicle).
-- **Required animated nodes:** `wheel_F`, `wheel_R`, `crank_L`, `crank_R` (the game's bike contract in `web/game.js` `warnVehicleNodes`; NOT `wheel_FL/FR/RL/RR`). Node origins: `wheel_F` (0, 0.34, -0.52), `wheel_R` (0, 0.34, 0.52) at the hub centres; `crank_L` and `crank_R` both at the bottom bracket (0, 0.27, 0.05). Wheel and crank geometry is centred on its node origin so spin around X (wheels) and X? — wheels spin around their axle (local X), cranks orbit the bottom bracket around X. Crank_L is the -X arm, crank_R the +X arm.
-- **Rider fit (hard-coded in `web/game.js`):** saddle top y ≈ 0.97 m at z ≈ +0.30; bottom bracket at (0, 0.27, 0.05).
+- **Required animated nodes:** `wheel_F`, `wheel_R`, `crank_L`, `crank_R` (the game's bike contract in `web/game.js` `warnVehicleNodes`; NOT `wheel_FL/FR/RL/RR`). Node origins: `wheel_F` (0, 0.34, -0.52), `wheel_R` (0, 0.34, 0.52) at the hub centres; `crank_L` and `crank_R` both at the bottom bracket (0, 0.27, 0.05). Wheel and crank geometry is centred on its node origin so it spins around X; table positions are model-space rest-pose metres.
+- Wheels Ø0.68 m (game wheel radius 0.34 m), wheelbase 1.04 m; saddle top 0.97 m at z +0.30; bottom bracket at (0, 0.27, 0.05); bbox width 0.70 m from the grips (x ±0.35), length 1.72 m from the two tyres (z ±0.86), height 1.16 m at the handlebar top.
 
-## Parts (painted mesh `Bicycle_Paint`; material `mat_bicycle_paint`)
+## Parts (painted meshes `Bicycle_Paint`, `wheel_F`, `wheel_R`, `crank_L`, `crank_R`, one atlas `mat_bicycle`, 1024 px; hull rule in Ink)
 
-| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris |
-|---|---|---|---|---|---|
-| Frame_DownTube | box | 0.055 × 0.055 × 0.84 | 0, 0.60, -0.10, rot X 58° | #7E9078 | 12 |
-| Frame_SeatTube | box | 0.055 × 0.70 × 0.055 | 0, 0.62, 0.28, rot X -15° | #5C6B58 | 12 |
-| Frame_ChainStay | box | 0.05 × 0.05 × 0.50 | 0, 0.34, 0.30 | #5C6B58 | 12 |
-| Frame_SeatStay | box | 0.045 × 0.045 × 0.62 | 0, 0.55, 0.36, rot X 20° | #5C6B58 | 12 |
-| HeadTube | box | 0.07 × 0.18 × 0.07 | 0, 0.90, -0.42 | #7E9078 | 12 |
-| Fork_L | box | 0.045 × 0.62 × 0.045 | -0.05, 0.62, -0.50, rot X -12° | #5C6B58 | 12 |
-| Fork_R | box | 0.045 × 0.62 × 0.045 | 0.05, 0.62, -0.50, rot X -12° | #5C6B58 | 12 |
-| Stem | box | 0.04 × 0.04 × 0.16 | 0, 1.00, -0.40, rot X 20° | #6B6F6A | 12 |
-| Handlebar | box | 0.60 × 0.04 × 0.04 | 0, 1.10, -0.36 | #6B6F6A | 12 |
-| Grip_L | box | 0.11 × 0.045 × 0.045 | -0.25, 1.10, -0.36 | #8B6E4E | 12 |
-| Grip_R | box | 0.11 × 0.045 × 0.045 | 0.25, 1.10, -0.36 | #8B6E4E | 12 |
-| SeatPost | box | 0.04 × 0.22 × 0.04 | 0, 0.86, 0.30 | #6B6F6A | 12 |
-| Saddle | box | 0.22 × 0.08 × 0.28 | 0, 0.97, 0.30 | #8B6E4E | 12 |
-| RearRack | box | 0.28 × 0.04 × 0.42 | 0, 0.78, 0.62 | #6B6F6A | 12 |
-| ChainGuard | box | 0.03 × 0.12 × 0.52 | 0.09, 0.30, 0.22 | #5C6B58 | 12 |
-| Fender_F_A | box | 0.08 × 0.03 × 0.30 | 0, 0.62, -0.66, rot X 35° | #7E9078 | 12 |
-| Fender_F_B | box | 0.08 × 0.03 × 0.30 | 0, 0.62, -0.36, rot X -35° | #7E9078 | 12 |
-| Fender_R_A | box | 0.08 × 0.03 × 0.30 | 0, 0.62, 0.64, rot X -35° | #7E9078 | 12 |
-| Fender_R_B | box | 0.08 × 0.03 × 0.30 | 0, 0.62, 0.34, rot X 35° | #7E9078 | 12 |
-| Basket_Front | box | 0.34 × 0.22 × 0.02 | 0, 0.88, -0.78 | #6B6F6A | 12 |
-| Basket_Back | box | 0.34 × 0.22 × 0.02 | 0, 0.88, -0.50 | #6B6F6A | 12 |
-| Basket_L | box | 0.02 × 0.22 × 0.28 | -0.16, 0.88, -0.64 | #6B6F6A | 12 |
-| Basket_R | box | 0.02 × 0.22 × 0.28 | 0.16, 0.88, -0.64 | #6B6F6A | 12 |
-| Basket_Bottom | box | 0.34 × 0.02 × 0.28 | 0, 0.77, -0.64 | #6B6F6A | 12 |
-| Cargo_Bottle | cylinder Ø0.07 × 0.20 | 0.07 × 0.20 × 0.07 | -0.07, 0.97, -0.64 | #B9C2B8 | 12 |
-| Kickstand | box | 0.03 × 0.36 × 0.03 | 0.08, 0.18, 0.12, rot Z -15° | #6B6F6A | 12 |
-| Reflector | box | 0.05 × 0.08 × 0.02 | 0, 0.72, 0.86 | #A65A3A | 12 |
-| Rust_And_Tape | paint only | — | frame/chain/spokes | #A65A3A / #2E2E2C | 0 |
-| **wheel_F** (node at 0, 0.34, -0.52) | | | | | |
-| Tyre_F | cylinder Ø0.68 × 0.06, axis X | 0.06 × 0.68 × 0.68 | 0, 0, 0 local | #C9B89A / tread #2E2E2E | 24 |
-| Spokes_F (4 bars) | box ×4 | 0.02 × 0.60 × 0.02 | 0, 0, 0 local, rot X 0/45/90/135° | #6B6F6A | 48 |
-| Hub_F | cylinder Ø0.08 × 0.10 | 0.10 × 0.08 × 0.08 | 0, 0, 0 local | #6B6F6A | 12 |
-| **wheel_R** (node at 0, 0.34, 0.52) | | | | | |
-| Tyre_R | cylinder Ø0.68 × 0.06, axis X | 0.06 × 0.68 × 0.68 | 0, 0, 0 local | #C9B89A / tread #2E2E2E | 24 |
-| Spokes_R (4 bars) | box ×4 | 0.02 × 0.60 × 0.02 | 0, 0, 0 local, rot X 0/45/90/135° | #6B6F6A | 48 |
-| Hub_R | cylinder Ø0.08 × 0.10 | 0.10 × 0.08 × 0.08 | 0, 0, 0 local | #6B6F6A | 12 |
-| **crank_L** (node at 0, 0.27, 0.05) | | | | | |
-| Arm_L | box | 0.03 × 0.20 × 0.03 | -0.06, 0, 0 local | #6B6F6A | 12 |
-| Pedal_L | box | 0.10 × 0.03 × 0.08 | -0.10, -0.12, 0 local | #2E2E2E | 12 |
-| **crank_R** (node at 0, 0.27, 0.05) | | | | | |
-| Arm_R | box | 0.03 × 0.20 × 0.03 | 0.06, 0, 0 local | #6B6F6A | 12 |
-| Pedal_R | box | 0.10 × 0.03 × 0.08 | 0.10, 0.12, 0 local | #2E2E2E | 12 |
+### Bicycle_Paint
 
-**Budget:** atlas ≤ 1024 px (1 atlas). Paint tris ≤ 900 (ceiling 6,000; bike class target 3,000–6,000, hard cap 8,000 total). Ink tris ≤ paint. Total ≤ 1,800. **Draws: 6** (paint body, wheel_F, wheel_R, crank_L, crank_R, ink; ceiling 8). GLB < 1.5 MB. Plain GLB only.
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| HeadTube | tube, chamfered | 0.07 × 0.2 × 0.07 | 0, 0.9, -0.42 | #7E9078 | 48 | hull |
+| Head_Badge | head badge plate | 0.09 × 0.09 × 0.04 | 0, 0.9, -0.465 | #B9C2B8 | 28 | hull |
+| DownTube | tube, chamfered | 0.05 × 0.05 × 0.8 | 0, 0.62, -0.12 | #7E9078 | 60 | hull |
+| TopTube | tube, chamfered | 0.045 × 0.045 × 0.62 | 0, 0.88, -0.1 | #7E9078 | 56 | hull |
+| SeatTube | tube, chamfered | 0.05 × 0.66 × 0.05 | 0, 0.62, 0.24 | #5C6B58 | 60 | hull |
+| ChainStay | tube, chamfered | 0.05 × 0.05 × 0.5 | 0, 0.34, 0.3 | #5C6B58 | 52 | hull |
+| SeatStay | tube, chamfered | 0.045 × 0.56 × 0.045 | 0, 0.62, 0.5 | #5C6B58 | 48 | hull |
+| Fork_L | tapered blade, 8-sided | 0.04 × 0.6 × 0.04 | -0.055, 0.62, -0.5 | #5C6B58 | 64 | hull |
+| Fork_R | tapered blade, 8-sided | 0.04 × 0.6 × 0.04 | 0.055, 0.62, -0.5 | #5C6B58 | 64 | hull |
+| Stem | tube, 8-sided | 0.04 × 0.14 × 0.04 | 0, 1.06, -0.42 | #6B6F6A | 36 | hull |
+| Handlebar | bar, 8-sided | 0.64 × 0.04 × 0.04 | 0, 1.14, -0.42 | #6B6F6A | 64 | hull |
+| Grip_L | grip, 8-sided | 0.05 × 0.05 × 0.05 | -0.325, 1.14, -0.42 | #8B6E4E | 32 | hull |
+| Grip_R | grip, 8-sided | 0.05 × 0.05 × 0.05 | 0.325, 1.14, -0.42 | #8B6E4E | 32 | hull |
+| Bell | bell dome | 0.06 × 0.06 × 0.06 | 0.12, 1.11, -0.42 | #B9C2B8 | 36 | hull |
+| SeatPost | tube, 8-sided | 0.04 × 0.16 × 0.04 | 0, 0.88, 0.28 | #6B6F6A | 32 | hull |
+| Seat_Clamp | clamp collar | 0.07 × 0.05 × 0.07 | 0, 0.955, 0.28 | #56606A | 28 | hull |
+| Saddle | saddle, sculpted | 0.24 × 0.08 × 0.28 | 0, 0.93, 0.3 | #8B6E4E | 96 | hull |
+| RearRack | tube rack | 0.3 × 0.04 × 0.44 | 0, 0.8, 0.56 | #6B6F6A | 52 | hull |
+| Rack_Strut_L | rack stay | 0.04 × 0.44 × 0.04 | -0.13, 0.6, 0.74 | #6B6F6A | 32 | hull |
+| Rack_Strut_R | rack stay | 0.04 × 0.44 × 0.04 | 0.13, 0.6, 0.74 | #6B6F6A | 32 | hull |
+| ChainGuard | guard plate, bevelled | 0.04 × 0.12 × 0.48 | 0.06, 0.31, 0.24 | #5C6B58 | 48 | hull |
+| Chain | chain run | 0.034 × 0.06 × 0.44 | 0.045, 0.33, 0.26 | #2E2E2C | 44 | hull |
+| Chainring | chainring, 12-sided | 0.036 × 0.22 × 0.22 | 0.07, 0.27, 0.05 | #6B6F6A | 96 | hull |
+| Fender_F_A | fender arch, bevelled | 0.1 × 0.04 × 0.3 | 0, 0.7, -0.7 | #7E9078 | 64 | hull |
+| Fender_F_B | fender arch, bevelled | 0.1 × 0.04 × 0.3 | 0, 0.7, -0.4 | #7E9078 | 64 | hull |
+| Fender_R_A | fender arch, bevelled | 0.1 × 0.04 × 0.3 | 0, 0.7, 0.7 | #7E9078 | 64 | hull |
+| Fender_R_B | fender arch, bevelled | 0.1 × 0.04 × 0.3 | 0, 0.7, 0.4 | #7E9078 | 64 | hull |
+| Basket_Bottom | wire basket base | 0.36 × 0.036 × 0.28 | 0, 0.8, -0.68 | #6B6F6A | 64 | hull |
+| Basket_Front | wire basket wall | 0.36 × 0.22 × 0.036 | 0, 0.91, -0.8 | #6B6F6A | 64 | hull |
+| Basket_Back | wire basket wall | 0.36 × 0.22 × 0.036 | 0, 0.91, -0.56 | #6B6F6A | 64 | hull |
+| Basket_L | wire basket wall | 0.036 × 0.22 × 0.28 | -0.162, 0.91, -0.68 | #6B6F6A | 64 | hull |
+| Basket_R | wire basket wall | 0.036 × 0.22 × 0.28 | 0.162, 0.91, -0.68 | #6B6F6A | 64 | hull |
+| Basket_Rib_FL | basket rib | 0.034 × 0.22 × 0.044 | -0.09, 0.91, -0.8 | #6B6F6A | 40 | hull |
+| Basket_Rib_FR | basket rib | 0.034 × 0.22 × 0.044 | 0.09, 0.91, -0.8 | #6B6F6A | 40 | hull |
+| Basket_Rib_BL | basket rib | 0.034 × 0.22 × 0.044 | -0.09, 0.91, -0.56 | #6B6F6A | 40 | hull |
+| Basket_Rib_BR | basket rib | 0.034 × 0.22 × 0.044 | 0.09, 0.91, -0.56 | #6B6F6A | 40 | hull |
+| Basket_Strut_L | basket stay | 0.04 × 0.3 × 0.04 | -0.1, 0.72, -0.52 | #6B6F6A | 32 | hull |
+| Basket_Strut_R | basket stay | 0.04 × 0.3 × 0.04 | 0.1, 0.72, -0.52 | #6B6F6A | 32 | hull |
+| Cargo_Bottle | bottle, 8-sided | 0.08 × 0.2 × 0.08 | -0.06, 0.92, -0.68 | #B9C2B8 | 64 | hull |
+| Kickstand | kickstand, 8-sided | 0.04 × 0.34 × 0.04 | 0.055, 0.19, 0.14 | #6B6F6A | 32 | hull |
+| Reflector | reflector, bevelled | 0.05 × 0.08 × 0.04 | 0, 0.7, 0.84 | #A65A3A | 28 | hull |
 
-## Ink (all parts)
+### wheel_F
 
-- One shell `Bicycle_ink`: duplicate of the painted body (`Bicycle_Paint`) and the four wheel/crank nodes at rest (not the separate materials — there are none here), joined into one mesh; Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Material `ink`: #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1.
-- Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) d ≥ 0.20; mid (0.80, 0.75, 0.68) -0.25 ≤ d < 0.20; dark (0.56, 0.46, 0.38) d < -0.25; d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_bicycle_paint`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
-- Hand rule: every part over 0.20 m is in the hull (frame tubes, forks, rack, basket sides, rims/spokes, cranks); only ≤ 0.20 m parts may stay paint only. Coverage ≤ 0.085 m. Overrides `STYLE_BLENDER.md` thickness table (0.014 m vehicles).
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Tyre_F | tyre, 24-sided ring | 0.06 × 0.68 × 0.68 | 0, 0.34, -0.52 | #C9B89A / tread #2E2E2E | 180 | hull |
+| Hub_F | hub, 8-sided, axis X | 0.1 × 0.12 × 0.12 | 0, 0.34, -0.52 | #6B6F6A | 60 | hull |
+| Axle_F | axle nut | 0.18 × 0.04 × 0.04 | 0, 0.34, -0.52 | #8B939C | 32 | hull |
+
+### wheel_R
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Tyre_R | tyre, 24-sided ring | 0.06 × 0.68 × 0.68 | 0, 0.34, 0.52 | #C9B89A / tread #2E2E2E | 180 | hull |
+| Hub_R | hub, 8-sided, axis X | 0.1 × 0.12 × 0.12 | 0, 0.34, 0.52 | #6B6F6A | 60 | hull |
+| Axle_R | axle nut | 0.18 × 0.04 × 0.04 | 0, 0.34, 0.52 | #8B939C | 32 | hull |
+
+### crank_L
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Arm_L | crank arm, bevelled | 0.034 × 0.2 × 0.034 | -0.06, 0.27, 0.05 | #6B6F6A | 52 | hull |
+| Pedal_L | pedal, bevelled | 0.1 × 0.036 × 0.08 | -0.1, 0.15, 0.05 | #2E2E2E | 40 | hull |
+
+### crank_R
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Arm_R | crank arm, bevelled | 0.034 × 0.2 × 0.034 | 0.06, 0.27, 0.05 | #6B6F6A | 52 | hull |
+| Pedal_R | pedal, bevelled | 0.1 × 0.036 × 0.08 | 0.1, 0.39, 0.05 | #2E2E2E | 40 | hull |
+
+## Ink (all hulled parts, class thickness 0.014 m)
+
+- **Ink mesh:** `Bicycle_ink`
+- Solidify 0.014 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (bike = 0.014 m).
+- **Hull manifest:** 51 hull, 0 detail parts (51 rows). Hull: HeadTube, Head_Badge, DownTube, TopTube, SeatTube, ChainStay, SeatStay, Fork_L, Fork_R, Stem, Handlebar, Grip_L, Grip_R, Bell, SeatPost, Seat_Clamp, Saddle, RearRack, Rack_Strut_L, Rack_Strut_R, ChainGuard, Chain, Chainring, Fender_F_A, Fender_F_B, Fender_R_A, Fender_R_B, Basket_Bottom, Basket_Front, Basket_Back, Basket_L, Basket_R, Basket_Rib_FL, Basket_Rib_FR, Basket_Rib_BL, Basket_Rib_BR, Basket_Strut_L, Basket_Strut_R, Cargo_Bottle, Kickstand, Reflector, Tyre_F, Hub_F, Axle_F, Tyre_R, Hub_R, Axle_R, Arm_L, Pedal_L, Arm_R, Pedal_R. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.032 m (2 × 0.014 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_bicycle`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
 
+- Collision box: x -0.35..0.35, y 0.00..1.165, z -0.86..0.86 m — matches Bounds and part-table AABB.
 - Game collision: no mesh-derived collider for player rides; the rig uses `rigs.bike` capsule/box footprint (0.70 × 1.72 m, height 1.16 m) and a single ground contact. Rider capsule width 0.70 m; nothing invisible beyond the handlebar/basket extents.
 - Player use: rideable (`bike` type), entered from the side; wheels spin via `wheel_F`/`wheel_R` around local X, cranks via `crank_L`/`crank_R` at (0, 0.27, 0.05). Also usable as a parked prop (same file).
 
@@ -79,10 +117,26 @@
 - "ROGERSVILLE" water tower, labels ("FRONT", "REAR", "SIDE — L (drive)", "grip, worn", "wire basket") are sheet chrome, not mesh text or decals. No brand badges.
 - Mud, chain rust, taped grip, dented basket, faded paint are paint only (no second roughness map; sheet says "2–4% roughness variation" — skip it, single matte material).
 - Notes say "keep silhouettes readable — quiet, lived-in, not apocalyptic"; no baked grime geometry beyond the listed parts.
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
+- Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes, so no spoke sits inside the tyre's bounding box; hubs and axle nuts protrude past the tyre width (x ±0.09) and stay hulled.
+- Every tube/fender/basket panel is at least 0.036 m thick, above the 0.032 m bike hull minimum (2 × 0.014 + 0.004 m).
 
 ## Done when
 
-- [ ] Nodes `wheel_F`, `wheel_R`, `crank_L`, `crank_R` exist with origins at the stated points; wheels Ø0.68 m; saddle top ≈ 0.97 m at z +0.30; bounds W 0.70, L 1.72, H 1.16.
-- [ ] Paint tris ≤ 900; ink ≤ paint; total ≤ 1,800; draws ≤ 6; atlas ≤ 1024; one `mat_bicycle_paint` + `ink`.
-- [ ] `Bicycle_ink` 0.012 m, flipped, rim off, material checks pass; parts > 0.20 m hulled; coverage ≤ 0.085 m.
-- [ ] GLB plain, embedded, < 1.5 MB; `audit_model.py` `bike` passes; game reports `playerVehicle.bike = new:bicycle` with no missing-node warning.
+- [ ] Bounds: x -0.35..0.35, y 0.00..1.165, z -0.86..0.86 m
+- [ ] Collision box matches Bounds: x -0.35..0.35, y 0.00..1.165, z -0.86..0.86 m
+- [ ] Budget: paint tris 2792 / cap 4000; ink tris 2792; total 5584 / cap 8000; draws 6 / max 6; materials 2 / max 2; atlas 1024 px; GLB < 1024 KB
+- [ ] Hull manifest: 51 hull, 0 detail parts (see Ink)
+- [ ] Nodes `wheel_F`, `wheel_R`, `crank_L`, `crank_R` exist with origins at the stated points; wheels Ø0.68 m; saddle top 0.97 m at z +0.30; front -Z.
+- [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` `bike` passes (waiver in header for the animated-node draws).
