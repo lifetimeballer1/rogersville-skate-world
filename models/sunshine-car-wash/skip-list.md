@@ -5,7 +5,8 @@ a skipped part must be no bigger than a hand on the real thing (0.20 m).
 A part bigger than that is forced into the ink hull, even when it is thin.
 
 78 of the 91 were bigger than 0.20 m. They are now inked. The 13 that
-remain are all 0.16 m or smaller. The verifier rejects any skip over 0.205 m.
+remain are all 0.16 m or smaller. The verifier rejects any skip over 0.201 m,
+and a detail token never waives the limit.
 
 | Part | Tris | Thickness (m) | Mid (m) | Max (m) | Action | Why |
 |---|---:|---:|---:|---:|---|---|

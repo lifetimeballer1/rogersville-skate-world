@@ -326,7 +326,8 @@ The first six building models (`sombrero-express`, `char-and-grill`,
   complete paint/hull/skip/drop accounting, preserved node names and positions,
   unchanged paint bounds, front/back direction and GLB size.
   `models/_lib/test_building_part_accounting.py` proves that omitting a wall,
-  awning or roof from the hull and manifest fails.
+  awning or roof from the hull and manifest fails, and that a large part with a
+  detail token (awning bracket, door planks) cannot hide behind that token.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -338,8 +339,9 @@ The first six building models (`sombrero-express`, `char-and-grill`,
 | `shoals-tire-and-wheel` | 2,272 | 2,272 | 4,544 | 43/43 | 0 | 0 | 1024 | 395 KB |
 
 A skipped detail must be no bigger than a hand on the real thing (0.20 m).
-Any thin or flat part bigger than that is forced into the hull, and the verifier
-rejects a skip over 0.205 m. The car wash keeps 13 small parts: six 0.16 m soap
+Any thin or flat part bigger than that is forced into the hull. The verifier
+rejects any skip over 0.201 m (0.20 m plus rounding), and a detail token never
+waives that limit. The car wash keeps 13 small parts: six 0.16 m soap
 nozzles, three 0.076 m coin knobs, three 0.10 m coin slots and one 0.14 m trash
 handle. Deli Mile keeps three: two 0.18 m meter dials and one 0.14 m trash
 handle. The full 91-row car-wash list is in
@@ -380,9 +382,10 @@ source; the barn has doors, and the pavilion has neither doors nor windows. The
 verifier allows those two source-true exceptions.
 
 The hand rule applies here too: any skipped detail is 0.20 m or less, and the
-verifier rejects a skip over 0.205 m. Garage skips two 0.05 m back bolts and one
-0.16 m side-door handle. Lakeside skips one 0.07 m door knob. The barn skips one
-0.16 m back-door handle. The mobile home skips one 0.16 m door handle.
+verifier rejects any skip over 0.201 m, detail token or not. Garage skips two
+0.05 m back bolts and one 0.16 m side-door handle. Lakeside skips one 0.07 m
+door knob. The barn skips one 0.16 m back-door handle. The mobile home skips
+one 0.16 m door handle.
 
 For styled buildings the footprint check now uses the painted bounds, not the
 ink shell. The ink adds up to 0.03 m per side and does not change the model
