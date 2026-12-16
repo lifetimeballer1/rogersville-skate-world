@@ -363,6 +363,15 @@ const WINDOW_FRAME = '#f2f2f0';
 // ------------------------------------------------------ renderer and scene --
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); // allow the browser to restore instead of a dead canvas
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = 'Graphics reset — recovering…';
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = '';
+});
 renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -372,7 +381,11 @@ renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 
-const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
+// Far plane just past the fog (max preset fogFar 760): at 6000 the whole
+// 5.3M-tri town stayed in the frustum down the US-72 sightline and the
+// phone tab crashed skating the highway. Sky dome sits inside this.
+const CAMERA_FAR = 950;
+const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
 
@@ -439,7 +452,7 @@ function skyTexture() {
 }
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(2600, 24, 16),
+  new THREE.SphereGeometry(830, 24, 16),
   new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false })
 );
 scene.add(sky);
@@ -10535,8 +10548,10 @@ function frame(t) {
     updateGreetPrompt();
     if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
+    // One bad frame must not kill the loop: rethrowing here skipped the
+    // requestAnimationFrame below and froze the game permanently.
     hudVeh.textContent = 'Game error: ' + err.message;
-    throw err;
+    if (window.__rsw) window.__rsw.lastFrameError = String(err && err.message || err);
   }
   requestAnimationFrame(frame);
 }

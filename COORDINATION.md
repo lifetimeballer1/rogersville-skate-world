@@ -34,3 +34,4 @@ Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices 
 - Not verified: live Pages deploy (branch not merged), phone ride spawn-to-base on batch 3,
   collision/invisible walls, sinking/floating under the player, touch-target sizes. Night captures use
   the Night sky/lighting preset with exposure lifted to 2.2 for review (game Night exposure is 0.86).
+Muse urgent: highway-crash-far-plane (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; rebased onto 097440f
