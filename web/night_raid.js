@@ -18,7 +18,9 @@ export const RAIDER_HIT_INTERVAL = 2.5;
 export const RAIDER_WALK_SPEED = 3.1;
 export const RAIDER_LEAVE_SPEED = 3.4;
 export const RAIDER_SPAWN_RADIUS_M = 26;
-const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence'];
+const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence', 'window'];
+const ACTOR_CLEARANCE = 0.45;
+const PATH_EPS = 1e-6;
 
 export function raidWaveSize(day) {
   const d = Math.max(2, Math.round(Number(day) || 2));
@@ -48,6 +50,106 @@ function standPoint(fp, fromX, fromY) {
   return { x: fp.cx + ux * d, y: fp.cy + uy * d };
 }
 
+// ---- small local path planner (no whole-map pathfinding) ------------------
+function rectFrom(v) {
+  if (!v) return null;
+  if (Number.isFinite(v.x0) && Number.isFinite(v.x1) && Number.isFinite(v.y0) && Number.isFinite(v.y1)) {
+    return { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1 };
+  }
+  if (Number.isFinite(v.cx) && Number.isFinite(v.cy) && Number.isFinite(v.hw) && Number.isFinite(v.hd)) {
+    return { x0: v.cx - v.hw, x1: v.cx + v.hw, y0: v.cy - v.hd, y1: v.cy + v.hd };
+  }
+  if (Number.isFinite(v.cx) && Number.isFinite(v.cy) && Number.isFinite(v.w) && Number.isFinite(v.d)) {
+    return { x0: v.cx - v.w / 2, x1: v.cx + v.w / 2, y0: v.cy - v.d / 2, y1: v.cy + v.d / 2 };
+  }
+  return null;
+}
+
+function inflateRect(r, pad) {
+  return { x0: r.x0 - pad, x1: r.x1 + pad, y0: r.y0 - pad, y1: r.y1 + pad };
+}
+
+function pointInRect(x, y, r) {
+  return x > r.x0 + PATH_EPS && x < r.x1 - PATH_EPS
+    && y > r.y0 + PATH_EPS && y < r.y1 - PATH_EPS;
+}
+
+// Liang-Barsky: does the open segment pass through the open rectangle?
+function segmentHitsRect(ax, ay, bx, by, r) {
+  const dx = bx - ax, dy = by - ay;
+  let t0 = 0, t1 = 1;
+  const clip = (p, q) => {
+    if (Math.abs(p) < 1e-12) return q > PATH_EPS;
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else { if (t < t0) return false; if (t < t1) t1 = t; }
+    return true;
+  };
+  if (!clip(-dx, ax - r.x0)) return false;
+  if (!clip(dx, r.x1 - ax)) return false;
+  if (!clip(-dy, ay - r.y0)) return false;
+  if (!clip(dy, r.y1 - ay)) return false;
+  return t1 > t0 + PATH_EPS;
+}
+
+function planPath(sx, sy, tx, ty, rawObstacles) {
+  const obstacles = [];
+  for (const raw of rawObstacles || []) {
+    const r = rectFrom(raw);
+    if (r) obstacles.push(inflateRect(r, ACTOR_CLEARANCE));
+  }
+  if (!obstacles.length) return [{ x: tx, y: ty }];
+  let blocked = false;
+  for (const r of obstacles) {
+    if (pointInRect(tx, ty, r)) { blocked = true; break; }
+    if (segmentHitsRect(sx, sy, tx, ty, r)) { blocked = true; break; }
+  }
+  if (!blocked) return [{ x: tx, y: ty }];
+  // Visibility graph over start, goal and the corners just outside each padded rect.
+  const nodes = [{ x: sx, y: sy }, { x: tx, y: ty }];
+  for (const r of obstacles) {
+    const m = 0.04;
+    nodes.push({ x: r.x0 - m, y: r.y0 - m }, { x: r.x1 + m, y: r.y0 - m },
+      { x: r.x1 + m, y: r.y1 + m }, { x: r.x0 - m, y: r.y1 + m });
+  }
+  const clear = (a, b) => {
+    for (const r of obstacles) {
+      if (pointInRect(b.x, b.y, r)) return false;
+      if (segmentHitsRect(a.x, a.y, b.x, b.y, r)) return false;
+    }
+    return true;
+  };
+  const n = nodes.length;
+  const dist = new Array(n).fill(Infinity);
+  const prev = new Array(n).fill(-1);
+  const used = new Array(n).fill(false);
+  dist[0] = 0;
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < n; i++) if (!used[i] && dist[i] < best) { best = dist[i]; u = i; }
+    if (u < 0) break;
+    if (u === 1) break;
+    used[u] = true;
+    for (let v = 0; v < n; v++) {
+      if (used[v] || v === u) continue;
+      const edge = Math.hypot(nodes[v].x - nodes[u].x, nodes[v].y - nodes[u].y);
+      if (dist[u] + edge >= dist[v]) continue;
+      if (!clear(nodes[u], nodes[v])) continue;
+      dist[v] = dist[u] + edge;
+      prev[v] = u;
+    }
+  }
+  if (!Number.isFinite(dist[1])) return null;
+  const path = [];
+  for (let at = 1; at !== -1 && at !== 0; at = prev[at]) {
+    if (at === 1) path.push({ x: tx, y: ty });
+    else path.push({ x: nodes[at].x, y: nodes[at].y });
+  }
+  path.reverse();
+  if (!path.length) path.push({ x: tx, y: ty });
+  return path;
+}
+
 export function createNightRaid(opts = {}) {
   const THREE = opts.THREE;
   if (!THREE || !opts.scene) throw new Error('createNightRaid needs {THREE, scene}');
@@ -71,6 +173,9 @@ export function createNightRaid(opts = {}) {
     } catch (e) { return 100; }
   };
   const labelOf = (p) => (p && (opts.labelOf ? opts.labelOf(p) : p.label || p.type)) || 'piece';
+  const extraObstacles = () => {
+    try { return opts.getObstacles ? (opts.getObstacles() || []) : []; } catch (e) { return []; }
+  };
   const banner = (text, secs) => { try { if (opts.onBanner) opts.onBanner(text, secs); } catch (e) { /* UI best-effort */ } };
   const emit = (type, payload) => { try { if (typeof opts.onEvent === 'function') opts.onEvent(type, payload); } catch (e) { /* HUD best-effort */ } };
   const rng = opts.rng && typeof opts.rng.next === 'function' ? opts.rng : null;
@@ -182,15 +287,63 @@ export function createNightRaid(opts = {}) {
     return pieces.find((p) => p && p.type === 'stash' && p.hp > 0) || null;
   }
 
-  function actorStand(a, piece) {
+  // Standing point for any target. House openings expose an authored approach
+  // point outside the front wall (always on the east yard side); base pieces
+  // use the side facing the actor. Actors fan sideways so they do not stack.
+  function standForPiece(piece, fromX, fromY, index) {
+    const side = ((index % 2) ? 1 : -1) * 0.28 * (Math.floor(index / 2) + 1);
+    if (piece && piece.approach) {
+      const ap = piece.approach;
+      const nx = Number.isFinite(Number(ap.nx)) ? Number(ap.nx) : 0;
+      const ny = Number.isFinite(Number(ap.ny)) ? Number(ap.ny) : 0;
+      return { x: Number(ap.x) + (-ny) * side, y: Number(ap.y) + nx * side };
+    }
     const fp = footprintOf(piece);
-    if (!fp) return { x: a.x, y: a.y };
-    const sp = standPoint(fp, a.x, a.y);
-    // Fan actors a little around the barrier so they do not stack.
+    if (!fp) return { x: fromX, y: fromY };
+    const sp = standPoint(fp, fromX, fromY);
     const dx = sp.x - fp.cx, dy = sp.y - fp.cy;
     const l = Math.hypot(dx, dy) || 1;
-    const side = ((a.index % 2) ? 1 : -1) * 0.28 * (Math.floor(a.index / 2) + 1);
     return { x: sp.x + (-dy / l) * side, y: sp.y + (dx / l) * side };
+  }
+
+  // Obstacles for one actor's route: static house/yard rects plus closed base
+  // barriers other than the piece this actor is attacking. Open gates/doors and
+  // rubble never block. House openings are covered by the house body rect.
+  function obstaclesFor(targetIdx, pieces) {
+    const out = extraObstacles();
+    for (const p of pieces) {
+      if (!p || p.index === targetIdx) continue;
+      if (!BARRIER_TYPES.includes(p.type) || !(p.hp > 0)) continue;
+      if (p.houseOpening) continue;
+      if ((p.type === 'door' || p.type === 'gate') && opts.isGateOpen && opts.isGateOpen(p)) continue;
+      const fp = footprintOf(p);
+      if (!fp) continue;
+      out.push({ x0: fp.cx - fp.hw, x1: fp.cx + fp.hw, y0: fp.cy - fp.hd, y1: fp.cy + fp.hd });
+    }
+    return out;
+  }
+
+  // If a closed fence/gate ring blocks the primary target, fall back to the
+  // nearest reachable closed barrier outside the ring instead of walking through it.
+  function findReachableTarget(a, pieces) {
+    const cands = barrierCandidates(pieces)
+      .map((p) => {
+        const fp = footprintOf(p);
+        const d = fp ? Math.hypot(fp.cx - a.x, fp.cy - a.y) : Infinity;
+        return { p, d };
+      })
+      .sort((u, v) => u.d - v.d);
+    for (const { p } of cands) {
+      const stand = standForPiece(p, a.x, a.y, a.index);
+      const path = planPath(a.x, a.y, stand.x, stand.y, obstaclesFor(p.index, pieces));
+      if (path) return { target: p, stand, path };
+    }
+    return null;
+  }
+
+  function actorStand(a, piece) {
+    const sp = standForPiece(piece, a.x, a.y, a.index);
+    return { x: sp.x, y: sp.y };
   }
 
   function face(a, tx, ty, dt) {
@@ -310,6 +463,7 @@ export function createNightRaid(opts = {}) {
         a.state = 'toStash';
         const sp = actorStand(a, stash);
         a.standX = sp.x; a.standY = sp.y;
+        a.path = null; a.pathIdx = 0;
       }
       banner('Raiders broke in — they are going for your stash!', 4);
       lastDamageNote = 'broken-in';
@@ -433,23 +587,45 @@ export function createNightRaid(opts = {}) {
         index: i, x: sx, y: sy, spawnX: sx, spawnY: sy, spawnAngle: ang,
         group: mesh.group, legL: mesh.legL, legR: mesh.legR, armL: mesh.armL, armR: mesh.armR,
         materials: mesh.materials, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
-        walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex,
+        walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
+        path: null, pathIdx: 0,
       };
       if (target) {
-        const tp = footprintOf(target);
-        if (tp) {
-          const sp = standPoint(tp, sx, sy);
-          const dx = sp.x - tp.cx, dy = sp.y - tp.cy;
-          const len = Math.hypot(dx, dy) || 1;
-          const side = ((i % 2) ? 1 : -1) * 0.28 * (Math.floor(i / 2) + 1);
-          a.standX = sp.x + (-dy / len) * side;
-          a.standY = sp.y + (dx / len) * side;
+        let chosen = target;
+        const stand = standForPiece(target, sx, sy, i);
+        let path = planPath(sx, sy, stand.x, stand.y, obstaclesFor(target.index, pieces));
+        if (!path) {
+          const alt = findReachableTarget(a, pieces);
+          if (alt) {
+            chosen = alt.target;
+            a.targetIndex = chosen.index;
+            a.standX = alt.stand.x;
+            a.standY = alt.stand.y;
+            a.path = alt.path;
+            a.pathIdx = 0;
+          } else {
+            a.standX = stand.x;
+            a.standY = stand.y;
+            a.path = [{ x: stand.x, y: stand.y }];
+            a.pathIdx = 0;
+          }
+        } else {
+          a.standX = stand.x;
+          a.standY = stand.y;
+          a.path = path;
+          a.pathIdx = 0;
         }
       }
       syncActorPosition(a, 0);
       face(a, c.x, c.y, 0);
       actors.push(a);
+    }
+    // If every actor fell back to a blocking fence/gate, make the HUD target
+    // point at a real barrier they are hitting instead of the unreachable one.
+    if (target && actors.length && !actors.some((a) => a.targetIndex === target.index)) {
+      const firstReal = actors.find((a) => a.targetIndex >= 0);
+      if (firstReal) targetIndex = firstReal.targetIndex;
     }
     active = true;
     phase = target ? 'walking' : (intactStash(pieces) ? 'toStash' : 'idle');
@@ -460,6 +636,7 @@ export function createNightRaid(opts = {}) {
       stashIndex = stash ? stash.index : -1;
       for (const a of actors) {
         a.state = 'toStash';
+        a.path = null; a.pathIdx = 0;
         if (stash) {
           const sp = actorStand(a, stash);
           a.standX = sp.x; a.standY = sp.y;
@@ -512,16 +689,27 @@ export function createNightRaid(opts = {}) {
         if (!target || target.hp <= 0) { a.state = phase === 'toStash' ? 'toStash' : 'leaving'; if (a.state === 'leaving') beginLeaving(a); }
         else {
           if (a.standX == null) {
-            const tp = footprintOf(target);
-            if (tp) { const sp = standPoint(tp, a.x, a.y); a.standX = sp.x; a.standY = sp.y; }
+            const sp = standForPiece(target, a.x, a.y, a.index);
+            a.standX = sp.x; a.standY = sp.y; a.path = null;
           }
-          const remain = moveToward(a, a.standX, a.standY, RAIDER_WALK_SPEED, step);
-          face(a, a.standX, a.standY, step);
+          if (!Array.isArray(a.path) || !a.path.length) {
+            const tidx = a.targetIndex != null ? a.targetIndex : targetIndex;
+            a.path = planPath(a.x, a.y, a.standX, a.standY, obstaclesFor(tidx, pieces)) || [{ x: a.standX, y: a.standY }];
+            a.pathIdx = 0;
+          }
+          if (a.pathIdx == null) a.pathIdx = 0;
+          if (a.pathIdx >= a.path.length) a.pathIdx = a.path.length - 1;
+          const wp = a.path[a.pathIdx];
+          const remain = moveToward(a, wp.x, wp.y, RAIDER_WALK_SPEED, step);
+          face(a, wp.x, wp.y, step);
           syncActorPosition(a, step);
           if (remain <= 0.12) {
-            a.state = 'attacking';
-            a.hitCd = Math.min(a.hitCd, 0.25);
-            if (phase === 'walking') phase = 'attacking';
+            if (a.pathIdx < a.path.length - 1) a.pathIdx += 1;
+            else if (Math.hypot(a.x - a.standX, a.y - a.standY) <= 0.25) {
+              a.state = 'attacking';
+              a.hitCd = Math.min(a.hitCd, 0.25);
+              if (phase === 'walking') phase = 'attacking';
+            }
           }
         }
       } else if (a.state === 'attacking') {

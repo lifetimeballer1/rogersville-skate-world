@@ -225,8 +225,15 @@ export function createRoadRouter(roads, opts = {}) {
     const targetDist = Math.hypot(tx - fx, ty - fy);
     let next = { x: tx, y: ty };
     if (targetDist > 3) {
-      for (const p of path) {
-        if (Math.hypot(p.x - fx, p.y - fy) > 4.0) { next = p; break; }
+      for (let i = 0; i < path.length; i++) {
+        const p = path[i];
+        if (Math.hypot(p.x - fx, p.y - fy) <= 4.0) continue;
+        // On the final off-road approach, do not point back to the last road
+        // node when the target is closer than that node is.
+        const lastStub = i === path.length - 2
+          && Math.hypot(path[path.length - 1].x - tx, path[path.length - 1].y - ty) < 0.05;
+        if (!(lastStub && targetDist < Math.hypot(tx - p.x, ty - p.y))) next = p;
+        break;
       }
     }
     const value = {

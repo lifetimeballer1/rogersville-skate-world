@@ -27,7 +27,7 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
-import { createBaseHouseSite, LEE_ST_SITE_ID, HOUSE_SPEC as BASE_HOUSE_SPEC } from './base_house_site.js';
+import { createBaseHouseSite, LEE_ST_SITE_ID, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
@@ -5724,6 +5724,72 @@ document.body.appendChild(saveBtn);
 let base = null, baseReady = false, buildMode = false;
 let baseBuildUi = null, houseKit = null;
 let baseHouse = null, roadRouter = null;
+
+// Guide route through the entrance gap: the road polyline clips the corner of
+// the quarantine barrier by 8 cm. Add the gap centre as a waypoint so the
+// arrow and route pass straight through the 1.2 m opening.
+function entranceGapPoint(entrance) {
+  const cols = (entrance && entrance.colliders) || [];
+  let barrierSouth = Infinity, carNorth = -Infinity, bx = null;
+  for (const c of cols) {
+    const pts = c && c.pts;
+    if (!pts || pts.length < 4) continue;
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (const p of pts) {
+      if (p[0] < minx) minx = p[0];
+      if (p[0] > maxx) maxx = p[0];
+      if (p[1] < miny) miny = p[1];
+      if (p[1] > maxy) maxy = p[1];
+    }
+    const w = maxx - minx, h = maxy - miny;
+    if (w > 0.6 && w < 1.2 && h > 2.6 && h < 3.4) {
+      if (miny < barrierSouth) { barrierSouth = miny; bx = (minx + maxx) / 2; }
+    } else if (w > 1.6 && w < 2.2 && h > 4.2 && h < 5.0) {
+      if (maxy > carNorth) carNorth = maxy;
+    }
+  }
+  if (bx === null || !Number.isFinite(barrierSouth) || !Number.isFinite(carNorth)
+      || barrierSouth <= carNorth) return null;
+  return { x: bx, y: (barrierSouth + carNorth) / 2 };
+}
+
+function routeThroughEntranceGap(route, entrance, from, to) {
+  if (!route || !Array.isArray(route.path) || route.path.length < 2) return route;
+  const gap = entranceGapPoint(entrance);
+  if (!gap) return route;
+  const path = route.path;
+  let bestJ = -1, bestD = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const ex = b.x - a.x, ey = b.y - a.y;
+    const l2 = ex * ex + ey * ey || 1e-9;
+    const t = clamp(((gap.x - a.x) * ex + (gap.y - a.y) * ey) / l2, 0, 1);
+    const d = Math.hypot(gap.x - (a.x + ex * t), gap.y - (a.y + ey * t));
+    if (d < bestD) { bestD = d; bestJ = i; }
+  }
+  if (bestD > 1.2 || bestJ < 0) return route;
+  const a = path[bestJ - 1], b = path[bestJ];
+  if (Math.hypot(a.x - gap.x, a.y - gap.y) < 0.12
+      || Math.hypot(b.x - gap.x, b.y - gap.y) < 0.12) return route;
+  const newPath = path.slice(0, bestJ).concat([{ x: gap.x, y: gap.y }], path.slice(bestJ));
+  let distance = 0;
+  for (let i = 1; i < newPath.length; i++) {
+    distance += Math.hypot(newPath[i].x - newPath[i - 1].x, newPath[i].y - newPath[i - 1].y);
+  }
+  const targetDist = Math.hypot(to.x - from.x, to.y - from.y);
+  let next = { x: to.x, y: to.y };
+  if (targetDist > 3) {
+    for (let i = 0; i < newPath.length; i++) {
+      const p = newPath[i];
+      if (Math.hypot(p.x - from.x, p.y - from.y) <= 4.0) continue;
+      const lastStub = i === newPath.length - 2
+        && Math.hypot(newPath[newPath.length - 1].x - to.x, newPath[newPath.length - 1].y - to.y) < 0.05;
+      if (!(lastStub && targetDist < Math.hypot(to.x - p.x, to.y - p.y))) next = p;
+      break;
+    }
+  }
+  return Object.assign({}, route, { path: newPath, distance, next });
+}
 let baseUndoStack = [];
 let baseHistoryBusy = false;
 let lootDirector = null, lootDirectorReady = false;
@@ -7402,6 +7468,54 @@ function applyDamage(index, amount) {
   if (!r.ok || !a) return { ok: false, index, type: null, hp: null, destroyed: false };
   return { ok: true, index: a.index, type: a.type, hp: a.hp, maxHp: a.maxHp, destroyed: a.destroyed, amount: a.amount };
 }
+// ---- Lee Street house raid bridge -----------------------------------------
+// Night raiders and the siege forecast see the real base pieces plus the
+// barricaded house openings as pseudo pieces (stable indices >= 100000).
+function houseInRaidBase() {
+  if (!baseHouse) return false;
+  const claimed = claimedBaseId();
+  if (claimed === LEE_ST_SITE_ID) return true;
+  if (claimed) return false;
+  const site = base && base.getSite ? base.getSite() : null;
+  return !!(site && site.id === LEE_ST_SITE_ID);
+}
+function raidDefensePieces() {
+  const real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
+  if (!houseInRaidBase()) return real;
+  return real.concat(houseRaidPieces(baseHouse));
+}
+function raidFootprintOf(p) {
+  if (p && p.houseOpening && p.footprint) return p.footprint;
+  return base ? base.footprint(p.type, p.cell, p.rot) : null;
+}
+function raidMaxHpOf(p) {
+  if (p && p.houseOpening) return Number(p.maxHp) > 0 ? Number(p.maxHp) : 100;
+  return maxHpOf(p.type, tierOf(p));
+}
+function raidLabelOf(p) {
+  if (p && p.houseOpening) return p.label || p.houseOpening;
+  return recLabel(p.type);
+}
+function raidIsGateOpen(p) {
+  return !!(p && !p.houseOpening && isGateOpen(p));
+}
+function raidApplyDamage(index, amount) {
+  if (Number(index) >= HOUSE_RAID_INDEX_BASE) {
+    const id = OPENING_IDS[Number(index) - HOUSE_RAID_INDEX_BASE];
+    const spec = id ? BASE_HOUSE_SPEC.openings[id] : null;
+    if (!baseHouse || !id || !spec) return { ok: false, index, type: null, hp: null, destroyed: false };
+    const r = baseHouse.damage(id, amount);
+    if (!r || !r.ok) return { ok: false, index, type: spec.kind, hp: null, destroyed: false };
+    saveBaseHouseState();
+    if (r.destroyed) rebuildBaseColliders();
+    if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
+    return {
+      ok: true, index: Number(index), type: spec.kind, hp: r.hp, maxHp: r.maxHp,
+      destroyed: !!r.destroyed, amount: r.applied, tier: r.tier,
+    };
+  }
+  return applyDamage(index, amount);
+}
 // E2 T4 (balance §4.4): steal min(2, floor(largest/2), floor(total/10)) from
 // the largest wallet stock — the floor(largest/2) term leaves >=1 behind.
 // D6: the deduction only sticks if the wallet save verifies, as a charge.
@@ -7884,7 +7998,11 @@ function aimGroundPoint(cx, cy) {
 function loadBaseHouseModel() {
   if (!baseHouse) return;
   const apply = (gltf) => {
-    if (baseHouse && gltf && gltf.scene) baseHouse.useModelTemplate(gltf.scene);
+    if (!baseHouse || !gltf || !gltf.scene) return;
+    if (baseHouse.useModelTemplate(gltf.scene)) {
+      modelSources['baseHouse'] = baseHouse.modelSource();
+      if (window.__rsw && window.__rsw.modelSources) window.__rsw.modelSources['baseHouse'] = modelSources['baseHouse'];
+    }
   };
   const peeked = modelPack.peek(MODEL_IDS.baseHouse);
   if (peeked) { apply({ scene: peeked }); return; }
@@ -7978,6 +8096,8 @@ function initBase() {
   window.__rsw.baseHouseBarricade = baseHouseBarricade;
   window.__rsw.baseHouseRepair = baseHouseRepair;
   window.__rsw.baseHouseSetDoor = baseHouseSetDoor;
+  window.__rsw.baseHouseModel = () => (baseHouse ? { source: baseHouse.modelSource(), report: baseHouse.getModelNodeReport() } : null);
+  window.__rsw.raidDefensePieces = raidDefensePieces;
   window.__rsw.baseUndo = baseUndo;
   window.__rsw.baseUndoDepth = () => baseUndoStack.length;
   window.__rsw.duskInterest = () => duskInterest();
@@ -10812,15 +10932,15 @@ function initSurvival(poisData, siteData) {
     siegeDirector = createSiegeDirector({
       seed: survivalProfile.seed,
       getDay: () => raidDayNow(),
-      getPieces: () => (base && base.isLoaded() ? base.listPieces() : []),
-      footprintOf: (p) => (base ? base.footprint(p.type, p.cell, p.rot) : null),
-      maxHpOf: (p) => maxHpOf(p.type, tierOf(p)),
-      labelOf: (p) => recLabel(p.type),
-      isGateOpen: (p) => isGateOpen(p),
+      getPieces: () => raidDefensePieces(),
+      footprintOf: (p) => raidFootprintOf(p),
+      maxHpOf: (p) => raidMaxHpOf(p),
+      labelOf: (p) => raidLabelOf(p),
+      isGateOpen: (p) => raidIsGateOpen(p),
       getSite: () => (base && base.isLoaded() ? base.getSite() : null),
       getClaimedSiteId: () => claimedBaseId(),
       isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
-      applyDamage: (index, amount) => applyDamage(index, amount),
+      applyDamage: (index, amount) => raidApplyDamage(index, amount),
       onEvent: handleSurvivalEvent,
       onBanner: (text, secs) => raidSay(text, secs),
     });
@@ -10873,14 +10993,15 @@ function initSurvival(poisData, siteData) {
       const z = sampleGroundGrid(x, y);
       return Number.isFinite(z) ? z : groundHeight(x, y);
     },
-    getPieces: () => (base && base.isLoaded() ? base.listPieces() : []),
-    footprintOf: (p) => (base ? base.footprint(p.type, p.cell, p.rot) : null),
+    getPieces: () => raidDefensePieces(),
+    footprintOf: (p) => raidFootprintOf(p),
+    getObstacles: () => housePathObstacles(),
     getSite: () => (base && base.isLoaded() ? base.getSite() : null),
     getClaimedSiteId: () => claimedBaseId(),
-    isGateOpen: (p) => isGateOpen(p),
-    maxHpOf: (p) => maxHpOf(p.type, tierOf(p)),
-    labelOf: (p) => recLabel(p.type),
-    applyDamage: (index, amount) => applyDamage(index, amount),
+    isGateOpen: (p) => raidIsGateOpen(p),
+    maxHpOf: (p) => raidMaxHpOf(p),
+    labelOf: (p) => raidLabelOf(p),
+    applyDamage: (index, amount) => raidApplyDamage(index, amount),
     steal: () => stealFromBaseStash(),
     onBanner: (text, secs) => raidSay(text, secs),
     onReport: (report) => {
@@ -10892,6 +11013,13 @@ function initSurvival(poisData, siteData) {
     onEvent: (type, payload) => handleSurvivalEvent(type, payload),
     rng: streamRng(survivalProfile.seed, 'raid', 'walk'),
   });
+  const computeGuideRoute = (from, to) => {
+    try {
+      if (!roadRouter && town && Array.isArray(town.roads)) roadRouter = createRoadRouter(town.roads);
+      const r = roadRouter ? roadRouter.route(from, to) : null;
+      return r ? routeThroughEntranceGap(r, entrance, from, to) : null;
+    } catch (e) { return null; }
+  };
   const guide = createGuidedStart({
     THREE, scene, camera, storage: profileStorageShim,
     hasPriorProgress: () => {
@@ -10926,12 +11054,7 @@ function initSurvival(poisData, siteData) {
     getHouse: () => baseHouse,
     getHouseOpenings: () => (baseHouse ? baseHouse.getOpenings() : []),
     getHouseDoor: () => (baseHouse ? baseHouse.worldDoor() : null),
-    roadRoute: (from, to) => {
-      try {
-        if (!roadRouter && town && Array.isArray(town.roads)) roadRouter = createRoadRouter(town.roads);
-        return roadRouter ? roadRouter.route(from, to) : null;
-      } catch (e) { return null; }
-    },
+    roadRoute: computeGuideRoute,
     setVeh: (type) => setVeh(type),
     getOnFoot: () => ((player.vehType || player.type) === 'walk'),
     groundHeight: (x, y) => groundHeight(x, y),
@@ -10949,6 +11072,7 @@ function initSurvival(poisData, siteData) {
   extraColliders.push(...entrance.colliders);
   window.__rsw.survival = survival;
   window.__rsw.guide = guide;
+  window.__rsw.guideRoute = computeGuideRoute;
   window.__rsw.profile = () => survivalProfile;
   window.__rsw.lootDirector = () => lootDirector;
   window.__rsw.siege = () => siegeDirector;
@@ -10977,6 +11101,12 @@ function initSurvival(poisData, siteData) {
   };
   window.__rsw.setVeh = setVeh;
   window.__rsw.syncVehButtons = syncVehButtons;
+  window.__rsw.groundAt = (x, y) => groundHeight(x, y);
+  window.__rsw.cameraDir = () => {
+    const v = new THREE.Vector3();
+    camera.getWorldDirection(v);
+    return { x: v.x, y: v.y, z: v.z };
+  };
 }
 
 let last = 0;
