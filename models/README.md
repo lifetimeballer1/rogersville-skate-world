@@ -114,7 +114,7 @@ parts thinner than 2x the 0.012 m thickness stay bare paint per
 `STYLE_BLENDER.md` (eyes, eyebrows, mouth, stubble, buttons, buckle plates,
 shirt pockets, placket, chest opening, jean tears/back pockets, sleeve patch,
 logo). The 1024 px atlas is an indexed 128-colour PNG and the GLB is
-1,467,020 bytes (1.43 MiB). `verify_game_glb.py` checks full-hull riders:
+1,467,020 bytes (1.40 MiB). `verify_game_glb.py` checks full-hull riders:
 every painted vertex must be within 0.05 m of the ink surface, the ink hull
 must carry at least 88% of the painted triangles, and the ink mesh carries a
 part-ID UV plus a 44-part manifest in its node extras so the verifier counts
