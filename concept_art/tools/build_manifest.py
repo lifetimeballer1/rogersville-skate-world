@@ -161,6 +161,29 @@ def main() -> int:
     out = PACK / "asset_manifest.json"
     out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(REPO)}: {len(assets)} assets, {counts}, qa={qa_counts}")
+
+    # Flat sheet index: one record per model, with current file facts when present.
+    sheets = []
+    for a in assets:
+        tech = a["technical"]
+        sheets.append({
+            "id": a["id"],
+            "name": a["name"],
+            "category": a["category"],
+            "file": a["planned_path"],
+            "status": a["status"],
+            "bytes": tech.get("bytes"),
+            "sha256": tech.get("sha256"),
+        })
+    index = {
+        "schema_version": 1,
+        "source": "concept_art/models.json + concept_art/asset_manifest.json",
+        "summary": {"total": len(sheets), "complete": counts["complete"], "planned": counts["planned"]},
+        "sheets": sheets,
+    }
+    idx_out = PACK / "index.json"
+    idx_out.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {idx_out.relative_to(REPO)}: {len(sheets)} sheets, {counts['complete']} complete")
     return 0
 
 

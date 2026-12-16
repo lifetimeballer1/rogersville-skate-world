@@ -1,0 +1,740 @@
+{
+  "schema_version": 1,
+  "source": "concept_art/models.json + concept_art/asset_manifest.json",
+  "summary": {
+    "total": 81,
+    "complete": 66,
+    "planned": 15
+  },
+  "sheets": [
+    {
+      "id": "rider-a-slate",
+      "name": "Rider A \u2014 Slate",
+      "category": "characters",
+      "file": "concept_art/characters/rider-a-slate.jpg",
+      "status": "complete",
+      "bytes": 199098,
+      "sha256": "81c63db64084b0dcf0a97abe4e103a037578568855472055cef17fb1db13b628"
+    },
+    {
+      "id": "rider-b-flannel",
+      "name": "Rider B \u2014 Flannel",
+      "category": "characters",
+      "file": "concept_art/characters/rider-b-flannel.jpg",
+      "status": "complete",
+      "bytes": 194157,
+      "sha256": "9f71c3808c0a9fdc620c906b2926877183b664e16465a5bc35c705e4b80574c8"
+    },
+    {
+      "id": "rider-c-hoodie",
+      "name": "Rider C \u2014 Hoodie",
+      "category": "characters",
+      "file": "concept_art/characters/rider-c-hoodie.jpg",
+      "status": "complete",
+      "bytes": 146947,
+      "sha256": "b9a08e50e36fd039df3ba4d785567146eec6e49ee00a31bdf9b5619a323f0ba9"
+    },
+    {
+      "id": "rider-d-workwear",
+      "name": "Rider D \u2014 Workwear",
+      "category": "characters",
+      "file": "concept_art/characters/rider-d-workwear.jpg",
+      "status": "complete",
+      "bytes": 194587,
+      "sha256": "efe4f1162effb2466c8208fb26f71f27c0f25865907ecd09a556a2ab74931bc7"
+    },
+    {
+      "id": "rider-e-summer",
+      "name": "Rider E \u2014 Summer",
+      "category": "characters",
+      "file": "concept_art/characters/rider-e-summer.jpg",
+      "status": "complete",
+      "bytes": 193932,
+      "sha256": "ffddb8f31df9d7d75eb22ae0e47c9066b520fc055ca14ae833d1a931c05172f8"
+    },
+    {
+      "id": "hollow-swarm",
+      "name": "Hollow (night swarm enemy)",
+      "category": "characters",
+      "file": "concept_art/characters/hollow-swarm.jpg",
+      "status": "complete",
+      "bytes": 185622,
+      "sha256": "cd8f6464dfe4d4d17fdaeba9b6906cc75f79c0050b056f88bd3bb84e3831ea44"
+    },
+    {
+      "id": "raider-night",
+      "name": "Raider (night-raid scavenger)",
+      "category": "characters",
+      "file": "concept_art/characters/raider-night.jpg",
+      "status": "complete",
+      "bytes": 210423,
+      "sha256": "ffea9536f401db9c1becae5662e8a0bf43bc6469669a30eaa6a5c464c0a15377"
+    },
+    {
+      "id": "skateboard",
+      "name": "Courier skateboard",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/skateboard.jpg",
+      "status": "complete",
+      "bytes": 179866,
+      "sha256": "f004d17524743f3cc7fd78d6b38a4946453ff8c04dbb4a60a6d34b7d2b8b31b6"
+    },
+    {
+      "id": "longboard",
+      "name": "Longboard",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/longboard.jpg",
+      "status": "complete",
+      "bytes": 216183,
+      "sha256": "6d93e6dcb65f1069099ed1192a759da719ac4bdeac83116e58afd730148cd39e"
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/bicycle.jpg",
+      "status": "complete",
+      "bytes": 191420,
+      "sha256": "e7daff0509619f8f189b844ba42ea7d9a2fc82daa78e2de30041431e2f1fa1a4"
+    },
+    {
+      "id": "ebike",
+      "name": "E-Bike",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/ebike.jpg",
+      "status": "complete",
+      "bytes": 173366,
+      "sha256": "7e22cc9fefc80ec32ba8183dfccbb766a2c9b566bd594eb3cc1feb98b6079481"
+    },
+    {
+      "id": "atv",
+      "name": "ATV",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/atv.jpg",
+      "status": "complete",
+      "bytes": 134796,
+      "sha256": "28648713625458132b879a65ca3a30f51c4beccdfff48aca4552635b054924d5"
+    },
+    {
+      "id": "sedan",
+      "name": "Sedan",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/sedan.jpg",
+      "status": "complete",
+      "bytes": 148316,
+      "sha256": "51f4f26f3b1a73a047e37da6276cc470d46216b88c8d3cec99551b82ecb7af96"
+    },
+    {
+      "id": "police-cruiser",
+      "name": "Police cruiser",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/police-cruiser.jpg",
+      "status": "complete",
+      "bytes": 106571,
+      "sha256": "6b0e8a9c86559d40f4acd10053aff7200cec519b74db4cfa74c519812115e647"
+    },
+    {
+      "id": "taxi",
+      "name": "Taxi",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/taxi.jpg",
+      "status": "complete",
+      "bytes": 122227,
+      "sha256": "fa8f0d3fc9f0bc503b94bbdc981bde9ae12e3c6760cfa49640c6ece64e8a140e"
+    },
+    {
+      "id": "pickup",
+      "name": "Pickup",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/pickup.jpg",
+      "status": "complete",
+      "bytes": 103800,
+      "sha256": "aba4f06418bd791c9898f7aa7d58b11af21086b82aef3df55d236aaf5988f8b5"
+    },
+    {
+      "id": "farm-pickup",
+      "name": "Farm pickup",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/farm-pickup.jpg",
+      "status": "complete",
+      "bytes": 117459,
+      "sha256": "21df1e00c8d243eae364bcff25660a2b35a7a456e25ae1a8b500a92225c4685c"
+    },
+    {
+      "id": "suv",
+      "name": "SUV",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/suv.jpg",
+      "status": "complete",
+      "bytes": 132950,
+      "sha256": "00e86d5933cf1911c0fe992bd4fd5993d96a020d93b0cdd56a624d6787710778"
+    },
+    {
+      "id": "trail-suv",
+      "name": "Trail SUV",
+      "category": "vehicles",
+      "file": "concept_art/vehicles/trail-suv.jpg",
+      "status": "complete",
+      "bytes": 140947,
+      "sha256": "7df5cd7a7f51e31cf8905b26702719fa296a9c0496cbe194f37ad6006f8cf7b3"
+    },
+    {
+      "id": "base-campfire",
+      "name": "Campfire (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-campfire.jpg",
+      "status": "complete",
+      "bytes": 166796,
+      "sha256": "8bffd9c979dc382d0f8b5199475af3d37a805dc14a49e560756437ffec71913e"
+    },
+    {
+      "id": "base-bedroll",
+      "name": "Bedroll (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-bedroll.jpg",
+      "status": "complete",
+      "bytes": 132953,
+      "sha256": "cfb867bb2a357be0ab0de96ed8286170f4cf625226eed7187bb3bfea8f8030e1"
+    },
+    {
+      "id": "base-stash",
+      "name": "Stash (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-stash.jpg",
+      "status": "complete",
+      "bytes": 139641,
+      "sha256": "b125ebbcd147730914ab717399b91ea187ace874fcdb387af070ddb01affcac3"
+    },
+    {
+      "id": "base-fence",
+      "name": "Fence (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-fence.jpg",
+      "status": "complete",
+      "bytes": 146003,
+      "sha256": "e22d86e3a8b9ef8b048a32a9c439cf94dfff9ab481f8c78fb988b55553cda7da"
+    },
+    {
+      "id": "base-gate",
+      "name": "Gate (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-gate.jpg",
+      "status": "complete",
+      "bytes": 172421,
+      "sha256": "399ffda0e806e2da23968370385b6abc2ec3ef1d46fdabb90836d91764a088b6"
+    },
+    {
+      "id": "base-workbench",
+      "name": "Workbench (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-workbench.jpg",
+      "status": "complete",
+      "bytes": 156518,
+      "sha256": "be00aa74fc429616683652a7ea25ea9c45d8becf3b12db4e1dd7e7d1d7a0a8a9"
+    },
+    {
+      "id": "base-water-collector",
+      "name": "Water Collector (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-water-collector.jpg",
+      "status": "complete",
+      "bytes": 198052,
+      "sha256": "db2ccb48513b7327b54a43ae37537e46d5895af0e9dc6d240fc649062dfa164b"
+    },
+    {
+      "id": "base-garden-plot",
+      "name": "Garden Plot (base piece)",
+      "category": "items",
+      "file": "concept_art/items/base-garden-plot.jpg",
+      "status": "complete",
+      "bytes": 160024,
+      "sha256": "d696611e688cdfcc65d69dcc7ebf89c21a167c96b717f61c893b7c8e5f00e574"
+    },
+    {
+      "id": "loot-crate",
+      "name": "Loot crate (cardboard/wood supplies)",
+      "category": "items",
+      "file": "concept_art/items/loot-crate.jpg",
+      "status": "complete",
+      "bytes": 144520,
+      "sha256": "af16dad0f1c41e776f009c25f1f199b5a98d87513717244c7e9c39ba18d21065"
+    },
+    {
+      "id": "loot-fridge",
+      "name": "Loot fridge",
+      "category": "items",
+      "file": "concept_art/items/loot-fridge.jpg",
+      "status": "complete",
+      "bytes": 173561,
+      "sha256": "8f7684facc7c14760da8ef6ec73bead0a6b0e5928a987cc7e143a1c455fd5d7e"
+    },
+    {
+      "id": "loot-toolbox",
+      "name": "Loot toolbox",
+      "category": "items",
+      "file": "concept_art/items/loot-toolbox.jpg",
+      "status": "complete",
+      "bytes": 122344,
+      "sha256": "9dd3009c8a5fb94569184642fab0f022f5f28f262c6f85e3044e5df1f7818e0b"
+    },
+    {
+      "id": "loot-duffel",
+      "name": "Loot duffel",
+      "category": "items",
+      "file": "concept_art/items/loot-duffel.jpg",
+      "status": "complete",
+      "bytes": 131412,
+      "sha256": "58fc904f6175a370395c1aff2c04decf0df60b979826b194c505d7506cbb55bc"
+    },
+    {
+      "id": "loot-fuelcan",
+      "name": "Loot fuel can",
+      "category": "items",
+      "file": "concept_art/items/loot-fuelcan.jpg",
+      "status": "complete",
+      "bytes": 177250,
+      "sha256": "1b80ea596d538f3e5986dd02cb069ac168dc6bdba3aa5bc3ae1d003d3e1bf49e"
+    },
+    {
+      "id": "item-scrap",
+      "name": "Scrap (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-scrap.jpg",
+      "status": "complete",
+      "bytes": 185050,
+      "sha256": "74541fa2caf90641ba34b4f772c439ac09bffeeb5fce91d2c6f832b53f2ce2f8"
+    },
+    {
+      "id": "item-wood",
+      "name": "Wood (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-wood.jpg",
+      "status": "complete",
+      "bytes": 114306,
+      "sha256": "6e359b3fd2068cbc3e28f3ffc0888ac9ec191e59a116841e15fa98c71f52dc79"
+    },
+    {
+      "id": "item-food",
+      "name": "Food (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-food.jpg",
+      "status": "complete",
+      "bytes": 150449,
+      "sha256": "d64e6f5be9c09a4ffcfbecce5bb99b817c9fdaf0b2977c73410766b6eda567a7"
+    },
+    {
+      "id": "item-water",
+      "name": "Water (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-water.jpg",
+      "status": "complete",
+      "bytes": 165822,
+      "sha256": "c80903b1b7fc1b736c0d1534396045c361c95cb62863d35a2f31a27f0b93f77f"
+    },
+    {
+      "id": "item-meds",
+      "name": "Meds (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-meds.jpg",
+      "status": "complete",
+      "bytes": 177495,
+      "sha256": "43f0f36bdec43a15373df21f4c9607ba925e8520d7d54dabeef39b5b6969ed16"
+    },
+    {
+      "id": "item-fuel",
+      "name": "Fuel (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-fuel.jpg",
+      "status": "complete",
+      "bytes": 190087,
+      "sha256": "c6e017c516ffdd3b79588a460f38997b9a4964eae67e6795de30e76cda62f5b4"
+    },
+    {
+      "id": "item-parts",
+      "name": "Parts (resource item)",
+      "category": "items",
+      "file": "concept_art/items/item-parts.jpg",
+      "status": "complete",
+      "bytes": 112888,
+      "sha256": "c80a5f5373e9270d905e3951f5d89e313dadfbe919eaf7021dad4abbfb071502"
+    },
+    {
+      "id": "prop-town-sign",
+      "name": "Rogersville town sign (entrance prop)",
+      "category": "items",
+      "file": "concept_art/items/prop-town-sign.jpg",
+      "status": "complete",
+      "bytes": 145784,
+      "sha256": "235de1bb962f86f388b166427c0d7a6f3b47db15cf7a221fb9babbc121e2fe65"
+    },
+    {
+      "id": "prop-quarantine-barricade",
+      "name": "Quarantine barricade (entrance prop)",
+      "category": "items",
+      "file": "concept_art/items/prop-quarantine-barricade.jpg",
+      "status": "complete",
+      "bytes": 109654,
+      "sha256": "372d4ef9d07126b9301ef8c9a5be3ca0ab0d899475dfc2d60654946507a28474"
+    },
+    {
+      "id": "prop-burned-car",
+      "name": "Burned car wreck (entrance prop)",
+      "category": "items",
+      "file": "concept_art/items/prop-burned-car.jpg",
+      "status": "complete",
+      "bytes": 85830,
+      "sha256": "f2946cd50b655cd36af13a0bcf83eeb79283ea28b25fd0b0a42712ffa98fa7ab"
+    },
+    {
+      "id": "prop-bridge-out-board",
+      "name": "Bridge-out road board (entrance prop)",
+      "category": "items",
+      "file": "concept_art/items/prop-bridge-out-board.jpg",
+      "status": "complete",
+      "bytes": 135181,
+      "sha256": "35f4f06d505c127efd1ef565b697bed1a00b146544054766a8118e0b3184070a"
+    },
+    {
+      "id": "ranch-house",
+      "name": "Ranch house (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/ranch-house.jpg",
+      "status": "complete",
+      "bytes": 113371,
+      "sha256": "eeeba6df5e6a22d1b044285d59c42d1991a1135ab716d3e6960da7d9db21223e"
+    },
+    {
+      "id": "farmhouse",
+      "name": "Farmhouse (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/farmhouse.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "lakeside-cabin",
+      "name": "Lakeside cabin (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/lakeside-cabin.jpg",
+      "status": "complete",
+      "bytes": 152230,
+      "sha256": "20a21c1ab45287ac5a06ff70c12b3cdfecbc5f76b27e30a3d45070c15b2ea5b4"
+    },
+    {
+      "id": "metal-barn",
+      "name": "Metal barn (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/metal-barn.jpg",
+      "status": "complete",
+      "bytes": 159332,
+      "sha256": "38cf5422633e8d0563097fa67f4dea7bd4a89024203399ef376245e3c98e3212"
+    },
+    {
+      "id": "commercial-storefront",
+      "name": "Commercial storefront (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/commercial-storefront.jpg",
+      "status": "complete",
+      "bytes": 199217,
+      "sha256": "9da4963dd69eb20225ddc29b1e382cc8907d64c6def9587e12d7fc0abd6d245b"
+    },
+    {
+      "id": "country-church",
+      "name": "Country church (First Community Church / First Light)",
+      "category": "buildings",
+      "file": "concept_art/buildings/country-church.jpg",
+      "status": "complete",
+      "bytes": 150162,
+      "sha256": "e8e1fd6025a635afea73974e218b46634907d4072de3f5c859f23b8d27385873"
+    },
+    {
+      "id": "mobile-home",
+      "name": "Mobile home (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/mobile-home.jpg",
+      "status": "complete",
+      "bytes": 110532,
+      "sha256": "51c53248f68b66f60b6c7d6cd5e99256f7ed3270baa248b5908ba505705655d8"
+    },
+    {
+      "id": "garage-shed",
+      "name": "Garage / tool shed (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/garage-shed.jpg",
+      "status": "complete",
+      "bytes": 174201,
+      "sha256": "490b53331712f6f0225654e48290b9c8cad101a43a3a703b03e1231ab90e2905"
+    },
+    {
+      "id": "apartment-block",
+      "name": "Small-town apartments (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/apartment-block.jpg",
+      "status": "complete",
+      "bytes": 172511,
+      "sha256": "4326d31a6861c45c0626fd4362804f42e39a4d73412ad086bdf952bbe2531101"
+    },
+    {
+      "id": "fire-station",
+      "name": "Fire station (building archetype)",
+      "category": "buildings",
+      "file": "concept_art/buildings/fire-station.jpg",
+      "status": "complete",
+      "bytes": 205289,
+      "sha256": "ace454c20b3cc91f068608c3f97ecef1a17691658b8b38eb142d833895b9f376"
+    },
+    {
+      "id": "town-hall",
+      "name": "Rogersville Town Hall (The Ledger)",
+      "category": "buildings",
+      "file": "concept_art/buildings/town-hall.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "public-library",
+      "name": "Rogersville Public Library (The Archive)",
+      "category": "buildings",
+      "file": "concept_art/buildings/public-library.jpg",
+      "status": "complete",
+      "bytes": 162018,
+      "sha256": "c59b3a08e12ba8140b6ad4abd1f3a4776afd294f935f1a971f4b5376841c7c69"
+    },
+    {
+      "id": "high-school",
+      "name": "Lauderdale County High School (The Gym)",
+      "category": "buildings",
+      "file": "concept_art/buildings/high-school.jpg",
+      "status": "complete",
+      "bytes": 77240,
+      "sha256": "b3da3295baaf1b6d1cfc6ca6853fc2103c4998b9eee9aef93e47e5a8b7823711"
+    },
+    {
+      "id": "cypress-savings-bank",
+      "name": "Cypress Savings Bank (The Vault)",
+      "category": "buildings",
+      "file": "concept_art/buildings/cypress-savings-bank.jpg",
+      "status": "complete",
+      "bytes": 132192,
+      "sha256": "b708302042a8e67012b58de31a679fad669e3fe56e2351e4a3671b6617602f13"
+    },
+    {
+      "id": "sports-complex-fieldhouse",
+      "name": "Rogersville Sports Complex fieldhouse (The Diamond)",
+      "category": "buildings",
+      "file": "concept_art/buildings/sports-complex-fieldhouse.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "self-storage",
+      "name": "Self-storage facility (The Lockers)",
+      "category": "buildings",
+      "file": "concept_art/buildings/self-storage.jpg",
+      "status": "complete",
+      "bytes": 136789,
+      "sha256": "335e9dbe77a3ffe3bae33673c6ce07ca32a111ada0b6566c72942ec95f89283e"
+    },
+    {
+      "id": "redrock-fuel",
+      "name": "Redrock Fuel (The fuel depot)",
+      "category": "buildings",
+      "file": "concept_art/buildings/redrock-fuel.jpg",
+      "status": "complete",
+      "bytes": 203601,
+      "sha256": "ceab1b80848866bc77a5cc5e8530b5ad933d3221d90f9c98d1b0e8b5c9b07fca"
+    },
+    {
+      "id": "hometown-fuel",
+      "name": "Hometown Fuel",
+      "category": "buildings",
+      "file": "concept_art/buildings/hometown-fuel.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "bluebird-fuel-and-mart",
+      "name": "Bluebird Fuel / Bluebird Mart",
+      "category": "buildings",
+      "file": "concept_art/buildings/bluebird-fuel-and-mart.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "pinewood-outlet",
+      "name": "Pinewood Outlet",
+      "category": "buildings",
+      "file": "concept_art/buildings/pinewood-outlet.jpg",
+      "status": "complete",
+      "bytes": 183095,
+      "sha256": "a4dd2e24406e4a2f4c50c7b34a60095d3b0f1b8c92bf90efe55f27a09ab7c664"
+    },
+    {
+      "id": "route-72-grill",
+      "name": "Route 72 Grill",
+      "category": "buildings",
+      "file": "concept_art/buildings/route-72-grill.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "sombrero-express",
+      "name": "Sombrero Express",
+      "category": "buildings",
+      "file": "concept_art/buildings/sombrero-express.jpg",
+      "status": "complete",
+      "bytes": 164193,
+      "sha256": "d9e19b3ff440fc6a058e2ada74aaef5f38431299af830cad4d145400f3199b00"
+    },
+    {
+      "id": "char-and-grill",
+      "name": "Char & Grill",
+      "category": "buildings",
+      "file": "concept_art/buildings/char-and-grill.jpg",
+      "status": "complete",
+      "bytes": 130394,
+      "sha256": "100fdfec814bb5b1f1fff67035fbc4bd06295890e076c86338b226a75e7277cc"
+    },
+    {
+      "id": "shoals-tire-and-wheel",
+      "name": "Shoals Tire & Wheel",
+      "category": "buildings",
+      "file": "concept_art/buildings/shoals-tire-and-wheel.jpg",
+      "status": "complete",
+      "bytes": 140307,
+      "sha256": "f39d56c0aa5fa94b26c27368065282c0b9819bf4e8c64c9ab3c0b8889a57dcfa"
+    },
+    {
+      "id": "hearthstone-pizza",
+      "name": "Hearthstone Pizza",
+      "category": "buildings",
+      "file": "concept_art/buildings/hearthstone-pizza.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "deli-mile",
+      "name": "Deli Mile",
+      "category": "buildings",
+      "file": "concept_art/buildings/deli-mile.jpg",
+      "status": "complete",
+      "bytes": 128233,
+      "sha256": "66d212b99fc089796de651598180e943e1a0997e145918f15036762756a0d8e9"
+    },
+    {
+      "id": "casa-rosita",
+      "name": "Casa Rosita",
+      "category": "buildings",
+      "file": "concept_art/buildings/casa-rosita.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "corner-pocket-billiards",
+      "name": "Corner Pocket Billiards",
+      "category": "buildings",
+      "file": "concept_art/buildings/corner-pocket-billiards.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "shoals-family-dental",
+      "name": "Shoals Family Dental",
+      "category": "buildings",
+      "file": "concept_art/buildings/shoals-family-dental.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "creekbank-winery",
+      "name": "Creekbank Winery",
+      "category": "buildings",
+      "file": "concept_art/buildings/creekbank-winery.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "sunshine-car-wash",
+      "name": "Sunshine Car Wash",
+      "category": "buildings",
+      "file": "concept_art/buildings/sunshine-car-wash.jpg",
+      "status": "complete",
+      "bytes": 135698,
+      "sha256": "48e7d1584de04075acbc09fe66c6fbc4a044370954fe00e506d2d33567bd375f"
+    },
+    {
+      "id": "auto-parts-store",
+      "name": "Ridgeline Auto Parts / Cypress Auto Supply",
+      "category": "buildings",
+      "file": "concept_art/buildings/auto-parts-store.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "broken-span-bridge",
+      "name": "The Broken Span (collapsed US-72 bridge)",
+      "category": "buildings",
+      "file": "concept_art/buildings/broken-span-bridge.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "north-gate-checkpoint",
+      "name": "North Gate checkpoint (County 92 bridge)",
+      "category": "buildings",
+      "file": "concept_art/buildings/north-gate-checkpoint.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "cemetery-gate",
+      "name": "City Cemetery gate (The Stones)",
+      "category": "buildings",
+      "file": "concept_art/buildings/cemetery-gate.jpg",
+      "status": "planned",
+      "bytes": null,
+      "sha256": null
+    },
+    {
+      "id": "park-pavilion",
+      "name": "Park pavilion (Heritage / Graceland Park)",
+      "category": "buildings",
+      "file": "concept_art/buildings/park-pavilion.jpg",
+      "status": "complete",
+      "bytes": 155283,
+      "sha256": "4cbcd73da2c4ca144a3cd368135d9393fe3820ba712d5c7edcac73b69090a4cf"
+    },
+    {
+      "id": "orchard-coop-stand",
+      "name": "The Orchard farm co-op stand",
+      "category": "buildings",
+      "file": "concept_art/buildings/orchard-coop-stand.jpg",
+      "status": "complete",
+      "bytes": 158426,
+      "sha256": "943e524028475a0c7150a331c64adc7717e9979934bb7db9ecbb7181245055db"
+    },
+    {
+      "id": "fishing-pier",
+      "name": "The Shallows fishing pier",
+      "category": "buildings",
+      "file": "concept_art/buildings/fishing-pier.jpg",
+      "status": "complete",
+      "bytes": 151356,
+      "sha256": "f9f9bf1abcdf1ff3774dd85dccf1802dda37f522158f182da3d601d00a8865f2"
+    }
+  ]
+}

@@ -16,8 +16,8 @@
       "planned": 15
     },
     "qa": {
-      "ok": 8,
-      "minor-issues": 12
+      "ok": 3,
+      "minor-issues": 4
     }
   },
   "assets": [
@@ -508,7 +508,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -573,7 +573,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -638,7 +638,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -703,7 +703,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -768,7 +768,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -833,7 +833,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -898,7 +898,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -963,7 +963,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1028,7 +1028,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1093,7 +1093,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1158,7 +1158,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1223,7 +1223,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1288,7 +1288,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1353,7 +1353,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1418,7 +1418,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1483,7 +1483,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1548,7 +1548,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1613,7 +1613,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1678,7 +1678,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1743,7 +1743,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1808,7 +1808,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1831,14 +1831,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "ok",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 2 of 3. 5 views, consistent plywood crate with rope handles, metal corner brackets, strapped tarp corner, scoop marks and dust; blank white paint patches, no readable text or logo. First attempt had only 4 views and was replaced.",
-        "views_seen": "front, left side, back, three-quarter, three-quarter top-down (5 views in one row; 5th shows the braced lid from above, not a flat orthographic top)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -1873,7 +1873,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1896,14 +1896,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 2 of 3. Dented 1970s cream enamel fridge, rust along the base and handle, blank note, slumped towel, blank torn sticker. Minor: two tiny unreadable dark badge rectangles sit on the door (brief asked for no brand badge) and the 5th view is a top-down of the open fridge, not the roof. No readable text/logo/watermark.",
-        "views_seen": "closed front, side with door ajar, open front showing shelves/towel, side/back closed, top-down into open fridge (5 views in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -1938,7 +1938,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -1961,14 +1961,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "ok",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 3 of 3. Low, wide red steel mechanic's toolbox with flat hinged lid, chrome latch, folding carry handle, rust and blank sticker patches; no readable text or logo. First two attempts were either too tall/tower-like or only 4 views in two rows.",
-        "views_seen": "front, left side, back/front, three-quarter, top-down (5 views in one row; top-down is a larger fifth copy at the right end)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2003,7 +2003,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2026,14 +2026,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 2 of 3. Olive-green canvas duffel with brass zipper, black webbing handles and shoulder strap, blank stitched patch, red clay dust. Minor: views 2-4 are similar end-on angles and only the front and last views show the patch/zipper clearly. No readable text or logo.",
-        "views_seen": "front, left/right end, back end, other end, top/three-quarter showing zipper and handles (5 views in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2068,7 +2068,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2091,14 +2091,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "ok",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 2 of 3. Red steel jerrycan with rounded shoulders, three-bar handle, screw cap, taped spout and torn blank cream label; rust/fuel stains, no text. First attempt had 4 views and a corner watermark/logo; both fixed in this version.",
-        "views_seen": "front, left side, back (spout visible), other side/back, top-down (5 views in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2133,7 +2133,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2156,14 +2156,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "ok",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 1 of 3. Compact scrap bundle: corrugated galvanized sheet, copper pipes, wire coil, teal tin, rusted hinge, bolts and a blank scrap tag, tied with wire. Two views are edge-on because the bundle is flattish. No readable text or logo.",
-        "views_seen": "front, side/back, other side, angled side, top-down (5 views in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2198,7 +2198,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2221,14 +2221,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "ok",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 1 of 3. Bundle of split weathered planks and logs tied with two loops of rope, pale raw ends, sawdust, bent nail. Views 2 and 4 are similar side profiles. No readable text or logo.",
-        "views_seen": "front, side, back, other side, top/three-quarter (5 views in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2286,14 +2286,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Attempt 3 of 3. Readable text from attempt 1 fixed: labels are completely blank, no letters/words/logos. Minor: brief asks for a cluster of three dented cans; final sheet shows one main can with ration pouch, jerky strip and apple, and views 1-3 are nearly the same angle. Usable as a canned-food resource item but weaker on angle variety than the rest of the set.",
-        "views_seen": "four near-identical front/back angles of one dented can with cloth ration pouch and jerky, plus apple in the fourth; fifth view is top-down into the can (5 objects in one row)",
-        "qa_report": "concept_art/_reports/art-items-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -2328,7 +2328,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2393,7 +2393,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2458,7 +2458,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2848,7 +2848,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -2972,7 +2972,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3037,7 +3037,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3102,7 +3102,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3167,7 +3167,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3190,14 +3190,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "White clapboard country church with steep gable roof, white bell steeple and plain cross, tall windows (some boarded), peeling white paint, front steps, blank sign boards on posts, kudzu at both corners, thin red-clay ground strip. Consistent design across all five views; no text, people or watermarks. Attempt 1.",
-        "views_seen": "five views in one horizontal row: front, left side, rear, right side, three-quarter (the last is slightly front-facing)",
-        "qa_report": "concept_art/_reports/art-buildings-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -3232,7 +3232,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3255,14 +3255,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Faded beige single-wide mobile home on cinder-block piers with sagging porch awning, cinder-block steps, rust streaks, torn skirting patched with scrap metal, rain barrel and overgrown grass border. Minor: reads a little more like a small house than a long single-wide trailer and has no flat rear elevation; no text or people. Attempt 1.",
-        "views_seen": "six views in a tidy 2x3 grid: front-left, front, front-right, low three-quarter, side/rear, three-quarter",
-        "qa_report": "concept_art/_reports/art-buildings-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -3297,7 +3297,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3320,14 +3320,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Weathered grey board siding, scraped roll-up door, side door, rusted tin roof with scrap patch, stacked tyres and coiled hose, red-clay ground strip. Minor: siding alternates between vertical board-and-batten (top row) and horizontal clapboard (bottom row); rear view is present. No text or people. Attempt 1.",
-        "views_seen": "six views in a tidy 2x3 grid: front, front, three-quarter, three-quarter, rear, three-quarter",
-        "qa_report": "concept_art/_reports/art-buildings-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -3362,7 +3362,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3385,14 +3385,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Two-storey small-town apartment building: red-brick lower floor, beige siding above, exterior metal stair, balcony rails, window AC units, faded green shutters, weeds. Minor: compact duplex-like massing rather than a long apartment block and no clear rear elevation with four doors per level; consistent design. No text or people. Attempt 1.",
-        "views_seen": "six views in a tidy 2x3 grid: front, front-left, front-right, side, side/rear, three-quarter aerial",
-        "qa_report": "concept_art/_reports/art-buildings-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -3427,7 +3427,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3450,14 +3450,14 @@
       },
       "verification": {
         "technical_checks_passed": true,
-        "native_scale_reviewed": true,
+        "native_scale_reviewed": false,
         "in_engine_reviewed": false,
         "approved_by": "",
-        "qa_status": "minor-issues",
+        "qa_status": "unreviewed",
         "qa_action": "",
-        "qa_note": "Red-brick fire station with two apparatus bays (one damaged and half open), cream trim, faded red door frames, blank shield plaque with no letters, concrete apron and weeds. Minor: the slender hose-drying tower is not clearly shown (reads as a vertical pipe/pole), and no clear side/rear view. Attempt 2 was discarded (no tower, inconsistent windows). No text or people.",
-        "views_seen": "six views in a tidy 2x3 grid, mostly front and three-quarter angles; no clear side or rear elevation",
-        "qa_report": "concept_art/_reports/art-buildings-b.json"
+        "qa_note": "",
+        "views_seen": "",
+        "qa_report": ""
       }
     },
     {
@@ -3551,7 +3551,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3805,7 +3805,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -3870,7 +3870,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -4053,7 +4053,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -4177,7 +4177,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -4242,7 +4242,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -4307,7 +4307,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -4732,7 +4732,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -5033,7 +5033,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
@@ -5098,7 +5098,7 @@
         "width": 1248,
         "height": 832,
         "jpeg_markers_ok": true,
-        "file_modified_utc": "2026-12-16T01:49:37Z"
+        "file_modified_utc": "2026-12-16T01:51:54Z"
       },
       "visual_locks": [
         "palette (teal #1F6F73, rust #B7410E, cream #D6C3A3, ochre #C9AA56, weathered wood #6A5040, moss #5A7830, denim #3B4A5A, brick #984436)",
