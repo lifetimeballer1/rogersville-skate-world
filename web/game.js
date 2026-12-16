@@ -9573,10 +9573,22 @@ function initSurvival(poisData, siteData) {
     if (!document.getElementById('rsw-map-btn-style')) {
       const st = document.createElement('style');
       st.id = 'rsw-map-btn-style';
-      st.textContent = 'body.survival-mode #rsw-map-btn{display:block !important}';
+      st.textContent = 'body.survival-mode #rsw-map-btn{display:block !important}'
+        + ' body:has(.overlay.open) #rsw-map-btn, body.build-mode #rsw-map-btn, body.photo-mode #rsw-map-btn{display:none !important}';
       document.head.appendChild(st);
     }
     riskBtn.addEventListener('click', () => { if (riskUi) riskUi.toggle(); });
+    // Escape closes the risk map without also triggering the pause overlay.
+    if (!window.__rswRiskEscBound) {
+      window.__rswRiskEscBound = true;
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && riskUi && riskUi.isOpen && riskUi.isOpen()) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          riskUi.hide();
+        }
+      }, true);
+    }
   }
 
   // SIEGE: forecast, breach graph, heat, traps, decay and report normalizer.
