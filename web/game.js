@@ -2902,35 +2902,21 @@ function tickGovernor() {
   }
 }
 
-// Collision follows what is drawn: keep an OSM footprint only while its bbox
-// overlaps a Blender building rect (or it lies outside the Blender terrain
-// rect), drop it inside the terrain otherwise (an invisible wall where the
-// Blender map shows grass), then add every Blender rect. Rects come from
-// tools/extract_blender_buildings.py (connected components of the GLB).
+// Collision follows what is drawn: when the Blender map's building rects are
+// loaded (normal), inside the terrain use those rects only — the GLB masses
+// (tools/extract_blender_buildings.py) are the drawn buildings. Keeping an OSM
+// footprint that merely grazes a rect's bounding box (3 m) left 973 outlines
+// with areas outside the drawn buildings, up to 24,484 m² of invisible wall
+// over grass (646202434), which pinned riders and pushed the camera. Outside
+// the terrain (no GLB mass; backdrop) keep the OSM footprints; with no rects
+// loaded the OSM set stays as before.
 //
-// Two further ghost classes are dropped on top of that rule (both only
-// inside the terrain; the overlap/outside-terrain keeps above are
-// otherwise unchanged):
-// 1. Pulled sidewalk frontage rings (OSM ids 642668949, 642669183,
-//    642669181, 642669189, 642669182): the drawn mass was pulled up to
-//    ~50 m toward Co91, so its rect no longer covers the old ring, which
-//    blocks grass behind the building. Runtime town records strip ids
-//    (buildWorld keeps only pts), so the five rings are matched by their
-//    town.json bbox centre+size (exact in the shipped data, 2 m tolerance;
-//    the nearest other building is 16 m+ away in centre). Dropped only
-//    when some rect centre lies within 60 m of the ring centre (the
-//    pulled union). 642669182 is already dropped by the no-overlap rule.
-// 2. Undrawn parcel outlines (727843895 Mini Storage 3594 m2 and 646455951
-//    North Lake 8892 m2, pano-skip: no mass in the GLB, see
-//    docs/PULL_OVERLAP_AUDIT.md): site-scale polygons whose only
-//    overlapping rects are neighbours' masses. Discriminator: footprint
-//    area >= 3000 m2, footprint area > 4x the total overlapping-rect area,
-//    and no overlapping rect centred within 15 m of the parcel centre.
-//    Measured over all town footprints, legit large footprints with
-//    ratio > 4 have their own rect centred within 3.6 m of their centre,
-//    while the two parcels' nearest overlapping rect centres are
-//    18.1/19.7 m away; ratio > 4 alone would drop ~334 real buildings
-//    (median ratio 2.8), so neither gate is safe without the others.
+// One more guard: no collision footprint may cover a drivable road centreline.
+// The authored UMC at 51 Turner Lindsey Rd sits on Turner Lane (both roof-quad
+// rects cover 42 m of centreline) and a service road runs through the
+// 642670354 building; those rects are dropped so the road stays rideable.
+// Collision is rebuilt from the rects, never the data: the drawn offset is a
+// data defect for overrides/rebuild, recorded in window.__rsw.collisionDropped.
 function mergeBlenderCollision(rects) {
   const bbOf = pts => {
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -2952,67 +2938,60 @@ function mergeBlenderCollision(rects) {
     }
     return Math.abs(s) / 2;
   };
-  const rectArea = rects.map(polyArea);
-  const rectCen = bbs.map(b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2]);
-  const FRONTAGE_SIGS = [ // [centreX, centreY, width, height] from town.json
-    [2305.3, -3016.5, 12.8, 40.2], // 642668949
-    [2250.3, -3093.2, 25.6, 19.3], // 642669181
-    [2220.3, -3049.8, 4.7, 38.5],  // 642669182
-    [2245.1, -3061.2, 31.1, 11.4], // 642669183
-    [2324.7, -3063.9, 32.0, 18.4], // 642669189
-  ];
+  const hasRects = rects.length > 0;
+  // Road-centreline grid: 32 m cells let each footprint test only the
+  // centreline samples inside its own bbox. Centreline only (not shoulders):
+  // a building beside a road is legit; one covering the centreline is not.
+  const roadCell = 32;
+  const roadGrid = new Map();
+  for (const r of town.roads || []) {
+    for (const p of r.pts || []) {
+      const key = Math.floor(p[0] / roadCell) + ',' + Math.floor(p[1] / roadCell);
+      let a = roadGrid.get(key);
+      if (!a) roadGrid.set(key, a = []);
+      a.push([p[0], p[1], r.name || r.highway || 'road']);
+    }
+  }
+  const roadHit = (pts, bb) => {
+    if (!roadGrid.size) return null;
+    const x0 = Math.floor(bb[0] / roadCell), x1 = Math.floor(bb[1] / roadCell);
+    const y0 = Math.floor(bb[2] / roadCell), y1 = Math.floor(bb[3] / roadCell);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        const a = roadGrid.get(cx + ',' + cy);
+        if (!a) continue;
+        for (const p of a) {
+          if (pointInPoly(p[0], p[1], pts)) return { x: p[0], y: p[1], road: p[2] };
+        }
+      }
+    }
+    return null;
+  };
   const keptPts = [], keptBB = [], dropped = [];
+  let droppedOsm = 0;
+  const keep = (pts, bb, index) => {
+    const hit = roadHit(pts, bb);
+    if (hit) {
+      dropped.push({ cx: (bb[0] + bb[1]) / 2, cy: (bb[2] + bb[3]) / 2,
+        w: bb[1] - bb[0], h: bb[3] - bb[2], fpArea: polyArea(pts),
+        reason: 'road', road: hit.road, x: hit.x, y: hit.y, index });
+      return false;
+    }
+    keptPts.push(pts);
+    keptBB.push(bb);
+    return true;
+  };
   town.buildings.forEach((pts, i) => {
     const bb = town.buildingBB[i];
-    const fc = [(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2];
-    let overlaps = false, rectAreaSum = 0, nearestCen = Infinity, nearRect = false;
-    for (let j = 0; j < bbs.length; j++) {
-      const dcx = rectCen[j][0] - fc[0], dcy = rectCen[j][1] - fc[1];
-      if (Math.abs(dcx) <= 60 && Math.abs(dcy) <= 60 &&
-          Math.hypot(dcx, dcy) <= 60) nearRect = true;
-      const b = bbs[j];
-      if (!(b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 &&
-            b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3)) continue;
-      overlaps = true;
-      rectAreaSum += rectArea[j];
-      const d = Math.hypot(dcx, dcy);
-      if (d < nearestCen) nearestCen = d;
-    }
-    const fpArea = polyArea(pts);
-    const isFrontageGhost = nearRect && FRONTAGE_SIGS.some(s =>
-      Math.hypot(fc[0] - s[0], fc[1] - s[1]) <= 2 &&
-      Math.abs((bb[1] - bb[0]) - s[2]) <= 2 &&
-      Math.abs((bb[3] - bb[2]) - s[3]) <= 2);
-    const isUndrawnParcel = overlaps && fpArea >= 3000 && rectAreaSum > 0 &&
-      fpArea > 4 * rectAreaSum && nearestCen > 15;
-    // 3. Concave site outlines below the parcel gate: a large, mostly-empty
-    // polygon (solidity = area/bbox < 0.6) whose drawn rects cover under a
-    // quarter of it. The rects stay as colliders; the outline is an
-    // invisible wall over grass/parking, and its concave pockets trap the
-    // rider (osm/way/647451463, 853 m2 vs 154 m2 of rects, solidity 0.53,
-    // sits on the guided spawn->lot arrow and pinned skate and walk alike).
-    // Measured over town.json this gate drops 7 footprints, all with rects
-    // retained; solid large buildings (solidity >= 0.6) are untouched.
-    const solidity = fpArea / Math.max(1, (bb[1] - bb[0]) * (bb[3] - bb[2]));
-    const isConcaveGhost = overlaps && fpArea >= 600 && rectAreaSum > 0 &&
-      fpArea > 4 * rectAreaSum && solidity < 0.6;
     const terrain = inTerrain(bb);
-    if (terrain && (isFrontageGhost || isUndrawnParcel || isConcaveGhost)) {
-      dropped.push({ cx: fc[0], cy: fc[1], w: bb[1] - bb[0], h: bb[3] - bb[2],
-        fpArea, rectAreaSum, nearestCen: nearestCen === Infinity ? null : nearestCen,
-        reason: isFrontageGhost ? 'frontage' : isUndrawnParcel ? 'parcel' : 'concave' });
-    } else if (overlaps || !terrain) {
-      keptPts.push(pts);
-      keptBB.push(bb);
-    }
+    if (hasRects && terrain) { droppedOsm++; return; } // rects are the drawn map
+    keep(pts, bb, i);
   });
+  rects.forEach((pts, i) => keep(pts, bbs[i], i));
   window.__rsw.collisionDropped = dropped;
+  window.__rsw.collisionOsmDropped = droppedOsm;
   town.buildings = keptPts;
   town.buildingBB = keptBB;
-  rects.forEach((pts, i) => {
-    town.buildings.push(pts);
-    town.buildingBB.push(bbs[i]);
-  });
 }
 
 // Default instancing for the Blender map when no ?inst mode is given:
@@ -3108,6 +3087,10 @@ function loadBlenderMap() {
         try { player.z = groundHeight(player.x, player.y); } catch (e) { /* early */ }
         try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
         catch (e) { /* loot refresh is best-effort */ }
+        try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
+        catch (e) { /* entrance refresh is best-effort */ }
+        refreshVisualDressing(false);
+        try { if (state.mode !== 'play') settleRigToPlayer(); } catch (e) { /* early */ }
       }
       if (!roadPaintNetwork) roadPaintNetwork = buildRoadPaintNetwork();
       const hooked = applyRoadPaintToTerrain(terrainMeshes, roadPaintNetwork);
@@ -10402,6 +10385,22 @@ hudSpeed.textContent = '';
 hudScore.textContent = '0';
 hudTime.textContent = formatTime(RUN_SECONDS);
 
+// Build (or rebuild) the street dressing on the current ground authority.
+// The baked ground grid and the visible terrain mesh arrive after town.json,
+// so the first pass bakes DEM heights for grass/props/wires; rebuilding once
+// the authority changes seats them on the surface the player actually rides.
+function refreshVisualDressing(create) {
+  if (!create && !dressing) return;
+  try {
+    if (dressing && dressing.dispose) dressing.dispose();
+    dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
+    window.__rsw.visual.dressing = dressing;
+    dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
+    applyVisualQuality();
+    try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
+  } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
+}
+
 const blenderRectsP = fetch('web/blender_buildings.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
@@ -10413,9 +10412,17 @@ fetch('web/ground.json')
     .then(buf => {
       groundGrid = { ...params, data: new Int16Array(buf) };
       groundHeight = worldGroundHeight;
-      // Loot placed before the grid arrived may still hold old DEM heights.
+      // Loot, entrance and dressing placed before the grid arrived may still
+      // hold old DEM heights; re-seat them on the current ground authority.
       try { if (survival && survival.loot && survival.loot.refreshGround) survival.loot.refreshGround(); }
       catch (e) { /* loot placement refresh is best-effort */ }
+      try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
+      catch (e) { /* entrance refresh is best-effort */ }
+      if (town.roads.length) {
+        refreshVisualDressing(false);
+        if (state.mode !== 'play') settleRigToPlayer();
+        else player.z = groundHeight(player.x, player.y);
+      }
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 
@@ -10453,7 +10460,7 @@ fetch('town.json')
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
-    if (rects) mergeBlenderCollision(rects);
+    mergeBlenderCollision(rects || []);
     // Building overrides: drop in loaded models after town capture (so the
     // group is not hidden with townMeshes) and add colliders only where the
     // old building left none. Old collisions are kept.
@@ -10466,16 +10473,7 @@ fetch('town.json')
     // Street dressing is added after the town-mesh capture and after the
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.
-    try {
-      // Wrapper, not the bare function: groundHeight is reassigned when the
-      // baked grid / terrain sampler arrive, and a bare capture would seat
-      // grass and props on the stale DEM sampler for the whole session.
-      dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
-      window.__rsw.visual.dressing = dressing;
-      dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
-      applyVisualQuality();
-      try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
-    } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
+    refreshVisualDressing(true);
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
     if (survival) {
