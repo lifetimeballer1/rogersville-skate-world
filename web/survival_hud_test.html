@@ -228,6 +228,14 @@ try {
   assert(document.querySelector('#rsw-survival-hud .sh-stamina').style.width === '25%', 'stamina bar width failed');
   hud.setHaul({ scrap: 3 });
   assert(document.querySelectorAll('#rsw-survival-hud .sh-v')[0].textContent === '3', 'setHaul failed');
+  hud.setHaul({ wood: 14, food: 0 });
+  assert(!document.querySelectorAll('#rsw-survival-hud .sh-item')[0].classList.contains('sh-zero'), 'nonzero haul hidden');
+  assert(document.querySelectorAll('#rsw-survival-hud .sh-item')[3].classList.contains('sh-zero'), 'zero haul not hidden');
+  assert(document.querySelector('#rsw-survival-hud .sh-haul').getAttribute('aria-label').includes('food 0'), 'haul aria summary failed');
+  hud.setNeeds({ hunger: 20 });
+  assert(document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'low need did not raise alert');
+  hud.setNeeds({ hunger: 80 });
+  assert(!document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'alert did not clear');
   hud.setObjective('Test objective');
   assert(document.getElementById('sh-objective').classList.contains('sh-on'), 'setObjective failed');
   hud.prompt('E - Test');
@@ -235,6 +243,18 @@ try {
   hud.intro({ title: 'TEST', lines: ['Line one.', 'Line two.'], seconds: 0.9 });
   assert(document.querySelector('#rsw-survival-hud .sh-intro').classList.contains('sh-on'), 'intro failed');
   assert(document.querySelectorAll('#rsw-survival-hud .sh-intro-line').length === 2, 'intro lines failed');
+  // Overlap self-check: core panels must not share space at this viewport.
+  hud.setHaul({ wood: 14, metal: 10, meds: 7, food: 3, water: 2, fuel: 60, parts: 1 });
+  hud.setGoal('Repair the gate'); hud.setRaidLine('Raid tonight');
+  const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
+  const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const clockR = rect('#rsw-survival-hud .sh-clock');
+  assert(clockR.width <= 132, 'sign plate too wide: ' + clockR.width);
+  assert(!overlaps(clockR, rect('#rsw-survival-hud .sh-haul')), 'sign overlaps haul');
+  assert(!overlaps(rect('#rsw-survival-hud .sh-objective'), rect('#rsw-survival-hud .sh-haul')), 'objective overlaps haul');
+  assert(!overlaps(rect('#rsw-survival-hud .sh-objective'), rect('#rsw-survival-hud .sh-goal')), 'objective overlaps goal');
+  assert(!overlaps(rect('#rsw-survival-hud .sh-needs'), rect('#rsw-survival-hud .sh-prompt')), 'needs overlaps prompt');
+  hud.setGoal(''); hud.setRaidLine('');
   hud.hide();
   assert(!hud.isVisible(), 'hide failed');
   hud.show();
@@ -256,7 +276,7 @@ try {
     lines: ['Rogersville town limit. The bridge is blocked.', 'Ride in. Find the strip. Be back before dark.'],
     seconds: 3.2,
   });
-  ok('Self-check passed: 18 API assertions.');
+  ok('Self-check passed: 28 API/layout assertions.');
 } catch (err) {
   say('Self-check failed: ' + (err && err.message ? err.message : err));
   bad('Self-check failed.');
