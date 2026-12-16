@@ -27,8 +27,10 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
+import { createBaseHouseSite, LEE_ST_SITE_ID, HOUSE_SPEC as BASE_HOUSE_SPEC } from './base_house_site.js';
+import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
-import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, refundFor, repairCostFor } from './base_tiers.js';
+import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -53,7 +55,11 @@ import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
+import { createPlacementConsumer } from './placement_consumer.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
+import { createRainHook } from './rain_hook.js';
+import { interestBandForScore } from './mend_building.js';
+import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -363,6 +369,15 @@ const WINDOW_FRAME = '#f2f2f0';
 // ------------------------------------------------------ renderer and scene --
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); // allow the browser to restore instead of a dead canvas
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = 'Graphics reset — recovering…';
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  const el = document.getElementById('hud-veh');
+  if (el) el.textContent = '';
+});
 renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -372,7 +387,11 @@ renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 
-const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, 6000);
+// Far plane just past the fog (max preset fogFar 760): at 6000 the whole
+// 5.3M-tri town stayed in the frustum down the US-72 sightline and the
+// phone tab crashed skating the highway. Sky dome sits inside this.
+const CAMERA_FAR = 950;
+const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
 
@@ -385,6 +404,7 @@ window.__rsw.modelPack = modelPack;
 window.__rsw.modelSources = modelSources;
 const itemModelIds = [
   MODEL_IDS.hollow,
+  MODEL_IDS.baseHouse,
   ...Object.values(MODEL_IDS.loot),
   ...Object.values(MODEL_IDS.base),
   ...Object.values(MODEL_IDS.entrance),
@@ -439,7 +459,7 @@ function skyTexture() {
 }
 
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(2600, 24, 16),
+  new THREE.SphereGeometry(830, 24, 16),
   new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false, fog: false })
 );
 scene.add(sky);
@@ -475,6 +495,52 @@ catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try { post = createVisualPost({ renderer, scene, camera }); }
 catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
 window.__rsw.visual = { atmosphere, lighting, post, dressing };
+
+// Minimal seeded rain (rain_hook.js): line streaks around the player, driven
+// by __rsw.setRainRate override, else PR #18 weather state if present
+// (__rsw.weather() -> { rainRate }), else the seeded schedule. Optional like
+// the other visual modules: a failure leaves the shipped look in place.
+let rainHook = null, rainLines = null, rainPosAttr = null;
+try {
+  rainHook = createRainHook({ seed: survivalProfile.seed });
+  const max = rainHook.state.maxParticles;
+  const geo = new THREE.BufferGeometry();
+  rainPosAttr = new THREE.BufferAttribute(new Float32Array(max * 2 * 3), 3);
+  rainPosAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', rainPosAttr);
+  geo.setDrawRange(0, 0);
+  rainLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    color: PALE_FIELDS_PALETTE.rain, transparent: true,
+    opacity: PALE_FIELDS_PALETTE.rainOpacity, depthWrite: false,
+  }));
+  rainLines.frustumCulled = false;
+  rainLines.visible = false;
+  scene.add(rainLines);
+  window.__rsw.setRainRate = (v) => rainHook.setRainRate(v);
+  window.__rsw.rain = () => rainHook.summary();
+} catch (err) { window.__rsw.visualError = 'rain: ' + err.message; }
+function tickRain(dt) {
+  if (!rainHook || !rainLines) return;
+  try {
+    const day01 = (survival && survival.cycle != null)
+      ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+    rainHook.update(dt, {
+      weather: window.__rsw.weather, day: raidDayNow(), day01,
+      center: { x: player.x, y: player.y },
+    });
+    const st = rainHook.state;
+    rainLines.visible = st.activeCount > 0;
+    if (!rainLines.visible) return;
+    const arr = rainPosAttr.array, pos = st.positions, ground = player.z || 0;
+    for (let i = 0; i < st.activeCount; i++) {
+      const i3 = i * 3, o = i * 6;
+      arr[o] = pos[i3]; arr[o + 1] = ground + pos[i3 + 1]; arr[o + 2] = -pos[i3 + 2];
+      arr[o + 3] = pos[i3]; arr[o + 4] = ground + pos[i3 + 1] + st.lengths[i]; arr[o + 5] = -pos[i3 + 2];
+    }
+    rainLines.geometry.setDrawRange(0, st.activeCount * 2);
+    rainPosAttr.needsUpdate = true;
+  } catch (e) { /* rain is atmosphere, never a requirement */ }
+}
 
 function resize() {
   const w = window.innerWidth;
@@ -3047,6 +3113,25 @@ function loadBlenderMap() {
       if (o.geometry) o.geometry.dispose();
     }
     window.__rsw.strippedFlagMeshes = flagMeshes.length;
+    // Lee Street base-house lot: the Blender map carries its own rows of brush
+    // and oak trees across the lot. Remove only tree meshes whose trunk stands
+    // inside the one lot, before instancing so they are not re-instanced.
+    // Geometries are shared with every other tree, so remove meshes only.
+    const lotTreeMeshes = [];
+    map.updateMatrixWorld(true);
+    map.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const treeMat = mats.some(m => m && (/^Mat_Tree/.test(m.name || '')
+        || m.name === 'Leaves' || m.name === 'Tree'));
+      if (!treeMat) return;
+      const e = o.matrixWorld.elements;
+      if (inLeeStreetLot(e[12], -e[14], 1.5)) lotTreeMeshes.push(o);
+    });
+    for (const o of lotTreeMeshes) {
+      if (o.parent) o.parent.remove(o);
+    }
+    window.__rsw.strippedLotTreeMeshes = lotTreeMeshes.length;
     scene.add(map);
     blenderMap = map;
     window.__rsw.blenderMap = map;
@@ -3174,6 +3259,9 @@ function loadBlenderMap() {
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
+    // Placement layer (signs/cars/aprons) is procedural-town dressing; the
+    // Blender map carries its own. setVisible also drops its car colliders.
+    if (placement) placement.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
       'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
@@ -3224,6 +3312,7 @@ const extraColliders = [];
 // building collision, and the player rigs / skate extras stay untouched.
 let townMeshes = [];
 let parkedCarsGroup = null;
+let placement = null; // placement_consumer layer (signs/cars/aprons)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -4554,6 +4643,11 @@ function dataBounds(data) {
   return { minx, maxx, miny, maxy };
 }
 
+// Lee Street base-house lot (16x16 m, centre 2196,-2446). Roadside tree
+// planting keeps this one lot clear; no other trees or props move.
+function inLeeStreetLot(x, y, pad = 0) {
+  return x >= 2188 - pad && x <= 2204 + pad && y >= -2454 - pad && y <= -2438 + pad;
+}
 function buildWorld(data, rects) {
   grindSpots.length = 0;
   const b = dataBounds(data);
@@ -4981,8 +5075,11 @@ function buildWorld(data, rects) {
         const off = width / 2 + 4.2 + rnd() * 6;
         const tx = p[0] + nx * off * side, ty = p[1] + ny * off * side;
         if (!clearOfBuildings(bGrid, tx, ty, 11)) continue;
+        // Consume the same rnd() calls as before so every other roadside tree
+        // keeps its position; only the Lee Street lot stays clear of trunks.
         const s = 0.85 + rnd() * 0.55;
         const kind = rnd();
+        if (inLeeStreetLot(tx, ty, 2.0)) continue;
         if (kind < 0.45) cypressTree(trees, tx, ty, s, 0);
         else if (kind < 0.93) oakTree(trees, tx, ty, s, 0);
         else deadTree(trees, tx, ty, s, 0);
@@ -5614,6 +5711,9 @@ document.body.appendChild(saveBtn);
 // ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
 let base = null, baseReady = false, buildMode = false;
 let baseBuildUi = null, houseKit = null;
+let baseHouse = null, roadRouter = null;
+let baseUndoStack = [];
+let baseHistoryBusy = false;
 let lootDirector = null, lootDirectorReady = false;
 let siegeDirector = null, siegeDirectorReady = false;
 let riskMap = null, riskMapReady = false, riskUi = null, riskBtn = null;
@@ -5764,7 +5864,7 @@ const profileStorageShim = {
 };
 // Pull base_build's claim state from the profile before its controller boots.
 try {
-  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = 'us72-strip-placeholder';
+  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = LEE_ST_SITE_ID;
 } catch (e) { /* default profile already has a site */ }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
@@ -5939,12 +6039,14 @@ function missingCost(cost) {
     .map(([k, v]) => v + ' ' + k).join(', ');
 }
 function basePlaceAt(x, y) {
+  if (!base) return { ok: false };
   const type = base.getGhostType();
   if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); sound('build-error'); return { ok: false }; }
   const fails0 = baseStorageFailures;
+  pushBaseUndo();
   let r;
-  try { r = base.tryPlaceAt(x, y); } catch (e) { toast('Place failed: ' + e.message, 2); sound('build-error'); return { ok: false }; }
-  if (r && !r.ok) sound('build-error'); // invalid placement refusal (module toast explains)
+  try { r = base.tryPlaceAt(x, y); } catch (e) { baseUndoStack.pop(); toast('Place failed: ' + e.message, 2); sound('build-error'); return { ok: false }; }
+  if (r && !r.ok) { baseUndoStack.pop(); sound('build-error'); } // invalid placement refusal (module toast explains)
   if (r && r.ok) rebuildBaseColliders();
   if (r && r.ok && type) {
     if (baseStorageFailures > fails0) {
@@ -5962,10 +6064,17 @@ function basePlaceAt(x, y) {
   }
   return r;
 }
-// Fair refund: every resource paid for the piece at its tier (build + both
-// upgrades), scaled by current HP/maxHP and floored per resource (rubble 0).
+// Base phase refund: before Dusk, removing a piece returns every resource paid
+// for it (build + upgrades), so players can mend the layout freely. After
+// Dusk it falls back to the fair HP-scaled refund.
+function inBasePhase() {
+  if (!state.survival || !survival) return false;
+  const p = survival.night && survival.night.getProgress ? survival.night.getProgress() : 1;
+  return p < 0.75;
+}
 function refundOf(piece) {
   const rec = base ? base.listTypes().find(r => r.type === piece.type) : null;
+  if (inBasePhase()) return totalInvested(rec || { hp: 100, cost: {} }, tierOf(piece));
   return refundFor(rec || { hp: 100, cost: {} }, tierOf(piece), piece.hp);
 }
 function baseRefundRemoved(r, saveFailed) {
@@ -5990,12 +6099,129 @@ function baseRefundRemoved(r, saveFailed) {
   return r;
 }
 function baseRemoveSelected() {
+  if (!base) return { ok: false };
   const fails0 = baseStorageFailures;
-  return baseRefundRemoved(base.removeSelected(), baseStorageFailures > fails0);
+  pushBaseUndo();
+  const r = baseRefundRemoved(base.removeSelected(), baseStorageFailures > fails0);
+  if (!r || !r.ok) baseUndoStack.pop();
+  return r;
 }
 function baseRemoveAt(x, y) {
+  if (!base) return { ok: false };
   const fails0 = baseStorageFailures;
-  return baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
+  pushBaseUndo();
+  const r = baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
+  if (!r || !r.ok) baseUndoStack.pop();
+  return r;
+}
+// ---- Undo snapshot (layout + wallet + house barricades) --------------------
+function baseSnapshot() {
+  if (!base) return null;
+  const site = base.getSite();
+  return {
+    siteId: site ? site.id : null,
+    layout: base.serialize(),
+    house: baseHouse ? baseHouse.serialize() : null,
+    inventory: { ...inventory },
+  };
+}
+function pushBaseUndo() {
+  if (!base || baseHistoryBusy) return;
+  const s = baseSnapshot();
+  if (!s) return;
+  baseUndoStack.push(s);
+  if (baseUndoStack.length > 24) baseUndoStack.shift();
+}
+function saveBaseHouseState() {
+  if (!baseHouse) return false;
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.baseHouse = baseHouse.serialize();
+  return saveProfileNow();
+}
+function restoreBaseSnapshot(s) {
+  if (!s || !base) return false;
+  baseHistoryBusy = true;
+  try {
+    const cur = base.getSite();
+    if (s.siteId && (!cur || cur.id !== s.siteId) && base.selectSite) base.selectSite(s.siteId);
+    if (s.layout) base.load(s.layout);
+    for (const k of Object.keys(inventory)) delete inventory[k];
+    Object.assign(inventory, s.inventory || {});
+    if (baseHouse && s.house) baseHouse.load(s.house);
+    saveBaseHouseState();
+    saveInventory();
+    if (base.save) base.save();
+    rebuildBaseColliders();
+    refreshPalette();
+    syncBaseStash();
+    if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
+    return true;
+  } finally {
+    baseHistoryBusy = false;
+  }
+}
+function baseUndo() {
+  if (!baseUndoStack.length) { toast('Nothing to undo', 1.7); sound('build-error'); return false; }
+  const s = baseUndoStack.pop();
+  const ok = restoreBaseSnapshot(s);
+  if (ok) { toast('Undone', 1.5); sound('build-remove'); }
+  return ok;
+}
+// ---- Lee Street house openings (Makeshift -> Mended -> Proper) -------------
+function baseHouseBarricade(id) {
+  if (!baseHouse) return false;
+  const cost = baseHouse.costFor(id);
+  const spec = BASE_HOUSE_SPEC.openings[id];
+  const label = (spec && spec.label) || id;
+  if (!cost) { toast(label + ' is already Proper', 1.8); sound('build-error'); return false; }
+  if (!canAfford(cost)) { toast('Barricade needs ' + missingCost(cost), 2); sound('build-error'); return false; }
+  pushBaseUndo();
+  const r = baseHouse.barricade(id);
+  if (!r || !r.ok) { baseUndoStack.pop(); toast((r && r.message) || 'Barricade failed', 2); sound('build-error'); return false; }
+  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  saveInventory();
+  saveBaseHouseState();
+  rebuildBaseColliders();
+  refreshPalette();
+  syncBaseStash();
+  sound('build-place');
+  toast(label + ' barricaded: ' + r.name + ' (' + r.hp + ' HP)', 2.2);
+  if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
+  return true;
+}
+function baseHouseRepair(id) {
+  if (!baseHouse) return false;
+  const op = baseHouse.getOpening(id);
+  const spec = BASE_HOUSE_SPEC.openings[id];
+  const label = (spec && spec.label) || id;
+  if (!op || op.tier <= 0) { toast(label + ' is not barricaded', 1.8); sound('build-error'); return false; }
+  if (op.hp >= op.maxHp) { toast(label + ' is undamaged', 1.8); sound('build-error'); return false; }
+  const cost = baseHouse.repairCost(id);
+  if (!canAfford(cost)) { toast('Repair needs ' + missingCost(cost), 2); sound('build-error'); return false; }
+  pushBaseUndo();
+  const r = baseHouse.repair(id);
+  if (!r || !r.ok) { baseUndoStack.pop(); toast((r && r.message) || 'Repair failed', 2); sound('build-error'); return false; }
+  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  saveInventory();
+  saveBaseHouseState();
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Repaired ' + label + ' (' + r.hp + ' HP)', 1.8);
+  sound('build-repair');
+  if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
+  return true;
+}
+function baseHouseSetDoor(open) {
+  if (!baseHouse) return false;
+  const r = baseHouse.setDoorOpen(!!open);
+  if (!r || !r.ok) { toast((r && r.message) || 'Cannot open the door', 2); sound('build-error'); return false; }
+  saveBaseHouseState();
+  rebuildBaseColliders();
+  refreshPalette();
+  toast('Front door ' + (r.open ? 'open' : 'closed'), 1.6);
+  sound('build-gate');
+  if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
+  return true;
 }
 // ---- Slice 2: base stash ledger, tier upgrades, repair all, workbench ------
 // The stash holds what the player carries home: while on the claimed lot with
@@ -6489,6 +6715,20 @@ function rebuildBaseColliders() {
     town.buildingBB = keptBB;
   }
   baseTailPolys = [];
+  let houseColliderCount = 0;
+  // The Lee Street house is a world structure: its exact wall/post/woodpile
+  // rects collide on every site, and follow the door/barricade state.
+  if (baseHouse) {
+    for (const c of baseHouse.getColliders()) {
+      const pts = c.pts.map(p => [p[0], p[1]]);
+      const bb = c.rect;
+      town.buildings.push(pts);
+      town.buildingBB.push([bb.cx - bb.w / 2, bb.cx + bb.w / 2, bb.cy - bb.d / 2, bb.cy + bb.d / 2]);
+      baseTailPolys.push(pts);
+      houseColliderCount++;
+    }
+    baseHouse.reseat();
+  }
   const site = base.getSite();
   const gates = (site && gateOpenBySite[site.id]) || {};
   const liveGateKeys = new Set();
@@ -6511,7 +6751,8 @@ function rebuildBaseColliders() {
     }
     if (pruned) saveGateState();
   }
-  window.__rsw.baseColliders = baseTailPolys.length;
+  window.__rsw.baseColliders = baseTailPolys.length - houseColliderCount;
+  window.__rsw.houseColliders = houseColliderCount;
   if (base && typeof base.refreshModels === 'function') base.refreshModels();
   rebuildGateVisuals();
 }
@@ -6985,7 +7226,77 @@ function raidHasBase() {
 function setRaidWarningUi(on) {
   if (baseBuildUi && typeof baseBuildUi.setRaidWarning === 'function') baseBuildUi.setRaidWarning(!!on);
 }
-function raidScaled(amount, day) { return Math.round(amount * raidStrength(day) / 3); }
+function raidScaled(amount, day, scale) {
+  const s = Number.isFinite(Number(scale)) ? Number(scale) : 1;
+  return Math.round(amount * raidStrength(day) / 3 * s);
+}
+// Dusk Interest: stored food and fuel, light, smoke and quiet. It scales raids
+// modestly around a neutral score of 4 (0.80x..1.30x), so a rich, lit, noisy
+// base draws more raiders and a lean, dark, quiet one draws fewer.
+function duskInterest() {
+  let food = Math.max(0, Number(inventory.food) || 0);
+  let fuel = Math.max(0, Number(inventory.fuel) || 0);
+  if (survival && survival.loot && typeof survival.loot.inventory === 'function') {
+    try {
+      const h = survival.loot.inventory() || {};
+      food += Math.max(0, Number(h.food) || 0);
+      fuel += Math.max(0, Number(h.fuel) || 0);
+    } catch (e) { /* haul stays out of the score */ }
+  }
+  if (base && baseReady) {
+    try {
+      const site = base.getSite();
+      if (site) {
+        const st = stashForSite(profileStorageShim, site.id) || {};
+        food += Math.max(0, Number(st.food) || 0);
+        fuel += Math.max(0, Number(st.fuel) || 0);
+      }
+    } catch (e) { /* stash stays out of the score */ }
+  }
+  let light = 0, smoke = 0, quiet = 0;
+  if (base && base.isLoaded && base.isLoaded()) {
+    const pieces = base.listPieces();
+    const has = (t) => pieces.some(p => p.type === t && p.hp > 0);
+    if (has('campfire')) { light += 1; smoke += 1; }
+    const closed = pieces.some(p => (p.type === 'gate' || p.type === 'door') && p.hp > 0 && !isGateOpen(p));
+    if (closed) quiet += 1;
+  }
+  if (baseHouse) {
+    const op = baseHouse.getOpening('front_door');
+    if (op && op.tier > 0) quiet += 1;
+    if (baseHouse.comfort() >= 4) quiet += 1;
+  }
+  quiet = Math.min(2, quiet);
+  const foodPts = Math.min(4, Math.floor(food / 2));
+  const fuelPts = Math.min(3, Math.floor(fuel / 5));
+  const score = foodPts + fuelPts + light + smoke + quiet;
+  const scale = Math.max(0.8, Math.min(1.3, 1 + (score - 4) * 0.05));
+  const band = interestBandForScore(score);
+  return { score, scale, food, fuel, foodPts, fuelPts, light, smoke, quiet, band: band.label, bandLine: band.line };
+}
+// Comfort: a lit, barricaded, rested base gives a next-day skateboard buff.
+// Score 3+ (for example one barricaded door + a bedroll, or two barricaded
+// openings + a campfire) is enough.
+function computeComfort() {
+  let score = 0;
+  const bits = [];
+  if (baseHouse) {
+    const hc = baseHouse.comfort();
+    if (hc) { score += hc; bits.push('house'); }
+  }
+  if (base && base.isLoaded && base.isLoaded()) {
+    const pieces = base.listPieces();
+    const has = (t) => pieces.some(p => p.type === t && p.hp > 0);
+    if (has('campfire')) { score += 2; bits.push('fire'); }
+    if (has('bedroll')) { score += 1; bits.push('bed'); }
+    if (has('garden_plot')) { score += 1; bits.push('garden'); }
+    if (has('water_collector')) { score += 1; bits.push('water'); }
+    // Mend board comfort (mend_building board_rack: board 2 on its 0..10
+    // scale) at this scale, where a bedroll is 1: a racked board counts.
+    if (has('board_rack')) { score += 1; bits.push('board rack'); }
+  }
+  return { score, buff: score >= 3, bits };
+}
 // Raid telegraph channel (overlap audit H2): raid warnings ride a dedicated
 // banner (inline-styled here, visible in survival regardless of the #toast
 // CSS) with toast() kept as secondary. Sits below the survival #toast slot
@@ -7124,6 +7435,9 @@ function deathPenaltyFromWallet() {
 // each intact gate/fence cuts interior damage 25%, floored at 0.25 (§2.2.5).
 function resolveRaidNight(reason) {
   if (!base || !base.isLoaded()) return { ok: false, damaged: [], stolen: null, lines: [] };
+  const day = raidDayNow();
+  const interest = duskInterest();
+  const scale = interest.scale;
   const pieces = base.listPieces();
   const intact = p => p.hp > 0;
   const firstOf = type => pieces.find(p => p.type === type && intact(p)) || null;
@@ -7132,13 +7446,13 @@ function resolveRaidNight(reason) {
   const add = (p, amt) => { if (p && amt > 0) entries.push({ index: p.index, amount: amt }); };
   let stealEligible = false;
   if (closedGate) {
-    add(closedGate, raidScaled(RAID_DMG.gate));
-    add(firstOf('fence'), raidScaled(RAID_DMG.fenceChip));
+    add(closedGate, raidScaled(RAID_DMG.gate, day, scale));
+    add(firstOf('fence'), raidScaled(RAID_DMG.fenceChip, day, scale));
   } else {
     const fence = firstOf('fence');
     let spill = 0;
     if (fence) {
-      const amt = raidScaled(RAID_DMG.fence);
+      const amt = raidScaled(RAID_DMG.fence, day, scale);
       add(fence, amt);
       if (fence.hp - amt <= 0) spill = amt - fence.hp;
     }
@@ -7146,7 +7460,7 @@ function resolveRaidNight(reason) {
     const factor = Math.max(0.25, 1 - 0.25 * intactPerim);
     const stash = firstOf('stash');
     if (stash && spill > 0) add(stash, spill);
-    const interior = (type, amt) => add(firstOf(type), Math.round(raidScaled(amt) * factor));
+    const interior = (type, amt) => add(firstOf(type), Math.round(raidScaled(amt, day, scale) * factor));
     interior('stash', RAID_DMG.stash);
     interior('workbench', RAID_DMG.workbench);
     interior('water_collector', RAID_DMG.water_collector);
@@ -7159,15 +7473,34 @@ function resolveRaidNight(reason) {
   if (!res.ok) return { ok: false, damaged: [], stolen: null, lines: [] };
   const stolen = stealEligible ? stealFromWallet() : null;
   const lines = [];
-  if (!res.applied.length && !stolen) lines.push('Night raid: no base pieces hit.');
+  // The Lee Street house barricades are raid targets too (door first, then
+  // windows). Only an existing barricade has HP; an open/closed bare door is
+  // just a door. Weather wear is handled at dawn, never here.
+  const houseLines = [];
+  if (baseHouse && claimedBaseId() === LEE_ST_SITE_ID) {
+    const target = baseHouse.raidTarget();
+    if (target) {
+      const baseHit = target.kind === 'door' ? RAID_DMG.gate : 20;
+      const amt = raidScaled(baseHit, day, scale);
+      const hr = baseHouse.damage(target.id, amt);
+      if (hr && hr.ok && hr.applied > 0) {
+        const spec = BASE_HOUSE_SPEC.openings[target.id];
+        saveBaseHouseState();
+        houseLines.push((spec ? spec.label : target.id) + ' barricade -' + hr.applied + ' hp (' + hr.hp + '/' + (hr.maxHp || 0) + ')' + (hr.destroyed ? ' BREACHED' : ''));
+        if (hr.destroyed) rebuildBaseColliders();
+      }
+    }
+  }
+  if (!res.applied.length && !stolen && !houseLines.length) lines.push('Night raid: no base pieces hit.');
   for (const d of res.applied) {
     const costStr = Object.entries(repairCostOf(d.type, d.hp, d.maxHp, d.tier)).map(([k, v]) => v + ' ' + k).join(' ');
     lines.push(d.label + ' -' + d.amount + ' hp (' + d.hp + '/' + d.maxHp + ')' + (d.destroyed ? ' DESTROYED' : '') + (costStr ? ' · repair ' + costStr : ''));
   }
+  for (const l of houseLines) lines.push(l);
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
   const outReason = reason === 'death' ? 'died' : (reason || 'raid');
   if (outReason === 'died') lines.push('You went down before dawn. The raid stopped.');
-  const report = { ok: true, reason: outReason, day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
+  const report = { ok: true, reason: outReason, day, forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines, interest };
   lastRaidReport = report;
   saveSurvivalStore({ lastReport: report }); // E3a §1.1: dawn report survives reload
   archiveActiveSite();
@@ -7205,6 +7538,7 @@ function raidTelegraphTick(progress) {
       text = 'Night falls soon — ' + info.count + ' damaged piece' + (info.count === 1 ? '' : 's')
         + '. Repair all costs ' + costStr + '. Raiders: ' + count + '.';
     }
+    text += ' ' + duskInterest().bandLine;
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
     setRaidWarningUi(true);
@@ -7535,6 +7869,27 @@ function aimGroundPoint(cx, cy) {
   return { x: o.x + d.x * t, y: -(o.z + d.z * t) };
 }
 
+function loadBaseHouseModel() {
+  if (!baseHouse) return;
+  const apply = (gltf) => {
+    if (baseHouse && gltf && gltf.scene) baseHouse.useModelTemplate(gltf.scene);
+  };
+  const peeked = modelPack.peek(MODEL_IDS.baseHouse);
+  if (peeked) { apply({ scene: peeked }); return; }
+  const tryDirect = () => {
+    // A dropped-in models/base-house/base-house.glb may not be in manifest.json
+    // yet; try the canonical path directly before keeping the stand-in.
+    try {
+      const loader = new GLTFLoader();
+      loader.load('models/base-house/base-house.glb', g => apply(g), undefined, () => { /* stand-in stays */ });
+    } catch (e) { /* stand-in stays */ }
+  };
+  modelPack.load(MODEL_IDS.baseHouse).then((gltf) => {
+    if (gltf && gltf.scene) apply(gltf);
+    else tryDirect();
+  }).catch(tryDirect);
+}
+
 function initBase() {
   loadInventory();
   loadGateState();
@@ -7547,6 +7902,23 @@ function initBase() {
     modelSources['base.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
   }
   houseKit = createHouseKit(THREE);
+  // Lee Street boarded base house (world structure + openings + anchors).
+  try {
+    const savedHouse = survivalProfile.flags && survivalProfile.flags.baseHouse;
+    const houseTpl = modelPack.peek(MODEL_IDS.baseHouse);
+    baseHouse = createBaseHouseSite({
+      THREE, scene,
+      groundHeight: (x, y) => groundHeight(x, y),
+      state: savedHouse,
+      modelTemplate: houseTpl || null,
+      onEvent: (type, payload) => handleSurvivalEvent(type, payload),
+    });
+    modelSources['baseHouse'] = baseHouse.modelSource();
+    if (!houseTpl) loadBaseHouseModel();
+  } catch (e) {
+    baseHouse = null;
+    toast('Base house failed: ' + e.message, 3);
+  }
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
@@ -7560,7 +7932,11 @@ function initBase() {
     // House slice extension hooks (web/base_build.js).
     builders: houseKit.builders,
     overlapAllowed: houseKit.overlapAllowed,
-    validateExtra: houseKit.validateExtra,
+    validateExtra: (type, cell, rot, ctx) => {
+      const house = houseKit.validateExtra(type, cell, rot, ctx);
+      if (house) return house;
+      return baseHouse ? baseHouse.validatePlacement(type, cell, rot, ctx) : null;
+    },
     outsidePad: 0.22,
     // New base-piece GLB when present. An open gate keeps the old posts + leaf
     // so the opening stays real; a closed gate uses the new closed-gate model.
@@ -7585,6 +7961,15 @@ function initBase() {
     toast(m.message, m.level === 'error' ? 3 : 1.7);
   });
   window.__rsw.base = base;
+  window.__rsw.baseHouse = () => baseHouse;
+  window.__rsw.baseHouseInfo = () => (baseHouse ? baseHouse.getUIInfo() : null);
+  window.__rsw.baseHouseBarricade = baseHouseBarricade;
+  window.__rsw.baseHouseRepair = baseHouseRepair;
+  window.__rsw.baseHouseSetDoor = baseHouseSetDoor;
+  window.__rsw.baseUndo = baseUndo;
+  window.__rsw.baseUndoDepth = () => baseUndoStack.length;
+  window.__rsw.duskInterest = () => duskInterest();
+  window.__rsw.comfort = () => computeComfort();
   window.__rsw.baseBuild = () => baseBuildUi;
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
@@ -7694,6 +8079,14 @@ function initBase() {
                  && document.getElementById('rsw-survival-hud').classList.contains('sh-intro-on')),
           onRemoveSelected: () => baseRemoveSelected(),
           onRotateSelected: () => baseRotateSelected(),
+          onUndo: () => baseUndo(),
+          canUndo: () => baseUndoStack.length > 0,
+          houseInfo: () => (baseHouse ? baseHouse.getUIInfo() : null),
+          houseSiteId: LEE_ST_SITE_ID,
+          onHouseBarricade: (id) => baseHouseBarricade(id),
+          onHouseRepair: (id) => baseHouseRepair(id),
+          onHouseDoor: (open) => baseHouseSetDoor(open),
+          snapAnchor: (type, x, y, rot) => (baseHouse ? baseHouse.snapAnchor(type, x, y, rot) : null),
           aimGroundPoint: (cx, cy) => aimGroundPoint(cx, cy),
           toast: (msg, secs) => toast(msg, secs),
           sound: (name) => sound(name),
@@ -8581,6 +8974,7 @@ function startSurvivalMode() {
   // Adopt the persisted day; a probe can set it before the run.
   survivalDay = raidDayNow();
   if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  state.boardBuffDay = Number(survivalProfile.flags && survivalProfile.flags.comfortBuffDay) || 0;
   // Phase E2 T2: day-locked respawn — re-apply today's emptied nodes after
   // the reset above. Stored day ahead (reload race) is adopted; stored day
   // behind (probe jump) refills and clears the lock (spec §1.1/§4).
@@ -8910,6 +9304,7 @@ function update(dt, clockDt) {
     return;
   }
   state.frames += 1;
+  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position); } catch (e) {} }
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
@@ -8989,7 +9384,8 @@ function update(dt, clockDt) {
   // half acceleration. Fuel burns while it moves (0.5 per second).
   const motorCat = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv';
   const fuelEmpty = state.survival && motorCat && (state.fuel || 0) <= 0;
-  if (input.gas) player.v += V.accel * dt * (fuelEmpty ? 0.45 : 1);
+  const boardBuff = !!(state.survival && player.type === 'skate' && state.boardBuffDay === survivalDay);
+  if (input.gas) player.v += V.accel * dt * (fuelEmpty ? 0.45 : 1) * (boardBuff ? 1.10 : 1);
   if (input.brake && !(manualWanted && player.type === 'skate')) {
     if (revEngaged) player.v = Math.max(player.v - (player.type === 'bike' ? 2.6 : 3.4) * dt, -maxRev);
     else player.v -= V.brake * dt;
@@ -8997,7 +9393,7 @@ function update(dt, clockDt) {
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   // On foot the grade never pushes you around (no downhill roll or uphill scrub).
   if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * dt;
-  const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1);
+  const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1) * (boardBuff ? 1.08 : 1);
   player.v = clamp(player.v, canRev ? -maxRev : 0, vCap);
   if (state.survival && motorCat && Math.abs(player.v) > 0.5 && (state.fuel || 0) > 0) {
     state.fuel = Math.max(0, state.fuel - 0.5 * dt);
@@ -9396,6 +9792,19 @@ function update(dt, clockDt) {
           if (siegeDirector && siegeDirectorReady) {
             try { siegeDirector.rolloverDay(survivalDay); } catch (e) {}
           }
+          // Weather wear touches only barricades (max 3% per dawn, never below
+          // 1 HP). Comfort is scored for the new day's board buff.
+          let weatherWorn = false;
+          if (baseHouse) {
+            weatherWorn = baseHouse.weatherWear(0.03);
+            if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+            survivalProfile.flags.baseHouse = baseHouse.serialize();
+          }
+          const comfortNow = computeComfort();
+          state.boardBuffDay = comfortNow.buff ? survivalDay : 0;
+          if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+          survivalProfile.flags.comfortBuffDay = state.boardBuffDay;
+          survivalProfile.flags.comfort = comfortNow;
           saveProfileNow();
           lastHaulSeen = null;
           raidAutoResolved = false;
@@ -9411,13 +9820,18 @@ function update(dt, clockDt) {
           // dawn cannot show it twice. In build mode intro/toast defer to build
           // exit (skyhoist) and the report stays unconsumed until flush.
           const dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport);
+          if (weatherWorn) {
+            const wearLine = 'Weather wear: barricades lost a little HP.';
+            if (dawnReport && Array.isArray(dawnReport.lines)) dawnReport.lines.push(wearLine);
+            else if (!buildMode) survival.hud.toast(wearLine, 3.5);
+          }
           if (buildMode) {
             pendingDawn = { day: survivalDay, lines: (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines : null };
           } else {
             if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
               survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
             }
-            survival.hud.toast('Dawn — day ' + survivalDay + '.', 4);
+            survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : ''), 4);
           }
           if (dawnReport && !buildMode) {
             lastRaidReport = null;
@@ -10296,6 +10710,20 @@ function initSurvival(poisData, siteData) {
         map: riskMap,
         onEvent: handleSurvivalEvent,
         toast: (msg) => { try { hud.toast(String(msg), 2.4); } catch (e) {} },
+        // Spatial map feed, read fresh on every render: simplified streets
+        // from town data, the player, and the claimed base lot (only once
+        // claimed, so an unclaimed default site never shows as "Base").
+        spatial: () => {
+          let claimed = null;
+          try {
+            if (base && baseReady && siteClaimedHere()) claimed = base.getSite();
+          } catch (e) { claimed = null; }
+          return {
+            roads: town.roads,
+            player: { x: player.x, y: player.y, h: player.h },
+            base: claimed,
+          };
+        },
       });
     } catch (e) {
       riskMap = null; riskMapReady = false;
@@ -10449,6 +10877,16 @@ function initSurvival(poisData, siteData) {
     getPieces: () => (base && base.listPieces ? base.listPieces() : []),
     getDay: () => survivalDay,
     getBoardTemplate: () => vehicleTemplates.skate || null,
+    preferredSiteId: LEE_ST_SITE_ID,
+    getHouse: () => baseHouse,
+    getHouseOpenings: () => (baseHouse ? baseHouse.getOpenings() : []),
+    getHouseDoor: () => (baseHouse ? baseHouse.worldDoor() : null),
+    roadRoute: (from, to) => {
+      try {
+        if (!roadRouter && town && Array.isArray(town.roads)) roadRouter = createRoadRouter(town.roads);
+        return roadRouter ? roadRouter.route(from, to) : null;
+      } catch (e) { return null; }
+    },
     setVeh: (type) => setVeh(type),
     getOnFoot: () => ((player.vehType || player.type) === 'walk'),
     groundHeight: (x, y) => groundHeight(x, y),
@@ -10516,6 +10954,7 @@ function frame(t) {
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
     if (atmosphere) atmosphere.update(dt, camera);
+    tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
     if (survival && state.survival) {
@@ -10535,8 +10974,10 @@ function frame(t) {
     updateGreetPrompt();
     if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
+    // One bad frame must not kill the loop: rethrowing here skipped the
+    // requestAnimationFrame below and froze the game permanently.
     hudVeh.textContent = 'Game error: ' + err.message;
-    throw err;
+    if (window.__rsw) window.__rsw.lastFrameError = String(err && err.message || err);
   }
   requestAnimationFrame(frame);
 }
@@ -10582,7 +11023,9 @@ fetch('web/ground.json')
         refreshVisualDressing(false);
         if (state.mode !== 'play') settleRigToPlayer();
       }
-      // Saved base pieces loaded before the grid must re-seat on the exact ground.
+      // Saved base pieces and the Lee Street house loaded before the grid must
+      // re-seat on the exact ground authority the player uses.
+      try { if (baseHouse) baseHouse.reseat(); } catch (e) {}
       try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
       try { setupStarterGlow(); } catch (e) {}
     }))
@@ -10597,6 +11040,20 @@ const poisReady = fetch('data/game/pois.json')
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+// Placement layer (sign blades, parked cars, driveway aprons from the
+// placement hooks): loads beside the town, never blocks it. Failure is a
+// missing dressing layer, not a dead game. Car colliders go to
+// extraColliders and exist only while the layer is visible.
+fetch('data/game/placement.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    placement = createPlacementConsumer({
+      scene, groundAuthority, data, colliderSink: extraColliders,
+    });
+    if (blenderMap) placement.setVisible(false);
+    window.__rsw.placement = placement;
+  })
+  .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -10618,7 +11075,7 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;

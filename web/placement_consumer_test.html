@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement consumer test</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}</style></head>
+<body><h1>Placement consumer</h1><div id="out"></div>
+<script type="module">
+import * as THREE from './three.module.js';
+import { sanitizePlacementData, createPlacementConsumer, BASE_LOT } from './placement_consumer.js';
+import { createGroundAuthority } from './ground_authority.js';
+const out = document.getElementById('out'); let fails = 0;
+const ok = (c, m) => { const d = document.createElement('div');
+  d.className = c ? 'ok' : 'bad'; d.textContent = (c ? 'PASS ' : 'FAIL ') + m;
+  out.appendChild(d); if (!c) fails++; };
+const doc = await fetch('../data/game/placement.json').then(r => r.json());
+const clean = sanitizePlacementData(doc);
+ok(clean.rejected.length === 0, 'real placement.json sanitizes clean');
+ok(clean.cars.length === doc.summary.parked_cars, 'car count matches summary');
+ok(clean.cars.every(c => Math.hypot(c.anchor[0] - BASE_LOT.x, c.anchor[1] - BASE_LOT.y) >= BASE_LOT.clearM),
+  'no car inside base-lot clearance');
+const scene = new THREE.Scene();
+const authority = createGroundAuthority({ dem: () => 10 });
+const sink = [];
+const consumer = createPlacementConsumer({ scene, groundAuthority: authority, data: doc, colliderSink: sink });
+ok(consumer.debug().meshes <= 7, 'cheap draw calls: ' + consumer.debug().meshes);
+ok(sink.length === clean.cars.length, 'colliders present while visible');
+consumer.setVisible(false);
+ok(sink.length === 0, 'colliders removed when hidden');
+consumer.dispose();
+document.title = fails ? 'FAIL' : 'PASS';
+const s = document.createElement('div');
+s.textContent = fails ? fails + ' FAILURES' : 'ALL PASS';
+out.appendChild(s);
+</script></body></html>

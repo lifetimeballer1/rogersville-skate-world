@@ -1,10 +1,13 @@
 # Coordination
-Base: feat/rogersville-skate-world (head 097440f; PR #15, #14, #16, #17 and #19 merged)
-Merged: PR #3 sink/stuck, PR #4 HUD, PR #6 invisible walls, PR #7 collider slide/first loot, PR #12 layout audit, PR #14 building classification, PR #15 ground authority, PR #16 QA loops 2-4, PR #17 hazard/needs/clock, PR #19 models batch 3
-Open: model follow-up PR from `model/batch-3-audit-fixes`; other agent slices are separate PRs
-Model agent current: batch 3 audit-fix PR; base house model, assets/, lot (2196,-2446) next after this batch — do not touch
-Muse current: hazard/map/sound/layout slices in own branches; rebase on 097440f
+
+Base: feat/rogersville-skate-world (head b8e1b6a, PR #7+#12 merged; owner base moved ahead to 097440f while this slice ran, and this branch is rebased onto it)
+Merged: PR #3 sink/stuck, PR #4 HUD, PR #6 invisible walls, PR #7 collider slide/first loot
+Open: PR #5 ground authority REBASED onto e9ae1ac (Muse; web/game.js, web/ground_authority.js, web/ground_authority_test.html, COORDINATION.md (layout audit superseded by PR #12)) — ready for user merge; hazard slice B rebases after this
+Model agent current: base house model, assets/, lot (2196,-2446) — do not touch
+Muse current: PR #5 rebase (layout-ground-authority); loop slices hazard/map/sound/layout in own branches, rebase after PR #5
+Files this slice: web/game.js, web/ground_authority.js, web/ground_authority_test.html, COORDINATION.md (layout audit superseded by PR #12)
 House lot (2196,-2446): model agent only until house PR merges
+Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices rebase onto it after
 
 ## Model agent batch 3
 - Main branch: `model/batch-3-buildings`; PR #19 was merged by the owner at `5c147b1` (head `d06c97e`).
@@ -42,3 +45,49 @@ House lot (2196,-2446): model agent only until house PR merges
 - Not verified: live Pages deploy was not checked, phone ride spawn-to-base on batch 3,
   collision/invisible walls, sinking/floating under the player, touch-target sizes. Night captures use
   the Night sky/lighting preset with exposure lifted to 2.2 for review (game Night exposure is 0.86).
+
+## Current job: boarded base house on Lee Street
+
+- Branch: `feat/base-house-lee-st` (started at `e9ae1ac`, rebased onto `097440f`; PR opens against `feat/rogersville-skate-world`; never pushed directly, never self-merged).
+- Owner: game code lane for the Lee Street base house. `web/game.js` and `index.html` — `web/game.js` **is** touched (imports, house init/save/load, colliders, undo, barricades, raid/weather/comfort, guided options, probes, lot tree cleanup); `index.html` is **not** touched.
+- Model agent (Blender, owner PC): `models/base-house/base-house.glb`, `assets/`, and the Lee Street lot `(2196,-2446)` until this PR merges. The game uses a stand-in mesh with the same footprint/node names until the GLB lands; `useModelTemplate()` swaps it in and keeps authored collision/openings/anchors.
+- Muse: `web/` + `tools/` outside this slice's files. Town layout outside the Lee Street lot is untouched; no other buildings, props, trees or placement tables were changed.
+- QA agent: `docs/qa-log.md` only.
+
+### Exact files touched in this job
+
+- `web/game.js` — shared: base house creation, `validateExtra` wrapper, house colliders, undo stack/full base-phase refund, barricade/repair/door actions, raid targets, weather wear, comfort board buff, Dusk Interest scaling, guided start options/road router, probes. Lee Street lot only: procedural roadside tree guard and removal of 17 Blender-map tree meshes (trunk world position inside the lot, before instancing); all other trees/props/buildings untouched.
+- `web/base_house_site.js` — new: stand-in house + GLB swap hook, exact collision rects, barricade tiers/HP/costs, anchors, placement validation, terrain reseating, serialization.
+- `web/road_route.js` — new: road-first router for the guided "start your base" arrow.
+- `web/base_build.js` — house opening row (3 buttons >= 44 px), undo button, drag-paint, anchor snapping, house actions.
+- `web/guided_start.js` — Lee Street house objective text/target, road-route waypoint arrow, barricaded-opening completion.
+- `web/base.js` — 64-piece cap, `board_rack` piece builder/HP.
+- `web/base_tiers.js` — unchanged (uses existing `totalInvested` for base-phase refund).
+- `web/survival_save.js` — 64-piece normalize cap, default site `lee-st-house`.
+- `web/model_pack.js` — `MODEL_IDS.baseHouse = 'base-house'` and item model preload.
+- `web/ids.js` — added site id `lee-st-house`.
+- `data/game/base_sites.json` — added `lee-st-house` site first (16x16 m, centre `[2196,-2446]`).
+- `data/game/base_pieces.json` — added buildable `board_rack` piece for the carport anchor.
+- `COORDINATION.md` — this file.
+
+### Shared-file lock
+
+`web/game.js` is touched by this branch in the base/survival regions listed above. `web/survival_hud_test.html` is untouched and stays passing.
+
+## Placement consumer (lane slice B, branch placement-consumer)
+
+- Base: feat/rogersville-skate-world at a3ed61d (PR #25, then #21 hooks,
+  #20, #11 merged while this slice ran; rebased onto it). Only hooks-file
+  change: driveway detail.road_end in tools/placement_hooks.py.
+- New: tools/build_placement_data.py generates data/game/placement.json
+  from the 1589 hooks (scene metres via geo.utm_to_scene): 184 street
+  signs, 196 parked cars (1 excluded within 30 m of base lot 2196,-2446),
+  374 driveway aprons (connected only; road_to_road/stubs/orphans none).
+- New: web/placement_consumer.js renders it instanced (6 meshes), seats
+  and reseats via groundAuthority, car colliders = visible body footprint
+  and exist only while visible (hidden with Blender map). web/game.js
+  wiring only: import, non-blocking fetch, hide site, town-mesh exclusion.
+- Tests: tools/test_build_placement_data.py, tools/test_placement_consumer.mjs,
+  web/placement_consumer_test.html. No assets, no data/world edits.
+
+Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/test_highway_crash.py) — far plane 6000->950, sky radii inside it, frame loop survives errors; recreated onto a3ed61d (supersedes PR #22)

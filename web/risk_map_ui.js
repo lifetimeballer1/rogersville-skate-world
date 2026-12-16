@@ -1,10 +1,14 @@
 // Phone-first risk map overlay. Self-contained DOM + injected `.rm-*` CSS.
 // It never edits index.html or web/survival_hud.js, does not block controls
 // while hidden, and calls the injected toast or emits error:hud on failure.
-// API: createRiskMapUi({ map, mount?, onEvent?, onClose?, toast?, vehicle? })
+// API: createRiskMapUi({ map, mount?, onEvent?, onClose?, toast?, vehicle?,
+//                         spatial? })  spatial() -> { roads, player, base }
+// The canvas map (web/risk_map_spatial.js) sits above the place list; the
+// list stays as the fallback if canvas/street data is unavailable.
 //      -> { el, show(), hide(), toggle(), update(ctx), isOpen(), render() }
 
 import { POI_RISK_LABELS } from './risk_map.js';
+import { buildSpatialModel, drawSpatialMap, pickMarker } from './risk_map_spatial.js';
 
 export const RISK_MAP_UI_CSS = `
 .rm-overlay[hidden]{display:none!important}
@@ -23,6 +27,14 @@ export const RISK_MAP_UI_CSS = `
 .rm-close{min-width:48px;min-height:48px;border:1px solid #4d5b55;border-radius:12px;background:#293430;
   color:#f2e7cf;font-size:20px;line-height:1;cursor:pointer}
 .rm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+.rm-mapwrap{margin-bottom:10px}
+.rm-map{display:block;width:100%;height:min(56vw,300px);border:1px solid #3a4843;border-radius:12px;
+  background:#141c1a;touch-action:manipulation;cursor:pointer}
+.rm-map[hidden]{display:none!important}
+.rm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11.5px;color:#b9b39f}
+.rm-legend b{font-weight:700}
+.rm-mapnote{font-size:12px;color:#b8b19d;margin-bottom:10px}
+.rm-listhead{font-size:12px;font-weight:700;letter-spacing:.04em;color:#c7b68c;margin:0 0 6px;text-transform:uppercase}
 .rm-route{font-size:13px;line-height:1.4;color:#d8d0bd;background:#232d2a;border:1px solid #35423e;
   border-radius:10px;padding:8px 10px;margin-bottom:10px}
 .rm-route strong{color:#f2e7cf}
@@ -54,7 +66,7 @@ export const RISK_MAP_UI_CSS = `
 .rm-req-ok{color:#9dcba5}
 .rm-req-no{color:#c8c0aa}
 .rm-empty{font-size:13px;color:#b8b19d;padding:8px 0}
-.rm-close:focus-visible,.rm-poi:focus-visible,.rm-btn:focus-visible{outline:2px solid #ffcf87;outline-offset:2px}
+.rm-close:focus-visible,.rm-poi:focus-visible,.rm-btn:focus-visible,.rm-map:focus-visible{outline:2px solid #ffcf87;outline-offset:2px}
 @media (max-width:480px){.rm-panel{width:100vw;border-radius:14px 14px 0 0}}
 @media (prefers-reduced-motion:reduce){.rm-overlay,.rm-poi,.rm-btn{transition:none}}
 `;
@@ -91,7 +103,9 @@ export function createRiskMapUi(opts = {}) {
   const onClose = typeof opts.onClose === 'function' ? opts.onClose : null;
   const toast = typeof opts.toast === 'function' ? opts.toast : null;
 
-  let ctx = { day: 1, player: null, vehicle: opts.vehicle || 'skate', wallet: {}, ...(opts.ctx || {}) };
+  let ctx = { day: 1, player: null, base: null, roads: null, vehicle: opts.vehicle || 'skate', wallet: {}, ...(opts.ctx || {}) };
+  const spatialFn = typeof opts.spatial === 'function' ? opts.spatial : null;
+  let mapHits = [];
   let selectedId = null;
   let open = false;
   let destroyed = false;
@@ -137,11 +151,25 @@ export function createRiskMapUi(opts = {}) {
   const closeBtn = el(doc, 'button', { class: 'rm-close', type: 'button', 'aria-label': 'Close risk map' }, '\u00d7');
   head.append(title, stage, closeBtn);
   const body = el(doc, 'div', { class: 'rm-body' });
+  const mapWrap = el(doc, 'div', { class: 'rm-mapwrap' });
+  const mapCanvas = el(doc, 'canvas', {
+    class: 'rm-map', 'data-rm-map': '1', tabindex: '0', role: 'img',
+    'aria-label': 'Town map. Tap a discovered place, or use arrow keys to step through places. The list below has every place.',
+  });
+  const legend = el(doc, 'div', { class: 'rm-legend', 'aria-hidden': 'true' });
+  legend.innerHTML = '<span><b style="color:#ffbe46">\u25b2</b> You</span>'
+    + '<span><b style="color:#7ad7ff">\u2302</b> Base</span>'
+    + '<span><b style="color:#e8b45a">\u25cf</b> Discovered place (colour = risk)</span>'
+    + '<span><b style="color:#ffb45e">\u25c6</b> Route stop</span>';
+  const mapNote = el(doc, 'div', { class: 'rm-mapnote' });
+  mapNote.hidden = true;
+  mapWrap.append(mapCanvas, legend, mapNote);
   const routeBox = el(doc, 'div', { class: 'rm-route', 'aria-live': 'polite' });
+  const listHead = el(doc, 'h3', { class: 'rm-listhead' }, 'Places');
   const list = el(doc, 'ul', { class: 'rm-list', 'aria-label': 'Places' });
   const detail = el(doc, 'div', { class: 'rm-detail' });
   const beaconBox = el(doc, 'div', { class: 'rm-beacon', 'aria-live': 'polite' });
-  body.append(routeBox, list, detail, beaconBox);
+  body.append(mapWrap, routeBox, listHead, list, detail, beaconBox);
   panel.append(head, body);
   root.append(panel);
 
@@ -270,10 +298,72 @@ export function createRiskMapUi(opts = {}) {
     if (b.powered) beaconBox.appendChild(el(doc, 'div', { class: 'rm-req rm-req-ok' }, 'Beacon lit. Ending: ' + (b.ending || 'signal') + '.'));
   }
 
+  // Canvas spatial map. Any failure (no 2d context, no street data, no
+  // positions yet) hides the canvas and leaves the place list as fallback.
+  function renderSpatial(all, route) {
+    mapHits = [];
+    let live = {};
+    if (spatialFn) { try { live = spatialFn() || {}; } catch (e) { live = {}; } }
+    const roads = live.roads || ctx.roads || [];
+    const player = live.player || ctx.player || null;
+    const base = live.base !== undefined ? live.base : ctx.base;
+    const model = buildSpatialModel({
+      roads, pois: all, player, base,
+      routeTargets: route.targets, selectedId,
+    });
+    const g = mapCanvas.getContext ? mapCanvas.getContext('2d') : null;
+    if (!g || !model.bounds) {
+      mapCanvas.hidden = true;
+      legend.hidden = true;
+      mapNote.hidden = false;
+      mapNote.textContent = 'Map view unavailable here \u2014 use the place list below.';
+      return;
+    }
+    mapCanvas.hidden = false;
+    legend.hidden = false;
+    mapNote.hidden = !model.streets.length;
+    if (!model.streets.length) {
+      mapNote.textContent = 'Street data not loaded yet \u2014 places, you and your base still show; the list below is complete.';
+    }
+    const cssW = mapCanvas.clientWidth || 360;
+    const cssH = mapCanvas.clientHeight || 260;
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const pxW = Math.round(cssW * dpr), pxH = Math.round(cssH * dpr);
+    if (mapCanvas.width !== pxW || mapCanvas.height !== pxH) {
+      mapCanvas.width = pxW;
+      mapCanvas.height = pxH;
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mapHits = drawSpatialMap(g, model, cssW, cssH);
+    const found = model.markers.length;
+    mapCanvas.setAttribute('aria-label',
+      'Town map, north up. ' + found + (found === 1 ? ' discovered place' : ' discovered places')
+      + (model.base ? ', your base' : '')
+      + (model.routePts.length ? ', route with ' + model.routePts.length + (model.routePts.length === 1 ? ' stop' : ' stops') : '')
+      + '. Tap a place, use arrow keys, or use the list below.');
+  }
+
+  mapCanvas.addEventListener('click', (ev) => {
+    const rect = mapCanvas.getBoundingClientRect();
+    const hit = pickMarker(mapHits, ev.clientX - rect.left, ev.clientY - rect.top);
+    if (hit) { selectedId = hit.id; render(); }
+  });
+  mapCanvas.addEventListener('keydown', (ev) => {
+    if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(ev.key)) return;
+    const ids = mapHits.map((h) => h.id);
+    if (!ids.length) return;
+    ev.preventDefault();
+    const step = (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : -1;
+    const at = ids.indexOf(selectedId);
+    selectedId = ids[(at + step + ids.length) % ids.length];
+    render();
+  });
+
   function render() {
     if (destroyed || !doc) return;
     const all = safeMap((m) => m.list(), []) || [];
     const route = getRoute();
+    renderSpatial(all, route);
     renderRoute(route);
     list.textContent = '';
     if (!all.length) {
