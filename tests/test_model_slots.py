@@ -46,13 +46,16 @@ def test_new_spec_ids_all_have_model_ids_entries():
     specs = sorted((ROOT / "models" / "specs").glob("*.md"))
     queue = (ROOT / "models" / "specs" / "QUEUE.md").read_text(encoding="utf-8")
     new_ids = []
+    # All 24 new spec ids: 21 rows still marked `**no**` plus the 3 base pieces
+    # wired at 89a6f2c (beacon, board_rack, barricade).
+    wired_base = ("yes (`base-beacon`", "yes (`base-board-rack`", "yes (`base-barricade`")
     for line in queue.splitlines():
-        if "**no**" not in line:
+        if "**no**" not in line and not any(w in line for w in wired_base):
             continue
         m = re.match(r"\|\s*\d+\s*\|\s*`([a-z0-9-]+)\.md`", line)
         if m:
             new_ids.append(m.group(1))
-    assert len(new_ids) == 24, f"expected 24 unwired spec ids in QUEUE.md, got {len(new_ids)}"
+    assert len(new_ids) == 24, f"expected 24 new spec ids in QUEUE.md, got {len(new_ids)}"
     missing = [i for i in new_ids if f"'{i}'" not in block]
     assert not missing, f"MODEL_IDS missing new spec ids: {missing}"
     assert len(specs) >= 38

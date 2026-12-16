@@ -220,15 +220,16 @@ per rule in `REVIEW_STANDARD.md`; below 8 fails).
 | Skateboard, longboard | 800–2,000 | 3,000 | 512 | 2 / 2 | ≤ 1.5 MB |
 | Bicycle, e-bike, ATV | 3,000–6,000 | 8,000 | 1024 | 2 / 3 | ≤ 1.5 MB |
 | Cars, taxi, cruiser, SUVs, pickups | 4,000–9,000 | 12,000 | 1024 | 2 / 3 | ≤ 1.5 MB |
-| Small items, loot, base pieces | 300–2,000 | 3,000 | 512 | 2 / 2 | ≤ 400 KB |
+| Small items, loot, base pieces | 300–2,000 | 3,000 | 1024 | 2 / 2 | ≤ 400 KB |
 | Entrance props (sign, barricade, car, board) | 1,500–6,000 | 8,000 | 1024 | 2 / 3 | ≤ 1 MB |
 | Ordinary buildings | 2,000–10,000 | 15,000 | 1024 | 2 / 3 | ≤ 2.5 MB |
 | Large / landmark buildings | 6,000–20,000 | 30,000 | 2048 | 2 / 3 | ≤ 2.5 MB |
 
 - **Materials:** 1 painted material + 1 ink = 2 (max 3 only with a real extra
   surface, e.g. glass). Draw calls 3 or fewer.
-- **Texture size:** 512 px = small items/boards; 1024 px = standard; 2048 px
-  only for Rider A and the largest landmark buildings.
+- **Texture size:** 512 px = small items/boards (skateboards, weapons, tools,
+  loot); 1024 px = base pieces and standard models; 2048 px only for Rider A
+  and the largest landmark buildings.
 - **Export:** glTF Binary `.glb`, +Y up, transforms applied (scale 1, rotation
   0), modifiers applied, Normals ON, UVs ON, **Vertex Colors: Active**,
   Tangents OFF, Compression: **OFF** (no Draco/meshopt), Materials: Export.

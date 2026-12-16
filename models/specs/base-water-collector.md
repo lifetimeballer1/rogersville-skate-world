@@ -32,13 +32,13 @@
 | Funnel_Hoop | steel rim, 12-sided ring | 0.78 × 0.04 × 0.78 | 0, 1.08, 0 | #8B939C | 48 | hull |
 | Spigot | pipe spigot | 0.06 × 0.08 × 0.22 | 0, 0.3, -0.38 | #8B939C | 36 | hull |
 | Spigot_Handle | valve handle | 0.04 × 0.04 × 0.07 | 0, 0.37, -0.44 | #56606A | 20 | hull |
-| Tin_Cup | tin cup, 8-sided | 0.1 × 0.12 × 0.1 | 0, 0.06, -0.42 | #8B939C | 44 | hull |
+| Tin_Cup | tin cup, 8-sided | 0.1 × 0.12 × 0.1 | 0, 0.10, -0.42 | #8B939C | 44 | hull |
 | Cup_Tray | drip tray | 0.56 × 0.04 × 0.24 | 0, 0.02, -0.38 | #6A5040 | 36 | hull |
 | Stand_Cross_F | stand cross rail | 1 × 0.06 × 0.1 | 0, 0.03, -0.26 | #6A5040 | 48 | hull |
 | Stand_Cross_B | stand cross rail | 1 × 0.06 × 0.1 | 0, 0.03, 0.26 | #6A5040 | 48 | hull |
 | Rear_Foot_Rail | stand foot rail | 0.56 × 0.04 × 0.24 | 0, 0.02, 0.38 | #6A5040 | 48 | hull |
-| Filter_Can | filter can, 8-sided | 0.26 × 0.42 × 0.26 | 0.24, 0.21, 0.24 | #708089 | 60 | hull |
-| Filter_Lid | filter lid | 0.28 × 0.04 × 0.28 | 0.24, 0.44, 0.24 | #56606A | 28 | hull |
+| Filter_Can | filter can, 8-sided | 0.20 × 0.40 × 0.20 | 0.39, 0.20, 0.39 | #708089 | 60 | hull |
+| Filter_Lid | filter lid | 0.22 × 0.04 × 0.22 | 0.39, 0.42, 0.39 | #56606A | 28 | hull |
 
 ## Ink (all hulled parts, class thickness 0.008 m)
 
@@ -46,7 +46,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 18 hull, 0 detail parts (18 rows). Hull: Stand_FL, Stand_FR, Stand_RL, Stand_RR, Barrel, Hoop_Lower, Hoop_Upper, Funnel, Funnel_Hoop, Spigot, Spigot_Handle, Tin_Cup, Cup_Tray, Stand_Cross_F, Stand_Cross_B, Rear_Foot_Rail, Filter_Can, Filter_Lid. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-water-collector`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -62,14 +62,6 @@
 - Concept labels ("SURVIVAL / WATER", "SIDE") are sheet chrome, not mesh text.
 - Rust streaks, moss, drip line and water in the cup are paint only; no transparent liquid mesh or emission.
 - No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-- No rope tie: the old `Rope_Tie` sat fully inside the barrel and is removed; every remaining part is visible and outside another part's bounding box.
-
 ## Done when
 
 - [ ] Bounds: x -0.50..0.50, y 0.00..1.10, z -0.50..0.50 m

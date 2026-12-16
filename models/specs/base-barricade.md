@@ -1,6 +1,6 @@
 # base-barricade
 
-- **Ref:** `base_pieces_sheet.webp` 11 Barricade — Tiers. **Id:** `base-barricade` — **new piece, not wired yet**: no `barricade` entry in `data/game/base_pieces.json` or `MODEL_IDS.base`; the tier names Makeshift / Mended / Proper match `web/mend_building.js` (`MEND_PIECES.barricade`, edge piece on one 2 m tile edge) and `web/base_house_site.js` (`BARRICADE_TIER_NAMES`). **Files (one per tier, same geometry/nodes, material colours only):** `models/base-barricade/base-barricade.glb` (tier 1 Makeshift), `base-barricade-t2.glb` (tier 2 Mended), `base-barricade-t3.glb` (tier 3 Proper). Variant naming matches the house kit and `scripts/update_models_manifest.py` (`-t2`, `-t3`).
+- **Ref:** `base_pieces_sheet.webp` 11 Barricade — Tiers. **Id:** `base-barricade` (game type `barricade`, `MODEL_IDS.base.barricade`; wired at `89a6f2c`; tier loader in `web/base_house_site.js`; node contract in `web/base_piece_models.js`; GLBs missing). The tier names Makeshift / Mended / Proper match `web/mend_building.js` (`MEND_PIECES.barricade`, edge piece on one 2 m tile edge) and `web/base_house_site.js` (`BARRICADE_TIER_NAMES`). **Files (one per tier, same geometry/nodes, material colours only):** `models/base-barricade/base-barricade.glb` (tier 1 Makeshift), `base-barricade-t2.glb` (tier 2 Mended), `base-barricade-t3.glb` (tier 3 Proper). Variant naming matches the house kit and `scripts/update_models_manifest.py` (`-t2`, `-t3`).
 - **One line:** 2 m barricade panel in three material tiers: Makeshift scrap boards, Mended patchwork + straps, Proper squared timber + steel sheet.
 - **Class:** base
 - **Ink thickness:** 0.008 m
@@ -48,7 +48,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 20 hull, 0 detail parts (20 rows). Hull: Post_L, Post_R, Post_Cap_L, Post_Cap_R, Foot_L, Foot_R, Leaf_Board_A, Leaf_Board_B, Leaf_Board_C, Leaf_Rail_Top, Leaf_Rail_Bottom, Leaf_TinPatch, Leaf_Brace, Leaf_Strap_L, Leaf_Strap_R, Bolt_1, Bolt_2, Bolt_3, Bolt_4, Rope_Lash. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-barricade`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -59,20 +59,12 @@
 
 ## Sheet traps
 
-- **Not wired:** `barricade` is not yet a `base_pieces.json` piece or a `MODEL_IDS.base` entry; `web/mend_building.js` is not wired into the live game. Build the files now; code lane adds the slot.
+- **Wired at `89a6f2c`:** `barricade` is in `data/game/base_pieces.json`, `MODEL_IDS.base.barricade`, `web/base.js` BUILDERS and `web/base_house_site.js` tier loader; `web/base_piece_models.js` requires `BaseBarricade_Root`, `BaseBarricade_Paint`, `BaseBarricade_ink` in all three tier files; GLBs missing until the Blender batch lands.
 - "Upgrade in place. Same footprint, material language changes." — enforce identical geometry, node names and tri count across t1/t2/t3; only atlas colours differ, like `base-floor`/`base-wall` tiers in `models/README.md`.
 - "Damage states: add cracks / lean, not new mesh." — cracks and lean are paint only; no extra damage meshes.
 - "All pieces snap to 1m grid" — game grid is 2.0 m; edge piece on one 2 m tile edge.
 - Concept labels ("DEFENSE / WALL", "TIER 1 — MAKESHIFT", "FRONT", "SIDE", "TOP") are sheet chrome, not mesh text.
 - Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-- Each table colour cell lists t1 / t2 / t3 in order; all three tiers use the same atlas UVs and tri count.
-
 ## Done when
 
 - [ ] Bounds: x -1.00..1.00, y 0.00..1.20, z -0.20..0.20 m

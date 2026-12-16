@@ -1,6 +1,6 @@
 # base-beacon
 
-- **Ref:** `base_pieces_sheet.webp` 09 Beacon. **Id:** `base-beacon` — **new slot, not wired yet**: no entry in `data/game/base_pieces.json` and no `MODEL_IDS.base.beacon` in `web/model_pack.js`. Convention: piece type `beacon`, file `models/base-beacon/base-beacon.glb`. **File:** `models/base-beacon/base-beacon.glb`.
+- **Ref:** `base_pieces_sheet.webp` 09 Beacon. **Id:** `base-beacon` (game type `beacon`, `MODEL_IDS.base.beacon`; wired at `89a6f2c`; node contract in `web/base_piece_models.js`; GLB missing). **File:** `models/base-beacon/base-beacon.glb`.
 - **One line:** 3 m signal beacon: stone-footed timber pole, crossarm with rust-orange signal cloth, hanging lantern.
 - **Class:** base
 - **Ink thickness:** 0.008 m
@@ -11,7 +11,7 @@
 ## Size, grid, origin
 
 - W × D × H: 1.00 × 1.00 × 3.00 m (header = part-table bounds = collision box = Done-when bounds).
-- 2 m grid: recommended piece footprint `w: 1, d: 1` when wired; sits centred inside one 2 m tile (1 × 1 tile, 0.5 m quarter-cell snap). Sheet "1 m grid" does not apply.
+- 2 m grid: `data/game/base_pieces.json` footprint `w: 1, d: 1`; sits centred inside one 2 m tile (1 × 1 tile, 0.5 m quarter-cell snap). Sheet "1 m grid" does not apply.
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Root node `BaseBeacon_Root`.
 - Crossarm ends at x -0.50, signal cloth stays inside x -0.50..-0.18 and y 1.81..2.53; lantern hangs at x 0.34; pole top is y 3.00.
 
@@ -47,7 +47,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 19 hull, 0 detail parts (19 rows). Hull: Base_Foot_X, Base_Foot_Z, Stone_1, Stone_2, Stone_3, Stone_4, Pole_Foot, Pole, Pole_Band_1, Pole_Band_2, Crossarm, Cloth_Signal, Lantern_Arm, Lantern_Hook, Lantern_Cap, Lantern_Body, Lantern_Base, Lashing_Top, Lashing_Low. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-beacon`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -58,20 +58,12 @@
 
 ## Sheet traps
 
-- **Not in the game yet:** `beacon` is not a piece type in `data/game/base_pieces.json`, not in `MODEL_IDS.base`, and not in `web/base.js` BUILDERS. The model can land before the code lane wires it; the game ignores unlisted files.
+- **Wired at `89a6f2c`:** `beacon` is in `data/game/base_pieces.json`, `MODEL_IDS.base.beacon`, `web/base.js` BUILDERS and `web/base_house_site.js`; `web/base_piece_models.js` requires `BaseBeacon_Root`, `BaseBeacon_Paint`, `BaseBeacon_ink`; GLB missing until the Blender batch lands.
 - "Adjustable height" is not three mesh variants; build one 3.00 m model.
 - "Signal light" is a painted lantern, no emissive material; game light is optional.
 - "All pieces snap to 1m grid" — game grid is 2.0 m; recommended footprint is 1 × 1 m inside a 2 m tile.
 - Concept labels ("LANDMARK / LIGHT", "FRONT") are sheet chrome, not mesh text.
 - Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-- Sheet beacon pole is 0.10 m and crossarm/cloth must stay inside the 1.00 m footprint; do not carry over the old x -0.72 cloth.
-
 ## Done when
 
 - [ ] Bounds: x -0.50..0.50, y 0.00..3.00, z -0.50..0.50 m

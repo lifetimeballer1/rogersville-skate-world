@@ -43,7 +43,7 @@
 | Latch_Bar | latch bar | 0.16 × 0.1 × 0.1 | 0.8, 0.7, 0 | #8B939C | 28 | hull |
 | Padlock_Body | padlock body | 0.1 × 0.1 × 0.07 | 0.74, 0.62, -0.06 | #8B939C | 28 | hull |
 | Padlock_Shackle | padlock shackle | 0.05 × 0.07 × 0.04 | 0.74, 0.7, -0.06 | #56606A | 16 | hull |
-| Latch_Plate | latch backing plate | 0.1 × 0.12 × 0.08 | 0.74, 0.66, -0.11 | #56606A | 28 | hull |
+| Latch_Plate | latch backing plate | 0.12 × 0.12 × 0.08 | 0.74, 0.66, -0.11 | #56606A | 28 | hull |
 | Kick_Plate_L | tin kick plate | 0.2 × 0.14 × 0.036 | -0.57, 0.2, 0.08 | #7E8890 | 28 | hull |
 | Kick_Plate_R | tin kick plate | 0.2 × 0.14 × 0.036 | 0.57, 0.2, 0.08 | #7E8890 | 28 | hull |
 
@@ -53,7 +53,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 25 hull, 0 detail parts (25 rows). Hull: Post_L, Post_R, Post_Cap_L, Post_Cap_R, Leaf_Rail_Top, Leaf_Rail_Mid, Leaf_Rail_Bottom, Leaf_Plank_A, Leaf_Plank_B, Leaf_Plank_C, Leaf_Plank_D, Leaf_Tin, Leaf_Brace, Hinge_1, Hinge_2, Hinge_3, Hinge_Pin_1, Hinge_Pin_2, Hinge_Pin_3, Latch_Bar, Padlock_Body, Padlock_Shackle, Latch_Plate, Kick_Plate_L, Kick_Plate_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-gate`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -69,15 +69,7 @@
 - Concept labels ("DEFENSE / ENTRY", "Latch interaction", "FRONT") are sheet chrome, not mesh text.
 - Hazard paint, padlock rust, plank grain are paint only.
 - Do not build the leaf swung open; the leaf is the closed state only.
-- Tin sheet and brace sit at different Z planes (tin 0.054..0.090, brace 0.092..0.132) so nothing z-fights; hinges and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
 - Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-- Tin sheet and brace sit at different Z planes (tin 0.062..0.098, brace 0.110..0.150) so nothing z-fights; hinges, latch plate and padlock are hulled (all parts exceed 2 × 0.008 + 0.004 m).
-
 ## Done when
 
 - [ ] Bounds: x -1.00..1.00, y 0.00..1.20, z -0.15..0.15 m
