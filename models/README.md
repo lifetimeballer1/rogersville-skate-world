@@ -299,6 +299,50 @@ neighbouring geometry is cut.
   signs, towers and canopies must stay inside the footprint; collision comes
   from the old building or the `footprint` field, not from the mesh.
 
+### Batch 1 ink-and-paint style
+
+The first six building models (`sombrero-express`, `char-and-grill`,
+`sunshine-car-wash`, `deli-mile`, `cypress-savings-bank`,
+`shoals-tire-and-wheel`) use the `create-game-assets` skill and
+`models/STYLE_BLENDER.md`:
+
+- one 1024 px hand-painted sRGB atlas per building (4x4 tiles, one tile per
+  source material, broad brush marks and hard value blocks, warm muted palette,
+  no photographic detail, textless signs);
+- one painted mesh `<Prefix>_Paint` with one `mat_<id>` material and the
+  standard `Col` light/mid/dark face-corner steps;
+- one merged ink shell `<Prefix>_ink` (0.030 m Solidify, offset 1, flip normals,
+  rim off, even thickness, inward normals) with one `ink` material. Two draw
+  calls per building, two materials, one embedded atlas;
+- paint mesh at or below 6,000 triangles, total at or below 20,000, GLB below
+  1.5 MB;
+- every original mesh node name is kept as an empty at its bbox centre. That
+  includes every door and window name the game contract needs. This is an
+  explicit exception to the "no empties in static models" line in
+  `STYLE_BLENDER.md`; the empties cost no draw call and keep the old node names
+  available to the game;
+- `verify_game_glb.py` checks the paint cap, draw cap, atlas size, materials,
+  ink normals, ink coverage (0.085 m), the exact per-part hull manifest, the
+  complete paint/hull/skip/drop accounting, preserved node names and positions,
+  unchanged paint bounds, front/back direction and GLB size.
+  `models/_lib/test_building_part_accounting.py` proves that omitting a wall,
+  awning or roof from the hull and manifest fails.
+
+| Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `sombrero-express` | 3,390 | 3,182 | 6,572 | 53/64 | 11 | 0 | 1024 | 534 KB |
+| `char-and-grill` | 5,034 | 3,870 | 8,904 | 135/171 | 36 | 0 | 1024 | 772 KB |
+| `sunshine-car-wash` | 5,990 | 4,582 | 10,572 | 135/226 | 91 | 0 | 1024 | 931 KB |
+| `deli-mile` | 5,670 | 4,370 | 10,040 | 52/76 | 24 | 0 | 1024 | 859 KB |
+| `cypress-savings-bank` | 5,940 | 5,604 | 11,544 | 58/60 | 2 | 11 | 1024 | 930 KB |
+| `shoals-tire-and-wheel` | 2,272 | 2,052 | 4,324 | 36/43 | 7 | 0 | 1024 | 381 KB |
+
+The bank drops 11 thin/decal parts (1,022 tris: window bars, door panels and
+handles, door transom and bar, one bin lid, barrel hoops, AC grilles, barricade
+stripes, camp-tarp rope, wall streaks) to reach 5,940 paint tris. It keeps the
+bin lid and cornice dentils that define the footprint; the paint bounds are
+unchanged from the source model.
+
 ### The 23 building slots
 
 | Model id | Building | Footprint W x D (m) | Height (m) | Anchor `(x, y)`, yaw |
