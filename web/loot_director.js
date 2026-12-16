@@ -551,6 +551,27 @@ function planLootPlacesInternal(opts = {}) {
     return n;
   }
 
+  // 0. Guarantee a first loot cache within 50 m of the entrance spawn, so
+  // the guided "Find a loot spot" step teaches searching immediately
+  // instead of after a 242 m empty ride. Rings outward from spawn; first
+  // valid ground spot wins. No lock, low risk.
+  const ent = opts.entrance;
+  const entPt = Array.isArray(ent) ? { x: Number(ent[0]), y: Number(ent[1]) }
+    : (ent && Number.isFinite(Number(ent.x)) && Number.isFinite(Number(ent.y))
+      ? { x: Number(ent.x), y: Number(ent.y) } : null);
+  if (entPt && Number.isFinite(entPt.x) && Number.isFinite(entPt.y)) {
+    let done = false;
+    for (const rad of [14, 20, 26, 32, 38, 44, 48]) {
+      if (done) break;
+      for (let k = 0; k < 24 && !done; k++) {
+        const ang = (k / 24) * Math.PI * 2 + (hash32(seed, 'entrance') % 360) * Math.PI / 180;
+        const x = entPt.x + Math.cos(ang) * rad;
+        const y = entPt.y + Math.sin(ang) * rad;
+        if (makePlace('container', x, y, { noLock: true, label: 'First cache' })) done = true;
+      }
+    }
+  }
+
   // 1. Guarantee roof access places on eligible buildings first.
   const roof = tables.roof || {};
   const roofCandidates = ctx.buildingRecs

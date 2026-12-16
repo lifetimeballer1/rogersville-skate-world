@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collision slide test</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}</style></head>
+<body><h1>Collision slide</h1><div id="out"></div>
+<script type="module">
+import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
+const out = document.getElementById('out'); let fails = 0;
+const ok = (c, m) => { const d = document.createElement('div');
+  d.className = c ? 'ok' : 'bad'; d.textContent = (c ? 'PASS ' : 'FAIL ') + m;
+  out.appendChild(d); if (!c) fails++; };
+// Heading north (h=0 -> forward +y), wall north of rider: push = -y.
+const head = slideResponse(0, 6, 0, -1, 0);
+ok(head.slid && Math.abs(Math.sin(head.h)) > 0.9, 'head-on deflects along wall');
+ok(head.v >= 2.1 && head.v < 6, 'head-on keeps >=35% speed, sheds into-wall');
+const glance = slideResponse(0.3, 6, -1, 0, 0);
+ok(!glance.slid || glance.v > 4.5, 'glancing hit keeps most speed');
+const away = slideResponse(Math.PI, 6, 0, -1, 0);
+ok(!away.slid && away.v === 6, 'moving away untouched');
+const esc = createStuckEscape();
+let fired = 0;
+for (let i = 0; i < 180; i++) if (esc.update(1/60, { gas: true, v: 0.2, hit: true })) fired++;
+ok(fired === 1, 'stuck escape fires once after 2s pinned');
+const esc2 = createStuckEscape();
+let fired2 = 0;
+for (let i = 0; i < 180; i++) if (esc2.update(1/60, { gas: true, v: 3, hit: true })) fired2++;
+ok(fired2 === 0, 'no escape while rolling');
+ok(turnFactor(0, false, false) >= 0.38, 'low-speed steering floor');
+ok(turnFactor(0, false, true) === 0, 'cars keep speed-scaled steering');
+document.title = fails ? 'FAIL' : 'PASS';
+const s = document.createElement('div');
+s.textContent = fails ? fails + ' FAILURES' : 'ALL PASS';
+out.appendChild(s);
+</script></body></html>

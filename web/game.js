@@ -51,6 +51,7 @@ import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js'
 import { createBuildSfx } from './build_sfx.js';
 import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
+import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -3224,6 +3225,7 @@ const grindSpots = [];
 const entranceStarterSpots = [];
 let grind = null;
 let contactWas = false; // wall contact last frame: impact loss is edge-triggered
+const stuckEscape = createStuckEscape(); // gas+hit+slow for 2s -> nudge out
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
                 popBonus: 0, popKind: '' };
 // Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
@@ -9001,8 +9003,8 @@ function update(dt, clockDt) {
   // Signed v: in reverse the heading change flips sign (rear swings the way
   // a backing car's does) — magnitude keys off |v|, no invented heading flip.
   const turnRate = isWalk
-    ? V.turn * (0.35 + 0.65 * Math.min(1, Math.abs(player.v) / 1.1))
-    : V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
+    ? V.turn * turnFactor(player.v, true, false)
+    : V.turn * turnFactor(player.v, false, isCar) * Math.sign(player.v || 1)
       * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
       * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
@@ -9118,12 +9120,13 @@ function update(dt, clockDt) {
   // Collide with the body's front, middle and rear so long vehicles don't clip corners.
   const r = Math.max(0.3, V.w / 2);
   const offs = V.len > 2 * r ? [-V.len / 2 + r, 0, V.len / 2 - r] : [0];
-  let hitAny = false;
+  let hitAny = false, pushX = 0, pushY = 0;
   for (const o of offs) {
     const push = pushOut(player.x + fx * o, player.y + fy * o, r);
     if (push[2]) {
       player.x += push[0];
       player.y += push[1];
+      pushX += push[0]; pushY += push[1];
       hitAny = true;
     }
   }
@@ -9134,6 +9137,7 @@ function update(dt, clockDt) {
       if (!push[2]) continue;
       player.x += push[0];
       player.y += push[1];
+      pushX += push[0]; pushY += push[1];
       hitAny = true;
     }
   }
@@ -9145,6 +9149,23 @@ function update(dt, clockDt) {
   if (hitAny && !contactWas) {
     if (!grind && player.v > 4.2) bail();
     player.v *= 0.5;
+  }
+  // Slide along the wall: deflect heading toward the wall tangent and
+  // shed only the into-wall speed, every touching frame, so angled hits
+  // keep rolling and head-on hits turn along the wall instead of pinning.
+  if (hitAny && !grind && grounded) {
+    const slide = slideResponse(player.h, player.v, pushX, pushY, steer);
+    if (slide.slid) { player.h = slide.h; player.v = slide.v; }
+  }
+  // Stuck escape: gas held, touching, near-stopped for 2s -> nudge out
+  // along the contact normal with a rolling start. Never fires in air.
+  if (grounded && stuckEscape.update(dt, { gas: !!input.gas, v: player.v, hit: hitAny })) {
+    const nl = Math.hypot(pushX, pushY) || 1;
+    player.x += (pushX / nl) * 0.6;
+    player.y += (pushY / nl) * 0.6;
+    const slide = slideResponse(player.h, Math.max(player.v, 1.2), pushX, pushY, steer || 1);
+    player.h = slide.h; player.v = Math.max(slide.v, 1.2);
+    toast('Shoved free', 1.2);
   }
   contactWas = hitAny;
 
@@ -10151,6 +10172,7 @@ function initSurvival(poisData, siteData) {
       water: town.water,
       bounds: town.bounds,
       baseSites: baseSitesList,
+      entrance: entrance.spawn, // guarantee first loot within 50m of spawn
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,
