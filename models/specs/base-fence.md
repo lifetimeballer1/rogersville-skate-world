@@ -61,13 +61,6 @@
 - Header/footer concept text ("GRID ICONS", "DEFENSE / WALL", "Tier language", "DO NOT USE FINAL TEXTURES") is sheet chrome, never mesh text.
 - Hazard stripe, rust streaks, moss patches, wire ties are paint, not geometry.
 - Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
-- Wire rows and verticals are 0.022 m thick so each keeps a 6 mm painted core inside the 0.008 m base-piece ink; corrugated sheet is 0.036 m thick (not 0.03 m) and sits proud of the rails at z 0.05..0.086.
 
 ## Done when
 
