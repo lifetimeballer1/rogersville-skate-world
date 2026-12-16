@@ -183,6 +183,8 @@ export function createModelPack(options = {}) {
   const failed = new Map();       // id -> error message
   const absent = new Set();       // id -> not in manifest
   const pending = new Map();      // id -> Promise
+  const directMissed = new Set(); // id -> quiet direct probe miss
+  const directPending = new Map(); // id -> Promise (direct probe)
   const warnings = new Map();     // id -> [text]
   let manifestPromise = null;
   let manifestSet = null;         // Set when a manifest was read; null = probe
@@ -299,6 +301,75 @@ export function createModelPack(options = {}) {
     return loaded.has(`${id}:t${t}`);
   }
 
+  // Direct drop-in load: try models/<id>/<id>.glb even when the manifest does
+  // not list the id yet (a model folder can land before the manifest is
+  // regenerated). Misses stay quiet: no failed entry, cached once so the file
+  // is requested at most once per boot. A listed-but-broken file keeps its
+  // normal failed entry and is not retried here.
+  function loadDirect(id) {
+    id = String(id || '');
+    if (!SAFE_ID.test(id) || !loader) return Promise.resolve(null);
+    if (loaded.has(id)) return Promise.resolve(loaded.get(id).gltf);
+    if (failed.has(id) || directMissed.has(id)) return Promise.resolve(null);
+    if (directPending.has(id)) return directPending.get(id);
+    if (pending.has(id)) return pending.get(id);
+    const job = (async () => {
+      try {
+        const gltf = await loader.loadAsync(modelPath(id, baseUrl));
+        if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
+        gltf.scene.userData.rswModelId = id;
+        gltf.scene.userData.rswNewModel = true;
+        loaded.set(id, { gltf, scene: gltf.scene });
+        absent.delete(id);
+        directMissed.delete(id);
+        return gltf;
+      } catch (err) {
+        directMissed.add(id);
+        absent.add(id);
+        return null;
+      } finally {
+        directPending.delete(id);
+      }
+    })();
+    directPending.set(id, job);
+    return job;
+  }
+
+  // Direct drop-in load for a material-only tier variant (<id>-t<N>.glb).
+  function loadTierDirect(id, tier) {
+    id = String(id || '');
+    const t = Math.round(Number(tier) || 1);
+    if (!Number.isFinite(t) || t < 1) return Promise.resolve(null);
+    if (t === 1) return loadDirect(id);
+    if (!SAFE_ID.test(id) || !loader) return Promise.resolve(null);
+    const key = `${id}:t${t}`;
+    if (loaded.has(key)) return Promise.resolve(loaded.get(key).gltf);
+    if (failed.has(key) || directMissed.has(key)) return Promise.resolve(null);
+    if (directPending.has(key)) return directPending.get(key);
+    if (pending.has(key)) return pending.get(key);
+    const job = (async () => {
+      try {
+        const gltf = await loader.loadAsync(modelVariantPath(id, t, baseUrl));
+        if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
+        gltf.scene.userData.rswModelId = `${id}-t${t}`;
+        gltf.scene.userData.rswNewModel = true;
+        gltf.scene.userData.rswModelTier = t;
+        loaded.set(key, { gltf, scene: gltf.scene });
+        absent.delete(key);
+        directMissed.delete(key);
+        return gltf;
+      } catch (err) {
+        directMissed.add(key);
+        absent.add(key);
+        return null;
+      } finally {
+        directPending.delete(key);
+      }
+    })();
+    directPending.set(key, job);
+    return job;
+  }
+
   // Load a list in parallel and wait for all of them. Never rejects.
   async function ensure(ids) {
     const unique = [...new Set((Array.isArray(ids) ? ids : []).filter(id => SAFE_ID.test(id)))];
@@ -329,9 +400,13 @@ export function createModelPack(options = {}) {
       loaded: [...loaded.keys()],
       absent: [...absent],
       failed: [...failed.entries()].map(([id, error]) => ({ id, error })),
+      directMissed: [...directMissed],
       warnings: [...warnings.entries()].map(([id, list]) => ({ id, warnings: list })),
     };
   }
 
-  return { baseUrl, load, loadTier, ensure, peek, peekTier, has, hasTier, warn, report, readManifest };
+  return {
+    baseUrl, load, loadTier, loadDirect, loadTierDirect, ensure,
+    peek, peekTier, has, hasTier, warn, report, readManifest,
+  };
 }

@@ -42,6 +42,7 @@ import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
+import { resolveBasePieceTemplate } from './base_piece_models.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
 import { loadProfile, saveProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
@@ -426,9 +427,31 @@ const variantModelIds = [
   [MODEL_IDS.base.barricade, 2],
   [MODEL_IDS.base.barricade, 3],
 ];
-const itemModelsReady = modelPack.ensure(itemModelIds).then(() => Promise.all(
-  variantModelIds.map(([id, tier]) => modelPack.loadTier(id, tier)),
-));
+const itemModelsReady = modelPack.ensure(itemModelIds)
+  .then(() => {
+    // Drop-in path: a base-piece folder can land before models/manifest.json
+    // is refreshed. Probe the canonical URL once for any base id the manifest
+    // does not list yet; misses are quiet and do not appear in report.failed.
+    const listed = modelPack.report().listed;
+    if (!listed) return [];
+    const listedSet = new Set(listed);
+    const probes = [...new Set(Object.values(MODEL_IDS.base))]
+      .filter(id => !listedSet.has(id))
+      .map(async (id) => {
+        const gltf = await modelPack.loadDirect(id);
+        if (gltf && id === MODEL_IDS.base.barricade) {
+          await modelPack.loadTierDirect(id, 2);
+          await modelPack.loadTierDirect(id, 3);
+        }
+        return gltf;
+      });
+    return Promise.all(probes);
+  })
+  .then(() => Promise.all(variantModelIds.map(([id, tier]) => {
+    const listed = modelPack.report().listed;
+    if (listed && !listed.includes(id)) return null; // direct probe handled it
+    return modelPack.loadTier(id, tier);
+  })));
 
 // Building overrides: data/game/building_overrides.json + models/<id>/<id>.glb.
 // Only loaded models become active; a missing or broken file keeps the old
@@ -6925,9 +6948,9 @@ function fitBaseTemplate(tpl, type) {
 function basePieceTemplate(type, tier = 1) {
   const id = MODEL_IDS.base[type];
   if (!id) return null;
-  let tpl = null;
-  if (tier >= 2 && typeof modelPack.peekTier === 'function') tpl = modelPack.peekTier(id, tier);
-  if (!tpl) tpl = modelPack.peek(id);
+  // Node-contract check: a drifted or legacy multi-material GLB is rejected
+  // and the old builder/stand-in stays (warned once per id on modelPack).
+  const tpl = resolveBasePieceTemplate({ modelPack, id, tier });
   return tpl ? fitBaseTemplate(tpl, type) : null;
 }
 function clearGateGroup(g) {
@@ -8061,10 +8084,13 @@ function initBase() {
     .catch(() => { /* site line falls back to base.getSite() */ });
     window.__rsw.inventory = inventory;
   for (const [slot, id] of Object.entries(MODEL_IDS.base)) {
-    modelSources['base.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
+    const tpl = resolveBasePieceTemplate({ modelPack, id });
+    modelSources['base.' + slot] = tpl ? 'new:' + id : 'old';
   }
   for (const tier of [2, 3]) {
-    const tpl = typeof modelPack.peekTier === 'function' ? modelPack.peekTier(MODEL_IDS.base.barricade, tier) : null;
+    const tpl = resolveBasePieceTemplate({
+      modelPack, id: MODEL_IDS.base.barricade, tier, allowBaseFallback: false,
+    });
     modelSources['base.barricade.t' + tier] = tpl ? 'new:' + MODEL_IDS.base.barricade + '-t' + tier : 'old';
   }
   recordModelGroupSources('raider', MODEL_IDS.raiders);
@@ -8076,12 +8102,14 @@ function initBase() {
   try {
     const savedHouse = survivalProfile.flags && survivalProfile.flags.baseHouse;
     const houseTpl = modelPack.peek(MODEL_IDS.baseHouse);
-    const boardRackTpl = modelPack.peek(MODEL_IDS.base.board_rack) || null;
-    const peekTier = (tier) => (typeof modelPack.peekTier === 'function' ? modelPack.peekTier(MODEL_IDS.base.barricade, tier) : null);
+    const boardRackTpl = resolveBasePieceTemplate({ modelPack, id: MODEL_IDS.base.board_rack }) || null;
+    const peekTier = (tier) => resolveBasePieceTemplate({
+      modelPack, id: MODEL_IDS.base.barricade, tier, allowBaseFallback: false,
+    }) || null;
     const barricadeTpls = {
-      1: modelPack.peek(MODEL_IDS.base.barricade) || null,
-      2: peekTier(2) || null,
-      3: peekTier(3) || null,
+      1: resolveBasePieceTemplate({ modelPack, id: MODEL_IDS.base.barricade }) || null,
+      2: peekTier(2),
+      3: peekTier(3),
     };
     baseHouse = createBaseHouseSite({
       THREE, scene,
