@@ -43,6 +43,7 @@ export const BASE_REASONS = Object.freeze({
 const DEFAULT_PIECE_HP = {
   floor: 40, wall: 100, door: 120, roof: 60, campfire: 60, bedroll: 40,
   stash: 80, fence: 80, gate: 120, workbench: 100, board_rack: 60, water_collector: 70, garden_plot: 50,
+  beacon: 60, barricade: 45,
 };
 const WALKTHROUGH_TYPES = new Set(['floor', 'roof', 'campfire', 'bedroll']);
 const REASON_TEXT = {
@@ -156,6 +157,31 @@ const BUILDERS = {
       { mat: 'wood', kind: 'box', size: [0.1, 0.2, 0.1], pos: [0.3, 0, -0.3] },
       { mat: 'wood', kind: 'box', size: [0.1, 0.2, 0.1], pos: [-0.3, 0, 0.3] },
       { mat: 'wood', kind: 'box', size: [0.1, 0.2, 0.1], pos: [0.3, 0, 0.3] },
+    ];
+  },
+  beacon() {
+    const parts = [
+      { mat: 'wood', kind: 'cyl', size: [0.05, 3.0], pos: [0, 0, 0] },
+      { mat: 'wood', kind: 'box', size: [0.7, 0.08, 0.08], pos: [-0.35, 2.51, 0] },
+      { mat: 'cloth', kind: 'box', size: [0.34, 0.72, 0.02], pos: [-0.55, 1.81, 0] },
+      { mat: 'metal', kind: 'box', size: [0.36, 0.06, 0.06], pos: [0.2, 2.75, 0] },
+      { mat: 'cloth', kind: 'box', size: [0.14, 0.22, 0.14], pos: [0.37, 2.39, 0] },
+    ];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      parts.push({ mat: 'stone', kind: 'box', size: [0.16, 0.14, 0.16], pos: [Math.cos(a) * 0.23, 0, Math.sin(a) * 0.23] });
+    }
+    return parts;
+  },
+  barricade() {
+    return [
+      { mat: 'wood', kind: 'box', size: [0.14, 1.2, 0.14], pos: [-0.92, 0, 0] },
+      { mat: 'wood', kind: 'box', size: [0.14, 1.2, 0.14], pos: [0.92, 0, 0] },
+      { mat: 'wood', kind: 'box', size: [1.86, 0.18, 0.08], pos: [0, 0.18, -0.06] },
+      { mat: 'wood', kind: 'box', size: [1.86, 0.18, 0.08], pos: [0, 0.52, 0.05], rot: [0, 0, -4] },
+      { mat: 'wood', kind: 'box', size: [1.86, 0.18, 0.08], pos: [0, 0.86, -0.04], rot: [0, 0, 3] },
+      { mat: 'metal', kind: 'box', size: [0.08, 1.05, 0.18], pos: [-0.58, 0.05, 0.05] },
+      { mat: 'metal', kind: 'box', size: [0.08, 1.05, 0.18], pos: [0.58, 0.05, 0.05] },
     ];
   },
   garden_plot() {

@@ -240,6 +240,16 @@ export function createBaseHouseSite(opts = {}) {
   let modelTemplate = opts.modelTemplate || null;
   let modelApplied = false;
   let modelNodeReport = null;
+  let boardRackTemplate = (opts.boardRackTemplate && typeof opts.boardRackTemplate.clone === 'function') ? opts.boardRackTemplate : null;
+  let boardRackApplied = false;
+  const barricadeTemplates = new Map();
+  if (opts.barricadeTemplates && typeof opts.barricadeTemplates === 'object') {
+    for (const t of [1, 2, 3]) {
+      const tpl = opts.barricadeTemplates[t];
+      if (tpl && typeof tpl.clone === 'function') barricadeTemplates.set(t, tpl);
+    }
+  }
+  const barricadeModels = {}; // opening id -> { tier: Group }
 
   function groundAt(x, y) {
     try {
@@ -283,12 +293,19 @@ export function createBaseHouseSite(opts = {}) {
     parent.add(m);
     return m;
   }
+  function markShared(o) {
+    if (!o) return;
+    if (o.userData) o.userData.rswSharedGeometry = true;
+    if (o.children) for (const c of o.children) markShared(c);
+  }
   function cleanGroup(g) {
     while (g.children.length) {
       const c = g.children[0];
       g.remove(c);
       c.traverse((o) => {
-        if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+        if (o.isMesh && o.geometry && !(o.userData && o.userData.rswSharedGeometry)) {
+          try { o.geometry.dispose(); } catch (e) {}
+        }
       });
     }
   }
@@ -517,7 +534,27 @@ export function createBaseHouseSite(opts = {}) {
     const board = box(rackGroup, mat.wood, 0.22, 1.05, 0.05, 0.1, 0.55, 0.04, 'board_rack_board');
     board.rotation.z = -0.12;
 
+    if (boardRackTemplate) applyBoardRackModel();
     detailRoot = standIn;
+  }
+
+  // New board-rack GLB (models/base-board-rack) replaces the stand-in rack
+  // inside the same `board_rack` group; colliders and anchors do not change.
+  function applyBoardRackModel() {
+    if (!rackGroup || !boardRackTemplate || typeof boardRackTemplate.clone !== 'function') return false;
+    cleanGroup(rackGroup);
+    const clone = boardRackTemplate.clone(true);
+    markShared(clone);
+    clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const box3 = new THREE.Box3().setFromObject(clone);
+    const centre = new THREE.Vector3();
+    box3.getCenter(centre);
+    clone.position.x -= centre.x;
+    clone.position.z -= centre.z;
+    clone.position.y -= box3.min.y;
+    rackGroup.add(clone);
+    boardRackApplied = true;
+    return true;
   }
 
   // Barricade overlays: 3 tiers per opening (Makeshift, Mended, Proper).
@@ -561,9 +598,49 @@ export function createBaseHouseSite(opts = {}) {
     }
   }
 
+  // New barricade tier GLBs (models/base-barricade, -t2, -t3). Each opening
+  // gets one fitted panel per loaded tier, rotated to face the street (+X)
+  // and scaled to the opening width. Without templates the stand-in tiers stay.
+  function applyBarricadeModels() {
+    for (const id of OPENING_IDS) {
+      const bg = barricadeGroups[id];
+      if (!bg) continue;
+      const prev = barricadeModels[id] || {};
+      for (const t of [1, 2, 3]) if (prev[t]) bg.group.remove(prev[t]);
+      const byTier = {};
+      if (barricadeTemplates.size) {
+        const spec = HOUSE_SPEC.openings[id];
+        const [lx, ly, lz] = spec.local;
+        const targetDepth = 0.25;
+        for (const [tier, tpl] of barricadeTemplates.entries()) {
+          const clone = tpl.clone(true);
+          markShared(clone);
+          clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          const bb = new THREE.Box3().setFromObject(clone);
+          const size = new THREE.Vector3();
+          bb.getSize(size);
+          const centre = new THREE.Vector3();
+          bb.getCenter(centre);
+          clone.position.set(-centre.x, -bb.min.y, -centre.z);
+          const wrap = new THREE.Group();
+          wrap.name = 'barricade_model_' + id + '_t' + tier;
+          wrap.add(clone);
+          wrap.rotation.y = -Math.PI / 2; // front -Z faces east (+X)
+          wrap.scale.set(spec.width / Math.max(0.001, size.x), 1, targetDepth / Math.max(0.001, size.z));
+          wrap.position.set(lx + 0.1 + targetDepth / 2, Math.max(0.02, ly - size.y / 2), lz);
+          wrap.visible = false;
+          bg.group.add(wrap);
+          byTier[tier] = wrap;
+        }
+      }
+      barricadeModels[id] = byTier;
+    }
+  }
+
   function buildAll() {
     buildStandIn();
     buildBarricades();
+    applyBarricadeModels();
     applyStateToVisuals();
   }
 
@@ -573,7 +650,18 @@ export function createBaseHouseSite(opts = {}) {
       const bg = barricadeGroups[id];
       if (bg) {
         bg.group.visible = o.tier > 0;
-        for (let i = 0; i < 3; i++) bg.tiers[i].visible = o.tier >= i + 1;
+        const models = barricadeModels[id] || {};
+        let showTier = 0;
+        for (let t = 1; t <= 3; t++) {
+          if (t <= o.tier && models[t]) showTier = t;
+        }
+        if (showTier > 0) {
+          for (let i = 0; i < 3; i++) bg.tiers[i].visible = false;
+          for (let t = 1; t <= 3; t++) if (models[t]) models[t].visible = (t === showTier);
+        } else {
+          for (let i = 0; i < 3; i++) bg.tiers[i].visible = o.tier >= i + 1;
+          for (let t = 1; t <= 3; t++) if (models[t]) models[t].visible = false;
+        }
       }
     }
     const door = state.openings.front_door;
@@ -800,6 +888,7 @@ export function createBaseHouseSite(opts = {}) {
       return false;
     }
     modelTemplate = tpl;
+    markShared(clone);
     clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     // Fit the authored model to the compound bounds (local x -3..4.2, z -5.5..8).
     const box3 = new THREE.Box3().setFromObject(clone);
@@ -842,6 +931,32 @@ export function createBaseHouseSite(opts = {}) {
   reseat();
   if (modelTemplate) useModelTemplate(modelTemplate);
 
+  function useBoardRackTemplate(tpl) {
+    if (!tpl || typeof tpl.clone !== 'function') return false;
+    boardRackTemplate = tpl;
+    if (rackGroup) applyBoardRackModel();
+    return true;
+  }
+
+  function useBarricadeTemplate(tier, tpl) {
+    const t = Math.round(Number(tier));
+    if (!Number.isFinite(t) || t < 1 || t > 3 || !tpl || typeof tpl.clone !== 'function') return false;
+    barricadeTemplates.set(t, tpl);
+    applyBarricadeModels();
+    applyStateToVisuals();
+    return true;
+  }
+
+  function pieceModelSources() {
+    const barricades = {};
+    for (const t of [1, 2, 3]) {
+      barricades[t] = barricadeTemplates.has(t)
+        ? 'new:base-barricade' + (t > 1 ? '-t' + t : '')
+        : 'stand-in';
+    }
+    return { boardRack: boardRackApplied ? 'new:base-board-rack' : 'stand-in', barricades };
+  }
+
   function serialize() {
     const openings = {};
     for (const id of OPENING_IDS) {
@@ -883,6 +998,9 @@ export function createBaseHouseSite(opts = {}) {
     isDoorOpen: () => !!state.doorOpen,
     isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
     useModelTemplate,
+    useBoardRackTemplate,
+    useBarricadeTemplate,
+    pieceModelSources,
     modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
     getModelNodeReport: () => (modelNodeReport ? JSON.parse(JSON.stringify(modelNodeReport)) : null),
     getAnchor: (name) => (HOUSE_SPEC.anchors[name] ? { ...HOUSE_SPEC.anchors[name] } : null),

@@ -162,6 +162,31 @@
       },
       "hp": 50,
       "tier": 1
+    },
+    {
+      "type": "beacon",
+      "label": "Beacon",
+      "w": 1,
+      "d": 1,
+      "h": 3,
+      "cost": {
+        "wood": 4,
+        "metal": 1
+      },
+      "hp": 60,
+      "tier": 1
+    },
+    {
+      "type": "barricade",
+      "label": "Barricade",
+      "w": 2,
+      "d": 0.4,
+      "h": 1.2,
+      "cost": {
+        "wood": 2
+      },
+      "hp": 45,
+      "tier": 1
     }
   ]
 }

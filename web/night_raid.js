@@ -18,7 +18,7 @@ export const RAIDER_HIT_INTERVAL = 2.5;
 export const RAIDER_WALK_SPEED = 3.1;
 export const RAIDER_LEAVE_SPEED = 3.4;
 export const RAIDER_SPAWN_RADIUS_M = 26;
-const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence', 'window'];
+const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence', 'window', 'barricade'];
 const ACTOR_CLEARANCE = 0.45;
 const PATH_EPS = 1e-6;
 
@@ -203,8 +203,35 @@ export function createNightRaid(opts = {}) {
   let lastDamageNote = '';
   const damageLog = new Map();
 
-  // ---- simple hooded raider placeholder figures ---------------------------
+    // ---- optional raider GLB actor, else the simple hooded placeholder -------
+  function actorTemplate(index) {
+    try {
+      const fn = opts.actorModel;
+      if (typeof fn === 'function') {
+        const tpl = fn(index);
+        if (tpl && typeof tpl.clone === 'function') return tpl;
+      }
+    } catch (e) { /* keep the placeholder */ }
+    return null;
+  }
+
   function makeActorMesh(index) {
+    const tpl = actorTemplate(index);
+    if (tpl) {
+      const g = new THREE.Group();
+      g.name = 'night-raider-' + index;
+      const inst = tpl.clone(true);
+      inst.traverse((o) => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        if (o.userData) o.userData.rswSharedGeometry = true;
+      });
+      g.add(inst);
+      const pivot = () => new THREE.Object3D();
+      return {
+        group: g, legL: pivot(), legR: pivot(), armL: pivot(), armR: pivot(),
+        materials: [], sharedModel: true,
+      };
+    }
     const jacketCol = index % 2 ? 0x7a3b2e : 0x6a3546;
     const jacket = new THREE.MeshLambertMaterial({ color: jacketCol });
     const cloth = new THREE.MeshLambertMaterial({ color: 0x2a2522 });
@@ -249,11 +276,13 @@ export function createNightRaid(opts = {}) {
     return { group: g, legL, legR, armL, armR, materials: [jacket, cloth, skin, dark, steel, red] };
   }
 
-  function disposeActor(a) {
+    function disposeActor(a) {
     try { group.remove(a.group); } catch (e) { /* already removed */ }
-    a.group.traverse((o) => {
-      if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) { /* ignore */ } }
-    });
+    if (!a.sharedModel) {
+      a.group.traverse((o) => {
+        if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) { /* ignore */ } }
+      });
+    }
     if (Array.isArray(a.materials)) {
       for (const m of a.materials) { try { m.dispose(); } catch (e) { /* ignore */ } }
     }
@@ -585,8 +614,8 @@ export function createNightRaid(opts = {}) {
       group.add(mesh.group);
       const a = {
         index: i, x: sx, y: sy, spawnX: sx, spawnY: sy, spawnAngle: ang,
-        group: mesh.group, legL: mesh.legL, legR: mesh.legR, armL: mesh.armL, armR: mesh.armR,
-        materials: mesh.materials, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
+                group: mesh.group, legL: mesh.legL, legR: mesh.legR, armL: mesh.armL, armR: mesh.armR,
+        materials: mesh.materials, sharedModel: !!mesh.sharedModel, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
         path: null, pathIdx: 0,
