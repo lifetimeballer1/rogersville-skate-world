@@ -46,12 +46,12 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 36 | `prop-tarped-crate.md` | specified | **no** — new prop id | prop 8k | |
 | 37 | `prop-board-stack.md` | specified | **no** — new prop id | prop 8k | |
 | 38 | `prop-planter-box.md` | specified | **no** — new prop id | prop 8k | |
-| 39 | `town-hall.md` | specified | **no** — reserved, needs `building_overrides.json` row | building 20k | two-storey civic hall; 20 × 14 × 9 m; portico, steps, sandbags; needs placement row `[20, 14]` |
+| 39 | `town-hall.md` | specified | unwired — reserved, needs `building_overrides.json` row | building 20k | two-storey civic hall; 20 × 14 × 9 m; portico, steps, sandbags; needs placement row `[20, 14]` |
 | 40 | `country-church.md` | specified | yes (`country-church`) | building 20k | First Community Church; 15 × 22 × 12 m; steeple + cross; re-centred footprint |
 | 41 | `redrock-fuel.md` | specified | yes (`redrock-fuel`) | building 20k | fuel depot; 24 × 16 × 5.6 m; canopy, 4 pumps, kiosk, pylon, sandbags |
-| 42 | `survivor-camp.md` | specified | **no** — new slot, needs placement row | building 20k | survivor compound; 14 × 12 × 6.5 m; walls, gate, watchtower, tents, stall, campfire, stash |
+| 42 | `survivor-camp.md` | specified | unwired — new slot, needs placement row | building 20k | survivor compound; 14 × 12 × 6.5 m; walls, gate, watchtower, tents, stall, campfire, stash |
 | 43 | `base-house.md` | specified | yes (`base-house`) | building 20k | Lee Street base house; 7.2 × 13.5 × 3.44 m; 15 contract nodes; 2,516 paint tris; Blender lane owns the atlas repaint |
-| 44 | `farmhouse.md` | specified | **no** — reserved, needs placement row | building 20k | two-storey farmhouse; 13 × 11 × 8.5 m; porch, chimney, kudzu; needs placement row `[13, 11]` |
+| 44 | `farmhouse.md` | specified | unwired — reserved, needs placement row | building 20k | two-storey farmhouse; 13 × 11 × 8.5 m; porch, chimney, kudzu; needs placement row `[13, 11]` |
 | 45 | `lakeside-cabin.md` | specified | yes (`lakeside-cabin`) | building 20k | lakeside cabin; 10 × 8 × 4.5 m; porch, door, 3 windows, firewood, net, reeds |
 
 **45 specs written** (38 wave-1 + 7 wave-2 buildings). 18 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 27 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
