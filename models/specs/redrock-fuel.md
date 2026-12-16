@@ -1,0 +1,80 @@
+# redrock-fuel
+
+- **Ref:** `concept_art/buildings/redrock-fuel.jpg` (Redrock Fuel / The fuel depot); `concept_art/models.json` `redrock-fuel`; `docs/SURVIVAL_DESIGN.md` POI 8; `data/game/building_overrides.json` `redrock-fuel`. **Id:** `redrock-fuel` (wired, footprint 24 × 16 m). **File:** `models/redrock-fuel/redrock-fuel.glb` (replaces the old GLB).
+- **One line:** Roadside gas station: tall flat canopy with brick-red blank fascia, two pump islands with four old pumps, a small fire-damaged kiosk with charred roof edge, tank fill caps, a blank price pylon, sandbags and weeds in the apron.
+- **Class:** building
+- **Ink thickness:** 0.030 m
+- **Size (W × D × H):** 24 × 16 × 5.6 m
+- **Bounds (x, y, z):** x -12..12, y 0..5.6, z -8..8 m
+- **Collision box:** x -12..12, y 0..5.6, z -8..8 m
+
+## Size, grid, origin
+
+- W × D × H: 24 × 16 × 5.6 m (header = part-table bounds = collision box = Done-when bounds).
+- Footprint 24.0 × 16.0 m (`building_overrides.json` footprint `[24, 16]`); height 5.6 m to the canopy cap top (canopy underside 4.75 m, fascia top 5.55 m, kiosk roof 3.5 m, pylon sign top 4.8 m).
+- Origin: ground centre of the apron, front -Z (+Y up; Blender front +Y). Root node `redrock-fuel`. Kiosk on the +X side with its door and front window facing -Z; pump islands under the canopy; pylon at the front-left corner.
+- **Mesh nodes (2 draws):** `RedrockFuel_Paint`, `RedrockFuel_ink`. Node contract: root `redrock-fuel`, paint mesh `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`; door nodes `RedrockFuel_Kiosk_DoorLeaf`, `RedrockFuel_Kiosk_DoorThreshold`, `RedrockFuel_Kiosk_DoorHead`; window nodes `RedrockFuel_Kiosk_WinGlass`, `RedrockFuel_Kiosk_SideWin`; pump nodes `RedrockFuel_Pump_00`, `_01`, `_10`, `_11`; columns `RedrockFuel_Column_00..21`. No game code reads redrock door/window nodes yet; keep these names.
+- Existing GLB baseline: paint bounds 22.95 × 5.63 × 17.56 m; this spec sets the footprint to 24.0 × 16.0 m, height 5.6 m, paint 4,472 tris (all hull).
+
+## Parts (painted mesh `RedrockFuel_Paint`, one atlas `mat_redrock-fuel`, 1024 px; hull rule in Ink)
+### RedrockFuel_Paint
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| RedrockFuel_Apron | concrete apron slab with cracks | 24 × 0.2 × 16 | 0, 0.1, 0 | #B4B2A6 + #7A756C cracks + #56606A oil | 160 | hull |
+| RedrockFuel_Canopy | flat canopy deck | 18 × 0.5 × 11 | 0, 5, 0 | #7E8890 | 220 | hull |
+| RedrockFuel_Canopy_Fascia | brick-red blank fascia | 18.4 × 0.7 × 11.4 | 0, 5.2, 0 | #984436 + #6A2E25 + #B8664F | 300 | hull |
+| RedrockFuel_Canopy_Cap | canopy cap slab | 18.2 × 0.1 × 11.2 | 0, 5.55, 0 | #6A6E72 | 80 | hull |
+| RedrockFuel_Column_00 | pump column | 0.32 × 4.55 × 0.32 | -7.5, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Column_01 | pump column | 0.32 × 4.55 × 0.32 | -7.5, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Column_10 | pump column | 0.32 × 4.55 × 0.32 | 0, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Column_11 | pump column | 0.32 × 4.55 × 0.32 | 0, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Column_20 | pump column | 0.32 × 4.55 × 0.32 | 7.5, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Column_21 | pump column | 0.32 × 4.55 × 0.32 | 7.5, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
+| RedrockFuel_Island_0 | concrete pump island | 0.8 × 0.24 × 3 | -4.2, 0.32, 0 | #B4B2A6 + #E8A43A hazard paint | 120 | hull |
+| RedrockFuel_Island_1 | concrete pump island | 0.8 × 0.24 × 3 | 4.2, 0.32, 0 | #B4B2A6 + #E8A43A hazard paint | 120 | hull |
+| RedrockFuel_Pump_00 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | -4.2, 1.39, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
+| RedrockFuel_Pump_01 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | -4.2, 1.39, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
+| RedrockFuel_Pump_10 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | 4.2, 1.39, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
+| RedrockFuel_Pump_11 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | 4.2, 1.39, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
+| RedrockFuel_Kiosk_Body | fire-damaged kiosk box | 5 × 2.8 × 4 | 9, 1.6, 0 | #8C7A64 + #2E2E2C scorch + #984436 | 520 | hull |
+| RedrockFuel_Kiosk_Roof | gable roof, charred edge | 5.6 × 0.5 × 4.6 | 9, 3.25, 0 | #8B939C + #2E2E2C char + #A6512A rust | 260 | hull |
+| RedrockFuel_Kiosk_DoorLeaf | door leaf, scorched | 0.9 × 2 × 0.14 | 10, 1.2, -2 | #6A5040 + #2E2E2C edge | 140 | hull |
+| RedrockFuel_Kiosk_DoorThreshold | worn threshold | 1.1 × 0.1 × 0.24 | 10, 0.25, -2 | #907060 | 24 | hull |
+| RedrockFuel_Kiosk_DoorHead | door head trim | 1.2 × 0.14 × 0.2 | 10, 2.27, -2 | #6A5040 | 30 | hull |
+| RedrockFuel_Kiosk_WinGlass | window, glass + frame | 1.6 × 1.2 × 0.14 | 8, 1.8, -2 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
+| RedrockFuel_Kiosk_SideWin | side window, glass + frame | 0.14 × 1.2 × 1.2 | 6.5, 1.8, -0.6 | #3B4A5A glass + #D6C3A3 frame | 150 | hull |
+| RedrockFuel_Pylon_Pole | pylon pole | 0.3 × 4.6 × 0.3 | -11, 2.5, -7 | #6A5040 | 48 | hull |
+| RedrockFuel_Pylon_Sign | blank price pylon sign | 1.6 × 1.6 × 0.2 | -11, 4, -7 | #984436 + #D6C3A3 faded panel | 140 | hull |
+| RedrockFuel_Sandbags_A | stacked sandbags | 3 × 0.5 × 0.6 | -8, 0.45, -6.5 | #B59E78 + #7C6A4E | 160 | hull |
+| RedrockFuel_Sandbags_B | stacked sandbags | 2.4 × 0.5 × 0.6 | 2, 0.45, -7.4 | #B59E78 + #7C6A4E | 160 | hull |
+| RedrockFuel_FillCaps | 4 round tank fill caps | 2.8 × 0.12 × 1 | 0, 0.26, 6.8 | #56606A + #A6512A rust | 100 | hull |
+
+## Ink (all hulled parts, class thickness 0.030 m)
+
+- **Ink mesh:** `RedrockFuel_ink`
+- Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
+- **Hull manifest:** 28 hull, 0 detail parts (28 rows). Hull: RedrockFuel_Apron, RedrockFuel_Canopy, RedrockFuel_Canopy_Fascia, RedrockFuel_Canopy_Cap, RedrockFuel_Column_00, RedrockFuel_Column_01, RedrockFuel_Column_10, RedrockFuel_Column_11, RedrockFuel_Column_20, RedrockFuel_Column_21, RedrockFuel_Island_0, RedrockFuel_Island_1, RedrockFuel_Pump_00, RedrockFuel_Pump_01, RedrockFuel_Pump_10, RedrockFuel_Pump_11, RedrockFuel_Kiosk_Body, RedrockFuel_Kiosk_Roof, RedrockFuel_Kiosk_DoorLeaf, RedrockFuel_Kiosk_DoorThreshold, RedrockFuel_Kiosk_DoorHead, RedrockFuel_Kiosk_WinGlass, RedrockFuel_Kiosk_SideWin, RedrockFuel_Pylon_Pole, RedrockFuel_Pylon_Sign, RedrockFuel_Sandbags_A, RedrockFuel_Sandbags_B, RedrockFuel_FillCaps. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_redrock-fuel`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.030 m (limit 0.085 m).
+
+## Collision and use
+
+- Collision box: x -12..12, y 0..5.6, z -8..8 m — matches Bounds and part-table AABB.
+- Game collision: footprint rect 24.0 × 16.0 m from `building_overrides.json` (`collide: true`); mesh stays inside it.
+- Player use: Redrock Fuel POI (fuel depot, trader at Redrock Fuel); apron is the open bay under the canopy, kiosk on +X, pylon front-left, sandbags guard the -Z edge.
+
+## Sheet traps
+
+- No logo, price digits, brand text or pump labels anywhere: fascia, pylon, pump dials and sign panels are blank paint.
+- Weeds in cracks, scorch marks, rust streaks and oil stains are paint, not geometry.
+- Class ink is 0.030 m: every hulled part is at least 0.064 m thick (fill caps 0.12 m, door head 0.14 m, threshold 0.10 m, poles 0.3 m).
+- Canopy underside is 4.75 m; all 6 columns reach it (y 0.2..4.75) and stand on the apron (y 0.2), so nothing floats. Kiosk roof top is 3.5 m and the canopy cap top is 5.6 m.
+
+## Done when
+
+- [ ] Bounds: x -12..12, y 0..5.6, z -8..8 m
+- [ ] Collision box matches Bounds: x -12..12, y 0..5.6, z -8..8 m
+- [ ] Budget: paint tris 4472 / cap 6000; ink tris 4472; total 8944 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)

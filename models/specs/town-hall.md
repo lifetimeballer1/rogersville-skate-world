@@ -1,0 +1,81 @@
+# town-hall
+
+- **Ref:** `concept_art/buildings/town-hall.jpg` (Rogersville Town Hall / The Ledger); `concept_art/models.json` `town-hall`; `docs/SURVIVAL_DESIGN.md` POI 1. **Id:** `town-hall` (reserved; needs a placement row in `data/game/building_overrides.json` before it can swap). **File:** `models/town-hall/town-hall.glb`.
+- **One line:** Two-storey 1930s red-brick civic hall: columned entrance portico, tall steps, double doors, belt course, flat roof with cornice, flagpole stump, notice board and sandbag-and-plank entrance fortifications.
+- **Class:** building
+- **Ink thickness:** 0.030 m
+- **Size (W × D × H):** 20 × 14 × 9 m
+- **Bounds (x, y, z):** x -10..10, y 0..9, z -7..7 m
+- **Collision box:** x -10..10, y 0..9, z -7..7 m
+
+## Size, grid, origin
+
+- W × D × H: 20 × 14 × 9 m (header = part-table bounds = collision box = Done-when bounds).
+- Footprint 20.0 × 14.0 m from the concept brief (~20 m × 14 m); height 9.0 m to the flagpole stump top (cornice 8.0 m, roof slab 8.2 m).
+- Origin: ground centre of the footprint, front -Z (+Y up; Blender front +Y). Root node `town-hall`. Front facade with portico and steps faces -Z; the rear stoop faces +Z.
+- **Mesh nodes (2 draws):** `TownHall_Paint`, `TownHall_ink`. Node contract: root `town-hall`, paint mesh `TownHall_Paint`, ink mesh `TownHall_ink`; door nodes `Door_Leaf_L`, `Door_Leaf_R`, `Door_Threshold`; window nodes `Win_Front_L1/L2/R1/R2`, `Win_Side_L1/L2/R1/R2`. No game code reads town-hall door/window nodes yet (only `base-house` has a code-read node set); keep these names when the placement row is added.
+- Game placement: reserved id, no `building_overrides.json` row yet; the code lane adds one (footprint `[20, 14]`, `collide: true`) before the model swaps in.
+
+## Parts (painted mesh `TownHall_Paint`, one atlas `mat_town-hall`, 1024 px; hull rule in Ink)
+### TownHall_Paint
+
+| Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
+|---|---|---|---|---|---|---|
+| Foundation | concrete block base | 19.6 × 0.6 × 11.6 | 0, 0.3, 0 | #8C7A64 + #6A5A4A damp band | 120 | hull |
+| Body | red-brick box, two storeys | 19.6 × 7 × 11.6 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 480 | hull |
+| Belt_Course | stone belt course | 19.8 × 0.24 × 11.8 | 0, 3.86, 0 | #D6C3A3 | 96 | hull |
+| Cornice | cornice + parapet cap | 20 × 0.4 × 12 | 0, 7.8, 0 | #B8664F + #6A2E25 shadow | 240 | hull |
+| Roof_Flat | flat roof slab | 19.2 × 0.2 × 11.2 | 0, 8.1, 0 | #56606A | 120 | hull |
+| Flagpole_Stump | flagpole stump, 8-sided | 0.16 × 0.8 × 0.16 | 0, 8.6, 0 | #8B939C | 40 | hull |
+| Notice_Board | blank notice board on posts | 1.6 × 0.8 × 0.14 | 3.5, 8.6, -3 | #6A5040 + #D6C3A3 blank paper | 60 | hull |
+| Portico_Floor | stone portico floor | 6.4 × 0.2 × 1.6 | 0, 0.5, -6.2 | #B4B2A6 | 96 | hull |
+| Portico_Roof | portico entablature + pediment | 7 × 0.4 × 2 | 0, 3.6, -6 | #D6C3A3 + #984436 | 180 | hull |
+| Steps_Lower | stone step | 4.4 × 0.2 × 1.2 | 0, 0.1, -6.4 | #B4B2A6 | 48 | hull |
+| Steps_Upper | stone step | 3.6 × 0.2 × 0.8 | 0, 0.3, -6.4 | #B4B2A6 | 48 | hull |
+| Rear_Stoop | concrete stoop | 4 × 0.4 × 1.25 | 0, 0.2, 6.375 | #8C7A64 | 36 | hull |
+| Col_L1 | column, 8-sided | 0.28 × 2.8 × 0.28 | -2.7, 2, -6.4 | #D6C3A3 | 60 | hull |
+| Col_L2 | column, 8-sided | 0.28 × 2.8 × 0.28 | -0.9, 2, -6.4 | #D6C3A3 | 60 | hull |
+| Col_R1 | column, 8-sided | 0.28 × 2.8 × 0.28 | 0.9, 2, -6.4 | #D6C3A3 | 60 | hull |
+| Col_R2 | column, 8-sided | 0.28 × 2.8 × 0.28 | 2.7, 2, -6.4 | #D6C3A3 | 60 | hull |
+| Door_Leaf_L | double door leaf | 1.28 × 3 × 0.2 | -0.66, 2.1, -5.9 | #43332A + #907060 panels | 140 | hull |
+| Door_Leaf_R | double door leaf | 1.28 × 3 × 0.2 | 0.66, 2.1, -5.9 | #43332A + #907060 panels | 140 | hull |
+| Door_Threshold | stone threshold | 2.8 × 0.1 × 0.3 | 0, 0.65, -5.88 | #B4B2A6 | 24 | hull |
+| Win_Front_L1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -4.2, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_L2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -6.8, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_R1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 4.2, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_R2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 6.8, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Side_L1 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.86, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_L2 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.86, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_R1 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.86, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_R2 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.86, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Sandbags_L | stacked sandbag wall | 2.4 × 0.5 × 0.6 | -4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
+| Sandbags_R | stacked sandbag wall | 2.4 × 0.5 × 0.6 | 4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
+
+## Ink (all hulled parts, class thickness 0.030 m)
+
+- **Ink mesh:** `TownHall_ink`
+- Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
+- **Hull manifest:** 29 hull, 0 detail parts (29 rows). Hull: Foundation, Body, Belt_Course, Cornice, Roof_Flat, Flagpole_Stump, Notice_Board, Portico_Floor, Portico_Roof, Steps_Lower, Steps_Upper, Rear_Stoop, Col_L1, Col_L2, Col_R1, Col_R2, Door_Leaf_L, Door_Leaf_R, Door_Threshold, Win_Front_L1, Win_Front_L2, Win_Front_R1, Win_Front_R2, Win_Side_L1, Win_Side_L2, Win_Side_R1, Win_Side_R2, Sandbags_L, Sandbags_R. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
+- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_town-hall`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.030 m (limit 0.085 m).
+
+## Collision and use
+
+- Collision box: x -10..10, y 0..9, z -7..7 m — matches Bounds and part-table AABB.
+- Game collision: footprint rect 20.0 × 14.0 m from the placement row (`collide: true`); mesh stays inside it (no invisible larger footprint).
+- Player use: civic landmark / survivor fortification POI (The Ledger); portico and steps are visible front detail, the body is solid.
+
+## Sheet traps
+
+- No lettering on the notice board, frieze or doors: blank paper and blank panels only (paint, not geometry).
+- Sandbags, brick courses, rust streaks and soot are paint; only the sandbag stacks are geometry (2 rows).
+- Class ink is 0.030 m, so every hulled part is at least 0.064 m thick: the threshold is 0.10 m, the flagpole stump 0.16 m, the notice board 0.14 m. No thin 0.04 m sills or 0.02 m boards.
+- Height 9.0 m is the flagpole stump top; the cornice is 8.0 m and the roof slab 8.2 m, so the roof does not float above the walls.
+
+## Done when
+
+- [ ] Bounds: x -10..10, y 0..9, z -7..7 m
+- [ ] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
+- [ ] Budget: paint tris 3356 / cap 6000; ink tris 3356; total 6712 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)

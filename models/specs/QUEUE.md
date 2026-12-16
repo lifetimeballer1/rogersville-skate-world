@@ -46,12 +46,19 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 36 | `prop-tarped-crate.md` | specified | **no** — new prop id | prop 8k | |
 | 37 | `prop-board-stack.md` | specified | **no** — new prop id | prop 8k | |
 | 38 | `prop-planter-box.md` | specified | **no** — new prop id | prop 8k | |
+| 39 | `town-hall.md` | specified | **no** — reserved, needs `building_overrides.json` row | building 20k | two-storey civic hall; 20 × 14 × 9 m; portico, steps, sandbags; needs placement row `[20, 14]` |
+| 40 | `country-church.md` | specified | yes (`country-church`) | building 20k | First Community Church; 15 × 22 × 12 m; steeple + cross; re-centred footprint |
+| 41 | `redrock-fuel.md` | specified | yes (`redrock-fuel`) | building 20k | fuel depot; 24 × 16 × 5.6 m; canopy, 4 pumps, kiosk, pylon, sandbags |
+| 42 | `survivor-camp.md` | specified | **no** — new slot, needs placement row | building 20k | survivor compound; 14 × 12 × 6.5 m; walls, gate, watchtower, tents, stall, campfire, stash |
+| 43 | `base-house.md` | specified | yes (`base-house`) | building 20k | Lee Street base house; 7.2 × 13.5 × 3.44 m; 15 contract nodes; 2,516 paint tris; Blender lane owns the atlas repaint |
+| 44 | `farmhouse.md` | specified | **no** — reserved, needs placement row | building 20k | two-storey farmhouse; 13 × 11 × 8.5 m; porch, chimney, kudzu; needs placement row `[13, 11]` |
+| 45 | `lakeside-cabin.md` | specified | yes (`lakeside-cabin`) | building 20k | lakeside cabin; 10 × 8 × 4.5 m; porch, door, 3 windows, firewood, net, reeds |
 
-**38 specs written.** 14 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night`); 24 need the code lane to add an id/slot before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
+**45 specs written** (38 wave-1 + 7 wave-2 buildings). 18 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 27 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
 
 ## Not yet specified (follow-up waves)
 
-- `base-house` — the Cream House / Lee Street house itself (`web/base_house_site.js`, `roger-base-house` refs in Drive). Referenced in `night_raid_sheet.webp` sections 02/07 but not in this batch.
+- `base-house` — specified in this wave (`models/specs/base-house.md`); the Blender lane is repainting the existing model from `docs/critic-new-assets.md`.
 - Chain-link fence + corrugated patch gate from `night_raid_sheet.webp` section 03 — different from the buildable `base-fence`/`base-gate`; needs its own ids (e.g. `prop-chainlink-fence`, `prop-chainlink-gate`).
 - Hollow variants B and C (`roger-hollow-variants-ref-sheet.webp` in Drive).
 - Other riders (`rider-b-flannel`, etc.) — only the player slot `rider-a-slate` is in this batch.
@@ -74,7 +81,8 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | Ink numbers | Ink thickness comes from the `STYLE_BLENDER.md` class table, not a flat 0.012 m: item 0.004, base piece 0.008, prop 0.008, bicycle 0.014, vehicle 0.014, rider 0.012, hero 0.012, building 0.030. Roughness 0.95, metallic 0, specular 0.10, base #2A1C14. `Col` steps 1.00 / 0.80,0.75,0.68 / 0.56,0.46,0.38. Every hulled part ≥ 2 × ink + 4 mm painted core; thinner parts are `detail` rows on a carrier. |
 | Hull manifest and bounds | Each spec has an explicit `Hull manifest: N hull, M detail parts` line (also in Done when). Header size = part-table AABB = collision box = Done-when bounds; parts touch (gap ≤ 0.020 m), no part hidden inside another part's AABB, no AABB containment. |
 | Budgets and draws | Paint tris inside the class gate (item 300–1500, base 600–1500, prop 900–4000, bicycle 2500–4000, vehicle 3000–6000, rider 3000–6000, hero 3500–8000, building 2500–6000); total, draws, materials and GLB size checked by `tools/check_model_spec.py`. Waivers in headers: vehicles 4 materials / 8 draws (wheel nodes + glass + taillight, same as README `police-cruiser`), bicycle 6 draws, characters 4–5 draws (Body + removable gear meshes + ink). |
-| GLB budget | Task ceiling < 1.5 MB; `audit_model.py` class caps are stricter (item 400 KB, prop 1 MB); tri budget per part in each spec. |
+| GLB budget | Task ceiling < 1.5 MB; `audit_model.py` class caps are stricter (item/base 400 KB, prop/bike 1 MB, vehicle/rider/hero 1.4 MB, building 1.5 MB); tri budget per part in each spec. |
+| Buildings | Class `building`: ink 0.030 m, every hulled part ≥ 0.064 m thick (2 × ink + 4 mm core), paint 2,500–6,000 tris, total ≤ 20,000, 3 draws (one paint mesh + ink), 2 materials, one 1024 px atlas, ink coverage ≤ 0.085 m, GLB < 1,536 KB. Footprint from `data/game/building_overrides.json`; origin ground centre with z centred; front -Z. Door/window/hull node names: `base-house` 15 `EXPECTED_GLB_NODE_NAMES`; church/cabin/fuel keep their `*_Door_*` / `*_Win*` / `*_Window_*` names. No lettering or logos. |
 
 ## Characters — shared contract
 
@@ -85,8 +93,8 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 ## Contract checker
 
 - `python3 tools/check_model_spec.py` — stdlib only; parses every `models/specs/*.md` and fails on missing sections, header/part-table/collision/done-when bounds mismatch, ink thickness below the class minimum, hulled parts thinner than 2 × ink + 4 mm, `detail` rows that are thick enough to hull, floating gaps over 0.020 m, parts hidden inside another part's AABB, budgets over the class gate, missing hull manifest, missing done-when, or a draw/material count over the class cap without a `Waiver:` header line.
-- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 38 specs, checks every spec is listed in this queue, and has negative tests for each trap.
-- Current result: **38/38 specs pass**.
+- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 45 specs, checks every spec is listed in this queue, and has negative tests for each trap.
+- Current result: **45/45 specs pass**.
 
 ## Waivers recorded in spec headers
 
@@ -106,6 +114,9 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 - **level-design** — footprint/grid rules (2 m grid, 0.5 m quarter-cell snap, walkthrough vs solid pieces, exact collision rects matching visible mesh, no invisible larger footprints), placement/use notes per piece and soft-lock checks for gated pieces (`base-gate`, `base-barricade`, `base-board-rack` anchor).
 - **pstack-agent-direction** — plan before code, parallel slices with clear reports, adversarial checks (the critic's traps T1–T6 became checker rules), proof by running (`tools/check_model_spec.py` + pytest), plain writing.
 
-## Wave 2 (next step)
+## Wave 2 buildings (this PR)
 
-- Buildings wave follows as a short second step on its own branch/PR: `town-hall`, `country-church`, `redrock-fuel`, `survivor-camp`, `base-house`, `farmhouse`, `lakeside-cabin` (class `building`, ink 0.030 m, 3 draws, 2 materials, 2500–6000 paint tris).
+- Seven building specs on the fixed template: `town-hall`, `country-church`, `redrock-fuel`, `survivor-camp`, `base-house`, `farmhouse`, `lakeside-cabin` (class `building`, ink 0.030 m, 2 draws, 2 materials, paint 2,516–5,620 tris, all hull parts ≥ 0.064 m, explicit hull manifest, header = part table = collision = done-when). All 7 pass `tools/check_model_spec.py` (45/45 specs pass).
+- `base-house` keeps the existing model contract (15 `EXPECTED_GLB_NODE_NAMES`, 7.2 × 13.5 × 3.44 m, 79 source parts, 74 hull + 5 detail). The spec adds only the critic's two front-window sills and two header blocks (+48 paint tris) to reach the 2,500 paint floor; the Blender lane owns the atlas/roof repaint and no new art numbers are invented.
+- `town-hall`, `survivor-camp`, `farmhouse` have no existing GLB and need a placement row in `data/game/building_overrides.json` (and for `survivor-camp` a new slot) in the code lane; `country-church`, `redrock-fuel`, `lakeside-cabin` already have placement rows.
+- No lettering or logos on any building (blank sign boards, blank fascia, blank price pylon, blank notice board).
