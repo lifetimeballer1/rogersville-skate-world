@@ -53,8 +53,20 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 43 | `base-house.md` | specified | yes (`base-house`) | building 20k | Lee Street base house; 7.2 × 13.5 × 3.44 m; 15 contract nodes; 2,516 paint tris; Blender lane owns the atlas repaint |
 | 44 | `farmhouse.md` | specified | unwired — reserved, needs placement row | building 20k | two-storey farmhouse; 13 × 11 × 8.5 m; porch, chimney, kudzu; needs placement row `[13, 11]` |
 | 45 | `lakeside-cabin.md` | specified | yes (`lakeside-cabin`) | building 20k | lakeside cabin; 10 × 8 × 4.5 m; porch, door, 3 windows, firewood, net, reeds |
+| 46 | `lake-the-shallows.md` | specified | unwired — reserved, needs placement row | building 20k | camp at the shallows; 18 × 14 × 2.5 m; dock, rowboat, 2 tents, tarp lean-to, fire ring, log benches, fence, reeds, lily pads; placement `[18, 14]`, collide false |
+| 47 | `farm-the-orchard.md` | specified | unwired — reserved, needs placement row | building 20k | barn, silo, tool shed, 4 apple trees, tractor, crates; 24 × 18 × 9 m; placement `[24, 18]`, collide false |
+| 48 | `storage-units-the-lockers.md` | specified | unwired — reserved, needs placement row | building 20k | one 5-door locker block, chain-link fence + gate, bollards; 18 × 8 × 4.6 m; placement `[18, 8]`, collide true |
+| 49 | `library-the-archive.md` | specified | unwired — reserved, needs placement row | building 20k | brick library; 16 × 12 × 7 m; pediment entry, boarded windows, ramp, AC; placement `[16, 12]`, collide true |
+| 50 | `sports-complex-the-diamond.md` | specified | unwired — reserved, needs placement row | building 20k | 40 × 40 × 9.2 m pocket diamond module (sheet full 90 ft field is too big for one model); backstop, bleachers, dugouts, fence, scoreboard, 4 light poles; placement `[40, 40]`, collide false |
+| 51 | `cemetery-the-stones.md` | specified | unwired — reserved, needs placement row | building 20k | 28 × 22 × 8.6 m; gate, pillars, fence, chapel shed, old oak, 42+ headstones, gravel path, benches; placement `[28, 22]`, collide false |
+| 52 | `bridge-broken-span.md` | specified | unwired — new id, needs placement row | building 20k | 24 × 9 × 8.6 m broken highway bridge; 0.9 m skate gap, pier, fallen chunk, twisted guardrail, barricades; placement `[24, 9]`, collide false |
+| 53 | `school-gym-the-gym.md` | specified | unwired — new id, needs placement row | building 20k | 9 × 21.2 × 8.55 m brick gym; barrel roof, arched windows, green doors; placement `[9, 21.2]`, collide true |
+| 54 | `bank-the-vault.md` | specified | unwired — new id, needs placement row | building 20k | 15.4 × 10 × 5.6 m limestone bank; entry surround, blank plaque, barred windows, drive-through canopy; placement `[15.4, 10]`, collide true |
+| 55 | `garden-plot.md` | specified | unwired — new prop id | prop 8k | mature raised-bed plot + watering can; 2.9 × 1.2 × 0.95 m; distinct from `base-garden-plot` |
+| 56 | `workbench-crafting.md` | specified | unwired — new prop id | prop 8k | full tool workbench, pegboard, lamp, shelf, skateboard rack; 1.8 × 0.85 × 2.0 m; distinct from `base-workbench`; prop gate overrides sheet 18.4k tris / 2k PBR |
+| 57 | `beacon-tower.md` | specified | unwired — new id, needs placement row | building 20k | RG_AQ_PROP_BEACON_01; 4.6 × 4.2 × 8.6 m scaffold tower, mast, dish, Yagi, solar panel, generator; placement `[4.6, 4.2]`, collide true |
 
-**45 specs written** (38 wave-1 + 7 wave-2 buildings). 18 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 27 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
+**57 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets). 18 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 39 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
 
 ## Not yet specified (follow-up waves)
 
@@ -64,7 +76,7 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 - Other riders (`rider-b-flannel`, etc.) — only the player slot `rider-a-slate` is in this batch.
 - Old bicycle prop from `night_raid_sheet.webp` section 10 — `bicycle.glb` is reused as scenery.
 - Base floor / wall / door / roof tiers (live tiers 1–5 Lash/Timber/Block/Sheet/Plate in `web/base_tiers.js`; `base_house_site.js` makeshift tiers) — no sheet in this batch.
-- Other Drive refs (school, storefront, key art night raid, sunrise mood boards) — outside the six attached sheets.
+- Other Drive refs (storefront, key art night raid, sunrise mood boards) — outside the six attached sheets.
 - Night raid sections 01, 04, 07, 08, 09 are mood/lighting/layout, not models: no spec.
 
 ## Traps that apply to every spec
@@ -93,8 +105,16 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 ## Contract checker
 
 - `python3 tools/check_model_spec.py` — stdlib only; parses every `models/specs/*.md` and fails on missing sections, header/part-table/collision/done-when bounds mismatch, ink thickness below the class minimum, hulled parts thinner than 2 × ink + 4 mm, `detail` rows that are thick enough to hull, floating gaps over 0.020 m, parts hidden inside another part's AABB, budgets over the class gate, missing hull manifest, missing done-when, or a draw/material count over the class cap without a `Waiver:` header line.
-- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 45 specs, checks every spec is listed in this queue, and has negative tests for each trap.
-- Current result: **45/45 specs pass**.
+- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 57 specs, checks every spec is listed in this queue, and has negative tests for each trap.
+- Current result: **57/57 specs pass**.
+
+## Wave 3 remaining location and prop specs (this PR)
+
+- Twelve specs from the remaining Drive "Refs" sheets: `lake-the-shallows`, `farm-the-orchard`, `storage-units-the-lockers`, `library-the-archive`, `sports-complex-the-diamond`, `cemetery-the-stones`, `bridge-broken-span`, `school-gym-the-gym`, `bank-the-vault` (class `building`), `garden-plot`, `workbench-crafting` (class `prop`), `beacon-tower` (class `building`). All 12 pass `tools/check_model_spec.py` (57/57 specs pass). The 12 source sheets are committed under `refs/roger-*-ref-sheet.webp`.
+- `building` specs: ink 0.030 m, all hull parts ≥ 0.064 m, paint 3,412–5,996 tris, total 6,824–12,992, 2 draws, 2 materials, one 1024 px atlas. `prop` specs: ink 0.008 m, all hull parts ≥ 0.020 m, paint 1,428–1,512 tris, total 2,856–3,024, 2 draws, 2 materials. Every spec has an explicit hull manifest (no `detail` rows), 3 value bands and hatching paint notes, no near-black roofs, and header size = part bounds = collision = done-when.
+- Sheet ids are the source of truth; none of the 12 is added to `MODEL_IDS` or `data/game/*.json`. Wiring notes in each header: `lake-the-shallows` `[18, 14]`, `farm-the-orchard` `[24, 18]`, `storage-units-the-lockers` `[18, 8]`, `library-the-archive` `[16, 12]`, `sports-complex-the-diamond` `[40, 40]`, `cemetery-the-stones` `[28, 22]`, `bridge-broken-span` `[24, 9]`, `school-gym-the-gym` `[9, 21.2]`, `bank-the-vault` `[15.4, 10]`, `beacon-tower` `[4.6, 4.2]`; `garden-plot` and `workbench-crafting` are new prop ids distinct from `base-garden-plot` and `base-workbench`.
+- Sheet traps recorded: no readable lettering (sports scoreboard/ads, bridge signs, gym tablet, bank plaque/logo, beacon labels, garden/workbench labels are blank paint); `sports-complex-the-diamond` is a 40 × 40 m pocket-diamond module instead of the full 90 ft field; `workbench-crafting` uses the prop gate (2,964 tris, 1024 atlas) instead of the sheet's 18.4k tris / 2k PBR; lamps and beacon lens are non-emissive warm paint; `bridge-broken-span` keeps the 0.9 m gap open and the water slab matte.
+- `plans/model-lane-rules.md` is not in this repo or the workspace (same as earlier waves); this PR followed the task rules, `models/STYLE_BLENDER.md` and `docs/critic-new-assets.md`.
 
 ## Waivers recorded in spec headers
 
