@@ -20,14 +20,15 @@ export const RAID_HIT_INTERVAL = 2.5;
 export const HEAT_MAX = 100;
 export const HEAT_DECAY_PER_DAY = 5;
 export const raidInterval = RAID_HIT_INTERVAL;
-const BARRIER_TYPES = Object.freeze(['wall', 'gate', 'door', 'fence', 'window']);
+const BARRIER_TYPES = Object.freeze(['wall', 'gate', 'door', 'fence', 'window', 'barricade']);
 const BARRIER_COST = Object.freeze({
   wall: { wood: 2 },
   door: { wood: 3, metal: 1 },
   fence: { wood: 4 },
   gate: { wood: 6, metal: 2 },
+  barricade: { wood: 2 },
 });
-const BARRIER_LABEL = Object.freeze({ wall: 'Wall', gate: 'Gate', door: 'Door', fence: 'Fence', window: 'Window' });
+const BARRIER_LABEL = Object.freeze({ wall: 'Wall', gate: 'Gate', door: 'Door', fence: 'Fence', window: 'Window', barricade: 'Barricade' });
 export const FINALE_RAID_DAY = 10;
 export const FINALE_HIT_DAMAGE = 12;
 const TIER_FACTOR = Object.freeze([1, 1.5, 2, 2.5, 3]);

@@ -114,6 +114,32 @@ Muse urgent: highway-crash-rebase (web/game.js, web/visual_atmosphere.js, tools/
 - `tests/test_base_house_gaps.py` — new pytest wrapper and GLB node-name check.
 - `COORDINATION.md` — this entry.
 
+## Model id and slot wiring (branch feat/model-slot-wiring)
+
+- Branch: `feat/model-slot-wiring`, started from `feat/rogersville-skate-world` at `984a90c`.
+- PR opens against `feat/rogersville-skate-world`; never pushed to the base branch, never self-merged.
+- Real base house check on `984a90c`: `models/base-house/base-house.glb` is present, so the GLB
+  node-name test runs (no skip) and passes; the live game swaps the house in through
+  `useModelTemplate` (`baseHouse` = `new:base-house`, all 15 node names found, stand-in hidden,
+  colliders equal the authored rects).
+- `MODEL_IDS` now lists every new spec id: `base.beacon`, `base.board_rack`, `base.barricade`,
+  `weapons.*` (7), `tools.*` (5), `raiders.night/nightB/nightC`, `nightProps.*` (7) and
+  `items.skateboard`. All preload softly in `game.js`; missing files keep the old asset.
+- Tier variants (`base-barricade-t2/-t3`) load through `loadTier/peekTier`; the base piece
+  `barricade` picks its tier model and falls back to tier 1 or the old builder.
+- New buildable pieces: `beacon` and `barricade` in `data/game/base_pieces.json`, `web/base.js`
+  builders, `web/base_build.js` tile art, and siege/night-raid barrier lists.
+- Lee Street house: `useBoardRackTemplate()` and `useBarricadeTemplate()` swap the stand-in board
+  rack and opening barricade tiers to `base-board-rack` / `base-barricade` when present; colliders,
+  anchors and opening state stay authored. Night raid actors use `raider-night` / `-b` / `-c` GLBs
+  when present and keep the placeholder figure as fallback.
+- Exact files touched: `web/model_pack.js`, `web/game.js`, `web/base.js`, `web/base_build.js`,
+  `web/base_house_site.js`, `web/night_raid.js`, `web/siege.js`, `data/game/base_pieces.json`,
+  `tests/js/model_slots_test.mjs` (new), `tests/test_model_slots.py` (new), `COORDINATION.md`.
+- Not touched: `models/`, town layout and placement data, `index.html`, `web/survival_hud.js`.
+- Tests: `pytest -q` 67 passed, 1 skipped (Kenney pack); `tests/test_model_slots.py` 3 passed;
+  `tests/test_base_house_gaps.py` 6 passed; survival HUD self-check 28 assertions passed.
+
 ## Model agent: Lee Street base house (`model/base-house`)
 
 - Branch: `model/base-house`, rebased onto `feat/rogersville-skate-world` at `ae08928` (includes PR #25 and the PR #32 GLB swap hook). PR opened from `model/base-house` against `feat/rogersville-skate-world`; never pushed to base, never merged by the model agent.

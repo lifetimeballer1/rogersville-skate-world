@@ -12,7 +12,9 @@
 // Every lookup fails soft: a missing, unlisted or broken new model returns null
 // and the caller keeps its old asset. Nothing here throws into the game loop.
 
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// The caller passes the GLTFLoader class (web/game.js imports it from the
+// three addons). Keeping it out of this file lets the pure id/slot table and
+// soft-fail loader run under plain Node tests without a browser import map.
 
 // Canonical ids (same spelling as concept_art/models.json). Internal game
 // names stay on the left; the new model folder/file name is on the right.
@@ -48,6 +50,17 @@ export const MODEL_IDS = Object.freeze({
   },
   hollow: 'hollow-swarm',
   baseHouse: 'base-house',
+  // Ride item models (distinct from the weapon-skateboard pickup).
+  items: {
+    skateboard: 'skateboard',
+  },
+  // Night raid raiders: A (bat / mask), B (flashlight / pack), C (rifle).
+  raiderNight: 'raider-night',
+  raiders: {
+    night: 'raider-night',
+    nightB: 'raider-night-b',
+    nightC: 'raider-night-c',
+  },
   loot: {
     crate: 'loot-crate',
     fridge: 'loot-fridge',
@@ -64,6 +77,36 @@ export const MODEL_IDS = Object.freeze({
     workbench: 'base-workbench',
     water_collector: 'base-water-collector',
     garden_plot: 'base-garden-plot',
+    beacon: 'base-beacon',
+    board_rack: 'base-board-rack',
+    barricade: 'base-barricade',
+  },
+  // Handheld melee weapons and tools (pickup / held models).
+  weapons: {
+    skateboard: 'weapon-skateboard',
+    crowbar: 'weapon-crowbar',
+    hammer_claw: 'weapon-hammer-claw',
+    hatchet: 'weapon-hatchet',
+    kitchen_knife: 'weapon-kitchen-knife',
+    bat: 'weapon-bat',
+    rifle: 'weapon-rifle',
+  },
+  tools: {
+    wrench_adjustable: 'tool-wrench-adjustable',
+    flashlight: 'tool-flashlight',
+    multi_tool: 'tool-multi-tool',
+    duct_tape: 'tool-duct-tape',
+    rope_coiled: 'tool-rope-coiled',
+  },
+  // Night raid / yard scene props.
+  nightProps: {
+    floodlight: 'prop-floodlight',
+    sandbag_stack: 'prop-sandbag-stack',
+    wood_crate: 'prop-wood-crate',
+    steel_drum: 'prop-steel-drum',
+    tarped_crate: 'prop-tarped-crate',
+    board_stack: 'prop-board-stack',
+    planter_box: 'prop-planter-box',
   },
   // Entrance pieces, keyed by the id passed to createEntrance({ models }).
   entrance: {
@@ -86,6 +129,13 @@ export function modelPath(id, baseUrl = 'models/') {
   return base + encodeURIComponent(id) + '/' + encodeURIComponent(id) + '.glb';
 }
 
+// Material-only tier variant: models/<id>/<id>-t<N>.glb (tier 2+).
+export function modelVariantPath(id, tier, baseUrl = 'models/') {
+  const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+  const t = Math.max(2, Math.round(Number(tier) || 2));
+  return base + encodeURIComponent(id) + '/' + encodeURIComponent(id) + '-t' + t + '.glb';
+}
+
 function manifestPath(baseUrl) {
   return (baseUrl.endsWith('/') ? baseUrl : baseUrl + '/') + 'manifest.json';
 }
@@ -99,13 +149,34 @@ function cleanIds(list) {
   return out;
 }
 
+function cleanVariants(list) {
+  const map = new Map();
+  for (const entry of Array.isArray(list) ? list : []) {
+    if (!entry || typeof entry !== 'object') continue;
+    const id = entry.id;
+    if (typeof id !== 'string' || !SAFE_ID.test(id)) continue;
+    const tiers = new Map();
+    for (const v of Array.isArray(entry.variants) ? entry.variants : []) {
+      const tier = Math.round(Number(v && v.tier));
+      const file = v && typeof v.file === 'string' ? v.file : '';
+      if (Number.isFinite(tier) && tier >= 2 && file === `${id}/${id}-t${tier}.glb`) {
+        tiers.set(tier, file);
+      }
+    }
+    if (tiers.size) map.set(id, tiers);
+  }
+  return map;
+}
+
 /**
- * Create one pack. The default loader is a plain GLTFLoader (plain GLB only:
- * Draco and meshopt-compressed models are not supported for new assets).
+ * Create one pack. Pass `loader` (an object with loadAsync) or `GLTFLoader`
+ * (the class; game.js does this). Plain GLB only: Draco and meshopt are not
+ * supported for new assets.
  */
 export function createModelPack(options = {}) {
   const baseUrl = options.baseUrl || 'models/';
-  const loader = options.loader || new GLTFLoader();
+  const LoaderClass = options.GLTFLoader || null;
+  const loader = options.loader || (LoaderClass ? new LoaderClass() : null);
   const fetchFn = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
 
   const loaded = new Map();       // id -> { gltf, scene }
@@ -115,6 +186,7 @@ export function createModelPack(options = {}) {
   const warnings = new Map();     // id -> [text]
   let manifestPromise = null;
   let manifestSet = null;         // Set when a manifest was read; null = probe
+  let manifestVariants = new Map(); // id -> Map(tier -> file)
   let manifestState = 'pending';  // pending | loaded | missing | unavailable
 
   function readManifest() {
@@ -127,6 +199,7 @@ export function createModelPack(options = {}) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data && data.models);
         manifestSet = new Set(cleanIds(list));
+        manifestVariants = cleanVariants(list);
         manifestState = 'loaded';
         return manifestSet;
       } catch (err) {
@@ -141,6 +214,15 @@ export function createModelPack(options = {}) {
     const set = await readManifest();
     if (set) return set.has(id);
     // No manifest: try the direct path, so a dropped-in folder still works.
+    return SAFE_ID.test(id);
+  }
+
+  async function variantListed(id, tier) {
+    const set = await readManifest();
+    if (set) {
+      const tiers = manifestVariants.get(id);
+      return !!(tiers && tiers.has(tier));
+    }
     return SAFE_ID.test(id);
   }
 
@@ -167,6 +249,54 @@ export function createModelPack(options = {}) {
     })();
     pending.set(id, job);
     return job;
+  }
+
+  // Load one material-only tier variant (tier 2+). Missing, unlisted or broken
+  // variants fail soft: return null and the caller keeps tier 1 or the old asset.
+  function loadTier(id, tier) {
+    id = String(id || '');
+    const t = Math.round(Number(tier) || 1);
+    if (!Number.isFinite(t) || t < 1) return Promise.resolve(null);
+    if (t === 1) return load(id);
+    if (!SAFE_ID.test(id)) return Promise.resolve(null);
+    const key = `${id}:t${t}`;
+    if (loaded.has(key)) return Promise.resolve(loaded.get(key).gltf);
+    if (failed.has(key) || absent.has(key)) return Promise.resolve(null);
+    if (pending.has(key)) return pending.get(key);
+    const job = (async () => {
+      try {
+        if (!(await variantListed(id, t))) { absent.add(key); return null; }
+        const gltf = await loader.loadAsync(modelVariantPath(id, t, baseUrl));
+        if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
+        gltf.scene.userData.rswModelId = `${id}-t${t}`;
+        gltf.scene.userData.rswNewModel = true;
+        gltf.scene.userData.rswModelTier = t;
+        loaded.set(key, { gltf, scene: gltf.scene });
+        return gltf;
+      } catch (err) {
+        failed.set(key, (err && err.message) ? String(err.message) : 'load failed');
+        return null;
+      } finally {
+        pending.delete(key);
+      }
+    })();
+    pending.set(key, job);
+    return job;
+  }
+
+  function peekTier(id, tier) {
+    id = String(id || '');
+    const t = Math.round(Number(tier) || 1);
+    if (t <= 1) return peek(id);
+    const hit = loaded.get(`${id}:t${t}`);
+    return hit ? hit.scene : null;
+  }
+
+  function hasTier(id, tier) {
+    id = String(id || '');
+    const t = Math.round(Number(tier) || 1);
+    if (t <= 1) return has(id);
+    return loaded.has(`${id}:t${t}`);
   }
 
   // Load a list in parallel and wait for all of them. Never rejects.
@@ -203,5 +333,5 @@ export function createModelPack(options = {}) {
     };
   }
 
-  return { baseUrl, load, ensure, peek, has, warn, report, readManifest };
+  return { baseUrl, load, loadTier, ensure, peek, peekTier, has, hasTier, warn, report, readManifest };
 }

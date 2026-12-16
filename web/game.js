@@ -400,18 +400,34 @@ window.__rsw = { renderer, scene, camera };
 // New models from the repo's models/ folder. Every slot falls back to its old
 // asset when the new GLB is absent or fails to load. The world items (loot,
 // base pieces, entrance props, the Hollow) preload in parallel with town.json.
-const modelPack = createModelPack();
+const modelPack = createModelPack({ GLTFLoader });
 const modelSources = {};
 window.__rsw.modelPack = modelPack;
 window.__rsw.modelSources = modelSources;
+function recordModelGroupSources(prefix, map) {
+  if (!map) return;
+  for (const [slot, id] of Object.entries(map)) {
+    modelSources[prefix + '.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
+  }
+}
 const itemModelIds = [
   MODEL_IDS.hollow,
   MODEL_IDS.baseHouse,
   ...Object.values(MODEL_IDS.loot),
   ...Object.values(MODEL_IDS.base),
   ...Object.values(MODEL_IDS.entrance),
+  ...Object.values(MODEL_IDS.raiders),
+  ...Object.values(MODEL_IDS.weapons),
+  ...Object.values(MODEL_IDS.tools),
+  ...Object.values(MODEL_IDS.nightProps),
 ];
-const itemModelsReady = modelPack.ensure(itemModelIds);
+const variantModelIds = [
+  [MODEL_IDS.base.barricade, 2],
+  [MODEL_IDS.base.barricade, 3],
+];
+const itemModelsReady = modelPack.ensure(itemModelIds).then(() => Promise.all(
+  variantModelIds.map(([id, tier]) => modelPack.loadTier(id, tier)),
+));
 
 // Building overrides: data/game/building_overrides.json + models/<id>/<id>.glb.
 // Only loaded models become active; a missing or broken file keeps the old
@@ -6893,9 +6909,12 @@ function fitBaseTemplate(tpl, type) {
   baseFitTemplates.set(tpl, fit);
   return fit;
 }
-function basePieceTemplate(type) {
+function basePieceTemplate(type, tier = 1) {
   const id = MODEL_IDS.base[type];
-  const tpl = id ? modelPack.peek(id) : null;
+  if (!id) return null;
+  let tpl = null;
+  if (tier >= 2 && typeof modelPack.peekTier === 'function') tpl = modelPack.peekTier(id, tier);
+  if (!tpl) tpl = modelPack.peek(id);
   return tpl ? fitBaseTemplate(tpl, type) : null;
 }
 function clearGateGroup(g) {
@@ -8027,23 +8046,45 @@ function initBase() {
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(d => { if (d && Array.isArray(d.sites)) baseSitesList = d.sites; })
     .catch(() => { /* site line falls back to base.getSite() */ });
-  window.__rsw.inventory = inventory;
+    window.__rsw.inventory = inventory;
   for (const [slot, id] of Object.entries(MODEL_IDS.base)) {
     modelSources['base.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
   }
+  for (const tier of [2, 3]) {
+    const tpl = typeof modelPack.peekTier === 'function' ? modelPack.peekTier(MODEL_IDS.base.barricade, tier) : null;
+    modelSources['base.barricade.t' + tier] = tpl ? 'new:' + MODEL_IDS.base.barricade + '-t' + tier : 'old';
+  }
+  recordModelGroupSources('raider', MODEL_IDS.raiders);
+  recordModelGroupSources('weapon', MODEL_IDS.weapons);
+  recordModelGroupSources('tool', MODEL_IDS.tools);
+  recordModelGroupSources('nightProp', MODEL_IDS.nightProps);
   houseKit = createHouseKit(THREE);
   // Lee Street boarded base house (world structure + openings + anchors).
   try {
     const savedHouse = survivalProfile.flags && survivalProfile.flags.baseHouse;
     const houseTpl = modelPack.peek(MODEL_IDS.baseHouse);
+    const boardRackTpl = modelPack.peek(MODEL_IDS.base.board_rack) || null;
+    const peekTier = (tier) => (typeof modelPack.peekTier === 'function' ? modelPack.peekTier(MODEL_IDS.base.barricade, tier) : null);
+    const barricadeTpls = {
+      1: modelPack.peek(MODEL_IDS.base.barricade) || null,
+      2: peekTier(2) || null,
+      3: peekTier(3) || null,
+    };
     baseHouse = createBaseHouseSite({
       THREE, scene,
       groundHeight: (x, y) => groundHeight(x, y),
       state: savedHouse,
       modelTemplate: houseTpl || null,
+      boardRackTemplate: boardRackTpl,
+      barricadeTemplates: barricadeTpls,
       onEvent: (type, payload) => handleSurvivalEvent(type, payload),
     });
     modelSources['baseHouse'] = baseHouse.modelSource();
+    const pieceModels = baseHouse.pieceModelSources ? baseHouse.pieceModelSources() : null;
+    if (pieceModels) {
+      modelSources['baseHouse.boardRack'] = pieceModels.boardRack;
+      for (const t of [1, 2, 3]) modelSources['baseHouse.barricade.t' + t] = pieceModels.barricades[t];
+    }
     if (!houseTpl) loadBaseHouseModel();
   } catch (e) {
     baseHouse = null;
@@ -8075,7 +8116,7 @@ function initBase() {
     pieceModel: (type, piece) => {
       const house = houseKit.modelFor(type, piece, isGateOpen);
       if (house !== undefined) return house;
-      const tpl = basePieceTemplate(type);
+            const tpl = basePieceTemplate(type, piece && piece.tier);
       if (!tpl) return null;
       if (type === 'gate' && isGateOpen(piece)) return null;
       return tpl;
@@ -8096,7 +8137,11 @@ function initBase() {
   window.__rsw.baseHouseBarricade = baseHouseBarricade;
   window.__rsw.baseHouseRepair = baseHouseRepair;
   window.__rsw.baseHouseSetDoor = baseHouseSetDoor;
-  window.__rsw.baseHouseModel = () => (baseHouse ? { source: baseHouse.modelSource(), report: baseHouse.getModelNodeReport() } : null);
+  window.__rsw.baseHouseModel = () => (baseHouse ? {
+    source: baseHouse.modelSource(),
+    report: baseHouse.getModelNodeReport(),
+    pieces: baseHouse.pieceModelSources ? baseHouse.pieceModelSources() : null,
+  } : null);
   window.__rsw.raidDefensePieces = raidDefensePieces;
   window.__rsw.baseUndo = baseUndo;
   window.__rsw.baseUndoDepth = () => baseUndoStack.length;
@@ -10995,7 +11040,12 @@ function initSurvival(poisData, siteData) {
     },
     getPieces: () => raidDefensePieces(),
     footprintOf: (p) => raidFootprintOf(p),
-    getObstacles: () => housePathObstacles(),
+        getObstacles: () => housePathObstacles(),
+    actorModel: (index) => {
+      const keys = ['night', 'nightB', 'nightC'];
+      const id = MODEL_IDS.raiders[keys[index % keys.length]];
+      return id ? modelPack.peek(id) : null;
+    },
     getSite: () => (base && base.isLoaded() ? base.getSite() : null),
     getClaimedSiteId: () => claimedBaseId(),
     isGateOpen: (p) => raidIsGateOpen(p),
