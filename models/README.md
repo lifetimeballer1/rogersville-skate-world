@@ -351,6 +351,47 @@ stripes, camp-tarp rope, wall streaks) to reach 5,940 paint tris. It keeps the
 bin lid and cornice dentils that define the footprint; the paint bounds are
 unchanged from the source model.
 
+### Batch 2 ink-and-paint style
+
+The second six building models (`country-church`, `garage-shed`,
+`lakeside-cabin`, `metal-barn`, `mobile-home`, `park-pavilion`) use the same
+`create-game-assets` skill, `STYLE_BLENDER.md` rules and verifier gate: one
+1024 px hand-painted atlas, one painted mesh, one merged ink shell with inward
+normals, two draw calls, paint at or below 6,000 tris, total at or below 20,000,
+GLB below 1.5 MB, full part accounting and preserved node names.
+
+| Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `country-church` | 5,866 | 5,866 | 11,732 | 52/52 | 0 | 1 | 1024 | 985 KB | 0.048 m |
+| `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
+| `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
+| `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
+| `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
+| `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
+
+The church starts at 6,506 tris. It drops the rear kudzu leaf cluster
+`Kudzu_Leaves_RearR` (640 tris) to reach 5,866. The front kudzu, steeple,
+belfry, louvered openings, spire and cross stay and are hulled, so the steeple
+is a separate readable shape from far away. The barn keeps the front and top
+hayloft vents (`Loft_*`, `Loft_Top_*`) and the rear loft hatch
+(`LoftDoor_Back_*`) in the hull, so the hayloft vent stays a separate readable
+shape. The barn and the open park pavilion have no window node names in the
+source; the barn has doors, and the pavilion has neither doors nor windows. The
+verifier allows those two source-true exceptions.
+
+The hand rule applies here too: any skipped detail is 0.20 m or less, and the
+verifier rejects a skip over 0.205 m. Garage skips two 0.05 m back bolts and one
+0.16 m side-door handle. Lakeside skips one 0.07 m door knob. The barn skips one
+0.16 m back-door handle. The mobile home skips one 0.16 m door handle.
+
+For styled buildings the footprint check now uses the painted bounds, not the
+ink shell. The ink adds up to 0.03 m per side and does not change the model
+footprint. The mobile home paint depth is 4.4 m against the 4.0 m README body
+footprint (+10%); the extra 0.4 m is the existing porch and steps, unchanged
+from the source. The garage shed height is 3.98 m against 3.6 m (+10%); that is
+also unchanged from the source. Sombrero Express and Char & Grill keep their
+pre-existing source/README height differences.
+
 ### The 23 building slots
 
 | Model id | Building | Footprint W x D (m) | Height (m) | Anchor `(x, y)`, yaw |
