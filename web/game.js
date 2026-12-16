@@ -10638,6 +10638,20 @@ function initSurvival(poisData, siteData) {
         map: riskMap,
         onEvent: handleSurvivalEvent,
         toast: (msg) => { try { hud.toast(String(msg), 2.4); } catch (e) {} },
+        // Spatial map feed, read fresh on every render: simplified streets
+        // from town data, the player, and the claimed base lot (only once
+        // claimed, so an unclaimed default site never shows as "Base").
+        spatial: () => {
+          let claimed = null;
+          try {
+            if (base && baseReady && siteClaimedHere()) claimed = base.getSite();
+          } catch (e) { claimed = null; }
+          return {
+            roads: town.roads,
+            player: { x: player.x, y: player.y, h: player.h },
+            base: claimed,
+          };
+        },
       });
     } catch (e) {
       riskMap = null; riskMapReady = false;
