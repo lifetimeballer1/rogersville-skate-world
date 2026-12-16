@@ -18,7 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_decoder.module.js';
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
-import { createEntrance } from './entrance.js';
+import { createEntrance, ENTRANCE } from './entrance.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -51,6 +51,7 @@ import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js'
 import { createBuildSfx } from './build_sfx.js';
 import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
+import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
@@ -178,6 +179,7 @@ const state = {
   trickLog: [], trickBuckets: {},
 };
 let ollieWas = false;
+let gasWas = false;
 let brakeWas = false; // rising-edge check for the in-air shove-it press
 let revEngaged = false; // reverse gear latched (brake held near standstill; see update)
 let camDipT = 0; // seconds of landing-dip left (set by landTrick)
@@ -298,7 +300,7 @@ const VEH = {
   // accel/drag meet at ~2.1 m/s (a brisk walk); turn works even at a standstill.
   walk:   { name: 'On foot',    maxV: 2.1, accel: 7.4, brake: 12.0, drag: 3.52, turn: 3.6,
             len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
-  skate:  { name: 'Skateboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
+  skate:  { name: 'Skateboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
   bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -318,7 +320,7 @@ const VEH = {
   trail:  { name: 'Trail SUV',  maxV: 20, accel: 4.6, brake: 12.0, drag: 0.18, turn: 1.42,
             len: 5.20, w: 2.05, cam: 9.8, camH: 0.72, fov: 58 },
   // New types: copy nearest base, adjusted only where GLB dims force it.
-  longboard: { name: 'Longboard', maxV: 8,  accel: 3.2, brake: 7.0,  drag: 0.40, turn: 2.7,
+  longboard: { name: 'Longboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
   ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
@@ -2914,35 +2916,21 @@ function tickGovernor() {
   }
 }
 
-// Collision follows what is drawn: keep an OSM footprint only while its bbox
-// overlaps a Blender building rect (or it lies outside the Blender terrain
-// rect), drop it inside the terrain otherwise (an invisible wall where the
-// Blender map shows grass), then add every Blender rect. Rects come from
-// tools/extract_blender_buildings.py (connected components of the GLB).
+// Collision follows what is drawn: when the Blender map's building rects are
+// loaded (normal), inside the terrain use those rects only — the GLB masses
+// (tools/extract_blender_buildings.py) are the drawn buildings. Keeping an OSM
+// footprint that merely grazes a rect's bounding box (3 m) left 973 outlines
+// with areas outside the drawn buildings, up to 24,484 m² of invisible wall
+// over grass (646202434), which pinned riders and pushed the camera. Outside
+// the terrain (no GLB mass; backdrop) keep the OSM footprints; with no rects
+// loaded the OSM set stays as before.
 //
-// Two further ghost classes are dropped on top of that rule (both only
-// inside the terrain; the overlap/outside-terrain keeps above are
-// otherwise unchanged):
-// 1. Pulled sidewalk frontage rings (OSM ids 642668949, 642669183,
-//    642669181, 642669189, 642669182): the drawn mass was pulled up to
-//    ~50 m toward Co91, so its rect no longer covers the old ring, which
-//    blocks grass behind the building. Runtime town records strip ids
-//    (buildWorld keeps only pts), so the five rings are matched by their
-//    town.json bbox centre+size (exact in the shipped data, 2 m tolerance;
-//    the nearest other building is 16 m+ away in centre). Dropped only
-//    when some rect centre lies within 60 m of the ring centre (the
-//    pulled union). 642669182 is already dropped by the no-overlap rule.
-// 2. Undrawn parcel outlines (727843895 Mini Storage 3594 m2 and 646455951
-//    North Lake 8892 m2, pano-skip: no mass in the GLB, see
-//    docs/PULL_OVERLAP_AUDIT.md): site-scale polygons whose only
-//    overlapping rects are neighbours' masses. Discriminator: footprint
-//    area >= 3000 m2, footprint area > 4x the total overlapping-rect area,
-//    and no overlapping rect centred within 15 m of the parcel centre.
-//    Measured over all town footprints, legit large footprints with
-//    ratio > 4 have their own rect centred within 3.6 m of their centre,
-//    while the two parcels' nearest overlapping rect centres are
-//    18.1/19.7 m away; ratio > 4 alone would drop ~334 real buildings
-//    (median ratio 2.8), so neither gate is safe without the others.
+// One more guard: no collision footprint may cover a drivable road centreline.
+// The authored UMC at 51 Turner Lindsey Rd sits on Turner Lane (both roof-quad
+// rects cover 42 m of centreline) and a service road runs through the
+// 642670354 building; those rects are dropped so the road stays rideable.
+// Collision is rebuilt from the rects, never the data: the drawn offset is a
+// data defect for overrides/rebuild, recorded in window.__rsw.collisionDropped.
 function mergeBlenderCollision(rects) {
   const bbOf = pts => {
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -2964,67 +2952,60 @@ function mergeBlenderCollision(rects) {
     }
     return Math.abs(s) / 2;
   };
-  const rectArea = rects.map(polyArea);
-  const rectCen = bbs.map(b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2]);
-  const FRONTAGE_SIGS = [ // [centreX, centreY, width, height] from town.json
-    [2305.3, -3016.5, 12.8, 40.2], // 642668949
-    [2250.3, -3093.2, 25.6, 19.3], // 642669181
-    [2220.3, -3049.8, 4.7, 38.5],  // 642669182
-    [2245.1, -3061.2, 31.1, 11.4], // 642669183
-    [2324.7, -3063.9, 32.0, 18.4], // 642669189
-  ];
+  const hasRects = rects.length > 0;
+  // Road-centreline grid: 32 m cells let each footprint test only the
+  // centreline samples inside its own bbox. Centreline only (not shoulders):
+  // a building beside a road is legit; one covering the centreline is not.
+  const roadCell = 32;
+  const roadGrid = new Map();
+  for (const r of town.roads || []) {
+    for (const p of r.pts || []) {
+      const key = Math.floor(p[0] / roadCell) + ',' + Math.floor(p[1] / roadCell);
+      let a = roadGrid.get(key);
+      if (!a) roadGrid.set(key, a = []);
+      a.push([p[0], p[1], r.name || r.highway || 'road']);
+    }
+  }
+  const roadHit = (pts, bb) => {
+    if (!roadGrid.size) return null;
+    const x0 = Math.floor(bb[0] / roadCell), x1 = Math.floor(bb[1] / roadCell);
+    const y0 = Math.floor(bb[2] / roadCell), y1 = Math.floor(bb[3] / roadCell);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        const a = roadGrid.get(cx + ',' + cy);
+        if (!a) continue;
+        for (const p of a) {
+          if (pointInPoly(p[0], p[1], pts)) return { x: p[0], y: p[1], road: p[2] };
+        }
+      }
+    }
+    return null;
+  };
   const keptPts = [], keptBB = [], dropped = [];
+  let droppedOsm = 0;
+  const keep = (pts, bb, index) => {
+    const hit = roadHit(pts, bb);
+    if (hit) {
+      dropped.push({ cx: (bb[0] + bb[1]) / 2, cy: (bb[2] + bb[3]) / 2,
+        w: bb[1] - bb[0], h: bb[3] - bb[2], fpArea: polyArea(pts),
+        reason: 'road', road: hit.road, x: hit.x, y: hit.y, index });
+      return false;
+    }
+    keptPts.push(pts);
+    keptBB.push(bb);
+    return true;
+  };
   town.buildings.forEach((pts, i) => {
     const bb = town.buildingBB[i];
-    const fc = [(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2];
-    let overlaps = false, rectAreaSum = 0, nearestCen = Infinity, nearRect = false;
-    for (let j = 0; j < bbs.length; j++) {
-      const dcx = rectCen[j][0] - fc[0], dcy = rectCen[j][1] - fc[1];
-      if (Math.abs(dcx) <= 60 && Math.abs(dcy) <= 60 &&
-          Math.hypot(dcx, dcy) <= 60) nearRect = true;
-      const b = bbs[j];
-      if (!(b[0] <= bb[1] + 3 && b[1] >= bb[0] - 3 &&
-            b[2] <= bb[3] + 3 && b[3] >= bb[2] - 3)) continue;
-      overlaps = true;
-      rectAreaSum += rectArea[j];
-      const d = Math.hypot(dcx, dcy);
-      if (d < nearestCen) nearestCen = d;
-    }
-    const fpArea = polyArea(pts);
-    const isFrontageGhost = nearRect && FRONTAGE_SIGS.some(s =>
-      Math.hypot(fc[0] - s[0], fc[1] - s[1]) <= 2 &&
-      Math.abs((bb[1] - bb[0]) - s[2]) <= 2 &&
-      Math.abs((bb[3] - bb[2]) - s[3]) <= 2);
-    const isUndrawnParcel = overlaps && fpArea >= 3000 && rectAreaSum > 0 &&
-      fpArea > 4 * rectAreaSum && nearestCen > 15;
-    // 3. Concave site outlines below the parcel gate: a large, mostly-empty
-    // polygon (solidity = area/bbox < 0.6) whose drawn rects cover under a
-    // quarter of it. The rects stay as colliders; the outline is an
-    // invisible wall over grass/parking, and its concave pockets trap the
-    // rider (osm/way/647451463, 853 m2 vs 154 m2 of rects, solidity 0.53,
-    // sits on the guided spawn->lot arrow and pinned skate and walk alike).
-    // Measured over town.json this gate drops 7 footprints, all with rects
-    // retained; solid large buildings (solidity >= 0.6) are untouched.
-    const solidity = fpArea / Math.max(1, (bb[1] - bb[0]) * (bb[3] - bb[2]));
-    const isConcaveGhost = overlaps && fpArea >= 600 && rectAreaSum > 0 &&
-      fpArea > 4 * rectAreaSum && solidity < 0.6;
     const terrain = inTerrain(bb);
-    if (terrain && (isFrontageGhost || isUndrawnParcel || isConcaveGhost)) {
-      dropped.push({ cx: fc[0], cy: fc[1], w: bb[1] - bb[0], h: bb[3] - bb[2],
-        fpArea, rectAreaSum, nearestCen: nearestCen === Infinity ? null : nearestCen,
-        reason: isFrontageGhost ? 'frontage' : isUndrawnParcel ? 'parcel' : 'concave' });
-    } else if (overlaps || !terrain) {
-      keptPts.push(pts);
-      keptBB.push(bb);
-    }
+    if (hasRects && terrain) { droppedOsm++; return; } // rects are the drawn map
+    keep(pts, bb, i);
   });
+  rects.forEach((pts, i) => keep(pts, bbs[i], i));
   window.__rsw.collisionDropped = dropped;
+  window.__rsw.collisionOsmDropped = droppedOsm;
   town.buildings = keptPts;
   town.buildingBB = keptBB;
-  rects.forEach((pts, i) => {
-    town.buildings.push(pts);
-    town.buildingBB.push(bbs[i]);
-  });
 }
 
 // Default instancing for the Blender map when no ?inst mode is given:
@@ -3120,6 +3101,12 @@ function loadBlenderMap() {
         // Upgrade reseats player/loot/base/cars/signs off grid heights.
         groundAuthority.setMesh((x, y) => sampler.sample(x, y));
         window.__rsw.groundAuthority = groundAuthority;
+        try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
+        catch (e) { /* entrance refresh is best-effort */ }
+        refreshVisualDressing(false);
+        try { if (state.mode !== 'play') settleRigToPlayer(); } catch (e) { /* early */ }
+        try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
+        try { setupStarterGlow(); } catch (e) {}
       }
       if (!roadPaintNetwork) roadPaintNetwork = buildRoadPaintNetwork();
       const hooked = applyRoadPaintToTerrain(terrainMeshes, roadPaintNetwork);
@@ -3247,8 +3234,10 @@ Object.assign(window.__rsw, {
 // Skateable rails/ledges (gameplay extras): position, direction, length, height.
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
+const entranceStarterSpots = [];
 let grind = null;
 let contactWas = false; // wall contact last frame: impact loss is edge-triggered
+const stuckEscape = createStuckEscape(); // gas+hit+slow for 2s -> nudge out
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
                 popBonus: 0, popKind: '' };
 // Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
@@ -4737,21 +4726,42 @@ function buildWorld(data, rects) {
     const fdx = Math.sin(anchor.h), fdy = Math.cos(anchor.h);
     const rdx = Math.cos(anchor.h), rdy = -Math.sin(anchor.h);
     let placed = 0;
-    for (const along of [-16, -6, 6, 16]) {
+    for (const along of [10, 18, 26, -8]) {
       for (const side of [1, -1]) {
         if (placed >= 3) break;
-        const x = anchor.x + fdx * along + rdx * 11.0 * side;
-        const y = anchor.y + fdy * along + rdy * 11.0 * side;
-        if (!clearOfBuildings(bGrid, x, y, 3.0)) continue;
-        if (placed === 1) handrailProp(extras, x, y, anchor.h, 4.0);
-        else ledgeProp(extras, x, y, anchor.h, 4.0);
+        const x = anchor.x + fdx * along + rdx * 6.8 * side;
+        const y = anchor.y + fdy * along + rdy * 6.8 * side;
+        if (!clearOfBuildings(bGrid, x, y, 2.4)) continue;
+        const len = placed === 1 ? 4.5 : 4.0;
+        if (placed === 1) handrailProp(extras, x, y, anchor.h, len);
+        else ledgeProp(extras, x, y, anchor.h, len);
         grindSpots.push({
           x, y, ang: anchor.h,
           dx: Math.cos(anchor.h), dy: Math.sin(anchor.h),
-          len: 4.0, lift: 0.47,
+          len, lift: 0.47,
         });
         placed += 1;
       }
+    }
+  }
+  // Survival spawn line: a readable rail and ledge just left of the entrance.
+  {
+    const eh = ENTRANCE.h, efx = Math.sin(eh), efy = Math.cos(eh);
+    const erx = Math.cos(eh), ery = -Math.sin(eh);
+    const defs = [
+      { along: 11.0, side: -4.8, kind: 'rail', len: 5.0 },
+      { along: 19.5, side: -4.8, kind: 'ledge', len: 4.0 },
+      { along: 27.0, side: 4.8, kind: 'ledge', len: 4.0 },
+    ];
+    for (const d of defs) {
+      const x = ENTRANCE.x + efx * d.along + erx * d.side;
+      const y = ENTRANCE.y + efy * d.along + ery * d.side;
+      if (!clearOfBuildings(bGrid, x, y, 2.4)) continue;
+      if (d.kind === 'rail') handrailProp(extras, x, y, eh, d.len);
+      else ledgeProp(extras, x, y, eh, d.len);
+      const spot = { x, y, ang: eh, dx: Math.cos(eh), dy: Math.sin(eh), len: d.len, lift: 0.47, starter: true };
+      grindSpots.push(spot);
+      entranceStarterSpots.push(spot);
     }
   }
   const trees = new Paint();
@@ -6024,10 +6034,11 @@ function pickTrapPiece() {
   const barriers = pieces.filter((p) => ['gate', 'wall', 'fence', 'door'].includes(p.type) && !occupied.has(p.index));
   const pool = barriers.length ? barriers : pieces.filter((p) => !occupied.has(p.index));
   if (!pool.length) return null;
+  // Match the raiders' target order: lowest hp first, then lowest fraction.
   pool.sort((a, b) => {
     const ar = a.hp / Math.max(1, maxHpOf(a.type, tierOf(a)));
     const br = b.hp / Math.max(1, maxHpOf(b.type, tierOf(b)));
-    return ar - br || a.index - b.index;
+    return (a.hp - b.hp) || (ar - br) || (a.index - b.index);
   });
   return pool[0];
 }
@@ -7153,7 +7164,9 @@ function resolveRaidNight(reason) {
     lines.push(d.label + ' -' + d.amount + ' hp (' + d.hp + '/' + d.maxHp + ')' + (d.destroyed ? ' DESTROYED' : '') + (costStr ? ' · repair ' + costStr : ''));
   }
   if (stolen) lines.push(stolen.amount > 0 ? ('Stolen: ' + stolen.amount + ' ' + stolen.res) : 'Nothing stolen.');
-  const report = { ok: true, reason: reason || 'raid', day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
+  const outReason = reason === 'death' ? 'died' : (reason || 'raid');
+  if (outReason === 'died') lines.push('You went down before dawn. The raid stopped.');
+  const report = { ok: true, reason: outReason, day: raidDayNow(), forced: !!(window.__rsw && window.__rsw.forceRaidNight), damaged: res.applied, stolen, lines };
   lastRaidReport = report;
   saveSurvivalStore({ lastReport: report }); // E3a §1.1: dawn report survives reload
   archiveActiveSite();
@@ -7536,6 +7549,7 @@ function initBase() {
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
+    pieceGround: (x, y) => worldGroundHeight(x, y), // visual seat: never 0 while the grid loads
     persist: () => saveProfileNow(),
     siteId: survivalProfile.base.siteId || undefined,
     allowWild: WILD_CLAIMS || !!(survivalProfile.base && survivalProfile.base.wild),
@@ -8381,6 +8395,11 @@ function sound(kind, opt) {
       thump(at, 0.13, 0.16, 190, 75);
       return;
     }
+    if (kind === 'launch') {
+      noiseBurst(at, 0.12, 0.10, 'bandpass', 900, 1);
+      thump(at, 0.10, 0.12, 150, 70);
+      return;
+    }
     if (kind === 'land') {
       const s = opt && opt.scale !== undefined ? opt.scale : 0.5;
       noiseBurst(at, 0.14, 0.08 + 0.2 * s, 'lowpass', 500);
@@ -8468,6 +8487,8 @@ function startRun(timed, survivalMode) {
   state.thirst = 80;
   state.fuel = 60;
   state.needWarned = false;
+  state.launchBoost = 0;
+  gasWas = false;
   clearMotionState();
   for (const k of Object.keys(rigs)) resetRigTimers(rigs[k]);
   if (social) social.clear(); // drop old bubbles/holds before the new run
@@ -8585,7 +8606,7 @@ function startSurvivalMode() {
   // night's report is consumed (shown once, below) and today starts fresh.
   const storedReport = storedSurv.lastReport || sanitizeSurvivalReport(lastRaidReport);
   const reportDue = !!storedReport && (storedReport.day < survivalDay
-    || (storedReport.day === survivalDay && storedReport.reason !== 'death'));
+    || (storedReport.day === survivalDay && storedReport.reason !== 'death' && storedReport.reason !== 'died'));
   raidAutoResolved = !!storedReport && storedReport.day === survivalDay;
   raidGoldenWarned = false;
   raidDuskWarned = false;
@@ -8839,7 +8860,7 @@ function finishSurvivalDeath() {
     if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
   }
   if (!raidResolved && survival && survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive()) {
-    const rr = survival.nightRaid.atDawn(); // keep the report so the player sees why pieces broke
+    const rr = survival.nightRaid.atDeath(); // report what happened: died, not dawn
     if (rr && rr.ok) raidResolved = true;
   }
   const penalty = deathPenaltyFromWallet();
@@ -8985,6 +9006,19 @@ function update(dt, clockDt) {
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const grounded = trick.air <= 0.0001;
+  // Fast, obvious launch: a fresh Go press from a standstill gives a short
+  // kick, a flash and a push sound. The board reaches cruise speed in ~1 s.
+  const gasEdge = !!input.gas && !gasWas;
+  gasWas = !!input.gas;
+  if (gasEdge && grounded && (player.type === 'skate' || player.type === 'longboard') && player.v < 1.2) {
+    state.launchBoost = 0.35;
+    actionFlash('#ffe2a8', 180);
+    sound('launch');
+  }
+  if (state.launchBoost > 0) {
+    player.v = Math.min(vCap, player.v + 6.0 * dt);
+    state.launchBoost = Math.max(0, state.launchBoost - dt);
+  }
   // A skateboard and a bike turn with the rider; a car turns less at speed.
   // Walking turns in place and tightens toward its full rate with speed.
   // Carving scrubs a little speed off the tyres (never off walking feet).
@@ -8992,8 +9026,8 @@ function update(dt, clockDt) {
   // Signed v: in reverse the heading change flips sign (rear swings the way
   // a backing car's does) — magnitude keys off |v|, no invented heading flip.
   const turnRate = isWalk
-    ? V.turn * (0.35 + 0.65 * Math.min(1, Math.abs(player.v) / 1.1))
-    : V.turn * Math.min(1, Math.abs(player.v) / 3.2) * Math.sign(player.v || 1)
+    ? V.turn * turnFactor(player.v, true, false)
+    : V.turn * turnFactor(player.v, false, isCar) * Math.sign(player.v || 1)
       * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
       * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
   player.h += steer * turnRate * dt;
@@ -9109,12 +9143,13 @@ function update(dt, clockDt) {
   // Collide with the body's front, middle and rear so long vehicles don't clip corners.
   const r = Math.max(0.3, V.w / 2);
   const offs = V.len > 2 * r ? [-V.len / 2 + r, 0, V.len / 2 - r] : [0];
-  let hitAny = false;
+  let hitAny = false, pushX = 0, pushY = 0;
   for (const o of offs) {
     const push = pushOut(player.x + fx * o, player.y + fy * o, r);
     if (push[2]) {
       player.x += push[0];
       player.y += push[1];
+      pushX += push[0]; pushY += push[1];
       hitAny = true;
     }
   }
@@ -9125,6 +9160,7 @@ function update(dt, clockDt) {
       if (!push[2]) continue;
       player.x += push[0];
       player.y += push[1];
+      pushX += push[0]; pushY += push[1];
       hitAny = true;
     }
   }
@@ -9136,6 +9172,23 @@ function update(dt, clockDt) {
   if (hitAny && !contactWas) {
     if (!grind && player.v > 4.2) bail();
     player.v *= 0.5;
+  }
+  // Slide along the wall: deflect heading toward the wall tangent and
+  // shed only the into-wall speed, every touching frame, so angled hits
+  // keep rolling and head-on hits turn along the wall instead of pinning.
+  if (hitAny && !grind && grounded) {
+    const slide = slideResponse(player.h, player.v, pushX, pushY, steer);
+    if (slide.slid) { player.h = slide.h; player.v = slide.v; }
+  }
+  // Stuck escape: gas held, touching, near-stopped for 2s -> nudge out
+  // along the contact normal with a rolling start. Never fires in air.
+  if (grounded && stuckEscape.update(dt, { gas: !!input.gas, v: player.v, hit: hitAny })) {
+    const nl = Math.hypot(pushX, pushY) || 1;
+    player.x += (pushX / nl) * 0.6;
+    player.y += (pushY / nl) * 0.6;
+    const slide = slideResponse(player.h, Math.max(player.v, 1.2), pushX, pushY, steer || 1);
+    player.h = slide.h; player.v = Math.max(slide.v, 1.2);
+    toast('Shoved free', 1.2);
   }
   contactWas = hitAny;
 
@@ -9192,6 +9245,12 @@ function update(dt, clockDt) {
     }
   } else {
     player.lift = Math.max(0, player.lift - dt * 4);
+  }
+
+  // Clean riding pays a steady flow score. A straight 2:00 skate ride earns
+  // about 2,400; one rail or ledge pushes a new player past the 2,500 target.
+  if (!state.survival && player.type === 'skate' && grounded && !grind && !manual && player.v > 2.0) {
+    scoreTick(21 * dt);
   }
 
   if (state.survival && survival) {
@@ -9999,6 +10058,31 @@ function handleSurvivalEvent(type, payload = {}) {
   }
 }
 
+// A gold ring marks the survival spawn rail and ledges so the first line reads
+// from the spawn camera. Purely visual; the grind spots already exist.
+let starterGlowGroup = null;
+function setupStarterGlow() {
+  if (starterGlowGroup) {
+    try { scene.remove(starterGlowGroup); } catch (e) {}
+    starterGlowGroup.traverse((o) => {
+      if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+      if (o.isMesh && o.material) { try { o.material.dispose(); } catch (e) {} }
+    });
+    starterGlowGroup = null;
+  }
+  if (!entranceStarterSpots.length) return;
+  starterGlowGroup = new THREE.Group();
+  starterGlowGroup.name = 'starter-glow';
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffcf87, transparent: true, opacity: 0.9 });
+  for (const spot of entranceStarterSpots) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 8, 22), mat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(spot.x, groundHeight(spot.x, spot.y) + 0.14, -spot.y);
+    starterGlowGroup.add(ring);
+  }
+  scene.add(starterGlowGroup);
+}
+
 // Roof loot needs a real way up. Each roof place gets a rooftop rail on the
 // building edge and a matching grind spot: ride the rail and the board lifts to
 // the roof, then the normal search prompt appears. The rail is a gameplay
@@ -10096,6 +10180,7 @@ function initSurvival(poisData, siteData) {
     if (tpl) entranceModels[id] = tpl;
   }
   const entrance = createEntrance({ scene, groundHeight: (x, y) => groundHeight(x, y), models: entranceModels });
+  try { setupStarterGlow(); } catch (e) {}
   const night = createDayNight({ scene, sun, hemi, sky, fog: scene.fog, renderer });
   if (siteData && Array.isArray(siteData.sites)) baseSitesList = siteData.sites;
   // Typed loot places from LOOT-DIRECTOR: up to 60 stable places, with at
@@ -10110,6 +10195,7 @@ function initSurvival(poisData, siteData) {
       water: town.water,
       bounds: town.bounds,
       baseSites: baseSitesList,
+      entrance: entrance.spawn, // guarantee first loot within 50m of spawn
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,
@@ -10425,6 +10511,22 @@ hudSpeed.textContent = '';
 hudScore.textContent = '0';
 hudTime.textContent = formatTime(RUN_SECONDS);
 
+// Build (or rebuild) the street dressing on the current ground authority.
+// The baked ground grid and the visible terrain mesh arrive after town.json,
+// so the first pass bakes DEM heights for grass/props/wires; rebuilding once
+// the authority changes seats them on the surface the player actually rides.
+function refreshVisualDressing(create) {
+  if (!create && !dressing) return;
+  try {
+    if (dressing && dressing.dispose) dressing.dispose();
+    dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
+    window.__rsw.visual.dressing = dressing;
+    dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
+    applyVisualQuality();
+    try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
+  } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
+}
+
 const blenderRectsP = fetch('web/blender_buildings.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
@@ -10439,6 +10541,15 @@ fetch('web/ground.json')
       // Upgrade reseats everything placed on DEM heights (loot included).
       groundAuthority.setGrid((x, y) => sampleGroundGrid(x, y));
       if (window.__rsw) window.__rsw.groundAuthority = groundAuthority;
+      try { if (survival && survival.entrance && survival.entrance.refreshGround) survival.entrance.refreshGround(); }
+      catch (e) { /* entrance refresh is best-effort */ }
+      if (town.roads.length) {
+        refreshVisualDressing(false);
+        if (state.mode !== 'play') settleRigToPlayer();
+      }
+      // Saved base pieces loaded before the grid must re-seat on the exact ground.
+      try { if (base && base.isLoaded && base.isLoaded()) rebuildBaseColliders(); } catch (e) {}
+      try { setupStarterGlow(); } catch (e) {}
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
 
@@ -10476,7 +10587,7 @@ fetch('town.json')
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
-    if (rects) mergeBlenderCollision(rects);
+    mergeBlenderCollision(rects || []);
     // Building overrides: drop in loaded models after town capture (so the
     // group is not hidden with townMeshes) and add colliders only where the
     // old building left none. Old collisions are kept.
@@ -10489,16 +10600,7 @@ fetch('town.json')
     // Street dressing is added after the town-mesh capture and after the
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.
-    try {
-      // Wrapper, not the bare function: groundHeight is reassigned when the
-      // baked grid / terrain sampler arrive, and a bare capture would seat
-      // grass and props on the stale DEM sampler for the whole session.
-      dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
-      window.__rsw.visual.dressing = dressing;
-      dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
-      applyVisualQuality();
-      try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
-    } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
+    refreshVisualDressing(true);
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
     if (survival) {
