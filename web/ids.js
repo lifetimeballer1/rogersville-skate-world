@@ -47,6 +47,7 @@ export const POI_IDS = Object.freeze([
 export const KEY_IDS = Object.freeze(POI_IDS.map((id) => 'key_' + id));
 
 export const SITE_IDS = Object.freeze([
+  'lee-st-house',
   'us72-strip-placeholder',
   'survey-downtown-edge',
   'survey-us72-strip-east',

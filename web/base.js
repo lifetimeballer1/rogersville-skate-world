@@ -18,7 +18,7 @@ import { roofSideCount } from './base_house.js';
 
 export const BASE_VERSION = 2;
 export const BASE_STORAGE_KEY = 'rsw.base.v1';
-export const BASE_MAX_PIECES = 400;
+export const BASE_MAX_PIECES = 64;
 export const BASE_GRID_M = 2.0;
 export const BASE_MAX_SLOPE_M = 0.6;
 
@@ -42,7 +42,7 @@ export const BASE_REASONS = Object.freeze({
 
 const DEFAULT_PIECE_HP = {
   floor: 40, wall: 100, door: 120, roof: 60, campfire: 60, bedroll: 40,
-  stash: 80, fence: 80, gate: 120, workbench: 100, water_collector: 70, garden_plot: 50,
+  stash: 80, fence: 80, gate: 120, workbench: 100, board_rack: 60, water_collector: 70, garden_plot: 50,
 };
 const WALKTHROUGH_TYPES = new Set(['floor', 'roof', 'campfire', 'bedroll']);
 const REASON_TEXT = {
@@ -55,7 +55,7 @@ const REASON_TEXT = {
   'slope': 'Ground too steep here (over 0.6 m across footprint)',
   'no-ground': 'No ground height at this spot',
   'player-in-footprint': 'You are standing there',
-  'cap': 'Piece limit reached (400)',
+  'cap': 'Piece limit reached (64)',
   'no-selection': 'Nothing selected',
   'bad-data': 'Saved base data is corrupt or from another version',
   'storage': 'Saving failed (storage unavailable)',
@@ -136,6 +136,16 @@ const BUILDERS = {
       { mat: 'wood', kind: 'box', size: [0.12, 0.8, 0.12], pos: [0.88, 0, 0.4] },
       { mat: 'metal', kind: 'box', size: [0.5, 0.22, 0.3], pos: [-0.55, 0.9, -0.2] },
       { mat: 'metal', kind: 'box', size: [0.24, 0.18, 0.24], pos: [0.7, 0.9, 0.15] },
+    ];
+  },
+  board_rack() {
+    return [
+      { mat: 'wood', kind: 'box', size: [0.12, 1.2, 0.12], pos: [-0.42, 0, 0] },
+      { mat: 'wood', kind: 'box', size: [0.12, 1.2, 0.12], pos: [0.42, 0, 0] },
+      { mat: 'wood', kind: 'box', size: [1.0, 0.1, 0.16], pos: [0, 1.12, 0] },
+      { mat: 'wood', kind: 'box', size: [0.86, 0.06, 0.18], pos: [0, 0.22, 0] },
+      { mat: 'cloth', kind: 'box', size: [0.22, 1.02, 0.05], pos: [0.08, 0.56, 0.08] },
+      { mat: 'metal', kind: 'box', size: [0.1, 0.12, 0.1], pos: [-0.42, 1.2, 0] },
     ];
   },
   water_collector() {

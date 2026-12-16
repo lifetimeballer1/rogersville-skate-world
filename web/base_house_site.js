@@ -1,0 +1,806 @@
+// Lee Street boarded base house (site: lee-st-house).
+//
+// The model agent owns models/base-house/. Until the GLB lands this module
+// draws a low-poly stand-in with the same footprint and node names. When the
+// GLB lands, useModelTemplate() swaps it in (normalised to the same compound
+// bounds) while collision, openings and anchors stay authored here.
+//
+// Scene frame: x east, y north, up metres. THREE frame: (x, up, -y).
+// House body: scene x 2189..2195 (6 m), y -2450..-2442 (8 m). Front (east)
+// wall faces Lee Street. Carport: x 2189..2195, y -2454..-2450. Woodpile
+// corner: x 2189..2190.5, y -2442..-2440.5. Steps: x 2195..2196.2.
+//
+// Expected GLB node names (same as the stand-in):
+//   base-house, house_body, roof, front_door, front_window_1, front_window_2,
+//   steps, carport, carport_post_1..4, woodpile, board_rack, chimney.
+// The GLB should use the same local axes: +X east/front, +Y up, +Z south.
+
+export const LEE_ST_SITE_ID = 'lee-st-house';
+
+export const HOUSE_SPEC = Object.freeze({
+  siteId: LEE_ST_SITE_ID,
+  centre_m: [2196, -2446],
+  origin_m: [2188, -2454],
+  size_m: [16, 16],
+  // Local origin for the THREE root: scene (2192, -2446); three (2192, up, 2446).
+  root_scene: [2192, -2446],
+  body: { x0: 2189, x1: 2195, y0: -2450, y1: -2442 },
+  carport: { x0: 2189, x1: 2195, y0: -2454, y1: -2450 },
+  woodpile: { x0: 2189, x1: 2190.5, y0: -2442, y1: -2440.5 },
+  steps: { x0: 2195, x1: 2196.2, y0: -2446.8, y1: -2445.2 },
+  door_scene: [2195.0, -2446.0],
+  anchors: Object.freeze({
+    workbench: { x: 2192, y: -2452, label: 'Workbench under the carport', types: ['workbench'] },
+    board_rack: { x: 2193.4, y: -2452.5, label: 'Board rack under the carport', types: ['board_rack'] },
+    garden_plot: { x: 2191.5, y: -2440.5, label: 'Garden by the woodpile', types: ['garden_plot'] },
+  }),
+  openings: Object.freeze({
+    front_door: {
+      id: 'front_door', label: 'Front door', kind: 'door',
+      scene: [2195.0, -2446.0], local: [3.0, 1.05, 0.0],
+      width: 1.2, height: 2.1,
+      hp: [0, 100, 160, 240],
+      cost: [null, { wood: 4 }, { metal: 2, wood: 2 }, { parts: 1, metal: 2 }],
+    },
+    front_window_1: {
+      id: 'front_window_1', label: 'Front window 1', kind: 'window',
+      scene: [2195.0, -2448.2], local: [3.0, 1.5, 2.2],
+      width: 1.2, height: 1.1,
+      hp: [0, 60, 110, 170],
+      cost: [null, { wood: 3 }, { metal: 2, wood: 1 }, { parts: 1, metal: 2 }],
+    },
+    front_window_2: {
+      id: 'front_window_2', label: 'Front window 2', kind: 'window',
+      scene: [2195.0, -2443.8], local: [3.0, 1.5, -2.2],
+      width: 1.2, height: 1.1,
+      hp: [0, 60, 110, 170],
+      cost: [null, { wood: 3 }, { metal: 2, wood: 1 }, { parts: 1, metal: 2 }],
+    },
+  }),
+});
+
+export const OPENING_IDS = Object.freeze(['front_door', 'front_window_1', 'front_window_2']);
+
+export const BARRICADE_TIER_NAMES = Object.freeze({
+  0: 'Open', 1: 'Makeshift', 2: 'Mended', 3: 'Proper',
+});
+
+export const BARRICADE_TIER_HINTS = Object.freeze({
+  0: 'No barricade',
+  1: 'Makeshift (wood)',
+  2: 'Mended (+scrap)',
+  3: 'Proper (+parts)',
+});
+
+function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+function rectOverlap(a, b) {
+  const EPS = 1e-9;
+  return a.x0 < b.x1 - EPS && a.x1 > b.x0 + EPS && a.y0 < b.y1 - EPS && a.y1 > b.y0 + EPS;
+}
+
+function rectFromFootprint(fp) {
+  return { x0: fp.cx - fp.hw, x1: fp.cx + fp.hw, y0: fp.cy - fp.hd, y1: fp.cy + fp.hd };
+}
+
+function rectToPoly(r) {
+  return [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
+}
+
+function rectToBB(r) {
+  return { cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, w: r.x1 - r.x0, d: r.y1 - r.y0 };
+}
+
+function rectAround(x, y, w, d) {
+  return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
+}
+
+// Static collision rects: house walls (with a real door gap), carport posts,
+// woodpile and the board rack. Steps are low and walkable, so no collider.
+export function staticCollisionRects() {
+  const body = HOUSE_SPEC.body;
+  // Wall boxes are 0.2 m thick and sit centred on the body edge, so the
+  // visible outer faces are 0.1 m outside body.x0/x1/y0/y1.
+  const wx0 = body.x0 - 0.1, wx1 = body.x1 + 0.1;
+  const wy0 = body.y0 - 0.1, wy1 = body.y1 + 0.1;
+  const t = 0.2;
+  const rects = [
+    // west wall (x 2188.9..2189.1)
+    { id: 'house_wall_west', kind: 'house', x0: wx0, x1: wx0 + t, y0: wy0, y1: wy1 },
+    // north wall (y -2442.1..-2441.9)
+    { id: 'house_wall_north', kind: 'house', x0: wx0, x1: wx1, y0: wy1 - t, y1: wy1 },
+    // south wall (y -2450.1..-2449.9)
+    { id: 'house_wall_south', kind: 'house', x0: wx0, x1: wx1, y0: wy0, y1: wy0 + t },
+    // east wall, south of the door gap (door gap y -2446.6..-2445.4)
+    { id: 'house_wall_east_s', kind: 'house', x0: wx1 - t, x1: wx1, y0: wy0, y1: -2446.6 },
+    // east wall, north of the door gap
+    { id: 'house_wall_east_n', kind: 'house', x0: wx1 - t, x1: wx1, y0: -2445.4, y1: wy1 },
+    // carport posts, exact 0.22 m boxes (world 2189.09..2189.31 /
+    // 2194.69..2194.91, y -2450.31..-2450.09 and -2453.91..-2453.69)
+    { id: 'carport_post_1', kind: 'post', x0: 2189.09, x1: 2189.31, y0: -2450.31, y1: -2450.09 },
+    { id: 'carport_post_2', kind: 'post', x0: 2194.69, x1: 2194.91, y0: -2450.31, y1: -2450.09 },
+    { id: 'carport_post_3', kind: 'post', x0: 2189.09, x1: 2189.31, y0: -2453.91, y1: -2453.69 },
+    { id: 'carport_post_4', kind: 'post', x0: 2194.69, x1: 2194.91, y0: -2453.91, y1: -2453.69 },
+    // woodpile (tarp footprint) and board rack (bar footprint)
+    { id: 'woodpile', kind: 'woodpile', ...HOUSE_SPEC.woodpile },
+    { id: 'board_rack', kind: 'rack', x0: 2189.46, x1: 2190.54, y0: -2452.6, y1: -2452.4 },
+  ];
+  return rects;
+}
+
+export function doorRect() {
+  return { id: 'front_door', kind: 'door', x0: 2194.9, x1: 2195.15, y0: -2446.66, y1: -2445.34 };
+}
+
+export function normalizeHouseState(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const srcOpen = src.openings && typeof src.openings === 'object' ? src.openings : {};
+  const openings = {};
+  for (const id of OPENING_IDS) {
+    const spec = HOUSE_SPEC.openings[id];
+    const o = srcOpen[id] && typeof srcOpen[id] === 'object' ? srcOpen[id] : {};
+    const tier = clamp(Math.round(Number(o.tier) || 0), 0, 3);
+    const maxHp = spec.hp[tier] || 0;
+    const hp = tier > 0
+      ? clamp(Number.isFinite(Number(o.hp)) ? Math.round(Number(o.hp)) : maxHp, 1, maxHp)
+      : 0;
+    openings[id] = { tier, hp, maxHp };
+  }
+  return {
+    version: 1,
+    siteId: LEE_ST_SITE_ID,
+    doorOpen: src.doorOpen !== false,
+    openings,
+  };
+}
+
+export function createBaseHouseSite(opts = {}) {
+  const THREE = opts.THREE;
+  if (!THREE) throw new Error('createBaseHouseSite needs THREE');
+  const scene = opts.scene || null;
+  const groundAtRaw = typeof opts.groundHeight === 'function' ? opts.groundHeight : () => 0;
+  const emitEvent = typeof opts.onEvent === 'function' ? opts.onEvent : null;
+  const ROOT_X = HOUSE_SPEC.root_scene[0];
+  const ROOT_Y = HOUSE_SPEC.root_scene[1];
+  let state = normalizeHouseState(opts.state);
+  let modelTemplate = opts.modelTemplate || null;
+  let modelApplied = false;
+
+  function groundAt(x, y) {
+    try {
+      const z = groundAtRaw(x, y);
+      return finite(z) ? z : 0;
+    } catch (e) { return 0; }
+  }
+  function emit(type, payload) {
+    if (!emitEvent) return;
+    try { emitEvent(type, payload || {}); } catch (e) { /* listener errors never break the house */ }
+  }
+
+  // ------------------------------------------------------------ materials --
+  const mat = {
+    siding: new THREE.MeshLambertMaterial({ color: 0xd8cfb3 }),
+    sidingShade: new THREE.MeshLambertMaterial({ color: 0xc4b99c }),
+    trim: new THREE.MeshLambertMaterial({ color: 0xf1ead8 }),
+    roof: new THREE.MeshLambertMaterial({ color: 0x5c5147 }),
+    roofDark: new THREE.MeshLambertMaterial({ color: 0x463d35 }),
+    concrete: new THREE.MeshLambertMaterial({ color: 0x9d988d }),
+    foundation: new THREE.MeshLambertMaterial({ color: 0x716b60 }),
+    interior: new THREE.MeshLambertMaterial({ color: 0xb7ac92 }),
+    door: new THREE.MeshLambertMaterial({ color: 0x6f4a2f }),
+    doorDark: new THREE.MeshLambertMaterial({ color: 0x55371f }),
+    glass: new THREE.MeshLambertMaterial({ color: 0x2d4050 }),
+    wood: new THREE.MeshLambertMaterial({ color: 0x8a5a33 }),
+    woodDark: new THREE.MeshLambertMaterial({ color: 0x5e3b20 }),
+    tarp: new THREE.MeshLambertMaterial({ color: 0x4f6b78 }),
+    metal: new THREE.MeshLambertMaterial({ color: 0x8b939c }),
+    metalDark: new THREE.MeshLambertMaterial({ color: 0x5a6168 }),
+    gable: new THREE.MeshLambertMaterial({ color: 0xd8cfb3, side: THREE.DoubleSide }),
+    lamp: new THREE.MeshLambertMaterial({ color: 0xffd88a, emissive: 0x5a3b10, emissiveIntensity: 0.6 }),
+  };
+
+  function box(parent, material, sx, sy, sz, x, y, z, name) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    if (name) m.name = name;
+    parent.add(m);
+    return m;
+  }
+  function cleanGroup(g) {
+    while (g.children.length) {
+      const c = g.children[0];
+      g.remove(c);
+      c.traverse((o) => {
+        if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- root ----
+  const root = new THREE.Group();
+  root.name = 'base-house';
+  root.userData.rswBaseHouse = true;
+  root.userData.siteId = LEE_ST_SITE_ID;
+  if (scene) scene.add(root);
+
+  const standIn = new THREE.Group();
+  standIn.name = 'base-house-stand-in';
+  root.add(standIn);
+
+  const visualRoot = new THREE.Group();
+  visualRoot.name = 'base-house-model';
+  visualRoot.visible = false;
+  root.add(visualRoot);
+
+  const overlayRoot = new THREE.Group();
+  overlayRoot.name = 'base-house-overlays';
+  root.add(overlayRoot);
+
+  let houseGround = groundAt(ROOT_X, ROOT_Y);
+  let detailRoot = standIn;
+  let doorGroup = null;
+  let doorLeaf = null;
+  const barricadeGroups = {};
+  const postMeshes = [];
+  let stepsGroup = null;
+  let woodpileGroup = null;
+  let rackGroup = null;
+
+  function buildStandIn() {
+    cleanGroup(standIn);
+    postMeshes.length = 0;
+    barricadeGroups && Object.keys(barricadeGroups).forEach((k) => delete barricadeGroups[k]);
+    doorGroup = null;
+    doorLeaf = null;
+
+    // Foundation skirt plugs terrain gaps on the slope; floor follows terrain.
+    box(standIn, mat.foundation, 6.2, 0.9, 8.2, 0, -0.48, 0, 'house_foundation');
+
+    // Interior floor: four corners on the real terrain, +0.04 m.
+    {
+      const pts = [];
+      for (const [lx, lz] of [[-2.85, -3.85], [2.85, -3.85], [2.85, 3.85], [-2.85, 3.85]]) {
+        const wx = ROOT_X + lx, wy = ROOT_Y - lz;
+        pts.push([lx, groundAt(wx, wy) - houseGround + 0.04, lz]);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([
+        ...pts[0], ...pts[1], ...pts[2],
+        ...pts[0], ...pts[2], ...pts[3],
+      ], 3));
+      g.computeVertexNormals();
+      const floor = new THREE.Mesh(g, mat.interior);
+      floor.name = 'house_floor';
+      floor.receiveShadow = true;
+      standIn.add(floor);
+    }
+
+    const body = new THREE.Group();
+    body.name = 'house_body';
+    standIn.add(body);
+
+    const H = 2.7;
+    // West, north and south walls.
+    box(body, mat.siding, 0.2, H, 8.0, -3.0, H / 2, 0, 'house_wall_west');
+    box(body, mat.siding, 6.0, H, 0.2, 0, H / 2, -4.0, 'house_wall_north');
+    box(body, mat.siding, 6.0, H, 0.2, 0, H / 2, 4.0, 'house_wall_south');
+    // East (front) wall around the door and two windows.
+    const wallX = 3.0, T = 0.2;
+    const addEast = (z0, z1, y0, y1, name) => {
+      const w = z1 - z0, h = y1 - y0;
+      if (w <= 0.001 || h <= 0.001) return;
+      box(body, mat.siding, T, h, w, wallX, (y0 + y1) / 2, (z0 + z1) / 2, name);
+    };
+    // z runs north (-4) to south (+4). Door: -0.6..0.6, y 0..2.1.
+    // Windows: [-2.8,-1.6] and [1.6,2.8], y 0.95..2.05.
+    addEast(-4.0, -2.8, 0, H, 'house_front_wall_n');
+    addEast(-2.8, -1.6, 0, 0.95, 'house_front_wall_win2_low');
+    addEast(-2.8, -1.6, 2.05, H, 'house_front_wall_win2_high');
+    addEast(-1.6, -0.6, 0, H, 'house_front_wall_mid_n');
+    addEast(-0.6, 0.6, 2.1, H, 'house_front_wall_door_high');
+    addEast(0.6, 1.6, 0, H, 'house_front_wall_mid_s');
+    addEast(1.6, 2.8, 0, 0.95, 'house_front_wall_win1_low');
+    addEast(1.6, 2.8, 2.05, H, 'house_front_wall_win1_high');
+    addEast(2.8, 4.0, 0, H, 'house_front_wall_s');
+
+    // Corner and top trim strips (cheap, reads as siding trim).
+    for (const [x, z] of [[-3.06, -4.06], [3.06, -4.06], [-3.06, 4.06], [3.06, 4.06]]) {
+      box(body, mat.trim, 0.16, H + 0.06, 0.16, x, H / 2, z, 'house_trim_corner');
+    }
+    box(body, mat.trim, 6.16, 0.12, 0.12, 0, H - 0.06, -4.06, 'house_trim_top_n');
+    box(body, mat.trim, 6.16, 0.12, 0.12, 0, H - 0.06, 4.06, 'house_trim_top_s');
+
+    // Gable ends (ridge runs east-west, so the triangles face east/west).
+    for (const sx of [-3.02, 3.02]) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([
+        sx, H, -4.0, sx, H, 4.0, sx, 4.2, 0,
+      ], 3));
+      g.computeVertexNormals();
+      const tri = new THREE.Mesh(g, mat.gable);
+      tri.name = 'house_gable';
+      tri.castShadow = true;
+      tri.receiveShadow = true;
+      body.add(tri);
+    }
+
+    // Shingle gable roof: two sloped slabs plus a ridge cap.
+    const roof = new THREE.Group();
+    roof.name = 'roof';
+    body.add(roof);
+    const slopeAngle = Math.atan2(1.4, 4.5);
+    const slopeLen = Math.hypot(4.5, 1.4) + 0.22;
+    const roofS = box(roof, mat.roof, 6.9, 0.16, slopeLen, 0, 3.5, 2.25, 'roof_south');
+    roofS.rotation.x = slopeAngle;
+    const roofN = box(roof, mat.roof, 6.9, 0.16, slopeLen, 0, 3.5, -2.25, 'roof_north');
+    roofN.rotation.x = -slopeAngle;
+    box(roof, mat.roofDark, 6.95, 0.12, 0.24, 0, 4.22, 0, 'roof_ridge');
+    // Stovepipe / chimney for smoke.
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.1, 8), mat.metalDark);
+    pipe.name = 'chimney';
+    pipe.position.set(-1.4, 4.5, -1.5);
+    pipe.castShadow = true;
+    roof.add(pipe);
+    box(roof, mat.metalDark, 0.38, 0.08, 0.38, -1.4, 5.07, -1.5, 'chimney_cap');
+
+    // Front door frame, hinged leaf and a small porch lamp.
+    const doorFrame = new THREE.Group();
+    doorFrame.name = 'front_door_frame';
+    body.add(doorFrame);
+    box(doorFrame, mat.trim, 0.14, 2.18, 0.14, 3.08, 1.09, 0.66, 'front_door_frame_s');
+    box(doorFrame, mat.trim, 0.14, 2.18, 0.14, 3.08, 1.09, -0.66, 'front_door_frame_n');
+    box(doorFrame, mat.trim, 0.14, 0.14, 1.46, 3.08, 2.18, 0, 'front_door_frame_top');
+    box(body, mat.lamp, 0.12, 0.16, 0.18, 3.16, 2.35, 0.88, 'front_door_lamp');
+
+    doorGroup = new THREE.Group();
+    doorGroup.name = 'front_door';
+    doorGroup.position.set(3.1, 0, 0.58);
+    body.add(doorGroup);
+    doorLeaf = box(doorGroup, mat.door, 0.07, 2.0, 1.08, 0, 1.0, -0.54, 'front_door_leaf');
+    box(doorGroup, mat.doorDark, 0.09, 0.1, 0.86, 0.01, 0.55, -0.54, 'front_door_panel_1');
+    box(doorGroup, mat.doorDark, 0.09, 0.1, 0.86, 0.01, 1.42, -0.54, 'front_door_panel_2');
+    box(doorGroup, mat.metal, 0.1, 0.12, 0.12, 0.06, 1.02, -0.92, 'front_door_handle');
+
+    // Front windows: trim, glass and one static X-board on window 2.
+    for (const id of ['front_window_1', 'front_window_2']) {
+      const spec = HOUSE_SPEC.openings[id];
+      const z = spec.local[2];
+      const y = spec.local[1];
+      const wg = new THREE.Group();
+      wg.name = id;
+      body.add(wg);
+      box(wg, mat.trim, 0.12, 1.26, 0.12, 3.06, y, z + 0.66, id + '_frame_s');
+      box(wg, mat.trim, 0.12, 1.26, 0.12, 3.06, y, z - 0.66, id + '_frame_n');
+      box(wg, mat.trim, 0.12, 0.12, 1.44, 3.06, y + 0.62, z, id + '_frame_top');
+      box(wg, mat.trim, 0.12, 0.12, 1.44, 3.06, y - 0.62, z, id + '_frame_sill');
+      box(wg, mat.glass, 0.06, 1.0, 1.1, 3.03, y, z, id + '_glass');
+      box(wg, mat.trim, 0.07, 0.06, 1.1, 3.07, y, z, id + '_mullion_h');
+      box(wg, mat.trim, 0.07, 1.0, 0.06, 3.07, y, z, id + '_mullion_v');
+      if (id === 'front_window_2') {
+        const b1 = box(wg, mat.wood, 0.08, 0.14, 1.7, 3.13, y, z, id + '_xboard_1');
+        b1.rotation.x = 0.78;
+        const b2 = box(wg, mat.wood, 0.08, 0.14, 1.7, 3.14, y, z, id + '_xboard_2');
+        b2.rotation.x = -0.78;
+      }
+    }
+
+    // Concrete steps, seated on their own ground.
+    const stepsGround = groundAt(2195.6, -2446);
+    stepsGroup = new THREE.Group();
+    stepsGroup.name = 'steps';
+    stepsGroup.position.y = stepsGround - houseGround;
+    body.add(stepsGroup);
+    box(stepsGroup, mat.concrete, 0.7, 0.18, 1.5, 3.32, 0.18, 0, 'steps_upper');
+    box(stepsGroup, mat.concrete, 0.7, 0.18, 1.7, 3.95, 0.09, 0, 'steps_lower');
+
+    // Side carport on the south side: roof + four posts seated on real ground.
+    const carport = new THREE.Group();
+    carport.name = 'carport';
+    body.add(carport);
+    box(carport, mat.roof, 6.5, 0.14, 4.35, 0, 2.48, 6.0, 'carport_roof');
+    box(carport, mat.trim, 6.6, 0.12, 0.14, 0, 2.38, 4.08, 'carport_beam_house');
+    box(carport, mat.trim, 6.6, 0.12, 0.14, 0, 2.38, 7.92, 'carport_beam_outer');
+    const postDefs = [
+      [-2.8, 4.2], [2.8, 4.2], [-2.8, 7.8], [2.8, 7.8],
+    ];
+    postDefs.forEach(([lx, lz], i) => {
+      const wx = ROOT_X + lx, wy = ROOT_Y - lz;
+      const baseLocal = groundAt(wx, wy) - houseGround;
+      const topLocal = 2.42;
+      const h = Math.max(0.5, topLocal - baseLocal);
+      const post = box(body, mat.woodDark, 0.22, h, 0.22, lx, baseLocal + h / 2, lz, 'carport_post_' + (i + 1));
+      postMeshes.push(post);
+    });
+
+    // Woodpile in the north-west corner, with a tarp.
+    const woodGround = groundAt(2189.75, -2441.25);
+    woodpileGroup = new THREE.Group();
+    woodpileGroup.name = 'woodpile';
+    woodpileGroup.position.set(-2.25, woodGround - houseGround, -4.75);
+    body.add(woodpileGroup);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 2; col++) {
+        box(woodpileGroup, row % 2 ? mat.woodDark : mat.wood, 1.28, 0.28, 0.46,
+          0, 0.15 + row * 0.3, -0.38 + col * 0.76, 'woodpile_log');
+      }
+    }
+    const tarp = box(woodpileGroup, mat.tarp, 1.5, 0.12, 1.58, 0, 1.05, 0, 'woodpile_tarp');
+    tarp.rotation.y = 0.05;
+    box(woodpileGroup, mat.woodDark, 0.1, 0.9, 0.1, -0.66, 0.45, -0.7, 'woodpile_post');
+
+    // Board rack under the carport.
+    const rackGround = groundAt(2190, -2452.5);
+    rackGroup = new THREE.Group();
+    rackGroup.name = 'board_rack';
+    rackGroup.position.set(-2.0, rackGround - houseGround, 6.5);
+    body.add(rackGroup);
+    box(rackGroup, mat.woodDark, 0.12, 1.2, 0.12, -0.45, 0.6, 0, 'board_rack_post_1');
+    box(rackGroup, mat.woodDark, 0.12, 1.2, 0.12, 0.45, 0.6, 0, 'board_rack_post_2');
+    box(rackGroup, mat.wood, 1.08, 0.1, 0.16, 0, 1.12, 0, 'board_rack_bar');
+    const board = box(rackGroup, mat.wood, 0.22, 1.05, 0.05, 0.1, 0.55, 0.04, 'board_rack_board');
+    board.rotation.z = -0.12;
+
+    detailRoot = standIn;
+  }
+
+  // Barricade overlays: 3 tiers per opening (Makeshift, Mended, Proper).
+  function buildBarricades() {
+    cleanGroup(overlayRoot);
+    Object.keys(barricadeGroups).forEach((k) => delete barricadeGroups[k]);
+    for (const id of OPENING_IDS) {
+      const spec = HOUSE_SPEC.openings[id];
+      const [x, y, z] = spec.local;
+      const group = new THREE.Group();
+      group.name = 'barricade_' + id;
+      group.visible = false;
+      const tiers = [];
+      const w = spec.width + 0.04, h = spec.height;
+      // Tier 1: Makeshift — three rough horizontal boards.
+      const g1 = new THREE.Group();
+      for (let i = -1; i <= 1; i++) {
+        box(g1, mat.wood, 0.09, 0.2, w * 0.96, x + 0.11, y + i * h * 0.29, z, id + '_t1_plank');
+      }
+      group.add(g1);
+      tiers.push(g1);
+      // Tier 2: Mended — metal straps across the boards.
+      const g2 = new THREE.Group();
+      for (const dz of [-w * 0.28, w * 0.28]) {
+        box(g2, mat.metal, 0.06, h * 0.9, 0.13, x + 0.17, y, z + dz, id + '_t2_strap');
+      }
+      group.add(g2);
+      tiers.push(g2);
+      // Tier 3: Proper — sheet metal panel and corner bolts.
+      const g3 = new THREE.Group();
+      box(g3, mat.metalDark, 0.05, h * 0.82, w * 0.82, x + 0.2, y, z, id + '_t3_sheet');
+      for (const dy of [-h * 0.34, h * 0.34]) {
+        for (const dz of [-w * 0.34, w * 0.34]) {
+          box(g3, mat.metal, 0.08, 0.09, 0.09, x + 0.23, y + dy, z + dz, id + '_t3_bolt');
+        }
+      }
+      group.add(g3);
+      tiers.push(g3);
+      overlayRoot.add(group);
+      barricadeGroups[id] = { group, tiers };
+    }
+  }
+
+  function buildAll() {
+    buildStandIn();
+    buildBarricades();
+    applyStateToVisuals();
+  }
+
+  function applyStateToVisuals() {
+    for (const id of OPENING_IDS) {
+      const o = state.openings[id];
+      const bg = barricadeGroups[id];
+      if (bg) {
+        bg.group.visible = o.tier > 0;
+        for (let i = 0; i < 3; i++) bg.tiers[i].visible = o.tier >= i + 1;
+      }
+    }
+    const door = state.openings.front_door;
+    const doorBlocked = door.tier > 0 || !state.doorOpen;
+    if (doorGroup) doorGroup.rotation.y = doorBlocked ? 0 : -1.15;
+  }
+
+  // ------------------------------------------------------------ collision --
+  function getColliders() {
+    const out = staticCollisionRects().map((r) => ({
+      id: r.id, kind: r.kind, rect: rectToBB(r), pts: rectToPoly(r),
+    }));
+    const door = state.openings.front_door;
+    if (door.tier > 0 || !state.doorOpen) {
+      const r = doorRect();
+      out.push({ id: r.id, kind: r.kind, rect: rectToBB(r), pts: rectToPoly(r) });
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------- base validation --
+  function validatePlacement(type, _cell, _rot, ctx) {
+    if (!ctx || typeof ctx.footprint !== 'function') return null;
+    const fp = ctx.footprint(type, _cell, _rot ? 1 : 0);
+    if (!fp) return null;
+    const r = rectFromFootprint(fp);
+    const bodyClear = {
+      x0: HOUSE_SPEC.body.x0 - 0.12, x1: HOUSE_SPEC.body.x1 + 0.12,
+      y0: HOUSE_SPEC.body.y0 - 0.12, y1: HOUSE_SPEC.body.y1 + 0.12,
+    };
+    if (rectOverlap(r, bodyClear)) {
+      return { ok: false, reason: 'house', message: 'Inside the house — build in the yard' };
+    }
+    if (rectOverlap(r, HOUSE_SPEC.woodpile)) {
+      return { ok: false, reason: 'woodpile', message: 'The woodpile corner is full' };
+    }
+    if (rectOverlap(r, HOUSE_SPEC.carport)) {
+      if (type === 'workbench' || type === 'board_rack') return null;
+      return { ok: false, reason: 'carport', message: 'Carport is for the workbench and board rack' };
+    }
+    return null;
+  }
+
+  function snapAnchor(type, x, y) {
+    for (const a of Object.values(HOUSE_SPEC.anchors)) {
+      if (!a.types.includes(type)) continue;
+      if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------- actions ----
+  function opening(id) { return state.openings[id] || null; }
+  function costFor(id) {
+    const o = opening(id);
+    const spec = HOUSE_SPEC.openings[id];
+    if (!o || !spec || o.tier >= 3) return null;
+    return { ...(spec.cost[o.tier + 1] || {}) };
+  }
+  function repairCost(id) {
+    const o = opening(id);
+    const spec = HOUSE_SPEC.openings[id];
+    if (!o || !spec || o.tier <= 0 || o.hp >= o.maxHp) return {};
+    const missing = Math.max(0, 1 - o.hp / Math.max(1, o.maxHp));
+    const paid = spec.cost[o.tier] || {};
+    const out = {};
+    for (const [k, v] of Object.entries(paid)) {
+      const n = Math.ceil(v * missing * 0.5);
+      if (n > 0) out[k] = n;
+    }
+    if (!Object.keys(out).length) out.wood = 1;
+    return out;
+  }
+  function barricade(id) {
+    const o = opening(id);
+    const spec = HOUSE_SPEC.openings[id];
+    if (!o || !spec) return { ok: false, reason: 'unknown-opening', message: 'Unknown opening' };
+    if (o.tier >= 3) return { ok: false, reason: 'max-tier', message: spec.label + ' is already Proper' };
+    o.tier += 1;
+    o.maxHp = spec.hp[o.tier];
+    o.hp = o.maxHp;
+    if (id === 'front_door') state.doorOpen = false;
+    applyStateToVisuals();
+    emit('house:barricaded', { id, tier: o.tier, hp: o.hp, maxHp: o.maxHp, name: BARRICADE_TIER_NAMES[o.tier] });
+    return { ok: true, id, tier: o.tier, hp: o.hp, maxHp: o.maxHp, name: BARRICADE_TIER_NAMES[o.tier] };
+  }
+  function repair(id) {
+    const o = opening(id);
+    if (!o || o.tier <= 0) return { ok: false, reason: 'open', message: 'Barricade it first' };
+    if (o.hp >= o.maxHp) return { ok: false, reason: 'full-hp', message: 'Already undamaged' };
+    o.hp = o.maxHp;
+    applyStateToVisuals();
+    emit('house:repaired', { id, hp: o.hp, maxHp: o.maxHp });
+    return { ok: true, id, hp: o.hp, maxHp: o.maxHp };
+  }
+  function damage(id, amount) {
+    const o = opening(id);
+    const spec = HOUSE_SPEC.openings[id];
+    if (!o || !spec || o.tier <= 0) return { ok: false, reason: 'open' };
+    const amt = Math.max(0, Math.round(Number(amount) || 0));
+    if (!amt) return { ok: true, applied: 0, hp: o.hp, destroyed: false };
+    const before = o.hp;
+    o.hp = Math.max(0, o.hp - amt);
+    const destroyed = o.hp <= 0;
+    if (destroyed) {
+      o.tier = 0;
+      o.hp = 0;
+      o.maxHp = 0;
+      if (id === 'front_door') state.doorOpen = false; // door leaf stays closed after the boards break
+    }
+    applyStateToVisuals();
+    emit(destroyed ? 'house:breached' : 'house:damaged', {
+      id, label: spec.label, amount: before - o.hp, hp: o.hp, maxHp: o.maxHp,
+      destroyed, tier: o.tier,
+    });
+    return { ok: true, applied: before - o.hp, hp: o.hp, maxHp: o.maxHp, destroyed, tier: o.tier };
+  }
+  function setDoorOpen(open) {
+    const door = state.openings.front_door;
+    if (door.tier > 0) return { ok: false, reason: 'barricaded', message: 'Remove the barricade first' };
+    state.doorOpen = !!open;
+    applyStateToVisuals();
+    emit('house:door', { open: state.doorOpen });
+    return { ok: true, open: state.doorOpen };
+  }
+  function weatherWear(frac = 0.03) {
+    let changed = false;
+    for (const id of OPENING_IDS) {
+      const o = state.openings[id];
+      if (o.tier <= 0) continue;
+      const loss = Math.max(1, Math.round(o.maxHp * frac));
+      const next = Math.max(1, o.hp - loss);
+      if (next !== o.hp) { o.hp = next; changed = true; }
+    }
+    if (changed) applyStateToVisuals();
+    return changed;
+  }
+  function raidTarget() {
+    // Only barricades are raid targets; an unbarricaded door is a door, not HP.
+    for (const id of OPENING_IDS) {
+      const o = state.openings[id];
+      if (o.tier > 0) return { id, kind: HOUSE_SPEC.openings[id].kind, tier: o.tier, hp: o.hp, maxHp: o.maxHp };
+    }
+    return null;
+  }
+  function comfort() {
+    let n = 0;
+    if (state.openings.front_door.tier > 0) n += 2;
+    if (state.openings.front_window_1.tier > 0) n += 1;
+    if (state.openings.front_window_2.tier > 0) n += 1;
+    if (!state.doorOpen) n += 1;
+    return n;
+  }
+
+  // -------------------------------------------------------------- UI info ----
+  function getUIInfo() {
+    const openings = OPENING_IDS.map((id) => {
+      const spec = HOUSE_SPEC.openings[id];
+      const o = state.openings[id];
+      return {
+        id, label: spec.label, kind: spec.kind,
+        tier: o.tier, tierName: BARRICADE_TIER_NAMES[o.tier], tierHint: BARRICADE_TIER_HINTS[o.tier],
+        hp: o.hp, maxHp: o.maxHp,
+        nextCost: costFor(id), repairCost: repairCost(id),
+        openable: id === 'front_door' && o.tier === 0,
+        open: id === 'front_door' ? !!state.doorOpen : false,
+      };
+    });
+    return { active: true, siteId: LEE_ST_SITE_ID, openings, anchors: HOUSE_SPEC.anchors };
+  }
+
+  // --------------------------------------------------------------- seating ---
+  function reseat() {
+    const nextGround = groundAt(ROOT_X, ROOT_Y);
+    houseGround = nextGround;
+    root.position.set(ROOT_X, houseGround, -ROOT_Y);
+
+    // Rebuild the terrain-following floor and component seats.
+    const floor = standIn.getObjectByName('house_floor');
+    if (floor && floor.geometry) {
+      const arr = [];
+      for (const [lx, lz] of [[-2.85, -3.85], [2.85, -3.85], [2.85, 3.85], [-2.85, 3.85]]) {
+        const wx = ROOT_X + lx, wy = ROOT_Y - lz;
+        arr.push(lx, groundAt(wx, wy) - houseGround + 0.04, lz);
+      }
+      const pos = floor.geometry.attributes.position;
+      if (pos && pos.count === 6) {
+        const vals = [
+          arr[0], arr[1], arr[2], arr[3], arr[4], arr[5], arr[6], arr[7], arr[8],
+          arr[0], arr[1], arr[2], arr[6], arr[7], arr[8], arr[9], arr[10], arr[11],
+        ];
+        pos.array.set(vals);
+        pos.needsUpdate = true;
+        floor.geometry.computeVertexNormals();
+      }
+    }
+    if (stepsGroup) stepsGroup.position.y = groundAt(2195.6, -2446) - houseGround;
+    if (woodpileGroup) woodpileGroup.position.y = groundAt(2189.75, -2441.25) - houseGround;
+    if (rackGroup) rackGroup.position.y = groundAt(2190, -2452.5) - houseGround;
+    for (let i = 0; i < postMeshes.length; i++) {
+      const def = [[-2.8, 4.2], [2.8, 4.2], [-2.8, 7.8], [2.8, 7.8]][i];
+      const post = postMeshes[i];
+      if (!post || !def) continue;
+      const [lx, lz] = def;
+      const baseLocal = groundAt(ROOT_X + lx, ROOT_Y - lz) - houseGround;
+      const h = Math.max(0.5, 2.42 - baseLocal);
+      post.scale.y = h / (post.geometry.parameters.height || 1);
+      post.position.y = baseLocal + h / 2;
+    }
+  }
+
+  // ------------------------------------------------------------- model swap --
+  function useModelTemplate(tpl) {
+    if (!tpl || typeof tpl.clone !== 'function') return false;
+    modelTemplate = tpl;
+    const clone = tpl.clone(true);
+    clone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    // Fit the authored model to the compound bounds (local x -3..4.2, z -5.5..8).
+    const box3 = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    box3.getSize(size);
+    const scale = Math.min(7.2 / Math.max(0.001, size.x), 13.5 / Math.max(0.001, size.z));
+    clone.scale.setScalar(scale);
+    const box2 = new THREE.Box3().setFromObject(clone);
+    const center = new THREE.Vector3();
+    box2.getCenter(center);
+    // Compound local centre: x 0.6, z 1.25 (from -3..4.2 and -5.5..8).
+    clone.position.x += 0.6 - center.x;
+    clone.position.z += 1.25 - center.z;
+    clone.position.y -= box2.min.y;
+    cleanGroup(visualRoot);
+    visualRoot.add(clone);
+    visualRoot.visible = true;
+    standIn.visible = false;
+    overlayRoot.visible = true;
+    detailRoot = visualRoot;
+    modelApplied = true;
+    emit('house:model-swapped', { id: 'base-house' });
+    return true;
+  }
+
+  function updateLod(cameraPos) {
+    if (!cameraPos) return;
+    const dx = cameraPos.x - ROOT_X, dz = cameraPos.z + ROOT_Y;
+    const d2 = dx * dx + dz * dz;
+    root.visible = d2 < 460 * 460;
+    if (stepsGroup) stepsGroup.visible = d2 < 160 * 160;
+    if (woodpileGroup) woodpileGroup.visible = d2 < 160 * 160;
+    if (rackGroup) rackGroup.visible = d2 < 160 * 160;
+  }
+
+  // ------------------------------------------------------------- lifecycle ---
+  root.position.set(ROOT_X, houseGround, -ROOT_Y);
+  buildAll();
+  reseat();
+  if (modelTemplate) useModelTemplate(modelTemplate);
+
+  function serialize() {
+    const openings = {};
+    for (const id of OPENING_IDS) {
+      const o = state.openings[id];
+      openings[id] = { tier: o.tier, hp: o.hp, maxHp: o.maxHp };
+    }
+    return { version: 1, siteId: LEE_ST_SITE_ID, doorOpen: !!state.doorOpen, openings };
+  }
+  function load(raw) {
+    state = normalizeHouseState(raw);
+    applyStateToVisuals();
+    return { ok: true, state: serialize() };
+  }
+
+  return {
+    siteId: LEE_ST_SITE_ID,
+    root,
+    spec: HOUSE_SPEC,
+    getState: () => serialize(),
+    load,
+    serialize,
+    reseat,
+    updateLod,
+    getColliders,
+    validatePlacement,
+    snapAnchor,
+    getUIInfo,
+    getOpenings: () => getUIInfo().openings,
+    getOpening: (id) => (state.openings[id] ? { id, ...state.openings[id] } : null),
+    costFor,
+    repairCost,
+    barricade,
+    repair,
+    damage,
+    setDoorOpen,
+    weatherWear,
+    raidTarget,
+    comfort,
+    isDoorOpen: () => !!state.doorOpen,
+    isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
+    useModelTemplate,
+    modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
+    getAnchor: (name) => (HOUSE_SPEC.anchors[name] ? { ...HOUSE_SPEC.anchors[name] } : null),
+    worldDoor: () => ({ x: HOUSE_SPEC.door_scene[0], y: HOUSE_SPEC.door_scene[1] }),
+    staticCollisionRects,
+  };
+}

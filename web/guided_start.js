@@ -10,18 +10,18 @@ export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
 export const GUIDE_STEPS = [
   { id: 'board',   text: 'Grab your board' },
   { id: 'loot',    text: 'Find a loot spot' },
-  { id: 'home',    text: 'Bring the scrap home' },
-  { id: 'claim',   text: 'Claim a lot' },
-  { id: 'build',   text: 'Build a floor, wall and door' },
+  { id: 'home',    text: 'Bring the scrap to the Lee Street house' },
+  { id: 'claim',   text: 'Claim the Lee Street house' },
+  { id: 'build',   text: 'Barricade the front door' },
   { id: 'morning', text: 'Survive until morning' },
 ];
 
 export const GUIDE_HINTS = {
   board: 'Walk to the board. Step on it.',
   loot: 'Follow the arrow. Tap Use at the loot spot.',
-  home: 'Follow the arrow. Stand in the lot.',
-  claim: 'Stand in the lot. Tap Claim this lot.',
-  build: 'Tap Build base. Place a floor first.',
+  home: 'Follow the road arrow to the house on Lee Street.',
+  claim: 'Stand on the house lot. Tap Claim this lot.',
+  build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
   morning: 'Stay alive until dawn.',
 };
 
@@ -130,6 +130,7 @@ body.guide-claim-step #bb-action[data-mode="claim"]{outline:2px solid #ffe19a !i
 body.guide-build-step #bb-action[data-mode="own"]{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
 body.guide-build-step #pause-build-btn{outline:2px solid #ffe19a !important;outline-offset:2px;animation:guideBuildPulse 1.05s ease-in-out infinite !important;}
 body.guide-build-step #bb-panel .bb-tile[data-type="floor"],body.guide-build-step #bb-panel .bb-tile[data-type="wall"],body.guide-build-step #bb-panel .bb-tile[data-type="door"]{border-color:#ffbe46 !important;box-shadow:0 0 0 1px #ffbe46 inset,0 0 12px rgba(255,190,70,.35) !important;}
+body.guide-build-step #bb-house-row{border-radius:12px;box-shadow:0 0 0 2px #ffbe46,0 0 16px rgba(255,190,70,.45);}
 @keyframes guidePulse{0%{transform:translateX(-50%) scale(1);}35%{transform:translateX(-50%) scale(1.045);}100%{transform:translateX(-50%) scale(1);}}
 @keyframes guideBuildPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,190,70,.7),0 0 12px rgba(255,190,70,.45);}50%{box-shadow:0 0 0 3px #ffe19a,0 0 28px rgba(255,190,70,.95);}}
 @media (prefers-reduced-motion: reduce){
@@ -342,6 +343,15 @@ export function createGuidedStart(opts) {
       const s = siteById(state.homeSiteId);
       if (s) return s;
     }
+    const preferredId = opts.preferredSiteId || (typeof opts.getHouse === 'function' && opts.getHouse() ? opts.getHouse().siteId : null);
+    if (preferredId) {
+      const ps = siteById(preferredId);
+      if (ps) {
+        state.homeSiteId = preferredId;
+        save();
+        return ps;
+      }
+    }
     const p = player();
     const sites = opts.getSites ? opts.getSites() : [];
     const best = nearestSite(sites, p.x, p.y);
@@ -417,7 +427,21 @@ export function createGuidedStart(opts) {
     if (!site) { target = null; return; }
     const c = siteCenter(site);
     if (!c) { target = null; return; }
-    target = { x: c.x, y: c.y, kind: 'site', siteId: site.id, name: site.name || 'the lot' };
+    const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
+    const houseDoor = typeof opts.getHouseDoor === 'function' ? opts.getHouseDoor() : null;
+    const preferId = opts.preferredSiteId || (house ? house.siteId : null);
+    const dest = (houseDoor && site.id === preferId) ? { x: houseDoor.x, y: houseDoor.y } : c;
+    let route = null;
+    const straight = Math.hypot(dest.x - p.x, dest.y - p.y);
+    if (typeof opts.roadRoute === 'function' && straight > 16) {
+      try {
+        const r = opts.roadRoute({ x: p.x, y: p.y }, { x: dest.x, y: dest.y });
+        if (r && r.next && finite(r.next.x) && finite(r.next.y)) {
+          route = { next: { x: r.next.x, y: r.next.y }, distance: finite(r.distance) ? r.distance : null };
+        }
+      } catch (e) { route = null; }
+    }
+    target = { x: dest.x, y: dest.y, kind: 'site', siteId: site.id, name: site.name || 'the house', route };
   }
 
   function syncMarker() {
@@ -473,7 +497,11 @@ export function createGuidedStart(opts) {
       if (claimed) state.homeSiteId = claimed;
       confirm = 'Lot claimed.';
     } else if (idx === 4) {
-      confirm = 'Wall and door built.';
+      const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
+      const ops = typeof opts.getHouseOpenings === 'function' ? opts.getHouseOpenings() : [];
+      const claimed = opts.getClaimedSiteId ? opts.getClaimedSiteId() : null;
+      confirm = (house && claimed === house.siteId && ops.some((o) => o && o.tier > 0))
+        ? 'House barricaded.' : 'Wall and door built.';
     } else if (idx === 5) {
       confirm = 'You made it to morning.';
     }
@@ -549,6 +577,11 @@ export function createGuidedStart(opts) {
       if (!claimed) return false;
       const activeSite = opts.getActiveSite ? opts.getActiveSite() : null;
       if (activeSite && activeSite.id && activeSite.id !== claimed) return false;
+      const house = typeof opts.getHouse === 'function' ? opts.getHouse() : null;
+      if (house && claimed === house.siteId) {
+        const ops = typeof opts.getHouseOpenings === 'function' ? opts.getHouseOpenings() : [];
+        if (ops.some((o) => o && o.tier > 0)) return true;
+      }
       const pieces = opts.getPieces ? opts.getPieces() : [];
       let wall = false, door = false;
       for (const piece of pieces) {
@@ -576,10 +609,13 @@ export function createGuidedStart(opts) {
   function syncPointsToCamera() {
     if (!target) return;
     const p = player();
-    const dx = target.x - p.x, dy = target.y - p.y;
-    const d = Math.hypot(dx, dy);
+    const straight = Math.hypot(target.x - p.x, target.y - p.y);
+    const ax = target.route && target.route.next ? target.route.next.x : target.x;
+    const ay = target.route && target.route.next ? target.route.next.y : target.y;
+    const dx = ax - p.x, dy = ay - p.y;
+    const d = (target.route && finite(target.route.distance) && straight > 6) ? target.route.distance : straight;
     metaEl.textContent = 'Step ' + (state.step + 1) + ' of ' + GUIDE_STEPS.length +
-      (d > 2.5 ? ' · ' + distLabel(d) : ' · Here');
+      (straight > 2.5 ? ' · ' + distLabel(d) : ' · Here');
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
     const camYaw = Math.atan2(dir.x, -dir.z);
@@ -587,7 +623,7 @@ export function createGuidedStart(opts) {
     let rel = targetYaw - camYaw;
     while (rel > Math.PI) rel -= Math.PI * 2;
     while (rel < -Math.PI) rel += Math.PI * 2;
-    if (d <= 1.5) {
+    if (straight <= 1.5) {
       arrowEl.style.transform = 'rotate(0deg)';
       arrowEl.style.opacity = '0.35';
     } else {
