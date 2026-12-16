@@ -344,8 +344,9 @@ rejects any skip over 0.201 m (0.20 m plus rounding), and a detail token never
 waives that limit. The car wash keeps 13 small parts: six 0.16 m soap
 nozzles, three 0.076 m coin knobs, three 0.10 m coin slots and one 0.14 m trash
 handle. Deli Mile keeps three: two 0.18 m meter dials and one 0.14 m trash
-handle. The full 91-row car-wash list is in
-`sunshine-car-wash/skip-list.md`.
+handle. The style tool prints the full 91-row car-wash list on demand; there is no
+static copy: `blender --background --factory-startup --python
+models/_lib/style_building.py -- sunshine-car-wash --skip-list`.
 
 The bank drops 11 thin/decal parts (1,022 tris: window bars, door panels and
 handles, door transom and bar, one bin lid, barrel hoops, AC grilles, barricade
@@ -394,6 +395,27 @@ footprint (+10%); the extra 0.4 m is the existing porch and steps, unchanged
 from the source. The garage shed height is 3.98 m against 3.6 m (+10%); that is
 also unchanged from the source. Sombrero Express and Char & Grill keep their
 pre-existing source/README height differences.
+
+### Live screenshots by batch
+
+Live in-game captures at 390 x 844, HUD hidden, taken after each batch went
+live. Walk them in batch order:
+
+**Batch 1**
+- [sombrero-express](screenshots/sombrero-express-390x844.png)
+- [char-and-grill](screenshots/char-and-grill-390x844.png)
+- [sunshine-car-wash](screenshots/sunshine-car-wash-390x844.png)
+- [deli-mile](screenshots/deli-mile-390x844.png)
+- [cypress-savings-bank](screenshots/cypress-savings-bank-390x844.png)
+- [shoals-tire-and-wheel](screenshots/shoals-tire-and-wheel-390x844.png)
+
+**Batch 2**
+- [country-church](screenshots/country-church-390x844.png)
+- [garage-shed](screenshots/garage-shed-390x844.png)
+- [lakeside-cabin](screenshots/lakeside-cabin-390x844.png)
+- [metal-barn](screenshots/metal-barn-390x844.png)
+- [mobile-home](screenshots/mobile-home-390x844.png)
+- [park-pavilion](screenshots/park-pavilion-390x844.png)
 
 ### The 23 building slots
 
