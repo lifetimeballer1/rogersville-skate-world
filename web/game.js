@@ -2985,11 +2985,22 @@ function mergeBlenderCollision(rects) {
       Math.abs((bb[3] - bb[2]) - s[3]) <= 2);
     const isUndrawnParcel = overlaps && fpArea >= 3000 && rectAreaSum > 0 &&
       fpArea > 4 * rectAreaSum && nearestCen > 15;
+    // 3. Concave site outlines below the parcel gate: a large, mostly-empty
+    // polygon (solidity = area/bbox < 0.6) whose drawn rects cover under a
+    // quarter of it. The rects stay as colliders; the outline is an
+    // invisible wall over grass/parking, and its concave pockets trap the
+    // rider (osm/way/647451463, 853 m2 vs 154 m2 of rects, solidity 0.53,
+    // sits on the guided spawn->lot arrow and pinned skate and walk alike).
+    // Measured over town.json this gate drops 7 footprints, all with rects
+    // retained; solid large buildings (solidity >= 0.6) are untouched.
+    const solidity = fpArea / Math.max(1, (bb[1] - bb[0]) * (bb[3] - bb[2]));
+    const isConcaveGhost = overlaps && fpArea >= 600 && rectAreaSum > 0 &&
+      fpArea > 4 * rectAreaSum && solidity < 0.6;
     const terrain = inTerrain(bb);
-    if (terrain && (isFrontageGhost || isUndrawnParcel)) {
+    if (terrain && (isFrontageGhost || isUndrawnParcel || isConcaveGhost)) {
       dropped.push({ cx: fc[0], cy: fc[1], w: bb[1] - bb[0], h: bb[3] - bb[2],
         fpArea, rectAreaSum, nearestCen: nearestCen === Infinity ? null : nearestCen,
-        reason: isFrontageGhost ? 'frontage' : 'parcel' });
+        reason: isFrontageGhost ? 'frontage' : isUndrawnParcel ? 'parcel' : 'concave' });
     } else if (overlaps || !terrain) {
       keptPts.push(pts);
       keptBB.push(bb);
@@ -3225,6 +3236,7 @@ Object.assign(window.__rsw, {
 // Recorded when the extras are built, so the game knows what can be ground.
 const grindSpots = [];
 let grind = null;
+let contactWas = false; // wall contact last frame: impact loss is edge-triggered
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
                 popBonus: 0, popKind: '' };
 // Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
@@ -9083,11 +9095,6 @@ function update(dt, clockDt) {
       hitAny = true;
     }
   }
-  if (hitAny) {
-    if (!grind && player.v > 4.2) bail();
-    player.v *= 0.5;
-  }
-
   // Entrance barricades and the burned car.
   if (extraColliders.length) {
     for (const o of offs) {
@@ -9097,11 +9104,17 @@ function update(dt, clockDt) {
       player.y += push[1];
       hitAny = true;
     }
-    if (hitAny && player.v > 4.2) {
-      if (!grind) bail();
-      player.v *= 0.5;
-    }
   }
+  // Impact loss once, on first contact: halving v every touching frame
+  // pinned the rider against any wall (equilibrium ~0.1 m/s at 60 Hz, worse
+  // at 120 Hz) and made concave collider pockets inescapable. While contact
+  // persists pushOut still cancels the into-wall movement, so the rider
+  // slides along the wall at speed instead of sticking to it.
+  if (hitAny && !contactWas) {
+    if (!grind && player.v > 4.2) bail();
+    player.v *= 0.5;
+  }
+  contactWas = hitAny;
 
   // Grinding: on the skateboard, near a rail or ledge, moving along it.
   if (player.type === 'skate' && !grind && trick.air <= 0.0001 && player.v > 2.0) {
@@ -10454,7 +10467,10 @@ fetch('town.json')
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.
     try {
-      dressing = createVisualDressing({ scene, town, groundHeight, quality: 2 });
+      // Wrapper, not the bare function: groundHeight is reassigned when the
+      // baked grid / terrain sampler arrive, and a bare capture would seat
+      // grass and props on the stale DEM sampler for the whole session.
+      dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
       window.__rsw.visual.dressing = dressing;
       dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
       applyVisualQuality();
