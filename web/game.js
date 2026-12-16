@@ -41,7 +41,7 @@ import { createVisualDressing } from './visual_dressing.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
 import { loadProfile, saveProfile } from './survival_save.js';
-import { RESOURCE_IDS, TIER_NAMES } from './ids.js';
+import { RESOURCE_IDS } from './ids.js';
 import { streamRng } from './prng.js';
 import { planLootPlaces, createLootDirector } from './loot_director.js';
 import { createSiegeDirector } from './siege.js';
@@ -49,7 +49,7 @@ import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
 import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js';
 import { createBuildSfx } from './build_sfx.js';
-import { availableRecipes } from './economy.js';
+import { scrapJunk as economyScrapJunk } from './economy.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -59,6 +59,10 @@ const profileLoadResult = loadProfile({ storage: profileStore });
 let survivalProfile = profileLoadResult.profile;
 let profileLoadErrors = Array.isArray(profileLoadResult.errors) ? profileLoadResult.errors.slice() : [];
 let profileMigrated = !!profileLoadResult.migrated;
+const WILD_CLAIMS = (() => {
+  try { return new URLSearchParams(window.location.search).get('wild') === '1'; }
+  catch (e) { return false; }
+})();
 
 // Boot timestamps for the phone baseline (B0-baseline needs real device stages:
 // the shim-owned array is the primary store; performance.mark is the enhancement).
@@ -5306,11 +5310,14 @@ if (useBtn) {
     // Context Use: a tap that bandages, eats, drinks or refuels resolves at
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
-    if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel') {
+    if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
+        || act.kind === 'salvage' || act.kind === 'claim') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
-      survivalConsume(act.kind);
+      if (act.kind === 'salvage') salvageJunkHere();
+      else if (act.kind === 'claim') claimWildSiteHere();
+      else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
       return;
@@ -5755,7 +5762,10 @@ function saveSurvivalStore(patch) {
       const r = sanitizeSurvivalReport(patch.lastReport);
       p.survival.lastReport = r;
       if (siegeDirector && siegeDirectorReady) {
-        try { p.siege.lastReport = r; } catch (e) {}
+        try {
+          const sr = siegeDirector.makeReport ? siegeDirector.makeReport(r) : r;
+          p.siege.lastReport = sr || r;
+        } catch (e) { p.siege.lastReport = r; }
       }
     }
     if ('objIndex' in patch) p.survival.objIndex = sanitizeObjIndex(patch.objIndex);
@@ -5781,7 +5791,7 @@ let baseStorageFailures = 0;
 // fuel/parts stay in the haul for Use and refuel; fuel cans also fill the tank. Phase E2 T1: a transfer, not a copy —
 // granted haul keys are decremented (empties-preserving loot.load), so
 // haul+wallet grows only by each search's yield. Rates shell-side only.
-const HAUL_TO_BUILD = { wood: 'wood', metal: 'metal', cloth: 'cloth' };
+const HAUL_TO_BUILD = { wood: 'wood', metal: 'metal', cloth: 'cloth', junk: 'junk' };
 let lastHaulSeen = null;
 function syncHaulToInventory() {
   if (!survival) return;
@@ -7142,6 +7152,8 @@ function initBase() {
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
     persist: () => saveProfileNow(),
     siteId: survivalProfile.base.siteId || undefined,
+    allowWild: WILD_CLAIMS || !!(survivalProfile.base && survivalProfile.base.wild),
+    townBounds: town.bounds ? { minX: town.bounds.minx, maxX: town.bounds.maxx, minY: town.bounds.miny, maxY: town.bounds.maxy } : undefined,
     getPlayerPos: () => ({ x: player.x, y: player.y }),
     onEvent: (type, payload) => handleSurvivalEvent(type, payload),
     // House slice extension hooks (web/base_build.js).
@@ -7228,8 +7240,12 @@ function initBase() {
     if (ok) {
       const bootSiteId = survivalProfile.base && survivalProfile.base.siteId;
       const bootSite = base.getSite();
-      if (bootSiteId && bootSite && bootSiteId !== bootSite.id && base.selectSite) {
-        base.selectSite(bootSiteId);
+      if (bootSiteId && bootSite && bootSiteId !== bootSite.id) {
+        const wm = /^wild-(-?\d+)-(-?\d+)$/.exec(bootSiteId);
+        if (wm && base.claimSite) {
+          const cr = base.claimSite({ wild: true, playerPos: { x: Number(wm[1]), y: Number(wm[2]) } });
+          if (!cr || !cr.ok) { if (base.selectSite) base.selectSite(bootSiteId); }
+        } else if (base.selectSite) base.selectSite(bootSiteId);
       }
       const loadRes = base.load(survivalProfile.base);
       if (loadRes && loadRes.ok === false) {
@@ -7575,6 +7591,71 @@ function updateHud() {
 // Context Use: search loot > swing at a Hollow > bandage > eat > drink >
 // refuel. The button label says what a tap will do, and it is disabled when
 // nothing applies, so a tap never does nothing silently.
+function pointInSitePoly(x, y, poly) {
+  if (!Array.isArray(poly) || poly.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = Number(poly[i][0]), yi = Number(poly[i][1]);
+    const xj = Number(poly[j][0]), yj = Number(poly[j][1]);
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function inAnyBaseSite() {
+  const sites = allBaseSites();
+  for (const site of sites) if (site && pointInSitePoly(player.x, player.y, site.polygon_m)) return true;
+  return false;
+}
+function nearIntactWorkbench() {
+  if (!base || !base.isLoaded() || !base.listPieces) return null;
+  for (const p of base.listPieces()) {
+    if (!p || p.type !== 'workbench' || !(p.hp > 0)) continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (fp && Math.hypot(player.x - fp.cx, player.y - fp.cy) <= 3.6) return p;
+  }
+  return null;
+}
+function salvageJunkHere() {
+  if (!state.survival || !survival) return false;
+  if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
+  if ((inventory.junk || 0) < 3) { toast('Salvage needs 3 junk', 2); sound('build-error'); return false; }
+  const econ = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
+  const res = economyScrapJunk({
+    junk: inventory.junk,
+    learned: Array.isArray(econ.learned) ? econ.learned : [],
+    salvaged: Number(econ.salvaged) || 0,
+    rng: streamRng(survivalProfile.seed, 'salvage', Number(econ.salvaged) || 0),
+  });
+  if (!res || !res.ok) { toast((res && res.message) || 'Salvage failed', 2.2); sound('build-error'); return false; }
+  for (const [k, d] of Object.entries(res.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) + Number(d || 0));
+  econ.salvaged = (Number(econ.salvaged) || 0) + 1;
+  if (!Array.isArray(econ.learned)) econ.learned = [];
+  for (const id of res.learned || []) if (!econ.learned.includes(id)) econ.learned.push(id);
+  saveInventory();
+  refreshPalette();
+  const line = res.message || 'Salvaged junk';
+  if (survival.hud) survival.hud.toast(line, 2.4);
+  else toast(line, 2.4);
+  sound('build-repair');
+  return true;
+}
+function claimWildSiteHere() {
+  if (!state.survival || !survival) return false;
+  if (!WILD_CLAIMS) { toast('Wild claims need ?wild=1', 2.2); sound('build-error'); return false; }
+  if (!base || !baseReady || !base.claimSite) { toast('Base data still loading…', 1.7); sound('build-error'); return false; }
+  archiveActiveSite();
+  const r = base.claimSite({ wild: true, playerPos: { x: player.x, y: player.y } });
+  if (!r || !r.ok) return false;
+  survivalProfile.base.siteId = r.siteId;
+  survivalProfile.base.wild = true;
+  rebuildBaseColliders();
+  saveProfileNow();
+  if (baseBuildUi && baseBuildUi.restore) { try { baseBuildUi.restore(); } catch (e) {} }
+  if (survival.hud) survival.hud.toast('Wild lot claimed — build here', 2.6);
+  else toast('Wild lot claimed — build here', 2.6);
+  sound('build-place');
+  return true;
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
@@ -7591,6 +7672,8 @@ function survivalUseAction() {
   if (state.thirst < 70 && (haul.water || 0) > 0) return { kind: 'drink', label: 'Drink' };
   const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   if (motor && (state.fuel || 0) < 100 && (haul.fuel || 0) > 0) return { kind: 'refuel', label: 'Refuel' };
+  if (nearIntactWorkbench() && (inventory.junk || 0) >= 3) return { kind: 'salvage', label: 'Salvage junk' };
+  if (WILD_CLAIMS && !inAnyBaseSite()) return { kind: 'claim', label: 'Claim wild lot' };
   return { kind: null, label: 'Use' };
 }
 function survivalConsume(kind) {
@@ -9460,6 +9543,9 @@ function handleSurvivalEvent(type, payload = {}) {
         saveProfileNow();
       }
     }
+  }
+  if (type === 'loot:searched' && siegeDirector && siegeDirectorReady) {
+    try { siegeDirector.addHeat(Math.max(1, Math.round((Number(data.noiseRadius) || 12) / 12))); } catch (e) {}
   }
   if (type === 'key:found' || type === 'poi:discovered' || type === 'poi:cleared'
       || type === 'loot:searched' || type === 'loot:found' || type === 'loot:refill') {
