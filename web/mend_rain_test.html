@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Mend building + rain — self-check</title>
+<style>
+  html, body { margin: 0; background: #20241f; color: #f2efe7;
+    font-family: -apple-system, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { font-size: 13px; opacity: .85; line-height: 1.5; }
+  canvas { display: block; width: 100%; height: 260px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.2); }
+  label { display: flex; gap: 10px; align-items: center; font-size: 13px; margin: 10px 0; }
+  input[type=range] { flex: 1; min-height: 44px; }
+  #summary { font-weight: 800; margin: 12px 0 6px; }
+  #summary.pass { color: #8fd18a; }
+  #summary.fail { color: #ff9a8a; }
+  ul { font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.7;
+    padding-left: 18px; }
+  .bad { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mend, don't build + rain particles — self-check</h1>
+  <p>Pure-logic modules (<code>mend_building.js</code>, <code>rain_particles.js</code>),
+     not wired into the game. The canvas below is only a 2D preview of the rain
+     particle state; the list is the assertion run.</p>
+  <canvas id="c" aria-label="Rain particle preview"></canvas>
+  <label>weather.rainRate
+    <input id="rate" type="range" min="0" max="1" step="0.01" value="0.6">
+    <span id="rateVal">0.60</span>
+  </label>
+  <div id="summary">running…</div>
+  <ul id="results"></ul>
+</main>
+<script type="module">
+import {
+  createMendState, mendPlace, mendPaintRun, mendRemove, mendUpgrade, mendUndo,
+  mendCanPlace, mendComfort, mendInterest, mendRaidOutcome, mendCounts,
+  MEND_MAX_PIECES,
+} from './mend_building.js';
+import {
+  createRainState, updateRain, rainSummary, atmosphereForRain,
+} from './rain_particles.js';
+
+const results = [];
+function check(name, cond) { results.push({ name, ok: !!cond }); }
+const rich = { wood: 999, metal: 999, cloth: 99, parts: 99, water: 99, food: 99, fuel: 99 };
+
+// Grid + paint + caps
+let s = createMendState({ inventory: { ...rich } });
+check('outside 8x8 plot refused', !mendCanPlace(s.pieces, 'wall', [8, 0], 'n').ok);
+let r = mendPaintRun(s, 'fence', [0, 0], [7, 0], 's');
+check('paint run of 8 fences lands atomically', r.ok && r.pieces.length === 8);
+s = r.state;
+check('paint run charged once per piece', s.inventory.wood === 999 - 24);
+check('same physical edge from neighbour tile is occupied',
+  !mendCanPlace(s.pieces, 'wall', [0, 0], 's').ok);
+check('diagonal paint refused', !mendPaintRun(s, 'fence', [0, 1], [2, 3], 'n').ok);
+r = mendUndo(s);
+check('undo removes the whole run and refunds', r.ok && r.state.pieces.length === 0
+  && r.state.inventory.wood === 999);
+s = r.state;
+
+// Support rule
+check('roof with no support refused', !mendPlace(s, 'roof', [3, 3]).ok);
+s = mendPlace(s, 'wall', [3, 3], 's').state;
+check('roof with 2 supported corners allowed', mendPlace(s, 'roof', [3, 3]).ok);
+s = mendPlace(s, 'roof', [3, 3]).state;
+const wall = s.pieces.find((p) => p.type === 'wall');
+check('removing the supporting wall refused', !mendRemove(s, wall.id).ok);
+
+// Tiers, full refund at any HP
+let t = createMendState({ inventory: { ...rich } });
+t = mendPlace(t, 'wall', [1, 1], 'n').state;
+const w = t.pieces[0];
+check('wall Makeshift HP 60', w.hp === 60);
+t = mendUpgrade(t, w.id).state;
+check('wall Mended HP 140', t.pieces[0].hp === 140 && t.pieces[0].tier === 2);
+t = mendUpgrade(t, w.id).state;
+check('wall Proper HP 320', t.pieces[0].hp === 320 && t.pieces[0].tier === 3);
+check('no tier past Proper', !mendUpgrade(t, w.id).ok);
+t.pieces[0].hp = 5; // battered, still a full base-phase refund
+const before = { ...t.inventory };
+r = mendRemove(t, w.id);
+check('full refund of build + both upgrades despite damage', r.ok
+  && r.state.inventory.wood === before.wood + 4
+  && r.state.inventory.metal === before.metal + 6
+  && r.state.inventory.parts === before.parts + 1);
+check('no mending outside base phase',
+  !mendPlace(createMendState({ phase: 'night', inventory: { ...rich } }), 'wall', [0, 0], 'n').ok);
+
+// Split caps: 40 structure / 12 facility / 12 comfort, 64 total
+let c = createMendState({ inventory: { ...rich } });
+for (let y = 0; y < 5; y++) c = mendPaintRun(c, 'fence', [0, y], [7, y], 's').state;
+check('40 structure pieces placed', mendCounts(c.pieces).structure === 40);
+check('41st structure piece refused by split cap',
+  mendPlace(c, 'fence', [0, 5], 's').reason === 'category-cap');
+check('total cap is 64', MEND_MAX_PIECES === 64);
+
+// Comfort: one per category, duplicates do not stack
+let h = createMendState({ inventory: { ...rich } });
+h = mendPlace(h, 'cot', [0, 0]).state;
+h = mendPlace(h, 'chair', [1, 0]).state;   // also sleep: no stack
+h = mendPlace(h, 'stove', [2, 0]).state;
+h = mendPlace(h, 'board_rack', [3, 0]).state;
+h = mendPlace(h, 'lantern', [4, 0]).state;
+h = mendPlace(h, 'rug', [5, 0]).state;
+h = mendPlace(h, 'sign', [6, 0]).state;    // also memory: no stack
+const comfort = mendComfort(h.pieces);
+check('comfort counts best per category only', comfort.byCategory.sleep === 2
+  && comfort.byCategory.memory === 1 && comfort.total === 9);
+
+// Interest: stored goods + light + smoke, minus noise lines
+const quiet = mendInterest({ pieces: [], stored: {} });
+const loud = mendInterest({ pieces: h.pieces, stored: { food: 10, fuel: 5, cloth: 4 } });
+check('empty base is Quiet', quiet.score === 0 && quiet.label === 'Quiet');
+check('stored goods raise Interest', loud.score > quiet.score && loud.breakdown.food === 10);
+let n = mendPlace(h, 'noise_line', [0, 1], 's').state;
+check('noise line lowers Interest', mendInterest({ pieces: n.pieces, stored: { food: 10, fuel: 5, cloth: 4 } }).score < loud.score);
+check('dousing lanterns lowers Interest',
+  mendInterest({ pieces: h.pieces, stored: {} }, { lanternsLit: 0, stoveLit: false }).score === 0);
+
+// Soft-failure raid
+const raidIn = { pieces: h.pieces, stored: { food: 20, fuel: 8, parts: 5, cloth: 3 } };
+const raid = mendRaidOutcome(raidIn, { breached: true, raiders: 3, day: 5 });
+check('raid steals capped food/fuel only', raid.stolen.food === 5 && raid.stolen.fuel === 2
+  && raid.partsStolen === 0 && raid.stored.parts === 5);
+check('raid never destroys facilities or ends the run',
+  raid.facilitiesDestroyed === 0 && raid.gameOver === false
+  && raid.pieces.every((p) => p.hp >= 1) && raid.pieces.length === h.pieces.length);
+check('raid input not mutated', raidIn.stored.food === 20);
+const held = mendRaidOutcome(raidIn, { breached: false, raiders: 2, day: 3 });
+check('held night steals nothing', Object.keys(held.stolen).length === 0);
+
+// Rain: driven by weather.rainRate, gathers, drains, deterministic
+const rain = createRainState({ seed: 42, maxParticles: 200 });
+for (let i = 0; i < 60; i++) updateRain(rain, 1 / 30, { rainRate: 0 });
+check('rainRate 0 stays dry', rainSummary(rain).activeCount === 0);
+updateRain(rain, 1 / 30, { rainRate: 1 });
+check('rain gathers instead of snapping to full', rain.intensity > 0 && rain.intensity < 0.5);
+for (let i = 0; i < 300; i++) updateRain(rain, 1 / 30, { rainRate: 1 });
+check('sustained rainRate 1 fills the pool', rain.activeCount === 200);
+check('all live drops are inside the box and above ground',
+  Array.from({ length: rain.activeCount }, (_, i) => i).every((i) =>
+    rain.positions[i * 3 + 1] > 0 && rain.positions[i * 3 + 1] <= rain.height
+    && Math.abs(rain.positions[i * 3]) <= rain.radius + 0.01));
+for (let i = 0; i < 600; i++) updateRain(rain, 1 / 30, { rainRate: 0 });
+check('rain drains to dry after rainRate 0', rain.activeCount === 0 && rain.intensity === 0);
+const a = createRainState({ seed: 7, maxParticles: 50 });
+const b = createRainState({ seed: 7, maxParticles: 50 });
+for (let i = 0; i < 90; i++) { updateRain(a, 1 / 30, 0.8); updateRain(b, 1 / 30, 0.8); }
+check('same seed + same weather = same rain',
+  a.activeCount === b.activeCount
+  && Array.from(a.positions).every((v, i) => v === b.positions[i]));
+
+// Pale-fields / fog palette
+const dry = atmosphereForRain(0);
+const wet = atmosphereForRain(1);
+check('fog closes in as rain arrives', wet.fogFar < dry.fogFar && wet.fogNear < dry.fogNear);
+check('fields darken when wet', wet.field !== dry.field && wet.rainOpacity > dry.rainOpacity);
+
+const passed = results.filter((x) => x.ok).length;
+const summary = document.getElementById('summary');
+summary.textContent = `${passed}/${results.length} checks passed`;
+summary.className = passed === results.length ? 'pass' : 'fail';
+document.getElementById('results').innerHTML = results
+  .map((x) => `<li class="${x.ok ? '' : 'bad'}">${x.ok ? 'PASS' : 'FAIL'} — ${x.name}</li>`)
+  .join('');
+window.__mendRainTest = { passed, total: results.length, results };
+
+// 2D preview only: project the particle box onto the canvas.
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const slider = document.getElementById('rate');
+const rateVal = document.getElementById('rateVal');
+const preview = createRainState({ seed: 1234, maxParticles: 700, radius: 26, height: 18 });
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const rate = Number(slider.value);
+  rateVal.textContent = rate.toFixed(2);
+  updateRain(preview, dt, { rainRate: rate }, { wind: { x: 1.6, y: 0 } });
+  const look = atmosphereForRain(preview.intensity);
+  const wpx = canvas.width = canvas.clientWidth * devicePixelRatio;
+  const hpx = canvas.height = canvas.clientHeight * devicePixelRatio;
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  ctx.fillStyle = hex(look.sky);
+  ctx.fillRect(0, 0, wpx, hpx * 0.72);
+  ctx.fillStyle = hex(look.field);
+  ctx.fillRect(0, hpx * 0.72, wpx, hpx * 0.28);
+  ctx.strokeStyle = hex(look.rain);
+  ctx.globalAlpha = Math.max(0.15, look.rainOpacity);
+  ctx.lineWidth = Math.max(1, devicePixelRatio);
+  ctx.beginPath();
+  for (let i = 0; i < preview.activeCount; i++) {
+    const x = ((preview.positions[i * 3] + preview.radius) / (preview.radius * 2)) * wpx;
+    const y = hpx * 0.78 - (preview.positions[i * 3 + 1] / preview.height) * hpx * 0.72;
+    const len = preview.lengths[i] * hpx * 0.03;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - len * 0.18, y + len);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
