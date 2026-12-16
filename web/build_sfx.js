@@ -15,6 +15,12 @@ export const CUE_NAMES = Object.freeze([
   'build-gate',
   'goal-pop',
   'raid-warn',
+  'trap-place',
+  'trap-fire',
+  'beacon',
+  'chit-sell',
+  'chit-buy',
+  'roof-lift',
 ]);
 
 const CUES = {
@@ -28,6 +34,13 @@ const CUES = {
   'build-gate': [[246.94, 0, 0.07, 'sawtooth', 0.07], [329.63, 0.07, 0.11, 'triangle', 0.09]],
   'goal-pop': [[587.33, 0, 0.06, 'triangle', 0.08], [880, 0.06, 0.12, 'triangle', 0.09]],
   'raid-warn': [[196, 0, 0.16, 'sawtooth', 0.08], [196, 0.22, 0.16, 'sawtooth', 0.08]],
+  // Field Kit cues: short, dry and distinct so a phone speaker separates them.
+  'trap-place': [[146.83, 0, 0.07, 'square', 0.07], [220, 0.06, 0.09, 'triangle', 0.08]],
+  'trap-fire': [[392, 0, 0.05, 'sawtooth', 0.09], [261.63, 0.05, 0.12, 'square', 0.08], [130.81, 0.16, 0.16, 'triangle', 0.07]],
+  'beacon': [[329.63, 0, 0.10, 'triangle', 0.08], [493.88, 0.10, 0.12, 'triangle', 0.09], [659.25, 0.22, 0.18, 'triangle', 0.10]],
+  'chit-sell': [[880, 0, 0.05, 'triangle', 0.07], [1174.66, 0.05, 0.07, 'triangle', 0.07]],
+  'chit-buy': [[523.25, 0, 0.06, 'triangle', 0.08], [392, 0.06, 0.09, 'triangle', 0.07]],
+  'roof-lift': [[196, 0, 0.08, 'sawtooth', 0.06], [392, 0.08, 0.10, 'triangle', 0.08], [587.33, 0.18, 0.12, 'triangle', 0.08]],
 };
 
 function defaultContext() {

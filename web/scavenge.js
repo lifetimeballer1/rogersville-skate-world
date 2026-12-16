@@ -494,7 +494,7 @@ export function createScavenge(options = {}) {
   function promptTextFor(node) {
     if (!node) return null;
     const tail = node.locked && node.locked.keyId ? ' · needs key' : '';
-    return 'Search the ' + nodeTitle(node) + tail;
+    return 'Search the ' + (node.access === 'roof' ? 'roof ' : '') + nodeTitle(node) + tail;
   }
 
   function emitPrompt() {

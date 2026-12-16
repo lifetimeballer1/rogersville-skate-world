@@ -49,7 +49,8 @@ import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
 import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js';
 import { createBuildSfx } from './build_sfx.js';
-import { scrapJunk as economyScrapJunk } from './economy.js';
+import { createFieldKit } from './field_kit.js';
+import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -5554,6 +5555,10 @@ let baseBuildUi = null, houseKit = null;
 let lootDirector = null, lootDirectorReady = false;
 let siegeDirector = null, siegeDirectorReady = false;
 let riskMap = null, riskMapReady = false, riskUi = null, riskBtn = null;
+let fieldKit = null, kitBtn = null, lastFieldKitUpdate = 0;
+let roofAccessGroup = null, trapGroup = null;
+const roofAccessSpots = [];
+const trapVisuals = new Map();
 let goalStrip = null, onboarding = null, buildSfx = null, lastRiskUiUpdate = 0, lastGoalKey = '';
 const riskVisited = new Map();
 const INV_KEY = 'rsw.inventory.v1';
@@ -5937,6 +5942,334 @@ function baseRemoveAt(x, y) {
 function claimedBaseId() {
   const st = baseBuildUi && baseBuildUi.getState ? baseBuildUi.getState() : null;
   return st ? (st.claimedSiteId || null) : null;
+}
+
+// ---- Field Kit: traps, Beacon/broadcast and the chit loop ------------------
+const CHIT_SHOP = Object.freeze([
+  { id: 'parts', label: 'Relay part', cost: 10, gain: { parts: 1 }, desc: 'One part for the Beacon relay.' },
+  { id: 'fuel', label: 'Fuel can', cost: 12, gain: { fuel: 1 }, desc: 'Fuel for the Beacon power step.' },
+  { id: 'cloth', label: 'Cloth bundle', cost: 8, gain: { cloth: 2 }, desc: 'Cloth for repairs and the Beacon.' },
+]);
+
+function trapDef(type) {
+  if (!siegeDirector || !siegeDirectorReady) return null;
+  try { return (siegeDirector.listTrapDefs() || []).find((d) => d.type === type) || null; } catch (e) { return null; }
+}
+function trapSiteId() {
+  const id = claimedBaseId();
+  if (id) return id;
+  try { return base && base.getSite() ? base.getSite().id : null; } catch (e) { return null; }
+}
+function trapList() {
+  const siteId = trapSiteId();
+  if (!siteId || !siegeDirector || !siegeDirectorReady) return [];
+  try { return siegeDirector.getTraps(siteId) || []; } catch (e) { return []; }
+}
+function pickTrapPiece() {
+  if (!base || !base.isLoaded()) return null;
+  const pieces = base.listPieces().filter((p) => p && p.hp > 0);
+  if (!pieces.length) return null;
+  const occupied = new Set(trapList().map((t) => t.index));
+  const barriers = pieces.filter((p) => ['gate', 'wall', 'fence', 'door'].includes(p.type) && !occupied.has(p.index));
+  const pool = barriers.length ? barriers : pieces.filter((p) => !occupied.has(p.index));
+  if (!pool.length) return null;
+  pool.sort((a, b) => {
+    const ar = a.hp / Math.max(1, maxHpOf(a.type, tierOf(a)));
+    const br = b.hp / Math.max(1, maxHpOf(b.type, tierOf(b)));
+    return ar - br || a.index - b.index;
+  });
+  return pool[0];
+}
+function trapPieceLabel(index) {
+  if (!base || !base.isLoaded()) return 'base piece';
+  const p = base.listPieces().find((x) => x.index === index);
+  return p ? recLabel(p.type) : 'base piece';
+}
+function ensureTrapGroup() {
+  if (trapGroup) return trapGroup;
+  trapGroup = new THREE.Group();
+  trapGroup.name = 'base-traps';
+  scene.add(trapGroup);
+  return trapGroup;
+}
+function refreshTrapVisuals() {
+  if (!trapGroup) ensureTrapGroup();
+  for (const g of trapVisuals.values()) {
+    try { trapGroup.remove(g); } catch (e) {}
+    g.traverse((o) => {
+      if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+      if (o.isMesh && o.material) { try { o.material.dispose(); } catch (e) {} }
+    });
+  }
+  trapVisuals.clear();
+  if (!base || !base.isLoaded() || !siegeDirector || !siegeDirectorReady) return;
+  const siteId = trapSiteId();
+  if (!siteId) return;
+  const pieces = base.listPieces();
+  for (const t of trapList()) {
+    const piece = pieces.find((p) => p.index === t.index);
+    if (!piece) continue;
+    const fp = base.footprint(piece.type, piece.cell, piece.rot);
+    if (!fp) continue;
+    const g = new THREE.Group();
+    g.position.set(fp.cx, groundHeight(fp.cx, fp.cy) + 0.06, -fp.cy);
+    const colour = t.type === 'spike' ? 0xb9c0c6 : t.type === 'alarm' ? 0xd7a24a : 0x9a6b3f;
+    const mat = new THREE.MeshStandardMaterial({ color: colour, metalness: t.type === 'spike' ? 0.7 : 0.15, roughness: 0.55 });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.72), mat);
+    plate.position.y = 0.04;
+    g.add(plate);
+    if (t.type === 'spike') {
+      for (let i = 0; i < 5; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.34, 5), mat);
+        spike.position.set(-0.4 + i * 0.2, 0.22, 0);
+        g.add(spike);
+      }
+    } else if (t.type === 'alarm') {
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.22, 10), mat);
+      bell.position.y = 0.2;
+      g.add(bell);
+    } else {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 14), mat);
+      loop.rotation.x = Math.PI / 2;
+      loop.position.y = 0.14;
+      g.add(loop);
+    }
+    g.userData.trapIndex = t.index;
+    g.userData.flash = 0;
+    g.userData.baseY = g.position.y;
+    trapGroup.add(g);
+    trapVisuals.set(t.index, g);
+  }
+}
+function flashTrap(index) {
+  const g = trapVisuals.get(index);
+  if (!g) return;
+  g.userData.flash = 1;
+  if (!g.userData.burst) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.075, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: 0.95 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.28;
+    g.add(ring);
+    g.userData.burst = ring;
+  }
+  actionFlash('#ff9a5a', 320);
+}
+function refundCost(cost) {
+  for (const [k, v] of Object.entries(cost || {})) inventory[k] = Math.max(0, (inventory[k] || 0) + Number(v || 0));
+}
+function placeTrap(type) {
+  if (!base || !base.isLoaded()) return { ok: false, message: 'Claim a base first.' };
+  if (!siegeDirector || !siegeDirectorReady) return { ok: false, message: 'Trap plans are not loaded.' };
+  const siteId = trapSiteId();
+  if (!siteId) return { ok: false, message: 'Claim a base first.' };
+  const def = trapDef(type);
+  if (!def) return { ok: false, message: 'Unknown trap type.' };
+  const piece = pickTrapPiece();
+  if (!piece) return { ok: false, message: 'No intact piece to guard.' };
+  const check = siegeDirector.canPlaceTrap({ siteId, index: piece.index, type, pieces: base.listPieces() });
+  if (!check.ok) return check;
+  if (!canAfford(def.cost)) return { ok: false, message: 'Trap needs ' + missingCost(def.cost) };
+  for (const [k, v] of Object.entries(def.cost || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+  if (!saveInventory()) {
+    refundCost(def.cost);
+    return { ok: false, message: 'Trap not saved - storage unavailable.' };
+  }
+  const r = siegeDirector.addTrap({ siteId, index: piece.index, type, pieces: base.listPieces() });
+  if (!r.ok) {
+    refundCost(def.cost);
+    saveInventory();
+    return r;
+  }
+  refreshTrapVisuals();
+  saveProfileNow();
+  try { if (buildSfx) buildSfx.play('trap-place'); } catch (e) {}
+  return { ok: true, message: (def.label || type) + ' armed on ' + recLabel(piece.type) + '.' };
+}
+function removeTrap(index) {
+  const siteId = trapSiteId();
+  if (!siteId || !siegeDirector || !siegeDirectorReady) return { ok: false, message: 'No base trap to remove.' };
+  const r = siegeDirector.removeTrap({ siteId, index });
+  if (!r.ok) return r;
+  refreshTrapVisuals();
+  saveProfileNow();
+  try { if (buildSfx) buildSfx.play('build-remove'); } catch (e) {}
+  return { ok: true, message: r.removed ? 'Trap removed.' : 'That trap was already gone.' };
+}
+function sellResource(resource, amount) {
+  const r = sellToChits({ wallet: inventory, resource, amount });
+  if (!r.ok) return r;
+  for (const [k, v] of Object.entries(r.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) + Number(v || 0));
+  if (!saveInventory()) {
+    for (const [k, v] of Object.entries(r.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+    return { ok: false, message: 'Sale not saved - storage unavailable.' };
+  }
+  try { if (buildSfx) buildSfx.play('chit-sell'); } catch (e) {}
+  return { ok: true, message: r.message };
+}
+function buyChitItem(id) {
+  const item = CHIT_SHOP.find((x) => x.id === id);
+  if (!item) return { ok: false, message: 'Unknown trade.' };
+  if ((inventory.chits || 0) < item.cost) return { ok: false, message: 'Need ' + item.cost + ' chits.' };
+  inventory.chits = Math.max(0, (inventory.chits || 0) - item.cost);
+  grantResources(item.gain);
+  if (!saveInventory()) {
+    inventory.chits = (inventory.chits || 0) + item.cost;
+    for (const [k, v] of Object.entries(item.gain)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+    return { ok: false, message: 'Trade not saved - storage unavailable.' };
+  }
+  try { if (buildSfx) buildSfx.play('chit-buy'); } catch (e) {}
+  return { ok: true, message: 'Bought ' + item.label + '.' };
+}
+function advanceBeacon() {
+  if (!riskMap || !riskMapReady) return { ok: false, message: 'Beacon data is not loaded.' };
+  const st = riskMap.beaconState({ wallet: inventory });
+  if (st.powered) return { ok: false, message: 'The Beacon is already lit.' };
+  const snapshot = riskMap.serialize();
+  const r = riskMap.advanceBeacon(st.stage, {
+    wallet: inventory,
+    hearth: !!(base && base.getSite && base.getSite() && base.getSite().hearth),
+  });
+  if (!r.ok) return r;
+  for (const [k, v] of Object.entries(r.cost || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+  if (!saveInventory()) {
+    refundCost(r.cost);
+    try { riskMap.load(snapshot); } catch (e) {}
+    return { ok: false, message: 'Beacon step not saved - storage unavailable.' };
+  }
+  saveProfileNow();
+  try { if (buildSfx) buildSfx.play('beacon'); } catch (e) {}
+  actionFlash('#ffcf87', 260);
+  return { ok: true, message: r.message || 'Beacon step complete.' };
+}
+function startBroadcast() {
+  if (!lootDirector || !lootDirectorReady) return { ok: false, message: 'Loot places are not loaded.' };
+  const r = lootDirector.startBroadcast(raidDayNow());
+  if (!r.ok) return r;
+  saveProfileNow();
+  try { if (buildSfx) buildSfx.play('goal-pop'); } catch (e) {}
+  const place = (lootDirector.listPlaces() || []).find((p) => p.id === r.broadcast.placeId);
+  return { ok: true, message: 'Broadcast drop marked at ' + (place ? (place.label || place.kind) : 'a loot place') + '.' };
+}
+function claimBroadcast() {
+  if (!lootDirector || !lootDirectorReady) return { ok: false, message: 'Loot places are not loaded.' };
+  const day = raidDayNow();
+  const bc = lootDirector.currentBroadcast(day);
+  if (!bc) return { ok: false, message: 'No broadcast drop is active.' };
+  const place = (lootDirector.listPlaces() || []).find((p) => p.id === bc.placeId);
+  if (!place) return { ok: false, message: 'The drop place is gone.' };
+  const d = Math.hypot(Number(place.x) - player.x, Number(place.y) - player.y);
+  if (d > 6) return { ok: false, message: 'Move to the drop: ' + Math.round(d) + ' m away.' };
+  const lootSnap = lootDirector.serialize();
+  const sr = lootDirector.search(bc.placeId, {
+    day,
+    keys: (survivalProfile.risk && survivalProfile.risk.keys) || [],
+    wallet: inventory,
+    needs: {
+      food: Math.max(0, 1 - state.hunger / 100),
+      water: Math.max(0, 1 - state.thirst / 100),
+      cloth: Math.max(0, 1 - state.health / 100),
+    },
+  });
+  if (!sr.ok) return sr;
+  const bundle = (sr.found && sr.found.bundle) || {};
+  grantResources(bundle);
+  if (!saveInventory()) {
+    for (const [k, v] of Object.entries(bundle)) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+    try { lootDirector.load(lootSnap); } catch (e) {}
+    return { ok: false, message: 'Drop not saved - storage unavailable.' };
+  }
+  try { lootDirector.claimBroadcast(bc.placeId, day); } catch (e) {}
+  saveProfileNow();
+  try { if (buildSfx) buildSfx.play('goal-pop'); } catch (e) {}
+  actionFlash('#ffcf87', 260);
+  return { ok: true, message: 'Drop claimed: ' + ((sr.found && sr.found.label) || 'loot') };
+}
+function buildFieldKitContext() {
+  const siteId = trapSiteId();
+  const traps = trapList().map((t) => {
+    const def = trapDef(t.type);
+    return { ...t, label: def ? def.label : t.type, pieceLabel: trapPieceLabel(t.index) };
+  });
+  let beacon = null;
+  if (riskMap && riskMapReady) {
+    try { beacon = riskMap.beaconState({ wallet: inventory }); } catch (e) { beacon = null; }
+  }
+  let broadcast = null;
+  if (lootDirector && lootDirectorReady) {
+    try {
+      const bc = lootDirector.currentBroadcast(raidDayNow());
+      if (bc) {
+        const place = (lootDirector.listPlaces() || []).find((p) => p.id === bc.placeId);
+        const d = place ? Math.hypot(Number(place.x) - player.x, Number(place.y) - player.y) : Infinity;
+        broadcast = {
+          ...bc,
+          placeName: place ? (place.label || place.kind) : bc.placeId,
+          distanceM: d,
+          canClaim: d <= 6,
+        };
+      }
+    } catch (e) { broadcast = null; }
+  }
+  return {
+    baseReady: !!(base && base.isLoaded() && siteId),
+    chits: Math.max(0, Math.round(Number(inventory.chits) || 0)),
+    trapDefs: siegeDirector && siegeDirectorReady ? siegeDirector.listTrapDefs() : [],
+    traps,
+    canPlaceTrap: !!pickTrapPiece(),
+    beacon,
+    lootReady: !!(lootDirector && lootDirectorReady),
+    broadcast,
+    sell: RESOURCE_IDS.filter((k) => k !== 'chits').map((k) => ({
+      id: k, label: k.charAt(0).toUpperCase() + k.slice(1),
+      have: Math.max(0, Math.round(Number(inventory[k]) || 0)), value: sellPrice(k),
+    })),
+    shop: CHIT_SHOP.map((item) => ({ ...item, canBuy: (inventory.chits || 0) >= item.cost })),
+    stageText: beacon ? (beacon.powered ? 'Beacon lit' : 'Beacon ' + beacon.stage + '/3') : 'Base kit',
+  };
+}
+function handleFieldKitAction(name, payload = {}) {
+  if (name === 'place-trap') return placeTrap(payload.type);
+  if (name === 'remove-trap') return removeTrap(payload.index);
+  if (name === 'advance-beacon') return advanceBeacon();
+  if (name === 'start-broadcast') return startBroadcast();
+  if (name === 'claim-broadcast') return claimBroadcast();
+  if (name === 'sell') return sellResource(payload.resource, payload.amount);
+  if (name === 'buy') return buyChitItem(payload.item);
+  return { ok: false, message: 'Unknown Field Kit action.' };
+}
+function initFieldKit() {
+  if (!fieldKit) {
+    fieldKit = createFieldKit({
+      getContext: buildFieldKitContext,
+      onAction: handleFieldKitAction,
+      toast: (msg) => { try { if (survival && survival.hud) survival.hud.toast(String(msg), 2.4); else toast(String(msg), 2.4); } catch (e) {} },
+    });
+  }
+  if (!kitBtn) {
+    kitBtn = document.createElement('button');
+    kitBtn.id = 'rsw-kit-btn';
+    kitBtn.type = 'button';
+    kitBtn.textContent = 'Kit';
+    kitBtn.setAttribute('aria-label', 'Open Field Kit');
+    kitBtn.style.cssText = 'position:fixed;right:calc(12px + env(safe-area-inset-right,0px));'
+      + 'top:calc(244px + env(safe-area-inset-top,0px));min-width:64px;min-height:44px;'
+      + 'padding:0 12px;border-radius:11px;border:1px solid #4d5b55;background:rgba(20,28,26,.9);'
+      + 'color:#f2e7cf;font:700 13px system-ui,sans-serif;z-index:14;display:none;pointer-events:auto;';
+    document.body.appendChild(kitBtn);
+    if (!document.getElementById('rsw-kit-btn-style')) {
+      const st = document.createElement('style');
+      st.id = 'rsw-kit-btn-style';
+      st.textContent = 'body.survival-mode #rsw-kit-btn{display:block !important}'
+        + ' body:has(.overlay.open) #rsw-kit-btn, body.build-mode #rsw-kit-btn, body.photo-mode #rsw-kit-btn{display:none !important}'
+        + ' body:has(.overlay.open) #fk-overlay, body.build-mode #fk-overlay, body.photo-mode #fk-overlay{display:none !important}';
+      document.head.appendChild(st);
+    }
+    kitBtn.addEventListener('click', () => { if (fieldKit) fieldKit.toggle('traps'); });
+  }
+  refreshTrapVisuals();
 }
 function siteClaimedHere() {
   if (!base || !baseReady) return false;
@@ -6606,6 +6939,8 @@ document.body.appendChild(raidBannerEl);
 let raidBannerTimer = null;
 function raidSay(text, seconds) {
   const secs = Math.max(0.3, Number(seconds) || 2);
+  // The raid banner owns the top slot: clear a stale toast so the two never stack.
+  try { toastEl.style.opacity = '0'; state.messageTimer = 0; } catch (e) {}
   raidBannerEl.textContent = text;
   raidBannerEl.style.display = 'block';
   if (raidBannerTimer) clearTimeout(raidBannerTimer);
@@ -7252,6 +7587,7 @@ function initBase() {
         toast(loadRes.message || 'Saved base could not be loaded', 3);
       }
       rebuildBaseColliders();
+      try { refreshTrapVisuals(); } catch (e) {}
       try {
         baseBuildUi = createBaseBuildController({
           THREE, scene, canvas, base, storage: profileStorageShim, player, inventory,
@@ -7396,7 +7732,7 @@ applyTimeOfDay('Noon', true);
 
 // Headless probes: live state/manual/challenge handles (getters stay live
 // across manual=null swaps). chalAdd/chalSet can force a completion.
-Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots });
+Object.assign(window.__rsw, { state, trick, trafficCars, grindSpots, camLook });
 Object.defineProperty(window.__rsw, 'manual', { get: () => manual, configurable: true });
 Object.defineProperty(window.__rsw, 'grind', { get: () => grind, configurable: true });
 window.__rsw.chalRun = () => chalRun;
@@ -7412,6 +7748,22 @@ function formatTime(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   const m = Math.floor(s / 60);
   return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+// Short, non-blocking screen flash for a physical action (roof lift, trap fire).
+// It sits under the HUD and never takes a pointer event.
+const actionFlashEl = document.createElement('div');
+actionFlashEl.id = 'rsw-action-flash';
+actionFlashEl.style.cssText = 'position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;'
+  + 'transition:opacity .18s ease-out;background:radial-gradient(circle at 50% 58%,rgba(255,207,135,.55),rgba(255,207,135,0) 62%)';
+document.body.appendChild(actionFlashEl);
+let actionFlashTimer = null;
+function actionFlash(color, ms) {
+  actionFlashEl.style.background = 'radial-gradient(circle at 50% 58%,' + (color || '#ffcf87')
+    + ',rgba(0,0,0,0) 62%)';
+  actionFlashEl.style.opacity = '0.55';
+  if (actionFlashTimer) clearTimeout(actionFlashTimer);
+  actionFlashTimer = setTimeout(() => { actionFlashEl.style.opacity = '0'; }, Math.max(80, Number(ms) || 220));
 }
 
 function toast(text, seconds) {
@@ -8750,8 +9102,12 @@ function update(dt, clockDt) {
       trickBucketStart('Grind');
       manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
-      toast('Grind!', 1.1);
+      toast(spot.roofAccess ? 'Roof rail! Search the roof.' : 'Grind!', 1.1);
       sound('grind');
+      if (spot.roofAccess) {
+        try { if (buildSfx) buildSfx.play('roof-lift'); } catch (e) {}
+        actionFlash('#ffcf87', 240);
+      }
       break;
     }
   }
@@ -8848,6 +9204,22 @@ function update(dt, clockDt) {
               day: survivalDay,
             });
           } catch (e) {}
+        }
+      }
+      if (fieldKit && fieldKit.isOpen && fieldKit.isOpen()) {
+        const nowKit = performance.now();
+        if (nowKit - lastFieldKitUpdate > 500) {
+          lastFieldKitUpdate = nowKit;
+          try { fieldKit.refresh(); } catch (e) {}
+        }
+      }
+      if (trapVisuals.size) {
+        for (const g of trapVisuals.values()) {
+          if (!g.userData.flash) continue;
+          g.userData.flash = Math.max(0, g.userData.flash - dt * 2.4);
+          const f = g.userData.flash;
+          g.scale.setScalar(1 + f * 0.55);
+          g.position.y = (g.userData.baseY || 0) + Math.sin(f * 18) * 0.004;
         }
       }
     }
@@ -9164,8 +9536,11 @@ function updateCamera(dt) {
     }
     return hitT;
   };
+  // A roof rail puts the rider above the footprint, so the 2D wall ray would
+  // pull the camera into the roof. Let the roof camera sit back and show the rail.
+  const roofCam = !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
   let camAz = baseAz;
-  const hitT = rayBack(camAz);
+  const hitT = roofCam ? Infinity : rayBack(camAz);
   let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
   // Backed against a wall: never push the camera through it (the old 0.85 m
   // floor did). Swing to the clearest open side first; only if boxed in on
@@ -9219,7 +9594,7 @@ function updateCamera(dt) {
     const curD = Math.hypot(ox, oy);
     if (curD > 1e-6) {
       const offAz = Math.atan2(-ox / curD, -oy / curD);
-      const offHit = rayBack(offAz);
+      const offHit = roofCam ? Infinity : rayBack(offAz);
       const offMax = offHit === Infinity ? allowedBack
         : Math.min(allowedBack, Math.max(0.02, offHit));
       if (curD > offMax) {
@@ -9524,6 +9899,22 @@ function handleSurvivalEvent(type, payload = {}) {
     try { if (buildSfx) buildSfx.play('raid-warn'); } catch (e) {}
     if (data.line) raidSay(String(data.line), 3.5);
   }
+  if (type === 'raid:hit' && siegeDirector && siegeDirectorReady) {
+    const siteId = trapSiteId();
+    if (siteId && Number.isInteger(Number(data.index))) {
+      try { siegeDirector.triggerTrap({ siteId, actor: { targetIndex: Number(data.index) } }); } catch (e) {}
+    }
+  }
+  if (type === 'trap:triggered') {
+    const idx = Number(data.index);
+    flashTrap(idx);
+    try { if (buildSfx) buildSfx.play('trap-fire'); } catch (e) {}
+    const label = data.trapType === 'spike' ? 'Spike strip' : data.trapType === 'alarm' ? 'Tin alarm' : 'Snare';
+    const line = label + ' fired!' + (data.effect === 'slow' ? ' Raiders slowed.' : data.effect === 'damage' ? ' Raiders hurt.' : ' Alert raised.');
+    try { raidSay(line, 20); } catch (e) {}
+    try { saveProfileNow(); } catch (e) {}
+    try { if (survival && survival.hud) survival.hud.toast(line, 2.8); } catch (e) {}
+  }
   if (type === 'piece:placed' || type === 'piece:removed' || type === 'piece:upgraded'
       || type === 'piece:repaired' || type === 'piece:selected' || type === 'build:invalid'
       || type === 'build:enter' || type === 'build:exit' || type === 'build:repair-all') {
@@ -9531,6 +9922,9 @@ function handleSurvivalEvent(type, payload = {}) {
       const fb = feedbackFor({ ...data, type });
       if (fb && fb.cue && buildSfx) buildSfx.play(fb.cue);
     } catch (e) {}
+    if (type === 'piece:placed' || type === 'piece:removed' || type === 'piece:repaired') {
+      try { refreshTrapVisuals(); } catch (e) {}
+    }
   }
   if (type === 'build:enter' && onboarding && goalStrip) {
     const inGuide = document.body && document.body.classList.contains('guide-active');
@@ -9550,6 +9944,92 @@ function handleSurvivalEvent(type, payload = {}) {
   if (type === 'key:found' || type === 'poi:discovered' || type === 'poi:cleared'
       || type === 'loot:searched' || type === 'loot:found' || type === 'loot:refill') {
     saveProfileNow();
+  }
+}
+
+// Roof loot needs a real way up. Each roof place gets a rooftop rail on the
+// building edge and a matching grind spot: ride the rail and the board lifts to
+// the roof, then the normal search prompt appears. The rail is a gameplay
+// extra, not a world-surface edit.
+function setupRoofAccess(places) {
+  if (roofAccessGroup) {
+    try { scene.remove(roofAccessGroup); } catch (e) {}
+    roofAccessGroup.traverse((o) => {
+      if (o.isMesh && o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+      if (o.isMesh && o.material) { try { o.material.dispose(); } catch (e) {} }
+    });
+    roofAccessGroup = null;
+  }
+  for (const s of roofAccessSpots) {
+    const i = grindSpots.indexOf(s);
+    if (i >= 0) grindSpots.splice(i, 1);
+  }
+  roofAccessSpots.length = 0;
+  if (!Array.isArray(places) || !places.length) return;
+  roofAccessGroup = new THREE.Group();
+  roofAccessGroup.name = 'roof-access';
+  scene.add(roofAccessGroup);
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.65, roughness: 0.34 });
+  const ledgeMat = new THREE.MeshStandardMaterial({ color: 0x8e938f, roughness: 0.9 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffcf87, transparent: true, opacity: 0.9 });
+  for (const place of places) {
+    if (!place || place.access !== 'roof') continue;
+    const pts = town.buildings[place.buildingIndex];
+    if (!Array.isArray(pts) || pts.length < 3) continue;
+    let best = null;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], c = pts[(i + 1) % pts.length];
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      if (len < 2.2) continue;
+      const mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
+      const ux = (c[0] - a[0]) / len, uy = (c[1] - a[1]) / len;
+      for (const sgn of [1, -1]) {
+        const nx = sgn * uy, ny = -sgn * ux;
+        const rx = mx + nx * 1.15, ry = my + ny * 1.15;
+        const push = pushOut(rx, ry, 0.9);
+        if (push[2]) continue;
+        if (!best || len > best.len) best = { a, c, mx, my, ux, uy, nx, ny, rx, ry, len };
+      }
+    }
+    if (!best) continue;
+    place.x = Math.round(best.rx * 100) / 100;
+    place.y = Math.round(best.ry * 100) / 100;
+    const roofH = Math.max(2.2, Number(place.roofHeight) || 3.2);
+    const gz = groundHeight(best.rx, best.ry);
+    const ang = Math.atan2(best.uy, best.ux);
+    const spot = {
+      x: best.rx, y: best.ry, ang,
+      dx: Math.cos(ang), dy: Math.sin(ang),
+      len: 6.0, lift: roofH + 0.2,
+      roofAccess: true, roofPlaceId: place.id,
+    };
+    grindSpots.push(spot);
+    roofAccessSpots.push(spot);
+    const g = new THREE.Group();
+    g.position.set(best.rx, gz, -best.ry);
+    g.rotation.y = ang;
+    const railY = roofH + 0.67;
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.18, 1.5), ledgeMat);
+    ledge.position.set(0, roofH + 0.03, 0);
+    g.add(ledge);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.08, 0.08), railMat);
+    rail.position.set(0, railY, 0);
+    g.add(rail);
+    for (const lx of [-2.8, 2.8]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, railY, 0.08), railMat);
+      post.position.set(lx, railY / 2, 0);
+      g.add(post);
+    }
+    for (let z = 0.6; z < roofH; z += 0.55) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), railMat);
+      rung.position.set(0, z, 0);
+      g.add(rung);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 20), glowMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0, 0.12, 0);
+    g.add(ring);
+    roofAccessGroup.add(g);
   }
 }
 
@@ -9583,6 +10063,7 @@ function initSurvival(poisData, siteData) {
       max: 60,
     });
   } catch (e) { lootPlaces = []; }
+  try { setupRoofAccess(lootPlaces); } catch (e) { /* roof access is best effort */ }
   if (Array.isArray(lootPlaces) && lootPlaces.length) {
     try {
       lootDirector = createLootDirector({
@@ -9624,6 +10105,12 @@ function initSurvival(poisData, siteData) {
     }),
     getKeys: () => (survivalProfile.risk && survivalProfile.risk.keys) || [],
     getWallet: () => inventory,
+    getEntity: () => player,
+    canReach: (place, p) => {
+      if (!place || place.access !== 'roof') return true;
+      if (!grind || !grind.spot || !grind.spot.roofAccess) return false;
+      return Math.hypot(Number(place.x) - p.x, Number(place.y) - p.y) <= 8;
+    },
     onEvent: handleSurvivalEvent,
     onPrompt: text => hud.prompt(text ? 'TAP USE · ' + text : null),
   });
@@ -9697,6 +10184,7 @@ function initSurvival(poisData, siteData) {
     if (survivalProfile.siege) siegeDirector.load(survivalProfile.siege);
     siegeDirectorReady = true;
   } catch (e) { siegeDirector = null; siegeDirectorReady = false; }
+  try { initFieldKit(); } catch (e) { /* Field Kit is best effort */ }
 
   // BUILD-FEEL: passive goal strip, short hints and synth cues. Existing
   // objective strip and guided start stay untouched.
@@ -9812,6 +10300,8 @@ function initSurvival(poisData, siteData) {
   window.__rsw.lootDirector = () => lootDirector;
   window.__rsw.siege = () => siegeDirector;
   window.__rsw.riskMap = () => riskMap;
+  window.__rsw.fieldKit = () => fieldKit;
+  window.__rsw.openFieldKit = (tab) => { try { if (fieldKit) fieldKit.show(tab); } catch (e) {} };
   // Probe handles for survival verification: read the live needs, place the
   // rider, set speed, and set needs without playing the whole day.
   window.__rsw.survivalState = () => ({
