@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ground authority test</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}</style></head>
+<body><h1>Ground authority</h1><div id="out"></div>
+<script type="module">
+import { createGroundAuthority } from './ground_authority.js';
+const out = document.getElementById('out'); let fails = 0;
+const ok = (c, m) => { const d = document.createElement('div');
+  d.className = c ? 'ok' : 'bad'; d.textContent = (c ? 'PASS ' : 'FAIL ') + m;
+  out.appendChild(d); if (!c) fails++; };
+const a = createGroundAuthority({ dem: () => -16.91 });
+const car = { y: a.height(1500, -2405) + 0.012 };
+a.register(h => { car.y = h(1500, -2405) + 0.012; });
+ok(Math.abs(car.y + 16.898) < 1e-9, 'DEM seat');
+a.setGrid(() => -17.98);
+ok(Math.abs(car.y + 17.968) < 1e-9, 'grid arrival reseats (no 1.07m float)');
+a.setMesh(() => -18.24);
+ok(Math.abs(car.y + 18.228) < 1e-9, 'mesh arrival reseats to exact surface');
+ok(a.setGrid(() => 0) === null && a.level === 'mesh', 'never downgrades');
+const b = createGroundAuthority({ dem: () => 5 });
+b.setMesh(() => NaN);
+ok(b.height(0, 0) === 5, 'NaN mesh falls through, never NaN height');
+ok(createGroundAuthority().height(0, 0) === 0, 'no sources -> 0');
+document.title = fails ? 'FAIL' : 'PASS';
+const s = document.createElement('div');
+s.textContent = fails ? fails + ' FAILURES' : 'ALL PASS';
+out.appendChild(s);
+</script></body></html>
