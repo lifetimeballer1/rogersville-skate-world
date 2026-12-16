@@ -1,0 +1,92 @@
+# Model spec queue
+
+Owner refs: six sheets in the Drive "Refs" folder (`1pbUri2_u2Q5wxWEZjxGklvCPQb1ky965`) — `base_pieces_sheet.webp`, `vehicles_sheet.webp`, `weapons_sheet.webp`, `hollow_sheet.webp`, `player_sheet.webp`, `night_raid_sheet.webp`. Specs live in `models/specs/<id>.md`. Branch `specs/model-specs`, one PR for the whole wave. Only `models/specs/*.md` and one line of `COORDINATION.md` are touched.
+
+## Build order (Blender agent)
+
+Base pieces first (unblock the base loop), then vehicles, then weapons, then Hollow, then player.
+
+| # | Spec | Status | Game id wired? | Class / cap (`audit_model.py`) | Notes |
+|---|---|---|---|---|---|
+| 1 | `base-fence.md` | specified | yes (`base-fence`) | item 3k | replaces old GLB; sheet "3m / 1m grid" traps |
+| 2 | `base-gate.md` | specified | yes (`base-gate`) | item 3k | closed leaf only; game hides it when open |
+| 3 | `base-workbench.md` | specified | yes (`base-workbench`) | item 3k | top y 0.95, height 1.40 |
+| 4 | `base-campfire.md` | specified | yes (`base-campfire`) | item 3k | walkthrough piece; no emission |
+| 5 | `base-bedroll.md` | specified | yes (`base-bedroll`) | item 3k | walkthrough piece; no tint variants |
+| 6 | `base-stash.md` | specified | yes (`base-stash`) | item 3k | solid; lid closed |
+| 7 | `base-garden-plot.md` | specified | yes (`base-garden-plot`) | item 3k | must be 2.00 × 2.00 m (old GLB 2.5 m squeezed by game) |
+| 8 | `base-water-collector.md` | specified | yes (`base-water-collector`) | item 3k | height ≤ 1.10 |
+| 9 | `base-beacon.md` | specified | **no** — new slot `beacon` | item 3k | code lane must add piece type + `MODEL_IDS.base.beacon` |
+| 10 | `base-board-rack.md` | specified | **no** — piece type exists, no `MODEL_IDS.base.board_rack` | item 3k | code lane must add id; house anchor uses stand-in |
+| 11 | `base-barricade.md` | specified (3 files: t1/t2/t3) | **no** — new slot `barricade` | item 3k each | same geometry/nodes, colours only; `web/mend_building.js` unwired |
+| 12 | `bicycle.md` | specified | yes (`bicycle`) | bike 8k | nodes `wheel_F`, `wheel_R`, `crank_L`, `crank_R` (not wheel_FL/FR/RL/RR) |
+| 13 | `sedan.md` | specified | yes (`sedan`) | car 12k | 4 wheel nodes + glass + taillight; 8 draws |
+| 14 | `pickup.md` | specified | yes (`pickup`) | car 12k | single cab, 5.90 m contract; 8 draws |
+| 15 | `weapon-skateboard.md` | specified | **no** — new id | item 3k | throwable melee; distinct from ride `skateboard` |
+| 16 | `weapon-crowbar.md` | specified | **no** — new id | item 3k | pry + melee |
+| 17 | `weapon-hammer-claw.md` | specified | **no** — new id | item 3k | |
+| 18 | `weapon-hatchet.md` | specified | **no** — new id | item 3k | |
+| 19 | `weapon-kitchen-knife.md` | specified | **no** — new id | item 3k | |
+| 20 | `tool-wrench-adjustable.md` | specified | **no** — new id | item 3k | |
+| 21 | `tool-flashlight.md` | specified | **no** — new id | item 3k | lens not emissive |
+| 22 | `tool-multi-tool.md` | specified | **no** — new id | item 3k | folded pose only |
+| 23 | `tool-duct-tape.md` | specified | **no** — new id | item 3k | |
+| 24 | `tool-rope-coiled.md` | specified | **no** — new id | item 3k | |
+| 25 | `weapon-bat.md` | specified | **no** — new id | item 3k | from night raid sheet; also on `raider-night` |
+| 26 | `weapon-rifle.md` | specified | **no** — new id | item 3k | **owner now allows guns**; supersedes old "no guns" docs |
+| 27 | `hollow-swarm.md` | specified | yes (`hollow-swarm`) | rider/enemy 12k | height 1.95 m contract (sheet 1.72/1.58 trap); 19 bones; 17 clips |
+| 28 | `rider-a-slate.md` | specified | yes (`rider-a-slate`) | hero rider 16k | sheet look supersedes old Rider A brief; atlas 1024 (sheet says 2048) |
+| 29 | `raider-night.md` | specified | yes (`raider-night`) | rider/enemy 12k | Raider A — bat / mask (old "pipe club" brief superseded) |
+| 30 | `raider-night-b.md` | specified | **no** — new variant | rider/enemy 12k | Raider B — flashlight / pack |
+| 31 | `raider-night-c.md` | specified | **no** — new variant | rider/enemy 12k | Raider C — rifle; gun allowed now |
+| 32 | `prop-floodlight.md` | specified | **no** — new prop id | prop 8k | lens not emissive; standalone mast |
+| 33 | `prop-sandbag-stack.md` | specified | **no** — new prop id | prop 8k | |
+| 34 | `prop-wood-crate.md` | specified | **no** — new prop id | prop 8k | |
+| 35 | `prop-steel-drum.md` | specified | **no** — new prop id | prop 8k | |
+| 36 | `prop-tarped-crate.md` | specified | **no** — new prop id | prop 8k | |
+| 37 | `prop-board-stack.md` | specified | **no** — new prop id | prop 8k | |
+| 38 | `prop-planter-box.md` | specified | **no** — new prop id | prop 8k | |
+
+**38 specs written.** 14 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night`); 24 need the code lane to add an id/slot before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
+
+## Not yet specified (follow-up waves)
+
+- `base-house` — the Cream House / Lee Street house itself (`web/base_house_site.js`, `roger-base-house` refs in Drive). Referenced in `night_raid_sheet.webp` sections 02/07 but not in this batch.
+- Chain-link fence + corrugated patch gate from `night_raid_sheet.webp` section 03 — different from the buildable `base-fence`/`base-gate`; needs its own ids (e.g. `prop-chainlink-fence`, `prop-chainlink-gate`).
+- Hollow variants B and C (`roger-hollow-variants-ref-sheet.webp` in Drive).
+- Other riders (`rider-b-flannel`, etc.) — only the player slot `rider-a-slate` is in this batch.
+- Old bicycle prop from `night_raid_sheet.webp` section 10 — `bicycle.glb` is reused as scenery.
+- Base floor / wall / door / roof tiers (live tiers 1–5 Lash/Timber/Block/Sheet/Plate in `web/base_tiers.js`; `base_house_site.js` makeshift tiers) — no sheet in this batch.
+- Other Drive refs (school, storefront, key art night raid, sunrise mood boards) — outside the six attached sheets.
+- Night raid sections 01, 04, 07, 08, 09 are mood/lighting/layout, not models: no spec.
+
+## Traps that apply to every spec
+
+| Trap | Rule used in all specs |
+|---|---|
+| Base sheet "All pieces snap to 1m grid", "3m segment", "Same fence height" | Game grid is 2.0 m (`BASE_GRID_M`); footprints come from `data/game/base_pieces.json`; exact w × d. |
+| Weapons sheet "origin at grip / center mass" | Origin is ground centre, front -Z; grip point is a number in the spec; no empties. |
+| Weapons sheet "certain roughness map" / "2–4% roughness variation" | No extra maps: one matte painted material, roughness 0.95, metallic 0, specular 0.10. Wear is atlas paint. |
+| Sheet heights/lengths (hollow 1.72, bike 1.78, sedan 4.62, pickup 5.08) | Game contracts win (hollow 1.95, bike 1.72, sedan 4.90, pickup 5.90). |
+| Player sheet "2048 MAPS" | Painted atlas ≤ 1024 px. |
+| Old "no guns" docs | Superseded by the owner: `weapon-rifle` and raider C's rifle are allowed. |
+| Decals, labels, lettering, plates, logos | Paint only, no readable text, no geometry. |
+| Ink numbers | Task numbers used everywhere: thickness 0.012 m, roughness 0.95, metallic 0, specular 0.10, base #2A1C14; they override `STYLE_BLENDER.md`'s per-class table. `Col` steps 1.00 / 0.80,0.75,0.68 / 0.56,0.46,0.38; hull any part over 0.20 m; coverage ≤ 0.085 m. |
+| GLB budget | Task ceiling < 1.5 MB; `audit_model.py` class caps are stricter (item 400 KB, prop 1 MB); tri budget per part in each spec. |
+
+## Characters — shared contract
+
+- 19 bones, exact names as the existing GLBs: `hips, spine, chest, neck, head, shoulder.L/R, upper_arm.L/R, lower_arm.L/R, hand.L/R, upper_leg.L/R, lower_leg.L/R, foot.L/R`. `.L` = -X.
+- Clips: the 12 required by `MODEL_PACK.riderClips` (`Bail, BikePedal, CarDrive, EmoteWave, Idle, IdleLook, Point, SkateGlide, SkateOllie, SkatePush, Victory, Walk`) plus the 3 legacy alias pairs present in the existing files (`SkateCruise` = `SkateGlide`, `Ollie` = `SkateOllie`, `Fall` = `Bail`) = 17 clip names.
+- Node pattern: `<Prefix>_Root` → `<Prefix>_Armature` (skin) → `<Prefix>_Body`, `<Prefix>_Gear_*`, `<Prefix>_ink`. Material names: `mat_<id>` + `ink`.
+
+## How to add a spec to this PR
+
+1. Edit/create `models/specs/<id>.md` using the same headings as its neighbours (size/grid/origin, parts table, budget, ink, collision, sheet traps, done when).
+2. Add a row to the table above.
+3. Commit to `specs/model-specs` and push — the same PR updates.
+
+## Skills used for these specs
+
+- **create-game-assets** — style guide and palette discipline, per-part tri/atlas budgets, the "done when" QA checklist, trap list (fake transparency, text, decals-as-geometry, wrong atlas sizes).
+- **level-design** — footprint/grid rules (2 m grid, 0.5 m quarter-cell snap, walkthrough vs solid pieces, exact collision rects matching visible mesh, no invisible larger footprints), placement/use notes per piece and soft-lock checks for gated pieces (`base-gate`, `base-barricade`, `base-board-rack` anchor).
