@@ -12,6 +12,7 @@
 // jitter when opts.rng is supplied, and the raid:* events from the contract.
 
 import { normalizeReport, raidHitDamage } from './siege.js';
+import { raiderMaxHp } from './weapons.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
 export const RAIDER_HIT_INTERVAL = 2.5;
@@ -460,6 +461,7 @@ export function createNightRaid(opts = {}) {
     if (stolen && stolen.amount > 0) lines.push('They broke in and stole ' + stolen.amount + ' ' + stolen.res + ' from your stash.');
     else if (breached) lines.push('They broke in, but your stash had nothing to take.');
     if (reason === 'died') lines.push('You went down before dawn. The raid stopped.');
+    else if (reason === 'slain') lines.push('You drove the raiders off.');
     else if (reason === 'held' || reason === 'dawn') lines.push('They left at dawn. You held the base.');
     else if (breached) lines.push('They left after the break-in.');
     else if (!damaged.length) lines.push('Raiders left without breaking in.');
@@ -604,6 +606,7 @@ export function createNightRaid(opts = {}) {
     targetIndex = target ? target.index : -1;
     const damage = activePlan && Number.isFinite(Number(activePlan.hitDamage))
       ? Math.max(1, Math.round(Number(activePlan.hitDamage))) : raidHitDamage(startedDay);
+    const actorHp = raiderMaxHp(startedDay);
     for (let i = 0; i < count; i++) {
       let jitterAng = 0, jitterRad = 0;
       if (rng) { jitterAng = (rng.next() - 0.5) * 0.16; jitterRad = (rng.next() - 0.5) * 1.2; }
@@ -618,6 +621,7 @@ export function createNightRaid(opts = {}) {
         materials: mesh.materials, sharedModel: !!mesh.sharedModel, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
+        hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0,
         path: null, pathIdx: 0,
       };
       if (target) {
@@ -691,6 +695,72 @@ export function createNightRaid(opts = {}) {
     return true;
   }
 
+  // Player melee/gun hits against live raiders. req = {x, y, facing, range,
+  // arc, damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY}.
+  function hurtAt(req = {}) {
+    const range = Math.max(0.1, Number(req.range) || 2.2);
+    const arc = Number.isFinite(Number(req.arc)) ? Math.max(0, Number(req.arc)) : 1;
+    const damage = Math.max(1, Math.round(Number(req.damage) || 1));
+    const knock = Math.max(0, Number(req.knockback) || 0);
+    const maxTargets = Math.max(1, Math.min(8, Math.round(Number(req.maxTargets) || 1)));
+    const px = Number(req.x) || 0, py = Number(req.y) || 0;
+    const facing = Number(req.facing) || 0;
+    const fx = Math.sin(facing), fy = Math.cos(facing);
+    const cosArc = Math.cos(arc);
+    const cands = [];
+    for (const a of actors) {
+      if (!a) continue;
+      const dx = a.x - px, dy = a.y - py;
+      const d = Math.hypot(dx, dy);
+      if (d > range) continue;
+      if (d > 1e-4) {
+        const dot = (dx * fx + dy * fy) / d;
+        if (dot < cosArc) continue;
+      }
+      cands.push({ a, dx, dy, d });
+    }
+    cands.sort((u, v) => u.d - v.d);
+    const picked = cands.slice(0, maxTargets);
+    let hits = 0, kills = 0, hitX = null, hitY = null;
+    for (const c of picked) {
+      const a = c.a;
+      if (actors.indexOf(a) < 0) continue;
+      a.hp = Math.max(0, (Number(a.hp) || 0) - damage);
+      hits++;
+      if (hitX === null) { hitX = a.x; hitY = a.y; }
+      emit('raid:down', { day: startedDay, index: a.index, hp: a.hp, killed: a.hp <= 0 });
+      if (a.hp <= 0) {
+        kills++;
+        const at = actors.indexOf(a);
+        if (at >= 0) actors.splice(at, 1);
+        disposeActor(a);
+        try { if (typeof opts.onActorDown === 'function') opts.onActorDown({ index: a.index, x: a.x, y: a.y }); } catch (e) { /* drop best-effort */ }
+      } else {
+        const l = c.d > 1e-4 ? c.d : 1;
+        const ux = c.d > 1e-4 ? c.dx / l : fx;
+        const uy = c.d > 1e-4 ? c.dy / l : fy;
+        a.kvx = (a.kvx || 0) + ux * knock;
+        a.kvy = (a.kvy || 0) + uy * knock;
+        a.path = null;
+        a.pathIdx = 0;
+        if (a.state === 'attacking') a.state = 'walking';
+        a.hitSwing = 0;
+      }
+    }
+    if (hits && !actors.length && active) {
+      active = false;
+      phase = 'done';
+      finalizeReport('slain');
+    }
+    return { hits, kills, hitX, hitY };
+  }
+
+  function listActors() {
+    return actors.map((a) => ({
+      index: a.index, x: a.x, y: a.y, hp: a.hp, maxHp: a.maxHp, state: a.state,
+    }));
+  }
+
   function update(dt) {
     if (!active) return;
     const step = Math.max(0, Math.min(0.5, Number(dt) || 0));
@@ -713,6 +783,13 @@ export function createNightRaid(opts = {}) {
 
     for (let ai = actors.length - 1; ai >= 0; ai--) {
       const a = actors[ai];
+      if (a.kvx || a.kvy) {
+        a.x += a.kvx * step;
+        a.y += a.kvy * step;
+        const damp = Math.exp(-6 * step);
+        a.kvx *= damp; a.kvy *= damp;
+        if (Math.abs(a.kvx) + Math.abs(a.kvy) < 0.05) { a.kvx = 0; a.kvy = 0; }
+      }
       if (a.state === 'walking') {
         const target = byIndex.get(a.targetIndex != null ? a.targetIndex : targetIndex);
         if (!target || target.hp <= 0) { a.state = phase === 'toStash' ? 'toStash' : 'leaving'; if (a.state === 'leaving') beginLeaving(a); }
@@ -869,6 +946,7 @@ export function createNightRaid(opts = {}) {
       actors: actors.map((a) => ({
         index: a.index, state: a.state,
         x: +a.x.toFixed(2), y: +a.y.toFixed(2),
+        hp: a.hp, maxHp: a.maxHp,
         dist: +Math.hypot(a.x - c.x, a.y - c.y).toFixed(2),
       })),
     };
@@ -879,6 +957,8 @@ export function createNightRaid(opts = {}) {
     setPlan,
     start,
     update,
+    hurtAt,
+    listActors,
     atDawn,
     atDeath,
     clear,
