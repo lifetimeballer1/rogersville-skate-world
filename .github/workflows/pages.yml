@@ -62,6 +62,8 @@ jobs:
           mkdir -p _site
           cp index.html storyboard.html town.json manifest.webmanifest sw.js _site/
           cp -r web _site/web
+          mkdir -p _site/concept_art
+          cp -r concept_art/. _site/concept_art/
           python scripts/generate_app_icons.py _site
           mkdir -p _site/data/game
           cp data/game/*.json _site/data/game/
