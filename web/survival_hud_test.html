@@ -228,6 +228,14 @@ try {
   assert(document.querySelector('#rsw-survival-hud .sh-stamina').style.width === '25%', 'stamina bar width failed');
   hud.setHaul({ scrap: 3 });
   assert(document.querySelectorAll('#rsw-survival-hud .sh-v')[0].textContent === '3', 'setHaul failed');
+  hud.setHaul({ wood: 14, food: 0 });
+  assert(!document.querySelectorAll('#rsw-survival-hud .sh-item')[0].classList.contains('sh-zero'), 'nonzero haul hidden');
+  assert(document.querySelectorAll('#rsw-survival-hud .sh-item')[3].classList.contains('sh-zero'), 'zero haul not hidden');
+  assert(document.querySelector('#rsw-survival-hud .sh-haul').getAttribute('aria-label').includes('food 0'), 'haul aria summary failed');
+  hud.setNeeds({ hunger: 20 });
+  assert(document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'low need did not raise alert');
+  hud.setNeeds({ hunger: 80 });
+  assert(!document.getElementById('rsw-survival-hud').classList.contains('sh-alert'), 'alert did not clear');
   hud.setObjective('Test objective');
   assert(document.getElementById('sh-objective').classList.contains('sh-on'), 'setObjective failed');
   hud.prompt('E - Test');
@@ -256,7 +264,7 @@ try {
     lines: ['Rogersville town limit. The bridge is blocked.', 'Ride in. Find the strip. Be back before dark.'],
     seconds: 3.2,
   });
-  ok('Self-check passed: 18 API assertions.');
+  ok('Self-check passed: 23 API assertions.');
 } catch (err) {
   say('Self-check failed: ' + (err && err.message ? err.message : err));
   bad('Self-check failed.');
