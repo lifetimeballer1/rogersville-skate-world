@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risk map spatial test — Rogersville</title>
+<style>
+  body { margin: 0; padding: 16px; background: #141c1a; color: #e9e4d8;
+    font-family: system-ui, -apple-system, sans-serif; }
+  h1 { font-size: 17px; margin: 0 0 8px; }
+  canvas { display: block; width: min(92vw, 430px); height: 320px;
+    border: 1px solid #3a4843; border-radius: 12px; background: #141c1a; }
+  #results { font-size: 13px; line-height: 1.6; margin-top: 12px; white-space: pre-wrap; }
+  .fail { color: #f0a08d; }
+</style>
+</head>
+<body>
+<h1>Risk Map — spatial layer</h1>
+<canvas id="map" aria-label="Spatial risk map test render"></canvas>
+<div id="results">Running self-check…</div>
+<script type="module">
+import { buildSpatialModel, drawSpatialMap, runSpatialSelfCheck } from './risk_map_spatial.js';
+
+// Synthetic streets/places only — no game data needed to eyeball the layer.
+const roads = [];
+for (let i = -3; i <= 3; i++) {
+  roads.push({ highway: i === 0 ? 'primary' : 'residential', name: 'EW ' + i,
+    pts: [[-900, i * 220], [-300, i * 220 + 30], [300, i * 220 - 25], [900, i * 220]] });
+  roads.push({ highway: i === 1 ? 'secondary' : 'residential', name: 'NS ' + i,
+    pts: [[i * 260, -800], [i * 260 + 35, 0], [i * 260, 800]] });
+}
+roads.push({ highway: 'footway', pts: [[-800, -700], [800, 700]] }); // must be skipped
+const model = buildSpatialModel({
+  roads,
+  pois: [
+    { id: 'a', name: 'Chapel', x: -420, y: 240, risk: 2, discovered: true },
+    { id: 'b', name: 'Vault', x: 380, y: -160, risk: 5, discovered: true },
+    { id: 'c', name: 'Hidden', x: 650, y: 420, risk: 3, discovered: false },
+  ],
+  player: { x: -80, y: -40, h: 0.6 },
+  base: { polygon_m: [[-560, -520], [-500, -520], [-500, -460], [-560, -460]] },
+  routeTargets: ['b', 'c'],
+  selectedId: 'a',
+});
+const canvas = document.getElementById('map');
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+canvas.width = canvas.clientWidth * dpr;
+canvas.height = canvas.clientHeight * dpr;
+const g = canvas.getContext('2d');
+g.setTransform(dpr, 0, 0, dpr, 0, 0);
+const hits = drawSpatialMap(g, model, canvas.clientWidth, canvas.clientHeight);
+
+const { ok, results } = runSpatialSelfCheck();
+const lines = results.map((r) => (r.ok ? 'PASS ' : 'FAIL ') + r.name);
+lines.push('streets drawn: ' + model.streets.length + ', markers: ' + model.markers.length
+  + ', hit targets: ' + hits.length);
+lines.push(ok ? 'ALL PASS' : 'FAILURES PRESENT');
+const box = document.getElementById('results');
+box.textContent = lines.join('\n');
+if (!ok) box.className = 'fail';
+window.__riskSpatialTest = { ok, results, hits: hits.length };
+</script>
+</body>
+</html>
