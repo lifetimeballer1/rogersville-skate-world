@@ -41,6 +41,7 @@ const CSS = `
   text-shadow: 0 1px 3px rgba(0, 0, 0, .82);
   -webkit-user-select: none; user-select: none;
 }
+#rsw-survival-hud *, #rsw-survival-hud *::before, #rsw-survival-hud *::after { box-sizing: border-box; }
 #rsw-survival-hud.sh-on { display: block; }
 /* Ink-and-paint wash: translucent, warm-edged, irregular corners. Panels
    recede (sh-idle) when nothing has changed; alerts never recede. */
@@ -63,8 +64,8 @@ const CSS = `
 #rsw-survival-hud .sh-clock {
   position: absolute; left: calc(10px + env(safe-area-inset-left, 0px));
   top: calc(8px + env(safe-area-inset-top, 0px));
-  display: grid; grid-template-columns: auto auto; column-gap: 10px;
-  align-items: end; padding: 6px 12px 7px 13px;
+  display: grid; grid-template-columns: auto auto; column-gap: 7px;
+  align-items: end; padding: 4px 9px 5px 10px; max-width: 132px;
   font-family: Georgia, "Times New Roman", serif; color: #f3ead2;
   background:
     radial-gradient(circle 2.2px at 7px 7px, #d8c9a3 98%, transparent),
@@ -80,20 +81,20 @@ const CSS = `
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 #rsw-survival-hud .sh-day {
-  grid-column: 1 / -1; font-size: 10.5px; font-weight: 700;
+  grid-column: 1 / -1; font-size: 9px; font-weight: 700;
   letter-spacing: .22em; color: #e9dcba; opacity: .96;
 }
 #rsw-survival-hud .sh-time {
-  font-size: 27px; line-height: 1.02; font-weight: 700;
+  font-size: 21px; line-height: 1.02; font-weight: 700;
   font-variant-numeric: tabular-nums; letter-spacing: .01em;
 }
 #rsw-survival-hud .sh-time.sh-low { color: #ffb59d; }
 #rsw-survival-hud .sh-phase {
-  display: flex; align-items: center; gap: 5px; padding-bottom: 3px;
-  font-size: 13px; font-style: italic; font-weight: 700; color: #f0dfae;
+  display: flex; align-items: center; gap: 4px; padding-bottom: 2px;
+  font-size: 11.5px; font-style: italic; font-weight: 700; color: #f0dfae;
 }
 #rsw-survival-hud .sh-dot {
-  width: 7px; height: 7px; border-radius: 50%;
+  width: 6px; height: 6px; border-radius: 50%;
   background: #f0b56a; box-shadow: 0 0 8px currentColor;
 }
 #rsw-survival-hud .sh-haul {
@@ -112,8 +113,8 @@ const CSS = `
   font-variant-numeric: tabular-nums; line-height: 1.12;
 }
 #rsw-survival-hud .sh-objective {
-  position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px));
-  transform: translateX(-50%); width: min(62vw, 480px);
+  position: absolute; left: calc(50% - 28px); top: calc(58px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); width: min(58vw, 480px);
   padding: 6px 12px; text-align: center;
   font-size: 12.5px; font-weight: 700; line-height: 1.3;
   background: linear-gradient(160deg, rgba(16, 22, 24, .38), rgba(10, 14, 16, .26)); border-radius: 9px 12px 8px 11px; transition: opacity .9s ease;
@@ -121,17 +122,17 @@ const CSS = `
 }
 #rsw-survival-hud .sh-objective.sh-on { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #rsw-survival-hud .sh-goal {
-  position: absolute; left: 50%; top: calc(106px + env(safe-area-inset-top, 0px));
-  transform: translateX(-50%); width: min(78vw, 420px); padding: 4px 10px;
-  box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 700;
+  position: absolute; left: calc(50% - 28px); top: calc(104px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
+  text-align: center; font-size: 12px; font-weight: 700;
   line-height: 1.3; color: #fff4dc; background: rgba(12, 16, 20, .58);
   border: 1px solid rgba(255, 190, 70, .42); border-radius: 9px; display: none;
 }
 #rsw-survival-hud .sh-goal.sh-on { display: block; }
 #rsw-survival-hud .sh-raid {
-  position: absolute; left: 50%; top: calc(138px + env(safe-area-inset-top, 0px));
-  transform: translateX(-50%); width: min(78vw, 420px); padding: 4px 10px;
-  box-sizing: border-box; text-align: center; font-size: 11.5px; font-weight: 700;
+  position: absolute; left: calc(50% - 28px); top: calc(136px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); width: min(58vw, 420px); padding: 4px 10px;
+  text-align: center; font-size: 11.5px; font-weight: 700;
   line-height: 1.3; color: #ffd7c2; background: rgba(64, 12, 8, .72);
   border: 1px solid rgba(255, 120, 90, .48); border-radius: 9px; display: none;
 }
@@ -139,8 +140,8 @@ const CSS = `
 body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-needs {
   position: absolute; left: calc(12px + env(safe-area-inset-left, 0px));
-  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-  width: 168px; padding: 7px 10px 8px;
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+  width: 176px; padding: 6px 9px 7px;
 }
 #rsw-survival-hud .sh-need {
   display: grid; grid-template-columns: 52px 1fr 24px;
@@ -166,16 +167,16 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-hunger { background: #e8953f; }
 #rsw-survival-hud .sh-thirst { background: #57a9d6; }
 #rsw-survival-hud .sh-prompt {
-  position: absolute; left: 50%; bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+  position: absolute; left: 50%; bottom: calc(178px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%); padding: 7px 13px; z-index: 3;
-  max-width: min(86vw, 360px); text-align: center; line-height: 1.25;
+  max-width: min(72vw, 360px); text-align: center; line-height: 1.25;
   font-size: 13px; font-weight: 800; white-space: normal;
   display: none;
 }
 #rsw-survival-hud .sh-prompt.sh-on { display: block; }
 #rsw-survival-hud .sh-toast {
-  position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%);
-  max-width: 82vw; padding: 8px 14px; text-align: center;
+  position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%);
+  max-width: min(72vw, 420px); padding: 8px 14px; text-align: center;
   font-size: 15px; font-weight: 800; line-height: 1.3;
   opacity: 0; transition: opacity .25s; display: none;
 }
@@ -208,22 +209,34 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
   display: none;
 }
 @media (max-width: 520px) {
-  #rsw-survival-hud .sh-clock { padding: 5px 11px 6px 12px; column-gap: 8px; }
-  #rsw-survival-hud .sh-day { font-size: 10px; }
-  #rsw-survival-hud .sh-time { font-size: 24px; }
-  #rsw-survival-hud .sh-phase { font-size: 12.5px; }
-  #rsw-survival-hud .sh-haul { gap: 7px; padding: 4px 8px 5px; }
-  #rsw-survival-hud .sh-item { min-width: 25px; }
-  #rsw-survival-hud .sh-k { font-size: 9px; letter-spacing: .07em; }
-  #rsw-survival-hud .sh-v { font-size: 14.5px; }
-  #rsw-survival-hud .sh-objective { top: calc(62px + env(safe-area-inset-top, 0px)); width: 74vw; font-size: 12.5px; }
-  #rsw-survival-hud .sh-goal { top: calc(102px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 11.5px; }
-  #rsw-survival-hud .sh-raid { top: calc(134px + env(safe-area-inset-top, 0px)); width: 78vw; font-size: 11px; }
-  #rsw-survival-hud .sh-needs { width: 164px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); padding: 6px 9px 7px; }
-  #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 24px; gap: 5px; font-size: 10.5px; }
+  /* Portrait phone layout (360-430px): sign top-left (~118px), pause
+     top-right, haul on its own row under pause, objective stack left of
+     the right-hand button rail, needs above the pad. No two boxes share
+     space even with all seven resources showing. */
+  #rsw-survival-hud .sh-clock { padding: 4px 8px 5px 9px; column-gap: 6px; max-width: 124px; }
+  #rsw-survival-hud .sh-day { font-size: 8.5px; }
+  #rsw-survival-hud .sh-time { font-size: 19px; }
+  #rsw-survival-hud .sh-phase { font-size: 11px; }
+  #rsw-survival-hud .sh-haul { top: calc(60px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px)); gap: 5px; padding: 4px 7px 5px;
+    max-width: calc(100vw - 20px); }
+  #rsw-survival-hud .sh-item { min-width: 23px; }
+  #rsw-survival-hud .sh-k { font-size: 8.5px; letter-spacing: .04em; }
+  #rsw-survival-hud .sh-v { font-size: 14px; }
+  #rsw-survival-hud .sh-objective { top: calc(106px + env(safe-area-inset-top, 0px));
+    left: calc(50% - 34px); width: min(60vw, 300px); font-size: 12.5px; }
+  #rsw-survival-hud .sh-goal { top: calc(152px + env(safe-area-inset-top, 0px));
+    left: calc(50% - 34px); width: min(60vw, 300px); font-size: 11.5px; }
+  #rsw-survival-hud .sh-raid { top: calc(184px + env(safe-area-inset-top, 0px));
+    left: calc(50% - 34px); width: min(60vw, 300px); font-size: 11px; }
+  #rsw-survival-hud .sh-needs { width: 168px; left: calc(10px + env(safe-area-inset-left, 0px));
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 6px 9px 7px; }
+  #rsw-survival-hud .sh-need { grid-template-columns: 52px 1fr 24px; gap: 5px; font-size: 10px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
-  #rsw-survival-hud .sh-prompt { bottom: calc(186px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; }
+  #rsw-survival-hud .sh-prompt { bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+    max-width: min(68vw, 320px); font-size: 12.5px; }
+  #rsw-survival-hud .sh-toast { top: 38%; max-width: min(76vw, 340px); }
   #rsw-survival-hud .sh-intro-title { font-size: 19px; }
 }
 @media (max-height: 520px) {
@@ -234,12 +247,16 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
   #rsw-survival-hud .sh-need { grid-template-columns: 54px 1fr 26px; font-size: 11px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
-  #rsw-survival-hud .sh-objective { top: calc(62px + env(safe-area-inset-top, 0px)); font-size: 13px; }
+  #rsw-survival-hud .sh-clock { max-width: 124px; }
+  #rsw-survival-hud .sh-time { font-size: 19px; }
+  #rsw-survival-hud .sh-haul { top: calc(8px + env(safe-area-inset-top, 0px)); }
+  #rsw-survival-hud .sh-objective { top: calc(56px + env(safe-area-inset-top, 0px)); left: calc(50% - 28px); width: min(52vw, 480px); font-size: 13px; }
   #rsw-survival-hud .sh-goal, #rsw-survival-hud .sh-raid { display: none !important; }
   /* Landscape: top-centre under the clock/haul row, clear of the objective,
      needs panel, Use button and touch pad. */
-  #rsw-survival-hud .sh-prompt { top: calc(104px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
-  #rsw-survival-hud .sh-toast { top: 40%; }
+  #rsw-survival-hud .sh-prompt { top: calc(112px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
+  #rsw-survival-hud .sh-toast { top: 58%; max-width: 46vw; }
+  #rsw-survival-hud .sh-needs { bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
   /* The intro card is modal for a few seconds; do not let the prompt or toast
      poke out behind it on a short screen. */
   #rsw-survival-hud.sh-intro-on .sh-prompt,
