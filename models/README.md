@@ -325,9 +325,12 @@ The first six building models (`sombrero-express`, `char-and-grill`,
   ink normals, ink coverage (0.085 m), the exact per-part hull manifest, the
   complete paint/hull/skip/drop accounting, preserved node names and positions,
   unchanged paint bounds, front/back direction and GLB size.
-  `models/_lib/test_building_part_accounting.py` proves that omitting a wall,
-  awning or roof from the hull and manifest fails, and that a large part with a
-  detail token (awning bracket, door planks) cannot hide behind that token.
+  `models/_lib/test_building_part_accounting.py` in the model workspace proves
+  that omitting a wall, awning or roof from the hull and manifest fails, and
+  that a large part with a detail token (awning bracket, door planks) cannot
+  hide behind that token. The style and verifier tooling live in the model
+  workspace (`models/_lib/`, the folder that holds `models/` and this repo
+  checkout as `skate-refs/`), not in this repo.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -345,8 +348,8 @@ waives that limit. The car wash keeps 13 small parts: six 0.16 m soap
 nozzles, three 0.076 m coin knobs, three 0.10 m coin slots and one 0.14 m trash
 handle. Deli Mile keeps three: two 0.18 m meter dials and one 0.14 m trash
 handle. The style tool prints the full 91-row car-wash list on demand; there is no
-static copy: `blender --background --factory-startup --python
-models/_lib/style_building.py -- sunshine-car-wash --skip-list`.
+static copy. From the model workspace (not from inside this repo):
+`blender --background --factory-startup --python models/_lib/style_building.py -- sunshine-car-wash --skip-list`.
 
 The bank drops 11 thin/decal parts (1,022 tris: window bars, door panels and
 handles, door transom and bar, one bin lid, barrel hoops, AC grilles, barricade
@@ -441,16 +444,19 @@ Notes:
   hulled. All 30 door node names are kept: 24 `Door_*_Panel`, 2
   `Door_*_Opening`, 2 `Row_*_DoorGrooves` and 2 `Row_*_DoorHandles`. Paint
   bounds 41.3 x 21.1 m vs README 56 x 30 m, height 3.66 m vs 4.5 m; these are
-  the source two-row footprint and the verifier reports them as DIFF only.
+  the source two-row footprint and the verifier reports them as DIFF only. The
+  placement footprint `[56, 30]` in `data/game/building_overrides.json` is
+  Muse-owned town data and was not edited; it is larger than the visible rows.
 - **Self-storage door finding:** no self-storage door-opening or door-blocking
-  code exists in the repo at `4746073` (or in the other branches at that base).
+  code exists in the repo at `d39c794` (or in the other branches at that base).
   The game therefore closes **0 of 30** self-storage doors; this PR adds no door
   logic. The source paints 9 of the 30 doors differently: `A_02`, `A_05`,
   `A_07`, `A_09`, `A_12`, `B_01`, `B_04`, `B_08`, `B_11` (five on row A, four on
   row B). That is paint only, not collision or opening logic.
 - **Police cruiser:** vehicle ink-and-paint pass. It keeps all 74 source mesh
-  names as empties at their bbox centres except the dropped `Grime_Patches`
-  (176 tris); `wheel_FL/FR/RL/RR` are pivots around the four wheel meshes, and
+  names as empties at their bbox centres, including `PoliceCruiser_Grime_Patches`;
+  that part's mesh is dropped (176 tris) and only its empty remains.
+  `wheel_FL/FR/RL/RR` are pivots around the four wheel meshes, and
   `crank_L/R` are inert empties. Painted surface is 5,854 tris (4,958 body paint
   + 496 wheel + 312 glass + 88 taillight), with 5,454 ink tris. Materials are
   `mat_police-cruiser_paint`, `ink`, `PoliceCruiser_glass` and
@@ -462,8 +468,9 @@ Notes:
 
 ### Live screenshots by batch
 
-Live in-game captures at 390 x 844, HUD hidden, taken after each batch went
-live. Walk them in batch order:
+390 x 844 captures, HUD hidden. Batch 1 and 2 are live in-game captures; batch 3
+is captured from this branch on a local server because the branch is not
+deployed yet. Walk them in batch order:
 
 **Batch 1**
 - [sombrero-express](screenshots/sombrero-express-390x844.png)
@@ -482,7 +489,7 @@ live. Walk them in batch order:
 - [park-pavilion](screenshots/park-pavilion-390x844.png)
 
 **Batch 3 (noon, dawn, night)**
-- [high-school](screenshots/high-school-390x844.png) · [dawn](screenshots/high-school-dawn-390x844.png) · [night](screenshots/high-school-night-390x844.png)
+- [high-school](screenshots/high-school-390x844.png) · [close-up](screenshots/high-school-close-390x844.png) · [dawn](screenshots/high-school-dawn-390x844.png) · [night](screenshots/high-school-night-390x844.png)
 - [apartment-block](screenshots/apartment-block-390x844.png) · [dawn](screenshots/apartment-block-dawn-390x844.png) · [night](screenshots/apartment-block-night-390x844.png)
 - [commercial-storefront](screenshots/commercial-storefront-390x844.png) · [dawn](screenshots/commercial-storefront-dawn-390x844.png) · [night](screenshots/commercial-storefront-night-390x844.png)
 - [pinewood-outlet](screenshots/pinewood-outlet-390x844.png) · [dawn](screenshots/pinewood-outlet-dawn-390x844.png) · [night](screenshots/pinewood-outlet-night-390x844.png)
