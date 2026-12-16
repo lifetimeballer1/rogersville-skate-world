@@ -57,6 +57,8 @@ import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
+import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
+import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
@@ -494,6 +496,16 @@ try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, grou
 catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try { post = createVisualPost({ renderer, scene, camera }); }
 catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
+// Seeded weather: a few systems per phase gathering in over time. It leans
+// on the fog/sun the day/night presets write (never replaces them) and
+// exposes its state for the sky lane and the sound layers' wind.
+let weather = null, weatherApplier = null, weatherState = null;
+try {
+  weather = createWeatherSystems({ seed: survivalProfile.seed });
+  weatherApplier = createWeatherSceneApplier({ fog: scene.fog, sun });
+  weatherState = weather.state();
+  window.__rsw.weather = () => weatherState;
+} catch (err) { window.__rsw.visualError = 'weather: ' + err.message; }
 window.__rsw.visual = { atmosphere, lighting, post, dressing };
 
 // Minimal seeded rain (rain_hook.js): line streaks around the player, driven
@@ -8583,7 +8595,20 @@ function updateSurvivalHud() {
   hud.setObjective(objText);
 }
 
+function tickWeather(dt) {
+  if (!weather) return;
+  try {
+    const progress = state.survival && survival && survival.night
+      ? survival.night.getProgress()
+      : [0, 0.25, 0.5, 0.75][todIdx] || 0.25;
+    weatherState = weather.update(state.mode === 'play' ? dt : 0,
+      { day: survivalDay, progress });
+    if (weatherApplier) weatherApplier.apply(weatherState);
+  } catch (e) { /* weather is atmosphere, never a requirement */ }
+}
+
 function tickUi(dt) {
+  tickWeather(dt);
   if (state.messageTimer > 0) {
     state.messageTimer -= dt;
     if (state.messageTimer <= 0) toastEl.style.opacity = '0';
@@ -8595,6 +8620,7 @@ let audio = null; // persistent graph, built once on the first Play tap
 let muted = false;
 let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
 let walkPhase = 0, walkTick = 0; // footstep phase, half a Walk clip cycle per step
+const surfaceSampler = createSurfaceSampler(); // road centreline -> asphalt/gravel/grass
 
 // Sound is a bonus, never a requirement: every call is guarded, and the audio
 // context is created on the Play tap (startRun) so iOS lets it run. One master
@@ -8645,8 +8671,15 @@ function initAudio() {
     engine.connect(engineLP); engineLP.connect(engineGain); engineGain.connect(master);
     lfo.connect(lfoGain); lfoGain.connect(engineGain.gain);
     engine.start(); lfo.start();
+    // Layered soundscape (wheels by surface, creak, wind, bag radio) on the
+    // same master, so M mutes it with everything else. Optional: a failure
+    // leaves the shipped skate-roll chain in charge.
+    let layers = null;
+    try { layers = createSoundLayers({ ctx, master, buffer, seed: survivalProfile.seed }); }
+    catch (e) { layers = null; }
     audio = { ctx, master, buffer, skateBP, skateGain, bikeGain, trafBP, trafGain,
-              engine, engineLP, engineGain, lfoGain };
+              engine, engineLP, engineGain, lfoGain, layers };
+    if (layers) window.__rsw.soundLayers = () => layers.levels();
     if (ctx.state === 'suspended') ctx.resume();
   } catch (e) {
     audio = null;
@@ -8703,8 +8736,18 @@ function rollSound(dt) {
     const play = state.mode === 'play' && ctx.state === 'running';
     const grounded = trick.air <= 0.0001;
     const v = player.v, type = player.type;
-    // Skate roll: looped bandpass noise, gain+centre by speed, ground only.
-    const skateOn = play && type === 'skate' && grounded && !grind && v > 0.2;
+    // Layered soundscape owns the skate wheels (by surface) plus creak,
+    // wind and the bag radio; the old skate-roll chain is the fallback.
+    if (audio.layers) {
+      surfaceSampler.setRoads(roadPaintSpecs);
+      audio.layers.update(dt, {
+        speed: v, mode: type, grounded: grounded && !grind,
+        surface: surfaceSampler.sample(player.x, player.y).surface,
+        playing: play, muted,
+        weatherWind: weatherState ? weatherState.windBoost : 0,
+      });
+    }
+    const skateOn = !audio.layers && play && type === 'skate' && grounded && !grind && v > 0.2;
     audio.skateGain.gain.setTargetAtTime(skateOn ? clamp(v / 8, 0, 1) * 0.14 : 0, t, 0.08);
     audio.skateBP.frequency.setTargetAtTime(800 + clamp(v / 8, 0, 1) * 1200, t, 0.1);
     // Bike tyre hum + chain ticks synced to the crank cadence update() uses.
@@ -8863,6 +8906,8 @@ function startRun(timed, survivalMode) {
   state.survival = isSurvival;
   document.body.classList.toggle('survival-mode', isSurvival);
   initAudio();
+  // Intro staging per run: wheels first, wind after, radio seconds later.
+  if (audio && audio.layers) audio.layers.resetIntro();
   state.mode = 'play';
   state.timed = isSurvival ? false : timed !== false;
   state.best = loadBestBucket(bestBucket());

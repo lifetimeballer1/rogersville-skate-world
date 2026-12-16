@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound layers + weather test</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}</style></head>
+<body><h1>Sound layers + weather systems</h1><div id="out"></div>
+<script type="module">
+import { classifySurface, createSurfaceSampler, mixLevels } from './sound_layers.js';
+import { planWeather, planWeatherDay, weatherTargetAt, createWeatherSystems,
+  weatherPhaseFor, createWeatherSceneApplier } from './weather_systems.js';
+const out = document.getElementById('out'); let fails = 0;
+const ok = (c, m) => { const d = document.createElement('div');
+  d.className = c ? 'ok' : 'bad'; d.textContent = (c ? 'PASS ' : 'FAIL ') + m;
+  out.appendChild(d); if (!c) fails++; };
+
+// --- surfaces ---
+ok(classifySurface(2, 3.25, 0.55) === 'asphalt', 'on the painted road is asphalt');
+ok(classifySurface(3.6, 3.25, 0.55) === 'gravel', 'shoulder band is gravel');
+ok(classifySurface(9, 3.25, 0.55) === 'grass', 'past the shoulder is grass');
+ok(classifySurface(4.2, 3.25, 0.55, true) === 'asphalt', 'sidewalk stays hard surface');
+const sampler = createSurfaceSampler();
+sampler.setRoads([{ pts: [[0, 0], [100, 0]], width: 6.5, shoulderWidth: 0.55 }]);
+ok(sampler.sample(50, 1).surface === 'asphalt', 'sampler: road centre asphalt');
+ok(sampler.sample(50, 3.6).surface === 'gravel', 'sampler: shoulder gravel');
+ok(sampler.sample(50, 20).surface === 'grass', 'sampler: field grass');
+
+// --- mix: surface ordering, ducking, intro staging, mute ---
+const fast = { speed: 7, mode: 'skate', grounded: true, playing: true, elapsed: 30 };
+const gravel = mixLevels({ ...fast, surface: 'gravel' });
+const asphalt = mixLevels({ ...fast, surface: 'asphalt' });
+const grass = mixLevels({ ...fast, surface: 'grass' });
+ok(gravel.wheel > asphalt.wheel && asphalt.wheel > grass.wheel,
+  'gravel loudest, then asphalt hum, then soft grass');
+ok(gravel.creak > asphalt.creak * 2, 'deck creak up in gravel, drops on asphalt');
+ok(gravel.radio < asphalt.radio, 'radio ducks under gravel crunch');
+const walk = mixLevels({ speed: 1.6, surface: 'asphalt', mode: 'walk', playing: true, elapsed: 30 });
+const slowSkate = mixLevels({ speed: 1.6, surface: 'asphalt', mode: 'skate', playing: true, elapsed: 30 });
+ok(walk.radio > slowSkate.radio, 'radio louder walking than riding');
+ok(walk.wheel === 0, 'no wheel layer on foot');
+const still = mixLevels({ speed: 0, surface: 'asphalt', mode: 'skate', playing: true, elapsed: 30 });
+const cruising = mixLevels({ speed: 8, surface: 'asphalt', mode: 'skate', playing: true, elapsed: 30 });
+ok(still.wind > 0.02 && cruising.wind > still.wind * 2,
+  'wind is a constant base that strengthens with speed');
+ok(cruising.radio < still.radio, 'radio ducks as speed/wind rise, returns when slow');
+const early = mixLevels({ ...fast, surface: 'asphalt', elapsed: 0.5 });
+ok(early.wheel > 0 && early.wind === 0 && early.radio === 0,
+  'intro order: wheels first, no wind or radio yet');
+const mid = mixLevels({ ...fast, surface: 'asphalt', elapsed: 2.6 });
+ok(mid.wind > 0 && mid.radio === 0, 'wind arrives before the radio');
+const late = mixLevels({ ...fast, surface: 'asphalt', elapsed: 8 });
+ok(late.radio > 0, 'radio static arrives seconds later');
+const muted = mixLevels({ ...fast, surface: 'gravel', muted: true });
+ok(muted.wheel === 0 && muted.wind === 0 && muted.radio === 0 && muted.creak === 0,
+  'mute zeroes every layer');
+const air = mixLevels({ ...fast, surface: 'gravel', grounded: false });
+ok(air.wheel === 0 && air.creak === 0 && air.wind > 0, 'airborne: wheels/creak off, wind stays');
+
+// --- weather: seeded plans ---
+const a = planWeather(1234, 3, 'dawn');
+const b = planWeather(1234, 3, 'dawn');
+ok(JSON.stringify(a) === JSON.stringify(b), 'same seed/day/phase, same plan');
+ok(a.length >= 2 && a.length <= 3, 'a few systems per phase');
+ok(a[0].start === 0 && a[a.length - 1].end === 1, 'systems tile the phase');
+ok(a.every((s, i) => i === 0 || s.kind !== a[i - 1].kind), 'consecutive systems differ');
+const dayPlan = planWeatherDay(1234, 3);
+ok(['dawn', 'morning', 'night'].every(p => dayPlan[p].length >= 2), 'every phase planned');
+let kinds = new Set();
+for (let d = 1; d <= 60; d++) for (const p of ['dawn', 'morning', 'night'])
+  for (const s of planWeather(99, d, p)) kinds.add(s.kind);
+ok(['clear', 'mist', 'rain', 'storm'].every(k => kinds.has(k)),
+  'clear/mist/rain/storm all occur over 60 days');
+ok(weatherPhaseFor(0.05) === 'dawn' && weatherPhaseFor(0.4) === 'morning'
+  && weatherPhaseFor(0.9) === 'night', 'progress maps to dawn/morning/night');
+
+// --- weather: gathering, never flipping ---
+const systems = [{ kind: 'clear', start: 0, end: 0.5 }, { kind: 'storm', start: 0.5, end: 1 }];
+let maxStep = 0; let prev = weatherTargetAt(systems, 0);
+for (let p = 0.005; p <= 1; p += 0.005) {
+  const cur = weatherTargetAt(systems, p);
+  maxStep = Math.max(maxStep, Math.abs(cur.intensity - prev.intensity),
+    Math.abs(cur.fogFarScale - prev.fogFarScale));
+  prev = cur;
+}
+ok(maxStep < 0.05, 'storm gathers in small steps, no flip at the boundary');
+ok(weatherTargetAt(systems, 0.1).gather === 0
+  && weatherTargetAt(systems, 0.49).gather > 0.8, 'gather window precedes the system');
+const wx = createWeatherSystems({ seed: 7 });
+let st = wx.update(0.016, { day: 1, progress: 0 });
+ok(st.intensity < 0.05, 'weather starts near clear, fades in');
+for (let i = 0; i < 60 * 30; i++) st = wx.update(1 / 60, { day: 1, progress: 0.1 });
+ok(Number.isFinite(st.fogFarScale) && st.fogFarScale <= 1 && st.fogFarScale > 0.2,
+  'fog scale stays in range');
+ok('cloudCover' in st && 'rainRate' in st && 'windBoost' in st && 'lightDim' in st,
+  'state exposes sky/fog/sound fields');
+// A clock jump across phases must still move gradually.
+const before = st.intensity;
+st = wx.update(1 / 60, { day: 2, progress: 0.95 });
+ok(Math.abs(st.intensity - before) < 0.05, 'phase jump does not flip intensity');
+
+// --- scene applier leans on preset fog/sun without fighting it ---
+const fog = { near: 95, far: 680, color: { r: 0.85, g: 0.76, b: 0.64 } };
+const sun = { intensity: 2.9 };
+const applier = createWeatherSceneApplier({ fog, sun });
+applier.apply({ fogNearScale: 0.45, fogFarScale: 0.32, fogGrey: 0.85, lightDim: 0.68 });
+ok(fog.far < 260 && sun.intensity < 1.1, 'storm pulls fog in and dims the sun');
+fog.near = 115; fog.far = 760; sun.intensity = 3.6; // preset owner writes noon
+applier.apply({ fogNearScale: 1, fogFarScale: 1, fogGrey: 0, lightDim: 0 });
+ok(fog.far === 760 && Math.abs(sun.intensity - 3.6) < 0.01,
+  'clear weather restores the new preset base exactly');
+
+document.title = fails ? 'FAIL' : 'PASS';
+const s = document.createElement('div');
+s.textContent = fails ? fails + ' FAILURES' : 'ALL PASS';
+out.appendChild(s);
+</script></body></html>
