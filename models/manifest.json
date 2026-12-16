@@ -5,7 +5,7 @@
     {
       "id": "apartment-block",
       "file": "apartment-block/apartment-block.glb",
-      "bytes": 434448
+      "bytes": 953472
     },
     {
       "id": "atv",
@@ -133,7 +133,7 @@
     {
       "id": "commercial-storefront",
       "file": "commercial-storefront/commercial-storefront.glb",
-      "bytes": 331688
+      "bytes": 791232
     },
     {
       "id": "country-church",
@@ -178,7 +178,7 @@
     {
       "id": "high-school",
       "file": "high-school/high-school.glb",
-      "bytes": 572604
+      "bytes": 988824
     },
     {
       "id": "hollow-swarm",
@@ -283,12 +283,12 @@
     {
       "id": "pinewood-outlet",
       "file": "pinewood-outlet/pinewood-outlet.glb",
-      "bytes": 407416
+      "bytes": 1038052
     },
     {
       "id": "police-cruiser",
       "file": "police-cruiser/police-cruiser.glb",
-      "bytes": 352056
+      "bytes": 922912
     },
     {
       "id": "prop-bridge-out-board",
@@ -363,7 +363,7 @@
     {
       "id": "self-storage",
       "file": "self-storage/self-storage.glb",
-      "bytes": 576980
+      "bytes": 1017328
     },
     {
       "id": "shoals-tire-and-wheel",

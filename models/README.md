@@ -344,8 +344,9 @@ rejects any skip over 0.201 m (0.20 m plus rounding), and a detail token never
 waives that limit. The car wash keeps 13 small parts: six 0.16 m soap
 nozzles, three 0.076 m coin knobs, three 0.10 m coin slots and one 0.14 m trash
 handle. Deli Mile keeps three: two 0.18 m meter dials and one 0.14 m trash
-handle. The full 91-row car-wash list is in
-`sunshine-car-wash/skip-list.md`.
+handle. The style tool prints the full 91-row car-wash list on demand; there is no
+static copy: `blender --background --factory-startup --python
+models/_lib/style_building.py -- sunshine-car-wash --skip-list`.
 
 The bank drops 11 thin/decal parts (1,022 tris: window bars, door panels and
 handles, door transom and bar, one bin lid, barrel hoops, AC grilles, barricade
@@ -394,6 +395,109 @@ footprint (+10%); the extra 0.4 m is the existing porch and steps, unchanged
 from the source. The garage shed height is 3.98 m against 3.6 m (+10%); that is
 also unchanged from the source. Sombrero Express and Char & Grill keep their
 pre-existing source/README height differences.
+
+### Batch 3 ink-and-paint style
+
+The third batch (`high-school`, `apartment-block`, `commercial-storefront`,
+`pinewood-outlet`, `self-storage`) and the styled `police-cruiser` vehicle use
+the same `create-game-assets` skill, `STYLE_BLENDER.md` rules and verifier gate:
+one 1024 px hand-painted atlas, one painted mesh, one merged ink shell with
+inward normals, 6,000 paint tris or less, 20,000 total tris or less, GLB below
+1.5 MB, full part accounting, preserved node names and positions, and an exact
+per-part hull manifest. Every building uses two draws and two materials.
+
+| Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `high-school` | 5,744 | 5,744 | 11,488 | 96/96 | 0 | 4 | 2 | 1024 | 965 KB |
+| `apartment-block` | 5,716 | 5,716 | 11,432 | 41/41 | 0 | 9 | 2 | 1024 | 931 KB |
+| `commercial-storefront` | 4,472 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
+| `pinewood-outlet` | 5,906 | 5,882 | 11,788 | 195/197 | 2 | 0 | 2 | 1024 | 1,013 KB |
+| `self-storage` | 5,916 | 5,916 | 11,832 | 94/94 | 0 | 6 | 2 | 1024 | 993 KB |
+| `police-cruiser` | 5,854 | 5,454 | 11,308 | 64/64 | 0 | 1 | 8 | 1024 | 901 KB |
+
+Notes:
+
+- **High school:** starts at 9,728 tris. It drops four window-frame groups
+  (`Win_Gym_Frames` 840, `Win_Main_Front_Frames` 1,584, `Win_Main_Rear_Frames`
+  1,200, `Win_Main_West_Frames` 360) to reach 5,744 paint tris. All 96 remaining
+  parts are hulled. Paint bounds are 120.7 x 49.2 m against the 126 x 52 m
+  README footprint (-4% / -5%). The 14.97 m height against README 9.5 m is the
+  source radio mast and main massing; the verifier reports height as DIFF only.
+- **Apartment block:** drops nine thin/decal groups (`AC_Grilles` 180,
+  `Brick_Course_Lines` 144, `Brick_Patches` 72, `Door_Panels_Handles` 312,
+  `Gable_Vent_Slats` 96, `Rear_Balusters` 528, `Siding_Lines_FrontBack` 192,
+  `Siding_Lines_Sides` 192, `Window_Boards` 96) to reach 5,716 paint tris. All 41
+  remaining parts are hulled. Paint bounds 19.3 x 13.1 m vs 18 x 12 m
+  (+7% / +8%); height 7.92 m vs 7.5 m.
+- **Commercial storefront:** skips two 0.10 m door knobs (`Alley_Door_Knob`,
+  `Back_Door_Knob`); all other 191 parts are hulled. Paint bounds 16.9 x 13.1 m
+  vs 16 x 12 m (+6% / +9%).
+- **Pinewood Outlet:** skips two 0.06 m sign bolts (`Sign_Bolt_A`,
+  `Sign_Bolt_B`); all other 195 parts are hulled. Paint bounds 29.2 x 22.0 m vs
+  28 x 20 m (+4% / +10%).
+- **Self-storage:** drops six groups (`Fence_Wires` 2,040, `Gate_Mesh` 216,
+  `Row_A_DoorGrooves` 552, `Row_A_DoorHandles` 276, `Row_B_DoorGrooves` 552,
+  `Row_B_DoorHandles` 276) to reach 5,916 paint tris. All 94 remaining parts are
+  hulled. All 30 door node names are kept: 24 `Door_*_Panel`, 2
+  `Door_*_Opening`, 2 `Row_*_DoorGrooves` and 2 `Row_*_DoorHandles`. Paint
+  bounds 41.3 x 21.1 m vs README 56 x 30 m, height 3.66 m vs 4.5 m; these are
+  the source two-row footprint and the verifier reports them as DIFF only.
+- **Self-storage door finding:** no self-storage door-opening or door-blocking
+  code exists in the repo at `4746073` (or in the other branches at that base).
+  The game therefore closes **0 of 30** self-storage doors; this PR adds no door
+  logic. The source paints 9 of the 30 doors differently: `A_02`, `A_05`,
+  `A_07`, `A_09`, `A_12`, `B_01`, `B_04`, `B_08`, `B_11` (five on row A, four on
+  row B). That is paint only, not collision or opening logic.
+- **Police cruiser:** vehicle ink-and-paint pass. It keeps all 74 source mesh
+  names as empties at their bbox centres except the dropped `Grime_Patches`
+  (176 tris); `wheel_FL/FR/RL/RR` are pivots around the four wheel meshes, and
+  `crank_L/R` are inert empties. Painted surface is 5,854 tris (4,958 body paint
+  + 496 wheel + 312 glass + 88 taillight), with 5,454 ink tris. Materials are
+  `mat_police-cruiser_paint`, `ink`, `PoliceCruiser_glass` and
+  `PoliceCruiser_taillight`. The 64 hull parts cover all 52 body and 12 wheel
+  parts; 8 glass parts and 1 taillight part stay separate. The 8 draws are the
+  minimum for the required 4 spinning wheel meshes, glass, taillight, paint and
+  ink; this differs from the static-building 3-draw gate and needs owner/audit
+  acceptance.
+
+### Live screenshots by batch
+
+Live in-game captures at 390 x 844, HUD hidden, taken after each batch went
+live. Walk them in batch order:
+
+**Batch 1**
+- [sombrero-express](screenshots/sombrero-express-390x844.png)
+- [char-and-grill](screenshots/char-and-grill-390x844.png)
+- [sunshine-car-wash](screenshots/sunshine-car-wash-390x844.png)
+- [deli-mile](screenshots/deli-mile-390x844.png)
+- [cypress-savings-bank](screenshots/cypress-savings-bank-390x844.png)
+- [shoals-tire-and-wheel](screenshots/shoals-tire-and-wheel-390x844.png)
+
+**Batch 2**
+- [country-church](screenshots/country-church-390x844.png)
+- [garage-shed](screenshots/garage-shed-390x844.png)
+- [lakeside-cabin](screenshots/lakeside-cabin-390x844.png)
+- [metal-barn](screenshots/metal-barn-390x844.png)
+- [mobile-home](screenshots/mobile-home-390x844.png)
+- [park-pavilion](screenshots/park-pavilion-390x844.png)
+
+**Batch 3 (noon, dawn, night)**
+- [high-school](screenshots/high-school-390x844.png) · [dawn](screenshots/high-school-dawn-390x844.png) · [night](screenshots/high-school-night-390x844.png)
+- [apartment-block](screenshots/apartment-block-390x844.png) · [dawn](screenshots/apartment-block-dawn-390x844.png) · [night](screenshots/apartment-block-night-390x844.png)
+- [commercial-storefront](screenshots/commercial-storefront-390x844.png) · [dawn](screenshots/commercial-storefront-dawn-390x844.png) · [night](screenshots/commercial-storefront-night-390x844.png)
+- [pinewood-outlet](screenshots/pinewood-outlet-390x844.png) · [dawn](screenshots/pinewood-outlet-dawn-390x844.png) · [night](screenshots/pinewood-outlet-night-390x844.png)
+- [self-storage](screenshots/self-storage-390x844.png) · [dawn](screenshots/self-storage-dawn-390x844.png) · [night](screenshots/self-storage-night-390x844.png)
+- [police-cruiser](screenshots/police-cruiser-390x844.png) · [dawn](screenshots/police-cruiser-dawn-390x844.png) · [night](screenshots/police-cruiser-night-390x844.png)
+
+The batch 3 captures were taken from a local server on this branch at 390 x 844
+with the building loaded as `new:<id>` and the cruiser loaded as
+`playerVehicle.police = new:police-cruiser`; `modelPack.report()` showed no
+failed models and no warnings. Night captures use the game's Night sky and
+lighting preset with exposure lifted to 2.2 so the painted model is readable
+(the game's own Night exposure is 0.86). This is a model review capture, not a
+claim that the branch is deployed. The branch was not merged or deployed, and
+the phone ride from spawn to base, collision/invisible walls, sinking/floating
+under the player, and touch-target sizes were not re-verified in this pass.
 
 ### The 23 building slots
 
