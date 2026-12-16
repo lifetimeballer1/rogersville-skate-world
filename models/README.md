@@ -81,20 +81,21 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 - One merged painted body node `<Prefix>_Body` and up to three grouped,
   separately removable gear nodes `<Prefix>_Gear_*` (see table below).
 - One merged skinned ink hull `<Prefix>_ink`: a duplicate shell of the main
-  silhouette parts only (head, torso, pelvis, legs, arms, cap/hair/backpack),
-  flipped normals, backface culling on, rim off, offset 0.012 m (Hollow
-  0.013 m), material `ink` (#2A1C14, specular 0, roughness 1.0).
+  silhouette parts only (head, torso, pelvis, legs, arms, cap/hair/backpack;
+  rider-b-flannel: every visible chunk, see below), flipped normals,
+  backface culling on, rim off, offset 0.012 m (Hollow 0.013 m), material
+  `ink` (#2A1C14, specular 0, roughness 1.0).
 - One painted material `mat_<slug>`: base colour is a single embedded atlas
   multiplied by the `Col` vertex colour, which holds three value steps
   (light/mid/dark) per face. Roughness 0.95, metallic 0, specular 0.10.
   Flat-colour riders use a 512 px swatch atlas; `rider-b-flannel` uses one
-  2048 px baked atlas instead of its old 17 textures.
+  1024 px baked atlas (indexed 128-colour PNG) instead of its old 17 textures.
 - Same 19 bones, same skinning and the same 17 clips as the rigged builds.
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
 | `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
-| `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 37990 + 6664 = 44654 | 5 |
+| `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 9777 + 8680 = 18457 | 5 |
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
@@ -104,11 +105,18 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
 
-`rider-b-flannel` is the one exception to a full silhouette hull: its ink
-covers the head, shirt torso, legs and sleeves only. Its hair, boots and
-backpack/bedroll are left un-outlined because the legacy 37,990-tri paint mesh
-plus a full silhouette hull (16,923 tris) would total 54,913 tris, over the
-45,000 budget. The hull displacement is capped at 2.5x thickness at folded
+`rider-b-flannel` is the full-hull rider: its paint mesh was rebuilt to 9,777
+tris and its ink covers every visible chunk - head, hair, neck, nose, ears,
+collar, torso, sleeves, cuffs, forearms, hands, pelvis, legs, boots, backpack
+(body, flap, pockets, straps), bedroll, belt, rope, canteen and gloves. Only
+parts thinner than 2x the 0.012 m thickness stay bare paint per
+`STYLE_BLENDER.md` (eyes, eyebrows, mouth, stubble, buttons, buckle plates,
+shirt pockets, placket, chest opening, jean tears/back pockets, sleeve patch,
+logo). The 1024 px atlas is an indexed 128-colour PNG and the GLB is 1.41 MB.
+`verify_game_glb.py` checks full-hull riders: every painted vertex must be
+within 0.05 m of the ink surface and the ink hull must carry at least 88% of
+the painted triangles, so a missing hair, boot, backpack or bedroll shell
+fails the build. The hull displacement is capped at 2.5x thickness at folded
 seams and kept on or above the ground plane (y >= 0).
 
 ## Vehicles
