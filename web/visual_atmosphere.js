@@ -23,10 +23,10 @@ const SKY_LOOKS = {
   Night:  { top: 0x0c1624, mid: 0x152232, horizon: 0x1f2a36, ground: 0x0f1318, haze: 0.30, cloud: 0x2c3744, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
 };
 const STAR_MAX = 700;
-const DOME_RADIUS = 2600;
-const STAR_RADIUS = 2400;
-const MOON_RADIUS = 2300;
-const SUN_GLOW_RADIUS = 2400;
+const DOME_RADIUS = 830; // inside CAMERA_FAR 950 (game.js)
+const STAR_RADIUS = 770;
+const MOON_RADIUS = 740;
+const SUN_GLOW_RADIUS = 770;
 
 const _v = new THREE.Vector3();
 
@@ -281,11 +281,11 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     // Even coverage around the horizon, with a little jitter so it does not
     // look like a ring. One sprite always sits near the default view (-Z).
     const az = (i / 8) * Math.PI * 2 - Math.PI / 2 + (rng() - 0.5) * 0.35;
-    const radius = 1450 + rng() * 600;
-    const y = 220 + rng() * 330;
+    const radius = 460 + rng() * 190;
+    const y = 70 + rng() * 105;
     const sprite = new THREE.Sprite(cloudMat);
     sprite.position.set(Math.cos(az) * radius, y, Math.sin(az) * radius);
-    const w = 460 + rng() * 260;
+    const w = 150 + rng() * 85;
     sprite.scale.set(w, w * (0.32 + rng() * 0.12), 1);
     sprite.renderOrder = -17;
     sprite.frustumCulled = false;
@@ -306,7 +306,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   });
   const moon = new THREE.Mesh(moonGeo, moonMat);
   moon.name = 'visual-atmosphere-moon';
-  moon.scale.setScalar(26);
+  moon.scale.setScalar(8.5);
   moon.frustumCulled = false;
   moon.renderOrder = -18;
   group.add(moon);
@@ -324,7 +324,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   });
   const moonGlow = new THREE.Sprite(moonGlowMat);
   moonGlow.name = 'visual-atmosphere-moon-glow';
-  moonGlow.scale.set(190, 190, 1);
+  moonGlow.scale.set(62, 62, 1);
   moonGlow.frustumCulled = false;
   moonGlow.renderOrder = -18;
   group.add(moonGlow);
@@ -342,7 +342,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   });
   const sunGlow = new THREE.Sprite(sunGlowMat);
   sunGlow.name = 'visual-atmosphere-sun-glow';
-  sunGlow.scale.set(280, 280, 1);
+  sunGlow.scale.set(90, 90, 1);
   sunGlow.frustumCulled = false;
   sunGlow.renderOrder = -18;
   group.add(sunGlow);
