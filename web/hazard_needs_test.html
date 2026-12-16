@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hazard / needs / clock test — Rogersville</title>
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #f2efe7;
+    font-family: -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+  h1 { font-size: 16px; } .pass { color: #8fd18a; } .fail { color: #ff9a7a; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Hazard telegraph / needs / clock self-check</h1>
+<div id="out">Running…</div>
+<script type="module">
+import { NEED_RATES, clockCredit, pointOnLot, hazardSuppressedAtBase,
+  createHazardTelegraph, hazardWarningLine } from './hazard_needs.js';
+
+const rows = [];
+const check = (name, cond) => rows.push([name, !!cond]);
+
+// Clock: normal frames credit real time; hitches credit only the sim cap.
+check('60fps frame credits ~16.7ms', Math.abs(clockCredit(1 / 60) - 1 / 60) < 1e-9);
+check('200ms slow frame credits 200ms', clockCredit(0.2) === 0.2);
+check('500ms load hitch credits 50ms, not 500ms', clockCredit(0.5) === 0.05);
+check('5s tab switch credits 50ms', clockCredit(5) === 0.05);
+check('zero/NaN frame credits 0', clockCredit(0) === 0 && clockCredit(NaN) === 0);
+
+// Needs: halved rates.
+check('hunger rate halved to 0.06/s', NEED_RATES.hunger === 0.06);
+check('thirst rate halved to 0.09/s', NEED_RATES.thirst === 0.09);
+check('80 thirst lasts >14 min', 80 / NEED_RATES.thirst > 14 * 60);
+
+// Base lot: Strip camp lot centre == Strip POI centre (the reported bug).
+const stripLot = { id: 'us72-strip-placeholder', centre_m: [2180, -2650], size_m: [12, 16] };
+const stripPoi = { id: 'strip', name: 'The Strip', x: 2180, y: -2650 };
+check('lot centre is on the lot', pointOnLot(2180, -2650, stripLot));
+check('hazard centred on base lot suppressed at centre',
+  hazardSuppressedAtBase(stripPoi, { x: 2180, y: -2650 }, [stripLot]));
+check('hazard centred on base lot suppressed just outside the lot',
+  hazardSuppressedAtBase(stripPoi, { x: 2190, y: -2650 }, [stripLot]));
+const farPoi = { id: 'gym', name: 'The Old Gym', x: 2005, y: -2435 };
+check('far POI not suppressed away from home',
+  !hazardSuppressedAtBase(farPoi, { x: 2005, y: -2435 }, [stripLot]));
+check('rider on home lot suppressed even for off-lot POI centre',
+  hazardSuppressedAtBase(farPoi, { x: 2180, y: -2650 }, [stripLot]));
+
+// Telegraph: warn first, damage only after grace inside the ring.
+const t = createHazardTelegraph();
+check('entering warn ring warns', t.update('gym', 0, true, false) === 'warn');
+check('staying in warn ring does not re-warn', t.update('gym', 1000, true, false) === null);
+check('stepping into damage ring inside grace: no hit yet',
+  t.update('gym', 2000, true, true) === null);
+check('grace expires inside damage ring: hit', t.update('gym', 2600, true, true) === 'hit');
+check('cooldown after hit: quiet', t.update('gym', 5000, true, true) === null);
+check('after cooldown, still inside: warns again before damage',
+  t.update('gym', 22601, true, true) === 'warn');
+check('leaving re-arms', t.update('gym', 23000, false, false) === null
+  && t.update('gym', 24000, true, false) === 'warn');
+const t2 = createHazardTelegraph();
+check('teleport into damage ring still warns first',
+  t2.update('vault', 0, true, true) === 'warn'
+  && t2.update('vault', 100, true, true) === null
+  && t2.update('vault', 2500, true, true) === 'hit');
+t2.clear('vault');
+check('clear() forgets pending telegraph', t2.update('vault', 2600, true, true) === 'warn');
+
+check('warning line names hazard and place',
+  hazardWarningLine('The Strip', [{ type: 'fire' }, { type: 'noise' }])
+    === 'Fire and Noise at The Strip — step back');
+
+const fails = rows.filter((r) => !r[1]);
+document.getElementById('out').innerHTML = rows
+  .map(([n, ok]) => `<div class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'} — ${n}</div>`)
+  .join('') + `<p>${rows.length - fails.length}/${rows.length} passed</p>`;
+window.__hazardNeedsTest = { total: rows.length, fails: fails.map((r) => r[0]) };
+</script>
+</body>
+</html>
