@@ -33,6 +33,7 @@ import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
+import { createWeaponSystem, hollowMaxHp, raiderDropFor } from './weapons.js';
 import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
@@ -3332,6 +3333,8 @@ const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null 
 // its barricades are gameplay additions, not map data, so they live outside
 // town.buildings and get their own collision list.
 let survival = null;
+let weapons = null;
+let weaponUseWas = false;
 let lastSurvivalHudAt = 0;
 const extraColliders = [];
 // The Blender world map (assets/imported/rogersville_blender.glb, meshopt-packed
@@ -5433,6 +5436,16 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && survival && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
     survival.loot.tap();
+  }
+  if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
+      && state.survival && weapons) {
+    e.preventDefault();
+    weapons.attack();
+  }
+  if ((e.key === 'x' || e.key === 'X') && !e.repeat && state.mode === 'play' && !buildMode
+      && state.survival && weapons) {
+    e.preventDefault();
+    weapons.cycle(1);
   }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
@@ -8644,6 +8657,58 @@ function claimWildSiteHere() {
   sound('build-place');
   return true;
 }
+// Weapon hit callbacks: melee sweeps the cone in front against the Hollow and
+// night raiders; the rifle picks the nearest target in its cone (one target).
+function weaponNearestTarget(req) {
+  const fx = Math.sin(req.facing), fy = Math.cos(req.facing);
+  const cosArc = Math.cos(req.arc);
+  let best = null, bestD = req.range, source = null;
+  const consider = (list, src) => {
+    if (!Array.isArray(list)) return;
+    for (const a of list) {
+      if (!a || !Number.isFinite(Number(a.x)) || !Number.isFinite(Number(a.y))) continue;
+      const dx = Number(a.x) - req.x, dy = Number(a.y) - req.y;
+      const d = Math.hypot(dx, dy);
+      if (d > bestD) continue;
+      if (d > 1e-4 && (dx * fx + dy * fy) / d < cosArc) continue;
+      if (!best || d < bestD) { best = a; bestD = d; source = src; }
+    }
+  };
+  if (survival && survival.swarm) consider(survival.swarm.listActors ? survival.swarm.listActors() : [], 'swarm');
+  if (survival && survival.nightRaid) consider(survival.nightRaid.listActors ? survival.nightRaid.listActors() : [], 'raid');
+  return best ? { x: Number(best.x), y: Number(best.y), source } : null;
+}
+function weaponMeleeStrike(req) {
+  if (!survival || !state.survival) return { hits: 0, kills: 0 };
+  let hits = 0, kills = 0, hitX = null, hitY = null;
+  const take = (r) => {
+    if (!r) return;
+    if (Number(r.hits) > 0 && hitX === null && Number.isFinite(Number(r.hitX))) {
+      hitX = Number(r.hitX); hitY = Number(r.hitY);
+    }
+    hits += Math.max(0, Number(r.hits) || 0);
+    kills += Math.max(0, Number(r.kills) || 0);
+  };
+  const swarm = survival.swarm;
+  if (swarm && swarm.active && typeof swarm.hurtAt === 'function') take(swarm.hurtAt(req));
+  const raid = survival.nightRaid;
+  const raidWas = !!(raid && typeof raid.isActive === 'function' && raid.isActive());
+  if (raidWas && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
+  if (kills > 0 && survival.hud) survival.hud.toast(raidWas ? 'Raider down.' : 'Hollow down.', 1.4);
+  return { hits, kills, hitX, hitY };
+}
+function weaponGunShot(req) {
+  if (!survival || !state.survival) return { hits: 0, kills: 0 };
+  const target = weaponNearestTarget(req);
+  if (!target) return { hits: 0, kills: 0 };
+  const src = target.source === 'raid' ? survival.nightRaid : survival.swarm;
+  let res = null;
+  try { res = src && typeof src.hurtAt === 'function' ? src.hurtAt(req) : null; } catch (e) { res = null; }
+  const hits = res && Number(res.hits) > 0 ? Number(res.hits) : 0;
+  const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
+  if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
+  return { hits, kills, hitX: target.x, hitY: target.y };
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
@@ -8651,6 +8716,12 @@ function survivalUseAction() {
   if (swarm && swarm.active) {
     for (const e of swarm.enemies) {
       if (Math.hypot(e.x - player.x, e.y - player.y) < 2.6) return { kind: 'swing', label: 'Swing' };
+    }
+  }
+  const raid = survival.nightRaid;
+  if (raid && typeof raid.isActive === 'function' && raid.isActive() && typeof raid.listActors === 'function') {
+    for (const a of raid.listActors()) {
+      if (Math.hypot(a.x - player.x, a.y - player.y) < 2.6) return { kind: 'swing', label: 'Swing' };
     }
   }
   const haul = survival.loot.inventory();
@@ -9008,6 +9079,20 @@ function sound(kind, opt) {
       thump(at, 0.12, 0.1 + 0.15 * s, 120, 50);
       return;
     }
+    if (kind === 'swing') {
+      noiseBurst(at, 0.09, 0.07, 'bandpass', 1100, 1);
+      return;
+    }
+    if (kind === 'hit') {
+      noiseBurst(at, 0.08, 0.16, 'lowpass', 420);
+      thump(at, 0.1, 0.18, 150, 60);
+      return;
+    }
+    if (kind === 'shot') {
+      noiseBurst(at, 0.18, 0.32, 'lowpass', 900);
+      thump(at, 0.16, 0.26, 120, 45);
+      return;
+    }
     if (kind === 'bail') {
       noiseBurst(at, 0.32, 0.3, 'lowpass', 350);
       thump(at, 0.3, 0.26, 95, 38);
@@ -9034,6 +9119,9 @@ function sound(kind, opt) {
       'build-repair': [[660, 0.08], [990, 0.12]],
       'build-gate': [[185, 0.09], [147, 0.12]],
       'build-error': [[138, 0.11], [104, 0.15]],
+      pickup: [[660, 0.06], [880, 0.09]],
+      empty: [[180, 0.04], [140, 0.05]],
+      kill: [[392, 0.07], [262, 0.12]],
     }[kind];
     if (!notes) return;
     let nt = at;
@@ -9128,7 +9216,7 @@ function startRun(timed, survivalMode) {
   if (titleBest) paintBest();
   if (hint) {
     hint.textContent = isSurvival
-      ? 'Move with arrows or WASD · G walks on foot · E to search or fight · V waves · P to pause'
+      ? 'Move with arrows or WASD · G walks on foot · E to search or fight · Q attack · X swap · V waves · P to pause'
       : state.timed
         ? 'Space to ollie, hold ↓ manual (bike: hold ↑ wheelie), G walks on foot, P to pause, V to wave, C photo spots'
         : 'Free skate: no clock. G walks on foot. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
@@ -9184,6 +9272,11 @@ function startSurvivalMode() {
   // Adopt the persisted day; a probe can set it before the run.
   survivalDay = raidDayNow();
   if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  weaponUseWas = false;
+  if (weapons) {
+    weapons.resetRun();
+    weapons.spawnLoot(survival.lootPlaces || [], { spawn: survival.spawn, day: survivalDay });
+  }
   state.boardBuffDay = Number(survivalProfile.flags && survivalProfile.flags.comfortBuffDay) || 0;
   // Phase E2 T2: day-locked respawn — re-apply today's emptied nodes after
   // the reset above. Stored day ahead (reload race) is adopted; stored day
@@ -9280,6 +9373,7 @@ function stopSurvivalMode(applyNoon = true) {
     survival.loot.group.visible = false;
     if (survival.swarm) survival.swarm.clear();
     if (survival.nightRaid) survival.nightRaid.clear();
+    if (weapons) weapons.clearRun();
   }
   if (useBtn) useBtn.style.display = 'none';
   // Survival-only world state, cleared unconditionally: state.survival is
@@ -9869,6 +9963,14 @@ function update(dt, clockDt) {
     // lands when the player is rolling out of reach.
     survival.loot.update(clockDt === undefined ? dt : clockDt, player, input.use || useLatch);
     if (useLatch && !survival.loot.nearby()) useLatch = false;
+    if (weapons) {
+      const useNow = !!input.use;
+      if (useNow && !weaponUseWas && !useConsumed) {
+        const act = survivalUseAction();
+        if (act.kind === 'swing') weapons.attack();
+      }
+      weaponUseWas = useNow;
+    }
     syncUseButton();
     syncHaulToInventory();
     {
@@ -10448,7 +10550,7 @@ function createSwarm() {
   const headMat = new THREE.MeshLambertMaterial({ color: 0x9a9a86 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd94b3a });
   const enemies = [];
-  let active = false, spawnT = 0, useWas = false;
+  let active = false, spawnT = 0;
 
   function makeHollow() {
     // New Hollow model (models/hollow-swarm/hollow-swarm.glb): static mesh
@@ -10494,7 +10596,6 @@ function createSwarm() {
     enemies.length = 0;
     active = false;
     spawnT = 0;
-    useWas = false;
   }
   let swarmRng = null;
   let swarmRngDay = -1;
@@ -10518,12 +10619,13 @@ function createSwarm() {
     const g = makeHollow();
     g.position.set(x, gz, -y);
     group.add(g);
-    enemies.push({ group: g, x, y, hitCd: 0, phase: rng.next() * Math.PI * 2 });
+    const hollowHp = hollowMaxHp(survivalDay);
+    enemies.push({ group: g, x, y, hitCd: 0, phase: rng.next() * Math.PI * 2,
+      hp: hollowHp, maxHp: hollowHp, kvx: 0, kvy: 0 });
   }
   function update(dt, day01, realDt) {
     if (day01 < SWARM_NIGHT_AT) {
       if (active) clear();
-      useWas = input.use;
       return;
     }
     if (!active) {
@@ -10539,30 +10641,21 @@ function createSwarm() {
     const spawnInterval = plan && Number.isFinite(plan.spawnInterval) ? plan.spawnInterval : 4.5;
     spawnT -= (realDt === undefined ? dt : realDt);
     if (enemies.length < cap && spawnT <= 0) { spawn(); spawnT = spawnInterval; }
-    const usePressed = input.use && !useWas;
-    useWas = input.use;
-    if (usePressed) {
-      const swingRange = plan && Number.isFinite(plan.swingRange) ? plan.swingRange : 2.4;
-      let best = -1, bd = swingRange;
-      for (let i = 0; i < enemies.length; i++) {
-        const d = Math.hypot(enemies[i].x - player.x, enemies[i].y - player.y);
-        if (d < bd) { bd = d; best = i; }
-      }
-      if (best >= 0) {
-        const e = enemies[best];
-        group.remove(e.group);
-        disposeGroup(e.group);
-        enemies.splice(best, 1);
-        if (survival && survival.hud) survival.hud.toast('Hollow down.', 1.2);
-        sound('build-gate');
-      }
-    }
     const speed = plan && Number.isFinite(plan.speed) ? plan.speed : (2.6 + Math.min(1.2, survivalDay * 0.12));
     const hollowDamage = plan && Number.isFinite(plan.damage) ? plan.damage : 10;
     const hollowHitInterval = plan && Number.isFinite(plan.hitInterval) ? plan.hitInterval : 1.2;
     for (const e of enemies) {
       const dx = player.x - e.x, dy = player.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
+      if (e.kvx || e.kvy) {
+        e.x += e.kvx * dt;
+        e.y += e.kvy * dt;
+        const damp = Math.exp(-7 * dt);
+        e.kvx *= damp; e.kvy *= damp;
+        if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.04) { e.kvx = 0; e.kvy = 0; }
+        const push = pushOut(e.x, e.y, 0.45);
+        if (push[2]) { e.x += push[0]; e.y += push[1]; }
+      }
       if (d > 0.9) {
         e.x += (dx / d) * speed * dt;
         e.y += (dy / d) * speed * dt;
@@ -10584,7 +10677,60 @@ function createSwarm() {
       }
     }
   }
-  return { group, enemies, update, clear, get active() { return active; } };
+  // Player melee/gun hits against Hollow. req = {x, y, facing, range, arc,
+  // damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY}.
+  function hurtAt(req = {}) {
+    const range = Math.max(0.1, Number(req.range) || 2.2);
+    const arc = Number.isFinite(Number(req.arc)) ? Math.max(0, Number(req.arc)) : 1;
+    const damage = Math.max(1, Math.round(Number(req.damage) || 1));
+    const knock = Math.max(0, Number(req.knockback) || 0);
+    const maxTargets = Math.max(1, Math.min(8, Math.round(Number(req.maxTargets) || 1)));
+    const px = Number(req.x) || 0, py = Number(req.y) || 0;
+    const facing = Number(req.facing) || 0;
+    const fx = Math.sin(facing), fy = Math.cos(facing);
+    const cosArc = Math.cos(arc);
+    const cands = [];
+    for (const e of enemies) {
+      if (!e) continue;
+      const dx = e.x - px, dy = e.y - py;
+      const d = Math.hypot(dx, dy);
+      if (d > range) continue;
+      if (d > 1e-4) {
+        const dot = (dx * fx + dy * fy) / d;
+        if (dot < cosArc) continue;
+      }
+      cands.push({ e, dx, dy, d });
+    }
+    cands.sort((u, v) => u.d - v.d);
+    const picked = cands.slice(0, maxTargets);
+    let hits = 0, kills = 0, hitX = null, hitY = null;
+    for (const c of picked) {
+      const e = c.e;
+      const at = enemies.indexOf(e);
+      if (at < 0) continue;
+      e.hp = Math.max(0, (Number(e.hp) || 0) - damage);
+      hits++;
+      if (hitX === null) { hitX = e.x; hitY = e.y; }
+      if (e.hp <= 0) {
+        kills++;
+        group.remove(e.group);
+        disposeGroup(e.group);
+        enemies.splice(at, 1);
+      } else {
+        const l = c.d > 1e-4 ? c.d : 1;
+        const ux = c.d > 1e-4 ? c.dx / l : fx;
+        const uy = c.d > 1e-4 ? c.dy / l : fy;
+        e.kvx = (e.kvx || 0) + ux * knock;
+        e.kvy = (e.kvy || 0) + uy * knock;
+        e.hitCd = Math.max(e.hitCd || 0, 0.35);
+      }
+    }
+    return { hits, kills, hitX, hitY };
+  }
+  function listActors() {
+    return enemies.map((e, i) => ({ index: i, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }));
+  }
+  return { group, enemies, update, clear, hurtAt, listActors, get active() { return active; } };
 }
 
 function dayClockText(p) {
@@ -11061,6 +11207,13 @@ function initSurvival(poisData, siteData) {
     },
     isForced: () => !!(window.__rsw && window.__rsw.forceRaidNight),
     onEvent: (type, payload) => handleSurvivalEvent(type, payload),
+    onActorDown: (drop) => {
+      if (!weapons || !drop) return;
+      const d = raiderDropFor(drop.index);
+      if (!d) return;
+      weapons.dropAt(d.item, drop.x, drop.y, d.ammo != null ? { ammo: d.ammo } : undefined);
+      if (survival && survival.hud) survival.hud.toast('Raider dropped gear — grab it.', 2.2);
+    },
     rng: streamRng(survivalProfile.seed, 'raid', 'walk'),
   });
   const computeGuideRoute = (from, to) => {
@@ -11114,8 +11267,22 @@ function initSurvival(poisData, siteData) {
     sound: (name) => sound(name),
   });
   survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
-    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi };
+    lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi, lootPlaces };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
+  weapons = createWeaponSystem({
+    THREE, scene, modelPack,
+    getPlayer: () => player,
+    getRig: () => rigs[player.vehType || player.type] || null,
+    groundHeight: (x, y) => groundHeight(x, y),
+    onToast: (text, secs) => { if (survival && survival.hud) survival.hud.toast(text, secs); else toast(text, secs); },
+    onSound: (kind) => sound(kind),
+    hitMelee: (req) => weaponMeleeStrike(req),
+    hitGun: (req) => weaponGunShot(req),
+    isActive: () => !!(state.survival && state.mode === 'play'),
+    spawn: entrance.spawn,
+  });
+  survival.weapons = weapons;
+  if (window.__rsw) window.__rsw.weapons = weapons;
   campLight = new THREE.PointLight(0xff9a3c, 0, 16, 2);
   campLight.name = 'camp-light'; // probe handle: teardown zeroes its intensity
   scene.add(campLight);
@@ -11172,12 +11339,19 @@ function frame(t) {
   if (rawDt > 0) { const m = Math.min(rawDt, 0.5); fpsTimeEma = fpsTimeEma ? fpsTimeEma * 0.95 + m * 0.05 : m; fpsEma = 1 / fpsTimeEma; }
   last = t;
   try {
-    update(dt, clockDt);
+    // game-feel hit stop: freeze the simulation for a few frames on a landed
+    // blow; the weapon system and camera still tick on real dt.
+    const hitStopping = !!(weapons && state.survival && weapons.isHitStopping());
+    const simDt = hitStopping ? 0 : dt;
+    const simClockDt = hitStopping ? 0 : clockDt;
+    update(simDt, simClockDt);
     // A released Use tap stays true for the one update() that reads it above.
     if (useTapKeep > 0 && --useTapKeep === 0 && !usePointerDown) input.use = false;
-    tickPlayerAnimations(dt);
+    if (weapons) weapons.update(state.mode === 'play' ? rawDt : 0);
+    tickPlayerAnimations(simDt);
     if (social && !state.survival) social.update(dt);
     updateCamera(dt);
+    if (weapons) weapons.afterCamera(camera, rawDt);
     if (atmosphere) atmosphere.update(dt, camera);
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
