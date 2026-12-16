@@ -1,6 +1,6 @@
 # base-board-rack
 
-- **Ref:** `base_pieces_sheet.webp` 10 Board Rack. **Id:** `base-board-rack` — **new model slot, not wired yet**: piece type `board_rack` exists in `data/game/base_pieces.json` (w 1, d 1, h 1.2) and `web/base.js` BUILDERS, and the Lee Street house has an anchor + stand-in `board_rack` in `web/base_house_site.js`; `web/model_pack.js` has no `MODEL_IDS.base.board_rack` entry yet. **File:** `models/base-board-rack/base-board-rack.glb`.
+- **Ref:** `base_pieces_sheet.webp` 10 Board Rack. **Id:** `base-board-rack` (game type `board_rack`, `MODEL_IDS.base.board_rack`; wired at `89a6f2c`; node contract in `web/base_piece_models.js`; GLB missing). **File:** `models/base-board-rack/base-board-rack.glb`.
 - **One line:** 1 m A-frame board rack: two timber posts, top bar, shelf rails, two stored boards/scrap planks.
 - **Class:** base
 - **Ink thickness:** 0.008 m
@@ -46,7 +46,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 18 hull, 0 detail parts (18 rows). Hull: Foot_L, Foot_R, Post_FL, Post_FR, Post_BL, Post_BR, Top_Bar, Mid_Rail, Bottom_Rail, Side_Rail_L, Side_Rail_R, Board_Deck_A, Board_Deck_B, Plank_A, Plank_B, Rack_Slat, Hook_L, Hook_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-board-rack`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -57,19 +57,11 @@
 
 ## Sheet traps
 
-- **Not wired:** `web/model_pack.js` has no `base.board_rack` id yet, so the game draws the old builder / stand-in until the code lane adds it. Do not edit `web/`.
+- **Wired at `89a6f2c`:** `board_rack` is in `data/game/base_pieces.json`, `MODEL_IDS.base.board_rack`, `web/base.js` BUILDERS and `web/base_house_site.js`; `web/base_piece_models.js` requires `BaseBoardRack_Root`, `BaseBoardRack_Paint`, `BaseBoardRack_ink`; GLB missing until the Blender batch lands.
 - "Holds planks / scrap. Visual fill count." is game tint logic; build the full rack (2 boards + 2 planks) as one model, no fill variants.
 - "All pieces snap to 1m grid" — game grid is 2.0 m; 1 × 1 m data footprint wins.
 - Concept labels ("STORAGE / BUILD", "SIDE") are sheet chrome, not mesh text.
 - Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-- Feet, posts and boards all stay inside x ±0.50 and z ±0.50; nothing is inside another part's bounding box.
-
 ## Done when
 
 - [ ] Bounds: x -0.50..0.50, y 0.00..1.20, z -0.50..0.50 m

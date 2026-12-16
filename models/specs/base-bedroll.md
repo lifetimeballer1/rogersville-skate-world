@@ -26,11 +26,11 @@
 | Mattress | box, quilted, 2 loops | 1.74 × 0.08 × 0.84 | 0.02, 0.26, 0 | #D6C3A3 | 72 | hull |
 | Blanket_Main | draped box, folded edge | 1.04 × 0.06 × 0.9 | 0.36, 0.33, 0 | #6E7048 | 96 | hull |
 | Blanket_Roll | rolled blanket, 12-sided | 0.24 × 0.14 × 0.82 | 0.86, 0.36, 0 | #5A5E3C | 96 | hull |
-| Pillow | pillow, beveled | 0.36 × 0.13 × 0.62 | -0.68, 0.31, 0 | #D6C3A3 | 84 | hull |
-| Pack | canvas pack, beveled | 0.3 × 0.3 × 0.4 | -0.84, 0.28, 0.25 | #B59E78 | 84 | hull |
-| Pack_Flap | box, curved flap | 0.32 × 0.08 × 0.42 | -0.84, 0.41, 0.25 | #6B4630 | 36 | hull |
-| Lantern_Base | box, beveled | 0.14 × 0.06 × 0.14 | -0.86, 0.15, -0.3 | #56606A | 28 | hull |
-| Lantern_Globe | lantern globe, 8-sided | 0.1 × 0.12 × 0.1 | -0.86, 0.25, -0.3 | #E8A43A | 48 | hull |
+| Pillow | pillow, beveled | 0.36 × 0.13 × 0.32 | -0.68, 0.31, 0 | #D6C3A3 | 84 | hull |
+| Pack | canvas pack, beveled | 0.28 × 0.12 × 0.24 | -0.71, 0.36, 0.29 | #B59E78 | 84 | hull |
+| Pack_Flap | box, curved flap | 0.30 × 0.04 × 0.26 | -0.71, 0.43, 0.29 | #6B4630 | 36 | hull |
+| Lantern_Base | box, beveled | 0.14 × 0.04 × 0.14 | -0.78, 0.32, -0.30 | #56606A | 28 | hull |
+| Lantern_Globe | lantern globe, 8-sided | 0.10 × 0.10 × 0.10 | -0.78, 0.39, -0.30 | #E8A43A | 48 | hull |
 | Strap_A | leather strap | 0.06 × 0.036 × 0.9 | 0.16, 0.39, 0 | #6B4630 | 44 | hull |
 | Strap_B | leather strap | 0.06 × 0.036 × 0.9 | 0.66, 0.39, 0 | #6B4630 | 44 | hull |
 | Buckle_A | buckle | 0.09 × 0.06 × 0.1 | 0.16, 0.39, 0.28 | #8B939C | 16 | hull |
@@ -42,7 +42,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 14 hull, 0 detail parts (14 rows). Hull: Frame_Skirt, Foam_Pad, Mattress, Blanket_Main, Blanket_Roll, Pillow, Pack, Pack_Flap, Lantern_Base, Lantern_Globe, Strap_A, Strap_B, Buckle_A, Buckle_B. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-bedroll`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -58,14 +58,6 @@
 - Concept labels ("REST / SPAWN", "SIDE", "FRONT") are sheet chrome, not mesh text.
 - Blanket folds, stitches, dirt and lantern glass are paint only; lantern is not emissive.
 - Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-- Pack, straps and lantern sit on the frame volume (no hidden parts); the lantern globe is paint colour only (no emission).
-
 ## Done when
 
 - [ ] Bounds: x -1.00..1.00, y 0.00..0.45, z -0.50..0.50 m

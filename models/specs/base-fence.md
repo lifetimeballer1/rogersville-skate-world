@@ -45,7 +45,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 17 hull, 0 detail parts (17 rows). Hull: Post_L, Post_R, Post_Cap_L, Post_Cap_R, Rail_Top, Rail_Mid, Rail_Bottom, Corrugated, Wire_Row_1, Wire_Row_2, Wire_Row_3, Wire_Row_4, Wire_Post_A, Wire_Post_B, Moss_Foot, Foot_Plate_L, Foot_Plate_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-fence`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use

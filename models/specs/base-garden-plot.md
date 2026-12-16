@@ -22,10 +22,10 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Soil | soil bed, 2 loops | 1.76 × 0.26 × 1.76 | 0, 0.17, 0 | #5C4A3A | 60 | hull |
-| Frame_Front | timber board, chamfered | 2 × 0.32 × 0.12 | 0, 0.16, -0.94 | #6A5040 | 36 | hull |
-| Frame_Back | timber board, chamfered | 2 × 0.32 × 0.12 | 0, 0.16, 0.94 | #6A5040 | 36 | hull |
-| Frame_L | timber board, chamfered | 0.12 × 0.32 × 1.76 | -0.94, 0.16, 0 | #6A5040 | 36 | hull |
-| Frame_R | timber board, chamfered | 0.12 × 0.32 × 1.76 | 0.94, 0.16, 0 | #6A5040 | 36 | hull |
+| Frame_Front | timber board, chamfered | 1.72 × 0.32 × 0.12 | 0, 0.16, -0.94 | #6A5040 | 36 | hull |
+| Frame_Back | timber board, chamfered | 1.72 × 0.32 × 0.12 | 0, 0.16, 0.94 | #6A5040 | 36 | hull |
+| Frame_L | timber board, chamfered | 0.12 × 0.32 × 1.72 | -0.94, 0.16, 0 | #6A5040 | 36 | hull |
+| Frame_R | timber board, chamfered | 0.12 × 0.32 × 1.72 | 0.94, 0.16, 0 | #6A5040 | 36 | hull |
 | Corner_FL | corner post, chamfered | 0.14 × 0.38 × 0.14 | -0.93, 0.19, -0.93 | #43332A | 36 | hull |
 | Corner_FR | corner post, chamfered | 0.14 × 0.38 × 0.14 | 0.93, 0.19, -0.93 | #43332A | 36 | hull |
 | Corner_BL | corner post, chamfered | 0.14 × 0.38 × 0.14 | -0.93, 0.19, 0.93 | #43332A | 36 | hull |
@@ -45,10 +45,10 @@
 | Plant_9 | leaf rosette + sprout cone | 0.18 × 0.28 × 0.18 | 0.55, 0.45, 0.55 | #7C9648 / #5A7830 | 40 | hull |
 | Marigold_1 | marigold bloom cone, 8-sided | 0.14 × 0.14 × 0.14 | -0.78, 0.37, 0.78 | #E8A43A | 32 | hull |
 | Marigold_2 | marigold bloom cone, 8-sided | 0.14 × 0.14 × 0.14 | 0.78, 0.37, -0.78 | #E8A43A | 32 | hull |
-| Runner_X_F | runner pole | 1.4 × 0.05 × 0.05 | 0, 0.86, -0.62 | #B98854 | 28 | hull |
-| Runner_X_B | runner pole | 1.4 × 0.05 × 0.05 | 0, 0.86, 0.62 | #B98854 | 28 | hull |
-| Runner_Z_L | runner pole | 0.05 × 0.05 × 1.4 | -0.62, 0.86, 0 | #B98854 | 28 | hull |
-| Runner_Z_R | runner pole | 0.05 × 0.05 × 1.4 | 0.62, 0.86, 0 | #B98854 | 28 | hull |
+| Runner_X_F | runner pole | 1.19 × 0.05 × 0.05 | 0, 0.86, -0.62 | #B98854 | 28 | hull |
+| Runner_X_B | runner pole | 1.19 × 0.05 × 0.05 | 0, 0.86, 0.62 | #B98854 | 28 | hull |
+| Runner_Z_L | runner pole | 0.05 × 0.05 × 1.19 | -0.62, 0.86, 0 | #B98854 | 28 | hull |
+| Runner_Z_R | runner pole | 0.05 × 0.05 × 1.19 | 0.62, 0.86, 0 | #B98854 | 28 | hull |
 | Trowel_Blade | trowel blade, thick plate | 0.06 × 0.036 × 0.24 | 0.7, 0.318, 0.7 | #8B939C | 28 | hull |
 | Trowel_Handle | trowel handle | 0.055 × 0.05 × 0.12 | 0.7, 0.325, 0.87 | #6B4630 | 24 | hull |
 | Soil_Mound_A | soil mound, low | 0.36 × 0.04 × 0.36 | 0.3, 0.32, 0.3 | #5C4A3A | 28 | hull |
@@ -60,7 +60,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 32 hull, 0 detail parts (32 rows). Hull: Soil, Frame_Front, Frame_Back, Frame_L, Frame_R, Corner_FL, Corner_FR, Corner_BL, Corner_BR, Stake_FL, Stake_FR, Stake_BL, Stake_BR, Plant_1, Plant_2, Plant_3, Plant_4, Plant_5, Plant_6, Plant_7, Plant_8, Plant_9, Marigold_1, Marigold_2, Runner_X_F, Runner_X_B, Runner_Z_L, Runner_Z_R, Trowel_Blade, Trowel_Handle, Soil_Mound_A, Soil_Mound_B. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-garden-plot`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -77,14 +77,6 @@
 - Concept labels ("FOOD / GROW", "SIDE") are sheet chrome, not mesh text.
 - No dirt patch outside the 2 × 2 m rect.
 - Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-- Marigolds and trowel sit on the soil top y 0.30 (not buried, not floating); plants start at y 0.31; stakes carry the runner poles at y 0.86 and reach the 0.95 m height.
-
 ## Done when
 
 - [ ] Bounds: x -1.00..1.00, y 0.00..0.95, z -1.00..1.00 m

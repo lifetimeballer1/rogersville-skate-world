@@ -16,9 +16,9 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 6 | `base-stash.md` | specified | yes (`base-stash`) | item 3k | solid; lid closed |
 | 7 | `base-garden-plot.md` | specified | yes (`base-garden-plot`) | item 3k | must be 2.00 × 2.00 m (old GLB 2.5 m squeezed by game) |
 | 8 | `base-water-collector.md` | specified | yes (`base-water-collector`) | item 3k | height ≤ 1.10 |
-| 9 | `base-beacon.md` | specified | **no** — new slot `beacon` | item 3k | code lane must add piece type + `MODEL_IDS.base.beacon` |
-| 10 | `base-board-rack.md` | specified | **no** — piece type exists, no `MODEL_IDS.base.board_rack` | item 3k | code lane must add id; house anchor uses stand-in |
-| 11 | `base-barricade.md` | specified (3 files: t1/t2/t3) | **no** — new slot `barricade` | item 3k each | same geometry/nodes, colours only; `web/mend_building.js` unwired |
+| 9 | `base-beacon.md` | specified | yes (`base-beacon`, wired at `89a6f2c`) | item 3k | node contract in `web/base_piece_models.js`; GLB missing |
+| 10 | `base-board-rack.md` | specified | yes (`base-board-rack`, wired at `89a6f2c`) | item 3k | node contract in `web/base_piece_models.js`; GLB missing |
+| 11 | `base-barricade.md` | specified (3 files: t1/t2/t3) | yes (`base-barricade`, wired at `89a6f2c`) | item 3k each | same geometry/nodes, colours only; tier loader in `web/base_house_site.js`; GLB missing |
 | 12 | `bicycle.md` | specified | yes (`bicycle`) | bike 8k | nodes `wheel_F`, `wheel_R`, `crank_L`, `crank_R` (not wheel_FL/FR/RL/RR) |
 | 13 | `sedan.md` | specified | yes (`sedan`) | car 12k | 4 wheel nodes + glass + taillight; 8 draws |
 | 14 | `pickup.md` | specified | yes (`pickup`) | car 12k | single cab, 5.90 m contract; 8 draws |
@@ -66,7 +66,7 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 56 | `workbench-crafting.md` | specified | unwired — new prop id | prop 8k | full tool workbench, pegboard, lamp, shelf, skateboard rack; 1.8 × 0.85 × 2.0 m; distinct from `base-workbench`; prop gate overrides sheet 18.4k tris / 2k PBR |
 | 57 | `beacon-tower.md` | specified | unwired — new id, needs placement row | building 20k | RG_AQ_PROP_BEACON_01; 4.6 × 4.2 × 8.6 m scaffold tower, mast, dish, Yagi, solar panel, generator; placement `[4.6, 4.2]`, collide true |
 
-**57 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets). 18 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 39 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
+**57 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets). 21 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, base-beacon, base-board-rack, base-barricade, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 36 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
 
 ## Not yet specified (follow-up waves)
 

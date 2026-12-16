@@ -13,7 +13,7 @@
 - W × D × H: 2.00 × 1.00 × 1.40 m (header = part-table bounds = collision box = Done-when bounds).
 - 2 m grid: `data/game/base_pieces.json` footprint `w: 2, d: 1`; one 2 m tile × half tile (0.5 m quarter-cell snap). Sheet "1 m grid" does not apply.
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Root node `BaseWorkbench_Root`.
-- Visible mesh fills 2.00 × 1.00 × 1.40 m: bench top surface at y 0.95 m, pegboard rail top and lantern bail reach 1.40 m; saw blade is 0.036 m thick (not 0.02 m).
+- Visible mesh fills 2.00 × 1.00 × 1.40 m: bench top surface at y 0.95 m, pegboard rail top reaches 1.40 m and the lantern bail top is 1.33 m; saw blade is 0.036 m thick (not 0.02 m).
 
 ## Parts (painted meshes `BaseWorkbench_Paint`, one atlas `mat_base-workbench`, 1024 px; hull rule in Ink)
 
@@ -22,16 +22,16 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Top | thick bench top, chamfered | 2 × 0.1 × 1 | 0, 0.9, 0 | #907060 | 60 | hull |
-| Apron_Front | box | 1.76 × 0.12 × 0.04 | 0, 0.79, -0.44 | #6A5040 | 36 | hull |
-| Apron_Back | box | 1.76 × 0.12 × 0.04 | 0, 0.79, 0.44 | #6A5040 | 36 | hull |
+| Apron_Front | box | 1.76 × 0.12 × 0.04 | 0, 0.79, -0.43 | #6A5040 | 36 | hull |
+| Apron_Back | box | 1.76 × 0.12 × 0.04 | 0, 0.79, 0.43 | #6A5040 | 36 | hull |
 | Leg_FL | leg, chamfered | 0.12 × 0.85 × 0.12 | -0.88, 0.425, -0.4 | #43332A | 44 | hull |
 | Leg_FR | leg, chamfered | 0.12 × 0.85 × 0.12 | 0.88, 0.425, -0.4 | #43332A | 44 | hull |
 | Leg_RL | leg, chamfered | 0.12 × 0.85 × 0.12 | -0.88, 0.425, 0.4 | #43332A | 44 | hull |
 | Leg_RR | leg, chamfered | 0.12 × 0.85 × 0.12 | 0.88, 0.425, 0.4 | #43332A | 44 | hull |
 | Shelf | box | 1.76 × 0.06 × 0.8 | 0, 0.3, 0 | #6A5040 | 44 | hull |
 | Pegboard | plank board, bevelled | 1.6 × 0.42 × 0.04 | 0, 1.16, 0.46 | #B98854 | 60 | hull |
-| Peg_Post_L | box | 0.08 × 0.44 × 0.08 | -0.82, 1.16, 0.46 | #43332A | 36 | hull |
-| Peg_Post_R | box | 0.08 × 0.44 × 0.08 | 0.82, 1.16, 0.46 | #43332A | 36 | hull |
+| Peg_Post_L | box | 0.08 × 0.44 × 0.06 | -0.82, 1.16, 0.46 | #43332A | 36 | hull |
+| Peg_Post_R | box | 0.08 × 0.44 × 0.06 | 0.82, 1.16, 0.46 | #43332A | 36 | hull |
 | Peg_Hook_Rail | tool rail | 1.64 × 0.06 × 0.06 | 0, 1.37, 0.44 | #6B4630 | 36 | hull |
 | Hammer_Handle | tool handle, 8-sided | 0.05 × 0.3 × 0.036 | 0.55, 1.17, 0.42 | #8B6E4E | 28 | hull |
 | Hammer_Head | hammer head | 0.16 × 0.07 × 0.05 | 0.55, 1.3, 0.42 | #56606A | 36 | hull |
@@ -57,7 +57,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 29 hull, 0 detail parts (29 rows). Hull: Top, Apron_Front, Apron_Back, Leg_FL, Leg_FR, Leg_RL, Leg_RR, Shelf, Pegboard, Peg_Post_L, Peg_Post_R, Peg_Hook_Rail, Hammer_Handle, Hammer_Head, Saw_Blade, Saw_Handle, Vise_Body, Vise_Jaw, Vise_Screw, Shelf_Wood, Toolbox, Toolbox_Handle, Lantern_Body, Lantern_Cap, Lantern_Bail, Top_Bolt_1, Top_Bolt_2, Top_Bolt_3, Top_Bolt_4. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-workbench`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -68,20 +68,12 @@
 
 ## Sheet traps
 
-- "Flat surface + vise. 2x1 footprint. Tools stay on top." — fit the exact 2 × 1 m rect; tools are fixed geometry ≤ 0.20 m or paint.
+- "Flat surface + vise. 2x1 footprint. Tools stay on top." — fit the exact 2 × 1 m rect; tools are fixed geometry ≤ 0.20 m or paint. In this spec the hand tools hang on the +Z pegboard and only the vise, lantern and bolts sit on the top surface; do not move the pegboard tools onto the top.
 - "All pieces snap to 1m grid" — game grid is 2.0 m.
 - Concept labels ("CRAFT", "FRONT", "TOP") are sheet chrome, not mesh text.
 - Tool shapes (wrench, hammer, saw, lantern) are ≤ 0.20 m parts: keep them low-poly; do not add readable labels or tool brand marks.
 - Lantern glow is a painted lamp colour, not an emissive material.
 - Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-- Saw blade is 0.036 m thick so it keeps a painted core in the 0.008 m hull; the lantern is a body + cap + bail (no lamp box hidden inside the body).
-
 ## Done when
 
 - [ ] Bounds: x -1.00..1.00, y 0.00..1.40, z -0.50..0.50 m

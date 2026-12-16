@@ -51,7 +51,7 @@
 - Solidify 0.008 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (base = 0.008 m).
 - **Hull manifest:** 23 hull, 0 detail parts (23 rows). Hull: Stone_1, Stone_2, Stone_3, Stone_4, Stone_5, Stone_6, Stone_7, Stone_8, Ash_Bed, Log_A, Log_B, Log_C, Embers, Flame_Base, Flame_Mid, Flame_Tip, Stand_Bar_X, Stand_Bar_Z, Stand_Leg_A, Stand_Leg_B, Stand_Leg_C, Pot_Bail, Pot_Body. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.020 m (2 × 0.008 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0.0, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
 - Painted material `mat_base-campfire`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
 
 ## Collision and use
@@ -67,14 +67,6 @@
 - Concept labels ("SURVIVAL / LIGHT", "SIDE", "FRONT") are sheet chrome, not mesh text.
 - Do not model smoke, glow sprites or ash decals outside the 1 × 1 m rect.
 - Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-- Flame is three stacked cones (base, mid, tip), not one tall cone; no part sits inside another's bounding box.
-
 ## Done when
 
 - [ ] Bounds: x -0.50..0.50, y 0.00..0.50, z -0.49..0.49 m
