@@ -895,3 +895,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Face-extent UV mapping (not revert): `Ladder_Rail_L/R` 32.51x, `Mast` 28.63x, `Rail_Front/Back` 28.01x, `Rail_Left/Right` 27.01x, `Yagi_Boom` 25.01x. Target median ≤ 2x, 0 tris > 10x.
 2. Raise `Tarp_Canopy` y 4.20..4.30 → 4.25..4.35 (rests on deck/rail top 4.25; clears 0.170 m³).
 3. Pull `Brace_Left`/`Brace_Right` ends in to leg inner faces x ±1.09 (from ±1.25; clears 0.041 each); start `Mast` at deck top y 4.25 (currently 3.25, 1.0 m inside deck; clears 0.0324).
+
+## Loop re-check: redrock-fuel (fix pass 2, 95b83f5)
+
+- **Date:** 2026-12-17. **Branch:** `model/redrock-fuel` head `95b83f5` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** ink growth cap 0.045 m applied to `Apron` sides.
+- **Gates:** GLB 723,692 B, SHA-256 `9978659b47ebaece…`; **manifest still 718,348 → FAIL** (must be 723,692); 31 nodes (29 empties + `RedrockFuel_Paint`/`RedrockFuel_ink`); 2 draws, 2 materials; 4,472 + 4,472 = 8,944 tris; bounds x ±12, y 0..5.6, z ±8 exact, ink top 5.630; atlas min 38.07, 5,565 px < 40 (0 px < 30) — 40 floor missed by 1.93; UV median 1.16x, max 3.13x, 0 tris > 5x; overlaps 0; plain GLB.
+- **Pass-2 delta:** ink max growth **+45.0 mm** (was 53.0 mm) — cap 45 mm **CLOSED**; UV remains clean; atlas unchanged.
+- **Open:** manifest bytes stale (718,348 vs 723,692); 5,565 atlas px below 40; no render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` redrock-fuel `bytes` 718,348 → 723,692 (run `python3 scripts/update_models_manifest.py`); update the README bytes line.
+2. Lift the 5,565 atlas px below luma 40 (min 38.07 → ≥ 40; Rec.709) — keep 0 px < 30.
+3. Ship render evidence for the fixed GLB (no screenshot/qa-log/verify branch yet).
