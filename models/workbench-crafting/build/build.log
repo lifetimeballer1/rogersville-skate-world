@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=31 tris=1544 steps=[367, 86, 359]
+PAINT bounds x -0.9000..0.9000 y 0.0000..2.0000 z -0.4250..0.4250
+INK src_verts=834 src_tris=1544 -> verts=834 tris=1544 maxdisp=0.0159 clamped=0 grounded=41 dropped_inner=812
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\workbench-crafting\workbench-crafting.blend 211276 bytes
+GROUP Paint    -> WorkbenchCrafting_Paint parts=31 tris=1544
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\workbench-crafting\workbench-crafting.glb 270032 bytes (263.7 KB) sha256=ae42f673db429d024a469056e0e533cf5ee1933054b9d4675b88bf3386a86f57
+BUILD_DONE
