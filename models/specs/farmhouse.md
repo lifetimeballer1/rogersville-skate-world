@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Farmhouse_Foundation | stone and concrete base | 13 × 0.6 × 11 | 0, 0.3, 0 | #8C7A64 + #6A5A4A | 200 | hull |
-| Farmhouse_House_Body | white clapboard two-storey box | 12 × 5.4 × 8.4 | 0, 3.3, 0.8 | #D6C3A3 + #A8946F peeling + #E8E1CF | 780 | hull |
+| Farmhouse_House_Body | white clapboard two-storey box + raised door frame and window sills/lintels | 12 × 5.7 × 8.68 | 0, 3.15, 0.66 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 924 | hull |
 | Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
 | Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
 | Farmhouse_Porch_Deck | timber porch deck | 13 × 0.3 × 1.5 | 0, 0.15, -4.15 | #907060 + #6A5040 | 160 | hull |
@@ -33,13 +33,13 @@
 | Farmhouse_Porch_Post_4 | porch post | 0.18 × 3.1 × 0.18 | 6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Rail | broken porch rail (sag painted) | 12.4 × 0.18 × 0.18 | 0, 1.1, -4.95 | #907060 + #6A5040 | 60 | hull |
 | Farmhouse_Porch_Steps | timber step | 2.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 | 28 | hull |
-| Farmhouse_Door | front door + frame | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.48 | #6A5040 + #43332A panels + #56606A handle paint | 160 | hull |
-| Farmhouse_Win_Lower_L | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.48 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Lower_R | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.48 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_L | upper window + shutters | 1.2 × 1.4 × 0.16 | -3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_R | upper window + shutters | 1.2 × 1.4 × 0.16 | 3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Side_L | side window + shutters | 0.16 × 1.4 × 1.2 | -6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
-| Farmhouse_Win_Side_R | side window + shutters | 0.16 × 1.4 × 1.2 | 6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
+| Farmhouse_Door | recessed front door inside raised frame, header and sill | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.48 | #6A5040 3 bands + #43332A panels + #56606A handle paint | 160 | hull |
+| Farmhouse_Win_Lower_L | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Lower_R | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Upper_L | upper window + shutters + raised sill/lintel | 1.2 × 1.4 × 0.16 | -3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Upper_R | upper window + shutters + raised sill/lintel | 1.2 × 1.4 × 0.16 | 3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Side_L | side window + shutters + raised sill/lintel | 0.24 × 1.6 × 1.32 | -6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 164 | hull |
+| Farmhouse_Win_Side_R | side window + shutters + raised sill/lintel | 0.24 × 1.6 × 1.32 | 6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 164 | hull |
 | Farmhouse_Kudzu | kudzu mass, rear corner | 2 × 3 × 1.6 | 5.4, 1.5, 4.6 | #5A7830 + #384820 + #7C9648 | 300 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
@@ -68,7 +68,7 @@
 
 - [ ] Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
 - [ ] Collision box matches Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
-- [ ] Budget: paint tris 3904 / cap 6000; ink tris 3904; total 7808 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4096 / cap 6000; ink tris 4096; total 8192 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-farmhouse-spec -->
@@ -78,3 +78,9 @@
 - Roof has a raised ridge cap and both eave fascia lips (676 tris); Porch_Roof has a front gutter and rear fascia lip (284 tris); Chimney has a raised cap lip (192 tris). Roof, porch roof and chimney tiles use 3 clean value bands, crisp seams and fastener marks.
 
 <!-- FARMHOUSE-ROOF-5 -->
+
+## Doors and windows pass (pass 6)
+
+- Door is recessed behind a raised frame, header and sill on `Farmhouse_House_Body` (924 tris). Front windows get raised sills/lintels on the body; side windows get raised sills/lintels on their own tiles (164 tris each). Door, shutter and window tiles use 3 clean value bands, crisp seams and fastener marks.
+
+<!-- FARMHOUSE-DOORS-6 -->

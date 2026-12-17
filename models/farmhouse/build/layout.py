@@ -24,14 +24,14 @@ corner (2 x 3 x 1.6 at (5.4, 1.5, 4.6)).
 All 20 parts hull, 0 detail; building class ink 0.030 m; 3832 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, gable fan (n=10) = 20k, "10" fan = 20k.
-  Foundation 200 (rect fan k=25), House_Body 780 (rect flat k=98),
+  Foundation 200 (rect fan k=25), House_Body 924 (rect flat k=98 + 10 frame/sill boxes),
   Roof 676 (gable fan k=32 + 3 cap/fascia boxes), Chimney 192 (rect flat k=23 + cap box),
   Porch_Deck 160 (rect fan k=20), Porch_Roof 284 (rect flat k=33 + 2 lip boxes),
   Porch_Post_1..4 36 each = 144 (rect flat k=5), Porch_Rail 60 (rect flat
   k=8), Porch_Steps 28 (rect flat k=4), Door 160 (rect fan k=20),
   Win_Lower_L/R 160 each = 320 (rect fan k=20), Win_Upper_L/R 160 each = 320
   (rect fan k=20), Win_Side_L/R 140 each = 280 (rect flat k=18),
-  Kudzu 300 ("10" fan k=15). Total 3904 = spec budget.
+  Kudzu 300 ("10" fan k=15). Total 4096 = spec budget.
 """
 import math
 
@@ -84,14 +84,14 @@ assert len(S_KUDZU) == 15 and S_KUDZU.count((1.0, 1.0)) == 3
 POST_SIZE = (0.18, 3.1, 0.18)
 WIN_LOWER_SIZE = (1.4, 1.6, 0.16)
 WIN_UPPER_SIZE = (1.2, 1.4, 0.16)
-WIN_SIDE_SIZE = (0.16, 1.4, 1.2)
+WIN_SIDE_SIZE = (0.24, 1.60, 1.32)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # --------------- Farmhouse_Paint (20 parts, 3832 tris; all hull) ---------------
     ("Foundation", "Paint", (13.0, 0.6, 8.9), (0.0, 0.3, 1.05), "#8C7A64", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_FOUNDATION)),
-    ("House_Body", "Paint", (12.0, 5.4, 8.4), (0.0, 3.3, 0.8), "#D6C3A3", 780, "prism",
+    ("House_Body", "Paint", (12.0, 5.7, 8.68), (0.0, 3.15, 0.66), "#D6C3A3", 924, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_BODY)),
     ("Roof", "Paint", (13.0, 2.5, 9.4), (0.0, 7.25, 0.8), "#8B939C", 676, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
@@ -123,9 +123,9 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_UPPER)),
     ("Win_Upper_R", "Paint", WIN_UPPER_SIZE, (3.2, 4.8, -3.48), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_UPPER)),
-    ("Win_Side_L", "Paint", WIN_SIDE_SIZE, (-6.08, 4.8, 1.0), "#3B4A5A", 140, "prism",
+    ("Win_Side_L", "Paint", WIN_SIDE_SIZE, (-6.08, 4.8, 1.0), "#3B4A5A", 164, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
-    ("Win_Side_R", "Paint", WIN_SIDE_SIZE, (6.08, 4.8, 1.0), "#3B4A5A", 140, "prism",
+    ("Win_Side_R", "Paint", WIN_SIDE_SIZE, (6.08, 4.8, 1.0), "#3B4A5A", 164, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
     ("Kudzu", "Paint", (0.5, 3.0, 1.6), (6.25, 1.5, 4.6), "#5A7830", 300, "prism",
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_KUDZU, scale=S_KUDZU)),
@@ -174,8 +174,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 20 and tot == 3904 and len(HULL_PARTS) == 20 and not DETAIL_PARTS
-    assert HULL_TRIS == 3904
+    assert len(PARTS) == 20 and tot == 4096 and len(HULL_PARTS) == 20 and not DETAIL_PARTS
+    assert HULL_TRIS == 4096
     assert len(TILE_PX) == 20 and set(TILE_PX) == set(PART_BY_NAME)
     assert "Farmhouse_Door" in PRESERVED and "Farmhouse_Win_Lower_L" in PRESERVED
     r = tile_rects()
