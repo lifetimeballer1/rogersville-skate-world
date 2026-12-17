@@ -477,33 +477,42 @@ GLB 139,768 bytes, SHA-256
 (`models/specs/prop-tarped-crate.md`; the night raid sheet `night_raid_sheet.webp`
 is not in the repo tree, so the build follows the spec part table): a low
 wooden crate draped under a sagging olive tarp, tied with rope, corners of
-the crate showing at the base. New prop id, not in `web/model_pack.js` yet.
+the crate showing at the base. Wired in base `web/model_pack.js`
+(`nightProps.tarped_crate: 'prop-tarped-crate'`, preloaded by `web/game.js`);
+no game code places night props yet.
 15 parts, all hull, 0 detail, on one painted mesh `PropTarpedCrate_Paint`:
-chamfered crate body (0.92 x 0.64 x 0.72 m) with 4 corner battens, opaque
-olive tarp as real painted geometry (top panel, ridge fold peaking at y 0.86,
-front/back/side drapes down to y 0.28, front flap and hem band; no cloth
-sim, no transparency, no wind animation), and 2 eight-sided tie ropes on top
-of the tarp at x ±0.18 outside the 0.24 m wide ridge fold (y 0.772..0.808).
+chamfered crate body (0.92 x 0.64 x 0.72 m) with 4 corner battens 5 mm proud
+of the crate faces along the full height (y 0.01..0.63), opaque olive tarp as
+real painted geometry resting on the crate: top panel on the crate top
+(y 0.64..0.74, ends inside the drapes), ridge fold peaking at y 0.86, drapes
+down to y 0.28 resting on the batten faces (front/back z ±0.365..0.395,
+sides x ±0.465..0.50), centred front flap (x ±0.25) and full-width hem band
+5 mm proud of the front drape; no cloth sim, no transparency, no wind
+animation; 2 eight-sided tie ropes on the tarp top at x ±0.18 outside the
+0.24 m wide ridge fold (y 0.732..0.768, z ±0.375, ends inside the panel).
 988 paint tris + 988 ink tris = 1976, 2 draws, 2 materials
 (`mat_prop-tarped-crate`, `ink`), one 1024 px hand-painted atlas
 (`models/prop-tarped-crate/prop-tarped-crate-paint.png`, 15 tiles: top and
 front 256 px, sides 224 px, back/ridge 192 px, flap/hem 160 px, ropes 128 px,
-battens 96 px; 3 value bands + hatching on every tile; folds, seams, patches,
-stitches and dirt are paint only; no readable text). Nodes:
-`PropTarpedCrate_Root`, `PropTarpedCrate_Paint`, `PropTarpedCrate_ink` (one
-merged shell over the 15 hull parts at 0.008 m, prop class; no detail rows).
-Bounds x -0.50..0.50, y 0.00..0.86, z -0.40..0.40 m; collision box
-x -0.50..0.50, y 0.00..0.86, z -0.40..0.40 m (1.00 x 0.80 x 0.86 m matching
-the mesh). Closed 8-sided ropes cannot give 56 tris (fan = 16k, flat =
-16k - 4), so Rope_Cross_A/B are oct 4 rings flat = 60 tris each (+4) and
-Crate_Body is a rect 10 rings flat prism = 76 tris (spec 84, -8) to keep the
-988 total exact; every other part matches the table. The ink material
-follows the style/verifier rule (roughness 1.0, specular 0, backface cull,
-no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
-3-step vertex colour is on the painted mesh only. Builder scripts:
-`models/prop-tarped-crate/build/`. Editable source
-`models/prop-tarped-crate/prop-tarped-crate.blend` (packed atlas); GLB
-199,940 bytes, SHA-256 `9ccb0b6fcec00e0d424b93286fbac21054c488df5881d0d783177e55007e82e0`.
+battens 96 px; UV v2 fit mapping at one mm/px, painter art squeezed into the
+face band with end-grain filler, every atlas pixel luma >= 36 (floor lift 40,
+min 39.0); folds, seams, patches, stitches and dirt are paint only; no
+readable text). Nodes: `PropTarpedCrate_Root`, `PropTarpedCrate_Paint`,
+`PropTarpedCrate_ink` (one merged shell over the 15 hull parts at 0.008 m,
+prop class; no detail rows). Bounds x -0.50..0.50, y 0.00..0.86,
+z -0.40..0.40 m; collision box x -0.50..0.50, y 0.00..0.86, z -0.40..0.40 m
+(1.00 x 0.80 x 0.86 m matching the mesh). Closed 8-sided ropes cannot give
+56 tris (fan = 16k, flat = 16k - 4), so Rope_Cross_A/B are oct 4 rings
+flat = 60 tris each and Crate_Body is a rect 10 rings flat prism = 76 tris
+(spec rows updated to 60 / 76) to keep the 988 total exact; every other part
+matches the table. The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Builder scripts: `models/prop-tarped-crate/build/`.
+Editable source `models/prop-tarped-crate/prop-tarped-crate.blend` (packed
+atlas); GLB 194,152 bytes, SHA-256
+`276efb90c038474cad81c355788c5e3dc8b0987e2dd5037027a175a37bd420f9`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
