@@ -162,6 +162,25 @@ road-car lengths automatically. Their body materials should have `body` or
 `paint` in the name because only those materials get the parked car's colour.
 Other materials (glass, tyres, racks, cargo) keep their authored look.
 
+`bicycle` was rebuilt in the ink-and-paint style (`models/specs/bicycle.md`,
+`vehicles_sheet.webp` 01 Bicycle): faded green step-through frame, wire front
+basket, rear rack, cream-brown tyres, brown saddle. 51 parts (51 hull, 0
+detail), 2,792 paint tris + 2,792 ink tris = 5,584, 6 draws, 2 materials
+(`mat_bicycle`, `ink`), one 1024 px hand-painted atlas
+(`models/bicycle/bicycle-paint.png`, 51 tiles, 3 value bands + hatching).
+Paint is 5 meshes (`Bicycle_Paint`, `wheel_F`, `wheel_R`, `crank_L`,
+`crank_R`) plus one merged ink mesh `Bicycle_ink`; the 6 draws are the minimum
+for the four animated nodes the bike contract needs (`wheel_F`, `wheel_R`,
+`crank_L`, `crank_R`), the same waiver pattern as the `police-cruiser` 8-draw
+case (Batch 3 notes below). `Bicycle_ink` covers all 51 hull parts at 0.014 m.
+The ink material follows the style/verifier rule (roughness 1.0, specular 0,
+backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the
+spec. The reference sheet `refs/roger-vehicles-ref-sheet.webp` is not in this
+branch's sparse-checkout, so the build follows the spec part table literally.
+Builder scripts: `models/bicycle/build/`. Editable source
+`models/bicycle/bicycle.blend` (packed atlas); GLB 344,800 bytes, SHA-256
+`b48ec4e7a378744a54a5002d72edc4360ebc45322bb2a518c37e90a6f7a06847`.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs
