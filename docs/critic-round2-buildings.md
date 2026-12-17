@@ -924,3 +924,17 @@
 1. `Lid_A`/`Lid_B`/`Lid_C`: remove 3 `t.hatch` and `t.wear` from `paint_lid`; paint 3 crisp value bands + hard plank lines + 6 nail dots ≤ 0.015 m.
 2. `Lid_A`/`Lid_B`/`Lid_C`: deepen lid gaps to 8 mm wide × 6 mm deep grooves + add 2 iron hinge straps (0.05×0.01×0.50 m) across the lids + a 0.04 m raised rim lip (10 mm high) on the front top rail.
 3. `Rail_T*`: remove 2 `t.hatch` and `t.wear` from `paint_toprail`; paint 3 crisp value bands; keep top tris ≤ 420.
+
+## Region polish: ROOF/top — tarped-crate
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Tarp_Top` (0.964×0.10×0.77, 96 tris), `Tarp_Ridge` (0.24×0.12×0.77, 72 tris), `Tarp_Front` (1.00×0.40×0.03, 80 tris), `Tarp_Hem_F`.
+- **Wavy cause in this region:** `paint_tarp_top` has 4 `t.hatch` + 1 `t.blobs` + `t.wear`; `paint_tarp_ridge` has 3 `t.hatch` + 1 `t.blobs` + `t.wear`; `paint_drape` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_hem` has 2 `t.hatch` + 1 `t.blobs` + `t.wear`.
+- **What is good:** real raised `Tarp_Ridge` over the crate top, front drape and hem as separate parts; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Tarp_Top`/`Tarp_Ridge`: remove 4 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_tarp_top`, and 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_tarp_ridge`; paint 3 crisp value bands + hard fold lines + grommet dots ≤ 0.015 m.
+2. `Tarp_Front`/`Tarp_Hem_F`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_drape`, and 2 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_hem`; add 2 more sag ridges (0.04 m wide, 12 mm high) + a 0.05 m raised hem lip.
+3. Add 4 grommets (0.03 m dia, 8 mm high) at the tarp corners + 2 tie ropes (0.015 m dia); keep top tris ≤ 420.
