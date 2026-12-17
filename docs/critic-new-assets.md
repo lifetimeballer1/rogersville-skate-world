@@ -700,3 +700,14 @@ Fixed head `66ed20d` (PR #99); pass 1 was 6/10 FAIL. Verifier report: `verify/pr
 - **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live cost +2 draws / +2,568 tris).
 - **P1-1 same-facing coplanar — improved, NOT zero:** 68,362.0 mm² in 14 pairs → **10,560.0 mm² in 4 groups** (`Batten_FL/FR/BL/BR` inner faces vs `Rail_TF/TB` inner faces at z ±0.330), hidden inside the closed crate; pass 1 graded any same-facing coplanar as a blocker. **P1-2 loose frame — closed** (slats seated on rails, gaps 0, 3 floor boards added, AABB error 0.0000 on 34 parts; render reads clean day/night).
 - **New / still open (top items):** 1) luma floor 40 fails under the verifier's Rec.709 luma (3,106 px, min 39.03) — lift the 4 Batten tiles; the builder's Rec.601 lifter passes at 40.13 but the verifier gate does not; 2) offset the 4 hidden batten/rail coplanar faces; 3) spec Done-when boxes unchecked and README line "one mm/px" is false (measured 120..248 px/m, median 194) (P2).
+
+## Audit: steel-drum (build pass 2)
+
+Fixed head `b430411` (PR #101); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-steel-drum-fix1` (2026-12-17, 19 shots) — **PASS**.
+
+**Round 2 verdict: 8/10 PASS.** All four pass-1 P1s are closed in the file and the real 390x844 render on base `5447304`.
+
+- **Cheap hard gates:** 165,100 B, SHA-256 `7bbc462c…` = manifest; 956 + 956 = 1,912 tris; 2 draws / 2 materials; 3 nodes; atlas min **40.30**, 0 px <30/40; ink growth 11.4 mm; bounds x ±0.29, y 0..0.93, z ±0.29; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (19 shots, live cost +2 calls / +1,912 tris).
+- **P1-1 atlas near-black — closed** (min 12.00 / 597 px <20 → 40.30, 0 px <20/24/30/36/40). **P1-2 UV — closed** (cylindrical mapping on all 6 turned parts, u-around residual 0.000 px, 0 zero-area/out-of-tile, UV area 52.9%). **P1-3 coplanar — closed** (y = 0.90 overlaps gone; only a new hidden 121.5 mm² pair under the rim). **P1-4 bung/handles/plate — closed** (raised bung/handles inside r 0.248; label seated between hoops, no clipping; pass 1 86.4/78.8% hidden, overhang 0.2715, 10 mm float, 5 mm poke, 4 mm back edge).
+- **Non-blocking follow-ups:** trim `Label_Plate` top 12 mm to remove the hidden 121.5 mm² coplanar pair; tick spec Done-when boxes; lift the Lid tile slightly above 40.30 (margin 0.30); README "one mm/px" is not claimed/met (median 329 px/m).
