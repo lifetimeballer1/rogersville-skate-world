@@ -1,9 +1,9 @@
 # survivor-camp walls
-status: WRITTEN
+status: BUILT
 owner: writer-C
 claimed_at: 2026-12-17T21:37:21Z
-commit: bd5c52d4da46f6faf5401b2a89199e8a24a20e48
-bytes: 659224
+commit: 60ea35da462618ba01d57e4a9272b7d21ed69ac2
+bytes: 685720
 score: 6
 fixes: round 2 fix pushed (wall prisms trimmed 20 mm in end axis and height, boards 20 mm proud on all faces; 3988 tris). Needs build and re-check.
 round: 2
