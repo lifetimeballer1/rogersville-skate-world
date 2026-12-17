@@ -1086,3 +1086,49 @@
   3. Optional: widen corner boards from 0.12 m to 0.16 m so the 16 mm relief reads at game distance.
 
 **WALLS / TRIM score: 7/10 (clean paint and real trim, but corner coplanar overlap; gate FAIL ink).**
+
+## Queue check: survivor-camp ROOF — 65fff3de — 6/10 FAIL
+
+- **Built head:** `65fff3deab0a70d1acfc0f4693c7cf64d4f671ba` (GLB 659,224 B). **Region:** ROOF/top only.
+- **Gates PASS:** paint 3,748 ≤ 6,000; total 7,496 ≤ 20,000; draws 2 ≤ 3; GLB 659,224 B < 1.5 MB; atlas 1024 px, min luma 43, 0 px < 30; ink max 0.0450 m = 45 mm; spec PASS.
+- **(a) Clean value bands: FAIL.** `paint_canvas` (used by `paint_tent_a` → `Tent_A`, `paint_tent_b` → `Tent_B`) still has 3 `t.hatch`, 5 `t.blobs` and 1 `t.wear`: dirty lines at patch blobs, bottom/top blobs, 3 hatch bands and `t.wear(light, 4, 1.4)`. Roof tiles `paint_tower_roof` and `paint_canopy` are clean (0/0/0).
+- **(b) Seam lines: PASS.** Tower roof 5 seam lines per tile; canopy rib lines; canvas panel seams and stitching.
+- **(c) Fasteners: PASS.** Tower roof 3 fastener pairs per seam; canopy fasteners; canvas stitch dashes.
+- **(d) Raised geometry: PASS (partial).** `Tower_Roof` has 12 gable rings with 12 mm alternate ribs, ridge cap y 6.44–6.50 and 2 gutter/fascia lips y 5.72–5.80 (GLB apex 6.50). `Trader_Canopy` has 18 rings with 12 mm ribs, front/back fascia lips and ridge batten y 2.200–2.225. `Tent_A`/`Tent_B` have 15/13 gable rings with 50/40 mm fold ribs but no ridge cap or seam strips.
+- **(e) Reads at phone size: FAIL.** The hatch and blob smears on the two big canvas tents still read as wavy canvas.
+- **Top fixes:**
+  1. `paint_canvas`: remove the 3 `t.hatch`, 5 `t.blobs` and `t.wear` calls (keep panel seams, hems, patch rectangles, fold lines).
+  2. `Tent_A` / `Tent_B`: add raised ridge cap box (0.08 × 0.03 m along z at apex) and 4 raised seam strips 8 mm high per slope.
+
+## Queue check: survivor-camp DOORS / WINDOWS — 65fff3de — 6/10 FAIL
+
+- **Region:** DOORS and WINDOWS only. **Gates PASS** (same model: 659,224 B, 3,748 paint tris, 7,496 total, 2 draws, atlas min 43, ink 45 mm).
+- **(a) Clean bands: PASS.** `paint_gate_leaf` and `paint_tower_cabin` are clean (0 hatch / 0 blobs / 0 wear); 3 value bands.
+- **(b) Seam lines: PASS.** Gate plank seams (7 bays) + frame lines; cabin board seams and tarp patch lines.
+- **(c) Fasteners: PASS.** Gate leaf fasteners and latch plate; cabin casing fasteners.
+- **(d) Raised geometry: FAIL for Tower_Cabin.** `Gate_Leaf` has 60 extra tris: stiles x ±1.30..1.40, top/bottom rails y 1.70..1.80 / 0.10..0.20, latch plate (0.55..0.75, 0.86..1.04), all 15 mm proud of the shrunk leaf z -5.855..-5.745. `Tower_Cabin` casings exist (window sill 4.10..5.50 y 4.55..4.62, lintel y 5.18..5.25, jambs x 4.15..4.25 / 5.35..5.45 at z 2.90..2.97; door jambs z 3.75..3.83 / 4.27..4.35, lintel y 5.04..5.10, threshold y 4.35..4.41 at x 3.70..3.75), but there is no door leaf, no recess and no glass pane inside them: the opening is the flat cabin wall tile.
+- **(e) Reads at phone size: PASS.**
+- **Top fixes:**
+  1. `Tower_Cabin`: add recessed window pane x 4.25..5.35, y 4.62..5.18 at z 2.96 (30 mm behind jambs) and a recessed door leaf z 3.83..4.27, y 4.41..5.04 at x 3.735 (5 mm inside the jamb base), or cut 40 mm recesses in the cabin box behind both casings.
+
+## Queue check: survivor-camp WALLS / TRIM — 65fff3de — 6/10 FAIL
+
+- **Region:** WALLS and TRIM only. **Gates PASS** (659,224 B, 3,748 paint tris, 7,496 total, 2 draws, atlas min 43, ink 45 mm).
+- **(a) Clean bands: PASS.** `paint_scrap_wall` (`paint_wall_back`, `paint_wall_side`, `paint_wall_front`) and `paint_gate_post` are clean; 3 value bands.
+- **(b) Seam lines: PASS.** 16 rib seams + board seams per wall tile; crisp trim lines.
+- **(c) Fasteners: PASS.** Fastener marks on ribs and trim.
+- **(d) Raised geometry: FAIL.** Corner boards, top cap rails (y 1.82–1.90), base rails (y 0.10–0.20) and trim strips are in `EXTRAS`, but `SHRINK` only trims the wall thickness: corner boards share coplanar faces with the wall box at the wall ends and at the top/bottom. GLB confirms: `Wall_Back` has verts at x ±7.0 for both wall and boards; board top/bottom y 0.10 and 1.90 equal the wall y 0.10/1.90. Coplanar strips: 0.31 × 1.80 m at each wall end (8 ends), plus 0.10 × 0.31 m at the 8 board tops. `Wall_L`/`Wall_R` same at z ±5.80; `Wall_Front_L`/`Wall_Front_R` same at x -6.90 / 6.90 and 1.50.
+- **(e) Reads at phone size: PASS.**
+- **Top fixes:**
+  1. `layout.py` `SHRINK`: shrink the wall boxes in the end axis too so corner boards are 20 mm proud on all faces: `Wall_Back` x -0.04, `Wall_L` and `Wall_R` z -0.04, `Wall_Front_L` and `Wall_Front_R` x -0.04; also shorten wall height by 0.04 (y 1.80 → 1.76) so boards stand 20 mm proud at top and bottom, or set corner board y to 0.10..1.90 while wall y is 0.12..1.88.
+
+## Queue check: survivor-camp GROUND — 65fff3de — 6/10 FAIL
+
+- **Region:** GROUND and pad only. **Gates PASS** (659,224 B, 3,748 paint tris, 7,496 total, 2 draws, atlas min 43, ink 45 mm).
+- **(a) Clean bands: PASS.** `paint_pad` is clean (0 hatch / 0 blobs / 0 wear); 3 value bands.
+- **(b) Seam lines: PASS.** Crisp apron edges, tarp rectangle seams and 4 apron cross lines.
+- **(c) Fasteners: PASS.** Fastener marks on tarp corners and edges.
+- **(d) Raised geometry: FAIL.** `EXTRAS` for `Camp_Tarp_Ground` adds 4 edge curbs, a dirt tarp pad field x -5.8..5.8, z -5..5 and gate apron, all with top y = 0.10. The base prism (size y 0.10 at pos y 0.05) also has its top at y = 0.10. GLB shows 1,068 verts at y 0.10. The 11.6 × 10 m pad top is coplanar with the ground top, so it is not raised and will z-fight across the whole pad.
+- **(e) Reads at phone size: PASS.**
+- **Top fixes:**
+  1. `layout.py` `Camp_Tarp_Ground` extras: set the pad field and gate apron boxes to y 0.10..0.12 (20 mm raised above the pad) instead of 0.04..0.10; keep curbs at y 0.00..0.12. Do not change the base prism.
