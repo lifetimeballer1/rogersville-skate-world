@@ -659,4 +659,6 @@ row in `data/game/building_overrides.json` before it can swap.
 
 - **Region polish WALLS and trim round 3 (WALLS-PASS-13-survivor-camp):** paint_trader_post (Trader_Post_L/R) and paint_counter (Trader_Counter) cleaned: hatch, blobs and wear removed; 3 value bands, crisp seams and fasteners kept; tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
 
+- **Region polish GROUND and pad round 3 (GROUND-PASS-14-survivor-camp):** paint_tower_platform, paint_fire_ring, paint_fire_logs and paint_stash cleaned: hatch, blobs and wear removed; 3 value bands, seams and fasteners kept; tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
 <!-- fixpass1-survivor-camp-readme -->

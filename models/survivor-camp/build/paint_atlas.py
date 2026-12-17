@@ -1,3 +1,4 @@
+# GROUND-PASS-14-survivor-camp
 # WALLS-PASS-13-survivor-camp
 # ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
@@ -512,12 +513,15 @@ def paint_tower_post(t, col, rng):
 
 
 def paint_tower_platform(t, col, rng):
+    # GROUND-PASS-14: 3 clean value bands, crisp deck seams and fasteners.
     light = mix(col, (226, 196, 160), 0.40)
     dark = mix(col, WOOD, 0.62)
     deep = mix(WOOD, (18, 12, 8), 0.46)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 10)
-    # 9 deck boards across (u), staggered butt joints
+    st_l = mix(STEEL, (226, 234, 240), 0.42)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     nb = 9
     for k in range(1, nb):
         u = k / float(nb)
@@ -526,25 +530,18 @@ def paint_tower_platform(t, col, rng):
     for k in range(nb):
         u0 = k / float(nb)
         u1 = (k + 1) / float(nb)
-        t.rect(u0 + 0.008, 0.03, u1 - 0.008, 0.97, mix(col, light if k % 2 else dark, rng.uniform(0.10, 0.20)))
-        vj = rng.uniform(0.30, 0.70)
+        t.rect(u0 + 0.008, 0.03, u1 - 0.008, 0.97, mix(col, light if k % 2 else dark, 0.14))
+        vj = 0.50
         t.line([(u0, vj), (u1, vj)], deep, 1.4)
-        nail(t, u0 + 0.030, vj - 0.03, deep, mix(STEEL, (226, 234, 240), 0.42))
-        nail(t, u0 + 0.030, vj + 0.03, deep, mix(STEEL, (226, 234, 240), 0.42))
-    # edge rim board shading, worn lookout centre
+        nail(t, u0 + 0.030, vj - 0.03, deep, st_l)
+        nail(t, u0 + 0.030, vj + 0.03, deep, st_l)
     t.rect(0.0, 0.0, 1.0, 0.035, light)
     t.rect(0.0, 0.965, 1.0, 1.0, deep)
     t.line([(0.0, 0.035), (1.0, 0.035)], deep, 1.5)
     t.line([(0.0, 0.965), (1.0, 0.965)], deep, 1.5)
-    t.ell(0.5, 0.50, 0.25, 0.25, mix(col, light, 0.30))
-    t.blobs(mix(col, light, 0.50), 7, 0.30, 0.30, 0.70, 0.70, 0.030)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.04, 0.88, 0.96, 0.99, 0.026)
-    t.blobs(mix(dark, deep, 0.30), 6, 0.04, 0.04, 0.96, 0.12, 0.022)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.88)
-    t.hatch(0.03, 0.04, 0.96, 0.22, mix(light, (255, 248, 232), 0.22), 8, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.80, 0.96, 0.99, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.34, 0.34, 0.66, 0.64, mix(col, dark, 0.40), 5, 0.08, 0.70, 1.0)
-    t.wear(light, 4, 1.4)
+    for (fu, fv) in ((0.06, 0.06), (0.94, 0.06), (0.06, 0.94), (0.94, 0.94)):
+        t.rect(fu - 0.012, fv - 0.012, fu + 0.012, fv + 0.012, deep)
+        t.rect(fu - 0.007, fv - 0.007, fu + 0.004, fv + 0.004, st_l)
 
 
 def paint_tower_cabin(t, col, rng):
@@ -794,17 +791,18 @@ def paint_trader_post(t, col, rng):
 
 
 def paint_fire_ring(t, col, rng):
+    # GROUND-PASS-14: 3 clean value bands, crisp stone ring, no hatch/blobs/wear.
     light = mix(col, (206, 200, 188), 0.42)
     dark = mix(col, SLATE, 0.58)
     deep = mix(SLATE, (18, 20, 24), 0.46)
     ash = mix(SLATE, (22, 22, 22), 0.55)
-    bands_v(t, col, rng, light, dark)
-    # central ash pit (no flame) and the ring of 9 painted stones
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     t.ell(0.5, 0.5, 0.30, 0.30, mix(dark, SLATE, 0.30))
     t.ell(0.5, 0.5, 0.24, 0.24, ash)
     t.ell(0.47, 0.46, 0.13, 0.11, mix(ash, col, 0.30))
-    t.blobs(mix(ash, col, 0.45), 6, 0.36, 0.36, 0.64, 0.64, 0.030)
-    t.blobs(mix(RUST, CHAR, 0.35), 3, 0.44, 0.44, 0.58, 0.58, 0.016)
     nst = 9
     for k in range(nst):
         a = 2.0 * math.pi * k / nst + 0.25
@@ -819,21 +817,10 @@ def paint_fire_ring(t, col, rng):
         t.ell(cu + ru * 0.25, cv + rv * 0.30, ru * 0.55, rv * 0.42, mix(sc, dark, 0.45))
         t.ell(cu + ru * 0.10, cv + rv * 0.52, ru * 0.70, rv * 0.28, mix(dark, ash, 0.35))
         t.ell(cu - ru * 0.32, cv - rv * 0.10, ru * 0.22, rv * 0.20, mix(dark, deep, 0.35))
-        for _ in range(2):
-            uu = cu + rng.uniform(-ru * 0.5, ru * 0.5)
-            vv = cv + rng.uniform(-rv * 0.4, rv * 0.4)
-            t.line([(uu, vv), (uu + rng.uniform(0.03, 0.06), vv + rng.uniform(-0.03, 0.03))], deep, 1.1)
-    # soot spill, chips and hatching
-    t.blobs(mix(ash, deep, 0.30), 7, 0.10, 0.10, 0.90, 0.90, 0.022)
-    t.blobs(mix(col, light, 0.46), 6, 0.06, 0.06, 0.94, 0.70, 0.022)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.10, 0.90)
-    t.hatch(0.04, 0.04, 0.96, 0.24, mix(light, (250, 246, 236), 0.22), 7, 0.09, -0.5, 1.1)
-    t.hatch(0.06, 0.76, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.38, 0.38, 0.62, 0.62, deep, 6, 0.08, -0.7, 1.1)
-    t.wear(light, 4, 1.4)
 
 
 def paint_fire_logs(t, col, rng):
+    # GROUND-PASS-14: 3 clean value bands, crisp crossed logs, no hatch/blobs/wear.
     light = mix(col, (122, 92, 66), 0.42)
     dark = mix(col, (14, 14, 14), 0.48)
     deep = mix(CHAR, (10, 10, 10), 0.50)
@@ -841,8 +828,10 @@ def paint_fire_logs(t, col, rng):
     ash_d = mix(CHAR, (16, 16, 16), 0.40)
     end_o = mix(col, light, 0.30)
     end_i = mix(light, (190, 150, 104), 0.40)
-    bands_v(t, col, rng, light, dark)
-    # crossed charred logs with round ends
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     for (u0, v0, u1, v1, wdt) in ((0.12, 0.62, 0.86, 0.36, 0.11), (0.16, 0.30, 0.84, 0.70, 0.10),
                                  (0.30, 0.76, 0.72, 0.24, 0.09)):
         du, dv = u1 - u0, v1 - v0
@@ -858,29 +847,17 @@ def paint_fire_logs(t, col, rng):
         t.ring(u0, v0, wdt * 0.30, wdt * 0.28, end_i, 1.4, 14)
         t.ell(u0, v0, wdt * 0.12, wdt * 0.11, col)
         t.ell(u1, v1, wdt * 0.42, wdt * 0.40, deep)
-    # split char marks along the logs
-    for _ in range(6):
-        u = rng.uniform(0.24, 0.76)
-        v = rng.uniform(0.28, 0.72)
-        t.line([(u, v), (u + rng.uniform(0.05, 0.12), v + rng.uniform(-0.06, 0.06))], deep, 1.3)
-        t.line([(u + 0.01, v - 0.015), (u + rng.uniform(0.06, 0.13), v + rng.uniform(-0.06, 0.06))],
-               mix(light, (200, 160, 116), 0.30), 1.0)
-    # ash bed at the base, tiny dull ember specks (paint only, no glow)
-    t.blobs(ash_l, 7, 0.08, 0.78, 0.92, 0.98, 0.030)
-    t.blobs(ash_d, 6, 0.08, 0.76, 0.92, 0.96, 0.026)
-    for _ in range(4):
-        u = rng.uniform(0.30, 0.70)
-        v = rng.uniform(0.34, 0.62)
+    for (cu, cv, ru, rv) in ((0.22, 0.90, 0.10, 0.035), (0.50, 0.92, 0.12, 0.030),
+                             (0.78, 0.90, 0.10, 0.035), (0.36, 0.86, 0.08, 0.028),
+                             (0.64, 0.86, 0.08, 0.028)):
+        t.ell(cu, cv, ru, rv, ash_l)
+        t.ell(cu, cv + 0.010, ru * 0.70, rv * 0.55, ash_d)
+    for (u, v) in ((0.40, 0.46), (0.58, 0.54), (0.50, 0.40), (0.46, 0.60)):
         t.ell(u, v, 0.012, 0.010, mix(RUST, (236, 120, 50), 0.35))
-        t.ell(u + 0.020, v + 0.025, 0.008, 0.007, mix(RUST, CHAR, 0.25))
-    t.blobs(mix(light, (210, 160, 110), 0.30), 5, 0.06, 0.06, 0.94, 0.34, 0.022)
-    t.hatch(0.04, 0.04, 0.96, 0.22, mix(light, (255, 236, 210), 0.22), 7, 0.09, -0.5, 1.1)
-    t.hatch(0.04, 0.76, 0.96, 0.98, deep, 11, 0.10, -0.7, 1.3)
-    t.hatch(0.20, 0.30, 0.80, 0.70, deep, 8, 0.08, -0.7, 1.1)
-    t.wear(light, 4, 1.4)
 
 
 def paint_stash(t, col, rng):
+    # GROUND-PASS-14: 3 clean value bands, crisp crate seams, brackets, tarp patch.
     light = mix(col, (206, 170, 132), 0.40)
     dark = mix(col, (24, 16, 12), 0.46)
     deep = mix(dark, (8, 6, 4), 0.42)
@@ -891,9 +868,10 @@ def paint_stash(t, col, rng):
     tp_l = mix(OLIVE, OLIVE_L, 0.50)
     tp_d = mix(OLIVE, OLIVE_D, 0.60)
     tp_deep = mix(OLIVE_D, (14, 16, 10), 0.48)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
-    # crate boards (vertical seams) on the front face
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     nb = 6
     for k in range(1, nb):
         u = k / float(nb)
@@ -904,7 +882,6 @@ def paint_stash(t, col, rng):
         u1 = (k + 1) / float(nb)
         if k % 2 == 1:
             t.rect(u0 + 0.008, 0.03, u1 - 0.008, 0.97, mix(col, light, 0.14))
-    # lid seam line (peaked lid painted as hinge line) and metal brackets
     for (u0, u1) in ((0.14, 0.22), (0.78, 0.86)):
         t.rect(u0, 0.08, u1, 0.96, st)
         t.rect(u0, 0.08, u0 + (u1 - u0) * 0.34, 0.96, mix(st, (204, 218, 228), 0.40))
@@ -915,8 +892,6 @@ def paint_stash(t, col, rng):
         t.line([(u0, 0.96), (u1, 0.96)], deep, 1.6)
         for vv in (0.20, 0.42, 0.66, 0.88):
             nail(t, (u0 + u1) * 0.5, vv, deep, st_l, 0.012, 0.018)
-        t.hatch(u0 + 0.01, 0.56, u1 - 0.01, 0.94, deep, 4, 0.06, -0.7, 1.05)
-    # corner plates and a latch plate in the middle
     for (u0, v0, u1, v1) in ((0.02, 0.02, 0.13, 0.13), (0.87, 0.02, 0.98, 0.13),
                              (0.02, 0.87, 0.13, 0.98), (0.87, 0.87, 0.98, 0.98)):
         t.rect(u0, v0, u1, v1, st)
@@ -933,7 +908,6 @@ def paint_stash(t, col, rng):
     t.line([(0.40, 0.56), (0.60, 0.56)], deep, 1.6)
     t.ell(0.50, 0.49, 0.024, 0.034, deep)
     t.ell(0.494, 0.482, 0.010, 0.015, st_l)
-    # olive tarp patch draped over the top-left corner (#6E7048)
     t.rect(0.02, 0.02, 0.46, 0.34, tp)
     t.rect(0.02, 0.02, 0.46, 0.115, tp_l)
     t.rect(0.02, 0.27, 0.46, 0.34, tp_d)
@@ -944,20 +918,8 @@ def paint_stash(t, col, rng):
     t.line([(0.02, 0.34), (0.46, 0.34)], tp_deep, 1.7)
     t.line([(0.02, 0.02), (0.02, 0.34)], tp_deep, 1.7)
     t.line([(0.46, 0.02), (0.46, 0.34)], tp_deep, 1.7)
-    t.dash([(0.03, 0.31), (0.45, 0.31)], mix(CREAM, tp, 0.32), 1.1, 0.022, 0.018)
-    t.dash([(0.03, 0.05), (0.45, 0.05)], mix(CREAM, tp, 0.32), 1.1, 0.022, 0.018)
-    t.hatch(0.04, 0.20, 0.44, 0.30, tp_deep, 4, 0.06, -0.7, 1.05)
-    # weather: scuffs, chips, rust, hatching
     t.rect(0.0, 0.0, 1.0, 0.035, light)
     t.rect(0.0, 0.965, 1.0, 1.0, deep)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.04, 0.86, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.46), 6, 0.06, 0.06, 0.94, 0.40, 0.022)
-    t.blobs(mix(RUST, col, 0.30), 4, 0.14, 0.78, 0.86, 0.96, 0.022)
-    cracks(t, rng, deep, 2, 0.08, 0.92, 0.18, 0.88)
-    t.hatch(0.03, 0.04, 0.96, 0.20, mix(light, (255, 246, 230), 0.22), 7, 0.09, -0.55, 1.1)
-    t.hatch(0.04, 0.80, 0.96, 0.99, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.60, 0.50, 0.78, 0.96, deep, 5, 0.08, -0.7, 1.1)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
 
 
 D = {
