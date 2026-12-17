@@ -284,107 +284,55 @@ def paint_deck(t, col, rng):
 
 
 def paint_stub(t, col, rng):
-    light, dark, deep = _asphalt_base(t, col, rng)
-    # faded centre line along x (u) at v=0.5
-    t.rect(0.14, 0.475, 0.92, 0.525, mix(LINE, col, 0.35))
-    t.rect(0.15, 0.485, 0.91, 0.515, LINE)
-    for _ in range(6):
-        uu = rng.uniform(0.16, 0.86)
-        t.rect(uu, 0.480, uu + rng.uniform(0.01, 0.03), 0.520, mix(col, CRACK, 0.35))
-    t.line([(0.12, 0.10), (1.0, 0.10)], mix(col, light, 0.45), 1.6)
-    t.line([(0.12, 0.90), (1.0, 0.90)], mix(col, deep, 0.35), 1.6)
-    cracks(t, rng, deep, 4, 0.14, 0.95, 0.08, 0.88, vertical=True, w=1.4)
-    cracks(t, rng, deep, 2, 0.14, 0.92, 0.15, 0.85, vertical=False, w=1.2)
-    # jagged broken end at the gap edge (x=7.7 -> u=0.0)
-    jag = [(0.0, 0.0)]
-    v = 0.0
-    while v < 1.0:
-        v = min(1.0, v + rng.uniform(0.06, 0.13))
-        jag.append((rng.uniform(0.06, 0.16), v))
-    jag += [(0.0, 1.0)]
-    t.poly(jag, mix(CONC, STONE, 0.25))
-    t.poly([(0.0, 0.0), (0.06, 0.0), (0.06, 1.0), (0.0, 1.0)], mix(CONC, (240, 238, 228), 0.30))
-    for _ in range(6):
-        vv = rng.uniform(0.08, 0.90)
-        t.rect(0.03, vv, rng.uniform(0.08, 0.14), vv + rng.uniform(0.02, 0.05), mix(STONE, CRACK, 0.35))
-    for _ in range(7):
-        vv = rng.uniform(0.06, 0.92)
-        u0 = rng.uniform(0.06, 0.12)
-        t.line([(u0 + rng.uniform(0.04, 0.10), vv), (u0, vv + rng.uniform(-0.04, 0.04))],
-               mix(RUST, RUST_D, rng.uniform(0.0, 0.45)), rng.uniform(1.8, 2.8))
-    t.hatch(0.18, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.18, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR5-STUB: 3 clean bands, crisp cracks, centre line, rebar.
+    light = mix(col, CONC, 0.42)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.24, 0.50, 0.76):
+        t.line([(0.0, v), (1.0, v)], deep, 1.4)
+    t.rect(0.0, 0.46, 1.0, 0.54, mix(LINE, col, 0.35))
+    t.line([(0.0, 0.46), (1.0, 0.46)], deep, 1.2)
+    t.line([(0.0, 0.54), (1.0, 0.54)], deep, 1.2)
+    for u in (0.10, 0.30, 0.50, 0.70, 0.90):
+        t.rect(u, 0.86, u + 0.025, 0.98, mix(RUST, col, 0.30))
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.88), (0.50, 0.88), (0.88, 0.88)), deep, light)
 
 
 def paint_chunk(t, col, rng):
-    light, dark, deep = _asphalt_base(t, col, rng)
-    # broken concrete edges on both long sides (z edges -> v near 0 and 1)
-    for (v0, v1) in ((0.0, 0.14), (0.86, 1.0)):
-        pts = [(0.0, v0)]
-        for k in range(1, 13):
-            pts.append((k / 12.0, v0 + (v1 - v0) * rng.uniform(0.45, 1.0)))
-        pts += [(1.0, v1), (1.0, 1.0 if v1 > 0.5 else 0.0), (0.0, 1.0 if v1 > 0.5 else 0.0)]
-        t.poly(pts, mix(CONC, STONE, rng.uniform(0.15, 0.40)))
-    # broken west end (x=7.4 -> u=0.0) and east end (x=12 -> u=1.0)
-    for side in (0, 1):
-        for _ in range(5):
-            vv = rng.uniform(0.10, 0.86)
-            uu = rng.uniform(0.0, 0.10) if side == 0 else rng.uniform(0.90, 1.0)
-            t.rect(uu, vv, uu + rng.uniform(0.03, 0.07), vv + rng.uniform(0.03, 0.07),
-                   mix(CONC, (240, 238, 228), rng.uniform(0.10, 0.35)))
-    # cracks
-    cracks(t, rng, deep, 5, 0.08, 0.92, 0.12, 0.88, vertical=True, w=1.4)
-    cracks(t, rng, deep, 3, 0.08, 0.90, 0.18, 0.82, vertical=False, w=1.2)
-    # exposed rebar paint (#A6512A) bent out of the broken ends
-    for _ in range(10):
-        vv = rng.uniform(0.12, 0.88)
-        if rng.random() < 0.5:
-            u0 = rng.uniform(0.02, 0.10)
-            t.line([(u0, vv), (u0 + rng.uniform(0.08, 0.18), vv + rng.uniform(-0.06, 0.06))],
-                   mix(RUST, RUST_D, rng.uniform(0.0, 0.45)), rng.uniform(1.8, 2.8))
-        else:
-            u0 = rng.uniform(0.90, 0.98)
-            t.line([(u0, vv), (u0 - rng.uniform(0.08, 0.18), vv + rng.uniform(-0.06, 0.06))],
-                   mix(RUST, RUST_D, rng.uniform(0.0, 0.45)), rng.uniform(1.8, 2.8))
-    # moss (#5A7830) patches on the wet side
-    for _ in range(16):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.06, 0.94)
-        ru = rng.uniform(0.03, 0.07); rv = rng.uniform(0.02, 0.045)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS, 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR5-CHUNK: 3 clean bands, crisp broken concrete blocks, rebar, moss.
+    light = mix(col, CONC, 0.55)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for i, (u0, v0, u1, v1) in enumerate(((0.08, 0.14, 0.44, 0.46), (0.52, 0.10, 0.90, 0.40),
+                                          (0.18, 0.56, 0.56, 0.84), (0.62, 0.54, 0.92, 0.86))):
+        cc = mix(CONC, col, 0.35 if i % 2 == 0 else 0.55)
+        t.rect(u0, v0, u1, v1, cc)
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.5)
+    for u in (0.14, 0.34, 0.54, 0.74):
+        t.rect(u, 0.02, u + 0.025, 0.16, mix(RUST, col, 0.30))
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.20), (0.50, 0.20), (0.90, 0.20), (0.10, 0.80), (0.50, 0.80), (0.90, 0.80)), deep, light)
 
 
 def paint_rubble(t, col, rng, rebar=True):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # angular broken blocks
-    for _ in range(9):
-        cu = rng.uniform(0.12, 0.88); cv = rng.uniform(0.12, 0.88)
-        ru = rng.uniform(0.08, 0.18); rv = rng.uniform(0.07, 0.15)
-        pts = [(cu - ru, cv - rv * 0.6), (cu - ru * 0.2, cv - rv), (cu + ru, cv - rv * 0.4),
-               (cu + ru * 0.8, cv + rv * 0.7), (cu - ru * 0.5, cv + rv)]
-        t.poly(pts, jit(mix(col, STONE, rng.uniform(0.10, 0.45)), rng, 5))
-        t.line(pts + [pts[0]], deep, 1.8)
-        t.line([(pts[0][0] + 0.02, pts[0][1] + 0.02), (pts[1][0], pts[1][1] + 0.02)], mix(col, light, 0.45), 1.2)
-    cracks(t, rng, deep, 3, 0.10, 0.90, 0.12, 0.88, vertical=True, w=1.4)
+    # BR5-RUBBLE: 3 clean bands, crisp block joints, optional rebar.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.24, 0.50, 0.76):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for i in range(4):
+        for v0 in (0.0, 0.26, 0.52, 0.78):
+            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
+            t.line([(u, v0), (u, v0 + 0.22)], deep, 1.4)
     if rebar:
-        for _ in range(6):
-            u = rng.uniform(0.10, 0.80); v = rng.uniform(0.15, 0.80)
-            t.line([(u, v), (u + rng.uniform(0.10, 0.22), v + rng.uniform(-0.10, 0.10))],
-                   mix(RUST, RUST_D, rng.uniform(0.0, 0.45)), rng.uniform(1.8, 2.8))
-            t.line([(u, v - 0.012), (u + 0.08, v - 0.012)], mix(RUST, (240, 190, 150), 0.35), 1.0)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+        for u in (0.16, 0.50, 0.84):
+            t.rect(u, 0.04, u + 0.03, 0.20, mix(RUST, col, 0.30))
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.90), (0.50, 0.90), (0.88, 0.90)), deep, light)
 
 
 def paint_pier(t, col, rng):

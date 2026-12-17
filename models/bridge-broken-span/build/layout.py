@@ -1,4 +1,5 @@
-"""<!-- BR4-layout -->
+"""<!-- BR5-layout -->
+<!-- BR4-layout -->
 # fixpass2-bridge-broken-span-raise-guardrail
 # fixpass1-bridge-broken-span-layout
 Shared layout for bridge-broken-span (spec models/specs/bridge-broken-span.md).
@@ -231,11 +232,11 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_DECK)),
     ("East_Stub", "Paint", (4.3, 0.6, 7.3), (9.85, 7.3, 0.0), "#7A756C", 180, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STUB)),
-    ("Fallen_Chunk", "Paint", (4.6, 0.6, 5.4), (6.7, 0.5, 1.0), "#7A756C", 280, "prism",
+    ("Fallen_Chunk", "Paint", (4.6, 0.7, 5.4), (6.7, 0.55, 1.0), "#7A756C", 280, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_CHUNK)),
-    ("Rubble_A", "Paint", (1.8, 0.9, 1.6), (8.4, 0.65, -2.2), "#B4B2A6", 120, "prism",
+    ("Rubble_A", "Paint", (1.8, 1.0, 1.6), (8.4, 0.7, -2.2), "#B4B2A6", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_RUBBLE_A)),
-    ("Rubble_B", "Paint", (1.2, 0.7, 1.2), (7.6, 0.55, -3.0), "#B4B2A6", 90, "prism",
+    ("Rubble_B", "Paint", (1.2, 0.8, 1.2), (7.6, 0.6, -3.0), "#B4B2A6", 90, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_RUBBLE_B)),
     ("Pier", "Paint", (1.4, 7.0, 2.4), (2.0, 3.5, 0.0), "#B4B2A6", 220, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_PIER)),
@@ -279,7 +280,7 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_KUDZU_R)),
     ("Kudzu_Deck", "Paint", (1.6, 0.9, 1.4), (-10.9, 8.05, -2.9), "#5A7830", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_KUDZU_D)),
-    ("Deck_Rubble", "Paint", (1.8, 0.4, 2.6), (5.8, 7.8, 2.2), "#B4B2A6", 130, "prism",
+    ("Deck_Rubble", "Paint", (1.8, 0.5, 2.6), (5.8, 7.85, 2.2), "#B4B2A6", 130, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_DRUBBLE)),
 ]
 

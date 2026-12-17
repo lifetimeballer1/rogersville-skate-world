@@ -646,3 +646,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 4 (roof, BR4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
 
 <!-- BR4-readme -->
+
+- **Fix pass 5 (doors, BR5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: fallen chunk raised to y 0.2..0.9; rubble A/B and deck rubble 0.1 m taller from the same base. Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR5-readme -->

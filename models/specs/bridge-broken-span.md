@@ -90,3 +90,9 @@
 - roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: paint 4354, ink 4354, total 8708.
 
 <!-- BR4-spec -->
+
+## doors fix round 1 (BR5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: fallen chunk raised to y 0.2..0.9; rubble A/B and deck rubble 0.1 m taller from the same base. Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR5-spec -->
