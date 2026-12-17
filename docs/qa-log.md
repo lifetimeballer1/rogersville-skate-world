@@ -491,3 +491,89 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+## Verifier - 2026-12-17 - Hollow-swarm rebuild (PR #89, `model/hollow-swarm`)
+
+Branch: `verify/hollow-swarm` = base `0ffae38` + PR #89 head `d9898d6fc7` merged `--no-ff` (merge `b396faa`). Adds only this report, one `COORDINATION.md` line and 8 screenshots; no model, web or data file edited; not merged.
+
+Status: **ISSUES**. Model-level PASS: files/SHA/manifest, spec check, node tests, GLB structure, 0 zero-area paint UV tris, paint lands, reads as the hollow (hunched, mask face, belt, lanyard), night readable, 17 clips in file and loaded. One game-level ISSUE, not in PR #89's files: as shipped the hollow draws nothing in the swarm (`web/game.js` `makeHollow()` calls `hollowTpl.clone(true)`; the existing `cloneSkinnedScene()` helper fixes it). Notes: sparse LINEAR clip keys, box arms with 0.02 m shoulder gap, hair reads as a flat cap, mild hunch, boots hover 0.02 m + bob.
+
+### Files, PR head, checks
+| Item | PR | PR head | GLB bytes | Tris (paint + ink) | SHA-256 |
+|---|---|---|---|---|---|
+| hollow-swarm | #89 | `d9898d6fc7` | 611,356 | 3,296 + 3,296 = 6,592 | `02be156ec456450bd68033a89152b7aa340fec30ae27543e3798735c3f3e18c1` |
+
+- GLB 611,356 bytes, SHA-256 equal to the PR body and the ticket. `models/manifest.json` entry `hollow-swarm` bytes 1300472 -> 611356; manifest parses, 74 models (base without the weapon PRs). `models/hollow-swarm/`: glb 611,356 B, blend 437,706 B, paint png 137,866 B, `build/{layout,paint_atlas,build_hollow_swarm,strip_glb_extras}.py`. README Characters row + Hollow ink thickness 0.012 m + hollow-swarm paragraph; one COORDINATION.md line from the build.
+- `python3 tools/check_model_spec.py models/specs/hollow-swarm.md`: PASS hollow-swarm, 1/1 specs pass, exit 0.
+- `node tests/js/*.mjs`: 6/6 exit 0 PASS (base_house_barricade_test, base_house_glb_swap_test, base_house_raid_test, base_piece_dropin_test, model_slots_test, weapons_test). No per-hollow test exists.
+- GLB structure: plain glTF 2.0, `extensionsUsed` = KHR_materials_specular only (no Draco/meshopt), 25 nodes, 4 meshes / 4 primitives (**4 draws**), **2 materials**, 1 embedded PNG 137,866 B equal to the repo paint png (same SHA), 1 skin, **17 animations**.
+- Nodes: `HollowSwarm_Root > HollowSwarm_Armature > [HollowSwarm_Body, HollowSwarm_Gear_Belt, HollowSwarm_Gear_Lanyard, HollowSwarm_ink, 19 bones]`. Old `Gear_Vest` node removed (vest geometry in Body). Extras: Root `rider_slug hollow-swarm, ink_thickness 0.012`; ink `hull_parts` 27 rows, `audit_role ink`, `ink_thickness 0.012`.
+- Materials: `mat_hollow-swarm` (baseColorTexture = the 1024 atlas, roughness 0.95, metallic 0, KHR specularFactor 0.2, doubleSided true - identical to rider-e-summer / raider-night) and `ink` (base #2A1C14 linear, metallic 0, KHR specularFactor 0, doubleSided default false = backface culling on). No other maps.
+- Skin: `HollowSwarm_Armature`, 19 joints with the exact names; `.L` = -X (upper_arm.L x -0.26, upper_arm.R +0.26); weights use 17 of 19 joints (shoulder.L/R carry no weight, pass-through), 0 unweighted verts, weight sums 1, 0 bad joint indices, max 2 influences per vertex.
+- Bind pose hunched, not T-pose: rest hips (0, 0.95, 0), head (0, 1.66, -0.06), hand.L (-0.30, 1.01, -0.05), hand.R (+0.30, 1.01, -0.05), foot y 0.16. Paint bounds x -0.350..0.350, y 0.000..1.950, z -0.215..0.130 = spec Bounds/collision box. Ink bounds x -0.363..0.363, y 0.000..1.9603, z -0.2269..0.142 (0.012-0.013 shell, grounded min y 0.000).
+- Tris by mesh (verts/tris): Body 3002/3092 (21 parts, per-part tri sums equal the spec table: Head 320, Hair 140, Neck 56, Shirt_Torso 420, Shirt_Tatter_Hem 32, Vest_Body 260, Lapels 32+32, UpperArm/ForeArm 110 each, Hand 120 each, Trousers_Waist 180, Thigh/Shin 150 each, Boot 170 each); Gear_Belt 188/100 (Belt 48, Buckle 24, Key_Ring 28); Gear_Lanyard 178/104 (Cord_L 36, Cord_R 36, ID_Card 32); ink 2032/3296 (27 hull rows). Paint attributes: POSITION, NORMAL, TEXCOORD_0, COLOR_0, JOINTS_0, WEIGHTS_0; ink: POSITION, NORMAL, TEXCOORD_0 (flat HullPart), JOINTS_0, WEIGHTS_0. COLOR_0 = 3 value bands (linear 1.0 / 0.60,0.52,0.42 / 0.27,0.18,0.12 = spec mid/dark).
+- Clips: 17, exact names (Idle, Walk, SkatePush, SkateCruise, Ollie, Brake, Fall, BikePedal, Sit, CarDrive, SkateGlide, SkateOllie, Bail, IdleLook, EmoteWave, Point, Victory); each 20 tracks (19 bone rotations + hips translation); durations Idle 3.000 s, Walk 1.600 s, Point 2.267 s, IdleLook 1.800, Victory 1.400, Bail/Fall/EmoteWave 1.333, BikePedal/CarDrive 1.200, Sit/SkatePush 1.000, Brake/SkateCruise/SkateGlide/SkateOllie/Ollie 0.800. Loop-clean on the 16 loops (first vs last key: rotation <= 0.068 deg, translation 0.000 m); Point returns to the base pose. Keys are **sparse on a 30 fps time base**: Idle 7 keys per channel over 3.0 s (0.5 s apart), Walk 13 keys (0.133 s), Point 8 keys (0.267-0.4 s), LINEAR interpolation (PR says "LINEAR sparse keys").
+
+### UV audit (paint meshes: triangle UV area < 1e-10; parts attributed by tri block = spec part table order, block sums equal)
+| Mesh | Parts | Tris | Zero-area UV | Min UV area | UV bbox (u, v) | Atlas px covered |
+|---|---|---|---|---|---|---|
+| HollowSwarm_Body | 21 | 3,092 | **0** | 1.16e-6 | u 0.007..0.966, v 0.003..0.608 | 30.0% |
+| HollowSwarm_Gear_Belt | 3 | 100 | **0** | 1.22e-5 | u 0.175..0.406, v 0.253..0.608 | 3.0% |
+| HollowSwarm_Gear_Lanyard | 3 | 104 | **0** | 2.78e-5 | u 0.002..0.280, v 0.549..0.639 | 2.5% |
+| HollowSwarm_ink | 1 hull shell | 3,296 | 3,296 (flat HullPart, by design) | 0 | u 0.004..0.106, v 1.0 | - |
+
+- Paint: **0 zero-area UV tris on all 27 parts** (clean). UVs inside [0,1]. Atlas 1024x1024, fully opaque, 157 RGB colours, 27 shelf tiles (viewed): 3 value bands + hatching on every tile; face + eye sockets, hair, sage/rust plaid, vest, lapels, trousers + soil + torn-knee patch, boots + sole, belt, buckle, key ring, lanyard, ID card with sage stripe. UVs use rows 0..654 (Body/Belt to v 0.608 = row 623; lanyard to 0.639); PR says used height 656 px (tile padding to row 656).
+- Ink medL 3.1-5.2 at noon; ink covers 57.5-69.7% of the silhouette boundary in the shots (rest = AA edge where paint faces reach the silhouette).
+
+### Browser check (390x844, cloud preview, local server of the merged branch, `?verify=hollow`)
+- Survival day 7, on foot at photo spot 1 (1109.9, -899.2), `setVeh('walk')`, viewport pinned 390x844 for every canvas capture; one page shot at the browser tab size 1024x693. Page errors **0** for the whole load (`window.__verr` []).
+- Model pack: `modelSources.hollow = 'new:hollow-swarm'`; fetch `models/hollow-swarm/hollow-swarm.glb` HTTP 200, 611,356 B; `report()` failed [], loaded 48, listed 74 (absent = unbuilt props, raider-night-b/c and the weapon PRs not in base).
+- Template (`modelPack.peek('hollow-swarm')`): Scene > HollowSwarm_Root > HollowSwarm_Armature > 4 SkinnedMesh (`HollowSwarm_Body`, `HollowSwarm_Gear_Belt`, `HollowSwarm_Gear_Lanyard` mat=mat_hollow-swarm; `HollowSwarm_ink` mat=ink) + 19 bones. Swarm clone: `hollow-swarm group > Group (rotY pi) > Scene > ...` same nodes; the old box + eyeMat fallback is not used (no stand-in).
+- 17 clips loaded in game: `(await modelPack.load('hollow-swarm')).animations` = 17 AnimationClips, names and durations as above, 20 tracks each.
+- **ISSUE - as shipped the hollow does not draw in the swarm.** `makeHollow()` (`web/game.js:10591`) does `const clone = hollowTpl.clone(true)`. three r169 `SkinnedMesh.copy` shares the template `skeleton`; the template bones are not in the scene, the clone's `skeleton.boneMatrices` stay all 0 (template hips matrixWorld (0, 0.95, 0)), so the skinned verts collapse to a point. Measured in the running game: hollow group visible vs hidden changes `renderer.info.render` by **0 calls, 0 tris**; per-mesh ID mask: **0 hollow pixels**; the lit frame shows road at the projected hollow box. `web/game.js` already has the fix helper `cloneSkinnedScene(src)` (line 1247, used by `buildGlbRider`) - `makeHollow` does not call it. `web/game.js` is not a PR #89 file; the bug is in base `0ffae38`.
+- Runtime-only test (no file edited): a fresh `tpl.clone(true)` + the same rebind as `cloneSkinnedScene` (each SkinnedMesh pointed at the clone's same-named bones, new Skeleton with cloned boneInverses), put into the swarm enemy holder: draws **+4 calls, +6,592 tris** (3,296 + 3,296), bounding spheres in local space (Body r 1.02, c [-0.03, 1.00, -0.04]), `frustumCulled` stays true, renders in the bind pose. So the one-line change `const clone = cloneSkinnedScene(hollowTpl);` is enough.
+- All hollow views below were taken after this runtime clone rebind (same game, camera and place, no other change). `hollow-swarm-verify-as-shipped-vs-rebound-390x844.png` shows the same camera before and after.
+- Placement: the swarm spawns hollows at night (day01 >= 0.8) 24-38 m from the player; for the frame shots the real swarm actor was frozen at runtime (`swarm.update` no-op, health/stamina held 100) and placed with the game's own `update(0, 0.86, 0)` so ground height, facing and bob come from the game code. Noon pins `survival.cycle` 30.55 (HUD 12:07 Noon, Day 7); night pins 103.2 (0.86). The HUD rolled to Day 8 after long unpinned waits before the page shot (Day 8 12:13 Noon).
+- Feet on the ground: model min y 0.000 (paint and ink); game sets `group.position.y = groundHeight + 0.02 + sin(t*0.006 + phase)*0.03`. With bob pinned to 0 the boots sit **0.02 m above the local ground** (group y 1.4647, ground 1.4447; player ground 1.47 at 4.6 m away on the same road). Boots touch the road in the close-up. Bob range -0.01..+0.05 m.
+- Scale: hollow 1.95 m to hair top (+0.02 hover = 1.97 m; ink top 1.9603); on-foot player about 1.8 m. In `scale` shot the hollow stands 1.25 m from the player and reads slightly taller.
+
+### Pixel numbers (ID mask: paint green, ink magenta, rest black; 390x844 canvas)
+| Shot | Hollow bbox px | Paint px | Ink px (share) | Ink on silhouette edge | Paint med sRGB / L / sd | L p10-p90 | bg med L | dL vs bg |
+|---|---|---|---|---|---|---|---|---|
+| Noon gameplay (4.6 m, camera 3.3 m behind player) | 46x160 (mask; projected 65x165) | 3,669 | 724 (16.5%) | 57.7% | [63,40,21] / 43.7 / 41.5 | 11-116 | 123.8 | -80.2 |
+| Scale (1.0 m fwd + 0.75 m right, zoom 0.78) | 118x317 | 16,192 | 3,574 (18.1%) | 69.7% | [85,62,37] / 65.6 / 44.9 | 23-144 | 83.2 | -17.6 |
+| Close-up front (3.7 m from camera, player root hidden) | 99x345 | 17,419 | 3,775 (17.8%) | 63.7% | [62,40,21] / 42.8 / 43.5 | 9-122 | 153.3 | -110.5 |
+| Night 0.86 (front-lit from the east, 5.5 m from camera) | 72x231 | 7,552 | 1,616 (17.6%) | 57.5% | [27,13,9] / 15.8 / 18.5 | 4-48 | 11.0 (road/treeline ring; frame med 10.7) | +4.8 |
+
+- Noon: bright paint (L > 110) 12.7% of paint px, max L 198.4, median of bright [167,140,98] (lit face, forearms, ID card, knee patches, plaid); dark share 52% (vest, trouser shade, ink); hatching and the 3 value bands show on torso and legs.
+- Paint lands on the body: plaid sleeves (sage base + rust stripes + hatching), charcoal vest + 2 lapels, rust lanyard cords + cream ID card, belt + rust buckle + key ring, grey trousers + 2 pale knee patches, brown boots + dark soles, pale face with dark eye sockets, hair cap. Region check on the 2.5x/3.5x/4x crops.
+- Night 0.86: paint med sRGB [27,13,9] L 15.8; q75 24.5, q90 43.9, q98 72.0, max 89.4; 18.5% of hollow px above L 30. **Readable**: pale face, rust lanyard, plaid cuffs and the cream ID card catch the dusk key; 82% of the silhouette is dark (L < 30) and reads by the ink contour on the dusk sky and road. Better than the weapon batch night (all within +/-4 luma of the road); same order as the rest of the night scene.
+- Read at 390 px: YES at 4.6 m gameplay (46x160 px) - low-headed figure in a dark vest with pale face, plaid sleeves and pale card.
+
+### Art judgement (viewed: contact sheet, close-up, crops 2.5x/3.5x/4x, night crop, page shot)
+- **Hunched**: PASS - head sunk between the shoulders, no neck visible, shoulders dropped, head 0.06-0.08 m forward of the torso line. NOTE the stoop is modest in profile ("sunk head" more than a deep hunch).
+- **Mask/face**: PASS - pale oval face with dark eye sockets and brow reads mask-like at phone size; eye/nose/mouth blocks show at 4x.
+- **Belt**: PASS - dark belt band at the waist, rust-brown buckle at centre, key ring at the left hip (small).
+- **Lanyard**: PASS - two rust cords from the shoulders to the cream ID card on the chest; reads at every size, including night.
+- **Shirt / vest / trousers / boots**: PASS - sage + rust plaid sleeves, charcoal-brown vest with lapels, torn-knee patches, boots with soles.
+- Weak points (notes): (a) arms are separate box tubes with the spec's 0.02 m gap to the torso; at close range small background slivers show at the shoulders, so the front view reads slightly puppet-like; (b) hair is a flat drum/cap slab on the head (lobes), reads as a cap; (c) hunch mild.
+
+### Issues and notes
+1. **ISSUE (game wiring, blocks the hollow in game; not a PR #89 file)**: `web/game.js` `makeHollow()` line ~10591 uses `hollowTpl.clone(true)`; the skinned clone keeps the template skeleton -> 0 px drawn, 0 draws / 0 tris. Use the existing `cloneSkinnedScene(hollowTpl)` (line 1247). Runtime test: after rebind the clone draws +4 calls / +6,592 tris.
+2. Note (animation): the 17 clips are sparse LINEAR curves on a 30 fps time base (Idle 7 keys per channel over 3.0 s; Walk 13; Point 8). All 17 names exist in the GLB and load in game (20 tracks each), loop-clean; the swarm uses a static clone (no mixer, per spec) so no clip plays there. Any future path that plays them will see linear, segmented motion; Point (2.27 s grab lunge) has 8 keys.
+3. Note (model): box arms with the 0.02 m shoulder gap (spec table) read as separate blocks from the front; hair reads as a flat cap; hunch mild.
+4. Note (feet): boots sit 0.02 m above the ground plus the game's +/-0.03 m hover bob (range -0.01..+0.05 m); not visible at 4.6 m, boots touch the road in the close-up.
+5. Note (atlas): UV v max 0.639 (row 654, lanyard), Body/Belt 0.608 (row 623); PR "used height 656 px" includes tile padding.
+6. Not a defect: paint material doubleSided true + KHR specularFactor 0.2 equal rider-e-summer and raider-night; ink doubleSided false (culling on), specularFactor 0.
+
+### Verdict
+**ISSUES**. The model passes: files/SHA/manifest, spec check, node tests, 4 draws / 6,592 tris / 2 materials / 1 atlas, 19 bones, 17 clips, 0 zero-area paint UV tris, paint lands on the body, hunched + mask + belt + lanyard read, night 0.86 readable, feet at the ground (0.02 m + bob), read at 390 px good. The batch is ISSUES because in the running game the hollow renders nothing until `makeHollow()` uses `cloneSkinnedScene()` instead of `clone(true)` (fix in `web/game.js`, base `0ffae38`, not PR #89's files).
+
+Shots (`models/screenshots/`): `hollow-swarm-verify-noon-390x844.png` (noon gameplay), `hollow-swarm-verify-night-390x844.png` (night 0.86), `hollow-swarm-verify-closeup-390x844.png` (front close-up, player hidden), `hollow-swarm-verify-scale-player-390x844.png` (player + hollow), `hollow-swarm-verify-contact-390x844.png` (2x2 sheet), `hollow-swarm-verify-paint-crops.png` (atlas + crops), `hollow-swarm-verify-as-shipped-vs-rebound-390x844.png` (same camera: clone bug vs rebind), `hollow-swarm-verify-page.png` (browser tab shot with HUD, Day 8 12:13 Noon).
+
+### NOT VERIFIED
+- Real phone hardware (desktop Chromium via cloud preview, 390x844 viewport, DPR 1); live GitHub Pages (local server of the merged branch).
+- Reference-sheet match: `hollow_sheet.webp` / `refs/roger-hollow-ref-sheet.webp` is not in the repo.
+- Clips played on a moving hollow (Idle/Walk/Point motion in game): the swarm path is a static clone with no mixer; no live animation frames captured.
+- Multi-hollow swarm behaviour (later spawns, lunge attack, hurt/kill, knockback); pickup/drop; raider copies (PR #91/#93 next).
+- `verify_game_glb.py` / `audit_model.py` not run (out of scope per job; builder ran no checks).
+- As-shipped hollow views are impossible (0 px drawn); every hollow view uses the runtime clone rebind noted above.
