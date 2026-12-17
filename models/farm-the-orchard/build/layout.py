@@ -1,4 +1,5 @@
-"""Shared layout for farm-the-orchard (spec models/specs/farm-the-orchard.md).
+"""# fixpass2-farm-the-orchard-move-tractor-posts
+Shared layout for farm-the-orchard (spec models/specs/farm-the-orchard.md).
 
 The Orchard farmstead on a 24 x 18 x 9 m module (bounds x -12..12, y 0..9,
 z -9..9). Part table in SPEC coordinates (x right, y up, z depth; front = -Z,
@@ -216,7 +217,7 @@ R_T4C = alt(1.3, 2.9, 8, 0.04)
 S_T4C = [(0.46, 0.48), (0.68, 0.64), (0.86, 0.84), (0.94, 0.90), (1.00, 1.00), (0.96, 0.96),
          (0.84, 0.88), (0.50, 0.56)]
 # Tractor body: 29 rings along z -3.7..-1.1, rect fan1 = 8*29-2 = 230; hood tapers toward -Z
-R_TBODY = alt(-3.7, -1.1, 29, 0.02)
+R_TBODY = alt(-4.2, -1.6, 29, 0.02)
 S_TBODY = [(s, 1.0) for s in (0.84, 0.87, 0.90, 0.92, 0.94, 0.96, 0.97, 0.98, 0.99, 1.0,
                               1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
                               1.0, 0.99, 0.98, 0.99, 1.0, 0.99, 1.0, 0.99, 0.97)]
@@ -291,9 +292,9 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SHED)),
     ("Shed_Roof", "Paint", (5.6, 0.2, 4.4), (8.0, 3.0, -2.5), "#A6512A", 230, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_SROOF)),
-    ("Shed_Post_L", "Paint", (0.14, 2.6, 0.14), (5.7, 1.6, -4.35), "#6A5040", 40, "prism",
+    ("Shed_Post_L", "Paint", (0.14, 2.6, 0.14), (5.7, 1.6, -4.47), "#6A5040", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_SPOST)),
-    ("Shed_Post_R", "Paint", (0.14, 2.6, 0.14), (10.3, 1.6, -4.35), "#6A5040", 40, "prism",
+    ("Shed_Post_R", "Paint", (0.14, 2.6, 0.14), (10.3, 1.6, -4.47), "#6A5040", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_SPOST)),
     ("Tree1_Trunk", "Paint", (0.5, 1.8, 0.5), (-7.4, 1.2, -7.2), "#6A5040", 70, "prism",
      dict(axis="y", prof="ngon7", c=0.0, cap="fan", rings=R_T1T, scale=S_T1T)),
@@ -311,17 +312,17 @@ PARTS = [
      dict(axis="y", prof="ngon5", c=0.0, cap="fan", rings=R_T4T, scale=S_T4T)),
     ("Tree4_Canopy", "Paint", (1.8, 1.6, 1.8), (10.2, 2.1, -6.6), "#5A7830", 160, "prism",
      dict(axis="y", prof="ngon10", c=0.0, cap="fan", rings=R_T4C, scale=S_T4C)),
-    ("Tractor_Body", "Paint", (1.4, 0.9, 2.6), (1.4, 1.25, -2.4), "#C97A3F", 230, "prism",
+    ("Tractor_Body", "Paint", (1.4, 0.9, 2.6), (1.4, 1.25, -2.9), "#C97A3F", 230, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_TBODY, scale=S_TBODY)),
-    ("Tractor_Wheel_RL", "Paint", (0.34, 1.1, 1.1), (0.62, 0.85, -1.6), "#2B2A28", 90, "prism",
+    ("Tractor_Wheel_RL", "Paint", (0.34, 1.1, 1.1), (0.62, 0.85, -2.1), "#2B2A28", 90, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan", rings=R_WRL)),
-    ("Tractor_Wheel_RR", "Paint", (0.34, 1.1, 1.1), (2.18, 0.85, -1.6), "#2B2A28", 90, "prism",
+    ("Tractor_Wheel_RR", "Paint", (0.34, 1.1, 1.1), (2.18, 0.85, -2.1), "#2B2A28", 90, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan", rings=R_WRR)),
-    ("Tractor_Wheel_FL", "Paint", (0.26, 0.8, 0.8), (0.72, 0.7, -3.2), "#2B2A28", 70, "prism",
+    ("Tractor_Wheel_FL", "Paint", (0.26, 0.8, 0.8), (0.72, 0.7, -3.7), "#2B2A28", 70, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan1", rings=R_WFL)),
-    ("Tractor_Wheel_FR", "Paint", (0.26, 0.8, 0.8), (2.08, 0.7, -3.2), "#2B2A28", 70, "prism",
+    ("Tractor_Wheel_FR", "Paint", (0.26, 0.8, 0.8), (2.08, 0.7, -3.7), "#2B2A28", 70, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan1", rings=R_WFR)),
-    ("Tractor_Seat", "Paint", (0.6, 0.5, 0.6), (1.4, 1.95, -1.9), "#43332A", 70, "prism",
+    ("Tractor_Seat", "Paint", (0.6, 0.5, 0.6), (1.4, 1.95, -2.4), "#43332A", 70, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_SEAT)),
     ("Crate_1", "Paint", (1.0, 0.8, 1.0), (-8.8, 0.7, -2.6), "#8C7A64", 92, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CRATE1)),
