@@ -798,3 +798,17 @@
 1. `_rust_roof` (used by `Barn_Roof` and `Shed_Roof`): remove 3 `t.hatch`, 2 `t.blobs` and `t.wear`; paint 3 crisp value bands + hard seam lines + 6 short rust drips at seams (0 tris).
 2. `Barn_Roof`/`Shed_Roof`: free about 200 tris by cutting ring count, then add 10 raised seam ribs (0.03 m wide, 12 mm high) + a ridge cap (0.12 m wide, 20 mm high) on the barn and 6 ribs + 0.10 m fascia on the shed.
 3. `Silo_Cap`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_silo_cap`; add 8 raised ribs (0.025 m wide, 10 mm high) + a 0.08 m eave lip; keep total paint tris ≤ 6,000.
+
+## Region polish: ROOF — storage-units-the-lockers (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Block_Roof` (17×1.34×5.8, 620 tris, gable prism), `Roof_Vent_1..4` (0.6×0.4×0.6, 44 tris each). Roof = 796 paint tris of 3,610.
+- **Wavy cause in this region:** `paint_block_roof` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_vent` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`. The 17 m roof maps one tile, so hatch strokes read as waves. No raised seam, ridge cap or fascia geometry.
+- **What is good:** gable roof with real ring geometry; 4 separate roof vents give real top break-up; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Block_Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_block_roof`; paint 3 crisp value bands + hard seam lines + small gravel dots ≤ 0.05 m.
+2. `Block_Roof`: add 12 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.12 m wide, 20 mm high) + gutter lip along both eaves (0.10 m wide, 0.08 m deep).
+3. `Roof_Vent_1..4`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_vent`; add a 0.70×0.05×0.70 cap plate on each vent + 2 downspouts (0.06 m dia) at the front corners; keep roof tris ≤ 1,150.
