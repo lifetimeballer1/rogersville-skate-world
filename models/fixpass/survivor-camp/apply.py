@@ -96,6 +96,14 @@ LAYOUT_PAIRS = [
 ]
 patch(LAYOUT_PY, "# fixpass1-survivor-camp-layout", LAYOUT_PAIRS)
 
+# --------------------------------------------------------------- build script: axis-y parts follow pos y
+# gen_prism for axis "y" used ring t directly as y, so moving pos y did not move the mesh
+# and the AABB assert failed. Shift ring t by (pos y - ring centre); 0 for unmoved parts.
+patch(BUILD_PY, "# fixpass1-survivor-camp-yoff", [
+    ("            verts.append((cx + u, t, cz + v))\n",
+     "            verts.append((cx + u, t + (cy - 0.5 * (rings[0][0] + rings[-1][0])), cz + v))\n"),
+])
+
 # --------------------------------------------------------------- build script
 DOCS_EXPORT = '''    assert _glb_bytes < 1536 * 1024, _glb_bytes
     import re as _re
