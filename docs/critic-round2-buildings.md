@@ -1389,3 +1389,13 @@
 - **(c) Fastener marks PASS:** rivets on every tile (barn 6, shed 6, silo cap 6); barn roof adds 3 painted rust streak rects.
 - **(d) Raised geometry PASS:** `Barn_Roof` raised to y 4.5–6.8 (gable prism 12.8 × 2.3 × 8.8) sits on `Barn_Body` top 4.5 with 0.4 m overhang all round; `Shed_Roof` raised to y 2.9–3.2 (5.6 × 0.3 × 4.4) sits on `Shed_Body` top 2.9 with 0.6 m x and 0.6 m z overhang; `Silo_Cap` y 8.3–9.0 (3.4 wide, 0.7 tall) caps `Silo_Body` top 8.3 with 0.1 m overhang. Minor: no separate ridge cap or fascia trim geometry.
 - **(e) Reads at iPhone size PASS:** rust-red corrugated ribs, overhangs and silo dome read clearly. **ROOF PASS 8/10.**
+
+## Queue check: farm-the-orchard DOORS — 196217fa — PASS 8/10
+
+- **Built head:** `196217facb082fd1c942374cad2631bd18c8887e` (GLB 990,440 B). **Gates PASS:** paint 5,998 ≤ 6,000; total 11,996; draws 2; GLB 990,440 B < 1.5 MB; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS. Build 196217fa includes the doors script 3dc440d.
+- **Region:** `Barn_Door`, `Barn_Win_L`, `Barn_Win_R` (openings, frames, hardware). `Shed_Post_L/R` and fence rails are walls.
+- **(a) Clean value bands PASS:** `paint_barn_door` and `paint_barn_win` use `bands3`; 0 hatch / 0 blobs / 0 wear.
+- **(b) Seam lines PASS:** door 4 plank joints + 3 horizontal brace lines + X-brace lines; windows dark glass panel with 1.8 px outer frame line, centre mullion (vertical + horizontal) and cream sill border.
+- **(c) Fastener marks PASS:** door 4 rivets + iron handle block at centre (0.46–0.54, 0.44–0.56) + X-brace; windows 4 rivets at glass corners.
+- **(d) Raised geometry PASS:** door and both windows sit at z -1.60 (depth 0.16 → z -1.68..-1.52) on `Barn_Body` front face z -1.50, so they stand 0.18 m proud (0.02 m embedded); door y 0.3–3.1 meets ground slab top 0.3; windows y 2.9–3.9 at x -8.2 and -0.8 sit on wall face x -10.5..1.5. Minor: X-brace, handle and sash are paint only; no separate hinge or frame bars.
+- **(e) Reads at iPhone size PASS:** plank door, X-brace, dark multi-pane loft windows and cream sills read clearly. **DOORS PASS 8/10.**
