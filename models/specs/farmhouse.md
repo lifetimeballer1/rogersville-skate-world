@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Farmhouse_Foundation | stone and concrete base | 13 × 0.6 × 11 | 0, 0.3, 0 | #8C7A64 + #6A5A4A | 200 | hull |
-| Farmhouse_House_Body | white clapboard two-storey box + raised door frame and window sills/lintels | 12 × 5.7 × 8.68 | 0, 3.15, 0.66 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 924 | hull |
+| Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, corner boards, frieze bands + door/window frames | 12.16 × 5.7 × 8.76 | 0, 3.15, 0.70 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 996 | hull |
 | Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
 | Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
 | Farmhouse_Porch_Deck | timber porch deck | 13 × 0.3 × 1.5 | 0, 0.15, -4.15 | #907060 + #6A5040 | 160 | hull |
@@ -68,7 +68,7 @@
 
 - [ ] Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
 - [ ] Collision box matches Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
-- [ ] Budget: paint tris 4096 / cap 6000; ink tris 4096; total 8192 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4168 / cap 6000; ink tris 4168; total 8336 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-farmhouse-spec -->
@@ -84,3 +84,9 @@
 - Door is recessed behind a raised frame, header and sill on `Farmhouse_House_Body` (924 tris). Front windows get raised sills/lintels on the body; side windows get raised sills/lintels on their own tiles (164 tris each). Door, shutter and window tiles use 3 clean value bands, crisp seams and fastener marks.
 
 <!-- FARMHOUSE-DOORS-6 -->
+
+## Walls and trim pass (pass 7)
+
+- `Farmhouse_House_Body` gets 4 raised corner boards and front/rear frieze bands (996 tris). Body, foundation, post and rail tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
+
+<!-- FARMHOUSE-WALLS-7 -->

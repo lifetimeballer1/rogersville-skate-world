@@ -209,97 +209,81 @@ KUDZU_L = H("#7C9648")
 
 
 def paint_foundation(t, col, rng):
+    # FW7-FOUNDATION: 3 clean bands, crisp stone courses, fasteners.
     light = mix(col, (228, 214, 194), 0.42)
+    mid = col
     dark = mix(col, CONC_D, 0.62)
-    deep = mix(CONC_D, (34, 28, 22), 0.48)
-    bands_v(t, col, rng, light, dark)
-    # 5 courses of irregular stone blocks (geometry adds stone-course grooves)
+    deep = mix(CONC_D, (40, 34, 28), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     rows = 5
     for r in range(rows):
         v0 = r / float(rows)
         v1 = (r + 1) / float(rows)
-        t.rect(0.0, v0, 1.0, v1, mix(col, dark if r % 2 else light, 0.14))
-        u = 0.0 if r % 2 == 0 else -0.06
-        k = 0
-        while u < 1.0:
-            w = rng.uniform(0.10, 0.20)
-            a, b = max(0.0, u), min(1.0, u + w)
-            u += w
-            k += 1
-            if b - a < 0.03:
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
+        off = 0.5 if r % 2 else 0.0
+        for k in range(0, 2):
+            a = max(0.0, k * 0.5 + off + 0.012)
+            b = min(1.0, (k + 1) * 0.5 + off - 0.012)
+            if b - a < 0.05:
                 continue
-            sc = mix(col, light if (r + k) % 2 == 0 else dark, rng.uniform(0.14, 0.30))
-            t.rect(a + 0.006, v0 + 0.014, b - 0.006, v1 - 0.014, sc)
-            t.rect(a + 0.006, v0 + 0.014, b - 0.006, v0 + 0.014 + (v1 - v0) * 0.24, mix(sc, light, 0.42))
-            t.rect(a + 0.006, v1 - 0.014 - (v1 - v0) * 0.18, b - 0.006, v1 - 0.014, mix(sc, dark, 0.40))
-            t.line([(a + 0.006, v1 - 0.014), (b - 0.006, v1 - 0.014)], deep, 1.3)
-            t.line([(b - 0.006, v0 + 0.014), (b - 0.006, v1 - 0.014)], deep, 1.3)
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.5)
-    # damp band along the bottom (#6A5A4A) and splash stains
-    t.rect(0.0, 0.80, 1.0, 1.0, mix(CONC_D, col, 0.18))
-    t.rect(0.0, 0.90, 1.0, 1.0, CONC_D)
-    t.rect(0.0, 0.97, 1.0, 1.0, deep)
-    t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.6)
-    t.blobs(mix(CONC_D, deep, 0.35), 8, 0.04, 0.78, 0.96, 0.98, 0.028)
-    t.blobs(mix(col, light, 0.48), 7, 0.04, 0.06, 0.96, 0.36, 0.026)
-    cracks(t, rng, deep, 3, 0.06, 0.94, 0.10, 0.86)
-    t.hatch(0.03, 0.04, 0.96, 0.22, mix(light, (255, 250, 236), 0.22), 8, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.82, 0.96, 0.98, deep, 11, 0.10, -0.7, 1.3)
-    t.wear(light, 4, 1.4)
+            sc = mix(mid, light if (r + k) % 2 == 0 else dark, 0.24)
+            t.rect(a, v0 + 0.014, b, v1 - 0.014, sc)
+            t.rect(a, v0 + 0.014, b, v0 + 0.014 + (v1 - v0) * 0.24, mix(sc, light, 0.36))
+            t.rect(a, v1 - 0.014 - (v1 - v0) * 0.18, b, v1 - 0.014, mix(sc, dark, 0.36))
+            for nu in (a + 0.03, b - 0.03):
+                t.rect(nu - 0.010, v0 + 0.040, nu + 0.010, v0 + 0.058, deep)
+        for k in range(0, 2):
+            uj = (k * 0.5 + off) % 1.0
+            t.line([(uj, v0), (uj, v1)], deep, 1.6)
+    t.rect(0.0, 0.80, 1.0, 1.0, mix(CONC_D, mid, 0.20))
+    t.rect(0.0, 0.92, 1.0, 1.0, CONC_D)
+    t.rect(0.0, 0.0, 1.0, 0.035, light)
+    t.line([(0.0, 0.035), (1.0, 0.035)], deep, 1.8)
+    t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.8)
+    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.8)
 
 
 def paint_body(t, col, rng):
+    # FW7-BODY: 3 clean value bands, crisp clapboard laps and fasteners.
     light = mix(col, WHITE, 0.62)
+    mid = mix(col, PEEL, 0.16)
     dark = mix(col, PEEL, 0.52)
-    deep = mix(PEEL, WOOD, 0.48)
+    deep = mix(PEEL, WOOD, 0.44)
     bare = PEEL
-    bare_d = mix(PEEL, WOOD_D, 0.45)
-    grey = mix(PEEL, SLATE, 0.32)
-    bands_v(t, col, rng, light, dark)
-    # white clapboard: 24 laps (geometry adds 49 fine grooves)
+    bare_d = mix(PEEL, WOOD_D, 0.40)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     rows = 24
     for r in range(rows):
         v0 = r / float(rows)
         v1 = (r + 1) / float(rows)
         h = v1 - v0
-        rt = mix(col, WHITE if r % 4 in (0, 1) else PEEL, rng.uniform(0.08, 0.20))
+        rt = light if r % 4 in (0, 1) else mix(light, mid, 0.55)
         t.rect(0.0, v0, 1.0, v1, rt)
-        t.rect(0.0, v0, 1.0, v0 + h * 0.32, mix(rt, WHITE, 0.34))
-        t.rect(0.0, v1 - h * 0.16, 1.0, v1, mix(rt, dark, 0.42))
-        t.line([(0.0, v1), (1.0, v1)], mix(deep, col, 0.20), 1.3 if r % 4 else 1.6)
-        t.line([(0.0, v0 + 0.004), (1.0, v0 + 0.004)], mix(rt, WHITE, 0.50), 0.8)
-        # peeling paint showing bare wood (#A8946F) on some laps
-        if rng.random() < 0.55:
-            for _ in range(rng.randint(1, 2)):
-                u = rng.uniform(0.04, 0.86)
-                w = rng.uniform(0.05, 0.16) * (1.3 if r > rows * 0.6 else 0.8)
-                pc = bare if rng.random() < 0.6 else grey
-                t.rect(u, v0 + h * 0.22, min(1.0, u + w), v1 - h * 0.08, pc)
-                t.rect(u, v0 + h * 0.22, min(1.0, u + w), v0 + h * 0.42, mix(pc, WHITE, 0.38))
-                t.line([(u, v0 + h * 0.22), (u, v1 - h * 0.08)], bare_d, 1.2)
-                t.line([(u, v1 - h * 0.08), (min(1.0, u + w), v1 - h * 0.08)], bare_d, 1.1)
-    # heavier peeling near the base (v > 0.78) and grime under the porch roof line
-    for _ in range(10):
-        u = rng.uniform(0.03, 0.93)
-        v = rng.uniform(0.80, 0.96)
-        t.ell(u, v, rng.uniform(0.02, 0.06), rng.uniform(0.015, 0.032),
-              bare if rng.random() < 0.6 else bare_d)
-        t.ell(u - 0.008, v - 0.006, 0.016, 0.010, mix(WHITE, col, 0.35))
-    # grime streaks running down from the eaves and the porch roof
-    for _ in range(8):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.02, 0.20)
-        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + rng.uniform(0.14, 0.34))],
-               mix(col, dark, rng.uniform(0.30, 0.50)), rng.uniform(1.1, 2.1))
-    t.rect(0.0, 0.0, 1.0, 0.045, mix(dark, deep, 0.35))
-    t.poly([(0, 0.045), (1, 0.045), (1, 0.10), (0, 0.14)], mix(col, dark, 0.34))
-    t.blobs(mix(col, light, 0.50), 8, 0.04, 0.07, 0.96, 0.34, 0.026)
-    t.blobs(mix(dark, deep, 0.34), 8, 0.04, 0.84, 0.96, 0.99, 0.026)
-    cracks(t, rng, deep, 2, 0.08, 0.92, 0.12, 0.88)
-    t.hatch(0.02, 0.03, 0.97, 0.18, mix(light, (255, 252, 244), 0.22), 9, 0.09, -0.55, 1.15)
-    t.hatch(0.02, 0.86, 0.97, 0.99, deep, 11, 0.10, -0.7, 1.3)
-    t.hatch(0.02, 0.40, 0.97, 0.70, mix(dark, deep, 0.40), 7, 0.08, 0.75, 1.0)
-    t.wear(mix(col, WHITE, 0.6), 4, 1.4)
+        t.rect(0.0, v0, 1.0, v0 + h * 0.30, mix(rt, WHITE, 0.34))
+        t.rect(0.0, v1 - h * 0.18, 1.0, v1, mix(rt, dark, 0.42))
+        t.line([(0.0, v1), (1.0, v1)], mix(deep, col, 0.20), 1.7)
+        t.line([(0.0, v0 + 0.004), (1.0, v0 + 0.004)], mix(rt, WHITE, 0.50), 0.9)
+        for u in (0.12, 0.50, 0.88):
+            t.rect(u - 0.010, v0 + h * 0.18, u + 0.010, v0 + h * 0.34, deep)
+            t.rect(u - 0.005, v0 + h * 0.22, u + 0.005, v0 + h * 0.30, light)
+        if r % 3 == 1:
+            u0 = 0.16 if r % 2 else 0.58
+            t.rect(u0, v0 + h * 0.26, u0 + 0.10, v1 - h * 0.10, bare)
+            t.rect(u0, v0 + h * 0.26, u0 + 0.10, v0 + h * 0.44, mix(bare, WHITE, 0.36))
+            t.line([(u0, v0 + h * 0.26), (u0, v1 - h * 0.10)], bare_d, 1.3)
+            t.line([(u0, v1 - h * 0.10), (u0 + 0.10, v1 - h * 0.10)], bare_d, 1.3)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(dark, deep, 0.35))
+    t.rect(0.0, 0.95, 1.0, 1.0, mix(mid, dark, 0.55))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.8)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.8)
+    t.rect(0.0, 0.0, 0.03, 1.0, mix(col, PEEL, 0.45))
+    t.rect(0.97, 0.0, 1.0, 1.0, mix(col, PEEL, 0.55))
+    t.line([(0.03, 0.0), (0.03, 1.0)], deep, 1.8)
+    t.line([(0.97, 0.0), (0.97, 1.0)], deep, 1.8)
 
 
 def paint_roof(t, col, rng):
@@ -438,66 +422,51 @@ def paint_porch_roof(t, col, rng):
 
 
 def paint_post(t, col, rng):
+    # FW7-POST: 3 clean value bands, crisp edges, fastener marks.
     light = mix(col, (210, 174, 136), 0.40)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
-    grey = mix(col, SLATE, 0.34)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 10)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD_D, 0.46)
+    deep = mix(WOOD_D, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.26))
-    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.5)
     t.rect(0.0, 0.88, 1.0, 1.0, mix(col, dark, 0.40))
-    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.5)
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.6)
     t.rect(0.0, 0.0, 0.08, 1.0, mix(col, dark, 0.30))
     t.rect(0.92, 0.0, 1.0, 1.0, mix(col, dark, 0.38))
-    # weathered grey streaks and checks
-    for _ in range(4):
-        u = rng.uniform(0.14, 0.84)
-        v0 = rng.uniform(0.12, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.02, 0.02), v0 + rng.uniform(0.18, 0.34))], grey, 1.4)
-    cracks(t, rng, deep, 1, 0.16, 0.84, 0.15, 0.85)
-    t.blobs(mix(dark, deep, 0.36), 5, 0.04, 0.76, 0.96, 0.98, 0.040)
-    t.blobs(mix(col, light, 0.46), 5, 0.04, 0.12, 0.96, 0.50, 0.040)
-    t.hatch(0.06, 0.10, 0.60, 0.44, mix(light, (255, 246, 230), 0.22), 6, 0.10, -0.55, 1.15)
-    t.hatch(0.40, 0.56, 0.94, 0.94, deep, 8, 0.11, -0.7, 1.25)
-    t.wear(light, 3, 1.5)
+    t.line([(0.08, 0.0), (0.08, 1.0)], deep, 1.5)
+    t.line([(0.92, 0.0), (0.92, 1.0)], deep, 1.5)
+    for vv in (0.26, 0.50, 0.74):
+        t.rect(0.44, vv - 0.020, 0.56, vv + 0.020, deep)
+        t.rect(0.485, vv - 0.007, 0.515, vv + 0.007, mix(light, (232, 206, 176), 0.35))
 
 
 def paint_rail(t, col, rng):
+    # FW7-RAIL: 3 clean bands, crisp grain-free rail, painted broken gap.
     light = mix(col, (238, 208, 170), 0.42)
-    dark = mix(col, WOOD, 0.62)
-    deep = mix(WOOD, (16, 10, 8), 0.48)
-    bands_u(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 12)
-    # top highlight and bottom shadow along the rail
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     t.rect(0.0, 0.0, 1.0, 0.16, mix(col, light, 0.34))
     t.rect(0.0, 0.80, 1.0, 1.0, mix(dark, deep, 0.30))
     t.line([(0.0, 0.16), (1.0, 0.16)], deep, 1.4)
-    # post joints with nails (post centres at u 0, 0.32, 0.68, 1.0)
+    t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.4)
     for u in (0.02, 0.32, 0.68, 0.98):
         t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
-        nail(t, u + 0.018, 0.34, deep, mix(TIN, (232, 238, 244), 0.42), 0.010, 0.016)
-        nail(t, u + 0.018, 0.66, deep, mix(TIN, (232, 238, 244), 0.42), 0.010, 0.016)
-    # the broken gap (painted sag): jagged dark break around u 0.44..0.56
+        for vv in (0.28, 0.66):
+            t.rect(u + 0.008, vv - 0.016, u + 0.028, vv + 0.016, deep)
+            t.rect(u + 0.013, vv - 0.007, u + 0.023, vv + 0.007, mix(TIN, (232, 238, 244), 0.42))
     t.poly([(0.435, 0.0), (0.50, 0.0), (0.515, 0.22), (0.475, 0.40), (0.535, 0.58), (0.49, 0.78),
             (0.505, 1.0), (0.440, 1.0), (0.452, 0.76), (0.415, 0.56), (0.46, 0.38), (0.428, 0.20)], deep)
     t.poly([(0.50, 0.0), (0.552, 0.0), (0.538, 0.26), (0.565, 0.46), (0.520, 0.60), (0.548, 0.82),
             (0.532, 1.0), (0.505, 1.0), (0.49, 0.78), (0.535, 0.58), (0.475, 0.40), (0.515, 0.22)],
            mix(dark, deep, 0.35))
-    # splinters at the broken ends
-    for (u0, v0, du, dv) in ((0.435, 0.20, -0.035, -0.10), (0.448, 0.76, 0.04, 0.08), (0.552, 0.30, 0.035, 0.12),
-                             (0.540, 0.62, -0.03, 0.10)):
-        t.line([(u0, v0), (u0 + du, v0 + dv)], mix(light, (255, 244, 224), 0.30), 1.8)
-    # a second small split near u 0.62 and dirt at the bottom
     t.line([(0.615, 0.20), (0.625, 0.46), (0.610, 0.64)], deep, 1.5)
-    t.blobs(mix(dark, deep, 0.34), 8, 0.03, 0.82, 0.97, 0.99, 0.022)
-    t.blobs(mix(col, light, 0.48), 8, 0.03, 0.04, 0.97, 0.34, 0.022)
-    t.blobs(mix(dark, deep, 0.32), 5, 0.06, 0.40, 0.40, 0.66, 0.020)
-    cracks(t, rng, deep, 3, 0.06, 0.94, 0.10, 0.90)
-    t.hatch(0.03, 0.04, 0.97, 0.26, mix(light, (255, 248, 232), 0.22), 8, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.97, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.56, 0.14, 0.80, 0.60, deep, 5, 0.08, -0.65, 1.1)
-    t.wear(light, 4, 1.4)
 
 
 def paint_steps(t, col, rng):
