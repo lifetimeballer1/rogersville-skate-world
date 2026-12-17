@@ -69,10 +69,10 @@ R_CROSS = [(11.5, 0.0), (11.56, 0.0), (11.62, 0.02), (11.94, 0.02), (12.0, 0.0)]
 R_STEP_LOWER = [(-2.3, 0.0), (-2.2, 0.03), (0.0, 0.0), (2.2, 0.03), (2.3, 0.0)]
 R_STEP_UPPER = [(-2.1, 0.0), (-2.0, 0.03), (0.0, 0.0), (2.0, 0.03), (2.1, 0.0)]
 R_LANDING = [(-2.0, 0.0), (-1.9, 0.03), (-0.7, 0.0), (0.7, 0.0), (1.9, 0.03), (2.0, 0.0)]
-R_DOOR = [(-7.640, 0.085), (-7.628, 0.085), (-7.616, 0.072), (-7.604, 0.058),
-          (-7.598, 0.0), (-7.580, 0.0), (-7.580, 0.012), (-7.540, 0.012),
-          (-7.500, 0.012), (-7.500, 0.0), (-7.482, 0.0), (-7.476, 0.058),
-          (-7.464, 0.072), (-7.452, 0.085), (-7.440, 0.085)]
+R_DOOR = [(-7.960, 0.085), (-7.948, 0.085), (-7.936, 0.072), (-7.924, 0.058),
+          (-7.918, 0.0), (-7.900, 0.0), (-7.900, 0.012), (-7.860, 0.012),
+          (-7.820, 0.012), (-7.820, 0.0), (-7.802, 0.0), (-7.796, 0.058),
+          (-7.784, 0.072), (-7.772, 0.085), (-7.760, 0.085)]
 R_THRESHOLD = [(-1.3, 0.0), (-1.2, 0.015), (1.2, 0.015), (1.3, 0.0)]
 
 
@@ -132,7 +132,7 @@ PARTS = [
     # ------------- CountryChurch_Paint (28 parts, 5620 tris; all hull) -------------
     ("Base_Piers", "Paint", (10.0, 0.6, 16.0), (0.0, 0.3, 0.5), "#8C7A64", 180, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PIERS)),
-    ("Nave_Body", "Paint", (10.16, 5.0, 16.32), (0.0, 3.1, 0.42), "#D6C3A3", 920, "prism",
+    ("Nave_Body", "Paint", (10.16, 5.0, 16.63), (0.0, 3.1, 0.265), "#D6C3A3", 920, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_NAVE)),
     ("Roof", "Paint", (11.12, 3.18, 17.0), (0.0, 7.09, 0.5), "#8B939C", 736, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
@@ -150,15 +150,15 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP_UPPER)),
     ("Steps_Landing", "Paint", (4.0, 0.62, 1.72), (0.0, 0.31, -8.36), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_LANDING)),
-    ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.2), (-0.55, 1.98, -7.54), "#6A5040", 150, "prism",
+    ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.2), (-0.55, 1.98, -7.86), "#6A5040", 150, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOOR)),
-    ("Door_Leaf_R", "Paint", (1.1, 2.6, 0.2), (0.55, 1.98, -7.54), "#6A5040", 150, "prism",
+    ("Door_Leaf_R", "Paint", (1.1, 2.6, 0.2), (0.55, 1.98, -7.86), "#6A5040", 150, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOOR, mirror=True)),
-    ("Door_Threshold", "Paint", (2.6, 0.08, 0.25), (0.0, 0.64, -7.625), "#907060", 28, "prism",
+    ("Door_Threshold", "Paint", (2.6, 0.08, 0.25), (0.0, 0.64, -7.945), "#907060", 28, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_THRESHOLD)),
-    ("Window_Front_L", "Paint", WIN_R, (-3.2, 3.33, -7.65), "#3B4A5A", 224, "prism",
+    ("Window_Front_L", "Paint", WIN_R, (-3.2, 3.33, -7.90), "#3B4A5A", 224, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_Front_R", "Paint", WIN_R, (3.2, 3.33, -7.65), "#3B4A5A", 224, "prism",
+    ("Window_Front_R", "Paint", WIN_R, (3.2, 3.33, -7.90), "#3B4A5A", 224, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
     ("Window_NegX_1", "Paint", WIN_S, (-5.15, 3.25, -4.0), "#3B4A5A", 212, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),

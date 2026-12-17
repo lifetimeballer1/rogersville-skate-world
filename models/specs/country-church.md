@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
-| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, corner boards, sill band + raised door frame | 10.16 × 5 × 16.32 | 0, 3.1, 0.42 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
+| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, corner boards, sill band + protruding raised door/window frames | 10.16 × 5 × 16.63 | 0, 3.1, 0.265 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
 | CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
@@ -31,11 +31,11 @@
 | CountryChurch_Steps_Lower | stone step + concrete apron slab | 7.2 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 3 bands | 48 | hull |
 | CountryChurch_Steps_Upper | solid stone step block + raised nosing | 4.2 × 0.42 × 1.02 | 0, 0.21, -9.71 | #B4B2A6 3 bands | 48 | hull |
 | CountryChurch_Steps_Landing | solid stone landing block (riser to ground) + raised nosing | 4 × 0.62 × 1.72 | 0, 0.31, -8.36 | #B4B2A6 3 bands | 60 | hull |
-| CountryChurch_Door_Leaf_L | recessed double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
-| CountryChurch_Door_Leaf_R | recessed double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
-| CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.625 | #907060 | 28 | hull |
-| CountryChurch_Window_Front_L | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | -3.2, 3.33, -7.65 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
-| CountryChurch_Window_Front_R | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | 3.2, 3.33, -7.65 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
+| CountryChurch_Door_Leaf_L | recessed double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.86 | #6A5040 3 bands + #43332A panels | 150 | hull |
+| CountryChurch_Door_Leaf_R | recessed double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.86 | #6A5040 3 bands + #43332A panels | 150 | hull |
+| CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.945 | #907060 | 28 | hull |
+| CountryChurch_Window_Front_L | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | -3.2, 3.33, -7.9 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
+| CountryChurch_Window_Front_R | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | 3.2, 3.33, -7.9 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
 | CountryChurch_Window_NegX_1 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, -4 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
 | CountryChurch_Window_NegX_2 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, 0.5 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
 | CountryChurch_Window_NegX_3 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, 5 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
@@ -120,3 +120,9 @@
 - Gate ink cap 45 mm: layout `INK_T` set to 0.018 m (cap 2.5*INK_T = 45 mm). `Steeple_Cross` tile rewritten clean (3 value bands, crisp cross motif, fasteners; hatch and wear removed).
 
 <!-- ROOF-R2-9 -->
+
+## Doors fix round 2 (pass 10)
+
+- Nave_Body prism front face is z -7.74. Door leaves moved to z -7.96..-7.76 (centre -7.86) and threshold to z -7.945. Raised door frame, header and lintel cap moved to z -8.02..-7.74 (protruding from the wall face); door leaves sit 60 mm recessed inside the frame. Front windows and sill/lintel frames moved to z centre -7.90 (frames z -8.05..-7.75).
+
+<!-- DOORS-R2-10 -->
