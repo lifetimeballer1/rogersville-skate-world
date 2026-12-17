@@ -96,3 +96,9 @@
 - doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: fallen chunk raised to y 0.2..0.9; rubble A/B and deck rubble 0.1 m taller from the same base. Counts unchanged: paint 4354, ink 4354, total 8708.
 
 <!-- BR5-spec -->
+
+## walls fix round 1 (BR6)
+
+- walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: deck raised to y 7.0..7.65 (0.05 m thicker top). Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR6-spec -->

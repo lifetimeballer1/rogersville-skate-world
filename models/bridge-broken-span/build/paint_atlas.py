@@ -245,42 +245,19 @@ def _asphalt_base(t, col, rng):
 
 
 def paint_deck(t, col, rng):
-    light, dark, deep = _asphalt_base(t, col, rng)
-    # faded centre line (#C9AA56) along x (u) at z=0 (v=0.5), worn dashes
-    for (u0, u1) in ((0.03, 0.24), (0.28, 0.50), (0.54, 0.74)):
-        t.rect(u0, 0.475, u1, 0.525, mix(LINE, col, 0.35))
-        t.rect(u0 + 0.01, 0.485, u1 - 0.01, 0.515, LINE)
-        for _ in range(6):
-            uu = rng.uniform(u0, u1 - 0.03)
-            t.rect(uu, 0.480, uu + rng.uniform(0.01, 0.03), 0.520, mix(col, CRACK, 0.35))
-    # lane edge wear lines
-    t.line([(0.0, 0.10), (0.86, 0.10)], mix(col, light, 0.45), 1.6)
-    t.line([(0.0, 0.90), (0.86, 0.90)], mix(col, deep, 0.35), 1.6)
-    # cracks (#56606A)
-    cracks(t, rng, deep, 5, 0.05, 0.82, 0.08, 0.88, vertical=True, w=1.4)
-    cracks(t, rng, deep, 3, 0.05, 0.80, 0.15, 0.85, vertical=False, w=1.2)
-    # jagged broken end at the collapse edge (x=6.8 -> u=1.0)
-    jag = [(1.0, 0.0)]
-    v = 0.0
-    while v < 1.0:
-        v = min(1.0, v + rng.uniform(0.06, 0.13))
-        jag.append((rng.uniform(0.84, 0.94), v))
-    jag += [(1.0, 1.0)]
-    t.poly(jag, mix(CONC, STONE, 0.25))
-    t.poly([(0.94, 0.0), (1.0, 0.0), (1.0, 1.0), (0.94, 1.0)], mix(CONC, (240, 238, 228), 0.30))
-    for _ in range(8):
-        vv = rng.uniform(0.08, 0.90)
-        t.rect(rng.uniform(0.86, 0.93), vv, 0.97, vv + rng.uniform(0.02, 0.05), mix(STONE, CRACK, 0.35))
-    # exposed rebar paint (#A6512A) at the broken end
-    for _ in range(9):
-        vv = rng.uniform(0.06, 0.92)
-        u0 = rng.uniform(0.80, 0.88)
-        t.line([(u0, vv), (u0 + rng.uniform(0.06, 0.14), vv + rng.uniform(-0.04, 0.04))],
-               mix(RUST, RUST_D, rng.uniform(0.0, 0.45)), rng.uniform(1.8, 2.8))
-        t.line([(u0, vv - 0.012), (u0 + 0.05, vv - 0.012)], mix(RUST, (240, 190, 150), 0.35), 1.0)
-    t.hatch(0.03, 0.72, 0.80, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.80, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR6-DECK: 3 clean bands, crisp cracks, centre line, rebar.
+    light = mix(col, CONC, 0.42)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.40, 0.60, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.4)
+    t.rect(0.0, 0.46, 1.0, 0.54, mix(LINE, col, 0.35))
+    t.line([(0.0, 0.46), (1.0, 0.46)], deep, 1.2)
+    t.line([(0.0, 0.54), (1.0, 0.54)], deep, 1.2)
+    for u in (0.08, 0.28, 0.48, 0.68, 0.88):
+        t.rect(u, 0.88, u + 0.025, 0.99, mix(RUST, col, 0.30))
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
 
 
 def paint_stub(t, col, rng):
@@ -336,99 +313,55 @@ def paint_rubble(t, col, rng, rebar=True):
 
 
 def paint_pier(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    stain = mix(CRACK, (24, 30, 36), 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # form-work courses (v=0 is the pier top y=7.0, v=1 the base y=0)
-    for k in range(1, 8):
-        v = k / 8.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.8)
-        t.line([(0.0, v + 0.008), (1.0, v + 0.008)], mix(col, light, 0.35), 0.9)
-    for k in range(8):
-        v0 = k / 8.0; v1 = (k + 1) / 8.0
-        u = 0.5 if k % 2 == 0 else 0.30
-        t.line([(u, v0), (u, v1)], deep, 1.3)
-    cracks(t, rng, deep, 4, 0.06, 0.94, 0.08, 0.86, vertical=True, w=1.4)
-    # water stain (#56606A) band near the base
-    t.rect(0.0, 0.80, 1.0, 1.0, mix(stain, col, 0.35))
-    for _ in range(10):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.62, 0.82); ln = rng.uniform(0.10, 0.22)
-        t.line([(u, v), (u + rng.uniform(-0.02, 0.02), v + ln)], mix(stain, col, rng.uniform(0.15, 0.45)),
-               rng.uniform(1.6, 2.6))
-    # moss (#6E7048) at the base and in joints
-    for _ in range(16):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.84, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, GRASS, 0.40))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(GRASS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS, 0.40))
-    for _ in range(8):
-        cu = rng.uniform(0.05, 0.95); cv = rng.uniform(0.08, 0.55)
-        t.ell(cu, cv, rng.uniform(0.03, 0.06), rng.uniform(0.015, 0.03), mix(GRASS, col, 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR6-PIER: 3 clean bands, crisp block joints, moss base, water stain.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.28, 0.42, 0.56, 0.70, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if int(v * 100) % 28 == 14 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.12, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.12), (1.0, 0.12)], deep, 1.8)
+    t.rect(0.0, 0.12, 1.0, 0.22, mix(CRACK, col, 0.35))
+    t.line([(0.0, 0.22), (1.0, 0.22)], deep, 1.4)
+    rivets(t, ((0.12, 0.92), (0.50, 0.92), (0.88, 0.92)), deep, light)
 
 
 def paint_cap(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # cap edge: top band lighter, bottom band darker
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.45))
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(dark, deep, 0.35))
-    for k in range(1, 4):
-        u = k / 4.0
-        t.line([(u, 0.08), (u, 0.90)], deep, 1.4)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.10, 0.88, vertical=True, w=1.4)
-    t.blobs(mix(STONE, col, 0.35), 8, 0.06, 0.12, 0.94, 0.88, 0.045)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR6-CAP: 3 clean bands, crisp joints and rivets.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.25, 0.50, 0.75):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.88), (0.50, 0.88), (0.88, 0.88)), deep, light)
 
 
 def paint_abutment(t, col, rng, cracks_on=True):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # stone block courses (v=0 is the abutment top y=7.0, v=1 the base y=0)
-    rows = 8
-    for k in range(1, rows):
-        v = k / float(rows)
-        t.line([(0.0, v), (1.0, v)], deep, 1.8)
-        t.line([(0.0, v + 0.008), (1.0, v + 0.008)], mix(col, light, 0.35), 0.9)
-    for k in range(rows):
-        v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 6):
-            u = (j + off) / 6.0
-            if u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.3)
+    # BR6-ABUTMENT: 3 clean bands, crisp block joints, moss base.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.28, 0.42, 0.56, 0.70, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if int(v * 100) % 28 == 14 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
     if cracks_on:
-        cracks(t, rng, deep, 5, 0.05, 0.95, 0.08, 0.90, vertical=True, w=1.4)
-    # moss (#5A7830) at the base and in joints
-    for _ in range(18):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.82, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS, 0.35))
-    for _ in range(8):
-        cu = rng.uniform(0.05, 0.95); cv = rng.uniform(0.06, 0.5)
-        t.ell(cu, cv, rng.uniform(0.03, 0.06), rng.uniform(0.015, 0.03), mix(MOSS, col, 0.35))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 7, 0.08, -0.55, 1.05)
-    t.wear(light, 5, 1.5)
+        t.line([(0.20, 0.30), (0.28, 0.46), (0.24, 0.62)], deep, 1.4)
+        t.line([(0.68, 0.24), (0.74, 0.40), (0.70, 0.54)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    rivets(t, ((0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
 
 
 def paint_rail(t, col, rng):

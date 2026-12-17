@@ -1,4 +1,5 @@
-"""<!-- BR5-layout -->
+"""<!-- BR6-layout -->
+<!-- BR5-layout -->
 <!-- BR4-layout -->
 # fixpass2-bridge-broken-span-raise-guardrail
 # fixpass1-bridge-broken-span-layout
@@ -228,7 +229,7 @@ PARTS = [
     # ---------------- BrokenSpan_Paint (28 parts, 4354 tris; all hull) ----------------
     ("Creek_Slab", "Paint", (24.0, 0.3, 9.0), (0.0, 0.15, 0.0), "#4F7C82", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_CREEK)),
-    ("Deck", "Paint", (18.8, 0.6, 7.3), (-2.6, 7.3, 0.0), "#7A756C", 560, "prism",
+    ("Deck", "Paint", (18.8, 0.65, 7.3), (-2.6, 7.325, 0.0), "#7A756C", 560, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_DECK)),
     ("East_Stub", "Paint", (4.3, 0.6, 7.3), (9.85, 7.3, 0.0), "#7A756C", 180, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STUB)),
