@@ -1,4 +1,5 @@
-"""# fixpass3-cemetery-the-stones-clear-overlaps
+"""<!-- CM4-layout -->
+# fixpass3-cemetery-the-stones-clear-overlaps
 # fixpass1-cemetery-the-stones-layout
 Shared layout for cemetery-the-stones (spec models/specs/cemetery-the-stones.md).
 
@@ -215,7 +216,7 @@ R_CWIN = alt(5.8, 6.6, 8, 0.02)
 # Chapel lantern: 5 rings along z 4.26..4.42, pent fan = 10*5 = 50
 R_CLANT = alt(4.26, 4.42, 5, 0.02)
 # Chapel cross: 5 rings along y 4.4..5.1, rect fan = 8*5 = 40
-R_CCROSS = alt(4.4, 5.1, 5, 0.015)
+R_CCROSS = alt(4.4, 5.25, 5, 0.015)
 # Oak trunk: 13 rings along y 0.2..4.2, ngon10 fan = 20*13 = 260 (10-sided)
 R_TRUNK = alt(0.2, 4.2, 13, 0.03)
 # Oak canopy: 39 rings along x 0.4..8.0, oct flat = 16*39 - 4 = 620
@@ -318,7 +319,7 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_CWIN)),
     ("Chapel_Lantern", "Paint", (0.2, 0.3, 0.16), (-5.8, 2.2, 4.34), "#E8A43A", 50, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_CLANT)),
-    ("Chapel_Cross", "Paint", (0.14, 0.7, 0.14), (-6.5, 4.75, 6.2), "#6A5040", 40, "prism",
+    ("Chapel_Cross", "Paint", (0.14, 0.85, 0.14), (-6.5, 4.825, 6.2), "#6A5040", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_CCROSS)),
     ("Oak_Trunk", "Paint", (1.4, 4.0, 1.4), (4.2, 2.2, 3.4), "#6A5040", 260, "prism",
      dict(axis="y", prof="ngon10", c=0.0, cap="fan", rings=R_TRUNK)),

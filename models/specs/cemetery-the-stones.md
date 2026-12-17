@@ -104,3 +104,9 @@
 - [ ] Hull manifest: 48 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-cemetery-the-stones-spec -->
+
+## roof fix round 1 (CM4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Chapel_Cross raised to y 4.4..5.25 (0.15 m taller). Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM4-spec -->

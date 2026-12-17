@@ -199,6 +199,23 @@ LAMP = H("#E8A43A")
 
 
 # ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
+def seam(t, u0, v0, u1, v1, deep, hi):
+    t.line([(u0, v0), (u1, v1)], deep, 1.6)
+    t.line([(u0, v0 + 0.010), (u1, v1 + 0.010)], hi, 0.9)
+
+
 def paint_ground(t, col, rng):
     light = mix(GRASS, GRASS_L, 0.45)
     dark = mix(GRASS, GRASS_D, 0.55)
@@ -474,44 +491,22 @@ def paint_chapel_body(t, col, rng):
 
 
 def paint_chapel_roof(t, col, rng):
-    light = mix(WOOD_L, (214, 186, 156), 0.30)
-    dark = mix(WOOD_D, (26, 18, 14), 0.35)
-    deep = mix(WOOD_D, (12, 8, 6), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.30))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.35))
-    # shingle rows (mid brown, not near-black)
-    rows = 8
-    for k in range(rows):
-        v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        c = mix(WOOD, WOOD_L, 0.30 if k % 2 == 0 else 0.12)
-        t.rect(0.0, v0, 1.0, v1, jit(c, rng, 4))
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
-        t.line([(0.0, v0 + 0.012), (1.0, v0 + 0.012)], mix(WOOD, light, 0.45), 0.9)
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 8):
-            u = (j + off) / 8.0
-            if u < 0.99:
-                t.line([(u, v0), (u, v1)], deep, 1.3)
-        # shingle tabs: short vertical highlights
-        for j in range(8):
-            u = (j + off + 0.5) / 8.0
-            if 0.02 < u < 0.98:
-                t.line([(u, v0 + 0.03), (u, v1 - 0.02)], mix(WOOD, light, 0.40), 1.0)
-    # rust streaks (#A6512A) and moss at the lower edge
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.06, 0.55); ln = rng.uniform(0.10, 0.28)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)],
-               mix(RUST, col, rng.uniform(0.15, 0.45)), rng.uniform(1.6, 2.6))
-        t.ell(u, v, 0.014, 0.020, mix(RUST, WOOD_D, 0.25))
-    for _ in range(10):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.88, 0.98)
-        ru = rng.uniform(0.04, 0.08); rv = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-    t.hatch(0.03, 0.74, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM4-ROOF: 3 clean bands, crisp shingle seams, rust streaks.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.40, 0.60, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.40), 0.9)
+    for i, v in enumerate((0.20, 0.40, 0.60, 0.80)):
+        off = 0.0 if i % 2 == 0 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.18)], deep, 1.2)
+    for u in (0.18, 0.62):
+        t.rect(u, 0.10, u + 0.035, 0.34, mix(RUST, col, 0.35))
+    rivets(t, ((0.10, 0.08), (0.50, 0.08), (0.90, 0.08), (0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
 
 
 def paint_chapel_door(t, col, rng):
@@ -572,115 +567,50 @@ def paint_chapel_window(t, col, rng):
 
 
 def paint_chapel_cross(t, col, rng):
-    light = mix(WOOD_L, (214, 186, 156), 0.30)
-    dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0.0, 0.0), (0.34, 0.0), (0.30, 1.0), (0.0, 1.0)], mix(col, light, 0.35))
-    t.poly([(0.68, 0.0), (1.0, 0.0), (1.0, 1.0), (0.62, 1.0)], mix(col, dark, 0.40))
-    grain_v(t, col, light, dark, rng, 8, 0.04, 0.96, 0.02, 0.98)
-    # painted cross mark (no lettering)
-    t.rect(0.40, 0.06, 0.60, 0.94, mix(WOOD_D, dark, 0.25))
-    t.rect(0.42, 0.08, 0.46, 0.92, mix(WOOD_D, dark, 0.10))
-    t.rect(0.12, 0.24, 0.88, 0.38, mix(WOOD_D, dark, 0.25))
-    t.rect(0.12, 0.24, 0.88, 0.28, mix(WOOD_D, dark, 0.10))
-    t.hatch(0.03, 0.76, 0.97, 0.97, dark, 8, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.20, light, 5, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # CM4-CROSS: 3 clean bands, crisp cross outline.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.40, 0.06, 0.60, 0.94, mix(col, light, 0.25))
+    t.rect(0.10, 0.56, 0.90, 0.76, mix(col, light, 0.25))
+    t.line([(0.40, 0.06), (0.60, 0.06), (0.60, 0.56), (0.90, 0.56), (0.90, 0.76), (0.60, 0.76), (0.60, 0.94), (0.40, 0.94), (0.40, 0.76), (0.10, 0.76), (0.10, 0.56), (0.40, 0.56), (0.40, 0.06)], deep, 1.6)
+    rivets(t, ((0.50, 0.14), (0.50, 0.86), (0.18, 0.66), (0.82, 0.66)), deep, light)
 
 
 def paint_trunk(t, col, rng):
-    light = mix(WOOD_L, (214, 186, 156), 0.30)
-    dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0.0, 0.0), (0.30, 0.0), (0.26, 1.0), (0.0, 1.0)], mix(col, light, 0.35))
-    t.poly([(0.70, 0.0), (1.0, 0.0), (1.0, 1.0), (0.64, 1.0)], mix(col, dark, 0.42))
-    # bark grooves
-    for k in range(7):
-        u = 0.08 + k * 0.14
-        pts = [(u, 0.02)]
-        for _j in range(6):
-            pts.append((u + rng.uniform(-0.035, 0.035), pts[-1][1] + rng.uniform(0.12, 0.18)))
-        t.line(pts, mix(WOOD_D, dark, 0.30), rng.uniform(1.6, 2.6))
-        t.line([(p[0] + 0.02, p[1]) for p in pts], mix(col, light, 0.40), 1.0)
-    grain_v(t, col, light, dark, rng, 10, 0.04, 0.96, 0.02, 0.98)
-    # moss (#5A7830) at the base
-    for _ in range(14):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.80, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS_L, 0.35))
-    t.hatch(0.03, 0.72, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM4-TRUNK: 3 clean bands, crisp bark seams and moss base.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.52, 0.70, 0.86):
+        t.line([(u, 0.04), (u + 0.02, 0.96)], deep, 1.5)
+        t.line([(u + 0.03, 0.04), (u + 0.05, 0.96)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.14, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.14), (1.0, 0.14)], deep, 1.8)
+    rivets(t, ((0.10, 0.24), (0.50, 0.24), (0.90, 0.24), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
 
 
 def paint_canopy(t, col, rng):
-    light = mix(MOSS_L, (196, 216, 132), 0.42)
-    dark = mix(MOSS_D, (20, 30, 14), 0.42)
-    deep = mix(MOSS_D, (8, 12, 6), 0.52)
-    mid = col
-    mid_l = mix(mid, MOSS_L, 0.45)
-    moss_c = GRASS_L
-    bands_v(t, mid, rng, mix(mid, MOSS_L, 0.30), dark)
-    t.blobs(deep, 20, 0.04, 0.06, 0.96, 0.96, 0.060)
-    t.blobs(mix(dark, deep, 0.30), 22, 0.04, 0.06, 0.96, 0.96, 0.050)
-    for _ in range(10):
-        u = rng.uniform(0.06, 0.80)
-        v = rng.uniform(0.05, 0.70)
-        pts = [(u, v)]
-        for _k in range(4):
-            pts.append((min(0.97, pts[-1][0] + rng.uniform(0.03, 0.12)),
-                        min(0.97, pts[-1][1] + rng.uniform(0.04, 0.12))))
-        t.line(pts, mix(WOOD_D, dark, 0.45), rng.uniform(1.8, 2.8))
-
-    def leaf(cu, cv, ru, rv, c, ang=0.0):
-        pts = []
-        for k in range(7):
-            a = 2.0 * math.pi * k / 6.0 + ang
-            rr = 1.0 if k % 2 == 0 else 0.58
-            pts.append((cu + ru * rr * math.cos(a), cv + rv * rr * math.sin(a)))
-        t.poly(pts, c)
-        t.ell(cu - ru * 0.18, cv - rv * 0.18, ru * 0.42, rv * 0.34, mix(c, light, 0.42))
-
-    for layer, n, rr in ((0, 60, 0.062), (1, 70, 0.055), (2, 46, 0.048)):
-        for _ in range(n):
-            cu = rng.uniform(0.05, 0.95)
-            cv = rng.uniform(0.04, 0.95)
-            ru = rr * rng.uniform(0.7, 1.35)
-            rv = ru * rng.uniform(0.75, 1.0)
-            ang = rng.uniform(0.0, 1.2)
-            if layer == 0:
-                leaf(cu, cv, ru, rv, dark if rng.random() < 0.6 else mix(mid, dark, 0.55), ang)
-            elif layer == 1:
-                cc = mid if rng.random() < 0.6 else mix(mid, MOSS_L, 0.45)
-                leaf(cu, cv, ru, rv, cc, ang)
-                if rng.random() < 0.45:
-                    t.line([(cu, cv), (cu + ru * 0.9 * math.cos(ang - 0.5), cv + rv * 0.9 * math.sin(ang - 0.5))],
-                           deep, 1.0)
-            else:
-                cc = light if rng.random() < 0.5 else mid_l
-                leaf(cu, cv, ru * 0.85, rv * 0.85, cc, ang)
-                if rng.random() < 0.30:
-                    t.line([(cu, cv), (cu - ru * 0.8, cv - rv * 0.8)], deep, 1.0)
-    # hanging moss paint (#8C8F63) trailing down
-    for _ in range(16):
-        u = rng.uniform(0.06, 0.94)
-        v0 = rng.uniform(0.55, 0.86)
-        ln = rng.uniform(0.08, 0.22)
-        pts = [(u, v0)]
-        for _k in range(3):
-            pts.append((pts[-1][0] + rng.uniform(-0.03, 0.03), min(0.98, pts[-1][1] + ln / 3.0)))
-        t.line(pts, mix(moss_c, dark, 0.30), rng.uniform(1.8, 3.0))
-        t.line([(p[0] + 0.008, p[1]) for p in pts], mix(moss_c, light, 0.30), 1.0)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.poly([(0, 0.90), (1, 0.90), (1, 0.97), (0, 0.97)], mix(deep, dark, 0.35))
-    t.blobs(mix(deep, dark, 0.30), 12, 0.04, 0.86, 0.96, 0.99, 0.036)
-    t.blobs(light, 12, 0.05, 0.06, 0.95, 0.54, 0.036)
-    t.hatch(0.03, 0.68, 0.97, 0.97, deep, 16, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.06, 0.97, 0.34, mix(light, (224, 240, 180), 0.24), 10, 0.09, -0.55, 1.15)
-    t.hatch(0.03, 0.30, 0.97, 0.70, deep, 9, 0.08, 0.75, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM4-CANOPY: 3 clean bands, crisp leaf polygons, hanging moss lines.
+    light = mix(col, MOSS_L, 0.72)
+    dark = mix(col, MOSS_D, 0.68)
+    deep = mix(MOSS_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.12 + (i % 4) * 0.24
+        cv = 0.20 + (i // 4) * 0.40
+        r = 0.10
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    for u in (0.14, 0.38, 0.62, 0.86):
+        t.line([(u, 0.72), (u, 0.96)], mix(GRASS_L, col, 0.35), 1.6)
+        t.line([(u, 0.72), (u, 0.96)], deep, 0.8)
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 def paint_headstone(t, col, rng):
