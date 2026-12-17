@@ -21,7 +21,7 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Camp_Tarp_Ground | packed dirt and tarp pad | 14 × 0.1 × 12 | 0, 0.05, 0 | #8C7A64 + #6A5A4A | 120 | hull |
+| Camp_Tarp_Ground | packed dirt pad, edge curbs, tarp field, gate apron | 14 × 0.1 × 12 | 0, 0.05, 0 | #8C7A64 + #6A5A4A | 192 | hull |
 | Wall_Back | scrap panel wall, corner boards, cap/base rails, trim strips | 14 × 1.8 × 0.35 | 0, 1.0, 5.8 | #7E8890 + #6A5040 | 212 | hull |
 | Wall_L | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | -6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
 | Wall_R | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | 6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
@@ -74,7 +74,7 @@
 
 - [ ] Bounds: x -7..7, y 0..6.5, z -6..6 m
 - [ ] Collision box matches Bounds: x -7..7, y 0..6.5, z -6..6 m
-- [ ] Budget: paint tris 3676 / cap 6000; ink tris 3676; total 7352 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3748 / cap 6000; ink tris 3748; total 7496 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-survivor-camp-spec -->
@@ -84,3 +84,5 @@
 <!-- DOORS-PASS-6-survivor-camp -->
 
 <!-- WALLS-PASS-7-survivor-camp -->
+
+<!-- GROUND-PASS-8-survivor-camp -->

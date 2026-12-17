@@ -1,3 +1,4 @@
+# GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
 # DOORS-PASS-6-survivor-camp
 # ROOF-PASS-5-survivor-camp
@@ -219,61 +220,64 @@ CHAR = H("#2E2E2C")
 
 
 def paint_pad(t, col, rng):
-    light = mix(col, (226, 212, 190), 0.40)
+    # GROUND-PASS-8: 3 flat value bands, crisp apron/tarp rectangles, seams + fasteners.
+    light = mix(col, (226, 212, 190), 0.42)
+    mid = mix(col, col, 0.0)
     dark = mix(col, CONC_D, 0.62)
-    deep = mix(CONC_D, (36, 30, 24), 0.48)
+    deep = mix(CONC_D, (44, 36, 28), 0.55)
     tarp = mix(CONC_D, SLATE, 0.38)
     tarp_l = mix(CONC_D, SAND_D, 0.40)
-    bands_v(t, col, rng, light, dark)
-    # packed dirt: footprint and cart scuffs from the gate (front = v 0) inward
+    tarp_d = mix(tarp, CONC_D, 0.45)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
+    # crisp gate apron path (v 0 is front)
     t.poly([(0.40, 0.0), (0.60, 0.0), (0.62, 0.36), (0.60, 0.58), (0.40, 0.58), (0.38, 0.34)],
-           mix(col, light, 0.26))
-    t.poly([(0.46, 0.54), (0.56, 0.54), (0.56, 0.62), (0.46, 0.62)], mix(col, light, 0.30))
-    t.poly([(0.56, 0.60), (0.76, 0.80), (0.80, 0.76), (0.62, 0.56)], mix(col, light, 0.24))
-    t.poly([(0.40, 0.58), (0.34, 0.58), (0.26, 0.34), (0.30, 0.32)], mix(col, light, 0.22))
-    # stitched tarp pad in the middle (painted cloth, not geometry)
+           mix(col, light, 0.28))
+    t.line([(0.40, 0.0), (0.38, 0.34), (0.40, 0.58)], deep, 1.6)
+    t.line([(0.60, 0.0), (0.62, 0.36), (0.60, 0.58)], deep, 1.6)
+    for vv in (0.14, 0.28, 0.42, 0.56):
+        t.line([(0.40, vv), (0.60, vv)], mix(col, dark, 0.45), 1.2)
+    # tarp pad field: crisp rectangle, 3 flat value bands, seam lines
     tu0, tv0, tu1, tv1 = 0.29, 0.18, 0.72, 0.70
-    t.rect(tu0 + 0.008, tv0 + 0.010, tu1 + 0.008, tv1 + 0.010, deep)
     t.rect(tu0, tv0, tu1, tv1, tarp)
-    t.rect(tu0, tv0, tu1, tv0 + (tv1 - tv0) * 0.22, tarp_l)
-    t.rect(tu0, tv1 - (tv1 - tv0) * 0.20, tu1, tv1, mix(tarp, CONC_D, 0.45))
-    t.dash([(tu0 + 0.02, tv0 + 0.03), (tu1 - 0.02, tv0 + 0.03)], mix(CREAM, tarp, 0.35), 1.2, 0.025, 0.022)
-    t.dash([(tu0 + 0.02, tv1 - 0.03), (tu1 - 0.02, tv1 - 0.03)], mix(CREAM, tarp, 0.35), 1.2, 0.025, 0.022)
-    t.dash([(tu0 + 0.02, tv0 + 0.03), (tu0 + 0.02, tv1 - 0.03)], mix(CREAM, tarp, 0.35), 1.2, 0.025, 0.022)
-    t.dash([(tu1 - 0.02, tv0 + 0.03), (tu1 - 0.02, tv1 - 0.03)], mix(CREAM, tarp, 0.35), 1.2, 0.025, 0.022)
-    for k in (0.42, 0.58):
-        t.line([(tu0 + 0.02, tv0 + (tv1 - tv0) * k), (tu1 - 0.02, tv0 + (tv1 - tv0) * k + 0.012)],
-               mix(tarp, CONC_D, 0.45), 1.3)
-        t.line([(tu0 + (tu1 - tu0) * k, tv0 + 0.02), (tu0 + (tu1 - tu0) * k - 0.01, tv1 - 0.02)],
-               mix(tarp, CONC_D, 0.45), 1.3)
-    t.blobs(mix(tarp_l, tarp, 0.4), 5, 0.32, 0.22, 0.68, 0.48, 0.030)
-    # damp ring around the campfire spot (u 0.443, v 0.333) and dirt spots
+    th = tv1 - tv0
+    t.rect(tu0, tv0, tu1, tv0 + th * 0.26, tarp_l)
+    t.rect(tu0, tv1 - th * 0.24, tu1, tv1, tarp_d)
+    t.line([(tu0, tv0), (tu1, tv0)], deep, 1.8)
+    t.line([(tu0, tv1), (tu1, tv1)], deep, 1.8)
+    t.line([(tu0, tv0), (tu0, tv1)], deep, 1.8)
+    t.line([(tu1, tv0), (tu1, tv1)], deep, 1.8)
+    for k in (0.40, 0.60):
+        t.line([(tu0 + (tu1 - tu0) * k, tv0), (tu0 + (tu1 - tu0) * k, tv1)],
+               mix(tarp, CONC_D, 0.55), 1.4)
+    t.line([(tu0, tv0 + th * 0.5), (tu1, tv0 + th * 0.5)], mix(tarp, CONC_D, 0.55), 1.4)
+    for k in range(1, 8):
+        u = tu0 + (tu1 - tu0) * k / 8.0
+        for vv in (tv0 + 0.03, tv1 - 0.03):
+            t.rect(u - 0.008, vv - 0.010, u + 0.008, vv + 0.010, deep)
+            t.rect(u - 0.004, vv - 0.005, u + 0.004, vv + 0.005, mix(CREAM, tarp, 0.35))
+    for k in range(1, 5):
+        vv = tv0 + th * k / 5.0
+        for u in (tu0 + 0.03, tu1 - 0.03):
+            t.rect(u - 0.008, vv - 0.010, u + 0.008, vv + 0.010, deep)
+            t.rect(u - 0.004, vv - 0.005, u + 0.004, vv + 0.005, mix(CREAM, tarp, 0.35))
+    # campfire pad ring at (-0.8, -2.0): crisp concentric rings
     t.ell(0.443, 0.333, 0.13, 0.11, mix(dark, deep, 0.35))
+    t.ring(0.443, 0.333, 0.13, 0.11, deep, 1.8, 24)
     t.ell(0.443, 0.333, 0.075, 0.062, mix(deep, CHAR, 0.35))
-    # puddles, tracks, stones
-    for _ in range(3):
-        cu = rng.uniform(0.08, 0.92)
-        cv = rng.uniform(0.10, 0.90)
-        ru = rng.uniform(0.045, 0.085)
-        rv = ru * 0.6
-        t.ell(cu, cv, ru, rv, mix(col, SLATE, 0.42))
-        t.ell(cu, cv - rv * 0.25, ru * 0.66, rv * 0.45, mix(col, light, 0.42))
-        t.line([(cu - ru * 0.5, cv), (cu + ru * 0.4, cv - rv * 0.15)], mix(light, (240, 240, 230), 0.28), 1.0)
-    for _ in range(10):
-        u = rng.uniform(0.04, 0.94)
-        v = rng.uniform(0.04, 0.94)
-        t.ell(u, v, 0.014, 0.010, mix(col, light if rng.random() < 0.5 else dark, 0.45))
-    for _ in range(8):
-        u = rng.uniform(0.06, 0.86)
-        v = rng.uniform(0.04, 0.80)
-        t.ell(u, v, 0.016, 0.009, mix(col, dark, 0.42))
-        t.ell(u + 0.035, v + 0.004, 0.016, 0.009, mix(col, dark, 0.42))
-    t.blobs(mix(dark, deep, 0.35), 8, 0.04, 0.82, 0.96, 0.99, 0.030)
-    t.blobs(mix(col, light, 0.42), 8, 0.04, 0.03, 0.96, 0.24, 0.030)
-    cracks(t, rng, deep, 3, 0.06, 0.94, 0.2, 0.8)
-    t.hatch(0.02, 0.03, 0.97, 0.20, mix(light, (255, 246, 226), 0.22), 9, 0.10, -0.5, 1.15)
-    t.hatch(0.02, 0.82, 0.97, 0.99, deep, 12, 0.11, -0.7, 1.3)
-    t.wear(light, 4, 1.4)
+    t.ring(0.443, 0.333, 0.075, 0.062, deep, 1.4, 24)
+    # flat 2-tone puddles with crisp rim line
+    for (cu, cv, ru, rv) in ((0.12, 0.12, 0.065, 0.038), (0.86, 0.86, 0.070, 0.042),
+                             (0.16, 0.84, 0.050, 0.030)):
+        t.ell(cu, cv, ru, rv, mix(col, SLATE, 0.45))
+        t.ring(cu, cv, ru, rv, deep, 1.3, 20)
+        t.ell(cu, cv - rv * 0.28, ru * 0.62, rv * 0.42, mix(col, light, 0.50))
+    # low-contrast cart track marks along the gate path (crisp rectangles)
+    for k in range(5):
+        v = 0.06 + k * 0.10
+        for u in (0.43, 0.53):
+            t.rect(u, v, u + 0.035, v + 0.022, mix(col, dark, 0.42))
 
 
 def paint_scrap_wall(t, col, rng, variant=0):
