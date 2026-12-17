@@ -435,7 +435,7 @@ per-part hull manifest. Every building uses two draws and two materials.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `high-school` | 5,744 | 5,744 | 11,488 | 96/96 | 0 | 4 | 2 | 1024 | 965 KB |
 | `apartment-block` | 5,716 | 5,716 | 11,432 | 41/41 | 0 | 9 | 2 | 1024 | 931 KB |
-| `commercial-storefront` | 4,472 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
+| `commercial-storefront` | 4,556 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
 | `pinewood-outlet` | 5,906 | 5,882 | 11,788 | 195/197 | 2 | 0 | 2 | 1024 | 1,013 KB |
 | `self-storage` | 5,916 | 5,916 | 11,832 | 94/94 | 0 | 6 | 2 | 1024 | 993 KB |
 | `police-cruiser` | 5,854 | 5,454 | 11,308 | 64/64 | 0 | 1 | 8 | 1024 | 901 KB |
@@ -742,6 +742,104 @@ were run in the build chat.
 - **Not verified:** no verifier, audit, spec check, GLB inspection, test
   render, screenshot, browser test or critic pass was run in this build chat
   (owner rule); the verifier chat runs `verify_game_glb.py country-church` /
+### Redrock Fuel rebuild (`redrock-fuel`)
+
+Redrock Fuel roadside gas station for `data/game/building_overrides.json`
+`redrock-fuel` (footprint 24 x 16 m, anchor (2476.8, -2668.4), yaw 258.4,
+collide true) was rebuilt from `models/specs/redrock-fuel.md` in the
+ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
+one 1024 px atlas). The old GLB (424,604 B) is replaced: the spec sets a
+28-part, 5,168-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
+centre of the apron. Built live in the open Blender window on Air12_Lite
+through Blender MCP, staged (stage 0 scene + materials, stages 1-6 small
+part groups with a `.blend` save after each, stage 7 empties + ink shell +
+paint join + export), no headless run and no factory reset; no checks were
+run in the build chat.
+
+| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 5,168 | 5,168 | 10,336 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
+
+- **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
+  `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
+  empties at their part bbox centres, including the contract door nodes
+  `RedrockFuel_Kiosk_DoorLeaf`, `RedrockFuel_Kiosk_DoorThreshold`,
+  `RedrockFuel_Kiosk_DoorHead`, window nodes `RedrockFuel_Kiosk_WinGlass`,
+  `RedrockFuel_Kiosk_SideWin`, pump nodes `RedrockFuel_Pump_00/01/10/11` and
+  column nodes `RedrockFuel_Column_00/01/10/11/20/21`. No building added to
+  `MODEL_IDS`.
+- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Apron` 160
+  (concrete slab 24 x 0.2 x 16 m with edge grooves), `Canopy` 220 (flat soffit
+  deck 18 x 0.1 x 11 m, y 4.75..4.85), `Canopy_Fascia` 300 (brick-red blank
+  fascia 18.4 x 0.65 x 11.4 m, y 4.85..5.50, raised trim bands + recessed
+  ribbed field), `Canopy_Cap` 80 (18.2 x 0.1 x 11.2 m seated on the fascia top,
+  y 5.50..5.60), 6 `Column_00..21` 90 each = 540 (0.32 x 4.55 x 0.32 m 15-gon
+  steel columns with top collar on the apron and canopy underside), `Island_0/1`
+  120 each = 240 (flat 0.8 x 0.24 x 3 m blocks, bottom y 0.20, top y 0.44,
+  hazard painted on the sides), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x
+  1.9 x 0.5 m old pumps on the island tops with recessed blank dial band),
+  `Kiosk_Body` 568 (5.12 x 2.8 x 4.12 m fire-damaged box with 4 raised corner boards), `Kiosk_Roof`
+  260 (solid 5.6 x 0.5 x 4.6 m convex gable with flat soffit on the wall top
+  y 3.0 and 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
+  chamfered raised-panel leaf on the wall plane z -2.0 and threshold),
+  `Kiosk_DoorThreshold` 48 (on the apron, 2 raised side nosings), `Kiosk_DoorHead` 30 (pent profile
+  above the leaf), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m on the wall plane,
+  4 recessed panes + 3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m
+  pointed-arch side window on the x 6.5 wall plane, mullions painted),
+  `Pylon_Pole` 60 (0.38 x 3.0 x 0.38 m, stops at y 3.2 under the sign, raised base collar), `Pylon_Sign`
+  140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
+  `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
+  `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
+  Total 5,168 = spec budget exactly; no part skipped or dropped.
+- **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
+  Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
+  source verts, 4,556 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
+  clamped), 5 grounded verts, 2,394 inner faces dropped.
+- **Paint:** one 1024 px hand-painted atlas
+  (`models/redrock-fuel/redrock-fuel-paint.png`, 98,128 B, min luma 40.07, 28 tiles: Apron,
+  Canopy, Canopy_Fascia, Kiosk_Body 256 px; Canopy_Cap, Kiosk_Roof,
+  Pump_00/01/10/11 192 px; Kiosk_DoorLeaf, Pylon_Sign, Kiosk_WinGlass,
+  Sandbags_A, Sandbags_B 160 px; Island_0/1, Kiosk_SideWin, FillCaps,
+  Pylon_Pole, Kiosk_DoorHead 96 px; Column_00..21, Kiosk_DoorThreshold 64 px;
+  max y 978; 3 value bands + hatching on every tile). Paint only: apron
+  cracks, oil stains, weeds and faded tyre arcs; canopy deck seams and rust
+  streaks; fascia seams, primer chips, water streaks; kiosk scorch, red paint
+  band, peeling plaster; roof seams, rust and charred edge (roof stays grey
+  #8B939C, no near-black roof); pump body bands, rust, blank #D6C3A3 dial;
+  door panels, hinges, ring pull, scorch; blank cream pylon panel (no digits
+  or lettering); window frames, panes, muntins and cracks; island hazard
+  stripes; sandbag rows, seams, stitches; 4 round caps on the FillCaps top
+  face; column rust and base grime. No logo, brand text, price digits or pump
+  labels anywhere. Faces that box mapping would stretch over 3x use an
+  isotropic sub-rect of their tile. `mat_redrock-fuel` roughness 0.95, metallic 0, specular
+  0.10; `Col` 3-step vertex colour on the paint mesh only. The ink material
+  follows the shared style rule (roughness 1.0, specular 0, backface cull, no
+  `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
+- **Bounds and fit:** paint x -12.00..12.00, y 0.00..5.60, z -8.00..8.00 m
+  (24.0 x 16.0 x 5.6 m, exact spec bounds); apron y 0, column feet on the
+  apron y 0.2 and heads at the canopy underside y 4.75, cap top y 5.6, kiosk
+  roof top 3.5, pylon sign top 4.8. Collision box matches.
+  `data/game/building_overrides.json` was not edited.
+- **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
+  Class building, ink 0.030 m and a 5,168-tri budget (all 28 parts hull). Two
+  new profiles were added for this build: `15` (15-gon columns, exact AABB) and
+  `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
+  spec AABB with the 4 round tank caps painted on its top face (paint only);
+  side-window mullions are painted; no ice box part is in the spec or mesh.
+  The old GLB baseline (424,604 B, 22.95 x 5.63 x 17.56 m paint bounds) is
+  replaced by the 24.0 x 16.0 x 5.6 m spec footprint. Fix pass 1 fixed the
+  kiosk roof caps/float, pylon pole through the sign, canopy nesting, island
+  bearing faces, kiosk openings on the wall planes, UV stretch and the atlas
+  luma floor (see the spec fix pass notes).
+- **Files:** `models/redrock-fuel/redrock-fuel.glb`,
+  `redrock-fuel.blend` (editable, 28 separate paint parts + ink + 28 empties +
+  root), `redrock-fuel-paint.png`, builder scripts in
+  `models/redrock-fuel/build/` (`layout.py`, `paint_atlas.py`,
+  `build_redrock_fuel.py`, `apply_docs.py`, `strip_glb_extras.py`,
+  `precheck_layout.py`).
+- **Not verified:** no verifier, audit, spec check, GLB inspection, test
+  render, screenshot, browser test or critic pass was run in this build chat
+  (owner rule); the verifier chat runs `verify_game_glb.py redrock-fuel` /
   `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
   deploy (branch not merged) and manual Blender input (MCP only) were not
   checked.
@@ -834,3 +932,10 @@ were run in the build chat.
 <!-- WALLS-PASS-7-beacon-tower -->
 
 <!-- GROUND-PASS-8-beacon-tower -->
+<!-- DOORS-PASS-5-redrock-fuel -->
+
+<!-- WALLS-PASS-6-redrock-fuel -->
+
+<!-- GROUND-PASS-7-redrock-fuel -->
+
+<!-- ROOF-PASS-8-redrock-fuel -->
