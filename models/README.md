@@ -365,6 +365,28 @@ the build follows the spec part table literally. Builder scripts:
 `models/weapon-rifle/build/`. Editable source
 `models/weapon-rifle/weapon-rifle.blend` (packed atlas); GLB 153,132 bytes,
 SHA-256 `a64e4b5a95de0d2fd4244759ed120a5de2ee6ace11a0ad6fa7a2f1bec12cb02d`.
+`tool-wrench-adjustable` was rebuilt in the ink-and-paint style
+(`models/specs/tool-wrench-adjustable.md`, weapons sheet 06 Wrench —
+Adjustable): 20 cm adjustable wrench with a pitted steel jaw, knurled adjust
+wheel and a hole in the handle end. 7 parts (7 hull, 0 detail), 324 paint tris
++ 324 ink tris = 648, 2 draws, 2 materials (`mat_tool-wrench-adjustable`,
+`ink`), one 1024 px hand-painted atlas
+(`models/tool-wrench-adjustable/tool-wrench-adjustable-paint.png`, 7 tiles, 3
+value bands + hatching). Paint is one mesh `ToolWrenchAdjustable_Paint` plus
+one merged ink mesh `ToolWrenchAdjustable_ink`; the ink shell covers all 7
+hull parts at 0.004 m (item class). The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Plain static item: no empties (the grip
+point (0, 0.01, 0.05) is a spec number, not a node). All 7 parts hit their
+spec tri counts (64+44+56+36+40+40+44 = 324). Paint bounds z -0.0995..0.10 m:
+the spec -0.10 is the 3-decimal rounding of Jaw_Fixed at -0.077 ± 0.0225. The
+weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at this base,
+so the build follows the spec part table literally. Builder scripts:
+`models/tool-wrench-adjustable/build/`. Editable source
+`models/tool-wrench-adjustable/tool-wrench-adjustable.blend` (packed atlas);
+GLB 80,332 bytes, SHA-256
+`44b789745d40a2d4df6e701b242fed401ce89f065f657c5d466b49a3c113dc48`.
 
 ## Buildings
 
