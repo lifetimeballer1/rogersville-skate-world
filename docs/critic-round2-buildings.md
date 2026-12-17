@@ -714,3 +714,17 @@
 1. `Roof`: add raised standing seams as geometry — 12 ribs (0.03 m wide, 12 mm high) down each slope + a ridge cap (0.12 m wide, 20 mm high) along the ridge; remove both `t.hatch` bands from `paint_roof` (lines 286–287); keep rust as 6 short drips at seams.
 2. `Canopy`: add 8 raised seam ribs (0.03 m wide, 10 mm high) across the 4.2 m width + a 0.10 m gutter lip on the outer edge; remove both `t.hatch` bands from `paint_canopy` (lines 359–360); add 2 downspouts (0.06 m dia) at the outer corners.
 3. `Chimney_L`/`Chimney_R`: remove both `t.hatch` bands from `paint_chimney`; add a stone cap slab (0.95×0.08×0.95) and 2 clay pots (0.18 m dia, 0.30 m tall) on top; shorten the shafts to y 4.6..5.6.
+
+## Region polish: ROOF — school-gym-the-gym (head 22663da)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `22663da` (4,654 paint tris, 2 draws, 2 materials, atlas 1024 px, GLB 819,208 B).
+- **Roof parts:** `Roof` (8.9×1.7×19.2, 640 tris, arched barrel roof), `Gable_Vent` (1×0.8×0.14, 70 tris). Roof = 710 paint tris of 4,654.
+- **Wavy cause in this region:** `paint_roof` ends with 2 `t.hatch(...)` bands (14 + 6 diagonal strokes) + `t.wear`; `paint_vent` has 2 hatch bands (6 + 4) + wear. The 19.2 m barrel maps one tile, so hatch strokes read as waves along the roof. Seams and rust streaks are paint only; no raised seam, fascia, gutter or drain geometry.
+- **What is good:** barrel arch has real ring geometry (640 tris); painted seam lines + rust streaks fit the palette.
+
+**ROOF score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Roof`: add raised standing seams — 16 ribs (0.03 m wide, 12 mm high) across the 19.2 m barrel + 2 end fascia strips (0.12 m wide, 0.10 m high) at z ±9.6 + a gutter lip along both eaves; remove both `t.hatch` bands from `paint_roof` (lines 296–297) and `t.wear`; keep 6 short rust drips at seams.
+2. `Gable_Vent`: remove both `t.hatch` bands from `paint_vent` (lines 660–661); add 5 real louver slats (0.9×0.05×0.04 m, 0.10 m pitch, tilted 30°) in front of a dark panel recessed 30 mm.
+3. Add 2 roof scuppers (0.15 m square, 20 mm recess) at the low eaves and 2 downspouts (0.06 m dia) at the corners; keep roof tris ≤ 1,160.
