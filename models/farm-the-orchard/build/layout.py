@@ -1,4 +1,5 @@
-"""# fixpass2-farm-the-orchard-move-tractor-posts
+"""<!-- FO4-layout -->
+# fixpass2-farm-the-orchard-move-tractor-posts
 Shared layout for farm-the-orchard (spec models/specs/farm-the-orchard.md).
 
 The Orchard farmstead on a 24 x 18 x 9 m module (bounds x -12..12, y 0..9,
@@ -274,7 +275,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_GROUND)),
     ("Barn_Body", "Paint", (12.0, 4.2, 8.0), (-4.5, 2.4, 2.5), "#D6C3A3", 680, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BARN)),
-    ("Barn_Roof", "Paint", (12.8, 2.2, 8.8), (-4.5, 5.6, 2.5), "#A6512A", 500, "prism",
+    ("Barn_Roof", "Paint", (12.8, 2.3, 8.8), (-4.5, 5.65, 2.5), "#A6512A", 500, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", rings=R_BROOF)),
     ("Barn_Door", "Paint", (2.4, 2.8, 0.16), (-4.5, 1.7, -1.58), "#6A5040", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
@@ -290,7 +291,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_LADDER)),
     ("Shed_Body", "Paint", (5.0, 2.6, 3.8), (8.0, 1.6, -2.5), "#D6C3A3", 340, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SHED)),
-    ("Shed_Roof", "Paint", (5.6, 0.2, 4.4), (8.0, 3.0, -2.5), "#A6512A", 230, "prism",
+    ("Shed_Roof", "Paint", (5.6, 0.3, 4.4), (8.0, 3.05, -2.5), "#A6512A", 230, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_SROOF)),
     ("Shed_Post_L", "Paint", (0.14, 2.6, 0.14), (5.7, 1.6, -4.47), "#6A5040", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_SPOST)),

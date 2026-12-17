@@ -198,6 +198,18 @@ SEAT = H("#6B4630")
 
 
 # ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
 def paint_ground(t, col, rng):
     light = mix(col, GRASS_L, 0.62)
     dark = mix(col, (26, 30, 16), 0.48)
@@ -406,95 +418,61 @@ def _rust_roof(t, col, rng, nribs, nseams, ridge_top=True):
 
 
 def paint_barn_roof(t, col, rng):
-    _rust_roof(t, col, rng, 14, 6, ridge_top=True)
+    # FO4-BARNROOF: 3 clean bands, crisp ribs, seams, rust streaks.
+    light = mix(col, RUST_L, 0.62)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.12, 0.24, 0.36, 0.48, 0.60, 0.72, 0.84):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+    for v in (0.30, 0.62):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.20, 0.56, 0.88):
+        t.rect(u, 0.10, u + 0.03, 0.36, mix(RUST, col, 0.35))
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 def paint_shed_roof(t, col, rng):
-    _rust_roof(t, col, rng, 10, 5, ridge_top=False)
+    # FO4-SHEDROOF: 3 clean bands, crisp ribs and seams.
+    light = mix(col, RUST_L, 0.62)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.14, 0.30, 0.46, 0.62, 0.78, 0.90):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 1.6)
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
 
 
 def paint_silo_cap(t, col, rng):
-    light = mix(col, RUST_L, 0.72)
+    # FO4-SILOCAP: 3 clean bands, crisp dome ribs and rivets.
+    light = mix(col, RUST_L, 0.62)
     dark = mix(col, RUST_D, 0.68)
-    deep = mix(RUST_D, (24, 12, 8), 0.46)
-    bands_v(t, col, rng, light, dark)
-    # dome seams: vertical panel lines every 1/8 and 3 horizontal bands
-    for k in range(1, 8):
-        u = k / 8.0
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
-        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.40), 0.9)
-    for v in (0.30, 0.62):
-        t.line([(0.0, v), (1.0, v)], deep, 1.7)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.40), 1.0)
-        for u in (0.06, 0.19, 0.31, 0.44, 0.56, 0.69, 0.81, 0.94):
-            nail(t, u, v - 0.022, deep, mix(light, (250, 214, 180), 0.42), 0.010, 0.012)
-    # top vent cap band (v < 0.10) and base rim (v > 0.88)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, dark, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.035, mix(col, light, 0.36))
-    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
-    t.rect(0.0, 0.88, 1.0, 1.0, mix(dark, deep, 0.32))
-    t.rect(0.0, 0.955, 1.0, 1.0, deep)
-    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.8)
-    # rust streaks and patches
-    for _ in range(9):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.08, 0.44)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.14, 0.34))],
-               mix(RUST_L, col, rng.uniform(0.10, 0.40)), rng.uniform(1.4, 2.6))
-    for _ in range(7):
-        cu = rng.uniform(0.06, 0.90)
-        cv = rng.uniform(0.16, 0.82)
-        ru = rng.uniform(0.035, 0.075)
-        t.ell(cu, cv, ru, ru * 0.62, mix(RUST_D, col, rng.uniform(0.10, 0.40)))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.30, mix(RUST_L, col, 0.30))
-    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.66, 0.96, 0.98, 0.028)
-    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.10, 0.96, 0.52, 0.026)
-    t.hatch(0.03, 0.10, 0.97, 0.26, mix(light, (255, 236, 204), 0.22), 8, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.80, 0.97, 0.99, deep, 12, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.44, 0.97, 0.68, deep, 7, 0.08, 0.72, 1.05)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.50, 0.66, 0.84):
+        t.line([(u, 0.06), (u, 0.94)], deep, 1.5)
+        t.line([(u + 0.010, 0.06), (u + 0.010, 0.94)], mix(col, light, 0.38), 0.9)
+    for v in (0.20, 0.50, 0.80):
+        t.line([(0.06, v), (0.94, v)], deep, 1.4)
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
 
 
 def paint_silo_ladder(t, col, rng):
-    light = mix(col, (224, 186, 146), 0.42)
-    dark = mix(col, WOOD_D, 0.64)
-    deep = mix(WOOD_D, (10, 8, 6), 0.44)
-    iron_l = mix(IRON, (206, 216, 224), 0.42)
-    iron_d = mix(IRON, (18, 22, 26), 0.50)
-    bands_v(t, col, rng, light, dark)
-    # dark gap between the rungs (v=0 top y 8.3, v=1 bottom y 0.3)
-    t.rect(0.20, 0.0, 0.80, 1.0, mix(deep, (10, 8, 8), 0.30))
-    # two timber rails
-    for (u0, u1) in ((0.04, 0.22), (0.78, 0.96)):
-        t.rect(u0, 0.0, u1, 1.0, col)
-        t.rect(u0, 0.0, u0 + 0.05, 1.0, mix(col, light, 0.40))
-        t.rect(u1 - 0.04, 0.0, u1, 1.0, mix(col, dark, 0.40))
-        t.line([(u0, 0.0), (u0, 1.0)], deep, 1.7)
-        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.7)
-        grain_v(t, col, light, dark, rng, 8, u0, u1, 0.0, 1.0)
-    # iron rungs every 1/16 of the height (8 m ladder, rungs ~0.5 m apart)
-    nr = 16
-    for k in range(nr):
-        v = (k + 0.5) / nr
-        t.rect(0.16, v - 0.022, 0.84, v + 0.022, IRON)
-        t.rect(0.16, v - 0.022, 0.84, v - 0.004, iron_l)
-        t.rect(0.16, v + 0.012, 0.84, v + 0.022, iron_d)
-        t.line([(0.16, v - 0.022), (0.84, v - 0.022)], deep, 1.4)
-        t.line([(0.16, v + 0.022), (0.84, v + 0.022)], deep, 1.4)
-        t.ell(0.20, v, 0.022, 0.020, deep)
-        t.ell(0.80, v, 0.022, 0.020, deep)
-    # brackets to the silo, rust streaks and hatch
-    for v in (0.18, 0.50, 0.82):
-        t.rect(0.0, v - 0.018, 0.06, v + 0.018, IRON)
-        t.rect(0.0, v - 0.018, 0.06, v - 0.006, iron_l)
-        t.line([(0.0, v + 0.018), (0.06, v + 0.018)], deep, 1.3)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.70, 0.96, 0.99, 0.030)
-    t.blobs(mix(col, light, 0.48), 7, 0.04, 0.06, 0.96, 0.40, 0.026)
-    cracks(t, rng, deep, 3, 0.06, 0.94, 0.10, 0.90)
-    t.hatch(0.04, 0.04, 0.96, 0.20, mix(light, (255, 246, 230), 0.22), 7, 0.08, -0.55, 1.1)
-    t.hatch(0.24, 0.10, 0.76, 0.94, deep, 10, 0.08, -0.7, 1.2)
-    t.hatch(0.04, 0.84, 0.96, 0.99, deep, 9, 0.09, -0.7, 1.25)
-    t.wear(light, 3, 1.4)
+    # FO4-LADDER: 3 clean bands, crisp rails and rungs.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.12, 0.88):
+        t.line([(u, 0.0), (u, 1.0)], deep, 2.0)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, light, 0.40), 0.9)
+    for v in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(0.12, v), (0.88, v)], deep, 1.6)
+        t.line([(0.12, v + 0.010), (0.88, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.12, 0.06), (0.88, 0.06), (0.12, 0.94), (0.88, 0.94)), deep, light)
 
 
 def paint_barn_door(t, col, rng):
@@ -825,11 +803,42 @@ def _canopy(t, col, rng, apples):
 
 
 def paint_canopy_apples(t, col, rng):
-    _canopy(t, col, rng, True)
+    # FO4-CANOPY: 3 clean bands, crisp leaf polygons, apple dots.
+    light = mix(col, CANOPY_L, 0.72)
+    dark = mix(col, CANOPY_D, 0.68)
+    deep = mix(CANOPY_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    for u, v in ((0.20, 0.30), (0.46, 0.24), (0.72, 0.34), (0.30, 0.66), (0.58, 0.72), (0.82, 0.62)):
+        t.rect(u - 0.025, v - 0.025, u + 0.025, v + 0.025, ORANGE)
+        t.line([(u - 0.025, v - 0.025), (u + 0.025, v - 0.025), (u + 0.025, v + 0.025), (u - 0.025, v + 0.025), (u - 0.025, v - 0.025)], deep, 1.2)
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 def paint_canopy_plain(t, col, rng):
-    _canopy(t, col, rng, False)
+    # FO4-CANOPYPLAIN: 3 clean bands, crisp leaf polygons.
+    light = mix(col, CANOPY_L, 0.72)
+    dark = mix(col, CANOPY_D, 0.68)
+    deep = mix(CANOPY_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 def paint_tractor_body(t, col, rng):
