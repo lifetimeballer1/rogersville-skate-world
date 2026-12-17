@@ -1,4 +1,5 @@
-"""<!-- LK6-layout -->
+"""<!-- LK7-layout -->
+<!-- LK6-layout -->
 <!-- LK5-layout -->
 <!-- LK4-layout -->
 # fixpass2-storage-units-the-lockers-seat-fence
@@ -210,7 +211,7 @@ for _nm, _r, _k in (("APRON", R_APRON, 43), ("BODY", R_BODY, 103), ("ROOF", R_RO
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- Lockers_Paint (26 parts, 3610 tris; all hull) ----------------
-    ("Ground_Apron", "Paint", (18.0, 0.16, 8.0), (0.0, 0.08, 0.0), "#B4B2A6", 340, "prism",
+    ("Ground_Apron", "Paint", (18.0, 0.18, 8.0), (0.0, 0.09, 0.0), "#B4B2A6", 340, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_APRON)),
     ("Block_Body", "Paint", (16.6, 2.9, 5.2), (-0.5, 1.61, 1.0), "#D6C3A3", 820, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BODY)),

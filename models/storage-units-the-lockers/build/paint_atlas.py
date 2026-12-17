@@ -192,68 +192,21 @@ def rivets(t, pts, deep, hi):
 
 
 def paint_ground(t, col, rng):
-    light = mix(col, (238, 236, 226), 0.46)
-    dark = mix(col, ROOF_D, 0.52)
-    deep = mix(ROOF_D, (26, 22, 18), 0.46)
-    weed_l = mix(WEEDS, (170, 176, 120), 0.42)
-    weed_d = mix(WEEDS, (26, 32, 18), 0.46)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.30), (0, 0.36)], mix(col, (238, 236, 226), 0.26))
-    t.poly([(0, 0.66), (1, 0.60), (1, 1), (0, 1)], dark)
-    # gravel pebbles all over
-    for _ in range(90):
-        cu = rng.uniform(0.02, 0.98)
-        cv = rng.uniform(0.02, 0.98)
-        r = rng.uniform(0.008, 0.022)
-        t.ell(cu + 0.004, cv + 0.006, r * 1.1, r * 0.8, deep)
-        cc = mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.25, 0.60))
-        t.ell(cu, cv, r, r * 0.72, cc)
-        t.ell(cu - r * 0.2, cv - r * 0.2, r * 0.45, r * 0.32, mix(cc, (255, 252, 240), 0.42))
-    # building footprint shadow (u 0.011..0.933, v 0.30..0.95) and fence line (u 0.975)
-    t.rect(0.011, 0.30, 0.933, 0.95, mix(dark, deep, 0.30))
-    t.rect(0.011, 0.30, 0.933, 0.33, deep)
-    t.rect(0.955, 0.05, 0.985, 0.95, mix(dark, deep, 0.26))
-    # dirt tracks from the five roll-up doors and the side door to the front edge
-    for u in (0.133, 0.283, 0.433, 0.583, 0.733):
-        t.rect(u - 0.055, 0.03, u + 0.055, 0.30, mix(dark, col, 0.30))
-        t.rect(u - 0.040, 0.03, u + 0.040, 0.30, mix(col, ROOF_D, 0.34))
-        t.rect(u - 0.022, 0.03, u + 0.022, 0.30, mix(col, light, 0.30))
-        for _ in range(4):
-            vv = rng.uniform(0.05, 0.28)
-            t.line([(u - 0.045, vv), (u + 0.045, vv + rng.uniform(-0.01, 0.01))], dark, 1.3)
-    t.rect(0.867 - 0.028, 0.03, 0.867 + 0.028, 0.30, mix(dark, col, 0.30))
-    t.rect(0.867 - 0.016, 0.03, 0.867 + 0.016, 0.30, mix(col, ROOF_D, 0.30))
-    # bollard pads (x -7.8, -1.2, 5.5 at z -1.85) and fence post pads
-    for u in (0.067, 0.433, 0.806):
-        t.ell(u, 0.269, 0.022, 0.030, deep)
-        t.ell(u, 0.269, 0.015, 0.022, mix(dark, RUST_D, 0.40))
-    for v in (0.05, 0.325, 0.60, 0.8625):
-        t.ell(0.975, v, 0.016, 0.022, deep)
-    # weeds: along the front edge, back edge, corners, fence line and cracks
-    for _ in range(26):
-        cu = rng.uniform(0.02, 0.98)
-        cv = rng.choice([rng.uniform(0.01, 0.05), rng.uniform(0.95, 0.99), rng.uniform(0.02, 0.98)])
-        if cv > 0.2 and cv < 0.9:
-            cv = rng.uniform(0.95, 0.99)
-        ru = rng.uniform(0.03, 0.08)
-        rv = rng.uniform(0.018, 0.040)
-        t.ell(cu + 0.006, cv + 0.006, ru, rv, weed_d)
-        t.ell(cu, cv, ru, rv, jit(WEEDS, rng, 8))
-        t.ell(cu - ru * 0.22, cv - rv * 0.24, ru * 0.56, rv * 0.50, weed_l)
-    for _ in range(10):
-        cu = rng.uniform(0.03, 0.93)
-        cv = rng.uniform(0.04, 0.28)
-        ru = rng.uniform(0.02, 0.045)
-        rv = rng.uniform(0.012, 0.024)
-        t.ell(cu, cv, ru, rv, jit(WEEDS, rng, 8))
-        t.ell(cu - ru * 0.2, cv - rv * 0.2, ru * 0.5, rv * 0.5, weed_l)
-    t.blobs(mix(WEEDS, col, 0.30), 12, 0.96, 0.06, 0.99, 0.94, 0.014)
-    # cracks, hatch, wear
-    cracks(t, rng, deep, 4, 0.04, 0.94, 0.04, 0.28, vertical=False)
-    t.hatch(0.03, 0.03, 0.97, 0.22, deep, 12, 0.08, -0.65, 1.15)
-    t.hatch(0.03, 0.74, 0.97, 0.98, deep, 16, 0.09, -0.70, 1.25)
-    t.hatch(0.03, 0.30, 0.97, 0.66, mix(dark, deep, 0.40), 11, 0.08, 0.72, 1.05)
-    t.wear(mix(col, light, 0.5), 5, 1.5)
+    # LK7-APRON: 3 clean bands, crisp gravel joints and weed patches.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, WEEDS, 0.62)
+    deep = mix(WEEDS, (30, 34, 20), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.22, 0.46, 0.70):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for i in range(4):
+        for v0 in (0.0, 0.24, 0.48, 0.72):
+            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
+            t.line([(u, v0), (u, v0 + 0.22)], deep, 1.4)
+    for u, v in ((0.12, 0.12), (0.50, 0.16), (0.86, 0.12), (0.28, 0.86), (0.72, 0.88)):
+        t.rect(u - 0.05, v - 0.03, u + 0.05, v + 0.03, mix(WEEDS, col, 0.35))
+        t.line([(u - 0.05, v - 0.03), (u + 0.05, v - 0.03), (u + 0.05, v + 0.03), (u - 0.05, v + 0.03), (u - 0.05, v - 0.03)], deep, 1.2)
+    rivets(t, ((0.06, 0.06), (0.50, 0.06), (0.94, 0.06), (0.06, 0.94), (0.50, 0.94), (0.94, 0.94)), deep, light)
 
 
 def paint_block_body(t, col, rng):

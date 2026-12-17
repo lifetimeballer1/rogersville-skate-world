@@ -100,3 +100,9 @@
 - walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: bollards moved 0.03 m forward; fence posts moved 0.02 m proud of the panels. Counts unchanged: paint 3610, ink 3610, total 7220.
 
 <!-- LK6-spec -->
+
+## ground fix round 1 (LK7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Ground_Apron raised to y 0..0.18 (0.02 m thicker top). Counts unchanged: paint 3610, ink 3610, total 7220.
+
+<!-- LK7-spec -->
