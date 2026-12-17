@@ -216,6 +216,7 @@ along X and depth along Z.
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 | Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
 | Tarped crate | `prop-tarped-crate` | 1.0 × 0.8 × 0.86 m |
+| Board stack | `prop-board-stack` | 1.6 × 0.6 × 0.7 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -535,6 +536,35 @@ Editable source `models/prop-tarped-crate/prop-tarped-crate.blend` (packed
 atlas); GLB 160,712 bytes, SHA-256
 `35151cc3d8545d335cfd5c8aae6af0e90e73e21100a77a0d469edfe93c60ca78`.
 
+`prop-board-stack` was rebuilt in the ink-and-paint style
+(`models/specs/prop-board-stack.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a stack of
+weathered planks and two leaning corrugated sheets with a loose board, 1.60 x
+0.60 x 0.70 m. New prop id, not in `web/model_pack.js` yet. 15 parts, all
+hull, 0 detail, on one painted mesh `PropBoardStack_Paint`: 2 timber bearers
+(0.08 x 0.08 x 0.48 m) on the ground, 6 weathered planks (1.60 x 0.036 x 0.44
+m) stacked on them, 2 corrugated sheets (1.30 x 0.46 and 1.20 x 0.40 m) stood
+on edge behind/atop the stack with folded rims (tops at y 0.70), 2 shims on
+top, and 1 loose board (0.90 x 0.036 x 0.24 m) on the ground at z -0.30..-0.06
+over the front bearer. 960 paint tris + 960 ink tris = 1920, 2 draws, 2
+materials (`mat_prop-board-stack`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-board-stack/prop-board-stack-paint.png`, 15 tiles: sheets
+256 px, planks and loose board 192 px, bearers 128 px, rims and shims 96 px;
+3 value bands + hatching on every tile). Corrugation ridges, rust, nail
+heads, knots and dirt are paint only on flat boxes, no readable text. Nodes:
+`PropBoardStack_Root`, `PropBoardStack_Paint`, `PropBoardStack_ink` (one
+merged shell over the 15 hull parts at 0.008 m, prop class; no detail rows).
+Bounds x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m; collision box
+x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m (1.60 x 0.60 x 0.70 m matching
+the mesh). Sheets stay inside z 0.202..0.274 (Sheet_A z 0.202..0.238, Sheet_B
+z 0.238..0.274), inside the ±0.30 depth limit. Every part matches its spec
+tri row (64, 60 x 6, 112 x 2, 48 x 2, 72, 40 x 2 = 960). The ink material
+follows the style/verifier rule (roughness 1.0, specular 0, backface cull,
+no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
+3-step vertex colour is on the painted mesh only. Builder scripts:
+`models/prop-board-stack/build/`. Editable source
+`models/prop-board-stack/prop-board-stack.blend` (packed atlas); GLB 180,816
+bytes, SHA-256 `70dcda2e5b0eb30b34756a9e7b8e7cc0af32090baca140c99fbfbe7b9621b2fa`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
