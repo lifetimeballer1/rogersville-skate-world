@@ -724,70 +724,46 @@ def paint_win_side(t, col, rng):
 
 
 def paint_kudzu(t, col, rng):
+    # FW14-KUDZU: 3 flat value bands, crisp leaf-cluster polygons and outlines; no hatch/blob/wear.
     light = mix(KUDZU_L, (182, 204, 122), 0.40)
     dark = mix(KUDZU_D, (24, 34, 16), 0.40)
     deep = mix(KUDZU_D, (8, 12, 6), 0.50)
     mid = col
-    mid_l = mix(mid, KUDZU_L, 0.45)
-    bands_v(t, mid, rng, mix(mid, KUDZU_L, 0.30), dark)
-    # deep under-foliage shadows and vine stems
-    t.blobs(deep, 16, 0.04, 0.06, 0.96, 0.96, 0.060)
-    t.blobs(mix(dark, deep, 0.30), 18, 0.04, 0.06, 0.96, 0.96, 0.050)
-    for _ in range(9):
-        u = rng.uniform(0.06, 0.80)
-        v = rng.uniform(0.05, 0.70)
-        pts = [(u, v)]
-        for _k in range(4):
-            pts.append((min(0.97, pts[-1][0] + rng.uniform(0.03, 0.12)),
-                        min(0.97, pts[-1][1] + rng.uniform(0.04, 0.12))))
-        t.line(pts, mix(WOOD_D, dark, 0.45), rng.uniform(1.6, 2.4))
-
-    def leaf(cu, cv, ru, rv, c, ang=0.0):
+    pale = mix(light, (232, 240, 190), 0.35)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.66, mid)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.05, pale)
+    t.rect(0.0, 0.95, 1.0, 1.0, deep)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.34), (1.0, 0.34)], deep, 1.4)
+    t.line([(0.0, 0.66), (1.0, 0.66)], deep, 1.4)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
+    # angular vine stems
+    for v, flip in ((0.20, 1), (0.50, -1), (0.80, 1)):
         pts = []
-        for k in range(7):
-            a = 2.0 * math.pi * k / 6.0 + ang
-            rr = 1.0 if k % 2 == 0 else 0.58
-            pts.append((cu + ru * rr * math.cos(a), cv + rv * rr * math.sin(a)))
-        t.poly(pts, c)
-        t.ell(cu - ru * 0.18, cv - rv * 0.18, ru * 0.42, rv * 0.34, mix(c, light, 0.42))
-
-    # dense leaf mass: dark layer, mid layer, light highlights on top
-    for layer, n, rr in ((0, 60, 0.055), (1, 70, 0.050), (2, 46, 0.044)):
-        for _ in range(n):
-            cu = rng.uniform(0.05, 0.95)
-            cv = rng.uniform(0.04, 0.95)
-            ru = rr * rng.uniform(0.7, 1.35)
-            rv = ru * rng.uniform(0.75, 1.0)
-            ang = rng.uniform(0.0, 1.2)
-            if layer == 0:
-                leaf(cu, cv, ru, rv, dark if rng.random() < 0.6 else mix(mid, dark, 0.55), ang)
-            elif layer == 1:
-                cc = mid if rng.random() < 0.6 else mix(mid, KUDZU_L, 0.45)
-                leaf(cu, cv, ru, rv, cc, ang)
-                if rng.random() < 0.45:
-                    t.line([(cu, cv), (cu + ru * 0.9 * math.cos(ang - 0.5), cv + rv * 0.9 * math.sin(ang - 0.5))],
-                           deep, 1.0)
+        for k in range(13):
+            u = 0.02 + 0.96 * k / 12.0
+            vv = v + flip * (0.045 if k % 2 else -0.045)
+            pts.append((u, min(0.93, max(0.07, vv))))
+        t.line(pts, deep, 1.9)
+    # crisp leaf-cluster polygons on a staggered grid
+    rows, cols = 6, 8
+    for r in range(rows):
+        for c in range(cols):
+            cu = (c + (0.5 if r % 2 else 0.0) + 0.5) / float(cols)
+            cv = (r + 0.5) / float(rows)
+            if cu < 0.07 or cu > 0.93:
+                continue
+            lc = [pale, mix(col, KUDZU_L, 0.45), mid, mix(mid, dark, 0.55)][(r + c * 2) % 4]
+            du, dv = 0.048, 0.042
+            pts = [(cu, cv - dv), (cu + du, cv), (cu, cv + dv), (cu - du, cv)]
+            t.poly(pts, lc)
+            t.line(pts + [pts[0]], deep, 1.4)
+            if (r + c) % 3 == 0:
+                t.rect(cu - 0.008, cv - 0.028, cu + 0.008, cv + 0.028, mix(lc, (244, 250, 220), 0.45))
             else:
-                cc = light if rng.random() < 0.5 else mid_l
-                leaf(cu, cv, ru * 0.85, rv * 0.85, cc, ang)
-                if rng.random() < 0.30:
-                    t.line([(cu, cv), (cu - ru * 0.8, cv - rv * 0.8)], deep, 1.0)
-    # trailing runners hanging down the base and dark crevice hatch
-    for _ in range(8):
-        u = rng.uniform(0.08, 0.92)
-        v0 = rng.uniform(0.72, 0.90)
-        pts = [(u, v0), (u + rng.uniform(-0.04, 0.04), min(0.99, v0 + rng.uniform(0.06, 0.14)))]
-        t.line(pts, mix(WOOD_D, dark, 0.30), 1.6)
-        leaf(pts[-1][0], pts[-1][1], 0.042, 0.034, mid_l if rng.random() < 0.5 else mid)
-    # ground shadow at the bottom, a few bare stems, hatching on the dark step
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.poly([(0, 0.90), (1, 0.90), (1, 0.97), (0, 0.97)], mix(deep, dark, 0.35))
-    t.blobs(mix(deep, dark, 0.30), 10, 0.04, 0.86, 0.96, 0.99, 0.036)
-    t.blobs(light, 10, 0.05, 0.06, 0.95, 0.54, 0.036)
-    t.hatch(0.03, 0.68, 0.97, 0.97, deep, 16, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.06, 0.97, 0.34, mix(light, (224, 240, 180), 0.24), 10, 0.09, -0.55, 1.15)
-    t.hatch(0.03, 0.30, 0.97, 0.70, deep, 9, 0.08, 0.75, 1.05)
-    t.wear(light, 4, 1.4)
+                t.line([(cu, cv - dv + 0.012), (cu, cv + dv - 0.012)], mix(lc, deep, 0.55), 1.2)
 
 
 D = {

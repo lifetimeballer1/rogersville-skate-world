@@ -120,3 +120,15 @@
 - Foundation water-table band raised/protruded to y 0.46..0.62, z -3.64..-3.52. Porch_Deck front edge board to y 0.18..0.32, z -5.04..-4.96. Porch_Steps apron pads moved onto the step top front corners at y 0.15..0.17 (x -0.40..0.10 / 1.50..2.00, z -5.50..-5.30). All extras sit proud of their parent faces; tiles clean.
 
 <!-- GROUND-R2-12 -->
+
+## Doors fix round 4 (pass 13)
+
+- Door leaf prism shrunk to 0.86 × 2.0 × 0.16 at (0.8, 1.38, -3.48) inside the 0.12 m frame reveal (no coplanar jamb/lintel/sill faces). Side window prisms set to 0.20 × 1.40 × 1.28 at (±6.08, 4.80, 1.0), so Win_Side rails stand 20 mm proud on x and z. AABBs, tris and asserts unchanged.
+
+<!-- DOORS-R4-13 -->
+
+## Walls fix round 4 (pass 14)
+
+- Frieze bands narrowed to x -5.92..5.92 so they butt the corner boards with no overlap or shared outer faces. Kudzu tile repainted clean: 3 flat value bands, crisp leaf-cluster polygons and outlines, vine stems; no blobs, hatch, wear, grain or cracks.
+
+<!-- WALLS-R4-14 -->
