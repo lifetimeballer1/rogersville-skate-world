@@ -1,3 +1,4 @@
+# R2-TOWNHALL-INK-FIX
 # GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
@@ -20,7 +21,7 @@ portico (floor 6.4 x 0.2 x 1.6 at y 0.4..0.6 z -7..-5.4; pediment roof
 y 0.6..3.4; 2 steps; double door leaves 1.28 x 3 x 0.2, threshold), rear stoop
 (4 x 0.4 x 1.25 at z 5.75..7.0), 4 tall front windows (1.4 x 2.4 x 0.16),
 4 tall side windows (0.16 x 2 x 1.2), and 2 sandbag walls (2.4 x 0.5 x 0.6).
-All 29 parts hull, 0 detail; building class ink 0.030 m; 4640 paint tris.
+All 29 parts hull, 0 detail; building class ink 0.018 m; 4640 paint tris.
 
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, oct flat = 16k - 4, gable fan (n=10) = 20k,
@@ -40,7 +41,7 @@ rect fan = 8k, rect flat = 8k - 4, oct flat = 16k - 4, gable fan (n=10) = 20k,
 import math
 
 ATLAS = 1024
-INK_T = 0.030
+INK_T = 0.018
 CLASS = "building"
 PREFIX = "TownHall"
 ROOT_NAME = "town-hall"

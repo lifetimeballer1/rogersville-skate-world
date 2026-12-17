@@ -55,10 +55,11 @@
 
 - **Ink mesh:** `TownHall_ink`
 - Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
+- Town-hall build shell: `layout.py` sets `INK_T = 0.018` with solidify displace cap `2.5 * INK_T = 0.045 m` (hard gate ink max 45 mm); class table header stays 0.030 m.
 - **Hull manifest:** 29 hull, 0 detail parts (29 rows). Hull: Foundation, Body, Belt_Course, Cornice, Roof_Flat, Flagpole_Stump, Notice_Board, Portico_Floor, Portico_Roof, Steps_Lower, Steps_Upper, Rear_Stoop, Col_L1, Col_L2, Col_R1, Col_R2, Door_Leaf_L, Door_Leaf_R, Door_Threshold, Win_Front_L1, Win_Front_L2, Win_Front_R1, Win_Front_R2, Win_Side_L1, Win_Side_L2, Win_Side_R1, Win_Side_R2, Sandbags_L, Sandbags_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
 - Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_town-hall`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.030 m (limit 0.085 m).
+- Painted material `mat_town-hall`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.018 m build shell (hard gate limit 0.045 m).
 
 ## Collision and use
 
@@ -86,7 +87,7 @@
 - Notice_Board: flat framed relief removed on the prism rings, bottom face y 8.2 flat on the roof slab top (no float, full support); spec wording updated (slab on the roof, no posts).
 - Rear_Stoop: flat block z 5.8..7.0, y 0..0.4, butts the foundation rear wall at z 5.8 (was 5.75, 3 cm gap/embed).
 - UVs: `face_uv` aspect-true mapping - full tile within 3x aspect, otherwise isotropic sub-rect centred on the projection (kills 24x foundation / 76-82x belt stretch).
-- Ink: flat rings on Foundation, Body, Roof_Flat, Portico_Floor, Steps, Notice_Board, Rear_Stoop and Portico_Roof remove the groove cap bloat on those parts; Cornice keeps its relief (50 clamped verts remain on its dentil rings, 0.030 m ink thick).
+- Ink: flat rings on Foundation, Body, Roof_Flat, Portico_Floor, Steps, Notice_Board, Rear_Stoop and Portico_Roof remove the groove cap bloat on those parts; Cornice keeps its relief (dentil rings clamp at the 0.045 m cap, 0.018 m build shell ink thick).
 
 ## Done when
 
@@ -104,3 +105,5 @@
 <!-- WALLS-PASS-8-town-hall -->
 
 <!-- GROUND-PASS-9-town-hall -->
+
+<!-- R2-TOWNHALL-INK-FIX -->

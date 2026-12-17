@@ -1,3 +1,4 @@
+# R2-TOWNHALL-INK-FIX
 # GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
@@ -8,9 +9,9 @@
 # never factory reset. Staged: STAGE=0 resets the scene and makes the two
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 29 preserved-name empties, the merged
-# 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
+# 0.018 m ink shell (2.5x cap = 45 mm), joins the paint mesh, saves and exports the GLB.
 # 29 parts (29 hull, 0 detail), 4640 paint + 4640 ink tris, 2 draws,
-# 2 mats, building class ink 0.030 m. Root node town-hall.
+# 2 mats, building class ink 0.018 m. Root node town-hall.
 import bpy
 import bmesh
 import json
@@ -395,8 +396,8 @@ def _wall_extras(name):
                 boxes.append((xa, xb, 0.60, 7.60, za, zb))          # corner board
         for y0, y1 in ((0.60, 0.76), (7.36, 7.60)):                  # plinth + eave band
             boxes += [
-                (-9.816, 9.816, y0, y1, -5.816, -5.696),
-                (-9.816, 9.816, y0, y1, 5.696, 5.816),
+                (-9.696, 9.696, y0, y1, -5.816, -5.696),
+                (-9.696, 9.696, y0, y1, 5.696, 5.816),
                 (-9.816, -9.696, y0, y1, -5.696, 5.696),
                 (9.696, 9.816, y0, y1, -5.696, 5.696),
             ]
@@ -467,7 +468,8 @@ def build_geom(p):
         elif name == "Portico_Roof":
             vs, fs = gen_prism(prm, (pos[0], 3.6, pos[2]), (size[0], 0.4, size[2]))
         elif name in ("Door_Leaf_L", "Door_Leaf_R"):
-            vs, fs = gen_prism(prm, (pos[0], 2.05, -5.87), (1.28, 2.7, 0.14))
+            cx = -0.64 if name.endswith("_L") else 0.64
+            vs, fs = gen_prism(prm, (cx, 2.05, -5.87), (1.28, 2.7, 0.14))
         elif name.startswith("Win_Front"):
             vs, fs = gen_prism(prm, (pos[0], 4.60, -5.88), (1.4, 2.4, 0.16))
         elif name.startswith("Win_Side"):
