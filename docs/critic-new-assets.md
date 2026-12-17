@@ -853,3 +853,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Face-extent UV mapping: `Guardrail_Front_Rail` 85.03x, `Guardrail_Back_Rail` 85.02x, `Creek_Slab` 80.08x, `Deck` 31.47x. Target median ≤ 2x, 0 tris > 10x.
 2. Move `Deck_Rubble` z 2.2 → 0.9 (z -0.4..2.2; clears `Twisted_Guardrail` z 2.95..3.85 by 0.75 m).
 3. Shorten `Twisted_Guardrail` x 3.8..6.8 → 5.10..6.80 (size 1.7 × 0.4 × 0.9, pos x 5.95; touches `Guardrail_Back_Rail` end 5.10, ends at deck edge 6.80 so the 6.8..7.7 gap stays open). Update the spec row.
+
+## Loop re-check: school-gym-the-gym (fix pass 2, eba6093)
+
+- **Date:** 2026-12-17. **Branch:** `model/school-gym-the-gym` head `eba6093` (runner; coder commit `f2fcbec`). **Fix scope:** revert aspect-fit UV; move `Back_Door` z 9.43 → 9.68 (z 9.60..9.76).
+- **Gates:** GLB 807,688 B, SHA-256 `ff4a345b527242a5…`; manifest 807,688 PASS; 32 nodes (30 empties + `Gym_Paint`/`Gym_ink`); 2 draws, 2 materials; 4,654 + 4,654 = 9,308 tris; bounds x ±4.5, y 0..8.55, z ±10.6 exact, ink top 8.580; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** `Foundation` x `Back_Door` 0.088 m³ **CLOSED** (door now in front of Foundation back plane 9.60, sits on Ground_Slab top y 0.15). UV restored to pass-1: median 2.35x, p95 37.61x, max 141.33x; 808 > 5x, 488 > 10x, 244 > 20x, 172 > 50x. Worst: `Ground_Slab` 141.33x, `Foundation` 37.61x, `Name_Tablet` 18.37x, `Step_1` 18.01x, `Step_2` 17.01x, `Step_3` 16.01x. **UV fix not landed.**
+- **Residual overlaps:** `Entry_Pediment` x `Body` 0.520 m³ (5.2×0.5×0.2; pediment z -9.8..-8.8 vs Body front -9.0); `Door_Leaf_L/R` x `Entry_Block` 0.1144 each (1.1×2.6×0.04); `Win_PosX_1..5` and `Win_NegX_1..5` x `Body` 0.0858 each (0.03×2.6×1.1); `Back_Window` x `Body` 0.096 (z 9.35..9.51); `Name_Tablet` x `Entry_Block` 0.052; `Step_3` x `Entry_Block` 0.032. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Ground_Slab` 141.33x (340 tris), `Foundation` 37.61x, `Name_Tablet` 18.37x, `Step_1` 18.01x, `Step_2` 17.01x, `Step_3` 16.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Move all side windows onto the wall planes: `Win_PosX_1..5` x 4.02..4.20 → 4.05..4.23; `Win_NegX_1..5` x -4.20..-4.02 → -4.23..-4.05; `Back_Window` z 9.35..9.51 → 9.40..9.56 (clears `Body` x ±4.05 and z 9.40; 0.954 m³ total).
+3. Move `Entry_Pediment` z -9.8..-8.8 → -10.0..-9.0 (clears `Body` front -9.0, 0.520 m³); move `Door_Leaf_L/R` z -9.72..-9.56 → -9.76..-9.60 and `Name_Tablet` z -9.68..-9.56 → -9.72..-9.60 (touch `Entry_Block` front -9.60).
