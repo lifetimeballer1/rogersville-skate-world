@@ -225,6 +225,30 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`tool-flashlight` was rebuilt in the ink-and-paint style
+(`models/specs/tool-flashlight.md`, weapons sheet 07 Flashlight): 15 cm
+rubber-armoured flashlight with an olive-green body, ribbed grip ring, warm
+paint-only lens (not emissive) and tail switch. 7 parts (6 hull, 1 detail),
+308 paint tris + 284 ink tris = 592, 2 draws, 2 materials
+(`mat_tool-flashlight`, `ink`), one 1024 px hand-painted atlas
+(`models/tool-flashlight/tool-flashlight-paint.png`, 7 tiles, 3 value bands +
+hatching). Paint is one mesh `ToolFlashlight_Paint` plus one merged ink mesh
+`ToolFlashlight_ink`; the ink shell covers the 6 hull parts at 0.004 m (item
+class); `Lens` is a 12-sided detail disc left as painted detail on the head
+carrier. The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.025, 0.02) is a spec
+number, not a node). Closed 12-sided prisms cannot give 60 tris, so Head is
+dodec 3 rings flat caps (68, spec 60) and Bezel is rect 4 rings fan caps (32,
+spec 40); the other 5 parts match the part table, paint total 308. The
+weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at this base,
+so the build follows the spec part table literally. Builder scripts:
+`models/tool-flashlight/build/`. Editable source
+`models/tool-flashlight/tool-flashlight.blend` (packed atlas); GLB 77,688
+bytes, SHA-256
+`f54ffb4c4f0d1acc8cfde8a56dacde47c54e8a73bf1a641dad59e7528f876886`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
