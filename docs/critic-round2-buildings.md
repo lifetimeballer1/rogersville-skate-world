@@ -980,3 +980,17 @@
 1. `Bag_1_1..Bag_3_4`: remove 4 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_bag`; paint 3 crisp burlap value bands + hard weave lines at 0.015 m pitch + stitch seam line.
 2. `Bag_3_1..Bag_3_4`: add a 0.04 m raised top seam ridge along each bag (10 mm high) + 2 pinch creases (0.03 m wide, 8 mm deep).
 3. `Bag_Tie*`: add 2 rope tails (0.10×0.02×0.02 m) per top bag + edge binding strips (0.03 m wide, 6 mm high) on the top layer; keep top tris ≤ 500.
+
+## Region polish: ROOF/top — garden-plot
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Soil` (2.20×0.10×1.00, 120 tris) inside the plot boards.
+- **Wavy cause in this region:** `paint_soil` has 3 `t.hatch` + 1 `t.blobs` + `t.wear`; `paint_board` has 3 `t.hatch` + 3 `t.blobs` + `t.wear`. The 2.2 m soil bed maps one tile, so hatch strokes read as waves.
+- **What is good:** recessed soil bed with separate boards, stakes and plants; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Soil`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_soil`; paint 3 crisp value bands + small pebble dots ≤ 0.02 m + hard row furrows at 0.25 m pitch.
+2. `Soil`: add 4 raised row ridges (0.08 m wide, 25 mm high, 2.0 m long) + a 0.05 m raised bed lip around the soil edge.
+3. Plot boards: remove 3 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_board`; paint 3 crisp value bands + hard plank lines + nail dots; keep top tris ≤ 340.
