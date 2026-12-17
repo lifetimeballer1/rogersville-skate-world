@@ -728,3 +728,17 @@
 1. `Roof`: add raised standing seams — 16 ribs (0.03 m wide, 12 mm high) across the 19.2 m barrel + 2 end fascia strips (0.12 m wide, 0.10 m high) at z ±9.6 + a gutter lip along both eaves; remove both `t.hatch` bands from `paint_roof` (lines 296–297) and `t.wear`; keep 6 short rust drips at seams.
 2. `Gable_Vent`: remove both `t.hatch` bands from `paint_vent` (lines 660–661); add 5 real louver slats (0.9×0.05×0.04 m, 0.10 m pitch, tilted 30°) in front of a dark panel recessed 30 mm.
 3. Add 2 roof scuppers (0.15 m square, 20 mm recess) at the low eaves and 2 downspouts (0.06 m dia) at the corners; keep roof tris ≤ 1,160.
+
+## Region polish: ROOF — country-church (head d7364f9)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `d7364f9` (GLB same as pass-2 build `1713415`, 5,620 paint tris / cap 6,000, 2 draws, 2 materials, atlas 1024 px, GLB 910,668 B).
+- **Roof parts:** `CountryChurch_Roof` (11×3×17, 700 tris, steep gable prism + convex 10-gon gable ends), `CountryChurch_Steeple_Base` (3.2×3.6×3.2, 260 tris), `CountryChurch_Steeple_Belfry` (2.6×1.4×2.6, 240 tris), `CountryChurch_Steeple_Spire` (1.8×0.9×1.8, 140 tris), `CountryChurch_Steeple_Cross` (36 tris). Roof = 1,376 paint tris of 5,620.
+- **Wavy cause in this region:** `paint_roof` ends with 3 `t.hatch(...)` bands + 3 `t.blobs(...)` + `t.wear`; `paint_spire` has 3 hatch bands + 3 blobs + wear; `paint_belfry` has 5 `t.hatch` calls + wear. The 17 m gable maps one 256 px tile, so hatch strokes read as waves over the roof. No raised seam, ridge cap, gutter or real louver slat geometry.
+- **What is good:** steep gable + 10-gon gable ends, full steeple stack (base, belfry, spire, cross) with real geometry; palette fits.
+
+**ROOF score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `CountryChurch_Roof`: remove the 3 `t.hatch` bands and 3 `t.blobs` from `paint_roof`; add 10 raised standing-seam ribs (0.03 m wide, 12 mm high) down each slope + a ridge cap (0.12 m wide, 20 mm high) — about 180 tris (only 380 tris of budget headroom).
+2. `CountryChurch_Steeple_Spire`: remove the 3 `t.hatch` bands and 3 `t.blobs` from `paint_spire`; add 8 raised ribs (0.025 m wide, 10 mm high) on the spire faces + a 0.10 m eave collar at the belfry top.
+3. `CountryChurch_Steeple_Belfry`: remove the 5 `t.hatch` calls and `t.wear` from `paint_belfry`; add 4 real louver slats per face (0.9×0.05×0.04 m, 0.12 m pitch) over a dark panel recessed 30 mm; keep total paint tris ≤ 6,000.
