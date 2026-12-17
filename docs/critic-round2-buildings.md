@@ -854,3 +854,17 @@
 1. `Pier_Cap`: remove 2 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_cap`; paint 3 crisp value bands + hard joint lines + small aggregate dots ≤ 0.04 m.
 2. `Pier_Cap`: add a 0.10 m drip lip (30 mm overhang, 60 mm deep) around all 4 edges + 2 expansion joints (20 mm wide, 8 mm deep grooves) across the 4.8 m length.
 3. Add 2 bridge drains (0.10 m square, 15 mm recess) at the low edge of the deck; keep roof tris ≤ 250.
+
+## Region polish: ROOF — beacon-tower (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Top region:** ruined beacon tower has no built roof; scored the top region = `Tarp_Canopy` (2.0×0.1×1.8, 180 tris, flat tarp slab) and `Top_Light` (0.18×0.2×0.18, 60 tris).
+- **Wavy cause in this region:** `paint_tarp` has 2 `t.hatch` + `t.wear`; `paint_top_light` has 2 `t.hatch` + `t.wear`. No sag ridge, hem lip or lamp cage geometry.
+- **What is good:** separate tarp canopy and top light parts; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Tarp_Canopy`: remove 2 `t.hatch` and `t.wear` from `paint_tarp`; paint 3 crisp value bands + hard fold lines + stitch dots ≤ 0.03 m.
+2. `Tarp_Canopy`: add 3 sag ridges (0.04 m wide, 15 mm high) + 0.08 m hem lip around the edge + 4 corner grommets (0.04 m dia).
+3. `Top_Light`: remove 2 `t.hatch` and `t.wear` from `paint_top_light`; add a 4-bar lamp cage (0.03 m square bars, 60 tris) around the light; keep top tris ≤ 420.
