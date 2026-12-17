@@ -5456,6 +5456,8 @@ window.addEventListener('keydown', e => {
         const c = placement ? nearestParkedCar(placement.cars, player.x, player.y) : null;
         if (c) setVeh(carTypeForParked(c));
       } else if (act.kind === 'exit-car') setVeh('walk');
+      else if (act.kind === 'door') baseHouseSetDoor(!baseHouse.isDoorOpen());
+      else if (act.kind === 'door-blocked') { toast('Barricaded shut — clear the boards in the build menu', 2.2); sound('build-error'); }
     }
   }
   if (e.key === '1') setVeh('skate');
@@ -5523,12 +5525,15 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'enter-car' || act.kind === 'exit-car') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'enter-car' || act.kind === 'exit-car'
+        || act.kind === 'door' || act.kind === 'door-blocked') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
+      else if (act.kind === 'door') baseHouseSetDoor(!baseHouse.isDoorOpen());
+      else if (act.kind === 'door-blocked') { toast('Barricaded shut — clear the boards in the build menu', 2.2); sound('build-error'); }
       else if (act.kind === 'enter-car') {
         const c = placement ? nearestParkedCar(placement.cars, player.x, player.y) : null;
         if (c) setVeh(carTypeForParked(c));
@@ -8526,6 +8531,17 @@ function claimWildSiteHere() {
 }
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  // Front door of the Lee St house wins over loot at the doorstep:
+  // standing at the door, Use means the door. Barricaded doors refuse
+  // with a hint instead of opening.
+  if (baseHouse) {
+    const dp = baseHouse.worldDoor();
+    if (dp && Math.hypot(player.x - dp.x, player.y - dp.y) <= 3.0) {
+      const op = baseHouse.getOpening('front_door');
+      if (op && op.tier > 0) return { kind: 'door-blocked', label: 'Barricaded' };
+      return { kind: 'door', label: baseHouse.isDoorOpen() ? 'Close door' : 'Open door' };
+    }
+  }
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   // Drive the parked car you ran up to (physical entry; day gate still applies).
   const smallRide = player.vehType === 'walk' || player.vehType === 'skate' || player.vehType === 'bike';
@@ -9402,7 +9418,7 @@ function update(dt, clockDt) {
     return;
   }
   state.frames += 1;
-  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position); } catch (e) {} }
+  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position, dt); } catch (e) {} }
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;

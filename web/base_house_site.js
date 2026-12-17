@@ -243,6 +243,14 @@ export function createBaseHouseSite(opts = {}) {
   let detailRoot = standIn;
   let doorGroup = null;
   let doorLeaf = null;
+  // Door swing: the leaf hinges on the south jamb (doorGroup at local
+  // z +0.58) and extends north. rotation.y NEGATIVE swings the tip +x —
+  // east, OUT of the house toward Lee Street. The door only ever swings
+  // out: angles live in [OPEN, 0], never inward. ~100 degrees open.
+  const DOOR_OPEN_ANGLE = -1.75;
+  const DOOR_SWING_SPEED = 3.4; // rad/s, eased per frame in updateLod
+  let doorAngle = null; // null until first frame: snap to target, no swing-in on load
+  let doorTarget = 0;
   const barricadeGroups = {};
   const postMeshes = [];
   let stepsGroup = null;
@@ -504,7 +512,8 @@ export function createBaseHouseSite(opts = {}) {
     }
     const door = state.openings.front_door;
     const doorBlocked = door.tier > 0 || !state.doorOpen;
-    if (doorGroup) doorGroup.rotation.y = doorBlocked ? 0 : -1.15;
+    doorTarget = doorBlocked ? 0 : DOOR_OPEN_ANGLE; // updateLod eases the leaf there
+    if (doorGroup && doorAngle === null) doorGroup.rotation.y = doorTarget;
   }
 
   // ------------------------------------------------------------ collision --
@@ -741,7 +750,16 @@ export function createBaseHouseSite(opts = {}) {
     return true;
   }
 
-  function updateLod(cameraPos) {
+  function updateLod(cameraPos, dt) {
+    // Ease the door leaf toward its target (outward swing only: the target
+    // is DOOR_OPEN_ANGLE or 0, and the step never overshoots inward).
+    if (doorGroup) {
+      if (doorAngle === null) doorAngle = doorTarget;
+      const step = DOOR_SWING_SPEED * (finite(dt) && dt > 0 ? dt : 1 / 60);
+      const d = doorTarget - doorAngle;
+      doorAngle += Math.max(-step, Math.min(step, d));
+      doorGroup.rotation.y = doorAngle;
+    }
     if (!cameraPos) return;
     const dx = cameraPos.x - ROOT_X, dz = cameraPos.z + ROOT_Y;
     const d2 = dx * dx + dz * dz;
@@ -796,6 +814,7 @@ export function createBaseHouseSite(opts = {}) {
     raidTarget,
     comfort,
     isDoorOpen: () => !!state.doorOpen,
+    doorAngleNow: () => doorAngle,
     isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
     useModelTemplate,
     modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
