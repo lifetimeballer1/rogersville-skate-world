@@ -214,7 +214,7 @@ along X and depth along Z.
 | Wood crate | `prop-wood-crate` | 0.8 × 0.8 × 0.8 m |
 | Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
-| Steel drum | `prop-steel-drum` | 0.58 m across × 0.90 m tall |
+| Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -413,36 +413,49 @@ joint, ink roughness 1.0 / specular 0 / no COLOR_0). Builder scripts:
 226,172 bytes, SHA-256 `4d5d99d61479c4909b717c4093f052e2e72a92a03c89d086dba13ae3c674fd2a`.
 
 `prop-steel-drum` was rebuilt in the ink-and-paint style
-(`models/specs/prop-steel-drum.md`; the night raid sheet `night_raid_sheet.webp`
-is not in the repo tree, so the build follows the spec part table): an upright
-200 L steel drum, blue-grey with ribbed hoops, a dented lid and rust streaks.
-New prop id, not in `web/model_pack.js` yet. 11 parts, all hull, 0 detail, on
-one painted mesh `PropSteelDrum_Paint`: 24-sided drum body (Ø0.56 x 0.80 m),
-bottom and top rolled rims and three rib hoops (all Ø0.58 m so the drum stays
-inside x/z ±0.29 and the 0.58 m collision box; lid 0.04 m thick sits on the
-top rim), 8-sided bung cap, bevelled blank label plate on the front (-Z) and
-two lid handles. 956 paint tris + 956 ink tris = 1912, 2 draws, 2 materials
-(`mat_prop-steel-drum`, `ink`), one 1024 px hand-painted atlas
-(`models/prop-steel-drum/prop-steel-drum-paint.png`, 11 tiles: body 384 px,
-lid 256 px, label 192 px, rims/hoops 128 px, bung and handles 96 px; 3 value
-bands + hatching on every tile, rust streaks, dents, scratches and rolled
-lips are paint only). Label and stencil areas stay blank: no readable text,
-no fuel branding, no leaking liquid or fire mesh. Nodes: `PropSteelDrum_Root`,
-`PropSteelDrum_Paint`, `PropSteelDrum_ink` (one merged shell over the 11 hull
-parts at 0.008 m, prop class; no detail rows). Bounds x -0.29..0.29,
-y 0.00..0.90, z -0.29..0.29 m; collision box x -0.29..0.29, y 0.00..0.90,
-z -0.29..0.29 m (0.58 x 0.58 x 0.90 m matching the mesh). Closed 24-sided
-prisms cannot give the spec's per-part 200 / 96 / 72 / 112 tri counts (fan =
-48k, flat = 48k - 4), so the 24-sided rows are balanced to keep the 956
-total: Drum_Body 188 (spec 200), Rim_Bottom 92 (96), Hoop_Lower 92 (72),
-Hoop_Mid 92 (96), Hoop_Upper 92 (72), Rim_Top 92 (96), Lid 96 (112); Bung_Cap
-44, Label_Plate 64 and Lid_Handle_A/B 52 each match the table. The ink
-material follows the style/verifier rule (roughness 1.0, specular 0,
-backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the
-spec; `Col` 3-step vertex colour is on the painted mesh only. Builder scripts:
+(`models/specs/prop-steel-drum.md`; the building ref sheets are in the repo
+under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
+`night_raid_sheet.webp` itself is not in the tree, so the build follows the
+spec part table): an upright 200 L steel drum, blue-grey with ribbed hoops, a
+dented lid, raised bung cap and lid handles, a blank sage label plate and rust
+streaks (paint only, no text). The prop id is wired in base `web/model_pack.js`
+(`nightProps.steel_drum: 'prop-steel-drum'`, preloaded by `web/game.js`); no
+game code places night props yet. 11 parts, all hull, 0 detail, on one painted
+mesh `PropSteelDrum_Paint`: 24-sided body (Ø0.56 x 0.80 m, 188 tris), 3 rib
+hoops and 2 rolled rims (Ø0.58, y 0..0.04 / 0.235..0.265 / 0.40..0.44 /
+0.575..0.605 / 0.82..0.86, 92 tris each), lid disc (Ø0.52 x 0.04 m, y 0.86..
+0.90, 96 tris), 8-sided bung cap (0.06 x 0.03 x 0.06 m at y 0.90..0.93, 44
+tris), blank label plate (0.20 x 0.21 x 0.02 m at y 0.61..0.82, z -0.288..
+-0.268, embedded into the body between Hoop_Upper and Rim_Top, 64 tris) and 2
+lid handles (0.14 x 0.03 x 0.04 m at y 0.90..0.93, corners inside r 0.248 of
+the lid disc, 52 tris each). 956 paint tris + 956 ink tris = 1912, 2 draws, 2
+materials (`mat_prop-steel-drum`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-steel-drum/prop-steel-drum-paint.png`, 11 tiles, 3 value bands +
+hatching, every pixel luma 40 or more; dents, rust, hoop shadows and the blank
+label bars are paint only). Nodes: `PropSteelDrum_Root`,
+`PropSteelDrum_Paint`, `PropSteelDrum_ink` (one merged ink mesh, 11 shells, one
+per hull part at 0.008 m, prop class; no detail rows). 1 root empty
+(`PropSteelDrum_Root`), no other empties. Bounds x -0.29..0.29, y 0.00..0.93,
+z -0.29..0.29 m; collision box x -0.29..0.29, y 0.00..0.93, z -0.29..0.29 m
+(0.58 x 0.58 x 0.93 m matching the mesh). The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Closed 24-sided prisms cannot give the
+200 / 96 / 72 / 112 spec counts (fan = 48k, flat = 48k - 4), so the 24-sided
+rows are balanced to keep the 956 total: Drum_Body 188, the five rims/hoops
+92 each, Lid 96; the spec table rows were corrected to these values. Fix pass
+1: cylindrical UV (u around the section once with the seam at the back and
+u 0.5 at the front, v along the axis top-down) on the body, hoops and rims, so
+the tile no longer wraps 2.83x around the drum; atlas luma floor 40 (was 597
+near-black bung pixels); bung cap and handles raised to y 0.90..0.93 on the
+lid top (no coplanar lid faces, no buried parts), handle corners pulled inside
+the lid disc (r 0.248, was 0.2715 floating above the rim); label plate moved
+between Hoop_Upper and Rim_Top and embedded flush into the body (was crossing
+both hoops and floating 4 mm). Builder scripts:
 `models/prop-steel-drum/build/`. Editable source
-`models/prop-steel-drum/prop-steel-drum.blend` (packed atlas); GLB 165,048
-bytes, SHA-256 `d3d38e8972dbc75a6362e8cefc7758db5d8dfb383267ed106052e599169c7f8b`.
+`models/prop-steel-drum/prop-steel-drum.blend` (packed atlas); GLB 165,100
+bytes, SHA-256 `7bbc462c65b93ad1526939e19ac7baa8a2c2467911bea2da3a2041fcf227cd94`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
