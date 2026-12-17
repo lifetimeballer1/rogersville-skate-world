@@ -142,6 +142,13 @@ function step(dt) {
     `translateX(${x.toFixed(1)}px) rotate(${(steer * 9).toFixed(1)}deg)`;
 }
 
+// The game exposes the on-foot state and toggle through window.__rsw; this
+// stand-in lets the Walk button be tried here the same way.
+window.__rsw = {
+  onFoot: false,
+  toggleOnFoot() { window.__rsw.onFoot = !window.__rsw.onFoot; },
+};
+
 const hud = createTouchHud({
   input,
   status: () => ({ mph: bike.v * 2.237, v: bike.v }),

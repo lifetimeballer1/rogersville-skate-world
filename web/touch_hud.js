@@ -241,6 +241,19 @@ body.build-mode #rsw-touch { display: none !important; }
   background: linear-gradient(180deg, rgba(255,190,70,.88), rgba(255,157,77,.88));
   border-color: #ffe19a; color: #241a0c;
 }
+/* Walk is the small mode switch above the two action orbs; it lights when
+   the rider is on foot. */
+.rsw-orb.rsw-small {
+  width: 54px; height: 54px;
+  font-size: 10px; letter-spacing: .06em;
+  opacity: .88;
+}
+.rsw-orb.rsw-on {
+  border-color: #ffe19a; color: #ffe19a;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(255,255,255,.14), transparent 60%),
+    linear-gradient(180deg, rgba(255,190,70,.30), rgba(255,157,77,.22));
+}
 
 /* Reduced motion: no scale, no glow drift. */
 @media (prefers-reduced-motion: reduce) {
@@ -296,6 +309,7 @@ export function createTouchHud({ input, status } = {}) {
       <div id="rsw-knob"></div>
     </div>
     <div id="rsw-actions">
+      <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false">Walk</button>
       <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie">Ollie</button>
       <button id="rsw-go" class="rsw-orb rsw-primary c-control" aria-label="Push off">Go</button>
     </div>
@@ -307,6 +321,7 @@ export function createTouchHud({ input, status } = {}) {
   const ringFill = stage.querySelector('.sw-fill');
   const goBtn = stage.querySelector('#rsw-go');
   const ollieBtn = stage.querySelector('#rsw-ollie');
+  const walkBtn = stage.querySelector('#rsw-walk');
 
   document.body.classList.add('rsw-touch');
 
@@ -443,6 +458,20 @@ export function createTouchHud({ input, status } = {}) {
   }
   bindOrb(goBtn, 'gas');
   bindOrb(ollieBtn, 'ollie');
+  // The old pad's Walk button goes with the pad, so the mode switch lives
+  // here: a tap toggles on foot and the button lights while walking.
+  walkBtn.addEventListener('click', () => {
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.toggleOnFoot === 'function') {
+      rsw.toggleOnFoot();
+      const onFoot = !!rsw.onFoot;
+      walkBtn.classList.toggle('rsw-on', onFoot);
+      walkBtn.setAttribute('aria-pressed', String(onFoot));
+    } else {
+      walkBtn.classList.toggle('rsw-on');
+      walkBtn.setAttribute('aria-pressed', String(walkBtn.classList.contains('rsw-on')));
+    }
+  });
 
   // The speed ring: the only readout the stick needs, drawn where the thumb
   // already is so it costs no screen space. Throttled to ~8 Hz.
@@ -471,6 +500,12 @@ export function createTouchHud({ input, status } = {}) {
         && !/^Loading town/.test(text)
         && !/^Building the town/.test(text);
       left.classList.toggle('rsw-urgent', urgent);
+    }
+    // Walk lights while the rider is on foot (the game owns the state).
+    const rsw = window.__rsw;
+    if (rsw && typeof rsw.onFoot === 'boolean') {
+      walkBtn.classList.toggle('rsw-on', rsw.onFoot);
+      walkBtn.setAttribute('aria-pressed', String(rsw.onFoot));
     }
   }
 
