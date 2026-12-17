@@ -431,6 +431,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "tool-rope-coiled",
+      "file": "tool-rope-coiled/tool-rope-coiled.glb",
+      "bytes": 108440
     }
   ]
 }
