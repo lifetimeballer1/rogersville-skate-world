@@ -47,11 +47,12 @@ class T:
         self.x0, self.y0, self.x1, self.y1 = rect
         self.w = float(self.x1 - self.x0)
         self.h = float(self.y1 - self.y0)
+        self.vb = 1.0
         self.rng = rng
         self.k = self.w / 100.0
 
     def P(self, u, v):
-        return (self.x0 + u * self.w, self.y0 + v * self.h)
+        return (self.x0 + u * self.w, self.y0 + v * self.h * self.vb)
 
     def fill(self, c):
         self.d.rectangle([self.x0, self.y0, self.x1 - 1, self.y1 - 1], fill=c)
@@ -63,7 +64,7 @@ class T:
         px = []
         for u, v in pts:
             x = min(max(self.x0 + u * self.w, self.x0), self.x1 - 1)
-            y = min(max(self.y0 + v * self.h, self.y0), self.y1 - 1)
+            y = min(max(self.y0 + v * self.h * self.vb, self.y0), self.y1 - 1)
             px.append((x, y))
         self.d.line(px, fill=c, width=max(1, int(round(w * self.k))))
 
@@ -72,7 +73,7 @@ class T:
 
     def ell(self, cu, cv, ru, rv, c):
         x, y = self.P(cu, cv)
-        self.d.ellipse([x - ru * self.w, y - rv * self.h, x + ru * self.w, y + rv * self.h], fill=c)
+        self.d.ellipse([x - ru * self.w, y - rv * self.w, x + ru * self.w, y + rv * self.w], fill=c)
 
     def hatch(self, u0, v0, u1, v1, c, n, length=0.14, ang=-0.7, w=1.3, jitter=0.25):
         rng = self.rng
@@ -112,6 +113,53 @@ class T:
             self.line([(u, v), (u + du, v + dv)], c, w)
 
 
+
+
+def lift_luma(img, floor=40):
+    """Hard gate: every atlas pixel has luma (Rec.601) >= floor. Lifts dark
+    pixels by an equal RGB offset so hue is kept and luma rises by that offset."""
+    px = img.load()
+    w, h = img.size
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            p = px[x, y]
+            r, g, b = p[0], p[1], p[2]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if lum < floor:
+                k = int(math.ceil(floor - lum))
+                px[x, y] = (min(255, r + k), min(255, g + k), min(255, b + k))
+                n += 1
+    return n
+
+
+def _filler(img, rect, fb, col, seed):
+    """End-grain filler below the face band (v > fb): plain mid tone, grain
+    dashes, a dark bottom band and hatching on it (3 value steps on the tile)."""
+    rng = random.Random(0xF111 + sum(ord(c) for c in seed))
+    dr = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    yb = y0 + int(round(fb * h))
+    if yb >= y1 - 2:
+        return
+    base = mix(col, (46, 38, 30), 0.16)
+    dr.rectangle([x0, yb, x1 - 1, y1 - 1], fill=jit(base, rng, 4))
+    dr.line([(x0, yb), (x1 - 1, yb)], fill=mix(base, (20, 16, 12), 0.35), width=max(1, int(w / 96)))
+    for _ in range(max(4, int(h / 24))):
+        gy = rng.randint(yb + 2, max(yb + 2, y1 - 3))
+        gx = rng.randint(x0, max(x0, x1 - w // 3))
+        dr.line([(gx, gy), (min(x1 - 1, gx + rng.randint(w // 8, w // 3)), gy + rng.randint(-1, 1))],
+                fill=mix(base, col, 0.45), width=1)
+    by = y1 - max(4, int((y1 - yb) * 0.38))
+    dr.rectangle([x0, by, x1 - 1, y1 - 1], fill=mix(base, (30, 24, 18), 0.30))
+    for _ in range(max(4, int(w / 12))):
+        hx = rng.randint(x0, x1 - 2)
+        hy = rng.randint(by, y1 - 1)
+        dr.line([(hx, hy), (min(x1 - 1, hx + max(4, w // 14)), max(by, hy - max(2, h // 20)))],
+                fill=mix(base, (22, 18, 14), 0.45), width=1)
+    dr.rectangle([x0, by, x0 + max(2, w // 6), y1 - 1], fill=mix(base, col, 0.30))
+
 def bands_v(t, col, rng, light, dark):
     """3 hard value bands stacked along v: light top, base mid, dark bottom."""
     t.fill(jit(col, rng, 5))
@@ -143,8 +191,8 @@ def knot(t, cu, cv, r, dark, deep, light):
 
 
 def nail(t, cu, cv, deep, light):
-    t.ell(cu, cv, 0.030, 0.050, deep)
-    t.ell(cu - 0.007, cv - 0.011, 0.013, 0.020, light)
+    t.ell(cu, cv, 0.020, 0.022, deep)
+    t.ell(cu - 0.001, cv - 0.001, 0.009, 0.009, light)
 
 
 def paint_plank(t, col, rng, loose=False):
@@ -311,6 +359,7 @@ def paint_rim(t, col, rng):
 def paint_tile(name, rect, rng):
     col = H(L.PART_BY_NAME[name][4])
     t = T(ImageDraw.Draw(IMG), rect, rng)
+    t.vb = L.UV_BAND[name]
     if name.startswith("Plank"):
         paint_plank(t, col, rng)
     elif name == "Loose_Board":
@@ -335,6 +384,17 @@ def main():
     assert len(rects) == 15, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    for _p in L.PARTS:
+        _fb = L.UV_BAND[_p[0]]
+        if _fb < 0.999:
+            _filler(IMG, rects[_p[0]], _fb, H(_p[4]), _p[0])
+    _lifted = lift_luma(IMG, 40)
+    _px = IMG.load()
+    _minl = min(0.299 * _px[_x, _y][0] + 0.587 * _px[_x, _y][1] + 0.114 * _px[_x, _y][2]
+                for _x in range(L.ATLAS) for _y in range(L.ATLAS))
+    print("LUMA_FLOOR lifted", _lifted, "min luma", round(_minl, 2))
+    assert _minl >= 36.0, _minl
+
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 

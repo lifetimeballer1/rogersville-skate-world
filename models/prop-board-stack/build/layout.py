@@ -5,8 +5,8 @@ Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
 build_prop_board_stack.py (inside Blender).
 
 1.60 x 0.60 x 0.70 m yard stack: 2 timber bearers on the ground, 6 weathered
-planks (1.60 x 0.036 x 0.44 m) stacked on them, 2 corrugated sheets stood on
-edge behind/atop the stack with folded rims (tops at y 0.70), 2 shims on top,
+planks (1.56 m long, staggered in x, y 0.08..0.296) stacked on them, 2 corrugated
+sheets standing on Plank_6 with folded rims (tops at y 0.70), 2 shims on top,
 and 1 loose board lying on the ground against the front bearer (z -0.30..-0.06).
 Corrugation ridges, rust and nail heads are paint only (flat boxes).
 15 parts, all hull, 0 detail: 960 paint + 960 ink tris, 2 draws, prop class
@@ -21,8 +21,10 @@ ATLAS = 1024
 INK_T = 0.008
 CLASS = "prop"
 
-R_PLANK = [(-0.80, 0.010), (-0.79, 0.003), (-0.58, 0.0), (-0.20, 0.0),
-           (0.20, 0.0), (0.58, 0.0), (0.79, 0.003), (0.80, 0.010)]
+R_PLANK = [(-0.78, 0.010), (-0.77, 0.003), (-0.58, 0.0), (-0.20, 0.0),
+           (0.20, 0.0), (0.58, 0.0), (0.77, 0.003), (0.78, 0.010)]
+def rplank(dx):
+    return [(a + dx, b) for a, b in R_PLANK]
 R_SHEET_A = [(-0.65, 0.008), (-0.64, 0.002), (-0.57, 0.0), (-0.45, 0.0), (-0.30, 0.0), (-0.15, 0.0), (-0.05, 0.0),
              (0.05, 0.0), (0.15, 0.0), (0.30, 0.0), (0.45, 0.0), (0.57, 0.0), (0.64, 0.002), (0.65, 0.008)]
 R_SHEET_B = [(-0.54, 0.008), (-0.53, 0.002), (-0.46, 0.0), (-0.34, 0.0), (-0.20, 0.0), (-0.06, 0.0), (0.02, 0.0),
@@ -33,40 +35,44 @@ R_LOOSE = [(-0.67, 0.010), (-0.66, 0.003), (-0.52, 0.0), (-0.34, 0.0), (-0.22, 0
            (-0.10, 0.0), (0.08, 0.0), (0.22, 0.003), (0.23, 0.010)]
 R_SHIM_A = [(-0.50, 0.008), (-0.49, 0.002), (-0.30, 0.0), (-0.11, 0.002), (-0.10, 0.008)]
 R_SHIM_B = [(0.10, 0.008), (0.11, 0.002), (0.30, 0.0), (0.49, 0.002), (0.50, 0.008)]
-R_BEARER = [(-0.18, 0.010), (-0.17, 0.004), (-0.10, 0.0), (0.0, 0.0),
-            (0.12, 0.0), (0.22, 0.0), (0.29, 0.004), (0.30, 0.010)]
+R_BEARER = [(-0.06, 0.010), (-0.05, 0.004), (-0.02, 0.0), (0.10, 0.0),
+            (0.22, 0.0), (0.26, 0.0), (0.29, 0.004), (0.30, 0.010)]
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- PropBoardStack_Paint (15 parts, 960 tris; all hull) ----------------
-    # 2 timber bearers: rect 8 rings fan caps = 8*8 = 64 tris each; y 0..0.08, z -0.18..0.30.
-    ("Bearer_A", "Paint", (0.08, 0.08, 0.48), (-0.50, 0.04, 0.06), "#43332A", 64, "prism",
+    # 2 timber bearers: rect 8 rings fan caps = 8*8 = 64 tris each; y 0..0.08, z -0.06..0.30
+    # (front face z -0.06 touched by the loose board).
+    ("Bearer_A", "Paint", (0.08, 0.08, 0.36), (-0.50, 0.04, 0.12), "#43332A", 64, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_BEARER)),
-    ("Bearer_B", "Paint", (0.08, 0.08, 0.48), (0.50, 0.04, 0.06), "#43332A", 64, "prism",
+    ("Bearer_B", "Paint", (0.08, 0.08, 0.36), (0.50, 0.04, 0.12), "#43332A", 64, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_BEARER)),
-    # 6 weathered planks: rect 8 rings flat caps = 8*8 - 4 = 60 tris each; z -0.14..0.30.
-    ("Plank_1", "Paint", (1.60, 0.036, 0.44), (0.0, 0.098, 0.08), "#8C7A64", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    ("Plank_2", "Paint", (1.60, 0.036, 0.44), (0.0, 0.134, 0.08), "#8C7A64", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    ("Plank_3", "Paint", (1.60, 0.036, 0.44), (0.0, 0.170, 0.08), "#6B4630", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    ("Plank_4", "Paint", (1.60, 0.036, 0.44), (0.0, 0.206, 0.08), "#8C7A64", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    ("Plank_5", "Paint", (1.60, 0.036, 0.44), (0.0, 0.242, 0.08), "#8C7A64", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    ("Plank_6", "Paint", (1.60, 0.036, 0.44), (0.0, 0.278, 0.08), "#6B4630", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_PLANK)),
-    # Corrugated sheets: rect 14 rings fan caps = 8*14 = 112 tris each; ribbed look is paint only.
-    ("Sheet_A", "Paint", (1.30, 0.46, 0.036), (0.0, 0.47, 0.22), "#7E8890", 112, "prism",
+    # 6 weathered planks, 1.56 m long, staggered in x by 0..±0.02 (ends stay inside x ±0.80),
+    # y 0.08..0.296, z -0.14..0.30; rect 8 rings flat caps = 60 tris each.
+    ("Plank_1", "Paint", (1.56, 0.036, 0.44), (0.0, 0.098, 0.08), "#8C7A64", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(0.0))),
+    ("Plank_2", "Paint", (1.56, 0.036, 0.44), (0.02, 0.134, 0.08), "#8C7A64", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(0.02))),
+    ("Plank_3", "Paint", (1.56, 0.036, 0.44), (-0.02, 0.170, 0.08), "#6B4630", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(-0.02))),
+    ("Plank_4", "Paint", (1.56, 0.036, 0.44), (0.01, 0.206, 0.08), "#8C7A64", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(0.01))),
+    ("Plank_5", "Paint", (1.56, 0.036, 0.44), (-0.01, 0.242, 0.08), "#8C7A64", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(-0.01))),
+    ("Plank_6", "Paint", (1.56, 0.036, 0.44), (0.0, 0.278, 0.08), "#6B4630", 60, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=rplank(0.0))),
+    # Corrugated sheets stand on Plank_6 top (y 0.296); tops end inside the folded rims
+    # (Sheet_A top y 0.68 inside Rim_A y 0.66..0.70; Sheet_B top y 0.62 inside Rim_B y 0.60..0.64).
+    ("Sheet_A", "Paint", (1.30, 0.384, 0.036), (0.0, 0.488, 0.22), "#7E8890", 112, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_SHEET_A)),
     ("Sheet_Rim_A", "Paint", (1.32, 0.04, 0.04), (0.0, 0.68, 0.22), "#8E969E", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_RIM_A)),
-    ("Sheet_B", "Paint", (1.20, 0.40, 0.036), (0.06, 0.44, 0.256), "#8C949C", 112, "prism",
+    ("Sheet_B", "Paint", (1.20, 0.324, 0.036), (0.06, 0.458, 0.256), "#8C949C", 112, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_SHEET_B)),
     ("Sheet_Rim_B", "Paint", (1.22, 0.04, 0.04), (0.06, 0.62, 0.256), "#9AA2AA", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_RIM_B)),
-    # Loose board: rect 9 rings fan caps = 8*9 = 72 tris; on the ground z -0.30..-0.06.
+    # Loose board: rect 9 rings fan caps = 72 tris; on the ground z -0.30..-0.06, its back
+    # face touches the bearer front faces at z -0.06.
     ("Loose_Board", "Paint", (0.90, 0.036, 0.24), (-0.22, 0.018, -0.18), "#8C7A64", 72, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_LOOSE)),
     # 2 stack shims: rect 5 rings fan caps = 8*5 = 40 tris each; on top of Plank_6.
@@ -110,6 +116,17 @@ def tile_rects():
     if y + row_h > ATLAS:
         raise RuntimeError("atlas overflow: %d" % (y + row_h))
     return rects
+
+
+def _uv_band(p):
+    _kind, _size, _prm = p[6], p[2], p[7]
+    if _kind == "prism" and _prm.get("style") == "cyl":
+        return 1.0
+    _s = sorted(_size, reverse=True)
+    return round(_s[1] / _s[0], 5) if _s[0] > 0 else 1.0
+
+
+UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
 
 
 if __name__ == "__main__":

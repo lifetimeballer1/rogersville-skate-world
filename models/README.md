@@ -538,33 +538,37 @@ atlas); GLB 160,712 bytes, SHA-256
 
 `prop-board-stack` was rebuilt in the ink-and-paint style
 (`models/specs/prop-board-stack.md`; the night raid sheet `night_raid_sheet.webp`
-is not in the repo tree, so the build follows the spec part table): a stack of
-weathered planks and two leaning corrugated sheets with a loose board, 1.60 x
-0.60 x 0.70 m. New prop id, not in `web/model_pack.js` yet. 15 parts, all
-hull, 0 detail, on one painted mesh `PropBoardStack_Paint`: 2 timber bearers
-(0.08 x 0.08 x 0.48 m) on the ground, 6 weathered planks (1.60 x 0.036 x 0.44
-m) stacked on them, 2 corrugated sheets (1.30 x 0.46 and 1.20 x 0.40 m) stood
-on edge behind/atop the stack with folded rims (tops at y 0.70), 2 shims on
-top, and 1 loose board (0.90 x 0.036 x 0.24 m) on the ground at z -0.30..-0.06
-over the front bearer. 960 paint tris + 960 ink tris = 1920, 2 draws, 2
-materials (`mat_prop-board-stack`, `ink`), one 1024 px hand-painted atlas
+is not in the repo tree, so the build follows the spec part table): a yard
+stack of 6 weathered planks on two timber bearers, two corrugated sheets
+standing on the stack with folded rims, two shims on top and one loose board
+on the ground at the front. New prop id, not in `web/model_pack.js` yet.
+15 parts, all hull, 0 detail, on one painted mesh `PropBoardStack_Paint`:
+2 timber bearers (0.08 x 0.08 x 0.36 m, z -0.06..0.30) on the ground;
+6 planks 1.56 x 0.036 x 0.44 m stacked y 0.08..0.296, staggered in x by
+0..±0.02 (ends stay inside x ±0.80); `Sheet_A` 1.30 x 0.384 x 0.036 m
+(y 0.296..0.68) and `Sheet_B` 1.20 x 0.324 x 0.036 m (y 0.296..0.62) stand on
+Plank_6 and end inside their folded rims (y 0.66..0.70 and 0.60..0.64, tops
+at y 0.70); 2 shims on Plank_6; `Loose_Board` 0.90 x 0.036 x 0.24 m on the
+ground (z -0.30..-0.06) with its back face touching the bearer fronts
+(z -0.06). 960 paint tris + 960 ink tris = 1920, 2 draws, 2 materials
+(`mat_prop-board-stack`, `ink`), one 1024 px hand-painted atlas
 (`models/prop-board-stack/prop-board-stack-paint.png`, 15 tiles: sheets
-256 px, planks and loose board 192 px, bearers 128 px, rims and shims 96 px;
-3 value bands + hatching on every tile). Corrugation ridges, rust, nail
-heads, knots and dirt are paint only on flat boxes, no readable text. Nodes:
-`PropBoardStack_Root`, `PropBoardStack_Paint`, `PropBoardStack_ink` (one
-merged shell over the 15 hull parts at 0.008 m, prop class; no detail rows).
-Bounds x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m; collision box
-x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m (1.60 x 0.60 x 0.70 m matching
-the mesh). Sheets stay inside z 0.202..0.274 (Sheet_A z 0.202..0.238, Sheet_B
-z 0.238..0.274), inside the ±0.30 depth limit. Every part matches its spec
-tri row (64, 60 x 6, 112 x 2, 48 x 2, 72, 40 x 2 = 960). The ink material
-follows the style/verifier rule (roughness 1.0, specular 0, backface cull,
-no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
-3-step vertex colour is on the painted mesh only. Builder scripts:
+256 px, planks/loose board 192 px, bearers 128 px, rims/shims 96 px; UV v2
+fit mapping at one mm/px, painter art squeezed into the face band with
+end-grain filler, round nail heads, every atlas pixel luma >= 36 (floor
+lift 40); corrugation ribs, rust, nails, knots and wear are paint only; no
+readable text). Nodes: `PropBoardStack_Root`, `PropBoardStack_Paint`,
+`PropBoardStack_ink` (one merged shell over the 15 hull parts at 0.008 m,
+prop class; no detail rows). Bounds x -0.80..0.80, y 0.00..0.70,
+z -0.30..0.30 m; collision box x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m
+(1.60 x 0.60 x 0.70 m matching the mesh). The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Builder scripts:
 `models/prop-board-stack/build/`. Editable source
-`models/prop-board-stack/prop-board-stack.blend` (packed atlas); GLB 180,816
-bytes, SHA-256 `70dcda2e5b0eb30b34756a9e7b8e7cc0af32090baca140c99fbfbe7b9621b2fa`.
+`models/prop-board-stack/prop-board-stack.blend` (packed atlas); GLB
+170,100 bytes, SHA-256 `ee68ebfb51a32af832720774731df24de6fca623d019f904b7d326de1bcd4ed5`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

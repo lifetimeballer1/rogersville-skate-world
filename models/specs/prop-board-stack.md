@@ -13,7 +13,7 @@
 - W × D × H: 1.60 × 0.60 × 0.70 m (header = part-table bounds = collision box = Done-when bounds).
 - No grid footprint (yard/road prop).
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Root node `PropBoardStack_Root`.
-- 1.60 × 0.60 × 0.70 m: 6 weathered planks (1.60 × 0.036 × 0.44 m) stacked on two bearers, two corrugated sheets stood on edge behind/atop the stack (tops at y 0.70 m), two shims, and one loose board resting on the ground against the front bearer.
+- 1.60 × 0.60 × 0.70 m: 6 weathered planks (1.56 × 0.036 × 0.44 m, staggered in x by 0..±0.02 inside x ±0.80) stacked on two bearers (z -0.06..0.30), two corrugated sheets standing on Plank_6 (y 0.296) behind the stack with folded rims (tops at y 0.70 m), two shims, and one loose board resting on the ground against the front bearer (its back face touches the bearer front at z -0.06).
 
 ## Parts (painted meshes `PropBoardStack_Paint`, one atlas `mat_prop-board-stack`, 1024 px; hull rule in Ink)
 
@@ -21,17 +21,17 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Bearer_A | timber bearer, chamfered | 0.08 × 0.08 × 0.48 | -0.5, 0.04, 0.06 | #43332A | 64 | hull |
-| Bearer_B | timber bearer, chamfered | 0.08 × 0.08 × 0.48 | 0.5, 0.04, 0.06 | #43332A | 64 | hull |
-| Plank_1 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.098, 0.08 | #8C7A64 | 60 | hull |
-| Plank_2 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.134, 0.08 | #8C7A64 | 60 | hull |
-| Plank_3 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.17, 0.08 | #6B4630 | 60 | hull |
-| Plank_4 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.206, 0.08 | #8C7A64 | 60 | hull |
-| Plank_5 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.242, 0.08 | #8C7A64 | 60 | hull |
-| Plank_6 | plank, bevelled | 1.6 × 0.036 × 0.44 | 0, 0.278, 0.08 | #6B4630 | 60 | hull |
-| Sheet_A | corrugated sheet, ribbed | 1.3 × 0.46 × 0.036 | 0, 0.47, 0.22 | #7E8890 with #A6512A rust paint | 112 | hull |
+| Bearer_A | timber bearer, chamfered | 0.08 × 0.08 × 0.36 | -0.5, 0.04, 0.12 | #43332A | 64 | hull |
+| Bearer_B | timber bearer, chamfered | 0.08 × 0.08 × 0.36 | 0.5, 0.04, 0.12 | #43332A | 64 | hull |
+| Plank_1 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | 0, 0.098, 0.08 | #8C7A64 | 60 | hull |
+| Plank_2 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | 0.02, 0.134, 0.08 | #8C7A64 | 60 | hull |
+| Plank_3 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | -0.02, 0.17, 0.08 | #6B4630 | 60 | hull |
+| Plank_4 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | 0.01, 0.206, 0.08 | #8C7A64 | 60 | hull |
+| Plank_5 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | -0.01, 0.242, 0.08 | #8C7A64 | 60 | hull |
+| Plank_6 | plank, bevelled, staggered | 1.56 × 0.036 × 0.44 | 0, 0.278, 0.08 | #6B4630 | 60 | hull |
+| Sheet_A | corrugated sheet, ribbed, on Plank_6 | 1.3 × 0.384 × 0.036 | 0, 0.488, 0.22 | #7E8890 with #A6512A rust paint | 112 | hull |
 | Sheet_Rim_A | sheet folded rim | 1.32 × 0.04 × 0.04 | 0, 0.68, 0.22 | #8E969E | 48 | hull |
-| Sheet_B | corrugated sheet, ribbed | 1.2 × 0.4 × 0.036 | 0.06, 0.44, 0.256 | #8C949C with #A6512A rust paint | 112 | hull |
+| Sheet_B | corrugated sheet, ribbed, on Plank_6 | 1.2 × 0.324 × 0.036 | 0.06, 0.458, 0.256 | #8C949C with #A6512A rust paint | 112 | hull |
 | Sheet_Rim_B | sheet folded rim | 1.22 × 0.04 × 0.04 | 0.06, 0.62, 0.256 | #9AA2AA | 48 | hull |
 | Loose_Board | loose board, chamfered | 0.9 × 0.036 × 0.24 | -0.22, 0.018, -0.18 | #8C7A64 | 72 | hull |
 | Shim_A | stack shim | 0.4 × 0.036 × 0.16 | -0.3, 0.314, 0.1 | #6B4630 | 40 | hull |
@@ -55,15 +55,11 @@
 ## Sheet traps
 
 - Section 10 gives no dimensions: 1.60 × 0.60 × 0.70 m is this spec's value.
+- Sheets stand on Plank_6 (bottom y 0.296) and end inside the folded rims (Sheet_A top 0.68 inside Rim_A 0.66..0.70; Sheet_B top 0.62 inside Rim_B 0.60..0.64); the loose board lies at z -0.30..-0.06 on the ground and its back face touches the bearer fronts at z -0.06.
+- Sheet_A z 0.202..0.238 and Sheet_B z 0.238..0.274 stay inside z ±0.30.
 - Corrugated ridges, rust and nail heads are paint only; keep the corrugation to a painted stripe pattern on flat boxes.
 - Palette from section 08: weathered wood #8C7A64, wet asphalt #3A4448, rust #B15E3A/#A6512A. No readable text on planks.
 - The dry corrugated sheet colours in section 08 (corrugated rust swatch) are paint references, not separate materials.
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
-- Sheets stay inside z ±0.30 (Sheet_A z 0.202..0.238, Sheet_B z 0.238..0.274); the loose board lies at z -0.30..-0.06 on the ground and overlaps the front bearer (not floating).
 
 ## Done when
 
