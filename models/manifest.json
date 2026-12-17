@@ -163,6 +163,11 @@
       "bytes": 212108
     },
     {
+      "id": "bridge-broken-span",
+      "file": "bridge-broken-span/bridge-broken-span.glb",
+      "bytes": 712224
+    },
+    {
       "id": "cemetery-the-stones",
       "file": "cemetery-the-stones/cemetery-the-stones.glb",
       "bytes": 959552
