@@ -1,11 +1,11 @@
 // Day-1 start route: wake at 1295 Turner Lindsey, ride ~140 m to the white
 // house at 1205 and claim it. Pure data + blueprint rules, Node-testable.
 // Coordinates are scene metres from web/photo_spots.js (1295: 26,-630;
-// 1205 frontage: 163,-671). New assets only: every visual named here is a
+// 1205 lot centre: 154,-683 (shifted east/north so the lot clears the neighbouring barn)). New assets only: every visual named here is a
 // models/<id> pack id; ref-only sheets are listed in docs/NEW_ASSETS.md.
 export const START_1295 = Object.freeze({ x: 26, y: -630, h: Math.atan2(163 - 26, -671 + 630) });
 export const HOME_1205_SITE_ID = 'turner-1205-white-house';
-export const HOME_1205 = Object.freeze({ x: 150, y: -685 });
+export const HOME_1205 = Object.freeze({ x: 154, y: -683 });
 export const FIRST_CACHE = Object.freeze({ x: 38, y: -642, withinM: 30 });
 export const ROUTE_1295_TO_1205_M = Math.round(Math.hypot(HOME_1205.x - START_1295.x, HOME_1205.y - START_1295.y));
 
