@@ -1409,3 +1409,13 @@
 - **(c) Fastener marks PASS:** rivets on every tile (body/silo/ladder/shed/trunk 4–6; posts 4; rails 3).
 - **(d) Raised geometry PASS:** `Fence_Post_1..3` moved to z 8.62 (z 8.54–8.70), 0.02 m proud of rails (z 8.52–8.68) and stand y 0.3–1.4 with caps 0.27 above top rail; `Shed_Post_L/R` at z -4.50 (z -4.57..-4.43), 0.17 m in front of `Shed_Body` face -4.40, y 0.3–2.9 under roof; `Silo_Ladder` z 2.85–3.05, 0.05 m proud of silo face 3.0; barn/silo/shed bodies and trunks are real volumes on slab top 0.3. Minor: battens and sill trim are paint only, no corner boards.
 - **(e) Reads at iPhone size PASS:** cream boarded walls with single batten lines, red silo base, bark seams and post-and-rail fence read clearly. **WALLS PASS 8/10.**
+
+## Queue check: farm-the-orchard GROUND — 196217fa — PASS 8/10
+
+- **Built head:** `196217facb082fd1c942374cad2631bd18c8887e` (GLB 990,440 B). **Gates PASS:** paint 5,998 ≤ 6,000; total 11,996; draws 2; GLB 990,440 B < 1.5 MB; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS. Build includes ground script 60affea.
+- **Region:** `Ground_Slab`, `Tree1..4_Canopy`, `Tractor_Body`, `Tractor_Wheel_RL/RR/FL/FR`, `Tractor_Seat`, `Crate_1/2`, `Fruit_Crate_1/2`, `Barrel`, `Pallet_1/2`, `Tilled_Row_1..3`.
+- **(a) Clean value bands PASS:** all 13 ground painters (`paint_ground`, `paint_canopy_apples/plain`, `paint_tractor_body`, `paint_wheel_rear/front`, `paint_seat`, `paint_crate`, `paint_fruit_crate`, `paint_barrel`, `paint_pallet`, `paint_tilled_row`) use `bands3`; 0 hatch / 0 blobs / 0 wear. Dead old `_crate`/`_canopy`/`_wheel` helpers are unused.
+- **(b) Seam lines PASS:** each tile has crisp seams/joints (ground dirt patches and grass seams, canopy leaf blocks, tractor panel seams, wheel tread lines, crate plank joints, barrel hoop lines, pallet slats, tilled furrows).
+- **(c) Fastener marks PASS:** rivets on every ground tile (4–6 per tile).
+- **(d) Raised geometry PASS:** tractor body raised to y 0.8–1.8 (1.0 tall, was 0.9) and wheels RL/RR y 0.3–1.5 (1.2 tall, was 1.1), FL/FR y 0.3–1.1, all on slab top 0.3; `Tractor_Seat` y 1.7–2.2 rides on body top 1.8; `Tilled_Row_1..3` y 0.3–0.5 stand 0.2 m proud of ground; `Pallet_2` y 0.46–0.62 stacks on `Pallet_1` top 0.46; `Fruit_Crate_2` y 1.0–1.7 stacks on `Fruit_Crate_1` top 1.0; crates y 0.3–1.1, barrel y 0.3–1.3; canopies on trunks. Minor: no separate wheels-axle or seat-post geometry.
+- **(e) Reads at iPhone size PASS:** grass/dirt slab, orange tractor with black wheels, stacked crates, furrow rows and apple canopies read clearly. **GROUND PASS 8/10.**
