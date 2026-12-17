@@ -167,6 +167,18 @@ IRON_D = H("#43332A")
 
 
 # ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
 def paint_creek(t, col, rng):
     light = mix(WATER, (190, 226, 228), 0.42)
     dark = mix(WATER, CURRENT, 0.55)
@@ -472,216 +484,84 @@ def paint_abutment(t, col, rng, cracks_on=True):
 
 
 def paint_rail(t, col, rng):
-    light = mix(STEEL, (220, 226, 232), 0.40)
-    dark = mix(RUST_D, (22, 12, 8), 0.35)
-    deep = mix(RUST_D, (14, 8, 6), 0.45)
-    t.fill(jit(col, rng, 5))
-    # value bands: worn steel top, rust body, dark rust bottom
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(STEEL, col, 0.45))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.45))
-    # corrugated W-beam ridges along x (u)
-    for v in (0.16, 0.50, 0.84):
-        t.line([(0.0, v), (1.0, v)], deep, 2.2)
-        t.line([(0.0, v - 0.035), (1.0, v - 0.035)], mix(col, (240, 200, 170), 0.35), 1.2)
-        t.line([(0.0, v + 0.035), (1.0, v + 0.035)], mix(col, dark, 0.40), 1.4)
-    # worn steel scrapes (#8B939C) on the top ridge
-    for _ in range(14):
-        u = rng.uniform(0.02, 0.80); v = rng.uniform(0.06, 0.30); ln = rng.uniform(0.06, 0.16)
-        t.line([(u, v), (u + ln, v + rng.uniform(-0.02, 0.02))], mix(STEEL, light, rng.uniform(0.10, 0.45)),
-               rng.uniform(1.4, 2.4))
-    # rust blotches and streaks
-    for _ in range(12):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.30, 0.92)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, rv, mix(RUST_D, col, rng.uniform(0.10, 0.45)))
-    for _ in range(8):
-        u = rng.uniform(0.04, 0.94); v = rng.uniform(0.30, 0.70); ln = rng.uniform(0.08, 0.20)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)], mix(RUST_D, deep, 0.35), rng.uniform(1.4, 2.2))
-    # bolt heads
-    for u in (0.08, 0.30, 0.52, 0.74, 0.94):
-        t.ell(u, 0.50, 0.022, 0.10, deep)
-        t.ell(u, 0.50, 0.014, 0.065, mix(STEEL, light, 0.30))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.22, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR4-RAIL: 3 clean bands, crisp steel band and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.0, 0.40, 1.0, 0.60, mix(STEEL, col, 0.35))
+    t.line([(0.0, 0.40), (1.0, 0.40)], deep, 1.6)
+    t.line([(0.0, 0.60), (1.0, 0.60)], deep, 1.6)
+    for u in (0.12, 0.30, 0.50, 0.70, 0.88):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.2)
+    rivets(t, ((0.10, 0.50), (0.50, 0.50), (0.90, 0.50)), deep, light)
 
 
 def paint_post(t, col, rng):
-    light = mix(STEEL, (220, 226, 232), 0.40)
-    dark = mix(POST, (18, 22, 28), 0.40)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0.0, 0.0), (0.34, 0.0), (0.30, 1.0), (0.0, 1.0)], mix(col, light, 0.35))
-    t.poly([(0.68, 0.0), (1.0, 0.0), (1.0, 1.0), (0.62, 1.0)], mix(col, dark, 0.40))
-    t.line([(0.34, 0.0), (0.30, 1.0)], mix(col, dark, 0.35), 1.4)
-    t.line([(0.68, 0.0), (0.62, 1.0)], mix(col, dark, 0.35), 1.4)
-    # top cap band (v=0 is the post top y=8.3)
-    t.rect(0.0, 0.0, 1.0, 0.14, mix(STEEL, dark, 0.25))
-    t.rect(0.0, 0.0, 1.0, 0.04, mix(STEEL, light, 0.35))
-    t.rect(0.0, 0.14, 1.0, 0.17, dark)
-    # rust streaks (#A6512A)
-    for _ in range(8):
-        u = rng.uniform(0.08, 0.92); v = rng.uniform(0.18, 0.70); ln = rng.uniform(0.08, 0.24)
-        t.line([(u, v), (u + rng.uniform(-0.02, 0.02), v + ln)], mix(RUST, col, rng.uniform(0.10, 0.45)),
-               rng.uniform(1.4, 2.6))
-    t.blobs(mix(RUST, col, 0.35), 5, 0.1, 0.2, 0.9, 0.9, 0.05)
-    # bolt
-    t.ell(0.5, 0.30, 0.07, 0.05, dark)
-    t.ell(0.5, 0.30, 0.045, 0.032, mix(STEEL, light, 0.30))
-    t.hatch(0.04, 0.68, 0.96, 0.96, dark, 8, 0.10, -0.7, 1.2)
-    t.hatch(0.04, 0.20, 0.96, 0.44, mix(light, (255, 255, 255), 0.20), 5, 0.09, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # BR4-POST: 3 clean bands, crisp bands and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.50, 0.86):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
 
 
 def paint_twisted(t, col, rng):
-    light = mix(STEEL, (220, 226, 232), 0.40)
-    dark = mix(RUST_D, (22, 12, 8), 0.35)
-    deep = mix(RUST_D, (14, 8, 6), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.25))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.45))
-    # bent rail: kinked diagonal bands (twisted, hanging)
-    for k in range(4):
-        u0 = 0.06 + k * 0.24
-        pts = [(u0, 0.08), (u0 + 0.14, 0.30), (u0 + 0.06, 0.56), (u0 + 0.18, 0.92)]
-        t.line(pts, deep, 3.2)
-        t.line([(p[0] - 0.025, p[1]) for p in pts], mix(col, (240, 200, 170), 0.35), 1.6)
-        t.line([(p[0] + 0.025, p[1]) for p in pts], mix(col, dark, 0.40), 1.4)
-    # worn steel scratches (#56606A) and rust blotches
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.90); v = rng.uniform(0.08, 0.88); ln = rng.uniform(0.06, 0.16)
-        t.line([(u, v), (u + ln, v + rng.uniform(-0.10, 0.10))], mix(POST, light, rng.uniform(0.10, 0.40)),
-               rng.uniform(1.4, 2.4))
-    for _ in range(10):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.10, 0.92)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, rv, mix(RUST_D, col, rng.uniform(0.10, 0.45)))
-    # kink creases
-    for u in (0.30, 0.62):
-        t.line([(u, 0.0), (u + 0.04, 1.0)], deep, 2.4)
-        t.line([(u + 0.03, 0.0), (u + 0.07, 1.0)], mix(col, light, 0.35), 1.2)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.22, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR4-TWISTED: 3 clean bands, crisp bent bands and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.44, 0.68, 0.86):
+        t.line([(0.0, v), (0.34, v + 0.06), (0.66, v - 0.06), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.012), (0.34, v + 0.072), (0.66, v - 0.048), (1.0, v + 0.012)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.14, 0.50), (0.50, 0.50), (0.86, 0.50)), deep, light)
 
 
 def paint_barricade(t, col, rng, sign=False):
-    light = mix(CREAM, (255, 250, 235), 0.35)
-    dark = mix(IRON_D, (14, 10, 8), 0.35)
-    cream_d = mix(CREAM, STONE, 0.40)
-    gold_l = mix(LINE, (255, 240, 180), 0.40)
-    gold_d = mix(LINE, (80, 60, 20), 0.40)
-    t.fill(jit(col, rng, 5))
-    # sawhorse board: v=0 top (y=8.6), v=1 bottom (y=7.6)
-    t.poly([(0, 0), (1, 0), (1, 0.20), (0, 0.26)], mix(col, light, 0.25))
-    t.poly([(0, 0.74), (1, 0.68), (1, 1), (0, 1)], mix(col, dark, 0.35))
-    # diagonal orange / cream stripes (#A6512A / #D6C3A3) across the board, no text
-    n = 7
-    for k in range(-1, n + 1):
-        u0 = k / float(n)
-        w = 0.5 / float(n)
-        pts = [(u0, 0.06), (u0 + w, 0.06), (u0 + w + 0.22, 0.74), (u0 + 0.22, 0.74)]
-        t.poly(pts, jit(CREAM, rng, 4) if k % 2 == 0 else jit(col, rng, 4))
-    # stripe edge lines
-    for k in range(-1, n + 1):
-        u0 = k / float(n)
-        t.line([(u0, 0.06), (u0 + 0.22, 0.74)], dark, 1.6)
-    # top and bottom rails
-    t.rect(0.0, 0.0, 1.0, 0.07, mix(CREAM, cream_d, 0.35))
-    t.rect(0.0, 0.0, 1.0, 0.025, light)
-    t.rect(0.0, 0.07, 1.0, 0.10, dark)
-    t.rect(0.0, 0.74, 1.0, 0.82, mix(LINE, gold_d, 0.30))
-    t.rect(0.0, 0.74, 1.0, 0.765, gold_l)
-    t.rect(0.0, 0.82, 1.0, 0.85, dark)
-    # legs (#43332A) at the bottom
-    t.rect(0.0, 0.85, 1.0, 1.0, mix(IRON_D, dark, 0.20))
-    for u in (0.10, 0.34, 0.62, 0.88):
-        t.rect(u, 0.85, u + 0.07, 1.0, mix(IRON_D, dark, 0.45))
-        t.rect(u + 0.01, 0.85, u + 0.025, 1.0, mix(POST, light, 0.25))
-    # bolts on the board
-    for u in (0.08, 0.92):
-        t.ell(u, 0.40, 0.022, 0.055, dark)
-        t.ell(u, 0.40, 0.013, 0.034, mix(STEEL, light, 0.30))
+    # BR4-BARRICADE: 3 clean bands, crisp stripes, blank sign panel.
+    light = mix(col, CREAM, 0.42)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for i in range(4):
+        v = 0.10 + i * 0.20
+        t.rect(0.04, v, 0.96, v + 0.10, mix(CREAM, col, 0.25))
+        t.line([(0.04, v), (0.96, v)], deep, 1.4)
+        t.line([(0.04, v + 0.10), (0.96, v + 0.10)], deep, 1.4)
     if sign:
-        # blank sign panel (#43332A) with a cream border, no lettering, no arrow
-        t.rect(0.24, 0.16, 0.76, 0.64, dark)
-        t.rect(0.26, 0.18, 0.74, 0.62, mix(IRON_D, (20, 14, 10), 0.25))
-        t.rect(0.29, 0.21, 0.71, 0.59, mix(CREAM, cream_d, 0.30))
-        t.rect(0.29, 0.21, 0.71, 0.26, light)
-        t.rect(0.29, 0.54, 0.71, 0.59, cream_d)
-        t.line([(0.29, 0.21), (0.71, 0.21), (0.71, 0.59), (0.29, 0.59), (0.29, 0.21)], dark, 2.2)
-        # blank faded lines only (no text)
-        for k in range(2):
-            v = 0.32 + k * 0.12
-            t.line([(0.34, v), (rng.uniform(0.56, 0.66), v)], mix(STONE, CREAM, 0.40), 1.6)
-        for _ in range(5):
-            cu = rng.uniform(0.32, 0.68); cv = rng.uniform(0.24, 0.56)
-            ru = rng.uniform(0.015, 0.035)
-            t.ell(cu, cv, ru, ru * 0.7, mix(RUST, CREAM, rng.uniform(0.25, 0.55)))
-    # rust streaks and wear
-    for _ in range(10):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.10, 0.55); ln = rng.uniform(0.08, 0.20)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)], mix(RUST_D, col, rng.uniform(0.10, 0.40)),
-               rng.uniform(1.4, 2.2))
-    t.hatch(0.03, 0.84, 0.97, 0.98, dark, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.20, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+        t.rect(0.14, 0.18, 0.86, 0.82, mix(IRON_D, col, 0.25))
+        t.line([(0.14, 0.18), (0.86, 0.18), (0.86, 0.82), (0.14, 0.82), (0.14, 0.18)], mix(CREAM, col, 0.30), 2.0)
+        t.rect(0.24, 0.56, 0.76, 0.62, mix(CREAM, col, 0.35))
+        t.rect(0.24, 0.40, 0.66, 0.46, mix(CREAM, col, 0.35))
+    rivets(t, ((0.10, 0.06), (0.50, 0.06), (0.90, 0.06), (0.10, 0.94), (0.50, 0.94), (0.90, 0.94)), deep, light)
 
 
 def paint_kudzu(t, col, rng):
-    light = mix(MOSS_L, (196, 216, 132), 0.42)
-    dark = mix(MOSS_D, (20, 30, 14), 0.42)
-    deep = mix(MOSS_D, (8, 12, 6), 0.52)
-    mid = col
-    mid_l = mix(mid, MOSS_L, 0.45)
-    bands_v(t, mid, rng, mix(mid, MOSS_L, 0.30), dark)
-    t.blobs(deep, 16, 0.04, 0.06, 0.96, 0.96, 0.060)
-    t.blobs(mix(dark, deep, 0.30), 18, 0.04, 0.06, 0.96, 0.96, 0.050)
-    for _ in range(8):
-        u = rng.uniform(0.06, 0.80)
-        v = rng.uniform(0.05, 0.70)
-        pts = [(u, v)]
-        for _k in range(4):
-            pts.append((min(0.97, pts[-1][0] + rng.uniform(0.03, 0.12)),
-                        min(0.97, pts[-1][1] + rng.uniform(0.04, 0.12))))
-        t.line(pts, mix(MUD, dark, 0.45), rng.uniform(1.6, 2.4))
-
-    def leaf(cu, cv, ru, rv, c, ang=0.0):
-        pts = []
-        for k in range(7):
-            a = 2.0 * math.pi * k / 6.0 + ang
-            rr = 1.0 if k % 2 == 0 else 0.58
-            pts.append((cu + ru * rr * math.cos(a), cv + rv * rr * math.sin(a)))
-        t.poly(pts, c)
-        t.ell(cu - ru * 0.18, cv - rv * 0.18, ru * 0.42, rv * 0.34, mix(c, light, 0.42))
-
-    for layer, n, rr in ((0, 56, 0.058), (1, 64, 0.052), (2, 42, 0.046)):
-        for _ in range(n):
-            cu = rng.uniform(0.05, 0.95)
-            cv = rng.uniform(0.04, 0.95)
-            ru = rr * rng.uniform(0.7, 1.35)
-            rv = ru * rng.uniform(0.75, 1.0)
-            ang = rng.uniform(0.0, 1.2)
-            if layer == 0:
-                leaf(cu, cv, ru, rv, dark if rng.random() < 0.6 else mix(mid, dark, 0.55), ang)
-            elif layer == 1:
-                cc = mid if rng.random() < 0.6 else mix(mid, MOSS_L, 0.45)
-                leaf(cu, cv, ru, rv, cc, ang)
-                if rng.random() < 0.45:
-                    t.line([(cu, cv), (cu + ru * 0.9 * math.cos(ang - 0.5), cv + rv * 0.9 * math.sin(ang - 0.5))],
-                           deep, 1.0)
-            else:
-                cc = light if rng.random() < 0.5 else mid_l
-                leaf(cu, cv, ru * 0.85, rv * 0.85, cc, ang)
-                if rng.random() < 0.30:
-                    t.line([(cu, cv), (cu - ru * 0.8, cv - rv * 0.8)], deep, 1.0)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.poly([(0, 0.90), (1, 0.90), (1, 0.97), (0, 0.97)], mix(deep, dark, 0.35))
-    t.blobs(mix(deep, dark, 0.30), 10, 0.04, 0.86, 0.96, 0.99, 0.036)
-    t.blobs(light, 10, 0.05, 0.06, 0.95, 0.54, 0.036)
-    t.hatch(0.03, 0.68, 0.97, 0.97, deep, 16, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.06, 0.97, 0.34, mix(light, (224, 240, 180), 0.24), 10, 0.09, -0.55, 1.15)
-    t.hatch(0.03, 0.30, 0.97, 0.70, deep, 9, 0.08, 0.75, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR4-KUDZU: 3 clean bands, crisp leaf polygons and vine lines.
+    light = mix(col, MOSS_L, 0.72)
+    dark = mix(col, MOSS_D, 0.68)
+    deep = mix(MOSS_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    for u in (0.16, 0.50, 0.84):
+        t.line([(u, 0.04), (u + 0.04, 0.96)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.07, deep)
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    rivets(t, ((0.08, 0.12), (0.50, 0.12), (0.92, 0.12), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 D = {

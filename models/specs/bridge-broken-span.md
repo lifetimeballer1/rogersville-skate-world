@@ -84,3 +84,9 @@
 - [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-bridge-broken-span-spec -->
+
+## roof fix round 1 (BR4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR4-spec -->

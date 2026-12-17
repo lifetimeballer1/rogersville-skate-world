@@ -1,4 +1,5 @@
-"""# fixpass2-bridge-broken-span-raise-guardrail
+"""<!-- BR4-layout -->
+# fixpass2-bridge-broken-span-raise-guardrail
 # fixpass1-bridge-broken-span-layout
 Shared layout for bridge-broken-span (spec models/specs/bridge-broken-span.md).
 
@@ -191,11 +192,11 @@ R_ABUT_E = alt(0.0, 7.0, 35, 0.03)
 # Front guardrail: 23 rings along x -11.9..5.1, rect flat = 8*23 - 4 = 180
 R_FRAIL = alt(-11.9, 5.1, 23, 0.02)
 # Front posts: 5 rings along y 7.6..8.3, rect fan = 8*5 = 40 each
-R_FPOST = alt(7.6, 8.3, 5, 0.015)
+R_FPOST = alt(7.6, 8.4, 5, 0.015)
 # Back guardrail: 20 rings along x -11.9..5.1, rect fan = 8*20 = 160
 R_BRAIL = alt(-11.9, 5.1, 20, 0.02)
 # Back posts: 5 rings along y 7.6..8.3, rect flat = 8*5 - 4 = 36 each
-R_BPOST = alt(7.6, 8.3, 5, 0.015)
+R_BPOST = alt(7.6, 8.4, 5, 0.015)
 # Twisted guardrail: 19 rings along x 5.1..8.1, rect fan1 = 8*19 - 2 = 150
 R_TWIST = alt(5.1, 8.1, 19, 0.03)
 # Approach barricade: 23 rings along z -3.2..2.4, rect flat = 8*23 - 4 = 180
@@ -246,25 +247,25 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ABUT_E)),
     ("Guardrail_Front_Rail", "Paint", (17.0, 0.35, 0.2), (-3.4, 8.0, -3.55), "#A6512A", 180, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FRAIL)),
-    ("Guardrail_Front_Post_1", "Paint", (0.16, 0.7, 0.16), (-11.0, 7.95, -3.58), "#56606A", 40, "prism",
+    ("Guardrail_Front_Post_1", "Paint", (0.16, 0.8, 0.16), (-11.0, 8.0, -3.58), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Guardrail_Front_Post_2", "Paint", (0.16, 0.7, 0.16), (-7.0, 7.95, -3.58), "#56606A", 40, "prism",
+    ("Guardrail_Front_Post_2", "Paint", (0.16, 0.8, 0.16), (-7.0, 8.0, -3.58), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Guardrail_Front_Post_3", "Paint", (0.16, 0.7, 0.16), (-3.0, 7.95, -3.58), "#56606A", 40, "prism",
+    ("Guardrail_Front_Post_3", "Paint", (0.16, 0.8, 0.16), (-3.0, 8.0, -3.58), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Guardrail_Front_Post_4", "Paint", (0.16, 0.7, 0.16), (1.0, 7.95, -3.58), "#56606A", 40, "prism",
+    ("Guardrail_Front_Post_4", "Paint", (0.16, 0.8, 0.16), (1.0, 8.0, -3.58), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Guardrail_Front_Post_5", "Paint", (0.16, 0.7, 0.16), (5.0, 7.95, -3.58), "#56606A", 40, "prism",
+    ("Guardrail_Front_Post_5", "Paint", (0.16, 0.8, 0.16), (5.0, 8.0, -3.58), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
     ("Guardrail_Back_Rail", "Paint", (17.0, 0.35, 0.2), (-3.4, 8.0, 3.55), "#A6512A", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BRAIL)),
-    ("Guardrail_Back_Post_1", "Paint", (0.16, 0.7, 0.16), (-11.0, 7.95, 3.58), "#56606A", 36, "prism",
+    ("Guardrail_Back_Post_1", "Paint", (0.16, 0.8, 0.16), (-11.0, 8.0, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
-    ("Guardrail_Back_Post_2", "Paint", (0.16, 0.7, 0.16), (-7.0, 7.95, 3.58), "#56606A", 36, "prism",
+    ("Guardrail_Back_Post_2", "Paint", (0.16, 0.8, 0.16), (-7.0, 8.0, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
-    ("Guardrail_Back_Post_3", "Paint", (0.16, 0.7, 0.16), (-3.0, 7.95, 3.58), "#56606A", 36, "prism",
+    ("Guardrail_Back_Post_3", "Paint", (0.16, 0.8, 0.16), (-3.0, 8.0, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
-    ("Guardrail_Back_Post_4", "Paint", (0.16, 0.7, 0.16), (1.0, 7.95, 3.58), "#56606A", 36, "prism",
+    ("Guardrail_Back_Post_4", "Paint", (0.16, 0.8, 0.16), (1.0, 8.0, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
     ("Twisted_Guardrail", "Paint", (3.0, 0.4, 0.9), (5.3, 7.8, 3.4), "#A6512A", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_TWIST)),

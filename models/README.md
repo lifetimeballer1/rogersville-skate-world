@@ -642,3 +642,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
 
 <!-- fixpass1-bridge-broken-span-readme -->
+
+- **Fix pass 4 (roof, BR4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR4-readme -->
