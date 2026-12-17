@@ -58,6 +58,7 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
@@ -1239,23 +1240,6 @@ function saveRiderVariant(v) {
   try { localStorage.setItem('rsw.rider', v); } catch (e) { /* private mode: choice does not persist */ }
 }
 let currentRider = loadRiderVariant(); // may fall back in initPlayerVehicles if its GLB failed
-
-// three r169 SkinnedMesh.copy shares the skeleton, so a plain clone(true)
-// would skin against the template's (never animated) bones. SkeletonUtils is
-// not vendored in web/examples, so do its one job inline: clone, then point
-// each skinned mesh at the clone's same-named bones.
-function cloneSkinnedScene(src) {
-  const clone = src.clone(true);
-  const bonesByName = new Map();
-  clone.traverse(o => { if (o.isBone) bonesByName.set(o.name, o); });
-  clone.traverse(o => {
-    if (!o.isSkinnedMesh || !o.skeleton) return;
-    const bones = o.skeleton.bones.map(b => bonesByName.get(b.name) || b);
-    o.skeleton = new THREE.Skeleton(bones,
-      o.skeleton.boneInverses.map(m => m.clone()));
-  });
-  return clone;
-}
 
 // Old riders get the look upgrade (tuned materials + face/cloth detail on the
 // old rig bones). A new model from models/ keeps its authored materials and
@@ -10588,7 +10572,7 @@ function createSwarm() {
       const g = new THREE.Group();
       const holder = new THREE.Group();
       holder.rotation.y = Math.PI;
-      const clone = hollowTpl.clone(true);
+      const clone = cloneSkinnedScene(hollowTpl);
       clone.traverse(o => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
