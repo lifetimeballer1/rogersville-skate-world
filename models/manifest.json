@@ -373,6 +373,11 @@
       "bytes": 254180
     },
     {
+      "id": "prop-floodlight",
+      "file": "prop-floodlight/prop-floodlight.glb",
+      "bytes": 183172
+    },
+    {
       "id": "prop-quarantine-barricade",
       "file": "prop-quarantine-barricade/prop-quarantine-barricade.glb",
       "bytes": 217448
