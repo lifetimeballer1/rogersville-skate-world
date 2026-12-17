@@ -104,13 +104,11 @@ def test_long_mile_hazard_cannot_touch_day1_leg():
 
 # ------------------------------------------------- known bugs (xfail) ----
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: corridor church landmark anchor is 659 m from the real 51 Turner Lindsey church building")
 def test_church_landmark_anchor_matches_real_church():
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
     assert _dist(tuple(_landmark("church")["anchor"]), centre) < 30
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: 51 Turner Lindsey church placement spawns garage-shed, suppressing/cutting the old church")
 def test_church_placement_spawns_a_church_model():
     placement = next(p for p in CORRIDOR["placements"] if p["id"] == CHURCH_ID)
     assert placement["modelId"] == "country-church"
