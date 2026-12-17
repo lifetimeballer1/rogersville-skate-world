@@ -1,4 +1,5 @@
-"""Shared layout for sports-complex-the-diamond (spec models/specs/sports-complex-the-diamond.md).
+"""# fixpass3-sports-complex-the-diamond-clear-posts
+Shared layout for sports-complex-the-diamond (spec models/specs/sports-complex-the-diamond.md).
 
 The Diamond baseball landmark module on a 40 x 40 x 9.2 m footprint (bounds
 x -20..20, y 0..9.2, z -20..20). Part table in SPEC coordinates (x right,
@@ -265,13 +266,13 @@ PARTS = [
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BSTEP4)),
     ("Bleacher_Canopy", "Paint", (12.4, 0.2, 3.6), (0.0, 3.4, -14.2), "#8B939C", 170, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_BCANOPY, swap=True)),
-    ("Bleacher_Post_1", "Paint", (0.14, 2.7, 0.14), (-5.9, 1.95, -12.7), "#56606A", 40, "prism",
+    ("Bleacher_Post_1", "Paint", (0.14, 2.7, 0.14), (-6.07, 1.95, -12.7), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
-    ("Bleacher_Post_2", "Paint", (0.14, 2.7, 0.14), (5.9, 1.95, -12.7), "#56606A", 40, "prism",
+    ("Bleacher_Post_2", "Paint", (0.14, 2.7, 0.14), (6.07, 1.95, -12.7), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
-    ("Bleacher_Post_3", "Paint", (0.14, 2.7, 0.14), (-5.9, 1.95, -15.7), "#56606A", 40, "prism",
+    ("Bleacher_Post_3", "Paint", (0.14, 2.7, 0.14), (-6.07, 1.95, -15.7), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
-    ("Bleacher_Post_4", "Paint", (0.14, 2.7, 0.14), (5.9, 1.95, -15.7), "#56606A", 40, "prism",
+    ("Bleacher_Post_4", "Paint", (0.14, 2.7, 0.14), (6.07, 1.95, -15.7), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
     ("Dugout_L_Wall", "Paint", (0.2, 2.2, 4.6), (-17.0, 1.3, 1.0), "#6E7048", 160, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DWALL)),
@@ -295,13 +296,13 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_DBENCH)),
     ("Outfield_Fence_Main", "Paint", (38.0, 2.6, 0.12), (0.0, 1.5, 19.5), "#8B939C", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_OFENCE)),
-    ("Outfield_Post_1", "Paint", (0.2, 2.9, 0.2), (-18.9, 1.65, 19.5), "#56606A", 44, "prism",
+    ("Outfield_Post_1", "Paint", (0.2, 2.9, 0.2), (-18.9, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
-    ("Outfield_Post_2", "Paint", (0.2, 2.9, 0.2), (-9.5, 1.65, 19.5), "#56606A", 44, "prism",
+    ("Outfield_Post_2", "Paint", (0.2, 2.9, 0.2), (-9.5, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
-    ("Outfield_Post_3", "Paint", (0.2, 2.9, 0.2), (9.5, 1.65, 19.5), "#56606A", 44, "prism",
+    ("Outfield_Post_3", "Paint", (0.2, 2.9, 0.2), (9.5, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
-    ("Outfield_Post_4", "Paint", (0.2, 2.9, 0.2), (18.9, 1.65, 19.5), "#56606A", 44, "prism",
+    ("Outfield_Post_4", "Paint", (0.2, 2.9, 0.2), (18.9, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
     ("Outfield_Gate", "Paint", (3.0, 2.4, 0.12), (0.0, 1.4, 19.62), "#56606A", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_GATE)),
