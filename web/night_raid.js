@@ -23,6 +23,8 @@ export const RAIDER_SPAWN_RADIUS_M = 26;
 const BARRIER_TYPES = ['wall', 'gate', 'door', 'fence', 'window', 'barricade'];
 const ACTOR_CLEARANCE = 0.45;
 const PATH_EPS = 1e-6;
+const RAID_WALK_CLIP_SPEED = 1.1; // Walk clip ground speed (m/s)
+const RAID_CLIP_FADE = 0.18;
 
 export function raidWaveSize(day) {
   const d = Math.max(2, Math.round(Number(day) || 2));
@@ -227,11 +229,25 @@ export function createNightRaid(opts = {}) {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
         if (o.userData) o.userData.rswSharedGeometry = true;
       });
-      g.add(inst);
+      // Raider GLBs face -Z (shared model convention). face() turns +Z
+      // forward on the actor group, so wrap the clone like makeHollow does.
+      const holder = new THREE.Group();
+      holder.rotation.y = Math.PI;
+      holder.add(inst);
+      g.add(holder);
+      const clips = Array.isArray(tpl.animations) ? tpl.animations : [];
+      let mixer = null;
+      const actions = {};
+      if (clips.length) {
+        mixer = new THREE.AnimationMixer(inst);
+        for (const clip of clips) {
+          if (clip && clip.name) actions[clip.name] = mixer.clipAction(clip);
+        }
+      }
       const pivot = () => new THREE.Object3D();
       return {
         group: g, legL: pivot(), legR: pivot(), armL: pivot(), armR: pivot(),
-        materials: [], sharedModel: true,
+        materials: [], sharedModel: true, mixer, actions, clipRoot: inst,
       };
     }
     const jacketCol = index % 2 ? 0x7a3b2e : 0x6a3546;
@@ -278,7 +294,61 @@ export function createNightRaid(opts = {}) {
     return { group: g, legL, legR, armL, armR, materials: [jacket, cloth, skin, dark, steel, red] };
   }
 
-    function disposeActor(a) {
+  // Clip handoff for GLB actors. Placeholders have no mixer and keep the box
+  // bob. Missing clips fail soft to Idle so a partial GLB still stands right.
+  function playActorClip(a, name, opts = {}) {
+    const next = a.actions && a.actions[name];
+    if (!next) return name === 'Idle' ? false : playActorClip(a, 'Idle');
+    if (a.currentAnim === name && !opts.restart) {
+      if (opts.timeScale != null) next.setEffectiveTimeScale(opts.timeScale);
+      return true;
+    }
+    const prev = a.currentAnim && a.actions ? a.actions[a.currentAnim] : null;
+    const once = name === 'Point';
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = once;
+    next.setEffectiveWeight(1);
+    next.setEffectiveTimeScale(opts.timeScale != null ? opts.timeScale : 1);
+    next.play();
+    if (prev && prev !== next) {
+      next.fadeIn(RAID_CLIP_FADE);
+      prev.fadeOut(RAID_CLIP_FADE);
+    } else if (!a.currentAnim) {
+      next.fadeIn(Math.min(RAID_CLIP_FADE, 0.12));
+    }
+    a.currentAnim = name;
+    return true;
+  }
+
+  // Idle while standing/waiting; Walk while moving, paced to the actor speed;
+  // Point is a one-shot at the barrier and drops back to Idle when it ends.
+  function tickActorClip(a, moving, speed, dt) {
+    if (!a.mixer) return;
+    if (a.pointT > 0) {
+      if (a.state !== 'attacking') {
+        a.pointT = 0;
+      } else {
+        a.pointT = Math.max(0, a.pointT - dt);
+        if (a.pointT > 0) return;
+      }
+    }
+    if (moving) {
+      playActorClip(a, 'Walk', { timeScale: Math.max(0.25, speed / RAID_WALK_CLIP_SPEED) });
+    } else {
+      playActorClip(a, 'Idle');
+    }
+  }
+
+  function disposeActor(a) {
+    if (a.mixer) {
+      try { a.mixer.stopAllAction(); } catch (e) { /* already stopped */ }
+      try { if (a.clipRoot) a.mixer.uncacheRoot(a.clipRoot); } catch (e) { /* bindings gone */ }
+      a.mixer = null;
+      a.actions = null;
+      a.clipRoot = null;
+      a.currentAnim = '';
+    }
     try { group.remove(a.group); } catch (e) { /* already removed */ }
     if (!a.sharedModel) {
       a.group.traverse((o) => {
@@ -619,7 +689,9 @@ export function createNightRaid(opts = {}) {
       const a = {
         index: i, x: sx, y: sy, spawnX: sx, spawnY: sy, spawnAngle: ang,
                 group: mesh.group, legL: mesh.legL, legR: mesh.legR, armL: mesh.armL, armR: mesh.armR,
-        materials: mesh.materials, sharedModel: !!mesh.sharedModel, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
+        materials: mesh.materials, sharedModel: !!mesh.sharedModel,
+        mixer: mesh.mixer || null, actions: mesh.actions || null, clipRoot: mesh.clipRoot || null,
+        currentAnim: '', pointT: 0, state: 'walking', hitCd: 0.25 + i * 0.33, hitSwing: 0,
         walkPhase: i * 1.7, zBob: 0, vx: 0, vy: 0, damage, targetIndex: target ? target.index : -1,
         standX: sx, standY: sy, leaveT: 0, leaveAngle: ang,
         hp: actorHp, maxHp: actorHp, kvx: 0, kvy: 0,
@@ -653,6 +725,7 @@ export function createNightRaid(opts = {}) {
       }
       syncActorPosition(a, 0);
       face(a, c.x, c.y, 0);
+      if (a.mixer) playActorClip(a, 'Idle');
       actors.push(a);
     }
     // If every actor fell back to a blocking fence/gate, make the HUD target
@@ -746,6 +819,7 @@ export function createNightRaid(opts = {}) {
         a.pathIdx = 0;
         if (a.state === 'attacking') a.state = 'walking';
         a.hitSwing = 0;
+        a.pointT = 0;
       }
     }
     if (hits && !actors.length && active) {
@@ -756,9 +830,15 @@ export function createNightRaid(opts = {}) {
     return { hits, kills, hitX, hitY };
   }
 
+  function actorClipTime(a) {
+    const act = a.currentAnim && a.actions ? a.actions[a.currentAnim] : null;
+    return act ? +act.time.toFixed(3) : null;
+  }
+
   function listActors() {
     return actors.map((a) => ({
       index: a.index, x: a.x, y: a.y, hp: a.hp, maxHp: a.maxHp, state: a.state,
+      anim: a.currentAnim || '', animTime: actorClipTime(a),
     }));
   }
 
@@ -832,6 +912,11 @@ export function createNightRaid(opts = {}) {
           if (a.hitCd <= 0) {
             a.hitCd = currentInterval;
             a.hitSwing = 0.35;
+            if (a.actions && a.actions.Point) {
+              const clip = a.actions.Point.getClip ? a.actions.Point.getClip() : null;
+              playActorClip(a, 'Point', { restart: true });
+              a.pointT = (clip && clip.duration) || 1.2;
+            }
             hitBarrier(a, target);
           }
           syncActorPosition(a, step);
@@ -872,6 +957,15 @@ export function createNightRaid(opts = {}) {
           actors.splice(ai, 1);
         }
       }
+    }
+
+    for (const a of actors) {
+      const moving = a.state === 'walking' || a.state === 'toStash'
+        || a.state === 'leaving' || a.state === 'idle';
+      const speed = a.state === 'leaving' ? RAIDER_LEAVE_SPEED
+        : (a.state === 'idle' ? RAIDER_WALK_SPEED * 0.7 : RAIDER_WALK_SPEED);
+      tickActorClip(a, moving, speed, step);
+      if (a.mixer) a.mixer.update(step);
     }
 
     if (!actors.length) {
@@ -949,6 +1043,7 @@ export function createNightRaid(opts = {}) {
         x: +a.x.toFixed(2), y: +a.y.toFixed(2),
         hp: a.hp, maxHp: a.maxHp,
         dist: +Math.hypot(a.x - c.x, a.y - c.y).toFixed(2),
+        anim: a.currentAnim || '', animTime: actorClipTime(a),
       })),
     };
   }

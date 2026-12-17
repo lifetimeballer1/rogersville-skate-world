@@ -10,16 +10,16 @@ export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
 export const GUIDE_STEPS = [
   { id: 'board',   text: 'Grab your board' },
   { id: 'loot',    text: 'Find a loot spot' },
-  { id: 'home',    text: 'Bring the scrap to the Lee Street house' },
-  { id: 'claim',   text: 'Claim the Lee Street house' },
+  { id: 'home',    text: 'Ride to the white house at 1205' },
+  { id: 'claim',   text: 'Claim the white house at 1205' },
   { id: 'build',   text: 'Barricade the front door' },
   { id: 'morning', text: 'Survive until morning' },
 ];
 
 export const GUIDE_HINTS = {
   board: 'Walk to the board. Step on it.',
-  loot: 'Follow the arrow. Tap Use at the loot spot.',
-  home: 'Follow the road arrow to the house on Lee Street.',
+  loot: 'First cache by the 1295 drive. Tap Use.',
+  home: 'Follow Turner Lindsey about 140 m to 1205.',
   claim: 'Stand on the house lot. Tap Claim this lot.',
   build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
   morning: 'Stay alive until dawn.',

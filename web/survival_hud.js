@@ -33,6 +33,20 @@ const PHASES = {
   night: { label: 'Night', colour: '#7f9bd6' },
 };
 
+
+const ICONS={
+ wood:'<svg viewBox="0 0 24 24"><path d="M3 15l13-3 5 3-13 3zM5 11l13-3 4 2-13 3z" fill="#a9743f" stroke="#2e2419" stroke-width="1.4"/></svg>',
+ metal:'<svg viewBox="0 0 24 24"><path d="M6 15l3-7h8l3 7-3 4H9z" fill="#9aa3a0" stroke="#2e2419" stroke-width="1.4"/></svg>',
+ meds:'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2" fill="#f4ead3" stroke="#2e2419" stroke-width="1.4"/><path d="M12 8v8M8 12h8" stroke="#b5502a" stroke-width="3"/></svg>',
+ food:'<svg viewBox="0 0 24 24"><path d="M7 5h10l1 15H6z" fill="#c65f33" stroke="#2e2419" stroke-width="1.4"/><rect x="7" y="10" width="10" height="5" fill="#f4ead3"/></svg>',
+ water:'<svg viewBox="0 0 24 24"><path d="M12 3c4 6 7 9 7 13a7 7 0 1 1-14 0c0-4 3-7 7-13z" fill="#5d8fa8" stroke="#2e2419" stroke-width="1.4"/></svg>',
+ fuel:'<svg viewBox="0 0 24 24"><path d="M6 5h10v16H6zM16 9l4 3v7h-4" fill="#b5502a" stroke="#2e2419" stroke-width="1.4"/><path d="M9 9h4v5H9z" fill="#f4ead3"/></svg>',
+ parts:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#d99a3c" stroke="#2e2419" stroke-width="1.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" stroke="#2e2419" stroke-width="2.4"/></svg>',
+ health:'<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="#c24a32" stroke="#2e2419" stroke-width="1.4"/></svg>',
+ stamina:'<svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-2 9 9-12h-6z" fill="#d99a3c" stroke="#2e2419" stroke-width="1.4"/></svg>',
+ hunger:'<svg viewBox="0 0 24 24"><path d="M4 14h16a8 6 0 0 1-16 0z" fill="#cf7a35" stroke="#2e2419" stroke-width="1.4"/><path d="M8 10c2-3 6-3 8 0" fill="none" stroke="#7d8b62" stroke-width="2.4"/></svg>',
+ thirst:'<svg viewBox="0 0 24 24"><path d="M12 3c4 6 7 9 7 13a7 7 0 1 1-14 0c0-4 3-7 7-13z" fill="#5d8fa8" stroke="#2e2419" stroke-width="1.4"/></svg>'};
+
 const CSS = `
 #rsw-survival-hud {
   position: fixed; inset: 0; z-index: 7; display: none;
@@ -358,6 +372,7 @@ export function createSurvivalHud() {
 
     // Top-left: day, clock, phase.
     const clock = make('div', 'sh-panel sh-clock');
+    const dialEl = make('span','sh-dial'); dialEl.innerHTML='<svg viewBox="0 0 56 56"><g stroke="#2e2419" stroke-width="2"><path d="M28 5v5M28 46v5M5 28h5M46 28h5"/></g><path d="M28 28L18 38M28 28V15" stroke="#2e2419" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="28" r="3" fill="#b5502a"/></svg>';
     const dayEl = make('div', 'sh-day', 'DAY 1');
     const timeEl = make('div', 'sh-time', '4:00');
     timeEl.id = 'sh-time';
@@ -365,7 +380,7 @@ export function createSurvivalHud() {
     const dotEl = make('span', 'sh-dot');
     const phaseLabel = make('span', 'sh-phase-label', 'Dawn');
     phaseEl.append(dotEl, phaseLabel);
-    clock.append(dayEl, timeEl, phaseEl);
+    clock.append(dialEl, timeEl, dayEl, phaseEl);
 
     // Top-right: haul.
     const haul = make('div', 'sh-panel sh-haul');
@@ -381,7 +396,7 @@ export function createSurvivalHud() {
       haulValues[key] = v;
       haulItems[key] = item;
       haulState[key] = 0;
-      item.append(k, v);
+      const ic=make('span','sh-ic'); ic.innerHTML=ICONS[key]||''; item.append(ic,k,v);
       haul.appendChild(item);
     }
 
@@ -404,7 +419,7 @@ export function createSurvivalHud() {
       const fill = make('div', 'sh-fill sh-' + key);
       const value = make('span', 'sh-nv', '100');
       bar.appendChild(fill);
-      row.append(label, bar, value);
+      const nic=make('span','sh-nic'); nic.innerHTML=ICONS[key]||''; row.append(nic,label,bar,value);
       needs.appendChild(row);
       needRows[key] = { fill, value, el: row };
     }

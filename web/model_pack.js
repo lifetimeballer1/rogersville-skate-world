@@ -168,6 +168,16 @@ function cleanVariants(list) {
   return map;
 }
 
+// peek() hands out the template scene, so keep the GLB clips reachable from it
+// (three's ObjectLoader does the same) for callers that clone a peeked scene.
+function attachClips(gltf) {
+  if (gltf && gltf.scene && Array.isArray(gltf.animations) && gltf.animations.length
+      && !(gltf.scene.animations && gltf.scene.animations.length)) {
+    gltf.scene.animations = gltf.animations;
+  }
+  return gltf;
+}
+
 /**
  * Create one pack. Pass `loader` (an object with loadAsync) or `GLTFLoader`
  * (the class; game.js does this). Plain GLB only: Draco and meshopt are not
@@ -240,6 +250,7 @@ export function createModelPack(options = {}) {
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = id;
         gltf.scene.userData.rswNewModel = true;
+        attachClips(gltf);
         loaded.set(id, { gltf, scene: gltf.scene });
         return gltf;
       } catch (err) {
@@ -273,6 +284,7 @@ export function createModelPack(options = {}) {
         gltf.scene.userData.rswModelId = `${id}-t${t}`;
         gltf.scene.userData.rswNewModel = true;
         gltf.scene.userData.rswModelTier = t;
+        attachClips(gltf);
         loaded.set(key, { gltf, scene: gltf.scene });
         return gltf;
       } catch (err) {
@@ -319,6 +331,7 @@ export function createModelPack(options = {}) {
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = id;
         gltf.scene.userData.rswNewModel = true;
+        attachClips(gltf);
         loaded.set(id, { gltf, scene: gltf.scene });
         absent.delete(id);
         directMissed.delete(id);
@@ -354,6 +367,7 @@ export function createModelPack(options = {}) {
         gltf.scene.userData.rswModelId = `${id}-t${t}`;
         gltf.scene.userData.rswNewModel = true;
         gltf.scene.userData.rswModelTier = t;
+        attachClips(gltf);
         loaded.set(key, { gltf, scene: gltf.scene });
         absent.delete(key);
         directMissed.delete(key);
@@ -379,6 +393,7 @@ export function createModelPack(options = {}) {
   }
 
   // Already-loaded template scene (shared; clone it before changing it).
+  // Clips, when the GLB has any, are attached as scene.animations.
   function peek(id) {
     const hit = loaded.get(id);
     return hit ? hit.scene : null;
