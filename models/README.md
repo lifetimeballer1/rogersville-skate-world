@@ -95,7 +95,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
-| `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
+| `rider-a-slate` | `Gear_Cap`, `Gear_Backpack` (pack, pocket, webbing, straps, blanket roll), `Gear_Radio` (body, antenna, speaker, clip) | 4016 + 3988 = 8004 | 5 |
 | `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 9777 + 8680 = 18457 | 5 |
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
@@ -126,6 +126,24 @@ This is an explicit exception to `STYLE_BLENDER.md`'s 12,000-triangle / 3-draw
 "other riders" cap: the requested budget is ~10k paint plus a full hull on
 every visible chunk, so rider-b ships 18,457 tris / 5 draws under the project's
 45,000-triangle / 6-draw styled-rider budget.
+
+`rider-a-slate` was rebuilt to the v1.2 player sheet
+(`refs/roger-player-model-ref-sheet.webp`, SHA-256
+`fa25448ca20fdca2c3664e7e2ee24ef115c71ce1b4c57ce6d974d1786db11b12`): trucker cap,
+cream/rust jacket, sage backpack with blanket roll, radio on the left chest strap,
+blue denim with sage knee patches, cream/rust sneakers. 33 parts (31 hull + 2
+detail: `Radio_Speaker`, `Radio_Clip`), 4,016 paint tris + 3,988 ink tris
+= 8,004, 5 draws, 2 materials, one 1024 px hand-painted PNG atlas (33 tiles,
+`models/rider-a-slate/rider-a-slate-paint.png`). `RiderASlate_ink` covers the
+31 hull parts (verify: hullparts 31/31, hullcov 0.028 m / 99.3%). The ink
+material follows the style/verifier rule (roughness 1.0, specular 0, backface
+cull, no COLOR_0) instead of the 0.95 / 0.10 / Col text in the spec; `IdleLook`
+is a 2.0 s loop (48 frames) because `verify_game_glb.py` accepts 0.95-2.05 s
+clips. Spec fix: the four Radio rows moved from +X to -X (radio on the
+character's left shoulder strap, per the sheet). Builder scripts:
+`models/rider-a-slate/build/`. Editable source `models/rider-a-slate/rider-a-slate.blend`
+(packed atlas); GLB 601,372 bytes, SHA-256
+`7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae`.
 
 ## Vehicles
 
