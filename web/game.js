@@ -66,6 +66,7 @@ import { createWeatherSystems, createWeatherSceneApplier } from './weather_syste
 import { createRainHook } from './rain_hook.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
+import { createTouchHud } from './touch_hud.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -3335,7 +3336,8 @@ function syncPlayerShadow() {
   playerShadow.material.opacity = baseOp * fade;
 }
 window.__rsw.playerShadow = playerShadow;
-const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false };
+const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false,
+                steer: null };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 // Survival modules, built once the town data is in. The entrance set piece and
 // its barricades are gameplay additions, not map data, so they live outside
@@ -5578,6 +5580,23 @@ document.querySelectorAll('[data-emote]').forEach(b => {
 document.querySelectorAll('[data-cmp]').forEach(b => {
   b.addEventListener('click', () => compareSpot());
 });
+
+// Phone HUD: an analog stick and two thumb buttons replace the six-button bar,
+// and the HUD keeps only what is needed on screen (see web/touch_hud.js). It
+// writes the same `input` object the buttons above do, so gameplay is unaware
+// of it. Mounted here, after the [data-k] handlers, so a failure leaves the old
+// controls exactly as they were.
+let touchHud = null;
+try {
+  touchHud = createTouchHud({
+    input,
+    // The stick's speed ring reads the same numbers the speed line shows.
+    status: () => ({ mph: Math.abs(player.v) * 2.237, v: player.v }),
+  });
+  window.__rsw.touchHud = touchHud;
+} catch (err) {
+  window.__rsw.touchHudError = err.message;
+}
 // The skate rails and ledges are gameplay extras, not real objects: this switch
 // hides them, so the world can also be seen exactly as the data describes it.
 document.querySelectorAll('[data-extra]').forEach(b => {
@@ -9721,6 +9740,11 @@ function update(dt, clockDt) {
   }
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // The phone stick is analog: a fractional steer scales the turn rate and the
+  // air spin. `input.steer` is null when the stick is centred (or the player is
+  // on the keyboard), so the booleans above stay authoritative for keys.
+  const steerAmt = input.steer === null || input.steer === undefined
+    ? Math.abs(steer) : Math.abs(input.steer);
   const grounded = trick.air <= 0.0001;
   // Fast, obvious launch: a fresh Go press from a standstill gives a short
   // kick, a flash and a push sound. The board reaches cruise speed in ~1 s.
@@ -9746,21 +9770,21 @@ function update(dt, clockDt) {
     : V.turn * turnFactor(player.v, false, isCar) * Math.sign(player.v || 1)
       * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
       * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
-  player.h += steer * turnRate * dt;
+  player.h += steer * steerAmt * turnRate * dt;
   if (steer !== 0 && grounded && player.v > 1.0 && !isWalk) {
-    player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
+    player.v *= 1 - steerAmt * 0.09 * Math.min(1, player.v / 5) * dt;
   }
   if (!grounded) {
     chalAdd('airT', dt);
     // No wheels on the ground: the whole rider spins, and the spin is scored.
     // 2.9 rad/s: a full-charge flat ollie (~1.27 s air) reaches ~211 deg, so a
     // flat 180 is truly landable (at the old 2.2 it capped at ~160 deg).
-    player.h += steer * 2.9 * dt;
-    trick.spin += steer * 2.9 * dt;
+    player.h += steer * steerAmt * 2.9 * dt;
+    trick.spin += steer * steerAmt * 2.9 * dt;
     if (player.type === 'skate') {
       // Kickflip: steering in air rolls the board about its long (travel)
       // axis at 540 deg/s, so a charged ollie can complete a full flip.
-      if (steer !== 0) trick.flip += steer * (540 * Math.PI / 180) * dt;
+      if (steer !== 0) trick.flip += steer * steerAmt * (540 * Math.PI / 180) * dt;
       // Shove-it: a brake press in air starts one 180-deg board yaw,
       // animated at ~516 deg/s over the airtime.
       if (input.brake && !brakeWas) trick.shoveTarget += Math.PI;
