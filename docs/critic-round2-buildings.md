@@ -952,3 +952,17 @@
 1. `Soil`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_soil`; paint 3 crisp value bands + small pebble dots ≤ 0.02 m + hard rake lines.
 2. `Soil`: add a raised soil mound (30 mm high, 0.60×0.30 m) + 2 drip holes (0.03 m dia, 10 mm recess) near the corners.
 3. `Lid_F`/`Lid_B`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_lid`; paint 3 crisp value bands + hard plank lines; keep top tris ≤ 260.
+
+## Region polish: ROOF/top — floodlight
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Mast_Cap` (0.10×0.06×0.10, 44 tris), `Lamp_Visor_L`/`Lamp_Visor_R` (0.24×0.04×0.12, 48 tris each), `Lamp_Case_L`/`Lamp_Case_R` (0.22×0.12×0.14, 56 tris each).
+- **Wavy cause in this region:** `paint_tile` adds 2 `t.hatch` + 11 `t.blobs` + 14 `t.wear` to tiles; `cyl_bands` and `box_bands` each add 3 `t.hatch`. The mast cap and lamp visors get smeared tiles.
+- **What is good:** real visor hoods over each lamp, separate lamp cases, mast cap and yoke; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Mast_Cap`/`Lamp_Visor_L`/`Lamp_Visor_R`: remove 2 `t.hatch`, 11 `t.blobs` and 14 `t.wear` from `paint_tile`, and 3 `t.hatch` from `cyl_bands`/`box_bands`; paint 3 crisp value bands + hard edge lines + 4 bolt dots ≤ 0.01 m.
+2. `Lamp_Visor_L`/`Lamp_Visor_R`: add a 0.03 m rolled front lip (10 mm high) + 2 side ribs (0.02 m wide, 8 mm high) + 2 mounting bolts per visor.
+3. `Mast_Cap`: add a 0.14×0.02×0.14 m rain cap plate over the mast + a 0.06 m collar ring below it; keep top tris ≤ 300.
