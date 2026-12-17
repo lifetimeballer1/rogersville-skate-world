@@ -1245,3 +1245,13 @@
   2. `Porch_Deck` edge board: set to y 0.18–0.32, z -5.04..-4.96 (0.08 m proud of deck front, 0.02 m proud of deck top).
   3. `Porch_Steps` apron pads: move to z -5.62..-5.50 (in front of the step, 0.05 m thick on the ground) and x -1.20..-0.70 / 2.30..2.80, or lift their top to y 0.17 above the 0.15 step.
   4. Fix `House_Body` size to (11.84, 5.7, 8.40) at z 0.80 to clear the spec hidden-window error.
+
+## Queue check round 2: country-church ROOF / DOORS / WALLS / GROUND — ffd59aeb — all PASS 8/10
+
+- **Built head:** `ffd59aeb` (GLB 978,240 B). **Gates PASS for all 4 regions:** paint 5,980 ≤ 6,000; total 11,960 ≤ 20,000; draws 2; GLB 978,240 B; atlas 1024, min luma 43, 0 px < 30; ink 0.0450 m = 45 mm (`INK_T = 0.018`); Done-when boxes `- [ ]`.
+- **Tiles:** all dirty tiles cleaned — `paint_cross` and `paint_kudzu` now 0 hatch / 0 blobs / 0 wear. Roof, doors, walls and ground tiles are clean with 3 value bands, seam lines and fasteners.
+- **ROOF PASS 8/10:** 12 mm raised laps (`R_NAVE`/`R_ROOF`), ridge cap y 8.60–8.68 and 2 eave gutters x ±5.44..5.56, y 5.50–5.60 in GLB.
+- **DOORS PASS 8/10:** `Door_Leaf_L/R` moved to z -7.86 (front -7.96, 0.22 m proud of wall face -7.74); `_doors_extras` frames now z -8.02..-7.74 (0.28 m proud; frame 60 mm in front of leaf front); threshold z -7.945. Window sills/lintels and jambs still proud.
+- **WALLS PASS 8/10:** `_walls_extras` front corner boards and sill band now z -7.90..-7.74 (0.16 m proud), rear boards z 8.58..8.74.
+- **GROUND PASS 8/10:** `Steps_Lower` tread pad y 0.20–0.22, `Steps_Upper` nosing y 0.42–0.45 z -10.24..-10.02, `Steps_Landing` nosing y 0.62–0.65 z -9.24..-9.02 — all raised and proud; GLB confirms y 0.22/0.45/0.65 and zmin -11.0.
+- **Residual spec check FAIL (model-level AABB rule, not a visual defect):** `CountryChurch_Door_Leaf_L/R is fully inside CountryChurch_Nave_Body AABB` because the door-frame boxes are attached to `Nave_Body` and extend its AABB to z -8.02, enclosing the leaves (z -8.02..-7.76). Fix: move the 4 door-frame boxes from `Nave_Body` in `_doors_extras` onto `Door_Leaf_L` / `Door_Leaf_R` (two boxes each: outer jamb + half head + lintel); the body AABB returns to z -7.74..8.58 and the check passes.
