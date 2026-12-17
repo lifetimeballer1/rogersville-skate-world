@@ -756,3 +756,17 @@
 1. `Tower_Roof`: remove 2 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_tower_roof`; add 4 raised hip ribs (0.03 m wide, 10 mm high) + a 0.10 m ridge cap (15 mm high) + a 0.08 m eave lip.
 2. `Trader_Canopy`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_canopy`; add 4 raised seam ribs (0.03 m wide, 10 mm high) + a front gutter lip (0.08 m wide, 0.06 m deep) + 2 timber brackets (0.08×0.08×0.5 m).
 3. Add 2 downspouts (0.05 m dia) at the tower base corners; paint 3 crisp value bands + hard seam lines on both tiles.
+
+## Region polish: ROOF — farmhouse (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Roof` (13×2.5×9.4, 640 tris, gable prism), `Chimney` (0.9×8.5×0.9, 180 tris), `Porch_Roof` (13×0.2×2.2, 260 tris). Roof = 1,080 paint tris of 3,832.
+- **Wavy cause in this region:** `paint_roof` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_chimney` has 2 `t.hatch` + 5 `t.blobs` + `t.wear`; `paint_porch_roof` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`. No raised seam, ridge cap, gutter or chimney cap geometry.
+- **What is good:** gable roof with ring geometry (640 tris), separate chimney and porch roof; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_roof`; add 12 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.12 m wide, 20 mm high) + gutter lip along both eaves (0.10 m wide, 0.08 m deep).
+2. `Chimney`: remove 2 `t.hatch`, 5 `t.blobs` and `t.wear` from `paint_chimney`; add a stone cap slab (1.05×0.08×1.05) + 2 clay pots (0.18 m dia, 0.30 m tall).
+3. `Porch_Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_porch_roof`; add 8 raised seam ribs (0.03 m wide, 10 mm high) + a 0.10 m fascia strip on the front edge; keep roof tris ≤ 1,400.
