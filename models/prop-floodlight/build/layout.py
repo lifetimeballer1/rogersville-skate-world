@@ -7,6 +7,10 @@ Used by paint_atlas.py (system Python) and build_prop_floodlight.py (inside Blen
 21 parts, all hull (0 detail): 956 paint + 956 ink tris, prop class ink 0.008 m.
 Mast_Lower = oct 5 rings fan (80, spec 88) and Mast_Upper = oct 5 rings fan
 (80, spec 72) keep the 160-tri pair total; every other part hits its table count.
+Fix pass 1: UV v2 fit/cyl mapping, luma floor 40, contact fixes (cases on yoke
+bar z -0.025, lenses on case front z -0.165, mast top inside collar y 2.045,
+gussets sunk to y 0.05, yoke neck 0.044 inside mast, cable on mast back face
+(0, 1.00, 0.052), conduit box z -0.02).
 """
 ATLAS = 1024
 INK_T = 0.008
@@ -55,15 +59,15 @@ PARTS = [
     ("Gusset_L", "Paint", (0.06, 0.24, 0.30), (-0.05, 0.18, 0.0), "#3A4448", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box",
           rings=[(0.06, 0.004), (0.09, 0.0), (0.14, 0.0), (0.20, 0.0), (0.25, 0.0), (0.30, 0.006)],
-          scale=[(0.92, 0.42), (1.0, 0.72), (0.96, 0.92), (0.90, 1.0), (0.84, 0.86), (0.70, 0.58)])),
+          scale=[(0.70, 0.42), (1.0, 0.72), (0.96, 0.92), (0.90, 1.0), (0.84, 0.86), (0.70, 0.58)])),
     ("Gusset_R", "Paint", (0.06, 0.24, 0.30), (0.05, 0.18, 0.0), "#3A4448", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box",
           rings=[(0.06, 0.004), (0.09, 0.0), (0.14, 0.0), (0.20, 0.0), (0.25, 0.0), (0.30, 0.006)],
-          scale=[(0.92, 0.42), (1.0, 0.72), (0.96, 0.92), (0.90, 1.0), (0.84, 0.86), (0.70, 0.58)])),
+          scale=[(0.70, 0.42), (1.0, 0.72), (0.96, 0.92), (0.90, 1.0), (0.84, 0.86), (0.70, 0.58)])),
     # Masts: oct 5 rings fan caps = 16*5 = 80 tris each (spec 88 / 72, pair total 160 kept).
-    ("Mast_Lower", "Paint", (0.08, 2.00, 0.08), (0.0, 1.06, 0.0), "#56606A", 80, "prism",
+    ("Mast_Lower", "Paint", (0.08, 1.985, 0.08), (0.0, 1.0525, 0.0), "#56606A", 80, "prism",
      dict(axis="y", prof="oct", c=0.008, cap="fan", style="cyl",
-          rings=[(0.06, 0.008), (0.085, 0.0), (1.06, 0.0), (2.035, 0.0), (2.06, 0.008)])),
+          rings=[(0.06, 0.008), (0.085, 0.0), (1.06, 0.0), (2.035, 0.0), (2.045, 0.008)])),
     ("Mast_Upper", "Paint", (0.06, 1.94, 0.06), (0.0, 2.97, 0.0), "#6B6F6A", 80, "prism",
      dict(axis="y", prof="oct", c=0.006, cap="fan", style="cyl",
           rings=[(2.00, 0.007), (2.025, 0.0), (2.97, 0.0), (3.915, 0.0), (3.94, 0.007)])),
@@ -79,26 +83,26 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(-0.25, 0.005), (-0.24, 0.0), (-0.10, 0.0), (0.10, 0.0), (0.24, 0.0), (0.25, 0.005)])),
     # Yoke_Neck: rect 4 rings fan caps = 8*4 = 32 tris.
-    ("Yoke_Neck", "Paint", (0.06, 0.10, 0.06), (0.0, 3.82, 0.0), "#3A4448", 32, "prism",
+    ("Yoke_Neck", "Paint", (0.044, 0.10, 0.044), (0.0, 3.82, 0.0), "#3A4448", 32, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(3.77, 0.004), (3.785, 0.0), (3.85, 0.0), (3.87, 0.004)])),
     # Lamp cases: rect 7 rings fan caps along Z = 8*7 = 56 tris each; bevelled can, rust paint.
-    ("Lamp_Case_L", "Paint", (0.22, 0.12, 0.14), (-0.14, 3.86, -0.10), "#8C7A64", 56, "prism",
+    ("Lamp_Case_L", "Paint", (0.22, 0.12, 0.14), (-0.14, 3.86, -0.095), "#8C7A64", 56, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box",
-          rings=[(-0.17, 0.010), (-0.158, 0.0), (-0.12, 0.0), (-0.10, 0.0),
-                 (-0.08, 0.0), (-0.042, 0.0), (-0.03, 0.010)])),
-    ("Lamp_Case_R", "Paint", (0.22, 0.12, 0.14), (0.14, 3.86, -0.10), "#8C7A64", 56, "prism",
+          rings=[(-0.165, 0.010), (-0.153, 0.0), (-0.115, 0.0), (-0.095, 0.0),
+                 (-0.075, 0.0), (-0.037, 0.0), (-0.025, 0.010)])),
+    ("Lamp_Case_R", "Paint", (0.22, 0.12, 0.14), (0.14, 3.86, -0.095), "#8C7A64", 56, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box",
-          rings=[(-0.17, 0.010), (-0.158, 0.0), (-0.12, 0.0), (-0.10, 0.0),
-                 (-0.08, 0.0), (-0.042, 0.0), (-0.03, 0.010)])),
+          rings=[(-0.165, 0.010), (-0.153, 0.0), (-0.115, 0.0), (-0.095, 0.0),
+                 (-0.075, 0.0), (-0.037, 0.0), (-0.025, 0.010)])),
     # Lamp lenses: rect 5 rings fan caps along Z = 8*5 = 40 tris each; painted warm, not emissive.
-    ("Lamp_Lens_L", "Paint", (0.19, 0.09, 0.03), (-0.14, 3.86, -0.19), "#F5D9A0", 40, "prism",
+    ("Lamp_Lens_L", "Paint", (0.19, 0.09, 0.03), (-0.14, 3.86, -0.18), "#F5D9A0", 40, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box",
-          rings=[(-0.205, 0.0), (-0.198, 0.0), (-0.190, 0.0), (-0.182, 0.0), (-0.175, 0.0)],
+          rings=[(-0.195, 0.0), (-0.188, 0.0), (-0.180, 0.0), (-0.172, 0.0), (-0.165, 0.0)],
           scale=[(0.88, 0.82), (0.97, 0.95), (1.0, 1.0), (0.98, 0.97), (0.94, 0.90)])),
-    ("Lamp_Lens_R", "Paint", (0.19, 0.09, 0.03), (0.14, 3.86, -0.19), "#F5D9A0", 40, "prism",
+    ("Lamp_Lens_R", "Paint", (0.19, 0.09, 0.03), (0.14, 3.86, -0.18), "#F5D9A0", 40, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box",
-          rings=[(-0.205, 0.0), (-0.198, 0.0), (-0.190, 0.0), (-0.182, 0.0), (-0.175, 0.0)],
+          rings=[(-0.195, 0.0), (-0.188, 0.0), (-0.180, 0.0), (-0.172, 0.0), (-0.165, 0.0)],
           scale=[(0.88, 0.82), (0.97, 0.95), (1.0, 1.0), (0.98, 0.97), (0.94, 0.90)])),
     # Lamp visors: rect 6 rings fan caps along Z = 8*6 = 48 tris each; top at y 3.96.
     ("Lamp_Visor_L", "Paint", (0.24, 0.04, 0.12), (-0.14, 3.94, -0.20), "#3A4448", 48, "prism",
@@ -108,11 +112,11 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(-0.26, 0.006), (-0.248, 0.0), (-0.22, 0.0), (-0.18, 0.0), (-0.152, 0.0), (-0.14, 0.006)])),
     # Cable: 6-sided hex 4 rings fan caps along Y = 12*4 = 48 tris, vertical y 0.05..1.95.
-    ("Cable", "Paint", (0.024, 1.90, 0.024), (0.047, 1.00, 0.02), "#2E2E2C", 48, "prism",
+    ("Cable", "Paint", (0.024, 1.90, 0.024), (0.0, 1.00, 0.052), "#2E2E2C", 48, "prism",
      dict(axis="y", prof="hex", c=0.0, cap="fan", style="cyl",
           rings=[(0.05, 0.002), (0.06, 0.0), (1.94, 0.0), (1.95, 0.002)])),
     # Conduit_Box: rect 8 rings flat caps = 8*8 - 4 = 60 tris.
-    ("Conduit_Box", "Paint", (0.14, 0.22, 0.08), (0.10, 0.60, 0.0), "#56606A", 60, "prism",
+    ("Conduit_Box", "Paint", (0.14, 0.22, 0.08), (0.10, 0.60, -0.02), "#56606A", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box",
           rings=[(0.49, 0.008), (0.500, 0.002), (0.512, 0.0), (0.55, 0.0),
                  (0.65, 0.0), (0.688, 0.0), (0.700, 0.002), (0.71, 0.008)])),
@@ -154,6 +158,17 @@ def tile_rects():
     if y + row_h > ATLAS:
         raise RuntimeError("atlas overflow: %d" % (y + row_h))
     return rects
+
+
+def _uv_band(p):
+    _kind, _size, _prm = p[6], p[2], p[7]
+    if _kind == "prism" and _prm.get("style") == "cyl":
+        return 1.0
+    _s = sorted(_size, reverse=True)
+    return round(_s[1] / _s[0], 5) if _s[0] > 0 else 1.0
+
+
+UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
 
 
 if __name__ == "__main__":
