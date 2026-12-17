@@ -635,7 +635,7 @@ The First Community Church ("First Light") model for
 `data/game/building_overrides.json` `country-church` (footprint 15 x 22 m,
 anchor (2503.6, -2430.6), yaw 88.4, collide true) was rebuilt from
 `models/specs/country-church.md` in the ink-and-paint style (class
-**building**, ink 0.030 m, 2 draws, 2 materials, one 1024 px atlas). The old
+**building**, ink 0.018 m, 2 draws, 2 materials, one 1024 px atlas). The old
 52-part batch-2 GLB (5,866 paint + 5,866 ink tris, 985 KB, z centre -0.63) is
 replaced: the new spec re-centres the footprint on x +-7.5, z +-11.0 and sets
 a 28-part, 5,620-tri budget. Built live in the open Blender window on
@@ -676,7 +676,7 @@ were run in the build chat.
   wall x -7.5..-5). Total 5,980 = spec budget exactly; no part skipped or
   dropped.
 - **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
-  part), Solidify 0.030 m offset 1.0 flip normals rim off even thickness;
+  part), Solidify 0.018 m offset 1.0 flip normals rim off even thickness;
   2,866 source verts, 5,980 ink tris, max displacement 0.0750 m (2.5x cap, 150
   verts clamped), 49 grounded verts, 2,882 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas

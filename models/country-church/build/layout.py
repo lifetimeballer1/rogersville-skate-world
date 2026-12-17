@@ -33,7 +33,7 @@ gable fan (n=10) = 20k, pent fan (n=5) = 10k.
 import math
 
 ATLAS = 1024
-INK_T = 0.030
+INK_T = 0.018
 CLASS = "building"
 PREFIX = "CountryChurch"
 ROOT_NAME = "country-church"

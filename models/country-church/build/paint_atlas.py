@@ -334,13 +334,19 @@ def paint_spire(t, col, rng):
 
 
 def paint_cross(t, col, rng):
+    # CC9-CROSS: 3 clean value bands, crisp cross motif, fasteners; no hatch/wear.
     light = mix(col, WOOD_L, 0.55)
     dark = mix(col, WOOD_D, 0.58)
     deep = mix(WOOD_D, (14, 10, 8), 0.50)
     hi = mix(WOOD_L, (226, 196, 160), 0.35)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 10)
-    # paint-only cross motif: vertical bar + horizontal arm, dark with worn edges
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(light, (240, 220, 190), 0.35))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.5)
+    t.line([(0.0, 0.34), (1.0, 0.34)], deep, 1.5)
+    t.line([(0.0, 0.66), (1.0, 0.66)], deep, 1.5)
+    # painted cross motif: vertical bar + horizontal arm, crisp painted edges
     t.rect(0.39, 0.03, 0.61, 0.97, WOOD_D)
     t.rect(0.09, 0.25, 0.91, 0.43, WOOD_D)
     t.rect(0.405, 0.05, 0.585, 0.95, mix(WOOD_D, (74, 56, 40), 0.35))
@@ -355,13 +361,9 @@ def paint_cross(t, col, rng):
     t.line([(0.91, 0.25), (0.91, 0.43)], deep, 1.6)
     t.line([(0.415, 0.06), (0.415, 0.94)], hi, 1.2)
     t.line([(0.12, 0.275), (0.88, 0.275)], hi, 1.2)
-    t.rect(0.0, 0.0, 1.0, 0.04, light)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.hatch(0.42, 0.10, 0.58, 0.60, deep, 6, 0.09, -0.8, 1.1)
-    t.hatch(0.14, 0.30, 0.86, 0.40, deep, 6, 0.09, -0.8, 1.1)
-    t.hatch(0.04, 0.06, 0.34, 0.22, mix(light, (255, 250, 235), 0.20), 4, 0.09, -0.6, 1.1)
-    t.hatch(0.04, 0.66, 0.34, 0.94, deep, 5, 0.10, -0.7, 1.2)
-    t.wear(hi, 3, 1.4)
+    for u, v in ((0.42, 0.12), (0.58, 0.12), (0.42, 0.88), (0.58, 0.88), (0.14, 0.34), (0.86, 0.34)):
+        t.rect(u - 0.012, v - 0.020, u + 0.012, v + 0.020, deep)
+        t.rect(u - 0.005, v - 0.008, u + 0.005, v + 0.008, hi)
 
 
 def paint_stone(t, col, rng, joints=4):
