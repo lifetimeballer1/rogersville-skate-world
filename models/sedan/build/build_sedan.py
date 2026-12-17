@@ -99,7 +99,7 @@ def set_defaults(b, rough, spec, metallic=0.0):
 
 
 def make_painted_material(img):
-    m = bpy.data.materials.new("mat_sedan")
+    m = bpy.data.materials.new("mat_sedan_paint")
     m.use_nodes = True
     m.use_backface_culling = False
     nt = m.node_tree
@@ -618,7 +618,7 @@ for o in list(PART_OBJS.values()) + [ink]:
 
 scn["audit_class"] = L.CLASS
 scn["audit_size_m"] = "1.85,4.90,1.44"
-scn["audit_expected_parts"] = ",".join(L.NODE_NAME[g] for g in L.GROUPS) + "," + PREFIX + "_ink"
+scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
 bpy.ops.object.select_all(action="DESELECT")
 bpy.context.view_layer.objects.active = root
 bpy.ops.wm.save_as_mainfile(filepath=BLEND, check_existing=False, compress=True)
@@ -686,6 +686,19 @@ dropped = sorted(k for k in kw if k not in valid)
 for k in dropped:
     kw.pop(k)
 log("EXPORT dropped kwargs:", dropped)
+# keep live-session MCP scene props out of the shipped GLB scene extras
+stray = {k: scn[k] for k in list(scn.keys()) if k.startswith("blendermcp")}
+for k in stray:
+    del scn[k]
 bpy.ops.export_scene.gltf(**kw)
+for k, v in stray.items():
+    scn[k] = v
+log("EXPORT stripped scene props:", sorted(stray))
+# the MCP addon injects blendermcp_server_running into exported scene extras:
+# strip it from the GLB JSON chunk (pure Python, BIN chunk untouched)
+_s2 = importlib.util.spec_from_file_location("sedan_strip", os.path.join(HERE, "strip_glb_extras.py"))
+_m2 = importlib.util.module_from_spec(_s2)
+_s2.loader.exec_module(_m2)
+_m2.strip(GLB)
 log("EXPORTED %s %d bytes (%.1f KB)" % (GLB, os.path.getsize(GLB), os.path.getsize(GLB) / 1024.0))
 log("BUILD_DONE")
