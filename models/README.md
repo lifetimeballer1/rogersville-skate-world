@@ -433,6 +433,32 @@ table literally. Builder scripts: `models/tool-multi-tool/build/`. Editable
 source `models/tool-multi-tool/tool-multi-tool.blend` (packed atlas); GLB
 83,040 bytes, SHA-256
 `28d1314a9bb3439912d15ebbfb70a6e58045c4c0df2282a9c9364fdffbf22113`.
+`tool-duct-tape` was rebuilt in the ink-and-paint style
+(`models/specs/tool-duct-tape.md`, weapons sheet 09 Duct Tape): 11 cm roll of
+grey duct tape standing on its base, with a worn edge and a short peeled tab
+at the front. 6 parts (4 hull, 2 detail), 472 paint tris + 360 ink tris = 832,
+2 draws, 2 materials (`mat_tool-duct-tape`, `ink`), one 1024 px hand-painted
+atlas (`models/tool-duct-tape/tool-duct-tape-paint.png`, 6 tiles, 3 value
+bands + hatching). Paint is one mesh `ToolDuctTape_Paint` plus one merged ink
+mesh `ToolDuctTape_ink`; the ink shell covers the 4 hull parts at 0.004 m
+(item class); `Roll_Top` (top lip) and `Peel_Tab` are detail rows left as
+painted detail on the roll. The parts are the spec's closed solids: the core
+is a solid 8-sided column inside the roll, and the top-view tile paints the
+tape rings and the cardboard core hole. The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Plain static item: no empties (the grip
+point (0, 0.03, 0) is a spec number, not a node). Closed 24-sided prisms can
+only give 48k or 48k−4 tris and closed 8-sided prisms 16k or 16k−4, so the
+per-part table counts are not reachable; the sidedness is kept (24-gon roll,
+8-gon core, rect tab) and the ring counts give the exact spec totals: paint
+472 (Roll_Outer 96, Roll_Top 92, Core 76, Roll_Base_Ring 92, Tape_Edge 96,
+Peel_Tab 20) and ink 360. The weapons sheet `refs/weapons_sheet.webp` is not
+in the repo tree at this base, so the build follows the spec part table
+literally. Builder scripts: `models/tool-duct-tape/build/`. Editable source
+`models/tool-duct-tape/tool-duct-tape.blend` (packed atlas); GLB 99,660
+bytes, SHA-256
+`e5b6722a10c387efe79af36ce328f1b99a026af9b79def9349d7ca6d44612f65`.
 
 ## Buildings
 

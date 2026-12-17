@@ -428,6 +428,11 @@
       "bytes": 289388
     },
     {
+      "id": "tool-duct-tape",
+      "file": "tool-duct-tape/tool-duct-tape.glb",
+      "bytes": 99660
+    },
+    {
       "id": "tool-flashlight",
       "file": "tool-flashlight/tool-flashlight.glb",
       "bytes": 77688
