@@ -1,4 +1,5 @@
-"""Shared layout for beacon-tower (spec models/specs/beacon-tower.md).
+"""# fixpass1-beacon-tower-layout
+Shared layout for beacon-tower (spec models/specs/beacon-tower.md).
 
 Beacon Tower: four-legged timber scaffold watchtower on concrete pad footings
 with X-braced panels, timber deck at 3.2 m with rail, ladder, mast to a top
@@ -256,7 +257,7 @@ R_SOLAR = alt(-0.9, 1.3, 23, 0.012)
 # Solar foot: 6 rings along z -0.3..0.7, pent flat = 10*6 - 4 = 56
 R_SFOOT = alt(-0.3, 0.7, 6, 0.015)
 # Generator: 25 rings along z -2.1..-1.3, rect fan = 8*25 = 200
-R_GEN = alt(-2.1, -1.3, 25, 0.02)
+R_GEN = alt(-2.1, -1.5, 25, 0.02)
 # Fuel can: 9 rings along y 0..0.55, pent fan = 10*9 = 90
 R_CAN = alt(0.0, 0.55, 9, 0.015)
 # Battery bank: 15 rings along z 1.4..2.1, rect fan = 8*15 = 120
@@ -350,7 +351,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BOOM)),
     ("Yagi_Elem_1", "Paint", (0.08, 0.6, 0.08), (-0.7, 8.25, 0.0), "#8B939C", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ELEM)),
-    ("Yagi_Elem_2", "Paint", (0.08, 0.6, 0.08), (0.0, 8.25, 0.0), "#8B939C", 40, "prism",
+    ("Yagi_Elem_2", "Paint", (0.08, 0.6, 0.08), (0.35, 8.25, 0.0), "#8B939C", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ELEM)),
     ("Yagi_Elem_3", "Paint", (0.08, 0.6, 0.08), (0.7, 8.25, 0.0), "#8B939C", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ELEM)),
@@ -364,7 +365,7 @@ PARTS = [
      dict(thick=0.12, rings=R_SOLAR)),
     ("Solar_Foot", "Paint", (1.0, 0.15, 1.0), (-1.8, 0.075, 0.2), "#B4B2A6", 56, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="flat", rings=R_SFOOT)),
-    ("Generator", "Paint", (1.1, 0.8, 0.8), (0.6, 0.4, -1.7), "#C97A3F", 200, "prism",
+    ("Generator", "Paint", (1.1, 0.8, 0.6), (0.6, 0.4, -1.8), "#C97A3F", 200, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_GEN)),
     ("Fuel_Can", "Paint", (0.4, 0.55, 0.3), (1.35, 0.275, -1.5), "#A6512A", 90, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_CAN)),

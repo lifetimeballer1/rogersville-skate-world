@@ -59,14 +59,14 @@
 | Dish | microwave dish | 0.6 × 0.7 × 0.3 | 0.35, 6.3, 0 | #B4B2A6 + #8C7A64 + #56606A mount | 130 | hull |
 | Yagi_Boom | antenna boom | 2 × 0.08 × 0.08 | 0, 7.95, 0 | #8B939C + #56606A | 48 | hull |
 | Yagi_Elem_1 | antenna element | 0.08 × 0.6 × 0.08 | -0.7, 8.25, 0 | #8B939C + #56606A | 40 | hull |
-| Yagi_Elem_2 | antenna element | 0.08 × 0.6 × 0.08 | 0, 8.25, 0 | #8B939C + #56606A | 40 | hull |
+| Yagi_Elem_2 | antenna element | 0.08 × 0.6 × 0.08 | 0.35, 8.25, 0 | #8B939C + #56606A | 40 | hull |
 | Yagi_Elem_3 | antenna element | 0.08 × 0.6 × 0.08 | 0.7, 8.25, 0 | #8B939C + #56606A | 40 | hull |
 | Tarp_Canopy | patched tarp sunshade on deck rail | 2 × 0.1 × 1.8 | -0.25, 4.25, 0.6 | #6E7048 + #A8946F patches + #56606A grommets | 180 | hull |
 | Floodlight_Arm | floodlight bracket arm | 0.6 × 0.12 × 0.12 | 1.6, 4.15, -0.4 | #56606A + #A6512A rust | 48 | hull |
 | Floodlight_Head | floodlight housing with warm lens paint | 0.6 × 0.5 × 0.6 | 2, 4.1, -0.4 | #56606A + #8B939C + #D6C3A3 / #E8A43A warm lens paint | 140 | hull |
 | Solar_Panel | tilted solar panel on steel frame | 1 × 1.6 × 2.2 | -1.8, 0.95, 0.2 | #3B4A5A cells + #8B939C frame + #56606A grid lines | 180 | hull |
 | Solar_Foot | solar panel ground foot | 1 × 0.15 × 1 | -1.8, 0.075, 0.2 | #B4B2A6 + #8C7A64 | 56 | hull |
-| Generator | portable generator | 1.1 × 0.8 × 0.8 | 0.6, 0.4, -1.7 | #C97A3F + #A6512A + #56606A grille + #43332A cap | 200 | hull |
+| Generator | portable generator | 1.1 × 0.8 × 0.6 | 0.6, 0.4, -1.8 | #C97A3F + #A6512A + #56606A grille + #43332A cap | 200 | hull |
 | Fuel_Can | jerry fuel can | 0.4 × 0.55 × 0.3 | 1.35, 0.275, -1.5 | #A6512A + #6E3320 + #43332A spout cap | 90 | hull |
 | Battery_Bank | battery bank case with cables paint | 0.9 × 0.6 × 0.7 | 0.75, 0.3, 1.75 | #56606A + #43332A + #C9AA56 warning strip paint + #A6512A cables paint | 120 | hull |
 | Flag | faded warning flag on mast | 0.9 × 0.5 × 0.08 | 0.54, 7.5, 0 | #A6512A + #C9AA56 faded stripes + #8C7A64 worn | 60 | hull |
@@ -77,8 +77,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 47 hull, 0 detail parts (47 rows). Hull: Footing_FL, Footing_FR, Footing_BL, Footing_BR, Leg_FL, Leg_FR, Leg_BL, Leg_BR, Brace_Front, Brace_Back, Brace_Left, Brace_Right, Deck, Rail_Post_FL, Rail_Post_FR, Rail_Post_BL, Rail_Post_BR, Rail_Front, Rail_Back, Rail_Left, Rail_Right, Ladder_Rail_L, Ladder_Rail_R, Ladder_Rung_1, Ladder_Rung_2, Ladder_Rung_3, Ladder_Rung_4, Ladder_Rung_5, Ladder_Rung_6, Ladder_Rung_7, Ladder_Rung_8, Mast, Top_Light, Dish, Yagi_Boom, Yagi_Elem_1, Yagi_Elem_2, Yagi_Elem_3, Tarp_Canopy, Floodlight_Arm, Floodlight_Head, Solar_Panel, Solar_Foot, Generator, Fuel_Can, Battery_Bank, Flag. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_beacon-tower`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_beacon-tower`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 8.630 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -101,3 +101,5 @@
 - [ ] Collision box matches Bounds: x -2.3..2.3, y 0..8.6, z -2.1..2.1 m
 - [ ] Budget: paint tris 3412 / cap 6000; ink tris 3412; total 6824 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 47 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-beacon-tower-spec -->
