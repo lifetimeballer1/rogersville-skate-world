@@ -1,3 +1,5 @@
+# GROUND-PASS-11-beacon-tower
+# WALLS-PASS-10-beacon-tower
 # GROUND-PASS-8-beacon-tower
 # WALLS-PASS-7-beacon-tower
 # DOORS-PASS-6-beacon-tower
@@ -211,17 +213,17 @@ def build_geom(p):
         elif name in ("Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR"):
             vs, fs = L.gen_prism(prm, pos, (0.22, 2.8, 0.22))
         elif name in ("Brace_Front", "Brace_Back"):
-            vs, fs = L.gen_prism(prm, pos, (2.3, 1.6, 0.1))
+            vs, fs = L.gen_prism(prm, (pos[0], pos[1], -1.2 if pos[2] < 0 else 1.2), (2.3, 1.6, 0.1))
         elif name in ("Brace_Left", "Brace_Right"):
-            vs, fs = L.gen_prism(prm, pos, (0.1, 1.6, 2.3))
+            vs, fs = L.gen_prism(prm, (-1.2 if pos[0] < 0 else 1.2, pos[1], pos[2]), (0.1, 1.6, 2.3))
         elif name == "Deck":
             vs, fs = L.gen_prism(prm, pos, (2.8, 0.2, 2.8))
         elif name in ("Rail_Post_FL", "Rail_Post_FR", "Rail_Post_BL", "Rail_Post_BR"):
             vs, fs = L.gen_prism(prm, pos, (0.1, 1.0, 0.1))
         elif name in ("Footing_FL", "Footing_FR", "Footing_BL", "Footing_BR"):
-            vs, fs = L.gen_prism(prm, (pos[0], 0.125, pos[2]), (0.6, 0.25, 0.6))
+            vs, fs = L.gen_prism(prm, (pos[0], 0.14, pos[2]), (0.6, 0.28, 0.6))
         elif name == "Solar_Foot":
-            vs, fs = L.gen_prism(prm, (pos[0], 0.075, pos[2]), (1.0, 0.15, 1.0))
+            vs, fs = L.gen_prism(prm, (pos[0], 0.095, pos[2]), (1.0, 0.19, 1.0))
         elif name == "Fuel_Can":
             vs, fs = L.gen_prism(prm, pos, (0.4, 0.55, 0.3))
         else:

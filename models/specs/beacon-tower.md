@@ -23,19 +23,19 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Footing_FL | concrete pad footing with 4 raised anchor plates | 0.6 × 0.28 × 0.6 | -1.1, 0.14, -1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
-| Footing_FR | concrete pad footing with 4 raised anchor plates | 0.6 × 0.28 × 0.6 | 1.1, 0.14, -1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
-| Footing_BL | concrete pad footing with 4 raised anchor plates | 0.6 × 0.28 × 0.6 | -1.1, 0.14, 1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
-| Footing_BR | concrete pad footing with 4 raised anchor plates | 0.6 × 0.28 × 0.6 | 1.1, 0.14, 1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
-| Leg_FL | timber scaffold leg with raised base and cap collars | 0.26 × 2.8 × 0.26 | -1.2, 1.65, -1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
-| Leg_FR | timber scaffold leg with raised base and cap collars | 0.26 × 2.8 × 0.26 | 1.2, 1.65, -1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
-| Leg_BL | timber scaffold leg with raised base and cap collars | 0.26 × 2.8 × 0.26 | -1.2, 1.65, 1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
-| Leg_BR | timber scaffold leg with raised base and cap collars | 0.26 × 2.8 × 0.26 | 1.2, 1.65, 1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
-| Brace_Front | X-braced front scaffold panel with raised centre rail | 2.3 × 1.6 × 0.12 | 0, 1.6, -1.2 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
-| Brace_Back | X-braced back scaffold panel with raised centre rail | 2.3 × 1.6 × 0.12 | 0, 1.6, 1.2 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
-| Brace_Left | X-braced side scaffold panel with raised centre rail | 0.12 × 1.6 × 2.3 | -1.2, 1.6, 0 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
-| Brace_Right | X-braced side scaffold panel with raised centre rail | 0.12 × 1.6 × 2.3 | 1.2, 1.6, 0 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
-| Deck | timber platform deck at 3.2 m with raised perimeter fascia | 2.84 × 0.2 × 2.84 | 0, 3.15, 0 | #8C7A64 + #6A5040 plank seams + #B59E78 worn + #5A7830 moss paint | 328 | hull |
+| Footing_FL | concrete pad footing with 4 raised anchor plates | 0.6 × 0.32 × 0.6 | -1.1, 0.16, -1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
+| Footing_FR | concrete pad footing with 4 raised anchor plates | 0.6 × 0.32 × 0.6 | 1.1, 0.16, -1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
+| Footing_BL | concrete pad footing with 4 raised anchor plates | 0.6 × 0.32 × 0.6 | -1.1, 0.16, 1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
+| Footing_BR | concrete pad footing with 4 raised anchor plates | 0.6 × 0.32 × 0.6 | 1.1, 0.16, 1.1 | #B4B2A6 + #8C7A64 + #6E7048 moss | 98 | hull |
+| Leg_FL | timber scaffold leg with raised base and cap collars | 0.30 × 2.8 × 0.30 | -1.2, 1.65, -1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
+| Leg_FR | timber scaffold leg with raised base and cap collars | 0.30 × 2.8 × 0.30 | 1.2, 1.65, -1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
+| Leg_BL | timber scaffold leg with raised base and cap collars | 0.30 × 2.8 × 0.30 | -1.2, 1.65, 1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
+| Leg_BR | timber scaffold leg with raised base and cap collars | 0.30 × 2.8 × 0.30 | 1.2, 1.65, 1.2 | #907060 + #6A5040 grain + #56606A bolt paint | 94 | hull |
+| Brace_Front | X-braced front scaffold panel with raised centre rail | 2.3 × 1.6 × 0.15 | 0, 1.6, -1.225 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
+| Brace_Back | X-braced back scaffold panel with raised centre rail | 2.3 × 1.6 × 0.15 | 0, 1.6, 1.225 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
+| Brace_Left | X-braced side scaffold panel with raised centre rail | 0.15 × 1.6 × 2.3 | -1.225, 1.6, 0 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
+| Brace_Right | X-braced side scaffold panel with raised centre rail | 0.15 × 1.6 × 2.3 | 1.225, 1.6, 0 | #907060 + #6A5040 X-brace paint + #56606A bolts | 82 | hull |
+| Deck | timber platform deck at 3.2 m with raised perimeter fascia | 2.92 × 0.2 × 2.92 | 0, 3.15, 0 | #8C7A64 + #6A5040 plank seams + #B59E78 worn + #5A7830 moss paint | 328 | hull |
 | Rail_Post_FL | deck rail post with raised cap | 0.12 × 1.04 × 0.12 | -1.35, 3.77, -1.35 | #6A5040 + #43332A | 60 | hull |
 | Rail_Post_FR | deck rail post with raised cap | 0.12 × 1.04 × 0.12 | 1.35, 3.77, -1.35 | #6A5040 + #43332A | 60 | hull |
 | Rail_Post_BL | deck rail post with raised cap | 0.12 × 1.04 × 0.12 | -1.35, 3.77, 1.35 | #6A5040 + #43332A | 60 | hull |
@@ -65,9 +65,9 @@
 | Floodlight_Arm | floodlight bracket arm | 0.6 × 0.12 × 0.12 | 1.6, 4.15, -0.4 | #56606A + #A6512A rust | 48 | hull |
 | Floodlight_Head | floodlight housing with warm lens paint | 0.6 × 0.5 × 0.6 | 2, 4.1, -0.4 | #56606A + #8B939C + #D6C3A3 / #E8A43A warm lens paint | 140 | hull |
 | Solar_Panel | tilted solar panel on steel frame | 1 × 1.6 × 2.2 | -1.8, 0.95, 0.2 | #3B4A5A cells + #8B939C frame + #56606A grid lines | 180 | hull |
-| Solar_Foot | solar panel ground foot with 2 raised mount rails | 1 × 0.19 × 1 | -1.8, 0.095, 0.2 | #B4B2A6 + #8C7A64 | 80 | hull |
+| Solar_Foot | solar panel ground foot with 2 raised mount rails | 1 × 0.23 × 1 | -1.8, 0.115, 0.2 | #B4B2A6 + #8C7A64 | 80 | hull |
 | Generator | portable generator with recessed service door in raised frame | 1.13 × 0.8 × 0.6 | 0.615, 0.4, -1.8 | #C97A3F + #A6512A + #56606A grille + #43332A cap | 272 | hull |
-| Fuel_Can | jerry fuel can on 2 base skid rails | 0.44 × 0.55 × 0.3 | 1.35, 0.275, -1.5 | #A6512A + #6E3320 + #43332A spout cap | 114 | hull |
+| Fuel_Can | jerry fuel can on 2 base skid rails | 0.44 × 0.55 × 0.38 | 1.35, 0.275, -1.5 | #A6512A + #6E3320 + #43332A spout cap | 114 | hull |
 | Battery_Bank | battery bank case with recessed cabinet door in raised frame and cables paint | 0.9 × 0.6 × 0.74 | 0.75, 0.3, 1.73 | #56606A + #43332A + #C9AA56 warning strip paint + #A6512A cables paint | 192 | hull |
 | Flag | faded warning flag on mast | 0.9 × 0.5 × 0.08 | 0.54, 7.5, 0 | #A6512A + #C9AA56 faded stripes + #8C7A64 worn | 60 | hull |
 
@@ -111,3 +111,9 @@
 <!-- WALLS-PASS-7-beacon-tower -->
 
 <!-- GROUND-PASS-8-beacon-tower -->
+
+<!-- ROOF-PASS-9-beacon-tower -->
+
+<!-- WALLS-PASS-10-beacon-tower -->
+
+<!-- GROUND-PASS-11-beacon-tower -->

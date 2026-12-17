@@ -1,3 +1,5 @@
+# GROUND-PASS-11-beacon-tower
+# WALLS-PASS-10-beacon-tower
 # GROUND-PASS-8-beacon-tower
 # WALLS-PASS-7-beacon-tower
 # DOORS-PASS-6-beacon-tower
@@ -283,31 +285,31 @@ for _nm, _r, _k in (("FOOT_F", R_FOOT_F, 5), ("FOOT_B", R_FOOT_B, 5), ("LEG", R_
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- Beacon_Paint (47 parts, 4108 tris; all hull) ----------------
-    ("Footing_FL", "Paint", (0.6, 0.28, 0.6), (-1.1, 0.14, -1.1), "#B4B2A6", 98, "prism",
+    ("Footing_FL", "Paint", (0.6, 0.32, 0.6), (-1.1, 0.16, -1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_F)),
-    ("Footing_FR", "Paint", (0.6, 0.28, 0.6), (1.1, 0.14, -1.1), "#B4B2A6", 98, "prism",
+    ("Footing_FR", "Paint", (0.6, 0.32, 0.6), (1.1, 0.16, -1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_F)),
-    ("Footing_BL", "Paint", (0.6, 0.28, 0.6), (-1.1, 0.14, 1.1), "#B4B2A6", 98, "prism",
+    ("Footing_BL", "Paint", (0.6, 0.32, 0.6), (-1.1, 0.16, 1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_B)),
-    ("Footing_BR", "Paint", (0.6, 0.28, 0.6), (1.1, 0.14, 1.1), "#B4B2A6", 98, "prism",
+    ("Footing_BR", "Paint", (0.6, 0.32, 0.6), (1.1, 0.16, 1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_B)),
-    ("Leg_FL", "Paint", (0.26, 2.8, 0.26), (-1.2, 1.65, -1.2), "#907060", 94, "prism",
+    ("Leg_FL", "Paint", (0.30, 2.8, 0.30), (-1.2, 1.65, -1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_FR", "Paint", (0.26, 2.8, 0.26), (1.2, 1.65, -1.2), "#907060", 94, "prism",
+    ("Leg_FR", "Paint", (0.30, 2.8, 0.30), (1.2, 1.65, -1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_BL", "Paint", (0.26, 2.8, 0.26), (-1.2, 1.65, 1.2), "#907060", 94, "prism",
+    ("Leg_BL", "Paint", (0.30, 2.8, 0.30), (-1.2, 1.65, 1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_BR", "Paint", (0.26, 2.8, 0.26), (1.2, 1.65, 1.2), "#907060", 94, "prism",
+    ("Leg_BR", "Paint", (0.30, 2.8, 0.30), (1.2, 1.65, 1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Brace_Front", "Paint", (2.3, 1.6, 0.12), (0.0, 1.6, -1.2), "#907060", 82, "prism",
+    ("Brace_Front", "Paint", (2.3, 1.6, 0.15), (0.0, 1.6, -1.225), "#907060", 82, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Back", "Paint", (2.3, 1.6, 0.12), (0.0, 1.6, 1.2), "#907060", 82, "prism",
+    ("Brace_Back", "Paint", (2.3, 1.6, 0.15), (0.0, 1.6, 1.225), "#907060", 82, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Left", "Paint", (0.12, 1.6, 2.3), (-1.2, 1.6, 0.0), "#907060", 82, "prism",
+    ("Brace_Left", "Paint", (0.15, 1.6, 2.3), (-1.225, 1.6, 0.0), "#907060", 82, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Right", "Paint", (0.12, 1.6, 2.3), (1.2, 1.6, 0.0), "#907060", 82, "prism",
+    ("Brace_Right", "Paint", (0.15, 1.6, 2.3), (1.225, 1.6, 0.0), "#907060", 82, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Deck", "Paint", (2.84, 0.2, 2.84), (0.0, 3.15, 0.0), "#8C7A64", 328, "prism",
+    ("Deck", "Paint", (2.92, 0.2, 2.92), (0.0, 3.15, 0.0), "#8C7A64", 328, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_DECK)),
     ("Rail_Post_FL", "Paint", (0.12, 1.04, 0.12), (-1.35, 3.77, -1.35), "#6A5040", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_POST)),
@@ -367,11 +369,11 @@ PARTS = [
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_HEAD)),
     ("Solar_Panel", "Paint", (1.0, 1.6, 2.2), (-1.8, 0.95, 0.2), "#3B4A5A", 180, "tilt",
      dict(thick=0.12, rings=R_SOLAR)),
-    ("Solar_Foot", "Paint", (1.0, 0.19, 1.0), (-1.8, 0.095, 0.2), "#B4B2A6", 80, "prism",
+    ("Solar_Foot", "Paint", (1.0, 0.23, 1.0), (-1.8, 0.115, 0.2), "#B4B2A6", 80, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="flat", rings=R_SFOOT)),
     ("Generator", "Paint", (1.13, 0.8, 0.6), (0.615, 0.4, -1.8), "#C97A3F", 272, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_GEN)),
-    ("Fuel_Can", "Paint", (0.44, 0.55, 0.3), (1.35, 0.275, -1.5), "#A6512A", 114, "prism",
+    ("Fuel_Can", "Paint", (0.44, 0.55, 0.38), (1.35, 0.275, -1.5), "#A6512A", 114, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_CAN)),
     ("Battery_Bank", "Paint", (0.9, 0.6, 0.74), (0.75, 0.3, 1.73), "#56606A", 192, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_BATT)),
@@ -449,23 +451,23 @@ def wall_extras(name):
         cx = -1.2 if name.endswith("L") else 1.2
         cz = -1.2 if name[-2] == "F" else 1.2
         boxes = [
-            (cx - 0.13, cx + 0.13, 0.25, 0.35, cz - 0.13, cz + 0.13),   # base collar
-            (cx - 0.13, cx + 0.13, 2.95, 3.05, cz - 0.13, cz + 0.13),   # cap collar
+            (cx - 0.15, cx + 0.15, 0.25, 0.35, cz - 0.15, cz + 0.15),   # base collar
+            (cx - 0.15, cx + 0.15, 2.95, 3.05, cz - 0.15, cz + 0.15),   # cap collar
         ]
     elif name == "Brace_Front":
-        boxes = [(-1.15, 1.15, 1.52, 1.68, -1.26, -1.14)]
+        boxes = [(-1.15, 1.15, 1.52, 1.68, -1.30, -1.24)]
     elif name == "Brace_Back":
-        boxes = [(-1.15, 1.15, 1.52, 1.68, 1.14, 1.26)]
+        boxes = [(-1.15, 1.15, 1.52, 1.68, 1.24, 1.30)]
     elif name == "Brace_Left":
-        boxes = [(-1.26, -1.14, 1.52, 1.68, -1.15, 1.15)]
+        boxes = [(-1.30, -1.24, 1.52, 1.68, -1.15, 1.15)]
     elif name == "Brace_Right":
-        boxes = [(1.14, 1.26, 1.52, 1.68, -1.15, 1.15)]
+        boxes = [(1.24, 1.30, 1.52, 1.68, -1.15, 1.15)]
     elif name == "Deck":
         boxes = [
-            (-1.42, 1.42, 3.05, 3.15, -1.42, -1.40),   # front fascia
-            (-1.42, 1.42, 3.05, 3.15, 1.40, 1.42),     # back fascia
-            (-1.42, -1.40, 3.05, 3.15, -1.40, 1.40),   # left fascia
-            (1.40, 1.42, 3.05, 3.15, -1.40, 1.40),     # right fascia
+            (-1.42, 1.42, 3.07, 3.17, -1.46, -1.42),   # front fascia
+            (-1.42, 1.42, 3.07, 3.17, 1.42, 1.46),     # back fascia
+            (-1.46, -1.42, 3.07, 3.17, -1.42, 1.42),   # left fascia
+            (1.42, 1.46, 3.07, 3.17, -1.42, 1.42),     # right fascia
         ]
     elif name in ("Rail_Post_FL", "Rail_Post_FR", "Rail_Post_BL", "Rail_Post_BR"):
         cx = -1.35 if name.endswith("L") else 1.35
@@ -494,17 +496,17 @@ def ground_extras(name):
         cz = -1.1 if name[-2] == "F" else 1.1
         for dx in (-0.22, 0.22):
             for dz in (-0.22, 0.22):
-                boxes.append((cx + dx - 0.04, cx + dx + 0.04, 0.25, 0.28,
+                boxes.append((cx + dx - 0.04, cx + dx + 0.04, 0.28, 0.32,
                               cz + dz - 0.04, cz + dz + 0.04))
     elif name == "Solar_Foot":
         boxes = [
-            (-2.25, -1.35, 0.15, 0.19, -0.15, -0.05),
-            (-2.25, -1.35, 0.15, 0.19, 0.45, 0.55),
+            (-2.25, -1.35, 0.19, 0.23, -0.15, -0.05),
+            (-2.25, -1.35, 0.19, 0.23, 0.45, 0.55),
         ]
     elif name == "Fuel_Can":
         boxes = [
-            (1.13, 1.57, 0.0, 0.04, -1.63, -1.57),
-            (1.13, 1.57, 0.0, 0.04, -1.43, -1.37),
+            (1.13, 1.57, 0.0, 0.04, -1.69, -1.65),
+            (1.13, 1.57, 0.0, 0.04, -1.35, -1.31),
         ]
     if not boxes:
         return [], []

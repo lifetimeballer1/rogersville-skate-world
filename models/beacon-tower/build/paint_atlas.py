@@ -1,3 +1,4 @@
+# ROOF-PASS-9-beacon-tower
 # GROUND-PASS-8-beacon-tower
 # WALLS-PASS-7-beacon-tower
 # DOORS-PASS-6-beacon-tower
@@ -357,35 +358,23 @@ def paint_rung(t, col, rng):
 
 
 def paint_mast(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp grain lines, steel bands, bolts.
     light = mix(col, (176, 124, 92), 0.42)
     dark = mix(col, (32, 20, 14), 0.50)
     deep = mix(MASTC, (16, 10, 6), 0.60)
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
-    # timber grain running up the mast (v = y, v=0 top y 8.4)
-    for _ in range(16):
-        u = rng.uniform(0.10, 0.90); v = rng.uniform(0.03, 0.82)
-        t.line([(u, v), (u + rng.uniform(-0.03, 0.03), v + rng.uniform(0.06, 0.16))],
-               mix(dark, deep, rng.uniform(0.1, 0.5)), rng.uniform(1.1, 2.0))
-    # steel band paint (#56606A) wrapping the mast at intervals
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    for k in range(5):
+        u = 0.16 + k * 0.17
+        t.line([(u, 0.04), (u + 0.02, 0.96)], mix(dark, deep, 0.30), 1.2)
     for v in (0.08, 0.26, 0.46, 0.66, 0.88):
         t.rect(0.0, v - 0.030, 1.0, v + 0.030, mix(SEAM, deep, 0.35))
         t.rect(0.0, v - 0.030, 1.0, v - 0.012, mix(SEAM, (200, 208, 214), 0.35))
         t.rect(0.0, v + 0.016, 1.0, v + 0.030, mix(SEAM, (16, 18, 22), 0.40))
         for u in (0.24, 0.50, 0.76):
             t.ell(u, v, 0.045, 0.014, mix(SEAM, (220, 226, 232), 0.45))
-    # rust bloom (#A6512A) under the bands and streaks
-    for _ in range(14):
-        u = rng.uniform(0.06, 0.94); v = rng.uniform(0.10, 0.92)
-        ru = rng.uniform(0.03, 0.07); rv = rng.uniform(0.015, 0.035)
-        t.ell(u, v, ru, rv, mix(RUST, col, rng.uniform(0.20, 0.55)))
-        t.ell(u - ru * 0.2, v - rv * 0.2, ru * 0.45, rv * 0.45, mix(RUST, (240, 190, 150), 0.30))
-    for _ in range(10):
-        u = rng.uniform(0.06, 0.94); v = rng.uniform(0.08, 0.70); ln = rng.uniform(0.06, 0.14)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)], mix(RUST, col, rng.uniform(0.15, 0.45)),
-               rng.uniform(1.4, 2.2))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.04, 0.97, 0.16, mix(light, (255, 255, 255), 0.20), 5, 0.07, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
 
 
 def paint_top_light(t, col, rng):
@@ -422,13 +411,16 @@ def paint_top_light(t, col, rng):
 
 
 def paint_dish(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp dish arcs, mount and bolts.
     light = mix(col, (255, 252, 244), 0.45)
     dark = mix(col, STONE, 0.55)
     deep = mix(STONE, (30, 26, 20), 0.45)
     mount = SEAM
     mount_l = mix(SEAM, (200, 208, 214), 0.35)
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
-    # dish face: concentric arcs opening toward the front (+x -> u=0)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     cx, cy = 0.06, 0.50
     for i in range(4):
         pu = 0.30 + i * 0.19
@@ -438,7 +430,6 @@ def paint_dish(t, col, rng):
                 (cx + pu * 0.88, 0.72), (pu + 0.018, 0.92)], mix(col, light, 0.45), 1.0)
     t.ell(0.34, 0.50, 0.10, 0.07, mix(col, light, 0.35))
     t.ell(0.32, 0.47, 0.045, 0.030, light)
-    # steel mount paint (#56606A) at the back of the dish (u near 1)
     t.rect(0.84, 0.0, 1.0, 1.0, mix(mount, deep, 0.25))
     t.rect(0.84, 0.0, 1.0, 1.0, mount)
     t.rect(0.86, 0.0, 0.90, 1.0, mount_l)
@@ -447,21 +438,17 @@ def paint_dish(t, col, rng):
     for v in (0.20, 0.50, 0.80):
         t.ell(0.93, v, 0.030, 0.030, mix(mount, (220, 226, 232), 0.45))
         t.ell(0.93, v, 0.014, 0.014, mount_l)
-    for _ in range(8):
-        cu = rng.uniform(0.08, 0.80); cv = rng.uniform(0.08, 0.92)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.012, 0.03)
-        t.ell(cu, cv, ru, rv, mix(STONE, col, rng.uniform(0.20, 0.50)))
-    t.hatch(0.06, 0.72, 0.82, 0.96, deep, 10, 0.08, -0.7, 1.2)
-    t.hatch(0.06, 0.04, 0.82, 0.26, mix(light, (255, 255, 255), 0.20), 5, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
 
 
 def paint_yagi(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp tube seams and fasteners.
     light = mix(col, (226, 230, 234), 0.42)
     dark = mix(col, SEAM, 0.60)
     deep = mix(SEAM, (18, 22, 28), 0.50)
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
-    # metal tube: bright band along the length (u) and dark edges in v
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     long_axis = (t.w >= t.h)
     if long_axis:
         t.rect(0.0, 0.0, 1.0, 0.12, mix(col, light, 0.40))
@@ -471,8 +458,6 @@ def paint_yagi(t, col, rng):
             u = k / 6.0
             t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
             t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.40), 0.9)
-        t.hatch(0.03, 0.66, 0.97, 0.96, deep, 9, 0.09, -0.7, 1.2)
-        t.hatch(0.03, 0.02, 0.97, 0.14, mix(light, (255, 255, 255), 0.20), 4, 0.07, -0.55, 1.05)
     else:
         t.rect(0.0, 0.0, 0.12, 1.0, mix(col, light, 0.40))
         t.rect(0.12, 0.0, 0.16, 1.0, deep)
@@ -481,13 +466,9 @@ def paint_yagi(t, col, rng):
             v = k / 4.0
             t.line([(0.0, v), (1.0, v)], deep, 1.6)
             t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.40), 0.9)
-        t.hatch(0.60, 0.05, 0.98, 0.95, deep, 9, 0.08, -0.7, 1.2)
-        t.hatch(0.02, 0.05, 0.16, 0.95, mix(light, (255, 255, 255), 0.20), 4, 0.07, -0.55, 1.05)
-    for _ in range(6):
-        cu = rng.uniform(0.08, 0.92); cv = rng.uniform(0.08, 0.92)
-        ru = rng.uniform(0.012, 0.03); rv = rng.uniform(0.010, 0.025)
-        t.ell(cu, cv, ru, rv, mix(RUST, col, rng.uniform(0.20, 0.55)))
-    t.wear(light, 3, 1.3)
+    for (fu, fv) in ((0.06, 0.06), (0.94, 0.06), (0.06, 0.94), (0.94, 0.94)):
+        t.rect(fu - 0.012, fv - 0.012, fu + 0.012, fv + 0.012, deep)
+        t.rect(fu - 0.007, fv - 0.007, fu + 0.004, fv + 0.004, mix(SEAM, (200, 208, 214), 0.35))
 
 
 def paint_tarp(t, col, rng):
@@ -545,14 +526,17 @@ def paint_tarp(t, col, rng):
 
 
 def paint_arm(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp bracket plates and bolts.
     light = mix(col, STEEL_L, 0.55)
     dark = mix(col, (18, 22, 28), 0.50)
     deep = mix(col, (10, 12, 16), 0.60)
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     t.rect(0.0, 0.0, 1.0, 0.14, mix(col, light, 0.40))
     t.rect(0.0, 0.14, 1.0, 0.18, deep)
     t.rect(0.0, 0.84, 1.0, 1.0, mix(dark, deep, 0.35))
-    # bracket plates at both ends and the middle
     for u0 in (0.0, 0.42, 0.84):
         t.rect(u0, 0.0, u0 + 0.16, 1.0, mix(col, dark, 0.30))
         t.rect(u0, 0.0, u0 + 0.16, 0.04, light)
@@ -560,18 +544,10 @@ def paint_arm(t, col, rng):
         t.line([(u0 + 0.16, 0.0), (u0 + 0.16, 1.0)], deep, 1.8)
         t.ell(u0 + 0.08, 0.50, 0.022, 0.10, mix(col, (220, 226, 232), 0.40))
         t.ell(u0 + 0.08, 0.50, 0.010, 0.05, deep)
-    # rust streaks (#A6512A)
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.94); v = rng.uniform(0.20, 0.62); ln = rng.uniform(0.10, 0.24)
-        t.line([(u, v), (u + rng.uniform(-0.02, 0.02), v + ln)], mix(RUST, col, rng.uniform(0.15, 0.50)),
-               rng.uniform(1.5, 2.4))
-        t.ell(u, v, 0.016, 0.030, mix(RUST, deep, 0.25))
-    t.hatch(0.03, 0.66, 0.97, 0.96, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.02, 0.97, 0.14, mix(light, (255, 255, 255), 0.20), 4, 0.07, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
 
 
 def paint_head(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp housing, lens panes and bolts.
     light = mix(col, STEEL_L, 0.60)
     dark = mix(col, (18, 22, 28), 0.50)
     deep = mix(col, (10, 12, 16), 0.60)
@@ -579,12 +555,13 @@ def paint_head(t, col, rng):
     lens_l = mix(LAMP, (255, 244, 190), 0.50)
     lens_d = mix(LAMP, (120, 66, 14), 0.40)
     refl = CREAM
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
-    # floodlight housing: steel body with a warm lens window (paint only, no emission)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.45))
     t.rect(0.0, 0.08, 1.0, 0.11, deep)
     t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.35))
-    # lens window: cream reflector rim (#D6C3A3) and warm amber panes (#E8A43A)
     lx0, lx1, ly0, ly1 = 0.14, 0.86, 0.18, 0.82
     t.rect(lx0 - 0.035, ly0 - 0.035, lx1 + 0.035, ly1 + 0.035, deep)
     t.rect(lx0 - 0.022, ly0 - 0.022, lx1 + 0.022, ly1 + 0.022, refl)
@@ -596,10 +573,8 @@ def paint_head(t, col, rng):
         t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, lens)
         t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v0 + (v1 - v0) * 0.55, lens_l)
         t.rect(u0 + 0.06, v0 + 0.06, u1 - 0.06, v0 + (v1 - v0) * 0.28, mix(CREAM, (255, 255, 240), 0.50))
-        t.hatch(u0 + 0.03, v1 - 0.10, u1 - 0.03, v1 - 0.02, lens_d, 3, 0.05, -0.7, 1.0)
     t.rect(0.47, ly0, 0.53, ly1, mix(col, dark, 0.45))
     t.rect(lx0, 0.47, lx1, 0.53, mix(col, dark, 0.45))
-    # vent slats on the top band and bolts in the corners
     for k in range(4):
         v = 0.035 + k * 0.012
         t.line([(0.10, v), (0.40, v)], deep, 1.6)
@@ -607,25 +582,20 @@ def paint_head(t, col, rng):
     for (u, v) in ((0.06, 0.08), (0.94, 0.08), (0.06, 0.92), (0.94, 0.92)):
         t.ell(u, v, 0.028, 0.028, mix(col, (220, 226, 232), 0.45))
         t.ell(u, v, 0.013, 0.013, deep)
-    for _ in range(8):
-        u = rng.uniform(0.04, 0.94); v = rng.uniform(0.10, 0.94)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.012, 0.03)
-        t.ell(u, v, ru, rv, mix(RUST, col, rng.uniform(0.20, 0.55)))
-    t.hatch(0.03, 0.90, 0.97, 0.98, deep, 8, 0.08, -0.7, 1.2)
-    t.hatch(0.03, 0.02, 0.97, 0.10, mix(light, (255, 255, 255), 0.20), 4, 0.07, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
 
 
 def paint_solar(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp cell grid, frame and bolts.
     frame = STEEL_L
     frame_l = mix(STEEL_L, (226, 230, 234), 0.42)
     frame_d = mix(SEAM, (18, 22, 28), 0.45)
     cell = col
     cell_l = mix(col, (140, 160, 178), 0.40)
     cell_d = mix(col, (16, 22, 30), 0.40)
-    grid = SEAM
-    bands_v(t, col, rng, mix(col, cell_l, 0.30), mix(col, cell_d, 0.40))
-    # steel frame border (#8B939C)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, cell_l)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, cell_d)
     fb = 0.055
     t.rect(0.0, 0.0, 1.0, fb, frame)
     t.rect(0.0, 1.0 - fb, 1.0, 1.0, mix(frame, frame_d, 0.35))
@@ -637,7 +607,6 @@ def paint_solar(t, col, rng):
     t.line([(0.0, 1.0 - fb), (1.0, 1.0 - fb)], frame_d, 2.0)
     t.line([(fb, 0.0), (fb, 1.0)], frame_d, 2.0)
     t.line([(1.0 - fb, 0.0), (1.0 - fb, 1.0)], frame_d, 2.0)
-    # cell grid: 4 x 7 slate-blue cells (#3B4A5A) with steel grid lines (#56606A)
     cu0, cv0, cu1, cv1 = 0.085, 0.085, 0.915, 0.915
     nc, nr = 4, 7
     for r in range(nr):
@@ -645,26 +614,16 @@ def paint_solar(t, col, rng):
             u0 = cu0 + (cu1 - cu0) * c / nc; u1 = cu0 + (cu1 - cu0) * (c + 1) / nc
             v0 = cv0 + (cv1 - cv0) * r / nr; v1 = cv0 + (cv1 - cv0) * (r + 1) / nr
             gap = 0.010
-            cc = mix(cell, cell_l, rng.uniform(0.0, 0.25)) if (r + c) % 3 else mix(cell, cell_d, 0.25)
-            t.rect(u0 + gap, v0 + gap, u1 - gap, v1 - gap, jit(cc, rng, 4))
+            cc = mix(cell, cell_l, 0.20) if (r + c) % 3 else mix(cell, cell_d, 0.25)
+            t.rect(u0 + gap, v0 + gap, u1 - gap, v1 - gap, cc)
             t.rect(u0 + gap, v0 + gap, u1 - gap, v0 + gap + (v1 - v0 - 2 * gap) * 0.20,
                    mix(cell_l, col, 0.30))
             t.line([(u0 + gap + 0.02, v1 - gap - 0.03), (u1 - gap - 0.02, v0 + gap + 0.04)], cell_d, 1.0)
-    # a soft diagonal sheen band (paint, keeps the panel slate blue, not near-black)
     t.poly([(0.10, 0.52), (0.52, 0.10), (0.66, 0.10), (0.10, 0.66)], mix(col, (200, 214, 226), 0.30))
     t.poly([(0.16, 0.52), (0.52, 0.16), (0.58, 0.16), (0.16, 0.58)], mix(col, (226, 236, 244), 0.42))
-    # dust and wear along the frame
-    for _ in range(10):
-        cu = rng.uniform(0.06, 0.94); cv = rng.uniform(0.06, 0.94)
-        ru = rng.uniform(0.02, 0.06); rv = rng.uniform(0.012, 0.03)
-        t.ell(cu, cv, ru, rv, mix(STONE, col, rng.uniform(0.25, 0.55)))
-    by = SEAM
     for (u, v) in ((0.03, 0.03), (0.97, 0.03), (0.03, 0.97), (0.97, 0.97),
                    (0.03, 0.50), (0.97, 0.50), (0.50, 0.03), (0.50, 0.97)):
-        t.ell(u, v, 0.020, 0.016, mix(by, (226, 232, 238), 0.45))
-    t.hatch(0.08, 0.72, 0.92, 0.92, cell_d, 12, 0.08, -0.7, 1.2)
-    t.hatch(0.08, 0.08, 0.92, 0.26, mix(cell_l, (226, 236, 244), 0.25), 5, 0.08, -0.55, 1.05)
-    t.wear(frame_l, 4, 1.4)
+        t.ell(u, v, 0.020, 0.016, mix(SEAM, (226, 232, 238), 0.45))
 
 
 def paint_solar_foot(t, col, rng):
@@ -811,41 +770,32 @@ def paint_battery(t, col, rng):
 
 
 def paint_flag(t, col, rng):
+    # ROOF-PASS-9: 3 clean value bands, crisp stripes, hoist edge, grommets.
     light = mix(col, (240, 150, 110), 0.42)
     dark = mix(col, (70, 26, 14), 0.55)
     deep = mix(col, (30, 12, 8), 0.60)
     stripe = BRASS
     stripe_l = mix(BRASS, (255, 244, 196), 0.40)
-    worn = STONE
-    bands_v(t, col, rng, mix(col, light, 0.30), mix(col, dark, 0.40))
-    # faded warning flag: alternating blank stripes (#C9AA56), no lettering
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     for k in range(5):
         v0 = 0.16 + k * 0.14
         if k % 2 == 0:
             t.rect(0.06, v0, 0.94, v0 + 0.09, stripe)
             t.rect(0.06, v0, 0.94, v0 + 0.025, stripe_l)
             t.rect(0.06, v0 + 0.07, 0.94, v0 + 0.09, mix(stripe, dark, 0.40))
-    # hoist edge (left, near the mast) and fly end frayed
     t.rect(0.0, 0.0, 0.07, 1.0, mix(col, dark, 0.35))
     t.rect(0.0, 0.0, 0.02, 1.0, light)
     t.line([(0.07, 0.0), (0.07, 1.0)], deep, 1.8)
     for k in range(8):
         v = 0.08 + k * 0.12
-        ln = rng.uniform(0.03, 0.11)
+        ln = 0.05 if k % 2 == 0 else 0.08
         t.poly([(0.94, v), (0.94 - ln, v + 0.045), (0.94, v + 0.10)], mix(col, dark, 0.35))
-    # worn patches (#8C7A64) and fade holes
-    for _ in range(14):
-        cu = rng.uniform(0.10, 0.90); cv = rng.uniform(0.08, 0.92)
-        ru = rng.uniform(0.03, 0.08); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(worn, col, rng.uniform(0.20, 0.55)))
-        t.ell(cu - ru * 0.2, cv - rv * 0.2, ru * 0.5, rv * 0.5, mix(worn, (240, 226, 200), 0.35))
-    for _ in range(6):
-        u = rng.uniform(0.14, 0.80); v = rng.uniform(0.12, 0.80)
-        t.line([(u, v), (u + rng.uniform(0.06, 0.16), v + rng.uniform(-0.08, 0.10))],
-               mix(col, dark, rng.uniform(0.30, 0.55)), rng.uniform(1.3, 2.0))
-    t.hatch(0.10, 0.72, 0.94, 0.94, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.10, 0.06, 0.94, 0.22, mix(light, (255, 240, 220), 0.20), 5, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    for (fu, fv) in ((0.04, 0.06), (0.04, 0.50), (0.04, 0.94), (0.94, 0.06), (0.94, 0.94)):
+        t.ell(fu, fv, 0.020, 0.020, deep)
+        t.ell(fu - 0.006, fv - 0.006, 0.010, 0.010, stripe_l)
 
 
 D = {
