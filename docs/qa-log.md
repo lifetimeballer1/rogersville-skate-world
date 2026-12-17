@@ -491,3 +491,83 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+
+## Verifier - 2026-12-17 - PR #62 pickup (rebuilt)
+
+Branch: `verify/pickup` (PR #62 head `68dcac3` merged on base `0ffae38`). One PR against `feat/rogersville-skate-world`; never pushed to base; not merged. Added only this section, one `COORDINATION.md` line and 6 screenshots; no model, web or data file edited.
+
+Status: **ISSUES** - files, tests, game load, nodes, wheel spin/steer, glass (windshield), taillights and noon silhouette pass; paint lands only on the fender flares and parts of the lower body/cab sides (UV bug confirmed in game on 25 of 47 parts, ISSUES 1); the rear window glass is hidden behind `Cab_Back` in game (ISSUES 2); night readability at exposure 0.86 fails (ISSUES 3).
+
+### Files match PR #62
+- `models/pickup/pickup.glb`: **462,064 bytes**, SHA-256 `41d6b84fa74fabdaf7e5e4a4a3874bafd06567e80141a30dd17b7e7b85631e88` = PR head blob and request.
+- `models/manifest.json`: `{"id": "pickup", "file": "pickup/pickup.glb", "bytes": 462064}` (74 models; base was 305576). `models/README.md` note (lines ~165-197) matches: 53 parts, 1,940 body + 228 glass + 64 taillight + 960 wheel = 3,192 paint + 3,192 ink = 6,384 tris, 8 draws / 4 materials waiver (same as police-cruiser), 1024 px atlas (47 tiles), wheel nodes at hub centres, `mat_pickup_paint` naming for `tintCarCopy`.
+- GLB JSON chunk: glTF 2.0 (Blender I/O v5.2.40), `KHR_materials_specular`, no compression; nodes `Pickup_Root` -> `Pickup_glass` (228 tris, `mat_pickup_glass`, no UV), `Pickup_ink` (3,192 tris, `ink`, UV `HullPart`), `Pickup_Paint` (1,940 tris, `mat_pickup_paint`, COLOR_0 + TEXCOORD_0), `Pickup_taillight` (64 tris, `mat_pickup_taillight`), `wheel_FL/FR/RL/RR` (240 tris each, `mat_pickup_paint`, T (+-0.83, 0.40, -1.78 front / 1.82 rear)); 6,384 tris total (paint 1,940 + 4x240 + 228 + 64 = 3,192); 4 materials (`mat_pickup_paint` rough 0.95, `mat_pickup_glass` rough 0.72, `mat_pickup_taillight` rough 0.82, `ink` rough 1.0); 1 PNG atlas `pickup-paint` (84,522 B, embedded bytes == `models/pickup/pickup-paint.png`, SHA-256 `f73339b3…`); scene extras `audit_class=vehicle`, `audit_size_m='2.02,5.90,1.90'`, 53 expected parts. Ink material style (rough 1.0, spec 0, no COLOR_0) as with bicycle/sedan, not spec text; `refs/roger-vehicles-ref-sheet.webp` not in repo.
+
+### Spec check and node tests
+- `python3 tools/check_model_spec.py models/specs/pickup.md`: PASS pickup, 1/1 specs pass (exit 0).
+- `node tests/js/*.mjs` (all exit 0): `base_house_barricade_test.mjs`, `base_house_glb_swap_test.mjs`, `base_house_raid_test.mjs`, `base_piece_dropin_test.mjs`, `model_slots_test.mjs`, `weapons_test.mjs` all PASS. No pickup-specific test exists in `tests/js/`.
+
+### UV audit (sequential part blocks validated against each part AABB, 0 mismatches)
+- `Pickup_Paint` 1,940 tris: **zero UV area 1,608 (82.9%)**, mapped 332. Wheels: tyre 144/168 mapped (the 24-tri inner closing fan is zero UV), **hubcap 72/72 zero UV**. Zero-UV paint-material tris: **1,992 / 2,900 (68.7%)**.
+- **25 of 47 atlas parts have ALL tris zero UV area**: 21 Paint parts - Tailgate, Tailgate_Latch, Front_Clip, Hood, Front_Fascia, Grille, Bumper_F, Bumper_R, Rear_Valance, Headlight_L/R, Cab_Roof, Cab_Back, Mirror_L/R, Mirror_Arm_L/R, Axle_Mount_FL/FR/RL/RR - plus the **4 hubcaps**. Critic's "25 of 47" confirmed. No part is fully mapped.
+- Mixed (18 parts, mostly clamped): Lower_Body 64/96 mapped, Cab_Side_L/R 32/64, Pillar_A_L/R 4/40, Fender_FL/FR/RL/RR 24/56, Arch_Lip_FL/FR/RL/RR 16/40, Bed_Side_L/R 8/56, Bed_Rail_L/R 8/48, Bed_Floor 4/60.
+- Cause: same `box_uv`/`assign_uv` axis mismatch as the sedan, in `models/pickup/build/build_pickup.py` (lines 374-425): spec-coord verts `(sx, sy, sz) = (co.x, co.z, -co.y)` are normalized against Blender-coord bounds (`xmin..zmax`), so u/v clamp to 0/1 for every prism/hubcap branch. Only the `tyre` and `arch` (|nx| <= 0.7) branches use the correct spec-coord formulas.
+- Atlas vs what the UVs sample: Hood tile mean luma 193.5 sd 43.9 -> sampled 105.0 sd 30.2; Cab_Roof 204.0 / 38.1 -> flat (128,121,108) luma 121.5 sd 0.0 (one texel); Cab_Back 194.5 / 44.8 -> 119.8 / 9.5; Tailgate 189.0 / 45.2 -> 95.7 / 31.5; Front_Clip 194.1 -> 94.0; Front_Fascia 190.9 -> 90.8; Bumper_F 96.5 / 34.0 -> 67.9 / 3.0; Bumper_R 93.9 -> 66.9 / 3.9; Grille 60.4 -> 51.9; Headlight_L 180.9 / 43.2 -> 103.8 / 28.0; Hubcap_FL 140.1 / 53.1 -> 87.1 / 21.3. Mapped parts keep the tiles: Lower_Body 192.0 tile -> sampled 183.9 sd 53.1 (64/96 mapped); Fender_FL 177.9 / 56.3 -> 114.2 sd 64.9 (24/56 mapped).
+
+### Browser check (390x844, cloud preview, local server of the merged branch)
+- `models/pickup/pickup.glb` fetched: HTTP 200, 462,064 bytes. `modelPack`: failed [], warnings 0. `modelSources['playerVehicle.pickup'] = 'new:pickup'`, `modelSources['car.truck'] = 'new:pickup'` (parked/traffic truck slot = pickup). Old truck asset not requested.
+- Pickup unlocked at survival day 7 (`setSurvivalDay(7)`, `setVeh('pickup')`). Rig (`makeGlbRig` cat pickup): `rigs.pickup.glb` true, `wheels` 4 (radius 0.40), `steerWheels` 2 (`wheel_FL`, `wheel_FR`), `brakeLightMats` 1 (cloned `mat_pickup_taillight`, emissive (1, 0.08, 0.03) x 0.12 idle), `Pickup_glass` cloned: transparent true, opacity 0.38, depthWrite false; rider mounted, anim `CarDrive`.
+- **Wheels spin and steer.**
+  - Gas (26 frames, v 0 -> 5.74 m/s): all 4 wheel spin angles 10.746 -> 0.703 rad (delta **-10.043 rad**); steer 0.
+  - Gas continued: v 8.30 m/s, spin -11.773.
+  - Gas + Left (16 frames): v 10.20 m/s, spin -30.453, front steer **-0.283 rad** (both FL/FR), heading 0 -> -1.048 rad.
+  - Stationary Left: steer -0.327 -> release -0.016 (returns to 0).
+- **Page errors: 0** (`window.__verifyErrors` [], `lastFrameError` null in every probe). Failed requests: none beyond the preview proxy `/manifest.webmanifest`.
+- Shots (all 390x844, `models/screenshots/`): `pickup-verify-noon-390x844.png` (day 7, 12:06, Noon, clear, exposure 0.97, lightDim 0.002, HUD; Turner Lindsey south end photo spot 1, pickup south-facing, front-left 3/4, parked/idle, 245 x 206 px), `-closeup-front-390x844.png` (zoom 0.80, front 3/4), `-closeup-rear-390x844.png` (zoom 0.95, rear 3/4), `-driving-390x844.png` (chase, gas held, v 5.74 m/s, `CarDrive`, day 7 12:31), `-night-390x844.png` (day 7, 86% of day, HUD 22:23 Night, `timeOfDay` preset Dusk, exposure 0.86, clear lightDim 0.002), `-paint-crops.png` (3x crops of roof/hood/fascia+bumper/fender/rear window/tailgate/lamps from the noon close-up canvases).
+
+### Pixel numbers (clean canvas capture, same frame/camera; masks from mesh ID render)
+Noon (clear, exposure 0.97, lightDim 0.002)
+- Whole car: **38,311 px**; bbox x 107-351, y 279-484 = **245 x 206 px**; median sRGB **[80, 58, 33]**; mean luma 53.2 (p10 3, p90 93); ring background luma 81.1.
+- Ink 2,761 px (**7.2%**), median sRGB **[13, 4, 1]**, luma 7.1; paint 27,720 px (72.4%), **[57, 41, 23]**, luma 51.8, sd 42.3; glass 7,820 px (20.4%), **[87, 76, 55]**, luma 74.6, sd 9.9; taillight 10 px (not visible from front).
+- Ink vs paint gap **37.2**; ink vs background **75.2**; paint vs background 38.0.
+
+Night (day 7, 86% of day, HUD Night 22:23, exposure 0.86, clear, lightDim 0.002)
+- Whole car: **32,800 px**; bbox x 120-328, y 386-587; median sRGB **[0, 0, 0]**; mean luma 3.2 (p90 13); ring background luma 10.8.
+- Ink 2,160 px (6.6%) luma **0.7**; paint 29,078 px (88.7%) luma **2.5**, sd 8.2; **glass 0 px** (rear view, glass hidden); **taillight 1,562 px (4.8%), median sRGB [79, 2, 3], luma 18.3** (only readable part of the car).
+- Ink vs paint gap **0.0**; car vs background -7.6.
+
+Close-up panels (noon, paint pixels only unless noted; hp = mean |luma - 3x3 neighbour mean|, pale = pixels > median + 25 luma)
+- roof: n 2,682; [96, 72, 45]; mean L 80.7; sd 24.1; hp **3.4**; pale 22.7% (cream edge lines)
+- hood: n 7,961; [87, 64, 39]; L 69.9; sd 40.5; hp **3.9**; pale 12.6% (red smear + specks)
+- headlight L: n 734; [84, 60, 32]; L 58.6; sd 10.1; hp **2.6**; flat tan block
+- grille: n 3,490; [18, 11, 5]; L 22.9; sd 20.8; hp **2.5**; red smear through it
+- bumper F: n 4,580; [25, 17, 8]; L 18.9; sd 10.5; hp **1.0**; pale 0.8%
+- **fender FL (mapped, control): n 836; [109, 80, 50]; L 94.1; sd 57.2; p90 180; hp 9.2; pale 41.6%**
+- **fender FR (mapped, control): n 1,258; [139, 109, 75]; L 97.0; sd 60.6; p90 174; hp 8.2; pale 31.9%**
+- rear window area (Cab_Back, no glass): n 4,689 paint; [17, 6, 1]; L 11.6; sd 15.7; hp **1.0**; **0 glass px**
+- tailgate: n 4,046; [16, 5, 1]; L 13.0; sd 25.1; hp **3.8**; pale 7.9%
+- bumper R: n 4,891; [16, 6, 1]; L 14.6; sd 13.3; hp **1.8**; pale 12.8%
+- **fender RL (mapped, control): n 479; [209, 182, 142] cream; L 157.5; sd 58.0; p10 59, p90 207; hp 10.9**
+- taillights: n 1,556; [135, 20, 15]; L 43.9, sd 3.5 (read at noon). Windshield glass: n 9,860; [87, 76, 55]; L 76.2; sd 3.8; hp 0.5. Front close-up car 52,511 px (278 x 244), ink 7.4%, paint 71.0%, glass 21.6%. Rear close-up car 32,158 px (208 x 202), ink 6.5%, paint 88.7%, **glass 0 px**, tail 4.8%.
+
+### Read at 390 px
+- **Paint lands on body panels? PARTLY (ISSUES 1).** The hand-painted tiles show only where the `arch` branch mapped them: the four fender flares and arch lips show cream paint with red rust spots (rear fender median [209, 182, 142], hp 10.9; front flares hp 8.2-9.2, p90 174-180), and parts of the lower body/cab sides are mapped (Lower_Body 64/96, Cab_Side 32/64) and read cream. The rest is flat colour or a smear: hood (flat olive-brown + one red diagonal band + pale specks), roof (flat + cream edge lines), cab back, tailgate (flat dark brown, only faint seams), front clip, fascia, grille (dark block + red smear down the nose), headlights (flat tan blocks), both bumpers, rear valance, bed sides/floor/rails (mostly flat), mirrors, axle mounts and hubcaps. In-game local detail energy: hood 3.9, roof 3.4, tailgate 3.8, bumper F 1.0, bumper R 1.8, cab back 1.0 vs mapped flares 8.2-10.9. The truck reads two-tone: dark flat cab/bed panels against cream flares with rust. Atlas tiles are fine (Hood 193.5 sd 43.9, Cab_Roof 204.0, Tailgate 189.0); the zero-UV UVs sample 94-121 luma edge texels.
+- Noon silhouette and ink: PASS. At 390 px the pickup is 245 x 206 px and reads as a single-cab long-bed work pickup (grille, round flares, cab, bed, bumper); ink outline is 7.2% of car pixels, luma 7.1 vs paint 51.8 (gap 37.2) and vs background 81.1 (gap 75.2), so the silhouette reads against the road. On the rear close-up the ink/paint gap is only 4.1 because the tailgate, cab back and bumper are already near-black; ink vs background is still 76.4.
+- Windshield glass reads: PASS. Big flat light pane (median [87, 76, 55], luma 76.2, sd 3.8; 21.6% of front close-up car px) clearly lighter than the body; rider arm/handlebar visible through the glass bottom edge and the open cab front below it.
+- **Rear window glass is hidden behind the cab back panel: ISSUES 2 (confirmed in game).** In the rear close-up the glass mesh contributes **0 px** of 32,158 car pixels; the rear window rect (145-295 x 405-445) is 4,689 paint px and 0 glass px, a dark flat brown panel (mean luma 11.6, hp 1.0). `Glass_Rear` (z -0.44..-0.40) sits inside `Cab_Back` (z -0.44..-0.36) with the opaque paint's rear face at z -0.36 in front of it, so from behind the window never shows. Spec-conformant (builder kept the spec size/pos) but the rear window does not read as glass.
+- Taillights read: PASS. Two red blocks: noon rear close-up 1,556 px (4.8%) median [135, 20, 15]; night 1,562 px (4.8%) median [79, 2, 3], luma 18.3 (emissive x 0.12 idle).
+- Night: FAIL (ISSUES 3). Car median sRGB [0, 0, 0], mean luma 3.2, ink 0.7 vs paint 2.5 (gap 0.0), car 7.6 luma darker than the road ring (10.8). Only the red taillights read (4.8% of car px, luma 18.3); body, glass (hidden) and ink outline are black. Same scene-level night issue as rider PR #65, bicycle PR #59 and sedan PR #60.
+
+### ISSUES
+1. **Paint lands on only part of the pickup - UV bug confirmed in game.** `box_uv`/`assign_uv` axis mismatch in `models/pickup/build/build_pickup.py` (lines 374-425) collapses UVs to zero area on 1,608/1,940 `Pickup_Paint` tris (82.9%) and all 4 hubcaps (288 tris) + 4x24 tyre fan tris: 21 Paint parts + 4 hubcaps = 25 of 47 parts fully zero-UV, 18 mixed parts mostly clamped. In game: hood, roof, cab back, tailgate, front clip, fascia, grille, headlights, bumpers, rear valance, bed sides/rails (mostly), mirrors, axle mounts and hubcaps show flat dark olive/brown + straight cream/red smears (hp 1.0-3.9) instead of the tiles; only the fender/arch bands and parts of the lower body/cab sides show cream paint with rust (hp 8.2-10.9). Critic's "25 of 47 zero UV area, 10 more clamped" is right. Fix: compute `box_uv` in spec coordinates (or convert verts to Blender coords) for the prism/hubcap branches, rebuild, re-check UV area per part + re-shoot. Not fixed here (verifier does not edit model files).
+2. **Rear window glass is hidden behind `Cab_Back`.** Confirmed in game: 0 glass px in the rear view, the window area is opaque `Cab_Back` paint. Fix needs a spec/part-table change (move `Glass_Rear` behind the cab back, or cut a window opening), then rebuild and re-shoot the rear.
+3. **Night readability at exposure 0.86 fails.** Car median sRGB [0, 0, 0], ink/paint gap 0.0, car 7.6 luma darker than the road; only taillights read. Same scene-level result as rider, bicycle and sedan; fix belongs in `web/` (night light/exposure) or an emissive/rim response, not the model.
+4. Minor: `refs/roger-vehicles-ref-sheet.webp` absent -> palette/shape match to the reference sheet not scored. Not a PR defect.
+5. Notes (not defects): parked/traffic pickups use `new:pickup` via the `car.truck` slot (`tintCarCopy` tints `mat_pickup_paint`; the shots show the player's pickup only). The cab front below the windshield has no panel in the part table (spec), so the rider shows through that opening. `mat_pickup_glass` is authored opaque in the GLB and made transparent (0.38) by the game; `mat_pickup_taillight` has no emissive in the GLB, the game adds it. Embedded atlas bytes equal `models/pickup/pickup-paint.png`.
+
+### NOT VERIFIED
+- Real phone hardware: desktop Chromium via cloud preview at 390x844 viewport, DPR 1.
+- Live GitHub Pages: tested a local server of the merged branch.
+- Reference sheet palette match (file not in repo).
+- Parked/traffic pickup with a tinted body in frame; a true side view or hubcap close-up (chase camera look-offset pushes a side view off-frame at 390 px).
+- Night in rain/storm, dawn/golden shots; build scripts/.blend not rerun (out of scope).

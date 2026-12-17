@@ -162,6 +162,37 @@ road-car lengths automatically. Their body materials should have `body` or
 `paint` in the name because only those materials get the parked car's colour.
 Other materials (glass, tyres, racks, cargo) keep their authored look.
 
+`pickup` was rebuilt in the ink-and-paint style (`models/specs/pickup.md`,
+`vehicles_sheet.webp` 03 Pickup Truck): single-cab long-bed work pickup in
+faded cream with a rusty hood chip, timber bed rails, a faded door graphic and
+worn steel wheels. 53 parts (53 hull, 0 detail), 1,940 body + 228 glass + 64
+taillight + 960 wheel = 3,192 paint tris + 3,192 ink tris = 6,384, 8 draws, 4
+materials (`mat_pickup_paint`, `mat_pickup_glass`, `mat_pickup_taillight`,
+`ink`), one 1024 px hand-painted atlas (`models/pickup/pickup-paint.png`, 47
+tiles, 3 value bands + hatching; the 4 tyre tiles are tread/sidewall patterns).
+Paint is 3 meshes (`Pickup_Paint` 1,940 tris, `Pickup_glass` 228,
+`Pickup_taillight` 64) + 4 wheel meshes (`wheel_FL`, `wheel_FR`, `wheel_RL`,
+`wheel_RR`, 240 tris each) + one merged ink mesh `Pickup_ink`; the 8 draws are
+the minimum for the four spinning wheels, the `glass` material (transparent
+cabin for the rider), the `taillight` material (brake glow), the painted body
+and the ink shell, the same waiver pattern as the `police-cruiser` 8-draw case
+(Batch 3 notes below). `Pickup_ink` covers all 53 hull parts at 0.014 m. Wheel
+nodes sit at the spec hub centres (±0.83, 0.40, -1.78 front / 1.82 rear) with
+geometry centred on the node. The painted material is named `mat_pickup_paint`
+(not the spec's literal `mat_pickup`) so `tintCarCopy` in `web/game.js` tints
+parked and traffic pickups: it only tints materials with a `body` or `paint`
+token. The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted meshes only. The
+reference sheet `refs/roger-vehicles-ref-sheet.webp` is not in the repo tree at
+this base, so the build follows the spec part table literally. Spec notes: the
+spec numbers put `Glass_Rear` (z -0.44..-0.40) inside `Cab_Back` (z -0.44..-0.36)
+with coplanar front faces at z -0.44, and leave the cab front below the
+windshield (y 0.96..1.20) open; both were kept at the spec size/pos. Builder
+scripts: `models/pickup/build/`. Editable source `models/pickup/pickup.blend`
+(packed atlas); GLB 462,064 bytes, SHA-256
+`41d6b84fa74fabdaf7e5e4a4a3874bafd06567e80141a30dd17b7e7b85631e88`.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs
