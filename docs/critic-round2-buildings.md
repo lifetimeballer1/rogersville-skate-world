@@ -1399,3 +1399,13 @@
 - **(c) Fastener marks PASS:** door 4 rivets + iron handle block at centre (0.46–0.54, 0.44–0.56) + X-brace; windows 4 rivets at glass corners.
 - **(d) Raised geometry PASS:** door and both windows sit at z -1.60 (depth 0.16 → z -1.68..-1.52) on `Barn_Body` front face z -1.50, so they stand 0.18 m proud (0.02 m embedded); door y 0.3–3.1 meets ground slab top 0.3; windows y 2.9–3.9 at x -8.2 and -0.8 sit on wall face x -10.5..1.5. Minor: X-brace, handle and sash are paint only; no separate hinge or frame bars.
 - **(e) Reads at iPhone size PASS:** plank door, X-brace, dark multi-pane loft windows and cream sills read clearly. **DOORS PASS 8/10.**
+
+## Queue check: farm-the-orchard WALLS — 196217fa — PASS 8/10
+
+- **Built head:** `196217facb082fd1c942374cad2631bd18c8887e` (GLB 990,440 B). **Gates PASS:** paint 5,998 ≤ 6,000; total 11,996; draws 2; GLB 990,440 B < 1.5 MB; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS. Build includes walls script 13694b5.
+- **Region:** `Barn_Body`, `Silo_Body`, `Silo_Ladder`, `Shed_Body`, `Shed_Post_L/R`, `Tree1_Trunk`..`Tree4_Trunk`, `Fence_Post_1..3`, `Fence_Rail_Top/Low`. Canopies, tractor, crates, rows are ground props.
+- **(a) Clean value bands PASS:** all 8 wall painters (`paint_barn_body`, `paint_silo_body`, `paint_silo_ladder`, `paint_shed_body`, `paint_trunk`, `paint_shed_post`, `paint_fence_post`, `paint_fence_rail`) use `bands3`; 0 hatch / 0 blobs / 0 wear. Dead old `_battens`/`_post` helpers are unused.
+- **(b) Seam lines PASS:** barn 12 batten line pairs + bare base seam + peel top seam; silo 7 rib bands + 3 vertical panel seams + stone base; shed 8 batten pairs + base/top seams; ladder 2 rails + 8 rungs; trunks 5 bark seams + moss base; shed/fence posts 3 band seams + base seam; rails 4 joints + 2 edge lines.
+- **(c) Fastener marks PASS:** rivets on every tile (body/silo/ladder/shed/trunk 4–6; posts 4; rails 3).
+- **(d) Raised geometry PASS:** `Fence_Post_1..3` moved to z 8.62 (z 8.54–8.70), 0.02 m proud of rails (z 8.52–8.68) and stand y 0.3–1.4 with caps 0.27 above top rail; `Shed_Post_L/R` at z -4.50 (z -4.57..-4.43), 0.17 m in front of `Shed_Body` face -4.40, y 0.3–2.9 under roof; `Silo_Ladder` z 2.85–3.05, 0.05 m proud of silo face 3.0; barn/silo/shed bodies and trunks are real volumes on slab top 0.3. Minor: battens and sill trim are paint only, no corner boards.
+- **(e) Reads at iPhone size PASS:** cream boarded walls with single batten lines, red silo base, bark seams and post-and-rail fence read clearly. **WALLS PASS 8/10.**
