@@ -948,3 +948,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Shorten `Dock_Post_1..4` to y 0..0.53 (touch `Dock_Deck` bottom 0.53; clears 0.0104 each and the 0.34 m post tops above the deck), or if they are bollards move them outboard to x -3.50..-3.26 and -0.74..-0.50.
 2. Move `Shore_Rock_2` z -1.6..-0.8 → -0.85..-0.05 (clears `Dock_Deck` z -7.0..-1.0, 0.0126 m³).
 3. Move `Campfire_Pot` below the tripod apex or accept: replace the tripod AABB with the three rods (ends at y 2.2) so pot y 1.95..2.31 no longer overlaps 0.0441 m³.
+
+## Loop re-check: farm-the-orchard (fix pass 2, 6d4e1a5)
+
+- **Date:** 2026-12-17. **Branch:** `model/farm-the-orchard` head `6d4e1a5` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; tractor moved 0.5 m to -Z; `Shed_Post_L/R` moved z -4.35 → -4.47.
+- **Gates:** GLB 1,154,808 B, SHA-256 `c98b6f47ff4c2a3c…`; manifest 1,154,808 PASS; 45 nodes (43 empties + `Farm_Paint`/`Farm_ink`); 2 draws, 2 materials; 5,998 + 5,998 = 11,996 tris; bounds x ±12, y 0..9, z ±9 exact, ink top 9.030; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.03x, p95 1.37x, max 1.74x, 0 tris > 5x (was 80.1x). `Barn_Body` x tractor 0.456 m³ **CLOSED** (tractor ends z -1.55, Barn front -1.5). Shed posts **CLOSED** (now z -4.54..-4.40 in front of Shed_Body front -4.40).
+- **Residual:** `Silo_Body` x `Silo_Ladder` 0.200 m³ (0.5×8.0×0.05; ladder z 2.85..3.05 vs silo z 3.0..6.2); `Tractor_Body` x wheels: `Tractor_Wheel_RL` 0.0567, `Tractor_Wheel_RR` 0.0567 (0.09×0.6×1.05), `Tractor_Wheel_FL` 0.036, `Tractor_Wheel_FR` 0.036; fence rails x posts 0.0041 ×3; `Shed_Body` is still a closed solid box 5.0×2.6×3.8 (no open front; posts now touch its face). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Move `Silo_Ladder` z 2.85..3.05 → 2.70..2.90 (0.10 m clear of `Silo_Body` z 3.0; clears 0.200 m³).
+2. Move wheels outboard so they clear `Tractor_Body` x 0.70..2.10: `Tractor_Wheel_RL` x 0.45..0.79 → 0.31..0.65; `Tractor_Wheel_RR` x 2.01..2.35 → 2.15..2.49; `Tractor_Wheel_FL` x 0.59..0.85 → 0.42..0.68; `Tractor_Wheel_FR` x 1.95..2.21 → 2.17..2.43.
+3. Open the shed front (real 3-wall body + posts) or state in the spec that `Shed_Body` is a closed box with painted interior.
