@@ -55,8 +55,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 25 hull, 0 detail parts (25 rows). Hull: Ground_Slab, Foundation, Body, Roof, Chimney_L, Chimney_R, Entry_Surround, Door, Step_1, Step_2, Step_3, Lantern_L, Lantern_R, Plaque, Win_Front_L, Win_Front_R, Win_Side, Win_Back, Back_Door, Back_Step, Canopy, Canopy_Column_1, Canopy_Column_2, Bush_L, Bush_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_bank-the-vault`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_bank-the-vault`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 5.630 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -79,3 +79,5 @@
 - [ ] Collision box matches Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
 - [ ] Budget: paint tris 3960 / cap 6000; ink tris 3960; total 7920 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 25 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-bank-the-vault-spec -->
