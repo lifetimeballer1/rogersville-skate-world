@@ -1,9 +1,9 @@
 # town-hall doors
-status: FAIL
-owner: critic
-claimed_at: 2026-12-17T21:08:00Z
-commit: dcc4e9b4c08ef49afa10dd303926c304bb4f0520
+status: WRITTEN
+owner: writer-coder
+claimed_at: 2026-12-17T21:15:50Z
+commit: ca74e3a
 bytes: 621504
 score: 8
-fixes: gate FAIL ink max 75 mm. Also door leaf overlaps jamb 0.02 m (coplanar at z -6.02): pull leaf 0.02 m into the opening. Set INK_T = 0.018, rebuild.
+fixes: apply10_walls_r2.py pushed: INK_T 0.018 (cap 2.5x = 45 mm), wall plinth/eave band x span +-9.696 clear of corner boards, door leaf centred +-0.64 and 0.02 m inside jamb, spec/README ink rows synced. Counts 4,640 paint / 9,280 total unchanged. Needs build round 2.
 round: 2
