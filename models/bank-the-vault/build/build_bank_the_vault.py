@@ -1,3 +1,4 @@
+# fixpass2-bank-the-vault-revert-uv
 # fixpass1-bank-the-vault-build
 # bank-the-vault build (spec models/specs/bank-the-vault.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
@@ -228,24 +229,10 @@ def assign_uv(obj, p, rect):
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
-        # aspect-fit each face into its tile so texel density is uniform (no UV stretch)
-        _xs = [vs[me.loops[li].vertex_index].co.x for li in poly.loop_indices]
-        _ys = [vs[me.loops[li].vertex_index].co.z for li in poly.loop_indices]
-        _zs = [-vs[me.loops[li].vertex_index].co.y for li in poly.loop_indices]
-        if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-            _fw = max(_zs) - min(_zs); _fh = max(_ys) - min(_ys)
-        elif abs(ny) >= abs(nz):
-            _fw = max(_xs) - min(_xs); _fh = max(_zs) - min(_zs)
-        else:
-            _fw = max(_xs) - min(_xs); _fh = max(_ys) - min(_ys)
-        _fs = max(_fw, _fh, 1e-9)
-        _su = _fw / _fs; _sv = _fh / _fs
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
             sx_, sy_, sz_ = co.x, co.z, -co.y
             u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
-            u = 0.5 + (u - 0.5) * _su
-            v = 0.5 + (v - 0.5) * _sv
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
