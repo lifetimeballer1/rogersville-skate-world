@@ -328,86 +328,48 @@ def paint_pillar(t, col, rng):
 
 
 def paint_arch(t, col, rng):
-    light = mix(STEEL, (200, 208, 214), 0.35)
-    dark = mix(IRON_D, (16, 12, 10), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # iron frame bars
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(STEEL, dark, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.03, mix(STEEL, light, 0.35))
-    t.rect(0.0, 0.92, 1.0, 1.0, mix(STEEL, dark, 0.35))
-    # blank rusted name panel (no lettering)
-    t.rect(0.28, 0.20, 0.72, 0.80, mix(IRON_D, dark, 0.25))
-    t.rect(0.30, 0.23, 0.70, 0.77, mix(CREAM, STONE, 0.45))
-    t.rect(0.30, 0.23, 0.70, 0.30, mix(CREAM, (255, 250, 235), 0.30))
-    t.rect(0.30, 0.70, 0.70, 0.77, mix(STONE, IRON_D, 0.35))
-    t.line([(0.30, 0.23), (0.70, 0.23), (0.70, 0.77), (0.30, 0.77), (0.30, 0.23)], mix(IRON_D, dark, 0.2), 2.2)
-    # rust blotches on the blank panel and streaks on the frame
-    for _ in range(8):
-        cu = rng.uniform(0.33, 0.67); cv = rng.uniform(0.28, 0.72)
-        ru = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, ru * 0.7, mix(RUST, STONE, rng.uniform(0.25, 0.55)))
-    rust_streaks(t, rng, col, 12, 0.04, 0.96, 0.08, 0.60, 0.08, 0.22, 1.4, 2.4)
-    t.hatch(0.03, 0.74, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM5-ARCH: 3 clean bands, crisp rust band, blank panel, rivets.
+    light = mix(col, STEEL, 0.42)
+    dark = mix(col, IRON_D, 0.62)
+    deep = mix(IRON_D, (14, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.10, 0.14, 0.90, 0.86, mix(col, dark, 0.25))
+    t.line([(0.10, 0.14), (0.90, 0.14), (0.90, 0.86), (0.10, 0.86), (0.10, 0.14)], deep, 1.8)
+    t.rect(0.20, 0.26, 0.80, 0.74, mix(CREAM, col, 0.35))
+    t.line([(0.20, 0.26), (0.80, 0.26), (0.80, 0.74), (0.20, 0.74), (0.20, 0.26)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    rivets(t, ((0.14, 0.18), (0.86, 0.18), (0.14, 0.82), (0.86, 0.82)), deep, light)
 
 
 def paint_lantern(t, col, rng):
-    frame = IRON_D
-    frame_l = mix(STEEL, (200, 208, 214), 0.30)
-    frame_d = mix(IRON_D, (14, 10, 8), 0.40)
-    lamp_l = mix(LAMP, (255, 236, 170), 0.45)
-    lamp_d = mix(LAMP, (120, 70, 16), 0.40)
-    t.fill(jit(frame, rng, 4))
-    # warm lens panes (paint only, no emission)
-    for (u0, v0, u1, v1) in ((0.14, 0.14, 0.47, 0.47), (0.53, 0.14, 0.86, 0.47),
-                             (0.14, 0.53, 0.47, 0.86), (0.53, 0.53, 0.86, 0.86)):
-        t.rect(u0, v0, u1, v1, lamp_d)
-        t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, LAMP)
-        t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v0 + (v1 - v0) * 0.55, lamp_l)
-        t.rect(u0 + 0.06, v0 + 0.06, u1 - 0.06, v0 + (v1 - v0) * 0.30, mix(CREAM, (255, 250, 235), 0.35))
-        t.hatch(u0 + 0.03, v1 - 0.10, u1 - 0.03, v1 - 0.02, lamp_d, 3, 0.05, -0.7, 1.0)
-    # frame bars and cap
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(frame, frame_d, 0.25))
-    t.rect(0.0, 0.0, 1.0, 0.03, frame_l)
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(frame, frame_d, 0.25))
-    t.rect(0.0, 0.0, 0.10, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.90, 0.0, 1.0, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.46, 0.0, 0.54, 1.0, mix(frame, frame_d, 0.15))
-    t.rect(0.0, 0.46, 1.0, 0.54, mix(frame, frame_d, 0.15))
-    t.hatch(0.03, 0.90, 0.97, 0.98, frame_d, 8, 0.08, -0.7, 1.2)
-    t.wear(frame_l, 3, 1.3)
+    # CM5-LANTERN: 3 clean bands, crisp frame and warm lens.
+    light = mix(col, (255, 236, 180), 0.42)
+    dark = mix(col, IRON_D, 0.62)
+    deep = mix(IRON_D, (14, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.10, 0.12, 0.90, 0.88, mix(col, dark, 0.25))
+    t.line([(0.10, 0.12), (0.90, 0.12), (0.90, 0.88), (0.10, 0.88), (0.10, 0.12)], deep, 1.8)
+    t.rect(0.24, 0.26, 0.76, 0.74, mix(LAMP, (255, 244, 200), 0.40))
+    t.line([(0.24, 0.26), (0.76, 0.26), (0.76, 0.74), (0.24, 0.74), (0.24, 0.26)], deep, 1.5)
+    t.line([(0.50, 0.26), (0.50, 0.74)], deep, 1.2)
+    rivets(t, ((0.16, 0.18), (0.84, 0.18), (0.16, 0.82), (0.84, 0.82)), deep, light)
 
 
 def paint_gate_leaf(t, col, rng):
-    light = mix(STEEL, (200, 208, 214), 0.35)
-    dark = mix(IRON_D, (16, 12, 10), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.28))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # vertical pickets (solid panel with painted picket pattern)
-    for k in range(7):
-        u0 = 0.06 + k * 0.135
-        t.rect(u0, 0.06, u0 + 0.075, 0.94, mix(STEEL, dark, 0.35))
-        t.rect(u0 + 0.012, 0.06, u0 + 0.030, 0.94, mix(STEEL, light, 0.35))
-        t.rect(u0 + 0.058, 0.06, u0 + 0.075, 0.94, mix(IRON_D, dark, 0.30))
-    # top and bottom rails
-    t.rect(0.0, 0.04, 1.0, 0.12, mix(STEEL, dark, 0.30))
-    t.rect(0.0, 0.04, 1.0, 0.065, mix(STEEL, light, 0.35))
-    t.rect(0.0, 0.88, 1.0, 0.96, mix(STEEL, dark, 0.35))
-    t.rect(0.0, 0.88, 1.0, 0.90, mix(STEEL, light, 0.25))
-    # scroll curls painted in #56606A
-    for (cu, cv, r) in ((0.28, 0.34, 0.10), (0.72, 0.34, 0.10), (0.50, 0.64, 0.12)):
-        t.ring(cu, cv, r, r, mix(STEEL, dark, 0.20), 2.6, 18)
-        t.ring(cu, cv, r, r, mix(STEEL, light, 0.35), 1.2, 18)
-        t.ring(cu, cv, r * 0.5, r * 0.5, mix(STEEL, dark, 0.20), 2.0, 14)
-        t.ell(cu, cv, r * 0.14, r * 0.14, mix(STEEL, light, 0.30))
-    rust_streaks(t, rng, col, 10, 0.05, 0.95, 0.10, 0.60, 0.08, 0.22, 1.4, 2.4)
-    t.hatch(0.03, 0.74, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM5-GATELEAF: 3 clean bands, crisp scroll bars, rust band, rivets.
+    light = mix(col, STEEL, 0.42)
+    dark = mix(col, IRON_D, 0.62)
+    deep = mix(IRON_D, (14, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.14, 0.34, 0.54, 0.74, 0.90):
+        t.line([(u, 0.06), (u, 0.94)], deep, 1.6)
+        t.line([(u + 0.010, 0.06), (u + 0.010, 0.94)], mix(col, light, 0.38), 0.9)
+    for v in (0.14, 0.50, 0.86):
+        t.line([(0.06, v), (0.94, v)], deep, 1.6)
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    rivets(t, ((0.24, 0.30), (0.64, 0.30), (0.24, 0.70), (0.64, 0.70)), deep, light)
 
 
 def paint_fence(t, col, rng):
@@ -510,33 +472,20 @@ def paint_chapel_roof(t, col, rng):
 
 
 def paint_chapel_door(t, col, rng):
-    light = mix(WOOD_L, (214, 186, 156), 0.30)
-    dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    brass_l = mix(BRASS, (255, 240, 180), 0.40)
-    brass_d = mix(BRASS, (70, 52, 18), 0.45)
-    t.fill(jit(col, rng, 5))
-    # vertical planks
-    for k in range(5):
-        u0 = k / 5.0; u1 = (k + 1) / 5.0
-        c = mix(WOOD, WOOD_L, 0.32 if k % 2 == 0 else 0.12)
-        t.rect(u0, 0.0, u1, 1.0, jit(c, rng, 4))
-        t.line([(u0, 0.0), (u0, 1.0)], dark, 1.8)
-        t.line([(u0 + 0.010, 0.0), (u0 + 0.010, 1.0)], mix(WOOD, light, 0.45), 0.9)
-    grain_v(t, col, light, dark, rng, 12, 0.02, 0.98, 0.02, 0.98)
-    # dark iron strap hinges
-    for v in (0.22, 0.74):
-        t.rect(0.0, v, 0.34, v + 0.07, mix(IRON_D, dark, 0.25))
-        t.rect(0.0, v, 0.34, v + 0.02, mix(STEEL, light, 0.30))
-        t.ell(0.30, v + 0.035, 0.022, 0.030, mix(IRON_D, dark, 0.15))
-    # brass handle paint at the right side
-    t.rect(0.80, 0.46, 0.88, 0.58, brass_d)
-    t.rect(0.81, 0.47, 0.87, 0.57, BRASS)
-    t.rect(0.81, 0.47, 0.87, 0.50, brass_l)
-    t.ell(0.84, 0.52, 0.018, 0.024, brass_d)
-    t.ell(0.84, 0.52, 0.010, 0.014, brass_l)
-    t.hatch(0.03, 0.76, 0.97, 0.97, dark, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.24, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # CM5-CHAPELDOOR: 3 clean bands, crisp panels and brass handle.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.06, 0.92, 0.94, mix(col, dark, 0.18))
+    t.line([(0.08, 0.06), (0.92, 0.06), (0.92, 0.94), (0.08, 0.94), (0.08, 0.06)], deep, 1.8)
+    for v0, v1 in ((0.12, 0.44), (0.52, 0.88)):
+        for u0, u1 in ((0.14, 0.46), (0.54, 0.86)):
+            t.rect(u0, v0, u1, v1, mix(col, light, 0.22))
+            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
+    t.rect(0.76, 0.44, 0.82, 0.56, BRASS)
+    t.line([(0.76, 0.44), (0.82, 0.44), (0.82, 0.56), (0.76, 0.56), (0.76, 0.44)], deep, 1.2)
+    rivets(t, ((0.12, 0.10), (0.88, 0.10), (0.12, 0.90), (0.88, 0.90)), deep, light)
 
 
 def paint_chapel_window(t, col, rng):
@@ -683,30 +632,18 @@ def paint_bench(t, col, rng):
 
 
 def paint_notice(t, col, rng):
-    light = mix(WOOD_L, (214, 186, 156), 0.30)
-    dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    t.fill(jit(col, rng, 5))
-    grain_h(t, col, light, dark, rng, 10, 0.02, 0.98, 0.02, 0.98)
-    # wood frame border
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(WOOD, light, 0.25))
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(WOOD, dark, 0.35))
-    t.rect(0.0, 0.0, 0.08, 1.0, mix(WOOD, light, 0.18))
-    t.rect(0.92, 0.0, 1.0, 1.0, mix(WOOD, dark, 0.30))
-    t.line([(0.0, 0.10), (1.0, 0.10)], dark, 2.0)
-    t.line([(0.0, 0.90), (1.0, 0.90)], dark, 2.0)
-    t.line([(0.08, 0.0), (0.08, 1.0)], dark, 2.0)
-    t.line([(0.92, 0.0), (0.92, 1.0)], dark, 2.0)
-    # blank cream panel with blank lines (no lettering)
-    t.rect(0.12, 0.16, 0.88, 0.84, mix(CREAM, STONE, 0.25))
-    t.rect(0.12, 0.16, 0.88, 0.26, mix(CREAM, (255, 250, 235), 0.35))
-    t.rect(0.12, 0.74, 0.88, 0.84, mix(CREAM, STONE, 0.45))
-    t.line([(0.12, 0.16), (0.88, 0.16), (0.88, 0.84), (0.12, 0.84), (0.12, 0.16)], mix(WOOD_D, dark, 0.2), 2.0)
-    for k in range(4):
-        v = 0.32 + k * 0.11
-        t.line([(0.18, v), (rng.uniform(0.62, 0.82), v)], mix(IRON_D, STONE, 0.45), 1.6)
-    t.hatch(0.14, 0.60, 0.86, 0.82, mix(STONE, CREAM, 0.35), 5, 0.06, -0.7, 1.0)
-    t.hatch(0.03, 0.90, 0.97, 0.98, dark, 8, 0.08, -0.7, 1.2)
-    t.wear(light, 3, 1.3)
+    # CM5-NOTICE: 3 clean bands, crisp border and blank panel.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.06, 0.08, 0.94, 0.92, mix(col, dark, 0.18))
+    t.line([(0.06, 0.08), (0.94, 0.08), (0.94, 0.92), (0.06, 0.92), (0.06, 0.08)], deep, 1.8)
+    t.rect(0.16, 0.20, 0.84, 0.80, mix(CREAM, col, 0.35))
+    t.line([(0.16, 0.20), (0.84, 0.20), (0.84, 0.80), (0.16, 0.80), (0.16, 0.20)], deep, 1.4)
+    t.rect(0.24, 0.62, 0.76, 0.66, mix(col, dark, 0.35))
+    t.rect(0.24, 0.48, 0.64, 0.52, mix(col, dark, 0.35))
+    rivets(t, ((0.12, 0.14), (0.88, 0.14), (0.12, 0.86), (0.88, 0.86)), deep, light)
 
 
 def paint_bush(t, col, rng):

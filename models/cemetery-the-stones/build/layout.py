@@ -1,4 +1,5 @@
-"""<!-- CM4-layout -->
+"""<!-- CM5-layout -->
+<!-- CM4-layout -->
 # fixpass3-cemetery-the-stones-clear-overlaps
 # fixpass1-cemetery-the-stones-layout
 Shared layout for cemetery-the-stones (spec models/specs/cemetery-the-stones.md).
@@ -210,11 +211,11 @@ R_CBODY = alt(-8.6, -4.4, 53, 0.025)
 # Chapel roof: 19 rings along x -8.9..-4.1, gable fan = 20*19 = 380
 R_CROOF = alt(-8.9, -4.1, 19, 0.03)
 # Chapel door: 9 rings along z 4.28..4.42, pent fan = 10*9 = 90
-R_CDOOR = alt(4.28, 4.42, 9, 0.02)
+R_CDOOR = alt(4.25, 4.41, 9, 0.02)
 # Chapel window: 8 rings along z 5.8..6.6, rect flat = 8*8 - 4 = 60
 R_CWIN = alt(5.8, 6.6, 8, 0.02)
 # Chapel lantern: 5 rings along z 4.26..4.42, pent fan = 10*5 = 50
-R_CLANT = alt(4.26, 4.42, 5, 0.02)
+R_CLANT = alt(4.25, 4.41, 5, 0.02)
 # Chapel cross: 5 rings along y 4.4..5.1, rect fan = 8*5 = 40
 R_CCROSS = alt(4.4, 5.25, 5, 0.015)
 # Oak trunk: 13 rings along y 0.2..4.2, ngon10 fan = 20*13 = 260 (10-sided)
@@ -275,13 +276,13 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PILLAR)),
     ("Gate_Pillar_R", "Paint", (1.0, 1.9, 1.0), (2.1, 1.15, -10.45), "#B4B2A6", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PILLAR)),
-    ("Gate_Arch", "Paint", (4.4, 0.5, 0.35), (0.0, 2.35, -10.45), "#43332A", 130, "prism",
+    ("Gate_Arch", "Paint", (4.4, 0.5, 0.35), (0.0, 2.35, -10.48), "#43332A", 130, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_ARCH, swap=True)),
-    ("Gate_Lantern", "Paint", (0.3, 0.4, 0.3), (-2.4, 2.3, -10.45), "#E8A43A", 60, "prism",
+    ("Gate_Lantern", "Paint", (0.3, 0.4, 0.3), (-2.4, 2.3, -10.48), "#E8A43A", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_GLANT)),
-    ("Gate_Leaf_L", "Paint", (1.6, 1.7, 0.1), (-0.8, 1.05, -10.45), "#43332A", 160, "prism",
+    ("Gate_Leaf_L", "Paint", (1.6, 1.7, 0.1), (-0.8, 1.05, -10.49), "#43332A", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_GLEAF_L)),
-    ("Gate_Leaf_R", "Paint", (1.6, 1.7, 0.1), (0.8, 1.05, -10.45), "#43332A", 160, "prism",
+    ("Gate_Leaf_R", "Paint", (1.6, 1.7, 0.1), (0.8, 1.05, -10.49), "#43332A", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_GLEAF_R)),
     ("Fence_Front_L", "Paint", (11.3, 1.4, 0.1), (-8.25, 0.9, -10.45), "#43332A", 180, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FFL)),
@@ -313,11 +314,11 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_CBODY)),
     ("Chapel_Roof", "Paint", (4.8, 1.4, 4.2), (-6.5, 3.7, 6.2), "#6A5040", 380, "prism",
      dict(axis="x", prof="gable", c=0.0, cap="fan", rings=R_CROOF, swap=True)),
-    ("Chapel_Door", "Paint", (1.0, 2.0, 0.14), (-6.5, 1.2, 4.35), "#6A5040", 90, "prism",
+    ("Chapel_Door", "Paint", (1.0, 2.0, 0.16), (-6.5, 1.2, 4.33), "#6A5040", 90, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_CDOOR)),
     ("Chapel_Window", "Paint", (0.16, 0.8, 0.8), (-4.34, 1.9, 6.2), "#3B4A5A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_CWIN)),
-    ("Chapel_Lantern", "Paint", (0.2, 0.3, 0.16), (-5.8, 2.2, 4.34), "#E8A43A", 50, "prism",
+    ("Chapel_Lantern", "Paint", (0.2, 0.3, 0.16), (-5.8, 2.2, 4.33), "#E8A43A", 50, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_CLANT)),
     ("Chapel_Cross", "Paint", (0.14, 0.85, 0.14), (-6.5, 4.825, 6.2), "#6A5040", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_CCROSS)),
@@ -338,7 +339,7 @@ PARTS += [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BENCH1)),
     ("Bench_2", "Paint", (1.8, 0.8, 0.6), (6.0, 0.6, 8.8), "#6A5040", 100, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BENCH2)),
-    ("Notice_Board", "Paint", (1.2, 0.8, 0.12), (-4.2, 0.9, -10.38), "#6A5040", 44, "prism",
+    ("Notice_Board", "Paint", (1.2, 0.8, 0.12), (-4.2, 0.9, -10.44), "#6A5040", 44, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_NOTICE)),
     ("Bush_Gate", "Paint", (2.2, 0.9, 1.4), (-9.5, 0.65, -9.7), "#5A7830", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BUSH_G)),
