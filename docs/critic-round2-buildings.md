@@ -910,3 +910,17 @@
 1. `Sheet_A`/`Sheet_B`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_sheet`; paint 3 crisp value bands + hard edge lines + small bolt dots ≤ 0.02 m.
 2. `Sheet_A`/`Sheet_B`: add 4 raised corrugation ribs (0.03 m wide, 10 mm high) on each sheet top + a 0.04 m edge fold lip on the front edge.
 3. `Plank_1..6`/`Loose_Board`: remove 3 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_plank`; paint 3 crisp value bands + hard grain lines ≤ 0.04 m + nail dots; keep top tris ≤ 620.
+
+## Region polish: ROOF/top — wood-crate
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Lid_A`, `Lid_B`, `Lid_C` (0.24×0.036×0.65, 40 tris each), `Lid` (top frame), top rails `Rail_T`/`Rail_TF`/`Rail_TB`/`Rail_TL`/`Rail_TR`.
+- **Wavy cause in this region:** `paint_lid` has 3 `t.hatch` + `t.wear`; `paint_toprail` has 2 `t.hatch` + `t.wear`. Hatch strokes smear across the 0.24 m lid boards and top rails.
+- **What is good:** 3 separate lid boards with real gaps and a full top rail frame; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Lid_A`/`Lid_B`/`Lid_C`: remove 3 `t.hatch` and `t.wear` from `paint_lid`; paint 3 crisp value bands + hard plank lines + 6 nail dots ≤ 0.015 m.
+2. `Lid_A`/`Lid_B`/`Lid_C`: deepen lid gaps to 8 mm wide × 6 mm deep grooves + add 2 iron hinge straps (0.05×0.01×0.50 m) across the lids + a 0.04 m raised rim lip (10 mm high) on the front top rail.
+3. `Rail_T*`: remove 2 `t.hatch` and `t.wear` from `paint_toprail`; paint 3 crisp value bands; keep top tris ≤ 420.
