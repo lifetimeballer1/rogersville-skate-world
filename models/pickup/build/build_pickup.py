@@ -7,8 +7,6 @@ import json
 import math
 import os
 import shutil
-import sys
-import traceback
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,9 +15,17 @@ _spec = importlib.util.spec_from_file_location("pickup_layout", os.path.join(HER
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 
-REPO = os.path.abspath(os.path.join(HERE, "..", "..", "skate-refs"))
-OUT_DIR = os.path.join(REPO, "models", "pickup")
+# Workspace layout: <ws>/models/pickup-build/ -> <ws>/skate-refs/models/pickup
+# Repo layout:      <repo>/models/pickup/build/ -> <repo>/models/pickup
+if os.path.basename(HERE) == "build":
+    OUT_DIR = os.path.abspath(os.path.join(HERE, ".."))
+    REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+else:
+    REPO = os.path.abspath(os.path.join(HERE, "..", "..", "skate-refs"))
+    OUT_DIR = os.path.join(REPO, "models", "pickup")
 ATLAS_SRC = os.path.join(HERE, "pickup-paint.png")
+if not os.path.exists(ATLAS_SRC):
+    ATLAS_SRC = os.path.join(OUT_DIR, "pickup-paint.png")
 ATLAS_DST = os.path.join(OUT_DIR, "pickup-paint.png")
 BLEND = os.path.join(OUT_DIR, "pickup.blend")
 GLB = os.path.join(OUT_DIR, "pickup.glb")

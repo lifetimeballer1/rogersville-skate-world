@@ -16,14 +16,6 @@ ORIGINS = {
     "wheel_RR": (0.83, 0.40, 1.82),
 }
 
-# Palette (spec hexes).
-PAL = {
-    "cream": "#E8DCC4", "wood": "#8C7A64", "metal": "#6B6F6A", "dark": "#3B3F3D",
-    "dark2": "#2E2E2C", "light": "#D6C3A3", "glass": "#B9C2B8", "tail": "#8A3A32",
-    "tyre": "#2E2E2E", "hub": "#B9C2B8",
-}
-
-
 def mk_rings(c, half, ins, k):
     """k rings along an axis: chamfered end rings (inset) + full rings."""
     if k == 2:

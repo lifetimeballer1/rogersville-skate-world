@@ -2,7 +2,7 @@
 
 The Blender MCP addon injects `blendermcp_server_running` into the exported
 scene extras. This removes any `blendermcp*` key from scenes[*].extras and
-rewrites the GLB with the same BIN chunk. Run standalone or from build_sedan.py.
+rewrites the GLB with the same BIN chunk. Run standalone or from build_pickup.py.
 """
 import hashlib
 import json
@@ -44,6 +44,9 @@ def strip(path):
 
 
 if __name__ == "__main__":
-    p = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "..", "skate-refs", "models", "sedan", "sedan.glb")
+    here = os.path.dirname(os.path.abspath(__file__))
+    default = os.path.join(here, "..", "pickup.glb")
+    if not os.path.exists(default):
+        default = os.path.join(here, "..", "..", "skate-refs", "models", "pickup", "pickup.glb")
+    p = sys.argv[1] if len(sys.argv) > 1 else default
     strip(os.path.abspath(p))

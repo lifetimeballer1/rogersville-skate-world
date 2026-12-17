@@ -15,7 +15,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
 
-OUT = os.path.join(HERE, "pickup-paint.png")
+# Repo layout: <repo>/models/pickup/build/ writes ../pickup-paint.png
+OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")) if os.path.basename(HERE) == "build" else HERE,
+                   "pickup-paint.png")
 
 
 def H(h):
@@ -119,14 +121,12 @@ def paint_tile(name, rect, rng):
     t = T(dr, rect, rng)
     light = mix(col, (255, 246, 226), 0.34)
     dark = mix(col, (26, 20, 16), 0.42)
-    deep = mix(col, (22, 16, 12), 0.62)
     rust = H("#8E3E22")
     rust_d = H("#6B2D19")
     mud = H("#6A5A42")
     mud_d = H("#4E4130")
     chalk = mix(col, (232, 226, 208), 0.55)
     primer = H("#B9B4A4")
-    cream = H("#E8DFC8")
 
     if style == "body":
         bands(t, col, light, dark, rng, 8)
