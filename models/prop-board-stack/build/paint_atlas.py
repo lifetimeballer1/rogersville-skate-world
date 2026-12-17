@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for prop-board-stack (system Python + PIL).
+"""# fixpass2-prop-board-stack-luma-floor-41
+Hand-painted 1024 px atlas for prop-board-stack (system Python + PIL).
 
 15 tiles: sheets 256 px, planks and loose board 192 px, bearers 128 px, rims
 and shims 96 px. Every tile gets 3 hard value bands, hatching and edge wear.
@@ -115,7 +116,7 @@ class T:
 
 
 
-def lift_luma(img, floor=40):
+def lift_luma(img, floor=41):
     """Hard gate: every atlas pixel has luma (Rec.601) >= floor. Lifts dark
     pixels by an equal RGB offset so hue is kept and luma rises by that offset."""
     px = img.load()
@@ -388,7 +389,7 @@ def main():
         _fb = L.UV_BAND[_p[0]]
         if _fb < 0.999:
             _filler(IMG, rects[_p[0]], _fb, H(_p[4]), _p[0])
-    _lifted = lift_luma(IMG, 40)
+    _lifted = lift_luma(IMG, 41)
     _px = IMG.load()
     _minl = min(0.299 * _px[_x, _y][0] + 0.587 * _px[_x, _y][1] + 0.114 * _px[_x, _y][2]
                 for _x in range(L.ATLAS) for _y in range(L.ATLAS))
