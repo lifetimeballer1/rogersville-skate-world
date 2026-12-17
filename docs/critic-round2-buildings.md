@@ -1022,3 +1022,17 @@
 1. `Hood_Crown`/`Hood_Collar`: remove 2 `t.hatch` from `hatch_over`; paint 3 crisp value bands + hard seam lines + small knit dots ≤ 0.01 m.
 2. `Mask_Face`: remove 1 `t.hatch` from `mask_region`; paint 2 crisp lens/goggle bands + hard strap line; keep the dark charcoal luma ≥ 40.
 3. `Hood_Crown`/`Hood_Collar`: add a 0.025 m raised hood brim lip (10 mm thick) + 2 panel seam ridges (8 mm wide, 4 mm high); keep top tris ≤ 440.
+
+## Region polish: ROOF/top — raider-night-c
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region (hat/hood):** `Hood_Crown`, `Hood_Collar`, `Mask_Face`, `Mask_Strap_L`/`Mask_Strap_R`, `Head`.
+- **Wavy cause in this region:** `hatch_over` has 2 `t.hatch`; `head_region` has 2 `t.hatch`; `mask_region` has 1 `t.hatch`. No blobs or wear. `hood_crown_region`/`hood_collar_region` are clean (0/0/0).
+- **What is good:** separate hood crown, collar, mask and straps; hood tiles are clean; rifle is separate parts.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Hood_Crown`/`Hood_Collar`: remove 2 `t.hatch` from `hatch_over`; paint 3 crisp value bands + hard seam lines + small knit dots ≤ 0.01 m.
+2. `Mask_Face`: remove 1 `t.hatch` from `mask_region`; paint 2 crisp lens/goggle bands + hard strap line; keep the dark charcoal luma ≥ 40.
+3. `Hood_Crown`/`Hood_Collar`: add a 0.025 m raised hood brim lip (10 mm thick) + 2 panel seam ridges (8 mm wide, 4 mm high); keep top tris ≤ 440.
