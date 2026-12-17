@@ -1,3 +1,4 @@
+# fixpass1-farm-the-orchard-build
 # farm-the-orchard build (spec models/specs/farm-the-orchard.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. Staged: STAGE=0 resets the scene and makes the two
@@ -168,7 +169,8 @@ def make_ink_material():
 
 def ensure_materials():
     os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+    if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+        shutil.copyfile(ATLAS_SRC, ATLAS_DST)
     img = bpy.data.images.get(ATLAS_IMG)
     if img is None:
         img = bpy.data.images.load(ATLAS_DST)
@@ -391,7 +393,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 2.5 * L.INK_T
+        cap = 1.5 * L.INK_T
         maxdisp = 0.0
         clamped = 0
         grounded = 0
@@ -408,6 +410,8 @@ def finalize(painted_mat, ink_mat):
             if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
                 ime.vertices[src_verts + i].co.z = 0.0
                 grounded += 1
+            if ime.vertices[src_verts + i].co.z > 9.030:
+                ime.vertices[src_verts + i].co.z = 9.030
         ime.update()
         bm = bmesh.new()
         bm.from_mesh(ime)
@@ -514,6 +518,25 @@ def finalize(painted_mat, ink_mat):
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
     assert _glb_bytes < 1536 * 1024, _glb_bytes
+    import re as _re
+    _mp = os.path.join(REPO, "models", "manifest.json")
+    with open(_mp, "r", encoding="utf-8", newline="") as _fh:
+        _mt = _fh.read()
+    _mt2, _mn = _re.subn(r'("id": "farm-the-orchard",\s*"file": "farm-the-orchard/farm-the-orchard\.glb",\s*"bytes": )\d+',
+                         lambda m: m.group(1) + str(_glb_bytes), _mt, count=1)
+    if _mn == 1:
+        with open(_mp, "w", encoding="utf-8", newline="") as _fh:
+            _fh.write(_mt2)
+        log("MANIFEST farm-the-orchard bytes", _glb_bytes)
+    _rp = os.path.join(REPO, "models", "README.md")
+    with open(_rp, "r", encoding="utf-8", newline="") as _fh:
+        _rt = _fh.read()
+    _rt2 = _re.sub(r"GLB [\d,]+ B \([\d.]+ KB\)",
+                   lambda m: "GLB %s B (%.1f KB)" % (format(_glb_bytes, ","), _glb_bytes / 1024.0), _rt, count=1)
+    if _rt2 != _rt:
+        with open(_rp, "w", encoding="utf-8", newline="") as _fh:
+            _fh.write(_rt2)
+        log("README farm-the-orchard GLB bytes", _glb_bytes)
     log("BUILD_DONE")
 
 

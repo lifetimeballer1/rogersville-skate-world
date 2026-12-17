@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for farm-the-orchard (system Python + PIL).
+"""# fixpass1-farm-the-orchard-atlas
+Hand-painted 1024 px atlas for farm-the-orchard (system Python + PIL).
 
 42 tiles: Ground_Slab, Barn_Body, Barn_Roof, Silo_Body 256 px; Shed_Body,
 Tree1_Canopy, Tractor_Body 192 px; Barn_Door, Shed_Roof, Silo_Cap, Silo_Ladder,
@@ -1262,6 +1263,15 @@ def main():
     assert len(rects) == 42, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 
