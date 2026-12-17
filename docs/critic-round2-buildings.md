@@ -1429,3 +1429,13 @@
 - **(c) Fastener marks PASS:** rivets on every tile — roll-ups 6, side door 4, light 4, gate 6, padlock 4.
 - **(d) Raised geometry PASS:** `Door_Rollup_1..5` and `Door_Side` z -1.74..-1.62 stand 0.14 m proud of `Block_Body` front z -1.60 (0.02 m embedded); `Door_Light` z -1.78..-1.58 is 0.18 m proud; `Gate_Leaf` x 8.535..8.605 and `Gate_Padlock` x 8.42..8.54 sit 0.115 m proud on the gate face; all are real separate prisms. Minor: frames, tracks, handles and mesh are paint only.
 - **(e) Reads at iPhone size PASS:** ribbed green roll-up bays with blank plate and rust bottom (1/2/5), panel side door, warm door light, diamond-mesh gate and brass-band padlock read clearly. **DOORS PASS 8/10.**
+
+## Queue check: storage-units-the-lockers GROUND — 501e2f77 — PASS 8/10
+
+- **Built head:** `501e2f772e26c232b0b7dd63d8257c4db084989b` (GLB 594,380 B, 580.5 KB). **Gates PASS:** paint 3,610 ≤ 6,000; total 7,220 ≤ 20,000; draws 2; GLB 594,380 B < 1.5 MB; atlas 1024, min luma 44, 0 px < 40 / < 30; ink maxdisp 0.0450 m = 45 mm; spec 1/1 PASS.
+- **Region:** `Ground_Apron`, `Bollard_1..3` (pad/slab and ground props). `Fence_Post_1..4` and `Fence_Panel_1/2` are fence walls; doors and gate were scored in DOORS; roof is critic-B's.
+- **(a) Clean value bands PASS:** `paint_ground` and `paint_bollard` use `bands3`; 0 hatch / 0 blobs / 0 wear. Dead old `_rollup` helper is unused.
+- **(b) Seam lines PASS:** apron 3 full-length horizontal joints + 16 staggered vertical joints (4 per course) + 5 outlined weed/gravel patches; bollards 3 horizontal band seams + base band seam.
+- **(c) Fastener marks PASS:** apron 6 rivets (corners + mid edges); each bollard 4 rivets (0.20/0.80, 0.30/0.70).
+- **(d) Raised geometry PASS:** `Ground_Apron` y 0..0.18, x -9..9, z -4..4 (raised 0.02 m from 0.16 m) with 42-ring ribbed x profile (0.025 m insets every 0.43 m) — real grooved slab; `Bollard_1..3` are real 0.16 × 0.65 × 0.16 m ring-profiled posts y 0.16..0.81 at x -7.8, -1.2, 5.5, z -1.88 (0.20 m in front of `Block_Body` face z -1.60, 0.02 m seated in apron top 0.18). Minor: weed patches and gravel joints are paint only; no separate curb.
+- **(e) Reads at iPhone size PASS:** pale gravel slab with dark joint grid, olive weed patches and rust bollards read clearly. **GROUND PASS 8/10.**
