@@ -966,3 +966,17 @@
 1. `Mast_Cap`/`Lamp_Visor_L`/`Lamp_Visor_R`: remove 2 `t.hatch`, 11 `t.blobs` and 14 `t.wear` from `paint_tile`, and 3 `t.hatch` from `cyl_bands`/`box_bands`; paint 3 crisp value bands + hard edge lines + 4 bolt dots ≤ 0.01 m.
 2. `Lamp_Visor_L`/`Lamp_Visor_R`: add a 0.03 m rolled front lip (10 mm high) + 2 side ribs (0.02 m wide, 8 mm high) + 2 mounting bolts per visor.
 3. `Mast_Cap`: add a 0.14×0.02×0.14 m rain cap plate over the mast + a 0.06 m collar ring below it; keep top tris ≤ 300.
+
+## Region polish: ROOF/top — sandbag-stack
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** top bag layer `Bag_3_1..Bag_3_4` and `Bag_Tie`/`Bag_Tie_L`/`Bag_Tie_R` (12 bags total, `Bag_1_1..Bag_3_4`).
+- **Wavy cause in this region:** `paint_bag` has 4 `t.hatch` + 3 `t.blobs` + `t.wear`. Hatch and blobs smear over every bag top.
+- **What is good:** 3 staggered layers of separate bags with real tie knots; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Bag_1_1..Bag_3_4`: remove 4 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_bag`; paint 3 crisp burlap value bands + hard weave lines at 0.015 m pitch + stitch seam line.
+2. `Bag_3_1..Bag_3_4`: add a 0.04 m raised top seam ridge along each bag (10 mm high) + 2 pinch creases (0.03 m wide, 8 mm deep).
+3. `Bag_Tie*`: add 2 rope tails (0.10×0.02×0.02 m) per top bag + edge binding strips (0.03 m wide, 6 mm high) on the top layer; keep top tris ≤ 500.
