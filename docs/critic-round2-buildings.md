@@ -646,3 +646,16 @@
 - **Open:** none — same file as the pass-2 8/10 PASS; still no render/evidence for this head.
 
 **Score: 8/10 PASS (unchanged build, same bytes as pass 2).**
+
+## Loop re-check: library-the-archive (fix pass 3, 48fc7de)
+
+- **Date:** 2026-12-17. **Branch:** `model/library-the-archive` head `48fc7de` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `6b41537805` is byte-identical to pass 2 (`cb30f8c`, 936,448 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 state holds — UV closed (max 1.36x), atlas min pass, bounds pass; same file as pass 2.
+- **Still open (unchanged):** `Pediment` x `Plaque` 0.0252 m³, `Roof_Vent` x `Roof` 0.024 m³, `Ramp_Post` x `Ramp_Slab` 0.0098 m³ each; no render/evidence.
+
+**Score: 7/10 FAIL (unchanged build, same bytes as pass 2).**
+
+**Top 3 fixes (from pass 2):**
+1. Move `Pediment` x `Plaque` to touch only (clears 0.0252 m³) and seat `Roof_Vent` on the `Roof` top (clears 0.024 m³).
+2. Shorten `Ramp_Post` tops to butt `Ramp_Slab` (clears 0.0098 m³ each).
+3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
