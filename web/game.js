@@ -60,6 +60,7 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { createZoneScatterConsumer } from './zone_scatter.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
@@ -3301,6 +3302,7 @@ function loadBlenderMap() {
     // Placement layer (signs/cars/aprons) is procedural-town dressing; the
     // Blender map carries its own. setVisible also drops its car colliders.
     if (placement) placement.setVisible(false);
+    if (zoneScatter) zoneScatter.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
       'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
@@ -3355,6 +3357,7 @@ const extraColliders = [];
 let townMeshes = [];
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
+let zoneScatter = null; // Lane 2 Layout A zone density + scatter (new assets only)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -11407,6 +11410,7 @@ function frame(t) {
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
+    if (zoneScatter) zoneScatter.update(player);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
@@ -11505,6 +11509,21 @@ fetch('data/game/placement.json')
   })
   .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
 
+// Lane 2 scatter: Layout A zone-density props, new modeled GLBs only,
+// distance-culled clones near the player (see web/zone_scatter.js).
+// Loads beside the town, never blocks it; no colliders, so scatter can
+// never block the guided route or create invisible walls.
+fetch('data/game/zone_scatter.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    zoneScatter = createZoneScatterConsumer({
+      scene, groundAuthority, data, modelPack,
+    });
+    if (blenderMap) zoneScatter.setVisible(false);
+    window.__rsw.zoneScatter = zoneScatter;
+  })
+  .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); });
+
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   // Wait briefly for the blender rects so buildWorld can seed the downtown
@@ -11525,7 +11544,8 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer'
+      && o.name !== 'zone-scatter');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
