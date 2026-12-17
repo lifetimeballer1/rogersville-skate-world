@@ -56,6 +56,7 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { isCarType, nearestParkedCar, carTypeForParked, headingDegToPlayerH, playerHToHeadingDeg, exitSideOffset } from './mechanics.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
@@ -3325,6 +3326,7 @@ const extraColliders = [];
 let townMeshes = [];
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
+let drivenParked = null; // {id, type} of the parked car the player is driving (survival entry)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -5313,6 +5315,21 @@ function syncVehButtons() {
   });
 }
 
+// Park the driven parked car at the player's current pose and step the
+// player out to its side. Only the placement authority is told; the
+// player's own car rig simply stops being the active ride.
+function releaseDrivenParked() {
+  if (!drivenParked) return;
+  const { id, type } = drivenParked;
+  drivenParked = null;
+  if (!placement) return;
+  const w = (VEH[type] && VEH[type].w) || 1.85;
+  const spot = exitSideOffset(player.x, player.y, player.h, w);
+  placement.releaseCar(id, player.x, player.y, playerHToHeadingDeg(player.h));
+  player.x = spot.x; player.y = spot.y;
+  player.z = groundHeight(player.x, player.y);
+}
+
 function setVeh(type) {
   if (!VEH[type]) return;
   const prevType = player.vehType || player.type || 'skate';
@@ -5321,6 +5338,22 @@ function setVeh(type) {
   // Survival vehicle gates (day/objective unlocks) apply to pause-menu, digit
   // keys and G alike; on foot (walk) is always allowed.
   if (survivalVehRefuse(type)) return false;
+  // Physical car entry (survival only; free-skate keeps menu switching):
+  // cars are never spawned — run up to a parked car and take it. Leaving
+  // a driven parked car puts its body back where you parked it.
+  if (state.survival && drivenParked && !isCarType(type)) releaseDrivenParked();
+  if (state.survival && isCarType(type) && !(drivenParked && drivenParked.type === type)) {
+    if (drivenParked) releaseDrivenParked(); // swapping car types: park this one first
+    const car = placement ? nearestParkedCar(placement.cars, player.x, player.y) : null;
+    if (!car || !placement.takeCar(car.id)) {
+      toast('Run up to a parked car, then tap Drive', 2.5);
+      return false;
+    }
+    drivenParked = { id: car.id, type };
+    player.x = car.anchor[0]; player.y = car.anchor[1];
+    player.h = headingDegToPlayerH(car.heading_deg);
+    player.z = groundHeight(player.x, player.y);
+  }
   if (type !== 'walk') lastRideType = type; // remember the ride for G toggle
   resetGovernor();
   player.vehType = type;
@@ -5415,8 +5448,15 @@ window.addEventListener('keydown', e => {
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
   if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
-      && state.survival && survival && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
-    survival.loot.tap();
+      && state.survival && survival) {
+    if (survival.loot && survival.loot.nearby && survival.loot.nearby()) survival.loot.tap();
+    else {
+      const act = survivalUseAction();
+      if (act.kind === 'enter-car') {
+        const c = placement ? nearestParkedCar(placement.cars, player.x, player.y) : null;
+        if (c) setVeh(carTypeForParked(c));
+      } else if (act.kind === 'exit-car') setVeh('walk');
+    }
   }
   if (e.key === '1') setVeh('skate');
   if (e.key === '2') setVeh('bike');
@@ -5483,12 +5523,17 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'enter-car' || act.kind === 'exit-car') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
+      else if (act.kind === 'enter-car') {
+        const c = placement ? nearestParkedCar(placement.cars, player.x, player.y) : null;
+        if (c) setVeh(carTypeForParked(c));
+      }
+      else if (act.kind === 'exit-car') setVeh('walk');
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -8482,6 +8527,12 @@ function claimWildSiteHere() {
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
+  // Drive the parked car you ran up to (physical entry; day gate still applies).
+  const smallRide = player.vehType === 'walk' || player.vehType === 'skate' || player.vehType === 'bike';
+  if (smallRide && placement && nearestParkedCar(placement.cars, player.x, player.y)) {
+    const t = carTypeForParked(nearestParkedCar(placement.cars, player.x, player.y));
+    if (!survivalVehBlock(t)) return { kind: 'enter-car', label: 'Drive' };
+  }
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
     for (const e of swarm.enemies) {
@@ -8495,6 +8546,7 @@ function survivalUseAction() {
   if (state.thirst < 70 && (haul.water || 0) > 0) return { kind: 'drink', label: 'Drink' };
   const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   if (motor && (state.fuel || 0) < 100 && (haul.fuel || 0) > 0) return { kind: 'refuel', label: 'Refuel' };
+  if (drivenParked && Math.abs(player.v) < 0.5) return { kind: 'exit-car', label: 'Park' };
   if (nearIntactWorkbench() && (inventory.junk || 0) >= 3) return { kind: 'salvage', label: 'Salvage junk' };
   if (WILD_CLAIMS && !inAnyBaseSite()) return { kind: 'claim', label: 'Claim wild lot' };
   return { kind: null, label: 'Use' };
@@ -8894,6 +8946,7 @@ function sound(kind, opt) {
 function startRun(timed, survivalMode) {
   if (state.mode === 'loading') return;
   if (buildMode) exitBuildMode();
+  releaseDrivenParked(); // park any driven car here before the respawn teleport
   clearTransientOverlays();
   if (state.mode === 'play' || state.mode === 'paused' || state.mode === 'over') rememberBest();
   const isSurvival = survivalMode === true && !!survival;
@@ -10976,6 +11029,8 @@ function initSurvival(poisData, siteData) {
     }
   };
   window.__rsw.setVeh = setVeh;
+  window.__rsw.mechanics = () => ({ drivenParked, vehType: player.vehType,
+    nearCar: placement ? (nearestParkedCar(placement.cars, player.x, player.y) || {}).id || null : null });
   window.__rsw.syncVehButtons = syncVehButtons;
 }
 

@@ -188,6 +188,7 @@ export function createPlacementConsumer({
     group.add(apronMesh);
   }
 
+  const takenIds = new Set(); // cars the player is currently driving
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
     eul = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   function setBox(mesh, i, x, y, lift, headingRad, len, hgt, wid) {
@@ -221,6 +222,12 @@ export function createPlacementConsumer({
     cars.forEach((car, i) => {
       const [x, y] = car.anchor;
       const rad = car.heading_deg * Math.PI / 180;
+      if (takenIds.has(car.id)) { // driven away: zero-scale, no body, no collider
+        for (const mesh of [bodyMesh, cabinMesh, underMesh]) {
+          if (mesh) setBox(mesh, i, x, y, 0, rad, 0, 0, 0);
+        }
+        return;
+      }
       const fx = Math.cos(rad), fy = Math.sin(rad);
       // Body box == collider footprint (length_m x width_m).
       if (bodyMesh) setBox(bodyMesh, i, x, y, 0.42, rad, car.length_m, 0.62, car.width_m);
@@ -276,15 +283,46 @@ export function createPlacementConsumer({
   function syncColliders() {
     if (!colliderSink) return;
     for (const c of colliders) {
+      const on = visible && !takenIds.has(c.id); // colliders = visible AND parked
       const at = colliderSink.indexOf(c);
-      if (visible && at < 0) colliderSink.push(c);
-      if (!visible && at >= 0) colliderSink.splice(at, 1);
+      if (on && at < 0) colliderSink.push(c);
+      if (!on && at >= 0) colliderSink.splice(at, 1);
     }
   }
   syncColliders();
 
+  // Player entered this parked car: hide its body (zero-scale) and drop
+  // its collider. releaseCar puts it back wherever the player parked it,
+  // footprint collider included. Unknown ids are a no-op, never a throw.
+  function takeCar(id) {
+    if (!cars.some(c => c.id === id) || takenIds.has(id)) return false;
+    takenIds.add(id);
+    reseat();
+    syncColliders();
+    return true;
+  }
+  function releaseCar(id, x, y, headingDeg) {
+    const car = cars.find(c => c.id === id);
+    if (!car || !takenIds.has(id)) return false;
+    car.anchor = [x, y];
+    car.heading_deg = headingDeg;
+    const col = colliders.find(c => c.id === id);
+    if (col) {
+      col.pts = carColliderPts(car);
+      col.minx = Math.min(...col.pts.map(p => p[0]));
+      col.maxx = Math.max(...col.pts.map(p => p[0]));
+      col.miny = Math.min(...col.pts.map(p => p[1]));
+      col.maxy = Math.max(...col.pts.map(p => p[1]));
+    }
+    takenIds.delete(id);
+    reseat();
+    syncColliders();
+    return true;
+  }
+
   return {
-    group, colliders, rejected,
+    group, colliders, rejected, cars, takeCar, releaseCar,
+    isTaken: id => takenIds.has(id),
     counts: { signs: signs.length, cars: cars.length, aprons: aprons.length },
     get visible() { return visible; },
     setVisible(v) {
