@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comic VFX lab — Rogersville</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10151a; color: #f4efe4;
+    font-family: -apple-system, system-ui, sans-serif; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  #ui { position: fixed; top: 10px; left: 10px; width: 246px; max-height: calc(100dvh - 20px);
+    overflow: auto; padding: 11px 12px; background: rgba(10,14,18,.86);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    font-size: 11.5px; line-height: 1.35; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  #ui h1 { margin: 0 0 3px; font-size: 14px; letter-spacing: .02em; }
+  #ui p { margin: 0 0 8px; color: #a8b3bc; font-size: 10.5px; line-height: 1.4; }
+  #ui h2 { margin: 9px 0 3px; font-size: 9.5px; letter-spacing: .12em;
+    text-transform: uppercase; color: #d9b36a; }
+  .row { display: flex; gap: 4px; margin: 4px 0; flex-wrap: wrap; }
+  .row button { flex: 1 1 0; min-width: 52px; padding: 6px 3px; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07);
+    color: #f4efe4; font: inherit; font-size: 10.5px; cursor: pointer; }
+  .row button.on { background: #ffbe46; color: #201a10; border-color: #ffbe46; font-weight: 700; }
+  label { display: flex; align-items: center; gap: 6px; margin: 3px 0; color: #c3cdd5; font-size: 10.5px; }
+  label span { flex: 0 0 68px; }
+  input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #ffbe46; height: 16px; }
+  label b { flex: 0 0 30px; text-align: right; color: #ffcf7a; font-variant-numeric: tabular-nums; }
+  #debug { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12);
+    color: #93a5b2; font-size: 10px; white-space: pre-line; line-height: 1.4; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>Comic VFX lab</h1>
+  <p>A stylized street corner: telltale ink, cel value and physics particles. Drag to orbit, wheel or pinch to zoom, tap the ground to throw sparks.</p>
+
+  <h2>Look</h2>
+  <div class="row" id="style">
+    <button data-s="telltale" class="on">Telltale</button>
+    <button data-s="inked">Inked</button>
+  </div>
+  <div class="row" id="style2">
+    <button data-s="halftone">Halftone</button>
+    <button data-s="noir">Noir</button>
+    <button data-s="clean">Clean</button>
+  </div>
+
+  <h2>Quality</h2>
+  <div class="row" id="quality">
+    <button data-q="0">Off</button>
+    <button data-q="1">Low</button>
+    <button data-q="2" class="on">High</button>
+  </div>
+
+  <h2>Ink</h2>
+  <label><span>Amount</span><input id="ink" type="range" min="0" max="1" step="0.02" value="0.8"><b></b></label>
+  <label><span>Weight</span><input id="inkWidth" type="range" min="0.2" max="3" step="0.05" value="1"><b></b></label>
+  <label><span>Creases</span><input id="inkNormal" type="range" min="0.05" max="0.9" step="0.01" value="0.34"><b></b></label>
+  <label><span>Wobble</span><input id="wobble" type="range" min="0" max="1.4" step="0.02" value="0.35"><b></b></label>
+
+  <h2>Shading</h2>
+  <label><span>Bands</span><input id="bands" type="range" min="0" max="6" step="1" value="3"><b></b></label>
+  <label><span>Edge soft</span><input id="bandSoft" type="range" min="0.05" max="1" step="0.02" value="0.62"><b></b></label>
+  <label><span>Hatch</span><input id="hatch" type="range" min="0" max="1" step="0.02" value="0.26"><b></b></label>
+  <label><span>Halftone</span><input id="halftone" type="range" min="0" max="1" step="0.02" value="0"><b></b></label>
+  <label><span>Paper</span><input id="paper" type="range" min="0" max="0.12" step="0.003" value="0.035"><b></b></label>
+  <label><span>Contrast</span><input id="contrast" type="range" min="0.7" max="1.6" step="0.01" value="1.05"><b></b></label>
+
+  <h2>Effects</h2>
+  <div class="row">
+    <button id="land">Landing</button>
+    <button id="grind">Grind</button>
+    <button id="bail">Bail</button>
+  </div>
+  <div class="row">
+    <button id="wet">Water</button>
+    <button id="fire" class="on">Campfire</button>
+    <button id="ring">Ring</button>
+  </div>
+  <div class="row">
+    <button id="slow">Slow-mo</button>
+    <button id="pause">Pause FX</button>
+  </div>
+
+  <div id="debug"></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "/web/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { createComicLook } from './comic_look.js';
+import { createEffects } from './vfx.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x9db2bd, 34, 120);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 260);
+let yaw = 0.40;
+let pitch = 0.26;
+let dist = 11.5;
+const target = new THREE.Vector3(0, 1.1, 0);
+
+function updateCamera() {
+  const cp = Math.cos(pitch);
+  camera.position.set(
+    target.x + Math.sin(yaw) * cp * dist,
+    target.y + 1.6 + Math.sin(pitch) * dist,
+    target.z + Math.cos(yaw) * cp * dist
+  );
+  camera.lookAt(target);
+}
+updateCamera();
+
+// ---------------------------------------------------------------- world ----
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x3f6d9e) },
+    uHorizon: { value: new THREE.Color(0xf2c58a) },
+    uBottom: { value: new THREE.Color(0x8a7a5a) },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uBottom;
+    varying vec3 vDir;
+    void main() {
+      float h = vDir.y;
+      vec3 c = mix(uBottom, uHorizon, smoothstep(-0.25, 0.02, h));
+      c = mix(c, uTop, smoothstep(0.0, 0.65, h));
+      gl_FragColor = vec4(c, 1.0);
+    }
+  `,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 16), skyMat);
+scene.add(sky);
+
+const groundMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(240, 240, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0x776f5e, roughness: 0.96, metalness: 0 })
+);
+groundMesh.rotation.x = -Math.PI / 2;
+groundMesh.receiveShadow = true;
+scene.add(groundMesh);
+
+const asphalt = new THREE.Mesh(
+  new THREE.PlaneGeometry(9, 120),
+  new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.92 })
+);
+asphalt.rotation.x = -Math.PI / 2;
+asphalt.position.y = 0.012;
+asphalt.receiveShadow = true;
+scene.add(asphalt);
+
+for (const side of [-1, 1]) {
+  const walk = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.0, 120),
+    new THREE.MeshStandardMaterial({ color: 0xb6b4ae, roughness: 0.93 })
+  );
+  walk.rotation.x = -Math.PI / 2;
+  walk.position.set(side * 5.4, 0.02, 0);
+  walk.receiveShadow = true;
+  scene.add(walk);
+}
+
+// A storefront block: real corners and folds for the crease ink to catch, and
+// a couple of different materials so cel banding has something to band.
+function building(x, z, w, d, h, color, roofColor) {
+  const g = new THREE.Group();
+  const wall = new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall);
+  body.position.y = h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.5, 0.32, d + 0.5),
+    new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.8 })
+  );
+  roof.position.y = h + 0.16;
+  roof.castShadow = true;
+  g.add(roof);
+
+  // Window bands, dark glass so the cel bands read a deep shade.
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2c4658, roughness: 0.22, metalness: 0.25 });
+  for (let i = 0; i < 3; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.24, h * 0.30, 0.12), glass);
+    win.position.set((i - 1) * w * 0.30, h * 0.62, d / 2 + 0.02);
+    g.add(win);
+  }
+  // Awning: FacingZ plane, gives a strong fold line for the normal edge.
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.98, 0.12, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0xb8452f, roughness: 0.72 })
+  );
+  awning.position.set(0, h * 0.40, d / 2 + 0.55);
+  awning.rotation.x = 0.16;
+  awning.castShadow = true;
+  g.add(awning);
+
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return g;
+}
+
+building(-9.0, -9.5, 7.0, 6.0, 4.2, 0xc2a884, 0x6a5c4e);
+building(-1.4, -10.5, 6.2, 6.4, 3.6, 0x984436, 0x5b4a40);
+building(6.4, -9.2, 6.6, 6.0, 4.8, 0x949ca4, 0x605b52);
+building(13.0, 6.0, 6.0, 7.0, 3.9, 0xe4e2dc, 0x7a6c5c);
+
+// A parked car: curved panels, the hardest case for a normal-edge pass.
+const carBody = new THREE.Mesh(
+  new THREE.BoxGeometry(1.9, 0.72, 4.3),
+  new THREE.MeshStandardMaterial({ color: 0x2f6b8b, roughness: 0.34, metalness: 0.28 })
+);
+carBody.position.set(3.4, 0.62, 3.4);
+carBody.castShadow = true;
+scene.add(carBody);
+const carCabin = new THREE.Mesh(
+  new THREE.BoxGeometry(1.66, 0.62, 2.1),
+  new THREE.MeshStandardMaterial({ color: 0x1d2b33, roughness: 0.2, metalness: 0.3 })
+);
+carCabin.position.set(3.4, 1.22, 3.2);
+carCabin.castShadow = true;
+scene.add(carCabin);
+
+// Street furniture: thin shapes that test whether the ink stays crisp.
+const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a4f52, roughness: 0.7, metalness: 0.35 });
+for (const [x, z] of [[-5.9, 4.0], [5.9, -2.0], [-5.9, -12.0]]) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 5.6, 10), poleMat);
+  pole.position.set(x, 2.8, z);
+  pole.castShadow = true;
+  scene.add(pole);
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.22, 0.9),
+    new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffe7b0, emissiveIntensity: 2.4 })
+  );
+  head.position.set(x + (x > 0 ? -0.35 : 0.35), 5.5, z);
+  scene.add(head);
+}
+
+// Trees: round canopies with strong silhouettes.
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4433, roughness: 0.95 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x4d7042, roughness: 0.9 });
+for (const [x, z, r] of [[-16, 4, 2.0], [16, -6, 1.7], [-14, -16, 1.5], [15, 13, 1.9]]) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.4, 8), trunkMat);
+  trunk.position.set(x, 1.2, z);
+  trunk.castShadow = true;
+  scene.add(trunk);
+  for (let i = 0; i < 3; i++) {
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(r * (0.8 + i * 0.12), 1), leafMat);
+    leaf.position.set(x + (i - 1) * 0.7, 2.9 + i * 0.35, z + (i % 2 ? 0.5 : -0.4));
+    leaf.castShadow = true;
+    scene.add(leaf);
+  }
+}
+
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6b5a44, 0.72));
+const sun = new THREE.DirectionalLight(0xffe0b0, 2.5);
+sun.position.set(-7, 12, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -20;
+sun.shadow.camera.right = 20;
+sun.shadow.camera.top = 20;
+sun.shadow.camera.bottom = -20;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 60;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+scene.add(sun.target);
+
+const fill = new THREE.PointLight(0x6fa8ff, 0.5, 34);
+fill.position.set(7, 4, 5);
+scene.add(fill);
+
+// ---------------------------------------------------------------- ladder --
+const comic = createComicLook({ renderer, scene, camera });
+comic.setSize(window.innerWidth, window.innerHeight);
+comic.setQuality(2);
+comic.setStyle('telltale');
+
+const vfx = createEffects({ scene, camera, ground: () => 0 });
+// Translucent particles must stay out of the normal prepass or each card
+// picks up an ink rim of its own.
+comic.setPrepassHidden([vfx.group]);
+vfx.setQuality(2);
+
+const fire = vfx.embers(new THREE.Vector3(-2.6, 0.06, 2.2), { rate: 16, life: 1.5 });
+
+// ------------------------------------------------------------- controls ---
+const styleButtons = [...document.querySelectorAll('#style button, #style2 button')];
+function setStyle(name) {
+  comic.setStyle(name);
+  for (const b of styleButtons) b.classList.toggle('on', b.dataset.s === name);
+  syncReadouts();
+  readGradeInputs();
+}
+for (const b of styleButtons) b.addEventListener('click', () => setStyle(b.dataset.s));
+
+const qualityButtons = [...document.querySelectorAll('#quality button')];
+function setQuality(q) {
+  comic.setQuality(q);
+  vfx.setQuality(q);
+  for (const b of qualityButtons) b.classList.toggle('on', +b.dataset.q === q);
+  syncReadouts();
+}
+for (const b of qualityButtons) b.addEventListener('click', () => setQuality(+b.dataset.q));
+
+const GRADE_KEYS = ['ink', 'inkWidth', 'inkNormal', 'wobble', 'bands', 'bandSoft',
+  'hatch', 'halftone', 'paper', 'contrast'];
+
+function readGradeInputs() {
+  const d = comic.debug().grade;
+  for (const key of GRADE_KEYS) {
+    const el = document.getElementById(key);
+    if (el && d[key] !== undefined) el.value = d[key];
+  }
+  syncReadouts();
+}
+
+function syncReadouts() {
+  for (const key of GRADE_KEYS) {
+    const el = document.getElementById(key);
+    if (!el) continue;
+    const b = el.parentElement.querySelector('b');
+    if (b) b.textContent = (+el.value).toFixed(2);
+  }
+}
+
+for (const key of GRADE_KEYS) {
+  const el = document.getElementById(key);
+  if (!el) continue;
+  el.addEventListener('input', () => {
+    comic.setGrade({ [key]: +el.value });
+    syncReadouts();
+  });
+}
+syncReadouts();
+
+// ------------------------------------------------------------ effects ------
+const GROUND = new THREE.Vector3(0.4, 0.02, 1.2);
+
+function centerScreen() {
+  // A world point at the middle of the street, for the comic impact burst.
+  return GROUND;
+}
+
+document.getElementById('land').addEventListener('click', () => {
+  vfx.impact(centerScreen(), { kind: 'ground', power: 1.1 });
+  comic.impact(0.5, 0.45, 0.55);
+});
+
+document.getElementById('grind').addEventListener('click', () => {
+  const p = new THREE.Vector3(1.6, 0.42, 0.4);
+  vfx.sparks(p, new THREE.Vector3(0, 1, 0), { count: 26, power: 3.4 });
+  vfx.impact(p, { kind: 'metal', power: 0.8 });
+  comic.impact(0.5, 0.42, 0.7);
+});
+
+document.getElementById('bail').addEventListener('click', () => {
+  const p = new THREE.Vector3(-0.8, 0.5, 0.8);
+  vfx.gravel(p, { count: 26, power: 3.4 });
+  vfx.dust(p, { count: 26, power: 1.7, radius: 0.7 });
+  comic.impact(0.46, 0.46, 1.0);
+});
+
+document.getElementById('wet').addEventListener('click', () => {
+  vfx.impact(new THREE.Vector3(-1.8, 0.02, -1.0), { kind: 'water', power: 1.0 });
+  comic.impact(0.42, 0.40, 0.5);
+});
+
+let fireOn = true;
+document.getElementById('fire').addEventListener('click', e => {
+  fireOn = !fireOn;
+  e.target.classList.toggle('on', fireOn);
+  if (fireOn) fireOn = true;
+});
+document.getElementById('fire').classList.toggle('on', true);
+
+document.getElementById('ring').addEventListener('click', () => {
+  vfx.ring(new THREE.Vector3(0.4, 0.03, 1.2), { radius: 2.2, life: 0.5 });
+  comic.impact(0.5, 0.44, 0.9);
+});
+
+let slow = false;
+document.getElementById('slow').addEventListener('click', e => {
+  slow = !slow;
+  e.target.classList.toggle('on', slow);
+});
+
+let fxPaused = false;
+document.getElementById('pause').addEventListener('click', e => {
+  fxPaused = !fxPaused;
+  e.target.textContent = fxPaused ? 'Resume FX' : 'Pause FX';
+  e.target.classList.toggle('on', fxPaused);
+});
+
+// Tap the ground: sparks and a ring at that point, so the effects can be
+// checked against the surfaces in the scene rather than at a fixed spot.
+const raycaster = new THREE.Raycaster();
+const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let downX = 0, downY = 0, dragging = false;
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  downX = e.clientX; downY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - downX) * 0.006;
+  pitch = Math.max(-0.06, Math.min(0.95, pitch + (e.clientY - downY) * 0.004));
+  downX = e.clientX; downY = e.clientY;
+});
+canvas.addEventListener('pointerup', e => {
+  const moved = Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY);
+  const wasDragging = dragging;
+  dragging = false;
+  if (!wasDragging) return;
+  // A drag is an orbit, not a hit: only a tap throws effects.
+  if (moved >= 6) return;
+  // The UI panel sits over the top-left of the canvas.
+  if (e.clientX < 270 && e.clientY < 660) return;
+  const ndc = new THREE.Vector2(
+    (e.clientX / window.innerWidth) * 2 - 1,
+    -(e.clientY / window.innerHeight) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(plane, hit)) {
+    vfx.impact(hit, { kind: 'metal', power: 1.2 });
+    comic.impact(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight, 0.5);
+  }
+});
+canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  dist = Math.max(4, Math.min(26, dist + e.deltaY * 0.01));
+}, { passive: false });
+
+// ---------------------------------------------------------------- frame ----
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  comic.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+let lastDebug = 0;
+let lastT = 0;
+let clock = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = (now - (lastT || now)) / 1000;
+  lastT = now;
+  const dt = Math.min(0.05, raw) * (slow ? 0.22 : 1);
+  clock += dt;
+
+  if (!dragging) yaw += dt * 0.05;
+  updateCamera();
+  sky.position.copy(camera.position);
+
+  if (fireOn) fire.update(dt);
+  if (!fxPaused) vfx.update(dt, clock);
+
+  comic.render();
+
+  if (now - lastDebug > 300) {
+    lastDebug = now;
+    const d = comic.debug();
+    const f = vfx.debug();
+    document.getElementById('debug').textContent =
+      d.style + ' · q' + d.quality + ' · ' + d.inkFrom + '\n' +
+      d.width + 'x' + d.height + ' · prepass ' + d.normalWidth + 'x' + d.normalHeight + '\n' +
+      'particles glow ' + f.glow + ' alpha ' + f.solid + ' streak ' + f.streak;
+  }
+}
+requestAnimationFrame(frame);
+
+window.__comicLab = { renderer, scene, camera, comic, vfx, setStyle, setQuality };
+</script>
+</body>
+</html>
