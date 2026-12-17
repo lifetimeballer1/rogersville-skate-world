@@ -1,3 +1,4 @@
+# DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
 """# fixpass3-sports-complex-the-diamond-clear-posts
@@ -13,7 +14,7 @@ Blender). Pure-Python prism generator lives here so the precheck and the
 Blender builder run the same code.
 
 Tri accounting: 48 hull parts, 0 detail. Every spec row is met exactly:
-paint 5226, ink 5226, total 10452 (caps 6000 / 20000). Prism tris: fan caps
+paint 5990, ink 5990, total 11980 (caps 6000 / 20000). Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge), ngon6 (hex), ngon8 (oct), ngon9 (9-gon).
@@ -233,7 +234,7 @@ for _nm, _r, _k in (("FIELD", R_FIELD, 40), ("INFIELD", R_INFIELD, 20), ("PLATE"
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ---------------- Diamond_Paint (48 parts, 5226 tris; all hull) ----------------
+    # ---------------- Diamond_Paint (48 parts, 5990 tris; all hull) ----------------
     ("Field_Slab", "Paint", (40.0, 0.2, 40.0), (0.0, 0.1, 0.0), "#6E7048", 320, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_FIELD)),
     ("Infield_Dirt", "Paint", (20.0, 0.08, 20.0), (0.0, 0.24, 1.0), "#A6512A", 160, "prism",
@@ -306,7 +307,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
     ("Outfield_Post_4", "Paint", (0.2, 2.9, 0.2), (18.9, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
-    ("Outfield_Gate", "Paint", (3.0, 2.4, 0.12), (0.0, 1.4, 19.62), "#56606A", 150, "prism",
+    ("Outfield_Gate", "Paint", (3.0, 2.4, 0.16), (0.0, 1.4, 19.64), "#56606A", 318, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_GATE)),
     ("Scoreboard_Post_L", "Paint", (0.2, 4.5, 0.2), (-2.4, 2.45, 18.7), "#56606A", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_SPOST)),
@@ -371,6 +372,43 @@ def roof_trim_extras(name):
         vs.extend(v)
         fs.extend([tuple(off + i for i in face) for face in f])
     return vs, fs
+
+
+# DOORS-PASS-6-sports-complex-the-diamond: raised frame, recessed double
+# leaves, inset vision glass with sill/lintel, handle, lock and hinges.
+def gate_extras(name):
+    if name != "Outfield_Gate":
+        return [], []
+    boxes = [
+        # outer raised frame (20 mm proud of old gate face; 100 mm deep)
+        (-1.50, -1.38, 0.20, 2.60, 19.60, 19.70),
+        (1.38, 1.50, 0.20, 2.60, 19.60, 19.70),
+        (-1.38, 1.38, 2.48, 2.60, 19.60, 19.70),
+        (-1.38, 1.38, 0.20, 0.32, 19.60, 19.70),
+        # double leaf center meeting stile
+        (-0.025, 0.025, 0.32, 2.48, 19.64, 19.685),
+        # pull handle on right leaf
+        (0.90, 1.06, 1.12, 1.46, 19.64, 19.665),
+        (0.84, 1.12, 1.24, 1.31, 19.665, 19.72),
+        # lock box
+        (0.38, 0.50, 1.16, 1.32, 19.64, 19.68),
+        # inset vision glass with sill, lintel and jambs
+        (-0.55, 0.55, 1.68, 2.24, 19.64, 19.655),
+        (-0.63, 0.63, 1.60, 1.68, 19.64, 19.665),
+        (-0.63, 0.63, 2.24, 2.32, 19.64, 19.665),
+        (-0.63, -0.55, 1.68, 2.24, 19.64, 19.665),
+        (0.55, 0.63, 1.68, 2.24, 19.64, 19.665),
+        # two hinges on the left leaf edge
+        (-1.43, -1.35, 0.55, 0.72, 19.64, 19.68),
+    ]
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _roof_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
 DETAIL_PARTS = []
 HULL_PARTS = [p[0] for p in PARTS]
 GROUPS = ["Paint"]
@@ -422,8 +460,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 48 and tot == 5226 and len(HULL_PARTS) == 48 and not DETAIL_PARTS
-    assert HULL_TRIS == 5226
+    assert len(PARTS) == 48 and tot == 5990 and len(HULL_PARTS) == 48 and not DETAIL_PARTS
+    assert HULL_TRIS == 5990
     assert len(TILE_PX) == 48 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Diamond_Paint" and PREFIX + "_ink" == "Diamond_ink"
     assert "Diamond_Backstop_Fence" in PRESERVED and "Diamond_Light_Pole_1_Head" in PRESERVED

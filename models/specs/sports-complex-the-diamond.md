@@ -59,7 +59,7 @@
 | Outfield_Post_2 | outfield fence post | 0.2 × 2.9 × 0.2 | -9.5, 1.65, 19.5 | #56606A + #A6512A | 44 | hull |
 | Outfield_Post_3 | outfield fence post | 0.2 × 2.9 × 0.2 | 9.5, 1.65, 19.5 | #56606A + #A6512A | 44 | hull |
 | Outfield_Post_4 | outfield fence post | 0.2 × 2.9 × 0.2 | 18.9, 1.65, 19.5 | #56606A + #A6512A | 44 | hull |
-| Outfield_Gate | outfield gate panel, locked gate paint | 3 × 2.4 × 0.12 | 0, 1.4, 19.62 | #56606A + #8B939C + #C9AA56 lock paint | 150 | hull |
+| Outfield_Gate | outfield gate with double recessed leaves in raised frame, inset vision glass, sill, lintel, handle and lock | 3 × 2.4 × 0.16 | 0, 1.4, 19.64 | #56606A + #8B939C + #C9AA56 lock paint | 318 | hull |
 | Scoreboard_Post_L | scoreboard steel post | 0.2 × 4.5 × 0.2 | -2.4, 2.45, 18.7 | #56606A | 60 | hull |
 | Scoreboard_Post_R | scoreboard steel post | 0.2 × 4.5 × 0.2 | 2.4, 2.45, 18.7 | #56606A | 60 | hull |
 | Scoreboard_Board | blank scoreboard panel with painted grid, no text | 6 × 2.4 × 0.3 | 0, 5.7, 18.7 | #6E7048 frame + #56606A board + #D6C3A3 blank panel lines | 420 | hull |
@@ -92,7 +92,7 @@
 - Sheet dimensions are a full 90 ft diamond with 300–320 ft fences: this spec is a 40 × 40 m landmark module, not a 95 m field. Base paths are 12 m; do not scale geometry to the sheet's feet.
 - No readable text or logos: 'ROGERSVILLE / THE DIAMOND' scoreboard is a blank panel with painted grid lines only; wall ads on the outfield fence are blank muted paint patches; no brand names, no team marks.
 - Field lines, chalk, mowing stripes, dirt wear, rust streaks and weeds are atlas paint only; bases and home plate are the only raised field markers (0.08 m hulled slabs).
-- Class ink is 0.030 m: every hulled part is at least 0.064 m thick (backstop/fence panels 0.10–0.12 m, light pole shafts 0.2 m, bleacher and canopy posts 0.14 m, gate 0.12 m, scoreboard 0.3 m).
+- Class ink is 0.030 m: every hulled part is at least 0.064 m thick (backstop/fence panels 0.10–0.12 m, light pole shafts 0.2 m, bleacher and canopy posts 0.14 m, gate 0.16 m, scoreboard 0.3 m).
 - Chain-link backstop, outfield fence and gate are solid hulled panels with painted diamond mesh (0.10–0.12 m thick), not transparent cards or wire tubes; outfield gate touches the fence and carries a painted lock.
 - Bleacher steps stack on the plinth (y 0.6 base) and touch each other row to row; canopy posts run from plinth top y 0.6 to canopy y 3.3; dugout roofs rest on wall top y 2.4 and posts; benched sit on the slab; light heads sit on shaft tops y 8.6. Nothing floats or is half buried.
 - Light lenses are warm bone/ochre paint, not emissive; no transparent or emissive material; roof and steel stay mid-value (#8B939C / #56606A / #6E7048), not near-black.
@@ -101,7 +101,7 @@
 
 - [ ] Bounds: x -20..20, y 0..9.2, z -20..20 m
 - [ ] Collision box matches Bounds: x -20..20, y 0..9.2, z -20..20 m
-- [ ] Budget: paint tris 5822 / cap 6000; ink tris 5822; total 11644 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5990 / cap 6000; ink tris 5990; total 11980 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 48 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-sports-complex-the-diamond-spec -->
@@ -109,3 +109,5 @@
 <!-- ROOF-PASS-5-sports-complex-the-diamond -->
 
 <!-- ROOF-PASS-6-sports-complex-the-diamond -->
+
+<!-- DOORS-PASS-6-sports-complex-the-diamond -->

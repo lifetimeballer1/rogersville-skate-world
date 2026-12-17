@@ -1,3 +1,4 @@
+# DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
 # fixpass3-sports-complex-the-diamond-per-face-uv
@@ -204,9 +205,16 @@ def build_geom(p):
             vs, fs = L.gen_prism(prm, (pos[0], 3.4, -14.2), (12.4, 0.2, 3.6))
         elif name in ("Dugout_L_Roof", "Dugout_R_Roof"):
             vs, fs = L.gen_prism(prm, (pos[0], 2.5, 1.0), (2.4, 0.2, 5.0))
+        elif name == "Outfield_Gate":
+            vs, fs = L.gen_prism(prm, (0.0, 1.4, 19.60), (3.0, 2.4, 0.08))
         else:
             vs, fs = L.gen_prism(prm, pos, size)
         ev, ef = L.roof_trim_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.gate_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)

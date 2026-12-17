@@ -1,3 +1,4 @@
+# DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
 """# fixpass1-sports-complex-the-diamond-atlas
 Hand-painted 1024 px atlas for sports-complex-the-diamond (system Python + PIL).
@@ -549,34 +550,56 @@ def paint_outfield_fence(t, col, rng):
 
 
 def paint_gate(t, col, rng):
-    light = mix(STEEL, (222, 226, 230), 0.35)
-    dark = mix(IRON, (22, 26, 30), 0.35)
-    brass_l = mix(BRASS, (255, 240, 180), 0.40)
-    brass_d = mix(BRASS, (70, 52, 18), 0.45)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.20), (0, 0.26)], mix(col, light, 0.30))
-    t.poly([(0, 0.72), (1, 0.66), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    mesh_diamond(t, mix(IRON, dark, 0.25), 0.125, 1.5)
-    mesh_diamond(t, mix(STEEL, light, 0.40), 0.125, 0.8, offset=0.012)
-    # frame: outer border and mid rail
-    for (u0, v0, u1, v1) in ((0.0, 0.0, 1.0, 0.07), (0.0, 0.93, 1.0, 1.0), (0.0, 0.0, 0.05, 1.0),
-                             (0.95, 0.0, 1.0, 1.0), (0.0, 0.46, 1.0, 0.52)):
-        t.rect(u0, v0, u1, v1, mix(IRON, dark, 0.15))
-        t.rect(u0, v0, u1, v0 + 0.015, mix(STEEL, light, 0.30))
-    # diagonal brace
-    t.line([(0.05, 0.93), (0.95, 0.07)], mix(IRON, dark, 0.10), 3.0)
-    t.line([(0.05, 0.93), (0.95, 0.07)], mix(STEEL, light, 0.25), 1.0)
-    # brass padlock at center-right
-    t.ring(0.80, 0.42, 0.045, 0.055, brass_d, 2.6, 14)
-    t.ring(0.80, 0.42, 0.045, 0.055, BRASS, 1.2, 14)
-    t.rect(0.74, 0.42, 0.86, 0.60, brass_d)
-    t.rect(0.75, 0.43, 0.85, 0.59, BRASS)
-    t.rect(0.75, 0.43, 0.85, 0.46, brass_l)
-    t.ell(0.80, 0.51, 0.012, 0.018, brass_d)
-    rust_streaks(t, rng, col, 8, 0.06, 0.94, 0.08, 0.60, 0.08, 0.20, 1.4, 2.2)
-    t.hatch(0.03, 0.72, 0.97, 0.97, dark, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.05, 0.97, 0.24, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # DOORS-PASS-6: 3 clean value bands, crisp seams, small fastener marks.
+    light = mix(col, (222, 228, 234), 0.40)
+    mid = col
+    dark = mix(col, (26, 32, 38), 0.42)
+    deep = mix(dark, (12, 16, 20), 0.60)
+    glass_l = mix((150, 176, 188), (230, 240, 244), 0.34)
+    glass_d = mix((82, 104, 118), (150, 176, 188), 0.25)
+    brass_l = mix(BRASS, (255, 240, 180), 0.45)
+    brass_d = mix(BRASS, (70, 52, 18), 0.50)
+    # three clean value bands
+    t.rect(0.0, 0.0, 1.0, 0.10, light)
+    t.rect(0.0, 0.10, 1.0, 0.36, mid)
+    t.rect(0.0, 0.36, 1.0, 0.70, mix(mid, dark, 0.35))
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.05, deep)
+    # raised frame seams: left/right posts, top/bottom rails
+    for (u0, v0, u1, v1) in ((0.0, 0.0, 0.08, 1.0), (0.92, 0.0, 1.0, 1.0),
+                             (0.08, 0.0, 0.92, 0.085), (0.08, 0.915, 0.92, 1.0)):
+        t.rect(u0, v0, u1, v1, mix(mid, light, 0.35))
+        t.rect(u0, v0, u0 + 0.012, v1, mid)
+        t.rect(u1 - 0.012, v0, u1, v1, dark)
+    t.rect(0.08, 0.085, 0.92, 0.10, deep)
+    t.rect(0.08, 0.90, 0.92, 0.915, deep)
+    t.rect(0.07, 0.0, 0.085, 1.0, deep)
+    t.rect(0.915, 0.0, 0.93, 1.0, deep)
+    # double leaf seam and inset vision panel
+    t.rect(0.488, 0.10, 0.512, 0.90, deep)
+    t.rect(0.495, 0.10, 0.505, 0.90, mix(mid, light, 0.25))
+    t.rect(0.275, 0.30, 0.725, 0.86, deep)
+    t.rect(0.29, 0.315, 0.71, 0.845, mix(mid, dark, 0.55))
+    t.rect(0.315, 0.36, 0.685, 0.79, glass_d)
+    t.rect(0.315, 0.36, 0.685, 0.63, glass_l)
+    t.rect(0.315, 0.36, 0.685, 0.385, mix(glass_l, (255, 255, 255), 0.55))
+    t.line([(0.33, 0.76), (0.46, 0.40)], mix(glass_l, (255, 255, 255), 0.40), 2.0)
+    # sill and lintel lines
+    t.rect(0.25, 0.245, 0.75, 0.30, dark)
+    t.rect(0.25, 0.245, 0.75, 0.258, light)
+    t.rect(0.25, 0.86, 0.75, 0.915, dark)
+    t.rect(0.25, 0.86, 0.75, 0.873, light)
+    # pull handle, lock box and small fastener marks
+    t.rect(0.70, 0.42, 0.73, 0.68, brass_d)
+    t.rect(0.705, 0.43, 0.725, 0.67, brass_l)
+    t.rect(0.63, 0.48, 0.68, 0.56, brass_d)
+    t.rect(0.635, 0.485, 0.675, 0.555, BRASS)
+    t.rect(0.645, 0.505, 0.655, 0.525, brass_d)
+    for (fu, fv) in ((0.04, 0.16), (0.04, 0.50), (0.04, 0.84), (0.96, 0.16),
+                     (0.96, 0.50), (0.96, 0.84), (0.30, 0.96), (0.70, 0.96),
+                     (0.30, 0.04), (0.70, 0.04), (0.50, 0.16), (0.50, 0.84)):
+        t.rect(fu - 0.009, fv - 0.009, fu + 0.009, fv + 0.009, deep)
+        t.rect(fu - 0.006, fv - 0.006, fu + 0.003, fv + 0.003, light)
 
 
 def paint_scoreboard(t, col, rng):
