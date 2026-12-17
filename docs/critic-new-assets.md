@@ -811,3 +811,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 - **Non-blocking follow-ups:** 1) refresh the evidence JSON/screenshots to the fixed GLB SHA-256 `9958eb45…` (1,377,152 B) and have the verifier re-run on `9e4e7e0` — the existing report and shots cover `c5b7e47`; 2) night readability stays a code-lane lighting issue; 3) stale spec lines/P2 notes from pass 1 remain (4x duplicate bullets, MODEL_STATUS old, PNG byte re-encode, .blend not opened).
 
 **Not verified:** live game load of the fixed GLB, a fresh 390x844 in-game render of this head, skinning-evaluated foot-floor contacts, phone hardware, live Pages.
+
+## Loop re-check: sports-complex-the-diamond (fix pass 2, 7fe6406)
+
+- **Date:** 2026-12-17. **Branch:** `model/sports-complex-the-diamond` head `7fe6406` (runner, "fix pass 2: audit round 2 fixes"; coder commit `86ceb11`). **Fix scope:** revert the pass-1 aspect-fit UV block in `assign_uv` to the original box-UV code; no other geometry change.
+- **Gates:** GLB 918,668 B, SHA-256 `2b0d8efbae7ab03c…`; manifest 918,668 PASS; 51 nodes (49 empties + `Diamond_Paint`/`Diamond_ink`); 2 draws, 2 materials; 5,226 + 5,226 = 10,452 tris; bounds x ±20, y 0..9.2, z ±20 exact, ink top 9.230; atlas min 40.26, 0 px < 40; ink max +45.0 mm (cap 45 mm; 1,219 verts > 40 mm); plain GLB.
+- **Pass-2 delta:** UV revert restored pass-1 numbers: median 14.51x, p95 250.05x, max 316.79x; 3,592 tris > 5x, 2,888 > 10x, 1,956 > 20x, 688 > 50x (pass 1 at eaa06a5: 12.02 / 53.2 / 832 > 50x). Worst: `Outfield_Fence_Main` 316.79x, `Infield_Dirt` 250.05x, `Field_Slab` 200.04x, `Backstop_Fence` 100.20x, `Backstop_TopRail` 85.00x, `Bleacher_Canopy` 62.03x. **UV fix not landed** — only the regression was removed.
+- **Items:** P1-1 UV **STILL OPEN**; P1-2 ink cap closed (45.0 = cap); overlaps unchanged: `Outfield_Post_1..4` x `Outfield_Fence_Main` 0.0624 m³ each (0.2×2.6×0.12), `Backstop_Post_L/R` x `Backstop_Fence` 0.0168 each, `Bleacher_Post_1..4` x steps 0.0196 each, `Scoreboard_Board` x `Scoreboard_Post_L/R` 0.008 each. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Rewrite `assign_uv` from face extents into the tile sub-rect (current `box_uv` uses part extents): `Outfield_Fence_Main` 316.79x, `Infield_Dirt` 250.05x, `Field_Slab` 200.04x, `Backstop_Fence` 100.20x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Outfield_Post_1..4` behind the fence panel: z 19.40..19.60 → 19.56..19.76 (clears `Outfield_Fence_Main` z 19.44..19.56); move `Backstop_Post_L/R` x ±4.94..±5.06 → ±5.06..±5.18 (clears `Backstop_Fence` x ±5.00).
+3. Move `Bleacher_Post_1..4` outboard: x ±5.83..±5.97 → ±6.00..±6.14 (clears steps x ±6.0); shorten `Scoreboard_Post_L/R` from 4.5 to 4.3 m (y 0.20..4.50, touches `Scoreboard_Board` bottom 4.50).
