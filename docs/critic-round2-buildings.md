@@ -549,3 +549,17 @@
 1. Update the stale spec row `Back_Door` z 9.43 → 9.68 (built z 9.60..9.76, x 1.65..2.75, y 0.15..2.90) and tick the Done-when boxes.
 2. Seat the windows on the wall planes: move `Win_PosX_1..5` x 4.11 → 4.14 (x 4.05..4.23), `Win_NegX_1..5` x -4.11 → -4.14, `Back_Window` z 9.43 → 9.48 (z 9.40..9.56) — clears 0.0858 ×10 + 0.096 m³.
 3. Move `Entry_Pediment` z -9.3 → -9.5 (z -10.0..-9.0, touches `Body` front -9.0), `Door_Leaf_L/R` z -9.64 → -9.68 (z -9.76..-9.60, touches `Entry_Block` front -9.60), `Name_Tablet` z -9.62 → -9.66 (z -9.72..-9.60) — clears 0.52 + 0.1144 ×2 + 0.052 m³.
+
+## Loop re-check: bank-the-vault (fix pass 3, dc64d91)
+
+- **Date:** 2026-12-17. **Branch:** `model/bank-the-vault` head `dc64d91` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** per-face UV fit in `build_bank_the_vault.py` (`apply3.py`); no geometry change.
+- **Gates:** GLB 705,780 B = manifest ✓, SHA-256 `6aaa6e6b2d91fe00…`; plain GLB; 28 nodes (2 mesh + 26 empties); 2 draws, 2 materials; 3,960 + 3,960 = 7,920 tris; bounds x ±7.7, y 0..5.6, z ±5 exact; ink fringe max 30.8 mm (cap 45 mm ✓); atlas min 40.21, 0 px < 40; spec checker PASS 1/1; all 25 comps match spec rows.
+- **Pass-3 delta:** **UV CLOSED** — median 1.04x, p95 1.19x, max 1.80x (`Roof`), 0 zero-area tris, 0 tris > 20x (pass 2: median 1.62x, max 102.76x, 132 > 50x).
+- **Still open (geometry unchanged):** `Chimney_L`/`Chimney_R` (x -7.0..-6.2 / 2.2..3.0, y 0..5.6, z 1.6..2.4) run from the ground through `Ground_Slab` 0.096, `Foundation` 0.224, `Body` 2.624 each and `Roof` 0.576 each; `Entry_Surround` x `Body` 0.4433 m³ (2.6×3.1×0.055; surround z -4.295..-3.945 vs Body front -4.00), `Entry_Surround` x `Door` 0.2275 (1.4×2.5×0.065; door z -4.39..-4.23); `Bush_L` x `Foundation` 0.252 and x `Body` 0.21 (bush z -4.9..-3.5 vs wall planes z -4.1/-4.0). No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Shorten `Chimney_L`/`Chimney_R` from 5.6 to 1.0 m centred y 5.1 (y 4.6..5.6, rising from roof level) — clears 2.624 + 0.224 + 0.096 m³ each (`Roof` x chimney 0.576 each stays as the roof penetration).
+2. Seat the entry: move `Entry_Surround` z -4.12 → -4.175 (z -4.35..-4.00, touches `Body` front -4.00), move `Door` z -4.31 → -4.43 (z -4.51..-4.35, touches surround front) — clears 0.4433 + 0.2275 m³.
+3. Shrink `Bush_L` depth 1.4 → 0.8 m at z -4.6 (z -5.00..-4.20, inside bounds z ±5.0) — clears `Foundation` 0.252 + `Body` 0.21 m³; tick the spec Done-when boxes.
