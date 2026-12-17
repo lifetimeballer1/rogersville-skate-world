@@ -225,6 +225,26 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`weapon-hammer-claw` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-hammer-claw.md`, `weapons_sheet.webp` 03 Hammer — Claw):
+33 cm worn claw hammer with a wooden handle, tape wrap and a rusted steel head
+with a chipped claw. 6 parts (6 hull, 0 detail), 308 paint tris + 308 ink tris
+= 616, 2 draws, 2 materials (`mat_weapon-hammer-claw`, `ink`), one 1024 px
+hand-painted atlas (`models/weapon-hammer-claw/weapon-hammer-claw-paint.png`,
+6 tiles, 3 value bands + hatching). Paint is one mesh `WeaponHammerClaw_Paint`
+plus one merged ink mesh `WeaponHammerClaw_ink`; the ink shell covers all 6
+hull parts at 0.004 m (item class). The ink material follows the style/verifier
+rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.025, 0.09) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-hammer-claw/build/`. Editable source
+`models/weapon-hammer-claw/weapon-hammer-claw.blend` (packed atlas); GLB 69,760
+bytes, SHA-256
+`cff9a55f377c3e606598e7d165da1e4f6424c121d85140891f22cddcebaeab31`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
