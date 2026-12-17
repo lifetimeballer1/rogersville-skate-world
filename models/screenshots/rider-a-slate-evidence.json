@@ -1,0 +1,126 @@
+{
+  "glb": {
+    "expected": {
+      "sha256": "7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae",
+      "bytes": 601372
+    },
+    "fetched": {
+      "bytes": 601372,
+      "sha256": "7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae"
+    },
+    "match": true
+  },
+  "notes": [
+    "The game attaches a held-item placeholder (\"stand-in-skateboard\", web/weapons.js fallback box for weapon-skateboard) near the hip; it is not part of rider-a-slate and is hidden in the in-game shots so the rider reads cleanly.",
+    "T-pose shots render the frozen GLB rest pose in the game scene with the game sun/lighting; in-game shots use the live player rig driven by the game mixer."
+  ],
+  "game": {
+    "modelSource": "new:rider-a-slate",
+    "actions": [
+      "Bail",
+      "BikePedal",
+      "Brake",
+      "CarDrive",
+      "EmoteWave",
+      "Fall",
+      "Idle",
+      "IdleLook",
+      "Ollie",
+      "SkateOllie",
+      "Point",
+      "Sit",
+      "SkateCruise",
+      "SkateGlide",
+      "SkatePush",
+      "Victory",
+      "Walk"
+    ],
+    "nodes": [
+      "Scene",
+      "RiderASlate_Root",
+      "RiderASlate_Armature",
+      "RiderASlate_Body",
+      "RiderASlate_Gear_Backpack",
+      "RiderASlate_Gear_Cap",
+      "RiderASlate_Gear_Radio",
+      "RiderASlate_ink",
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulderL",
+      "upper_armL",
+      "lower_armL",
+      "handL",
+      "shoulderR",
+      "upper_armR",
+      "lower_armR",
+      "handR",
+      "upper_legL",
+      "lower_legL",
+      "footL",
+      "upper_legR",
+      "lower_legR",
+      "footR"
+    ],
+    "warnings": []
+  },
+  "shots": [
+    {
+      "shot": "in-game rig front-lit noon (Idle, 3/4 front)",
+      "file": "models/screenshots/rider-a-slate-noon-390x844.png",
+      "bytes": 627158,
+      "viewport": "390x844",
+      "camera": {
+        "pos": [
+          2196.8,
+          -8.03,
+          2454.06
+        ],
+        "orbit_yaw_from_front": 0.29840734641020683,
+        "player_at": [
+          2197.4,
+          -9.03,
+          2456
+        ],
+        "player_heading": 0,
+        "driven_by": "game camera object repositioned in the live scene for a portrait orbit"
+      },
+      "anim_clip": "Idle",
+      "time_of_day": "Noon",
+      "exposure": 1,
+      "sun_intensity": 3.6,
+      "glb_sha256": "7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae",
+      "note": "held-item stand-in hidden"
+    },
+    {
+      "shot": "in-game rig night (Idle, Night key, exposure 0.86)",
+      "file": "models/screenshots/rider-a-slate-night-390x844.png",
+      "bytes": 534898,
+      "viewport": "390x844",
+      "camera": {
+        "pos": [
+          2196.8,
+          -8.03,
+          2454.06
+        ],
+        "orbit_yaw_from_front": 0.29840734641020683,
+        "player_at": [
+          2197.4,
+          -9.03,
+          2456
+        ],
+        "player_heading": 0,
+        "driven_by": "game camera object repositioned in the live scene for a portrait orbit"
+      },
+      "anim_clip": "Idle",
+      "time_of_day": "Night",
+      "exposure": 0.86,
+      "sun_intensity": 0.86,
+      "glb_sha256": "7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae",
+      "note": "held-item stand-in hidden"
+    }
+  ],
+  "errors": []
+}

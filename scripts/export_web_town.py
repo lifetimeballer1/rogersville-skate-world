@@ -100,7 +100,16 @@ def main() -> int:
         for record in world_water or []:
             geom = record.get("geom") or []
             if len(geom) >= 2:
-                water.append(_round_pts(_scene_geom(geom)))
+                # Keep the record identity: the water lane (web/water_geometry.js)
+                # needs kind/water/name to give First Creek a river channel and
+                # Weaver Branch a stream channel instead of one flat ribbon.
+                water.append({
+                    "id": record.get("id"),
+                    "kind": record.get("kind") or "water_line",
+                    "water": record.get("water") or "stream",
+                    "name": record.get("name") or "",
+                    "pts": _round_pts(_scene_geom(geom)),
+                })
         for record in world_buildings:
             geom = record.get("geom") or []
             if len(geom) < 3:
@@ -122,7 +131,13 @@ def main() -> int:
         for w in osm.get("water", []):
             pts = [geo.latlon_to_meters(c[0], c[1], lat0, lon0) for c in w["coords"]]
             for piece in _clip_scene_line(pts, corridor):
-                water.append(_round_pts(piece))
+                water.append({
+                    "id": w.get("id") or "",
+                    "kind": "water_area" if w.get("is_polygon") else "water_line",
+                    "water": w.get("water") or "stream",
+                    "name": w.get("name") or "",
+                    "pts": _round_pts(piece),
+                })
 
         for b in osm.get("buildings", []):
             pts = [geo.latlon_to_meters(c[0], c[1], lat0, lon0) for c in b.get("coords", [])]

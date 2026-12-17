@@ -1,0 +1,544 @@
+// Layout A visual consumer: spawns the PR #152 corridor placements as the
+// new modeled buildings, close to the real Rogersville footprints, facing
+// the actual roads (town.json roads are never edited; placement yaw comes
+// from the layout data, same rotation convention as building_overrides.js:
+// rotation.y = yawRad).
+//
+// Editable-fit contract (docs/LAYOUT_A_CORRIDOR.md): each template GLB is
+// measured at load — bbox centre x/z and base y become the ground-centre
+// pivot, nominal footprint is the bbox x/z size, and the uniform scale is
+// fitScale() clamped to [0.7, 1.4] against the placement's 2 m-snapped
+// footprint. Editing a model inside that contract needs no placement or
+// code changes; the consumer re-measures on every boot.
+//
+// No duplicates: a placement is active only when its new model loaded.
+// Active placements suppress the old building with the same town record id
+// in the procedural town (blocksRecord) and cut/hide old building geometry
+// in the merged Blender map (applyToMap, same cuttable/protected layer
+// rules as building_overrides.js — keep the regexes in sync). A missing or
+// ref-only model spawns nothing and the old building stays. Landmarks are
+// not spawned here: base-1205, church, Redrock, Vault, Archive and Gym are
+// already owned by the base-house / building-override systems. Old town
+// colliders stay (placements sit on the real footprint centroid).
+//
+// Performance (downtown culling lane): template meshes are merged per
+// material (ranch-house ships 151 meshes, orchard-coop-stand 253; the
+// rest ship paint+ink), then instanced per model part per 150 m spatial
+// cell (same cell size as the Blender-map instancing default). The old
+// one-whole-town-InstancedMesh-per-part set had frustumCulled=false, so
+// downtown submitted every building within 700 m (~402 buildings,
+// ~4.2M tris) to both the main pass and the shadow pass, behind the
+// camera and beyond the +-48 m shadow box included. Cells carry a real
+// bounding sphere and frustumCulled=true, so three culls each cell
+// against the camera frustum and the shadow camera alike; update(focus)
+// only toggles cell visibility by distance (700 m view radius, fog is
+// ~760 m) and drops the ink outline part beyond 260 m, where the
+// ~30 mm shell is sub-pixel in fog and costs about half the triangles
+// of every paint+ink model. Instance matrices are written once (and on
+// ground-authority reseat), never per focus move. Ground seating goes
+// through the shared ground authority and reseats on every upgrade.
+//
+// API:
+//   createLayoutVisualConsumer({ scene, groundAuthority, groundHeight,
+//     data, modelPack | templates, viewRadiusM })
+//     -> { group, activeIds, blocksRecord(id), clearBoxes(), counts,
+//          rejected, skipped, update(x, y), reseat(), setVisible(v),
+//          applyToMap(map), debug(), dispose() }
+
+import * as THREE from './three.module.js';
+import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from './layout_corridor.js';
+
+export const LAYOUT_VIEW_RADIUS_M = 700;
+export const LAYOUT_CELL_M = 150;
+export const LAYOUT_INK_RADIUS_M = 260;
+// Mobile crash budget (2026-12-17 census): at the 700 m desktop radius
+// downtown/strip submit 3.5-4.1M building triangles before frustum
+// culling (348-391 buildings x ~10k tris), on top of the Blender map.
+// Phones get a 300 m radius (~0.85M tris worst case, fog hides the rest)
+// and ink only to 170 m; the governor can shrink further at runtime.
+export const LAYOUT_MOBILE_VIEW_RADIUS_M = 300;
+export const LAYOUT_MOBILE_INK_RADIUS_M = 170;
+export const LAYOUT_SHADOW_RADIUS_M = 130;
+
+// Same layer rules as web/building_overrides.js: only old building geometry
+// is cut; roads, terrain, water and vegetation are never touched.
+const CUTTABLE = /^(?:Tier1_Rogersville_Buildings|Tier1_Steeple|Tier2_|Downtown_(?!Tree|BC_|CV_Crepe|CV_Flower)|Lot\w+_Details|Dressing_Details|US72TailsProps_Details|AF001_|Arch_)/;
+const PROTECTED = /Terrain|Roads?_|Sidewalk|Curb|Bridge|Water|Tree|Bush|Shrub|Flower|Crepe|Myrtle|Grass|Leaf|Trunk|Canopy|Snag/i;
+
+const finite = v => typeof v === 'number' && Number.isFinite(v);
+
+function triangleCount(geometry) {
+  if (!geometry) return 0;
+  if (geometry.index) return Math.floor(geometry.index.count / 3);
+  const pos = geometry.getAttribute && geometry.getAttribute('position');
+  return pos ? Math.floor(pos.count / 3) : 0;
+}
+
+// Merge a template's static meshes per material, baking each mesh's local
+// transform into cloned geometry. Returns null when the template has no
+// usable mesh. Attribute sets must match within a material group, else
+// those meshes stay as separate parts (still instanced, just more draws).
+export function mergeTemplateMeshes(template) {
+  if (!template || typeof template.traverse !== 'function') return null;
+  template.updateMatrixWorld(true);
+  const rootInv = new THREE.Matrix4().copy(template.matrixWorld).invert();
+  const meshes = [];
+  template.traverse(o => {
+    if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry
+        && o.geometry.getAttribute('position') && !Array.isArray(o.material)) {
+      meshes.push(o);
+    }
+  });
+  if (!meshes.length) return null;
+  const bbox = new THREE.Box3();
+  const groups = new Map(); // material uuid -> { material, geos: [] }
+  const singles = [];
+  const local = new THREE.Matrix4();
+  for (const mesh of meshes) {
+    local.multiplyMatrices(rootInv, mesh.matrixWorld);
+    const geo = mesh.geometry.clone().applyMatrix4(local);
+    geo.computeBoundingBox();
+    if (geo.boundingBox) bbox.union(geo.boundingBox);
+    const key = mesh.material ? mesh.material.uuid : 'none';
+    if (!groups.has(key)) groups.set(key, { material: mesh.material, geos: [] });
+    groups.get(key).geos.push(geo);
+  }
+  if (bbox.isEmpty()) return null;
+  const parts = [];
+  // Flat-colour material groups (ranch-house / orchard-coop-stand ship
+  // 11 untextured materials each) merge into ONE vertex-coloured part:
+  // colours are exact, only per-material roughness/metallic variation
+  // is lost (largest group's values win). Without this, cell bucketing
+  // multiplies those models into 11 draws per cell. Textured paint and
+  // the ink outline always stay their own parts (ink must stay
+  // droppable by the distance LOD).
+  const flatGroups = [...groups.values()].filter(({ material }) =>
+    material && material.name !== 'ink' && !material.map && !material.transparent
+    && material.color && typeof material.clone === 'function');
+  const flatMerged = flatGroups.length > 1 ? mergeFlatColourGroups(flatGroups) : null;
+  for (const { material, geos } of groups.values()) {
+    if (flatMerged && flatGroups.some(g => g.material === material)) {
+      for (const g of geos) g.dispose();
+      continue;
+    }
+    const isInk = !!(material && material.name === 'ink');
+    const merged = geos.length > 1 ? mergeGeometries(geos) : null;
+    if (merged) {
+      parts.push({ geometry: merged, material, owned: true, isInk });
+      for (const g of geos) g.dispose();
+    } else {
+      for (const g of geos) parts.push({ geometry: g, material, owned: true, isInk });
+    }
+  }
+  if (flatMerged) parts.push(flatMerged);
+  const size = bbox.getSize(new THREE.Vector3());
+  const centre = bbox.getCenter(new THREE.Vector3());
+  return {
+    parts,
+    meshCount: meshes.length,
+    triangles: parts.reduce((n, p) => n + triangleCount(p.geometry), 0),
+    nominal: [size.x, size.z],
+    pivot: [centre.x, bbox.min.y, centre.z],
+  };
+}
+
+function mergeFlatColourGroups(flatGroups) {
+  const geos = [];
+  let biggest = null, biggestTris = -1;
+  for (const { material, geos: groupGeos } of flatGroups) {
+    let tris = 0;
+    for (const geo of groupGeos) {
+      const n = geo.getAttribute('position').count;
+      const color = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        color[i * 3] = material.color.r;
+        color[i * 3 + 1] = material.color.g;
+        color[i * 3 + 2] = material.color.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+      geos.push(geo);
+      tris += triangleCount(geo);
+    }
+    if (tris > biggestTris) { biggestTris = tris; biggest = material; }
+  }
+  const merged = mergeGeometries(geos);
+  if (!merged) {
+    for (const geo of geos) geo.deleteAttribute('color');
+    return null;
+  }
+  const material = biggest.clone();
+  material.vertexColors = true;
+  if (material.color) material.color.setRGB(1, 1, 1);
+  return { geometry: merged, material, owned: true, ownedMaterial: true, isInk: false };
+}
+
+function mergeGeometries(geos) {
+  const attrs = ['position', 'normal', 'uv', 'color'];
+  const present = attrs.filter(name => geos[0].getAttribute(name));
+  if (!present.includes('position')) return null;
+  for (const geo of geos) {
+    for (const name of attrs) {
+      const a = geo.getAttribute(name);
+      if (!!a !== present.includes(name)) return null;
+      if (a && a.itemSize !== geos[0].getAttribute(name).itemSize) return null;
+    }
+  }
+  let vertTotal = 0, indexTotal = 0;
+  for (const geo of geos) {
+    const n = geo.getAttribute('position').count;
+    vertTotal += n;
+    indexTotal += geo.index ? geo.index.count : n;
+  }
+  const out = new THREE.BufferGeometry();
+  for (const name of present) {
+    const itemSize = geos[0].getAttribute(name).itemSize;
+    const array = new Float32Array(vertTotal * itemSize);
+    let offset = 0;
+    for (const geo of geos) {
+      array.set(geo.getAttribute(name).array, offset);
+      offset += geo.getAttribute(name).count * itemSize;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(array, itemSize));
+  }
+  const IndexCtor = vertTotal > 65535 ? Uint32Array : Uint16Array;
+  const index = new IndexCtor(indexTotal);
+  let iOff = 0, vOff = 0;
+  for (const geo of geos) {
+    const n = geo.getAttribute('position').count;
+    if (geo.index) {
+      for (let i = 0; i < geo.index.count; i++) index[iOff + i] = geo.index.array[i] + vOff;
+      iOff += geo.index.count;
+    } else {
+      for (let i = 0; i < n; i++) index[iOff + i] = i + vOff;
+      iOff += n;
+    }
+    vOff += n;
+  }
+  out.setIndex(new THREE.BufferAttribute(index, 1));
+  out.computeBoundingBox();
+  out.computeBoundingSphere();
+  return out;
+}
+
+export function createLayoutVisualConsumer({
+  scene = null, groundAuthority = null, groundHeight = null, data,
+  modelPack = null, templates = null,
+  viewRadiusM: viewRadiusInit = LAYOUT_VIEW_RADIUS_M,
+  cellSizeM = LAYOUT_CELL_M, inkRadiusM: inkRadiusInit = LAYOUT_INK_RADIUS_M,
+} = {}) {
+  let viewRadiusM = viewRadiusInit, inkRadiusM = inkRadiusInit;
+  const height = groundAuthority && typeof groundAuthority.height === 'function'
+    ? (x, y) => groundAuthority.height(x, y)
+    : typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const templateFor = id => {
+    if (templates) return templates instanceof Map ? templates.get(id) : templates[id];
+    return modelPack && typeof modelPack.peek === 'function' ? modelPack.peek(id) : null;
+  };
+
+  // Raw doc or an already-sanitized corridor both work. With templates
+  // known up front, sanitize against them so ref-only/unmodeled ids are
+  // rejected before any spawn decision.
+  const raw = data && Array.isArray(data.placements) && data.zones && !data.frame
+    ? data : null;
+  const knownIds = templates
+    ? (templates instanceof Map ? [...templates.keys()] : Object.keys(templates))
+    : null;
+  const corridor = raw || sanitizeCorridor(data, knownIds);
+  const rejected = [...(corridor.rejected || [])];
+  const skipped = [];
+
+  const models = new Map(); // modelId -> merged template info | null
+  const active = [];        // { placement, scale, model }
+  const activeIds = new Set();
+  const byModel = {}, byZone = {};
+  let scaleClamped = 0;
+  for (const p of corridor.placements || []) {
+    if (!finite(p.yaw)) { rejected.push({ id: p.id || null, reason: 'bad-yaw' }); continue; }
+    if (activeIds.has(p.id)) { rejected.push({ id: p.id, reason: 'duplicate' }); continue; }
+    if (!models.has(p.modelId)) {
+      const template = templateFor(p.modelId);
+      models.set(p.modelId, template ? mergeTemplateMeshes(template) : null);
+    }
+    const model = models.get(p.modelId);
+    if (!model) { skipped.push({ id: p.id, modelId: p.modelId, reason: 'model-not-loaded' }); continue; }
+    const scale = fitScale(p.footprint, model.nominal);
+    if (!scale) { skipped.push({ id: p.id, modelId: p.modelId, reason: 'bad-footprint' }); continue; }
+    if (scale <= SCALE_MIN + 1e-9 || scale >= SCALE_MAX - 1e-9) scaleClamped++;
+    active.push({ placement: p, scale, model });
+    activeIds.add(p.id);
+    byModel[p.modelId] = (byModel[p.modelId] || 0) + 1;
+    byZone[p.zone] = (byZone[p.zone] || 0) + 1;
+  }
+  const landmarksSkipped = ((data && data.landmarks) || corridor.landmarks || []).length;
+
+  const group = new THREE.Group();
+  group.name = 'layout-visual-consumer';
+
+  const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
+    scl = new THREE.Matrix4(), piv = new THREE.Matrix4(), pos = new THREE.Matrix4();
+  function entryMatrix(entry, out) {
+    const p = entry.placement;
+    const [x, y] = p.anchor;
+    pos.makeTranslation(x, height(x, y), -y);
+    rot.makeRotationY(p.yaw * Math.PI / 180);
+    scl.makeScale(entry.scale, entry.scale, entry.scale);
+    piv.makeTranslation(-entry.model.pivot[0], -entry.model.pivot[1], -entry.model.pivot[2]);
+    out.multiplyMatrices(pos, rot).multiply(scl).multiply(piv);
+    return out;
+  }
+
+  // One InstancedMesh per model part per spatial cell. Matrices are
+  // static between ground reseats, so they are written once; update()
+  // only flips visibility flags. frustumCulled stays ON with a computed
+  // bounding sphere per cell: that is what lets three skip whole cells
+  // behind the camera in the main pass and outside the shadow camera
+  // in the shadow pass (both check intersectsObject when frustumCulled).
+  const cellHalfDiag = cellSizeM * Math.SQRT1_2;
+  const cells = new Map(); // modelId|i|j -> cell
+  for (const entry of active) {
+    const [ax, ay] = entry.placement.anchor;
+    const i = Math.floor(ax / cellSizeM), j = Math.floor(ay / cellSizeM);
+    const key = entry.placement.modelId + '|' + i + '|' + j;
+    if (!cells.has(key)) {
+      cells.set(key, {
+        modelId: entry.placement.modelId, entries: [], meshes: [],
+        centre: [(i + 0.5) * cellSizeM, (j + 0.5) * cellSizeM],
+      });
+    }
+    cells.get(key).entries.push(entry);
+  }
+  let instancedMeshes = 0, instanceTriangles = 0;
+  for (const cell of cells.values()) {
+    cell.entries[0].model.parts.forEach((part, partIndex) => {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, cell.entries.length);
+      mesh.name = `layout-${cell.modelId}-${partIndex}`;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+      mesh.matrixAutoUpdate = false; // static cell: no per-frame compose
+      mesh.updateMatrix();
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      group.add(mesh);
+      cell.meshes.push({ mesh, isInk: !!part.isInk, tris: triangleCount(part.geometry) });
+      instancedMeshes++;
+      instanceTriangles += triangleCount(part.geometry) * cell.entries.length;
+    });
+  }
+
+  function writeMatrices() {
+    for (const cell of cells.values()) {
+      for (const { mesh } of cell.meshes) {
+        cell.entries.forEach((entry, i) => mesh.setMatrixAt(i, entryMatrix(entry, m4)));
+        mesh.count = cell.entries.length;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (typeof mesh.computeBoundingSphere === 'function') mesh.computeBoundingSphere();
+      }
+    }
+  }
+
+  let focus = null, visibleInstances = 0, visibleCells = 0;
+  let distanceVisibleTriangles = 0, inkHiddenCells = 0;
+  function applyFocus() {
+    visibleInstances = 0; visibleCells = 0;
+    distanceVisibleTriangles = 0; inkHiddenCells = 0;
+    for (const cell of cells.values()) {
+      const dist = focus
+        ? Math.hypot(cell.centre[0] - focus[0], cell.centre[1] - focus[1]) : 0;
+      const inView = !focus || dist <= viewRadiusM + cellHalfDiag;
+      const inkInView = !focus || dist <= inkRadiusM + cellHalfDiag;
+      if (inView) {
+        visibleCells++;
+        visibleInstances += cell.entries.length;
+        if (!inkInView) inkHiddenCells++;
+      }
+      for (const part of cell.meshes) {
+        part.mesh.visible = inView && (!part.isInk || inkInView);
+        // Shadow camera spans +-48 m; cells beyond 130 m can never cast
+        // into it, so keep them out of the shadow pass entirely.
+        part.mesh.castShadow = !focus || dist <= LAYOUT_SHADOW_RADIUS_M + cellHalfDiag;
+        if (part.mesh.visible) {
+          distanceVisibleTriangles += part.tris * cell.entries.length;
+        }
+      }
+    }
+    return visibleInstances;
+  }
+  function reseat() { writeMatrices(); return applyFocus(); }
+  writeMatrices();
+  applyFocus();
+  const unregister = groundAuthority && typeof groundAuthority.register === 'function'
+    ? groundAuthority.register(() => reseat()) : null;
+  if (scene) scene.add(group);
+
+  let visible = true, disposed = false;
+  function update(x, y) {
+    if (!finite(x) || !finite(y)) return visibleInstances;
+    if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
+    focus = [x, y];
+    return applyFocus();
+  }
+
+  // Old-building suppression, procedural town: exact town record id match
+  // (layout placements carry the town.json building id; authored overrides
+  // were already excluded by the generator, so no double replacement).
+  function blocksRecord(recordId) {
+    return !!recordId && activeIds.has(recordId);
+  }
+
+  function clearBoxes() {
+    return active.map(({ placement: p }) => ({
+      id: p.id, ax: p.anchor[0], ay: p.anchor[1], yaw: p.yaw,
+      halfW: p.footprint[0] / 2 + CLEARANCE_M,
+      halfD: p.footprint[1] / 2 + CLEARANCE_M,
+    }));
+  }
+
+  // Old-building suppression, merged Blender map: cut building-layer
+  // triangles whose centroid falls in an active placement's clear box,
+  // hide shared-geometry instances centred in one. Spatial hash keeps
+  // 2.5k boxes cheap against the whole map.
+  function applyToMap(map) {
+    const stats = {
+      active: active.length, meshes: 0, cutMeshes: 0, hiddenMeshes: 0,
+      trianglesBefore: 0, trianglesAfter: 0, removedTriangles: 0, warnings: [],
+    };
+    if (!map || !active.length) return stats;
+    const boxes = clearBoxes().map(b => {
+      const rad = b.yaw * Math.PI / 180;
+      return { ...b, cos: Math.cos(rad), sin: Math.sin(rad),
+        r2: b.halfW * b.halfW + b.halfD * b.halfD };
+    });
+    const HASH_M = 32;
+    const hash = new Map();
+    for (const b of boxes) {
+      const r = Math.sqrt(b.r2);
+      const i0 = Math.floor((b.ax - r) / HASH_M), i1 = Math.floor((b.ax + r) / HASH_M);
+      const j0 = Math.floor((b.ay - r) / HASH_M), j1 = Math.floor((b.ay + r) / HASH_M);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const key = i + ',' + j;
+        if (!hash.has(key)) hash.set(key, []);
+        hash.get(key).push(b);
+      }
+    }
+    const hitAt = (mapX, mapY) => {
+      const bucket = hash.get(Math.floor(mapX / HASH_M) + ',' + Math.floor(mapY / HASH_M));
+      if (!bucket) return null;
+      for (const b of bucket) {
+        const dx = mapX - b.ax, dy = mapY - b.ay;
+        if (dx * dx + dy * dy > b.r2) continue;
+        const lx = dx * b.cos + dy * b.sin;
+        const lz = dx * b.sin - dy * b.cos;
+        if (Math.abs(lx) <= b.halfW && Math.abs(lz) <= b.halfD) return b;
+      }
+      return null;
+    };
+    try {
+      map.updateMatrixWorld(true);
+      const meshes = [], refs = new Map();
+      map.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh) return;
+        meshes.push(o);
+        if (o.geometry) refs.set(o.geometry, (refs.get(o.geometry) || 0) + 1);
+      });
+      stats.meshes = meshes.length;
+      const namePath = obj => {
+        const names = [];
+        let o = obj;
+        while (o && o !== map.parent) { if (o.name) names.push(o.name); o = o.parent; }
+        return names;
+      };
+      for (const mesh of meshes) {
+        const geo = mesh.geometry;
+        if (!geo) continue;
+        const names = namePath(mesh);
+        if (names.some(n => PROTECTED.test(n))) continue;
+        const shared = (refs.get(geo) || 1) > 1;
+        if (shared) {
+          if (!geo.boundingBox) geo.computeBoundingBox();
+          if (!geo.boundingBox) continue;
+          const centre = geo.boundingBox.getCenter(new THREE.Vector3())
+            .applyMatrix4(mesh.matrixWorld);
+          if (hitAt(centre.x, -centre.z)) { mesh.visible = false; stats.hiddenMeshes++; }
+          continue;
+        }
+        if (!names.some(n => CUTTABLE.test(n))) continue;
+        if (!geo.index) { stats.warnings.push(`skipped non-indexed mesh ${names.join('/')}`); continue; }
+        const idx = geo.index.array;
+        const posAttr = geo.getAttribute('position');
+        if (!posAttr) continue;
+        const p = posAttr.array, stride = posAttr.itemSize;
+        const e = mesh.matrixWorld.elements;
+        const keep = [];
+        let removed = 0;
+        for (let t = 0; t < idx.length; t += 3) {
+          let mx = 0, mz = 0;
+          for (let k = 0; k < 3; k++) {
+            const a = idx[t + k] * stride;
+            mx += e[0] * p[a] + e[4] * p[a + 1] + e[8] * p[a + 2] + e[12];
+            mz += e[2] * p[a] + e[6] * p[a + 1] + e[10] * p[a + 2] + e[14];
+          }
+          if (hitAt(mx / 3, -mz / 3)) removed++;
+          else keep.push(idx[t], idx[t + 1], idx[t + 2]);
+        }
+        stats.trianglesBefore += idx.length / 3;
+        stats.trianglesAfter += keep.length / 3;
+        if (removed) {
+          stats.removedTriangles += removed;
+          stats.cutMeshes++;
+          const IndexCtor = idx.constructor || Uint32Array;
+          geo.setIndex(new THREE.BufferAttribute(new IndexCtor(keep), 1));
+          geo.computeBoundingBox();
+          geo.computeBoundingSphere();
+          if (!keep.length) mesh.visible = false;
+        }
+      }
+    } catch (err) {
+      stats.warnings.push(`map removal failed: ${String((err && err.message) || err)}`);
+    }
+    return stats;
+  }
+
+  const counts = {
+    placements: (corridor.placements || []).length,
+    active: active.length,
+    rejected: rejected.length,
+    skipped: skipped.length,
+    landmarksSkipped,
+    scaleClamped,
+    byModel, byZone,
+    instancedMeshes,
+    instanceTriangles,
+    cells: cells.size, cellSizeM,
+  };
+
+  return {
+    group, activeIds, counts, rejected, skipped,
+    blocksRecord, clearBoxes, update, reseat, applyToMap,
+    setViewRadius(viewM, inkM) {
+      if (finite(viewM) && viewM > 0) viewRadiusM = viewM;
+      if (finite(inkM) && inkM > 0) inkRadiusM = inkM;
+      return applyFocus();
+    },
+    get visible() { return visible; },
+    setVisible(v) { visible = !!v; group.visible = visible; },
+    debug() {
+      return {
+        ...counts, visibleInstances, visibleCells, inkHiddenCells,
+        distanceVisibleTriangles, visible, focus, viewRadiusM, inkRadiusM,
+      };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (unregister) unregister();
+      if (scene) scene.remove(group);
+      for (const model of models.values()) {
+        if (!model) continue;
+        for (const part of model.parts) {
+          if (part.owned) part.geometry.dispose();
+          if (part.ownedMaterial && part.material) part.material.dispose();
+        }
+      }
+    },
+  };
+}

@@ -19,6 +19,15 @@
 //     rim?: boolean, outline?: boolean, rimStrength?: number,
 //     outlineWidth?: number, outlineColor?: string,
 //   })
+//   enhanceModelLook(modelClone, { pedestrian?: boolean, lift?: number,
+//     nightLift?: number, inkLift?: number, inkNightLift?: number,
+//     night?: number, rim?: boolean, rimStrength?: number })
+//     Generic lift + rim for any new model loaded through the new-model render
+//     path (riders now, props/buildings later). No extra lights or draw calls:
+//     textured paint glows with its own atlas so paint bands and ink lines
+//     stay separate, the ink shell gets its own colour lift, and the rim is
+//     the same Fresnel term as the old rider. setModelLookNight(nightAmount)
+//     scales the lift with the game's night amount (0 day, 1 full night).
 //   setRiderRim(riderClone, { color?, skyColor?, strength?, power? })
 //   setRiderOutline(riderClone, enabled)
 //   setRiderBlink(riderClone, amount)   // 0 open .. 1 closed; disables auto blink
@@ -30,9 +39,10 @@
 // inverted-hull SkinnedMesh copy with a normal offset; it defaults on for the
 // player and off for pedestrians. Both can be disabled per clone.
 
-import * as THREE from 'three';
+import * as THREE from './three.module.js';
 
 const ENHANCED = '__rswLookEnhanced';
+const MODEL_ENHANCED = '__rswModelLookEnhanced';
 const OWNED_MATS = '__rswLookMats';
 const OWNED_GEOS = '__rswLookGeos';
 const DETAIL_MESHES = '__rswLookDetails';
@@ -67,6 +77,28 @@ const MATERIAL_LOOK = {
   headphone:{ roughness: 0.42, metalness: 0.08, lift: 0.036, env: 0.70, rim: 1.10 },
 };
 const DEFAULT_LOOK = { roughness: 0.84, metalness: 0.00, lift: 0.030, env: 0.35, rim: 0.90 };
+
+// New-model night lift. Textured paint glows through its own paint atlas
+// (emissiveMap = map) so paint bands stay brighter than the ink shell; the
+// ink shell has no map, so it gets an own-colour lift instead. The lift
+// follows the same night amount as the lighting (0 at noon, 1 at full night):
+// daylight keeps the authored paint, night raises what the far-side moon
+// leaves dark. Values tuned at 390x844 on the night preset (progress 0.86 and
+// 0.983, exposure 0.86): rider median luma ~40, ink/paint delta >= ~15, edge
+// contrast ~17-19, and noon stays close to the authored model.
+const MODEL_LOOK = {
+  playerLift: 0.05,
+  playerNightLift: 0.50,
+  pedestrianLift: 0.04,
+  pedestrianNightLift: 0.40,
+  inkLift: 0.25,
+  inkNightLift: 3.6,
+  playerRim: 0.16,
+  pedestrianRim: 0.10,
+  rimPower: 3.1,
+  rimColor: '#ffd2a0',
+  rimSkyColor: '#9fc7ff',
+};
 
 // Variant-aware detail palettes. `skinShade` is derived from the actual skin
 // material at runtime; the rest are small accent colours.
@@ -169,6 +201,39 @@ function rememberMaterial(root, mat) {
   if (!mat) return;
   if (!root.userData[OWNED_MATS]) root.userData[OWNED_MATS] = [];
   root.userData[OWNED_MATS].push(mat);
+}
+
+// Every clone enhanced by enhanceModelLook, so one night-factor call updates
+// the player, pedestrians and any future prop/building models together.
+const MODEL_ROOTS = new Set();
+let modelNight = 0;
+let modelNightApplied = -1;
+
+// Emissive lift for an opaque standard/physical material, interpolated by the
+// game's night amount (0 day, 1 full night). Textured paint uses the paint
+// atlas as its emissive map (one extra sample of the texture it already
+// binds, no extra draw call or light), so paint value bands and ink lines
+// stay distinct instead of washing out to flat white. Untextured materials
+// (the ink shell) use their own colour as emissive, scaled by intensity.
+function applyModelLift(mat, dayLift, nightLift, startNight) {
+  if (!mat || !mat.emissive || !mat.emissive.isColor) return mat;
+  const day = Math.max(0, Number(dayLift) || 0);
+  const night = Math.max(0, Number(nightLift) || 0);
+  if (day <= 0 && night <= 0) return mat;
+  if (mat.emissiveMap || mat.emissive.r + mat.emissive.g + mat.emissive.b > 0.001) return mat;
+  if (mat.map) {
+    mat.emissiveMap = mat.map;
+    mat.emissive.setRGB(1, 1, 1);
+  } else {
+    const c = mat.color || { r: 1, g: 1, b: 1 };
+    mat.emissive.setRGB(c.r, c.g, c.b);
+  }
+  const raw = Number(startNight);
+  const n = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0;
+  mat.emissiveIntensity = day + (night - day) * n;
+  mat.userData.rswModelLift = { day, night };
+  mat.needsUpdate = true;
+  return mat;
 }
 
 // --------------------------------------------------------------- rim light --
@@ -728,6 +793,118 @@ export function enhanceRider(riderClone, opts = {}) {
 }
 
 /**
+ * Generic look upgrade for a new model loaded through the new-model render
+ * path: any GLB scene (rider, prop, building) with opaque MeshStandardMaterial
+ * or MeshPhysicalMaterial meshes. Per-clone material clones get the same
+ * emissive lift + Fresnel rim as the old rider; template materials are never
+ * mutated; transparent/glass/basic/shader materials are left as authored.
+ * Adds no lights and no draw calls. Idempotent; never throws.
+ *
+ * @param {THREE.Object3D} modelClone
+ * @param {{
+ *   pedestrian?: boolean,
+ *   lift?: number,
+ *   nightLift?: number,
+ *   inkLift?: number,
+ *   inkNightLift?: number,
+ *   night?: number,
+ *   rim?: boolean,
+ *   rimStrength?: number,
+ *   rimPower?: number,
+ *   rimColor?: string,
+ *   rimSkyColor?: string,
+ * }} [opts]
+ * @returns {THREE.Object3D} modelClone
+ */
+export function enhanceModelLook(modelClone, opts = {}) {
+  if (!modelClone || typeof modelClone.traverse !== 'function' || !modelClone.userData) return modelClone;
+  if (modelClone.userData[MODEL_ENHANCED]) return modelClone;
+  modelClone.userData[MODEL_ENHANCED] = true;
+  const pedestrian = !!opts.pedestrian;
+  const lift = opts.lift !== undefined ? Math.max(0, Number(opts.lift) || 0)
+    : (pedestrian ? MODEL_LOOK.pedestrianLift : MODEL_LOOK.playerLift);
+  const nightLift = opts.nightLift !== undefined ? Math.max(0, Number(opts.nightLift) || 0)
+    : (pedestrian ? MODEL_LOOK.pedestrianNightLift : MODEL_LOOK.playerNightLift);
+  const inkLift = opts.inkLift !== undefined ? Math.max(0, Number(opts.inkLift) || 0)
+    : MODEL_LOOK.inkLift;
+  const inkNightLift = opts.inkNightLift !== undefined ? Math.max(0, Number(opts.inkNightLift) || 0)
+    : MODEL_LOOK.inkNightLift;
+  const startNight = opts.night !== undefined ? opts.night : modelNight;
+  const rimOn = opts.rim !== false;
+  const rimStrength = Math.max(0, Number(opts.rimStrength)
+    || (pedestrian ? MODEL_LOOK.pedestrianRim : MODEL_LOOK.playerRim));
+  const rimPower = Math.max(1, Number(opts.rimPower) || MODEL_LOOK.rimPower);
+  const rimColor = opts.rimColor || MODEL_LOOK.rimColor;
+  const rimSky = opts.rimSkyColor || MODEL_LOOK.rimSkyColor;
+  try {
+    modelClone.traverse(o => {
+      if (!o.isMesh || (o.userData && o.userData[DETAIL_FLAG])) return;
+      if (!o.userData.rswOriginalMaterial) {
+        o.userData.rswOriginalMaterial = Array.isArray(o.material) ? o.material.slice() : o.material;
+        o.userData.rswOriginalShadow = { cast: o.castShadow, receive: o.receiveShadow };
+      }
+      o.castShadow = !pedestrian;
+      o.receiveShadow = true;
+      const mapOne = (m) => {
+        if (!m || (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial)) return m;
+        if (m.transparent || (m.opacity !== undefined && m.opacity < 1)
+          || /glass/i.test(m.name || '')) return m;
+        const c = m.clone();
+        c.userData = { ...(c.userData || {}), rswLookOwned: true };
+        rememberMaterial(modelClone, c);
+        const isInk = /(^|_)ink(_|$)/i.test(c.name || '')
+          || /(^|_)ink(_|$)/i.test(o.name || '');
+        applyModelLift(c, isInk ? inkLift : lift, isInk ? inkNightLift : nightLift, startNight);
+        // The ink shell is an inverted hull: its rendered back faces have a
+        // negative view-dot-normal, so a Fresnel rim would light the whole
+        // outline instead of just the silhouette. Keep the ink line dark.
+        if (rimOn && !isInk) {
+          applyRim(c, { color: rimColor, skyColor: rimSky,
+            strength: rimStrength, scale: 1, power: rimPower });
+        }
+        return c;
+      };
+      if (Array.isArray(o.material)) o.material = o.material.map(mapOne);
+      else if (o.material) o.material = mapOne(o.material);
+    });
+    MODEL_ROOTS.add(modelClone);
+    modelNightApplied = -1; // let the next setModelLookNight() apply to this clone
+  } catch (err) {
+    // Look polish is optional: never let it break clone creation.
+  }
+  return modelClone;
+}
+
+/**
+ * Follow the game's night amount (0 day, 1 full night) on every material
+ * owned by enhanced models. Called once per frame with the value returned by
+ * lighting.setNight(); it does nothing when the amount is unchanged, so the
+ * steady-state cost is one comparison. Updates only emissiveIntensity values
+ * (uniform writes), never lights, textures or draw calls.
+ *
+ * @param {number} nightAmount 0..1
+ * @returns {number} clamped night amount
+ */
+export function setModelLookNight(nightAmount) {
+  const raw = Number(nightAmount);
+  const n = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0;
+  modelNight = n;
+  if (modelNightApplied === n) return n;
+  modelNightApplied = n;
+  for (const root of MODEL_ROOTS) {
+    if (!root || !root.userData || !root.userData[MODEL_ENHANCED]) {
+      MODEL_ROOTS.delete(root);
+      continue;
+    }
+    for (const m of (root.userData[OWNED_MATS] || [])) {
+      const l = m && m.userData && m.userData.rswModelLift;
+      if (l) m.emissiveIntensity = l.day + (l.night - l.day) * n;
+    }
+  }
+  return n;
+}
+
+/**
  * Update the rim uniforms on every material owned by this clone. Useful for
  * time-of-day tinting or for turning the rim down on pedestrians.
  *
@@ -931,4 +1108,6 @@ export function disposeRiderLook(riderClone) {
   ud[BLINK_MESH] = null;
   ud[BLINK_MAT] = null;
   ud[ENHANCED] = false;
+  ud[MODEL_ENHANCED] = false;
+  MODEL_ROOTS.delete(riderClone);
 }

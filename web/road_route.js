@@ -50,6 +50,7 @@ function createGraph(roads) {
       if (prev >= 0 && prev !== i) {
         const d = Math.hypot(nodes[prev].x - x, nodes[prev].y - y);
         addEdge(prev, i, d);
+        addEdge(i, prev, d); // roads are two-way for the guide
       }
       prev = i;
     }

@@ -1,0 +1,395 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 197354 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Footing_FL         tris   50 faces  30 vol ok
+part Footing_FR         tris   50 faces  30 vol ok
+part Footing_BL         tris   50 faces  30 vol ok
+part Footing_BR         tris   50 faces  30 vol ok
+part Leg_FL             tris   70 faces  40 vol ok
+part Leg_FR             tris   70 faces  40 vol ok
+part Leg_BL             tris   70 faces  40 vol ok
+part Leg_BR             tris   70 faces  40 vol ok
+stage built 8 new parts, col steps [136, 24, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 207345 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Brace_Front        tris   70 faces  40 vol ok
+part Brace_Back         tris   70 faces  40 vol ok
+part Brace_Left         tris   70 faces  40 vol ok
+part Brace_Right        tris   70 faces  40 vol ok
+part Deck               tris  280 faces 144 vol ok
+part Rail_Post_FL       tris   48 faces  28 vol ok
+part Rail_Post_FR       tris   48 faces  28 vol ok
+part Rail_Post_BL       tris   48 faces  28 vol ok
+part Rail_Post_BR       tris   48 faces  28 vol ok
+stage built 9 new parts, col steps [196, 0, 220]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 218241 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Rail_Front         tris   60 faces  30 vol ok
+part Rail_Back          tris   60 faces  30 vol ok
+part Rail_Left          tris   60 faces  30 vol ok
+part Rail_Right         tris   60 faces  30 vol ok
+part Ladder_Rail_L      tris   44 faces  22 vol ok
+part Ladder_Rail_R      tris   44 faces  22 vol ok
+part Ladder_Rung_1      tris   40 faces  24 vol ok
+part Ladder_Rung_2      tris   40 faces  24 vol ok
+part Ladder_Rung_3      tris   40 faces  24 vol ok
+part Ladder_Rung_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [130, 0, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 227912 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Ladder_Rung_5      tris   40 faces  24 vol ok
+part Ladder_Rung_6      tris   40 faces  24 vol ok
+part Ladder_Rung_7      tris   40 faces  24 vol ok
+part Ladder_Rung_8      tris   40 faces  24 vol ok
+part Mast               tris  100 faces  55 vol ok
+part Top_Light          tris   60 faces  30 vol ok
+part Dish               tris  130 faces  70 vol ok
+part Yagi_Boom          tris   48 faces  28 vol ok
+stage built 8 new parts, col steps [126, 26, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 234907 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Yagi_Elem_1        tris   40 faces  24 vol ok
+part Yagi_Elem_2        tris   40 faces  24 vol ok
+part Yagi_Elem_3        tris   40 faces  24 vol ok
+part Tarp_Canopy        tris  180 faces  95 vol ok
+part Floodlight_Arm     tris   48 faces  28 vol ok
+part Floodlight_Head    tris  140 faces  75 vol ok
+stage built 6 new parts, col steps [144, 6, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 242041 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Solar_Panel        tris  180 faces  90 vol ok
+part Solar_Foot         tris   56 faces  27 vol ok
+part Generator          tris  200 faces 104 vol ok
+part Fuel_Can           tris   90 faces  50 vol ok
+part Battery_Bank       tris  120 faces  64 vol ok
+part Flag               tris   60 faces  30 vol ok
+stage built 6 new parts, col steps [140, 90, 135]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 252163 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -2.3000..2.3000 y 0.0000..8.6000 z -2.1000..2.1000
+INK src_verts=1800 src_tris=3412 -> verts=1800 tris=3412 maxdisp=0.0450 clamped=745 grounded=146 dropped_inner=1870
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 296968 bytes (editable, 47 parts + ink + 47 empties)
+GROUP Paint -> Beacon_Paint parts=47 tris=3412 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.glb 638880 bytes (623.9 KB) sha256=04e42710c6ee235b5f8336302ce6609bca7143aba97ca481ecf2a1c681fcb246
+MANIFEST beacon-tower bytes 638880
+README beacon-tower GLB bytes 638880
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 194611 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Footing_FL         tris   50 faces  30 vol ok
+part Footing_FR         tris   50 faces  30 vol ok
+part Footing_BL         tris   50 faces  30 vol ok
+part Footing_BR         tris   50 faces  30 vol ok
+part Leg_FL             tris   70 faces  40 vol ok
+part Leg_FR             tris   70 faces  40 vol ok
+part Leg_BL             tris   70 faces  40 vol ok
+part Leg_BR             tris   70 faces  40 vol ok
+stage built 8 new parts, col steps [136, 24, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 204975 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Brace_Front        tris   70 faces  40 vol ok
+part Brace_Back         tris   70 faces  40 vol ok
+part Brace_Left         tris   70 faces  40 vol ok
+part Brace_Right        tris   70 faces  40 vol ok
+part Deck               tris  280 faces 144 vol ok
+part Rail_Post_FL       tris   48 faces  28 vol ok
+part Rail_Post_FR       tris   48 faces  28 vol ok
+part Rail_Post_BL       tris   48 faces  28 vol ok
+part Rail_Post_BR       tris   48 faces  28 vol ok
+stage built 9 new parts, col steps [196, 0, 220]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 215321 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Rail_Front         tris   60 faces  30 vol ok
+part Rail_Back          tris   60 faces  30 vol ok
+part Rail_Left          tris   60 faces  30 vol ok
+part Rail_Right         tris   60 faces  30 vol ok
+part Ladder_Rail_L      tris   44 faces  22 vol ok
+part Ladder_Rail_R      tris   44 faces  22 vol ok
+part Ladder_Rung_1      tris   40 faces  24 vol ok
+part Ladder_Rung_2      tris   40 faces  24 vol ok
+part Ladder_Rung_3      tris   40 faces  24 vol ok
+part Ladder_Rung_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [130, 0, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 223356 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Ladder_Rung_5      tris   40 faces  24 vol ok
+part Ladder_Rung_6      tris   40 faces  24 vol ok
+part Ladder_Rung_7      tris   40 faces  24 vol ok
+part Ladder_Rung_8      tris   40 faces  24 vol ok
+part Mast               tris  100 faces  55 vol ok
+part Top_Light          tris   60 faces  30 vol ok
+part Dish               tris  130 faces  70 vol ok
+part Yagi_Boom          tris   48 faces  28 vol ok
+stage built 8 new parts, col steps [126, 26, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 231048 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Yagi_Elem_1        tris   40 faces  24 vol ok
+part Yagi_Elem_2        tris   40 faces  24 vol ok
+part Yagi_Elem_3        tris   40 faces  24 vol ok
+part Tarp_Canopy        tris  180 faces  95 vol ok
+part Floodlight_Arm     tris   48 faces  28 vol ok
+part Floodlight_Head    tris  140 faces  75 vol ok
+stage built 6 new parts, col steps [144, 6, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 237476 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Solar_Panel        tris  180 faces  90 vol ok
+part Solar_Foot         tris   56 faces  27 vol ok
+part Generator          tris  200 faces 104 vol ok
+part Fuel_Can           tris   90 faces  50 vol ok
+part Battery_Bank       tris  120 faces  64 vol ok
+part Flag               tris   60 faces  30 vol ok
+stage built 6 new parts, col steps [140, 90, 135]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 246443 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -2.3000..2.3000 y 0.0000..8.6000 z -2.1000..2.1000
+INK src_verts=1800 src_tris=3412 -> verts=1800 tris=3412 maxdisp=0.0450 clamped=745 grounded=146 dropped_inner=1870
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 291518 bytes (editable, 47 parts + ink + 47 empties)
+GROUP Paint -> Beacon_Paint parts=47 tris=3412 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.glb 624240 bytes (609.6 KB) sha256=161ff2bdb77120087321906b9a355c3dbf9b7e50df084fa94eff1ac99fef6d85
+MANIFEST beacon-tower bytes 624240
+README beacon-tower GLB bytes 624240
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 194529 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Footing_FL         tris   50 faces  30 vol ok
+part Footing_FR         tris   50 faces  30 vol ok
+part Footing_BL         tris   50 faces  30 vol ok
+part Footing_BR         tris   50 faces  30 vol ok
+part Leg_FL             tris   70 faces  40 vol ok
+part Leg_FR             tris   70 faces  40 vol ok
+part Leg_BL             tris   70 faces  40 vol ok
+part Leg_BR             tris   70 faces  40 vol ok
+stage built 8 new parts, col steps [136, 24, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 205075 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Brace_Front        tris   70 faces  40 vol ok
+part Brace_Back         tris   70 faces  40 vol ok
+part Brace_Left         tris   70 faces  40 vol ok
+part Brace_Right        tris   70 faces  40 vol ok
+part Deck               tris  280 faces 144 vol ok
+part Rail_Post_FL       tris   48 faces  28 vol ok
+part Rail_Post_FR       tris   48 faces  28 vol ok
+part Rail_Post_BL       tris   48 faces  28 vol ok
+part Rail_Post_BR       tris   48 faces  28 vol ok
+stage built 9 new parts, col steps [196, 0, 220]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 215309 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Rail_Front         tris   60 faces  30 vol ok
+part Rail_Back          tris   60 faces  30 vol ok
+part Rail_Left          tris   60 faces  30 vol ok
+part Rail_Right         tris   60 faces  30 vol ok
+part Ladder_Rail_L      tris   44 faces  22 vol ok
+part Ladder_Rail_R      tris   44 faces  22 vol ok
+part Ladder_Rung_1      tris   40 faces  24 vol ok
+part Ladder_Rung_2      tris   40 faces  24 vol ok
+part Ladder_Rung_3      tris   40 faces  24 vol ok
+part Ladder_Rung_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [130, 0, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 224007 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Ladder_Rung_5      tris   40 faces  24 vol ok
+part Ladder_Rung_6      tris   40 faces  24 vol ok
+part Ladder_Rung_7      tris   40 faces  24 vol ok
+part Ladder_Rung_8      tris   40 faces  24 vol ok
+part Mast               tris  100 faces  55 vol ok
+part Top_Light          tris   60 faces  30 vol ok
+part Dish               tris  130 faces  70 vol ok
+part Yagi_Boom          tris   48 faces  28 vol ok
+stage built 8 new parts, col steps [126, 26, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 229993 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Yagi_Elem_1        tris   40 faces  24 vol ok
+part Yagi_Elem_2        tris   40 faces  24 vol ok
+part Yagi_Elem_3        tris   40 faces  24 vol ok
+part Tarp_Canopy        tris  180 faces  95 vol ok
+part Floodlight_Arm     tris   48 faces  28 vol ok
+part Floodlight_Head    tris  140 faces  75 vol ok
+stage built 6 new parts, col steps [144, 6, 120]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 236167 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Solar_Panel        tris  180 faces  90 vol ok
+part Solar_Foot         tris   56 faces  27 vol ok
+part Generator          tris  200 faces 104 vol ok
+part Fuel_Can           tris   90 faces  50 vol ok
+part Battery_Bank       tris  120 faces  64 vol ok
+part Flag               tris   60 faces  30 vol ok
+stage built 6 new parts, col steps [140, 90, 135]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 243189 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -2.3000..2.3000 y 0.0000..8.6000 z -2.1000..2.1000
+INK src_verts=1800 src_tris=3412 -> verts=1800 tris=3412 maxdisp=0.0450 clamped=745 grounded=146 dropped_inner=1870
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 288276 bytes (editable, 47 parts + ink + 47 empties)
+GROUP Paint -> Beacon_Paint parts=47 tris=3412 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.glb 647680 bytes (632.5 KB) sha256=984577a63bfba34c7157abbda64e9f9a527694456eed3977c79dec2416a97656
+MANIFEST beacon-tower bytes 647680
+README beacon-tower GLB bytes 647680
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 150212 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Footing_FL         tris   98 faces  54 vol ok
+part Footing_FR         tris   98 faces  54 vol ok
+part Footing_BL         tris   98 faces  54 vol ok
+part Footing_BR         tris   98 faces  54 vol ok
+part Leg_FL             tris   94 faces  52 vol ok
+part Leg_FR             tris   94 faces  52 vol ok
+part Leg_BL             tris   94 faces  52 vol ok
+part Leg_BR             tris   94 faces  52 vol ok
+stage built 8 new parts, col steps [208, 24, 192]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 162544 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Brace_Front        tris   82 faces  46 vol ok
+part Brace_Back         tris   82 faces  46 vol ok
+part Brace_Left         tris   82 faces  46 vol ok
+part Brace_Right        tris   82 faces  46 vol ok
+part Deck               tris  328 faces 168 vol ok
+part Rail_Post_FL       tris   60 faces  34 vol ok
+part Rail_Post_FR       tris   60 faces  34 vol ok
+part Rail_Post_BL       tris   60 faces  34 vol ok
+part Rail_Post_BR       tris   60 faces  34 vol ok
+stage built 9 new parts, col steps [232, 0, 256]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 174199 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Rail_Front         tris   60 faces  30 vol ok
+part Rail_Back          tris   60 faces  30 vol ok
+part Rail_Left          tris   60 faces  30 vol ok
+part Rail_Right         tris   60 faces  30 vol ok
+part Ladder_Rail_L      tris   44 faces  22 vol ok
+part Ladder_Rail_R      tris   44 faces  22 vol ok
+part Ladder_Rung_1      tris   40 faces  24 vol ok
+part Ladder_Rung_2      tris   40 faces  24 vol ok
+part Ladder_Rung_3      tris   40 faces  24 vol ok
+part Ladder_Rung_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [130, 0, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 181307 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Ladder_Rung_5      tris   40 faces  24 vol ok
+part Ladder_Rung_6      tris   40 faces  24 vol ok
+part Ladder_Rung_7      tris   40 faces  24 vol ok
+part Ladder_Rung_8      tris   40 faces  24 vol ok
+part Mast               tris  100 faces  55 vol ok
+part Top_Light          tris   60 faces  30 vol ok
+part Dish               tris  130 faces  70 vol ok
+part Yagi_Boom          tris   48 faces  28 vol ok
+stage built 8 new parts, col steps [126, 26, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 188623 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Yagi_Elem_1        tris   40 faces  24 vol ok
+part Yagi_Elem_2        tris   40 faces  24 vol ok
+part Yagi_Elem_3        tris   40 faces  24 vol ok
+part Tarp_Canopy        tris  252 faces 131 vol ok
+part Floodlight_Arm     tris   48 faces  28 vol ok
+part Floodlight_Head    tris  140 faces  75 vol ok
+stage built 6 new parts, col steps [162, 6, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 196398 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Solar_Panel        tris  180 faces  90 vol ok
+part Solar_Foot         tris   80 faces  39 vol ok
+part Generator          tris  272 faces 140 vol ok
+part Fuel_Can           tris  114 faces  62 vol ok
+part Battery_Bank       tris  192 faces 100 vol ok
+part Flag               tris   60 faces  30 vol ok
+stage built 6 new parts, col steps [188, 90, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 205801 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -2.3000..2.3000 y 0.0000..8.6000 z -2.1000..2.1000
+INK src_verts=2264 src_tris=4108 -> verts=2264 tris=4108 maxdisp=0.0450 clamped=1209 grounded=154 dropped_inner=2218
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 259627 bytes (editable, 47 parts + ink + 47 empties)
+GROUP Paint -> Beacon_Paint parts=47 tris=4108 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.glb 711524 bytes (694.8 KB) sha256=d05ea736402f9b776bd3ea60af4e5fb05c35e7f2d270c3fa3054cb980b8aee5f
+MANIFEST beacon-tower bytes 711524
+README beacon-tower GLB bytes 711524
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 135548 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Footing_FL         tris   98 faces  54 vol ok
+part Footing_FR         tris   98 faces  54 vol ok
+part Footing_BL         tris   98 faces  54 vol ok
+part Footing_BR         tris   98 faces  54 vol ok
+part Leg_FL             tris   94 faces  52 vol ok
+part Leg_FR             tris   94 faces  52 vol ok
+part Leg_BL             tris   94 faces  52 vol ok
+part Leg_BR             tris   94 faces  52 vol ok
+stage built 8 new parts, col steps [208, 24, 192]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 148238 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Brace_Front        tris   82 faces  46 vol ok
+part Brace_Back         tris   82 faces  46 vol ok
+part Brace_Left         tris   82 faces  46 vol ok
+part Brace_Right        tris   82 faces  46 vol ok
+part Deck               tris  328 faces 168 vol ok
+part Rail_Post_FL       tris   60 faces  34 vol ok
+part Rail_Post_FR       tris   60 faces  34 vol ok
+part Rail_Post_BL       tris   60 faces  34 vol ok
+part Rail_Post_BR       tris   60 faces  34 vol ok
+stage built 9 new parts, col steps [232, 0, 256]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 159857 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Rail_Front         tris   60 faces  30 vol ok
+part Rail_Back          tris   60 faces  30 vol ok
+part Rail_Left          tris   60 faces  30 vol ok
+part Rail_Right         tris   60 faces  30 vol ok
+part Ladder_Rail_L      tris   44 faces  22 vol ok
+part Ladder_Rail_R      tris   44 faces  22 vol ok
+part Ladder_Rung_1      tris   40 faces  24 vol ok
+part Ladder_Rung_2      tris   40 faces  24 vol ok
+part Ladder_Rung_3      tris   40 faces  24 vol ok
+part Ladder_Rung_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [130, 0, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 167065 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Ladder_Rung_5      tris   40 faces  24 vol ok
+part Ladder_Rung_6      tris   40 faces  24 vol ok
+part Ladder_Rung_7      tris   40 faces  24 vol ok
+part Ladder_Rung_8      tris   40 faces  24 vol ok
+part Mast               tris  100 faces  55 vol ok
+part Top_Light          tris   60 faces  30 vol ok
+part Dish               tris  130 faces  70 vol ok
+part Yagi_Boom          tris   48 faces  28 vol ok
+stage built 8 new parts, col steps [126, 26, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 174013 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Yagi_Elem_1        tris   40 faces  24 vol ok
+part Yagi_Elem_2        tris   40 faces  24 vol ok
+part Yagi_Elem_3        tris   40 faces  24 vol ok
+part Tarp_Canopy        tris  252 faces 131 vol ok
+part Floodlight_Arm     tris   48 faces  28 vol ok
+part Floodlight_Head    tris  140 faces  75 vol ok
+stage built 6 new parts, col steps [162, 6, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 180737 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Solar_Panel        tris  180 faces  90 vol ok
+part Solar_Foot         tris   80 faces  39 vol ok
+part Generator          tris  272 faces 140 vol ok
+part Fuel_Can           tris  114 faces  62 vol ok
+part Battery_Bank       tris  192 faces 100 vol ok
+part Flag               tris   60 faces  30 vol ok
+stage built 6 new parts, col steps [188, 90, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 191594 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -2.3000..2.3000 y 0.0000..8.6000 z -2.1000..2.1000
+INK src_verts=2264 src_tris=4108 -> verts=2264 tris=4108 maxdisp=0.0450 clamped=1209 grounded=154 dropped_inner=2218
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.blend 244234 bytes (editable, 47 parts + ink + 47 empties)
+GROUP Paint -> Beacon_Paint parts=47 tris=4108 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\beacon-tower\beacon-tower.glb 697464 bytes (681.1 KB) sha256=ad9f387f8cbc17e465d661fee3737bf650123303621c26271294707af980fe9a
+MANIFEST beacon-tower bytes 697464
+README beacon-tower GLB bytes 697464
+BUILD_DONE
