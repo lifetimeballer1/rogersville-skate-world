@@ -338,6 +338,11 @@
       "bytes": 217448
     },
     {
+      "id": "prop-steel-drum",
+      "file": "prop-steel-drum/prop-steel-drum.glb",
+      "bytes": 165048
+    },
+    {
       "id": "prop-town-sign",
       "file": "prop-town-sign/prop-town-sign.glb",
       "bytes": 182152
