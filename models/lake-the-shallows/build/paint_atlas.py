@@ -1,3 +1,4 @@
+# DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
 """# fixpass1-lake-the-shallows-atlas
 Hand-painted 1024 px atlas for lake-the-shallows (system Python + PIL).
@@ -524,53 +525,47 @@ def paint_fence_post(t, col, rng):
 
 
 def paint_dock_lantern(t, col, rng):
+    # DOORS-PASS-6: clean tile: 3 flat value bands, crisp seams, rivets.
     iron = IRON
     iron_l = mix(IRON, (206, 216, 224), 0.42)
     iron_d = mix(IRON, (18, 22, 26), 0.50)
     iron_deep = mix(IRON_D, (8, 8, 8), 0.40)
     lens_l = mix(LENS, (255, 232, 170), 0.52)
     lens_d = mix(LENS, (150, 84, 22), 0.52)
-    t.fill(jit(col, rng, 4))
-    # 3 value bands on the warm lens: bright centre-left, amber mid, deep amber right
-    t.rect(0.0, 0.0, 1.0, 0.11, mix(iron, iron_l, 0.30))       # top cap
+    # 3 flat value bands on the lens: light top, amber mid, deep amber bottom
+    t.rect(0.0, 0.27, 1.0, 0.43, lens_l)
+    t.rect(0.0, 0.43, 1.0, 0.60, LENS)
+    t.rect(0.0, 0.60, 1.0, 0.74, lens_d)
+    # cap and lid
+    t.rect(0.0, 0.0, 1.0, 0.11, mix(iron, iron_l, 0.30))
     t.rect(0.0, 0.0, 1.0, 0.03, iron_l)
-    t.rect(0.0, 0.11, 1.0, 0.27, iron)                         # lid
+    t.rect(0.0, 0.11, 1.0, 0.27, iron)
     t.rect(0.0, 0.11, 1.0, 0.145, iron_l)
     t.rect(0.0, 0.235, 1.0, 0.27, iron_d)
     t.line([(0.0, 0.11), (1.0, 0.11)], iron_deep, 1.8)
     t.line([(0.0, 0.27), (1.0, 0.27)], iron_deep, 1.8)
-    # glass body v 0.27..0.74
-    t.rect(0.0, 0.27, 1.0, 0.74, mix(LENS, lens_d, 0.25))
-    t.rect(0.0, 0.27, 0.72, 0.74, LENS)
-    t.rect(0.10, 0.30, 0.46, 0.70, lens_l)
-    t.rect(0.16, 0.34, 0.34, 0.66, mix(lens_l, (255, 248, 222), 0.48))
-    t.rect(0.72, 0.27, 1.0, 0.74, lens_d)
-    # iron cage bars wrap around the 7 sides (drawn at u 0, 0.24, 0.50, 0.76, 1.0)
+    # cage bars around the 7 sides, crisp edges
     for u in (0.0, 0.24, 0.50, 0.76):
         t.rect(u, 0.27, min(1.0, u + 0.055), 0.74, iron)
         t.rect(u, 0.27, min(1.0, u + 0.020), 0.74, iron_l)
         t.line([(min(1.0, u + 0.055), 0.27), (min(1.0, u + 0.055), 0.74)], iron_deep, 1.5)
-    t.line([(0.0, 0.27), (1.0, 0.27)], iron_deep, 1.7)
     t.line([(0.0, 0.74), (1.0, 0.74)], iron_deep, 1.7)
-    # base, bail handle loop at the top and a flame flicker inside the lens
+    # base
     t.rect(0.0, 0.74, 1.0, 0.93, iron)
     t.rect(0.0, 0.74, 1.0, 0.78, iron_l)
     t.rect(0.0, 0.88, 1.0, 1.0, iron_d)
     t.rect(0.0, 0.965, 1.0, 1.0, iron_deep)
+    # bail handle ring
     t.ring(0.5, 0.055, 0.16, 0.045, iron_deep, 2.2)
     t.ring(0.5, 0.055, 0.16, 0.045, iron, 1.2)
-    t.poly([(0.26, 0.50), (0.36, 0.58), (0.42, 0.44), (0.46, 0.60), (0.56, 0.50), (0.50, 0.64),
-            (0.30, 0.64)], mix(lens_l, (255, 250, 226), 0.50))
-    # rivets, hatch on the iron and warm amber hatch
+    # flat flame polygon inside the lens
+    t.poly([(0.30, 0.66), (0.36, 0.50), (0.42, 0.58), (0.46, 0.40), (0.54, 0.62), (0.48, 0.38),
+            (0.38, 0.36), (0.32, 0.52)], mix(lens_l, (255, 250, 226), 0.50))
+    # rivets on the lid and base
     for (ru, rv) in ((0.10, 0.19), (0.35, 0.19), (0.62, 0.19), (0.88, 0.19), (0.12, 0.83), (0.40, 0.83),
                      (0.68, 0.83), (0.92, 0.83)):
-        t.ell(ru, rv, 0.035, 0.024, iron_deep)
-        t.ell(ru - 0.010, rv - 0.008, 0.016, 0.011, iron_l)
-    t.blobs(mix(iron_d, iron_deep, 0.30), 5, 0.04, 0.74, 0.96, 0.98, 0.030)
-    t.hatch(0.03, 0.74, 0.97, 0.99, iron_deep, 9, 0.08, -0.7, 1.2)
-    t.hatch(0.03, 0.12, 0.97, 0.27, iron_deep, 6, 0.07, -0.6, 1.05)
-    t.hatch(0.50, 0.30, 0.98, 0.72, mix(lens_d, iron_deep, 0.45), 8, 0.08, -0.75, 1.15)
-    t.wear(lens_l, 3, 1.3)
+        t.ell(ru, rv, 0.032, 0.022, iron_deep)
+        t.ell(ru - 0.009, rv - 0.007, 0.014, 0.010, iron_l)
 
 
 def paint_rowboat_hull(t, col, rng):
@@ -987,65 +982,58 @@ def paint_bench(t, col, rng):
 
 
 def paint_crate(t, col, rng):
+    # DOORS-PASS-6: clean tile: 3 flat value bands, crisp plank seams, nails, flat tarp corner.
     light = mix(col, (238, 228, 206), 0.42)
     dark = mix(col, (26, 20, 14), 0.50)
     deep = mix(dark, (8, 6, 4), 0.42)
     light_l = mix(col, (252, 244, 226), 0.46)
     olive = TARP_OL
     olive_l = mix(TARP_OL, (176, 180, 116), 0.42)
-    bands_v(t, col, rng, light, dark)
-    # horizontal planks with deep gaps
-    np_ = 4
-    for k in range(np_):
-        v0 = 0.10 + 0.80 * k / float(np_)
-        v1 = 0.10 + 0.80 * (k + 1) / float(np_)
-        h = v1 - v0
-        rt = mix(col, light if k % 2 == 0 else dark, rng.uniform(0.10, 0.24))
+    olive_d = mix(TARP_OL, (44, 48, 28), 0.50)
+    # 3 flat value bands across the face
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.30))
+    t.rect(0.0, 0.30, 1.0, 0.64, col)
+    t.rect(0.0, 0.64, 1.0, 1.0, mix(col, dark, 0.42))
+    # 4 horizontal planks with crisp dark gaps and light top edges
+    for k in range(4):
+        v0 = 0.10 + 0.20 * k
+        v1 = v0 + 0.20
+        rt = mix(col, light if k % 2 == 0 else dark, 0.14)
         t.rect(0.10, v0 + 0.006, 0.90, v1 - 0.006, rt)
-        t.rect(0.10, v0 + 0.006, 0.90, v0 + 0.006 + h * 0.26, mix(rt, light, 0.40))
-        t.rect(0.10, v1 - 0.006 - h * 0.18, 0.90, v1 - 0.006, mix(rt, dark, 0.40))
+        t.rect(0.10, v0 + 0.006, 0.90, v0 + 0.030, mix(rt, light, 0.38))
+        t.rect(0.10, v1 - 0.038, 0.90, v1 - 0.006, mix(rt, dark, 0.36))
         t.line([(0.10, v1), (0.90, v1)], deep, 1.8)
         t.line([(0.10, v0 + 0.006), (0.90, v0 + 0.006)], mix(rt, light_l, 0.30), 0.9)
-        grain_h(t, mix(rt, dark, 0.10), mix(rt, light, 0.5), deep, rng, 3, 0.12, 0.88, v0 + 0.01, v1 - 0.01)
         for u in (0.16, 0.84):
-            nail(t, u, (v0 + v1) * 0.5, deep, mix(SLATE, (232, 238, 244), 0.42), 0.010, 0.014)
-    # frame: corner posts and top/bottom rails
+            nail(t, u, (v0 + v1) * 0.5 - 0.02, deep, mix(SLATE, (232, 238, 244), 0.42), 0.011, 0.015)
+    # frame: corner posts + top/bottom rails, crisp seams
     for (u0, u1) in ((0.0, 0.10), (0.90, 1.0)):
         t.rect(u0, 0.0, u1, 1.0, col)
-        t.rect(u0, 0.0, u0 + 0.035, 1.0, light)
+        t.rect(u0, 0.0, u0 + 0.035, 1.0, mix(col, light, 0.36))
+        t.rect(u1 - 0.02, 0.0, u1, 1.0, mix(col, dark, 0.30))
         t.line([(u1, 0.0), (u1, 1.0)], deep, 1.8)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.20))
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.24))
     t.rect(0.0, 0.0, 1.0, 0.035, light_l)
     t.rect(0.0, 0.90, 1.0, 1.0, mix(col, dark, 0.26))
     t.rect(0.0, 0.965, 1.0, 1.0, deep)
     t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
     t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
-    # diagonal brace
-    t.poly([(0.12, 0.80), (0.20, 0.86), (0.86, 0.22), (0.78, 0.16)], mix(col, light, 0.24))
+    # diagonal brace with crisp edges
+    t.poly([(0.12, 0.80), (0.20, 0.86), (0.86, 0.22), (0.78, 0.16)], mix(col, light, 0.26))
     t.line([(0.12, 0.80), (0.86, 0.22)], deep, 1.6)
     t.line([(0.20, 0.86), (0.78, 0.16)], deep, 1.6)
     t.line([(0.155, 0.80), (0.82, 0.225)], mix(col, light_l, 0.34), 1.0)
-    # blank faded stencil rectangle (paint only, no letters or numbers)
+    # blank faded stencil rectangle (crisp, paint only, no lettering)
     t.poly([(0.28, 0.36), (0.62, 0.34), (0.64, 0.60), (0.27, 0.62)], mix(col, light_l, 0.36))
     t.poly([(0.30, 0.385), (0.60, 0.365), (0.615, 0.575), (0.29, 0.595)], mix(col, light_l, 0.20))
-    t.line([(0.28, 0.36), (0.62, 0.34), (0.64, 0.60), (0.27, 0.62), (0.28, 0.36)], mix(dark, col, 0.30), 1.3)
-    t.blobs(mix(col, dark, 0.42), 4, 0.31, 0.40, 0.58, 0.56, 0.018)
-    # olive tarp corner draped over the top-right (u > 0.60, v < 0.36)
+    t.line([(0.28, 0.36), (0.62, 0.34), (0.64, 0.60), (0.27, 0.62), (0.28, 0.36)], deep, 1.3)
+    # olive tarp corner over the top-right: 3 flat facets and crisp seams
     t.poly([(0.60, 0.0), (1.0, 0.0), (1.0, 0.36), (0.84, 0.30), (0.70, 0.16)], olive)
     t.poly([(0.60, 0.0), (1.0, 0.0), (1.0, 0.06), (0.66, 0.07)], olive_l)
-    t.poly([(0.76, 0.16), (1.0, 0.24), (1.0, 0.36), (0.84, 0.30)], mix(olive, deep, 0.32))
+    t.poly([(0.76, 0.16), (1.0, 0.24), (1.0, 0.36), (0.84, 0.30)], olive_d)
     t.line([(0.60, 0.0), (0.70, 0.16), (0.84, 0.30), (1.0, 0.36)], deep, 1.8)
-    t.line([(0.70, 0.16), (0.74, 0.02)], mix(olive, deep, 0.40), 1.5)
-    t.line([(0.84, 0.30), (0.90, 0.10)], mix(olive, deep, 0.40), 1.5)
-    # scuffs, damp base, cracks, hatching
-    t.blobs(mix(dark, deep, 0.34), 9, 0.04, 0.74, 0.96, 0.99, 0.030)
-    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.06, 0.96, 0.40, 0.028)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.88)
-    t.hatch(0.03, 0.02, 0.97, 0.12, deep, 7, 0.07, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.97, 0.99, deep, 11, 0.09, -0.7, 1.25)
-    t.hatch(0.62, 0.04, 0.98, 0.32, mix(olive, deep, 0.55), 8, 0.07, -0.7, 1.1)
-    t.hatch(0.12, 0.40, 0.26, 0.58, deep, 5, 0.07, -0.8, 1.0)
-    t.wear(light_l, 4, 1.4)
+    t.line([(0.70, 0.16), (0.74, 0.02)], mix(olive, deep, 0.55), 1.5)
+    t.line([(0.84, 0.30), (0.90, 0.10)], mix(olive, deep, 0.55), 1.5)
 
 
 def paint_fence_rail(t, col, rng):
