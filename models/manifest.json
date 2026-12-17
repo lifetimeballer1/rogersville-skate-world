@@ -418,6 +418,11 @@
       "bytes": 1030428
     },
     {
+      "id": "survivor-camp",
+      "file": "survivor-camp/survivor-camp.glb",
+      "bytes": 585304
+    },
+    {
       "id": "suv",
       "file": "suv/suv.glb",
       "bytes": 336020

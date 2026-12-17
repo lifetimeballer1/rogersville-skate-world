@@ -1,0 +1,207 @@
+"""Shared layout for survivor-camp (spec models/specs/survivor-camp.md).
+
+Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
+Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
+build_survivor_camp.py (inside Blender).
+
+14.0 x 12.0 x 6.5 m fortified survivor camp compound: packed dirt and tarp
+pad (14 x 0.1 x 12 at y 0..0.1), scrap perimeter walls (back 14 x 1.8 x 0.35
+at z 5.8; sides 0.35 x 1.8 x 11.6 at x +-6.8; front halves 5.4 x 1.8 x 0.35 at
+x -4.2 / 4.2, z -5.8), gate posts (0.4 x 2.2 x 0.4 at x +-1.6), crossbar
+(3.2 x 0.2 x 0.3 at y 2.1), gate leaf (2.8 x 1.7 x 0.14 at y 0.1..1.8), rear
+right watchtower (4 legs 0.2 x 4 x 0.2 at y 0.1..4.1; platform 2.8 x 0.25 x
+2.8 at y 4.10..4.35; cabin 2.2 x 1.4 x 2.2 at y 4.35..5.75; gable roof
+2.8 x 0.75 x 2.8 at y 5.75..6.5), two A-frame tents on the -X side (Tent_A
+2.6 x 1.8 x 3.2 at (-4, 0.9, 2); Tent_B 2.4 x 1.6 x 2.8 at (-3.8, 0.8, -2.4)),
+trader stall (counter 2.6 x 0.9 x 1 at (0, 0.45, 1); canopy 3 x 0.15 x 1.4 at
+y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
+(ring 1.2 x 0.4 x 1.2 at (-0.8, 0.2, -2); charred logs 0.8 x 0.3 x 0.8 at
+(-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
+-4.4)).
+
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3064 paint tris.
+Tri counts with the prism generator (n = profile sides, k = rings):
+rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
+"10" fan (n=10) = 20k.
+  Camp_Tarp_Ground 120 (rect fan k=15), Wall_Back 140 (rect flat k=18),
+  Wall_L / Wall_R 160 each (rect fan k=20), Wall_Front_L/R 90 each
+  (pent fan k=9), Gate_Post_L/R 48 each (rect fan k=6), Gate_Crossbar 36
+  (rect flat k=5), Gate_Leaf 180 (rect flat k=23), Tower_Post_1..4 36 each =
+  144 (rect flat k=5), Tower_Platform 140 (rect flat k=18), Tower_Cabin 260
+  (rect flat k=33), Tower_Roof 240 (gable fan k=12), Tent_A 300 (gable fan
+  k=15), Tent_B 260 (gable fan k=13), Trader_Counter 160 (rect fan k=20),
+  Trader_Canopy 140 (rect flat k=18), Trader_Post_L/R 24 each (rect fan k=3),
+  Campfire_Ring 120 ("10" fan k=6), Campfire_Logs 90 (pent fan k=9),
+  Stash_Crate 90 (pent fan k=9). Total 3064 = spec budget.
+"""
+import math
+
+ATLAS = 1024
+INK_T = 0.030
+CLASS = "building"
+PREFIX = "SurvivorCamp"
+ROOT_NAME = "survivor-camp"
+
+# dirt pad: 15 rings along y 0..0.1; alternate inset 0 / 0.03
+R_PAD = [(round(0.1 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(15)]
+# back wall: 18 rings along x -7..7; alternate inset 0 / 0.03 (corrugated/plank ribs)
+R_WALL_BACK = [(round(-7.0 + 14.0 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(18)]
+# side walls: 20 rings along z -5.8..5.8; alternate inset 0 / 0.03
+R_WALL_SIDE = [(round(-5.8 + 11.6 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(20)]
+# front wall halves: 9 rings along x (pent fan); left -6.9..-1.5, right 1.5..6.9
+R_WALL_FRONT_L = [(round(-6.9 + 5.4 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
+R_WALL_FRONT_R = [(round(1.5 + 5.4 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
+# gate posts: 6 rings along y 0..2.2 (chamfered base and cap)
+R_GATE_POST = [(0.0, 0.0), (0.08, 0.025), (0.14, 0.025), (2.06, 0.025), (2.12, 0.025), (2.2, 0.0)]
+# crossbar: 5 rings along x -1.6..1.6 (rect flat)
+R_CROSSBAR = [(-1.6, 0.0), (-1.52, 0.0), (-0.4, 0.03), (1.52, 0.0), (1.6, 0.0)]
+# gate leaf: 23 rings along x -1.4..1.4; vertical plank ridges (inset 0.03)
+R_GATE_LEAF = [(round(-1.4 + 2.8 * i / 22.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(23)]
+# tower legs: 5 rings along y 0.1..4.1 (rect flat), chamfered ends
+R_TOWER_POST = [(0.10, 0.0), (0.22, 0.02), (2.10, 0.02), (3.98, 0.02), (4.10, 0.0)]
+# platform: 18 rings along x 3.4..6.2; deck plank ridges (inset 0.035)
+R_TOWER_PLATFORM = [(round(3.4 + 2.8 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(18)]
+# lookout cabin: 33 rings along y 4.35..5.75; slatted rail bands (inset 0.06)
+R_TOWER_CABIN = [(round(4.35 + 1.4 * i / 32.0, 5), 0.0 if i % 2 == 0 else 0.06) for i in range(33)]
+# tower roof: 12 rings along z 2.6..5.4; gable prism with standing seams (inset 0.04)
+R_TOWER_ROOF = [(round(2.6 + 2.8 * i / 11.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(12)]
+# tents: gable prisms along z, canvas folds (inset 0.05 / 0.04)
+R_TENT_A = [(round(0.4 + 3.2 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.05) for i in range(15)]
+R_TENT_B = [(round(-3.8 + 2.8 * i / 12.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(13)]
+# trader counter: 20 rings along x -1.3..1.3; board ridges (inset 0.03)
+R_COUNTER = [(round(-1.3 + 2.6 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(20)]
+# trader canopy: 18 rings along z 0.3..1.7 (rect flat); tarp folds (inset 0.035)
+R_CANOPY = [(round(0.3 + 1.4 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(18)]
+# trader posts: 3 rings along y 0.0005..1.9755 (rect fan k=3)
+R_TRADER_POST = [(0.0005, 0.0), (0.988, 0.01), (1.9755, 0.0)]
+# campfire stone ring: 6 rings along y 0..0.4 ("10" fan k=6), alternate inset 0 / 0.05
+R_FIRE_RING = [(round(0.4 * i / 5.0, 4), 0.0 if i % 2 == 0 else 0.05) for i in range(6)]
+# charred logs mound: 9 rings along y 0.3..0.6 (pent fan k=9), alternate inset 0 / 0.05
+R_FIRE_LOGS = [(round(0.3 + 0.3 * i / 8.0, 4), 0.0 if i % 2 == 0 else 0.05) for i in range(9)]
+# stash crate: 9 rings along z -4.8..-4.0 (pent fan k=9, peaked lid), slat ridges 0.035
+R_STASH = [(round(-4.8 + 0.8 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(9)]
+
+for _nm, _r, _k in (("PAD", R_PAD, 15), ("WALL_BACK", R_WALL_BACK, 18), ("WALL_SIDE", R_WALL_SIDE, 20),
+                    ("WALL_FRONT_L", R_WALL_FRONT_L, 9), ("WALL_FRONT_R", R_WALL_FRONT_R, 9),
+                    ("GATE_POST", R_GATE_POST, 6), ("CROSSBAR", R_CROSSBAR, 5), ("GATE_LEAF", R_GATE_LEAF, 23),
+                    ("TOWER_POST", R_TOWER_POST, 5), ("TOWER_PLATFORM", R_TOWER_PLATFORM, 18),
+                    ("TOWER_CABIN", R_TOWER_CABIN, 33), ("TOWER_ROOF", R_TOWER_ROOF, 12),
+                    ("TENT_A", R_TENT_A, 15), ("TENT_B", R_TENT_B, 13), ("COUNTER", R_COUNTER, 20),
+                    ("CANOPY", R_CANOPY, 18), ("TRADER_POST", R_TRADER_POST, 3),
+                    ("FIRE_RING", R_FIRE_RING, 6), ("FIRE_LOGS", R_FIRE_LOGS, 9), ("STASH", R_STASH, 9)):
+    assert len(_r) == _k, (_nm, len(_r), _k)
+    assert all(_r[j][0] < _r[j + 1][0] for j in range(len(_r) - 1)), _nm
+
+WALL_BACK_SIZE = (14.0, 1.8, 0.35)
+WALL_SIDE_SIZE = (0.35, 1.8, 11.6)
+WALL_FRONT_SIZE = (5.4, 1.8, 0.35)
+GATE_POST_SIZE = (0.4, 2.2, 0.4)
+TOWER_POST_SIZE = (0.2, 4.0, 0.2)
+TRADER_POST_SIZE = (0.12, 1.975, 0.12)
+
+# (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
+PARTS = [
+    # --------------- SurvivorCamp_Paint (26 parts, 3064 tris; all hull) ---------------
+    ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 120, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
+    ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 0.9, 5.8), "#7E8890", 140, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_WALL_BACK)),
+    ("Wall_L", "Paint", WALL_SIDE_SIZE, (-6.8, 0.9, 0.0), "#7E8890", 160, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_WALL_SIDE)),
+    ("Wall_R", "Paint", WALL_SIDE_SIZE, (6.8, 0.9, 0.0), "#7E8890", 160, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_WALL_SIDE)),
+    ("Wall_Front_L", "Paint", WALL_FRONT_SIZE, (-4.2, 0.9, -5.8), "#7E8890", 90, "prism",
+     dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_WALL_FRONT_L)),
+    ("Wall_Front_R", "Paint", WALL_FRONT_SIZE, (4.2, 0.9, -5.8), "#7E8890", 90, "prism",
+     dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_WALL_FRONT_R)),
+    ("Gate_Post_L", "Paint", GATE_POST_SIZE, (-1.6, 1.1, -5.8), "#6A5040", 48, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_GATE_POST)),
+    ("Gate_Post_R", "Paint", GATE_POST_SIZE, (1.6, 1.1, -5.8), "#6A5040", 48, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_GATE_POST)),
+    ("Gate_Crossbar", "Paint", (3.2, 0.2, 0.3), (0.0, 2.1, -5.8), "#6A5040", 36, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_CROSSBAR)),
+    ("Gate_Leaf", "Paint", (2.8, 1.7, 0.14), (0.0, 0.95, -5.8), "#6A5040", 180, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_GATE_LEAF)),
+    ("Tower_Post_1", "Paint", TOWER_POST_SIZE, (4.0, 2.1, 3.2), "#6A5040", 36, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
+    ("Tower_Post_2", "Paint", TOWER_POST_SIZE, (5.6, 2.1, 3.2), "#6A5040", 36, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
+    ("Tower_Post_3", "Paint", TOWER_POST_SIZE, (4.0, 2.1, 4.8), "#6A5040", 36, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
+    ("Tower_Post_4", "Paint", TOWER_POST_SIZE, (5.6, 2.1, 4.8), "#6A5040", 36, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
+    ("Tower_Platform", "Paint", (2.8, 0.25, 2.8), (4.8, 4.225, 4.0), "#907060", 140, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_PLATFORM)),
+    ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 260, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_CABIN)),
+    ("Tower_Roof", "Paint", (2.8, 0.75, 2.8), (4.8, 6.125, 4.0), "#8B939C", 240, "prism",
+     dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TOWER_ROOF)),
+    ("Tent_A", "Paint", (2.6, 1.8, 3.2), (-4.0, 0.9, 2.0), "#6E7048", 300, "prism",
+     dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_A)),
+    ("Tent_B", "Paint", (2.4, 1.6, 2.8), (-3.8, 0.8, -2.4), "#B59E78", 260, "prism",
+     dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_B)),
+    ("Trader_Counter", "Paint", (2.6, 0.9, 1.0), (0.0, 0.45, 1.0), "#907060", 160, "prism",
+     dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_COUNTER)),
+    ("Trader_Canopy", "Paint", (3.0, 0.15, 1.4), (0.0, 2.05, 1.0), "#B59E78", 140, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_CANOPY)),
+    ("Trader_Post_L", "Paint", TRADER_POST_SIZE, (-1.3, 0.988, 0.4), "#6A5040", 24, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_TRADER_POST)),
+    ("Trader_Post_R", "Paint", TRADER_POST_SIZE, (1.3, 0.988, 0.4), "#6A5040", 24, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_TRADER_POST)),
+    ("Campfire_Ring", "Paint", (1.2, 0.4, 1.2), (-0.8, 0.2, -2.0), "#7A756C", 120, "prism",
+     dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_FIRE_RING)),
+    ("Campfire_Logs", "Paint", (0.8, 0.3, 0.8), (-0.8, 0.45, -2.0), "#43332A", 90, "prism",
+     dict(axis="y", prof="pent", c=0.0, cap="fan", style="box", rings=R_FIRE_LOGS)),
+    ("Stash_Crate", "Paint", (1.0, 0.8, 0.8), (2.4, 0.4, -4.4), "#6A5040", 90, "prism",
+     dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_STASH)),
+]
+
+PART_BY_NAME = {p[0]: p for p in PARTS}
+DETAIL_PARTS = []
+HULL_PARTS = [p[0] for p in PARTS]
+GROUPS = ["Paint"]
+NODE_NAME = {"Paint": "SurvivorCamp_Paint"}
+PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
+HULL_TRIS = sum(p[5] for p in PARTS)
+
+TILE_PX = {
+    "Tent_A": 256, "Tent_B": 256, "Wall_Back": 256,
+    "Gate_Leaf": 192, "Tower_Cabin": 192, "Tower_Roof": 192, "Wall_L": 192, "Wall_R": 192,
+    "Camp_Tarp_Ground": 160, "Tower_Platform": 160, "Trader_Counter": 160, "Trader_Canopy": 160,
+    "Wall_Front_L": 160, "Wall_Front_R": 160, "Campfire_Ring": 160, "Stash_Crate": 160,
+    "Gate_Post_L": 128, "Gate_Post_R": 128, "Tower_Post_1": 128, "Tower_Post_2": 128,
+    "Tower_Post_3": 128, "Tower_Post_4": 128, "Campfire_Logs": 128,
+    "Gate_Crossbar": 96, "Trader_Post_L": 96, "Trader_Post_R": 96,
+}
+
+
+def tile_rects():
+    """Shelf-pack the 26 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
+    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
+    rects = {}
+    x = 2
+    y = 2
+    row_h = 0
+    for p in order:
+        s = TILE_PX[p[0]]
+        if x + s > ATLAS - 2:
+            x = 2
+            y += row_h + 4
+            row_h = 0
+        rects[p[0]] = (x, y, x + s, y + s)
+        x += s + 4
+        row_h = max(row_h, s)
+    if y + row_h > ATLAS:
+        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+    return rects
+
+
+if __name__ == "__main__":
+    tot = sum(p[5] for p in PARTS)
+    print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
+          "detail", len(DETAIL_PARTS))
+    assert len(PARTS) == 26 and tot == 3064 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3064
+    assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
+    r = tile_rects()
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
