@@ -61,6 +61,7 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { pruneBlenderMap } from './prune_old_assets.js';
 import { createZoneScatterConsumer } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { createLayoutVisualConsumer } from './layout_visual_consumer.js';
@@ -2234,7 +2235,7 @@ function tintCarCopy(copy, rgb, newModel) {
   });
 }
 
-// New model first (sedan / pickup / suv from models/), then the old Kenney GLB.
+// New models only (sedan / pickup / suv from models/); old Kenney pruned.
 // New models use the shared convention (front -Z); the old Kenney cars face +Z,
 // so the new scene is rotated 180 deg before fitCar and every placement reuses
 // the same heading math. New pickup replaces the old truck template, and the
@@ -2253,14 +2254,8 @@ async function loadCarTemplate(name, loader) {
     modelSources['car.' + name] = 'new:' + id;
     return;
   }
-  try {
-    const gltf = await loader.loadAsync('assets/imported/' + CAR_FILES[name]);
-    const holder = new THREE.Group();
-    holder.add(gltf.scene);
-    fitCar(holder, CAR_LEN[name]);
-    carTemplates.set(name, holder);
-    modelSources['car.' + name] = 'old';
-  } catch (err) { modelSources['car.' + name] = 'missing'; }
+  // Pruned: no old Kenney fallback. Missing new model = no car spawns.
+  modelSources['car.' + name] = 'missing-new-model';
 }
 
 function loadCars() {
@@ -3263,6 +3258,8 @@ function loadBlenderMap() {
     } catch (err) {
       modelPack.warn('layout-visual', 'map removal: ' + String((err && err.message) || err));
     }
+    try { window.__rsw.pruneOldAssets = pruneBlenderMap(map); }
+    catch (err) { modelPack.warn('prune-old-assets', String((err && err.message) || err)); }
     // Runtime instancing pass over the shared-geometry GLB placements
     // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
     // per-cell instanced meshes), ?inst=<metres> (uniform cells),
@@ -4974,9 +4971,9 @@ function buildWorld(data, rects) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
-    // A loaded building model replaces this old procedural building.
-    if (buildingOverrides.blocksRecord(rec.id, mx, my)) continue;
-    if (layoutVisual && layoutVisual.blocksRecord(rec.id)) continue;
+    // Pruned: old procedural buildings never spawn; new Layout A /
+    // override models are the buildings. Colliders remain from town data.
+    continue;
     let cls = kindClass(rec.kind, rec.name);
     // OSM types only 87 of these 1,518 buildings (the rest are "yes"), so where the tag is
     // silent the footprint and the frontage decide: sheds are small, the wide-road frontage
@@ -11576,9 +11573,10 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
   });
 fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => modelPack.ensure(['sedan', 'pickup', 'suv']).then(() => data))
   .then(data => {
     placement = createPlacementConsumer({
-      scene, groundAuthority, data, colliderSink: extraColliders,
+      scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
     });
     if (blenderMap) placement.setVisible(false);
     window.__rsw.placement = placement;

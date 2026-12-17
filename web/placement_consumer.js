@@ -31,6 +31,7 @@
 //          dispose(), debug() }
 
 import * as THREE from './three.module.js';
+import { mergeTemplateMeshes } from './layout_visual_consumer.js';
 
 export const BASE_LOT = { x: 2196, y: -2446, clearM: 30 };
 export const PLACEMENT_CAPS = { signs: 260, cars: 260, aprons: 520 };
@@ -127,7 +128,7 @@ function hashId(id) {
 
 export function createPlacementConsumer({
   scene, groundAuthority = null, groundHeight = null, data,
-  colliderSink = null,
+  colliderSink = null, modelPack = null, carTemplates = null,
 } = {}) {
   const { signs, cars, aprons, rejected } = sanitizePlacementData(data);
   const height = groundAuthority && typeof groundAuthority.height === 'function'
@@ -157,15 +158,27 @@ export function createPlacementConsumer({
   const poleGeo = track(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 6));
   const poleMesh = instanced(poleGeo, mat(0x6f7377), signs.length);
   const bladeMesh = instanced(boxGeo, mat(0x2e5d43), signs.length * 2);
-  const bodyMesh = instanced(boxGeo, mat(0xffffff), cars.length);
-  const cabinMesh = instanced(boxGeo, mat(0x2b3138), cars.length);
-  const underMesh = instanced(boxGeo, mat(0x1e2124), cars.length);
-  if (bodyMesh) {
-    const c = new THREE.Color();
-    cars.forEach((car, i) => {
-      bodyMesh.setColorAt(i, c.setHex(CAR_COLORS[hashId(car.id) % CAR_COLORS.length]));
+  // Pruned: no box cars. New sedan/pickup/suv GLBs instanced per part;
+  // missing template = that car spawns nothing (and gets no collider).
+  const CAR_MODEL_IDS = ['sedan', 'pickup', 'suv'];
+  const carModels = new Map();
+  for (const id of CAR_MODEL_IDS) {
+    const tpl = carTemplates ? (carTemplates instanceof Map ? carTemplates.get(id) : carTemplates[id])
+      : (modelPack && modelPack.peek ? modelPack.peek(id) : null);
+    carModels.set(id, tpl ? mergeTemplateMeshes(tpl) : null);
+  }
+  const carEntries = cars.map(car => {
+    const id = CAR_MODEL_IDS[hashId(car.id) % CAR_MODEL_IDS.length];
+    return { car, id, model: carModels.get(id) };
+  }).filter(e => e.model);
+  const carMeshes = []; // {mesh, entries, part}
+  for (const id of CAR_MODEL_IDS) {
+    const entries = carEntries.filter(e => e.id === id);
+    if (!entries.length) continue;
+    entries[0].model.parts.forEach(part => {
+      const mesh = instanced(part.geometry, part.material, entries.length);
+      if (mesh) carMeshes.push({ mesh, entries, model: entries[0].model });
     });
-    if (bodyMesh.instanceColor) bodyMesh.instanceColor.needsUpdate = true;
   }
 
   // Aprons: one merged geometry, 2 triangles each, corners seated
@@ -218,18 +231,20 @@ export function createPlacementConsumer({
         });
       }
     });
-    cars.forEach((car, i) => {
-      const [x, y] = car.anchor;
-      const rad = car.heading_deg * Math.PI / 180;
-      const fx = Math.cos(rad), fy = Math.sin(rad);
-      // Body box == collider footprint (length_m x width_m).
-      if (bodyMesh) setBox(bodyMesh, i, x, y, 0.42, rad, car.length_m, 0.62, car.width_m);
-      if (underMesh) setBox(underMesh, i, x, y, 0.16, rad, car.length_m * 0.92, 0.24, car.width_m * 0.94);
-      if (cabinMesh) {
-        setBox(cabinMesh, i, x - fx * 0.2, y - fy * 0.2, 0.95, rad,
-          car.length_m * 0.52, 0.5, car.width_m * 0.86);
-      }
-    });
+    for (const { mesh, entries, model } of carMeshes) {
+      const nominalLen = Math.max(model.nominal[0], model.nominal[1], 0.001);
+      entries.forEach(({ car }, i) => {
+        const [x, y] = car.anchor;
+        const rad = car.heading_deg * Math.PI / 180;
+        const scale = car.length_m / nominalLen;
+        // New GLB front is -Z; yaw maps it onto heading (see header).
+        eul.set(0, rad - Math.PI / 2, 0); q.setFromEuler(eul);
+        pos.set(x, height(x, y), -y); scl.set(scale, scale, scale);
+        m4.compose(pos, q, scl);
+        const piv = new THREE.Matrix4().makeTranslation(-model.pivot[0], -model.pivot[1], -model.pivot[2]);
+        mesh.setMatrixAt(i, m4.multiply(piv));
+      });
+    }
     if (apronMesh) {
       aprons.forEach((a, i) => {
         const rad = a.heading_deg * Math.PI / 180;
@@ -252,7 +267,7 @@ export function createPlacementConsumer({
       apronMesh.geometry.computeVertexNormals();
       apronMesh.geometry.computeBoundingSphere();
     }
-    for (const mesh of [poleMesh, bladeMesh, bodyMesh, cabinMesh, underMesh]) {
+    for (const mesh of [poleMesh, bladeMesh, ...carMeshes.map(c => c.mesh)]) {
       if (mesh) {
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
@@ -264,7 +279,7 @@ export function createPlacementConsumer({
     ? groundAuthority.register(() => reseat()) : null;
   if (scene) scene.add(group);
 
-  const colliders = cars.map(car => {
+  const colliders = carEntries.map(({ car }) => {
     const pts = carColliderPts(car);
     return {
       id: car.id, kind: 'parked_car', pts,
@@ -285,7 +300,7 @@ export function createPlacementConsumer({
 
   return {
     group, colliders, rejected,
-    counts: { signs: signs.length, cars: cars.length, aprons: aprons.length },
+    counts: { signs: signs.length, cars: carEntries.length, aprons: aprons.length },
     get visible() { return visible; },
     setVisible(v) {
       visible = !!v;
@@ -295,7 +310,7 @@ export function createPlacementConsumer({
     reseat,
     debug() {
       return {
-        counts: { signs: signs.length, cars: cars.length, aprons: aprons.length },
+        counts: { signs: signs.length, cars: carEntries.length, aprons: aprons.length },
         rejected: rejected.length,
         colliders: colliders.length,
         collidersInSink: colliderSink

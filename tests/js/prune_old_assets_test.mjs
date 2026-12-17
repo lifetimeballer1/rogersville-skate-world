@@ -1,0 +1,18 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { isOldMapName, pruneBlenderMap } from '../../web/prune_old_assets.js';
+for (const n of ['Tier1_Rogersville_Buildings_t00','Tier2_kenney_a','Downtown_Details','Lot1205_Details','Dressing_Details','Imp_Car_US72_1','Arch_Wall']) assert(isOldMapName(n), n);
+for (const n of ['Terrain_Rogersville','Roads_Tier1_Core','Water_Creek','Downtown_Tree_1','Bridge_Network','Sidewalk_Downtown']) assert(!isOldMapName(n), n);
+const mesh = name => ({ isMesh:true, name, visible:true, parent:null, geometry:{index:{count:6},getAttribute:()=>({count:6})} });
+const map = { parent:null, traverse(fn){ this.kids.forEach(fn); } };
+map.kids=[mesh('Tier2_kenney_a'),mesh('Imp_Car_N1'),mesh('Terrain_x'),mesh('Roads_Tier1')];
+map.kids.forEach(k=>k.parent=map);
+const st=pruneBlenderMap(map);
+assert.equal(st.hiddenMeshes,2); assert.equal(map.kids[2].visible,true);
+const game=fs.readFileSync(new URL('../../web/game.js',import.meta.url),'utf8');
+assert(!game.includes("assets/imported/' + CAR_FILES"), 'old Kenney car load pruned');
+assert(game.includes('pruneBlenderMap(map)'));
+assert(game.includes('old procedural buildings never spawn'));
+const plc=fs.readFileSync(new URL('../../web/placement_consumer.js',import.meta.url),'utf8');
+assert(!plc.includes('bodyMesh') && plc.includes('mergeTemplateMeshes'), 'box cars pruned');
+console.log('prune_old_assets PASS hidden',st.hiddenMeshes);
