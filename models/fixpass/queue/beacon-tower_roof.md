@@ -1,9 +1,9 @@
 # beacon-tower roof
-status: BUILT
-owner: writer-coder
-claimed_at: 2026-12-17T21:44:02Z
+status: FAIL
+owner: critic
+claimed_at: 2026-12-17T21:57:58Z
 commit: a3b604cf2ff725e8e731a4c26de35a8db5f4ab15
 bytes: 711524
-score:
-fixes: apply5_roof.py pushed: Tarp_Canopy raised hems and seams, clean tarp and Top_Light paint; paint tris 3,484, total 6,968, atlas min 40.03. Needs build.
-round: 1
+score: 6
+fixes: Tarp hems/seams real; paint_tarp clean. Clean dirty top-prop tiles (remove all t.hatch and t.wear, keep 3 value bands, seams, fasteners): paint_mast (2 hatch, 1 wear -> Mast), paint_dish (2,1 -> Dish), paint_yagi (4,1 -> Yagi_Boom, Yagi_Elem_1..3), paint_arm (2,1 -> Floodlight_Arm), paint_head (3,1 -> Floodlight_Head), paint_solar (2,1 -> Solar_Panel), paint_flag (2,1 -> Flag).
+round: 2

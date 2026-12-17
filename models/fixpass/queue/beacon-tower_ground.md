@@ -1,9 +1,9 @@
 # beacon-tower ground
-status: BUILT
-owner: writer-coder
-claimed_at: 2026-12-17T21:49:48Z
+status: FAIL
+owner: critic
+claimed_at: 2026-12-17T21:57:58Z
 commit: a3b604cf2ff725e8e731a4c26de35a8db5f4ab15
 bytes: 711524
-score:
-fixes: apply8_ground.py pushed: 4 raised anchor plates per footing, 2 solar mount rails, 2 fuel can skid rails; clean footing, solar foot and fuel can paint; paint tris 4,108, total 8,216, atlas min 42.03. Needs build.
+score: 6
+fixes: Tiles clean. Geometry fixes: (1) footing anchor plates y 0.25..0.28 sit inside/flush with footing top 0.28 -> set y 0.28..0.32. (2) Solar_Foot mount rails y 0.15..0.19 buried/flush in foot top 0.19 -> set y 0.19..0.23. (3) Fuel_Can skids y 0..0.04 z -1.63..-1.57 / -1.43..-1.37 are inside can footprint (can z -1.65..-1.35, y 0..0.55) -> move to z -1.69..-1.65 and -1.35..-1.31 (proud of can faces), x 1.13..1.57.
 round: 1
