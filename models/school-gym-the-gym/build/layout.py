@@ -1,4 +1,5 @@
-"""<!-- SG5-layout -->
+"""<!-- SG6-layout -->
+<!-- SG5-layout -->
 <!-- SG4-layout -->
 # fixpass2-school-gym-the-gym-back-door
 # fixpass1-school-gym-the-gym-layout
@@ -195,8 +196,8 @@ R_LANT = alt(-9.72, -9.56, 5, 0.02)
 # Name tablet: 6 rings along z -9.68..-9.56, rect flat = 8*6 - 4 = 44
 R_TABLET = alt(-9.68, -9.56, 6, 0.015)
 # Windows: 15 rings along x, rect fan = 8*15 = 120 each
-R_WIN_P = alt(4.02, 4.20, 15, 0.02)
-R_WIN_N = alt(-4.20, -4.02, 15, 0.02)
+R_WIN_P = alt(4.03, 4.21, 15, 0.02)
+R_WIN_N = alt(-4.21, -4.03, 15, 0.02)
 # Back door and back window: 13 rings along z 9.35..9.51, rect flat = 8*13 - 4 = 100 each
 R_BDOOR = alt(9.35, 9.51, 13, 0.02)
 R_BWIN = alt(9.35, 9.51, 13, 0.02)
@@ -247,29 +248,29 @@ PARTS = [
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_LANT)),
     ("Name_Tablet", "Paint", (2.6, 0.5, 0.12), (0.0, 3.75, -9.65), "#D6C3A3", 44, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_TABLET)),
-    ("Win_PosX_1", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, -6.0), "#3B4A5A", 120, "prism",
+    ("Win_PosX_1", "Paint", (0.18, 2.6, 1.1), (4.12, 3.4, -6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
-    ("Win_PosX_2", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, -3.0), "#3B4A5A", 120, "prism",
+    ("Win_PosX_2", "Paint", (0.18, 2.6, 1.1), (4.12, 3.4, -3.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
-    ("Win_PosX_3", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, 0.0), "#3B4A5A", 120, "prism",
+    ("Win_PosX_3", "Paint", (0.18, 2.6, 1.1), (4.12, 3.4, 0.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
-    ("Win_PosX_4", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, 3.0), "#3B4A5A", 120, "prism",
+    ("Win_PosX_4", "Paint", (0.18, 2.6, 1.1), (4.12, 3.4, 3.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
-    ("Win_PosX_5", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, 6.0), "#3B4A5A", 120, "prism",
+    ("Win_PosX_5", "Paint", (0.18, 2.6, 1.1), (4.12, 3.4, 6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
-    ("Win_NegX_1", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, -6.0), "#3B4A5A", 120, "prism",
+    ("Win_NegX_1", "Paint", (0.18, 2.6, 1.1), (-4.12, 3.4, -6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Win_NegX_2", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, -3.0), "#3B4A5A", 120, "prism",
+    ("Win_NegX_2", "Paint", (0.18, 2.6, 1.1), (-4.12, 3.4, -3.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Win_NegX_3", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 0.0), "#3B4A5A", 120, "prism",
+    ("Win_NegX_3", "Paint", (0.18, 2.6, 1.1), (-4.12, 3.4, 0.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Win_NegX_4", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 3.0), "#3B4A5A", 120, "prism",
+    ("Win_NegX_4", "Paint", (0.18, 2.6, 1.1), (-4.12, 3.4, 3.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Win_NegX_5", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 6.0), "#3B4A5A", 120, "prism",
+    ("Win_NegX_5", "Paint", (0.18, 2.6, 1.1), (-4.12, 3.4, 6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
     ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.47), "#4E5434", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
-    ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.43), "#3B4A5A", 100, "prism",
+    ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.45), "#3B4A5A", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),
     ("Gable_Vent", "Paint", (1.0, 0.8, 0.14), (0.0, 6.3, -9.10), "#D6C3A3", 70, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),

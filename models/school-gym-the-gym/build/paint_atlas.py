@@ -233,50 +233,22 @@ def paint_apron(t, col, rng):
 
 
 def paint_brick(t, col, rng):
-    light = mix(BRICK_L, (240, 190, 160), 0.35)
-    dark = mix(BRICK_D, (26, 12, 10), 0.35)
-    deep = mix(BRICK_D, (14, 6, 6), 0.45)
-    stone_l = mix(CREAM, (255, 250, 235), 0.30)
-    stone_d = mix(CREAM, STONE, 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.25))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.35))
-    # brick courses: v=0 is the wall top y 6.85, v=1 the wall bottom y 0.65
-    rows = 22
-    for k in range(rows):
-        v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        c = mix(BRICK, BRICK_L, 0.30 if k % 2 == 0 else 0.10)
-        t.rect(0.0, v0, 1.0, v1, jit(c, rng, 4))
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.4)
-        t.line([(0.0, v0 + 0.006), (1.0, v0 + 0.006)], mix(BRICK, light, 0.40), 0.8)
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 16):
-            u = (j + off) / 16.0
-            if u < 0.995:
-                t.line([(u, v0), (u, v1)], deep, 1.1)
-    # worn brick patches (#B8664F)
-    for _ in range(26):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.04, 0.82)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.012, 0.025)
-        t.ell(cu, cv, ru, rv, mix(BRICK_L, col, rng.uniform(0.15, 0.50)))
-        t.ell(cu - ru * 0.2, cv - rv * 0.2, ru * 0.5, rv * 0.45, mix(BRICK_L, (255, 230, 210), 0.30))
-    # stone base paint (#D6C3A3) along the bottom of the wall
-    t.rect(0.0, 0.86, 1.0, 1.0, stone_d)
-    t.rect(0.0, 0.86, 1.0, 0.885, stone_l)
-    t.rect(0.0, 0.86, 1.0, 0.875, deep)
-    for j in range(1, 8):
-        u = j / 8.0
-        t.line([(u, 0.885), (u, 1.0)], mix(stone_d, deep, 0.35), 1.2)
-    t.rect(0.0, 0.985, 1.0, 1.0, mix(stone_d, deep, 0.35))
-    # moss and damp at the base
-    for _ in range(10):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.90, 0.99)
-        ru = rng.uniform(0.03, 0.07); rv = rng.uniform(0.012, 0.028)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-    t.hatch(0.03, 0.72, 0.97, 0.86, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.04, 0.97, 0.22, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG6-BRICK: 3 clean bands, crisp brick courses and stone base.
+    light = mix(col, BRICK_L, 0.62)
+    dark = mix(col, BRICK_D, 0.68)
+    deep = mix(BRICK_D, (24, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for i, v in enumerate((0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82)):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if i % 2 == 0 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.12)], deep, 1.2)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(CREAM, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (255, 230, 210), 0.30))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    rivets(t, ((0.10, 0.95), (0.50, 0.95), (0.90, 0.95)), deep, light)
 
 
 def paint_roof(t, col, rng):
@@ -332,140 +304,51 @@ def paint_foundation(t, col, rng):
 
 
 def paint_entry(t, col, rng):
-    light = mix(BRICK_L, (240, 190, 160), 0.35)
-    dark = mix(BRICK_D, (26, 12, 10), 0.35)
-    deep = mix(BRICK_D, (14, 6, 6), 0.45)
-    stone_l = mix(CREAM, (255, 250, 235), 0.30)
-    stone_d = mix(CREAM, STONE, 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.25))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.35))
-    # brick courses: v=0 top y 5.45, v=1 bottom y 0.65
-    rows = 16
-    for k in range(rows):
-        v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        c = mix(BRICK, BRICK_L, 0.30 if k % 2 == 0 else 0.10)
-        t.rect(0.0, v0, 1.0, v1, jit(c, rng, 4))
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.4)
-        t.line([(0.0, v0 + 0.008), (1.0, v0 + 0.008)], mix(BRICK, light, 0.40), 0.8)
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 10):
-            u = (j + off) / 10.0
-            if u < 0.995:
-                t.line([(u, v0), (u, v1)], deep, 1.1)
-    # stone trim (#D6C3A3): cornice band at the top and quoins at the sides
-    t.rect(0.0, 0.0, 1.0, 0.10, stone_d)
-    t.rect(0.0, 0.0, 1.0, 0.035, stone_l)
-    t.rect(0.0, 0.085, 1.0, 0.10, deep)
-    for j in range(1, 6):
-        u = j / 6.0
-        t.line([(u, 0.0), (u, 0.085)], mix(stone_d, deep, 0.35), 1.2)
-    for (u0, u1) in ((0.0, 0.07), (0.93, 1.0)):
-        t.rect(u0, 0.10, u1, 1.0, stone_d)
-        t.rect(u0, 0.10, u0 + 0.02, 1.0, stone_l)
-        for k in range(1, 9):
-            v = 0.10 + k * 0.10
-            t.line([(u0, v), (u1, v)], mix(stone_d, deep, 0.35), 1.2)
-    # worn brick patches
-    for _ in range(14):
-        cu = rng.uniform(0.10, 0.90); cv = rng.uniform(0.14, 0.90)
-        ru = rng.uniform(0.02, 0.05); rv = rng.uniform(0.012, 0.025)
-        t.ell(cu, cv, ru, rv, mix(BRICK_L, col, rng.uniform(0.15, 0.50)))
-    t.hatch(0.10, 0.72, 0.90, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.10, 0.12, 0.90, 0.30, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG6-ENTRY: 3 clean bands, crisp brick courses and stone trim.
+    light = mix(col, BRICK_L, 0.62)
+    dark = mix(col, BRICK_D, 0.68)
+    deep = mix(BRICK_D, (24, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for i, v in enumerate((0.12, 0.26, 0.40, 0.54, 0.68)):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if i % 2 == 0 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
+    t.rect(0.0, 0.84, 1.0, 1.0, mix(CREAM, col, 0.30))
+    t.line([(0.0, 0.84), (1.0, 0.84)], deep, 1.8)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(CREAM, dark, 0.25))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
 
 
 def paint_pediment(t, col, rng):
-    light = mix(col, (255, 250, 235), 0.40)
+    # SG6-PEDIMENT: 3 clean bands, crisp shadow band and outline.
+    light = mix(col, (244, 236, 218), 0.42)
     dark = mix(col, SAND, 0.55)
-    deep = mix(SAND, (30, 26, 20), 0.45)
-    shadow = mix(BRICK_D, col, 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], light)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], dark)
-    # stone blocks
-    for k in range(1, 4):
-        v = k / 4.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.6)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], light, 0.9)
-    for k in range(4):
-        v0 = k / 4.0; v1 = (k + 1) / 4.0
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 8):
-            u = (j + off) / 8.0
-            if 0.02 < u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.2)
-    # cornice: top band lighter, bottom shadow band (#984436 shadow)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.45))
-    t.rect(0.0, 0.10, 1.0, 0.13, deep)
-    t.rect(0.0, 0.84, 1.0, 1.0, shadow)
-    t.rect(0.0, 0.84, 1.0, 0.87, mix(shadow, deep, 0.35))
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.84, vertical=True, w=1.3)
-    t.hatch(0.03, 0.74, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    deep = mix(SAND, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(BRICK_D, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    t.line([(0.0, 0.90), (0.5, 0.98), (1.0, 0.90)], deep, 1.4)
+    rivets(t, ((0.12, 0.20), (0.50, 0.20), (0.88, 0.20), (0.12, 0.80), (0.88, 0.80)), deep, light)
 
 
 def paint_window(t, col, rng):
-    arch = CREAM
-    arch_l = mix(CREAM, (255, 250, 235), 0.35)
-    arch_d = mix(CREAM, SAND, 0.45)
-    sill = SAND
-    sill_l = mix(SAND, (240, 220, 190), 0.35)
-    sill_d = mix(SAND, (50, 40, 28), 0.45)
-    glass_l = mix(GLASS, (140, 150, 160), 0.35)
-    glass_d = mix(GLASS, (16, 20, 26), 0.40)
-    t.fill(jit(arch, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], arch_l)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], arch_d)
-    # stone arch frame: outer border and arched head (v=0 is the window top y 4.7)
-    t.rect(0.0, 0.0, 0.10, 1.0, arch_d)
-    t.rect(0.90, 0.0, 1.0, 1.0, arch_d)
-    t.rect(0.0, 0.0, 0.04, 1.0, arch_l)
-    t.rect(0.96, 0.0, 1.0, 1.0, arch_d)
-    # arch head: cream voussoirs around the top
-    for k in range(7):
-        a0 = math.pi * (k / 7.0)
-        a1 = math.pi * ((k + 1) / 7.0)
-        u0 = 0.5 - 0.40 * math.cos(a0); v0 = 0.26 - 0.20 * math.sin(a0)
-        u1 = 0.5 - 0.40 * math.cos(a1); v1 = 0.26 - 0.20 * math.sin(a1)
-        t.line([(u0, v0), (u1, v1)], arch_d, 2.0)
-        t.line([(u0, v0 - 0.012), (u1, v1 - 0.012)], arch_l, 1.0)
-    # sepia glass panes (painted, no transparency) inside the arch
-    pts = [(0.12, 0.90), (0.12, 0.26)]
-    for k in range(1, 12):
-        a = math.pi * (1.0 - k / 12.0)
-        pts.append((0.5 - 0.38 * math.cos(a), 0.26 - 0.17 * math.sin(a)))
-    pts += [(0.88, 0.26), (0.88, 0.90)]
-    t.poly(pts, glass_d)
-    pts2 = [(0.14, 0.88), (0.14, 0.26)]
-    for k in range(1, 12):
-        a = math.pi * (1.0 - k / 12.0)
-        pts2.append((0.5 - 0.36 * math.cos(a), 0.26 - 0.15 * math.sin(a)))
-    pts2 += [(0.86, 0.26), (0.86, 0.88)]
-    t.poly(pts2, GLASS)
-    # glass value bands and reflections
-    t.poly([(0.14, 0.30), (0.86, 0.30), (0.86, 0.40), (0.14, 0.46)], glass_l)
-    for (u0, v0, u1, v1) in ((0.14, 0.46, 0.46, 0.88), (0.54, 0.46, 0.86, 0.88)):
-        t.line([(u0 + 0.06, v1 - 0.06), (u0 + 0.16, v0 + 0.06)], mix(glass_l, (255, 250, 235), 0.35), 1.6)
-        t.line([(u0 + 0.12, v1 - 0.05), (u0 + 0.22, v0 + 0.07)], mix(glass_l, (255, 250, 235), 0.20), 1.0)
-    # mullions: vertical centre bar and horizontal bars
-    t.rect(0.46, 0.10, 0.54, 0.90, arch_d)
-    t.rect(0.47, 0.10, 0.50, 0.90, arch_l)
-    for v in (0.46, 0.68):
-        t.rect(0.10, v, 0.90, v + 0.05, arch_d)
-        t.rect(0.10, v, 0.90, v + 0.015, arch_l)
-    # stone sill (#A8946F) at the bottom
-    t.rect(0.0, 0.90, 1.0, 1.0, sill_d)
-    t.rect(0.0, 0.90, 1.0, 0.955, sill)
-    t.rect(0.0, 0.90, 1.0, 0.92, sill_l)
-    t.rect(0.0, 0.975, 1.0, 1.0, sill_d)
-    # hatching on the dark glass step and wear
-    t.hatch(0.14, 0.72, 0.86, 0.88, glass_d, 8, 0.06, -0.7, 1.1)
-    t.hatch(0.14, 0.50, 0.44, 0.66, glass_d, 4, 0.06, -0.7, 1.1)
-    t.hatch(0.54, 0.50, 0.86, 0.66, glass_d, 4, 0.06, -0.7, 1.1)
-    t.wear(arch_l, 3, 1.3)
+    # SG6-WINDOW: 3 clean bands, crisp arch frame, mullions and sill.
+    light = mix(col, (150, 170, 186), 0.42)
+    dark = mix(col, (18, 24, 32), 0.55)
+    deep = mix(dark, (10, 12, 16), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.10, 0.10, 0.90, 0.88, mix(col, dark, 0.20))
+    t.line([(0.10, 0.10), (0.90, 0.10), (0.90, 0.88), (0.10, 0.88), (0.10, 0.10)], deep, 1.8)
+    t.line([(0.50, 0.10), (0.50, 0.88)], deep, 1.6)
+    t.line([(0.10, 0.50), (0.90, 0.50)], deep, 1.6)
+    t.line([(0.10, 0.88), (0.30, 0.96), (0.70, 0.96), (0.90, 0.88)], mix(CREAM, col, 0.30), 2.0)
+    t.rect(0.06, 0.04, 0.94, 0.12, mix(CREAM, col, 0.35))
+    t.line([(0.06, 0.04), (0.94, 0.04), (0.94, 0.12), (0.06, 0.12), (0.06, 0.04)], deep, 1.4)
+    rivets(t, ((0.16, 0.16), (0.84, 0.16), (0.16, 0.82), (0.84, 0.82)), deep, light)
 
 
 def paint_door(t, col, rng, handle_side="r", glass=True):
@@ -538,33 +421,18 @@ def paint_tablet(t, col, rng):
 
 
 def paint_back_window(t, col, rng):
-    trim = CREAM
-    trim_l = mix(CREAM, (255, 250, 235), 0.35)
-    trim_d = mix(CREAM, SAND, 0.45)
-    glass_l = mix(GLASS, (140, 150, 160), 0.35)
-    glass_d = mix(GLASS, (16, 20, 26), 0.40)
-    t.fill(jit(trim, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], trim_l)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], trim_d)
-    # sepia glass panes (painted, no transparency): 2 x 2 grid
-    for (u0, v0, u1, v1) in ((0.12, 0.12, 0.46, 0.46), (0.54, 0.12, 0.88, 0.46),
-                             (0.12, 0.54, 0.46, 0.88), (0.54, 0.54, 0.88, 0.88)):
-        t.rect(u0, v0, u1, v1, glass_d)
-        t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, GLASS)
-        t.poly([(u0 + 0.02, v0 + 0.02), (u1 - 0.02, v0 + 0.02), (u1 - 0.02, v0 + 0.12), (u0 + 0.02, v0 + 0.18)], glass_l)
-        t.line([(u0 + 0.04, v1 - 0.06), (u0 + 0.14, v0 + 0.06)], mix(glass_l, (255, 250, 235), 0.35), 1.4)
-        t.line([(u0 + 0.10, v1 - 0.05), (u0 + 0.20, v0 + 0.07)], mix(glass_l, (255, 250, 235), 0.20), 1.0)
-        t.hatch(u0 + 0.03, v1 - 0.12, u1 - 0.03, v1 - 0.03, glass_d, 3, 0.05, -0.7, 1.0)
-    # mullions
-    t.rect(0.46, 0.0, 0.54, 1.0, trim_d)
-    t.rect(0.0, 0.46, 1.0, 0.54, trim_d)
-    t.rect(0.47, 0.0, 0.50, 1.0, trim_l)
-    t.rect(0.0, 0.47, 1.0, 0.50, trim_l)
-    # sill
-    t.rect(0.0, 0.92, 1.0, 1.0, trim_d)
-    t.rect(0.0, 0.92, 1.0, 0.945, trim_l)
-    t.hatch(0.03, 0.88, 0.97, 0.98, trim_d, 8, 0.08, -0.7, 1.2)
-    t.wear(trim_l, 3, 1.3)
+    # SG6-BACKWINDOW: 3 clean bands, crisp trim and mullions.
+    light = mix(col, (150, 170, 186), 0.42)
+    dark = mix(col, (18, 24, 32), 0.55)
+    deep = mix(dark, (10, 12, 16), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.08, 0.92, 0.92, mix(col, dark, 0.20))
+    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.8)
+    t.line([(0.50, 0.08), (0.50, 0.92)], deep, 1.6)
+    t.line([(0.08, 0.50), (0.92, 0.50)], deep, 1.6)
+    t.rect(0.04, 0.04, 0.96, 0.12, mix(CREAM, col, 0.35))
+    t.line([(0.04, 0.04), (0.96, 0.04), (0.96, 0.12), (0.04, 0.12), (0.04, 0.04)], deep, 1.4)
+    rivets(t, ((0.14, 0.16), (0.86, 0.16), (0.14, 0.84), (0.86, 0.84)), deep, light)
 
 
 def paint_vent(t, col, rng):

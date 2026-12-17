@@ -650,3 +650,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 5 (doors, SG5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: door leaves and lanterns 0.20 m deep at z -9.68 (proud 0.18 m, overlap 0.02 m); tablet 0.16 m deep at z -9.66; back door 0.20 m deep at z 9.48 (overlap 0.02 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
 
 <!-- SG5-readme -->
+
+- **Fix pass 6 (walls, SG6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: side windows moved to x +-4.13 (proud 0.17 m, overlap 0.01 m); back window moved to z 9.45 (overlap 0.03 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG6-readme -->
