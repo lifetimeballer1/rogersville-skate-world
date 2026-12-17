@@ -678,3 +678,14 @@ Fixed head `15c8841` (PR #97); pass 1 was 6/10 FAIL. Verifier report: `verify/pr
 - **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live gameplay 3,142 px, +2 calls / +1,912 tris).
 - **P1-1 atlas luma — closed** (40.36 min, 0 px <40; pass 1 149 px <20, min 16.93 Cable). **P1-2 UV — closed** (0 zero-area tris, cylinder u-along-axis 0.000 px on Cable/Collar/Mast parts; pass 1 28 zero-area, u from x). **P1-3 same-facing coplanar — closed** (0.0 mm²; pass 1 17,750.1 mm²). **P1-4 float/contact — closed** (cases/lenses/visors/cable seated; pass 1 5/15 mm floats and cable clips).
 - **New / still open (top items):** 1) spec checker fails — remove `Yoke_Neck` or make it visible, keep the yoke bar touching the mast; 2) spec Done-when boxes still unchecked (P2); 3) cable was checked by geometry only, not visually (back side unlit) — do not treat P1-4 cable as render-proven; 4) UV texel density 255..1,525 px/m (0.66..3.9 mm/px), README "one mm/px" claim not met (P2).
+
+## Audit: sandbag-stack (build pass 2)
+
+Fixed head `ba2963c` (PR #98); pass 1 was 7/10 FAIL. Verifier report: `verify/prop-sandbag-stack-fix1` (2026-12-17, 19 shots).
+
+**Round 2 verdict: 7/10 FAIL.** The pass-1 aligned-grid/gap blocker is fixed and the file/spec/tests pass, but the new running-bond overlap creates exposed same-facing coplanar on the top course (visible z-fighting strips) and a 20 mm bag overlap.
+
+- **Cheap hard gates:** 266,356 B, SHA-256 `451b573d…` = manifest; 1,416 + 1,416 = 2,832 tris; 2 draws / 2 materials; 3 nodes (2 mesh + 1 empty); atlas min **53.97** (0 px <30/40); ink growth 11.5 mm; bounds 1.20 x 0.61 x 0.48 m seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (19 shots; gameplay 3,478 px, +2 calls / +2,832 tris).
+- **P1-1 shapes/gaps — closed in form** (non-grid running-bond bag layout, slumps/ties read; verifier accepts the pass-1 shape/gap blocker fixed) **but replaced by a new defect:** `Bag_3_1`/`Bag_3_2`/`Bag_3_3`/`Bag_3_4` top faces share y = 0.48 → **7,815.3 mm² same-facing coplanar** (3,943.6 + 3,871.7) seen as z-fighting strips in `day-seam-top-front` / `day-seam-top-back`; top course bags also overlap **20 mm**.
+- **New / still open (top items):** 1) offset the four top-course bag tops/overlap (stagger the y or trim the 20 mm overlap) so the exposed same-facing coplanar is 0; 2) seam stills show the z-fighting at this head — re-verify after the offset; 3) spec Done-when boxes unchecked; docs luma floor note says "55 or more" while measured min is 53.97 (P2).
