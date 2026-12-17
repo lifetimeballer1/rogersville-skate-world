@@ -29,3 +29,21 @@ export function normalizePickupState(raw) {
   return { learned:[...new Set((raw?.learned||[]).filter(id=>valid.has(id)))],
            taken:[...new Set((raw?.taken||[]).filter(id=>valid.has(id)))] };
 }
+
+// Rendered new-asset toolbox at each untaken pickup. Template is the
+// models/loot-toolbox GLB clone; no old stand-in is spawned if it is absent.
+export function createBlueprintPickupMarkers({ THREE, scene, template, groundHeight, taken = [] }) {
+  const group = new THREE.Group(); group.name = 'blueprint-pickups';
+  const byId = new Map();
+  if (template && typeof template.clone === 'function') {
+    for (const p of BLUEPRINT_PICKUPS) {
+      const m = template.clone(true); m.name = 'blueprint-' + p.id;
+      const gy = groundHeight ? groundHeight(p.x, p.y) : 0;
+      m.position.set(p.x, Number.isFinite(gy) ? gy : 0, -p.y);
+      m.visible = !taken.includes(p.id); group.add(m); byId.set(p.id, m);
+    }
+  }
+  if (scene) scene.add(group);
+  return { group, refresh(takenNow = []) { for (const [id,m] of byId) m.visible = !takenNow.includes(id); },
+           visibleIds: () => [...byId].filter(([,m])=>m.visible).map(([id])=>id) };
+}

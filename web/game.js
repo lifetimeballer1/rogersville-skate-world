@@ -20,7 +20,7 @@ import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
 import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
-import { nearestPickup, takePickup, normalizePickupState } from './blueprint_pickups.js';
+import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -29,7 +29,7 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
-import { createBaseHouseSite, LEE_ST_SITE_ID, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
+import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
@@ -180,11 +180,11 @@ function renderTrickLog() {
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
 // Survival is an untimed sandbox: a day/night cycle banded by vehicle tier
-// (240 s Day 1 skate, 210 s Days 2-4 bike at drag-cruise 7.43 m/s, 120 s
+// (240 s Day 1 skate, 300 s Days 2-4 bike at drag-cruise 12 m/s, 120 s
 // Day 5+ car — pacing audit R1), with the Hollow swarm active from dusk to
 // dawn. The timed skate run keeps RUN_SECONDS.
 const SURVIVAL_DAY1_SECONDS = 240;
-const SURVIVAL_BIKE_TIER_SECONDS = 210;
+const SURVIVAL_BIKE_TIER_SECONDS = 300;
 const SURVIVAL_CAR_TIER_SECONDS = 120;
 function dayLengthFor(day) {
   const d = Math.round(Number(day)) || 1;
@@ -324,7 +324,7 @@ const VEH = {
             len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
   skate:  { name: 'Skateboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
-  bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
+  bike:   { name: 'Bicycle',    maxV: 11, accel: 4.2, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   car:    { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
             len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
@@ -344,7 +344,7 @@ const VEH = {
   // New types: copy nearest base, adjusted only where GLB dims force it.
   longboard: { name: 'Longboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
-  ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
+  ebike:     { name: 'E-Bike',    maxV: 12, accel: 4.9, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
                len: 2.10, w: 1.15, cam: 8.0, camH: 0.72, fov: 58 },
@@ -5861,7 +5861,7 @@ document.body.appendChild(saveBtn);
 // ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
 let base = null, baseReady = false, buildMode = false;
 let baseBuildUi = null, houseKit = null;
-let baseHouse = null, roadRouter = null;
+let baseHouse = null, roadRouter = null, blueprintMarkers = null;
 
 // Guide route through the entrance gap: the road polyline clips the corner of
 // the quarantine barrier by 8 cm. Add the gap centre as a waypoint so the
@@ -6080,7 +6080,7 @@ const profileStorageShim = {
 };
 // Pull base_build's claim state from the profile before its controller boots.
 try {
-  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = LEE_ST_SITE_ID;
+  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = HOME_1205_SITE_ID;
 } catch (e) { /* default profile already has a site */ }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
@@ -7697,10 +7697,10 @@ function applyDamage(index, amount) {
 function houseInRaidBase() {
   if (!baseHouse) return false;
   const claimed = claimedBaseId();
-  if (claimed === LEE_ST_SITE_ID) return true;
+  if (claimed === HOME_1205_SITE_ID) return true;
   if (claimed) return false;
   const site = base && base.getSite ? base.getSite() : null;
-  return !!(site && site.id === LEE_ST_SITE_ID);
+  return !!(site && site.id === HOME_1205_SITE_ID);
 }
 function raidDefensePieces() {
   const real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
@@ -7826,7 +7826,7 @@ function resolveRaidNight(reason) {
   // windows). Only an existing barricade has HP; an open/closed bare door is
   // just a door. Weather wear is handled at dawn, never here.
   const houseLines = [];
-  if (baseHouse && claimedBaseId() === LEE_ST_SITE_ID) {
+  if (baseHouse && claimedBaseId() === HOME_1205_SITE_ID) {
     const target = baseHouse.raidTarget();
     if (target) {
       const baseHit = target.kind === 'door' ? RAID_DMG.gate : 20;
@@ -8282,7 +8282,7 @@ function initBase() {
       3: peekTier(3),
     };
     baseHouse = createBaseHouseSite({
-      THREE, scene,
+      THREE, scene, spec: HOME_1205_HOUSE_SPEC,
       groundHeight: (x, y) => groundHeight(x, y),
       state: savedHouse,
       modelTemplate: houseTpl || null,
@@ -8297,6 +8297,10 @@ function initBase() {
       for (const t of [1, 2, 3]) modelSources['baseHouse.barricade.t' + t] = pieceModels.barricades[t];
     }
     if (!houseTpl) loadBaseHouseModel();
+    const toolboxTpl = modelPack.peek(MODEL_IDS.loot.toolbox);
+    const makeMarkers = (tpl) => { blueprintMarkers = createBlueprintPickupMarkers({ THREE, scene, template: tpl, groundHeight: (x,y)=>groundHeight(x,y), taken: normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken }); };
+    if (toolboxTpl) makeMarkers(toolboxTpl);
+    else modelPack.load(MODEL_IDS.loot.toolbox).then(g=>{ if(g?.scene) makeMarkers(g.scene); }).catch(()=>{});
   } catch (e) {
     baseHouse = null;
     toast('Base house failed: ' + e.message, 3);
@@ -8477,7 +8481,7 @@ function initBase() {
           onUndo: () => baseUndo(),
           canUndo: () => baseUndoStack.length > 0,
           houseInfo: () => (baseHouse ? baseHouse.getUIInfo() : null),
-          houseSiteId: LEE_ST_SITE_ID,
+          houseSiteId: HOME_1205_SITE_ID,
           onHouseBarricade: (id) => baseHouseBarricade(id),
           onHouseRepair: (id) => baseHouseRepair(id),
           onHouseDoor: (open) => baseHouseSetDoor(open),
@@ -8920,6 +8924,7 @@ function takeBlueprintHere(id) {
   const r = takePickup({ ...cur, chits: inventory.chits || 0 }, id);
   if (!r.ok) return false;
   survivalProfile.flags.blueprints = { learned: r.learned, taken: r.taken };
+  if (blueprintMarkers) blueprintMarkers.refresh(r.taken);
   inventory.chits = r.chits; saveInventory();
   toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
   return true;
