@@ -1058,3 +1058,17 @@
 - **Overlap / wave:** no new visible overlap on the roof; trim sits on roof edges.
 - **Gate checks:** GLB 621,504 B PASS (< 1.5 MB); paint 4,232 ≤ 6,000 PASS; total 8,464 ≤ 20,000 PASS; draws 2 PASS; atlas 1024 px, min luma 43, 0 px < 30 PASS; spec check PASS. **FAIL: ink max displacement 0.0750 m = 75 mm > 45 mm** (log: `maxdisp=0.0750 clamped=50`).
 - **Top fix:** ink shell cap is `2.5 * INK_T` with `INK_T = 0.030` (`layout.py` line 42) → 75 mm. Set `INK_T = 0.018` to cap ink at 45 mm.
+
+## Region polish: DOORS / WINDOWS — town-hall (dcc4e9b4) — 8/10 (gate fail: ink)
+
+- **Date:** 2026-12-17. **Region:** DOORS and WINDOWS only. **Built head:** `dcc4e9b4c08ef49afa10dd303926c304bb4f0520` (GLB 621,504 B).
+- **Clean tiles:** `paint_door_l`, `paint_door_r`, `paint_win_front`, `paint_win_side`, `paint_threshold` have 0 hatch, 0 blobs, 0 wear. They paint 3 value bands, crisp panels/muntins and edge lines. No wave source remains on doors or windows.
+- **Geometry in GLB:** `Door_Leaf_L`/`Door_Leaf_R` prisms 1.28 × 2.7 × 0.14 at z -5.87 (-5.94..-5.80) with 18 bevel rings; casing jamb/head boxes z -6.02..-5.80, outer x ±1.42, head y 3.40..3.52; handles at -6.00..-5.94. Leaf front sits 80 mm behind casing front. `Win_Front_*` prisms 1.4 × 2.4 × 0.16 at z -5.88 (-5.96..-5.80) with jambs at cx±0.70..0.78, lintel y 5.80..5.94, sill y 3.28..3.40 at z -6.06..-5.80 → glass 60–100 mm behind casing. `Win_Side_*` prisms 0.16 × 2.0 × 1.2 at x ±9.88, casing to ±10.0 → glass 40 mm behind casing. GLB confirms casing z -6.04/-6.06 and frame z -5.96.
+- **Overlap:** each door jamb box (x -1.42..-1.30) and head box (y 3.40..3.52) overlap in a 0.12 × 0.12 m corner, with coplanar front faces at z = -6.02. No other overlap. Assemblies sit proud of the wall face (0.20–0.26 m); `Body` has no recess cut.
+- **Gate checks:** GLB 621,504 B PASS; paint 4,232 ≤ 6,000 PASS; total 8,464 ≤ 20,000 PASS; draws 2 PASS; atlas 1024 px, min luma 43, 0 px < 30 PASS; spec PASS. **FAIL: ink max displacement 75 mm > 45 mm** (`INK_T = 0.030`, cap = 2.5 × INK_T).
+- **Top fixes (exact):**
+  1. `Door_Leaf_L` / `Door_Leaf_R` head box: change x span from -1.42..0.00 and 0.00..1.42 to -1.30..0.00 and 0.00..1.30 so the head butts the jamb and does not overlap it (removes 0.12 × 0.12 m coplanar faces at z -6.02 on both doors).
+  2. Ink: set `layout.py` `INK_T = 0.018` (cap 45 mm).
+  3. Optional: cut a 0.06 m recess in `Body` front/side walls behind each casing, or accept 0.20–0.26 m applied casing.
+
+**DOORS / WINDOWS score: 8/10 on region detail and clean paint; gate FAIL (ink).**
