@@ -246,6 +246,25 @@ this base, so the build follows the spec part table literally. Builder scripts:
 `models/weapon-skateboard/weapon-skateboard.blend` (packed atlas); GLB 92,244
 bytes, SHA-256
 `68fc1a6ce098d2f92eb1a71e8bc144093c0c8eccdfafe5629a9a91218582b94f`.
+`weapon-crowbar` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-crowbar.md`, `weapons_sheet.webp` 02 Crowbar): 60 cm
+rusty steel crowbar with a bent, forked chisel tip at -Z and a flattened pry
+end at +Z. 7 parts (7 hull, 0 detail), 312 paint tris + 312 ink tris = 624,
+2 draws, 2 materials (`mat_weapon-crowbar`, `ink`), one 1024 px hand-painted
+atlas (`models/weapon-crowbar/weapon-crowbar-paint.png`, 7 tiles, 3 value
+bands + hatching). Paint is one mesh `WeaponCrowbar_Paint` plus one merged
+ink mesh `WeaponCrowbar_ink`; the ink shell covers all 7 hull parts at
+0.004 m (item class). The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.03, 0.18) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-crowbar/build/`. Editable source
+`models/weapon-crowbar/weapon-crowbar.blend` (packed atlas); GLB 69,748
+bytes, SHA-256
+`1d7616b6ecd98a25672f6fd50bf6e23d1a49767d1007b9a22821e3aee6ee6657`.
 
 ## Buildings
 

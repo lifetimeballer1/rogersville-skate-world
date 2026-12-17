@@ -433,6 +433,11 @@
       "bytes": 457976
     },
     {
+      "id": "weapon-crowbar",
+      "file": "weapon-crowbar/weapon-crowbar.glb",
+      "bytes": 69748
+    },
+    {
       "id": "weapon-skateboard",
       "file": "weapon-skateboard/weapon-skateboard.glb",
       "bytes": 92244
