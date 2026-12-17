@@ -491,3 +491,76 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+
+## Verifier - 2026-12-17 - PR #60 sedan (rebuilt)
+
+Branch: `verify/sedan` (PR #60 head `7cbf71e` merged on base `0ffae38`). One PR against `feat/rogersville-skate-world`; never pushed to base; not merged. Added only this section, one `COORDINATION.md` line and 6 screenshots; no model, web or data file edited.
+
+Status: **ISSUES** - files, tests, game load, nodes, wheel spin/steer, glass, taillights and noon silhouette pass; the paint does NOT land on the body panels (UV bug confirmed in game, ISSUES 1); night readability at exposure 0.86 fails (ISSUES 2).
+
+### Files match PR #60
+- `models/sedan/sedan.glb`: **450,500 bytes**, SHA-256 `2a3fe5692db11538b35e84e992ec0b8eaf1fa40c71b199aea3ad2838f6bab66e` = PR head blob and request.
+- `models/manifest.json`: `{"id": "sedan", "file": "sedan/sedan.glb", "bytes": 450500}` (74 models; base was 244208). `models/README.md` note (lines ~165-192) matches: 53 parts, 3,140 paint + 3,140 ink = 6,280 tris, 8 draws / 4 materials waiver (same as police-cruiser), 1024 px atlas (47 tiles), wheel nodes at hub centres, `mat_sedan` renamed `mat_sedan_paint` for `tintCarCopy`.
+- GLB JSON chunk: glTF 2.0 (Blender I/O v5.2.40), `KHR_materials_specular`, no compression; nodes `Sedan_Root` -> `Sedan_glass` (236 tris, `mat_sedan_glass`, no UV), `Sedan_ink` (3,140 tris, `ink`, UV `HullPart`), `Sedan_Paint` (1,880 tris, `mat_sedan_paint`, COLOR_0 + TEXCOORD_0), `Sedan_taillight` (64 tris, `mat_sedan_taillight`), `wheel_FL/FR/RL/RR` (240 tris each, `mat_sedan_paint`, T (+-0.80, 0.33, +-1.35)); 6,280 tris total (paint 1,880 + 4x240 + 236 + 64 = 3,140); 4 materials (`mat_sedan_paint` rough 0.95, `mat_sedan_glass` rough 0.72, `mat_sedan_taillight` rough 0.82, `ink` rough 1.0); 1 PNG atlas `sedan-paint` (80,449 B, embedded == `models/sedan/sedan-paint.png`); scene extras `audit_class=vehicle`, `audit_size_m='1.85,4.90,1.44'`. Ink material style (rough 1.0, spec 0, no COLOR_0) as with bicycle, not spec text; `refs/roger-vehicles-ref-sheet.webp` not in repo.
+
+### Spec check and node tests
+- `python3 tools/check_model_spec.py models/specs/sedan.md`: PASS sedan, 1/1 specs pass (exit 0).
+- `node tests/js/*.mjs` (all exit 0): `base_house_barricade_test.mjs`, `base_house_glb_swap_test.mjs`, `base_house_raid_test.mjs`, `base_piece_dropin_test.mjs`, `model_slots_test.mjs`, `weapons_test.mjs` all PASS. No sedan-specific test exists in `tests/js/`.
+
+### UV audit (root cause of the paint failure)
+- Per-triangle UV areas from the GLB `TEXCOORD_0`: `Sedan_Paint` 1,880 tris: **zero UV area 1,464 (77.9%)**, mapped 416. Wheels: tyre 168/168 mapped (UV area sum 0.101 per wheel); **hubcap 72/72 zero UV area** (288 tris). Zero-UV paint-material tris: **1,752 / 2,840 (61.7%)**.
+- **21 body parts have ALL tris zero UV area**: Hood, Trunk, Pillar_A_L/R, Pillar_B_L/R, Axle_Mount_FL/FR/RL/RR, Front_Fascia, Rear_Fascia, Bumper_F, Bumper_R, Grille, Headlight_L/R, Mirror_L/R, Mirror_Arm_L/R. Plus **4 hubcaps** (72 tris each). Near-zero: Roof 85/87 tris zero (UV area 0.00003), Pillar_C_L 23/25, Pillar_C_R 22/24. **28 of 47 parts effectively flat = critic's 28/47 confirmed.**
+- Mixed: Fender_FL 24/46 mapped, Fender_FR 24/45, Fender_RL 27/46, Fender_RR 27/47, Door_L/R 19/45, Beltline 40/152, Lower_Body 59/116, Sills 27/38, Floor_Pan 53/94, Arch_Lips 16/41-42; Roof 2/87, Pillar_C 2/25.
+- Cause: `box_uv`/`assign_uv` in `models/sedan/build/build_sedan.py` (~lines 362-415) compare spec-coord vertices `(sx, sy, sz) = (x, y_b, -y_b)` against Blender-coord mesh bounds (`xmin..zmax`), so u/v clamp to 0/1 for the prism/hubcap branches. Only the `tyre` and `arch` (|nx| <= 0.7) branches use the correct spec-coord formulas - those tris show paint.
+- Atlas vs what the UVs sample (same 1024 atlas): Hood tile mean luma 140.0 sd 33.3 -> sampled 76.4 sd 10.7 across tris; Roof tile 121.2 / 35.4 -> flat (62,70,59) luma 67.4 sd 0.3 (one texel); Trunk 136.7 / 31.4 -> 74.2 / 8.6; Bumper_F 94.3 / 32.6 -> 66.4 / 4.1; Headlight_L tile 181.1 / 42.9 -> flat (116,104,87); hubcap tile 141.3 / 53.0 -> flat ~(76,74,67). The atlas tiles are good; the UVs collapse to their edge row / one texel.
+
+### Browser check (390x844, cloud preview, local server of the merged branch)
+- `models/sedan/sedan.glb` fetched: HTTP 200, 450,500 bytes. Only sedan resource `/models/sedan/sedan.glb`; old `/assets/player/vehicles/sedan.glb` not requested. `modelPack`: failed [], warnings 0. `modelSources['playerVehicle.car'] = 'new:sedan'`, `modelSources['car.sedan'] = 'new:sedan'` (parked/traffic sedans also load the new GLB via `modelPack.load('sedan')` + `tintCarCopy`).
+- Rig (`makeGlbRig` cat car): `rigs.car.glb` true, `wheels` 4 (radius 0.33), `steerWheels` 2 (`wheel_FL`, `wheel_FR`), `brakeLightMats` 1 (cloned `mat_sedan_taillight`, emissive (1, 0.08, 0.03) x 0.12 idle), `Sedan_glass` material cloned: transparent true, opacity 0.38, depthWrite false; rider mounted, anim `CarDrive`.
+- **Wheels spin and steer.** `rotation.z -= (player.v / w.radius) * dt`; front wheels `rotation.y` follow steer.
+  - Gas (26 frames, v 0 -> 6.24 m/s): all 4 wheel spin angles 81.798 -> 68.584 rad (delta **-13.214 rad**); steer 0.
+  - Gas continued: v 8.87 m/s, spin 53.472.
+  - Gas + Left (16 frames): v 11.02 m/s, spin 29.113, front steer **-0.281 rad** (both FL/FR), heading 0 -> -1.132 rad.
+  - Stationary Left: steer -0.327 -> release -0.016 (returns to 0).
+- **Page errors: 0** (`window.__verifyErrors` [], `lastFrameError` null in every probe). Failed requests: `/manifest.webmanifest` only (preview proxy, not game code).
+- Shots (all 390x844, `models/screenshots/`): `sedan-verify-noon-390x844.png` (day 6, 12:07, Noon, clear, exposure 0.97, lightDim 0.000, HUD; Turner Lindsey south end photo spot 1, car south-facing, front 3/4, parked/idle), `-closeup-front-390x844.png` (zoom 0.72, front 3/4), `-closeup-rear-390x844.png` (zoom 0.80, rear 3/4), `-driving-390x844.png` (chase, gas held, v 6.24 m/s, `CarDrive`, day 6 12:35), `-night-390x844.png` (day 6, 86% of day, HUD 22:24 Night, `timeOfDay` preset Dusk, exposure 0.86, clear lightDim 0.026), `-paint-crops.png` (3x crops of roof/hood/fascia/bumper/trunk/lamps/fender from the noon close-up canvases).
+
+### Pixel numbers (clean canvas capture, same frame/camera; masks from mesh ID render)
+Noon (clear, exposure 0.97, lightDim 0.000)
+- Whole car: **34,908 px**; bbox x 37-283, y 299-497 = **246 x 198 px**; median sRGB **[50, 41, 23]**; mean luma 43.1 (p10 6, p90 77); ring background luma 81.0.
+- Ink 2,863 px (**8.2%**), median sRGB **[13, 4, 1]**, luma 6.9; paint 27,489 px (78.7%), **[47, 38, 20]**, luma 41.1, sd 26.7; glass 4,556 px (13.1%), **[87, 76, 55]**, luma 77.3, sd 7.6; taillight 0 px (not visible from front).
+- Ink vs paint luma gap **33.7**; ink vs background **74.1**; paint vs background 39.9.
+
+Night (day 6, 86% of day, HUD Night 22:24, exposure 0.86, clear, lightDim 0.026)
+- Whole car: **29,714 px**; bbox x 142-381, y 422-593; median sRGB **[1, 0, 0]**; mean luma 2.8 (p10 0, p90 7); ring background luma 9.8.
+- Ink 2,838 px (9.6%) luma **0.4**; paint 22,206 px (74.7%) luma **2.4**, sd 5.2; glass 3,751 px (12.6%) [2, 2, 2]; **taillight 919 px (3.1%), median sRGB [79, 2, 3], luma 18.5** (only readable part of the car).
+- Ink vs paint gap **0.0**; car vs background -7.0.
+
+Close-up panels (noon, paint pixels only; hp = mean |luma - 3x3 neighbour mean|, pale = pixels > median + 25 luma)
+- roof: n 3,673; [47, 37, 20]; mean L 41.2; sd 19.9; hp **3.0**; pale 7.2%
+- hood: n 12,078; [51, 42, 23]; L 42.2; sd 21.3; hp **2.1**; pale 6.8%
+- trunk: n 8,149; [51, 41, 24]; L 36.2; sd 24.5; hp **1.6**; pale 2.8%
+- bumper F: n 8,481; [25, 19, 10]; L 22.9; sd 15.2; hp **1.3**; pale 4.4%
+- bumper R: n 7,487; [7, 2, 0]; L 10.1; sd 11.5; hp **0.8**; pale 13.9%
+- rear fender L (mapped, control): n 2,087; [48, 33, 15]; L 59.4; sd **54.8**; hp **5.0**; pale **37.5%**
+- rear fender R (mapped, control): n 634; [73, 64, 36]; L 73.1; sd **45.1**; hp **4.2**; pale **36.4%**
+- taillights: n 1,271; [135, 20, 15]; L 45.2; sd 5.0 (read at noon). Rear glass n 5,917; [87, 76, 55]; L 76.5; sd 5.0. Windshield n 5,735; L 75.5; sd 6.2.
+
+### Read at 390 px
+- **Paint lands on body panels? NO (ISSUES 1).** The hand-painted tiles do not show on the hood, roof, trunk, bumpers, fascias, grille, headlights, pillars A/B/C, mirrors, axle mounts or hubcaps. In game those panels are a flat dark olive fill with straight cream bands: the hood and roof show two clean cream stripes (6.8-7.2% pale pixels), the trunk one stripe, the bumpers small pale smears; local detail energy hp 0.8-3.0. The mapped parts show the real paint: the rear fenders are light sage-grey with red rust spots (sd 45-55, hp 4.2-5.0, 36-38% pale), as are the front fenders and door strips. The car reads two-tone: dark flat body panels against light sage fenders/doors. The pale stripes are the atlas tile edge rows smeared across whole triangles, not the tile artwork (tiles: Hood mean luma 140 sd 33, Roof 121/35, Trunk 137/31, Bumper_F 94/33; sampled flat colours 66-76 luma).
+- Noon silhouette and ink: PASS. At 390 px the car is 246 x 198 px and reads as a boxy 4-door sedan (hood, cabin with glass, trunk, bumpers, 4 wheels); ink outline is 8.2% of car pixels, luma 6.9 vs paint 41.1 (gap 33.7) and vs background 81.0 (gap 74.1); the silhouette reads as a dark car with a black outline against the tan road. Subject is clear of the HUD.
+- Glass and taillight read: PASS. Glass is a flat light pane (median [87, 76, 55], luma 77, 13% of car px), clearly lighter than the body (paint luma 41); the rider's arm/handlebar shows through the windshield in the front close-up. Taillights read as two red rectangles: noon rear close-up 1,712 px (3.6% of car px) median [135, 20, 15]; night 919 px median [79, 2, 3] (emissive x 0.12 idle). Headlights read as flat tan blocks (sampled flat colour, see ISSUES 1). Hubcap faces were not visible from the captured angles (wheels sit behind the bumpers); their flatness is from the UV audit only.
+- Night: FAIL (ISSUES 2). Car median sRGB [1, 0, 0], mean luma 2.8, ink 0.4 vs paint 2.4 (gap 0.0), car darker than the road ring (9.8) by 7 luma. Only the red taillights read (3.1% of car px, luma 18.5); body, glass and ink outline are black. Same scene-level night issue as rider PR #65 and bicycle PR #59; not sedan-specific.
+
+### ISSUES
+1. **Paint does not land on most body panels - UV bug confirmed in game.** `box_uv`/`assign_uv` axis mismatch in `models/sedan/build/build_sedan.py` (~lines 362-415) collapses UVs to zero area on 1,464/1,880 `Sedan_Paint` tris (77.9%) and all 4 hubcaps (288 tris): 25 parts fully zero-UV + Roof/Pillar_C nearly all zero = 28 of 47 parts. In game: hood, roof, trunk, bumpers, fascias, grille, headlights, pillars, mirrors, axle mounts and hubcaps show flat dark olive + straight cream smears (hp 0.8-3.0) instead of the tiles; mapped fenders/doors show light sage with rust (hp 4.2-5.0). Fix: compute `box_uv` in spec coordinates (or convert verts to Blender coords) for the prism/hubcap branches, rebuild, re-check UV area per part + re-shoot. Not fixed here (verifier does not edit model files).
+2. **Night readability at exposure 0.86 fails.** Car median sRGB [1, 0, 0], ink/paint gap 0.0, car 7 luma darker than the road; only taillights read. Same scene-level result as rider and bicycle; fix belongs in `web/` (night light/exposure) or an emissive/rim response, not the model.
+3. Minor: `refs/roger-vehicles-ref-sheet.webp` absent -> palette/shape match to the reference sheet not scored. Not a PR defect.
+4. Notes (not defects): parked/traffic sedans use `new:sedan` with `tintCarCopy` tinting `mat_sedan_paint` (loaded at boot; the shots show the player's sedan only). `mat_sedan_glass` is authored opaque in the GLB and made transparent (0.38) by the game; `mat_sedan_taillight` has no emissive in the GLB, the game adds it.
+
+### NOT VERIFIED
+- Real phone hardware: desktop Chromium via cloud preview at 390x844 viewport, DPR 1.
+- Live GitHub Pages: tested a local server of the merged branch.
+- Reference sheet palette match (file not in repo).
+- Parked/traffic sedan with a tinted body in frame; a true side view or wheel/hubcap close-up (chase camera look-offset pushes a side view off-frame at 390 px).
+- Night in rain/storm, dawn/golden shots; build scripts/.blend not rerun (out of scope).
