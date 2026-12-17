@@ -1,0 +1,811 @@
+"""# fixpass1-farmhouse-atlas
+Hand-painted 1024 px atlas for farmhouse (system Python + PIL).
+
+20 tiles: House_Body, Roof 256 px; Door, Win_Lower_L, Win_Lower_R, Win_Upper_L,
+Win_Upper_R, Porch_Roof 192 px; Foundation, Chimney, Porch_Deck, Kudzu 160 px;
+Win_Side_L, Win_Side_R, Porch_Rail, Porch_Steps 128 px; Porch_Post_1..4 64 px.
+Every tile gets 3 hard value bands, hatching on the dark step and edge wear.
+Palette from the spec: stone base #8C7A64 + #6A5A4A; white clapboard #D6C3A3 +
+#A8946F peeling + #E8E1CF; tin roof #8B939C + #A6512A rust + #6E3320; stone
+chimney #7A756C + #56606A + #5A7830 moss; porch deck #907060 + #6A5040; porch
+roof tin #8B939C + #A6512A; posts #6A5040; rail #907060 + #6A5040 (broken sag
+painted); steps #907060; door #6A5040 + #43332A panels + #56606A handle;
+boarded lower windows #6A5040 boards + #6E7048 shutters + #D6C3A3 trim; upper
+and side windows #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim; kudzu
+#5A7830 + #384820 + #7C9648. No lettering, no house numbers, no signs.
+"""
+import math
+import os
+import random
+import sys
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import layout as L
+
+OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")) if os.path.basename(HERE) == "build" else HERE,
+                   "farmhouse-paint.png")
+
+
+def H(h):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def mix(a, b, t):
+    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def jit(c, rng, a=8):
+    d = rng.randint(-a, a)
+    return tuple(max(0, min(255, v + d + rng.randint(-3, 3))) for v in c)
+
+
+class T:
+    def __init__(self, dr, rect, rng):
+        self.d = dr
+        self.x0, self.y0, self.x1, self.y1 = rect
+        self.w = float(self.x1 - self.x0)
+        self.h = float(self.y1 - self.y0)
+        self.rng = rng
+        self.k = self.w / 100.0
+
+    def P(self, u, v):
+        return (self.x0 + u * self.w, self.y0 + v * self.h)
+
+    def fill(self, c):
+        self.d.rectangle([self.x0, self.y0, self.x1 - 1, self.y1 - 1], fill=c)
+
+    def poly(self, pts, c):
+        self.d.polygon([self.P(u, v) for u, v in pts], fill=c)
+
+    def line(self, pts, c, w=1.4):
+        px = []
+        for u, v in pts:
+            x = min(max(self.x0 + u * self.w, self.x0), self.x1 - 1)
+            y = min(max(self.y0 + v * self.h, self.y0), self.y1 - 1)
+            px.append((x, y))
+        self.d.line(px, fill=c, width=max(1, int(round(w * self.k))))
+
+    def rect(self, u0, v0, u1, v1, c):
+        if u1 < u0:
+            u0, u1 = u1, u0
+        if v1 < v0:
+            v0, v1 = v1, v0
+        self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], fill=c)
+
+    def ell(self, cu, cv, ru, rv, c):
+        x, y = self.P(cu, cv)
+        self.d.ellipse([x - ru * self.w, y - rv * self.h, x + ru * self.w, y + rv * self.h], fill=c)
+
+    def ring(self, cu, cv, ru, rv, c, w=1.4, n=20):
+        pts = []
+        for i in range(n + 1):
+            a = 2.0 * math.pi * i / n
+            pts.append((cu + ru * math.cos(a), cv + rv * math.sin(a)))
+        self.line(pts, c, w)
+
+    def hatch(self, u0, v0, u1, v1, c, n, length=0.14, ang=-0.7, w=1.3, jitter=0.25):
+        rng = self.rng
+        for _ in range(n):
+            u = rng.uniform(u0, u1)
+            v = rng.uniform(v0, v1)
+            ln = length * rng.uniform(0.6, 1.3)
+            a = ang + rng.uniform(-jitter, jitter)
+            du, dv = math.cos(a) * ln, math.sin(a) * ln
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+    def blobs(self, c, n, u0=0.05, v0=0.05, u1=0.95, v1=0.95, r=0.05):
+        rng = self.rng
+        for _ in range(n):
+            self.ell(rng.uniform(u0, u1), rng.uniform(v0, v1), rng.uniform(r * 0.5, r * 1.4),
+                     rng.uniform(r * 0.5, r * 1.2), c)
+
+    def wear(self, c, n=4, w=1.8):
+        rng = self.rng
+        for _ in range(n):
+            e = rng.choice(["l", "r", "t", "b", "m"])
+            if e == "l":
+                u, v = 0.03, rng.uniform(0.08, 0.9)
+                du, dv = rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "r":
+                u, v = 0.97, rng.uniform(0.08, 0.9)
+                du, dv = -rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "t":
+                u, v = rng.uniform(0.08, 0.9), 0.03
+                du, dv = rng.uniform(-0.04, 0.04), rng.uniform(0.05, 0.16)
+            elif e == "b":
+                u, v = rng.uniform(0.08, 0.9), 0.97
+                du, dv = rng.uniform(-0.04, 0.04), -rng.uniform(0.05, 0.16)
+            else:
+                u, v = rng.uniform(0.12, 0.85), rng.uniform(0.15, 0.85)
+                du, dv = rng.uniform(0.06, 0.18) * rng.choice([-1, 1]), rng.uniform(-0.05, 0.05)
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+    def dash(self, pts, c, w=1.3, on=0.03, gap=0.025):
+        for i in range(len(pts) - 1):
+            u0, v0 = pts[i]
+            u1, v1 = pts[i + 1]
+            du, dv = u1 - u0, v1 - v0
+            ln = math.hypot(du, dv)
+            if ln < 1e-6:
+                continue
+            t = 0.0
+            while t < ln:
+                a = t / ln
+                b = min(ln, t + on) / ln
+                self.line([(u0 + du * a, v0 + dv * a), (u0 + du * b, v0 + dv * b)], c, w)
+                t += on + gap
+
+
+def bands_v(t, col, rng, light, dark):
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (1, 0), (1, 0.28), (0, 0.34)], light)
+    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
+
+
+def bands_u(t, col, rng, light, dark):
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (0.30, 0), (0.34, 1), (0, 1)], light)
+    t.poly([(0.66, 0), (1, 0), (1, 1), (0.62, 1)], dark)
+
+
+def grain_h(t, col, light, dark, rng, n=12):
+    for _ in range(n):
+        v = rng.uniform(0.08, 0.92)
+        u0 = rng.uniform(0.0, 0.45)
+        ln = rng.uniform(0.22, 0.50)
+        c = mix(col, light if rng.random() < 0.45 else dark, rng.uniform(0.25, 0.55))
+        t.line([(u0, v), (u0 + ln * 0.5, v + rng.uniform(-0.03, 0.03)),
+                (u0 + ln, v + rng.uniform(-0.02, 0.02))], c, rng.uniform(1.0, 2.0))
+
+
+def grain_v(t, col, light, dark, rng, n=10):
+    for _ in range(n):
+        u = rng.uniform(0.08, 0.92)
+        v0 = rng.uniform(0.0, 0.45)
+        ln = rng.uniform(0.22, 0.50)
+        c = mix(col, light if rng.random() < 0.45 else dark, rng.uniform(0.25, 0.55))
+        t.line([(u, v0), (u + rng.uniform(-0.03, 0.03), v0 + ln * 0.5),
+                (u + rng.uniform(-0.02, 0.02), v0 + ln)], c, rng.uniform(1.0, 2.0))
+
+
+def cracks(t, rng, c, n=2, u0=0.1, u1=0.9, v0=0.2, v1=0.9):
+    for _ in range(n):
+        u = rng.uniform(u0, u1)
+        v = rng.uniform(v0, v1 - 0.15)
+        pts = [(u, v)]
+        for _k in range(4):
+            pts.append((u + rng.uniform(-0.05, 0.05), pts[-1][1] + rng.uniform(0.03, 0.08)))
+        t.line(pts, c, 1.2)
+
+
+def nail(t, cu, cv, deep, light, r=0.012, h=0.018):
+    t.ell(cu, cv, r, h, deep)
+    t.ell(cu - r * 0.3, cv - h * 0.3, r * 0.45, h * 0.45, light)
+
+
+CONC = H("#8C7A64")
+CONC_D = H("#6A5A4A")
+CREAM = H("#D6C3A3")
+PEEL = H("#A8946F")
+WHITE = H("#E8E1CF")
+TIN = H("#8B939C")
+RUST = H("#A6512A")
+RUST_D = H("#6E3320")
+STONE = H("#7A756C")
+SLATE = H("#56606A")
+MOSS = H("#5A7830")
+WOOD_L = H("#907060")
+WOOD = H("#6A5040")
+WOOD_D = H("#43332A")
+OLIVE = H("#6E7048")
+GLASS = H("#3B4A5A")
+KUDZU = H("#5A7830")
+KUDZU_D = H("#384820")
+KUDZU_L = H("#7C9648")
+
+
+def paint_foundation(t, col, rng):
+    # FW7-FOUNDATION: 3 clean bands, crisp stone courses, fasteners.
+    light = mix(col, (228, 214, 194), 0.42)
+    mid = col
+    dark = mix(col, CONC_D, 0.62)
+    deep = mix(CONC_D, (40, 34, 28), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    rows = 5
+    for r in range(rows):
+        v0 = r / float(rows)
+        v1 = (r + 1) / float(rows)
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
+        off = 0.5 if r % 2 else 0.0
+        for k in range(0, 2):
+            a = max(0.0, k * 0.5 + off + 0.012)
+            b = min(1.0, (k + 1) * 0.5 + off - 0.012)
+            if b - a < 0.05:
+                continue
+            sc = mix(mid, light if (r + k) % 2 == 0 else dark, 0.24)
+            t.rect(a, v0 + 0.014, b, v1 - 0.014, sc)
+            t.rect(a, v0 + 0.014, b, v0 + 0.014 + (v1 - v0) * 0.24, mix(sc, light, 0.36))
+            t.rect(a, v1 - 0.014 - (v1 - v0) * 0.18, b, v1 - 0.014, mix(sc, dark, 0.36))
+            for nu in (a + 0.03, b - 0.03):
+                t.rect(nu - 0.010, v0 + 0.040, nu + 0.010, v0 + 0.058, deep)
+        for k in range(0, 2):
+            uj = (k * 0.5 + off) % 1.0
+            t.line([(uj, v0), (uj, v1)], deep, 1.6)
+    t.rect(0.0, 0.80, 1.0, 1.0, mix(CONC_D, mid, 0.20))
+    t.rect(0.0, 0.92, 1.0, 1.0, CONC_D)
+    t.rect(0.0, 0.0, 1.0, 0.035, light)
+    t.line([(0.0, 0.035), (1.0, 0.035)], deep, 1.8)
+    t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.8)
+    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.8)
+
+
+def paint_body(t, col, rng):
+    # FW7-BODY: 3 clean value bands, crisp clapboard laps and fasteners.
+    light = mix(col, WHITE, 0.62)
+    mid = mix(col, PEEL, 0.16)
+    dark = mix(col, PEEL, 0.52)
+    deep = mix(PEEL, WOOD, 0.44)
+    bare = PEEL
+    bare_d = mix(PEEL, WOOD_D, 0.40)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    rows = 24
+    for r in range(rows):
+        v0 = r / float(rows)
+        v1 = (r + 1) / float(rows)
+        h = v1 - v0
+        rt = light if r % 4 in (0, 1) else mix(light, mid, 0.55)
+        t.rect(0.0, v0, 1.0, v1, rt)
+        t.rect(0.0, v0, 1.0, v0 + h * 0.30, mix(rt, WHITE, 0.34))
+        t.rect(0.0, v1 - h * 0.18, 1.0, v1, mix(rt, dark, 0.42))
+        t.line([(0.0, v1), (1.0, v1)], mix(deep, col, 0.20), 1.7)
+        t.line([(0.0, v0 + 0.004), (1.0, v0 + 0.004)], mix(rt, WHITE, 0.50), 0.9)
+        for u in (0.12, 0.50, 0.88):
+            t.rect(u - 0.010, v0 + h * 0.18, u + 0.010, v0 + h * 0.34, deep)
+            t.rect(u - 0.005, v0 + h * 0.22, u + 0.005, v0 + h * 0.30, light)
+        if r % 3 == 1:
+            u0 = 0.16 if r % 2 else 0.58
+            t.rect(u0, v0 + h * 0.26, u0 + 0.10, v1 - h * 0.10, bare)
+            t.rect(u0, v0 + h * 0.26, u0 + 0.10, v0 + h * 0.44, mix(bare, WHITE, 0.36))
+            t.line([(u0, v0 + h * 0.26), (u0, v1 - h * 0.10)], bare_d, 1.3)
+            t.line([(u0, v1 - h * 0.10), (u0 + 0.10, v1 - h * 0.10)], bare_d, 1.3)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(dark, deep, 0.35))
+    t.rect(0.0, 0.95, 1.0, 1.0, mix(mid, dark, 0.55))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.8)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.8)
+    t.rect(0.0, 0.0, 0.03, 1.0, mix(col, PEEL, 0.45))
+    t.rect(0.97, 0.0, 1.0, 1.0, mix(col, PEEL, 0.55))
+    t.line([(0.03, 0.0), (0.03, 1.0)], deep, 1.8)
+    t.line([(0.97, 0.0), (0.97, 1.0)], deep, 1.8)
+
+
+def paint_roof(t, col, rng):
+    # FARMHOUSE-ROOF-5: 3 clean value bands, crisp tin seams and fasteners.
+    light = mix(col, (224, 232, 238), 0.44)
+    mid = mix(col, (150, 160, 170), 0.18)
+    dark = mix(col, SLATE, 0.55)
+    deep = mix(SLATE, (26, 30, 36), 0.35)
+    rust = RUST
+    rust_d = RUST_D
+    t.rect(0.0, 0.0, 1.0, 0.40, light)
+    t.rect(0.0, 0.40, 1.0, 0.72, mid)
+    t.rect(0.0, 0.72, 1.0, 1.0, dark)
+    ns = 10
+    for k in range(1, ns):
+        u = k / float(ns)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.9)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(light, (255, 255, 255), 0.24), 1.0)
+        for vv in (0.10, 0.30, 0.50, 0.70, 0.90):
+            t.rect(u - 0.018, vv - 0.010, u - 0.002, vv + 0.010, deep)
+            t.rect(u - 0.013, vv - 0.005, u - 0.007, vv + 0.005, light)
+    for vv in (0.33, 0.66):
+        t.line([(0.0, vv), (1.0, vv)], deep, 1.7)
+        t.line([(0.0, vv + 0.010), (1.0, vv + 0.010)], mix(light, (255, 255, 255), 0.20), 1.0)
+    # crisp rust eave band with 3 tones (no smears/blobs)
+    t.rect(0.0, 0.80, 1.0, 0.92, mix(rust, col, 0.28))
+    t.rect(0.0, 0.92, 1.0, 1.0, rust_d)
+    t.line([(0.0, 0.80), (1.0, 0.80)], rust_d, 1.8)
+    for k in range(1, ns):
+        u = k / float(ns)
+        t.rect(u - 0.018, 0.84, u + 0.018, 0.88, rust_d)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(col, light, 0.34))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.8)
+    t.rect(0.0, 0.0, 1.0, 0.018, deep)
+
+
+def paint_chimney(t, col, rng):
+    # FARMHOUSE-ROOF-5: 3 clean bands, crisp stone courses, cap and fasteners.
+    light = mix(col, (212, 206, 194), 0.42)
+    mid = col
+    dark = mix(col, SLATE, 0.62)
+    deep = mix(SLATE, (22, 26, 30), 0.34)
+    moss = MOSS
+    moss_l = mix(MOSS, (150, 170, 96), 0.42)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    rows = 8
+    for r in range(rows):
+        v0 = r / float(rows)
+        v1 = (r + 1) / float(rows)
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
+        off = 0.5 if r % 2 else 0.0
+        for k in range(-1, 2):
+            a = max(0.0, k * 0.5 + off + 0.015)
+            b = min(1.0, (k + 1) * 0.5 + off - 0.015)
+            if b - a < 0.05:
+                continue
+            sc = mix(mid, light if (r + k) % 2 == 0 else dark, 0.24)
+            t.rect(a, v0 + 0.012, b, v1 - 0.012, sc)
+            t.rect(a, v0 + 0.012, b, v0 + 0.012 + (v1 - v0) * 0.22, mix(sc, light, 0.34))
+            t.rect(a, v1 - 0.012 - (v1 - v0) * 0.18, b, v1 - 0.012, mix(sc, dark, 0.34))
+    t.rect(0.0, 0.0, 1.0, 0.07, light)
+    t.rect(0.0, 0.0, 1.0, 0.028, mix(light, (255, 252, 244), 0.30))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 2.0)
+    for nu in (0.14, 0.50, 0.86):
+        t.rect(nu - 0.022, 0.030, nu + 0.022, 0.056, deep)
+        t.rect(nu - 0.012, 0.037, nu + 0.012, 0.049, light)
+    t.rect(0.0, 0.88, 1.0, 0.96, mix(moss, col, 0.30))
+    t.rect(0.0, 0.96, 1.0, 1.0, mix(KUDZU_D, mid, 0.28))
+    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.6)
+
+
+def paint_porch_deck(t, col, rng):
+    # FW8-DECK: 3 clean bands, crisp deck-board seams, nail marks.
+    light = mix(col, (238, 208, 170), 0.42)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    nb = 14
+    for k in range(1, nb):
+        u = k / float(nb)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(light, (255, 250, 235), 0.25), 1.0)
+    for k in range(nb):
+        u0 = k / float(nb)
+        for vv in (0.16, 0.84):
+            t.rect(u0 + 0.014, vv - 0.014, u0 + 0.042, vv + 0.014, deep)
+            t.rect(u0 + 0.021, vv - 0.006, u0 + 0.035, vv + 0.006, mix(TIN, (232, 238, 244), 0.42))
+    t.rect(0.0, 0.0, 1.0, 0.045, light)
+    t.rect(0.0, 0.93, 1.0, 1.0, mix(dark, deep, 0.40))
+    t.line([(0.0, 0.045), (1.0, 0.045)], deep, 1.6)
+    t.line([(0.0, 0.93), (1.0, 0.93)], deep, 1.6)
+    # worn path toward the door: crisp nested strips
+    t.rect(0.43, 0.18, 0.69, 0.86, mix(mid, light, 0.34))
+    t.rect(0.48, 0.28, 0.64, 0.76, mix(mid, light, 0.50))
+
+
+def paint_porch_roof(t, col, rng):
+    # FARMHOUSE-ROOF-5: 3 clean bands, crisp rib seams, fasteners, rust bands.
+    light = mix(col, (224, 232, 238), 0.44)
+    mid = mix(col, (150, 160, 170), 0.18)
+    dark = mix(col, SLATE, 0.55)
+    deep = mix(SLATE, (26, 30, 36), 0.35)
+    rust = RUST
+    rust_d = RUST_D
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.66, mid)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
+    for k in range(1, 8):
+        v = k / 8.0
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(light, (255, 255, 255), 0.22), 1.0)
+    for k in range(1, 5):
+        u = k / 5.0
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(light, (255, 255, 255), 0.20), 0.9)
+        for vv in (0.06, 0.25, 0.50, 0.75):
+            t.rect(u - 0.016, vv - 0.012, u - 0.002, vv + 0.012, deep)
+            t.rect(u - 0.011, vv - 0.005, u - 0.005, vv + 0.005, light)
+    t.rect(0.0, 0.0, 1.0, 0.12, mix(rust, col, 0.24))
+    t.rect(0.0, 0.0, 1.0, 0.035, rust_d)
+    t.line([(0.0, 0.12), (1.0, 0.12)], rust_d, 1.8)
+    t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.40))
+    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.8)
+
+
+def paint_post(t, col, rng):
+    # FW7-POST: 3 clean value bands, crisp edges, fastener marks.
+    light = mix(col, (210, 174, 136), 0.40)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD_D, 0.46)
+    deep = mix(WOOD_D, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.26))
+    t.rect(0.0, 0.88, 1.0, 1.0, mix(col, dark, 0.40))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.6)
+    t.rect(0.0, 0.0, 0.08, 1.0, mix(col, dark, 0.30))
+    t.rect(0.92, 0.0, 1.0, 1.0, mix(col, dark, 0.38))
+    t.line([(0.08, 0.0), (0.08, 1.0)], deep, 1.5)
+    t.line([(0.92, 0.0), (0.92, 1.0)], deep, 1.5)
+    for vv in (0.26, 0.50, 0.74):
+        t.rect(0.44, vv - 0.020, 0.56, vv + 0.020, deep)
+        t.rect(0.485, vv - 0.007, 0.515, vv + 0.007, mix(light, (232, 206, 176), 0.35))
+
+
+def paint_rail(t, col, rng):
+    # FW7-RAIL: 3 clean bands, crisp grain-free rail, painted broken gap.
+    light = mix(col, (238, 208, 170), 0.42)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.16, mix(col, light, 0.34))
+    t.rect(0.0, 0.80, 1.0, 1.0, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.16), (1.0, 0.16)], deep, 1.4)
+    t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.4)
+    for u in (0.02, 0.32, 0.68, 0.98):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        for vv in (0.28, 0.66):
+            t.rect(u + 0.008, vv - 0.016, u + 0.028, vv + 0.016, deep)
+            t.rect(u + 0.013, vv - 0.007, u + 0.023, vv + 0.007, mix(TIN, (232, 238, 244), 0.42))
+    t.poly([(0.435, 0.0), (0.50, 0.0), (0.515, 0.22), (0.475, 0.40), (0.535, 0.58), (0.49, 0.78),
+            (0.505, 1.0), (0.440, 1.0), (0.452, 0.76), (0.415, 0.56), (0.46, 0.38), (0.428, 0.20)], deep)
+    t.poly([(0.50, 0.0), (0.552, 0.0), (0.538, 0.26), (0.565, 0.46), (0.520, 0.60), (0.548, 0.82),
+            (0.532, 1.0), (0.505, 1.0), (0.49, 0.78), (0.535, 0.58), (0.475, 0.40), (0.515, 0.22)],
+           mix(dark, deep, 0.35))
+    t.line([(0.615, 0.20), (0.625, 0.46), (0.610, 0.64)], deep, 1.5)
+
+
+def paint_steps(t, col, rng):
+    # FW8-STEPS: 3 clean bands, crisp tread seams, fasteners.
+    light = mix(col, (238, 208, 170), 0.42)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 0.50, light)
+    t.rect(0.0, 0.50, 1.0, 1.0, mid)
+    t.rect(0.0, 0.86, 1.0, 1.0, dark)
+    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 2.0)
+    t.line([(0.0, 0.515), (1.0, 0.515)], mix(light, (255, 250, 235), 0.25), 1.0)
+    t.rect(0.0, 0.0, 1.0, 0.11, light)
+    t.line([(0.0, 0.11), (1.0, 0.11)], deep, 1.6)
+    t.line([(0.0, 0.56), (1.0, 0.56)], deep, 1.6)
+    t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.36))
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.6)
+    for u in (0.12, 0.88):
+        for vv in (0.28, 0.72):
+            t.rect(u - 0.022, vv - 0.020, u + 0.022, vv + 0.020, deep)
+            t.rect(u - 0.010, vv - 0.009, u + 0.010, vv + 0.009, mix(TIN, (232, 238, 244), 0.42))
+    t.rect(0.26, 0.24, 0.70, 0.46, mix(mid, light, 0.30))
+    t.rect(0.30, 0.60, 0.66, 0.78, mix(mid, light, 0.24))
+
+
+def paint_door(t, col, rng):
+    # FARMHOUSE-DOORS-6: 3 clean bands, crisp panels, fasteners, handle plate.
+    light = mix(col, (204, 168, 130), 0.40)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD_D, 0.46)
+    deep = mix(WOOD_D, (22, 16, 12), 0.34)
+    pn = WOOD_D
+    pn_l = mix(WOOD_D, WOOD_L, 0.42)
+    pn_d = mix(WOOD_D, (18, 14, 10), 0.34)
+    hd = SLATE
+    hd_l = mix(TIN, (230, 238, 244), 0.42)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    for (v0, v1) in ((0.12, 0.44), (0.56, 0.88)):
+        u0, u1 = 0.18, 0.82
+        h = v1 - v0
+        t.rect(u0, v0, u1, v1, pn)
+        t.rect(u0, v0, u1, v0 + h * 0.28, mix(pn, pn_l, 0.46))
+        t.rect(u0, v1 - h * 0.24, u1, v1, pn_d)
+        t.line([(u0, v0), (u1, v0)], deep, 1.8)
+        t.line([(u0, v0), (u0, v1)], deep, 1.8)
+        t.line([(u1, v0), (u1, v1)], deep, 1.8)
+        t.line([(u0, v1), (u1, v1)], deep, 1.8)
+        t.line([(u0 + 0.04, v0 + 0.02), (u1 - 0.04, v0 + 0.02)], pn_l, 1.2)
+        t.line([(u0 + 0.04, v0 + 0.02), (u0 + 0.04, v1 - 0.02)], pn_l, 1.1)
+        for (nu, nv) in ((u0 + 0.05, v0 + 0.04), (u1 - 0.05, v0 + 0.04),
+                         (u0 + 0.05, v1 - 0.04), (u1 - 0.05, v1 - 0.04)):
+            t.rect(nu - 0.012, nv - 0.010, nu + 0.012, nv + 0.010, deep)
+            t.rect(nu - 0.006, nv - 0.005, nu + 0.006, nv + 0.005, mix(light, (232, 206, 176), 0.35))
+    t.rect(0.0, 0.0, 0.045, 1.0, mix(col, dark, 0.32))
+    t.rect(0.955, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
+    t.rect(0.0, 0.0, 1.0, 0.045, mix(col, light, 0.26))
+    t.rect(0.0, 0.955, 1.0, 1.0, deep)
+    t.rect(0.0, 0.45, 1.0, 0.55, mix(col, dark, 0.20))
+    t.line([(0.0, 0.45), (1.0, 0.45)], deep, 1.5)
+    t.line([(0.0, 0.55), (1.0, 0.55)], deep, 1.5)
+    for vv in (0.18, 0.74):
+        t.rect(0.0, vv, 0.15, vv + 0.06, hd)
+        t.rect(0.0, vv, 0.15, vv + 0.016, hd_l)
+        t.rect(0.0, vv + 0.044, 0.15, vv + 0.06, deep)
+        t.line([(0.0, vv), (0.15, vv)], deep, 1.4)
+        t.line([(0.0, vv + 0.06), (0.15, vv + 0.06)], deep, 1.4)
+        for nu in (0.05, 0.11):
+            t.rect(nu - 0.010, vv + 0.024, nu + 0.010, vv + 0.040, deep)
+            t.rect(nu - 0.005, vv + 0.028, nu + 0.005, vv + 0.036, hd_l)
+    t.rect(0.855, 0.44, 0.935, 0.56, hd)
+    t.rect(0.855, 0.44, 0.935, 0.464, hd_l)
+    t.rect(0.855, 0.52, 0.935, 0.56, mix(hd, deep, 0.35))
+    t.line([(0.855, 0.44), (0.935, 0.44)], deep, 1.4)
+    t.line([(0.855, 0.56), (0.935, 0.56)], deep, 1.4)
+    t.ell(0.895, 0.50, 0.022, 0.032, deep)
+    t.ell(0.889, 0.492, 0.010, 0.015, hd_l)
+
+
+def _shutter(t, u0, u1, v0, v1, rng, light, dark, deep):
+    # clean 3-band olive shutter: crisp slats and hinge dots only
+    t.rect(u0, v0, u1, v1, OLIVE)
+    h = v1 - v0
+    w = u1 - u0
+    mid = mix(OLIVE, (150, 154, 96), 0.26)
+    t.rect(u0, v0, u1, v0 + h * 0.22, mix(OLIVE, (166, 170, 108), 0.42))
+    t.rect(u0, v1 - h * 0.20, u1, v1, mix(OLIVE, KUDZU_D, 0.48))
+    ns = 10
+    for k in range(ns):
+        vv = v0 + h * (k + 0.5) / ns
+        t.rect(u0 + 0.014, vv - 0.008, u1 - 0.014, vv + 0.012, mid)
+        t.line([(u0 + 0.014, vv + 0.012), (u1 - 0.014, vv + 0.012)], dark, 1.3)
+    t.line([(u0, v0), (u0, v1)], deep, 1.6)
+    t.line([(u1, v0), (u1, v1)], deep, 1.6)
+    t.line([(u0, v0), (u1, v0)], deep, 1.6)
+    t.line([(u0, v1), (u1, v1)], deep, 1.6)
+    vm = (v0 + v1) * 0.5
+    t.rect(u0, vm - 0.016, u1, vm + 0.016, mix(OLIVE, (150, 154, 96), 0.30))
+    t.line([(u0, vm - 0.016), (u1, vm - 0.016)], deep, 1.3)
+    t.line([(u0, vm + 0.016), (u1, vm + 0.016)], deep, 1.3)
+    t.rect(u0 + w * 0.22, v0 + 0.020, u0 + w * 0.78, v0 + 0.044, mix(OLIVE, (166, 170, 108), 0.36))
+    for vv in (v0 + h * 0.16, v0 + h * 0.84):
+        t.ell(u1 - 0.016, vv, 0.010, 0.016, deep)
+        t.ell(u1 - 0.019, vv - 0.004, 0.005, 0.008, light)
+
+
+def _trim_frame(t, rng, deep, f_light, f_dark):
+    # cream trim frame border
+    t.rect(0.0, 0.0, 1.0, 0.055, CREAM)
+    t.rect(0.0, 0.945, 1.0, 1.0, CREAM)
+    t.rect(0.0, 0.0, 0.05, 1.0, CREAM)
+    t.rect(0.95, 0.0, 1.0, 1.0, CREAM)
+    t.rect(0.0, 0.0, 1.0, 0.025, f_light)
+    t.rect(0.0, 0.0, 0.025, 1.0, f_light)
+    t.rect(0.0, 0.975, 1.0, 1.0, f_dark)
+    t.rect(0.975, 0.0, 1.0, 1.0, f_dark)
+    t.line([(0.05, 0.055), (0.95, 0.055)], deep, 1.5)
+    t.line([(0.05, 0.945), (0.95, 0.945)], deep, 1.5)
+    t.line([(0.05, 0.055), (0.05, 0.945)], deep, 1.5)
+    t.line([(0.95, 0.055), (0.95, 0.945)], deep, 1.5)
+
+
+def paint_win_lower(t, col, rng):
+    # FARMHOUSE-DOORS-6: 3 clean bands, crisp boards, shutters and trim.
+    light = mix(col, (206, 170, 132), 0.40)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD_D, 0.46)
+    deep = mix(WOOD_D, (22, 16, 12), 0.34)
+    f_light = mix(CREAM, (252, 246, 232), 0.42)
+    f_dark = mix(CREAM, PEEL, 0.50)
+    f_deep = mix(PEEL, (64, 52, 40), 0.34)
+    hole = mix(WOOD_D, (32, 26, 22), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    t.rect(0.05, 0.055, 0.95, 0.945, hole)
+    boards = [(0.12, 0.28), (0.36, 0.50), (0.58, 0.72), (0.78, 0.90)]
+    for bi, (v0, v1) in enumerate(boards):
+        u0 = 0.055 + (0.02 if bi == 1 else 0.0)
+        u1 = 0.945 - (0.015 if bi == 3 else 0.0)
+        bc = mix(WOOD, light if bi % 2 == 0 else dark, 0.24)
+        t.rect(u0, v0, u1, v1, bc)
+        t.rect(u0, v0, u1, v0 + (v1 - v0) * 0.30, mix(bc, light, 0.40))
+        t.rect(u0, v1 - (v1 - v0) * 0.20, u1, v1, mix(bc, dark, 0.42))
+        t.line([(u0, v1), (u1, v1)], deep, 1.7)
+        t.line([(u0, v0), (u1, v0)], deep, 1.5)
+        for cu in (u0 + 0.05, 0.5, u1 - 0.05):
+            t.rect(cu - 0.010, (v0 + v1) * 0.5 - 0.012, cu + 0.010, (v0 + v1) * 0.5 + 0.012, deep)
+            t.rect(cu - 0.005, (v0 + v1) * 0.5 - 0.005, cu + 0.005, (v0 + v1) * 0.5 + 0.005,
+                   mix(TIN, (232, 238, 244), 0.42))
+        if bi == 2:
+            t.line([(0.30, v0 + 0.02), (0.42, (v0 + v1) * 0.5), (0.56, v1 - 0.02)], deep, 1.4)
+    _shutter(t, 0.058, 0.26, 0.06, 0.94, rng, light, dark, f_deep)
+    _shutter(t, 0.74, 0.942, 0.06, 0.94, rng, light, dark, f_deep)
+    _trim_frame(t, rng, f_deep, f_light, f_dark)
+    t.rect(0.06, 0.925, 0.94, 0.945, mix(f_dark, f_deep, 0.35))
+    for nu in (0.14, 0.30, 0.70, 0.86):
+        t.rect(nu - 0.014, 0.012, nu + 0.014, 0.030, f_deep)
+        t.rect(nu - 0.006, 0.017, nu + 0.006, 0.025, f_light)
+
+
+def paint_win_upper(t, col, rng):
+    # FARMHOUSE-DOORS-6: 3 clean bands, crisp sash seams, shutters and trim.
+    frame = CREAM
+    f_light = mix(frame, (252, 246, 232), 0.42)
+    f_dark = mix(frame, PEEL, 0.50)
+    f_deep = mix(PEEL, (64, 52, 40), 0.34)
+    gl = mix(GLASS, (126, 146, 164), 0.40)
+    gd = mix(GLASS, (44, 56, 72), 0.34)
+    gdeep = mix(GLASS, (24, 30, 40), 0.42)
+    t.rect(0.0, 0.0, 1.0, 1.0, mix(frame, PEEL, 0.16))
+    t.rect(0.0, 0.0, 0.05, 1.0, f_light)
+    t.rect(0.95, 0.0, 1.0, 1.0, f_dark)
+    u0, u1, v0, v1 = 0.29, 0.71, 0.10, 0.90
+    vm = 0.50
+    for (a0, b0, a1, b1) in ((u0, v0, u1, vm - 0.02), (u0, vm + 0.02, u1, v1)):
+        h = b1 - b0
+        t.rect(a0, b0, a1, b1, col)
+        t.rect(a0, b0, a1, b0 + h * 0.30, gl)
+        t.rect(a0, b0 + h * 0.68, a1, b1, gd)
+        t.poly([(a0 + 0.05, b1 - 0.008), (a0 + 0.14, b1 - 0.008),
+                (a0 + 0.08, b0 + 0.008), (a0 + 0.03, b0 + 0.008)], mix(GLASS, (176, 196, 210), 0.45))
+        t.poly([(a0 + 0.18, b1 - 0.008), (a0 + 0.235, b1 - 0.008),
+                (a0 + 0.16, b0 + 0.008), (a0 + 0.13, b0 + 0.008)], mix(GLASS, (160, 180, 196), 0.35))
+        t.line([(a0 + 0.02, b0 + 0.010), (a1 - 0.02, b0 + 0.010)], gdeep, 1.1)
+        t.line([(a0 + 0.02, b1 - 0.010), (a1 - 0.02, b1 - 0.010)], mix(gl, (210, 224, 234), 0.30), 1.1)
+        t.line([(a0, b0), (a1, b0)], f_deep, 1.5)
+        t.line([(a0, b1), (a1, b1)], f_deep, 1.5)
+        t.line([(a0, b0), (a0, b1)], f_deep, 1.5)
+        t.line([(a1, b0), (a1, b1)], f_deep, 1.5)
+    t.rect(0.48, v0, 0.52, v1, frame)
+    t.line([(0.48, v0), (0.48, v1)], f_deep, 1.5)
+    t.line([(0.52, v0), (0.52, v1)], f_deep, 1.5)
+    t.line([(0.49, v0), (0.49, v1)], f_light, 0.9)
+    t.rect(0.26, vm - 0.025, 0.74, vm + 0.025, frame)
+    t.rect(0.26, vm - 0.025, 0.74, vm - 0.005, f_light)
+    t.line([(0.26, vm - 0.025), (0.74, vm - 0.025)], f_deep, 1.5)
+    t.line([(0.26, vm + 0.025), (0.74, vm + 0.025)], f_deep, 1.5)
+    for (nu, nv) in ((0.32, 0.14), (0.68, 0.14), (0.32, 0.86), (0.68, 0.86)):
+        t.rect(nu - 0.012, nv - 0.012, nu + 0.012, nv + 0.012, f_deep)
+        t.rect(nu - 0.005, nv - 0.005, nu + 0.005, nv + 0.005, f_light)
+    _shutter(t, 0.058, 0.26, 0.065, 0.935, rng, f_light, f_dark, f_deep)
+    _shutter(t, 0.74, 0.942, 0.065, 0.935, rng, f_light, f_dark, f_deep)
+    _trim_frame(t, rng, f_deep, f_light, f_dark)
+    t.rect(0.0, 0.0, 1.0, 0.025, f_light)
+    t.rect(0.0, 0.975, 1.0, 1.0, f_dark)
+    for nu in (0.12, 0.30, 0.70, 0.88):
+        t.rect(nu - 0.014, 0.008, nu + 0.014, 0.024, f_deep)
+        t.rect(nu - 0.006, 0.012, nu + 0.006, 0.020, f_light)
+
+
+def paint_win_side(t, col, rng):
+    # FARMHOUSE-DOORS-6: 3 clean bands, crisp sash seams, shutters and trim.
+    frame = CREAM
+    f_light = mix(frame, (252, 246, 232), 0.42)
+    f_dark = mix(frame, PEEL, 0.50)
+    f_deep = mix(PEEL, (64, 52, 40), 0.34)
+    gl = mix(GLASS, (126, 146, 164), 0.40)
+    gd = mix(GLASS, (44, 56, 72), 0.34)
+    gdeep = mix(GLASS, (24, 30, 40), 0.42)
+    t.rect(0.0, 0.0, 1.0, 1.0, mix(frame, PEEL, 0.16))
+    t.rect(0.0, 0.0, 0.05, 1.0, f_light)
+    t.rect(0.95, 0.0, 1.0, 1.0, f_dark)
+    u0, u1, v0, v1 = 0.26, 0.74, 0.09, 0.91
+    vm = 0.50
+    for (a0, b0, a1, b1) in ((u0, v0, u1, vm - 0.025), (u0, vm + 0.025, u1, v1)):
+        h = b1 - b0
+        t.rect(a0, b0, a1, b1, col)
+        t.rect(a0, b0, a1, b0 + h * 0.30, gl)
+        t.rect(a0, b0 + h * 0.68, a1, b1, gd)
+        t.poly([(a0 + 0.05, b1 - 0.008), (a0 + 0.15, b1 - 0.008),
+                (a0 + 0.08, b0 + 0.008), (a0 + 0.03, b0 + 0.008)], mix(GLASS, (176, 196, 210), 0.45))
+        t.poly([(a0 + 0.19, b1 - 0.008), (a0 + 0.25, b1 - 0.008),
+                (a0 + 0.16, b0 + 0.008), (a0 + 0.13, b0 + 0.008)], mix(GLASS, (160, 180, 196), 0.35))
+        t.line([(a0 + 0.02, b0 + 0.010), (a1 - 0.02, b0 + 0.010)], gdeep, 1.1)
+        t.line([(a0 + 0.02, b1 - 0.010), (a1 - 0.02, b1 - 0.010)], mix(gl, (210, 224, 234), 0.30), 1.1)
+        t.line([(a0, b0), (a1, b0)], f_deep, 1.5)
+        t.line([(a0, b1), (a1, b1)], f_deep, 1.5)
+        t.line([(a0, b0), (a0, b1)], f_deep, 1.5)
+        t.line([(a1, b0), (a1, b1)], f_deep, 1.5)
+    t.rect(0.47, v0, 0.53, v1, frame)
+    t.line([(0.47, v0), (0.47, v1)], f_deep, 1.5)
+    t.line([(0.53, v0), (0.53, v1)], f_deep, 1.5)
+    t.line([(0.48, v0), (0.48, v1)], f_light, 0.9)
+    t.rect(0.23, vm - 0.028, 0.77, vm + 0.028, frame)
+    t.rect(0.23, vm - 0.028, 0.77, vm - 0.006, f_light)
+    t.line([(0.23, vm - 0.028), (0.77, vm - 0.028)], f_deep, 1.5)
+    t.line([(0.23, vm + 0.028), (0.77, vm + 0.028)], f_deep, 1.5)
+    for (nu, nv) in ((0.32, 0.13), (0.68, 0.13), (0.32, 0.87), (0.68, 0.87)):
+        t.rect(nu - 0.012, nv - 0.012, nu + 0.012, nv + 0.012, f_deep)
+        t.rect(nu - 0.005, nv - 0.005, nu + 0.005, nv + 0.005, f_light)
+    _shutter(t, 0.045, 0.225, 0.06, 0.94, rng, f_light, f_dark, f_deep)
+    _shutter(t, 0.775, 0.955, 0.06, 0.94, rng, f_light, f_dark, f_deep)
+    _trim_frame(t, rng, f_deep, f_light, f_dark)
+    t.rect(0.0, 0.0, 1.0, 0.025, f_light)
+    t.rect(0.0, 0.975, 1.0, 1.0, f_dark)
+    for nu in (0.12, 0.30, 0.70, 0.88):
+        t.rect(nu - 0.014, 0.008, nu + 0.014, 0.024, f_deep)
+        t.rect(nu - 0.006, 0.012, nu + 0.006, 0.020, f_light)
+
+
+def paint_kudzu(t, col, rng):
+    # FW14-KUDZU: 3 flat value bands, crisp leaf-cluster polygons and outlines; no hatch/blob/wear.
+    light = mix(KUDZU_L, (182, 204, 122), 0.40)
+    dark = mix(KUDZU_D, (24, 34, 16), 0.40)
+    deep = mix(KUDZU_D, (8, 12, 6), 0.50)
+    mid = col
+    pale = mix(light, (232, 240, 190), 0.35)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.66, mid)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.05, pale)
+    t.rect(0.0, 0.95, 1.0, 1.0, deep)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.34), (1.0, 0.34)], deep, 1.4)
+    t.line([(0.0, 0.66), (1.0, 0.66)], deep, 1.4)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
+    # angular vine stems
+    for v, flip in ((0.20, 1), (0.50, -1), (0.80, 1)):
+        pts = []
+        for k in range(13):
+            u = 0.02 + 0.96 * k / 12.0
+            vv = v + flip * (0.045 if k % 2 else -0.045)
+            pts.append((u, min(0.93, max(0.07, vv))))
+        t.line(pts, deep, 1.9)
+    # crisp leaf-cluster polygons on a staggered grid
+    rows, cols = 6, 8
+    for r in range(rows):
+        for c in range(cols):
+            cu = (c + (0.5 if r % 2 else 0.0) + 0.5) / float(cols)
+            cv = (r + 0.5) / float(rows)
+            if cu < 0.07 or cu > 0.93:
+                continue
+            lc = [pale, mix(col, KUDZU_L, 0.45), mid, mix(mid, dark, 0.55)][(r + c * 2) % 4]
+            du, dv = 0.048, 0.042
+            pts = [(cu, cv - dv), (cu + du, cv), (cu, cv + dv), (cu - du, cv)]
+            t.poly(pts, lc)
+            t.line(pts + [pts[0]], deep, 1.4)
+            if (r + c) % 3 == 0:
+                t.rect(cu - 0.008, cv - 0.028, cu + 0.008, cv + 0.028, mix(lc, (244, 250, 220), 0.45))
+            else:
+                t.line([(cu, cv - dv + 0.012), (cu, cv + dv - 0.012)], mix(lc, deep, 0.55), 1.2)
+
+
+D = {
+    "Foundation": paint_foundation, "House_Body": paint_body, "Roof": paint_roof,
+    "Chimney": paint_chimney, "Porch_Deck": paint_porch_deck, "Porch_Roof": paint_porch_roof,
+    "Porch_Post_1": paint_post, "Porch_Post_2": paint_post, "Porch_Post_3": paint_post,
+    "Porch_Post_4": paint_post, "Porch_Rail": paint_rail, "Porch_Steps": paint_steps,
+    "Door": paint_door, "Win_Lower_L": paint_win_lower, "Win_Lower_R": paint_win_lower,
+    "Win_Upper_L": paint_win_upper, "Win_Upper_R": paint_win_upper,
+    "Win_Side_L": paint_win_side, "Win_Side_R": paint_win_side, "Kudzu": paint_kudzu,
+}
+
+
+def paint_tile(name, rect, rng):
+    col = H(L.PART_BY_NAME[name][4])
+    t = T(ImageDraw.Draw(IMG), rect, rng)
+    fn = D.get(name)
+    if fn is None:
+        raise RuntimeError("no painter for " + name)
+    fn(t, col, rng)
+
+
+def main():
+    global IMG
+    rng = random.Random(0xFA4B0C12)
+    IMG = Image.new("RGB", (L.ATLAS, L.ATLAS), (50, 44, 38))
+    rects = L.tile_rects()
+    assert len(rects) == 20, len(rects)
+    for name in sorted(rects):
+        paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
+    IMG.save(OUT, optimize=True)
+    print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
+
+
+if __name__ == "__main__":
+    main()

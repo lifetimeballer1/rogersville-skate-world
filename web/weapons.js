@@ -874,7 +874,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
       attackBtn = document.createElement('button');
       attackBtn.id = 'rsw-attack-btn';
       attackBtn.type = 'button';
-      attackBtn.textContent = 'Attack';
+      attackBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3c4 1 7 4 8 8l-6 2-4-6z" fill="#9aa3a0" stroke="#2e2419" stroke-width="1.5"/><path d="M12 9L4 20" stroke="#7a4a2b" stroke-width="3" stroke-linecap="round"/></svg>';
       attackBtn.setAttribute('aria-label', 'Attack');
       ammoEl = document.createElement('span');
       ammoEl.id = 'rsw-ammo';
