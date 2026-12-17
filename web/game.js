@@ -19,6 +19,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_de
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
+import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -11009,7 +11010,7 @@ function initSurvival(poisData, siteData) {
       water: town.water,
       bounds: town.bounds,
       baseSites: baseSitesList,
-      entrance: entrance.spawn, // guarantee first loot within 50m of spawn
+      entrance: START_1295, // guarantee first cache within 50m of 1295 spawn
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,
@@ -11265,7 +11266,7 @@ function initSurvival(poisData, siteData) {
     getPieces: () => (base && base.listPieces ? base.listPieces() : []),
     getDay: () => survivalDay,
     getBoardTemplate: () => vehicleTemplates.skate || null,
-    preferredSiteId: LEE_ST_SITE_ID,
+    preferredSiteId: HOME_1205_SITE_ID,
     getHouse: () => baseHouse,
     getHouseOpenings: () => (baseHouse ? baseHouse.getOpenings() : []),
     getHouseDoor: () => (baseHouse ? baseHouse.worldDoor() : null),
@@ -11278,7 +11279,7 @@ function initSurvival(poisData, siteData) {
     isBuildMode: () => buildMode,
     sound: (name) => sound(name),
   });
-  survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
+  survival = { hud, entrance, night, loot, objectives, spawn: START_1295,
     lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi, lootPlaces };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   weapons = createWeaponSystem({
@@ -11291,7 +11292,7 @@ function initSurvival(poisData, siteData) {
     hitMelee: (req) => weaponMeleeStrike(req),
     hitGun: (req) => weaponGunShot(req),
     isActive: () => !!(state.survival && state.mode === 'play'),
-    spawn: entrance.spawn,
+    spawn: START_1295,
   });
   survival.weapons = weapons;
   if (window.__rsw) window.__rsw.weapons = weapons;

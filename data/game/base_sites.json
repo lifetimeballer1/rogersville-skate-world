@@ -2,6 +2,17 @@
   "version": 1,
   "sites": [
     {
+      "id": "turner-1205-white-house",
+      "name": "1205 Turner Lindsey white house",
+      "conf": "estimated",
+      "note": "Day-1 home: ride ~140m from 1295 spawn and claim. Claim lot around the 1205 house/garage cluster; needs visual/phone approval before fences.",
+      "centre_m": [150, -685],
+      "origin_m": [142, -693],
+      "size_m": [16, 16],
+      "polygon_m": [[142, -693], [158, -693], [158, -677], [142, -677]],
+      "metrics": { "route_from_spawn_m": 140, "suitability": "Starter home earned on Day 1, not spawned inside." }
+    },
+    {
       "id": "lee-st-house",
       "name": "Lee Street base house",
       "conf": "survey-estimated",
