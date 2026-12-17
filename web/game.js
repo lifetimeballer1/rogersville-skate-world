@@ -3309,9 +3309,9 @@ function loadBlenderMap() {
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
-    // Placement layer (signs/cars/aprons) is procedural-town dressing; the
-    // Blender map carries its own. setVisible also drops its car colliders.
-    if (placement) placement.setVisible(false);
+    // Layout A placement layer (named signs, new-asset cars, full
+    // driveways on the actual roads) stays visible over the Blender map,
+    // like the Layout A buildings; its car colliders stay with it.
     if (zoneScatter) zoneScatter.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
@@ -11459,6 +11459,7 @@ function frame(t) {
     if (dressing) dressing.update(dt, camera);
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
+    if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
@@ -11547,10 +11548,11 @@ const poisReady = fetch('data/game/pois.json')
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
-// Placement layer (sign blades, parked cars, driveway aprons from the
-// placement hooks): loads beside the town, never blocks it. Failure is a
-// missing dressing layer, not a dead game. Car colliders go to
-// extraColliders and exist only while the layer is visible.
+// Layout A placement layer (named street signs, new-asset parked cars,
+// full driveways from the actual road to the building): loads beside the
+// town, never blocks it. Failure is a missing dressing layer, not a dead
+// game. Car GLBs are ensured first; a missing model spawns nothing and
+// gets no collider. Colliders go to extraColliders, visible-layer only.
 // Layout A visual consumer: new modeled buildings close on the real
 // footprints, facing the actual roads. Awaited beside buildingOverridesReady
 // so procedural suppression is decided before buildWorld; failure is a
@@ -11577,11 +11579,16 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
 fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
-    placement = createPlacementConsumer({
-      scene, groundAuthority, data, colliderSink: extraColliders,
+    const carModelIds = [...new Set((data.parked_cars || [])
+      .map(c => c.model_id).filter(Boolean))];
+    return modelPack.ensure(carModelIds).then(() => {
+      placement = createPlacementConsumer({
+        scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
+      });
+      placement.update(player.x, player.y);
+      window.__rsw.placement = placement;
+      return placement.debug();
     });
-    if (blenderMap) placement.setVisible(false);
-    window.__rsw.placement = placement;
   })
   .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
 

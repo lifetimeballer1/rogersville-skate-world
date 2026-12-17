@@ -44,6 +44,29 @@ Scale audit (real GLBs): 1,538/2,536 placements hit the 0.7/1.4 clamp
 (pool pick ignores nominal size; self-storage nominal is 41x21m) —
 visible in `debug().scaleClamped`; fixing pool/footprint matching is a
 data slice, not a consumer change.
+Not yet verified: phone ride 1295→1205 and downtown frame rate (700m set
+is ~44 buildings at spawn, ~402 / ~4.2M tris downtown before the old
+building cut is credited), yaw facing on real models.
+
+Driveways/signs/cars lane (branch `lane-driveways-signs-cars-layout-a`,
+own PR, no merge): `data/game/placement.json` regenerated from the same
+hooks -- 184 street signs with verbatim road names (runtime text atlas,
+147 unique names, both blade faces read), 196 parked cars each carrying
+a deterministic new-asset `model_id` (sedan 68, pickup 48, farm-pickup
+32, suv 28, trail-suv 17, prop-burned-car 3; county roads skew
+farm/trail, highway pool has taxi/police), 374 full driveways from the
+actual road end to the building end (252 concrete / 122 gravel by
+length, 2,035 ground segments, road-end flare). Consumer
+(`web/placement_consumer.js`) instances the car GLBs per model part,
+distance-selected to 700 m, scaled to the record footprint with the
+collider = scaled visible footprint; a missing GLB spawns nothing and
+gets no collider. Clearances: signs/cars out of the Lee lot (30 m) and
+1205 claim lot (20 m), cars out of the 1295 spawn (12 m); driveways at
+1295/1205 exempt (the actual shared/1205 drives are the Day-1 look).
+The layer now stays visible over the Blender map like the Layout A
+buildings (previously hidden there, so invisible in the shipped build);
+possible duplication against hand-detailed Blender lot cars/signs and
+phone visual/frame-rate are not yet verified.
 Not yet verified: phone ride 1295→1205, downtown frame rate on a real
 phone (700m set is ~52 buildings at spawn; downtown estimate above),
 yaw facing on real models, vertex-colour roughness flattening look.
