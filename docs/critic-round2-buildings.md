@@ -507,3 +507,17 @@
 1. Update the spec rows to the built file: `Outfield_Post_1..4` z 19.5 → 19.66, `Bleacher_Post_1..4` x ±5.9 → ±6.07 (keep header bounds unchanged); re-run the spec checker and tick Done-when boxes.
 2. Move `Backstop_Post_L/R` x ±5.00 → ±5.12 (x ±5.06..±5.18) so they touch `Backstop_Fence` at x ±5.00, and raise `Backstop_TopRail` y 3.06 → 3.26 (y 3.20..3.32) so it rests on the post tops — clears 0.0168 ×2 + 0.0017 ×2 m³.
 3. Shorten `Scoreboard_Post_L/R` from 4.5 to 4.3 m centred y 2.35 (y 0.20..4.50, top meets `Scoreboard_Board` bottom 4.50) — clears 0.008 m³ ×2.
+
+## Loop re-check: cemetery-the-stones (fix pass 3, b410a62)
+
+- **Date:** 2026-12-17. **Branch:** `model/cemetery-the-stones` head `b410a62` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** face-extent UV fit; `Fence_Post_1..4` z -10.45 → -10.33, `Fence_Post_5/6` x ±13.9 → ±13.78, `Fence_Post_7/8` z 10.75 → 10.63, `Bush_Gate` z -10.0 → -9.7.
+- **Gates:** GLB 1,062,404 B = manifest ✓, SHA-256 `3ebc42a6738c78b4…`; plain GLB; 51 nodes (2 mesh + 49 empties); 2 draws, 2 materials; 5,806 + 5,806 = 11,612 tris; bounds x ±14, y 0..8.6, z ±11 exact; ink fringe max 30 mm (cap 45 mm ✓); atlas min 40.12, 0 px < 40; spec checker PASS 1/1.
+- **Pass-3 delta:** **UV CLOSED** — median 1.02x, p95 1.26x, max 1.39x (`Headstone_5/8/12`), 0 zero-area tris, 0 tris > 20x (pass 2: median 2.29x, max 278.04x, 684 > 50x). Fence panel × post and `Fence_Front_L` × `Bush_Gate` 0.198 m³ overlaps **closed in the GLB** (posts now touch the panels at z -10.40 / x ±13.85 / z 10.60; bush z -10.40..-9.00 touches the fence front).
+- **Still open:** spec part table NOT updated for the moved parts (`Fence_Post_1..4` row z -10.45, `Fence_Post_5/6` x ±13.9, `Fence_Post_7/8` z 10.75, `Bush_Gate` z -10.0) — spec checker passes but disagrees with the GLB; buried parts remain: `Chapel_Body` x `Chapel_Door` 0.04 m³ (1.0×2.0×0.02; door z 4.28..4.42 vs body front 4.40), `Fence_Front_L` x `Notice_Board` 0.0384 (1.2×0.8×0.04; board z -10.44..-10.32 vs panel z -10.50..-10.40), `Chapel_Body` x `Chapel_Window` 0.0128 (0.02×0.8×0.8; window x -4.42..-4.26 vs body side -4.40). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Update the spec rows to the built file: `Fence_Post_1..4` z -10.45 → -10.33, `Fence_Post_5/6` x ±13.9 → ±13.78, `Fence_Post_7/8` z 10.75 → 10.63, `Bush_Gate` z -10.0 → -9.7; tick Done-when boxes.
+2. Move `Chapel_Door` z 4.35 → 4.31 (z 4.24..4.38, clear of `Chapel_Body` front 4.40), `Chapel_Window` x -4.34 → -4.32 (x -4.40..-4.24, touches body side -4.40), `Notice_Board` z -10.38 → -10.30 (z -10.36..-10.24, clear of `Fence_Front_L` front -10.40) — clears 0.04 + 0.0384 + 0.0128 m³.
+3. Ship render evidence for this head (still no verifier report or screenshots).
