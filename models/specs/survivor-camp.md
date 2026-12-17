@@ -22,11 +22,11 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Camp_Tarp_Ground | packed dirt and tarp pad | 14 × 0.1 × 12 | 0, 0.05, 0 | #8C7A64 + #6A5A4A | 120 | hull |
-| Wall_Back | scrap wall, corrugated + planks | 14 × 1.8 × 0.35 | 0, 1.0, 5.8 | #7E8890 + #A6512A rust + #6A5040 | 140 | hull |
-| Wall_L | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | -6.8, 1.0, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
-| Wall_R | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | 6.8, 1.0, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
-| Wall_Front_L | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | -4.2, 1.0, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
-| Wall_Front_R | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | 4.2, 1.0, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
+| Wall_Back | scrap panel wall, corner boards, cap/base rails, trim strips | 14 × 1.8 × 0.35 | 0, 1.0, 5.8 | #7E8890 + #6A5040 | 212 | hull |
+| Wall_L | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | -6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
+| Wall_R | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | 6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
+| Wall_Front_L | scrap panel wall, corner boards, cap/base rails, trim strip | 5.4 × 1.8 × 0.35 | -4.2, 1.0, -5.8 | #7E8890 + #6A5040 | 150 | hull |
+| Wall_Front_R | scrap panel wall, corner boards, cap/base rails, trim strip | 5.4 × 1.8 × 0.35 | 4.2, 1.0, -5.8 | #7E8890 + #6A5040 | 150 | hull |
 | Gate_Post_L | gate post | 0.4 × 2.2 × 0.4 | -1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
 | Gate_Post_R | gate post | 0.4 × 2.2 × 0.4 | 1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
 | Gate_Crossbar | timber crossbar | 3.2 × 0.2 × 0.3 | 0, 2.2, -5.8 | #6A5040 | 36 | hull |
@@ -74,7 +74,7 @@
 
 - [ ] Bounds: x -7..7, y 0..6.5, z -6..6 m
 - [ ] Collision box matches Bounds: x -7..7, y 0..6.5, z -6..6 m
-- [ ] Budget: paint tris 3340 / cap 6000; ink tris 3340; total 6680 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3676 / cap 6000; ink tris 3676; total 7352 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-survivor-camp-spec -->
@@ -82,3 +82,5 @@
 <!-- ROOF-PASS-5-survivor-camp -->
 
 <!-- DOORS-PASS-6-survivor-camp -->
+
+<!-- WALLS-PASS-7-survivor-camp -->

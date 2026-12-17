@@ -1,3 +1,4 @@
+# WALLS-PASS-7-survivor-camp
 # DOORS-PASS-6-survivor-camp
 # ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-atlas
@@ -276,86 +277,71 @@ def paint_pad(t, col, rng):
 
 
 def paint_scrap_wall(t, col, rng, variant=0):
-    light = mix(col, (206, 216, 224), 0.40)
-    dark = mix(col, SLATE, 0.58)
-    deep = mix(SLATE, (18, 22, 26), 0.48)
+    # WALLS-PASS-7: 3 flat value bands, crisp panel/board seams, trim lines, fasteners.
+    light = mix(col, (206, 216, 224), 0.42)
+    mid = mix(col, (150, 162, 172), 0.20)
+    dark = mix(col, (74, 86, 98), 0.52)
+    deep = mix(col, (40, 48, 56), 0.66)
     wl = mix(WOOD, (176, 140, 108), 0.36)
-    wd = mix(WOOD_D, (20, 14, 10), 0.40)
-    bands_v(t, col, rng, light, dark)
-    # corrugated sheet: vertical ribs over the upper part
+    wd = mix(WOOD, (44, 32, 24), 0.42)
+    wdeep = mix(WOOD, (24, 18, 14), 0.60)
+    wmid = mix(WOOD, wd, 0.35)
     rib_bot = 0.64 if variant == 0 else (0.54 if variant == 1 else 0.60)
+    t.rect(0.0, 0.0, 1.0, rib_bot * 0.36, light)
+    t.rect(0.0, rib_bot * 0.36, 1.0, rib_bot * 0.70, mid)
+    t.rect(0.0, rib_bot * 0.70, 1.0, rib_bot, dark)
     nrib = 16
-    for k in range(nrib):
-        u = (k + 0.5) / nrib
-        t.line([(u - 0.018, 0.0), (u - 0.018, rib_bot)], mix(dark, deep, 0.30), 1.4)
-        t.line([(u + 0.018, 0.0), (u + 0.018, rib_bot)], mix(col, light, 0.45), 1.0)
+    for k in range(nrib + 1):
+        u = k / float(nrib)
+        t.line([(u, 0.06), (u, rib_bot)], deep, 1.8)
+        if k < nrib:
+            t.line([(u + 0.012, 0.06), (u + 0.012, rib_bot)], mix(col, light, 0.42), 1.0)
     t.rect(0.0, 0.0, 1.0, 0.06, light)
-    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.5)
-    t.rect(0.0, rib_bot - 0.03, 1.0, rib_bot + 0.01, mix(dark, deep, 0.42))
-    t.line([(0.0, rib_bot), (1.0, rib_bot)], deep, 1.8)
-    # scrap plank wainscot below the sheet (painted boards #6A5040)
-    t.rect(0.0, rib_bot + 0.01, 1.0, 1.0, WOOD)
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    t.rect(0.0, rib_bot - 0.035, 1.0, rib_bot - 0.01, mix(deep, dark, 0.35))
+    t.line([(0.0, rib_bot - 0.035), (1.0, rib_bot - 0.035)], deep, 1.8)
+    t.line([(0.0, rib_bot - 0.01), (1.0, rib_bot - 0.01)], deep, 1.8)
+    t.rect(0.0, rib_bot, 1.0, rib_bot + 0.14, mix(wl, WOOD, 0.35))
+    t.rect(0.0, rib_bot + 0.14, 1.0, 0.84, wmid)
+    t.rect(0.0, 0.84, 1.0, 1.0, wd)
     nb = 14
-    for k in range(nb):
-        u0 = k / float(nb)
-        u1 = (k + 1) / float(nb)
-        bc = mix(WOOD, wl if (k + variant) % 3 == 0 else wd, rng.uniform(0.12, 0.30))
-        t.rect(u0 + 0.004, rib_bot + 0.02, u1 - 0.004, 0.985, bc)
-        t.rect(u0 + 0.004, rib_bot + 0.02, u1 - 0.004, rib_bot + 0.07, mix(bc, wl, 0.40))
-        t.line([(u0, rib_bot + 0.01), (u0, 1.0)], deep, 1.4)
-        nail(t, u0 + 0.022, rib_bot + 0.06, deep, mix(STEEL, (226, 232, 238), 0.4))
-        nail(t, u0 + 0.022, 0.95, deep, mix(STEEL, (226, 232, 238), 0.4))
-    t.line([(0.0, 0.995), (1.0, 0.995)], deep, 1.6)
-    # patched sheet or plank boards in the upper field
+    for k in range(nb + 1):
+        u = k / float(nb)
+        t.line([(u, rib_bot), (u, 0.995)], wdeep, 1.7)
+        if k < nb:
+            t.line([(u + 0.009, rib_bot), (u + 0.009, 0.995)], mix(wl, WOOD, 0.30), 1.0)
+    t.rect(0.0, 0.985, 1.0, 1.0, wd)
     if variant == 0:
-        pu0, pv0, pu1, pv1 = 0.10, 0.10, 0.40, 0.46
+        pu0, pv0, pu1, pv1 = 0.10, 0.12, 0.42, 0.46
     elif variant == 1:
-        pu0, pv0, pu1, pv1 = 0.56, 0.08, 0.88, 0.44
+        pu0, pv0, pu1, pv1 = 0.56, 0.10, 0.88, 0.42
     else:
-        pu0, pv0, pu1, pv1 = 0.62, 0.14, 0.90, 0.50
-    t.rect(pu0 + 0.006, pv0 + 0.008, pu1 + 0.006, pv1 + 0.008, deep)
-    t.rect(pu0, pv0, pu1, pv1, mix(WOOD, wl, 0.30))
-    t.rect(pu0, pv0, pu1, pv0 + (pv1 - pv0) * 0.25, mix(WOOD, wl, 0.52))
+        pu0, pv0, pu1, pv1 = 0.60, 0.14, 0.90, 0.48
+    t.rect(pu0, pv0, pu1, pv1, wl)
+    h = pv1 - pv0
+    t.rect(pu0, pv0, pu1, pv0 + h * 0.30, mix(wl, WOOD, 0.20))
+    t.rect(pu0, pv1 - h * 0.28, pu1, pv1, wmid)
+    t.line([(pu0, pv0), (pu1, pv0)], wdeep, 1.8)
+    t.line([(pu0, pv1), (pu1, pv1)], wdeep, 1.8)
+    t.line([(pu0, pv0), (pu0, pv1)], wdeep, 1.8)
+    t.line([(pu1, pv0), (pu1, pv1)], wdeep, 1.8)
     for k in range(1, 4):
         uu = pu0 + (pu1 - pu0) * k / 4.0
-        t.line([(uu, pv0), (uu, pv1)], deep, 1.4)
-    t.line([(pu0, pv1), (pu1, pv1)], deep, 1.8)
-    t.line([(pu0, pv0), (pu0, pv1)], deep, 1.8)
-    t.line([(pu1, pv0), (pu1, pv1)], deep, 1.8)
-    for cu in (pu0 + 0.03, pu1 - 0.03):
-        nail(t, cu, pv0 + 0.045, deep, mix(STEEL, (226, 232, 238), 0.4))
-        nail(t, cu, pv1 - 0.05, deep, mix(STEEL, (226, 232, 238), 0.4))
-    # rust blooms, streaks under bolts and sheet edge
-    for _ in range(7):
-        u = rng.uniform(0.05, 0.92)
-        t.blobs(mix(RUST, col, rng.uniform(0.05, 0.30)), 1, u, rng.uniform(0.08, rib_bot - 0.10), u + 0.02,
-                rib_bot - 0.02, rng.uniform(0.030, 0.060))
-    for _ in range(7):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.08, rib_bot - 0.12)
-        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + rng.uniform(0.10, 0.24))],
-               mix(RUST, col, rng.uniform(0.10, 0.40)), rng.uniform(1.2, 2.1))
-    t.rect(0.0, rib_bot - 0.08, 1.0, rib_bot - 0.03, mix(RUST, WOOD, 0.30))
-    # bolt heads along the top rail and the sheet lower edge
-    for k in range(1, 12):
-        u = k / 12.0
-        t.ell(u, 0.10, 0.009, 0.014, deep)
-        t.ell(u - 0.002, 0.096, 0.004, 0.007, mix(light, (240, 246, 250), 0.35))
-        t.ell(u, rib_bot - 0.075, 0.009, 0.014, deep)
-        t.ell(u - 0.002, rib_bot - 0.079, 0.004, 0.007, mix(light, (240, 246, 250), 0.35))
-    # weather streaks, dents, hatching
-    for _ in range(5):
-        u = rng.uniform(0.05, 0.95)
-        t.line([(u, 0.07), (u + rng.uniform(-0.01, 0.01), rng.uniform(0.28, rib_bot - 0.04))],
-               mix(dark, deep, rng.uniform(0.25, 0.5)), rng.uniform(1.0, 1.8))
-    t.blobs(mix(dark, deep, 0.40), 6, 0.03, 0.10, 0.96, rib_bot - 0.06, 0.020)
-    t.blobs(mix(col, light, 0.45), 5, 0.04, 0.08, 0.96, rib_bot - 0.06, 0.018)
-    t.blobs(mix(wd, deep, 0.35), 8, 0.03, rib_bot + 0.06, 0.96, 0.98, 0.022)
-    t.blobs(mix(WOOD, wl, 0.50), 6, 0.04, rib_bot + 0.06, 0.96, 0.60, 0.020)
-    t.hatch(0.02, 0.08, 0.96, rib_bot - 0.10, deep, 9, 0.10, -0.6, 1.2)
-    t.hatch(0.02, rib_bot + 0.05, 0.96, 0.99, deep, 11, 0.10, -0.7, 1.25)
-    t.hatch(0.04, 0.04, 0.84, 0.20, mix(light, (255, 252, 240), 0.22), 6, 0.08, -0.5, 1.05)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+        t.line([(uu, pv0), (uu, pv1)], wmid, 1.2)
+    for k in range(1, 16):
+        u = k / 16.0
+        for vv in (0.10, rib_bot - 0.075):
+            t.rect(u - 0.010, vv - 0.014, u + 0.010, vv + 0.014, deep)
+            t.rect(u - 0.005, vv - 0.007, u + 0.005, vv + 0.007, light)
+    for (cu, cv) in ((pu0 + 0.03, pv0 + 0.035), (pu1 - 0.03, pv0 + 0.035),
+                     (pu0 + 0.03, pv1 - 0.035), (pu1 - 0.03, pv1 - 0.035)):
+        t.rect(cu - 0.010, cv - 0.014, cu + 0.010, cv + 0.014, wdeep)
+        t.rect(cu - 0.005, cv - 0.007, cu + 0.005, cv + 0.007, mix(wl, (240, 240, 236), 0.4))
+    for k in range(nb):
+        u = (k + 0.5) / float(nb)
+        for vv in (rib_bot + 0.06, 0.94):
+            t.rect(u - 0.008, vv - 0.011, u + 0.008, vv + 0.011, wdeep)
+            t.rect(u - 0.004, vv - 0.005, u + 0.004, vv + 0.005, mix(wl, (240, 240, 236), 0.3))
 
 
 def paint_wall_back(t, col, rng):
@@ -371,16 +357,17 @@ def paint_wall_front(t, col, rng):
 
 
 def paint_gate_post(t, col, rng):
-    light = mix(col, (208, 174, 136), 0.40)
-    dark = mix(col, (26, 18, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
+    # WALLS-PASS-7: 3 flat value bands, crisp hazard bands, fasteners.
+    light = mix(col, (208, 174, 136), 0.42)
+    mid = mix(col, (120, 92, 72), 0.18)
+    dark = mix(col, (44, 32, 24), 0.40)
+    deep = mix(col, (24, 18, 14), 0.58)
     hz = DANGER
     hz_l = mix(DANGER, (255, 232, 160), 0.42)
-    hz_d = mix(DANGER, (110, 66, 18), 0.55)
+    hz_d = mix(DANGER, (140, 92, 28), 0.50)
     hz_dark = mix(WOOD_D, SLATE, 0.35)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 10)
-    # hazard paint bands (#E8A43A) with diagonal dark stripes: top 0.02..0.24 and 0.74..0.96
+    t.rect(0.0, 0.24, 1.0, 0.52, mid)
+    t.rect(0.0, 0.52, 1.0, 0.74, dark)
     for (v0, v1) in ((0.02, 0.24), (0.74, 0.96)):
         t.rect(0.0, v0, 1.0, v1, hz)
         h = v1 - v0
@@ -389,26 +376,18 @@ def paint_gate_post(t, col, rng):
         step = 0.16
         for k in range(-2, 9):
             a = k * step
-            t.poly([(a, v0), (a + step * 0.45, v0), (a + step * 0.45 + h * 0.9, v1), (a + h * 0.9, v1)],
-                   hz_dark)
+            t.poly([(a, v0), (a + step * 0.45, v0), (a + step * 0.45 + h * 0.9, v1),
+                    (a + h * 0.9, v1)], hz_dark)
         t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
         t.line([(0.0, v1), (1.0, v1)], deep, 1.8)
-        # chipped paint
-        t.blobs(mix(hz_d, WOOD, 0.65), 5, 0.05, v0 + 0.02, 0.95, v1 - 0.02, 0.018)
-        t.blobs(hz_l, 4, 0.05, v0 + 0.02, 0.95, v1 - 0.04, 0.016)
-        t.hatch(0.03, v1 - h * 0.34, 0.96, v1 - 0.01, deep, 6, 0.08, -0.7, 1.1)
-    # middle wood shaft: bolts, grain, cracks, damp foot
+    t.rect(0.0, 0.0, 1.0, 0.02, light)
     t.rect(0.0, 0.24, 1.0, 0.26, deep)
     t.rect(0.0, 0.72, 1.0, 0.74, deep)
     for vv in (0.34, 0.52, 0.66):
-        nail(t, 0.5, vv, deep, mix(STEEL, (226, 232, 238), 0.42), 0.016, 0.024)
-    t.blobs(mix(light, (255, 244, 224), 0.25), 5, 0.08, 0.28, 0.4, 0.70, 0.022)
-    t.blobs(mix(dark, deep, 0.40), 6, 0.04, 0.30, 0.96, 0.70, 0.024)
-    cracks(t, rng, deep, 2, 0.1, 0.9, 0.30, 0.70)
-    t.hatch(0.03, 0.28, 0.42, 0.70, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
-    t.hatch(0.56, 0.28, 0.96, 0.70, deep, 7, 0.10, -0.7, 1.2)
-    t.hatch(0.03, 0.80, 0.96, 0.93, deep, 6, 0.08, -0.65, 1.1)
-    t.wear(light, 4, 1.4)
+        t.rect(0.44, vv - 0.020, 0.56, vv + 0.020, deep)
+        t.rect(0.47, vv - 0.011, 0.53, vv + 0.011, mix(STEEL, (226, 232, 238), 0.42))
+    t.line([(0.0, 0.34), (1.0, 0.34)], mix(mid, dark, 0.4), 1.2)
+    t.line([(0.0, 0.66), (1.0, 0.66)], deep, 1.4)
 
 
 def paint_gate_leaf(t, col, rng):
@@ -465,63 +444,65 @@ def paint_gate_leaf(t, col, rng):
 
 
 def paint_crossbar(t, col, rng):
-    light = mix(col, (208, 172, 134), 0.40)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
-    st = SLATE
+    # WALLS-PASS-7: 3 flat value bands, crisp iron straps, fasteners.
+    light = mix(col, (208, 172, 134), 0.42)
+    mid = mix(col, (120, 92, 72), 0.18)
+    dark = mix(col, (44, 32, 24), 0.40)
+    deep = mix(col, (24, 18, 14), 0.58)
+    st = mix(SLATE, STEEL, 0.35)
     st_l = mix(STEEL, (226, 234, 240), 0.42)
-    bands_u(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 10)
-    # iron straps near both ends
+    st_d = mix(SLATE, (30, 36, 42), 0.55)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     for (u0, u1) in ((0.05, 0.15), (0.85, 0.95)):
         t.rect(u0, 0.0, u1, 1.0, st)
-        t.rect(u0, 0.0, u0 + (u1 - u0) * 0.3, 1.0, mix(st, (206, 218, 226), 0.40))
-        t.rect(u1 - (u1 - u0) * 0.2, 0.0, u1, 1.0, mix(st, (20, 24, 28), 0.42))
-        t.line([(u0, 0.0), (u0, 1.0)], deep, 1.6)
-        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.6)
-        nail(t, (u0 + u1) * 0.5, 0.25, deep, st_l, 0.014, 0.022)
-        nail(t, (u0 + u1) * 0.5, 0.75, deep, st_l, 0.014, 0.022)
-        t.hatch(u0 + 0.01, 0.56, u1 - 0.01, 0.94, deep, 4, 0.07, -0.7, 1.05)
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.26))
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(col, dark, 0.40))
-    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.5)
-    t.blobs(mix(dark, deep, 0.35), 5, 0.18, 0.56, 0.84, 0.88, 0.026)
-    t.blobs(mix(col, light, 0.48), 5, 0.18, 0.08, 0.84, 0.42, 0.024)
-    cracks(t, rng, deep, 2, 0.18, 0.82, 0.15, 0.85)
-    t.hatch(0.17, 0.05, 0.84, 0.24, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.5, 1.1)
-    t.hatch(0.17, 0.72, 0.84, 0.97, deep, 7, 0.09, -0.65, 1.2)
-    t.wear(light, 4, 1.4)
+        t.rect(u0, 0.0, u0 + (u1 - u0) * 0.32, 1.0, mix(st, (206, 218, 226), 0.40))
+        t.rect(u1 - (u1 - u0) * 0.22, 0.0, u1, 1.0, st_d)
+        t.line([(u0, 0.0), (u0, 1.0)], deep, 1.7)
+        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.7)
+        for vv in (0.25, 0.75):
+            uc = (u0 + u1) * 0.5
+            t.rect(uc - 0.010, vv - 0.022, uc + 0.010, vv + 0.022, deep)
+            t.rect(uc - 0.005, vv - 0.011, uc + 0.005, vv + 0.011, st_l)
+    t.rect(0.0, 0.0, 1.0, 0.10, light)
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.6)
+    t.rect(0.0, 0.90, 1.0, 1.0, dark)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    t.rect(0.0, 0.0, 0.03, 1.0, deep)
+    t.rect(0.97, 0.0, 1.0, 1.0, deep)
+    t.rect(0.20, 0.50, 0.80, 0.56, deep)
+    t.rect(0.20, 0.56, 0.80, 0.60, mix(col, light, 0.25))
 
 
 def paint_tower_post(t, col, rng):
-    light = mix(col, (208, 172, 134), 0.40)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
-    st = SLATE
+    # WALLS-PASS-7: 3 flat value bands, crisp iron bands, fasteners.
+    light = mix(col, (208, 172, 134), 0.42)
+    mid = mix(col, (120, 92, 72), 0.18)
+    dark = mix(col, (44, 32, 24), 0.40)
+    deep = mix(col, (24, 18, 14), 0.58)
+    st = mix(SLATE, STEEL, 0.35)
     st_l = mix(STEEL, (226, 234, 240), 0.42)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     for vv in (0.10, 0.90):
         t.rect(0.0, vv - 0.05, 1.0, vv + 0.05, st)
-        t.rect(0.0, vv - 0.05, 1.0, vv - 0.028, mix(st, (206, 218, 226), 0.40))
-        t.line([(0.0, vv - 0.05), (1.0, vv - 0.05)], deep, 1.4)
-        t.line([(0.0, vv + 0.05), (1.0, vv + 0.05)], deep, 1.4)
-        nail(t, 0.30, vv, deep, st_l, 0.014, 0.022)
-        nail(t, 0.70, vv, deep, st_l, 0.014, 0.022)
-    # diagonal brace shadow marks on the shaft and bolt rows
+        t.rect(0.0, vv - 0.05, 1.0, vv - 0.025, mix(st, (206, 218, 226), 0.40))
+        t.line([(0.0, vv - 0.05), (1.0, vv - 0.05)], deep, 1.5)
+        t.line([(0.0, vv + 0.05), (1.0, vv + 0.05)], deep, 1.5)
+        for uu in (0.30, 0.70):
+            t.rect(uu - 0.016, vv - 0.022, uu + 0.016, vv + 0.022, deep)
+            t.rect(uu - 0.008, vv - 0.011, uu + 0.008, vv + 0.011, st_l)
+    t.rect(0.0, 0.0, 1.0, 0.05, light)
+    t.rect(0.0, 0.95, 1.0, 1.0, dark)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
+    t.rect(0.0, 0.0, 0.06, 1.0, mix(col, dark, 0.30))
+    t.rect(0.94, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
     for vv in (0.30, 0.50, 0.70):
-        t.line([(0.06, vv + 0.05), (0.94, vv - 0.05)], mix(dark, deep, 0.30), 1.3)
-        nail(t, 0.50, vv, deep, st_l, 0.012, 0.018)
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(col, light, 0.24))
-    t.rect(0.0, 0.95, 1.0, 1.0, deep)
-    t.rect(0.0, 0.0, 0.05, 1.0, mix(col, dark, 0.30))
-    t.rect(0.95, 0.0, 1.0, 1.0, mix(col, dark, 0.38))
-    t.blobs(mix(dark, deep, 0.38), 6, 0.04, 0.86, 0.96, 0.98, 0.022)
-    t.blobs(mix(col, light, 0.46), 5, 0.04, 0.16, 0.96, 0.44, 0.020)
-    cracks(t, rng, deep, 2, 0.08, 0.92, 0.16, 0.88)
-    t.hatch(0.03, 0.06, 0.36, 0.44, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
-    t.hatch(0.60, 0.50, 0.96, 0.90, deep, 7, 0.10, -0.7, 1.2)
-    t.wear(light, 4, 1.4)
+        t.rect(0.46, vv - 0.018, 0.54, vv + 0.018, deep)
+        t.rect(0.48, vv - 0.009, 0.52, vv + 0.009, st_l)
 
 
 def paint_tower_platform(t, col, rng):

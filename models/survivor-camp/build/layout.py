@@ -1,3 +1,4 @@
+# WALLS-PASS-7-survivor-camp
 # DOORS-PASS-6-survivor-camp
 # ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-layout
@@ -22,7 +23,7 @@ y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
 (-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
 -4.4)).
 
-All 26 parts hull, 0 detail; building class ink 0.030 m; 3340 paint tris.
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3676 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
 "10" fan (n=10) = 20k.
@@ -35,8 +36,9 @@ rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
   k=15), Tent_B 260 (gable fan k=13), Trader_Counter 160 (rect fan k=20),
   Trader_Canopy 140 (rect flat k=18), Trader_Post_L/R 24 each (rect fan k=3),
   Campfire_Ring 120 ("10" fan k=6), Campfire_Logs 90 (pent fan k=9),
-  Stash_Crate 90 (pent fan k=9). Total 3340 (3064 + 72 roof boxes
-  + 60 Gate_Leaf frame boxes + 144 Tower_Cabin corner/casing boxes).
+  Stash_Crate 90 (pent fan k=9). Total 3676 (3064 + 72 roof boxes
+  + 60 Gate_Leaf frame boxes + 144 Tower_Cabin corner/casing boxes
+  + 336 perimeter wall corner board / cap rail / base rail / trim strip boxes).
 """
 import math
 
@@ -105,18 +107,18 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- SurvivorCamp_Paint (26 parts, 3340 tris; all hull) ---------------
+    # --------------- SurvivorCamp_Paint (26 parts, 3676 tris; all hull) ---------------
     ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
-    ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 140, "prism",
+    ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 212, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_WALL_BACK)),
-    ("Wall_L", "Paint", WALL_SIDE_SIZE, (-6.8, 1.0, 0.0), "#7E8890", 160, "prism",
+    ("Wall_L", "Paint", WALL_SIDE_SIZE, (-6.8, 1.0, 0.0), "#7E8890", 232, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_WALL_SIDE)),
-    ("Wall_R", "Paint", WALL_SIDE_SIZE, (6.8, 1.0, 0.0), "#7E8890", 160, "prism",
+    ("Wall_R", "Paint", WALL_SIDE_SIZE, (6.8, 1.0, 0.0), "#7E8890", 232, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_WALL_SIDE)),
-    ("Wall_Front_L", "Paint", WALL_FRONT_SIZE, (-4.2, 1.0, -5.8), "#7E8890", 90, "prism",
+    ("Wall_Front_L", "Paint", WALL_FRONT_SIZE, (-4.2, 1.0, -5.8), "#7E8890", 150, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_WALL_FRONT_L)),
-    ("Wall_Front_R", "Paint", WALL_FRONT_SIZE, (4.2, 1.0, -5.8), "#7E8890", 90, "prism",
+    ("Wall_Front_R", "Paint", WALL_FRONT_SIZE, (4.2, 1.0, -5.8), "#7E8890", 150, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_WALL_FRONT_R)),
     ("Gate_Post_L", "Paint", GATE_POST_SIZE, (-1.6, 1.2, -5.8), "#6A5040", 48, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_GATE_POST)),
@@ -170,8 +172,49 @@ HULL_TRIS = sum(p[5] for p in PARTS)
 
 # region-polish extras (ROOF-PASS-5-survivor-camp): raised boxes inside each part AABB.
 # SHRINK trims the base prism symmetrically so raised trim can reach the AABB edge.
-SHRINK = {"Gate_Leaf": (0.0, 0.0, 0.03), "Tower_Cabin": (0.06, 0.0, 0.06)}
+SHRINK = {"Gate_Leaf": (0.0, 0.0, 0.03), "Tower_Cabin": (0.06, 0.0, 0.06),
+          "Wall_Back": (0.0, 0.0, 0.04), "Wall_L": (0.04, 0.0, 0.0),
+          "Wall_R": (0.04, 0.0, 0.0), "Wall_Front_L": (0.0, 0.0, 0.04),
+          "Wall_Front_R": (0.0, 0.0, 0.04)}
 EXTRAS = {
+    "Wall_Back": [
+        (-7.00, -6.90, 0.10, 1.90, 5.625, 5.975),  # corner board
+        (6.90, 7.00, 0.10, 1.90, 5.625, 5.975),    # corner board
+        (-6.90, 6.90, 1.82, 1.90, 5.625, 5.975),   # top cap rail
+        (-6.90, 6.90, 0.10, 0.20, 5.625, 5.975),   # base trim rail
+        (-2.35, -2.25, 0.20, 1.82, 5.90, 5.975),   # trim strip
+        (2.25, 2.35, 0.20, 1.82, 5.90, 5.975),     # trim strip
+    ],
+    "Wall_L": [
+        (-6.975, -6.625, 0.10, 1.90, -5.80, -5.70),  # corner board
+        (-6.975, -6.625, 0.10, 1.90, 5.70, 5.80),    # corner board
+        (-6.975, -6.625, 1.82, 1.90, -5.70, 5.70),   # top cap rail
+        (-6.975, -6.625, 0.10, 0.20, -5.70, 5.70),   # base trim rail
+        (-6.975, -6.90, 0.20, 1.82, -2.00, -1.90),   # trim strip
+        (-6.975, -6.90, 0.20, 1.82, 1.90, 2.00),     # trim strip
+    ],
+    "Wall_R": [
+        (6.625, 6.975, 0.10, 1.90, -5.80, -5.70),    # corner board
+        (6.625, 6.975, 0.10, 1.90, 5.70, 5.80),      # corner board
+        (6.625, 6.975, 1.82, 1.90, -5.70, 5.70),     # top cap rail
+        (6.625, 6.975, 0.10, 0.20, -5.70, 5.70),     # base trim rail
+        (6.90, 6.975, 0.20, 1.82, -2.00, -1.90),     # trim strip
+        (6.90, 6.975, 0.20, 1.82, 1.90, 2.00),       # trim strip
+    ],
+    "Wall_Front_L": [
+        (-6.90, -6.80, 0.10, 1.90, -5.975, -5.625),  # corner board
+        (-1.60, -1.50, 0.10, 1.90, -5.975, -5.625),  # corner board
+        (-6.80, -1.60, 1.82, 1.90, -5.975, -5.625),  # top cap rail
+        (-6.80, -1.60, 0.10, 0.20, -5.975, -5.625),  # base trim rail
+        (-4.25, -4.15, 0.20, 1.82, -5.975, -5.90),   # trim strip
+    ],
+    "Wall_Front_R": [
+        (1.50, 1.60, 0.10, 1.90, -5.975, -5.625),    # corner board
+        (6.80, 6.90, 0.10, 1.90, -5.975, -5.625),    # corner board
+        (1.60, 6.80, 1.82, 1.90, -5.975, -5.625),    # top cap rail
+        (1.60, 6.80, 0.10, 0.20, -5.975, -5.625),    # base trim rail
+        (4.15, 4.25, 0.20, 1.82, -5.975, -5.90),     # trim strip
+    ],
     "Gate_Leaf": [
         (-1.40, -1.30, 0.10, 1.80, -5.87, -5.73),  # left frame stile
         (1.30, 1.40, 0.10, 1.80, -5.87, -5.73),    # right frame stile
@@ -241,8 +284,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 26 and tot == 3340 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
-    assert HULL_TRIS == 3340
+    assert len(PARTS) == 26 and tot == 3676 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3676
     assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))
