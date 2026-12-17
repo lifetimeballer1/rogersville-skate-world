@@ -431,6 +431,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "tool-duct-tape",
+      "file": "tool-duct-tape/tool-duct-tape.glb",
+      "bytes": 99660
     }
   ]
 }
