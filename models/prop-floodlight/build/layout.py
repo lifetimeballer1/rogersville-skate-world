@@ -1,4 +1,5 @@
-"""Shared layout for prop-floodlight (spec models/specs/prop-floodlight.md).
+"""# fixpass2-prop-floodlight-yoke-neck
+Shared layout for prop-floodlight (spec models/specs/prop-floodlight.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
 Blender coords = (x, -z, y), so Blender front = +Y and up = +Z.
@@ -83,7 +84,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(-0.25, 0.005), (-0.24, 0.0), (-0.10, 0.0), (0.10, 0.0), (0.24, 0.0), (0.25, 0.005)])),
     # Yoke_Neck: rect 4 rings fan caps = 8*4 = 32 tris.
-    ("Yoke_Neck", "Paint", (0.044, 0.10, 0.044), (0.0, 3.82, 0.0), "#3A4448", 32, "prism",
+    ("Yoke_Neck", "Paint", (0.044, 0.10, 0.044), (0.0, 3.82, -0.04), "#3A4448", 32, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(3.77, 0.004), (3.785, 0.0), (3.85, 0.0), (3.87, 0.004)])),
     # Lamp cases: rect 7 rings fan caps along Z = 8*7 = 56 tris each; bevelled can, rust paint.

@@ -33,7 +33,7 @@
 | Mast_Collar | mast collar, 8-sided | 0.1 × 0.12 × 0.1 | 0, 2, 0 | #3A4448 | 48 | hull |
 | Mast_Cap | mast cap, bevelled | 0.1 × 0.06 × 0.1 | 0, 3.97, 0 | #3A4448 | 44 | hull |
 | Yoke_Bar | yoke bar | 0.5 × 0.05 × 0.05 | 0, 3.88, 0 | #3A4448 | 48 | hull |
-| Yoke_Neck | yoke neck | 0.044 × 0.1 × 0.044 | 0, 3.82, 0 | #3A4448 | 32 | hull |
+| Yoke_Neck | yoke neck | 0.044 × 0.1 × 0.044 | 0, 3.82, -0.04 | #3A4448 | 32 | hull |
 | Lamp_Case_L | lamp housing, bevelled | 0.22 × 0.12 × 0.14 | -0.14, 3.86, -0.095 | #8C7A64 + #A6512A rust paint | 56 | hull |
 | Lamp_Case_R | lamp housing, bevelled | 0.22 × 0.12 × 0.14 | 0.14, 3.86, -0.095 | #8C7A64 + #A6512A rust paint | 56 | hull |
 | Lamp_Lens_L | lamp lens, thick | 0.19 × 0.09 × 0.03 | -0.14, 3.86, -0.18 | #F5D9A0 | 40 | hull |
@@ -73,3 +73,5 @@
 - [ ] Collision box matches Bounds: x -0.30..0.30, y 0.00..4.00, z -0.30..0.30 m
 - [ ] Budget: paint tris 956 / cap 4000; ink tris 956; total 1912 / cap 8000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 1024 KB
 - [ ] Hull manifest: 21 hull, 0 detail parts (see Ink)
+
+<!-- fixpass2-prop-floodlight-yoke-neck -->
