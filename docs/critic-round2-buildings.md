@@ -493,3 +493,17 @@
 **Cross-cutting finding:** the "UV aspect-fit per face" quick fix (present in sports-complex, cemetery, bridge, school-gym, bank and beacon-tower) scales the box-UV ranges (which come from the **part** extents) by face width/max, so the UV density ratio becomes part-extent / face-extent instead of cancelling. It lowers the single worst face on sports-complex and cemetery but makes most faces worse (median 2.3→13.5x on cemetery, 2.35→65.4x on school-gym, 1.62→40.0x on bank, 1.88→5.0x with p95 434x on beacon). Revert it and map UVs from the face extents into the tile sub-rect before the next UV pass.
 
 **Evidence:** no branch added a render or screenshot of its fixed GLB; every score above is provisional on the file and the evidence P0-1 stays open for all 16.
+
+## Loop re-check: sports-complex-the-diamond (fix pass 3, 594ea69)
+
+- **Date:** 2026-12-17. **Branch:** `model/sports-complex-the-diamond` head `594ea69` (runner, \"fix pass 3: per-face UV fit, clear post overlaps\"). **Fix scope:** per-face UV fit in `build_sports_complex_the_diamond.py`; `Bleacher_Post_1..4` x ±5.9 → ±6.07; `Outfield_Post_1..4` z 19.5 → 19.66.
+- **Gates:** GLB 939,248 B = manifest ✓, SHA-256 `7a908a1c71e371a5…`; plain GLB; 51 nodes (2 mesh + 49 empties); 2 draws, 2 materials; 5,226 + 5,226 = 10,452 tris; bounds x ±20, y 0..9.2, z ±20 exact; ink fringe 30 mm (cap 45 mm ✓); atlas min 40.26, 0 px < 40; spec checker PASS 1/1.
+- **Pass-3 delta:** **UV CLOSED** — per-face fit gives median 1.00x, p95 1.19x, max 1.31x (`Backstop_TopRail`, `Light_Pole_*_Head` 1.26x), 0 zero-area tris, 0 tris > 20x (pass 2: median 14.51x, max 316.79x, 688 > 50x). Post overlaps closed in the GLB: `Outfield_Post_1..4` now z 19.56..19.76, touching `Outfield_Fence_Main` z 19.44..19.56; `Bleacher_Post_1..4` now x ±6.00..±6.14, touching the steps at x ±6.00.
+- **Still open:** spec part table NOT updated for the moved posts (`Outfield_Post_1..4` row still z 19.5, `Bleacher_Post_1..4` still x ±5.9) — spec checker passes but disagrees with the GLB; remaining buried posts: `Backstop_Post_L/R` x ±4.94..±5.06 inside `Backstop_Fence` x ±5.00 → 0.0168 m³ each (0.06×2.8×0.10), `Backstop_TopRail` (x ±5.1, y 3.00..3.12) cuts post tops 0.0017 each; `Scoreboard_Post_L/R` (y 0.20..4.70) cut `Scoreboard_Board` bottom y 4.50 → 0.008 m³ each. No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Update the spec rows to the built file: `Outfield_Post_1..4` z 19.5 → 19.66, `Bleacher_Post_1..4` x ±5.9 → ±6.07 (keep header bounds unchanged); re-run the spec checker and tick Done-when boxes.
+2. Move `Backstop_Post_L/R` x ±5.00 → ±5.12 (x ±5.06..±5.18) so they touch `Backstop_Fence` at x ±5.00, and raise `Backstop_TopRail` y 3.06 → 3.26 (y 3.20..3.32) so it rests on the post tops — clears 0.0168 ×2 + 0.0017 ×2 m³.
+3. Shorten `Scoreboard_Post_L/R` from 4.5 to 4.3 m centred y 2.35 (y 0.20..4.50, top meets `Scoreboard_Board` bottom 4.50) — clears 0.008 m³ ×2.
