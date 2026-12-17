@@ -1,0 +1,1 @@
+library-the-archive fix pass 1 (audit pass 1): atlas luma floor 40, same-path guard before atlas copy, ink growth cap 0.045 m and top clamp 7.030 m, Bush_Rear/AC_Unit/Pediment/door leaves/Ramp moved out of Body/Foundation, docs + manifest bytes.
