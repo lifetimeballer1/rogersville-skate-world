@@ -973,3 +973,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 **Score: 8/10 PASS** (all round-2 P1s closed on the file; visual read unverified — no new render on the branch).
 
 **Open polish (not blocking):** close the 0.01 m panel-to-post gaps (`Fence_Panel_1/2` z ±0.01 to posts) and move `Gate_Leaf` z max 2.88 → 2.86 (touch `Fence_Post_4`).
+
+## Loop re-check: library-the-archive (fix pass 2, cb30f8c)
+
+- **Date:** 2026-12-17. **Branch:** `model/library-the-archive` head `cb30f8c` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; Landing/Foundation and Plaque geometry.
+- **Gates:** GLB 936,448 B, SHA-256 `d3a80907ad173645…`; manifest 936,448 PASS; 35 nodes (33 empties + `Library_Paint`/`Library_ink`); 2 draws, 2 materials; 5,096 + 5,096 = 10,192 tris; bounds x ±8, y 0..7, z ±6 exact, ink top 7.030; atlas min 40.20, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.03x, p95 1.24x, max 1.36x, 0 tris > 5x (was 133.5x). `Landing` x `Foundation` 0.120 m³ and the 0.68 m² coplanar top **CLOSED**; `Bush_Rear` clear.
+- **Residual:** `Pediment` x `Plaque` 0.0252 m³ (2.4×0.075×0.14; plaque y 3.75..4.25 vs Pediment top 3.825, z -4.34..-4.20); `Roof_Vent` x `Roof` 0.024 (1.2×0.02×1.0; vent y 6.60..7.00 vs Roof top 6.62); `Ramp_Slab` x `Ramp_Post_1/2` 0.0098 each (0.14×0.5×0.14; posts y 0.12..1.42 run through the slab y 0.12..0.62). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Lift `Plaque` y 3.75..4.25 → 3.825..4.325 (sits on `Pediment` top 3.825; clears 0.0252 m³).
+2. Start `Ramp_Post_1/2` at the slab top y 0.62 (y 0.62..1.42; clears 0.0098 each).
+3. Raise `Roof_Vent` y 6.60..7.00 → 6.62..7.02 (touches `Roof` top 6.62; clears 0.024 m³).
