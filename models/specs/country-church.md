@@ -1,7 +1,7 @@
 # country-church
 
 - **Ref:** `concept_art/buildings/country-church.jpg` (First Community Church / First Light); `concept_art/models.json` `country-church`; `models/README.md` batch 2; `data/game/building_overrides.json` `country-church`. **Id:** `country-church` (wired, footprint 15 × 22 m). **File:** `models/country-church/country-church.glb` (replaces the old GLB).
-- **One line:** White clapboard country church: rectangular nave with steep gable roof, white bell steeple with plain cross, tall narrow windows (some boarded), front steps, blank sign board on posts and kudzu on two corners.
+- **One line:** White clapboard country church: rectangular nave with solid gable roof resting on the walls, white steeple on the ridge with a louvered belfry and a cross finial (painted motif), tall narrow windows (some boarded), solid front steps, blank sign board in front of two posts and kudzu masses hugging two outer corners.
 - **Class:** building
 - **Ink thickness:** 0.030 m
 - **Size (W × D × H):** 15 × 22 × 12 m
@@ -23,32 +23,32 @@
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
 | CountryChurch_Nave_Body | white clapboard box | 10 × 5 × 16 | 0, 3.1, 0.5 | #D6C3A3 + #A8946F peeling paint | 800 | hull |
-| CountryChurch_Roof | steep gable roof prism + gable ends | 11 × 3 × 17 | 0, 7.1, 0.5 | #8B939C + #A6512A rust streaks | 700 | hull |
-| CountryChurch_Steeple_Base | square tower base | 3.2 × 3.6 × 3.2 | 0, 7.4, -8.5 | #D6C3A3 + #A8946F | 260 | hull |
-| CountryChurch_Steeple_Belfry | open belfry with louver paint | 2.6 × 1.4 × 2.6 | 0, 9.9, -8.5 | #D6C3A3 + #43332A louver shadow | 240 | hull |
-| CountryChurch_Steeple_Spire | steeple spire, 8-sided | 1.8 × 0.9 × 1.8 | 0, 11.05, -8.5 | #8B939C + #A6512A rust | 140 | hull |
-| CountryChurch_Steeple_Cross | plain cross | 0.14 × 0.5 × 0.14 | 0, 11.75, -8.5 | #6A5040 | 36 | hull |
+| CountryChurch_Roof | steep gable roof prism + convex 10-gon gable ends, flat soffit y 5.6 | 11 × 3 × 17 | 0, 7.1, 0.5 | #8B939C + #A6512A rust streaks | 700 | hull |
+| CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
+| CountryChurch_Steeple_Belfry | closed louvered belfry tower (painted slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
+| CountryChurch_Steeple_Spire | steeple spire, 8-sided | 1.8 × 0.9 × 1.8 | 0, 11.05, -6.4 | #8B939C + #A6512A rust | 140 | hull |
+| CountryChurch_Steeple_Cross | cross finial (post + painted motif) | 0.14 × 0.5 × 0.14 | 0, 11.75, -6.4 | #6A5040 | 36 | hull |
 | CountryChurch_Steps_Lower | stone step | 4.6 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 | 36 | hull |
-| CountryChurch_Steps_Upper | stone step | 4.2 × 0.2 × 1 | 0, 0.3, -9.7 | #B4B2A6 | 36 | hull |
-| CountryChurch_Steps_Landing | stone landing | 4 × 0.2 × 1.7 | 0, 0.5, -8.35 | #B4B2A6 | 48 | hull |
-| CountryChurch_Door_Leaf_L | double door leaf | 1.1 × 2.6 × 0.2 | -0.56, 1.9, -7.6 | #6A5040 + #43332A panels | 150 | hull |
-| CountryChurch_Door_Leaf_R | double door leaf | 1.1 × 2.6 × 0.2 | 0.56, 1.9, -7.6 | #6A5040 + #43332A panels | 150 | hull |
-| CountryChurch_Door_Threshold | worn threshold | 2.6 × 0.1 × 0.3 | 0, 0.65, -7.6 | #907060 | 28 | hull |
-| CountryChurch_Window_Front_L | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | -3.2, 3.3, -7.6 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Front_R | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 3.2, 3.3, -7.6 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.07, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_2 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.07, 3.3, 0.5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.07, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.07, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_2 | tall narrow window, boarded | 0.18 × 2.8 × 1.4 | 5.07, 3.3, 0.5 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.07, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Rear_1 | tall narrow window, boarded | 1.4 × 2.8 × 0.18 | -2.4, 3.3, 8.6 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Rear_2 | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 2.4, 3.3, 8.6 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Steps_Upper | solid stone step block | 4.2 × 0.4 × 1 | 0, 0.2, -9.7 | #B4B2A6 | 36 | hull |
+| CountryChurch_Steps_Landing | solid stone landing block (riser to ground) | 4 × 0.6 × 1.7 | 0, 0.3, -8.35 | #B4B2A6 | 48 | hull |
+| CountryChurch_Door_Leaf_L | double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.6 | #6A5040 + #43332A panels | 150 | hull |
+| CountryChurch_Door_Leaf_R | double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.6 | #6A5040 + #43332A panels | 150 | hull |
+| CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.625 | #907060 | 28 | hull |
+| CountryChurch_Window_Front_L | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | -3.2, 3.3, -7.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_Front_R | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 3.2, 3.3, -7.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_NegX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_NegX_2 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, 0.5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_NegX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_PosX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.09, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_PosX_2 | tall narrow window, boarded | 0.18 × 2.8 × 1.4 | 5.09, 3.3, 0.5 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_PosX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.09, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_Rear_1 | tall narrow window, boarded | 1.4 × 2.8 × 0.18 | -2.4, 3.3, 8.59 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_Rear_2 | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 2.4, 3.3, 8.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
 | CountryChurch_Sign_Board | blank sign board | 1.4 × 0.8 × 0.14 | -2.62, 1, -8.35 | #6A5040 + #D6C3A3 blank face | 60 | hull |
-| CountryChurch_Sign_Post_L | sign post | 0.14 × 1 × 0.14 | -3.15, 0.5, -8.35 | #6A5040 | 28 | hull |
-| CountryChurch_Sign_Post_R | sign post | 0.14 × 1 × 0.14 | -2.1, 0.5, -8.35 | #6A5040 | 28 | hull |
-| CountryChurch_Kudzu_Rear | kudzu mass, rear corner | 3 × 4 × 3 | 6, 2, 9.5 | #5A7830 + #384820 + #7C9648 | 380 | hull |
-| CountryChurch_Kudzu_Front | kudzu mass, front corner | 3 × 3 × 2 | -6, 1.5, -2 | #5A7830 + #384820 + #7C9648 | 320 | hull |
+| CountryChurch_Sign_Post_L | sign post (behind the board) | 0.14 × 1 × 0.14 | -3.15, 0.5, -8.21 | #6A5040 | 28 | hull |
+| CountryChurch_Sign_Post_R | sign post (behind the board) | 0.14 × 1 × 0.14 | -2.1, 0.5, -8.21 | #6A5040 | 28 | hull |
+| CountryChurch_Kudzu_Rear | kudzu mass hugging the rear wall (z 8.5..11) | 5 × 4 × 2.5 | 5, 2, 9.75 | #5A7830 + #384820 + #7C9648 | 380 | hull |
+| CountryChurch_Kudzu_Front | kudzu mass hugging the west wall (x -7.5..-5) | 2.5 × 3 × 3 | -6.25, 1.5, -2 | #5A7830 + #384820 + #7C9648 | 320 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
 
@@ -72,9 +72,21 @@
 - Class ink is 0.030 m: every hulled part is at least 0.064 m thick (cross 0.14 m, sign posts 0.14 m, window rows 0.18 m).
 - Header depth 22.0 m includes the front steps (z -11.0) and the rear kudzu (z +11.0); origin is the footprint centre, not the old GLB's z -0.63 offset.
 
+## Fix pass 1 notes
+
+- Roof is a solid convex gable prism with a flat soffit at y 5.6 seated on the nave top; gable caps are convex 10-point fans (no flipped/overlapping cap tris).
+- Steeple sits on the ridge at z -6.4 (base z -8.0..-4.8) instead of a 2.1 m cantilever in front of the gable.
+- Nave wall sides are flat at x ±5.0 / z -7.5..8.5; front/rear windows sit on z -7.5 and 8.5, side windows on x ±5.0, door leaves butt at x 0 with bottom on the threshold (y 0.68) and back on the wall, threshold sits on the landing.
+- Steps are solid blocks to the ground; landing and upper step bear face-to-face on the lower step and the ground; no void under the landing.
+- Sign posts stand behind the board (front face on the board back z -8.28); kudzu masses lie outside the wall planes (rear z >= 8.5, front x <= -5.0) and touch them at their full rings.
+- Door leaves are two mirrored halves of one shared pointed arch.
+- Faces whose box mapping would stretch more than 3x use an isotropic sub-rect of their tile (no stretched texels); mild faces keep the full tile.
+- Atlas luma floor 40 hard gate (lift_luma); ink material follows the shared style rule (roughness 1.0, specular 0, no `COLOR_0`).
+- Honest shapes: the belfry is a closed louvered tower (painted slats, no bell); the cross is a cross finial (post + painted motif) inside its 0.14 x 0.5 x 0.14 AABB.
+
 ## Done when
 
-- [ ] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [ ] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [ ] Budget: paint tris 5620 / cap 6000; ink tris 5620; total 11240 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)
+- [x] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
+- [x] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
+- [x] Budget: paint tris 5620 / cap 6000; ink tris 5620; total 11240 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Hull manifest: 28 hull, 0 detail parts (see Ink)

@@ -1,0 +1,63 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 211339 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Base_Piers         tris  180 faces  90 vol ok
+part Steps_Lower        tris   36 faces  18 vol ok
+part Steps_Upper        tris   36 faces  18 vol ok
+part Steps_Landing      tris   48 faces  28 vol ok
+stage built 4 new parts, col steps [77, 0, 77]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 220840 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Nave_Body          tris  800 faces 404 vol ok
+part Roof               tris  700 faces 360 vol ok
+stage built 2 new parts, col steps [462, 44, 258]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 239075 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Steeple_Base       tris  260 faces 130 vol ok
+part Steeple_Belfry     tris  240 faces 124 vol ok
+part Steeple_Spire      tris  140 faces  66 vol ok
+part Steeple_Cross      tris   36 faces  18 vol ok
+stage built 4 new parts, col steps [154, 95, 89]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 246226 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L        tris  150 faces  80 vol ok
+part Door_Leaf_R        tris  150 faces  80 vol ok
+part Door_Threshold     tris   28 faces  14 vol ok
+stage built 3 new parts, col steps [83, 20, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 250443 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Window_Front_L     tris  200 faces 104 vol ok
+part Window_Front_R     tris  200 faces 104 vol ok
+part Window_Rear_1      tris  200 faces 104 vol ok
+part Window_Rear_2      tris  200 faces 104 vol ok
+stage built 4 new parts, col steps [208, 0, 208]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 256308 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Window_NegX_1      tris  200 faces 104 vol ok
+part Window_NegX_2      tris  200 faces 104 vol ok
+part Window_NegX_3      tris  200 faces 104 vol ok
+part Window_PosX_1      tris  200 faces 104 vol ok
+part Window_PosX_2      tris  200 faces 104 vol ok
+part Window_PosX_3      tris  200 faces 104 vol ok
+stage built 6 new parts, col steps [312, 0, 312]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 264922 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Sign_Board         tris   60 faces  30 vol ok
+part Sign_Post_L        tris   28 faces  14 vol ok
+part Sign_Post_R        tris   28 faces  14 vol ok
+part Kudzu_Rear         tris  380 faces 186 vol ok
+part Kudzu_Front        tris  320 faces 168 vol ok
+stage built 5 new parts, col steps [153, 121, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 276458 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
+INK src_verts=2866 src_tris=5620 -> verts=2866 tris=5620 maxdisp=0.0750 clamped=150 grounded=49 dropped_inner=2882
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 338074 bytes (editable, 28 parts + ink + 28 empties)
+GROUP Paint -> CountryChurch_Paint parts=28 tris=5620 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 910684 bytes (889.3 KB) sha256=0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0
+BUILD_DONE

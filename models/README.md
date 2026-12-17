@@ -368,7 +368,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,620 | 5,620 | 11,240 | 28/28 | 0 | 0 | 1024 | 954 KB | — |
+| `country-church` | 5,620 | 5,620 | 11,240 | 28/28 | 0 | 0 | 1024 | 889 KB | — |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
@@ -646,7 +646,7 @@ were run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 5,620 | 5,620 | 11,240 | 28/28 | 0 | 0 | 2 | 1024 | 977,224 B (954 KB) | `e5066c48df649a30ae1e43a9def8bcc788ddf02c36e05a9255961f3d83b51915` |
+| 5,620 | 5,620 | 11,240 | 28/28 | 0 | 0 | 2 | 1024 | 910,684 B (889 KB) | `0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0` |
 
 - **Nodes:** root `country-church` (at ground centre origin), paint mesh
   `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
@@ -657,22 +657,28 @@ were run in the build chat.
   `CountryChurch_Window_PosX_1..3`, `CountryChurch_Window_Rear_1..2`. No game
   code reads church door/window nodes yet; no building added to `MODEL_IDS`.
 - **Parts (28, all hull, 0 detail, exact spec AABBs):** `Base_Piers` 180
-  (cinder-block skirting 10 x 0.6 x 16 m with weathering grooves), `Nave_Body`
-  800 (white clapboard, 50 laps, 10 x 5 x 16 m), `Roof` 700 (grey gable prism
-  11 x 3 x 17 m with 11 standing seams), `Steeple_Base` 260 (3.2 x 3.6 x 3.2 m),
-  `Steeple_Belfry` 240 (2.6 x 1.4 x 2.6 m louvered), `Steeple_Spire` 140
-  (octagonal 1.8 x 0.9 x 1.8 m), `Steeple_Cross` 36 (0.14 x 0.5 x 0.14 m),
-  `Steps_Lower/Upper/Landing` 36/36/48, `Door_Leaf_L/R` 150 each (pointed-arch
-  pentagon profile with raised panels), `Door_Threshold` 28, 10 windows 200
-  each = 2,000 (tall narrow 1.4 x 2.8 m with rails, 5 muntin bars and recessed
-  glass or boards; `Window_PosX_2` and `Window_Rear_1` boarded), `Sign_Board`
-  60 (blank face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each, `Kudzu_Rear` 380
-  (3 x 4 x 3 m lumpy 8-sided mass), `Kudzu_Front` 320 (3 x 3 x 2 m). Total
-  5,620 = spec budget exactly; no part skipped or dropped.
-- **Ink:** one merged `CountryChurch_ink` shell over all 28 hull parts,
-  Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,866
-  source verts, 5,620 ink tris, max displacement 0.0750 m (2.5x cap, 109 verts
-  clamped), 35 grounded verts, 2,882 inner faces dropped.
+  (cinder-block skirting 10 x 0.6 x 16 m), `Nave_Body` 800 (white clapboard,
+  10 x 5 x 16 m, flat wall sides), `Roof` 700 (solid grey convex gable prism
+  11 x 3 x 17 m with flat soffit y 5.6 seated on the nave top and 11 standing
+  seams), `Steeple_Base` 260 (3.2 x 3.6 x 3.2 m on the ridge at z -6.4),
+  `Steeple_Belfry` 240 (closed louvered belfry 2.6 x 1.4 x 2.6 m, painted
+  slats), `Steeple_Spire` 140 (octagonal 1.8 x 0.9 x 1.8 m), `Steeple_Cross`
+  36 (0.14 x 0.5 x 0.14 m cross finial, painted motif), `Steps_Lower/Upper/
+  Landing` 36/36/48 (solid blocks; landing and upper step bear on the lower
+  step and the ground), `Door_Leaf_L/R` 150 each (mirrored halves of one
+  shared pointed arch, butted at x 0, bottom y 0.68 on the threshold, back on
+  the wall plane z -7.5), `Door_Threshold` 28 (y 0.6..0.68 on the landing),
+  10 windows 200 each = 2,000 (flush on the wall planes z -7.5 / 8.5 and
+  x ±5.0; `Window_PosX_2` and `Window_Rear_1` boarded), `Sign_Board` 60 (blank
+  face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each (behind the board, front face on
+  the board back z -8.28), `Kudzu_Rear` 380 (5 x 4 x 2.5 m mass outside the
+  rear wall z 8.5..11), `Kudzu_Front` 320 (2.5 x 3 x 3 m mass outside the west
+  wall x -7.5..-5). Total 5,620 = spec budget exactly; no part skipped or
+  dropped.
+- **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
+  part), Solidify 0.030 m offset 1.0 flip normals rim off even thickness;
+  2,866 source verts, 5,620 ink tris, max displacement 0.0750 m (2.5x cap, 150
+  verts clamped), 49 grounded verts, 2,882 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas
   (`models/country-church/country-church-paint.png`, 28 tiles: Base_Piers,
   Nave_Body, Roof, Kudzu_Rear 256 px; Steeple_Base/Belfry/Spire, Kudzu_Front,
@@ -682,7 +688,9 @@ were run in the build chat.
   tile). Paint only: clapboard laps, peeling paint, cinder-block joints,
   standing seams, roof rust streaks, louver slats, window panes/muntins (glass
   #3B4A5A or boards #6A5040), door panels and hinges, cross motif on the
-  finial, blank sign face (no lettering), kudzu leaves and vines.
+  finial, blank sign face (no lettering), kudzu leaves and vines. Atlas luma
+  floor 40 hard gate (min 40.31, `lift_luma`); faces that box mapping would
+  stretch over 3x use an isotropic sub-rect of their tile.
   `mat_country-church` roughness 0.95, metallic 0, specular 0.10; `Col` 3-step
   vertex colour on the paint mesh only. The ink material follows the shared
   style rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead
@@ -694,9 +702,12 @@ were run in the build chat.
 - **Spec notes:** ref `concept_art/buildings/country-church.jpg`; the spec
   fixes Class building, ink 0.030 m and a 5,620-tri budget. The
   0.14 x 0.5 x 0.14 m `Steeple_Cross` finial cannot carry a wider arm inside
-  its spec AABB, so the cross arm is paint only; all other parts carry their
-  feature shapes in geometry. The old `Kudzu_Leaves_RearR` drop row is gone
-  with the old 52-part build.
+  its spec AABB, so it is a cross finial with a painted motif; the belfry is a
+  closed louvered tower (painted slats, no bell), stated in the spec row. The
+  old `Kudzu_Leaves_RearR` drop row is gone with the old 52-part build. Fix
+  pass 1 fixed the roof caps/float, steeple seat, door/window/threshold/step
+  contacts, sign posts, kudzu overlap, shared-arch doors, UV stretch and
+  near-black atlas floor (see the spec fix pass notes).
 - **Files:** `models/country-church/country-church.glb`,
   `country-church.blend` (editable, 28 separate paint parts + ink + 28 empties
   + root), `country-church-paint.png`, builder scripts in

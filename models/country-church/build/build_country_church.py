@@ -162,7 +162,8 @@ def make_ink_material():
 
 def ensure_materials():
     os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+    if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+        shutil.copyfile(ATLAS_SRC, ATLAS_DST)
     img = bpy.data.images.get(ATLAS_IMG)
     if img is None:
         img = bpy.data.images.load(ATLAS_DST)
@@ -184,7 +185,7 @@ def to_bl(v):
     return (v[0], -v[2], v[1])
 
 
-def profile_pts(prof, hx, hy, c, inset):
+def profile_pts(prof, hx, hy, c, inset, mirror=False):
     hx = hx - inset
     hy = hy - inset
     if hx <= 1e-6 or hy <= 1e-6:
@@ -196,11 +197,18 @@ def profile_pts(prof, hx, hy, c, inset):
         return [(hx - cc, -hy), (hx, -hy + cc), (hx, hy - cc), (hx - cc, hy),
                 (-hx + cc, hy), (-hx, hy - cc), (-hx, -hy + cc), (-hx + cc, -hy)]
     if prof == "pent":
-        return [(-hx, -hy), (hx, -hy), (hx, hy * 0.55), (0.0, hy), (-hx, hy * 0.55)]
+        # half of one shared pointed arch: inner edge (toward the centre) tall,
+        # outer shoulder lower, straight-curved haunch between them
+        pts = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx * 0.30, hy * 0.95), (-hx, hy * 0.62)]
+        if mirror:
+            pts = [(-p[0], p[1]) for p in pts][::-1]
+        return pts
     if prof == "gable":
-        return [(hx, -hy), (hx, -hy * 0.72), (hx * 0.06, hy), (-hx * 0.06, hy),
-                (-hx, -hy * 0.72), (-hx, -hy), (-hx * 0.86, -hy * 0.651),
-                (-hx * 0.34, hy * 0.301), (hx * 0.34, hy * 0.301), (hx * 0.86, -hy * 0.651)]
+        # convex solid gable: flat soffit at -hy, straight slopes to the apex
+        # (collinear points keep the 10-point fan count without concavity)
+        return [(hx, -hy), (hx * 0.75, -hy * 0.5), (hx * 0.5, 0.0), (hx * 0.25, hy * 0.5),
+                (0.0, hy), (-hx * 0.25, hy * 0.5), (-hx * 0.5, 0.0), (-hx * 0.75, -hy * 0.5),
+                (-hx, -hy), (0.0, -hy)]
     raise ValueError(prof)
 
 
@@ -224,7 +232,7 @@ def gen_prism(p, pos, size):
     scales = p.get("scale")
     for ri, (t, ins) in enumerate(rings):
         fx, fy = scales[ri] if scales else (1.0, 1.0)
-        pts = profile_pts(prof, hx * fx, hy * fy, c, ins)
+        pts = profile_pts(prof, hx * fx, hy * fy, c, ins, bool(p.get("mirror")))
         n = len(pts)
         for (u, v) in pts:
             if axis == "z":
@@ -287,17 +295,39 @@ def clamp01(x):
     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
 
 
-def box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax):
+def _plane_uv(nx, ny, nz):
+    """Projection axes and orientation for a face normal (spec coords)."""
     if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-        u = (sz_ - zmin) / max(1e-9, zmax - zmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    elif abs(ny) >= abs(nz):
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (sz_ - zmin) / max(1e-9, zmax - zmin)
-    else:
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    return clamp01(u), clamp01(v)
+        return 2, 1, (1.0 if nz >= 0 else 1.0)
+    if abs(ny) >= abs(nz):
+        return 0, 2, 1.0
+    return 0, 1, 1.0
+
+
+def face_uv(sv, nx, ny, nz, ext, tile_px):
+    """Aspect-true UV in tile-fraction space. Box mapping when the tile and
+    the projected face are within 3x; otherwise an isotropic sub-rect of the
+    tile centred on the face projection (no stretched texels)."""
+    ui, vi, _sg = _plane_uv(nx, ny, nz)
+    umin, umax, vmin, vmax = ext[ui] + ext[vi]
+    du = umax - umin
+    dv = vmax - vmin
+    p = sv[ui] - umin
+    q = (vmax - sv[vi]) if vi == 1 else (sv[vi] - vmin)
+    tw = tile_px
+    th = tile_px
+    pu = tw / max(1e-9, du)
+    pv = th / max(1e-9, dv)
+    if du <= 1e-9 or dv <= 1e-9:
+        return clamp01(p / max(1e-9, du)), clamp01(q / max(1e-9, dv))
+    if max(pu / pv, pv / pu) <= 3.0:
+        return clamp01(p / du), clamp01(q / dv)
+    sc = min(pu, pv)
+    su = du * sc
+    sv_ = dv * sc
+    ou = (tw - su) * 0.5
+    ov = (th - sv_) * 0.5
+    return clamp01((ou + p * sc) / tw), clamp01((ov + q * sc) / th)
 
 
 def assign_uv(obj, p, rect):
@@ -311,13 +341,15 @@ def assign_uv(obj, p, rect):
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
     x0, y0, x1, y1 = rect
+    ext = ((xmin, xmax), (ymin, ymax), (zmin, zmax))
+    tpx = x1 - x0
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
-            sx_, sy_, sz_ = co.x, co.z, -co.y
-            u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
+            sv = (co.x, co.z, -co.y)
+            u, v = face_uv(sv, nx, ny, nz, ext, tpx)
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
