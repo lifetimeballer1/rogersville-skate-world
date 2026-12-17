@@ -83,7 +83,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 - One merged skinned ink hull `<Prefix>_ink`: a duplicate shell of the main
   silhouette parts only (head, torso, pelvis, legs, arms, cap/hair/backpack;
   rider-b-flannel: every visible chunk, see below), flipped normals,
-  backface culling on, rim off, offset 0.012 m (Hollow 0.013 m), material
+  backface culling on, rim off, offset 0.012 m (Hollow 0.012 m), material
   `ink` (#2A1C14, specular 0, roughness 1.0).
 - One painted material `mat_<slug>`: base colour is a single embedded atlas
   multiplied by the `Col` vertex colour, which holds three value steps
@@ -100,7 +100,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
-| `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
+| `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 3296 + 3296 = 6592 | 4 |
 | `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
@@ -224,6 +224,35 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
+
+`hollow-swarm` was rebuilt in the ink-and-paint style
+(`models/specs/hollow-swarm.md`; ref sheet `hollow_sheet.webp` is not in the
+repo tree, so the build follows the spec part table): quiet infected townsman,
+hunched late-50s male, 1.95 m to the hair top, 0.70 m wide, feet at y 0, front
+-Z. 27 parts (27 hull, 0 detail): sage/rust plaid shirt with tatter hem,
+charcoal canvas vest with lapels, rolled-cuff forearms, torn-knee work pants,
+worn boots, belt/buckle/key-ring and lanyard + ID card. 3296 paint tris + 3296
+ink tris = 6592, 4 draws, 2 materials (`mat_hollow-swarm`, `ink`), one 1024 px
+hand-painted atlas (`models/hollow-swarm/hollow-swarm-paint.png`, 27 tiles,
+3 value bands + hatching). Nodes: `HollowSwarm_Root`, `HollowSwarm_Armature`
+(skin, 19 bones), `HollowSwarm_Body` (includes the vest; the old separate
+`Gear_Vest` node is folded in), `HollowSwarm_Gear_Belt`,
+`HollowSwarm_Gear_Lanyard`, `HollowSwarm_ink` (one merged shell over all 27
+hull parts at 0.012 m). Bind pose is the hunched stand (arms hanging slightly
+forward, head down) so the static spawn in `web/game.js` reads with no mixer.
+17 clips with the exact names: `Idle` (3 s loop, 30 fps), `Walk` (shamble,
+loop), `Point` (attack grab lunge, one-shot: reach, 1.2 s hold, 0.8 s slump
+back to idle) and 14 low-key Idle/Shamble-derived fill clips (`SkatePush`,
+`SkateCruise`, `Ollie`, `Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`,
+`SkateGlide`, `SkateOllie`, `Bail`, `IdleLook`, `EmoteWave`, `Victory`; the
+legacy aliases are `SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`,
+`Fall`<-`Bail`); all clips loop-clean except `Point`. The ink material follows
+the style/verifier rule (roughness 1.0, specular 0, backface cull, no
+`COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step
+vertex colour is on the painted mesh only. Builder scripts:
+`models/hollow-swarm/build/`. Editable source
+`models/hollow-swarm/hollow-swarm.blend` (packed atlas); GLB 611,356 bytes,
+SHA-256 `02be156ec456450bd68033a89152b7aa340fec30ae27543e3798735c3f3e18c1`.
 
 ## Buildings
 
