@@ -19,9 +19,13 @@ export const ENTRANCE = {
   // runs through (1500, -2405); the sign stands on the south shoulder.
   x: 1500, y: -2405, h: 1.885,
   signX: 1536, signY: -2430,
-  // BRIDGE OUT board on the south shoulder at the Weaver Branch crossing
-  // (US-72 centreline crosses the creek at about 1685.6, -2462.8).
-  bridgeX: 1683.0, bridgeY: -2470.0,
+  // BRIDGE OUT board on the south shoulder before the Weaver Branch
+  // crossing (US-72 centreline crosses the creek at about 1685.6, -2462.8).
+  // Water lane: was (1683, -2470), 0.6 m from the mapped creek centreline —
+  // inside the channel once Weaver Branch has real geometry. (1677, -2470)
+  // is 4.8 m clear of the centreline (6 m channel + bank) and still reads
+  // before the crossing from the west spawn.
+  bridgeX: 1677.0, bridgeY: -2470.0,
   barricadeX: 1540,
 };
 

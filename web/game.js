@@ -43,6 +43,7 @@ import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
+import { buildWaterGeometry, normalizeWaterRecords } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
@@ -4677,7 +4678,7 @@ function dataBounds(data) {
     }
   };
   for (const r of data.roads) hit(r.pts);
-  for (const w of data.water) hit(w);
+  for (const w of normalizeWaterRecords(data.water)) hit(w.pts);
   for (const b of data.buildings) hit(Array.isArray(b) ? b : b.pts);
   if (!isFinite(minx)) {
     const f = data.focus_rect || [-700, 3900, -3500, 1900];
@@ -4691,6 +4692,54 @@ function dataBounds(data) {
 function inLeeStreetLot(x, y, pad = 0) {
   return x >= 2188 - pad && x <= 2204 + pad && y >= -2454 - pad && y <= -2438 + pad;
 }
+let waterConfig = null; // data/game/water.json, fetched beside the town
+let waterGroup = null;
+let waterRecords = [];
+function buildWaterLayer(records) {
+  waterRecords = normalizeWaterRecords(records);
+  if (!waterGroup) {
+    waterGroup = new THREE.Group();
+    waterGroup.name = 'water-geometry';
+    scene.add(waterGroup);
+  }
+  const built = buildWaterGeometry(waterRecords, waterConfig,
+    (x, y) => groundHeight(x, y));
+  for (const child of [...waterGroup.children]) {
+    waterGroup.remove(child);
+    if (child.geometry) child.geometry.dispose();
+  }
+  const bankMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide,
+  });
+  for (const [buf, mat, name] of [
+    [built.bank, bankMat, 'water-banks'],
+    [built.water, waterMat, 'water-surface'],
+  ]) {
+    if (!buf.triangles) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(buf.colors, 3));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    waterGroup.add(mesh);
+  }
+  window.__rsw.water = {
+    group: waterGroup,
+    records: built.stats,
+    waterTriangles: built.water.triangles,
+    bankTriangles: built.bank.triangles,
+    configLoaded: !!waterConfig,
+  };
+  return waterGroup;
+}
+// Reseat on every ground upgrade, same cascade as player/loot/base.
+groundAuthority.register(() => {
+  if (waterGroup && waterRecords.length) buildWaterLayer(waterRecords);
+});
+
 function buildWorld(data, rects) {
   grindSpots.length = 0;
   const b = dataBounds(data);
@@ -4811,27 +4860,14 @@ function buildWorld(data, rects) {
   }
   roadPaintNetwork = null;
 
-  // Water first, just under the road surface so a causeway still reads as a road.
-  const water = new Paint();
-  const waterCol = new THREE.Color(MAT.water);
-  const waterY = 0.008;
-  for (const line of data.water) {
-    const n = line.length;
-    const closed = n > 2 && Math.hypot(line[0][0] - line[n - 1][0], line[0][1] - line[n - 1][1]) < 2;
-    if (closed) {
-      const pts = line.slice(0, n - 1);
-      let mx = 0, my = 0;
-      for (const [x, y] of pts) { mx += x; my += y; }
-      mx /= pts.length; my /= pts.length;
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], c = pts[(i + 1) % pts.length];
-        water.tri(P(mx, my, waterY), P(a[0], a[1], waterY), P(c[0], c[1], waterY), waterCol);
-      }
-    } else {
-      ribbon(water, line, 12, waterCol, waterY);
-    }
-  }
-  scene.add(water.mesh(waterMat));
+  // Water: actual creek/river channel geometry from the mapped centrelines
+  // and shorelines (web/water_geometry.js, editable data/game/water.json).
+  // The group is named and excluded from the townMeshes hide set below: the
+  // Blender map only carries water polygons, so hiding this layer with the
+  // procedural town would delete every creek again. It rebuilds whenever
+  // the ground authority upgrades (DEM -> baked grid -> terrain mesh) so
+  // banks stay seated on the visible ground.
+  buildWaterLayer(data.water);
 
   // Roads: sun-bleached asphalt, the faded double yellow, and downtown sidewalks.
   const roads = new Paint();
@@ -11485,6 +11521,11 @@ fetch('web/ground.json')
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+// Editable water widths/depths/colours; failure falls back to the defaults
+// mirrored in web/water_geometry.js, never to missing creeks.
+const waterConfigReady = fetch('data/game/water.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
 const poisReady = fetch('data/game/pois.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
@@ -11516,10 +11557,11 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady, roadPaintReady, poisReady, baseSitesReady]))
-  .then(([data, rectsData, , , paintData, poisData, siteData]) => {
+    itemModelsReady, buildingOverridesReady, roadPaintReady, poisReady, baseSitesReady, waterConfigReady]))
+  .then(([data, rectsData, , , paintData, poisData, siteData, waterCfg]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
+    if (waterCfg && typeof waterCfg === 'object') waterConfig = waterCfg;
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
     // Capture town meshes BEFORE survival/base init (bug-sweep F1): their
@@ -11529,7 +11571,8 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer'
+      && o.name !== 'water-geometry');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
