@@ -1029,3 +1029,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` prop-tarped-crate `bytes` 194,152 → 194,156 (and the README bytes line).
 2. Shrink `Crate_Body` to the batten inner faces: size 0.92 × 0.64 × 0.72 → 0.79 × 0.64 × 0.59 (x ±0.395, z ±0.295) so `Crate_Batten_FL/FR/RL/RR` sit proud on the corners and clear the body (0.0026 m³ each → 0).
 3. Move `Tarp_Hem_F` y 0.27..0.33 → 0.23..0.28 (touches `Tarp_Front` bottom 0.28; clears 0.0013 m³); re-check the 7,965.1 mm² same-facing coplanar after the body shrink.
+
+## Loop re-check: board-stack (fix pass 2, 32505d2)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-board-stack` head `32505d2` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `f251433`.
+- **Gates:** GLB 170,120 B, SHA-256 `0643be901b86adb4…`; **manifest still 170,100 → FAIL** (20 B stale); 3 nodes (1 empty + `PropBoardStack_Paint`/`PropBoardStack_ink`); 2 draws, 2 materials; 960 + 960 = 1,920 tris; bounds x ±0.80, y 0..0.70, z ±0.30 exact, ink top 0.708; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.3 mm; UV median 1.00x, max 1.22x, 0 tris > 5x; 15/15 parts/AABBs match spec; overlaps 0.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 2,627 px < 40). Pass-1 P1-3 coplanar **CLOSED** on the file: `Sheet_A` top y 0.68 inside `Sheet_Rim_A` y 0.66..0.70 (not coplanar at 0.70), `Sheet_B` top 0.62 inside `Sheet_Rim_B` 0.60..0.64, `Bearer_A` and `Loose_Board` bottoms only meet at the z -0.06 face (no overlapping area). Pass-1 P1-4 shape **CLOSED** (planks staggered ±0.02–0.04 m, sheets stand on `Plank_6` top y 0.296, loose board z -0.30..-0.06 touches the bearer fronts; spec updated to match).
+- **Still open:** manifest bytes stale; spec Done-when boxes unchecked (P2). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-board-stack `bytes` 170,100 → 170,120 (and the README bytes line).
+2. Tick the 4 spec Done-when boxes in `models/specs/prop-board-stack.md` once bytes match.
+3. Ship render evidence for this head (no screenshot/qa-log/verify branch yet).
