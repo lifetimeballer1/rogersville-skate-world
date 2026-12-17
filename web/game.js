@@ -64,6 +64,7 @@ import { createPlacementConsumer } from './placement_consumer.js';
 import { createZoneScatterConsumer } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { createLayoutVisualConsumer } from './layout_visual_consumer.js';
+import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
@@ -3369,6 +3370,7 @@ let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
 let zoneScatter = null; // Lane 2 Layout A zone density + scatter (new assets only)
 let layoutVisual = null; // Layout A visual consumer (new buildings, close placement)
+let interiors = null; // Layout A interiors, proximity-loaded (web/interiors_proximity.js)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -11459,6 +11461,7 @@ function frame(t) {
     if (dressing) dressing.update(dt, camera);
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
+    if (interiors) interiors.update(player.x, player.y);
     if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
@@ -11569,7 +11572,22 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
       });
       layoutVisual.update(player.x, player.y);
       window.__rsw.layoutVisual = layoutVisual;
-      return layoutVisual.debug();
+      // Interiors proximity: dress only buildings the consumer actually
+      // spawned (activeIds), with new-asset props loaded by proximity.
+      // Soft-fail: a missing interior layer never blocks the layout.
+      return modelPack.ensure([...INTERIOR_PROP_IDS]).then(() => {
+        try {
+          interiors = createInteriorsProximity({
+            scene, groundAuthority, data: doc, modelPack,
+            activeIds: layoutVisual.activeIds,
+          });
+          interiors.update(player.x, player.y, true);
+          window.__rsw.interiors = interiors;
+        } catch (err) {
+          window.__rsw.interiorsError = String((err && err.message) || err);
+        }
+        return layoutVisual.debug();
+      });
     });
   })
   .catch(err => {
@@ -11629,6 +11647,7 @@ fetch('town.json')
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
       && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer'
+      && o.name !== 'interiors-proximity'
       && o.name !== 'water-geometry'
       && o.name !== 'zone-scatter'
       && o.name !== 'layout-visual-consumer');
