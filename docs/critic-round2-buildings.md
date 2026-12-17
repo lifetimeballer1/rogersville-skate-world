@@ -40,6 +40,20 @@ Tiles: `Foundation` (5 stone courses, 3 value bands, joint lines, nails, 3 tone 
 
 Geometry: `Foundation` front band y 0.46..0.62, z -3.64..-3.52, x +-6.50 (20 mm proud of the base top y 0.60, 120 mm proud of the prism front z -3.52, no overlap); `Porch_Deck` edge board y 0.18..0.32, z -5.04..-4.96, x +-6.50 (20 mm proud top and 80 mm proud front of the prism z -4.96..-3.40, no overlap); `Porch_Steps` apron pads y 0.15..0.17, z -5.50..-5.30 at x -0.40..0.10 and 1.50..2.00 (20 mm proud on the step top y 0.15, no overlap). All raised, non-coplanar, bounds unchanged. Minor note only: the two step pads cover 0.5 m each end, not a full nosing strip.
 
+## beacon-tower — round 2 at 8602a71a (critic-B)
+
+Built head `8602a71a` (697,464 B, round 2) for roof/walls/ground fixes on top of `a3b604cf`; measured from the built GLB and atlas tile crops. Hard gates: paint 4,108 <= 6,000; total 8,216 <= 20,000; 2 draws; GLB 697,464 B < 1.5 MB; one 1024 atlas (24,351 B); luma709 min 40.48 >= 40 (0 px < 40); ink maxdisp 0.0450 m; no near-black. All PASS.
+
+**roof — PASS 8 (round 2):** Tarp_Canopy, Top_Light and the top props (Mast, Dish, Yagi_Boom, Yagi_Elem_1..3, Floodlight_Arm, Floodlight_Head, Solar_Panel, Flag) are clean: 3 flat value bands, crisp seams/arcs/cell grid, grommets, patch stitches, rivets; no hatch, blobs or wear. `paint_dish` uses crisp concentric arcs + mount strip + bolts. Tarp hems (x -1.25..-1.19, 0.69..0.75) and 4 seam strips sit 12-15 mm proud on the tarp prism top y 4.30, inset at ends; no coplanar overlap.
+
+**doors — PASS 8 (round 2):** Generator and Battery_Bank tiles clean. Generator frame posts/rails x 1.15..1.17 are 20 mm proud of the trimmed prism side x=1.15, leaf x 1.15..1.16 recessed 10 mm, handle reaches x 1.18; Battery_Bank posts z 1.37..1.40 are 30 mm proud of prism front z 1.40, leaf z 1.385..1.40, handle to z 1.36. No coplanar overlap.
+
+**walls — PASS 8 (round 2):** Leg/Brace/Deck/Rail/Ladder tiles clean. Leg collars x/z +-0.15 are 40 mm proud of the trimmed 0.22 leg prism (AABB Leg 0.30, precheck OK); brace centre rails stand 50 mm proud of the brace prism face; rail post caps y 4.25..4.29 proud on posts that sit on deck top y 3.25. Non-blocking note: deck fascia boxes (z +-1.42..+-1.46, y 3.07..3.17) stand 20 mm off the deck prism side z +-1.40 with 40 mm open corner notches; seat them flush if the deck is touched again. Brace rail end faces +-1.15 are hidden inside the legs.
+
+**ground — PASS 9 (round 2):** Footing, Solar_Foot, Solar_Panel, Fuel_Can tiles clean. Footing anchor plates y 0.28..0.32 sit on the footing top y 0.28 (40 mm proud); Solar_Foot rails y 0.19..0.23 sit on the foot top y 0.19 (40 mm proud); Fuel_Can skids z -1.69..-1.65 and -1.35..-1.31 stand 40 mm proud of the can faces on the ground, x 1.13..1.57. PARTS AABBs updated to match (Footing 0.32, Solar_Foot 0.23, Fuel_Can 0.38), precheck OK, no overlap or coplanar faces.
+
+**farmhouse round 4 at 13e7d88d (690,816 B) — re-checked doors + walls only:** gates PASS (paint 4,216 / total 8,432 / 2 draws / atlas 1024, 21,053 B / luma min 42.05 / ink 0.0450). doors PASS 8: `Door` prism psize (0.86, 2.0, 0.16) at (0.8, 1.38, -3.48) = x 0.37..1.23, y 0.38..2.38 inside the proud frame (z -3.68..-3.40); `Win_Side_L/R` prism 0.20 x 1.40 x 1.28 with rail boxes 20 mm proud on x and z; tiles clean. walls PASS 8: frieze boxes x -5.92..5.92 butt the corner boards; `paint_kudzu` repainted clean (3 flat bands, crisp leaf-cluster polygons + outlines, no hatch/blobs/wear).
+
 ## Rulings summary
 
 | Job | Status | Score | Round |
@@ -51,5 +65,11 @@ Geometry: `Foundation` front band y 0.46..0.62, z -3.64..-3.52, x +-6.50 (20 mm 
 | farmhouse doors | FAIL (critic-B) | 6 | 3 |
 | farmhouse walls | FAIL (critic-B) | 6 | 3 |
 | farmhouse ground | PASS (critic-B) | 9 | 3 |
+| farmhouse doors (r4 13e7d88d) | PASS (critic-B re-check) | 8 | 4 |
+| farmhouse walls (r4 13e7d88d) | PASS (critic-B re-check) | 8 | 4 |
+| beacon-tower roof (r2 8602a71a) | PASS (critic-B) | 8 | 2 |
+| beacon-tower doors (r2 8602a71a) | PASS (critic-B) | 8 | 2 |
+| beacon-tower walls (r2 8602a71a) | PASS (critic-B) | 8 | 2 |
+| beacon-tower ground (r2 8602a71a) | PASS (critic-B) | 9 | 2 |
 
 Not verified: no renders were produced in this lane (critic-B judged from the built GLB, build.log, layout/build geometry and the atlas tile crops); no Blender run, no in-game swap, no manual phone view.
