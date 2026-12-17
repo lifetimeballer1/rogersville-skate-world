@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Farmhouse_Foundation | stone and concrete base + front water-table band | 13 × 0.6 × 9.02 | 0, 0.3, 0.99 | #8C7A64 3 bands + #6A5A4A | 212 | hull |
-| Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, corner boards, frieze bands + door/window frames | 12.16 × 5.7 × 8.76 | 0, 3.15, 0.70 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 996 | hull |
+| Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, corner boards and frieze bands | 12.16 × 5.4 × 8.4 | 0, 3.3, 0.8 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 852 | hull |
 | Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
 | Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
 | Farmhouse_Porch_Deck | timber porch deck with raised front edge board | 13 × 0.3 × 1.56 | 0, 0.15, -4.18 | #907060 3 bands + #6A5040 | 172 | hull |
@@ -33,11 +33,11 @@
 | Farmhouse_Porch_Post_4 | porch post | 0.18 × 3.1 × 0.18 | 6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Rail | broken porch rail (sag painted) | 12.4 × 0.18 × 0.18 | 0, 1.1, -4.95 | #907060 + #6A5040 | 60 | hull |
 | Farmhouse_Porch_Steps | timber step + side apron pads | 3.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 3 bands | 52 | hull |
-| Farmhouse_Door | recessed front door inside raised frame, header and sill | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.48 | #6A5040 3 bands + #43332A panels + #56606A handle paint | 160 | hull |
-| Farmhouse_Win_Lower_L | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Lower_R | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_L | upper window + shutters + raised sill/lintel | 1.2 × 1.4 × 0.16 | -3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_R | upper window + shutters + raised sill/lintel | 1.2 × 1.4 × 0.16 | 3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Door | recessed front door inside raised frame, header and sill (frame on door part) | 1.1 × 2.2 × 0.28 | 0.8, 1.4, -3.54 | #6A5040 3 bands + #43332A panels + #56606A handle paint | 208 | hull |
+| Farmhouse_Win_Lower_L | boarded lower window + shutters + raised sill/lintel | 1.52 × 1.8 × 0.28 | -3.2, 2.2, -3.54 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
+| Farmhouse_Win_Lower_R | boarded lower window + shutters + raised sill/lintel | 1.52 × 1.8 × 0.28 | 3.2, 2.2, -3.54 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
+| Farmhouse_Win_Upper_L | upper window + shutters + raised sill/lintel | 1.32 × 1.6 × 0.28 | -3.2, 4.8, -3.54 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
+| Farmhouse_Win_Upper_R | upper window + shutters + raised sill/lintel | 1.32 × 1.6 × 0.28 | 3.2, 4.8, -3.54 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
 | Farmhouse_Win_Side_L | side window + shutters + raised sill/lintel | 0.24 × 1.6 × 1.32 | -6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 164 | hull |
 | Farmhouse_Win_Side_R | side window + shutters + raised sill/lintel | 0.24 × 1.6 × 1.32 | 6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 164 | hull |
 | Farmhouse_Kudzu | kudzu mass, rear corner | 2 × 3 × 1.6 | 5.4, 1.5, 4.6 | #5A7830 + #384820 + #7C9648 | 300 | hull |
@@ -81,13 +81,13 @@
 
 ## Doors and windows pass (pass 6)
 
-- Door is recessed behind a raised frame, header and sill on `Farmhouse_House_Body` (924 tris). Front windows get raised sills/lintels on the body; side windows get raised sills/lintels on their own tiles (164 tris each). Door, shutter and window tiles use 3 clean value bands, crisp seams and fastener marks.
+- Door is recessed behind a raised frame, header and sill on the `Farmhouse_Door` part (208 tris). Front windows carry their raised sills/lintels on their own parts (184 tris each); side windows carry theirs on their own tiles (164 tris each). Door, shutter and window tiles use 3 clean value bands, crisp seams and fastener marks.
 
 <!-- FARMHOUSE-DOORS-6 -->
 
 ## Walls and trim pass (pass 7)
 
-- `Farmhouse_House_Body` gets 4 raised corner boards and front/rear frieze bands (996 tris). Body, foundation, post and rail tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
+- `Farmhouse_House_Body` gets 4 raised corner boards and front/rear frieze bands (852 tris); body AABB z -3.40..5.00. Body, foundation, post and rail tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
 
 <!-- FARMHOUSE-WALLS-7 -->
 
@@ -96,3 +96,9 @@
 - Foundation gets a front water-table band (212 tris), Porch_Deck a raised front edge board (172 tris), Porch_Steps side apron pads (52 tris). Porch deck and step tiles use 3 clean value bands, crisp board seams and fastener marks.
 
 <!-- FARMHOUSE-GROUND-8 -->
+
+## Doors fix round 2 (pass 9)
+
+- Removed duplicate `_shutter` definition so the clean shutter tile is used. Moved door frame/header/sill boxes onto `Farmhouse_Door` (208 tris) and front-window sill/lintel boxes onto each window part (184 tris each). `House_Body` AABB returns to z -3.40..5.00 (12.16 × 5.4 × 8.4, 852 tris) with corner boards and frieze bands seated proud of the shrunken body prism.
+
+<!-- DOORS-R2-9 -->

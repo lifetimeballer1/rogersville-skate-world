@@ -314,20 +314,25 @@ def _roof_extras(name):
 
 # FARMHOUSE-DOORS-6: recessed door frame, window sills and lintels
 def _doors_extras(name):
-    if name == "House_Body":
-        boxes = [
+    if name == "Door":
+        return _box_list([
             (0.25, 0.37, 0.30, 2.50, -3.68, -3.40),
             (1.23, 1.35, 0.30, 2.50, -3.68, -3.40),
             (0.25, 1.35, 2.38, 2.50, -3.68, -3.40),
             (0.25, 1.35, 0.30, 0.38, -3.68, -3.40),
-        ]
-        for cx, hw in ((-3.2, 0.76), (3.2, 0.76)):
-            boxes.append((cx - hw, cx + hw, 1.30, 1.40, -3.68, -3.40))
-            boxes.append((cx - hw, cx + hw, 3.00, 3.10, -3.68, -3.40))
-        for cx, hw in ((-3.2, 0.66), (3.2, 0.66)):
-            boxes.append((cx - hw, cx + hw, 4.00, 4.10, -3.68, -3.40))
-            boxes.append((cx - hw, cx + hw, 5.50, 5.60, -3.68, -3.40))
-        return _box_list(boxes)
+        ])
+    if name in ("Win_Lower_L", "Win_Lower_R"):
+        cx = -3.2 if name.endswith("L") else 3.2
+        return _box_list([
+            (cx - 0.76, cx + 0.76, 1.30, 1.40, -3.68, -3.40),
+            (cx - 0.76, cx + 0.76, 3.00, 3.10, -3.68, -3.40),
+        ])
+    if name in ("Win_Upper_L", "Win_Upper_R"):
+        cx = -3.2 if name.endswith("L") else 3.2
+        return _box_list([
+            (cx - 0.66, cx + 0.66, 4.00, 4.10, -3.68, -3.40),
+            (cx - 0.66, cx + 0.66, 5.50, 5.60, -3.68, -3.40),
+        ])
     if name == "Win_Side_L":
         return _box_list([
             (-6.20, -5.96, 4.00, 4.10, 0.34, 1.66),
@@ -345,12 +350,12 @@ def _doors_extras(name):
 def _walls_extras(name):
     if name == "House_Body":
         return _box_list([
-            (-6.08, -5.92, 0.60, 6.00, -3.48, -3.40),
-            (5.92, 6.08, 0.60, 6.00, -3.48, -3.40),
-            (-6.08, -5.92, 0.60, 6.00, 5.00, 5.08),
-            (5.92, 6.08, 0.60, 6.00, 5.00, 5.08),
-            (-6.08, 6.08, 5.80, 5.96, -3.52, -3.40),
-            (-6.08, 6.08, 5.80, 5.96, 5.00, 5.08),
+            (-6.08, -5.92, 0.60, 6.00, -3.40, -3.32),
+            (5.92, 6.08, 0.60, 6.00, -3.40, -3.32),
+            (-6.08, -5.92, 0.60, 6.00, 4.92, 5.00),
+            (5.92, 6.08, 0.60, 6.00, 4.92, 5.00),
+            (-6.08, 6.08, 5.80, 5.96, -3.40, -3.32),
+            (-6.08, 6.08, 5.80, 5.96, 4.92, 5.00),
         ])
     return [], []
 
@@ -388,7 +393,8 @@ def _region_extras(name):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        vs, fs = gen_prism(prm, pos, size)
+        psize = prm.get("psize", size)
+        vs, fs = gen_prism(prm, pos, psize)
         ev, ef = _region_extras(name)
         if ev:
             off = len(vs)

@@ -568,37 +568,6 @@ def _shutter(t, u0, u1, v0, v1, rng, light, dark, deep):
         t.ell(u1 - 0.019, vv - 0.004, 0.005, 0.008, light)
 
 
-def _shutter(t, u0, u1, v0, v1, rng, light, dark, deep):
-    t.rect(u0, v0, u1, v1, OLIVE)
-    h = v1 - v0
-    w = u1 - u0
-    t.rect(u0, v0, u1, v0 + h * 0.20, mix(OLIVE, (166, 170, 108), 0.42))
-    t.rect(u0, v1 - h * 0.18, u1, v1, mix(OLIVE, KUDZU_D, 0.52))
-    # louver slats
-    ns = 12
-    for k in range(ns):
-        vv = v0 + h * (k + 0.5) / ns
-        t.line([(u0 + 0.012, vv), (u1 - 0.012, vv)], dark, 1.2)
-        t.line([(u0 + 0.012, vv + 0.010), (u1 - 0.012, vv + 0.010)], mix(OLIVE, (176, 180, 116), 0.40), 0.9)
-    # frame and mid rail
-    t.line([(u0, v0), (u0, v1)], deep, 1.6)
-    t.line([(u1, v0), (u1, v1)], deep, 1.6)
-    t.line([(u0, v0), (u1, v0)], deep, 1.6)
-    t.line([(u0, v1), (u1, v1)], deep, 1.6)
-    vm = (v0 + v1) * 0.5
-    t.rect(u0, vm - 0.016, u1, vm + 0.016, mix(OLIVE, (150, 154, 96), 0.30))
-    t.line([(u0, vm - 0.016), (u1, vm - 0.016)], deep, 1.3)
-    t.line([(u0, vm + 0.016), (u1, vm + 0.016)], deep, 1.3)
-    t.rect(u0 + w * 0.22, v0 + 0.018, u0 + w * 0.78, v0 + 0.045, mix(OLIVE, (166, 170, 108), 0.36))
-    # peeling flakes and hinge dots
-    t.blobs(mix(OLIVE, dark, 0.55), 3, u0 + 0.01, v0 + 0.04, u1 - 0.01, v1 - 0.04, 0.018)
-    t.blobs(light, 2, u0 + 0.01, v0 + 0.04, u1 - 0.01, v0 + h * 0.36, 0.014)
-    for vv in (v0 + h * 0.16, v0 + h * 0.84):
-        t.ell(u1 - 0.014, vv, 0.008, 0.014, deep)
-        t.ell(u1 - 0.016, vv - 0.004, 0.004, 0.007, light)
-    t.hatch(u0 + 0.01, v1 - h * 0.30, u1 - 0.01, v1 - 0.02, deep, 4, 0.05, -0.7, 1.0)
-
-
 def _trim_frame(t, rng, deep, f_light, f_dark):
     # cream trim frame border
     t.rect(0.0, 0.0, 1.0, 0.055, CREAM)
