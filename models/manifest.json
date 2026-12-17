@@ -433,6 +433,11 @@
       "bytes": 77688
     },
     {
+      "id": "tool-multi-tool",
+      "file": "tool-multi-tool/tool-multi-tool.glb",
+      "bytes": 83040
+    },
+    {
       "id": "tool-wrench-adjustable",
       "file": "tool-wrench-adjustable/tool-wrench-adjustable.glb",
       "bytes": 80332
