@@ -650,3 +650,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 5 (doors, CM5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: gate arch/lantern/leaves moved 0.03-0.04 m forward; chapel door and lantern moved 0.01-0.02 m proud; notice board moved 0.06 m forward. Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
 
 <!-- CM5-readme -->
+
+- **Fix pass 6 (walls, CM6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: chapel window moved 0.01 m proud; fence posts raised to y 0.2..2.0 (0.1 m taller). Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM6-readme -->

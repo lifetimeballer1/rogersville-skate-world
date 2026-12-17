@@ -294,37 +294,20 @@ def paint_path(t, col, rng):
 
 
 def paint_pillar(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # stone courses
-    for k in range(1, 7):
-        v = k / 7.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.8)
-        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.35), 0.9)
-    for k in range(7):
-        v0 = k / 7.0; v1 = (k + 1) / 7.0
-        u = 0.5 if k % 2 == 0 else 0.28
-        t.line([(u, v0), (u, v1)], deep, 1.4)
-        if k % 2 == 1:
-            t.line([(0.78, v0), (0.78, v1)], deep, 1.4)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.1, 0.9, vertical=True)
-    # moss (#5A7830) at the bottom and in joints
-    for _ in range(14):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.80, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS_L, 0.35))
-    for _ in range(6):
-        cu = rng.uniform(0.05, 0.95); cv = rng.uniform(0.05, 0.5)
-        t.ell(cu, cv, rng.uniform(0.03, 0.06), rng.uniform(0.015, 0.03), mix(MOSS, col, 0.35))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM6-PILLAR: 3 clean bands, crisp block joints and moss base.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.18, 0.36, 0.54, 0.72, 0.90):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for i in range(4):
+        for v0 in (0.0, 0.20, 0.40, 0.60, 0.80):
+            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
+            t.line([(u, v0), (u, v0 + 0.18)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    rivets(t, ((0.12, 0.16), (0.50, 0.16), (0.88, 0.16), (0.12, 0.92), (0.50, 0.92), (0.88, 0.92)), deep, light)
 
 
 def paint_arch(t, col, rng):
@@ -373,83 +356,50 @@ def paint_gate_leaf(t, col, rng):
 
 
 def paint_fence(t, col, rng):
-    light = mix(STEEL, (200, 208, 214), 0.35)
-    dark = mix(IRON_D, (16, 12, 10), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.28))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # pickets: vertical bars with dark gaps
-    n = 12
-    for k in range(n):
-        u0 = k / float(n)
-        u1 = u0 + 1.0 / float(n)
-        t.rect(u0, 0.0, u0 + 0.045, 1.0, mix(STEEL, dark, 0.35))
-        t.rect(u0 + 0.008, 0.0, u0 + 0.020, 1.0, mix(STEEL, light, 0.35))
-        t.rect(u0 + 0.045, 0.0, u1, 1.0, mix(IRON_D, dark, 0.45))
-    # rails
-    t.rect(0.0, 0.08, 1.0, 0.16, mix(STEEL, dark, 0.30))
-    t.rect(0.0, 0.08, 1.0, 0.105, mix(STEEL, light, 0.35))
-    t.rect(0.0, 0.84, 1.0, 0.92, mix(STEEL, dark, 0.35))
-    t.rect(0.0, 0.84, 1.0, 0.865, mix(STEEL, light, 0.25))
-    rust_streaks(t, rng, col, 14, 0.03, 0.97, 0.10, 0.60, 0.08, 0.22, 1.4, 2.4)
-    t.hatch(0.03, 0.74, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # CM6-FENCE: 3 clean bands, crisp pickets, rust band, rivets.
+    light = mix(col, STEEL, 0.42)
+    dark = mix(col, IRON_D, 0.62)
+    deep = mix(IRON_D, (14, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.10, 0.26, 0.42, 0.58, 0.74, 0.90):
+        t.line([(u, 0.04), (u, 0.96)], deep, 1.6)
+        t.line([(u + 0.010, 0.04), (u + 0.010, 0.96)], mix(col, light, 0.38), 0.9)
+    for v in (0.16, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    rivets(t, ((0.18, 0.50), (0.50, 0.50), (0.82, 0.50)), deep, light)
 
 
 def paint_post(t, col, rng):
-    light = mix(STEEL, (200, 208, 214), 0.35)
-    dark = mix(IRON_D, (16, 12, 10), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0.0, 0.0), (0.34, 0.0), (0.30, 1.0), (0.0, 1.0)], mix(col, light, 0.35))
-    t.poly([(0.68, 0.0), (1.0, 0.0), (1.0, 1.0), (0.62, 1.0)], mix(col, dark, 0.40))
-    t.line([(0.34, 0.0), (0.30, 1.0)], mix(col, dark, 0.35), 1.4)
-    t.line([(0.68, 0.0), (0.62, 1.0)], mix(col, dark, 0.35), 1.4)
-    # finial band at the top
-    t.rect(0.0, 0.0, 1.0, 0.14, mix(STEEL, dark, 0.25))
-    t.rect(0.0, 0.0, 1.0, 0.04, mix(STEEL, light, 0.35))
-    t.rect(0.0, 0.14, 1.0, 0.17, dark)
-    rust_streaks(t, rng, col, 8, 0.08, 0.92, 0.18, 0.70, 0.08, 0.24, 1.4, 2.6)
-    t.blobs(mix(RUST, col, 0.35), 5, 0.1, 0.2, 0.9, 0.9, 0.05)
-    t.hatch(0.04, 0.68, 0.96, 0.96, dark, 8, 0.10, -0.7, 1.2)
-    t.hatch(0.04, 0.20, 0.96, 0.44, mix(light, (255, 255, 255), 0.20), 5, 0.09, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # CM6-POST: 3 clean bands, crisp bands and rivets.
+    light = mix(col, STEEL, 0.42)
+    dark = mix(col, IRON_D, 0.62)
+    deep = mix(IRON_D, (14, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.50, 0.88):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
 
 
 def paint_chapel_body(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # stone block courses
-    rows = 7
-    for k in range(1, rows):
-        v = k / float(rows)
-        t.line([(0.0, v), (1.0, v)], deep, 1.8)
-        t.line([(0.0, v + 0.008), (1.0, v + 0.008)], mix(col, light, 0.35), 0.9)
-    for k in range(rows):
-        v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 6):
-            u = (j + off) / 6.0
-            if u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.3)
-    cracks(t, rng, deep, 4, 0.05, 0.95, 0.1, 0.9, vertical=True)
-    # moss at the bottom and in joints
-    for _ in range(18):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.82, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.05)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS_L, 0.35))
-    for _ in range(8):
-        cu = rng.uniform(0.05, 0.95); cv = rng.uniform(0.06, 0.5)
-        t.ell(cu, cv, rng.uniform(0.03, 0.06), rng.uniform(0.015, 0.03), mix(MOSS, col, 0.35))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 7, 0.08, -0.55, 1.05)
-    t.wear(light, 5, 1.5)
+    # CM6-CHAPELBODY: 3 clean bands, crisp block joints and moss base.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.28, 0.42, 0.56, 0.70, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if int(v * 100) % 28 == 14 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    rivets(t, ((0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
 
 
 def paint_chapel_roof(t, col, rng):
@@ -489,30 +439,18 @@ def paint_chapel_door(t, col, rng):
 
 
 def paint_chapel_window(t, col, rng):
-    trim = CREAM
-    trim_l = mix(CREAM, (255, 250, 235), 0.35)
-    trim_d = mix(CREAM, STONE, 0.45)
-    glass_l = mix(GLASS, (140, 150, 160), 0.35)
-    glass_d = mix(GLASS, (16, 20, 26), 0.40)
-    t.fill(jit(trim, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], trim_l)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], trim_d)
-    # sepia glass panes (painted, no transparency)
-    for (u0, v0, u1, v1) in ((0.12, 0.12, 0.46, 0.46), (0.54, 0.12, 0.88, 0.46),
-                             (0.12, 0.54, 0.46, 0.88), (0.54, 0.54, 0.88, 0.88)):
-        t.rect(u0, v0, u1, v1, glass_d)
-        t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, GLASS)
-        t.poly([(u0 + 0.02, v0 + 0.02), (u1 - 0.02, v0 + 0.02), (u1 - 0.02, v0 + 0.14), (u0 + 0.02, v0 + 0.20)], glass_l)
-        t.line([(u0 + 0.04, v1 - 0.06), (u0 + 0.14, v0 + 0.06)], mix(glass_l, (255, 250, 235), 0.35), 1.4)
-        t.line([(u0 + 0.10, v1 - 0.05), (u0 + 0.20, v0 + 0.07)], mix(glass_l, (255, 250, 235), 0.20), 1.0)
-        t.hatch(u0 + 0.03, v1 - 0.12, u1 - 0.03, v1 - 0.03, glass_d, 3, 0.05, -0.7, 1.0)
-    # mullions
-    t.rect(0.46, 0.0, 0.54, 1.0, trim_d)
-    t.rect(0.0, 0.46, 1.0, 0.54, trim_d)
-    t.rect(0.47, 0.0, 0.50, 1.0, trim_l)
-    t.rect(0.0, 0.47, 1.0, 0.50, trim_l)
-    t.hatch(0.03, 0.88, 0.97, 0.98, trim_d, 8, 0.08, -0.7, 1.2)
-    t.wear(trim_l, 3, 1.3)
+    # CM6-CHAPELWINDOW: 3 clean bands, crisp trim and mullions.
+    light = mix(col, (150, 170, 186), 0.42)
+    dark = mix(col, (18, 24, 32), 0.55)
+    deep = mix(dark, (10, 12, 16), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.08, 0.92, 0.92, mix(col, dark, 0.20))
+    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.8)
+    t.line([(0.50, 0.08), (0.50, 0.92)], deep, 1.6)
+    t.line([(0.08, 0.50), (0.92, 0.50)], deep, 1.6)
+    t.rect(0.04, 0.04, 0.96, 0.12, mix(CREAM, col, 0.35))
+    t.line([(0.04, 0.04), (0.96, 0.04), (0.96, 0.12), (0.04, 0.12), (0.04, 0.04)], deep, 1.4)
+    rivets(t, ((0.14, 0.16), (0.86, 0.16), (0.14, 0.84), (0.86, 0.84)), deep, light)
 
 
 def paint_chapel_cross(t, col, rng):

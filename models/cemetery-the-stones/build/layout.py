@@ -1,4 +1,5 @@
-"""<!-- CM5-layout -->
+"""<!-- CM6-layout -->
+<!-- CM5-layout -->
 <!-- CM4-layout -->
 # fixpass3-cemetery-the-stones-clear-overlaps
 # fixpass1-cemetery-the-stones-layout
@@ -205,7 +206,7 @@ R_FBACK = alt(-13.9, 13.9, 25, 0.02)
 # Side fences: 19 rings along z -10.45..10.75, rect fan1 = 8*19 - 2 = 150 each
 R_FLX = alt(-10.45, 10.75, 19, 0.02)
 # Fence posts: 5 rings along y 0.2..1.9, rect fan = 8*5 = 40 each
-R_FPOST = alt(0.2, 1.9, 5, 0.015)
+R_FPOST = alt(0.2, 2.0, 5, 0.015)
 # Chapel body: 53 rings along x -8.6..-4.4, rect flat = 8*53 - 4 = 420
 R_CBODY = alt(-8.6, -4.4, 53, 0.025)
 # Chapel roof: 19 rings along x -8.9..-4.1, gable fan = 20*19 = 380
@@ -294,21 +295,21 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FLX)),
     ("Fence_Right_X", "Paint", (0.1, 1.4, 21.2), (13.9, 0.9, 0.15), "#43332A", 150, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FLX)),
-    ("Fence_Post_1", "Paint", (0.14, 1.7, 0.14), (-12.0, 1.05, -10.33), "#43332A", 40, "prism",
+    ("Fence_Post_1", "Paint", (0.14, 1.8, 0.14), (-12.0, 1.1, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_2", "Paint", (0.14, 1.7, 0.14), (-6.5, 1.05, -10.33), "#43332A", 40, "prism",
+    ("Fence_Post_2", "Paint", (0.14, 1.8, 0.14), (-6.5, 1.1, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_3", "Paint", (0.14, 1.7, 0.14), (6.5, 1.05, -10.33), "#43332A", 40, "prism",
+    ("Fence_Post_3", "Paint", (0.14, 1.8, 0.14), (6.5, 1.1, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_4", "Paint", (0.14, 1.7, 0.14), (12.0, 1.05, -10.33), "#43332A", 40, "prism",
+    ("Fence_Post_4", "Paint", (0.14, 1.8, 0.14), (12.0, 1.1, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_5", "Paint", (0.14, 1.7, 0.14), (-13.78, 1.05, -5.0), "#43332A", 40, "prism",
+    ("Fence_Post_5", "Paint", (0.14, 1.8, 0.14), (-13.78, 1.1, -5.0), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_6", "Paint", (0.14, 1.7, 0.14), (13.78, 1.05, 5.0), "#43332A", 40, "prism",
+    ("Fence_Post_6", "Paint", (0.14, 1.8, 0.14), (13.78, 1.1, 5.0), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_7", "Paint", (0.14, 1.7, 0.14), (-9.0, 1.05, 10.63), "#43332A", 40, "prism",
+    ("Fence_Post_7", "Paint", (0.14, 1.8, 0.14), (-9.0, 1.1, 10.63), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_8", "Paint", (0.14, 1.7, 0.14), (9.0, 1.05, 10.63), "#43332A", 40, "prism",
+    ("Fence_Post_8", "Paint", (0.14, 1.8, 0.14), (9.0, 1.1, 10.63), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
     ("Chapel_Body", "Paint", (4.2, 2.8, 3.6), (-6.5, 1.6, 6.2), "#B4B2A6", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_CBODY)),
@@ -316,7 +317,7 @@ PARTS = [
      dict(axis="x", prof="gable", c=0.0, cap="fan", rings=R_CROOF, swap=True)),
     ("Chapel_Door", "Paint", (1.0, 2.0, 0.16), (-6.5, 1.2, 4.33), "#6A5040", 90, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_CDOOR)),
-    ("Chapel_Window", "Paint", (0.16, 0.8, 0.8), (-4.34, 1.9, 6.2), "#3B4A5A", 60, "prism",
+    ("Chapel_Window", "Paint", (0.16, 0.8, 0.8), (-4.33, 1.9, 6.2), "#3B4A5A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_CWIN)),
     ("Chapel_Lantern", "Paint", (0.2, 0.3, 0.16), (-5.8, 2.2, 4.33), "#E8A43A", 50, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_CLANT)),
