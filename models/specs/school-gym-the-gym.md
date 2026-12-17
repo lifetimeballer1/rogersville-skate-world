@@ -47,11 +47,11 @@
 | Win_NegX_3 | tall arched window, sepia glass + stone arch | 0.18 × 2.6 × 1.1 | -4.11, 3.4, 0 | #3B4A5A glass + #D6C3A3 arch + #A8946F sill | 120 | hull |
 | Win_NegX_4 | tall arched window, sepia glass + stone arch | 0.18 × 2.6 × 1.1 | -4.11, 3.4, 3 | #3B4A5A glass + #D6C3A3 arch + #A8946F sill | 120 | hull |
 | Win_NegX_5 | tall arched window, sepia glass + stone arch | 0.18 × 2.6 × 1.1 | -4.11, 3.4, 6 | #3B4A5A glass + #D6C3A3 arch + #A8946F sill | 120 | hull |
-| Back_Door | green back exit door | 1.1 × 2.2 × 0.16 | 2.2, 1.8, 9.43 | #4E5434 + #6E7048 + #C9AA56 handle paint | 100 | hull |
+| Back_Door | green back exit door | 1.1 × 2.75 × 0.16 | 2.2, 1.525, 9.43 | #4E5434 + #6E7048 + #C9AA56 handle paint | 100 | hull |
 | Back_Window | back small window, sepia glass | 1.2 × 1.6 × 0.16 | -2.2, 2.4, 9.43 | #3B4A5A glass + #D6C3A3 trim | 100 | hull |
 | Gable_Vent | gable louver vent | 1 × 0.8 × 0.14 | 0, 6.3, -9.06 | #D6C3A3 frame + #43332A slat paint | 70 | hull |
-| Weed_Front | weed clump at front corner | 0.8 × 0.5 × 1 | -3.8, 0.4, -8.6 | #5A7830 + #384820 + #7C9648 | 120 | hull |
-| Weed_Rear | weed clump at rear corner | 0.8 × 0.5 × 1 | 3.8, 0.4, 8.2 | #5A7830 + #384820 + #7C9648 | 120 | hull |
+| Weed_Front | weed clump at front corner | 0.8 × 0.5 × 1 | -3.8, 0.4, -9.7 | #5A7830 + #384820 + #7C9648 | 120 | hull |
+| Weed_Rear | weed clump at rear corner | 0.8 × 0.5 × 1 | 3.8, 0.4, 10.1 | #5A7830 + #384820 + #7C9648 | 120 | hull |
 
 ## Ink (all hulled parts, class thickness 0.03 m)
 
@@ -59,8 +59,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 29 hull, 0 detail parts (29 rows). Hull: Ground_Slab, Foundation, Body, Roof, Entry_Block, Entry_Pediment, Door_Leaf_L, Door_Leaf_R, Step_1, Step_2, Step_3, Door_Lantern_L, Door_Lantern_R, Name_Tablet, Win_PosX_1, Win_PosX_2, Win_PosX_3, Win_PosX_4, Win_PosX_5, Win_NegX_1, Win_NegX_2, Win_NegX_3, Win_NegX_4, Win_NegX_5, Back_Door, Back_Window, Gable_Vent, Weed_Front, Weed_Rear. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_school-gym-the-gym`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_school-gym-the-gym`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 8.580 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -82,3 +82,5 @@
 - [ ] Collision box matches Bounds: x -4.5..4.5, y 0..8.55, z -10.6..10.6 m
 - [ ] Budget: paint tris 4654 / cap 6000; ink tris 4654; total 9308 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-school-gym-the-gym-spec -->

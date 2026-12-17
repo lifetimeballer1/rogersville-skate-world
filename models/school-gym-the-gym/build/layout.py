@@ -1,4 +1,5 @@
-"""Shared layout for school-gym-the-gym (spec models/specs/school-gym-the-gym.md).
+"""# fixpass1-school-gym-the-gym-layout
+Shared layout for school-gym-the-gym (spec models/specs/school-gym-the-gym.md).
 
 The Gym: small-town red-brick school gymnasium on a 9 x 21.2 x 8.55 m footprint
 (bounds x -4.5..4.5, y 0..8.55, z -10.6..10.6). Part table in SPEC coordinates
@@ -93,6 +94,7 @@ def gen_prism(p, pos, size):
     else:
         hx, hy = sx * 0.5, sz * 0.5
     flip = (axis == "y") or (axis == "x" and swap)
+    _zoff = (cz - 0.5 * (rings[0][0] + rings[-1][0])) if axis == "z" else 0.0
     verts = []
     n = 0
     scales = p.get("scale")
@@ -102,7 +104,7 @@ def gen_prism(p, pos, size):
         n = len(pts)
         for (u, v) in pts:
             if axis == "z":
-                verts.append((cx + u, cy + v, t))
+                verts.append((cx + u, cy + v, t + _zoff))
             elif axis == "x":
                 if swap:
                     verts.append((t, cy + v, cz + u))
@@ -262,15 +264,15 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
     ("Win_NegX_5", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Back_Door", "Paint", (1.1, 2.2, 0.16), (2.2, 1.8, 9.43), "#4E5434", 100, "prism",
+    ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.43), "#4E5434", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
     ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.43), "#3B4A5A", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),
     ("Gable_Vent", "Paint", (1.0, 0.8, 0.14), (0.0, 6.3, -9.06), "#D6C3A3", 70, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),
-    ("Weed_Front", "Paint", (0.8, 0.5, 1.0), (-3.8, 0.4, -8.6), "#5A7830", 120, "prism",
+    ("Weed_Front", "Paint", (0.8, 0.5, 1.0), (-3.8, 0.4, -9.7), "#5A7830", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_WEED_F)),
-    ("Weed_Rear", "Paint", (0.8, 0.5, 1.0), (3.8, 0.4, 8.2), "#5A7830", 120, "prism",
+    ("Weed_Rear", "Paint", (0.8, 0.5, 1.0), (3.8, 0.4, 10.1), "#5A7830", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_WEED_R)),
 ]
 
