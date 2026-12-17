@@ -1,4 +1,5 @@
-"""Shared layout for farmhouse (spec models/specs/farmhouse.md).
+"""# fixpass1-farmhouse-layout
+Shared layout for farmhouse (spec models/specs/farmhouse.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
 Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
@@ -111,19 +112,19 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_RAIL)),
     ("Porch_Steps", "Paint", (2.4, 0.15, 0.6), (0.8, 0.075, -5.2), "#907060", 28, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEPS)),
-    ("Door", "Paint", (1.1, 2.2, 0.16), (0.8, 1.4, -3.4), "#6A5040", 160, "prism",
+    ("Door", "Paint", (1.1, 2.2, 0.16), (0.8, 1.4, -3.48), "#6A5040", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_DOOR)),
-    ("Win_Lower_L", "Paint", WIN_LOWER_SIZE, (-3.2, 2.2, -3.4), "#6A5040", 160, "prism",
+    ("Win_Lower_L", "Paint", WIN_LOWER_SIZE, (-3.2, 2.2, -3.48), "#6A5040", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_LOWER)),
-    ("Win_Lower_R", "Paint", WIN_LOWER_SIZE, (3.2, 2.2, -3.4), "#6A5040", 160, "prism",
+    ("Win_Lower_R", "Paint", WIN_LOWER_SIZE, (3.2, 2.2, -3.48), "#6A5040", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_LOWER)),
-    ("Win_Upper_L", "Paint", WIN_UPPER_SIZE, (-3.2, 4.8, -3.4), "#3B4A5A", 160, "prism",
+    ("Win_Upper_L", "Paint", WIN_UPPER_SIZE, (-3.2, 4.8, -3.48), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_UPPER)),
-    ("Win_Upper_R", "Paint", WIN_UPPER_SIZE, (3.2, 4.8, -3.4), "#3B4A5A", 160, "prism",
+    ("Win_Upper_R", "Paint", WIN_UPPER_SIZE, (3.2, 4.8, -3.48), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_UPPER)),
-    ("Win_Side_L", "Paint", WIN_SIDE_SIZE, (-6.0, 4.8, 1.0), "#3B4A5A", 140, "prism",
+    ("Win_Side_L", "Paint", WIN_SIDE_SIZE, (-6.08, 4.8, 1.0), "#3B4A5A", 140, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
-    ("Win_Side_R", "Paint", WIN_SIDE_SIZE, (6.0, 4.8, 1.0), "#3B4A5A", 140, "prism",
+    ("Win_Side_R", "Paint", WIN_SIDE_SIZE, (6.08, 4.8, 1.0), "#3B4A5A", 140, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
     ("Kudzu", "Paint", (2.0, 3.0, 1.6), (5.4, 1.5, 4.6), "#5A7830", 300, "prism",
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_KUDZU, scale=S_KUDZU)),

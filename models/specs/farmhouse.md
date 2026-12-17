@@ -33,13 +33,13 @@
 | Farmhouse_Porch_Post_4 | porch post | 0.18 × 3.1 × 0.18 | 6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Rail | broken porch rail (sag painted) | 12.4 × 0.18 × 0.18 | 0, 1.1, -4.95 | #907060 + #6A5040 | 60 | hull |
 | Farmhouse_Porch_Steps | timber step | 2.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 | 28 | hull |
-| Farmhouse_Door | front door + frame | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.4 | #6A5040 + #43332A panels + #56606A handle paint | 160 | hull |
-| Farmhouse_Win_Lower_L | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.4 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Lower_R | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.4 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_L | upper window + shutters | 1.2 × 1.4 × 0.16 | -3.2, 4.8, -3.4 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Upper_R | upper window + shutters | 1.2 × 1.4 × 0.16 | 3.2, 4.8, -3.4 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
-| Farmhouse_Win_Side_L | side window + shutters | 0.16 × 1.4 × 1.2 | -6, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
-| Farmhouse_Win_Side_R | side window + shutters | 0.16 × 1.4 × 1.2 | 6, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
+| Farmhouse_Door | front door + frame | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.48 | #6A5040 + #43332A panels + #56606A handle paint | 160 | hull |
+| Farmhouse_Win_Lower_L | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.48 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Lower_R | boarded lower window + shutters | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.48 | #6A5040 boards + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Upper_L | upper window + shutters | 1.2 × 1.4 × 0.16 | -3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Upper_R | upper window + shutters | 1.2 × 1.4 × 0.16 | 3.2, 4.8, -3.48 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
+| Farmhouse_Win_Side_L | side window + shutters | 0.16 × 1.4 × 1.2 | -6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
+| Farmhouse_Win_Side_R | side window + shutters | 0.16 × 1.4 × 1.2 | 6.08, 4.8, 1 | #3B4A5A glass + #6E7048 shutters + #D6C3A3 trim | 140 | hull |
 | Farmhouse_Kudzu | kudzu mass, rear corner | 2 × 3 × 1.6 | 5.4, 1.5, 4.6 | #5A7830 + #384820 + #7C9648 | 300 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
@@ -48,8 +48,8 @@
 - Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
 - **Hull manifest:** 20 hull, 0 detail parts (20 rows). Hull: Farmhouse_Foundation, Farmhouse_House_Body, Farmhouse_Roof, Farmhouse_Chimney, Farmhouse_Porch_Deck, Farmhouse_Porch_Roof, Farmhouse_Porch_Post_1, Farmhouse_Porch_Post_2, Farmhouse_Porch_Post_3, Farmhouse_Porch_Post_4, Farmhouse_Porch_Rail, Farmhouse_Porch_Steps, Farmhouse_Door, Farmhouse_Win_Lower_L, Farmhouse_Win_Lower_R, Farmhouse_Win_Upper_L, Farmhouse_Win_Upper_R, Farmhouse_Win_Side_L, Farmhouse_Win_Side_R, Farmhouse_Kudzu. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_farmhouse`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.030 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_farmhouse`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 8.530 m.
 
 ## Collision and use
 
@@ -70,3 +70,5 @@
 - [ ] Collision box matches Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
 - [ ] Budget: paint tris 3832 / cap 6000; ink tris 3832; total 7664 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-farmhouse-spec -->
