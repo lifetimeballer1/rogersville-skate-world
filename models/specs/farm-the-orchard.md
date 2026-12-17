@@ -104,3 +104,9 @@
 - roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Barn_Roof raised to y 4.5..6.8; Shed_Roof raised to y 2.9..3.2. Counts unchanged: paint 5998, ink 5998, total 11996.
 
 <!-- FO4-spec -->
+
+## doors fix round 1 (FO5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: barn door and windows moved 0.02 m proud; shed posts moved 0.03 m forward; top fence rail raised to y 0.97..1.13. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO5-spec -->

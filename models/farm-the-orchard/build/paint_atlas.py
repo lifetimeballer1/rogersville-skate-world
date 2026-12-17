@@ -476,121 +476,35 @@ def paint_silo_ladder(t, col, rng):
 
 
 def paint_barn_door(t, col, rng):
-    light = mix(col, (214, 176, 136), 0.42)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
-    brace = WOOD_D
-    brace_l = mix(WOOD_D, WOOD_L, 0.42)
-    trim = CREAM
-    trim_l = mix(CREAM, (252, 246, 232), 0.42)
-    trim_d = mix(CREAM, PEEL, 0.50)
-    bands_v(t, col, rng, light, dark)
-    # two leaves with vertical planks (v=0 top, v=1 bottom)
-    for leaf in (0, 1):
-        u0 = 0.05 + leaf * 0.45
-        u1 = u0 + 0.45
-        for k in range(5):
-            a = u0 + (u1 - u0) * k / 5.0
-            b = u0 + (u1 - u0) * (k + 1) / 5.0
-            rt = mix(col, light if (k + leaf) % 2 == 0 else dark, rng.uniform(0.08, 0.22))
-            t.rect(a + 0.004, 0.05, b - 0.004, 0.95, rt)
-            t.rect(a + 0.004, 0.05, a + 0.018, 0.95, mix(rt, light, 0.36))
-            t.line([(a, 0.05), (a, 0.95)], deep, 1.5)
-            grain_v(t, rt, light, dark, rng, 3, a + 0.01, b - 0.01, 0.06, 0.94)
-        # X brace on each leaf
-        for (p, q) in (((u0 + 0.02, 0.10), (u1 - 0.02, 0.90)), ((u1 - 0.02, 0.10), (u0 + 0.02, 0.90))):
-            du, dv = q[0] - p[0], q[1] - p[1]
-            ln = math.hypot(du, dv)
-            nu, nv = -dv / ln * 0.030, du / ln * 0.030
-            t.poly([(p[0] + nu, p[1] + nv), (q[0] + nu, q[1] + nv), (q[0] - nu, q[1] - nv),
-                    (p[0] - nu, p[1] - nv)], brace)
-            t.line([(p[0] + nu, p[1] + nv), (q[0] + nu, q[1] + nv)], deep, 1.7)
-            t.line([(p[0] - nu, p[1] - nv), (q[0] - nu, q[1] - nv)], deep, 1.7)
-            t.line([(p[0] + nu * 0.4, p[1] + nv * 0.4), (q[0] + nu * 0.4, q[1] + nv * 0.4)], brace_l, 1.1)
-        # hinges and a ring handle
-        for vv in (0.16, 0.84):
-            t.rect(u0 - 0.02, vv - 0.035, u0 + 0.10, vv + 0.035, IRON)
-            t.rect(u0 - 0.02, vv - 0.035, u0 + 0.10, vv - 0.018, mix(IRON, (206, 216, 224), 0.42))
-            t.line([(u0 - 0.02, vv + 0.035), (u0 + 0.10, vv + 0.035)], deep, 1.4)
-            nail(t, u0 + 0.03, vv, deep, mix(IRON, (220, 228, 234), 0.42), 0.010, 0.014)
-            nail(t, u0 + 0.075, vv, deep, mix(IRON, (220, 228, 234), 0.42), 0.010, 0.014)
-        hu = u1 - 0.07 if leaf == 0 else u0 + 0.07
-        t.ring(hu, 0.52, 0.035, 0.045, deep, 2.6, 14)
-        t.ring(hu, 0.52, 0.035, 0.045, IRON, 1.4, 14)
-        t.ell(hu, 0.47, 0.022, 0.022, deep)
-        t.ell(hu - 0.006, 0.465, 0.010, 0.010, mix(IRON, (220, 228, 234), 0.42))
-    # cream trim frame and centre post
-    t.rect(0.0, 0.0, 1.0, 0.05, trim)
-    t.rect(0.0, 0.95, 1.0, 1.0, trim)
-    t.rect(0.0, 0.0, 0.05, 1.0, trim)
-    t.rect(0.95, 0.0, 1.0, 1.0, trim)
-    t.rect(0.0, 0.0, 1.0, 0.022, trim_l)
-    t.rect(0.0, 0.0, 0.022, 1.0, trim_l)
-    t.rect(0.0, 0.978, 1.0, 1.0, trim_d)
-    t.rect(0.978, 0.0, 1.0, 1.0, trim_d)
-    t.rect(0.475, 0.05, 0.525, 0.95, trim)
-    t.rect(0.475, 0.05, 0.492, 0.95, trim_l)
-    t.rect(0.508, 0.05, 0.525, 0.95, trim_d)
-    for (a, b) in (((0.05, 0.05), (0.95, 0.05)), ((0.05, 0.95), (0.95, 0.95)), ((0.05, 0.05), (0.05, 0.95)),
-                   ((0.95, 0.05), (0.95, 0.95)), ((0.475, 0.05), (0.475, 0.95)), ((0.525, 0.05), (0.525, 0.95))):
-        t.line([a, b], deep, 1.7)
-    # scuffs, mud at the base, peeling trim, hatch
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.86, 0.96, 0.99, 0.026)
-    t.blobs(mix(col, light, 0.46), 8, 0.06, 0.10, 0.94, 0.50, 0.024)
-    t.blobs(mix(trim_d, PEEL, 0.40), 5, 0.02, 0.06, 0.98, 0.94, 0.018)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.10, 0.90)
-    t.hatch(0.03, 0.03, 0.97, 0.14, deep, 7, 0.07, -0.5, 1.05)
-    t.hatch(0.03, 0.86, 0.97, 0.99, deep, 10, 0.09, -0.7, 1.25)
-    t.hatch(0.08, 0.14, 0.44, 0.86, deep, 7, 0.07, -0.8, 1.05)
-    t.hatch(0.56, 0.14, 0.92, 0.86, deep, 7, 0.07, 0.72, 1.05)
-    t.wear(trim_l, 4, 1.3)
+    # FO5-BARNDOOR: 3 clean bands, crisp planks, braces and handle.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.04), (u, 0.96)], deep, 1.6)
+        t.line([(u + 0.010, 0.04), (u + 0.010, 0.96)], mix(col, light, 0.38), 0.9)
+    for v in (0.10, 0.50, 0.90):
+        t.line([(0.04, v), (0.96, v)], deep, 1.8)
+    t.line([(0.08, 0.12), (0.92, 0.88)], deep, 1.6)
+    t.line([(0.92, 0.12), (0.08, 0.88)], deep, 1.6)
+    t.rect(0.46, 0.44, 0.54, 0.56, IRON)
+    rivets(t, ((0.10, 0.10), (0.90, 0.10), (0.10, 0.90), (0.90, 0.90)), deep, light)
 
 
 def paint_barn_win(t, col, rng):
-    frame = CREAM
-    f_light = mix(frame, (252, 246, 232), 0.42)
-    f_dark = mix(frame, PEEL, 0.50)
-    f_deep = mix(PEEL, (52, 42, 30), 0.48)
-    gl = mix(GLASS, (126, 146, 164), 0.40)
-    gd = mix(GLASS, (18, 24, 32), 0.45)
-    gdeep = mix(GLASS, (10, 14, 20), 0.55)
-    bands_v(t, frame, rng, f_light, f_dark)
-    # 2x2 panes of dark glass with reflections
-    for (a0, b0, a1, b1) in ((0.10, 0.10, 0.48, 0.48), (0.52, 0.10, 0.90, 0.48),
-                             (0.10, 0.52, 0.48, 0.90), (0.52, 0.52, 0.90, 0.90)):
-        t.rect(a0, b0, a1, b1, col)
-        h = b1 - b0
-        t.rect(a0, b0, a1, b0 + h * 0.30, gl)
-        t.rect(a0, b0 + h * 0.66, a1, b1, gd)
-        t.line([(a0 + 0.05, b1 - h * 0.14), (a0 + 0.20, b0 + h * 0.16)], mix(GLASS, (176, 196, 210), 0.45), 1.8)
-        t.line([(a0 + 0.24, b1 - h * 0.14), (a0 + 0.34, b0 + h * 0.16)], mix(GLASS, (160, 180, 196), 0.35), 1.2)
-        t.hatch(a0 + 0.03, b0 + h * 0.68, a1 - 0.03, b1 - 0.02, gdeep, 4, 0.08, -0.85, 1.1)
-        t.hatch(a0 + 0.03, b0 + 0.02, a1 - 0.03, b0 + h * 0.24, mix(gl, (210, 224, 234), 0.30), 2, 0.07, -0.6, 1.0)
-        t.line([(a0, b0), (a1, b0)], f_deep, 1.5)
-        t.line([(a0, b1), (a1, b1)], f_deep, 1.5)
-        t.line([(a0, b0), (a0, b1)], f_deep, 1.5)
-        t.line([(a1, b0), (a1, b1)], f_deep, 1.5)
-    # frame border, muntins and sill
-    t.rect(0.0, 0.0, 1.0, 0.10, frame)
-    t.rect(0.0, 0.90, 1.0, 1.0, frame)
-    t.rect(0.0, 0.0, 0.10, 1.0, frame)
-    t.rect(0.90, 0.0, 1.0, 1.0, frame)
-    t.rect(0.0, 0.0, 1.0, 0.035, f_light)
-    t.rect(0.0, 0.0, 0.035, 1.0, f_light)
-    t.rect(0.0, 0.965, 1.0, 1.0, f_dark)
-    t.rect(0.965, 0.0, 1.0, 1.0, f_dark)
-    t.rect(0.48, 0.10, 0.52, 0.90, frame)
-    t.rect(0.10, 0.48, 0.90, 0.52, frame)
-    for (a, b) in (((0.10, 0.10), (0.90, 0.10)), ((0.10, 0.90), (0.90, 0.90)), ((0.10, 0.10), (0.10, 0.90)),
-                   ((0.90, 0.10), (0.90, 0.90)), ((0.48, 0.10), (0.48, 0.90)), ((0.52, 0.10), (0.52, 0.90)),
-                   ((0.10, 0.48), (0.90, 0.48)), ((0.10, 0.52), (0.90, 0.52))):
-        t.line([a, b], f_deep, 1.6)
-    t.rect(0.0, 0.90, 1.0, 0.94, mix(f_dark, f_deep, 0.30))
-    t.blobs(mix(f_dark, f_deep, 0.40), 6, 0.04, 0.88, 0.96, 0.99, 0.020)
-    t.blobs(mix(f_dark, f_deep, 0.40), 6, 0.04, 0.02, 0.96, 0.10, 0.020)
-    t.hatch(0.02, 0.02, 0.98, 0.10, f_deep, 7, 0.07, -0.5, 1.05)
-    t.hatch(0.02, 0.90, 0.98, 0.99, f_deep, 8, 0.08, -0.7, 1.15)
-    t.wear(f_light, 3, 1.3)
+    # FO5-BARNWIN: 3 clean bands, crisp sash and mullions.
+    light = mix(col, (150, 170, 186), 0.42)
+    dark = mix(col, (18, 24, 32), 0.55)
+    deep = mix(dark, (10, 12, 16), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.08, 0.92, 0.92, mix(col, dark, 0.20))
+    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.8)
+    t.line([(0.50, 0.08), (0.50, 0.92)], deep, 1.6)
+    t.line([(0.08, 0.50), (0.92, 0.50)], deep, 1.6)
+    t.rect(0.04, 0.04, 0.96, 0.12, mix(CREAM, col, 0.35))
+    t.line([(0.04, 0.04), (0.96, 0.04), (0.96, 0.12), (0.04, 0.12), (0.04, 0.04)], deep, 1.4)
+    rivets(t, ((0.14, 0.16), (0.86, 0.16), (0.14, 0.84), (0.86, 0.84)), deep, light)
 
 
 def paint_shed_body(t, col, rng):
@@ -684,7 +598,17 @@ def _post(t, col, rng):
 
 
 def paint_shed_post(t, col, rng):
-    _post(t, col, rng)
+    # FO5-SHEDPOST: 3 clean bands, crisp bands and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.50, 0.88):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
 
 
 def paint_fence_post(t, col, rng):
@@ -1193,43 +1117,17 @@ def paint_tilled_row(t, col, rng):
 
 
 def paint_fence_rail(t, col, rng):
-    light = mix(col, (244, 216, 176), 0.44)
-    light_l = mix(col, (250, 232, 204), 0.42)
-    dark = mix(col, WOOD, 0.66)
-    deep = mix(WOOD_D, (16, 10, 8), 0.46)
-    bands_u(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 14)
-    t.rect(0.0, 0.0, 1.0, 0.20, mix(col, light, 0.36))
-    t.rect(0.0, 0.0, 1.0, 0.07, light_l)
-    t.line([(0.0, 0.20), (1.0, 0.20)], deep, 1.4)
-    t.rect(0.0, 0.78, 1.0, 1.0, mix(dark, deep, 0.34))
-    t.line([(0.0, 0.78), (1.0, 0.78)], deep, 1.5)
-    # post joints at u 0.043, 0.5, 0.957 with nails and wear shadow
-    for u in (0.043, 0.50, 0.957):
-        t.rect(max(0.0, u - 0.045), 0.0, min(1.0, u + 0.045), 1.0, mix(col, dark, 0.34))
-        t.rect(max(0.0, u - 0.045), 0.0, max(0.0, u - 0.020), 1.0, mix(col, dark, 0.48))
-        t.line([(u + 0.045, 0.0), (u + 0.045, 1.0)], deep, 1.5)
-        t.line([(u - 0.045, 0.0), (u - 0.045, 1.0)], deep, 1.5)
-        nail(t, u, 0.34, deep, mix(IRON, (232, 238, 244), 0.42), 0.008, 0.016)
-        nail(t, u, 0.62, deep, mix(IRON, (232, 238, 244), 0.42), 0.008, 0.016)
-    # split rail: a long split with a lifted splinter and knots
-    t.line([(0.20, 0.42), (0.30, 0.50), (0.27, 0.64), (0.34, 0.70)], deep, 1.6)
-    t.poly([(0.30, 0.50), (0.36, 0.46), (0.33, 0.62)], mix(light, light_l, 0.34))
-    t.line([(0.70, 0.36), (0.76, 0.46), (0.72, 0.54)], deep, 1.5)
-    for (ku, kv) in ((0.64, 0.44), (0.86, 0.60), (0.14, 0.56)):
-        t.ell(ku, kv, 0.022, 0.040, deep)
-        t.ell(ku, kv, 0.012, 0.024, mix(dark, col, 0.40))
-    t.rect(0.0, 0.0, 0.035, 1.0, mix(STONE, col, 0.40))
-    t.rect(0.965, 0.0, 1.0, 1.0, mix(STONE, col, 0.40))
-    t.line([(0.035, 0.0), (0.035, 1.0)], deep, 1.5)
-    t.line([(0.965, 0.0), (0.965, 1.0)], deep, 1.5)
-    t.blobs(mix(GRASS, col, 0.40), 6, 0.08, 0.80, 0.92, 0.98, 0.022)
-    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.76, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.48), 8, 0.04, 0.06, 0.96, 0.34, 0.022)
-    cracks(t, rng, deep, 4, 0.08, 0.92, 0.14, 0.86, vertical=False)
-    t.hatch(0.03, 0.03, 0.97, 0.24, mix(light_l, (255, 248, 232), 0.22), 9, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.97, 0.98, deep, 11, 0.10, -0.7, 1.25)
-    t.wear(light_l, 4, 1.4)
+    # FO5-FENCERAIL: 3 clean bands, crisp seams and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    for v in (0.20, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.10, 0.50), (0.50, 0.50), (0.90, 0.50)), deep, light)
 
 
 D = {
