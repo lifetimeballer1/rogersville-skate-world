@@ -1,3 +1,4 @@
+# R3-TOWNHALL-PORTICO-PAINT
 # GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # DOORS-PASS-6-town-hall
@@ -408,39 +409,28 @@ def paint_notice_board(t, col, rng):
 
 
 def paint_portico_floor(t, col, rng):
+    # R3-TOWNHALL-PORTICO-PAINT: 3 clean value bands, 4x2 slab grid, crisp
+    # joints, checker slabs and two worn-path ells (no hatch, blobs or wear).
     light = mix(col, (236, 234, 224), 0.40)
     dark = mix(col, (116, 112, 102), 0.52)
     deep = mix(dark, (50, 46, 40), 0.46)
     bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 6)
-    # paving slabs: 4 x 2 grid with joints and a worn centre path
+    # paving slabs: 4 x 2 grid with crisp joints
     for k in range(1, 4):
         u = k / 4.0
         t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
         t.line([(u + 0.007, 0.0), (u + 0.007, 1.0)], mix(light, (255, 252, 244), 0.25), 0.8)
     t.line([(0.0, 0.5), (1.0, 0.5)], deep, 1.5)
     t.line([(0.0, 0.507), (1.0, 0.507)], mix(light, (255, 252, 244), 0.22), 0.8)
+    # checker slabs
     for k in range(4):
         for r in range(2):
             if (k + r) % 2 == 0:
                 t.rect(k / 4.0 + 0.008, r / 2.0 + 0.010, (k + 1) / 4.0 - 0.008, (r + 1) / 2.0 - 0.010,
                        mix(col, light, 0.16))
-    # worn path toward the door (center strip) and dirt at the edges
+    # two worn-path ells toward the door (center strip)
     t.ell(0.50, 0.50, 0.26, 0.34, mix(col, light, 0.36))
     t.ell(0.50, 0.50, 0.17, 0.22, mix(col, light, 0.54))
-    t.blobs(mix(col, light, 0.50), 6, 0.34, 0.28, 0.66, 0.72, 0.030)
-    t.blobs(mix(dark, deep, 0.35), 7, 0.03, 0.82, 0.97, 0.99, 0.030)
-    t.blobs(mix(col, dark, 0.40), 6, 0.03, 0.02, 0.97, 0.12, 0.026)
-    # chipped corners and hairline cracks
-    for _ in range(4):
-        u0 = rng.uniform(0.06, 0.86)
-        v0 = rng.uniform(0.08, 0.86)
-        t.poly([(u0, v0), (u0 + 0.035, v0 + 0.01), (u0 + 0.012, v0 + 0.04)], mix(light, (255, 252, 240), 0.30))
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.1, 0.9)
-    t.hatch(0.03, 0.03, 0.96, 0.22, mix(light, (255, 252, 240), 0.20), 7, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.38, 0.28, 0.62, 0.72, mix(light, (255, 252, 240), 0.25), 6, 0.07, -0.6, 1.0)
-    t.wear(light, 4, 1.4)
 
 
 def paint_portico_roof(t, col, rng):
