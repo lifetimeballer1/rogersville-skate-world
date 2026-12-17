@@ -33,11 +33,11 @@
 | Landing | stone entry landing | 3.8 × 0.18 × 0.65 | 0, 0.53, -4.55 | #B4B2A6 + #8C7A64 | 60 | hull |
 | Column_L | stone portico column, 8-sided | 0.28 × 2.86 × 0.28 | -1.6, 2.05, -4.6 | #D6C3A3 + #A8946F | 90 | hull |
 | Column_R | stone portico column, 8-sided | 0.28 × 2.86 × 0.28 | 1.6, 2.05, -4.6 | #D6C3A3 + #A8946F | 90 | hull |
-| Pediment | stone entry pediment | 3.8 × 0.35 × 1 | 0, 3.65, -4.35 | #D6C3A3 + #984436 + #6A2E25 shadow | 180 | hull |
-| Door_Leaf_L | green double door leaf | 0.95 × 2.5 × 0.16 | -0.5, 1.87, -4.26 | #4E5434 + #6E7048 panels + #C9AA56 handle paint | 150 | hull |
-| Door_Leaf_R | green double door leaf | 0.95 × 2.5 × 0.16 | 0.5, 1.87, -4.26 | #4E5434 + #6E7048 panels + #C9AA56 handle paint | 150 | hull |
-| Door_Transom | glass transom over doors | 2 × 0.32 × 0.16 | 0, 3.28, -4.26 | #3B4A5A glass + #D6C3A3 trim | 90 | hull |
-| Door_Lantern | wall lantern by door | 0.18 × 0.3 × 0.16 | 1.35, 2.3, -4.26 | #D6C3A3 warm lens paint + #43332A frame | 60 | hull |
+| Pediment | stone entry pediment | 3.8 × 0.35 × 1 | 0, 3.65, -4.7 | #D6C3A3 + #984436 + #6A2E25 shadow | 180 | hull |
+| Door_Leaf_L | green double door leaf | 0.95 × 2.5 × 0.16 | -0.5, 1.87, -4.28 | #4E5434 + #6E7048 panels + #C9AA56 handle paint | 150 | hull |
+| Door_Leaf_R | green double door leaf | 0.95 × 2.5 × 0.16 | 0.5, 1.87, -4.28 | #4E5434 + #6E7048 panels + #C9AA56 handle paint | 150 | hull |
+| Door_Transom | glass transom over doors | 2 × 0.32 × 0.16 | 0, 3.28, -4.28 | #3B4A5A glass + #D6C3A3 trim | 90 | hull |
+| Door_Lantern | wall lantern by door | 0.18 × 0.3 × 0.16 | 1.35, 2.3, -4.28 | #D6C3A3 warm lens paint + #43332A frame | 60 | hull |
 | Plaque | blank stone name plaque | 2.4 × 0.5 × 0.14 | 0, 4, -4.27 | #D6C3A3 blank + #A8946F edge | 44 | hull |
 | Win_Front_L1 | boarded window with X boards | 1.3 × 2 × 0.16 | -5.8, 2.4, -4.28 | #6A5040 boards + #43332A brace + #D6C3A3 trim | 150 | hull |
 | Win_Front_L2 | boarded window with X boards | 1.3 × 2 × 0.16 | -3.6, 2.4, -4.28 | #6A5040 boards + #43332A brace + #D6C3A3 trim | 150 | hull |
@@ -46,15 +46,15 @@
 | Win_Side_PosX_1 | side window, glass + trim | 0.16 × 1.8 × 1.2 | 6.88, 2.4, -2.6 | #3B4A5A glass + #D6C3A3 trim | 140 | hull |
 | Win_Side_PosX_2 | side window, glass + trim | 0.16 × 1.8 × 1.2 | 6.88, 2.4, 0.6 | #3B4A5A glass + #D6C3A3 trim | 140 | hull |
 | Door_Side | green side access door | 0.16 × 2.2 × 1 | 6.88, 1.72, 2.6 | #4E5434 + #6E7048 + #C9AA56 handle paint | 120 | hull |
-| Ramp_Slab | concrete wheelchair ramp | 1 × 0.5 × 4.6 | 7.3, 0.37, 0.6 | #B4B2A6 + #8C7A64 edge | 160 | hull |
-| Ramp_Rail | green ramp handrail | 0.14 × 0.18 × 4.6 | 7.73, 1.51, 0.6 | #6E7048 + #4E5434 | 100 | hull |
-| Ramp_Post_1 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.73, 0.77, -1.5 | #6E7048 | 36 | hull |
-| Ramp_Post_2 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.73, 0.77, 2.7 | #6E7048 | 36 | hull |
+| Ramp_Slab | concrete wheelchair ramp | 1 × 0.5 × 4.6 | 7.5, 0.37, 0.6 | #B4B2A6 + #8C7A64 edge | 160 | hull |
+| Ramp_Rail | green ramp handrail | 0.14 × 0.18 × 4.6 | 7.93, 1.51, 0.6 | #6E7048 + #4E5434 | 100 | hull |
+| Ramp_Post_1 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.93, 0.77, -1.5 | #6E7048 | 36 | hull |
+| Ramp_Post_2 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.93, 0.77, 2.7 | #6E7048 | 36 | hull |
 | Win_Side_NegX_1 | boarded side window | 0.16 × 1.8 × 1.2 | -6.88, 2.4, -2.2 | #6A5040 boards + #D6C3A3 trim | 140 | hull |
 | Win_Side_NegX_2 | side window, glass + trim | 0.16 × 1.8 × 1.2 | -6.88, 2.4, 1.8 | #3B4A5A glass + #D6C3A3 trim | 140 | hull |
-| AC_Unit | concrete pad air-conditioner unit | 1.2 × 0.9 × 0.8 | -6.6, 0.57, 4.5 | #8B939C + #56606A grille + #A6512A rust | 110 | hull |
+| AC_Unit | concrete pad air-conditioner unit | 1.2 × 0.9 × 0.8 | -6.6, 0.57, 5.6 | #8B939C + #56606A grille + #A6512A rust | 110 | hull |
 | Bush_Front | overgrown bush mass | 1.6 × 1.2 × 1.2 | -7.2, 0.72, -5 | #5A7830 + #384820 + #7C9648 | 180 | hull |
-| Bush_Rear | overgrown bush mass | 2 × 1.5 × 1.6 | 6.9, 0.87, 4.6 | #5A7830 + #384820 + #7C9648 | 180 | hull |
+| Bush_Rear | overgrown bush mass | 1 × 1.5 × 0.8 | 7.4, 0.87, 5.6 | #5A7830 + #384820 + #7C9648 | 180 | hull |
 
 ## Ink (all hulled parts, class thickness 0.03 m)
 
@@ -62,8 +62,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 32 hull, 0 detail parts (32 rows). Hull: Ground_Slab, Foundation, Body, Roof, Roof_Vent, Step_Lower, Step_Upper, Landing, Column_L, Column_R, Pediment, Door_Leaf_L, Door_Leaf_R, Door_Transom, Door_Lantern, Plaque, Win_Front_L1, Win_Front_L2, Win_Front_R1, Win_Front_R2, Win_Side_PosX_1, Win_Side_PosX_2, Door_Side, Ramp_Slab, Ramp_Rail, Ramp_Post_1, Ramp_Post_2, Win_Side_NegX_1, Win_Side_NegX_2, AC_Unit, Bush_Front, Bush_Rear. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 7.030 m.
 
 ## Collision and use
 
@@ -86,3 +86,5 @@
 - [ ] Collision box matches Bounds: x -8..8, y 0..7, z -6..6 m
 - [ ] Budget: paint tris 5096 / cap 6000; ink tris 5096; total 10192 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 32 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-library-the-archive-spec -->
