@@ -1,0 +1,464 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 220232 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  120 faces  64 vol ok
+part Wall_Back          tris  140 faces  70 vol ok
+part Wall_L             tris  160 faces  84 vol ok
+part Wall_R             tris  160 faces  84 vol ok
+stage built 4 new parts, col steps [151, 0, 151]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 230215 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris   90 faces  50 vol ok
+part Wall_Front_R       tris   90 faces  50 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [122, 4, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 236962 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 242205 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  260 faces 130 vol ok
+part Tower_Roof         tris  240 faces 130 vol ok
+part Tent_A             tris  300 faces 160 vol ok
+part Tent_B             tris  260 faces 140 vol ok
+stage built 4 new parts, col steps [230, 65, 265]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 253178 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  140 faces  70 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [84, 17, 85]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 257306 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 262084 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=1584 src_tris=3064 -> verts=1584 tris=3064 maxdisp=0.0450 clamped=567 grounded=5 dropped_inner=1624
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 300084 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3064 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 592088 bytes (578.2 KB) sha256=76d785fd7d36868b3c3d9c8952d8486934b24f3e06a94d03799f57ba7550599a
+MANIFEST survivor-camp bytes 592088
+README survivor-camp GLB bytes 592088
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 220704 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  120 faces  64 vol ok
+part Wall_Back          tris  140 faces  70 vol ok
+part Wall_L             tris  160 faces  84 vol ok
+part Wall_R             tris  160 faces  84 vol ok
+stage built 4 new parts, col steps [151, 0, 151]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 230997 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris   90 faces  50 vol ok
+part Wall_Front_R       tris   90 faces  50 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [122, 4, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 236583 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 240777 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  260 faces 130 vol ok
+part Tower_Roof         tris  240 faces 130 vol ok
+part Tent_A             tris  300 faces 160 vol ok
+part Tent_B             tris  260 faces 140 vol ok
+stage built 4 new parts, col steps [230, 65, 265]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 252037 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  140 faces  70 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [84, 17, 85]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 255025 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 259927 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=1584 src_tris=3064 -> verts=1584 tris=3064 maxdisp=0.0450 clamped=567 grounded=5 dropped_inner=1624
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 298960 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3064 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 607368 bytes (593.1 KB) sha256=fc75e99317b0d5d1ae68d53c30df4d18530b33b2533addbd95aebe9535aa5cb9
+MANIFEST survivor-camp bytes 607368
+README survivor-camp GLB bytes 607368
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 219728 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  120 faces  64 vol ok
+part Wall_Back          tris  140 faces  70 vol ok
+part Wall_L             tris  160 faces  84 vol ok
+part Wall_R             tris  160 faces  84 vol ok
+stage built 4 new parts, col steps [151, 0, 151]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 229090 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris   90 faces  50 vol ok
+part Wall_Front_R       tris   90 faces  50 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [122, 4, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 235552 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 240737 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  260 faces 130 vol ok
+part Tower_Roof         tris  240 faces 130 vol ok
+part Tent_A             tris  300 faces 160 vol ok
+part Tent_B             tris  260 faces 140 vol ok
+stage built 4 new parts, col steps [230, 65, 265]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 250031 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  140 faces  70 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [84, 17, 85]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 254908 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 258739 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=1584 src_tris=3064 -> verts=1584 tris=3064 maxdisp=0.0450 clamped=567 grounded=5 dropped_inner=1624
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 296457 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3064 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 607368 bytes (593.1 KB) sha256=fc75e99317b0d5d1ae68d53c30df4d18530b33b2533addbd95aebe9535aa5cb9
+MANIFEST survivor-camp bytes 607368
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 220431 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  120 faces  64 vol ok
+part Wall_Back          tris  140 faces  70 vol ok
+part Wall_L             tris  160 faces  84 vol ok
+part Wall_R             tris  160 faces  84 vol ok
+stage built 4 new parts, col steps [151, 0, 151]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 230082 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris   90 faces  50 vol ok
+part Wall_Front_R       tris   90 faces  50 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [122, 4, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 236764 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 239892 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  260 faces 130 vol ok
+part Tower_Roof         tris  240 faces 130 vol ok
+part Tent_A             tris  300 faces 160 vol ok
+part Tent_B             tris  260 faces 140 vol ok
+stage built 4 new parts, col steps [230, 65, 265]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 251454 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  140 faces  70 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [84, 17, 85]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 254366 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 259695 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=1584 src_tris=3064 -> verts=1584 tris=3064 maxdisp=0.0450 clamped=567 grounded=5 dropped_inner=1624
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 298046 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3064 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 607368 bytes (593.1 KB) sha256=eff29246539f3db164c63a33d96c03a177da0d0ee5d94c41510f1bef28772294
+MANIFEST survivor-camp bytes 607368
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 165842 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  192 faces 100 vol ok
+part Wall_Back          tris  212 faces 106 vol ok
+part Wall_L             tris  232 faces 120 vol ok
+part Wall_R             tris  232 faces 120 vol ok
+stage built 4 new parts, col steps [223, 0, 223]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 178603 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris  150 faces  80 vol ok
+part Wall_Front_R       tris  150 faces  80 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  240 faces 120 vol ok
+stage built 6 new parts, col steps [167, 4, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 187225 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 191343 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  404 faces 202 vol ok
+part Tower_Roof         tris  276 faces 148 vol ok
+part Tent_A             tris  300 faces 160 vol ok
+part Tent_B             tris  260 faces 140 vol ok
+stage built 4 new parts, col steps [243, 129, 278]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 204732 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  176 faces  88 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [102, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 208725 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 213495 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=2040 src_tris=3748 -> verts=2040 tris=3748 maxdisp=0.0450 clamped=964 grounded=17 dropped_inner=1966
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 259169 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3748 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 659224 bytes (643.8 KB) sha256=16882c57c4ba9c90111e445c70bb9e5b884c5dcd512006660aae4a2fd3b98873
+MANIFEST survivor-camp bytes 659224
+README survivor-camp GLB bytes 659224
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 154786 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  192 faces 100 vol ok
+part Wall_Back          tris  212 faces 106 vol ok
+part Wall_L             tris  232 faces 120 vol ok
+part Wall_R             tris  232 faces 120 vol ok
+stage built 4 new parts, col steps [223, 0, 223]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 167475 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris  150 faces  80 vol ok
+part Wall_Front_R       tris  150 faces  80 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  240 faces 120 vol ok
+stage built 6 new parts, col steps [167, 4, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 176245 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 180168 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  428 faces 214 vol ok
+part Tower_Roof         tris  276 faces 148 vol ok
+part Tent_A             tris  408 faces 214 vol ok
+part Tent_B             tris  368 faces 194 vol ok
+stage built 4 new parts, col steps [303, 129, 338]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 196235 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  176 faces  88 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [102, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 200493 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 205723 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=2200 src_tris=3988 -> verts=2200 tris=3988 maxdisp=0.0450 clamped=1124 grounded=17 dropped_inner=2086
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 253568 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3988 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 685720 bytes (669.6 KB) sha256=8e1e935f4dcb69d3eb8c88542b562612887deea35da7f41a415d298bbcdba2cc
+MANIFEST survivor-camp bytes 685720
+README survivor-camp GLB bytes 685720
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 150799 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  192 faces 100 vol ok
+part Wall_Back          tris  212 faces 106 vol ok
+part Wall_L             tris  232 faces 120 vol ok
+part Wall_R             tris  232 faces 120 vol ok
+stage built 4 new parts, col steps [223, 0, 223]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 163580 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris  150 faces  80 vol ok
+part Wall_Front_R       tris  150 faces  80 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  240 faces 120 vol ok
+stage built 6 new parts, col steps [167, 4, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 172134 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 176151 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  428 faces 214 vol ok
+part Tower_Roof         tris  276 faces 148 vol ok
+part Tent_A             tris  408 faces 214 vol ok
+part Tent_B             tris  368 faces 194 vol ok
+stage built 4 new parts, col steps [303, 129, 338]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 192549 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  176 faces  88 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [102, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 196594 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 201505 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=2200 src_tris=3988 -> verts=2200 tris=3988 maxdisp=0.0450 clamped=1124 grounded=17 dropped_inner=2086
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 249570 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3988 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 681576 bytes (665.6 KB) sha256=c333f5255737077dd239a6086ce247bc0a48c3b7560e2715f460bbf873405d53
+MANIFEST survivor-camp bytes 681576
+README survivor-camp GLB bytes 681576
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 141130 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  192 faces 100 vol ok
+part Wall_Back          tris  212 faces 106 vol ok
+part Wall_L             tris  232 faces 120 vol ok
+part Wall_R             tris  232 faces 120 vol ok
+stage built 4 new parts, col steps [223, 0, 223]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 153985 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris  150 faces  80 vol ok
+part Wall_Front_R       tris  150 faces  80 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  240 faces 120 vol ok
+stage built 6 new parts, col steps [167, 4, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 162367 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 166321 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  428 faces 214 vol ok
+part Tower_Roof         tris  276 faces 148 vol ok
+part Tent_A             tris  408 faces 214 vol ok
+part Tent_B             tris  368 faces 194 vol ok
+stage built 4 new parts, col steps [303, 129, 338]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 182733 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  176 faces  88 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [102, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 186639 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 191822 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=2200 src_tris=3988 -> verts=2200 tris=3988 maxdisp=0.0450 clamped=1124 grounded=17 dropped_inner=2086
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 240096 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3988 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 671920 bytes (656.2 KB) sha256=43ddac5450ed6d7e98904debdab8dc4971919d2cc567d9e0f8d1e8d71be6e648
+MANIFEST survivor-camp bytes 671920
+README survivor-camp GLB bytes 671920
+BUILD_DONE

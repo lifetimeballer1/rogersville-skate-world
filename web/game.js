@@ -20,7 +20,7 @@ import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
 import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
-import { nearestPickup, takePickup, normalizePickupState } from './blueprint_pickups.js';
+import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -29,22 +29,24 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
-import { createBaseHouseSite, LEE_ST_SITE_ID, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
+import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor } from './weapons.js';
-import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
+import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
 import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
+import { buildWaterGeometry, normalizeWaterRecords } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
+import { nearestDoorPrompt, poseDoorTemplate, stepDoorAngle, DOOR_OPEN_RAD } from './doors.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
 import { loadProfile, saveProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
@@ -60,6 +62,11 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { pruneBlenderMap } from './prune_old_assets.js';
+import { createZoneScatterConsumer } from './zone_scatter.js';
+import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
+import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M } from './layout_visual_consumer.js';
+import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
@@ -173,11 +180,11 @@ function renderTrickLog() {
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
 // Survival is an untimed sandbox: a day/night cycle banded by vehicle tier
-// (240 s Day 1 skate, 210 s Days 2-4 bike at drag-cruise 7.43 m/s, 120 s
+// (240 s Day 1 skate, 300 s Days 2-4 bike at drag-cruise 12 m/s, 120 s
 // Day 5+ car — pacing audit R1), with the Hollow swarm active from dusk to
 // dawn. The timed skate run keeps RUN_SECONDS.
 const SURVIVAL_DAY1_SECONDS = 240;
-const SURVIVAL_BIKE_TIER_SECONDS = 210;
+const SURVIVAL_BIKE_TIER_SECONDS = 300;
 const SURVIVAL_CAR_TIER_SECONDS = 120;
 function dayLengthFor(day) {
   const d = Math.round(Number(day)) || 1;
@@ -317,7 +324,7 @@ const VEH = {
             len: 0.5, w: 0.5, cam: 3.7, fov: 70, look: 0.42 },
   skate:  { name: 'Skateboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
             len: 0.88, w: 0.26, cam: 4.2, fov: 68, look: 0.42 },
-  bike:   { name: 'Bicycle',    maxV: 11, accel: 2.6, brake: 8.0,  drag: 0.35, turn: 1.9,
+  bike:   { name: 'Bicycle',    maxV: 11, accel: 4.2, brake: 8.0,  drag: 0.35, turn: 1.9,
             len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   car:    { name: 'Sedan',      maxV: 22, accel: 5.2, brake: 13.0, drag: 0.16, turn: 1.5,
             len: 4.90, w: 1.85, cam: 9.2, fov: 58 },
@@ -337,7 +344,7 @@ const VEH = {
   // New types: copy nearest base, adjusted only where GLB dims force it.
   longboard: { name: 'Longboard', maxV: 8,  accel: 7.0, brake: 7.0,  drag: 0.40, turn: 2.7,
                len: 1.00, w: 0.27, cam: 4.2, fov: 68 },
-  ebike:     { name: 'E-Bike',    maxV: 12, accel: 3.4, brake: 8.0,  drag: 0.35, turn: 1.9,
+  ebike:     { name: 'E-Bike',    maxV: 12, accel: 4.9, brake: 8.0,  drag: 0.35, turn: 1.9,
                len: 1.72, w: 0.70, cam: 5.1, fov: 64 },
   atv:       { name: 'ATV',       maxV: 18, accel: 3.6, brake: 12.0, drag: 0.18, turn: 1.42,
                len: 2.10, w: 1.15, cam: 8.0, camH: 0.72, fov: 58 },
@@ -386,7 +393,11 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('hud-veh');
   if (el) el.textContent = '';
 });
-renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
+// Phones start at 1.25 (was 1.5): framebuffer memory scales with the
+// square of pixel ratio, and Safari's per-tab ceiling is the live crash
+// risk ("page reloads/blank in free skate"). The governor can only step
+// down from here; desktop keeps 2.
+renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.25 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -399,6 +410,7 @@ scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 // 5.3M-tri town stayed in the frustum down the US-72 sightline and the
 // phone tab crashed skating the highway. Sky dome sits inside this.
 const CAMERA_FAR = 950;
+const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
@@ -430,6 +442,8 @@ const itemModelIds = [
 const variantModelIds = [
   [MODEL_IDS.base.barricade, 2],
   [MODEL_IDS.base.barricade, 3],
+  [MODEL_IDS.base.door, 2],
+  [MODEL_IDS.base.door, 3],
 ];
 const itemModelsReady = modelPack.ensure(itemModelIds)
   .then(() => {
@@ -443,7 +457,7 @@ const itemModelsReady = modelPack.ensure(itemModelIds)
       .filter(id => !listedSet.has(id))
       .map(async (id) => {
         const gltf = await modelPack.loadDirect(id);
-        if (gltf && id === MODEL_IDS.base.barricade) {
+        if (gltf && (id === MODEL_IDS.base.barricade || id === MODEL_IDS.base.door)) {
           await modelPack.loadTierDirect(id, 2);
           await modelPack.loadTierDirect(id, 3);
         }
@@ -1245,16 +1259,21 @@ function saveRiderVariant(v) {
 let currentRider = loadRiderVariant(); // may fall back in initPlayerVehicles if its GLB failed
 
 // Old riders get the look upgrade (tuned materials + face/cloth detail on the
-// old rig bones). A new model from models/ keeps its authored materials and
-// meshes; its skin clips still drive it through the same mixer. Fail-soft to
+// old rig bones). A new model from models/ keeps its authored meshes and
+// skin clips, and gets the generic new-model lift + rim (player_look.js) so
+// it stays readable at night; no extra lights or draw calls. Fail-soft to
 // plain shadows in both cases.
 function enhanceRiderClone(riderClone, tpl, variant, opts = {}) {
   const pedestrian = !!opts.pedestrian;
   const isNew = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
   if (isNew) {
-    riderClone.traverse(o => {
-      if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
-    });
+    try {
+      enhanceModelLook(riderClone, { pedestrian });
+    } catch (err) {
+      riderClone.traverse(o => {
+        if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
+      });
+    }
     return;
   }
   try {
@@ -2230,7 +2249,7 @@ function tintCarCopy(copy, rgb, newModel) {
   });
 }
 
-// New model first (sedan / pickup / suv from models/), then the old Kenney GLB.
+// New models only (sedan / pickup / suv from models/); old Kenney pruned.
 // New models use the shared convention (front -Z); the old Kenney cars face +Z,
 // so the new scene is rotated 180 deg before fitCar and every placement reuses
 // the same heading math. New pickup replaces the old truck template, and the
@@ -2249,14 +2268,8 @@ async function loadCarTemplate(name, loader) {
     modelSources['car.' + name] = 'new:' + id;
     return;
   }
-  try {
-    const gltf = await loader.loadAsync('assets/imported/' + CAR_FILES[name]);
-    const holder = new THREE.Group();
-    holder.add(gltf.scene);
-    fitCar(holder, CAR_LEN[name]);
-    carTemplates.set(name, holder);
-    modelSources['car.' + name] = 'old';
-  } catch (err) { modelSources['car.' + name] = 'missing'; }
+  // Pruned: no old Kenney fallback. Missing new model = no car spawns.
+  modelSources['car.' + name] = 'missing-new-model';
 }
 
 function loadCars() {
@@ -2956,7 +2969,9 @@ function govSteps() {
 }
 
 // Map the existing governor to the visual modules. Desktop starts at 2;
-// coarse pointers start at 1 so the post chain and extra lights stay cheap.
+// coarse pointers start at 0 via govShadowOff in resetGovernor (post
+// targets freed, shadows off — see there), so the `? 1` below is only a
+// belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
   if (govShadowOff) return 0;
   if (govStep >= 2) return 0;
@@ -2985,12 +3000,20 @@ function resetGovernor() {
   govLowT = 0;
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
-  govStep = 0; govShadowOff = false; govLampOff = false;
+  govStep = 0; govLampOff = false;
+  // Phones start at the lowest visual tier (govShadowOff -> quality 0:
+  // post chain off with its HDR/MSAA render targets freed, sun shadows
+  // off). Previously coarse started at quality 1 and only reached tier 0
+  // after ~20 s of low fps through every governor rung — Safari could
+  // jetsam the tab from memory pressure before that ever happened.
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  govShadowOff = coarse;
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  sun.castShadow = true;
+  sun.castShadow = !coarse;
   applyVisualQuality();
-  console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] + ' shadows on');
+  console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] +
+    (coarse ? ' phone tier (shadows/post off)' : ' shadows on'));
 }
 
 function tickGovernor() {
@@ -3016,6 +3039,7 @@ function tickGovernor() {
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
+    if (layoutVisual) layoutVisual.setViewRadius(240, 120);
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' still <28, shadows off');
@@ -3252,6 +3276,15 @@ function loadBlenderMap() {
     } catch (err) {
       modelPack.warn('building-overrides', 'map removal: ' + String((err && err.message) || err));
     }
+    // Layout A: cut old building geometry where a new modeled building now
+    // stands close on the real footprint; roads/terrain are never cut.
+    try {
+      if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(map);
+    } catch (err) {
+      modelPack.warn('layout-visual', 'map removal: ' + String((err && err.message) || err));
+    }
+    try { window.__rsw.pruneOldAssets = pruneBlenderMap(map); }
+    catch (err) { modelPack.warn('prune-old-assets', String((err && err.message) || err)); }
     // Runtime instancing pass over the shared-geometry GLB placements
     // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
     // per-cell instanced meshes), ?inst=<metres> (uniform cells),
@@ -3298,9 +3331,10 @@ function loadBlenderMap() {
     for (const m of townMeshes) m.visible = false;
     if (parkedCarsGroup) parkedCarsGroup.visible = false;
     if (parkedPadsMesh) parkedPadsMesh.visible = false;
-    // Placement layer (signs/cars/aprons) is procedural-town dressing; the
-    // Blender map carries its own. setVisible also drops its car colliders.
-    if (placement) placement.setVisible(false);
+    // Layout A placement layer (named signs, new-asset cars, full
+    // driveways on the actual roads) stays visible over the Blender map,
+    // like the Layout A buildings; its car colliders stay with it.
+    if (zoneScatter) zoneScatter.setVisible(false);
   }, ev => {
     if (ev.total) hudSpeed.textContent =
       'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
@@ -3355,6 +3389,9 @@ const extraColliders = [];
 let townMeshes = [];
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
+let zoneScatter = null; // Lane 2 Layout A zone density + scatter (new assets only)
+let layoutVisual = null; // Layout A visual consumer (new buildings, close placement)
+let interiors = null; // Layout A interiors, proximity-loaded (web/interiors_proximity.js)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -4676,7 +4713,7 @@ function dataBounds(data) {
     }
   };
   for (const r of data.roads) hit(r.pts);
-  for (const w of data.water) hit(w);
+  for (const w of normalizeWaterRecords(data.water)) hit(w.pts);
   for (const b of data.buildings) hit(Array.isArray(b) ? b : b.pts);
   if (!isFinite(minx)) {
     const f = data.focus_rect || [-700, 3900, -3500, 1900];
@@ -4690,6 +4727,54 @@ function dataBounds(data) {
 function inLeeStreetLot(x, y, pad = 0) {
   return x >= 2188 - pad && x <= 2204 + pad && y >= -2454 - pad && y <= -2438 + pad;
 }
+let waterConfig = null; // data/game/water.json, fetched beside the town
+let waterGroup = null;
+let waterRecords = [];
+function buildWaterLayer(records) {
+  waterRecords = normalizeWaterRecords(records);
+  if (!waterGroup) {
+    waterGroup = new THREE.Group();
+    waterGroup.name = 'water-geometry';
+    scene.add(waterGroup);
+  }
+  const built = buildWaterGeometry(waterRecords, waterConfig,
+    (x, y) => groundHeight(x, y));
+  for (const child of [...waterGroup.children]) {
+    waterGroup.remove(child);
+    if (child.geometry) child.geometry.dispose();
+  }
+  const bankMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide,
+  });
+  for (const [buf, mat, name] of [
+    [built.bank, bankMat, 'water-banks'],
+    [built.water, waterMat, 'water-surface'],
+  ]) {
+    if (!buf.triangles) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(buf.colors, 3));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    waterGroup.add(mesh);
+  }
+  window.__rsw.water = {
+    group: waterGroup,
+    records: built.stats,
+    waterTriangles: built.water.triangles,
+    bankTriangles: built.bank.triangles,
+    configLoaded: !!waterConfig,
+  };
+  return waterGroup;
+}
+// Reseat on every ground upgrade, same cascade as player/loot/base.
+groundAuthority.register(() => {
+  if (waterGroup && waterRecords.length) buildWaterLayer(waterRecords);
+});
+
 function buildWorld(data, rects) {
   grindSpots.length = 0;
   const b = dataBounds(data);
@@ -4810,27 +4895,14 @@ function buildWorld(data, rects) {
   }
   roadPaintNetwork = null;
 
-  // Water first, just under the road surface so a causeway still reads as a road.
-  const water = new Paint();
-  const waterCol = new THREE.Color(MAT.water);
-  const waterY = 0.008;
-  for (const line of data.water) {
-    const n = line.length;
-    const closed = n > 2 && Math.hypot(line[0][0] - line[n - 1][0], line[0][1] - line[n - 1][1]) < 2;
-    if (closed) {
-      const pts = line.slice(0, n - 1);
-      let mx = 0, my = 0;
-      for (const [x, y] of pts) { mx += x; my += y; }
-      mx /= pts.length; my /= pts.length;
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], c = pts[(i + 1) % pts.length];
-        water.tri(P(mx, my, waterY), P(a[0], a[1], waterY), P(c[0], c[1], waterY), waterCol);
-      }
-    } else {
-      ribbon(water, line, 12, waterCol, waterY);
-    }
-  }
-  scene.add(water.mesh(waterMat));
+  // Water: actual creek/river channel geometry from the mapped centrelines
+  // and shorelines (web/water_geometry.js, editable data/game/water.json).
+  // The group is named and excluded from the townMeshes hide set below: the
+  // Blender map only carries water polygons, so hiding this layer with the
+  // procedural town would delete every creek again. It rebuilds whenever
+  // the ground authority upgrades (DEM -> baked grid -> terrain mesh) so
+  // banks stay seated on the visible ground.
+  buildWaterLayer(data.water);
 
   // Roads: sun-bleached asphalt, the faded double yellow, and downtown sidewalks.
   const roads = new Paint();
@@ -4925,8 +4997,9 @@ function buildWorld(data, rects) {
     const area = Math.abs(signed);
     mx /= pts.length;
     my /= pts.length;
-    // A loaded building model replaces this old procedural building.
-    if (buildingOverrides.blocksRecord(rec.id, mx, my)) continue;
+    // Pruned: old procedural buildings never spawn; new Layout A /
+    // override models are the buildings. Colliders remain from town data.
+    continue;
     let cls = kindClass(rec.kind, rec.name);
     // OSM types only 87 of these 1,518 buildings (the rest are "yes"), so where the tag is
     // silent the footprint and the frontage decide: sheds are small, the wide-road frontage
@@ -5445,8 +5518,13 @@ window.addEventListener('keydown', e => {
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
   if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
-      && state.survival && survival && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
-    survival.loot.tap();
+      && state.survival && survival) {
+    // Walk-up door prompt wins over loot at the same spot: E opens/closes
+    // the door you are standing at, otherwise it starts the search.
+    if (!toggleNearestDoor()
+        && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
+      survival.loot.tap();
+    }
   }
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
@@ -5523,13 +5601,15 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
+        || act.kind === 'door') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
+      else if (act.kind === 'door') toggleNearestDoor();
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -5781,7 +5861,7 @@ document.body.appendChild(saveBtn);
 // ghosts. Deduct/refund key off tryPlace/remove RETURN values (§3).
 let base = null, baseReady = false, buildMode = false;
 let baseBuildUi = null, houseKit = null;
-let baseHouse = null, roadRouter = null;
+let baseHouse = null, roadRouter = null, blueprintMarkers = null;
 
 // Guide route through the entrance gap: the road polyline clips the corner of
 // the quarantine barrier by 8 cm. Add the gap centre as a waypoint so the
@@ -6000,7 +6080,7 @@ const profileStorageShim = {
 };
 // Pull base_build's claim state from the profile before its controller boots.
 try {
-  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = LEE_ST_SITE_ID;
+  if (!survivalProfile.base.siteId) survivalProfile.base.siteId = HOME_1205_SITE_ID;
 } catch (e) { /* default profile already has a site */ }
 const SURV_KEY = 'rsw.survival.v1';
 // Phase E2 (SURVIVAL_E2_SPEC §4): {version:1, day, emptied:[nodeIndex...]} —
@@ -6951,6 +7031,19 @@ function fitBaseTemplate(tpl, type) {
   baseFitTemplates.set(tpl, fit);
   return fit;
 }
+// Posed base-door templates, cached per loaded GLB: closed leaf across the
+// edge, open leaf hinged clear of it (web/doors.js). base.js clones the
+// returned wrapper per placed piece.
+const doorPoseCache = new WeakMap();
+function doorPieceTemplate(tier, open) {
+  const tpl = basePieceTemplate('door', tier);
+  if (!tpl) return null;
+  let poses = doorPoseCache.get(tpl);
+  if (!poses) { poses = {}; doorPoseCache.set(tpl, poses); }
+  const key = open ? 'open' : 'closed';
+  if (!poses[key]) poses[key] = poseDoorTemplate(THREE, tpl, open);
+  return poses[key];
+}
 function basePieceTemplate(type, tier = 1) {
   const id = MODEL_IDS.base[type];
   if (!id) return null;
@@ -7017,6 +7110,7 @@ function setGateOpen(piece, open) {
   if (!saveGateState()) noteSaveOutcome(false); // failure-only: success here does not verify the layout save
   sound('build-gate');
   rebuildBaseColliders();
+  startDoorSwing(piece, open);
   refreshPalette();
   const what = piece.type === 'door' ? 'Door' : 'Gate';
   toast(what + ' ' + (open ? 'open' : 'closed'), 1.7);
@@ -7032,6 +7126,74 @@ function toggleGateAt(x, y) {
   const sel = base.selectAt(x, y);
   if (!sel || !BASE_OPENABLE.has(sel.type)) { toast('No gate or door there', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
+}
+// Walk-up door prompt: buildable doors and the house front door offer
+// Open/Close on the context-Use button (and E) when the player stands at
+// them — no build mode, no selecting the piece first. Toggling goes through
+// the same setGateOpen/baseHouseSetDoor paths as the build panel, so leaf
+// visual, collider and saved state move together.
+function nearestDoorHere() {
+  if (buildMode || state.mode !== 'play' || !state.survival) return null;
+  const candidates = [];
+  if (base && base.isLoaded()) {
+    for (const piece of base.listPieces()) {
+      if (piece.type !== 'door' || !(piece.hp > 0)) continue;
+      const fp = base.footprint(piece.type, piece.cell, piece.rot);
+      if (!fp) continue;
+      candidates.push({
+        kind: 'piece', key: gateKeyOf(piece), x: fp.cx, y: fp.cy,
+        open: isGateOpen(piece), blocked: false, label: 'door',
+      });
+    }
+  }
+  if (baseHouse) {
+    const op = baseHouse.getOpening('front_door');
+    const at = baseHouse.worldDoor();
+    candidates.push({
+      kind: 'house', key: 'front_door', x: at.x, y: at.y,
+      open: baseHouse.isDoorOpen(), blocked: !!(op && op.tier > 0),
+      label: 'front door',
+    });
+  }
+  return nearestDoorPrompt(player, candidates);
+}
+function toggleNearestDoor() {
+  const act = nearestDoorHere();
+  if (!act) return false;
+  if (act.doorKind === 'house') return baseHouseSetDoor(!act.open);
+  if (!base || !base.isLoaded()) return false;
+  const piece = base.listPieces().find((p) => p.type === 'door' && gateKeyOf(p) === act.doorKey);
+  if (!piece) return false;
+  return setGateOpen(piece, !isGateOpen(piece));
+}
+// Buildable-door swing animation. Toggling rebuilds the piece at its final
+// pose; setGateOpen records the swing and tickDoorAnimation steps the placed
+// leaf pivot from the old angle to the new one. Collision already follows
+// the toggled state.
+let doorSwing = null;
+function startDoorSwing(piece, open) {
+  if (!piece || piece.type !== 'door' || !base) { doorSwing = null; return; }
+  const fp = base.footprint(piece.type, piece.cell, piece.rot);
+  if (!fp) { doorSwing = null; return; }
+  let pivot = null;
+  let bestD = 1.6;
+  scene.traverse((o) => {
+    if (!o || (o.name !== 'base-door-leaf-pivot' && o.name !== 'house-door-leaf-pivot')) return;
+    const wp = new THREE.Vector3();
+    o.getWorldPosition(wp);
+    const d = Math.hypot(wp.x - fp.cx, wp.z + fp.cy);
+    if (d < bestD) { bestD = d; pivot = o; }
+  });
+  if (!pivot) { doorSwing = null; return; }
+  const to = open ? DOOR_OPEN_RAD : 0;
+  pivot.rotation.y = open ? 0 : DOOR_OPEN_RAD;
+  doorSwing = { pivot, to };
+}
+function tickDoorAnimation(dt) {
+  if (!doorSwing) return;
+  const pivot = doorSwing.pivot;
+  pivot.rotation.y = stepDoorAngle(pivot.rotation.y, doorSwing.to, dt);
+  if (pivot.rotation.y === doorSwing.to) doorSwing = null;
 }
 function baseRotateSelected() {
   const fails0 = baseStorageFailures;
@@ -7535,10 +7697,10 @@ function applyDamage(index, amount) {
 function houseInRaidBase() {
   if (!baseHouse) return false;
   const claimed = claimedBaseId();
-  if (claimed === LEE_ST_SITE_ID) return true;
+  if (claimed === HOME_1205_SITE_ID) return true;
   if (claimed) return false;
   const site = base && base.getSite ? base.getSite() : null;
-  return !!(site && site.id === LEE_ST_SITE_ID);
+  return !!(site && site.id === HOME_1205_SITE_ID);
 }
 function raidDefensePieces() {
   const real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
@@ -7664,7 +7826,7 @@ function resolveRaidNight(reason) {
   // windows). Only an existing barricade has HP; an open/closed bare door is
   // just a door. Weather wear is handled at dawn, never here.
   const houseLines = [];
-  if (baseHouse && claimedBaseId() === LEE_ST_SITE_ID) {
+  if (baseHouse && claimedBaseId() === HOME_1205_SITE_ID) {
     const target = baseHouse.raidTarget();
     if (target) {
       const baseHit = target.kind === 'door' ? RAID_DMG.gate : 20;
@@ -8094,10 +8256,12 @@ function initBase() {
     modelSources['base.' + slot] = tpl ? 'new:' + id : 'old';
   }
   for (const tier of [2, 3]) {
-    const tpl = resolveBasePieceTemplate({
-      modelPack, id: MODEL_IDS.base.barricade, tier, allowBaseFallback: false,
-    });
-    modelSources['base.barricade.t' + tier] = tpl ? 'new:' + MODEL_IDS.base.barricade + '-t' + tier : 'old';
+    for (const slot of ['barricade', 'door']) {
+      const tpl = resolveBasePieceTemplate({
+        modelPack, id: MODEL_IDS.base[slot], tier, allowBaseFallback: false,
+      });
+      modelSources['base.' + slot + '.t' + tier] = tpl ? 'new:' + MODEL_IDS.base[slot] + '-t' + tier : 'old';
+    }
   }
   recordModelGroupSources('raider', MODEL_IDS.raiders);
   recordModelGroupSources('weapon', MODEL_IDS.weapons);
@@ -8118,7 +8282,7 @@ function initBase() {
       3: peekTier(3),
     };
     baseHouse = createBaseHouseSite({
-      THREE, scene,
+      THREE, scene, spec: HOME_1205_HOUSE_SPEC,
       groundHeight: (x, y) => groundHeight(x, y),
       state: savedHouse,
       modelTemplate: houseTpl || null,
@@ -8133,6 +8297,10 @@ function initBase() {
       for (const t of [1, 2, 3]) modelSources['baseHouse.barricade.t' + t] = pieceModels.barricades[t];
     }
     if (!houseTpl) loadBaseHouseModel();
+    const toolboxTpl = modelPack.peek(MODEL_IDS.loot.toolbox);
+    const makeMarkers = (tpl) => { blueprintMarkers = createBlueprintPickupMarkers({ THREE, scene, template: tpl, groundHeight: (x,y)=>groundHeight(x,y), taken: normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken }); };
+    if (toolboxTpl) makeMarkers(toolboxTpl);
+    else modelPack.load(MODEL_IDS.loot.toolbox).then(g=>{ if(g?.scene) makeMarkers(g.scene); }).catch(()=>{});
   } catch (e) {
     baseHouse = null;
     toast('Base house failed: ' + e.message, 3);
@@ -8158,12 +8326,17 @@ function initBase() {
     outsidePad: 0.22,
     // New base-piece GLB when present. An open gate keeps the old posts + leaf
     // so the opening stays real; a closed gate uses the new closed-gate model.
-    // Floor, wall, door and roof use placeholder meshes until the modeler
-    // ships their GLBs; an open door uses its frame builder for a real gap.
+    // The door uses its base-door GLB posed open/closed on its hinge when
+    // loaded, else the hinged placeholder. Floor, wall and roof still use
+    // placeholder meshes (their GLBs are a 4 m kit, not the 2 m grid).
     pieceModel: (type, piece) => {
+      if (type === 'door') {
+        const posed = doorPieceTemplate(piece && piece.tier, isGateOpen(piece));
+        if (posed) return posed;
+      }
       const house = houseKit.modelFor(type, piece, isGateOpen);
       if (house !== undefined) return house;
-            const tpl = basePieceTemplate(type, piece && piece.tier);
+      const tpl = basePieceTemplate(type, piece && piece.tier);
       if (!tpl) return null;
       if (type === 'gate' && isGateOpen(piece)) return null;
       return tpl;
@@ -8239,6 +8412,8 @@ function initBase() {
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
   window.__rsw.toggleGateAt = toggleGateAt;
+  window.__rsw.nearestDoorPrompt = nearestDoorHere;
+  window.__rsw.toggleNearestDoor = toggleNearestDoor;
   window.__rsw.toggleSelectedGate = toggleSelectedGate;
   window.__rsw.switchSite = switchSite;
   window.__rsw.listSites = () => allBaseSites();
@@ -8306,7 +8481,7 @@ function initBase() {
           onUndo: () => baseUndo(),
           canUndo: () => baseUndoStack.length > 0,
           houseInfo: () => (baseHouse ? baseHouse.getUIInfo() : null),
-          houseSiteId: LEE_ST_SITE_ID,
+          houseSiteId: HOME_1205_SITE_ID,
           onHouseBarricade: (id) => baseHouseBarricade(id),
           onHouseRepair: (id) => baseHouseRepair(id),
           onHouseDoor: (open) => baseHouseSetDoor(open),
@@ -8749,6 +8924,7 @@ function takeBlueprintHere(id) {
   const r = takePickup({ ...cur, chits: inventory.chits || 0 }, id);
   if (!r.ok) return false;
   survivalProfile.flags.blueprints = { learned: r.learned, taken: r.taken };
+  if (blueprintMarkers) blueprintMarkers.refresh(r.taken);
   inventory.chits = r.chits; saveInventory();
   toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
   return true;
@@ -8757,6 +8933,8 @@ function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
+  const door = nearestDoorHere();
+  if (door) return door;
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
@@ -9654,7 +9832,8 @@ function update(dt, clockDt) {
     return;
   }
   state.frames += 1;
-  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position); } catch (e) {} }
+  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position, dt); } catch (e) {} }
+  tickDoorAnimation(dt);
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
@@ -11407,11 +11586,19 @@ function frame(t) {
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
+    if (zoneScatter) zoneScatter.update(player);
+    if (layoutVisual) layoutVisual.update(player.x, player.y);
+    if (interiors) interiors.update(player.x, player.y);
+    if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
       if (dressing) dressing.setNight(nightP);
-      if (lighting && lighting.setNight) lighting.setNight(nightP);
+      if (lighting && lighting.setNight) {
+        // Same night amount that lights the lamps: new models lift as the
+        // moon takes over, and stay authored in daylight (player_look.js).
+        setModelLookNight(lighting.setNight(nightP));
+      }
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
@@ -11484,26 +11671,97 @@ fetch('web/ground.json')
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
+// Editable water widths/depths/colours; failure falls back to the defaults
+// mirrored in web/water_geometry.js, never to missing creeks.
+const waterConfigReady = fetch('data/game/water.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(() => null);
 const poisReady = fetch('data/game/pois.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
-// Placement layer (sign blades, parked cars, driveway aprons from the
-// placement hooks): loads beside the town, never blocks it. Failure is a
-// missing dressing layer, not a dead game. Car colliders go to
-// extraColliders and exist only while the layer is visible.
+// Layout A placement layer (named street signs, new-asset parked cars,
+// full driveways from the actual road to the building): loads beside the
+// town, never blocks it. Failure is a missing dressing layer, not a dead
+// game. Car GLBs are ensured first; a missing model spawns nothing and
+// gets no collider. Colliders go to extraColliders, visible-layer only.
+// Layout A visual consumer: new modeled buildings close on the real
+// footprints, facing the actual roads. Awaited beside buildingOverridesReady
+// so procedural suppression is decided before buildWorld; failure is a
+// missing layer (old buildings stay), never a dead game.
+const layoutVisualReady = fetch('data/game/layout_corridor.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(doc => {
+    const c = sanitizeCorridor(doc);
+    window.__rsw.layoutCorridor = { ...c, counts: zoneCounts(c.placements) };
+    const modelIds = [...new Set(c.placements.map(p => p.modelId))];
+    return modelPack.ensure(modelIds).then(() => {
+      layoutVisual = createLayoutVisualConsumer({
+        scene, groundAuthority, data: doc, modelPack,
+        // Mobile crash budget: 700 m downtown = ~4.1M building tris.
+        ...(COARSE_POINTER ? {
+          viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M,
+          inkRadiusM: LAYOUT_MOBILE_INK_RADIUS_M, cellSizeM: 100,
+        } : {}),
+      });
+      layoutVisual.update(player.x, player.y);
+      window.__rsw.layoutVisual = layoutVisual;
+      // Interiors proximity: dress only buildings the consumer actually
+      // spawned (activeIds), with new-asset props loaded by proximity.
+      // Soft-fail: a missing interior layer never blocks the layout.
+      return modelPack.ensure([...INTERIOR_PROP_IDS]).then(() => {
+        try {
+          interiors = createInteriorsProximity({
+            scene, groundAuthority, data: doc, modelPack,
+            activeIds: layoutVisual.activeIds,
+          });
+          interiors.update(player.x, player.y, true);
+          window.__rsw.interiors = interiors;
+        } catch (err) {
+          window.__rsw.interiorsError = String((err && err.message) || err);
+        }
+        return layoutVisual.debug();
+      });
+    });
+  })
+  .catch(err => {
+    window.__rsw.layoutVisualError = String((err && err.message) || err);
+    return null;
+  });
 fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
-    placement = createPlacementConsumer({
-      scene, groundAuthority, data, colliderSink: extraColliders,
+    const carModelIds = [...new Set((data.parked_cars || [])
+      .map(c => c.model_id).filter(Boolean))];
+    return modelPack.ensure(carModelIds).then(() => {
+      placement = createPlacementConsumer({
+        scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
+        ...(COARSE_POINTER ? { viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M } : {}),
+      });
+      placement.update(player.x, player.y);
+      window.__rsw.placement = placement;
+      return placement.debug();
     });
-    if (blenderMap) placement.setVisible(false);
-    window.__rsw.placement = placement;
   })
   .catch(err => { window.__rsw.placementError = String((err && err.message) || err); });
+
+// Lane 2 scatter: Layout A zone-density props, new modeled GLBs only,
+// distance-culled clones near the player (see web/zone_scatter.js).
+// Loads beside the town, never blocks it; no colliders, so scatter can
+// never block the guided route or create invisible walls.
+fetch('data/game/zone_scatter.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    zoneScatter = createZoneScatterConsumer({
+      scene, groundAuthority, data, modelPack,
+      ...(COARSE_POINTER ? { radiusM: 170, cap: 24 } : {}),
+    });
+    if (blenderMap) zoneScatter.setVisible(false);
+    window.__rsw.zoneScatter = zoneScatter;
+  })
+  .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); });
 
 fetch('town.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -11512,10 +11770,11 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady, roadPaintReady, poisReady, baseSitesReady]))
-  .then(([data, rectsData, , , paintData, poisData, siteData]) => {
+    itemModelsReady, buildingOverridesReady, layoutVisualReady, roadPaintReady, poisReady, baseSitesReady, waterConfigReady]))
+  .then(([data, rectsData, , , , paintData, poisData, siteData, waterCfg]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
+    if (waterCfg && typeof waterCfg === 'object') waterConfig = waterCfg;
     const preTown = new Set(scene.children);
     buildWorld(data, rects);
     // Capture town meshes BEFORE survival/base init (bug-sweep F1): their
@@ -11525,7 +11784,11 @@ fetch('town.json')
     townMeshes = scene.children.filter(o => !preTown.has(o) && o !== extrasMesh
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
-      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer');
+      && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer'
+      && o.name !== 'interiors-proximity'
+      && o.name !== 'water-geometry'
+      && o.name !== 'zone-scatter'
+      && o.name !== 'layout-visual-consumer');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
