@@ -1,4 +1,5 @@
-"""Shared layout for lake-the-shallows (spec models/specs/lake-the-shallows.md).
+"""# fixpass2-lake-the-shallows-move-bench
+Shared layout for lake-the-shallows (spec models/specs/lake-the-shallows.md).
 
 The Shallows lakeside survivor camp on an 18 x 14 x 2.5 m module (bounds x -9..9,
 y 0..2.5, z -7..7). Part table in SPEC coordinates (x right, y up, z depth; front
@@ -310,7 +311,7 @@ PARTS = [
      dict(axis="y", prof="ngon10", c=0.0, cap="fan", rings=R_TRIPOD, scale=S_TRIPOD)),
     ("Campfire_Pot", "Paint", (0.42, 0.36, 0.42), (1.2, 2.13, 0.8), "#43332A", 70, "prism",
      dict(axis="y", prof="ngon7", c=0.0, cap="fan", rings=R_POT)),
-    ("Log_Bench_1", "Paint", (1.6, 0.42, 0.5), (-0.4, 0.51, 1.4), "#6A5040", 64, "prism",
+    ("Log_Bench_1", "Paint", (1.6, 0.42, 0.5), (-0.4, 0.51, 0.8), "#6A5040", 64, "prism",
      dict(axis="x", prof="half8", c=0.0, cap="fan", rings=R_BENCH[-0.4])),
     ("Log_Bench_2", "Paint", (1.6, 0.42, 0.5), (2.6, 0.51, 1.0), "#6A5040", 64, "prism",
      dict(axis="x", prof="half8", c=0.0, cap="fan", rings=R_BENCH[2.6])),
