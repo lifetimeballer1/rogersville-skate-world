@@ -190,6 +190,7 @@ along X and depth along Z.
 | Quarantine barricade | `prop-quarantine-barricade` | ~5–6 m wide, ~1.2 m high |
 | Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
 | Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
+| Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -225,6 +226,34 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`prop-floodlight` was rebuilt in the ink-and-paint style
+(`models/specs/prop-floodlight.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a 4 m steel
+mast on a chamfered 0.6 m base plate with a twin warm floodlight head aimed
+down-forward over the yard gate, standalone (not tied to a fence post). New
+prop id, not in `web/model_pack.js` yet. 21 parts, all hull, 0 detail, on one
+painted mesh `PropFloodlight_Paint` (base plate, 4 anchor bolts, 2 gussets, 8-
+sided lower mast, 8-sided upper mast, collar, mast cap, yoke bar + neck, 2 lamp
+cases with rust paint, 2 thick warm lenses, 2 visors, 6-sided drop cable,
+conduit box): 956 paint tris + 956 ink tris = 1912, 2 draws, 2 materials
+(`mat_prop-floodlight`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-floodlight/prop-floodlight-paint.png`, 21 tiles, 3 value bands +
+hatching). Nodes: `PropFloodlight_Root`, `PropFloodlight_Paint`,
+`PropFloodlight_ink` (one merged shell over the 21 hull parts at 0.008 m, prop
+class; no detail rows). Bounds x -0.30..0.30, y 0..4.00, z -0.30..0.30 m:
+base plate on the ground, lamp heads at y 3.86 aimed -Z, visor tops at 3.96,
+mast cap top at 4.00, cable dropping vertically from the mast/collar to the
+base plate (y 0.05..1.95) and clamped by the conduit box at y 0.60. The lens is
+paint colour only (#F5D9A0), not emissive; no beam or cone mesh; no empties
+and no sheet text. The ink material follows the style/verifier rule (roughness
+1.0, specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 /
+`Col` text in the spec; `Col` 3-step vertex colour is on the painted mesh
+only. Closed 8-sided prisms cannot give 88 / 72 tris, so `Mast_Lower` is oct 5
+rings fan (80, spec 88) and `Mast_Upper` is oct 5 rings fan (80, spec 72); the
+pair keeps its 160-tri total and every other part matches the table, paint
+total 956. Builder scripts: `models/prop-floodlight/build/`. Editable source
+`models/prop-floodlight/prop-floodlight.blend` (packed atlas); GLB 183,172
+bytes, SHA-256 `e4927e303361a8dd3dd14448874a6bd4d8e7a97ef6a7a7e8941a2a4209d66220`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
