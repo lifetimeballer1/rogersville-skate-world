@@ -812,3 +812,17 @@
 1. `Block_Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_block_roof`; paint 3 crisp value bands + hard seam lines + small gravel dots ≤ 0.05 m.
 2. `Block_Roof`: add 12 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.12 m wide, 20 mm high) + gutter lip along both eaves (0.10 m wide, 0.08 m deep).
 3. `Roof_Vent_1..4`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_vent`; add a 0.70×0.05×0.70 cap plate on each vent + 2 downspouts (0.06 m dia) at the front corners; keep roof tris ≤ 1,150.
+
+## Region polish: ROOF — library-the-archive (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Roof` (14.6×1.8×10.2, 620 tris, gable prism), `Roof_Vent` (1.2×0.4×1.0, 60 tris). Roof = 680 paint tris of 5,096.
+- **Wavy cause in this region:** `paint_roof` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_roof_vent` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`. The 14.6 m roof maps one tile, so hatch strokes read as waves. No raised seam, ridge cap, eave lip or gutter geometry.
+- **What is good:** sage-green roof with real ring geometry; separate ridge vent part; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_roof`; paint 3 crisp value bands + hard seam lines.
+2. `Roof`: add 12 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.12 m wide, 20 mm high) + gutter lip along both eaves (0.10 m wide, 0.08 m deep).
+3. `Roof_Vent`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_roof_vent`; add louver slats as geometry (5 slats, 0.9×0.05×0.04 m, 0.10 m pitch) over a dark panel; add 2 downspouts (0.06 m dia) at the front corners; keep roof tris ≤ 1,100.
