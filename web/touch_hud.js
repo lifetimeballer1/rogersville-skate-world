@@ -309,9 +309,9 @@ export function createTouchHud({ input, status } = {}) {
       <div id="rsw-knob"></div>
     </div>
     <div id="rsw-actions">
-      <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false">Walk</button>
-      <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie">Ollie</button>
-      <button id="rsw-go" class="rsw-orb rsw-primary c-control" aria-label="Push off">Go</button>
+      <button id="rsw-walk" class="rsw-orb rsw-small c-control" aria-label="Walk on foot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><circle cx="15" cy="4" r="2" fill="#2e2419"/><path d="M13 8l-3 5 3 3 1 5M10 13l-4 2M13 16l4 2 1 4M13 8l4 3 3 1"/></svg></button>
+      <button id="rsw-ollie" class="rsw-orb c-control" aria-label="Ollie"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M4 21h16" stroke="#b5502a"/></svg></button>
+      <button id="rsw-go" class="rsw-orb rsw-primary c-control" aria-label="Push off"><svg viewBox="0 0 24 24" fill="none" stroke="#2e2419" stroke-width="1.8" stroke-linecap="round"><path d="M2 13c1 2 4 3 8 3h7c3 0 5-1 5-3-4 1-8 1-12 0-3-1-6-1-8 0z" fill="#b5502a"/><circle cx="7" cy="19" r="2" fill="#f4ead3"/><circle cx="17" cy="19" r="2" fill="#f4ead3"/><path d="M7 16v1M17 16v1"/></svg></button>
     </div>
   `;
   document.body.appendChild(stage);
