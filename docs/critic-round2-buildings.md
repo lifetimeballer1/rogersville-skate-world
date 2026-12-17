@@ -252,3 +252,111 @@
 - **Ranked for next fix pass:** 1) P0 evidence pack; 2) move the tractor clear of Barn_Body (0.456 m³ combined overlap) and open the shed front (real posts, not buried in a solid box); 3) UV aspect-fit Ground_Slab, fence rails, silo ladder and tilled rows (max 80x → ≤ 3x); 4) check ink inward fold on the slabs.
 
 ---
+
+## Batch 3
+
+### 9. storage-units-the-lockers — PR #133 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/storage-units-the-lockers` `b881225` ("fix pass 1"), matches the runner. Fix scope: atlas luma floor 40, same-path guard, ink growth cap 0.045 m + top clamp 4.630 m; **no part moves** ("ground parts already sit on the apron top y 0.16").
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 684,300 B / `53ae890978d6ca51…`; manifest 684,300 | PASS |
+| Tris | 3,610 paint | 3,610 + 3,610 = 7,220 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 29 (27 empties + 2 mesh) | PASS |
+| Atlas luma | passes (min ~40.9) | min 41.00, mean 94.3; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap | +30.1 mm max (z +30.1, x +30.0, top +28.2, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±9, y 0..4.6, z ±4 | exact; ink top 4.628 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Fence panels and gate float 10 cm above the apron; panels do not meet posts | **STILL OPEN** | Parts did not move: Fence_Panel_1/2, Gate_Leaf all y 0.26..1.66 vs apron top 0.16 (0.10 m float); 0.10 m gap between panel 1 (z -3.55..-1.45) and panel 2 (z -1.35..0.75); 0.01 m panel-to-post gaps and a 0.02 m gate-to-post gap; Fence_Post_1..4 y 0.16..1.76 on the apron. |
+| P1-2 UV anisotropy 112.7x (244 tris > 50x) | **STILL OPEN** | Unchanged (no UV edit): 1,542 tris > 5x, 1,126 > 10x, 937 > 20x, 244 > 50x, median 3.25, p95 92.2, max 112.7 — Ground_Apron 112.7x, Fascia_Front 92.2x, Fence_Panel 30.1x, Gate_Leaf 29.0x, Door_Rollup 20.3x, Fence_Post 20.0x. |
+
+- **New / residual:** none new; Roof_Vent_1..4 sit 2 cm into Block_Roof (0.072 m³ each) and Fascia_Front touches Block_Roof (0.030 m³) — same as pass 1, minor.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) seat the fence panels, gate and posts on the apron top and close the 0.10 m panel gap and 1–2 cm post gaps; 3) UV aspect-fit Ground_Apron, Fascia_Front, fence/gate panels and roll-up doors (112.7x → ≤ 3x); 4) check the inward ink fold after the geometry moves.
+
+### 10. library-the-archive — PR #134 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/library-the-archive` `c7f84a5` ("fix pass 1"), matches the runner. Fix scope: atlas luma floor 40, same-path guard, ink growth cap 0.045 m + top clamp 7.030 m; Bush_Rear, AC_Unit, Pediment, door leaves/transom/lantern and Ramp parts moved out of Body/Foundation.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 926,900 B / `13e5ed447b5ae342…`; manifest 926,900 | PASS |
+| Tris | 5,096 paint | 5,096 + 5,096 = 10,192 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 35 (33 empties + 2 mesh) | PASS |
+| Atlas luma | **min 26.20; 2,148 px < 30** (`Door_Lantern`) | min 40.20, mean 101.8; **0 px < 30, 0 px < 40** | PASS (P0-2 closed) |
+| Ink max growth | 75.0 mm cap (7 verts); 625 verts inward to -62.9 mm | +31.8 mm max (x/z +31.8, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±8, y 0..7, z ±6 | exact; ink top 7.030 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P0-2 Near-black atlas (min 26.20, 2,148 px < 30) | **CLOSED** | Min 40.20; 0 px < 40. |
+| P1-1 Bush_Rear inside the brick Body (45/180 tris) | **CLOSED** | Bush_Rear moved to x 6.90..7.90, z 5.20..6.00 — clear of Body (x ±6.80, z -4.20..5.00); sits on slab top 0.12. |
+| P1-2 UV anisotropy 133.5x (164 tris > 50x) | **STILL OPEN** | Unchanged (no UV edit): 1,880 tris > 5x, 1,056 > 10x, 420 > 20x, 164 > 50x, median 3.05, p95 28.0, max 133.5 — Ground_Slab 133.5x, Ramp_Rail 32.9x, Foundation 28.0x, Step_Lower 22.5x, Landing 21.1x, doors 15.9x, windows 11–13x. |
+| P1-3 Ink pinch (7 verts at 75 mm, 625 inward to -62.9 mm) | **CLOSED for cap** | Max growth 31.8 mm; inward fold not re-derived. |
+| P1-4 Hidden/interpenetration 368/5,096 (7.2%) | **LARGELY CLOSED, residual open** | Moved parts are clear: Pediment z -5.20..-4.20 flush on the front wall -4.20; AC_Unit z 5.20..6.00 clear of Body z 5.00; Ramp_Slab x 7.00..8.00 flush on Foundation x 7.00; doors z -4.36..-4.20, transom and lantern flush. Residual: Landing overlaps Foundation 0.120 m³ (3.8 × 0.18 × 0.18 — landing z -4.88..-4.22 sits with its rear 0.18 m inside Foundation z -4.40..5.20, y 0.44..0.62 inside Foundation top 0.62 → coplanar top faces at y 0.62 over 0.68 m²); Pediment x Plaque 0.025 m³ (plaque bottom 0.08 buried); Roof x Roof_Vent 0.024 m³. |
+
+- **New / residual:** the landing/foundation coplanar top overlap (0.68 m²) and the plaque buried 8 cm in the pediment are new measurements of the moved stack; the UV panel is unchanged from pass 1.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) UV aspect-fit Ground_Slab, Ramp_Rail, Foundation, steps and landing (133.5x → ≤ 3x); 3) pull the Landing forward to z ≤ -4.40 or drop its top below y 0.62 so it does not share the foundation top face, and lift the Plaque off the Pediment; 4) check the inward ink fold.
+
+### 11. sports-complex-the-diamond — PR #136 — **3/10 FAIL** (provisional)
+
+- **Live head:** `model/sports-complex-the-diamond` `eaa06a5` ("fix pass 1"), matches the runner. Fix scope: UV aspect-fit per face in `assign_uv`, ink growth cap 0.045 m + top clamp 9.230 m, same-path guard, atlas luma floor 40 guard.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 929,748 B / `15ca327780e4ffe1…`; manifest 929,748 | PASS |
+| Tris | 5,226 paint | 5,226 + 5,226 = 10,452 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 51 (49 empties + 2 mesh) | PASS |
+| Atlas luma | passes | min 40.26, mean 95.3; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (32 verts); 566 verts inward to -42.9 mm | +30.0 mm max (x/z/top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±20, y 0..9.2, z ±20 | exact; ink top 9.230 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Catastrophic UV anisotropy (median 14.5x, max 316.8x, 688 tris > 50x) | **STILL OPEN** | The fix changed UVs but did not fix them: 3,439/5,226 tris > 5x (65.8% vs 68.7% in pass 1), 2,720 > 10x, 1,784 > 20x, **832 > 50x (worse than 688)**, median 12.02x, p95 53.2x, max 53.2x (was 316.8x). Worst: Scoreboard_Board 53.2x, Outfield_Fence_Main 52.0x, Field_Slab 39.0x, Backstop_Fence 32.1x, Dugout_L_Roof 24.2x. Cause: the new `_su/_sv` scaling multiplies box-UV ranges (taken from the part extents) by face width/max, so anisotropy becomes part-extent/face-extent instead of cancelling; use face-extent UVs with a tile sub-rect instead. |
+| P1-2 Ink cap/pinch (32 verts at 75 mm, 566 inward to -42.9 mm) | **CLOSED for cap** | Max growth 30.0 mm; inward fold not re-derived. |
+
+- **New / residual:** fence/post overlaps 0.017–0.062 m³ (Outfield_Post_1..4 each 0.062 m³ inside Outfield_Fence_Main; Backstop_Post_L/R 0.017 m³ each) — same family as pass-1 overlap notes.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) rewrite the UV mapping from face extents (Scoreboard_Board, Outfield_Fence_Main, Field_Slab, Backstop_Fence, Dugout roofs) — target median ≤ 2x, 0 tris > 10x; 3) seat fence posts outside the fence panel volume; 4) check the inward ink fold.
+
+### 12. cemetery-the-stones — PR #138 — **3/10 FAIL** (provisional)
+
+- **Live head:** `model/cemetery-the-stones` `67d81fd`, matches the runner. Fix scope: UV aspect-fit per face in `assign_uv`, Gate_Lantern moved to x -2.4 clear of Gate_Arch, ink growth cap 0.045 m + top clamp 8.630 m, same-path guard, atlas luma floor 40.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 1,052,044 B / `1245508bbbefc423…`; manifest 1,052,044 | PASS |
+| Tris | 5,806 paint | 5,806 + 5,806 = 11,612 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 51 (49 empties + 2 mesh) | PASS |
+| Atlas luma | min 33.69 | min 40.12, mean 93.9; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (20 verts); 617 verts inward to -56.2 mm | +30.0 mm max (x +27.0, z/top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±14, y 0..8.6, z ±11 | exact; ink top 8.630 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 UV anisotropy 278x / 684 tris > 50x | **STILL OPEN** | The fix changed UVs but made most faces worse: 3,978/5,806 tris > 5x (68.5% vs 38.0% in pass 1), 3,574 > 10x (vs 1,460), 2,152 > 20x (vs 692), **888 > 50x (vs 684)**, median 13.49x (vs 2.29), p95 57.0x (vs 140.1), max 132.7x (vs 278). Worst: Chapel_Door 132.7x, Ground_Slab 57.0x, Chapel_Body 54.4x, Gate_Pillar_L/R 25.2x. Same `_su/_sv` part-extent/face-extent bug as sports-complex. |
+| P1-2 Gate_Lantern swallowed by Gate_Arch (38/60 tris) | **CLOSED** | Gate_Lantern moved to x -2.55..-2.25 on the left pillar top, clear of Gate_Arch (x -2.20..2.20); no overlap. |
+| P1-3 Ink cap/pinch (20 verts at 75 mm, 617 inward to -56.2 mm) | **CLOSED for cap** | Max growth 30.0 mm; inward fold not re-derived. |
+
+- **New / residual:** Fence_Front_L x Bush_Gate 0.198 m³ (2.2 × 0.9 × 0.1 — bush through the fence); fence panels x posts 0.020 m³ each; Chapel_Body x Chapel_Door 0.040 m³ (door 0.02 buried in the wall); Chapel_Body x Chapel_Window 0.013 m³.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) rewrite the UV mapping from face extents (Chapel_Door, Ground_Slab, Chapel_Body, gate pillars) — target median ≤ 2x, 0 tris > 10x; 3) move Bush_Gate out of Fence_Front_L and seat fence panels on the posts without overlap; 4) check the inward ink fold.
+
+---
