@@ -962,3 +962,14 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Move `Silo_Ladder` z 2.85..3.05 → 2.70..2.90 (0.10 m clear of `Silo_Body` z 3.0; clears 0.200 m³).
 2. Move wheels outboard so they clear `Tractor_Body` x 0.70..2.10: `Tractor_Wheel_RL` x 0.45..0.79 → 0.31..0.65; `Tractor_Wheel_RR` x 2.01..2.35 → 2.15..2.49; `Tractor_Wheel_FL` x 0.59..0.85 → 0.42..0.68; `Tractor_Wheel_FR` x 1.95..2.21 → 2.17..2.43.
 3. Open the shed front (real 3-wall body + posts) or state in the spec that `Shed_Body` is a closed box with painted interior.
+
+## Loop re-check: storage-units-the-lockers (fix pass 2, dd4d1d1)
+
+- **Date:** 2026-12-17. **Branch:** `model/storage-units-the-lockers` head `dd4d1d1` (runner; coder commit `e8ab867`). **Fix scope:** per-face UV remap; seat fence panels/post/gate on the apron.
+- **Gates:** GLB 689,220 B, SHA-256 `34df9575d45c9f02…`; manifest 689,220 PASS; 29 nodes (27 empties + `Lockers_Paint`/`Lockers_ink`); 2 draws, 2 materials; 3,610 + 3,610 = 7,220 tris; bounds x ±9, y 0..4.6, z ±4 exact, ink top 4.628; atlas min 41.00, 0 px < 40; ink max +45.0 mm (cap 45); plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.02x, p95 1.14x, max 1.62x, 0 tris > 5x (was 112.7x, 244 > 50x). `Fence_Panel_1/2`, `Gate_Leaf` now y 0.16..1.56 on `Ground_Apron` top 0.16 (**float CLOSED**); `Fence_Post_2` fills the former 0.10 m panel gap (panels end -1.45 / start -1.35, post -1.44..-1.36).
+- **Residual (P2):** `Roof_Vent_1..4` x `Block_Roof` 0.072 each (0.6×0.2×0.6; unchanged); `Fascia_Front` x `Block_Roof` 0.0299 (1 cm); `Block_Body` x `Door_Light` 0.0027; `Fence_Post_4` x `Gate_Leaf` 0.002 (0.02 m); 0.01 m panel-to-post gaps. No new render/evidence.
+
+**Score: 8/10 PASS** (all round-2 P1s closed on the file; visual read unverified — no new render on the branch).
+
+**Open polish (not blocking):** close the 0.01 m panel-to-post gaps (`Fence_Panel_1/2` z ±0.01 to posts) and move `Gate_Leaf` z max 2.88 → 2.86 (touch `Fence_Post_4`).
