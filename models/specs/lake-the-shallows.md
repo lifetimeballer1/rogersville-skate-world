@@ -94,7 +94,7 @@
 
 - [ ] Bounds: x -9..9, y 0..2.5, z -7..7 m
 - [ ] Collision box matches Bounds: x -9..9, y 0..2.5, z -7..7 m
-- [ ] Budget: paint tris 5242 / cap 6000; ink tris 5242; total 10484 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5225 / cap 6000; ink tris 5225; total 10450 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 42 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-lake-the-shallows-spec -->
@@ -109,6 +109,6 @@
 
 ## Ground fix round 2 (pass 9)
 
-- Dirty ground tiles cleaned: helpers `_rock`, `_reeds`, `_lily` and painters rowboat hull, seat, oar, fire ring, fire logs, tripod, pot and bench rewritten with 3 flat value bands, crisp seams/facet outlines and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Budget row: ink 5242, total 10484.
+- Dirty ground tiles cleaned: helpers `_rock`, `_reeds`, `_lily` and painters rowboat hull, seat, oar, fire ring, fire logs, tripod, pot and bench rewritten with 3 flat value bands, crisp seams/facet outlines and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Budget row: ink 5242, total 10450.
 
 <!-- GROUND-R2-LS9 -->

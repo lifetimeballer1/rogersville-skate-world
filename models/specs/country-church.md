@@ -3,7 +3,7 @@
 - **Ref:** `concept_art/buildings/country-church.jpg` (First Community Church / First Light); `concept_art/models.json` `country-church`; `models/README.md` batch 2; `data/game/building_overrides.json` `country-church`. **Id:** `country-church` (wired, footprint 15 × 22 m). **File:** `models/country-church/country-church.glb` (replaces the old GLB).
 - **One line:** White clapboard country church: rectangular nave with solid gable roof resting on the walls, white steeple on the ridge with a louvered belfry and a cross finial (painted motif), tall narrow windows (some boarded), solid front steps, blank sign board in front of two posts and kudzu masses hugging two outer corners.
 - **Class:** building
-- **Ink thickness:** 0.018 m
+- **Ink thickness:** 0.030 m
 - **Size (W × D × H):** 15 × 22 × 12 m
 - **Bounds (x, y, z):** x -7.5..7.5, y 0..12, z -11..11 m
 - **Collision box:** x -7.5..7.5, y 0..12, z -11..11 m
@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
-| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, protruding corner boards, sill band + raised door/window frames | 10.16 × 5 × 16.79 | 0, 3.1, 0.345 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
+| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, protruding corner boards, sill band + raised door/window frames | 10.16 × 5 × 16.32 | 0, 3.1, 0.42 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
 | CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
@@ -53,7 +53,7 @@
 ## Ink (all hulled parts, class thickness 0.030 m)
 
 - **Ink mesh:** `CountryChurch_ink`
-- Solidify 0.018 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
+- Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
 - **Hull manifest:** 28 hull, 0 detail parts (28 rows). Hull: CountryChurch_Base_Piers, CountryChurch_Nave_Body, CountryChurch_Roof, CountryChurch_Steeple_Base, CountryChurch_Steeple_Belfry, CountryChurch_Steeple_Spire, CountryChurch_Steeple_Cross, CountryChurch_Steps_Lower, CountryChurch_Steps_Upper, CountryChurch_Steps_Landing, CountryChurch_Door_Leaf_L, CountryChurch_Door_Leaf_R, CountryChurch_Door_Threshold, CountryChurch_Window_Front_L, CountryChurch_Window_Front_R, CountryChurch_Window_NegX_1, CountryChurch_Window_NegX_2, CountryChurch_Window_NegX_3, CountryChurch_Window_PosX_1, CountryChurch_Window_PosX_2, CountryChurch_Window_PosX_3, CountryChurch_Window_Rear_1, CountryChurch_Window_Rear_2, CountryChurch_Sign_Board, CountryChurch_Sign_Post_L, CountryChurch_Sign_Post_R, CountryChurch_Kudzu_Rear, CountryChurch_Kudzu_Front. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
 - Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
