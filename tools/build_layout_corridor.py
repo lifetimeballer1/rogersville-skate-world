@@ -44,7 +44,7 @@ def main():
         h=int(hashlib.sha256(b['id'].encode()).hexdigest()[:8],16)
         w=max(2,round((max(xs)-min(xs))/2)*2); d=max(2,round((max(ys)-min(ys))/2)*2)
         _,yaw=nearest_road(cx,cy)
-        placements.append({'id':b['id'],'zone':z,'modelId':pool[h%len(pool)],
+        placements.append({'id':b['id'],'zone':z,'modelId':'country-church' if 'umc-51' in b['id'] else pool[h%len(pool)],
           'anchor':[round(cx,1),round(cy,1)],'yaw':round(yaw,1),'footprint':[w,d],
           'confidence':'estimated','source':'town.json building centroid (close, not exact)'})
     placements.sort(key=lambda p:p['id'])
@@ -55,13 +55,13 @@ def main():
       'zones':[{'id':z,'propSpacingM':s,'pool':POOLS[z]} for z,s in
         [('homestead',[25,60]),('farm-belt',[20,50]),('strip-downtown',[8,15]),('lake-shallows',[20,50]),('north-woods',[25,60])]],
       'landmarks':[
-        {'id':'spawn-1295','modelId':'prop-town-sign','anchor':[26,-630],'zone':'homestead'},
-        {'id':'base-1205','modelId':'base-house','anchor':[150,-685],'zone':'homestead'},
-        {'id':'church','modelId':'country-church','anchor':[1110,-1750],'zone':'farm-belt'},
-        {'id':'redrock','modelId':'redrock-fuel','anchor':[2196,-2446],'zone':'strip-downtown'},
-        {'id':'vault','modelId':'cypress-savings-bank','anchor':[2352,-2518],'zone':'strip-downtown'},
-        {'id':'archive','modelId':'public-library','anchor':[2521,-2623],'zone':'strip-downtown'},
-        {'id':'gym','modelId':'high-school','anchor':[2005,-2435],'zone':'strip-downtown'}],
+        {'id':'spawn-1295','modelId':'prop-town-sign','anchor':[26,-630],'zone':'homestead','blueprint':'fence_gate'},
+        {'id':'base-1205','modelId':'base-house','anchor':[150,-685],'zone':'homestead','blueprint':'workbench'},
+        {'id':'church','modelId':'country-church','anchor':[1108.2,-1090.6],'zone':'homestead','blueprint':None},
+        {'id':'redrock','modelId':'redrock-fuel','anchor':[2476.8,-2668.4],'zone':'strip-downtown','blueprint':'generator'},
+        {'id':'vault','modelId':'cypress-savings-bank','anchor':[2531.5,-2691.8],'zone':'strip-downtown','blueprint':None},
+        {'id':'archive','modelId':'public-library','anchor':[2528.1,-2612.1],'zone':'strip-downtown','blueprint':None},
+        {'id':'gym','modelId':'high-school','anchor':[2782.9,-2121.8],'zone':'strip-downtown','blueprint':'beacon'}],
       'placements':placements}
     doc['landmarks']=[l for l in doc['landmarks'] if l['modelId'] in modeled]
     out=ROOT/'data/game/layout_corridor.json'
