@@ -722,3 +722,14 @@ Fixed head `6769957` (PR #103); pass 1 was 6/10 FAIL. **No fix1 verifier report,
 - **P0-1 evidence — still open** (no verifier report, no in-game/render shot from this head).
 - **P1-1 UV squeeze/repeat — closed on file scan** (own triangle edge-ratio scan: median 1.00, max 1.4x, 0 tris >10x; pass 1 ridge/top 8–13x, repeats 2.6–4x). **P1-2 same-facing coplanar — unconfirmed / treat as still open** (pass 1 7,965.1 mm², 2,121.6 exposed; no verifier ray/coplanar test). **P1-3 tarp float/battens/hem/flap/ropes — unconfirmed / still open** (pass 1 tarp floats 4/40 mm, battens 72.9% buried, hem short, flap asymmetric, ropes straight; no render or measured report).
 - **Top open items:** 1) luma floor 40 misses (min 39.03; lift tiles under Rec.709 as well as Rec.601); 2) verifier report + 390x844 day/night renders missing for this head (P0 evidence); 3) re-measure the exposed coplanar and tarp/batten/rope contacts; 4) spec Done-when boxes unchecked.
+
+## Audit: board-stack (build pass 2)
+
+Fixed head `f251433` (PR #105); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV is fixed on the file, but the luma floor 40 still fails and the exposed coplanar / silhouette P1s are unverified on this head.
+
+- **Cheap hard gates:** 170,100 B, SHA-256 `ee68ebfb…` = manifest; 960 + 960 = 1,920 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 2,627 px <40** (0 px <30/20); ink growth 11.3 mm; bounds 1.60 x 0.60 x 0.70 m, seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 near-black pixels — partly fixed, floor still open:** pass 1 292 px <20 min 17.06 Bearer_A/B and 6,341 px <24; now 0 px <20/30 but **2,627 px <40, min 39.03**. **P1-2 UV squeeze — closed on file scan** (median 1.00, max 1.2x, 0 >10x; pass 1 12x/36x and rotated bearer tops not visually checked). **P1-3 coplanar — unconfirmed / still open** (pass 1 56,400 mm², 54,000 exposed). **P1-4 shape — unconfirmed / still open** (pass 1 six identical 1.60 m planks, 56 mm sheet slot, loose board through Bearer_A, hidden rim bottoms; no measured report or render).
+- **Top open items:** 1) luma floor 40 fails (min 39.03); 2) no verifier report/screenshot on fixed head (P0 evidence); 3) exposed coplanar and board-shape P1s unverified; 4) rotate bearer-top UV orientation check and tick spec Done-when boxes.
