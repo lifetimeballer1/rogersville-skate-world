@@ -88,3 +88,27 @@
 - [ ] Hull manifest: 32 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-library-the-archive-spec -->
+
+## roof fix round 1 (LB4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp standing seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Roof raised to y 4.82..6.72; Roof_Vent trimmed to y 6.68..7.00. Counts unchanged: paint 5096, ink 5096, total 10192 (under the 6000 paint cap).
+
+<!-- LB4-spec -->
+
+## doors fix round 1 (LB5)
+
+- door tiles repainted clean: 3 flat value bands, crisp panels, frames and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Door_Leaf_L/R, Door_Transom, Door_Lantern, Plaque and Door_Side deepened 0.04 m proud of their faces. Counts unchanged: paint 5096, ink 5096, total 10192 (under the 6000 paint cap).
+
+<!-- LB5-spec -->
+
+## walls fix round 1 (LB6)
+
+- wall, window, column, pediment, AC and bush tiles repainted clean: 3 flat value bands, crisp courses, boards, muntins and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: columns 0.04 m wider, Pediment, front windows and side windows 0.04 m deeper, front windows/side windows proud by 0.18 m, AC and bushes raised 0.04 m. Counts unchanged: paint 5096, ink 5096, total 10192 (under the 6000 paint cap).
+
+<!-- LB6-spec -->
+
+## ground fix round 1 (LB7)
+
+- ground, step, landing and ramp tiles repainted clean: 3 flat value bands, crisp slab joints, block joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: steps and landing raised (Step_Lower y 0.12..0.30, Step_Upper y 0.30..0.48, Landing y 0.48..0.68), Ramp_Rail 0.02 m thicker and posts 0.04 m deeper. Counts unchanged: paint 5096, ink 5096, total 10192 (under the 6000 paint cap).
+
+<!-- LB7-spec -->
