@@ -292,6 +292,15 @@ bevelled edge and a notched poll. 7 parts (7 hull, 0 detail), 336 paint tris +
 1024 px hand-painted atlas (`models/weapon-hatchet/weapon-hatchet-paint.png`,
 7 tiles, 3 value bands + hatching). Paint is one mesh `WeaponHatchet_Paint`
 plus one merged ink mesh `WeaponHatchet_ink`; the ink shell covers all 7 hull
+`weapon-kitchen-knife` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-kitchen-knife.md`, `weapons_sheet.webp` 05 Kitchen
+Knife): 26 cm worn kitchen knife with a stained, sharpened steel blade and a
+black polymer handle with three rivets. 8 parts (8 hull, 0 detail), 300 paint
+tris + 300 ink tris = 600, 2 draws, 2 materials (`mat_weapon-kitchen-knife`,
+`ink`), one 1024 px hand-painted atlas
+(`models/weapon-kitchen-knife/weapon-kitchen-knife-paint.png`, 8 tiles, 3
+value bands + hatching). Paint is one mesh `WeaponKitchenKnife_Paint` plus one
+merged ink mesh `WeaponKitchenKnife_ink`; the ink shell covers all 8 hull
 parts at 0.004 m (item class). The ink material follows the style/verifier
 rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
@@ -303,6 +312,13 @@ follows the spec part table literally. Builder scripts:
 `models/weapon-hatchet/weapon-hatchet.blend` (packed atlas); GLB 73,240 bytes,
 SHA-256
 `4777a2d9fa981f411e4c95dfd1cc2639342a36e742c7a22480e530092dcd6395`.
+(0, 0.012, 0.075) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-kitchen-knife/build/`. Editable source
+`models/weapon-kitchen-knife/weapon-kitchen-knife.blend` (packed atlas); GLB
+74,384 bytes, SHA-256
+`9abf48f266f2c4f7352409ea880341f50ee18d555eae9cd1a8b2cb1d78ab6110`.
 
 ## Buildings
 
