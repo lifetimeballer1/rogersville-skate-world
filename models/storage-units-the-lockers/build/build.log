@@ -171,3 +171,60 @@ EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.glb 689220 bytes (673.1 KB) sha256=34df9575d45c9f02b155e963cab3e480cb9f23a94ff2c2e6bd682892807bef2d
 MANIFEST storage-units-the-lockers bytes 689220
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 230919 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Apron     tris  340 faces 170 vol ok
+part Block_Body       tris  820 faces 410 vol ok
+stage built 2 new parts, col steps [290, 0, 290]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 245047 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Block_Roof       tris  620 faces 320 vol ok
+part Fascia_Front     tris   80 faces  44 vol ok
+stage built 2 new parts, col steps [152, 0, 212]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 251475 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Door_Rollup_1    tris  150 faces  77 vol ok
+part Door_Rollup_2    tris  150 faces  77 vol ok
+part Door_Rollup_3    tris  150 faces  77 vol ok
+part Door_Rollup_4    tris  150 faces  77 vol ok
+part Door_Rollup_5    tris  150 faces  77 vol ok
+stage built 5 new parts, col steps [185, 0, 200]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 257955 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Side        tris  120 faces  64 vol ok
+part Door_Light       tris   40 faces  24 vol ok
+part Bollard_1        tris   44 faces  22 vol ok
+part Bollard_2        tris   44 faces  22 vol ok
+part Bollard_3        tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [75, 4, 75]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 261358 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Roof_Vent_1      tris   44 faces  18 vol ok
+part Roof_Vent_2      tris   44 faces  18 vol ok
+part Roof_Vent_3      tris   44 faces  18 vol ok
+part Roof_Vent_4      tris   44 faces  18 vol ok
+stage built 4 new parts, col steps [24, 24, 24]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 266571 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Fence_Post_1     tris   36 faces  18 vol ok
+part Fence_Post_2     tris   36 faces  18 vol ok
+part Fence_Post_3     tris   36 faces  18 vol ok
+part Fence_Post_4     tris   36 faces  18 vol ok
+part Fence_Panel_1    tris  110 faces  57 vol ok
+part Fence_Panel_2    tris  110 faces  57 vol ok
+part Gate_Leaf        tris  140 faces  70 vol ok
+part Gate_Padlock     tris   28 faces  14 vol ok
+stage built 8 new parts, col steps [137, 2, 131]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 272090 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -9.0000..9.0000 y 0.0000..4.6000 z -4.0000..4.0000
+INK src_verts=1857 src_tris=3610 -> verts=1857 tris=3610 maxdisp=0.0450 clamped=226 grounded=86 dropped_inner=1825
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.blend 314118 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> Lockers_Paint parts=26 tris=3610 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\storage-units-the-lockers\storage-units-the-lockers.glb 689220 bytes (673.1 KB) sha256=1a56807ee9079d92a4760567c4551819e7af7db3b9c5f73dc969fdaa46a6e081
+MANIFEST storage-units-the-lockers bytes 689220
+BUILD_DONE

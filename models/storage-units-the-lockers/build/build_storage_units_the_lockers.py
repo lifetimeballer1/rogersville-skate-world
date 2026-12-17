@@ -1,3 +1,4 @@
+# fixpass4-storage-units-the-lockers-uv-1px-inset
 # fixpass3-storage-units-the-lockers-per-face-uv-clamp
 # fixpass2-storage-units-the-lockers-per-face-uv
 # fixpass1-storage-units-the-lockers-build
@@ -243,7 +244,8 @@ def assign_uv(obj, p, rect):
         else:
             _fw = _xhi - _xlo; _fh = _yhi - _ylo
         _tw = x1 - x0; _th = y1 - y0
-        _sc = min(_tw, _th) / max(_fw, _fh, 1e-9)
+        _pad = 1.0
+        _sc = (min(_tw, _th) - 2.0 * _pad) / max(_fw, _fh, 1e-9)
         _ox = x0 + 0.5 * (_tw - _fw * _sc)
         _oy = y0 + 0.5 * (_th - _fh * _sc)
         for li in poly.loop_indices:
@@ -257,8 +259,8 @@ def assign_uv(obj, p, rect):
                 _p = sx_ - _xlo; _q = _yhi - sy_
             px = _ox + _p * _sc
             py = _oy + _q * _sc
-            px = x0 if px < x0 else (x1 if px > x1 else px)
-            py = y0 if py < y0 else (y1 if py > y1 else py)
+            px = (x0 + _pad) if px < (x0 + _pad) else ((x1 - _pad) if px > (x1 - _pad) else px)
+            py = (y0 + _pad) if py < (y0 + _pad) else ((y1 - _pad) if py > (y1 - _pad) else py)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
