@@ -826,3 +826,17 @@
 1. `Roof`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_roof`; paint 3 crisp value bands + hard seam lines.
 2. `Roof`: add 12 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.12 m wide, 20 mm high) + gutter lip along both eaves (0.10 m wide, 0.08 m deep).
 3. `Roof_Vent`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_roof_vent`; add louver slats as geometry (5 slats, 0.9×0.05×0.04 m, 0.10 m pitch) over a dark panel; add 2 downspouts (0.06 m dia) at the front corners; keep roof tris ≤ 1,100.
+
+## Region polish: ROOF — cemetery-the-stones (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Chapel_Roof` (4.8×1.4×4.2, 380 tris, gable prism) and tree top `Oak_Canopy` (7.6×4.4×7.0, 620 tris, not a built roof). Chapel roof = 380 paint tris of 5,806.
+- **Wavy cause in this region:** `paint_chapel_roof` has 2 `t.hatch` + `t.wear` (no blobs); `paint_canopy` (oak tree) has 3 `t.hatch` + 4 `t.blobs` + `t.wear`. No raised seam, ridge cap or eave lip on the chapel roof.
+- **What is good:** chapel roof has real gable ring geometry; small tile scale suits the 4.8 m roof; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Chapel_Roof`: remove 2 `t.hatch` and `t.wear` from `paint_chapel_roof`; paint 3 crisp value bands + hard seam lines + 6 short rust drips at seams.
+2. `Chapel_Roof`: add 8 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.10 m wide, 18 mm high) + gutter lip along both eaves (0.08 m wide, 0.06 m deep) + a small cross finial (0.12×0.4×0.12 m) on the ridge.
+3. `Oak_Canopy`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_canopy`; paint 3 crisp value bands + hard leaf-cluster edges; add 3 raised branch ridges (0.10 m dia) on top; keep roof tris ≤ 700.
