@@ -284,6 +284,25 @@ follows the spec part table literally. Builder scripts:
 `models/weapon-hammer-claw/weapon-hammer-claw.blend` (packed atlas); GLB 69,760
 bytes, SHA-256
 `cff9a55f377c3e606598e7d165da1e4f6424c121d85140891f22cddcebaeab31`.
+`weapon-hatchet` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-hatchet.md`, `weapons_sheet.webp` 04 Hatchet): 45 cm camp
+hatchet with a hickory handle, leather grip wrap and a worn steel head with a
+bevelled edge and a notched poll. 7 parts (7 hull, 0 detail), 336 paint tris +
+336 ink tris = 672, 2 draws, 2 materials (`mat_weapon-hatchet`, `ink`), one
+1024 px hand-painted atlas (`models/weapon-hatchet/weapon-hatchet-paint.png`,
+7 tiles, 3 value bands + hatching). Paint is one mesh `WeaponHatchet_Paint`
+plus one merged ink mesh `WeaponHatchet_ink`; the ink shell covers all 7 hull
+parts at 0.004 m (item class). The ink material follows the style/verifier
+rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.025, 0.02) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-hatchet/build/`. Editable source
+`models/weapon-hatchet/weapon-hatchet.blend` (packed atlas); GLB 73,240 bytes,
+SHA-256
+`4777a2d9fa981f411e4c95dfd1cc2639342a36e742c7a22480e530092dcd6395`.
 
 ## Buildings
 
