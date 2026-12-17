@@ -1,8 +1,8 @@
 # farmhouse roof
-status: TODO
+status: WRITTEN
 owner: writer-B
-claimed_at: 2026-12-17T21:10:27Z
-commit: d69215e
+claimed_at: 2026-12-17T21:12:50Z
+commit: af21986
 bytes:
 score:
 fixes:
