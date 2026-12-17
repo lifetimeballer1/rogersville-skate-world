@@ -225,6 +225,30 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`tool-multi-tool` was rebuilt in the ink-and-paint style
+(`models/specs/tool-multi-tool.md`, weapons sheet 08 Multi-Tool): 11 cm
+folded multi-tool, closed, with steel plier jaws and two worn handles with a
+folded tool stack. 8 parts (7 hull, 1 detail), 320 paint tris + 284 ink tris
+= 604, 2 draws, 2 materials (`mat_tool-multi-tool`, `ink`), one 1024 px
+hand-painted atlas (`models/tool-multi-tool/tool-multi-tool-paint.png`, 8
+tiles, 3 value bands + hatching). Paint is one mesh `ToolMultiTool_Paint` plus
+one merged ink mesh `ToolMultiTool_ink`; the ink shell covers the 7 hull parts
+at 0.004 m (item class); `Tool_Stack` is a 0.008 m detail row left as painted
+detail between the handles. Folded pose only (the 17 cm open pose is not
+modelled). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.012, 0.02) is a spec
+number, not a node). Closed 8-sided prisms cannot give 40 or 56 tris, so the
+handles are oct 4 rings flat caps (60 each, spec 56) and `Plier_Pivot` is an
+oct column along Y, 2 rings, fan caps (32, spec 40); the other 6 parts match
+the part table, paint total 320. The weapons sheet `refs/weapons_sheet.webp`
+is not in the repo tree at this base, so the build follows the spec part
+table literally. Builder scripts: `models/tool-multi-tool/build/`. Editable
+source `models/tool-multi-tool/tool-multi-tool.blend` (packed atlas); GLB
+83,040 bytes, SHA-256
+`28d1314a9bb3439912d15ebbfb70a6e58045c4c0df2282a9c9364fdffbf22113`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

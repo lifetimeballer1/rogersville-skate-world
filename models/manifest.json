@@ -431,6 +431,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "tool-multi-tool",
+      "file": "tool-multi-tool/tool-multi-tool.glb",
+      "bytes": 83040
     }
   ]
 }
