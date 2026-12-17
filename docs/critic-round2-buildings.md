@@ -1255,3 +1255,18 @@
 - **WALLS PASS 8/10:** `_walls_extras` front corner boards and sill band now z -7.90..-7.74 (0.16 m proud), rear boards z 8.58..8.74.
 - **GROUND PASS 8/10:** `Steps_Lower` tread pad y 0.20–0.22, `Steps_Upper` nosing y 0.42–0.45 z -10.24..-10.02, `Steps_Landing` nosing y 0.62–0.65 z -9.24..-9.02 — all raised and proud; GLB confirms y 0.22/0.45/0.65 and zmin -11.0.
 - **Residual spec check FAIL (model-level AABB rule, not a visual defect):** `CountryChurch_Door_Leaf_L/R is fully inside CountryChurch_Nave_Body AABB` because the door-frame boxes are attached to `Nave_Body` and extend its AABB to z -8.02, enclosing the leaves (z -8.02..-7.76). Fix: move the 4 door-frame boxes from `Nave_Body` in `_doors_extras` onto `Door_Leaf_L` / `Door_Leaf_R` (two boxes each: outer jamb + half head + lintel); the body AABB returns to z -7.74..8.58 and the check passes.
+
+## Queue check: town-hall GROUND round 3 — 26955788 — PASS 8/10
+
+- **Gates PASS:** GLB 665,772 B; paint 4,640 ≤ 6,000; total 9,280 ≤ 20,000; draws 2; atlas 1024, min luma 43, 0 px < 30; ink 0.0450 m = 45 mm. Spec check 1/1 PASS.
+- **Tiles:** `paint_portico_floor` now clean — 0 hatch, 0 blobs, 0 wear (was 3 blobs + hatch via `grain_h` + wear); 3 value bands, 4x2 slab grid, crisp joint lines. Dirty tiles left on non-ground props (`paint_flagpole`, `paint_notice_board`, `paint_sandbags`) do not affect ground.
+- **Geometry:** portico floor bands + raised steps from earlier rounds unchanged and real; reads at iPhone size. **PASS 8/10.**
+
+## Queue check: lake-the-shallows ROOF / DOORS / WALLS / GROUND — 556224c7 — 3 PASS, ground FAIL
+
+- **Built head:** `556224c7` (GLB 947,264 B, 925.1 KB). **Gates PASS:** paint 5,242 ≤ 6,000; total 10,484 ≤ 20,000; draws 2; atlas 1024, min luma 43, 0 px < 30; ink 0.0450 m = 45 mm. 42 parts, 2 materials.
+- **ROOF PASS 8/10:** `paint_tent_green`, `paint_tent_rust`, `paint_tarp` clean (no hatch/blobs/wear). `Tent_Green` ridge cap y 2.44–2.50, hem lips x ±, door casing boxes; `Tent_Rust` ridge cap y 2.14–2.20; `Tarp_Canopy` shrunk 0.04 m in y/z with front/back fascia lips and ridge batten proud — all real raised geometry in layout + GLB.
+- **DOORS PASS 8/10:** tent door jambs/lintel/sill on `Tent_Green` and `Tent_Rust` stand in front of tent faces (z 0.64–0.76 / 1.24–1.36 vs tent front 0.64 / 1.24); `Supply_Crate` lid rim 4 sides + front latch proud; `paint_crate`, `paint_dock_lantern` clean.
+- **WALLS PASS 8/10:** `Tarp_Post_1..4` cap + base cleat boxes, `Fence_Post_1..3` cap + cleat boxes, `Fence_Rail_Top/Low` end collars at x 0.30–0.44 and 6.36–6.50, rail shrunk 0.02 y/z; `paint_tarp_post`, `paint_fence_post`, `paint_fence_rail` clean.
+- **GROUND FAIL 6/10 (round 1):** core ground tiles clean (`paint_ground`, `paint_water`, `paint_dock_deck`, `paint_dock_post`), raised extras real (shoreline curb y 0–0.30 z -0.96..-0.86; dock approach pad y 0.28–0.30; campfire pad y 0.28–0.30; water front lip y 0–0.20 z -6.96..-6.86, shore strip y 0.14–0.20, dock apron y 0.14–0.20; dock rim boards x -3.30..-3.22 / -0.78..-0.70, y 0.53–0.71). **FAIL on dirty shoreline/ground props:** helpers `_rock` (3 hatch, 3 blobs, 1 wear), `_reeds` (3, 2, 1), `_lily` (3, 3, 1) and painters `paint_rowboat_hull` (3, 2, 1), `paint_seat` (2, 2, 1), `paint_oar` (3, 2, 1), `paint_fire_ring` (3, 4, 1), `paint_fire_logs` (3, 2, 1), `paint_tripod` (4, 2, 1), `paint_pot` (3, 2, 1), `paint_bench` (3, 3, 1) add hatch, blobs and wear to rowboat, rocks, reeds, campfire, benches and lily pads. Exact fixes in job file.
+- **Spec check FAIL:** spec Budget row says ink 5,225 / total 10,450; GLB has ink 5,242 / total 10,484. Update spec Budget line to ink 5,242, total 10,484.
