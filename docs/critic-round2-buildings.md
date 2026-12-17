@@ -599,3 +599,16 @@
 - **Open:** none — same file as the pass-2 8/10 PASS; still no render/evidence for this head.
 
 **Score: 8/10 PASS (unchanged build, same bytes as pass 2).**
+
+## Loop re-check: farmhouse (fix pass 3, 8f4ea4d)
+
+- **Date:** 2026-12-17. **Branch:** `model/farmhouse` head `8f4ea4d` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `df2c124bd6` is byte-identical to pass 2 (`b1be30b`, 689,316 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 state holds — UV closed (max 1.20x), atlas min pass, bounds pass; same file as pass 2.
+- **Still open (unchanged):** `Kudzu` x `Foundation` 0.48 m³, `Win_Side_R` x `Chimney` 0.1232 m³; no render/evidence.
+
+**Score: 6/10 FAIL (unchanged build, same bytes as pass 2).**
+
+**Top 3 fixes (from pass 2):**
+1. Pull `Kudzu` clear of `Foundation` (0.48 m³) — move it to the wall face/ground strip beside the slab.
+2. Move `Win_Side_R` off `Chimney` (0.1232 m³) onto the side wall plane clear of the chimney column.
+3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
