@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for survivor-camp (system Python + PIL).
+"""# fixpass1-survivor-camp-atlas
+Hand-painted 1024 px atlas for survivor-camp (system Python + PIL).
 
 26 tiles: Tent_A, Tent_B, Wall_Back 256 px; Gate_Leaf, Tower_Cabin, Tower_Roof,
 Wall_L, Wall_R 192 px; Camp_Tarp_Ground, Tower_Platform, Trader_Counter,
@@ -1101,6 +1102,15 @@ def main():
     assert len(rects) == 26, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 

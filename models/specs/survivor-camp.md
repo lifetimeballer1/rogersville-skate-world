@@ -22,14 +22,14 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Camp_Tarp_Ground | packed dirt and tarp pad | 14 × 0.1 × 12 | 0, 0.05, 0 | #8C7A64 + #6A5A4A | 120 | hull |
-| Wall_Back | scrap wall, corrugated + planks | 14 × 1.8 × 0.35 | 0, 0.9, 5.8 | #7E8890 + #A6512A rust + #6A5040 | 140 | hull |
-| Wall_L | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | -6.8, 0.9, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
-| Wall_R | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | 6.8, 0.9, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
-| Wall_Front_L | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | -4.2, 0.9, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
-| Wall_Front_R | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | 4.2, 0.9, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
-| Gate_Post_L | gate post | 0.4 × 2.2 × 0.4 | -1.6, 1.1, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
-| Gate_Post_R | gate post | 0.4 × 2.2 × 0.4 | 1.6, 1.1, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
-| Gate_Crossbar | timber crossbar | 3.2 × 0.2 × 0.3 | 0, 2.1, -5.8 | #6A5040 | 36 | hull |
+| Wall_Back | scrap wall, corrugated + planks | 14 × 1.8 × 0.35 | 0, 1.0, 5.8 | #7E8890 + #A6512A rust + #6A5040 | 140 | hull |
+| Wall_L | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | -6.8, 1.0, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
+| Wall_R | scrap wall, corrugated + planks | 0.35 × 1.8 × 11.6 | 6.8, 1.0, 0 | #7E8890 + #A6512A rust + #6A5040 | 160 | hull |
+| Wall_Front_L | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | -4.2, 1.0, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
+| Wall_Front_R | scrap wall, corrugated + planks | 5.4 × 1.8 × 0.35 | 4.2, 1.0, -5.8 | #7E8890 + #A6512A rust + #6A5040 | 90 | hull |
+| Gate_Post_L | gate post | 0.4 × 2.2 × 0.4 | -1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
+| Gate_Post_R | gate post | 0.4 × 2.2 × 0.4 | 1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
+| Gate_Crossbar | timber crossbar | 3.2 × 0.2 × 0.3 | 0, 2.2, -5.8 | #6A5040 | 36 | hull |
 | Gate_Leaf | plank + tin gate leaf | 2.8 × 1.7 × 0.14 | 0, 0.95, -5.8 | #6A5040 + #7E8890 + #A6512A | 180 | hull |
 | Tower_Post_1 | watchtower leg | 0.2 × 4 × 0.2 | 4, 2.1, 3.2 | #6A5040 | 36 | hull |
 | Tower_Post_2 | watchtower leg | 0.2 × 4 × 0.2 | 5.6, 2.1, 3.2 | #6A5040 | 36 | hull |
@@ -38,15 +38,15 @@
 | Tower_Platform | watchtower platform | 2.8 × 0.25 × 2.8 | 4.8, 4.225, 4 | #907060 + #6A5040 | 140 | hull |
 | Tower_Cabin | open lookout box with rail gaps | 2.2 × 1.4 × 2.2 | 4.8, 5.05, 4 | #6A5040 + #B59E78 tarp | 260 | hull |
 | Tower_Roof | pitched tin roof | 2.8 × 0.75 × 2.8 | 4.8, 6.125, 4 | #8B939C + #A6512A rust | 240 | hull |
-| Tent_A | A-frame ridge tent, olive canvas | 2.6 × 1.8 × 3.2 | -4, 0.9, 2 | #6E7048 + #4E5434 + #8C8F63 | 300 | hull |
-| Tent_B | A-frame ridge tent, canvas | 2.4 × 1.6 × 2.8 | -3.8, 0.8, -2.4 | #B59E78 + #7C6A4E + #D6C3A3 | 260 | hull |
-| Trader_Counter | timber stall counter | 2.6 × 0.9 × 1 | 0, 0.45, 1 | #907060 + #6A5040 | 160 | hull |
-| Trader_Canopy | tarp stall canopy | 3 × 0.15 × 1.4 | 0, 2.05, 1 | #B59E78 + #6E7048 patch | 140 | hull |
-| Trader_Post_L | stall post | 0.12 × 1.975 × 0.12 | -1.3, 0.988, 0.4 | #6A5040 | 24 | hull |
-| Trader_Post_R | stall post | 0.12 × 1.975 × 0.12 | 1.3, 0.988, 0.4 | #6A5040 | 24 | hull |
-| Campfire_Ring | stone fire ring, no flame | 1.2 × 0.4 × 1.2 | -0.8, 0.2, -2 | #7A756C + #56606A | 120 | hull |
-| Campfire_Logs | charred logs and ash | 0.8 × 0.3 × 0.8 | -0.8, 0.45, -2 | #43332A + #2E2E2C | 90 | hull |
-| Stash_Crate | scrap stash crate, lid closed | 1 × 0.8 × 0.8 | 2.4, 0.4, -4.4 | #6A5040 + #56606A brackets + #6E7048 tarp | 90 | hull |
+| Tent_A | A-frame ridge tent, olive canvas | 2.6 × 1.8 × 3.2 | -4, 1.0, 2 | #6E7048 + #4E5434 + #8C8F63 | 300 | hull |
+| Tent_B | A-frame ridge tent, canvas | 2.4 × 1.6 × 2.8 | -3.8, 0.9, -2.4 | #B59E78 + #7C6A4E + #D6C3A3 | 260 | hull |
+| Trader_Counter | timber stall counter | 2.6 × 0.9 × 1 | 0, 0.55, 1 | #907060 + #6A5040 | 160 | hull |
+| Trader_Canopy | tarp stall canopy | 3 × 0.15 × 1.4 | 0, 2.15, 1 | #B59E78 + #6E7048 patch | 140 | hull |
+| Trader_Post_L | stall post | 0.12 × 1.975 × 0.12 | -1.3, 1.088, 0.4 | #6A5040 | 24 | hull |
+| Trader_Post_R | stall post | 0.12 × 1.975 × 0.12 | 1.3, 1.088, 0.4 | #6A5040 | 24 | hull |
+| Campfire_Ring | stone fire ring, no flame | 1.2 × 0.4 × 1.2 | -0.8, 0.3, -2 | #7A756C + #56606A | 120 | hull |
+| Campfire_Logs | charred logs and ash | 0.8 × 0.3 × 0.8 | -0.8, 0.55, -2 | #43332A + #2E2E2C | 90 | hull |
+| Stash_Crate | scrap stash crate, lid closed | 1 × 0.8 × 0.8 | 2.4, 0.5, -4.4 | #6A5040 + #56606A brackets + #6E7048 tarp | 90 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
 
@@ -54,8 +54,8 @@
 - Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
 - **Hull manifest:** 26 hull, 0 detail parts (26 rows). Hull: Camp_Tarp_Ground, Wall_Back, Wall_L, Wall_R, Wall_Front_L, Wall_Front_R, Gate_Post_L, Gate_Post_R, Gate_Crossbar, Gate_Leaf, Tower_Post_1, Tower_Post_2, Tower_Post_3, Tower_Post_4, Tower_Platform, Tower_Cabin, Tower_Roof, Tent_A, Tent_B, Trader_Counter, Trader_Canopy, Trader_Post_L, Trader_Post_R, Campfire_Ring, Campfire_Logs, Stash_Crate. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_survivor-camp`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.030 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_survivor-camp`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 6.530 m.
 
 ## Collision and use
 
@@ -76,3 +76,5 @@
 - [ ] Collision box matches Bounds: x -7..7, y 0..6.5, z -6..6 m
 - [ ] Budget: paint tris 3064 / cap 6000; ink tris 3064; total 6128 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-survivor-camp-spec -->
