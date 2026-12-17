@@ -150,9 +150,9 @@ def head_region(r, key):
     r.hatch(mix(base, WHITE, 0.24), spacing=sp, direction=1, width=1)
     r.hatch(mix(base, INK, 0.36), spacing=sp * 1.4, direction=-1, width=1)
     if key == "front":
-        r.rect(0.17, 0.40, 0.83, 0.51, mix(slit, INK, 0.18))
-        r.rect(0.19, 0.42, 0.81, 0.49, slit)
-        r.rect(0.19, 0.42, 0.81, 0.435, mix(slit, WHITE, 0.18))
+        r.rect(0.17, 0.42, 0.83, 0.50, mix(slit, INK, 0.18))
+        r.rect(0.19, 0.435, 0.81, 0.485, slit)
+        r.rect(0.19, 0.435, 0.81, 0.448, mix(slit, WHITE, 0.18))
         for cu in (0.36, 0.64):
             r.ell(cu, 0.462, 0.075, 0.032, mix(PAL["charcoal"], INK, 0.35))
             r.ell(cu, 0.458, 0.045, 0.020, PAL["charcoal"])
@@ -494,7 +494,7 @@ def muzzle_region(r, key, base):
     if key == "front":
         r.ell(0.50, 0.50, 0.42, 0.42, mix(base, INK, 0.50))
         r.ell(0.50, 0.50, 0.30, 0.30, mix(base, INK, 0.80))
-        r.ell(0.50, 0.50, 0.16, 0.16, (8, 8, 8))
+        r.ell(0.50, 0.50, 0.16, 0.16, (54, 42, 34))
         r.ell(0.40, 0.62, 0.08, 0.05, mix(base, WHITE, 0.28))
     else:
         r.rect(0.0, 0.36, 1.0, 0.44, mix(base, WHITE, 0.18))
@@ -599,6 +599,23 @@ def paint_region(name, key, r, base):
         hatch_over(r, base)
 
 
+
+def lift_luma(img, floor=40):
+    """Hard gate: every atlas pixel has Rec.601 luma >= floor."""
+    px = img.load()
+    w, h = img.size
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y][:3]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if lum < floor:
+                k = int(__import__("math").ceil(floor - lum))
+                px[x, y] = (min(255, r + k), min(255, g + k), min(255, b + k))
+                n += 1
+    return n
+
+
 def paint_tile(name, base):
     s = L.PART_BY_NAME[name][6]
     tile = Image.new("RGB", (s, s), mix(base, INK, 0.55))
@@ -618,6 +635,12 @@ def main():
         tile = paint_tile(name, BASE[name])
         canvas.paste(tile, (tx, ty))
         assert 0 <= tx and tx + s <= L.ATLAS and 0 <= ty and ty + s <= L.ATLAS, name
+    lifted = lift_luma(canvas, 40)
+    px = canvas.load()
+    minl = min(0.299 * px[x, y][0] + 0.587 * px[x, y][1] + 0.114 * px[x, y][2]
+               for x in range(L.ATLAS) for y in range(L.ATLAS))
+    print("LUMA_FLOOR lifted %d min luma %.2f" % (lifted, minl))
+    assert minl >= 40.0, minl
     canvas.save(OUT, "PNG")
     print("ATLAS %s %d bytes, %d tiles, used height %d" % (
         OUT, os.path.getsize(OUT), len(L.PARTS), L.ATLAS_USED_H))

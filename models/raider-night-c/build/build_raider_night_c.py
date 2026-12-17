@@ -9,7 +9,7 @@ LINEAR keys, 3 aliases are copies), 7. audit props, 8. save editable .blend
 (34 parts + ink) to the repo, 9. join to 5 nodes (Body, Gear_Hood, Gear_Pack,
 Gear_Rifle + ink), export GLB, strip MCP scene extras.
 
-Run from the repo root:  exec(open(<workspace>/models/raider-night-c-build/build_raider_night_c.py, encoding='utf-8').read())
+Run from the repo root:  exec(open(<repo>/models/raider-night-c/build/build_raider_night_c.py, encoding='utf-8').read())
 """
 import hashlib
 import json
@@ -23,12 +23,12 @@ import bpy
 from mathutils import Euler, Vector
 
 WS = r"C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f"
-BUILD = os.path.join(WS, "models", "raider-night-c-build")
+BUILD = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(WS, "skate-refs")
 OUT_DIR = os.path.join(REPO, "models", "raider-night-c")
 BLEND = os.path.join(OUT_DIR, "raider-night-c.blend")
 GLB = os.path.join(OUT_DIR, "raider-night-c.glb")
-ATLAS_SRC = os.path.join(BUILD, "raider-night-c-paint.png")
+ATLAS_SRC = os.path.join(OUT_DIR, "raider-night-c-paint.png")
 ATLAS_DST = os.path.join(OUT_DIR, "raider-night-c-paint.png")
 if BUILD not in sys.path:
     sys.path.insert(0, BUILD)
@@ -164,7 +164,8 @@ def make_ink_material():
     return m
 
 
-shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
 atlas_img = bpy.data.images.load(ATLAS_DST)
 atlas_img.name = "TX_" + PREFIX + "_paint"
 atlas_img.colorspace_settings.name = "sRGB"
@@ -527,6 +528,75 @@ for p in L.PARTS:
 log("parts ok n=%d faces=%d" % (len(PART_OBJS), sum(len(o.data.polygons) for o in PART_OBJS.values())))
 assert sum(L.TRIS[p[0]] for p in L.PARTS) == 3564
 
+# ------------------------------------- two-handed rifle hold (rest pose) ----
+# Re-pose the arm rest bones so the right mitt grips the stock wrist and the
+# left mitt grips the fore-end; the sleeve and mitt meshes follow their bones.
+ARM_HOLD = {
+    "R": {"S": (0.27, 1.43, 0.01), "G": (0.26, 1.15, -0.005), "pole": (0.1, 0.0, -1.0)},
+    "L": {"S": (-0.15, 1.40, -0.04), "G": (0.205, 1.078, -0.30), "pole": (-0.2, 0.0, -1.0)},
+}
+ARM_PART_BONE = {
+    "Jacket_Sleeve_Upper_L": "upper_arm.L", "Jacket_Sleeve_Upper_R": "upper_arm.R",
+    "Jacket_Sleeve_Fore_L": "lower_arm.L", "Jacket_Sleeve_Fore_R": "lower_arm.R",
+    "Mits_L": "hand.L", "Mits_R": "hand.R",
+}
+
+
+def _s2b(p):
+    return Vector((p[0], -p[2], p[1]))
+
+
+def _ik_elbow(S, G, pole, L1=0.30, L2=0.27):
+    d = (G - S).length
+    a = (G - S) / d
+    x = (L1 * L1 - L2 * L2 + d * d) / (2.0 * d)
+    h = math.sqrt(max(0.0, L1 * L1 - x * x))
+    p = pole - a * pole.dot(a)
+    if p.length < 1e-6:
+        p = Vector((1.0, 0.0, 0.0)) - a * a.x
+    return S + a * x + p.normalized() * h
+
+
+ARM_BONES = ["upper_arm.L", "lower_arm.L", "hand.L", "upper_arm.R", "lower_arm.R", "hand.R"]
+OLD_MAT = {b: arm_data.bones[b].matrix_local.copy() for b in ARM_BONES}
+NEW_JOINTS = {}
+for side, cfg in ARM_HOLD.items():
+    S = _s2b(cfg["S"])
+    G = _s2b(cfg["G"])
+    pole = _s2b(cfg["pole"])
+    E = _ik_elbow(S, G, pole)
+    u = (G - E).normalized()
+    W = E + u * 0.29
+    HT = W + u * 0.08
+    NEW_JOINTS[side] = (S, E, W, HT)
+    log("ARM %s S=(%.3f,%.3f,%.3f) E=(%.3f,%.3f,%.3f) W=(%.3f,%.3f,%.3f) G=(%.3f,%.3f,%.3f)" % (
+        side, S.x, S.y, S.z, E.x, E.y, E.z, W.x, W.y, W.z, G.x, G.y, G.z))
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode="EDIT")
+for side, (S, E, W, HT) in NEW_JOINTS.items():
+    eb = arm_data.edit_bones["upper_arm." + side]
+    eb.head = S
+    eb.tail = E
+    eb.align_roll(Vector((0.0, 1.0, 0.0)))
+    eb = arm_data.edit_bones["lower_arm." + side]
+    eb.head = E
+    eb.tail = W
+    eb.align_roll(Vector((0.0, 1.0, 0.0)))
+    eb = arm_data.edit_bones["hand." + side]
+    eb.head = W
+    eb.tail = HT
+    eb.align_roll(Vector((0.0, 1.0, 0.0)))
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.update()
+NEW_MAT = {b: arm_data.bones[b].matrix_local.copy() for b in ARM_BONES}
+for pname, bname in ARM_PART_BONE.items():
+    T = NEW_MAT[bname] @ OLD_MAT[bname].inverted()
+    me = PART_OBJS[pname].data
+    for v in me.vertices:
+        v.co = T @ v.co
+    me.update()
+log("arm hold applied")
+
 # ------------------------------------------------------------- ink hull -----
 hull_names = L.HULL_PARTS
 assert len(hull_names) == 34, len(hull_names)
@@ -662,10 +732,15 @@ KEYMAP = {
 }
 
 
+ARM_KEYS = ("upper_arm.L", "upper_arm.R", "lower_arm.L", "lower_arm.R", "hand.L", "hand.R")
+
+
 def merge(over):
     r = dict(BASE)
     for k, v in over.items():
         r[KEYMAP[k]] = v
+    for k in ARM_KEYS:
+        r[k] = (0, 0, 0)
     return r
 
 
@@ -715,36 +790,32 @@ def clip_walk():
 
 
 def clip_point():
-    # aim / fire one-shot, no jump: raise and shoulder 0..8, aim hold 8..14,
-    # recoil kick 14..16, settle 16..28, lower 28..44 (frames at 30 fps)
+    # aim / fire one-shot, no jump: torso leans back to raise the rifle toward
+    # the aim 0..8, aim hold 8..14, recoil kick 14..16 (torso back + hips
+    # back), settle 16..30, recover 30..44 (frames at 30 fps). Arms stay at
+    # the rest hold so both mitts keep the rifle (right wrist, left fore-end).
     aim = {
-        "spine": (-5, 5, 0), "chest": (-4, 7, 0), "neck": (0, -2, 0), "head": (-5, -4, 0),
-        "ua_r": (3, 0, 2), "la_r": (7, 0, 0), "hand_r": (1, 0, 0),
-        "ua_l": (2, 0, -1), "la_l": (6, 0, 0),
-        "ul_l": (5, 0, 0), "ll_l": (-8, 0, 0), "foot_l": (2, 0, 0),
-        "ul_r": (3, 0, 0), "ll_r": (-6, 0, 0), "foot_r": (1, 0, 0),
+        "spine": (7, 3, 0), "chest": (9, 4, 0), "neck": (-2, -1, 0), "head": (-4, -2, 0),
+        "ul_l": (4, 0, 0), "ll_l": (-6, 0, 0), "foot_l": (2, 0, 0),
+        "ul_r": (3, 0, 0), "ll_r": (-5, 0, 0), "foot_r": (1, 0, 0),
     }
     recoil = {
-        "spine": (0, 4, 0), "chest": (1, 5, 0), "neck": (-1, -1, 0), "head": (-3, -3, 0),
-        "ua_r": (4, 0, 2), "la_r": (8, 0, 0), "hand_r": (-2, 0, 0),
-        "ua_l": (1, 0, -1), "la_l": (4, 0, 0),
-        "ul_l": (6, 0, 0), "ll_l": (-9, 0, 0), "foot_l": (2, 0, 0),
-        "ul_r": (4, 0, 0), "ll_r": (-7, 0, 0), "foot_r": (1, 0, 0),
+        "spine": (11, 2, 0), "chest": (13, 3, 0), "neck": (-3, -1, 0), "head": (-5, -2, 0),
+        "ul_l": (5, 0, 0), "ll_l": (-7, 0, 0), "foot_l": (2, 0, 0),
+        "ul_r": (4, 0, 0), "ll_r": (-6, 0, 0), "foot_r": (1, 0, 0),
     }
     return [
         K(0, {}),
-        K(4, {"spine": (-3, 3, 0), "chest": (-2, 4, 0), "head": (-4, -2, 0),
-              "ua_r": (2, 0, 1), "la_r": (4, 0, 0), "ua_l": (1, 0, 0), "la_l": (3, 0, 0),
-              "ul_l": (3, 0, 0), "ll_l": (-5, 0, 0), "ul_r": (2, 0, 0), "ll_r": (-4, 0, 0)},
-          (0.0, 0.008, -0.008)),
-        K(8, aim, (0.0, 0.015, -0.016)),
-        K(14, aim, (0.0, 0.018, -0.018)),
-        K(16, recoil, (0.0, -0.012, -0.010)),
-        K(22, aim, (0.0, 0.008, -0.014)),
-        K(30, {"spine": (-3, 2, 0), "chest": (-2, 3, 0), "head": (-3, -2, 0),
-               "ua_r": (1, 0, 1), "la_r": (3, 0, 0), "ua_l": (1, 0, 0), "la_l": (2, 0, 0),
+        K(4, {"spine": (3, 1, 0), "chest": (4, 2, 0), "head": (-3, -1, 0),
+              "ul_l": (2, 0, 0), "ll_l": (-3, 0, 0), "ul_r": (1, 0, 0), "ll_r": (-2, 0, 0)},
+          (0.0, 0.010, 0.0)),
+        K(8, aim, (0.0, 0.020, 0.0)),
+        K(14, aim, (0.0, 0.020, 0.0)),
+        K(16, recoil, (0.0, -0.020, 0.0)),
+        K(22, aim, (0.0, 0.005, 0.0)),
+        K(30, {"spine": (3, 1, 0), "chest": (4, 2, 0), "head": (-3, -1, 0),
                "ul_l": (2, 0, 0), "ll_l": (-3, 0, 0)},
-           (0.0, 0.004, -0.006)),
+          (0.0, 0.0, 0.0)),
         K(44, {}),
     ]
 
@@ -1003,6 +1074,69 @@ for cname, fn in CLIPS:
     ACTIONS[cname] = act
     log("CLIP %-11s keys=%d fcurves=%d kps=%d frames=%s" % (
         cname, len(keys), len(act_fcurves(act)), nk, tuple(act.frame_range)))
+def _min_paint_z():
+    dg = bpy.context.evaluated_depsgraph_get()
+    mn = 1e9
+    for o in PART_OBJS.values():
+        oe = o.evaluated_get(dg)
+        me = oe.to_mesh()
+        mw = oe.matrix_world
+        for v in me.vertices:
+            z = (mw @ v.co).z
+            if z < mn:
+                mn = z
+        oe.to_mesh_clear()
+    return mn
+
+
+def ground_action(act):
+    """Lift the hips keys of one action so no paint vertex goes below z=0
+    at any key or integer frame (boots on or above the ground)."""
+    ad.action = act
+    if hasattr(ad, "action_slot") and len(act.slots):
+        ad.action_slot = act.slots[0]
+    fcs = act_fcurves(act)
+    hfc = [f for f in fcs if f.data_path == 'pose.bones["hips"].location' and f.array_index == 1][0]
+    kps = sorted(hfc.keyframe_points, key=lambda k: k.co.x)
+    up = 0.0
+    for _pass in range(4):
+        changed = False
+        for k in kps:
+            scn.frame_set(int(round(k.co.x)))
+            bpy.context.view_layer.update()
+            z = _min_paint_z()
+            if z < -0.0002:
+                k.co.y += (-z) + 0.0015
+                k.handle_left.y += (-z) + 0.0015
+                k.handle_right.y += (-z) + 0.0015
+                changed = True
+        hfc.update()
+        worst = 0.0
+        for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1):
+            scn.frame_set(f)
+            bpy.context.view_layer.update()
+            z = _min_paint_z()
+            if z < worst:
+                worst = z
+        if worst < -0.0002:
+            d = -worst + 0.002
+            for k in kps:
+                k.co.y += d
+                k.handle_left.y += d
+                k.handle_right.y += d
+            hfc.update()
+            up += d
+            changed = True
+        if not changed:
+            break
+    scn.frame_set(0)
+    bpy.context.view_layer.update()
+    z0 = _min_paint_z()
+    log("GROUND %-11s min_z=%.5f extra_lift=%.4f" % (act.name, z0, up))
+
+
+for cname, _fn in CLIPS:
+    ground_action(ACTIONS[cname])
 for aname, src in ALIASES:
     a = ACTIONS[src].copy()
     a.name = aname
@@ -1047,8 +1181,12 @@ allbb = [[min(min(v.co[k] for v in o.data.vertices) for o in FINAL.values()) for
          [max(max(v.co[k] for v in o.data.vertices) for o in FINAL.values()) for k in range(3)]]
 log("PAINT bbox x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     allbb[0][0], allbb[1][0], allbb[0][1], allbb[1][1], allbb[0][2], allbb[1][2]))
-for k, (lo, hi) in enumerate(((-0.37, 0.37), (-0.33, 0.785), (0.0, 1.86))):
-    assert abs(allbb[0][k] - lo) < 1e-4 and abs(allbb[1][k] - hi) < 1e-4, ("bounds", k, allbb)
+EXPECT_BOUNDS = ((-0.2408, 0.3811), (-0.33, 0.785), (0.0, 1.86))
+log("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
+    allbb[0][0], allbb[1][0], allbb[0][1], allbb[1][1], allbb[0][2], allbb[1][2]))
+if EXPECT_BOUNDS is not None:
+    for k, (lo, hi) in enumerate(EXPECT_BOUNDS):
+        assert abs(allbb[0][k] - lo) < 1e-4 and abs(allbb[1][k] - hi) < 1e-4, ("bounds", k, allbb)
 ib = [min(v.co[k] for v in ink.data.vertices) for k in range(3)], [max(v.co[k] for v in ink.data.vertices) for k in range(3)]
 log("INK bbox x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f tris=%d verts=%d" % (
     ib[0][0], ib[1][0], ib[0][1], ib[1][1], ib[0][2], ib[1][2],
