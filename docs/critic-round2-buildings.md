@@ -577,3 +577,17 @@
 1. Trim the brace panels to butt the corner legs: `Brace_Front`/`Brace_Back` size x 2.3 → 2.16 (x ±1.08, clears legs x ±1.09), `Brace_Left`/`Brace_Right` size z 2.3 → 2.16 — clears 0.0096 m³ ×8.
 2. Shrink `Solar_Panel` width 1.0 → 0.88 m at x -1.84 (x -2.28..-1.40, inside bounds -2.3) — clears `Leg_BL` 0.00315 and `Footing_BL` 0.005 m³.
 3. Move `Dish` x 0.35 → 0.41 (x 0.11..0.71, clears `Mast` x ±0.09) — clears 0.00504 m³; tick the spec Done-when boxes and plate evidence.
+
+## Loop re-check: redrock-fuel (fix pass 3, 131b7f3)
+
+- **Date:** 2026-12-17. **Branch:** `model/redrock-fuel` head `131b7f3` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** ink growth cap multiplier 1.5 → 1.4 × `INK_T` (45 → 42 mm) on `Apron` sides in `build_redrock_fuel.py`.
+- **Gates:** GLB 723,756 B, SHA-256 `b661d3d4a8f7bfbb…`; **manifest still 718,348 → FAIL** (needs 723,756); plain GLB; 31 nodes (2 mesh + 29 empties); 2 draws, 2 materials; 4,472 + 4,472 = 8,944 tris; bounds x ±12, y 0..5.6, z ±8 exact; ink fringe max 30.1 mm (cap 45 mm ✓); **spec checker FAIL 0/1** — 4 Done-when rows written `- [x]` instead of `- [ ]`; overlaps 0.
+- **Pass-3 delta:** ink cap tightened to 42 mm (closed, was 45 mm at pass 2). UV stays clean: median 1.10x, p95 2.71x, max 2.80x (`RedrockFuel_FillCaps`, `Pump_0*` 2.71x), 0 tris > 5x.
+- **Still open:** manifest bytes stale; spec checker fail (checked Done-when boxes); atlas min **38.07**, 5,565 px < 40 (0 px < 30) — atlas unchanged since pass 2; no render/evidence.
+
+**Score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` redrock-fuel `bytes` 718,348 → 723,756 (and the README bytes line).
+2. Restore the 4 spec Done-when rows in `models/specs/redrock-fuel.md` lines 87–90 to `- [ ]` so `check_model_spec.py` passes 1/1.
+3. Raise the atlas luma floor to ≥40 in `paint_atlas.py` and re-run it (current min 38.07; 5,565 px < 40) — the pass-2/3 builds did not touch the atlas.
