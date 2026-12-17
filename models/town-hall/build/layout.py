@@ -41,12 +41,12 @@ PREFIX = "TownHall"
 ROOT_NAME = "town-hall"
 
 # 15 rings along y 0..0.6; alternate inset 0 / 0.04 (block courses)
-R_FOUNDATION = [(round(0.6 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(15)]
+R_FOUNDATION = [(round(0.6 * i / 14.0, 5), 0.0) for i in range(15)]
 # 60 rings along y 0.6..7.6; alternate inset 0 / 0.035 (brick banding)
-R_BODY = [(round(0.6 + 7.0 * i / 59.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(60)]
+R_BODY = [(round(0.6 + 7.0 * i / 59.0, 5), 0.0) for i in range(60)]
 # 12 rings along y 3.74..3.98: stone belt course with molded edges
-R_BELT = [(3.74, 0.0), (3.76, 0.0), (3.78, 0.015), (3.80, 0.015), (3.82, 0.03), (3.84, 0.03),
-          (3.88, 0.03), (3.90, 0.03), (3.92, 0.015), (3.94, 0.015), (3.96, 0.0), (3.98, 0.0)]
+R_BELT = [(1.20, 0.0), (1.22, 0.0), (1.24, 0.015), (1.26, 0.015), (1.28, 0.03), (1.30, 0.03),
+          (1.34, 0.03), (1.36, 0.03), (1.38, 0.015), (1.40, 0.015), (1.42, 0.0), (1.44, 0.0)]
 assert len(R_BELT) == 12
 
 
@@ -68,28 +68,28 @@ def _cornice_rings():
 
 R_CORNICE = _cornice_rings()
 # 15 rings along y 8.0..8.2; alternate inset 0 / 0.03 (tar roof ribs)
-R_ROOF_FLAT = [(round(8.0 + 0.2 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(15)]
+R_ROOF_FLAT = [(round(8.0 + 0.2 * i / 14.0, 5), 0.0) for i in range(15)]
 # flagpole stump: 2 rings along y 8.2..9.0, tapered 10-sided prism
 R_FLAGPOLE = [(8.2, 0.0), (9.0, 0.0)]
 S_FLAGPOLE = [(1.0, 1.0), (0.84, 0.84)]
 assert len(R_FLAGPOLE) == 2
 # 8 rings along z -3.07..-2.93: blank notice board slab with framed faces
-R_NOTICE = [(-3.070, 0.0), (-3.050, 0.0), (-3.040, 0.045), (-3.020, 0.045),
-            (-3.000, 0.020), (-2.980, 0.020), (-2.960, 0.0), (-2.930, 0.0)]
+R_NOTICE = [(-3.070, 0.0), (-3.050, 0.0), (-3.040, 0.0), (-3.020, 0.0),
+            (-3.000, 0.0), (-2.980, 0.0), (-2.960, 0.0), (-2.930, 0.0)]
 assert len(R_NOTICE) == 8
 # portico floor: 12 rings along z -7.0..-5.4; alternate inset 0 / 0.03
-R_FLOOR = [(round(-7.0 + 1.6 * i / 11.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(12)]
+R_FLOOR = [(round(-6.3 + 0.5 * i / 11.0, 5), 0.0) for i in range(12)]
 # 9 rings along z -7.0..-5.0: gable pediment prism
-R_PORTICO_ROOF = [(-7.0, 0.0), (-6.94, 0.0), (-6.90, 0.03), (-6.60, 0.03), (-6.30, 0.05),
-                  (-6.00, 0.03), (-5.70, 0.03), (-5.06, 0.0), (-5.0, 0.0)]
+R_PORTICO_ROOF = [(-7.0, 0.0), (-6.94, 0.0), (-6.90, 0.0), (-6.70, 0.0), (-6.40, 0.0),
+                  (-6.10, 0.0), (-5.90, 0.0), (-5.84, 0.0), (-5.8, 0.0)]
 assert len(R_PORTICO_ROOF) == 9
 assert all(R_PORTICO_ROOF[j][0] < R_PORTICO_ROOF[j + 1][0] for j in range(8))
 # steps: 6 rings along x each
-R_STEP_LOWER = [(-2.2, 0.0), (-2.12, 0.0), (-2.08, 0.02), (2.08, 0.02), (2.12, 0.0), (2.2, 0.0)]
-R_STEP_UPPER = [(-1.8, 0.0), (-1.72, 0.0), (-1.68, 0.02), (1.68, 0.02), (1.72, 0.0), (1.8, 0.0)]
+R_STEP_LOWER = [(-2.2, 0.0), (-2.12, 0.0), (-2.08, 0.0), (2.08, 0.0), (2.12, 0.0), (2.2, 0.0)]
+R_STEP_UPPER = [(-1.8, 0.0), (-1.72, 0.0), (-1.68, 0.0), (1.68, 0.0), (1.72, 0.0), (1.8, 0.0)]
 assert len(R_STEP_LOWER) == 6 and len(R_STEP_UPPER) == 6
 # rear stoop: 5 rings along z 5.75..7.0 (rect flat)
-R_REAR_STOOP = [(5.75, 0.0), (5.90, 0.0), (6.10, 0.03), (6.80, 0.03), (7.0, 0.0)]
+R_REAR_STOOP = [(5.80, 0.0), (5.90, 0.0), (6.10, 0.0), (6.80, 0.0), (7.0, 0.0)]
 assert len(R_REAR_STOOP) == 5
 # columns: 4 rings along y 0.6..3.4 (oct flat): base, taper, cap
 R_COLUMN = [(0.60, 0.0), (0.72, 0.015), (3.28, 0.015), (3.40, 0.0)]
@@ -147,7 +147,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_FOUNDATION)),
     ("Body", "Paint", (19.6, 7.0, 11.6), (0.0, 4.1, 0.0), "#984436", 480, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_BODY)),
-    ("Belt_Course", "Paint", (19.8, 0.24, 11.8), (0.0, 3.86, 0.0), "#D6C3A3", 96, "prism",
+    ("Belt_Course", "Paint", (19.8, 0.24, 11.8), (0.0, 1.32, 0.0), "#D6C3A3", 96, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_BELT)),
     ("Cornice", "Paint", (20.0, 0.4, 12.0), (0.0, 7.8, 0.0), "#B8664F", 240, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_CORNICE)),
@@ -157,45 +157,45 @@ PARTS = [
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_FLAGPOLE, scale=S_FLAGPOLE)),
     ("Notice_Board", "Paint", (1.6, 0.8, 0.14), (3.5, 8.6, -3.0), "#6A5040", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_NOTICE)),
-    ("Portico_Floor", "Paint", (6.4, 0.2, 1.6), (0.0, 0.5, -6.2), "#B4B2A6", 96, "prism",
+    ("Portico_Floor", "Paint", (6.4, 0.6, 0.5), (0.0, 0.3, -6.05), "#B4B2A6", 96, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_FLOOR)),
-    ("Portico_Roof", "Paint", (7.0, 0.4, 2.0), (0.0, 3.6, -6.0), "#D6C3A3", 180, "prism",
+    ("Portico_Roof", "Paint", (7.0, 0.4, 1.2), (0.0, 3.6, -6.4), "#D6C3A3", 180, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_PORTICO_ROOF)),
-    ("Steps_Lower", "Paint", (4.4, 0.2, 1.2), (0.0, 0.1, -6.4), "#B4B2A6", 48, "prism",
+    ("Steps_Lower", "Paint", (4.4, 0.2, 0.35), (0.0, 0.1, -6.825), "#B4B2A6", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_STEP_LOWER)),
-    ("Steps_Upper", "Paint", (3.6, 0.2, 0.8), (0.0, 0.3, -6.4), "#B4B2A6", 48, "prism",
+    ("Steps_Upper", "Paint", (3.6, 0.4, 0.35), (0.0, 0.2, -6.475), "#B4B2A6", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_STEP_UPPER)),
-    ("Rear_Stoop", "Paint", (4.0, 0.4, 1.25), (0.0, 0.2, 6.375), "#8C7A64", 36, "prism",
+    ("Rear_Stoop", "Paint", (4.0, 0.4, 1.2), (0.0, 0.2, 6.4), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_REAR_STOOP)),
-    ("Col_L1", "Paint", COL_SIZE, (-2.7, 2.0, -6.4), "#D6C3A3", 60, "prism",
+    ("Col_L1", "Paint", COL_SIZE, (-2.7, 2.0, -6.05), "#D6C3A3", 60, "prism",
      dict(axis="y", prof="oct", c=0.03, cap="flat", style="box", rings=R_COLUMN)),
-    ("Col_L2", "Paint", COL_SIZE, (-0.9, 2.0, -6.4), "#D6C3A3", 60, "prism",
+    ("Col_L2", "Paint", COL_SIZE, (-1.9, 2.0, -6.05), "#D6C3A3", 60, "prism",
      dict(axis="y", prof="oct", c=0.03, cap="flat", style="box", rings=R_COLUMN)),
-    ("Col_R1", "Paint", COL_SIZE, (0.9, 2.0, -6.4), "#D6C3A3", 60, "prism",
+    ("Col_R1", "Paint", COL_SIZE, (1.9, 2.0, -6.05), "#D6C3A3", 60, "prism",
      dict(axis="y", prof="oct", c=0.03, cap="flat", style="box", rings=R_COLUMN)),
-    ("Col_R2", "Paint", COL_SIZE, (2.7, 2.0, -6.4), "#D6C3A3", 60, "prism",
+    ("Col_R2", "Paint", COL_SIZE, (2.7, 2.0, -6.05), "#D6C3A3", 60, "prism",
      dict(axis="y", prof="oct", c=0.03, cap="flat", style="box", rings=R_COLUMN)),
-    ("Door_Leaf_L", "Paint", (1.28, 3.0, 0.2), (-0.66, 2.1, -5.9), "#43332A", 140, "prism",
+    ("Door_Leaf_L", "Paint", (1.28, 2.7, 0.2), (-0.64, 2.05, -5.9), "#43332A", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOOR)),
-    ("Door_Leaf_R", "Paint", (1.28, 3.0, 0.2), (0.66, 2.1, -5.9), "#43332A", 140, "prism",
+    ("Door_Leaf_R", "Paint", (1.28, 2.7, 0.2), (0.64, 2.05, -5.9), "#43332A", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOOR)),
-    ("Door_Threshold", "Paint", (2.8, 0.1, 0.3), (0.0, 0.65, -5.88), "#B4B2A6", 24, "prism",
+    ("Door_Threshold", "Paint", (2.8, 0.1, 0.42), (0.0, 0.65, -6.01), "#B4B2A6", 24, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_THRESHOLD)),
-    ("Win_Front_L1", "Paint", WIN_F_SIZE, (-4.2, 4.6, -5.86), "#3B4A5A", 132, "prism",
+    ("Win_Front_L1", "Paint", WIN_F_SIZE, (-4.2, 4.6, -5.88), "#3B4A5A", 132, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WINF)),
-    ("Win_Front_L2", "Paint", WIN_F_SIZE, (-6.8, 4.6, -5.86), "#3B4A5A", 132, "prism",
+    ("Win_Front_L2", "Paint", WIN_F_SIZE, (-6.8, 4.6, -5.88), "#3B4A5A", 132, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WINF)),
-    ("Win_Front_R1", "Paint", WIN_F_SIZE, (4.2, 4.6, -5.86), "#3B4A5A", 132, "prism",
+    ("Win_Front_R1", "Paint", WIN_F_SIZE, (4.2, 4.6, -5.88), "#3B4A5A", 132, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WINF)),
-    ("Win_Front_R2", "Paint", WIN_F_SIZE, (6.8, 4.6, -5.86), "#3B4A5A", 132, "prism",
+    ("Win_Front_R2", "Paint", WIN_F_SIZE, (6.8, 4.6, -5.88), "#3B4A5A", 132, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WINF)),
-    ("Win_Side_L1", "Paint", WIN_S_SIZE, (-9.86, 4.6, -2.6), "#3B4A5A", 120, "prism",
+    ("Win_Side_L1", "Paint", WIN_S_SIZE, (-9.88, 4.6, -2.6), "#3B4A5A", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINS)),
-    ("Win_Side_L2", "Paint", WIN_S_SIZE, (-9.86, 4.6, 2.6), "#3B4A5A", 120, "prism",
+    ("Win_Side_L2", "Paint", WIN_S_SIZE, (-9.88, 4.6, 2.6), "#3B4A5A", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINS)),
-    ("Win_Side_R1", "Paint", WIN_S_SIZE, (9.86, 4.6, -2.6), "#3B4A5A", 120, "prism",
+    ("Win_Side_R1", "Paint", WIN_S_SIZE, (9.88, 4.6, -2.6), "#3B4A5A", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINS)),
-    ("Win_Side_R2", "Paint", WIN_S_SIZE, (9.86, 4.6, 2.6), "#3B4A5A", 120, "prism",
+    ("Win_Side_R2", "Paint", WIN_S_SIZE, (9.88, 4.6, 2.6), "#3B4A5A", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINS)),
     ("Sandbags_L", "Paint", SAND_SIZE, (-4.4, 0.25, -6.6), "#B59E78", 120, "prism",
      dict(axis="x", prof="10", c=0.0, cap="fan", style="box", rings=R_SANDBAGS_L, scale=S_SANDBAGS)),

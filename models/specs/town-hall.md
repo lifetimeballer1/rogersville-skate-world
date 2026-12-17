@@ -23,31 +23,31 @@
 |---|---|---|---|---|---|---|
 | Foundation | concrete block base | 19.6 × 0.6 × 11.6 | 0, 0.3, 0 | #8C7A64 + #6A5A4A damp band | 120 | hull |
 | Body | red-brick box, two storeys | 19.6 × 7 × 11.6 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 480 | hull |
-| Belt_Course | stone belt course | 19.8 × 0.24 × 11.8 | 0, 3.86, 0 | #D6C3A3 | 96 | hull |
+| Belt_Course | stone belt course between floors (below all windows) | 19.8 × 0.24 × 11.8 | 0, 1.32, 0 | #D6C3A3 | 96 | hull |
 | Cornice | cornice + parapet cap | 20 × 0.4 × 12 | 0, 7.8, 0 | #B8664F + #6A2E25 shadow | 240 | hull |
 | Roof_Flat | flat roof slab | 19.2 × 0.2 × 11.2 | 0, 8.1, 0 | #56606A | 120 | hull |
 | Flagpole_Stump | flagpole stump, 8-sided | 0.16 × 0.8 × 0.16 | 0, 8.6, 0 | #8B939C | 40 | hull |
-| Notice_Board | blank notice board on posts | 1.6 × 0.8 × 0.14 | 3.5, 8.6, -3 | #6A5040 + #D6C3A3 blank paper | 60 | hull |
-| Portico_Floor | stone portico floor | 6.4 × 0.2 × 1.6 | 0, 0.5, -6.2 | #B4B2A6 | 96 | hull |
-| Portico_Roof | portico entablature + pediment | 7 × 0.4 × 2 | 0, 3.6, -6 | #D6C3A3 + #984436 | 180 | hull |
-| Steps_Lower | stone step | 4.4 × 0.2 × 1.2 | 0, 0.1, -6.4 | #B4B2A6 | 48 | hull |
-| Steps_Upper | stone step | 3.6 × 0.2 × 0.8 | 0, 0.3, -6.4 | #B4B2A6 | 48 | hull |
-| Rear_Stoop | concrete stoop | 4 × 0.4 × 1.25 | 0, 0.2, 6.375 | #8C7A64 | 36 | hull |
-| Col_L1 | column, 8-sided | 0.28 × 2.8 × 0.28 | -2.7, 2, -6.4 | #D6C3A3 | 60 | hull |
-| Col_L2 | column, 8-sided | 0.28 × 2.8 × 0.28 | -0.9, 2, -6.4 | #D6C3A3 | 60 | hull |
-| Col_R1 | column, 8-sided | 0.28 × 2.8 × 0.28 | 0.9, 2, -6.4 | #D6C3A3 | 60 | hull |
-| Col_R2 | column, 8-sided | 0.28 × 2.8 × 0.28 | 2.7, 2, -6.4 | #D6C3A3 | 60 | hull |
-| Door_Leaf_L | double door leaf | 1.28 × 3 × 0.2 | -0.66, 2.1, -5.9 | #43332A + #907060 panels | 140 | hull |
-| Door_Leaf_R | double door leaf | 1.28 × 3 × 0.2 | 0.66, 2.1, -5.9 | #43332A + #907060 panels | 140 | hull |
-| Door_Threshold | stone threshold | 2.8 × 0.1 × 0.3 | 0, 0.65, -5.88 | #B4B2A6 | 24 | hull |
-| Win_Front_L1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -4.2, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_L2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -6.8, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_R1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 4.2, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_R2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 6.8, 4.6, -5.86 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Side_L1 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.86, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_L2 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.86, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_R1 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.86, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_R2 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.86, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Notice_Board | blank notice board slab, seated on the roof top | 1.6 × 0.8 × 0.14 | 3.5, 8.6, -3 | #6A5040 + #D6C3A3 blank paper | 60 | hull |
+| Portico_Floor | stone portico floor block (stylobate) | 6.4 × 0.6 × 0.5 | 0, 0.3, -6.05 | #B4B2A6 | 96 | hull |
+| Portico_Roof | portico entablature + convex gable pediment, flat soffit at y 3.4 | 7 × 0.4 × 1.2 | 0, 3.6, -6.4 | #D6C3A3 + #984436 | 180 | hull |
+| Steps_Lower | stone step | 4.4 × 0.2 × 0.35 | 0, 0.1, -6.825 | #B4B2A6 | 48 | hull |
+| Steps_Upper | stone step (solid to ground) | 3.6 × 0.4 × 0.35 | 0, 0.2, -6.475 | #B4B2A6 | 48 | hull |
+| Rear_Stoop | concrete stoop | 4 × 0.4 × 1.2 | 0, 0.2, 6.4 | #8C7A64 | 36 | hull |
+| Col_L1 | column, 8-sided | 0.28 × 2.8 × 0.28 | -2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
+| Col_L2 | column, 8-sided | 0.28 × 2.8 × 0.28 | -1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
+| Col_R1 | column, 8-sided | 0.28 × 2.8 × 0.28 | 1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
+| Col_R2 | column, 8-sided | 0.28 × 2.8 × 0.28 | 2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
+| Door_Leaf_L | double door leaf (butts the right leaf at x 0) | 1.28 × 2.7 × 0.2 | -0.64, 2.05, -5.9 | #43332A + #907060 panels | 140 | hull |
+| Door_Leaf_R | double door leaf (butts the left leaf at x 0) | 1.28 × 2.7 × 0.2 | 0.64, 2.05, -5.9 | #43332A + #907060 panels | 140 | hull |
+| Door_Threshold | stone threshold on the portico floor | 2.8 × 0.1 × 0.42 | 0, 0.65, -6.01 | #B4B2A6 | 24 | hull |
+| Win_Front_L1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -4.2, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_L2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -6.8, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_R1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 4.2, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Front_R2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 6.8, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
+| Win_Side_L1 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.88, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_L2 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.88, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_R1 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.88, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Side_R2 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.88, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
 | Sandbags_L | stacked sandbag wall | 2.4 × 0.5 × 0.6 | -4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
 | Sandbags_R | stacked sandbag wall | 2.4 × 0.5 × 0.6 | 4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
 
@@ -69,13 +69,28 @@
 ## Sheet traps
 
 - No lettering on the notice board, frieze or doors: blank paper and blank panels only (paint, not geometry).
+- The notice board is a single slab seated on the roof slab top (no post geometry): the sheet trap above wins over the older "on posts" wording.
 - Sandbags, brick courses, rust streaks and soot are paint; only the sandbag stacks are geometry (2 rows).
 - Class ink is 0.030 m, so every hulled part is at least 0.064 m thick: the threshold is 0.10 m, the flagpole stump 0.16 m, the notice board 0.14 m. No thin 0.04 m sills or 0.02 m boards.
 - Height 9.0 m is the flagpole stump top; the cornice is 8.0 m and the roof slab 8.2 m, so the roof does not float above the walls.
 
+## Fix pass 1 (critic audit, PR #126)
+
+- Atlas: `lift_luma(IMG, 40)` before save + assert min luma >= 40 (was min 24.34, 9,234 px under 30). Now min luma 40.19 (82,379 B); door leaf darks lifted too.
+- Portico_Roof: convex 10-point gable with flat soffit at y 3.40 (was concave gable with 5/10 flipped fan caps); trimmed to z -7.0..-5.8 so it butts the body front wall and does not pass through it. Column tops (y 3.4) touch the soffit.
+- Steps and floor: solid stack in front of the wall - Steps_Lower y 0..0.2, z -7.0..-6.65; Steps_Upper y 0..0.4, z -6.65..-6.3; Portico_Floor y 0..0.6, z -6.3..-5.8 - flat rings, no grooves, full face contact at z -6.65 and -6.3. Columns moved to z -6.05 (x -2.7, -1.9, 1.9, 2.7) so all four stand on the floor top (y 0.6) in front of the doors.
+- Doors: Door_Leaf_L/R butt at x 0 (centres -0.64 / +0.64, 0 mm slit); y 0.7..3.4 rests on the threshold (y 0.6..0.7, z -6.22..-5.8, on the floor top) and its head touches the portico soffit; threshold no longer embeds in Body.
+- Sandbags: flat bases - bottom vertices compressed to y 0, 99% contact (was ends up to 7.5 cm).
+- Belt_Course: moved from y 3.74..3.98 (through all 8 windows and their muntins) to y 1.20..1.44 between the storeys; clear of every window.
+- Windows: front windows z -5.88 (flush with wall z -5.8), side windows x ±9.88 (flush with wall x ±9.8); no 2 cm wall embed.
+- Notice_Board: flat framed relief removed on the prism rings, bottom face y 8.2 flat on the roof slab top (no float, full support); spec wording updated (slab on the roof, no posts).
+- Rear_Stoop: flat block z 5.8..7.0, y 0..0.4, butts the foundation rear wall at z 5.8 (was 5.75, 3 cm gap/embed).
+- UVs: `face_uv` aspect-true mapping - full tile within 3x aspect, otherwise isotropic sub-rect centred on the projection (kills 24x foundation / 76-82x belt stretch).
+- Ink: flat rings on Foundation, Body, Roof_Flat, Portico_Floor, Steps, Notice_Board, Rear_Stoop and Portico_Roof remove the groove cap bloat on those parts; Cornice keeps its relief (50 clamped verts remain on its dentil rings, 0.030 m ink thick).
+
 ## Done when
 
-- [ ] Bounds: x -10..10, y 0..9, z -7..7 m
-- [ ] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
-- [ ] Budget: paint tris 3356 / cap 6000; ink tris 3356; total 6712 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
+- [x] Bounds: x -10..10, y 0..9, z -7..7 m
+- [x] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
+- [x] Budget: paint tris 3356 / cap 6000; ink tris 3356; total 6712 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Hull manifest: 29 hull, 0 detail parts (see Ink)
