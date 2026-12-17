@@ -3344,7 +3344,7 @@ let contactWas = false; // wall contact last frame: impact loss is edge-triggere
 const stuckEscape = createStuckEscape(); // gas+hit+slow for 2s -> nudge out
 const trick = { air: 0, airV: 0, airTime: 0, spin: 0, charge: 0, flip: 0, shove: 0, shoveTarget: 0,
                 popBonus: 0, popKind: '' };
-// Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Up/Go) while
+// Tail manual (skate: hold Down/Brake) or wheelie (bike: hold Ollie) while
 // rolling grounded: pitch is the balance deviation in degrees from the
 // ~25 deg (20 bike) pose; past +/-35 deg is a bail. See update().
 let manual = null; // {kind:'tail'|'wheelie', pitch, vel, t}
@@ -9034,8 +9034,8 @@ function startRun(timed, survivalMode) {
     hint.textContent = isSurvival
       ? 'Move with arrows or WASD · G walks on foot · E to search or fight · V waves · P to pause'
       : state.timed
-        ? 'Space to ollie, hold ↓ manual (bike: hold ↑ wheelie), G walks on foot, P to pause, V to wave, C photo spots'
-        : 'Free skate: no clock. G walks on foot. Hold ↓ manual / ↑ wheelie. P pauses, V waves, C photo spots.';
+        ? 'Space to ollie, hold ↓ manual (bike: hold Space to wheelie), G walks on foot, P to pause, V to wave, C photo spots'
+        : 'Free skate: no clock. G walks on foot. Hold ↓ manual / hold Space wheelie. P pauses, V waves, C photo spots.';
     hint.style.opacity = '0.85';
     setTimeout(() => { if (hint) hint.style.opacity = '0'; }, 7000);
   }
@@ -9482,8 +9482,11 @@ function update(dt, clockDt) {
 
   // Manual key held rolling-and-grounded: skate Down would brake the manual
   // to a stop, so the brake is suppressed while it engages (coast instead).
+  // Bike wheelie is on the Ollie button (hold to wheelie, release pops out
+  // of it) — NOT on gas, so simply riding never pitches you into a balance
+  // bail. Skate tail manual stays on Down/brake.
   const manualWanted = trick.air <= 0.0001 && !grind && player.v > 2 &&
-    ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.gas));
+    ((player.type === 'skate' && input.brake) || (player.type === 'bike' && input.ollie));
   // Reverse shares the brake (car/bike categories only; the skateboard's
   // brake stays brake/manual): holding brake near standstill latches reverse
   // with hysteresis (engage below 0.4 m/s, drop out above 0.8) and ramps
@@ -9569,13 +9572,18 @@ function update(dt, clockDt) {
   brakeWas = input.brake;
 
   // Manual / wheelie balance. Skate: hold Down (brake suppressed above).
-  // Bike: hold Up. Pitch (deg) drifts under speed/time-scaled sine noise;
+  // Bike: hold Ollie (release pops out of the wheelie, see below).
+  // Pitch (deg) drifts under speed/time-scaled sine noise;
   // tap Left/Right to correct (heading only turns at 0.35x while in one).
   // Release the key, grind, slow under 2 m/s or leave the ground = clean
   // exit; |pitch| past 35 deg bails. Everything here is dt-driven, so
   // pause (update early-return) freezes it exactly like the run clock.
+  // Release frame of the Ollie button this update(): the pop below reads
+  // `manual` to award the wheelie-out bonus, so the exit check must not
+  // clear it first on that exact frame (ollieWas updates later, at 9612).
+  const ollieReleasedNow = !input.ollie && ollieWas;
   if (manual) {
-    const heldKey = manual.kind === 'wheelie' ? input.gas : input.brake;
+    const heldKey = manual.kind === 'wheelie' ? (input.ollie || ollieReleasedNow) : input.brake;
     const typeOk = manual.kind === 'wheelie' ? player.type === 'bike' : player.type === 'skate';
     if (!heldKey || !typeOk || !grounded || grind || player.v <= 2) manual = null;
   }
@@ -9623,7 +9631,7 @@ function update(dt, clockDt) {
     trick.shove = 0;
     trick.shoveTarget = 0;
     if (state.survival) state.stamina = Math.max(0, state.stamina - 4);
-    if (manual) { // popping out of a manual/wheelie doubles the landing
+    if (manual && manual.t >= 0.3) { // popping out of a held manual/wheelie doubles the landing
       trick.popBonus = 2;
       trick.popKind = manual.kind;
       manual = null;
@@ -9682,9 +9690,15 @@ function update(dt, clockDt) {
   // at 120 Hz) and made concave collider pockets inescapable. While contact
   // persists pushOut still cancels the into-wall movement, so the rider
   // slides along the wall at speed instead of sticking to it.
+  // Bail only on a genuine head-on hit: the into-wall fraction (heading
+  // vs contact normal, as in slideResponse) must exceed 0.55. A graze or
+  // corner clip at speed — common where collision rects run slightly past
+  // the drawn walls in grass/yards — scrubs speed and slides, no bail.
   if (hitAny && !contactWas) {
-    if (!grind && player.v > 4.2) bail();
-    player.v *= 0.5;
+    const nl = Math.hypot(pushX, pushY);
+    const into = nl > 1e-9 ? -(fx * pushX + fy * pushY) / nl : 0;
+    if (!grind && player.v > 4.2 && into > 0.55) bail();
+    else player.v *= 0.5;
   }
   // Slide along the wall: deflect heading toward the wall tangent and
   // shed only the into-wall speed, every touching frame, so angled hits
