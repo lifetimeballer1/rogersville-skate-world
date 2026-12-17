@@ -68,10 +68,10 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|---|
-| Radio_Body | box | 0.07 × 0.13 × 0.04 | 0.13, 1.34, -0.125 | chest | #2E2E2C | 32 | hull |
-| Radio_Antenna | box | 0.028 × 0.14 × 0.028 | 0.155, 1.465, -0.125 | chest | #2E2E2C | 16 | hull |
-| Radio_Speaker | box grille | 0.04 × 0.05 × 0.012 | 0.13, 1.37, -0.147 | chest | #6B6F6A | 12 | detail |
-| Radio_Clip | box belt clip | 0.06 × 0.02 × 0.03 | 0.13, 1.43, -0.12 | chest | #8B6F4E (tan), chest strap #8B6E4E | 16 | detail |
+| Radio_Body | box | 0.07 × 0.13 × 0.04 | -0.13, 1.34, -0.125 | chest | #2E2E2C | 32 | hull |
+| Radio_Antenna | box | 0.028 × 0.14 × 0.028 | -0.155, 1.465, -0.125 | chest | #2E2E2C | 16 | hull |
+| Radio_Speaker | box grille | 0.04 × 0.05 × 0.012 | -0.13, 1.37, -0.147 | chest | #6B6F6A | 12 | detail |
+| Radio_Clip | box belt clip | 0.06 × 0.02 × 0.03 | -0.13, 1.43, -0.12 | chest | #8B6F4E (tan), chest strap #8B6E4E | 16 | detail |
 
 ## Ink (all hulled parts, class thickness 0.012 m)
 
@@ -90,6 +90,7 @@
 
 ## Sheet traps
 
+- **Radio side (spec fix, v1.2 sheet):** the four Radio rows above were moved from +X to −X: `.L` is −X and the sheet, the brief and the DETAIL — BACKPACK + RADIO inset all put the radio on the character's LEFT shoulder strap (viewer's right in the front view), antenna over the left shoulder. Bounds, sizes and tri counts are unchanged.
 - **Atlas size:** sheet top-right says "UNREAL LOD0 BASE + 2048 MAPS". Game rule: painted atlas ≤ 1024 px. Use 1024.
 - "INK-AND-PAINT STYLIZED / UNREAL LOD0 BASE" is engine-neutral sheet chrome; the model goes into the three.js game as plain GLB.
 - The sheet's skateboard (bottom, top/bottom graphic) is **not** part of this model: the ride board is `skateboard.glb` and the melee pickup is `weapon-skateboard.glb`. Do not attach a board to the rig.
