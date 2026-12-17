@@ -82,3 +82,9 @@
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-storage-units-the-lockers-spec -->
+
+## roof fix round 1 (LK4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Fascia_Front raised to y 2.93..3.11. Counts unchanged: paint 3610, ink 3610, total 7220.
+
+<!-- LK4-spec -->

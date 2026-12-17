@@ -1,4 +1,5 @@
-"""# fixpass2-storage-units-the-lockers-seat-fence
+"""<!-- LK4-layout -->
+# fixpass2-storage-units-the-lockers-seat-fence
 Shared layout for storage-units-the-lockers (spec models/specs/storage-units-the-lockers.md).
 
 The Lockers self-storage block on an 18 x 8 x 4.6 m module (bounds x -9..9,
@@ -233,7 +234,7 @@ PARTS = [
      dict(axis="y", prof="oct", c=0.09, cap="flat", rings=R_VENT)),
     ("Roof_Vent_4", "Paint", (0.6, 0.4, 0.6), (3.6, 4.4, 1.0), "#8B939C", 44, "prism",
      dict(axis="y", prof="oct", c=0.09, cap="flat", rings=R_VENT)),
-    ("Fascia_Front", "Paint", (16.6, 0.18, 0.18), (-0.5, 2.98, -1.72), "#6E7048", 80, "prism",
+    ("Fascia_Front", "Paint", (16.6, 0.18, 0.18), (-0.5, 3.02, -1.72), "#6E7048", 80, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_FASCIA)),
     ("Bollard_1", "Paint", (0.16, 0.65, 0.16), (-7.8, 0.485, -1.85), "#A6512A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),

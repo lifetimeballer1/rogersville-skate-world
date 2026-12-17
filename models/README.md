@@ -642,3 +642,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
 
 <!-- fixpass1-storage-units-the-lockers-readme -->
+
+- **Fix pass 5 (roof, LK4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: Fascia_Front raised to y 2.93..3.11. Counts unchanged: 26 parts, paint 3,610, ink 3,610, total 7,220.
+
+<!-- LK4-readme -->

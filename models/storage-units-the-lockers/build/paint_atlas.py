@@ -179,6 +179,18 @@ BRASS = H("#C9AA56")
 
 
 # ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
 def paint_ground(t, col, rng):
     light = mix(col, (238, 236, 226), 0.46)
     dark = mix(col, ROOF_D, 0.52)
@@ -313,47 +325,19 @@ def paint_block_body(t, col, rng):
 
 
 def paint_block_roof(t, col, rng):
-    light = mix(col, RUST_L, 0.62)
-    dark = mix(col, ROOF_D, 0.72)
-    deep = mix(ROOF_D, (30, 22, 16), 0.42)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.28), (0, 0.34)], mix(col, light, 0.34))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # standing seams along u every 1/8 with light edge and dark shadow
-    for k in range(1, 8):
-        u = k / 8.0
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
-        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, light, 0.42), 1.0)
-        for vv in (0.10, 0.30, 0.52, 0.74, 0.92):
-            nail(t, u - 0.016, vv, deep, mix(light, (250, 226, 190), 0.42), 0.009, 0.013)
-    # horizontal panel seams
-    for v in (0.34, 0.68):
-        t.line([(0.0, v), (1.0, v)], deep, 1.7)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.38), 1.0)
-    # rust patches (#A6512A) and light streaks (#C97A3F)
-    for _ in range(11):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.06, 0.52)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.14, 0.34))],
-               mix(RUST_L, col, rng.uniform(0.10, 0.40)), rng.uniform(1.4, 2.8))
-    for _ in range(9):
-        cu = rng.uniform(0.06, 0.90)
-        cv = rng.uniform(0.14, 0.88)
-        ru = rng.uniform(0.035, 0.08)
-        t.ell(cu, cv, ru, ru * 0.62, mix(RUST, RUST_D, rng.uniform(0.10, 0.40)))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.30, mix(RUST_L, col, 0.30))
-    # ridge cap band (v < 0.06) and eave band (v > 0.94)
-    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, light, 0.34))
-    t.rect(0.0, 0.0, 1.0, 0.022, mix(light, (252, 232, 200), 0.34))
-    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.8)
-    t.rect(0.0, 0.94, 1.0, 1.0, mix(dark, deep, 0.34))
-    t.rect(0.0, 0.975, 1.0, 1.0, deep)
-    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.62, 0.96, 0.98, 0.028)
-    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.08, 0.96, 0.50, 0.026)
-    t.hatch(0.03, 0.06, 0.97, 0.24, mix(light, (255, 236, 204), 0.22), 8, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.80, 0.97, 0.99, deep, 12, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.44, 0.97, 0.70, deep, 7, 0.08, 0.72, 1.05)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+    # LK4-ROOF: 3 clean bands, crisp ribs, seams, rust streaks.
+    light = mix(col, RUST_L, 0.42)
+    dark = mix(col, ROOF_D, 0.68)
+    deep = mix(ROOF_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+    for v in (0.30, 0.62):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.18, 0.54, 0.86):
+        t.rect(u, 0.10, u + 0.03, 0.34, mix(RUST, col, 0.35))
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
 
 
 def _rollup(t, col, rng, rust_edge):
@@ -484,77 +468,31 @@ def paint_door_side(t, col, rng):
 
 
 def paint_vent(t, col, rng):
-    light = mix(col, (232, 238, 244), 0.46)
-    dark = mix(col, IRON, 0.72)
-    deep = mix(IRON, (18, 22, 26), 0.46)
-    bands_v(t, col, rng, light, dark)
-    # turbine fins: vertical lines every 1/10 u
-    for k in range(1, 10):
-        u = k / 10.0
-        t.line([(u, 0.14), (u, 0.86)], deep, 1.7)
-        t.line([(u + 0.012, 0.14), (u + 0.012, 0.86)], mix(col, light, 0.42), 1.0)
-    # top cap band and base flange
-    t.rect(0.0, 0.0, 1.0, 0.14, mix(col, light, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (250, 252, 255), 0.34))
-    t.line([(0.0, 0.14), (1.0, 0.14)], deep, 1.8)
-    t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.34))
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.8)
-    for u in (0.10, 0.30, 0.50, 0.70, 0.90):
-        nail(t, u, 0.07, deep, mix(light, (255, 255, 255), 0.42), 0.010, 0.010)
-        nail(t, u, 0.93, deep, mix(light, (255, 255, 255), 0.42), 0.010, 0.010)
-    # rust streaks and patches
-    for _ in range(6):
-        u = rng.uniform(0.06, 0.94)
-        v0 = rng.uniform(0.16, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.12, 0.28))],
-               mix(RUST, col, rng.uniform(0.15, 0.45)), rng.uniform(1.3, 2.4))
-    for _ in range(4):
-        cu = rng.uniform(0.10, 0.88)
-        cv = rng.uniform(0.20, 0.80)
-        ru = rng.uniform(0.03, 0.06)
-        t.ell(cu, cv, ru, ru * 0.62, mix(RUST, RUST_D, 0.30))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.30, RUST_L)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.70, 0.96, 0.98, 0.028)
-    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.06, 0.96, 0.40, 0.026)
-    t.hatch(0.03, 0.03, 0.97, 0.16, mix(light, (255, 255, 255), 0.22), 7, 0.08, -0.55, 1.1)
-    t.hatch(0.03, 0.80, 0.97, 0.99, deep, 11, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.36, 0.97, 0.66, deep, 8, 0.08, 0.72, 1.05)
-    t.wear(light, 3, 1.4)
+    # LK4-VENT: 3 clean bands, crisp turbine bands and rivets.
+    light = mix(col, (220, 226, 232), 0.42)
+    dark = mix(col, IRON, 0.62)
+    deep = mix(IRON, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.50, 0.86):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.14), (u, 0.86)], deep, 1.4)
+    rivets(t, ((0.12, 0.10), (0.50, 0.10), (0.88, 0.10), (0.12, 0.90), (0.50, 0.90), (0.88, 0.90)), deep, light)
 
 
 def paint_fascia(t, col, rng):
-    light = mix(col, (176, 184, 132), 0.44)
-    dark = mix(col, SLAT, 0.72)
-    deep = mix(SLAT, (16, 20, 12), 0.46)
-    bands_u(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 10)
-    t.rect(0.0, 0.0, 1.0, 0.24, mix(col, light, 0.34))
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(light, (226, 232, 196), 0.34))
-    t.line([(0.0, 0.24), (1.0, 0.24)], deep, 1.4)
-    t.rect(0.0, 0.74, 1.0, 1.0, mix(dark, deep, 0.34))
-    t.line([(0.0, 0.74), (1.0, 0.74)], deep, 1.5)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    # seams at the door bays (x -5.4, -2.7, 0.0, 2.7, 5.4 -> u 0.205, 0.367, 0.530, 0.693, 0.855)
-    for u in (0.205, 0.367, 0.530, 0.693, 0.855):
-        t.rect(u - 0.014, 0.0, u + 0.014, 1.0, mix(col, dark, 0.40))
-        t.line([(u - 0.014, 0.0), (u - 0.014, 1.0)], deep, 1.5)
-        t.line([(u + 0.014, 0.0), (u + 0.014, 1.0)], deep, 1.5)
-        nail(t, u, 0.36, deep, mix(IRON, (232, 238, 244), 0.42), 0.008, 0.014)
-        nail(t, u, 0.62, deep, mix(IRON, (232, 238, 244), 0.42), 0.008, 0.014)
-    # rust spots, scuffs, hatch
-    for _ in range(6):
-        cu = rng.uniform(0.04, 0.92)
-        cv = rng.uniform(0.30, 0.90)
-        ru = rng.uniform(0.020, 0.045)
-        t.ell(cu, cv, ru, ru * 0.60, mix(RUST, RUST_D, 0.30))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.30, RUST_L)
-    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.74, 0.96, 0.99, 0.026)
-    t.blobs(mix(col, light, 0.48), 8, 0.04, 0.06, 0.96, 0.34, 0.024)
-    cracks(t, rng, deep, 4, 0.06, 0.94, 0.14, 0.86, vertical=False)
-    t.hatch(0.03, 0.03, 0.97, 0.24, mix(light, (240, 244, 214), 0.22), 9, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.97, 0.98, deep, 11, 0.10, -0.7, 1.25)
-    t.wear(light, 4, 1.4)
+    # LK4-FASCIA: 3 clean bands, crisp seams and rivets.
+    light = mix(col, (190, 200, 150), 0.42)
+    dark = mix(col, SLAT, 0.68)
+    deep = mix(SLAT, (18, 20, 14), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.10, 0.30, 0.50, 0.70, 0.90):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    for v in (0.16, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.08, 0.50), (0.50, 0.50), (0.92, 0.50)), deep, light)
 
 
 def paint_bollard(t, col, rng):
