@@ -190,6 +190,7 @@ along X and depth along Z.
 | Quarantine barricade | `prop-quarantine-barricade` | ~5–6 m wide, ~1.2 m high |
 | Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
 | Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
+| Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -225,6 +226,33 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`prop-sandbag-stack` was rebuilt in the ink-and-paint style
+(`models/specs/prop-sandbag-stack.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a low
+cream-tan sandbag wall, 3 courses x 2 bags wide x 2 bags deep on the ground,
+1.20 x 0.61 x 0.48 m. New prop id, not in `web/model_pack.js` yet. A low cover
+prop; it is not the buildable tiered wall (`base-barricade` is a different
+file). 14 parts, all hull, 0 detail, on one painted mesh
+`PropSandbagStack_Paint`: 12 chamfered bags, each a 9-ring pillow prism
+(0.58 x 0.16 x 0.28 m, 72 tris) in 4 soft-chamfer shapes cycling A-D, and 2
+tie knots (0.04 x 0.05 x 0.05 m, 6-sided prism, 36 tris each) at the top
+corners (-0.58, 0.40, 0.28) and (0.58, 0.40, -0.28). 936 paint tris + 936 ink
+tris = 1872, 2 draws, 2 materials (`mat_prop-sandbag-stack`, `ink`), one
+1024 px hand-painted atlas (`models/prop-sandbag-stack/prop-sandbag-stack-paint.png`,
+14 tiles: 12 bag tiles at 224 px + 2 tie tiles at 128 px, 3 value bands +
+hatching on every tile; seams, folds, patches and dirt are paint only, no
+readable text). Nodes: `PropSandbagStack_Root`, `PropSandbagStack_Paint`,
+`PropSandbagStack_ink` (one merged shell over the 14 hull parts at 0.008 m,
+prop class; no detail rows). Bounds x -0.60..0.60, y 0.00..0.48, z
+-0.305..0.305 m: bags stay inside x ±0.59 and z ±0.285, tie knots reach
+x ±0.60 / z ±0.30, top course tops at y 0.48. Collision box x -0.60..0.60,
+y 0.00..0.48, z -0.305..0.305 m (1.20 x 0.60 x 0.48 m, matching the mesh). The
+ink material follows the style/verifier rule (roughness 1.0, specular 0,
+backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the
+spec; `Col` 3-step vertex colour is on the painted mesh only. Builder scripts:
+`models/prop-sandbag-stack/build/`. Editable source
+`models/prop-sandbag-stack/prop-sandbag-stack.blend` (packed atlas); GLB
+206,472 bytes, SHA-256 `3f8f380e3bdea02e2510cb3dacd75373b69f7d8e91d3c032131a6488456360b0`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
