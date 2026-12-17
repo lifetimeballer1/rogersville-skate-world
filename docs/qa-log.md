@@ -491,3 +491,64 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+
+## Verifier - 2026-12-17 - PR #59 bicycle (rebuilt)
+
+Branch: `verify/bicycle` (PR #59 head `2e3c3d9` merged on base `4c80ac3`). One PR against `feat/rogersville-skate-world`; never pushed to base; not merged. Added only this section, one `COORDINATION.md` line and 6 screenshots; no model, web or data file edited.
+
+Status: **PASS with ISSUES** - files, tests, noon look, nodes and game load pass; night readability at exposure 0.86 fails (ISSUES 1); missing rims/spokes are visible in game (ISSUES 2).
+
+### Files match PR #59
+- `models/bicycle/bicycle.glb`: **344,800 bytes**, SHA-256 `b48ec4e7a378744a54a5002d72edc4360ebc45322bb2a518c37e90a6f7a06847` = PR head blob and request. Base GLB was 212,108 bytes, SHA-256 `ae5907148b833870e1a472c79a72c2ac360e2de2d987e1d9c1b04014136c8c9f`.
+- `models/manifest.json`: `{"id": "bicycle", "file": "bicycle/bicycle.glb", "bytes": 344800}` (74 models total).
+- `models/README.md`: rebuild note (lines ~165-185) matches: 51 parts, 2,792 paint + 2,792 ink = 5,584 tris, 6 draws (waiver, same as police-cruiser), ink 0.014 m; ink material follows the style rule (roughness 1.0, specular 0, no COLOR_0) not the spec text.
+- GLB JSON chunk: glTF 2.0 (Blender I/O v5.2.40), `KHR_materials_specular`, no compression; 7 nodes: `Bicycle_Root` with `Bicycle_ink` (mesh, 2,792 tris, material `ink`), `Bicycle_Paint` (2,064 tris, `mat_bicycle`, COLOR_0), `crank_L` (92 tris, T [0, 0.27, 0.05]), `crank_R` (92, same), `wheel_F` (272, T [0, 0.34, -0.52]), `wheel_R` (272, T [0, 0.34, 0.52]); 5,584 tris total (2,064 + 2x92 + 2x272 paint = 2,792); 2 materials (`ink`, `mat_bicycle`); 1 PNG atlas `bicycle-paint`; no skins, no animations.
+- Spec note (base file, not changed by PR): `models/specs/bicycle.md` wheel table has only Tyre (24-sided ring, 0.06 x 0.68 x 0.68, #C9B89A sidewall, #2E2E2E tread, 180 tris), Hub (8-sided, 0.1 x 0.12 x 0.12, #6B6F6A, 60 tris), Axle nut (0.18 x 0.04 x 0.04, #8B939C, 32 tris); "Spokes are painted (light/dark stripes on the tyre sidewall and hub face), not separate thin boxes" -> no rim or spoke geometry is required by the spec. The "Spokes are painted..." and "Every tube/fender/basket panel is at least 0.036 m..." bullets are repeated about 8 times in the base spec file.
+
+### Spec check and node tests
+- `python3 tools/check_model_spec.py models/specs/bicycle.md`: PASS bicycle, 1/1 specs pass (exit 0).
+- `node tests/js/*.mjs` (Node v24.22.1, all exit 0): `base_house_barricade_test.mjs`, `base_house_glb_swap_test.mjs`, `base_house_raid_test.mjs`, `base_piece_dropin_test.mjs`, `model_slots_test.mjs`, `weapons_test.mjs` all PASS. No bicycle-specific test exists in `tests/js/`.
+
+### Browser check (390x844, cloud preview, local server of the merged branch, WebGL2 ANGLE)
+- `models/bicycle/bicycle.glb` fetched: HTTP 200, decoded 344,800 bytes. Old `/assets/player/vehicles/bicycle.glb` not requested (only bicycle resource: `/models/bicycle/bicycle.glb`). `modelPack`: failed [], warnings 0. `modelSources['playerVehicle.bike'] = 'new:bicycle'`.
+- Rig (`web/game.js` `loadPlayerVehicleTemplate` -> `makeGlbRig`; `warnVehicleNodes` requires `wheel_F`, `wheel_R`, `crank_L`, `crank_R` for bike): `rigs.bike.glb` true, no warnings; `rig.wheels` = 2 spin pivots, radius 0.34 each (`wheel_F`, `wheel_R`); `rig.cranks` holds `crank_L` + `crank_R`; rider mounted at `GLB_RIDER_OFFSET.bike = [0, 0.39, 0.19]`, 17 actions bound including `BikePedal`.
+- **Wheels and cranks are real nodes and spin when the bike moves.** `web/game.js`: wheels `rotation.z -= (player.v / w.radius) * dt`; cranks `rotation.z -= cadence * dt * 0.6`, cadence `max(v, gas ? 1.6 : 0) / 0.34`; `BikePedal` timeScale `max(v, gas ? 1.6 : 0) * 0.6 / (0.34 * PI)`.
+  - Gas ride, 1.5 s simulated (`input.gas`, `stepGame(1/60, 1/60)` x 90): v 0 -> 2.97 m/s, distance 2.25 m; both wheels turned **-6.625 rad** = -2.25 / 0.34 exactly; cranks turned **-5.043 rad** (includes the 1.6 m/s gas cadence floor); anim `BikePedal`.
+  - Second burst (0.75 s, 45 steps): v 1.45 m/s, distance 0.55 m, wheels **-1.632 rad** = -0.55 / 0.34, cranks -2.118 rad. At the ride shot: v 2.88 m/s, anim `BikePedal`, crank -13.032 rad.
+- Rider shown in all shots is the old base rider (`RiderASlate_Gear_Satchel/Watch` etc., old player GLB 1,314,560 B from base assets), not the PR #58 rebuilt rider (not on this base). Known placeholder box from `web/weapons.js` sits under the rig; not a bike defect; excluded from bike pixels.
+- **Page errors: 0** (`window.__verifyErrors` [], `lastFrameError` null in every probe). Failed requests: `/manifest.webmanifest` 403 x2 only (preview proxy, not game code).
+- Shots (all 390x844, `models/screenshots/`): `bicycle-verify-noon-390x844.png` (day 2, Noon 12:05, clear, exposure 0.97, HUD, rider on bike, front 3/4 at Lee St field), `-closeup-390x844.png` (photo mode, yaw +0.12, zoom 0.80, pitch 0.0), `-ride-390x844.png` (chase camera behind, gas held, v 2.88 m/s, `BikePedal`; "Wheelie!" toast = game bike manual while gas is held), `-night-0.86-390x844.png` (day 2, 23:39, progress 0.966, HUD phase Night, exposure 0.86, clear weather lightDim 0.0005), `-crop-3x.png` (3x crop of noon shot), `-wheel-crop-4x.png` (4x crop of front wheel, noon shot).
+
+### Pixel numbers (clean canvas capture, same frame/camera; masks from mesh ID render)
+Noon (clear, exposure 0.97)
+- Rider + bike: **14,504 px**; bbox x 56-165, y 278-506 = **110 x 229 px**; median sRGB **[51, 46, 23]**; luma median 46.5, mean 53.2, p10 2.0, p90 112.9, max 210.4; >20: 71.1%, >40: 55.3%.
+- Ink 2,098 px (**14.5%**), paint 9,793, blend 2,613. Ink luma median 1.8 vs paint 65.4 (delta **63.6**).
+- Silhouette edge contrast: median dL **55.0**, mean 53.9; >25: 85.6%, >50: 53.6%. Ring background luma 86.2; subject - bg **-39.8**.
+- Bike only: **9,654 px**; bbox x 63-165, y 350-506 = **103 x 157 px** (about 26% of screen width); median sRGB **[42, 38, 22]**; luma median 39.0, mean 46.1, p10 1.4, p90 103.2, max 210.4; >20: 64.4%, >40: 49.2%.
+- Bike ink 1,741 px (**18.0%**), paint 6,140, blend 1,773. Ink luma 1.6 vs paint 58.5 (delta **57.0**).
+- Bike edge contrast: median dL **59.7**, mean 58.7; >25: 87.5%, >50: 59.8%. Ring background luma 88.5; bike - bg **-49.5**.
+
+Night (clear, progress 0.966, exposure 0.86)
+- Rider + bike: **12,954 px**; bbox x 60-166, y 285-501 = **107 x 217 px**; median sRGB **[1, 1, 1]**; luma median 1.0, mean 1.6, p10 0.0, p90 4.0, max 22.2; >20: 0.0%, >40: 0.0%.
+- Ink 1,169 px (9.0%), paint 0, blend 11,785. Ink luma 1.0 vs paint 0.0 (delta -1.0).
+- Silhouette edge contrast: median dL **1.0**, mean 1.3; >25: 0.0%, >50: 0.0%. Ring background luma 1.0; subject - bg 0.0.
+- Bike only: **8,323 px**; bbox x 72-166, y 354-501 = **95 x 148 px**; median sRGB **[1, 1, 1]**; luma median 1.0, mean 1.6, p90 4.0, max 22.2; >20: 0.0%; ink 971 px (11.7%), ink delta -1.0; edge contrast median 1.0, >25: 0.0%; bike - bg 0.0.
+
+### Read at 390 px
+- Noon silhouette: PASS. Bike reads as a step-through bicycle: faded green frame, cream wire front basket with bottle, fenders, cream-brown tyres, brown saddle, kickstand, chain guard + chainring on the drive side; rider sits on the saddle, hands on the bar, feet on the pedals; subject is clear of the HUD at 390x844. Ink outline reads strongly (ink 18.0% of bike pixels, ink/paint delta 57.0, edge contrast 59.7). Subject sits darker than the grass background (-49.5) but the edge contrast makes the silhouette read.
+- Rims/spokes: **ISSUES 2.** The spec allows only tyre ring + hub + axle nut, with painted spokes. In game the wheels read as plain cream/tan rings with a small hub and an open, see-through centre: no rim strip and no spoke detail is visible in the noon shot, the 3x/4x crops, the close-up or the ride shot; the painted sidewall/hub stripes do not read at 390 px. The critic's flag is visible in game. At gameplay distance (bike 103 px wide, each wheel about 45 x 60 px) the bike still reads as a bicycle, but the wheels are its weakest part; in the close-up the empty wheel centre is obvious.
+- Palette/ref sheet: NOT VERIFIED. `refs/roger-vehicles-ref-sheet.webp` is not in the repo (builder also noted this); colours judged against the spec part table only.
+
+### ISSUES
+1. **Night readability at exposure 0.86 fails.** At clear night (progress 0.966) the bike-only median sRGB is (1, 1, 1), luma p90 4.0, max 22.2; 0.0% of pixels are >20 luma. Ink/paint delta is -1.0 and edge contrast median is 1.0 (0.0% >25). The bike is level with the background (0.0). On the night shot only the HUD and the loot-spot beacon show; bike and rider are invisible. Weather was clear (lightDim 0.0005), so this is not a storm artifact. Same result as the rider verification (median [0, 0, 0], edge contrast 7.2): this is a scene-level night-lighting issue, not bicycle-specific, and the fix pass must be in `web/` (night light/exposure) or add an emissive/rim response; a model-only change cannot fix it. Not fixed here (verifier does not edit model/web).
+2. **Missing rims/spokes are visible in game** (see Read at 390 px). Spec-conformant (spec says painted, not geometry) but the wheels read as empty rings with a hub; fix pass: add low-poly rim + spokes (needs a spec update) or raise painted-spoke contrast and add a visible rim strip on the sidewall.
+3. Minor: `refs/roger-vehicles-ref-sheet.webp` absent -> palette/shape match to the reference sheet not scored. Not a PR defect.
+4. Notes (not defects): the ride shot shows the game's own "Wheelie!" toast (bike manual while gas is held, `web/game.js` ~9796-9803); the rider on the bike is the old base rider, not PR #58's rebuilt rider.
+
+### NOT VERIFIED
+- Real phone hardware: desktop Chromium via cloud preview at 390x844 viewport, DPR 1. No touch input, no real device GPU/DPR/safe-area.
+- Live GitHub Pages: tested a local server of the merged branch, not the deployed Pages site.
+- Reference sheet palette match (`refs/roger-vehicles-ref-sheet.webp` not in repo).
+- Parked (riderless) bicycle prop / non-player placement: not checked.
+- Night in rain/storm and dawn/dusk shots: not captured. A clean side-on gameplay view: not captured (sun low / weather dim); wheels judged from the noon shot, 3x/4x crops, close-up and ride shot.
+- Build scripts/.blend: not rerun (out of scope).
