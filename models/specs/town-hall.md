@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Foundation | concrete block base | 19.6 × 0.6 × 11.6 | 0, 0.3, 0 | #8C7A64 + #6A5A4A damp band | 120 | hull |
-| Body | red-brick box, two storeys | 19.6 × 7 × 11.6 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 480 | hull |
+| Body | red-brick box with corner boards, plinth and eave fascia trim | 19.632 × 7 × 11.632 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 624 | hull |
 | Belt_Course | stone belt course between floors (below all windows) | 19.8 × 0.24 × 11.8 | 0, 1.32, 0 | #D6C3A3 | 96 | hull |
 | Cornice | cornice + parapet cap with fascia and gutter lips | 20 × 0.46 × 12 | 0, 7.83, 0 | #B8664F + #6A2E25 shadow | 368 | hull |
 | Roof_Flat | standing-seam ribbed roof with ridge cap and 4 vents | 19.2 × 0.42 × 11.2 | 0, 8.21, 0 | #56606A | 344 | hull |
@@ -33,10 +33,10 @@
 | Steps_Lower | stone step with raised top tread | 4.4 × 0.22 × 0.35 | 0, 0.11, -6.825 | #B4B2A6 | 60 | hull |
 | Steps_Upper | stone step with raised top tread | 3.6 × 0.42 × 0.35 | 0, 0.21, -6.475 | #B4B2A6 | 60 | hull |
 | Rear_Stoop | concrete stoop with raised top tread | 4 × 0.42 × 1.2 | 0, 0.21, 6.4 | #8C7A64 | 48 | hull |
-| Col_L1 | column, 8-sided | 0.28 × 2.8 × 0.28 | -2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
-| Col_L2 | column, 8-sided | 0.28 × 2.8 × 0.28 | -1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
-| Col_R1 | column, 8-sided | 0.28 × 2.8 × 0.28 | 1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
-| Col_R2 | column, 8-sided | 0.28 × 2.8 × 0.28 | 2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
+| Col_L1 | column, 8-sided, raised base and capital | 0.36 × 2.8 × 0.36 | -2.7, 2, -6.05 | #D6C3A3 | 84 | hull |
+| Col_L2 | column, 8-sided, raised base and capital | 0.36 × 2.8 × 0.36 | -1.9, 2, -6.05 | #D6C3A3 | 84 | hull |
+| Col_R1 | column, 8-sided, raised base and capital | 0.36 × 2.8 × 0.36 | 1.9, 2, -6.05 | #D6C3A3 | 84 | hull |
+| Col_R2 | column, 8-sided, raised base and capital | 0.36 × 2.8 × 0.36 | 2.7, 2, -6.05 | #D6C3A3 | 84 | hull |
 | Door_Leaf_L | recessed double door leaf with frame jamb, head and handle | 1.42 × 2.82 × 0.22 | -0.71, 2.11, -5.91 | #43332A + #907060 panels | 176 | hull |
 | Door_Leaf_R | recessed double door leaf with frame jamb, head and handle | 1.42 × 2.82 × 0.22 | 0.71, 2.11, -5.91 | #43332A + #907060 panels | 176 | hull |
 | Door_Threshold | stone threshold on the portico floor | 2.8 × 0.1 × 0.42 | 0, 0.65, -6.01 | #B4B2A6 | 24 | hull |
@@ -92,7 +92,7 @@
 
 - [ ] Bounds: x -10..10, y 0..9, z -7..7 m
 - [ ] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
-- [ ] Budget: paint tris 4232 / cap 6000; ink tris 4232; total 8464 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4472 / cap 6000; ink tris 4472; total 8944 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
 
 <!-- ROOF-PASS-5-town-hall -->
@@ -100,3 +100,5 @@
 <!-- DOORS-PASS-6-town-hall -->
 
 <!-- ASSERTS-PASS-7-town-hall -->
+
+<!-- WALLS-PASS-8-town-hall -->

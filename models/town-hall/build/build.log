@@ -117,3 +117,63 @@ EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 621504 bytes (606.9 KB) sha256=34b2452d38a7775444704c3920a80de2f1ee6e233e0f2e08b37902a346c33ef2
 MANIFEST town-hall bytes 621504
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 141186 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Foundation         tris  120 faces  64 vol ok
+part Body               tris  624 faces 316 vol ok
+stage built 2 new parts, col steps [190, 0, 190]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 154598 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Belt_Course        tris   96 faces  52 vol ok
+part Cornice            tris  368 faces 220 vol ok
+part Roof_Flat          tris  344 faces 196 vol ok
+part Flagpole_Stump     tris   40 faces  30 vol ok
+part Notice_Board       tris   60 faces  30 vol ok
+stage built 5 new parts, col steps [249, 11, 268]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 167215 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Portico_Floor      tris   96 faces  52 vol ok
+part Portico_Roof       tris  212 faces 124 vol ok
+part Steps_Lower        tris   60 faces  34 vol ok
+part Steps_Upper        tris   60 faces  34 vol ok
+part Rear_Stoop         tris   48 faces  24 vol ok
+stage built 5 new parts, col steps [158, 0, 110]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 174547 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Col_L1             tris   84 faces  38 vol ok
+part Col_L2             tris   84 faces  38 vol ok
+part Col_R1             tris   84 faces  38 vol ok
+part Col_R2             tris   84 faces  38 vol ok
+part Door_Leaf_L        tris  176 faces  88 vol ok
+part Door_Leaf_R        tris  176 faces  88 vol ok
+stage built 6 new parts, col steps [138, 58, 132]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 184160 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Door_Threshold     tris   24 faces  16 vol ok
+part Win_Front_L1       tris  180 faces  90 vol ok
+part Win_Front_L2       tris  180 faces  90 vol ok
+part Win_Front_R1       tris  180 faces  90 vol ok
+part Win_Front_R2       tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [180, 8, 188]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 190526 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_L1        tris  168 faces  88 vol ok
+part Win_Side_L2        tris  168 faces  88 vol ok
+part Win_Side_R1        tris  168 faces  88 vol ok
+part Win_Side_R2        tris  168 faces  88 vol ok
+part Sandbags_L         tris  120 faces  70 vol ok
+part Sandbags_R         tris  120 faces  70 vol ok
+stage built 6 new parts, col steps [238, 22, 232]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 199676 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
+INK src_verts=2446 src_tris=4472 -> verts=2446 tris=4472 maxdisp=0.0750 clamped=50 grounded=83 dropped_inner=2372
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 252165 bytes (editable, 29 parts + ink + 29 empties)
+GROUP Paint -> TownHall_Paint parts=29 tris=4472 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 642484 bytes (627.4 KB) sha256=3b40d01997ea54c5b7c48405e96676e38ea8d542c66b67f77fce9fff965080f1
+MANIFEST town-hall bytes 642484
+BUILD_DONE

@@ -1,3 +1,4 @@
+# WALLS-PASS-8-town-hall
 # DOORS-PASS-6-town-hall
 # ROOF-PASS-5-town-hall
 """Hand-painted 1024 px atlas for town-hall (system Python + PIL).
@@ -189,124 +190,77 @@ PIPE = H("#56606A")
 
 
 def paint_foundation(t, col, rng):
-    light = mix(col, (222, 210, 192), 0.40)
-    dark = mix(col, CONC_D, 0.62)
-    deep = mix(CONC_D, (38, 32, 26), 0.48)
-    bands_v(t, col, rng, light, dark)
-    # 5 cinder-block courses with staggered joints (geometry adds fine grooves)
-    rows = 5
-    for r in range(rows):
-        v0 = r / float(rows)
-        v1 = (r + 1) / float(rows)
-        off = 0.5 if r % 2 else 0.0
-        for k in range(-1, 3):
-            u0 = k * 0.5 + off
-            a, b = max(0.0, u0), min(1.0, u0 + 0.5)
-            if b - a < 0.04:
-                continue
-            bc = mix(col, light if (r + k) % 2 == 0 else dark, rng.uniform(0.14, 0.28))
-            t.rect(a + 0.008, v0 + 0.012, b - 0.008, v1 - 0.012, bc)
-            t.rect(a + 0.008, v0 + 0.012, b - 0.008, v0 + 0.012 + (v1 - v0) * 0.22,
-                   mix(bc, light, 0.40))
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.5)
-        for k in range(3):
-            uj = (0.25 + k * 0.5 + (0.25 if r % 2 else 0.0)) % 1.0
-            t.line([(uj, v0), (uj, v1)], deep, 1.3)
-    # damp band along the bottom (#6A5A4A) with a wavy tide line
-    tide = []
-    for i in range(13):
-        u = i / 12.0
-        tide.append((u, 0.70 + 0.045 * math.sin(u * 9.0) + rng.uniform(-0.012, 0.012)))
-    t.poly(tide + [(1.0, 1.0), (0.0, 1.0)], mix(CONC_D, col, 0.22))
-    t.poly([(u, v + 0.05) for (u, v) in tide] + [(1.0, 1.0), (0.0, 1.0)], CONC_D)
-    t.line(tide, deep, 1.5)
-    t.hatch(0.03, 0.06, 0.96, 0.30, mix(light, (255, 250, 236), 0.20), 8, 0.10, -0.55, 1.15)
-    t.hatch(0.03, 0.76, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.blobs(mix(CONC_D, deep, 0.35), 6, 0.04, 0.74, 0.95, 0.97, 0.026)
-    cracks(t, rng, deep, 2, 0.08, 0.92, 0.1, 0.9)
-    t.wear(light, 4, 1.4)
+    # WALLS-PASS-8: 3 clean value bands, crisp block joints, fasteners.
+    light = mix(col, (212, 200, 184), 0.44)
+    mid = mix(col, (156, 142, 124), 0.22)
+    dark = mix(col, CONC_D, 0.56)
+    deep = mix(CONC_D, (34, 28, 24), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.06, light)
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    for k in range(1, 4):
+        v = k / 4.0
+        t.line([(0.0, v), (1.0, v)], deep, 1.7)
+    for k in range(8):
+        u = k / 8.0
+        t.line([(u, 0.06), (u, 1.0)], deep, 1.5)
+        t.line([(u + 0.006, 0.06), (u + 0.006, 0.72)], mix(light, (255, 255, 250), 0.22), 1.0)
+        for v in (0.18, 0.44, 0.84):
+            t.rect(u + 0.022, v - 0.010, u + 0.040, v + 0.010, deep)
+    t.rect(0.0, 0.94, 1.0, 1.0, deep)
 
 
 def paint_body(t, col, rng):
-    light = mix(col, (218, 134, 104), 0.40)
-    dark = mix(col, BRICK_D, 0.62)
-    deep = mix(BRICK_D, (34, 14, 10), 0.45)
-    pale = mix(col, (228, 196, 164), 0.46)
-    bands_v(t, col, rng, light, dark)
-    # red-brick courses: 32 rows of stretcher bond (geometry adds 30 grooves)
-    rows = 32
-    bw = 0.125
-    for r in range(rows):
-        v0 = r / float(rows)
-        v1 = (r + 1) / float(rows)
-        off = 0.5 if r % 2 else 0.0
-        rt = mix(col, light if r % 5 in (0, 1) else dark, rng.uniform(0.06, 0.20))
-        t.rect(0.0, v0, 1.0, v1, rt)
-        t.rect(0.0, v0, 1.0, v0 + (v1 - v0) * 0.32, mix(rt, light, 0.20))
-        hi = rng.randint(0, 7)
-        for k in range(-1, 9):
-            u = (k + off) * bw
+    # WALLS-PASS-8: 3 clean brick value bands, crisp courses, fasteners.
+    light = mix(col, (216, 148, 118), 0.44)
+    mid = mix(col, (156, 76, 58), 0.22)
+    dark = mix(col, BRICK_D, 0.56)
+    deep = mix(BRICK_D, (46, 20, 14), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    for k in range(1, 16):
+        v = k / 16.0
+        t.line([(0.0, v), (1.0, v)], deep, 1.2)
+        t.line([(0.0, v + 0.006), (1.0, v + 0.006)], mix(light, (255, 240, 224), 0.20), 0.8)
+    for r in range(16):
+        v0 = r / 16.0; v1 = (r + 1) / 16.0
+        shift = 0.5 if r % 2 else 0.0
+        for k in range(8):
+            u = (k + shift) / 8.0
+            if u > 1.0:
+                continue
+            t.line([(u, v0), (u, v1)], deep, 1.1)
+        for k in range(4):
+            u = (k + (0.5 if r % 2 else 0.0)) / 4.0
             if 0.0 < u < 1.0:
-                t.line([(u, v0), (u, v1)], mix(deep, col, 0.25), 1.0)
-            if 0 <= k + (0 if off == 0 else 1) < 8 and (k % 4) == hi % 4:
-                ua = max(0.0, u + 0.012)
-                ub = min(1.0, u + bw - 0.012)
-                if ub - ua > 0.02:
-                    t.rect(ua, v0 + (v1 - v0) * 0.26, ub, v1 - (v1 - v0) * 0.16,
-                           mix(rt, light if rng.random() < 0.55 else dark, 0.30))
-        t.line([(0.0, v0), (1.0, v0)], mix(deep, col, 0.18), 1.2 if r % 4 else 1.5)
-        if r % 4 == 0:
-            t.line([(0.0, v0 + 0.004), (1.0, v0 + 0.004)], mix(light, pale, 0.30), 0.8)
-    # soot under the cornice (v < 0.10), shadow under the belt course (v ~0.55)
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(dark, deep, 0.35))
-    t.poly([(0, 0.05), (1, 0.05), (1, 0.11), (0, 0.15)], mix(col, deep, 0.38))
-    t.rect(0.0, 0.551, 1.0, 0.585, mix(col, deep, 0.42))
-    t.line([(0.0, 0.551), (1.0, 0.551)], deep, 1.8)
-    t.poly([(0, 0.585), (1, 0.585), (1, 0.62), (0, 0.60)], mix(col, dark, 0.42))
-    # grime streaks running down from the cornice and the belt
-    for _ in range(9):
-        u = rng.uniform(0.04, 0.94)
-        t.line([(u, rng.uniform(0.05, 0.14)), (u + rng.uniform(-0.012, 0.012), rng.uniform(0.22, 0.46))],
-               mix(col, deep, rng.uniform(0.18, 0.40)), rng.uniform(1.1, 2.1))
-    for _ in range(5):
-        u = rng.uniform(0.04, 0.94)
-        t.line([(u, 0.59), (u + rng.uniform(-0.01, 0.01), rng.uniform(0.68, 0.86))],
-               mix(col, deep, rng.uniform(0.15, 0.35)), rng.uniform(1.0, 1.8))
-    # worn bricks, pale chips and damp splash back at the base
-    t.blobs(mix(light, pale, 0.40), 10, 0.04, 0.06, 0.94, 0.92, 0.014)
-    t.blobs(mix(dark, deep, 0.35), 8, 0.04, 0.10, 0.94, 0.90, 0.016)
-    t.blobs(mix(col, deep, 0.42), 12, 0.03, 0.88, 0.96, 0.99, 0.030)
-    t.rect(0.0, 0.955, 1.0, 1.0, mix(col, deep, 0.40))
-    t.hatch(0.02, 0.03, 0.97, 0.16, deep, 12, 0.10, -0.6, 1.2)
-    t.hatch(0.02, 0.56, 0.97, 0.66, deep, 8, 0.10, -0.65, 1.2)
-    t.hatch(0.02, 0.88, 0.97, 0.99, deep, 14, 0.11, -0.7, 1.3)
-    t.hatch(0.02, 0.20, 0.97, 0.42, mix(light, pale, 0.25), 10, 0.09, -0.55, 1.1)
-    t.wear(mix(col, light, 0.45), 4, 1.4)
+                t.rect(u - 0.010, v0 + 0.028, u + 0.010, v0 + 0.046, deep)
+                t.rect(u - 0.006, v0 + 0.032, u + 0.006, v0 + 0.042, light)
+    t.rect(0.0, 0.0, 1.0, 0.035, deep)
+    t.rect(0.0, 0.965, 1.0, 1.0, deep)
 
 
 def paint_belt(t, col, rng):
-    light = mix(col, (252, 244, 228), 0.40)
-    dark = mix(col, (128, 112, 92), 0.52)
-    deep = mix(dark, (58, 48, 36), 0.48)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 7)
-    # stone blocks with vertical joints
-    for k in (0.25, 0.5, 0.75):
-        t.line([(k, 0.0), (k, 1.0)], deep, 1.5)
-        t.line([(k + 0.008, 0.0), (k + 0.008, 1.0)], mix(light, (255, 250, 236), 0.25), 0.8)
-    # molded top light lip and bottom shadow
-    t.rect(0.0, 0.0, 1.0, 0.09, light)
-    t.line([(0.0, 0.09), (1.0, 0.09)], deep, 1.5)
-    t.line([(0.0, 0.15), (1.0, 0.15)], mix(col, dark, 0.40), 1.2)
-    t.rect(0.0, 0.78, 1.0, 1.0, mix(col, dark, 0.42))
-    t.rect(0.0, 0.94, 1.0, 1.0, deep)
-    t.line([(0.0, 0.78), (1.0, 0.78)], deep, 1.5)
-    t.blobs(mix(dark, deep, 0.35), 5, 0.04, 0.18, 0.96, 0.74, 0.020)
-    t.blobs(mix(col, light, 0.40), 5, 0.04, 0.16, 0.96, 0.70, 0.018)
-    cracks(t, rng, deep, 2, 0.06, 0.94, 0.2, 0.8)
-    t.hatch(0.03, 0.17, 0.96, 0.40, mix(light, (255, 250, 236), 0.20), 6, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.80, 0.96, 0.98, deep, 8, 0.10, -0.7, 1.25)
-    t.wear(light, 3, 1.3)
+    # WALLS-PASS-8: 3 clean stone value bands, crisp joints, fasteners.
+    light = mix(col, (250, 240, 218), 0.44)
+    mid = mix(col, (190, 168, 138), 0.24)
+    dark = mix(col, (122, 104, 80), 0.52)
+    deep = mix(dark, (48, 38, 28), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.08, light)
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.7)
+    t.rect(0.0, 0.86, 1.0, 1.0, dark)
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.7)
+    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 1.4)
+    for k in range(10):
+        u = k / 10.0
+        t.line([(u, 0.08), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.007, 0.08), (u + 0.007, 0.86)], mix(light, (255, 255, 250), 0.22), 0.9)
+        t.rect(u + 0.028, 0.64, u + 0.044, 0.674, deep)
 
 
 def paint_cornice(t, col, rng):
@@ -567,39 +521,25 @@ def paint_rear_stoop(t, col, rng):
 
 
 def paint_column(t, col, rng):
-    light = mix(col, (252, 244, 224), 0.42)
-    dark = mix(col, (128, 112, 92), 0.50)
-    deep = mix(dark, (58, 48, 36), 0.48)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 8)
-    # three recessed flutes down the shaft
-    for cu in (0.25, 0.5, 0.75):
-        t.rect(cu - 0.06, 0.13, cu + 0.06, 0.85, mix(col, dark, 0.24))
-        t.rect(cu - 0.06, 0.13, cu - 0.035, 0.85, deep)
-        t.rect(cu + 0.030, 0.13, cu + 0.06, 0.85, mix(col, light, 0.34))
-        t.line([(cu - 0.06, 0.13), (cu - 0.06, 0.85)], deep, 1.3)
-        t.line([(cu + 0.06, 0.13), (cu + 0.06, 0.85)], deep, 1.3)
-        t.ell(cu + 0.0, 0.13, 0.06, 0.035, mix(col, dark, 0.30))
-        t.ell(cu - 0.015, 0.128, 0.03, 0.018, deep)
-    # capital band top, base band bottom
-    t.rect(0.0, 0.0, 1.0, 0.11, light)
-    t.rect(0.0, 0.0, 1.0, 0.035, mix(light, (255, 252, 244), 0.30))
-    t.line([(0.0, 0.11), (1.0, 0.11)], deep, 1.6)
-    t.line([(0.0, 0.15), (1.0, 0.15)], mix(col, dark, 0.40), 1.3)
-    t.rect(0.0, 0.85, 1.0, 1.0, mix(col, dark, 0.40))
-    t.rect(0.0, 0.88, 1.0, 0.94, mix(light, col, 0.40))
-    t.line([(0.0, 0.85), (1.0, 0.85)], deep, 1.6)
-    t.rect(0.0, 0.965, 1.0, 1.0, deep)
-    # grime streaks, chips, splash back
-    for _ in range(4):
-        u = rng.uniform(0.08, 0.92)
-        t.line([(u, rng.uniform(0.12, 0.30)), (u + rng.uniform(-0.012, 0.012), rng.uniform(0.50, 0.84))],
-               mix(col, dark, rng.uniform(0.30, 0.52)), rng.uniform(1.0, 1.8))
-    t.blobs(mix(col, dark, 0.42), 5, 0.06, 0.80, 0.94, 0.97, 0.026)
-    t.blobs(mix(col, light, 0.42), 5, 0.08, 0.18, 0.92, 0.80, 0.024)
-    t.hatch(0.03, 0.04, 0.97, 0.20, mix(light, (255, 252, 240), 0.22), 6, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.82, 0.97, 0.99, deep, 8, 0.09, -0.7, 1.25)
-    t.wear(light, 3, 1.3)
+    # WALLS-PASS-8: 3 clean stone value bands, crisp flutes and base/cap bands.
+    light = mix(col, (250, 242, 224), 0.44)
+    mid = mix(col, (190, 170, 142), 0.24)
+    dark = mix(col, (124, 106, 82), 0.52)
+    deep = mix(dark, (48, 38, 28), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.08, light)
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.7)
+    t.rect(0.0, 0.90, 1.0, 1.0, dark)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.7)
+    for k in range(1, 6):
+        u = k / 6.0
+        t.line([(u, 0.08), (u, 0.90)], deep, 1.5)
+        t.line([(u + 0.010, 0.08), (u + 0.010, 0.90)], mix(light, (255, 255, 250), 0.24), 1.0)
+        for v in (0.18, 0.50, 0.80):
+            t.rect(u + 0.024, v - 0.012, u + 0.046, v + 0.012, deep)
+    t.rect(0.0, 0.08, 1.0, 0.12, deep)
 
 
 def paint_door(t, col, rng, flip=False):

@@ -1,3 +1,4 @@
+# WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
 # DOORS-PASS-6-town-hall
 # ROOF-PASS-5-town-hall
@@ -7,7 +8,7 @@
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 29 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 29 parts (29 hull, 0 detail), 4232 paint + 4232 ink tris, 2 draws,
+# 29 parts (29 hull, 0 detail), 4472 paint + 4472 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node town-hall.
 import bpy
 import bmesh
@@ -374,6 +375,44 @@ def _doorwin_extras(name):
         fs.extend([tuple(off + i for i in face) for face in f])
     return vs, fs
 
+
+
+# WALLS-PASS-8-town-hall: corner boards, plinth, eave fascia, column bases/caps
+def _wall_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="x", prof="rect", c=0.0, cap="flat", rings=[(x0, 0.0), (x1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _wall_extras(name):
+    boxes = []
+    if name == "Body":
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                xa, xb = sorted((sx * 9.696, sx * 9.816))
+                za, zb = sorted((sz * 5.696, sz * 5.816))
+                boxes.append((xa, xb, 0.60, 7.60, za, zb))          # corner board
+        for y0, y1 in ((0.60, 0.76), (7.36, 7.60)):                  # plinth + eave band
+            boxes += [
+                (-9.816, 9.816, y0, y1, -5.816, -5.696),
+                (-9.816, 9.816, y0, y1, 5.696, 5.816),
+                (-9.816, -9.696, y0, y1, -5.696, 5.696),
+                (9.696, 9.816, y0, y1, -5.696, 5.696),
+            ]
+    elif name in ("Col_L1", "Col_L2", "Col_R1", "Col_R2"):
+        cx = {"Col_L1": -2.7, "Col_L2": -1.9, "Col_R1": 1.9, "Col_R2": 2.7}[name]
+        boxes = [
+            (cx - 0.18, cx + 0.18, 0.60, 0.76, -6.23, -5.87),       # base
+            (cx - 0.18, cx + 0.18, 3.24, 3.40, -6.23, -5.87),       # capital
+        ]
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _wall_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
@@ -394,6 +433,8 @@ def build_geom(p):
             vs, fs = gen_prism(prm, (pos[0], 0.10, pos[2]), (size[0], 0.20, size[2]))
         elif name == "Steps_Upper":
             vs, fs = gen_prism(prm, (pos[0], 0.20, pos[2]), (size[0], 0.40, size[2]))
+        elif name in ("Col_L1", "Col_L2", "Col_R1", "Col_R2"):
+            vs, fs = gen_prism(prm, pos, (0.28, 2.8, 0.28))
         else:
             vs, fs = gen_prism(prm, pos, size)
         if name.startswith("Sandbags"):
@@ -407,6 +448,11 @@ def build_geom(p):
             vs = list(vs) + list(ev)
             fs = list(fs) + [tuple(off + i for i in face) for face in ef]
         ev, ef = _doorwin_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = _wall_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)
@@ -621,7 +667,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 4232, src_tris
+        assert src_tris == 4472, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -691,7 +737,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 4232
+        root["source_tris"] = 4472
         root["source_bounds"] = [-10.0, 0.0, -7.0, 10.0, 9.0, 7.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -720,7 +766,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=29 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 4232, paint_tris
+        assert paint_tris == 4472, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:

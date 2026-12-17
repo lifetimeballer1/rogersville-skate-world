@@ -1,3 +1,4 @@
+# WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
 """Pure-Python precheck of layout.py geometry rules (tris, volume sign, AABB).
 
@@ -15,7 +16,7 @@ _bp = os.path.join(HERE, "build_town_hall.py")
 _bfn = {n.name: n for n in ast.parse(open(_bp, encoding="utf-8").read()).body
         if isinstance(n, ast.FunctionDef)}
 _need = ("profile_pts", "centroid", "gen_prism", "_roof_box", "_roof_extras",
-         "_dw_box", "_doorwin_extras", "build_geom")
+         "_dw_box", "_doorwin_extras", "_wall_box", "_wall_extras", "build_geom")
 _bmod = ast.Module(body=[_bfn[k] for k in _need], type_ignores=[])
 _ns = {"math": math}
 exec(compile(_bmod, _bp, "exec"), _ns)
