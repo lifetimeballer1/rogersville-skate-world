@@ -216,9 +216,11 @@ same mesh with no geometry change:
 
 Tier files have the same node names, geometry, bounds and triangle count as the
 tier-1 file; only material names (`T2_*`, `T3_*`) and colours differ. The
-manifest lists them under the model's `variants` array. The current game still
-draws placeholder shapes for the base house pieces, so it does not load these
-yet.
+manifest lists them under the model's `variants` array. The game loads
+`base-door` (all tiers) as the buildable door: fitted to the 2 m floor edge,
+leaf hinged open/closed with collision and a walk-up Open/Close prompt
+(`web/doors.js`). Floor, wall and roof still draw placeholder shapes — their
+4 m kit size does not match the 2 m build grid yet.
 
 The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows

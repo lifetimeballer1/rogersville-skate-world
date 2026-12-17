@@ -76,6 +76,7 @@ export const MODEL_IDS = Object.freeze({
     stash: 'base-stash',
     fence: 'base-fence',
     gate: 'base-gate',
+    door: 'base-door',
     workbench: 'base-workbench',
     water_collector: 'base-water-collector',
     garden_plot: 'base-garden-plot',

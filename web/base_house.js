@@ -207,16 +207,31 @@ export function createHouseKit(THREE) {
       -0.8 + i * 0.4, 1.0, 0));
   }
 
-  const doorTpl = new THREE.Group();
-  doorTpl.name = 'house-door-placeholder';
-  for (const x of [-0.93, 0.93]) {
-    doorTpl.add(boxMesh(THREE, mats.woodDark, 0.16, 2.2, 0.2, x, 1.1, 0));
+  // Door placeholder with a real hinged leaf: closed fills the 2 m edge,
+  // open swings the leaf about the +X post toward +Z (inside), leaving the
+  // gap the collider already vacates. The leaf never just vanishes.
+  function doorTemplate(open) {
+    const tpl = new THREE.Group();
+    tpl.name = open ? 'house-door-open-placeholder' : 'house-door-placeholder';
+    for (const x of [-0.93, 0.93]) {
+      tpl.add(boxMesh(THREE, mats.woodDark, 0.16, 2.2, 0.2, x, 1.1, 0));
+    }
+    tpl.add(boxMesh(THREE, mats.woodDark, 2.0, 0.2, 0.2, 0, 2.1, 0));
+    const pivot = new THREE.Group();
+    pivot.name = 'house-door-leaf-pivot';
+    pivot.position.set(0.85, 0, 0);
+    pivot.rotation.y = open ? 1.85 : 0;
+    const leaf = boxMesh(THREE, mats.door, 1.56, 1.98, 0.12, -0.85, 0.99, 0);
+    leaf.name = 'house-door-leaf';
+    pivot.add(leaf);
+    pivot.add(boxMesh(THREE, mats.woodDark, 1.4, 0.1, 0.14, -0.85, 0.65, 0));
+    pivot.add(boxMesh(THREE, mats.woodDark, 1.4, 0.1, 0.14, -0.85, 1.45, 0));
+    pivot.add(boxMesh(THREE, mats.metal, 0.1, 0.1, 0.18, -0.35, 1.05, 0));
+    tpl.add(pivot);
+    return tpl;
   }
-  doorTpl.add(boxMesh(THREE, mats.woodDark, 2.0, 0.2, 0.2, 0, 2.1, 0));
-  doorTpl.add(boxMesh(THREE, mats.door, 1.56, 1.98, 0.12, 0, 0.99, 0));
-  doorTpl.add(boxMesh(THREE, mats.woodDark, 1.4, 0.1, 0.14, 0, 0.65, 0));
-  doorTpl.add(boxMesh(THREE, mats.woodDark, 1.4, 0.1, 0.14, 0, 1.45, 0));
-  doorTpl.add(boxMesh(THREE, mats.metal, 0.1, 0.1, 0.18, 0.5, 1.05, 0));
+  const doorTpl = doorTemplate(false);
+  const doorOpenTpl = doorTemplate(true);
 
   const roofTpl = new THREE.Group();
   roofTpl.name = 'house-roof-placeholder';
@@ -228,9 +243,10 @@ export function createHouseKit(THREE) {
     roofTpl.add(boxMesh(THREE, mats.roofTrim, 2.06, 0.1, 0.14, 0, 2.21, z));
   }
 
-  const templates = { floor: floorTpl, wall: wallTpl, door: doorTpl, roof: roofTpl };
+  const templates = { floor: floorTpl, wall: wallTpl, door: doorTpl, doorOpen: doorOpenTpl, roof: roofTpl };
 
-  // Flat-colour fallback builders for open doors and destroyed rubble. Same
+  // Flat-colour fallback builders for destroyed rubble (intact doors use the
+  // hinged templates above, or the base-door GLB when it loads). Same
   // shape as web/base.js BUILDERS: pos is part base.
   const builders = {
     floor() {
@@ -252,7 +268,7 @@ export function createHouseKit(THREE) {
       }
       return parts;
     },
-    // Open door: frame posts and header only, so the 1.6 m gap is passable.
+    // Rubble door: frame posts and header only (squashed by base.js).
     door() {
       return [
         { mat: 'wood', kind: 'box', size: [0.16, 2.2, 0.2], pos: [-0.93, 0, 0] },
@@ -276,14 +292,14 @@ export function createHouseKit(THREE) {
     overlapAllowed: houseOverlapAllowed,
     validateExtra: validateHousePlacement,
     templates,
-    // Returns undefined for non-house types, null for an open door (use the
-    // frame builder), or an Object3D template.
+    // Returns undefined for non-house types, or an Object3D template. Doors
+    // get the closed or hinged-open placeholder matching their state.
     modelFor(type, piece, isOpen) {
       if (!HOUSE_TYPES.includes(type)) return undefined;
       if (type === 'door') {
         let open = false;
         try { open = !!(isOpen && isOpen(piece)); } catch (e) { open = false; }
-        return open ? null : templates.door;
+        return open ? templates.doorOpen : templates.door;
       }
       return templates[type] || null;
     },

@@ -46,6 +46,7 @@ import { createVisualDressing } from './visual_dressing.js';
 import { buildWaterGeometry, normalizeWaterRecords } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
+import { nearestDoorPrompt, poseDoorTemplate, stepDoorAngle, DOOR_OPEN_RAD } from './doors.js';
 import { loadBuildingPlacements, createBuildingOverrides } from './building_overrides.js';
 import { loadProfile, saveProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
@@ -440,6 +441,8 @@ const itemModelIds = [
 const variantModelIds = [
   [MODEL_IDS.base.barricade, 2],
   [MODEL_IDS.base.barricade, 3],
+  [MODEL_IDS.base.door, 2],
+  [MODEL_IDS.base.door, 3],
 ];
 const itemModelsReady = modelPack.ensure(itemModelIds)
   .then(() => {
@@ -453,7 +456,7 @@ const itemModelsReady = modelPack.ensure(itemModelIds)
       .filter(id => !listedSet.has(id))
       .map(async (id) => {
         const gltf = await modelPack.loadDirect(id);
-        if (gltf && id === MODEL_IDS.base.barricade) {
+        if (gltf && (id === MODEL_IDS.base.barricade || id === MODEL_IDS.base.door)) {
           await modelPack.loadTierDirect(id, 2);
           await modelPack.loadTierDirect(id, 3);
         }
@@ -5508,8 +5511,13 @@ window.addEventListener('keydown', e => {
     input[KEYS[e.key]] = true; cancelEmote(); e.preventDefault();
   }
   if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
-      && state.survival && survival && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
-    survival.loot.tap();
+      && state.survival && survival) {
+    // Walk-up door prompt wins over loot at the same spot: E opens/closes
+    // the door you are standing at, otherwise it starts the search.
+    if (!toggleNearestDoor()
+        && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
+      survival.loot.tap();
+    }
   }
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
@@ -5586,13 +5594,15 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
+        || act.kind === 'door') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
+      else if (act.kind === 'door') toggleNearestDoor();
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -7014,6 +7024,19 @@ function fitBaseTemplate(tpl, type) {
   baseFitTemplates.set(tpl, fit);
   return fit;
 }
+// Posed base-door templates, cached per loaded GLB: closed leaf across the
+// edge, open leaf hinged clear of it (web/doors.js). base.js clones the
+// returned wrapper per placed piece.
+const doorPoseCache = new WeakMap();
+function doorPieceTemplate(tier, open) {
+  const tpl = basePieceTemplate('door', tier);
+  if (!tpl) return null;
+  let poses = doorPoseCache.get(tpl);
+  if (!poses) { poses = {}; doorPoseCache.set(tpl, poses); }
+  const key = open ? 'open' : 'closed';
+  if (!poses[key]) poses[key] = poseDoorTemplate(THREE, tpl, open);
+  return poses[key];
+}
 function basePieceTemplate(type, tier = 1) {
   const id = MODEL_IDS.base[type];
   if (!id) return null;
@@ -7080,6 +7103,7 @@ function setGateOpen(piece, open) {
   if (!saveGateState()) noteSaveOutcome(false); // failure-only: success here does not verify the layout save
   sound('build-gate');
   rebuildBaseColliders();
+  startDoorSwing(piece, open);
   refreshPalette();
   const what = piece.type === 'door' ? 'Door' : 'Gate';
   toast(what + ' ' + (open ? 'open' : 'closed'), 1.7);
@@ -7095,6 +7119,74 @@ function toggleGateAt(x, y) {
   const sel = base.selectAt(x, y);
   if (!sel || !BASE_OPENABLE.has(sel.type)) { toast('No gate or door there', 1.7); sound('build-error'); return false; }
   return setGateOpen(sel, !isGateOpen(sel));
+}
+// Walk-up door prompt: buildable doors and the house front door offer
+// Open/Close on the context-Use button (and E) when the player stands at
+// them — no build mode, no selecting the piece first. Toggling goes through
+// the same setGateOpen/baseHouseSetDoor paths as the build panel, so leaf
+// visual, collider and saved state move together.
+function nearestDoorHere() {
+  if (buildMode || state.mode !== 'play' || !state.survival) return null;
+  const candidates = [];
+  if (base && base.isLoaded()) {
+    for (const piece of base.listPieces()) {
+      if (piece.type !== 'door' || !(piece.hp > 0)) continue;
+      const fp = base.footprint(piece.type, piece.cell, piece.rot);
+      if (!fp) continue;
+      candidates.push({
+        kind: 'piece', key: gateKeyOf(piece), x: fp.cx, y: fp.cy,
+        open: isGateOpen(piece), blocked: false, label: 'door',
+      });
+    }
+  }
+  if (baseHouse) {
+    const op = baseHouse.getOpening('front_door');
+    const at = baseHouse.worldDoor();
+    candidates.push({
+      kind: 'house', key: 'front_door', x: at.x, y: at.y,
+      open: baseHouse.isDoorOpen(), blocked: !!(op && op.tier > 0),
+      label: 'front door',
+    });
+  }
+  return nearestDoorPrompt(player, candidates);
+}
+function toggleNearestDoor() {
+  const act = nearestDoorHere();
+  if (!act) return false;
+  if (act.doorKind === 'house') return baseHouseSetDoor(!act.open);
+  if (!base || !base.isLoaded()) return false;
+  const piece = base.listPieces().find((p) => p.type === 'door' && gateKeyOf(p) === act.doorKey);
+  if (!piece) return false;
+  return setGateOpen(piece, !isGateOpen(piece));
+}
+// Buildable-door swing animation. Toggling rebuilds the piece at its final
+// pose; setGateOpen records the swing and tickDoorAnimation steps the placed
+// leaf pivot from the old angle to the new one. Collision already follows
+// the toggled state.
+let doorSwing = null;
+function startDoorSwing(piece, open) {
+  if (!piece || piece.type !== 'door' || !base) { doorSwing = null; return; }
+  const fp = base.footprint(piece.type, piece.cell, piece.rot);
+  if (!fp) { doorSwing = null; return; }
+  let pivot = null;
+  let bestD = 1.6;
+  scene.traverse((o) => {
+    if (!o || (o.name !== 'base-door-leaf-pivot' && o.name !== 'house-door-leaf-pivot')) return;
+    const wp = new THREE.Vector3();
+    o.getWorldPosition(wp);
+    const d = Math.hypot(wp.x - fp.cx, wp.z + fp.cy);
+    if (d < bestD) { bestD = d; pivot = o; }
+  });
+  if (!pivot) { doorSwing = null; return; }
+  const to = open ? DOOR_OPEN_RAD : 0;
+  pivot.rotation.y = open ? 0 : DOOR_OPEN_RAD;
+  doorSwing = { pivot, to };
+}
+function tickDoorAnimation(dt) {
+  if (!doorSwing) return;
+  const pivot = doorSwing.pivot;
+  pivot.rotation.y = stepDoorAngle(pivot.rotation.y, doorSwing.to, dt);
+  if (pivot.rotation.y === doorSwing.to) doorSwing = null;
 }
 function baseRotateSelected() {
   const fails0 = baseStorageFailures;
@@ -8157,10 +8249,12 @@ function initBase() {
     modelSources['base.' + slot] = tpl ? 'new:' + id : 'old';
   }
   for (const tier of [2, 3]) {
-    const tpl = resolveBasePieceTemplate({
-      modelPack, id: MODEL_IDS.base.barricade, tier, allowBaseFallback: false,
-    });
-    modelSources['base.barricade.t' + tier] = tpl ? 'new:' + MODEL_IDS.base.barricade + '-t' + tier : 'old';
+    for (const slot of ['barricade', 'door']) {
+      const tpl = resolveBasePieceTemplate({
+        modelPack, id: MODEL_IDS.base[slot], tier, allowBaseFallback: false,
+      });
+      modelSources['base.' + slot + '.t' + tier] = tpl ? 'new:' + MODEL_IDS.base[slot] + '-t' + tier : 'old';
+    }
   }
   recordModelGroupSources('raider', MODEL_IDS.raiders);
   recordModelGroupSources('weapon', MODEL_IDS.weapons);
@@ -8221,12 +8315,17 @@ function initBase() {
     outsidePad: 0.22,
     // New base-piece GLB when present. An open gate keeps the old posts + leaf
     // so the opening stays real; a closed gate uses the new closed-gate model.
-    // Floor, wall, door and roof use placeholder meshes until the modeler
-    // ships their GLBs; an open door uses its frame builder for a real gap.
+    // The door uses its base-door GLB posed open/closed on its hinge when
+    // loaded, else the hinged placeholder. Floor, wall and roof still use
+    // placeholder meshes (their GLBs are a 4 m kit, not the 2 m grid).
     pieceModel: (type, piece) => {
+      if (type === 'door') {
+        const posed = doorPieceTemplate(piece && piece.tier, isGateOpen(piece));
+        if (posed) return posed;
+      }
       const house = houseKit.modelFor(type, piece, isGateOpen);
       if (house !== undefined) return house;
-            const tpl = basePieceTemplate(type, piece && piece.tier);
+      const tpl = basePieceTemplate(type, piece && piece.tier);
       if (!tpl) return null;
       if (type === 'gate' && isGateOpen(piece)) return null;
       return tpl;
@@ -8302,6 +8401,8 @@ function initBase() {
   window.__rsw.grantResources = grantResources;
   window.__rsw.rebuildBaseColliders = rebuildBaseColliders;
   window.__rsw.toggleGateAt = toggleGateAt;
+  window.__rsw.nearestDoorPrompt = nearestDoorHere;
+  window.__rsw.toggleNearestDoor = toggleNearestDoor;
   window.__rsw.toggleSelectedGate = toggleSelectedGate;
   window.__rsw.switchSite = switchSite;
   window.__rsw.listSites = () => allBaseSites();
@@ -8820,6 +8921,8 @@ function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
+  const door = nearestDoorHere();
+  if (door) return door;
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
@@ -9717,7 +9820,8 @@ function update(dt, clockDt) {
     return;
   }
   state.frames += 1;
-  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position); } catch (e) {} }
+  if (baseHouse && camera) { try { baseHouse.updateLod(camera.position, dt); } catch (e) {} }
+  tickDoorAnimation(dt);
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
