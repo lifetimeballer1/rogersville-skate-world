@@ -22,9 +22,15 @@ ok(clean.cars.every(c => Math.hypot(c.anchor[0] - BASE_LOT.x, c.anchor[1] - BASE
 const scene = new THREE.Scene();
 const authority = createGroundAuthority({ dem: () => 10 });
 const sink = [];
+// No modelPack here: new-asset cars spawn nothing without their GLB
+// (no old stand-ins, no invisible colliders); signs/driveways draw.
 const consumer = createPlacementConsumer({ scene, groundAuthority: authority, data: doc, colliderSink: sink });
-ok(consumer.debug().meshes <= 7, 'cheap draw calls: ' + consumer.debug().meshes);
-ok(sink.length === clean.cars.length, 'colliders present while visible');
+const dbg = consumer.debug();
+ok(dbg.meshes <= 7, 'cheap draw calls without car models: ' + dbg.meshes);
+ok(dbg.counts.carsSkipped === clean.cars.length && sink.length === 0,
+  'missing car GLBs: nothing spawned, no colliders');
+ok(dbg.signTexture === true, 'named sign blade atlas built (' + dbg.counts.signNames + ' names)');
+ok(dbg.counts.drivewaySegments > clean.aprons.length, 'full segmented driveways');
 consumer.setVisible(false);
 ok(sink.length === 0, 'colliders removed when hidden');
 consumer.dispose();

@@ -2,6 +2,22 @@
   "version": 1,
   "sites": [
     {
+      "id": "turner-1205-white-house",
+      "name": "1205 Turner Lindsey white house",
+      "baseHouse": true,
+      "modelId": "base-house",
+      "conf": "estimated",
+      "note": "Day-1 home: ride ~140m from 1295 spawn and claim. Lot shifted east/north to clear neighbouring barn osm/way/648214474; base-house model swapped in at 1205.",
+      "centre_m": [154, -683],
+      "origin_m": [146, -691],
+      "size_m": [16, 16],
+      "house_centre_m": [150, -683],
+      "house_door_m": [153, -683],
+      "heading_deg": 90,
+      "polygon_m": [[146, -691], [162, -691], [162, -675], [146, -675]],
+      "metrics": { "route_from_spawn_m": 140, "suitability": "Starter home earned on Day 1, not spawned inside." }
+    },
+    {
       "id": "lee-st-house",
       "name": "Lee Street base house",
       "conf": "survey-estimated",

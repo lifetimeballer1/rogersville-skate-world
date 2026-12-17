@@ -10,6 +10,12 @@
 //
 // Model ids come from MODEL_IDS.base in web/model_pack.js; the names below are
 // copied verbatim from the specs, not invented.
+//
+// Exception: base-door is the house-kit door GLB, authored as separate part
+// meshes (no merged Paint/ink pair) so web/doors.js can hinge the leaf nodes
+// open. Its contract names the root, a frame node and leaf nodes that must
+// exist for that split; a door GLB without them is rejected and the hinged
+// placeholder stays.
 
 export const BASE_PIECE_NODE_NAMES = Object.freeze({
   'base-gate': Object.freeze(['BaseGate_Root', 'BaseGate_Paint', 'BaseGate_ink']),
@@ -23,6 +29,7 @@ export const BASE_PIECE_NODE_NAMES = Object.freeze({
   'base-barricade': Object.freeze(['BaseBarricade_Root', 'BaseBarricade_Paint', 'BaseBarricade_ink']),
   'base-beacon': Object.freeze(['BaseBeacon_Root', 'BaseBeacon_Paint', 'BaseBeacon_ink']),
   'base-fence': Object.freeze(['BaseFence_Root', 'BaseFence_Paint', 'BaseFence_ink']),
+  'base-door': Object.freeze(['BaseDoor_Root', 'BaseDoor_Header', 'BaseDoor_Jamb_L', 'BaseDoor_Plank_01', 'BaseDoor_Latch_Knob']),
 });
 
 export function basePieceContractNodes(id) {
