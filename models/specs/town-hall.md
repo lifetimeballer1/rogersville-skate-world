@@ -21,7 +21,7 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Foundation | concrete block base | 19.6 × 0.6 × 11.6 | 0, 0.3, 0 | #8C7A64 + #6A5A4A damp band | 120 | hull |
+| Foundation | concrete pad base with stone edge band, skirt line, front walkway, joints, drain grate and utility cover | 19.72 × 0.6 × 12.84 | 0, 0.3, -0.56 | #8C7A64 + #6A5A4A damp band | 288 | hull |
 | Body | red-brick box with corner boards, plinth and eave fascia trim | 19.632 × 7 × 11.632 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 624 | hull |
 | Belt_Course | stone belt course between floors (below all windows) | 19.8 × 0.24 × 11.8 | 0, 1.32, 0 | #D6C3A3 | 96 | hull |
 | Cornice | cornice + parapet cap with fascia and gutter lips | 20 × 0.46 × 12 | 0, 7.83, 0 | #B8664F + #6A2E25 shadow | 368 | hull |
@@ -92,7 +92,7 @@
 
 - [ ] Bounds: x -10..10, y 0..9, z -7..7 m
 - [ ] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
-- [ ] Budget: paint tris 4472 / cap 6000; ink tris 4472; total 8944 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4640 / cap 6000; ink tris 4640; total 9280 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
 
 <!-- ROOF-PASS-5-town-hall -->
@@ -102,3 +102,5 @@
 <!-- ASSERTS-PASS-7-town-hall -->
 
 <!-- WALLS-PASS-8-town-hall -->
+
+<!-- GROUND-PASS-9-town-hall -->

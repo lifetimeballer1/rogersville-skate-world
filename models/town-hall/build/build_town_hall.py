@@ -1,3 +1,4 @@
+# GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
 # DOORS-PASS-6-town-hall
@@ -8,7 +9,7 @@
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 29 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 29 parts (29 hull, 0 detail), 4472 paint + 4472 ink tris, 2 draws,
+# 29 parts (29 hull, 0 detail), 4640 paint + 4640 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node town-hall.
 import bpy
 import bmesh
@@ -413,6 +414,48 @@ def _wall_extras(name):
         fs.extend([tuple(off + i for i in face) for face in f])
     return vs, fs
 
+
+
+# GROUND-PASS-9-town-hall: pad edge band, skirt line, front walkway, joints,
+# drain grate and utility cover as simple raised boxes on Foundation.
+def _ground_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="x", prof="rect", c=0.0, cap="flat", rings=[(x0, 0.0), (x1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _ground_extras(name):
+    if name != "Foundation":
+        return [], []
+    boxes = [
+        # stone edge band around the pad
+        (-9.86, 9.86, 0.0, 0.07, -5.86, -5.74),
+        (-9.86, 9.86, 0.0, 0.07, 5.74, 5.86),
+        (-9.86, -9.74, 0.0, 0.07, -5.74, 5.74),
+        (9.74, 9.86, 0.0, 0.07, -5.74, 5.74),
+        # foundation skirt shadow line
+        (-9.82, 9.82, 0.46, 0.54, -5.82, -5.74),
+        (-9.82, 9.82, 0.46, 0.54, 5.74, 5.82),
+        (-9.82, -9.74, 0.46, 0.54, -5.74, 5.74),
+        (9.74, 9.82, 0.46, 0.54, -5.74, 5.74),
+        # front walkway slabs flanking the portico steps
+        (-5.6, -2.3, 0.0, 0.08, -6.98, -5.86),
+        (2.3, 5.6, 0.0, 0.08, -6.98, -5.86),
+        # crisp paving joint strips
+        (-5.5, -2.4, 0.08, 0.095, -6.42, -6.36),
+        (2.4, 5.5, 0.08, 0.095, -6.42, -6.36),
+        # drain grate and utility cover
+        (3.1, 3.7, 0.08, 0.11, -6.82, -6.54),
+        (-4.3, -3.7, 0.08, 0.11, -6.26, -5.98),
+    ]
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _ground_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
@@ -435,6 +478,8 @@ def build_geom(p):
             vs, fs = gen_prism(prm, (pos[0], 0.20, pos[2]), (size[0], 0.40, size[2]))
         elif name in ("Col_L1", "Col_L2", "Col_R1", "Col_R2"):
             vs, fs = gen_prism(prm, pos, (0.28, 2.8, 0.28))
+        elif name == "Foundation":
+            vs, fs = gen_prism(prm, (pos[0], 0.3, pos[2]), (19.6, 0.6, 11.6))
         else:
             vs, fs = gen_prism(prm, pos, size)
         if name.startswith("Sandbags"):
@@ -453,6 +498,11 @@ def build_geom(p):
             vs = list(vs) + list(ev)
             fs = list(fs) + [tuple(off + i for i in face) for face in ef]
         ev, ef = _wall_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = _ground_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)
@@ -667,7 +717,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 4472, src_tris
+        assert src_tris == 4640, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -737,7 +787,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 4472
+        root["source_tris"] = 4640
         root["source_bounds"] = [-10.0, 0.0, -7.0, 10.0, 9.0, 7.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -766,7 +816,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=29 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 4472, paint_tris
+        assert paint_tris == 4640, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:

@@ -1,3 +1,4 @@
+# GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # DOORS-PASS-6-town-hall
 # ROOF-PASS-5-town-hall
@@ -190,25 +191,27 @@ PIPE = H("#56606A")
 
 
 def paint_foundation(t, col, rng):
-    # WALLS-PASS-8: 3 clean value bands, crisp block joints, fasteners.
+    # GROUND-PASS-9: 3 clean value bands, crisp slab joints, small specks.
     light = mix(col, (212, 200, 184), 0.44)
     mid = mix(col, (156, 142, 124), 0.22)
     dark = mix(col, CONC_D, 0.56)
     deep = mix(CONC_D, (34, 28, 24), 0.64)
-    t.rect(0.0, 0.0, 1.0, 0.34, light)
-    t.rect(0.0, 0.34, 1.0, 0.68, mid)
-    t.rect(0.0, 0.68, 1.0, 1.0, dark)
-    t.rect(0.0, 0.0, 1.0, 0.06, light)
-    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.07, light)
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.7)
     for k in range(1, 4):
         v = k / 4.0
         t.line([(0.0, v), (1.0, v)], deep, 1.7)
     for k in range(8):
         u = k / 8.0
-        t.line([(u, 0.06), (u, 1.0)], deep, 1.5)
-        t.line([(u + 0.006, 0.06), (u + 0.006, 0.72)], mix(light, (255, 255, 250), 0.22), 1.0)
-        for v in (0.18, 0.44, 0.84):
-            t.rect(u + 0.022, v - 0.010, u + 0.040, v + 0.010, deep)
+        t.line([(u, 0.07), (u, 1.0)], deep, 1.5)
+        t.line([(u + 0.006, 0.07), (u + 0.006, 0.72)], mix(light, (255, 255, 250), 0.22), 1.0)
+    for (su, sv) in ((0.08, 0.16), (0.22, 0.42), (0.37, 0.26), (0.51, 0.56),
+                     (0.64, 0.20), (0.73, 0.48), (0.86, 0.34), (0.15, 0.78),
+                     (0.44, 0.84), (0.68, 0.74), (0.90, 0.88), (0.30, 0.62)):
+        t.rect(su, sv, su + 0.018, sv + 0.018, deep if int(su * 100) % 2 else mix(dark, deep, 0.4))
     t.rect(0.0, 0.94, 1.0, 1.0, deep)
 
 

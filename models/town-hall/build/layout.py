@@ -1,3 +1,4 @@
+# GROUND-PASS-9-town-hall
 # WALLS-PASS-8-town-hall
 # ASSERTS-PASS-7-town-hall
 # DOORS-PASS-6-town-hall
@@ -19,7 +20,7 @@ portico (floor 6.4 x 0.2 x 1.6 at y 0.4..0.6 z -7..-5.4; pediment roof
 y 0.6..3.4; 2 steps; double door leaves 1.28 x 3 x 0.2, threshold), rear stoop
 (4 x 0.4 x 1.25 at z 5.75..7.0), 4 tall front windows (1.4 x 2.4 x 0.16),
 4 tall side windows (0.16 x 2 x 1.2), and 2 sandbag walls (2.4 x 0.5 x 0.6).
-All 29 parts hull, 0 detail; building class ink 0.030 m; 4472 paint tris.
+All 29 parts hull, 0 detail; building class ink 0.030 m; 4640 paint tris.
 
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, oct flat = 16k - 4, gable fan (n=10) = 20k,
@@ -34,7 +35,7 @@ rect fan = 8k, rect flat = 8k - 4, oct flat = 16k - 4, gable fan (n=10) = 20k,
   (rect flat k=18), Door_Threshold 24 (rect fan k=3),
   4 front windows 132 each = 528 (rect flat k=17),
   4 side windows 120 each = 480 (rect fan k=15),
-  Sandbags_L/R 120 each = 240 ("10" fan k=6). Total 4472 = spec budget.
+  Sandbags_L/R 120 each = 240 ("10" fan k=6). Total 4640 = spec budget.
 """
 import math
 
@@ -146,8 +147,8 @@ SAND_SIZE = (2.4, 0.5, 0.6)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- TownHall_Paint (29 parts, 4472 tris; all hull) ---------------
-    ("Foundation", "Paint", (19.6, 0.6, 11.6), (0.0, 0.3, 0.0), "#8C7A64", 120, "prism",
+    # --------------- TownHall_Paint (29 parts, 4640 tris; all hull) ---------------
+    ("Foundation", "Paint", (19.72, 0.6, 12.84), (0.0, 0.3, -0.56), "#8C7A64", 288, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_FOUNDATION)),
     ("Body", "Paint", (19.632, 7.0, 11.632), (0.0, 4.1, 0.0), "#984436", 624, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_BODY)),
@@ -253,8 +254,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 29 and tot == 4472 and len(HULL_PARTS) == 29 and not DETAIL_PARTS
-    assert HULL_TRIS == 4472
+    assert len(PARTS) == 29 and tot == 4640 and len(HULL_PARTS) == 29 and not DETAIL_PARTS
+    assert HULL_TRIS == 4640
     assert len(TILE_PX) == 29 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))
