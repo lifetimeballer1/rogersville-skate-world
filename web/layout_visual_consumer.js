@@ -21,13 +21,22 @@
 // already owned by the base-house / building-override systems. Old town
 // colliders stay (placements sit on the real footprint centroid).
 //
-// Performance: template meshes are merged per material (ranch-house ships
-// 151 meshes, orchard-coop-stand 253; the rest ship paint+ink), then one
-// InstancedMesh per model part for the whole town (<= 2 draws per model).
-// update(focus) rewrites the instance set to placements within the view
-// radius (fog is ~760 m), so submitted triangles stay bounded however
-// many placements the layout carries. Ground seating goes through the
-// shared ground authority and reseats on every upgrade.
+// Performance (downtown culling lane): template meshes are merged per
+// material (ranch-house ships 151 meshes, orchard-coop-stand 253; the
+// rest ship paint+ink), then instanced per model part per 150 m spatial
+// cell (same cell size as the Blender-map instancing default). The old
+// one-whole-town-InstancedMesh-per-part set had frustumCulled=false, so
+// downtown submitted every building within 700 m (~402 buildings,
+// ~4.2M tris) to both the main pass and the shadow pass, behind the
+// camera and beyond the +-48 m shadow box included. Cells carry a real
+// bounding sphere and frustumCulled=true, so three culls each cell
+// against the camera frustum and the shadow camera alike; update(focus)
+// only toggles cell visibility by distance (700 m view radius, fog is
+// ~760 m) and drops the ink outline part beyond 260 m, where the
+// ~30 mm shell is sub-pixel in fog and costs about half the triangles
+// of every paint+ink model. Instance matrices are written once (and on
+// ground-authority reseat), never per focus move. Ground seating goes
+// through the shared ground authority and reseats on every upgrade.
 //
 // API:
 //   createLayoutVisualConsumer({ scene, groundAuthority, groundHeight,
@@ -40,6 +49,8 @@ import * as THREE from './three.module.js';
 import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from './layout_corridor.js';
 
 export const LAYOUT_VIEW_RADIUS_M = 700;
+export const LAYOUT_CELL_M = 150;
+export const LAYOUT_INK_RADIUS_M = 260;
 
 // Same layer rules as web/building_overrides.js: only old building geometry
 // is cut; roads, terrain, water and vegetation are never touched.
@@ -86,15 +97,32 @@ export function mergeTemplateMeshes(template) {
   }
   if (bbox.isEmpty()) return null;
   const parts = [];
+  // Flat-colour material groups (ranch-house / orchard-coop-stand ship
+  // 11 untextured materials each) merge into ONE vertex-coloured part:
+  // colours are exact, only per-material roughness/metallic variation
+  // is lost (largest group's values win). Without this, cell bucketing
+  // multiplies those models into 11 draws per cell. Textured paint and
+  // the ink outline always stay their own parts (ink must stay
+  // droppable by the distance LOD).
+  const flatGroups = [...groups.values()].filter(({ material }) =>
+    material && material.name !== 'ink' && !material.map && !material.transparent
+    && material.color && typeof material.clone === 'function');
+  const flatMerged = flatGroups.length > 1 ? mergeFlatColourGroups(flatGroups) : null;
   for (const { material, geos } of groups.values()) {
+    if (flatMerged && flatGroups.some(g => g.material === material)) {
+      for (const g of geos) g.dispose();
+      continue;
+    }
+    const isInk = !!(material && material.name === 'ink');
     const merged = geos.length > 1 ? mergeGeometries(geos) : null;
     if (merged) {
-      parts.push({ geometry: merged, material, owned: true });
+      parts.push({ geometry: merged, material, owned: true, isInk });
       for (const g of geos) g.dispose();
     } else {
-      for (const g of geos) parts.push({ geometry: g, material, owned: true });
+      for (const g of geos) parts.push({ geometry: g, material, owned: true, isInk });
     }
   }
+  if (flatMerged) parts.push(flatMerged);
   const size = bbox.getSize(new THREE.Vector3());
   const centre = bbox.getCenter(new THREE.Vector3());
   return {
@@ -104,6 +132,36 @@ export function mergeTemplateMeshes(template) {
     nominal: [size.x, size.z],
     pivot: [centre.x, bbox.min.y, centre.z],
   };
+}
+
+function mergeFlatColourGroups(flatGroups) {
+  const geos = [];
+  let biggest = null, biggestTris = -1;
+  for (const { material, geos: groupGeos } of flatGroups) {
+    let tris = 0;
+    for (const geo of groupGeos) {
+      const n = geo.getAttribute('position').count;
+      const color = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        color[i * 3] = material.color.r;
+        color[i * 3 + 1] = material.color.g;
+        color[i * 3 + 2] = material.color.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+      geos.push(geo);
+      tris += triangleCount(geo);
+    }
+    if (tris > biggestTris) { biggestTris = tris; biggest = material; }
+  }
+  const merged = mergeGeometries(geos);
+  if (!merged) {
+    for (const geo of geos) geo.deleteAttribute('color');
+    return null;
+  }
+  const material = biggest.clone();
+  material.vertexColors = true;
+  if (material.color) material.color.setRGB(1, 1, 1);
+  return { geometry: merged, material, owned: true, ownedMaterial: true, isInk: false };
 }
 
 function mergeGeometries(geos) {
@@ -158,6 +216,7 @@ export function createLayoutVisualConsumer({
   scene = null, groundAuthority = null, groundHeight = null, data,
   modelPack = null, templates = null,
   viewRadiusM = LAYOUT_VIEW_RADIUS_M,
+  cellSizeM = LAYOUT_CELL_M, inkRadiusM = LAYOUT_INK_RADIUS_M,
 } = {}) {
   const height = groundAuthority && typeof groundAuthority.height === 'function'
     ? (x, y) => groundAuthority.height(x, y)
@@ -219,53 +278,82 @@ export function createLayoutVisualConsumer({
     return out;
   }
 
-  // One InstancedMesh per model part, capacity = every placement of that
-  // model; update(focus) sets count + matrices to the near set only.
-  const perModel = new Map(); // modelId -> { entries, meshes }
+  // One InstancedMesh per model part per spatial cell. Matrices are
+  // static between ground reseats, so they are written once; update()
+  // only flips visibility flags. frustumCulled stays ON with a computed
+  // bounding sphere per cell: that is what lets three skip whole cells
+  // behind the camera in the main pass and outside the shadow camera
+  // in the shadow pass (both check intersectsObject when frustumCulled).
+  const cellHalfDiag = cellSizeM * Math.SQRT1_2;
+  const cells = new Map(); // modelId|i|j -> cell
   for (const entry of active) {
-    const id = entry.placement.modelId;
-    if (!perModel.has(id)) perModel.set(id, { entries: [], meshes: [] });
-    perModel.get(id).entries.push(entry);
+    const [ax, ay] = entry.placement.anchor;
+    const i = Math.floor(ax / cellSizeM), j = Math.floor(ay / cellSizeM);
+    const key = entry.placement.modelId + '|' + i + '|' + j;
+    if (!cells.has(key)) {
+      cells.set(key, {
+        modelId: entry.placement.modelId, entries: [], meshes: [],
+        centre: [(i + 0.5) * cellSizeM, (j + 0.5) * cellSizeM],
+      });
+    }
+    cells.get(key).entries.push(entry);
   }
   let instancedMeshes = 0, instanceTriangles = 0;
-  for (const [modelId, slot] of perModel) {
-    slot.entries[0].model.parts.forEach((part, partIndex) => {
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, slot.entries.length);
-      mesh.name = `layout-${modelId}-${partIndex}`;
+  for (const cell of cells.values()) {
+    cell.entries[0].model.parts.forEach((part, partIndex) => {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, cell.entries.length);
+      mesh.name = `layout-${cell.modelId}-${partIndex}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.frustumCulled = false; // distance set is the culling
+      mesh.frustumCulled = true;
+      mesh.matrixAutoUpdate = false; // static cell: no per-frame compose
+      mesh.updateMatrix();
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       group.add(mesh);
-      slot.meshes.push(mesh);
+      cell.meshes.push({ mesh, isInk: !!part.isInk, tris: triangleCount(part.geometry) });
       instancedMeshes++;
-      instanceTriangles += triangleCount(part.geometry) * slot.entries.length;
+      instanceTriangles += triangleCount(part.geometry) * cell.entries.length;
     });
   }
 
-  let focus = null, visibleInstances = 0;
-  function writeSelection() {
-    visibleInstances = 0;
-    const r2 = viewRadiusM * viewRadiusM;
-    for (const slot of perModel.values()) {
-      const near = focus
-        ? slot.entries.filter(e => {
-            const dx = e.placement.anchor[0] - focus[0];
-            const dy = e.placement.anchor[1] - focus[1];
-            return dx * dx + dy * dy <= r2;
-          })
-        : slot.entries;
-      for (const mesh of slot.meshes) {
-        near.forEach((entry, i) => mesh.setMatrixAt(i, entryMatrix(entry, m4)));
-        mesh.count = near.length;
+  function writeMatrices() {
+    for (const cell of cells.values()) {
+      for (const { mesh } of cell.meshes) {
+        cell.entries.forEach((entry, i) => mesh.setMatrixAt(i, entryMatrix(entry, m4)));
+        mesh.count = cell.entries.length;
         mesh.instanceMatrix.needsUpdate = true;
+        if (typeof mesh.computeBoundingSphere === 'function') mesh.computeBoundingSphere();
       }
-      visibleInstances += near.length;
+    }
+  }
+
+  let focus = null, visibleInstances = 0, visibleCells = 0;
+  let distanceVisibleTriangles = 0, inkHiddenCells = 0;
+  function applyFocus() {
+    visibleInstances = 0; visibleCells = 0;
+    distanceVisibleTriangles = 0; inkHiddenCells = 0;
+    for (const cell of cells.values()) {
+      const dist = focus
+        ? Math.hypot(cell.centre[0] - focus[0], cell.centre[1] - focus[1]) : 0;
+      const inView = !focus || dist <= viewRadiusM + cellHalfDiag;
+      const inkInView = !focus || dist <= inkRadiusM + cellHalfDiag;
+      if (inView) {
+        visibleCells++;
+        visibleInstances += cell.entries.length;
+        if (!inkInView) inkHiddenCells++;
+      }
+      for (const part of cell.meshes) {
+        part.mesh.visible = inView && (!part.isInk || inkInView);
+        if (part.mesh.visible) {
+          distanceVisibleTriangles += part.tris * cell.entries.length;
+        }
+      }
     }
     return visibleInstances;
   }
-  function reseat() { return writeSelection(); }
-  writeSelection();
+  function reseat() { writeMatrices(); return applyFocus(); }
+  writeMatrices();
+  applyFocus();
   const unregister = groundAuthority && typeof groundAuthority.register === 'function'
     ? groundAuthority.register(() => reseat()) : null;
   if (scene) scene.add(group);
@@ -275,7 +363,7 @@ export function createLayoutVisualConsumer({
     if (!finite(x) || !finite(y)) return visibleInstances;
     if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
     focus = [x, y];
-    return writeSelection();
+    return applyFocus();
   }
 
   // Old-building suppression, procedural town: exact town record id match
@@ -408,6 +496,7 @@ export function createLayoutVisualConsumer({
     byModel, byZone,
     instancedMeshes,
     instanceTriangles,
+    cells: cells.size, cellSizeM, inkRadiusM, viewRadiusM,
   };
 
   return {
@@ -416,7 +505,10 @@ export function createLayoutVisualConsumer({
     get visible() { return visible; },
     setVisible(v) { visible = !!v; group.visible = visible; },
     debug() {
-      return { ...counts, visibleInstances, visible, focus };
+      return {
+        ...counts, visibleInstances, visibleCells, inkHiddenCells,
+        distanceVisibleTriangles, visible, focus,
+      };
     },
     dispose() {
       if (disposed) return;
@@ -424,7 +516,11 @@ export function createLayoutVisualConsumer({
       if (unregister) unregister();
       if (scene) scene.remove(group);
       for (const model of models.values()) {
-        if (model) for (const part of model.parts) if (part.owned) part.geometry.dispose();
+        if (!model) continue;
+        for (const part of model.parts) {
+          if (part.owned) part.geometry.dispose();
+          if (part.ownedMaterial && part.material) part.material.dispose();
+        }
       }
     },
   };

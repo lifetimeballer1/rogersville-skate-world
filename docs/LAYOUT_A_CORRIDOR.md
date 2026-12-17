@@ -16,8 +16,23 @@ data to `__rsw.layoutCorridor`.
 Visual consumer (`web/layout_visual_consumer.js`, stacked on PR #152):
 spawns every placement whose new GLB loaded — template measured at boot
 (bbox ground-centre pivot + nominal footprint, uniform scale clamped
-0.7–1.4), meshes merged per material, one InstancedMesh per model part,
-instance set distance-selected to 700m around the player in `frame`.
+0.7–1.4), meshes merged per material (flat-colour material sets such as
+ranch-house/orchard-coop-stand's 11 materials merge to one exact
+vertex-coloured part; textured paint and ink stay separate).
+Culling/perf lane: instancing is per model part per 150m spatial cell
+with `frustumCulled=true` and a computed bounding sphere per cell, so
+three culls cells against the camera frustum and the ±48m shadow
+camera; `update(player)` in `frame` only toggles cell visibility
+(700m distance set, ink outline part dropped past 260m where the
+~30mm shell is sub-pixel in fog). Matrices are written once and on
+ground-authority reseat, never per focus move. Before this lane one
+whole-town InstancedMesh per part with `frustumCulled=false` submitted
+every downtown building within 700m (~388 buildings, ~4.12M tris from
+real GLB counts) to main + shadow passes (~8.23M tris); cell/frustum/
+ink simulation on the real placements puts a downtown view at
+~0.8–1.7M submitted tris depending on heading (draws rise from 38 to
+~100–200 cell meshes; town total is already ~1,400 calls). Headless
+estimate only — phone downtown fps still not verified.
 No duplicates: active placements suppress the old town record with the
 same id in the procedural town and cut old building geometry (never
 roads/terrain) in the merged Blender map; missing/ref-only models spawn
@@ -29,6 +44,6 @@ Scale audit (real GLBs): 1,538/2,536 placements hit the 0.7/1.4 clamp
 (pool pick ignores nominal size; self-storage nominal is 41x21m) —
 visible in `debug().scaleClamped`; fixing pool/footprint matching is a
 data slice, not a consumer change.
-Not yet verified: phone ride 1295→1205 and downtown frame rate (700m set
-is ~44 buildings at spawn, ~402 / ~4.2M tris downtown before the old
-building cut is credited), yaw facing on real models.
+Not yet verified: phone ride 1295→1205, downtown frame rate on a real
+phone (700m set is ~52 buildings at spawn; downtown estimate above),
+yaw facing on real models, vertex-colour roughness flattening look.
