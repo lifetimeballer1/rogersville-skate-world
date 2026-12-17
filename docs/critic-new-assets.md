@@ -920,3 +920,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 **Score: 8/10 PASS** (file gates and the UV fix verified; visual read of the fixed GLB unverified — no new render on the branch).
 
 **Open polish (not blocking):** trim the hidden wall/gate-post corner overlaps above (e.g. `Gate_Post_R` x -? → move 0.3 m clear of `Wall_Front_R`).
+
+## Loop re-check: farmhouse (fix pass 2, b1be30b)
+
+- **Date:** 2026-12-17. **Branch:** `model/farmhouse` head `b1be30b` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; Foundation cut to z -3.4..5.5; Kudzu flattened x 5.4 → 6.25 (width 2.0 → 0.5).
+- **Gates:** GLB 689,316 B, SHA-256 `ff5f71da179c0416…`; manifest 689,316 PASS; 23 nodes (21 empties + `Farmhouse_Paint`/`Farmhouse_ink`); 2 draws, 2 materials; 3,832 + 3,832 = 7,664 tris; bounds x ±6.5, y 0..8.5, z ±5.5 exact, ink top 8.530; atlas min 40.05, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.06x, p95 1.18x, max 1.20x, 0 tris > 5x (was 68.9x). `Foundation` x `Porch_Deck` burial **CLOSED** (Foundation z -3.4..5.5). `House_Body` x `Kudzu` **CLOSED** (Kudzu x 6.0..6.5).
+- **New/residual:** `Farmhouse_Kudzu` (300 tris, x 6.0..6.5, y 0..3.0, z 3.8..5.4) sits 0.6 m inside `Farmhouse_Foundation` (y 0..0.6) — 0.48 m³ (0.5×0.6×1.6); `Farmhouse_Win_Side_R` x `Farmhouse_Chimney` 0.1232 (0.16×1.4×0.55; window z 0.4..1.6 vs chimney z 1.05..1.95); `Farmhouse_Chimney` x `House_Body` 2.916, x `Roof` 2.025 (same P2 family); stale spec rows: `Foundation` still says 13×0.6×11 at z 0, `Kudzu` still 2×3×1.6 at x 5.4. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Raise `Farmhouse_Kudzu` pos y 1.5 → 2.1 (y 0.6..3.6, sits on `Foundation` top 0.6; clears 0.48 m³).
+2. Move `Farmhouse_Win_Side_R` z 1.0 → 0.0 (z -0.6..0.6; clears `Chimney` z 1.05..1.95, 0.1232 m³).
+3. Update `models/specs/farmhouse.md`: Foundation 13 × 0.6 × 8.9 at z 1.05; Kudzu 0.5 × 3.0 × 1.6 at x 6.25, y 2.1.
