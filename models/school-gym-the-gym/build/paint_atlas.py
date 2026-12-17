@@ -169,6 +169,23 @@ MOSS_L = H("#7C9648")
 
 
 # ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
+def seam(t, u0, v0, u1, v1, deep, hi):
+    t.line([(u0, v0), (u1, v1)], deep, 1.6)
+    t.line([(u0, v0 + 0.010), (u1, v1 + 0.010)], hi, 0.9)
+
+
 def paint_apron(t, col, rng):
     light = mix(col, (214, 208, 196), 0.40)
     dark = mix(col, CRACK, 0.55)
@@ -263,39 +280,21 @@ def paint_brick(t, col, rng):
 
 
 def paint_roof(t, col, rng):
-    light = mix(col, (226, 230, 234), 0.40)
-    dark = mix(col, SEAM, 0.55)
-    deep = mix(SEAM, (18, 22, 28), 0.45)
-    sage_l = mix(SAGE, (150, 160, 110), 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # sage weathering bands (#6E7048) along the barrel
-    for _ in range(18):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.04, 0.92)
-        ru = rng.uniform(0.04, 0.10); rv = rng.uniform(0.03, 0.08)
-        t.ell(cu, cv, ru, rv, mix(SAGE, col, rng.uniform(0.20, 0.55)))
-        t.ell(cu - ru * 0.2, cv - rv * 0.2, ru * 0.5, rv * 0.45, mix(sage_l, col, 0.30))
-    # standing seams across the roof (#56606A): lines along u at constant v (z)
-    n = 11
-    for k in range(1, n):
-        v = k / float(n)
-        t.line([(0.0, v), (1.0, v)], deep, 2.4)
-        t.line([(0.0, v - 0.010), (1.0, v - 0.010)], mix(col, light, 0.45), 1.2)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, dark, 0.35), 1.2)
-    # panel joints along z (vertical in v)
-    for k in range(1, 6):
-        u = k / 6.0
-        t.line([(u, 0.0), (u, 1.0)], mix(col, dark, 0.30), 1.4)
-    # rust streaks (#A6512A) running along z from the seams
-    for _ in range(16):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.04, 0.70); ln = rng.uniform(0.10, 0.26)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)],
-               mix(RUST, col, rng.uniform(0.15, 0.45)), rng.uniform(1.6, 2.8))
-        t.ell(u, v, 0.014, 0.020, mix(RUST, deep, 0.25))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG4-ROOF: 3 clean value bands, crisp barrel seams, rust streaks.
+    light = mix(col, (224, 230, 236), 0.42)
+    dark = mix(col, SAGE, 0.55)
+    deep = mix(SEAM, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.25, 0.50, 0.75):
+        seam(t, u, 0.0, u, 1.0, deep, mix(col, light, 0.40))
+    for v in (0.16, 0.44, 0.72):
+        t.rect(0.06, v, 0.94, v + 0.025, mix(RUST, col, 0.35))
+        t.line([(0.06, v), (0.94, v)], deep, 1.2)
+    rivets(t, ((0.10, 0.08), (0.50, 0.08), (0.90, 0.08), (0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (240, 244, 248), 0.30))
+    t.rect(0.0, 0.95, 1.0, 1.0, deep)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
 
 
 def paint_foundation(t, col, rng):
@@ -634,32 +633,17 @@ def paint_back_window(t, col, rng):
 
 
 def paint_vent(t, col, rng):
-    frame = col
-    frame_l = mix(col, (255, 250, 235), 0.35)
-    frame_d = mix(col, SAND, 0.45)
-    slat = IRON_D
-    slat_l = mix(CRACK, (200, 208, 214), 0.30)
-    slat_d = mix(IRON_D, (14, 10, 8), 0.40)
-    t.fill(jit(frame, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], frame_l)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], frame_d)
-    # frame border
-    t.rect(0.0, 0.0, 1.0, 0.10, frame_d)
-    t.rect(0.0, 0.90, 1.0, 1.0, frame_d)
-    t.rect(0.0, 0.0, 0.10, 1.0, frame_d)
-    t.rect(0.90, 0.0, 1.0, 1.0, frame_d)
-    t.rect(0.0, 0.0, 1.0, 0.03, frame_l)
-    t.rect(0.0, 0.0, 0.03, 1.0, frame_l)
-    t.line([(0.10, 0.10), (0.90, 0.10), (0.90, 0.90), (0.10, 0.90), (0.10, 0.10)], slat_d, 2.0)
-    # dark louver slats (#43332A) with steel highlights
-    for k in range(6):
-        v0 = 0.16 + k * 0.115
-        t.rect(0.14, v0, 0.86, v0 + 0.075, slat)
-        t.rect(0.14, v0, 0.86, v0 + 0.018, slat_l)
-        t.rect(0.14, v0 + 0.060, 0.86, v0 + 0.075, slat_d)
-    t.hatch(0.12, 0.78, 0.88, 0.88, slat_d, 6, 0.06, -0.7, 1.1)
-    t.hatch(0.12, 0.12, 0.88, 0.26, frame_l, 4, 0.06, -0.55, 1.0)
-    t.wear(frame_l, 3, 1.3)
+    # SG4-VENT: 3 clean bands, crisp slats and frame.
+    light = mix(col, (240, 232, 214), 0.42)
+    dark = mix(col, SAND, 0.55)
+    deep = mix(IRON_D, (16, 14, 12), 0.40)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.10, 0.92, 0.90, mix(col, dark, 0.25))
+    t.line([(0.08, 0.10), (0.92, 0.10), (0.92, 0.90), (0.08, 0.90), (0.08, 0.10)], deep, 1.8)
+    for v in (0.24, 0.38, 0.52, 0.66, 0.80):
+        t.line([(0.12, v), (0.88, v)], deep, 1.6)
+        t.line([(0.12, v + 0.012), (0.88, v + 0.012)], mix(col, light, 0.42), 0.9)
+    rivets(t, ((0.12, 0.16), (0.88, 0.16), (0.12, 0.84), (0.88, 0.84)), deep, light)
 
 
 def paint_weeds(t, col, rng):

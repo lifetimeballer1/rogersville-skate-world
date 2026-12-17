@@ -84,3 +84,9 @@
 - [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-school-gym-the-gym-spec -->
+
+## roof fix round 1 (SG4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Raised geometry: Gable_Vent moved to z -9.10 (proud 0.17 m, overlaps front wall 0.03 m). Counts unchanged: paint 4654, ink 4654, total 9308.
+
+<!-- SG4-spec -->

@@ -1,4 +1,5 @@
-"""# fixpass2-school-gym-the-gym-back-door
+"""<!-- SG4-layout -->
+# fixpass2-school-gym-the-gym-back-door
 # fixpass1-school-gym-the-gym-layout
 Shared layout for school-gym-the-gym (spec models/specs/school-gym-the-gym.md).
 
@@ -269,7 +270,7 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
     ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.43), "#3B4A5A", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),
-    ("Gable_Vent", "Paint", (1.0, 0.8, 0.14), (0.0, 6.3, -9.06), "#D6C3A3", 70, "prism",
+    ("Gable_Vent", "Paint", (1.0, 0.8, 0.14), (0.0, 6.3, -9.10), "#D6C3A3", 70, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),
     ("Weed_Front", "Paint", (0.8, 0.5, 1.0), (-3.8, 0.4, -9.7), "#5A7830", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_WEED_F)),
