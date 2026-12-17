@@ -251,95 +251,74 @@ def paint_apron(t, col, rng):
 
 
 def paint_canopy(t, col, rng):
+    # RR4-CANOPY: 3 clean value bands, crisp panel seams and fasteners.
     light = mix(col, (214, 222, 228), 0.42)
     dark = mix(col, (52, 60, 68), 0.42)
     deep = mix(col, (34, 40, 46), 0.55)
-    bands_u(t, col, rng, light, dark)
-    # steel deck panels: seams along v
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.34, 0.0, 0.66, 1.0, col)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for k in range(1, 9):
         u = k / 9.0
-        t.line([(u, 0.0), (u, 1.0)], mix(dark, deep, 0.35), 1.3)
+        t.line([(u, 0.0), (u, 1.0)], mix(dark, deep, 0.35), 1.4)
         t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.42), 0.9)
     for v in (0.33, 0.66):
         t.line([(0.0, v), (1.0, v)], mix(dark, deep, 0.30), 1.4)
         t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.38), 0.9)
-    # panel tone variation
-    for _ in range(16):
-        u0 = rng.uniform(0.02, 0.80)
-        v0 = rng.uniform(0.04, 0.90)
-        t.rect(u0, v0, u0 + rng.uniform(0.07, 0.14), v0 + rng.uniform(0.03, 0.07),
-               mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.14, 0.30)))
-    # soot and rust streaks running along v (from the fire side)
-    for _ in range(16):
-        u = rng.uniform(0.05, 0.92)
-        v0 = rng.uniform(0.05, 0.50)
-        ln = rng.uniform(0.18, 0.42)
-        c = mix(RUST, col, rng.uniform(0.10, 0.45))
-        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + ln * 0.5),
-                (u + rng.uniform(-0.02, 0.02), v0 + ln)], c, rng.uniform(1.1, 2.2))
-    for _ in range(9):
-        u = rng.uniform(0.05, 0.90)
-        v0 = rng.uniform(0.30, 0.78)
-        t.line([(u, v0), (u + rng.uniform(-0.01, 0.01), v0 + rng.uniform(0.10, 0.22))],
-               mix(deep, col, 0.45), rng.uniform(1.2, 2.0))
-    t.blobs(RUST, 10, 0.06, 0.74, 0.94, 0.96, 0.030)
-    t.blobs(mix(RUST, deep, 0.35), 6, 0.06, 0.84, 0.94, 0.98, 0.024)
-    t.blobs(mix(deep, col, 0.40), 8, 0.72, 0.06, 0.96, 0.60, 0.035)
-    t.blobs(mix(col, light, 0.45), 6, 0.06, 0.06, 0.70, 0.30, 0.028)
-    t.hatch(0.04, 0.04, 0.30, 0.96, mix(light, (255, 255, 250), 0.22), 12, 0.10, -0.85, 1.3)
-    t.hatch(0.70, 0.04, 0.96, 0.96, deep, 14, 0.11, -0.8, 1.35)
-    t.hatch(0.34, 0.10, 0.66, 0.90, sh(col, 0.80), 8, 0.09, 0.8, 1.0)
-    t.wear(mix(col, light, 0.5), 6, 1.6)
+    for i in range(9):
+        for j in range(2):
+            u = (i + 0.5) / 9.0
+            v = 0.33 * j + 0.06
+            for vv in (v, v + 0.27):
+                t.rect(u - 0.010, vv - 0.010, u + 0.010, vv + 0.010, deep)
+                t.rect(u - 0.004, vv - 0.004, u + 0.004, vv + 0.004, mix(light, (255, 255, 250), 0.35))
+    t.rect(0.0, 0.0, 1.0, 0.04, mix(light, (255, 255, 250), 0.30))
+    t.rect(0.0, 0.96, 1.0, 1.0, deep)
+    t.line([(0.0, 0.04), (1.0, 0.04)], deep, 1.6)
+    t.line([(0.0, 0.96), (1.0, 0.96)], deep, 1.6)
+    # rust streak strips near the fire side: crisp stepped panels
+    for u0, ln in ((0.72, 0.30), (0.78, 0.42), (0.84, 0.24)):
+        t.rect(u0, 0.84, u0 + 0.025, 0.84 + ln * 0.15, mix(RUST, col, 0.45))
+        t.rect(u0, 0.84 + ln * 0.15, u0 + 0.018, 0.84 + ln * 0.26, mix(RUST, deep, 0.35))
 
 
 def paint_fascia(t, col, rng):
+    # RR4-FASCIA: 3 clean value bands, crisp trim bands, ribs, seams, fasteners.
     light = mix(col, BRICK_L, 0.62)
     dark = mix(col, BRICK_D, 0.62)
     deep = mix(BRICK_D, (36, 14, 10), 0.50)
     primer = mix(BRICK_L, (232, 212, 190), 0.42)
-    bands_v(t, col, rng, light, dark)
-    # raised top and bottom trim bands (v 0..0.075 and 0.925..1)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.34, 0.0, 0.66, 1.0, col)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for (v0, v1) in ((0.0, 0.075), (0.925, 1.0)):
         t.rect(0.0, v0, 1.0, v1, mix(col, BRICK_D, 0.28))
         t.rect(0.0, v0, 1.0, v0 + 0.014, mix(light, col, 0.35))
         t.line([(0.0, v1), (1.0, v1)], deep, 1.8)
-    # recessed field ribs (horizontal)
     for i in range(1, 12):
         v = 0.075 + i * (0.85 / 12.0)
         t.line([(0.02, v), (0.98, v)], mix(dark, deep, 0.30), 1.0)
         t.line([(0.02, v + 0.009), (0.98, v + 0.009)], mix(col, light, 0.30), 0.8)
-    # panel seams
     for k in range(1, 8):
         u = k / 8.0
         t.line([(u, 0.075), (u, 0.925)], mix(dark, deep, 0.35), 1.4)
         t.line([(u + 0.006, 0.075), (u + 0.006, 0.925)], mix(col, light, 0.28), 0.8)
-    # faded brick-red brush patches (blank fascia, NO text or logo)
-    for _ in range(14):
-        u0 = rng.uniform(0.02, 0.82)
-        v0 = rng.uniform(0.10, 0.86)
-        c = mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.16, 0.38))
-        t.rect(u0, v0, u0 + rng.uniform(0.10, 0.22), v0 + rng.uniform(0.03, 0.07), c)
-    # paint chips showing pale primer
-    for _ in range(18):
-        cu = rng.uniform(0.03, 0.97)
-        cv = rng.uniform(0.08, 0.94)
-        ru = rng.uniform(0.008, 0.026)
-        rv = rng.uniform(0.006, 0.016)
-        t.ell(cu, cv, ru, rv, mix(dark, deep, 0.35))
-        t.ell(cu + ru * 0.25, cv + rv * 0.20, ru * 0.55, rv * 0.55, primer)
-    # water streaks running down from the top trim
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.96)
-        v0 = rng.uniform(0.09, 0.28)
-        t.line([(u, v0), (u + rng.uniform(-0.01, 0.01), v0 + rng.uniform(0.12, 0.34))],
-               mix(dark, deep, 0.30), rng.uniform(1.1, 2.0))
-    t.blobs(mix(dark, deep, 0.25), 8, 0.05, 0.86, 0.95, 0.955, 0.026)
-    t.blobs(primer, 5, 0.08, 0.10, 0.90, 0.22, 0.018)
-    t.hatch(0.03, 0.02, 0.97, 0.09, mix(light, (255, 240, 220), 0.28), 9, 0.11, -0.5, 1.25)
-    t.hatch(0.03, 0.88, 0.97, 0.985, deep, 12, 0.12, -0.7, 1.35)
-    t.hatch(0.30, 0.14, 0.72, 0.24, mix(col, BRICK_D, 0.50), 6, 0.08, 0.75, 1.0)
-    t.hatch(0.04, 0.70, 0.28, 0.90, deep, 5, 0.10, -0.7, 1.2)
-    t.wear(primer, 5, 1.5)
+    for i in range(8):
+        for vv in (0.12, 0.50, 0.88):
+            u = (i + 0.5) / 8.0
+            t.rect(u - 0.010, vv - 0.010, u + 0.010, vv + 0.010, deep)
+            t.rect(u - 0.004, vv - 0.004, u + 0.004, vv + 0.004, primer)
+    # crisp peeled-paint chips (rectangles)
+    for i, (u0, v0, w, h) in enumerate(((0.10, 0.22, 0.06, 0.04), (0.42, 0.36, 0.05, 0.03),
+                                        (0.68, 0.56, 0.07, 0.04), (0.24, 0.68, 0.05, 0.03),
+                                        (0.80, 0.24, 0.04, 0.03))):
+        t.rect(u0, v0, u0 + w, v0 + h, mix(dark, deep, 0.35))
+        t.rect(u0 + w * 0.18, v0 + h * 0.18, u0 + w * 0.82, v0 + h * 0.82, primer)
+    # water streak strips
+    for u in (0.18, 0.36, 0.56, 0.76):
+        t.rect(u, 0.66, u + 0.012, 0.90, mix(dark, deep, 0.30))
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (255, 240, 220), 0.28))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
 
 
 def paint_kiosk(t, col, rng):
@@ -405,70 +384,59 @@ def paint_kiosk(t, col, rng):
 
 
 def paint_canopy_cap(t, col, rng):
+    # RR4-CAP: 3 clean value bands, crisp cap seams and fasteners.
     light = mix(col, (196, 204, 212), 0.42)
     dark = mix(col, (42, 46, 50), 0.42)
     deep = mix(col, (26, 30, 34), 0.55)
-    bands_v(t, col, rng, light, dark)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.34, 0.0, 0.66, 1.0, col)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for k in range(1, 10):
         u = k / 10.0
         t.line([(u, 0.0), (u, 1.0)], mix(dark, deep, 0.30), 1.2)
         t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.40), 0.8)
     t.line([(0.0, 0.5), (1.0, 0.5)], mix(dark, deep, 0.30), 1.4)
     t.line([(0.0, 0.512), (1.0, 0.512)], mix(col, light, 0.38), 0.9)
-    for _ in range(12):
-        u = rng.uniform(0.05, 0.92)
-        v0 = rng.uniform(0.06, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.01, 0.01), v0 + rng.uniform(0.14, 0.34))],
-               mix(RUST, col, rng.uniform(0.15, 0.45)), rng.uniform(1.0, 2.0))
-    t.blobs(RUST, 8, 0.08, 0.80, 0.92, 0.96, 0.028)
-    t.blobs(mix(deep, col, 0.40), 6, 0.06, 0.06, 0.94, 0.20, 0.028)
-    t.hatch(0.04, 0.04, 0.96, 0.24, mix(light, (255, 255, 250), 0.22), 8, 0.10, -0.55, 1.25)
-    t.hatch(0.04, 0.68, 0.96, 0.94, deep, 10, 0.11, -0.7, 1.3)
-    t.hatch(0.08, 0.36, 0.92, 0.60, sh(col, 0.80), 6, 0.09, 0.75, 1.0)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+    for i in range(10):
+        u = (i + 0.5) / 10.0
+        for vv in (0.12, 0.88):
+            t.rect(u - 0.010, vv - 0.012, u + 0.010, vv + 0.012, deep)
+            t.rect(u - 0.004, vv - 0.005, u + 0.004, vv + 0.005, mix(light, (255, 255, 250), 0.35))
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (232, 238, 244), 0.30))
+    t.rect(0.0, 0.95, 1.0, 1.0, deep)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
 
 
 def paint_roof(t, col, rng):
+    # RR4-ROOF: 3 clean value bands, crisp standing seams, char strips, fasteners.
     light = mix(col, (226, 232, 236), 0.45)
     dark = mix(col, (58, 66, 76), 0.42)
     deep = mix(col, (36, 42, 50), 0.50)
-    bands_u(t, col, rng, light, dark)
-    # standing seams along v
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.34, 0.0, 0.66, 1.0, col)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for k in range(1, 9):
         u = k / 9.0
         t.line([(u, 0.0), (u, 1.0)], mix(dark, deep, 0.30), 1.5)
         t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.42), 0.9)
-    # panel tone variation (grey metal stays in the value bands)
-    for _ in range(14):
-        v0 = rng.uniform(0.04, 0.90)
-        u0 = rng.uniform(0.03, 0.80)
-        t.rect(u0, v0, u0 + rng.uniform(0.07, 0.16), v0 + rng.uniform(0.03, 0.06),
-               mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.16, 0.34)))
-    # rust streaks down the slope along v
-    for _ in range(16):
-        u = rng.uniform(0.05, 0.92)
-        v0 = rng.uniform(0.04, 0.50)
-        ln = rng.uniform(0.18, 0.42)
-        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + ln * 0.5),
-                (u + rng.uniform(-0.02, 0.02), v0 + ln)], mix(RUST, col, rng.uniform(0.08, 0.34)),
-               rng.uniform(1.1, 2.2))
-    t.blobs(RUST, 8, 0.06, 0.06, 0.72, 0.20, 0.028)
-    # charred edge: right end (u 0.78..1.0) and bottom edge (v 0.86..1.0), ragged
-    t.poly([(0.80, 0.0), (1.0, 0.0), (1.0, 1.0), (0.86, 1.0), (0.90, 0.72), (0.83, 0.44), (0.87, 0.18)],
-           SCORCH)
-    t.poly([(0.0, 0.88), (0.62, 0.90), (0.86, 0.86), (1.0, 0.88), (1.0, 1.0), (0.0, 1.0)], SCORCH)
-    t.blobs(SCORCH, 12, 0.82, 0.04, 0.99, 0.94, 0.035)
-    t.blobs(SCORCH, 10, 0.03, 0.88, 0.80, 0.99, 0.030)
-    t.blobs(mix(dark, SCORCH, 0.50), 12, 0.74, 0.10, 0.96, 0.86, 0.030)
-    t.blobs(mix(dark, SCORCH, 0.45), 10, 0.05, 0.80, 0.70, 0.97, 0.026)
-    t.blobs(mix(SCORCH, RUST, 0.30), 6, 0.84, 0.10, 0.97, 0.80, 0.020)
-    # ridge highlight and eave shadow
+    for i in range(9):
+        u = (i + 0.5) / 9.0
+        for vv in (0.16, 0.50, 0.84):
+            t.rect(u - 0.010, vv - 0.010, u + 0.010, vv + 0.010, deep)
+            t.rect(u - 0.004, vv - 0.004, u + 0.004, vv + 0.004, mix(light, (255, 255, 250), 0.35))
+    # crisp rust streak strips
+    for u, v0, v1 in ((0.18, 0.12, 0.28), (0.40, 0.38, 0.56), (0.66, 0.20, 0.34)):
+        t.rect(u, v0, u + 0.022, v1, mix(RUST, col, 0.34))
+        t.rect(u + 0.004, v0, u + 0.012, v1, mix(RUST, deep, 0.30))
+    # charred right end and bottom edge: crisp stepped polygons
+    t.poly([(0.82, 0.0), (1.0, 0.0), (1.0, 1.0), (0.88, 1.0), (0.91, 0.72), (0.85, 0.44), (0.89, 0.18)], SCORCH)
+    t.poly([(0.0, 0.90), (0.62, 0.92), (0.86, 0.88), (1.0, 0.90), (1.0, 1.0), (0.0, 1.0)], SCORCH)
     t.rect(0.0, 0.0, 0.80, 0.035, mix(light, (255, 255, 250), 0.30))
-    t.hatch(0.04, 0.04, 0.60, 0.30, mix(light, (255, 255, 250), 0.22), 10, 0.10, -0.9, 1.3)
-    t.hatch(0.84, 0.04, 0.98, 0.60, deep, 10, 0.10, -0.8, 1.3)
-    t.hatch(0.04, 0.88, 0.80, 0.99, deep, 8, 0.10, -0.7, 1.3)
-    t.hatch(0.30, 0.36, 0.70, 0.50, sh(col, 0.78), 6, 0.09, 0.8, 1.0)
-    t.wear(mix(col, light, 0.5), 5, 1.5)
+    t.rect(0.0, 0.975, 1.0, 1.0, deep)
+    t.line([(0.0, 0.035), (0.80, 0.035)], deep, 1.5)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.5)
+    t.line([(0.0, 0.975), (1.0, 0.975)], deep, 1.5)
 
 
 def paint_pump(t, col, rng):

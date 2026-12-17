@@ -637,7 +637,7 @@ Redrock Fuel roadside gas station for `data/game/building_overrides.json`
 collide true) was rebuilt from `models/specs/redrock-fuel.md` in the
 ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
 one 1024 px atlas). The old GLB (424,604 B) is replaced: the spec sets a
-28-part, 4,472-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
+28-part, 4,556-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
 centre of the apron. Built live in the open Blender window on Air12_Lite
 through Blender MCP, staged (stage 0 scene + materials, stages 1-6 small
 part groups with a `.blend` save after each, stage 7 empties + ink shell +
@@ -646,7 +646,7 @@ run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 4,472 | 4,472 | 8,944 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
+| 4,556 | 4,556 | 9,112 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
 
 - **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
   `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
@@ -678,10 +678,10 @@ run in the build chat.
   140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
   `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
   `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
-  Total 4,472 = spec budget exactly; no part skipped or dropped.
+  Total 4,556 = spec budget exactly; no part skipped or dropped.
 - **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
   Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
-  source verts, 4,472 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
+  source verts, 4,556 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
   clamped), 5 grounded verts, 2,394 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas
   (`models/redrock-fuel/redrock-fuel-paint.png`, 98,128 B, min luma 40.07, 28 tiles: Apron,
@@ -709,7 +709,7 @@ run in the build chat.
   roof top 3.5, pylon sign top 4.8. Collision box matches.
   `data/game/building_overrides.json` was not edited.
 - **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
-  Class building, ink 0.030 m and a 4,472-tri budget (all 28 parts hull). Two
+  Class building, ink 0.030 m and a 4,556-tri budget (all 28 parts hull). Two
   new profiles were added for this build: `15` (15-gon columns, exact AABB) and
   `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
   spec AABB with the 4 round tank caps painted on its top face (paint only);

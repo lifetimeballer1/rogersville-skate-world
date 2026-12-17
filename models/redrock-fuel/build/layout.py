@@ -157,9 +157,9 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_APRON)),
     ("Canopy", "Paint", (18.0, 0.1, 11.0), (0.0, 4.8, 0.0), "#7E8890", 220, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CANOPY)),
-    ("Canopy_Fascia", "Paint", (18.4, 0.65, 11.4), (0.0, 5.175, 0.0), "#984436", 300, "prism",
+    ("Canopy_Fascia", "Paint", (18.4, 0.65, 11.52), (0.0, 5.175, 0.0), "#984436", 324, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_FASCIA)),
-    ("Canopy_Cap", "Paint", (18.2, 0.1, 11.2), (0.0, 5.55, 0.0), "#6A6E72", 80, "prism",
+    ("Canopy_Cap", "Paint", (18.2, 0.1, 11.32), (0.0, 5.55, 0.0), "#6A6E72", 104, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_CAP)),
     ("Column_00", "Paint", SIZE_COL, (-7.5, 2.475, -4.5), "#8B939C", 90, "prism",
      dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
@@ -187,7 +187,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PUMP)),
     ("Kiosk_Body", "Paint", (5.0, 2.8, 4.0), (9.0, 1.6, 0.0), "#8C7A64", 520, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_KIOSK)),
-    ("Kiosk_Roof", "Paint", (5.6, 0.5, 4.6), (9.0, 3.25, 0.0), "#8B939C", 260, "prism",
+    ("Kiosk_Roof", "Paint", (5.6, 0.56, 4.72), (9.0, 3.28, 0.0), "#8B939C", 296, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
     ("Kiosk_DoorLeaf", "Paint", (0.9, 2.0, 0.14), (10.0, 1.3, -2.07), "#6A5040", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOORLEAF)),
@@ -255,7 +255,7 @@ def tile_rects():
 if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 28 and tot == 4472 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
+    assert len(PARTS) == 28 and tot == 4556 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
     assert len(TILE_PX) == 28 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))
