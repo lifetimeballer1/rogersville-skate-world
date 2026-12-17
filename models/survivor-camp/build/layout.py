@@ -1,3 +1,4 @@
+# ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
 # DOORS-PASS-6-survivor-camp
@@ -24,7 +25,7 @@ y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
 (-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
 -4.4)).
 
-All 26 parts hull, 0 detail; building class ink 0.030 m; 3748 paint tris.
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3964 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
 "10" fan (n=10) = 20k.
@@ -39,7 +40,8 @@ rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
   Campfire_Ring 120 ("10" fan k=6), Campfire_Logs 90 (pent fan k=9),
   Stash_Crate 90 (pent fan k=9). Total 3748 (3064 + 72 roof boxes
   + 60 Gate_Leaf frame boxes + 144 Tower_Cabin corner/casing boxes
-  + 336 perimeter wall boxes + 72 pad edge curb / tarp field / gate apron boxes).
+  + 336 perimeter wall boxes + 72 pad edge curb / tarp field / gate apron boxes
+  + 216 tent ridge cap / seam strip boxes).
 """
 import math
 
@@ -108,7 +110,7 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- SurvivorCamp_Paint (26 parts, 3748 tris; all hull) ---------------
+    # --------------- SurvivorCamp_Paint (26 parts, 3964 tris; all hull) ---------------
     ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 192, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
     ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 212, "prism",
@@ -143,9 +145,9 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_CABIN)),
     ("Tower_Roof", "Paint", (2.92, 0.78, 2.8), (4.8, 6.11, 4.0), "#8B939C", 276, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TOWER_ROOF)),
-    ("Tent_A", "Paint", (2.6, 1.8, 3.2), (-4.0, 1.0, 2.0), "#6E7048", 300, "prism",
+    ("Tent_A", "Paint", (2.6, 1.8, 3.2), (-4.0, 1.0, 2.0), "#6E7048", 408, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_A)),
-    ("Tent_B", "Paint", (2.4, 1.6, 2.8), (-3.8, 0.9, -2.4), "#B59E78", 260, "prism",
+    ("Tent_B", "Paint", (2.4, 1.6, 2.8), (-3.8, 0.9, -2.4), "#B59E78", 368, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_B)),
     ("Trader_Counter", "Paint", (2.6, 0.9, 1.0), (0.0, 0.55, 1.0), "#907060", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_COUNTER)),
@@ -224,6 +226,28 @@ EXTRAS = {
         (1.60, 6.80, 0.10, 0.20, -5.975, -5.625),    # base trim rail
         (4.15, 4.25, 0.20, 1.82, -5.975, -5.90),     # trim strip
     ],
+    "Tent_A": [
+        (-4.0400, -3.9600, 1.8700, 1.9000, 0.4000, 3.6000),
+        (-4.6864, -4.5741, 1.5808, 1.6834, 0.4000, 3.6000),
+        (-3.7816, -3.7067, 1.7766, 1.8792, 0.4000, 3.6000),
+        (-4.4805, -4.3682, 1.6442, 1.7467, 0.4000, 3.6000),
+        (-3.6443, -3.5694, 1.7133, 1.8158, 0.4000, 3.6000),
+        (-4.2746, -4.1622, 1.7075, 1.8101, 0.4000, 3.6000),
+        (-3.5070, -3.4322, 1.6499, 1.7525, 0.4000, 3.6000),
+        (-4.0686, -3.9563, 1.7709, 1.8734, 0.4000, 3.6000),
+        (-3.3698, -3.2949, 1.5866, 1.6891, 0.4000, 3.6000),
+    ],
+    "Tent_B": [
+        (-3.8400, -3.7600, 1.6700, 1.7000, -3.8000, -1.0000),
+        (-4.4336, -4.3299, 1.4096, 1.5083, -3.8000, -1.0000),
+        (-3.5984, -3.5293, 1.5837, 1.6824, -3.8000, -1.0000),
+        (-4.2435, -4.1398, 1.4659, 1.5646, -3.8000, -1.0000),
+        (-3.4717, -3.4026, 1.5274, 1.6261, -3.8000, -1.0000),
+        (-4.0534, -3.9498, 1.5222, 1.6210, -3.8000, -1.0000),
+        (-3.3450, -3.2758, 1.4710, 1.5698, -3.8000, -1.0000),
+        (-3.8634, -3.7597, 1.5786, 1.6773, -3.8000, -1.0000),
+        (-3.2182, -3.1491, 1.4147, 1.5134, -3.8000, -1.0000),
+    ],
     "Gate_Leaf": [
         (-1.40, -1.30, 0.10, 1.80, -5.87, -5.73),  # left frame stile
         (1.30, 1.40, 0.10, 1.80, -5.87, -5.73),    # right frame stile
@@ -293,8 +317,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 26 and tot == 3748 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
-    assert HULL_TRIS == 3748
+    assert len(PARTS) == 26 and tot == 3964 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3964
     assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))

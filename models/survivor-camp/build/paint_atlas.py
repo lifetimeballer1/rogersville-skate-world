@@ -1,3 +1,4 @@
+# ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
 # DOORS-PASS-6-survivor-camp
@@ -618,73 +619,57 @@ def paint_tower_roof(t, col, rng):
 
 
 def paint_canvas(t, col, rng, light, dark, deep, patch, patch_l, patch_d, seam, flap=False, patched=True):
-    bands_v(t, col, rng, light, dark)
-    # canvas panels: vertical seams with stitched lines
+    # ROOF-PASS-9: 3 flat value bands, crisp panel seams, hems, straight fold lines, patches.
+    mid = mix(col, dark, 0.20)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
     npan = 5
     for k in range(1, npan):
         u = k / float(npan)
-        t.line([(u, 0.02), (u, 0.98)], seam, 1.5)
-        t.dash([(u + 0.014, 0.04), (u + 0.014, 0.96)], mix(col, light, 0.45), 1.0, 0.022, 0.020)
-    # ridge cap / top hem and bottom hem
-    t.rect(0.0, 0.0, 1.0, 0.06, light)
-    t.line([(0.0, 0.06), (1.0, 0.06)], seam, 1.5)
-    t.dash([(0.0, 0.09), (1.0, 0.09)], light, 1.0, 0.03, 0.022)
+        t.line([(u, 0.02), (u, 0.98)], seam, 1.7)
+        t.line([(u + 0.010, 0.04), (u + 0.010, 0.96)], mix(col, light, 0.36), 1.0)
+        for vv in (0.14, 0.44, 0.78):
+            t.rect(u - 0.014, vv - 0.010, u + 0.014, vv + 0.010, deep)
+            t.rect(u - 0.007, vv - 0.005, u + 0.007, vv + 0.005, light)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, light, 0.42))
+    t.rect(0.0, 0.0, 1.0, 0.018, mix(light, (250, 244, 226), 0.32))
+    t.line([(0.0, 0.06), (1.0, 0.06)], seam, 1.8)
     t.rect(0.0, 0.90, 1.0, 1.0, dark)
-    t.line([(0.0, 0.90), (1.0, 0.90)], seam, 1.6)
-    t.dash([(0.0, 0.875), (1.0, 0.875)], mix(col, light, 0.40), 1.0, 0.03, 0.022)
-    # fold shading across the canvas slopes
-    for k in range(3):
-        v = 0.22 + k * 0.22
-        t.line([(0.0, v), (0.5, v + 0.025), (1.0, v)], mix(col, dark, 0.35), 1.6)
-        t.line([(0.0, v + 0.018), (0.5, v + 0.043), (1.0, v + 0.018)], mix(col, light, 0.30), 1.0)
+    t.line([(0.0, 0.90), (1.0, 0.90)], seam, 1.8)
+    for k in range(4):
+        v = 0.16 + k * 0.19
+        t.rect(0.0, v, 1.0, v + 0.028, mix(col, dark, 0.38))
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        t.line([(0.0, v + 0.034), (1.0, v + 0.034)], mix(col, light, 0.34), 1.0)
     if patched:
-        # stitched repair patches
         patches = [(0.08, 0.26, 0.30, 0.52), (0.64, 0.46, 0.88, 0.74)]
         for pi, (u0, v0, u1, v1) in enumerate(patches):
             pc = patch if pi == 0 else mix(patch, col, 0.35)
             pl = patch_l if pi == 0 else mix(patch_l, col, 0.35)
             pd = patch_d if pi == 0 else mix(patch_d, col, 0.35)
-            t.rect(u0 + 0.008, v0 + 0.010, u1 + 0.008, v1 + 0.010, deep)
             t.rect(u0, v0, u1, v1, pc)
             h = v1 - v0
             t.rect(u0, v0, u1, v0 + h * 0.28, pl)
             t.rect(u0, v1 - h * 0.22, u1, v1, pd)
-            t.line([(u0, v0), (u1, v0)], deep, 1.5)
-            t.line([(u0, v1), (u1, v1)], deep, 1.5)
-            t.line([(u0, v0), (u0, v1)], deep, 1.5)
-            t.line([(u1, v0), (u1, v1)], deep, 1.5)
-            t.dash([(u0 + 0.014, v0 + 0.018), (u1 - 0.014, v0 + 0.018)], pl, 1.1, 0.020, 0.018)
-            t.dash([(u0 + 0.014, v1 - 0.018), (u1 - 0.014, v1 - 0.018)], pd, 1.1, 0.020, 0.018)
-            t.dash([(u0 + 0.018, v0 + 0.014), (u0 + 0.018, v1 - 0.014)], pl, 1.1, 0.020, 0.018)
-            t.dash([(u1 - 0.018, v0 + 0.014), (u1 - 0.018, v1 - 0.014)], pd, 1.1, 0.020, 0.018)
-            t.blobs(mix(pd, deep, 0.35), 4, u0 + 0.03, v0 + 0.04, u1 - 0.03, v1 - 0.04, 0.022)
-            t.blobs(pl, 3, u0 + 0.03, v0 + 0.03, u1 - 0.03, v0 + h * 0.40, 0.020)
+            t.line([(u0, v0), (u1, v0)], deep, 1.7)
+            t.line([(u0, v1), (u1, v1)], deep, 1.7)
+            t.line([(u0, v0), (u0, v1)], deep, 1.7)
+            t.line([(u1, v0), (u1, v1)], deep, 1.7)
+            for q in (0.25, 0.5, 0.75):
+                cu = u0 + (u1 - u0) * q
+                t.rect(cu - 0.010, v0 - 0.014, cu + 0.010, v0 + 0.008, deep)
+                t.rect(cu - 0.010, v1 - 0.008, cu + 0.010, v1 + 0.014, deep)
     if flap:
-        # painted tent opening flap at the bottom centre (no geometry)
         t.poly([(0.34, 0.98), (0.38, 0.70), (0.50, 0.60), (0.62, 0.70), (0.66, 0.98)], deep)
         t.poly([(0.37, 0.98), (0.405, 0.73), (0.50, 0.64), (0.595, 0.73), (0.63, 0.98)], seam)
         t.line([(0.34, 0.98), (0.38, 0.70), (0.50, 0.60), (0.62, 0.70), (0.66, 0.98)], deep, 1.8)
-        t.dash([(0.36, 0.70), (0.50, 0.61), (0.64, 0.70)], light, 1.1, 0.022, 0.018)
         t.line([(0.50, 0.62), (0.46, 0.86)], mix(col, dark, 0.35), 1.4)
         t.line([(0.50, 0.62), (0.57, 0.84)], mix(seam, deep, 0.30), 1.4)
-    # guy-line eyelets / pegs along the bottom hem
     for k in range(1, 7):
         u = k / 7.0
-        t.ell(u, 0.945, 0.014, 0.022, deep)
-        t.ell(u - 0.004, 0.940, 0.006, 0.010, mix(STEEL, (232, 238, 244), 0.42))
-    # weather stains, scuffs, creases and hatching
-    for _ in range(6):
-        u = rng.uniform(0.05, 0.95)
-        v0 = rng.uniform(0.10, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.08, 0.08), v0 + rng.uniform(0.12, 0.28))],
-               mix(col, dark, rng.uniform(0.28, 0.50)), rng.uniform(1.1, 2.0))
-    t.blobs(mix(dark, deep, 0.34), 8, 0.04, 0.84, 0.96, 0.99, 0.026)
-    t.blobs(mix(col, light, 0.46), 7, 0.04, 0.08, 0.96, 0.30, 0.024)
-    t.blobs(mix(col, dark, 0.38), 7, 0.04, 0.24, 0.96, 0.86, 0.022)
-    t.hatch(0.03, 0.04, 0.96, 0.22, mix(light, (255, 250, 236), 0.22), 9, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.80, 0.96, 0.99, deep, 12, 0.11, -0.7, 1.3)
-    t.hatch(0.03, 0.30, 0.96, 0.55, mix(col, dark, 0.45), 6, 0.08, 0.75, 1.0)
-    t.wear(light, 4, 1.4)
+        t.rect(u - 0.016, 0.926, u + 0.016, 0.966, deep)
+        t.rect(u - 0.008, 0.936, u + 0.008, 0.956, mix(STEEL, (232, 238, 244), 0.42))
 
 
 def paint_tent_a(t, col, rng):

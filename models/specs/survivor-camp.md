@@ -38,8 +38,8 @@
 | Tower_Platform | watchtower platform | 2.8 × 0.25 × 2.8 | 4.8, 4.225, 4 | #907060 + #6A5040 | 140 | hull |
 | Tower_Cabin | lookout cabin, corner boards, recessed window + door casings | 2.2 × 1.4 × 2.2 | 4.8, 5.05, 4 | #6A5040 + #B59E78 tarp | 404 | hull |
 | Tower_Roof | pitched tin roof, 12 mm seams, ridge cap, gutter/fascia lips | 2.92 × 0.78 × 2.8 | 4.8, 6.11, 4 | #8B939C + clean bands | 276 | hull |
-| Tent_A | A-frame ridge tent, olive canvas | 2.6 × 1.8 × 3.2 | -4, 1.0, 2 | #6E7048 + #4E5434 + #8C8F63 | 300 | hull |
-| Tent_B | A-frame ridge tent, canvas | 2.4 × 1.6 × 2.8 | -3.8, 0.9, -2.4 | #B59E78 + #7C6A4E + #D6C3A3 | 260 | hull |
+| Tent_A | A-frame ridge tent, ridge cap, 4 seam strips per slope | 2.6 × 1.8 × 3.2 | -4, 1.0, 2 | #6E7048 + #4E5434 + #8C8F63 | 408 | hull |
+| Tent_B | A-frame ridge tent, ridge cap, 4 seam strips per slope | 2.4 × 1.6 × 2.8 | -3.8, 0.9, -2.4 | #B59E78 + #7C6A4E + #D6C3A3 | 368 | hull |
 | Trader_Counter | timber stall counter | 2.6 × 0.9 × 1 | 0, 0.55, 1 | #907060 + #6A5040 | 160 | hull |
 | Trader_Canopy | ribbed sheet canopy, fascia lips, ridge batten | 3 × 0.15 × 1.4 | 0, 2.15, 1 | #B59E78 + #6E7048 patch | 176 | hull |
 | Trader_Post_L | stall post | 0.12 × 1.975 × 0.12 | -1.3, 1.088, 0.4 | #6A5040 | 24 | hull |
@@ -74,7 +74,7 @@
 
 - [ ] Bounds: x -7..7, y 0..6.5, z -6..6 m
 - [ ] Collision box matches Bounds: x -7..7, y 0..6.5, z -6..6 m
-- [ ] Budget: paint tris 3748 / cap 6000; ink tris 3748; total 7496 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3964 / cap 6000; ink tris 3964; total 7928 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-survivor-camp-spec -->
@@ -86,3 +86,5 @@
 <!-- WALLS-PASS-7-survivor-camp -->
 
 <!-- GROUND-PASS-8-survivor-camp -->
+
+<!-- ROOF-PASS-9-survivor-camp -->
