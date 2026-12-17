@@ -1,4 +1,5 @@
-"""# fixpass1-bridge-broken-span-layout
+"""# fixpass2-bridge-broken-span-raise-guardrail
+# fixpass1-bridge-broken-span-layout
 Shared layout for bridge-broken-span (spec models/specs/bridge-broken-span.md).
 
 The Broken Span collapsed two-lane highway bridge over a creek on a
@@ -265,7 +266,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
     ("Guardrail_Back_Post_4", "Paint", (0.16, 0.7, 0.16), (1.0, 7.95, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
-    ("Twisted_Guardrail", "Paint", (3.0, 0.4, 0.9), (5.3, 7.1, 3.4), "#A6512A", 150, "prism",
+    ("Twisted_Guardrail", "Paint", (3.0, 0.4, 0.9), (5.3, 7.8, 3.4), "#A6512A", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_TWIST)),
     ("Barricade_Approach", "Paint", (0.5, 1.0, 5.6), (-8.8, 8.1, -0.4), "#A6512A", 180, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BARR_A)),
