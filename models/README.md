@@ -655,4 +655,6 @@ row in `data/game/building_overrides.json` before it can swap.
 
 - **Region polish WALLS and trim round 2 (WALLS-PASS-11-survivor-camp):** wall prisms trimmed 20 mm per side in the end axis and 20 mm top/bottom (rings and SHRINK updated) so corner boards, cap rails and base rails are 20 mm proud on all faces (no coplanar faces); tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
 
+- **Region polish GROUND and pad round 2 (GROUND-PASS-12-survivor-camp):** Camp_Tarp_Ground edge curbs raised to y 0.00..0.12, pad field and gate apron raised to y 0.10..0.12 (no longer coplanar with the ground top), part AABB y 0..0.12 (size 14 × 0.12 × 12, pos y 0.06); tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
 <!-- fixpass1-survivor-camp-readme -->

@@ -1,3 +1,4 @@
+# GROUND-PASS-12-survivor-camp
 # WALLS-PASS-11-survivor-camp
 # DOORS-PASS-10-survivor-camp
 # ROOF-PASS-9-survivor-camp
@@ -113,7 +114,7 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # --------------- SurvivorCamp_Paint (26 parts, 3988 tris; all hull) ---------------
-    ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 192, "prism",
+    ("Camp_Tarp_Ground", "Paint", (14.0, 0.12, 12.0), (0.0, 0.06, 0.0), "#8C7A64", 192, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
     ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 212, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_WALL_BACK)),
@@ -183,12 +184,12 @@ SHRINK = {"Gate_Leaf": (0.0, 0.0, 0.03), "Tower_Cabin": (0.06, 0.0, 0.06),
           "Wall_Front_R": (0.0, 0.04, 0.04), "Camp_Tarp_Ground": (0.20, 0.0, 0.20)}
 EXTRAS = {
     "Camp_Tarp_Ground": [
-        (-7.00, 7.00, 0.00, 0.10, -6.00, -5.90),   # front edge curb
-        (-7.00, 7.00, 0.00, 0.10, 5.90, 6.00),     # back edge curb
-        (-7.00, -6.90, 0.00, 0.10, -5.90, 5.90),   # left edge curb
-        (6.90, 7.00, 0.00, 0.10, -5.90, 5.90),     # right edge curb
-        (-5.80, 5.80, 0.04, 0.10, -5.00, 5.00),    # dirt tarp pad field
-        (-1.50, 1.50, 0.04, 0.10, -5.90, -5.00),   # gate apron
+        (-7.00, 7.00, 0.00, 0.12, -6.00, -5.90),   # front edge curb
+        (-7.00, 7.00, 0.00, 0.12, 5.90, 6.00),     # back edge curb
+        (-7.00, -6.90, 0.00, 0.12, -5.90, 5.90),   # left edge curb
+        (6.90, 7.00, 0.00, 0.12, -5.90, 5.90),     # right edge curb
+        (-5.80, 5.80, 0.10, 0.12, -5.00, 5.00),    # dirt tarp pad field (top y 0.12)
+        (-1.50, 1.50, 0.10, 0.12, -5.90, -5.00),   # gate apron (top y 0.12)
     ],
     "Wall_Back": [
         (-7.00, -6.90, 0.10, 1.90, 5.625, 5.975),  # corner board

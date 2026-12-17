@@ -21,7 +21,7 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Camp_Tarp_Ground | packed dirt pad, edge curbs, tarp field, gate apron | 14 × 0.1 × 12 | 0, 0.05, 0 | #8C7A64 + #6A5A4A | 192 | hull |
+| Camp_Tarp_Ground | packed dirt pad, edge curbs, raised tarp field / apron (top y 0.12) | 14 × 0.12 × 12 | 0, 0.06, 0 | #8C7A64 + #6A5A4A | 192 | hull |
 | Wall_Back | scrap panel wall, corner boards, cap/base rails, trim strips | 14 × 1.8 × 0.35 | 0, 1.0, 5.8 | #7E8890 + #6A5040 | 212 | hull |
 | Wall_L | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | -6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
 | Wall_R | scrap panel wall, corner boards, cap/base rails, trim strips | 0.35 × 1.8 × 11.6 | 6.8, 1.0, 0 | #7E8890 + #6A5040 | 232 | hull |
@@ -92,3 +92,5 @@
 <!-- DOORS-PASS-10-survivor-camp -->
 
 <!-- WALLS-PASS-11-survivor-camp -->
+
+<!-- GROUND-PASS-12-survivor-camp -->
