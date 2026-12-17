@@ -1,3 +1,4 @@
+# fixpass3-library-the-archive-per-face-uv-clamp
 # fixpass2-library-the-archive-per-face-uv
 # fixpass1-library-the-archive-build
 # library-the-archive build (spec models/specs/library-the-archive.md) - runs LIVE
@@ -257,6 +258,8 @@ def assign_uv(obj, p, rect):
                 _p = sx_ - _xlo; _q = _yhi - sy_
             px = _ox + _p * _sc
             py = _oy + _q * _sc
+            px = x0 if px < x0 else (x1 if px > x1 else px)
+            py = y0 if py < y0 else (y1 if py > y1 else py)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
