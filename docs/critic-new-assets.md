@@ -1114,3 +1114,16 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` prop-sandbag-stack `bytes` 266,356 → 266,292 (and the README bytes line).
 2. Move `Bag_3_3`/`Bag_3_4` z 0.14 → 0.145 (z 0.005..0.285) so the back row butts `Bag_3_1/2` at z 0.005 — clears the 5 mm z-overlap same-facing coplanar on the y 0.48 tops; or trim `Bag_3_*` depth 0.28 → 0.27 keeping centres.
 3. Change the docs luma note \"55 or more\" → 53.97 (or lift the atlas floor to 55) and tick the spec Done-when boxes.
+## Loop re-check: raider-night (fix pass 2, 2f5df51)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night` head `2f5df51` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Bat_Handle` 0.42 → 0.55 long (y 1.045) and `Bat_Taper` 0.16 → 0.24 long (y 1.38) in `layout.py` + spec; GLB bytes unchanged (593,696).
+- **Gates:** GLB 593,696 B = manifest ✓, SHA-256 `9dd1cd836bb77f60…` = build log ✓; 3,224 + 3,224 = 6,448 tris; 5 draws / 2 materials (owner waiver); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips; bounds x ±0.36, y 0..1.86, z ±0.18; atlas min **30.40**, 0 px < 30 but **593,602 px < 40** (floor 40 not met; unchanged PNG); **spec checker PASS 1/1** (`Bat_Taper` no longer fully inside `Coat_Sleeve_Upper_R`).
+- **Pass-2 delta:** round-2 spec-checker blocker **CLOSED** on the file (`Bat_Taper` y 1.26..1.50 vs `Coat_Sleeve_Upper_R` AABB y 1.14..1.46; top 40 mm clear).
+- **Still open:** `Bat_Taper` still overlaps the `Coat_Sleeve_Upper_R` AABB over 0.20 of its 0.24 m length (x 0.278..0.322 inside 0.21..0.36, z ±0.022 inside -0.055..0.075) in rest pose — bat-vs-sleeve clearance needs a render; UV paint max 20.58x (`Gear_Head`, 86 tris >5x), `Gear_Bat` 8.09x, 384 tris >5x; atlas floor 40 not met (min 30.40); no fixed-head render/verifier report; Walk/Point leg-skirt clipping unverified; spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Ship the fixed-head evidence (390x844 day/night render + verifier report) and check `Bat_Taper` vs `Coat_Sleeve_Upper_R` in Idle/Point — `Bat_Taper` y 1.26..1.50 still sits 0.20 m inside the sleeve AABB.
+2. Raise the atlas luma floor to ≥40 (current min 30.40; 593,602 px < 40; `Gear_Head` tiles are the dark ones).
+3. Reduce UV anisotropy on `Gear_Head` (max 20.58x, 86 tris >5x) and `Gear_Bat` (8.09x, 20 tris >5x); geometry unchanged so pass-1 UV values apply.
