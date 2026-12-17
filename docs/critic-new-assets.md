@@ -1100,3 +1100,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. UV: map `Cable` (0.024 m × 1.90 m) with u around 0.075 m and v along the full 1.90 m (30.95x → ~1x); same cylinder mapping for `Mast_Upper` (12.65x), `Mast_Lower` (9.50x), `Mast_Collar` (6.16x) — u around circumference 0.19/0.25/0.31 m, v along height.
 2. Remove `Yoke_Neck` (32 tris) — `Yoke_Bar` already meets `Mast_Upper` at y 3.855..3.905 — or move it to y 3.905..3.94, x ±0.04, z -0.025..0.025 so it visibly joins bar top and mast.
 3. Tick the spec Done-when boxes and update the README texel-density line.
+
+## Loop re-check: sandbag-stack (fix pass 2, 717ebfa)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-sandbag-stack` head `717ebfa` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** top-course bags moved x ±0.28 → ±0.29 in `layout.py` + spec; atlas untouched (min 53.97).
+- **Gates:** GLB 266,292 B, SHA-256 `3d82796266626e6b…`; **manifest still 266,356 → FAIL** (64 B stale); 3 nodes (1 empty + `PropSandbagStack_Paint`/`PropSandbagStack_ink`); 2 draws, 2 materials; 1,416 + 1,416 = 2,832 tris; bounds x ±0.60, y 0..0.48, z ±0.305 exact, ink top 0.488 (ink min y -0.008 → 8 mm below ground); atlas min 53.97, 0 px < 30/40; UV median 1.04x, max 1.68x, 0 tris > 5x; ink growth max 11.5 mm; 8 welded mesh comps vs 14 spec rows (`Bag_1_x,Bag_2_x` pairs and `Bag_3_1..4` in 2 comps).
+- **Pass-2 delta:** x overlap between `Bag_3_1`/`Bag_3_2` closed (now butt at x = 0: -0.58..0.0 and 0.0..0.58; was 20 mm overlap → 3,943 mm² top coplanar removed). **Still open:** front/back top rows overlap 5 mm in z — `Bag_3_1` z -0.275..0.005 vs `Bag_3_3` z 0.0..0.28, and `Bag_3_2`/`Bag_3_4` likewise → same-facing top coplanar at y = 0.48 up to 5,800 mm² (2 × 0.58 × 0.005); ground-course running-bond overlaps unchanged: `Bag_1_1,Bag_2_1` x `Bag_1_2,Bag_2_2` 0.0116 m³, `Bag_1_3,Bag_2_3` x `Bag_1_4,Bag_2_4` 0.0116, `Bag_1_2,Bag_2_2` x `Bag_1_4,Bag_2_4` 0.0019, `Bag_1_3,Bag_2_3` x `Bag_1_1,Bag_2_1` 0.0019.
+- **Other open:** docs luma note says \"55 or more\" while measured min is 53.97; spec Done-when boxes unchecked. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-sandbag-stack `bytes` 266,356 → 266,292 (and the README bytes line).
+2. Move `Bag_3_3`/`Bag_3_4` z 0.14 → 0.145 (z 0.005..0.285) so the back row butts `Bag_3_1/2` at z 0.005 — clears the 5 mm z-overlap same-facing coplanar on the y 0.48 tops; or trim `Bag_3_*` depth 0.28 → 0.27 keeping centres.
+3. Change the docs luma note \"55 or more\" → 53.97 (or lift the atlas floor to 55) and tick the spec Done-when boxes.
