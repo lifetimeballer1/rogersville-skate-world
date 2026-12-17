@@ -10,7 +10,7 @@ def test_layout_visual_consumer_node():
 def test_game_wiring():
     game = (ROOT / 'web/game.js').read_text()
     assert "createLayoutVisualConsumer" in game
-    assert "layoutVisual.blocksRecord(rec.id)" in game
+    assert "old procedural buildings never spawn" in game  # pruned, supersedes blocksRecord gate
     assert "layoutVisual.applyToMap(map)" in game
     assert "layoutVisual.update(player.x, player.y)" in game
     # actual roads stay read-only: consumer never fetches/writes town data

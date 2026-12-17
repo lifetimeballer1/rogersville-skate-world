@@ -183,6 +183,7 @@ export function createEntrance({ scene, groundHeight, models }) {
   function addProp(name, id, oldGroup, x, baseY, z, yaw) {
     const piece = new THREE.Group();
     piece.name = 'entrance-' + name;
+    oldGroup.visible = false; // pruned: old procedural prop never shows
     piece.add(oldGroup);
     const tpl = modelTemplates[id];
     if (tpl && typeof tpl.clone === 'function') {
@@ -280,6 +281,7 @@ export function createEntrance({ scene, groundHeight, models }) {
   boardGreen.box(bx + 1, qbase + 0.9, qz - 1.25, 0.14, 1.8, 0.14);
   boardGreen.box(bx + 1, qbase + 0.9, qz + 1.25, 0.14, 1.8, 0.14);
   addBatch(boardGreen, quarantineBoard);
+  quarantineBoard.visible = false; // pruned old board; barricade model remains
   group.add(quarantineBoard);
   groundPieces.push({ object: quarantineBoard, x: bx + 1, y: qy, baseY: qbase });
 
