@@ -667,3 +667,489 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 **7/10 FAIL.** All four pass-1 P0/P1 items are closed (P0-1 ink hierarchy fixed, P0-2 carport band fixed, P1-3 ruled sufficient, P1-4 evidence fixed; no P0 remains). The score stays 7 because Design/silhouette and Hand-painted craft did not move off 7. New P2 findings: stale `models/specs/base-house.md`, marginal back-noon roof/wall tie, thin carport band at 390 px, uncheckable shot provenance.
 
 **Not verified:** sheet match / overlay (`house_sheet` and atmosphere art absent at `4c80ac3`); `verify_game_glb.py`, `audit_model.py` (needs Blender 5.2) and workspace builder/style modules (not in this repo); `pytest tests/test_base_house_gaps.py` (pytest not installed; the spec checker and node swap test were run directly); capture metadata logs; whether the 11 screenshots came from hash `4b74c296`; live Pages deploy, phone touch/frame rate, terrain fit on the lot, collision/anchors in play, manual mouse/keyboard in the Blender window.
+
+## Audit: floodlight (build pass 2)
+
+Fixed head `15c8841` (PR #97); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-floodlight-fix1` (2026-12-17, 18 shots, base `416a307`).
+
+**Round 2 verdict: 7/10 FAIL.** The four pass-1 P1s are closed in the file and the 390x844 render, but the fixed head fails the repo spec checker hard gate (`Yoke_Neck` is now fully inside `Mast_Upper`), which pass 1 did not have.
+
+- **Cheap hard gates:** 182,392 B, SHA-256 `33e54609…` = manifest; 956 + 956 = 1,912 tris; 2 draws / 2 materials; 3 nodes (2 mesh + 1 empty); atlas 1024 RGB min luma **40.36**, 0 px <30/40; ink growth max 12.6 mm; bounds x ±0.30, y 0..4.00, z ±0.30. **Spec checker FAIL 0/1:** hidden part `Yoke_Neck` fully inside `Mast_Upper` AABB (100% hidden; 32/32 own rays).
+- **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live gameplay 3,142 px, +2 calls / +1,912 tris).
+- **P1-1 atlas luma — closed** (40.36 min, 0 px <40; pass 1 149 px <20, min 16.93 Cable). **P1-2 UV — closed** (0 zero-area tris, cylinder u-along-axis 0.000 px on Cable/Collar/Mast parts; pass 1 28 zero-area, u from x). **P1-3 same-facing coplanar — closed** (0.0 mm²; pass 1 17,750.1 mm²). **P1-4 float/contact — closed** (cases/lenses/visors/cable seated; pass 1 5/15 mm floats and cable clips).
+- **New / still open (top items):** 1) spec checker fails — remove `Yoke_Neck` or make it visible, keep the yoke bar touching the mast; 2) spec Done-when boxes still unchecked (P2); 3) cable was checked by geometry only, not visually (back side unlit) — do not treat P1-4 cable as render-proven; 4) UV texel density 255..1,525 px/m (0.66..3.9 mm/px), README "one mm/px" claim not met (P2).
+
+## Audit: sandbag-stack (build pass 2)
+
+Fixed head `ba2963c` (PR #98); pass 1 was 7/10 FAIL. Verifier report: `verify/prop-sandbag-stack-fix1` (2026-12-17, 19 shots).
+
+**Round 2 verdict: 7/10 FAIL.** The pass-1 aligned-grid/gap blocker is fixed and the file/spec/tests pass, but the new running-bond overlap creates exposed same-facing coplanar on the top course (visible z-fighting strips) and a 20 mm bag overlap.
+
+- **Cheap hard gates:** 266,356 B, SHA-256 `451b573d…` = manifest; 1,416 + 1,416 = 2,832 tris; 2 draws / 2 materials; 3 nodes (2 mesh + 1 empty); atlas min **53.97** (0 px <30/40); ink growth 11.5 mm; bounds 1.20 x 0.61 x 0.48 m seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (19 shots; gameplay 3,478 px, +2 calls / +2,832 tris).
+- **P1-1 shapes/gaps — closed in form** (non-grid running-bond bag layout, slumps/ties read; verifier accepts the pass-1 shape/gap blocker fixed) **but replaced by a new defect:** `Bag_3_1`/`Bag_3_2`/`Bag_3_3`/`Bag_3_4` top faces share y = 0.48 → **7,815.3 mm² same-facing coplanar** (3,943.6 + 3,871.7) seen as z-fighting strips in `day-seam-top-front` / `day-seam-top-back`; top course bags also overlap **20 mm**.
+- **New / still open (top items):** 1) offset the four top-course bag tops/overlap (stagger the y or trim the 20 mm overlap) so the exposed same-facing coplanar is 0; 2) seam stills show the z-fighting at this head — re-verify after the offset; 3) spec Done-when boxes unchecked; docs luma floor note says "55 or more" while measured min is 53.97 (P2).
+
+## Audit: wood-crate (build pass 2)
+
+Fixed head `66ed20d` (PR #99); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-wood-crate-fix1` (2026-12-17, 18 shots).
+
+**Round 2 verdict: 7/10 FAIL.** The loose frame is fixed and the coplanar area is cut from 68,362 to 10,560 mm², but the atlas luma floor 40 hard gate still fails (3,106 px at 39.03) and the 4 hidden batten/rail coplanar faces remain.
+
+- **Cheap hard gates:** 238,460 B, SHA-256 `bb3eecd3…` = manifest; 1,284 + 1,284 = 2,568 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 3,106 px <40** (0 px <30; luma floor 40 is the shared fix-pass hard gate); ink growth 12.1 mm; bounds 0.80 m cube seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live cost +2 draws / +2,568 tris).
+- **P1-1 same-facing coplanar — improved, NOT zero:** 68,362.0 mm² in 14 pairs → **10,560.0 mm² in 4 groups** (`Batten_FL/FR/BL/BR` inner faces vs `Rail_TF/TB` inner faces at z ±0.330), hidden inside the closed crate; pass 1 graded any same-facing coplanar as a blocker. **P1-2 loose frame — closed** (slats seated on rails, gaps 0, 3 floor boards added, AABB error 0.0000 on 34 parts; render reads clean day/night).
+- **New / still open (top items):** 1) luma floor 40 fails under the verifier's Rec.709 luma (3,106 px, min 39.03) — lift the 4 Batten tiles; the builder's Rec.601 lifter passes at 40.13 but the verifier gate does not; 2) offset the 4 hidden batten/rail coplanar faces; 3) spec Done-when boxes unchecked and README line "one mm/px" is false (measured 120..248 px/m, median 194) (P2).
+
+## Audit: steel-drum (build pass 2)
+
+Fixed head `b430411` (PR #101); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-steel-drum-fix1` (2026-12-17, 19 shots) — **PASS**.
+
+**Round 2 verdict: 8/10 PASS.** All four pass-1 P1s are closed in the file and the real 390x844 render on base `5447304`.
+
+- **Cheap hard gates:** 165,100 B, SHA-256 `7bbc462c…` = manifest; 956 + 956 = 1,912 tris; 2 draws / 2 materials; 3 nodes; atlas min **40.30**, 0 px <30/40; ink growth 11.4 mm; bounds x ±0.29, y 0..0.93, z ±0.29; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (19 shots, live cost +2 calls / +1,912 tris).
+- **P1-1 atlas near-black — closed** (min 12.00 / 597 px <20 → 40.30, 0 px <20/24/30/36/40). **P1-2 UV — closed** (cylindrical mapping on all 6 turned parts, u-around residual 0.000 px, 0 zero-area/out-of-tile, UV area 52.9%). **P1-3 coplanar — closed** (y = 0.90 overlaps gone; only a new hidden 121.5 mm² pair under the rim). **P1-4 bung/handles/plate — closed** (raised bung/handles inside r 0.248; label seated between hoops, no clipping; pass 1 86.4/78.8% hidden, overhang 0.2715, 10 mm float, 5 mm poke, 4 mm back edge).
+- **Non-blocking follow-ups:** trim `Label_Plate` top 12 mm to remove the hidden 121.5 mm² coplanar pair; tick spec Done-when boxes; lift the Lid tile slightly above 40.30 (margin 0.30); README "one mm/px" is not claimed/met (median 329 px/m).
+
+## Audit: tarped-crate (build pass 2)
+
+Fixed head `6769957` (PR #103); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head; only the old pre-fix verifier branch exists.
+
+**Round 2 verdict: 6/10 FAIL.** UV mapping is visibly fixed on the file, but the fixed head misses the shared luma floor 40 and nothing on the geometry P1 list is verified on this head.
+
+- **Cheap hard gates:** 194,152 B, SHA-256 `276efb90…` = manifest; 988 + 988 = 1,976 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 1,100 px <40** (0 px <30); ink growth 11.9 mm; bounds 1.00 x 0.80 x 0.86 m, y 0..0.86; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report, no in-game/render shot from this head).
+- **P1-1 UV squeeze/repeat — closed on file scan** (own triangle edge-ratio scan: median 1.00, max 1.4x, 0 tris >10x; pass 1 ridge/top 8–13x, repeats 2.6–4x). **P1-2 same-facing coplanar — unconfirmed / treat as still open** (pass 1 7,965.1 mm², 2,121.6 exposed; no verifier ray/coplanar test). **P1-3 tarp float/battens/hem/flap/ropes — unconfirmed / still open** (pass 1 tarp floats 4/40 mm, battens 72.9% buried, hem short, flap asymmetric, ropes straight; no render or measured report).
+- **Top open items:** 1) luma floor 40 misses (min 39.03; lift tiles under Rec.709 as well as Rec.601); 2) verifier report + 390x844 day/night renders missing for this head (P0 evidence); 3) re-measure the exposed coplanar and tarp/batten/rope contacts; 4) spec Done-when boxes unchecked.
+
+## Audit: board-stack (build pass 2)
+
+Fixed head `f251433` (PR #105); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV is fixed on the file, but the luma floor 40 still fails and the exposed coplanar / silhouette P1s are unverified on this head.
+
+- **Cheap hard gates:** 170,100 B, SHA-256 `ee68ebfb…` = manifest; 960 + 960 = 1,920 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 2,627 px <40** (0 px <30/20); ink growth 11.3 mm; bounds 1.60 x 0.60 x 0.70 m, seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 near-black pixels — partly fixed, floor still open:** pass 1 292 px <20 min 17.06 Bearer_A/B and 6,341 px <24; now 0 px <20/30 but **2,627 px <40, min 39.03**. **P1-2 UV squeeze — closed on file scan** (median 1.00, max 1.2x, 0 >10x; pass 1 12x/36x and rotated bearer tops not visually checked). **P1-3 coplanar — unconfirmed / still open** (pass 1 56,400 mm², 54,000 exposed). **P1-4 shape — unconfirmed / still open** (pass 1 six identical 1.60 m planks, 56 mm sheet slot, loose board through Bearer_A, hidden rim bottoms; no measured report or render).
+- **Top open items:** 1) luma floor 40 fails (min 39.03); 2) no verifier report/screenshot on fixed head (P0 evidence); 3) exposed coplanar and board-shape P1s unverified; 4) rotate bearer-top UV orientation check and tick spec Done-when boxes.
+
+## Audit: planter-box (build pass 2)
+
+Fixed head `3077207` (PR #107); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV stretch is fixed on the file, but luma floor 40 fails and the visible coplanar and shrub-contact P1s are unverified.
+
+- **Cheap hard gates:** 210,088 B, SHA-256 `a83b7b27…` = manifest; 992 + 992 = 1,984 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 770 px <40** (0 px <30); ink growth 19.4 mm; bounds 0.90 x 0.60 x 0.62 m, seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 UV stretch — closed on file scan** (median 1.00, max 1.7x, 0 >10x; pass 1 lid 22.5x). **P1-2 visible same-facing coplanar — unconfirmed / still open** (pass 1 79,920 mm² visible ends/rims + 6,600 hidden; no verifier test). **P1-3 shrub bases/stems — unconfirmed / still open** (pass 1 bases buried/floating 20 mm, stems clear 0.5–1.2 mm; no render or measured report).
+- **Top open items:** 1) luma floor 40 fails (min 39.03); 2) verifier report + day/night renders missing (P0 evidence); 3) exposed same-facing coplanar 79,920 mm² not re-measured; 4) shrub bases/stems contact not re-measured; 5) spec Done-when boxes unchecked.
+
+## Audit: garden-plot (build pass 2)
+
+Fixed head `b09c321` (PR #109, supersedes `de97199`; both on branch); pass 1 was 6/10 FAIL. The 8 `base-garden-plot-batch-*` screenshots are from the earlier batch head, **not this fix head**; no fix1 verifier report or qa-log entry.
+
+**Round 2 verdict: 6/10 FAIL.** UV is fixed on the file and the corner near-black pixels are lifted, but the luma floor 40 misses and the stake/soil/can shape list is unverified on this head.
+
+- **Cheap hard gates:** 265,752 B, SHA-256 `6da81031…` = manifest; 1,460 + 1,460 = 2,920 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.62, 15,348 px <40** (0 px <30/20); ink growth 13.9 mm; bounds 2.90 x 1.20 x 0.95 m; spec checker PASS 1/1.
+- **P0-1 evidence — still open** for this head (only pre-fix batch shots exist; no verifier report, no in-game shot from `b09c321`).
+- **P1-1 near-black corner posts — partly fixed, floor still open:** pass 1 801 px <20 min 16.92; now 0 px <20/30 but **15,348 px <40, min 39.62**. **P1-2 box UV — closed on file scan** (median 1.00, max 1.5x, 0 >10x; pass 1 29.3x frames / 23.5x soil). **P1-3 stakes far from tomatoes, solid can handle, spout 10 mm short, flat soil — unconfirmed / still open** (builder fix notes claim stakes in tomato masses, recessed soil, can handle posts; no verifier or render on this head).
+- **Top open items:** 1) luma floor 40 fails (min 39.62, 15,348 px); 2) verifier report + fresh 390x844 renders for `b09c321` (P0 evidence; old batch shots superseded); 3) verify P1-3 stake/can/spout/soil fixes visually; 4) spec Done-when boxes unchecked.
+
+## Audit: workbench-crafting (build pass 2)
+
+Fixed head `6b89b73` (PR #111, supersedes `37a1214`; adds the lamp-joint hull-manifest row); pass 1 was 5/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV is fixed and the spec checker passes, but luma floor 40 misses and the coplanar/float/hull fixes are unverified on this head.
+
+- **Cheap hard gates:** 270,016 B, SHA-256 `27eea924…` = manifest; 1,544 + 1,544 = 3,088 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.69, 3,050 px <40** (0 px <30); ink growth 15.9 mm (pass 1 16.29 mm — unchanged); bounds 1.80 x 0.85 x 2.00 m seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 visible coplanar — unconfirmed / treat as still open** (pass 1 0.01920 m² `Bench_Top` x `Skateboard` at x = 0.900; builder note moves the deck to the ground at x 0.85..0.89, no verifier ray test). **P1-2 box UV — closed on file scan** (median 1.00, max 1.5x, 0 >10x, down from 22.5x/20x/14.2x; pegboard hole pitch not re-measured). **P1-3 tools float/pegs/shelf/skateboard through 8 parts — unconfirmed / still open** (builder notes claim tools flush on pegboard, shelf spans z ±0.30, skateboard on ground touching Leg_BR; no render/measured report; pass 1 floats 5–15 mm, 52/160 hidden tris). **P1-4 hull — unconfirmed** (pass 1 Screwdriver 6x13, Wrench_1 15, Pliers 19 mm; builder claims ≥32 mm cross-sections, no independent measure).
+- **Top open items:** 1) luma floor 40 fails (min 39.69); 2) verifier report + renders missing (P0 evidence); 3) confirm the 0.01920 m² coplanar is gone and tools/skateboard no longer intersect; 4) confirm tool hull minimum dimensions now ≥20 mm; 5) spec Done-when boxes unchecked.
+
+## Audit: raider-night (build pass 2)
+
+Fixed head `6e6e435` (PR #91); pass 1 was 7/10 FAIL. Only the old pre-fix `verify/raider-night` report exists; **no fix-head verifier report, qa-log entry or render**.
+
+**Round 2 verdict: 6/10 FAIL.** The shape/animation fix notes address the pass-1 list and the 5-draw / gear-node contract is kept, but the fixed head fails the repo spec checker (new hidden `Bat_Taper`) and no render or independent check verifies the fixed build.
+
+- **Cheap hard gates:** 593,696 B, SHA-256 `27cd48b4…` = manifest; 3,224 + 3,224 = 6,448 tris; 5 draws / 2 materials (owner waiver kept); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips exact (LINEAR sparse keys as before); atlas min **30.40** (0 px <30, pass 1 min 36.5 — no hard failure but darker); ink growth 21.2 mm; bounds x ±0.36, y 0..1.86, z ±0.18. **Spec checker FAIL 0/1:** `hidden part: Bat_Taper is fully inside Coat_Sleeve_Upper_R AABB`.
+- **P0-1 evidence — still open** (no verifier report, qa-log line or screenshots from `6e6e435`; pass 1 blocked on the same gap).
+- **P1-1 shape honesty — partly addressed per builder README/spec (sleeves touch torso/jacket, hood above eye slit, hurt-mitten/bat raised) but new spec failure blocks it:** moving the sleeve around the bat left `Bat_Taper` fully inside the sleeve AABB; the bat also moved 34 mm off the mitten and the mask covered the eye slit in pass 1, neither independently re-measured. **P1-2 Walk/Point leg-skirt clipping — unconfirmed / still open** (pass 1 knee 42°, heel lift 0.298; clip amplitudes changed? not re-derived). Bore pixels lift claimed, not reported; atlas floor 30.40 > 30 so no near-black hard failure.
+- **Top open items:** 1) fix spec checker — move `Bat_Taper` out of `Coat_Sleeve_Upper_R` AABB / separate the bat from the sleeve; 2) evidence pack (fixed-head 390x844 day/night render + verifier report); 3) re-measure bat/hand, hood/slit and Walk/Point boot-floor contacts; 4) spec Done-when boxes and P2 stale text; 5) atlas min dropped 36.5 → 30.40.
+
+## Audit: raider-night-b (build pass 2)
+
+Fixed head `650a2d2` (PR #93); pass 1 was 7/10 FAIL. Only the old pre-fix `verify/raider-night-b` report exists; **no fix-head verifier report, qa-log entry or render**.
+
+**Round 2 verdict: 6/10 FAIL.** The fix notes close the sleeve/buckle/hood/boot pass-1 items on file, but the fixed head fails the spec checker with both buckles fully inside `Torso`, and nothing is verified on a render from this head.
+
+- **Cheap hard gates:** 662,932 B, SHA-256 `f7ae4204…` = manifest; 3,524 + 3,500 = 7,024 tris (pass 1 7,000? disclosure checked); 5 draws / 2 materials kept; 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips exact; atlas min **39.40** (0 px <30, improved from pass 1 30.40); ink growth 20.3 mm; bounds x ±0.37, y 0..1.86, z -0.19..0.43. **Spec checker FAIL 0/1:** `Strap_Buckle_1` and `Strap_Buckle_2` fully inside `Torso` AABB.
+- **P0-1 evidence — still open** (no verifier report/qa-log/shots from `650a2d2`).
+- **P1-1 shape honesty — partly addressed per builder README/spec:** upper sleeves touch torso and jacket (x ±0.21..±0.37), fore sleeves meet uppers at y 1.14, buckles sit against the jacket front, hood edge y 1.68 above the painted slit, mask lowered; **new spec failure says buckles are buried inside Torso** (pass 1 buckles floated 15 mm below straps and 4.6 mm off torso) — treat buckle contact as still open. **P1-2 animation — builder claims hips keys lifted on all clips so boots stay on/above ground (pass 1 Walk -45.3 mm, Point -66.2 mm, fills to -113.4 mm) and stride note reworked; unverified** (no build log/verifier/render; Foot-ground check not independently run). P2 pass-1 same-facing hidden Pack_Flap 469.9 mm² and 37% hidden paint not re-measured.
+- **Top open items:** 1) fix spec checker — pull buckles just clear of `Torso` AABB while keeping them on strap ends; 2) evidence pack (fixed-head renders + verifier report); 3) re-measure boot-floor contact in Walk/Point/fills and sleeve/buckle/hood contacts; 4) 7 unchecked spec Done-when boxes, stale spec text; 5) P2 Pack_Flap exposed coplanar strip 469.9 mm² (pass 1) not rechecked.
+
+## Audit: raider-night-c (build pass 2)
+
+Fixed head `11f7f23` (PR #95); pass 1 was 6/10 FAIL. Only the old pre-fix `verify/raider-night-c` report exists; **no fix-head verifier report, qa-log entry or render**.
+
+**Round 2 verdict: 6/10 FAIL.** The rifle-in-both-hands, bore-lift and boot-contact fixes are written and the build log shows every clip grounded at 0–1.5 mm, but the fixed head fails the spec checker on a header bounds mismatch plus new checked-off Done-when boxes, and no render verifies the pose/rifle.
+
+- **Cheap hard gates:** 685,728 B, SHA-256 `9afe6869…` = manifest; 3,564 + 3,564 = 7,128 tris; 5 draws / 2 materials kept; 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips exact (LINEAR sparse); atlas min **39.40**, 0 px <20/30 (bore pixels lifted: pass 1 97 px at luma 8 in R_Muzzle bore); ink growth 20.0 mm; built GROUND min_z log = 0.00000–0.00150 for all 17 clips (Walk 0.0015, Point 0, Bail 0, fills 0). **Spec checker FAIL 0/1:** header Bounds x -0.24..0.38 / Size (0.62, 1.115, 1.86) / Collision box ≠ part-table AABB x -0.38..0.38 (0.76 wide); Done-when boxes are `- [x]` so the checker reports 4 missing unchecked rows.
+- **P0-1 evidence — still open** (no fixed-head verifier report/qa-log/shots).
+- **P1-1 shape honesty — partly closed per build log/README:** rifle group now sits in the hand pose, all 17 clips report boots on/above ground, and the bore near-black is gone; **rifle held in both hands (Idle muzzle down-forward, Point raised with recoil), scope/mag tears and sleeve/hood/eye-slit contacts are not independently verified** (no render; pass 1 right mitt 22 mm / left mitt 469.5 mm off the rifle, 19.7 mm Point tear, mask over slit). **P1-2 animation — boot grounding closed on build log; Walk stride and Point aim/tear still unverified** (pass 1 feet -49.1 mm Walk, -23.2 mm Point, -113.4 fills; stride ~1.9 m/s; Point muzzle drop 112 mm). **P1-3 near-black bore — closed** (atlas min 39.40, 0 px <30; pass 1 97 px at luma 8).
+- **Top open items:** 1) fix spec header/collision bounds to match the part table (or move the geometry to the declared bounds) and restore `- [ ]` Done-when boxes so `check_model_spec.py` passes; 2) evidence pack (fixed-head render + verifier report; two-hand rifle grip, Point recoil, hood/slit); 3) re-measure rifle/hand contacts and Point tear; 4) Walk stride ~1.9 m/s vs ~1.0 m/s and Point aim lowering (pass 1) not rechecked; 5) P2 hidden paint tris and seam notes not rechecked.
+
+## Audit: rider-a-slate (build pass 2)
+
+Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is `verify/player-rider-a-slate` (2026-12-17) for the earlier PR #58 head `c5b7e47` / GLB 601,372 B; the fixed head has **no new verifier report**. Model branch screenshots were inspected (noon 390x844); their evidence JSON still records the old GLB SHA-256 `7e26a291…` / 601,372 B (P2 evidence hygiene, not blocking after the rebuild changes are confirmed by the file gates below).
+
+**Round 2 verdict: 8/10 PASS.** Every pass-1 non-skipped P0/P1 is closed on the fixed file: dark atlas tiles, 30 fps dense BEZIER clips with IdleLook 3.0 s, seated hips, foot-contact lift and ink top cap. UV-fit remap and hidden paint tris were explicitly skipped by owner decision. Night black is ruled a game lighting / new-model path issue (PR #184), not a paint fault.
+
+- **Cheap hard gates:** 1,377,152 B, SHA-256 `9958eb45…` = manifest (pass 1 build was 601,372 B `7e26a291…`); 4,016 + 3,988 = 8,004 tris; 5 draws / 2 materials (owner waiver); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips exact names, all **CUBICSPLINE**, 30 fps grid step 0.03333 s, dense keys 31/46/61/91; atlas min **40.83**, **0 px <30 / <40** (pass 1 13,858 px <30, min 28.86); ink growth 30.0 mm max, ink top **1.810 m** (pass 1 1.812 m, 2 mm over cap); bounds paint x ±0.8755, y 0..1.80, z -0.22..0.372; spec checker PASS 1/1. Seated hips: GLB channel mid values CarDrive 0.504, BikePedal 0.558, Sit 0.522 (pass 1 0.620/0.610/0.537); IdleLook 3.0 s / 91 keys (pass 1 2.0 s).
+- **P0-1 atlas near-black — closed** (min 40.83, 0 px <30). **P1-1 night readability — not a paint fault** (game lighting/new-model path, PR #184); noted separately. **P1-2 30 fps dense BEZIER / IdleLook 3.0 s — closed** (all 17 clips CUBICSPLINE, 30 fps, dense keys; IdleLook 3.0 s). **P1-3 seated hips — closed** (0.504/0.558/0.522 confirmed in GLB channels; pass 1 0.620/0.610/0.537). **P1-4 foot contact — closed on builder fix/build** (foot-contact lift applied; pass 1 Idle ±6 mm, Walk -30..+9 mm, SkatePush -92..-50 mm; not independently re-evaluated without a skinning evaluator). **P1-5 UV stretch, P1-6 hidden paint tris — skipped by owner decision** (pass 1: 178x sleeves / 292 tris >10x / 24 zero-area; 771/4,016 = 19.2% hidden) — carry the pass-1 numbers, do not reopen for this pass.
+- **Non-blocking follow-ups:** 1) refresh the evidence JSON/screenshots to the fixed GLB SHA-256 `9958eb45…` (1,377,152 B) and have the verifier re-run on `9e4e7e0` — the existing report and shots cover `c5b7e47`; 2) night readability stays a code-lane lighting issue; 3) stale spec lines/P2 notes from pass 1 remain (4x duplicate bullets, MODEL_STATUS old, PNG byte re-encode, .blend not opened).
+
+**Not verified:** live game load of the fixed GLB, a fresh 390x844 in-game render of this head, skinning-evaluated foot-floor contacts, phone hardware, live Pages.
+
+## Loop re-check: sports-complex-the-diamond (fix pass 2, 7fe6406)
+
+- **Date:** 2026-12-17. **Branch:** `model/sports-complex-the-diamond` head `7fe6406` (runner, "fix pass 2: audit round 2 fixes"; coder commit `86ceb11`). **Fix scope:** revert the pass-1 aspect-fit UV block in `assign_uv` to the original box-UV code; no other geometry change.
+- **Gates:** GLB 918,668 B, SHA-256 `2b0d8efbae7ab03c…`; manifest 918,668 PASS; 51 nodes (49 empties + `Diamond_Paint`/`Diamond_ink`); 2 draws, 2 materials; 5,226 + 5,226 = 10,452 tris; bounds x ±20, y 0..9.2, z ±20 exact, ink top 9.230; atlas min 40.26, 0 px < 40; ink max +45.0 mm (cap 45 mm; 1,219 verts > 40 mm); plain GLB.
+- **Pass-2 delta:** UV revert restored pass-1 numbers: median 14.51x, p95 250.05x, max 316.79x; 3,592 tris > 5x, 2,888 > 10x, 1,956 > 20x, 688 > 50x (pass 1 at eaa06a5: 12.02 / 53.2 / 832 > 50x). Worst: `Outfield_Fence_Main` 316.79x, `Infield_Dirt` 250.05x, `Field_Slab` 200.04x, `Backstop_Fence` 100.20x, `Backstop_TopRail` 85.00x, `Bleacher_Canopy` 62.03x. **UV fix not landed** — only the regression was removed.
+- **Items:** P1-1 UV **STILL OPEN**; P1-2 ink cap closed (45.0 = cap); overlaps unchanged: `Outfield_Post_1..4` x `Outfield_Fence_Main` 0.0624 m³ each (0.2×2.6×0.12), `Backstop_Post_L/R` x `Backstop_Fence` 0.0168 each, `Bleacher_Post_1..4` x steps 0.0196 each, `Scoreboard_Board` x `Scoreboard_Post_L/R` 0.008 each. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Rewrite `assign_uv` from face extents into the tile sub-rect (current `box_uv` uses part extents): `Outfield_Fence_Main` 316.79x, `Infield_Dirt` 250.05x, `Field_Slab` 200.04x, `Backstop_Fence` 100.20x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Outfield_Post_1..4` behind the fence panel: z 19.40..19.60 → 19.56..19.76 (clears `Outfield_Fence_Main` z 19.44..19.56); move `Backstop_Post_L/R` x ±4.94..±5.06 → ±5.06..±5.18 (clears `Backstop_Fence` x ±5.00).
+3. Move `Bleacher_Post_1..4` outboard: x ±5.83..±5.97 → ±6.00..±6.14 (clears steps x ±6.0); shorten `Scoreboard_Post_L/R` from 4.5 to 4.3 m (y 0.20..4.50, touches `Scoreboard_Board` bottom 4.50).
+
+## Loop re-check: cemetery-the-stones (fix pass 2, d972c15)
+
+- **Date:** 2026-12-17. **Branch:** `model/cemetery-the-stones` head `d972c15` (runner; coder commit `26e3130`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 1,036,844 B, SHA-256 `103c769457ba3d3c…`; manifest 1,036,844 PASS; 51 nodes (49 empties + `Cemetery_Paint`/`Cemetery_ink`); 2 draws, 2 materials; 5,806 + 5,806 = 11,612 tris; bounds x ±14, y 0..8.6, z ±11 exact, ink top 8.630; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 2.29x, p95 140.12x, max 278.04x; 2,208 tris > 5x, 1,460 > 10x, 692 > 20x, 684 > 50x. Worst: `Fence_Back` 278.04x, `Fence_Left_X`/`Fence_Right_X` 212.03x, `Gravel_Path` 150.02x, `Ground_Slab` 140.12x, `Fence_Front_L/R` 113.09x. **UV fix not landed.**
+- **Items:** `Gate_Lantern` clear of `Gate_Arch` (closed); overlaps: `Fence_Front_L` x `Bush_Gate` 0.198 m³ (2.2×0.9×0.1), `Chapel_Body` x `Chapel_Door` 0.040 (1.0×2.0×0.02), `Fence_Front_L` x `Notice_Board` 0.0384, fence panels x posts 0.0196 each ×8, `Chapel_Body` x `Chapel_Window` 0.0128. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping (do not revert): `Fence_Back` 278.04x, `Fence_Left_X`/`Fence_Right_X` 212.03x, `Gravel_Path` 150.02x, `Ground_Slab` 140.12x, `Fence_Front_L/R` 113.09x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Bush_Gate` z -10.70..-9.30 → -10.38..-8.98 (clears `Fence_Front_L` z -10.50..-10.40 by 0.02 m); move `Notice_Board` z -10.44..-10.32 → -10.30..-10.18; move `Chapel_Door` z 4.28..4.42 → 4.24..4.38 (clears `Chapel_Body` front 4.40).
+3. Move `Fence_Post_1..8` 0.16 m outward from the panel: front posts z -10.52..-10.38 → -10.68..-10.54; back posts z 10.68..10.82 → 10.80..10.94; side posts x outside ±13.9 (clears 0.0196 m³ each).
+
+## Loop re-check: bridge-broken-span (fix pass 2, 19f9c34)
+
+- **Date:** 2026-12-17. **Branch:** `model/bridge-broken-span` head `19f9c34` (runner; coder commit `392f9b8`). **Fix scope:** revert aspect-fit UV; raise `Twisted_Guardrail` to y 7.6..8.0 (rests on `Deck` top 7.6).
+- **Gates:** GLB 798,500 B; manifest 798,500 PASS; 31 nodes (29 empties + `BrokenSpan_Paint`/`BrokenSpan_ink`); 2 draws, 2 materials; 4,354 + 4,354 = 8,708 tris; bounds x ±12, y 0..8.6, z ±4.5 exact, ink top 8.630; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** `Deck` x `Twisted_Guardrail` 0.630 m³ burial **CLOSED** (guardrail now x 3.8..6.8, y 7.6..8.0, z 2.95..3.85). UV restored to pass-1: median 2.67x, p95 80.08x, max 85.03x; 1,592 > 5x, 920 > 10x, 816 > 20x, 372 > 50x. Worst: `Guardrail_Front_Rail` 85.03x, `Guardrail_Back_Rail` 85.02x, `Creek_Slab` 80.08x, `Deck` 31.47x. **UV fix not landed.**
+- **New/residual:** `Twisted_Guardrail` x `Deck_Rubble` 0.396 m³ (1.8×0.4×0.55; rubble z 0.9..3.5); `Twisted_Guardrail` x `Guardrail_Back_Rail` 0.0455 (x 3.8..5.1, y 7.825..8.0, z 3.45..3.65); `Creek_Slab` x `Abutment_West`/`Abutment_East` 10.32/7.74; `Pier_Cap` x `Pier` 1.344. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Guardrail_Front_Rail` 85.03x, `Guardrail_Back_Rail` 85.02x, `Creek_Slab` 80.08x, `Deck` 31.47x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Deck_Rubble` z 2.2 → 0.9 (z -0.4..2.2; clears `Twisted_Guardrail` z 2.95..3.85 by 0.75 m).
+3. Shorten `Twisted_Guardrail` x 3.8..6.8 → 5.10..6.80 (size 1.7 × 0.4 × 0.9, pos x 5.95; touches `Guardrail_Back_Rail` end 5.10, ends at deck edge 6.80 so the 6.8..7.7 gap stays open). Update the spec row.
+
+## Loop re-check: school-gym-the-gym (fix pass 2, eba6093)
+
+- **Date:** 2026-12-17. **Branch:** `model/school-gym-the-gym` head `eba6093` (runner; coder commit `f2fcbec`). **Fix scope:** revert aspect-fit UV; move `Back_Door` z 9.43 → 9.68 (z 9.60..9.76).
+- **Gates:** GLB 807,688 B, SHA-256 `ff4a345b527242a5…`; manifest 807,688 PASS; 32 nodes (30 empties + `Gym_Paint`/`Gym_ink`); 2 draws, 2 materials; 4,654 + 4,654 = 9,308 tris; bounds x ±4.5, y 0..8.55, z ±10.6 exact, ink top 8.580; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** `Foundation` x `Back_Door` 0.088 m³ **CLOSED** (door now in front of Foundation back plane 9.60, sits on Ground_Slab top y 0.15). UV restored to pass-1: median 2.35x, p95 37.61x, max 141.33x; 808 > 5x, 488 > 10x, 244 > 20x, 172 > 50x. Worst: `Ground_Slab` 141.33x, `Foundation` 37.61x, `Name_Tablet` 18.37x, `Step_1` 18.01x, `Step_2` 17.01x, `Step_3` 16.01x. **UV fix not landed.**
+- **Residual overlaps:** `Entry_Pediment` x `Body` 0.520 m³ (5.2×0.5×0.2; pediment z -9.8..-8.8 vs Body front -9.0); `Door_Leaf_L/R` x `Entry_Block` 0.1144 each (1.1×2.6×0.04); `Win_PosX_1..5` and `Win_NegX_1..5` x `Body` 0.0858 each (0.03×2.6×1.1); `Back_Window` x `Body` 0.096 (z 9.35..9.51); `Name_Tablet` x `Entry_Block` 0.052; `Step_3` x `Entry_Block` 0.032. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Ground_Slab` 141.33x (340 tris), `Foundation` 37.61x, `Name_Tablet` 18.37x, `Step_1` 18.01x, `Step_2` 17.01x, `Step_3` 16.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Move all side windows onto the wall planes: `Win_PosX_1..5` x 4.02..4.20 → 4.05..4.23; `Win_NegX_1..5` x -4.20..-4.02 → -4.23..-4.05; `Back_Window` z 9.35..9.51 → 9.40..9.56 (clears `Body` x ±4.05 and z 9.40; 0.954 m³ total).
+3. Move `Entry_Pediment` z -9.8..-8.8 → -10.0..-9.0 (clears `Body` front -9.0, 0.520 m³); move `Door_Leaf_L/R` z -9.72..-9.56 → -9.76..-9.60 and `Name_Tablet` z -9.68..-9.56 → -9.72..-9.60 (touch `Entry_Block` front -9.60).
+
+## Loop re-check: bank-the-vault (fix pass 2, 1894434)
+
+- **Date:** 2026-12-17. **Branch:** `model/bank-the-vault` head `1894434` (runner; coder commit `17f55d2`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 691,780 B; manifest 691,780 PASS; 28 nodes (26 empties + `Vault_Paint`/`Vault_ink`); 2 draws, 2 materials; 3,960 + 3,960 = 7,920 tris; bounds x ±7.7, y 0..5.6, z ±5 exact, ink top 5.628; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 1.62x, p95 23.45x, max 102.76x; 860 > 5x, 472 > 10x, 204 > 20x, 132 > 50x. Worst: `Ground_Slab` 102.76x (260 tris, median 66.67), `Foundation` 31.43x, `Canopy` 20.00x, `Step_1` 16.01x, `Plaque` 15.11x. **UV fix not landed.**
+- **Residual:** `Entry_Surround` x `Body` 0.4433 m³ (2.6×3.1×0.055; surround z -4.295..-3.945 vs Body front -4.0); `Bush_L` x `Foundation` 0.252 (1.2×0.35×0.6; bush z -4.9..-3.5 vs Foundation z -4.1..4.1); `Chimney_L/R` x `Body` 2.624 each, x `Roof` 0.576 each, x `Foundation` 0.224 each (same P2 family as pass 1). No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Ground_Slab` 102.76x, `Foundation` 31.43x, `Canopy` 20.00x, `Step_1` 16.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Entry_Surround` z -4.295..-3.945 → -4.35..-4.00 (touches `Body` front -4.00; clears 0.4433 m³).
+3. Move `Bush_L` z -4.9..-3.5 → -3.45..-2.05 (0.65 m clear of `Foundation` front -4.1, sits on `Ground_Slab` top 0.15; clears 0.252 m³).
+
+## Loop re-check: beacon-tower (fix pass 2, 3efa078)
+
+- **Date:** 2026-12-17. **Branch:** `model/beacon-tower` head `3efa078` (runner; coder commit `2e66765`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 624,240 B; manifest 624,240 PASS; 50 nodes (48 empties + `Beacon_Paint`/`Beacon_ink`); 2 draws, 2 materials; 3,412 + 3,412 = 6,824 tris; bounds x ±2.3, y 0..8.6, z ±2.1 exact, ink top 8.630; atlas min 40.03, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 1.88x, p95 28.01x, max 32.51x; 1,440 > 5x, 922 > 10x, 540 > 20x, 0 > 50x. Worst: `Ladder_Rail_L/R` 32.51x, `Mast` 28.63x, `Rail_Front/Back` 28.01x, `Rail_Left/Right` 27.01x, `Yagi_Boom` 25.01x. **UV fix not landed.**
+- **Residual:** `Tarp_Canopy` x `Deck`/rail posts 0.170 m³ (2.0×0.05×1.7; tarp y 4.20..4.30 vs deck/rail top 4.25); `Brace_Back/Left/Right` x `Leg_BL`/`Leg_BR` 0.041 each (0.16×1.6×0.16); `Mast` x `Deck` 0.0324 (0.18×1.0×0.18; mast y 3.25 inside deck 3.05..4.25); `Rail_Front/Back` x `Deck` 0.028 each. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping (not revert): `Ladder_Rail_L/R` 32.51x, `Mast` 28.63x, `Rail_Front/Back` 28.01x, `Rail_Left/Right` 27.01x, `Yagi_Boom` 25.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Raise `Tarp_Canopy` y 4.20..4.30 → 4.25..4.35 (rests on deck/rail top 4.25; clears 0.170 m³).
+3. Pull `Brace_Left`/`Brace_Right` ends in to leg inner faces x ±1.09 (from ±1.25; clears 0.041 each); start `Mast` at deck top y 4.25 (currently 3.25, 1.0 m inside deck; clears 0.0324).
+
+## Loop re-check: redrock-fuel (fix pass 2, 95b83f5)
+
+- **Date:** 2026-12-17. **Branch:** `model/redrock-fuel` head `95b83f5` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** ink growth cap 0.045 m applied to `Apron` sides.
+- **Gates:** GLB 723,692 B, SHA-256 `9978659b47ebaece…`; **manifest still 718,348 → FAIL** (must be 723,692); 31 nodes (29 empties + `RedrockFuel_Paint`/`RedrockFuel_ink`); 2 draws, 2 materials; 4,472 + 4,472 = 8,944 tris; bounds x ±12, y 0..5.6, z ±8 exact, ink top 5.630; atlas min 38.07, 5,565 px < 40 (0 px < 30) — 40 floor missed by 1.93; UV median 1.16x, max 3.13x, 0 tris > 5x; overlaps 0; plain GLB.
+- **Pass-2 delta:** ink max growth **+45.0 mm** (was 53.0 mm) — cap 45 mm **CLOSED**; UV remains clean; atlas unchanged.
+- **Open:** manifest bytes stale (718,348 vs 723,692); 5,565 atlas px below 40; no render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` redrock-fuel `bytes` 718,348 → 723,692 (run `python3 scripts/update_models_manifest.py`); update the README bytes line.
+2. Lift the 5,565 atlas px below luma 40 (min 38.07 → ≥ 40; Rec.709) — keep 0 px < 30.
+3. Ship render evidence for the fixed GLB (no screenshot/qa-log/verify branch yet).
+
+## Loop re-check: survivor-camp (fix pass 2, a541a41)
+
+- **Date:** 2026-12-17. **Branch:** `model/survivor-camp` head `a541a41` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap from face extents.
+- **Gates:** GLB 607,368 B, SHA-256 `fc75e99317b0d5d1…`; manifest 607,368 PASS; 29 nodes (27 empties + `SurvivorCamp_Paint`/`SurvivorCamp_ink`); 2 draws, 2 materials; 3,064 + 3,064 = 6,128 tris; bounds x ±7, y 0..6.5, z ±6 exact, ink top 6.530; atlas min 40.62, 0 px < 40; ink max +45.0 mm (cap 45); plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.02x, p95 1.29x, max 1.48x, 0 tris > 5x (was max 40.0x, 1,052 tris > 5x). Ground seating stays on `Camp_Tarp_Ground` top 0.10.
+- **Residual (P2):** box-corner overlaps hidden in joints: `Gate_Post_R` x `Wall_Front_R` 0.189 m³ and `Gate_Post_L` x `Wall_Front_L` 0.189 (0.3×1.8×0.35); `Wall_Back` x `Wall_R`/`Wall_L` 0.110 each; `Wall_R`/`Wall_L` x `Wall_Front_R/L` 0.087 each; `Campfire_Ring` x `Campfire_Logs` 0.064; `Gate_Crossbar` x `Gate_Post_R` 0.012. No new render/evidence.
+
+**Score: 8/10 PASS** (file gates and the UV fix verified; visual read of the fixed GLB unverified — no new render on the branch).
+
+**Open polish (not blocking):** trim the hidden wall/gate-post corner overlaps above (e.g. `Gate_Post_R` x -? → move 0.3 m clear of `Wall_Front_R`).
+
+## Loop re-check: farmhouse (fix pass 2, b1be30b)
+
+- **Date:** 2026-12-17. **Branch:** `model/farmhouse` head `b1be30b` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; Foundation cut to z -3.4..5.5; Kudzu flattened x 5.4 → 6.25 (width 2.0 → 0.5).
+- **Gates:** GLB 689,316 B, SHA-256 `ff5f71da179c0416…`; manifest 689,316 PASS; 23 nodes (21 empties + `Farmhouse_Paint`/`Farmhouse_ink`); 2 draws, 2 materials; 3,832 + 3,832 = 7,664 tris; bounds x ±6.5, y 0..8.5, z ±5.5 exact, ink top 8.530; atlas min 40.05, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.06x, p95 1.18x, max 1.20x, 0 tris > 5x (was 68.9x). `Foundation` x `Porch_Deck` burial **CLOSED** (Foundation z -3.4..5.5). `House_Body` x `Kudzu` **CLOSED** (Kudzu x 6.0..6.5).
+- **New/residual:** `Farmhouse_Kudzu` (300 tris, x 6.0..6.5, y 0..3.0, z 3.8..5.4) sits 0.6 m inside `Farmhouse_Foundation` (y 0..0.6) — 0.48 m³ (0.5×0.6×1.6); `Farmhouse_Win_Side_R` x `Farmhouse_Chimney` 0.1232 (0.16×1.4×0.55; window z 0.4..1.6 vs chimney z 1.05..1.95); `Farmhouse_Chimney` x `House_Body` 2.916, x `Roof` 2.025 (same P2 family); stale spec rows: `Foundation` still says 13×0.6×11 at z 0, `Kudzu` still 2×3×1.6 at x 5.4. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Raise `Farmhouse_Kudzu` pos y 1.5 → 2.1 (y 0.6..3.6, sits on `Foundation` top 0.6; clears 0.48 m³).
+2. Move `Farmhouse_Win_Side_R` z 1.0 → 0.0 (z -0.6..0.6; clears `Chimney` z 1.05..1.95, 0.1232 m³).
+3. Update `models/specs/farmhouse.md`: Foundation 13 × 0.6 × 8.9 at z 1.05; Kudzu 0.5 × 3.0 × 1.6 at x 6.25, y 2.1.
+
+## Loop re-check: lake-the-shallows (fix pass 2, 3067549)
+
+- **Date:** 2026-12-17. **Branch:** `model/lake-the-shallows` head `3067549` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; `Log_Bench_1` moved z 1.4 → 0.8.
+- **Gates:** GLB 914,028 B, SHA-256 `cb794a44fac10c84…`; manifest 914,028 PASS; 45 nodes (43 empties + `Shallows_Paint`/`Shallows_ink`); 2 draws, 2 materials; 4,666 + 4,666 = 9,332 tris; bounds x ±9, y 0..2.5, z ±7 exact, ink top 2.530; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.01x, p95 1.39x, max 2.05x, 0 tris > 5x (was 90.0x). `Tent_Rust` x `Log_Bench_1` 0.206 m³ **CLOSED** (`Log_Bench_1` now z 0.55..1.05).
+- **Residual (P1-3 still open):** `Dock_Post_1..4` x `Dock_Deck` 0.0104 m³ each (0.24×0.18×0.24; posts y 0..1.05 pass through deck y 0.53..0.71 and stick up 0.34 m); `Campfire_Tripod` x `Campfire_Pot` 0.0441 (hanging pot inside tripod AABB); `Dock_Deck` x `Shore_Rock_2` 0.0126 (0.3×0.07×0.6); `Shore_Rock_1` x `Reeds_2` 0.080; water/pad/rock overlaps as pass 1 (`Rowboat_Hull` x water 0.84, pads 0.20/0.11, rocks 0.14/0.10/0.09). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Shorten `Dock_Post_1..4` to y 0..0.53 (touch `Dock_Deck` bottom 0.53; clears 0.0104 each and the 0.34 m post tops above the deck), or if they are bollards move them outboard to x -3.50..-3.26 and -0.74..-0.50.
+2. Move `Shore_Rock_2` z -1.6..-0.8 → -0.85..-0.05 (clears `Dock_Deck` z -7.0..-1.0, 0.0126 m³).
+3. Move `Campfire_Pot` below the tripod apex or accept: replace the tripod AABB with the three rods (ends at y 2.2) so pot y 1.95..2.31 no longer overlaps 0.0441 m³.
+
+## Loop re-check: farm-the-orchard (fix pass 2, 6d4e1a5)
+
+- **Date:** 2026-12-17. **Branch:** `model/farm-the-orchard` head `6d4e1a5` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; tractor moved 0.5 m to -Z; `Shed_Post_L/R` moved z -4.35 → -4.47.
+- **Gates:** GLB 1,154,808 B, SHA-256 `c98b6f47ff4c2a3c…`; manifest 1,154,808 PASS; 45 nodes (43 empties + `Farm_Paint`/`Farm_ink`); 2 draws, 2 materials; 5,998 + 5,998 = 11,996 tris; bounds x ±12, y 0..9, z ±9 exact, ink top 9.030; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.03x, p95 1.37x, max 1.74x, 0 tris > 5x (was 80.1x). `Barn_Body` x tractor 0.456 m³ **CLOSED** (tractor ends z -1.55, Barn front -1.5). Shed posts **CLOSED** (now z -4.54..-4.40 in front of Shed_Body front -4.40).
+- **Residual:** `Silo_Body` x `Silo_Ladder` 0.200 m³ (0.5×8.0×0.05; ladder z 2.85..3.05 vs silo z 3.0..6.2); `Tractor_Body` x wheels: `Tractor_Wheel_RL` 0.0567, `Tractor_Wheel_RR` 0.0567 (0.09×0.6×1.05), `Tractor_Wheel_FL` 0.036, `Tractor_Wheel_FR` 0.036; fence rails x posts 0.0041 ×3; `Shed_Body` is still a closed solid box 5.0×2.6×3.8 (no open front; posts now touch its face). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Move `Silo_Ladder` z 2.85..3.05 → 2.70..2.90 (0.10 m clear of `Silo_Body` z 3.0; clears 0.200 m³).
+2. Move wheels outboard so they clear `Tractor_Body` x 0.70..2.10: `Tractor_Wheel_RL` x 0.45..0.79 → 0.31..0.65; `Tractor_Wheel_RR` x 2.01..2.35 → 2.15..2.49; `Tractor_Wheel_FL` x 0.59..0.85 → 0.42..0.68; `Tractor_Wheel_FR` x 1.95..2.21 → 2.17..2.43.
+3. Open the shed front (real 3-wall body + posts) or state in the spec that `Shed_Body` is a closed box with painted interior.
+
+## Loop re-check: storage-units-the-lockers (fix pass 2, dd4d1d1)
+
+- **Date:** 2026-12-17. **Branch:** `model/storage-units-the-lockers` head `dd4d1d1` (runner; coder commit `e8ab867`). **Fix scope:** per-face UV remap; seat fence panels/post/gate on the apron.
+- **Gates:** GLB 689,220 B, SHA-256 `34df9575d45c9f02…`; manifest 689,220 PASS; 29 nodes (27 empties + `Lockers_Paint`/`Lockers_ink`); 2 draws, 2 materials; 3,610 + 3,610 = 7,220 tris; bounds x ±9, y 0..4.6, z ±4 exact, ink top 4.628; atlas min 41.00, 0 px < 40; ink max +45.0 mm (cap 45); plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.02x, p95 1.14x, max 1.62x, 0 tris > 5x (was 112.7x, 244 > 50x). `Fence_Panel_1/2`, `Gate_Leaf` now y 0.16..1.56 on `Ground_Apron` top 0.16 (**float CLOSED**); `Fence_Post_2` fills the former 0.10 m panel gap (panels end -1.45 / start -1.35, post -1.44..-1.36).
+- **Residual (P2):** `Roof_Vent_1..4` x `Block_Roof` 0.072 each (0.6×0.2×0.6; unchanged); `Fascia_Front` x `Block_Roof` 0.0299 (1 cm); `Block_Body` x `Door_Light` 0.0027; `Fence_Post_4` x `Gate_Leaf` 0.002 (0.02 m); 0.01 m panel-to-post gaps. No new render/evidence.
+
+**Score: 8/10 PASS** (all round-2 P1s closed on the file; visual read unverified — no new render on the branch).
+
+**Open polish (not blocking):** close the 0.01 m panel-to-post gaps (`Fence_Panel_1/2` z ±0.01 to posts) and move `Gate_Leaf` z max 2.88 → 2.86 (touch `Fence_Post_4`).
+
+## Loop re-check: library-the-archive (fix pass 2, cb30f8c)
+
+- **Date:** 2026-12-17. **Branch:** `model/library-the-archive` head `cb30f8c` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; Landing/Foundation and Plaque geometry.
+- **Gates:** GLB 936,448 B, SHA-256 `d3a80907ad173645…`; manifest 936,448 PASS; 35 nodes (33 empties + `Library_Paint`/`Library_ink`); 2 draws, 2 materials; 5,096 + 5,096 = 10,192 tris; bounds x ±8, y 0..7, z ±6 exact, ink top 7.030; atlas min 40.20, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.03x, p95 1.24x, max 1.36x, 0 tris > 5x (was 133.5x). `Landing` x `Foundation` 0.120 m³ and the 0.68 m² coplanar top **CLOSED**; `Bush_Rear` clear.
+- **Residual:** `Pediment` x `Plaque` 0.0252 m³ (2.4×0.075×0.14; plaque y 3.75..4.25 vs Pediment top 3.825, z -4.34..-4.20); `Roof_Vent` x `Roof` 0.024 (1.2×0.02×1.0; vent y 6.60..7.00 vs Roof top 6.62); `Ramp_Slab` x `Ramp_Post_1/2` 0.0098 each (0.14×0.5×0.14; posts y 0.12..1.42 run through the slab y 0.12..0.62). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Lift `Plaque` y 3.75..4.25 → 3.825..4.325 (sits on `Pediment` top 3.825; clears 0.0252 m³).
+2. Start `Ramp_Post_1/2` at the slab top y 0.62 (y 0.62..1.42; clears 0.0098 each).
+3. Raise `Roof_Vent` y 6.60..7.00 → 6.62..7.02 (touches `Roof` top 6.62; clears 0.024 m³).
+
+## Loop re-check: country-church (fix pass 2, 1713415)
+
+- **Date:** 2026-12-17. **Branch:** `model/country-church` head `1713415` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** `Kudzu_Rear` moved off `Window_Rear_2` (layout.py).
+- **Gates:** GLB 910,668 B, SHA-256 `058ca06e3871dd90…`; **manifest still 910,684 → FAIL** (16 B stale); 31 nodes (29 empties + `CountryChurch_Paint`/`CountryChurch_ink`); 2 draws, 2 materials; 5,620 + 5,620 = 11,240 tris; bounds x ±7.5, y 0..12, z ±11 exact, ink top 12.027; ink bbox fringe x +34.6 mm, z +40.9 mm, top +27.0 mm (cap 45 mm PASS); UV median 1.22x, p95 2.21x, max 3.38x, 0 tris > 5x; atlas min 39.69, 21,729 px < 40 (0 px < 30) — 40 floor missed by 0.31; plain GLB.
+- **Pass-2 delta:** `Window_Rear_2` x `Kudzu_Rear` 0.2268 m³ **CLOSED** (no longer in the overlap list); UV stays clean; no other geometry change.
+- **Residual:** `Kudzu_Front` x `Window_NegX_1` 0.0396 m³ (0.18×1.1×0.2; kudzu x -7.5..-5.0, z -3.5..-0.5 vs window x -5.18..-5.0, z -4.7..-3.3); `Steps_Lower` x `Steps_Upper` 0.168 (4.2×0.2×0.2, solid stacked blocks); `Roof` x `Steeple_Base` 30.72 is AABB-only (steeple sits on the gable ridge, not inside the roof volume); 21,729 atlas px < 40; manifest stale. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` country-church `bytes` 910,684 → 910,668 (and the README bytes line).
+2. Lift the 21,729 atlas px below luma 40 (min 39.69 → ≥ 40; Rec.709; keep 0 px < 30).
+3. Shift `CountryChurch_Kudzu_Front` z +0.22 (pos z -2.0 → -1.78; z -3.28..-0.28 clears `Window_NegX_1` z -4.7..-3.3 by 0.02 m; clears 0.0396 m³).
+
+## Loop re-check: wood-crate (fix pass 2, 3e87a11)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-wood-crate` head `3e87a11` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged.
+- **Gates:** GLB 238,472 B, SHA-256 `2f16c92ea268131d…`; **manifest still 238,460 → FAIL** (12 B stale); 3 nodes (1 empty + `PropWoodCrate_Paint`/`PropWoodCrate_ink`); 2 draws, 2 materials; 1,284 + 1,284 = 2,568 tris; bounds x ±0.40, y 0..0.80, z ±0.40 exact, ink top 0.808; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.3 mm; UV median 1.00x, max 1.41x, 0 tris > 5x (same as pass 1).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 3,106 px < 40 on the 4 `Batten_*` tiles).
+- **Still open (round-2 P1):** same-facing coplanar 10,560 mm² in 4 groups (`Batten_FL/FR/BL/BR` inner faces vs `Rail_TF/TB` inner faces at z ±0.330, hidden inside the closed crate) — geometry did not change in this pass. P2: `Lid_C` x `Slat_R4/Rail_TR` 0.0012 m³ and `Slat_L4/Rail_TL` x `Lid_A` 0.0012 (0.05×0.036×0.644); spec Done-when boxes unchecked. No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Offset the 4 hidden coplanar faces: move `Batten_FL/BL/FR/BR` inner faces outboard 1 mm (z range ±0.330..±0.398 → ±0.331..±0.399) or pull `Rail_TF/TB` inner faces to z ±0.328; target 0 mm².
+2. Set `models/manifest.json` prop-wood-crate `bytes` 238,460 → 238,472 (and the README bytes line).
+3. Trim `Lid_A` x -0.38..-0.14 → -0.33..-0.14 and `Lid_C` x 0.14..0.38 → 0.14..0.33 (clears `Slat_L4/Rail_TL` and `Slat_R4/Rail_TR` 0.0012 m³ each).
+
+## Loop re-check: tarped-crate (fix pass 2, ee60d42)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-tarped-crate` head `ee60d42` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged.
+- **Gates:** GLB 194,156 B, SHA-256 `a21a9dab77fd0e05…`; **manifest still 194,152 → FAIL** (4 B stale); 3 nodes (1 empty + `PropTarpedCrate_Paint`/`PropTarpedCrate_ink`); 2 draws, 2 materials; 988 + 988 = 1,976 tris; bounds x ±0.50, y 0..0.86, z ±0.40 exact, ink top 0.868; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.9 mm; UV median 1.00x, max 1.49x, 0 tris > 5x (same as pass 1).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 1,100 px < 40).
+- **Still open (round-2 P1):** same-facing coplanar 7,965.1 mm² (2,121.6 exposed) — geometry unchanged; `Crate_Body` x `Crate_Batten_FL/FR/RL/RR` 0.0026 m³ each (65×620×65 mm of each 70 mm batten inside the body; only 5 mm proud), `Tarp_Hem_F` x `Tarp_Front` 0.0013 (1.0×0.05×0.025); no new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-tarped-crate `bytes` 194,152 → 194,156 (and the README bytes line).
+2. Shrink `Crate_Body` to the batten inner faces: size 0.92 × 0.64 × 0.72 → 0.79 × 0.64 × 0.59 (x ±0.395, z ±0.295) so `Crate_Batten_FL/FR/RL/RR` sit proud on the corners and clear the body (0.0026 m³ each → 0).
+3. Move `Tarp_Hem_F` y 0.27..0.33 → 0.23..0.28 (touches `Tarp_Front` bottom 0.28; clears 0.0013 m³); re-check the 7,965.1 mm² same-facing coplanar after the body shrink.
+
+## Loop re-check: board-stack (fix pass 2, 32505d2)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-board-stack` head `32505d2` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `f251433`.
+- **Gates:** GLB 170,120 B, SHA-256 `0643be901b86adb4…`; **manifest still 170,100 → FAIL** (20 B stale); 3 nodes (1 empty + `PropBoardStack_Paint`/`PropBoardStack_ink`); 2 draws, 2 materials; 960 + 960 = 1,920 tris; bounds x ±0.80, y 0..0.70, z ±0.30 exact, ink top 0.708; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.3 mm; UV median 1.00x, max 1.22x, 0 tris > 5x; 15/15 parts/AABBs match spec; overlaps 0.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 2,627 px < 40). Pass-1 P1-3 coplanar **CLOSED** on the file: `Sheet_A` top y 0.68 inside `Sheet_Rim_A` y 0.66..0.70 (not coplanar at 0.70), `Sheet_B` top 0.62 inside `Sheet_Rim_B` 0.60..0.64, `Bearer_A` and `Loose_Board` bottoms only meet at the z -0.06 face (no overlapping area). Pass-1 P1-4 shape **CLOSED** (planks staggered ±0.02–0.04 m, sheets stand on `Plank_6` top y 0.296, loose board z -0.30..-0.06 touches the bearer fronts; spec updated to match).
+- **Still open:** manifest bytes stale; spec Done-when boxes unchecked (P2). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-board-stack `bytes` 170,100 → 170,120 (and the README bytes line).
+2. Tick the 4 spec Done-when boxes in `models/specs/prop-board-stack.md` once bytes match.
+3. Ship render evidence for this head (no screenshot/qa-log/verify branch yet).
+
+## Loop re-check: planter-box (fix pass 2, eb73af1)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-planter-box` head `eb73af1` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `3077207`.
+- **Gates:** GLB 210,052 B, SHA-256 `1ce2d0448dbcb7ef…`; **manifest still 210,088 → FAIL** (36 B stale); 3 nodes (1 empty + `PropPlanterBox_Paint`/`PropPlanterBox_ink`); 2 draws, 2 materials; 992 + 992 = 1,984 tris; bounds x ±0.45, y 0..0.62, z ±0.30 exact, ink top 0.628; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 19.4 mm; hull min dim 0.024 m (`Dry_Stem_*`); UV median 1.00x, max 1.72x, 0 tris > 5x.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 770 px < 40).
+- **Still open (round-2 P1):** visible same-facing coplanar — `Corner_FL/BL` x `Box_L` and `Corner_FR/BR` x `Box_R` share the outer plane x ±0.45 over 0.06 × 0.40 m each (24,000 mm² per corner, 96,000 mm² total) and are buried 0.0019 m³ each (0.08×0.40×0.06); shrub bases 20 mm into `Soil`: `Shrub_1` 0.0026, `Shrub_2` 0.0018, `Shrub_3` 0.0012, `Shrub_4` 0.0050 (with `Shrub_1`); shrub clumps overlap each other 0.0016–0.0052 m³ (AABB). No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-planter-box `bytes` 210,088 → 210,052 (and the README bytes line).
+2. Shorten `Box_L`/`Box_R` z from ±0.26 to ±0.20 (size z 0.52 → 0.40) so they butt the corner posts (`Corner_FL/BL` z -0.30..-0.20, `Corner_FR/BR` z 0.20..0.30) — clears the 0.0019 m³ burial each and the 96,000 mm² same-facing outer-face coplanar at x ±0.45.
+3. Raise `Shrub_1/2/3/4` y 0.42 → 0.44 (bases sit on `Soil` top 0.44; clears the 20 mm burial 0.0012–0.0050 m³).
+
+## Loop re-check: garden-plot (fix pass 2, 874a9d5)
+
+- **Date:** 2026-12-17. **Branch:** `model/garden-plot` head `874a9d5` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `b09c321`.
+- **Gates:** GLB 265,796 B, SHA-256 `585a5aca7557c4ed…`; **manifest still 265,752 → FAIL** (44 B stale); 3 nodes (1 empty + `GardenPlot_Paint`/`GardenPlot_ink`); 2 draws, 2 materials; 1,460 + 1,460 = 2,920 tris; bounds x ±1.45, y 0..0.95, z ±0.60 exact, ink top 0.958; **atlas min 40.62, 0 px < 40** (0 px < 30); ink growth max 12.7 mm; hull min dim 0.020 m (`Watering_Can_Handle_Post_A/B`); UV median 1.00x, max 1.55x, 0 tris > 5x.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.62, 15,348 px < 40).
+- **Still open (round-2 P1):** frame/corner burial and same-facing coplanar: `Frame_Front` x `Corner_FL/FR` 0.005 m³ each and `Frame_Back` x `Corner_BL/BR` 0.005 each (0.12×0.42×0.10), outer faces coplanar at z ±0.60 and `Frame_L/R` at x ±1.45 over the 0.12–0.20 m corner overlap; `Herbs_Row` x `Tomato_Plant_2` 0.0108 m³ (0.30×0.18×0.20) and x `Tomato_Plant_1` 0.0054; `Tomato_Plant_1/2` x stakes 0.0017 each (stake inside the bush AABB). No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` garden-plot `bytes` 265,752 → 265,796 (and the README bytes line).
+2. Butt the frame boards between the corner posts: `Frame_Front`/`Frame_Back` x -1.45..0.95 → -1.33..0.83 (size x 2.4 → 2.16, pos x -0.25); `Frame_L`/`Frame_R` z -0.50..0.50 → -0.48..0.48 (size z 1.0 → 0.96). Clears 0.005 m³ ×4 and the outer-face coplanar at z ±0.60 / x ±1.45.
+3. Move `Herbs_Row` z -0.45..-0.15 → 0.09..0.39 (on `Soil` top 0.40; clears `Tomato_Plant_1/2` z max 0.05; clears 0.0108 + 0.0054 m³).
+
+## Loop re-check: workbench-crafting (fix pass 2, 50101fd)
+
+- **Date:** 2026-12-17. **Branch:** `model/workbench-crafting` head `50101fd` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `6b89b73`.
+- **Gates:** GLB 270,032 B, SHA-256 `ae42f673db429d02…`; **manifest still 270,016 → FAIL** (16 B stale); 3 nodes (1 empty + `WorkbenchCrafting_Paint`/`WorkbenchCrafting_ink`); 2 draws, 2 materials; 1,544 + 1,544 = 3,088 tris; bounds x ±0.90, y 0..2.00, z ±0.425 exact, ink top 2.008; **atlas min 40.69, 0 px < 40** (0 px < 30); ink growth max 15.9 mm; hull min dim 0.040 m; UV median 1.00x, max 1.62x (`Rope_Coil`), 0 tris > 5x; 30 mesh comps vs 31 spec rows (`Lamp_Arm,Lamp_Joint` welded into one 32-tri comp).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.69, 3,050 px < 40).
+- **Closed since pass 1:** `Bench_Top` x `Skateboard` visible coplanar 0.0192 m² (skateboard now vertical at x 0.85..0.89, y 0..0.78, z 0.08..0.30 under the bench, clear of `Bench_Top` y 0.88..0.96); hanging tools seated on the pegboard back face z 0.375 (`Hammer_Handle`, `Wrench_1/2`, `Saw`, `Pliers`, `Screwdriver`, `Tape_Measure` z 0.335..0.375).
+- **Still open (round-2 P1):** `Pegboard` (x ±0.85, y 0.995..1.645, z 0.375..0.415) passes through `Peg_Post_L`/`Peg_Post_R` (x ±0.76..±0.84, y 0.90..1.64, z 0.36..0.42): 0.0021 m³ each (0.08×0.645×0.04), outer faces z 0.415/0.42 nearly flush; `Lamp_Arm,Lamp_Joint` (x 0.64..0.76, y 1.36..1.44, z 0.16..0.28) sits fully inside `Lamp_Base` (x 0.61..0.79, y 0.96..1.78, z 0.13..0.31): 0.0012 m³, 32 hidden tris. No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` workbench-crafting `bytes` 270,016 → 270,032 (and the README bytes line).
+2. Move `Peg_Post_L`/`Peg_Post_R` z 0.36..0.42 → 0.335..0.375 (size z 0.06 → 0.04, pos z 0.355) so their front face meets the `Pegboard` back face z 0.375 — clears 0.0021 m³ ×2 and the near-flush z 0.415/0.42 faces.
+3. Drop the hidden `Lamp_Arm`/`Lamp_Joint` rows (32 tris, 100% inside `Lamp_Base`) or move them to y 1.78..1.86 as the collar between `Lamp_Base` top 1.78 and `Lamp_Shade` bottom 1.78.
+
+## Loop re-check: floodlight (fix pass 2, fb058e6)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-floodlight` head `fb058e6` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Yoke_Neck` moved to z -0.04 in `layout.py` + spec note; GLB bytes unchanged (182,392).
+- **Gates:** GLB 182,392 B = manifest ✓, SHA-256 `bcf891a736656217…`; 3 nodes (1 empty + `PropFloodlight_Paint`/`PropFloodlight_ink`); 2 draws, 2 materials; 956 + 956 = 1,912 tris; bounds x ±0.30, y 0..4.00, z ±0.30 exact, ink top 4.008; atlas min 40.36, 0 px < 40 (0 px < 30); ink growth max 12.7 mm; hull min dim 0.024 m; overlaps 0; 19 comps vs 21 spec rows (`Lamp_Case_L,Lamp_Lens_L` and `Lamp_Case_R,Lamp_Lens_R` welded).
+- **Pass-2 delta:** `Yoke_Neck` now protrudes from the back of `Mast_Upper` (z -0.062..-0.018 vs mast z ±0.03) so it is no longer 100% inside the mast AABB, but it touches no other part: it is a 32 mm dead tab on the mast back.
+- **Still open:** UV anisotropy — median 1.08x, p95 11.67x, **max 30.95x `Cable`**, `Mast_Upper` 12.65x, `Mast_Lower` 9.50x, `Mast_Collar` 6.16x; 140 tris > 5x, 50 > 10x, 30 > 20x. `Yoke_Neck` redundant/hidden-looking tab. No new render/evidence. P2: spec Done-when boxes unchecked; README \"one mm/px\" claim not met.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. UV: map `Cable` (0.024 m × 1.90 m) with u around 0.075 m and v along the full 1.90 m (30.95x → ~1x); same cylinder mapping for `Mast_Upper` (12.65x), `Mast_Lower` (9.50x), `Mast_Collar` (6.16x) — u around circumference 0.19/0.25/0.31 m, v along height.
+2. Remove `Yoke_Neck` (32 tris) — `Yoke_Bar` already meets `Mast_Upper` at y 3.855..3.905 — or move it to y 3.905..3.94, x ±0.04, z -0.025..0.025 so it visibly joins bar top and mast.
+3. Tick the spec Done-when boxes and update the README texel-density line.
+
+## Loop re-check: sandbag-stack (fix pass 2, 717ebfa)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-sandbag-stack` head `717ebfa` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** top-course bags moved x ±0.28 → ±0.29 in `layout.py` + spec; atlas untouched (min 53.97).
+- **Gates:** GLB 266,292 B, SHA-256 `3d82796266626e6b…`; **manifest still 266,356 → FAIL** (64 B stale); 3 nodes (1 empty + `PropSandbagStack_Paint`/`PropSandbagStack_ink`); 2 draws, 2 materials; 1,416 + 1,416 = 2,832 tris; bounds x ±0.60, y 0..0.48, z ±0.305 exact, ink top 0.488 (ink min y -0.008 → 8 mm below ground); atlas min 53.97, 0 px < 30/40; UV median 1.04x, max 1.68x, 0 tris > 5x; ink growth max 11.5 mm; 8 welded mesh comps vs 14 spec rows (`Bag_1_x,Bag_2_x` pairs and `Bag_3_1..4` in 2 comps).
+- **Pass-2 delta:** x overlap between `Bag_3_1`/`Bag_3_2` closed (now butt at x = 0: -0.58..0.0 and 0.0..0.58; was 20 mm overlap → 3,943 mm² top coplanar removed). **Still open:** front/back top rows overlap 5 mm in z — `Bag_3_1` z -0.275..0.005 vs `Bag_3_3` z 0.0..0.28, and `Bag_3_2`/`Bag_3_4` likewise → same-facing top coplanar at y = 0.48 up to 5,800 mm² (2 × 0.58 × 0.005); ground-course running-bond overlaps unchanged: `Bag_1_1,Bag_2_1` x `Bag_1_2,Bag_2_2` 0.0116 m³, `Bag_1_3,Bag_2_3` x `Bag_1_4,Bag_2_4` 0.0116, `Bag_1_2,Bag_2_2` x `Bag_1_4,Bag_2_4` 0.0019, `Bag_1_3,Bag_2_3` x `Bag_1_1,Bag_2_1` 0.0019.
+- **Other open:** docs luma note says \"55 or more\" while measured min is 53.97; spec Done-when boxes unchecked. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-sandbag-stack `bytes` 266,356 → 266,292 (and the README bytes line).
+2. Move `Bag_3_3`/`Bag_3_4` z 0.14 → 0.145 (z 0.005..0.285) so the back row butts `Bag_3_1/2` at z 0.005 — clears the 5 mm z-overlap same-facing coplanar on the y 0.48 tops; or trim `Bag_3_*` depth 0.28 → 0.27 keeping centres.
+3. Change the docs luma note \"55 or more\" → 53.97 (or lift the atlas floor to 55) and tick the spec Done-when boxes.
+## Loop re-check: raider-night (fix pass 2, 2f5df51)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night` head `2f5df51` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Bat_Handle` 0.42 → 0.55 long (y 1.045) and `Bat_Taper` 0.16 → 0.24 long (y 1.38) in `layout.py` + spec; GLB bytes unchanged (593,696).
+- **Gates:** GLB 593,696 B = manifest ✓, SHA-256 `9dd1cd836bb77f60…` = build log ✓; 3,224 + 3,224 = 6,448 tris; 5 draws / 2 materials (owner waiver); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips; bounds x ±0.36, y 0..1.86, z ±0.18; atlas min **30.40**, 0 px < 30 but **593,602 px < 40** (floor 40 not met; unchanged PNG); **spec checker PASS 1/1** (`Bat_Taper` no longer fully inside `Coat_Sleeve_Upper_R`).
+- **Pass-2 delta:** round-2 spec-checker blocker **CLOSED** on the file (`Bat_Taper` y 1.26..1.50 vs `Coat_Sleeve_Upper_R` AABB y 1.14..1.46; top 40 mm clear).
+- **Still open:** `Bat_Taper` still overlaps the `Coat_Sleeve_Upper_R` AABB over 0.20 of its 0.24 m length (x 0.278..0.322 inside 0.21..0.36, z ±0.022 inside -0.055..0.075) in rest pose — bat-vs-sleeve clearance needs a render; UV paint max 20.58x (`Gear_Head`, 86 tris >5x), `Gear_Bat` 8.09x, 384 tris >5x; atlas floor 40 not met (min 30.40); no fixed-head render/verifier report; Walk/Point leg-skirt clipping unverified; spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Ship the fixed-head evidence (390x844 day/night render + verifier report) and check `Bat_Taper` vs `Coat_Sleeve_Upper_R` in Idle/Point — `Bat_Taper` y 1.26..1.50 still sits 0.20 m inside the sleeve AABB.
+2. Raise the atlas luma floor to ≥40 (current min 30.40; 593,602 px < 40; `Gear_Head` tiles are the dark ones).
+3. Reduce UV anisotropy on `Gear_Head` (max 20.58x, 86 tris >5x) and `Gear_Bat` (8.09x, 20 tris >5x); geometry unchanged so pass-1 UV values apply.
+## Loop re-check: raider-night-b (fix pass 2, 198f660)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night-b` head `198f660` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Strap_Buckle_1/2` moved z -0.085 → -0.14 in `layout.py` + spec; GLB bytes unchanged (662,932).
+- **Gates:** GLB 662,932 B = manifest ✓, SHA-256 `f75daa9807903dff…` = build log ✓; 3,524 + 3,500 = 7,024 tris; 5 draws / 2 materials (waiver); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips; bounds x ±0.37, y 0..1.86, z -0.43..0.19; atlas min **39.40**, 0 px < 30 (**497,210 px < 40**, floor 40 not met; unchanged PNG); **spec checker PASS 1/1** (buckles no longer inside `Torso`).
+- **Pass-2 delta:** round-2 spec-checker blocker **CLOSED** on the file: `Strap_Buckle_1/2` z -0.155..-0.125 now touch the `Torso` front plane z -0.125 (Torso AABB z ±0.125), clear of the volume; they sit on `Pack_Straps_L/R` front span (z -0.19..0.25).
+- **Still open:** buckle contact is AABB-level only — `Pack_Straps` stick 0.12 m out in front of `Jacket_Body` front z -0.07 and 0.065 m in front of `Torso` front z -0.125, so the buckles at z -0.14 ride the free strap length, not the jacket front (round-2 text said \"sit against the jacket front\"); UV paint max 42.17x (`Gear_Pack`, 124 tris >5x), `Gear_Jacket` 9.42x, `Gear_Head` 20.58x, 518 tris >5x; atlas min 39.40 < 40; no fixed-head render/verifier report; boot-floor contact (Walk/Point/fills) only in build log (`GROUND Point/Victory min_z 0.00000`); spec Done-when boxes unchecked; P2 `Pack_Flap` 469.9 mm² coplanar not rechecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Ship the fixed-head evidence (390x844 render + verifier report) and verify `Strap_Buckle_1/2` on the chest and boot-floor contact in Walk/Point/fills.
+2. Raise the atlas luma floor to ≥40 (current min 39.40; 497,210 px < 40).
+3. Reduce UV anisotropy on `Gear_Pack` (max 42.17x, 124 tris >5x), `Gear_Head` (20.58x) and `Gear_Jacket` (9.42x); optionally trim `Pack_Straps_L/R` depth 0.44 → 0.32 (z -0.13..0.19) so straps end at the torso front and buckles sit on the strap ends.
+
+## Loop re-check: raider-night-c (fix pass 3 code only, built head 11f7f23)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night-c` head `1c2b7ae` is the coder commit \"fix pass 3 code for raider-night-c\" (`apply3.py`) on top of the built head `11f7f23`; **build is unchanged (GLB 685,728 B, SHA-256 `9afe6869d488dfc6…`, same as pass 1 build).**
+- **Gates:** GLB 685,728 B = manifest ✓; 5 primitives, 2 materials (waiver); 3,564 + 3,564 = 7,128 tris; 26 nodes = 5 mesh + 21 empties; 1 skin / 17 clips; atlas min **39.40**, 0 px < 30 but **484,177 px < 40** (floor 40 not met); **spec checker FAIL 0/1**: header Bounds x -0.24..0.38 and Size (0.62, 1.115, 1.86) and Collision box disagree with part-table AABB x -0.38..0.38 (0.76 wide); Done-when boxes are `- [x]` so 3 rows report missing.
+- **Open:** spec header/collision bounds + Done-when form; atlas floor 40; pass-3 UV fix not built; no render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Fix `models/specs/raider-night-c.md`: header Bounds x -0.24..0.38 → -0.38..0.38, Size (0.62, 1.115, 1.86) → (0.76, 1.115, 1.86), Collision box x -0.24..0.38 → -0.38..0.38; restore the Done-when rows to `- [ ]` so `check_model_spec.py` passes 1/1.
+2. Raise the atlas luma floor to ≥40 in `paint_atlas.py` and re-run it (min 39.40, 484,177 px < 40).
+3. Run the pass-3 build (apply3.py) so the UV fix lands in the GLB, then attach render evidence.
