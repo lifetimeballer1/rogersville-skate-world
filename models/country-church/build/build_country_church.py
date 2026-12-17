@@ -5,13 +5,14 @@
 # materials; STAGE=1..7 add small groups of parts and save the editable blend
 # after each step; STAGE=8 adds the 28 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 28 parts (28 hull, 0 detail), 5620 paint + 5620 ink tris, 2 draws, 2 mats,
+# 28 parts (28 hull, 0 detail), 5656 paint + 5656 ink tris, 2 draws, 2 mats,
 # building class ink 0.030 m. Root node country-church.
 import bpy
 import bmesh
 import json
 import math
 import os
+import re
 import shutil
 from mathutils import Matrix, Vector
 
@@ -273,10 +274,75 @@ def gen_prism(p, pos, size):
     return verts, faces
 
 
+
+
+# ROOF-PASS-5-country-church: ridge cap + eave gutters on Roof
+def _region_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="z", prof="rect", c=0.0, cap="flat", rings=[(z0, 0.0), (z1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _roof_extras(name):
+    if name != "Roof":
+        return [], []
+    boxes = [
+        (-0.14, 0.14, 8.60, 8.68, -8.0, 9.0),
+        (-5.56, -5.44, 5.50, 5.60, -8.0, 9.0),
+        (5.44, 5.56, 5.50, 5.60, -8.0, 9.0),
+    ]
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _region_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+def _region_extras(name):
+    if name == "Roof":
+        return _roof_extras(name)
+    return [], []
+
+
+def _sync_docs(glb_bytes):
+    """Keep manifest bytes and README table bytes/SHA/KB in step with the GLB."""
+    import hashlib as _hl
+    sha = _hl.sha256(open(GLB, "rb").read()).hexdigest()
+    mp = os.path.join(REPO, "models", "manifest.json")
+    if os.path.exists(mp):
+        mt = open(mp, "r", encoding="utf-8", newline="").read()
+        pat = r'("id": "country-church",\r?\n\s*"file": "country-church/country-church\.glb",\r?\n\s*"bytes": )\d+'
+        mn = re.sub(pat, lambda m: m.group(1) + str(glb_bytes), mt, count=1)
+        if mn != mt:
+            open(mp, "w", encoding="utf-8", newline="").write(mn)
+            log("DOCS manifest bytes -> %d" % glb_bytes)
+    rp = os.path.join(REPO, "models", "README.md")
+    if os.path.exists(rp):
+        rt = open(rp, "r", encoding="utf-8", newline="").read()
+        kb = glb_bytes // 1024
+        sc = "{:,}".format(glb_bytes)
+        r1 = re.sub(r"(\| `country-church` \| [^\n]*?\| 1024 \| )\d+ KB( \|)",
+                    lambda m: m.group(1) + str(kb) + " KB" + m.group(2), rt, count=1)
+        r2 = re.sub(r"(\| [\d,]+ \| [\d,]+ \| [\d,]+ \| 28/28 \| 0 \| 0 \| 2 \| 1024 \| )"
+                    r"[\d,]+ B \([\d,]+ KB\) \| `[0-9a-f]{64}` \|",
+                    lambda m: m.group(1) + sc + " B (%d KB) | `%s` |" % (kb, sha), r1, count=1)
+        if r2 != rt:
+            open(rp, "w", encoding="utf-8", newline="").write(r2)
+            log("DOCS README bytes/SHA/KB synced")
+
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return gen_prism(prm, pos, size)
+        vs, fs = gen_prism(prm, pos, size)
+        ev, ef = _region_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 
@@ -516,7 +582,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 5620, src_tris
+        assert src_tris == 5656, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -586,7 +652,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 5620
+        root["source_tris"] = 5656
         root["source_bounds"] = [-7.5, 0.0, -11.0, 7.5, 12.0, 11.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -615,7 +681,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=28 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 5620, paint_tris
+        assert paint_tris == 5656, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:
@@ -653,6 +719,7 @@ def finalize(painted_mat, ink_mat):
     _glb_bytes = os.path.getsize(GLB)
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
+    _sync_docs(_glb_bytes)
     assert _glb_bytes < 1536 * 1024, _glb_bytes
     log("BUILD_DONE")
 

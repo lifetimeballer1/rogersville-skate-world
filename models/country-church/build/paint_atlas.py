@@ -245,50 +245,26 @@ def paint_nave(t, col, rng):
 
 
 def paint_roof(t, col, rng):
-    light = mix(col, (222, 228, 232), 0.45)
-    dark = mix(col, (40, 46, 54), 0.50)
-    deep = mix(col, (24, 28, 34), 0.58)
-    bands_u(t, col, rng, light, dark)
-    # ridge highlight at u 0.44..0.56 and eave shadows at both edges
-    t.rect(0.0, 0.0, 1.0, 0.0, col)
-    t.rect(0.46, 0.0, 0.54, 1.0, mix(col, (232, 236, 238), 0.35))
-    t.line([(0.46, 0.0), (0.46, 1.0)], dark, 1.5)
-    t.line([(0.54, 0.0), (0.54, 1.0)], dark, 1.5)
-    t.rect(0.0, 0.0, 0.06, 1.0, mix(dark, deep, 0.4))
-    t.rect(0.94, 0.0, 1.0, 1.0, mix(dark, deep, 0.4))
-    # pitch seams down the slopes (multiple of the 11 standing seams)
+    # RP5-ROOF: 3 clean value bands, crisp standing seams and fasteners.
+    light = mix(col, (222, 228, 232), 0.48)
+    mid = mix(col, (140, 150, 160), 0.20)
+    dark = mix(col, (44, 52, 60), 0.50)
+    deep = mix(col, (24, 28, 34), 0.64)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.34, 0.0, 0.66, 1.0, mid)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
+    t.rect(0.455, 0.0, 0.545, 1.0, mix(light, col, 0.10))
+    t.line([(0.455, 0.0), (0.455, 1.0)], deep, 2.0)
+    t.line([(0.545, 0.0), (0.545, 1.0)], deep, 2.0)
+    t.rect(0.0, 0.0, 0.035, 1.0, deep)
+    t.rect(0.965, 0.0, 1.0, 1.0, deep)
     for i in range(1, 12):
         v = i / 12.0
-        t.line([(0.02, v), (0.98, v)], mix(dark, deep, 0.35), 1.0)
-        t.line([(0.02, v + 0.008), (0.98, v + 0.008)], mix(col, light, 0.40), 0.7)
-    # metal panel tones
-    for _ in range(14):
-        v = rng.uniform(0.04, 0.92)
-        u0 = rng.uniform(0.04, 0.42)
-        ln = rng.uniform(0.18, 0.40)
-        c = mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.18, 0.40))
-        t.rect(u0, v, min(0.96, u0 + ln), v + rng.uniform(0.03, 0.06), c)
-    # rust streaks running down the slopes (along u)
-    for _ in range(16):
-        v = rng.uniform(0.04, 0.94)
-        side = rng.choice([-1, 1])
-        u0 = 0.48 + side * rng.uniform(0.02, 0.10)
-        u1 = u0 + side * rng.uniform(0.16, 0.40)
-        c = mix(RUST, col, rng.uniform(0.05, 0.30))
-        t.line([(u0, v), (u0 + (u1 - u0) * 0.5, v + rng.uniform(-0.015, 0.015)),
-                (u1, v + rng.uniform(-0.02, 0.02))], c, rng.uniform(1.1, 2.4))
-    t.blobs(RUST, 12, 0.06, 0.05, 0.94, 0.20, 0.035)
-    t.blobs(mix(RUST, deep, 0.35), 8, 0.06, 0.80, 0.94, 0.95, 0.030)
-    t.blobs(mix(RUST, col, 0.45), 8, 0.10, 0.30, 0.90, 0.70, 0.028)
-    # scratches and hatching
-    for _ in range(8):
-        u = rng.uniform(0.10, 0.60)
-        v = rng.uniform(0.10, 0.90)
-        t.line([(u, v), (u + rng.uniform(0.06, 0.18), v + rng.uniform(-0.03, 0.03))], deep, 1.2)
-    t.hatch(0.08, 0.04, 0.30, 0.96, mix(light, (255, 255, 250), 0.22), 12, 0.10, -0.9, 1.3)
-    t.hatch(0.70, 0.04, 0.94, 0.96, deep, 14, 0.11, -0.8, 1.35)
-    t.hatch(0.36, 0.10, 0.64, 0.90, sh(col, 0.78), 8, 0.09, 0.8, 1.0)
-    t.wear(mix(col, light, 0.5), 6, 1.6)
+        t.line([(0.02, v), (0.98, v)], deep, 1.8)
+        t.line([(0.02, v + 0.007), (0.98, v + 0.007)], mix(light, (255, 255, 255), 0.22), 1.0)
+        for u in (0.14, 0.36, 0.64, 0.86):
+            t.rect(u - 0.012, v + 0.022, u + 0.012, v + 0.044, deep)
+            t.rect(u - 0.007, v + 0.027, u + 0.007, v + 0.039, light)
 
 
 def paint_clapboard(t, col, rng, laps=16):
@@ -327,59 +303,53 @@ def paint_clapboard(t, col, rng, laps=16):
 
 
 def paint_belfry(t, col, rng):
-    dark = WOOD_D
-    deeper = mix(dark, (16, 12, 10), 0.45)
+    # RP5-BELFRY: 3 clean value bands, crisp louver slats and fasteners.
     light = mix(col, (252, 246, 232), 0.42)
-    bands_v(t, col, rng, light, mix(PEEL, col, 0.30))
-    # corner posts
-    for (u0, u1) in ((0.0, 0.14), (0.86, 1.0)):
-        t.rect(u0, 0.0, u1, 1.0, mix(col, PEEL, 0.30 if u0 == 0.0 else 0.50))
-        t.rect(u0, 0.0, u0 + 0.024, 1.0, mix(light, col, 0.35))
-        t.line([(u0, 0.0), (u0, 1.0)], deeper, 1.6)
-        t.hatch(u0 + 0.04, 0.12, u1 - 0.03, 0.88, mix(PEEL, WOOD, 0.40), 3, 0.12, -0.8, 1.0)
-    # louvered opening (dark shadow behind slats)
-    t.rect(0.20, 0.09, 0.80, 0.91, dark)
-    t.rect(0.20, 0.09, 0.80, 0.15, deeper)
-    t.rect(0.20, 0.85, 0.80, 0.91, mix(dark, PEEL, 0.30))
-    for k in range(9):
-        v0 = 0.15 + k * 0.0778
-        t.rect(0.215, v0, 0.785, v0 + 0.034, mix(WOOD, col, 0.35))
-        t.rect(0.215, v0 + 0.034, 0.785, v0 + 0.050, deeper)
-        t.line([(0.215, v0 + 0.004), (0.785, v0 + 0.004)], mix(light, col, 0.35), 1.0)
-        t.hatch(0.23, v0 + 0.034, 0.77, v0 + 0.050, dark, 3, 0.10, -0.5, 1.0)
-    t.line([(0.20, 0.09), (0.20, 0.91)], deeper, 1.8)
-    t.line([(0.80, 0.09), (0.80, 0.91)], deeper, 1.8)
-    t.line([(0.20, 0.09), (0.80, 0.09)], mix(col, light, 0.45), 1.6)
+    mid = mix(col, PEEL, 0.16)
+    dark = mix(col, PEEL, 0.42)
+    deep = mix(WOOD_D, (26, 22, 18), 0.30)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.14, 1.0, light)
+    t.rect(0.86, 0.0, 1.0, 1.0, dark)
+    t.line([(0.14, 0.0), (0.14, 1.0)], deep, 2.0)
+    t.line([(0.86, 0.0), (0.86, 1.0)], deep, 2.0)
+    t.rect(0.20, 0.10, 0.80, 0.90, deep)
+    for k in range(8):
+        v0 = 0.13 + k * 0.090
+        v1 = v0 + 0.056
+        t.rect(0.215, v0, 0.785, v1, mix(WOOD, col, 0.35))
+        t.rect(0.215, v0, 0.785, v0 + 0.016, light)
+        t.rect(0.215, v1 - 0.012, 0.785, v1, dark)
+        t.rect(0.235, v0 + 0.024, 0.258, v0 + 0.042, deep)
+        t.rect(0.742, v0 + 0.024, 0.765, v0 + 0.042, deep)
+    t.line([(0.20, 0.10), (0.20, 0.90)], deep, 2.0)
+    t.line([(0.80, 0.10), (0.80, 0.90)], deep, 2.0)
+    t.line([(0.20, 0.10), (0.80, 0.10)], deep, 2.0)
+    t.line([(0.20, 0.90), (0.80, 0.90)], light, 1.5)
     t.rect(0.0, 0.0, 1.0, 0.05, light)
-    t.rect(0.0, 0.95, 1.0, 1.0, mix(PEEL, WOOD, 0.50))
-    t.hatch(0.16, 0.04, 0.84, 0.08, mix(light, (255, 252, 244), 0.25), 5, 0.08, -0.5, 1.1)
-    t.hatch(0.22, 0.90, 0.78, 0.945, deeper, 4, 0.09, -0.7, 1.1)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+    t.rect(0.0, 0.95, 1.0, 1.0, dark)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.8)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.8)
 
 
 def paint_spire(t, col, rng):
-    light = mix(col, (224, 230, 234), 0.45)
-    dark = mix(col, (40, 46, 54), 0.50)
-    deep = mix(col, (24, 28, 34), 0.58)
-    bands_v(t, col, rng, light, dark)
+    # RP5-SPIRE: crisp 3 bands, raised rib lines, fasteners.
+    light = mix(col, (224, 230, 234), 0.48)
+    mid = mix(col, (146, 156, 166), 0.20)
+    dark = mix(col, (42, 50, 58), 0.50)
+    deep = mix(col, (22, 26, 32), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     for u in (0.125, 0.375, 0.625, 0.875):
-        t.line([(u, 0.0), (u, 1.0)], mix(dark, deep, 0.35), 1.4)
-        t.line([(u + 0.014, 0.0), (u + 0.014, 1.0)], mix(col, light, 0.40), 1.0)
-    for _ in range(12):
-        u = rng.uniform(0.08, 0.92)
-        v0 = rng.uniform(0.06, 0.40)
-        ln = rng.uniform(0.22, 0.52)
-        c = mix(RUST, col, rng.uniform(0.05, 0.30))
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + ln)], c, rng.uniform(1.1, 2.2))
-    t.blobs(RUST, 9, 0.08, 0.70, 0.92, 0.95, 0.032)
-    t.blobs(mix(RUST, deep, 0.35), 6, 0.08, 0.84, 0.92, 0.97, 0.026)
-    t.blobs(mix(col, light, 0.40), 6, 0.10, 0.12, 0.90, 0.50, 0.022)
-    t.rect(0.0, 0.0, 1.0, 0.05, light)
-    t.rect(0.0, 0.95, 1.0, 1.0, mix(dark, deep, 0.45))
-    t.hatch(0.05, 0.06, 0.95, 0.28, mix(light, (255, 255, 250), 0.25), 9, 0.11, -0.55, 1.25)
-    t.hatch(0.05, 0.66, 0.95, 0.93, deep, 12, 0.12, -0.7, 1.35)
-    t.hatch(0.10, 0.36, 0.90, 0.60, sh(col, 0.78), 6, 0.09, 0.75, 1.0)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(light, (255, 255, 255), 0.22), 1.0)
+        for v in (0.16, 0.50, 0.84):
+            t.rect(u + 0.022, v - 0.012, u + 0.044, v + 0.012, deep)
+            t.rect(u + 0.027, v - 0.007, u + 0.039, v + 0.007, light)
+    t.rect(0.0, 0.0, 1.0, 0.035, deep)
+    t.rect(0.0, 0.035, 1.0, 0.055, light)
+    t.rect(0.0, 0.955, 1.0, 1.0, deep)
 
 
 def paint_cross(t, col, rng):

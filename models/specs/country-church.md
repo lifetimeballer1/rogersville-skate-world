@@ -23,9 +23,9 @@
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
 | CountryChurch_Nave_Body | white clapboard box | 10 × 5 × 16 | 0, 3.1, 0.5 | #D6C3A3 + #A8946F peeling paint | 800 | hull |
-| CountryChurch_Roof | steep gable roof prism + convex 10-gon gable ends, flat soffit y 5.6 | 11 × 3 × 17 | 0, 7.1, 0.5 | #8B939C + #A6512A rust streaks | 700 | hull |
+| CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
-| CountryChurch_Steeple_Belfry | closed louvered belfry tower (painted slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
+| CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
 | CountryChurch_Steeple_Spire | steeple spire, 8-sided | 1.8 × 0.9 × 1.8 | 0, 11.05, -6.4 | #8B939C + #A6512A rust | 140 | hull |
 | CountryChurch_Steeple_Cross | cross finial (post + painted motif) | 0.14 × 0.5 × 0.14 | 0, 11.75, -6.4 | #6A5040 | 36 | hull |
 | CountryChurch_Steps_Lower | stone step | 4.6 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 | 36 | hull |
@@ -88,5 +88,11 @@
 
 - [x] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
 - [x] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [x] Budget: paint tris 5620 / cap 6000; ink tris 5620; total 11240 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Budget: paint tris 5656 / cap 6000; ink tris 5656; total 11312 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [x] Hull manifest: 28 hull, 0 detail parts (see Ink)
+
+## Roof pass (pass 5)
+
+- Roof seams are 12 mm raised geometry; ridge cap and both eave gutters are real boxes on `CountryChurch_Roof` (11.12 x 3.18 x 17 m, 736 tris). Roof/spire/belfry tiles use 3 clean value bands, crisp seam lines and fastener marks (no hatch, blobs or wear smears).
+
+<!-- ROOF-PASS-5-country-church -->
