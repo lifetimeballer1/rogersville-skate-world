@@ -1,4 +1,5 @@
-"""Shared layout for cemetery-the-stones (spec models/specs/cemetery-the-stones.md).
+"""# fixpass1-cemetery-the-stones-layout
+Shared layout for cemetery-the-stones (spec models/specs/cemetery-the-stones.md).
 
 The Stones cemetery grounds module on a 28 x 22 x 8.6 m footprint (bounds
 x -14..14, y 0..8.6, z -11..11). Part table in SPEC coordinates (x right,
@@ -274,7 +275,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PILLAR)),
     ("Gate_Arch", "Paint", (4.4, 0.5, 0.35), (0.0, 2.35, -10.45), "#43332A", 130, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_ARCH, swap=True)),
-    ("Gate_Lantern", "Paint", (0.3, 0.4, 0.3), (-2.1, 2.3, -10.45), "#E8A43A", 60, "prism",
+    ("Gate_Lantern", "Paint", (0.3, 0.4, 0.3), (-2.4, 2.3, -10.45), "#E8A43A", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_GLANT)),
     ("Gate_Leaf_L", "Paint", (1.6, 1.7, 0.1), (-0.8, 1.05, -10.45), "#43332A", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_GLEAF_L)),

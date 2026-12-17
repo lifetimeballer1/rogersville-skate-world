@@ -1,0 +1,83 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 236140 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab        tris  460 faces 230 vol ok
+part Gravel_Path        tris   80 faces  44 vol ok
+part Gate_Pillar_L      tris  200 faces 104 vol ok
+part Gate_Pillar_R      tris  200 faces 104 vol ok
+part Gate_Arch          tris  130 faces  70 vol ok
+part Gate_Lantern       tris   60 faces  30 vol ok
+part Gate_Leaf_L        tris  160 faces  84 vol ok
+part Gate_Leaf_R        tris  160 faces  84 vol ok
+stage built 8 new parts, col steps [342, 71, 337]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 259108 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Fence_Front_L      tris  180 faces  90 vol ok
+part Fence_Front_R      tris  180 faces  90 vol ok
+part Fence_Back         tris  200 faces 104 vol ok
+part Fence_Left_X       tris  150 faces  77 vol ok
+part Fence_Right_X      tris  150 faces  77 vol ok
+part Fence_Post_1       tris   40 faces  24 vol ok
+part Fence_Post_2       tris   40 faces  24 vol ok
+part Fence_Post_3       tris   40 faces  24 vol ok
+part Fence_Post_4       tris   40 faces  24 vol ok
+part Fence_Post_5       tris   40 faces  24 vol ok
+part Fence_Post_6       tris   40 faces  24 vol ok
+part Fence_Post_7       tris   40 faces  24 vol ok
+part Fence_Post_8       tris   40 faces  24 vol ok
+stage built 13 new parts, col steps [318, 0, 312]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 272492 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Chapel_Body        tris  420 faces 210 vol ok
+part Chapel_Roof        tris  380 faces 200 vol ok
+part Chapel_Door        tris   90 faces  50 vol ok
+part Chapel_Window      tris   60 faces  30 vol ok
+part Chapel_Lantern     tris   50 faces  30 vol ok
+part Chapel_Cross       tris   40 faces  24 vol ok
+stage built 6 new parts, col steps [248, 18, 278]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 286008 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Oak_Trunk          tris  260 faces 140 vol ok
+part Oak_Canopy         tris  620 faces 306 vol ok
+stage built 2 new parts, col steps [173, 106, 167]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 296113 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Headstone_1        tris   50 faces  30 vol ok
+part Headstone_2        tris   50 faces  30 vol ok
+part Headstone_3        tris   50 faces  30 vol ok
+part Headstone_4        tris   50 faces  30 vol ok
+part Headstone_5        tris   50 faces  30 vol ok
+part Headstone_6        tris   50 faces  30 vol ok
+part Headstone_7        tris   50 faces  30 vol ok
+part Headstone_8        tris   50 faces  30 vol ok
+part Headstone_9        tris   50 faces  30 vol ok
+part Headstone_10       tris   50 faces  30 vol ok
+part Headstone_11       tris   50 faces  30 vol ok
+part Headstone_12       tris   50 faces  30 vol ok
+stage built 12 new parts, col steps [156, 72, 132]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 306533 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Cross_1            tris   46 faces  25 vol ok
+part Cross_2            tris   46 faces  25 vol ok
+part Bench_1            tris  100 faces  50 vol ok
+part Bench_2            tris  100 faces  50 vol ok
+part Notice_Board       tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [97, 0, 75]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 311598 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Bush_Gate          tris  160 faces  84 vol ok
+part Bush_Chapel        tris  160 faces  84 vol ok
+stage built 2 new parts, col steps [84, 0, 84]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 316890 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -14.0000..14.0000 y 0.0000..8.6000 z -11.0000..11.0000
+INK src_verts=2999 src_tris=5806 -> verts=2999 tris=5806 maxdisp=0.0450 clamped=777 grounded=116 dropped_inner=3070
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.blend 382913 bytes (editable, 48 parts + ink + 48 empties)
+GROUP Paint -> Cemetery_Paint parts=48 tris=5806 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\cemetery-the-stones\cemetery-the-stones.glb 1052044 bytes (1027.4 KB) sha256=1245508bbbefc423f2b9bef61aea5f7930260538ebe909ff2297dca8b69b0b84
+MANIFEST cemetery-the-stones bytes 1052044
+README cemetery-the-stones GLB bytes 1052044
+BUILD_DONE
