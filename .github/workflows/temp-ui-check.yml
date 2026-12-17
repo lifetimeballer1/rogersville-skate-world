@@ -51,14 +51,13 @@ jobs:
           game = pathlib.Path('web/game.js').read_text()
           page = pathlib.Path('index.html').read_text()
 
+          # Only real id selectors: a '#' followed by a letter, which excludes
+          # hex colours (#ffbe46) and the ${...} template holes.
           ids = set(re.findall(r"getElementById\('([\w-]+)'\)", mod))
-          ids |= set(re.findall(r"#([\w-]+)", mod))
-          css = re.findall(r"#([\w-]+)", mod)
+          ids |= set(re.findall(r"#([A-Za-z][\w-]*)", mod))
           print('ids referenced:', len(ids))
 
           missing = []
-          # Every id the module styles must exist either in index.html or be
-          # created by game.js (several HUD nodes are JS-built).
           for i in sorted(ids):
             if i.startswith('rsw-'):
               continue  # created by this module
