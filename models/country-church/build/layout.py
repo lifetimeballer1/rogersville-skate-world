@@ -1,4 +1,5 @@
-"""Shared layout for country-church (spec models/specs/country-church.md).
+"""# fixpass2-country-church-move-rear-window
+Shared layout for country-church (spec models/specs/country-church.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
 Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
@@ -173,7 +174,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
     ("Window_Rear_1", "Paint", WIN_R, (-2.4, 3.3, 8.59), "#6A5040", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_Rear_2", "Paint", WIN_R, (2.4, 3.3, 8.59), "#3B4A5A", 200, "prism",
+    ("Window_Rear_2", "Paint", WIN_R, (1.0, 3.3, 8.59), "#3B4A5A", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
     ("Sign_Board", "Paint", (1.4, 0.8, 0.14), (-2.62, 1.0, -8.35), "#6A5040", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SIGN_BOARD)),
