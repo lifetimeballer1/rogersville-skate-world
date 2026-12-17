@@ -839,3 +839,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Face-extent UV mapping (do not revert): `Fence_Back` 278.04x, `Fence_Left_X`/`Fence_Right_X` 212.03x, `Gravel_Path` 150.02x, `Ground_Slab` 140.12x, `Fence_Front_L/R` 113.09x. Target median ≤ 2x, 0 tris > 10x.
 2. Move `Bush_Gate` z -10.70..-9.30 → -10.38..-8.98 (clears `Fence_Front_L` z -10.50..-10.40 by 0.02 m); move `Notice_Board` z -10.44..-10.32 → -10.30..-10.18; move `Chapel_Door` z 4.28..4.42 → 4.24..4.38 (clears `Chapel_Body` front 4.40).
 3. Move `Fence_Post_1..8` 0.16 m outward from the panel: front posts z -10.52..-10.38 → -10.68..-10.54; back posts z 10.68..10.82 → 10.80..10.94; side posts x outside ±13.9 (clears 0.0196 m³ each).
+
+## Loop re-check: bridge-broken-span (fix pass 2, 19f9c34)
+
+- **Date:** 2026-12-17. **Branch:** `model/bridge-broken-span` head `19f9c34` (runner; coder commit `392f9b8`). **Fix scope:** revert aspect-fit UV; raise `Twisted_Guardrail` to y 7.6..8.0 (rests on `Deck` top 7.6).
+- **Gates:** GLB 798,500 B; manifest 798,500 PASS; 31 nodes (29 empties + `BrokenSpan_Paint`/`BrokenSpan_ink`); 2 draws, 2 materials; 4,354 + 4,354 = 8,708 tris; bounds x ±12, y 0..8.6, z ±4.5 exact, ink top 8.630; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** `Deck` x `Twisted_Guardrail` 0.630 m³ burial **CLOSED** (guardrail now x 3.8..6.8, y 7.6..8.0, z 2.95..3.85). UV restored to pass-1: median 2.67x, p95 80.08x, max 85.03x; 1,592 > 5x, 920 > 10x, 816 > 20x, 372 > 50x. Worst: `Guardrail_Front_Rail` 85.03x, `Guardrail_Back_Rail` 85.02x, `Creek_Slab` 80.08x, `Deck` 31.47x. **UV fix not landed.**
+- **New/residual:** `Twisted_Guardrail` x `Deck_Rubble` 0.396 m³ (1.8×0.4×0.55; rubble z 0.9..3.5); `Twisted_Guardrail` x `Guardrail_Back_Rail` 0.0455 (x 3.8..5.1, y 7.825..8.0, z 3.45..3.65); `Creek_Slab` x `Abutment_West`/`Abutment_East` 10.32/7.74; `Pier_Cap` x `Pier` 1.344. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Guardrail_Front_Rail` 85.03x, `Guardrail_Back_Rail` 85.02x, `Creek_Slab` 80.08x, `Deck` 31.47x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Deck_Rubble` z 2.2 → 0.9 (z -0.4..2.2; clears `Twisted_Guardrail` z 2.95..3.85 by 0.75 m).
+3. Shorten `Twisted_Guardrail` x 3.8..6.8 → 5.10..6.80 (size 1.7 × 0.4 × 0.9, pos x 5.95; touches `Guardrail_Back_Rail` end 5.10, ends at deck edge 6.80 so the 6.8..7.7 gap stays open). Update the spec row.
