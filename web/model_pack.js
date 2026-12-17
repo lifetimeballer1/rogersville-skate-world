@@ -47,6 +47,8 @@ export const MODEL_IDS = Object.freeze({
     truck: 'pickup',
     suv: 'suv',
     luxury: 'suv',
+    van: 'suv',
+    hatch: 'sedan',
   },
   hollow: 'hollow-swarm',
   baseHouse: 'base-house',
