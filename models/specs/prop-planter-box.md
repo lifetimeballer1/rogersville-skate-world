@@ -1,6 +1,6 @@
 # prop-planter-box
 
-- **Ref:** `night_raid_sheet.webp` 10 — Props set dressing (stone box / planter with shrub). **Id:** `prop-planter-box` — **new prop id, not in `web/model_pack.js` yet**. **File:** `models/prop-planter-box/prop-planter-box.glb`.
+- **Ref:** `night_raid_sheet.webp` 10 — Props set dressing (stone box / planter with shrub). **Id:** `prop-planter-box` — wired in base `web/model_pack.js` (`nightProps.planter_box`, preloaded by `web/game.js`); no game code places night props yet. **File:** `models/prop-planter-box/prop-planter-box.glb`.
 - **One line:** Low weathered timber/stone planter box with dry soil and a low overgrown shrub.
 - **Class:** prop
 - **Ink thickness:** 0.008 m
@@ -13,7 +13,7 @@
 - W × D × H: 0.90 × 0.60 × 0.62 m (header = part-table bounds = collision box = Done-when bounds).
 - No grid footprint (yard/road prop).
 - Origin: ground centre, front -Z (+Y up; Blender front +Y). Root node `PropPlanterBox_Root`.
-- 0.90 × 0.60 × 0.62 m: planter box 0.90 × 0.60 × 0.44 m with stone corners and top rim boards, soil at y 0.38..0.42, five shrub cones and three dry stems; highest shrub tip is y 0.62 m.
+- 0.90 × 0.60 × 0.62 m: planter box 0.90 × 0.60 × 0.44 m with stone corners and top rim boards between the corners (boards and rim boards 0.70 m long), soil mound y 0.38..0.44 (top level with the rim tops), five shrub cones rooted at y 0.42 and three dry stems (y 0.40..0.62); highest shrub tip is y 0.62 m.
 
 ## Parts (painted meshes `PropPlanterBox_Paint`, one atlas `mat_prop-planter-box`, 1024 px; hull rule in Ink)
 
@@ -21,25 +21,25 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Box_Front | planter board, chamfered | 0.9 × 0.4 × 0.08 | 0, 0.2, -0.26 | #8C7A64 | 60 | hull |
-| Box_Back | planter board, chamfered | 0.9 × 0.4 × 0.08 | 0, 0.2, 0.26 | #8C7A64 | 60 | hull |
+| Box_Front | planter board, chamfered, between corners | 0.7 × 0.4 × 0.08 | 0, 0.2, -0.26 | #8C7A64 | 60 | hull |
+| Box_Back | planter board, chamfered, between corners | 0.7 × 0.4 × 0.08 | 0, 0.2, 0.26 | #8C7A64 | 60 | hull |
 | Box_L | planter board, chamfered | 0.08 × 0.4 × 0.52 | -0.41, 0.2, 0 | #6B4630 | 60 | hull |
 | Box_R | planter board, chamfered | 0.08 × 0.4 × 0.52 | 0.41, 0.2, 0 | #6B4630 | 60 | hull |
 | Corner_FL | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | -0.4, 0.22, -0.25 | #56606A | 56 | hull |
 | Corner_FR | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | 0.4, 0.22, -0.25 | #56606A | 56 | hull |
 | Corner_BL | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | -0.4, 0.22, 0.25 | #56606A | 56 | hull |
 | Corner_BR | stone corner block, bevelled | 0.1 × 0.44 × 0.1 | 0.4, 0.22, 0.25 | #56606A | 56 | hull |
-| Lid_F | top rim board | 0.9 × 0.04 × 0.06 | 0, 0.42, -0.27 | #6B4630 | 40 | hull |
-| Lid_B | top rim board | 0.9 × 0.04 × 0.06 | 0, 0.42, 0.27 | #6B4630 | 40 | hull |
-| Soil | soil fill, 2 loops | 0.74 × 0.04 × 0.44 | 0, 0.4, 0 | #5C4A3A | 64 | hull |
-| Shrub_1 | shrub cone, 8-sided | 0.36 × 0.2 × 0.36 | -0.14, 0.5, 0 | #5A7830 | 80 | hull |
-| Shrub_2 | shrub cone, 8-sided | 0.3 × 0.2 × 0.3 | 0.16, 0.5, 0.04 | #6E7048 | 72 | hull |
-| Shrub_3 | shrub cone, 8-sided | 0.24 × 0.16 × 0.24 | 0.02, 0.52, -0.12 | #4F5F4A | 56 | hull |
-| Shrub_4 | shrub cone, 8-sided | 0.2 × 0.14 × 0.2 | -0.24, 0.49, -0.1 | #5A7830 | 48 | hull |
+| Lid_F | top rim board, between corner caps | 0.7 × 0.04 × 0.06 | 0, 0.42, -0.27 | #6B4630 | 40 | hull |
+| Lid_B | top rim board, between corner caps | 0.7 × 0.04 × 0.06 | 0, 0.42, 0.27 | #6B4630 | 40 | hull |
+| Soil | soil fill, mounded dome (axis y, 8 rings) | 0.74 × 0.06 × 0.44 | 0, 0.41, 0 | #5C4A3A | 64 | hull |
+| Shrub_1 | shrub cone, 8-sided | 0.36 × 0.18 × 0.36 | -0.14, 0.51, 0 | #5A7830 | 80 | hull |
+| Shrub_2 | shrub cone, 8-sided | 0.3 × 0.18 × 0.3 | 0.16, 0.51, 0.04 | #6E7048 | 64 | hull |
+| Shrub_3 | shrub cone, 8-sided | 0.24 × 0.18 × 0.24 | 0.06, 0.51, -0.06 | #4F5F4A | 64 | hull |
+| Shrub_4 | shrub cone, 8-sided | 0.2 × 0.14 × 0.2 | -0.24, 0.49, -0.08 | #5A7830 | 48 | hull |
 | Shrub_Top | shrub tip cone, 8-sided | 0.14 × 0.1 × 0.14 | -0.1, 0.57, 0 | #6E7048 | 32 | hull |
-| Dry_Stem_1 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | -0.28, 0.52, 0.06 | #8C7A64 | 32 | hull |
-| Dry_Stem_2 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | 0.28, 0.52, -0.06 | #8C7A64 | 32 | hull |
-| Dry_Stem_3 | dry stem, 6-sided | 0.024 × 0.2 × 0.024 | 0.3, 0.52, 0.12 | #8C7A64 | 32 | hull |
+| Dry_Stem_1 | dry stem, 6-sided | 0.024 × 0.22 × 0.024 | -0.28, 0.51, 0.06 | #8C7A64 | 32 | hull |
+| Dry_Stem_2 | dry stem, 6-sided | 0.024 × 0.22 × 0.024 | 0.28, 0.51, -0.06 | #8C7A64 | 32 | hull |
+| Dry_Stem_3 | dry stem, 6-sided | 0.024 × 0.22 × 0.024 | 0.3, 0.51, 0.12 | #8C7A64 | 32 | hull |
 
 ## Ink (all hulled parts, class thickness 0.008 m)
 
