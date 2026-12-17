@@ -153,6 +153,11 @@
       "bytes": 191164
     },
     {
+      "id": "beacon-tower",
+      "file": "beacon-tower/beacon-tower.glb",
+      "bytes": 697464
+    },
+    {
       "id": "bicycle",
       "file": "bicycle/bicycle.glb",
       "bytes": 212108
