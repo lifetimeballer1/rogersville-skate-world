@@ -1132,3 +1132,54 @@
 - **(e) Reads at phone size: PASS.**
 - **Top fixes:**
   1. `layout.py` `Camp_Tarp_Ground` extras: set the pad field and gate apron boxes to y 0.10..0.12 (20 mm raised above the pad) instead of 0.04..0.10; keep curbs at y 0.00..0.12. Do not change the base prism.
+
+## Queue check: town-hall GROUND — 88cb9ede — FAIL (gate + dirty tile)
+
+- **Built head:** `88cb9ede1409f669f6dab1db11d7902b6047e5ea` (GLB 668,388 B). **Region:** GROUND and pad only.
+- **Gates:** paint 4,640 ≤ 6,000 PASS; total 9,280 ≤ 20,000 PASS; draws 2 PASS; GLB 668,388 B PASS; atlas 1024 px, min luma 43, 0 px < 30 PASS; spec PASS. **FAIL: ink max 0.0750 m = 75 mm > 45 mm** (`layout.py` `INK_T = 0.030`, cap `2.5 * INK_T`). The requested `INK_T = 0.018` was not applied.
+- **(a) FAIL:** `paint_portico_floor` still has 3 `t.blobs`, `t.hatch` and `t.wear` calls plus `grain_h` (the dirty tile is Portico_Floor). `paint_step` and `paint_rear_stoop` are clean.
+- **(b)-(e) PASS:** slab joints, walkway slabs y 0–0.08, joint strips y 0.08–0.095, drain grate y 0.08–0.11, edge band y 0–0.07 and skirt line y 0.46–0.54 are real boxes in `_ground_extras` on `Foundation`; they read cleanly at phone size.
+- **Top fixes:** 1. `layout.py` line 43: set `INK_T = 0.018`. 2. `paint_portico_floor`: remove the 3 `t.blobs`, 2 `t.hatch`, `t.wear` and `grain_h`; keep the 4×2 slab grid, joints and the two soft ells.
+
+## Queue check: sports-complex-the-diamond DOORS / WINDOWS — 7ca9e6d8 — PASS 8/10
+
+- **Built head:** `7ca9e6d8` (GLB 1,051,884 B). **Region:** DOORS and WINDOWS only (`Outfield_Gate`, the only door part).
+- **Gates PASS:** paint 5,990 ≤ 6,000; total 11,980; draws 2; GLB 1,051,884 B; atlas min luma 40 with 0 px < 30; ink 0.0450 m = 45 mm; spec PASS 1/1.
+- **(a) Clean bands PASS:** `paint_gate` has 0 hatch, 0 blobs, 0 wear; 4 clean value bands plus a deep edge band.
+- **(b) Seam lines PASS:** frame rails/posts, double-leaf seam, vision panel edges and muntins.
+- **(c) Fasteners PASS:** handle, lock and hinge marks.
+- **(d) Raised geometry PASS:** `gate_extras` adds 16 raised boxes on `Outfield_Gate` with base leaf shrunk to z 19.56–19.64: frame z 19.60–19.70, center stile, pull handle z 19.64–19.72, lock, inset vision glass z 19.64–19.655, sill/lintel/jambs and 2 hinges. GLB confirms z levels 19.44–19.72 and the 496 extra verts.
+- **(e) Reads at phone size PASS.** Minor: frame boxes share thin coplanar strips with leaf edges (0.04 m deep at x ±1.50, y 0.20/2.60); move frame z start to 19.64 or shrink leaf x/y by 0.02 to remove.
+- **Score 8/10 PASS.**
+
+## Queue check: country-church ROOF — f930cae2 — FAIL (score 6, gate + dirty cross)
+
+- **Built head:** `f930cae2e4614e9ef1cb86978a9d94da84ca2dd0` (GLB 989,272 B). **Region:** ROOF/top only.
+- **Gates:** paint 5,980 ≤ 6,000 PASS; total 11,960 PASS; draws 2 PASS; GLB 989,272 B PASS; atlas 1024, min luma 43, 0 px < 30 PASS. **FAIL: ink max 0.0750 m = 75 mm > 45 mm** (`maxdisp=0.0750 clamped=150`). Spec check FAIL: Done-when boxes use `- [x]` (must be `- [ ]`).
+- **(a) FAIL:** `paint_cross` (`Steeple_Cross`) still has 4 `t.hatch` and 1 `t.wear`. `paint_roof`, `paint_clapboard`, `paint_belfry`, `paint_spire` are clean.
+- **(b)-(e) PASS:** `R_NAVE`/`R_ROOF` rings give 12 mm raised laps/seams; ridge cap box y 8.60–8.68, x ±0.14, z -8..9 and 2 eave gutters x ±5.44..5.56, y 5.50–5.60, z -8..9 are in the GLB (apex verts at 8.68/8.75). Steeple belfry/spire clean.
+- **Top fixes:** 1. `layout.py`: set `INK_T = 0.018`. 2. `paint_cross`: remove the 4 `t.hatch` and `t.wear` lines. 3. Spec Done-when: change `- [x]` to `- [ ]` on all 4 lines.
+
+## Queue check: country-church DOORS / WINDOWS — f930cae2 — FAIL (score 4)
+
+- **Gates:** paint/total/draws/GLB/atlas PASS; **FAIL ink 75 mm**; spec check FAIL (`Door_Leaf_L`, `Door_Leaf_R` fully inside `Nave_Body` AABB; Done-when boxes).
+- **(a) Clean bands PASS:** `paint_door` and `paint_threshold` have 0 hatch, 0 blobs, 0 wear.
+- **(b), (c) PASS:** pointed-arch leaf seams, panels, threshold joints; fastener marks present.
+- **(d) FAIL — doors and frames are hidden inside the nave wall.** GLB: `Nave_Body` front wall plane is at z = -7.75/-7.74 (size 10.16 × 5 × 16.32 at z 0.42 → -7.74..8.58). `Door_Leaf_L`/`Door_Leaf_R` sit at z -7.64..-7.44, 0.10 m behind the wall face. Their `_doors_extras` frames are at z -7.70..-7.50, also behind the wall face. All are buried; the wall occludes them.
+- **Top fixes:** 1. In `layout.py` PARTS move `Door_Leaf_L`/`Door_Leaf_R` z from -7.54 to -7.86 (front face -7.96, 0.22 m proud of wall) and `Door_Threshold` z to -7.86; or cut a real 0.25 m deep opening in `Nave_Body` x -1.28..1.28, y 0.60..3.50. 2. `_doors_extras`: move the 4 door-frame boxes to z -7.88..-7.72 so the frame is 0.13 m proud of the wall and the leaf sits 80 mm behind the frame front. 3. `INK_T = 0.018`; 4. spec Done-when `- [ ]` and re-check hidden-part rule.
+
+## Queue check: country-church WALLS / TRIM — f930cae2 — FAIL (score 6)
+
+- **Gates:** paint/total/draws/GLB/atlas PASS; **FAIL ink 75 mm**; spec check FAIL (same Done-when + hidden door issues).
+- **(a)-(c) PASS:** `paint_nave`, `paint_clapboard`, `paint_belfry` clean (0/0/0); clapboard laps with 3 value bands, seam lines and fasteners. `paint_kudzu` is dirty (3 hatch, 2 blobs, 1 wear) but kudzu is landscape, not wall.
+- **(d) FAIL — wall trim is buried/flush.** GLB: `Nave_Body` covers x ±5.08, z -7.74..8.58. `_walls_extras` front corner boards (-5.08..-4.92, z -7.58..-7.50) and sill band (z -7.62..-7.50) sit 0.12–0.16 m inside the front wall face. Rear corner boards (z 8.50..8.58) are flush inside the rear wall face z 8.58. No trim is proud of the wall.
+- **(e) PASS:** clapboard wall reads clean at phone size.
+- **Top fixes:** 1. `_walls_extras`: move front corner boards to z -7.90..-7.74 and sill band to z -7.88..-7.74; move rear corner boards to z 8.58..8.74. 2. `INK_T = 0.018`. 3. Optionally clean `paint_kudzu` for the ground/jungle region.
+
+## Queue check: country-church GROUND — f930cae2 — FAIL (score 6)
+
+- **Gates:** paint/total/draws/GLB/atlas PASS; **FAIL ink 75 mm**; spec check FAIL (Done-when boxes).
+- **(a)-(c) PASS:** `paint_stone` (Steps_Lower, Steps_Upper, Steps_Landing) clean (0/0/0); 3 value bands, crisp step joints, fastener marks.
+- **(d) FAIL — extras are flush or buried.** GLB shows step tops at 0.20/0.42/0.62. `_ground_extras` apron box on `Steps_Lower` is y 0.00–0.05, z -11.0..-10.6, inside the solid step block (y 0..0.20) → invisible. Nosing on `Steps_Upper` (y 0.36–0.42, z -10.22..-10.02) and on `Steps_Landing` (y 0.56–0.62, z -9.22..-9.02) have their top flush with the block top and their front flush with the block front → coplanar, no raised nosing.
+- **(e) PASS:** steps read clean at phone size.
+- **Top fixes:** 1. `_ground_extras`: move `Steps_Lower` apron to z -11.02..-10.60, y 0.20..0.22 (top 20 mm above step top) or make it a true slab in front of the step at y 0.00..0.06, z -11.30..-11.00. 2. Move `Steps_Upper` nosing to z -10.24..-10.02, y 0.42..0.45 (3 mm proud of the 0.42 top, 20 mm proud of the front) and `Steps_Landing` nosing to z -9.24..-9.02, y 0.62..0.65. 3. `INK_T = 0.018`.
