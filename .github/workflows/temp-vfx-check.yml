@@ -23,8 +23,8 @@ jobs:
         run: |
           set -e
           BRANCH="fix/invisible-walls-ground-sampler"
-          git fetch origin "$BRANCH"
-          git checkout "$BRANCH" -- .
+          git fetch --no-tags origin "refs/heads/$BRANCH"
+          git checkout FETCH_HEAD -- .
           git status --short | head -50
           echo "--- parse check ---"
           fail=0
