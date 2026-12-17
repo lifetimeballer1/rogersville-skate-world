@@ -225,6 +225,30 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`weapon-bat` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-bat.md`, night raid sheet 05 Player defending / 06
+Raider A — Bat, also used on `raider-night`): 78 cm wooden baseball bat with a
+worn tape grip, scuffs and a dark red paint smudge. 6 parts (6 hull, 0
+detail), 328 paint tris + 328 ink tris = 656, 2 draws, 2 materials
+(`mat_weapon-bat`, `ink`), one 1024 px hand-painted atlas
+(`models/weapon-bat/weapon-bat-paint.png`, 6 tiles, 3 value bands +
+hatching). Paint is one mesh `WeaponBat_Paint` plus one merged ink mesh
+`WeaponBat_ink`; the ink shell covers all 6 hull parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.035, 0.22) is a spec
+number, not a node). The 12-sided parts use closed dodec prisms: Barrel is
+dodec 4 rings flat caps (92 tris, spec 88), Taper is dodec 3 rings flat caps
+(68, spec 60), Handle is oct 3 rings fan caps (48, spec 60), so the paint
+total stays the spec 328 (92+68+48+48+28+44); Grip_Tape 48, Tape_Wrap_B 28
+and Knob 44 match the part table. The night raid sheet
+`references/night_raid_sheet.webp` is not in the repo tree at this base, so
+the build follows the spec part table literally. Builder scripts:
+`models/weapon-bat/build/`. Editable source
+`models/weapon-bat/weapon-bat.blend` (packed atlas); GLB 86,916 bytes, SHA-256
+`cdbb43a58083a9b4cc9c0cd34710eb170d3fe679dce69c7c7b0b85a425e0f0b0`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

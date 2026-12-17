@@ -431,6 +431,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "weapon-bat",
+      "file": "weapon-bat/weapon-bat.glb",
+      "bytes": 86916
     }
   ]
 }
