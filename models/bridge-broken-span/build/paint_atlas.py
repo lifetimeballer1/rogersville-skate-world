@@ -180,52 +180,21 @@ def rivets(t, pts, deep, hi):
 
 
 def paint_creek(t, col, rng):
-    light = mix(WATER, (190, 226, 228), 0.42)
-    dark = mix(WATER, CURRENT, 0.55)
-    deep = mix(CURRENT, (16, 22, 28), 0.45)
-    mud_l = mix(MUD, STONE, 0.40)
-    mud_d = mix(MUD, (24, 16, 10), 0.45)
-    t.fill(jit(col, rng, 5))
-    # value bands: lighter water top, darker water bottom
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.66), (1, 0.60), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # current paint streaks (#3B4A5A) flowing along x (u)
-    for _ in range(34):
-        v = rng.uniform(0.06, 0.86)
-        u = rng.uniform(0.02, 0.70)
-        ln = rng.uniform(0.10, 0.28)
-        c = mix(CURRENT, col, rng.uniform(0.10, 0.45))
-        t.line([(u, v), (u + ln * 0.5, v + rng.uniform(-0.025, 0.025)), (u + ln, v + rng.uniform(-0.015, 0.015))],
-               c, rng.uniform(1.6, 3.0))
-        t.line([(u + 0.02, v - 0.018), (u + ln * 0.8, v - 0.018 + rng.uniform(-0.01, 0.01))],
-               mix(col, light, 0.45), 1.0)
-    # pale ripple glints
-    for _ in range(16):
-        u = rng.uniform(0.04, 0.86); v = rng.uniform(0.08, 0.62)
-        ln = rng.uniform(0.04, 0.10)
-        t.line([(u, v), (u + ln, v + rng.uniform(-0.01, 0.01))], mix(light, (240, 250, 250), 0.30), 1.4)
-    # mud banks (#6A5040) along the z edges (v near 0 and 1) and as bars
-    for (v0, v1) in ((0.0, 0.07), (0.93, 1.0)):
-        pts = [(0.0, v0)]
-        for k in range(1, 12):
-            pts.append((k / 12.0, v0 + (v1 - v0) * rng.uniform(0.55, 1.0)))
-        pts += [(1.0, v1), (1.0, 1.0 if v1 > 0.5 else 0.0), (0.0, 1.0 if v1 > 0.5 else 0.0)]
-        t.poly(pts, jit(mud_d, rng, 4))
-    for _ in range(12):
-        cu = rng.uniform(0.04, 0.96); cv = rng.choice([rng.uniform(0.03, 0.10), rng.uniform(0.90, 0.97)])
-        ru = rng.uniform(0.03, 0.08); rv = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, rv, jit(MUD, rng, 6))
-        t.ell(cu - ru * 0.2, cv - rv * 0.25, ru * 0.55, rv * 0.5, mud_l)
-    # moss (#5A7830) clumps on the banks
-    for _ in range(14):
-        cu = rng.uniform(0.04, 0.96); cv = rng.choice([rng.uniform(0.02, 0.08), rng.uniform(0.92, 0.98)])
-        ru = rng.uniform(0.025, 0.06); rv = rng.uniform(0.015, 0.03)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-        t.ell(cu - ru * 0.3, cv - rv * 0.3, ru * 0.3, rv * 0.3, mix(MOSS_L, GRASS, 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # BR7-CREEK: 3 clean bands, crisp current lines, mud banks, moss.
+    light = mix(col, (190, 220, 226), 0.42)
+    dark = mix(col, CURRENT, 0.62)
+    deep = mix(CURRENT, (14, 20, 26), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.18, 0.36, 0.54, 0.72):
+        t.line([(0.04, v), (0.96, v)], mix(CURRENT, col, 0.35), 1.8)
+        t.line([(0.04, v + 0.012), (0.96, v + 0.012)], mix(col, light, 0.35), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MUD, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(MUD, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
+    for u in (0.16, 0.50, 0.84):
+        t.rect(u - 0.04, 0.06, u + 0.04, 0.14, mix(MOSS, col, 0.35))
+    rivets(t, ((0.08, 0.12), (0.50, 0.12), (0.92, 0.12), (0.08, 0.88), (0.50, 0.88), (0.92, 0.88)), deep, light)
 
 
 def _asphalt_base(t, col, rng):

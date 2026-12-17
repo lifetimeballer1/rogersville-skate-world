@@ -654,3 +654,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 6 (walls, BR6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: deck raised to y 7.0..7.65 (0.05 m thicker top). Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
 
 <!-- BR6-readme -->
+
+- **Fix pass 7 (ground, BR7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: kudzu banks raised 0.1 m taller from the creek top y 0.3. Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR7-readme -->

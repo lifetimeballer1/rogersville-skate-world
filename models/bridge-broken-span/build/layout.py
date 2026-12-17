@@ -1,4 +1,5 @@
-"""<!-- BR6-layout -->
+"""<!-- BR7-layout -->
+<!-- BR6-layout -->
 <!-- BR5-layout -->
 <!-- BR4-layout -->
 # fixpass2-bridge-broken-span-raise-guardrail
@@ -275,9 +276,9 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BARR_A)),
     ("Barricade_Collapse", "Paint", (0.5, 1.0, 4.2), (5.9, 8.1, -0.4), "#A6512A", 160, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_BARR_C)),
-    ("Kudzu_Bank_L", "Paint", (2.4, 1.2, 2.0), (-5.0, 0.9, -3.5), "#5A7830", 170, "prism",
+    ("Kudzu_Bank_L", "Paint", (2.4, 1.3, 2.0), (-5.0, 0.95, -3.5), "#5A7830", 170, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_KUDZU_L)),
-    ("Kudzu_Bank_R", "Paint", (2.0, 1.0, 1.6), (3.2, 0.8, 3.6), "#5A7830", 140, "prism",
+    ("Kudzu_Bank_R", "Paint", (2.0, 1.1, 1.6), (3.2, 0.85, 3.6), "#5A7830", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_KUDZU_R)),
     ("Kudzu_Deck", "Paint", (1.6, 0.9, 1.4), (-10.9, 8.05, -2.9), "#5A7830", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_KUDZU_D)),
