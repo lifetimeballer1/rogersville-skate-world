@@ -20,6 +20,7 @@ import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
 import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
+import { nearestPickup, takePickup, normalizePickupState } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -5520,12 +5521,13 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
+      else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -8722,8 +8724,20 @@ function weaponGunShot(req) {
   if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y };
 }
+function takeBlueprintHere(id) {
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  const cur = normalizePickupState(survivalProfile.flags.blueprints);
+  const r = takePickup({ ...cur, chits: inventory.chits || 0 }, id);
+  if (!r.ok) return false;
+  survivalProfile.flags.blueprints = { learned: r.learned, taken: r.taken };
+  inventory.chits = r.chits; saveInventory();
+  toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
+  return true;
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
+  if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
