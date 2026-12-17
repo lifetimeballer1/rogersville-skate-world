@@ -1140,3 +1140,16 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Ship the fixed-head evidence (390x844 render + verifier report) and verify `Strap_Buckle_1/2` on the chest and boot-floor contact in Walk/Point/fills.
 2. Raise the atlas luma floor to ≥40 (current min 39.40; 497,210 px < 40).
 3. Reduce UV anisotropy on `Gear_Pack` (max 42.17x, 124 tris >5x), `Gear_Head` (20.58x) and `Gear_Jacket` (9.42x); optionally trim `Pack_Straps_L/R` depth 0.44 → 0.32 (z -0.13..0.19) so straps end at the torso front and buckles sit on the strap ends.
+
+## Loop re-check: raider-night-c (fix pass 3 code only, built head 11f7f23)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night-c` head `1c2b7ae` is the coder commit \"fix pass 3 code for raider-night-c\" (`apply3.py`) on top of the built head `11f7f23`; **build is unchanged (GLB 685,728 B, SHA-256 `9afe6869d488dfc6…`, same as pass 1 build).**
+- **Gates:** GLB 685,728 B = manifest ✓; 5 primitives, 2 materials (waiver); 3,564 + 3,564 = 7,128 tris; 26 nodes = 5 mesh + 21 empties; 1 skin / 17 clips; atlas min **39.40**, 0 px < 30 but **484,177 px < 40** (floor 40 not met); **spec checker FAIL 0/1**: header Bounds x -0.24..0.38 and Size (0.62, 1.115, 1.86) and Collision box disagree with part-table AABB x -0.38..0.38 (0.76 wide); Done-when boxes are `- [x]` so 3 rows report missing.
+- **Open:** spec header/collision bounds + Done-when form; atlas floor 40; pass-3 UV fix not built; no render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Fix `models/specs/raider-night-c.md`: header Bounds x -0.24..0.38 → -0.38..0.38, Size (0.62, 1.115, 1.86) → (0.76, 1.115, 1.86), Collision box x -0.24..0.38 → -0.38..0.38; restore the Done-when rows to `- [ ]` so `check_model_spec.py` passes 1/1.
+2. Raise the atlas luma floor to ≥40 in `paint_atlas.py` and re-run it (min 39.40, 484,177 px < 40).
+3. Run the pass-3 build (apply3.py) so the UV fix lands in the GLB, then attach render evidence.
