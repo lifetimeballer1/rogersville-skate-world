@@ -167,81 +167,70 @@ G_LIGHT = H("#7C9648")
 
 
 def paint_base_piers(t, col, rng):
+    # WP7-PIERS: 3 clean value bands, crisp cinder-block joints/fasteners.
     mortar = H("#6A5A4A")
     light = mix(col, (222, 210, 190), 0.38)
+    mid = col
     dark = mix(col, mortar, 0.58)
-    deep = mix(mortar, (30, 24, 20), 0.45)
-    moss = (86, 96, 58)
-    bands_v(t, col, rng, light, dark)
+    deep = mix(mortar, (36, 30, 26), 0.35)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     rows = 8
+    cols = 3
     for r in range(rows):
         v0 = r / float(rows)
         v1 = (r + 1) / float(rows)
-        for k in range(3):
-            u0 = (0.02 + k * 0.34 + (0.17 if r % 2 else 0.0)) % 1.0
-            bc = mix(col, (220, 206, 184) if rng.random() < 0.4 else mortar, rng.uniform(0.10, 0.30))
-            if u0 + 0.30 <= 1.0:
-                t.rect(u0 + 0.012, v0 + 0.014, u0 + 0.288, v1 - 0.014, bc)
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.6)
-        for k in range(3):
-            uj = (0.17 + k * 0.34 + (0.17 if r % 2 else 0.0)) % 1.0
-            t.line([(uj, v0), (uj, v1)], deep, 1.5)
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
+        sh_c = light if r % 2 == 0 else mid
+        if r % 3 == 1:
+            sh_c = mix(mid, dark, 0.35)
+        for k in range(cols):
+            u0 = (k / float(cols) + (0.5 / cols if r % 2 else 0.0)) % 1.0
+            u1 = min(1.0, u0 + 1.0 / cols - 0.012)
+            if u0 < 0.995:
+                t.rect(u0 + 0.006, v0 + 0.014, u1, v1 - 0.012,
+                       sh_c if (k + r) % 2 == 0 else mix(sh_c, dark, 0.22))
+        for k in range(cols):
+            uj = (k / float(cols) + (0.5 / cols if r % 2 else 0.0)) % 1.0
+            t.line([(uj, v0), (uj, v1)], deep, 1.6)
     t.rect(0.0, 0.0, 1.0, 0.035, light)
-    t.rect(0.0, 0.955, 1.0, 1.0, mix(dark, deep, 0.4))
-    t.blobs(moss, 10, 0.05, 0.82, 0.95, 0.99, 0.045)
-    t.blobs(mix(moss, deep, 0.45), 7, 0.04, 0.90, 0.96, 1.0, 0.035)
-    t.blobs(mix(col, deep, 0.35), 6, 0.08, 0.20, 0.92, 0.70, 0.035)
-    for _ in range(5):
-        u = rng.uniform(0.08, 0.84)
-        v = rng.uniform(0.12, 0.78)
-        t.line([(u, v), (u + rng.uniform(0.04, 0.10), v + rng.uniform(0.03, 0.07))], deep, 1.2)
-    t.hatch(0.04, 0.05, 0.96, 0.28, mix(light, (255, 250, 235), 0.22), 8, 0.12, -0.55, 1.3)
-    t.hatch(0.04, 0.66, 0.96, 0.93, sh(deep, 0.75), 11, 0.13, -0.7, 1.35)
-    t.hatch(0.08, 0.36, 0.92, 0.60, sh(col, 0.80), 6, 0.10, 0.75, 1.05)
-    t.wear(mix(col, light, 0.5), 5, 1.6)
+    t.rect(0.0, 0.955, 1.0, 1.0, deep)
+    t.line([(0.0, 0.035), (1.0, 0.035)], deep, 1.8)
+    t.line([(0.0, 0.955), (1.0, 0.955)], deep, 1.8)
+    for r in range(1, rows, 2):
+        vv = r / float(rows) + 0.045
+        for k in (0.08, 0.42, 0.75):
+            t.rect(k - 0.012, vv - 0.012, k + 0.012, vv + 0.012, deep)
 
 
 def paint_nave(t, col, rng):
+    # WP7-NAVE: 3 clean value bands, crisp clapboard laps, corner boards, fasteners.
     light = mix(col, (252, 246, 232), 0.42)
+    mid = mix(col, PEEL, 0.14)
     dark = mix(PEEL, col, 0.30)
     deep = mix(PEEL, WOOD, 0.55)
     under = H("#8B6B4A")
-    bands_v(t, col, rng, light, dark)
-    # 50 clapboard laps (0.10 m each on the 5 m wall): shadow line + lit lip
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for i in range(1, 50):
         v = i / 50.0
-        t.line([(0.0, v), (1.0, v)], mix(PEEL, under, 0.45), 0.42)
-        t.line([(0.0, v - 0.009), (1.0, v - 0.009)], mix(light, (255, 252, 244), 0.25), 0.36)
-    # corner boards
+        t.line([(0.0, v), (1.0, v)], mix(PEEL, under, 0.45), 1.6)
+        t.line([(0.0, v - 0.008), (1.0, v - 0.008)], mix(light, (255, 252, 244), 0.25), 1.0)
     t.rect(0.0, 0.0, 0.026, 1.0, mix(col, PEEL, 0.45))
     t.rect(0.974, 0.0, 1.0, 1.0, mix(col, PEEL, 0.55))
-    t.line([(0.026, 0.0), (0.026, 1.0)], deep, 1.4)
-    t.line([(0.974, 0.0), (0.974, 1.0)], deep, 1.4)
-    # peeling paint patches: pale peel with darker board showing
-    for _ in range(12):
-        cu = rng.uniform(0.06, 0.90)
-        cv = rng.uniform(0.08, 0.90)
-        ru = rng.uniform(0.03, 0.075)
-        rv = rng.uniform(0.018, 0.040)
-        t.ell(cu, cv, ru, rv, mix(PEEL, col, 0.35))
-        t.ell(cu + ru * 0.18, cv + rv * 0.12, ru * 0.62, rv * 0.60, PEEL)
-        t.ell(cu + ru * 0.22, cv + rv * 0.18, ru * 0.30, rv * 0.30, under)
-    for _ in range(5):
-        u = rng.uniform(0.10, 0.88)
-        v0 = rng.uniform(0.08, 0.35)
-        ln = rng.uniform(0.18, 0.42)
-        c = mix(PEEL, col, rng.uniform(0.30, 0.55))
-        t.line([(u, v0), (u + rng.uniform(-0.02, 0.02), v0 + ln)], c, rng.uniform(1.2, 2.2))
-    # water streaks under laps near the bottom
-    for _ in range(7):
-        u = rng.uniform(0.06, 0.94)
-        v0 = rng.uniform(0.62, 0.80)
-        t.line([(u, v0), (u + rng.uniform(-0.01, 0.01), v0 + rng.uniform(0.08, 0.16))],
-               mix(PEEL, under, 0.40), 1.3)
-    t.hatch(0.04, 0.04, 0.96, 0.28, mix(light, (255, 252, 244), 0.25), 10, 0.12, -0.5, 1.3)
-    t.hatch(0.04, 0.66, 0.96, 0.93, mix(deep, PEEL, 0.35), 12, 0.13, -0.7, 1.35)
-    t.hatch(0.08, 0.36, 0.92, 0.60, mix(col, PEEL, 0.55), 7, 0.10, 0.75, 1.05)
-    t.wear(mix(col, light, 0.5), 6, 1.6)
+    t.line([(0.026, 0.0), (0.026, 1.0)], deep, 1.8)
+    t.line([(0.974, 0.0), (0.974, 1.0)], deep, 1.8)
+    for r in range(1, 25):
+        v = r / 25.0
+        for u in (0.10, 0.30, 0.50, 0.70, 0.90):
+            t.rect(u - 0.010, v + 0.012, u + 0.010, v + 0.026, deep)
+            t.rect(u - 0.005, v + 0.016, u + 0.005, v + 0.022, light)
+    for (cu, cv, ru, rv) in ((0.18, 0.72, 0.030, 0.018), (0.52, 0.44, 0.024, 0.016),
+                             (0.76, 0.24, 0.028, 0.014), (0.40, 0.84, 0.020, 0.012)):
+        t.rect(cu, cv, cu + ru, cv + rv, PEEL)
+        t.rect(cu + ru * 0.25, cv + rv * 0.25, cu + ru * 0.70, cv + rv * 0.70, under)
 
 
 def paint_roof(t, col, rng):
@@ -268,38 +257,30 @@ def paint_roof(t, col, rng):
 
 
 def paint_clapboard(t, col, rng, laps=16):
+    # WP7-CLAP: 3 clean value bands, crisp laps, corner boards, fastener marks.
     light = mix(col, (252, 246, 232), 0.42)
+    mid = mix(col, PEEL, 0.14)
     dark = mix(PEEL, col, 0.30)
     deep = mix(PEEL, WOOD, 0.55)
     under = H("#8B6B4A")
-    bands_v(t, col, rng, light, dark)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for i in range(1, laps):
         v = i / float(laps)
-        t.line([(0.0, v), (1.0, v)], mix(PEEL, under, 0.45), 1.0)
-        t.line([(0.0, v - 0.012), (1.0, v - 0.012)], mix(light, (255, 252, 244), 0.25), 0.8)
+        t.line([(0.0, v), (1.0, v)], mix(PEEL, under, 0.45), 1.8)
+        t.line([(0.0, v - 0.012), (1.0, v - 0.012)], mix(light, (255, 252, 244), 0.25), 1.0)
     t.rect(0.0, 0.0, 0.05, 1.0, mix(col, PEEL, 0.45))
     t.rect(0.95, 0.0, 1.0, 1.0, mix(col, PEEL, 0.58))
-    t.line([(0.05, 0.0), (0.05, 1.0)], deep, 1.6)
-    t.line([(0.95, 0.0), (0.95, 1.0)], deep, 1.6)
-    for _ in range(9):
-        cu = rng.uniform(0.10, 0.86)
-        cv = rng.uniform(0.10, 0.88)
-        ru = rng.uniform(0.035, 0.085)
-        rv = rng.uniform(0.020, 0.045)
-        t.ell(cu, cv, ru, rv, mix(PEEL, col, 0.35))
-        t.ell(cu + ru * 0.15, cv + rv * 0.12, ru * 0.60, rv * 0.58, PEEL)
-        t.ell(cu + ru * 0.20, cv + rv * 0.18, ru * 0.28, rv * 0.28, under)
-    for _ in range(4):
-        u = rng.uniform(0.12, 0.88)
-        v0 = rng.uniform(0.10, 0.40)
-        t.line([(u, v0), (u + rng.uniform(-0.02, 0.02), v0 + rng.uniform(0.14, 0.30))],
-               mix(PEEL, col, 0.40), rng.uniform(1.2, 2.0))
+    t.line([(0.05, 0.0), (0.05, 1.0)], deep, 1.8)
+    t.line([(0.95, 0.0), (0.95, 1.0)], deep, 1.8)
     t.rect(0.0, 0.0, 1.0, 0.045, light)
     t.rect(0.0, 0.955, 1.0, 1.0, mix(dark, deep, 0.35))
-    t.hatch(0.07, 0.06, 0.93, 0.28, mix(light, (255, 252, 244), 0.25), 8, 0.11, -0.55, 1.25)
-    t.hatch(0.07, 0.66, 0.93, 0.93, mix(deep, PEEL, 0.35), 10, 0.12, -0.7, 1.3)
-    t.hatch(0.10, 0.36, 0.90, 0.60, mix(col, PEEL, 0.55), 6, 0.09, 0.75, 1.0)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+    for r in range(1, laps):
+        v = r / float(laps)
+        for u in (0.16, 0.50, 0.84):
+            t.rect(u - 0.012, v + 0.014, u + 0.012, v + 0.032, deep)
+            t.rect(u - 0.005, v + 0.019, u + 0.005, v + 0.027, light)
 
 
 def paint_belfry(t, col, rng):
@@ -550,58 +531,44 @@ def paint_window(t, col, rng, boarded=False):
 
 
 def paint_sign_board(t, col, rng):
+    # WP7-SIGN-BOARD: 3 clean bands, blank face, crisp frame, fasteners.
     light = mix(col, WOOD_L, 0.50)
+    mid = mix(col, WOOD_L, 0.16)
     dark = mix(col, WOOD_D, 0.55)
-    deep = mix(WOOD_D, (14, 10, 8), 0.50)
+    deep = mix(WOOD_D, (22, 18, 14), 0.30)
     c_light = mix(CREAM, (254, 248, 234), 0.40)
     c_dark = mix(PEEL, CREAM, 0.30)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 12)
-    # blank sign face (no lettering)
+    t.rect(0.0, 0.0, 1.0, 1.0, dark)
     t.rect(0.065, 0.11, 0.935, 0.89, CREAM)
     t.rect(0.065, 0.11, 0.935, 0.28, c_light)
     t.rect(0.065, 0.70, 0.935, 0.89, c_dark)
-    for _ in range(14):
-        u = rng.uniform(0.09, 0.68)
-        v = rng.uniform(0.14, 0.86)
-        c = mix(CREAM, PEEL if rng.random() < 0.6 else (252, 246, 232), rng.uniform(0.20, 0.45))
-        t.line([(u, v), (u + rng.uniform(0.10, 0.24), v + rng.uniform(-0.012, 0.012))], c, rng.uniform(1.0, 1.8))
-    t.line([(0.065, 0.11), (0.935, 0.11)], deep, 1.8)
-    t.line([(0.065, 0.89), (0.935, 0.89)], deep, 1.8)
-    t.line([(0.065, 0.11), (0.065, 0.89)], deep, 1.8)
-    t.line([(0.935, 0.11), (0.935, 0.89)], deep, 1.8)
-    t.rect(0.065, 0.11, 0.935, 0.128, mix(c_dark, PEEL, 0.30))
-    t.line([(0.085, 0.896), (0.915, 0.896)], mix(c_light, (255, 255, 250), 0.35), 1.2)
-    # weather streak on the blank face
-    for _ in range(4):
-        u = rng.uniform(0.12, 0.88)
-        v0 = rng.uniform(0.14, 0.28)
-        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + rng.uniform(0.12, 0.28))],
-               mix(PEEL, CREAM, 0.35), 1.2)
+    for vv in (0.28, 0.70):
+        t.line([(0.065, vv), (0.935, vv)], mix(c_dark, PEEL, 0.30), 1.4)
+    t.line([(0.065, 0.11), (0.935, 0.11)], deep, 2.0)
+    t.line([(0.065, 0.89), (0.935, 0.89)], deep, 2.0)
+    t.line([(0.065, 0.11), (0.065, 0.89)], deep, 2.0)
+    t.line([(0.935, 0.11), (0.935, 0.89)], deep, 2.0)
     for (nu, nv) in ((0.032, 0.07), (0.968, 0.07), (0.032, 0.93), (0.968, 0.93)):
-        nail(t, nu, nv, deep, mix(light, (226, 196, 160), 0.35))
-    t.hatch(0.09, 0.72, 0.91, 0.87, mix(PEEL, deep, 0.25), 8, 0.12, -0.65, 1.25)
-    t.hatch(0.09, 0.13, 0.91, 0.26, mix(c_light, (255, 255, 250), 0.25), 6, 0.11, -0.5, 1.15)
-    t.hatch(0.02, 0.62, 0.05, 0.95, deep, 4, 0.10, -0.7, 1.2)
-    t.hatch(0.02, 0.04, 0.98, 0.10, mix(light, (255, 250, 235), 0.20), 5, 0.09, -0.55, 1.1)
-    t.wear(light, 4, 1.5)
+        t.rect(nu - 0.014, nv - 0.016, nu + 0.014, nv + 0.016, deep)
+        t.rect(nu - 0.006, nv - 0.007, nu + 0.006, nv + 0.007, mix(light, (226, 196, 160), 0.35))
 
 
 def paint_sign_post(t, col, rng):
+    # WP7-SIGN-POST: 3 clean bands, crisp edges, fastener marks.
     light = mix(col, WOOD_L, 0.50)
+    mid = mix(col, WOOD_L, 0.16)
     dark = mix(col, WOOD_D, 0.58)
-    deep = mix(WOOD_D, (14, 10, 8), 0.50)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
+    deep = mix(WOOD_D, (22, 18, 14), 0.30)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     t.rect(0.0, 0.0, 1.0, 0.06, light)
     t.rect(0.0, 0.94, 1.0, 1.0, deep)
     t.rect(0.0, 0.0, 0.035, 1.0, deep)
     t.rect(0.965, 0.0, 1.0, 1.0, deep)
-    t.blobs(mix(col, dark, 0.45), 5, 0.08, 0.10, 0.92, 0.90, 0.030)
-    t.hatch(0.07, 0.08, 0.93, 0.28, mix(light, (255, 250, 235), 0.22), 5, 0.10, -0.6, 1.2)
-    t.hatch(0.07, 0.66, 0.93, 0.92, deep, 7, 0.11, -0.7, 1.25)
-    t.hatch(0.11, 0.38, 0.89, 0.58, sh(col, 0.80), 4, 0.09, 0.8, 1.0)
-    t.wear(light, 3, 1.4)
+    for vv in (0.22, 0.50, 0.78):
+        t.rect(0.44, vv - 0.022, 0.56, vv + 0.022, deep)
+        t.rect(0.485, vv - 0.008, 0.515, vv + 0.008, mix(light, (226, 196, 160), 0.35))
 
 
 def paint_kudzu(t, col, rng):

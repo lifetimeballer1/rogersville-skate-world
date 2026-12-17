@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
-| CountryChurch_Nave_Body | white clapboard box + raised door frame, header and lintel cap | 10 × 5 × 16.24 | 0, 3.1, 0.38 | #D6C3A3 3 bands + #A8946F trim | 848 | hull |
+| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, corner boards, sill band + raised door frame | 10.16 × 5 × 16.32 | 0, 3.1, 0.42 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
 | CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
@@ -88,7 +88,7 @@
 
 - [x] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
 - [x] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [x] Budget: paint tris 5872 / cap 6000; ink tris 5872; total 11744 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Budget: paint tris 5944 / cap 6000; ink tris 5944; total 11888 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [x] Hull manifest: 28 hull, 0 detail parts (see Ink)
 
 ## Roof pass (pass 5)
@@ -102,3 +102,9 @@
 - Doors sit 60 mm recessed behind a raised frame, header and lintel cap on `CountryChurch_Nave_Body` (848 tris). All 10 windows get a raised stone sill; the 4 front/rear windows also a raised lintel. Door, threshold and window tiles use 3 clean value bands, crisp pane/panel seams and fastener marks.
 
 <!-- DOORS-PASS-6-country-church -->
+
+## Walls and trim pass (pass 7)
+
+- `CountryChurch_Nave_Body` carries 12 mm sawtooth clapboard lap geometry in its profile rings, 4 raised corner boards and a split raised sill band (920 tris). Nave, piers, clapboard and sign tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
+
+<!-- WALLS-PASS-7-country-church -->

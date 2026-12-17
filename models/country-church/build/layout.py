@@ -20,7 +20,7 @@ All 28 parts hull, 0 detail; building class ink 0.030 m; 5656 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, oct fan = 16k, oct flat = 16k - 4,
 gable fan (n=10) = 20k, pent fan (n=5) = 10k.
-  Base_Piers 180 (rect flat k=23), Nave_Body 848 (rect fan k=100 + 4 door-frame boxes),
+  Base_Piers 180 (rect flat k=23), Nave_Body 920 (rect fan k=100, 12 mm laps + 4 door-frame + 6 corner/band boxes),
   Roof 736 (gable fan k=35 + 3 cap/gutter boxes), Steeple_Base 260 (rect flat k=33),
   Steeple_Belfry 240 (rect fan k=30), Steeple_Spire 140 (oct flat k=9),
   Steeple_Cross 36 (rect flat k=5), Steps_Lower 36 (rect flat k=5),
@@ -28,7 +28,7 @@ gable fan (n=10) = 20k, pent fan (n=5) = 10k.
   Door_Leaf_L/R 150 each (pent fan k=15), Door_Threshold 28 (rect flat k=4),
   4 front/rear windows 224 each + 6 side windows 212 each = 2168 (rect fan k=25 + sill/lintel boxes), Sign_Board 60 (rect flat k=8),
   Sign_Post_L/R 28 each (rect flat k=4), Kudzu_Rear 380 (oct flat k=24),
-  Kudzu_Front 320 (oct fan k=20). Total 5872 = spec budget exactly.
+  Kudzu_Front 320 (oct fan k=20). Total 5944 = spec budget exactly.
 """
 import math
 
@@ -48,7 +48,7 @@ def _pier_rings():
 
 
 R_PIERS = _pier_rings()
-R_NAVE = [(round(0.6 + 5.0 * i / 99.0, 5), 0.0) for i in range(100)]
+R_NAVE = [(round(0.6 + 5.0 * i / 99.0, 5), 0.012 if i % 2 else 0.0) for i in range(100)]
 
 
 def _roof_rings():
@@ -132,7 +132,7 @@ PARTS = [
     # ------------- CountryChurch_Paint (28 parts, 5620 tris; all hull) -------------
     ("Base_Piers", "Paint", (10.0, 0.6, 16.0), (0.0, 0.3, 0.5), "#8C7A64", 180, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PIERS)),
-    ("Nave_Body", "Paint", (10.0, 5.0, 16.24), (0.0, 3.1, 0.38), "#D6C3A3", 848, "prism",
+    ("Nave_Body", "Paint", (10.16, 5.0, 16.32), (0.0, 3.1, 0.42), "#D6C3A3", 920, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_NAVE)),
     ("Roof", "Paint", (11.12, 3.18, 17.0), (0.0, 7.09, 0.5), "#8B939C", 736, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
@@ -232,6 +232,6 @@ def tile_rects():
 if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 28 and tot == 5872 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
+    assert len(PARTS) == 28 and tot == 5944 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))

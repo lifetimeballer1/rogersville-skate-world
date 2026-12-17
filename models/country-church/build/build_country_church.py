@@ -5,7 +5,7 @@
 # materials; STAGE=1..7 add small groups of parts and save the editable blend
 # after each step; STAGE=8 adds the 28 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 28 parts (28 hull, 0 detail), 5872 paint + 5872 ink tris, 2 draws, 2 mats,
+# 28 parts (28 hull, 0 detail), 5944 paint + 5944 ink tris, 2 draws, 2 mats,
 # building class ink 0.030 m. Root node country-church.
 import bpy
 import bmesh
@@ -342,13 +342,29 @@ def _doors_extras(name):
     return [], []
 
 
-def _region_extras(name):
-    if name == "Roof":
-        return _roof_extras(name)
-    ev, ef = _doors_extras(name)
-    if ev:
-        return ev, ef
+# WALLS-PASS-7-country-church: corner boards + raised sill band on Nave_Body
+def _walls_extras(name):
+    if name == "Nave_Body":
+        return _box_list([
+            (-5.08, -4.92, 0.60, 5.60, -7.58, -7.50),
+            (4.92, 5.08, 0.60, 5.60, -7.58, -7.50),
+            (-5.08, -4.92, 0.60, 5.60, 8.50, 8.58),
+            (4.92, 5.08, 0.60, 5.60, 8.50, 8.58),
+            (-5.08, -1.28, 0.60, 0.72, -7.62, -7.50),
+            (1.28, 5.08, 0.60, 0.72, -7.62, -7.50),
+        ])
     return [], []
+
+
+def _region_extras(name):
+    vs, fs = [], []
+    for fn in (_roof_extras, _doors_extras, _walls_extras):
+        ev, ef = fn(name)
+        if ev:
+            off = len(vs)
+            vs.extend(ev)
+            fs.extend([tuple(off + i for i in face) for face in ef])
+    return vs, fs
 
 
 def _sync_docs(glb_bytes):
@@ -627,7 +643,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 5872, src_tris
+        assert src_tris == 5944, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -697,7 +713,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 5872
+        root["source_tris"] = 5944
         root["source_bounds"] = [-7.5, 0.0, -11.0, 7.5, 12.0, 11.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -726,7 +742,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=28 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 5872, paint_tris
+        assert paint_tris == 5944, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:
