@@ -1,4 +1,5 @@
-"""<!-- FO6-layout -->
+"""<!-- FO7-layout -->
+<!-- FO6-layout -->
 <!-- FO5-layout -->
 <!-- FO4-layout -->
 # fixpass2-farm-the-orchard-move-tractor-posts
@@ -315,15 +316,15 @@ PARTS = [
      dict(axis="y", prof="ngon5", c=0.0, cap="fan", rings=R_T4T, scale=S_T4T)),
     ("Tree4_Canopy", "Paint", (1.8, 1.6, 1.8), (10.2, 2.1, -6.6), "#5A7830", 160, "prism",
      dict(axis="y", prof="ngon10", c=0.0, cap="fan", rings=R_T4C, scale=S_T4C)),
-    ("Tractor_Body", "Paint", (1.4, 0.9, 2.6), (1.4, 1.25, -2.9), "#C97A3F", 230, "prism",
+    ("Tractor_Body", "Paint", (1.4, 1.0, 2.6), (1.4, 1.3, -2.9), "#C97A3F", 230, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_TBODY, scale=S_TBODY)),
-    ("Tractor_Wheel_RL", "Paint", (0.34, 1.1, 1.1), (0.62, 0.85, -2.1), "#2B2A28", 90, "prism",
+    ("Tractor_Wheel_RL", "Paint", (0.34, 1.2, 1.1), (0.62, 0.9, -2.1), "#2B2A28", 90, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan", rings=R_WRL)),
-    ("Tractor_Wheel_RR", "Paint", (0.34, 1.1, 1.1), (2.18, 0.85, -2.1), "#2B2A28", 90, "prism",
+    ("Tractor_Wheel_RR", "Paint", (0.34, 1.2, 1.1), (2.18, 0.9, -2.1), "#2B2A28", 90, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan", rings=R_WRR)),
-    ("Tractor_Wheel_FL", "Paint", (0.26, 0.8, 0.8), (0.72, 0.7, -3.7), "#2B2A28", 70, "prism",
+    ("Tractor_Wheel_FL", "Paint", (0.26, 0.9, 0.8), (0.72, 0.75, -3.7), "#2B2A28", 70, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan1", rings=R_WFL)),
-    ("Tractor_Wheel_FR", "Paint", (0.26, 0.8, 0.8), (2.08, 0.7, -3.7), "#2B2A28", 70, "prism",
+    ("Tractor_Wheel_FR", "Paint", (0.26, 0.9, 0.8), (2.08, 0.75, -3.7), "#2B2A28", 70, "prism",
      dict(axis="x", prof="ngon9", c=0.0, cap="fan1", rings=R_WFR)),
     ("Tractor_Seat", "Paint", (0.6, 0.5, 0.6), (1.4, 1.95, -2.4), "#43332A", 70, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_SEAT)),
@@ -341,11 +342,11 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_PALLET)),
     ("Pallet_2", "Paint", (1.4, 0.16, 1.2), (3.9, 0.54, -2.9), "#907060", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_PALLET)),
-    ("Tilled_Row_1", "Paint", (5.4, 0.16, 1.0), (9.0, 0.38, 1.0), "#5C4A3A", 60, "prism",
+    ("Tilled_Row_1", "Paint", (5.4, 0.20, 1.0), (9.0, 0.40, 1.0), "#5C4A3A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ROW1)),
-    ("Tilled_Row_2", "Paint", (5.4, 0.16, 1.0), (9.0, 0.38, 2.6), "#5C4A3A", 60, "prism",
+    ("Tilled_Row_2", "Paint", (5.4, 0.20, 1.0), (9.0, 0.40, 2.6), "#5C4A3A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ROW2)),
-    ("Tilled_Row_3", "Paint", (5.4, 0.16, 1.0), (9.0, 0.38, 4.2), "#5C4A3A", 60, "prism",
+    ("Tilled_Row_3", "Paint", (5.4, 0.20, 1.0), (9.0, 0.40, 4.2), "#5C4A3A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ROW3)),
     ("Fence_Post_1", "Paint", (0.16, 1.1, 0.16), (5.0, 0.85, 8.62), "#6A5040", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),

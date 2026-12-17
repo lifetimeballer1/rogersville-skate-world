@@ -116,3 +116,9 @@
 - walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: fence posts moved 0.02 m proud of the rails. Counts unchanged: paint 5998, ink 5998, total 11996.
 
 <!-- FO6-spec -->
+
+## ground fix round 1 (FO7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: tractor body and wheels raised 0.1 m taller from the same base; tilled rows raised to y 0.3..0.5. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO7-spec -->

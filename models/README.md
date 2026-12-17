@@ -655,3 +655,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 7 (walls, FO6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: fence posts moved 0.02 m proud of the rails. Counts unchanged: 42 parts, paint 5,998, ink 5,998, total 11,996.
 
 <!-- FO6-readme -->
+
+- **Fix pass 8 (ground, FO7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: tractor body and wheels raised 0.1 m taller from the same base; tilled rows raised to y 0.3..0.5. Counts unchanged: 42 parts, paint 5,998, ink 5,998, total 11,996.
+
+<!-- FO7-readme -->
