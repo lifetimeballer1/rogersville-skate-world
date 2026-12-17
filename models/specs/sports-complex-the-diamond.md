@@ -78,8 +78,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 48 hull, 0 detail parts (48 rows). Hull: Field_Slab, Infield_Dirt, Home_Plate, Base_First, Base_Second, Base_Third, Pitcher_Mound, Backstop_Fence, Backstop_Post_L, Backstop_Post_R, Backstop_TopRail, Bleacher_Base, Bleacher_Step_1, Bleacher_Step_2, Bleacher_Step_3, Bleacher_Step_4, Bleacher_Canopy, Bleacher_Post_1, Bleacher_Post_2, Bleacher_Post_3, Bleacher_Post_4, Dugout_L_Wall, Dugout_L_Roof, Dugout_L_Post_1, Dugout_L_Post_2, Dugout_L_Bench, Dugout_R_Wall, Dugout_R_Roof, Dugout_R_Post_1, Dugout_R_Post_2, Dugout_R_Bench, Outfield_Fence_Main, Outfield_Post_1, Outfield_Post_2, Outfield_Post_3, Outfield_Post_4, Outfield_Gate, Scoreboard_Post_L, Scoreboard_Post_R, Scoreboard_Board, Light_Pole_1_Shaft, Light_Pole_1_Head, Light_Pole_2_Shaft, Light_Pole_2_Head, Light_Pole_3_Shaft, Light_Pole_3_Head, Light_Pole_4_Shaft, Light_Pole_4_Head. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_sports-complex-the-diamond`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_sports-complex-the-diamond`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 9.230 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -103,3 +103,5 @@
 - [ ] Collision box matches Bounds: x -20..20, y 0..9.2, z -20..20 m
 - [ ] Budget: paint tris 5226 / cap 6000; ink tris 5226; total 10452 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 48 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-sports-complex-the-diamond-spec -->

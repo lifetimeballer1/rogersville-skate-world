@@ -1,0 +1,83 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 207783 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Field_Slab           tris  320 faces 164 vol ok
+part Infield_Dirt         tris  160 faces  84 vol ok
+part Home_Plate           tris   40 faces  24 vol ok
+part Base_First           tris   40 faces  24 vol ok
+part Base_Second          tris   40 faces  24 vol ok
+part Base_Third           tris   40 faces  24 vol ok
+part Pitcher_Mound        tris   60 faces  26 vol ok
+stage built 7 new parts, col steps [167, 41, 162]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 223261 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Backstop_Fence       tris  260 faces 130 vol ok
+part Backstop_Post_L      tris   40 faces  24 vol ok
+part Backstop_Post_R      tris   40 faces  24 vol ok
+part Backstop_TopRail     tris   50 faces  30 vol ok
+stage built 4 new parts, col steps [106, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 226972 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Bleacher_Base        tris  120 faces  64 vol ok
+part Bleacher_Step_1      tris   90 faces  50 vol ok
+part Bleacher_Step_2      tris   90 faces  50 vol ok
+part Bleacher_Step_3      tris   90 faces  50 vol ok
+part Bleacher_Step_4      tris   90 faces  50 vol ok
+part Bleacher_Canopy      tris  170 faces  90 vol ok
+part Bleacher_Post_1      tris   40 faces  24 vol ok
+part Bleacher_Post_2      tris   40 faces  24 vol ok
+part Bleacher_Post_3      tris   40 faces  24 vol ok
+part Bleacher_Post_4      tris   40 faces  24 vol ok
+stage built 10 new parts, col steps [249, 0, 201]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 238916 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Dugout_L_Wall        tris  160 faces  84 vol ok
+part Dugout_L_Roof        tris  200 faces 104 vol ok
+part Dugout_L_Post_1      tris   40 faces  24 vol ok
+part Dugout_L_Post_2      tris   40 faces  24 vol ok
+part Dugout_L_Bench       tris  100 faces  50 vol ok
+part Dugout_R_Wall        tris  160 faces  84 vol ok
+part Dugout_R_Roof        tris  200 faces 104 vol ok
+part Dugout_R_Post_1      tris   40 faces  24 vol ok
+part Dugout_R_Post_2      tris   40 faces  24 vol ok
+part Dugout_R_Bench       tris  100 faces  50 vol ok
+stage built 10 new parts, col steps [286, 0, 286]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 250482 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Outfield_Fence_Main  tris  420 faces 210 vol ok
+part Outfield_Post_1      tris   44 faces  22 vol ok
+part Outfield_Post_2      tris   44 faces  22 vol ok
+part Outfield_Post_3      tris   44 faces  22 vol ok
+part Outfield_Post_4      tris   44 faces  22 vol ok
+part Outfield_Gate        tris  150 faces  77 vol ok
+stage built 6 new parts, col steps [186, 0, 189]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 259697 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Scoreboard_Post_L    tris   60 faces  30 vol ok
+part Scoreboard_Post_R    tris   60 faces  30 vol ok
+part Scoreboard_Board     tris  420 faces 210 vol ok
+stage built 3 new parts, col steps [135, 0, 135]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 264400 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Light_Pole_1_Shaft   tris  110 faces  57 vol ok
+part Light_Pole_1_Head    tris  130 faces  67 vol ok
+part Light_Pole_2_Shaft   tris  110 faces  57 vol ok
+part Light_Pole_2_Head    tris  130 faces  67 vol ok
+part Light_Pole_3_Shaft   tris  110 faces  57 vol ok
+part Light_Pole_3_Head    tris  130 faces  67 vol ok
+part Light_Pole_4_Shaft   tris  110 faces  57 vol ok
+part Light_Pole_4_Head    tris  130 faces  67 vol ok
+stage built 8 new parts, col steps [200, 88, 208]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 274605 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -20.0000..20.0000 y 0.0000..9.2000 z -20.0000..20.0000
+INK src_verts=2709 src_tris=5226 -> verts=2709 tris=5226 maxdisp=0.0450 clamped=524 grounded=80 dropped_inner=2741
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.blend 336139 bytes (editable, 48 parts + ink + 48 empties)
+GROUP Paint -> Diamond_Paint parts=48 tris=5226 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sports-complex-the-diamond\sports-complex-the-diamond.glb 929748 bytes (908.0 KB) sha256=15ca327780e4ffe12668d61e28cdbfd3679bb03bfc5d09b8c95a4669cd7da536
+MANIFEST sports-complex-the-diamond bytes 929748
+README sports-complex-the-diamond GLB bytes 929748
+BUILD_DONE

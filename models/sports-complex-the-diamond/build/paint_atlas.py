@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for sports-complex-the-diamond (system Python + PIL).
+"""# fixpass1-sports-complex-the-diamond-atlas
+Hand-painted 1024 px atlas for sports-complex-the-diamond (system Python + PIL).
 
 48 tiles: Field_Slab, Infield_Dirt, Outfield_Fence_Main, Scoreboard_Board
 256 px; Backstop_Fence, Bleacher_Canopy 192 px; Bleacher_Base, Bleacher_Step_1..4,
@@ -707,6 +708,15 @@ def main():
     assert len(rects) == 48, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 

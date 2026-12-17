@@ -1,3 +1,4 @@
+# fixpass1-sports-complex-the-diamond-build
 # sports-complex-the-diamond build (spec models/specs/sports-complex-the-diamond.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. Staged: STAGE=0 resets the scene and makes the two
@@ -169,7 +170,8 @@ def make_ink_material():
 
 def ensure_materials():
     os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+    if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+        shutil.copyfile(ATLAS_SRC, ATLAS_DST)
     img = bpy.data.images.get(ATLAS_IMG)
     if img is None:
         img = bpy.data.images.load(ATLAS_DST)
@@ -230,10 +232,24 @@ def assign_uv(obj, p, rect):
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
+        # aspect-fit each face into its tile so texel density is uniform (no UV stretch)
+        _xs = [vs[me.loops[li].vertex_index].co.x for li in poly.loop_indices]
+        _ys = [vs[me.loops[li].vertex_index].co.z for li in poly.loop_indices]
+        _zs = [-vs[me.loops[li].vertex_index].co.y for li in poly.loop_indices]
+        if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
+            _fw = max(_zs) - min(_zs); _fh = max(_ys) - min(_ys)
+        elif abs(ny) >= abs(nz):
+            _fw = max(_xs) - min(_xs); _fh = max(_zs) - min(_zs)
+        else:
+            _fw = max(_xs) - min(_xs); _fh = max(_ys) - min(_ys)
+        _fs = max(_fw, _fh, 1e-9)
+        _su = _fw / _fs; _sv = _fh / _fs
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
             sx_, sy_, sz_ = co.x, co.z, -co.y
             u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
+            u = 0.5 + (u - 0.5) * _su
+            v = 0.5 + (v - 0.5) * _sv
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
@@ -392,7 +408,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 2.5 * L.INK_T
+        cap = 1.5 * L.INK_T
         maxdisp = 0.0
         clamped = 0
         grounded = 0
@@ -409,6 +425,8 @@ def finalize(painted_mat, ink_mat):
             if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
                 ime.vertices[src_verts + i].co.z = 0.0
                 grounded += 1
+            if ime.vertices[src_verts + i].co.z > 9.230:
+                ime.vertices[src_verts + i].co.z = 9.230
         ime.update()
         bm = bmesh.new()
         bm.from_mesh(ime)
@@ -515,6 +533,25 @@ def finalize(painted_mat, ink_mat):
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
     assert _glb_bytes < 1536 * 1024, _glb_bytes
+    import re as _re
+    _mp = os.path.join(REPO, "models", "manifest.json")
+    with open(_mp, "r", encoding="utf-8", newline="") as _fh:
+        _mt = _fh.read()
+    _mt2, _mn = _re.subn(r'("id": "sports-complex-the-diamond",\s*"file": "sports-complex-the-diamond/sports-complex-the-diamond\.glb",\s*"bytes": )\d+',
+                         lambda m: m.group(1) + str(_glb_bytes), _mt, count=1)
+    if _mn == 1:
+        with open(_mp, "w", encoding="utf-8", newline="") as _fh:
+            _fh.write(_mt2)
+        log("MANIFEST sports-complex-the-diamond bytes", _glb_bytes)
+    _rp = os.path.join(REPO, "models", "README.md")
+    with open(_rp, "r", encoding="utf-8", newline="") as _fh:
+        _rt = _fh.read()
+    _rt2 = _re.sub(r"GLB [\d,]+ B \([\d.]+ KB\)",
+                   lambda m: "GLB %s B (%.1f KB)" % (format(_glb_bytes, ","), _glb_bytes / 1024.0), _rt, count=1)
+    if _rt2 != _rt:
+        with open(_rp, "w", encoding="utf-8", newline="") as _fh:
+            _fh.write(_rt2)
+        log("README sports-complex-the-diamond GLB bytes", _glb_bytes)
     log("BUILD_DONE")
 
 
