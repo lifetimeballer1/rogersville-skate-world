@@ -442,15 +442,24 @@ export function createVisualDressing({
     buildingGrid.insertBox(bb[0] - 3, bb[1] + 3, bb[2] - 3, bb[3] + 3, bb);
   }
 
-  for (const line of water) {
+  for (const rec of water) {
+    // town.json water records carry {kind, water, name, pts}; legacy bare
+    // polylines are still accepted. Clearance follows the real channel
+    // width (data/game/water.json defaults), not a flat 2.5 m, so dressing
+    // never plants in First Creek or on Weaver Branch's banks.
+    const line = Array.isArray(rec) ? rec : (rec && rec.pts);
     if (!Array.isArray(line) || line.length < 2) continue;
-    const closed = line.length > 2
-      && Math.hypot(line[0][0] - line[line.length - 1][0],
-        line[0][1] - line[line.length - 1][1]) < 2;
+    const closed = rec && !Array.isArray(rec)
+      ? rec.kind === 'water_area'
+      : line.length > 2
+        && Math.hypot(line[0][0] - line[line.length - 1][0],
+          line[0][1] - line[line.length - 1][1]) < 2;
     if (closed) {
       waterPolys.push(line);
     } else {
-      waterLines.push(line);
+      const cls = rec && !Array.isArray(rec) ? rec.water : 'stream';
+      const clear = cls === 'river' ? 9.5 : 4.5;
+      waterLines.push({ pts: line, clear });
     }
   }
 
@@ -478,10 +487,10 @@ export function createVisualDressing({
     for (const poly of waterPolys) {
       if (pointInPolygon(x, y, poly)) return false;
     }
-    for (const line of waterLines) {
+    for (const { pts: line, clear } of waterLines) {
       for (let i = 0; i < line.length - 1; i++) {
         const a = line[i], b = line[i + 1];
-        if (distancePointSegment(x, y, a[0], a[1], b[0], b[1]) < 2.5) return false;
+        if (distancePointSegment(x, y, a[0], a[1], b[0], b[1]) < clear) return false;
       }
     }
 
