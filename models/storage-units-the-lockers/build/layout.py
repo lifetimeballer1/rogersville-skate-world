@@ -1,4 +1,5 @@
-"""<!-- LK5-layout -->
+"""<!-- LK6-layout -->
+<!-- LK5-layout -->
 <!-- LK4-layout -->
 # fixpass2-storage-units-the-lockers-seat-fence
 Shared layout for storage-units-the-lockers (spec models/specs/storage-units-the-lockers.md).
@@ -237,21 +238,21 @@ PARTS = [
      dict(axis="y", prof="oct", c=0.09, cap="flat", rings=R_VENT)),
     ("Fascia_Front", "Paint", (16.6, 0.18, 0.18), (-0.5, 3.02, -1.72), "#6E7048", 80, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_FASCIA)),
-    ("Bollard_1", "Paint", (0.16, 0.65, 0.16), (-7.8, 0.485, -1.85), "#A6512A", 44, "prism",
+    ("Bollard_1", "Paint", (0.16, 0.65, 0.16), (-7.8, 0.485, -1.88), "#A6512A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),
-    ("Bollard_2", "Paint", (0.16, 0.65, 0.16), (-1.2, 0.485, -1.85), "#A6512A", 44, "prism",
+    ("Bollard_2", "Paint", (0.16, 0.65, 0.16), (-1.2, 0.485, -1.88), "#A6512A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),
-    ("Bollard_3", "Paint", (0.16, 0.65, 0.16), (5.5, 0.485, -1.85), "#A6512A", 44, "prism",
+    ("Bollard_3", "Paint", (0.16, 0.65, 0.16), (5.5, 0.485, -1.88), "#A6512A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),
     ("Door_Light", "Paint", (0.24, 0.28, 0.2), (6.6, 2.56, -1.68), "#D6C3A3", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_LIGHT)),
-    ("Fence_Post_1", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, -3.6), "#56606A", 36, "prism",
+    ("Fence_Post_1", "Paint", (0.08, 1.6, 0.08), (8.57, 0.96, -3.6), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_2", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, -1.4), "#56606A", 36, "prism",
+    ("Fence_Post_2", "Paint", (0.08, 1.6, 0.08), (8.57, 0.96, -1.4), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_3", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, 0.8), "#56606A", 36, "prism",
+    ("Fence_Post_3", "Paint", (0.08, 1.6, 0.08), (8.57, 0.96, 0.8), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_4", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, 2.9), "#56606A", 36, "prism",
+    ("Fence_Post_4", "Paint", (0.08, 1.6, 0.08), (8.57, 0.96, 2.9), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
     ("Fence_Panel_1", "Paint", (0.07, 1.4, 2.1), (8.55, 0.86, -2.5), "#8B939C", 110, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FPANEL1)),
