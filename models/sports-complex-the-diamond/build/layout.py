@@ -1,3 +1,5 @@
+# GROUND-PASS-8-sports-complex-the-diamond
+# WALLS-PASS-7-sports-complex-the-diamond
 # DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
@@ -172,15 +174,15 @@ def lin(t0, t1, k, ins):
 
 
 # Field slab: 40 rings along x -20..20, alternating 0 / 0.02 m mowing relief. 8*40 = 320
-R_FIELD = alt(-20.0, 20.0, 40, 0.02)
+R_FIELD = alt(-20.0, 20.0, 38, 0.02)
 # Infield dirt: 20 rings along x -10..10, alternating 0 / 0.02 m dirt relief. 8*20 = 160
-R_INFIELD = alt(-10.0, 10.0, 20, 0.02)
+R_INFIELD = alt(-10.0, 10.0, 18, 0.02)
 # Home plate and bases: 5 rings along y 0.28..0.36, rect fan = 8*5 = 40
 R_PLATE = alt(0.28, 0.36, 5, 0.015)
 # Pitcher mound: 4 rings along y 0.28..0.40, oct flat = 16*4 - 4 = 60 (8-sided)
 R_MOUND = alt(0.28, 0.40, 4, 0.03)
 # Backstop fence: 33 rings along x -5..5, rect flat = 8*33 - 4 = 260
-R_BACKSTOP = alt(-5.0, 5.0, 33, 0.02)
+R_BACKSTOP = alt(-5.0, 5.0, 31, 0.02)
 # Backstop posts: 5 rings along y 0.2..3.2, rect fan = 8*5 = 40
 R_BPOST = alt(0.2, 3.2, 5, 0.02)
 # Backstop top rail: 5 rings along x -5.1..5.1, pent fan = 10*5 = 50
@@ -197,7 +199,7 @@ R_BCANOPY = alt(-6.2, 6.2, 33, 0.012)
 # Bleacher canopy posts: 5 rings along y 0.6..3.3, rect fan = 8*5 = 40
 R_BPOST2 = alt(0.6, 3.3, 5, 0.015)
 # Dugout walls: 20 rings along z -1.3..3.3, rect fan = 8*20 = 160
-R_DWALL = alt(-1.3, 3.3, 20, 0.02)
+R_DWALL = alt(-1.3, 3.3, 18, 0.02)
 # Dugout roofs: 25 rings along z -1.5..3.5, rect fan = 8*25 = 200
 R_DROOF = alt(-1.5, 3.5, 41, 0.012)
 # Dugout posts: 5 rings along y 0.2..2.4, rect fan = 8*5 = 40
@@ -205,29 +207,29 @@ R_DPOST = alt(0.2, 2.4, 5, 0.015)
 # Dugout benches: 13 rings along z -1..3, rect flat = 8*13 - 4 = 100
 R_DBENCH = alt(-1.0, 3.0, 13, 0.02)
 # Outfield fence: 53 rings along x -19..19, rect flat = 8*53 - 4 = 420
-R_OFENCE = alt(-19.0, 19.0, 53, 0.02)
+R_OFENCE = alt(-19.0, 19.0, 51, 0.02)
 # Outfield posts: 6 rings along y 0.2..3.1, rect flat = 8*6 - 4 = 44
 R_OPOST = alt(0.2, 3.1, 6, 0.02)
 # Outfield gate: 19 rings along x -1.5..1.5, rect fan1 = 8*19 - 2 = 150
 R_GATE = alt(-1.5, 1.5, 19, 0.02)
 # Scoreboard posts: 8 rings along y 0.2..4.7, rect flat = 8*8 - 4 = 60
-R_SPOST = alt(0.2, 4.7, 8, 0.025)
+R_SPOST = alt(0.2, 4.7, 6, 0.025)
 # Scoreboard board: 53 rings along x -3..3, rect flat = 8*53 - 4 = 420
 R_SBOARD = alt(-3.0, 3.0, 53, 0.025)
 # Light pole shafts: 7 rings along y 0.2..8.6, oct fan1 = 16*7 - 2 = 110 (8-sided)
-R_LSHAFT = alt(0.2, 8.6, 7, 0.02)
+R_LSHAFT = alt(0.2, 8.6, 6, 0.02)
 # Light pole heads: 11 rings along z 11.88..12.12 (poles 1-2) or -12.12..-11.88 (poles 3-4), hex fan1 = 12*11 - 2 = 130
 R_LHEAD = alt(11.88, 12.12, 11, 0.02)
 R_LHEAD_N = alt(-12.12, -11.88, 11, 0.02)
 
-for _nm, _r, _k in (("FIELD", R_FIELD, 40), ("INFIELD", R_INFIELD, 20), ("PLATE", R_PLATE, 5),
-                    ("MOUND", R_MOUND, 4), ("BACKSTOP", R_BACKSTOP, 33), ("BPOST", R_BPOST, 5),
+for _nm, _r, _k in (("FIELD", R_FIELD, 38), ("INFIELD", R_INFIELD, 18), ("PLATE", R_PLATE, 5),
+                    ("MOUND", R_MOUND, 4), ("BACKSTOP", R_BACKSTOP, 31), ("BPOST", R_BPOST, 5),
                     ("BRAIL", R_BRAIL, 5), ("BBASE", R_BBASE, 15), ("BSTEP1", R_BSTEP1, 9),
                     ("BSTEP2", R_BSTEP2, 9), ("BSTEP3", R_BSTEP3, 9), ("BSTEP4", R_BSTEP4, 9),
-                    ("BCANOPY", R_BCANOPY, 33), ("BPOST2", R_BPOST2, 5), ("DWALL", R_DWALL, 20),
+                    ("BCANOPY", R_BCANOPY, 33), ("BPOST2", R_BPOST2, 5), ("DWALL", R_DWALL, 18),
                     ("DROOF", R_DROOF, 41), ("DPOST", R_DPOST, 5), ("DBENCH", R_DBENCH, 13),
-                    ("OFENCE", R_OFENCE, 53), ("OPOST", R_OPOST, 6), ("GATE", R_GATE, 19),
-                    ("SPOST", R_SPOST, 8), ("SBOARD", R_SBOARD, 53), ("LSHAFT", R_LSHAFT, 7),
+                    ("OFENCE", R_OFENCE, 51), ("OPOST", R_OPOST, 6), ("GATE", R_GATE, 19),
+                    ("SPOST", R_SPOST, 6), ("SBOARD", R_SBOARD, 53), ("LSHAFT", R_LSHAFT, 6),
                     ("LHEAD", R_LHEAD, 11), ("LHEAD_N", R_LHEAD_N, 11)):
     assert len(_r) == _k, (_nm, len(_r), _k)
     assert all(_r[j][0] < _r[j + 1][0] for j in range(len(_r) - 1)), _nm
@@ -235,9 +237,9 @@ for _nm, _r, _k in (("FIELD", R_FIELD, 40), ("INFIELD", R_INFIELD, 20), ("PLATE"
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- Diamond_Paint (48 parts, 5990 tris; all hull) ----------------
-    ("Field_Slab", "Paint", (40.0, 0.2, 40.0), (0.0, 0.1, 0.0), "#6E7048", 320, "prism",
+    ("Field_Slab", "Paint", (40.0, 0.28, 40.0), (0.0, 0.14, 0.0), "#6E7048", 316, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_FIELD)),
-    ("Infield_Dirt", "Paint", (20.0, 0.08, 20.0), (0.0, 0.24, 1.0), "#A6512A", 160, "prism",
+    ("Infield_Dirt", "Paint", (20.0, 0.14, 20.0), (0.0, 0.27, 1.0), "#A6512A", 156, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_INFIELD)),
     ("Home_Plate", "Paint", (0.5, 0.08, 0.5), (0.0, 0.32, -7.5), "#D6C3A3", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PLATE)),
@@ -247,9 +249,9 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PLATE)),
     ("Base_Third", "Paint", (0.4, 0.08, 0.4), (-8.49, 0.32, 0.99), "#E8E1CF", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_PLATE)),
-    ("Pitcher_Mound", "Paint", (2.6, 0.12, 2.6), (0.0, 0.34, -0.4), "#A6512A", 60, "prism",
+    ("Pitcher_Mound", "Paint", (2.6, 0.16, 2.6), (0.0, 0.36, -0.4), "#A6512A", 84, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="flat", rings=R_MOUND)),
-    ("Backstop_Fence", "Paint", (10.0, 2.8, 0.1), (0.0, 1.6, -11.5), "#8B939C", 260, "prism",
+    ("Backstop_Fence", "Paint", (10.0, 2.8, 0.16), (0.0, 1.6, -11.5), "#8B939C", 256, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BACKSTOP)),
     ("Backstop_Post_L", "Paint", (0.12, 3.0, 0.12), (-5.0, 1.7, -11.5), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST)),
@@ -277,7 +279,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
     ("Bleacher_Post_4", "Paint", (0.14, 2.7, 0.14), (6.07, 1.95, -15.7), "#56606A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_BPOST2)),
-    ("Dugout_L_Wall", "Paint", (0.2, 2.2, 4.6), (-17.0, 1.3, 1.0), "#6E7048", 160, "prism",
+    ("Dugout_L_Wall", "Paint", (0.58, 2.2, 4.6), (-16.85, 1.3, 1.0), "#6E7048", 168, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DWALL)),
     ("Dugout_L_Roof", "Paint", (2.52, 0.37, 5.0), (-15.8, 2.445, 1.0), "#8B939C", 388, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DROOF)),
@@ -287,7 +289,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_DPOST)),
     ("Dugout_L_Bench", "Paint", (0.5, 0.5, 4.0), (-16.4, 0.45, 1.0), "#6A5040", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_DBENCH)),
-    ("Dugout_R_Wall", "Paint", (0.2, 2.2, 4.6), (17.0, 1.3, 1.0), "#6E7048", 160, "prism",
+    ("Dugout_R_Wall", "Paint", (0.58, 2.2, 4.6), (16.85, 1.3, 1.0), "#6E7048", 168, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DWALL)),
     ("Dugout_R_Roof", "Paint", (2.52, 0.37, 5.0), (15.8, 2.445, 1.0), "#8B939C", 388, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DROOF)),
@@ -297,7 +299,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_DPOST)),
     ("Dugout_R_Bench", "Paint", (0.5, 0.5, 4.0), (16.4, 0.45, 1.0), "#6A5040", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_DBENCH)),
-    ("Outfield_Fence_Main", "Paint", (38.0, 2.6, 0.12), (0.0, 1.5, 19.5), "#8B939C", 420, "prism",
+    ("Outfield_Fence_Main", "Paint", (38.0, 2.72, 0.16), (0.0, 1.56, 19.5), "#8B939C", 416, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_OFENCE)),
     ("Outfield_Post_1", "Paint", (0.2, 2.9, 0.2), (-18.9, 1.65, 19.66), "#56606A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
@@ -309,29 +311,90 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_OPOST)),
     ("Outfield_Gate", "Paint", (3.0, 2.4, 0.16), (0.0, 1.4, 19.64), "#56606A", 318, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_GATE)),
-    ("Scoreboard_Post_L", "Paint", (0.2, 4.5, 0.2), (-2.4, 2.45, 18.7), "#56606A", 60, "prism",
+    ("Scoreboard_Post_L", "Paint", (0.28, 4.5, 0.28), (-2.4, 2.45, 18.7), "#56606A", 56, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_SPOST)),
-    ("Scoreboard_Post_R", "Paint", (0.2, 4.5, 0.2), (2.4, 2.45, 18.7), "#56606A", 60, "prism",
+    ("Scoreboard_Post_R", "Paint", (0.28, 4.5, 0.28), (2.4, 2.45, 18.7), "#56606A", 56, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_SPOST)),
     ("Scoreboard_Board", "Paint", (6.0, 2.4, 0.3), (0.0, 5.7, 18.7), "#6E7048", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SBOARD)),
-    ("Light_Pole_1_Shaft", "Paint", (0.2, 8.4, 0.2), (-16.0, 4.4, 12.0), "#56606A", 110, "prism",
+    ("Light_Pole_1_Shaft", "Paint", (0.28, 8.4, 0.28), (-16.0, 4.4, 12.0), "#56606A", 106, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="fan1", rings=R_LSHAFT)),
     ("Light_Pole_1_Head", "Paint", (1.8, 0.6, 0.24), (-16.0, 8.9, 12.0), "#8B939C", 130, "prism",
      dict(axis="z", prof="ngon6", c=0.0, cap="fan1", rings=R_LHEAD)),
-    ("Light_Pole_2_Shaft", "Paint", (0.2, 8.4, 0.2), (16.0, 4.4, 12.0), "#56606A", 110, "prism",
+    ("Light_Pole_2_Shaft", "Paint", (0.28, 8.4, 0.28), (16.0, 4.4, 12.0), "#56606A", 106, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="fan1", rings=R_LSHAFT)),
     ("Light_Pole_2_Head", "Paint", (1.8, 0.6, 0.24), (16.0, 8.9, 12.0), "#8B939C", 130, "prism",
      dict(axis="z", prof="ngon6", c=0.0, cap="fan1", rings=R_LHEAD)),
-    ("Light_Pole_3_Shaft", "Paint", (0.2, 8.4, 0.2), (-16.0, 4.4, -12.0), "#56606A", 110, "prism",
+    ("Light_Pole_3_Shaft", "Paint", (0.28, 8.4, 0.28), (-16.0, 4.4, -12.0), "#56606A", 106, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="fan1", rings=R_LSHAFT)),
     ("Light_Pole_3_Head", "Paint", (1.8, 0.6, 0.24), (-16.0, 8.9, -12.0), "#8B939C", 130, "prism",
      dict(axis="z", prof="ngon6", c=0.0, cap="fan1", rings=R_LHEAD_N)),
-    ("Light_Pole_4_Shaft", "Paint", (0.2, 8.4, 0.2), (16.0, 4.4, -12.0), "#56606A", 110, "prism",
+    ("Light_Pole_4_Shaft", "Paint", (0.28, 8.4, 0.28), (16.0, 4.4, -12.0), "#56606A", 106, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="fan1", rings=R_LSHAFT)),
     ("Light_Pole_4_Head", "Paint", (1.8, 0.6, 0.24), (16.0, 8.9, -12.0), "#8B939C", 130, "prism",
      dict(axis="z", prof="ngon6", c=0.0, cap="fan1", rings=R_LHEAD_N)),
 ]
+
+
+
+# WALLS-PASS-7-sports-complex-the-diamond: plinth bands, top rail, base collars.
+def wall_extras(name):
+    boxes = []
+    if name == "Backstop_Fence":
+        boxes = [(-5.0, 5.0, 0.20, 0.36, -11.58, -11.42)]
+    elif name == "Dugout_L_Wall":
+        boxes = [(-17.14, -16.86, 0.20, 0.36, -1.3, 3.3)]
+    elif name == "Dugout_R_Wall":
+        boxes = [(16.86, 17.14, 0.20, 0.36, -1.3, 3.3)]
+    elif name == "Outfield_Fence_Main":
+        boxes = [(-19.0, 19.0, 2.80, 2.92, 19.42, 19.58)]
+    elif name == "Scoreboard_Post_L":
+        boxes = [(-2.54, -2.26, 0.20, 0.34, 18.56, 18.84)]
+    elif name == "Scoreboard_Post_R":
+        boxes = [(2.26, 2.54, 0.20, 0.34, 18.56, 18.84)]
+    elif name == "Light_Pole_1_Shaft":
+        boxes = [(-16.14, -15.86, 0.20, 0.36, 11.86, 12.14)]
+    elif name == "Light_Pole_2_Shaft":
+        boxes = [(15.86, 16.14, 0.20, 0.36, 11.86, 12.14)]
+    elif name == "Light_Pole_3_Shaft":
+        boxes = [(-16.14, -15.86, 0.20, 0.36, -12.14, -11.86)]
+    elif name == "Light_Pole_4_Shaft":
+        boxes = [(15.86, 16.14, 0.20, 0.36, -12.14, -11.86)]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _roof_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+
+# GROUND-PASS-8-sports-complex-the-diamond: curb strip, base-path band, mound rim, dugout lips.
+def ground_extras(name):
+    boxes = []
+    if name == "Field_Slab":
+        boxes = [(-19.8, 19.8, 0.20, 0.28, -19.9, -19.6)]
+    elif name == "Infield_Dirt":
+        boxes = [(-10.0, 10.0, 0.28, 0.34, -9.0, -8.7)]
+    elif name == "Pitcher_Mound":
+        boxes = [(-1.30, -1.18, 0.28, 0.44, -1.7, 0.9),
+                 (1.18, 1.30, 0.28, 0.44, -1.7, 0.9)]
+    elif name == "Dugout_L_Wall":
+        boxes = [(-16.86, -16.56, 0.20, 0.28, -1.3, 3.3)]
+    elif name == "Dugout_R_Wall":
+        boxes = [(16.56, 16.86, 0.20, 0.28, -1.3, 3.3)]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _roof_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
 

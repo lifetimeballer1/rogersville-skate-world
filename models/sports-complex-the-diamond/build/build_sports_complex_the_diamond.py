@@ -1,3 +1,5 @@
+# GROUND-PASS-8-sports-complex-the-diamond
+# WALLS-PASS-7-sports-complex-the-diamond
 # DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
@@ -201,7 +203,25 @@ def to_bl(v):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        if name == "Bleacher_Canopy":
+        if name == "Field_Slab":
+            vs, fs = L.gen_prism(prm, (0.0, 0.1, 0.0), (40.0, 0.2, 40.0))
+        elif name == "Infield_Dirt":
+            vs, fs = L.gen_prism(prm, (0.0, 0.24, 1.0), (20.0, 0.08, 20.0))
+        elif name == "Pitcher_Mound":
+            vs, fs = L.gen_prism(prm, (0.0, 0.34, -0.4), (2.6, 0.12, 2.6))
+        elif name == "Dugout_L_Wall":
+            vs, fs = L.gen_prism(prm, (-17.0, 1.3, 1.0), (0.2, 2.2, 4.6))
+        elif name == "Dugout_R_Wall":
+            vs, fs = L.gen_prism(prm, (17.0, 1.3, 1.0), (0.2, 2.2, 4.6))
+        elif name == "Backstop_Fence":
+            vs, fs = L.gen_prism(prm, (0.0, 1.6, -11.5), (10.0, 2.8, 0.1))
+        elif name == "Outfield_Fence_Main":
+            vs, fs = L.gen_prism(prm, (0.0, 1.5, 19.5), (38.0, 2.6, 0.12))
+        elif name in ("Scoreboard_Post_L", "Scoreboard_Post_R"):
+            vs, fs = L.gen_prism(prm, (pos[0], 2.45, 18.7), (0.2, 4.5, 0.2))
+        elif name.startswith("Light_Pole_") and name.endswith("_Shaft"):
+            vs, fs = L.gen_prism(prm, (pos[0], 4.4, pos[2]), (0.2, 8.4, 0.2))
+        elif name == "Bleacher_Canopy":
             vs, fs = L.gen_prism(prm, (pos[0], 3.4, -14.2), (12.4, 0.2, 3.6))
         elif name in ("Dugout_L_Roof", "Dugout_R_Roof"):
             vs, fs = L.gen_prism(prm, (pos[0], 2.5, 1.0), (2.4, 0.2, 5.0))
@@ -215,6 +235,16 @@ def build_geom(p):
             vs = list(vs) + list(ev)
             fs = list(fs) + [tuple(off + i for i in face) for face in ef]
         ev, ef = L.gate_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.wall_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.ground_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)

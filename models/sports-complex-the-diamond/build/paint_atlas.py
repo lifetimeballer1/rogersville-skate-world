@@ -1,3 +1,5 @@
+# GROUND-PASS-8-sports-complex-the-diamond
+# WALLS-PASS-7-sports-complex-the-diamond
 # DOORS-PASS-6-sports-complex-the-diamond
 # ROOF-PASS-5-sports-complex-the-diamond
 """# fixpass1-sports-complex-the-diamond-atlas
@@ -223,202 +225,164 @@ LAMP = H("#E8A43A")
 
 # ------------------------------------------------------------------ painters -
 def paint_field(t, col, rng):
-    t.fill(jit(col, rng, 4))
-    n = 16
-    for k in range(n):
-        u0 = k / float(n); u1 = (k + 1) / float(n)
-        c = mix(GRASS, GRASS_D, 0.55) if k % 2 else mix(GRASS, GRASS_L, 0.18)
-        t.rect(u0, 0.0, u1, 1.0, jit(c, rng, 3))
-    for k in range(1, n):
-        t.line([(k / float(n), 0.0), (k / float(n), 1.0)], mix(GRASS_D, (20, 26, 14), 0.30), 1.0)
-    # warning track ring around the infield dirt slab (u 0.25..0.75, v 0.275..0.775)
-    t.rect(0.232, 0.257, 0.768, 0.793, mix(STONE, DIRT, 0.35))
-    t.rect(0.25, 0.275, 0.75, 0.775, mix(GRASS, GRASS_D, 0.55))
-    # home plate dirt circle (u 0.5, v 0.3125)
-    t.ell(0.5, 0.3125, 0.080, 0.080, mix(STONE, DIRT, 0.30))
-    t.ell(0.5, 0.3125, 0.058, 0.058, jit(DIRT, rng, 5))
-    # backstop and bleacher dirt apron (v 0.05..0.26, u 0.28..0.72)
-    t.rect(0.28, 0.05, 0.72, 0.26, mix(STONE, DIRT, 0.30))
-    t.rect(0.30, 0.07, 0.70, 0.24, mix(DIRT, STONE, 0.35))
-    # dugout pads (x +-14.6..17.1 -> u 0.0725..0.135 / 0.865..0.9275, z -1.5..3.5 -> v 0.4625..0.5875)
-    for (u0, u1) in ((0.0725, 0.135), (0.865, 0.9275)):
-        t.rect(u0, 0.4625, u1, 0.5875, mix(STONE, DIRT, 0.30))
-    # light pole pads (u 0.1 / 0.9, v 0.2 / 0.8)
-    for (cu, cv) in ((0.1, 0.2), (0.9, 0.2), (0.1, 0.8), (0.9, 0.8)):
-        t.ell(cu, cv, 0.036, 0.036, mix(STONE, DIRT, 0.35))
-        t.ell(cu, cv, 0.022, 0.022, mix(DIRT, STONE, 0.40))
-    # outfield warning track along the fence (v 0.955..1.0)
-    t.rect(0.0, 0.955, 1.0, 1.0, mix(STONE, DIRT, 0.35))
-    # worn grass patches and weeds at the corners
-    t.blobs(mix(GRASS, GRASS_L, 0.45), 22, 0.03, 0.03, 0.97, 0.97, 0.022)
-    t.blobs(mix(GRASS, GRASS_D, 0.55), 18, 0.03, 0.03, 0.97, 0.97, 0.020)
-    for (cu, cv) in ((0.03, 0.03), (0.97, 0.03), (0.03, 0.97), (0.97, 0.97)):
-        t.ell(cu, cv, 0.05, 0.05, mix(GRASS_D, (20, 26, 14), 0.35))
-        t.ell(cu - 0.012, cv - 0.012, 0.032, 0.032, mix(GRASS, GRASS_L, 0.40))
-    t.hatch(0.03, 0.03, 0.97, 0.20, mix(GRASS_D, (16, 20, 12), 0.35), 14, 0.07, -0.65, 1.15)
-    t.hatch(0.03, 0.80, 0.97, 0.97, mix(GRASS_D, (16, 20, 12), 0.35), 14, 0.07, -0.65, 1.15)
-    t.hatch(0.03, 0.30, 0.97, 0.70, mix(GRASS, GRASS_L, 0.45), 12, 0.06, 0.72, 1.0)
-    t.wear(mix(GRASS, GRASS_L, 0.55), 5, 1.5)
+    # GROUND-PASS-8: 3 clean value bands, crisp mow stripes, speck marks.
+    light = mix(GRASS, GRASS_L, 0.45)
+    dark = mix(GRASS, GRASS_D, 0.55)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    for k in range(8):
+        u0 = k / 8.0; u1 = (k + 1) / 8.0
+        t.rect(u0, 0.0, u1, 1.0, mix(col, light if k % 2 == 0 else dark, 0.16))
+        t.line([(u0, 0.0), (u0, 1.0)], mix(GRASS_D, (16, 20, 12), 0.35), 1.2)
+    for (fu, fv) in ((0.06, 0.08), (0.94, 0.08), (0.06, 0.92), (0.94, 0.92)):
+        t.rect(fu - 0.008, fv - 0.008, fu + 0.008, fv + 0.008, dark)
 
 
 def paint_infield(t, col, rng):
-    t.fill(jit(col, rng, 5))
-    # lighter worn base paths and center
-    t.poly([(0.5, 0.075), (0.9245, 0.4995), (0.5, 0.924), (0.0755, 0.4995)], mix(DIRT, DIRT_L, 0.35))
-    t.blobs(mix(DIRT, DIRT_L, 0.55), 26, 0.04, 0.04, 0.96, 0.96, 0.035)
-    t.blobs(mix(DIRT, STONE, 0.45), 18, 0.04, 0.04, 0.96, 0.96, 0.028)
-    # chalk base paths: home (0.5, 0.075) -> first (0.9245, 0.4995) -> second (0.5, 0.924) -> third (0.0755, 0.4995)
-    pts = [(0.5, 0.075), (0.9245, 0.4995), (0.5, 0.924), (0.0755, 0.4995), (0.5, 0.075)]
-    t.line(pts, CHALK, 2.6)
-    # foul lines from home through first and third to the tile edges
-    t.line([(0.5, 0.075), (1.0, 0.575)], CHALK, 2.2)
-    t.line([(0.5, 0.075), (0.0, 0.575)], CHALK, 2.2)
-    # pitcher circle (0.5, 0.43) and rubber
-    t.ring(0.5, 0.43, 0.085, 0.085, CHALK, 2.0, 28)
-    t.ell(0.5, 0.43, 0.045, 0.045, mix(DIRT, DIRT_L, 0.50))
-    t.rect(0.47, 0.423, 0.53, 0.437, mix(CHALK, (255, 250, 235), 0.30))
-    # batter boxes near home
-    for (u0, u1) in ((0.435, 0.475), (0.525, 0.565)):
-        t.rect(u0, 0.045, u1, 0.105, mix(DIRT, DIRT_L, 0.40))
-        t.line([(u0, 0.045), (u1, 0.045), (u1, 0.105), (u0, 0.105), (u0, 0.045)], CHALK, 1.6)
-    # base cutouts
-    for (cu, cv) in ((0.9245, 0.4995), (0.5, 0.924), (0.0755, 0.4995)):
-        t.ell(cu, cv, 0.035, 0.035, mix(DIRT, DIRT_L, 0.55))
-    t.hatch(0.03, 0.03, 0.97, 0.30, mix(DIRT, STONE, 0.55), 14, 0.07, -0.6, 1.1)
-    t.hatch(0.03, 0.70, 0.97, 0.97, mix(DIRT, STONE, 0.55), 14, 0.07, -0.6, 1.1)
-    t.hatch(0.03, 0.30, 0.97, 0.70, mix(DIRT, DIRT_L, 0.60), 10, 0.06, 0.7, 1.0)
-    t.wear(mix(DIRT, DIRT_L, 0.60), 5, 1.5)
+    # GROUND-PASS-8: 3 clean value bands, crisp rake lines, speck marks.
+    light = mix(DIRT, DIRT_L, 0.55)
+    dark = mix(DIRT, STONE, 0.45)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    for k in range(1, 10):
+        v = k / 10.0
+        t.line([(0.0, v), (1.0, v)], mix(DIRT, STONE, 0.35), 1.0)
+    for (fu, fv) in ((0.05, 0.06), (0.95, 0.06), (0.05, 0.94), (0.95, 0.94)):
+        t.rect(fu - 0.008, fv - 0.008, fu + 0.008, fv + 0.008, dark)
 
 
 def paint_plate(t, col, rng):
-    bands_v(t, col, rng, mix(col, (255, 250, 235), 0.35), mix(RIB, col, 0.35))
-    pts = [(0.5, 0.14), (0.84, 0.36), (0.84, 0.86), (0.16, 0.86), (0.16, 0.36), (0.5, 0.14)]
-    t.line(pts, RIB, 2.4)
-    t.line([(0.5, 0.20), (0.78, 0.40), (0.78, 0.80), (0.22, 0.80), (0.22, 0.40), (0.5, 0.20)],
-           mix(col, (255, 250, 235), 0.40), 1.4)
-    t.hatch(0.06, 0.70, 0.94, 0.96, mix(RIB, (60, 50, 40), 0.40), 8, 0.10, -0.7, 1.2)
-    t.hatch(0.06, 0.08, 0.94, 0.30, mix(col, (255, 250, 235), 0.50), 5, 0.09, -0.55, 1.1)
-    t.wear(RIB, 3, 1.4)
+    # GROUND-PASS-8: 3 clean value bands, crisp edge seams, speck marks.
+    light = mix(col, (255, 250, 235), 0.45)
+    dark = mix(RIB, (60, 50, 40), 0.40)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.line([(0.0, 0.14), (1.0, 0.14)], dark, 1.4)
+    t.line([(0.0, 0.70), (1.0, 0.70)], dark, 1.4)
+    for (fu, fv) in ((0.08, 0.08), (0.92, 0.08), (0.08, 0.92), (0.92, 0.92)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_base(t, col, rng):
-    bands_v(t, col, rng, (250, 246, 234), mix(RIB, col, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.07, mix(RIB, col, 0.25))
-    t.rect(0.0, 0.93, 1.0, 1.0, mix(RIB, (70, 58, 44), 0.35))
-    t.rect(0.0, 0.0, 0.07, 1.0, mix(RIB, col, 0.25))
-    t.rect(0.93, 0.0, 1.0, 1.0, mix(RIB, (70, 58, 44), 0.35))
-    t.blobs(mix(DIRT, RIB, 0.40), 4, 0.1, 0.1, 0.9, 0.9, 0.05)
-    t.hatch(0.08, 0.66, 0.92, 0.92, mix(RIB, (70, 58, 44), 0.45), 7, 0.10, -0.7, 1.2)
-    t.hatch(0.08, 0.08, 0.92, 0.34, (255, 252, 240), 5, 0.09, -0.55, 1.1)
-    t.wear(RIB, 3, 1.3)
+    # GROUND-PASS-8: 3 clean value bands, crisp edge seams, speck marks.
+    light = mix(col, (255, 252, 240), 0.40)
+    dark = mix(DIRT, RIB, 0.40)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.line([(0.0, 0.14), (1.0, 0.14)], dark, 1.4)
+    t.line([(0.0, 0.70), (1.0, 0.70)], dark, 1.4)
+    for (fu, fv) in ((0.10, 0.10), (0.90, 0.10), (0.10, 0.90), (0.90, 0.90)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_mound(t, col, rng):
-    t.fill(jit(col, rng, 5))
-    t.ell(0.5, 0.5, 0.42, 0.42, mix(DIRT, DIRT_L, 0.45))
-    t.ell(0.5, 0.5, 0.30, 0.30, mix(DIRT, DIRT_L, 0.25))
-    t.blobs(mix(DIRT, DIRT_L, 0.60), 14, 0.1, 0.1, 0.9, 0.9, 0.04)
-    t.blobs(mix(DIRT, STONE, 0.40), 10, 0.1, 0.1, 0.9, 0.9, 0.03)
-    # rubber strip along u at center v
-    t.rect(0.30, 0.455, 0.70, 0.545, mix(CHALK, (255, 250, 235), 0.30))
-    t.rect(0.30, 0.455, 0.70, 0.475, (250, 246, 232))
-    t.rect(0.30, 0.525, 0.70, 0.545, mix(CHALK, STONE, 0.45))
-    t.line([(0.30, 0.455), (0.70, 0.455), (0.70, 0.545), (0.30, 0.545), (0.30, 0.455)],
-           mix(STONE, DIRT, 0.40), 1.6)
-    t.hatch(0.06, 0.06, 0.94, 0.30, mix(DIRT, STONE, 0.50), 10, 0.08, -0.65, 1.15)
-    t.hatch(0.06, 0.70, 0.94, 0.94, mix(DIRT, STONE, 0.50), 10, 0.08, -0.65, 1.15)
-    t.wear(mix(DIRT, DIRT_L, 0.60), 4, 1.4)
+    # GROUND-PASS-8: 3 clean value bands, crisp rim seam, speck marks.
+    light = mix(DIRT, DIRT_L, 0.60)
+    dark = mix(DIRT, STONE, 0.40)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.line([(0.0, 0.14), (1.0, 0.14)], dark, 1.4)
+    t.line([(0.0, 0.70), (1.0, 0.70)], dark, 1.4)
+    for (fu, fv) in ((0.08, 0.08), (0.92, 0.08), (0.08, 0.92), (0.92, 0.92)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_backstop(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp diamond mesh, rails, fasteners.
     light = mix(STEEL, (220, 224, 228), 0.35)
     dark = mix(IRON, (24, 28, 32), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.35))
-    t.poly([(0, 0.72), (1, 0.66), (1, 1), (0, 1)], mix(col, dark, 0.45))
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     mesh_diamond(t, mix(IRON, dark, 0.25), 0.125, 1.6)
     mesh_diamond(t, mix(STEEL, light, 0.40), 0.125, 0.9, offset=0.012)
-    # top rail band and bottom band
     t.rect(0.0, 0.0, 1.0, 0.055, mix(IRON, dark, 0.20))
     t.rect(0.0, 0.0, 1.0, 0.018, mix(STEEL, light, 0.30))
     t.rect(0.0, 0.945, 1.0, 1.0, mix(IRON, dark, 0.25))
-    # end posts
     t.rect(0.0, 0.0, 0.018, 1.0, mix(IRON, dark, 0.15))
     t.rect(0.982, 0.0, 1.0, 1.0, mix(IRON, dark, 0.15))
-    rust_streaks(t, rng, col, 10, 0.05, 0.95, 0.06, 0.60, 0.08, 0.22, 1.4, 2.4)
-    t.hatch(0.03, 0.72, 0.97, 0.97, dark, 14, 0.08, -0.7, 1.2)
-    t.hatch(0.03, 0.06, 0.97, 0.26, mix(light, (255, 255, 255), 0.20), 6, 0.07, -0.55, 1.0)
-    t.wear(light, 3, 1.3)
+    for (fu, fv) in ((0.04, 0.04), (0.96, 0.04), (0.04, 0.96), (0.96, 0.96)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_toprail(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp rail seams, fasteners.
     light = mix(STEEL, (224, 228, 232), 0.35)
     dark = mix(IRON, (22, 26, 30), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.30), (0, 0.36)], mix(col, light, 0.45))
-    t.poly([(0, 0.64), (1, 0.58), (1, 1), (0, 1)], mix(col, dark, 0.45))
-    t.line([(0, 0.36), (1, 0.30)], mix(col, dark, 0.30), 1.3)
-    t.line([(0, 0.64), (1, 0.58)], mix(col, dark, 0.30), 1.3)
-    for _ in range(8):
-        u = rng.uniform(0.05, 0.85); v = rng.uniform(0.1, 0.7)
-        t.line([(u, v), (u + rng.uniform(0.05, 0.16), v + rng.uniform(-0.04, 0.04))],
-               mix(RUST, col, 0.30), rng.uniform(1.4, 2.4))
-    t.hatch(0.03, 0.68, 0.97, 0.97, dark, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.05, 0.97, 0.28, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, light, 0.45))
+    t.rect(0.0, 0.94, 1.0, 1.0, mix(col, dark, 0.45))
+    t.line([(0.0, 0.36), (1.0, 0.36)], mix(col, dark, 0.30), 1.3)
+    t.line([(0.0, 0.64), (1.0, 0.64)], mix(col, dark, 0.30), 1.3)
+    for (fu, fv) in ((0.06, 0.50), (0.50, 0.50), (0.94, 0.50)):
+        t.rect(fu - 0.012, fv - 0.012, fu + 0.012, fv + 0.012, dark)
+        t.rect(fu - 0.007, fv - 0.007, fu + 0.004, fv + 0.004, light)
 
 
 def paint_steel_post(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp shaft shading, bolts.
     light = mix(STEEL, (224, 228, 232), 0.35)
     dark = mix(IRON, (22, 26, 30), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0.0, 0.0), (0.34, 0.0), (0.30, 1.0), (0.0, 1.0)], mix(col, light, 0.42))
-    t.poly([(0.68, 0.0), (1.0, 0.0), (1.0, 1.0), (0.62, 1.0)], mix(col, dark, 0.42))
-    t.line([(0.34, 0.0), (0.30, 1.0)], mix(col, dark, 0.35), 1.4)
-    t.line([(0.68, 0.0), (0.62, 1.0)], mix(col, dark, 0.35), 1.4)
-    rust_streaks(t, rng, col, 7, 0.08, 0.92, 0.05, 0.70, 0.08, 0.24, 1.4, 2.6)
-    t.blobs(mix(RUST, col, 0.35), 5, 0.1, 0.1, 0.9, 0.9, 0.05)
-    t.hatch(0.04, 0.68, 0.96, 0.96, dark, 8, 0.10, -0.7, 1.2)
-    t.hatch(0.04, 0.06, 0.96, 0.30, mix(light, (255, 255, 255), 0.20), 5, 0.09, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 0.34, 1.0, mix(col, light, 0.42))
+    t.rect(0.68, 0.0, 1.0, 1.0, mix(col, dark, 0.42))
+    t.line([(0.34, 0.0), (0.34, 1.0)], mix(col, dark, 0.35), 1.4)
+    t.line([(0.68, 0.0), (0.68, 1.0)], mix(col, dark, 0.35), 1.4)
+    for (fu, fv) in ((0.50, 0.06), (0.50, 0.94)):
+        t.rect(fu - 0.05, fv - 0.012, fu + 0.05, fv + 0.012, dark)
+        t.rect(fu - 0.03, fv - 0.006, fu + 0.03, fv + 0.006, light)
 
 
 def paint_wood_post(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp grain lines, bolts.
     light = mix(WOOD_L, (210, 180, 150), 0.30)
     dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0.0, 0.0), (0.32, 0.0), (0.28, 1.0), (0.0, 1.0)], mix(col, light, 0.40))
-    t.poly([(0.70, 0.0), (1.0, 0.0), (1.0, 1.0), (0.64, 1.0)], mix(col, dark, 0.45))
-    grain_v(t, col, light, dark, rng, 10, 0.04, 0.96, 0.02, 0.98)
-    cracks(t, rng, dark, 2, 0.1, 0.9, 0.15, 0.85, vertical=True)
-    t.hatch(0.04, 0.68, 0.96, 0.96, dark, 8, 0.10, -0.7, 1.2)
-    t.hatch(0.04, 0.06, 0.96, 0.30, light, 5, 0.09, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 0.32, 1.0, mix(col, light, 0.40))
+    t.rect(0.70, 0.0, 1.0, 1.0, mix(col, dark, 0.45))
+    for k in range(4):
+        u = 0.38 + k * 0.09
+        t.line([(u, 0.04), (u + 0.01, 0.96)], mix(col, dark, 0.30), 1.0)
+    for (fu, fv) in ((0.50, 0.06), (0.50, 0.94)):
+        t.rect(fu - 0.05, fv - 0.012, fu + 0.05, fv + 0.012, dark)
+        t.rect(fu - 0.03, fv - 0.006, fu + 0.03, fv + 0.006, light)
 
 
 def paint_bleacher_base(t, col, rng):
+    # GROUND-PASS-8: 3 clean value bands, crisp joints, speck marks.
     light = mix(col, (240, 238, 228), 0.42)
     dark = mix(col, CONC_D, 0.55)
     deep = mix(CONC_D, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     for k in range(1, 6):
         u = k / 6.0
         t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
         t.line([(u + 0.005, 0.0), (u + 0.005, 1.0)], mix(col, light, 0.35), 0.9)
-    cracks(t, rng, deep, 4, 0.05, 0.95, 0.08, 0.92, vertical=False)
-    for _ in range(6):
-        cu = rng.uniform(0.08, 0.92); cv = rng.uniform(0.1, 0.9); ru = rng.uniform(0.03, 0.06)
-        t.ell(cu, cv, ru, ru * 0.6, mix(CONC_D, col, 0.35))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.3, mix(CONC_D, light, 0.40))
-    for _ in range(10):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.93, 0.99); ru = rng.uniform(0.03, 0.06)
-        t.ell(cu, cv, ru, ru * 0.45, mix(GRASS, (26, 32, 18), 0.40))
-        t.ell(cu - ru * 0.2, cv - ru * 0.15, ru * 0.5, ru * 0.25, mix(GRASS, (170, 176, 120), 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.06, 0.97, 0.26, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    for (fu, fv) in ((0.04, 0.06), (0.96, 0.06), (0.04, 0.94), (0.96, 0.94)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, deep)
 
 
 def paint_bleacher_step(t, col, rng):
@@ -474,66 +438,65 @@ def paint_corrugated(t, col, rng, ribs=14):
 
 
 def paint_dugout_wall(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp boards, mesh, fasteners.
     light = mix(GREEN, (170, 176, 120), 0.40)
     dark = mix(GREEN, (26, 32, 18), 0.45)
-    t.fill(jit(col, rng, 5))
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     for k in range(8):
         u0 = k / 8.0; u1 = (k + 1) / 8.0
         c = mix(GREEN, light, 0.30 if k % 2 == 0 else 0.10)
-        t.rect(u0, 0.0, u1, 1.0, jit(c, rng, 4))
+        t.rect(u0, 0.0, u1, 1.0, c)
         t.line([(u0, 0.0), (u0, 1.0)], dark, 1.6)
         t.line([(u0 + 0.008, 0.0), (u0 + 0.008, 1.0)], mix(GREEN, light, 0.45), 0.9)
-    # cream top cap band
     t.rect(0.0, 0.0, 1.0, 0.10, mix(CREAM, (255, 250, 235), 0.25))
     t.rect(0.0, 0.10, 1.0, 0.13, mix(CREAM, WOOD_D, 0.35))
-    # chain-link mesh paint over the timber
     mesh_diamond(t, mix(WOOD_D, dark, 0.30), 0.16, 1.5)
     mesh_diamond(t, mix(CREAM, light, 0.35), 0.16, 0.8, offset=0.014)
     t.rect(0.0, 0.90, 1.0, 1.0, mix(dark, WOOD_D, 0.35))
-    rust_streaks(t, rng, GREEN, 8, 0.05, 0.95, 0.12, 0.70, 0.08, 0.20, 1.3, 2.2)
-    t.hatch(0.03, 0.72, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.14, 0.97, 0.34, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    for (fu, fv) in ((0.04, 0.06), (0.96, 0.06), (0.04, 0.94), (0.96, 0.94)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_dugout_bench(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp planks, nails.
     light = mix(WOOD_L, (214, 186, 156), 0.30)
     dark = mix(WOOD_D, (20, 14, 10), 0.35)
-    t.fill(jit(col, rng, 5))
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     for k in range(4):
         v0 = k * 0.25; v1 = v0 + 0.25
         c = mix(WOOD, WOOD_L, 0.35 if k % 2 == 0 else 0.12)
-        t.rect(0.0, v0, 1.0, v1, jit(c, rng, 4))
+        t.rect(0.0, v0, 1.0, v1, c)
         t.line([(0.0, v0), (1.0, v0)], dark, 1.6)
         t.line([(0.0, v0 + 0.014), (1.0, v0 + 0.014)], mix(WOOD, light, 0.45), 0.9)
-    grain_h(t, col, light, dark, rng, 14, 0.02, 0.98, 0.02, 0.98)
     for u in (0.06, 0.94):
         nail(t, u, 0.12, dark, light)
         nail(t, u, 0.62, dark, light)
-    t.hatch(0.03, 0.74, 0.97, 0.97, dark, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.24, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
 
 
 def paint_outfield_fence(t, col, rng):
+    # WALLS-PASS-7: 3 clean value bands, crisp diamond mesh, top rail, pad.
     light = mix(STEEL, (222, 226, 230), 0.35)
     dark = mix(IRON, (22, 26, 30), 0.35)
-    t.fill(jit(col, rng, 4))
-    t.poly([(0, 0), (1, 0), (1, 0.18), (0, 0.22)], mix(col, light, 0.35))
-    t.poly([(0, 0.62), (1, 0.58), (1, 0.72), (0, 0.72)], mix(col, dark, 0.25))
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     mesh_diamond(t, mix(IRON, dark, 0.25), 0.0625, 1.5)
     mesh_diamond(t, mix(STEEL, light, 0.40), 0.0625, 0.8, offset=0.008)
-    # top rail
     t.rect(0.0, 0.0, 1.0, 0.045, mix(IRON, dark, 0.20))
     t.rect(0.0, 0.0, 1.0, 0.014, mix(STEEL, light, 0.30))
-    # wall pad along the bottom (v 0.72..1.0)
     t.rect(0.0, 0.72, 1.0, 1.0, mix(GREEN, (26, 32, 18), 0.30))
     t.rect(0.0, 0.72, 1.0, 0.75, mix(GREEN, (170, 176, 120), 0.35))
     for k in range(1, 12):
         u = k / 12.0
         t.line([(u, 0.75), (u, 1.0)], mix(GREEN, (26, 32, 18), 0.50), 1.2)
     t.rect(0.0, 0.985, 1.0, 1.0, mix(GREEN, (26, 32, 18), 0.55))
-    # blank muted ad patches (no text, no logos) in the middle band
     ads = [(0.06, 0.30, 0.16, 0.56, mix(CREAM, IRON, 0.25)), (0.24, 0.30, 0.34, 0.56, mix(RIB, GREEN, 0.35)),
            (0.42, 0.30, 0.52, 0.56, mix(GREEN, CREAM, 0.35)), (0.60, 0.30, 0.70, 0.56, mix(STEEL, CREAM, 0.30)),
            (0.78, 0.30, 0.88, 0.56, mix(RIB, IRON, 0.30))]
@@ -542,11 +505,8 @@ def paint_outfield_fence(t, col, rng):
         t.rect(u0, v0, u1, v0 + 0.018, mix(c, (255, 250, 235), 0.30))
         t.rect(u0, v1 - 0.018, u1, v1, mix(c, (26, 22, 18), 0.35))
         t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], mix(c, (26, 22, 18), 0.45), 1.4)
-        t.hatch(u0 + 0.01, v0 + 0.03, u1 - 0.01, v1 - 0.03, mix(c, (26, 22, 18), 0.40), 4, 0.05, -0.7, 1.0)
-    rust_streaks(t, rng, col, 18, 0.02, 0.98, 0.05, 0.60, 0.08, 0.24, 1.4, 2.4)
-    t.hatch(0.03, 0.76, 0.97, 0.97, mix(GREEN, (20, 24, 14), 0.50), 14, 0.08, -0.7, 1.2)
-    t.hatch(0.03, 0.05, 0.97, 0.22, mix(light, (255, 255, 255), 0.20), 7, 0.07, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    for (fu, fv) in ((0.04, 0.04), (0.96, 0.04), (0.04, 0.96), (0.96, 0.96)):
+        t.rect(fu - 0.010, fv - 0.010, fu + 0.010, fv + 0.010, dark)
 
 
 def paint_gate(t, col, rng):
