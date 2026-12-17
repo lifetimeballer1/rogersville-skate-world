@@ -1,9 +1,9 @@
 # survivor-camp roof
-status: FAIL
-owner: critic
-claimed_at: 2026-12-17T21:13:36Z
-commit: 65fff3deab0a70d1acfc0f4693c7cf64d4f671ba
+status: WRITTEN
+owner: writer-C
+claimed_at: 2026-12-17T21:37:21Z
+commit: d3049ed5949854646d0520711ce3896fd77efa3c
 bytes: 659224
 score: 6
-fixes: paint_canvas (Tent_A, Tent_B) still has 3 hatch, 5 blobs, 1 wear: remove them (keep panel seams, hems, patch rectangles, fold lines). Add raised ridge cap (0.08 x 0.03 m along z at apex) and 4 raised 8 mm seam strips per slope to Tent_A and Tent_B. Tower_Roof and Trader_Canopy are clean.
+fixes: round 2 fix pushed (paint_canvas clean; Tent_A/Tent_B ridge cap + 4 seam strips per slope; 3964 tris). Needs build and re-check.
 round: 2
