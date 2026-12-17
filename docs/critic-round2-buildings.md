@@ -1349,3 +1349,13 @@
 - **(c) Fastener marks PASS:** rivets on every tile — post 4, rail 3, twisted 3, barricade 6, kudzu 6.
 - **(d) Raised geometry PASS:** guardrails are real beams above deck top 7.6 (rail y 7.825–8.175, front z -3.65..-3.45; back z 3.45..3.65); posts y 7.6–8.4 stand 0.225 m above rail top and 0.01 m proud of rail front; `Twisted_Guardrail` x 3.8–6.8 bends across collapse edge; barricades y 7.6–8.6 on deck; `Kudzu_Deck` y 7.6–8.5; `Kudzu_Bank_L/R` on banks. Minor: posts are plain 0.16 m prisms (no modeled bolt heads or cap plates).
 - **(e) Reads at iPhone size PASS:** rust/steel/cream stripes and bent rail read clearly. **ROOF PASS 8/10.**
+
+## Queue check: bridge-broken-span DOORS (openings, frames, hardware, broken edges) — 51d2fc42 — PASS 8/10
+
+- **Built head:** `51d2fc42` (GLB 712,224 B). **Gates PASS:** paint 4,354; total 8,708; draws 2; GLB 712,224 B; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS.
+- **Region:** `East_Stub`, `Fallen_Chunk`, `Rubble_A`, `Rubble_B`, `Deck_Rubble` (bridge has no doors: broken deck ends, fallen chunk and rubble at the gap act as the openings/frames; sign panel on `Barricade_Collapse` was scored in ROOF).
+- **(a) Clean value bands PASS:** `paint_stub`, `paint_chunk`, `paint_rubble` use `bands3`; 0 hatch / 0 blobs / 0 wear.
+- **(b) Seam lines PASS:** stub 3 horizontal seams + centre-line band + 5 rebar marks; chunk 4 outlined blocks + moss strip seam; rubble 3 band seams + staggered block joints.
+- **(c) Fastener marks PASS:** rivets on each tile (stub 6, chunk 6, rubble 6); rebar painted near edges.
+- **(d) Raised geometry PASS:** East_Stub x 7.7–12.0, y 7.0–7.6 sits on Abutment_East and matches deck top 7.6; Fallen_Chunk y 0.2–0.8 (0.5 above creek top 0.3); Rubble_A y 0.2–1.1; Rubble_B y 0.2–0.9; Deck_Rubble y 7.6–8.0 added 0.4 m proud on the deck at the break. Minor: Deck_Rubble (x 4.9–6.7, z 0.9–3.5) meets Twisted_Guardrail (x 5.1–6.8, z 2.95–3.85) at the buried rail end; reads as rail fixed in debris. Rebar is paint only.
+- **(e) Reads at iPhone size PASS:** broken concrete blocks, rust rebar, moss and stub gap read clearly. **DOORS PASS 8/10.**
