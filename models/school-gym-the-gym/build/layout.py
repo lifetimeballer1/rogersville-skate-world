@@ -1,4 +1,5 @@
-"""<!-- SG6-layout -->
+"""<!-- SG7-layout -->
+<!-- SG6-layout -->
 <!-- SG5-layout -->
 <!-- SG4-layout -->
 # fixpass2-school-gym-the-gym-back-door
@@ -274,9 +275,9 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),
     ("Gable_Vent", "Paint", (1.0, 0.8, 0.14), (0.0, 6.3, -9.10), "#D6C3A3", 70, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),
-    ("Weed_Front", "Paint", (0.8, 0.5, 1.0), (-3.8, 0.4, -9.7), "#5A7830", 120, "prism",
+    ("Weed_Front", "Paint", (0.8, 0.5, 1.0), (-3.8, 0.4, -9.68), "#5A7830", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_WEED_F)),
-    ("Weed_Rear", "Paint", (0.8, 0.5, 1.0), (3.8, 0.4, 10.1), "#5A7830", 120, "prism",
+    ("Weed_Rear", "Paint", (0.8, 0.5, 1.0), (3.8, 0.4, 10.08), "#5A7830", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_WEED_R)),
 ]
 

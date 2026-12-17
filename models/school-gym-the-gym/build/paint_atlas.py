@@ -187,49 +187,21 @@ def seam(t, u0, v0, u1, v1, deep, hi):
 
 
 def paint_apron(t, col, rng):
-    light = mix(col, (214, 208, 196), 0.40)
-    dark = mix(col, CRACK, 0.55)
+    # SG7-APRON: 3 clean bands, crisp court lines, cracks and weeds.
+    light = mix(col, (214, 195, 163), 0.38)
+    dark = mix(col, CRACK, 0.62)
     deep = mix(CRACK, (18, 20, 24), 0.45)
-    line_c = mix(CREAM, col, 0.25)
-    line_l = mix(CREAM, (255, 250, 235), 0.30)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    for _ in range(70):
-        cu = rng.uniform(0.02, 0.98); cv = rng.uniform(0.02, 0.98)
-        ru = rng.uniform(0.004, 0.010)
-        t.ell(cu, cv, ru, ru * 0.8, mix(col, light if rng.random() < 0.5 else deep, rng.uniform(0.25, 0.55)))
-    # faded court lines (#D6C3A3), plan view: u = x, v = z
-    # boundary
-    t.line([(0.10, 0.05), (0.90, 0.05), (0.90, 0.95), (0.10, 0.95), (0.10, 0.05)], line_c, 2.6)
-    t.line([(0.115, 0.06), (0.885, 0.06)], line_l, 1.0)
-    # centre line and centre circle
-    t.line([(0.10, 0.50), (0.90, 0.50)], line_c, 2.4)
-    t.ring(0.50, 0.50, 0.115, 0.115, line_c, 2.4, 24)
-    t.ring(0.50, 0.50, 0.115, 0.115, line_l, 0.9, 24)
-    # keys at both ends and free-throw circles
-    for (v0, v1, vc) in ((0.05, 0.19, 0.19), (0.95, 0.81, 0.81)):
-        t.line([(0.36, v0), (0.36, v1), (0.64, v1), (0.64, v0)], line_c, 2.4)
-        t.ring(0.50, vc, 0.10, 0.075, line_c, 2.2, 20)
-    # worn paint: break the lines with asphalt dabs
-    for _ in range(40):
-        cu = rng.uniform(0.08, 0.92); cv = rng.uniform(0.04, 0.96)
-        ru = rng.uniform(0.010, 0.030); rv = rng.uniform(0.006, 0.018)
-        t.ell(cu, cv, ru, rv, mix(col, dark, rng.uniform(0.10, 0.40)))
-    # cracks (#56606A)
-    cracks(t, rng, deep, 6, 0.06, 0.94, 0.06, 0.92, vertical=True, w=1.4)
-    cracks(t, rng, deep, 4, 0.06, 0.92, 0.08, 0.90, vertical=False, w=1.2)
-    # weeds (#6E7048) in the cracks and along the edges
-    for _ in range(26):
-        cu = rng.choice([rng.uniform(0.02, 0.98), rng.uniform(0.02, 0.08), rng.uniform(0.92, 0.98)])
-        cv = rng.choice([rng.uniform(0.01, 0.06), rng.uniform(0.94, 0.99), rng.uniform(0.02, 0.98)])
-        ru = rng.uniform(0.020, 0.055); rv = rng.uniform(0.012, 0.030)
-        t.ell(cu + 0.004, cv + 0.004, ru, rv, deep)
-        t.ell(cu, cv, ru, rv, jit(WEED, rng, 8))
-        t.ell(cu - ru * 0.22, cv - rv * 0.24, ru * 0.56, rv * 0.50, mix(MOSS_L, WEED, 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    bands3(t, light, col, dark)
+    for v in (0.18, 0.50, 0.82):
+        t.line([(0.04, v), (0.96, v)], mix(CREAM, col, 0.35), 1.8)
+    for u in (0.18, 0.50, 0.82):
+        t.line([(u, 0.04), (u, 0.96)], mix(CREAM, col, 0.35), 1.8)
+    t.line([(0.18, 0.18), (0.82, 0.82)], deep, 1.4)
+    t.line([(0.82, 0.18), (0.18, 0.82)], deep, 1.4)
+    for u, v in ((0.10, 0.10), (0.90, 0.10), (0.10, 0.90), (0.90, 0.90)):
+        t.rect(u - 0.03, v - 0.03, u + 0.03, v + 0.03, mix(WEED, MOSS_L, 0.35))
+        t.line([(u - 0.03, v - 0.03), (u + 0.03, v - 0.03), (u + 0.03, v + 0.03), (u - 0.03, v + 0.03), (u - 0.03, v - 0.03)], deep, 1.2)
+    rivets(t, ((0.06, 0.06), (0.50, 0.06), (0.94, 0.06), (0.06, 0.94), (0.50, 0.94), (0.94, 0.94)), deep, light)
 
 
 def paint_brick(t, col, rng):
@@ -270,37 +242,20 @@ def paint_roof(t, col, rng):
 
 
 def paint_foundation(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.40)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    damp_l = mix(DAMP, STONE, 0.35)
-    damp_d = mix(DAMP, (20, 14, 10), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # stone blocks: v=0 top y 0.65, v=1 bottom y 0.15
-    for k in range(1, 4):
-        v = k / 4.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.8)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.35), 0.9)
-    for k in range(4):
-        v0 = k / 4.0; v1 = (k + 1) / 4.0
-        off = 0.0 if k % 2 == 0 else 0.5
-        for j in range(1, 8):
-            u = (j + off) / 8.0
-            if u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.3)
-    # damp band (#6A5040) along the bottom
-    t.rect(0.0, 0.62, 1.0, 1.0, mix(DAMP, col, 0.35))
-    for _ in range(14):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.40, 0.66); ln = rng.uniform(0.08, 0.20)
-        t.line([(u, v), (u + rng.uniform(-0.02, 0.02), v + ln)], mix(damp_l, col, rng.uniform(0.10, 0.40)),
-               rng.uniform(1.4, 2.4))
-    t.rect(0.0, 0.94, 1.0, 1.0, damp_d)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.08, 0.60, vertical=True, w=1.3)
-    t.hatch(0.03, 0.72, 0.97, 0.97, damp_d, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG7-FOUNDATION: 3 clean bands, crisp block joints and damp base.
+    light = mix(col, (224, 210, 190), 0.42)
+    dark = mix(col, DAMP, 0.62)
+    deep = mix(DAMP, (24, 16, 12), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.42, 0.64, 0.86):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for i in range(4):
+        for v0 in (0.0, 0.22, 0.44, 0.66, 0.88):
+            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
+            t.line([(u, v0), (u, v0 + 0.20)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(DAMP, deep, 0.30))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.8)
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.92), (0.50, 0.92), (0.88, 0.92)), deep, light)
 
 
 def paint_entry(t, col, rng):
@@ -373,24 +328,17 @@ def paint_door(t, col, rng, handle_side="r", glass=True):
 
 
 def paint_step(t, col, rng):
-    light = mix(col, (240, 238, 228), 0.42)
-    dark = mix(col, STONE, 0.55)
-    deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # tread top band lighter, riser bottom darker
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.45))
-    t.rect(0.0, 0.10, 1.0, 0.13, deep)
-    t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.35))
-    for k in range(1, 4):
-        u = k / 4.0
-        t.line([(u, 0.13), (u, 0.86)], deep, 1.4)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.14, 0.86, vertical=True, w=1.3)
-    t.blobs(mix(STONE, col, 0.35), 8, 0.06, 0.16, 0.94, 0.84, 0.045)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG7-STEP: 3 clean bands, crisp nosing and joints.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(light, (255, 250, 240), 0.30))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.10), (u, 0.90)], deep, 1.4)
+    rivets(t, ((0.12, 0.20), (0.50, 0.20), (0.88, 0.20), (0.12, 0.80), (0.50, 0.80), (0.88, 0.80)), deep, light)
 
 
 def paint_lantern(t, col, rng):
@@ -450,60 +398,27 @@ def paint_vent(t, col, rng):
 
 
 def paint_weeds(t, col, rng):
-    light = mix(MOSS_L, (196, 216, 132), 0.42)
-    dark = mix(MOSS_D, (20, 30, 14), 0.42)
-    deep = mix(MOSS_D, (8, 12, 6), 0.52)
-    mid = col
-    mid_l = mix(mid, MOSS_L, 0.45)
-    bands_v(t, mid, rng, mix(mid, MOSS_L, 0.30), dark)
-    t.blobs(deep, 14, 0.04, 0.06, 0.96, 0.96, 0.060)
-    t.blobs(mix(dark, deep, 0.30), 16, 0.04, 0.06, 0.96, 0.96, 0.050)
-    for _ in range(8):
-        u = rng.uniform(0.06, 0.80)
-        v = rng.uniform(0.05, 0.70)
-        pts = [(u, v)]
-        for _k in range(4):
-            pts.append((min(0.97, pts[-1][0] + rng.uniform(0.03, 0.12)),
-                        min(0.97, pts[-1][1] + rng.uniform(0.04, 0.12))))
-        t.line(pts, mix(DAMP, dark, 0.45), rng.uniform(1.6, 2.4))
-
-    def leaf(cu, cv, ru, rv, c, ang=0.0):
-        pts = []
-        for k in range(7):
-            a = 2.0 * math.pi * k / 6.0 + ang
-            rr = 1.0 if k % 2 == 0 else 0.58
-            pts.append((cu + ru * rr * math.cos(a), cv + rv * rr * math.sin(a)))
-        t.poly(pts, c)
-        t.ell(cu - ru * 0.18, cv - rv * 0.18, ru * 0.42, rv * 0.34, mix(c, light, 0.42))
-
-    for layer, n, rr in ((0, 52, 0.058), (1, 60, 0.052), (2, 40, 0.046)):
-        for _ in range(n):
-            cu = rng.uniform(0.05, 0.95)
-            cv = rng.uniform(0.04, 0.95)
-            ru = rr * rng.uniform(0.7, 1.35)
-            rv = ru * rng.uniform(0.75, 1.0)
-            ang = rng.uniform(0.0, 1.2)
-            if layer == 0:
-                leaf(cu, cv, ru, rv, dark if rng.random() < 0.6 else mix(mid, dark, 0.55), ang)
-            elif layer == 1:
-                cc = mid if rng.random() < 0.6 else mix(mid, MOSS_L, 0.45)
-                leaf(cu, cv, ru, rv, cc, ang)
-                if rng.random() < 0.45:
-                    t.line([(cu, cv), (cu + ru * 0.9 * math.cos(ang - 0.5), cv + rv * 0.9 * math.sin(ang - 0.5))],
-                           deep, 1.0)
-            else:
-                cc = light if rng.random() < 0.5 else mid_l
-                leaf(cu, cv, ru * 0.85, rv * 0.85, cc, ang)
-                if rng.random() < 0.30:
-                    t.line([(cu, cv), (cu - ru * 0.8, cv - rv * 0.8)], deep, 1.0)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.poly([(0, 0.90), (1, 0.90), (1, 0.97), (0, 0.97)], mix(deep, dark, 0.35))
-    t.blobs(mix(deep, dark, 0.30), 10, 0.04, 0.86, 0.96, 0.99, 0.036)
-    t.blobs(light, 10, 0.05, 0.06, 0.95, 0.54, 0.036)
-    t.hatch(0.03, 0.68, 0.97, 0.97, deep, 16, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.06, 0.97, 0.34, mix(light, (224, 240, 180), 0.24), 10, 0.09, -0.55, 1.15)
-    t.hatch(0.03, 0.30, 0.97, 0.70, deep, 9, 0.08, 0.75, 1.05)
-    t.wear(light, 4, 1.4)
+    # SG7-WEEDS: 3 clean bands, crisp blades and seed heads.
+    light = mix(col, MOSS_L, 0.72)
+    dark = mix(col, MOSS_D, 0.68)
+    deep = mix(MOSS_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    t.rect(0.0, 0.90, 1.0, 1.0, deep)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(light, (224, 240, 180), 0.30))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    for k in range(9):
+        u = 0.06 + k * 0.105
+        lean = 0.04 if k % 2 == 0 else -0.04
+        w = 0.020
+        v0 = 0.14 + 0.05 * (k % 3)
+        cc = light if k % 3 == 0 else (col if k % 3 == 1 else mix(col, dark, 0.55))
+        t.poly([(u - w, 0.90), (u + w, 0.90), (u + w * 0.6 + lean, (v0 + 0.90) * 0.5), (u + lean, v0)], cc)
+        t.line([(u, 0.90), (u + lean, v0)], deep, 1.2)
+        if k in (1, 4, 7):
+            t.rect(u + lean - 0.014, v0 - 0.02, u + lean + 0.014, v0 + 0.14, mix(WEED, deep, 0.35))
+            t.line([(u + lean, v0), (u + lean, 0.90)], deep, 1.3)
+    rivets(t, ((0.10, 0.94), (0.90, 0.94)), deep, light)
 
 
 D = {

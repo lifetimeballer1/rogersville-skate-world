@@ -102,3 +102,9 @@
 - walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Raised geometry: side windows moved to x +-4.13 (proud 0.17 m, overlap 0.01 m); back window moved to z 9.45 (overlap 0.03 m). Counts unchanged: paint 4654, ink 4654, total 9308.
 
 <!-- SG6-spec -->
+
+## ground fix round 1 (SG7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Raised geometry: weeds overlap the foundation corners by 0.02 m (Weed_Front z -9.68, Weed_Rear z 10.08); steps stay stacked on the apron. Counts unchanged: paint 4654, ink 4654, total 9308.
+
+<!-- SG7-spec -->
