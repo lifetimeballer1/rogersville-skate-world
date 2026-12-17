@@ -70,7 +70,7 @@ old face/cloth add-ons in `web/player_look.js` are not applied to them.
 
 All seven character ids are rigged with 19 bones and these 17 clips:
 `rider-a-slate`, `rider-b-flannel`, `rider-c-hoodie`, `rider-d-workwear`,
-`rider-e-summer`, `hollow-swarm` and `raider-night` (1.85 m, reserved for the
+`rider-e-summer`, `hollow-swarm` and `raider-night` (1.86 m, reserved for the
 night raiders; not used by the current game yet). Each has its own fitted bone
 heights and weights; the `Fall` and `Bail` clips end face-down on the ground.
 
@@ -101,7 +101,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
-| `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
+| `raider-night` | `Gear_Coat` (coat, skirts, sleeves), `Gear_Head` (hood + mask), `Gear_Bat` (bat) | 3224 + 3224 = 6448 | 5 |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -224,6 +224,36 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
+
+`raider-night` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree and `concept_art/characters/raider-night.jpg` is the
+superseded old-brief art, so the build follows the spec part table): night
+raider A, hooded masked scavenger in a long dark rain coat with wool mitts and
+boots, a worn wooden bat at his right side. 28 parts (28 hull, 0 detail): 12
+body parts (`RaiderNight_Body`), 7 coat parts (`RaiderNight_Gear_Coat`: coat
+body, 2 skirts, 2 upper sleeves, 2 fore sleeves), 5 head parts
+(`RaiderNight_Gear_Head`: hood crown, collar, mask, 2 straps), 4 bat parts
+(`RaiderNight_Gear_Bat`: handle, knob, taper, barrel). 3224 paint tris + 3224
+ink tris = 6448, 5 draws, 2 materials (`mat_raider-night`, `ink`), one 1024 px
+hand-painted atlas (`models/raider-night/raider-night-paint.png`, 28 tiles, 3
+value bands + hatching). Nodes: `RaiderNight_Root`, `RaiderNight_Armature`
+(skin, 19 bones), `RaiderNight_Body`, `RaiderNight_Gear_Coat`,
+`RaiderNight_Gear_Head`, `RaiderNight_Gear_Bat`, `RaiderNight_ink` (one merged
+shell over all 28 hull parts at 0.012 m). 1.86 m to the hood top, 0.72 m wide,
+feet at y 0, front -Z. 17 clips with the exact names: `Idle` (3 s loop, bat at
+the right side, breathing + head sway), `Walk` (0.8 s steady approach loop,
+about 1.1 m/s), `Point` (bat swing / attack one-shot, no jump) and 14 low-key
+Idle/Walk-derived fill clips (`SkatePush`, `SkateCruise`, `Ollie`, `Brake`,
+`Fall`, `BikePedal`, `Sit`, `CarDrive`, `SkateGlide`, `SkateOllie`, `Bail`,
+`IdleLook`, `EmoteWave`, `Victory`; the legacy aliases are
+`SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`, `Fall`<-`Bail`); all clips
+loop-clean except `Point`. The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the 0.95 /
+0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the painted
+mesh only. Builder scripts: `models/raider-night/build/`. Editable source
+`models/raider-night/raider-night.blend` (packed atlas); GLB 593,880 bytes,
+SHA-256 `d1cfa0dbc46499d7cf3b5ed075e1fe28a7ad5179f48983c34e63efcc889e7225`.
 
 ## Buildings
 
