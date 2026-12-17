@@ -1,4 +1,5 @@
-"""# fixpass1-cemetery-the-stones-layout
+"""# fixpass3-cemetery-the-stones-clear-overlaps
+# fixpass1-cemetery-the-stones-layout
 Shared layout for cemetery-the-stones (spec models/specs/cemetery-the-stones.md).
 
 The Stones cemetery grounds module on a 28 x 22 x 8.6 m footprint (bounds
@@ -291,21 +292,21 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FLX)),
     ("Fence_Right_X", "Paint", (0.1, 1.4, 21.2), (13.9, 0.9, 0.15), "#43332A", 150, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FLX)),
-    ("Fence_Post_1", "Paint", (0.14, 1.7, 0.14), (-12.0, 1.05, -10.45), "#43332A", 40, "prism",
+    ("Fence_Post_1", "Paint", (0.14, 1.7, 0.14), (-12.0, 1.05, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_2", "Paint", (0.14, 1.7, 0.14), (-6.5, 1.05, -10.45), "#43332A", 40, "prism",
+    ("Fence_Post_2", "Paint", (0.14, 1.7, 0.14), (-6.5, 1.05, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_3", "Paint", (0.14, 1.7, 0.14), (6.5, 1.05, -10.45), "#43332A", 40, "prism",
+    ("Fence_Post_3", "Paint", (0.14, 1.7, 0.14), (6.5, 1.05, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_4", "Paint", (0.14, 1.7, 0.14), (12.0, 1.05, -10.45), "#43332A", 40, "prism",
+    ("Fence_Post_4", "Paint", (0.14, 1.7, 0.14), (12.0, 1.05, -10.33), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_5", "Paint", (0.14, 1.7, 0.14), (-13.9, 1.05, -5.0), "#43332A", 40, "prism",
+    ("Fence_Post_5", "Paint", (0.14, 1.7, 0.14), (-13.78, 1.05, -5.0), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_6", "Paint", (0.14, 1.7, 0.14), (13.9, 1.05, 5.0), "#43332A", 40, "prism",
+    ("Fence_Post_6", "Paint", (0.14, 1.7, 0.14), (13.78, 1.05, 5.0), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_7", "Paint", (0.14, 1.7, 0.14), (-9.0, 1.05, 10.75), "#43332A", 40, "prism",
+    ("Fence_Post_7", "Paint", (0.14, 1.7, 0.14), (-9.0, 1.05, 10.63), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
-    ("Fence_Post_8", "Paint", (0.14, 1.7, 0.14), (9.0, 1.05, 10.75), "#43332A", 40, "prism",
+    ("Fence_Post_8", "Paint", (0.14, 1.7, 0.14), (9.0, 1.05, 10.63), "#43332A", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_FPOST)),
     ("Chapel_Body", "Paint", (4.2, 2.8, 3.6), (-6.5, 1.6, 6.2), "#B4B2A6", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_CBODY)),
@@ -338,7 +339,7 @@ PARTS += [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BENCH2)),
     ("Notice_Board", "Paint", (1.2, 0.8, 0.12), (-4.2, 0.9, -10.38), "#6A5040", 44, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_NOTICE)),
-    ("Bush_Gate", "Paint", (2.2, 0.9, 1.4), (-9.5, 0.65, -10.0), "#5A7830", 160, "prism",
+    ("Bush_Gate", "Paint", (2.2, 0.9, 1.4), (-9.5, 0.65, -9.7), "#5A7830", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BUSH_G)),
     ("Bush_Chapel", "Paint", (1.8, 0.8, 1.6), (-4.0, 0.6, 8.8), "#5A7830", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BUSH_C)),
