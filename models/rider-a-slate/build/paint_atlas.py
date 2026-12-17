@@ -1,4 +1,5 @@
-"""Paint the rider-a-slate 1024 px atlas (hand-painted Telltale-style tiles).
+"""# fixpass1-rider-a-slate-atlas
+Paint the rider-a-slate 1024 px atlas (hand-painted Telltale-style tiles).
 
 Run: python models/rider-a-slate-build/paint_atlas.py
 Writes rider-a-slate-paint.png next to this file. Tiles are painted on their own
@@ -15,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L  # noqa: E402
 
-OUT = os.path.join(HERE, "rider-a-slate-paint.png")
+OUT = os.path.normpath(os.path.join(HERE, "..", "rider-a-slate-paint.png"))
 
 # ----------------------------------------------------------------- palette --
 def H(h):
@@ -28,13 +29,13 @@ P = dict(
     rust=H("C05A32"), rust_l=H("DC7C4E"), rust_d=H("8E3E22"), rust_dd=H("6B2D19"),
     sage=H("7A8565"), sage_l=H("9BA686"), sage_d=H("5B6650"), sage_dd=H("434C3B"),
     denim=H("5B6B7A"), denim_l=H("7F8F9E"), denim_d=H("3E4B58"), denim_dd=H("2C3742"),
-    coal=H("2E2E2C"), coal_l=H("4C4C48"), coal_d=H("1D1D1B"), coal_m=H("3A3A37"),
-    hair=H("3B2E24"), hair_l=H("54412F"), hair_d=H("261D16"),
+    coal=H("2E2E2C"), coal_l=H("4C4C48"), coal_d=H("2A2A27"), coal_m=H("3A3A37"),
+    hair=H("3B2E24"), hair_l=H("54412F"), hair_d=H("33271D"),
     skin=H("C99A72"), skin_l=H("E0B58C"), skin_d=H("A87A55"), skin_dd=H("7C5840"),
     eye=H("EFE8D6"), iris=H("3A2A1E"), mouth=H("8B5A44"),
     leather=H("8B6F4E"), leather_l=H("AE8E66"), leather_d=H("665038"), leather_dd=H("46351F"),
     gold=H("CC9B5B"), gold_d=H("94703C"), grey=H("6B6F6A"), grey_l=H("9A9E96"),
-    offw=H("F2EDE0"), sole=H("2E2E2C"), sole_l=H("CFC8B6"), ink=H("2A1C14"),
+    offw=H("F2EDE0"), sole=H("2E2E2C"), sole_l=H("CFC8B6"), ink=H("3A2B21"),
 )
 
 
@@ -955,6 +956,15 @@ def main():
         tx, ty, _ = L.TILES[name]
         atlas.paste(mt, (tx, ty))
         done[name] = mt
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = atlas.load()
+    for yy in range(atlas.height):
+        for xx in range(atlas.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     atlas.save(OUT)
     cols = len(set(atlas.getdata()))
     print("atlas", OUT, atlas.size, "tiles", len(L.PARTS), "height used", L.ATLAS_USED_H, "colours", cols)

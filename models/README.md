@@ -138,12 +138,15 @@ detail: `Radio_Speaker`, `Radio_Clip`), 4,016 paint tris + 3,988 ink tris
 31 hull parts (verify: hullparts 31/31, hullcov 0.028 m / 99.3%). The ink
 material follows the style/verifier rule (roughness 1.0, specular 0, backface
 cull, no COLOR_0) instead of the 0.95 / 0.10 / Col text in the spec; `IdleLook`
-is a 2.0 s loop (48 frames) because `verify_game_glb.py` accepts 0.95-2.05 s
-clips. Spec fix: the four Radio rows moved from +X to -X (radio on the
+is a 3.0 s loop (90 frames) at 30 fps. Clips use a 30 fps grid with dense
+keys (about 40-61 per clip) and BEZIER interpolation, seated hip heights
+match the web offsets (CarDrive 0.504, BikePedal 0.558, Sit 0.522), and foot
+contact is clamped at or above y 0. Atlas dark tiles use a luma floor of 40;
+ink overhang is capped at 1.810 m. Spec fix: the four Radio rows moved from +X to -X (radio on the
 character's left shoulder strap, per the sheet). Builder scripts:
 `models/rider-a-slate/build/`. Editable source `models/rider-a-slate/rider-a-slate.blend`
-(packed atlas); GLB 601,372 bytes, SHA-256
-`7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae`.
+(packed atlas); GLB 1,377,152 bytes, SHA-256
+`9958eb4573359b7efb952195325b262860cf3f03bbc202ef513b5a3414116615`.
 
 ## Vehicles
 
@@ -649,3 +652,5 @@ Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
 row in `data/game/building_overrides.json` before it can swap.
 
 `raider-night` is also reserved (not used by the current game).
+
+<!-- fixpass1-rider-a-slate-readme -->

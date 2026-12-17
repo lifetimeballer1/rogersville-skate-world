@@ -5,7 +5,7 @@
 - **Class:** hero
 - **Ink thickness:** 0.012 m
 - **Size (W × D × H):** 1.751 × 0.592 × 1.80 m
-- **Bounds (x, y, z):** x -0.875..0.875, y 0.00..1.80, z -0.22..0.372 m
+- **Bounds (x, y, z):** x -0.875..0.875, y 0.00..1.80, z -0.22..0.372 m (paint; ink adds 0.012 m and is capped at y 1.810 m, inside the 1.81 m cap)
 - **Collision box:** x -0.875..0.875, y 0.00..1.80, z -0.22..0.372 m
 - **Waiver:** 5 draws / 2 materials: Body + 3 removable gear meshes (`RiderASlate_Gear_Cap`, `RiderASlate_Gear_Backpack` with blanket roll, `RiderASlate_Gear_Radio`) + one merged ink mesh, all paint on one atlas material. Draw count matches the existing file's 5 draws; needs the same gear-node/README waiver note as the existing rider (outside this PR's files).
 
@@ -16,7 +16,7 @@
 - Origin: ground centre between the feet, front -Z (+Y up; Blender front +Y). Root node `RiderASlate_Root`. Table positions are model-space T-pose rest metres.
 - **Mesh nodes (5 draws):** `RiderASlate_Body`, `RiderASlate_Gear_Cap`, `RiderASlate_Gear_Backpack`, `RiderASlate_Gear_Radio`, `RiderASlate_ink`; no `Gear_Satchel`/`Gear_Watch`/`Gear_Blanket` nodes (the blanket roll lives in `RiderASlate_Gear_Backpack`).
 - **Rig (exact, same as the existing file):** skin `RiderASlate_Armature`, 19 bones — `hips, spine, chest, neck, head, shoulder.L, shoulder.R, upper_arm.L, upper_arm.R, lower_arm.L, lower_arm.R, hand.L, hand.R, upper_leg.L, upper_leg.R, lower_leg.L, lower_leg.R, foot.L, foot.R`. `.L` = -X, `.R` = +X. No other bones; no IK/constraints exported.
-- **Clips (exact 17 names):** `Idle, Walk, SkatePush, SkateCruise, Ollie, Brake, Fall, BikePedal, Sit, CarDrive, SkateGlide, SkateOllie, Bail, IdleLook, EmoteWave, Point, Victory`. The 12 names in `MODEL_PACK.riderClips` are a subset of the 17; the legacy alias pairs must both exist with identical motion: `SkateCruise` = `SkateGlide`, `Ollie` = `SkateOllie`, `Fall` = `Bail`. `IdleLook` is a subtle head/weight look loop (≥ 3 s). `CarDrive`, `BikePedal`, `Sit` must be seated/riding loops — the game's seat offsets: sedan hip (-0.35, 0.52, -0.35), pickup hip (-0.38, 0.78, -1.03), bike saddle (0, 0.97, +0.30), so the hip bone in each clip sits at the clip's local rest with no extra root offset.
+- **Clips (exact 17 names):** `Idle, Walk, SkatePush, SkateCruise, Ollie, Brake, Fall, BikePedal, Sit, CarDrive, SkateGlide, SkateOllie, Bail, IdleLook, EmoteWave, Point, Victory`. The 12 names in `MODEL_PACK.riderClips` are a subset of the 17; the legacy alias pairs must both exist with identical motion: `SkateCruise` = `SkateGlide`, `Ollie` = `SkateOllie`, `Fall` = `Bail`. `IdleLook` is a subtle head/weight look loop (≥ 3 s). `CarDrive`, `BikePedal`, `Sit` must be seated/riding loops; clip hips y match the web seat offsets: CarDrive 0.504, BikePedal 0.558, Sit 0.522 (no root channel).
 
 ## Parts (painted meshes `RiderASlate_Body`, `RiderASlate_Gear_Cap`, `RiderASlate_Gear_Backpack`, `RiderASlate_Gear_Radio`, one atlas `mat_rider-a-slate`, 1024 px; hull rule in Ink)
 
@@ -79,8 +79,8 @@
 - Solidify 0.012 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (hero = 0.012 m).
 - **Hull manifest:** 31 hull, 2 detail parts (33 rows). Hull: Head, Hair, Neck, Torso_Shirt, Jacket_Body, Jacket_Collar, Jacket_Rust_Panel_L, Jacket_Rust_Panel_R, Sleeve_Upper_L, Sleeve_Upper_R, Sleeve_Fore_L, Sleeve_Fore_R, Glove_L, Glove_R, Jeans_Waist, Jeans_Thigh_L, Jeans_Thigh_R, Jeans_Shin_L, Jeans_Shin_R, Sneaker_L, Sneaker_R, Cap_Crown, Cap_Brim, Pack_Body, Pack_Pocket, Pack_Webbing, Pack_Straps_L, Pack_Straps_R, Blanket_Roll, Radio_Body, Radio_Antenna. Detail: Radio_Speaker, Radio_Clip.
 - Hull rule: every `hull` row has min dimension ≥ 0.028 m (2 × 0.012 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_rider-a-slate`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, no other maps.
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_rider-a-slate`: one 1024 px sRGB atlas, roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps.
 
 ## Collision and use
 
@@ -94,19 +94,10 @@
 - **Atlas size:** sheet top-right says "UNREAL LOD0 BASE + 2048 MAPS". Game rule: painted atlas ≤ 1024 px. Use 1024.
 - "INK-AND-PAINT STYLIZED / UNREAL LOD0 BASE" is engine-neutral sheet chrome; the model goes into the three.js game as plain GLB.
 - The sheet's skateboard (bottom, top/bottom graphic) is **not** part of this model: the ride board is `skateboard.glb` and the melee pickup is `weapon-skateboard.glb`. Do not attach a board to the rig.
-- **Old brief superseded:** the existing `rider-a-slate.glb` was a different design (satchel, watch, radio, no cap/backpack). This sheet is the owner's current look: trucker cap, sage backpack + rolled blanket, radio on chest strap, fingerless gloves. Gear nodes follow the sheet (`Gear_Cap`, `Gear_Backpack`, `Gear_Blanket`, `Gear_Radio`); drop `Gear_Satchel` and `Gear_Watch`.
+- **Old brief superseded:** the existing `rider-a-slate.glb` was a different design (satchel, watch, radio, no cap/backpack). This sheet is the owner's current look: trucker cap, sage backpack + rolled blanket, radio on chest strap, fingerless gloves. Gear nodes: `Gear_Cap`, `Gear_Backpack` (blanket roll inside), `Gear_Radio`; no `Gear_Blanket`, `Gear_Satchel` or `Gear_Watch`.
 - Sheet text ("FRONT T-POSE", "7 HEADS TALL", "T-POSE ARM SPAN = HEIGHT", "DETAIL — BACKPACK + RADIO", palette names) is sheet chrome, never mesh text.
 - Face/shoe detail insets are paint references; no geometry for stitches, laces, face features.
 - Palette: use the sheet hexes (#E8DFC8 cream, #C05A32 rust, #7A8565 sage, #5B6B7A denim, #2E2E2C charcoal, #F2EDE0 off-white) — they differ slightly from the night raid palette; this sheet wins for the player.
-- Arms are in a true T-pose along X (upper arm x 0.21..0.52, forearm x 0.52..0.76, glove x 0.76..0.875) so the 1.75 m arm span matches the height; do not model the arms hanging at the sides.
-- Cap crown top is y 1.80 m (old 1.83 m was over the 1.81 m cap); pack webbing ends at z +0.372 (bounds z -0.22..+0.372, not +0.45).
-- Radio antenna is 0.028 m thick (hulled); only the 0.012 m speaker grille and 0.02 m belt clip are `detail` rows. The open jacket leaves the tee front visible (no hidden inner torso box).
-- Arms are in a true T-pose along X (upper arm x 0.21..0.52, forearm x 0.52..0.76, glove x 0.76..0.875) so the 1.75 m arm span matches the height; do not model the arms hanging at the sides.
-- Cap crown top is y 1.80 m (old 1.83 m was over the 1.81 m cap); pack webbing ends at z +0.372 (bounds z -0.22..+0.372, not +0.45).
-- Radio antenna is 0.028 m thick (hulled); only the 0.012 m speaker grille and 0.02 m belt clip are `detail` rows. The open jacket leaves the tee front visible (no hidden inner torso box).
-- Arms are in a true T-pose along X (upper arm x 0.21..0.52, forearm x 0.52..0.76, glove x 0.76..0.875) so the 1.75 m arm span matches the height; do not model the arms hanging at the sides.
-- Cap crown top is y 1.80 m (old 1.83 m was over the 1.81 m cap); pack webbing ends at z +0.372 (bounds z -0.22..+0.372, not +0.45).
-- Radio antenna is 0.028 m thick (hulled); only the 0.012 m speaker grille and 0.02 m belt clip are `detail` rows. The open jacket leaves the tee front visible (no hidden inner torso box).
 - Arms are in a true T-pose along X (upper arm x 0.21..0.52, forearm x 0.52..0.76, glove x 0.76..0.875) so the 1.75 m arm span matches the height; do not model the arms hanging at the sides.
 - Cap crown top is y 1.80 m (old 1.83 m was over the 1.81 m cap); pack webbing ends at z +0.372 (bounds z -0.22..+0.372, not +0.45).
 - Radio antenna is 0.028 m thick (hulled); only the 0.012 m speaker grille and 0.02 m belt clip are `detail` rows. The open jacket leaves the tee front visible (no hidden inner torso box).
@@ -120,3 +111,5 @@
 - [ ] Nodes exactly: `RiderASlate_Root`, `RiderASlate_Armature` (skin, 19 bones), `RiderASlate_Body`, `RiderASlate_Gear_Cap`, `RiderASlate_Gear_Backpack`, `RiderASlate_Gear_Radio`, `RiderASlate_ink`; no `Gear_Satchel`/`Gear_Watch`/`Gear_Blanket`.
 - [ ] Bind pose T-pose; height 1.75 m to head top (cap top 1.80 m ≤ 1.81 m); arm span 1.75 m; feet at y 0; front -Z; 17 clips exist with the exact names above (alias pairs identical: `SkateCruise`=`SkateGlide`, `Ollie`=`SkateOllie`, `Fall`=`Bail`).
 - [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` passes (`rider`/hero class; waiver in header for the existing 5-draw gear layout); game loads `new:rider-a-slate` with no missing-bone/clip warning.
+
+<!-- fixpass1-rider-a-slate-spec -->

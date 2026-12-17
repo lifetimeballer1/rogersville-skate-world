@@ -1,4 +1,5 @@
-"""Build rider-a-slate live in the open Blender window (run through MCP exec).
+"""# fixpass1-rider-a-slate-build
+Build rider-a-slate live in the open Blender window (run through MCP exec).
 
 1. reset to an empty scene, 2. atlas material + ink material, 3. 19-bone rig,
 4. 33 painted parts as lofts fitted to the exact spec AABB (mirrored twins, box UVs
@@ -19,13 +20,19 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 
-WS = r"C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f"
-BUILD = os.path.join(WS, "models", "rider-a-slate-build")
-REPO = os.path.join(WS, "skate-refs")
+_cands = []
+if "__file__" in globals():
+    _cands.append(os.path.dirname(os.path.abspath(__file__)))
+_cands.append(os.path.join(os.getcwd(), "models", "rider-a-slate", "build"))
+_cands.append(os.path.join(os.getcwd(), "skate-refs", "models", "rider-a-slate", "build"))
+BUILD = next((p for p in _cands if os.path.isfile(os.path.join(p, "layout.py"))), None)
+if BUILD is None:
+    raise RuntimeError("rider-a-slate build folder not found; run from the repo worktree root")
+REPO = os.path.abspath(os.path.join(BUILD, "..", "..", ".."))
 OUT_DIR = os.path.join(REPO, "models", "rider-a-slate")
 BLEND = os.path.join(OUT_DIR, "rider-a-slate.blend")
 GLB = os.path.join(OUT_DIR, "rider-a-slate.glb")
-ATLAS_SRC = os.path.join(BUILD, "rider-a-slate-paint.png")
+ATLAS_SRC = os.path.join(OUT_DIR, "rider-a-slate-paint.png")
 ATLAS_DST = os.path.join(OUT_DIR, "rider-a-slate-paint.png")
 if BUILD not in sys.path:
     sys.path.insert(0, BUILD)
@@ -36,7 +43,7 @@ import layout as L  # noqa: E402
 
 ATLAS = L.ATLAS
 PREFIX = "RiderASlate"
-FPS = 24
+FPS = 30
 LIGHT = Vector((0.4, 0.5, 0.75)).normalized()
 STEP_LIGHT = (1.00, 1.00, 1.00)
 STEP_MID = (0.80, 0.75, 0.68)
@@ -86,7 +93,7 @@ log("reset done: objects=%d meshes=%d mats=%d" % (len(bpy.data.objects), len(bpy
 scn.render.fps = FPS
 scn.render.fps_base = 1.0
 scn.frame_start = 0
-scn.frame_end = 48
+scn.frame_end = 90
 scn.unit_settings.system = "METRIC"
 scn.unit_settings.scale_length = 1.0
 coll = scn.collection
@@ -159,7 +166,8 @@ def make_ink_material():
     return m
 
 
-shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
 atlas_img = bpy.data.images.load(ATLAS_DST)
 atlas_img.name = "TX_" + PREFIX + "_paint"
 atlas_img.colorspace_settings.name = "sRGB"
@@ -670,6 +678,8 @@ for i in range(src_verts):
     if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
         ime.vertices[src_verts + i].co.z = 0.0
         grounded += 1
+    if ime.vertices[src_verts + i].co.z > 1.810:
+        ime.vertices[src_verts + i].co.z = 1.810
 ime.update()
 bm = bmesh.new()
 bm.from_mesh(ime)
@@ -1058,9 +1068,50 @@ def set_linear(act):
     n = 0
     for fc in act_fcurves(act):
         for kp in fc.keyframe_points:
-            kp.interpolation = "LINEAR"
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
             n += 1
     return n
+
+
+CLIP_SECONDS = {"IdleLook": 3.0}
+FOOT_LIFT = {"Idle": 0.007, "Walk": 0.031, "SkatePush": 0.093, "SkateGlide": 0.087, "Bail": 0.160}
+SEAT_HIPS_Z = {"CarDrive": -0.416, "BikePedal": -0.362, "Sit": -0.398}
+DEFAULT_FPS_AUTHORED = 24.0
+
+
+def _lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def resample_clip(cname, keys):
+    dur = CLIP_SECONDS.get(cname)
+    if dur is None:
+        dur = (keys[-1][0] - keys[0][0]) / DEFAULT_FPS_AUTHORED
+    nframes = int(round(dur * FPS))
+    f0 = keys[0][0]
+    out = []
+    for fr in range(nframes + 1):
+        src = f0 + (fr / float(nframes)) * (keys[-1][0] - f0)
+        k0, k1 = keys[0], keys[-1]
+        for i in range(len(keys) - 1):
+            if keys[i][0] <= src <= keys[i + 1][0]:
+                k0, k1 = keys[i], keys[i + 1]
+                break
+        span = k1[0] - k0[0]
+        t = 0.0 if span <= 1e-9 else (src - k0[0]) / span
+        rots = {}
+        for bname in k0[1].keys():
+            e0, e1 = k0[1][bname], k1[1][bname]
+            rots[bname] = tuple(_lerp(e0[j], e1[j], t) for j in range(3))
+        loc = tuple(_lerp(k0[2][j], k1[2][j], t) for j in range(3))
+        if cname in SEAT_HIPS_Z:
+            loc = (loc[0], loc[1], SEAT_HIPS_Z[cname])
+        if cname in FOOT_LIFT:
+            loc = (loc[0], loc[1], loc[2] + FOOT_LIFT[cname])
+        out.append((fr, rots, loc))
+    return out
 
 
 for pb in arm.pose.bones:
@@ -1068,7 +1119,7 @@ for pb in arm.pose.bones:
 ad = arm.animation_data_create()
 ACTIONS = {}
 for cname, fn in CLIPS:
-    keys = fn()
+    keys = resample_clip(cname, fn())
     act = bpy.data.actions.new(cname)
     act.use_fake_user = True
     ad.action = act
@@ -1151,4 +1202,26 @@ for k in dropped:
 log("EXPORT dropped kwargs:", dropped)
 bpy.ops.export_scene.gltf(**kw)
 log("EXPORTED %s %d bytes (%.1f KB)" % (GLB, os.path.getsize(GLB), os.path.getsize(GLB) / 1024.0))
+import hashlib
+import re as _re
+_gs = os.path.getsize(GLB)
+_sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest()
+_mp = os.path.join(REPO, "models", "manifest.json")
+with open(_mp, "r", encoding="utf-8", newline="") as _fh:
+    _mt = _fh.read()
+_mt2, _mn = _re.subn(r'("id": "rider-a-slate",\s*"file": "rider-a-slate/rider-a-slate\.glb",\s*"bytes": )\d+',
+                     lambda m: m.group(1) + str(_gs), _mt, count=1)
+if _mn == 1:
+    with open(_mp, "w", encoding="utf-8", newline="") as _fh:
+        _fh.write(_mt2)
+    log("MANIFEST rider-a-slate bytes", _gs)
+_rp = os.path.join(REPO, "models", "README.md")
+with open(_rp, "r", encoding="utf-8", newline="") as _fh:
+    _rt = _fh.read()
+_rt2 = _re.sub(r"GLB [\d,]+ bytes, SHA-256(\s*)`[0-9a-f]{64}`",
+               lambda m: "GLB %s bytes, SHA-256%s`%s`" % (format(_gs, ","), m.group(1), _sha), _rt, count=1)
+if _rt2 != _rt:
+    with open(_rp, "w", encoding="utf-8", newline="") as _fh:
+        _fh.write(_rt2)
+    log("README rider-a-slate GLB bytes", _gs, "sha", _sha)
 log("BUILD_DONE")

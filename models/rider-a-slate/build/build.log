@@ -1,0 +1,34 @@
+start
+reset done: objects=0 meshes=0 mats=0
+materials ok
+armature ok bones=19
+parts ok n=33 faces=2222
+INK src_verts=2064 src_tris=3988 -> verts=2064 tris=3988 unweighted=0 maxdisp=0.0300 clamped=4 grounded=36 dropped_inner=2204
+CLIP Idle        keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP Walk        keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP SkatePush   keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP SkateGlide  keys=31 fcurves=79 kps=2449 frames=(0.0, 30.0)
+CLIP SkateOllie  keys=31 fcurves=79 kps=2449 frames=(0.0, 30.0)
+CLIP Brake       keys=31 fcurves=79 kps=2449 frames=(0.0, 30.0)
+CLIP Bail        keys=46 fcurves=79 kps=3634 frames=(0.0, 45.0)
+CLIP BikePedal   keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP Sit         keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP CarDrive    keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+CLIP IdleLook    keys=91 fcurves=79 kps=7189 frames=(0.0, 90.0)
+CLIP EmoteWave   keys=46 fcurves=79 kps=3634 frames=(0.0, 45.0)
+CLIP Point       keys=46 fcurves=79 kps=3634 frames=(0.0, 45.0)
+CLIP Victory     keys=61 fcurves=79 kps=4819 frames=(0.0, 60.0)
+ALIAS SkateCruise <- SkateGlide frames=(0.0, 30.0)
+ALIAS Ollie       <- SkateOllie frames=(0.0, 30.0)
+ALIAS Fall        <- Bail frames=(0.0, 45.0)
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\rider-a-slate\rider-a-slate.blend 600038 bytes
+GROUP Body           parts=21 tris=3284 bbox x -0.876..0.876 y -0.140..0.165 z 0.000..1.750
+GROUP Gear_Cap       parts= 2 tris= 152 bbox x -0.095..0.095 y -0.070..0.220 z 1.706..1.800
+GROUP Gear_Backpack  parts= 6 tris= 504 bbox x -0.180..0.180 y -0.372..0.110 z 0.995..1.480
+GROUP Gear_Radio     parts= 4 tris=  76 bbox x -0.169..-0.095 y 0.105..0.153 z 1.275..1.535
+INK bbox x -0.888..0.888 y -0.384..0.232 z 0.000..1.810 tris=3988 verts=2064
+EXPORT dropped kwargs: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\rider-a-slate\rider-a-slate.glb 1377152 bytes (1344.9 KB)
+MANIFEST rider-a-slate bytes 1377152
+README rider-a-slate GLB bytes 1377152 sha 9958eb4573359b7efb952195325b262860cf3f03bbc202ef513b5a3414116615
+BUILD_DONE
