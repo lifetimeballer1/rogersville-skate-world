@@ -56,6 +56,7 @@ Static meshes; base pieces use data/game/base_pieces.json footprints.
 | Base fence | `base-fence` | old | `models/base-fence/base-fence.glb` | static mesh; origin at ground centre |
 | Base gate | `base-gate` | old | `models/base-gate/base-gate.glb` | static mesh; origin at ground centre |
 | Base workbench | `base-workbench` | old | `models/base-workbench/base-workbench.glb` | static mesh; origin at ground centre |
+| Crafting workbench | `workbench-crafting` | new | `models/workbench-crafting/workbench-crafting.glb` | static mesh; origin at ground centre; prop id only (base `web/model_pack.js` maps `workbench` to `base-workbench`); no game code places it yet |
 | Base water collector | `base-water-collector` | old | `models/base-water-collector/base-water-collector.glb` | static mesh; origin at ground centre |
 | Base garden plot | `base-garden-plot` | old | `models/base-garden-plot/base-garden-plot.glb` | static mesh; origin at ground centre |
 | Entrance town sign | `prop-town-sign` | old | `models/prop-town-sign/prop-town-sign.glb` | static mesh; origin at ground centre |
