@@ -1206,3 +1206,20 @@
 - **Top fixes (exact):**
   1. `paint_atlas.py`: delete the duplicate old `_shutter` definition at line 614 (keep the clean one at line 587). This removes 3 `t.blobs` and 1 `t.hatch` from every window.
   2. Spec hidden-part fix: in `_doors_extras`, attach the door frame boxes to `"Door"` and the window sill/lintel boxes to each window part instead of `"House_Body"`. The body AABB then stays z -3.40..5.00 and windows at z -3.56..-3.40 are no longer inside it.
+
+## Queue check round 2: town-hall ROOF / DOORS / WALLS / GROUND — 296f7001
+
+- **Built head:** `296f7001` (GLB 667,624 B). **Gates for all 4 regions PASS:** paint 4,640 ≤ 6,000; total 9,280 ≤ 20,000; draws 2; GLB 667,624 B < 1.5 MB; atlas 1024, min luma 43, 0 px < 30; ink max 0.0450 m = 45 mm (`INK_T = 0.018`); spec PASS 1/1.
+
+### ROOF — PASS 8/10
+- Roof tiles `paint_roof_flat`, `paint_portico_roof`, `paint_cornice` clean (0 hatch / 0 blobs / 0 wear); 3 value bands, seam lines, fasteners. `Roof_Flat` ribs, ridge cap y 8.20–8.28, gutter lips y 7.96–8.06, fascia y 7.64–7.96 and `Portico_Roof` ridge cap/gutter still in GLB. Note: `paint_flagpole` and `paint_notice_board` (roof props) still carry hatch/blobs/wear — clean them if the roof props are judged with the roof.
+
+### DOORS / WINDOWS — PASS 8/10
+- `paint_door_l/r`, `paint_win_front`, `paint_win_side`, `paint_threshold` clean. Fix verified in GLB: `Door_Leaf_R` now spans x 0..1.28, outer jamb starts at x 1.30 → 0.02 m clearance, no overlap. Leaf front z -6.00 sits 20 mm behind casing front z -6.02. Front/side windows keep sills, lintels and jambs, glass 40–100 mm behind casings.
+
+### WALLS / TRIM — PASS 8/10
+- Wall/trim tiles `paint_body`, `paint_foundation`, `paint_belt`, `paint_cornice`, `paint_column`, `paint_step`, `paint_rear_stoop` clean. Fix verified in GLB: plinth and eave bands now end at x ±9.696 (front/back) and butt the corner boards (x 9.696..9.816, z 5.696..5.816) with no overlapping volume and no shared outer face. Column bases/caps remain.
+
+### GROUND — FAIL 6/10 (round 3)
+- Gate fixed (ink 45 mm). Geometry extras on `Foundation` (walkway slabs y 0–0.08, joint strips y 0.08–0.095, drain grate y 0.08–0.11, edge band y 0–0.07, skirt line y 0.46–0.54) are real and clean. **Still dirty:** `paint_portico_floor` has 3 `t.blobs`, `t.hatch` (plus `grain_h` blobs) and `t.wear`; `Portico_Floor` is the main portico paving surface.
+- **Top fix:** in `paint_portico_floor` remove the 3 `t.blobs`, the 2 `t.hatch` (via `grain_h`), and `t.wear`; keep the 4×2 slab grid, joint lines, checker slabs and the two worn-path `t.ell` shapes.
