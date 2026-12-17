@@ -934,3 +934,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Raise `Farmhouse_Kudzu` pos y 1.5 → 2.1 (y 0.6..3.6, sits on `Foundation` top 0.6; clears 0.48 m³).
 2. Move `Farmhouse_Win_Side_R` z 1.0 → 0.0 (z -0.6..0.6; clears `Chimney` z 1.05..1.95, 0.1232 m³).
 3. Update `models/specs/farmhouse.md`: Foundation 13 × 0.6 × 8.9 at z 1.05; Kudzu 0.5 × 3.0 × 1.6 at x 6.25, y 2.1.
+
+## Loop re-check: lake-the-shallows (fix pass 2, 3067549)
+
+- **Date:** 2026-12-17. **Branch:** `model/lake-the-shallows` head `3067549` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap; `Log_Bench_1` moved z 1.4 → 0.8.
+- **Gates:** GLB 914,028 B, SHA-256 `cb794a44fac10c84…`; manifest 914,028 PASS; 45 nodes (43 empties + `Shallows_Paint`/`Shallows_ink`); 2 draws, 2 materials; 4,666 + 4,666 = 9,332 tris; bounds x ±9, y 0..2.5, z ±7 exact, ink top 2.530; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.01x, p95 1.39x, max 2.05x, 0 tris > 5x (was 90.0x). `Tent_Rust` x `Log_Bench_1` 0.206 m³ **CLOSED** (`Log_Bench_1` now z 0.55..1.05).
+- **Residual (P1-3 still open):** `Dock_Post_1..4` x `Dock_Deck` 0.0104 m³ each (0.24×0.18×0.24; posts y 0..1.05 pass through deck y 0.53..0.71 and stick up 0.34 m); `Campfire_Tripod` x `Campfire_Pot` 0.0441 (hanging pot inside tripod AABB); `Dock_Deck` x `Shore_Rock_2` 0.0126 (0.3×0.07×0.6); `Shore_Rock_1` x `Reeds_2` 0.080; water/pad/rock overlaps as pass 1 (`Rowboat_Hull` x water 0.84, pads 0.20/0.11, rocks 0.14/0.10/0.09). No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Shorten `Dock_Post_1..4` to y 0..0.53 (touch `Dock_Deck` bottom 0.53; clears 0.0104 each and the 0.34 m post tops above the deck), or if they are bollards move them outboard to x -3.50..-3.26 and -0.74..-0.50.
+2. Move `Shore_Rock_2` z -1.6..-0.8 → -0.85..-0.05 (clears `Dock_Deck` z -7.0..-1.0, 0.0126 m³).
+3. Move `Campfire_Pot` below the tripod apex or accept: replace the tripod AABB with the three rods (ends at y 2.2) so pot y 1.95..2.31 no longer overlaps 0.0441 m³.
