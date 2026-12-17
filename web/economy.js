@@ -402,7 +402,7 @@ function resourceValue(bundle, chitValue = CHIT_VALUE) {
 function learnPoolFor(recipes, learned) {
   const pool = SALVAGE.learnPool.length
     ? SALVAGE.learnPool.filter((id) => recipeById(id, recipes))
-    : recipes.filter((r) => r.learnedBy === 'salvage').map((r) => r.id);
+    : recipes.filter((r) => r.learnedBy === 'salvage' || r.learnedBy === 'blueprint').map((r) => r.id);
   return pool.filter((id) => !Array.isArray(learned) || !learned.includes(id));
 }
 
