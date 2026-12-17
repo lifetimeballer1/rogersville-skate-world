@@ -51,6 +51,14 @@ import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from '.
 export const LAYOUT_VIEW_RADIUS_M = 700;
 export const LAYOUT_CELL_M = 150;
 export const LAYOUT_INK_RADIUS_M = 260;
+// Mobile crash budget (2026-12-17 census): at the 700 m desktop radius
+// downtown/strip submit 3.5-4.1M building triangles before frustum
+// culling (348-391 buildings x ~10k tris), on top of the Blender map.
+// Phones get a 300 m radius (~0.85M tris worst case, fog hides the rest)
+// and ink only to 170 m; the governor can shrink further at runtime.
+export const LAYOUT_MOBILE_VIEW_RADIUS_M = 300;
+export const LAYOUT_MOBILE_INK_RADIUS_M = 170;
+export const LAYOUT_SHADOW_RADIUS_M = 130;
 
 // Same layer rules as web/building_overrides.js: only old building geometry
 // is cut; roads, terrain, water and vegetation are never touched.
@@ -215,9 +223,10 @@ function mergeGeometries(geos) {
 export function createLayoutVisualConsumer({
   scene = null, groundAuthority = null, groundHeight = null, data,
   modelPack = null, templates = null,
-  viewRadiusM = LAYOUT_VIEW_RADIUS_M,
-  cellSizeM = LAYOUT_CELL_M, inkRadiusM = LAYOUT_INK_RADIUS_M,
+  viewRadiusM: viewRadiusInit = LAYOUT_VIEW_RADIUS_M,
+  cellSizeM = LAYOUT_CELL_M, inkRadiusM: inkRadiusInit = LAYOUT_INK_RADIUS_M,
 } = {}) {
+  let viewRadiusM = viewRadiusInit, inkRadiusM = inkRadiusInit;
   const height = groundAuthority && typeof groundAuthority.height === 'function'
     ? (x, y) => groundAuthority.height(x, y)
     : typeof groundHeight === 'function' ? groundHeight : () => 0;
@@ -344,6 +353,9 @@ export function createLayoutVisualConsumer({
       }
       for (const part of cell.meshes) {
         part.mesh.visible = inView && (!part.isInk || inkInView);
+        // Shadow camera spans +-48 m; cells beyond 130 m can never cast
+        // into it, so keep them out of the shadow pass entirely.
+        part.mesh.castShadow = !focus || dist <= LAYOUT_SHADOW_RADIUS_M + cellHalfDiag;
         if (part.mesh.visible) {
           distanceVisibleTriangles += part.tris * cell.entries.length;
         }
@@ -496,18 +508,23 @@ export function createLayoutVisualConsumer({
     byModel, byZone,
     instancedMeshes,
     instanceTriangles,
-    cells: cells.size, cellSizeM, inkRadiusM, viewRadiusM,
+    cells: cells.size, cellSizeM,
   };
 
   return {
     group, activeIds, counts, rejected, skipped,
     blocksRecord, clearBoxes, update, reseat, applyToMap,
+    setViewRadius(viewM, inkM) {
+      if (finite(viewM) && viewM > 0) viewRadiusM = viewM;
+      if (finite(inkM) && inkM > 0) inkRadiusM = inkM;
+      return applyFocus();
+    },
     get visible() { return visible; },
     setVisible(v) { visible = !!v; group.visible = visible; },
     debug() {
       return {
         ...counts, visibleInstances, visibleCells, inkHiddenCells,
-        distanceVisibleTriangles, visible, focus,
+        distanceVisibleTriangles, visible, focus, viewRadiusM, inkRadiusM,
       };
     },
     dispose() {

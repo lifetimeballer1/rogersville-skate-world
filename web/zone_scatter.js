@@ -158,6 +158,7 @@ export function nearestPlacements(placements, x, y,
 export function createZoneScatterConsumer({
   scene, groundAuthority = null, groundHeight = null, data,
   modelPack = null, modeledIds = null,
+  radiusM = ACTIVE_RADIUS_M, cap = ACTIVE_CAP,
 } = {}) {
   const { placements, rejected, counts } = sanitizeScatter(data, modeledIds);
   const height = groundAuthority && typeof groundAuthority.height === 'function'
@@ -201,7 +202,7 @@ export function createZoneScatterConsumer({
     lastCheck = { x: player.x, y: player.y };
     ensureModels();
     const want = new Map(
-      nearestPlacements(placements, player.x, player.y).map(p => [p.id, p]));
+      nearestPlacements(placements, player.x, player.y, radiusM, cap).map(p => [p.id, p]));
     for (const [id, obj] of [...active]) {
       if (!want.has(id)) { group.remove(obj); active.delete(id); }
     }
