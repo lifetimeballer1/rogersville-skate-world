@@ -868,3 +868,17 @@
 1. `Tarp_Canopy`: remove 2 `t.hatch` and `t.wear` from `paint_tarp`; paint 3 crisp value bands + hard fold lines + stitch dots ≤ 0.03 m.
 2. `Tarp_Canopy`: add 3 sag ridges (0.04 m wide, 15 mm high) + 0.08 m hem lip around the edge + 4 corner grommets (0.04 m dia).
 3. `Top_Light`: remove 2 `t.hatch` and `t.wear` from `paint_top_light`; add a 4-bar lamp cage (0.03 m square bars, 60 tris) around the light; keep top tris ≤ 420.
+
+## Region polish: ROOF — redrock-fuel (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Canopy` (18×0.1×11, 220 tris, flat slab), `Canopy_Fascia` (18.4×0.65×11.4, 300 tris), `Canopy_Cap` (18.2×0.1×11.2, 80 tris), `Kiosk_Roof` (5.6×0.5×4.6, 260 tris), `FillCaps` (2.8×0.12×1.0, 100 tris). Roof = 960 paint tris of 4,472.
+- **Wavy cause in this region:** `paint_canopy` has 3 `t.hatch` + 4 `t.blobs` + `t.wear`; `paint_canopy_cap` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_roof` (kiosk) has 4 `t.hatch` + 6 `t.blobs` + `t.wear`; `paint_fillcaps` has 3 `t.hatch` + 3 `t.blobs` + `t.wear`. The 18×11 m canopy maps one tile, so hatch and blobs read as large waves.
+- **What is good:** 4-layer canopy stack (deck, fascia, cap) and separate kiosk roof; red palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Canopy`/`Canopy_Cap`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_canopy`, and 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_canopy_cap`; paint 3 crisp value bands + hard panel seams at 1.0 m pitch.
+2. `Canopy`: add 16 raised panel seams (0.03 m wide, 10 mm high) across the 18 m span + a 0.12 m gutter lip along both long edges + 4 downspouts (0.08 m dia) at the corners.
+3. `Kiosk_Roof`: remove 4 `t.hatch`, 6 `t.blobs` and `t.wear` from `paint_roof`; add 6 raised seam ribs (0.03 m wide, 10 mm high) + ridge cap (0.10 m wide, 15 mm high); remove hatch/blobs/wear from `paint_fillcaps`; keep roof tris ≤ 1,500.
