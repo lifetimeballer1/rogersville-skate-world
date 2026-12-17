@@ -646,3 +646,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 4 (roof, SG4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: Gable_Vent moved to z -9.10 (proud 0.17 m, overlaps front wall 0.03 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
 
 <!-- SG4-readme -->
+
+- **Fix pass 5 (doors, SG5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: door leaves and lanterns 0.20 m deep at z -9.68 (proud 0.18 m, overlap 0.02 m); tablet 0.16 m deep at z -9.66; back door 0.20 m deep at z 9.48 (overlap 0.02 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG5-readme -->

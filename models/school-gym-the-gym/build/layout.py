@@ -1,4 +1,5 @@
-"""<!-- SG4-layout -->
+"""<!-- SG5-layout -->
+<!-- SG4-layout -->
 # fixpass2-school-gym-the-gym-back-door
 # fixpass1-school-gym-the-gym-layout
 Shared layout for school-gym-the-gym (spec models/specs/school-gym-the-gym.md).
@@ -230,9 +231,9 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ENTRY)),
     ("Entry_Pediment", "Paint", (5.2, 0.5, 1.0), (0.0, 5.7, -9.3), "#D6C3A3", 150, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_PED)),
-    ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.16), (-0.58, 2.05, -9.64), "#4E5434", 150, "prism",
+    ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.16), (-0.58, 2.05, -9.67), "#4E5434", 150, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Leaf_R", "Paint", (1.1, 2.6, 0.16), (0.58, 2.05, -9.64), "#4E5434", 150, "prism",
+    ("Door_Leaf_R", "Paint", (1.1, 2.6, 0.16), (0.58, 2.05, -9.67), "#4E5434", 150, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
     ("Step_1", "Paint", (3.6, 0.2, 0.8), (0.0, 0.25, -10.2), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP1)),
@@ -240,11 +241,11 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP2)),
     ("Step_3", "Paint", (3.2, 0.2, 0.5), (0.0, 0.65, -9.75), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP3)),
-    ("Door_Lantern_L", "Paint", (0.2, 0.32, 0.16), (-2.0, 3.0, -9.64), "#D6C3A3", 50, "prism",
+    ("Door_Lantern_L", "Paint", (0.2, 0.32, 0.16), (-2.0, 3.0, -9.67), "#D6C3A3", 50, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_LANT)),
-    ("Door_Lantern_R", "Paint", (0.2, 0.32, 0.16), (2.0, 3.0, -9.64), "#D6C3A3", 50, "prism",
+    ("Door_Lantern_R", "Paint", (0.2, 0.32, 0.16), (2.0, 3.0, -9.67), "#D6C3A3", 50, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_LANT)),
-    ("Name_Tablet", "Paint", (2.6, 0.5, 0.12), (0.0, 3.75, -9.62), "#D6C3A3", 44, "prism",
+    ("Name_Tablet", "Paint", (2.6, 0.5, 0.12), (0.0, 3.75, -9.65), "#D6C3A3", 44, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_TABLET)),
     ("Win_PosX_1", "Paint", (0.18, 2.6, 1.1), (4.11, 3.4, -6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_P)),
@@ -266,7 +267,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
     ("Win_NegX_5", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.68), "#4E5434", 100, "prism",
+    ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.47), "#4E5434", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
     ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.43), "#3B4A5A", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),

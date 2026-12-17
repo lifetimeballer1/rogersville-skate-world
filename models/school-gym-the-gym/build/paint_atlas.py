@@ -469,59 +469,24 @@ def paint_window(t, col, rng):
 
 
 def paint_door(t, col, rng, handle_side="r", glass=True):
-    light = mix(DOOR_L, (170, 176, 120), 0.35)
-    dark = mix(DOOR, (16, 20, 10), 0.40)
-    deep = mix(DOOR, (10, 12, 6), 0.50)
-    brass_l = mix(BRASS, (255, 240, 180), 0.40)
-    brass_d = mix(BRASS, (70, 52, 18), 0.45)
-    glass_l = mix(GLASS, (140, 150, 160), 0.35)
-    glass_d = mix(GLASS, (16, 20, 26), 0.40)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.25))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # outer stile and rail frame
-    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, dark, 0.30))
-    t.rect(0.0, 0.94, 1.0, 1.0, mix(col, dark, 0.35))
-    t.rect(0.0, 0.0, 0.07, 1.0, mix(col, dark, 0.25))
-    t.rect(0.93, 0.0, 1.0, 1.0, mix(col, dark, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.025, light)
-    t.rect(0.0, 0.0, 0.025, 1.0, light)
-    # recessed panels (#6E7048 outlines)
-    panels = [(0.13, 0.10, 0.87, 0.40), (0.13, 0.46, 0.87, 0.90)] if glass else \
-             [(0.13, 0.10, 0.87, 0.44), (0.13, 0.50, 0.87, 0.90)]
-    for (u0, v0, u1, v1) in panels:
-        t.rect(u0, v0, u1, v1, mix(col, dark, 0.25))
-        t.rect(u0 + 0.025, v0 + 0.025, u1 - 0.025, v1 - 0.025, mix(col, DOOR_L, 0.35))
-        t.rect(u0 + 0.025, v0 + 0.025, u1 - 0.025, v0 + 0.06, mix(DOOR_L, light, 0.35))
-        t.rect(u0 + 0.025, v1 - 0.06, u1 - 0.025, v1 - 0.025, mix(col, dark, 0.30))
-        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.8)
-    if glass:
-        # upper glass pane (#3B4A5A) with a cream/steel frame, no transparency
-        gu0, gv0, gu1, gv1 = 0.20, 0.16, 0.80, 0.34
-        t.rect(gu0 - 0.02, gv0 - 0.02, gu1 + 0.02, gv1 + 0.02, deep)
-        t.rect(gu0, gv0, gu1, gv1, glass_d)
-        t.rect(gu0 + 0.02, gv0 + 0.02, gu1 - 0.02, gv1 - 0.02, GLASS)
-        t.poly([(gu0 + 0.02, gv0 + 0.02), (gu1 - 0.02, gv0 + 0.02), (gu1 - 0.02, gv0 + 0.06), (gu0 + 0.02, gv0 + 0.09)], glass_l)
-        t.line([(gu0 + 0.06, gv1 - 0.04), (gu0 + 0.16, gv0 + 0.04)], mix(glass_l, (255, 250, 235), 0.35), 1.4)
-        t.rect(0.47, gv0, 0.53, gv1, deep)
-        t.rect(0.485, gv0, 0.505, gv1, mix(DOOR_L, light, 0.30))
-        t.hatch(gu0 + 0.02, gv1 - 0.08, gu1 - 0.02, gv1 - 0.02, glass_d, 4, 0.05, -0.7, 1.0)
-    # brass handle paint (#C9AA56) near the meeting edge
-    if handle_side == "r":
-        hu0, hu1 = 0.80, 0.88
-    else:
-        hu0, hu1 = 0.12, 0.20
-    t.rect(hu0, 0.44, hu1, 0.56, brass_d)
-    t.rect(hu0 + 0.01, 0.45, hu1 - 0.01, 0.55, BRASS)
-    t.rect(hu0 + 0.01, 0.45, hu1 - 0.01, 0.48, brass_l)
-    t.ell((hu0 + hu1) * 0.5, 0.50, 0.018, 0.024, brass_d)
-    t.ell((hu0 + hu1) * 0.5, 0.50, 0.010, 0.014, brass_l)
-    # kick plate at the bottom
-    t.rect(0.07, 0.90, 0.93, 0.94, mix(STEEL_D if False else CRACK, col, 0.35))
-    t.rect(0.07, 0.90, 0.93, 0.912, mix(CRACK, (200, 208, 214), 0.35))
-    t.hatch(0.03, 0.76, 0.97, 0.97, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.22, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    # SG5-DOOR: 3 clean bands, crisp panels, glass panes, handle.
+    light = mix(col, DOOR_L, 0.72)
+    dark = mix(col, (26, 30, 20), 0.55)
+    deep = mix(dark, (12, 14, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.06, 0.92, 0.94, mix(col, dark, 0.18))
+    t.line([(0.08, 0.06), (0.92, 0.06), (0.92, 0.94), (0.08, 0.94), (0.08, 0.06)], deep, 1.8)
+    for v0, v1 in ((0.12, 0.44), (0.52, 0.88)):
+        for u0, u1 in ((0.14, 0.46), (0.54, 0.86)):
+            t.rect(u0, v0, u1, v1, mix(col, light, 0.22))
+            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
+            if glass and v0 > 0.45:
+                t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v1 - 0.04, mix(GLASS, light, 0.20))
+                t.line([(u0 + 0.04, v0 + 0.04), (u1 - 0.04, v1 - 0.04)], mix(GLASS, (220, 230, 236), 0.45), 1.0)
+    hu = 0.80 if handle_side == "r" else 0.20
+    t.rect(hu - 0.025, 0.44, hu + 0.025, 0.56, BRASS)
+    t.line([(hu - 0.025, 0.44), (hu + 0.025, 0.44), (hu + 0.025, 0.56), (hu - 0.025, 0.56), (hu - 0.025, 0.44)], deep, 1.2)
+    rivets(t, ((0.12, 0.10), (0.88, 0.10), (0.12, 0.90), (0.88, 0.90)), deep, light)
 
 
 def paint_step(t, col, rng):
@@ -546,60 +511,30 @@ def paint_step(t, col, rng):
 
 
 def paint_lantern(t, col, rng):
-    frame = IRON_D
-    frame_l = mix(CRACK, (200, 208, 214), 0.30)
-    frame_d = mix(IRON_D, (14, 10, 8), 0.40)
-    lens_l = mix(col, (255, 250, 235), 0.45)
-    lens_d = mix(col, (120, 90, 50), 0.40)
-    t.fill(jit(frame, rng, 4))
-    # warm lens panes (paint only, no emission)
-    for (u0, v0, u1, v1) in ((0.16, 0.16, 0.46, 0.50), (0.54, 0.16, 0.84, 0.50),
-                             (0.16, 0.56, 0.46, 0.86), (0.54, 0.56, 0.84, 0.86)):
-        t.rect(u0, v0, u1, v1, lens_d)
-        t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, col)
-        t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v0 + (v1 - v0) * 0.55, lens_l)
-        t.rect(u0 + 0.06, v0 + 0.06, u1 - 0.06, v0 + (v1 - v0) * 0.30, mix(col, (255, 250, 235), 0.60))
-        t.hatch(u0 + 0.03, v1 - 0.10, u1 - 0.03, v1 - 0.02, lens_d, 3, 0.05, -0.7, 1.0)
-    # frame bars and cap
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(frame, frame_d, 0.25))
-    t.rect(0.0, 0.0, 1.0, 0.03, frame_l)
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(frame, frame_d, 0.25))
-    t.rect(0.0, 0.0, 0.12, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.88, 0.0, 1.0, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.46, 0.0, 0.54, 1.0, mix(frame, frame_d, 0.15))
-    t.rect(0.0, 0.50, 1.0, 0.56, mix(frame, frame_d, 0.15))
-    t.hatch(0.03, 0.90, 0.97, 0.98, frame_d, 8, 0.08, -0.7, 1.2)
-    t.wear(frame_l, 3, 1.3)
+    # SG5-LANTERN: 3 clean bands, crisp frame and warm lens.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, SAND, 0.55)
+    deep = mix(IRON_D, (16, 14, 12), 0.40)
+    bands3(t, light, col, dark)
+    t.rect(0.10, 0.12, 0.90, 0.88, mix(col, dark, 0.25))
+    t.line([(0.10, 0.12), (0.90, 0.12), (0.90, 0.88), (0.10, 0.88), (0.10, 0.12)], deep, 1.8)
+    t.rect(0.24, 0.26, 0.76, 0.74, mix(BRASS, (255, 236, 180), 0.45))
+    t.line([(0.24, 0.26), (0.76, 0.26), (0.76, 0.74), (0.24, 0.74), (0.24, 0.26)], deep, 1.5)
+    t.line([(0.50, 0.26), (0.50, 0.74)], deep, 1.2)
+    rivets(t, ((0.16, 0.18), (0.84, 0.18), (0.16, 0.82), (0.84, 0.82)), deep, light)
 
 
 def paint_tablet(t, col, rng):
-    light = mix(col, (255, 250, 235), 0.40)
+    # SG5-TABLET: 3 clean bands, crisp border and blank faded lines.
+    light = mix(col, (244, 236, 218), 0.42)
     dark = mix(col, SAND, 0.55)
-    deep = mix(SAND, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], light)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], dark)
-    # stone edge (#A8946F) border
-    t.rect(0.0, 0.0, 1.0, 0.10, dark)
-    t.rect(0.0, 0.90, 1.0, 1.0, dark)
-    t.rect(0.0, 0.0, 0.06, 1.0, dark)
-    t.rect(0.94, 0.0, 1.0, 1.0, dark)
-    t.rect(0.0, 0.0, 1.0, 0.03, light)
-    t.rect(0.0, 0.0, 0.02, 1.0, light)
-    t.line([(0.06, 0.10), (0.94, 0.10), (0.94, 0.90), (0.06, 0.90), (0.06, 0.10)], deep, 2.0)
-    # blank tablet face: weathered blank lines only (no lettering)
-    for k in range(2):
-        v = 0.36 + k * 0.20
-        t.line([(0.20, v), (rng.uniform(0.62, 0.80), v)], mix(SAND, col, 0.35), 1.8)
-        t.line([(0.22, v + 0.014), (rng.uniform(0.60, 0.76), v + 0.014)], light, 0.9)
-    for _ in range(6):
-        cu = rng.uniform(0.12, 0.88); cv = rng.uniform(0.16, 0.84)
-        ru = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, ru * 0.7, mix(SAND, col, rng.uniform(0.25, 0.55)))
-    cracks(t, rng, deep, 2, 0.10, 0.90, 0.12, 0.88, vertical=True, w=1.2)
-    t.hatch(0.08, 0.74, 0.92, 0.88, deep, 8, 0.07, -0.7, 1.15)
-    t.hatch(0.08, 0.12, 0.92, 0.28, light, 4, 0.07, -0.55, 1.0)
-    t.wear(light, 3, 1.3)
+    deep = mix(SAND, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    t.rect(0.06, 0.08, 0.94, 0.92, mix(col, dark, 0.18))
+    t.line([(0.06, 0.08), (0.94, 0.08), (0.94, 0.92), (0.06, 0.92), (0.06, 0.08)], deep, 1.8)
+    t.rect(0.16, 0.56, 0.84, 0.62, mix(col, light, 0.30))
+    t.rect(0.16, 0.38, 0.70, 0.44, mix(col, light, 0.30))
+    rivets(t, ((0.12, 0.14), (0.88, 0.14), (0.12, 0.86), (0.88, 0.86)), deep, light)
 
 
 def paint_back_window(t, col, rng):
