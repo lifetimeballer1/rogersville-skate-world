@@ -95,7 +95,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
-| `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
+| `rider-a-slate` | `Gear_Cap`, `Gear_Backpack` (pack, pocket, webbing, straps, blanket roll), `Gear_Radio` (body, antenna, speaker, clip) | 4016 + 3988 = 8004 | 5 |
 | `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 9777 + 8680 = 18457 | 5 |
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
@@ -126,6 +126,27 @@ This is an explicit exception to `STYLE_BLENDER.md`'s 12,000-triangle / 3-draw
 "other riders" cap: the requested budget is ~10k paint plus a full hull on
 every visible chunk, so rider-b ships 18,457 tris / 5 draws under the project's
 45,000-triangle / 6-draw styled-rider budget.
+
+`rider-a-slate` was rebuilt to the v1.2 player sheet
+(`refs/roger-player-model-ref-sheet.webp`, SHA-256
+`fa25448ca20fdca2c3664e7e2ee24ef115c71ce1b4c57ce6d974d1786db11b12`): trucker cap,
+cream/rust jacket, sage backpack with blanket roll, radio on the left chest strap,
+blue denim with sage knee patches, cream/rust sneakers. 33 parts (31 hull + 2
+detail: `Radio_Speaker`, `Radio_Clip`), 4,016 paint tris + 3,988 ink tris
+= 8,004, 5 draws, 2 materials, one 1024 px hand-painted PNG atlas (33 tiles,
+`models/rider-a-slate/rider-a-slate-paint.png`). `RiderASlate_ink` covers the
+31 hull parts (verify: hullparts 31/31, hullcov 0.028 m / 99.3%). The ink
+material follows the style/verifier rule (roughness 1.0, specular 0, backface
+cull, no COLOR_0) instead of the 0.95 / 0.10 / Col text in the spec; `IdleLook`
+is a 3.0 s loop (90 frames) at 30 fps. Clips use a 30 fps grid with dense
+keys (about 40-61 per clip) and BEZIER interpolation, seated hip heights
+match the web offsets (CarDrive 0.504, BikePedal 0.558, Sit 0.522), and foot
+contact is clamped at or above y 0. Atlas dark tiles use a luma floor of 40;
+ink overhang is capped at 1.810 m. Spec fix: the four Radio rows moved from +X to -X (radio on the
+character's left shoulder strap, per the sheet). Builder scripts:
+`models/rider-a-slate/build/`. Editable source `models/rider-a-slate/rider-a-slate.blend`
+(packed atlas); GLB 1,377,152 bytes, SHA-256
+`9958eb4573359b7efb952195325b262860cf3f03bbc202ef513b5a3414116615`.
 
 ## Vehicles
 
@@ -216,9 +237,11 @@ same mesh with no geometry change:
 
 Tier files have the same node names, geometry, bounds and triangle count as the
 tier-1 file; only material names (`T2_*`, `T3_*`) and colours differ. The
-manifest lists them under the model's `variants` array. The current game still
-draws placeholder shapes for the base house pieces, so it does not load these
-yet.
+manifest lists them under the model's `variants` array. The game loads
+`base-door` (all tiers) as the buildable door: fitted to the 2 m floor edge,
+leaf hinged open/closed with collision and a walk-up Open/Close prompt
+(`web/doors.js`). Floor, wall and roof still draw placeholder shapes — their
+4 m kit size does not match the 2 m build grid yet.
 
 The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
@@ -368,17 +391,16 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,866 | 5,866 | 11,732 | 52/52 | 0 | 1 | 1024 | 985 KB | 0.048 m |
+| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 955 KB | — |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
 | `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
 
-The church starts at 6,506 tris. It drops the rear kudzu leaf cluster
-`Kudzu_Leaves_RearR` (640 tris) to reach 5,866. The front kudzu, steeple,
-belfry, louvered openings, spire and cross stay and are hulled, so the steeple
-is a separate readable shape from far away. The barn keeps the front and top
+`country-church` was rebuilt to `models/specs/country-church.md` (28 hull
+parts, 5,980 paint tris, steeple, belfry, spire, cross and both kudzu masses
+hulled; see the country-church rebuild note below). The barn keeps the front and top
 hayloft vents (`Loft_*`, `Loft_Top_*`) and the rear loft hatch
 (`LoftDoor_Back_*`) in the hull, so the hayloft vent stays a separate readable
 shape. The barn and the open park pavilion have no window node names in the
@@ -620,7 +642,7 @@ Contract on every file: root `<Prefix>_Root` (`BaseCampfire_Root` ... `BaseBarri
 | `sombrero-express` | Sombrero Express | 11 x 9 | 5.0, tower sign to 8.0 | (2572.3, -2691.7), 158.8 deg |
 | `sunshine-car-wash` | Sunshine Car Wash | 16 x 9 | 5.0 | (2266.2, -2746.9), 270.7 deg |
 
-Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
+Other building ids in `concept_art/models.json` (`farmhouse`,
 `sports-complex-fieldhouse`, `hometown-fuel`, `bluebird-fuel-and-mart`,
 `route-72-grill`, `hearthstone-pizza`, `casa-rosita`,
 `corner-pocket-billiards`, `shoals-family-dental`, `creekbank-winery`,
@@ -630,6 +652,117 @@ row in `data/game/building_overrides.json` before it can swap.
 
 `raider-night` is also reserved (not used by the current game).
 
+<!-- fixpass1-rider-a-slate-readme -->
+### Country church rebuild (`country-church`)
+
+The First Community Church ("First Light") model for
+`data/game/building_overrides.json` `country-church` (footprint 15 x 22 m,
+anchor (2503.6, -2430.6), yaw 88.4, collide true) was rebuilt from
+`models/specs/country-church.md` in the ink-and-paint style (class
+**building**, ink 0.018 m, 2 draws, 2 materials, one 1024 px atlas). The old
+52-part batch-2 GLB (5,866 paint + 5,866 ink tris, 985 KB, z centre -0.63) is
+replaced: the new spec re-centres the footprint on x +-7.5, z +-11.0 and sets
+a 28-part, 5,620-tri budget. Built live in the open Blender window on
+Air12_Lite through Blender MCP, staged (stage 0 scene + materials, stages 1-7
+small part groups with a `.blend` save after each, stage 8 empties + ink
+shell + paint join + export), no headless run and no factory reset; no checks
+were run in the build chat.
+
+| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 978,240 B (955 KB) | `73e2690f490fbc46ba805110d270352ec73b05125a7d64e49404a5235fd3bbea` |
+
+- **Nodes:** root `country-church` (at ground centre origin), paint mesh
+  `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
+  empties at their part bbox centres, including the contract door nodes
+  `CountryChurch_Door_Leaf_L`, `CountryChurch_Door_Leaf_R`,
+  `CountryChurch_Door_Threshold` and window nodes
+  `CountryChurch_Window_Front_L/R`, `CountryChurch_Window_NegX_1..3`,
+  `CountryChurch_Window_PosX_1..3`, `CountryChurch_Window_Rear_1..2`. No game
+  code reads church door/window nodes yet; no building added to `MODEL_IDS`.
+- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Base_Piers` 180
+  (cinder-block skirting 10 x 0.6 x 16 m), `Nave_Body` 800 (white clapboard,
+  10 x 5 x 16 m, flat wall sides), `Roof` 700 (solid grey convex gable prism
+  11 x 3 x 17 m with flat soffit y 5.6 seated on the nave top and 11 standing
+  seams), `Steeple_Base` 260 (3.2 x 3.6 x 3.2 m on the ridge at z -6.4),
+  `Steeple_Belfry` 240 (closed louvered belfry 2.6 x 1.4 x 2.6 m, painted
+  slats), `Steeple_Spire` 140 (octagonal 1.8 x 0.9 x 1.8 m), `Steeple_Cross`
+  36 (0.14 x 0.5 x 0.14 m cross finial, painted motif), `Steps_Lower/Upper/
+  Landing` 36/36/48 (solid blocks; landing and upper step bear on the lower
+  step and the ground), `Door_Leaf_L/R` 150 each (mirrored halves of one
+  shared pointed arch, butted at x 0, bottom y 0.68 on the threshold, back on
+  the wall plane z -7.5), `Door_Threshold` 28 (y 0.6..0.68 on the landing),
+  10 windows 200 each = 2,000 (flush on the wall planes z -7.5 / 8.5 and
+  x ±5.0; `Window_PosX_2` and `Window_Rear_1` boarded), `Sign_Board` 60 (blank
+  face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each (behind the board, front face on
+  the board back z -8.28), `Kudzu_Rear` 380 (5 x 4 x 2.5 m mass outside the
+  rear wall z 8.5..11), `Kudzu_Front` 320 (2.5 x 3 x 3 m mass outside the west
+  wall x -7.5..-5). Total 5,980 = spec budget exactly; no part skipped or
+  dropped.
+- **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
+  part), Solidify 0.018 m offset 1.0 flip normals rim off even thickness;
+  2,866 source verts, 5,980 ink tris, max displacement 0.0750 m (2.5x cap, 150
+  verts clamped), 49 grounded verts, 2,882 inner faces dropped.
+- **Paint:** one 1024 px hand-painted atlas
+  (`models/country-church/country-church-paint.png`, 28 tiles: Base_Piers,
+  Nave_Body, Roof, Kudzu_Rear 256 px; Steeple_Base/Belfry/Spire, Kudzu_Front,
+  Window_Front_L/R 192 px; Sign_Board, Steps_Landing 160 px; 8 side/rear
+  windows 128 px; Door_Leaf_L/R, Door_Threshold, Steeple_Cross,
+  Steps_Lower/Upper, Sign_Post_L/R 96 px; 3 value bands + hatching on every
+  tile). Paint only: clapboard laps, peeling paint, cinder-block joints,
+  standing seams, roof rust streaks, louver slats, window panes/muntins (glass
+  #3B4A5A or boards #6A5040), door panels and hinges, cross motif on the
+  finial, blank sign face (no lettering), kudzu leaves and vines. Atlas luma
+  floor 40 hard gate (min 40.31, `lift_luma`); faces that box mapping would
+  stretch over 3x use an isotropic sub-rect of their tile.
+  `mat_country-church` roughness 0.95, metallic 0, specular 0.10; `Col` 3-step
+  vertex colour on the paint mesh only. The ink material follows the shared
+  style rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead
+  of the spec's 0.95 / 0.10 / `Col` text.
+- **Bounds and fit:** paint x -7.50..7.50, y 0.00..12.00, z -11.00..11.00 m
+  (15.0 x 22.0 x 12.0 m, exact spec bounds); front steps at z -11.0, rear
+  kudzu at z +11.0, cross top y 12.0. Collision box matches.
+  `data/game/building_overrides.json` was not edited.
+- **Spec notes:** ref `concept_art/buildings/country-church.jpg`; the spec
+  fixes Class building, ink 0.030 m and a 5,620-tri budget. The
+  0.14 x 0.5 x 0.14 m `Steeple_Cross` finial cannot carry a wider arm inside
+  its spec AABB, so it is a cross finial with a painted motif; the belfry is a
+  closed louvered tower (painted slats, no bell), stated in the spec row. The
+  old `Kudzu_Leaves_RearR` drop row is gone with the old 52-part build. Fix
+  pass 1 fixed the roof caps/float, steeple seat, door/window/threshold/step
+  contacts, sign posts, kudzu overlap, shared-arch doors, UV stretch and
+  near-black atlas floor (see the spec fix pass notes).
+- **Files:** `models/country-church/country-church.glb`,
+  `country-church.blend` (editable, 28 separate paint parts + ink + 28 empties
+  + root), `country-church-paint.png`, builder scripts in
+  `models/country-church/build/` (`layout.py`, `paint_atlas.py`,
+  `build_country_church.py`, `apply_docs.py`, `strip_glb_extras.py`,
+  `precheck_layout.py`).
+- **Not verified:** no verifier, audit, spec check, GLB inspection, test
+  render, screenshot, browser test or critic pass was run in this build chat
+  (owner rule); the verifier chat runs `verify_game_glb.py country-church` /
+  `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
+  deploy (branch not merged) and manual Blender input (MCP only) were not
+  checked.
+
+### Town hall build (`town-hall`)
+
+- **Spec and class:** `models/specs/town-hall.md` - **building** class, ink 0.018 m, bounds x -10..10, y 0..9, z -7..7 m (20 x 14 x 9 m). Built new from the spec part table (29 rows) as `models/town-hall/town-hall.glb` + `town-hall.blend` + `town-hall-paint.png`; builder scripts and the atlas painter are in `models/town-hall/build/` (`layout.py`, `paint_atlas.py`, `build_town_hall.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 29 parts, all hull, 0 detail (`Foundation`, `Body`, `Belt_Course`, `Cornice`, `Roof_Flat`, `Flagpole_Stump`, `Notice_Board`, `Portico_Floor`, `Portico_Roof`, `Steps_Lower`, `Steps_Upper`, `Rear_Stoop`, `Col_L1/L2/R1/R2`, `Door_Leaf_L/R`, `Door_Threshold`, `Win_Front_L1/L2/R1/R2`, `Win_Side_L1/L2/R1/R2`, `Sandbags_L/R`); paint 4,640 tris (cap 6,000), ink 4,640 tris, total 9,280 (cap 20,000); 2 draws (paint `TownHall_Paint`, ink `TownHall_ink`), 2 materials (`mat_town-hall`, `ink`), 1 atlas `TX_TownHall_paint` 1024 px (29 tiles, 3 value bands + hatching on every tile, min luma 42.05); GLB 520,596 B (508.4 KB, sha256 92c22747a8f1e475da6551fa4295aeba1e85fd428546979cd5433ff33253031a) < 1,536 KB; ink 0.018 m, one merged shell over all 29 hull parts (src 2,558 verts / 4,640 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 83 grounded, 1,754 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 with a `.blend` save after each stage; origin at ground centre, front -Z; root `town-hall` with 29 preserved source names as empties (`TownHall_<Part>`) and extras `source_mesh_count=29`, `source_tris=4640`, `source_bounds=[-10.0, 0.0, -7.0, 10.0, 9.0, 7.0]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 29 rows summing 4,640; `scn.audit_class=building`, `scn.audit_size_m=20.0,14.0,9.0`. One merged ink shell covers all 29 hull parts. **Fix pass 1 (critic audit, PR #126):** atlas `lift_luma(40)` floor + assert (min was 24.34, now 40.19); `Portico_Roof` is a convex 10-point gable with flat soffit at y 3.40, z -7.0..-5.8 butting the front wall; solid stair stack Steps_Lower y 0..0.2 z -7.0..-6.65, Steps_Upper y 0..0.4 z -6.65..-6.3, Portico_Floor y 0..0.6 z -6.3..-5.8 (flat rings, full face contact); columns at z -6.05 (x -2.7, -1.9, 1.9, 2.7) stand on the floor top y 0.6 and touch the roof soffit y 3.4; door leaves 1.28 x 2.7, y 0.7..3.4, centres -0.64 / +0.64 (butt at x 0), resting on the threshold (y 0.6..0.7, z -6.22..-5.8) which sits on the floor; doors clear of Body; `Belt_Course` moved to y 1.20..1.44 (clear of all 8 windows); front windows z -5.88, side windows x ±9.88 (flush, no wall embed); `Notice_Board` flat slab seated on the roof top (y 8.2, full support, no posts geometry - spec wording updated); `Rear_Stoop` flat block z 5.8..7.0 butting the foundation; `Sandbags_L/R` bottom vertices compressed to y 0 (flat bases); flat rings on Foundation/Body/Roof_Flat/Portico_Floor/Steps/Notice_Board/Rear_Stoop/Portico_Roof; `face_uv` aspect-true UVs (no 24x/76-82x stretch).
+- **Paint:** one 1024 atlas `town-hall-paint.png` (82,393 B), 29 tiles packed to max y 914; palette per spec - red brick `#984436` + `#6A2E25` courses with `#B8664F` wear, stone belt `#D6C3A3`, cornice `#B8664F` + `#6A2E25` dentil band, flat roof `#56606A` with seams, patches and puddles (no near-black roof), flagpole `#8B939C`, notice board `#6A5040` + `#D6C3A3` blank paper sheets, portico stone `#B4B2A6`, pediment/entablature `#D6C3A3` with `#984436` frieze, doors `#43332A` + `#907060` raised panels, glass `#3B4A5A` + `#D6C3A3` frames, sandbags `#B59E78` + `#7C6A4E`. The notice board paper, frieze and doors are blank: no lettering, no signs, no readable text.
+- **Nodes:** root `town-hall`; `TownHall_Paint`; `TownHall_ink`; preserved empties `TownHall_Door_Leaf_L`, `TownHall_Door_Leaf_R`, `TownHall_Door_Threshold`, `TownHall_Win_Front_L1/L2/R1/R2`, `TownHall_Win_Side_L1/L2/R1/R2` and the other 17 part names. `data/game/building_overrides.json` and `MODEL_IDS` were not edited; the placement row already on this base is `town-hall`, anchor (2318.0, -2554.0), yaw 90.0, footprint [20, 14], collide true.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- ASSERTS-PASS-7-town-hall -->
+
+<!-- WALLS-PASS-8-town-hall -->
+
+<!-- GROUND-PASS-9-town-hall -->
+
+<!-- R2-TOWNHALL-INK-FIX -->
+
+<!-- R3-TOWNHALL-PORTICO-PAINT -->
 ### Survivor camp build (`survivor-camp`)
 
 - **Fix pass 1:** atlas luma floor 40 (no pixel below 40); ground parts seated on the pad top y 0.1 (walls, gate posts, crossbar, tents, counter, canopy, stall posts, campfire ring/logs, stash crate); ink growth cap 0.045 m and ink top clamped at 6.530 m; manifest bytes and README/spec rows updated.

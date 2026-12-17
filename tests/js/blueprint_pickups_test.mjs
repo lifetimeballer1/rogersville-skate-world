@@ -1,0 +1,12 @@
+import assert from 'node:assert';
+import { BLUEPRINT_PICKUPS, nearestPickup, takePickup, normalizePickupState } from '../../web/blueprint_pickups.js';
+assert.ok(BLUEPRINT_PICKUPS.some(p=>p.id==='workbench'));
+const w=BLUEPRINT_PICKUPS.find(p=>p.id==='workbench');
+assert.equal(nearestPickup(w.x,w.y).id,'workbench');
+assert.equal(nearestPickup(w.x,w.y,['workbench'])?.id,'board_rack');
+let r=takePickup({learned:[],taken:[],chits:0},'workbench');
+assert.equal(r.learnedNow,true); assert.equal(r.taken.length,1);
+r=takePickup({learned:['workbench'],taken:[],chits:0},'workbench');
+assert.equal(r.chit,5); assert.equal(r.chits,5);
+assert.deepEqual(normalizePickupState({learned:['workbench','x'],taken:['y']}),{learned:['workbench'],taken:[]});
+console.log('blueprint_pickups PASS');
