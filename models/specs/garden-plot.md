@@ -75,4 +75,4 @@
 - [ ] Bounds: x -1.45..1.45, y 0..0.95, z -0.6..0.6 m
 - [ ] Collision box matches Bounds: x -1.45..1.45, y 0..0.95, z -0.6..0.6 m
 - [ ] Budget: paint tris 1460 / cap 4000; ink tris 1460; total 2920 / cap 8000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 1024 KB
-- [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
+- [ ] Hull manifest: 22 hull, 0 detail parts (see Ink)
