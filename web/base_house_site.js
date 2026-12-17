@@ -15,6 +15,8 @@
 //   steps, carport, carport_post_1..4, woodpile, board_rack, chimney.
 // The GLB should use the same local axes: +X east/front, +Y up, +Z south.
 
+import { splitMergedLeaf } from './doors.js';
+
 export const LEE_ST_SITE_ID = 'lee-st-house';
 
 export const HOUSE_SPEC = Object.freeze({
@@ -334,6 +336,11 @@ export function createBaseHouseSite(opts = {}) {
   let detailRoot = standIn;
   let doorGroup = null;
   let doorLeaf = null;
+  // Swinging leaf of the swapped-in GLB: either its front_door group (split
+  // asset) or a pivot holding leaf triangles extracted from the merged
+  // Paint/ink meshes (current asset). Null until a model is applied.
+  let modelDoorPivot = null;
+  let modelDoorExtractedTris = 0;
   const barricadeGroups = {};
   const postMeshes = [];
   let stepsGroup = null;
@@ -667,6 +674,9 @@ export function createBaseHouseSite(opts = {}) {
     const door = state.openings.front_door;
     const doorBlocked = door.tier > 0 || !state.doorOpen;
     if (doorGroup) doorGroup.rotation.y = doorBlocked ? 0 : -1.15;
+    // The GLB leaf follows the same state as the stand-in leaf and the
+    // collider: barricaded/closed across the gap, open swung clear of it.
+    if (modelDoorPivot) modelDoorPivot.rotation.y = doorBlocked ? 0 : -1.15;
   }
 
   // ------------------------------------------------------------ collision --
@@ -903,6 +913,31 @@ export function createBaseHouseSite(opts = {}) {
     clone.position.x += 0.6 - center.x;
     clone.position.z += 1.25 - center.z;
     clone.position.y -= box2.min.y;
+    // Make the model door functional, not decorative. A split asset carries
+    // the leaf under front_door; the current merged asset bakes it into
+    // BaseHouse_Paint/BaseHouse_ink, so extract the leaf triangles (tight
+    // box around the leaf/panels/glass/handle, excluding frame, threshold
+    // and lantern) into a hinge pivot at the south jamb.
+    modelDoorPivot = null;
+    modelDoorExtractedTris = 0;
+    const fd = clone.getObjectByName('front_door');
+    if (fd && fd.children && fd.children.length) {
+      modelDoorPivot = fd;
+    } else {
+      const merged = [];
+      clone.traverse((o) => {
+        if (o && o.isMesh && (o.name === 'BaseHouse_Paint' || o.name === 'BaseHouse_ink')) merged.push(o);
+      });
+      const split = splitMergedLeaf(THREE, merged,
+        { x0: 2.94, x1: 3.24, y0: 0.31, y1: 2.13, z0: -0.615, z1: 0.615 },
+        [3.03, 0, 0.58], 'front_door_leaf_pivot');
+      if (split) {
+        const host = (merged[0] && merged[0].parent) || clone;
+        host.add(split.pivot);
+        modelDoorPivot = split.pivot;
+        modelDoorExtractedTris = split.extracted;
+      }
+    }
     cleanGroup(visualRoot);
     visualRoot.add(clone);
     visualRoot.visible = true;
@@ -911,6 +946,7 @@ export function createBaseHouseSite(opts = {}) {
     detailRoot = visualRoot;
     modelApplied = true;
     modelNodeReport = { ok: true, missing: [], nodes: EXPECTED_GLB_NODE_NAMES.slice(), source: 'new:base-house' };
+    applyStateToVisuals();
     emit('house:model-swapped', { id: 'base-house', nodes: EXPECTED_GLB_NODE_NAMES.slice() });
     return true;
   }
@@ -996,6 +1032,14 @@ export function createBaseHouseSite(opts = {}) {
     raidTarget,
     comfort,
     isDoorOpen: () => !!state.doorOpen,
+    doorVisualState: () => ({
+      source: modelApplied ? 'new:base-house' : 'stand-in',
+      open: !!state.doorOpen,
+      barricaded: state.openings.front_door.tier > 0,
+      standInRotation: doorGroup ? doorGroup.rotation.y : null,
+      modelRotation: modelDoorPivot ? modelDoorPivot.rotation.y : null,
+      modelLeafExtractedTris: modelDoorExtractedTris,
+    }),
     isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
     useModelTemplate,
     useBoardRackTemplate,
