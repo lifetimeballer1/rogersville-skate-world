@@ -1057,3 +1057,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` prop-planter-box `bytes` 210,088 → 210,052 (and the README bytes line).
 2. Shorten `Box_L`/`Box_R` z from ±0.26 to ±0.20 (size z 0.52 → 0.40) so they butt the corner posts (`Corner_FL/BL` z -0.30..-0.20, `Corner_FR/BR` z 0.20..0.30) — clears the 0.0019 m³ burial each and the 96,000 mm² same-facing outer-face coplanar at x ±0.45.
 3. Raise `Shrub_1/2/3/4` y 0.42 → 0.44 (bases sit on `Soil` top 0.44; clears the 20 mm burial 0.0012–0.0050 m³).
+
+## Loop re-check: garden-plot (fix pass 2, 874a9d5)
+
+- **Date:** 2026-12-17. **Branch:** `model/garden-plot` head `874a9d5` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `b09c321`.
+- **Gates:** GLB 265,796 B, SHA-256 `585a5aca7557c4ed…`; **manifest still 265,752 → FAIL** (44 B stale); 3 nodes (1 empty + `GardenPlot_Paint`/`GardenPlot_ink`); 2 draws, 2 materials; 1,460 + 1,460 = 2,920 tris; bounds x ±1.45, y 0..0.95, z ±0.60 exact, ink top 0.958; **atlas min 40.62, 0 px < 40** (0 px < 30); ink growth max 12.7 mm; hull min dim 0.020 m (`Watering_Can_Handle_Post_A/B`); UV median 1.00x, max 1.55x, 0 tris > 5x.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.62, 15,348 px < 40).
+- **Still open (round-2 P1):** frame/corner burial and same-facing coplanar: `Frame_Front` x `Corner_FL/FR` 0.005 m³ each and `Frame_Back` x `Corner_BL/BR` 0.005 each (0.12×0.42×0.10), outer faces coplanar at z ±0.60 and `Frame_L/R` at x ±1.45 over the 0.12–0.20 m corner overlap; `Herbs_Row` x `Tomato_Plant_2` 0.0108 m³ (0.30×0.18×0.20) and x `Tomato_Plant_1` 0.0054; `Tomato_Plant_1/2` x stakes 0.0017 each (stake inside the bush AABB). No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` garden-plot `bytes` 265,752 → 265,796 (and the README bytes line).
+2. Butt the frame boards between the corner posts: `Frame_Front`/`Frame_Back` x -1.45..0.95 → -1.33..0.83 (size x 2.4 → 2.16, pos x -0.25); `Frame_L`/`Frame_R` z -0.50..0.50 → -0.48..0.48 (size z 1.0 → 0.96). Clears 0.005 m³ ×4 and the outer-face coplanar at z ±0.60 / x ±1.45.
+3. Move `Herbs_Row` z -0.45..-0.15 → 0.09..0.39 (on `Soil` top 0.40; clears `Tomato_Plant_1/2` z max 0.05; clears 0.0108 + 0.0054 m³).
