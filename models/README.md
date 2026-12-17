@@ -646,3 +646,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 5 (roof, LK4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: Fascia_Front raised to y 2.93..3.11. Counts unchanged: 26 parts, paint 3,610, ink 3,610, total 7,220.
 
 <!-- LK4-readme -->
+
+- **Fix pass 6 (doors, LK5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: roll-up doors and side door moved 0.02 m proud; door light moved 0.02 m proud; gate leaf and padlock moved 0.02 m proud. Counts unchanged: 26 parts, paint 3,610, ink 3,610, total 7,220.
+
+<!-- LK5-readme -->

@@ -1,4 +1,5 @@
-"""<!-- LK4-layout -->
+"""<!-- LK5-layout -->
+<!-- LK4-layout -->
 # fixpass2-storage-units-the-lockers-seat-fence
 Shared layout for storage-units-the-lockers (spec models/specs/storage-units-the-lockers.md).
 
@@ -214,17 +215,17 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BODY)),
     ("Block_Roof", "Paint", (17.0, 1.34, 5.8), (-0.5, 3.73, 1.0), "#8C7A64", 620, "prism",
      dict(axis="x", prof="gable", c=0.0, cap="fan", rings=R_ROOF, swap=True)),
-    ("Door_Rollup_1", "Paint", (2.4, 2.4, 0.12), (-6.6, 1.36, -1.66), "#6E7048", 150, "prism",
+    ("Door_Rollup_1", "Paint", (2.4, 2.4, 0.12), (-6.6, 1.36, -1.68), "#6E7048", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Rollup_2", "Paint", (2.4, 2.4, 0.12), (-3.9, 1.36, -1.66), "#6E7048", 150, "prism",
+    ("Door_Rollup_2", "Paint", (2.4, 2.4, 0.12), (-3.9, 1.36, -1.68), "#6E7048", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Rollup_3", "Paint", (2.4, 2.4, 0.12), (-1.2, 1.36, -1.66), "#6E7048", 150, "prism",
+    ("Door_Rollup_3", "Paint", (2.4, 2.4, 0.12), (-1.2, 1.36, -1.68), "#6E7048", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Rollup_4", "Paint", (2.4, 2.4, 0.12), (1.5, 1.36, -1.66), "#6E7048", 150, "prism",
+    ("Door_Rollup_4", "Paint", (2.4, 2.4, 0.12), (1.5, 1.36, -1.68), "#6E7048", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Rollup_5", "Paint", (2.4, 2.4, 0.12), (4.2, 1.36, -1.66), "#6E7048", 150, "prism",
+    ("Door_Rollup_5", "Paint", (2.4, 2.4, 0.12), (4.2, 1.36, -1.68), "#6E7048", 150, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan1", rings=R_DOOR)),
-    ("Door_Side", "Paint", (1.0, 2.2, 0.12), (6.6, 1.26, -1.66), "#6E7048", 120, "prism",
+    ("Door_Side", "Paint", (1.0, 2.2, 0.12), (6.6, 1.26, -1.68), "#6E7048", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_SDOOR)),
     ("Roof_Vent_1", "Paint", (0.6, 0.4, 0.6), (-5.4, 4.4, 1.0), "#8B939C", 44, "prism",
      dict(axis="y", prof="oct", c=0.09, cap="flat", rings=R_VENT)),
@@ -242,7 +243,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),
     ("Bollard_3", "Paint", (0.16, 0.65, 0.16), (5.5, 0.485, -1.85), "#A6512A", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BOLLARD)),
-    ("Door_Light", "Paint", (0.24, 0.28, 0.2), (6.6, 2.56, -1.66), "#D6C3A3", 40, "prism",
+    ("Door_Light", "Paint", (0.24, 0.28, 0.2), (6.6, 2.56, -1.68), "#D6C3A3", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_LIGHT)),
     ("Fence_Post_1", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, -3.6), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
@@ -256,9 +257,9 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FPANEL1)),
     ("Fence_Panel_2", "Paint", (0.07, 1.4, 2.1), (8.55, 0.86, -0.3), "#8B939C", 110, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FPANEL2)),
-    ("Gate_Leaf", "Paint", (0.07, 1.4, 2.02), (8.55, 0.86, 1.87), "#8B939C", 140, "prism",
+    ("Gate_Leaf", "Paint", (0.07, 1.4, 2.02), (8.57, 0.86, 1.87), "#8B939C", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_GATE)),
-    ("Gate_Padlock", "Paint", (0.12, 0.16, 0.08), (8.46, 1.0, 0.9), "#56606A", 28, "prism",
+    ("Gate_Padlock", "Paint", (0.12, 0.16, 0.08), (8.48, 1.0, 0.9), "#56606A", 28, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_PADLOCK)),
 ]
 

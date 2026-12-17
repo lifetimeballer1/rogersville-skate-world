@@ -88,3 +88,9 @@
 - roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Fascia_Front raised to y 2.93..3.11. Counts unchanged: paint 3610, ink 3610, total 7220.
 
 <!-- LK4-spec -->
+
+## doors fix round 1 (LK5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: roll-up doors and side door moved 0.02 m proud; door light moved 0.02 m proud; gate leaf and padlock moved 0.02 m proud. Counts unchanged: paint 3610, ink 3610, total 7220.
+
+<!-- LK5-spec -->

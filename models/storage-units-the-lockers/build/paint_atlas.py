@@ -412,59 +412,50 @@ def _rollup(t, col, rng, rust_edge):
 
 
 def paint_rollup_plain(t, col, rng):
-    _rollup(t, col, rng, False)
+    # LK5-ROLLUP: 3 clean bands, crisp slats and blank number plate.
+    light = mix(col, (190, 200, 150), 0.42)
+    dark = mix(col, SLAT, 0.68)
+    deep = mix(SLAT, (18, 20, 14), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.38, 0.40, 0.62, 0.56, mix(CREAM, col, 0.35))
+    t.line([(0.38, 0.40), (0.62, 0.40), (0.62, 0.56), (0.38, 0.56), (0.38, 0.40)], deep, 1.4)
+    rivets(t, ((0.10, 0.06), (0.50, 0.06), (0.90, 0.06), (0.10, 0.96), (0.50, 0.96), (0.90, 0.96)), deep, light)
 
 
 def paint_rollup_rust(t, col, rng):
-    _rollup(t, col, rng, True)
+    # LK5-ROLLUPRUST: 3 clean bands, crisp slats, rust edge, blank plate.
+    light = mix(col, (190, 200, 150), 0.42)
+    dark = mix(col, SLAT, 0.68)
+    deep = mix(SLAT, (18, 20, 14), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    t.rect(0.38, 0.40, 0.62, 0.56, mix(CREAM, col, 0.35))
+    t.line([(0.38, 0.40), (0.62, 0.40), (0.62, 0.56), (0.38, 0.56), (0.38, 0.40)], deep, 1.4)
+    rivets(t, ((0.10, 0.12), (0.50, 0.12), (0.90, 0.12), (0.10, 0.96), (0.50, 0.96), (0.90, 0.96)), deep, light)
 
 
 def paint_door_side(t, col, rng):
-    light = mix(col, (176, 184, 132), 0.44)
-    dark = mix(col, SLAT, 0.72)
-    deep = mix(SLAT, (16, 20, 12), 0.46)
-    handle = CREAM
-    handle_l = mix(CREAM, (252, 246, 232), 0.42)
-    bands_v(t, col, rng, light, dark)
-    # frame border
-    t.rect(0.0, 0.0, 1.0, 0.08, mix(col, light, 0.24))
-    t.rect(0.0, 0.0, 1.0, 0.03, light)
-    t.rect(0.0, 0.92, 1.0, 1.0, mix(col, dark, 0.34))
-    t.rect(0.0, 0.975, 1.0, 1.0, deep)
-    t.rect(0.0, 0.0, 0.08, 1.0, mix(col, light, 0.20))
-    t.rect(0.92, 0.0, 1.0, 1.0, mix(col, dark, 0.30))
-    # two recessed panels
-    for (v0, v1) in ((0.12, 0.46), (0.54, 0.88)):
-        t.rect(0.14, v0, 0.86, v1, mix(col, dark, 0.22))
-        t.rect(0.16, v0 + 0.02, 0.84, v1 - 0.02, mix(col, light, 0.14))
-        t.rect(0.16, v0 + 0.02, 0.84, v0 + 0.02 + (v1 - v0) * 0.24, mix(col, light, 0.34))
-        t.rect(0.16, v1 - 0.02 - (v1 - v0) * 0.18, 0.84, v1 - 0.02, mix(col, dark, 0.40))
-        for (a, b) in (((0.14, v0), (0.86, v0)), ((0.14, v1), (0.86, v1)), ((0.14, v0), (0.14, v1)),
-                       ((0.86, v0), (0.86, v1))):
-            t.line([a, b], deep, 1.7)
-        t.line([(0.16, v0 + 0.02), (0.84, v0 + 0.02)], mix(col, light, 0.42), 0.9)
-    # cream handle paint (#D6C3A3) and hinges
-    t.rect(0.84, 0.47, 0.90, 0.55, handle)
-    t.rect(0.84, 0.47, 0.90, 0.495, handle_l)
-    t.line([(0.84, 0.47), (0.90, 0.47), (0.90, 0.55), (0.84, 0.55), (0.84, 0.47)], deep, 1.4)
-    t.ell(0.87, 0.51, 0.018, 0.020, deep)
-    t.ell(0.865, 0.505, 0.008, 0.009, handle_l)
-    for vv in (0.18, 0.50, 0.82):
-        t.rect(0.0, vv - 0.035, 0.07, vv + 0.035, IRON)
-        t.rect(0.0, vv - 0.035, 0.07, vv - 0.018, mix(IRON, (206, 216, 224), 0.42))
-        t.line([(0.0, vv + 0.035), (0.07, vv + 0.035)], deep, 1.4)
-        nail(t, 0.035, vv, deep, mix(IRON, (220, 228, 234), 0.42), 0.010, 0.012)
-    # kick plate, scuffs, hatch
-    t.rect(0.10, 0.90, 0.90, 0.97, mix(SLAT, deep, 0.30))
-    t.rect(0.10, 0.90, 0.90, 0.915, mix(col, light, 0.34))
-    t.line([(0.10, 0.90), (0.90, 0.90)], deep, 1.6)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.80, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.46), 8, 0.06, 0.06, 0.94, 0.40, 0.022)
-    cracks(t, rng, deep, 2, 0.10, 0.90, 0.12, 0.88)
-    t.hatch(0.03, 0.03, 0.97, 0.12, deep, 6, 0.07, -0.5, 1.05)
-    t.hatch(0.03, 0.86, 0.97, 0.99, deep, 9, 0.08, -0.7, 1.2)
-    t.hatch(0.10, 0.14, 0.90, 0.86, deep, 8, 0.07, -0.8, 1.0)
-    t.wear(handle_l, 3, 1.3)
+    # LK5-SIDEDOOR: 3 clean bands, crisp panels and cream handle.
+    light = mix(col, (190, 200, 150), 0.42)
+    dark = mix(col, SLAT, 0.68)
+    deep = mix(SLAT, (18, 20, 14), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.06, 0.92, 0.94, mix(col, dark, 0.18))
+    t.line([(0.08, 0.06), (0.92, 0.06), (0.92, 0.94), (0.08, 0.94), (0.08, 0.06)], deep, 1.8)
+    for v0, v1 in ((0.12, 0.44), (0.52, 0.88)):
+        for u0, u1 in ((0.14, 0.46), (0.54, 0.86)):
+            t.rect(u0, v0, u1, v1, mix(col, light, 0.22))
+            t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.4)
+    t.rect(0.76, 0.44, 0.82, 0.56, CREAM)
+    t.line([(0.76, 0.44), (0.82, 0.44), (0.82, 0.56), (0.76, 0.56), (0.76, 0.44)], deep, 1.2)
+    rivets(t, ((0.12, 0.10), (0.88, 0.10), (0.12, 0.90), (0.88, 0.90)), deep, light)
 
 
 def paint_vent(t, col, rng):
@@ -529,48 +520,17 @@ def paint_bollard(t, col, rng):
 
 
 def paint_door_light(t, col, rng):
-    frame = IRON
-    f_light = mix(frame, (206, 216, 224), 0.42)
-    f_dark = mix(frame, (18, 22, 26), 0.50)
-    f_deep = mix(frame, (8, 10, 12), 0.56)
-    lens_l = mix(col, (255, 244, 206), 0.52)
-    lens_d = mix(col, RIB, 0.50)
-    bands_v(t, col, rng, lens_l, lens_d)
-    # iron frame border (#56606A)
-    t.rect(0.0, 0.0, 1.0, 0.12, frame)
-    t.rect(0.0, 0.88, 1.0, 1.0, frame)
-    t.rect(0.0, 0.0, 0.12, 1.0, frame)
-    t.rect(0.88, 0.0, 1.0, 1.0, frame)
-    t.rect(0.0, 0.0, 1.0, 0.045, f_light)
-    t.rect(0.0, 0.0, 0.045, 1.0, f_light)
-    t.rect(0.0, 0.955, 1.0, 1.0, f_dark)
-    t.rect(0.955, 0.0, 1.0, 1.0, f_dark)
-    # warm lens panes (#D6C3A3 lens paint, no emission)
-    for (a0, b0, a1, b1) in ((0.16, 0.16, 0.48, 0.48), (0.52, 0.16, 0.84, 0.48),
-                             (0.16, 0.52, 0.48, 0.84), (0.52, 0.52, 0.84, 0.84)):
-        t.rect(a0, b0, a1, b1, col)
-        h = b1 - b0
-        t.rect(a0, b0, a1, b0 + h * 0.34, lens_l)
-        t.rect(a0, b0 + h * 0.68, a1, b1, lens_d)
-        t.line([(a0 + 0.04, b1 - h * 0.16), (a0 + 0.16, b0 + h * 0.16)], mix(lens_l, (255, 252, 236), 0.44), 1.6)
-        t.line([(a0, b0), (a1, b0)], f_deep, 1.5)
-        t.line([(a0, b1), (a1, b1)], f_deep, 1.5)
-        t.line([(a0, b0), (a0, b1)], f_deep, 1.5)
-        t.line([(a1, b0), (a1, b1)], f_deep, 1.5)
-    t.rect(0.48, 0.12, 0.52, 0.88, frame)
-    t.rect(0.12, 0.48, 0.88, 0.52, frame)
-    for (a, b) in (((0.12, 0.12), (0.88, 0.12)), ((0.12, 0.88), (0.88, 0.88)), ((0.12, 0.12), (0.12, 0.88)),
-                   ((0.88, 0.12), (0.88, 0.88)), ((0.48, 0.12), (0.48, 0.88)), ((0.52, 0.12), (0.52, 0.88)),
-                   ((0.12, 0.48), (0.88, 0.48)), ((0.12, 0.52), (0.88, 0.52))):
-        t.line([a, b], f_deep, 1.6)
-    # top cap, hatch
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(frame, f_light, 0.34))
-    t.blobs(mix(lens_d, RIB, 0.40), 5, 0.14, 0.14, 0.86, 0.86, 0.020)
-    t.hatch(0.02, 0.02, 0.98, 0.10, f_deep, 7, 0.07, -0.5, 1.05)
-    t.hatch(0.02, 0.90, 0.98, 0.99, f_deep, 8, 0.08, -0.7, 1.15)
-    t.hatch(0.14, 0.54, 0.46, 0.82, mix(lens_d, RIB, 0.50), 4, 0.07, -0.8, 1.0)
-    t.hatch(0.54, 0.54, 0.86, 0.82, mix(lens_d, RIB, 0.50), 4, 0.07, -0.8, 1.0)
-    t.wear(f_light, 3, 1.3)
+    # LK5-DOORLIGHT: 3 clean bands, crisp frame and warm lens.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, IRON, 0.62)
+    deep = mix(IRON, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.10, 0.12, 0.90, 0.88, mix(col, dark, 0.25))
+    t.line([(0.10, 0.12), (0.90, 0.12), (0.90, 0.88), (0.10, 0.88), (0.10, 0.12)], deep, 1.8)
+    t.rect(0.24, 0.26, 0.76, 0.74, mix(RUST_L, (255, 236, 180), 0.45))
+    t.line([(0.24, 0.26), (0.76, 0.26), (0.76, 0.74), (0.24, 0.74), (0.24, 0.26)], deep, 1.5)
+    t.line([(0.50, 0.26), (0.50, 0.74)], deep, 1.2)
+    rivets(t, ((0.16, 0.18), (0.84, 0.18), (0.16, 0.82), (0.84, 0.82)), deep, light)
 
 
 def paint_fence_post(t, col, rng):
@@ -686,57 +646,35 @@ def paint_fence_panel(t, col, rng):
 
 
 def paint_gate_leaf(t, col, rng):
-    _diamond(t, col, rng, True)
+    # LK5-GATE: 3 clean bands, crisp diamond mesh lines and rust band.
+    light = mix(col, (220, 226, 232), 0.42)
+    dark = mix(col, IRON, 0.62)
+    deep = mix(IRON, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for k in range(-4, 8):
+        u0 = k * 0.20
+        t.line([(u0, 0.0), (u0 + 0.60, 1.0)], deep, 1.2)
+        t.line([(u0 + 0.60, 0.0), (u0, 1.0)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    t.rect(0.0, 0.0, 0.06, 1.0, mix(IRON, col, 0.35))
+    t.rect(0.94, 0.0, 1.0, 1.0, mix(IRON, col, 0.35))
+    rivets(t, ((0.08, 0.10), (0.50, 0.10), (0.92, 0.10), (0.08, 0.90), (0.50, 0.90), (0.92, 0.90)), deep, light)
 
 
 def paint_padlock(t, col, rng):
-    light = mix(col, (206, 216, 224), 0.44)
-    dark = mix(col, (18, 22, 26), 0.50)
-    deep = mix(col, (8, 10, 12), 0.56)
-    brass_l = mix(BRASS, (246, 232, 170), 0.46)
-    brass_d = mix(BRASS, (92, 70, 26), 0.52)
-    bands_v(t, col, rng, light, dark)
-    # brass shackle arc (#C9AA56) at the top
-    t.ring(0.50, 0.40, 0.22, 0.26, deep, 5.0, 22)
-    t.ring(0.50, 0.40, 0.22, 0.26, BRASS, 3.0, 22)
-    t.ring(0.50, 0.40, 0.22, 0.26, brass_l, 1.2, 22)
-    t.rect(0.28, 0.38, 0.72, 0.52, deep)
-    t.rect(0.30, 0.38, 0.70, 0.50, BRASS)
-    t.rect(0.30, 0.38, 0.70, 0.42, brass_l)
-    t.rect(0.30, 0.46, 0.70, 0.50, brass_d)
-    # steel body (#56606A)
-    t.rect(0.14, 0.42, 0.86, 0.94, col)
-    t.rect(0.14, 0.42, 0.86, 0.56, mix(col, light, 0.34))
-    t.rect(0.14, 0.42, 0.24, 0.94, mix(col, light, 0.24))
-    t.rect(0.14, 0.82, 0.86, 0.94, mix(dark, deep, 0.30))
-    t.rect(0.76, 0.42, 0.86, 0.94, mix(dark, deep, 0.24))
-    for (a, b) in (((0.14, 0.42), (0.86, 0.42)), ((0.14, 0.94), (0.86, 0.94)), ((0.14, 0.42), (0.14, 0.94)),
-                   ((0.86, 0.42), (0.86, 0.94))):
-        t.line([a, b], deep, 1.8)
-    # brass keyhole plate (blank, no markings)
-    t.rect(0.40, 0.56, 0.60, 0.80, BRASS)
-    t.rect(0.40, 0.56, 0.60, 0.62, brass_l)
-    t.rect(0.40, 0.74, 0.60, 0.80, brass_d)
-    t.line([(0.40, 0.56), (0.60, 0.56), (0.60, 0.80), (0.40, 0.80), (0.40, 0.56)], deep, 1.5)
-    t.ell(0.50, 0.66, 0.045, 0.050, deep)
-    t.rect(0.47, 0.68, 0.53, 0.76, deep)
-    # rivets, rust, hatch
-    for u in (0.20, 0.80):
-        nail(t, u, 0.48, deep, mix(light, (255, 255, 255), 0.42), 0.010, 0.012)
-        nail(t, u, 0.88, deep, mix(light, (255, 255, 255), 0.42), 0.010, 0.012)
-    for _ in range(4):
-        cu = rng.uniform(0.18, 0.82)
-        cv = rng.uniform(0.46, 0.90)
-        ru = rng.uniform(0.03, 0.06)
-        t.ell(cu, cv, ru, ru * 0.55, mix(RUST, RUST_D, 0.30))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.28, RUST_L)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.72, 0.96, 0.98, 0.030)
-    t.blobs(mix(col, light, 0.46), 7, 0.04, 0.06, 0.96, 0.40, 0.028)
-    t.hatch(0.03, 0.03, 0.97, 0.18, mix(light, (255, 255, 255), 0.22), 7, 0.08, -0.55, 1.1)
-    t.hatch(0.03, 0.80, 0.97, 0.99, deep, 10, 0.09, -0.7, 1.25)
-    t.hatch(0.16, 0.44, 0.38, 0.92, deep, 5, 0.07, -0.8, 1.0)
-    t.hatch(0.62, 0.44, 0.84, 0.92, deep, 5, 0.07, -0.8, 1.0)
-    t.wear(light, 3, 1.4)
+    # LK5-PADLOCK: 3 clean bands, crisp body and brass band.
+    light = mix(col, (220, 226, 232), 0.42)
+    dark = mix(col, IRON, 0.62)
+    deep = mix(IRON, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.12, 0.08, 0.88, 0.92, mix(col, dark, 0.20))
+    t.line([(0.12, 0.08), (0.88, 0.08), (0.88, 0.92), (0.12, 0.92), (0.12, 0.08)], deep, 1.8)
+    t.rect(0.20, 0.50, 0.80, 0.62, BRASS)
+    t.line([(0.20, 0.50), (0.80, 0.50), (0.80, 0.62), (0.20, 0.62), (0.20, 0.50)], deep, 1.4)
+    t.rect(0.44, 0.26, 0.56, 0.44, mix(IRON, col, 0.35))
+    t.line([(0.44, 0.26), (0.56, 0.26), (0.56, 0.44), (0.44, 0.44), (0.44, 0.26)], deep, 1.2)
+    rivets(t, ((0.16, 0.14), (0.84, 0.14), (0.16, 0.86), (0.84, 0.86)), deep, light)
 
 
 D = {
