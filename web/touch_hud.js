@@ -453,7 +453,6 @@ export function createTouchHud({ input, status } = {}) {
   // The speed ring: the only readout the stick needs, drawn where the thumb
   // already is so it costs no screen space. Throttled to ~8 Hz.
   let lastRingMph = -1;
-  let lastHintMph = -1;
   function tick() {
     let mph = 0;
     if (typeof status === 'function') {
@@ -479,9 +478,6 @@ export function createTouchHud({ input, status } = {}) {
         && !/^Building the town/.test(text);
       left.classList.toggle('rsw-urgent', urgent);
     }
-    // A corner button stops being a whisper once it is the thing you touched.
-    const hintMph = 0;
-    if (hintMph !== lastHintMph) lastHintMph = hintMph;
   }
 
   const tickId = setInterval(tick, 125);
@@ -499,20 +495,19 @@ export function createTouchHud({ input, status } = {}) {
   }
 
   // Corner buttons: reveal one while it is touched, then let it fade back.
-  const cornerIds = ['photo-btn', 'tod-btn', 'build-btn'];
-  const cornerTimers = [];
-  for (const id of cornerIds) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    const wake = () => {
-      el.classList.add('rsw-hot');
-      clearTimeout(el.__rswCool);
-      el.__rswCool = setTimeout(() => el.classList.remove('rsw-hot'), 1400);
-      cornerTimers.push(el.__rswCool);
-    };
-    el.addEventListener('pointerdown', wake, { passive: true });
-    el.addEventListener('click', wake, { passive: true });
+  // Delegated on purpose — game.js creates these with cornerButton() at lines
+  // far below this module's mount point, and build-btn only once a base
+  // exists, so binding each element here would silently miss all of them.
+  const CORNER_SELECTOR = '#photo-btn, #tod-btn, #build-btn';
+  function wakeCorner(e) {
+    const el = e.target && e.target.closest ? e.target.closest(CORNER_SELECTOR) : null;
+    if (!el) return;
+    el.classList.add('rsw-hot');
+    clearTimeout(el.__rswCool);
+    el.__rswCool = setTimeout(() => el.classList.remove('rsw-hot'), 1400);
   }
+  document.addEventListener('pointerdown', wakeCorner, { passive: true });
+  document.addEventListener('click', wakeCorner, { passive: true });
 
   let enabled = true;
   function setEnabled(on) {
@@ -530,7 +525,8 @@ export function createTouchHud({ input, status } = {}) {
 
   function dispose() {
     clearInterval(tickId);
-    for (const t of cornerTimers) clearTimeout(t);
+    document.removeEventListener('pointerdown', wakeCorner);
+    document.removeEventListener('click', wakeCorner);
     for (const el of removeGuards) el.removeEventListener('click', markPlaying);
     releaseStick();
     document.body.classList.remove('rsw-touch', 'rsw-playing', 'rsw-touching');
