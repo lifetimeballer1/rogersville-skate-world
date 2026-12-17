@@ -686,3 +686,17 @@
 1. `Roof_Flat`: add real shape — 12 raised tar-paper seam strips (0.06 m wide, 8 mm high) on the 4×3 grid, a 0.15 m wide × 0.10 m high gravel-stop lip around the roof edge, 2 roof drains (0.15 m square, 20 mm recess) and 1 vent stack (0.25 m dia, 0.45 m tall); remove both `t.hatch` bands and both `t.blobs` from `paint_roof_flat`; paint 3 crisp value bands + hard seam lines + gravel dots ≤ 0.05 m.
 2. `Cornice`: remove the 3 `t.hatch` bands and 2 `t.blobs` from `paint_cornice`; add a gutter lip along front and back (0.12 m wide, 0.08 m deep) and 2 downspouts (0.08 m dia) at the front corners.
 3. `Portico_Roof`: remove the 3 `t.hatch` bands and 2 `t.blobs` from `paint_portico_roof`; add 3 standing-seam ribs (0.03 m wide, 10 mm high) on the gable face and a ridge cap strip (0.10 m wide, 15 mm high).
+
+## Region polish: ROOF — sports-complex-the-diamond (head 594ea69)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `594ea69` (5,226 paint tris, 2 draws, 2 materials, atlas 1024 px, GLB 939,248 B).
+- **Roof parts:** `Bleacher_Canopy` (12.4×0.2×3.6, 170 tris, flat slab), `Dugout_L_Roof` and `Dugout_R_Roof` (2.4×0.2×5, 200 tris each, flat slabs), `Bleacher_Post_1..4` (40 tris each). Roof = 730 paint tris of 5,226.
+- **Wavy cause in this region:** `paint_corrugated` (used by `_corr_canopy` ribs=16 and `_corr_roof` ribs=10) ends with 2 `t.hatch(...)` bands (12 + 6 diagonal strokes) + `t.wear(...)`, and adds 12 long rust streaks. The 12.4×3.6 m canopy maps one 192 px tile, so 16 painted ribs are 0.78 m apart and the hatch strokes read as waves. Geometry is a flat 0.2 m slab with no ribs, ridge cap, gutter or fascia as shape.
+- **What is good:** ribbed corrugated paint with light/dark rib alternation and rust drips is the right palette; posts and dugout walls are separate parts.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Bleacher_Canopy`: add real corrugation — 24 raised ribs (0.04 m wide, 12 mm high, 0.52 m pitch) on the top face, a 0.10 m wide × 15 mm high eave cap along the front edge, and a gutter lip (0.10 m wide, 0.08 m deep); remove both `t.hatch` bands from `paint_corrugated` and cut the 12 rust streaks to 6 short drips at seams.
+2. `Dugout_L_Roof`/`Dugout_R_Roof`: add 10 raised standing-seam ribs (0.03 m wide, 10 mm high) along the 5 m run + a 0.10 m fascia strip on the front edge; remove `t.hatch` ×2 and `t.wear` from `paint_corrugated`; paint 3 crisp value bands.
+3. `Bleacher_Post_1..4`: add 4 downspouts (0.06 m dia) at the canopy corners and 2 knee braces (0.08×0.08×0.6 m) from posts to canopy underside; keep roof tris ≤ 1,230.
