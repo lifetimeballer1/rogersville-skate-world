@@ -882,3 +882,17 @@
 1. `Canopy`/`Canopy_Cap`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_canopy`, and 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_canopy_cap`; paint 3 crisp value bands + hard panel seams at 1.0 m pitch.
 2. `Canopy`: add 16 raised panel seams (0.03 m wide, 10 mm high) across the 18 m span + a 0.12 m gutter lip along both long edges + 4 downspouts (0.08 m dia) at the corners.
 3. `Kiosk_Roof`: remove 4 `t.hatch`, 6 `t.blobs` and `t.wear` from `paint_roof`; add 6 raised seam ribs (0.03 m wide, 10 mm high) + ridge cap (0.10 m wide, 15 mm high); remove hatch/blobs/wear from `paint_fillcaps`; keep roof tris ≤ 1,500.
+
+## Region polish: ROOF/top — workbench-crafting
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Bench_Top` (1.80×0.08×0.85, 108 tris) + `Pegboard` top edge (92 tris).
+- **Wavy cause in this region:** `paint_bench_top` has 3 `t.hatch` + 4 `t.blobs` + `t.wear`; `paint_pegboard` has 3 `t.hatch` + `t.wear`. The 1.8 m top maps one tile, so hatch and blobs read as soft waves. No raised lip, plank gap or edge band on the top.
+- **What is good:** heavy timber top with 0.08 m thickness and separate pegboard behind it; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Bench_Top`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_bench_top`; paint 3 crisp value bands + hard plank lines at 0.18 m pitch + 8 nail dots ≤ 0.02 m.
+2. `Bench_Top`: add a 0.04 m raised edge lip along the front (10 mm high) + 2 recessed saw-cut grooves (6 mm wide, 4 mm deep) + a 0.30×0.02×0.25 m metal vise plate.
+3. `Pegboard`: remove 3 `t.hatch` and `t.wear` from `paint_pegboard`; paint a crisp 0.05 m hole grid + frame trim; keep top tris ≤ 260.
