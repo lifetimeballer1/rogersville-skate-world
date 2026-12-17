@@ -625,3 +625,16 @@
 1. Shorten every dock post to butt `Dock_Deck` bottom (clears 0.0104 m³ each) and move `Shore_Rock_2` off `Dock_Deck` (0.0126 m³).
 2. Separate the tripod and pot (0.0441 m³) so they touch, not intersect.
 3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
+
+## Loop re-check: farm-the-orchard (fix pass 3, 93caab8)
+
+- **Date:** 2026-12-17. **Branch:** `model/farm-the-orchard` head `93caab8` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `ceec437b9c` is byte-identical to pass 2 (`6d4e1a5`, 1,154,808 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 state holds — UV closed (max 1.74x), atlas min pass, bounds pass; same file as pass 2.
+- **Still open (unchanged):** `Silo_Ladder` x `Silo_Body` 0.200 m³, tractor wheels x body 0.036–0.0567 each, shed is a solid box; no render/evidence.
+
+**Score: 7/10 FAIL (unchanged build, same bytes as pass 2).**
+
+**Top 3 fixes (from pass 2):**
+1. Move `Silo_Ladder` off `Silo_Body` (0.200 m³) onto rail brackets 30 mm clear of the silo wall.
+2. Move the tractor wheels outboard to touch the body sides (clears 0.036–0.0567 m³ each).
+3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
