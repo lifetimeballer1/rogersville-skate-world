@@ -132,7 +132,7 @@ PARTS = [
     # ------------- CountryChurch_Paint (28 parts, 5620 tris; all hull) -------------
     ("Base_Piers", "Paint", (10.0, 0.6, 16.0), (0.0, 0.3, 0.5), "#8C7A64", 180, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PIERS)),
-    ("Nave_Body", "Paint", (10.16, 5.0, 16.63), (0.0, 3.1, 0.265), "#D6C3A3", 920, "prism",
+    ("Nave_Body", "Paint", (10.16, 5.0, 16.79), (0.0, 3.1, 0.345), "#D6C3A3", 920, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_NAVE)),
     ("Roof", "Paint", (11.12, 3.18, 17.0), (0.0, 7.09, 0.5), "#8B939C", 736, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),

@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
-| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, corner boards, sill band + protruding raised door/window frames | 10.16 × 5 × 16.63 | 0, 3.1, 0.265 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
+| CountryChurch_Nave_Body | white clapboard box with 12 mm lap geometry, protruding corner boards, sill band + raised door/window frames | 10.16 × 5 × 16.79 | 0, 3.1, 0.345 | #D6C3A3 3 bands + #A8946F trim | 920 | hull |
 | CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
@@ -126,3 +126,9 @@
 - Nave_Body prism front face is z -7.74. Door leaves moved to z -7.96..-7.76 (centre -7.86) and threshold to z -7.945. Raised door frame, header and lintel cap moved to z -8.02..-7.74 (protruding from the wall face); door leaves sit 60 mm recessed inside the frame. Front windows and sill/lintel frames moved to z centre -7.90 (frames z -8.05..-7.75).
 
 <!-- DOORS-R2-10 -->
+
+## Walls fix round 2 (pass 11)
+
+- Corner boards and sill band moved out of the wall body: front boards and sill band to z -7.90..-7.74, rear boards to z 8.58..8.74. Nave_Body AABB z -8.05..8.74. Kudzu tile rewritten clean (3 value bands, crisp diamond leaf clusters and vine stems; hatch, blobs and wear removed).
+
+<!-- WALLS-R2-11 -->

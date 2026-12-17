@@ -571,38 +571,45 @@ def paint_sign_post(t, col, rng):
 
 
 def paint_kudzu(t, col, rng):
+    # CC11-KUDZU: 3 clean value bands, crisp diamond leaf clusters and vine stems; no hatch/blob/wear.
     gl = mix(col, G_LIGHT, 0.55)
     gd = mix(col, G_DARK, 0.65)
+    mid = mix(col, G_LIGHT, 0.22)
     deep = mix(G_DARK, (20, 28, 14), 0.45)
-    bands_v(t, col, rng, gl, gd)
-    # large leafy clusters
-    for _ in range(26):
-        cu = rng.uniform(0.06, 0.94)
-        cv = rng.uniform(0.06, 0.94)
-        c = mix(col, gl if rng.random() < 0.45 else gd, rng.uniform(0.25, 0.70))
-        t.ell(cu, cv, rng.uniform(0.05, 0.11), rng.uniform(0.04, 0.09), c)
-    # leaf daubs in the three greens
-    for _ in range(70):
-        cu = rng.uniform(0.04, 0.96)
-        cv = rng.uniform(0.04, 0.96)
-        c = rng.choice([G_LIGHT, mix(col, G_LIGHT, 0.35), col, mix(col, G_DARK, 0.45), G_DARK])
-        t.ell(cu, cv, rng.uniform(0.016, 0.042), rng.uniform(0.012, 0.030), c)
-    # vines
-    for _ in range(6):
-        u = rng.uniform(0.05, 0.85)
-        v = rng.uniform(0.04, 0.60)
-        pts = [(u, v)]
-        for _k in range(5):
-            u += rng.uniform(0.02, 0.07) * rng.choice([-1, 1])
-            v += rng.uniform(0.05, 0.10)
-            pts.append((min(0.98, max(0.02, u)), min(0.98, v)))
-        t.line(pts, deep, rng.uniform(1.2, 1.9))
-    t.blobs(deep, 9, 0.06, 0.70, 0.94, 0.97, 0.040)
-    t.blobs(mix(G_LIGHT, (222, 232, 178), 0.30), 8, 0.06, 0.06, 0.94, 0.34, 0.030)
-    t.hatch(0.05, 0.05, 0.95, 0.28, mix(G_LIGHT, (232, 240, 190), 0.40), 10, 0.11, -0.55, 1.25)
-    t.hatch(0.05, 0.66, 0.95, 0.94, deep, 13, 0.12, -0.7, 1.35)
-    t.hatch(0.10, 0.36, 0.90, 0.60, mix(col, G_DARK, 0.50), 7, 0.09, 0.75, 1.0)
-    t.wear(mix(col, gl, 0.55), 5, 1.5)
+    pale = mix(gl, (232, 240, 190), 0.40)
+    t.rect(0.0, 0.0, 1.0, 0.34, gl)
+    t.rect(0.0, 0.34, 1.0, 0.66, mid)
+    t.rect(0.0, 0.66, 1.0, 1.0, gd)
+    t.rect(0.0, 0.0, 1.0, 0.05, pale)
+    t.rect(0.0, 0.95, 1.0, 1.0, deep)
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
+    t.line([(0.0, 0.34), (1.0, 0.34)], deep, 1.4)
+    t.line([(0.0, 0.66), (1.0, 0.66)], deep, 1.4)
+    t.line([(0.0, 0.95), (1.0, 0.95)], deep, 1.6)
+    # vine stems: clean angular runs
+    for v, flip in ((0.20, 1), (0.50, -1), (0.80, 1)):
+        pts = []
+        for k in range(13):
+            u = 0.02 + 0.96 * k / 12.0
+            vv = v + flip * (0.045 if k % 2 else -0.045)
+            pts.append((u, min(0.93, max(0.07, vv))))
+        t.line(pts, deep, 1.9)
+    # crisp diamond leaf clusters on a staggered grid
+    rows, cols = 6, 8
+    for r in range(rows):
+        for c in range(cols):
+            cu = (c + (0.5 if r % 2 else 0.0) + 0.5) / float(cols)
+            cv = (r + 0.5) / float(rows)
+            if cu < 0.07 or cu > 0.93:
+                continue
+            lc = [pale, mix(col, G_LIGHT, 0.30), col, mix(col, G_DARK, 0.55)][(r + c * 2) % 4]
+            du, dv = 0.048, 0.042
+            t.poly([(cu, cv - dv), (cu + du, cv), (cu, cv + dv), (cu - du, cv)], lc)
+            t.line([(cu, cv - dv), (cu + du, cv), (cu, cv + dv), (cu - du, cv), (cu, cv - dv)], deep, 1.3)
+            if (r + c) % 3 == 0:
+                t.rect(cu - 0.008, cv - 0.030, cu + 0.008, cv + 0.030, mix(lc, (240, 246, 214), 0.45))
+            else:
+                t.line([(cu, cv - dv + 0.012), (cu, cv + dv - 0.012)], mix(lc, deep, 0.55), 1.2)
 
 
 D = {
