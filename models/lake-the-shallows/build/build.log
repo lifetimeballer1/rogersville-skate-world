@@ -318,3 +318,83 @@ EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.glb 914028 bytes (892.6 KB) sha256=2a90a4a4972ba55c05a4adcdd1b30c524c0cc4424c24a697f06db47677be0b00
 MANIFEST lake-the-shallows bytes 914028
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 213364 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Bank      tris  456 faces 228 vol ok
+part Water_Slab       tris  356 faces 182 vol ok
+stage built 2 new parts, col steps [205, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 225776 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Shore_Rock_1     tris   70 faces  42 vol ok
+part Shore_Rock_2     tris   60 faces  26 vol ok
+part Shore_Rock_3     tris   56 faces  26 vol ok
+part Reeds_1          tris  100 faces  60 vol ok
+part Reeds_2          tris   90 faces  54 vol ok
+stage built 5 new parts, col steps [92, 39, 77]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 234289 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Reeds_3          tris   90 faces  54 vol ok
+part Reeds_4          tris   80 faces  48 vol ok
+part Dock_Deck        tris  284 faces 142 vol ok
+part Dock_Post_1      tris   60 faces  26 vol ok
+part Dock_Post_2      tris   60 faces  26 vol ok
+part Dock_Post_3      tris   60 faces  26 vol ok
+part Dock_Post_4      tris   60 faces  26 vol ok
+part Dock_Lantern     tris   70 faces  42 vol ok
+stage built 8 new parts, col steps [175, 49, 166]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 244604 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Rowboat_Hull     tris  380 faces 200 vol ok
+part Rowboat_Seat_1   tris   32 faces  20 vol ok
+part Rowboat_Seat_2   tris   32 faces  20 vol ok
+part Rowboat_Oar      tris   40 faces  24 vol ok
+stage built 4 new parts, col steps [65, 24, 175]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 254370 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Tent_Green       tris  504 faces 262 vol ok
+part Tent_Rust        tris  444 faces 232 vol ok
+part Tarp_Canopy      tris  236 faces 122 vol ok
+part Tarp_Post_1      tris   64 faces  36 vol ok
+part Tarp_Post_2      tris   64 faces  36 vol ok
+part Tarp_Post_3      tris   64 faces  36 vol ok
+part Tarp_Post_4      tris   64 faces  36 vol ok
+stage built 7 new parts, col steps [454, 0, 306]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 266229 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring    tris  160 faces  96 vol ok
+part Campfire_Logs    tris   90 faces  50 vol ok
+part Campfire_Tripod  tris  100 faces  60 vol ok
+part Campfire_Pot     tris   70 faces  42 vol ok
+part Log_Bench_1      tris   64 faces  40 vol ok
+part Log_Bench_2      tris   64 faces  40 vol ok
+stage built 6 new parts, col steps [148, 54, 126]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 278885 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Log_Bench_3      tris   64 faces  40 vol ok
+part Log_Bench_4      tris   64 faces  40 vol ok
+part Supply_Crate     tris  168 faces  84 vol ok
+part Fence_Post_1     tris   68 faces  34 vol ok
+part Fence_Post_2     tris   68 faces  34 vol ok
+part Fence_Post_3     tris   68 faces  34 vol ok
+part Fence_Rail_Top   tris   84 faces  42 vol ok
+part Fence_Rail_Low   tris   84 faces  42 vol ok
+stage built 8 new parts, col steps [163, 38, 149]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 287088 bytes (stage 7 parts)
+=== STAGE 8 ===
+part Lily_Pads_1      tris   90 faces  54 vol ok
+part Lily_Pads_2      tris   60 faces  26 vol ok
+stage built 2 new parts, col steps [36, 9, 35]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 291247 bytes (stage 8 parts)
+=== STAGE 9 ===
+PAINT bounds x -9.0000..9.0000 y 0.0000..2.5000 z -7.0000..7.0000
+INK src_verts=2801 src_tris=5242 -> verts=2801 tris=5242 maxdisp=0.0450 clamped=671 grounded=174 dropped_inner=2790
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.blend 357024 bytes (editable, 42 parts + ink + 42 empties)
+GROUP Paint -> Shallows_Paint parts=42 tris=5242 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lake-the-shallows\lake-the-shallows.glb 947264 bytes (925.1 KB) sha256=6d258d20def786120c3b48ec6ba751a3e43481146387ea01df3ec54093a4973c
+MANIFEST lake-the-shallows bytes 947264
+README lake-the-shallows GLB bytes 947264
+BUILD_DONE
