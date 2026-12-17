@@ -1015,3 +1015,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Offset the 4 hidden coplanar faces: move `Batten_FL/BL/FR/BR` inner faces outboard 1 mm (z range ±0.330..±0.398 → ±0.331..±0.399) or pull `Rail_TF/TB` inner faces to z ±0.328; target 0 mm².
 2. Set `models/manifest.json` prop-wood-crate `bytes` 238,460 → 238,472 (and the README bytes line).
 3. Trim `Lid_A` x -0.38..-0.14 → -0.33..-0.14 and `Lid_C` x 0.14..0.38 → 0.14..0.33 (clears `Slat_L4/Rail_TL` and `Slat_R4/Rail_TR` 0.0012 m³ each).
+
+## Loop re-check: tarped-crate (fix pass 2, ee60d42)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-tarped-crate` head `ee60d42` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged.
+- **Gates:** GLB 194,156 B, SHA-256 `a21a9dab77fd0e05…`; **manifest still 194,152 → FAIL** (4 B stale); 3 nodes (1 empty + `PropTarpedCrate_Paint`/`PropTarpedCrate_ink`); 2 draws, 2 materials; 988 + 988 = 1,976 tris; bounds x ±0.50, y 0..0.86, z ±0.40 exact, ink top 0.868; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.9 mm; UV median 1.00x, max 1.49x, 0 tris > 5x (same as pass 1).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 1,100 px < 40).
+- **Still open (round-2 P1):** same-facing coplanar 7,965.1 mm² (2,121.6 exposed) — geometry unchanged; `Crate_Body` x `Crate_Batten_FL/FR/RL/RR` 0.0026 m³ each (65×620×65 mm of each 70 mm batten inside the body; only 5 mm proud), `Tarp_Hem_F` x `Tarp_Front` 0.0013 (1.0×0.05×0.025); no new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-tarped-crate `bytes` 194,152 → 194,156 (and the README bytes line).
+2. Shrink `Crate_Body` to the batten inner faces: size 0.92 × 0.64 × 0.72 → 0.79 × 0.64 × 0.59 (x ±0.395, z ±0.295) so `Crate_Batten_FL/FR/RL/RR` sit proud on the corners and clear the body (0.0026 m³ each → 0).
+3. Move `Tarp_Hem_F` y 0.27..0.33 → 0.23..0.28 (touches `Tarp_Front` bottom 0.28; clears 0.0013 m³); re-check the 7,965.1 mm² same-facing coplanar after the body shrink.
