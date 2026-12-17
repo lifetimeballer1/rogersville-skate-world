@@ -193,6 +193,11 @@
       "bytes": 433616
     },
     {
+      "id": "farmhouse",
+      "file": "farmhouse/farmhouse.glb",
+      "bytes": 681376
+    },
+    {
       "id": "fire-station",
       "file": "fire-station/fire-station.glb",
       "bytes": 349856
