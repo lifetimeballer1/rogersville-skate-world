@@ -1,3 +1,4 @@
+# GROUND-PASS-8-lake-the-shallows
 # WALLS-PASS-7-lake-the-shallows
 # DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
@@ -11,7 +12,7 @@
 # materials; STAGE=1..8 add small groups of parts and save the editable blend
 # after each step; STAGE=9 adds the 42 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 42 parts (42 hull, 0 detail), 5146 paint + 5146 ink tris, 2 draws,
+# 42 parts (42 hull, 0 detail), 5242 paint + 5242 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node lake-the-shallows.
 import bpy
 import bmesh

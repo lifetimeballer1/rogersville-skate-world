@@ -1,3 +1,4 @@
+# GROUND-PASS-8-lake-the-shallows
 # WALLS-PASS-7-lake-the-shallows
 # DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
@@ -23,6 +24,8 @@ Region polish DOORS pass: 4 casing boxes on each tent + 5 rim/latch boxes on
 Supply_Crate -> paint 4930 tris; ink 4930; total 9860.
 Region polish WALLS pass: 2 cap/cleat boxes on each of 7 posts + 2 end collar
 boxes on each fence rail -> paint 5146 tris; ink 5146; total 10292.
+Region polish GROUND pass: 3 curb/pad boxes on Ground_Bank, 3 lip/apron boxes
+on Water_Slab, 2 rim boxes on Dock_Deck -> paint 5242 tris; ink 5242; total 10484.
 """
 import math
 
@@ -259,10 +262,10 @@ for _nm, _s, _k in (("ROCK1", S_ROCK1, 5), ("ROCK2", S_ROCK2, 4), ("ROCK3", S_RO
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ---------------- Shallows_Paint (42 parts, 5146 tris; all hull) ----------------
-    ("Ground_Bank", "Paint", (18.0, 0.3, 8.0), (0.0, 0.15, 3.0), "#6A5040", 420, "prism",
+    # ---------------- Shallows_Paint (42 parts, 5242 tris; all hull) ----------------
+    ("Ground_Bank", "Paint", (18.0, 0.3, 8.0), (0.0, 0.15, 3.0), "#6A5040", 456, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BANK)),
-    ("Water_Slab", "Paint", (18.0, 0.2, 6.0), (0.0, 0.1, -4.0), "#4F7C82", 320, "prism",
+    ("Water_Slab", "Paint", (18.0, 0.2, 6.0), (0.0, 0.1, -4.0), "#4F7C82", 356, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WATER)),
     ("Shore_Rock_1", "Paint", (1.6, 0.5, 0.9), (-6.6, 0.45, -1.25), "#8C7A64", 70, "prism",
      dict(axis="y", prof="ngon7", c=0.0, cap="fan", rings=R_ROCK1, scale=S_ROCK1)),
@@ -278,7 +281,7 @@ PARTS = [
      dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_REED3, scale=S_REED3)),
     ("Reeds_4", "Paint", (1.2, 1.2, 0.9), (8.2, 0.9, 1.2), "#6E7048", 80, "prism",
      dict(axis="y", prof="ngon8", c=0.0, cap="fan", rings=R_REED4, scale=S_REED4)),
-    ("Dock_Deck", "Paint", (2.6, 0.18, 6.0), (-2.0, 0.62, -4.0), "#907060", 260, "prism",
+    ("Dock_Deck", "Paint", (2.6, 0.18, 6.0), (-2.0, 0.62, -4.0), "#907060", 284, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_DOCK)),
     ("Dock_Post_1", "Paint", (0.24, 1.05, 0.24), (-3.1, 0.525, -6.5), "#6A5040", 60, "prism",
      dict(axis="y", prof="oct", c=0.05, cap="flat", rings=R_PILE)),
@@ -368,7 +371,9 @@ SHRINK = {"Tarp_Canopy": (0.0, 0.04, 0.04), "Supply_Crate": (0.06, 0.0, 0.06),
           "Tarp_Post_3": (0.02, 0.0, 0.02), "Tarp_Post_4": (0.02, 0.0, 0.02),
           "Fence_Post_1": (0.02, 0.0, 0.02), "Fence_Post_2": (0.02, 0.0, 0.02),
           "Fence_Post_3": (0.02, 0.0, 0.02),
-          "Fence_Rail_Top": (0.0, 0.02, 0.02), "Fence_Rail_Low": (0.0, 0.02, 0.02)}
+          "Fence_Rail_Top": (0.0, 0.02, 0.02), "Fence_Rail_Low": (0.0, 0.02, 0.02),
+          "Ground_Bank": (0.0, 0.04, 0.0), "Water_Slab": (0.0, 0.02, 0.0),
+          "Dock_Deck": (0.04, 0.02, 0.0)}
 EXTRAS = {
     "Tent_Green": [
         (-5.04, -4.56, 2.44, 2.50, 0.70, 3.70),   # ridge cap
@@ -436,6 +441,20 @@ EXTRAS = {
         (0.3000, 0.4400, 0.7200, 0.8800, 6.5200, 6.6800),
         (6.3600, 6.5000, 0.7200, 0.8800, 6.5200, 6.6800),
     ],
+    "Ground_Bank": [
+        (-8.96, 8.96, 0.00, 0.30, -0.96, -0.86),   # shoreline curb
+        (-3.40, -0.60, 0.28, 0.30, -0.96, 0.20),   # dock approach pad
+        (0.40, 2.00, 0.28, 0.30, 0.00, 1.60),      # campfire pad
+    ],
+    "Water_Slab": [
+        (-8.96, 8.96, 0.00, 0.20, -6.96, -6.86),   # front lip
+        (-8.96, 8.96, 0.14, 0.20, -1.24, -1.04),   # shore strip
+        (-3.50, -0.50, 0.14, 0.20, -6.96, -1.04),  # dock apron
+    ],
+    "Dock_Deck": [
+        (-3.30, -3.22, 0.53, 0.71, -6.96, -1.04),  # left rim board
+        (-0.78, -0.70, 0.53, 0.71, -6.96, -1.04),  # right rim board
+    ],
 }
 
 TILE_PX = {
@@ -483,8 +502,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 42 and tot == 5146 and len(HULL_PARTS) == 42 and not DETAIL_PARTS
-    assert HULL_TRIS == 5146
+    assert len(PARTS) == 42 and tot == 5242 and len(HULL_PARTS) == 42 and not DETAIL_PARTS
+    assert HULL_TRIS == 5242
     assert len(TILE_PX) == 42 and set(TILE_PX) == set(PART_BY_NAME)
     assert "Shallows_Paint" == NODE_NAME["Paint"] and PREFIX + "_ink" == "Shallows_ink"
     assert "Shallows_Dock_Lantern" in PRESERVED

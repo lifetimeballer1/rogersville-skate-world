@@ -23,8 +23,8 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Ground_Bank | earth and grass bank slab | 18 × 0.3 × 8 | 0, 0.15, 3 | #6A5040 + #6E7048 + #8C8F63 | 420 | hull |
-| Water_Slab | shallow lake surface slab, matte painted | 18 × 0.2 × 6 | 0, 0.1, -4 | #4F7C82 + #3B4A5A ripples + #6A5040 shallows | 320 | hull |
+| Ground_Bank | earth and grass bank slab, shoreline curb, dock approach pad, campfire pad | 18 × 0.3 × 8 | 0, 0.15, 3 | #6A5040 + #6E7048 + #8C8F63 | 456 | hull |
+| Water_Slab | shallow lake surface slab, front lip, shore strip, dock apron | 18 × 0.2 × 6 | 0, 0.1, -4 | #4F7C82 + #3B4A5A ripples + #6A5040 shallows | 356 | hull |
 | Shore_Rock_1 | shoreline rock cluster | 1.6 × 0.5 × 0.9 | -6.6, 0.45, -1.25 | #8C7A64 + #56606A | 70 | hull |
 | Shore_Rock_2 | shoreline rock cluster | 1.2 × 0.4 × 0.8 | -0.4, 0.4, -1.2 | #8C7A64 + #56606A | 60 | hull |
 | Shore_Rock_3 | shoreline rock cluster | 1 × 0.36 × 0.9 | 2, 0.38, -1.15 | #8C7A64 + #56606A | 55 | hull |
@@ -32,7 +32,7 @@
 | Reeds_2 | cattail and reed clump mass | 1.4 × 1.3 × 1 | -5.6, 0.95, -0.7 | #6E7048 + #8C8F63 | 90 | hull |
 | Reeds_3 | cattail and reed clump mass | 1.4 × 1.3 × 1 | 6.8, 0.95, -0.5 | #6E7048 + #8C8F63 | 90 | hull |
 | Reeds_4 | cattail and reed clump mass | 1.2 × 1.2 × 0.9 | 8.2, 0.9, 1.2 | #6E7048 + #8C8F63 | 80 | hull |
-| Dock_Deck | timber plank dock deck | 2.6 × 0.18 × 6 | -2, 0.62, -4 | #907060 + #6A5040 + #5A7830 moss | 260 | hull |
+| Dock_Deck | timber plank dock deck, raised rim boards | 2.6 × 0.18 × 6 | -2, 0.62, -4 | #907060 + #6A5040 + #5A7830 moss | 284 | hull |
 | Dock_Post_1 | dock pile, 8-sided | 0.24 × 1.05 × 0.24 | -3.1, 0.525, -6.5 | #6A5040 + #43332A | 56 | hull |
 | Dock_Post_2 | dock pile, 8-sided | 0.24 × 1.05 × 0.24 | -0.9, 0.525, -6.5 | #6A5040 + #43332A | 56 | hull |
 | Dock_Post_3 | dock pile, 8-sided | 0.24 × 1.05 × 0.24 | -3.1, 0.525, -3.5 | #6A5040 + #43332A | 56 | hull |
@@ -94,7 +94,7 @@
 
 - [ ] Bounds: x -9..9, y 0..2.5, z -7..7 m
 - [ ] Collision box matches Bounds: x -9..9, y 0..2.5, z -7..7 m
-- [ ] Budget: paint tris 5146 / cap 6000; ink tris 5146; total 10292 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5242 / cap 6000; ink tris 5242; total 10484 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 42 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-lake-the-shallows-spec -->
@@ -104,3 +104,5 @@
 <!-- DOORS-PASS-6-lake-the-shallows -->
 
 <!-- WALLS-PASS-7-lake-the-shallows -->
+
+<!-- GROUND-PASS-8-lake-the-shallows -->

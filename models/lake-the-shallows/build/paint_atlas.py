@@ -1,3 +1,4 @@
+# GROUND-PASS-8-lake-the-shallows
 # WALLS-PASS-7-lake-the-shallows
 # DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
@@ -212,105 +213,88 @@ BLOOM = H("#E8E1CF")
 
 # ------------------------------------------------------------------ painters -
 def paint_ground(t, col, rng):
-    light = mix(EARTH, GRASS_L, 0.42)
+    # GROUND-PASS-8: clean tile: 3 flat value bands, crisp patch edges, straight paths.
     dark = mix(EARTH, (26, 18, 12), 0.46)
     deep = mix(GRASS, (22, 26, 14), 0.52)
-    t.fill(jit(EARTH, rng, 5))
-    # 3 value bands on the bare earth
-    t.poly([(0, 0), (1, 0), (1, 0.30), (0, 0.36)], mix(EARTH, GRASS_L, 0.22))
-    t.poly([(0, 0.66), (1, 0.60), (1, 1), (0, 1)], dark)
-    # grass cover: big irregular patches with light tops and dark roots
-    for _ in range(46):
-        cu = rng.uniform(0.02, 0.98)
-        cv = rng.uniform(0.06, 0.98)
-        ru = rng.uniform(0.05, 0.13)
-        rv = rng.uniform(0.03, 0.07)
-        t.ell(cu + 0.006, cv + 0.008, ru, rv, deep)
-        t.ell(cu, cv, ru, rv, jit(GRASS, rng, 8))
-        t.ell(cu - ru * 0.22, cv - rv * 0.24, ru * 0.56, rv * 0.50, mix(GRASS, GRASS_L, rng.uniform(0.45, 0.75)))
-    # campsite clearings (trampled earth) around fire, tents, tarp, crate, dock landing
-    for (cu, cv, ru, rv) in ((0.567, 0.225, 0.075, 0.060), (0.233, 0.40, 0.075, 0.045),
-                             (0.433, 0.45, 0.060, 0.040), (0.733, 0.575, 0.075, 0.048),
-                             (0.339, 0.7375, 0.035, 0.028), (0.39, 0.055, 0.085, 0.035)):
-        t.ell(cu + 0.008, cv + 0.006, ru * 1.08, rv * 1.12, deep)
-        t.ell(cu, cv, ru, rv, mix(EARTH, GRASS_L, 0.30))
-        t.ell(cu - ru * 0.18, cv - rv * 0.20, ru * 0.62, rv * 0.60, mix(EARTH, GRASS_L, 0.48))
-        t.hatch(cu - ru * 0.7, cv - rv * 0.5, cu + ru * 0.7, cv + rv * 0.5, deep, 5, 0.06, -0.4, 1.0)
-    # worn path from the dock landing (u 0.39, v 0.05) to the fire ring
-    pts = [(0.39, 0.09), (0.43, 0.14), (0.50, 0.19), (0.55, 0.21)]
-    for i in range(len(pts) - 1):
-        t.line([pts[i], pts[i + 1]], mix(EARTH, GRASS_L, 0.45), 3.2)
-        t.line([pts[i], pts[i + 1]], mix(EARTH, GRASS_L, 0.62), 1.3)
-    # path to the tents and to the tarp lean-to
-    for seg in (((0.53, 0.24), (0.47, 0.33), (0.43, 0.42)), ((0.60, 0.24), (0.67, 0.38), (0.72, 0.52)),
-                ((0.44, 0.47), (0.39, 0.58), (0.34, 0.70))):
-        for i in range(len(seg) - 1):
-            t.line([seg[i], seg[i + 1]], mix(EARTH, GRASS_L, 0.40), 2.6)
-    # fence line wear along v ~0.95 from u 0.52 to u 0.85
-    t.line([(0.52, 0.948), (0.85, 0.948)], mix(EARTH, GRASS_L, 0.34), 2.4)
-    # wet muddy shoreline strip at v=0 (z=-1, the bank edge)
+    grass_l = mix(GRASS, GRASS_L, 0.72)
+    earth_l = mix(EARTH, GRASS_L, 0.30)
+    # 3 flat value bands: grass top, earth middle, dark lower bank
+    t.rect(0.0, 0.0, 1.0, 0.32, mix(GRASS, grass_l, 0.30))
+    t.rect(0.0, 0.32, 1.0, 0.68, mix(EARTH, grass_l, 0.18))
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
+    # crisp shoreline strip and mud band at v=0 (bank edge z=-1)
     t.rect(0.0, 0.0, 1.0, 0.045, mix(EARTH, (20, 16, 10), 0.42))
-    t.poly([(0, 0.045), (0.18, 0.065), (0.38, 0.050), (0.60, 0.070), (0.82, 0.052), (1, 0.062),
-            (1, 0.10), (0, 0.095)], mix(EARTH, GRASS_L, 0.24))
-    t.rect(0.0, 0.0, 1.0, 0.016, mix(EARTH, WATER_D, 0.36))
-    # pebbles, tufts, reeds bases near the two reed corners
-    t.blobs(mix(STONE, (230, 222, 204), 0.40), 14, 0.04, 0.08, 0.96, 0.96, 0.018)
-    t.blobs(mix(STONE, SLATE, 0.45), 16, 0.04, 0.08, 0.96, 0.96, 0.016)
-    t.blobs(mix(GRASS_L, (206, 208, 150), 0.36), 22, 0.03, 0.08, 0.97, 0.96, 0.022)
-    t.blobs(deep, 18, 0.03, 0.08, 0.97, 0.97, 0.024)
-    # hatch on the dark bands and edges
-    t.hatch(0.03, 0.05, 0.97, 0.20, deep, 12, 0.08, -0.65, 1.15)
-    t.hatch(0.03, 0.72, 0.97, 0.98, deep, 16, 0.09, -0.70, 1.25)
-    t.hatch(0.03, 0.30, 0.97, 0.66, dark, 11, 0.08, 0.72, 1.05)
-    t.hatch(0.03, 0.02, 0.97, 0.07, deep, 10, 0.07, -0.5, 1.1)
-    t.wear(mix(GRASS, GRASS_L, 0.5), 5, 1.5)
+    t.rect(0.0, 0.045, 1.0, 0.085, mix(EARTH, grass_l, 0.34))
+    t.line([(0.0, 0.045), (1.0, 0.045)], mix(dark, (10, 8, 6), 0.40), 1.6)
+    t.line([(0.0, 0.085), (1.0, 0.085)], mix(dark, EARTH, 0.30), 1.2)
+    # crisp grass patches: flat rectangles, 2 tones, dark straight outlines
+    patches = [(0.04, 0.14, 0.30, 0.26), (0.46, 0.12, 0.72, 0.24), (0.78, 0.16, 0.96, 0.28),
+               (0.08, 0.42, 0.22, 0.56), (0.54, 0.40, 0.70, 0.54), (0.82, 0.44, 0.96, 0.60),
+               (0.16, 0.74, 0.34, 0.88), (0.60, 0.72, 0.80, 0.86), (0.86, 0.70, 0.97, 0.84)]
+    for (u0, v0, u1, v1) in patches:
+        h = v1 - v0
+        t.rect(u0, v0, u1, v1, mix(GRASS, grass_l, 0.36))
+        t.rect(u0, v0, u1, v0 + h * 0.34, grass_l)
+        t.rect(u0, v1 - h * 0.26, u1, v1, mix(GRASS, deep, 0.34))
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.5)
+    # campsite clearings: flat earth patches with crisp edges
+    for (u0, v0, u1, v1) in ((0.51, 0.19, 0.63, 0.27), (0.19, 0.36, 0.28, 0.44),
+                             (0.40, 0.42, 0.46, 0.48), (0.69, 0.54, 0.78, 0.61),
+                             (0.32, 0.72, 0.36, 0.76), (0.33, 0.03, 0.45, 0.08)):
+        h = v1 - v0
+        t.rect(u0, v0, u1, v1, earth_l)
+        t.rect(u0, v0, u1, v0 + h * 0.30, mix(earth_l, (236, 222, 190), 0.22))
+        t.rect(u0, v1 - h * 0.24, u1, v1, mix(EARTH, dark, 0.34))
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], mix(EARTH, (22, 16, 12), 0.50), 1.5)
+    # straight worn path from the dock landing (u 0.39, v 0.09) to the fire ring and tents
+    def strip(pts, w, c):
+        for i in range(len(pts) - 1):
+            t.line([pts[i], pts[i + 1]], c, w)
+    strip([(0.39, 0.09), (0.50, 0.18), (0.57, 0.22)], 3.4, earth_l)
+    strip([(0.39, 0.09), (0.50, 0.18), (0.57, 0.22)], 1.4, mix(earth_l, (240, 226, 196), 0.34))
+    strip([(0.55, 0.23), (0.45, 0.36), (0.42, 0.44)], 2.6, earth_l)
+    strip([(0.60, 0.24), (0.68, 0.40), (0.73, 0.54)], 2.6, earth_l)
+    strip([(0.44, 0.47), (0.39, 0.58), (0.34, 0.72)], 2.6, earth_l)
+    # fence line strip along v 0.948 from u 0.52 to 0.85
+    t.rect(0.52, 0.938, 0.85, 0.958, earth_l)
+    t.line([(0.52, 0.938), (0.85, 0.938)], mix(EARTH, dark, 0.40), 1.2)
+    t.line([(0.52, 0.958), (0.85, 0.958)], mix(EARTH, dark, 0.40), 1.2)
 
 
 def paint_water(t, col, rng):
-    light = mix(WATER, (160, 208, 210), 0.42)
+    # GROUND-PASS-8: clean tile: 3 flat value bands, crisp ripple lines, flat shadows.
+    light = mix(WATER, (160, 208, 210), 0.44)
     dark = mix(WATER, WATER_D, 0.68)
     deep = mix(WATER_D, (14, 22, 30), 0.48)
-    shallow_l = mix(SHALLOW, GRASS_L, 0.30)
-    bands_v(t, col, rng, light, dark)
-    # deeper water at v=0 (far lake, z=-7) and the muddy shallows band at v>0.84 (bank edge z=-1)
-    t.rect(0.0, 0.0, 1.0, 0.15, mix(dark, deep, 0.30))
-    t.rect(0.0, 0.84, 1.0, 1.0, mix(SHALLOW, WATER, 0.42))
-    t.poly([(0, 0.80), (0.16, 0.86), (0.34, 0.82), (0.52, 0.87), (0.70, 0.82), (0.86, 0.86), (1, 0.81),
-            (1, 1), (0, 1)], mix(SHALLOW, col, 0.30))
-    t.rect(0.0, 0.95, 1.0, 1.0, mix(SHALLOW, (28, 20, 14), 0.36))
-    # ripples: long wavy strokes across u in alternating light and dark
-    for k in range(22):
-        v = 0.06 + 0.80 * (k + rng.uniform(0.1, 0.9)) / 22.0
-        u = rng.uniform(0.0, 0.55)
-        ln = rng.uniform(0.22, 0.44)
-        pts = [(u, v)]
-        for s in range(1, 5):
-            pts.append((u + ln * s / 4.0, v + rng.uniform(-0.018, 0.018)))
-        cc = light if k % 2 == 0 else dark
-        t.line(pts, mix(cc, col, 0.20), rng.uniform(1.8, 3.4))
-        if k % 2 == 0:
-            t.line([(pts[1][0], pts[1][1] - 0.012), (pts[3][0], pts[3][1] - 0.012)],
-                   mix(light, (226, 244, 244), 0.40), 1.1)
-    # shallow ripple bands near the bank and mud strokes
-    for k in range(8):
-        v = 0.86 + 0.12 * (k + rng.uniform(0.1, 0.9)) / 8.0
-        u = rng.uniform(0.0, 0.6)
-        t.line([(u, v), (u + rng.uniform(0.16, 0.34), v + rng.uniform(-0.012, 0.012))],
-               shallow_l if k % 2 else mix(SHALLOW, WATER, 0.55), 2.2)
-    # dark shadow under the dock (x -3.3..-0.7 -> u 0.317..0.461, full z) and the boat (u 0.115..0.227, v 0.22..0.74)
-    t.rect(0.325, 0.02, 0.455, 0.98, mix(dark, deep, 0.25))
-    for k in range(9):
-        vv = 0.06 + 0.11 * k
-        t.line([(0.332, vv), (0.448, vv + rng.uniform(-0.012, 0.012))], deep, 2.0)
-    t.ell(0.171, 0.47, 0.055, 0.24, mix(dark, deep, 0.30))
-    t.ell(0.171, 0.47, 0.032, 0.17, mix(WATER_D, (10, 16, 24), 0.45))
-    # pearly glints on the light band
-    t.blobs(mix(light, (236, 246, 244), 0.42), 14, 0.04, 0.18, 0.96, 0.62, 0.024)
-    t.blobs(mix(dark, deep, 0.30), 16, 0.04, 0.04, 0.96, 0.80, 0.026)
-    t.hatch(0.03, 0.02, 0.97, 0.16, deep, 12, 0.09, -0.55, 1.2)
-    t.hatch(0.03, 0.84, 0.97, 0.99, mix(SHALLOW, (22, 16, 10), 0.45), 12, 0.08, -0.6, 1.2)
-    t.hatch(0.03, 0.34, 0.31, 0.60, deep, 5, 0.08, -0.6, 1.1)
-    t.wear(light, 4, 1.4)
+    shallow = mix(SHALLOW, WATER, 0.42)
+    # 3 flat value bands: shallow near shore (v high), mid, deep far (v low)
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(WATER, WATER_D, 0.52))
+    t.rect(0.0, 0.30, 1.0, 0.72, WATER)
+    t.rect(0.0, 0.72, 1.0, 1.0, mix(WATER, (150, 196, 198), 0.36))
+    t.rect(0.0, 0.0, 1.0, 0.12, dark)
+    t.rect(0.0, 0.84, 1.0, 1.0, shallow)
+    t.line([(0.0, 0.12), (1.0, 0.12)], deep, 1.5)
+    t.line([(0.0, 0.72), (1.0, 0.72)], mix(WATER_D, WATER, 0.40), 1.3)
+    t.line([(0.0, 0.84), (1.0, 0.84)], mix(SHALLOW, (24, 18, 12), 0.42), 1.5)
+    t.rect(0.0, 0.95, 1.0, 1.0, mix(SHALLOW, (28, 20, 14), 0.38))
+    # crisp horizontal ripple lines with light under-line
+    for (v, u0, u1, c) in ((0.20, 0.06, 0.32, dark), (0.26, 0.42, 0.70, light), (0.36, 0.12, 0.40, light),
+                           (0.46, 0.52, 0.82, dark), (0.54, 0.05, 0.30, dark), (0.62, 0.62, 0.94, light),
+                           (0.78, 0.10, 0.38, light), (0.90, 0.46, 0.74, shallow)):
+        t.line([(u0, v), (u1, v)], c, 2.2)
+        t.line([(u0 + 0.03, v + 0.014), (u1 - 0.03, v + 0.014)], mix(c, (226, 244, 244), 0.30), 1.0)
+    # dock shadow: flat dark rectangle + crisp shadow bars; boat shadow: flat octagons
+    t.rect(0.325, 0.02, 0.455, 0.98, mix(dark, deep, 0.30))
+    for k in range(5):
+        vv = 0.10 + 0.19 * k
+        t.line([(0.332, vv), (0.448, vv)], deep, 1.8)
+    t.poly([(0.115, 0.46), (0.140, 0.24), (0.200, 0.24), (0.227, 0.46), (0.200, 0.70), (0.140, 0.70)],
+           mix(dark, deep, 0.34))
+    t.poly([(0.140, 0.46), (0.156, 0.32), (0.186, 0.32), (0.202, 0.46), (0.186, 0.60), (0.156, 0.60)],
+           mix(WATER_D, (10, 16, 24), 0.45))
+    # small crisp shore glints at the shallow band
+    for u in (0.06, 0.24, 0.36, 0.58, 0.70, 0.86):
+        t.rect(u, 0.87, u + 0.07, 0.882, mix(shallow, (236, 244, 240), 0.40))
 
 
 def _rock(t, col, rng, tint):
@@ -423,61 +407,49 @@ def paint_reeds(t, col, rng):
 
 
 def paint_dock_deck(t, col, rng):
+    # GROUND-PASS-8: clean tile: 3 flat value bands, crisp plank seams, nails, flat moss.
     light = mix(col, (242, 212, 170), 0.42)
     dark = mix(col, WOOD, 0.66)
     deep = mix(WOOD_D, (16, 10, 8), 0.48)
     moss = MOSS
     moss_l = mix(MOSS, (176, 196, 110), 0.42)
     moss_d = mix(MOSS, (26, 38, 18), 0.50)
-    bands_v(t, col, rng, light, dark)
-    # 16 planks laid across the deck (rings along z): bands across v, seams along u
+    # 3 flat value bands across the deck
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.30))
+    t.rect(0.0, 0.30, 1.0, 0.64, col)
+    t.rect(0.0, 0.64, 1.0, 1.0, mix(col, dark, 0.42))
     nb = 16
     for r in range(nb):
         v0 = r / float(nb)
         v1 = (r + 1) / float(nb)
         h = v1 - v0
-        rt = mix(col, light if r % 2 == 0 else dark, rng.uniform(0.10, 0.25))
-        t.rect(0.0, v0, 1.0, v1, rt)
-        t.rect(0.0, v0, 1.0, v0 + h * 0.30, mix(rt, light, 0.40))
-        t.rect(0.0, v1 - h * 0.20, 1.0, v1, mix(rt, dark, 0.44))
+        rt = mix(col, light if r % 2 == 0 else dark, 0.16)
+        t.rect(0.06, v0, 0.94, v1, rt)
+        t.rect(0.06, v0, 0.94, v0 + h * 0.30, mix(rt, light, 0.36))
+        t.rect(0.06, v1 - h * 0.22, 0.94, v1, mix(rt, dark, 0.40))
         t.line([(0.0, v1), (1.0, v1)], deep, 1.8)
-        t.line([(0.0, v0 + 0.006), (1.0, v0 + 0.006)], mix(rt, (255, 240, 214), 0.28), 0.9)
-        grain_h(t, mix(rt, dark, 0.10), mix(rt, light, 0.5), deep, rng, 3, 0.04, 0.96, v0, v1)
+        t.line([(0.06, v0 + 0.006), (0.94, v0 + 0.006)], mix(rt, light, 0.46), 0.9)
         nail(t, 0.07, (v0 + v1) * 0.5, deep, mix(SLATE, (232, 238, 244), 0.42), 0.012, 0.010)
         nail(t, 0.93, (v0 + v1) * 0.5, deep, mix(SLATE, (232, 238, 244), 0.42), 0.012, 0.010)
-        # one split plank and a lifted end
         if r == 5:
-            t.line([(0.28, v0 + h * 0.2), (0.42, v0 + h * 0.6), (0.36, v1 - h * 0.1)], deep, 1.5)
+            t.line([(0.28, v0 + h * 0.20), (0.40, v0 + h * 0.55), (0.36, v1 - h * 0.10)], deep, 1.5)
         if r == 11:
-            t.rect(0.84, v0 + h * 0.06, 0.985, v1 - h * 0.06, deep)
-    # edge beams along both sides
-    t.rect(0.0, 0.0, 0.06, 0.04, deep)
-    t.rect(0.0, 0.0, 0.055, 1.0, mix(dark, deep, 0.30))
-    t.rect(0.945, 0.0, 1.0, 1.0, mix(dark, deep, 0.30))
-    t.line([(0.055, 0.0), (0.055, 1.0)], deep, 1.8)
-    t.line([(0.945, 0.0), (0.945, 1.0)], deep, 1.8)
-    # worn walking line down the middle
-    t.ell(0.50, 0.50, 0.17, 0.36, mix(col, light, 0.30))
-    t.blobs(mix(col, light, 0.52), 9, 0.40, 0.18, 0.60, 0.82, 0.030)
-    # moss along edges, heaviest at the lake end (v<0.14) and the bank end
-    t.rect(0.0, 0.86, 1.0, 1.0, mix(moss_d, dark, 0.30))
-    t.blobs(moss, 12, 0.02, 0.84, 0.98, 0.99, 0.032)
-    t.blobs(moss_l, 6, 0.04, 0.86, 0.96, 0.98, 0.022)
+            t.rect(0.84, v0 + h * 0.08, 0.94, v1 - h * 0.08, mix(rt, deep, 0.55))
+            t.line([(0.84, v0 + h * 0.08), (0.84, v1 - h * 0.08)], deep, 1.5)
+    # edge beams along both sides, crisp
+    t.rect(0.0, 0.0, 0.06, 1.0, mix(dark, deep, 0.30))
+    t.rect(0.94, 0.0, 1.0, 1.0, mix(dark, deep, 0.30))
+    t.rect(0.0, 0.0, 0.06, 0.35, mix(dark, light, 0.14))
+    t.line([(0.06, 0.0), (0.06, 1.0)], deep, 1.8)
+    t.line([(0.94, 0.0), (0.94, 1.0)], deep, 1.8)
+    # flat moss strips at the lake end (v<0.08) and the bank end (v>0.92)
+    t.rect(0.0, 0.92, 1.0, 1.0, mix(moss_d, dark, 0.30))
+    t.rect(0.0, 0.92, 1.0, 0.938, moss)
     t.rect(0.0, 0.0, 1.0, 0.08, mix(moss_d, dark, 0.35))
-    t.blobs(moss, 10, 0.02, 0.0, 0.98, 0.10, 0.030)
-    t.blobs(moss_d, 8, 0.02, 0.86, 0.98, 0.99, 0.028)
-    for _ in range(6):
-        vv = rng.uniform(0.10, 0.80)
-        side = rng.choice([0.03, 0.97])
-        t.ell(side, vv, rng.uniform(0.02, 0.045), rng.uniform(0.035, 0.07), moss_d)
-        t.ell(side, vv - 0.01, rng.uniform(0.012, 0.026), rng.uniform(0.02, 0.04), moss)
-        t.ell(side - 0.006, vv - 0.02, 0.010, 0.016, moss_l)
-    t.blobs(mix(dark, deep, 0.36), 10, 0.04, 0.04, 0.96, 0.98, 0.026)
-    cracks(t, rng, deep, 4, 0.08, 0.92, 0.06, 0.92, vertical=False)
-    t.hatch(0.03, 0.02, 0.97, 0.14, deep, 10, 0.09, -0.6, 1.2)
-    t.hatch(0.03, 0.86, 0.97, 0.99, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.04, 0.16, 0.96, 0.40, mix(light, (255, 246, 226), 0.22), 8, 0.09, -0.5, 1.1)
-    t.wear(light, 4, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.018, moss)
+    for u in (0.16, 0.42, 0.68, 0.90):
+        t.rect(u, 0.94, u + 0.05, 0.958, moss_l)
+        t.rect(u + 0.06, 0.02, u + 0.10, 0.036, mix(moss, moss_l, 0.5))
 
 
 def _post(t, col, rng, waterline=False, gauge=False):
