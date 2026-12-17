@@ -342,6 +342,29 @@ the build follows the spec part table literally. Builder scripts:
 `models/weapon-bat/build/`. Editable source
 `models/weapon-bat/weapon-bat.blend` (packed atlas); GLB 86,916 bytes, SHA-256
 `cdbb43a58083a9b4cc9c0cd34710eb170d3fe679dce69c7c7b0b85a425e0f0b0`.
+`weapon-rifle` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-rifle.md`, night raid sheet 06 Raider C — Rifle; the
+owner allows guns): 95 cm scoped bolt-action rifle with a worn wood stock,
+dark steel barrel and receiver, magazine and sling swivel. 16 parts (16 hull,
+0 detail), 716 paint tris + 716 ink tris = 1432, 2 draws, 2 materials
+(`mat_weapon-rifle`, `ink`), one 1024 px hand-painted atlas
+(`models/weapon-rifle/weapon-rifle-paint.png`, 16 tiles, 3 value bands +
+hatching). Paint is one mesh `WeaponRifle_Paint` plus one merged ink mesh
+`WeaponRifle_ink`; the ink shell covers all 16 hull parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip points (0, 0.05, 0.12) and
+(0, 0.06, -0.20) are spec numbers, not nodes). Closed 8-sided prisms cannot
+give 72 tris, so Barrel is oct 5 rings flat caps (76, spec 72) and Scope_Tube
+is oct 4 rings flat caps (60, spec 64); the other 14 parts match the part
+table, paint total 716. Paint x max is 0.0255 m (bolt handle at x 0.013 ±
+0.0125), the spec 0.026 bound rounded to 3 decimals. The night raid sheet
+`references/night_raid_sheet.webp` is not in the repo tree at this base, so
+the build follows the spec part table literally. Builder scripts:
+`models/weapon-rifle/build/`. Editable source
+`models/weapon-rifle/weapon-rifle.blend` (packed atlas); GLB 153,132 bytes,
+SHA-256 `a64e4b5a95de0d2fd4244759ed120a5de2ee6ace11a0ad6fa7a2f1bec12cb02d`.
 
 ## Buildings
 

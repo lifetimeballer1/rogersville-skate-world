@@ -458,6 +458,11 @@
       "bytes": 74384
     },
     {
+      "id": "weapon-rifle",
+      "file": "weapon-rifle/weapon-rifle.glb",
+      "bytes": 153132
+    },
+    {
       "id": "weapon-skateboard",
       "file": "weapon-skateboard/weapon-skateboard.glb",
       "bytes": 92244
