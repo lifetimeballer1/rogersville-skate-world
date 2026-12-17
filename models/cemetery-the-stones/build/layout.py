@@ -1,4 +1,5 @@
-"""<!-- CM6-layout -->
+"""<!-- CM7-layout -->
+<!-- CM6-layout -->
 <!-- CM5-layout -->
 <!-- CM4-layout -->
 # fixpass3-cemetery-the-stones-clear-overlaps
@@ -246,18 +247,18 @@ for _nm, _r, _k in (("SLAB", R_SLAB, 58), ("PATH", R_PATH, 10), ("PILLAR", R_PIL
 
 # Headstones: (name, size, pos, colour, z-range rings) - pent fan k=5 = 50 each
 HEADSTONES = [
-    ("Headstone_1", (0.8, 1.1, 0.18), (-11.0, 0.75, -7.5), "#B4B2A6"),
-    ("Headstone_2", (0.8, 1.1, 0.18), (-8.5, 0.75, -8.0), "#B4B2A6"),
-    ("Headstone_3", (0.7, 1.0, 0.16), (-5.8, 0.7, -7.2), "#B4B2A6"),
-    ("Headstone_4", (0.8, 1.2, 0.18), (3.2, 0.8, -7.5), "#B4B2A6"),
-    ("Headstone_5", (0.7, 0.9, 0.16), (5.6, 0.65, -8.2), "#B4B2A6"),
-    ("Headstone_6", (0.8, 1.1, 0.18), (9.0, 0.75, -7.4), "#B4B2A6"),
-    ("Headstone_7", (0.7, 1.0, 0.16), (-10.8, 0.7, -3.6), "#B4B2A6"),
-    ("Headstone_8", (0.7, 0.9, 0.16), (-7.8, 0.65, -3.0), "#B4B2A6"),
-    ("Headstone_9", (0.8, 1.1, 0.18), (6.4, 0.75, -2.4), "#B4B2A6"),
-    ("Headstone_10", (0.7, 1.0, 0.16), (9.8, 0.7, -3.2), "#B4B2A6"),
-    ("Headstone_11", (0.8, 1.1, 0.18), (-3.4, 0.75, 2.6), "#B4B2A6"),
-    ("Headstone_12", (0.7, 0.9, 0.16), (10.4, 0.65, 4.0), "#B4B2A6"),
+    ("Headstone_1", (0.8, 1.2, 0.18), (-11.0, 0.8, -7.5), "#B4B2A6"),
+    ("Headstone_2", (0.8, 1.2, 0.18), (-8.5, 0.8, -8.0), "#B4B2A6"),
+    ("Headstone_3", (0.7, 1.1, 0.16), (-5.8, 0.75, -7.2), "#B4B2A6"),
+    ("Headstone_4", (0.8, 1.3, 0.18), (3.2, 0.85, -7.5), "#B4B2A6"),
+    ("Headstone_5", (0.7, 1.0, 0.16), (5.6, 0.7, -8.2), "#B4B2A6"),
+    ("Headstone_6", (0.8, 1.2, 0.18), (9.0, 0.8, -7.4), "#B4B2A6"),
+    ("Headstone_7", (0.7, 1.1, 0.16), (-10.8, 0.75, -3.6), "#B4B2A6"),
+    ("Headstone_8", (0.7, 1.0, 0.16), (-7.8, 0.7, -3.0), "#B4B2A6"),
+    ("Headstone_9", (0.8, 1.2, 0.18), (6.4, 0.8, -2.4), "#B4B2A6"),
+    ("Headstone_10", (0.7, 1.1, 0.16), (9.8, 0.75, -3.2), "#B4B2A6"),
+    ("Headstone_11", (0.8, 1.2, 0.18), (-3.4, 0.8, 2.6), "#B4B2A6"),
+    ("Headstone_12", (0.7, 1.0, 0.16), (10.4, 0.7, 4.0), "#B4B2A6"),
 ]
 R_HEAD = {}
 for _nm, _sz, _pos, _col in HEADSTONES:
@@ -332,19 +333,19 @@ for _nm, _sz, _pos, _col in HEADSTONES:
     PARTS.append((_nm, "Paint", _sz, _pos, _col, 50, "prism",
                   dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_HEAD[_nm])))
 PARTS += [
-    ("Cross_1", "Paint", (0.5, 1.2, 0.16), (-10.2, 0.8, 1.6), "#B4B2A6", 46, "prism",
+    ("Cross_1", "Paint", (0.5, 1.3, 0.16), (-10.2, 0.85, 1.6), "#B4B2A6", 46, "prism",
      dict(axis="z", prof="cross", c=0.0, cap="fan1", rings=R_CROSS1)),
-    ("Cross_2", "Paint", (0.5, 1.1, 0.16), (8.6, 0.75, 7.4), "#B4B2A6", 46, "prism",
+    ("Cross_2", "Paint", (0.5, 1.2, 0.16), (8.6, 0.8, 7.4), "#B4B2A6", 46, "prism",
      dict(axis="z", prof="cross", c=0.0, cap="fan1", rings=R_CROSS2)),
-    ("Bench_1", "Paint", (1.8, 0.8, 0.6), (-4.0, 0.6, 1.2), "#6A5040", 100, "prism",
+    ("Bench_1", "Paint", (1.8, 0.9, 0.6), (-4.0, 0.65, 1.2), "#6A5040", 100, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BENCH1)),
-    ("Bench_2", "Paint", (1.8, 0.8, 0.6), (6.0, 0.6, 8.8), "#6A5040", 100, "prism",
+    ("Bench_2", "Paint", (1.8, 0.9, 0.6), (6.0, 0.65, 8.8), "#6A5040", 100, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BENCH2)),
     ("Notice_Board", "Paint", (1.2, 0.8, 0.12), (-4.2, 0.9, -10.44), "#6A5040", 44, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_NOTICE)),
-    ("Bush_Gate", "Paint", (2.2, 0.9, 1.4), (-9.5, 0.65, -9.7), "#5A7830", 160, "prism",
+    ("Bush_Gate", "Paint", (2.2, 1.0, 1.4), (-9.5, 0.7, -9.7), "#5A7830", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BUSH_G)),
-    ("Bush_Chapel", "Paint", (1.8, 0.8, 1.6), (-4.0, 0.6, 8.8), "#5A7830", 160, "prism",
+    ("Bush_Chapel", "Paint", (1.8, 0.9, 1.6), (-4.0, 0.65, 8.8), "#5A7830", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_BUSH_C)),
 ]
 

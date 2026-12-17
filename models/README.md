@@ -654,3 +654,7 @@ row in `data/game/building_overrides.json` before it can swap.
 - **Fix pass 6 (walls, CM6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: chapel window moved 0.01 m proud; fence posts raised to y 0.2..2.0 (0.1 m taller). Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
 
 <!-- CM6-readme -->
+
+- **Fix pass 7 (ground, CM7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: headstones, crosses, benches and bushes raised 0.1 m taller from the same base y 0.2. Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM7-readme -->

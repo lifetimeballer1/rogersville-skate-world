@@ -122,3 +122,9 @@
 - walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: chapel window moved 0.01 m proud; fence posts raised to y 0.2..2.0 (0.1 m taller). Counts unchanged: paint 5806, ink 5806, total 11612.
 
 <!-- CM6-spec -->
+
+## ground fix round 1 (CM7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: headstones, crosses, benches and bushes raised 0.1 m taller from the same base y 0.2. Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM7-spec -->
