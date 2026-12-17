@@ -1,9 +1,9 @@
 # school-gym-the-gym walls
-status: TODO
+status: WRITTEN
 owner: writer-B
-claimed_at: 2026-12-17T22:07:52Z
-commit:
+claimed_at: 2026-12-17T22:10:51Z
+commit: 67927eb
 bytes:
 score:
-fixes:
+fixes: clean 3-band brick/entry/pediment/window tiles, windows proud
 round: 1
