@@ -1,4 +1,5 @@
-"""<!-- FO5-layout -->
+"""<!-- FO6-layout -->
+<!-- FO5-layout -->
 <!-- FO4-layout -->
 # fixpass2-farm-the-orchard-move-tractor-posts
 Shared layout for farm-the-orchard (spec models/specs/farm-the-orchard.md).
@@ -346,11 +347,11 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ROW2)),
     ("Tilled_Row_3", "Paint", (5.4, 0.16, 1.0), (9.0, 0.38, 4.2), "#5C4A3A", 60, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_ROW3)),
-    ("Fence_Post_1", "Paint", (0.16, 1.1, 0.16), (5.0, 0.85, 8.6), "#6A5040", 44, "prism",
+    ("Fence_Post_1", "Paint", (0.16, 1.1, 0.16), (5.0, 0.85, 8.62), "#6A5040", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_2", "Paint", (0.16, 1.1, 0.16), (8.2, 0.85, 8.6), "#6A5040", 44, "prism",
+    ("Fence_Post_2", "Paint", (0.16, 1.1, 0.16), (8.2, 0.85, 8.62), "#6A5040", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_3", "Paint", (0.16, 1.1, 0.16), (11.4, 0.85, 8.6), "#6A5040", 44, "prism",
+    ("Fence_Post_3", "Paint", (0.16, 1.1, 0.16), (11.4, 0.85, 8.62), "#6A5040", 44, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
     ("Fence_Rail_Top", "Paint", (7.0, 0.16, 0.16), (8.2, 1.05, 8.6), "#907060", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FRAIL)),

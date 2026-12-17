@@ -316,62 +316,35 @@ def _battens(t, col, rng, light, dark, deep, peel, bare, nb=12):
 
 
 def paint_barn_body(t, col, rng):
-    light = mix(col, (250, 240, 220), 0.42)
-    dark = mix(col, PEEL, 0.56)
-    deep = mix(PEEL, WOOD, 0.50)
-    _battens(t, col, rng, light, dark, deep, PEEL, BARE, nb=12)
+    # FO6-BARNBODY: 3 clean bands, crisp battens and peeling paint bands.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for u in (0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.64, 0.72, 0.80, 0.88, 0.96):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.38), 0.8)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(BARE, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(PEEL, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.14), (0.50, 0.14), (0.90, 0.14), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
 
 
 def paint_silo_body(t, col, rng):
-    light = mix(col, (250, 240, 220), 0.42)
-    dark = mix(col, PEEL, 0.56)
-    deep = mix(PEEL, WOOD, 0.50)
-    bands_v(t, col, rng, light, dark)
-    # 13 horizontal rib bands (rings along y); v=0 top (y 8.3), v=1 base (y 0.3)
-    nb = 13
-    for r in range(nb):
-        v0 = r / float(nb)
-        v1 = (r + 1) / float(nb)
-        h = v1 - v0
-        rt = mix(col, light if r % 2 == 0 else dark, rng.uniform(0.06, 0.16))
-        t.rect(0.0, v0 + 0.004, 1.0, v1 - 0.004, rt)
-        t.rect(0.0, v0 + 0.004, 1.0, v0 + h * 0.26, mix(rt, light, 0.40))
-        t.rect(0.0, v1 - h * 0.20, 1.0, v1 - 0.004, mix(rt, dark, 0.42))
-        t.line([(0.0, v1), (1.0, v1)], deep, 1.8)
-        t.line([(0.0, v0 + 0.008), (1.0, v0 + 0.008)], mix(rt, light, 0.50), 0.9)
-    # vertical panel seams every 1/6
-    for k in range(1, 6):
-        u = k / 6.0
-        t.line([(u, 0.0), (u, 1.0)], mix(col, dark, 0.50), 1.5)
-        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.36), 0.9)
-    # rust streaks running down from the cap (v small) and rust patches (#A6512A)
-    for _ in range(9):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.0, 0.14)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.16, 0.42))],
-               mix(RUST, col, rng.uniform(0.10, 0.40)), rng.uniform(1.4, 2.8))
-    for _ in range(6):
-        cu = rng.uniform(0.06, 0.90)
-        cv = rng.uniform(0.04, 0.30)
-        ru = rng.uniform(0.03, 0.07)
-        t.ell(cu, cv, ru, ru * 0.7, mix(RUST, RUST_D, rng.uniform(0.10, 0.40)))
-        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.32, RUST_L)
-    # peeling patches and bare wood
-    for _ in range(8):
-        u = rng.uniform(0.04, 0.90)
-        v = rng.uniform(0.20, 0.86)
-        t.rect(u, v, min(0.98, u + rng.uniform(0.04, 0.10)), min(0.94, v + rng.uniform(0.02, 0.05)),
-               PEEL if rng.random() < 0.6 else BARE)
-    # base dirt band and hatch
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(dark, deep, 0.30))
-    t.rect(0.0, 0.965, 1.0, 1.0, deep)
-    t.blobs(mix(col, light, 0.50), 9, 0.04, 0.06, 0.96, 0.40, 0.026)
-    t.blobs(mix(dark, deep, 0.34), 9, 0.04, 0.72, 0.96, 0.98, 0.026)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.88)
-    t.hatch(0.03, 0.03, 0.97, 0.16, mix(light, (255, 250, 236), 0.22), 9, 0.09, -0.55, 1.15)
-    t.hatch(0.03, 0.84, 0.97, 0.99, deep, 12, 0.10, -0.7, 1.3)
-    t.hatch(0.03, 0.40, 0.97, 0.70, mix(dark, deep, 0.40), 8, 0.08, 0.75, 1.0)
-    t.wear(mix(col, light, 0.6), 4, 1.4)
+    # FO6-SILOBODY: 3 clean bands, crisp rib bands and seams.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.24, 0.36, 0.48, 0.60, 0.72, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(STONE, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.8)
+    rivets(t, ((0.12, 0.16), (0.50, 0.16), (0.88, 0.16), (0.12, 0.90), (0.50, 0.90), (0.88, 0.90)), deep, light)
 
 
 def _rust_roof(t, col, rng, nribs, nseams, ridge_top=True):
@@ -508,72 +481,19 @@ def paint_barn_win(t, col, rng):
 
 
 def paint_shed_body(t, col, rng):
-    light = mix(col, (250, 240, 220), 0.42)
-    dark = mix(col, PEEL, 0.56)
-    deep = mix(PEEL, WOOD, 0.50)
-    _battens(t, col, rng, light, dark, deep, PEEL, BARE, nb=10)
-    # dark open front with shelves and hanging tools (paint only, no labels)
-    hole = mix(WOOD_D, (16, 12, 10), 0.50)
-    hole_d = mix(WOOD_D, (8, 6, 6), 0.60)
-    t.rect(0.10, 0.14, 0.62, 0.90, hole)
-    t.poly([(0.10, 0.14), (0.62, 0.14), (0.62, 0.24), (0.10, 0.30)], hole_d)
-    t.rect(0.10, 0.14, 0.62, 0.18, hole_d)
-    # shelves across the opening
-    for v in (0.50, 0.72):
-        t.rect(0.10, v, 0.62, v + 0.035, WOOD)
-        t.rect(0.10, v, 0.62, v + 0.012, mix(WOOD, WOOD_L, 0.42))
-        t.line([(0.10, v + 0.035), (0.62, v + 0.035)], hole_d, 1.6)
-    # jars, cans and boxes on the shelves (iron and wood tones)
-    for (u, v, w, h, c) in ((0.15, 0.42, 0.06, 0.08, IRON), (0.23, 0.44, 0.05, 0.06, WOOD_L),
-                            (0.31, 0.41, 0.07, 0.09, mix(IRON, WOOD_D, 0.35)), (0.42, 0.43, 0.06, 0.07, IRON),
-                            (0.50, 0.42, 0.08, 0.08, mix(WOOD, IRON, 0.30)),
-                            (0.16, 0.64, 0.07, 0.08, mix(WOOD_L, WOOD, 0.30)), (0.26, 0.66, 0.05, 0.06, IRON),
-                            (0.36, 0.63, 0.09, 0.09, mix(IRON, (150, 160, 168), 0.30)),
-                            (0.48, 0.65, 0.06, 0.07, WOOD_L)):
-        t.rect(u, v, u + w, v + h, c)
-        t.rect(u, v, u + w, v + h * 0.28, mix(c, (230, 236, 240), 0.34))
-        t.line([(u, v), (u, v + h)], hole_d, 1.2)
-        t.line([(u, v + h), (u + w, v + h)], hole_d, 1.3)
-    # hanging tools: rake, shovel, saw, wrench (iron silhouettes with wood handles)
-    # rake
-    t.line([(0.18, 0.16), (0.18, 0.44)], WOOD_L, 2.2)
-    t.rect(0.13, 0.14, 0.23, 0.17, IRON)
-    for k in range(4):
-        t.line([(0.14 + 0.03 * k, 0.17), (0.14 + 0.03 * k, 0.21)], IRON, 1.6)
-    # shovel
-    t.line([(0.30, 0.16), (0.30, 0.36)], WOOD_L, 2.2)
-    t.poly([(0.26, 0.36), (0.34, 0.36), (0.33, 0.46), (0.27, 0.46)], IRON)
-    t.line([(0.26, 0.36), (0.34, 0.36)], hole_d, 1.3)
-    # saw
-    t.poly([(0.40, 0.18), (0.56, 0.20), (0.56, 0.28), (0.40, 0.30)], IRON)
-    for k in range(6):
-        t.poly([(0.41 + 0.025 * k, 0.30), (0.42 + 0.025 * k, 0.30), (0.415 + 0.025 * k, 0.33)], IRON)
-    t.rect(0.40, 0.18, 0.44, 0.30, WOOD_L)
-    # wrench and a coil of rope on a hook
-    t.line([(0.52, 0.16), (0.52, 0.34)], IRON, 2.4)
-    t.ring(0.52, 0.15, 0.030, 0.026, IRON, 2.2, 10)
-    t.ring(0.52, 0.35, 0.030, 0.026, IRON, 2.2, 10)
-    t.ring(0.57, 0.42, 0.028, 0.034, mix(WOOD_L, WOOD, 0.30), 2.0, 12)
-    # frame posts around the opening
-    for (u0, u1) in ((0.06, 0.10), (0.62, 0.66)):
-        t.rect(u0, 0.10, u1, 0.94, col)
-        t.rect(u0, 0.10, u0 + 0.012, 0.94, light)
-        t.line([(u1, 0.10), (u1, 0.94)], deep, 1.7)
-    t.rect(0.06, 0.10, 0.66, 0.14, mix(col, light, 0.20))
-    t.rect(0.06, 0.10, 0.66, 0.115, light)
-    t.line([(0.06, 0.14), (0.66, 0.14)], deep, 1.7)
-    t.line([(0.10, 0.14), (0.10, 0.90)], deep, 1.7)
-    t.line([(0.62, 0.14), (0.62, 0.90)], deep, 1.7)
-    t.rect(0.10, 0.90, 0.62, 0.94, mix(col, dark, 0.24))
-    t.line([(0.10, 0.90), (0.62, 0.90)], deep, 1.7)
-    # interior hatching, dirt at the base, wear
-    t.hatch(0.12, 0.16, 0.60, 0.48, hole_d, 9, 0.07, -0.7, 1.15)
-    t.hatch(0.12, 0.54, 0.60, 0.70, hole_d, 7, 0.07, -0.7, 1.1)
-    t.hatch(0.12, 0.76, 0.60, 0.88, hole_d, 6, 0.07, -0.7, 1.1)
-    t.blobs(mix(dark, deep, 0.34), 8, 0.04, 0.86, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.50), 8, 0.04, 0.06, 0.96, 0.30, 0.024)
-    t.hatch(0.68, 0.06, 0.96, 0.94, deep, 8, 0.08, -0.8, 1.05)
-    t.wear(light, 4, 1.4)
+    # FO6-SHEDBODY: 3 clean bands, crisp battens and peeling paint bands.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for u in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.38), 0.8)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(BARE, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(PEEL, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.14), (0.50, 0.14), (0.90, 0.14), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
 
 
 def _post(t, col, rng):
@@ -612,41 +532,31 @@ def paint_shed_post(t, col, rng):
 
 
 def paint_fence_post(t, col, rng):
-    _post(t, col, rng)
+    # FO6-FENCEPOST: 3 clean bands, crisp bands and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.50, 0.88):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
 
 
 def paint_trunk(t, col, rng):
-    light = mix(col, (214, 174, 132), 0.42)
-    dark = mix(col, WOOD_D, 0.66)
-    deep = mix(WOOD_D, (10, 8, 6), 0.46)
-    bands_v(t, col, rng, light, dark)
-    # bark ridges: wavy vertical strokes, lit left side, dark right side
-    for k in range(14):
-        u = rng.uniform(0.06, 0.94)
-        v0 = rng.uniform(0.04, 0.40)
-        ln = rng.uniform(0.30, 0.56)
-        pts = [(u, v0)]
-        for s in range(1, 5):
-            pts.append((u + rng.uniform(-0.035, 0.035), v0 + ln * s / 4.0))
-        cc = mix(col, light if k % 3 == 0 else dark, rng.uniform(0.30, 0.60))
-        t.line(pts, cc, rng.uniform(1.6, 2.8))
-    t.rect(0.0, 0.0, 0.10, 1.0, mix(col, light, 0.30))
-    t.rect(0.90, 0.0, 1.0, 1.0, mix(col, dark, 0.36))
-    # knots and a hollow
-    for (ku, kv) in ((0.36, 0.42), (0.68, 0.66)):
-        t.ell(ku, kv, 0.055, 0.045, deep)
-        t.ell(ku, kv, 0.034, 0.028, mix(dark, col, 0.36))
-        t.ell(ku - 0.008, kv - 0.008, 0.014, 0.012, deep)
-    # root flare shadow at the base (v > 0.88) and moss flecks
-    t.rect(0.0, 0.88, 1.0, 1.0, mix(dark, deep, 0.34))
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.blobs(mix(CANOPY, col, 0.42), 5, 0.06, 0.84, 0.94, 0.98, 0.026)
-    t.blobs(mix(col, light, 0.48), 7, 0.06, 0.06, 0.94, 0.40, 0.030)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.06, 0.62, 0.94, 0.98, 0.030)
-    cracks(t, rng, deep, 3, 0.12, 0.88, 0.10, 0.88)
-    t.hatch(0.04, 0.04, 0.56, 0.30, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
-    t.hatch(0.04, 0.70, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.wear(light, 3, 1.5)
+    # FO6-TRUNK: 3 clean bands, crisp bark seams and moss base.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.52, 0.70, 0.86):
+        t.line([(u, 0.04), (u + 0.02, 0.96)], deep, 1.5)
+        t.line([(u + 0.03, 0.04), (u + 0.05, 0.96)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.14, mix(CANOPY, col, 0.35))
+    t.line([(0.0, 0.14), (1.0, 0.14)], deep, 1.8)
+    rivets(t, ((0.10, 0.24), (0.50, 0.24), (0.90, 0.24), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
 
 
 def _canopy(t, col, rng, apples):
