@@ -30,13 +30,13 @@
 | Gate_Post_L | gate post | 0.4 × 2.2 × 0.4 | -1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
 | Gate_Post_R | gate post | 0.4 × 2.2 × 0.4 | 1.6, 1.2, -5.8 | #6A5040 + #E8A43A hazard paint | 48 | hull |
 | Gate_Crossbar | timber crossbar | 3.2 × 0.2 × 0.3 | 0, 2.2, -5.8 | #6A5040 | 36 | hull |
-| Gate_Leaf | plank + tin gate leaf | 2.8 × 1.7 × 0.14 | 0, 0.95, -5.8 | #6A5040 + #7E8890 + #A6512A | 180 | hull |
+| Gate_Leaf | recessed plank gate door, raised frame stiles/rails, latch plate | 2.8 × 1.7 × 0.14 | 0, 0.95, -5.8 | #6A5040 + #7E8890 + #A6512A | 240 | hull |
 | Tower_Post_1 | watchtower leg | 0.2 × 4 × 0.2 | 4, 2.1, 3.2 | #6A5040 | 36 | hull |
 | Tower_Post_2 | watchtower leg | 0.2 × 4 × 0.2 | 5.6, 2.1, 3.2 | #6A5040 | 36 | hull |
 | Tower_Post_3 | watchtower leg | 0.2 × 4 × 0.2 | 4, 2.1, 4.8 | #6A5040 | 36 | hull |
 | Tower_Post_4 | watchtower leg | 0.2 × 4 × 0.2 | 5.6, 2.1, 4.8 | #6A5040 | 36 | hull |
 | Tower_Platform | watchtower platform | 2.8 × 0.25 × 2.8 | 4.8, 4.225, 4 | #907060 + #6A5040 | 140 | hull |
-| Tower_Cabin | open lookout box with rail gaps | 2.2 × 1.4 × 2.2 | 4.8, 5.05, 4 | #6A5040 + #B59E78 tarp | 260 | hull |
+| Tower_Cabin | lookout cabin, corner boards, recessed window + door casings | 2.2 × 1.4 × 2.2 | 4.8, 5.05, 4 | #6A5040 + #B59E78 tarp | 404 | hull |
 | Tower_Roof | pitched tin roof, 12 mm seams, ridge cap, gutter/fascia lips | 2.92 × 0.78 × 2.8 | 4.8, 6.11, 4 | #8B939C + clean bands | 276 | hull |
 | Tent_A | A-frame ridge tent, olive canvas | 2.6 × 1.8 × 3.2 | -4, 1.0, 2 | #6E7048 + #4E5434 + #8C8F63 | 300 | hull |
 | Tent_B | A-frame ridge tent, canvas | 2.4 × 1.6 × 2.8 | -3.8, 0.9, -2.4 | #B59E78 + #7C6A4E + #D6C3A3 | 260 | hull |
@@ -74,9 +74,11 @@
 
 - [ ] Bounds: x -7..7, y 0..6.5, z -6..6 m
 - [ ] Collision box matches Bounds: x -7..7, y 0..6.5, z -6..6 m
-- [ ] Budget: paint tris 3136 / cap 6000; ink tris 3136; total 6272 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3340 / cap 6000; ink tris 3340; total 6680 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 26 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-survivor-camp-spec -->
 
 <!-- ROOF-PASS-5-survivor-camp -->
+
+<!-- DOORS-PASS-6-survivor-camp -->

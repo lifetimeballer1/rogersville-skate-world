@@ -1,3 +1,4 @@
+# DOORS-PASS-6-survivor-camp
 # ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-layout
 Shared layout for survivor-camp (spec models/specs/survivor-camp.md).
@@ -21,7 +22,7 @@ y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
 (-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
 -4.4)).
 
-All 26 parts hull, 0 detail; building class ink 0.030 m; 3136 paint tris.
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3340 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
 "10" fan (n=10) = 20k.
@@ -34,8 +35,8 @@ rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
   k=15), Tent_B 260 (gable fan k=13), Trader_Counter 160 (rect fan k=20),
   Trader_Canopy 140 (rect flat k=18), Trader_Post_L/R 24 each (rect fan k=3),
   Campfire_Ring 120 ("10" fan k=6), Campfire_Logs 90 (pent fan k=9),
-  Stash_Crate 90 (pent fan k=9). Total 3136 (3064 + 36 roof ridge/gutter boxes
-  + 36 canopy lip/batten boxes).
+  Stash_Crate 90 (pent fan k=9). Total 3340 (3064 + 72 roof boxes
+  + 60 Gate_Leaf frame boxes + 144 Tower_Cabin corner/casing boxes).
 """
 import math
 
@@ -59,13 +60,13 @@ R_GATE_POST = [(0.0, 0.0), (0.08, 0.025), (0.14, 0.025), (2.06, 0.025), (2.12, 0
 # crossbar: 5 rings along x -1.6..1.6 (rect flat)
 R_CROSSBAR = [(-1.6, 0.0), (-1.52, 0.0), (-0.4, 0.03), (1.52, 0.0), (1.6, 0.0)]
 # gate leaf: 23 rings along x -1.4..1.4; vertical plank ridges (inset 0.03)
-R_GATE_LEAF = [(round(-1.4 + 2.8 * i / 22.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(23)]
+R_GATE_LEAF = [(round(-1.4 + 2.8 * i / 22.0, 5), 0.0 if i % 2 == 0 else 0.015) for i in range(23)]
 # tower legs: 5 rings along y 0.1..4.1 (rect flat), chamfered ends
 R_TOWER_POST = [(0.10, 0.0), (0.22, 0.02), (2.10, 0.02), (3.98, 0.02), (4.10, 0.0)]
 # platform: 18 rings along x 3.4..6.2; deck plank ridges (inset 0.035)
 R_TOWER_PLATFORM = [(round(3.4 + 2.8 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(18)]
 # lookout cabin: 33 rings along y 4.35..5.75; slatted rail bands (inset 0.06)
-R_TOWER_CABIN = [(round(4.35 + 1.4 * i / 32.0, 5), 0.0 if i % 2 == 0 else 0.06) for i in range(33)]
+R_TOWER_CABIN = [(round(4.35 + 1.4 * i / 32.0, 5), 0.0 if i % 2 == 0 else 0.025) for i in range(33)]
 # tower roof: 12 rings along z 2.6..5.4; gable prism with standing seams (inset 0.04)
 R_TOWER_ROOF = [(round(2.6 + 2.8 * i / 11.0, 5), 0.0 if i % 2 == 0 else 0.012) for i in range(12)]
 # tents: gable prisms along z, canvas folds (inset 0.05 / 0.04)
@@ -104,7 +105,7 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- SurvivorCamp_Paint (26 parts, 3136 tris; all hull) ---------------
+    # --------------- SurvivorCamp_Paint (26 parts, 3340 tris; all hull) ---------------
     ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
     ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 140, "prism",
@@ -123,7 +124,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_GATE_POST)),
     ("Gate_Crossbar", "Paint", (3.2, 0.2, 0.3), (0.0, 2.2, -5.8), "#6A5040", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_CROSSBAR)),
-    ("Gate_Leaf", "Paint", (2.8, 1.7, 0.14), (0.0, 0.95, -5.8), "#6A5040", 180, "prism",
+    ("Gate_Leaf", "Paint", (2.8, 1.7, 0.14), (0.0, 0.95, -5.8), "#6A5040", 240, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_GATE_LEAF)),
     ("Tower_Post_1", "Paint", TOWER_POST_SIZE, (4.0, 2.1, 3.2), "#6A5040", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
@@ -135,7 +136,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
     ("Tower_Platform", "Paint", (2.8, 0.25, 2.8), (4.8, 4.225, 4.0), "#907060", 140, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_PLATFORM)),
-    ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 260, "prism",
+    ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 404, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_CABIN)),
     ("Tower_Roof", "Paint", (2.92, 0.78, 2.8), (4.8, 6.11, 4.0), "#8B939C", 276, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TOWER_ROOF)),
@@ -169,8 +170,29 @@ HULL_TRIS = sum(p[5] for p in PARTS)
 
 # region-polish extras (ROOF-PASS-5-survivor-camp): raised boxes inside each part AABB.
 # SHRINK trims the base prism symmetrically so raised trim can reach the AABB edge.
-SHRINK = {}
+SHRINK = {"Gate_Leaf": (0.0, 0.0, 0.03), "Tower_Cabin": (0.06, 0.0, 0.06)}
 EXTRAS = {
+    "Gate_Leaf": [
+        (-1.40, -1.30, 0.10, 1.80, -5.87, -5.73),  # left frame stile
+        (1.30, 1.40, 0.10, 1.80, -5.87, -5.73),    # right frame stile
+        (-1.30, 1.30, 1.70, 1.80, -5.87, -5.84),   # lintel / top rail
+        (-1.30, 1.30, 0.10, 0.20, -5.87, -5.84),   # sill / bottom rail
+        (0.55, 0.75, 0.86, 1.04, -5.87, -5.84),    # latch plate
+    ],
+    "Tower_Cabin": [
+        (3.70, 3.79, 4.35, 5.75, 2.90, 2.99),   # corner board
+        (5.81, 5.90, 4.35, 5.75, 2.90, 2.99),   # corner board
+        (3.70, 3.79, 4.35, 5.75, 5.01, 5.10),   # corner board
+        (5.81, 5.90, 4.35, 5.75, 5.01, 5.10),   # corner board
+        (4.10, 5.50, 4.55, 4.62, 2.90, 2.97),   # window sill
+        (4.10, 5.50, 5.18, 5.25, 2.90, 2.97),   # window lintel
+        (4.15, 4.25, 4.62, 5.18, 2.90, 2.95),   # window jamb L
+        (5.35, 5.45, 4.62, 5.18, 2.90, 2.95),   # window jamb R
+        (3.70, 3.75, 4.35, 5.10, 3.75, 3.83),   # door jamb L
+        (3.70, 3.75, 4.35, 5.10, 4.27, 4.35),   # door jamb R
+        (3.70, 3.75, 5.04, 5.10, 3.75, 4.35),   # door lintel
+        (3.70, 3.78, 4.35, 4.41, 3.75, 4.35),   # door threshold / sill
+    ],
     "Tower_Roof": [
         (4.70, 4.90, 6.44, 6.50, 2.6, 5.4),   # ridge cap
         (3.34, 3.46, 5.72, 5.80, 2.6, 5.4),   # left eave gutter lip / fascia
@@ -219,8 +241,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 26 and tot == 3136 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
-    assert HULL_TRIS == 3136
+    assert len(PARTS) == 26 and tot == 3340 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3340
     assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))

@@ -1,3 +1,4 @@
+# DOORS-PASS-6-survivor-camp
 # ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-atlas
 Hand-painted 1024 px atlas for survivor-camp (system Python + PIL).
@@ -411,87 +412,56 @@ def paint_gate_post(t, col, rng):
 
 
 def paint_gate_leaf(t, col, rng):
-    light = mix(col, (206, 170, 132), 0.40)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
-    st = STEEL
+    # DOORS-PASS-6: 3 flat value bands, crisp plank seams + frame lines, fasteners.
+    light = mix(col, (206, 170, 132), 0.42)
+    mid = mix(col, (120, 92, 72), 0.18)
+    dark = mix(col, (44, 32, 24), 0.40)
+    deep = mix(col, (24, 18, 14), 0.58)
+    st = mix(STEEL, (120, 130, 138), 0.35)
     st_l = mix(STEEL, (224, 232, 238), 0.42)
-    st_d = mix(STEEL, SLATE, 0.62)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 14)
-    # 7 vertical boards (geometry adds vertical plank ridges)
+    st_d = mix(STEEL, SLATE, 0.50)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     nb = 7
-    for k in range(1, nb):
+    for k in range(nb + 1):
         u = k / float(nb)
-        t.line([(u, 0.06), (u, 0.97)], deep, 1.8)
-        t.line([(u + 0.008, 0.06), (u + 0.008, 0.97)], mix(col, light, 0.32), 0.9)
-    for k in range(nb):
-        u0 = k / float(nb)
-        u1 = (k + 1) / float(nb)
-        if k % 3 == 0:
-            t.rect(u0 + 0.01, 0.10, u1 - 0.01, 0.94, mix(col, light, 0.14))
-    for v in (0.08, 0.92):
-        nail(t, 0.04, v, deep, st_l)
-        nail(t, 0.54, v, deep, st_l)
-        nail(t, 0.96, v, deep, st_l)
-    # diagonal brace plank from lower-left to upper-right
-    t.poly([(0.06, 0.86), (0.12, 0.92), (0.94, 0.16), (0.88, 0.10)], mix(WOOD_L, col, 0.30))
-    t.poly([(0.06, 0.86), (0.12, 0.92), (0.56, 0.50), (0.50, 0.44)], mix(WOOD_L, col, 0.10))
-    t.line([(0.06, 0.86), (0.94, 0.16)], deep, 1.7)
-    t.line([(0.12, 0.92), (0.88, 0.10)], deep, 1.7)
-    for (cu, cv) in ((0.14, 0.82), (0.50, 0.48), (0.84, 0.17)):
-        nail(t, cu, cv, deep, st_l)
-    # tin patch sheet lower right (#7E8890) with ribs and rust streaks
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.9)
+        if k < nb:
+            t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.34), 1.0)
+    t.poly([(0.08, 0.82), (0.15, 0.88), (0.92, 0.20), (0.85, 0.14)], mix(WOOD_L, col, 0.25))
+    t.poly([(0.08, 0.82), (0.15, 0.88), (0.54, 0.51), (0.47, 0.45)], mix(WOOD_L, col, 0.08))
+    t.line([(0.08, 0.82), (0.85, 0.14)], deep, 1.7)
+    t.line([(0.15, 0.88), (0.92, 0.20)], deep, 1.7)
     su0, sv0, su1, sv1 = 0.58, 0.50, 0.94, 0.88
-    t.rect(su0 + 0.006, sv0 + 0.008, su1 + 0.006, sv1 + 0.008, deep)
     t.rect(su0, sv0, su1, sv1, st)
+    t.rect(su0, sv0, su1, sv0 + (sv1 - sv0) * 0.30, mix(st, (226, 234, 240), 0.40))
+    t.rect(su0, sv1 - (sv1 - sv0) * 0.24, su1, sv1, st_d)
     for k in range(1, 6):
         uu = su0 + (su1 - su0) * k / 6.0
         t.line([(uu, sv0), (uu, sv1)], st_d, 1.3)
         t.line([(uu + 0.008, sv0), (uu + 0.008, sv1)], st_l, 0.9)
-    t.rect(su0, sv0, su1, sv0 + (sv1 - sv0) * 0.24, mix(st, (226, 234, 240), 0.38))
-    t.rect(su0, sv1 - (sv1 - sv0) * 0.22, su1, sv1, st_d)
-    for (cu, cv) in ((su0 + 0.03, sv0 + 0.035), (su1 - 0.03, sv0 + 0.035), (su0 + 0.03, sv1 - 0.035),
-                     (su1 - 0.03, sv1 - 0.035)):
-        nail(t, cu, cv, deep, st_l, 0.014, 0.020)
-    for _ in range(4):
-        u = rng.uniform(su0 + 0.04, su1 - 0.04)
-        t.line([(u, rng.uniform(sv0 + 0.04, sv0 + 0.16)), (u + rng.uniform(-0.01, 0.01),
-                                                             rng.uniform(sv1 - 0.14, sv1 - 0.02))],
-               mix(RUST, st, rng.uniform(0.10, 0.40)), rng.uniform(1.3, 2.1))
-    t.blobs(mix(RUST, st, 0.25), 4, su0 + 0.03, sv1 - 0.14, su1 - 0.03, sv1 - 0.02, 0.028)
-    t.line([(su0, sv0), (su1, sv0)], deep, 1.7)
-    t.line([(su0, sv1), (su1, sv1)], deep, 1.7)
-    t.line([(su0, sv0), (su0, sv1)], deep, 1.7)
-    t.line([(su1, sv0), (su1, sv1)], deep, 1.7)
-    # hinge straps on the left edge and latch plate on the right
     for vv in (0.20, 0.74):
         t.rect(0.0, vv, 0.15, vv + 0.07, st_d)
-        t.rect(0.0, vv, 0.15, vv + 0.02, st_l)
-        t.line([(0.0, vv), (0.15, vv)], deep, 1.4)
-        t.line([(0.0, vv + 0.07), (0.15, vv + 0.07)], deep, 1.4)
-        t.line([(0.15, vv), (0.15, vv + 0.07)], deep, 1.4)
-        nail(t, 0.045, vv + 0.035, deep, st_l, 0.014, 0.020)
-        nail(t, 0.105, vv + 0.035, deep, st_l, 0.014, 0.020)
+        t.rect(0.0, vv, 0.15, vv + 0.022, st_l)
+        t.line([(0.15, vv), (0.15, vv + 0.07)], deep, 1.5)
+        t.rect(0.045, vv + 0.022, 0.075, vv + 0.048, deep)
+        t.rect(0.105, vv + 0.022, 0.135, vv + 0.048, deep)
     t.rect(0.84, 0.44, 0.93, 0.56, st_d)
-    t.rect(0.84, 0.44, 0.93, 0.465, st_l)
-    t.line([(0.84, 0.44), (0.93, 0.44)], deep, 1.4)
-    t.line([(0.84, 0.56), (0.93, 0.56)], deep, 1.4)
-    t.ell(0.885, 0.50, 0.020, 0.030, deep)
-    t.ell(0.880, 0.492, 0.009, 0.013, st_l)
-    # top and bottom rails shading, kick scuffs, rust, hatching
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(col, light, 0.24))
-    t.rect(0.0, 0.95, 1.0, 1.0, deep)
-    t.rect(0.0, 0.0, 0.035, 1.0, mix(col, dark, 0.32))
-    t.rect(0.965, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
-    t.blobs(mix(dark, deep, 0.38), 7, 0.04, 0.88, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.45), 6, 0.04, 0.06, 0.96, 0.20, 0.020)
-    t.blobs(mix(RUST, col, 0.30), 5, 0.03, 0.82, 0.40, 0.98, 0.026)
-    t.hatch(0.03, 0.06, 0.96, 0.22, mix(light, (255, 246, 230), 0.22), 7, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.86, 0.96, 0.98, deep, 9, 0.10, -0.7, 1.25)
-    t.hatch(0.02, 0.08, 0.12, 0.90, deep, 6, 0.09, -0.8, 1.15)
-    t.hatch(0.88, 0.08, 0.98, 0.90, deep, 5, 0.09, -0.8, 1.15)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+    t.rect(0.84, 0.44, 0.93, 0.468, st_l)
+    t.rect(0.870, 0.485, 0.900, 0.520, deep)
+    t.rect(0.0, 0.0, 1.0, 0.085, light)
+    t.line([(0.0, 0.085), (1.0, 0.085)], deep, 1.8)
+    t.rect(0.0, 0.925, 1.0, 1.0, dark)
+    t.line([(0.0, 0.925), (1.0, 0.925)], deep, 1.8)
+    t.rect(0.0, 0.0, 0.075, 1.0, mix(col, dark, 0.30))
+    t.line([(0.075, 0.0), (0.075, 1.0)], deep, 1.6)
+    t.rect(0.925, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
+    t.line([(0.925, 0.0), (0.925, 1.0)], deep, 1.6)
+    for v in (0.14, 0.42, 0.70, 0.88):
+        for u in (0.045, 0.955):
+            t.rect(u - 0.012, v - 0.014, u + 0.012, v + 0.014, deep)
+            t.rect(u - 0.006, v - 0.007, u + 0.006, v + 0.007, st_l)
 
 
 def paint_crossbar(t, col, rng):
@@ -591,66 +561,52 @@ def paint_tower_platform(t, col, rng):
 
 
 def paint_tower_cabin(t, col, rng):
-    light = mix(col, (208, 172, 134), 0.40)
-    dark = mix(col, (24, 16, 12), 0.46)
-    deep = mix(dark, (8, 6, 4), 0.42)
+    # DOORS-PASS-6: 3 flat value bands, crisp slat/board seams, tarp patch, fasteners.
+    light = mix(col, (208, 172, 134), 0.42)
+    mid = mix(col, (120, 92, 72), 0.18)
+    dark = mix(col, (44, 32, 24), 0.40)
+    deep = mix(col, (24, 18, 14), 0.58)
     tp = SAND
     tp_l = mix(SAND, (240, 224, 192), 0.42)
     tp_d = mix(SAND, SAND_D, 0.55)
-    tp_deep = mix(SAND_D, (44, 34, 24), 0.48)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
-    # vertical corner posts and board seams
+    tp_deep = mix(SAND_D, (48, 38, 28), 0.55)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     nb = 6
     for k in range(1, nb):
         u = k / float(nb)
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
-        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.28), 0.9)
-    # horizontal rail bands with dark lookout gaps (painted; rail gaps are paint)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.7)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.30), 1.0)
     for r in range(1, 4):
         v = r / 4.0
-        t.rect(0.0, v - 0.035, 1.0, v + 0.035, deep)
-        t.rect(0.0, v - 0.035, 1.0, v - 0.020, mix(dark, deep, 0.35))
-        t.line([(0.0, v + 0.035), (1.0, v + 0.035)], mix(col, light, 0.42), 1.6)
-    # tarp patch draped over the top-right corner and a smaller one lower-left
-    def tarp_patch(u0, v0, u1, v1):
-        t.rect(u0 + 0.008, v0 + 0.010, u1 + 0.008, v1 + 0.010, deep)
-        t.rect(u0, v0, u1, v1, tp)
-        h = v1 - v0
-        w = u1 - u0
-        t.rect(u0, v0, u1, v0 + h * 0.28, tp_l)
-        t.rect(u0, v1 - h * 0.22, u1, v1, tp_d)
-        t.poly([(u0 + w * 0.3, v0), (u0 + w * 0.42, v0), (u0 + w * 0.22, v1), (u0 + w * 0.10, v1)], tp_d)
-        t.poly([(u0 + w * 0.72, v0), (u0 + w * 0.80, v0), (u0 + w * 0.60, v1), (u0 + w * 0.52, v1)], tp_l)
-        t.line([(u0, v0), (u1, v0)], tp_deep, 1.6)
-        t.line([(u0, v1), (u1, v1)], tp_deep, 1.6)
-        t.line([(u0, v0), (u0, v1)], tp_deep, 1.6)
-        t.line([(u1, v0), (u1, v1)], tp_deep, 1.6)
-        t.dash([(u0 + 0.015, v0 + 0.02), (u1 - 0.015, v0 + 0.02)], mix(CREAM, tp, 0.30), 1.2, 0.022, 0.020)
-        t.dash([(u0 + 0.015, v1 - 0.02), (u1 - 0.015, v1 - 0.02)], mix(CREAM, tp, 0.30), 1.2, 0.022, 0.020)
-        for (cu, cv) in ((u0 + 0.03, v0 + 0.04), (u1 - 0.03, v0 + 0.04), (u0 + 0.03, v1 - 0.04),
-                         (u1 - 0.03, v1 - 0.04)):
-            t.ell(cu, cv, 0.012, 0.018, tp_deep)
-            t.ell(cu - 0.004, cv - 0.005, 0.005, 0.008, tp_l)
-        t.hatch(u0 + 0.02, v1 - h * 0.32, u1 - 0.02, v1 - 0.02, tp_deep, 5, 0.07, -0.7, 1.05)
-        t.hatch(u0 + 0.02, v0 + 0.03, u1 - 0.02, v0 + h * 0.30, mix(tp_l, (255, 250, 236), 0.22), 4, 0.07, -0.55, 1.0)
-
-    tarp_patch(0.52, 0.04, 0.94, 0.40)
-    tarp_patch(0.08, 0.56, 0.34, 0.84)
-    # corner boards, bolts, weather
-    t.rect(0.0, 0.0, 0.05, 1.0, mix(col, dark, 0.30))
-    t.rect(0.95, 0.0, 1.0, 1.0, mix(col, dark, 0.38))
-    t.rect(0.0, 0.0, 1.0, 0.04, mix(col, light, 0.24))
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    for vv in (0.12, 0.36, 0.60, 0.84):
-        nail(t, 0.03, vv, deep, mix(STEEL, (226, 234, 240), 0.42), 0.011, 0.017)
-        nail(t, 0.97, vv, deep, mix(STEEL, (226, 234, 240), 0.42), 0.011, 0.017)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.06, 0.86, 0.94, 0.99, 0.022)
-    t.blobs(mix(col, light, 0.46), 6, 0.06, 0.08, 0.94, 0.30, 0.020)
-    t.hatch(0.03, 0.05, 0.50, 0.28, mix(light, (255, 246, 230), 0.22), 7, 0.09, -0.55, 1.1)
-    t.hatch(0.04, 0.78, 0.96, 0.98, deep, 8, 0.09, -0.7, 1.2)
-    t.hatch(0.36, 0.40, 0.50, 0.96, deep, 6, 0.09, -0.7, 1.15)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+        t.rect(0.0, v - 0.045, 1.0, v - 0.030, deep)
+        t.rect(0.0, v - 0.030, 1.0, v + 0.020, mix(col, dark, 0.35))
+        t.line([(0.0, v + 0.020), (1.0, v + 0.020)], deep, 1.6)
+        t.line([(0.0, v - 0.030), (1.0, v - 0.030)], mix(col, light, 0.40), 1.0)
+    u0, v0, u1, v1 = 0.56, 0.06, 0.92, 0.40
+    t.rect(u0, v0, u1, v1, tp)
+    h = v1 - v0
+    t.rect(u0, v0, u1, v0 + h * 0.30, tp_l)
+    t.rect(u0, v1 - h * 0.24, u1, v1, tp_d)
+    t.line([(u0, v0), (u1, v0)], tp_deep, 1.6)
+    t.line([(u0, v1), (u1, v1)], tp_deep, 1.6)
+    t.line([(u0, v0), (u0, v1)], tp_deep, 1.6)
+    t.line([(u1, v0), (u1, v1)], tp_deep, 1.6)
+    for (cu, cv) in ((u0 + 0.03, v0 + 0.035), (u1 - 0.03, v0 + 0.035),
+                     (u0 + 0.03, v1 - 0.035), (u1 - 0.03, v1 - 0.035)):
+        t.rect(cu - 0.012, cv - 0.016, cu + 0.012, cv + 0.016, tp_deep)
+        t.rect(cu - 0.006, cv - 0.008, cu + 0.006, cv + 0.008, tp_l)
+    t.rect(0.0, 0.0, 0.065, 1.0, mix(col, dark, 0.30))
+    t.line([(0.065, 0.0), (0.065, 1.0)], deep, 1.6)
+    t.rect(0.935, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
+    t.line([(0.935, 0.0), (0.935, 1.0)], deep, 1.6)
+    t.rect(0.0, 0.0, 1.0, 0.05, light)
+    t.rect(0.0, 0.95, 1.0, 1.0, dark)
+    for vv in (0.14, 0.38, 0.62, 0.86):
+        for uu in (0.032, 0.968):
+            t.rect(uu - 0.014, vv - 0.018, uu + 0.014, vv + 0.018, deep)
+            t.rect(uu - 0.007, vv - 0.009, uu + 0.007, vv + 0.009, mix(STEEL, (226, 234, 240), 0.42))
 
 
 def paint_tower_roof(t, col, rng):
