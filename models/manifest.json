@@ -13,6 +13,11 @@
       "bytes": 229316
     },
     {
+      "id": "bank-the-vault",
+      "file": "bank-the-vault/bank-the-vault.glb",
+      "bytes": 693432
+    },
+    {
       "id": "base-barricade",
       "file": "base-barricade/base-barricade.glb",
       "bytes": 136780,
