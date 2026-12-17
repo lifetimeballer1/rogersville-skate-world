@@ -24,7 +24,7 @@ POI_IDS = [
     "north_gate", "long_mile", "orchard", "shallows", "stones",
 ]
 ALLOWED_EFFECTS = {"heal", "repair30", "repair", "harden", "upgrade"}
-LEARNED_BY = {"start", "craft", "salvage"}
+LEARNED_BY = {"start", "craft", "salvage", "blueprint"}
 FORBIDDEN_SUBSTRINGS = ("src/rogersville_world", "data/world", ".glb", ".blend")
 FORBIDDEN_KEYS = {"brand", "realBrand", "logoUrl", "modelPath", "blendFile"}
 FORBIDDEN_BRANDS = (
@@ -137,8 +137,12 @@ def test_recipes_data():
             assert out_value < cost_value, f"{rid}: net-positive resource recipe"
     assert {"bandage", "field_repair", "harden"} <= ids, "existing recipe ids must stay"
     assert tiers == {1, 2, 3, 4, 5}, f"each workbench tier 1..5 needs a recipe; got {sorted(tiers)}"
+    by_id = {r["id"]: r for r in recipes}
     for rid in pool:
         assert rid in ids, f"salvage learnPool references unknown recipe {rid}"
+        assert by_id[rid].get("learnedBy") in {"salvage", "blueprint"}, (
+            f"salvage learnPool recipe {rid} must be learned by salvage/blueprint"
+        )
     assert_clean_data(data, "recipes.json")
 
 

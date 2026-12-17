@@ -153,6 +153,11 @@
       "bytes": 191164
     },
     {
+      "id": "beacon-tower",
+      "file": "beacon-tower/beacon-tower.glb",
+      "bytes": 697464
+    },
+    {
       "id": "bicycle",
       "file": "bicycle/bicycle.glb",
       "bytes": 212108
@@ -175,7 +180,7 @@
     {
       "id": "country-church",
       "file": "country-church/country-church.glb",
-      "bytes": 1008916
+      "bytes": 978240
     },
     {
       "id": "cypress-savings-bank",
@@ -196,6 +201,11 @@
       "id": "farm-pickup",
       "file": "farm-pickup/farm-pickup.glb",
       "bytes": 433616
+    },
+    {
+      "id": "farmhouse",
+      "file": "farmhouse/farmhouse.glb",
+      "bytes": 690816
     },
     {
       "id": "fire-station",
@@ -365,12 +375,12 @@
     {
       "id": "redrock-fuel",
       "file": "redrock-fuel/redrock-fuel.glb",
-      "bytes": 424604
+      "bytes": 718348
     },
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1314560
+      "bytes": 1377152
     },
     {
       "id": "rider-b-flannel",
@@ -423,6 +433,11 @@
       "bytes": 1030428
     },
     {
+      "id": "survivor-camp",
+      "file": "survivor-camp/survivor-camp.glb",
+      "bytes": 671920
+    },
+    {
       "id": "suv",
       "file": "suv/suv.glb",
       "bytes": 336020
@@ -431,6 +446,11 @@
       "id": "taxi",
       "file": "taxi/taxi.glb",
       "bytes": 289388
+    },
+    {
+      "id": "town-hall",
+      "file": "town-hall/town-hall.glb",
+      "bytes": 665772
     },
     {
       "id": "trail-suv",
