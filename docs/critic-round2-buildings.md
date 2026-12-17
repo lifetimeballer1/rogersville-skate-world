@@ -360,3 +360,136 @@
 - **Ranked for next fix pass:** 1) P0 evidence pack; 2) rewrite the UV mapping from face extents (Chapel_Door, Ground_Slab, Chapel_Body, gate pillars) — target median ≤ 2x, 0 tris > 10x; 3) move Bush_Gate out of Fence_Front_L and seat fence panels on the posts without overlap; 4) check the inward ink fold.
 
 ---
+
+## Batch 4
+
+### 13. bridge-broken-span — PR #141 — **3/10 FAIL** (provisional)
+
+- **Live head:** `model/bridge-broken-span` `feaa3bf` (runner listed no commit). Fix scope: atlas luma floor 40, Twisted_Guardrail moved west off the gap, Fallen_Chunk moved west clear of Abutment_East, UV aspect-fit per face (plus an axis-x ring shift in the prism generator), ink growth cap 0.045 m + top clamp 8.630 m, same-path guard.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 804,300 B / `5330b749e8d4b8f8…`; manifest 804,300 | PASS |
+| Tris | 4,354 paint | 4,354 + 4,354 = 8,708 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 31 (29 empties + 2 mesh) | PASS |
+| Atlas luma | min 40.05? (passes) | min 40.21, mean 102.0; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (16 clamped, 6 at cap); 266 verts inward to -49.1 mm | +30.3 mm max (x +30.3, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±12, y 0..8.6, z ±4.5 | exact; ink top 8.630 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Twisted_Guardrail bridges the 0.9 m collapse gap | **CLOSED** | Moved west to x 3.80..6.80 (was 4.4..7.4+): ends at the deck edge x 6.80; gap x 6.8..7.7 is open air again. Side effect: the guardrail now sinks 0.3 m into Deck (overlap 0.630 m³, y 6.9..7.3 vs deck 7.0..7.6). |
+| P1-2 Fallen_Chunk buried in Abutment_East | **CLOSED** | Moved to x 4.40..9.00; Abutment_East x 9.00..12.00 — overlap dimension x = 0.00 (touching plane only). Still sits 0.1 m into Creek_Slab top (trap-allowed, 2.484 m³). |
+| P1-3 UV anisotropy 85x (1,592 tris > 5x, 920 > 10x, 816 > 20x, 372 > 50x, median 2.67, p95 80.1) | **STILL OPEN — REGRESSED** | New UV aspect-fit made most faces worse: 3,824 tris > 5x, 3,648 > 10x, 2,872 > 20x, **968 > 50x**, median 22.18x, p95 69.3x, max 69.3x. Worst: Deck 69.3x, Creek_Slab 52.1x, Abutment_West 42.7x, Fallen_Chunk 35.5x. Same `_su/_sv` part-extent/face-extent bug as batch 3. |
+
+- **New / residual:** Twisted_Guardrail x Deck 0.630 m³ (0.3 m sunk into the deck at the collapse edge); Fallen_Chunk x Rubble_A 0.270 m³; Creek_Slab overlaps Abutment_West/East (10.32 / 7.74 m³) and Pier (1.008 m³) as in pass 1 (slab under abutments).
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) revert the broken UV helper and map from face extents (Deck, Creek_Slab, Abutments, Fallen_Chunk; target median ≤ 2x, 0 tris > 10x); 3) lift Twisted_Guardrail so it rests on the deck edge without 0.3 m burial; 4) check the inward ink fold.
+
+### 14. school-gym-the-gym — PR #142 — **3/10 FAIL** (provisional)
+
+- **Live head:** `model/school-gym-the-gym` `8dd5a81`, matches the runner. Fix scope: atlas luma floor 40, weeds moved clear of Foundation, Back_Door extended down to the apron (y 0.15), UV aspect-fit per face (plus an axis-z ring shift in the prism generator), ink growth cap 0.045 m + top clamp 8.580 m, same-path guard.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 814,648 B / `985e285dc4962151…`; manifest 814,648 | PASS |
+| Tris | 4,654 paint | 4,654 + 4,654 = 9,308 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 32 (30 empties + 2 mesh) | PASS |
+| Atlas luma | passes | min 40.21, mean 102.7; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (196 verts at cap, 573 inward to -66.8 mm) | +30.1 mm max (z +30.1, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±4.5, y 0..8.55, z ±10.6 | exact; ink top 8.580 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Weeds buried in Foundation | **CLOSED** | Weed_Front moved to z -10.2..-9.2 (touches Foundation front z -9.2, sits on Ground_Slab top 0.15); Weed_Rear to z 9.6..10.6 (touches Foundation back z 9.6). Zero overlap with Foundation. |
+| P1-2 Back_Door hangs 0.55 m above the apron, no back step | **CLOSED for the gap; new residual** | Back_Door extended to y 0.15..2.90 (was 0.70..2.90) → reaches Ground_Slab top 0.15. But its lower 0.50 m is now buried in Foundation (overlap 0.088 m³, 1.1 × 0.5 × 0.16; Foundation z runs to 9.6 under the door) — door bottom is inside the foundation wall, not in front of it. |
+| P1-3 Ink cap/pinch (196 verts at 75 mm, 573 inward to -66.8 mm) | **CLOSED for cap** | Max growth 30.1 mm; inward fold not re-derived. |
+| P1-4 UV anisotropy 141.3x on the apron (808 tris > 5x, 172 > 50x, median 2.35, p95 37.6) | **STILL OPEN — BADLY REGRESSED** | New UV aspect-fit: 4,368 tris > 5x, 3,614 > 10x, 3,030 > 20x, **2,632 > 50x (vs 172)**, median 65.41x (vs 2.35), p95 227.6x, max **240.7x** (vs 141.3). Worst: Entry_Block 240.7x, Back_Door 165.5x, Win_PosX_2/4 154.8x. |
+
+- **New / residual:** Body x Entry_Pediment 0.520 m³ (5.2 × 0.5 × 0.2 — pediment overlaps the body face); Body x each side window 0.086 m³ (0.03 × 2.6 × 1.1 — windows inset 3 cm); Foundation x Back_Door 0.088 m³ (new door burial above).
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) revert the broken UV helper and map from face extents (Entry_Block, doors, windows, apron — target median ≤ 2x, 0 tris > 10x); 3) put Back_Door in front of the foundation plane (z ≥ 9.6) instead of burying its lower 0.5 m; 4) lift Entry_Pediment and windows to the wall plane and check the inward ink fold.
+
+### 15. bank-the-vault — PR #146 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/bank-the-vault` `3ee2a8d`, matches the runner. Fix scope: atlas luma floor 40, UV aspect-fit per face, ink growth cap 0.045 m + top clamp 5.630 m, same-path guard, docs + manifest.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 699,460 B / `93fb199a722b0686…`; manifest 699,460 | PASS |
+| Tris | 3,960 paint | 3,960 + 3,960 = 7,920 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 28 (26 empties + 2 mesh) | PASS |
+| Atlas luma | passes | min 40.21, mean 106.8; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (208/2,030 verts at cap, 226 > 70); 284 inward to -48.5 mm | +30.8 mm max (x +30.8, top +27.9, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±7.7, y 0..5.6, z ±5 | exact; ink top 5.628 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Ink cap load (208 verts at 75 mm cap) | **CLOSED for cap** | Max growth 30.8 mm (was 10.2% of verts at the 75 mm cap); inward fold not re-derived (pass-1: 284 verts inward to -48.5 mm, fix only clamps growth). |
+| P1-2 UV anisotropy 102.8x on the ground slab (860 > 5x, 132 > 50x, median 1.62, p95 23.4) | **STILL OPEN — BADLY REGRESSED** | New UV aspect-fit: 3,530 tris > 5x, 3,022 > 10x, 2,532 > 20x, **1,740 > 50x (vs 132)**, median 40.03x (vs 1.62), p95 144.3x, max **210.9x** (vs 102.8). Worst: Entry_Surround 210.9x, Door 144.3x, Back_Door 132.4x, Body 98.0x. |
+
+- **New / residual:** Body x Chimney_L/R 2.624 m³ each (0.8 × 4.1 × 0.8) and Foundation x Chimney 0.224 m³ each — same chimney-through-body/roof family pass 1 listed as intended P2; Foundation x Bush_L 0.252 m³; Ground_Slab x Chimney 0.096 m³ each.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) revert the broken UV helper and map from face extents (Entry_Surround, doors, Body, ground slab — target median ≤ 2x, 0 tris > 10x); 3) check the inward ink fold after the UV fix; 4) clear Bush_L off the foundation corner if it reads.
+
+### 16. beacon-tower — PR #147 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/beacon-tower` `20fbdc8`, matches the runner. Fix scope: atlas luma floor 40, Yagi_Elem_2 moved clear of Mast/Top_Light, Generator shortened/moved clear of the ladder (plus Fuel_Can), UV aspect-fit per face, ink growth cap 0.045 m + top clamp 8.630 m, same-path guard.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 638,880 B / `04e42710c6ee235b…`; manifest 638,880 | PASS |
+| Tris | 3,412 paint | 3,412 + 3,412 = 6,824 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 50 (48 empties + 2 mesh) | PASS |
+| Atlas luma | passes (min ~40) | min 40.03, mean 89.3; 0 px < 30, 0 px < 40 | PASS |
+| Ink max growth | 75.0 mm cap (25 verts at cap, 168 inward to -74.2 mm) | +31.1 mm max (x +31.1, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±2.3, y 0..8.6, z ±2.1 | exact; ink top 8.630 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P1-1 Yagi_Elem_2 buried in Mast and Top_Light (all 40 tris) | **CLOSED** | Moved to x 0.31..0.39 (was x ±0.04 on the mast axis): Mast x ±0.09, Top_Light x ±0.09 — clear (0.22 m gap); y 7.95..8.55 unchanged. |
+| P1-2 Generator blocks the ladder (rung 1 in generator, lower right rail buried) | **CLOSED** | Generator now x 0.05..1.15, y 0..0.8, z -2.10..-1.50 (was z -2.10..-1.30); ladder rail z -1.42..-1.32, rung 1 z -1.48..-1.40 — clear (0.08 / 0.02 m gaps). Fuel_Can (x 1.15..1.55, z -1.65..-1.35) is away from the ladder. |
+| P1-3 Ink pinch/cap (25 verts at 75 mm, 168 inward to -74.2 mm) | **CLOSED for cap** | Max growth 31.1 mm; inward fold not re-derived. |
+
+- **New / residual — UV REGRESSED:** pass 1 called the UV profile "mild but present: max 32.5x" (1,440 tris > 5x, 922 > 10x, 540 > 20x, **0 > 50x**, median 1.88, p95 28.0; worst Ladder_Rail 32.5x, Mast 28.6x). The new UV aspect-fit gives 1,864 tris > 5x, 816 > 10x, 464 > 20x, **272 > 50x**, median 5.01x, **p95 433.8x, max 434.0x** (worst: 472-tri Deck + Rail_Posts component 434.0x, 210-tri legs/braces 30.7x, Solar_Panel 18.3x, Tarp_Canopy 17.5x). Overlaps: Tarp_Canopy x 210-tri frame 0.170 m³, Leg_BL/BR x that frame 0.041 m³ each.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) revert the broken UV helper and map from face extents (Deck + rail posts first; target 0 tris > 10x, median ≤ 2x); 3) check the inward ink fold; 4) clear the tarp/frame overlap if it reads.
+
+---
+
+## Round-2 summary (live heads checked 2026-12-17)
+
+| # | Building | PR | Pass-1 | Round 2 | Top open item |
+|---:|---|---|---:|---:|---|
+| 1 | country-church | #114 | 5 FAIL | **6 FAIL** | P0-1 evidence pack (all 6 P1 closed; Kudzu_Rear x Window_Rear_2 0.227 m³ new) |
+| 2 | redrock-fuel | #120 | 5 FAIL | **5 FAIL** | Ink growth 53.0 mm > 45 mm cap; P0-1 evidence (all 6 P1 closed) |
+| 3 | lakeside-cabin | #123 | 4 FAIL | **6 FAIL** | P0-1 evidence pack (all 9 P1 closed) |
+| 4 | town-hall | #126 | 3 FAIL | **6 FAIL** | P0-1 evidence pack (P0-2 and all 9 P1 closed) |
+| 5 | survivor-camp | #127 | 5 FAIL | **5 FAIL** | P1-1 UV 40x unchanged; P0-1 evidence |
+| 6 | farmhouse | #128 | 5 FAIL | **4 FAIL** | P1-1 UV 68.9x + kudzu/deck burial; P0-1 evidence |
+| 7 | lake-the-shallows | #130 | 4 FAIL | **4 FAIL** | P1-1 UV 90x + Log_Bench_1 x Tent_Rust 0.206 m³; P0-1 evidence |
+| 8 | farm-the-orchard | #132 | 3 FAIL | **3 FAIL** | Tractor x Barn 0.456 m³, buried shed posts, UV 80.1x; P0-1 evidence |
+| 9 | storage-units-the-lockers | #133 | 4 FAIL | **4 FAIL** | Fence/gate 0.10 m float, UV 112.7x; P0-1 evidence |
+| 10 | library-the-archive | #134 | 4 FAIL | **4 FAIL** | UV 133.5x + landing/foundation 0.120 m³ overlap; P0-1 evidence |
+| 11 | sports-complex-the-diamond | #136 | 3 FAIL | **3 FAIL** | UV still broken: median 12.0x, 832 tris > 50x (was 688); P0-1 evidence |
+| 12 | cemetery-the-stones | #138 | 3 FAIL | **3 FAIL** | UV regressed: median 13.5x, 888 tris > 50x; P0-1 evidence |
+| 13 | bridge-broken-span | #141 | 3 FAIL | **3 FAIL** | UV regressed: median 22.2x, 968 tris > 50x; guardrail 0.3 m into deck; P0-1 |
+| 14 | school-gym-the-gym | #142 | 3 FAIL | **3 FAIL** | UV regressed: median 65.4x, max 240.7x, 2,632 tris > 50x; Back_Door 0.5 m in Foundation; P0-1 |
+| 15 | bank-the-vault | #146 | 4 FAIL | **4 FAIL** | UV regressed: median 40.0x, max 210.9x, 1,740 tris > 50x; P0-1 evidence |
+| 16 | beacon-tower | #147 | 4 FAIL | **4 FAIL** | UV regressed from 32.5x max to p95 433.8x / max 434x; P0-1 evidence |
+
+**Cross-cutting finding:** the "UV aspect-fit per face" quick fix (present in sports-complex, cemetery, bridge, school-gym, bank and beacon-tower) scales the box-UV ranges (which come from the **part** extents) by face width/max, so the UV density ratio becomes part-extent / face-extent instead of cancelling. It lowers the single worst face on sports-complex and cemetery but makes most faces worse (median 2.3→13.5x on cemetery, 2.35→65.4x on school-gym, 1.62→40.0x on bank, 1.88→5.0x with p95 434x on beacon). Revert it and map UVs from the face extents into the tile sub-rect before the next UV pass.
+
+**Evidence:** no branch added a render or screenshot of its fixed GLB; every score above is provisional on the file and the evidence P0-1 stays open for all 16.
