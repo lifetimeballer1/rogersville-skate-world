@@ -1,0 +1,52 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 224715 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Foundation         tris  180 faces  90 vol ok
+part Cabin_Body         tris  780 faces 390 vol ok
+stage built 2 new parts, col steps [240, 0, 240]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 238680 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Main_Roof          tris  640 faces 330 vol ok
+part Chimney            tris   60 faces  26 vol ok
+part Porch_Deck         tris  160 faces  84 vol ok
+part Porch_Step         tris   28 faces  14 vol ok
+stage built 4 new parts, col steps [317, 6, 131]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 251721 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Porch_Post_L       tris   48 faces  28 vol ok
+part Porch_Post_R       tris   48 faces  28 vol ok
+part Porch_Beam         tris   48 faces  28 vol ok
+part Porch_Roof         tris  320 faces 164 vol ok
+stage built 4 new parts, col steps [124, 0, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 258005 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Slab          tris  180 faces  90 vol ok
+part Door_Threshold     tris   24 faces  16 vol ok
+part Door_Knob          tris   24 faces  16 vol ok
+part Win_Front_L        tris  160 faces  84 vol ok
+part Win_Front_R        tris  200 faces 104 vol ok
+stage built 5 new parts, col steps [144, 23, 143]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 265284 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Side_R         tris  160 faces  84 vol ok
+part Paddle             tris   90 faces  50 vol ok
+part Firewood           tris  420 faces 210 vol ok
+stage built 3 new parts, col steps [168, 5, 171]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 270602 bytes (stage 5 parts)
+=== STAGE 6 ===
+part RainBarrel         tris  180 faces 100 vol ok
+part FishingNet         tris  240 faces 128 vol ok
+part Reeds              tris  260 faces 140 vol ok
+part Moss               tris  220 faces 115 vol ok
+stage built 4 new parts, col steps [200, 82, 201]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 283233 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -5.0000..5.0000 y 0.0000..4.5000 z -4.0000..4.0000
+INK src_verts=2265 src_tris=4446 -> verts=2265 tris=4446 maxdisp=0.0750 clamped=64 grounded=186 dropped_inner=2303
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.blend 332639 bytes (editable, 22 parts + ink + 22 empties)
+GROUP Paint -> LakesideCabin_Paint parts=22 tris=4470 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\lakeside-cabin\lakeside-cabin.glb 630328 bytes (615.6 KB) sha256=feef00e2cb6178900f468510e1c1ccd30db59443bde8535ef449d7b61560d5c4
+BUILD_DONE

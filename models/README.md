@@ -370,7 +370,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `country-church` | 5,866 | 5,866 | 11,732 | 52/52 | 0 | 1 | 1024 | 985 KB | 0.048 m |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
-| `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
+| `lakeside-cabin` | 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 1024 | 616 KB | — |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
 | `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
@@ -387,8 +387,8 @@ verifier allows those two source-true exceptions.
 
 The hand rule applies here too: any skipped detail is 0.20 m or less, and the
 verifier rejects any skip over 0.201 m, detail token or not. Garage skips two
-0.05 m back bolts and one 0.16 m side-door handle. Lakeside skips one 0.07 m
-door knob. The barn skips one 0.16 m back-door handle. The mobile home skips
+0.05 m back bolts and one 0.16 m side-door handle. Lakeside keeps its 0.07 m
+door knob as painted detail (24 tris, not hulled). The barn skips one 0.16 m back-door handle. The mobile home skips
 one 0.16 m door handle.
 
 For styled buildings the footprint check now uses the painted bounds, not the
@@ -629,3 +629,110 @@ Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
 row in `data/game/building_overrides.json` before it can swap.
 
 `raider-night` is also reserved (not used by the current game).
+
+### Lakeside cabin rebuild (`lakeside-cabin`)
+
+The lakeside fishing cabin for `data/game/building_overrides.json`
+`lakeside-cabin` (footprint 10 x 8 m, anchor (1521.1, -2376), yaw 160.5,
+collide true) was rebuilt from `models/specs/lakeside-cabin.md` in the
+ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
+one 1024 px atlas). The old batch-2 GLB (882,920 B, 5,418 paint + 5,390 ink
+tris, 159/160 hull, 1 skipped) is replaced: the spec re-centres the footprint
+on x -5..5, z -4..4 and sets a 22-part, 4,470-tri budget (21 hull + 1 detail
+`Door_Knob`). Built live in the open Blender window on Air12_Lite through
+Blender MCP, staged (stage 0 scene + materials, stages 1-6 small part groups
+with a `.blend` save after each, stage 7 empties + ink shell + paint join +
+export), no headless run and no factory reset; no checks were run in the
+build chat.
+
+| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 2 | 1024 | 630,328 B (616 KB) | `feef00e2cb6178900f468510e1c1ccd30db59443bde8535ef449d7b61560d5c4` |
+
+- **Nodes:** root `lakeside-cabin` (ground centre origin), paint mesh
+  `LakesideCabin_Paint`, ink mesh `LakesideCabin_ink`, and 22 preserved-name
+  empties at their part bbox centres, including the contract door nodes
+  `LakesideCabin_Door_Slab`, `LakesideCabin_Door_Threshold`,
+  `LakesideCabin_Door_Knob` and window nodes `LakesideCabin_Win_Front_L`,
+  `LakesideCabin_Win_Front_R`, `LakesideCabin_Win_Side_R`. No building added
+  to `MODEL_IDS`.
+- **Parts (22: 21 hull + 1 detail, exact spec AABBs):** `Foundation` 180
+  (6 x 0.5 x 4 m flat-sided cinder-block skirting), `Cabin_Body` 780 (6 x 2.4 x
+  4 m flat-walled wood siding box), `Main_Roof` 640 (7 x 1.4 x 5 m solid convex
+  gable roof with flat soffit at y 2.9 on the body top), `Chimney` 60 (0.16 x
+  0.872 x 0.16 m 8-sided stovepipe, bottom ring cut to the roof slope y 4.3 -
+  0.4 |x|), `Porch_Deck` 160 (6 x 0.24 x 2.4 m flat deck, y 0..0.24),
+  `Porch_Post_L/R` 48 each (0.16 x 2 x 0.16 m, y 0.24..2.24), `Porch_Beam` 48
+  (6 x 0.18 x 0.18 m on the post tops, y 2.24..2.42), `Porch_Roof` 320 (6.2 x
+  0.16 x 2.6 m ribbed tin slab abutting the wall z -1.2, 20 ribs), `Porch_Step`
+  28 (1.8 x 0.16 x 0.4 m abutting the deck front z -3.6), `Door_Slab` 180 (1 x
+  2 x 0.14 m on the wall face z -1.2, y 0.29..2.29, beveled panels),
+  `Door_Threshold` 24 (1.2 x 0.1 x 0.22 m on the deck under the door),
+  `Door_Knob` 24 detail (0.06 m, on the door face, not hulled), `Win_Front_L`
+  160 (0.9 x 1.2 x 0.14 m on the wall face, 4 panes + 3 muntins),
+  `Win_Front_R` 200 (1.4 x 1.2 x 0.14 m on the wall face, 5 panes + 4 muntins),
+  `Win_Side_R` 160 (0.14 x 1.2 x 1.2 m on the x 3.0 wall face, 4 panes + 3
+  muntins), `Paddle` 90 (0.18 x 1.6 x 0.14 m, 9 rings, tapered blade),
+  `Firewood` 420 (2 x 1.6 x 2 m stack against the west wall, logs painted),
+  `RainBarrel` 180 (0.8 x 1 x 0.8 m, 10-sided bulged prism, 9 rings),
+  `FishingNet` 240 (0.2 x 1.4 x 1.4 m, hung on the east wall x 3.0..3.2 over
+  the barrel rim, 15 rings), `Reeds` 260 (1 x 1 x 1.2 m lumpy 10-sided clump),
+  `Moss` 220 (1.6 x 0.5 x 1.2 m flat-faced mass against the rear skirting).
+  Hull 4,446 + detail 24 = 4,470 = spec budget exactly; no hull part skipped or
+  dropped.
+- **Ink:** one ink mesh `LakesideCabin_ink`, 21 closed shells (one per hull
+  part; the 0.06 m `Door_Knob` is detail and not hulled), Solidify 0.030 m
+  offset 1.0 flip normals rim off even thickness; 2,265 source verts, 4,446
+  ink tris, max displacement 0.0750 m (2.5x cap, 64 verts clamped), 186
+  grounded verts, 2,303 inner faces dropped.
+- **Paint:** one 1024 px hand-painted atlas
+  (`models/lakeside-cabin/lakeside-cabin-paint.png`, 111,968 B, min luma 40.31, 22 tiles:
+  Foundation, Cabin_Body, Main_Roof, Porch_Roof, Firewood 256 px; Door_Slab,
+  Win_Front_L, Win_Front_R, Win_Side_R, FishingNet, Moss 192 px; Porch_Deck,
+  Porch_Step, Paddle, RainBarrel, Reeds 160 px; Chimney, Porch_Post_L,
+  Porch_Post_R, Porch_Beam 128 px; Door_Threshold, Door_Knob 96 px; max y 1010;
+  3 value bands + hatching on every tile). Paint only: cinder-block courses and
+  moss; 48 weathered siding boards, grey peel, damp base; main roof sheet laps,
+  standing seams, rust streaks (grey tin #8B939C, no near-black roof);
+  corrugated porch roof ribs, rust and sag line; stovepipe seams and rust; deck
+  boards, worn path and moss; screen door painted #B59E78 mesh (no transparent
+  geometry), frame, hinges, handle; window glass panes, muntins, cracked pane
+  and cream frames; paddle shaft and pale blade; firewood log ends with growth
+  rings; rain-barrel staves and 3 rust hoops; fishing-net mesh, knots, floats
+  and hanging loops; reed stalks, leaf blades and cattail heads; moss clumps.
+  No lettering or signs anywhere. Faces that box mapping would stretch over 3x
+  use an isotropic sub-rect of their tile. `mat_lakeside-cabin` roughness 0.95, metallic
+  0, specular 0.10; `Col` 3-step vertex colour on the paint mesh only. The ink
+  material follows the shared style rule (roughness 1.0, specular 0, backface
+  cull, no `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
+- **Bounds and fit:** paint x -5.00..5.00, y 0.00..4.50, z -4.00..4.00 m
+  (10.0 x 8.0 x 4.5 m, exact spec bounds); foundation, porch deck, step, rain
+  barrel, reeds, firewood and moss sit on y 0; posts stand on the deck y 0.24,
+  beam on the posts y 2.24, porch roof on the beam y 2.42, cabin body on the
+  foundation y 0.5, main roof eaves y 2.9, ridge y 4.3, stovepipe top y 4.5;
+  porch step front z -4.0, rear moss z +4.0. Collision box matches.
+  `data/game/building_overrides.json` was not edited.
+- **Spec notes:** ref `concept_art/buildings/lakeside-cabin.jpg`; the spec
+  fixes Class building, ink 0.030 m and a 4,470-tri budget (21 hull + 1 detail).
+  A new `10` profile (regular decagon, exact AABB) is used for `RainBarrel`
+  and `Reeds`. The spec table calls the barrel 12-sided, but a 12-gon prism
+  cannot hit the 180-tri row in this generator (24k or 24k-4 tris), so the
+  barrel is a 10-sided bulged prism at 180 tris. `Door_Knob` is painted detail
+  (24 tris) and stays out of the ink shell, so nothing is skipped. Fix pass 1
+  flattened the sawtooth grooves on the walls/deck/beam/step/firewood/moss/roof,
+  seated the solid convex roof on the wall top, cut the chimney base to the roof
+  slope, re-seated the porch stack, door, threshold, windows and fishing net,
+  gave stretched faces isotropic tile sub-rects and added the atlas luma floor
+  40 (see the spec fix pass notes).
+- **Files:** `models/lakeside-cabin/lakeside-cabin.glb`,
+  `lakeside-cabin.blend` (editable, 22 separate paint parts + ink + 22 empties
+  + root), `lakeside-cabin-paint.png`, builder scripts in
+  `models/lakeside-cabin/build/` (`layout.py`, `paint_atlas.py`,
+  `build_lakeside_cabin.py`, `apply_docs.py`, `strip_glb_extras.py`,
+  `precheck_layout.py`).
+- **Not verified:** no verifier, audit, spec check, GLB inspection, test
+  render, screenshot, browser test or critic pass was run in this build chat
+  (owner rule); the verifier chat runs `verify_game_glb.py lakeside-cabin` /
+  `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
+  deploy (branch not merged) and manual Blender input (MCP only) were not
+  checked.

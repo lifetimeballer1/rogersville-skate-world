@@ -21,28 +21,28 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| LakesideCabin_Foundation | cinder-block piers + skirting | 6 × 0.5 × 4 | 0, 0.25, 0.8 | #8C7A64 + #5A7830 moss | 180 | hull |
-| LakesideCabin_Cabin_Body | weathered wood siding box | 6 × 2.4 × 4 | 0, 1.7, 0.8 | #6A5040 + #43332A + #907060 | 780 | hull |
-| LakesideCabin_Main_Roof | rusted tin gable roof prism | 7 × 1.4 × 5 | 0, 3.6, 0.8 | #8B939C + #A6512A rust streaks | 640 | hull |
-| LakesideCabin_Chimney | stovepipe, 8-sided | 0.16 × 0.7 × 0.16 | 1.6, 4.15, 1.2 | #56606A | 60 | hull |
-| LakesideCabin_Porch_Deck | timber porch deck | 6 × 0.24 × 2.4 | 0, 0.12, -2.4 | #907060 + #6A5040 | 160 | hull |
+| LakesideCabin_Foundation | cinder-block skirting, flat sides | 6 × 0.5 × 4 | 0, 0.25, 0.8 | #8C7A64 + #5A7830 moss | 180 | hull |
+| LakesideCabin_Cabin_Body | weathered wood siding box, flat walls | 6 × 2.4 × 4 | 0, 1.7, 0.8 | #6A5040 + #43332A + #907060 | 780 | hull |
+| LakesideCabin_Main_Roof | solid convex gable roof, flat soffit on the body top | 7 × 1.4 × 5 | 0, 3.6, 0.8 | #8B939C + #A6512A rust streaks | 640 | hull |
+| LakesideCabin_Chimney | 8-sided stovepipe, bottom cut to the roof slope | 0.16 × 0.872 × 0.16 | 1.6, 4.064, 1.2 | #56606A | 60 | hull |
+| LakesideCabin_Porch_Deck | timber porch deck, flat top on the body wall | 6 × 0.24 × 2.4 | 0, 0.12, -2.4 | #907060 + #6A5040 | 160 | hull |
 | LakesideCabin_Porch_Post_L | porch post | 0.16 × 2 × 0.16 | -2.8, 1.24, -3.5 | #6A5040 | 48 | hull |
 | LakesideCabin_Porch_Post_R | porch post | 0.16 × 2 × 0.16 | 2.8, 1.24, -3.5 | #6A5040 | 48 | hull |
-| LakesideCabin_Porch_Beam | porch beam | 6 × 0.18 × 0.18 | 0, 2.33, -3.5 | #6A5040 | 48 | hull |
-| LakesideCabin_Porch_Roof | sagging tin porch roof | 6.2 × 0.16 × 3 | 0, 2.5, -2.3 | #8B939C + #A6512A | 320 | hull |
-| LakesideCabin_Porch_Step | timber step | 1.8 × 0.16 × 0.5 | 0.4, 0.08, -3.75 | #907060 | 28 | hull |
-| LakesideCabin_Door_Slab | screen door slab | 1 × 2 × 0.14 | -1.4, 1.24, -1.2 | #6A5040 + #B59E78 screen paint | 180 | hull |
-| LakesideCabin_Door_Threshold | worn threshold | 1.2 × 0.1 × 0.22 | -1.4, 0.19, -1.2 | #907060 | 24 | hull |
-| LakesideCabin_Door_Knob | door knob | 0.06 × 0.06 × 0.06 | -1, 1.15, -1.3 | #56606A | 24 | detail |
-| LakesideCabin_Win_Front_L | window, glass + frame | 0.9 × 1.2 × 0.14 | -2.4, 1.7, -1.2 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
-| LakesideCabin_Win_Front_R | window, glass + frame | 1.4 × 1.2 × 0.14 | 0.9, 1.7, -1.2 | #3B4A5A glass + #D6C3A3 frame | 200 | hull |
-| LakesideCabin_Win_Side_R | window, glass + frame | 0.14 × 1.2 × 1.2 | 3, 1.7, 0 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
+| LakesideCabin_Porch_Beam | porch beam on the post tops | 6 × 0.18 × 0.18 | 0, 2.33, -3.5 | #6A5040 | 48 | hull |
+| LakesideCabin_Porch_Roof | ribbed tin porch roof, abuts the wall face z -1.2 | 6.2 × 0.16 × 2.6 | 0, 2.5, -2.5 | #8B939C + #A6512A | 320 | hull |
+| LakesideCabin_Porch_Step | timber step abutting the deck front | 1.8 × 0.16 × 0.4 | 0.4, 0.08, -3.8 | #907060 | 28 | hull |
+| LakesideCabin_Door_Slab | screen door slab on the wall face and threshold | 1 × 2 × 0.14 | -1.4, 1.29, -1.27 | #6A5040 + #B59E78 screen paint | 180 | hull |
+| LakesideCabin_Door_Threshold | worn threshold on the deck under the door | 1.2 × 0.1 × 0.22 | -1.4, 0.29, -1.31 | #907060 | 24 | hull |
+| LakesideCabin_Door_Knob | door knob on the door face | 0.06 × 0.06 × 0.06 | -1, 1.15, -1.37 | #56606A | 24 | detail |
+| LakesideCabin_Win_Front_L | window, glass + frame, on the wall face | 0.9 × 1.2 × 0.14 | -2.4, 1.7, -1.27 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
+| LakesideCabin_Win_Front_R | window, glass + frame, on the wall face | 1.4 × 1.2 × 0.14 | 0.9, 1.7, -1.27 | #3B4A5A glass + #D6C3A3 frame | 200 | hull |
+| LakesideCabin_Win_Side_R | window, glass + frame, on the x 3.0 wall face | 0.14 × 1.2 × 1.2 | 3.07, 1.7, 0 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
 | LakesideCabin_Paddle | canoe paddle leaning by door | 0.18 × 1.6 × 0.14 | 2.2, 1.04, -1.27 | #907060 + #B59E78 blade | 90 | hull |
-| LakesideCabin_Firewood | stacked firewood under lean-to | 2 × 1.6 × 2 | -4, 0.8, 1 | #6A5040 + #43332A ends | 420 | hull |
-| LakesideCabin_RainBarrel | rain barrel, 12-sided | 0.8 × 1 × 0.8 | 3.4, 0.5, 2.2 | #56606A + #A6512A hoops | 180 | hull |
-| LakesideCabin_FishingNet | hanging fishing net | 0.2 × 1.4 × 1.4 | 3.9, 1.6, 2.2 | #B59E78 + #7C6A4E | 240 | hull |
+| LakesideCabin_Firewood | stacked firewood against the west wall (logs painted) | 2 × 1.6 × 2 | -4, 0.8, 1 | #6A5040 + #43332A ends | 420 | hull |
+| LakesideCabin_RainBarrel | rain barrel, 10-sided | 0.8 × 1 × 0.8 | 3.4, 0.5, 2.2 | #56606A + #A6512A hoops | 180 | hull |
+| LakesideCabin_FishingNet | fishing net hung on the east wall over the barrel rim | 0.2 × 1.4 × 1.4 | 3.1, 1.6, 2.2 | #B59E78 + #7C6A4E | 240 | hull |
 | LakesideCabin_Reeds | reed clump | 1 × 1 × 1.2 | 4.5, 0.5, 2 | #6E7048 + #8C8F63 | 260 | hull |
-| LakesideCabin_Moss | moss clump at rear base | 1.6 × 0.5 × 1.2 | -1.5, 0.25, 3.4 | #5A7830 + #384820 | 220 | hull |
+| LakesideCabin_Moss | moss clump against the rear skirting (flat face) | 1.6 × 0.5 × 1.2 | -1.5, 0.25, 3.4 | #5A7830 + #384820 | 220 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
 
@@ -66,9 +66,19 @@
 - The firewood stack, rain barrel, net and reeds are hulled masses, not thin cards; moss is a low hulled clump.
 - Header depth 8.0 m runs from the porch step (z -4.0) to the rear moss (z +4.0); origin is the footprint centre.
 
+## Fix pass 1 notes
+
+- Sawtooth grooves removed from the block/wall/deck/beam/step/firewood/moss/roof rings (flat walls and flat bearing faces); siding, block courses, deck boards, log ends and roof seams stay painted. Wall faces are vertical so the front/back walls map `u=x, v=y` across the full tile height and side walls `u=z, v=y` across the full tile width.
+- `Main_Roof` is a solid convex 10-point gable with a flat soffit at y 2.9 on the cabin wall top; gable caps are convex fans (no flipped/overlapping cap tris).
+- `Chimney` bottom ring is cut to the roof slope (y = 4.3 - 0.4 |x|), so the stovepipe seats on the roof with no embed or gap.
+- Porch stack bears face-to-face: deck y 0..0.24 on the ground and against the wall z -1.2, posts y 0.24..2.24 on the deck, beam y 2.24..2.42 on the posts, porch roof y 2.42..2.58 abutting the wall face z -1.2 (z -3.8..-1.2, no body overlap), step z -4.0..-3.6 abutting the deck front.
+- Door slab, threshold, knob and front/side windows sit outside the wall planes (no half-buried openings); threshold sits on the deck under the door bottom y 0.34.
+- `FishingNet` hangs on the east wall (x 3.0..3.2) over the rain barrel rim; `Firewood` and `Moss` butt on the west/rear foundation faces.
+- Faces whose box mapping would stretch more than 3x use an isotropic sub-rect of their tile; atlas luma floor 40 hard gate (`lift_luma`); ink material follows the shared style rule (roughness 1.0, specular 0, no `COLOR_0`).
+
 ## Done when
 
-- [ ] Bounds: x -5..5, y 0..4.5, z -4..4 m
-- [ ] Collision box matches Bounds: x -5..5, y 0..4.5, z -4..4 m
-- [ ] Budget: paint tris 4470 / cap 6000; ink tris 4446; total 8916 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: 21 hull, 1 detail parts (see Ink)
+- [x] Bounds: x -5..5, y 0..4.5, z -4..4 m
+- [x] Collision box matches Bounds: x -5..5, y 0..4.5, z -4..4 m
+- [x] Budget: paint tris 4470 / cap 6000; ink tris 4446; total 8916 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Hull manifest: 21 hull, 1 detail parts (see Ink)
