@@ -689,3 +689,14 @@ Fixed head `ba2963c` (PR #98); pass 1 was 7/10 FAIL. Verifier report: `verify/pr
 - **P0-1 evidence — closed** by the fix1 verifier report (19 shots; gameplay 3,478 px, +2 calls / +2,832 tris).
 - **P1-1 shapes/gaps — closed in form** (non-grid running-bond bag layout, slumps/ties read; verifier accepts the pass-1 shape/gap blocker fixed) **but replaced by a new defect:** `Bag_3_1`/`Bag_3_2`/`Bag_3_3`/`Bag_3_4` top faces share y = 0.48 → **7,815.3 mm² same-facing coplanar** (3,943.6 + 3,871.7) seen as z-fighting strips in `day-seam-top-front` / `day-seam-top-back`; top course bags also overlap **20 mm**.
 - **New / still open (top items):** 1) offset the four top-course bag tops/overlap (stagger the y or trim the 20 mm overlap) so the exposed same-facing coplanar is 0; 2) seam stills show the z-fighting at this head — re-verify after the offset; 3) spec Done-when boxes unchecked; docs luma floor note says "55 or more" while measured min is 53.97 (P2).
+
+## Audit: wood-crate (build pass 2)
+
+Fixed head `66ed20d` (PR #99); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-wood-crate-fix1` (2026-12-17, 18 shots).
+
+**Round 2 verdict: 7/10 FAIL.** The loose frame is fixed and the coplanar area is cut from 68,362 to 10,560 mm², but the atlas luma floor 40 hard gate still fails (3,106 px at 39.03) and the 4 hidden batten/rail coplanar faces remain.
+
+- **Cheap hard gates:** 238,460 B, SHA-256 `bb3eecd3…` = manifest; 1,284 + 1,284 = 2,568 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 3,106 px <40** (0 px <30; luma floor 40 is the shared fix-pass hard gate); ink growth 12.1 mm; bounds 0.80 m cube seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live cost +2 draws / +2,568 tris).
+- **P1-1 same-facing coplanar — improved, NOT zero:** 68,362.0 mm² in 14 pairs → **10,560.0 mm² in 4 groups** (`Batten_FL/FR/BL/BR` inner faces vs `Rail_TF/TB` inner faces at z ±0.330), hidden inside the closed crate; pass 1 graded any same-facing coplanar as a blocker. **P1-2 loose frame — closed** (slats seated on rails, gaps 0, 3 floor boards added, AABB error 0.0000 on 34 parts; render reads clean day/night).
+- **New / still open (top items):** 1) luma floor 40 fails under the verifier's Rec.709 luma (3,106 px, min 39.03) — lift the 4 Batten tiles; the builder's Rec.601 lifter passes at 40.13 but the verifier gate does not; 2) offset the 4 hidden batten/rail coplanar faces; 3) spec Done-when boxes unchecked and README line "one mm/px" is false (measured 120..248 px/m, median 194) (P2).
