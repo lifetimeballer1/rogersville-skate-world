@@ -1,3 +1,4 @@
+# DOORS-PASS-10-survivor-camp
 # ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
@@ -14,7 +15,7 @@
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 26 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 26 parts (26 hull, 0 detail), 3964 paint + 3964 ink tris, 2 draws,
+# 26 parts (26 hull, 0 detail), 3988 paint + 3988 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node survivor-camp.
 import bpy
 import bmesh
@@ -519,7 +520,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 3964, src_tris
+        assert src_tris == 3988, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -591,7 +592,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 3964
+        root["source_tris"] = 3988
         root["source_bounds"] = [-7.0, 0.0, -6.0, 7.0, 6.5, 6.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -620,7 +621,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=26 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 3964, paint_tris
+        assert paint_tris == 3988, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:

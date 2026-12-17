@@ -1,3 +1,4 @@
+# DOORS-PASS-10-survivor-camp
 # ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
@@ -25,7 +26,7 @@ y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
 (-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
 -4.4)).
 
-All 26 parts hull, 0 detail; building class ink 0.030 m; 3964 paint tris.
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3988 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
 "10" fan (n=10) = 20k.
@@ -41,7 +42,7 @@ rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
   Stash_Crate 90 (pent fan k=9). Total 3748 (3064 + 72 roof boxes
   + 60 Gate_Leaf frame boxes + 144 Tower_Cabin corner/casing boxes
   + 336 perimeter wall boxes + 72 pad edge curb / tarp field / gate apron boxes
-  + 216 tent ridge cap / seam strip boxes).
+  + 216 tent ridge cap / seam strip boxes + 24 window pane / door leaf boxes).
 """
 import math
 
@@ -110,7 +111,7 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- SurvivorCamp_Paint (26 parts, 3964 tris; all hull) ---------------
+    # --------------- SurvivorCamp_Paint (26 parts, 3988 tris; all hull) ---------------
     ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 192, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
     ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 212, "prism",
@@ -141,7 +142,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_POST)),
     ("Tower_Platform", "Paint", (2.8, 0.25, 2.8), (4.8, 4.225, 4.0), "#907060", 140, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_PLATFORM)),
-    ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 404, "prism",
+    ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 428, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_CABIN)),
     ("Tower_Roof", "Paint", (2.92, 0.78, 2.8), (4.8, 6.11, 4.0), "#8B939C", 276, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TOWER_ROOF)),
@@ -268,6 +269,8 @@ EXTRAS = {
         (3.70, 3.75, 4.35, 5.10, 4.27, 4.35),   # door jamb R
         (3.70, 3.75, 5.04, 5.10, 3.75, 4.35),   # door lintel
         (3.70, 3.78, 4.35, 4.41, 3.75, 4.35),   # door threshold / sill
+        (4.25, 5.35, 4.62, 5.18, 2.92, 2.97),   # recessed window pane
+        (3.72, 3.76, 4.41, 5.04, 3.83, 4.27),   # recessed door leaf
     ],
     "Tower_Roof": [
         (4.70, 4.90, 6.44, 6.50, 2.6, 5.4),   # ridge cap
@@ -317,8 +320,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 26 and tot == 3964 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
-    assert HULL_TRIS == 3964
+    assert len(PARTS) == 26 and tot == 3988 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3988
     assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))
