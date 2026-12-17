@@ -4,14 +4,14 @@
 - **One line:** Night raider C: hooded, masked scavenger in a field jacket with a small pack, old scoped bolt-action rifle held in both hands (right mitt on the stock wrist, left mitt on the fore-end), muzzle down-forward.
 - **Class:** rider
 - **Ink thickness:** 0.012 m
-- **Size (W × D × H):** 0.62 × 1.115 × 1.86 m
-- **Bounds (x, y, z):** x -0.24..0.38, y 0.00..1.86, z -0.785..0.33 m
-- **Collision box:** x -0.24..0.38, y 0.00..1.86, z -0.785..0.33 m
+- **Size (W × D × H):** 0.76 × 1.115 × 1.86 m
+- **Bounds (x, y, z):** x -0.38..0.38, y 0.00..1.86, z -0.785..0.33 m
+- **Collision box:** x -0.38..0.38, y 0.00..1.86, z -0.785..0.33 m
 - **Waiver:** 5 draws / 2 materials: Body + 3 removable gear meshes (`RaiderNightC_Gear_Hood` with mask, `RaiderNightC_Gear_Pack`, `RaiderNightC_Gear_Rifle`) + one merged ink mesh, all paint on one atlas material. Draw count matches the existing raider A file's 5 draws; needs the README/AUDIT gear-node note (outside this PR's files).
 
 ## Size, grid, origin
 
-- W × D × H: 0.62 × 1.115 × 1.86 m (header = part-table bounds = collision box = Done-when bounds).
+- W × D × H: 0.76 × 1.115 × 1.86 m (header = part-table bounds = collision box = Done-when bounds).
 - Height: **1.86 m** to top of hood (same as raider A). Width **0.62 m** (left sleeve outer face at x -0.24, right elbow/sleeve at x +0.38); table depth includes the rifle (held in both hands in front: butt at z +0.33, muzzle forward at z -0.785; boots toe at z -0.18, pack back at z +0.32). Sheet section 06 gives no dimensions; follow raider A and the existing `raider-night.glb` scale.
 - Origin: ground centre between the feet, front -Z (+Y up; Blender front +Y). Root node `RaiderNightC_Root`. Table positions are model-space bind-pose rest metres (rifle held in both hands, muzzle down-forward in the rest pose; the arm rest bones are posed by two-bone IK so the right mitt sits on the stock wrist and the left mitt on the fore-end, and the rifle parts are weighted 100% to hand.R).
 - **Mesh nodes (5 draws):** `RaiderNightC_Body`, `RaiderNightC_Gear_Hood` (hood + mask), `RaiderNightC_Gear_Pack`, `RaiderNightC_Gear_Rifle`, `RaiderNightC_ink`.
@@ -85,7 +85,7 @@
 
 ## Collision and use
 
-- Collision box: x -0.24..0.38, y 0.00..1.86, z -0.785..0.33 m — matches Bounds and part-table AABB.
+- Collision box: x -0.38..0.38, y 0.00..1.86, z -0.785..0.33 m — matches Bounds and part-table AABB.
 - Game collision: raider capsule from the controller (not the mesh); height 1.86 m in the hood; feet at y 0, forward -Z (the rifle is skinned to the body/arm bones, not a collider).
 - Player use: night raid enemy C (rifle variant); rifle dims match `weapon-rifle` (0.96 m long, muzzle forward -Z), held in `RaiderNightC_Gear_Rifle`.
 
@@ -101,10 +101,12 @@
 
 ## Done when
 
-- [x] Bounds: x -0.24..0.38, y 0.00..1.86, z -0.785..0.33 m
-- [x] Collision box matches Bounds: x -0.24..0.38, y 0.00..1.86, z -0.785..0.33 m
-- [x] Budget: paint tris 3564 / cap 6000; ink tris 3564; total 7128 / cap 12000; draws 5 / max 5; materials 2 / max 2; atlas 1024 px; GLB < 1400 KB
-- [x] Hull manifest: 34 hull, 0 detail parts (see Ink)
-- [x] Nodes: `RaiderNightC_Root`, `RaiderNightC_Armature` (skin, 19 bones), `RaiderNightC_Body`, `RaiderNightC_Gear_Hood`, `RaiderNightC_Gear_Pack`, `RaiderNightC_Gear_Rifle`, `RaiderNightC_ink`.
-- [x] 17 clips exist with the exact names above; height 1.86 m to hood top, width 0.62 m, feet at y 0, front -Z.
+- [ ] Bounds: x -0.38..0.38, y 0.00..1.86, z -0.785..0.33 m
+- [ ] Collision box matches Bounds: x -0.38..0.38, y 0.00..1.86, z -0.785..0.33 m
+- [ ] Budget: paint tris 3564 / cap 6000; ink tris 3564; total 7128 / cap 12000; draws 5 / max 5; materials 2 / max 2; atlas 1024 px; GLB < 1400 KB
+- [ ] Hull manifest: 34 hull, 0 detail parts (see Ink)
+- [ ] Nodes: `RaiderNightC_Root`, `RaiderNightC_Armature` (skin, 19 bones), `RaiderNightC_Body`, `RaiderNightC_Gear_Hood`, `RaiderNightC_Gear_Pack`, `RaiderNightC_Gear_Rifle`, `RaiderNightC_ink`.
+- [ ] 17 clips exist with the exact names above; height 1.86 m to hood top, width 0.76 m, feet at y 0, front -Z.
 - [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` passes (`rider` class; waiver in header for the 5-draw gear layout); game loads `new:raider-night-c` with no missing-bone/clip warning.
+
+<!-- fixpass3-raider-night-c-spec-bounds -->

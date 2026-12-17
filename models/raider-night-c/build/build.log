@@ -38,7 +38,7 @@ GROUND Victory     min_z=0.00000 extra_lift=0.0000
 ALIAS SkateCruise <- SkateGlide frames=(0.0, 24.0)
 ALIAS Ollie       <- SkateOllie frames=(0.0, 24.0)
 ALIAS Fall        <- Bail frames=(0.0, 40.0)
-SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.blend 471265 bytes
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.blend 470942 bytes
 GROUP Body           parts=18 tris=2680 bbox x -0.241..0.381 y -0.190..0.346 z 0.000..1.770
 GROUP Gear_Hood      parts= 5 tris= 272 bbox x -0.150..0.150 y -0.180..0.130 z 1.485..1.860
 GROUP Gear_Pack      parts= 3 tris= 224 bbox x -0.150..0.150 y -0.320..0.190 z 1.080..1.440
