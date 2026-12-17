@@ -1223,3 +1223,25 @@
 ### GROUND — FAIL 6/10 (round 3)
 - Gate fixed (ink 45 mm). Geometry extras on `Foundation` (walkway slabs y 0–0.08, joint strips y 0.08–0.095, drain grate y 0.08–0.11, edge band y 0–0.07, skirt line y 0.46–0.54) are real and clean. **Still dirty:** `paint_portico_floor` has 3 `t.blobs`, `t.hatch` (plus `grain_h` blobs) and `t.wear`; `Portico_Floor` is the main portico paving surface.
 - **Top fix:** in `paint_portico_floor` remove the 3 `t.blobs`, the 2 `t.hatch` (via `grain_h`), and `t.wear`; keep the 4×2 slab grid, joint lines, checker slabs and the two worn-path `t.ell` shapes.
+
+## Queue check: farmhouse WALLS / TRIM — ad43cd5c — FAIL (score 6)
+
+- **Built head:** `ad43cd5c` (GLB 704,692 B). **Region:** WALLS and TRIM only.
+- **Gates PASS:** paint 4,216 ≤ 6,000; total 8,432 ≤ 20,000; draws 2; GLB 704,692 B; atlas 1024, min luma 42, 0 px < 30; ink 0.0450 m = 45 mm. **Spec check FAIL 0/1:** `Farmhouse_Win_Lower_L`, `Farmhouse_Win_Lower_R`, `Farmhouse_Win_Upper_L`, `Farmhouse_Win_Upper_R` are fully inside `Farmhouse_House_Body` AABB.
+- **(a)-(c) PASS:** `paint_body`, `paint_foundation`, `paint_post`, `paint_rail` clean (0 hatch / 0 blobs / 0 wear); 3 value bands, 35 mm clapboard laps, seam lines, fasteners. `paint_kudzu` dirty is landscape, `_shutter` is doors.
+- **(d) FAIL — the walls pass grew `House_Body` over its own trim and openings.** `House_Body` is now 12.16 × 5.7 × 8.76 at (0, 3.15, 0.70) → front face z = -3.68, sides x = ±6.08, rear z = 5.08. GLB confirms the front wall plane z = -3.68 spans x -6.08..6.08. The `_walls_extras` corner boards (x ±5.92..6.08, z -3.48..-3.40 front / 5.00..5.08 rear, y 0.60–6.00) and frieze bands (y 5.80–5.96, z -3.52..-3.40 / 5.00..5.08) now sit inside the body or flush with its faces: front corner boards are 0.20–0.28 m behind the front face; rear boards and all side faces are flush/coplanar with the body faces. Front `Door` and 4 front windows (z -3.56..-3.40) are also 0.12 m behind the wall face and hidden.
+- **(e) PASS:** the clapboard wall tile reads cleanly at phone size.
+- **Top fixes (exact):**
+  1. `layout.py`: set `House_Body` size back from (12.16, 5.7, 8.76) to **(11.84, 5.7, 8.40)** and pos z from 0.70 to **0.80** (x ±5.92, z -3.40..5.00). Then corner boards (±5.92..6.08; z -3.48..-3.40 / 5.00..5.08) stand 0.16 m proud on all sides, frieze bands stand 0.12 m proud, door/window fronts z -3.56 are 0.16 m proud of the wall, and `_doors_extras` frames (z -3.68..-3.40) stand 0.28 m proud. This also clears the 4 hidden-part spec errors.
+
+## Queue check: farmhouse GROUND — ad43cd5c — FAIL (score 6)
+
+- **Region:** GROUND and pad only. **Gates PASS** (704,692 B, 4,216 paint tris, 8,432 total, 2 draws, atlas min 42, ink 45 mm). **Spec check FAIL** (same hidden-window issue from `House_Body` size).
+- **(a)-(c) PASS:** `paint_foundation`, `paint_porch_deck`, `paint_steps` clean (0/0/0); 3 value bands, crisp deck board joints, fastener marks.
+- **(d) FAIL — ground extras are flush or buried.** `Foundation` is 13 × 0.6 × 9.02 at (0, 0.3, 0.99) → front face z -3.52, top y 0.60. Its water-table band in `_ground_extras` (x ±6.50, y 0.50–0.60, z -3.52..-3.40) has its front flush with the foundation face z -3.52 and its top flush with y 0.60, and sits inside the foundation volume. `Porch_Deck` spans y 0..0.30, z -4.96..-3.40; its raised edge board (y 0.20–0.30, z -4.96..-4.86) is flush with deck front z -4.96 and deck top y 0.30. `Porch_Steps` spans x -0.9..2.5, y 0..0.15, z -5.50..-4.90; both side apron pads (x -0.90..-0.40 and 2.00..2.50, y 0.00–0.05, z -5.50..-4.90) are fully inside the step block (top 0.15) → invisible.
+- **(e) PASS:** deck, steps and foundation read cleanly at phone size.
+- **Top fixes (exact):**
+  1. `Foundation` band: set to y 0.46–0.62, z -3.64..-3.52 (0.12 m proud of face, 0.02 m proud of top).
+  2. `Porch_Deck` edge board: set to y 0.18–0.32, z -5.04..-4.96 (0.08 m proud of deck front, 0.02 m proud of deck top).
+  3. `Porch_Steps` apron pads: move to z -5.62..-5.50 (in front of the step, 0.05 m thick on the ground) and x -1.20..-0.70 / 2.30..2.80, or lift their top to y 0.17 above the 0.15 step.
+  4. Fix `House_Body` size to (11.84, 5.7, 8.40) at z 0.80 to clear the spec hidden-window error.
