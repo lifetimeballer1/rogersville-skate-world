@@ -896,3 +896,17 @@
 1. `Bench_Top`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_bench_top`; paint 3 crisp value bands + hard plank lines at 0.18 m pitch + 8 nail dots ≤ 0.02 m.
 2. `Bench_Top`: add a 0.04 m raised edge lip along the front (10 mm high) + 2 recessed saw-cut grooves (6 mm wide, 4 mm deep) + a 0.30×0.02×0.25 m metal vise plate.
 3. `Pegboard`: remove 3 `t.hatch` and `t.wear` from `paint_pegboard`; paint a crisp 0.05 m hole grid + frame trim; keep top tris ≤ 260.
+
+## Region polish: ROOF/top — board-stack
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Sheet_A` (1.30×0.384×0.036, 112 tris), `Sheet_B` (1.20×0.324×0.036, 112 tris), `Sheet_Rim_A`/`Sheet_Rim_B` (48 tris each), top plank `Plank_6` (60 tris).
+- **Wavy cause in this region:** `paint_plank` has 3 `t.hatch` + 3 `t.blobs` + `t.wear`; `paint_sheet` has 3 `t.hatch` + 4 `t.blobs` + `t.wear`. Hatch and blobs smear over the 1.56 m planks and sheets.
+- **What is good:** stacked sheets with raised rim strips and layered planks; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Sheet_A`/`Sheet_B`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_sheet`; paint 3 crisp value bands + hard edge lines + small bolt dots ≤ 0.02 m.
+2. `Sheet_A`/`Sheet_B`: add 4 raised corrugation ribs (0.03 m wide, 10 mm high) on each sheet top + a 0.04 m edge fold lip on the front edge.
+3. `Plank_1..6`/`Loose_Board`: remove 3 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_plank`; paint 3 crisp value bands + hard grain lines ≤ 0.04 m + nail dots; keep top tris ≤ 620.
