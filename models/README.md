@@ -95,7 +95,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
-| `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
+| `rider-a-slate` | `Gear_Cap`, `Gear_Backpack` (pack, pocket, webbing, straps, blanket roll), `Gear_Radio` (body, antenna, speaker, clip) | 4016 + 3988 = 8004 | 5 |
 | `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 9777 + 8680 = 18457 | 5 |
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
@@ -126,6 +126,27 @@ This is an explicit exception to `STYLE_BLENDER.md`'s 12,000-triangle / 3-draw
 "other riders" cap: the requested budget is ~10k paint plus a full hull on
 every visible chunk, so rider-b ships 18,457 tris / 5 draws under the project's
 45,000-triangle / 6-draw styled-rider budget.
+
+`rider-a-slate` was rebuilt to the v1.2 player sheet
+(`refs/roger-player-model-ref-sheet.webp`, SHA-256
+`fa25448ca20fdca2c3664e7e2ee24ef115c71ce1b4c57ce6d974d1786db11b12`): trucker cap,
+cream/rust jacket, sage backpack with blanket roll, radio on the left chest strap,
+blue denim with sage knee patches, cream/rust sneakers. 33 parts (31 hull + 2
+detail: `Radio_Speaker`, `Radio_Clip`), 4,016 paint tris + 3,988 ink tris
+= 8,004, 5 draws, 2 materials, one 1024 px hand-painted PNG atlas (33 tiles,
+`models/rider-a-slate/rider-a-slate-paint.png`). `RiderASlate_ink` covers the
+31 hull parts (verify: hullparts 31/31, hullcov 0.028 m / 99.3%). The ink
+material follows the style/verifier rule (roughness 1.0, specular 0, backface
+cull, no COLOR_0) instead of the 0.95 / 0.10 / Col text in the spec; `IdleLook`
+is a 3.0 s loop (90 frames) at 30 fps. Clips use a 30 fps grid with dense
+keys (about 40-61 per clip) and BEZIER interpolation, seated hip heights
+match the web offsets (CarDrive 0.504, BikePedal 0.558, Sit 0.522), and foot
+contact is clamped at or above y 0. Atlas dark tiles use a luma floor of 40;
+ink overhang is capped at 1.810 m. Spec fix: the four Radio rows moved from +X to -X (radio on the
+character's left shoulder strap, per the sheet). Builder scripts:
+`models/rider-a-slate/build/`. Editable source `models/rider-a-slate/rider-a-slate.blend`
+(packed atlas); GLB 1,377,152 bytes, SHA-256
+`9958eb4573359b7efb952195325b262860cf3f03bbc202ef513b5a3414116615`.
 
 ## Vehicles
 
@@ -631,3 +652,5 @@ Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
 row in `data/game/building_overrides.json` before it can swap.
 
 `raider-night` is also reserved (not used by the current game).
+
+<!-- fixpass1-rider-a-slate-readme -->
