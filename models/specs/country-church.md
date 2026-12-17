@@ -28,9 +28,9 @@
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
 | CountryChurch_Steeple_Spire | steeple spire, 8-sided | 1.8 × 0.9 × 1.8 | 0, 11.05, -6.4 | #8B939C + #A6512A rust | 140 | hull |
 | CountryChurch_Steeple_Cross | cross finial (post + painted motif) | 0.14 × 0.5 × 0.14 | 0, 11.75, -6.4 | #6A5040 | 36 | hull |
-| CountryChurch_Steps_Lower | stone step + concrete apron slab | 7.2 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 3 bands | 48 | hull |
-| CountryChurch_Steps_Upper | solid stone step block + raised nosing | 4.2 × 0.42 × 1.02 | 0, 0.21, -9.71 | #B4B2A6 3 bands | 48 | hull |
-| CountryChurch_Steps_Landing | solid stone landing block (riser to ground) + raised nosing | 4 × 0.62 × 1.72 | 0, 0.31, -8.36 | #B4B2A6 3 bands | 60 | hull |
+| CountryChurch_Steps_Lower | stone step + raised top tread pad | 4.6 × 0.22 × 1 | 0, 0.11, -10.5 | #B4B2A6 3 bands | 48 | hull |
+| CountryChurch_Steps_Upper | solid stone step block + raised nosing | 4.2 × 0.45 × 1.04 | 0, 0.225, -9.72 | #B4B2A6 3 bands | 48 | hull |
+| CountryChurch_Steps_Landing | solid stone landing block (riser to ground) + raised nosing | 4 × 0.65 × 1.74 | 0, 0.325, -8.37 | #B4B2A6 3 bands | 60 | hull |
 | CountryChurch_Door_Leaf_L | recessed double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.86 | #6A5040 3 bands + #43332A panels | 150 | hull |
 | CountryChurch_Door_Leaf_R | recessed double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.86 | #6A5040 3 bands + #43332A panels | 150 | hull |
 | CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.945 | #907060 | 28 | hull |
@@ -132,3 +132,9 @@
 - Corner boards and sill band moved out of the wall body: front boards and sill band to z -7.90..-7.74, rear boards to z 8.58..8.74. Nave_Body AABB z -8.05..8.74. Kudzu tile rewritten clean (3 value bands, crisp diamond leaf clusters and vine stems; hatch, blobs and wear removed).
 
 <!-- WALLS-R2-11 -->
+
+## Ground fix round 2 (pass 12)
+
+- Steps_Lower apron replaced by a raised top tread pad (y 0.20..0.22, x -2.3..2.3, z -11.0..-10.6). Steps_Upper nosing moved to y 0.42..0.45, z -10.24..-10.02; Steps_Landing nosing moved to y 0.62..0.65, z -9.24..-9.02. All step extras now sit proud of their blocks.
+
+<!-- GROUND-R2-12 -->

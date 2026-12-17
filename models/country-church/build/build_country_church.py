@@ -360,15 +360,15 @@ def _walls_extras(name):
 def _ground_extras(name):
     if name == "Steps_Lower":
         return _box_list([
-            (-3.6, 3.6, 0.0, 0.05, -11.0, -10.6),
+            (-2.3, 2.3, 0.20, 0.22, -11.0, -10.6),
         ])
     if name == "Steps_Upper":
         return _box_list([
-            (-2.05, 2.05, 0.36, 0.42, -10.22, -10.02),
+            (-2.05, 2.05, 0.42, 0.45, -10.24, -10.02),
         ])
     if name == "Steps_Landing":
         return _box_list([
-            (-2.0, 2.0, 0.56, 0.62, -9.22, -9.02),
+            (-2.0, 2.0, 0.62, 0.65, -9.24, -9.02),
         ])
     return [], []
 
