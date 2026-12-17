@@ -388,6 +388,11 @@
       "bytes": 1169056
     },
     {
+      "id": "school-gym-the-gym",
+      "file": "school-gym-the-gym/school-gym-the-gym.glb",
+      "bytes": 807672
+    },
+    {
       "id": "sedan",
       "file": "sedan/sedan.glb",
       "bytes": 244208
