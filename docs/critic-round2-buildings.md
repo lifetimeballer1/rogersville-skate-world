@@ -521,3 +521,17 @@
 1. Update the spec rows to the built file: `Fence_Post_1..4` z -10.45 → -10.33, `Fence_Post_5/6` x ±13.9 → ±13.78, `Fence_Post_7/8` z 10.75 → 10.63, `Bush_Gate` z -10.0 → -9.7; tick Done-when boxes.
 2. Move `Chapel_Door` z 4.35 → 4.31 (z 4.24..4.38, clear of `Chapel_Body` front 4.40), `Chapel_Window` x -4.34 → -4.32 (x -4.40..-4.24, touches body side -4.40), `Notice_Board` z -10.38 → -10.30 (z -10.36..-10.24, clear of `Fence_Front_L` front -10.40) — clears 0.04 + 0.0384 + 0.0128 m³.
 3. Ship render evidence for this head (still no verifier report or screenshots).
+
+## Loop re-check: bridge-broken-span (fix pass 3, eb40aa1)
+
+- **Date:** 2026-12-17. **Branch:** `model/bridge-broken-span` head `eb40aa1` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** per-face UV fit in `build_bridge_broken_span.py` (`apply3.py`); no geometry change.
+- **Gates:** GLB 807,380 B = manifest ✓, SHA-256 `387b2ebe3719a2b9…`; plain GLB; 31 nodes (2 mesh + 29 empties); 2 draws, 2 materials; 4,354 + 4,354 = 8,708 tris; bounds x ±12, y 0..8.6, z ±4.5 exact; ink fringe max 30.5 mm (cap 45 mm ✓); atlas min 40.21, 0 px < 40; spec checker PASS 1/1.
+- **Pass-3 delta:** **UV CLOSED** — median 1.01x, p95 1.11x, max 1.14x (`Kudzu_Bank_R`), 0 zero-area tris, 0 tris > 20x (pass 2: median 2.67x, max 85.03x, 372 > 50x). `Deck` x `Twisted_Guardrail` stays closed.
+- **Still open:** spec row `Twisted_Guardrail` is stale (y 7.1, size 3×0.4×0.9) vs built y 7.6..8.0, x 3.8..6.8, z 2.95..3.85 (pass 2 raise never updated the spec table — spec checker passes on old rows); overlaps unchanged from pass 2: `Twisted_Guardrail` x `Deck_Rubble` 0.396 m³ (1.8×0.4×0.55), x `Guardrail_Back_Rail` 0.0455 (1.3×0.175×0.2), `Pier` x `Pier_Cap` 1.344 (1.4×0.4×2.4), `Creek_Slab` x `Abutment_West` 10.32 and x `Abutment_East` 7.74 (4.0/3.0×0.3×8.6), x `Fallen_Chunk` 2.484, x `Pier` 1.008, x `Rubble_A/B` 0.288/0.144, `Rubble_A` x `Abutment_East` 0.432, x `Rubble_B` 0.294, `Fallen_Chunk` x `Rubble_A` 0.270, `Barricade_Collapse` x `Deck_Rubble` 0.16. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Update the stale spec row: `Twisted_Guardrail` pos y 7.1 → 7.8 (y 7.6..8.0; keep size 3×0.4×0.9, x 3.8..6.8, z 2.95..3.85) and tick Done-when boxes.
+2. Clear the two `Twisted_Guardrail` overlaps: shorten `Deck_Rubble` z 2.6 → 2.0 centred z 1.9 (z 0.9..2.9, clears Twisted z 2.95..3.85 → 0.396 m³), and shorten `Guardrail_Back_Rail` 17 → 15.7 m centred x -4.05 (x -11.9..3.8, butts Twisted at x 3.8 → 0.0455 m³).
+3. Shorten `Pier` 7 → 6.6 m centred y 3.3 (y 0..6.6, top meets `Pier_Cap` bottom 6.6 → clears 1.344 m³); trim `Creek_Slab` x ±12 → ±8 (size x 24 → 16) so it butts `Abutment_West` x -8 and `Abutment_East` x 8 (clears 10.32 + 7.74 m³).
