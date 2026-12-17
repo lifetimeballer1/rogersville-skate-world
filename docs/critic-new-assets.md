@@ -711,3 +711,14 @@ Fixed head `b430411` (PR #101); pass 1 was 6/10 FAIL. Verifier report: `verify/p
 - **P0-1 evidence — closed** by the fix1 verifier report (19 shots, live cost +2 calls / +1,912 tris).
 - **P1-1 atlas near-black — closed** (min 12.00 / 597 px <20 → 40.30, 0 px <20/24/30/36/40). **P1-2 UV — closed** (cylindrical mapping on all 6 turned parts, u-around residual 0.000 px, 0 zero-area/out-of-tile, UV area 52.9%). **P1-3 coplanar — closed** (y = 0.90 overlaps gone; only a new hidden 121.5 mm² pair under the rim). **P1-4 bung/handles/plate — closed** (raised bung/handles inside r 0.248; label seated between hoops, no clipping; pass 1 86.4/78.8% hidden, overhang 0.2715, 10 mm float, 5 mm poke, 4 mm back edge).
 - **Non-blocking follow-ups:** trim `Label_Plate` top 12 mm to remove the hidden 121.5 mm² coplanar pair; tick spec Done-when boxes; lift the Lid tile slightly above 40.30 (margin 0.30); README "one mm/px" is not claimed/met (median 329 px/m).
+
+## Audit: tarped-crate (build pass 2)
+
+Fixed head `6769957` (PR #103); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head; only the old pre-fix verifier branch exists.
+
+**Round 2 verdict: 6/10 FAIL.** UV mapping is visibly fixed on the file, but the fixed head misses the shared luma floor 40 and nothing on the geometry P1 list is verified on this head.
+
+- **Cheap hard gates:** 194,152 B, SHA-256 `276efb90…` = manifest; 988 + 988 = 1,976 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 1,100 px <40** (0 px <30); ink growth 11.9 mm; bounds 1.00 x 0.80 x 0.86 m, y 0..0.86; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report, no in-game/render shot from this head).
+- **P1-1 UV squeeze/repeat — closed on file scan** (own triangle edge-ratio scan: median 1.00, max 1.4x, 0 tris >10x; pass 1 ridge/top 8–13x, repeats 2.6–4x). **P1-2 same-facing coplanar — unconfirmed / treat as still open** (pass 1 7,965.1 mm², 2,121.6 exposed; no verifier ray/coplanar test). **P1-3 tarp float/battens/hem/flap/ropes — unconfirmed / still open** (pass 1 tarp floats 4/40 mm, battens 72.9% buried, hem short, flap asymmetric, ropes straight; no render or measured report).
+- **Top open items:** 1) luma floor 40 misses (min 39.03; lift tiles under Rec.709 as well as Rec.601); 2) verifier report + 390x844 day/night renders missing for this head (P0 evidence); 3) re-measure the exposed coplanar and tarp/batten/rope contacts; 4) spec Done-when boxes unchecked.
