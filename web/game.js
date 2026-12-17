@@ -19,6 +19,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_de
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
+import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
+import { nearestPickup, takePickup, normalizePickupState } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
@@ -65,6 +67,7 @@ import { createWeatherSystems, createWeatherSceneApplier } from './weather_syste
 import { createRainHook } from './rain_hook.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
+import { createTouchHud } from './touch_hud.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -3334,7 +3337,8 @@ function syncPlayerShadow() {
   playerShadow.material.opacity = baseOp * fade;
 }
 window.__rsw.playerShadow = playerShadow;
-const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false };
+const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false,
+                steer: null };
 const town = { roads: [], water: [], buildings: [], buildingBB: [], spawn: null };
 // Survival modules, built once the town data is in. The entrance set piece and
 // its barricades are gameplay additions, not map data, so they live outside
@@ -5519,12 +5523,13 @@ if (useBtn) {
     // once and does not also start a search or a swing.
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
-        || act.kind === 'salvage' || act.kind === 'claim') {
+        || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
       if (act.kind === 'salvage') salvageJunkHere();
       else if (act.kind === 'claim') claimWildSiteHere();
+      else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -5577,6 +5582,23 @@ document.querySelectorAll('[data-emote]').forEach(b => {
 document.querySelectorAll('[data-cmp]').forEach(b => {
   b.addEventListener('click', () => compareSpot());
 });
+
+// Phone HUD: an analog stick and two thumb buttons replace the six-button bar,
+// and the HUD keeps only what is needed on screen (see web/touch_hud.js). It
+// writes the same `input` object the buttons above do, so gameplay is unaware
+// of it. Mounted here, after the [data-k] handlers, so a failure leaves the old
+// controls exactly as they were.
+let touchHud = null;
+try {
+  touchHud = createTouchHud({
+    input,
+    // The stick's speed ring reads the same numbers the speed line shows.
+    status: () => ({ mph: Math.abs(player.v) * 2.237, v: player.v }),
+  });
+  window.__rsw.touchHud = touchHud;
+} catch (err) {
+  window.__rsw.touchHudError = err.message;
+}
 // The skate rails and ledges are gameplay extras, not real objects: this switch
 // hides them, so the world can also be seen exactly as the data describes it.
 document.querySelectorAll('[data-extra]').forEach(b => {
@@ -8721,8 +8743,20 @@ function weaponGunShot(req) {
   if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y };
 }
+function takeBlueprintHere(id) {
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  const cur = normalizePickupState(survivalProfile.flags.blueprints);
+  const r = takePickup({ ...cur, chits: inventory.chits || 0 }, id);
+  if (!r.ok) return false;
+  survivalProfile.flags.blueprints = { learned: r.learned, taken: r.taken };
+  inventory.chits = r.chits; saveInventory();
+  toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
+  return true;
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
+  if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
@@ -9720,6 +9754,11 @@ function update(dt, clockDt) {
   }
 
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // The phone stick is analog: a fractional steer scales the turn rate and the
+  // air spin. `input.steer` is null when the stick is centred (or the player is
+  // on the keyboard), so the booleans above stay authoritative for keys.
+  const steerAmt = input.steer === null || input.steer === undefined
+    ? Math.abs(steer) : Math.abs(input.steer);
   const grounded = trick.air <= 0.0001;
   // Fast, obvious launch: a fresh Go press from a standstill gives a short
   // kick, a flash and a push sound. The board reaches cruise speed in ~1 s.
@@ -9745,21 +9784,21 @@ function update(dt, clockDt) {
     : V.turn * turnFactor(player.v, false, isCar) * Math.sign(player.v || 1)
       * (isCar ? 1.15 - 0.45 * Math.min(1, Math.abs(player.v) / V.maxV) : 1)
       * ((manual || manualWanted) ? 0.35 : 1); // in a manual, Left/Right mostly trim balance
-  player.h += steer * turnRate * dt;
+  player.h += steer * steerAmt * turnRate * dt;
   if (steer !== 0 && grounded && player.v > 1.0 && !isWalk) {
-    player.v *= 1 - Math.abs(steer) * 0.09 * Math.min(1, player.v / 5) * dt;
+    player.v *= 1 - steerAmt * 0.09 * Math.min(1, player.v / 5) * dt;
   }
   if (!grounded) {
     chalAdd('airT', dt);
     // No wheels on the ground: the whole rider spins, and the spin is scored.
     // 2.9 rad/s: a full-charge flat ollie (~1.27 s air) reaches ~211 deg, so a
     // flat 180 is truly landable (at the old 2.2 it capped at ~160 deg).
-    player.h += steer * 2.9 * dt;
-    trick.spin += steer * 2.9 * dt;
+    player.h += steer * steerAmt * 2.9 * dt;
+    trick.spin += steer * steerAmt * 2.9 * dt;
     if (player.type === 'skate') {
       // Kickflip: steering in air rolls the board about its long (travel)
       // axis at 540 deg/s, so a charged ollie can complete a full flip.
-      if (steer !== 0) trick.flip += steer * (540 * Math.PI / 180) * dt;
+      if (steer !== 0) trick.flip += steer * steerAmt * (540 * Math.PI / 180) * dt;
       // Shove-it: a brake press in air starts one 180-deg board yaw,
       // animated at ~516 deg/s over the airtime.
       if (input.brake && !brakeWas) trick.shoveTarget += Math.PI;
@@ -11009,7 +11048,7 @@ function initSurvival(poisData, siteData) {
       water: town.water,
       bounds: town.bounds,
       baseSites: baseSitesList,
-      entrance: entrance.spawn, // guarantee first loot within 50m of spawn
+      entrance: START_1295, // guarantee first cache within 50m of 1295 spawn
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,
@@ -11265,7 +11304,7 @@ function initSurvival(poisData, siteData) {
     getPieces: () => (base && base.listPieces ? base.listPieces() : []),
     getDay: () => survivalDay,
     getBoardTemplate: () => vehicleTemplates.skate || null,
-    preferredSiteId: LEE_ST_SITE_ID,
+    preferredSiteId: HOME_1205_SITE_ID,
     getHouse: () => baseHouse,
     getHouseOpenings: () => (baseHouse ? baseHouse.getOpenings() : []),
     getHouseDoor: () => (baseHouse ? baseHouse.worldDoor() : null),
@@ -11278,7 +11317,7 @@ function initSurvival(poisData, siteData) {
     isBuildMode: () => buildMode,
     sound: (name) => sound(name),
   });
-  survival = { hud, entrance, night, loot, objectives, spawn: entrance.spawn,
+  survival = { hud, entrance, night, loot, objectives, spawn: START_1295,
     lastObjective: -1, cycle: 0, banked: 0, swarm, nightRaid, guide, risk: riskMap, siege: siegeDirector, riskUi, lootPlaces };
   if (window.__rsw) window.__rsw.nightRaid = nightRaid;
   weapons = createWeaponSystem({
@@ -11291,7 +11330,7 @@ function initSurvival(poisData, siteData) {
     hitMelee: (req) => weaponMeleeStrike(req),
     hitGun: (req) => weaponGunShot(req),
     isActive: () => !!(state.survival && state.mode === 'play'),
-    spawn: entrance.spawn,
+    spawn: START_1295,
   });
   survival.weapons = weapons;
   if (window.__rsw) window.__rsw.weapons = weapons;
