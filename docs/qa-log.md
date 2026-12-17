@@ -491,3 +491,132 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+## Verifier - 2026-12-17 - Weapon and tool batch: 12 PRs (#63 #67 #69 #70 #71 #74 #76 #77 #79 #81 #83 #85)
+
+Branch: `verify/weapons` = base `0ffae38` + the 12 PR heads merged with `--no-ff` (one merge commit each: #63 `523744b`, #67 `84841cb`, #69 `e1c3e30`, #70 `8fb41d4`, #71 `0b724dc`, #74 `4afba13`, #76 `b5c78fd`, #77 `a3c482a`, #79 `7481494`, #81 `6b1d850`, #83 `0523244`, #85 `206bc3c`). Every merge conflicted only in `COORDINATION.md`, `models/README.md` and `models/manifest.json` (each PR adds lines at the end); resolved by keeping all sides (union text; manifest merged by id, 74 -> 86 entries, valid JSON). One PR against `feat/rogersville-skate-world`; never pushed to base; not merged. Added only this section, one `COORDINATION.md` line and 6 screenshots; no model, web or data file edited.
+
+Status: **ISSUES (batch)**. All 12 GLBs match their PR (bytes + SHA-256), all 12 spec checks and all 6 node tests pass, the game fetches all 12 with HTTP 200 and 0 page errors, the real GLBs are held (`glb-<id>`, no stand-ins), paint tiles land on all 12 at noon, and all 12 read in hand at 390 px (multi-tool weakest). Issues: (1) `weapon-skateboard` paint is partial - 204/528 paint tris zero UV area (`Grip_Patch` 12/12, all 6 truck parts 28/28 each, Deck 24/60), so the trucks and grip patch are flat colour; (2) all 12 fail night readability at exposure 0.86 (scene-level, same as rider/bicycle/sedan/pickup); (3) the held item floats beside the right hand, not in the glove: the fixed `hand` offset in `web/weapons.js` leaves ~15-20 px (~0.08 m) to the glove; (4) `tool-multi-tool` is 24x11 px at 390 px and reads as a dark chip, not clearly a multi-tool.
+
+### Files, PR heads, checks
+| Item | PR | PR head | GLB bytes | Tris (paint + ink) | SHA-256 |
+|---|---|---|---|---|---|
+| weapon-skateboard | #63 | `953d1fd915` | 92,244 | 528 + 516 = 1,044 | `68fc1a6ce098d2f92eb1a71e8bc144093c0c8eccdfafe5629a9a91218582b94f` |
+| weapon-crowbar | #67 | `43b02816c6` | 69,748 | 312 + 312 = 624 | `1d7616b6ecd98a25672f6fd50bf6e23d1a49767d1007b9a22821e3aee6ee6657` |
+| weapon-hammer-claw | #69 | `4228bb88f8` | 69,760 | 308 + 308 = 616 | `cff9a55f377c3e606598e7d165da1e4f6424c121d85140891f22cddcebaeab31` |
+| weapon-hatchet | #70 | `bc5bd0e5bb` | 73,240 | 336 + 336 = 672 | `4777a2d9fa981f411e4c95dfd1cc2639342a36e742c7a22480e530092dcd6395` |
+| weapon-kitchen-knife | #71 | `e628249de4` | 74,384 | 300 + 300 = 600 | `9abf48f266f2c4f7352409ea880341f50ee18d555eae9cd1a8b2cb1d78ab6110` |
+| weapon-bat | #74 | `f5167eca07` | 86,916 | 328 + 328 = 656 | `cdbb43a58083a9b4cc9c0cd34710eb170d3fe679dce69c7c7b0b85a425e0f0b0` |
+| weapon-rifle | #76 | `38d0cc74f8` | 153,132 | 716 + 716 = 1,432 | `a64e4b5a95de0d2fd4244759ed120a5de2ee6ace11a0ad6fa7a2f1bec12cb02d` |
+| tool-wrench-adjustable | #77 | `40f8f86930` | 80,332 | 324 + 324 = 648 | `44b789745d40a2d4df6e701b242fed401ce89f065f657c5d466b49a3c113dc48` |
+| tool-flashlight | #79 | `412b7bee79` | 77,688 | 308 + 284 = 592 | `f54ffb4c4f0d1acc8cfde8a56dacde47c54e8a73bf1a641dad59e7528f876886` |
+| tool-multi-tool | #81 | `a1150374be` | 83,040 | 320 + 284 = 604 | `28d1314a9bb3439912d15ebbfb70a6e58045c4c0df2282a9c9364fdffbf22113` |
+| tool-duct-tape | #83 | `95b1fdd263` | 99,660 | 472 + 360 = 832 | `e5b6722a10c387efe79af36ce328f1b99a026af9b79def9349d7ca6d44612f65` |
+| tool-rope-coiled | #85 | `aced82eb21` | 108,440 | 388 + 388 = 776 | `f8144aa648c6dc8505a18f256d1ad14840010a4505f5908e3aef9abeb977058d` |
+
+- All 12: GLB bytes and SHA-256 equal the PR body; `models/manifest.json` entry (id, file, bytes) is present and equal; each folder has 7 files (glb, blend, paint png, 4 build scripts); `models/README.md` has a note for each id.
+- `python3 tools/check_model_spec.py models/specs/<id>.md`: PASS, 1/1 specs pass, exit 0 for all 12.
+- `node tests/js/*.mjs`: all 6 exit 0 PASS (`base_house_barricade_test`, `base_house_glb_swap_test`, `base_house_raid_test`, `base_piece_dropin_test`, `model_slots_test`, `weapons_test`). No per-item test exists.
+- GLB structure (all 12): plain glTF 2.0, 2 materials (`mat_<id>` + `ink`), 2 draws; paint mesh has TEXCOORD_0 + COLOR_0, ink mesh has the flat `HullPart` UV layer (ink is a flat-colour material, zero UV area by design). Runtime tri counts match the PR numbers exactly: e.g. flashlight 308 + 284, multi-tool 320 + 284, duct-tape 472 + 360, rope 388 + 388.
+
+### UV audit (paint mesh: triangle UV area < 1e-12; parts attributed by root `paint_parts` tri blocks, totals equal the block sums)
+| id | paint tris | zero-area | zero % | parts with zero-area tris (zero/part tris) |
+|---|---|---|---|---|
+| weapon-skateboard | 528 | **204** | 38.6% | **Grip_Patch 12/12; Truck_F_Base, Truck_F_Hanger, Truck_F_Axle, Truck_R_Base, Truck_R_Hanger, Truck_R_Axle 28/28 each (168); Deck 24/60** |
+| weapon-crowbar | 312 | 0 | 0% | - |
+| weapon-hammer-claw | 308 | 0 | 0% | - |
+| weapon-hatchet | 336 | 0 | 0% | - |
+| weapon-kitchen-knife | 300 | 0 | 0% | - |
+| weapon-bat | 328 | 6 | 1.8% | Barrel 2/92, Taper 4/68 |
+| weapon-rifle | 716 | 0 | 0% | - |
+| tool-wrench-adjustable | 324 | 0 | 0% | - |
+| tool-flashlight | 308 | 4 | 1.3% | Head 4/68 |
+| tool-multi-tool | 320 | 0 | 0% | - |
+| tool-duct-tape | 472 | 6 | 1.3% | Roll_Outer 2/96, Roll_Base_Ring 2/92, Tape_Edge 2/96 |
+| tool-rope-coiled | 388 | 92 | 23.7% | Loop_Big_A/B/C 24/64 each, Wrap_Mid 20/64 - **all down-facing (hidden underside)**; every up-facing tri is mapped |
+
+Critic's UV flag: confirmed on skateboard only in a visible way (grip patch + trucks flat, deck caps/bevels 24/60). Bat/flashlight/duct-tape have 4-6 zero-area cap tris. Rope's zero-area tris are the hidden undersides; its visible top is fully mapped.
+
+### Browser check (390x844, cloud preview, local server of the merged branch, `?verify=weapons1` then reload `?verify=weapons2`)
+- Survival day 7, on foot at photo spot 1 (1109.9, -899.2), `setVeh('walk')`, `camLook` yaw -0.70, pitch 0.04, zoom 0.65 (2.4 m chase distance), viewport pinned 390x844 for every capture (one capture without pinning came out 1024x705 - discarded).
+- Model pack: `itemModelsReady` includes `MODEL_IDS.weapons` (7) + `MODEL_IDS.tools` (5). `modelPack.report()`: listed 86, loaded 77, failed [], warnings []. `modelSources`: `weapon.*` 7 and `tool.*` 5 all `new:<id>`.
+- In hand: each item given with `weapons.addItem(key)` (strip: Board + item, new slot active). `activeVisualKind()` = `glb`; held chain `rsw-held-item > Group > glb-<key> > Scene > <Root>_ink` (ink, N tris) + `<Root>_Paint` (`mat_<id>`, N tris) for all 12; no `stand-in-*` node, `rswStandIn` false.
+- **weapon-skateboard: the stand-in box is replaced by the real GLB.** The default Board slot renders `glb-skateboard > Scene > WeaponSkateboard_Root` (528 paint + 516 ink tris), `activeVisualKind() = 'glb'`. Checked on both page loads.
+- Fetch (same URLs as the model pack, `models/<id>/<id>.glb`, cache no-store): HTTP 200 for all 12; body sizes equal the PR bytes. Resource timing entries for all 12: `responseStatus 200`, decoded size = encoded size = PR bytes.
+- Page errors: **0** in every probe on both page loads (`window.__verifyErrors` []); model pack failed [] warnings [].
+- Pose: with the rider facing north (h=0) the noon sun (from west-southwest) is blocked by the rider's own body - the item in the east hand is shadowed (test: paint luma 5-22). Noon shots use h=pi (facing south): right hand west, sunlit - day 7, cycle 30.55, 12:19 Noon, exposure 0.97, clear. At 0.86 (cycle 103.2, HUD Night, preset Dusk, exposure 0.86, clear) the key light is a low warm directional light from the east (intensity 1.49, elevation ~19 deg, hemisphere 0.57), so night shots use h=0 (right hand east, toward the light; with h=pi the item is behind the rider from that light and reads black).
+- One night batch hit `state.mode = 'over'` (the idle player died at night): the held item hides when the run ends, so 4 night captures were empty. Page reloaded (`?verify=weapons2`), health topped up each frame, those 4 recaptured in `mode = 'play'`.
+- Shots (`models/screenshots/`): `weapons-verify-contact-noon-390x844.png` (all 12 held shots, noon, each a crop of the 390x844 canvas), `weapons-verify-contact-night-390x844.png` (all 12, night 0.86), `weapons-verify-paint-crops.png` (12 noon held-item crops at 3x), `weapons-verify-closeup-crowbar-390x844.png` and `weapons-verify-closeup-rope-390x844.png` (representative 3x close-ups, 390x390), `weapons-verify-held-page-390x844.png` (page shot with HUD: Day 7 12:13 Noon, Board + Crowbar strip, Attack button, crowbar in hand).
+
+### Pixel numbers - held item (mask from a per-mesh ID render: paint green, ink magenta, world/rider black; only unoccluded item pixels count)
+Noon (h=pi, sunlit, exposure 0.97, road ring luma ~80.1-81.1)
+| item | bbox px | paint % / ink % | paint med sRGB | paint L | sd | hp | pale | ink L | ink-paint gap | item med sRGB | item L | vs ring |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| skateboard | 137x69 | 77.3 / 16.3 | [8, 4, 1] | 38.9 | 53.9 | 7.5 | 38% | 19.5 | 19.4 | [18, 7, 2] | 34.6 | -46.5 |
+| crowbar | 84x29 | 74.3 / 18.7 | [84, 37, 19] | 51.9 | 38.9 | 10.9 | 38% | 26.4 | 25.5 | [62, 36, 19] | 46.1 | -35.0 |
+| hammer-claw | 62x29 | 70.8 / 20.3 | [62, 40, 22] | 53.0 | 50.2 | 10.2 | 38% | 24.7 | 28.3 | [43, 28, 14] | 44.3 | -36.1 |
+| hatchet | 77x31 | 71.9 / 19.5 | [118, 55, 26] | 75.2 | 55.8 | 12.0 | 39% | 29.5 | 45.7 | [77, 50, 24] | 63.0 | -18.1 |
+| kitchen-knife | 42x15 | 54.2 / 33.2 | [34, 28, 13] | 52.4 | 55.1 | 11.3 | 37% | 28.6 | 23.8 | [41, 29, 17] | 42.4 | -37.9 |
+| bat | 98x40 | 76.2 / 18.3 | [107, 53, 26] | 66.2 | 51.8 | 10.6 | 42% | 23.6 | 42.6 | [61, 39, 22] | 56.4 | -24.7 |
+| rifle | 131x65 | 81.0 / 14.0 | [70, 38, 17] | 43.5 | 33.0 | 5.5 | 16% | 27.6 | 15.9 | [55, 36, 16] | 40.0 | -41.1 |
+| wrench | 36x15 | 57.8 / 30.8 | [96, 81, 63] | 74.2 | 48.9 | 21.2 | 27% | 28.8 | 45.4 | [56, 42, 27] | 56.4 | -23.7 |
+| flashlight | 29x18 | 64.7 / 28.2 | [47, 37, 20] | 40.8 | 33.9 | 8.7 | 30% | 27.1 | 13.7 | [42, 35, 16] | 35.2 | -44.9 |
+| multi-tool | 24x11 | 55.6 / 34.4 | [43, 33, 22] | 42.5 | 40.9 | 11.5 | 28% | 25.7 | 16.8 | [40, 31, 19] | 34.9 | -45.2 |
+| duct-tape | 32x20 | 86.3 / 9.4 | [41, 31, 17] | 39.1 | 39.8 | 6.3 | 31% | 31.8 | 7.3 | [42, 32, 17] | 38.3 | -41.8 |
+| rope | 53x26 | 68.6 / 22.0 | [52, 37, 20] | 58.6 | 57.7 | 15.7 | 44% | 22.8 | 35.8 | [35, 23, 13] | 48.3 | -31.8 |
+
+Night 0.86 (h=0, right hand toward the east key light, exposure 0.86, road ring luma 9.8; rifle ring 12.5)
+| item | paint med sRGB | paint L | sd | hp | pale | ink L | ink-paint gap | item med sRGB | item L | vs ring |
+|---|---|---|---|---|---|---|---|---|---|---|
+| skateboard | [3, 1, 0] | 11.7 | 18.4 | 2.6 | 20% | 3.1 | 8.6 | [3, 1, 0] | 9.9 | +0.1 |
+| crowbar | [24, 4, 3] | 12.2 | 10.3 | 2.5 | 1% | 3.5 | 8.7 | [13, 4, 3] | 10.2 | +0.4 |
+| hammer-claw | [19, 8, 3] | 14.4 | 15.2 | 2.8 | 9% | 3.1 | 11.3 | [9, 4, 3] | 11.2 | +1.4 |
+| hatchet | [39, 9, 4] | 21.9 | 19.1 | 3.7 | 27% | 3.9 | 18.0 | [24, 7, 4] | 17.3 | +7.5 |
+| kitchen-knife | [7, 3, 2] | 15.3 | 20.0 | 4.2 | 23% | 3.7 | 11.6 | [9, 4, 3] | 10.6 | +0.8 |
+| bat | [31, 10, 5] | 17.5 | 15.4 | 3.1 | 12% | 3.5 | 14.0 | [16, 5, 3] | 14.1 | +4.3 |
+| rifle | [18, 5, 3] | 9.6 | 9.6 | 1.5 | 5% | 4.5 | 5.1 | [12, 4, 2] | 8.6 | -3.9 |
+| wrench | [29, 18, 17] | 20.7 | 16.0 | 6.5 | 8% | 3.6 | 17.1 | [13, 6, 5] | 14.4 | +4.6 |
+| flashlight | [12, 5, 3] | 8.6 | 8.1 | 2.5 | 0% | 3.2 | 5.4 | [9, 4, 3] | 6.7 | -3.1 |
+| multi-tool | [9, 4, 3] | 10.4 | 13.4 | 3.3 | 9% | 3.6 | 6.8 | [9, 4, 3] | 7.5 | -2.3 |
+| duct-tape | [12, 6, 4] | 9.7 | 11.3 | 1.9 | 7% | 4.0 | 5.7 | [11, 5, 4] | 9.0 | -0.8 |
+| rope | [13, 6, 4] | 17.4 | 19.1 | 5.0 | 26% | 3.4 | 14.0 | [9, 3, 2] | 13.6 | +3.8 |
+
+(L = mean luma, hp = mean |luma - 3x3 neighbour mean|, pale = pixels > median + 25 luma; paint % + ink % + anti-aliased edge pixels = 100%.)
+
+### Read at 390 px
+- **Paint lands: all 12.** Every held model shows hand-painted tile art at noon: highlights, wood grain, dirt, rust, steel bands, scuffs, stencilled marks (paint hp 5.5-21.2, sd 33.0-57.7, pale 16-44%). No item is flat or smeared. Lowest detail energy: rifle 5.5 (large wood stock, but grain, highlights, scope and red marks read), duct-tape 6.3 (silver banding, darker hub edge), skateboard 7.5 (trucks flat, see UV table).
+- **Reads as the object at phone size:** skateboard 137x69 px (deck, trucks, 4 cream wheels), crowbar 84x29 (red-orange shaft, dark bands, steel claw), claw hammer 62x29 (wood handle, dark head + claw), hatchet 77x31 (orange handle, grey wedge head), kitchen knife 42x15 (dark handle, bright blade), baseball bat 98x40 (tapered wood barrel, tape wraps, red mark), rifle 131x65 (wood stock, scope, magazine, barrel), coiled rope 53x26 (cream loops + tie) read clearly at 1x. Wrench 36x15, flashlight 29x18 and duct tape 32x20 read as small hand tools by silhouette and colour (wrench jaw and tape hub do not resolve at 1x). **Multi-tool 24x11** reads as a dark chip only - not clearly a multi-tool at phone size; at 3x the plier jaws/pivot/paint are correct.
+- **Held scale and orientation:** 1:1 spec size beside the 1.7 m rider (bat 0.78 m, rifle 0.96 m, knife 0.26 m, multi-tool 0.11 m); every item is carried horizontally at the rider's right side, long axis to the right (+X), front/blade/barrel to the right, blade/hook/scope up; no clipping into the body or arm, all clear of the hip. Pivot = the spec grip point (`weapons.js` subtracts `def.grip`). **Attach gap (all 12):** the visible glove sits ~15-20 px below/left of the nearest item edge (~0.07-0.09 m at 251 px/m); the item floats beside the hand instead of touching it. Cause is the fixed `hand` offset in `web/weapons.js` ([0.30, 1.00, 0.32]) relative to the rider glove, not the GLB grip points.
+- **Noon ink vs paint:** ink luma 19.5-31.8 vs paint 38.9-75.2 (gap 7.3 duct-tape lowest; 42-46 hatchet, bat, wrench); every item is 18-47 luma darker than the road ring (~80), so the dark ink outline and silhouette read. **Night:** ink 3.1-4.5 vs paint 8.6-21.9 (gap 5.1-18.0); item mean luma vs road ring 9.8: skateboard +0.1, crowbar +0.4, knife +0.8, duct-tape -0.8, multi-tool -2.3, flashlight -3.1, rifle -3.9 (darker than the road); hatchet +7.5, wrench +4.6, bat +4.3, rope +3.8 are faintly visible only. Median sRGB [3, 1, 0] to [24, 7, 4]. **All 12 fail night readability at 0.86.**
+
+### ISSUES
+1. **weapon-skateboard paint partial (UV zero area).** 204/528 paint tris zero UV area (38.6%): `Grip_Patch` 12/12, all six Truck parts 28/28 each (Base/Hanger/Axle, front + rear), Deck 24/60 (caps/bevels). In game the trucks and grip patch are flat colour (a pale flat truck blob against the dark deck); deck faces and the four wheels (72/72 mapped each) are painted. Fix in `models/weapon-skateboard/build/`, rebuild, re-shoot. Not fixed here.
+2. **Night readability fails for all 12 at exposure 0.86.** Median sRGB [3,1,0]..[24,7,4], item vs road within +/-4 luma for 8 of 12 (rifle, flashlight, multi-tool, duct-tape darker than the road). Scene-level (same as rider PR #65, bicycle PR #59, sedan PR #60, pickup PR #62); fix belongs in `web/` night light/exposure or a rim/emissive response, not the models.
+3. **Held item floats at the hand (all 12).** ~15-20 px (~0.08 m) gap between the glove and the item; every item hangs at the same chest-height point. Cause: `web/weapons.js` `hand: [0.30, 1.00, 0.32]` per item vs the rider's hand at ~0.85 m. Not a GLB defect; needs a weapons.js hand offset (or per-item offsets) if the fist must touch the grip.
+4. **tool-multi-tool reads as a dark sliver at 390 px** (24x11 px). Phone-size read only; model and paint are correct at 3x and per spec (0.11 m long).
+5. Notes (not defects): rope 92/388 paint tris zero UV area - hidden down-facing undersides only, visible top fully mapped, in-game rope shows cream loops + tie with the highest paint detail (hp 15.7); bat/flashlight/duct-tape have 4-6 zero-area cap tris; ink mesh UVs are flat (`HullPart`) by design (flat ink material); `refs/weapons_sheet.webp` absent -> palette match to the reference sheet not scored; pickup/drop markers and attack swings not shot.
+
+### Per-item table
+Verdict = the PR/model (files, checks, GLB, paint, read at phone size, held scale/orientation). Night and the attach gap are shared by all 12 (batch ISSUES 2 and 3) and shown in their own columns.
+
+| Item | PR | Files, checks, fetch | Paint on model (noon) | Reads at 390 px | Held scale/orient | Night 0.86 (med sRGB, vs road) | Verdict |
+|---|---|---|---|---|---|---|---|
+| weapon-skateboard | #63 | PASS | **ISSUES** 204/528 zero UV; trucks + grip patch flat | PASS 137x69 | PASS (stand-in replaced by GLB; gap) | **ISSUES** [3,1,0], +0.1 | **ISSUES** |
+| weapon-crowbar | #67 | PASS | PASS 0 zero UV, hp 10.9 | PASS 84x29 | PASS (gap) | ISSUES [13,4,3], +0.4 | **PASS** |
+| weapon-hammer-claw | #69 | PASS | PASS 0 zero UV, hp 10.2 | PASS 62x29 | PASS (gap) | ISSUES [9,4,3], +1.4 | **PASS** |
+| weapon-hatchet | #70 | PASS | PASS 0 zero UV, hp 12.0 | PASS 77x31 | PASS (gap) | ISSUES [24,7,4], +7.5 | **PASS** |
+| weapon-kitchen-knife | #71 | PASS | PASS 0 zero UV, hp 11.3 | PASS 42x15 | PASS (gap) | ISSUES [9,4,3], +0.8 | **PASS** |
+| weapon-bat | #74 | PASS | PASS 6/328 zero cap tris, hp 10.6 | PASS 98x40 | PASS (gap) | ISSUES [16,5,3], +4.3 | **PASS** |
+| weapon-rifle | #76 | PASS | PASS 0 zero UV, hp 5.5 | PASS 131x65 | PASS (gap) | ISSUES [12,4,2], -3.9 | **PASS** |
+| tool-wrench-adjustable | #77 | PASS | PASS 0 zero UV, hp 21.2 | PASS (small) 36x15 | PASS (gap) | ISSUES [13,6,5], +4.6 | **PASS** |
+| tool-flashlight | #79 | PASS | PASS 4/308 zero cap tris, hp 8.7 | PASS (small) 29x18 | PASS (gap) | ISSUES [9,4,3], -3.1 | **PASS** |
+| tool-multi-tool | #81 | PASS | PASS 0 zero UV, hp 11.5 | **ISSUES** 24x11: dark chip, detail not resolvable | PASS (gap) | ISSUES [9,4,3], -2.3 | **ISSUES** (read at phone size, minor) |
+| tool-duct-tape | #83 | PASS | PASS 6/472 zero cap tris, hp 6.3 | PASS (small) 32x20 | PASS (gap) | ISSUES [11,5,4], -0.8 | **PASS** |
+| tool-rope-coiled | #85 | PASS | PASS 92/388 zero on hidden undersides only, hp 15.7 | PASS 53x26 | PASS (gap) | ISSUES [9,3,2], +3.8 | **PASS** |
+
+Batch status: **ISSUES** - item-level issues on 2 of 12 (skateboard paint, multi-tool phone read); shared batch issues on all 12: night readability at 0.86 (scene-level) and the hand attach gap (`web/weapons.js`).
+
+### NOT VERIFIED
+- Real phone hardware (desktop Chromium via cloud preview at 390x844 viewport, DPR 1); live GitHub Pages (local server of the merged branch).
+- Reference-sheet palette/shape match: `refs/weapons_sheet.webp` is not in the repo.
+- Drop/pickup markers in the world (`weapons.js` pickups) and attack/swing/recoil animation frames (held idle pose only); raider-held copies; loot placement.
+- `verify_game_glb.py` / `audit_model.py` not run (out of scope for this job; build chats noted their `STYLED_ITEMS` table does not know the new ids yet).

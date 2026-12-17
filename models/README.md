@@ -225,6 +225,265 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`weapon-skateboard` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-skateboard.md`, `weapons_sheet.webp` 01 Skateboard —
+Melee Weapon): worn 80 cm skateboard with re-taped grip, chipped sage paint
+underside with a faded rust-orange wing graphic, steel trucks and scuffed cream
+wheels. 12 parts (11 hull, 1 detail `Grip_Patch`), 528 paint tris + 516 ink
+tris = 1,044, 2 draws, 2 materials (`mat_weapon-skateboard`, `ink`), one 1024
+px hand-painted atlas (`models/weapon-skateboard/weapon-skateboard-paint.png`,
+12 tiles, 3 value bands + hatching). Paint is one mesh `WeaponSkateboard_Paint`
+plus one merged ink mesh `WeaponSkateboard_ink`; the deck is 0.014 m thick and
+hulled, the 0.010 m grip patch is a painted detail on the deck.
+`WeaponSkateboard_ink` covers the 11 hull parts at 0.004 m (item class). The
+ink material follows the style/verifier rule (roughness 1.0, specular 0,
+backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the
+spec; `Col` 3-step vertex colour is on the painted mesh only. Plain static
+item: no empties (the grip point (0, 0.09, -0.10) is a spec number, not a
+node). The weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at
+this base, so the build follows the spec part table literally. Builder scripts:
+`models/weapon-skateboard/build/`. Editable source
+`models/weapon-skateboard/weapon-skateboard.blend` (packed atlas); GLB 92,244
+bytes, SHA-256
+`68fc1a6ce098d2f92eb1a71e8bc144093c0c8eccdfafe5629a9a91218582b94f`.
+`weapon-crowbar` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-crowbar.md`, `weapons_sheet.webp` 02 Crowbar): 60 cm
+rusty steel crowbar with a bent, forked chisel tip at -Z and a flattened pry
+end at +Z. 7 parts (7 hull, 0 detail), 312 paint tris + 312 ink tris = 624,
+2 draws, 2 materials (`mat_weapon-crowbar`, `ink`), one 1024 px hand-painted
+atlas (`models/weapon-crowbar/weapon-crowbar-paint.png`, 7 tiles, 3 value
+bands + hatching). Paint is one mesh `WeaponCrowbar_Paint` plus one merged
+ink mesh `WeaponCrowbar_ink`; the ink shell covers all 7 hull parts at
+0.004 m (item class). The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.03, 0.18) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-crowbar/build/`. Editable source
+`models/weapon-crowbar/weapon-crowbar.blend` (packed atlas); GLB 69,748
+bytes, SHA-256
+`1d7616b6ecd98a25672f6fd50bf6e23d1a49767d1007b9a22821e3aee6ee6657`.
+`weapon-hammer-claw` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-hammer-claw.md`, `weapons_sheet.webp` 03 Hammer — Claw):
+33 cm worn claw hammer with a wooden handle, tape wrap and a rusted steel head
+with a chipped claw. 6 parts (6 hull, 0 detail), 308 paint tris + 308 ink tris
+= 616, 2 draws, 2 materials (`mat_weapon-hammer-claw`, `ink`), one 1024 px
+hand-painted atlas (`models/weapon-hammer-claw/weapon-hammer-claw-paint.png`,
+6 tiles, 3 value bands + hatching). Paint is one mesh `WeaponHammerClaw_Paint`
+plus one merged ink mesh `WeaponHammerClaw_ink`; the ink shell covers all 6
+hull parts at 0.004 m (item class). The ink material follows the style/verifier
+rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.025, 0.09) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-hammer-claw/build/`. Editable source
+`models/weapon-hammer-claw/weapon-hammer-claw.blend` (packed atlas); GLB 69,760
+bytes, SHA-256
+`cff9a55f377c3e606598e7d165da1e4f6424c121d85140891f22cddcebaeab31`.
+`weapon-hatchet` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-hatchet.md`, `weapons_sheet.webp` 04 Hatchet): 45 cm camp
+hatchet with a hickory handle, leather grip wrap and a worn steel head with a
+bevelled edge and a notched poll. 7 parts (7 hull, 0 detail), 336 paint tris +
+336 ink tris = 672, 2 draws, 2 materials (`mat_weapon-hatchet`, `ink`), one
+1024 px hand-painted atlas (`models/weapon-hatchet/weapon-hatchet-paint.png`,
+7 tiles, 3 value bands + hatching). Paint is one mesh `WeaponHatchet_Paint`
+plus one merged ink mesh `WeaponHatchet_ink`; the ink shell covers all 7 hull
+`weapon-kitchen-knife` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-kitchen-knife.md`, `weapons_sheet.webp` 05 Kitchen
+Knife): 26 cm worn kitchen knife with a stained, sharpened steel blade and a
+black polymer handle with three rivets. 8 parts (8 hull, 0 detail), 300 paint
+tris + 300 ink tris = 600, 2 draws, 2 materials (`mat_weapon-kitchen-knife`,
+`ink`), one 1024 px hand-painted atlas
+(`models/weapon-kitchen-knife/weapon-kitchen-knife-paint.png`, 8 tiles, 3
+value bands + hatching). Paint is one mesh `WeaponKitchenKnife_Paint` plus one
+merged ink mesh `WeaponKitchenKnife_ink`; the ink shell covers all 8 hull
+parts at 0.004 m (item class). The ink material follows the style/verifier
+rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Plain static item: no empties (the grip point
+(0, 0.025, 0.02) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-hatchet/build/`. Editable source
+`models/weapon-hatchet/weapon-hatchet.blend` (packed atlas); GLB 73,240 bytes,
+SHA-256
+`4777a2d9fa981f411e4c95dfd1cc2639342a36e742c7a22480e530092dcd6395`.
+(0, 0.012, 0.075) is a spec number, not a node). The weapons sheet
+`refs/weapons_sheet.webp` is not in the repo tree at this base, so the build
+follows the spec part table literally. Builder scripts:
+`models/weapon-kitchen-knife/build/`. Editable source
+`models/weapon-kitchen-knife/weapon-kitchen-knife.blend` (packed atlas); GLB
+74,384 bytes, SHA-256
+`9abf48f266f2c4f7352409ea880341f50ee18d555eae9cd1a8b2cb1d78ab6110`.
+`weapon-bat` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-bat.md`, night raid sheet 05 Player defending / 06
+Raider A — Bat, also used on `raider-night`): 78 cm wooden baseball bat with a
+worn tape grip, scuffs and a dark red paint smudge. 6 parts (6 hull, 0
+detail), 328 paint tris + 328 ink tris = 656, 2 draws, 2 materials
+(`mat_weapon-bat`, `ink`), one 1024 px hand-painted atlas
+(`models/weapon-bat/weapon-bat-paint.png`, 6 tiles, 3 value bands +
+hatching). Paint is one mesh `WeaponBat_Paint` plus one merged ink mesh
+`WeaponBat_ink`; the ink shell covers all 6 hull parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.035, 0.22) is a spec
+number, not a node). The 12-sided parts use closed dodec prisms: Barrel is
+dodec 4 rings flat caps (92 tris, spec 88), Taper is dodec 3 rings flat caps
+(68, spec 60), Handle is oct 3 rings fan caps (48, spec 60), so the paint
+total stays the spec 328 (92+68+48+48+28+44); Grip_Tape 48, Tape_Wrap_B 28
+and Knob 44 match the part table. The night raid sheet
+`references/night_raid_sheet.webp` is not in the repo tree at this base, so
+the build follows the spec part table literally. Builder scripts:
+`models/weapon-bat/build/`. Editable source
+`models/weapon-bat/weapon-bat.blend` (packed atlas); GLB 86,916 bytes, SHA-256
+`cdbb43a58083a9b4cc9c0cd34710eb170d3fe679dce69c7c7b0b85a425e0f0b0`.
+`weapon-rifle` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-rifle.md`, night raid sheet 06 Raider C — Rifle; the
+owner allows guns): 95 cm scoped bolt-action rifle with a worn wood stock,
+dark steel barrel and receiver, magazine and sling swivel. 16 parts (16 hull,
+0 detail), 716 paint tris + 716 ink tris = 1432, 2 draws, 2 materials
+(`mat_weapon-rifle`, `ink`), one 1024 px hand-painted atlas
+(`models/weapon-rifle/weapon-rifle-paint.png`, 16 tiles, 3 value bands +
+hatching). Paint is one mesh `WeaponRifle_Paint` plus one merged ink mesh
+`WeaponRifle_ink`; the ink shell covers all 16 hull parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip points (0, 0.05, 0.12) and
+(0, 0.06, -0.20) are spec numbers, not nodes). Closed 8-sided prisms cannot
+give 72 tris, so Barrel is oct 5 rings flat caps (76, spec 72) and Scope_Tube
+is oct 4 rings flat caps (60, spec 64); the other 14 parts match the part
+table, paint total 716. Paint x max is 0.0255 m (bolt handle at x 0.013 ±
+0.0125), the spec 0.026 bound rounded to 3 decimals. The night raid sheet
+`references/night_raid_sheet.webp` is not in the repo tree at this base, so
+the build follows the spec part table literally. Builder scripts:
+`models/weapon-rifle/build/`. Editable source
+`models/weapon-rifle/weapon-rifle.blend` (packed atlas); GLB 153,132 bytes,
+SHA-256 `a64e4b5a95de0d2fd4244759ed120a5de2ee6ace11a0ad6fa7a2f1bec12cb02d`.
+`tool-wrench-adjustable` was rebuilt in the ink-and-paint style
+(`models/specs/tool-wrench-adjustable.md`, weapons sheet 06 Wrench —
+Adjustable): 20 cm adjustable wrench with a pitted steel jaw, knurled adjust
+wheel and a hole in the handle end. 7 parts (7 hull, 0 detail), 324 paint tris
++ 324 ink tris = 648, 2 draws, 2 materials (`mat_tool-wrench-adjustable`,
+`ink`), one 1024 px hand-painted atlas
+(`models/tool-wrench-adjustable/tool-wrench-adjustable-paint.png`, 7 tiles, 3
+value bands + hatching). Paint is one mesh `ToolWrenchAdjustable_Paint` plus
+one merged ink mesh `ToolWrenchAdjustable_ink`; the ink shell covers all 7
+hull parts at 0.004 m (item class). The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Plain static item: no empties (the grip
+point (0, 0.01, 0.05) is a spec number, not a node). All 7 parts hit their
+spec tri counts (64+44+56+36+40+40+44 = 324). Paint bounds z -0.0995..0.10 m:
+the spec -0.10 is the 3-decimal rounding of Jaw_Fixed at -0.077 ± 0.0225. The
+weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at this base,
+so the build follows the spec part table literally. Builder scripts:
+`models/tool-wrench-adjustable/build/`. Editable source
+`models/tool-wrench-adjustable/tool-wrench-adjustable.blend` (packed atlas);
+GLB 80,332 bytes, SHA-256
+`44b789745d40a2d4df6e701b242fed401ce89f065f657c5d466b49a3c113dc48`.
+`tool-flashlight` was rebuilt in the ink-and-paint style
+(`models/specs/tool-flashlight.md`, weapons sheet 07 Flashlight): 15 cm
+rubber-armoured flashlight with an olive-green body, ribbed grip ring, warm
+paint-only lens (not emissive) and tail switch. 7 parts (6 hull, 1 detail),
+308 paint tris + 284 ink tris = 592, 2 draws, 2 materials
+(`mat_tool-flashlight`, `ink`), one 1024 px hand-painted atlas
+(`models/tool-flashlight/tool-flashlight-paint.png`, 7 tiles, 3 value bands +
+hatching). Paint is one mesh `ToolFlashlight_Paint` plus one merged ink mesh
+`ToolFlashlight_ink`; the ink shell covers the 6 hull parts at 0.004 m (item
+class); `Lens` is a 12-sided detail disc left as painted detail on the head
+carrier. The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.025, 0.02) is a spec
+number, not a node). Closed 12-sided prisms cannot give 60 tris, so Head is
+dodec 3 rings flat caps (68, spec 60) and Bezel is rect 4 rings fan caps (32,
+spec 40); the other 5 parts match the part table, paint total 308. The
+weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at this base,
+so the build follows the spec part table literally. Builder scripts:
+`models/tool-flashlight/build/`. Editable source
+`models/tool-flashlight/tool-flashlight.blend` (packed atlas); GLB 77,688
+bytes, SHA-256
+`f54ffb4c4f0d1acc8cfde8a56dacde47c54e8a73bf1a641dad59e7528f876886`.
+`tool-multi-tool` was rebuilt in the ink-and-paint style
+(`models/specs/tool-multi-tool.md`, weapons sheet 08 Multi-Tool): 11 cm
+folded multi-tool, closed, with steel plier jaws and two worn handles with a
+folded tool stack. 8 parts (7 hull, 1 detail), 320 paint tris + 284 ink tris
+= 604, 2 draws, 2 materials (`mat_tool-multi-tool`, `ink`), one 1024 px
+hand-painted atlas (`models/tool-multi-tool/tool-multi-tool-paint.png`, 8
+tiles, 3 value bands + hatching). Paint is one mesh `ToolMultiTool_Paint` plus
+one merged ink mesh `ToolMultiTool_ink`; the ink shell covers the 7 hull parts
+at 0.004 m (item class); `Tool_Stack` is a 0.008 m detail row left as painted
+detail between the handles. Folded pose only (the 17 cm open pose is not
+modelled). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.012, 0.02) is a spec
+number, not a node). Closed 8-sided prisms cannot give 40 or 56 tris, so the
+handles are oct 4 rings flat caps (60 each, spec 56) and `Plier_Pivot` is an
+oct column along Y, 2 rings, fan caps (32, spec 40); the other 6 parts match
+the part table, paint total 320. The weapons sheet `refs/weapons_sheet.webp`
+is not in the repo tree at this base, so the build follows the spec part
+table literally. Builder scripts: `models/tool-multi-tool/build/`. Editable
+source `models/tool-multi-tool/tool-multi-tool.blend` (packed atlas); GLB
+83,040 bytes, SHA-256
+`28d1314a9bb3439912d15ebbfb70a6e58045c4c0df2282a9c9364fdffbf22113`.
+`tool-duct-tape` was rebuilt in the ink-and-paint style
+(`models/specs/tool-duct-tape.md`, weapons sheet 09 Duct Tape): 11 cm roll of
+grey duct tape standing on its base, with a worn edge and a short peeled tab
+at the front. 6 parts (4 hull, 2 detail), 472 paint tris + 360 ink tris = 832,
+2 draws, 2 materials (`mat_tool-duct-tape`, `ink`), one 1024 px hand-painted
+atlas (`models/tool-duct-tape/tool-duct-tape-paint.png`, 6 tiles, 3 value
+bands + hatching). Paint is one mesh `ToolDuctTape_Paint` plus one merged ink
+mesh `ToolDuctTape_ink`; the ink shell covers the 4 hull parts at 0.004 m
+(item class); `Roll_Top` (top lip) and `Peel_Tab` are detail rows left as
+painted detail on the roll. The parts are the spec's closed solids: the core
+is a solid 8-sided column inside the roll, and the top-view tile paints the
+tape rings and the cardboard core hole. The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex
+colour is on the painted mesh only. Plain static item: no empties (the grip
+point (0, 0.03, 0) is a spec number, not a node). Closed 24-sided prisms can
+only give 48k or 48k−4 tris and closed 8-sided prisms 16k or 16k−4, so the
+per-part table counts are not reachable; the sidedness is kept (24-gon roll,
+8-gon core, rect tab) and the ring counts give the exact spec totals: paint
+472 (Roll_Outer 96, Roll_Top 92, Core 76, Roll_Base_Ring 92, Tape_Edge 96,
+Peel_Tab 20) and ink 360. The weapons sheet `refs/weapons_sheet.webp` is not
+in the repo tree at this base, so the build follows the spec part table
+literally. Builder scripts: `models/tool-duct-tape/build/`. Editable source
+`models/tool-duct-tape/tool-duct-tape.blend` (packed atlas); GLB 99,660
+bytes, SHA-256
+`e5b6722a10c387efe79af36ce328f1b99a026af9b79def9349d7ca6d44612f65`.
+`tool-rope-coiled` was rebuilt in the ink-and-paint style
+(`models/specs/tool-rope-coiled.md`, weapons sheet 10 Rope — Coiled): 5 m
+natural-fiber rope coiled to Ø 0.22 m, lying flat, with three stacked loops,
+a centre wrap, a tie band, a loose end to +X and a frayed tip. 7 parts (7
+hull, 0 detail), 388 paint tris + 388 ink tris = 776, 2 draws, 2 materials
+(`mat_tool-rope-coiled`, `ink`), one 1024 px hand-painted atlas
+(`models/tool-rope-coiled/tool-rope-coiled-paint.png`, 7 tiles, 3 value bands
++ hatching). Paint is one mesh `ToolRopeCoiled_Paint` plus one merged ink mesh
+`ToolRopeCoiled_ink`; the ink shell covers all 7 parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.034, 0) is a spec number,
+not a node). Torus grids (2nm tris) and closed prism counts (16k / 16k−4,
+8k / 8k−4) cannot give the table's 72 / 56 torus rows, so the spec shapes are
+kept with counts chosen to hit the exact spec totals: the 3 loops and
+`Wrap_Mid` are torus 8 major × 4 minor (64 each), `Tie_Band` is a rect
+6 rings flat (44), `Loose_End` and `Fray_Tip` are oct 3 rings flat (44 each);
+paint 388 and ink 388. The weapons sheet `refs/weapons_sheet.webp` is not in
+the repo tree at this base, so the build follows the spec part table. Builder
+scripts: `models/tool-rope-coiled/build/`. Editable source
+`models/tool-rope-coiled/tool-rope-coiled.blend` (packed atlas); GLB 108,440
+bytes, SHA-256
+`f8144aa648c6dc8505a18f256d1ad14840010a4505f5908e3aef9abeb977058d`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
