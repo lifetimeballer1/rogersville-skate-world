@@ -825,3 +825,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Rewrite `assign_uv` from face extents into the tile sub-rect (current `box_uv` uses part extents): `Outfield_Fence_Main` 316.79x, `Infield_Dirt` 250.05x, `Field_Slab` 200.04x, `Backstop_Fence` 100.20x. Target median ≤ 2x, 0 tris > 10x.
 2. Move `Outfield_Post_1..4` behind the fence panel: z 19.40..19.60 → 19.56..19.76 (clears `Outfield_Fence_Main` z 19.44..19.56); move `Backstop_Post_L/R` x ±4.94..±5.06 → ±5.06..±5.18 (clears `Backstop_Fence` x ±5.00).
 3. Move `Bleacher_Post_1..4` outboard: x ±5.83..±5.97 → ±6.00..±6.14 (clears steps x ±6.0); shorten `Scoreboard_Post_L/R` from 4.5 to 4.3 m (y 0.20..4.50, touches `Scoreboard_Board` bottom 4.50).
+
+## Loop re-check: cemetery-the-stones (fix pass 2, d972c15)
+
+- **Date:** 2026-12-17. **Branch:** `model/cemetery-the-stones` head `d972c15` (runner; coder commit `26e3130`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 1,036,844 B, SHA-256 `103c769457ba3d3c…`; manifest 1,036,844 PASS; 51 nodes (49 empties + `Cemetery_Paint`/`Cemetery_ink`); 2 draws, 2 materials; 5,806 + 5,806 = 11,612 tris; bounds x ±14, y 0..8.6, z ±11 exact, ink top 8.630; atlas min 40.12, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 2.29x, p95 140.12x, max 278.04x; 2,208 tris > 5x, 1,460 > 10x, 692 > 20x, 684 > 50x. Worst: `Fence_Back` 278.04x, `Fence_Left_X`/`Fence_Right_X` 212.03x, `Gravel_Path` 150.02x, `Ground_Slab` 140.12x, `Fence_Front_L/R` 113.09x. **UV fix not landed.**
+- **Items:** `Gate_Lantern` clear of `Gate_Arch` (closed); overlaps: `Fence_Front_L` x `Bush_Gate` 0.198 m³ (2.2×0.9×0.1), `Chapel_Body` x `Chapel_Door` 0.040 (1.0×2.0×0.02), `Fence_Front_L` x `Notice_Board` 0.0384, fence panels x posts 0.0196 each ×8, `Chapel_Body` x `Chapel_Window` 0.0128. No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping (do not revert): `Fence_Back` 278.04x, `Fence_Left_X`/`Fence_Right_X` 212.03x, `Gravel_Path` 150.02x, `Ground_Slab` 140.12x, `Fence_Front_L/R` 113.09x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Bush_Gate` z -10.70..-9.30 → -10.38..-8.98 (clears `Fence_Front_L` z -10.50..-10.40 by 0.02 m); move `Notice_Board` z -10.44..-10.32 → -10.30..-10.18; move `Chapel_Door` z 4.28..4.42 → 4.24..4.38 (clears `Chapel_Body` front 4.40).
+3. Move `Fence_Post_1..8` 0.16 m outward from the panel: front posts z -10.52..-10.38 → -10.68..-10.54; back posts z 10.68..10.82 → 10.80..10.94; side posts x outside ±13.9 (clears 0.0196 m³ each).
