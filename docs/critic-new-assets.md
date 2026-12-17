@@ -1043,3 +1043,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` prop-board-stack `bytes` 170,100 → 170,120 (and the README bytes line).
 2. Tick the 4 spec Done-when boxes in `models/specs/prop-board-stack.md` once bytes match.
 3. Ship render evidence for this head (no screenshot/qa-log/verify branch yet).
+
+## Loop re-check: planter-box (fix pass 2, eb73af1)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-planter-box` head `eb73af1` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `3077207`.
+- **Gates:** GLB 210,052 B, SHA-256 `1ce2d0448dbcb7ef…`; **manifest still 210,088 → FAIL** (36 B stale); 3 nodes (1 empty + `PropPlanterBox_Paint`/`PropPlanterBox_ink`); 2 draws, 2 materials; 992 + 992 = 1,984 tris; bounds x ±0.45, y 0..0.62, z ±0.30 exact, ink top 0.628; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 19.4 mm; hull min dim 0.024 m (`Dry_Stem_*`); UV median 1.00x, max 1.72x, 0 tris > 5x.
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 770 px < 40).
+- **Still open (round-2 P1):** visible same-facing coplanar — `Corner_FL/BL` x `Box_L` and `Corner_FR/BR` x `Box_R` share the outer plane x ±0.45 over 0.06 × 0.40 m each (24,000 mm² per corner, 96,000 mm² total) and are buried 0.0019 m³ each (0.08×0.40×0.06); shrub bases 20 mm into `Soil`: `Shrub_1` 0.0026, `Shrub_2` 0.0018, `Shrub_3` 0.0012, `Shrub_4` 0.0050 (with `Shrub_1`); shrub clumps overlap each other 0.0016–0.0052 m³ (AABB). No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` prop-planter-box `bytes` 210,088 → 210,052 (and the README bytes line).
+2. Shorten `Box_L`/`Box_R` z from ±0.26 to ±0.20 (size z 0.52 → 0.40) so they butt the corner posts (`Corner_FL/BL` z -0.30..-0.20, `Corner_FR/BR` z 0.20..0.30) — clears the 0.0019 m³ burial each and the 96,000 mm² same-facing outer-face coplanar at x ±0.45.
+3. Raise `Shrub_1/2/3/4` y 0.42 → 0.44 (bases sit on `Soil` top 0.44; clears the 20 mm burial 0.0012–0.0050 m³).
