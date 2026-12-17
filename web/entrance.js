@@ -297,9 +297,13 @@ export function createEntrance({ scene, groundHeight, models }) {
 
   // ---- burned car, long axis across the road, south of the barriers --------
   // The gap is between the car's north end and the last barrier's south end.
-  // It is 1.2 m wide (was 0.5 m): the rider is 0.6 m wide, so the first
-  // obstacle no longer bails them.
-  const carY = -2420.7;
+  // Collider gap is 2.2 m (barrier ends -2417.2, car starts -2419.4): with
+  // the rider's 0.3 m collision radius that leaves a 1.6 m free channel, so
+  // an angled approach threads it instead of corner-clipping and sliding
+  // along the barrier face. At the old 1.2 m gap the channel was 0.6 m —
+  // only a perfectly straight line passed. A car (1.85 m wide) still can't
+  // squeeze through except dead straight: the gap stays skate/bike-sized.
+  const carY = -2421.7;
   const carZ = -carY;
   const carOld = new THREE.Group();
   carOld.name = 'old-burned-car';
