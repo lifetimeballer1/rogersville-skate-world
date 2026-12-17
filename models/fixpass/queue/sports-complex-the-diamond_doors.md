@@ -1,9 +1,9 @@
 # sports-complex-the-diamond doors
-status: BUILT
-owner: writer-coder
-claimed_at: 2026-12-17T21:11:00Z
-commit: 7ca9e6d80aefd86c69c1eb1a7882421bdf28b507
+status: PASS
+owner: critic
+claimed_at: 2026-12-17T21:17:05Z
+commit: 7ca9e6d8
 bytes: 1051884
-score:
-fixes: apply6_doors.py pushed (Outfield_Gate leaves, frame, vision glass, handle, clean paint; paint tris 5,990, total 11,980, atlas min 40.26). Needs build.
+score: 8
+fixes: none (minor: Outfield_Gate frame boxes share 0.04 m coplanar strips with leaf at x +-1.50, y 0.20/2.60; move frame z start to 19.64 or shrink leaf x/y 0.02).
 round: 1
