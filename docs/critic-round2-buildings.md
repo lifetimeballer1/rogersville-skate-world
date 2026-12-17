@@ -1319,3 +1319,9 @@
 - **All tiles clean:** dirty-tile scan finds 0 hatch / 0 blobs / 0 wear in every painter — `paint_mast`, `paint_dish`, `paint_yagi`, `paint_arm`, `paint_head`, `paint_solar`, `paint_flag`, `paint_tarp` and `paint_top_light` all clean.
 - **Geometry:** `Tarp_Canopy` top y 4.30 with raised hem lips y 4.30–4.315 and 4 seam strips y 4.30–4.312 unchanged. **ROOF PASS 8/10.**
 - Note: same build `8602a71` also contains walls round 2 (`4ddb918`: collars ±0.15, brace rails ±1.24..1.30, deck fascia ±1.42..1.46) and ground round 2 (`dc7f359`: anchor plates y 0.28–0.32, solar rails y 0.19–0.23, skids z -1.69..-1.65 / -1.35..-1.31); their queue files were still FAIL at old `a3b604cf` when roof was checked.
+
+## Queue check round 2: beacon-tower WALLS / GROUND — 8602a71 — both PASS 8/10
+
+- **Built head:** `8602a71` (GLB 697,464 B). **Gates PASS:** paint 4,108; total 8,216; draws 2; atlas min 41, 0 px < 30; ink 45 mm; spec 1/1 PASS. All tiles clean.
+- **WALLS PASS 8/10:** leg base/cap collars now ±0.15 (0.30 wide vs 0.26 leg; GLB x 1.05/1.35 at y 0.25–0.35 confirms 20 mm proud each side); brace rails moved to z -1.30..-1.24 / 1.24..1.30 and x -1.30..-1.24 / 1.24..1.30 (GLB z -1.30 present; 40 mm proud of brace face ±1.26, no coplanar front); `Deck` fascia now y 3.07–3.17, z ±1.42..±1.46 and x ±1.42..±1.46 (GLB z 1.46 and x 1.46 confirm 40 mm proud of deck edge ±1.42); `Rail_Post` caps y 4.25–4.29 remain.
+- **GROUND PASS 8/10:** footing anchor plates now y 0.28–0.32 (GLB y 0.32 on all footings; 40 mm above footing top 0.28); `Solar_Foot` mount rails y 0.19–0.23 (GLB y 0.23; 40 mm above foot top 0.19); `Fuel_Can` skids moved to z -1.69..-1.65 and -1.35..-1.31 (GLB z -1.69/-1.31; 40 mm proud outside can faces z -1.65/-1.35), x 1.13–1.57, y 0–0.04.
