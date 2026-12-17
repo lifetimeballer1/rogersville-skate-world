@@ -24,30 +24,30 @@
 | Foundation | concrete block base | 19.6 × 0.6 × 11.6 | 0, 0.3, 0 | #8C7A64 + #6A5A4A damp band | 120 | hull |
 | Body | red-brick box, two storeys | 19.6 × 7 × 11.6 | 0, 4.1, 0 | #984436 + #6A2E25 brick courses | 480 | hull |
 | Belt_Course | stone belt course between floors (below all windows) | 19.8 × 0.24 × 11.8 | 0, 1.32, 0 | #D6C3A3 | 96 | hull |
-| Cornice | cornice + parapet cap | 20 × 0.4 × 12 | 0, 7.8, 0 | #B8664F + #6A2E25 shadow | 240 | hull |
-| Roof_Flat | flat roof slab | 19.2 × 0.2 × 11.2 | 0, 8.1, 0 | #56606A | 120 | hull |
+| Cornice | cornice + parapet cap with fascia and gutter lips | 20 × 0.46 × 12 | 0, 7.83, 0 | #B8664F + #6A2E25 shadow | 368 | hull |
+| Roof_Flat | standing-seam ribbed roof with ridge cap and 4 vents | 19.2 × 0.42 × 11.2 | 0, 8.21, 0 | #56606A | 344 | hull |
 | Flagpole_Stump | flagpole stump, 8-sided | 0.16 × 0.8 × 0.16 | 0, 8.6, 0 | #8B939C | 40 | hull |
 | Notice_Board | blank notice board slab, seated on the roof top | 1.6 × 0.8 × 0.14 | 3.5, 8.6, -3 | #6A5040 + #D6C3A3 blank paper | 60 | hull |
 | Portico_Floor | stone portico floor block (stylobate) | 6.4 × 0.6 × 0.5 | 0, 0.3, -6.05 | #B4B2A6 | 96 | hull |
-| Portico_Roof | portico entablature + convex gable pediment, flat soffit at y 3.4 | 7 × 0.4 × 1.2 | 0, 3.6, -6.4 | #D6C3A3 + #984436 | 180 | hull |
-| Steps_Lower | stone step | 4.4 × 0.2 × 0.35 | 0, 0.1, -6.825 | #B4B2A6 | 48 | hull |
-| Steps_Upper | stone step (solid to ground) | 3.6 × 0.4 × 0.35 | 0, 0.2, -6.475 | #B4B2A6 | 48 | hull |
-| Rear_Stoop | concrete stoop | 4 × 0.4 × 1.2 | 0, 0.2, 6.4 | #8C7A64 | 36 | hull |
+| Portico_Roof | portico gable pediment with ridge cap and gutter lip | 7 × 0.48 × 1.2 | 0, 3.62, -6.4 | #D6C3A3 + #984436 | 212 | hull |
+| Steps_Lower | stone step with raised top tread | 4.4 × 0.22 × 0.35 | 0, 0.11, -6.825 | #B4B2A6 | 60 | hull |
+| Steps_Upper | stone step with raised top tread | 3.6 × 0.42 × 0.35 | 0, 0.21, -6.475 | #B4B2A6 | 60 | hull |
+| Rear_Stoop | concrete stoop with raised top tread | 4 × 0.42 × 1.2 | 0, 0.21, 6.4 | #8C7A64 | 48 | hull |
 | Col_L1 | column, 8-sided | 0.28 × 2.8 × 0.28 | -2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
 | Col_L2 | column, 8-sided | 0.28 × 2.8 × 0.28 | -1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
 | Col_R1 | column, 8-sided | 0.28 × 2.8 × 0.28 | 1.9, 2, -6.05 | #D6C3A3 | 60 | hull |
 | Col_R2 | column, 8-sided | 0.28 × 2.8 × 0.28 | 2.7, 2, -6.05 | #D6C3A3 | 60 | hull |
-| Door_Leaf_L | double door leaf (butts the right leaf at x 0) | 1.28 × 2.7 × 0.2 | -0.64, 2.05, -5.9 | #43332A + #907060 panels | 140 | hull |
-| Door_Leaf_R | double door leaf (butts the left leaf at x 0) | 1.28 × 2.7 × 0.2 | 0.64, 2.05, -5.9 | #43332A + #907060 panels | 140 | hull |
+| Door_Leaf_L | recessed double door leaf with frame jamb, head and handle | 1.42 × 2.82 × 0.22 | -0.71, 2.11, -5.91 | #43332A + #907060 panels | 176 | hull |
+| Door_Leaf_R | recessed double door leaf with frame jamb, head and handle | 1.42 × 2.82 × 0.22 | 0.71, 2.11, -5.91 | #43332A + #907060 panels | 176 | hull |
 | Door_Threshold | stone threshold on the portico floor | 2.8 × 0.1 × 0.42 | 0, 0.65, -6.01 | #B4B2A6 | 24 | hull |
-| Win_Front_L1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -4.2, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_L2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | -6.8, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_R1 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 4.2, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Front_R2 | tall window, glass + frame | 1.4 × 2.4 × 0.16 | 6.8, 4.6, -5.88 | #3B4A5A glass + #D6C3A3 frame | 132 | hull |
-| Win_Side_L1 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.88, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_L2 | tall window, glass + frame | 0.16 × 2 × 1.2 | -9.88, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_R1 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.88, 4.6, -2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
-| Win_Side_R2 | tall window, glass + frame | 0.16 × 2 × 1.2 | 9.88, 4.6, 2.6 | #3B4A5A glass + #D6C3A3 frame | 120 | hull |
+| Win_Front_L1 | inset tall window with frame, sill and lintel | 1.56 × 2.66 × 0.26 | -4.2, 4.61, -5.93 | #3B4A5A glass + #D6C3A3 frame | 180 | hull |
+| Win_Front_L2 | inset tall window with frame, sill and lintel | 1.56 × 2.66 × 0.26 | -6.8, 4.61, -5.93 | #3B4A5A glass + #D6C3A3 frame | 180 | hull |
+| Win_Front_R1 | inset tall window with frame, sill and lintel | 1.56 × 2.66 × 0.26 | 4.2, 4.61, -5.93 | #3B4A5A glass + #D6C3A3 frame | 180 | hull |
+| Win_Front_R2 | inset tall window with frame, sill and lintel | 1.56 × 2.66 × 0.26 | 6.8, 4.61, -5.93 | #3B4A5A glass + #D6C3A3 frame | 180 | hull |
+| Win_Side_L1 | inset tall window with frame, sill and lintel | 0.2 × 2.26 × 1.36 | -9.9, 4.61, -2.6 | #3B4A5A glass + #D6C3A3 frame | 168 | hull |
+| Win_Side_L2 | inset tall window with frame, sill and lintel | 0.2 × 2.26 × 1.36 | -9.9, 4.61, 2.6 | #3B4A5A glass + #D6C3A3 frame | 168 | hull |
+| Win_Side_R1 | inset tall window with frame, sill and lintel | 0.2 × 2.26 × 1.36 | 9.9, 4.61, -2.6 | #3B4A5A glass + #D6C3A3 frame | 168 | hull |
+| Win_Side_R2 | inset tall window with frame, sill and lintel | 0.2 × 2.26 × 1.36 | 9.9, 4.61, 2.6 | #3B4A5A glass + #D6C3A3 frame | 168 | hull |
 | Sandbags_L | stacked sandbag wall | 2.4 × 0.5 × 0.6 | -4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
 | Sandbags_R | stacked sandbag wall | 2.4 × 0.5 × 0.6 | 4.4, 0.25, -6.6 | #B59E78 + #7C6A4E | 120 | hull |
 
@@ -90,7 +90,13 @@
 
 ## Done when
 
-- [x] Bounds: x -10..10, y 0..9, z -7..7 m
-- [x] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
-- [x] Budget: paint tris 3356 / cap 6000; ink tris 3356; total 6712 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
-- [x] Hull manifest: 29 hull, 0 detail parts (see Ink)
+- [ ] Bounds: x -10..10, y 0..9, z -7..7 m
+- [ ] Collision box matches Bounds: x -10..10, y 0..9, z -7..7 m
+- [ ] Budget: paint tris 4232 / cap 6000; ink tris 4232; total 8464 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Hull manifest: 29 hull, 0 detail parts (see Ink)
+
+<!-- ROOF-PASS-5-town-hall -->
+
+<!-- DOORS-PASS-6-town-hall -->
+
+<!-- ASSERTS-PASS-7-town-hall -->

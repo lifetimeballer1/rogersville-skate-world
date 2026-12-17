@@ -1,3 +1,4 @@
+# ASSERTS-PASS-7-town-hall
 """Pure-Python precheck of layout.py geometry rules (tris, volume sign, AABB).
 
 Mirrors gen_prism / profile_pts from build_town_hall.py without bpy.
@@ -8,7 +9,20 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import ast
 import layout as L
+_bp = os.path.join(HERE, "build_town_hall.py")
+_bfn = {n.name: n for n in ast.parse(open(_bp, encoding="utf-8").read()).body
+        if isinstance(n, ast.FunctionDef)}
+_need = ("profile_pts", "centroid", "gen_prism", "_roof_box", "_roof_extras",
+         "_dw_box", "_doorwin_extras", "build_geom")
+_bmod = ast.Module(body=[_bfn[k] for k in _need], type_ignores=[])
+_ns = {"math": math}
+exec(compile(_bmod, _bp, "exec"), _ns)
+
+
+def build_part_geom(p):
+    return _ns["build_geom"](p)
 
 
 def profile_pts(prof, hx, hy, c, inset):
@@ -126,7 +140,7 @@ def vol(verts, faces):
 bad = 0
 for p in L.PARTS:
     name, grp, size, pos, col, tris, kind, prm = p
-    vs, fs = gen_prism(prm, pos, size)
+    vs, fs = build_part_geom(p)
     got = sum(len(f) - 2 for f in fs)
     v = vol(vs, fs)
     msg = []
@@ -144,9 +158,9 @@ for p in L.PARTS:
         print("BAD", name, "; ".join(msg))
     else:
         print("ok  %-20s tris %4d vol %8.2f" % (name, got, v))
-allx = [x[0] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
-ally = [x[1] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
-allz = [x[2] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
+allx = [x[0] for p in L.PARTS for x in build_part_geom(p)[0]]
+ally = [x[1] for p in L.PARTS for x in build_part_geom(p)[0]]
+allz = [x[2] for p in L.PARTS for x in build_part_geom(p)[0]]
 print("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
 if (abs(min(allx) + 10.0) > 1e-6 or abs(max(allx) - 10.0) > 1e-6

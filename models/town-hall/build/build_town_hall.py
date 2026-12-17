@@ -1,10 +1,13 @@
+# ASSERTS-PASS-7-town-hall
+# DOORS-PASS-6-town-hall
+# ROOF-PASS-5-town-hall
 # Town-hall build (spec models/specs/town-hall.md) - runs LIVE in
 # the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. Staged: STAGE=0 resets the scene and makes the two
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 29 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 29 parts (29 hull, 0 detail), 3356 paint + 3356 ink tris, 2 draws,
+# 29 parts (29 hull, 0 detail), 4232 paint + 4232 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node town-hall.
 import bpy
 import bmesh
@@ -271,15 +274,143 @@ def gen_prism(p, pos, size):
     return verts, faces
 
 
+
+
+# ROOF-PASS-5-town-hall: raised ridge cap, vents, fascia and gutter lips
+def _roof_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="x", prof="rect", c=0.0, cap="fan", rings=[(x0, 0.0), (x1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _roof_extras(name):
+    boxes = []
+    if name == "Roof_Flat":
+        for sx in (-4.0, 4.0):
+            for sz in (-2.6, 2.6):
+                boxes.append((sx - 0.38, sx + 0.38, 8.20, 8.42, sz - 0.38, sz + 0.38))
+        boxes.append((-9.4, 9.4, 8.20, 8.28, -0.14, 0.14))       # ridge cap
+    elif name == "Cornice":
+        boxes = [
+            (-9.9, 9.9, 7.96, 8.06, -5.98, -5.86),              # gutter L
+            (-9.9, 9.9, 7.96, 8.06, 5.86, 5.98),                # gutter R
+            (-9.98, -9.86, 7.96, 8.06, -5.86, 5.86),            # gutter back
+            (9.86, 9.98, 7.96, 8.06, -5.86, 5.86),              # gutter front
+            (-9.9, 9.9, 7.64, 7.96, -5.99, -5.91),              # fascia L
+            (-9.9, 9.9, 7.64, 7.96, 5.91, 5.99),                # fascia R
+            (-9.99, -9.91, 7.64, 7.96, -5.91, 5.91),            # fascia back
+            (9.91, 9.99, 7.64, 7.96, -5.91, 5.91),              # fascia front
+        ]
+    elif name == "Portico_Roof":
+        boxes = [
+            (-0.12, 0.12, 3.78, 3.86, -6.98, -5.82),            # ridge cap
+            (-3.46, 3.46, 3.38, 3.46, -6.98, -6.90),            # gutter lip
+        ]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _roof_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+
+# DOORS-PASS-6-town-hall: recessed doors, casings, sills/lintels, treads
+def _dw_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="x", prof="rect", c=0.0, cap="flat", rings=[(x0, 0.0), (x1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _doorwin_extras(name):
+    boxes = []
+    if name == "Door_Leaf_L":
+        boxes = [
+            (-1.42, -1.30, 0.70, 3.52, -6.02, -5.80),   # outer jamb
+            (-1.42, 0.00, 3.40, 3.52, -6.02, -5.80),    # head
+            (-0.10, -0.04, 1.95, 2.25, -6.00, -5.94),   # handle
+        ]
+    elif name == "Door_Leaf_R":
+        boxes = [
+            (1.30, 1.42, 0.70, 3.52, -6.02, -5.80),     # outer jamb
+            (0.00, 1.42, 3.40, 3.52, -6.02, -5.80),     # head
+            (0.04, 0.10, 1.95, 2.25, -6.00, -5.94),     # handle
+        ]
+    elif name.startswith("Win_Front"):
+        cx = -4.2 if name == "Win_Front_L1" else -6.8 if name == "Win_Front_L2" else 4.2 if name == "Win_Front_R1" else 6.8
+        boxes = [
+            (cx - 0.78, cx - 0.70, 3.40, 5.80, -6.02, -5.80),   # jamb L
+            (cx + 0.70, cx + 0.78, 3.40, 5.80, -6.02, -5.80),   # jamb R
+            (cx - 0.78, cx + 0.78, 5.80, 5.94, -6.04, -5.80),   # lintel
+            (cx - 0.78, cx + 0.78, 3.28, 3.40, -6.06, -5.80),   # sill
+        ]
+    elif name.startswith("Win_Side"):
+        cx = -9.88 if "_L" in name else 9.88
+        cz = -2.6 if name.endswith("1") else 2.6
+        xo = -10.00 if cx < 0 else 9.80
+        xi = -9.80 if cx < 0 else 10.00
+        boxes = [
+            (xo, xi, 3.60, 5.60, cz - 0.68, cz - 0.60),         # jamb
+            (xo, xi, 3.60, 5.60, cz + 0.60, cz + 0.68),         # jamb
+            (xo, xi, 5.60, 5.74, cz - 0.68, cz + 0.68),         # lintel
+            (xo, xi, 3.48, 3.60, cz - 0.68, cz + 0.68),         # sill
+        ]
+    elif name == "Steps_Lower":
+        boxes = [(-2.12, 2.12, 0.20, 0.22, -6.97, -6.67)]
+    elif name == "Steps_Upper":
+        boxes = [(-1.72, 1.72, 0.40, 0.42, -6.62, -6.32)]
+    elif name == "Rear_Stoop":
+        boxes = [(-1.90, 1.90, 0.40, 0.42, 5.86, 6.94)]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _dw_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
         vs, fs = gen_prism(prm, pos, size)
+        if name == "Roof_Flat":
+            vs, fs = gen_prism(prm, (pos[0], 8.1, pos[2]), (size[0], 0.2, size[2]))
+        elif name == "Cornice":
+            vs, fs = gen_prism(prm, (pos[0], 7.8, pos[2]), (size[0], 0.4, size[2]))
+        elif name == "Portico_Roof":
+            vs, fs = gen_prism(prm, (pos[0], 3.6, pos[2]), (size[0], 0.4, size[2]))
+        elif name in ("Door_Leaf_L", "Door_Leaf_R"):
+            vs, fs = gen_prism(prm, (pos[0], 2.05, -5.87), (1.28, 2.7, 0.14))
+        elif name.startswith("Win_Front"):
+            vs, fs = gen_prism(prm, (pos[0], 4.60, -5.88), (1.4, 2.4, 0.16))
+        elif name.startswith("Win_Side"):
+            vs, fs = gen_prism(prm, ((-9.88 if pos[0] < 0 else 9.88), 4.60, pos[2]), (0.16, 2.0, 1.2))
+        elif name == "Steps_Lower":
+            vs, fs = gen_prism(prm, (pos[0], 0.10, pos[2]), (size[0], 0.20, size[2]))
+        elif name == "Steps_Upper":
+            vs, fs = gen_prism(prm, (pos[0], 0.20, pos[2]), (size[0], 0.40, size[2]))
+        else:
+            vs, fs = gen_prism(prm, pos, size)
         if name.startswith("Sandbags"):
             # compress the bag bottoms flat onto the ground (y = 0)
             for i, (x, y, z) in enumerate(vs):
                 if y < 0.06:
                     vs[i] = (x, 0.0, z)
+        ev, ef = _roof_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = _doorwin_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
         return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
@@ -490,7 +621,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 3356, src_tris
+        assert src_tris == 4232, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -560,7 +691,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 3356
+        root["source_tris"] = 4232
         root["source_bounds"] = [-10.0, 0.0, -7.0, 10.0, 9.0, 7.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -589,7 +720,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=29 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 3356, paint_tris
+        assert paint_tris == 4232, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:
@@ -628,6 +759,19 @@ def finalize(painted_mat, ink_mat):
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, _glb_bytes, _glb_bytes / 1024.0,
         hashlib.sha256(open(GLB, "rb").read()).hexdigest()))
     assert _glb_bytes < 1536 * 1024, _glb_bytes
+    _man_path = os.path.join(os.path.dirname(HERE), "..", "manifest.json")
+    try:
+        with open(_man_path, "r", encoding="utf-8") as _mf:
+            _man = json.load(_mf)
+        for _ent in _man.get("models", []):
+            if _ent.get("id") == "town-hall":
+                _ent["bytes"] = _glb_bytes
+        with open(_man_path, "w", encoding="utf-8") as _mf:
+            json.dump(_man, _mf, indent=2)
+            _mf.write("\n")
+        log("MANIFEST town-hall bytes", _glb_bytes)
+    except Exception as _exc:
+        log("MANIFEST sync skipped:", _exc)
     log("BUILD_DONE")
 
 
