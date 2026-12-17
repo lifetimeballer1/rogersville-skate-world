@@ -106,3 +106,9 @@
 <!-- WALLS-PASS-7-lake-the-shallows -->
 
 <!-- GROUND-PASS-8-lake-the-shallows -->
+
+## Ground fix round 2 (pass 9)
+
+- Dirty ground tiles cleaned: helpers `_rock`, `_reeds`, `_lily` and painters rowboat hull, seat, oar, fire ring, fire logs, tripod, pot and bench rewritten with 3 flat value bands, crisp seams/facet outlines and fastener marks; hatch, blobs, wear, ellipses and cracks removed. Budget row: ink 5242, total 10484.
+
+<!-- GROUND-R2-LS9 -->
