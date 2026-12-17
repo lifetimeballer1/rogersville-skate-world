@@ -28,7 +28,7 @@ gable fan (n=10) = 20k, pent fan (n=5) = 10k.
   Door_Leaf_L/R 150 each (pent fan k=15), Door_Threshold 28 (rect flat k=4),
   4 front/rear windows 224 each + 6 side windows 212 each = 2168 (rect fan k=25 + sill/lintel boxes), Sign_Board 60 (rect flat k=8),
   Sign_Post_L/R 28 each (rect flat k=4), Kudzu_Rear 380 (oct flat k=24),
-  Kudzu_Front 320 (oct fan k=20). Total 5944 = spec budget exactly.
+  Kudzu_Front 320 (oct fan k=20). Total 5980 = spec budget exactly.
 """
 import math
 
@@ -144,11 +144,11 @@ PARTS = [
      dict(axis="y", prof="oct", c=0.14, cap="flat", style="box", rings=R_SPIRE, scale=S_SPIRE)),
     ("Steeple_Cross", "Paint", (0.14, 0.5, 0.14), (0.0, 11.75, -6.4), "#6A5040", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CROSS)),
-    ("Steps_Lower", "Paint", (4.6, 0.2, 1.0), (0.0, 0.1, -10.5), "#B4B2A6", 36, "prism",
+    ("Steps_Lower", "Paint", (7.2, 0.2, 1.0), (0.0, 0.1, -10.5), "#B4B2A6", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP_LOWER)),
-    ("Steps_Upper", "Paint", (4.2, 0.4, 1.0), (0.0, 0.2, -9.7), "#B4B2A6", 36, "prism",
+    ("Steps_Upper", "Paint", (4.2, 0.42, 1.02), (0.0, 0.21, -9.71), "#B4B2A6", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP_UPPER)),
-    ("Steps_Landing", "Paint", (4.0, 0.6, 1.7), (0.0, 0.3, -8.35), "#B4B2A6", 48, "prism",
+    ("Steps_Landing", "Paint", (4.0, 0.62, 1.72), (0.0, 0.31, -8.36), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_LANDING)),
     ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.2), (-0.55, 1.98, -7.54), "#6A5040", 150, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOOR)),
@@ -232,6 +232,6 @@ def tile_rects():
 if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 28 and tot == 5944 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
+    assert len(PARTS) == 28 and tot == 5980 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))

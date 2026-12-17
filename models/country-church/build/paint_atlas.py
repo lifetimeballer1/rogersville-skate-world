@@ -365,42 +365,39 @@ def paint_cross(t, col, rng):
 
 
 def paint_stone(t, col, rng, joints=4):
+    # GP8-STONE: 3 clean value bands, crisp block joints, dowel marks.
     light = mix(col, (240, 236, 224), 0.45)
+    mid = col
     dark = mix(col, (108, 92, 76), 0.45)
     deep = mix(col, (62, 54, 46), 0.55)
-    moss = (96, 104, 66)
-    bands_v(t, col, rng, light, dark)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     for r in range(1, joints):
         v = r / float(joints)
-        t.line([(0.0, v), (1.0, v)], mix(dark, deep, 0.45), 1.6)
-        t.line([(0.0, v + 0.014), (1.0, v + 0.014)], mix(col, light, 0.40), 1.0)
+        t.line([(0.0, v), (1.0, v)], mix(dark, deep, 0.45), 2.0)
+        t.line([(0.0, v + 0.014), (1.0, v + 0.014)], mix(col, light, 0.40), 1.1)
     for r in range(joints):
         v0 = r / float(joints)
         v1 = (r + 1) / float(joints)
-        uj = rng.uniform(0.22, 0.78)
-        t.line([(uj, v0), (uj, v1)], mix(dark, deep, 0.40), 1.3)
-        bc = mix(col, light if rng.random() < 0.5 else dark, rng.uniform(0.15, 0.35))
+        uj = 0.30 if r % 2 == 0 else 0.70
+        t.line([(uj, v0), (uj, v1)], mix(dark, deep, 0.40), 1.8)
+        vc = light if r % 2 == 0 else mix(mid, light, 0.35)
+        if r % 3 == 2:
+            vc = mix(mid, dark, 0.25)
         if uj > 0.30:
-            t.rect(0.01, v0 + 0.018, uj - 0.015, v1 - 0.018, bc)
+            t.rect(0.01, v0 + 0.018, uj - 0.015, v1 - 0.018, vc)
         if uj < 0.72:
-            t.rect(uj + 0.015, v0 + 0.018, 0.99, v1 - 0.018, bc)
-    for _ in range(5):
-        u = rng.uniform(0.08, 0.82)
-        v = rng.uniform(0.10, 0.86)
-        pts = [(u, v)]
-        for _k in range(3):
-            u += rng.uniform(0.02, 0.07) * rng.choice([-1, 1])
-            v += rng.uniform(0.02, 0.06)
-            pts.append((u, v))
-        t.line(pts, mix(deep, dark, 0.35), 1.2)
+            t.rect(uj + 0.015, v0 + 0.018, 0.99, v1 - 0.018, mix(vc, mid, 0.35))
     t.rect(0.0, 0.0, 1.0, 0.05, light)
     t.rect(0.0, 0.95, 1.0, 1.0, mix(dark, deep, 0.40))
-    t.blobs(moss, 5, 0.04, 0.86, 0.36, 0.99, 0.032)
-    t.blobs(mix(col, light, 0.45), 6, 0.06, 0.08, 0.94, 0.30, 0.024)
-    t.hatch(0.05, 0.06, 0.95, 0.27, mix(light, (255, 255, 248), 0.25), 8, 0.11, -0.55, 1.25)
-    t.hatch(0.05, 0.66, 0.95, 0.93, mix(deep, dark, 0.30), 10, 0.12, -0.7, 1.3)
-    t.hatch(0.10, 0.36, 0.90, 0.60, mix(col, dark, 0.50), 6, 0.09, 0.75, 1.0)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+    t.line([(0.0, 0.05), (1.0, 0.05)], mix(dark, deep, 0.45), 1.8)
+    t.line([(0.0, 0.95), (1.0, 0.95)], mix(dark, deep, 0.45), 1.8)
+    for r in range(joints):
+        vv = r / float(joints) + 0.06
+        for uu in (0.06, 0.94):
+            t.rect(uu - 0.014, vv - 0.014, uu + 0.014, vv + 0.014, deep)
+            t.rect(uu - 0.006, vv - 0.006, uu + 0.006, vv + 0.006, light)
 
 
 def paint_door(t, col, rng):

@@ -28,9 +28,9 @@
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
 | CountryChurch_Steeple_Spire | steeple spire, 8-sided | 1.8 × 0.9 × 1.8 | 0, 11.05, -6.4 | #8B939C + #A6512A rust | 140 | hull |
 | CountryChurch_Steeple_Cross | cross finial (post + painted motif) | 0.14 × 0.5 × 0.14 | 0, 11.75, -6.4 | #6A5040 | 36 | hull |
-| CountryChurch_Steps_Lower | stone step | 4.6 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 | 36 | hull |
-| CountryChurch_Steps_Upper | solid stone step block | 4.2 × 0.4 × 1 | 0, 0.2, -9.7 | #B4B2A6 | 36 | hull |
-| CountryChurch_Steps_Landing | solid stone landing block (riser to ground) | 4 × 0.6 × 1.7 | 0, 0.3, -8.35 | #B4B2A6 | 48 | hull |
+| CountryChurch_Steps_Lower | stone step + concrete apron slab | 7.2 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 3 bands | 48 | hull |
+| CountryChurch_Steps_Upper | solid stone step block + raised nosing | 4.2 × 0.42 × 1.02 | 0, 0.21, -9.71 | #B4B2A6 3 bands | 48 | hull |
+| CountryChurch_Steps_Landing | solid stone landing block (riser to ground) + raised nosing | 4 × 0.62 × 1.72 | 0, 0.31, -8.36 | #B4B2A6 3 bands | 60 | hull |
 | CountryChurch_Door_Leaf_L | recessed double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
 | CountryChurch_Door_Leaf_R | recessed double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
 | CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.625 | #907060 | 28 | hull |
@@ -88,7 +88,7 @@
 
 - [x] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
 - [x] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [x] Budget: paint tris 5944 / cap 6000; ink tris 5944; total 11888 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Budget: paint tris 5980 / cap 6000; ink tris 5980; total 11960 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [x] Hull manifest: 28 hull, 0 detail parts (see Ink)
 
 ## Roof pass (pass 5)
@@ -108,3 +108,9 @@
 - `CountryChurch_Nave_Body` carries 12 mm sawtooth clapboard lap geometry in its profile rings, 4 raised corner boards and a split raised sill band (920 tris). Nave, piers, clapboard and sign tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
 
 <!-- WALLS-PASS-7-country-church -->
+
+## Ground and pad pass (pass 8)
+
+- `CountryChurch_Steps_Lower` gets a concrete apron slab, and `Steps_Upper` / `Steps_Landing` get raised stone nosings (48/48/60 tris). Stone tile uses 3 clean value bands, crisp block joints and dowel marks.
+
+<!-- GROUND-PASS-8-country-church -->

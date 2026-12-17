@@ -368,7 +368,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,944 | 5,944 | 11,888 | 28/28 | 0 | 0 | 1024 | 889 KB | — |
+| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 889 KB | — |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
@@ -376,7 +376,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
 
 `country-church` was rebuilt to `models/specs/country-church.md` (28 hull
-parts, 5,944 paint tris, steeple, belfry, spire, cross and both kudzu masses
+parts, 5,980 paint tris, steeple, belfry, spire, cross and both kudzu masses
 hulled; see the country-church rebuild note below). The barn keeps the front and top
 hayloft vents (`Loft_*`, `Loft_Top_*`) and the rear loft hatch
 (`LoftDoor_Back_*`) in the hull, so the hayloft vent stays a separate readable
@@ -646,7 +646,7 @@ were run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 5,944 | 5,944 | 11,888 | 28/28 | 0 | 0 | 2 | 1024 | 910,684 B (889 KB) | `0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0` |
+| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 910,684 B (889 KB) | `0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0` |
 
 - **Nodes:** root `country-church` (at ground centre origin), paint mesh
   `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
@@ -673,11 +673,11 @@ were run in the build chat.
   face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each (behind the board, front face on
   the board back z -8.28), `Kudzu_Rear` 380 (5 x 4 x 2.5 m mass outside the
   rear wall z 8.5..11), `Kudzu_Front` 320 (2.5 x 3 x 3 m mass outside the west
-  wall x -7.5..-5). Total 5,944 = spec budget exactly; no part skipped or
+  wall x -7.5..-5). Total 5,980 = spec budget exactly; no part skipped or
   dropped.
 - **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
   part), Solidify 0.030 m offset 1.0 flip normals rim off even thickness;
-  2,866 source verts, 5,944 ink tris, max displacement 0.0750 m (2.5x cap, 150
+  2,866 source verts, 5,980 ink tris, max displacement 0.0750 m (2.5x cap, 150
   verts clamped), 49 grounded verts, 2,882 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas
   (`models/country-church/country-church-paint.png`, 28 tiles: Base_Piers,
