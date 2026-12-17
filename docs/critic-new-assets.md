@@ -867,3 +867,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Face-extent UV mapping: `Ground_Slab` 141.33x (340 tris), `Foundation` 37.61x, `Name_Tablet` 18.37x, `Step_1` 18.01x, `Step_2` 17.01x, `Step_3` 16.01x. Target median ≤ 2x, 0 tris > 10x.
 2. Move all side windows onto the wall planes: `Win_PosX_1..5` x 4.02..4.20 → 4.05..4.23; `Win_NegX_1..5` x -4.20..-4.02 → -4.23..-4.05; `Back_Window` z 9.35..9.51 → 9.40..9.56 (clears `Body` x ±4.05 and z 9.40; 0.954 m³ total).
 3. Move `Entry_Pediment` z -9.8..-8.8 → -10.0..-9.0 (clears `Body` front -9.0, 0.520 m³); move `Door_Leaf_L/R` z -9.72..-9.56 → -9.76..-9.60 and `Name_Tablet` z -9.68..-9.56 → -9.72..-9.60 (touch `Entry_Block` front -9.60).
+
+## Loop re-check: bank-the-vault (fix pass 2, 1894434)
+
+- **Date:** 2026-12-17. **Branch:** `model/bank-the-vault` head `1894434` (runner; coder commit `17f55d2`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 691,780 B; manifest 691,780 PASS; 28 nodes (26 empties + `Vault_Paint`/`Vault_ink`); 2 draws, 2 materials; 3,960 + 3,960 = 7,920 tris; bounds x ±7.7, y 0..5.6, z ±5 exact, ink top 5.628; atlas min 40.21, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 1.62x, p95 23.45x, max 102.76x; 860 > 5x, 472 > 10x, 204 > 20x, 132 > 50x. Worst: `Ground_Slab` 102.76x (260 tris, median 66.67), `Foundation` 31.43x, `Canopy` 20.00x, `Step_1` 16.01x, `Plaque` 15.11x. **UV fix not landed.**
+- **Residual:** `Entry_Surround` x `Body` 0.4433 m³ (2.6×3.1×0.055; surround z -4.295..-3.945 vs Body front -4.0); `Bush_L` x `Foundation` 0.252 (1.2×0.35×0.6; bush z -4.9..-3.5 vs Foundation z -4.1..4.1); `Chimney_L/R` x `Body` 2.624 each, x `Roof` 0.576 each, x `Foundation` 0.224 each (same P2 family as pass 1). No new render/evidence.
+
+**Score: 4/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping: `Ground_Slab` 102.76x, `Foundation` 31.43x, `Canopy` 20.00x, `Step_1` 16.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Move `Entry_Surround` z -4.295..-3.945 → -4.35..-4.00 (touches `Body` front -4.00; clears 0.4433 m³).
+3. Move `Bush_L` z -4.9..-3.5 → -3.45..-2.05 (0.65 m clear of `Foundation` front -4.1, sits on `Ground_Slab` top 0.15; clears 0.252 m³).
