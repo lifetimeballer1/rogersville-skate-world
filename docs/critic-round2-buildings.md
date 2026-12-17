@@ -1379,3 +1379,13 @@
 - **(c) Fastener marks PASS:** rivets on both tiles (creek 6, kudzu 6). Minor: rivets on open water read as painted flecks only.
 - **(d) Raised geometry PASS:** creek slab y 0–0.3, x -12..12, z -4.5..4.5; `Kudzu_Bank_L` x -6.2..-3.8, y 0.3–1.6, z -4.5..-2.5 raised 0.1 m (was 1.2 tall, now 1.3) on the creek edge; `Kudzu_Bank_R` x 2.2–4.2, y 0.3–1.4, z 2.8–4.4 raised 0.1 m (was 1.0, now 1.1). Both banks are real pent/rect volumes 1.0–1.3 m above water, not flat decals.
 - **(e) Reads at iPhone size PASS:** teal current lines, mud edge, moss lumps and green kudzu banks read clearly. **GROUND PASS 8/10.**
+
+## Queue check: farm-the-orchard ROOF — 196217fa — PASS 8/10
+
+- **Built head:** `196217facb082fd1c942374cad2631bd18c8887e` (GLB 990,440 B, 967.2 KB). **Gates PASS:** paint 5,998 ≤ 6,000 (2 tris headroom); total 11,996 ≤ 20,000; draws 2; GLB 990,440 B < 1.5 MB; atlas 1024 min luma 40, 0 px < 30; ink maxdisp 0.0450 m = 45 mm; spec 1/1 PASS.
+- **Region:** `Barn_Roof`, `Shed_Roof`, `Silo_Cap` (top parts). `Silo_Ladder` is a wall/accessory part, not scored here.
+- **(a) Clean value bands PASS:** `paint_barn_roof`, `paint_shed_roof`, `paint_silo_cap` all use `bands3`; 0 hatch / 0 blobs / 0 wear. Old dirty helpers `_battens`, `_rust_roof`, `_canopy`, `_wheel` remain in `paint_atlas.py` but nothing calls them (dead code; clean up later).
+- **(b) Seam lines PASS:** barn roof 7 vertical rib pairs + 2 horizontal seams; shed roof 6 vertical rib pairs + 1 horizontal seam; silo cap 5 vertical dome ribs + 3 horizontal bands.
+- **(c) Fastener marks PASS:** rivets on every tile (barn 6, shed 6, silo cap 6); barn roof adds 3 painted rust streak rects.
+- **(d) Raised geometry PASS:** `Barn_Roof` raised to y 4.5–6.8 (gable prism 12.8 × 2.3 × 8.8) sits on `Barn_Body` top 4.5 with 0.4 m overhang all round; `Shed_Roof` raised to y 2.9–3.2 (5.6 × 0.3 × 4.4) sits on `Shed_Body` top 2.9 with 0.6 m x and 0.6 m z overhang; `Silo_Cap` y 8.3–9.0 (3.4 wide, 0.7 tall) caps `Silo_Body` top 8.3 with 0.1 m overhang. Minor: no separate ridge cap or fascia trim geometry.
+- **(e) Reads at iPhone size PASS:** rust-red corrugated ribs, overhangs and silo dome read clearly. **ROOF PASS 8/10.**
