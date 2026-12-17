@@ -1036,3 +1036,16 @@
 1. `Hood_Crown`/`Hood_Collar`: remove 2 `t.hatch` from `hatch_over`; paint 3 crisp value bands + hard seam lines + small knit dots ≤ 0.01 m.
 2. `Mask_Face`: remove 1 `t.hatch` from `mask_region`; paint 2 crisp lens/goggle bands + hard strap line; keep the dark charcoal luma ≥ 40.
 3. `Hood_Crown`/`Hood_Collar`: add a 0.025 m raised hood brim lip (10 mm thick) + 2 panel seam ridges (8 mm wide, 4 mm high); keep top tris ≤ 440.
+
+## Region polish: ROOF — sports-complex-the-diamond (9b7cca98) — PASS 8/10
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `9b7cca98b97510399a1e904c3a4634fc191c0837` ("sports-complex-the-diamond roof pass"). **GLB:** 1,029,012 B.
+- **Hatch/blob/wear gone:** `paint_corrugated` (also `_corr_canopy`, `_corr_roof`) has 0 `t.hatch`, 0 `t.blobs`, 0 `t.wear`. It now paints 3 crisp value bands (light 0–0.34, mid 0.34–0.68, dark 0.68–1.0), hard seam lines, 3 fastener marks per seam and edge bands. The other tiles still use hatch (ground, dirt, etc.), but those are not ROOF.
+- **Geometry in GLB (checked from `Diamond_Paint` vertices and `layout.py`):**
+  - `Bleacher_Canopy`: 33 x-rings at 0.39 m pitch with 12 mm alternating rib height (`alt(-6.2, 6.2, 33, 0.012)`, 390 tris). Ridge cap box y 3.50–3.53, z -14.32..-14.08, 12 verts above y 3.505 in GLB. Gutters y 3.30–3.40 at z -16.06..-15.96 and -12.44..-12.34; fascia y 3.20–3.30.
+  - `Dugout_L_Roof` / `Dugout_R_Roof`: 41 z-rings with 12 mm ribs (`alt(-1.5, 3.5, 41, 0.012)`, 388 tris each). Ridge cap y 2.60–2.63 at cx±0.12; gutters y 2.34–2.44 at cx±1.18..1.26; fascia y 2.26–2.34.
+- **Overlap / wave:** no new visible overlap or coplanar faces. Canopy posts (top 3.30) sit 0.10 m inside the new roof underside (3.20); dugout posts (top 2.40) sit 0.14 m inside the new roof underside (2.26). These are hidden joins inside the closed roof solids, not z-fights. Paint tile is free of smears, so no wave source remains.
+- **Gate checks (all PASS):** GLB 1,029,012 B < 1,536,000 B; paint tris 5,822 ≤ 6,000; ink tris 5,822; total 11,644 ≤ 20,000; draws 2 ≤ 3 (Diamond_Paint + Diamond_ink); materials 2; atlas 1024 px, min luma 41 ≥ 40, 0 px under 30; ink max displacement 0.0450 m = 45 mm ≤ 45 mm; `tools/check_model_spec.py` PASS 1/1.
+- **Minor note (not a fail):** painted rib bands use 16 ribs (0.78 m pitch) while the geometry seams are at 0.39 m pitch; they do not line up 1:1. Downspouts and knee braces were not added.
+
+**ROOF score: 8/10 PASS.**
