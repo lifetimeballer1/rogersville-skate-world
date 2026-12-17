@@ -225,6 +225,28 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`weapon-skateboard` was rebuilt in the ink-and-paint style
+(`models/specs/weapon-skateboard.md`, `weapons_sheet.webp` 01 Skateboard —
+Melee Weapon): worn 80 cm skateboard with re-taped grip, chipped sage paint
+underside with a faded rust-orange wing graphic, steel trucks and scuffed cream
+wheels. 12 parts (11 hull, 1 detail `Grip_Patch`), 528 paint tris + 516 ink
+tris = 1,044, 2 draws, 2 materials (`mat_weapon-skateboard`, `ink`), one 1024
+px hand-painted atlas (`models/weapon-skateboard/weapon-skateboard-paint.png`,
+12 tiles, 3 value bands + hatching). Paint is one mesh `WeaponSkateboard_Paint`
+plus one merged ink mesh `WeaponSkateboard_ink`; the deck is 0.014 m thick and
+hulled, the 0.010 m grip patch is a painted detail on the deck.
+`WeaponSkateboard_ink` covers the 11 hull parts at 0.004 m (item class). The
+ink material follows the style/verifier rule (roughness 1.0, specular 0,
+backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the
+spec; `Col` 3-step vertex colour is on the painted mesh only. Plain static
+item: no empties (the grip point (0, 0.09, -0.10) is a spec number, not a
+node). The weapons sheet `refs/weapons_sheet.webp` is not in the repo tree at
+this base, so the build follows the spec part table literally. Builder scripts:
+`models/weapon-skateboard/build/`. Editable source
+`models/weapon-skateboard/weapon-skateboard.blend` (packed atlas); GLB 92,244
+bytes, SHA-256
+`68fc1a6ce098d2f92eb1a71e8bc144093c0c8eccdfafe5629a9a91218582b94f`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
