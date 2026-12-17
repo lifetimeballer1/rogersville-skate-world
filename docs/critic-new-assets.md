@@ -987,3 +987,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Lift `Plaque` y 3.75..4.25 → 3.825..4.325 (sits on `Pediment` top 3.825; clears 0.0252 m³).
 2. Start `Ramp_Post_1/2` at the slab top y 0.62 (y 0.62..1.42; clears 0.0098 each).
 3. Raise `Roof_Vent` y 6.60..7.00 → 6.62..7.02 (touches `Roof` top 6.62; clears 0.024 m³).
+
+## Loop re-check: country-church (fix pass 2, 1713415)
+
+- **Date:** 2026-12-17. **Branch:** `model/country-church` head `1713415` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** `Kudzu_Rear` moved off `Window_Rear_2` (layout.py).
+- **Gates:** GLB 910,668 B, SHA-256 `058ca06e3871dd90…`; **manifest still 910,684 → FAIL** (16 B stale); 31 nodes (29 empties + `CountryChurch_Paint`/`CountryChurch_ink`); 2 draws, 2 materials; 5,620 + 5,620 = 11,240 tris; bounds x ±7.5, y 0..12, z ±11 exact, ink top 12.027; ink bbox fringe x +34.6 mm, z +40.9 mm, top +27.0 mm (cap 45 mm PASS); UV median 1.22x, p95 2.21x, max 3.38x, 0 tris > 5x; atlas min 39.69, 21,729 px < 40 (0 px < 30) — 40 floor missed by 0.31; plain GLB.
+- **Pass-2 delta:** `Window_Rear_2` x `Kudzu_Rear` 0.2268 m³ **CLOSED** (no longer in the overlap list); UV stays clean; no other geometry change.
+- **Residual:** `Kudzu_Front` x `Window_NegX_1` 0.0396 m³ (0.18×1.1×0.2; kudzu x -7.5..-5.0, z -3.5..-0.5 vs window x -5.18..-5.0, z -4.7..-3.3); `Steps_Lower` x `Steps_Upper` 0.168 (4.2×0.2×0.2, solid stacked blocks); `Roof` x `Steeple_Base` 30.72 is AABB-only (steeple sits on the gable ridge, not inside the roof volume); 21,729 atlas px < 40; manifest stale. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` country-church `bytes` 910,684 → 910,668 (and the README bytes line).
+2. Lift the 21,729 atlas px below luma 40 (min 39.69 → ≥ 40; Rec.709; keep 0 px < 30).
+3. Shift `CountryChurch_Kudzu_Front` z +0.22 (pos z -2.0 → -1.78; z -3.28..-0.28 clears `Window_NegX_1` z -4.7..-3.3 by 0.02 m; clears 0.0396 m³).
