@@ -563,3 +563,17 @@
 1. Shorten `Chimney_L`/`Chimney_R` from 5.6 to 1.0 m centred y 5.1 (y 4.6..5.6, rising from roof level) — clears 2.624 + 0.224 + 0.096 m³ each (`Roof` x chimney 0.576 each stays as the roof penetration).
 2. Seat the entry: move `Entry_Surround` z -4.12 → -4.175 (z -4.35..-4.00, touches `Body` front -4.00), move `Door` z -4.31 → -4.43 (z -4.51..-4.35, touches surround front) — clears 0.4433 + 0.2275 m³.
 3. Shrink `Bush_L` depth 1.4 → 0.8 m at z -4.6 (z -5.00..-4.20, inside bounds z ±5.0) — clears `Foundation` 0.252 + `Body` 0.21 m³; tick the spec Done-when boxes.
+
+## Loop re-check: beacon-tower (fix pass 3, e1819be)
+
+- **Date:** 2026-12-17. **Branch:** `model/beacon-tower` head `e1819be` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** per-face UV fit in `build_beacon_tower.py` (`apply3.py`); no geometry change.
+- **Gates:** GLB 647,680 B = manifest ✓, SHA-256 `984577a63bfba34c…`; plain GLB; 50 nodes (2 mesh + 48 empties); 2 draws, 2 materials; 3,412 + 3,412 = 6,824 tris; bounds x ±2.3, y 0..8.6, z ±2.1 exact; ink fringe max 40.8 mm (x -, cap 45 mm ✓); atlas min 40.03, 0 px < 40; spec checker PASS 1/1.
+- **Pass-3 delta:** **UV CLOSED** — median 1.00x, p95 1.30x, max 1.45x (`Floodlight_Head`), 0 zero-area tris, 0 tris > 20x (pass 2: median 1.88x, max 32.51x, 540 > 20x).
+- **Still open (geometry unchanged):** 34 part overlaps from the spec rows, all small; top: the 4 X-brace panels run through the corner legs — `Brace_Front/Back/Left/Right` x `Leg_FL/FR/BL/BR` 0.0096 m³ each ×8 (e.g. 0.06×1.6×0.10 at z 1.15..1.25 vs leg z 1.09..1.31), `Mast` x `Dish` 0.00504 (0.04×0.7×0.18), `Footing_BL` x `Solar_Panel` 0.005, `Mast` x `Tarp_Canopy` 0.00324 (tarp spans across the mast), `Leg_BL` x `Solar_Panel` 0.00315; 22 more below 0.003. No new render/evidence. (Pass-2 quoted `Tarp_Canopy` x `Deck` 0.170 from a welded-component scan — the spec rows show rails top 4.20 = tarp bottom 4.20, touch only.)
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Trim the brace panels to butt the corner legs: `Brace_Front`/`Brace_Back` size x 2.3 → 2.16 (x ±1.08, clears legs x ±1.09), `Brace_Left`/`Brace_Right` size z 2.3 → 2.16 — clears 0.0096 m³ ×8.
+2. Shrink `Solar_Panel` width 1.0 → 0.88 m at x -1.84 (x -2.28..-1.40, inside bounds -2.3) — clears `Leg_BL` 0.00315 and `Footing_BL` 0.005 m³.
+3. Move `Dish` x 0.35 → 0.41 (x 0.11..0.71, clears `Mast` x ±0.09) — clears 0.00504 m³; tick the spec Done-when boxes and plate evidence.
