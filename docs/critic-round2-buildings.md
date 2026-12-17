@@ -54,6 +54,24 @@ Built head `8602a71a` (697,464 B, round 2) for roof/walls/ground fixes on top of
 
 **farmhouse round 4 at 13e7d88d (690,816 B) — re-checked doors + walls only:** gates PASS (paint 4,216 / total 8,432 / 2 draws / atlas 1024, 21,053 B / luma min 42.05 / ink 0.0450). doors PASS 8: `Door` prism psize (0.86, 2.0, 0.16) at (0.8, 1.38, -3.48) = x 0.37..1.23, y 0.38..2.38 inside the proud frame (z -3.68..-3.40); `Win_Side_L/R` prism 0.20 x 1.40 x 1.28 with rail boxes 20 mm proud on x and z; tiles clean. walls PASS 8: frieze boxes x -5.92..5.92 butt the corner boards; `paint_kudzu` repainted clean (3 flat bands, crisp leaf-cluster polygons + outlines, no hatch/blobs/wear).
 
+## Round 3 — lake-the-shallows ground, school-gym-the-gym, cemetery-the-stones (critic-B)
+
+**lake-the-shallows ground — PASS 9 (round 2, built 4214ca14, 877,284 B):** gates PASS: paint 5,242 / ink 5,242 / total 10,484, 2 draws, GLB 877,284 B, atlas 1024 (29,778 B), luma min 42.12, ink 0.0450 m. All ground tiles repainted clean: Ground_Bank, Water_Slab, Shore_Rock_1..3, Reeds_1..4, Lily_Pads_1/2, Rowboat_Hull/Seat_1/2/Oar, Campfire_Ring/Logs/Tripod/Pot, Log_Bench_1..4, Dock_Deck, Dock_Post_*: 3 flat value bands, crisp seams/joints/fasteners, no hatch, blobs, wear, grain or cracks (paint_atlas has no t.hatch/t.wear/t.blobs calls). Raised geometry unchanged from round 1 (shoreline curb, dock approach and campfire pads on Ground_Bank; front lip, shore strip and dock apron on Water_Slab; dock rim boards). Precheck OK.
+
+**school-gym-the-gym — built 5b1a72ca, 756,568 B, round 1.** Hard gates: paint 4,654 / ink 4,654 / total 9,308, 2 draws, GLB 756,568 B, atlas 1024 (13,061 B), luma709 min 40.09 (0 px < 40), ink 0.0450 m, no near-black. All PASS. Tiles: no t.hatch/t.wear/t.blobs/cracks calls.
+
+- **roof — PASS 8:** Roof and Gable_Vent clean (3 bands, crisp standing seams, rust strips, louver lines, bolts). Barrel Roof prism has ribbed ring relief; Gable_Vent moved to z -9.17..-9.03 stands proud of the Body wall above the Entry_Pediment (50 mm into the pediment top). AABB and precheck OK.
+- **doors — PASS 8:** Door_Leaf_L/R, Door_Lantern_L/R, Name_Tablet, Back_Door clean. Door_Leaf_L/R and lanterns z -9.75..-9.59 stand 150 mm proud of Entry_Block front z -9.60 with 10 mm engaged in the wall; Name_Tablet z -9.71..-9.59 proud 110 mm; Back_Door z 9.39..9.55 proud 150 mm of Body back z 9.40. No coplanar overlap.
+- **walls — PASS 8:** Body, Entry_Block, Entry_Pediment, Win_PosX_1..5, Win_NegX_1..5, Back_Window clean. Windows at x +-4.12 (0.18) engage the Body side x +-4.05 by 20 mm and stand 160 mm proud; Back_Window z 9.37..9.53 proud 130 mm; Entry_Block z -9.60..-9.00 proud 600 mm of Body front; Entry_Pediment z -9.80..-8.80 proud 200 mm of the entry block.
+- **ground — PASS 9:** Ground_Slab, Foundation, Step_1..3, Weed_Front/Rear clean. Foundation y 0.15..0.65 sits on Ground_Slab top y 0.15; Step_1/2/3 y 0.15..0.35, 0.35..0.55, 0.55..0.75 stack flush to the entry; Weed_Front z -10.18..-9.18 engages the Foundation front edge by 20 mm, Weed_Rear z 9.58..10.58. Bounds and precheck OK.
+
+**cemetery-the-stones — built dbdd3f6b, 959,552 B, round 1.** Hard gates: paint 5,806 / ink 5,806 / total 11,612, 2 draws, GLB 959,552 B, atlas 1024 (20,357 B), luma709 min 40.09 (0 px < 40), ink 0.0450 m, no near-black. All PASS. Tiles: no t.hatch/t.wear/t.blobs/cracks calls.
+
+- **roof — PASS 8:** Chapel_Roof, Chapel_Cross, Oak_Trunk, Oak_Canopy clean (3 bands, crisp shingle courses, cross outline, bark seams, leaf polygons, rivets). Chapel_Cross raised to y 4.4..5.25 standing on the roof ridge y 4.4; ribbed ring-inset relief on the gable roof, 10-sided trunk and octagonal canopy. Precheck OK.
+- **doors — PASS 8:** Gate_Arch, Gate_Lantern, Gate_Leaf_L/R, Chapel_Door, Chapel_Lantern, Notice_Board clean (arch panel, scroll bars, door panels + brass handle, lens frames, board border, rivets). Gate_Arch z -10.655..-10.305 and Gate_Lantern z -10.63..-10.33 proud of the gate line; Gate_Leaf_L/R z -10.54..-10.44 in the arch opening; Chapel_Door and Chapel_Lantern z 4.25..4.41 proud of Chapel_Body front z 4.40; Notice_Board z -10.50..-10.38 proud of the front fence z -10.45. No coplanar overlap.
+- **walls — PASS 8:** Gate_Pillar_L/R, Fence_Front_L/R, Fence_Back, Fence_Left_X, Fence_Right_X, Fence_Post_1..8, Chapel_Body, Chapel_Window clean (3 bands, block joints, pickets, post bands, stone joints, mullions, rivets). Gate pillars z -10.95..-9.95 frame the arch; fence panels have ring-inset relief; posts sit on the inner face of their panel (z -10.33, x +-13.78, z 10.63) with no overlap; Chapel_Window x -4.41..-4.25 engaged 10 mm in the wall and proud 80 mm.
+- **ground — PASS 9:** Ground_Slab, Gravel_Path, Headstone_1..12, Cross_1/2, Bench_1/2, Bush_Gate, Bush_Chapel clean (grass/gravel patches, stone borders, outlines, slat seams, leaf polygons, rivets). Headstones raised to y 0.2..1.3 (0.1 m taller, 8 rings), Cross_1/2 to y 0.2..1.5, Bench_1/2 to y 0.2..1.1, bushes to y 0.2..1.2; Gravel_Path y 0.20..0.28 sits on the slab top y 0.20. Precheck OK.
+
 ## Rulings summary
 
 | Job | Status | Score | Round |
@@ -71,5 +89,14 @@ Built head `8602a71a` (697,464 B, round 2) for roof/walls/ground fixes on top of
 | beacon-tower doors (r2 8602a71a) | PASS (critic-B) | 8 | 2 |
 | beacon-tower walls (r2 8602a71a) | PASS (critic-B) | 8 | 2 |
 | beacon-tower ground (r2 8602a71a) | PASS (critic-B) | 9 | 2 |
+| lake-the-shallows ground (r2 4214ca14) | PASS (critic-B) | 9 | 2 |
+| school-gym-the-gym roof (5b1a72ca) | PASS (critic-B) | 8 | 1 |
+| school-gym-the-gym doors (5b1a72ca) | PASS (critic-B) | 8 | 1 |
+| school-gym-the-gym walls (5b1a72ca) | PASS (critic-B) | 8 | 1 |
+| school-gym-the-gym ground (5b1a72ca) | PASS (critic-B) | 9 | 1 |
+| cemetery-the-stones roof (dbdd3f6b) | PASS (critic-B) | 8 | 1 |
+| cemetery-the-stones doors (dbdd3f6b) | PASS (critic-B) | 8 | 1 |
+| cemetery-the-stones walls (dbdd3f6b) | PASS (critic-B) | 8 | 1 |
+| cemetery-the-stones ground (dbdd3f6b) | PASS (critic-B) | 9 | 1 |
 
 Not verified: no renders were produced in this lane (critic-B judged from the built GLB, build.log, layout/build geometry and the atlas tile crops); no Blender run, no in-game swap, no manual phone view.
