@@ -1049,3 +1049,12 @@
 - **Minor note (not a fail):** painted rib bands use 16 ribs (0.78 m pitch) while the geometry seams are at 0.39 m pitch; they do not line up 1:1. Downspouts and knee braces were not added.
 
 **ROOF score: 8/10 PASS.**
+
+## Region polish: ROOF — town-hall (dcc4e9b4) — 8/10 (gate fail: ink)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `dcc4e9b4c08ef49afa10dd303926c304bb4f0520` (GLB 621,504 B; later walls build `e1caee4a` has the same roof geometry).
+- **Clean tiles:** ROOF painters `paint_roof_flat`, `paint_portico_roof`, `paint_cornice` have 0 hatch, 0 blobs, 0 wear. They paint 3 value bands, crisp seam lines, fasteners and dentils. No wave source remains on the roof.
+- **Geometry in GLB:** `Roof_Flat` has 33 x-rings over 19.2 m (0.6 m pitch) with 12 mm alternate ribs (`R_ROOF_FLAT`, y 8.188/8.200). Ridge cap box y 8.20–8.28 at z -0.14..0.14; 4 gutter lips y 7.96–8.06; 4 fascia strips y 7.64–7.96. `Portico_Roof` has ridge cap y 3.78–3.86 and gutter lip y 3.38–3.46. GLB shows the cap apex at y 8.28/8.31 and gutter verts at 8.06.
+- **Overlap / wave:** no new visible overlap on the roof; trim sits on roof edges.
+- **Gate checks:** GLB 621,504 B PASS (< 1.5 MB); paint 4,232 ≤ 6,000 PASS; total 8,464 ≤ 20,000 PASS; draws 2 PASS; atlas 1024 px, min luma 43, 0 px < 30 PASS; spec check PASS. **FAIL: ink max displacement 0.0750 m = 75 mm > 45 mm** (log: `maxdisp=0.0750 clamped=50`).
+- **Top fix:** ink shell cap is `2.5 * INK_T` with `INK_T = 0.030` (`layout.py` line 42) → 75 mm. Set `INK_T = 0.018` to cap ink at 45 mm.
