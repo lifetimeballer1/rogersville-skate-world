@@ -1,3 +1,7 @@
+# GROUND-PASS-8-beacon-tower
+# WALLS-PASS-7-beacon-tower
+# DOORS-PASS-6-beacon-tower
+# ROOF-PASS-5-beacon-tower
 """# fixpass1-beacon-tower-layout
 Shared layout for beacon-tower (spec models/specs/beacon-tower.md).
 
@@ -13,7 +17,7 @@ build_beacon_tower.py (in Blender). Pure-Python prism generator lives here so
 the precheck and the Blender builder run the same code.
 
 Tri accounting: 47 hull parts, 0 detail. Every spec row is met exactly:
-paint 3412, ink 3412, total 6824 (caps 6000 / 20000). Prism tris: fan caps
+paint 4108, ink 4108, total 8216 (caps 6000 / 20000). Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge). Solar_Panel uses a custom tilted-slab generator
@@ -278,40 +282,40 @@ for _nm, _r, _k in (("FOOT_F", R_FOOT_F, 5), ("FOOT_B", R_FOOT_B, 5), ("LEG", R_
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ---------------- Beacon_Paint (47 parts, 3412 tris; all hull) ----------------
-    ("Footing_FL", "Paint", (0.6, 0.25, 0.6), (-1.1, 0.125, -1.1), "#B4B2A6", 50, "prism",
+    # ---------------- Beacon_Paint (47 parts, 4108 tris; all hull) ----------------
+    ("Footing_FL", "Paint", (0.6, 0.28, 0.6), (-1.1, 0.14, -1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_F)),
-    ("Footing_FR", "Paint", (0.6, 0.25, 0.6), (1.1, 0.125, -1.1), "#B4B2A6", 50, "prism",
+    ("Footing_FR", "Paint", (0.6, 0.28, 0.6), (1.1, 0.14, -1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_F)),
-    ("Footing_BL", "Paint", (0.6, 0.25, 0.6), (-1.1, 0.125, 1.1), "#B4B2A6", 50, "prism",
+    ("Footing_BL", "Paint", (0.6, 0.28, 0.6), (-1.1, 0.14, 1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_B)),
-    ("Footing_BR", "Paint", (0.6, 0.25, 0.6), (1.1, 0.125, 1.1), "#B4B2A6", 50, "prism",
+    ("Footing_BR", "Paint", (0.6, 0.28, 0.6), (1.1, 0.14, 1.1), "#B4B2A6", 98, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_FOOT_B)),
-    ("Leg_FL", "Paint", (0.22, 2.8, 0.22), (-1.2, 1.65, -1.2), "#907060", 70, "prism",
+    ("Leg_FL", "Paint", (0.26, 2.8, 0.26), (-1.2, 1.65, -1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_FR", "Paint", (0.22, 2.8, 0.22), (1.2, 1.65, -1.2), "#907060", 70, "prism",
+    ("Leg_FR", "Paint", (0.26, 2.8, 0.26), (1.2, 1.65, -1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_BL", "Paint", (0.22, 2.8, 0.22), (-1.2, 1.65, 1.2), "#907060", 70, "prism",
+    ("Leg_BL", "Paint", (0.26, 2.8, 0.26), (-1.2, 1.65, 1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Leg_BR", "Paint", (0.22, 2.8, 0.22), (1.2, 1.65, 1.2), "#907060", 70, "prism",
+    ("Leg_BR", "Paint", (0.26, 2.8, 0.26), (1.2, 1.65, 1.2), "#907060", 94, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_LEG)),
-    ("Brace_Front", "Paint", (2.3, 1.6, 0.1), (0.0, 1.6, -1.2), "#907060", 70, "prism",
+    ("Brace_Front", "Paint", (2.3, 1.6, 0.12), (0.0, 1.6, -1.2), "#907060", 82, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Back", "Paint", (2.3, 1.6, 0.1), (0.0, 1.6, 1.2), "#907060", 70, "prism",
+    ("Brace_Back", "Paint", (2.3, 1.6, 0.12), (0.0, 1.6, 1.2), "#907060", 82, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Left", "Paint", (0.1, 1.6, 2.3), (-1.2, 1.6, 0.0), "#907060", 70, "prism",
+    ("Brace_Left", "Paint", (0.12, 1.6, 2.3), (-1.2, 1.6, 0.0), "#907060", 82, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Brace_Right", "Paint", (0.1, 1.6, 2.3), (1.2, 1.6, 0.0), "#907060", 70, "prism",
+    ("Brace_Right", "Paint", (0.12, 1.6, 2.3), (1.2, 1.6, 0.0), "#907060", 82, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BRACE)),
-    ("Deck", "Paint", (2.8, 0.2, 2.8), (0.0, 3.15, 0.0), "#8C7A64", 280, "prism",
+    ("Deck", "Paint", (2.84, 0.2, 2.84), (0.0, 3.15, 0.0), "#8C7A64", 328, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_DECK)),
-    ("Rail_Post_FL", "Paint", (0.1, 1.0, 0.1), (-1.35, 3.75, -1.35), "#6A5040", 48, "prism",
+    ("Rail_Post_FL", "Paint", (0.12, 1.04, 0.12), (-1.35, 3.77, -1.35), "#6A5040", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_POST)),
-    ("Rail_Post_FR", "Paint", (0.1, 1.0, 0.1), (1.35, 3.75, -1.35), "#6A5040", 48, "prism",
+    ("Rail_Post_FR", "Paint", (0.12, 1.04, 0.12), (1.35, 3.77, -1.35), "#6A5040", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_POST)),
-    ("Rail_Post_BL", "Paint", (0.1, 1.0, 0.1), (-1.35, 3.75, 1.35), "#6A5040", 48, "prism",
+    ("Rail_Post_BL", "Paint", (0.12, 1.04, 0.12), (-1.35, 3.77, 1.35), "#6A5040", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_POST)),
-    ("Rail_Post_BR", "Paint", (0.1, 1.0, 0.1), (1.35, 3.75, 1.35), "#6A5040", 48, "prism",
+    ("Rail_Post_BR", "Paint", (0.12, 1.04, 0.12), (1.35, 3.77, 1.35), "#6A5040", 60, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_POST)),
     ("Rail_Front", "Paint", (2.8, 0.1, 0.1), (0.0, 4.15, -1.35), "#6A5040", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_RAIL_F)),
@@ -355,7 +359,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ELEM)),
     ("Yagi_Elem_3", "Paint", (0.08, 0.6, 0.08), (0.7, 8.25, 0.0), "#8B939C", 40, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_ELEM)),
-    ("Tarp_Canopy", "Paint", (2.0, 0.1, 1.8), (-0.25, 4.25, 0.6), "#6E7048", 180, "prism",
+    ("Tarp_Canopy", "Paint", (2.0, 0.115, 1.8), (-0.25, 4.2575, 0.6), "#6E7048", 252, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_TARP)),
     ("Floodlight_Arm", "Paint", (0.6, 0.12, 0.12), (1.6, 4.15, -0.4), "#56606A", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_ARM)),
@@ -363,19 +367,158 @@ PARTS = [
      dict(axis="x", prof="pent", c=0.0, cap="fan", rings=R_HEAD)),
     ("Solar_Panel", "Paint", (1.0, 1.6, 2.2), (-1.8, 0.95, 0.2), "#3B4A5A", 180, "tilt",
      dict(thick=0.12, rings=R_SOLAR)),
-    ("Solar_Foot", "Paint", (1.0, 0.15, 1.0), (-1.8, 0.075, 0.2), "#B4B2A6", 56, "prism",
+    ("Solar_Foot", "Paint", (1.0, 0.19, 1.0), (-1.8, 0.095, 0.2), "#B4B2A6", 80, "prism",
      dict(axis="z", prof="pent", c=0.0, cap="flat", rings=R_SFOOT)),
-    ("Generator", "Paint", (1.1, 0.8, 0.6), (0.6, 0.4, -1.8), "#C97A3F", 200, "prism",
+    ("Generator", "Paint", (1.13, 0.8, 0.6), (0.615, 0.4, -1.8), "#C97A3F", 272, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_GEN)),
-    ("Fuel_Can", "Paint", (0.4, 0.55, 0.3), (1.35, 0.275, -1.5), "#A6512A", 90, "prism",
+    ("Fuel_Can", "Paint", (0.44, 0.55, 0.3), (1.35, 0.275, -1.5), "#A6512A", 114, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", rings=R_CAN)),
-    ("Battery_Bank", "Paint", (0.9, 0.6, 0.7), (0.75, 0.3, 1.75), "#56606A", 120, "prism",
+    ("Battery_Bank", "Paint", (0.9, 0.6, 0.74), (0.75, 0.3, 1.73), "#56606A", 192, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_BATT)),
     ("Flag", "Paint", (0.9, 0.5, 0.08), (0.54, 7.5, 0.0), "#A6512A", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FLAG)),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
+
+
+# ROOF-PASS-5-beacon-tower: raised tarp hems and seam strips on Tarp_Canopy.
+def roof_extras(name):
+    if name != "Tarp_Canopy":
+        return [], []
+    boxes = [
+        (-1.25, -1.19, 4.30, 4.315, -0.30, 1.50),   # left hem
+        (0.69, 0.75, 4.30, 4.315, -0.30, 1.50),     # right hem
+        (-0.85, -0.79, 4.30, 4.312, -0.26, 1.46),   # seam 1
+        (-0.35, -0.29, 4.30, 4.312, -0.26, 1.46),   # seam 2
+        (0.15, 0.21, 4.30, 4.312, -0.26, 1.46),     # seam 3
+        (0.55, 0.61, 4.30, 4.312, -0.26, 1.46),     # seam 4
+    ]
+    vs, fs = [], []
+    for (x0, x1, y0, y1, z0, z1) in boxes:
+        p = dict(axis="x", prof="rect", c=0.0, cap="flat",
+                 rings=[(x0, 0.0), (x1, 0.0)])
+        v, f = gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                         (x1 - x0, y1 - y0, z1 - z0))
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+
+# DOORS-PASS-6-beacon-tower: generator service door and battery cabinet door.
+def door_extras(name):
+    if name == "Generator":
+        boxes = [
+            (1.15, 1.17, 0.12, 0.68, -2.02, -1.96),   # left post
+            (1.15, 1.17, 0.12, 0.68, -1.64, -1.58),   # right post
+            (1.15, 1.17, 0.62, 0.68, -1.96, -1.64),   # top rail
+            (1.15, 1.17, 0.12, 0.18, -1.96, -1.64),   # bottom rail
+            (1.15, 1.16, 0.18, 0.62, -1.96, -1.64),   # recessed leaf
+            (1.16, 1.18, 0.34, 0.44, -1.74, -1.68),   # handle
+        ]
+    elif name == "Battery_Bank":
+        boxes = [
+            (0.42, 0.48, 0.08, 0.52, 1.37, 1.40),     # left post
+            (1.02, 1.08, 0.08, 0.52, 1.37, 1.40),     # right post
+            (0.48, 1.02, 0.46, 0.52, 1.37, 1.40),     # top rail
+            (0.48, 1.02, 0.08, 0.14, 1.37, 1.40),     # bottom rail
+            (0.48, 1.02, 0.14, 0.46, 1.385, 1.40),    # recessed leaf
+            (0.90, 0.96, 0.26, 0.34, 1.36, 1.385),    # handle
+        ]
+    else:
+        return [], []
+    vs, fs = [], []
+    for (x0, x1, y0, y1, z0, z1) in boxes:
+        p = dict(axis="x", prof="rect", c=0.0, cap="flat",
+                 rings=[(x0, 0.0), (x1, 0.0)])
+        v, f = gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                         (x1 - x0, y1 - y0, z1 - z0))
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+
+# WALLS-PASS-7-beacon-tower: raised collars, brace rail, deck fascia, post caps.
+def wall_extras(name):
+    boxes = []
+    if name in ("Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR"):
+        cx = -1.2 if name.endswith("L") else 1.2
+        cz = -1.2 if name[-2] == "F" else 1.2
+        boxes = [
+            (cx - 0.13, cx + 0.13, 0.25, 0.35, cz - 0.13, cz + 0.13),   # base collar
+            (cx - 0.13, cx + 0.13, 2.95, 3.05, cz - 0.13, cz + 0.13),   # cap collar
+        ]
+    elif name == "Brace_Front":
+        boxes = [(-1.15, 1.15, 1.52, 1.68, -1.26, -1.14)]
+    elif name == "Brace_Back":
+        boxes = [(-1.15, 1.15, 1.52, 1.68, 1.14, 1.26)]
+    elif name == "Brace_Left":
+        boxes = [(-1.26, -1.14, 1.52, 1.68, -1.15, 1.15)]
+    elif name == "Brace_Right":
+        boxes = [(1.14, 1.26, 1.52, 1.68, -1.15, 1.15)]
+    elif name == "Deck":
+        boxes = [
+            (-1.42, 1.42, 3.05, 3.15, -1.42, -1.40),   # front fascia
+            (-1.42, 1.42, 3.05, 3.15, 1.40, 1.42),     # back fascia
+            (-1.42, -1.40, 3.05, 3.15, -1.40, 1.40),   # left fascia
+            (1.40, 1.42, 3.05, 3.15, -1.40, 1.40),     # right fascia
+        ]
+    elif name in ("Rail_Post_FL", "Rail_Post_FR", "Rail_Post_BL", "Rail_Post_BR"):
+        cx = -1.35 if name.endswith("L") else 1.35
+        cz = -1.35 if name[-2] == "F" else 1.35
+        boxes = [(cx - 0.06, cx + 0.06, 4.25, 4.29, cz - 0.06, cz + 0.06)]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for (x0, x1, y0, y1, z0, z1) in boxes:
+        p = dict(axis="x", prof="rect", c=0.0, cap="flat",
+                 rings=[(x0, 0.0), (x1, 0.0)])
+        v, f = gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                         (x1 - x0, y1 - y0, z1 - z0))
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+
+# GROUND-PASS-8-beacon-tower: anchor plates, solar mount rails, fuel can skids.
+def ground_extras(name):
+    boxes = []
+    if name in ("Footing_FL", "Footing_FR", "Footing_BL", "Footing_BR"):
+        cx = -1.1 if name.endswith("L") else 1.1
+        cz = -1.1 if name[-2] == "F" else 1.1
+        for dx in (-0.22, 0.22):
+            for dz in (-0.22, 0.22):
+                boxes.append((cx + dx - 0.04, cx + dx + 0.04, 0.25, 0.28,
+                              cz + dz - 0.04, cz + dz + 0.04))
+    elif name == "Solar_Foot":
+        boxes = [
+            (-2.25, -1.35, 0.15, 0.19, -0.15, -0.05),
+            (-2.25, -1.35, 0.15, 0.19, 0.45, 0.55),
+        ]
+    elif name == "Fuel_Can":
+        boxes = [
+            (1.13, 1.57, 0.0, 0.04, -1.63, -1.57),
+            (1.13, 1.57, 0.0, 0.04, -1.43, -1.37),
+        ]
+    if not boxes:
+        return [], []
+    vs, fs = [], []
+    for (x0, x1, y0, y1, z0, z1) in boxes:
+        p = dict(axis="x", prof="rect", c=0.0, cap="flat",
+                 rings=[(x0, 0.0), (x1, 0.0)])
+        v, f = gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                         (x1 - x0, y1 - y0, z1 - z0))
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
 DETAIL_PARTS = []
 HULL_PARTS = [p[0] for p in PARTS]
 GROUPS = ["Paint"]
@@ -426,8 +569,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 47 and tot == 3412 and len(HULL_PARTS) == 47 and not DETAIL_PARTS
-    assert HULL_TRIS == 3412
+    assert len(PARTS) == 47 and tot == 4108 and len(HULL_PARTS) == 47 and not DETAIL_PARTS
+    assert HULL_TRIS == 4108
     assert len(TILE_PX) == 47 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Beacon_Paint" and PREFIX + "_ink" == "Beacon_ink"
     for _n in ("Beacon_Deck", "Beacon_Mast", "Beacon_Top_Light", "Beacon_Dish", "Beacon_Yagi_Boom",

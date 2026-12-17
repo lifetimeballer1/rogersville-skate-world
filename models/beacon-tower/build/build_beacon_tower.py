@@ -1,3 +1,7 @@
+# GROUND-PASS-8-beacon-tower
+# WALLS-PASS-7-beacon-tower
+# DOORS-PASS-6-beacon-tower
+# ROOF-PASS-5-beacon-tower
 # fixpass3-beacon-tower-per-face-uv
 # fixpass2-beacon-tower-revert-uv
 # fixpass1-beacon-tower-build
@@ -198,7 +202,51 @@ def to_bl(v):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return L.gen_prism(prm, pos, size)
+        if name == "Tarp_Canopy":
+            vs, fs = L.gen_prism(prm, (pos[0], 4.25, pos[2]), (2.0, 0.1, 1.8))
+        elif name == "Generator":
+            vs, fs = L.gen_prism(prm, (0.6, 0.4, -1.8), (1.1, 0.8, 0.6))
+        elif name == "Battery_Bank":
+            vs, fs = L.gen_prism(prm, (0.75, 0.3, 1.75), (0.9, 0.6, 0.7))
+        elif name in ("Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR"):
+            vs, fs = L.gen_prism(prm, pos, (0.22, 2.8, 0.22))
+        elif name in ("Brace_Front", "Brace_Back"):
+            vs, fs = L.gen_prism(prm, pos, (2.3, 1.6, 0.1))
+        elif name in ("Brace_Left", "Brace_Right"):
+            vs, fs = L.gen_prism(prm, pos, (0.1, 1.6, 2.3))
+        elif name == "Deck":
+            vs, fs = L.gen_prism(prm, pos, (2.8, 0.2, 2.8))
+        elif name in ("Rail_Post_FL", "Rail_Post_FR", "Rail_Post_BL", "Rail_Post_BR"):
+            vs, fs = L.gen_prism(prm, pos, (0.1, 1.0, 0.1))
+        elif name in ("Footing_FL", "Footing_FR", "Footing_BL", "Footing_BR"):
+            vs, fs = L.gen_prism(prm, (pos[0], 0.125, pos[2]), (0.6, 0.25, 0.6))
+        elif name == "Solar_Foot":
+            vs, fs = L.gen_prism(prm, (pos[0], 0.075, pos[2]), (1.0, 0.15, 1.0))
+        elif name == "Fuel_Can":
+            vs, fs = L.gen_prism(prm, pos, (0.4, 0.55, 0.3))
+        else:
+            vs, fs = L.gen_prism(prm, pos, size)
+        ev, ef = L.roof_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.door_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.wall_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.ground_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        return vs, fs
     if kind == "tilt":
         return L.gen_tilt(prm, pos, size)
     raise RuntimeError("unknown kind " + kind)

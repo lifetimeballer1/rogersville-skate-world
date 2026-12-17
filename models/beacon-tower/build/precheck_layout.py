@@ -1,3 +1,4 @@
+# ROOF-PASS-5-beacon-tower
 """Pure-Python precheck of layout.py: tris, positive volume, exact AABB, bounds.
 Uses the same gen_prism / gen_tilt as build_beacon_tower.py (shared in layout.py)."""
 import os
@@ -8,10 +9,17 @@ sys.path.insert(0, HERE)
 import layout as L
 
 
+# ROOF-PASS-5-beacon-tower: use real build_geom (roof extras) via AST.
+import ast as _ast
+_BP = os.path.join(HERE, "build_beacon_tower.py")
+_src = open(_BP, "r", encoding="utf-8").read()
+_fn = {n.name: n for n in _ast.parse(_src).body if isinstance(n, _ast.FunctionDef)}
+_ns = {"L": L}
+exec(compile(_ast.Module(body=[_fn["build_geom"]], type_ignores=[]), _BP, "exec"), _ns)
+
+
 def geom(p):
-    if p[6] == "tilt":
-        return L.gen_tilt(p[7], p[3], p[2])
-    return L.gen_prism(p[7], p[3], p[2])
+    return _ns["build_geom"](p)
 
 
 bad = 0
