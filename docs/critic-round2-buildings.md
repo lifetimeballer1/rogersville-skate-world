@@ -1072,3 +1072,17 @@
   3. Optional: cut a 0.06 m recess in `Body` front/side walls behind each casing, or accept 0.20–0.26 m applied casing.
 
 **DOORS / WINDOWS score: 8/10 on region detail and clean paint; gate FAIL (ink).**
+
+## Region polish: WALLS / TRIM — town-hall (e1caee4a) — 7/10 (gate fail: ink)
+
+- **Date:** 2026-12-17. **Region:** WALLS and TRIM only. **Built head:** `e1caee4ae94df6de5e34fab39b8ddd32cfb6ea69` ("town-hall walls and trim pass build", GLB 642,484 B).
+- **Clean tiles:** wall/trim painters `paint_body`, `paint_foundation`, `paint_belt`, `paint_cornice`, `paint_column`, `paint_step`, `paint_rear_stoop` have 0 hatch, 0 blobs, 0 wear. They paint 3 value bands, crisp brick courses/block joints/flutes and fasteners. Dirty tiles left are not walls: `paint_flagpole` and `paint_notice_board` (roof props), `paint_portico_floor` (ground), `paint_sandbags` (props).
+- **Geometry in GLB:** corner boards 0.12 × 0.12 m at 4 corners, y 0.60–7.60, 16 mm proud (x 9.696..9.816; GLB shows both 9.800 wall and 9.816 board planes). Plinth band y 0.60–0.76 and eave band y 7.36–7.60, 16 mm proud (z 5.696..5.816; GLB confirms). Column bases/caps 0.36 × 0.36 × 0.16 at y 0.60–0.76 and 3.24–3.40 (GLB col verts x -2.88..-2.52, y 0.6/0.76/3.24/3.4).
+- **Overlap:** at each of the 4 corners the corner board box overlaps the plinth box (0.12 × 0.16 m) and the eave box (0.12 × 0.24 m). Their outer faces share the planes x = ±9.816 and z = ±5.816 → 8 coplanar patches per face pair that can z-fight (shimmer at corners).
+- **Gate checks:** GLB 642,484 B PASS; paint 4,472 ≤ 6,000 PASS; total 8,944 ≤ 20,000 PASS; draws 2 PASS; atlas 1024 px, min luma 43, 0 px < 30 PASS; spec PASS. **FAIL: ink max displacement 75 mm > 45 mm** (`maxdisp=0.0750 clamped=50`).
+- **Top fixes (exact):**
+  1. `_wall_extras` (`Body`): stop plinth and eave boxes at the corner boards — change x span -9.816..9.816 to -9.696..9.696 on front/back bands, and z span -5.696..5.696 unchanged on side bands; then bands butt the boards with no shared outer face.
+  2. Ink: set `layout.py` `INK_T = 0.018` (cap 45 mm).
+  3. Optional: widen corner boards from 0.12 m to 0.16 m so the 16 mm relief reads at game distance.
+
+**WALLS / TRIM score: 7/10 (clean paint and real trim, but corner coplanar overlap; gate FAIL ink).**
