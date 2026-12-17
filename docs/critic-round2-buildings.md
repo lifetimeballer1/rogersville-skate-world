@@ -138,3 +138,117 @@
 - **Ranked for next fix pass:** 1) P0 evidence pack; 2) lift 13k atlas px to ≥ 40; 3) optional posts/flaps for the notice board and roof check.
 
 ---
+
+## Batch 2
+
+### 5. survivor-camp — PR #127 — **5/10 FAIL** (provisional)
+
+- **Live head:** `model/survivor-camp` `c62a942` ("fix pass 1"), matches the runner. Fix scope (`models/fixpass/survivor-camp/`): atlas luma floor 40, ground seating +0.10 m on the pad top, ink growth cap 0.045 m + top clamp 6.530 m.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 592,088 B / `76d785fd7d36868b…`; manifest 592,088 | PASS |
+| Tris | — | 3,064 + 3,064 = 6,128 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 29 (27 empties + 2 mesh) | PASS |
+| Atlas luma | **min 27.93; 1,529 px < 30** (`Campfire_Logs`) | min 40.62, mean 85.5; **0 px < 30, 0 px < 40** | PASS (P0-2 closed) |
+| Ink max growth | 75.0 mm cap (38 verts at cap, 109 > 70); 135 verts inward to -45.6 mm | +31.8 mm max (x/z +31.8, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±7, y 0..6.5, z ±6 | exact; ink top 6.530 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch on the branch. |
+| P0-2 Near-black atlas (min 27.93, 1,529 px < 30) | **CLOSED** | Min 40.62; 0 px < 30, 0 px < 40. |
+| P1-1 UV anisotropy up to 40x (1,052 tris > 5x, 712 > 10x, 406 > 20x, p95 33.2) | **STILL OPEN** | Unchanged: Wall_Back 40.0x, Wall_L/R 33.2x, Gate_Leaf 20.5x, Tower_Post 20.3x, Trader_Canopy 20.0x, Trader_Post 16.5x, Gate_Crossbar 16.0x, Wall_Front 15.4x. The fix did not touch UVs. |
+| P1-2 Ink cap/inward load (38 verts at 75 mm, min -45.6 mm) | **CLOSED for cap** | Max growth 31.8 mm, top clamp 6.530; inward fold not re-derived (fix only clamps growth). |
+| Ground seating (fix claim) | **PASS** | Walls, gate, tents, counter, posts, campfire, crate and tower posts all start at y 0.10 on Camp_Tarp_Ground top 0.10 (pad y 0..0.10). |
+
+- **New / residual:** none found beyond the open UV item and evidence P0.
+- **Ranked for next fix pass:** 1) P0 evidence pack (renders + 390x844 HUD + qa-log); 2) UV aspect-fit on walls, gate, tower posts and trader posts (max 40x → ≤ 3x); 3) check inward ink fold on the clamp after UV work.
+
+### 6. farmhouse — PR #128 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/farmhouse` `351baf3` ("fix pass 1"), matches the runner. Fix scope: atlas luma floor 40, door/front windows flush on wall z -3.4, side windows flush on x ±6.0, ink growth cap 0.045 m + top clamp 8.530 m.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 681,312 B / `ed00a2c971f1db33…`; manifest 681,312 | PASS |
+| Tris | 3,832 paint | 3,832 + 3,832 = 7,664 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 23 (21 empties + 2 mesh) | PASS |
+| Atlas luma | **min 28.55; 7,383 px < 30** (both boarded lower windows) | min 40.05, mean 83.4; **0 px < 30, 0 px < 40** | PASS (P0-2 closed) |
+| Ink max growth | 75.0 mm cap (50 verts at cap, 73 > 70); 96 verts inward to -45.3 mm | +31.8 mm max (x/z +31.8, top +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±6.5, y 0..8.5, z ±5.5 | exact; ink top 8.530 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P0-2 Near-black atlas (min 28.55, 7,383 px < 30) | **CLOSED** | Min 40.05; 0 px < 40. |
+| P1-1 UV anisotropy (1,369 tris > 5x, 632 > 10x, 136 > 20x, 60 > 50x, max 68.9) | **STILL OPEN** | Unchanged: Porch_Rail 68.9x (60 tris), Porch_Roof 65.0x (260 tris), Porch_Deck 43.4x (160 tris), Porch_Post 17.4x, Steps 16.7x, Door 14.1x, windows 9.3–10.6x, Chimney 9.5x. |
+| P1-2 Interpenetration / hidden tris 1,011 / 3,832 (26.4%) | **PARTLY FIXED, STILL OPEN** | Door (z -3.56..-3.40) and front windows moved flush on the wall plane z -3.4; side windows flush on x ±6.0..±6.16 — those no longer sink into the wall. But Kudzu (x 4.4..6.4, y 0..3.0, z 3.8..5.4) still overlaps House_Body (x ±6.0, z -3.4..5.0) by 1.6 × 1.2 × 2.4 m (≈4.6 m³), and Porch_Deck (y 0..0.3, z -4.9..-3.4) still sits inside Foundation (y 0..0.6, z -5.5..5.5) — pass-1 counted 152/160 Porch_Deck tris and 117 Kudzu tris hidden there. |
+| P1-3 Ink cap/pinch (50 verts at 75 mm, min -45.3 mm) | **CLOSED for cap** | Max growth 31.8 mm; inward fold not re-derived. |
+
+- **New / residual:** none new; the UV panel (porch rail/roof/deck) and the kudzu/deck burial are the same items from pass 1.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) Porch_Rail / Porch_Roof / Porch_Deck / posts UV aspect-fit (max 68.9x → ≤ 3x); 3) pull Kudzu out of the House_Body corner and either cut the Foundation under the deck or lift the deck on piers so it is not a solid buried slab; 4) check ink inward fold.
+
+### 7. lake-the-shallows — PR #130 — **4/10 FAIL** (provisional)
+
+- **Live head:** `model/lake-the-shallows` `713a8e4` ("fix pass 1"), matches the runner. Fix scope: atlas luma floor 40, ink growth cap 0.045 m + top clamp 2.530 m; ground parts already seated, **no part moves**.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 877,788 B / `4892ac2464a0cff1…`; manifest 877,788 | PASS |
+| Tris | — | 4,666 + 4,666 = 9,332 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 45 (43 empties + 2 mesh) | PASS |
+| Atlas luma | **min 21.99; 7,677 px < 30** (3 tiles) | min 40.12, mean 87.7; **0 px < 30, 0 px < 40** | PASS (P0-2 closed) |
+| Ink max growth | 75.0 mm cap (2 verts); 351 verts inward to -47.8 mm | +30.1 mm max (top +30.0, z +30.1, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±9, y 0..2.5, z ±7 | exact; ink top 2.530 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P0-2 Near-black atlas (min 21.99, 7,677 px < 30 on 3 tiles) | **CLOSED** | Min 40.12; 0 px < 40. |
+| P1-1 UV anisotropy (1,181 tris > 5x, 962 > 10x, 728 > 20x, 364 > 50x, max 90.0) | **STILL OPEN** | Unchanged: Ground_Slab 90.0x, Dock_Deck 33.5x, Tarp_Canopy 25.2x, Lily_Pads_1 20.0x, Rowboat_Hull 10.1x. No UV work in the fix. |
+| P1-2 Log_Bench_1 collides with Tent_Rust (30/64 + 4 tris hidden) | **STILL OPEN** | Parts did not move: AABB overlap 0.206 m³ (1.4 × 0.42 × 0.35) between Tent_Rust and Log_Bench_1. |
+| P1-3 Dock/platform contact overlaps (minor; Dock_Post_1..4 in Dock_Deck 8 tris each, lantern in post) | **STILL OPEN** | Unmoved: Dock_Deck x each of 4 Dock_Posts 0.010 m³, Dock_Deck x Shore_Rock_2 0.013 m³, Campfire_Tripod x Campfire_Pot 0.044 m³. |
+| P1-4 Ink pinch (351 verts inward to -47.8 mm on terrain/water/boat) | **CLOSED for cap** | Max growth 30.1 mm; inward fold from terrain unchanged (not re-derived). |
+
+- **New / residual:** none new.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) UV tile/split the ground slab, dock deck, tarp and pads (max 90x → ≤ 3x); 3) move Log_Bench_1 clear of Tent_Rust (0.206 m³ overlap, 30/64 bench tris hidden); 4) seat Dock_Lantern off Dock_Post_1 and clean the minor post/pot overlaps.
+
+### 8. farm-the-orchard — PR #132 — **3/10 FAIL** (provisional)
+
+- **Live head:** `model/farm-the-orchard` `ec82a3d` ("fix pass 1"), matches the runner. Fix scope: atlas luma floor 40, same-path guard, ink growth cap 0.045 m + top clamp 9.030 m; ground parts already seated, **no part moves**.
+- **Hard gates**
+
+| Gate | Pass-1 | Fixed head | Result |
+|---|---|---|---|
+| Bytes / SHA | — | 1,129,848 B / `938a923e044fcb1e…`; manifest 1,129,848 | PASS (< 1.5 MB) |
+| Tris | — | 5,998 + 5,998 = 11,996 | PASS |
+| Draws / materials / nodes | 2 / 2 | 2 / 2 / 45 (43 empties + 2 mesh) | PASS |
+| Atlas luma | **min 23.93; 19,450 px < 30** (14 tiles) | min 40.12, mean 94.7; **0 px < 30, 0 px < 40** | PASS (P0-2 closed) |
+| Ink max growth | 75.0 mm cap (2 verts); 459 verts inward to -38.9 mm | +30.0 mm max (top +30.0, x/z +30.0, bottom 0) | PASS (cap 45 mm) |
+| Bounds / top | x ±12, y 0..9, z ±9 | exact; ink top 9.030 | PASS |
+
+- **Pass-1 items**
+
+| Item | Status | Evidence |
+|---|---|---|
+| P0-1 No evidence pack | **STILL OPEN** | No new screenshot, qa-log entry or verify branch. |
+| P0-2 Near-black atlas (min 23.93, 19,450 px < 30 on 14 tiles) | **CLOSED** | Min 40.12; 0 px < 40. |
+| P1-1 Tractor collides with Barn_Body and clips | **STILL OPEN** | Parts did not move: Barn_Body x Tractor_Body 0.288 m³ (0.8 × 0.9 × 0.4), Barn_Body x Tractor_Wheel_RL 0.168 m³ (0.34 × 1.1 × 0.45), Tractor_Body x each wheel 0.036–0.057 m³. Pass-1 counted 40 + 17 hidden tris. |
+| P1-2 Shed reads as a solid box; both shed posts buried | **STILL OPEN** | Shed_Body is still a solid 5 × 2.6 × 3.8 m box (x 5.5..10.5, y 0.3..2.9, z -4.4..-0.6, 340 tris, painted interior, no open front); Shed_Post_L/R each overlap Shed_Body 0.044 m³ (0.14 × 2.6 × 0.12) and are buried. |
+| P1-3 Ink pinch on slabs (459 inward to -38.9 mm) | **CLOSED for cap** | Max growth 30.0 mm; inward fold on slabs unchanged (not re-derived). |
+| P1-4 UV anisotropy (1,172 tris > 5x, 700 > 10x, 502 > 20x, 204 > 50x, max 80.1) | **STILL OPEN** | Unchanged: Ground_Slab 80.1x, Fence_Rail 43.8x, Silo_Ladder 40.1x, Tilled_Row 33.7x, Shed_Post 18.6x. No UV work in the fix. |
+
+- **New / residual:** none new.
+- **Ranked for next fix pass:** 1) P0 evidence pack; 2) move the tractor clear of Barn_Body (0.456 m³ combined overlap) and open the shed front (real posts, not buried in a solid box); 3) UV aspect-fit Ground_Slab, fence rails, silo ladder and tilled rows (max 80x → ≤ 3x); 4) check ink inward fold on the slabs.
+
+---
