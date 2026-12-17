@@ -368,7 +368,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 889 KB | — |
+| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 966 KB | — |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
@@ -646,7 +646,7 @@ were run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 910,684 B (889 KB) | `0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0` |
+| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 989,272 B (966 KB) | `b3535fa748e5db2c4aa2108e4fd9f10a1f5e7762b8d42deeb8e4e91c736d70bf` |
 
 - **Nodes:** root `country-church` (at ground centre origin), paint mesh
   `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
