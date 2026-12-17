@@ -13,6 +13,7 @@
 
 import { normalizeReport, raidHitDamage } from './siege.js';
 import { raiderMaxHp } from './weapons.js';
+import { cloneSkinnedScene } from './skinned_clone.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
 export const RAIDER_HIT_INTERVAL = 2.5;
@@ -221,7 +222,7 @@ export function createNightRaid(opts = {}) {
     if (tpl) {
       const g = new THREE.Group();
       g.name = 'night-raider-' + index;
-      const inst = tpl.clone(true);
+      const inst = cloneSkinnedScene(tpl);
       inst.traverse((o) => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
         if (o.userData) o.userData.rswSharedGeometry = true;
