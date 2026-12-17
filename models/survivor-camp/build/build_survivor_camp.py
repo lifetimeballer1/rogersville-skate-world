@@ -1,3 +1,4 @@
+# ROOF-PASS-5-survivor-camp
 # fixpass4-survivor-camp-uv-1px-inset
 # fixpass3-survivor-camp-per-face-uv-clamp
 # fixpass2-survivor-camp-per-face-uv
@@ -9,7 +10,7 @@
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 26 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 26 parts (26 hull, 0 detail), 3064 paint + 3064 ink tris, 2 draws,
+# 26 parts (26 hull, 0 detail), 3136 paint + 3136 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node survivor-camp.
 import bpy
 import bmesh
@@ -275,10 +276,27 @@ def gen_prism(p, pos, size):
     return verts, faces
 
 
+def _extra_box(b):
+    # ROOF-PASS-5-survivor-camp: axis-z box in spec coords (x0,x1,y0,y1,z0,z1)
+    x0, x1, y0, y1, z0, z1 = b
+    bp = dict(axis="z", prof="rect", c=0.0, cap="flat", rings=[(z0, 0.0), (z1, 0.0)])
+    return gen_prism(bp, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return gen_prism(prm, pos, size)
+        sh = L.SHRINK.get(name)
+        if sh:
+            size = (size[0] - sh[0], size[1] - sh[1], size[2] - sh[2])
+        vs, fs = gen_prism(prm, pos, size)
+        for b in L.EXTRAS.get(name, ()):
+            bv, bf = _extra_box(b)
+            off = len(vs)
+            vs = list(vs) + list(bv)
+            fs = list(fs) + [tuple(off + i for i in face) for face in bf]
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 
@@ -497,7 +515,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 3064, src_tris
+        assert src_tris == 3136, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -569,7 +587,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 3064
+        root["source_tris"] = 3136
         root["source_bounds"] = [-7.0, 0.0, -6.0, 7.0, 6.5, 6.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -598,7 +616,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=26 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 3064, paint_tris
+        assert paint_tris == 3136, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:

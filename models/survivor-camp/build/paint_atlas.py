@@ -1,3 +1,4 @@
+# ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-atlas
 Hand-painted 1024 px atlas for survivor-camp (system Python + PIL).
 
@@ -653,49 +654,26 @@ def paint_tower_cabin(t, col, rng):
 
 
 def paint_tower_roof(t, col, rng):
-    light = mix(col, (216, 226, 234), 0.42)
-    dark = mix(col, (26, 32, 40), 0.44)
-    deep = mix(dark, (10, 14, 18), 0.45)
-    rust = RUST
-    bands_v(t, col, rng, light, dark)
-    # 5 standing seams (vertical in u) and panel tint blocks
-    ns = 5
-    for k in range(ns):
-        u0 = k / float(ns)
-        u1 = (k + 1) / float(ns)
-        if k % 2 == 0:
-            t.rect(u0 + 0.01, 0.05, u1 - 0.01, 0.94, mix(col, light, 0.12))
-    for k in range(1, ns):
-        u = k / float(ns)
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.9)
-        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, light, 0.45), 1.0)
-    t.rect(0.0, 0.0, 1.0, 0.07, light)
-    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
-    t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.40))
-    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.6)
-    # rust patches, streaks and dents
-    for _ in range(4):
-        cu = rng.uniform(0.08, 0.92)
-        cv = rng.uniform(0.62, 0.94)
-        t.ell(cu, cv, rng.uniform(0.05, 0.10), rng.uniform(0.03, 0.06), mix(rust, col, rng.uniform(0.10, 0.30)))
-        t.ell(cu - 0.01, cv - 0.012, rng.uniform(0.03, 0.05), rng.uniform(0.015, 0.03),
-              mix(rust, (236, 170, 120), 0.35))
-    for _ in range(7):
-        u = rng.uniform(0.06, 0.94)
-        v0 = rng.uniform(0.10, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.16, 0.36))],
-               mix(rust, col, rng.uniform(0.10, 0.40)), rng.uniform(1.2, 2.2))
-    for k in range(1, 9):
-        u = k / 9.0
-        t.ell(u, 0.13, 0.009, 0.014, deep)
-        t.ell(u - 0.002, 0.126, 0.004, 0.007, mix(light, (244, 248, 252), 0.40))
-        t.ell(u, 0.88, 0.009, 0.014, deep)
-        t.ell(u - 0.002, 0.876, 0.004, 0.007, mix(light, (244, 248, 252), 0.40))
-    t.blobs(mix(dark, deep, 0.40), 7, 0.03, 0.12, 0.96, 0.80, 0.020)
-    t.blobs(mix(col, light, 0.48), 6, 0.04, 0.10, 0.96, 0.44, 0.020)
-    t.hatch(0.03, 0.08, 0.96, 0.28, mix(light, (240, 248, 252), 0.22), 7, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.74, 0.96, 0.99, deep, 10, 0.10, -0.7, 1.25)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+    # ROOF-PASS-5: 3 flat value bands, crisp 12 mm seam lines, fasteners. No hatch/blob/wear.
+    light = mix(col, (216, 226, 234), 0.46)
+    mid = mix(col, (140, 150, 160), 0.20)
+    dark = mix(col, (64, 74, 84), 0.45)
+    deep = mix(col, (38, 46, 56), 0.60)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    for k in range(1, 6):
+        u = k / 6.0
+        t.line([(u, 0.04), (u, 0.96)], deep, 1.9)
+        t.line([(u + 0.012, 0.04), (u + 0.012, 0.96)], mix(light, (255, 255, 255), 0.22), 1.0)
+        for v in (0.16, 0.46, 0.78):
+            t.rect(u + 0.024, v - 0.012, u + 0.048, v + 0.012, deep)
+            t.rect(u + 0.029, v - 0.007, u + 0.043, v + 0.007, light)
+    t.rect(0.0, 0.0, 1.0, 0.045, light)
+    t.rect(0.0, 0.045, 1.0, 0.065, mix(col, dark, 0.50))
+    t.line([(0.0, 0.065), (1.0, 0.065)], deep, 1.4)
+    t.rect(0.0, 0.94, 1.0, 1.0, deep)
+    t.rect(0.0, 0.90, 1.0, 0.94, mix(dark, col, 0.35))
 
 
 def paint_canvas(t, col, rng, light, dark, deep, patch, patch_l, patch_d, seam, flap=False, patched=True):
@@ -830,28 +808,25 @@ def paint_counter(t, col, rng):
 
 
 def paint_canopy(t, col, rng):
+    # ROOF-PASS-5: ribbed sheet canopy, 3 flat value bands, crisp ribs + fasteners.
     light = mix(col, (240, 224, 192), 0.42)
-    dark = mix(col, SAND_D, 0.62)
-    deep = mix(SAND_D, (40, 30, 20), 0.48)
+    mid = mix(col, SAND_D, 0.22)
+    dark = mix(col, SAND_D, 0.58)
+    deep = mix(col, (48, 38, 26), 0.66)
     pat = OLIVE
     pat_l = mix(OLIVE, OLIVE_L, 0.50)
     pat_d = mix(OLIVE, OLIVE_D, 0.60)
-    bands_v(t, col, rng, light, dark)
-    # tarp seams with stitching
-    for k in range(1, 4):
-        u = k / 4.0
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
-        t.dash([(u + 0.014, 0.04), (u + 0.014, 0.96)], light, 1.0, 0.024, 0.020)
-    # sag shading and diagonal creases
-    t.poly([(0.0, 0.5), (0.25, 0.46), (0.5, 0.50), (0.75, 0.46), (1.0, 0.50), (1.0, 0.60), (0.0, 0.60)],
-           mix(col, dark, 0.30))
-    for _ in range(4):
-        u0 = rng.uniform(0.04, 0.62)
-        v0 = rng.uniform(0.10, 0.80)
-        t.line([(u0, v0), (u0 + rng.uniform(0.16, 0.30), v0 + rng.uniform(-0.08, 0.08))],
-               mix(col, dark, rng.uniform(0.30, 0.50)), rng.uniform(1.2, 2.0))
-    # olive repair patch (#6E7048) with stitches
-    u0, v0, u1, v1 = 0.30, 0.24, 0.62, 0.74
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    for k in range(1, 8):
+        v = k / 8.0
+        t.line([(0.0, v), (1.0, v)], deep, 1.8)
+        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(light, (255, 250, 236), 0.25), 1.0)
+        for u in (0.10, 0.50, 0.90):
+            t.rect(u - 0.012, v + 0.022, u + 0.012, v + 0.044, deep)
+            t.rect(u - 0.006, v + 0.027, u + 0.006, v + 0.039, light)
+    u0, v0, u1, v1 = 0.32, 0.26, 0.62, 0.74
     t.rect(u0 + 0.008, v0 + 0.010, u1 + 0.008, v1 + 0.010, deep)
     t.rect(u0, v0, u1, v1, pat)
     h = v1 - v0
@@ -861,25 +836,18 @@ def paint_canopy(t, col, rng):
     t.line([(u0, v1), (u1, v1)], deep, 1.6)
     t.line([(u0, v0), (u0, v1)], deep, 1.6)
     t.line([(u1, v0), (u1, v1)], deep, 1.6)
-    t.dash([(u0 + 0.016, v0 + 0.02), (u1 - 0.016, v0 + 0.02)], pat_l, 1.1, 0.022, 0.020)
-    t.dash([(u0 + 0.016, v1 - 0.02), (u1 - 0.016, v1 - 0.02)], pat_d, 1.1, 0.022, 0.020)
-    t.dash([(u0 + 0.02, v0 + 0.016), (u0 + 0.02, v1 - 0.016)], pat_l, 1.1, 0.022, 0.020)
-    t.dash([(u1 - 0.02, v0 + 0.016), (u1 - 0.02, v1 - 0.016)], pat_d, 1.1, 0.022, 0.020)
-    # metal eyelets along top and bottom edges
+    for (cu, cv) in ((u0 + 0.035, v0 + 0.04), (u1 - 0.035, v0 + 0.04),
+                     (u0 + 0.035, v1 - 0.04), (u1 - 0.035, v1 - 0.04)):
+        t.rect(cu - 0.012, cv - 0.016, cu + 0.012, cv + 0.016, deep)
+        t.rect(cu - 0.006, cv - 0.008, cu + 0.006, cv + 0.008, pat_l)
+    t.rect(0.0, 0.0, 1.0, 0.045, light)
+    t.rect(0.0, 0.045, 1.0, 0.065, deep)
+    t.rect(0.0, 0.955, 1.0, 1.0, deep)
     for k in range(1, 6):
         u = k / 6.0
-        for vv in (0.05, 0.95):
-            t.ell(u, vv, 0.016, 0.030, deep)
-            t.ell(u - 0.004, vv - 0.006, 0.008, 0.014, mix(STEEL, (236, 242, 246), 0.42))
-    # hems, stains, scuffs, hatching
-    t.rect(0.0, 0.0, 1.0, 0.04, light)
-    t.rect(0.0, 0.96, 1.0, 1.0, deep)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.04, 0.84, 0.96, 0.99, 0.026)
-    t.blobs(mix(col, light, 0.48), 6, 0.04, 0.04, 0.96, 0.24, 0.024)
-    t.hatch(0.03, 0.04, 0.96, 0.22, mix(light, (255, 250, 236), 0.22), 8, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.82, 0.96, 0.99, deep, 11, 0.10, -0.7, 1.3)
-    t.hatch(0.66, 0.20, 0.96, 0.70, mix(col, dark, 0.45), 6, 0.08, 0.75, 1.0)
-    t.wear(light, 4, 1.4)
+        for vv in (0.028, 0.975):
+            t.rect(u - 0.016, vv - 0.014, u + 0.016, vv + 0.014, deep)
+            t.rect(u - 0.008, vv - 0.007, u + 0.008, vv + 0.007, light)
 
 
 def paint_trader_post(t, col, rng):

@@ -1,3 +1,4 @@
+# ROOF-PASS-5-survivor-camp
 """# fixpass1-survivor-camp-layout
 Shared layout for survivor-camp (spec models/specs/survivor-camp.md).
 
@@ -20,7 +21,7 @@ y 1.975..2.125; posts 0.12 x 1.975 x 0.12 at (+-1.3, 0.988, 0.4)), campfire
 (-0.8, 0.45, -2); no flame) and stash crate (1 x 0.8 x 0.8 at (2.4, 0.4,
 -4.4)).
 
-All 26 parts hull, 0 detail; building class ink 0.030 m; 3064 paint tris.
+All 26 parts hull, 0 detail; building class ink 0.030 m; 3136 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
 "10" fan (n=10) = 20k.
@@ -33,7 +34,8 @@ rect fan = 8k, rect flat = 8k - 4, pent fan = 10k, gable fan (n=10) = 20k,
   k=15), Tent_B 260 (gable fan k=13), Trader_Counter 160 (rect fan k=20),
   Trader_Canopy 140 (rect flat k=18), Trader_Post_L/R 24 each (rect fan k=3),
   Campfire_Ring 120 ("10" fan k=6), Campfire_Logs 90 (pent fan k=9),
-  Stash_Crate 90 (pent fan k=9). Total 3064 = spec budget.
+  Stash_Crate 90 (pent fan k=9). Total 3136 (3064 + 36 roof ridge/gutter boxes
+  + 36 canopy lip/batten boxes).
 """
 import math
 
@@ -65,14 +67,14 @@ R_TOWER_PLATFORM = [(round(3.4 + 2.8 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.03
 # lookout cabin: 33 rings along y 4.35..5.75; slatted rail bands (inset 0.06)
 R_TOWER_CABIN = [(round(4.35 + 1.4 * i / 32.0, 5), 0.0 if i % 2 == 0 else 0.06) for i in range(33)]
 # tower roof: 12 rings along z 2.6..5.4; gable prism with standing seams (inset 0.04)
-R_TOWER_ROOF = [(round(2.6 + 2.8 * i / 11.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(12)]
+R_TOWER_ROOF = [(round(2.6 + 2.8 * i / 11.0, 5), 0.0 if i % 2 == 0 else 0.012) for i in range(12)]
 # tents: gable prisms along z, canvas folds (inset 0.05 / 0.04)
 R_TENT_A = [(round(0.4 + 3.2 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.05) for i in range(15)]
 R_TENT_B = [(round(-3.8 + 2.8 * i / 12.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(13)]
 # trader counter: 20 rings along x -1.3..1.3; board ridges (inset 0.03)
 R_COUNTER = [(round(-1.3 + 2.6 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(20)]
 # trader canopy: 18 rings along z 0.3..1.7 (rect flat); tarp folds (inset 0.035)
-R_CANOPY = [(round(0.3 + 1.4 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(18)]
+R_CANOPY = [(round(0.3 + 1.4 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.012) for i in range(18)]
 # trader posts: 3 rings along y 0.0005..1.9755 (rect fan k=3)
 R_TRADER_POST = [(0.0005, 0.0), (0.988, 0.01), (1.9755, 0.0)]
 # campfire stone ring: 6 rings along y 0..0.4 ("10" fan k=6), alternate inset 0 / 0.05
@@ -102,7 +104,7 @@ TRADER_POST_SIZE = (0.12, 1.975, 0.12)
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # --------------- SurvivorCamp_Paint (26 parts, 3064 tris; all hull) ---------------
+    # --------------- SurvivorCamp_Paint (26 parts, 3136 tris; all hull) ---------------
     ("Camp_Tarp_Ground", "Paint", (14.0, 0.1, 12.0), (0.0, 0.05, 0.0), "#8C7A64", 120, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PAD)),
     ("Wall_Back", "Paint", WALL_BACK_SIZE, (0.0, 1.0, 5.8), "#7E8890", 140, "prism",
@@ -135,7 +137,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_PLATFORM)),
     ("Tower_Cabin", "Paint", (2.2, 1.4, 2.2), (4.8, 5.05, 4.0), "#6A5040", 260, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_TOWER_CABIN)),
-    ("Tower_Roof", "Paint", (2.8, 0.75, 2.8), (4.8, 6.125, 4.0), "#8B939C", 240, "prism",
+    ("Tower_Roof", "Paint", (2.92, 0.78, 2.8), (4.8, 6.11, 4.0), "#8B939C", 276, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TOWER_ROOF)),
     ("Tent_A", "Paint", (2.6, 1.8, 3.2), (-4.0, 1.0, 2.0), "#6E7048", 300, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_A)),
@@ -143,7 +145,7 @@ PARTS = [
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_TENT_B)),
     ("Trader_Counter", "Paint", (2.6, 0.9, 1.0), (0.0, 0.55, 1.0), "#907060", 160, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_COUNTER)),
-    ("Trader_Canopy", "Paint", (3.0, 0.15, 1.4), (0.0, 2.15, 1.0), "#B59E78", 140, "prism",
+    ("Trader_Canopy", "Paint", (3.0, 0.15, 1.4), (0.0, 2.15, 1.0), "#B59E78", 176, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_CANOPY)),
     ("Trader_Post_L", "Paint", TRADER_POST_SIZE, (-1.3, 1.088, 0.4), "#6A5040", 24, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_TRADER_POST)),
@@ -164,6 +166,22 @@ GROUPS = ["Paint"]
 NODE_NAME = {"Paint": "SurvivorCamp_Paint"}
 PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
 HULL_TRIS = sum(p[5] for p in PARTS)
+
+# region-polish extras (ROOF-PASS-5-survivor-camp): raised boxes inside each part AABB.
+# SHRINK trims the base prism symmetrically so raised trim can reach the AABB edge.
+SHRINK = {}
+EXTRAS = {
+    "Tower_Roof": [
+        (4.70, 4.90, 6.44, 6.50, 2.6, 5.4),   # ridge cap
+        (3.34, 3.46, 5.72, 5.80, 2.6, 5.4),   # left eave gutter lip / fascia
+        (6.14, 6.26, 5.72, 5.80, 2.6, 5.4),   # right eave gutter lip / fascia
+    ],
+    "Trader_Canopy": [
+        (-1.50, 1.50, 2.075, 2.125, 0.30, 0.36),  # front fascia / gutter lip
+        (-1.50, 1.50, 2.075, 2.125, 1.64, 1.70),  # back fascia lip
+        (-1.50, 1.50, 2.200, 2.225, 0.94, 1.06),  # ridge batten
+    ],
+}
 
 TILE_PX = {
     "Tent_A": 256, "Tent_B": 256, "Wall_Back": 256,
@@ -201,8 +219,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 26 and tot == 3064 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
-    assert HULL_TRIS == 3064
+    assert len(PARTS) == 26 and tot == 3136 and len(HULL_PARTS) == 26 and not DETAIL_PARTS
+    assert HULL_TRIS == 3136
     assert len(TILE_PX) == 26 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
     print("tiles", len(r), "max y", max(v[3] for v in r.values()))
