@@ -1,3 +1,4 @@
+# WALLS-PASS-7-lake-the-shallows
 # DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
 """# fixpass1-lake-the-shallows-atlas
@@ -480,36 +481,43 @@ def paint_dock_deck(t, col, rng):
 
 
 def _post(t, col, rng, waterline=False, gauge=False):
-    light = mix(col, (224, 186, 146), 0.42)
+    # WALLS-PASS-7: clean tile: 3 flat value bands, crisp grain seams, nails.
+    light = mix(col, (224, 186, 146), 0.46)
     dark = mix(col, WOOD_D, 0.64)
     deep = mix(WOOD_D, (10, 8, 6), 0.44)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
+    # 3 flat value bands across the post face
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.42))
+    t.rect(0.0, 0.30, 1.0, 0.64, col)
+    t.rect(0.0, 0.64, 1.0, 1.0, mix(col, dark, 0.50))
+    # crisp vertical grain seams (straight, 3 per side)
+    for u in (0.20, 0.44, 0.68):
+        t.line([(u, 0.08), (u, 0.97)], mix(col, dark, 0.55), 1.3)
+        t.line([(u + 0.016, 0.10), (u + 0.016, 0.95)], mix(col, light, 0.34), 0.9)
     # lit left edge, shaded right edge and top cut
-    t.rect(0.0, 0.0, 0.10, 1.0, mix(col, light, 0.30))
-    t.rect(0.90, 0.0, 1.0, 1.0, mix(col, dark, 0.36))
-    t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.34))
-    t.rect(0.0, 0.0, 1.0, 0.022, mix(light, (255, 244, 224), 0.28))
+    t.rect(0.0, 0.0, 0.10, 1.0, mix(col, light, 0.34))
+    t.rect(0.90, 0.0, 1.0, 1.0, mix(col, dark, 0.40))
+    t.line([(0.10, 0.0), (0.10, 1.0)], deep, 1.3)
+    t.line([(0.90, 0.0), (0.90, 1.0)], deep, 1.3)
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.36))
+    t.rect(0.0, 0.0, 1.0, 0.022, mix(light, (255, 244, 224), 0.30))
     t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.5)
+    t.rect(0.0, 0.94, 1.0, 1.0, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.94), (1.0, 0.94)], deep, 1.5)
     if gauge:
-        # rope lashing near the top of the pile
         for vv in (0.115, 0.155, 0.195):
             t.rect(0.0, vv, 1.0, vv + 0.028, mix(TARP, col, 0.30))
             t.rect(0.0, vv, 1.0, vv + 0.010, mix(TARP, (240, 232, 210), 0.45))
             t.line([(0.0, vv + 0.028), (1.0, vv + 0.028)], deep, 1.3)
-        t.hatch(0.04, 0.10, 0.20, 0.24, deep, 4, 0.05, -0.6, 1.0)
     if waterline:
-        # dark wet band below y=0.2 (v > 0.81) and a lighter scum line
+        # dark wet band below y=0.2 (v > 0.80) with a crisp scum line
         t.rect(0.0, 0.80, 1.0, 1.0, mix(dark, deep, 0.30))
         t.rect(0.0, 0.80, 1.0, 0.825, mix(MOSS, dark, 0.42))
         t.rect(0.0, 0.92, 1.0, 1.0, deep)
-        t.blobs(mix(MOSS, dark, 0.40), 5, 0.04, 0.82, 0.96, 0.95, 0.030)
-    t.blobs(mix(col, light, 0.48), 6, 0.06, 0.10, 0.94, 0.48, 0.034)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.06, 0.56, 0.94, 0.98, 0.034)
-    cracks(t, rng, deep, 2, 0.14, 0.86, 0.12, 0.86)
-    t.hatch(0.04, 0.06, 0.56, 0.34, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
-    t.hatch(0.04, 0.70, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
-    t.wear(light, 3, 1.5)
+        t.line([(0.0, 0.80), (1.0, 0.80)], deep, 1.5)
+    # fastener marks: two nails near the top, two near the bottom
+    for (nu, nv) in ((0.06, 0.16), (0.94, 0.16), (0.06, 0.84), (0.94, 0.84)):
+        t.ell(nu, nv, 0.026, 0.020, deep)
+        t.ell(nu - 0.008, nv - 0.006, 0.011, 0.008, mix(SLATE, (232, 238, 244), 0.42))
 
 
 def paint_dock_post(t, col, rng):
@@ -1037,19 +1045,26 @@ def paint_crate(t, col, rng):
 
 
 def paint_fence_rail(t, col, rng):
-    light = mix(col, (244, 216, 176), 0.44)
+    # WALLS-PASS-7: clean tile: 3 flat value bands, crisp joint seams, nails.
+    light = mix(col, (244, 216, 176), 0.46)
     light_l = mix(col, (250, 232, 204), 0.42)
     dark = mix(col, WOOD, 0.66)
     deep = mix(WOOD_D, (16, 10, 8), 0.46)
-    bands_u(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 14)
-    # top lit strip and shadowed underside (v=0 is the top of the rail)
-    t.rect(0.0, 0.0, 1.0, 0.20, mix(col, light, 0.36))
+    # 3 flat value bands across the rail face
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.42))
+    t.rect(0.0, 0.30, 1.0, 0.64, col)
+    t.rect(0.0, 0.64, 1.0, 1.0, mix(col, dark, 0.52))
+    # crisp horizontal grain seams
+    for v in (0.24, 0.44, 0.62, 0.80):
+        t.line([(0.0, v), (1.0, v)], mix(col, dark, 0.55), 1.2)
+        t.line([(0.0, v + 0.016), (1.0, v + 0.016)], mix(col, light, 0.34), 0.9)
+    # top lit strip and shadowed underside
+    t.rect(0.0, 0.0, 1.0, 0.20, mix(col, light, 0.38))
     t.rect(0.0, 0.0, 1.0, 0.07, light_l)
     t.line([(0.0, 0.20), (1.0, 0.20)], deep, 1.4)
     t.rect(0.0, 0.78, 1.0, 1.0, mix(dark, deep, 0.34))
     t.line([(0.0, 0.78), (1.0, 0.78)], deep, 1.5)
-    # post joints at u 0.048, 0.5, 0.952 with nails and wear shadow
+    # post joints at u 0.048, 0.5, 0.952 with nails
     for u in (0.048, 0.50, 0.952):
         t.rect(max(0.0, u - 0.045), 0.0, min(1.0, u + 0.045), 1.0, mix(col, dark, 0.34))
         t.rect(max(0.0, u - 0.045), 0.0, max(0.0, u - 0.020), 1.0, mix(col, dark, 0.48))
@@ -1057,25 +1072,16 @@ def paint_fence_rail(t, col, rng):
         t.line([(u - 0.045, 0.0), (u - 0.045, 1.0)], deep, 1.5)
         nail(t, u, 0.34, deep, mix(SLATE, (232, 238, 244), 0.42), 0.008, 0.016)
         nail(t, u, 0.62, deep, mix(SLATE, (232, 238, 244), 0.42), 0.008, 0.016)
-    # split rail: a long split with a lifted splinter near u 0.24 and knots
-    t.line([(0.20, 0.42), (0.30, 0.50), (0.27, 0.64), (0.34, 0.70)], deep, 1.6)
-    t.poly([(0.30, 0.50), (0.36, 0.46), (0.33, 0.62)], mix(light, light_l, 0.34))
-    t.line([(0.70, 0.36), (0.76, 0.46), (0.72, 0.54)], deep, 1.5)
-    for (ku, kv) in ((0.64, 0.44), (0.86, 0.60), (0.14, 0.56)):
-        t.ell(ku, kv, 0.022, 0.040, deep)
-        t.ell(ku, kv, 0.012, 0.024, mix(dark, col, 0.40))
-    # weathered grey ends and moss flecks along the underside
+    # crisp split line and one knot ring
+    t.line([(0.20, 0.42), (0.26, 0.48), (0.25, 0.58), (0.32, 0.64)], deep, 1.6)
+    t.line([(0.70, 0.36), (0.74, 0.44), (0.71, 0.52)], deep, 1.5)
+    t.ring(0.64, 0.44, 0.020, 0.035, deep, 1.4, 12)
+    t.ring(0.64, 0.44, 0.011, 0.020, mix(dark, col, 0.40), 1.0, 10)
+    # weathered grey ends
     t.rect(0.0, 0.0, 0.035, 1.0, mix(STONE, col, 0.40))
     t.rect(0.965, 0.0, 1.0, 1.0, mix(STONE, col, 0.40))
     t.line([(0.035, 0.0), (0.035, 1.0)], deep, 1.5)
     t.line([(0.965, 0.0), (0.965, 1.0)], deep, 1.5)
-    t.blobs(mix(MOSS, col, 0.40), 6, 0.08, 0.80, 0.92, 0.98, 0.022)
-    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.76, 0.96, 0.99, 0.024)
-    t.blobs(mix(col, light, 0.48), 8, 0.04, 0.06, 0.96, 0.34, 0.022)
-    cracks(t, rng, deep, 4, 0.08, 0.92, 0.14, 0.86, vertical=False)
-    t.hatch(0.03, 0.03, 0.97, 0.24, mix(light_l, (255, 248, 232), 0.22), 9, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.76, 0.97, 0.98, deep, 11, 0.10, -0.7, 1.25)
-    t.wear(light_l, 4, 1.4)
 
 
 def _lily(t, col, rng, blooms):

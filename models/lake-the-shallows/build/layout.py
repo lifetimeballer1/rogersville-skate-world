@@ -1,3 +1,4 @@
+# WALLS-PASS-7-lake-the-shallows
 # DOORS-PASS-6-lake-the-shallows
 # ROOF-PASS-5-lake-the-shallows
 """# fixpass2-lake-the-shallows-move-bench
@@ -20,6 +21,8 @@ Region polish ROOF pass: +36 ridge/hem boxes on each tent + 36 lip/batten boxes
 on Tarp_Canopy -> paint 4774 tris; ink 4774; total 9548.
 Region polish DOORS pass: 4 casing boxes on each tent + 5 rim/latch boxes on
 Supply_Crate -> paint 4930 tris; ink 4930; total 9860.
+Region polish WALLS pass: 2 cap/cleat boxes on each of 7 posts + 2 end collar
+boxes on each fence rail -> paint 5146 tris; ink 5146; total 10292.
 """
 import math
 
@@ -256,7 +259,7 @@ for _nm, _s, _k in (("ROCK1", S_ROCK1, 5), ("ROCK2", S_ROCK2, 4), ("ROCK3", S_RO
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ---------------- Shallows_Paint (42 parts, 4930 tris; all hull) ----------------
+    # ---------------- Shallows_Paint (42 parts, 5146 tris; all hull) ----------------
     ("Ground_Bank", "Paint", (18.0, 0.3, 8.0), (0.0, 0.15, 3.0), "#6A5040", 420, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BANK)),
     ("Water_Slab", "Paint", (18.0, 0.2, 6.0), (0.0, 0.1, -4.0), "#4F7C82", 320, "prism",
@@ -301,13 +304,13 @@ PARTS = [
      dict(axis="z", prof="tent", c=0.0, cap="fan", rings=R_TENT_R)),
     ("Tarp_Canopy", "Paint", (3.0, 0.12, 2.2), (4.2, 2.04, 3.6), "#B59E78", 236, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_TARP)),
-    ("Tarp_Post_1", "Paint", (0.14, 1.72, 0.14), (2.85, 1.16, 2.6), "#6A5040", 40, "prism",
+    ("Tarp_Post_1", "Paint", (0.14, 1.72, 0.14), (2.85, 1.16, 2.6), "#6A5040", 64, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_TPOST)),
-    ("Tarp_Post_2", "Paint", (0.14, 1.72, 0.14), (5.55, 1.16, 2.6), "#6A5040", 40, "prism",
+    ("Tarp_Post_2", "Paint", (0.14, 1.72, 0.14), (5.55, 1.16, 2.6), "#6A5040", 64, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_TPOST)),
-    ("Tarp_Post_3", "Paint", (0.14, 1.72, 0.14), (2.85, 1.16, 4.6), "#6A5040", 40, "prism",
+    ("Tarp_Post_3", "Paint", (0.14, 1.72, 0.14), (2.85, 1.16, 4.6), "#6A5040", 64, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_TPOST)),
-    ("Tarp_Post_4", "Paint", (0.14, 1.72, 0.14), (5.55, 1.16, 4.6), "#6A5040", 40, "prism",
+    ("Tarp_Post_4", "Paint", (0.14, 1.72, 0.14), (5.55, 1.16, 4.6), "#6A5040", 64, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", rings=R_TPOST)),
     ("Campfire_Ring", "Paint", (1.3, 0.34, 1.3), (1.2, 0.47, 0.8), "#8C7A64", 160, "prism",
      dict(axis="y", prof="ngon16", c=0.0, cap="fan", rings=R_FIRERING)),
@@ -327,15 +330,15 @@ PARTS = [
      dict(axis="x", prof="half8", c=0.0, cap="fan", rings=R_BENCH[1.2])),
     ("Supply_Crate", "Paint", (0.9, 0.7, 0.8), (-2.9, 0.65, 4.9), "#8C7A64", 168, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CRATE)),
-    ("Fence_Post_1", "Paint", (0.16, 1.1, 0.16), (0.6, 0.85, 6.6), "#6A5040", 44, "prism",
+    ("Fence_Post_1", "Paint", (0.16, 1.1, 0.16), (0.6, 0.85, 6.6), "#6A5040", 68, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_2", "Paint", (0.16, 1.1, 0.16), (3.4, 0.85, 6.6), "#6A5040", 44, "prism",
+    ("Fence_Post_2", "Paint", (0.16, 1.1, 0.16), (3.4, 0.85, 6.6), "#6A5040", 68, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Post_3", "Paint", (0.16, 1.1, 0.16), (6.2, 0.85, 6.6), "#6A5040", 44, "prism",
+    ("Fence_Post_3", "Paint", (0.16, 1.1, 0.16), (6.2, 0.85, 6.6), "#6A5040", 68, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Rail_Top", "Paint", (6.2, 0.16, 0.16), (3.4, 1.05, 6.6), "#907060", 60, "prism",
+    ("Fence_Rail_Top", "Paint", (6.2, 0.16, 0.16), (3.4, 1.05, 6.6), "#907060", 84, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FRAIL)),
-    ("Fence_Rail_Low", "Paint", (6.2, 0.16, 0.16), (3.4, 0.8, 6.6), "#907060", 60, "prism",
+    ("Fence_Rail_Low", "Paint", (6.2, 0.16, 0.16), (3.4, 0.8, 6.6), "#907060", 84, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_FRAIL)),
     ("Lily_Pads_1", "Paint", (1.6, 0.09, 1.4), (4.2, 0.245, -4.6), "#5A7830", 90, "prism",
      dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_LILY1)),
@@ -360,7 +363,12 @@ HULL_TRIS = sum(p[5] for p in PARTS)
 #                   Rowboat_Seat_1/2, Tarp_Post_1..4, Fence_Post_1..3, Dock_Post_1..4
 # region-polish extras (ROOF-PASS-5-lake-the-shallows): raised boxes inside each part AABB.
 # SHRINK trims the base prism symmetrically so raised trim can reach the AABB edge.
-SHRINK = {"Tarp_Canopy": (0.0, 0.04, 0.04), "Supply_Crate": (0.06, 0.0, 0.06)}
+SHRINK = {"Tarp_Canopy": (0.0, 0.04, 0.04), "Supply_Crate": (0.06, 0.0, 0.06),
+          "Tarp_Post_1": (0.02, 0.0, 0.02), "Tarp_Post_2": (0.02, 0.0, 0.02),
+          "Tarp_Post_3": (0.02, 0.0, 0.02), "Tarp_Post_4": (0.02, 0.0, 0.02),
+          "Fence_Post_1": (0.02, 0.0, 0.02), "Fence_Post_2": (0.02, 0.0, 0.02),
+          "Fence_Post_3": (0.02, 0.0, 0.02),
+          "Fence_Rail_Top": (0.0, 0.02, 0.02), "Fence_Rail_Low": (0.0, 0.02, 0.02)}
 EXTRAS = {
     "Tent_Green": [
         (-5.04, -4.56, 2.44, 2.50, 0.70, 3.70),   # ridge cap
@@ -391,6 +399,42 @@ EXTRAS = {
         (-3.35, -3.29, 0.94, 1.00, 4.56, 5.24),   # lid rim left
         (-2.51, -2.45, 0.94, 1.00, 4.56, 5.24),   # lid rim right
         (-3.02, -2.78, 0.78, 0.92, 4.50, 4.56),   # front latch
+    ],
+    "Tarp_Post_1": [
+        (2.7800, 2.9200, 1.9400, 2.0200, 2.5300, 2.6700),
+        (2.7800, 2.9200, 0.3000, 0.3800, 2.5300, 2.6700),
+    ],
+    "Tarp_Post_2": [
+        (5.4800, 5.6200, 1.9400, 2.0200, 2.5300, 2.6700),
+        (5.4800, 5.6200, 0.3000, 0.3800, 2.5300, 2.6700),
+    ],
+    "Tarp_Post_3": [
+        (2.7800, 2.9200, 1.9400, 2.0200, 4.5300, 4.6700),
+        (2.7800, 2.9200, 0.3000, 0.3800, 4.5300, 4.6700),
+    ],
+    "Tarp_Post_4": [
+        (5.4800, 5.6200, 1.9400, 2.0200, 4.5300, 4.6700),
+        (5.4800, 5.6200, 0.3000, 0.3800, 4.5300, 4.6700),
+    ],
+    "Fence_Post_1": [
+        (0.5200, 0.6800, 1.3000, 1.4000, 6.5200, 6.6800),
+        (0.5200, 0.6800, 0.3000, 0.4000, 6.5200, 6.6800),
+    ],
+    "Fence_Post_2": [
+        (3.3200, 3.4800, 1.3000, 1.4000, 6.5200, 6.6800),
+        (3.3200, 3.4800, 0.3000, 0.4000, 6.5200, 6.6800),
+    ],
+    "Fence_Post_3": [
+        (6.1200, 6.2800, 1.3000, 1.4000, 6.5200, 6.6800),
+        (6.1200, 6.2800, 0.3000, 0.4000, 6.5200, 6.6800),
+    ],
+    "Fence_Rail_Top": [
+        (0.3000, 0.4400, 0.9700, 1.1300, 6.5200, 6.6800),
+        (6.3600, 6.5000, 0.9700, 1.1300, 6.5200, 6.6800),
+    ],
+    "Fence_Rail_Low": [
+        (0.3000, 0.4400, 0.7200, 0.8800, 6.5200, 6.6800),
+        (6.3600, 6.5000, 0.7200, 0.8800, 6.5200, 6.6800),
     ],
 }
 
@@ -439,8 +483,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 42 and tot == 4930 and len(HULL_PARTS) == 42 and not DETAIL_PARTS
-    assert HULL_TRIS == 4930
+    assert len(PARTS) == 42 and tot == 5146 and len(HULL_PARTS) == 42 and not DETAIL_PARTS
+    assert HULL_TRIS == 5146
     assert len(TILE_PX) == 42 and set(TILE_PX) == set(PART_BY_NAME)
     assert "Shallows_Paint" == NODE_NAME["Paint"] and PREFIX + "_ink" == "Shallows_ink"
     assert "Shallows_Dock_Lantern" in PRESERVED

@@ -45,10 +45,10 @@
 | Tent_Green | olive canvas ridge tent, ridge cap, hem lips, front door casing | 3.2 × 2.2 × 3.06 | -4.8, 1.4, 2.17 | #6E7048 + #4E5434 + #8C8F63 | 504 | hull |
 | Tent_Rust | rust canvas ridge tent, ridge cap, hem lips, front door casing | 2.8 × 1.9 × 2.66 | -1.2, 1.25, 2.57 | #A6512A + #6E3320 + #C97A3F | 444 | hull |
 | Tarp_Canopy | canvas tarp lean-to roof, fascia lips, ridge batten | 3 × 0.12 × 2.2 | 4.2, 2.04, 3.6 | #B59E78 + #7C6A4E + #6E7048 | 236 | hull |
-| Tarp_Post_1 | lean-to timber post | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 2.6 | #6A5040 | 40 | hull |
-| Tarp_Post_2 | lean-to timber post | 0.14 × 1.72 × 0.14 | 5.55, 1.16, 2.6 | #6A5040 | 40 | hull |
-| Tarp_Post_3 | lean-to timber post | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 4.6 | #6A5040 | 40 | hull |
-| Tarp_Post_4 | lean-to timber post | 0.14 × 1.72 × 0.14 | 5.55, 1.16, 4.6 | #6A5040 | 40 | hull |
+| Tarp_Post_1 | lean-to timber post, cap block, base cleat | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 2.6 | #6A5040 | 64 | hull |
+| Tarp_Post_2 | lean-to timber post, cap block, base cleat | 0.14 × 1.72 × 0.14 | 5.55, 1.16, 2.6 | #6A5040 | 64 | hull |
+| Tarp_Post_3 | lean-to timber post, cap block, base cleat | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 4.6 | #6A5040 | 64 | hull |
+| Tarp_Post_4 | lean-to timber post, cap block, base cleat | 0.14 × 1.72 × 0.14 | 5.55, 1.16, 4.6 | #6A5040 | 64 | hull |
 | Campfire_Ring | stone fire ring | 1.3 × 0.34 × 1.3 | 1.2, 0.47, 0.8 | #8C7A64 + #56606A | 160 | hull |
 | Campfire_Logs | crossed fire logs | 0.9 × 0.26 × 0.9 | 1.2, 0.77, 0.8 | #43332A + #6A5040 + #E8A43A ember paint | 90 | hull |
 | Campfire_Tripod | iron tripod, 8-sided poles | 0.9 × 1.3 × 0.9 | 1.2, 1.55, 0.8 | #56606A + #43332A | 100 | hull |
@@ -58,11 +58,11 @@
 | Log_Bench_3 | half-log bench | 1.6 × 0.42 × 0.5 | 1, 0.51, -0.3 | #6A5040 + #907060 | 64 | hull |
 | Log_Bench_4 | half-log bench | 1.6 × 0.42 × 0.5 | 1.2, 0.51, 2.7 | #6A5040 + #907060 | 64 | hull |
 | Supply_Crate | timber supply crate, raised lid rim, front latch | 0.9 × 0.7 × 0.8 | -2.9, 0.65, 4.9 | #8C7A64 + #43332A + #6E7048 tarp corner | 168 | hull |
-| Fence_Post_1 | split-rail fence post | 0.16 × 1.1 × 0.16 | 0.6, 0.85, 6.6 | #6A5040 | 44 | hull |
-| Fence_Post_2 | split-rail fence post | 0.16 × 1.1 × 0.16 | 3.4, 0.85, 6.6 | #6A5040 | 44 | hull |
-| Fence_Post_3 | split-rail fence post | 0.16 × 1.1 × 0.16 | 6.2, 0.85, 6.6 | #6A5040 | 44 | hull |
-| Fence_Rail_Top | split-rail top rail | 6.2 × 0.16 × 0.16 | 3.4, 1.05, 6.6 | #907060 + #6A5040 | 60 | hull |
-| Fence_Rail_Low | split-rail low rail | 6.2 × 0.16 × 0.16 | 3.4, 0.8, 6.6 | #907060 + #6A5040 | 60 | hull |
+| Fence_Post_1 | split-rail fence post, cap block, base cleat | 0.16 × 1.1 × 0.16 | 0.6, 0.85, 6.6 | #6A5040 | 68 | hull |
+| Fence_Post_2 | split-rail fence post, cap block, base cleat | 0.16 × 1.1 × 0.16 | 3.4, 0.85, 6.6 | #6A5040 | 68 | hull |
+| Fence_Post_3 | split-rail fence post, cap block, base cleat | 0.16 × 1.1 × 0.16 | 6.2, 0.85, 6.6 | #6A5040 | 68 | hull |
+| Fence_Rail_Top | split-rail top rail, end collars | 6.2 × 0.16 × 0.16 | 3.4, 1.05, 6.6 | #907060 + #6A5040 | 84 | hull |
+| Fence_Rail_Low | split-rail low rail, end collars | 6.2 × 0.16 × 0.16 | 3.4, 0.8, 6.6 | #907060 + #6A5040 | 84 | hull |
 | Lily_Pads_1 | floating lily pad mass | 1.6 × 0.09 × 1.4 | 4.2, 0.245, -4.6 | #5A7830 + #7C9648 + #E8E1CF bloom paint | 90 | hull |
 | Lily_Pads_2 | floating lily pad mass | 1.2 × 0.09 × 1 | 6.4, 0.245, -5.8 | #5A7830 + #7C9648 | 60 | hull |
 
@@ -94,7 +94,7 @@
 
 - [ ] Bounds: x -9..9, y 0..2.5, z -7..7 m
 - [ ] Collision box matches Bounds: x -9..9, y 0..2.5, z -7..7 m
-- [ ] Budget: paint tris 4930 / cap 6000; ink tris 4930; total 9860 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5146 / cap 6000; ink tris 5146; total 10292 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 42 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-lake-the-shallows-spec -->
@@ -102,3 +102,5 @@
 <!-- ROOF-PASS-5-lake-the-shallows -->
 
 <!-- DOORS-PASS-6-lake-the-shallows -->
+
+<!-- WALLS-PASS-7-lake-the-shallows -->
