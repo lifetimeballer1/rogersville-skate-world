@@ -8,6 +8,7 @@ Muse current: PR #5 rebase (layout-ground-authority); loop slices hazard/map/sou
 Files this slice: web/game.js, web/ground_authority.js, web/ground_authority_test.html, COORDINATION.md (layout audit superseded by PR #12)
 House lot (2196,-2446): model agent only until house PR merges
 Shared-file lock: PR #5 has web/game.js until user merges it; other Muse slices rebase onto it after
+- Lane 1 visual consumer (branch `layout-a-visual-consumer`, stacked on PR #152 `layout-a-corridor`, own PR, no merge): `web/layout_visual_consumer.js` spawns Layout A placements as new modeled buildings close on real footprints facing actual roads (town.json untouched); template measured at boot (ground-centre pivot, 0.7–1.4 fit scale — edited GLBs still fit), per-material merge + per-model instancing, 700m distance-selected instance set, old-record suppression + Blender-map building cut (roads never cut), landmarks left to base-house/overrides, missing/ref-only spawns nothing. Files: `web/layout_visual_consumer.js`, `web/game.js` wiring, `tools/test_layout_visual_consumer.mjs`, `tests/test_layout_visual_consumer.py`, `docs/LAYOUT_A_CORRIDOR.md`, this line. Tests: node consumer + corridor PASS, pytest wrapper; phone ride/downtown fps/yaw facing not verified.
 
 ## Model agent batch 3
 - Spec writer (branch `specs/model-specs`, own PR): `models/specs/*.md` + `models/specs/QUEUE.md` — 38 build-ready specs (base pieces, vehicles, weapons/tools, hollow, player, night raid raiders/props); only `models/specs/` and this line touched, no Blender, `web/`, `tools/` or town data.
