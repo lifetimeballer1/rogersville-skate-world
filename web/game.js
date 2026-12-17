@@ -65,7 +65,7 @@ import { createPlacementConsumer } from './placement_consumer.js';
 import { pruneBlenderMap } from './prune_old_assets.js';
 import { createZoneScatterConsumer } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
-import { createLayoutVisualConsumer } from './layout_visual_consumer.js';
+import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M } from './layout_visual_consumer.js';
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
@@ -410,6 +410,7 @@ scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
 // 5.3M-tri town stayed in the frustum down the US-72 sightline and the
 // phone tab crashed skating the highway. Sky dome sits inside this.
 const CAMERA_FAR = 950;
+const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
 const camera = new THREE.PerspectiveCamera(VEH.skate.fov, 1, 0.1, CAMERA_FAR);
 // Perf probe for headless audits: renderer.info gives submitted tris/calls.
 window.__rsw = { renderer, scene, camera };
@@ -3033,6 +3034,7 @@ function tickGovernor() {
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
+    if (layoutVisual) layoutVisual.setViewRadius(240, 120);
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' still <28, shadows off');
@@ -11684,6 +11686,11 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     return modelPack.ensure(modelIds).then(() => {
       layoutVisual = createLayoutVisualConsumer({
         scene, groundAuthority, data: doc, modelPack,
+        // Mobile crash budget: 700 m downtown = ~4.1M building tris.
+        ...(COARSE_POINTER ? {
+          viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M,
+          inkRadiusM: LAYOUT_MOBILE_INK_RADIUS_M, cellSizeM: 100,
+        } : {}),
       });
       layoutVisual.update(player.x, player.y);
       window.__rsw.layoutVisual = layoutVisual;
@@ -11717,6 +11724,7 @@ fetch('data/game/placement.json')
     return modelPack.ensure(carModelIds).then(() => {
       placement = createPlacementConsumer({
         scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
+        ...(COARSE_POINTER ? { viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M } : {}),
       });
       placement.update(player.x, player.y);
       window.__rsw.placement = placement;
@@ -11734,6 +11742,7 @@ fetch('data/game/zone_scatter.json')
   .then(data => {
     zoneScatter = createZoneScatterConsumer({
       scene, groundAuthority, data, modelPack,
+      ...(COARSE_POINTER ? { radiusM: 170, cap: 24 } : {}),
     });
     if (blenderMap) zoneScatter.setVisible(false);
     window.__rsw.zoneScatter = zoneScatter;
