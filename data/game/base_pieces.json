@@ -68,7 +68,7 @@
       "label": "Bedroll",
       "w": 2,
       "d": 1,
-      "h": 0.25,
+      "h": 0.45,
       "cost": {
         "cloth": 4
       },
@@ -117,7 +117,7 @@
       "label": "Workbench",
       "w": 2,
       "d": 1,
-      "h": 0.95,
+      "h": 1.4,
       "cost": {
         "wood": 8,
         "metal": 4
@@ -156,7 +156,7 @@
       "label": "Garden Plot",
       "w": 2,
       "d": 2,
-      "h": 0.35,
+      "h": 0.95,
       "cost": {
         "wood": 4
       },
