@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambient air test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #141a20; overflow: hidden;
+    font-family: system-ui, sans-serif; color: #f6f3ec; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #ui { position: fixed; top: 10px; left: 12px; display: flex; flex-wrap: wrap;
+    gap: 6px; align-items: center; max-width: calc(100vw - 24px); }
+  #ui button { background: rgba(20,26,32,.85); color: #f6f3ec;
+    border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
+    padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  #ui button.on { background: #ffbe46; color: #201a10; border-color: #ffbe46; }
+  #ui .sep { width: 1px; height: 24px; background: rgba(255,255,255,.2); margin: 0 2px; }
+  #status { position: fixed; left: 12px; bottom: 10px; font-size: 12px;
+    opacity: .92; text-shadow: 0 1px 3px #000; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button data-phase="0.25" class="on">Day ash</button>
+  <button data-phase="0.75">Dusk</button>
+  <button data-phase="1">Night</button>
+  <span class="sep"></span>
+  <button data-wind="0.05" class="on">Calm</button>
+  <button data-wind="0.8">Wind leaves</button>
+  <button data-rain="1">Rain</button>
+  <span class="sep"></span>
+  <button data-quality="0" class="on">Q0 phone</button>
+  <button data-quality="1">Q1</button>
+  <button data-quality="2">Q2</button>
+</div>
+<div id="status">Loading ambient air…</div>
+
+<script type="importmap">
+{ "imports": { "three": "/web/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { createAmbientAir } from '/web/ambient_air.js';
+
+const canvas = document.getElementById('c');
+const statusEl = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfc4ae);
+scene.fog = new THREE.Fog(0xd7c4a5, 60, 320);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 800);
+camera.position.set(0, 3.2, 17);
+camera.lookAt(0, 1.6, -14);
+
+scene.add(new THREE.HemisphereLight(0xbcc4c1, 0x8b7a62, 0.75));
+const sun = new THREE.DirectionalLight(0xffd8ab, 2.4);
+sun.position.set(-30, 45, 20);
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(240, 240),
+  new THREE.MeshStandardMaterial({ color: 0x6d7057, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// A mapped-style creek crossing the frame (map frame: x east, y north;
+// world z = -y). Mist may only hug this line — watch it stay on the water.
+const creekPts = [[-70, 34], [-34, 22], [-6, 14], [22, 10], [58, 2], [84, -6]];
+const creekRecords = [{
+  id: 'osm/way/test-creek', kind: 'water_line', water: 'stream',
+  name: 'Test Creek', pts: creekPts,
+}];
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x3f7186, roughness: 0.35 });
+for (let i = 1; i < creekPts.length; i++) {
+  const a = creekPts[i - 1], b = creekPts[i];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const seg = new THREE.Mesh(new THREE.PlaneGeometry(len, 5), waterMat);
+  seg.rotation.x = -Math.PI / 2;
+  seg.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  seg.position.set((a[0] + b[0]) / 2, 0.04, -(a[1] + b[1]) / 2);
+  scene.add(seg);
+}
+
+// Two lit lamps, one dead — moths belong to the lit ones only.
+const lamps = [];
+const poleMat = new THREE.MeshStandardMaterial({ color: 0x3c4148, roughness: 0.8 });
+for (const [x, z, lit] of [[-7, -3, true], [8, -9, true], [1, 5, false]]) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.6, 6), poleMat);
+  pole.position.set(x, 2.3, z);
+  scene.add(pole);
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 10, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0x554e42, emissive: lit ? 0xffb45e : 0x000000,
+      emissiveIntensity: lit ? 2.2 : 0,
+    }));
+  head.position.set(x, 4.7, z);
+  scene.add(head);
+  lamps.push({ x, y: 4.7, z, lit });
+}
+// A few dark house silhouettes so ash reads against something.
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a7a68, roughness: 0.95 });
+for (const [x, z, h] of [[-14, -16, 6], [13, -20, 7.5], [-2, -30, 5.5]]) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(8, h, 7), wallMat);
+  b.position.set(x, h / 2, z);
+  scene.add(b);
+}
+
+const air = createAmbientAir({
+  THREE, scene, ground: () => 0, quality: 0, waterRecords: creekRecords,
+});
+air.setLamps(lamps);
+
+const env = {
+  player: { x: 0, y: 1.7, z: 2 }, progress: 0.25,
+  weather: { windBoost: 0.05, rainRate: 0, kind: 'clear' },
+  dread: 0.25, fireflyHabitat: 1,
+};
+const SKY = {
+  day: { bg: 0xcfc4ae, fog: 0xd7c4a5, sunI: 2.4, exposure: 0.97 },
+  dusk: { bg: 0x6d6258, fog: 0x8d8178, sunI: 1.1, exposure: 0.86 },
+  night: { bg: 0x0c1420, fog: 0x101822, sunI: 0.25, exposure: 0.86 },
+};
+function applySky() {
+  const s = env.progress >= 0.92 ? SKY.night : env.progress >= 0.65 ? SKY.dusk : SKY.day;
+  scene.background.set(s.bg);
+  scene.fog.color.set(s.fog);
+  sun.intensity = s.sunI;
+  renderer.toneMappingExposure = s.exposure;
+}
+applySky();
+
+function wire(attr, fn) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => {
+    b.addEventListener('click', () => {
+      fn(parseFloat(b.dataset[attr]));
+      document.querySelectorAll(`[data-${attr}]`)
+        .forEach(x => x.classList.toggle('on', x === b));
+    });
+  });
+}
+wire('phase', v => { env.progress = v; applySky(); });
+wire('wind', v => {
+  env.weather.windBoost = v;
+  env.weather.rainRate = 0; env.weather.kind = 'clear';
+  document.querySelector('[data-rain]').classList.remove('on');
+});
+wire('rain', () => {
+  const on = env.weather.rainRate > 0;
+  env.weather.rainRate = on ? 0 : 0.85;
+  env.weather.kind = on ? 'clear' : 'rain';
+  env.weather.windBoost = on ? 0.05 : 0.4;
+});
+wire('quality', v => air.setQuality(v));
+
+// Drag to look around; the player point stays put so layers stay centred.
+let yaw = 0, pitch = -0.04, dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.004;
+  pitch = Math.max(-0.6, Math.min(0.5, pitch - (e.clientY - lastY) * 0.003));
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+window.__rswAmbientAir = air;
+window.__rswAmbientAirEnv = env;
+window.__rswAmbientAirReady = false;
+
+let last = 0, statusT = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - (last || t)) / 1000);
+  last = t;
+  air.update(dt, env);
+  camera.position.set(Math.sin(yaw) * 15, 3.2 + pitch * 6, 2 + Math.cos(yaw) * 15);
+  camera.lookAt(0, 1.7, -8);
+  renderer.render(scene, camera);
+  window.__rswAmbientAirReady = true;
+  statusT += dt;
+  if (statusT > 0.25) {
+    statusT = 0;
+    const d = air.debug();
+    const c = d.counts;
+    statusEl.textContent = `Q${d.quality} · ${d.total}/${d.cap} live (pool ${d.poolMax}, ${d.drawCalls} draw)`
+      + ` · ash ${c.ash} dust ${c.dust} leaf ${c.leaf} moth ${c.moth}`
+      + ` firefly ${c.firefly} mist ${c.mist} · anchors ${d.anchors}`
+      + ` [${d.anchorSources.join(', ')}]`;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>

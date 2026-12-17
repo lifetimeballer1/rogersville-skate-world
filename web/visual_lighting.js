@@ -16,6 +16,7 @@
 // light and image-based lighting, not a GI solver.
 
 import * as THREE from './three.module.js';
+import { lampStateFor, lampLevel } from './dread.js';
 
 const QUALITY = {
   0: {
@@ -56,10 +57,10 @@ const QUALITY = {
 // Noon is the shipped default. The game passes its own preset object, so this
 // is only a safe fallback for a test page or a missing preset.
 const DEFAULT_PRESET = {
-  sun: 0xffd8ab,
+  sun: 0xffd2a0,
   sunI: 3.6,
   sunPos: [-105, 82, 44],
-  hemiSky: 0xbcc4c1,
+  hemiSky: 0xaeb8b8,
   hemiGround: 0x8b7a62,
   hemiI: 0.55,
   fog: 0xd7c4a5,
@@ -266,7 +267,7 @@ function makeCardMaterial(map, tint, gain) {
 function makeEnvironmentScene() {
   const envScene = new THREE.Scene();
   const uniforms = {
-    uSkyTop: { value: new THREE.Color(0xbcc4c1) },
+    uSkyTop: { value: new THREE.Color(0xaeb8b8) },
     uSkyHorizon: { value: new THREE.Color(0xd7c4a5) },
     uGround: { value: new THREE.Color(0x8b7a62) },
     uSunColor: { value: new THREE.Color(0xffd6a4) },
@@ -326,7 +327,7 @@ function makeEnvironmentScene() {
   return { envScene, mesh, material, uniforms };
 }
 
-export function createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight } = {}) {
+export function createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight, seed = 0x5eed1234 } = {}) {
   if (!scene || !renderer || !sun) {
     throw new Error('createVisualLighting needs scene, renderer and sun');
   }
@@ -370,6 +371,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   let envBuilds = 0;
   let lastShadowQuality = -1;
   let nightAmount = 0;
+  let dreadLevel = 0;
   let elapsed = 0;
   let scanTries = 0;
   let scanCooldown = 0;
@@ -428,19 +430,37 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   const _sunDir = new THREE.Vector3(0, 1, 0);
   const _fillPos = new THREE.Vector3();
   const _target = new THREE.Vector3();
-  const _sunColor = new THREE.Color(0xffd8ab);
-  const _skyColor = new THREE.Color(0xbcc4c1);
+  const _sunColor = new THREE.Color(0xffd2a0);
+  const _skyColor = new THREE.Color(0xaeb8b8);
   const _groundColor = new THREE.Color(0x8b7a62);
   const _horizonColor = new THREE.Color(0xd7c4a5);
   const _coolColor = new THREE.Color(0x9aa6a8);
   const _warmColor = new THREE.Color(0xd9a25f);
 
-  function addLampAnchor(headX, headY, headZ, height, radius) {
+  // Mostly-dead rule (slice 5): a lamp card exists only if dread.js says
+  // that lamp still burns. Same seed/key as visual_dressing heads, so the
+  // pool/cone/halo always matches the head emissive. Emissive/cards only.
+  function addLampAnchor(headX, headY, headZ, height, radius, key) {
     if (lampAnchors.length >= LAMP_CARD_CAP) return;
     if (!Number.isFinite(headX) || !Number.isFinite(headY) || !Number.isFinite(headZ)) return;
+    const lamp = lampStateFor(seed, key || (Math.round(headX) + ',' + Math.round(-headZ)));
+    if (lamp.state === 'dead') return;
     const h = clamp(Number.isFinite(height) ? height : 4, 2.2, 12);
     const r = clamp(Number.isFinite(radius) ? radius : LAMP_POOL_RADIUS, 2.6, 7.5);
-    lampAnchors.push({ x: headX, y: headY, z: headZ, h, r });
+    lampAnchors.push({ x: headX, y: headY, z: headZ, h, r, lamp });
+  }
+  function writeLampCards() {
+    for (let i = 0; i < lampAnchors.length; i++) {
+      const a = lampAnchors[i];
+      const level = clamp(lampLevel(a.lamp, elapsed, { dread: dreadLevel }), 0, 1.25);
+      const k = level < 0.03 ? 0.001 : 0.30 + 0.70 * Math.min(1, level);
+      _cardP.set(a.x, a.y, a.z);
+      _cardS.set(a.r * k, a.h * (0.45 + 0.55 * k), a.r * k);
+      _cardM.compose(_cardP, _cardIdentity, _cardS);
+      lampCards.setMatrixAt(i, _cardM);
+    }
+    lampCards.count = lampAnchors.length;
+    lampCards.instanceMatrix.needsUpdate = true;
   }
 
   function scanLampAnchors() {
@@ -454,7 +474,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         bodies.getMatrixAt(i, _cardM);
         _cardM.decompose(_cardP, _cardQ, _cardS);
         _cardHead.set(0.9, 4.02, 0).applyQuaternion(_cardQ).multiply(_cardS).add(_cardP);
-        addLampAnchor(_cardHead.x, _cardHead.y, _cardHead.z, _cardHead.y - _cardP.y, LAMP_POOL_RADIUS);
+        addLampAnchor(_cardHead.x, _cardHead.y, _cardHead.z, _cardHead.y - _cardP.y, LAMP_POOL_RADIUS, Math.round(_cardP.x) + ',' + Math.round(-_cardP.z));
       }
     }
     // 2) Blender Wheeler St lamp glass (two vintage heads share one material).
@@ -502,16 +522,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
       if (!Number.isFinite(gz)) gz = box.min.y;
       addLampAnchor(hx, hy, hz, hy - gz, 5.6);
     });
-    // Fill the one instanced mesh; cap any excess above the budget.
-    for (let i = 0; i < lampAnchors.length; i++) {
-      const a = lampAnchors[i];
-      _cardP.set(a.x, a.y, a.z);
-      _cardS.set(a.r, a.h, a.r);
-      _cardM.compose(_cardP, _cardIdentity, _cardS);
-      lampCards.setMatrixAt(i, _cardM);
-    }
-    lampCards.count = lampAnchors.length;
-    lampCards.instanceMatrix.needsUpdate = true;
+    writeLampCards();
     if (lampAnchors.length) lampCards.computeBoundingSphere();
     applyNight();
     return lampAnchors.length;
@@ -646,7 +657,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     presetKey = key;
 
     _sunColor.copy(colorFrom(p.sun, sun.color));
-    _skyColor.copy(colorFrom(p.hemiSky, hemiRef ? hemiRef.color : 0xbcc4c1));
+    _skyColor.copy(colorFrom(p.hemiSky, hemiRef ? hemiRef.color : 0xaeb8b8));
     _groundColor.copy(colorFrom(p.hemiGround, hemiRef ? hemiRef.groundColor : 0x8b7a62));
     _horizonColor.copy(colorFrom(p.fog, p.sky !== undefined ? p.sky : 0xd7c4a5));
 
@@ -741,6 +752,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
         flameMat.uniforms.uOpacity.value = 0;
       }
     }
+    if (nightAmount > 0.02 && quality > 0 && lampAnchors.length) writeLampCards();
     const px = player && Number.isFinite(player.x) ? player.x : 0;
     const py = player && Number.isFinite(player.y) ? player.y : 0;
     // Map Y is three's -Z, the same convention as the game.
@@ -896,5 +908,6 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   // its own preset, which is cheap because the key is unchanged.
   setPreset('Noon', DEFAULT_PRESET);
 
-  return { update, setPreset, setQuality, setNight, refreshLamps, dispose, debug };
+  function setDread(t) { dreadLevel = clamp(Number(t) || 0, 0, 1); return dreadLevel; }
+  return { update, setPreset, setQuality, setNight, setDread, refreshLamps, dispose, debug };
 }
