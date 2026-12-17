@@ -5,13 +5,23 @@ face to -Z). Blender coords = (x, -z, y). Used by paint_atlas.py (system
 Python) and build_prop_wood_crate.py (inside Blender).
 
 0.80 x 0.80 x 0.80 m slatted shipping crate, no solid core box:
-- 4 chamfered corner battens 0.07 x 0.8 x 0.07 (oct 3 rings fan = 48 tris each)
-- 16 bevelled slats 0.66 x 0.14 x 0.036, 4 per side, real 0.04 m gaps
-  (rect 5 rings flat = 36 tris each; front/back along X, sides along Z)
-- 4 top rails (rect 5 rings fan = 40 tris each)
-- 4 bottom rails (rect 4 rings fan = 32 tris each)
-- 3 lid boards 0.24 x 0.036 x 0.66 (rect 5 rings fan = 40 tris each)
-31 parts, all hull, 0 detail: 1176 paint + 1176 ink tris, 2 draws, prop
+- 4 corner battens 0.068 x 0.78 x 0.068 at (+-0.364): full oct section from
+  y 0.01 to 0.79 (ends sit inside the rails; 2 mm behind the outer face),
+  inner faces exactly at +-0.33 for every slat row (oct 3 rings fan = 48 tris)
+- 16 bevelled slats 0.66 x 0.14 x 0.036, 4 per side at y 0.13 / 0.31 / 0.49 /
+  0.66 (rows rest on the bottom rails, top slats meet the top rails; gaps
+  0.04 / 0.04 / 0.03 m; rect 5 rings flat = 36 tris each)
+- 4 top rails: front/back 0.80 x 0.07 x 0.07 at z +-0.365, sides 0.07 x 0.07
+  x 0.66 between them (rect 5 rings fan = 40 tris each)
+- 4 bottom rails: front/back 0.80 x 0.06 x 0.06 at z +-0.37, sides 0.06 x 0.06
+  x 0.66 between them (rect 4 rings fan = 32 tris each)
+- 3 lid boards 0.24 x 0.036 x 0.66 (Lid_A / Lid_C 0.644 with ends inside the
+  side rails) (rect 5 rings fan = 40 tris each)
+- 3 floor boards 0.21 x 0.036 x 0.69 along Z resting on the bottom rails at
+  y 0.06..0.096 (rect 5 rings flat = 36 tris each)
+Fix pass 1: UV v2 fit/cyl mapping, luma floor 40, contact fixes (no same-facing
+coplanar faces, slats on battens/rails, floor boards added).
+34 parts, all hull, 0 detail: 1284 paint + 1284 ink tris, 2 draws, prop
 class ink 0.008 m. Bounds x -0.40..0.40, y 0.00..0.80, z -0.40..0.40.
 """
 ATLAS = 1024
@@ -24,57 +34,59 @@ R_SLAT_Z = [(-0.33, 0.006), (-0.318, 0.0), (0.0, 0.0), (0.318, 0.0), (0.33, 0.00
 R_TOPR_X = [(-0.40, 0.006), (-0.388, 0.0), (0.0, 0.0), (0.388, 0.0), (0.40, 0.006)]
 R_TOPR_Z = [(-0.33, 0.006), (-0.318, 0.0), (0.0, 0.0), (0.318, 0.0), (0.33, 0.006)]
 R_BOTR_X = [(-0.40, 0.006), (-0.385, 0.0), (0.385, 0.0), (0.40, 0.006)]
-R_BOTR_Z = [(-0.32, 0.006), (-0.305, 0.0), (0.305, 0.0), (0.32, 0.006)]
+R_BOTR_Z = [(-0.33, 0.006), (-0.318, 0.0), (0.318, 0.0), (0.33, 0.006)]
 R_LID = [(-0.33, 0.006), (-0.318, 0.0), (0.0, 0.0), (0.318, 0.0), (0.33, 0.006)]
+R_LID_S = [(-0.322, 0.006), (-0.310, 0.0), (0.0, 0.0), (0.310, 0.0), (0.322, 0.006)]
+R_FLOOR = [(-0.345, 0.006), (-0.333, 0.0), (0.0, 0.0), (0.333, 0.0), (0.345, 0.006)]
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- PropWoodCrate_Paint (31 parts, 1176 tris; all hull) ----------------
     # 4 chamfered corner battens: oct 3 rings fan = 48 tris each.
-    ("Batten_FL", "Paint", (0.07, 0.80, 0.07), (-0.365, 0.40, -0.365), "#6B4630", 48, "prism",
+    ("Batten_FL", "Paint", (0.068, 0.78, 0.068), (-0.364, 0.40, -0.364), "#6B4630", 48, "prism",
      dict(axis="y", prof="oct", c=0.012, cap="fan", style="box",
-          rings=[(0.0, 0.012), (0.40, 0.0), (0.80, 0.012)])),
-    ("Batten_FR", "Paint", (0.07, 0.80, 0.07), (0.365, 0.40, -0.365), "#6B4630", 48, "prism",
+          rings=[(0.01, 0.0), (0.40, 0.0), (0.79, 0.0)])),
+    ("Batten_FR", "Paint", (0.068, 0.78, 0.068), (0.364, 0.40, -0.364), "#6B4630", 48, "prism",
      dict(axis="y", prof="oct", c=0.012, cap="fan", style="box",
-          rings=[(0.0, 0.012), (0.40, 0.0), (0.80, 0.012)])),
-    ("Batten_BL", "Paint", (0.07, 0.80, 0.07), (-0.365, 0.40, 0.365), "#6B4630", 48, "prism",
+          rings=[(0.01, 0.0), (0.40, 0.0), (0.79, 0.0)])),
+    ("Batten_BL", "Paint", (0.068, 0.78, 0.068), (-0.364, 0.40, 0.364), "#6B4630", 48, "prism",
      dict(axis="y", prof="oct", c=0.012, cap="fan", style="box",
-          rings=[(0.0, 0.012), (0.40, 0.0), (0.80, 0.012)])),
-    ("Batten_BR", "Paint", (0.07, 0.80, 0.07), (0.365, 0.40, 0.365), "#6B4630", 48, "prism",
+          rings=[(0.01, 0.0), (0.40, 0.0), (0.79, 0.0)])),
+    ("Batten_BR", "Paint", (0.068, 0.78, 0.068), (0.364, 0.40, 0.364), "#6B4630", 48, "prism",
      dict(axis="y", prof="oct", c=0.012, cap="fan", style="box",
-          rings=[(0.0, 0.012), (0.40, 0.0), (0.80, 0.012)])),
+          rings=[(0.01, 0.0), (0.40, 0.0), (0.79, 0.0)])),
     # 16 bevelled slats: rect 5 rings flat caps = 8*5 - 4 = 36 tris each.
-    ("Slat_F1", "Paint", (0.66, 0.14, 0.036), (0.0, 0.11, -0.382), "#8C7A64", 36, "prism",
+    ("Slat_F1", "Paint", (0.66, 0.14, 0.036), (0.0, 0.13, -0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_F2", "Paint", (0.66, 0.14, 0.036), (0.0, 0.29, -0.382), "#8C7A64", 36, "prism",
+    ("Slat_F2", "Paint", (0.66, 0.14, 0.036), (0.0, 0.31, -0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_F3", "Paint", (0.66, 0.14, 0.036), (0.0, 0.47, -0.382), "#8C7A64", 36, "prism",
+    ("Slat_F3", "Paint", (0.66, 0.14, 0.036), (0.0, 0.49, -0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_F4", "Paint", (0.66, 0.14, 0.036), (0.0, 0.65, -0.382), "#8C7A64", 36, "prism",
+    ("Slat_F4", "Paint", (0.66, 0.14, 0.036), (0.0, 0.66, -0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_B1", "Paint", (0.66, 0.14, 0.036), (0.0, 0.11, 0.382), "#8C7A64", 36, "prism",
+    ("Slat_B1", "Paint", (0.66, 0.14, 0.036), (0.0, 0.13, 0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_B2", "Paint", (0.66, 0.14, 0.036), (0.0, 0.29, 0.382), "#8C7A64", 36, "prism",
+    ("Slat_B2", "Paint", (0.66, 0.14, 0.036), (0.0, 0.31, 0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_B3", "Paint", (0.66, 0.14, 0.036), (0.0, 0.47, 0.382), "#8C7A64", 36, "prism",
+    ("Slat_B3", "Paint", (0.66, 0.14, 0.036), (0.0, 0.49, 0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_B4", "Paint", (0.66, 0.14, 0.036), (0.0, 0.65, 0.382), "#8C7A64", 36, "prism",
+    ("Slat_B4", "Paint", (0.66, 0.14, 0.036), (0.0, 0.66, 0.382), "#8C7A64", 36, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_X)),
-    ("Slat_L1", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.11, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_L1", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.13, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_L2", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.29, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_L2", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.31, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_L3", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.47, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_L3", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.49, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_L4", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.65, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_L4", "Paint", (0.036, 0.14, 0.66), (-0.382, 0.66, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_R1", "Paint", (0.036, 0.14, 0.66), (0.382, 0.11, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_R1", "Paint", (0.036, 0.14, 0.66), (0.382, 0.13, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_R2", "Paint", (0.036, 0.14, 0.66), (0.382, 0.29, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_R2", "Paint", (0.036, 0.14, 0.66), (0.382, 0.31, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_R3", "Paint", (0.036, 0.14, 0.66), (0.382, 0.47, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_R3", "Paint", (0.036, 0.14, 0.66), (0.382, 0.49, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
-    ("Slat_R4", "Paint", (0.036, 0.14, 0.66), (0.382, 0.65, 0.0), "#8C7A64", 36, "prism",
+    ("Slat_R4", "Paint", (0.036, 0.14, 0.66), (0.382, 0.66, 0.0), "#8C7A64", 36, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_SLAT_Z)),
     # 4 top rails: rect 5 rings fan = 40 tris each.
     ("Rail_TF", "Paint", (0.80, 0.07, 0.07), (0.0, 0.765, -0.365), "#6B4630", 40, "prism",
@@ -90,22 +102,29 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_BOTR_X)),
     ("Rail_BB", "Paint", (0.80, 0.06, 0.06), (0.0, 0.03, 0.37), "#43332A", 32, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_BOTR_X)),
-    ("Rail_BL", "Paint", (0.06, 0.06, 0.64), (-0.37, 0.03, 0.0), "#43332A", 32, "prism",
+    ("Rail_BL", "Paint", (0.06, 0.06, 0.66), (-0.37, 0.03, 0.0), "#43332A", 32, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_BOTR_Z)),
-    ("Rail_BR", "Paint", (0.06, 0.06, 0.64), (0.37, 0.03, 0.0), "#43332A", 32, "prism",
+    ("Rail_BR", "Paint", (0.06, 0.06, 0.66), (0.37, 0.03, 0.0), "#43332A", 32, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_BOTR_Z)),
     # 3 lid boards: rect 5 rings fan = 40 tris each; gaps 0.02 m between boards.
-    ("Lid_A", "Paint", (0.24, 0.036, 0.66), (-0.26, 0.75, 0.0), "#8C7A64", 40, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_LID)),
+    ("Lid_A", "Paint", (0.24, 0.036, 0.644), (-0.26, 0.75, 0.0), "#8C7A64", 40, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_LID_S)),
     ("Lid_B", "Paint", (0.24, 0.036, 0.66), (0.0, 0.75, 0.0), "#8C7A64", 40, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_LID)),
-    ("Lid_C", "Paint", (0.24, 0.036, 0.66), (0.26, 0.75, 0.0), "#8C7A64", 40, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_LID)),
+    ("Lid_C", "Paint", (0.24, 0.036, 0.644), (0.26, 0.75, 0.0), "#8C7A64", 40, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_LID_S)),
+    # 3 floor boards along Z: rect 5 rings flat = 36 tris each; rest on the bottom rails.
+    ("Floor_A", "Paint", (0.21, 0.036, 0.69), (-0.22, 0.078, 0.0), "#8C7A64", 36, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_FLOOR)),
+    ("Floor_B", "Paint", (0.21, 0.036, 0.69), (0.0, 0.078, 0.0), "#8C7A64", 36, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_FLOOR)),
+    ("Floor_C", "Paint", (0.21, 0.036, 0.69), (0.22, 0.078, 0.0), "#8C7A64", 36, "prism",
+     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_FLOOR)),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
 DETAIL_PARTS = []
-HULL_PARTS = [p[0] for p in PARTS if p[0] not in DETAIL_PARTS]   # 31 hull, 0 detail
+HULL_PARTS = [p[0] for p in PARTS if p[0] not in DETAIL_PARTS]   # 34 hull, 0 detail
 GROUPS = ["Paint"]
 NODE_NAME = {"Paint": "PropWoodCrate_Paint"}
 
@@ -141,6 +160,17 @@ def tile_rects():
     if y + row_h > ATLAS:
         raise RuntimeError("atlas overflow: %d" % (y + row_h))
     return rects
+
+
+def _uv_band(p):
+    _kind, _size, _prm = p[6], p[2], p[7]
+    if _kind == "prism" and _prm.get("style") == "cyl":
+        return 1.0
+    _s = sorted(_size, reverse=True)
+    return round(_s[1] / _s[0], 5) if _s[0] > 0 else 1.0
+
+
+UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
 
 
 if __name__ == "__main__":
