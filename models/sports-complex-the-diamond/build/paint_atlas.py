@@ -1,3 +1,4 @@
+# ROOF-PASS-5-sports-complex-the-diamond
 """# fixpass1-sports-complex-the-diamond-atlas
 Hand-painted 1024 px atlas for sports-complex-the-diamond (system Python + PIL).
 
@@ -447,25 +448,28 @@ def paint_bleacher_step(t, col, rng):
 
 
 def paint_corrugated(t, col, rng, ribs=14):
-    light = mix(STEEL, (226, 230, 234), 0.40)
-    dark = mix(IRON, (22, 26, 30), 0.35)
-    t.fill(jit(col, rng, 4))
+    # ROOF-PASS-5: crisp 3 value bands, standing seam lines and fastener marks.
+    light = mix(col, (226, 230, 234), 0.50)
+    mid = mix(col, (150, 156, 162), 0.18)
+    dark = mix(col, (34, 40, 46), 0.48)
+    edge = mix(col, (18, 22, 26), 0.64)
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.68, mid)
+    t.rect(0.0, 0.68, 1.0, 1.0, dark)
     for k in range(ribs):
         u0 = k / float(ribs); u1 = (k + 1) / float(ribs)
-        c = mix(col, light, 0.42) if k % 2 == 0 else mix(col, dark, 0.30)
-        t.rect(u0, 0.0, u1, 1.0, jit(c, rng, 3))
-        t.line([(u0, 0.0), (u0, 1.0)], dark, 1.2)
-        t.line([(u0 + 0.006, 0.0), (u0 + 0.006, 1.0)], mix(light, (255, 255, 255), 0.20), 0.8)
-    t.poly([(0, 0), (1, 0), (1, 0.16), (0, 0.20)], mix(col, light, 0.30))
-    t.poly([(0, 0.78), (1, 0.72), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.05, 0.55); ln = rng.uniform(0.12, 0.34)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)],
-               mix(RUST, col, rng.uniform(0.10, 0.40)), rng.uniform(1.6, 2.8))
-        t.ell(u, v, 0.014, 0.020, mix(RUST, IRON, 0.25))
-    t.hatch(0.03, 0.74, 0.97, 0.97, dark, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+        t.rect(u0, 0.0, u1, 0.34, mix(light, col, 0.12) if k % 2 else light)
+        t.rect(u0, 0.34, u1, 0.68, mix(mid, col, 0.10) if k % 2 else mid)
+        t.rect(u0, 0.68, u1, 1.0, mix(dark, col, 0.10) if k % 2 else dark)
+        t.line([(u0, 0.0), (u0, 1.0)], edge, 1.6)
+        t.line([(u0 + 0.007, 0.0), (u0 + 0.007, 1.0)], mix(light, (255, 255, 255), 0.25), 1.0)
+        for v in (0.22, 0.56, 0.84):
+            t.ell(u0 + 0.035, v, 0.010, 0.012, edge)
+            t.ell(u0 + 0.035, v, 0.005, 0.006, light)
+    # crisp ridge and eave edge bands
+    t.rect(0.0, 0.0, 1.0, 0.035, edge)
+    t.rect(0.0, 0.035, 1.0, 0.055, light)
+    t.rect(0.0, 0.955, 1.0, 1.0, edge)
 
 
 def paint_dugout_wall(t, col, rng):
@@ -659,7 +663,7 @@ def _corr_canopy(t, col, rng):
 
 
 def _corr_roof(t, col, rng):
-    paint_corrugated(t, col, rng, ribs=10)
+    paint_corrugated(t, col, rng, ribs=20)
 
 
 D = {

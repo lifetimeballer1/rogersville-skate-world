@@ -1,3 +1,5 @@
+# ROOF-PASS-6-sports-complex-the-diamond
+# ROOF-PASS-5-sports-complex-the-diamond
 # fixpass3-sports-complex-the-diamond-per-face-uv
 # fixpass2-sports-complex-the-diamond-revert-uv
 # fixpass1-sports-complex-the-diamond-build
@@ -198,7 +200,18 @@ def to_bl(v):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return L.gen_prism(prm, pos, size)
+        if name == "Bleacher_Canopy":
+            vs, fs = L.gen_prism(prm, (pos[0], 3.4, -14.2), (12.4, 0.2, 3.6))
+        elif name in ("Dugout_L_Roof", "Dugout_R_Roof"):
+            vs, fs = L.gen_prism(prm, (pos[0], 2.5, 1.0), (2.4, 0.2, 5.0))
+        else:
+            vs, fs = L.gen_prism(prm, pos, size)
+        ev, ef = L.roof_trim_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 

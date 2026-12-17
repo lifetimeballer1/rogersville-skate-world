@@ -39,18 +39,18 @@
 | Bleacher_Step_2 | weathered bleacher row | 12 × 0.5 × 1 | 0, 0.85, -14.2 | #6E7048 seat + #56606A frame | 90 | hull |
 | Bleacher_Step_3 | weathered bleacher row | 12 × 0.75 × 1 | 0, 0.975, -15.2 | #6E7048 seat + #56606A frame | 90 | hull |
 | Bleacher_Step_4 | weathered bleacher row | 12 × 1 × 0.8 | 0, 1.1, -16.1 | #6E7048 seat + #56606A frame | 90 | hull |
-| Bleacher_Canopy | corrugated bleacher canopy roof | 12.4 × 0.2 × 3.6 | 0, 3.4, -14.2 | #8B939C + #56606A + #A6512A rust streaks | 170 | hull |
+| Bleacher_Canopy | standing-seam bleacher canopy roof with ridge cap and gutter | 12.4 × 0.33 × 3.72 | 0, 3.365, -14.2 | #8B939C + #56606A + #A6512A rust accents | 390 | hull |
 | Bleacher_Post_1 | bleacher canopy post | 0.14 × 2.7 × 0.14 | -5.9, 1.95, -12.7 | #56606A | 40 | hull |
 | Bleacher_Post_2 | bleacher canopy post | 0.14 × 2.7 × 0.14 | 5.9, 1.95, -12.7 | #56606A | 40 | hull |
 | Bleacher_Post_3 | bleacher canopy post | 0.14 × 2.7 × 0.14 | -5.9, 1.95, -15.7 | #56606A | 40 | hull |
 | Bleacher_Post_4 | bleacher canopy post | 0.14 × 2.7 × 0.14 | 5.9, 1.95, -15.7 | #56606A | 40 | hull |
 | Dugout_L_Wall | dugout back wall, timber and mesh paint | 0.2 × 2.2 × 4.6 | -17, 1.3, 1 | #6E7048 + #D6C3A3 + #43332A | 160 | hull |
-| Dugout_L_Roof | dugout flat roof | 2.4 × 0.2 × 5 | -15.8, 2.5, 1 | #8B939C + #56606A + #A6512A rust | 200 | hull |
+| Dugout_L_Roof | standing-seam dugout roof with ridge cap, fascia and gutter | 2.52 × 0.37 × 5 | -15.8, 2.445, 1 | #8B939C + #56606A + #A6512A rust accents | 388 | hull |
 | Dugout_L_Post_1 | dugout front post | 0.14 × 2.2 × 0.14 | -14.7, 1.3, -1.3 | #6A5040 | 40 | hull |
 | Dugout_L_Post_2 | dugout front post | 0.14 × 2.2 × 0.14 | -14.7, 1.3, 3.3 | #6A5040 | 40 | hull |
 | Dugout_L_Bench | dugout bench | 0.5 × 0.5 × 4 | -16.4, 0.45, 1 | #6A5040 + #907060 | 100 | hull |
 | Dugout_R_Wall | dugout back wall, timber and mesh paint | 0.2 × 2.2 × 4.6 | 17, 1.3, 1 | #6E7048 + #D6C3A3 + #43332A | 160 | hull |
-| Dugout_R_Roof | dugout flat roof | 2.4 × 0.2 × 5 | 15.8, 2.5, 1 | #8B939C + #56606A + #A6512A rust | 200 | hull |
+| Dugout_R_Roof | standing-seam dugout roof with ridge cap, fascia and gutter | 2.52 × 0.37 × 5 | 15.8, 2.445, 1 | #8B939C + #56606A + #A6512A rust accents | 388 | hull |
 | Dugout_R_Post_1 | dugout front post | 0.14 × 2.2 × 0.14 | 14.7, 1.3, -1.3 | #6A5040 | 40 | hull |
 | Dugout_R_Post_2 | dugout front post | 0.14 × 2.2 × 0.14 | 14.7, 1.3, 3.3 | #6A5040 | 40 | hull |
 | Dugout_R_Bench | dugout bench | 0.5 × 0.5 × 4 | 16.4, 0.45, 1 | #6A5040 + #907060 | 100 | hull |
@@ -101,7 +101,11 @@
 
 - [ ] Bounds: x -20..20, y 0..9.2, z -20..20 m
 - [ ] Collision box matches Bounds: x -20..20, y 0..9.2, z -20..20 m
-- [ ] Budget: paint tris 5226 / cap 6000; ink tris 5226; total 10452 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5822 / cap 6000; ink tris 5822; total 11644 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 48 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-sports-complex-the-diamond-spec -->
+
+<!-- ROOF-PASS-5-sports-complex-the-diamond -->
+
+<!-- ROOF-PASS-6-sports-complex-the-diamond -->
