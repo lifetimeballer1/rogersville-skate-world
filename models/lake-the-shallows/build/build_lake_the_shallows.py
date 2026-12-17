@@ -1,3 +1,4 @@
+# ROOF-PASS-5-lake-the-shallows
 # fixpass4-lake-the-shallows-uv-1px-inset
 # fixpass3-lake-the-shallows-per-face-uv-clamp
 # fixpass2-lake-the-shallows-per-face-uv
@@ -8,7 +9,7 @@
 # materials; STAGE=1..8 add small groups of parts and save the editable blend
 # after each step; STAGE=9 adds the 42 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 42 parts (42 hull, 0 detail), 4666 paint + 4666 ink tris, 2 draws,
+# 42 parts (42 hull, 0 detail), 4774 paint + 4774 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node lake-the-shallows.
 import bpy
 import bmesh
@@ -196,10 +197,27 @@ def to_bl(v):
     return (v[0], -v[2], v[1])
 
 
+def _extra_box(b):
+    # ROOF-PASS-5-lake-the-shallows: axis-z box in spec coords (x0,x1,y0,y1,z0,z1)
+    x0, x1, y0, y1, z0, z1 = b
+    bp = dict(axis="z", prof="rect", c=0.0, cap="flat", rings=[(z0, 0.0), (z1, 0.0)])
+    return L.gen_prism(bp, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                       (x1 - x0, y1 - y0, z1 - z0))
+
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return L.gen_prism(prm, pos, size)
+        sh = L.SHRINK.get(name)
+        if sh:
+            size = (size[0] - sh[0], size[1] - sh[1], size[2] - sh[2])
+        vs, fs = L.gen_prism(prm, pos, size)
+        for b in L.EXTRAS.get(name, ()):
+            bv, bf = _extra_box(b)
+            off = len(vs)
+            vs = list(vs) + list(bv)
+            fs = list(fs) + [tuple(off + i for i in face) for face in bf]
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 

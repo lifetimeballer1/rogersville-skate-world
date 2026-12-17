@@ -1,3 +1,4 @@
+# ROOF-PASS-5-lake-the-shallows
 """# fixpass1-lake-the-shallows-atlas
 Hand-painted 1024 px atlas for lake-the-shallows (system Python + PIL).
 
@@ -689,26 +690,25 @@ def paint_oar(t, col, rng):
 
 
 def _tent(t, col, rng, darkc, lightc, mid_light):
+    # ROOF-PASS-5: 3 flat value bands, crisp canvas seams, ridge line, tie pegs.
     light = mix(col, lightc, 0.72)
+    mid = mix(col, (150, 140, 110), 0.16)
     dark = mix(col, darkc, 0.68)
-    deep = mix(darkc, (14, 12, 10), 0.46)
-    bands_v(t, col, rng, light, dark)
-    # canvas panels: 4 vertical seams, sag folds and stitch ticks
-    for u in (0.2, 0.4, 0.6, 0.8):
-        t.line([(u, 0.0), (u + rng.uniform(-0.012, 0.012), 1.0)], mix(col, dark, 0.46), 1.4)
-        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.34), 0.8)
-    for k in range(5):
-        v = 0.16 + 0.15 * k
-        pts = [(0.0, v)]
-        for s in range(1, 6):
-            pts.append((s / 5.0, v + 0.025 * math.sin(s * 1.7 + k) + rng.uniform(-0.012, 0.012)))
-        t.line(pts, mix(col, dark if k % 2 else light, 0.30), 1.3)
-    # ridge highlight along the top edge (v < 0.08)
-    t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.42))
+    deep = mix(darkc, (26, 22, 16), 0.55)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
+    t.rect(0.0, 0.0, 1.0, 0.075, mix(col, light, 0.46))
     t.rect(0.0, 0.0, 1.0, 0.022, mix(light, (250, 244, 226), 0.34))
-    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
-    # entrance flap in the middle: dark opening with rolled-back lighter flaps
-    t.poly([(0.40, 0.30), (0.60, 0.30), (0.615, 0.95), (0.385, 0.95)], mix(dark, deep, 0.42))
+    t.line([(0.0, 0.075), (1.0, 0.075)], deep, 1.8)
+    for k in range(1, 12):
+        u = k / 12.0
+        t.rect(u - 0.010, 0.024, u + 0.010, 0.056, deep)
+        t.rect(u - 0.005, 0.030, u + 0.005, 0.050, mix(light, (255, 250, 236), 0.30))
+    for u in (0.2, 0.4, 0.6, 0.8):
+        t.line([(u, 0.075), (u, 0.965)], deep, 1.6)
+        t.line([(u + 0.010, 0.075), (u + 0.010, 0.965)], mix(col, light, 0.34), 1.0)
+    t.poly([(0.40, 0.30), (0.60, 0.30), (0.615, 0.95), (0.385, 0.95)], mix(dark, deep, 0.55))
     t.poly([(0.40, 0.30), (0.455, 0.32), (0.43, 0.95), (0.385, 0.95)], mix(col, light, 0.36))
     t.poly([(0.60, 0.30), (0.545, 0.32), (0.57, 0.95), (0.615, 0.95)], mix(col, dark, 0.24))
     t.line([(0.40, 0.30), (0.60, 0.30)], deep, 1.9)
@@ -716,34 +716,27 @@ def _tent(t, col, rng, darkc, lightc, mid_light):
     t.line([(0.60, 0.30), (0.615, 0.95)], deep, 1.7)
     t.line([(0.50, 0.32), (0.50, 0.94)], deep, 1.3)
     for vv in (0.42, 0.60, 0.78):
-        t.ell(0.50, vv, 0.014, 0.016, mix(WOOD_L, col, 0.34))
-        t.ell(0.495, vv - 0.006, 0.006, 0.007, mix(WOOD_L, (240, 220, 186), 0.4))
-    # tie-back ropes with pegs and a small awning pulled aside
-    for (a, b) in (((0.40, 0.34), (0.20, 0.52)), ((0.60, 0.34), (0.80, 0.52)), ((0.12, 0.40), (0.02, 0.93)),
-                   ((0.88, 0.40), (0.98, 0.93))):
+        t.rect(0.486, vv - 0.014, 0.514, vv + 0.014, deep)
+        t.rect(0.493, vv - 0.007, 0.507, vv + 0.007, mix(WOOD_L, (240, 220, 186), 0.4))
+    for (a, b) in (((0.40, 0.34), (0.20, 0.52)), ((0.60, 0.34), (0.80, 0.52)),
+                   ((0.12, 0.40), (0.02, 0.93)), ((0.88, 0.40), (0.98, 0.93))):
         t.line([a, b], mix(TARP, col, 0.40), 2.0)
         t.line([a, b], mix(TARP, (238, 228, 204), 0.34), 0.9)
-        t.ell(b[0], b[1], 0.018, 0.016, mix(WOOD, deep, 0.40))
-    # stitched canvas patches (rectangles with cross stitches)
-    for (cu, cv, s) in ((0.17, 0.30, 0.055), (0.76, 0.24, 0.050), (0.28, 0.70, 0.060), (0.80, 0.72, 0.052)):
-        pc = mix(col, lightc if rng.random() < 0.5 else mid_light, rng.uniform(0.30, 0.55))
-        t.poly([(cu - s, cv - s * 0.7), (cu + s, cv - s * 0.8), (cu + s * 1.05, cv + s * 0.7),
-                (cu - s * 0.95, cv + s * 0.8)], pc)
-        for q in range(-2, 3):
-            t.line([(cu + q * s * 0.4, cv - s * 0.7), (cu + q * s * 0.4, cv + s * 0.7)], deep, 1.0)
-        t.line([(cu - s, cv - s * 0.7), (cu + s, cv - s * 0.8)], deep, 1.3)
-        t.line([(cu - s * 0.95, cv + s * 0.8), (cu + s * 1.05, cv + s * 0.7)], deep, 1.3)
-    # damp mud band along the base (v > 0.92) and grass tufts at the corners
-    t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.36))
-    t.rect(0.0, 0.965, 1.0, 1.0, deep)
-    t.blobs(mix(dark, WOOD, 0.36), 8, 0.04, 0.86, 0.96, 0.99, 0.030)
-    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.08, 0.96, 0.46, 0.028)
-    t.blobs(mix(dark, deep, 0.34), 8, 0.04, 0.60, 0.96, 0.94, 0.028)
-    t.hatch(0.03, 0.02, 0.97, 0.14, deep, 7, 0.08, -0.5, 1.1)
-    t.hatch(0.03, 0.78, 0.97, 0.99, deep, 13, 0.09, -0.7, 1.25)
-    t.hatch(0.04, 0.32, 0.38, 0.90, deep, 7, 0.08, -0.8, 1.05)
-    t.hatch(0.62, 0.32, 0.97, 0.90, deep, 7, 0.08, 0.72, 1.05)
-    t.wear(light, 4, 1.4)
+        t.rect(b[0] - 0.018, b[1] - 0.018, b[0] + 0.018, b[1] + 0.018, deep)
+    for (cu, cv, s) in ((0.17, 0.30, 0.050), (0.76, 0.24, 0.046), (0.28, 0.70, 0.054), (0.80, 0.72, 0.048)):
+        pc = mix(col, lightc if (int(cu * 100) + int(cv * 100)) % 2 == 0 else mid_light, 0.40)
+        t.rect(cu - s, cv - s * 0.7, cu + s, cv + s * 0.7, pc)
+        t.rect(cu - s, cv - s * 0.7, cu + s, cv - s * 0.7 + s * 0.5, mix(pc, light, 0.40))
+        t.rect(cu - s, cv + s * 0.2, cu + s, cv + s * 0.7, mix(pc, dark, 0.35))
+        t.line([(cu - s, cv - s * 0.7), (cu + s, cv - s * 0.7)], deep, 1.5)
+        t.line([(cu - s, cv + s * 0.7), (cu + s, cv + s * 0.7)], deep, 1.5)
+        t.line([(cu - s, cv - s * 0.7), (cu - s, cv + s * 0.7)], deep, 1.5)
+        t.line([(cu + s, cv - s * 0.7), (cu + s, cv + s * 0.7)], deep, 1.5)
+        for q in (-0.5, 0.0, 0.5):
+            t.rect(cu + q * s - 0.008, cv - s * 0.7 - 0.006, cu + q * s + 0.008, cv - s * 0.7 + 0.006, deep)
+            t.rect(cu + q * s - 0.008, cv + s * 0.7 - 0.006, cu + q * s + 0.008, cv + s * 0.7 + 0.006, deep)
+    t.rect(0.0, 0.93, 1.0, 1.0, mix(dark, deep, 0.40))
+    t.line([(0.0, 0.93), (1.0, 0.93)], deep, 1.8)
 
 
 def paint_tent_green(t, col, rng):
@@ -755,52 +748,39 @@ def paint_tent_rust(t, col, rng):
 
 
 def paint_tarp(t, col, rng):
+    # ROOF-PASS-5: 3 flat value bands, crisp panel seams, grommets, olive patch.
     light = mix(col, (244, 230, 202), 0.46)
+    mid = mix(col, TARP_D, 0.18)
     dark = mix(col, TARP_D, 0.66)
-    deep = mix(TARP_D, (26, 22, 16), 0.46)
+    deep = mix(TARP_D, (40, 32, 22), 0.58)
     olive = TARP_OL
     olive_l = mix(TARP_OL, (176, 180, 116), 0.42)
-    bands_v(t, col, rng, light, dark)
-    # canvas panels: seams every 1/6 along u with grommets at the edges
+    olive_d = mix(TARP_OL, (44, 48, 28), 0.50)
+    t.rect(0.0, 0.0, 1.0, 0.30, light)
+    t.rect(0.0, 0.30, 1.0, 0.64, mid)
+    t.rect(0.0, 0.64, 1.0, 1.0, dark)
     for k in range(1, 6):
         u = k / 6.0
-        t.line([(u, 0.0), (u + rng.uniform(-0.01, 0.01), 1.0)], mix(col, dark, 0.48), 1.5)
-        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.36), 0.9)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.7)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.36), 1.0)
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.46))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    t.rect(0.0, 0.94, 1.0, 1.0, dark)
+    t.line([(0.0, 0.94), (1.0, 0.94)], deep, 1.6)
     for (gu, gv) in ((0.06, 0.08), (0.50, 0.06), (0.94, 0.08), (0.06, 0.92), (0.50, 0.94), (0.94, 0.92)):
-        t.ell(gu, gv, 0.028, 0.026, deep)
-        t.ell(gu, gv, 0.016, 0.015, mix(SLATE, (210, 214, 218), 0.40))
-        t.ell(gu, gv, 0.007, 0.007, deep)
-    # sag folds: diagonal light/dark strokes, heavier dark in the middle
-    for k in range(6):
-        v0 = 0.12 + 0.14 * k
-        pts = [(0.0, v0)]
-        for s in range(1, 6):
-            pts.append((s / 5.0, v0 + 0.10 * s / 5.0 + 0.03 * math.sin(s * 2.0 + k)))
-        t.line(pts, mix(col, dark, 0.36), 1.8)
-        t.line([(p[0], p[1] - 0.022) for p in pts], mix(col, light, 0.44), 1.0)
-    # olive patch stitched over the front-right corner (u > 0.62, v > 0.62) and a small patch
-    t.poly([(0.62, 0.64), (0.90, 0.60), (1.0, 0.70), (1.0, 1.0), (0.70, 1.0), (0.60, 0.82)], olive)
+        t.rect(gu - 0.026, gv - 0.024, gu + 0.026, gv + 0.024, deep)
+        t.rect(gu - 0.015, gv - 0.014, gu + 0.015, gv + 0.014, mix(SLATE, (210, 214, 218), 0.40))
+        t.rect(gu - 0.006, gv - 0.006, gu + 0.006, gv + 0.006, deep)
+    t.poly([(0.62, 0.64), (0.90, 0.60), (0.94, 0.70), (0.94, 0.94), (0.70, 0.94), (0.60, 0.82)], olive)
     t.poly([(0.62, 0.64), (0.90, 0.60), (0.92, 0.66), (0.64, 0.70)], olive_l)
-    t.poly([(0.66, 0.78), (0.92, 0.74), (1.0, 0.80), (0.96, 1.0), (0.74, 1.0)], mix(olive, deep, 0.30))
-    t.line([(0.62, 0.64), (0.90, 0.60), (1.0, 0.70), (1.0, 1.0), (0.70, 1.0), (0.60, 0.82), (0.62, 0.64)],
-           deep, 1.9)
+    t.poly([(0.66, 0.78), (0.94, 0.74), (0.94, 0.94), (0.72, 0.94)], olive_d)
+    t.line([(0.62, 0.64), (0.90, 0.60), (0.94, 0.70), (0.94, 0.94), (0.70, 0.94), (0.60, 0.82),
+            (0.62, 0.64)], deep, 1.9)
     for q in range(5):
-        t.line([(0.64 + q * 0.07, 0.645 - q * 0.006), (0.66 + q * 0.07, 0.685 - q * 0.006)], deep, 1.1)
-    t.poly([(0.14, 0.20), (0.32, 0.17), (0.34, 0.34), (0.16, 0.37)], mix(col, light, 0.42))
-    t.line([(0.14, 0.20), (0.32, 0.17), (0.34, 0.34), (0.16, 0.37), (0.14, 0.20)], deep, 1.5)
-    # rain streaks, stains and worn thin spots
-    for _ in range(7):
-        u = rng.uniform(0.05, 0.90)
-        t.line([(u, rng.uniform(0.05, 0.30)), (u + rng.uniform(-0.02, 0.02), rng.uniform(0.50, 0.90))],
-               mix(col, dark, rng.uniform(0.30, 0.50)), rng.uniform(1.4, 2.4))
-    t.blobs(mix(col, light, 0.48), 9, 0.04, 0.06, 0.58, 0.52, 0.030)
-    t.blobs(mix(dark, deep, 0.34), 10, 0.04, 0.56, 0.58, 0.98, 0.030)
-    t.rect(0.0, 0.0, 1.0, 0.035, mix(col, light, 0.40))
-    t.rect(0.0, 0.96, 1.0, 1.0, mix(dark, deep, 0.36))
-    t.hatch(0.03, 0.02, 0.58, 0.18, deep, 8, 0.08, -0.5, 1.1)
-    t.hatch(0.03, 0.62, 0.58, 0.99, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.66, 0.70, 0.98, 0.99, mix(olive, deep, 0.55), 9, 0.08, -0.7, 1.15)
-    t.wear(light, 4, 1.4)
+        t.rect(0.64 + q * 0.065, 0.64 - q * 0.006, 0.66 + q * 0.065, 0.70 - q * 0.006, deep)
+    t.rect(0.14, 0.20, 0.32, 0.34, mix(col, light, 0.42))
+    t.rect(0.14, 0.20, 0.32, 0.24, mix(col, light, 0.58))
+    t.line([(0.14, 0.20), (0.32, 0.20), (0.32, 0.34), (0.14, 0.34), (0.14, 0.20)], deep, 1.5)
 
 
 def paint_fire_ring(t, col, rng):

@@ -42,9 +42,9 @@
 | Rowboat_Seat_1 | boat thwart board | 1.8 × 0.1 × 0.3 | -6, 0.8, -3.4 | #907060 | 32 | hull |
 | Rowboat_Seat_2 | boat thwart board | 1.8 × 0.1 × 0.3 | -6, 0.8, -2.5 | #907060 | 32 | hull |
 | Rowboat_Oar | wooden oar | 0.14 × 0.1 × 2.2 | -5.1, 0.8, -4.6 | #907060 + #6A5040 | 40 | hull |
-| Tent_Green | olive canvas ridge tent | 3.2 × 2.2 × 3 | -4.8, 1.4, 2.2 | #6E7048 + #4E5434 + #8C8F63 | 420 | hull |
-| Tent_Rust | rust canvas ridge tent | 2.8 × 1.9 × 2.6 | -1.2, 1.25, 2.6 | #A6512A + #6E3320 + #C97A3F | 360 | hull |
-| Tarp_Canopy | canvas tarp lean-to roof | 3 × 0.12 × 2.2 | 4.2, 2.04, 3.6 | #B59E78 + #7C6A4E + #6E7048 | 200 | hull |
+| Tent_Green | olive canvas ridge tent, ridge cap, hem lips | 3.2 × 2.2 × 3 | -4.8, 1.4, 2.2 | #6E7048 + #4E5434 + #8C8F63 | 456 | hull |
+| Tent_Rust | rust canvas ridge tent, ridge cap, hem lips | 2.8 × 1.9 × 2.6 | -1.2, 1.25, 2.6 | #A6512A + #6E3320 + #C97A3F | 396 | hull |
+| Tarp_Canopy | canvas tarp lean-to roof, fascia lips, ridge batten | 3 × 0.12 × 2.2 | 4.2, 2.04, 3.6 | #B59E78 + #7C6A4E + #6E7048 | 236 | hull |
 | Tarp_Post_1 | lean-to timber post | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 2.6 | #6A5040 | 40 | hull |
 | Tarp_Post_2 | lean-to timber post | 0.14 × 1.72 × 0.14 | 5.55, 1.16, 2.6 | #6A5040 | 40 | hull |
 | Tarp_Post_3 | lean-to timber post | 0.14 × 1.72 × 0.14 | 2.85, 1.16, 4.6 | #6A5040 | 40 | hull |
@@ -94,7 +94,9 @@
 
 - [ ] Bounds: x -9..9, y 0..2.5, z -7..7 m
 - [ ] Collision box matches Bounds: x -9..9, y 0..2.5, z -7..7 m
-- [ ] Budget: paint tris 4651 / cap 6000; ink tris 4651; total 9302 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4774 / cap 6000; ink tris 4774; total 9548 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 42 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-lake-the-shallows-spec -->
+
+<!-- ROOF-PASS-5-lake-the-shallows -->

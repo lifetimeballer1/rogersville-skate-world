@@ -1,3 +1,4 @@
+# ROOF-PASS-5-lake-the-shallows
 """Pure-Python precheck of layout.py: tris, positive volume, exact AABB, bounds.
 Uses the same gen_prism as build_lake_the_shallows.py (shared in layout.py)."""
 import os
@@ -7,10 +8,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import layout as L
 
+def build_geom(name, size, pos, prm):
+    sh = getattr(L, "SHRINK", {}).get(name)
+    if sh:
+        size = (size[0] - sh[0], size[1] - sh[1], size[2] - sh[2])
+    vs, fs = L.gen_prism(prm, pos, size)
+    vs = list(vs); fs = list(fs)
+    for b in getattr(L, "EXTRAS", {}).get(name, ()):
+        bp = dict(axis="z", prof="rect", c=0.0, cap="flat", rings=[(b[4], 0.0), (b[5], 0.0)])
+        bpos = ((b[0] + b[1]) * 0.5, (b[2] + b[3]) * 0.5, (b[4] + b[5]) * 0.5)
+        bsz = (b[1] - b[0], b[3] - b[2], b[5] - b[4])
+        bv, bf = L.gen_prism(bp, bpos, bsz)
+        off = len(vs); vs.extend(bv)
+        fs.extend([tuple(off + i for i in face) for face in bf])
+    return vs, fs
+
+
 bad = 0
 for p in L.PARTS:
     name, grp, size, pos, col, tris, kind, prm = p
-    vs, fs = L.gen_prism(prm, pos, size)
+    vs, fs = build_geom(name, size, pos, prm)
     got = sum(len(f) - 2 for f in fs)
     v = L.signed_volume(vs, fs)
     msg = []
@@ -28,9 +45,9 @@ for p in L.PARTS:
         print("BAD", name, "; ".join(msg))
     else:
         print("ok  %-18s tris %4d vol %9.3f" % (name, got, v))
-allx = [x[0] for p in L.PARTS for x in L.gen_prism(p[7], p[3], p[2])[0]]
-ally = [x[1] for p in L.PARTS for x in L.gen_prism(p[7], p[3], p[2])[0]]
-allz = [x[2] for p in L.PARTS for x in L.gen_prism(p[7], p[3], p[2])[0]]
+allx = [x[0] for p in L.PARTS for x in build_geom(p[0], p[2], p[3], p[7])[0]]
+ally = [x[1] for p in L.PARTS for x in build_geom(p[0], p[2], p[3], p[7])[0]]
+allz = [x[2] for p in L.PARTS for x in build_geom(p[0], p[2], p[3], p[7])[0]]
 print("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
 if (abs(min(allx) + 9.0) > 1e-6 or abs(max(allx) - 9.0) > 1e-6
