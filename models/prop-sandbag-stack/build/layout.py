@@ -4,61 +4,71 @@ Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
 Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
 build_prop_sandbag_stack.py (inside Blender).
 
-Three courses x 2 bags wide x 2 bags deep: 12 bags 0.58 x 0.16 x 0.28 m at
-x ±0.30, y 0.08 / 0.24 / 0.40, z ±0.145; 2 tie knots 0.04 x 0.05 x 0.05 m at
-(-0.58, 0.40, 0.28) and (0.58, 0.40, -0.28).
-Each bag is a 9-ring pillow prism along X (rect section, fan caps: 8*9 = 72
-tris). Four soft-chamfer shapes A-D cycle over the 12 bags; every shape keeps
-full-size rings (scale 1.0, inset 0) so the exact spec AABB holds. Tie knots
-are hex 3-ring prisms along Y (12*3 = 36 tris), tapered by scale.
-14 parts, all hull, 0 detail: 936 paint + 936 ink tris, 2 draws, prop class
+Three courses x 2 bags wide x 2 bags deep, running bond: 12 bags at y 0.08 /
+0.24 / 0.40, z -0.135 / +0.135 (front/back rows overlap 5-10 mm); 2 tie knots
+0.04 x 0.05 x 0.05 m at (-0.58, 0.40, 0.28) and (0.58, 0.40, -0.28).
+Each bag is a 7-ring oct pillow prism along X (8-vert section, fan caps:
+8*6*2 + 16 = 112 tris): 0.58 m bags in courses 1 and 3, 0.70 + 0.46 m bags in
+course 2 (staggered seams); ends full height, middle ring top sags ~5 mm,
+bottoms flat. Tie knots are hex 3-ring prisms along Y (12*3 = 36 tris).
+Fix pass 1: UV v2 fit mapping, luma floor 40.
+14 parts, all hull, 0 detail: 1416 paint + 1416 ink tris, 2 draws, prop class
 ink 0.008 m. Bounds x -0.60..0.60, y 0.00..0.48, z -0.305..0.305.
-Bags stay inside x ±0.59 and z ±0.285; tie knots reach x ±0.60 / z ±0.30.
+Bags stay inside x ±0.575 and z ±0.28; tie knots reach x ±0.60 / z ±0.305.
 """
 ATLAS = 1024
 INK_T = 0.008
 CLASS = "prop"
 
-# local bag shapes: 9 x-rings (metres, centred) + per-ring (fy, fz) scales
+# 7-ring oct pillow bag geometry (local x rings about the bag centre, metres).
+# fy 1.0 at the ends -> full-height bag ends (no wedge gaps between courses);
+# the middle ring's top sags 0.08*(1-fy_mid) with the bottom kept flat (dy), so
+# every bag bottom is a flat plane resting flush on the course below.
+# fz pinches the ends in plan (pinched bag ends), the middle keeps full depth.
 SHAPES = {
-    "A": ([-0.29, -0.278, -0.24, -0.15, 0.0, 0.15, 0.24, 0.278, 0.29],
-          [(0.52, 0.58), (0.80, 0.84), (0.96, 0.97), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0),
-           (0.96, 0.97), (0.80, 0.84), (0.52, 0.58)]),
-    "B": ([-0.29, -0.280, -0.25, -0.18, 0.02, 0.18, 0.25, 0.280, 0.29],
-          [(0.72, 0.76), (0.90, 0.92), (0.98, 0.99), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0),
-           (0.98, 0.99), (0.90, 0.92), (0.72, 0.76)]),
-    "C": ([-0.29, -0.276, -0.245, -0.16, -0.01, 0.16, 0.245, 0.278, 0.29],
-          [(0.58, 0.62), (0.86, 0.88), (0.97, 0.98), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0),
-           (0.94, 0.96), (0.78, 0.84), (0.50, 0.58)]),
-    "D": ([-0.29, -0.277, -0.25, -0.17, 0.01, 0.14, 0.255, 0.280, 0.29],
-          [(0.50, 0.56), (0.78, 0.82), (0.94, 0.96), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0),
-           (0.97, 0.98), (0.86, 0.88), (0.60, 0.64)]),
+    "A": dict(fy_mid=0.94, fz_end=0.88),
+    "B": dict(fy_mid=0.95, fz_end=0.86),
+    "C": dict(fy_mid=0.93, fz_end=0.90),
+    "D": dict(fy_mid=0.96, fz_end=0.88),
 }
 
-# (name, pos (x, y, z), colour hex, local shape) in spec table order
+
+def _bag_geo(half, fy_mid, fz_end):
+    xs = [-half, -half + 0.014, -0.20, 0.0, 0.20, half - 0.014, half]
+    fy = [1.0, 1.0, 1.0, fy_mid, 1.0, 1.0, 1.0]
+    fz = [fz_end, 0.97, 1.0, 1.0, 1.0, 0.97, fz_end]
+    dy = [0.0, 0.0, 0.0, -0.08 * (1.0 - fy_mid), 0.0, 0.0, 0.0]
+    return xs, list(zip(fy, fz)), [(d, 0.0) for d in dy]
+
+
+# (name, pos (x, y, z), colour hex, shape, length) in spec table order.
+# Running bond: courses 1 and 3 use two 0.58 m bags per row overlapping 10-20 mm
+# at the centre joint; course 2 uses 0.70 + 0.46 m bags so its seams sit at
+# x +0.12 (front row) and x -0.12 (back row). Front/back rows overlap 5-10 mm
+# in z; every bag stays inside x +-0.575 and z +-0.28.
 BAGS = [
-    ("Bag_1_1", (-0.30, 0.08, -0.145), "#B59E78", "A"),
-    ("Bag_1_2", (0.30, 0.08, -0.145), "#A58E68", "B"),
-    ("Bag_1_3", (-0.30, 0.08, 0.145), "#A58E68", "C"),
-    ("Bag_1_4", (0.30, 0.08, 0.145), "#B59E78", "D"),
-    ("Bag_2_1", (-0.30, 0.24, -0.145), "#A58E68", "D"),
-    ("Bag_2_2", (0.30, 0.24, -0.145), "#B59E78", "C"),
-    ("Bag_2_3", (-0.30, 0.24, 0.145), "#B59E78", "B"),
-    ("Bag_2_4", (0.30, 0.24, 0.145), "#A58E68", "A"),
-    ("Bag_3_1", (-0.30, 0.40, -0.145), "#B59E78", "C"),
-    ("Bag_3_2", (0.30, 0.40, -0.145), "#A58E68", "A"),
-    ("Bag_3_3", (-0.30, 0.40, 0.145), "#A58E68", "D"),
-    ("Bag_3_4", (0.30, 0.40, 0.145), "#B59E78", "B"),
+    ("Bag_1_1", (-0.285, 0.08, -0.135), "#B59E78", "A", 0.58),
+    ("Bag_1_2", (0.285, 0.08, -0.135), "#A58E68", "B", 0.58),
+    ("Bag_1_3", (-0.285, 0.08, 0.135), "#A58E68", "C", 0.58),
+    ("Bag_1_4", (0.285, 0.08, 0.135), "#B59E78", "D", 0.58),
+    ("Bag_2_1", (-0.225, 0.24, -0.135), "#A58E68", "D", 0.70),
+    ("Bag_2_2", (0.345, 0.24, -0.135), "#B59E78", "C", 0.46),
+    ("Bag_2_3", (-0.345, 0.24, 0.135), "#B59E78", "B", 0.46),
+    ("Bag_2_4", (0.225, 0.24, 0.135), "#A58E68", "A", 0.70),
+    ("Bag_3_1", (-0.28, 0.40, -0.135), "#B59E78", "C", 0.58),
+    ("Bag_3_2", (0.28, 0.40, -0.135), "#A58E68", "A", 0.58),
+    ("Bag_3_3", (-0.28, 0.40, 0.14), "#A58E68", "D", 0.58),
+    ("Bag_3_4", (0.28, 0.40, 0.14), "#B59E78", "B", 0.58),
 ]
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = []
-for _nm, _pos, _col, _sh in BAGS:
-    _xs, _sc = SHAPES[_sh]
+for _nm, _pos, _col, _sh, _len in BAGS:
+    _xs, _sc, _shf = _bag_geo(_len * 0.5, SHAPES[_sh]["fy_mid"], SHAPES[_sh]["fz_end"])
     _rings = [(round(_pos[0] + x, 4), 0.0) for x in _xs]
-    PARTS.append((_nm, "Paint", (0.58, 0.16, 0.28), _pos, _col, 72, "prism",
-                  dict(axis="x", prof="rect", c=0.0, cap="fan", style="box",
-                       rings=_rings, scale=list(_sc))))
+    PARTS.append((_nm, "Paint", (_len, 0.16, 0.28), _pos, _col, 112, "prism",
+                  dict(axis="x", prof="oct", c=0.030, cap="fan", style="box",
+                       rings=_rings, scale=_sc, shift=_shf)))
 
 # Tie knots: hex 3 rings fan caps = 12*3 = 36 tris each; mid ring full size (AABB exact).
 for _nm, _pos in (("Bag_Tie_L", (-0.58, 0.40, 0.28)), ("Bag_Tie_R", (0.58, 0.40, -0.28))):
@@ -97,6 +107,17 @@ def tile_rects():
     if y + row_h > ATLAS:
         raise RuntimeError("atlas overflow: %d" % (y + row_h))
     return rects
+
+
+def _uv_band(p):
+    _kind, _size, _prm = p[6], p[2], p[7]
+    if _kind == "prism" and _prm.get("style") == "cyl":
+        return 1.0
+    _s = sorted(_size, reverse=True)
+    return round(_s[1] / _s[0], 5) if _s[0] > 0 else 1.0
+
+
+UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
 
 
 if __name__ == "__main__":
