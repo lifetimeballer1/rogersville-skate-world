@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for bridge-broken-span (system Python + PIL).
+"""# fixpass1-bridge-broken-span-atlas
+Hand-painted 1024 px atlas for bridge-broken-span (system Python + PIL).
 
 28 tiles: Creek_Slab, Deck, Fallen_Chunk, Abutment_West 256 px; East_Stub,
 Abutment_East, Pier 192 px; Guardrail_Front_Rail, Guardrail_Back_Rail,
@@ -722,6 +723,15 @@ def main():
     assert len(rects) == 28, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 

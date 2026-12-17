@@ -1,0 +1,60 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 227738 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Creek_Slab               tris  420 faces 210 vol ok
+part Deck                     tris  560 faces 284 vol ok
+part East_Stub                tris  180 faces  90 vol ok
+stage built 3 new parts, col steps [292, 0, 292]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 243170 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Fallen_Chunk             tris  280 faces 144 vol ok
+part Rubble_A                 tris  120 faces  64 vol ok
+part Rubble_B                 tris   90 faces  50 vol ok
+part Pier                     tris  220 faces 110 vol ok
+part Pier_Cap                 tris  100 faces  50 vol ok
+stage built 5 new parts, col steps [213, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 254277 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Abutment_West            tris  340 faces 170 vol ok
+part Abutment_East            tris  280 faces 144 vol ok
+stage built 2 new parts, col steps [157, 0, 157]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 260635 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Guardrail_Front_Rail     tris  180 faces  90 vol ok
+part Guardrail_Front_Post_1   tris   40 faces  24 vol ok
+part Guardrail_Front_Post_2   tris   40 faces  24 vol ok
+part Guardrail_Front_Post_3   tris   40 faces  24 vol ok
+part Guardrail_Front_Post_4   tris   40 faces  24 vol ok
+part Guardrail_Front_Post_5   tris   40 faces  24 vol ok
+part Guardrail_Back_Rail      tris  160 faces  84 vol ok
+part Guardrail_Back_Post_1    tris   36 faces  18 vol ok
+part Guardrail_Back_Post_2    tris   36 faces  18 vol ok
+part Guardrail_Back_Post_3    tris   36 faces  18 vol ok
+part Guardrail_Back_Post_4    tris   36 faces  18 vol ok
+stage built 11 new parts, col steps [183, 0, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 269328 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Twisted_Guardrail        tris  150 faces  77 vol ok
+part Barricade_Approach       tris  180 faces  90 vol ok
+part Barricade_Collapse       tris  160 faces  84 vol ok
+stage built 3 new parts, col steps [124, 0, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 277043 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Kudzu_Bank_L             tris  170 faces  90 vol ok
+part Kudzu_Bank_R             tris  140 faces  70 vol ok
+part Kudzu_Deck               tris  150 faces  77 vol ok
+part Deck_Rubble              tris  130 faces  70 vol ok
+stage built 4 new parts, col steps [149, 42, 116]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 282516 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..8.6000 z -4.5000..4.5000
+INK src_verts=2233 src_tris=4354 -> verts=2233 tris=4354 maxdisp=0.0450 clamped=440 grounded=119 dropped_inner=2240
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.blend 332081 bytes (editable, 28 parts + ink + 28 empties)
+GROUP Paint -> BrokenSpan_Paint parts=28 tris=4354 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bridge-broken-span\bridge-broken-span.glb 804300 bytes (785.4 KB) sha256=5330b749e8d4b8f8760d81e40f7a5a9cb433809c1842e2a085326f342ae7fa3e
+MANIFEST bridge-broken-span bytes 804300
+README bridge-broken-span GLB bytes 804300
+BUILD_DONE

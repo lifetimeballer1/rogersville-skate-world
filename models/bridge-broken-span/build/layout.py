@@ -1,4 +1,5 @@
-"""Shared layout for bridge-broken-span (spec models/specs/bridge-broken-span.md).
+"""# fixpass1-bridge-broken-span-layout
+Shared layout for bridge-broken-span (spec models/specs/bridge-broken-span.md).
 
 The Broken Span collapsed two-lane highway bridge over a creek on a
 24 x 9 x 8.6 m footprint (bounds x -12..12, y 0..8.6, z -4.5..4.5). Part
@@ -87,6 +88,7 @@ def gen_prism(p, pos, size):
     else:
         hx, hy = sx * 0.5, sz * 0.5
     flip = (axis == "y") or (axis == "x" and swap)
+    _xoff = (cx - 0.5 * (rings[0][0] + rings[-1][0])) if axis == "x" else 0.0
     verts = []
     n = 0
     scales = p.get("scale")
@@ -99,9 +101,9 @@ def gen_prism(p, pos, size):
                 verts.append((cx + u, cy + v, t))
             elif axis == "x":
                 if swap:
-                    verts.append((t, cy + v, cz + u))
+                    verts.append((t + _xoff, cy + v, cz + u))
                 else:
-                    verts.append((t, cy + u, cz + v))
+                    verts.append((t + _xoff, cy + u, cz + v))
             else:
                 verts.append((cx + u, t, cz + v))
     k = len(rings)
@@ -227,7 +229,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_DECK)),
     ("East_Stub", "Paint", (4.3, 0.6, 7.3), (9.85, 7.3, 0.0), "#7A756C", 180, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STUB)),
-    ("Fallen_Chunk", "Paint", (4.6, 0.6, 5.4), (9.7, 0.5, 1.0), "#7A756C", 280, "prism",
+    ("Fallen_Chunk", "Paint", (4.6, 0.6, 5.4), (6.7, 0.5, 1.0), "#7A756C", 280, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_CHUNK)),
     ("Rubble_A", "Paint", (1.8, 0.9, 1.6), (8.4, 0.65, -2.2), "#B4B2A6", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_RUBBLE_A)),
@@ -263,7 +265,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
     ("Guardrail_Back_Post_4", "Paint", (0.16, 0.7, 0.16), (1.0, 7.95, 3.58), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_BPOST)),
-    ("Twisted_Guardrail", "Paint", (3.0, 0.4, 0.9), (6.6, 7.1, 3.4), "#A6512A", 150, "prism",
+    ("Twisted_Guardrail", "Paint", (3.0, 0.4, 0.9), (5.3, 7.1, 3.4), "#A6512A", 150, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_TWIST)),
     ("Barricade_Approach", "Paint", (0.5, 1.0, 5.6), (-8.8, 8.1, -0.4), "#A6512A", 180, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BARR_A)),
