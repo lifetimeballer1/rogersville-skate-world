@@ -60,6 +60,7 @@ import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
+import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
@@ -11494,6 +11495,9 @@ const baseSitesReady = fetch('data/game/base_sites.json')
 // placement hooks): loads beside the town, never blocks it. Failure is a
 // missing dressing layer, not a dead game. Car colliders go to
 // extraColliders and exist only while the layer is visible.
+fetch('data/game/layout_corridor.json').then(r=>r.ok?r.json():null).then(doc=>{
+  if(doc){ const c=sanitizeCorridor(doc); window.__rsw.layoutCorridor={...c,counts:zoneCounts(c.placements)}; }
+}).catch(()=>{});
 fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
