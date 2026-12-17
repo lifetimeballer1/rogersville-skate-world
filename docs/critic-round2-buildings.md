@@ -659,3 +659,16 @@
 1. Move `Pediment` x `Plaque` to touch only (clears 0.0252 m³) and seat `Roof_Vent` on the `Roof` top (clears 0.024 m³).
 2. Shorten `Ramp_Post` tops to butt `Ramp_Slab` (clears 0.0098 m³ each).
 3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
+
+## Loop re-check: country-church (fix pass 3, d7364f9)
+
+- **Date:** 2026-12-17. **Branch:** `model/country-church` head `d7364f9` (coder commit \"fix pass 3 code for country-church\" on top of pass-2 build `1713415`). **GLB blob `2d6b6dd21a` is byte-identical to pass 2 (`1713415`, 910,668 B) — the UV fix was not built.**
+- **Gates (unchanged):** manifest still stale 910,684 vs GLB 910,668 (pass 2 state); atlas min 39.69 with 21,729 px < 40 (0 px < 30); same file as pass 2.
+- **Still open (unchanged):** `Kudzu_Front` x `Window_NegX_1` 0.0396 m³; manifest bytes 910,684 → 910,668; atlas luma floor 40 not met; no render/evidence.
+
+**Score: 6/10 FAIL (unchanged build, same bytes as pass 2).**
+
+**Top 3 fixes (from pass 2):**
+1. Set `models/manifest.json` country-church `bytes` 910,684 → 910,668.
+2. Raise the atlas luma floor to ≥40 (min 39.69; 21,729 px < 40) and re-run `paint_atlas.py`.
+3. Move `Kudzu_Front` off `Window_NegX_1` (0.0396 m³); then run the pass-3 build so the UV fit reaches the GLB.
