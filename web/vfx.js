@@ -26,6 +26,14 @@
 //   vfx.cameraWall(camera)                     // wall scrape while riding
 //   vfx.wallSparks(point)                      // used by cameraWall
 //   vfx.dispose()
+//   vfxCapsForQuality(q) / selectNearestFires(fires, x, y)  // pure, tested
+//
+// Phone budget (slice 2): quality 1 (phone tier) caps live particles at
+// 900 total across all pools; quality 0 (governor floor / coarse start)
+// caps at 360 and still shows every effect kind, just sparser — rings and
+// grind streaks are NOT switched off at quality 0. Desktop quality 2 keeps
+// the full pools. `ground(x, z)` is called with THREE-frame x/z, so the
+// game passes (x, z) => groundHeight(x, -z) for its map-frame sampler.
 //
 // Points are world-space THREE.Vector3 in the game's Y-up frame, and `ground`
 // returns the world Y of the terrain at a point, the same sampler the game
@@ -38,7 +46,35 @@ const MAX_SOLID = 1200;
 const MAX_STREAK = 600;
 const MAX_RINGS = 10;
 
-const QUALITY_FACTOR = [0.15, 0.55, 1];
+const QUALITY_FACTOR = [0.3, 0.55, 1];
+
+// Hard live-particle caps per quality, summed across pools. Quality 1 is
+// the phone budget: 300 glow + 420 solid + 180 streak = 900, never more,
+// however many emitters fire at once (spawn drops the newest when full).
+export const VFX_PHONE_PARTICLE_BUDGET = 900;
+const QUALITY_CAPS = [
+  { glow: 120, solid: 180, streak: 60 },    // 360 total
+  { glow: 300, solid: 420, streak: 180 },   // 900 total (phone)
+  { glow: MAX_GLOW, solid: MAX_SOLID, streak: MAX_STREAK },
+];
+export function vfxCapsForQuality(level) {
+  const q = Math.min(2, Math.max(0, Math.round(Number(level) || 0)));
+  const c = QUALITY_CAPS[q];
+  return { ...c, total: c.glow + c.solid + c.streak };
+}
+
+// Campfire smoke/embers run on the nearest fires only (default 2 within
+// 60 m), so a base full of fires cannot blow the particle budget. Pure:
+// fires are {x, y} in map frame, returns the chosen subset nearest-first.
+export function selectNearestFires(fires, px, py, max = 2, maxDist = 60) {
+  if (!Array.isArray(fires)) return [];
+  return fires
+    .map(f => ({ f, d2: (f.x - px) * (f.x - px) + (f.y - py) * (f.y - py) }))
+    .filter(e => e.d2 <= maxDist * maxDist)
+    .sort((a, b) => a.d2 - b.d2)
+    .slice(0, Math.max(0, max))
+    .map(e => e.f);
+}
 
 // Per-preset particle tint and glow. The game already art-directs shot
 // exposure per time of day; this keeps the effects the right temperature.
@@ -644,16 +680,18 @@ export function createEffects({ scene, camera, ground } = {}) {
    * Returns a handle with stop(); call update() yourself each frame.
    */
   function embers(point, opts = {}) {
-    const p = presetNow();
     const scale = opts.scale !== undefined ? opts.scale : 1;
-    const rate = (opts.rate !== undefined ? opts.rate : 14) * QUALITY_FACTOR[quality];
+    const baseRate = opts.rate !== undefined ? opts.rate : 14;
     const life = opts.life || 1.4;
     let acc = 0;
     let live = true;
     return {
       update(dt) {
         if (!live || !enabled) return;
-        acc += rate * dt;
+        // Rate and tint read live, so governor steps and preset changes
+        // reach emitters that were created earlier (campfires).
+        acc += baseRate * QUALITY_FACTOR[quality] * dt;
+        const glow = presetNow().glow;
         while (acc >= 1) {
           acc -= 1;
           const ang = rng() * Math.PI * 2;
@@ -662,7 +700,7 @@ export function createEffects({ scene, camera, ground } = {}) {
             y: point.y + 0.05,
             z: point.z + Math.sin(ang) * 0.14 * scale,
             vx: Math.cos(ang) * 0.16, vy: 0.55 + rng() * 0.5, vz: Math.sin(ang) * 0.16,
-            r: 1.0 * p.glow, g: 0.62 * p.glow, b: 0.24 * p.glow,
+            r: 1.0 * glow, g: 0.62 * glow, b: 0.24 * glow,
             size0: 0.055 * scale, size1: 0.012 * scale,
             life: life * (0.6 + rng() * 0.7),
             alpha0: 1, alpha1: 0.4,
@@ -681,18 +719,17 @@ export function createEffects({ scene, camera, ground } = {}) {
    * Smoke: a slow, buoyant plume. Returns the same handle shape as embers().
    */
   function smoke(point, opts = {}) {
-    const p = presetNow();
     const scale = opts.scale !== undefined ? opts.scale : 1;
-    const rate = (opts.rate !== undefined ? opts.rate : 7) * QUALITY_FACTOR[quality];
+    const baseRate = opts.rate !== undefined ? opts.rate : 7;
     const life = opts.life || 3.0;
-    const col = tinted(opts.color !== undefined ? opts.color : p.smoke);
-    const r = col.r, g = col.g, b = col.b;
     let acc = 0;
     let live = true;
     return {
       update(dt) {
         if (!live || !enabled) return;
-        acc += rate * dt;
+        acc += baseRate * QUALITY_FACTOR[quality] * dt;
+        const col = tinted(opts.color !== undefined ? opts.color : presetNow().smoke);
+        const r = col.r, g = col.g, b = col.b;
         while (acc >= 1) {
           acc -= 1;
           spawn(solidPool, {
@@ -721,7 +758,7 @@ export function createEffects({ scene, camera, ground } = {}) {
    * hard ease, so it reads as one drawn beat rather than a soft shockwave.
    */
   function ring(point, opts = {}) {
-    if (!enabled || !point || quality === 0) return;
+    if (!enabled || !point) return;
     let slot = null;
     for (const r of rings) { if (!r.active) { slot = r; break; } }
     if (!slot) return;
@@ -759,13 +796,11 @@ export function createEffects({ scene, camera, ground } = {}) {
     const normal = opts.normal || _up;
     const strength = clamp(power / 3, 0.25, 1.4);
 
-    if (quality > 0) {
-      ring(point, {
-        radius: (kind === 'metal' ? 0.65 : 1.0) * power,
-        normal,
-        color: kind === 'water' ? 0xd7e8f0 : (kind === 'metal' ? 0xffe6b0 : 0xfff2d8),
-      });
-    }
+    ring(point, {
+      radius: (kind === 'metal' ? 0.65 : 1.0) * power,
+      normal,
+      color: kind === 'water' ? 0xd7e8f0 : (kind === 'metal' ? 0xffe6b0 : 0xfff2d8),
+    });
     if (kind === 'water') {
       splash(point, { count: 26, power: 1.4 + power * 0.7 });
       dust(point, { count: 8, power: 0.6, color: 0xdfeef5, life: 0.8 });
@@ -788,7 +823,7 @@ export function createEffects({ scene, camera, ground } = {}) {
    * with that frame's dt.
    */
   function cameraWall(cam, dt = 0.016) {
-    if (!enabled || !cam || quality === 0) return false;
+    if (!enabled || !cam) return false;
     scrape.cool -= dt;
     const back = cam.getWorldDirection(_v);
     const px = cam.position.x - back.x * 0.9;
@@ -833,8 +868,7 @@ export function createEffects({ scene, camera, ground } = {}) {
     const gravity = preset === 'Night' ? 9.0 : 9.4;
     stepPool(glowPool, step, clock, gravity);
     stepPool(solidPool, step, clock, gravity);
-    if (quality > 0) stepPool(streakPool, step, clock, gravity);
-    else streakPool.count = 0;
+    stepPool(streakPool, step, clock, gravity);
 
     writePool(glowPool);
     writePool(solidPool);
@@ -845,19 +879,12 @@ export function createEffects({ scene, camera, ground } = {}) {
   function setQuality(level) {
     if (disposed) return;
     quality = clamp(Math.round(Number(level) || 0), 0, 2);
-    const f = QUALITY_FACTOR[quality];
-    caps = {
-      glow: Math.max(24, Math.round(MAX_GLOW * f)),
-      solid: Math.max(24, Math.round(MAX_SOLID * f)),
-      streak: Math.max(16, Math.round(MAX_STREAK * f)),
-    };
+    const c = QUALITY_CAPS[quality];
+    caps = { glow: c.glow, solid: c.solid, streak: c.streak };
     // Drop anything over the new cap, oldest slots at the tail.
     for (const pool of [glowPool, solidPool, streakPool]) {
       const cap = caps[pool.streak ? 'streak' : (pool === glowPool ? 'glow' : 'solid')];
       while (pool.count > cap) pool.count--;
-    }
-    if (quality === 0) {
-      for (const r of rings) { r.active = false; r.mesh.visible = false; }
     }
   }
 
@@ -904,7 +931,9 @@ export function createEffects({ scene, camera, ground } = {}) {
       solid: solidPool ? solidPool.count : 0,
       streak: streakPool ? streakPool.count : 0,
       ringCap: MAX_RINGS,
-      caps: { ...caps },
+      caps: { ...caps, total: caps.glow + caps.solid + caps.streak },
+      live: (glowPool ? glowPool.count : 0) + (solidPool ? solidPool.count : 0)
+        + (streakPool ? streakPool.count : 0),
       scraping: scrape.active,
     };
   }

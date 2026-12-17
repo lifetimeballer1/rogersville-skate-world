@@ -23,6 +23,12 @@ import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
 import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
+import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
+import { createAmbientAir } from './ambient_air.js';
+import { createWeatherTeeth, splashVisual } from './weather_teeth.js'; // visual only: rain audio/thunder NOT wired (no sound work)
+import { createDreadController } from './dread.js';
+import { createComicLook } from './comic_look.js';
+import { createNoirToggle } from './noir_toggle.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { createGuidedStart } from './guided_start.js';
@@ -63,7 +69,7 @@ import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
 import { pruneBlenderMap } from './prune_old_assets.js';
-import { createZoneScatterConsumer } from './zone_scatter.js';
+import { createZoneScatterConsumer, zoneFor } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M } from './layout_visual_consumer.js';
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
@@ -72,6 +78,7 @@ import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase,
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
+import { createEffects, selectNearestFires } from './vfx.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 import { createTouchHud } from './touch_hud.js';
@@ -552,8 +559,160 @@ try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
 try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
 catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
-try { post = createVisualPost({ renderer, scene, camera }); }
-catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
+try {
+  post = createNoirToggle({
+    filmic: createVisualPost({ renderer, scene, camera }),
+    createNoir: () => createComicLook({ renderer, scene, camera }),
+    storage: profileStore,
+    quality: 1,
+    noirFloor: COARSE_POINTER ? 1 : 0,
+    onChange: () => { if (typeof refreshNoirBtn === 'function') refreshNoirBtn(); },
+  });
+} catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
+
+// Event particles (vfx.js, slice 2): landing/bail dust + gravel, grind
+// sparks, creek/lake splash, search dust, Hollow/raider hit puff + ring,
+// campfire smoke/embers (nearest 2 fires), build dust. Optional like the
+// other visual modules: a failure leaves the shipped look in place.
+// vfx.js points are THREE-frame (x, up, z=-mapY) and its ground sampler is
+// called ground(x, z), hence the -z flip into the map-frame groundHeight.
+// Quality comes from the governor (applyVisualQuality): phone quality 1
+// caps live particles at 900 total, quality 0 at 360 (vfx.js caps table).
+let vfx = null;
+try {
+  vfx = createEffects({ scene, camera, ground: (x, z) => groundHeight(x, -z) });
+  vfx.setPreset('Noon');
+  window.__rsw.vfx = () => vfx.debug();
+} catch (err) { window.__rsw.visualError = 'vfx: ' + err.message; }
+const vfxPoint = (x, y, lift = 0) => ({ x, y: groundHeight(x, y) + lift, z: -y });
+let vfxBailAt = 0;
+function vfxBailFx() {
+  if (!vfx) return;
+  const now = performance.now();
+  if (now - vfxBailAt < 400) return; // bail() can re-fire on wall contact
+  vfxBailAt = now;
+  const pt = vfxPoint(player.x, player.y, 0.05);
+  vfx.dust(pt, { count: 26, power: 1.5, radius: 0.55 });
+  vfx.gravel(pt, { count: 18, power: 2.8 });
+  vfx.ring(pt, { radius: 1.15 });
+}
+function vfxLandingFx(fallV) {
+  if (!vfx) return;
+  const pt = vfxPoint(player.x, player.y, 0.05);
+  if (vfxInWater(player.x, player.y)) {
+    vfx.splash(pt, { count: 30, power: 1.6 + fallV * 0.25 });
+    return;
+  }
+  const hard = Math.min(1, fallV / 7);
+  vfx.dust(pt, { count: 12 + Math.round(20 * hard), power: 0.9 + hard, radius: 0.45 });
+  if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
+  if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+}
+function vfxBuildDust(x, y) {
+  if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const pt = vfxPoint(x, y, 0.08);
+  vfx.dust(pt, { count: 24, power: 1.2, radius: 0.85, life: 1.3 });
+  vfx.ring(pt, { radius: 1.25 });
+}
+function vfxHitFx(x, y) {
+  if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const pt = vfxPoint(x, y, 1.0);
+  vfx.dust(pt, { count: 16, power: 0.9, radius: 0.3, color: 0x8a7f72, life: 0.8 });
+  // Ring faces the player so the hit reads as one drawn beat.
+  const dx = player.x - x, dy = player.y - y, dl = Math.hypot(dx, dy) || 1;
+  vfx.ring(pt, { radius: 0.75, normal: { x: dx / dl, y: 0.25, z: -dy / dl } });
+}
+// Is a map point in mapped water? Areas by polygon, lines by distance to
+// the centreline within the class half-width (river 7 m, stream 2.5 m).
+// Bboxes cached per waterRecords array so the per-tick check stays cheap.
+let vfxWaterCache = null;
+function vfxInWater(x, y) {
+  if (!waterRecords || !waterRecords.length) return false;
+  if (!vfxWaterCache || vfxWaterCache.src !== waterRecords) {
+    vfxWaterCache = { src: waterRecords, boxes: waterRecords.map(r => {
+      let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+      for (const pt of r.pts) {
+        if (pt[0] < minx) minx = pt[0]; if (pt[0] > maxx) maxx = pt[0];
+        if (pt[1] < miny) miny = pt[1]; if (pt[1] > maxy) maxy = pt[1];
+      }
+      return { r, minx, miny, maxx, maxy };
+    }) };
+  }
+  for (const b of vfxWaterCache.boxes) {
+    if (x < b.minx - 8 || x > b.maxx + 8 || y < b.miny - 8 || y > b.maxy + 8) continue;
+    const r = b.r;
+    if (r.kind === 'water_area') { if (pointInPoly(x, y, r.pts)) return true; continue; }
+    const half = r.water === 'river' ? 7 : 2.5;
+    for (let i = 1; i < r.pts.length; i++) {
+      const ax = r.pts[i - 1][0], ay = r.pts[i - 1][1];
+      const bx = r.pts[i][0], by = r.pts[i][1];
+      const abx = bx - ax, aby = by - ay;
+      const t = Math.max(0, Math.min(1,
+        ((x - ax) * abx + (y - ay) * aby) / (abx * abx + aby * aby || 1)));
+      if (Math.hypot(x - (ax + abx * t), y - (ay + aby * t)) <= half) return true;
+    }
+  }
+  return false;
+}
+// Continuous emitters + throttled event checks, ticked once per frame.
+const vfxFireEmitters = new Map(); // key -> { smoke, embers }
+let vfxFireT = 0, vfxSearchT = 0, vfxSplashT = 0;
+function tickVfx(dt) {
+  if (!vfx) return;
+  try {
+    // Campfires: smoke + embers on the nearest 2 lit fires within 60 m,
+    // re-picked twice a second; handles read quality/preset live.
+    vfxFireT -= dt;
+    if (vfxFireT <= 0) {
+      vfxFireT = 0.5;
+      const fires = [];
+      if (base) {
+        for (const pc of base.listPieces()) {
+          if (pc.type !== 'campfire' || pc.hp <= 0) continue;
+          const fp = base.footprint(pc.type, pc.cell, pc.rot);
+          if (fp) fires.push({ x: fp.cx, y: fp.cy, key: Math.round(fp.cx) + ',' + Math.round(fp.cy) });
+        }
+      }
+      const chosen = selectNearestFires(fires, player.x, player.y, 2, 60);
+      const keep = new Set(chosen.map(f => f.key));
+      for (const [key, e] of vfxFireEmitters) {
+        if (!keep.has(key)) { e.smoke.stop(); e.embers.stop(); vfxFireEmitters.delete(key); }
+      }
+      for (const f of chosen) {
+        if (!vfxFireEmitters.has(f.key)) {
+          vfxFireEmitters.set(f.key, {
+            smoke: vfx.smoke(vfxPoint(f.x, f.y, 0.55), { rate: 5, life: 3.2 }),
+            embers: vfx.embers(vfxPoint(f.x, f.y, 0.3), { rate: 10, life: 1.4 }),
+          });
+        }
+      }
+      window.__rsw.vfxFires = vfxFireEmitters.size;
+    }
+    for (const e of vfxFireEmitters.values()) { e.smoke.update(dt); e.embers.update(dt); }
+    // Search dust: a small puff off the node while the channel runs.
+    vfxSearchT -= dt;
+    if (state.survival && survival && survival.loot
+        && survival.loot.isSearching && survival.loot.isSearching()
+        && vfxSearchT <= 0) {
+      vfxSearchT = 0.22;
+      const node = survival.loot.nearby && survival.loot.nearby();
+      if (node) vfx.dust(vfxPoint(node.x, node.y, 0.15),
+        { count: 7, power: 0.55, radius: 0.4, life: 0.9 });
+    }
+    // Splash: riding/walking through mapped creek/lake water.
+    vfxSplashT -= dt;
+    if (state.mode === 'play' && Math.abs(player.v) > 1.4
+        && trick.air <= 0.0001 && player.lift < 0.2 && vfxSplashT <= 0) {
+      vfxSplashT = 0.16;
+      if (vfxInWater(player.x, player.y)) {
+        vfx.splash(vfxPoint(player.x, player.y, 0.05),
+          { count: 12, power: 1.2 + Math.abs(player.v) * 0.12 });
+      }
+    }
+    vfx.update(dt);
+  } catch (e) { /* particles are atmosphere, never a requirement */ }
+}
+
 // Seeded weather: a few systems per phase gathering in over time. It leans
 // on the fog/sun the day/night presets write (never replaces them) and
 // exposes its state for the sky lane and the sound layers' wind.
@@ -611,6 +770,257 @@ function tickRain(dt) {
     rainPosAttr.needsUpdate = true;
   } catch (e) { /* rain is atmosphere, never a requirement */ }
 }
+
+
+// ------------------------------------------------- atmosphere integration --
+// Slices 1+3+4-visual+5+7 wired as one system (2026-12-17 lighting/VFX
+// perfection; NO sound work — weather_teeth rain audio/thunder and dread
+// sound events stay dormant, never instantiated/played).
+// One grade composer writes fog/exposure/hemi/post; the weather applier
+// leans on fog/sun after it (tickUi runs after tickAtmosphere). Governor
+// sheds this whole layer first (atmosphereShed in applyVisualQuality).
+let air = null, teeth = null, dreadCtl = null;
+let splashMesh = null, debrisMesh = null;
+const atmoForce = { progress: null, rain: null, storm: null, holdQuality: false };
+const atmoGradeOut = {};
+let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0;
+let atmoWaterSrc = null, atmoDreadOut = null, atmoTeethOut = null;
+try {
+  air = createAmbientAir({
+    THREE, scene,
+    ground: (x, mapY) => groundHeight(x, mapY),
+    seed: survivalProfile.seed,
+    quality: COARSE_POINTER ? 0 : 1,
+  });
+} catch (err) { window.__rsw.visualError = 'ambient-air: ' + err.message; }
+try {
+  teeth = createWeatherTeeth({ seed: survivalProfile.seed, quality: COARSE_POINTER ? 0 : 1 });
+  dreadCtl = createDreadController({ seed: survivalProfile.seed });
+  // Splash rings + debris cards: two instanced draws, fixed caps (Q1
+  // 120+48, inside the 900-particle phone budget with air<=150 + vfx).
+  const splashGeo = new THREE.RingGeometry(0.68, 1, 18);
+  splashGeo.rotateX(-Math.PI / 2);
+  splashMesh = new THREE.InstancedMesh(splashGeo, new THREE.MeshBasicMaterial({
+    color: 0xc7d3d8, transparent: true, opacity: 0.45, depthWrite: false,
+  }), 220);
+  splashMesh.name = 'weather-splashes';
+  splashMesh.frustumCulled = false;
+  splashMesh.count = 0;
+  scene.add(splashMesh);
+  debrisMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.12, 0.085),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }),
+    90);
+  debrisMesh.name = 'weather-debris';
+  debrisMesh.frustumCulled = false;
+  debrisMesh.count = 0;
+  scene.add(debrisMesh);
+} catch (err) { window.__rsw.visualError = 'weather-teeth: ' + err.message; }
+
+const _atmoM = new THREE.Matrix4();
+const _atmoP = new THREE.Vector3();
+const _atmoQ = new THREE.Quaternion();
+const _atmoE = new THREE.Euler();
+const _atmoS = new THREE.Vector3();
+const _atmoC = new THREE.Color();
+const atmoEnv = { player: { x: 0, y: 0, z: 0 }, progress: 0.25, weather: null, dread: 0, shelter: 0 };
+
+function atmoProgress() {
+  if (atmoForce.progress !== null) return atmoForce.progress;
+  if (state.survival && survival && survival.night) return survival.night.getProgress();
+  return progressForPhase(TOD_ORDER[todIdx] || 'Noon');
+}
+
+function tickAtmosphere(dt) {
+  try {
+    const step = Math.min(0.1, Math.max(0, dt || 0));
+    atmoT += step;
+    const progress = atmoProgress();
+    const night01 = Math.max(0, Math.min(1, (progress - 0.62) / 0.30));
+    const zone = zoneFor(player.x, player.y);
+    // Weather for visuals: forced (QA/screenshots) or the seeded state.
+    let wx = weatherState;
+    if (atmoForce.rain !== null) {
+      wx = {
+        kind: atmoForce.storm ? 'storm' : 'rain', nextKind: atmoForce.storm ? 'storm' : 'rain',
+        gather: 1, intensity: atmoForce.storm ? 1 : 0.6,
+        rainRate: atmoForce.rain, windBoost: atmoForce.storm ? 0.9 : 0.45,
+        fogNearScale: 0.55, fogFarScale: atmoForce.storm ? 0.45 : 0.65, fogGrey: 0.7, lightDim: 0.35,
+      };
+      if (weatherApplier) weatherApplier.apply(wx);
+    }
+    // Dread inputs at 2 Hz for the expensive interest score.
+    atmoInterestT -= step;
+    if (atmoInterestT <= 0) {
+      atmoInterestT = 0.5;
+      try { atmoInterest = duskInterest().score || 0; } catch (e) { atmoInterest = 0; }
+    }
+    let hollowDist = Infinity, hollowCount = 0;
+    const swarm = survival && survival.swarm;
+    if (swarm && swarm.enemies && swarm.enemies.length) {
+      hollowCount = swarm.enemies.length;
+      for (const e of swarm.enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < hollowDist) hollowDist = d;
+      }
+    }
+    if (dreadCtl) {
+      atmoDreadOut = dreadCtl.update(step, {
+        night: night01,
+        interestScore: atmoInterest,
+        hollowDist, hollowCount,
+        storm: wx ? Math.max(wx.intensity || 0, (wx.rainRate || 0) * 0.9) : 0,
+        health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
+      });
+      // atmoDreadOut.event is a sound cue: intentionally not played.
+      if (dressing && dressing.setDread) dressing.setDread(atmoDreadOut.dread);
+      if (lighting && lighting.setDread) lighting.setDread(atmoDreadOut.dread);
+    }
+    // Weather teeth (visual only).
+    let flash = 0, wetGrade = null;
+    if (teeth) {
+      atmoTeethOut = teeth.update(step, {
+        weather: wx || {},
+        center: { x: player.x, y: player.y },
+        windDir: { x: 0.8, y: 0.6 },
+        day: typeof raidDayNow === 'function' ? raidDayNow() : 1,
+        phase: window.__rsw.timeOfDay || 'Noon',
+      });
+      flash = atmoTeethOut.flash || 0;
+      wetGrade = atmoTeethOut.grade;
+      // Splash rings near the player.
+      if (splashMesh) {
+        const sp = atmoTeethOut.splashes;
+        splashMesh.count = Math.min(sp.activeCount, 220);
+        for (let i = 0; i < splashMesh.count; i++) {
+          const v = splashVisual(sp.life[i] ? sp.age[i] / sp.life[i] : 1, sp.maxRadius[i]);
+          _atmoP.set(sp.x[i], groundHeight(sp.x[i], sp.y[i]) + 0.04, -sp.y[i]);
+          _atmoQ.identity();
+          _atmoS.set(v.radiusM, 1, v.radiusM);
+          _atmoM.compose(_atmoP, _atmoQ, _atmoS);
+          splashMesh.setMatrixAt(i, _atmoM);
+        }
+        splashMesh.instanceMatrix.needsUpdate = true;
+        splashMesh.visible = splashMesh.count > 0;
+      }
+      if (debrisMesh) {
+        const db = atmoTeethOut.debris;
+        debrisMesh.count = Math.min(db.activeCount, 90);
+        for (let i = 0; i < debrisMesh.count; i++) {
+          _atmoP.set(db.x[i], groundHeight(db.x[i], db.y[i]) + db.h[i], -db.y[i]);
+          _atmoE.set(db.rot[i], db.flutter[i], db.rot[i] * 0.7);
+          _atmoQ.setFromEuler(_atmoE);
+          _atmoS.set(1, 1, 1);
+          _atmoM.compose(_atmoP, _atmoQ, _atmoS);
+          debrisMesh.setMatrixAt(i, _atmoM);
+          debrisMesh.setColorAt(i, _atmoC.setHex(db.kind[i] ? 0xd8d2c2 : 0x7a7a52));
+        }
+        debrisMesh.instanceMatrix.needsUpdate = true;
+        if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
+        debrisMesh.visible = debrisMesh.count > 0;
+      }
+    }
+    // Ambient air: light ash, leaves, moths at live lamps, creek mist.
+    if (air) {
+      if (atmoWaterSrc !== waterRecords) {
+        atmoWaterSrc = waterRecords;
+        // Real water records only; empty until town loads = no mist, ever.
+        try { air.setWaterRecords(waterRecords && waterRecords.length ? waterRecords : null); } catch (e) {}
+      }
+      atmoEnv.player.x = player.x;
+      atmoEnv.player.y = (player.z || 0) + 1.6;
+      atmoEnv.player.z = -player.y;
+      atmoEnv.progress = progress;
+      atmoEnv.weather = wx;
+      atmoEnv.dread = atmoDreadOut ? atmoDreadOut.dread : 0;
+      air.update(step, atmoEnv);
+    }
+    // Single grade writer (throttled; every frame while flashing).
+    atmoGradeT -= step;
+    if (atmoGradeT <= 0 || flash > 0.01) {
+      atmoGradeT = 0.12;
+      const g = composeGrade({
+        progress, zone, wet: wetGrade, dread: atmoDreadOut, flash,
+      }, atmoGradeOut);
+      scene.fog.color.setHex(g.fog);
+      scene.fog.near = g.fogNear;
+      scene.fog.far = g.fogFar;
+      renderer.toneMappingExposure = g.exposure;
+      hemi.intensity = g.hemiI;
+      // Noir owns its own grade (comic_look STYLES.noir); the filmic
+      // patch would crush it (real-screenshot finding).
+      if (post && post.setGrade && !(post.isNoir && post.isNoir())) post.setGrade(g.post);
+      window.__rsw.grade = {
+        phase: g.phase, zone, fogFar: Math.round(g.fogFar),
+        exposure: +g.exposure.toFixed(3),
+        saturation: +g.post.saturation.toFixed(3),
+        vignette: +g.post.vignette.toFixed(3),
+      };
+    }
+  } catch (e) { /* atmosphere is never a requirement */ }
+}
+
+// QA/screenshot probe: force phase/weather, read the whole layer back.
+window.__rsw.atmosphere = {
+  force(patch = {}) {
+    if ('progress' in patch) {
+      atmoForce.progress = patch.progress === null ? null
+        : Math.max(0, Math.min(1, patch.progress));
+      if (atmoForce.progress !== null) {
+        const names = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
+        const name = names[Math.round(atmoForce.progress * 4)];
+        if (typeof applyTimeOfDay === 'function') applyTimeOfDay(name, true);
+      }
+    }
+    if ('rain' in patch) {
+      atmoForce.rain = patch.rain === null ? null : Math.max(0, Math.min(1, patch.rain));
+      if (window.__rsw.setRainRate) window.__rsw.setRainRate(atmoForce.rain);
+    }
+    if ('storm' in patch) atmoForce.storm = !!patch.storm;
+    if (patch.flash && teeth && teeth._armFlash) teeth._armFlash(0);
+    if ('holdQuality' in patch) {
+      atmoForce.holdQuality = !!patch.holdQuality;
+      if (atmoForce.holdQuality) {
+        atmosphereShed = false;
+        if (post && post.resetShed) post.resetShed();
+        applyVisualQuality();
+      }
+    }
+    atmoGradeT = 0;
+    return { ...atmoForce };
+  },
+  teleport(x, y, h) {
+    player.x = x; player.y = y;
+    if (Number.isFinite(h)) player.h = h;
+    player.v = 0; player.z = groundHeight(x, y);
+    // Snap the chase camera too (QA teleports would otherwise lerp
+    // through the ground on slow GPUs).
+    const fx = Math.sin(player.h), fy = Math.cos(player.h);
+    camera.position.set(x - fx * 7.5, player.z + 3.2, -(y - fy * 7.5));
+    camera.lookAt(x + fx * 8, player.z + 1.2, -(y + fy * 8));
+    return { x: player.x, y: player.y, h: player.h };
+  },
+  compareSpot(n) {
+    if (typeof compareSpot !== 'function') return false;
+    compare.index = Math.max(0, (n | 0) - 1);
+    compareSpot();
+    return compare.spot ? compare.spot.name : true;
+  },
+  leaveCompare() { if (typeof leaveCompare === 'function') leaveCompare(); return true; },
+  setNoir(on) { const r = post && post.setNoir ? post.setNoir(!!on) : false; if (typeof refreshNoirBtn === 'function') refreshNoirBtn(); return r; },
+  debug: () => ({
+    force: { ...atmoForce },
+    grade: window.__rsw.grade || null,
+    dread: atmoDreadOut ? { dread: +atmoDreadOut.dread.toFixed(3), band: atmoDreadOut.band } : null,
+    air: air ? air.debug() : null,
+    teeth: teeth ? teeth.state() : null,
+    noir: post && post.debug ? post.debug() : null,
+    shed: typeof atmosphereShed !== 'undefined' ? atmosphereShed : null,
+    quality: window.__rsw.visualQuality,
+    pixelRatio: renderer.getPixelRatio(),
+  }),
+};
+
 
 function resize() {
   const w = window.innerWidth;
@@ -2979,12 +3389,17 @@ function visualQualityLevel() {
   return window.matchMedia('(pointer: coarse)').matches ? 1 : 2;
 }
 
+let atmosphereShed = false; // governor rung 1: atmosphere before pixels
 function applyVisualQuality() {
   const q = visualQualityLevel();
+  const aq = atmosphereShed ? 0 : q; // ambient/teeth/event particles first
   if (post) post.setQuality(q);
   if (atmosphere) atmosphere.setQuality(q);
   if (lighting) lighting.setQuality(q);
   if (dressing) dressing.setQuality(q);
+  if (vfx) vfx.setQuality(aq);
+  if (typeof air !== 'undefined' && air) air.setQuality(aq);
+  if (typeof teeth !== 'undefined' && teeth) teeth.setQuality(aq);
   // The player outline is an extra ~9-10 draw calls. Keep it on at quality
   // 1/2 and drop it on the lowest tier (quality 0).
   try {
@@ -3008,6 +3423,8 @@ function resetGovernor() {
   // jetsam the tab from memory pressure before that ever happened.
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   govShadowOff = coarse;
+  atmosphereShed = false;
+  if (post && post.resetShed) post.resetShed();
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   sun.castShadow = !coarse;
@@ -3017,6 +3434,7 @@ function resetGovernor() {
 }
 
 function tickGovernor() {
+  if (typeof atmoForce !== 'undefined' && atmoForce.holdQuality) return; // QA probe only
   const now = performance.now();
   const dt = govLastT ? clamp((now - govLastT) / 1000, 0, 1) : 0;
   govLastT = now;
@@ -3025,7 +3443,15 @@ function tickGovernor() {
   if (govLowT < 4) return;
   govLowT = 0;
   const steps = govSteps();
-  if (govStep < steps.length - 1) {
+  if (!atmosphereShed) {
+    // Atmosphere is first to shed: ambient air, weather teeth, event
+    // particles and the noir floor go before pixel ratio or shadows.
+    atmosphereShed = true;
+    if (post && post.shedNoir) post.shedNoir();
+    applyVisualQuality();
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' <28 for 4s, atmosphere shed first');
+  } else if (govStep < steps.length - 1) {
     govStep++;
     renderer.setPixelRatio(steps[govStep]);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -5800,21 +6226,14 @@ canvas.addEventListener('wheel', e => {
 // only the camera button (exit) and Save shot; drag-orbit and wheel/pinch
 // zoom above keep working. T / the sun button cycles Dawn/Noon/Golden/Dusk;
 // Noon is the shipped default look, the rest stay clearly readable.
+// Slice 1 grade table (visual_grade.js) is the single source for TOD,
+// daynight, sky and post: desaturated/cooler/darker, warmth = safety.
 const TOD_PRESETS = {
-  Dawn:   { icon: '🌅', sun: 0xffb878, sunI: 2.9, sunPos: [125, 36, 48],
-            hemiSky: 0xaeb9bf, hemiGround: 0x7a6b57, hemiI: 0.50,
-            fog: 0xd8c3a3, fogNear: 95, fogFar: 680, sky: 0xe8c59b, exposure: 0.94 },
-  Noon:   { icon: '☀️', sun: 0xffd8ab, sunI: 3.6, sunPos: [-105, 82, 44],
-            hemiSky: 0xbcc4c1, hemiGround: 0x8b7a62, hemiI: 0.55,
-            fog: 0xd7c4a5, fogNear: 115, fogFar: 760, sky: 0xe9d8ba, exposure: 0.97 },
-  Golden: { icon: '🌇', sun: 0xffac60, sunI: 3.5, sunPos: [-135, 42, 58],
-            hemiSky: 0xd2bda0, hemiGround: 0x8c7250, hemiI: 0.52,
-            fog: 0xdcb88a, fogNear: 95, fogFar: 620, sky: 0xe9b981, exposure: 1.04 },
-  Dusk:   { icon: '🌆', sun: 0xee8552, sunI: 2.0, sunPos: [135, 20, 34],
-            hemiSky: 0x6f7078, hemiGround: 0x4e463d, hemiI: 0.46,
-            fog: 0x8d8178, fogNear: 75, fogFar: 500, sky: 0x9e8c80, exposure: 0.86 },
+  Dawn: GRADE_BY_NAME.Dawn, Noon: GRADE_BY_NAME.Noon,
+  Golden: GRADE_BY_NAME.Golden, Dusk: GRADE_BY_NAME.Dusk,
+  Night: GRADE_BY_NAME.Night,
 };
-const TOD_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk'];
+const TOD_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
 let todIdx = 1; // Noon, the default
 let photoMode = false;
 
@@ -5846,6 +6265,23 @@ function cornerButton(id, text, right, label) {
 }
 const photoBtn = cornerButton('photo-btn', '📷', 60, 'Photo mode (F)');
 const todBtn = cornerButton('tod-btn', '☀️', 112, 'Time of day (T)');
+const noirBtn = cornerButton('noir-btn', '◐', 164, 'Noir ink look');
+noirBtn.style.right = 'auto';
+noirBtn.style.left = 'calc(12px + env(safe-area-inset-left,0px))';
+noirBtn.style.top = 'calc(118px + env(safe-area-inset-top,0px))';
+function refreshNoirBtn() {
+  const on = !!(post && post.isNoir && post.isNoir());
+  noirBtn.classList.toggle('on', on);
+  noirBtn.setAttribute('aria-pressed', String(on));
+  noirBtn.title = 'Noir ink: ' + (on ? 'on' : 'off');
+}
+noirBtn.addEventListener('click', () => {
+  if (!post || !post.toggle) return;
+  const on = post.toggle();
+  refreshNoirBtn();
+  toast(on ? 'Noir ink on' : 'Noir ink off', 1.6);
+});
+refreshNoirBtn();
 const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
@@ -6274,6 +6710,7 @@ function basePlaceAt(x, y) {
       for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
       noteSaveOutcome(saveInventory());
       sound('build-place');
+      vfxBuildDust(x, y);
       refreshPalette();
       syncBaseStash();
     }
@@ -6401,6 +6838,7 @@ function baseHouseBarricade(id) {
   refreshPalette();
   syncBaseStash();
   sound('build-place');
+  if (spec && spec.scene) vfxBuildDust(spec.scene[0], spec.scene[1]);
   toast(label + ' barricaded: ' + r.name + ' (' + r.hp + ' HP)', 2.2);
   if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
   return true;
@@ -7246,7 +7684,7 @@ function repairSelectedPiece() {
   noteSaveOutcome(saveInventory());
   sound('build-repair');
   const fp = base.footprint(sel.type, sel.cell, sel.rot);
-  if (fp) base.selectAt(fp.cx, fp.cy); // load() cleared the selection
+  if (fp) { base.selectAt(fp.cx, fp.cy); vfxBuildDust(fp.cx, fp.cy); } // load() cleared the selection
   rebuildBaseColliders();
   refreshPalette();
   syncBaseStash();
@@ -8519,7 +8957,8 @@ function applyTimeOfDay(name, silent) {
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
-  if (post) post.setExposure(null);
+  if (vfx) vfx.setPreset(name);
+  if (post) { post.setExposure(null); if (p.post && !(post.isNoir && post.isNoir())) post.setGrade(p.post); }
   applyVisualQuality();
   todBtn.textContent = p.icon;
   todBtn.title = 'Time of day: ' + name + ' (T)';
@@ -8548,6 +8987,8 @@ function syncSurvivalVisualTod(force) {
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
+  if (vfx) vfx.setPreset(name);
+  if (post && GRADE_BY_NAME[name] && !(post.isNoir && post.isNoir())) post.setGrade(GRADE_BY_NAME[name].post);
 }
 
 function setPhotoMode(on) {
@@ -8674,6 +9115,7 @@ function bail() {
   grind = null;
   player.v = 0;
   player.lift = 0;
+  vfxBailFx();
   toast('Bail!  combo lost', 1.8);
   sound('bail');
   // Skate rig plays the Bail clip briefly; tickPlayerAnimations holds it for
@@ -8719,6 +9161,7 @@ function landTrick() {
     return;
   }
   if (air < 0.16) return;
+  vfxLandingFx(fallV);
   const spins = Math.round(spin / 180) * 180; // scoring keeps the rounded value
   // Labels stay honest to the ACTUAL yaw (spin, degrees): 180 only at >=165,
   // 360 only at >=330 — the old rounding labelled anything past 90 deg a 180.
@@ -8903,6 +9346,7 @@ function weaponMeleeStrike(req) {
   const raid = survival.nightRaid;
   const raidWas = !!(raid && typeof raid.isActive === 'function' && raid.isActive());
   if (raidWas && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
+  if (hits > 0 && hitX !== null) vfxHitFx(hitX, hitY);
   if (kills > 0 && survival.hud) survival.hud.toast(raidWas ? 'Raider down.' : 'Hollow down.', 1.4);
   return { hits, kills, hitX, hitY };
 }
@@ -8915,6 +9359,7 @@ function weaponGunShot(req) {
   try { res = src && typeof src.hurtAt === 'function' ? src.hurtAt(req) : null; } catch (e) { res = null; }
   const hits = res && Number(res.hits) > 0 ? Number(res.hits) : 0;
   const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
+  if (hits > 0) vfxHitFx(target.x, target.y);
   if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y };
 }
@@ -9060,7 +9505,7 @@ function tickWeather(dt) {
   try {
     const progress = state.survival && survival && survival.night
       ? survival.night.getProgress()
-      : [0, 0.25, 0.5, 0.75][todIdx] || 0.25;
+      : [0, 0.25, 0.5, 0.75, 1][todIdx] ?? 0.25;
     weatherState = weather.update(state.mode === 'play' ? dt : 0,
       { day: survivalDay, progress });
     if (weatherApplier) weatherApplier.apply(weatherState);
@@ -10136,7 +10581,10 @@ function update(dt, clockDt) {
       if (Math.abs(along) > spot.len / 2 - 0.3) continue;
       const alongV = player.v * (fx * spot.dx + fy * spot.dy);
       if (Math.abs(alongV) < 1.4) continue;
-      grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0 };
+      grind = { spot, along, alongV: Math.sign(alongV) || 1, timer: 0, fxT: 0 };
+      if (vfx) vfx.sparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
+        { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 },
+        { count: 14, power: 2.6 });
       trickBucketStart('Grind');
       manual = null; // a manual rolling onto a ledge becomes the grind
       state.spots.add(i);
@@ -10171,6 +10619,13 @@ function update(dt, clockDt) {
       player.y = spot.y + spot.dy * grind.along;
       player.h = Math.atan2(spot.dx * grind.alongV, spot.dy * grind.alongV);
       player.lift = spot.lift;
+      grind.fxT = (grind.fxT || 0) - dt;
+      if (vfx && grind.fxT <= 0) {
+        grind.fxT = 0.07;
+        vfx.sparks(vfxPoint(player.x, player.y, spot.lift + 0.08),
+          { x: -Math.sin(player.h) * 0.6, y: 0.8, z: Math.cos(player.h) * 0.6 },
+          { count: 6, power: 2.2 });
+      }
       chalAdd('grind', Math.abs(player.v) * dt);
       scoreTick(16 * dt, 'Grind');
       state.comboTimer = Math.max(state.comboTimer, 1.2);
@@ -11604,10 +12059,12 @@ function frame(t) {
     if (buildMode && base) base.update(dt);
     if (survival && survival.guide && state.survival) survival.guide.update(dt, clockDt);
     updateHud();
+    tickAtmosphere(dt);
     tickUi(dt);
     tickGovernor();
     tickMinimap(dt);
     syncPlayerShadow();
+    tickVfx(dt);
     updateGreetPrompt();
     if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
@@ -11635,6 +12092,9 @@ function refreshVisualDressing(create) {
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
+    if (typeof air !== 'undefined' && air && dressing.litLamps) {
+      try { air.setLamps(dressing.litLamps()); } catch (e) { /* moths optional */ }
+    }
     applyVisualQuality();
     try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
   } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }

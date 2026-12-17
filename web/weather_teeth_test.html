@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather teeth test</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}</style></head>
+<body><h1>Weather teeth (slice 4)</h1><div id="out"></div>
+<script type="module">
+import { storminess, flashEnvelope, thunderFor, wetGrade, rainMixLevels,
+  createWeatherTeeth, FLASH_PEAK, FLASH_MIN_INTERVAL_S } from './weather_teeth.js';
+const out = document.getElementById('out'); let fails = 0;
+const ok = (c, m) => { const d = document.createElement('div');
+  d.className = c ? 'ok' : 'bad'; d.textContent = (c ? 'PASS ' : 'FAIL ') + m;
+  out.appendChild(d); if (!c) fails++; };
+const STORM = { kind: 'storm', rainRate: 1, windBoost: 0.8, intensity: 1 };
+const RAIN = { kind: 'rain', rainRate: 0.65, windBoost: 0.35, intensity: 0.65 };
+
+ok(storminess(STORM) === 1 && storminess(RAIN) < 0.75, 'flash gate is storm-only');
+ok(flashEnvelope(0.14) <= FLASH_PEAK && flashEnvelope(3) < 0.01,
+  'flash is one capped pulse that decays');
+ok(Math.abs(thunderFor(343).delayS - 1) < 1e-9, 'thunder delay = distance / 343');
+ok(wetGrade(1, 0).sheen01 === 1 && wetGrade(0, 0).saturationMul === 1,
+  'wet grade hooks bounded, dry is identity');
+const still = rainMixLevels({ rainRate: 1, playing: true });
+const gravel = rainMixLevels({ rainRate: 1, surface: 'gravel', speed: 7, playing: true });
+ok(gravel.body < still.body * 0.65, 'rain ducks under gravel');
+ok(rainMixLevels({ rainRate: 1, muted: true }).body === 0, 'mute zeroes rain');
+
+const teeth = createWeatherTeeth({ seed: 99, quality: 1 });
+let flashes = [], st = null;
+for (let t = 0; t < 600; t += 1 / 30) {
+  st = teeth.update(1 / 30, { weather: STORM, center: { x: 0, y: 0 },
+    playing: true, day: 2, phase: 'night' });
+  for (const e of st.events) if (e.type === 'flash') flashes.push(e);
+}
+ok(flashes.length >= 3 && flashes.length <= 20,
+  `storm flashes rare (${flashes.length} in 10 min)`);
+ok(flashes.every((f, i) => i === 0
+  || f.atS - flashes[i - 1].atS >= FLASH_MIN_INTERVAL_S - 0.04),
+  'min flash interval enforced (no strobe)');
+ok(st.splashes.activeCount > 40 && st.splashes.activeCount <= 120,
+  'splashes live and capped at phone Q1');
+const d = document.createElement('div');
+d.textContent = fails ? `${fails} FAILURES` : 'ALL PASS (full suite: node tests/js/weather_teeth_test.mjs)';
+out.appendChild(d);
+</script></body></html>

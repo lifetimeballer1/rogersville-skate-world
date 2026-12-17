@@ -14,7 +14,9 @@
 //                          + hatch + halftone + ink + impact ring
 //                          + vignette + grain + paper + dither -> screen
 //   quality 1:  scene -> HDR target -> composite with luma-only ink
-//               (no prepass, no bloom; the cheap safety path)
+//               (no prepass, no bloom targets allocated, no grain/wobble/
+//               paper; the cheap phone path, and the only tier the noir
+//               toggle in noir_toggle.js ever runs — see slice 7)
 //   quality 0:  a true off path; renderer.render(scene, camera)
 //
 // The ink comes from a second, cheap render of the scene with three's own
@@ -41,6 +43,10 @@
 //   comic.impact(0.5, 0.55, 0.85);
 //   // to bypass: comic.setEnabled(false);
 //   // on teardown: comic.dispose();
+//
+// Player-facing noir is NOT wired here: noir_toggle.js owns the toggle,
+// persistence and the replace-not-stack rule against visual_post.js, and
+// caps this chain at quality 1 (luma ink) on every device.
 
 import * as THREE from 'three';
 
@@ -251,8 +257,10 @@ void main() {
 
     ink = clamp(max(edgeD, edgeN), 0.0, 1.0);
   } else if (uInkFrom > 0.5) {
-    // Cheap path: relative luma breaks in the colour buffer.
-    vec2 px = 1.35 / uResolution;
+    // Cheap path: relative luma breaks in the colour buffer. The tap
+    // offset follows inkWidth so line weight still means something at Q1
+    // (noir inkWidth 1.4 -> ~1.5px, near the old fixed 1.35px).
+    vec2 px = (0.9 + 0.45 * clamp(uInkWidth, 0.05, 3.0)) / uResolution;
     float lC = luma3(scene);
     float lN = luma3(texture2D(tScene, inkUv + vec2(px.x, 0.0)).rgb)
              + luma3(texture2D(tScene, inkUv - vec2(px.x, 0.0)).rgb)
@@ -300,8 +308,10 @@ void main() {
     float shade = 1.0 - smoothstep(0.28, 0.72, luma);
     if (shade > 0.01) {
       vec2 p = uv * uResolution / max(uHatchScale, 1.0);
-      float a = sin(dot(p, vec2(0.7071, 0.7071)) * 0.60);
-      float b = sin(dot(p, vec2(-0.7071, 0.7071)) * 0.60);
+      // pi, not 0.60: the old factor made a ~63px plaid quilt at scale 6.
+      // This is ~12px diagonal ink spacing, fine enough to read as hatch.
+      float a = sin(dot(p, vec2(0.7071, 0.7071)) * 3.14159);
+      float b = sin(dot(p, vec2(-0.7071, 0.7071)) * 3.14159);
       float h = smoothstep(0.72, 0.99, abs(a)) * 0.60
               + smoothstep(0.80, 0.99, abs(b)) * 0.55 * shade;
       color -= h * shade * uHatch * 0.42;
@@ -387,9 +397,13 @@ const STYLES = {
   },
   noir: {
     ink: 0.95, inkWidth: 1.4, inkDepth: 0.018, inkNormal: 0.30, inkColorTint: 0.0,
-    bands: 2, bandSoft: 0.5, hatch: 0.45, hatchScale: 6, halftone: 0.0, halftoneScale: 4.5,
+    bands: 3, bandSoft: 0.62, hatch: 0.25, hatchScale: 6, halftone: 0.0, halftoneScale: 4.5,
     wobble: 0.28, paper: 0.03, bloomStrength: 0.12, saturation: 0.0,
-    contrast: 1.28, temperature: 0.0, vignette: 0.24,
+    // Contrast 1.28 + 2 bands crushed night scenes to black (A/B mock,
+    // slice 7); 1.20 with a neutral shadow lift keeps silhouettes readable
+    // while windows/lamps still blow out white, which is the noir read.
+    contrast: 1.12, temperature: 0.0, vignette: 0.20,
+    shadowTint: [0.035, 0.035, 0.035], highlightTint: [0.010, 0.010, 0.010],
   },
   clean: {
     ink: 0.34, inkWidth: 0.9, inkDepth: 0.026, inkNormal: 0.45, inkColorTint: 0.2,
@@ -398,6 +412,23 @@ const STYLES = {
     contrast: 1.02, temperature: 0.14, vignette: 0.14,
   },
 };
+
+// The noir grade as data, so the toggle/tests can assert it without a GL
+// context. STYLES.noir above is the source; this is a frozen copy.
+export const COMIC_NOIR_GRADE = Object.freeze({ ...STYLES.noir });
+
+// Pure per-tier cost plan. Q1 is the phone/noir tier: one HDR scene target
+// plus one composite, luma ink, nothing else allocated or sampled.
+export function comicQualityPlan(level) {
+  const q = Math.max(0, Math.min(2, Math.round(Number(level)) || 0));
+  if (q === 0) {
+    return { quality: 0, inkFrom: 'off', passes: ['scene-direct'], bloom: false, prepass: false, grain: false, wobble: false, paper: false };
+  }
+  if (q === 1) {
+    return { quality: 1, inkFrom: 'luma', passes: ['scene-hdr', 'composite-luma-ink'], bloom: false, prepass: false, grain: false, wobble: false, paper: false };
+  }
+  return { quality: 2, inkFrom: 'normal+depth', passes: ['scene-hdr', 'bright', 'blur-h', 'blur-v', 'normal-depth-prepass', 'composite'], bloom: true, prepass: true, grain: true, wobble: true, paper: true };
+}
 
 function clampQuality(v) {
   const n = Math.round(Number(v));
@@ -636,9 +667,14 @@ export function createComicLook({ renderer, scene, camera } = {}) {
       ? Math.min(quality >= QUALITY_HIGH ? 4 : 2, maxSamples)
       : 0;
     sceneRT = makeTarget(width, height, true, msaaSamples);
-    brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
-    blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
-    blurB = makeTarget(bloomWidth, bloomHeight, false, 0);
+    // Bloom targets exist only where bloom runs. At Q1 (the noir/phone
+    // tier) allocating them was pure framebuffer memory on the devices
+    // that can least afford it.
+    if (quality >= QUALITY_HIGH) {
+      brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
+      blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
+      blurB = makeTarget(bloomWidth, bloomHeight, false, 0);
+    }
     if (quality >= QUALITY_HIGH) {
       normalRT = makeNormalTarget(normalWidth, normalHeight);
       normalDepth = normalRT.depthTexture;
@@ -670,6 +706,17 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     resizeTargets(width, height);
   }
 
+  // Grain, wobble and paper are fragment-noise terms. They are authored in
+  // the grade but only sampled at Q2; Q1 keeps ink + bands + hatch, which
+  // carry the noir read, and drops the noise cost on phones.
+  function applyQualityGrade() {
+    const u = compositeMaterial.uniforms;
+    const high = quality >= QUALITY_HIGH;
+    u.uGrain.value = high ? grade.grain : 0;
+    u.uWobble.value = high ? grade.wobble : 0;
+    u.uPaper.value = high ? grade.paper : 0;
+  }
+
   function setSize(w, h) {
     if (disposed) return;
     const dpr = renderer.getPixelRatio ? (renderer.getPixelRatio() || 1) : 1;
@@ -697,6 +744,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     } else {
       rebuildTargets();
     }
+    applyQualityGrade();
   }
 
   function setExposure(v) {
@@ -783,14 +831,16 @@ export function createComicLook({ renderer, scene, camera } = {}) {
       setColorUniform(u.uHighlightTint, opts.highlightTint);
       grade.highlightTint.copy(u.uHighlightTint.value);
     }
+    applyQualityGrade();
   }
 
   function setStyle(name) {
-    if (disposed) return;
+    if (disposed) return false;
     const style = STYLES[name];
-    if (!style) return;
+    if (!style) return false;
     styleName = name;
     setGrade(style);
+    return true;
   }
 
   // Objects kept out of the normal/depth prepass. Translucent VFX would
@@ -969,6 +1019,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     } else {
       rebuildTargets();
     }
+    applyQualityGrade();
   }
 
   function dispose() {
@@ -995,8 +1046,10 @@ export function createComicLook({ renderer, scene, camera } = {}) {
       style: styleName,
       width,
       height,
-      bloomWidth,
-      bloomHeight,
+      bloomWidth: brightRT ? bloomWidth : 0,
+      bloomHeight: brightRT ? bloomHeight : 0,
+      bloomTargets: [brightRT, blurA, blurB].filter(Boolean).length,
+      passes: comicQualityPlan(quality).passes,
       normalWidth,
       normalHeight,
       hdr,
@@ -1023,6 +1076,9 @@ export function createComicLook({ renderer, scene, camera } = {}) {
         contrast: grade.contrast,
         vignette: grade.vignette,
         grain: grade.grain,
+        grainActive: compositeMaterial.uniforms.uGrain.value,
+        wobbleActive: compositeMaterial.uniforms.uWobble.value,
+        paperActive: compositeMaterial.uniforms.uPaper.value,
         dither: grade.dither,
       },
     };
@@ -1036,6 +1092,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
   // Start at a safe 1x1 target; the first render syncs to the drawing buffer.
   createTargets();
   resizeTargets(1, 1);
+  applyQualityGrade();
 
   return {
     render,
