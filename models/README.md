@@ -215,6 +215,7 @@ along X and depth along Z.
 | Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 | Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
+| Tarped crate | `prop-tarped-crate` | 1.0 × 0.8 × 0.86 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -472,6 +473,37 @@ Editable source `models/prop-steel-drum/prop-steel-drum.blend` (packed atlas);
 GLB 139,768 bytes, SHA-256
 `997f948174b8da85c460b6248c958175f3edcf495e7fc612b7a84bc9f517644e`.
 
+`prop-tarped-crate` was rebuilt in the ink-and-paint style
+(`models/specs/prop-tarped-crate.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a low
+wooden crate draped under a sagging olive tarp, tied with rope, corners of
+the crate showing at the base. New prop id, not in `web/model_pack.js` yet.
+15 parts, all hull, 0 detail, on one painted mesh `PropTarpedCrate_Paint`:
+chamfered crate body (0.92 x 0.64 x 0.72 m) with 4 corner battens, opaque
+olive tarp as real painted geometry (top panel, ridge fold peaking at y 0.86,
+front/back/side drapes down to y 0.28, front flap and hem band; no cloth
+sim, no transparency, no wind animation), and 2 eight-sided tie ropes on top
+of the tarp at x ±0.18 outside the 0.24 m wide ridge fold (y 0.772..0.808).
+988 paint tris + 988 ink tris = 1976, 2 draws, 2 materials
+(`mat_prop-tarped-crate`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-tarped-crate/prop-tarped-crate-paint.png`, 15 tiles: top and
+front 256 px, sides 224 px, back/ridge 192 px, flap/hem 160 px, ropes 128 px,
+battens 96 px; 3 value bands + hatching on every tile; folds, seams, patches,
+stitches and dirt are paint only; no readable text). Nodes:
+`PropTarpedCrate_Root`, `PropTarpedCrate_Paint`, `PropTarpedCrate_ink` (one
+merged shell over the 15 hull parts at 0.008 m, prop class; no detail rows).
+Bounds x -0.50..0.50, y 0.00..0.86, z -0.40..0.40 m; collision box
+x -0.50..0.50, y 0.00..0.86, z -0.40..0.40 m (1.00 x 0.80 x 0.86 m matching
+the mesh). Closed 8-sided ropes cannot give 56 tris (fan = 16k, flat =
+16k - 4), so Rope_Cross_A/B are oct 4 rings flat = 60 tris each (+4) and
+Crate_Body is a rect 10 rings flat prism = 76 tris (spec 84, -8) to keep the
+988 total exact; every other part matches the table. The ink material
+follows the style/verifier rule (roughness 1.0, specular 0, backface cull,
+no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
+3-step vertex colour is on the painted mesh only. Builder scripts:
+`models/prop-tarped-crate/build/`. Editable source
+`models/prop-tarped-crate/prop-tarped-crate.blend` (packed atlas); GLB
+199,940 bytes, SHA-256 `9ccb0b6fcec00e0d424b93286fbac21054c488df5881d0d783177e55007e82e0`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

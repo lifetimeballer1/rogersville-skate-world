@@ -393,6 +393,11 @@
       "bytes": 139768
     },
     {
+      "id": "prop-tarped-crate",
+      "file": "prop-tarped-crate/prop-tarped-crate.glb",
+      "bytes": 199940
+    },
+    {
       "id": "prop-town-sign",
       "file": "prop-town-sign/prop-town-sign.glb",
       "bytes": 182152
