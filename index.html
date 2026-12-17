@@ -741,49 +741,47 @@
   }
 </style>
 
-<style id="hud-phone-v2">
-/* Phone HUD v2 — research: LDoE/Genshin (stick left, action arc right,
-   readouts top corners, centre clear), Alto (fade idle, minimal).
-   Ink-paint road-sign: weathered green, cream, rust, amber accent.
-   Portrait layout map (360-430px, no overlaps by construction):
-   top-left clock sign, haul chips under it, objective pill under haul;
-   top-right pause, Map/Kit/Build icon rail below it;
-   bottom-left stick, needs mini-bars above stick, weapon slot above needs;
-   bottom-right GO primary, Attack arc above-left, Ollie left, Walk above,
-   Use contextual pill above the arc. */
+<style id="hud-c-polished-survival">
+/* HUD C polished survival: cream paper chips, ink borders, brush bars,
+   cream action arc. Centre clear, no overlaps 360/390/430. */
 @media (max-width:520px){
- body.survival-mode #rsw-survival-hud .sh-clock{max-width:118px}
- body.survival-mode #rsw-survival-hud .sh-haul{top:calc(56px + env(safe-area-inset-top,0px))!important;left:calc(10px + env(safe-area-inset-left,0px))!important;right:auto!important;gap:4px;padding:3px 7px;border-radius:8px}
- body.survival-mode #rsw-survival-hud .sh-item{min-width:20px}
- body.survival-mode #rsw-survival-hud .sh-k{font-size:7.5px}
- body.survival-mode #rsw-survival-hud .sh-v{font-size:13px}
- body.survival-mode #rsw-survival-hud .sh-objective{top:calc(96px + env(safe-area-inset-top,0px))!important;left:calc(10px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,230px)!important;text-align:left;font-size:12px;padding:5px 9px}
- body.survival-mode #rsw-survival-hud .sh-goal{top:calc(140px + env(safe-area-inset-top,0px))!important;left:calc(10px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,230px)!important;text-align:left}
- body.survival-mode #rsw-survival-hud .sh-raid{top:calc(168px + env(safe-area-inset-top,0px))!important;left:calc(10px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(56vw,230px)!important;text-align:left}
- body.survival-mode #guide-hud{top:calc(96px + env(safe-area-inset-top,0px))!important;left:calc(10px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(60vw,240px)!important;min-height:40px!important;border-radius:10px!important;background:rgba(27,48,38,.88)!important;border:1.5px solid rgba(243,234,210,.7)!important}
- /* needs: 2x2 mini bars above stick, clear of it */
- body.survival-mode #rsw-survival-hud .sh-needs{left:calc(10px + env(safe-area-inset-left,0px))!important;bottom:calc(158px + env(safe-area-inset-bottom,0px))!important;width:138px!important;padding:5px 8px!important;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
- body.survival-mode #rsw-survival-hud .sh-need{grid-template-columns:14px 1fr!important;height:13px}
- body.survival-mode #rsw-survival-hud .sh-nk{font-size:0}
- body.survival-mode #rsw-survival-hud .sh-nk::first-letter{font-size:9px}
- body.survival-mode #rsw-survival-hud .sh-nv{display:none}
- body.survival-mode #rsw-survival-hud .sh-need.sh-low .sh-nv{display:block;position:absolute}
- /* right rail: uniform 48px sign plates */
- body.survival-mode #rsw-map-btn,body.survival-mode #rsw-kit-btn,body.survival-mode #build-btn{right:calc(10px + env(safe-area-inset-right,0px))!important;width:48px!important;height:48px!important;min-height:48px!important;border-radius:10px!important;font-size:11px!important;font-weight:800;background:rgba(27,48,38,.88)!important;border:1.5px solid rgba(243,234,210,.65)!important;color:#f3ead2!important;padding:0!important}
- body.survival-mode #build-btn{top:calc(62px + env(safe-area-inset-top,0px))!important}
- body.survival-mode #rsw-map-btn{top:calc(116px + env(safe-area-inset-top,0px))!important}
- body.survival-mode #rsw-kit-btn{top:calc(170px + env(safe-area-inset-top,0px))!important}
- /* right thumb arc */
- body.rsw-touch.survival-mode #rsw-actions{right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:150px;height:190px;display:block}
- body.rsw-touch.survival-mode #rsw-go{position:absolute;right:0;bottom:0;width:72px;height:72px}
- body.rsw-touch.survival-mode #rsw-ollie{position:absolute;right:82px;bottom:6px;width:56px;height:56px;font-size:11px}
- body.rsw-touch.survival-mode #rsw-walk{position:absolute;right:6px;bottom:142px;width:48px;height:48px}
- body.survival-mode #rsw-attack-btn{right:calc(66px + env(safe-area-inset-right,0px))!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;width:62px!important;height:62px!important;background:linear-gradient(180deg,rgba(52,84,62,.95),rgba(27,48,38,.95))!important;border:1.5px solid rgba(243,234,210,.75)!important;color:#f3ead2!important}
- body.rsw-touch.survival-mode #use-btn{right:calc(70px + env(safe-area-inset-right,0px))!important;bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;width:76px!important;height:44px!important;border-radius:22px}
- body.survival-mode #rsw-weapon-strip{left:calc(10px + env(safe-area-inset-left,0px))!important;bottom:calc(206px + env(safe-area-inset-bottom,0px))!important;flex-direction:row!important}
- body.survival-mode #rsw-weapon-strip .rsw-slot{min-width:44px;min-height:44px;border-radius:10px;background:rgba(27,48,38,.88);border:1.5px solid rgba(243,234,210,.55)}
- body.survival-mode #toast{top:calc(210px + env(safe-area-inset-top,0px));max-width:min(56vw,240px)}
- body.survival-mode #rsw-survival-hud .sh-prompt{bottom:calc(214px + env(safe-area-inset-bottom,0px));max-width:min(56vw,240px)}
+ body.survival-mode #rsw-survival-hud{color:#2b2118;text-shadow:none}
+ body.survival-mode #rsw-survival-hud .sh-panel,body.survival-mode #guide-hud{background:linear-gradient(165deg,#f7efdb,#eadfc4)!important;border:2px solid #2b2118!important;border-radius:12px 16px 11px 15px!important;box-shadow:0 3px 0 rgba(43,33,24,.55),0 8px 18px rgba(0,0,0,.25)!important;color:#2b2118!important;backdrop-filter:none!important}
+ body.survival-mode #rsw-survival-hud .sh-haul{top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(60px + env(safe-area-inset-right,0px))!important;height:34px;gap:2px;padding:3px 6px!important;justify-content:space-between}
+ body.survival-mode #rsw-survival-hud .sh-item{min-width:24px;border-right:1px solid rgba(43,33,24,.25)}
+ body.survival-mode #rsw-survival-hud .sh-k{font-size:7px;color:#7a4a2b}
+ body.survival-mode #rsw-survival-hud .sh-v{font-size:14px;color:#2b2118}
+ body.survival-mode #pause-btn{top:calc(8px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:44px;height:44px;border-radius:50%;background:#f3ead2!important;color:#2b2118!important;border:2px solid #2b2118!important}
+ body.survival-mode #rsw-survival-hud .sh-clock{top:calc(56px + env(safe-area-inset-top,0px))!important;left:auto!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:126px;max-width:126px;height:56px;padding:5px 10px!important;background:radial-gradient(circle at 24px 50%,#fff8e6 0 17px,#2b2118 18px 20px,transparent 21px),linear-gradient(165deg,#f7efdb,#eadfc4)!important;color:#2b2118!important}
+ body.survival-mode #rsw-survival-hud .sh-day{font-size:8px;color:#7a4a2b;padding-left:42px}
+ body.survival-mode #rsw-survival-hud .sh-time{font-size:20px;color:#2b2118;padding-left:42px}
+ body.survival-mode #rsw-survival-hud .sh-phase{font-size:10px;color:#a34d28}
+ body.survival-mode #rsw-survival-hud .sh-objective,body.survival-mode #guide-hud{top:calc(50px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(54vw,220px)!important;min-height:44px;text-align:left;font-size:12px;padding:6px 10px!important}
+ body.survival-mode #rsw-survival-hud .sh-goal{top:calc(102px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(54vw,220px)!important}
+ body.survival-mode #rsw-survival-hud .sh-raid{top:calc(134px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;transform:none!important;width:min(54vw,220px)!important}
+ body.survival-mode #rsw-map-btn,body.survival-mode #rsw-kit-btn,body.survival-mode #build-btn{right:calc(8px + env(safe-area-inset-right,0px))!important;width:48px!important;height:48px!important;min-height:48px!important;border-radius:50%!important;font-size:10px!important;font-weight:900;background:#f3ead2!important;border:2px solid #2b2118!important;color:#2b2118!important;padding:0!important;box-shadow:0 3px 0 rgba(43,33,24,.55)}
+ body.survival-mode #build-btn{top:calc(114px + env(safe-area-inset-top,0px))!important}
+ body.survival-mode #rsw-map-btn{top:calc(168px + env(safe-area-inset-top,0px))!important}
+ body.survival-mode #rsw-kit-btn{top:calc(222px + env(safe-area-inset-top,0px))!important}
+ body.survival-mode #rsw-survival-hud .sh-needs{left:calc(8px + env(safe-area-inset-left,0px))!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:min(64vw,258px)!important;padding:6px 9px!important;display:block}
+ body.survival-mode #rsw-survival-hud .sh-need{grid-template-columns:18px 1fr 26px!important;height:15px;gap:6px}
+ body.survival-mode #rsw-survival-hud .sh-nk{font-size:0;text-align:center}
+ body.survival-mode #rsw-survival-hud .sh-nk::first-letter{font-size:10px;font-weight:900;color:#fff;background:#a34d28;border-radius:4px;padding:1px 3px}
+ body.survival-mode #rsw-survival-hud .sh-bar{height:8px;background:rgba(43,33,24,.28);border-radius:2px 8px 2px 8px}
+ body.survival-mode #rsw-survival-hud .sh-nv{display:block;font-size:11px;font-weight:900;color:#2b2118}
+ body.rsw-touch.survival-mode #rsw-stick{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:118px;height:118px;background:radial-gradient(circle,#f7efdb 0 34%,#e7dcc0 35% 58%,rgba(247,239,219,.75) 59% 72%,transparent 73%);border:3px solid rgba(43,33,24,.75);box-shadow:0 4px 0 rgba(43,33,24,.45)}
+ body.rsw-touch.survival-mode #rsw-knob{background:radial-gradient(circle at 50% 35%,#fffaf0,#e9dcbd);border:2px solid #2b2118}
+ body.rsw-touch.survival-mode #rsw-actions{right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:154px;height:196px;display:block}
+ body.rsw-touch.survival-mode .rsw-orb{background:radial-gradient(circle at 50% 32%,#fffaf0,#eadfc4)!important;border:2.5px solid #2b2118!important;color:#2b2118!important;box-shadow:0 4px 0 rgba(43,33,24,.55)!important}
+ body.rsw-touch.survival-mode #rsw-go{position:absolute;right:0;bottom:0;width:76px;height:76px;border-color:#a34d28!important;box-shadow:0 0 0 3px #f3ead2,0 0 0 6px #a34d28!important}
+ body.rsw-touch.survival-mode #rsw-ollie{position:absolute;right:84px;bottom:8px;width:58px;height:58px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-walk{position:absolute;right:4px;bottom:148px;width:48px;height:48px}
+ body.survival-mode #rsw-attack-btn{right:calc(70px + env(safe-area-inset-right,0px))!important;bottom:calc(164px + env(safe-area-inset-bottom,0px))!important;width:64px!important;height:64px!important;border-radius:50%!important;background:#f3ead2!important;border:2.5px solid #a34d28!important;color:#2b2118!important}
+ body.rsw-touch.survival-mode #use-btn{right:calc(12px + env(safe-area-inset-right,0px))!important;bottom:calc(288px + env(safe-area-inset-bottom,0px))!important;width:92px!important;height:44px!important;border-radius:10px 14px 9px 13px!important;background:#f7efdb!important;border:2px solid #2b2118!important;color:#2b2118!important;font-weight:900}
+ body.survival-mode #rsw-weapon-strip{left:calc(8px + env(safe-area-inset-left,0px))!important;bottom:calc(214px + env(safe-area-inset-bottom,0px))!important;flex-direction:row!important;gap:4px}
+ body.survival-mode #rsw-weapon-strip .rsw-slot{min-width:44px;min-height:44px;border-radius:8px;background:#f7efdb;border:2px solid #2b2118;color:#2b2118}
+ body.survival-mode #rsw-survival-hud .sh-prompt{bottom:calc(288px + env(safe-area-inset-bottom,0px));left:calc(8px + env(safe-area-inset-left,0px));transform:none;max-width:min(54vw,220px)}
+ body.survival-mode #toast{top:calc(174px + env(safe-area-inset-top,0px));max-width:min(54vw,220px)}
 }
 </style>
 </head>
