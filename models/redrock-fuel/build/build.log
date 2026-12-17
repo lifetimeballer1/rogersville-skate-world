@@ -203,3 +203,61 @@ EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 723756 bytes (706.8 KB) sha256=b661d3d4a8f7bfbbeb71b5efc1ed85402f74023424674b848e538e4f9e2e46f3
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 192733 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Apron              tris  160 faces  84 vol ok
+part Canopy             tris  220 faces 110 vol ok
+part Canopy_Fascia      tris  324 faces 162 vol ok
+part Canopy_Cap         tris  104 faces  56 vol ok
+stage built 4 new parts, col steps [196, 29, 187]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 205296 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Column_00          tris   90 faces  60 vol ok
+part Column_01          tris   90 faces  60 vol ok
+part Column_10          tris   90 faces  60 vol ok
+part Column_11          tris   90 faces  60 vol ok
+part Column_20          tris   90 faces  60 vol ok
+part Column_21          tris   90 faces  60 vol ok
+stage built 6 new parts, col steps [174, 54, 132]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 212414 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Island_0           tris  120 faces  64 vol ok
+part Island_1           tris  120 faces  64 vol ok
+part Pump_00            tris  260 faces 130 vol ok
+part Pump_01            tris  260 faces 130 vol ok
+part Pump_10            tris  260 faces 130 vol ok
+part Pump_11            tris  260 faces 130 vol ok
+stage built 6 new parts, col steps [296, 68, 284]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 224351 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Kiosk_Body         tris  520 faces 264 vol ok
+part Kiosk_Roof         tris  296 faces 158 vol ok
+part Kiosk_DoorLeaf     tris  140 faces  70 vol ok
+part Kiosk_DoorThreshold tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [285, 13, 210]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 236357 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Kiosk_DoorHead     tris   30 faces  20 vol ok
+part Kiosk_WinGlass     tris  160 faces  84 vol ok
+part Kiosk_SideWin      tris  150 faces  80 vol ok
+part Pylon_Pole         tris   48 faces  28 vol ok
+part Pylon_Sign         tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [142, 11, 129]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 243817 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Sandbags_A         tris  160 faces  88 vol ok
+part Sandbags_B         tris  160 faces  88 vol ok
+part FillCaps           tris  100 faces  50 vol ok
+stage built 3 new parts, col steps [101, 28, 97]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 248395 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..5.6000 z -8.0000..8.0000
+INK src_verts=2348 src_tris=4556 -> verts=2348 tris=4556 maxdisp=0.0420 clamped=1783 grounded=5 dropped_inner=2436
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 302244 bytes (editable, 28 parts + ink + 28 empties)
+GROUP Paint -> RedrockFuel_Paint parts=28 tris=4556 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 718800 bytes (702.0 KB) sha256=4654e1ff885e5d164f63ab327580d9bf54b884eb3b33f85048518f6c84fa6364
+BUILD_DONE

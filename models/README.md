@@ -413,7 +413,7 @@ per-part hull manifest. Every building uses two draws and two materials.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `high-school` | 5,744 | 5,744 | 11,488 | 96/96 | 0 | 4 | 2 | 1024 | 965 KB |
 | `apartment-block` | 5,716 | 5,716 | 11,432 | 41/41 | 0 | 9 | 2 | 1024 | 931 KB |
-| `commercial-storefront` | 4,472 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
+| `commercial-storefront` | 4,556 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
 | `pinewood-outlet` | 5,906 | 5,882 | 11,788 | 195/197 | 2 | 0 | 2 | 1024 | 1,013 KB |
 | `self-storage` | 5,916 | 5,916 | 11,832 | 94/94 | 0 | 6 | 2 | 1024 | 993 KB |
 | `police-cruiser` | 5,854 | 5,454 | 11,308 | 64/64 | 0 | 1 | 8 | 1024 | 901 KB |
