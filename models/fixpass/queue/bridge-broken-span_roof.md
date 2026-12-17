@@ -1,9 +1,9 @@
 # bridge-broken-span roof
-status: TODO
+status: WRITTEN
 owner: writer-B
-claimed_at: 2026-12-17T22:18:37Z
-commit:
+claimed_at: 2026-12-17T22:19:43Z
+commit: 2439b3f
 bytes:
 score:
-fixes:
+fixes: clean 3-band rail/post/twisted/barricade/kudzu tiles, posts raised
 round: 1
