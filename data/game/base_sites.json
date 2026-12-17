@@ -4,6 +4,8 @@
     {
       "id": "turner-1205-white-house",
       "name": "1205 Turner Lindsey white house",
+      "baseHouse": true,
+      "modelId": "base-house",
       "conf": "estimated",
       "note": "Day-1 home: ride ~140m from 1295 spawn and claim. Claim lot around the 1205 house/garage cluster; needs visual/phone approval before fences.",
       "centre_m": [150, -685],
