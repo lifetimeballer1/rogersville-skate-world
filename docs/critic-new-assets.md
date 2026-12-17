@@ -909,3 +909,14 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` redrock-fuel `bytes` 718,348 → 723,692 (run `python3 scripts/update_models_manifest.py`); update the README bytes line.
 2. Lift the 5,565 atlas px below luma 40 (min 38.07 → ≥ 40; Rec.709) — keep 0 px < 30.
 3. Ship render evidence for the fixed GLB (no screenshot/qa-log/verify branch yet).
+
+## Loop re-check: survivor-camp (fix pass 2, a541a41)
+
+- **Date:** 2026-12-17. **Branch:** `model/survivor-camp` head `a541a41` (runner, "fix pass 2: audit round 2 fixes"). **Fix scope:** per-face UV remap from face extents.
+- **Gates:** GLB 607,368 B, SHA-256 `fc75e99317b0d5d1…`; manifest 607,368 PASS; 29 nodes (27 empties + `SurvivorCamp_Paint`/`SurvivorCamp_ink`); 2 draws, 2 materials; 3,064 + 3,064 = 6,128 tris; bounds x ±7, y 0..6.5, z ±6 exact, ink top 6.530; atlas min 40.62, 0 px < 40; ink max +45.0 mm (cap 45); plain GLB.
+- **Pass-2 delta:** UV **CLOSED** — median 1.02x, p95 1.29x, max 1.48x, 0 tris > 5x (was max 40.0x, 1,052 tris > 5x). Ground seating stays on `Camp_Tarp_Ground` top 0.10.
+- **Residual (P2):** box-corner overlaps hidden in joints: `Gate_Post_R` x `Wall_Front_R` 0.189 m³ and `Gate_Post_L` x `Wall_Front_L` 0.189 (0.3×1.8×0.35); `Wall_Back` x `Wall_R`/`Wall_L` 0.110 each; `Wall_R`/`Wall_L` x `Wall_Front_R/L` 0.087 each; `Campfire_Ring` x `Campfire_Logs` 0.064; `Gate_Crossbar` x `Gate_Post_R` 0.012. No new render/evidence.
+
+**Score: 8/10 PASS** (file gates and the UV fix verified; visual read of the fixed GLB unverified — no new render on the branch).
+
+**Open polish (not blocking):** trim the hidden wall/gate-post corner overlaps above (e.g. `Gate_Post_R` x -? → move 0.3 m clear of `Wall_Front_R`).
