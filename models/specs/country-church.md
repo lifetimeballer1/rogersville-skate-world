@@ -22,7 +22,7 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | CountryChurch_Base_Piers | cinder-block piers + skirting | 10 × 0.6 × 16 | 0, 0.3, 0.5 | #8C7A64 + #6A5A4A | 180 | hull |
-| CountryChurch_Nave_Body | white clapboard box | 10 × 5 × 16 | 0, 3.1, 0.5 | #D6C3A3 + #A8946F peeling paint | 800 | hull |
+| CountryChurch_Nave_Body | white clapboard box + raised door frame, header and lintel cap | 10 × 5 × 16.24 | 0, 3.1, 0.38 | #D6C3A3 3 bands + #A8946F trim | 848 | hull |
 | CountryChurch_Roof | steep gable roof prism with 12 mm raised standing seams, 10-gon gable ends, ridge cap and eave gutters | 11.12 × 3.18 × 17 | 0, 7.09, 0.5 | #8B939C 3 bands + #A6512A rust accents | 736 | hull |
 | CountryChurch_Steeple_Base | square tower base on the ridge | 3.2 × 3.6 × 3.2 | 0, 7.4, -6.4 | #D6C3A3 + #A8946F | 260 | hull |
 | CountryChurch_Steeple_Belfry | closed louvered belfry tower (clean 3-band slats, no bell) | 2.6 × 1.4 × 2.6 | 0, 9.9, -6.4 | #D6C3A3 + #43332A louver shadow | 240 | hull |
@@ -31,19 +31,19 @@
 | CountryChurch_Steps_Lower | stone step | 4.6 × 0.2 × 1 | 0, 0.1, -10.5 | #B4B2A6 | 36 | hull |
 | CountryChurch_Steps_Upper | solid stone step block | 4.2 × 0.4 × 1 | 0, 0.2, -9.7 | #B4B2A6 | 36 | hull |
 | CountryChurch_Steps_Landing | solid stone landing block (riser to ground) | 4 × 0.6 × 1.7 | 0, 0.3, -8.35 | #B4B2A6 | 48 | hull |
-| CountryChurch_Door_Leaf_L | double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.6 | #6A5040 + #43332A panels | 150 | hull |
-| CountryChurch_Door_Leaf_R | double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.6 | #6A5040 + #43332A panels | 150 | hull |
+| CountryChurch_Door_Leaf_L | recessed double door leaf, half of one shared pointed arch | 1.1 × 2.6 × 0.2 | -0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
+| CountryChurch_Door_Leaf_R | recessed double door leaf, mirrored half of one shared pointed arch | 1.1 × 2.6 × 0.2 | 0.55, 1.98, -7.54 | #6A5040 3 bands + #43332A panels | 150 | hull |
 | CountryChurch_Door_Threshold | worn threshold on the landing under the doors | 2.6 × 0.08 × 0.25 | 0, 0.64, -7.625 | #907060 | 28 | hull |
-| CountryChurch_Window_Front_L | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | -3.2, 3.3, -7.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Front_R | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 3.2, 3.3, -7.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_2 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, 0.5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_NegX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | -5.09, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_1 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.09, 3.3, -4 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_2 | tall narrow window, boarded | 0.18 × 2.8 × 1.4 | 5.09, 3.3, 0.5 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_PosX_3 | tall narrow window, glass + trim | 0.18 × 2.8 × 1.4 | 5.09, 3.3, 5 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Rear_1 | tall narrow window, boarded | 1.4 × 2.8 × 0.18 | -2.4, 3.3, 8.59 | #6A5040 boards + #D6C3A3 trim | 200 | hull |
-| CountryChurch_Window_Rear_2 | tall narrow window, glass + trim | 1.4 × 2.8 × 0.18 | 2.4, 3.3, 8.59 | #3B4A5A glass + #D6C3A3 trim | 200 | hull |
+| CountryChurch_Window_Front_L | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | -3.2, 3.33, -7.65 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
+| CountryChurch_Window_Front_R | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | 3.2, 3.33, -7.65 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
+| CountryChurch_Window_NegX_1 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, -4 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_NegX_2 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, 0.5 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_NegX_3 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | -5.15, 3.25, 5 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_PosX_1 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | 5.15, 3.25, -4 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_PosX_2 | tall narrow window, boarded, raised sill | 0.3 × 2.9 × 1.52 | 5.15, 3.25, 0.5 | #6A5040 boards + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_PosX_3 | tall narrow window, glass + trim, raised sill | 0.3 × 2.9 × 1.52 | 5.15, 3.25, 5 | #3B4A5A glass + #D6C3A3 trim | 212 | hull |
+| CountryChurch_Window_Rear_1 | tall narrow window, boarded, raised sill and lintel | 1.56 × 3.06 × 0.3 | -2.4, 3.33, 8.65 | #6A5040 boards + #D6C3A3 trim | 224 | hull |
+| CountryChurch_Window_Rear_2 | tall narrow window, glass + trim, raised sill and lintel | 1.56 × 3.06 × 0.3 | 1.0, 3.33, 8.65 | #3B4A5A glass + #D6C3A3 trim | 224 | hull |
 | CountryChurch_Sign_Board | blank sign board | 1.4 × 0.8 × 0.14 | -2.62, 1, -8.35 | #6A5040 + #D6C3A3 blank face | 60 | hull |
 | CountryChurch_Sign_Post_L | sign post (behind the board) | 0.14 × 1 × 0.14 | -3.15, 0.5, -8.21 | #6A5040 | 28 | hull |
 | CountryChurch_Sign_Post_R | sign post (behind the board) | 0.14 × 1 × 0.14 | -2.1, 0.5, -8.21 | #6A5040 | 28 | hull |
@@ -88,7 +88,7 @@
 
 - [x] Bounds: x -7.5..7.5, y 0..12, z -11..11 m
 - [x] Collision box matches Bounds: x -7.5..7.5, y 0..12, z -11..11 m
-- [x] Budget: paint tris 5656 / cap 6000; ink tris 5656; total 11312 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [x] Budget: paint tris 5872 / cap 6000; ink tris 5872; total 11744 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [x] Hull manifest: 28 hull, 0 detail parts (see Ink)
 
 ## Roof pass (pass 5)
@@ -96,3 +96,9 @@
 - Roof seams are 12 mm raised geometry; ridge cap and both eave gutters are real boxes on `CountryChurch_Roof` (11.12 x 3.18 x 17 m, 736 tris). Roof/spire/belfry tiles use 3 clean value bands, crisp seam lines and fastener marks (no hatch, blobs or wear smears).
 
 <!-- ROOF-PASS-5-country-church -->
+
+## Doors and windows pass (pass 6)
+
+- Doors sit 60 mm recessed behind a raised frame, header and lintel cap on `CountryChurch_Nave_Body` (848 tris). All 10 windows get a raised stone sill; the 4 front/rear windows also a raised lintel. Door, threshold and window tiles use 3 clean value bands, crisp pane/panel seams and fastener marks.
+
+<!-- DOORS-PASS-6-country-church -->

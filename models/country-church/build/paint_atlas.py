@@ -423,68 +423,62 @@ def paint_stone(t, col, rng, joints=4):
 
 
 def paint_door(t, col, rng):
+    # DP6-DOOR: 3 clean value bands, crisp panel seams, small fastener marks.
     light = mix(col, WOOD_L, 0.50)
-    dark = mix(col, WOOD_D, 0.58)
-    deep = mix(WOOD_D, (14, 10, 8), 0.50)
+    mid = mix(col, WOOD_L, 0.16)
+    dark = mix(col, WOOD_D, 0.52)
+    deep = mix(WOOD_D, (22, 18, 14), 0.30)
     panel = mix(WOOD_D, (52, 40, 30), 0.30)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 16)
-    # stiles and rails
-    for (u0, u1) in ((0.0, 0.11), (0.89, 1.0)):
-        t.rect(u0, 0.0, u1, 1.0, mix(col, dark, 0.25))
-        t.line([(u1 if u0 == 0.0 else u0, 0.0), (u1 if u0 == 0.0 else u0, 1.0)], deep, 1.8)
-    for (v0, v1) in ((0.0, 0.055), (0.44, 0.52), (0.94, 1.0)):
-        t.rect(0.0, v0, 1.0, v1, mix(col, light, 0.25))
-        t.line([(0.0, v1), (1.0, v1)], deep, 1.8)
-    # two tall recessed panels (paint only, dark #43332A)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    for (u0, u1, c) in ((0.0, 0.11, light), (0.89, 1.0, dark)):
+        t.rect(u0, 0.0, u1, 1.0, c)
+        t.line([(u1 if u0 == 0.0 else u0, 0.0), (u1 if u0 == 0.0 else u0, 1.0)], deep, 2.0)
+    for (v0, v1, c) in ((0.0, 0.055, light), (0.44, 0.52, mid), (0.94, 1.0, dark)):
+        t.rect(0.0, v0, 1.0, v1, c)
+        t.line([(0.0, v1), (1.0, v1)], deep, 2.0)
     for (v0, v1) in ((0.09, 0.42), (0.55, 0.90)):
+        h = v1 - v0
         t.rect(0.15, v0, 0.85, v1, panel)
+        t.rect(0.15, v0, 0.85, v0 + h * 0.26, mix(panel, (96, 76, 56), 0.45))
+        t.rect(0.15, v1 - h * 0.22, 0.85, v1, mix(panel, (30, 24, 20), 0.35))
         t.line([(0.15, v0), (0.85, v0)], deep, 2.0)
         t.line([(0.15, v0), (0.15, v1)], deep, 2.0)
         t.line([(0.15, v1), (0.85, v1)], mix(light, WOOD_L, 0.45), 1.4)
         t.line([(0.85, v0), (0.85, v1)], mix(light, WOOD_L, 0.45), 1.4)
-        t.line([(0.18, v0 + 0.012), (0.18, v1 - 0.012)], mix(panel, (94, 74, 54), 0.45), 1.2)
-        t.hatch(0.20, v0 + 0.03, 0.80, v1 - 0.03, deep, 8, 0.11, -0.8, 1.15)
-        t.hatch(0.22, v0 + 0.03, 0.78, v0 + 0.10, mix(panel, (104, 82, 60), 0.35), 3, 0.09, -0.5, 1.0)
-    # arch head shading at the top
+        for (nu, nv) in ((0.20, v0 + 0.024), (0.80, v0 + 0.024), (0.20, v1 - 0.026), (0.80, v1 - 0.026)):
+            t.rect(nu - 0.014, nv - 0.012, nu + 0.014, nv + 0.012, deep)
+            t.rect(nu - 0.007, nv - 0.006, nu + 0.007, nv + 0.006, mix(light, (226, 196, 160), 0.35))
     t.line([(0.0, 0.10), (0.50, 0.02), (1.0, 0.10)], deep, 1.6)
-    # hinge straps and ring pull (paint)
     for vv in (0.16, 0.80):
         t.rect(0.0, vv, 0.20, vv + 0.045, H("#56606A"))
-        t.rect(0.0, vv, 0.20, vv + 0.012, mix(H("#56606A"), (214, 220, 224), 0.40))
-        t.hatch(0.03, vv + 0.016, 0.18, vv + 0.042, deep, 3, 0.07, -0.5, 1.0)
-    t.ell(0.075, 0.62, 0.040, 0.030, H("#56606A"))
-    t.ell(0.075, 0.62, 0.022, 0.016, deep)
-    t.ell(0.068, 0.612, 0.010, 0.007, mix(H("#56606A"), (214, 220, 224), 0.45))
-    # studs on rails
+        t.rect(0.0, vv, 0.20, vv + 0.014, mix(H("#56606A"), (214, 220, 224), 0.45))
+        t.rect(0.0, vv + 0.032, 0.20, vv + 0.045, deep)
+        for nu in (0.035, 0.10, 0.165):
+            t.rect(nu - 0.010, vv + 0.018, nu + 0.010, vv + 0.028, deep)
+    t.ell(0.075, 0.62, 0.042, 0.032, H("#56606A"))
+    t.ell(0.075, 0.62, 0.024, 0.017, deep)
+    t.ell(0.067, 0.612, 0.010, 0.007, mix(H("#56606A"), (214, 220, 224), 0.45))
     for uu in (0.30, 0.50, 0.70):
-        nail(t, uu, 0.48, deep, mix(light, (226, 196, 160), 0.35))
-    # weather and wear
-    t.blobs(mix(WOOD_D, col, 0.35), 5, 0.16, 0.72, 0.84, 0.94, 0.028)
-    t.rect(0.0, 0.97, 1.0, 1.0, mix(deep, col, 0.30))
-    t.hatch(0.04, 0.04, 0.34, 0.20, mix(light, (255, 250, 235), 0.20), 4, 0.09, -0.6, 1.1)
-    t.hatch(0.04, 0.66, 0.34, 0.94, deep, 5, 0.10, -0.7, 1.2)
-    t.wear(mix(col, light, 0.5), 4, 1.5)
+        t.rect(uu - 0.014, 0.468, uu + 0.014, 0.492, deep)
+        t.rect(uu - 0.006, 0.474, uu + 0.006, 0.486, mix(light, (226, 196, 160), 0.35))
 
 
 def paint_threshold(t, col, rng):
+    # DP6-THRESH: 3 clean bands, crisp edges, small fastener marks.
     light = mix(col, (226, 196, 160), 0.40)
+    mid = mix(col, WOOD_L, 0.16)
     dark = mix(col, WOOD_D, 0.52)
-    deep = mix(WOOD_D, (14, 10, 8), 0.45)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 10)
+    deep = mix(WOOD_D, (22, 18, 14), 0.30)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
     t.rect(0.0, 0.0, 1.0, 0.10, light)
-    t.rect(0.0, 0.86, 1.0, 1.0, deep)
-    t.blobs(mix(col, (180, 150, 112), 0.40), 8, 0.10, 0.12, 0.90, 0.40, 0.030)
-    t.blobs(deep, 6, 0.08, 0.60, 0.92, 0.92, 0.032)
-    for _ in range(6):
-        u = rng.uniform(0.08, 0.74)
-        v = rng.uniform(0.16, 0.80)
-        t.line([(u, v), (u + rng.uniform(0.08, 0.16), v + rng.uniform(-0.03, 0.03))], deep, 1.3)
-    t.hatch(0.05, 0.06, 0.95, 0.28, mix(light, (255, 250, 235), 0.22), 6, 0.10, -0.5, 1.2)
-    t.hatch(0.05, 0.66, 0.95, 0.93, deep, 8, 0.11, -0.7, 1.25)
-    t.hatch(0.08, 0.36, 0.92, 0.60, sh(col, 0.80), 5, 0.09, 0.75, 1.0)
-    t.wear(light, 4, 1.5)
+    t.rect(0.0, 0.86, 1.0, 1.0, dark)
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.8)
+    t.rect(0.10, 0.36, 0.90, 0.56, mix(col, (180, 150, 112), 0.30))
+    t.rect(0.10, 0.46, 0.90, 0.56, mix(col, light, 0.35))
+    for nu in (0.06, 0.16, 0.84, 0.94):
+        t.rect(nu - 0.014, 0.60, nu + 0.014, 0.76, deep)
+        t.rect(nu - 0.006, 0.66, nu + 0.006, 0.70, mix(light, (226, 196, 160), 0.35))
 
 
 # glass pane v-ranges from the 25 window rings (v = (4.70 - y) / 2.80)
@@ -493,69 +487,66 @@ PANES = [(0.0500, 0.1750), (0.1893, 0.3143), (0.3500, 0.4750),
 
 
 def paint_window(t, col, rng, boarded=False):
+    # DP6-WINDOW: clean 3-band trim, crisp pane seams, small fastener marks.
     trim = CREAM
     t_light = mix(trim, (252, 246, 232), 0.42)
+    t_mid = mix(trim, PEEL, 0.16)
     t_dark = mix(PEEL, trim, 0.35)
-    deep = mix(PEEL, WOOD, 0.55)
-    bands_v(t, trim, rng, t_light, t_dark)
-    # side margins of the window trim
-    t.rect(0.0, 0.0, 0.05, 1.0, mix(trim, PEEL, 0.42))
-    t.rect(0.95, 0.0, 1.0, 1.0, mix(trim, PEEL, 0.58))
-    t.line([(0.05, 0.0), (0.05, 1.0)], deep, 1.5)
-    t.line([(0.95, 0.0), (0.95, 1.0)], deep, 1.5)
-    u0, u1 = 0.062, 0.938
+    deep = mix(WOOD_D, (22, 18, 14), 0.30)
+    t.rect(0.0, 0.0, 1.0, 1.0, t_mid)
+    t.rect(0.0, 0.0, 0.06, 1.0, t_light)
+    t.rect(0.94, 0.0, 1.0, 1.0, t_dark)
+    t.line([(0.06, 0.0), (0.06, 1.0)], deep, 1.8)
+    t.line([(0.94, 0.0), (0.94, 1.0)], deep, 1.8)
+    u0, u1 = 0.07, 0.93
     for (v0, v1) in PANES:
+        h = v1 - v0
         if boarded:
             board = col
             bl = mix(board, WOOD_L, 0.50)
-            bd = mix(board, WOOD_D, 0.55)
-            ddeep = mix(WOOD_D, (14, 10, 8), 0.50)
-            t.rect(u0, v0, u1, v1, board)
-            h = v1 - v0
-            t.rect(u0, v0, u1, v0 + h * 0.26, bl)
-            t.rect(u0, v0 + h * 0.66, u1, v1, bd)
+            bm = mix(board, WOOD_L, 0.16)
+            bd = mix(board, WOOD_D, 0.52)
+            ddeep = mix(WOOD_D, (22, 18, 14), 0.30)
+            t.rect(u0, v0, u1, v1, bm)
+            t.rect(u0, v0, u1, v0 + h * 0.30, bl)
+            t.rect(u0, v0 + h * 0.68, u1, v1, bd)
             for k in (1, 2):
                 vv = v0 + h * k / 3.0
-                t.line([(u0, vv), (u1, vv)], ddeep, 1.5)
-                t.line([(u0, vv + 0.004), (u1, vv + 0.004)], mix(board, bl, 0.45), 0.9)
-            for _ in range(4):
-                uu = rng.uniform(u0 + 0.04, u1 - 0.20)
-                vv = rng.uniform(v0 + 0.012, v1 - 0.016)
-                t.line([(uu, vv), (uu + rng.uniform(0.08, 0.18), vv + rng.uniform(-0.004, 0.004))],
-                       mix(board, bl if rng.random() < 0.5 else ddeep, 0.40), 1.0)
-            for (nu, nv) in ((u0 + 0.03, v0 + 0.012), (u1 - 0.03, v0 + 0.012),
-                             (u0 + 0.03, v1 - 0.014), (u1 - 0.03, v1 - 0.014)):
-                nail(t, nu, nv, ddeep, mix(bl, (226, 196, 160), 0.35))
-            t.hatch(u0 + 0.03, v0 + h * 0.68, u1 - 0.03, v1 - 0.01, ddeep, 4, 0.09, -0.75, 1.1)
-            t.hatch(u0 + 0.03, v0 + 0.01, u1 - 0.03, v0 + h * 0.24, mix(bl, (255, 250, 235), 0.20), 2, 0.08, -0.5, 1.0)
+                t.line([(u0, vv), (u1, vv)], ddeep, 1.8)
+                t.line([(u0, vv + 0.005), (u1, vv + 0.005)], mix(bm, bl, 0.55), 1.0)
+            for nv in (v0 + 0.012, v1 - 0.014):
+                for nu in (u0 + 0.035, (u0 + u1) * 0.5, u1 - 0.035):
+                    t.rect(nu - 0.012, nv - 0.010, nu + 0.012, nv + 0.010, ddeep)
+                    t.rect(nu - 0.006, nv - 0.005, nu + 0.006, nv + 0.005, mix(bl, (226, 196, 160), 0.40))
         else:
             glass = col
             gl = mix(glass, (126, 146, 164), 0.40)
-            gd = mix(glass, (18, 24, 32), 0.45)
-            gdeep = mix(glass, (10, 14, 20), 0.55)
+            gd = mix(glass, (44, 56, 70), 0.30)
+            gdeep = mix(glass, (24, 30, 40), 0.42)
             t.rect(u0, v0, u1, v1, glass)
-            h = v1 - v0
-            t.rect(u0, v0, u1, v0 + h * 0.28, gl)
+            t.rect(u0, v0, u1, v0 + h * 0.30, gl)
             t.rect(u0, v0 + h * 0.68, u1, v1, gd)
-            t.line([(u0 + 0.07, v1 - 0.008), (u0 + 0.27, v0 + 0.008)],
-                   mix(glass, (176, 196, 210), 0.45), 1.7)
-            t.line([(u0 + 0.32, v1 - 0.008), (u0 + 0.44, v0 + 0.008)],
-                   mix(glass, (160, 180, 196), 0.35), 1.2)
-            t.line([(u0 + 0.56, v1 - 0.008), (u0 + 0.64, v0 + 0.008)],
-                   mix(glass, (160, 180, 196), 0.30), 1.0)
-            t.hatch(u0 + 0.04, v0 + h * 0.68, u1 - 0.04, v1 - 0.008, gdeep, 4, 0.10, -0.85, 1.1)
-            t.hatch(u0 + 0.04, v0 + 0.008, u1 - 0.04, v0 + h * 0.24, mix(gl, (210, 224, 234), 0.30), 2, 0.08, -0.6, 1.0)
-        for (x0, x1, y0, y1) in ((u0, u1, v0, v0), (u0, u1, v1, v1), (u0, u0, v0, v1), (u1, u1, v0, v1)):
-            t.line([(x0, y0), (x1, y1)], deep, 1.3)
-        t.line([(u0 + 0.006, v0 + 0.007), (u1 - 0.006, v0 + 0.007)], t_light, 0.9)
-        t.rect(u0, v1, u1, min(1.0, v1 + 0.007), t_dark)
-    t.rect(0.0, 0.0, 1.0, 0.03, t_light)
-    t.rect(0.0, 0.97, 1.0, 1.0, mix(t_dark, deep, 0.35))
-    t.line([(0.0, 0.957), (1.0, 0.957)], deep, 1.2)
-    t.blobs(mix(PEEL, trim, 0.35), 5, 0.10, 0.02, 0.70, 0.90, 0.022)
-    t.hatch(0.07, 0.03, 0.93, 0.048, mix(t_light, (255, 252, 244), 0.25), 5, 0.08, -0.5, 1.0)
-    t.hatch(0.07, 0.962, 0.93, 0.985, deep, 4, 0.09, -0.7, 1.1)
-    t.wear(t_light, 4, 1.5)
+            t.poly([(u0 + 0.09, v1 - 0.008), (u0 + 0.25, v1 - 0.008),
+                    (u0 + 0.13, v0 + 0.008), (u0 + 0.05, v0 + 0.008)],
+                   mix(glass, (176, 196, 210), 0.45))
+            t.poly([(u0 + 0.34, v1 - 0.008), (u0 + 0.43, v1 - 0.008),
+                    (u0 + 0.31, v0 + 0.008), (u0 + 0.25, v0 + 0.008)],
+                   mix(glass, (156, 176, 194), 0.32))
+            t.line([(u0 + 0.04, v0 + 0.012), (u1 - 0.04, v0 + 0.012)], gdeep, 1.1)
+            t.line([(u0 + 0.04, v1 - 0.012), (u1 - 0.04, v1 - 0.012)], mix(gl, (206, 220, 230), 0.30), 1.1)
+        t.line([(u0, v0), (u1, v0)], deep, 1.8)
+        t.line([(u0, v1), (u1, v1)], deep, 1.8)
+        t.line([(u0, v0), (u0, v1)], deep, 1.8)
+        t.line([(u1, v0), (u1, v1)], deep, 1.8)
+        t.rect(u0 + 0.015, v0 + 0.006, u0 + 0.033, v0 + 0.018, deep)
+        t.rect(u1 - 0.033, v0 + 0.006, u1 - 0.015, v0 + 0.018, deep)
+    t.rect(0.0, 0.0, 1.0, 0.035, t_light)
+    t.rect(0.0, 0.965, 1.0, 1.0, t_dark)
+    t.line([(0.0, 0.035), (1.0, 0.035)], deep, 1.8)
+    t.line([(0.0, 0.965), (1.0, 0.965)], deep, 1.8)
+    for nu in (0.12, 0.30, 0.70, 0.88):
+        t.rect(nu - 0.012, 0.010, nu + 0.012, 0.026, deep)
+        t.rect(nu - 0.005, 0.014, nu + 0.005, 0.022, t_light)
 
 
 def paint_sign_board(t, col, rng):
