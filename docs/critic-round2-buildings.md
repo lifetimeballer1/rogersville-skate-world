@@ -1419,3 +1419,13 @@
 - **(c) Fastener marks PASS:** rivets on every ground tile (4–6 per tile).
 - **(d) Raised geometry PASS:** tractor body raised to y 0.8–1.8 (1.0 tall, was 0.9) and wheels RL/RR y 0.3–1.5 (1.2 tall, was 1.1), FL/FR y 0.3–1.1, all on slab top 0.3; `Tractor_Seat` y 1.7–2.2 rides on body top 1.8; `Tilled_Row_1..3` y 0.3–0.5 stand 0.2 m proud of ground; `Pallet_2` y 0.46–0.62 stacks on `Pallet_1` top 0.46; `Fruit_Crate_2` y 1.0–1.7 stacks on `Fruit_Crate_1` top 1.0; crates y 0.3–1.1, barrel y 0.3–1.3; canopies on trunks. Minor: no separate wheels-axle or seat-post geometry.
 - **(e) Reads at iPhone size PASS:** grass/dirt slab, orange tractor with black wheels, stacked crates, furrow rows and apple canopies read clearly. **GROUND PASS 8/10.**
+
+## Queue check: storage-units-the-lockers DOORS — 501e2f77 — PASS 8/10
+
+- **Built head:** `501e2f772e26c232b0b7dd63d8257c4db084989b` (GLB 594,380 B, 580.5 KB). **Gates PASS:** paint 3,610 ≤ 6,000; total 7,220 ≤ 20,000; draws 2; GLB 594,380 B < 1.5 MB; atlas 1024, min luma 44, 0 px < 40 / < 30; ink maxdisp 0.0450 m = 45 mm; spec 1/1 PASS.
+- **Region:** `Door_Rollup_1..5`, `Door_Side`, `Door_Light`, `Gate_Leaf`, `Gate_Padlock`. `Fence_Panel_1/2` are fence walls, scored with walls; roof is critic-B's and not scored here.
+- **(a) Clean value bands PASS:** all 9 door tiles use `bands3` (light/mid/dark thirds); 0 hatch / 0 blobs / 0 wear in `paint_rollup_plain`, `paint_rollup_rust`, `paint_door_side`, `paint_door_light`, `paint_gate_leaf`, `paint_padlock`. Dead old `_rollup` helper still calls blobs/hatch/wear but is unused.
+- **(b) Seam lines PASS:** roll-ups 8 slat seam pairs + rust bottom band seam (doors 1/2/5) + plate border; side door 5 panel borders + handle outline; light frame + centre mullion; gate diamond mesh lines + edge rail seams; padlock body, brass band and shackle outlines.
+- **(c) Fastener marks PASS:** rivets on every tile — roll-ups 6, side door 4, light 4, gate 6, padlock 4.
+- **(d) Raised geometry PASS:** `Door_Rollup_1..5` and `Door_Side` z -1.74..-1.62 stand 0.14 m proud of `Block_Body` front z -1.60 (0.02 m embedded); `Door_Light` z -1.78..-1.58 is 0.18 m proud; `Gate_Leaf` x 8.535..8.605 and `Gate_Padlock` x 8.42..8.54 sit 0.115 m proud on the gate face; all are real separate prisms. Minor: frames, tracks, handles and mesh are paint only.
+- **(e) Reads at iPhone size PASS:** ribbed green roll-up bays with blank plate and rust bottom (1/2/5), panel side door, warm door light, diamond-mesh gate and brass-band padlock read clearly. **DOORS PASS 8/10.**
