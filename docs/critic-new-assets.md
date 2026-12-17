@@ -667,3 +667,14 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 **7/10 FAIL.** All four pass-1 P0/P1 items are closed (P0-1 ink hierarchy fixed, P0-2 carport band fixed, P1-3 ruled sufficient, P1-4 evidence fixed; no P0 remains). The score stays 7 because Design/silhouette and Hand-painted craft did not move off 7. New P2 findings: stale `models/specs/base-house.md`, marginal back-noon roof/wall tie, thin carport band at 390 px, uncheckable shot provenance.
 
 **Not verified:** sheet match / overlay (`house_sheet` and atmosphere art absent at `4c80ac3`); `verify_game_glb.py`, `audit_model.py` (needs Blender 5.2) and workspace builder/style modules (not in this repo); `pytest tests/test_base_house_gaps.py` (pytest not installed; the spec checker and node swap test were run directly); capture metadata logs; whether the 11 screenshots came from hash `4b74c296`; live Pages deploy, phone touch/frame rate, terrain fit on the lot, collision/anchors in play, manual mouse/keyboard in the Blender window.
+
+## Audit: floodlight (build pass 2)
+
+Fixed head `15c8841` (PR #97); pass 1 was 6/10 FAIL. Verifier report: `verify/prop-floodlight-fix1` (2026-12-17, 18 shots, base `416a307`).
+
+**Round 2 verdict: 7/10 FAIL.** The four pass-1 P1s are closed in the file and the 390x844 render, but the fixed head fails the repo spec checker hard gate (`Yoke_Neck` is now fully inside `Mast_Upper`), which pass 1 did not have.
+
+- **Cheap hard gates:** 182,392 B, SHA-256 `33e54609…` = manifest; 956 + 956 = 1,912 tris; 2 draws / 2 materials; 3 nodes (2 mesh + 1 empty); atlas 1024 RGB min luma **40.36**, 0 px <30/40; ink growth max 12.6 mm; bounds x ±0.30, y 0..4.00, z ±0.30. **Spec checker FAIL 0/1:** hidden part `Yoke_Neck` fully inside `Mast_Upper` AABB (100% hidden; 32/32 own rays).
+- **P0-1 evidence — closed** by the fix1 verifier report (18 shots, live gameplay 3,142 px, +2 calls / +1,912 tris).
+- **P1-1 atlas luma — closed** (40.36 min, 0 px <40; pass 1 149 px <20, min 16.93 Cable). **P1-2 UV — closed** (0 zero-area tris, cylinder u-along-axis 0.000 px on Cable/Collar/Mast parts; pass 1 28 zero-area, u from x). **P1-3 same-facing coplanar — closed** (0.0 mm²; pass 1 17,750.1 mm²). **P1-4 float/contact — closed** (cases/lenses/visors/cable seated; pass 1 5/15 mm floats and cable clips).
+- **New / still open (top items):** 1) spec checker fails — remove `Yoke_Neck` or make it visible, keep the yoke bar touching the mast; 2) spec Done-when boxes still unchecked (P2); 3) cable was checked by geometry only, not visually (back side unlit) — do not treat P1-4 cable as render-proven; 4) UV texel density 255..1,525 px/m (0.66..3.9 mm/px), README "one mm/px" claim not met (P2).
