@@ -29,10 +29,10 @@
 | Bag_2_2 | sandbag, oct pillow | 0.46 × 0.16 × 0.28 | 0.345, 0.24, -0.135 | #B59E78 | 112 | hull |
 | Bag_2_3 | sandbag, oct pillow | 0.46 × 0.16 × 0.28 | -0.345, 0.24, 0.135 | #B59E78 | 112 | hull |
 | Bag_2_4 | sandbag, oct pillow | 0.70 × 0.16 × 0.28 | 0.225, 0.24, 0.135 | #A58E68 | 112 | hull |
-| Bag_3_1 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | -0.28, 0.4, -0.135 | #B59E78 | 112 | hull |
-| Bag_3_2 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | 0.28, 0.4, -0.135 | #A58E68 | 112 | hull |
-| Bag_3_3 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | -0.28, 0.4, 0.14 | #A58E68 | 112 | hull |
-| Bag_3_4 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | 0.28, 0.4, 0.14 | #B59E78 | 112 | hull |
+| Bag_3_1 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | -0.29, 0.4, -0.135 | #B59E78 | 112 | hull |
+| Bag_3_2 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | 0.29, 0.4, -0.135 | #A58E68 | 112 | hull |
+| Bag_3_3 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | -0.29, 0.4, 0.14 | #A58E68 | 112 | hull |
+| Bag_3_4 | sandbag, oct pillow | 0.58 × 0.16 × 0.28 | 0.29, 0.4, 0.14 | #B59E78 | 112 | hull |
 | Bag_Tie_L | bag tie knot | 0.04 × 0.05 × 0.05 | -0.58, 0.4, 0.28 | #8C7A64 | 36 | hull |
 | Bag_Tie_R | bag tie knot | 0.04 × 0.05 × 0.05 | 0.58, 0.4, -0.28 | #8C7A64 | 36 | hull |
 
@@ -70,3 +70,5 @@
 - [ ] Collision box matches Bounds: x -0.60..0.60, y 0.00..0.48, z -0.305..0.305 m
 - [ ] Budget: paint tris 1416 / cap 4000; ink tris 1416; total 2832 / cap 8000; draws 2 / max 2; materials 2 / max 2; atlas 1024 px; GLB < 1024 KB
 - [ ] Hull manifest: 14 hull, 0 detail parts (see Ink)
+
+<!-- fixpass2-prop-sandbag-stack-top-seam -->

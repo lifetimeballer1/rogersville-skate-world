@@ -1,4 +1,5 @@
-"""Shared layout for prop-sandbag-stack (spec models/specs/prop-sandbag-stack.md).
+"""# fixpass2-prop-sandbag-stack-top-seam
+Shared layout for prop-sandbag-stack (spec models/specs/prop-sandbag-stack.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
 Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
@@ -55,10 +56,10 @@ BAGS = [
     ("Bag_2_2", (0.345, 0.24, -0.135), "#B59E78", "C", 0.46),
     ("Bag_2_3", (-0.345, 0.24, 0.135), "#B59E78", "B", 0.46),
     ("Bag_2_4", (0.225, 0.24, 0.135), "#A58E68", "A", 0.70),
-    ("Bag_3_1", (-0.28, 0.40, -0.135), "#B59E78", "C", 0.58),
-    ("Bag_3_2", (0.28, 0.40, -0.135), "#A58E68", "A", 0.58),
-    ("Bag_3_3", (-0.28, 0.40, 0.14), "#A58E68", "D", 0.58),
-    ("Bag_3_4", (0.28, 0.40, 0.14), "#B59E78", "B", 0.58),
+    ("Bag_3_1", (-0.29, 0.40, -0.135), "#B59E78", "C", 0.58),
+    ("Bag_3_2", (0.29, 0.40, -0.135), "#A58E68", "A", 0.58),
+    ("Bag_3_3", (-0.29, 0.40, 0.14), "#A58E68", "D", 0.58),
+    ("Bag_3_4", (0.29, 0.40, 0.14), "#B59E78", "B", 0.58),
 ]
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
