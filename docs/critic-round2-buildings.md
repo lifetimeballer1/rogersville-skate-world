@@ -742,3 +742,17 @@
 1. `CountryChurch_Roof`: remove the 3 `t.hatch` bands and 3 `t.blobs` from `paint_roof`; add 10 raised standing-seam ribs (0.03 m wide, 12 mm high) down each slope + a ridge cap (0.12 m wide, 20 mm high) — about 180 tris (only 380 tris of budget headroom).
 2. `CountryChurch_Steeple_Spire`: remove the 3 `t.hatch` bands and 3 `t.blobs` from `paint_spire`; add 8 raised ribs (0.025 m wide, 10 mm high) on the spire faces + a 0.10 m eave collar at the belfry top.
 3. `CountryChurch_Steeple_Belfry`: remove the 5 `t.hatch` calls and `t.wear` from `paint_belfry`; add 4 real louver slats per face (0.9×0.05×0.04 m, 0.12 m pitch) over a dark panel recessed 30 mm; keep total paint tris ≤ 6,000.
+
+## Region polish: ROOF — survivor-camp (3154467)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Tower_Roof` (2.8×0.75×2.8, 240 tris, pyramid prism), `Trader_Canopy` (3.0×0.15×1.4, 140 tris, flat slab). Roof = 380 paint tris of 3,064.
+- **Wavy cause in this region:** `paint_tower_roof` has 2 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_canopy` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`. No raised seam, ridge cap, eave lip or gutter geometry.
+- **What is good:** pyramid tower roof shape and separate trader canopy; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Tower_Roof`: remove 2 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_tower_roof`; add 4 raised hip ribs (0.03 m wide, 10 mm high) + a 0.10 m ridge cap (15 mm high) + a 0.08 m eave lip.
+2. `Trader_Canopy`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_canopy`; add 4 raised seam ribs (0.03 m wide, 10 mm high) + a front gutter lip (0.08 m wide, 0.06 m deep) + 2 timber brackets (0.08×0.08×0.5 m).
+3. Add 2 downspouts (0.05 m dia) at the tower base corners; paint 3 crisp value bands + hard seam lines on both tiles.
