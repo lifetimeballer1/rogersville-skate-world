@@ -536,6 +536,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "workbench-crafting",
+      "file": "workbench-crafting/workbench-crafting.glb",
+      "bytes": 271396
     }
   ]
 }
