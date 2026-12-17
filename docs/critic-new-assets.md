@@ -1127,3 +1127,16 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Ship the fixed-head evidence (390x844 day/night render + verifier report) and check `Bat_Taper` vs `Coat_Sleeve_Upper_R` in Idle/Point — `Bat_Taper` y 1.26..1.50 still sits 0.20 m inside the sleeve AABB.
 2. Raise the atlas luma floor to ≥40 (current min 30.40; 593,602 px < 40; `Gear_Head` tiles are the dark ones).
 3. Reduce UV anisotropy on `Gear_Head` (max 20.58x, 86 tris >5x) and `Gear_Bat` (8.09x, 20 tris >5x); geometry unchanged so pass-1 UV values apply.
+## Loop re-check: raider-night-b (fix pass 2, 198f660)
+
+- **Date:** 2026-12-17. **Branch:** `model/raider-night-b` head `198f660` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Strap_Buckle_1/2` moved z -0.085 → -0.14 in `layout.py` + spec; GLB bytes unchanged (662,932).
+- **Gates:** GLB 662,932 B = manifest ✓, SHA-256 `f75daa9807903dff…` = build log ✓; 3,524 + 3,500 = 7,024 tris; 5 draws / 2 materials (waiver); 26 nodes = 5 mesh + 21 empties; 1 skin / 19 joints; 17 clips; bounds x ±0.37, y 0..1.86, z -0.43..0.19; atlas min **39.40**, 0 px < 30 (**497,210 px < 40**, floor 40 not met; unchanged PNG); **spec checker PASS 1/1** (buckles no longer inside `Torso`).
+- **Pass-2 delta:** round-2 spec-checker blocker **CLOSED** on the file: `Strap_Buckle_1/2` z -0.155..-0.125 now touch the `Torso` front plane z -0.125 (Torso AABB z ±0.125), clear of the volume; they sit on `Pack_Straps_L/R` front span (z -0.19..0.25).
+- **Still open:** buckle contact is AABB-level only — `Pack_Straps` stick 0.12 m out in front of `Jacket_Body` front z -0.07 and 0.065 m in front of `Torso` front z -0.125, so the buckles at z -0.14 ride the free strap length, not the jacket front (round-2 text said \"sit against the jacket front\"); UV paint max 42.17x (`Gear_Pack`, 124 tris >5x), `Gear_Jacket` 9.42x, `Gear_Head` 20.58x, 518 tris >5x; atlas min 39.40 < 40; no fixed-head render/verifier report; boot-floor contact (Walk/Point/fills) only in build log (`GROUND Point/Victory min_z 0.00000`); spec Done-when boxes unchecked; P2 `Pack_Flap` 469.9 mm² coplanar not rechecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Ship the fixed-head evidence (390x844 render + verifier report) and verify `Strap_Buckle_1/2` on the chest and boot-floor contact in Walk/Point/fills.
+2. Raise the atlas luma floor to ≥40 (current min 39.40; 497,210 px < 40).
+3. Reduce UV anisotropy on `Gear_Pack` (max 42.17x, 124 tris >5x), `Gear_Head` (20.58x) and `Gear_Jacket` (9.42x); optionally trim `Pack_Straps_L/R` depth 0.44 → 0.32 (z -0.13..0.19) so straps end at the torso front and buckles sit on the strap ends.
