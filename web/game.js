@@ -383,7 +383,11 @@ canvas.addEventListener('webglcontextrestored', () => {
   const el = document.getElementById('hud-veh');
   if (el) el.textContent = '';
 });
-renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
+// Phones start at 1.25 (was 1.5): framebuffer memory scales with the
+// square of pixel ratio, and Safari's per-tab ceiling is the live crash
+// risk ("page reloads/blank in free skate"). The governor can only step
+// down from here; desktop keeps 2.
+renderer.setPixelRatio(Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.25 : 2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2953,7 +2957,9 @@ function govSteps() {
 }
 
 // Map the existing governor to the visual modules. Desktop starts at 2;
-// coarse pointers start at 1 so the post chain and extra lights stay cheap.
+// coarse pointers start at 0 via govShadowOff in resetGovernor (post
+// targets freed, shadows off — see there), so the `? 1` below is only a
+// belt-and-braces default if resetGovernor has not run yet.
 function visualQualityLevel() {
   if (govShadowOff) return 0;
   if (govStep >= 2) return 0;
@@ -2982,12 +2988,20 @@ function resetGovernor() {
   govLowT = 0;
   govLastT = 0; // do not count paused time toward the next low-fps window
   const steps = govSteps();
-  govStep = 0; govShadowOff = false; govLampOff = false;
+  govStep = 0; govLampOff = false;
+  // Phones start at the lowest visual tier (govShadowOff -> quality 0:
+  // post chain off with its HDR/MSAA render targets freed, sun shadows
+  // off). Previously coarse started at quality 1 and only reached tier 0
+  // after ~20 s of low fps through every governor rung — Safari could
+  // jetsam the tab from memory pressure before that ever happened.
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  govShadowOff = coarse;
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  sun.castShadow = true;
+  sun.castShadow = !coarse;
   applyVisualQuality();
-  console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] + ' shadows on');
+  console.log('[rsw] auto-quality reset (vehicle change): pixelRatio=' + steps[0] +
+    (coarse ? ' phone tier (shadows/post off)' : ' shadows on'));
 }
 
 function tickGovernor() {
