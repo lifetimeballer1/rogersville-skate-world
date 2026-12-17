@@ -591,3 +591,11 @@
 1. Set `models/manifest.json` redrock-fuel `bytes` 718,348 → 723,756 (and the README bytes line).
 2. Restore the 4 spec Done-when rows in `models/specs/redrock-fuel.md` lines 87–90 to `- [ ]` so `check_model_spec.py` passes 1/1.
 3. Raise the atlas luma floor to ≥40 in `paint_atlas.py` and re-run it (current min 38.07; 5,565 px < 40) — the pass-2/3 builds did not touch the atlas.
+
+## Loop re-check: survivor-camp (fix pass 3, 8a15e49)
+
+- **Date:** 2026-12-17. **Branch:** `model/survivor-camp` head `8a15e49` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `48b6146601` is byte-identical to pass 2 (`a541a41`, 607,368 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 PASS state holds: UV closed (max 1.48x), 0 zero-area tris, 0 tris > 5x; atlas min and bounds pass; overlaps 0; plain GLB.
+- **Open:** none — same file as the pass-2 8/10 PASS; still no render/evidence for this head.
+
+**Score: 8/10 PASS (unchanged build, same bytes as pass 2).**
