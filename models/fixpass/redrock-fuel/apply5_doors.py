@@ -9,7 +9,7 @@ end brackets, Kiosk_WinGlass gets raised sill and lintel, Kiosk_SideWin gets
 raised sill and lintel. Clean paint for door, door head, threshold, front
 window and side window tiles (3 value bands, crisp seams, fasteners; no
 hatch, blobs or wear).
-Sync all tri counts 4628 -> 4760, spec rows and README counts.
+Sync all tri counts 4556 -> 4688, spec rows and README counts.
 Idempotent marker DOORS-PASS-5-redrock-fuel.
 """
 import ast, importlib.util, math, os, subprocess, sys
@@ -23,8 +23,8 @@ SPEC = os.path.join("models", "specs", "redrock-fuel.md")
 README = os.path.join("models", "README.md")
 PNG = os.path.join(BASE, "redrock-fuel-paint.png")
 MARKER = "# DOORS-PASS-5-redrock-fuel"
-OLD_T = 4628
-NEW_T = 4760
+OLD_T = 4556
+NEW_T = 4688
 
 
 def read(p):
@@ -115,7 +115,7 @@ def door_extras(name):
         raise SystemExit("ERROR layout DETAIL_PARTS anchor missing")
     t = t.replace(crlf(anchor, t), crlf(HELPER + "\n" + anchor, t), 1)
     t = t.replace(str(OLD_T), str(NEW_T))
-    t = t.replace("9256", "9520")
+    t = t.replace("9112", "9376")
     t = MARKER + "\n" + t
     write(LAYOUT, t)
     print("patched:", LAYOUT)
@@ -125,13 +125,22 @@ t = read(BUILD)
 if MARKER in t:
     print("skip (already fixed):", BUILD)
 else:
-    old_base = '''        elif name == "Kiosk_Roof":
-            vs, fs = gen_prism(prm, (pos[0], 3.25, pos[2]), (5.6, 0.5, 4.6))
-        else:
+    old_geom = '''def build_geom(p):
+    name, grp, size, pos, col, tris, kind, prm = p
+    if kind == "prism":
+        vs, fs = gen_prism(prm, pos, size)
+        ev, ef = _roof_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        return vs, fs
+    raise RuntimeError("unknown kind " + kind)
 '''
-    new_base = '''        elif name == "Kiosk_Roof":
-            vs, fs = gen_prism(prm, (pos[0], 3.25, pos[2]), (5.6, 0.5, 4.6))
-        elif name == "Kiosk_DoorLeaf":
+    new_geom = '''def build_geom(p):
+    name, grp, size, pos, col, tris, kind, prm = p
+    if kind == "prism":
+        if name == "Kiosk_DoorLeaf":
             vs, fs = gen_prism(prm, (pos[0], pos[1], -2.07), (0.9, 2.0, 0.14))
         elif name == "Kiosk_DoorThreshold":
             vs, fs = gen_prism(prm, (pos[0], 0.25, pos[2]), (1.1, 0.1, 0.24))
@@ -142,18 +151,8 @@ else:
         elif name == "Kiosk_SideWin":
             vs, fs = gen_prism(prm, (6.43, pos[1], pos[2]), (0.14, 1.2, 1.2))
         else:
-'''
-    if crlf(old_base, t) not in t:
-        raise SystemExit("ERROR build base anchor missing")
-    t = t.replace(crlf(old_base, t), crlf(new_base, t), 1)
-    old_tail = '''        ev, ef = L.roof_extras(name)
-        if ev:
-            off = len(vs)
-            vs = list(vs) + list(ev)
-            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
-        return vs, fs
-'''
-    new_tail = '''        ev, ef = L.roof_extras(name)
+            vs, fs = gen_prism(prm, pos, size)
+        ev, ef = _roof_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)
@@ -164,13 +163,42 @@ else:
             vs = list(vs) + list(ev)
             fs = list(fs) + [tuple(off + i for i in face) for face in ef]
         return vs, fs
+    raise RuntimeError("unknown kind " + kind)
 '''
-    if crlf(old_tail, t) not in t:
-        raise SystemExit("ERROR build extras tail anchor missing")
-    t = t.replace(crlf(old_tail, t), crlf(new_tail, t), 1)
+    if crlf(old_geom, t) not in t:
+        raise SystemExit("ERROR build_geom anchor missing")
+    t = t.replace(crlf(old_geom, t), crlf(new_geom, t), 1)
     t = MARKER + "\n" + t
     write(BUILD, t)
     print("patched:", BUILD)
+
+# ---------------- precheck: use build_geom (base + roof/door extras) --------
+t = read(PRECHECK)
+if MARKER in t:
+    print("skip (already fixed):", PRECHECK)
+else:
+    old_loop = "bad = 0\nfor p in L.PARTS:\n    name, grp, size, pos, col, tris, kind, prm = p\n    vs, fs = gen_prism(prm, pos, size)"
+    new_loop = '''import ast as _ast
+_build_src = open(os.path.join(HERE, "build_redrock_fuel.py"), encoding="utf-8").read()
+_fns = {n.name: n for n in _ast.parse(_build_src).body if isinstance(n, _ast.FunctionDef)}
+_ns = {"L": L, "math": math}
+for _fn in ("profile_pts", "centroid", "gen_prism", "_region_box", "_box_list", "_roof_extras", "build_geom"):
+    exec(compile(_ast.Module(body=[_fns[_fn]], type_ignores=[]), "build_redrock_fuel.py", "exec"), _ns)
+
+def geom(p):
+    return _ns["build_geom"](p)
+
+bad = 0
+for p in L.PARTS:
+    name, grp, size, pos, col, tris, kind, prm = p
+    vs, fs = geom(p)'''
+    if crlf(old_loop, t) not in t:
+        raise SystemExit("ERROR precheck loop anchor missing")
+    t = t.replace(crlf(old_loop, t), crlf(new_loop, t), 1)
+    t = t.replace("gen_prism(p[7], p[3], p[2])[0]", "geom(p)[0]")
+    t = MARKER + "\n" + t
+    write(PRECHECK, t)
+    print("patched:", PRECHECK)
 
 # ---------------- paint: clean door, head, threshold, windows --------------
 NEW_DOOR = '''def paint_door(t, col, rng):
@@ -393,8 +421,8 @@ if "DOORS-PASS-5-redrock-fuel" not in t:
          "| RedrockFuel_Kiosk_WinGlass | window, glass + frame, with raised sill and lintel | 1.7 × 1.3 × 0.17 | 8, 1.8, -2.085 | #3B4A5A glass + #D6C3A3 frame | 184 | hull |"),
         ("| RedrockFuel_Kiosk_SideWin | side window, glass + frame, on the x 6.5 wall plane | 0.14 × 1.2 × 1.2 | 6.43, 1.8, -0.6 | #3B4A5A glass + #D6C3A3 frame | 150 | hull |",
          "| RedrockFuel_Kiosk_SideWin | side window, glass + frame, with raised sill and lintel | 0.17 × 1.3 × 1.3 | 6.415, 1.8, -0.6 | #3B4A5A glass + #D6C3A3 frame | 174 | hull |"),
-        ("paint tris 4628 / cap 6000; ink tris 4628; total 9256 / cap 20000",
-         "paint tris 4760 / cap 6000; ink tris 4760; total 9520 / cap 20000"),
+        ("paint tris 4556 / cap 6000; ink tris 4556; total 9112 / cap 20000",
+         "paint tris 4688 / cap 6000; ink tris 4688; total 9376 / cap 20000"),
     ]
     for old, new in reps:
         if old not in t:
@@ -409,9 +437,9 @@ if "DOORS-PASS-5-redrock-fuel" not in t:
 t = read(README)
 if "DOORS-PASS-5-redrock-fuel" not in t:
     reps = [
-        ("28-part, 4,628-tri budget", "28-part, 4,760-tri budget"),
-        ("| 4,628 | 4,628 | 9,256 | 28/28 | 0 | 0 | 2 | 1024 |",
-         "| 4,760 | 4,760 | 9,520 | 28/28 | 0 | 0 | 2 | 1024 |"),
+        ("28-part, 4,556-tri budget", "28-part, 4,688-tri budget"),
+        ("| 4,556 | 4,556 | 9,112 | 28/28 | 0 | 0 | 2 | 1024 |",
+         "| 4,688 | 4,688 | 9,376 | 28/28 | 0 | 0 | 2 | 1024 |"),
         ("`Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m\n  chamfered raised-panel leaf on the wall plane z -2.0 and threshold)",
          "`Kiosk_DoorLeaf` 176 (0.9 x 2 x 0.17 m\n  chamfered raised-panel leaf on the wall plane z -2.0, raised handle + 2 hinge plates)"),
         ("`Kiosk_DoorThreshold` 24 (on the apron)", "`Kiosk_DoorThreshold` 48 (on the apron, 2 raised side nosings)"),
@@ -420,9 +448,9 @@ if "DOORS-PASS-5-redrock-fuel" not in t:
          "`Kiosk_WinGlass` 184 (1.7 x 1.3 x 0.17 m on the wall plane,\n  4 recessed panes + 3 muntins + raised sill/lintel)"),
         ("`Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m\n  pointed-arch side window on the x 6.5 wall plane, mullions painted)",
          "`Kiosk_SideWin` 174 (0.17 x 1.3 x 1.3 m\n  pointed-arch side window on the x 6.5 wall plane, mullions painted, raised sill/lintel)"),
-        ("Total 4,628 = spec budget exactly", "Total 4,760 = spec budget exactly"),
-        ("2,396\n  source verts, 4,628 ink tris", "2,484\n  source verts, 4,760 ink tris"),
-        ("4,628-tri budget (all 28 parts hull)", "4,760-tri budget (all 28 parts hull)"),
+        ("Total 4,556 = spec budget exactly", "Total 4,688 = spec budget exactly"),
+        ("2,292\n  source verts, 4,556 ink tris", "2,436\n  source verts, 4,688 ink tris"),
+        ("4,556-tri budget (all 28 parts hull)", "4,688-tri budget (all 28 parts hull)"),
     ]
     for old, new in reps:
         if old not in t:
@@ -459,7 +487,7 @@ L = importlib.util.module_from_spec(spec_l)
 spec_l.loader.exec_module(L)
 src_build = read(BUILD)
 fn = {n.name: n for n in ast.parse(src_build).body if isinstance(n, ast.FunctionDef)}
-mod = ast.Module(body=[fn["profile_pts"], fn["centroid"], fn["gen_prism"], fn["build_geom"]], type_ignores=[])
+mod = ast.Module(body=[fn["profile_pts"], fn["centroid"], fn["gen_prism"], fn["_region_box"], fn["_box_list"], fn["_roof_extras"], fn["build_geom"]], type_ignores=[])
 ns = {"L": L, "math": math}
 exec(compile(mod, BUILD, "exec"), ns)
 for nm in ("Kiosk_DoorLeaf", "Kiosk_DoorThreshold", "Kiosk_DoorHead",
