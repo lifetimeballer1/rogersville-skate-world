@@ -21,34 +21,34 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| RedrockFuel_Apron | concrete apron slab with cracks | 24 × 0.2 × 16 | 0, 0.1, 0 | #B4B2A6 + #7A756C cracks + #56606A oil | 160 | hull |
+| RedrockFuel_Apron | concrete apron slab with 5 raised expansion joint strips | 24 × 0.24 × 16 | 0, 0.12, 0 | #B4B2A6 + #7A756C cracks + #56606A oil | 220 | hull |
 | RedrockFuel_Canopy | flat canopy soffit deck (under the fascia) | 18 × 0.1 × 11 | 0, 4.8, 0 | #7E8890 | 220 | hull |
-| RedrockFuel_Canopy_Fascia | brick-red blank fascia with raised front/rear drip lips | 18.4 × 0.65 × 11.52 | 0, 5.175, 0 | #984436 3 bands + #6A2E25 + #B8664F | 324 | hull |
-| RedrockFuel_Canopy_Cap | canopy cap slab with raised front/rear edge trim | 18.2 × 0.1 × 11.32 | 0, 5.55, 0 | #6A6E72 3 bands | 104 | hull |
-| RedrockFuel_Column_00 | pump column | 0.32 × 4.55 × 0.32 | -7.5, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Column_01 | pump column | 0.32 × 4.55 × 0.32 | -7.5, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Column_10 | pump column | 0.32 × 4.55 × 0.32 | 0, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Column_11 | pump column | 0.32 × 4.55 × 0.32 | 0, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Column_20 | pump column | 0.32 × 4.55 × 0.32 | 7.5, 2.475, -4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Column_21 | pump column | 0.32 × 4.55 × 0.32 | 7.5, 2.475, 4.5 | #8B939C + rust paint | 90 | hull |
-| RedrockFuel_Island_0 | flat concrete pump island (hazard painted on sides) | 0.8 × 0.24 × 3 | -4.2, 0.32, 0 | #B4B2A6 + #E8A43A hazard paint | 120 | hull |
-| RedrockFuel_Island_1 | flat concrete pump island (hazard painted on sides) | 0.8 × 0.24 × 3 | 4.2, 0.32, 0 | #B4B2A6 + #E8A43A hazard paint | 120 | hull |
-| RedrockFuel_Pump_00 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | -4.2, 1.39, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
-| RedrockFuel_Pump_01 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | -4.2, 1.39, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
-| RedrockFuel_Pump_10 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | 4.2, 1.39, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
-| RedrockFuel_Pump_11 | old fuel pump, blank dial | 0.7 × 1.9 × 0.5 | 4.2, 1.39, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 260 | hull |
-| RedrockFuel_Kiosk_Body | fire-damaged kiosk box, flat walls | 5 × 2.8 × 4 | 9, 1.6, 0 | #8C7A64 + #2E2E2C scorch + #984436 | 520 | hull |
-| RedrockFuel_Kiosk_Roof | solid convex gable roof + raised ridge cap and eave fascia boards | 5.6 × 0.56 × 4.72 | 9, 3.28, 0 | #8B939C 3 bands + #2E2E2C char + #A6512A rust | 296 | hull |
-| RedrockFuel_Kiosk_DoorLeaf | door leaf, scorched, on the wall plane and threshold | 0.9 × 2 × 0.14 | 10, 1.3, -2.07 | #6A5040 + #2E2E2C edge | 140 | hull |
-| RedrockFuel_Kiosk_DoorThreshold | worn threshold on the apron under the door | 1.1 × 0.1 × 0.24 | 10, 0.25, -2.12 | #907060 | 24 | hull |
-| RedrockFuel_Kiosk_DoorHead | door head trim above the leaf | 1.2 × 0.14 × 0.2 | 10, 2.37, -2.1 | #6A5040 | 30 | hull |
-| RedrockFuel_Kiosk_WinGlass | window, glass + frame, on the wall plane | 1.6 × 1.2 × 0.14 | 8, 1.8, -2.07 | #3B4A5A glass + #D6C3A3 frame | 160 | hull |
-| RedrockFuel_Kiosk_SideWin | side window, glass + frame, on the x 6.5 wall plane | 0.14 × 1.2 × 1.2 | 6.43, 1.8, -0.6 | #3B4A5A glass + #D6C3A3 frame | 150 | hull |
-| RedrockFuel_Pylon_Pole | pylon pole (stops under the sign at y 3.2) | 0.3 × 3 × 0.3 | -11, 1.7, -7 | #6A5040 | 48 | hull |
-| RedrockFuel_Pylon_Sign | blank price pylon sign | 1.6 × 1.6 × 0.2 | -11, 4, -7 | #984436 + #D6C3A3 faded panel | 140 | hull |
-| RedrockFuel_Sandbags_A | stacked sandbags | 3 × 0.5 × 0.6 | -8, 0.45, -6.5 | #B59E78 + #7C6A4E | 160 | hull |
-| RedrockFuel_Sandbags_B | stacked sandbags | 2.4 × 0.5 × 0.6 | 2, 0.45, -7.4 | #B59E78 + #7C6A4E | 160 | hull |
-| RedrockFuel_FillCaps | steel fill-cap pad (4 round tank caps painted on top) | 2.8 × 0.12 × 1 | 0, 0.26, 6.8 | #56606A + #A6512A rust | 100 | hull |
+| RedrockFuel_Canopy_Fascia | brick-red blank fascia with raised front/rear drip lips | 18.4 × 0.65 × 11.64 | 0, 5.175, 0 | #984436 3 bands + #6A2E25 + #B8664F | 324 | hull |
+| RedrockFuel_Canopy_Cap | canopy cap slab with raised front/rear edge trim | 18.2 × 0.1 × 11.44 | 0, 5.55, 0 | #6A6E72 3 bands | 104 | hull |
+| RedrockFuel_Column_00 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | -7.5, 2.475, -4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Column_01 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | -7.5, 2.475, 4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Column_10 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | 0, 2.475, -4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Column_11 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | 0, 2.475, 4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Column_20 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | 7.5, 2.475, -4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Column_21 | pump column with base and top collars | 0.38 × 4.55 × 0.38 | 7.5, 2.475, 4.5 | #8B939C + rust paint | 114 | hull |
+| RedrockFuel_Island_0 | concrete pump island with 2 raised end kerbs | 0.8 × 0.30 × 3 | -4.2, 0.35, 0 | #B4B2A6 + #E8A43A hazard paint | 144 | hull |
+| RedrockFuel_Island_1 | concrete pump island with 2 raised end kerbs | 0.8 × 0.30 × 3 | 4.2, 0.35, 0 | #B4B2A6 + #E8A43A hazard paint | 144 | hull |
+| RedrockFuel_Pump_00 | old fuel pump with raised top cap, blank dial | 0.74 × 1.98 × 0.54 | -4.2, 1.43, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 272 | hull |
+| RedrockFuel_Pump_01 | old fuel pump with raised top cap, blank dial | 0.74 × 1.98 × 0.54 | -4.2, 1.43, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 272 | hull |
+| RedrockFuel_Pump_10 | old fuel pump with raised top cap, blank dial | 0.74 × 1.98 × 0.54 | 4.2, 1.43, -0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 272 | hull |
+| RedrockFuel_Pump_11 | old fuel pump with raised top cap, blank dial | 0.74 × 1.98 × 0.54 | 4.2, 1.43, 0.8 | #56606A + #B8664F rust + #D6C3A3 blank dial | 272 | hull |
+| RedrockFuel_Kiosk_Body | fire-damaged kiosk box with 4 raised corner boards | 5.12 × 2.8 × 4.12 | 9, 1.6, 0 | #8C7A64 + #2E2E2C scorch + #984436 | 568 | hull |
+| RedrockFuel_Kiosk_Roof | solid convex gable roof + raised ridge cap and eave fascia boards | 5.6 × 0.62 × 4.84 | 9, 3.31, 0 | #8B939C 3 bands + #2E2E2C char + #A6512A rust | 296 | hull |
+| RedrockFuel_Kiosk_DoorLeaf | door leaf, scorched, with raised handle and 2 hinge plates | 0.9 × 2 × 0.17 | 10, 1.3, -2.085 | #6A5040 + #2E2E2C edge | 176 | hull |
+| RedrockFuel_Kiosk_DoorThreshold | worn threshold with 2 raised side nosings | 1.1 × 0.13 × 0.24 | 10, 0.265, -2.12 | #907060 | 48 | hull |
+| RedrockFuel_Kiosk_DoorHead | door head trim with 2 raised end brackets | 1.2 × 0.14 × 0.23 | 10, 2.37, -2.115 | #6A5040 | 54 | hull |
+| RedrockFuel_Kiosk_WinGlass | window, glass + frame, with raised sill and lintel | 1.7 × 1.3 × 0.17 | 8, 1.8, -2.085 | #3B4A5A glass + #D6C3A3 frame | 184 | hull |
+| RedrockFuel_Kiosk_SideWin | side window, glass + frame, with raised sill and lintel | 0.17 × 1.3 × 1.3 | 6.415, 1.8, -0.6 | #3B4A5A glass + #D6C3A3 frame | 174 | hull |
+| RedrockFuel_Pylon_Pole | pylon pole with raised base collar | 0.38 × 3 × 0.38 | -11, 1.7, -7 | #6A5040 | 60 | hull |
+| RedrockFuel_Pylon_Sign | blank price pylon sign with 4 raised corner caps | 1.64 × 1.6 × 0.24 | -11, 4, -7 | #984436 + #D6C3A3 faded panel | 188 | hull |
+| RedrockFuel_Sandbags_A | stacked sandbags with 2 raised tie straps | 3 × 0.54 × 0.6 | -8, 0.47, -6.5 | #B59E78 + #7C6A4E | 184 | hull |
+| RedrockFuel_Sandbags_B | stacked sandbags with 2 raised tie straps | 2.4 × 0.54 × 0.6 | 2, 0.47, -7.4 | #B59E78 + #7C6A4E | 184 | hull |
+| RedrockFuel_FillCaps | steel fill-cap pad with 2 raised end lips (4 round tank caps painted on top) | 2.8 × 0.18 × 1 | 0, 0.29, 6.8 | #56606A + #A6512A rust | 124 | hull |
 
 ## Ink (all hulled parts, class thickness 0.030 m)
 
@@ -86,7 +86,7 @@
 
 - [ ] Bounds: x -12..12, y 0..5.6, z -8..8 m
 - [ ] Collision box matches Bounds: x -12..12, y 0..5.6, z -8..8 m
-- [ ] Budget: paint tris 4556 / cap 6000; ink tris 4556; total 9112 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 5168 / cap 6000; ink tris 5168; total 10336 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)
 
 ## Roof pass (pass 4)
@@ -94,3 +94,11 @@
 - Canopy_Fascia gets raised front/rear drip lips (324 tris); Canopy_Cap gets raised front/rear edge trim (104 tris); Kiosk_Roof gets a raised ridge cap and eave fascia boards (296 tris). Canopy, fascia, cap and roof tiles use 3 clean value bands, crisp seams and fastener marks.
 
 <!-- ROOF-PASS-4 -->
+
+<!-- DOORS-PASS-5-redrock-fuel -->
+
+<!-- WALLS-PASS-6-redrock-fuel -->
+
+<!-- GROUND-PASS-7-redrock-fuel -->
+
+<!-- ROOF-PASS-8-redrock-fuel -->

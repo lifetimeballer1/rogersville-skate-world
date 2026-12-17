@@ -1,3 +1,4 @@
+# DOORS-PASS-5-redrock-fuel
 """Pure-Python precheck of layout.py geometry rules (tris, volume sign, AABB).
 
 Mirrors gen_prism / profile_pts from build_redrock_fuel.py without bpy.
@@ -117,10 +118,20 @@ def vol(verts, faces):
     return v
 
 
+import ast as _ast
+_build_src = open(os.path.join(HERE, "build_redrock_fuel.py"), encoding="utf-8").read()
+_fns = {n.name: n for n in _ast.parse(_build_src).body if isinstance(n, _ast.FunctionDef)}
+_ns = {"L": L, "math": math}
+for _fn in ("profile_pts", "centroid", "gen_prism", "_region_box", "_box_list", "_roof_extras", "build_geom"):
+    exec(compile(_ast.Module(body=[_fns[_fn]], type_ignores=[]), "build_redrock_fuel.py", "exec"), _ns)
+
+def geom(p):
+    return _ns["build_geom"](p)
+
 bad = 0
 for p in L.PARTS:
     name, grp, size, pos, col, tris, kind, prm = p
-    vs, fs = gen_prism(prm, pos, size)
+    vs, fs = geom(p)
     got = sum(len(f) - 2 for f in fs)
     v = vol(vs, fs)
     msg = []
@@ -138,9 +149,9 @@ for p in L.PARTS:
         print("BAD", name, "; ".join(msg))
     else:
         print("ok  %-20s tris %4d vol %8.2f" % (name, got, v))
-allx = [x[0] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
-ally = [x[1] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
-allz = [x[2] for p in L.PARTS for x in gen_prism(p[7], p[3], p[2])[0]]
+allx = [x[0] for p in L.PARTS for x in geom(p)[0]]
+ally = [x[1] for p in L.PARTS for x in geom(p)[0]]
+allz = [x[2] for p in L.PARTS for x in geom(p)[0]]
 print("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
 if (abs(min(allx) + 12.0) > 1e-6 or abs(max(allx) - 12.0) > 1e-6

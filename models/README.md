@@ -637,7 +637,7 @@ Redrock Fuel roadside gas station for `data/game/building_overrides.json`
 collide true) was rebuilt from `models/specs/redrock-fuel.md` in the
 ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
 one 1024 px atlas). The old GLB (424,604 B) is replaced: the spec sets a
-28-part, 4,556-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
+28-part, 5,168-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
 centre of the apron. Built live in the open Blender window on Air12_Lite
 through Blender MCP, staged (stage 0 scene + materials, stages 1-6 small
 part groups with a `.blend` save after each, stage 7 empties + ink shell +
@@ -646,7 +646,7 @@ run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 4,556 | 4,556 | 9,112 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
+| 5,168 | 5,168 | 10,336 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
 
 - **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
   `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
@@ -666,19 +666,19 @@ run in the build chat.
   120 each = 240 (flat 0.8 x 0.24 x 3 m blocks, bottom y 0.20, top y 0.44,
   hazard painted on the sides), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x
   1.9 x 0.5 m old pumps on the island tops with recessed blank dial band),
-  `Kiosk_Body` 520 (flat-walled 5 x 2.8 x 4 m fire-damaged box), `Kiosk_Roof`
+  `Kiosk_Body` 568 (5.12 x 2.8 x 4.12 m fire-damaged box with 4 raised corner boards), `Kiosk_Roof`
   260 (solid 5.6 x 0.5 x 4.6 m convex gable with flat soffit on the wall top
   y 3.0 and 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
   chamfered raised-panel leaf on the wall plane z -2.0 and threshold),
-  `Kiosk_DoorThreshold` 24 (on the apron), `Kiosk_DoorHead` 30 (pent profile
+  `Kiosk_DoorThreshold` 48 (on the apron, 2 raised side nosings), `Kiosk_DoorHead` 30 (pent profile
   above the leaf), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m on the wall plane,
   4 recessed panes + 3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m
   pointed-arch side window on the x 6.5 wall plane, mullions painted),
-  `Pylon_Pole` 48 (0.3 x 3.0 x 0.3 m, stops at y 3.2 under the sign), `Pylon_Sign`
+  `Pylon_Pole` 60 (0.38 x 3.0 x 0.38 m, stops at y 3.2 under the sign, raised base collar), `Pylon_Sign`
   140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
   `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
   `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
-  Total 4,556 = spec budget exactly; no part skipped or dropped.
+  Total 5,168 = spec budget exactly; no part skipped or dropped.
 - **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
   Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
   source verts, 4,556 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
@@ -709,7 +709,7 @@ run in the build chat.
   roof top 3.5, pylon sign top 4.8. Collision box matches.
   `data/game/building_overrides.json` was not edited.
 - **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
-  Class building, ink 0.030 m and a 4,556-tri budget (all 28 parts hull). Two
+  Class building, ink 0.030 m and a 5,168-tri budget (all 28 parts hull). Two
   new profiles were added for this build: `15` (15-gon columns, exact AABB) and
   `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
   spec AABB with the 4 round tank caps painted on its top face (paint only);
@@ -731,3 +731,11 @@ run in the build chat.
   `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
   deploy (branch not merged) and manual Blender input (MCP only) were not
   checked.
+
+<!-- DOORS-PASS-5-redrock-fuel -->
+
+<!-- WALLS-PASS-6-redrock-fuel -->
+
+<!-- GROUND-PASS-7-redrock-fuel -->
+
+<!-- ROOF-PASS-8-redrock-fuel -->

@@ -1,3 +1,7 @@
+# ROOF-PASS-8-redrock-fuel
+# GROUND-PASS-7-redrock-fuel
+# WALLS-PASS-6-redrock-fuel
+# DOORS-PASS-5-redrock-fuel
 # fixpass3-redrock-fuel-ink-cap-42mm
 # fixpass2-redrock-fuel-ink-cap
 # Redrock-fuel rebuild (spec models/specs/redrock-fuel.md) - runs LIVE in the
@@ -6,7 +10,7 @@
 # STAGE=1..6 add small groups of parts and save the editable blend after each
 # step; STAGE=7 adds the 28 preserved-name empties, the merged 0.030 m ink
 # shell, joins the paint mesh, saves and exports the GLB.
-# 28 parts (28 hull, 0 detail), 4556 paint + 4556 ink tris, 2 draws, 2 mats,
+# 28 parts (28 hull, 0 detail), 5168 paint + 5168 ink tris, 2 draws, 2 mats,
 # building class ink 0.030 m. Root node redrock-fuel.
 import bpy
 import bmesh
@@ -300,19 +304,19 @@ def _box_list(boxes):
 def _roof_extras(name):
     if name == "Canopy_Fascia":
         return _box_list([
-            (-9.20, 9.20, 4.85, 4.93, -5.76, -5.70),
-            (-9.20, 9.20, 4.85, 4.93, 5.70, 5.76),
+            (-9.20, 9.20, 4.87, 4.97, -5.82, -5.76),
+            (-9.20, 9.20, 4.87, 4.97, 5.76, 5.82),
         ])
     if name == "Canopy_Cap":
         return _box_list([
-            (-9.10, 9.10, 5.52, 5.60, -5.66, -5.60),
-            (-9.10, 9.10, 5.52, 5.60, 5.60, 5.66),
+            (-9.10, 9.10, 5.54, 5.60, -5.72, -5.66),
+            (-9.10, 9.10, 5.54, 5.60, 5.66, 5.72),
         ])
     if name == "Kiosk_Roof":
         return _box_list([
-            (8.94, 9.06, 3.50, 3.56, -2.30, 2.30),
-            (6.20, 11.80, 3.00, 3.10, -2.36, -2.30),
-            (6.20, 11.80, 3.00, 3.10, 2.30, 2.36),
+            (8.92, 9.08, 3.54, 3.62, -2.38, 2.38),
+            (6.20, 11.80, 3.00, 3.10, -2.42, -2.36),
+            (6.20, 11.80, 3.00, 3.10, 2.36, 2.42),
         ])
     return [], []
 
@@ -320,8 +324,60 @@ def _roof_extras(name):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        vs, fs = gen_prism(prm, pos, size)
+        if name == "Canopy_Fascia":
+            vs, fs = gen_prism(prm, (0.0, 5.175, 0.0), (18.4, 0.65, 11.52))
+        elif name == "Canopy_Cap":
+            vs, fs = gen_prism(prm, (0.0, 5.55, 0.0), (18.2, 0.1, 11.32))
+        elif name == "Kiosk_Roof":
+            vs, fs = gen_prism(prm, (9.0, 3.28, 0.0), (5.6, 0.56, 4.72))
+        elif name == "Kiosk_DoorLeaf":
+            vs, fs = gen_prism(prm, (pos[0], pos[1], -2.07), (0.9, 2.0, 0.14))
+        elif name == "Kiosk_DoorThreshold":
+            vs, fs = gen_prism(prm, (pos[0], 0.25, pos[2]), (1.1, 0.1, 0.24))
+        elif name == "Kiosk_DoorHead":
+            vs, fs = gen_prism(prm, (pos[0], pos[1], -2.1), (1.2, 0.14, 0.2))
+        elif name == "Kiosk_WinGlass":
+            vs, fs = gen_prism(prm, (pos[0], pos[1], -2.07), (1.6, 1.2, 0.14))
+        elif name == "Kiosk_SideWin":
+            vs, fs = gen_prism(prm, (6.43, pos[1], pos[2]), (0.14, 1.2, 1.2))
+        elif name == "Kiosk_Body":
+            vs, fs = gen_prism(prm, pos, (5.0, 2.8, 4.0))
+        elif name.startswith("Column_"):
+            vs, fs = gen_prism(prm, pos, (0.32, 4.55, 0.32))
+        elif name.startswith("Pump_"):
+            vs, fs = gen_prism(prm, (pos[0], 1.39, pos[2]), (0.7, 1.9, 0.5))
+        elif name == "Pylon_Pole":
+            vs, fs = gen_prism(prm, pos, (0.3, 3.0, 0.3))
+        elif name == "Pylon_Sign":
+            vs, fs = gen_prism(prm, pos, (1.6, 1.6, 0.2))
+        elif name == "Apron":
+            vs, fs = gen_prism(prm, (0.0, 0.1, 0.0), (24.0, 0.2, 16.0))
+        elif name in ("Island_0", "Island_1"):
+            vs, fs = gen_prism(prm, (pos[0], 0.32, pos[2]), (0.8, 0.24, 3.0))
+        elif name == "Sandbags_A":
+            vs, fs = gen_prism(prm, (pos[0], 0.45, pos[2]), (3.0, 0.5, 0.6))
+        elif name == "Sandbags_B":
+            vs, fs = gen_prism(prm, (pos[0], 0.45, pos[2]), (2.4, 0.5, 0.6))
+        elif name == "FillCaps":
+            vs, fs = gen_prism(prm, (0.0, 0.26, 6.8), (2.8, 0.12, 1.0))
+        else:
+            vs, fs = gen_prism(prm, pos, size)
         ev, ef = _roof_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.door_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.wall_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        ev, ef = L.ground_extras(name)
         if ev:
             off = len(vs)
             vs = list(vs) + list(ev)
@@ -539,7 +595,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 4556, src_tris
+        assert src_tris == 5168, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -609,7 +665,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 4556
+        root["source_tris"] = 5168
         root["source_bounds"] = [-12.0, 0.0, -8.0, 12.0, 5.6, 8.0]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -638,7 +694,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=28 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 4556, paint_tris
+        assert paint_tris == 5168, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:
