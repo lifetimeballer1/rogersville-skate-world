@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Touch HUD test — Rogersville</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #8f9fa6; overflow: hidden;
+    font-family: -apple-system, system-ui, sans-serif; touch-action: none;
+    -webkit-user-select: none; user-select: none; color: #f6f3ec; }
+  #stage { position: fixed; inset: 0; background:
+    radial-gradient(120% 80% at 50% 20%, #b8c3c4, #7f8f96 70%, #5f6f77); }
+  /* A fake road so the stick has somewhere to steer to. */
+  #road { position: absolute; left: 50%; top: 0; width: 46px; height: 100%;
+    margin-left: -23px; background: repeating-linear-gradient(180deg,
+      #464b4e 0 26px, #d8d2c2 26px 44px); opacity: .45; }
+  #board { position: absolute; left: 50%; bottom: 34%; width: 26px; height: 54px;
+    margin-left: -13px; border-radius: 8px;
+    background: linear-gradient(180deg, #ffbe46, #ff9d4d);
+    box-shadow: 0 0 22px rgba(255,190,70,.45); transition: transform .05s linear; }
+
+  /* A faithful copy of the shipped HUD nodes the touch module talks to, so the
+     test page exercises the real selectors rather than a mock. */
+  #hud { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    right: calc(68px + env(safe-area-inset-right, 0px)); display: flex;
+    justify-content: space-between; align-items: flex-start; gap: 12px;
+    font-size: 15px; font-weight: 700; pointer-events: none; }
+  #hud-left { display: flex; flex-direction: column; gap: 2px; }
+  #hud-right { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  #hud-score { font-size: 22px; }
+  #hud-time { font-size: 13px; }
+  #hud-combo { position: fixed; font-size: 20px; font-weight: 800; color: #ffbe46;
+    opacity: 0; pointer-events: none; }
+  #spot-hint { position: fixed; opacity: 0; font-size: 12px; pointer-events: none; }
+  #hint { position: fixed; left: 0; right: 0; bottom: 118px; text-align: center;
+    font-size: 12px; opacity: .8; pointer-events: none; }
+  #credit { position: fixed; left: 0; right: 0; bottom: 4px; text-align: center;
+    font-size: 10px; opacity: .6; pointer-events: none; }
+  #toast { position: fixed; left: 50%; top: 26%; transform: translate(-50%,-50%);
+    font-size: 17px; font-weight: 800; opacity: 0; pointer-events: none; }
+  #pause-btn { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px;
+    border-radius: 24px; z-index: 7; }
+  #minimap { position: fixed; z-index: 6; pointer-events: none; }
+  #pad { position: fixed; left: 0; right: 0; bottom: 16px; display: flex;
+    justify-content: space-between; padding: 0 12px; pointer-events: none; }
+  .grp { display: flex; gap: 8px; pointer-events: auto; }
+  button { border: 2px solid rgba(255,255,255,.55); background: rgba(18,22,26,.5);
+    color: #fff; font-size: 13px; font-weight: 700; border-radius: 12px; }
+  button.pad { width: 58px; height: 58px; border-radius: 29px; }
+
+  /* A copy of the shipped HUD's own styling for the nodes above, so the test
+     shows what the touch module will actually look like in place. */
+  #hud-left, #hud-right { background: linear-gradient(180deg, rgba(22,27,29,.72), rgba(8,12,15,.66));
+    border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 8px 12px 9px; }
+  #hud-left { min-width: 132px; }
+  #hud-right { min-width: 92px; }
+  #hud-veh { font-size: 12px; }
+  #hud-speed { font-size: 11.5px; color: #c3ced3; }
+  #hud-score { font-size: 26px; color: #ffd27a; }
+  #hud-time { color: #c3ced3; }
+  #hud-combo { background: rgba(10,14,18,.62); border: 1px solid rgba(255,190,70,.24);
+    border-radius: 10px; padding: 5px 10px; }
+  #spot-hint { background: rgba(10,14,18,.56); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 9px; padding: 5px 10px; }
+  #pause-btn { background: rgba(10,14,18,.58); border: 1px solid rgba(255,255,255,.18); }
+  #photo-btn, #tod-btn, #build-btn { position: fixed; width: 44px; height: 44px;
+    border-radius: 22px; font-size: 20px; z-index: 7;
+    top: calc(62px + env(safe-area-inset-top, 0px)); }
+  #photo-btn { right: calc(60px + env(safe-area-inset-right, 0px)); }
+  #tod-btn { right: calc(112px + env(safe-area-inset-right, 0px)); }
+  #build-btn { right: calc(164px + env(safe-area-inset-right, 0px)); }
+  #minimap { width: 150px; height: 150px; right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    background: rgba(10,14,18,.72); border: 1px solid rgba(255,255,255,.28); border-radius: 10px; }
+
+  #readout { position: fixed; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 118px; padding: 9px 10px; border-radius: 10px;
+    background: rgba(10,14,18,.80); border: 1px solid rgba(255,255,255,.14);
+    font-size: 10.5px; line-height: 1.5; color: #a8b6bd; white-space: pre-line;
+    pointer-events: none; }
+  #readout b { color: #ffcf7a; font-variant-numeric: tabular-nums; }
+  #topbar { position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 20; display: flex; gap: 6px; }
+  #topbar button { padding: 8px 12px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="road"></div><div id="board"></div></div>
+
+<!-- The real node ids the touch HUD reads and restyles. -->
+<div id="hud">
+  <div id="hud-left"><span id="hud-veh">Skateboard</span><span id="hud-speed"></span></div>
+  <div id="hud-right"><span id="hud-score">0</span><span id="hud-time">free</span></div>
+</div>
+<div id="hud-combo"></div>
+<div id="spot-hint"><span id="spot-dist"></span></div>
+<div id="hint">Drag the stick to steer · push down to brake · Go and Ollie on the right</div>
+<div id="toast"></div>
+<div id="credit">Rogersville, Alabama · map data © OpenStreetMap contributors (ODbL)</div>
+<button id="pause-btn" aria-label="Pause">II</button>
+<canvas id="minimap"></canvas>
+<button id="photo-btn" aria-label="Photo mode">📷</button>
+<button id="tod-btn" aria-label="Time of day">☀️</button>
+<button id="build-btn" aria-label="Build mode">🔨</button>
+
+<div id="pad">
+  <div class="grp"><button class="pad" data-k="left">Left</button><button class="pad" data-k="right">Right</button></div>
+  <div class="grp"><button class="pad" data-k="brake">Brake</button><button class="pad" data-k="ollie">Ollie</button><button class="pad" data-k="gas">Go</button></div>
+</div>
+
+<div id="readout"></div>
+<div id="topbar">
+  <button id="toggle">Old controls</button>
+  <button id="playing">Mark run started</button>
+  <button id="err">Fake error</button>
+</div>
+
+<script type="module">
+import { createTouchHud } from './touch_hud.js';
+
+// The same shape the game's input object has, including the analog steer key.
+const input = { left: false, right: false, gas: false, brake: false, ollie: false, use: false,
+                steer: null };
+
+// A two-line physics stand-in: the stick steers, Go accelerates, brake slows.
+// Good enough to feel whether the controls read, which is the point here.
+const bike = { v: 0, h: 0 };
+function step(dt) {
+  const steer = input.steer === null
+    ? (input.right ? 1 : 0) - (input.left ? 1 : 0)
+    : input.steer;
+  if (input.gas) bike.v += 4.4 * dt;
+  if (input.brake) bike.v -= 7.5 * dt;
+  bike.v *= Math.exp(-0.55 * dt);
+  bike.v = Math.max(0, Math.min(12, bike.v));
+  bike.h += steer * 1.7 * Math.min(1, bike.v / 3) * dt;
+  // Keep the board on screen: a slow sway rather than a real road.
+  const x = Math.sin(bike.h) * Math.min(220, bike.v * 26);
+  document.getElementById('board').style.transform =
+    `translateX(${x.toFixed(1)}px) rotate(${(steer * 9).toFixed(1)}deg)`;
+}
+
+// The game exposes the on-foot state and toggle through window.__rsw; this
+// stand-in lets the Walk button be tried here the same way.
+window.__rsw = {
+  onFoot: false,
+  toggleOnFoot() { window.__rsw.onFoot = !window.__rsw.onFoot; },
+};
+
+const hud = createTouchHud({
+  input,
+  status: () => ({ mph: bike.v * 2.237, v: bike.v }),
+});
+window.__touchTest = { input, bike, hud };
+
+// The old [data-k] handlers, kept so the fallback path can be checked too.
+document.querySelectorAll('[data-k]').forEach(b => {
+  const on = e => { e.preventDefault(); input[b.dataset.k] = true; };
+  const off = e => { e.preventDefault(); input[b.dataset.k] = false; };
+  b.addEventListener('pointerdown', on);
+  b.addEventListener('pointerup', off);
+  b.addEventListener('pointercancel', off);
+  b.addEventListener('pointerleave', off);
+});
+
+document.getElementById('toggle').addEventListener('click', e => {
+  const on = document.body.classList.contains('rsw-touch');
+  hud.setEnabled(!on);
+  e.target.textContent = on ? 'New controls' : 'Old controls';
+});
+document.getElementById('playing').addEventListener('click', () => hud.markPlaying());
+document.getElementById('err').addEventListener('click', () => {
+  document.getElementById('hud-veh').textContent = 'Game error: something broke';
+});
+
+// Live readout of what the game would see, so a control that lies is obvious.
+let acc = 0;
+const readout = document.getElementById('readout');
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, ((now - (frame.last || now)) || 0) / 1000);
+  frame.last = now;
+  step(dt);
+
+  acc += dt;
+  if (acc < 0.1) return;
+  acc = 0;
+  const s = input.steer === null ? '—' : input.steer.toFixed(2);
+  readout.innerHTML =
+    `steer <b>${s}</b>\n` +
+    `left <b>${input.left}</b>  right <b>${input.right}</b>\n` +
+    `gas <b>${input.gas}</b>  brake <b>${input.brake}</b>\n` +
+    `ollie <b>${input.ollie}</b>\n` +
+    `speed <b>${(bike.v * 2.237).toFixed(0)}</b> mph`;
+
+  document.getElementById('hud-speed').textContent =
+    Math.round(bike.v * 2.237) + ' mph · 60 fps';
+  document.getElementById('hud-score').textContent = Math.round(bike.v * 12).toLocaleString();
+  const combo = document.getElementById('hud-combo');
+  combo.textContent = bike.v > 5 ? 'x3' : '';
+  combo.style.opacity = bike.v > 5 ? '1' : '0';
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

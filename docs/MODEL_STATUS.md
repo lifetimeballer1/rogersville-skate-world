@@ -13,7 +13,7 @@ Animation and rig rules are in models/README.md.
 
 | Slot | Model id | Current source | Exact path to push | Notes |
 |---|---|---|---|---|
-| Rider A - Slate | `rider-a-slate` | old | `models/rider-a-slate/rider-a-slate.glb` | skinned; 12 rider clips required |
+| Rider A - Slate | `rider-a-slate` | new | `models/rider-a-slate/rider-a-slate.glb` | skinned; 17 clips at 30 fps; PR #58 branch model/player-rider-a-slate |
 | Rider B - Flannel | `rider-b-flannel` | old | `models/rider-b-flannel/rider-b-flannel.glb` | skinned; 12 rider clips required |
 | Rider C - Hoodie | `rider-c-hoodie` | old | `models/rider-c-hoodie/rider-c-hoodie.glb` | skinned; 12 rider clips required |
 | Rider D - Workwear | `rider-d-workwear` | old | `models/rider-d-workwear/rider-d-workwear.glb` | skinned; 12 rider clips required |
@@ -136,3 +136,5 @@ Reserved id; not used by the current game.
 | Slot | Model id | Current source | Exact path to push | Notes |
 |---|---|---|---|---|
 | Raider night | `raider-night` | reserved - not used | `models/raider-night/raider-night.glb` | not used by current game |
+
+<!-- fixpass1-rider-a-slate-status -->
