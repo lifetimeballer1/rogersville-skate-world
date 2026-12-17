@@ -61,6 +61,8 @@ import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.
 import { createGroundAuthority } from './ground_authority.js';
 import { createPlacementConsumer } from './placement_consumer.js';
 import { createZoneScatterConsumer } from './zone_scatter.js';
+import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
+import { createLayoutVisualConsumer } from './layout_visual_consumer.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
@@ -3253,6 +3255,13 @@ function loadBlenderMap() {
     } catch (err) {
       modelPack.warn('building-overrides', 'map removal: ' + String((err && err.message) || err));
     }
+    // Layout A: cut old building geometry where a new modeled building now
+    // stands close on the real footprint; roads/terrain are never cut.
+    try {
+      if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(map);
+    } catch (err) {
+      modelPack.warn('layout-visual', 'map removal: ' + String((err && err.message) || err));
+    }
     // Runtime instancing pass over the shared-geometry GLB placements
     // (docs/INSTANCING_DESIGN.md). Modes: ?inst=tile (3x3 chunk tiles,
     // per-cell instanced meshes), ?inst=<metres> (uniform cells),
@@ -3358,6 +3367,7 @@ let townMeshes = [];
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
 let zoneScatter = null; // Lane 2 Layout A zone density + scatter (new assets only)
+let layoutVisual = null; // Layout A visual consumer (new buildings, close placement)
 let parkedPadsMesh = null;
 let blenderMap = null;
 // Extended perf/collision probe for headless runtime audits.
@@ -4930,6 +4940,7 @@ function buildWorld(data, rects) {
     my /= pts.length;
     // A loaded building model replaces this old procedural building.
     if (buildingOverrides.blocksRecord(rec.id, mx, my)) continue;
+    if (layoutVisual && layoutVisual.blocksRecord(rec.id)) continue;
     let cls = kindClass(rec.kind, rec.name);
     // OSM types only 87 of these 1,518 buildings (the rest are "yes"), so where the tag is
     // silent the footprint and the frontage decide: sheds are small, the wide-road frontage
@@ -11411,6 +11422,7 @@ function frame(t) {
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera);
     if (zoneScatter) zoneScatter.update(player);
+    if (layoutVisual) layoutVisual.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
@@ -11498,6 +11510,29 @@ const baseSitesReady = fetch('data/game/base_sites.json')
 // placement hooks): loads beside the town, never blocks it. Failure is a
 // missing dressing layer, not a dead game. Car colliders go to
 // extraColliders and exist only while the layer is visible.
+// Layout A visual consumer: new modeled buildings close on the real
+// footprints, facing the actual roads. Awaited beside buildingOverridesReady
+// so procedural suppression is decided before buildWorld; failure is a
+// missing layer (old buildings stay), never a dead game.
+const layoutVisualReady = fetch('data/game/layout_corridor.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(doc => {
+    const c = sanitizeCorridor(doc);
+    window.__rsw.layoutCorridor = { ...c, counts: zoneCounts(c.placements) };
+    const modelIds = [...new Set(c.placements.map(p => p.modelId))];
+    return modelPack.ensure(modelIds).then(() => {
+      layoutVisual = createLayoutVisualConsumer({
+        scene, groundAuthority, data: doc, modelPack,
+      });
+      layoutVisual.update(player.x, player.y);
+      window.__rsw.layoutVisual = layoutVisual;
+      return layoutVisual.debug();
+    });
+  })
+  .catch(err => {
+    window.__rsw.layoutVisualError = String((err && err.message) || err);
+    return null;
+  });
 fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
@@ -11531,8 +11566,8 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady, roadPaintReady, poisReady, baseSitesReady]))
-  .then(([data, rectsData, , , paintData, poisData, siteData]) => {
+    itemModelsReady, buildingOverridesReady, layoutVisualReady, roadPaintReady, poisReady, baseSitesReady]))
+  .then(([data, rectsData, , , , paintData, poisData, siteData]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
     const preTown = new Set(scene.children);
@@ -11545,7 +11580,8 @@ fetch('town.json')
       && o.name !== 'base-system' && o.name !== 'scavenge-nodes'
       && o.name !== 'base-gate-visuals' && o.name !== 'rogersville-entrance'
       && o.name !== 'hollow-swarm' && o.name !== 'placement-consumer'
-      && o.name !== 'zone-scatter');
+      && o.name !== 'zone-scatter'
+      && o.name !== 'layout-visual-consumer');
     initSurvival(poisData, siteData);
     initBase();
     window.__rsw.townMeshes = townMeshes;
