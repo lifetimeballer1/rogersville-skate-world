@@ -733,3 +733,14 @@ Fixed head `f251433` (PR #105); pass 1 was 6/10 FAIL. **No fix1 verifier report,
 - **P0-1 evidence — still open** (no verifier report or renders for this head).
 - **P1-1 near-black pixels — partly fixed, floor still open:** pass 1 292 px <20 min 17.06 Bearer_A/B and 6,341 px <24; now 0 px <20/30 but **2,627 px <40, min 39.03**. **P1-2 UV squeeze — closed on file scan** (median 1.00, max 1.2x, 0 >10x; pass 1 12x/36x and rotated bearer tops not visually checked). **P1-3 coplanar — unconfirmed / still open** (pass 1 56,400 mm², 54,000 exposed). **P1-4 shape — unconfirmed / still open** (pass 1 six identical 1.60 m planks, 56 mm sheet slot, loose board through Bearer_A, hidden rim bottoms; no measured report or render).
 - **Top open items:** 1) luma floor 40 fails (min 39.03); 2) no verifier report/screenshot on fixed head (P0 evidence); 3) exposed coplanar and board-shape P1s unverified; 4) rotate bearer-top UV orientation check and tick spec Done-when boxes.
+
+## Audit: planter-box (build pass 2)
+
+Fixed head `3077207` (PR #107); pass 1 was 6/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV stretch is fixed on the file, but luma floor 40 fails and the visible coplanar and shrub-contact P1s are unverified.
+
+- **Cheap hard gates:** 210,088 B, SHA-256 `a83b7b27…` = manifest; 992 + 992 = 1,984 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.03, 770 px <40** (0 px <30); ink growth 19.4 mm; bounds 0.90 x 0.60 x 0.62 m, seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 UV stretch — closed on file scan** (median 1.00, max 1.7x, 0 >10x; pass 1 lid 22.5x). **P1-2 visible same-facing coplanar — unconfirmed / still open** (pass 1 79,920 mm² visible ends/rims + 6,600 hidden; no verifier test). **P1-3 shrub bases/stems — unconfirmed / still open** (pass 1 bases buried/floating 20 mm, stems clear 0.5–1.2 mm; no render or measured report).
+- **Top open items:** 1) luma floor 40 fails (min 39.03); 2) verifier report + day/night renders missing (P0 evidence); 3) exposed same-facing coplanar 79,920 mm² not re-measured; 4) shrub bases/stems contact not re-measured; 5) spec Done-when boxes unchecked.
