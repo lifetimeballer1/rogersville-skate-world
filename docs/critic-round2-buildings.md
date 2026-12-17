@@ -840,3 +840,17 @@
 1. `Chapel_Roof`: remove 2 `t.hatch` and `t.wear` from `paint_chapel_roof`; paint 3 crisp value bands + hard seam lines + 6 short rust drips at seams.
 2. `Chapel_Roof`: add 8 raised standing seams (0.03 m wide, 12 mm high) + ridge cap (0.10 m wide, 18 mm high) + gutter lip along both eaves (0.08 m wide, 0.06 m deep) + a small cross finial (0.12×0.4×0.12 m) on the ridge.
 3. `Oak_Canopy`: remove 3 `t.hatch`, 4 `t.blobs` and `t.wear` from `paint_canopy`; paint 3 crisp value bands + hard leaf-cluster edges; add 3 raised branch ridges (0.10 m dia) on top; keep roof tris ≤ 700.
+
+## Region polish: ROOF — bridge-broken-span (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Top region:** bridge has no roof; scored the top region = `Pier_Cap` (2.6×0.4×4.8, 100 tris) and the deck top.
+- **Wavy cause in this region:** `paint_cap` has 2 `t.hatch` + 1 `t.blobs` + `t.wear`. No raised cap lip, expansion joint or drain geometry.
+- **What is good:** separate `Pier_Cap` part on the pier; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Pier_Cap`: remove 2 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_cap`; paint 3 crisp value bands + hard joint lines + small aggregate dots ≤ 0.04 m.
+2. `Pier_Cap`: add a 0.10 m drip lip (30 mm overhang, 60 mm deep) around all 4 edges + 2 expansion joints (20 mm wide, 8 mm deep grooves) across the 4.8 m length.
+3. Add 2 bridge drains (0.10 m square, 15 mm recess) at the low edge of the deck; keep roof tris ≤ 250.
