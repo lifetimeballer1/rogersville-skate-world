@@ -346,3 +346,61 @@ EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48a
 MANIFEST survivor-camp bytes 685720
 README survivor-camp GLB bytes 685720
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 150799 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Camp_Tarp_Ground   tris  192 faces 100 vol ok
+part Wall_Back          tris  212 faces 106 vol ok
+part Wall_L             tris  232 faces 120 vol ok
+part Wall_R             tris  232 faces 120 vol ok
+stage built 4 new parts, col steps [223, 0, 223]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 163580 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Wall_Front_L       tris  150 faces  80 vol ok
+part Wall_Front_R       tris  150 faces  80 vol ok
+part Gate_Post_L        tris   48 faces  28 vol ok
+part Gate_Post_R        tris   48 faces  28 vol ok
+part Gate_Crossbar      tris   36 faces  18 vol ok
+part Gate_Leaf          tris  240 faces 120 vol ok
+stage built 6 new parts, col steps [167, 4, 183]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 172134 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Tower_Post_1       tris   36 faces  18 vol ok
+part Tower_Post_2       tris   36 faces  18 vol ok
+part Tower_Post_3       tris   36 faces  18 vol ok
+part Tower_Post_4       tris   36 faces  18 vol ok
+part Tower_Platform     tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [71, 0, 71]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 176151 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Tower_Cabin        tris  428 faces 214 vol ok
+part Tower_Roof         tris  276 faces 148 vol ok
+part Tent_A             tris  408 faces 214 vol ok
+part Tent_B             tris  368 faces 194 vol ok
+stage built 4 new parts, col steps [303, 129, 338]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 192549 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Trader_Counter     tris  160 faces  84 vol ok
+part Trader_Canopy      tris  176 faces  88 vol ok
+part Trader_Post_L      tris   24 faces  16 vol ok
+part Trader_Post_R      tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [102, 0, 102]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 196594 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Campfire_Ring      tris  120 faces  70 vol ok
+part Campfire_Logs      tris   90 faces  50 vol ok
+part Stash_Crate        tris   90 faces  50 vol ok
+stage built 3 new parts, col steps [78, 28, 64]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 201505 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.0000..7.0000 y 0.0000..6.5000 z -6.0000..6.0000
+INK src_verts=2200 src_tris=3988 -> verts=2200 tris=3988 maxdisp=0.0450 clamped=1124 grounded=17 dropped_inner=2086
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.blend 249570 bytes (editable, 26 parts + ink + 26 empties)
+GROUP Paint -> SurvivorCamp_Paint parts=26 tris=3988 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\survivor-camp\survivor-camp.glb 681576 bytes (665.6 KB) sha256=c333f5255737077dd239a6086ce247bc0a48c3b7560e2715f460bbf873405d53
+MANIFEST survivor-camp bytes 681576
+README survivor-camp GLB bytes 681576
+BUILD_DONE

@@ -1,3 +1,4 @@
+# WALLS-PASS-13-survivor-camp
 # ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
 # WALLS-PASS-7-survivor-camp
@@ -691,12 +692,15 @@ def paint_tent_b(t, col, rng):
 
 
 def paint_counter(t, col, rng):
+    # WALLS-PASS-13: 3 clean value bands, crisp board seams and fasteners.
     light = mix(col, (238, 208, 170), 0.40)
     dark = mix(col, WOOD, 0.62)
     deep = mix(WOOD, (18, 12, 8), 0.46)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 12)
-    # counter board seams (vertical) on the face, plank tints
+    st_l = mix(STEEL, (226, 234, 240), 0.42)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
     nb = 8
     for k in range(1, nb):
         u = k / float(nb)
@@ -707,13 +711,11 @@ def paint_counter(t, col, rng):
         u1 = (k + 1) / float(nb)
         if k % 2 == 0:
             t.rect(u0 + 0.008, 0.08, u1 - 0.008, 0.97, mix(col, light, 0.14))
-    # thick counter top lip with shadow under it
     t.rect(0.0, 0.0, 1.0, 0.06, light)
     t.rect(0.0, 0.06, 1.0, 0.11, mix(col, light, 0.30))
     t.rect(0.0, 0.11, 1.0, 0.17, mix(dark, deep, 0.30))
     t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.7)
     t.line([(0.0, 0.17), (1.0, 0.17)], deep, 1.7)
-    # apron shelf line and kick board
     t.rect(0.0, 0.62, 1.0, 0.66, mix(dark, deep, 0.30))
     t.line([(0.0, 0.62), (1.0, 0.62)], deep, 1.4)
     t.rect(0.0, 0.86, 1.0, 1.0, mix(col, dark, 0.42))
@@ -721,16 +723,8 @@ def paint_counter(t, col, rng):
     t.rect(0.0, 0.96, 1.0, 1.0, deep)
     for k in range(1, nb, 1):
         u = k / float(nb)
-        nail(t, u - 0.02, 0.08, deep, mix(STEEL, (226, 234, 240), 0.42), 0.010, 0.016)
-        nail(t, u - 0.02, 0.84, deep, mix(STEEL, (226, 234, 240), 0.42), 0.010, 0.016)
-    # worn counter lip, scuffs, stains, hatching
-    t.blobs(mix(col, light, 0.55), 6, 0.06, 0.07, 0.94, 0.30, 0.022)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.04, 0.64, 0.96, 0.98, 0.024)
-    cracks(t, rng, deep, 2, 0.08, 0.92, 0.20, 0.84)
-    t.hatch(0.03, 0.07, 0.96, 0.16, mix(light, (255, 248, 232), 0.22), 6, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.88, 0.96, 0.99, deep, 9, 0.10, -0.7, 1.25)
-    t.hatch(0.03, 0.66, 0.96, 0.84, mix(col, dark, 0.45), 6, 0.08, 0.75, 1.0)
-    t.wear(light, 4, 1.4)
+        nail(t, u - 0.02, 0.08, deep, st_l, 0.010, 0.016)
+        nail(t, u - 0.02, 0.84, deep, st_l, 0.010, 0.016)
 
 
 def paint_canopy(t, col, rng):
@@ -777,11 +771,18 @@ def paint_canopy(t, col, rng):
 
 
 def paint_trader_post(t, col, rng):
+    # WALLS-PASS-13: 3 clean value bands, crisp seams and fasteners.
     light = mix(col, (206, 170, 132), 0.40)
     dark = mix(col, (24, 16, 12), 0.46)
     deep = mix(dark, (8, 6, 4), 0.42)
-    bands_v(t, col, rng, light, dark)
-    grain_v(t, col, light, dark, rng, 8)
+    st_l = mix(STEEL, (226, 234, 240), 0.42)
+    t.fill(col)
+    t.rect(0.0, 0.0, 1.0, 0.14, light)
+    t.rect(0.0, 0.14, 1.0, 0.70, col)
+    t.rect(0.0, 0.70, 1.0, 1.0, dark)
+    for k in range(4):
+        u = 0.18 + k * 0.21
+        t.line([(u, 0.04), (u + 0.02, 0.96)], mix(col, deep, 0.30), 1.2)
     t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.26))
     t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.5)
     t.rect(0.0, 0.90, 1.0, 1.0, mix(col, dark, 0.40))
@@ -789,13 +790,7 @@ def paint_trader_post(t, col, rng):
     t.rect(0.0, 0.0, 0.07, 1.0, mix(col, dark, 0.30))
     t.rect(0.93, 0.0, 1.0, 1.0, mix(col, dark, 0.38))
     for vv in (0.22, 0.50, 0.78):
-        nail(t, 0.5, vv, deep, mix(STEEL, (226, 234, 240), 0.42), 0.018, 0.024)
-    t.blobs(mix(dark, deep, 0.36), 5, 0.04, 0.80, 0.96, 0.98, 0.030)
-    t.blobs(mix(col, light, 0.46), 5, 0.04, 0.10, 0.96, 0.40, 0.028)
-    cracks(t, rng, deep, 1, 0.14, 0.86, 0.15, 0.85)
-    t.hatch(0.06, 0.08, 0.60, 0.42, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
-    t.hatch(0.40, 0.56, 0.94, 0.92, deep, 7, 0.10, -0.7, 1.2)
-    t.wear(light, 3, 1.4)
+        nail(t, 0.5, vv, deep, st_l, 0.018, 0.024)
 
 
 def paint_fire_ring(t, col, rng):

@@ -94,3 +94,5 @@
 <!-- WALLS-PASS-11-survivor-camp -->
 
 <!-- GROUND-PASS-12-survivor-camp -->
+
+<!-- WALLS-PASS-13-survivor-camp -->
