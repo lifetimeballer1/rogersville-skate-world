@@ -36,7 +36,7 @@ import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCo
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor } from './weapons.js';
-import { enhanceRider, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
+import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
 import { createAtmosphere } from './visual_atmosphere.js';
@@ -1258,16 +1258,21 @@ function saveRiderVariant(v) {
 let currentRider = loadRiderVariant(); // may fall back in initPlayerVehicles if its GLB failed
 
 // Old riders get the look upgrade (tuned materials + face/cloth detail on the
-// old rig bones). A new model from models/ keeps its authored materials and
-// meshes; its skin clips still drive it through the same mixer. Fail-soft to
+// old rig bones). A new model from models/ keeps its authored meshes and
+// skin clips, and gets the generic new-model lift + rim (player_look.js) so
+// it stays readable at night; no extra lights or draw calls. Fail-soft to
 // plain shadows in both cases.
 function enhanceRiderClone(riderClone, tpl, variant, opts = {}) {
   const pedestrian = !!opts.pedestrian;
   const isNew = !!(tpl && tpl.scene && tpl.scene.userData && tpl.scene.userData.rswNewModel);
   if (isNew) {
-    riderClone.traverse(o => {
-      if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
-    });
+    try {
+      enhanceModelLook(riderClone, { pedestrian });
+    } catch (err) {
+      riderClone.traverse(o => {
+        if (o.isMesh) { o.castShadow = !pedestrian; o.receiveShadow = true; }
+      });
+    }
     return;
   }
   try {
@@ -11582,7 +11587,11 @@ function frame(t) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
       if (dressing) dressing.setNight(nightP);
-      if (lighting && lighting.setNight) lighting.setNight(nightP);
+      if (lighting && lighting.setNight) {
+        // Same night amount that lights the lamps: new models lift as the
+        // moon takes over, and stay authored in daylight (player_look.js).
+        setModelLookNight(lighting.setNight(nightP));
+      }
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
     if (buildMode && base) base.update(dt);
