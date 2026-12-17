@@ -612,3 +612,16 @@
 1. Pull `Kudzu` clear of `Foundation` (0.48 m³) — move it to the wall face/ground strip beside the slab.
 2. Move `Win_Side_R` off `Chimney` (0.1232 m³) onto the side wall plane clear of the chimney column.
 3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
+
+## Loop re-check: lake-the-shallows (fix pass 3, a3975f9)
+
+- **Date:** 2026-12-17. **Branch:** `model/lake-the-shallows` head `a3975f9` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `ddbbf3cfef` is byte-identical to pass 2 (`3067549`, 914,028 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 state holds — UV closed (max 2.05x; no low-UV leak), atlas min pass, bounds pass; same file as pass 2.
+- **Still open (unchanged):** dock posts x `Dock_Deck` 0.0104 m³ each (tops 20 mm into the deck), `Shore_Rock_2` x `Dock_Deck` 0.0126, tripod x pot 0.0441; no render/evidence.
+
+**Score: 7/10 FAIL (unchanged build, same bytes as pass 2).**
+
+**Top 3 fixes (from pass 2):**
+1. Shorten every dock post to butt `Dock_Deck` bottom (clears 0.0104 m³ each) and move `Shore_Rock_2` off `Dock_Deck` (0.0126 m³).
+2. Separate the tripod and pot (0.0441 m³) so they touch, not intersect.
+3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
