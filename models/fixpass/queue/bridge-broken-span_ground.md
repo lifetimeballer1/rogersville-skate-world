@@ -1,9 +1,9 @@
 # bridge-broken-span ground
-status: WRITTEN
+status: BUILT
 owner: writer-B
 claimed_at: 2026-12-17T22:20:53Z
-commit: d1e22e9
-bytes:
+commit: 51d2fc423baa867084e8f95c7f2032cd00ed2b65
+bytes: 712224
 score:
 fixes: clean 3-band creek/kudzu tiles, kudzu banks raised
 round: 1
