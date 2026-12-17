@@ -431,6 +431,11 @@
       "id": "trail-suv",
       "file": "trail-suv/trail-suv.glb",
       "bytes": 457976
+    },
+    {
+      "id": "weapon-kitchen-knife",
+      "file": "weapon-kitchen-knife/weapon-kitchen-knife.glb",
+      "bytes": 74384
     }
   ]
 }
