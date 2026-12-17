@@ -1,4 +1,5 @@
-"""# fixpass1-school-gym-the-gym-layout
+"""# fixpass2-school-gym-the-gym-back-door
+# fixpass1-school-gym-the-gym-layout
 Shared layout for school-gym-the-gym (spec models/specs/school-gym-the-gym.md).
 
 The Gym: small-town red-brick school gymnasium on a 9 x 21.2 x 8.55 m footprint
@@ -264,7 +265,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
     ("Win_NegX_5", "Paint", (0.18, 2.6, 1.1), (-4.11, 3.4, 6.0), "#3B4A5A", 120, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_WIN_N)),
-    ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.43), "#4E5434", 100, "prism",
+    ("Back_Door", "Paint", (1.1, 2.75, 0.16), (2.2, 1.525, 9.68), "#4E5434", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
     ("Back_Window", "Paint", (1.2, 1.6, 0.16), (-2.2, 2.4, 9.43), "#3B4A5A", 100, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BWIN)),
