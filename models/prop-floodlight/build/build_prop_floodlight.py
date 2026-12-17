@@ -1,7 +1,8 @@
 # Prop-floodlight rebuild (spec models/specs/prop-floodlight.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. 21 parts (21 hull, 0 detail), 956 paint tris, 956 ink
-# tris, 2 draws, 2 mats, prop class ink 0.008 m. Static prop: no empties.
+# tris, 2 draws, 2 mats, prop class ink 0.008 m. Static prop: one root empty
+# (PropFloodlight_Root), no other empties.
 import bpy
 import bmesh
 import json
@@ -16,8 +17,8 @@ _spec = importlib.util.spec_from_file_location("prop_floodlight_layout", os.path
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 
-# Workspace layout: <ws>/models/tool-flashlight-build/ -> <ws>/skate-refs/models/tool-flashlight
-# Repo layout:      <repo>/models/tool-flashlight/build/ -> <repo>/models/tool-flashlight
+# Repo layout:      <repo>/models/<slug>/build/ -> <repo>/models/<slug>
+# (workspace layout and repo layout both resolve OUT_DIR from HERE)
 if os.path.basename(HERE) == "build":
     OUT_DIR = os.path.abspath(os.path.join(HERE, ".."))
     REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -143,7 +144,8 @@ def make_ink_material():
 
 
 os.makedirs(OUT_DIR, exist_ok=True)
-shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
 atlas_img = bpy.data.images.load(ATLAS_DST)
 atlas_img.name = "TX_PropFloodlight_paint"
 atlas_img.colorspace_settings.name = "sRGB"
@@ -282,20 +284,39 @@ def clamp01(x):
     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
 
 
-def box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax):
-    if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-        u = (sz_ - zmin) / max(1e-9, zmax - zmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    elif abs(ny) >= abs(nz):
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (sz_ - zmin) / max(1e-9, zmax - zmin)
-    else:
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    return clamp01(u), clamp01(v)
+def _hull2d(pts):
+    pts = sorted(set((round(a, 6), round(b, 6)) for a, b in pts))
+    if len(pts) <= 2:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo = []
+    for q in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], q) <= 0:
+            lo.pop()
+        lo.append(q)
+    up = []
+    for q in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], q) <= 0:
+            up.pop()
+        up.append(q)
+    return lo[:-1] + up[:-1]
 
 
 def assign_uv(obj, p, rect):
+    """UV v2 (fix pass): near-square mm/px on every face, 0 zero-area UV tris,
+    0 out-of-tile UV tris.
+    style cyl : u along the axis (0..1 over the full length), v around the
+                section once (0..1, seam at the bottom, NO repeats around);
+                caps map to the bottom-left block at the same mm/px.
+                Axes x, y and z are all handled.
+    box       : fit mapping at one physical scale S = longest part dim, so
+                1 tile px = S / tile_px in both u and v (anisotropy 1.0).
+                The L x B face fills the face band v 0..B/S (layout.UV_BAND);
+                thin side faces map v 0..C/S; end caps map to the bottom-left
+                block u 0..B/S, v 1-C/S..1.
+    """
     name, grp, size, pos, col, tris, kind, prm = p
     me = obj.data
     for layer in list(me.uv_layers):
@@ -304,39 +325,74 @@ def assign_uv(obj, p, rect):
     me.uv_layers.active = uv
     uv.active_render = True
     vs = me.vertices
-    # bounds in SPEC space (Blender coords are (x, -z, y))
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
     x0, y0, x1, y1 = rect
+    tw, th = x1 - x0, y1 - y0
     cx, cy, cz = pos
     axis = prm.get("axis", "z") if kind == "prism" else "z"
     cyl = kind == "prism" and prm.get("style") == "cyl"
-    for poly in me.polygons:
-        nb = poly.normal
-        nx, ny, nz = nb.x, nb.z, -nb.y
-        capn = abs(nx) if axis == "x" else abs(nz)
-        if cyl and capn < 0.5:
-            # side face: u along the axis, v around the section (seam at the bottom)
+    S = max(max(size), 1e-6)
+
+    def put(li, u, v):
+        px = x0 + clamp01(u) * tw
+        py = y0 + clamp01(v) * th
+        uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+    if cyl:
+        if axis == "y":
+            sec_pts = [(v.co.x, -v.co.y) for v in vs]
+            sec_dims = (size[0], size[2])
+            amin, amax, bmin, bmax = xmin, xmax, zmin, zmax
+            Lax = size[1]
+        elif axis == "x":
+            sec_pts = [(v.co.z, -v.co.y) for v in vs]
+            sec_dims = (size[1], size[2])
+            amin, amax, bmin, bmax = ymin, ymax, zmin, zmax
+            Lax = size[0]
+        else:
+            sec_pts = [(v.co.x, v.co.z) for v in vs]
+            sec_dims = (size[0], size[1])
+            amin, amax, bmin, bmax = xmin, xmax, ymin, ymax
+            Lax = size[2]
+        hull = _hull2d(sec_pts)
+        per = 0.0
+        for i in range(len(hull)):
+            a = hull[i]; b = hull[(i + 1) % len(hull)]
+            per += math.hypot(b[0] - a[0], b[1] - a[1])
+        capf = min(0.5, max(sec_dims) / max(Lax, 1e-6))
+        for poly in me.polygons:
+            nb = poly.normal
+            nx, ny, nz = nb.x, nb.z, -nb.y
+            an = abs(nx) if axis == "x" else (abs(ny) if axis == "y" else abs(nz))
             loops = []
             for li in poly.loop_indices:
                 co = vs[me.loops[li].vertex_index].co
                 loops.append((li, co.x, co.z, -co.y))
-            if axis == "z":
-                fcx = sum(l[1] for l in loops) / len(loops) - cx
-                fcy = sum(l[2] for l in loops) / len(loops) - cy
-                ac = math.atan2(fcy, fcx)
-                shift = math.pi * 0.5
-                angs = [math.atan2(l[2] - cy, l[1] - cx) for l in loops]
-            else:  # axis x: section is (y, z)
-                fcy = sum(l[2] for l in loops) / len(loops) - cy
-                fcz = sum(l[3] for l in loops) / len(loops) - cz
-                ac = math.atan2(fcz, fcy)
-                shift = -math.pi
-                angs = [math.atan2(l[3] - cz, l[2] - cy) for l in loops]
-            vc = ((ac + shift) / (2.0 * math.pi)) % 1.0
+            if an >= 0.5:
+                for (li, sx_, sy_, sz_) in loops:
+                    if axis == "y":
+                        uu = (sx_ - amin) / max(1e-9, amax - amin)
+                        vv = (sz_ - bmin) / max(1e-9, bmax - bmin)
+                    elif axis == "x":
+                        uu = (sy_ - amin) / max(1e-9, amax - amin)
+                        vv = (sz_ - bmin) / max(1e-9, bmax - bmin)
+                    else:
+                        uu = (sx_ - amin) / max(1e-9, amax - amin)
+                        vv = (sy_ - bmin) / max(1e-9, bmax - bmin)
+                    put(li, uu * capf, 1.0 - capf + vv * capf)
+                continue
+            if axis == "y":
+                fu = [(l[1] - cx, l[3] - cz) for l in loops]
+            elif axis == "x":
+                fu = [(l[2] - cy, l[3] - cz) for l in loops]
+            else:
+                fu = [(l[1] - cx, l[2] - cy) for l in loops]
+            ac = math.atan2(sum(q[1] for q in fu) / len(fu), sum(q[0] for q in fu) / len(fu))
+            vc = ((ac + math.pi * 0.5) / (2.0 * math.pi)) % 1.0
             vv = []
-            for ang in angs:
-                da = ang - ac
+            for (qa, qb) in fu:
+                da = math.atan2(qb, qa) - ac
                 while da > math.pi:
                     da -= 2.0 * math.pi
                 while da < -math.pi:
@@ -347,22 +403,45 @@ def assign_uv(obj, p, rect):
             elif max(vv) > 1.0:
                 vv = [v - 1.0 for v in vv]
             for (li, sx_, sy_, sz_), v in zip(loops, vv):
-                if axis == "z":
-                    u = clamp01((sz_ - zmin) / max(1e-9, zmax - zmin))
+                if axis == "y":
+                    u = (sy_ - ymin) / max(1e-9, ymax - ymin)
+                elif axis == "x":
+                    u = (sx_ - xmin) / max(1e-9, xmax - xmin)
                 else:
-                    u = clamp01((sx_ - xmin) / max(1e-9, xmax - xmin))
-                v = clamp01(v)
-                px = x0 + u * (x1 - x0)
-                py = y0 + v * (y1 - y0)
-                uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
-            continue
+                    u = (sz_ - zmin) / max(1e-9, zmax - zmin)
+                put(li, u, v)
+        return
+    # box parts: fit mapping, uniform physical scale S
+    dx, dy, dz = xmax - xmin, ymax - ymin, zmax - zmin
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        ax, ay, az = abs(nx), abs(ny), abs(nz)
+        loops = []
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
-            sx_, sy_, sz_ = co.x, co.z, -co.y
-            u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
-            px = x0 + u * (x1 - x0)
-            py = y0 + v * (y1 - y0)
-            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+            loops.append((li, co.x, co.z, -co.y))
+        if ay >= ax and ay >= az:
+            if dx >= dz:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sx_ - xmin) / S, (zmax - sz_) / S)
+            else:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sz_ - zmin) / S, (xmax - sx_) / S)
+        elif ax >= az:
+            if dy >= dz:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sy_ - ymin) / S, (zmax - sz_) / S)
+            else:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sz_ - zmin) / S, (ymax - sy_) / S)
+        else:
+            if dx >= dy:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sx_ - xmin) / S, (ymax - sy_) / S)
+            else:
+                for (li, sx_, sy_, sz_) in loops:
+                    put(li, (sy_ - ymin) / S, (xmax - sx_) / S)
 
 
 def add_col_steps(obj):
