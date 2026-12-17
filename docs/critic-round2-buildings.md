@@ -672,3 +672,17 @@
 1. Set `models/manifest.json` country-church `bytes` 910,684 → 910,668.
 2. Raise the atlas luma floor to ≥40 (min 39.69; 21,729 px < 40) and re-run `paint_atlas.py`.
 3. Move `Kudzu_Front` off `Window_NegX_1` (0.0396 m³); then run the pass-3 build so the UV fit reaches the GLB.
+
+## Region polish: ROOF — town-hall (head 64479c7)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `64479c7` (GLB 3356 paint tris, 2 draws, 2 materials, atlas 1024 px).
+- **Roof parts:** `Cornice` (20×0.4×12, 240 tris, dentil notches), `Roof_Flat` (19.2×0.2×11.2, 120 tris, one flat slab, one colour #56606A), `Portico_Roof` (7×0.4×1.2, 180 tris, convex gable pediment), `Notice_Board` on roof (60 tris, not roof). Roof = 540 paint tris of 3,356.
+- **Wavy cause in this region:** `paint_roof_flat` ends with 2 `t.hatch(...)` bands (8 + 10 diagonal strokes) + 2 `t.blobs(...)` + `t.wear(...)`; `paint_cornice` has 3 hatch bands (7 + 12 + 8) + 2 blobs; `paint_portico_roof` has 3 hatch bands (8 + 8 + 8) + 2 blobs. The 19.2×11.2 m roof maps one 160 px tile, so those diagonal hatch strokes read as large wavy streaks. Geometry is one flat slab with no seams, coping lip, drains or vents as shape.
+- **What is good:** dentil ring notches on `Cornice`; convex gable `Portico_Roof`; painted tar-paper seam grid (4 columns × 3 rows) and puddles are the right idea but are paint only.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Roof_Flat`: add real shape — 12 raised tar-paper seam strips (0.06 m wide, 8 mm high) on the 4×3 grid, a 0.15 m wide × 0.10 m high gravel-stop lip around the roof edge, 2 roof drains (0.15 m square, 20 mm recess) and 1 vent stack (0.25 m dia, 0.45 m tall); remove both `t.hatch` bands and both `t.blobs` from `paint_roof_flat`; paint 3 crisp value bands + hard seam lines + gravel dots ≤ 0.05 m.
+2. `Cornice`: remove the 3 `t.hatch` bands and 2 `t.blobs` from `paint_cornice`; add a gutter lip along front and back (0.12 m wide, 0.08 m deep) and 2 downspouts (0.08 m dia) at the front corners.
+3. `Portico_Roof`: remove the 3 `t.hatch` bands and 2 `t.blobs` from `paint_portico_roof`; add 3 standing-seam ribs (0.03 m wide, 10 mm high) on the gable face and a ridge cap strip (0.10 m wide, 15 mm high).
