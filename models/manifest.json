@@ -433,6 +433,11 @@
       "bytes": 457976
     },
     {
+      "id": "weapon-bat",
+      "file": "weapon-bat/weapon-bat.glb",
+      "bytes": 86916
+    },
+    {
       "id": "weapon-crowbar",
       "file": "weapon-crowbar/weapon-crowbar.glb",
       "bytes": 69748
