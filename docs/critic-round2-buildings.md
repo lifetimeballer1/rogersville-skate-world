@@ -1359,3 +1359,13 @@
 - **(c) Fastener marks PASS:** rivets on each tile (stub 6, chunk 6, rubble 6); rebar painted near edges.
 - **(d) Raised geometry PASS:** East_Stub x 7.7–12.0, y 7.0–7.6 sits on Abutment_East and matches deck top 7.6; Fallen_Chunk y 0.2–0.8 (0.5 above creek top 0.3); Rubble_A y 0.2–1.1; Rubble_B y 0.2–0.9; Deck_Rubble y 7.6–8.0 added 0.4 m proud on the deck at the break. Minor: Deck_Rubble (x 4.9–6.7, z 0.9–3.5) meets Twisted_Guardrail (x 5.1–6.8, z 2.95–3.85) at the buried rail end; reads as rail fixed in debris. Rebar is paint only.
 - **(e) Reads at iPhone size PASS:** broken concrete blocks, rust rebar, moss and stub gap read clearly. **DOORS PASS 8/10.**
+
+## Queue check: bridge-broken-span WALLS (structure, posts, caps) — 51d2fc42 — PASS 8/10
+
+- **Built head:** `51d2fc42` (GLB 712,224 B). **Gates PASS:** paint 4,354; total 8,708; draws 2; GLB 712,224 B; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS.
+- **Region:** `Deck`, `Pier`, `Pier_Cap`, `Abutment_West`, `Abutment_East` (bridge walls = structural deck, pier, pier cap and abutments).
+- **(a) Clean value bands PASS:** `paint_deck`, `paint_pier`, `paint_cap`, `paint_abutment` all use `bands3`; 0 hatch / 0 blobs / 0 wear.
+- **(b) Seam lines PASS:** deck 4 horizontal seams + centre-line band + 5 rebar marks; pier and abutments 6 block courses with staggered joints + moss base band; cap 3 horizontal + 3 vertical joints.
+- **(c) Fastener marks PASS:** rivets on each tile (deck 6, pier 3, cap 6, abutment 3); rebar painted on deck edge. Minor: rivets on bare concrete read as form-tie marks only.
+- **(d) Raised geometry PASS:** Deck raised in build to y 7.0–7.65 (top 0.05 above `East_Stub` top 7.6); `Pier_Cap` y 6.6–7.0, 0.6 m wider (x 0.7–3.3) and deeper (z -2.4..2.4) than `Pier` shaft x 1.3–2.7, z -1.2..1.2 — real raised cap under deck; `Abutment_West` x -12..-8 and `Abutment_East` x 9..12, y 0–7.0 carry deck and stub; `Pier` y 0–7.0 stands in creek slab top 0.3.
+- **(e) Reads at iPhone size PASS:** block courses, moss base, deck centre line and gap read clearly. **WALLS PASS 8/10.**
