@@ -1,3 +1,4 @@
+# fixpass2-redrock-fuel-ink-cap
 # Redrock-fuel rebuild (spec models/specs/redrock-fuel.md) - runs LIVE in the
 # open Blender window on Air12_Lite through Blender MCP. Never headless, never
 # factory reset. Staged: STAGE=0 resets the scene and makes the two materials;
@@ -509,7 +510,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 2.5 * L.INK_T
+        cap = 1.5 * L.INK_T
         maxdisp = 0.0
         clamped = 0
         grounded = 0
