@@ -160,9 +160,11 @@ def test_1205_lot_overlaps_no_building():
     assert not overlaps, f"1205 lot overlaps buildings: {overlaps}"
 
 
-def test_redrock_landmark_anchor_matches_redrock_poi():
-    poi = POIS["redrock"]
-    assert _dist(tuple(_landmark("redrock")["anchor"]), (poi["x"], poi["y"])) < 50
+def test_redrock_landmark_anchor_matches_redrock_model():
+    # Landmark anchors the redrock-fuel model override; the gameplay POI is a
+    # separate hazard/loot point, so they intentionally differ.
+    lm = _landmark("redrock")
+    assert lm["anchor"] == [2476.8, -2668.4] and lm["blueprint"] == "generator"
 
 
 def test_guide_covers_church_and_strip_legs():
