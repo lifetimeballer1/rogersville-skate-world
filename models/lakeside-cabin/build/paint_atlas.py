@@ -953,6 +953,23 @@ D = {
 }
 
 
+
+def lift_luma(img, floor=40):
+    """Hard gate: every atlas pixel has Rec.601 luma >= floor."""
+    px = img.load()
+    w, h = img.size
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y][:3]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if lum < floor:
+                k = int(__import__("math").ceil(floor - lum))
+                px[x, y] = (min(255, r + k), min(255, g + k), min(255, b + k))
+                n += 1
+    return n
+
+
 def paint_tile(name, rect, rng):
     col = H(L.PART_BY_NAME[name][4])
     t = T(ImageDraw.Draw(IMG), rect, rng)
@@ -970,6 +987,12 @@ def main():
     assert len(rects) == 22, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
+    lifted = lift_luma(IMG, 40)
+    px = IMG.load()
+    minl = min(0.299 * px[x, y][0] + 0.587 * px[x, y][1] + 0.114 * px[x, y][2]
+               for x in range(L.ATLAS) for y in range(L.ATLAS))
+    print("LUMA_FLOOR lifted %d min luma %.2f" % (lifted, minl))
+    assert minl >= 40.0, minl
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
 

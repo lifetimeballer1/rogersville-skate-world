@@ -370,7 +370,7 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `country-church` | 5,866 | 5,866 | 11,732 | 52/52 | 0 | 1 | 1024 | 985 KB | 0.048 m |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
-| `lakeside-cabin` | 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 1024 | 785 KB | — |
+| `lakeside-cabin` | 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 1024 | 616 KB | — |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
 | `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
@@ -647,7 +647,7 @@ build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 2 | 1024 | 804,636 B (785 KB) | `07b86fd0a24ad5ffbab98eda5d8deb817e21da3a112df75a19795cb70fc8d20f` |
+| 4,470 | 4,446 | 8,916 | 21/22 | 0 | 0 | 2 | 1024 | 630,328 B (616 KB) | `feef00e2cb6178900f468510e1c1ccd30db59443bde8535ef449d7b61560d5c4` |
 
 - **Nodes:** root `lakeside-cabin` (ground centre origin), paint mesh
   `LakesideCabin_Paint`, ink mesh `LakesideCabin_ink`, and 22 preserved-name
@@ -657,31 +657,36 @@ build chat.
   `LakesideCabin_Win_Front_R`, `LakesideCabin_Win_Side_R`. No building added
   to `MODEL_IDS`.
 - **Parts (22: 21 hull + 1 detail, exact spec AABBs):** `Foundation` 180
-  (6 x 0.5 x 4 m cinder-block skirting, 23 rings), `Cabin_Body` 780 (6 x 2.4 x
-  4 m wood siding box, 98 rings, 48 board grooves), `Main_Roof` 640 (7 x 1.4 x
-  5 m gable roof, 32 rings, 10 standing seams), `Chimney` 60 (0.16 x 0.7 x
-  0.16 m 8-sided stovepipe), `Porch_Deck` 160 (6 x 0.24 x 2.4 m, 20 rings, 10
-  boards), `Porch_Post_L/R` 48 each (0.16 x 2 x 0.16 m), `Porch_Beam` 48
-  (6 x 0.18 x 0.18 m), `Porch_Roof` 320 (6.2 x 0.16 x 3 m ribbed tin slab, 40
-  rings, 20 ribs), `Porch_Step` 28 (1.8 x 0.16 x 0.5 m), `Door_Slab` 180
-  (1 x 2 x 0.14 m, 23 rings, beveled edges), `Door_Threshold` 24 (1.2 x 0.1 x
-  0.22 m), `Door_Knob` 24 detail (0.06 m chamfered cube, not hulled),
-  `Win_Front_L` 160 (0.9 x 1.2 x 0.14 m, 4 panes + 3 muntins), `Win_Front_R`
-  200 (1.4 x 1.2 x 0.14 m, 5 panes + 4 muntins), `Win_Side_R` 160 (0.14 x 1.2
-  x 1.2 m, 4 panes + 3 muntins), `Paddle` 90 (0.18 x 1.6 x 0.14 m, 9 rings,
-  full blade low and slender shaft high), `Firewood` 420 (2 x 1.6 x 2 m, 53
-  rings), `RainBarrel` 180 (0.8 x 1 x 0.8 m, 10-sided bulged prism, 9 rings),
-  `FishingNet` 240 (0.2 x 1.4 x 1.4 m, 15 rings), `Reeds` 260 (1 x 1 x 1.2 m
-  lumpy 10-sided clump, 13 rings), `Moss` 220 (1.6 x 0.5 x 1.2 m, 22 rings).
+  (6 x 0.5 x 4 m flat-sided cinder-block skirting), `Cabin_Body` 780 (6 x 2.4 x
+  4 m flat-walled wood siding box), `Main_Roof` 640 (7 x 1.4 x 5 m solid convex
+  gable roof with flat soffit at y 2.9 on the body top), `Chimney` 60 (0.16 x
+  0.872 x 0.16 m 8-sided stovepipe, bottom ring cut to the roof slope y 4.3 -
+  0.4 |x|), `Porch_Deck` 160 (6 x 0.24 x 2.4 m flat deck, y 0..0.24),
+  `Porch_Post_L/R` 48 each (0.16 x 2 x 0.16 m, y 0.24..2.24), `Porch_Beam` 48
+  (6 x 0.18 x 0.18 m on the post tops, y 2.24..2.42), `Porch_Roof` 320 (6.2 x
+  0.16 x 2.6 m ribbed tin slab abutting the wall z -1.2, 20 ribs), `Porch_Step`
+  28 (1.8 x 0.16 x 0.4 m abutting the deck front z -3.6), `Door_Slab` 180 (1 x
+  2 x 0.14 m on the wall face z -1.2, y 0.29..2.29, beveled panels),
+  `Door_Threshold` 24 (1.2 x 0.1 x 0.22 m on the deck under the door),
+  `Door_Knob` 24 detail (0.06 m, on the door face, not hulled), `Win_Front_L`
+  160 (0.9 x 1.2 x 0.14 m on the wall face, 4 panes + 3 muntins),
+  `Win_Front_R` 200 (1.4 x 1.2 x 0.14 m on the wall face, 5 panes + 4 muntins),
+  `Win_Side_R` 160 (0.14 x 1.2 x 1.2 m on the x 3.0 wall face, 4 panes + 3
+  muntins), `Paddle` 90 (0.18 x 1.6 x 0.14 m, 9 rings, tapered blade),
+  `Firewood` 420 (2 x 1.6 x 2 m stack against the west wall, logs painted),
+  `RainBarrel` 180 (0.8 x 1 x 0.8 m, 10-sided bulged prism, 9 rings),
+  `FishingNet` 240 (0.2 x 1.4 x 1.4 m, hung on the east wall x 3.0..3.2 over
+  the barrel rim, 15 rings), `Reeds` 260 (1 x 1 x 1.2 m lumpy 10-sided clump),
+  `Moss` 220 (1.6 x 0.5 x 1.2 m flat-faced mass against the rear skirting).
   Hull 4,446 + detail 24 = 4,470 = spec budget exactly; no hull part skipped or
   dropped.
-- **Ink:** one merged `LakesideCabin_ink` shell over the 21 hull parts (the
-  0.06 m `Door_Knob` is detail and not hulled), Solidify 0.030 m offset 1.0
-  flip normals rim off even thickness; 2,265 source verts, 4,446 ink tris, max
-  displacement 0.0750 m (2.5x cap, 215 verts clamped), 88 grounded verts, 2,303
-  inner faces dropped.
+- **Ink:** one ink mesh `LakesideCabin_ink`, 21 closed shells (one per hull
+  part; the 0.06 m `Door_Knob` is detail and not hulled), Solidify 0.030 m
+  offset 1.0 flip normals rim off even thickness; 2,265 source verts, 4,446
+  ink tris, max displacement 0.0750 m (2.5x cap, 64 verts clamped), 186
+  grounded verts, 2,303 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas
-  (`models/lakeside-cabin/lakeside-cabin-paint.png`, 112,353 B, 22 tiles:
+  (`models/lakeside-cabin/lakeside-cabin-paint.png`, 111,968 B, min luma 40.31, 22 tiles:
   Foundation, Cabin_Body, Main_Roof, Porch_Roof, Firewood 256 px; Door_Slab,
   Win_Front_L, Win_Front_R, Win_Side_R, FishingNet, Moss 192 px; Porch_Deck,
   Porch_Step, Paddle, RainBarrel, Reeds 160 px; Chimney, Porch_Post_L,
@@ -695,7 +700,8 @@ build chat.
   and cream frames; paddle shaft and pale blade; firewood log ends with growth
   rings; rain-barrel staves and 3 rust hoops; fishing-net mesh, knots, floats
   and hanging loops; reed stalks, leaf blades and cattail heads; moss clumps.
-  No lettering or signs anywhere. `mat_lakeside-cabin` roughness 0.95, metallic
+  No lettering or signs anywhere. Faces that box mapping would stretch over 3x
+  use an isotropic sub-rect of their tile. `mat_lakeside-cabin` roughness 0.95, metallic
   0, specular 0.10; `Col` 3-step vertex colour on the paint mesh only. The ink
   material follows the shared style rule (roughness 1.0, specular 0, backface
   cull, no `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
@@ -712,7 +718,12 @@ build chat.
   and `Reeds`. The spec table calls the barrel 12-sided, but a 12-gon prism
   cannot hit the 180-tri row in this generator (24k or 24k-4 tris), so the
   barrel is a 10-sided bulged prism at 180 tris. `Door_Knob` is painted detail
-  (24 tris) and stays out of the ink shell, so nothing is skipped.
+  (24 tris) and stays out of the ink shell, so nothing is skipped. Fix pass 1
+  flattened the sawtooth grooves on the walls/deck/beam/step/firewood/moss/roof,
+  seated the solid convex roof on the wall top, cut the chimney base to the roof
+  slope, re-seated the porch stack, door, threshold, windows and fishing net,
+  gave stretched faces isotropic tile sub-rects and added the atlas luma floor
+  40 (see the spec fix pass notes).
 - **Files:** `models/lakeside-cabin/lakeside-cabin.glb`,
   `lakeside-cabin.blend` (editable, 22 separate paint parts + ink + 22 empties
   + root), `lakeside-cabin-paint.png`, builder scripts in

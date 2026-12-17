@@ -42,36 +42,36 @@ PREFIX = "LakesideCabin"
 ROOT_NAME = "lakeside-cabin"
 
 # 23 rings along y 0..0.5; alternate inset 0 / 0.035 (cinder-block courses)
-R_FOUNDATION = [(round(0.5 * i / 22.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(23)]
+R_FOUNDATION = [(round(0.5 * i / 22.0, 5), 0.0) for i in range(23)]
 # 98 rings along y 0.5..2.9; alternate inset 0 / 0.03 (48 siding board grooves)
-R_BODY = [(round(0.5 + 2.4 * i / 97.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(98)]
+R_BODY = [(round(0.5 + 2.4 * i / 97.0, 5), 0.0) for i in range(98)]
 # 32 rings along z -1.7..3.3: gable roof with 10 standing seams
 R_ROOF = [(-1.70, 0.0)]
 for _k in range(10):
     _s = round(-1.48 + 0.50 * _k, 5)
-    R_ROOF += [(round(_s - 0.04, 5), 0.0), (_s, 0.05), (round(_s + 0.04, 5), 0.0)]
+    R_ROOF += [(round(_s - 0.04, 5), 0.0), (_s, 0.0), (round(_s + 0.04, 5), 0.0)]
 R_ROOF += [(3.30, 0.0)]
 assert len(R_ROOF) == 32
 assert all(R_ROOF[j][0] < R_ROOF[j + 1][0] for j in range(31))
 # 4 rings along y 3.8..4.5: 8-sided stovepipe with a cap band
 R_CHIMNEY = [(3.80, 0.0), (3.86, 0.0), (4.42, 0.012), (4.50, 0.0)]
 # 20 rings along z -3.6..-1.2; alternate inset 0 / 0.035 (10 deck boards)
-R_DECK = [(round(-3.6 + 2.4 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.035) for i in range(20)]
+R_DECK = [(round(-3.6 + 2.4 * i / 19.0, 5), 0.0) for i in range(20)]
 # 6 rings along y 0.24..2.24: porch post base, shaft, top
 R_POST = [(0.24, 0.0), (0.32, 0.0), (0.40, 0.012), (2.08, 0.012), (2.16, 0.0), (2.24, 0.0)]
 # 6 rings along x -3..3: porch beam
-R_BEAM = [(-3.0, 0.0), (-2.90, 0.0), (-2.82, 0.015), (2.82, 0.015), (2.90, 0.0), (3.0, 0.0)]
+R_BEAM = [(-3.0, 0.0), (-2.90, 0.0), (-2.82, 0.0), (2.82, 0.0), (2.90, 0.0), (3.0, 0.0)]
 # 40 rings along x -3.1..3.1; alternate inset 0 / 0.025 (20 corrugated tin ribs)
 R_PORCH_ROOF = [(round(-3.1 + 6.2 * i / 39.0, 5), 0.0 if i % 2 == 0 else 0.025) for i in range(40)]
 # 4 rings along x -0.5..1.3: timber step with recessed tread
-R_STEP = [(-0.50, 0.0), (-0.42, 0.0), (1.22, 0.014), (1.30, 0.0)]
+R_STEP = [(-0.50, 0.0), (-0.42, 0.0), (1.22, 0.0), (1.30, 0.0)]
 # 23 rings along z -1.27..-1.13: screen door slab, beveled edges
 _DOOR_HALF = [
-    (-1.270, 0.000), (-1.266, 0.000), (-1.262, 0.006), (-1.258, 0.014),
-    (-1.252, 0.022), (-1.244, 0.030), (-1.234, 0.038), (-1.224, 0.044),
-    (-1.216, 0.048), (-1.210, 0.050), (-1.206, 0.051),
+    (-1.340, 0.000), (-1.336, 0.000), (-1.332, 0.006), (-1.328, 0.014),
+    (-1.322, 0.022), (-1.314, 0.030), (-1.304, 0.038), (-1.294, 0.044),
+    (-1.286, 0.048), (-1.280, 0.050), (-1.276, 0.051),
 ]
-R_DOOR = _DOOR_HALF + [(-1.200, 0.052)] + [(-2.4 - z, ins) for (z, ins) in reversed(_DOOR_HALF)]
+R_DOOR = _DOOR_HALF + [(-1.270, 0.052)] + [(-2.54 - z, ins) for (z, ins) in reversed(_DOOR_HALF)]
 assert len(R_DOOR) == 23
 assert all(R_DOOR[j][0] < R_DOOR[j + 1][0] for j in range(22))
 # threshold: 3 rings along x -2.0..-0.8
@@ -104,8 +104,7 @@ R_PADDLE = [(0.24, 0.0), (0.32, 0.0), (0.90, 0.0), (1.00, 0.0), (1.06, 0.030),
             (1.14, 0.055), (1.22, 0.062), (1.60, 0.062), (1.84, 0.045)]
 assert len(R_PADDLE) == 9
 # firewood: 53 rings along x -5..-3, lumpy stack of logs (0 / 0.022 / 0.045)
-R_FIREWOOD = [(round(-5.0 + 2.0 * i / 52.0, 5),
-               0.0 if i % 4 == 0 else (0.045 if i % 2 == 0 else 0.022)) for i in range(53)]
+R_FIREWOOD = [(round(-5.0 + 2.0 * i / 52.0, 5), 0.0) for i in range(53)]
 assert len(R_FIREWOOD) == 53
 # rain barrel: 9 rings along y 0..1 with a bulging 10-sided profile
 R_RAINBARREL = [(0.00, 0.0), (0.06, 0.0), (0.20, 0.0), (0.38, 0.0), (0.50, 0.0),
@@ -123,7 +122,7 @@ S_REEDS = [(0.62, 0.62), (0.84, 0.80), (0.96, 0.92), (1.00, 1.00), (0.92, 0.96),
            (0.80, 0.86), (0.66, 0.72), (0.42, 0.48)]
 assert len(R_REEDS) == 13 and len(S_REEDS) == 13
 # moss: 22 rings along y 0..0.5; alternate inset 0 / 0.055 (low lumpy clump)
-R_MOSS = [(round(0.5 * i / 21.0, 5), 0.0 if i % 2 == 0 else 0.055) for i in range(22)]
+R_MOSS = [(round(0.5 * i / 21.0, 5), 0.0) for i in range(22)]
 assert len(R_MOSS) == 22
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
@@ -135,7 +134,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_BODY)),
     ("Main_Roof", "Paint", (7.0, 1.4, 5.0), (0.0, 3.6, 0.8), "#8B939C", 640, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
-    ("Chimney", "Paint", (0.16, 0.7, 0.16), (1.6, 4.15, 1.2), "#56606A", 60, "prism",
+    ("Chimney", "Paint", (0.16, 0.872, 0.16), (1.6, 4.064, 1.2), "#56606A", 60, "prism",
      dict(axis="y", prof="oct", c=0.03, cap="flat", style="box", rings=R_CHIMNEY)),
     ("Porch_Deck", "Paint", (6.0, 0.24, 2.4), (0.0, 0.12, -2.4), "#907060", 160, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_DECK)),
@@ -145,21 +144,21 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_POST)),
     ("Porch_Beam", "Paint", (6.0, 0.18, 0.18), (0.0, 2.33, -3.5), "#6A5040", 48, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_BEAM)),
-    ("Porch_Roof", "Paint", (6.2, 0.16, 3.0), (0.0, 2.5, -2.3), "#8B939C", 320, "prism",
+    ("Porch_Roof", "Paint", (6.2, 0.16, 2.6), (0.0, 2.5, -2.5), "#8B939C", 320, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_PORCH_ROOF)),
-    ("Porch_Step", "Paint", (1.8, 0.16, 0.5), (0.4, 0.08, -3.75), "#907060", 28, "prism",
+    ("Porch_Step", "Paint", (1.8, 0.16, 0.4), (0.4, 0.08, -3.8), "#907060", 28, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP)),
-    ("Door_Slab", "Paint", (1.0, 2.0, 0.14), (-1.4, 1.24, -1.2), "#6A5040", 180, "prism",
+    ("Door_Slab", "Paint", (1.0, 2.0, 0.14), (-1.4, 1.29, -1.27), "#6A5040", 180, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOOR)),
-    ("Door_Threshold", "Paint", (1.2, 0.1, 0.22), (-1.4, 0.19, -1.2), "#907060", 24, "prism",
+    ("Door_Threshold", "Paint", (1.2, 0.1, 0.22), (-1.4, 0.29, -1.31), "#907060", 24, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_THRESHOLD)),
-    ("Door_Knob", "Paint", (0.06, 0.06, 0.06), (-1.0, 1.15, -1.3), "#56606A", 24, "prism",
+    ("Door_Knob", "Paint", (0.06, 0.06, 0.06), (-1.0, 1.15, -1.37), "#56606A", 24, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_KNOB)),
-    ("Win_Front_L", "Paint", (0.9, 1.2, 0.14), (-2.4, 1.7, -1.2), "#3B4A5A", 160, "prism",
+    ("Win_Front_L", "Paint", (0.9, 1.2, 0.14), (-2.4, 1.7, -1.27), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_SMALL)),
-    ("Win_Front_R", "Paint", (1.4, 1.2, 0.14), (0.9, 1.7, -1.2), "#3B4A5A", 200, "prism",
+    ("Win_Front_R", "Paint", (1.4, 1.2, 0.14), (0.9, 1.7, -1.27), "#3B4A5A", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_BIG)),
-    ("Win_Side_R", "Paint", (0.14, 1.2, 1.2), (3.0, 1.7, 0.0), "#3B4A5A", 160, "prism",
+    ("Win_Side_R", "Paint", (0.14, 1.2, 1.2), (3.07, 1.7, 0.0), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WIN_SMALL)),
     ("Paddle", "Paint", (0.18, 1.6, 0.14), (2.2, 1.04, -1.27), "#907060", 90, "prism",
      dict(axis="y", prof="pent", c=0.0, cap="fan", style="box", rings=R_PADDLE)),
@@ -167,7 +166,7 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_FIREWOOD)),
     ("RainBarrel", "Paint", (0.8, 1.0, 0.8), (3.4, 0.5, 2.2), "#56606A", 180, "prism",
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_RAINBARREL, scale=S_RAINBARREL)),
-    ("FishingNet", "Paint", (0.2, 1.4, 1.4), (3.9, 1.6, 2.2), "#B59E78", 240, "prism",
+    ("FishingNet", "Paint", (0.2, 1.4, 1.4), (3.1, 1.6, 2.2), "#B59E78", 240, "prism",
      dict(axis="y", prof="oct", c=0.14, cap="fan", style="box", rings=R_NET)),
     ("Reeds", "Paint", (1.0, 1.0, 1.2), (4.5, 0.5, 2.0), "#6E7048", 260, "prism",
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_REEDS, scale=S_REEDS)),

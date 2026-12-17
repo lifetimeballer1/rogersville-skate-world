@@ -161,7 +161,8 @@ def make_ink_material():
 
 def ensure_materials():
     os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(ATLAS_SRC, ATLAS_DST)
+    if os.path.abspath(ATLAS_SRC) != os.path.abspath(ATLAS_DST):
+        shutil.copyfile(ATLAS_SRC, ATLAS_DST)
     img = bpy.data.images.get(ATLAS_IMG)
     if img is None:
         img = bpy.data.images.load(ATLAS_DST)
@@ -197,9 +198,10 @@ def profile_pts(prof, hx, hy, c, inset):
     if prof == "pent":
         return [(-hx, -hy), (hx, -hy), (hx, hy * 0.55), (0.0, hy), (-hx, hy * 0.55)]
     if prof == "gable":
-        return [(hx, -hy), (hx, -hy * 0.72), (hx * 0.06, hy), (-hx * 0.06, hy),
-                (-hx, -hy * 0.72), (-hx, -hy), (-hx * 0.86, -hy * 0.651),
-                (-hx * 0.34, hy * 0.301), (hx * 0.34, hy * 0.301), (hx * 0.86, -hy * 0.651)]
+        # convex solid gable: flat soffit at -hy, straight slopes to the apex
+        return [(hx, -hy), (hx * 0.75, -hy * 0.5), (hx * 0.5, 0.0), (hx * 0.25, hy * 0.5),
+                (0.0, hy), (-hx * 0.25, hy * 0.5), (-hx * 0.5, 0.0), (-hx * 0.75, -hy * 0.5),
+                (-hx, -hy), (0.0, -hy)]
     if prof == "10":
         pts = []
         for j in range(10):
@@ -272,7 +274,14 @@ def gen_prism(p, pos, size):
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return gen_prism(prm, pos, size)
+        vs, fs = gen_prism(prm, pos, size)
+        if name == "Chimney":
+            # skew the bottom ring to the roof slope so the stovepipe seats on it
+            n0 = 8
+            for i in range(n0):
+                x, y, z = vs[i]
+                vs[i] = (x, 4.3 - 0.4 * abs(x), z)
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 
@@ -292,17 +301,32 @@ def clamp01(x):
     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
 
 
-def box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax):
+def face_uv(sv, nx, ny, nz, ext, tile_px):
+    """Aspect-true UV in tile-fraction space: full-tile box mapping when the
+    tile and the projected face are within 3x, otherwise an isotropic
+    sub-rect of the tile centred on the face projection. Planes are chosen by
+    the face normal only (walls with |nz| or |nx| >= |ny| stay horizontal)."""
     if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-        u = (sz_ - zmin) / max(1e-9, zmax - zmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    elif abs(ny) >= abs(nz):
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (sz_ - zmin) / max(1e-9, zmax - zmin)
+        ui, vi = 2, 1
+    elif abs(ny) > max(abs(nx), abs(nz)):
+        ui, vi = 0, 2
     else:
-        u = (sx_ - xmin) / max(1e-9, xmax - xmin)
-        v = (ymax - sy_) / max(1e-9, ymax - ymin)
-    return clamp01(u), clamp01(v)
+        ui, vi = 0, 1
+    umin, umax, vmin, vmax = ext[ui] + ext[vi]
+    du = umax - umin
+    dv = vmax - vmin
+    p = sv[ui] - umin
+    q = (vmax - sv[vi]) if vi == 1 else (sv[vi] - vmin)
+    if du <= 1e-9 or dv <= 1e-9:
+        return clamp01(p / max(1e-9, du)), clamp01(q / max(1e-9, dv))
+    pu = tile_px / du
+    pv = tile_px / dv
+    if max(pu / pv, pv / pu) <= 3.0:
+        return clamp01(p / du), clamp01(q / dv)
+    sc = min(pu, pv)
+    ou = (tile_px - du * sc) * 0.5
+    ov = (tile_px - dv * sc) * 0.5
+    return clamp01((ou + p * sc) / tile_px), clamp01((ov + q * sc) / tile_px)
 
 
 def assign_uv(obj, p, rect):
@@ -316,13 +340,15 @@ def assign_uv(obj, p, rect):
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
     x0, y0, x1, y1 = rect
+    ext = ((xmin, xmax), (ymin, ymax), (zmin, zmax))
+    tpx = x1 - x0
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
-            sx_, sy_, sz_ = co.x, co.z, -co.y
-            u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
+            sv = (co.x, co.z, -co.y)
+            u, v = face_uv(sv, nx, ny, nz, ext, tpx)
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
