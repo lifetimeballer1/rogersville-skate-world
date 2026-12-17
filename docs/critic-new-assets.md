@@ -1071,3 +1071,18 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` garden-plot `bytes` 265,752 → 265,796 (and the README bytes line).
 2. Butt the frame boards between the corner posts: `Frame_Front`/`Frame_Back` x -1.45..0.95 → -1.33..0.83 (size x 2.4 → 2.16, pos x -0.25); `Frame_L`/`Frame_R` z -0.50..0.50 → -0.48..0.48 (size z 1.0 → 0.96). Clears 0.005 m³ ×4 and the outer-face coplanar at z ±0.60 / x ±1.45.
 3. Move `Herbs_Row` z -0.45..-0.15 → 0.09..0.39 (on `Soil` top 0.40; clears `Tomato_Plant_1/2` z max 0.05; clears 0.0108 + 0.0054 m³).
+
+## Loop re-check: workbench-crafting (fix pass 2, 50101fd)
+
+- **Date:** 2026-12-17. **Branch:** `model/workbench-crafting` head `50101fd` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged from `6b89b73`.
+- **Gates:** GLB 270,032 B, SHA-256 `ae42f673db429d02…`; **manifest still 270,016 → FAIL** (16 B stale); 3 nodes (1 empty + `WorkbenchCrafting_Paint`/`WorkbenchCrafting_ink`); 2 draws, 2 materials; 1,544 + 1,544 = 3,088 tris; bounds x ±0.90, y 0..2.00, z ±0.425 exact, ink top 2.008; **atlas min 40.69, 0 px < 40** (0 px < 30); ink growth max 15.9 mm; hull min dim 0.040 m; UV median 1.00x, max 1.62x (`Rope_Coil`), 0 tris > 5x; 30 mesh comps vs 31 spec rows (`Lamp_Arm,Lamp_Joint` welded into one 32-tri comp).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.69, 3,050 px < 40).
+- **Closed since pass 1:** `Bench_Top` x `Skateboard` visible coplanar 0.0192 m² (skateboard now vertical at x 0.85..0.89, y 0..0.78, z 0.08..0.30 under the bench, clear of `Bench_Top` y 0.88..0.96); hanging tools seated on the pegboard back face z 0.375 (`Hammer_Handle`, `Wrench_1/2`, `Saw`, `Pliers`, `Screwdriver`, `Tape_Measure` z 0.335..0.375).
+- **Still open (round-2 P1):** `Pegboard` (x ±0.85, y 0.995..1.645, z 0.375..0.415) passes through `Peg_Post_L`/`Peg_Post_R` (x ±0.76..±0.84, y 0.90..1.64, z 0.36..0.42): 0.0021 m³ each (0.08×0.645×0.04), outer faces z 0.415/0.42 nearly flush; `Lamp_Arm,Lamp_Joint` (x 0.64..0.76, y 1.36..1.44, z 0.16..0.28) sits fully inside `Lamp_Base` (x 0.61..0.79, y 0.96..1.78, z 0.13..0.31): 0.0012 m³, 32 hidden tris. No new render/evidence. P2: spec Done-when boxes unchecked.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Set `models/manifest.json` workbench-crafting `bytes` 270,016 → 270,032 (and the README bytes line).
+2. Move `Peg_Post_L`/`Peg_Post_R` z 0.36..0.42 → 0.335..0.375 (size z 0.06 → 0.04, pos z 0.355) so their front face meets the `Pegboard` back face z 0.375 — clears 0.0021 m³ ×2 and the near-flush z 0.415/0.42 faces.
+3. Drop the hidden `Lamp_Arm`/`Lamp_Joint` rows (32 tris, 100% inside `Lamp_Base`) or move them to y 1.78..1.86 as the collar between `Lamp_Base` top 1.78 and `Lamp_Shade` bottom 1.78.
