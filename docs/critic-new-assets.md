@@ -755,3 +755,14 @@ Fixed head `b09c321` (PR #109, supersedes `de97199`; both on branch); pass 1 was
 - **P0-1 evidence — still open** for this head (only pre-fix batch shots exist; no verifier report, no in-game shot from `b09c321`).
 - **P1-1 near-black corner posts — partly fixed, floor still open:** pass 1 801 px <20 min 16.92; now 0 px <20/30 but **15,348 px <40, min 39.62**. **P1-2 box UV — closed on file scan** (median 1.00, max 1.5x, 0 >10x; pass 1 29.3x frames / 23.5x soil). **P1-3 stakes far from tomatoes, solid can handle, spout 10 mm short, flat soil — unconfirmed / still open** (builder fix notes claim stakes in tomato masses, recessed soil, can handle posts; no verifier or render on this head).
 - **Top open items:** 1) luma floor 40 fails (min 39.62, 15,348 px); 2) verifier report + fresh 390x844 renders for `b09c321` (P0 evidence; old batch shots superseded); 3) verify P1-3 stake/can/spout/soil fixes visually; 4) spec Done-when boxes unchecked.
+
+## Audit: workbench-crafting (build pass 2)
+
+Fixed head `6b89b73` (PR #111, supersedes `37a1214`; adds the lamp-joint hull-manifest row); pass 1 was 5/10 FAIL. **No fix1 verifier report, no qa-log entry, 0 screenshots** for this head.
+
+**Round 2 verdict: 6/10 FAIL.** UV is fixed and the spec checker passes, but luma floor 40 misses and the coplanar/float/hull fixes are unverified on this head.
+
+- **Cheap hard gates:** 270,016 B, SHA-256 `27eea924…` = manifest; 1,544 + 1,544 = 3,088 tris; 2 draws / 2 materials; 3 nodes; **atlas min 39.69, 3,050 px <40** (0 px <30); ink growth 15.9 mm (pass 1 16.29 mm — unchanged); bounds 1.80 x 0.85 x 2.00 m seated at y 0; spec checker PASS 1/1.
+- **P0-1 evidence — still open** (no verifier report or renders for this head).
+- **P1-1 visible coplanar — unconfirmed / treat as still open** (pass 1 0.01920 m² `Bench_Top` x `Skateboard` at x = 0.900; builder note moves the deck to the ground at x 0.85..0.89, no verifier ray test). **P1-2 box UV — closed on file scan** (median 1.00, max 1.5x, 0 >10x, down from 22.5x/20x/14.2x; pegboard hole pitch not re-measured). **P1-3 tools float/pegs/shelf/skateboard through 8 parts — unconfirmed / still open** (builder notes claim tools flush on pegboard, shelf spans z ±0.30, skateboard on ground touching Leg_BR; no render/measured report; pass 1 floats 5–15 mm, 52/160 hidden tris). **P1-4 hull — unconfirmed** (pass 1 Screwdriver 6x13, Wrench_1 15, Pliers 19 mm; builder claims ≥32 mm cross-sections, no independent measure).
+- **Top open items:** 1) luma floor 40 fails (min 39.69); 2) verifier report + renders missing (P0 evidence); 3) confirm the 0.01920 m² coplanar is gone and tools/skateboard no longer intersect; 4) confirm tool hull minimum dimensions now ≥20 mm; 5) spec Done-when boxes unchecked.
