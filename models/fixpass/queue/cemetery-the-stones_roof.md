@@ -1,9 +1,9 @@
 # cemetery-the-stones roof
-status: TODO
+status: WRITTEN
 owner: writer-B
-claimed_at: 2026-12-17T22:12:18Z
-commit:
+claimed_at: 2026-12-17T22:13:30Z
+commit: 26fdb75
 bytes:
 score:
-fixes:
+fixes: clean 3-band roof/cross/canopy/trunk tiles, raised cross
 round: 1
