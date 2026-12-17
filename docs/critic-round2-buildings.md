@@ -784,3 +784,17 @@
 1. `Tarp_Canopy`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_tarp`; paint 3 crisp value bands + hard fold lines + small stitch dots ≤ 0.03 m.
 2. `Tarp_Canopy`: add 3 sag ridges (0.04 m wide, 15 mm high) across the 3 m span + a 0.08 m hem lip around the edge.
 3. Add 4 corner grommets (0.04 m dia, 10 mm high) + 2 guy ropes (0.02 m dia) to the posts; keep roof tris ≤ 420.
+
+## Region polish: ROOF — farm-the-orchard (head)
+
+- **Date:** 2026-12-17. **Region:** ROOF only.
+- **Roof parts:** `Barn_Roof` (12.8×2.2×8.8, 500 tris, gable prism), `Silo_Cap` (3.4×0.7×3.4, 170 tris, cone), `Shed_Roof` (5.6×0.2×4.4, 230 tris, flat slab). Roof = 900 paint tris of 5,996 (cap 6,000 — only 4 tris headroom).
+- **Wavy cause in this region:** `Barn_Roof` and `Shed_Roof` use `_rust_roof`, which has 3 `t.hatch` + 2 `t.blobs` + `t.wear`; `paint_silo_cap` has 3 `t.hatch` + 2 `t.blobs` + `t.wear`. No raised seam, ridge cap, eave lip or gutter geometry.
+- **What is good:** gable barn roof, cone silo cap and separate shed roof; rust palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `_rust_roof` (used by `Barn_Roof` and `Shed_Roof`): remove 3 `t.hatch`, 2 `t.blobs` and `t.wear`; paint 3 crisp value bands + hard seam lines + 6 short rust drips at seams (0 tris).
+2. `Barn_Roof`/`Shed_Roof`: free about 200 tris by cutting ring count, then add 10 raised seam ribs (0.03 m wide, 12 mm high) + a ridge cap (0.12 m wide, 20 mm high) on the barn and 6 ribs + 0.10 m fascia on the shed.
+3. `Silo_Cap`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_silo_cap`; add 8 raised ribs (0.025 m wide, 10 mm high) + a 0.08 m eave lip; keep total paint tris ≤ 6,000.
