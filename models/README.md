@@ -190,6 +190,7 @@ along X and depth along Z.
 | Quarantine barricade | `prop-quarantine-barricade` | ~5–6 m wide, ~1.2 m high |
 | Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
 | Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
+| Wood crate | `prop-wood-crate` | 0.8 × 0.8 × 0.8 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -224,6 +225,49 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
+
+`prop-wood-crate` was rebuilt in the ink-and-paint style
+(`models/specs/prop-wood-crate.md`; the building ref sheets are in the repo
+under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
+`night_raid_sheet.webp` itself is not in the tree, so the build follows the
+spec part table): a weathered 0.80 m slatted wooden shipping crate with four
+corner battens, 4 slats per side, top and bottom rails, three lid boards,
+three floor boards and a faded blank stencil rectangle (paint only, no text).
+The prop id is wired in base `web/model_pack.js` (`nightProps.wood_crate:
+'prop-wood-crate'`, preloaded by `web/game.js`); no game code places night
+props yet. 34 parts, all hull, 0 detail, on one painted mesh
+`PropWoodCrate_Paint`: 4 oct corner battens (0.068 x 0.78 x 0.068 m, ends
+inside the rails, inner faces at x/z ±0.33, 48 tris each), 16 bevelled slats
+(0.66 x 0.14 x 0.036 m at y 0.13 / 0.31 / 0.49 / 0.66; bottom row on the bottom
+rails, top row meets the top rails; slat ends meet the battens; gaps 0.04 /
+0.04 / 0.03 m; 36 tris each), 4 top rails (0.80 x 0.07 x 0.07 front/back,
+0.07 x 0.07 x 0.66 sides, 40 tris each), 4 bottom rails (0.80 x 0.06 x 0.06
+front/back at z ±0.37, 0.06 x 0.06 x 0.66 sides between them, 32 tris each),
+3 lid boards (0.24 x 0.036 x 0.66; Lid_A / Lid_C 0.644 with ends inside the
+side rails; 40 tris each) and 3 floor boards along Z (0.21 x 0.036 x 0.69 at
+y 0.06..0.096 resting on the bottom rails; 36 tris each). 1284 paint tris +
+1284 ink tris = 2568, 2 draws, 2 materials (`mat_prop-wood-crate`, `ink`),
+one 1024 px hand-painted atlas (`models/prop-wood-crate/prop-wood-crate-paint.png`,
+34 tiles, 3 value bands + hatching, every pixel luma 40 or more; grain, knots,
+nails, edge wear and the blank stencil are paint only, no readable text).
+Nodes: `PropWoodCrate_Root`, `PropWoodCrate_Paint`, `PropWoodCrate_ink` (one
+merged ink mesh, 34 shells, one per hull part at 0.008 m, prop class; no
+detail rows). 1 root empty (`PropWoodCrate_Root`), no other empties. Bounds x
+-0.40..0.40, y 0.00..0.80, z -0.40..0.40 m: 0.80 m cube on the ground.
+Collision box x -0.40..0.40, y 0.00..0.80, z -0.40..0.40 m (matching the
+mesh). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only. Fix
+pass 1: no same-facing coplanar faces (bottom slats lifted onto the bottom
+rails at y 0.06, battens full-section with ends inside the rails 2 mm behind
+the outer face, lid end caps inside the side rails, bottom side rails 0.66 m
+meeting the batten inner faces), slats now rest on the rails and meet the
+battens at x/z ±0.33 (was 12 of 16 slats floating 0.18-6.78 mm, top slats 10
+mm below the rails, side rails short), 3 floor boards added (was an open
+bottom frame), UV v2 fit mapping at one mm/px scale with round nails/knots,
+atlas luma floor 40. Builder scripts: `models/prop-wood-crate/build/`.
+Editable source `models/prop-wood-crate/prop-wood-crate.blend` (packed atlas);
+GLB 238,460 bytes, SHA-256 `bb3eecd370bcf25d794f2eaf8ecbd66f888688561e4c83c2cb55df2b2a9a2ca1`.
 
 ## Buildings
 
