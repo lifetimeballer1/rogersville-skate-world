@@ -881,3 +881,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Face-extent UV mapping: `Ground_Slab` 102.76x, `Foundation` 31.43x, `Canopy` 20.00x, `Step_1` 16.01x. Target median ≤ 2x, 0 tris > 10x.
 2. Move `Entry_Surround` z -4.295..-3.945 → -4.35..-4.00 (touches `Body` front -4.00; clears 0.4433 m³).
 3. Move `Bush_L` z -4.9..-3.5 → -3.45..-2.05 (0.65 m clear of `Foundation` front -4.1, sits on `Ground_Slab` top 0.15; clears 0.252 m³).
+
+## Loop re-check: beacon-tower (fix pass 2, 3efa078)
+
+- **Date:** 2026-12-17. **Branch:** `model/beacon-tower` head `3efa078` (runner; coder commit `2e66765`). **Fix scope:** revert aspect-fit UV; no other change.
+- **Gates:** GLB 624,240 B; manifest 624,240 PASS; 50 nodes (48 empties + `Beacon_Paint`/`Beacon_ink`); 2 draws, 2 materials; 3,412 + 3,412 = 6,824 tris; bounds x ±2.3, y 0..8.6, z ±2.1 exact, ink top 8.630; atlas min 40.03, 0 px < 40; ink max +45.0 mm; plain GLB.
+- **Pass-2 delta:** UV restored to pass-1: median 1.88x, p95 28.01x, max 32.51x; 1,440 > 5x, 922 > 10x, 540 > 20x, 0 > 50x. Worst: `Ladder_Rail_L/R` 32.51x, `Mast` 28.63x, `Rail_Front/Back` 28.01x, `Rail_Left/Right` 27.01x, `Yagi_Boom` 25.01x. **UV fix not landed.**
+- **Residual:** `Tarp_Canopy` x `Deck`/rail posts 0.170 m³ (2.0×0.05×1.7; tarp y 4.20..4.30 vs deck/rail top 4.25); `Brace_Back/Left/Right` x `Leg_BL`/`Leg_BR` 0.041 each (0.16×1.6×0.16); `Mast` x `Deck` 0.0324 (0.18×1.0×0.18; mast y 3.25 inside deck 3.05..4.25); `Rail_Front/Back` x `Deck` 0.028 each. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Face-extent UV mapping (not revert): `Ladder_Rail_L/R` 32.51x, `Mast` 28.63x, `Rail_Front/Back` 28.01x, `Rail_Left/Right` 27.01x, `Yagi_Boom` 25.01x. Target median ≤ 2x, 0 tris > 10x.
+2. Raise `Tarp_Canopy` y 4.20..4.30 → 4.25..4.35 (rests on deck/rail top 4.25; clears 0.170 m³).
+3. Pull `Brace_Left`/`Brace_Right` ends in to leg inner faces x ±1.09 (from ±1.25; clears 0.041 each); start `Mast` at deck top y 4.25 (currently 3.25, 1.0 m inside deck; clears 0.0324).
