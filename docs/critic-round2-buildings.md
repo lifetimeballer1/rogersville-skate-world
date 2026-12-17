@@ -638,3 +638,11 @@
 1. Move `Silo_Ladder` off `Silo_Body` (0.200 m³) onto rail brackets 30 mm clear of the silo wall.
 2. Move the tractor wheels outboard to touch the body sides (clears 0.036–0.0567 m³ each).
 3. Root-cause why `apply3.py` did not change the exported GLB (same bytes) before the next pass.
+
+## Loop re-check: storage-units-the-lockers (fix pass 3, 96b19c6)
+
+- **Date:** 2026-12-17. **Branch:** `model/storage-units-the-lockers` head `96b19c6` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** UV fit only (`apply3.py`); **GLB blob `86856c3efa` is byte-identical to pass 2 (`dd4d1d1`, 689,220 B) — the UV fix did NOT take effect in the build.**
+- **Gates (unchanged):** pass-2 PASS state holds — UV closed (max 1.62x), atlas min pass, bounds pass, overlaps 0; same file as pass 2.
+- **Open:** none — same file as the pass-2 8/10 PASS; still no render/evidence for this head.
+
+**Score: 8/10 PASS (unchanged build, same bytes as pass 2).**
