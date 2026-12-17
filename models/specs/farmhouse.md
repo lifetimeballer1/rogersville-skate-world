@@ -23,10 +23,10 @@
 |---|---|---|---|---|---|---|
 | Farmhouse_Foundation | stone and concrete base | 13 × 0.6 × 11 | 0, 0.3, 0 | #8C7A64 + #6A5A4A | 200 | hull |
 | Farmhouse_House_Body | white clapboard two-storey box | 12 × 5.4 × 8.4 | 0, 3.3, 0.8 | #D6C3A3 + #A8946F peeling + #E8E1CF | 780 | hull |
-| Farmhouse_Roof | steep tin gable roof prism | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C + #A6512A rust streaks + #6E3320 | 640 | hull |
-| Farmhouse_Chimney | stone chimney | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C + #56606A + #5A7830 moss | 180 | hull |
+| Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
+| Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
 | Farmhouse_Porch_Deck | timber porch deck | 13 × 0.3 × 1.5 | 0, 0.15, -4.15 | #907060 + #6A5040 | 160 | hull |
-| Farmhouse_Porch_Roof | sagging tin porch roof | 13 × 0.2 × 2.2 | 0, 3.5, -4.3 | #8B939C + #A6512A rust | 260 | hull |
+| Farmhouse_Porch_Roof | tin porch roof with front gutter and rear fascia lip | 13 × 0.2 × 2.2 | 0, 3.5, -4.3 | #8B939C 3 bands + #A6512A rust | 284 | hull |
 | Farmhouse_Porch_Post_1 | porch post | 0.18 × 3.1 × 0.18 | -6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_2 | porch post | 0.18 × 3.1 × 0.18 | -2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_3 | porch post | 0.18 × 3.1 × 0.18 | 2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
@@ -68,7 +68,13 @@
 
 - [ ] Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
 - [ ] Collision box matches Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
-- [ ] Budget: paint tris 3832 / cap 6000; ink tris 3832; total 7664 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3904 / cap 6000; ink tris 3904; total 7808 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-farmhouse-spec -->
+
+## Roof pass (pass 5)
+
+- Roof has a raised ridge cap and both eave fascia lips (676 tris); Porch_Roof has a front gutter and rear fascia lip (284 tris); Chimney has a raised cap lip (192 tris). Roof, porch roof and chimney tiles use 3 clean value bands, crisp seams and fastener marks.
+
+<!-- FARMHOUSE-ROOF-5 -->

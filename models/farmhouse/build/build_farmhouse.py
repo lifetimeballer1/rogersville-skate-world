@@ -8,7 +8,7 @@
 # materials; STAGE=1..6 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 20 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 20 parts (20 hull, 0 detail), 3832 paint + 3832 ink tris, 2 draws,
+# 20 parts (20 hull, 0 detail), 3904 paint + 3904 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node farmhouse.
 import bpy
 import bmesh
@@ -274,10 +274,59 @@ def gen_prism(p, pos, size):
     return verts, faces
 
 
+
+
+# FARMHOUSE-ROOF-5: ridge cap, eave fascia lips, porch gutter/fascia, chimney cap
+def _region_box(x0, x1, y0, y1, z0, z1):
+    p = dict(axis="z", prof="rect", c=0.0, cap="flat", rings=[(z0, 0.0), (z1, 0.0)])
+    return gen_prism(p, ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5),
+                     (x1 - x0, y1 - y0, z1 - z0))
+
+
+def _box_list(boxes):
+    vs, fs = [], []
+    for b in boxes:
+        v, f = _region_box(*b)
+        off = len(vs)
+        vs.extend(v)
+        fs.extend([tuple(off + i for i in face) for face in f])
+    return vs, fs
+
+
+def _roof_extras(name):
+    if name == "Roof":
+        return _box_list([
+            (-0.16, 0.16, 8.36, 8.50, -3.90, 5.50),
+            (-6.50, -6.38, 6.00, 6.12, -3.90, 5.50),
+            (6.38, 6.50, 6.00, 6.12, -3.90, 5.50),
+        ])
+    if name == "Porch_Roof":
+        return _box_list([
+            (-6.50, 6.50, 3.40, 3.50, -5.40, -5.26),
+            (-6.50, 6.50, 3.40, 3.50, -3.34, -3.20),
+        ])
+    if name == "Chimney":
+        return _box_list([
+            (5.44, 6.26, 8.42, 8.50, 1.09, 1.91),
+        ])
+    return [], []
+
+
+def _region_extras(name):
+    return _roof_extras(name)
+
+
+
 def build_geom(p):
     name, grp, size, pos, col, tris, kind, prm = p
     if kind == "prism":
-        return gen_prism(prm, pos, size)
+        vs, fs = gen_prism(prm, pos, size)
+        ev, ef = _region_extras(name)
+        if ev:
+            off = len(vs)
+            vs = list(vs) + list(ev)
+            fs = list(fs) + [tuple(off + i for i in face) for face in ef]
+        return vs, fs
     raise RuntimeError("unknown kind " + kind)
 
 
@@ -496,7 +545,7 @@ def finalize(painted_mat, ink_mat):
         ime.update()
         src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
         src_verts = len(ime.vertices)
-        assert src_tris == 3832, src_tris
+        assert src_tris == 3904, src_tris
         mod = ink.modifiers.new("InkShell", "SOLIDIFY")
         mod.thickness = L.INK_T
         mod.offset = 1.0
@@ -568,7 +617,7 @@ def finalize(painted_mat, ink_mat):
         paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = len(L.PARTS)
-        root["source_tris"] = 3832
+        root["source_tris"] = 3904
         root["source_bounds"] = [-6.5, 0.0, -5.5, 6.5, 8.5, 5.5]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
@@ -597,7 +646,7 @@ def finalize(painted_mat, ink_mat):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
         log("GROUP Paint -> %s parts=20 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
-        assert paint_tris == 3832, paint_tris
+        assert paint_tris == 3904, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
     else:

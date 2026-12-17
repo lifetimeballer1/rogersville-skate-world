@@ -303,109 +303,74 @@ def paint_body(t, col, rng):
 
 
 def paint_roof(t, col, rng):
-    light = mix(col, (220, 230, 238), 0.42)
-    dark = mix(col, SLATE, 0.62)
-    deep = mix(SLATE, (16, 20, 24), 0.48)
+    # FARMHOUSE-ROOF-5: 3 clean value bands, crisp tin seams and fasteners.
+    light = mix(col, (224, 232, 238), 0.44)
+    mid = mix(col, (150, 160, 170), 0.18)
+    dark = mix(col, SLATE, 0.55)
+    deep = mix(SLATE, (26, 30, 36), 0.35)
     rust = RUST
-    rust_l = mix(RUST, (240, 176, 126), 0.40)
     rust_d = RUST_D
-    bands_v(t, col, rng, light, dark)
-    # 10 tin panels with standing seams
+    t.rect(0.0, 0.0, 1.0, 0.40, light)
+    t.rect(0.0, 0.40, 1.0, 0.72, mid)
+    t.rect(0.0, 0.72, 1.0, 1.0, dark)
     ns = 10
-    for k in range(ns):
-        u0 = k / float(ns)
-        u1 = (k + 1) / float(ns)
-        if k % 2 == 0:
-            t.rect(u0 + 0.006, 0.03, u1 - 0.006, 0.97, mix(col, light, 0.12))
     for k in range(1, ns):
         u = k / float(ns)
         t.line([(u, 0.0), (u, 1.0)], deep, 1.9)
-        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, light, 0.45), 1.0)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(light, (255, 255, 255), 0.24), 1.0)
         for vv in (0.10, 0.30, 0.50, 0.70, 0.90):
-            nail(t, u - 0.016, vv, deep, mix(light, (244, 248, 252), 0.42), 0.008, 0.012)
-    # horizontal lap seams
+            t.rect(u - 0.018, vv - 0.010, u - 0.002, vv + 0.010, deep)
+            t.rect(u - 0.013, vv - 0.005, u - 0.007, vv + 0.005, light)
     for vv in (0.33, 0.66):
         t.line([(0.0, vv), (1.0, vv)], deep, 1.7)
-        t.line([(0.0, vv + 0.010), (1.0, vv + 0.010)], mix(col, light, 0.40), 1.0)
-    # heavy rust along the eaves (v > 0.78), rust patches and streaks
-    t.rect(0.0, 0.82, 1.0, 1.0, mix(rust, col, 0.30))
-    t.poly([(0, 0.78), (0.18, 0.84), (0.36, 0.80), (0.55, 0.86), (0.74, 0.80), (0.90, 0.85), (1, 0.80),
-            (1, 1), (0, 1)], mix(rust, col, 0.12))
-    t.rect(0.0, 0.94, 1.0, 1.0, rust_d)
-    for _ in range(8):
-        cu = rng.uniform(0.05, 0.93)
-        cv = rng.uniform(0.62, 0.92)
-        ru = rng.uniform(0.04, 0.09)
-        t.ell(cu, cv, ru, ru * 0.62, mix(rust, rust_d, rng.uniform(0.10, 0.40)))
-        t.ell(cu - ru * 0.2, cv - ru * 0.16, ru * 0.52, ru * 0.30, rust_l)
-    for _ in range(12):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.05, 0.60)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.14, 0.34))],
-               mix(rust, col, rng.uniform(0.05, 0.40)), rng.uniform(1.2, 2.4))
-    for _ in range(5):
-        u = rng.uniform(0.04, 0.90)
-        v0 = rng.uniform(0.05, 0.30)
-        t.ell(u, v0, rng.uniform(0.02, 0.05), rng.uniform(0.012, 0.028), rust_d)
-        t.ell(u - 0.01, v0 - 0.006, 0.014, 0.008, rust_l)
-    # ridge cap (v < 0.05), dents, weather, hatching
-    t.rect(0.0, 0.0, 1.0, 0.05, mix(col, light, 0.30))
-    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.6)
-    t.blobs(mix(dark, deep, 0.38), 8, 0.03, 0.08, 0.96, 0.78, 0.020)
-    t.blobs(mix(col, light, 0.48), 7, 0.04, 0.08, 0.96, 0.60, 0.020)
-    t.hatch(0.03, 0.06, 0.96, 0.26, mix(light, (244, 250, 254), 0.22), 8, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.80, 0.96, 0.99, deep, 11, 0.10, -0.7, 1.3)
-    t.hatch(0.04, 0.56, 0.96, 0.78, rust_d, 6, 0.08, -0.65, 1.05)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+        t.line([(0.0, vv + 0.010), (1.0, vv + 0.010)], mix(light, (255, 255, 255), 0.20), 1.0)
+    # crisp rust eave band with 3 tones (no smears/blobs)
+    t.rect(0.0, 0.80, 1.0, 0.92, mix(rust, col, 0.28))
+    t.rect(0.0, 0.92, 1.0, 1.0, rust_d)
+    t.line([(0.0, 0.80), (1.0, 0.80)], rust_d, 1.8)
+    for k in range(1, ns):
+        u = k / float(ns)
+        t.rect(u - 0.018, 0.84, u + 0.018, 0.88, rust_d)
+    t.rect(0.0, 0.0, 1.0, 0.05, mix(col, light, 0.34))
+    t.line([(0.0, 0.05), (1.0, 0.05)], deep, 1.8)
+    t.rect(0.0, 0.0, 1.0, 0.018, deep)
 
 
 def paint_chimney(t, col, rng):
+    # FARMHOUSE-ROOF-5: 3 clean bands, crisp stone courses, cap and fasteners.
     light = mix(col, (212, 206, 194), 0.42)
+    mid = col
     dark = mix(col, SLATE, 0.62)
-    deep = mix(SLATE, (18, 22, 26), 0.46)
+    deep = mix(SLATE, (22, 26, 30), 0.34)
     moss = MOSS
-    moss_d = mix(KUDZU_D, (20, 28, 14), 0.34)
     moss_l = mix(MOSS, (150, 170, 96), 0.42)
-    bands_v(t, col, rng, light, dark)
-    # 8 courses of chimney stone
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     rows = 8
     for r in range(rows):
         v0 = r / float(rows)
         v1 = (r + 1) / float(rows)
-        t.rect(0.0, v0, 1.0, v1, mix(col, dark if r % 2 else light, 0.14))
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.8)
         off = 0.5 if r % 2 else 0.0
         for k in range(-1, 2):
-            a = max(0.0, k * 0.5 + off + 0.02)
-            b = min(1.0, (k + 1) * 0.5 + off - 0.02)
+            a = max(0.0, k * 0.5 + off + 0.015)
+            b = min(1.0, (k + 1) * 0.5 + off - 0.015)
             if b - a < 0.05:
                 continue
-            sc = mix(col, light if (r + k) % 2 == 0 else dark, rng.uniform(0.14, 0.30))
-            t.rect(a, v0 + 0.010, b, v1 - 0.010, sc)
-            t.rect(a, v0 + 0.010, b, v0 + 0.010 + (v1 - v0) * 0.26, mix(sc, light, 0.40))
-            t.line([(a, v1 - 0.010), (b, v1 - 0.010)], deep, 1.2)
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.4)
-    # soot dark top band with a cap lip, moss creeping up from the ground
-    t.rect(0.0, 0.0, 1.0, 0.06, light)
-    t.rect(0.0, 0.0, 1.0, 0.025, mix(light, (255, 252, 244), 0.28))
-    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.8)
-    t.rect(0.0, 0.06, 1.0, 0.15, mix(deep, SLATE, 0.45))
-    t.poly([(0, 0.15), (0.3, 0.18), (0.6, 0.15), (0.85, 0.19), (1.0, 0.16), (1, 0.10), (0, 0.10)],
-           mix(deep, SLATE, 0.36))
-    t.rect(0.0, 0.84, 1.0, 1.0, mix(moss_d, col, 0.30))
-    t.rect(0.0, 0.94, 1.0, 1.0, moss_d)
-    t.blobs(moss, 12, 0.04, 0.74, 0.96, 0.97, 0.036)
-    t.blobs(moss_l, 8, 0.05, 0.76, 0.95, 0.94, 0.026)
-    t.blobs(moss_d, 8, 0.05, 0.82, 0.95, 0.98, 0.026)
-    for _ in range(5):
-        u = rng.uniform(0.06, 0.90)
-        t.ell(u, rng.uniform(0.40, 0.72), rng.uniform(0.03, 0.06), rng.uniform(0.02, 0.04), moss)
-        t.ell(u - 0.01, rng.uniform(0.42, 0.66), 0.02, 0.012, moss_l)
-    t.blobs(mix(dark, deep, 0.36), 7, 0.04, 0.18, 0.96, 0.78, 0.024)
-    t.blobs(mix(col, light, 0.46), 6, 0.04, 0.18, 0.96, 0.56, 0.024)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.20, 0.80)
-    t.hatch(0.03, 0.18, 0.96, 0.36, mix(light, (255, 250, 236), 0.20), 7, 0.08, -0.55, 1.1)
-    t.hatch(0.03, 0.86, 0.96, 0.99, deep, 10, 0.09, -0.7, 1.25)
-    t.wear(light, 4, 1.4)
+            sc = mix(mid, light if (r + k) % 2 == 0 else dark, 0.24)
+            t.rect(a, v0 + 0.012, b, v1 - 0.012, sc)
+            t.rect(a, v0 + 0.012, b, v0 + 0.012 + (v1 - v0) * 0.22, mix(sc, light, 0.34))
+            t.rect(a, v1 - 0.012 - (v1 - v0) * 0.18, b, v1 - 0.012, mix(sc, dark, 0.34))
+    t.rect(0.0, 0.0, 1.0, 0.07, light)
+    t.rect(0.0, 0.0, 1.0, 0.028, mix(light, (255, 252, 244), 0.30))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 2.0)
+    for nu in (0.14, 0.50, 0.86):
+        t.rect(nu - 0.022, 0.030, nu + 0.022, 0.056, deep)
+        t.rect(nu - 0.012, 0.037, nu + 0.012, 0.049, light)
+    t.rect(0.0, 0.88, 1.0, 0.96, mix(moss, col, 0.30))
+    t.rect(0.0, 0.96, 1.0, 1.0, mix(KUDZU_D, mid, 0.28))
+    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.6)
 
 
 def paint_porch_deck(t, col, rng):
@@ -444,51 +409,32 @@ def paint_porch_deck(t, col, rng):
 
 
 def paint_porch_roof(t, col, rng):
-    light = mix(col, (220, 230, 238), 0.42)
-    dark = mix(col, SLATE, 0.62)
-    deep = mix(SLATE, (16, 20, 24), 0.48)
+    # FARMHOUSE-ROOF-5: 3 clean bands, crisp rib seams, fasteners, rust bands.
+    light = mix(col, (224, 232, 238), 0.44)
+    mid = mix(col, (150, 160, 170), 0.18)
+    dark = mix(col, SLATE, 0.55)
+    deep = mix(SLATE, (26, 30, 36), 0.35)
     rust = RUST
-    rust_l = mix(RUST, (240, 176, 126), 0.40)
     rust_d = RUST_D
-    bands_v(t, col, rng, light, dark)
-    # ribs across the slope (the geometry adds 16 more) and panel joints along u
+    t.rect(0.0, 0.0, 1.0, 0.34, light)
+    t.rect(0.0, 0.34, 1.0, 0.66, mid)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
     for k in range(1, 8):
         v = k / 8.0
         t.line([(0.0, v), (1.0, v)], deep, 1.6)
-        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.42), 1.0)
+        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(light, (255, 255, 255), 0.22), 1.0)
     for k in range(1, 5):
         u = k / 5.0
         t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
-        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.36), 0.9)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(light, (255, 255, 255), 0.20), 0.9)
         for vv in (0.06, 0.25, 0.50, 0.75):
-            nail(t, u - 0.014, vv, deep, mix(light, (244, 248, 252), 0.42), 0.010, 0.014)
-    # sag shading band across the middle, rust at the front eave (v < 0.16) and streaks
-    t.rect(0.0, 0.34, 1.0, 0.64, mix(col, dark, 0.28))
-    t.rect(0.0, 0.44, 1.0, 0.54, mix(col, light, 0.20))
-    t.rect(0.0, 0.0, 1.0, 0.12, mix(rust, col, 0.26))
-    t.poly([(0, 0.10), (0.15, 0.17), (0.34, 0.12), (0.55, 0.19), (0.72, 0.13), (0.90, 0.18), (1, 0.12),
-            (1, 0), (0, 0)], mix(rust, col, 0.10))
+            t.rect(u - 0.016, vv - 0.012, u - 0.002, vv + 0.012, deep)
+            t.rect(u - 0.011, vv - 0.005, u - 0.005, vv + 0.005, light)
+    t.rect(0.0, 0.0, 1.0, 0.12, mix(rust, col, 0.24))
     t.rect(0.0, 0.0, 1.0, 0.035, rust_d)
-    for _ in range(7):
-        cu = rng.uniform(0.05, 0.93)
-        cv = rng.uniform(0.05, 0.30)
-        ru = rng.uniform(0.04, 0.08)
-        t.ell(cu, cv, ru, ru * 0.6, mix(rust, rust_d, rng.uniform(0.10, 0.40)))
-        t.ell(cu - ru * 0.2, cv - ru * 0.2, ru * 0.5, ru * 0.3, rust_l)
-    for _ in range(10):
-        u = rng.uniform(0.04, 0.94)
-        v0 = rng.uniform(0.02, 0.50)
-        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.10, 0.28))],
-               mix(rust, col, rng.uniform(0.08, 0.40)), rng.uniform(1.2, 2.2))
-    # wall edge shadow (v ~1), blisters, hatching
-    t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.42))
-    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.6)
-    t.blobs(mix(dark, deep, 0.38), 8, 0.03, 0.14, 0.96, 0.86, 0.022)
-    t.blobs(mix(col, light, 0.48), 6, 0.04, 0.14, 0.96, 0.80, 0.020)
-    t.hatch(0.03, 0.16, 0.96, 0.40, mix(light, (244, 250, 254), 0.22), 8, 0.09, -0.55, 1.1)
-    t.hatch(0.03, 0.60, 0.96, 0.96, deep, 10, 0.10, -0.7, 1.25)
-    t.hatch(0.04, 0.02, 0.96, 0.16, rust_d, 6, 0.08, -0.6, 1.05)
-    t.wear(mix(col, light, 0.5), 4, 1.4)
+    t.line([(0.0, 0.12), (1.0, 0.12)], rust_d, 1.8)
+    t.rect(0.0, 0.92, 1.0, 1.0, mix(dark, deep, 0.40))
+    t.line([(0.0, 0.92), (1.0, 0.92)], deep, 1.8)
 
 
 def paint_post(t, col, rng):
