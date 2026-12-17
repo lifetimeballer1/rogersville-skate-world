@@ -1183,3 +1183,26 @@
 - **(d) FAIL — extras are flush or buried.** GLB shows step tops at 0.20/0.42/0.62. `_ground_extras` apron box on `Steps_Lower` is y 0.00–0.05, z -11.0..-10.6, inside the solid step block (y 0..0.20) → invisible. Nosing on `Steps_Upper` (y 0.36–0.42, z -10.22..-10.02) and on `Steps_Landing` (y 0.56–0.62, z -9.22..-9.02) have their top flush with the block top and their front flush with the block front → coplanar, no raised nosing.
 - **(e) PASS:** steps read clean at phone size.
 - **Top fixes:** 1. `_ground_extras`: move `Steps_Lower` apron to z -11.02..-10.60, y 0.20..0.22 (top 20 mm above step top) or make it a true slab in front of the step at y 0.00..0.06, z -11.30..-11.00. 2. Move `Steps_Upper` nosing to z -10.24..-10.02, y 0.42..0.45 (3 mm proud of the 0.42 top, 20 mm proud of the front) and `Steps_Landing` nosing to z -9.24..-9.02, y 0.62..0.65. 3. `INK_T = 0.018`.
+
+## Queue check: farmhouse ROOF — 21271d1d — PASS 8/10
+
+- **Built head:** `21271d1d59dc8e7839e61e5b968e53afa805f9f0` (GLB 688,036 B). **Region:** ROOF/top only.
+- **Gates PASS:** paint 3,904 ≤ 6,000; total 7,808 ≤ 20,000; draws 2; GLB 688,036 B; atlas 1024, min luma 42, 0 px < 30; ink 0.0450 m = 45 mm; spec check PASS 1/1.
+- **(a) Clean bands PASS:** `paint_roof`, `paint_porch_roof`, `paint_chimney` have 0 hatch, 0 blobs, 0 wear; 3 value bands.
+- **(b) Seams PASS:** `R_ROOF` 32 rings with 40 mm alternate ribs; `R_PORCH_ROOF` 33 rings with 30 mm ribs; crisp seam lines and eave bands.
+- **(c) Fasteners PASS.**
+- **(d) Raised geometry PASS (main roof) with two flush extras:** `Roof` ridge cap y 8.36–8.50, x ±0.16, z -3.90..5.50 and 2 eave fascia lips x ±6.38..6.50, y 6.00–6.12, z -3.90..5.50 are real raised boxes in the GLB (top verts 8.46/8.50); eave lips reach 74 mm above the eave slope. `Porch_Roof` front/back fascia boxes (y 3.40–3.50, z -5.40..-5.26 and -3.34..-3.20) sit flush inside the porch roof ends (no protrusion). `Chimney` cap box (x 5.44..6.26, y 8.42–8.50, z 1.09..1.91) has its top flush with the chimney top y 8.50 (0.82 × 0.82 m coplanar face).
+- **(e) Reads at phone size PASS.**
+- **Minor fixes (not blocking):** 1. Move `Chimney` cap to y 8.50–8.60 so it stands 10 cm proud. 2. Move `Porch_Roof` fascia boxes to z -5.46..-5.40 and -3.20..-3.14 with y 3.34–3.48. 3. Ribs are 40 mm; the guideline is 8–20 mm — reduce inset to 0.012–0.020 if budget allows.
+
+## Queue check: farmhouse DOORS / WINDOWS — d84a625a — FAIL (score 6)
+
+- **Built head:** `d84a625a41d3368b371ef13b4400f28ab75b6eba` (GLB 704,700 B). **Region:** DOORS and WINDOWS only.
+- **Gates PASS:** paint 4,096 ≤ 6,000; total 8,192 ≤ 20,000; draws 2; GLB 704,700 B; atlas 1024, min luma 42, 0 px < 30; ink 0.0450 m = 45 mm. **Spec check FAIL 0/1:** `Farmhouse_Win_Upper_R is fully inside Farmhouse_House_Body AABB`.
+- **(a) FAIL:** `_shutter` is defined twice in `paint_atlas.py` — the clean version at line 587 and an old version at line 614 that wins. The old one still has 3 `t.blobs` and 1 `t.hatch` (lines ~637, 642), and it paints both shutters on every window. `paint_door`, `paint_win_lower`, `paint_win_upper`, `paint_win_side` themselves are clean (0/0/0).
+- **(b), (c) PASS:** door panels/frame seams, window sash seams, handle and hinge marks.
+- **(d) PASS:** `House_Body` extras give a real door frame (x 0.25..0.37 / 1.23..1.35, y 0.30..2.50, z -3.68..-3.40), window sills/lintels (y 1.30–1.40, 3.00–3.10, 4.00–4.10, 5.50–5.60, z -3.68..-3.40) and side-window sills (x ±5.96..6.20). GLB: wall face z -3.40; door/window fronts z -3.56 (160 mm proud of wall, 120 mm behind frame front); frame z -3.68.
+- **(e) FAIL:** louvered shutters still carry blob/hatch smears.
+- **Top fixes (exact):**
+  1. `paint_atlas.py`: delete the duplicate old `_shutter` definition at line 614 (keep the clean one at line 587). This removes 3 `t.blobs` and 1 `t.hatch` from every window.
+  2. Spec hidden-part fix: in `_doors_extras`, attach the door frame boxes to `"Door"` and the window sill/lintel boxes to each window part instead of `"House_Body"`. The body AABB then stays z -3.40..5.00 and windows at z -3.56..-3.40 are no longer inside it.
