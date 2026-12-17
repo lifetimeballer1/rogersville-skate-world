@@ -1325,3 +1325,9 @@
 - **Built head:** `8602a71` (GLB 697,464 B). **Gates PASS:** paint 4,108; total 8,216; draws 2; atlas min 41, 0 px < 30; ink 45 mm; spec 1/1 PASS. All tiles clean.
 - **WALLS PASS 8/10:** leg base/cap collars now ±0.15 (0.30 wide vs 0.26 leg; GLB x 1.05/1.35 at y 0.25–0.35 confirms 20 mm proud each side); brace rails moved to z -1.30..-1.24 / 1.24..1.30 and x -1.30..-1.24 / 1.24..1.30 (GLB z -1.30 present; 40 mm proud of brace face ±1.26, no coplanar front); `Deck` fascia now y 3.07–3.17, z ±1.42..±1.46 and x ±1.42..±1.46 (GLB z 1.46 and x 1.46 confirm 40 mm proud of deck edge ±1.42); `Rail_Post` caps y 4.25–4.29 remain.
 - **GROUND PASS 8/10:** footing anchor plates now y 0.28–0.32 (GLB y 0.32 on all footings; 40 mm above footing top 0.28); `Solar_Foot` mount rails y 0.19–0.23 (GLB y 0.23; 40 mm above foot top 0.19); `Fuel_Can` skids moved to z -1.69..-1.65 and -1.35..-1.31 (GLB z -1.69/-1.31; 40 mm proud outside can faces z -1.65/-1.35), x 1.13–1.57, y 0–0.04.
+
+## Queue check round 3 retry: survivor-camp GROUND — d2c1bf3e — PASS 8/10 (unblocked)
+
+- **Built head:** `d2c1bf3e` ("ground round 3 clean paint build"; GLB 671,920 B, 656.2 KB). **Gates PASS:** paint 3,988 ≤ 6,000; total 7,976 ≤ 20,000; draws 2; atlas 1024, min luma 41, 0 px < 30; ink 0.0450 m = 45 mm; spec 1/1 PASS.
+- **Tiles:** dirty-tile scan finds 0 hatch / 0 blobs / 0 wear in every painter — `paint_tower_platform`, `paint_fire_ring`, `paint_fire_logs`, `paint_stash` are clean now (dc0a669 applied clean paint to the built atlas). 3 value bands, crisp seams and fasteners kept.
+- **Geometry:** unchanged from round 2 and real: pad field and gate apron top y 0.12 raised 20 mm above ground base top 0.10; edge curbs y 0..0.12. **GROUND PASS 8/10** — BLOCKED cleared.
