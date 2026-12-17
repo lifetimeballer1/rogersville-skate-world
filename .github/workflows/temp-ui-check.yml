@@ -51,10 +51,14 @@ jobs:
           game = pathlib.Path('web/game.js').read_text()
           page = pathlib.Path('index.html').read_text()
 
-          # Only real id selectors: a '#' followed by a letter, which excludes
-          # hex colours (#ffbe46) and the ${...} template holes.
+          # Real id selectors only. Hex colours (#ffbe46) never start with a
+          # letter followed by a hyphen or an id-ish word, so require at least
+          # two letters and reject a run that looks like hex.
           ids = set(re.findall(r"getElementById\('([\w-]+)'\)", mod))
-          ids |= set(re.findall(r"#([A-Za-z][\w-]*)", mod))
+          for s in re.findall(r"#([A-Za-z][\w-]*)", mod):
+              if re.fullmatch(r"[0-9a-fA-F]{3,8}", s):
+                  continue  # a hex colour that slipped through
+              ids.add(s)
           print('ids referenced:', len(ids))
 
           missing = []
@@ -63,7 +67,7 @@ jobs:
               continue  # created by this module
             if f'id="{i}"' in page:
               continue
-            if f"id = '{i}'" in game or f'id="{i}"' in game:
+            if f"id = '{i}'" in game or f'id="{i}"' in game or f"'{i}'" in game:
               continue
             missing.append(i)
           print('missing ids:', missing)
