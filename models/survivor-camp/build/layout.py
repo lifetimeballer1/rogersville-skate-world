@@ -1,3 +1,4 @@
+# WALLS-PASS-11-survivor-camp
 # DOORS-PASS-10-survivor-camp
 # ROOF-PASS-9-survivor-camp
 # GROUND-PASS-8-survivor-camp
@@ -55,12 +56,12 @@ ROOT_NAME = "survivor-camp"
 # dirt pad: 15 rings along y 0..0.1; alternate inset 0 / 0.03
 R_PAD = [(round(0.08 * i / 14.0, 5), 0.0 if i % 2 == 0 else 0.02) for i in range(15)]
 # back wall: 18 rings along x -7..7; alternate inset 0 / 0.03 (corrugated/plank ribs)
-R_WALL_BACK = [(round(-7.0 + 14.0 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(18)]
+R_WALL_BACK = [(round(-6.96 + 13.92 * i / 17.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(18)]
 # side walls: 20 rings along z -5.8..5.8; alternate inset 0 / 0.03
-R_WALL_SIDE = [(round(-5.8 + 11.6 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(20)]
+R_WALL_SIDE = [(round(-5.76 + 11.52 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(20)]
 # front wall halves: 9 rings along x (pent fan); left -6.9..-1.5, right 1.5..6.9
-R_WALL_FRONT_L = [(round(-6.9 + 5.4 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
-R_WALL_FRONT_R = [(round(1.5 + 5.4 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
+R_WALL_FRONT_L = [(round(-6.88 + 5.36 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
+R_WALL_FRONT_R = [(round(1.52 + 5.36 * i / 8.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(9)]
 # gate posts: 6 rings along y 0..2.2 (chamfered base and cap)
 R_GATE_POST = [(0.0, 0.0), (0.08, 0.025), (0.14, 0.025), (2.06, 0.025), (2.12, 0.025), (2.2, 0.0)]
 # crossbar: 5 rings along x -1.6..1.6 (rect flat)
@@ -177,9 +178,9 @@ HULL_TRIS = sum(p[5] for p in PARTS)
 # region-polish extras (ROOF-PASS-5-survivor-camp): raised boxes inside each part AABB.
 # SHRINK trims the base prism symmetrically so raised trim can reach the AABB edge.
 SHRINK = {"Gate_Leaf": (0.0, 0.0, 0.03), "Tower_Cabin": (0.06, 0.0, 0.06),
-          "Wall_Back": (0.0, 0.0, 0.04), "Wall_L": (0.04, 0.0, 0.0),
-          "Wall_R": (0.04, 0.0, 0.0), "Wall_Front_L": (0.0, 0.0, 0.04),
-          "Wall_Front_R": (0.0, 0.0, 0.04), "Camp_Tarp_Ground": (0.20, 0.0, 0.20)}
+          "Wall_Back": (0.0, 0.04, 0.04), "Wall_L": (0.04, 0.04, 0.0),
+          "Wall_R": (0.04, 0.04, 0.0), "Wall_Front_L": (0.0, 0.04, 0.04),
+          "Wall_Front_R": (0.0, 0.04, 0.04), "Camp_Tarp_Ground": (0.20, 0.0, 0.20)}
 EXTRAS = {
     "Camp_Tarp_Ground": [
         (-7.00, 7.00, 0.00, 0.10, -6.00, -5.90),   # front edge curb
