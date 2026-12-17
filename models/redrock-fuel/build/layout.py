@@ -40,7 +40,7 @@ ROOT_NAME = "redrock-fuel"
 # 20 rings along y 0..0.2; alternate inset 0 / 0.06 (slab edge grooves)
 R_APRON = [(round(0.2 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.06) for i in range(20)]
 # 28 rings along y 4.75..5.25; alternate inset 0 / 0.07 (deck ribs)
-R_CANOPY = [(round(4.75 + 0.5 * i / 27.0, 5), 0.0 if i % 2 == 0 else 0.07) for i in range(28)]
+R_CANOPY = [(round(4.75 + 0.10 * i / 27.0, 5), 0.0) for i in range(28)]
 
 
 def _fascia_rings():
@@ -51,7 +51,7 @@ def _fascia_rings():
         y = round(4.99 + 0.41 * i / 17.0, 5)
         r.append((y, 0.050 if i % 3 == 1 else 0.035))
     r += [(5.415, 0.050), (5.430, 0.035)]
-    r += [(round(5.44 + 0.11 * i / 7.0, 5), 0.0) for i in range(8)]
+    r += [(round(5.44 + 0.06 * i / 7.0, 5), 0.0) for i in range(8)]
     assert len(r) == 38, len(r)
     assert all(r[j][0] < r[j + 1][0] for j in range(len(r) - 1))
     return r
@@ -63,9 +63,9 @@ R_CAP = [(round(5.5 + 0.1 * i / 9.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in r
 # 3 rings along y 0.20..4.75: base ring, collar, tapered top inset 0.055
 R_COLUMN = [(0.20, 0.0), (4.62, 0.0), (4.75, 0.055)]
 # 15 rings along z -1.5..1.5: ends full, hazard field insets 0.03 / 0.045
-R_ISLAND = [(-1.50, 0.0), (-1.44, 0.0), (-1.40, 0.03), (-1.10, 0.045), (-1.00, 0.03),
-            (-0.60, 0.045), (-0.50, 0.03), (0.00, 0.045), (0.50, 0.03), (0.60, 0.045),
-            (1.00, 0.03), (1.10, 0.045), (1.40, 0.03), (1.44, 0.0), (1.50, 0.0)]
+R_ISLAND = [(-1.50, 0.0), (-1.44, 0.0), (-1.40, 0.0), (-1.10, 0.0), (-1.00, 0.0),
+            (-0.60, 0.0), (-0.50, 0.0), (0.00, 0.0), (0.50, 0.0), (0.60, 0.0),
+            (1.00, 0.0), (1.10, 0.0), (1.40, 0.0), (1.44, 0.0), (1.50, 0.0)]
 assert len(R_ISLAND) == 15
 # 33 rings along y 0.44..2.34: base, banded body, recessed blank dial (1.56..2.02
 # inset 0.075), top cap. Flat caps at 0.44 and 2.34 inset 0.
@@ -83,7 +83,7 @@ R_PUMP = [
 assert len(R_PUMP) == 33
 assert all(R_PUMP[j][0] < R_PUMP[j + 1][0] for j in range(32))
 # 65 rings along y 0.2..3.0: alternate inset 0 / 0.03 (siding boards)
-R_KIOSK = [(round(0.2 + 2.8 * i / 64.0, 5), 0.0 if i % 2 == 0 else 0.03) for i in range(65)]
+R_KIOSK = [(round(0.2 + 2.8 * i / 64.0, 5), 0.0) for i in range(65)]
 # 13 rings along z -2.3..2.3: gable roof with 3 standing seams at z -1.2 / 0 / 1.2
 R_ROOF = [(-2.30, 0.0), (-2.20, 0.0)]
 for _s in (-1.2, 0.0, 1.2):
@@ -92,11 +92,11 @@ R_ROOF += [(2.20, 0.0), (2.30, 0.0)]
 assert len(R_ROOF) == 13
 # 18 rings along z -2.07..-1.93: beveled door leaf, raised panel front and back
 _DOOR_FRONT = [
-    (-2.070, 0.000), (-2.064, 0.000), (-2.060, 0.014), (-2.052, 0.030),
-    (-2.044, 0.030), (-2.040, 0.045), (-2.032, 0.045), (-2.028, 0.060),
-    (-2.014, 0.060), (-1.994, 0.014),
+    (-2.140, 0.000), (-2.134, 0.000), (-2.130, 0.014), (-2.122, 0.030),
+    (-2.114, 0.030), (-2.110, 0.045), (-2.102, 0.045), (-2.098, 0.060),
+    (-2.084, 0.060), (-2.064, 0.014),
 ]
-_MIRROR = [(-4.0 - z, ins) for (z, ins) in _DOOR_FRONT[:8]]
+_MIRROR = [(-4.14 - z, ins) for (z, ins) in _DOOR_FRONT[:8]]
 R_DOORLEAF = _DOOR_FRONT + list(reversed(_MIRROR))
 assert len(R_DOORLEAF) == 18
 assert all(R_DOORLEAF[j][0] < R_DOORLEAF[j + 1][0] for j in range(17))
@@ -116,10 +116,10 @@ assert len(R_WINGLASS) == 20
 assert all(R_WINGLASS[j][0] < R_WINGLASS[j + 1][0] for j in range(19))
 # side window: 15 rings along x 6.43..6.57 (arch profile in y-z), recessed glass
 # field (inset 0.02) with end frames
-R_SIDEWIN = [(round(6.43 + 0.14 * i / 14.0, 5), 0.0 if i in (0, 1, 13, 14) else 0.02)
+R_SIDEWIN = [(round(6.36 + 0.14 * i / 14.0, 5), 0.0 if i in (0, 1, 13, 14) else 0.02)
              for i in range(15)]
 # pylon pole: 6 rings along y 0.20..4.80
-R_PYLON_POLE = [(0.20, 0.0), (0.50, 0.0), (4.20, 0.0), (4.30, 0.015), (4.72, 0.015), (4.80, 0.0)]
+R_PYLON_POLE = [(0.20, 0.0), (0.50, 0.0), (2.60, 0.0), (2.70, 0.015), (3.12, 0.015), (3.20, 0.0)]
 assert len(R_PYLON_POLE) == 6
 # pylon sign: 18 rings along z -7.10..-6.90, framed recessed blank panel
 _SIGN_FRONT = [
@@ -155,9 +155,9 @@ PARTS = [
     # ------------- RedrockFuel_Paint (28 parts, 4472 tris; all hull) -------------
     ("Apron", "Paint", (24.0, 0.2, 16.0), (0.0, 0.1, 0.0), "#B4B2A6", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_APRON)),
-    ("Canopy", "Paint", (18.0, 0.5, 11.0), (0.0, 5.0, 0.0), "#7E8890", 220, "prism",
+    ("Canopy", "Paint", (18.0, 0.1, 11.0), (0.0, 4.8, 0.0), "#7E8890", 220, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CANOPY)),
-    ("Canopy_Fascia", "Paint", (18.4, 0.7, 11.4), (0.0, 5.2, 0.0), "#984436", 300, "prism",
+    ("Canopy_Fascia", "Paint", (18.4, 0.65, 11.4), (0.0, 5.175, 0.0), "#984436", 300, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_FASCIA)),
     ("Canopy_Cap", "Paint", (18.2, 0.1, 11.2), (0.0, 5.55, 0.0), "#6A6E72", 80, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_CAP)),
@@ -189,17 +189,17 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_KIOSK)),
     ("Kiosk_Roof", "Paint", (5.6, 0.5, 4.6), (9.0, 3.25, 0.0), "#8B939C", 260, "prism",
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
-    ("Kiosk_DoorLeaf", "Paint", (0.9, 2.0, 0.14), (10.0, 1.2, -2.0), "#6A5040", 140, "prism",
+    ("Kiosk_DoorLeaf", "Paint", (0.9, 2.0, 0.14), (10.0, 1.3, -2.07), "#6A5040", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOORLEAF)),
-    ("Kiosk_DoorThreshold", "Paint", (1.1, 0.1, 0.24), (10.0, 0.25, -2.0), "#907060", 24, "prism",
+    ("Kiosk_DoorThreshold", "Paint", (1.1, 0.1, 0.24), (10.0, 0.25, -2.12), "#907060", 24, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_THRESHOLD)),
-    ("Kiosk_DoorHead", "Paint", (1.2, 0.14, 0.2), (10.0, 2.27, -2.0), "#6A5040", 30, "prism",
+    ("Kiosk_DoorHead", "Paint", (1.2, 0.14, 0.2), (10.0, 2.37, -2.1), "#6A5040", 30, "prism",
      dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOORHEAD)),
-    ("Kiosk_WinGlass", "Paint", (1.6, 1.2, 0.14), (8.0, 1.8, -2.0), "#3B4A5A", 160, "prism",
+    ("Kiosk_WinGlass", "Paint", (1.6, 1.2, 0.14), (8.0, 1.8, -2.07), "#3B4A5A", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINGLASS)),
-    ("Kiosk_SideWin", "Paint", (0.14, 1.2, 1.2), (6.5, 1.8, -0.6), "#3B4A5A", 150, "prism",
+    ("Kiosk_SideWin", "Paint", (0.14, 1.2, 1.2), (6.43, 1.8, -0.6), "#3B4A5A", 150, "prism",
      dict(axis="x", prof="arch", c=0.0, cap="fan", style="box", rings=R_SIDEWIN)),
-    ("Pylon_Pole", "Paint", (0.3, 4.6, 0.3), (-11.0, 2.5, -7.0), "#6A5040", 48, "prism",
+    ("Pylon_Pole", "Paint", (0.3, 3.0, 0.3), (-11.0, 1.7, -7.0), "#6A5040", 48, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PYLON_POLE)),
     ("Pylon_Sign", "Paint", (1.6, 1.6, 0.2), (-11.0, 4.0, -7.0), "#984436", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_PYLON_SIGN)),

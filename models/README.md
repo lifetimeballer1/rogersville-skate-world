@@ -646,7 +646,7 @@ run in the build chat.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 4,472 | 4,472 | 8,944 | 28/28 | 0 | 0 | 2 | 1024 | 784,432 B (766 KB) | `076fcd15790a8dc5c0c4f5e019c1dda653e2e855c586f1c3b86fa3efdce67cc9` |
+| 4,472 | 4,472 | 8,944 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
 
 - **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
   `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
@@ -657,29 +657,34 @@ run in the build chat.
   column nodes `RedrockFuel_Column_00/01/10/11/20/21`. No building added to
   `MODEL_IDS`.
 - **Parts (28, all hull, 0 detail, exact spec AABBs):** `Apron` 160
-  (concrete slab 24 x 0.2 x 16 m with edge grooves), `Canopy` 220 (flat deck
-  18 x 0.5 x 11 m), `Canopy_Fascia` 300 (brick-red blank fascia 18.4 x 0.7 x
-  11.4 m, raised trim bands + recessed ribbed field), `Canopy_Cap` 80
-  (18.2 x 0.1 x 11.2 m), 6 `Column_00..21` 90 each = 540 (0.32 x 4.55 x 0.32 m
-  15-gon steel columns with top collar), `Island_0/1` 120 each = 240 (0.8 x
-  0.24 x 3 m), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x 1.9 x 0.5 m old
-  pumps with recessed blank dial band), `Kiosk_Body` 520 (5 x 2.8 x 4 m
-  fire-damaged box with 32 siding grooves), `Kiosk_Roof` 260 (5.6 x 0.5 x 4.6 m
-  gable roof with 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
-  chamfered raised-panel leaf), `Kiosk_DoorThreshold` 24, `Kiosk_DoorHead` 30
-  (pent profile), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m, 4 recessed panes +
-  3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m pointed-arch profile with
-  recessed glass field), `Pylon_Pole` 48 (0.3 x 4.6 x 0.3 m), `Pylon_Sign` 140
-  (1.6 x 1.6 x 0.2 m framed recessed blank panel), `Sandbags_A` 160 (3 x 0.5 x
-  0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m), `FillCaps` 100 (2.8 x 0.12 x
-  1 m low pad, 4 round caps painted on top). Total 4,472 = spec budget
-  exactly; no part skipped or dropped.
-- **Ink:** one merged `RedrockFuel_ink` shell over all 28 hull parts,
+  (concrete slab 24 x 0.2 x 16 m with edge grooves), `Canopy` 220 (flat soffit
+  deck 18 x 0.1 x 11 m, y 4.75..4.85), `Canopy_Fascia` 300 (brick-red blank
+  fascia 18.4 x 0.65 x 11.4 m, y 4.85..5.50, raised trim bands + recessed
+  ribbed field), `Canopy_Cap` 80 (18.2 x 0.1 x 11.2 m seated on the fascia top,
+  y 5.50..5.60), 6 `Column_00..21` 90 each = 540 (0.32 x 4.55 x 0.32 m 15-gon
+  steel columns with top collar on the apron and canopy underside), `Island_0/1`
+  120 each = 240 (flat 0.8 x 0.24 x 3 m blocks, bottom y 0.20, top y 0.44,
+  hazard painted on the sides), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x
+  1.9 x 0.5 m old pumps on the island tops with recessed blank dial band),
+  `Kiosk_Body` 520 (flat-walled 5 x 2.8 x 4 m fire-damaged box), `Kiosk_Roof`
+  260 (solid 5.6 x 0.5 x 4.6 m convex gable with flat soffit on the wall top
+  y 3.0 and 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
+  chamfered raised-panel leaf on the wall plane z -2.0 and threshold),
+  `Kiosk_DoorThreshold` 24 (on the apron), `Kiosk_DoorHead` 30 (pent profile
+  above the leaf), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m on the wall plane,
+  4 recessed panes + 3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m
+  pointed-arch side window on the x 6.5 wall plane, mullions painted),
+  `Pylon_Pole` 48 (0.3 x 3.0 x 0.3 m, stops at y 3.2 under the sign), `Pylon_Sign`
+  140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
+  `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
+  `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
+  Total 4,472 = spec budget exactly; no part skipped or dropped.
+- **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
   Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
-  source verts, 4,472 ink tris, max displacement 0.0750 m (2.5x cap, 302 verts
+  source verts, 4,472 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
   clamped), 5 grounded verts, 2,394 inner faces dropped.
 - **Paint:** one 1024 px hand-painted atlas
-  (`models/redrock-fuel/redrock-fuel-paint.png`, 98,081 B, 28 tiles: Apron,
+  (`models/redrock-fuel/redrock-fuel-paint.png`, 98,128 B, min luma 40.07, 28 tiles: Apron,
   Canopy, Canopy_Fascia, Kiosk_Body 256 px; Canopy_Cap, Kiosk_Roof,
   Pump_00/01/10/11 192 px; Kiosk_DoorLeaf, Pylon_Sign, Kiosk_WinGlass,
   Sandbags_A, Sandbags_B 160 px; Island_0/1, Kiosk_SideWin, FillCaps,
@@ -693,7 +698,8 @@ run in the build chat.
   or lettering); window frames, panes, muntins and cracks; island hazard
   stripes; sandbag rows, seams, stitches; 4 round caps on the FillCaps top
   face; column rust and base grime. No logo, brand text, price digits or pump
-  labels anywhere. `mat_redrock-fuel` roughness 0.95, metallic 0, specular
+  labels anywhere. Faces that box mapping would stretch over 3x use an
+  isotropic sub-rect of their tile. `mat_redrock-fuel` roughness 0.95, metallic 0, specular
   0.10; `Col` 3-step vertex colour on the paint mesh only. The ink material
   follows the shared style rule (roughness 1.0, specular 0, backface cull, no
   `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
@@ -705,10 +711,14 @@ run in the build chat.
 - **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
   Class building, ink 0.030 m and a 4,472-tri budget (all 28 parts hull). Two
   new profiles were added for this build: `15` (15-gon columns, exact AABB) and
-  `arch` (pointed-arch side window). `FillCaps` is one low manifold pad inside
-  the spec AABB with the 4 round tank caps painted on its top face (paint
-  only). The old GLB baseline (424,604 B, 22.95 x 5.63 x 17.56 m paint bounds)
-  is replaced by the 24.0 x 16.0 x 5.6 m spec footprint.
+  `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
+  spec AABB with the 4 round tank caps painted on its top face (paint only);
+  side-window mullions are painted; no ice box part is in the spec or mesh.
+  The old GLB baseline (424,604 B, 22.95 x 5.63 x 17.56 m paint bounds) is
+  replaced by the 24.0 x 16.0 x 5.6 m spec footprint. Fix pass 1 fixed the
+  kiosk roof caps/float, pylon pole through the sign, canopy nesting, island
+  bearing faces, kiosk openings on the wall planes, UV stretch and the atlas
+  luma floor (see the spec fix pass notes).
 - **Files:** `models/redrock-fuel/redrock-fuel.glb`,
   `redrock-fuel.blend` (editable, 28 separate paint parts + ink + 28 empties +
   root), `redrock-fuel-paint.png`, builder scripts in

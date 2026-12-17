@@ -1,0 +1,89 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 210551 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Apron              tris  160 faces  84 vol ok
+part Canopy             tris  220 faces 110 vol ok
+part Canopy_Fascia      tris  300 faces 150 vol ok
+part Canopy_Cap         tris   80 faces  44 vol ok
+stage built 4 new parts, col steps [184, 29, 175]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 224068 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Column_00          tris   90 faces  60 vol ok
+part Column_01          tris   90 faces  60 vol ok
+part Column_10          tris   90 faces  60 vol ok
+part Column_11          tris   90 faces  60 vol ok
+part Column_20          tris   90 faces  60 vol ok
+part Column_21          tris   90 faces  60 vol ok
+stage built 6 new parts, col steps [174, 54, 132]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 230167 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Island_0           tris  120 faces  64 vol ok
+part Island_1           tris  120 faces  64 vol ok
+part Pump_00            tris  260 faces 130 vol ok
+part Pump_01            tris  260 faces 130 vol ok
+part Pump_10            tris  260 faces 130 vol ok
+part Pump_11            tris  260 faces 130 vol ok
+stage built 6 new parts, col steps [296, 68, 284]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 241689 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Kiosk_Body         tris  520 faces 264 vol ok
+part Kiosk_Roof         tris  260 faces 140 vol ok
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 210586 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Apron              tris  160 faces  84 vol ok
+part Canopy             tris  220 faces 110 vol ok
+part Canopy_Fascia      tris  300 faces 150 vol ok
+part Canopy_Cap         tris   80 faces  44 vol ok
+stage built 4 new parts, col steps [184, 29, 175]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 222941 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Column_00          tris   90 faces  60 vol ok
+part Column_01          tris   90 faces  60 vol ok
+part Column_10          tris   90 faces  60 vol ok
+part Column_11          tris   90 faces  60 vol ok
+part Column_20          tris   90 faces  60 vol ok
+part Column_21          tris   90 faces  60 vol ok
+stage built 6 new parts, col steps [174, 54, 132]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 230273 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Island_0           tris  120 faces  64 vol ok
+part Island_1           tris  120 faces  64 vol ok
+part Pump_00            tris  260 faces 130 vol ok
+part Pump_01            tris  260 faces 130 vol ok
+part Pump_10            tris  260 faces 130 vol ok
+part Pump_11            tris  260 faces 130 vol ok
+stage built 6 new parts, col steps [296, 68, 284]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 241998 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Kiosk_Body         tris  520 faces 264 vol ok
+part Kiosk_Roof         tris  260 faces 140 vol ok
+part Kiosk_DoorLeaf     tris  140 faces  70 vol ok
+part Kiosk_DoorThreshold tris   24 faces  16 vol ok
+stage built 4 new parts, col steps [276, 13, 201]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 254005 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Kiosk_DoorHead     tris   30 faces  20 vol ok
+part Kiosk_WinGlass     tris  160 faces  84 vol ok
+part Kiosk_SideWin      tris  150 faces  80 vol ok
+part Pylon_Pole         tris   48 faces  28 vol ok
+part Pylon_Sign         tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [142, 11, 129]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 260790 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Sandbags_A         tris  160 faces  88 vol ok
+part Sandbags_B         tris  160 faces  88 vol ok
+part FillCaps           tris  100 faces  50 vol ok
+stage built 3 new parts, col steps [101, 28, 97]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 265881 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..5.6000 z -8.0000..8.0000
+INK src_verts=2292 src_tris=4472 -> verts=2292 tris=4472 maxdisp=0.0750 clamped=200 grounded=5 dropped_inner=2394
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.blend 318179 bytes (editable, 28 parts + ink + 28 empties)
+GROUP Paint -> RedrockFuel_Paint parts=28 tris=4472 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb 718348 bytes (701.5 KB) sha256=1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2
+BUILD_DONE
