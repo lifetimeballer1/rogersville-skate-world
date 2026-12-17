@@ -1369,3 +1369,13 @@
 - **(c) Fastener marks PASS:** rivets on each tile (deck 6, pier 3, cap 6, abutment 3); rebar painted on deck edge. Minor: rivets on bare concrete read as form-tie marks only.
 - **(d) Raised geometry PASS:** Deck raised in build to y 7.0–7.65 (top 0.05 above `East_Stub` top 7.6); `Pier_Cap` y 6.6–7.0, 0.6 m wider (x 0.7–3.3) and deeper (z -2.4..2.4) than `Pier` shaft x 1.3–2.7, z -1.2..1.2 — real raised cap under deck; `Abutment_West` x -12..-8 and `Abutment_East` x 9..12, y 0–7.0 carry deck and stub; `Pier` y 0–7.0 stands in creek slab top 0.3.
 - **(e) Reads at iPhone size PASS:** block courses, moss base, deck centre line and gap read clearly. **WALLS PASS 8/10.**
+
+## Queue check: bridge-broken-span GROUND (creek, banks, props) — 51d2fc42 — PASS 8/10
+
+- **Built head:** `51d2fc42` (GLB 712,224 B). **Gates PASS:** paint 4,354; total 8,708; draws 2; GLB 712,224 B; atlas 1024 min luma 40, 0 px < 30; ink 45 mm; spec PASS.
+- **Region:** `Creek_Slab`, `Kudzu_Bank_L`, `Kudzu_Bank_R` (`Kudzu_Deck` and other top parts scored in ROOF; rubble and fallen chunk in DOORS; pier and abutments in WALLS).
+- **(a) Clean value bands PASS:** `paint_creek` and `paint_kudzu` use `bands3`; 0 hatch / 0 blobs / 0 wear.
+- **(b) Seam lines PASS:** creek 4 current lines + mud-bank strips top and bottom with seams; kudzu leaf polygons outlined + 3 vine lines + base seam.
+- **(c) Fastener marks PASS:** rivets on both tiles (creek 6, kudzu 6). Minor: rivets on open water read as painted flecks only.
+- **(d) Raised geometry PASS:** creek slab y 0–0.3, x -12..12, z -4.5..4.5; `Kudzu_Bank_L` x -6.2..-3.8, y 0.3–1.6, z -4.5..-2.5 raised 0.1 m (was 1.2 tall, now 1.3) on the creek edge; `Kudzu_Bank_R` x 2.2–4.2, y 0.3–1.4, z 2.8–4.4 raised 0.1 m (was 1.0, now 1.1). Both banks are real pent/rect volumes 1.0–1.3 m above water, not flat decals.
+- **(e) Reads at iPhone size PASS:** teal current lines, mud edge, moss lumps and green kudzu banks read clearly. **GROUND PASS 8/10.**
