@@ -169,6 +169,8 @@ else:
     if crlf(old_tail, t) not in t:
         raise SystemExit("ERROR build extras tail anchor missing")
     t = t.replace(crlf(old_tail, t), crlf(new_tail, t), 1)
+    for old_c in ("4556", "4688", "4988"):
+        t = t.replace(old_c, "5168")
     t = MARKER + "\n" + t
     write(BUILD, t)
     print("patched:", BUILD)

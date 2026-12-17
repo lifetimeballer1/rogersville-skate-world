@@ -168,6 +168,12 @@ else:
     if crlf(old_geom, t) not in t:
         raise SystemExit("ERROR build_geom anchor missing")
     t = t.replace(crlf(old_geom, t), crlf(new_geom, t), 1)
+    for old_c, new_c in (("assert src_tris == 4556", "assert src_tris == 4688"),
+                         ('root["source_tris"] = 4556', 'root["source_tris"] = 4688'),
+                         ("assert paint_tris == 4556", "assert paint_tris == 4688"),
+                         ("4556 paint + 4556 ink", "4688 paint + 4688 ink")):
+        if old_c in t:
+            t = t.replace(old_c, new_c)
     t = MARKER + "\n" + t
     write(BUILD, t)
     print("patched:", BUILD)
