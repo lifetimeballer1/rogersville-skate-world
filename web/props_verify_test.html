@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night-prop verifier</title>
+<style>body{background:#172129;color:#f6f3ec;font:14px system-ui;padding:16px}
+.ok{color:#8fe3a4}.bad{color:#ffb3a6}.skip{color:#ffd58a}canvas{display:block;margin:10px 0;border:1px solid #3a4a58}</style></head>
+<body><h1>Night-prop verifier (verifier prop list)</h1><div id="out"></div>
+<script type="importmap">
+{ "imports": { "three": "/web/three.module.js", "three/addons/": "/web/examples/jsm/" } }
+</script>
+<script type="module">
+// Verifier-only harness page. Never base game code and never shipped on the
+// base branch: it lives on the verify/* branch only. Each night-prop rebuild
+// PR adds one static-prop id entry to PROP_LIST below.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MODEL_IDS, createModelPack } from '/web/model_pack.js';
+
+export const PROP_LIST = [
+  {
+    id: 'prop-floodlight', slot: 'floodlight', kind: 'static prop', draws: 2,
+    paintTris: 956, inkTris: 956, parts: 21, inkThickness: 0.008, atlasPx: 1024,
+    bounds: { x: [-0.30, 0.30], y: [0.00, 4.00], z: [-0.30, 0.30] },
+    materials: ['mat_prop-floodlight', 'ink'],
+    meshNames: ['PropFloodlight_Paint', 'PropFloodlight_ink'],
+    rootName: 'PropFloodlight_Root',
+  },
+  {
+    id: 'prop-sandbag-stack', slot: 'sandbag_stack', kind: 'static prop', draws: 2,
+    paintTris: 936, inkTris: 936, parts: 14, inkThickness: 0.008, atlasPx: 1024,
+    bounds: { x: [-0.60, 0.60], y: [0.00, 0.48], z: [-0.305, 0.305] },
+    materials: ['mat_prop-sandbag-stack', 'ink'],
+    meshNames: ['PropSandbagStack_Paint', 'PropSandbagStack_ink'],
+    rootName: 'PropSandbagStack_Root',
+  },
+];
+
+const out = document.getElementById('out'); let fails = 0, skips = 0;
+const ok = (c, m) => {
+  const d = document.createElement('div'); d.className = c ? 'ok' : 'bad';
+  d.textContent = (c ? 'PASS ' : 'FAIL ') + m; out.appendChild(d); if (!c) fails++;
+};
+const skip = (m) => {
+  const d = document.createElement('div'); d.className = 'skip'; d.textContent = 'SKIP ' + m;
+  out.appendChild(d); skips++;
+};
+const pack = createModelPack({ GLTFLoader, baseUrl: '/models/' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(360, 480); renderer.setClearColor(0x24323c);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x33404a, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(32, 360 / 480, 0.1, 100);
+
+for (const e of PROP_LIST) {
+  ok(MODEL_IDS.nightProps && MODEL_IDS.nightProps[e.slot] === e.id,
+    `${e.id}: MODEL_IDS.nightProps.${e.slot} === '${e.id}'`);
+  const listed = await pack.readManifest();
+  if (listed && !listed.has(e.id)) { skip(`${e.id}: not in this branch's models/manifest.json (checked on its own verify branch)`); continue; }
+  const gltf = await pack.load(e.id);
+  const rep = pack.report();
+  ok(!!gltf, `${e.id}: loads through modelPack (manifest ${rep.manifest}, listed ${rep.listed ? rep.listed.includes(e.id) : 'probe'})`);
+  if (!gltf) continue;
+  const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const names = meshes.map(m => m.name).sort();
+  ok(meshes.length === e.draws, `${e.id}: ${meshes.length} draw meshes (expected ${e.draws})`);
+  ok(e.meshNames.every(n => names.includes(n)), `${e.id}: mesh names ${names.join(' + ')}`);
+  let tris = 0; const mats = new Set();
+  for (const m of meshes) {
+    const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => mats.add(x && x.name));
+  }
+  ok(tris === e.paintTris + e.inkTris,
+    `${e.id}: ${tris} tris = ${e.paintTris} paint + ${e.inkTris} ink (expected ${e.paintTris + e.inkTris})`);
+  ok([...mats].sort().join(',') === [...e.materials].sort().join(','),
+    `${e.id}: materials ${[...mats].join(', ')}`);
+  let skinned = 0; gltf.scene.traverse(o => { if (o.isSkinnedMesh) skinned++; });
+  ok(skinned === 0 && !(gltf.animations && gltf.animations.length),
+    `${e.id}: static prop (0 skinned meshes, 0 clips)`);
+  gltf.scene.updateMatrixWorld(true);
+  const paint = meshes.find(m => m.name.endsWith('_Paint')), ink = meshes.find(m => m.name.endsWith('_ink'));
+  const box = new THREE.Box3().setFromObject(paint); const b = e.bounds;
+  const near = (a, c) => Math.abs(a - c) <= 1e-3;
+  ok(near(box.min.x, b.x[0]) && near(box.max.x, b.x[1]) && near(box.min.y, b.y[0]) && near(box.max.y, b.y[1])
+    && near(box.min.z, b.z[0]) && near(box.max.z, b.z[1]),
+    `${e.id}: paint bounds x ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}, y ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}, z ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)} (min y ${box.min.y.toFixed(4)})`);
+  const ibox = new THREE.Box3().setFromObject(ink);
+  const grow = Math.max(ibox.min.x - box.min.x, box.max.x - ibox.max.x, ibox.min.z - box.min.z, box.max.z - ibox.max.z, ibox.max.y - box.max.y);
+  ok(grow > 0 && grow <= e.inkThickness + 0.006, `${e.id}: ink shell grows ${grow.toFixed(4)} m on paint (class ${e.inkThickness} m)`);
+  const root = gltf.scene.getObjectByName(e.rootName);
+  const ud = (root && root.userData) || {};
+  ok(ud.ink_thickness === e.inkThickness && ud.style === 'painted-ink-v1',
+    `${e.id}: root extras style=${ud.style}, ink_thickness=${ud.ink_thickness}, source_mesh_count=${ud.source_mesh_count}`);
+  const holder = new THREE.Group();
+  holder.add(gltf.scene.clone(true));
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.8, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0xb0552a, roughness: 0.9 }));
+  post.position.set(1.2, 0.9, 0); holder.add(post);
+  scene.add(holder);
+  const H = b.y[1], S = Math.max(H, 1.8);
+  cam.fov = 36; cam.updateProjectionMatrix();
+  cam.position.set(S * 1.25, S * 0.62, S * 1.82); cam.lookAt(S * 0.0875, S * 0.47, 0);
+  renderer.render(scene, cam);
+  scene.remove(holder);
+}
+document.title = fails ? 'FAIL' : 'PASS';
+const s = document.createElement('div'); s.textContent = fails ? fails + ' FAILURES' : (skips ? 'ALL PASS (' + skips + ' skipped)' : 'ALL PASS'); out.appendChild(s);
+window.__propsVerify = { list: PROP_LIST.map(e => e.id), fails, skips, title: document.title };
+</script></body></html>
