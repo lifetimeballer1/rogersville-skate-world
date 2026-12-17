@@ -102,6 +102,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
 | `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
+| Raider C — Night | `raider-night-c` | ~1.86 m tall | Night raid variant C (scoped bolt-action rifle + pack); rigged with the same 19 bones and 17 clips |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -225,6 +226,40 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
+`raider-night-c` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night-c.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): night
+raider C, hooded masked scavenger in a tan field jacket with a small olive pack
+and an old scoped bolt-action rifle held low across the body (the owner allows
+guns for raider C). New variant id, not wired in `web/model_pack.js` yet;
+shares the skeleton, clip names, height and budgets of `raider-night`. 34
+parts, all hull, 0 detail: 18 body parts (`RaiderNightC_Body`: body + field
+jacket), 5 hood parts (`RaiderNightC_Gear_Hood`: hood crown, collar, mask, 2
+straps), 3 pack parts (`RaiderNightC_Gear_Pack`: pack body, 2 shoulder straps),
+8 rifle parts (`RaiderNightC_Gear_Rifle`: butt stock, stock wrist, receiver,
+fore-end, barrel, muzzle, magazine, scope). 3564 paint tris + 3564 ink tris =
+7128, 5 draws, 2 materials (`mat_raider-night-c`, `ink`), one 1024 px
+hand-painted atlas (`models/raider-night-c/raider-night-c-paint.png`, 34 tiles,
+3 value bands + hatching). Nodes: `RaiderNightC_Root`, `RaiderNightC_Armature`
+(skin, 19 bones), `RaiderNightC_Body`, `RaiderNightC_Gear_Hood`,
+`RaiderNightC_Gear_Pack`, `RaiderNightC_Gear_Rifle`, `RaiderNightC_ink` (one
+merged shell over the 34 hull parts at 0.012 m; no detail rows). 1.86 m to the
+hood top, 0.74 m wide, 1.115 m deep with the rifle (muzzle forward to z -0.785,
+butt near the right hip at z +0.33), feet at y 0, front -Z. 17 clips with the
+exact names: `Idle` (3 s loop, rifle held low, muzzle down-forward), `Walk`
+(0.8 s cautious approach loop, about 1.0 m/s), `Point` (aim / fire one-shot,
+44 f, no jump) and 14 low-key Idle/Walk-derived fill clips (`SkatePush`,
+`SkateCruise`, `Ollie`, `Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`,
+`SkateGlide`, `SkateOllie`, `Bail`, `IdleLook`, `EmoteWave`, `Victory`; aliases
+`SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`, `Fall`<-`Bail`); all clips
+loop-clean except `Point`. Arm swing stays small so the skinned rifle stays
+coherent. The rifle has no text, serials or brand marks. The ink material
+follows the style/verifier rule (roughness 1.0, specular 0, backface cull, no
+`COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step
+vertex colour is on the painted mesh only. Builder scripts:
+`models/raider-night-c/build/`. Editable source
+`models/raider-night-c/raider-night-c.blend` (packed atlas); GLB 685,816
+bytes, SHA-256 `3dd17679b55fd3500e17eb53f000e51cdfbe55197cd0e181435bc3c034d0d4e7`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
