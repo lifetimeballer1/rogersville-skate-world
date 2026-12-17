@@ -383,6 +383,11 @@
       "bytes": 217448
     },
     {
+      "id": "prop-sandbag-stack",
+      "file": "prop-sandbag-stack/prop-sandbag-stack.glb",
+      "bytes": 206472
+    },
+    {
       "id": "prop-town-sign",
       "file": "prop-town-sign/prop-town-sign.glb",
       "bytes": 182152
