@@ -1,3 +1,4 @@
+# fixpass4-country-church-per-face-uv-inset
 # Country-church rebuild (spec models/specs/country-church.md) - runs LIVE in
 # the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. Staged: STAGE=0 resets the scene and makes the two
@@ -341,17 +342,39 @@ def assign_uv(obj, p, rect):
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
     x0, y0, x1, y1 = rect
-    ext = ((xmin, xmax), (ymin, ymax), (zmin, zmax))
-    tpx = x1 - x0
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
+        _xs = [vs[me.loops[li].vertex_index].co.x for li in poly.loop_indices]
+        _ys = [vs[me.loops[li].vertex_index].co.z for li in poly.loop_indices]
+        _zs = [-vs[me.loops[li].vertex_index].co.y for li in poly.loop_indices]
+        _xlo = min(_xs); _xhi = max(_xs)
+        _ylo = min(_ys); _yhi = max(_ys)
+        _zlo = min(_zs); _zhi = max(_zs)
+        if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
+            _fw = _zhi - _zlo; _fh = _yhi - _ylo
+        elif abs(ny) >= abs(nz):
+            _fw = _xhi - _xlo; _fh = _zhi - _zlo
+        else:
+            _fw = _xhi - _xlo; _fh = _yhi - _ylo
+        _tw = x1 - x0; _th = y1 - y0
+        _pad = 1.0
+        _sc = (min(_tw, _th) - 2.0 * _pad) / max(_fw, _fh, 1e-9)
+        _ox = x0 + 0.5 * (_tw - _fw * _sc)
+        _oy = y0 + 0.5 * (_th - _fh * _sc)
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
-            sv = (co.x, co.z, -co.y)
-            u, v = face_uv(sv, nx, ny, nz, ext, tpx)
-            px = x0 + u * (x1 - x0)
-            py = y0 + v * (y1 - y0)
+            sx_, sy_, sz_ = co.x, co.z, -co.y
+            if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
+                _p = sz_ - _zlo; _q = _yhi - sy_
+            elif abs(ny) >= abs(nz):
+                _p = sx_ - _xlo; _q = sz_ - _zlo
+            else:
+                _p = sx_ - _xlo; _q = _yhi - sy_
+            px = _ox + _p * _sc
+            py = _oy + _q * _sc
+            px = (x0 + _pad) if px < (x0 + _pad) else ((x1 - _pad) if px > (x1 - _pad) else px)
+            py = (y0 + _pad) if py < (y0 + _pad) else ((y1 - _pad) if py > (y1 - _pad) else py)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
