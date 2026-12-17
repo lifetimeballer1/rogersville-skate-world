@@ -102,6 +102,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
 | `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
+| Raider B — Night | `raider-night-b` | ~1.86 m tall | Night raid variant B (flashlight + pack); rigged with the same 19 bones and 17 clips |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -224,6 +225,40 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
+
+`raider-night-b` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night-b.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): night
+raider B, hooded masked scavenger in a dark jacket with a large kit pack and a
+flashlight in the right hand. New variant id, not wired in `web/model_pack.js`
+yet; shares the skeleton, clip names, height and budgets of `raider-night`.
+33 parts (32 hull, 1 detail): 12 body parts (`RaiderNightB_Body`), 6 jacket
+parts (`RaiderNightB_Gear_Jacket`: jacket body, hem, 2 upper sleeves, 2 fore
+sleeves), 5 head parts (`RaiderNightB_Gear_Head`: hood crown, collar, mask, 2
+straps), 10 pack parts (`RaiderNightB_Gear_Pack`: pack body, flap, bedroll,
+2 shoulder straps, 2 buckles, flashlight body, head, lens). 3524 paint tris +
+3500 ink tris = 7024, 5 draws, 2 materials (`mat_raider-night-b`, `ink`), one
+1024 px hand-painted atlas (`models/raider-night-b/raider-night-b-paint.png`,
+33 tiles, 3 value bands + hatching). Nodes: `RaiderNightB_Root`,
+`RaiderNightB_Armature` (skin, 19 bones), `RaiderNightB_Body`,
+`RaiderNightB_Gear_Jacket`, `RaiderNightB_Gear_Head`, `RaiderNightB_Gear_Pack`,
+`RaiderNightB_ink` (one merged shell over the 32 hull parts at 0.012 m;
+`Flash_Lens` is the only detail row, painted only). 1.86 m to the hood top,
+0.74 m wide, feet at y 0, front -Z; the kit pack reaches z +0.43 and the
+flashlight points forward -Z from the right mitt. 17 clips with the exact
+names: `Idle` (3 s loop, flashlight held low and scanning), `Walk` (0.8 s
+steady approach loop, about 1.1 m/s), `Point` (shove / light-in-face one-shot,
+no jump) and 14 low-key Idle/Walk-derived fill clips (`SkatePush`,
+`SkateCruise`, `Ollie`, `Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`,
+`SkateGlide`, `SkateOllie`, `Bail`, `IdleLook`, `EmoteWave`, `Victory`; the
+legacy aliases are `SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`,
+`Fall`<-`Bail`); all clips loop-clean except `Point`. The ink material follows
+the style/verifier rule (roughness 1.0, specular 0, backface cull, no
+`COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step
+vertex colour is on the painted mesh only. Builder scripts:
+`models/raider-night-b/build/`. Editable source
+`models/raider-night-b/raider-night-b.blend` (packed atlas); GLB 662,824
+bytes, SHA-256 `746184a81fa6b920febf797108f16ba38e1bab879f1e801145a393c4af5ed497`.
 
 ## Buildings
 
