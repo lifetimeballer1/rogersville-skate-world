@@ -14,7 +14,13 @@ export const GUIDE_STEPS = [
   { id: 'claim',   text: 'Claim the white house at 1205' },
   { id: 'build',   text: 'Barricade the front door' },
   { id: 'morning', text: 'Survive until morning' },
+  { id: 'church', text: 'Ride to First Light Chapel' },
+  { id: 'strip', text: 'Push on to The Strip' },
 ];
+export const GUIDE_DESTINATIONS = Object.freeze({
+  church: Object.freeze({ x: 1108.2, y: -1090.6, radius: 35, name: 'First Light Chapel' }),
+  strip: Object.freeze({ x: 2180, y: -2650, radius: 45, name: 'The Strip' }),
+});
 
 export const GUIDE_HINTS = {
   board: 'Walk to the board. Step on it.',
@@ -23,6 +29,8 @@ export const GUIDE_HINTS = {
   claim: 'Stand on the house lot. Tap Claim this lot.',
   build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
   morning: 'Stay alive until dawn.',
+  church: 'Follow Turner Lindsey to the real church at 51 Turner Lindsey. Bike is faster than the board now.',
+  strip: 'Expeditions can span nights. Lee Street is a forward stash on the way.',
 };
 
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -423,6 +431,13 @@ export function createGuidedStart(opts) {
       }
       return;
     }
+    const destStep = GUIDE_DESTINATIONS[currentStep()?.id];
+    if (destStep) {
+      let route = null;
+      if (typeof opts.roadRoute === 'function') { try { const r = opts.roadRoute({x:p.x,y:p.y}, destStep); if (r?.next) route={next:r.next,distance:r.distance}; } catch(e){} }
+      target = { x: destStep.x, y: destStep.y, kind: currentStep().id, name: destStep.name, route };
+      return;
+    }
     const site = homeSite();
     if (!site) { target = null; return; }
     const c = siteCenter(site);
@@ -504,6 +519,10 @@ export function createGuidedStart(opts) {
         ? 'House barricaded.' : 'Wall and door built.';
     } else if (idx === 5) {
       confirm = 'You made it to morning.';
+    } else if (idx === 6) {
+      confirm = 'First Light Chapel reached.';
+    } else if (idx === 7) {
+      confirm = 'The Strip reached. Expeditions span nights.';
     }
     state.step = idx + 1;
     if (state.step === 5) state.armedDay = getDay();
@@ -596,6 +615,8 @@ export function createGuidedStart(opts) {
       if (state.armedDay == null) { state.armedDay = getDay(); save(); }
       return getDay() > state.armedDay;
     }
+    const dest = GUIDE_DESTINATIONS[GUIDE_STEPS[idx]?.id];
+    if (dest) return Math.hypot(p.x - dest.x, p.y - dest.y) <= dest.radius;
     return false;
   }
 

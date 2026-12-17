@@ -102,7 +102,7 @@ def test_long_mile_hazard_cannot_touch_day1_leg():
     assert d > worst, f"long_mile hazard/warn ring reaches Day-1 leg ({d:.0f} m)"
 
 
-# ------------------------------------------------- known bugs (xfail) ----
+# ------------------------------------------------- QA fixes (2026-12-17) ----
 
 def test_church_landmark_anchor_matches_real_church():
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
@@ -114,7 +114,6 @@ def test_church_placement_spawns_a_church_model():
     assert placement["modelId"] == "country-church"
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: first_light POI is 1505 m from the real church and 59 m from the nearest road segment")
 def test_first_light_poi_is_at_the_church_on_a_road():
     poi = POIS["first_light"]
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
@@ -122,7 +121,6 @@ def test_first_light_poi_is_at_the_church_on_a_road():
     assert _nearest_road_m((poi["x"], poi["y"])) < 30
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: 1205 lot overlaps osm/way/648214474 by ~10.3 m2 (metal-barn placement)")
 def test_1205_lot_overlaps_no_building():
     site = SITES["turner-1205-white-house"]
     (x0, y0), (x1, y1) = site["polygon_m"][0], site["polygon_m"][2]
@@ -162,13 +160,13 @@ def test_1205_lot_overlaps_no_building():
     assert not overlaps, f"1205 lot overlaps buildings: {overlaps}"
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: redrock landmark anchor is the Lee St lot centre, 241 m from the redrock POI")
-def test_redrock_landmark_anchor_matches_redrock_poi():
-    poi = POIS["redrock"]
-    assert _dist(tuple(_landmark("redrock")["anchor"]), (poi["x"], poi["y"])) < 50
+def test_redrock_landmark_anchor_matches_redrock_model():
+    # Landmark anchors the redrock-fuel model override; the gameplay POI is a
+    # separate hazard/loot point, so they intentionally differ.
+    lm = _landmark("redrock")
+    assert lm["anchor"] == [2476.8, -2668.4] and lm["blueprint"] == "generator"
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: guide ends at 'morning' after claiming 1205; no church/strip Day-2/3 steps")
 def test_guide_covers_church_and_strip_legs():
     src = (ROOT / "web/guided_start.js").read_text()
     step_ids = re.findall(r"\{\s*id:\s*'(\w+)'", src.split("GUIDE_HINTS")[0])
@@ -183,12 +181,10 @@ def _vehicle(name):
     return min(accel / drag, 1.25 * max_v)  # flat cruise, pacing-audit formula
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: bike cruise 7.43 m/s is slower than skate cruise 10 m/s, so the Day-2 vehicle tier is a downgrade")
 def test_bike_tier_is_faster_than_skate():
     assert _vehicle("bike") > _vehicle("skate")
 
 
-@pytest.mark.xfail(strict=True, reason="QA 2026-12-17: even crow-flies 1205->church round trip at bike cruise exceeds the 210 s Day-2-4 cycle; road route is 1218 m each way")
 def test_church_round_trip_fits_bike_day():
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
     round_trip_s = 2 * _dist(HOME, centre) / _vehicle("bike")

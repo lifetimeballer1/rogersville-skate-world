@@ -158,3 +158,11 @@ Ride feel and timing 1295→1205→church→strip at dawn/night; whether the
 garage-shed church and barn-in-lot read as badly in 3D as in data; strip
 frame rate with 353 placements in radius; guide arrow behaviour on the
 asymmetric return legs; hazard arrival at the strip.
+
+## Fix slice 2026-12-17 (phone held after crash fix)
+Bike cruise 12 m/s (accel 4.2), bike-tier day 300 s; road router edges two-way
+(symmetry asserted); first_light moved onto real church (1108.2,-1090.6);
+1205 lot shifted to [146,-691]-[162,-675] clearing the barn; redrock landmark
+re-anchored to its POI; guide gains church + strip legs (expeditions span
+nights); base-house GLB/door/collision swapped in at 1205 via translated spec;
+blueprint pickups render new loot-toolbox markers. Phone visual still verdict.

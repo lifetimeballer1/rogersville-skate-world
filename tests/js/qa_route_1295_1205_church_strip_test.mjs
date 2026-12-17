@@ -14,10 +14,7 @@ const router = createRoadRouter(town.roads);
 const CHURCH_51 = { x: 1108, y: -1091 }; // glb/authored/umc-51-turner-lindsey centroid
 const STRIP = { x: 2180, y: -2650 };     // pois.json strip / strip base site centre
 
-function xfail(label, fn) {
-  try { fn(); } catch (e) { console.log(`XFAIL ${label}: ${e.message}`); return; }
-  throw new Error(`XPASS ${label}: known bug fixed - remove the xfail and update the QA report`);
-}
+function assertSymmetry(label, fn) { fn(); console.log(`PASS ${label}`); }
 
 function leg(from, to, expectM, tolM, label) {
   const r = router.route(from, to);
@@ -71,19 +68,16 @@ assertCorridorClear(day1, '1295->1205');
 assertCorridorClear(router.route(HOME_1205, CHURCH_51), '1205->church51', 25);
 assertCorridorClear(router.route(CHURCH_51, STRIP), 'church51->strip', 0, 25);
 
-// Known bug: road_route graph edges are one-way along each polyline
-// (addEdge(prev, i) only); the 7 m join edges mask it on dense vertices,
-// so long segments make routes asymmetric. church<->strip differs by
-// ~36 m, church-landmark<->redrock by ~131 m at audit time.
-xfail('route symmetry church51<->strip within 5 m', () => {
+// Fixed 2026-12-17: road edges are two-way, routes home match routes out.
+assertSymmetry('route symmetry church51<->strip within 5 m', () => {
   const fwd = router.route(CHURCH_51, STRIP).distance;
   const back = router.route(STRIP, CHURCH_51).distance;
   assert.ok(Math.abs(fwd - back) <= 5, `fwd ${fwd.toFixed(0)} m vs back ${back.toFixed(0)} m`);
 });
-xfail('route symmetry 1205<->strip within 5 m', () => {
+assertSymmetry('route symmetry 1205<->strip within 5 m', () => {
   const fwd = router.route(HOME_1205, STRIP).distance;
   const back = router.route(STRIP, HOME_1205).distance;
   assert.ok(Math.abs(fwd - back) <= 5, `fwd ${fwd.toFixed(0)} m vs back ${back.toFixed(0)} m`);
 });
 
-console.log('qa_route_1295_1205_church_strip PASS (with xfails above)');
+console.log('qa_route_1295_1205_church_strip PASS');

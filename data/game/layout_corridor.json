@@ -94,8 +94,8 @@
    "id": "base-1205",
    "modelId": "base-house",
    "anchor": [
-    150,
-    -685
+    154,
+    -683
    ],
    "zone": "homestead",
    "blueprint": "workbench",
