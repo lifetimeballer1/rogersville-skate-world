@@ -535,3 +535,17 @@
 1. Update the stale spec row: `Twisted_Guardrail` pos y 7.1 → 7.8 (y 7.6..8.0; keep size 3×0.4×0.9, x 3.8..6.8, z 2.95..3.85) and tick Done-when boxes.
 2. Clear the two `Twisted_Guardrail` overlaps: shorten `Deck_Rubble` z 2.6 → 2.0 centred z 1.9 (z 0.9..2.9, clears Twisted z 2.95..3.85 → 0.396 m³), and shorten `Guardrail_Back_Rail` 17 → 15.7 m centred x -4.05 (x -11.9..3.8, butts Twisted at x 3.8 → 0.0455 m³).
 3. Shorten `Pier` 7 → 6.6 m centred y 3.3 (y 0..6.6, top meets `Pier_Cap` bottom 6.6 → clears 1.344 m³); trim `Creek_Slab` x ±12 → ±8 (size x 24 → 16) so it butts `Abutment_West` x -8 and `Abutment_East` x 8 (clears 10.32 + 7.74 m³).
+
+## Loop re-check: school-gym-the-gym (fix pass 3, 22663da)
+
+- **Date:** 2026-12-17. **Branch:** `model/school-gym-the-gym` head `22663da` (runner, \"fix pass 3: audit round 2 fixes\"). **Fix scope:** per-face UV fit in `build_school_gym_the_gym.py` (`apply3.py`); no geometry change.
+- **Gates:** GLB 819,208 B = manifest ✓, SHA-256 `2e116c768c254cc0…`; plain GLB; 32 nodes (2 mesh + 30 empties); 2 draws, 2 materials; 4,654 + 4,654 = 9,308 tris; bounds x ±4.5, y 0..8.55, z ±10.6 exact; ink fringe max 30.1 mm (cap 45 mm ✓); atlas min 40.21, 0 px < 40; spec checker PASS 1/1.
+- **Pass-3 delta:** **UV CLOSED** — median 1.05x, p95 1.15x, max 1.34x (`Roof`), 0 zero-area tris, 0 tris > 20x (pass 2: median 2.35x, max 141.33x, 172 > 50x).
+- **Still open:** spec row `Back_Door` is stale (z 9.43) vs built z 9.60..9.76 (pass 2 moved it without updating the spec table); geometry unchanged so pass-2 overlaps remain: `Entry_Pediment` x `Body` 0.520 m³ (5.2×0.5×0.2; pediment z -9.8..-8.8 vs Body front -9.0), `Door_Leaf_L/R` x `Entry_Block` 0.1144 each (1.1×2.6×0.04), `Win_PosX_1..5` and `Win_NegX_1..5` x `Body` 0.0858 each ×10 (0.03×2.6×1.1; windows x 4.02..4.20 vs Body x ±4.05 — pass-2 fix did not land), `Back_Window` x `Body` 0.096 (z 9.35..9.51 vs Body back 9.40), `Name_Tablet` x `Entry_Block` 0.052, `Step_3` x `Entry_Block` 0.032. No new render/evidence.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Update the stale spec row `Back_Door` z 9.43 → 9.68 (built z 9.60..9.76, x 1.65..2.75, y 0.15..2.90) and tick the Done-when boxes.
+2. Seat the windows on the wall planes: move `Win_PosX_1..5` x 4.11 → 4.14 (x 4.05..4.23), `Win_NegX_1..5` x -4.11 → -4.14, `Back_Window` z 9.43 → 9.48 (z 9.40..9.56) — clears 0.0858 ×10 + 0.096 m³.
+3. Move `Entry_Pediment` z -9.3 → -9.5 (z -10.0..-9.0, touches `Body` front -9.0), `Door_Leaf_L/R` z -9.64 → -9.68 (z -9.76..-9.60, touches `Entry_Block` front -9.60), `Name_Tablet` z -9.62 → -9.66 (z -9.72..-9.60) — clears 0.52 + 0.1144 ×2 + 0.052 m³.
