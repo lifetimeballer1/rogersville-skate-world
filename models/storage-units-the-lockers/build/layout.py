@@ -1,4 +1,5 @@
-"""Shared layout for storage-units-the-lockers (spec models/specs/storage-units-the-lockers.md).
+"""# fixpass2-storage-units-the-lockers-seat-fence
+Shared layout for storage-units-the-lockers (spec models/specs/storage-units-the-lockers.md).
 
 The Lockers self-storage block on an 18 x 8 x 4.6 m module (bounds x -9..9,
 y 0..4.6, z -4..4). Part table in SPEC coordinates (x right, y up, z depth;
@@ -250,11 +251,11 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
     ("Fence_Post_4", "Paint", (0.08, 1.6, 0.08), (8.55, 0.96, 2.9), "#56606A", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_FPOST)),
-    ("Fence_Panel_1", "Paint", (0.07, 1.4, 2.1), (8.55, 0.96, -2.5), "#8B939C", 110, "prism",
+    ("Fence_Panel_1", "Paint", (0.07, 1.4, 2.1), (8.55, 0.86, -2.5), "#8B939C", 110, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FPANEL1)),
-    ("Fence_Panel_2", "Paint", (0.07, 1.4, 2.1), (8.55, 0.96, -0.3), "#8B939C", 110, "prism",
+    ("Fence_Panel_2", "Paint", (0.07, 1.4, 2.1), (8.55, 0.86, -0.3), "#8B939C", 110, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_FPANEL2)),
-    ("Gate_Leaf", "Paint", (0.07, 1.4, 2.02), (8.55, 0.96, 1.87), "#8B939C", 140, "prism",
+    ("Gate_Leaf", "Paint", (0.07, 1.4, 2.02), (8.55, 0.86, 1.87), "#8B939C", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_GATE)),
     ("Gate_Padlock", "Paint", (0.12, 0.16, 0.08), (8.46, 1.0, 0.9), "#56606A", 28, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_PADLOCK)),
