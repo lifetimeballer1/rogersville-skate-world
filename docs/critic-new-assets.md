@@ -1001,3 +1001,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` country-church `bytes` 910,684 → 910,668 (and the README bytes line).
 2. Lift the 21,729 atlas px below luma 40 (min 39.69 → ≥ 40; Rec.709; keep 0 px < 30).
 3. Shift `CountryChurch_Kudzu_Front` z +0.22 (pos z -2.0 → -1.78; z -3.28..-0.28 clears `Window_NegX_1` z -4.7..-3.3 by 0.02 m; clears 0.0396 m³).
+
+## Loop re-check: wood-crate (fix pass 2, 3e87a11)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-wood-crate` head `3e87a11` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** atlas luma floor 40 → 41 in `paint_atlas.py`; geometry unchanged.
+- **Gates:** GLB 238,472 B, SHA-256 `2f16c92ea268131d…`; **manifest still 238,460 → FAIL** (12 B stale); 3 nodes (1 empty + `PropWoodCrate_Paint`/`PropWoodCrate_ink`); 2 draws, 2 materials; 1,284 + 1,284 = 2,568 tris; bounds x ±0.40, y 0..0.80, z ±0.40 exact, ink top 0.808; **atlas min 40.03, 0 px < 40** (0 px < 30); ink growth max 11.3 mm; UV median 1.00x, max 1.41x, 0 tris > 5x (same as pass 1).
+- **Pass-2 delta:** luma floor 40 **CLOSED** (was min 39.03, 3,106 px < 40 on the 4 `Batten_*` tiles).
+- **Still open (round-2 P1):** same-facing coplanar 10,560 mm² in 4 groups (`Batten_FL/FR/BL/BR` inner faces vs `Rail_TF/TB` inner faces at z ±0.330, hidden inside the closed crate) — geometry did not change in this pass. P2: `Lid_C` x `Slat_R4/Rail_TR` 0.0012 m³ and `Slat_L4/Rail_TL` x `Lid_A` 0.0012 (0.05×0.036×0.644); spec Done-when boxes unchecked. No new render/evidence.
+
+**Score: 7/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. Offset the 4 hidden coplanar faces: move `Batten_FL/BL/FR/BR` inner faces outboard 1 mm (z range ±0.330..±0.398 → ±0.331..±0.399) or pull `Rail_TF/TB` inner faces to z ±0.328; target 0 mm².
+2. Set `models/manifest.json` prop-wood-crate `bytes` 238,460 → 238,472 (and the README bytes line).
+3. Trim `Lid_A` x -0.38..-0.14 → -0.33..-0.14 and `Lid_C` x 0.14..0.38 → 0.14..0.33 (clears `Slat_L4/Rail_TL` and `Slat_R4/Rail_TR` 0.0012 m³ each).
