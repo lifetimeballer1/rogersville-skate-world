@@ -21,18 +21,18 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Farmhouse_Foundation | stone and concrete base | 13 × 0.6 × 11 | 0, 0.3, 0 | #8C7A64 + #6A5A4A | 200 | hull |
+| Farmhouse_Foundation | stone and concrete base + front water-table band | 13 × 0.6 × 9.02 | 0, 0.3, 0.99 | #8C7A64 3 bands + #6A5A4A | 212 | hull |
 | Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, corner boards, frieze bands + door/window frames | 12.16 × 5.7 × 8.76 | 0, 3.15, 0.70 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 996 | hull |
 | Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
 | Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
-| Farmhouse_Porch_Deck | timber porch deck | 13 × 0.3 × 1.5 | 0, 0.15, -4.15 | #907060 + #6A5040 | 160 | hull |
+| Farmhouse_Porch_Deck | timber porch deck with raised front edge board | 13 × 0.3 × 1.56 | 0, 0.15, -4.18 | #907060 3 bands + #6A5040 | 172 | hull |
 | Farmhouse_Porch_Roof | tin porch roof with front gutter and rear fascia lip | 13 × 0.2 × 2.2 | 0, 3.5, -4.3 | #8B939C 3 bands + #A6512A rust | 284 | hull |
 | Farmhouse_Porch_Post_1 | porch post | 0.18 × 3.1 × 0.18 | -6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_2 | porch post | 0.18 × 3.1 × 0.18 | -2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_3 | porch post | 0.18 × 3.1 × 0.18 | 2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_4 | porch post | 0.18 × 3.1 × 0.18 | 6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Rail | broken porch rail (sag painted) | 12.4 × 0.18 × 0.18 | 0, 1.1, -4.95 | #907060 + #6A5040 | 60 | hull |
-| Farmhouse_Porch_Steps | timber step | 2.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 | 28 | hull |
+| Farmhouse_Porch_Steps | timber step + side apron pads | 3.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 3 bands | 52 | hull |
 | Farmhouse_Door | recessed front door inside raised frame, header and sill | 1.1 × 2.2 × 0.16 | 0.8, 1.4, -3.48 | #6A5040 3 bands + #43332A panels + #56606A handle paint | 160 | hull |
 | Farmhouse_Win_Lower_L | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | -3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
 | Farmhouse_Win_Lower_R | boarded lower window + shutters + raised sill/lintel | 1.4 × 1.6 × 0.16 | 3.2, 2.2, -3.48 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 160 | hull |
@@ -68,7 +68,7 @@
 
 - [ ] Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
 - [ ] Collision box matches Bounds: x -6.5..6.5, y 0..8.5, z -5.5..5.5 m
-- [ ] Budget: paint tris 4168 / cap 6000; ink tris 4168; total 8336 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 4216 / cap 6000; ink tris 4216; total 8432 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 20 hull, 0 detail parts (see Ink)
 
 <!-- fixpass1-farmhouse-spec -->
@@ -90,3 +90,9 @@
 - `Farmhouse_House_Body` gets 4 raised corner boards and front/rear frieze bands (996 tris). Body, foundation, post and rail tiles use 3 clean value bands, crisp seam/joint lines and fastener marks.
 
 <!-- FARMHOUSE-WALLS-7 -->
+
+## Ground and pad pass (pass 8)
+
+- Foundation gets a front water-table band (212 tris), Porch_Deck a raised front edge board (172 tris), Porch_Steps side apron pads (52 tris). Porch deck and step tiles use 3 clean value bands, crisp board seams and fastener marks.
+
+<!-- FARMHOUSE-GROUND-8 -->

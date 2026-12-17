@@ -358,38 +358,31 @@ def paint_chimney(t, col, rng):
 
 
 def paint_porch_deck(t, col, rng):
+    # FW8-DECK: 3 clean bands, crisp deck-board seams, nail marks.
     light = mix(col, (238, 208, 170), 0.42)
-    dark = mix(col, WOOD, 0.62)
-    deep = mix(WOOD, (18, 12, 8), 0.46)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 10)
-    # 14 deck boards running along z: seams across u
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 1.0, mid)
+    t.rect(0.0, 0.0, 0.34, 1.0, light)
+    t.rect(0.66, 0.0, 1.0, 1.0, dark)
     nb = 14
     for k in range(1, nb):
         u = k / float(nb)
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
-        t.line([(u + 0.006, 0.0), (u + 0.006, 1.0)], mix(col, light, 0.30), 0.9)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(light, (255, 250, 235), 0.25), 1.0)
     for k in range(nb):
         u0 = k / float(nb)
-        u1 = (k + 1) / float(nb)
-        if k % 2 == 0:
-            t.rect(u0 + 0.006, 0.03, u1 - 0.006, 0.97, mix(col, light, 0.14))
-        nail(t, u0 + 0.028, 0.16, deep, mix(TIN, (232, 238, 244), 0.42), 0.010, 0.016)
-        nail(t, u0 + 0.028, 0.84, deep, mix(TIN, (232, 238, 244), 0.42), 0.010, 0.016)
-    # worn path toward the door (u ~0.56), rim shadow at the back edge, scuffs
-    t.ell(0.56, 0.52, 0.13, 0.34, mix(col, light, 0.32))
-    t.ell(0.56, 0.52, 0.08, 0.22, mix(col, light, 0.50))
-    t.blobs(mix(col, light, 0.50), 7, 0.48, 0.20, 0.64, 0.82, 0.026)
+        for vv in (0.16, 0.84):
+            t.rect(u0 + 0.014, vv - 0.014, u0 + 0.042, vv + 0.014, deep)
+            t.rect(u0 + 0.021, vv - 0.006, u0 + 0.035, vv + 0.006, mix(TIN, (232, 238, 244), 0.42))
     t.rect(0.0, 0.0, 1.0, 0.045, light)
     t.rect(0.0, 0.93, 1.0, 1.0, mix(dark, deep, 0.40))
-    t.line([(0.0, 0.045), (1.0, 0.045)], deep, 1.4)
-    t.line([(0.0, 0.93), (1.0, 0.93)], deep, 1.5)
-    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.64, 0.96, 0.98, 0.026)
-    t.blobs(mix(col, light, 0.46), 6, 0.04, 0.06, 0.96, 0.26, 0.024)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.10, 0.90)
-    t.hatch(0.03, 0.05, 0.96, 0.22, mix(light, (255, 248, 232), 0.22), 8, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.82, 0.96, 0.99, deep, 10, 0.10, -0.7, 1.25)
-    t.wear(light, 4, 1.4)
+    t.line([(0.0, 0.045), (1.0, 0.045)], deep, 1.6)
+    t.line([(0.0, 0.93), (1.0, 0.93)], deep, 1.6)
+    # worn path toward the door: crisp nested strips
+    t.rect(0.43, 0.18, 0.69, 0.86, mix(mid, light, 0.34))
+    t.rect(0.48, 0.28, 0.64, 0.76, mix(mid, light, 0.50))
 
 
 def paint_porch_roof(t, col, rng):
@@ -470,32 +463,27 @@ def paint_rail(t, col, rng):
 
 
 def paint_steps(t, col, rng):
+    # FW8-STEPS: 3 clean bands, crisp tread seams, fasteners.
     light = mix(col, (238, 208, 170), 0.42)
-    dark = mix(col, WOOD, 0.62)
-    deep = mix(WOOD, (18, 12, 8), 0.46)
-    bands_v(t, col, rng, light, dark)
-    grain_h(t, col, light, dark, rng, 9)
-    # two tread boards with a seam across the middle
-    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 1.8)
-    t.line([(0.0, 0.515), (1.0, 0.515)], mix(col, light, 0.32), 0.9)
+    mid = mix(col, WOOD_L, 0.14)
+    dark = mix(col, WOOD, 0.56)
+    deep = mix(WOOD, (20, 14, 10), 0.34)
+    t.rect(0.0, 0.0, 1.0, 0.50, light)
+    t.rect(0.0, 0.50, 1.0, 1.0, mid)
+    t.rect(0.0, 0.86, 1.0, 1.0, dark)
+    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 2.0)
+    t.line([(0.0, 0.515), (1.0, 0.515)], mix(light, (255, 250, 235), 0.25), 1.0)
     t.rect(0.0, 0.0, 1.0, 0.11, light)
-    t.line([(0.0, 0.11), (1.0, 0.11)], deep, 1.5)
-    t.line([(0.0, 0.56), (1.0, 0.56)], deep, 1.5)
+    t.line([(0.0, 0.11), (1.0, 0.11)], deep, 1.6)
+    t.line([(0.0, 0.56), (1.0, 0.56)], deep, 1.6)
     t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.36))
-    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.5)
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.6)
     for u in (0.12, 0.88):
-        nail(t, u, 0.28, deep, mix(TIN, (232, 238, 244), 0.42), 0.012, 0.018)
-        nail(t, u, 0.72, deep, mix(TIN, (232, 238, 244), 0.42), 0.012, 0.018)
-    # worn centre where feet land and split ends
-    t.ell(0.48, 0.50, 0.24, 0.30, mix(col, light, 0.30))
-    t.blobs(mix(col, light, 0.50), 6, 0.30, 0.30, 0.66, 0.70, 0.028)
-    t.ell(0.30, 0.50, 0.06, 0.03, deep)
-    t.ell(0.64, 0.52, 0.05, 0.025, deep)
-    t.blobs(mix(dark, deep, 0.36), 6, 0.04, 0.86, 0.96, 0.99, 0.028)
-    cracks(t, rng, deep, 2, 0.10, 0.90, 0.12, 0.86)
-    t.hatch(0.03, 0.03, 0.96, 0.22, mix(light, (255, 248, 232), 0.22), 7, 0.09, -0.5, 1.1)
-    t.hatch(0.03, 0.84, 0.96, 0.98, deep, 8, 0.10, -0.7, 1.25)
-    t.wear(light, 3, 1.4)
+        for vv in (0.28, 0.72):
+            t.rect(u - 0.022, vv - 0.020, u + 0.022, vv + 0.020, deep)
+            t.rect(u - 0.010, vv - 0.009, u + 0.010, vv + 0.009, mix(TIN, (232, 238, 244), 0.42))
+    t.rect(0.26, 0.24, 0.70, 0.46, mix(mid, light, 0.30))
+    t.rect(0.30, 0.60, 0.66, 0.78, mix(mid, light, 0.24))
 
 
 def paint_door(t, col, rng):

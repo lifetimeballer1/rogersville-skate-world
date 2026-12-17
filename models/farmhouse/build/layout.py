@@ -24,14 +24,14 @@ corner (2 x 3 x 1.6 at (5.4, 1.5, 4.6)).
 All 20 parts hull, 0 detail; building class ink 0.030 m; 3832 paint tris.
 Tri counts with the prism generator (n = profile sides, k = rings):
 rect fan = 8k, rect flat = 8k - 4, gable fan (n=10) = 20k, "10" fan = 20k.
-  Foundation 200 (rect fan k=25), House_Body 996 (rect flat k=98 + 10 frame/sill + 6 corner/frieze boxes),
+  Foundation 212 (rect fan k=25 + band box), House_Body 996 (rect flat k=98 + 10 frame/sill + 6 corner/frieze boxes),
   Roof 676 (gable fan k=32 + 3 cap/fascia boxes), Chimney 192 (rect flat k=23 + cap box),
-  Porch_Deck 160 (rect fan k=20), Porch_Roof 284 (rect flat k=33 + 2 lip boxes),
+  Porch_Deck 172 (rect fan k=20 + edge box), Porch_Roof 284 (rect flat k=33 + 2 lip boxes),
   Porch_Post_1..4 36 each = 144 (rect flat k=5), Porch_Rail 60 (rect flat
-  k=8), Porch_Steps 28 (rect flat k=4), Door 160 (rect fan k=20),
+  k=8), Porch_Steps 52 (rect flat k=4 + 2 apron boxes), Door 160 (rect fan k=20),
   Win_Lower_L/R 160 each = 320 (rect fan k=20), Win_Upper_L/R 160 each = 320
   (rect fan k=20), Win_Side_L/R 140 each = 280 (rect flat k=18),
-  Kudzu 300 ("10" fan k=15). Total 4168 = spec budget.
+  Kudzu 300 ("10" fan k=15). Total 4216 = spec budget.
 """
 import math
 
@@ -89,7 +89,7 @@ WIN_SIDE_SIZE = (0.24, 1.60, 1.32)
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # --------------- Farmhouse_Paint (20 parts, 3832 tris; all hull) ---------------
-    ("Foundation", "Paint", (13.0, 0.6, 8.9), (0.0, 0.3, 1.05), "#8C7A64", 200, "prism",
+    ("Foundation", "Paint", (13.0, 0.6, 9.02), (0.0, 0.3, 0.99), "#8C7A64", 212, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_FOUNDATION)),
     ("House_Body", "Paint", (12.16, 5.7, 8.76), (0.0, 3.15, 0.70), "#D6C3A3", 996, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_BODY)),
@@ -97,7 +97,7 @@ PARTS = [
      dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
     ("Chimney", "Paint", (0.9, 8.5, 0.9), (5.85, 4.25, 1.5), "#7A756C", 192, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CHIMNEY)),
-    ("Porch_Deck", "Paint", (13.0, 0.3, 1.5), (0.0, 0.15, -4.15), "#907060", 160, "prism",
+    ("Porch_Deck", "Paint", (13.0, 0.3, 1.56), (0.0, 0.15, -4.18), "#907060", 172, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_DECK)),
     ("Porch_Roof", "Paint", (13.0, 0.2, 2.2), (0.0, 3.5, -4.3), "#8B939C", 284, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_PORCH_ROOF)),
@@ -111,7 +111,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_POST)),
     ("Porch_Rail", "Paint", (12.4, 0.18, 0.18), (0.0, 1.1, -4.95), "#907060", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_RAIL)),
-    ("Porch_Steps", "Paint", (2.4, 0.15, 0.6), (0.8, 0.075, -5.2), "#907060", 28, "prism",
+    ("Porch_Steps", "Paint", (3.4, 0.15, 0.6), (0.8, 0.075, -5.2), "#907060", 52, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEPS)),
     ("Door", "Paint", (1.1, 2.2, 0.16), (0.8, 1.4, -3.48), "#6A5040", 160, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_DOOR)),
@@ -174,8 +174,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 20 and tot == 4168 and len(HULL_PARTS) == 20 and not DETAIL_PARTS
-    assert HULL_TRIS == 4168
+    assert len(PARTS) == 20 and tot == 4216 and len(HULL_PARTS) == 20 and not DETAIL_PARTS
+    assert HULL_TRIS == 4216
     assert len(TILE_PX) == 20 and set(TILE_PX) == set(PART_BY_NAME)
     assert "Farmhouse_Door" in PRESERVED and "Farmhouse_Win_Lower_L" in PRESERVED
     r = tile_rects()
