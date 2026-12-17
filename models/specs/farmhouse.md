@@ -21,18 +21,18 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Farmhouse_Foundation | stone and concrete base + front water-table band | 13 × 0.6 × 9.02 | 0, 0.3, 0.99 | #8C7A64 3 bands + #6A5A4A | 212 | hull |
-| Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, corner boards and frieze bands | 12.16 × 5.4 × 8.4 | 0, 3.3, 0.8 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 852 | hull |
+| Farmhouse_Foundation | stone and concrete base + protruding front water-table band | 13 × 0.62 × 9.14 | 0, 0.31, 0.93 | #8C7A64 3 bands + #6A5A4A | 212 | hull |
+| Farmhouse_House_Body | white clapboard box with 35 mm lap geometry, protruding corner boards and frieze bands | 12.16 × 5.4 × 8.6 | 0, 3.3, 0.78 | #D6C3A3 3 bands + #A8946F + #E8E1CF | 852 | hull |
 | Farmhouse_Roof | steep tin gable roof prism with ridge cap and eave fascia lips | 13 × 2.5 × 9.4 | 0, 7.25, 0.8 | #8B939C 3 bands + #A6512A rust accents + #6E3320 | 676 | hull |
 | Farmhouse_Chimney | stone chimney with raised cap lip | 0.9 × 8.5 × 0.9 | 5.85, 4.25, 1.5 | #7A756C 3 bands + #56606A + #5A7830 moss | 192 | hull |
-| Farmhouse_Porch_Deck | timber porch deck with raised front edge board | 13 × 0.3 × 1.56 | 0, 0.15, -4.18 | #907060 3 bands + #6A5040 | 172 | hull |
+| Farmhouse_Porch_Deck | timber porch deck with protruding front edge board | 13 × 0.32 × 1.64 | 0, 0.16, -4.22 | #907060 3 bands + #6A5040 | 172 | hull |
 | Farmhouse_Porch_Roof | tin porch roof with front gutter and rear fascia lip | 13 × 0.2 × 2.2 | 0, 3.5, -4.3 | #8B939C 3 bands + #A6512A rust | 284 | hull |
 | Farmhouse_Porch_Post_1 | porch post | 0.18 × 3.1 × 0.18 | -6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_2 | porch post | 0.18 × 3.1 × 0.18 | -2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_3 | porch post | 0.18 × 3.1 × 0.18 | 2.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Post_4 | porch post | 0.18 × 3.1 × 0.18 | 6.2, 1.85, -4.95 | #6A5040 | 36 | hull |
 | Farmhouse_Porch_Rail | broken porch rail (sag painted) | 12.4 × 0.18 × 0.18 | 0, 1.1, -4.95 | #907060 + #6A5040 | 60 | hull |
-| Farmhouse_Porch_Steps | timber step + side apron pads | 3.4 × 0.15 × 0.6 | 0.8, 0.075, -5.2 | #907060 3 bands | 52 | hull |
+| Farmhouse_Porch_Steps | timber step + raised top apron pads | 2.4 × 0.17 × 0.6 | 0.8, 0.085, -5.2 | #907060 3 bands | 52 | hull |
 | Farmhouse_Door | recessed front door inside raised frame, header and sill (frame on door part) | 1.1 × 2.2 × 0.28 | 0.8, 1.4, -3.54 | #6A5040 3 bands + #43332A panels + #56606A handle paint | 208 | hull |
 | Farmhouse_Win_Lower_L | boarded lower window + shutters + raised sill/lintel | 1.52 × 1.8 × 0.28 | -3.2, 2.2, -3.54 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
 | Farmhouse_Win_Lower_R | boarded lower window + shutters + raised sill/lintel | 1.52 × 1.8 × 0.28 | 3.2, 2.2, -3.54 | #6A5040 3 bands + #6E7048 shutters + #D6C3A3 trim | 184 | hull |
@@ -102,3 +102,21 @@
 - Removed duplicate `_shutter` definition so the clean shutter tile is used. Moved door frame/header/sill boxes onto `Farmhouse_Door` (208 tris) and front-window sill/lintel boxes onto each window part (184 tris each). `House_Body` AABB returns to z -3.40..5.00 (12.16 × 5.4 × 8.4, 852 tris) with corner boards and frieze bands seated proud of the shrunken body prism.
 
 <!-- DOORS-R2-9 -->
+
+## Doors fix round 2b (pass 10)
+
+- House_Body prism is 11.84 × 5.4 × 8.4 at z 0.80 (x ±5.92, z -3.40..5.00); corner boards and frieze bands protrude 0.08-0.16 m. Door leaf and front window prisms sit at their original z -3.48 centre (front 0.16 m proud of the wall face); frames/sills/lintels protrude 0.28 m.
+
+<!-- DOORS-R2-10 -->
+
+## Walls fix round 2 (pass 11)
+
+- House_Body prism shrunk to x ±5.92, z -3.40..5.00 (11.84 × 5.4 × 8.4 at z 0.80). Corner boards protrude to x ±6.08 and front z -3.48/rear z 5.08; frieze bands protrude front z -3.52 and rear z 5.08 at y 5.80..5.96. Body AABB 12.16 × 5.4 × 8.6 at (0, 3.3, 0.78). Wall tiles clean.
+
+<!-- WALLS-R2-11 -->
+
+## Ground fix round 2 (pass 12)
+
+- Foundation water-table band raised/protruded to y 0.46..0.62, z -3.64..-3.52. Porch_Deck front edge board to y 0.18..0.32, z -5.04..-4.96. Porch_Steps apron pads moved onto the step top front corners at y 0.15..0.17 (x -0.40..0.10 / 1.50..2.00, z -5.50..-5.30). All extras sit proud of their parent faces; tiles clean.
+
+<!-- GROUND-R2-12 -->
