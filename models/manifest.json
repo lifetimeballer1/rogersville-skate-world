@@ -443,6 +443,11 @@
       "bytes": 83040
     },
     {
+      "id": "tool-rope-coiled",
+      "file": "tool-rope-coiled/tool-rope-coiled.glb",
+      "bytes": 108440
+    },
+    {
       "id": "tool-wrench-adjustable",
       "file": "tool-wrench-adjustable/tool-wrench-adjustable.glb",
       "bytes": 80332

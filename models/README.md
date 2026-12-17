@@ -459,6 +459,30 @@ literally. Builder scripts: `models/tool-duct-tape/build/`. Editable source
 `models/tool-duct-tape/tool-duct-tape.blend` (packed atlas); GLB 99,660
 bytes, SHA-256
 `e5b6722a10c387efe79af36ce328f1b99a026af9b79def9349d7ca6d44612f65`.
+`tool-rope-coiled` was rebuilt in the ink-and-paint style
+(`models/specs/tool-rope-coiled.md`, weapons sheet 10 Rope — Coiled): 5 m
+natural-fiber rope coiled to Ø 0.22 m, lying flat, with three stacked loops,
+a centre wrap, a tie band, a loose end to +X and a frayed tip. 7 parts (7
+hull, 0 detail), 388 paint tris + 388 ink tris = 776, 2 draws, 2 materials
+(`mat_tool-rope-coiled`, `ink`), one 1024 px hand-painted atlas
+(`models/tool-rope-coiled/tool-rope-coiled-paint.png`, 7 tiles, 3 value bands
++ hatching). Paint is one mesh `ToolRopeCoiled_Paint` plus one merged ink mesh
+`ToolRopeCoiled_ink`; the ink shell covers all 7 parts at 0.004 m (item
+class). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
+text in the spec; `Col` 3-step vertex colour is on the painted mesh only.
+Plain static item: no empties (the grip point (0, 0.034, 0) is a spec number,
+not a node). Torus grids (2nm tris) and closed prism counts (16k / 16k−4,
+8k / 8k−4) cannot give the table's 72 / 56 torus rows, so the spec shapes are
+kept with counts chosen to hit the exact spec totals: the 3 loops and
+`Wrap_Mid` are torus 8 major × 4 minor (64 each), `Tie_Band` is a rect
+6 rings flat (44), `Loose_End` and `Fray_Tip` are oct 3 rings flat (44 each);
+paint 388 and ink 388. The weapons sheet `refs/weapons_sheet.webp` is not in
+the repo tree at this base, so the build follows the spec part table. Builder
+scripts: `models/tool-rope-coiled/build/`. Editable source
+`models/tool-rope-coiled/tool-rope-coiled.blend` (packed atlas); GLB 108,440
+bytes, SHA-256
+`f8144aa648c6dc8505a18f256d1ad14840010a4505f5908e3aef9abeb977058d`.
 
 ## Buildings
 
