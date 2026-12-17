@@ -162,6 +162,35 @@ road-car lengths automatically. Their body materials should have `body` or
 `paint` in the name because only those materials get the parked car's colour.
 Other materials (glass, tyres, racks, cargo) keep their authored look.
 
+`sedan` was rebuilt in the ink-and-paint style (`models/specs/sedan.md`,
+`vehicles_sheet.webp` 02 Sedan): late-90s faded sage 4-door sedan with
+weathered paint, rusty arches, dirty glass and worn steel wheels. 53 parts (53
+hull, 0 detail), 3,140 paint tris + 3,140 ink tris = 6,280, 8 draws, 4
+materials (`mat_sedan_paint`, `mat_sedan_glass`, `mat_sedan_taillight`, `ink`),
+one 1024 px hand-painted atlas (`models/sedan/sedan-paint.png`, 47 tiles, 3
+value bands + hatching; the 4 tyre tiles are tread/sidewall patterns). Paint is
+3 meshes (`Sedan_Paint` 1,880 tris, `Sedan_glass` 236, `Sedan_taillight` 64) +
+4 wheel meshes (`wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`, 240 tris each)
++ one merged ink mesh `Sedan_ink`; the 8 draws are the minimum for the four
+spinning wheels, the `glass` material (transparent cabin for the rider), the
+`taillight` material (brake glow), the painted body and the ink shell, the same
+waiver pattern as the `police-cruiser` 8-draw case (Batch 3 notes below).
+`Sedan_ink` covers all 53 hull parts at 0.014 m. Wheel nodes sit at the spec
+hub centres (±0.80, 0.33, ±1.35) with geometry centred on the node. The painted
+material is named `mat_sedan_paint` (not the spec's literal `mat_sedan`) so
+`tintCarCopy` in `web/game.js` tints parked and traffic sedans: it only tints
+materials with a `body` or `paint` token. The ink material follows the
+style/verifier rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`)
+instead of the 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour
+is on the painted meshes only. The reference sheet
+`refs/roger-vehicles-ref-sheet.webp` is not in the repo tree at this base, so
+the build follows the spec part table literally. Spec borderline: the spec
+numbers put `Glass_Rear` 0.020 m above the beltline (y 0.99 vs 0.97), the float
+tolerance edge in `audit_model.py` R04. Builder scripts:
+`models/sedan/build/`. Editable source `models/sedan/sedan.blend` (packed
+atlas); GLB 450,500 bytes, SHA-256
+`2a3fe5692db11538b35e84e992ec0b8eaf1fa40c71b199aea3ad2838f6bab66e`.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs
