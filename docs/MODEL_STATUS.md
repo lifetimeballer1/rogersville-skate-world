@@ -99,7 +99,7 @@ Reserved ids from concept_art/models.json. These need a placement row before the
 
 | Slot | Model id | Current source | Exact path to push | Notes |
 |---|---|---|---|---|
-| Farmhouse | `farmhouse` | reserved - old map, no placement yet | `models/farmhouse/farmhouse.glb` | needs a row in data/game/building_overrides.json first |
+| Farmhouse | `farmhouse` | new | `models/farmhouse/farmhouse.glb` | building; branch model/farmhouse (PR #128) |
 | Rogersville Town Hall | `town-hall` | reserved - old map, no placement yet | `models/town-hall/town-hall.glb` | needs a row in data/game/building_overrides.json first |
 | Sports complex fieldhouse | `sports-complex-fieldhouse` | reserved - old map, no placement yet | `models/sports-complex-fieldhouse/sports-complex-fieldhouse.glb` | needs a row in data/game/building_overrides.json first |
 | Hometown Fuel | `hometown-fuel` | reserved - old map, no placement yet | `models/hometown-fuel/hometown-fuel.glb` | needs a row in data/game/building_overrides.json first |
@@ -138,3 +138,4 @@ Reserved id; not used by the current game.
 | Raider night | `raider-night` | reserved - not used | `models/raider-night/raider-night.glb` | not used by current game |
 
 <!-- fixpass1-rider-a-slate-status -->
+<!-- fixpass1-farmhouse-status -->
