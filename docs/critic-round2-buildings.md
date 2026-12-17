@@ -700,3 +700,17 @@
 1. `Bleacher_Canopy`: add real corrugation — 24 raised ribs (0.04 m wide, 12 mm high, 0.52 m pitch) on the top face, a 0.10 m wide × 15 mm high eave cap along the front edge, and a gutter lip (0.10 m wide, 0.08 m deep); remove both `t.hatch` bands from `paint_corrugated` and cut the 12 rust streaks to 6 short drips at seams.
 2. `Dugout_L_Roof`/`Dugout_R_Roof`: add 10 raised standing-seam ribs (0.03 m wide, 10 mm high) along the 5 m run + a 0.10 m fascia strip on the front edge; remove `t.hatch` ×2 and `t.wear` from `paint_corrugated`; paint 3 crisp value bands.
 3. `Bleacher_Post_1..4`: add 4 downspouts (0.06 m dia) at the canopy corners and 2 knee braces (0.08×0.08×0.6 m) from posts to canopy underside; keep roof tris ≤ 1,230.
+
+## Region polish: ROOF — bank-the-vault (head dc64d91)
+
+- **Date:** 2026-12-17. **Region:** ROOF only. **Built head:** `dc64d91` (3,960 paint tris, 2 draws, 2 materials, atlas 1024 px, GLB 705,780 B).
+- **Roof parts:** `Roof` (11×0.9×8.2, 520 tris, hip roof, 65 rings), `Chimney_L`/`Chimney_R` (0.8×5.6×0.8, 140 tris each), `Canopy` (4.2×0.35×7, 320 tris, 40 rings, timber fascia paint), `Canopy_Column_1/2` (90 tris each). Roof = 1,300 paint tris of 3,960.
+- **Wavy cause in this region:** `paint_roof` ends with 2 `t.hatch(...)` bands (14 + 6 diagonal strokes) + `t.wear`; `paint_canopy` has 2 hatch bands (12 + 6) + wear; `paint_chimney` has 2 hatch bands. The 11×8.2 m roof maps one 256 px tile, so the hatch strokes read as waves over the slopes. Standing seams, hip lines, ridge band and rust bloom are paint only — no raised seam, ridge cap, gutter or fascia geometry.
+- **What is good:** hip roof has real ring geometry (520 tris); painted standing seams + hip lines + rust bloom at seams are the right detail language.
+
+**ROOF score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Roof`: add raised standing seams as geometry — 12 ribs (0.03 m wide, 12 mm high) down each slope + a ridge cap (0.12 m wide, 20 mm high) along the ridge; remove both `t.hatch` bands from `paint_roof` (lines 286–287); keep rust as 6 short drips at seams.
+2. `Canopy`: add 8 raised seam ribs (0.03 m wide, 10 mm high) across the 4.2 m width + a 0.10 m gutter lip on the outer edge; remove both `t.hatch` bands from `paint_canopy` (lines 359–360); add 2 downspouts (0.06 m dia) at the outer corners.
+3. `Chimney_L`/`Chimney_R`: remove both `t.hatch` bands from `paint_chimney`; add a stone cap slab (0.95×0.08×0.95) and 2 clay pots (0.18 m dia, 0.30 m tall) on top; shorten the shafts to y 4.6..5.6.
