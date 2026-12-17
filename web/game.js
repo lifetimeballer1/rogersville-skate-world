@@ -10588,7 +10588,7 @@ function createSwarm() {
       const g = new THREE.Group();
       const holder = new THREE.Group();
       holder.rotation.y = Math.PI;
-      const clone = hollowTpl.clone(true);
+      const clone = cloneSkinnedScene(hollowTpl);
       clone.traverse(o => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       });
