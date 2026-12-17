@@ -190,3 +190,67 @@ EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48a
 MANIFEST school-gym-the-gym bytes 819208
 README school-gym-the-gym GLB bytes 819208
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 125482 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab        tris  340 faces 170 vol ok
+part Foundation         tris  150 faces  77 vol ok
+part Body               tris  780 faces 390 vol ok
+stage built 3 new parts, col steps [320, 0, 317]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 139471 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof               tris  640 faces 330 vol ok
+part Entry_Block        tris  260 faces 130 vol ok
+part Entry_Pediment     tris  150 faces  80 vol ok
+stage built 3 new parts, col steps [322, 80, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 149058 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Door_Leaf_L        tris  150 faces  77 vol ok
+part Door_Leaf_R        tris  150 faces  77 vol ok
+part Step_1             tris   60 faces  30 vol ok
+part Step_2             tris   60 faces  30 vol ok
+part Step_3             tris   60 faces  30 vol ok
+stage built 5 new parts, col steps [107, 36, 101]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 152892 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Lantern_L     tris   50 faces  30 vol ok
+part Door_Lantern_R     tris   50 faces  30 vol ok
+part Name_Tablet        tris   44 faces  22 vol ok
+part Gable_Vent         tris   70 faces  37 vol ok
+stage built 4 new parts, col steps [50, 29, 40]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 156032 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_PosX_1         tris  120 faces  64 vol ok
+part Win_PosX_2         tris  120 faces  64 vol ok
+part Win_PosX_3         tris  120 faces  64 vol ok
+part Win_PosX_4         tris  120 faces  64 vol ok
+part Win_PosX_5         tris  120 faces  64 vol ok
+stage built 5 new parts, col steps [90, 140, 90]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 160150 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_NegX_1         tris  120 faces  64 vol ok
+part Win_NegX_2         tris  120 faces  64 vol ok
+part Win_NegX_3         tris  120 faces  64 vol ok
+part Win_NegX_4         tris  120 faces  64 vol ok
+part Win_NegX_5         tris  120 faces  64 vol ok
+stage built 5 new parts, col steps [90, 140, 90]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 163640 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Back_Door          tris  100 faces  50 vol ok
+part Back_Window        tris  100 faces  50 vol ok
+part Weed_Front         tris  120 faces  64 vol ok
+part Weed_Rear          tris  120 faces  64 vol ok
+stage built 4 new parts, col steps [76, 76, 76]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 167734 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -4.5000..4.5000 y 0.0000..8.5500 z -10.6000..10.6000
+INK src_verts=2385 src_tris=4654 -> verts=2385 tris=4654 maxdisp=0.0450 clamped=1268 grounded=86 dropped_inner=2408
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.blend 220850 bytes (editable, 29 parts + ink + 29 empties)
+GROUP Paint -> Gym_Paint parts=29 tris=4654 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\school-gym-the-gym\school-gym-the-gym.glb 756568 bytes (738.8 KB) sha256=428df7c7cc2b873318bc0c95fc142da0adb91c6a21fc83581330a424f1f19f27
+MANIFEST school-gym-the-gym bytes 756568
+README school-gym-the-gym GLB bytes 756568
+BUILD_DONE
