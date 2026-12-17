@@ -326,3 +326,85 @@ EXPORT stripped scene props: []
 EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.glb 1154808 bytes (1127.7 KB) sha256=98d9ed488a4d0a227fc066e2911ab6434ff212f0a47be3558a042ab3c02ad6bf
 MANIFEST farm-the-orchard bytes 1154808
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 139264 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  400 faces 204 vol ok
+part Barn_Body        tris  680 faces 344 vol ok
+stage built 2 new parts, col steps [274, 0, 274]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 152229 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Barn_Roof        tris  500 faces 260 vol ok
+part Barn_Door        tris  150 faces  77 vol ok
+part Barn_Win_L       tris   70 faces  37 vol ok
+part Barn_Win_R       tris   70 faces  37 vol ok
+stage built 4 new parts, col steps [177, 8, 226]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 161409 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Silo_Body        tris  390 faces 197 vol ok
+part Silo_Cap         tris  170 faces 102 vol ok
+part Silo_Ladder      tris  120 faces  64 vol ok
+stage built 3 new parts, col steps [182, 48, 133]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 171983 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Shed_Body        tris  340 faces 170 vol ok
+part Shed_Roof        tris  230 faces 117 vol ok
+part Shed_Post_L      tris   40 faces  24 vol ok
+part Shed_Post_R      tris   40 faces  24 vol ok
+stage built 4 new parts, col steps [169, 0, 166]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 177151 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Tree1_Trunk      tris   70 faces  42 vol ok
+part Tree1_Canopy     tris  360 faces 192 vol ok
+part Tree2_Trunk      tris   50 faces  30 vol ok
+part Tree2_Canopy     tris  240 faces 130 vol ok
+stage built 4 new parts, col steps [172, 78, 144]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 191618 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Tree3_Trunk      tris   44 faces  20 vol ok
+part Tree3_Canopy     tris  190 faces  97 vol ok
+part Tree4_Trunk      tris   40 faces  25 vol ok
+part Tree4_Canopy     tris  160 faces  90 vol ok
+stage built 4 new parts, col steps [86, 50, 96]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 199673 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Tractor_Body     tris  230 faces 117 vol ok
+part Tractor_Wheel_RL tris   90 faces  54 vol ok
+part Tractor_Wheel_RR tris   90 faces  54 vol ok
+part Tractor_Wheel_FL tris   70 faces  37 vol ok
+part Tractor_Wheel_FR tris   70 faces  37 vol ok
+part Tractor_Seat     tris   70 faces  37 vol ok
+stage built 6 new parts, col steps [144, 40, 152]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 207296 bytes (stage 7 parts)
+=== STAGE 8 ===
+part Crate_1          tris   92 faces  46 vol ok
+part Crate_2          tris   80 faces  44 vol ok
+part Fruit_Crate_1    tris  100 faces  50 vol ok
+part Fruit_Crate_2    tris  100 faces  50 vol ok
+part Barrel           tris  100 faces  60 vol ok
+part Pallet_1         tris   60 faces  30 vol ok
+part Pallet_2         tris   60 faces  30 vol ok
+stage built 7 new parts, col steps [130, 71, 109]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 214208 bytes (stage 8 parts)
+=== STAGE 9 ===
+part Tilled_Row_1     tris   60 faces  30 vol ok
+part Tilled_Row_2     tris   60 faces  30 vol ok
+part Tilled_Row_3     tris   60 faces  30 vol ok
+part Fence_Post_1     tris   44 faces  22 vol ok
+part Fence_Post_2     tris   44 faces  22 vol ok
+part Fence_Post_3     tris   44 faces  22 vol ok
+part Fence_Rail_Top   tris   60 faces  30 vol ok
+part Fence_Rail_Low   tris   60 faces  30 vol ok
+stage built 8 new parts, col steps [108, 0, 108]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 220155 bytes (stage 9 parts)
+=== STAGE 10 ===
+PAINT bounds x -12.0000..12.0000 y 0.0000..9.0000 z -9.0000..9.0000
+INK src_verts=3083 src_tris=5998 -> verts=3083 tris=5998 maxdisp=0.0450 clamped=385 grounded=100 dropped_inner=3145
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.blend 294444 bytes (editable, 42 parts + ink + 42 empties)
+GROUP Paint -> Farm_Paint parts=42 tris=5998 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farm-the-orchard\farm-the-orchard.glb 990440 bytes (967.2 KB) sha256=51519028a18a03171354d3610d563b9e72925a0a0e3738dc983470ab2eb1c136
+MANIFEST farm-the-orchard bytes 990440
+BUILD_DONE
