@@ -491,3 +491,58 @@ Head: `a4cc444` (merge wave: #28, #29, #27, #24, #30 merged; #26 loop-11 log mer
 ### Status / stopping point
 
 Loop 12 complete; no code files changed. QA log updated on `qa/third-agent` on top of `a4cc444`; pushed with a new QA PR (old #26 merged). Next loop: fetch latest base, confirm no regressions, verify merged features on the phone preview and track any new PRs.
+
+## Verifier - 2026-12-17 - PR #58 rider-a-slate (rebuilt player)
+
+Branch: `verify/player-rider-a-slate` (PR #58 head `c5b7e47` merged on base `4c80ac3`). One PR against `feat/rogersville-skate-world`; never pushed to base; not merged. Added only this section, one `COORDINATION.md` line and 6 screenshots; no model, web or data file edited.
+
+Status: **PASS with ISSUES** - files, tests, noon look, rig and game load pass; night readability at exposure 0.86 fails (ISSUES 1).
+
+### Files match PR #58
+- `models/rider-a-slate/rider-a-slate.glb`: **601,372 bytes**, SHA-256 `7e26a2913ee22caeefe955b61fd5632f667224422c408fef4c49c0fff1a743ae` = PR head blob and request. Base GLB was 1,314,560 bytes.
+- `models/manifest.json`: `{"id": "rider-a-slate", "file": "rider-a-slate/rider-a-slate.glb", "bytes": 601372}` (74 models total).
+- `models/README.md`: row `| rider-a-slate | Gear_Cap, Gear_Backpack (...), Gear_Radio (...) | 4016 + 3988 = 8004 | 5 |` + rebuild note (lines 98, 130-144).
+- `refs/roger-player-model-ref-sheet.webp`: 559,406 bytes, SHA-256 `fa25448ca20fdca2c3664e7e2ee24ef115c71ce1b4c57ce6d974d1786db11b12` = PR.
+- GLB JSON chunk: glTF 2.0 (Blender I/O v5.2.40), 26 nodes, 1 skin / 19 joints, 5 skinned meshes (`RiderASlate_Body`, `_Gear_Backpack`, `_Gear_Cap`, `_Gear_Radio`, `_RiderASlate_ink`), 2 materials (`mat_rider-a-slate`, `ink`), 1 PNG atlas, 8,004 tris, **17 animations x 20 channels**, no Draco/meshopt.
+- `python3 tools/check_model_spec.py models/specs/rider-a-slate.md`: PASS rider-a-slate, 1/1 specs pass (exit 0).
+
+### Node tests (Node v24.22.1, all exit 0)
+- `node tests/js/base_house_glb_swap_test.mjs`: PASS (`accepted swap keeps 12 colliders and 15 node names; drift rejected`). This test covers the base house only, **not the rider**.
+- `node tests/js/model_slots_test.mjs`: PASS (MODEL_IDS 24 new spec ids wired, model pack checks).
+- `node tests/js/base_house_barricade_test.mjs`, `base_house_raid_test.mjs`, `base_piece_dropin_test.mjs`, `weapons_test.mjs`: PASS.
+- No rider-specific test exists in `tests/js/`.
+
+### Browser check (390x844, cloud preview, local server of the merged branch, WebGL2 ANGLE)
+- `models/rider-a-slate/rider-a-slate.glb` fetched: HTTP 200, decoded 601,372 bytes. Old `assets/player/player_a_slate.glb` not requested. `modelPack`: failed [], warnings []. `modelSources['rider.A'] = 'new:rider-a-slate'`; template `rswModelId: rider-a-slate`, `rswNewModel: true`.
+- Rig: glb rig, 5 skinned meshes, 2 materials, 19 bones. **17 actions bound**: Bail, BikePedal, Brake, CarDrive, EmoteWave, Fall, Idle, IdleLook, Ollie, Point, Sit, SkateCruise, SkateGlide, SkateOllie, SkatePush, Victory, Walk (20 tracks each). Played in game: Idle, IdleLook, Walk (v 0.56 m/s, moved 0.79 m), SkatePush, SkateGlide.
+- **Not T-posing**: Idle shows arms at sides (hands 0.88 m above ground vs hips 0.92 m at probe); Walk stride and SkatePush push stance are visible in the shots.
+- **Feet on ground**: posed skinned-vertex min world Y -9.245 vs ground -9.242 = 3 mm below the ground plane (Body mesh -9.244 = 2 mm); posed height 1.752 m (spec ~1.75 m).
+- **Page errors: 0** (`window.__verifyErrors` [], `lastFrameError` null). The only failed request is `/manifest.webmanifest` 403 from the preview proxy (not game code, not the rider).
+- Known placeholder: `stand-in-skateboard` box at the hip/hand (`web/weapons.js`; 2 unnamed non-rider meshes under `rig.root`). Not a rider defect; excluded from rider pixels.
+- Shots (all 390x844, `models/screenshots/`): `rider-a-slate-verify-noon-390x844.png` (day 2 Noon, clear, exposure 0.97, sun 3.584, HUD, Idle, Lee St field), `-walk-390x844.png` (Walk toward camera), `-skate-390x844.png` (SkatePush on highway, back view: sage pack + blanket roll), `-closeup-390x844.png` (photo mode, zoom 0.85), `-crop-3x.png` (3x nearest crop of noon), `-night-0.86-390x844.png` (day 1, progress 0.983, HUD phase Night, exposure 0.86, clear weather lightDim 0.012, sun 0.927 `#adb1c3`).
+
+### Pixel numbers (clean canvas capture, same frame/camera; page shot vs canvas rider mask median diff 1)
+Noon (clear, exposure 0.97)
+- Rider pixels **12,821**; bbox x 67-175, y 156-398 = **109 x 243 px**; median sRGB **[98, 80, 55]**; luma median 85.2, mean 90.0, p10 3.8, p90 190.2, max 210.5; >20: 80.5%, >40: 73.9%.
+- Ink 1,817 px (**14.2%**), paint 10,579, blend 425. Ink luma median **2.7** vs paint **96.1** (delta **93.4**).
+- Silhouette edge contrast: median dL **45.1**, mean 49.0; >25: 79.8%, >50: 44.2%. Ring background luma 83.2; rider - bg +2.1.
+
+Night (clear, progress 0.983, exposure 0.86)
+- Rider pixels **12,808**; bbox x 69-177, y 155-397 = **109 x 243 px**; median sRGB **[0, 0, 0]**; luma median 0.0, mean 0.7, p10 0.0, p90 1.8, max 57.2; >20: 0.5%, >40: 0.1%.
+- Ink 1,768 px (13.8%), paint 10,596, blend 444. Ink luma **0.0** vs paint **0.0** (delta **0.0**).
+- Silhouette edge contrast: median dL **7.2**, mean 7.0; >25: 0.7%, >50: 0.4%. Ring background luma 11.6; rider - bg **-11.6**.
+
+### Reference read at 390 px: PASS
+- Sage/rust trucker cap, cream jacket with rust shoulders and cuffs, 2 rust chest pockets, dark radio + antenna on the character's left chest strap, sage pack straps, denim with sage knee patches, cream/rust sneakers, dark fingerless gloves, dark ink outline. Reads like the sheet (stylized, simplified detail; palette matches cream/rust/sage/denim/charcoal).
+- Backpack + blanket roll read from the back in the skate shot.
+
+### ISSUES
+1. **Night readability at exposure 0.86 fails.** At clear night (progress 0.983) the rider median sRGB is (0, 0, 0); luma p90 is 1.8 and mean 0.7; only 0.5% of rider pixels are >20. The rider is 11.6 luma darker than the ring background (11.6). Silhouette edge contrast median is 7.2 (0.7% of edges >25). Ink/paint delta is 0.0, so the ink outline does not read at night. On the night shot the rider is a near-black shape; only a few shoe highlights show (max 57.2). Colors, face, gear and ink line do not read. Weather was clear (lightDim 0.012), so this is not a storm artifact. The whole night scene is dark, but the rider sits below the background luma. Cause not fixed here (verifier does not edit model/web). Owner options: lift rider night response (albedo, emissive rim or ink tint) or add night light on the player in `web/`.
+2. Not a rider defect: placeholder box at hip (`stand-in-skateboard`).
+
+### NOT VERIFIED
+- Real phone hardware: desktop Chromium via cloud preview at 390x844 viewport, DPR 1. No touch input, no real device GPU/DPR/safe-area.
+- Live GitHub Pages: tested a local server of the merged branch, not the deployed Pages site.
+- Clips other than Idle, IdleLook, Walk, SkatePush, SkateGlide: bound and present in the GLB, not played/visually checked (Bail, BikePedal, Brake, CarDrive, EmoteWave, Fall, Ollie, Point, Sit, SkateCruise, SkateOllie, Victory).
+- Night in rain/storm and dawn/dusk shots: not captured. Build scripts/.blend: not rerun (out of scope).
+- The 4 builder in-game shots in PR #58 are superseded by the shots above and were not used.
