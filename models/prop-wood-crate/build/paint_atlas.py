@@ -1,4 +1,5 @@
-"""Hand-painted 1024 px atlas for prop-wood-crate (system Python + PIL).
+"""# fixpass2-prop-wood-crate-luma-floor-41
+Hand-painted 1024 px atlas for prop-wood-crate (system Python + PIL).
 
 34 tiles, one per part: 4 battens + 16 slats + 3 floor boards at 128 px, 4 top
 rails + 4 bottom rails at 96 px, 3 lids at 160 px. Every tile gets 3 hard value bands, wood
@@ -124,7 +125,7 @@ class T:
 
 
 
-def lift_luma(img, floor=40):
+def lift_luma(img, floor=41):
     """Hard gate: every atlas pixel has luma (Rec.601) >= floor. Lifts dark
     pixels by an equal RGB offset so hue is kept and luma rises by that offset."""
     px = img.load()
@@ -387,7 +388,7 @@ def main():
         _fb = L.UV_BAND[_p[0]]
         if _fb < 0.999:
             _filler(IMG, rects[_p[0]], _fb, H(_p[4]), _p[0])
-    _lifted = lift_luma(IMG, 40)
+    _lifted = lift_luma(IMG, 41)
     _px = IMG.load()
     _minl = min(0.299 * _px[_x, _y][0] + 0.587 * _px[_x, _y][1] + 0.114 * _px[_x, _y][2]
                 for _x in range(L.ATLAS) for _y in range(L.ATLAS))
