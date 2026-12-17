@@ -268,6 +268,11 @@
       "bytes": 85956
     },
     {
+      "id": "lake-the-shallows",
+      "file": "lake-the-shallows/lake-the-shallows.glb",
+      "bytes": 877284
+    },
+    {
       "id": "lakeside-cabin",
       "file": "lakeside-cabin/lakeside-cabin.glb",
       "bytes": 882920
@@ -401,6 +406,11 @@
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
       "bytes": 1169056
+    },
+    {
+      "id": "school-gym-the-gym",
+      "file": "school-gym-the-gym/school-gym-the-gym.glb",
+      "bytes": 756568
     },
     {
       "id": "sedan",
