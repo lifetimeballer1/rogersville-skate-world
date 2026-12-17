@@ -1086,3 +1086,17 @@ Fixed head `9e4e7e0` (PR #58); pass 1 was 4/10 FAIL. Verifier report on file is 
 1. Set `models/manifest.json` workbench-crafting `bytes` 270,016 → 270,032 (and the README bytes line).
 2. Move `Peg_Post_L`/`Peg_Post_R` z 0.36..0.42 → 0.335..0.375 (size z 0.06 → 0.04, pos z 0.355) so their front face meets the `Pegboard` back face z 0.375 — clears 0.0021 m³ ×2 and the near-flush z 0.415/0.42 faces.
 3. Drop the hidden `Lamp_Arm`/`Lamp_Joint` rows (32 tris, 100% inside `Lamp_Base`) or move them to y 1.78..1.86 as the collar between `Lamp_Base` top 1.78 and `Lamp_Shade` bottom 1.78.
+
+## Loop re-check: floodlight (fix pass 2, fb058e6)
+
+- **Date:** 2026-12-17. **Branch:** `model/prop-floodlight` head `fb058e6` (runner, \"fix pass 2: audit round 2 fixes\"). **Fix scope:** `Yoke_Neck` moved to z -0.04 in `layout.py` + spec note; GLB bytes unchanged (182,392).
+- **Gates:** GLB 182,392 B = manifest ✓, SHA-256 `bcf891a736656217…`; 3 nodes (1 empty + `PropFloodlight_Paint`/`PropFloodlight_ink`); 2 draws, 2 materials; 956 + 956 = 1,912 tris; bounds x ±0.30, y 0..4.00, z ±0.30 exact, ink top 4.008; atlas min 40.36, 0 px < 40 (0 px < 30); ink growth max 12.7 mm; hull min dim 0.024 m; overlaps 0; 19 comps vs 21 spec rows (`Lamp_Case_L,Lamp_Lens_L` and `Lamp_Case_R,Lamp_Lens_R` welded).
+- **Pass-2 delta:** `Yoke_Neck` now protrudes from the back of `Mast_Upper` (z -0.062..-0.018 vs mast z ±0.03) so it is no longer 100% inside the mast AABB, but it touches no other part: it is a 32 mm dead tab on the mast back.
+- **Still open:** UV anisotropy — median 1.08x, p95 11.67x, **max 30.95x `Cable`**, `Mast_Upper` 12.65x, `Mast_Lower` 9.50x, `Mast_Collar` 6.16x; 140 tris > 5x, 50 > 10x, 30 > 20x. `Yoke_Neck` redundant/hidden-looking tab. No new render/evidence. P2: spec Done-when boxes unchecked; README \"one mm/px\" claim not met.
+
+**Score: 6/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. UV: map `Cable` (0.024 m × 1.90 m) with u around 0.075 m and v along the full 1.90 m (30.95x → ~1x); same cylinder mapping for `Mast_Upper` (12.65x), `Mast_Lower` (9.50x), `Mast_Collar` (6.16x) — u around circumference 0.19/0.25/0.31 m, v along height.
+2. Remove `Yoke_Neck` (32 tris) — `Yoke_Bar` already meets `Mast_Upper` at y 3.855..3.905 — or move it to y 3.905..3.94, x ±0.04, z -0.025..0.025 so it visibly joins bar top and mast.
+3. Tick the spec Done-when boxes and update the README texel-density line.
