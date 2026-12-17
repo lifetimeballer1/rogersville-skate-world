@@ -1,0 +1,73 @@
+name: temp ui check (throwaway)
+
+on:
+  push:
+    branches: [ui-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ui-check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Fetch the working tree and parse the changed modules
+        run: |
+          set -e
+          BRANCH="fix/invisible-walls-ground-sampler"
+          git fetch --no-tags origin "refs/heads/$BRANCH"
+          git checkout FETCH_HEAD -- .
+          echo "--- parse check ---"
+          for f in web/touch_hud.js web/game.js; do
+            cp "$f" "$f.mjs"
+            node --check "$f.mjs" && echo "OK $f"
+            rm -f "$f.mjs"
+          done
+      - name: Extract and parse the test page's module script
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path('web/touch_hud_test.html').read_text()
+          blocks = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          assert blocks, 'no module script found'
+          pathlib.Path('/tmp/test.mjs').write_text(blocks[-1])
+          print('extracted', len(blocks[-1]), 'chars')
+          PY
+          node --check /tmp/test.mjs && echo "OK touch_hud_test.html module script"
+      - name: Check the touch module's selectors exist in the game page
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re, pathlib
+          mod = pathlib.Path('web/touch_hud.js').read_text()
+          game = pathlib.Path('web/game.js').read_text()
+          page = pathlib.Path('index.html').read_text()
+
+          ids = set(re.findall(r"getElementById\('([\w-]+)'\)", mod))
+          ids |= set(re.findall(r"#([\w-]+)", mod))
+          css = re.findall(r"#([\w-]+)", mod)
+          print('ids referenced:', len(ids))
+
+          missing = []
+          # Every id the module styles must exist either in index.html or be
+          # created by game.js (several HUD nodes are JS-built).
+          for i in sorted(ids):
+            if i.startswith('rsw-'):
+              continue  # created by this module
+            if f'id="{i}"' in page:
+              continue
+            if f"id = '{i}'" in game or f'id="{i}"' in game:
+              continue
+            missing.append(i)
+          print('missing ids:', missing)
+          assert not missing, missing
+          print('all non-module ids resolve to index.html or game.js')
+          PY
