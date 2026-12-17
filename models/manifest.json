@@ -193,6 +193,11 @@
       "bytes": 433616
     },
     {
+      "id": "farm-the-orchard",
+      "file": "farm-the-orchard/farm-the-orchard.glb",
+      "bytes": 1130312
+    },
+    {
       "id": "fire-station",
       "file": "fire-station/fire-station.glb",
       "bytes": 349856
