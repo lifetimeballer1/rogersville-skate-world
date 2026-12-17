@@ -938,3 +938,17 @@
 1. `Tarp_Top`/`Tarp_Ridge`: remove 4 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_tarp_top`, and 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_tarp_ridge`; paint 3 crisp value bands + hard fold lines + grommet dots ≤ 0.015 m.
 2. `Tarp_Front`/`Tarp_Hem_F`: remove 3 `t.hatch`, 2 `t.blobs` and `t.wear` from `paint_drape`, and 2 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_hem`; add 2 more sag ridges (0.04 m wide, 12 mm high) + a 0.05 m raised hem lip.
 3. Add 4 grommets (0.03 m dia, 8 mm high) at the tarp corners + 2 tie ropes (0.015 m dia); keep top tris ≤ 420.
+
+## Region polish: ROOF/top — planter-box
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region:** `Soil` (0.74×0.06×0.44, 64 tris), `Shrub_Top` (0.14×0.10×0.14, 32 tris), lid rails `Lid_F`/`Lid_B` (0.70×0.04×0.06, 40 tris each).
+- **Wavy cause in this region:** `paint_soil` has 3 `t.hatch` + 1 `t.blobs` + `t.wear`; `paint_lid` has 3 `t.hatch` + 1 `t.blobs` + `t.wear`. Hatch and blobs smear over the soil and lid rails.
+- **What is good:** soil sits in a real recessed box with lid rails and 4 shrubs; palette fits.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Soil`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_soil`; paint 3 crisp value bands + small pebble dots ≤ 0.02 m + hard rake lines.
+2. `Soil`: add a raised soil mound (30 mm high, 0.60×0.30 m) + 2 drip holes (0.03 m dia, 10 mm recess) near the corners.
+3. `Lid_F`/`Lid_B`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_lid`; paint 3 crisp value bands + hard plank lines; keep top tris ≤ 260.
