@@ -428,6 +428,11 @@
       "bytes": 289388
     },
     {
+      "id": "tool-flashlight",
+      "file": "tool-flashlight/tool-flashlight.glb",
+      "bytes": 77688
+    },
+    {
       "id": "tool-wrench-adjustable",
       "file": "tool-wrench-adjustable/tool-wrench-adjustable.glb",
       "bytes": 80332
