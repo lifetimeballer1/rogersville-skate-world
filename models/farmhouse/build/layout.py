@@ -1,4 +1,5 @@
-"""# fixpass1-farmhouse-layout
+"""# fixpass2-farmhouse-clear-kudzu-deck
+# fixpass1-farmhouse-layout
 Shared layout for farmhouse (spec models/specs/farmhouse.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
@@ -88,7 +89,7 @@ WIN_SIDE_SIZE = (0.16, 1.4, 1.2)
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # --------------- Farmhouse_Paint (20 parts, 3832 tris; all hull) ---------------
-    ("Foundation", "Paint", (13.0, 0.6, 11.0), (0.0, 0.3, 0.0), "#8C7A64", 200, "prism",
+    ("Foundation", "Paint", (13.0, 0.6, 8.9), (0.0, 0.3, 1.05), "#8C7A64", 200, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_FOUNDATION)),
     ("House_Body", "Paint", (12.0, 5.4, 8.4), (0.0, 3.3, 0.8), "#D6C3A3", 780, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_BODY)),
@@ -126,7 +127,7 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
     ("Win_Side_R", "Paint", WIN_SIDE_SIZE, (6.08, 4.8, 1.0), "#3B4A5A", 140, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_WIN_SIDE)),
-    ("Kudzu", "Paint", (2.0, 3.0, 1.6), (5.4, 1.5, 4.6), "#5A7830", 300, "prism",
+    ("Kudzu", "Paint", (0.5, 3.0, 1.6), (6.25, 1.5, 4.6), "#5A7830", 300, "prism",
      dict(axis="y", prof="10", c=0.0, cap="fan", style="box", rings=R_KUDZU, scale=S_KUDZU)),
 ]
 

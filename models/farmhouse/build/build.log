@@ -52,3 +52,55 @@ EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48a
 MANIFEST farmhouse bytes 681312
 README farmhouse GLB bytes 681312
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 191227 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Foundation         tris  200 faces 104 vol ok
+part House_Body         tris  780 faces 390 vol ok
+stage built 2 new parts, col steps [151, 194, 149]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 204060 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof               tris  640 faces 330 vol ok
+part Chimney            tris  180 faces  90 vol ok
+stage built 2 new parts, col steps [179, 0, 241]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 212248 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Porch_Deck         tris  160 faces  84 vol ok
+part Porch_Roof         tris  260 faces 130 vol ok
+part Porch_Post_1       tris   36 faces  18 vol ok
+part Porch_Post_2       tris   36 faces  18 vol ok
+part Porch_Post_3       tris   36 faces  18 vol ok
+part Porch_Post_4       tris   36 faces  18 vol ok
+stage built 6 new parts, col steps [127, 32, 127]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 218799 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Porch_Rail         tris   60 faces  30 vol ok
+part Porch_Steps        tris   28 faces  14 vol ok
+part Door               tris  160 faces  84 vol ok
+stage built 3 new parts, col steps [64, 10, 54]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 221956 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Lower_L        tris  160 faces  84 vol ok
+part Win_Lower_R        tris  160 faces  84 vol ok
+part Win_Upper_L        tris  160 faces  84 vol ok
+part Win_Upper_R        tris  160 faces  84 vol ok
+stage built 4 new parts, col steps [114, 134, 88]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 226453 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_L         tris  140 faces  70 vol ok
+part Win_Side_R         tris  140 faces  70 vol ok
+part Kudzu              tris  300 faces 160 vol ok
+stage built 3 new parts, col steps [125, 78, 97]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 233410 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -6.5000..6.5000 y 0.0000..8.5000 z -5.5000..5.5000
+INK src_verts=1956 src_tris=3832 -> verts=1956 tris=3832 maxdisp=0.0450 clamped=1200 grounded=64 dropped_inner=1964
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.blend 275339 bytes (editable, 20 parts + ink + 20 empties)
+GROUP Paint -> Farmhouse_Paint parts=20 tris=3832 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\farmhouse\farmhouse.glb 689316 bytes (673.2 KB) sha256=ff5f71da179c041b6734a89f01c141741c1e55d8504e70825b092e42edacf8a2
+MANIFEST farmhouse bytes 689316
+README farmhouse GLB bytes 689316
+BUILD_DONE
