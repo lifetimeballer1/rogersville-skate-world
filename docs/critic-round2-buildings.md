@@ -994,3 +994,17 @@
 1. `Soil`: remove 3 `t.hatch`, 1 `t.blobs` and `t.wear` from `paint_soil`; paint 3 crisp value bands + small pebble dots ≤ 0.02 m + hard row furrows at 0.25 m pitch.
 2. `Soil`: add 4 raised row ridges (0.08 m wide, 25 mm high, 2.0 m long) + a 0.05 m raised bed lip around the soil edge.
 3. Plot boards: remove 3 `t.hatch`, 3 `t.blobs` and `t.wear` from `paint_board`; paint 3 crisp value bands + hard plank lines + nail dots; keep top tris ≤ 340.
+
+## Region polish: ROOF/top — raider-night
+
+- **Date:** 2026-12-17. **Region:** ROOF / top only.
+- **Top region (hat/hood):** `Hood_Crown`, `Hood_Collar`, `Mask_Face`, `Mask_Strap_L`/`Mask_Strap_R`, `Head`.
+- **Wavy cause in this region:** `hatch_over` has 2 `t.hatch`; `head_region` has 2 `t.hatch`; `mask_region` has 1 `t.hatch`. No blobs or wear. `hood_crown_region` and `hood_collar_region` are clean (0/0/0).
+- **What is good:** hood crown, collar, mask and 2 straps are separate parts; hood tiles are clean.
+
+**ROOF score: 5/10 FAIL.**
+
+**Top 3 fixes (exact):**
+1. `Hood_Crown`/`Hood_Collar`: remove 2 `t.hatch` from `hatch_over`; paint 3 crisp value bands + hard seam lines + small knit dots ≤ 0.01 m.
+2. `Mask_Face`: remove 1 `t.hatch` from `mask_region`; paint 2 crisp lens/goggle bands + hard strap line; keep the dark charcoal luma ≥ 40.
+3. `Hood_Crown`/`Hood_Collar`: add a 0.025 m raised hood brim lip (10 mm thick) over the mask + 2 panel seam ridges (8 mm wide, 4 mm high); keep top tris ≤ 420.
