@@ -2,10 +2,18 @@
 //
 // Pass order (quality 1 and 2):
 //   scene -> HDR target
+//   depth prepass -> half-res depth target (quality 2 only)
 //   bright pass -> quarter/half-res target
 //   separable blur (horizontal, vertical)
-//   composite: bloom + exposure + ACES + warm/cool grade + vignette + grain
-//              + dither + optional chromatic aberration -> screen
+//   composite: bloom + exposure + ACES + warm/cool grade + hand-inked edge
+//              (luma, plus depth at Q2) + soft vignette + screen-fixed paper
+//              grain + grain + dither -> screen
+//
+// Screen pass (slice 4): small hand-inked wavy edge from luma (all post tiers)
+// and depth (Q2), tiny noise wobble, light paper grain fixed to the screen,
+// soft vignette, gentle bloom that only picks fire, lamps and the sun (HDR
+// threshold). No chromatic aberration in the game grade; the optional CA
+// uniform stays at 0.
 //
 // Tone mapping is owned here. While the scene is rendered to the HDR target,
 // renderer.toneMapping is set to NoToneMapping so ACES is applied exactly once
@@ -70,10 +78,19 @@ void main() {
   c *= 0.25;
 
   float br = max(c.r, max(c.g, c.b));
+  // Warm emitter lean: fire, lamps and the sun are warm. Warm pixels get a
+  // lower bright-pass threshold so they glow gently while cool/neutral sky,
+  // road and grass stay below the line. No extra pass or texture tap.
+  float warm = smoothstep(0.20, 0.48, (c.r - c.b) / max(br, 1e-4));
+  // Night (threshold ~1.0) lets warm emitters glow at a low 0.30 floor;
+  // daylight raises the warm cutoff with the grade threshold so sunlit sand
+  // and dry grass do not bloom, leaving the sun disk and real emitters.
+  float warmTh = 0.30 + max(0.0, uThreshold - 1.05) * 1.8;
+  float th = mix(uThreshold, warmTh, warm);
   float knee = max(uKnee, 1e-4);
-  float soft = clamp(br - uThreshold + knee, 0.0, 2.0 * knee);
+  float soft = clamp(br - th + knee, 0.0, 2.0 * knee);
   soft = soft * soft / (4.0 * knee);
-  float contrib = max(soft, br - uThreshold) / max(br, 1e-4);
+  float contrib = max(soft, br - th) / max(br, 1e-4);
   gl_FragColor = vec4(c * contrib, 1.0);
 }
 `;
@@ -115,7 +132,16 @@ uniform float uDither;
 uniform float uCA;
 uniform float uSRGB;
 uniform float uInk;
+uniform float uInkWidth;
+uniform float uInkDepth;
+uniform float uWobble;
+uniform float uInkDepthOn;
+uniform sampler2D tDepth;
+uniform vec2 uDepthTexel;
+uniform float uNear;
+uniform float uFar;
 uniform float uPaper;
+uniform float uLift;
 varying vec2 vUv;
 
 float luma3(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -159,6 +185,13 @@ float valueNoise(vec2 p) {
              mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Depth buffer value -> metres in front of the camera.
+float linearDepth(vec2 uv) {
+  float d = texture2D(tDepth, uv).x;
+  float ndc = d * 2.0 - 1.0;
+  return (2.0 * uNear * uFar) / max(uFar + uNear - ndc * (uFar - uNear), 1e-4);
+}
+
 void main() {
   vec2 uv = vUv;
   vec3 scene;
@@ -171,19 +204,39 @@ void main() {
     scene = texture2D(tScene, uv).rgb;
   }
 
-  // Cheap ink contour: four neighbouring scene taps (no extra pass, no new
-  // target) detect strong relative luma breaks and turn them into a warm
-  // charcoal outline. The taps are skipped when the ink grade is off.
+  // Small hand-inked wavy edge. Luma breaks (all post tiers) plus a
+  // half-res depth break (Q2) are sampled through a tiny slow noise wobble so
+  // the line drifts like a brush and never offsets the scene itself. The taps
+  // are skipped when the ink grade is off.
   float ink = 0.0;
   if (uInk > 0.001) {
-    vec2 px = 1.35 / uResolution;
+    vec2 iuv = uv;
+    if (uWobble > 0.001) {
+      vec2 w = vec2(valueNoise(uv * 22.0 + uTime * 0.22),
+                    valueNoise(uv * 22.0 - uTime * 0.18 + 13.0)) - 0.5;
+      iuv += w * uWobble * 0.003;
+    }
+    vec2 px = (0.9 + 0.45 * clamp(uInkWidth, 0.05, 3.0)) / uResolution;
     float lC = luma3(scene);
-    float lN = luma3(texture2D(tScene, uv + vec2(px.x, 0.0)).rgb)
-             + luma3(texture2D(tScene, uv - vec2(px.x, 0.0)).rgb)
-             + luma3(texture2D(tScene, uv + vec2(0.0, px.y)).rgb)
-             + luma3(texture2D(tScene, uv - vec2(0.0, px.y)).rgb);
+    float lN = luma3(texture2D(tScene, iuv + vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, iuv - vec2(px.x, 0.0)).rgb)
+             + luma3(texture2D(tScene, iuv + vec2(0.0, px.y)).rgb)
+             + luma3(texture2D(tScene, iuv - vec2(0.0, px.y)).rgb);
     float rel = abs(lN * 0.25 - lC) / (0.22 + lC);
-    ink = smoothstep(0.14, 0.55, rel) * uInk;
+    float edge = smoothstep(0.14, 0.55, rel);
+    if (uInkDepthOn > 0.5) {
+      vec2 o = uDepthTexel * max(uInkWidth, 0.05);
+      float dC = linearDepth(iuv);
+      float dz = max(max(abs(linearDepth(iuv - vec2(o.x, 0.0)) - dC),
+                         abs(linearDepth(iuv + vec2(o.x, 0.0)) - dC)),
+                     max(abs(linearDepth(iuv - vec2(0.0, o.y)) - dC),
+                         abs(linearDepth(iuv + vec2(0.0, o.y)) - dC)));
+      float edgeD = smoothstep(uInkDepth * dC, uInkDepth * dC * 2.2 + 1e-3, dz);
+      // Far town keeps its soft haze: no ink at the horizon.
+      edgeD *= 1.0 - smoothstep(uFar * 0.35, uFar * 0.9, dC);
+      edge = max(edge, edgeD);
+    }
+    ink = edge * 0.72 * uInk;
   }
 
   vec3 bloom = texture2D(tBloom, uv).rgb;
@@ -206,6 +259,12 @@ void main() {
   color = (color - 0.5) * uContrast + 0.5;
   color = max(color, 0.0);
 
+  // Shadow lift (readability floor): blue-grey moonlight fill in the
+  // darkest values so ground/grass never crush to pure black at dusk or
+  // night, while highlights and warm lamps are untouched.
+  vec3 liftW = pow(1.0 - clamp(color, 0.0, 1.0), vec3(2.0));
+  color += uLift * liftW * vec3(0.92, 0.98, 1.10);
+
   // Warm charcoal ink line on strong edges, before the sRGB transfer.
   color = mix(color, vec3(0.035, 0.027, 0.022), ink * 0.75);
 
@@ -221,12 +280,13 @@ void main() {
 
   if (uSRGB > 0.5) color = linearToSRGB(color);
 
-  // Static canvas tooth in display space: broad, soft paper mottle (11 m and
-  // 28 m cells on a 390 px screen), not per-pixel speckle. No time term so it
-  // never shimmers; two value-noise calls, no texture taps.
+  // Light paper grain fixed to the screen (display space): broad soft mottle
+  // plus fine fibre tooth. No time term, so it stays glued to the screen and
+  // never shimmers; no texture taps, three cheap noise calls.
   vec2 qp = uv * uResolution;
-  float tooth = (valueNoise(qp * 0.09) - 0.5) * 0.7
-              + (valueNoise(qp * 0.035 + 7.0) - 0.5) * 0.6;
+  float tooth = (valueNoise(qp * 0.09) - 0.5) * 0.65
+              + (valueNoise(qp * 0.035 + 7.0) - 0.5) * 0.55
+              + (hash12(qp + 5.3) - 0.5) * 0.45;
   color += tooth * uPaper * vec3(1.0, 0.93, 0.82);
 
   // Dither after the transfer curve, in display space, to break sky banding.
@@ -273,6 +333,8 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   let height = 1;
   let bloomWidth = 1;
   let bloomHeight = 1;
+  let depthWidth = 1;
+  let depthHeight = 1;
   let quality = QUALITY_HIGH;
   let enabled = true;
   let disposed = false;
@@ -282,24 +344,32 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
 
   const drawSize = new THREE.Vector2();
   const texel = new THREE.Vector2(1, 1);
+  const clearColor = new THREE.Color();
 
   const grade = {
+    // Slice 1 grade defaults (visual_grade.js Noon); game.js composes the
+    // per-phase/zone/wet/dread grade every frame via setGrade. Bloom
+    // threshold is high so only fire/lamps/windows bloom, never sky/road.
     bloomStrength: 0.15,
-    bloomThreshold: hdr ? 1.25 : 0.78,
+    bloomThreshold: hdr ? 1.40 : 0.95,
     bloomKnee: 0.35,
-    temperature: 0.16,
+    temperature: -0.02,
     tint: 0.01,
-    saturation: 0.80,
-    contrast: 1.02,
-    shadowTint: new THREE.Color(0.007, 0.004, -0.0015),
-    highlightTint: new THREE.Color(0.022, 0.012, -0.003),
+    saturation: 0.70,
+    contrast: 1.05,
+    shadowTint: new THREE.Color(-0.003, -0.001, 0.005),
+    highlightTint: new THREE.Color(0.020, 0.010, -0.004),
     gradeStrength: 1.0,
-    vignette: 0.15,
+    vignette: 0.16,
     grain: 0.003,
     dither: 1.0,
     chromaticAberration: 0.0,
-    ink: 0.65,
-    paper: 0.03,
+    ink: 0.45,
+    inkWidth: 0.85,
+    inkDepth: 0.032,
+    wobble: 0.35,
+    paper: 0.035,
+    lift: 0.004,
   };
 
   const quadScene = new THREE.Scene();
@@ -358,7 +428,16 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       uCA: { value: grade.chromaticAberration },
       uSRGB: { value: 1 },
       uInk: { value: grade.ink },
+      uInkWidth: { value: grade.inkWidth },
+      uInkDepth: { value: grade.inkDepth },
+      uWobble: { value: grade.wobble },
+      uInkDepthOn: { value: 0 },
+      tDepth: { value: null },
+      uDepthTexel: { value: new THREE.Vector2(1, 1) },
+      uNear: { value: 0.1 },
+      uFar: { value: 6000 },
       uPaper: { value: grade.paper },
+      uLift: { value: grade.lift },
     },
     vertexShader: FULLSCREEN_VERT,
     fragmentShader: COMPOSITE_FRAG,
@@ -371,6 +450,8 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   let brightRT = null;
   let blurA = null;
   let blurB = null;
+  let depthRT = null;
+  const depthMaterial = new THREE.MeshDepthMaterial();
 
   function makeTarget(w, h, withDepth, samples) {
     const rt = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
@@ -387,14 +468,36 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     return rt;
   }
 
+  function makeDepthTarget(w, h) {
+    const depth = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h));
+    depth.type = THREE.UnsignedIntType;
+    depth.format = THREE.DepthFormat;
+    depth.minFilter = THREE.NearestFilter;
+    depth.magFilter = THREE.NearestFilter;
+    const rt = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
+      type: THREE.UnsignedByteType,
+      format: THREE.RGBAFormat,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: true,
+      stencilBuffer: false,
+      samples: 0,
+      depthTexture: depth,
+    });
+    rt.texture.colorSpace = THREE.NoColorSpace;
+    rt.texture.generateMipmaps = false;
+    return rt;
+  }
+
   function disposeTargets() {
-    for (const rt of [sceneRT, brightRT, blurA, blurB]) {
+    for (const rt of [sceneRT, brightRT, blurA, blurB, depthRT]) {
       if (rt) rt.dispose();
     }
     sceneRT = null;
     brightRT = null;
     blurA = null;
     blurB = null;
+    depthRT = null;
   }
 
   function createTargets() {
@@ -407,6 +510,9 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
     blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
     blurB = makeTarget(bloomWidth, bloomHeight, false, 0);
+    // Depth+luma ink is the high tier only: the half-res depth target and the
+    // extra scene pass never allocate on the phone/Q1 tier.
+    if (quality >= QUALITY_HIGH) depthRT = makeDepthTarget(depthWidth, depthHeight);
   }
 
   function resizeTargets(w, h) {
@@ -415,12 +521,16 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     const scale = quality >= QUALITY_HIGH ? 0.5 : 0.25;
     bloomWidth = Math.max(1, Math.floor(width * scale));
     bloomHeight = Math.max(1, Math.floor(height * scale));
+    depthWidth = Math.max(1, Math.floor(width * 0.5));
+    depthHeight = Math.max(1, Math.floor(height * 0.5));
     if (sceneRT) sceneRT.setSize(width, height);
     if (brightRT) brightRT.setSize(bloomWidth, bloomHeight);
     if (blurA) blurA.setSize(bloomWidth, bloomHeight);
     if (blurB) blurB.setSize(bloomWidth, bloomHeight);
+    if (depthRT) depthRT.setSize(depthWidth, depthHeight);
     texel.set(1 / bloomWidth, 1 / bloomHeight);
     compositeMaterial.uniforms.uResolution.value.set(width, height);
+    compositeMaterial.uniforms.uDepthTexel.value.set(1 / depthWidth, 1 / depthHeight);
   }
 
   function rebuildTargets() {
@@ -430,7 +540,12 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   }
 
   function applyGrain() {
-    compositeMaterial.uniforms.uGrain.value = quality >= QUALITY_HIGH ? grade.grain : 0;
+    const u = compositeMaterial.uniforms;
+    const high = quality >= QUALITY_HIGH;
+    u.uGrain.value = high ? grade.grain : 0;
+    // Tiny hand-ink wobble is a Q2 cost; static paper grain stays cheap at Q1.
+    u.uWobble.value = high ? grade.wobble : 0;
+    u.uPaper.value = quality >= QUALITY_LOW ? grade.paper : 0;
   }
 
   function setSize(w, h) {
@@ -535,9 +650,25 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       grade.ink = Math.max(0, Math.min(1, Number(opts.ink) || 0));
       u.uInk.value = grade.ink;
     }
+    if (opts.inkWidth !== undefined) {
+      grade.inkWidth = Math.max(0.05, Math.min(3, Number(opts.inkWidth) || 1));
+      u.uInkWidth.value = grade.inkWidth;
+    }
+    if (opts.inkDepth !== undefined) {
+      grade.inkDepth = Math.max(0.005, Math.min(0.08, Number(opts.inkDepth) || 0.018));
+      u.uInkDepth.value = grade.inkDepth;
+    }
+    if (opts.wobble !== undefined) {
+      grade.wobble = Math.max(0, Math.min(1.4, Number(opts.wobble) || 0));
+      applyGrain();
+    }
+    if (opts.lift !== undefined) {
+      grade.lift = Math.max(0, Math.min(0.12, Number(opts.lift) || 0));
+      u.uLift.value = grade.lift;
+    }
     if (opts.paper !== undefined) {
       grade.paper = Math.max(0, Math.min(0.2, Number(opts.paper) || 0));
-      u.uPaper.value = grade.paper;
+      applyGrain();
     }
   }
 
@@ -577,6 +708,36 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       renderer.autoClear = true;
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene, camera);
+
+      // Depth prepass (Q2 only): half-res, depth only, no fog/background.
+      if (quality >= QUALITY_HIGH && depthRT) {
+        const prevOverride = scene.overrideMaterial;
+        const prevFog = scene.fog;
+        const prevBackground = scene.background;
+        renderer.getClearColor(clearColor);
+        const prevAlpha = renderer.getClearAlpha();
+        try {
+          scene.overrideMaterial = depthMaterial;
+          scene.fog = null;
+          scene.background = null;
+          renderer.setClearColor(0x000000, 1);
+          renderer.autoClear = true;
+          renderer.setRenderTarget(depthRT);
+          renderer.render(scene, camera);
+        } finally {
+          scene.overrideMaterial = prevOverride;
+          scene.fog = prevFog;
+          scene.background = prevBackground;
+          renderer.setClearColor(clearColor, prevAlpha);
+        }
+        u.tDepth.value = depthRT.depthTexture;
+        u.uInkDepthOn.value = 1;
+      } else {
+        u.tDepth.value = null;
+        u.uInkDepthOn.value = 0;
+      }
+      u.uNear.value = camera.near || 0.1;
+      u.uFar.value = camera.far || 6000;
 
       // Bright pass.
       brightMaterial.uniforms.tScene.value = sceneRT.texture;
@@ -640,6 +801,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
     }
     disposeTargets();
+    depthMaterial.dispose();
     brightMaterial.dispose();
     blurMaterial.dispose();
     compositeMaterial.dispose();
@@ -676,8 +838,18 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
         dither: grade.dither,
         chromaticAberration: grade.chromaticAberration,
         ink: grade.ink,
+        inkWidth: grade.inkWidth,
+        inkDepth: grade.inkDepth,
+        wobble: grade.wobble,
         paper: grade.paper,
+        lift: grade.lift,
       },
+      depthActive: !!(quality >= QUALITY_HIGH && depthRT),
+      depthWidth,
+      depthHeight,
+      inkFrom: quality >= QUALITY_HIGH && depthRT ? 'depth+luma' : 'luma',
+      wobbleActive: compositeMaterial.uniforms.uWobble.value,
+      paperActive: compositeMaterial.uniforms.uPaper.value,
     };
   }
 

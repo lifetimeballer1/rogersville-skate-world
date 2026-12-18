@@ -47,6 +47,8 @@ export const MODEL_IDS = Object.freeze({
     truck: 'pickup',
     suv: 'suv',
     luxury: 'suv',
+    van: 'suv',
+    hatch: 'sedan',
   },
   hollow: 'hollow-swarm',
   baseHouse: 'base-house',
@@ -74,6 +76,7 @@ export const MODEL_IDS = Object.freeze({
     stash: 'base-stash',
     fence: 'base-fence',
     gate: 'base-gate',
+    door: 'base-door',
     workbench: 'base-workbench',
     water_collector: 'base-water-collector',
     garden_plot: 'base-garden-plot',
@@ -187,6 +190,30 @@ export function createModelPack(options = {}) {
   const baseUrl = options.baseUrl || 'models/';
   const LoaderClass = options.GLTFLoader || null;
   const loader = options.loader || (LoaderClass ? new LoaderClass() : null);
+  // Boot-crash guard: cap concurrent GLB fetch+parse jobs. ensure() used to
+  // Promise.all every id, so ~60 GLBs parsed at once on phones and the peak
+  // heap (raw buffers + decoded textures + geometry, all retained as
+  // templates) jetsammed the tab while loading in. Desktop passes no cap.
+  const maxConcurrent = Math.max(1, Math.floor(options.maxConcurrent) || Infinity);
+  let inFlight = 0, peakInFlight = 0;
+  const waiters = [];
+  function loadAsyncCapped(url) {
+    return new Promise((resolve, reject) => {
+      const run = () => {
+        inFlight++;
+        peakInFlight = Math.max(peakInFlight, inFlight);
+        Promise.resolve()
+          .then(() => loader.loadAsync(url))
+          .then(resolve, reject)
+          .finally(() => {
+            inFlight--;
+            const next = waiters.shift();
+            if (next) next();
+          });
+      };
+      if (inFlight < maxConcurrent) run(); else waiters.push(run);
+    });
+  }
   const fetchFn = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
 
   const loaded = new Map();       // id -> { gltf, scene }
@@ -246,7 +273,7 @@ export function createModelPack(options = {}) {
     const job = (async () => {
       try {
         if (!(await isListed(id))) { absent.add(id); return null; }
-        const gltf = await loader.loadAsync(modelPath(id, baseUrl));
+        const gltf = await loadAsyncCapped(modelPath(id, baseUrl));
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = id;
         gltf.scene.userData.rswNewModel = true;
@@ -279,7 +306,7 @@ export function createModelPack(options = {}) {
     const job = (async () => {
       try {
         if (!(await variantListed(id, t))) { absent.add(key); return null; }
-        const gltf = await loader.loadAsync(modelVariantPath(id, t, baseUrl));
+        const gltf = await loadAsyncCapped(modelVariantPath(id, t, baseUrl));
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = `${id}-t${t}`;
         gltf.scene.userData.rswNewModel = true;
@@ -327,7 +354,7 @@ export function createModelPack(options = {}) {
     if (pending.has(id)) return pending.get(id);
     const job = (async () => {
       try {
-        const gltf = await loader.loadAsync(modelPath(id, baseUrl));
+        const gltf = await loadAsyncCapped(modelPath(id, baseUrl));
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = id;
         gltf.scene.userData.rswNewModel = true;
@@ -362,7 +389,7 @@ export function createModelPack(options = {}) {
     if (pending.has(key)) return pending.get(key);
     const job = (async () => {
       try {
-        const gltf = await loader.loadAsync(modelVariantPath(id, t, baseUrl));
+        const gltf = await loadAsyncCapped(modelVariantPath(id, t, baseUrl));
         if (!gltf || !gltf.scene) throw new Error('GLB has no scene');
         gltf.scene.userData.rswModelId = `${id}-t${t}`;
         gltf.scene.userData.rswNewModel = true;
@@ -417,6 +444,7 @@ export function createModelPack(options = {}) {
       failed: [...failed.entries()].map(([id, error]) => ({ id, error })),
       directMissed: [...directMissed],
       warnings: [...warnings.entries()].map(([id, list]) => ({ id, warnings: list })),
+      maxConcurrent, peakInFlight, queued: waiters.length,
     };
   }
 

@@ -64,7 +64,11 @@ def synthetic_hooks():
 def test_build_filters_and_converts():
     doc = bpd.build_placement(synthetic_hooks())
     assert doc["frame"] == "town.json scene metres"
-    assert [s["id"] for s in doc["street_signs"]] == ["hook:sign:0000"]
+    # hook signs from the synthetic doc + the 3 route approach signs
+    assert [s["id"] for s in doc["street_signs"]
+            if s["id"].startswith("hook:")] == ["hook:sign:0000"]
+    assert sum(s["id"].startswith("sign:route:")
+               for s in doc["street_signs"]) == 3
     assert doc["street_signs"][0]["names"] == ["Main Street", "Oak Avenue"]
     assert math.dist(doc["street_signs"][0]["anchor"], (1000, -2000)) < 0.5
     assert [c["id"] for c in doc["parked_cars"]] == ["hook:car:0000"]
@@ -76,8 +80,11 @@ def test_build_filters_and_converts():
     assert [a["id"] for a in doc["driveway_aprons"]] == ["hook:driveway:derived:d1"]
     apron = doc["driveway_aprons"][0]
     assert math.dist(apron["anchor"], (1200, -2220)) < 0.5  # road end b
+    assert math.dist(apron["end"], (1200, -2180)) < 0.5     # building end a
     assert abs(apron["heading_deg"] - 90.0) < 1.0            # toward a (+y)
-    assert apron["length_m"] == bpd.APRON_LEN_M
+    assert abs(apron["length_m"] - 40.0) < 1.0               # full drive
+    assert apron["surface"] == "gravel"                      # long = rural
+    assert car["model_id"] in bpd.CAR_MODELS                 # new asset only
     ex = doc["summary"]["excluded"]
     assert ex["street_sign:base_lot"] == 1
     assert ex["parked_car:base_lot"] == 1
@@ -100,6 +107,18 @@ def test_shipped_placement_json_is_current():
     assert shipped["summary"]["hooks_in"] == 1589
     assert shipped["summary"]["parked_cars"] == 196
     assert shipped["summary"]["excluded"]["parked_car:base_lot"] == 1
-    for kind in ("street_signs", "parked_cars", "driveway_aprons"):
+    manifest = json.loads((ROOT / "models/manifest.json").read_text())
+    manifest_ids = {m["id"] for m in manifest["models"]}
+    for kind in ("street_signs", "parked_cars"):
         for r in shipped[kind]:
             assert math.dist(r["anchor"], bpd.BASE_LOT) >= bpd.BASE_LOT_CLEAR_M
+            assert math.dist(r["anchor"], bpd.HOME_1205) >= bpd.HOME_CLEAR_M
+    for c in shipped["parked_cars"]:
+        assert math.dist(c["anchor"], bpd.SPAWN_1295) >= bpd.SPAWN_CLEAR_M
+        assert c["model_id"] in bpd.CAR_MODELS
+        assert c["model_id"] in manifest_ids
+        assert c["model_id"] == bpd.car_model_id(c["id"], c["road_name"])
+    for a in shipped["driveway_aprons"]:
+        assert a["surface"] in ("concrete", "gravel")
+        assert abs(math.dist(a["anchor"], a["end"]) - a["length_m"]) < 0.05
+        assert a["length_m"] > 6  # full drive, not the old apron stub

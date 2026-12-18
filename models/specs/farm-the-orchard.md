@@ -72,8 +72,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 42 hull, 0 detail parts (42 rows). Hull: Ground_Slab, Barn_Body, Barn_Roof, Barn_Door, Barn_Win_L, Barn_Win_R, Silo_Body, Silo_Cap, Silo_Ladder, Shed_Body, Shed_Roof, Shed_Post_L, Shed_Post_R, Tree1_Trunk, Tree1_Canopy, Tree2_Trunk, Tree2_Canopy, Tree3_Trunk, Tree3_Canopy, Tree4_Trunk, Tree4_Canopy, Tractor_Body, Tractor_Wheel_RL, Tractor_Wheel_RR, Tractor_Wheel_FL, Tractor_Wheel_FR, Tractor_Seat, Crate_1, Crate_2, Fruit_Crate_1, Fruit_Crate_2, Barrel, Pallet_1, Pallet_2, Tilled_Row_1, Tilled_Row_2, Tilled_Row_3, Fence_Post_1, Fence_Post_2, Fence_Post_3, Fence_Rail_Top, Fence_Rail_Low. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_farm-the-orchard`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_farm-the-orchard`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 9.030 m.
 
 ## Collision and use
 
@@ -96,3 +96,29 @@
 - [ ] Collision box matches Bounds: x -12..12, y 0..9, z -9..9 m
 - [ ] Budget: paint tris 5996 / cap 6000; ink tris 5996; total 11992 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 42 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-farm-the-orchard-spec -->
+
+## roof fix round 1 (FO4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Barn_Roof raised to y 4.5..6.8; Shed_Roof raised to y 2.9..3.2. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO4-spec -->
+
+## doors fix round 1 (FO5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: barn door and windows moved 0.02 m proud; shed posts moved 0.03 m forward; top fence rail raised to y 0.97..1.13. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO5-spec -->
+
+## walls fix round 1 (FO6)
+
+- walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: fence posts moved 0.02 m proud of the rails. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO6-spec -->
+
+## ground fix round 1 (FO7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: tractor body and wheels raised 0.1 m taller from the same base; tilled rows raised to y 0.3..0.5. Counts unchanged: paint 5998, ink 5998, total 11996.
+
+<!-- FO7-spec -->

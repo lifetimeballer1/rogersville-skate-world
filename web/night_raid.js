@@ -12,7 +12,7 @@
 // jitter when opts.rng is supplied, and the raid:* events from the contract.
 
 import { normalizeReport, raidHitDamage } from './siege.js';
-import { raiderMaxHp } from './weapons.js';
+import { raiderMaxHp, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 
 export const RAIDER_HIT_DAMAGE = 3;
@@ -179,6 +179,15 @@ export function createNightRaid(opts = {}) {
   const labelOf = (p) => (p && (opts.labelOf ? opts.labelOf(p) : p.label || p.type)) || 'piece';
   const extraObstacles = () => {
     try { return opts.getObstacles ? (opts.getObstacles() || []) : []; } catch (e) { return []; }
+  };
+  const collideBody = (x, y, r) => {
+    if (typeof opts.collideBody !== 'function') return [0, 0, false];
+    try {
+      const res = opts.collideBody(x, y, r);
+      if (Array.isArray(res) && Number.isFinite(Number(res[0]))
+        && Number.isFinite(Number(res[1]))) return res;
+    } catch (e) { /* collision is best-effort, never a raid crash */ }
+    return [0, 0, false];
   };
   const banner = (text, secs) => { try { if (opts.onBanner) opts.onBanner(text, secs); } catch (e) { /* UI best-effort */ } };
   const emit = (type, payload) => { try { if (typeof opts.onEvent === 'function') opts.onEvent(type, payload); } catch (e) { /* HUD best-effort */ } };
@@ -475,8 +484,7 @@ export function createNightRaid(opts = {}) {
     const step = Math.min(d, speed * dt);
     a.vx = (dx / d) * speed;
     a.vy = (dy / d) * speed;
-    a.x += (dx / d) * step;
-    a.y += (dy / d) * step;
+    moveBodyWithCollision(a, (dx / d) * step, (dy / d) * step, ACTOR_CLEARANCE, collideBody);
     return d - step;
   }
 
@@ -770,7 +778,8 @@ export function createNightRaid(opts = {}) {
   }
 
   // Player melee/gun hits against live raiders. req = {x, y, facing, range,
-  // arc, damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY}.
+  // arc, damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY,
+  // impact, knockback} with the strongest impact and actual push applied.
   function hurtAt(req = {}) {
     const range = Math.max(0.1, Number(req.range) || 2.2);
     const arc = Number.isFinite(Number(req.arc)) ? Math.max(0, Number(req.arc)) : 1;
@@ -796,9 +805,12 @@ export function createNightRaid(opts = {}) {
     cands.sort((u, v) => u.d - v.d);
     const picked = cands.slice(0, maxTargets);
     let hits = 0, kills = 0, hitX = null, hitY = null;
+    let strongest = 0, knockMax = 0;
     for (const c of picked) {
       const a = c.a;
       if (actors.indexOf(a) < 0) continue;
+      const impact = hitImpact(damage, a.maxHp);
+      if (impact > strongest) strongest = impact;
       a.hp = Math.max(0, (Number(a.hp) || 0) - damage);
       hits++;
       if (hitX === null) { hitX = a.x; hitY = a.y; }
@@ -813,8 +825,10 @@ export function createNightRaid(opts = {}) {
         const l = c.d > 1e-4 ? c.d : 1;
         const ux = c.d > 1e-4 ? c.dx / l : fx;
         const uy = c.d > 1e-4 ? c.dy / l : fy;
-        a.kvx = (a.kvx || 0) + ux * knock;
-        a.kvy = (a.kvy || 0) + uy * knock;
+        const push = knock * impact;
+        if (push > knockMax) knockMax = push;
+        a.kvx = (a.kvx || 0) + ux * push;
+        a.kvy = (a.kvy || 0) + uy * push;
         a.path = null;
         a.pathIdx = 0;
         if (a.state === 'attacking') a.state = 'walking';
@@ -827,7 +841,7 @@ export function createNightRaid(opts = {}) {
       phase = 'done';
       finalizeReport('slain');
     }
-    return { hits, kills, hitX, hitY };
+    return { hits, kills, hitX, hitY, impact: strongest, knockback: knockMax };
   }
 
   function actorClipTime(a) {
@@ -865,13 +879,22 @@ export function createNightRaid(opts = {}) {
     for (let ai = actors.length - 1; ai >= 0; ai--) {
       const a = actors[ai];
       if (a.kvx || a.kvy) {
-        a.x += a.kvx * step;
-        a.y += a.kvy * step;
+        moveBodyWithCollision(a, a.kvx * step, a.kvy * step, ACTOR_CLEARANCE, collideBody);
         const damp = Math.exp(-6 * step);
         a.kvx *= damp; a.kvy *= damp;
         if (Math.abs(a.kvx) + Math.abs(a.kvy) < 0.05) { a.kvx = 0; a.kvy = 0; }
       }
-      if (a.state === 'walking') {
+      const staggered = !!(a.kvx || a.kvy)
+        && Math.hypot(a.kvx || 0, a.kvy || 0) > 0.05;
+      if (staggered) {
+        const focus = (a.state === 'toStash' && stashIndex >= 0)
+          ? byIndex.get(stashIndex)
+          : byIndex.get(a.targetIndex != null ? a.targetIndex : targetIndex);
+        const fp = focus ? footprintOf(focus) : null;
+        if (fp) face(a, fp.cx, fp.cy, step);
+        else if (a.state === 'leaving') face(a, a.leaveX, a.leaveY, step);
+        syncActorPosition(a, step);
+      } else if (a.state === 'walking') {
         const target = byIndex.get(a.targetIndex != null ? a.targetIndex : targetIndex);
         if (!target || target.hp <= 0) { a.state = phase === 'toStash' ? 'toStash' : 'leaving'; if (a.state === 'leaving') beginLeaving(a); }
         else {

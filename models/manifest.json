@@ -158,9 +158,24 @@
       "bytes": 191164
     },
     {
+      "id": "beacon-tower",
+      "file": "beacon-tower/beacon-tower.glb",
+      "bytes": 697464
+    },
+    {
       "id": "bicycle",
       "file": "bicycle/bicycle.glb",
       "bytes": 212108
+    },
+    {
+      "id": "bridge-broken-span",
+      "file": "bridge-broken-span/bridge-broken-span.glb",
+      "bytes": 712224
+    },
+    {
+      "id": "cemetery-the-stones",
+      "file": "cemetery-the-stones/cemetery-the-stones.glb",
+      "bytes": 959552
     },
     {
       "id": "char-and-grill",
@@ -175,7 +190,7 @@
     {
       "id": "country-church",
       "file": "country-church/country-church.glb",
-      "bytes": 1008916
+      "bytes": 978240
     },
     {
       "id": "cypress-savings-bank",
@@ -196,6 +211,16 @@
       "id": "farm-pickup",
       "file": "farm-pickup/farm-pickup.glb",
       "bytes": 433616
+    },
+    {
+      "id": "farm-the-orchard",
+      "file": "farm-the-orchard/farm-the-orchard.glb",
+      "bytes": 990440
+    },
+    {
+      "id": "farmhouse",
+      "file": "farmhouse/farmhouse.glb",
+      "bytes": 690816
     },
     {
       "id": "fire-station",
@@ -256,6 +281,11 @@
       "id": "item-wood",
       "file": "item-wood/item-wood.glb",
       "bytes": 85956
+    },
+    {
+      "id": "lake-the-shallows",
+      "file": "lake-the-shallows/lake-the-shallows.glb",
+      "bytes": 877284
     },
     {
       "id": "lakeside-cabin",
@@ -365,12 +395,12 @@
     {
       "id": "redrock-fuel",
       "file": "redrock-fuel/redrock-fuel.glb",
-      "bytes": 424604
+      "bytes": 718348
     },
     {
       "id": "rider-a-slate",
       "file": "rider-a-slate/rider-a-slate.glb",
-      "bytes": 1314560
+      "bytes": 1377152
     },
     {
       "id": "rider-b-flannel",
@@ -391,6 +421,11 @@
       "id": "rider-e-summer",
       "file": "rider-e-summer/rider-e-summer.glb",
       "bytes": 1169056
+    },
+    {
+      "id": "school-gym-the-gym",
+      "file": "school-gym-the-gym/school-gym-the-gym.glb",
+      "bytes": 756568
     },
     {
       "id": "sedan",
@@ -418,9 +453,24 @@
       "bytes": 561824
     },
     {
+      "id": "sports-complex-the-diamond",
+      "file": "sports-complex-the-diamond/sports-complex-the-diamond.glb",
+      "bytes": 1003188
+    },
+    {
+      "id": "storage-units-the-lockers",
+      "file": "storage-units-the-lockers/storage-units-the-lockers.glb",
+      "bytes": 594380
+    },
+    {
       "id": "sunshine-car-wash",
       "file": "sunshine-car-wash/sunshine-car-wash.glb",
       "bytes": 1030428
+    },
+    {
+      "id": "survivor-camp",
+      "file": "survivor-camp/survivor-camp.glb",
+      "bytes": 671920
     },
     {
       "id": "suv",
@@ -431,6 +481,11 @@
       "id": "taxi",
       "file": "taxi/taxi.glb",
       "bytes": 289388
+    },
+    {
+      "id": "town-hall",
+      "file": "town-hall/town-hall.glb",
+      "bytes": 665772
     },
     {
       "id": "trail-suv",

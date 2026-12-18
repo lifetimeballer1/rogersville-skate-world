@@ -1,48 +1,94 @@
-// Placement consumer: street-sign blades, parked cars, driveway aprons.
+// Placement consumer (Layout A): named street signs, new-asset parked
+// cars, full driveways from the actual road to the building.
 //
 // Renders data/game/placement.json (built by tools/build_placement_data.py
-// from the PR #21 placement hooks) as cheap instanced/simple meshes. No
-// assets, no textures: sign blades are plain markers (names ride in the
-// data for a future text pass), cars are three instanced boxes, aprons are
-// one merged quad strip. Six draw calls for the whole town layer.
+// from the placement hooks; anchors/ends are verbatim hook ends in
+// town.json scene metres -- actual Rogersville roads are read-only and
+// nothing here moves a road). New assets only: parked cars are the modeled
+// GLBs named by each record's model_id (sedan/suv/pickup/farm-pickup/
+// trail-suv/taxi/police-cruiser/prop-burned-car); a car whose GLB did not
+// load spawns nothing and gets no collider (no old box stand-ins, no
+// invisible walls). Sign blades carry the real road names from the data
+// in one runtime text atlas. Driveways are segmented ground strips from
+// the road end to the building end (concrete town / gravel rural).
 //
-// Ground authority: every instance/apron vertex is seated through the
-// shared groundAuthority and reseated on every upgrade (DEM -> grid ->
-// mesh), exactly like the recorded parked cars in game.js. Nothing here
-// caches a stale height.
+// Ground authority: every instance/vertex is seated through the shared
+// groundAuthority and reseated on every upgrade (DEM -> grid -> mesh).
+// Cars are distance-selected to 700 m around the player (update), like
+// the Layout A building consumer, so submitted triangles stay bounded.
 //
-// Safety invariants, re-checked at runtime even though the generator
-// already enforces them (data files can be hand-edited):
-// - nothing within 30 m of the Lee Street base lot centre (2196, -2446);
-// - cars keep >=5 m driveway clearance and >=3 m building/door clearance
-//   (the audit's door proxy; the data has no door records);
-// - car colliders are exactly the visible body footprint, and they exist
-//   only while the group is visible (colliders = visible): hiding the
-//   layer for the Blender map removes its colliders from the sink too.
-// Bad records are rejected and counted, never thrown: a broken placement
-// file must not take the town down with it.
+// Safety invariants, re-checked at runtime (data can be hand-edited):
+// - no sign/car within 30 m of the Lee Street lot, 20 m of the 1205
+//   claim lot; no car within 12 m of the 1295 spawn. Driveways at
+//   1295/1205 are exempt -- the actual drives are the Day-1 look -- but
+//   no driveway strip crosses the Lee Street lot clearance.
+// - cars keep >=5 m driveway clearance and >=3 m building/door clearance;
+// - car colliders are the visible (scaled GLB) footprint and exist only
+//   while the layer is visible and the model actually spawned.
+// Bad records are rejected and counted, never thrown.
 //
 // API:
 //   sanitizePlacementData(doc) -> { signs, cars, aprons, rejected }
-//   carColliderPts(car) -> [[x, y], ...] footprint corners, scene metres
+//   carColliderPts(car, footprint?) -> [[x, y], ...] scene metres
+//   carModelFor(id, roadName) -> deterministic new-asset model id
+//   signAtlasLayout(names) -> { cols, rows, cellW, cellH, cells: Map }
+//   drivewaySegments(apron) -> [{ a, b, widthA, widthB }, ...]
 //   createPlacementConsumer({ scene, groundAuthority, groundHeight, data,
-//                             colliderSink })
-//     -> { group, colliders, counts, rejected, setVisible(v), reseat(),
-//          dispose(), debug() }
+//                             colliderSink, modelPack | templates })
+//     -> { group, colliders, counts, rejected, skipped, setVisible(v),
+//          update(x, y), reseat(), dispose(), debug() }
 
 import * as THREE from './three.module.js';
+import { mergeTemplateMeshes } from './layout_visual_consumer.js';
 
 export const BASE_LOT = { x: 2196, y: -2446, clearM: 30 };
+export const HOME_1205 = { x: 150, y: -685, clearM: 20 };
+export const SPAWN_1295 = { x: 26, y: -630, clearM: 12 };
 export const PLACEMENT_CAPS = { signs: 260, cars: 260, aprons: 520 };
+export const CAR_MODEL_IDS = Object.freeze([
+  'sedan', 'suv', 'pickup', 'farm-pickup', 'trail-suv',
+  'taxi', 'police-cruiser', 'prop-burned-car',
+]);
+export const PLACEMENT_VIEW_RADIUS_M = 700;
 const CAR_DRIVEWAY_CLEAR_M = 5.0;
 const CAR_BUILDING_CLEAR_M = 3.0;
-// Muted, quiet-town palette; deterministic pick per car id.
-const CAR_COLORS = [0x8a8d90, 0x5d6a72, 0x7a4a42, 0x44586b, 0x6b705c,
-  0x9a938a, 0x4c4f57, 0x74584a];
+const DRIVE_SEGMENT_M = 6.0;
 
 const finite = v => typeof v === 'number' && Number.isFinite(v);
 const anchorOk = a => Array.isArray(a) && a.length === 2 && finite(a[0]) && finite(a[1]);
-const distBase = a => Math.hypot(a[0] - BASE_LOT.x, a[1] - BASE_LOT.y);
+const distTo = (a, p) => Math.hypot(a[0] - p.x, a[1] - p.y);
+
+function segPointDist(p, a, b) {
+  const ex = b[0] - a[0], ey = b[1] - a[1];
+  const l2 = ex * ex + ey * ey || 1e-9;
+  const t = Math.min(1, Math.max(0, ((p.x - a[0]) * ex + (p.y - a[1]) * ey) / l2));
+  return Math.hypot(p.x - (a[0] + ex * t), p.y - (a[1] + ey * t));
+}
+
+// Mirror of tools/build_placement_data.py car_model_id (FNV-1a + pools);
+// the node test cross-checks every shipped record against this.
+export function carModelFor(id, roadName) {
+  let h = 2166136261;
+  const s = String(id || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const roll = (h >>> 0) % 1000;
+  const road = String(roadName || '');
+  if (roll < 18 && !road.includes('Turner Lindsey')) return 'prop-burned-car';
+  const pool = road.includes('Highway 72') || road.includes('Highway 207')
+    ? [['sedan', 420], ['suv', 260], ['pickup', 200], ['taxi', 60], ['police-cruiser', 60]]
+    : road.includes('County')
+      ? [['farm-pickup', 340], ['pickup', 300], ['sedan', 180], ['trail-suv', 120], ['suv', 60]]
+      : [['sedan', 420], ['suv', 280], ['pickup', 200], ['farm-pickup', 60], ['trail-suv', 40]];
+  let acc = 0;
+  for (const [model, weight] of pool) {
+    acc += weight;
+    if (roll < acc) return model;
+  }
+  return pool[pool.length - 1][0];
+}
 
 export function sanitizePlacementData(doc) {
   const signs = [], cars = [], aprons = [], rejected = [];
@@ -52,17 +98,15 @@ export function sanitizePlacementData(doc) {
     return { signs, cars, aprons, rejected };
   }
   if (doc.frame && !String(doc.frame).includes('scene metres')) {
-    // Wrong frame would scatter props metres from where they belong.
     reject(null, 'wrong-frame');
     return { signs, cars, aprons, rejected };
   }
   const seen = new Set();
-  const take = (rows, cap, kind, check, out) => {
+  const take = (rows, cap, check, out) => {
     for (const r of Array.isArray(rows) ? rows : []) {
       const id = r && typeof r.id === 'string' ? r.id : null;
       if (!id || !anchorOk(r.anchor)) { reject(id, 'bad-anchor'); continue; }
       if (seen.has(id)) { reject(id, 'duplicate'); continue; }
-      if (distBase(r.anchor) < BASE_LOT.clearM) { reject(id, 'base-lot'); continue; }
       const reason = check(r);
       if (reason) { reject(id, reason); continue; }
       if (out.length >= cap) { reject(id, 'cap'); continue; }
@@ -70,17 +114,25 @@ export function sanitizePlacementData(doc) {
       out.push(r);
     }
   };
-  take(doc.street_signs, PLACEMENT_CAPS.signs, 'sign', r => {
-    if (!Array.isArray(r.names) || r.names.filter(n => typeof n === 'string' && n).length < 2) {
+  take(doc.street_signs, PLACEMENT_CAPS.signs, r => {
+    if (!Array.isArray(r.names) ||
+        r.names.filter(n => typeof n === 'string' && n).length < 2) {
       return 'needs-two-names';
     }
+    if (distTo(r.anchor, BASE_LOT) < BASE_LOT.clearM) return 'base-lot';
+    if (distTo(r.anchor, HOME_1205) < HOME_1205.clearM) return 'home-1205';
     return null;
   }, signs);
-  take(doc.parked_cars, PLACEMENT_CAPS.cars, 'car', r => {
+  take(doc.parked_cars, PLACEMENT_CAPS.cars, r => {
     if (!finite(r.heading_deg)) return 'bad-heading';
     if (!finite(r.length_m) || r.length_m < 3 || r.length_m > 6.5) return 'bad-length';
     if (!finite(r.width_m) || r.width_m < 1.4 || r.width_m > 2.2) return 'bad-width';
-    // null clearance = unbounded (nothing nearby in the audit).
+    if (r.model_id !== undefined && !CAR_MODEL_IDS.includes(r.model_id)) {
+      return 'bad-model'; // new modeled assets only, never an old stand-in
+    }
+    if (distTo(r.anchor, BASE_LOT) < BASE_LOT.clearM) return 'base-lot';
+    if (distTo(r.anchor, HOME_1205) < HOME_1205.clearM) return 'home-1205';
+    if (distTo(r.anchor, SPAWN_1295) < SPAWN_1295.clearM) return 'spawn-1295';
     if (r.driveway_clear_m !== null && r.driveway_clear_m !== undefined &&
         (!finite(r.driveway_clear_m) || r.driveway_clear_m < CAR_DRIVEWAY_CLEAR_M)) {
       return 'blocks-driveway';
@@ -89,24 +141,38 @@ export function sanitizePlacementData(doc) {
         (!finite(r.building_clear_m) || r.building_clear_m < CAR_BUILDING_CLEAR_M)) {
       return 'blocks-door';
     }
+    if (r.model_id === undefined) r.model_id = carModelFor(r.id, r.road_name);
     return null;
   }, cars);
-  take(doc.driveway_aprons, PLACEMENT_CAPS.aprons, 'apron', r => {
+  take(doc.driveway_aprons, PLACEMENT_CAPS.aprons, r => {
     if (!finite(r.heading_deg)) return 'bad-heading';
-    if (!finite(r.length_m) || r.length_m < 1 || r.length_m > 6) return 'bad-length';
+    if (!finite(r.length_m) || r.length_m < 1 || r.length_m > 500) return 'bad-length';
     if (!finite(r.width_m) || r.width_m < 2 || r.width_m > 4.5) return 'bad-width';
+    if (r.surface !== undefined && r.surface !== 'concrete' && r.surface !== 'gravel') {
+      return 'bad-surface';
+    }
+    if (!anchorOk(r.end)) {
+      // Pre-Layout-A data: derive the building end from heading/length.
+      const rad = r.heading_deg * Math.PI / 180;
+      r.end = [r.anchor[0] + Math.cos(rad) * r.length_m,
+               r.anchor[1] + Math.sin(rad) * r.length_m];
+    }
+    if (segPointDist(BASE_LOT, r.anchor, r.end) < BASE_LOT.clearM) return 'base-lot';
+    if (r.surface === undefined) r.surface = r.length_m > 28 ? 'gravel' : 'concrete';
     return null;
   }, aprons);
   return { signs, cars, aprons, rejected };
 }
 
-// Footprint corners in scene metres: exactly the visible body box
-// (length_m x width_m centred on the anchor, aligned to heading_deg).
-export function carColliderPts(car) {
+// Footprint corners in scene metres. footprint defaults to the record's
+// length/width; the consumer passes the scaled GLB footprint so the
+// collider is exactly what is visible.
+export function carColliderPts(car, footprint) {
   const rad = car.heading_deg * Math.PI / 180;
   const fx = Math.cos(rad), fy = Math.sin(rad);
   const px = -fy, py = fx;
-  const hl = car.length_m / 2, hw = car.width_m / 2;
+  const hl = (footprint ? footprint[0] : car.length_m) / 2;
+  const hw = (footprint ? footprint[1] : car.width_m) / 2;
   const [x, y] = car.anchor;
   return [
     [x + fx * hl + px * hw, y + fy * hl + py * hw],
@@ -116,23 +182,90 @@ export function carColliderPts(car) {
   ];
 }
 
-function hashId(id) {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+// One atlas cell per unique road name (148 in the shipped data).
+export function signAtlasLayout(names) {
+  const unique = [...new Set(names)].sort();
+  const cols = 4, cellW = 512, cellH = 64;
+  const rows = Math.max(1, Math.ceil(unique.length / cols));
+  const cells = new Map(unique.map((name, i) => [name, {
+    col: i % cols, row: Math.floor(i / cols),
+    u0: (i % cols) / cols, u1: ((i % cols) + 1) / cols,
+    // Canvas y grows down, texture v grows up.
+    v1: 1 - Math.floor(i / cols) / rows, v0: 1 - (Math.floor(i / cols) + 1) / rows,
+  }]));
+  return { unique, cols, rows, cellW, cellH, cells };
+}
+
+// Segment a driveway strip so it follows the ground; the road-end
+// segment flares wider (the apron mouth where it meets the actual road).
+export function drivewaySegments(apron) {
+  const [ax, ay] = apron.anchor;
+  const [bx, by] = apron.end;
+  const len = Math.hypot(bx - ax, by - ay) || apron.length_m || 1;
+  const n = Math.max(1, Math.ceil(len / DRIVE_SEGMENT_M));
+  const segs = [];
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n;
+    segs.push({
+      a: [ax + (bx - ax) * t0, ay + (by - ay) * t0],
+      b: [ax + (bx - ax) * t1, ay + (by - ay) * t1],
+      widthA: i === 0 ? apron.width_m + 1.0 : apron.width_m,
+      widthB: apron.width_m,
+    });
   }
-  return h >>> 0;
+  return segs;
+}
+
+function makeSignTexture(layout) {
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = layout.cols * layout.cellW;
+    canvas.height = layout.rows * layout.cellH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#2e5d43';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const name of layout.unique) {
+      const cell = layout.cells.get(name);
+      const x = cell.col * layout.cellW, y = cell.row * layout.cellH;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 4, y + 4, layout.cellW - 8, layout.cellH - 8);
+      let size = 36;
+      ctx.font = `bold ${size}px sans-serif`;
+      while (size > 16 && ctx.measureText(name).width > layout.cellW - 40) {
+        size -= 2;
+        ctx.font = `bold ${size}px sans-serif`;
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(name, x + layout.cellW / 2, y + layout.cellH / 2 + 1);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  } catch (e) {
+    return null; // plain blades beat a dead town
+  }
 }
 
 export function createPlacementConsumer({
-  scene, groundAuthority = null, groundHeight = null, data,
-  colliderSink = null,
+  scene = null, groundAuthority = null, groundHeight = null, data,
+  colliderSink = null, modelPack = null, templates = null,
+  viewRadiusM: viewRadiusInit = PLACEMENT_VIEW_RADIUS_M,
 } = {}) {
+  let viewRadiusM = viewRadiusInit;
   const { signs, cars, aprons, rejected } = sanitizePlacementData(data);
   const height = groundAuthority && typeof groundAuthority.height === 'function'
     ? (x, y) => groundAuthority.height(x, y)
     : typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const templateFor = id => {
+    if (templates) return templates instanceof Map ? templates.get(id) : templates[id];
+    return modelPack && typeof modelPack.peek === 'function' ? modelPack.peek(id) : null;
+  };
 
   const group = new THREE.Group();
   group.name = 'placement-consumer';
@@ -142,130 +275,253 @@ export function createPlacementConsumer({
     color, roughness: 0.92, metalness: 0, ...extra,
   }));
 
-  // Unit box instanced with per-instance scale: length along local X, so
-  // rotation.y = heading (scene (x, y) -> three (x, height, -y)).
-  const boxGeo = track(new THREE.BoxGeometry(1, 1, 1));
-  function instanced(geometry, material, count) {
-    if (!count) return null;
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
-    return mesh;
-  }
-  const poleGeo = track(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 6));
-  const poleMesh = instanced(poleGeo, mat(0x6f7377), signs.length);
-  const bladeMesh = instanced(boxGeo, mat(0x2e5d43), signs.length * 2);
-  const bodyMesh = instanced(boxGeo, mat(0xffffff), cars.length);
-  const cabinMesh = instanced(boxGeo, mat(0x2b3138), cars.length);
-  const underMesh = instanced(boxGeo, mat(0x1e2124), cars.length);
-  if (bodyMesh) {
-    const c = new THREE.Color();
-    cars.forEach((car, i) => {
-      bodyMesh.setColorAt(i, c.setHex(CAR_COLORS[hashId(car.id) % CAR_COLORS.length]));
+  // --- signs: instanced poles + merged named blades (both faces read) ---
+  const bladeSpecs = [];
+  for (const s of signs) {
+    const [x, y] = s.anchor;
+    const j = anchorOk(s.junction) ? s.junction : [x + 1, y];
+    const base = Math.atan2(j[1] - y, j[0] - x) + Math.PI / 2;
+    s.names.slice(0, 2).forEach((name, k) => {
+      bladeSpecs.push({
+        x, y, name, angle: base + k * Math.PI / 2, lift: k ? 2.08 : 2.36,
+        len: Math.min(1.9, Math.max(0.9, 0.7 + name.length * 0.055)),
+      });
     });
-    if (bodyMesh.instanceColor) bodyMesh.instanceColor.needsUpdate = true;
+  }
+  const atlas = signAtlasLayout(bladeSpecs.map(b => b.name));
+  const signTex = makeSignTexture(atlas);
+  if (signTex) track(signTex);
+
+  let poleMesh = null;
+  if (signs.length) {
+    poleMesh = new THREE.InstancedMesh(
+      track(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 6)),
+      mat(0x6f7377), signs.length);
+    poleMesh.receiveShadow = true;
+    poleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    poleMesh.frustumCulled = false;
+    group.add(poleMesh);
+  }
+  // 2 faces x 2 triangles per blade.
+  const bladePos = new Float32Array(bladeSpecs.length * 4 * 4 * 3);
+  const bladeUv = new Float32Array(bladeSpecs.length * 4 * 4 * 2);
+  let bladeMesh = null;
+  if (bladeSpecs.length) {
+    const idx = [];
+    for (let i = 0; i < bladeSpecs.length * 2; i++) {
+      const o = i * 4;
+      idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    const geo = track(new THREE.BufferGeometry());
+    geo.setAttribute('position', new THREE.BufferAttribute(bladePos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(bladeUv, 2));
+    geo.setIndex(idx);
+    bladeMesh = new THREE.Mesh(geo, signTex
+      ? track(new THREE.MeshStandardMaterial({
+          map: signTex, roughness: 0.7, metalness: 0, side: THREE.DoubleSide,
+        }))
+      : mat(0x2e5d43, { side: THREE.DoubleSide }));
+    bladeMesh.frustumCulled = false;
+    group.add(bladeMesh);
+    // UVs are static (atlas layout fixed at build).
+    bladeSpecs.forEach((b, i) => {
+      const cell = atlas.cells.get(b.name);
+      for (let face = 0; face < 2; face++) {
+        const o = (i * 2 + face) * 8;
+        const us = face === 0
+          ? [cell.u0, cell.u1, cell.u1, cell.u0]
+          : [cell.u1, cell.u0, cell.u0, cell.u1]; // back face reads correctly
+        const vs = [cell.v0, cell.v0, cell.v1, cell.v1];
+        for (let k = 0; k < 4; k++) {
+          bladeUv[o + k * 2] = us[k];
+          bladeUv[o + k * 2 + 1] = vs[k];
+        }
+      }
+    });
   }
 
-  // Aprons: one merged geometry, 2 triangles each, corners seated
-  // individually so the strip follows the ground across its width.
-  let apronMesh = null, apronPos = null;
-  if (aprons.length) {
-    apronPos = new Float32Array(aprons.length * 4 * 3);
+  // --- driveways: merged segmented strips, one mesh per surface ---
+  const driveMeshes = [];
+  for (const [surface, color] of [['concrete', 0x8b8d89], ['gravel', 0x9a8f7a]]) {
+    const segs = aprons.filter(a => a.surface === surface)
+      .flatMap(a => drivewaySegments(a));
+    if (!segs.length) continue;
+    const pos = new Float32Array(segs.length * 4 * 3);
     const idx = [];
-    aprons.forEach((_, i) => {
+    segs.forEach((_, i) => {
       const o = i * 4;
       idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
     });
     const geo = track(new THREE.BufferGeometry());
-    geo.setAttribute('position', new THREE.BufferAttribute(apronPos, 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(idx);
-    apronMesh = new THREE.Mesh(geo, mat(0x55565a, {
+    const mesh = new THREE.Mesh(geo, mat(color, {
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     }));
-    apronMesh.receiveShadow = true;
-    group.add(apronMesh);
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    driveMeshes.push({ mesh, segs, pos, surface });
+  }
+  const drivewaySegmentCount = driveMeshes.reduce((n, d) => n + d.segs.length, 0);
+
+  // --- cars: new GLB templates, merged per material, instanced ---
+  const models = new Map(); // modelId -> merged template | null
+  const spawned = [];       // { car, scale, footprint, model }
+  const skipped = [];
+  const byModel = {};
+  for (const car of cars) {
+    if (!models.has(car.model_id)) {
+      const template = templateFor(car.model_id);
+      models.set(car.model_id, template ? mergeTemplateMeshes(template) : null);
+    }
+    const model = models.get(car.model_id);
+    if (!model) {
+      skipped.push({ id: car.id, modelId: car.model_id, reason: 'model-not-loaded' });
+      continue;
+    }
+    // GLB length runs along local Z, front -Z, ground pivot at bbox base.
+    const nominalLen = model.nominal[1], nominalWid = model.nominal[0];
+    const scale = Math.min(1.1, Math.max(0.7, car.length_m / Math.max(nominalLen, 0.001)));
+    spawned.push({
+      car, scale, model,
+      footprint: [nominalLen * scale, nominalWid * scale],
+    });
+    byModel[car.model_id] = (byModel[car.model_id] || 0) + 1;
+  }
+  const perModel = new Map();
+  for (const entry of spawned) {
+    const id = entry.car.model_id;
+    if (!perModel.has(id)) perModel.set(id, { entries: [], meshes: [] });
+    perModel.get(id).entries.push(entry);
+  }
+  let carMeshes = 0;
+  for (const [modelId, slot] of perModel) {
+    slot.entries[0].model.parts.forEach((part, partIndex) => {
+      track(part.geometry);
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, slot.entries.length);
+      mesh.name = `placement-car-${modelId}-${partIndex}`;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false; // distance set is the culling
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      group.add(mesh);
+      slot.meshes.push(mesh);
+      carMeshes++;
+    });
   }
 
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
-    eul = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
-  function setBox(mesh, i, x, y, lift, headingRad, len, hgt, wid) {
-    eul.set(0, headingRad, 0);
-    q.setFromEuler(eul);
-    pos.set(x, height(x, y) + lift, -y);
-    scl.set(len, hgt, wid);
-    m4.compose(pos, q, scl);
-    mesh.setMatrixAt(i, m4);
+  const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
+    scl = new THREE.Matrix4(), piv = new THREE.Matrix4(), posM = new THREE.Matrix4();
+  function carMatrix(entry, out) {
+    const { car, scale, model } = entry;
+    const [x, y] = car.anchor;
+    posM.makeTranslation(x, height(x, y) + 0.02, -y);
+    // Front -Z -> heading direction (cos h, sin h) in scene metres.
+    rot.makeRotationY(car.heading_deg * Math.PI / 180 - Math.PI / 2);
+    scl.makeScale(scale, scale, scale);
+    piv.makeTranslation(-model.pivot[0], -model.pivot[1], -model.pivot[2]);
+    out.multiplyMatrices(posM, rot).multiply(scl).multiply(piv);
+    return out;
   }
 
+  let focus = null, visibleCars = 0;
+  function writeCars() {
+    visibleCars = 0;
+    const r2 = viewRadiusM * viewRadiusM;
+    for (const slot of perModel.values()) {
+      const near = focus
+        ? slot.entries.filter(e => {
+            const dx = e.car.anchor[0] - focus[0];
+            const dy = e.car.anchor[1] - focus[1];
+            return dx * dx + dy * dy <= r2;
+          })
+        : slot.entries;
+      for (const mesh of slot.meshes) {
+        near.forEach((entry, i) => mesh.setMatrixAt(i, carMatrix(entry, m4)));
+        mesh.count = near.length;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      visibleCars += near.length;
+    }
+    return visibleCars;
+  }
+  function update(x, y) {
+    if (!finite(x) || !finite(y)) return visibleCars;
+    if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleCars;
+    focus = [x, y];
+    return writeCars();
+  }
+
+  const q = new THREE.Quaternion(), eul = new THREE.Euler(),
+    pos = new THREE.Vector3(), sclV = new THREE.Vector3();
   function reseat() {
-    signs.forEach((s, i) => {
-      const [x, y] = s.anchor;
-      if (poleMesh) {
+    if (poleMesh) {
+      signs.forEach((s, i) => {
         eul.set(0, 0, 0); q.setFromEuler(eul);
-        pos.set(x, height(x, y) + 1.3, -y); scl.set(1, 1, 1);
-        m4.compose(pos, q, scl);
+        pos.set(s.anchor[0], height(s.anchor[0], s.anchor[1]) + 1.3, -s.anchor[1]);
+        sclV.set(1, 1, 1);
+        m4.compose(pos, q, sclV);
         poleMesh.setMatrixAt(i, m4);
-      }
-      if (bladeMesh) {
-        const j = anchorOk(s.junction) ? s.junction : [x + 1, y];
-        const base = Math.atan2(j[1] - y, j[0] - x) + Math.PI / 2;
-        s.names.slice(0, 2).forEach((name, k) => {
-          const len = Math.min(1.9, Math.max(0.9, 0.7 + name.length * 0.055));
-          setBox(bladeMesh, i * 2 + k, x, y, k ? 2.08 : 2.36,
-            base + k * Math.PI / 2, len, 0.22, 0.04);
-        });
-      }
-    });
-    cars.forEach((car, i) => {
-      const [x, y] = car.anchor;
-      const rad = car.heading_deg * Math.PI / 180;
-      const fx = Math.cos(rad), fy = Math.sin(rad);
-      // Body box == collider footprint (length_m x width_m).
-      if (bodyMesh) setBox(bodyMesh, i, x, y, 0.42, rad, car.length_m, 0.62, car.width_m);
-      if (underMesh) setBox(underMesh, i, x, y, 0.16, rad, car.length_m * 0.92, 0.24, car.width_m * 0.94);
-      if (cabinMesh) {
-        setBox(cabinMesh, i, x - fx * 0.2, y - fy * 0.2, 0.95, rad,
-          car.length_m * 0.52, 0.5, car.width_m * 0.86);
-      }
-    });
-    if (apronMesh) {
-      aprons.forEach((a, i) => {
-        const rad = a.heading_deg * Math.PI / 180;
-        const fx = Math.cos(rad), fy = Math.sin(rad);
-        const px = -fy * a.width_m / 2, py = fx * a.width_m / 2;
-        const [x, y] = a.anchor;
+      });
+      poleMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (bladeMesh) {
+      bladeSpecs.forEach((b, i) => {
+        const fx = Math.cos(b.angle), fy = Math.sin(b.angle);
+        const nx = -fy, ny = fx; // blade normal in scene metres
+        const baseY = height(b.x, b.y) + b.lift;
+        for (let face = 0; face < 2; face++) {
+          const off = face === 0 ? 0.02 : -0.02;
+          const cx = b.x + nx * off, cy = b.y + ny * off;
+          const corners = [
+            [cx - fx * b.len / 2, baseY - 0.11, cy - fy * b.len / 2],
+            [cx + fx * b.len / 2, baseY - 0.11, cy + fy * b.len / 2],
+            [cx + fx * b.len / 2, baseY + 0.11, cy + fy * b.len / 2],
+            [cx - fx * b.len / 2, baseY + 0.11, cy - fy * b.len / 2],
+          ];
+          corners.forEach(([px, py, pyScene], k) => {
+            const o = ((i * 2 + face) * 4 + k) * 3;
+            bladePos[o] = px;
+            bladePos[o + 1] = py;
+            bladePos[o + 2] = -pyScene;
+          });
+        }
+      });
+      bladeMesh.geometry.attributes.position.needsUpdate = true;
+      bladeMesh.geometry.computeBoundingSphere();
+    }
+    for (const { mesh, segs, pos: arr } of driveMeshes) {
+      segs.forEach((seg, i) => {
+        const dx = seg.b[0] - seg.a[0], dy = seg.b[1] - seg.a[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len, py = dx / len;
         const corners = [
-          [x + px, y + py], [x - px, y - py],
-          [x + fx * a.length_m - px, y + fy * a.length_m - py],
-          [x + fx * a.length_m + px, y + fy * a.length_m + py],
+          [seg.a[0] + px * seg.widthA / 2, seg.a[1] + py * seg.widthA / 2],
+          [seg.a[0] - px * seg.widthA / 2, seg.a[1] - py * seg.widthA / 2],
+          [seg.b[0] - px * seg.widthB / 2, seg.b[1] - py * seg.widthB / 2],
+          [seg.b[0] + px * seg.widthB / 2, seg.b[1] + py * seg.widthB / 2],
         ];
         corners.forEach(([cx, cy], k) => {
           const o = (i * 4 + k) * 3;
-          apronPos[o] = cx;
-          apronPos[o + 1] = height(cx, cy) + 0.03;
-          apronPos[o + 2] = -cy;
+          arr[o] = cx;
+          arr[o + 1] = height(cx, cy) + 0.03;
+          arr[o + 2] = -cy;
         });
       });
-      apronMesh.geometry.attributes.position.needsUpdate = true;
-      apronMesh.geometry.computeVertexNormals();
-      apronMesh.geometry.computeBoundingSphere();
+      mesh.geometry.attributes.position.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      mesh.geometry.computeBoundingSphere();
     }
-    for (const mesh of [poleMesh, bladeMesh, bodyMesh, cabinMesh, underMesh]) {
-      if (mesh) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
-    }
+    writeCars();
   }
   reseat();
   const unregister = groundAuthority && typeof groundAuthority.register === 'function'
     ? groundAuthority.register(() => reseat()) : null;
   if (scene) scene.add(group);
 
-  const colliders = cars.map(car => {
-    const pts = carColliderPts(car);
+  const colliders = spawned.map(({ car, footprint }) => {
+    const pts = carColliderPts(car, footprint);
     return {
       id: car.id, kind: 'parked_car', pts,
       minx: Math.min(...pts.map(p => p[0])), maxx: Math.max(...pts.map(p => p[0])),
@@ -283,24 +539,37 @@ export function createPlacementConsumer({
   }
   syncColliders();
 
+  const counts = {
+    signs: signs.length, cars: cars.length, aprons: aprons.length,
+    carsSpawned: spawned.length, carsSkipped: skipped.length,
+    signNames: atlas.unique.length, drivewaySegments: drivewaySegmentCount,
+    byModel,
+  };
   return {
-    group, colliders, rejected,
-    counts: { signs: signs.length, cars: cars.length, aprons: aprons.length },
+    group, colliders, rejected, skipped, counts,
     get visible() { return visible; },
     setVisible(v) {
       visible = !!v;
       group.visible = visible;
       syncColliders(); // colliders = visible, always
     },
-    reseat,
+    update, reseat,
+    // Governor rung: shrink the parked-car distance set with the buildings.
+    setViewRadius(viewM) {
+      if (typeof viewM === 'number' && Number.isFinite(viewM) && viewM > 0) {
+        viewRadiusM = viewM;
+        writeCars();
+      }
+      return visibleCars;
+    },
     debug() {
       return {
-        counts: { signs: signs.length, cars: cars.length, aprons: aprons.length },
-        rejected: rejected.length,
+        counts, rejected: rejected.length,
         colliders: colliders.length,
         collidersInSink: colliderSink
           ? colliders.filter(c => colliderSink.includes(c)).length : null,
-        meshes: group.children.length, visible,
+        meshes: group.children.length, carMeshes, visibleCars, visible, focus,
+        signTexture: !!signTex,
       };
     },
     dispose() {

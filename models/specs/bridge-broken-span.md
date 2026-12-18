@@ -26,7 +26,7 @@
 | Creek_Slab | shallow creek water and mud slab, matte painted | 24 × 0.3 × 9 | 0, 0.15, 0 | #4F7C82 + #3B4A5A current paint + #6A5040 mud banks + #5A7830 moss | 420 | hull |
 | Deck | asphalt bridge deck with jagged broken end paint | 18.8 × 0.6 × 7.3 | -2.6, 7.3, 0 | #7A756C asphalt + #56606A cracks + #C9AA56 faded centre line + #A6512A exposed rebar paint | 560 | hull |
 | East_Stub | east approach deck stub | 4.3 × 0.6 × 7.3 | 9.85, 7.3, 0 | #7A756C + #56606A cracks + #C9AA56 faded line | 180 | hull |
-| Fallen_Chunk | fallen deck chunk in creek, rebar paint | 4.6 × 0.6 × 5.4 | 9.7, 0.5, 1 | #7A756C + #B4B2A6 broken concrete + #A6512A rebar + #5A7830 moss | 280 | hull |
+| Fallen_Chunk | fallen deck chunk in creek, rebar paint | 4.6 × 0.6 × 5.4 | 6.7, 0.5, 1 | #7A756C + #B4B2A6 broken concrete + #A6512A rebar + #5A7830 moss | 280 | hull |
 | Rubble_A | broken concrete rubble in creek | 1.8 × 0.9 × 1.6 | 8.4, 0.65, -2.2 | #B4B2A6 + #8C7A64 + #A6512A rebar | 120 | hull |
 | Rubble_B | broken concrete rubble in creek | 1.2 × 0.7 × 1.2 | 7.6, 0.55, -3 | #B4B2A6 + #8C7A64 | 90 | hull |
 | Pier | concrete creek pier | 1.4 × 7 × 2.4 | 2, 3.5, 0 | #B4B2A6 + #6E7048 moss + #56606A water stain | 220 | hull |
@@ -44,7 +44,7 @@
 | Guardrail_Back_Post_2 | guardrail post | 0.16 × 0.7 × 0.16 | -7, 7.95, 3.58 | #56606A + #A6512A rust | 36 | hull |
 | Guardrail_Back_Post_3 | guardrail post | 0.16 × 0.7 × 0.16 | -3, 7.95, 3.58 | #56606A + #A6512A rust | 36 | hull |
 | Guardrail_Back_Post_4 | guardrail post | 0.16 × 0.7 × 0.16 | 1, 7.95, 3.58 | #56606A + #A6512A rust | 36 | hull |
-| Twisted_Guardrail | bent guardrail hanging at collapse edge | 3 × 0.4 × 0.9 | 6.6, 7.1, 3.4 | #A6512A + #6E3320 + #56606A | 150 | hull |
+| Twisted_Guardrail | bent guardrail hanging at collapse edge | 3 × 0.4 × 0.9 | 5.3, 7.1, 3.4 | #A6512A + #6E3320 + #56606A | 150 | hull |
 | Barricade_Approach | quarantine sawhorse barricade, blank stripes paint | 0.5 × 1 × 5.6 | -8.8, 8.1, -0.4 | #A6512A + #D6C3A3 stripes + #C9AA56 + #43332A legs | 180 | hull |
 | Barricade_Collapse | bridge-out sawhorse barricade, blank sign panel | 0.5 × 1 × 4.2 | 5.9, 8.1, -0.4 | #A6512A + #D6C3A3 stripes + #C9AA56 + #43332A blank sign | 160 | hull |
 | Kudzu_Bank_L | creek bank kudzu mass | 2.4 × 1.2 × 2 | -5, 0.9, -3.5 | #5A7830 + #384820 + #7C9648 | 170 | hull |
@@ -58,8 +58,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 28 hull, 0 detail parts (28 rows). Hull: Creek_Slab, Deck, East_Stub, Fallen_Chunk, Rubble_A, Rubble_B, Pier, Pier_Cap, Abutment_West, Abutment_East, Guardrail_Front_Rail, Guardrail_Front_Post_1, Guardrail_Front_Post_2, Guardrail_Front_Post_3, Guardrail_Front_Post_4, Guardrail_Front_Post_5, Guardrail_Back_Rail, Guardrail_Back_Post_1, Guardrail_Back_Post_2, Guardrail_Back_Post_3, Guardrail_Back_Post_4, Twisted_Guardrail, Barricade_Approach, Barricade_Collapse, Kudzu_Bank_L, Kudzu_Bank_R, Kudzu_Deck, Deck_Rubble. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_bridge-broken-span`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_bridge-broken-span`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 8.630 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -82,3 +82,29 @@
 - [ ] Collision box matches Bounds: x -12..12, y 0..8.6, z -4.5..4.5 m
 - [ ] Budget: paint tris 4354 / cap 6000; ink tris 4354; total 8708 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 28 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-bridge-broken-span-spec -->
+
+## roof fix round 1 (BR4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR4-spec -->
+
+## doors fix round 1 (BR5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: fallen chunk raised to y 0.2..0.9; rubble A/B and deck rubble 0.1 m taller from the same base. Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR5-spec -->
+
+## walls fix round 1 (BR6)
+
+- walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: deck raised to y 7.0..7.65 (0.05 m thicker top). Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR6-spec -->
+
+## ground fix round 1 (BR7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: kudzu banks raised 0.1 m taller from the creek top y 0.3. Counts unchanged: paint 4354, ink 4354, total 8708.
+
+<!-- BR7-spec -->

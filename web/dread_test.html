@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead infra + dread test — Rogersville</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f13; }
+  body { font: 13px/1.4 -apple-system, system-ui, sans-serif; color: #e9eef2; }
+  #c { display: block; width: 100vw; height: 100vh; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; }
+  #ui { position: fixed; top: 12px; left: 12px; width: min(340px, calc(100vw - 24px));
+    background: rgba(12,18,23,.9); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; padding: 12px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 8px; color: #a9b6c0; font-size: 12px; }
+  label { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: #c7d2da; }
+  label span { width: 86px; }
+  input[type=range] { flex: 1; accent-color: #ffbe46; }
+  #stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12);
+    font-size: 11.5px; color: #c7d2da; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="ui">
+  <h1>Dead infra + dread</h1>
+  <p>Most lamps dead, a few flicker sporadically; only the safe-POI windows
+     (right) burn steady. Tower beacon blinks far left. Emissive only.</p>
+  <label><span>Night</span><input id="night" type="range" min="0" max="1" step="0.01" value="1"></label>
+  <label><span>Interest</span><input id="interest" type="range" min="0" max="11" step="1" value="4"></label>
+  <label><span>Hollow m</span><input id="hollow" type="range" min="3" max="80" step="1" value="80"></label>
+  <label><span>Storm</span><input id="storm" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <label><span>Health</span><input id="health" type="range" min="0.05" max="1" step="0.01" value="1"></label>
+  <div id="stats">…</div>
+</div>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { createVisualDressing } from './visual_dressing.js';
+import { createDreadController, windowStateFor, towerBlink } from './dread.js';
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x11161d);
+scene.fog = new THREE.Fog(0x11161d, 40, 260);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
+camera.position.set(0, 7, 34);
+camera.lookAt(0, 3, -30);
+scene.add(new THREE.HemisphereLight(0x8fa3b8, 0x2a241c, 0.55));
+const moon = new THREE.DirectionalLight(0xbdd0e8, 0.7);
+moon.position.set(-30, 60, 20);
+scene.add(moon);
+
+// Ground + road strip.
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 300),
+  new THREE.MeshStandardMaterial({ color: 0x2c332a, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 7),
+  new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.95 }));
+road.rotation.x = -Math.PI / 2;
+road.position.y = 0.02;
+scene.add(road);
+
+// Dressing lamps along the road (synthetic town, same placement code).
+const town = {
+  spawn: { x: 0, y: 0 },
+  roads: [{ highway: 'residential', pts: [[-240, 0], [240, 0]] }],
+  buildings: [], water: [],
+};
+const dressing = createVisualDressing({ scene, town, groundHeight: () => 0, quality: 2, seed: 7 });
+
+// Safe-POI house (right, lit windows) vs dead house (left, dark glass).
+function house(x, safePoi) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 6, 8),
+    new THREE.MeshStandardMaterial({ color: 0x4a4238, roughness: 0.9 }));
+  body.position.y = 3;
+  g.add(body);
+  const mats = [];
+  for (let i = 0; i < 6; i++) {
+    const w = windowStateFor(7, x + ':' + i, { safePoi, night: 1 });
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x141a1f, emissive: w.emissive, emissiveIntensity: w.emissiveIntensity });
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), mat);
+    win.position.set(-3.4 + (i % 3) * 3.4, 2 + Math.floor(i / 3) * 2.6, 4.01);
+    g.add(win);
+    mats.push({ mat, safePoi, key: x + ':' + i });
+  }
+  g.position.set(x, 0, -18);
+  scene.add(g);
+  return mats;
+}
+const windowMats = [...house(-26, false), ...house(26, true)];
+
+// Tower beacon (far left): pole + emissive sphere, blink from dread.js.
+const pole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.18, 0.5, 46, 6),
+  new THREE.MeshStandardMaterial({ color: 0x333a40, roughness: 0.8 }));
+pole.position.set(-70, 23, -90);
+scene.add(pole);
+const beaconMat = new THREE.MeshStandardMaterial({ color: 0x330d0a, emissive: 0xff2a1e, emissiveIntensity: 0 });
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8), beaconMat);
+beacon.position.set(-70, 46.5, -90);
+scene.add(beacon);
+
+const dread = createDreadController({ seed: 7 });
+const $ = (id) => document.getElementById(id);
+const stats = $('stats');
+const vignette = $('vignette');
+let lastEvent = '—';
+let t = 0;
+let prev = performance.now();
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  t += dt;
+  const night = Number($('night').value);
+  const out = dread.update(dt, {
+    night,
+    interestScore: Number($('interest').value),
+    hollowDist: Number($('hollow').value),
+    hollowCount: Number($('hollow').value) < 80 ? 3 : 0,
+    storm: Number($('storm').value),
+    health01: Number($('health').value),
+  });
+  if (out.event) lastEvent = out.event.kind;
+  dressing.setNight(night);
+  dressing.setDread(out.dread);
+  dressing.update(dt, camera);
+  scene.fog.near = 40 * out.fog.nearMul;
+  scene.fog.far = 260 * out.fog.farMul;
+  const pulse = out.vignettePulse.amplitude
+    * Math.sin(2 * Math.PI * out.vignettePulse.rateHz * t);
+  const v = Math.max(0, out.vignette + pulse);
+  vignette.style.background =
+    `radial-gradient(ellipse at center, transparent ${62 - v * 55}%, rgba(0,0,0,${0.25 + v}) 100%)`;
+  for (const { mat, safePoi, key } of windowMats) {
+    mat.emissiveIntensity = windowStateFor(7, key, { safePoi, night }).emissiveIntensity;
+  }
+  beaconMat.emissiveIntensity = towerBlink(t, { dread: out.dread }).emissiveIntensity * night;
+  const lamps = dressing.debug().lamps;
+  stats.textContent =
+    `dread ${out.dread.toFixed(2)} (${out.band})  target ${out.target.toFixed(2)}\n`
+    + `lamps ${lamps.total}: dead ${lamps.dead} flicker ${lamps.flicker} dim ${lamps.dim} steady ${lamps.steady}\n`
+    + `fog x${out.fog.densityMul.toFixed(2)} creek x${out.fog.creekMul.toFixed(2)}`
+    + `  vignette ${v.toFixed(2)} grain ${out.static.grain.toFixed(3)}\n`
+    + `events ${out.event.ratePerMin.toFixed(1)}/min  next ~${out.nextEventInSec.toFixed(0)}s  last: ${lastEvent}`;
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

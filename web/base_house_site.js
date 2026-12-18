@@ -15,7 +15,10 @@
 //   steps, carport, carport_post_1..4, woodpile, board_rack, chimney.
 // The GLB should use the same local axes: +X east/front, +Y up, +Z south.
 
+import { splitMergedLeaf, stepDoorAngle } from './doors.js';
+
 export const LEE_ST_SITE_ID = 'lee-st-house';
+export const HOME_1205_SITE_ID = 'turner-1205-white-house';
 
 export const HOUSE_SPEC = Object.freeze({
   siteId: LEE_ST_SITE_ID,
@@ -59,6 +62,26 @@ export const HOUSE_SPEC = Object.freeze({
   }),
 });
 
+export function makeHouseSpec(siteId, rootScene, centreM) {
+  const dx = rootScene[0] - HOUSE_SPEC.root_scene[0];
+  const dy = rootScene[1] - HOUSE_SPEC.root_scene[1];
+  const pt = (a) => [a[0] + dx, a[1] + dy];
+  const rect = (r) => ({ x0: r.x0 + dx, x1: r.x1 + dx, y0: r.y0 + dy, y1: r.y1 + dy });
+  const openings = {};
+  for (const [id, o] of Object.entries(HOUSE_SPEC.openings)) openings[id] = { ...o, scene: pt(o.scene) };
+  const anchors = {};
+  for (const [id, a] of Object.entries(HOUSE_SPEC.anchors)) anchors[id] = { ...a, x: a.x + dx, y: a.y + dy };
+  return Object.freeze({
+    siteId, centre_m: centreM || pt(HOUSE_SPEC.centre_m),
+    origin_m: pt(HOUSE_SPEC.origin_m), size_m: HOUSE_SPEC.size_m,
+    root_scene: rootScene, body: rect(HOUSE_SPEC.body), carport: rect(HOUSE_SPEC.carport),
+    woodpile: rect(HOUSE_SPEC.woodpile), steps: rect(HOUSE_SPEC.steps),
+    door_scene: pt(HOUSE_SPEC.door_scene), anchors: Object.freeze(anchors),
+    openings: Object.freeze(openings),
+  });
+}
+export const HOME_1205_HOUSE_SPEC = makeHouseSpec(HOME_1205_SITE_ID, [150, -683], [154, -683]);
+
 export const OPENING_IDS = Object.freeze(['front_door', 'front_window_1', 'front_window_2']);
 
 export const BARRICADE_TIER_NAMES = Object.freeze({
@@ -84,17 +107,17 @@ export const EXPECTED_GLB_NODE_NAMES = Object.freeze([
 // Raid pseudo-piece indices sit far above the 64 real base piece slots.
 export const HOUSE_RAID_INDEX_BASE = 100000;
 
-function openingRaidFootprint(id) {
-  const spec = HOUSE_SPEC.openings[id];
+function openingRaidFootprint(id, houseSpec = HOUSE_SPEC) {
+  const spec = houseSpec.openings[id];
   const hd = spec.width / 2;
   return {
-    cx: HOUSE_SPEC.body.x1 + 0.05, cy: spec.scene[1],
+    cx: houseSpec.body.x1 + 0.05, cy: spec.scene[1],
     w: 0.2, d: spec.width, hw: 0.1, hd,
     corners: [
-      [HOUSE_SPEC.body.x1 - 0.05, spec.scene[1] - hd],
-      [HOUSE_SPEC.body.x1 + 0.15, spec.scene[1] - hd],
-      [HOUSE_SPEC.body.x1 + 0.15, spec.scene[1] + hd],
-      [HOUSE_SPEC.body.x1 - 0.05, spec.scene[1] + hd],
+      [houseSpec.body.x1 - 0.05, spec.scene[1] - hd],
+      [houseSpec.body.x1 + 0.15, spec.scene[1] - hd],
+      [houseSpec.body.x1 + 0.15, spec.scene[1] + hd],
+      [houseSpec.body.x1 - 0.05, spec.scene[1] + hd],
     ],
   };
 }
@@ -112,7 +135,8 @@ export function houseRaidPieces(house) {
   for (let i = 0; i < OPENING_IDS.length; i++) {
     const id = OPENING_IDS[i];
     const op = byId.get(id);
-    const spec = HOUSE_SPEC.openings[id];
+    const houseSpec = house.spec || HOUSE_SPEC;
+    const spec = houseSpec.openings[id];
     if (!op || !spec || !(Number(op.tier) > 0) || !(Number(op.hp) > 0)) continue;
     const maxHp = Number(op.maxHp) > 0 ? Number(op.maxHp) : spec.hp[Math.min(3, Math.max(1, Math.round(Number(op.tier) || 1)))];
     out.push({
@@ -124,9 +148,9 @@ export function houseRaidPieces(house) {
       cell: [0, 0], rot: 0,
       houseOpening: id,
       kind: spec.kind,
-      footprint: openingRaidFootprint(id),
+      footprint: openingRaidFootprint(id, houseSpec),
       approach: {
-        x: HOUSE_SPEC.body.x1 + 1.05,
+        x: houseSpec.body.x1 + 1.05,
         y: spec.scene[1],
         nx: 1, ny: 0,
       },
@@ -137,8 +161,8 @@ export function houseRaidPieces(house) {
 
 // Static path obstacles for raiders: the house body walls (outer face padded by
 // 0.1 m). Fence/gate pieces are added by the raid from live base pieces.
-export function housePathObstacles() {
-  const b = HOUSE_SPEC.body;
+export function housePathObstacles(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
   return [{
     id: 'house_body', x0: b.x0 - 0.1, x1: b.x1 + 0.1,
     y0: b.y0 - 0.1, y1: b.y1 + 0.1,
@@ -165,14 +189,10 @@ function rectToBB(r) {
   return { cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, w: r.x1 - r.x0, d: r.y1 - r.y0 };
 }
 
-function rectAround(x, y, w, d) {
-  return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
-}
-
 // Static collision rects: house walls (with a real door gap), carport posts,
 // woodpile and the board rack. Steps are low and walkable, so no collider.
-export function staticCollisionRects() {
-  const body = HOUSE_SPEC.body;
+export function staticCollisionRects(houseSpec = HOUSE_SPEC) {
+  const body = houseSpec.body;
   // Wall boxes are 0.2 m thick and sit centred on the body edge, so the
   // visible outer faces are 0.1 m outside body.x0/x1/y0/y1.
   const wx0 = body.x0 - 0.1, wx1 = body.x1 + 0.1;
@@ -186,27 +206,28 @@ export function staticCollisionRects() {
     // south wall (y -2450.1..-2449.9)
     { id: 'house_wall_south', kind: 'house', x0: wx0, x1: wx1, y0: wy0, y1: wy0 + t },
     // east wall, south of the door gap (door gap y -2446.6..-2445.4)
-    { id: 'house_wall_east_s', kind: 'house', x0: wx1 - t, x1: wx1, y0: wy0, y1: -2446.6 },
+    { id: 'house_wall_east_s', kind: 'house', x0: wx1 - t, x1: wx1, y0: wy0, y1: houseSpec.door_scene[1] - 0.6 },
     // east wall, north of the door gap
-    { id: 'house_wall_east_n', kind: 'house', x0: wx1 - t, x1: wx1, y0: -2445.4, y1: wy1 },
+    { id: 'house_wall_east_n', kind: 'house', x0: wx1 - t, x1: wx1, y0: houseSpec.door_scene[1] + 0.6, y1: wy1 },
     // carport posts, exact 0.22 m boxes (world 2189.09..2189.31 /
     // 2194.69..2194.91, y -2450.31..-2450.09 and -2453.91..-2453.69)
-    { id: 'carport_post_1', kind: 'post', x0: 2189.09, x1: 2189.31, y0: -2450.31, y1: -2450.09 },
-    { id: 'carport_post_2', kind: 'post', x0: 2194.69, x1: 2194.91, y0: -2450.31, y1: -2450.09 },
-    { id: 'carport_post_3', kind: 'post', x0: 2189.09, x1: 2189.31, y0: -2453.91, y1: -2453.69 },
-    { id: 'carport_post_4', kind: 'post', x0: 2194.69, x1: 2194.91, y0: -2453.91, y1: -2453.69 },
+    { id: 'carport_post_1', kind: 'post', x0: body.x0 - 0.91, x1: body.x0 - 0.69, y0: body.y0 - 0.31, y1: body.y0 - 0.09 },
+    { id: 'carport_post_2', kind: 'post', x0: body.x1 - 0.31, x1: body.x1 - 0.09, y0: body.y0 - 0.31, y1: body.y0 - 0.09 },
+    { id: 'carport_post_3', kind: 'post', x0: body.x0 - 0.91, x1: body.x0 - 0.69, y0: body.y0 - 3.91, y1: body.y0 - 3.69 },
+    { id: 'carport_post_4', kind: 'post', x0: body.x1 - 0.31, x1: body.x1 - 0.09, y0: body.y0 - 3.91, y1: body.y0 - 3.69 },
     // woodpile (tarp footprint) and board rack (bar footprint)
-    { id: 'woodpile', kind: 'woodpile', ...HOUSE_SPEC.woodpile },
-    { id: 'board_rack', kind: 'rack', x0: 2189.46, x1: 2190.54, y0: -2452.6, y1: -2452.4 },
+    { id: 'woodpile', kind: 'woodpile', ...houseSpec.woodpile },
+    { id: 'board_rack', kind: 'rack', x0: houseSpec.anchors.board_rack.x - 0.54, x1: houseSpec.anchors.board_rack.x + 0.54, y0: houseSpec.anchors.board_rack.y - 0.1, y1: houseSpec.anchors.board_rack.y + 0.1 },
   ];
   return rects;
 }
 
-export function doorRect() {
-  return { id: 'front_door', kind: 'door', x0: 2194.9, x1: 2195.15, y0: -2446.66, y1: -2445.34 };
+export function doorRect(houseSpec = HOUSE_SPEC) {
+  const [dx, dy] = houseSpec.door_scene;
+  return { id: 'front_door', kind: 'door', x0: dx - 0.1, x1: dx + 0.15, y0: dy - 0.66, y1: dy + 0.66 };
 }
 
-export function normalizeHouseState(raw) {
+export function normalizeHouseState(raw, siteId = LEE_ST_SITE_ID) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const srcOpen = src.openings && typeof src.openings === 'object' ? src.openings : {};
   const openings = {};
@@ -222,7 +243,7 @@ export function normalizeHouseState(raw) {
   }
   return {
     version: 1,
-    siteId: LEE_ST_SITE_ID,
+    siteId,
     doorOpen: src.doorOpen !== false,
     openings,
   };
@@ -234,9 +255,10 @@ export function createBaseHouseSite(opts = {}) {
   const scene = opts.scene || null;
   const groundAtRaw = typeof opts.groundHeight === 'function' ? opts.groundHeight : () => 0;
   const emitEvent = typeof opts.onEvent === 'function' ? opts.onEvent : null;
-  const ROOT_X = HOUSE_SPEC.root_scene[0];
-  const ROOT_Y = HOUSE_SPEC.root_scene[1];
-  let state = normalizeHouseState(opts.state);
+  const houseSpec = opts.spec || HOUSE_SPEC;
+  const ROOT_X = houseSpec.root_scene[0];
+  const ROOT_Y = houseSpec.root_scene[1];
+  let state = normalizeHouseState(opts.state, houseSpec.siteId);
   let modelTemplate = opts.modelTemplate || null;
   let modelApplied = false;
   let modelNodeReport = null;
@@ -314,7 +336,7 @@ export function createBaseHouseSite(opts = {}) {
   const root = new THREE.Group();
   root.name = 'base-house';
   root.userData.rswBaseHouse = true;
-  root.userData.siteId = LEE_ST_SITE_ID;
+  root.userData.siteId = houseSpec.siteId;
   if (scene) scene.add(root);
 
   const standIn = new THREE.Group();
@@ -334,6 +356,15 @@ export function createBaseHouseSite(opts = {}) {
   let detailRoot = standIn;
   let doorGroup = null;
   let doorLeaf = null;
+  // Swinging leaf of the swapped-in GLB: either its front_door group (split
+  // asset) or a pivot holding leaf triangles extracted from the merged
+  // Paint/ink meshes (current asset). Null until a model is applied.
+  let modelDoorPivot = null;
+  let modelDoorExtractedTris = 0;
+  // Leaf swing animation: applyStateToVisuals sets the target, tickDoor()
+  // steps both pivots toward it. Snap on load/swap/barricade so only a
+  // player toggle animates.
+  let doorTargetRad = 0;
   const barricadeGroups = {};
   const postMeshes = [];
   let stepsGroup = null;
@@ -457,7 +488,7 @@ export function createBaseHouseSite(opts = {}) {
 
     // Front windows: trim, glass and one static X-board on window 2.
     for (const id of ['front_window_1', 'front_window_2']) {
-      const spec = HOUSE_SPEC.openings[id];
+      const spec = houseSpec.openings[id];
       const z = spec.local[2];
       const y = spec.local[1];
       const wg = new THREE.Group();
@@ -479,7 +510,7 @@ export function createBaseHouseSite(opts = {}) {
     }
 
     // Concrete steps, seated on their own ground.
-    const stepsGround = groundAt(2195.6, -2446);
+    const stepsGround = groundAt(ROOT_X + 3.6, ROOT_Y);
     stepsGroup = new THREE.Group();
     stepsGroup.name = 'steps';
     stepsGroup.position.y = stepsGround - houseGround;
@@ -507,7 +538,7 @@ export function createBaseHouseSite(opts = {}) {
     });
 
     // Woodpile in the north-west corner, with a tarp.
-    const woodGround = groundAt(2189.75, -2441.25);
+    const woodGround = groundAt(ROOT_X - 2.25, ROOT_Y + 4.75);
     woodpileGroup = new THREE.Group();
     woodpileGroup.name = 'woodpile';
     woodpileGroup.position.set(-2.25, woodGround - houseGround, -4.75);
@@ -523,7 +554,7 @@ export function createBaseHouseSite(opts = {}) {
     box(woodpileGroup, mat.woodDark, 0.1, 0.9, 0.1, -0.66, 0.45, -0.7, 'woodpile_post');
 
     // Board rack under the carport.
-    const rackGround = groundAt(2190, -2452.5);
+    const rackGround = groundAt(ROOT_X - 2, ROOT_Y - 6.5);
     rackGroup = new THREE.Group();
     rackGroup.name = 'board_rack';
     rackGroup.position.set(-2.0, rackGround - houseGround, 6.5);
@@ -562,7 +593,7 @@ export function createBaseHouseSite(opts = {}) {
     cleanGroup(overlayRoot);
     Object.keys(barricadeGroups).forEach((k) => delete barricadeGroups[k]);
     for (const id of OPENING_IDS) {
-      const spec = HOUSE_SPEC.openings[id];
+      const spec = houseSpec.openings[id];
       const [x, y, z] = spec.local;
       const group = new THREE.Group();
       group.name = 'barricade_' + id;
@@ -609,7 +640,7 @@ export function createBaseHouseSite(opts = {}) {
       for (const t of [1, 2, 3]) if (prev[t]) bg.group.remove(prev[t]);
       const byTier = {};
       if (barricadeTemplates.size) {
-        const spec = HOUSE_SPEC.openings[id];
+        const spec = houseSpec.openings[id];
         const [lx, ly, lz] = spec.local;
         const targetDepth = 0.25;
         for (const [tier, tpl] of barricadeTemplates.entries()) {
@@ -641,10 +672,10 @@ export function createBaseHouseSite(opts = {}) {
     buildStandIn();
     buildBarricades();
     applyBarricadeModels();
-    applyStateToVisuals();
+    applyStateToVisuals(true);
   }
 
-  function applyStateToVisuals() {
+  function applyStateToVisuals(snap = false) {
     for (const id of OPENING_IDS) {
       const o = state.openings[id];
       const bg = barricadeGroups[id];
@@ -666,17 +697,23 @@ export function createBaseHouseSite(opts = {}) {
     }
     const door = state.openings.front_door;
     const doorBlocked = door.tier > 0 || !state.doorOpen;
-    if (doorGroup) doorGroup.rotation.y = doorBlocked ? 0 : -1.15;
+    doorTargetRad = doorBlocked ? 0 : -1.15;
+    // The GLB leaf follows the same state as the stand-in leaf and the
+    // collider: barricaded/closed across the gap, open swung clear of it.
+    if (snap) {
+      if (doorGroup) doorGroup.rotation.y = doorTargetRad;
+      if (modelDoorPivot) modelDoorPivot.rotation.y = doorTargetRad;
+    }
   }
 
   // ------------------------------------------------------------ collision --
   function getColliders() {
-    const out = staticCollisionRects().map((r) => ({
+    const out = staticCollisionRects(houseSpec).map((r) => ({
       id: r.id, kind: r.kind, rect: rectToBB(r), pts: rectToPoly(r),
     }));
     const door = state.openings.front_door;
     if (door.tier > 0 || !state.doorOpen) {
-      const r = doorRect();
+      const r = doorRect(houseSpec);
       out.push({ id: r.id, kind: r.kind, rect: rectToBB(r), pts: rectToPoly(r) });
     }
     return out;
@@ -689,16 +726,16 @@ export function createBaseHouseSite(opts = {}) {
     if (!fp) return null;
     const r = rectFromFootprint(fp);
     const bodyClear = {
-      x0: HOUSE_SPEC.body.x0 - 0.12, x1: HOUSE_SPEC.body.x1 + 0.12,
-      y0: HOUSE_SPEC.body.y0 - 0.12, y1: HOUSE_SPEC.body.y1 + 0.12,
+      x0: houseSpec.body.x0 - 0.12, x1: houseSpec.body.x1 + 0.12,
+      y0: houseSpec.body.y0 - 0.12, y1: houseSpec.body.y1 + 0.12,
     };
     if (rectOverlap(r, bodyClear)) {
       return { ok: false, reason: 'house', message: 'Inside the house — build in the yard' };
     }
-    if (rectOverlap(r, HOUSE_SPEC.woodpile)) {
+    if (rectOverlap(r, houseSpec.woodpile)) {
       return { ok: false, reason: 'woodpile', message: 'The woodpile corner is full' };
     }
-    if (rectOverlap(r, HOUSE_SPEC.carport)) {
+    if (rectOverlap(r, houseSpec.carport)) {
       if (type === 'workbench' || type === 'board_rack') return null;
       return { ok: false, reason: 'carport', message: 'Carport is for the workbench and board rack' };
     }
@@ -706,7 +743,7 @@ export function createBaseHouseSite(opts = {}) {
   }
 
   function snapAnchor(type, x, y) {
-    for (const a of Object.values(HOUSE_SPEC.anchors)) {
+    for (const a of Object.values(houseSpec.anchors)) {
       if (!a.types.includes(type)) continue;
       if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };
     }
@@ -717,13 +754,13 @@ export function createBaseHouseSite(opts = {}) {
   function opening(id) { return state.openings[id] || null; }
   function costFor(id) {
     const o = opening(id);
-    const spec = HOUSE_SPEC.openings[id];
+    const spec = houseSpec.openings[id];
     if (!o || !spec || o.tier >= 3) return null;
     return { ...(spec.cost[o.tier + 1] || {}) };
   }
   function repairCost(id) {
     const o = opening(id);
-    const spec = HOUSE_SPEC.openings[id];
+    const spec = houseSpec.openings[id];
     if (!o || !spec || o.tier <= 0 || o.hp >= o.maxHp) return {};
     const missing = Math.max(0, 1 - o.hp / Math.max(1, o.maxHp));
     const paid = spec.cost[o.tier] || {};
@@ -737,14 +774,14 @@ export function createBaseHouseSite(opts = {}) {
   }
   function barricade(id) {
     const o = opening(id);
-    const spec = HOUSE_SPEC.openings[id];
+    const spec = houseSpec.openings[id];
     if (!o || !spec) return { ok: false, reason: 'unknown-opening', message: 'Unknown opening' };
     if (o.tier >= 3) return { ok: false, reason: 'max-tier', message: spec.label + ' is already Proper' };
     o.tier += 1;
     o.maxHp = spec.hp[o.tier];
     o.hp = o.maxHp;
     if (id === 'front_door') state.doorOpen = false;
-    applyStateToVisuals();
+    applyStateToVisuals(true);
     emit('house:barricaded', { id, tier: o.tier, hp: o.hp, maxHp: o.maxHp, name: BARRICADE_TIER_NAMES[o.tier] });
     return { ok: true, id, tier: o.tier, hp: o.hp, maxHp: o.maxHp, name: BARRICADE_TIER_NAMES[o.tier] };
   }
@@ -759,7 +796,7 @@ export function createBaseHouseSite(opts = {}) {
   }
   function damage(id, amount) {
     const o = opening(id);
-    const spec = HOUSE_SPEC.openings[id];
+    const spec = houseSpec.openings[id];
     if (!o || !spec || o.tier <= 0) return { ok: false, reason: 'open' };
     const amt = Math.max(0, Math.round(Number(amount) || 0));
     if (!amt) return { ok: true, applied: 0, hp: o.hp, destroyed: false };
@@ -772,7 +809,7 @@ export function createBaseHouseSite(opts = {}) {
       o.maxHp = 0;
       if (id === 'front_door') state.doorOpen = false; // door leaf stays closed after the boards break
     }
-    applyStateToVisuals();
+    applyStateToVisuals(true);
     emit(destroyed ? 'house:breached' : 'house:damaged', {
       id, label: spec.label, amount: before - o.hp, hp: o.hp, maxHp: o.maxHp,
       destroyed, tier: o.tier,
@@ -803,7 +840,7 @@ export function createBaseHouseSite(opts = {}) {
     // Only barricades are raid targets; an unbarricaded door is a door, not HP.
     for (const id of OPENING_IDS) {
       const o = state.openings[id];
-      if (o.tier > 0) return { id, kind: HOUSE_SPEC.openings[id].kind, tier: o.tier, hp: o.hp, maxHp: o.maxHp };
+      if (o.tier > 0) return { id, kind: houseSpec.openings[id].kind, tier: o.tier, hp: o.hp, maxHp: o.maxHp };
     }
     return null;
   }
@@ -819,7 +856,7 @@ export function createBaseHouseSite(opts = {}) {
   // -------------------------------------------------------------- UI info ----
   function getUIInfo() {
     const openings = OPENING_IDS.map((id) => {
-      const spec = HOUSE_SPEC.openings[id];
+      const spec = houseSpec.openings[id];
       const o = state.openings[id];
       return {
         id, label: spec.label, kind: spec.kind,
@@ -832,7 +869,7 @@ export function createBaseHouseSite(opts = {}) {
         open: id === 'front_door' ? !!state.doorOpen : false,
       };
     });
-    return { active: true, siteId: LEE_ST_SITE_ID, openings, anchors: HOUSE_SPEC.anchors };
+    return { active: true, siteId: houseSpec.siteId, openings, anchors: houseSpec.anchors };
   }
 
   // --------------------------------------------------------------- seating ---
@@ -860,9 +897,9 @@ export function createBaseHouseSite(opts = {}) {
         floor.geometry.computeVertexNormals();
       }
     }
-    if (stepsGroup) stepsGroup.position.y = groundAt(2195.6, -2446) - houseGround;
-    if (woodpileGroup) woodpileGroup.position.y = groundAt(2189.75, -2441.25) - houseGround;
-    if (rackGroup) rackGroup.position.y = groundAt(2190, -2452.5) - houseGround;
+    if (stepsGroup) stepsGroup.position.y = groundAt(ROOT_X + 3.6, ROOT_Y) - houseGround;
+    if (woodpileGroup) woodpileGroup.position.y = groundAt(ROOT_X - 2.25, ROOT_Y + 4.75) - houseGround;
+    if (rackGroup) rackGroup.position.y = groundAt(ROOT_X - 2, ROOT_Y - 6.5) - houseGround;
     for (let i = 0; i < postMeshes.length; i++) {
       const def = [[-2.8, 4.2], [2.8, 4.2], [-2.8, 7.8], [2.8, 7.8]][i];
       const post = postMeshes[i];
@@ -903,6 +940,31 @@ export function createBaseHouseSite(opts = {}) {
     clone.position.x += 0.6 - center.x;
     clone.position.z += 1.25 - center.z;
     clone.position.y -= box2.min.y;
+    // Make the model door functional, not decorative. A split asset carries
+    // the leaf under front_door; the current merged asset bakes it into
+    // BaseHouse_Paint/BaseHouse_ink, so extract the leaf triangles (tight
+    // box around the leaf/panels/glass/handle, excluding frame, threshold
+    // and lantern) into a hinge pivot at the south jamb.
+    modelDoorPivot = null;
+    modelDoorExtractedTris = 0;
+    const fd = clone.getObjectByName('front_door');
+    if (fd && fd.children && fd.children.length) {
+      modelDoorPivot = fd;
+    } else {
+      const merged = [];
+      clone.traverse((o) => {
+        if (o && o.isMesh && (o.name === 'BaseHouse_Paint' || o.name === 'BaseHouse_ink')) merged.push(o);
+      });
+      const split = splitMergedLeaf(THREE, merged,
+        { x0: 2.94, x1: 3.24, y0: 0.31, y1: 2.13, z0: -0.615, z1: 0.615 },
+        [3.03, 0, 0.58], 'front_door_leaf_pivot');
+      if (split) {
+        const host = (merged[0] && merged[0].parent) || clone;
+        host.add(split.pivot);
+        modelDoorPivot = split.pivot;
+        modelDoorExtractedTris = split.extracted;
+      }
+    }
     cleanGroup(visualRoot);
     visualRoot.add(clone);
     visualRoot.visible = true;
@@ -911,11 +973,21 @@ export function createBaseHouseSite(opts = {}) {
     detailRoot = visualRoot;
     modelApplied = true;
     modelNodeReport = { ok: true, missing: [], nodes: EXPECTED_GLB_NODE_NAMES.slice(), source: 'new:base-house' };
+    applyStateToVisuals(true);
     emit('house:model-swapped', { id: 'base-house', nodes: EXPECTED_GLB_NODE_NAMES.slice() });
     return true;
   }
 
-  function updateLod(cameraPos) {
+  function tickDoor(dt) {
+    if (doorGroup) doorGroup.rotation.y = stepDoorAngle(doorGroup.rotation.y, doorTargetRad, dt);
+    if (modelDoorPivot) {
+      modelDoorPivot.rotation.y = stepDoorAngle(modelDoorPivot.rotation.y, doorTargetRad, dt);
+    }
+    return doorTargetRad;
+  }
+
+  function updateLod(cameraPos, dt) {
+    tickDoor(dt === undefined ? 1 / 60 : dt);
     if (!cameraPos) return;
     const dx = cameraPos.x - ROOT_X, dz = cameraPos.z + ROOT_Y;
     const d2 = dx * dx + dz * dz;
@@ -963,23 +1035,24 @@ export function createBaseHouseSite(opts = {}) {
       const o = state.openings[id];
       openings[id] = { tier: o.tier, hp: o.hp, maxHp: o.maxHp };
     }
-    return { version: 1, siteId: LEE_ST_SITE_ID, doorOpen: !!state.doorOpen, openings };
+    return { version: 1, siteId: houseSpec.siteId, doorOpen: !!state.doorOpen, openings };
   }
   function load(raw) {
-    state = normalizeHouseState(raw);
-    applyStateToVisuals();
+    state = normalizeHouseState(raw, houseSpec.siteId);
+    applyStateToVisuals(true);
     return { ok: true, state: serialize() };
   }
 
   return {
-    siteId: LEE_ST_SITE_ID,
+    siteId: houseSpec.siteId,
     root,
-    spec: HOUSE_SPEC,
+    spec: houseSpec,
     getState: () => serialize(),
     load,
     serialize,
     reseat,
     updateLod,
+    tickDoor,
     getColliders,
     validatePlacement,
     snapAnchor,
@@ -996,15 +1069,24 @@ export function createBaseHouseSite(opts = {}) {
     raidTarget,
     comfort,
     isDoorOpen: () => !!state.doorOpen,
-    isActiveSite: (siteId) => siteId === LEE_ST_SITE_ID,
+    doorVisualState: () => ({
+      source: modelApplied ? 'new:base-house' : 'stand-in',
+      open: !!state.doorOpen,
+      barricaded: state.openings.front_door.tier > 0,
+      standInRotation: doorGroup ? doorGroup.rotation.y : null,
+      modelRotation: modelDoorPivot ? modelDoorPivot.rotation.y : null,
+      modelLeafExtractedTris: modelDoorExtractedTris,
+      targetRotation: doorTargetRad,
+    }),
+    isActiveSite: (siteId) => siteId === houseSpec.siteId,
     useModelTemplate,
     useBoardRackTemplate,
     useBarricadeTemplate,
     pieceModelSources,
     modelSource: () => (modelApplied ? 'new:base-house' : 'stand-in'),
     getModelNodeReport: () => (modelNodeReport ? JSON.parse(JSON.stringify(modelNodeReport)) : null),
-    getAnchor: (name) => (HOUSE_SPEC.anchors[name] ? { ...HOUSE_SPEC.anchors[name] } : null),
-    worldDoor: () => ({ x: HOUSE_SPEC.door_scene[0], y: HOUSE_SPEC.door_scene[1] }),
+    getAnchor: (name) => (houseSpec.anchors[name] ? { ...spec.anchors[name] } : null),
+    worldDoor: () => ({ x: houseSpec.door_scene[0], y: houseSpec.door_scene[1] }),
     staticCollisionRects,
   };
 }

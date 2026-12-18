@@ -185,11 +185,19 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
     return false;
   }
 
+  const placedIds = new Set();
   function placeModels() {
-    if (group) return group;
-    group = new THREE.Group();
-    group.name = 'building-overrides';
+    // Idempotent and late-arrival friendly: phone boot places only the
+    // near-spawn overrides, then re-calls this after the far models
+    // trickle in (setPlacements re-run) to add just the new ones.
+    if (!group) {
+      group = new THREE.Group();
+      group.name = 'building-overrides';
+      if (scene) scene.add(group);
+    }
     for (const b of active) {
+      if (placedIds.has(b.id)) continue;
+      placedIds.add(b.id);
       try {
         const model = b.template.clone(true);
         model.name = `building-model-${b.id}`;
@@ -208,7 +216,6 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
         warn(b.id, `could not place model: ${String((err && err.message) || err)}`);
       }
     }
-    if (scene) scene.add(group);
     return group;
   }
 

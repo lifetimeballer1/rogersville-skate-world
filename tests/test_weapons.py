@@ -29,10 +29,13 @@ def run_node(script: str) -> str:
 def test_weapons_in_hands():
     out = run_node("weapons_test.mjs")
     assert "PASS weapons defs: 12 spec items with dimensions and grips" in out
+    assert "PASS hit feel: impact scales with damage and walls stop bodies" in out
     assert "PASS weapons balance: nights 1-10 curve" in out
     assert "PASS loot spots: deterministic route spots and raider drops" in out
     assert "PASS weapon system: pickup, strip, swap, held stand-in/GLB, melee timing, rifle ammo" in out
     assert "PASS night raid hurt: raider hp, knockback, drop, slain report" in out
+    assert "PASS raid hit weight: light" in out
+    assert "PASS weapon feel: light" in out
     assert "PASS weapons test" in out
 
 
@@ -45,12 +48,15 @@ def test_weapons_wired_in_game_and_raid():
     assert "hitMelee:" in game and "hitGun:" in game
     assert "onActorDown:" in game
     assert "hollowMaxHp" in game
+    assert "hitImpact" in game and "moveBodyWithCollision" in game
+    assert "collideBodyPush" in game and "collideBody:" in game
     assert "body.survival-mode" in (ROOT / "web" / "weapons.js").read_text(encoding="utf-8")
     raid = (ROOT / "web" / "night_raid.js").read_text(encoding="utf-8")
     assert "function hurtAt(" in raid
     assert "function listActors(" in raid
     assert "You drove the raiders off." in raid
     assert "raiderMaxHp" in raid
+    assert "moveBodyWithCollision" in raid and "collideBody" in raid
 
 
 def test_new_weapon_glbs_are_soft_fail_when_absent():

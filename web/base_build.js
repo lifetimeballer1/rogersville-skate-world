@@ -123,10 +123,12 @@ const STYLE = `
 #bb-action[data-mode="claim"]{background:#ffbe46;color:#20180a;border-color:#fff1c2}
 #bb-action[data-mode="claim"] small{color:#3a2b10}
 #bb-action[data-mode="move"]{background:#2a3330;color:#ffe6c0;border-color:#c9a96b}
-#bb-panel{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(430px,calc(100vw - 12px));max-height:min(60vh,400px);overflow:auto;z-index:22;display:none;background:rgba(17,21,19,.97);color:#f1efe7;border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px;box-sizing:border-box;font-family:system-ui,sans-serif;pointer-events:auto;touch-action:manipulation;box-shadow:0 -6px 22px rgba(0,0,0,.45);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
-#bb-panel::-webkit-scrollbar{width:6px;height:6px}
-#bb-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
-#bb-panel.bb-on{display:block}
+#bb-panel{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(430px,calc(100vw - 12px));max-height:min(60vh,400px);overflow:hidden;z-index:22;display:none;flex-direction:column;background:rgba(17,21,19,.97);color:#f1efe7;border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px;box-sizing:border-box;font-family:system-ui,sans-serif;pointer-events:auto;touch-action:manipulation;box-shadow:0 -6px 22px rgba(0,0,0,.45)}
+#bb-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+#bb-scroll::-webkit-scrollbar{width:6px;height:6px}
+#bb-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+#bb-panel.bb-on{display:flex}
+#bb-controls{flex:0 0 auto;margin-top:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
 #bb-repair-all{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(272px + env(safe-area-inset-bottom,0px));z-index:14;display:none;min-height:48px;padding:6px 18px;border-radius:24px;border:1px solid #e08a5a;background:rgba(46,22,15,.95);color:#ffe9d6;font:800 14px/1.15 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:manipulation;cursor:pointer;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box}
 #bb-repair-all.bb-on{display:block}
 #bb-repair-all small{display:block;font-weight:700;font-size:11px;color:#ffb894;margin-top:2px}
@@ -365,7 +367,9 @@ export function createBaseBuildController(opts = {}) {
   houseActions.append(btnHBarr, btnHRepair, btnHDoor);
   houseBox.append(houseRow, houseActions);
   controls.append(placeRow, selectRow);
-  panel.append(head, stockEl, tabsEl, tilesEl, houseBox, statusEl, detailEl, hpWrap, craftRow, controls, hintEl);
+  const scrollBody = makeEl('div', { id: 'bb-scroll' });
+  scrollBody.append(head, stockEl, tabsEl, tilesEl, houseBox, statusEl, detailEl, hpWrap, craftRow, hintEl);
+  panel.append(scrollBody, controls);
   document.body.appendChild(panel);
 
   // ---- markers ------------------------------------------------------------
@@ -855,10 +859,6 @@ export function createBaseBuildController(opts = {}) {
     seedGhostAhead();
   }
 
-  function ghostKey() {
-    return ghostType + '|' + ghostRot;
-  }
-
   // ---- actions ------------------------------------------------------------
   function onPlace() {
     if (!ghostType) {
@@ -889,23 +889,6 @@ export function createBaseBuildController(opts = {}) {
       invalid(r.reason || 'place-failed', r.message || 'Cannot place here', ghostType);
       flash(statusEl);
     }
-    refresh();
-  }
-
-  function onSelectTileAgain() {
-    ghostType = null;
-    request = null;
-    lastApplied = null;
-    base.setGhostType(null);
-    refresh();
-  }
-
-  function disarmGhost() {
-    if (!ghostType) return;
-    ghostType = null;
-    request = null;
-    lastApplied = null;
-    base.setGhostType(null);
     refresh();
   }
 
@@ -999,6 +982,7 @@ export function createBaseBuildController(opts = {}) {
     buildOpen = true;
     if (document.body && document.body.classList) document.body.classList.add('bb-panel-open');
     panel.classList.add('bb-on');
+    scrollBody.scrollTop = 0;
     const site = base.getSite();
     titleEl.textContent = 'Build — ' + (site && site.name ? site.name : 'Base');
     if (base.clearSelection) base.clearSelection();
