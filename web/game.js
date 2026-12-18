@@ -41,7 +41,7 @@ import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
-import { createWeaponSystem, hollowMaxHp, raiderDropFor } from './weapons.js';
+import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
 import { createCharacterSocial } from './character_social.js';
@@ -5783,6 +5783,20 @@ function pushOutExtra(x, y, r) {
   return [dx, dy, hit];
 }
 
+// One body-vs-world resolve: town buildings plus entrance/placement colliders.
+// A second pass closes outside corners where one push feeds the other set.
+function collideBodyPush(x, y, r) {
+  let dx = 0, dy = 0, hit = false;
+  for (let pass = 0; pass < 2; pass++) {
+    const b = pushOut(x + dx, y + dy, r);
+    if (b[2]) { dx += b[0]; dy += b[1]; hit = true; }
+    const e = pushOutExtra(x + dx, y + dy, r);
+    if (e[2]) { dx += e[0]; dy += e[1]; hit = true; }
+    if (!b[2] && !e[2]) break;
+  }
+  return [dx, dy, hit];
+}
+
 // --------------------------------------------------------------- playing ----
 
 // E2 T6 survival vehicle unlock days (SURVIVAL_DESIGN.md:192 Vehicles row:
@@ -9333,22 +9347,26 @@ function weaponNearestTarget(req) {
 function weaponMeleeStrike(req) {
   if (!survival || !state.survival) return { hits: 0, kills: 0 };
   let hits = 0, kills = 0, hitX = null, hitY = null;
+  let impact = 0, knockback = 0;
   const take = (r) => {
     if (!r) return;
     if (Number(r.hits) > 0 && hitX === null && Number.isFinite(Number(r.hitX))) {
       hitX = Number(r.hitX); hitY = Number(r.hitY);
     }
+    const ri = Number(r.impact), rk = Number(r.knockback);
+    if (Number.isFinite(ri) && ri > impact) impact = ri;
+    if (Number.isFinite(rk) && rk > knockback) knockback = rk;
     hits += Math.max(0, Number(r.hits) || 0);
     kills += Math.max(0, Number(r.kills) || 0);
   };
   const swarm = survival.swarm;
   if (swarm && swarm.active && typeof swarm.hurtAt === 'function') take(swarm.hurtAt(req));
   const raid = survival.nightRaid;
-  const raidWas = !!(raid && typeof raid.isActive === 'function' && raid.isActive());
-  if (raidWas && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
+  const raids = raid && typeof raid.isActive === 'function' && raid.isActive();
+  if (raids && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
   if (hits > 0 && hitX !== null) vfxHitFx(hitX, hitY);
-  if (kills > 0 && survival.hud) survival.hud.toast(raidWas ? 'Raider down.' : 'Hollow down.', 1.4);
-  return { hits, kills, hitX, hitY };
+  if (kills > 0 && survival.hud) survival.hud.toast(raids ? 'Raider down.' : 'Hollow down.', 1.4);
+  return { hits, kills, hitX, hitY, impact, knockback };
 }
 function weaponGunShot(req) {
   if (!survival || !state.survival) return { hits: 0, kills: 0 };
@@ -9359,9 +9377,11 @@ function weaponGunShot(req) {
   try { res = src && typeof src.hurtAt === 'function' ? src.hurtAt(req) : null; } catch (e) { res = null; }
   const hits = res && Number(res.hits) > 0 ? Number(res.hits) : 0;
   const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
+  const impact = res && Number.isFinite(Number(res.impact)) ? Number(res.impact) : 0;
+  const knockback = res && Number.isFinite(Number(res.knockback)) ? Number(res.knockback) : 0;
   if (hits > 0) vfxHitFx(target.x, target.y);
   if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
-  return { hits, kills, hitX: target.x, hitY: target.y };
+  return { hits, kills, hitX: target.x, hitY: target.y, impact, knockback };
 }
 function takeBlueprintHere(id) {
   if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
@@ -11299,7 +11319,7 @@ function createSwarm() {
     let y = player.y + Math.sin(ang) * rad;
     const gz = groundHeight(x, y);
     if (!Number.isFinite(gz)) return;
-    const push = pushOut(x, y, 0.5);
+    const push = collideBodyPush(x, y, 0.5);
     if (push[2]) { x += push[0]; y += push[1]; }
     const g = makeHollow();
     g.position.set(x, gz, -y);
@@ -11333,19 +11353,15 @@ function createSwarm() {
       const dx = player.x - e.x, dy = player.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
       if (e.kvx || e.kvy) {
-        e.x += e.kvx * dt;
-        e.y += e.kvy * dt;
+        moveBodyWithCollision(e, e.kvx * dt, e.kvy * dt, 0.45, collideBodyPush);
         const damp = Math.exp(-7 * dt);
         e.kvx *= damp; e.kvy *= damp;
         if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.04) { e.kvx = 0; e.kvy = 0; }
-        const push = pushOut(e.x, e.y, 0.45);
-        if (push[2]) { e.x += push[0]; e.y += push[1]; }
       }
-      if (d > 0.9) {
-        e.x += (dx / d) * speed * dt;
-        e.y += (dy / d) * speed * dt;
-        const push = pushOut(e.x, e.y, 0.45);
-        if (push[2]) { e.x += push[0]; e.y += push[1]; }
+      const staggered = !!(e.kvx || e.kvy)
+        && Math.hypot(e.kvx || 0, e.kvy || 0) > 0.04;
+      if (d > 0.9 && !staggered) {
+        moveBodyWithCollision(e, (dx / d) * speed * dt, (dy / d) * speed * dt, 0.45, collideBodyPush);
       }
       const gz = groundHeight(e.x, e.y);
       if (Number.isFinite(gz)) {
@@ -11363,7 +11379,8 @@ function createSwarm() {
     }
   }
   // Player melee/gun hits against Hollow. req = {x, y, facing, range, arc,
-  // damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY}.
+  // damage, knockback, maxTargets}. Returns {hits, kills, hitX, hitY,
+  // impact, knockback} with the strongest impact and actual push applied.
   function hurtAt(req = {}) {
     const range = Math.max(0.1, Number(req.range) || 2.2);
     const arc = Number.isFinite(Number(req.arc)) ? Math.max(0, Number(req.arc)) : 1;
@@ -11389,10 +11406,13 @@ function createSwarm() {
     cands.sort((u, v) => u.d - v.d);
     const picked = cands.slice(0, maxTargets);
     let hits = 0, kills = 0, hitX = null, hitY = null;
+    let strongest = 0, knockMax = 0;
     for (const c of picked) {
       const e = c.e;
       const at = enemies.indexOf(e);
       if (at < 0) continue;
+      const impact = hitImpact(damage, e.maxHp);
+      if (impact > strongest) strongest = impact;
       e.hp = Math.max(0, (Number(e.hp) || 0) - damage);
       hits++;
       if (hitX === null) { hitX = e.x; hitY = e.y; }
@@ -11405,12 +11425,14 @@ function createSwarm() {
         const l = c.d > 1e-4 ? c.d : 1;
         const ux = c.d > 1e-4 ? c.dx / l : fx;
         const uy = c.d > 1e-4 ? c.dy / l : fy;
-        e.kvx = (e.kvx || 0) + ux * knock;
-        e.kvy = (e.kvy || 0) + uy * knock;
+        const push = knock * impact;
+        if (push > knockMax) knockMax = push;
+        e.kvx = (e.kvx || 0) + ux * push;
+        e.kvy = (e.kvy || 0) + uy * push;
         e.hitCd = Math.max(e.hitCd || 0, 0.35);
       }
     }
-    return { hits, kills, hitX, hitY };
+    return { hits, kills, hitX, hitY, impact: strongest, knockback: knockMax };
   }
   function listActors() {
     return enemies.map((e, i) => ({ index: i, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }));
@@ -11872,6 +11894,7 @@ function initSurvival(poisData, siteData) {
     getPieces: () => raidDefensePieces(),
     footprintOf: (p) => raidFootprintOf(p),
         getObstacles: () => housePathObstacles(),
+    collideBody: (x, y, r) => collideBodyPush(x, y, r),
     actorModel: (index) => {
       const keys = ['night', 'nightB', 'nightC'];
       const id = MODEL_IDS.raiders[keys[index % keys.length]];
@@ -12004,6 +12027,8 @@ function initSurvival(poisData, siteData) {
   window.__rsw.setVeh = setVeh;
   window.__rsw.syncVehButtons = syncVehButtons;
   window.__rsw.groundAt = (x, y) => groundHeight(x, y);
+  window.__rsw.collideBody = (x, y, r) => collideBodyPush(x, y, r);
+  window.__rsw.hitImpact = (damage, maxHp) => hitImpact(damage, maxHp);
   window.__rsw.cameraDir = () => {
     const v = new THREE.Vector3();
     camera.getWorldDirection(v);

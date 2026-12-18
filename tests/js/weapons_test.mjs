@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../web/three.module.js';
 import {
   WEAPON_DEFS, DEFAULT_ITEM, MAX_STRIP_SLOTS, RAIDER_DROPS, LOOT_ITEM_ORDER,
+  HIT_FEEL, hitImpact, moveBodyWithCollision,
   hollowMaxHp, raiderMaxHp, raiderDropFor, pickLootSpots, createWeaponSystem,
 } from '../../web/weapons.js';
 import { MODEL_IDS } from '../../web/model_pack.js';
@@ -54,6 +55,21 @@ assert.equal(raiderDropFor(2).item, 'rifle');
 assert.equal(raiderDropFor(2).ammo, 3);
 assert.equal(raiderDropFor(3).item, 'bat');
 console.log('PASS weapons defs: 12 spec items with dimensions and grips');
+
+// ---- 1b. Hit weight grows with the damage fraction; wall stops a body ------
+const lightImpact = hitImpact(10, 50);
+const heavyImpact = hitImpact(34, 50);
+assert.ok(lightImpact >= HIT_FEEL.minImpact && heavyImpact <= HIT_FEEL.maxImpact);
+assert.ok(lightImpact < heavyImpact, 'heavy hit has more impact than a light hit');
+assert.ok(heavyImpact > 1, 'heavy hit is above the baseline response');
+const wallBody = { x: 0, y: 0, kvx: 6, kvy: 0 };
+const wallAt = 1;
+const wallCollide = (x, y, r) => (x > wallAt - r ? [wallAt - r - x, 0, true] : [0, 0, false]);
+const wallMove = moveBodyWithCollision(wallBody, 6 * 0.5, 0, 0.45, wallCollide);
+assert.equal(wallMove.hit, true, 'wall collision reported');
+assert.ok(wallBody.x <= wallAt - 0.45 + 1e-6, 'body stays on the near side of the wall');
+assert.ok(wallBody.kvx <= 1e-6, 'velocity into the wall is cancelled');
+console.log('PASS hit feel: impact scales with damage and walls stop bodies');
 
 // ---- 2. Balance for nights 1-10 -------------------------------------------
 for (let day = 1; day <= 10; day++) {
@@ -323,5 +339,101 @@ assert.ok(report, 'slain report saved');
 assert.equal(report.reason, 'slain');
 assert.ok(report.lines.some((l) => l.includes('You drove the raiders off.')), 'slain report line');
 console.log('PASS night raid hurt: raider hp, knockback, drop, slain report');
+
+// ---- 6. Light vs heavy raider hits and wall collision ----------------------
+function freshRaid(extra = {}) {
+  const rs = new THREE.Scene();
+  return createNightRaid({
+    THREE, scene: rs,
+    getPieces: () => [fence],
+    footprintOf: (p) => p.footprint,
+    getSite: () => site,
+    getClaimedSiteId: () => site.id,
+    onBanner: () => {},
+    ...extra,
+  });
+}
+function raidTrial(damage, knockback) {
+  const r = freshRaid();
+  assert.equal(r.start(1, { wave: 1, hitDamage: 1, interval: 2.5 }), true, 'trial raid starts');
+  const a0 = r.listActors()[0];
+  const res = r.hurtAt({ x: a0.x - 0.05, y: a0.y, facing: Math.PI / 2,
+    range: 1, arc: 1, damage, knockback, maxTargets: 1 });
+  assert.equal(res.hits, 1, 'trial hit lands');
+  const before = r.listActors()[0];
+  r.update(0.05);
+  const after = r.listActors()[0];
+  r.clear();
+  return { res, moved: Math.hypot(after.x - before.x, after.y - before.y) };
+}
+const raidLight = raidTrial(10, 4);
+const raidHeavy = raidTrial(34, 8);
+assert.ok(raidLight.res.impact < raidHeavy.res.impact, 'heavy raider hit has more impact');
+assert.ok(raidLight.res.knockback < raidHeavy.res.knockback, 'heavy raider push is stronger');
+assert.ok(raidHeavy.moved > raidLight.moved * 2, 'heavy raider push moves the body farther');
+assert.ok(raidHeavy.moved > 0.3, 'heavy raider push is visible');
+
+let wallX = 0, wallMinY = 0, wallMaxY = 0, wallCalls = 0;
+const wallRaid = freshRaid({
+  collideBody: (x, y, r) => {
+    wallCalls++;
+    if (y > wallMinY && y < wallMaxY && x > wallX - r) return [wallX - r - x, 0, true];
+    return [0, 0, false];
+  },
+});
+assert.equal(wallRaid.start(1, { wave: 1, hitDamage: 1, interval: 2.5 }), true, 'wall raid starts');
+const wallActor = wallRaid.listActors()[0];
+wallX = wallActor.x + 0.9;
+wallMinY = wallActor.y - 3;
+wallMaxY = wallActor.y + 3;
+const wallHit = wallRaid.hurtAt({ x: wallActor.x - 0.05, y: wallActor.y, facing: Math.PI / 2,
+  range: 1, arc: 1, damage: 10, knockback: 12, maxTargets: 1 });
+assert.equal(wallHit.hits, 1, 'wall trial hit lands');
+let wallMaxX = wallActor.x;
+for (let i = 0; i < 20; i++) {
+  wallRaid.update(0.05);
+  const tracked = wallRaid.listActors()[0];
+  if (tracked && tracked.x > wallMaxX) wallMaxX = tracked.x;
+}
+const wallAfter = wallRaid.listActors()[0];
+assert.ok(wallCalls > 0, 'raider asked the wall collider');
+assert.ok(wallMaxX <= wallX - 0.45 + 0.02, 'raider never crossed the wall face');
+assert.ok(wallAfter.x <= wallX - 0.45 + 0.02, 'raider stopped on the near side of the wall');
+assert.ok(wallAfter.x < wallX, 'raider did not slide through the wall');
+wallRaid.clear();
+console.log('PASS raid hit weight: light ' + raidLight.res.impact.toFixed(2) + ' / '
+  + raidLight.res.knockback.toFixed(2) + ' m/s, heavy ' + raidHeavy.res.impact.toFixed(2)
+  + ' / ' + raidHeavy.res.knockback.toFixed(2) + ' m/s, wall stopped at '
+  + wallAfter.x.toFixed(2) + ' < ' + wallX.toFixed(2));
+
+// ---- 7. Weapon feedback grows from the returned hit impact ----------------
+function weaponFeelTrial(item, impact) {
+  const fs = new THREE.Scene();
+  const fp = { x: 0, y: 0, h: 0 };
+  const s = createWeaponSystem({
+    THREE, scene: fs, dom: false,
+    getPlayer: () => fp, getRig: () => null,
+    onToast: () => {}, onSound: () => {},
+    hitMelee: () => ({ hits: 1, kills: 0, impact, knockback: 1 }),
+    hitGun: () => ({ hits: 1, kills: 0, impact, knockback: 1 }),
+  });
+  s.resetRun();
+  s.addItem(item);
+  s.attack();
+  s.update(0.25);
+  return { hit: s.lastHit(), stopping: s.isHitStopping() };
+}
+const feelLight = weaponFeelTrial('knife', lightImpact);
+const feelHeavy = weaponFeelTrial('bat', heavyImpact);
+assert.equal(feelLight.stopping, true, 'light hit freezes the sim');
+assert.equal(feelHeavy.stopping, true, 'heavy hit freezes the sim');
+assert.ok(feelLight.hit.hitStop < feelHeavy.hit.hitStop, 'heavy hit stops longer');
+assert.ok(feelLight.hit.trauma < feelHeavy.hit.trauma, 'heavy hit shakes more');
+assert.ok(feelHeavy.hit.hitStop <= HIT_FEEL.maxHitStop, 'hit stop stays short');
+assert.ok(feelHeavy.hit.trauma <= HIT_FEEL.maxTraumaAdd, 'one hit shake stays small');
+console.log('PASS weapon feel: light ' + (feelLight.hit.hitStop * 1000).toFixed(1) + ' ms / '
+  + feelLight.hit.trauma.toFixed(2) + ' trauma, heavy '
+  + (feelHeavy.hit.hitStop * 1000).toFixed(1) + ' ms / '
+  + feelHeavy.hit.trauma.toFixed(2) + ' trauma');
 
 console.log('PASS weapons test');
