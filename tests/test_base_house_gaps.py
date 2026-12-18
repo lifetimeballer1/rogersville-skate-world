@@ -67,6 +67,14 @@ def test_glb_swap_hook_keeps_colliders_and_nodes():
     assert "PASS GLB swap hook" in out
 
 
+def test_home_interior_placement_grid_walls_aisle_path():
+    out = run_node("home_interior_test.mjs")
+    assert "PASS home interior: 0.5 m grid, walls, aisle, path, anchors" in out
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    assert "homeCameraZone" in game and "keepHomeCamera" in game
+    assert "indoorRay" in game and "homeCam" in game
+
+
 def expected_node_names_from_js() -> list[str]:
     src = SITE_JS.read_text(encoding="utf-8")
     m = re.search(r"EXPECTED_GLB_NODE_NAMES\s*=\s*Object\.freeze\(\[(.*?)\]\)", src, re.S)
