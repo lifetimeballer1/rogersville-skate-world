@@ -12,7 +12,8 @@ Sources read first: `docs/SURVIVAL_DESIGN.md`,
 `docs/SURVIVAL_PACING_AUDIT.md`, `docs/LANDMARKS_BLUEPRINT_POIS.md`,
 `docs/LAYOUT_A_CORRIDOR.md`, `docs/GHOST_RESIDUAL_66.md`,
 `docs/HISTORY_PURGE.md`, `docs/RECONSTRUCTION_CONFIDENCE.md`,
-`data/game/pois.json`, `data/game/base_sites.json`, `data/game/businesses.json`.
+`data/game/pois.json`, `data/game/base_sites.json`, `data/game/businesses.json`,
+`web/weapons.js`.
 
 ## 1. Premise (one line)
 
@@ -42,12 +43,31 @@ needs it before the tenth night.
   `data/game/base_sites.json`, with the three starter names kept.
 - Blueprint POIs stay true: `fence_gate` at 1295, `workbench` at 1205,
   `generator` at Redrock, `beacon` at the Old Gym.
-- **No guns** (`SWARM_CONTRACTS.md` §3.3: traps and melee only). Raider
-  fights in this story are board swings, shoves and traps. The beats work
-  unchanged if guns ship later.
+- **Guns and weapons are in the game** (owner rule, jesce). The live game has
+  a pistol, a shotgun, a rifle, a bat, a knife, plus a crowbar, a hatchet, a
+  claw hammer, the skateboard as a melee swing, and base traps. The old
+  `SWARM_CONTRACTS.md` §3.3 line about no guns is out of date and does not
+  block this story. Melee and traps stay in the beats, next to the guns.
+- **Gunfire is loud.** A shot raises noise and heat, and noise draws the
+  Hollow. The story uses that trade in every fight: the bat, knife and traps
+  are quiet; the pistol and shotgun end a fight fast and bring company. Ammo
+  is part of the haul, like fuel.
 - Live clock and raid numbers, not old design numbers: Day 1 is 240 s, Days
   2–4 are 210 s, Day 5+ is 120 s. Safe light ends at 0.8 of the day. A raid
   wave comes every night from Day 2: `min(4, 2 + floor((day-2)/3))`.
+
+## 2a. Weapons in the story
+
+| Weapon | Kind | Where it fits in the story | Trade-off in the beat |
+|---|---|---|---|
+| Pistol | Gun, one hand, medium range | Ch3 hall fight (optional), Ch5 Redrock raiders, Ch7a base gate, Ch7b gym stairs. | Fast, loud. Each shot adds noise and can pull Hollow. |
+| Shotgun | Gun, close range | Ch5 Redrock (close pump fight), Ch7a base breach, Ch7b stairs when the wave is on the barricade. | Stops a close group. Very loud. Few shells. |
+| Rifle | Gun, long range | Ch7b roof and gym windows; covering the stairs from the roof walk. | Best for one far target on the roof line. Heavy, slow, loud. |
+| Bat | Melee, quiet | Ch2 first night, Ch5 raider brawl, Ch7a breach, Ch7b close on the stairs. | Quiet and strong. Needs to be close. |
+| Knife | Melee, silent | Ch4 Archive and Vault, Ch6 gym stairs, Ch7b roof. | Quiet, fast, weak. Good for Hollow without calling the Choir. |
+| Crowbar, hatchet, claw hammer | Melee, tools | Anywhere a player has one instead of the bat. | Crowbar and hammer also suit breaking into locked rooms (hall radio room, Vault cage). |
+| Skateboard | Melee, always carried | Any beat. The quiet default swing. | Low damage, never lost, never runs out of ammo. |
+| Traps (base pieces) | Static | Ch2 base, Ch6 gym stairs, Ch7a base, Ch7b stairs. | Free damage on a fixed line. Needs to be placed ahead of time. |
 
 ## 3. Plot diagram (Freytag)
 
@@ -120,15 +140,17 @@ or planned play it uses.
 - **Goal:** Claim a lot and hold the first night raid.
 - **Obstacle:** Night 2 brings the first wave (2 raiders) and no walls yet.
   A full noise bar brings Hollow. The bag holds one sealed package marked
-  "Rogersville High — station."
+  "Rogersville High — station." The player has a bat or knife at best. A
+  gunshot here is a mistake: it empties both raiders and fills the noise bar.
 - **Turn:** At golden hour the radio loop cuts off mid-word. At dusk the
   Remnant's bulletin comes on: the town seal holds, and the ration list
   closes at dawn on Day 5. In the morning a toll mark is scratched on the
   gate: "Fuel for the road. We come back."
 - **Emotional point:** The courier came to deliver one box. Now the town has
   a claim on them, and a list says who counts.
-- **Mechanic:** Base defense and repair (mend). Night wave. Build. The Night-2
-  raid is the teacher: cheap to lose, hard to forget.
+- **Mechanic:** Base defense and repair (mend). Night wave. Build. Quiet melee
+  (bat, knife, board) and a first trap. The Night-2 raid is the teacher: cheap
+  to lose, hard to forget.
 
 ### Ch3 — The Ledger (Rising action 1)
 
@@ -143,9 +165,11 @@ or planned play it uses.
   The list closes at dawn on Day 5.
 - **Emotional point:** Order is mercy to the people inside and a sentence to
   everyone else. Mara is not wrong and not kind.
-- **Mechanic:** Choice C1 (The List). Looting (radio parts, blueprints).
-  Skate travel. Optional raider/guard fight if the player forces the radio
-  room. Elevated line: grind the hall rail instead of the front steps.
+- **Mechanic:** Choice C1 (The List). Looting (radio parts, blueprints, ammo).
+  Skate travel. Optional Remnant guard fight if the player forces the radio
+  room: pistol or crowbar on the door, bat in the hallway. Every shot brings
+  Hollow to the hall fire. Elevated line: grind the hall rail instead of the
+  front steps.
 
 ### Ch4 — Paper and Price (Rising action 2)
 
@@ -163,8 +187,9 @@ or planned play it uses.
 - **Emotional point:** Everyone in Rogersville is charging the courier for
   the town's own survival, and doing it politely.
 - **Mechanic:** Choice (pay / take the Vault job / sign the water debt).
-  Looting for blueprints and parts. Hollow noise pressure. Silent elevated
-  route (grind line, no ground floor).
+  Looting for blueprints, parts and ammo. Hollow noise pressure: knife or bat
+  is quiet, a pistol shot across the lobby is not. Silent elevated route
+  (grind line, no ground floor).
 
 ### Ch5 — The Toll at Redrock (Rising action 3)
 
@@ -175,12 +200,16 @@ or planned play it uses.
 - **Turn:** Tandy does not want the town. He wants fuel to move his people
   out. He is on the outside of Mara's list, and so are the thirty people
   with him. He names a toll. The courier can pay it, offer his crew a place
-  at the base, or fight.
+  at the base, or fight. Tandy's crew has bats, knives and one shotgun on the
+  canopy.
 - **Emotional point:** The raiders are neighbours the list left behind.
   "Loot, not bodies" is Tandy's rule, and he breaks it when he is scared.
-- **Mechanic:** Choice C2 (The Toll). Raider fight or trade. Looting fuel.
-  Day gating: car (Day 5) and pickup (Day 7) carry enough fuel and parts in
-  one run. Night wave clock pressure.
+- **Mechanic:** Choice C2 (The Toll). Raider fight or trade: shotgun for the
+  close pumps, pistol for the canopy, bat and knife for a quiet push. A shot
+  at Redrock is loud and the depot is a fire hazard, so traded shots draw
+  Hollow onto both sides. Looting fuel and shells. Day gating: car (Day 5) and
+  pickup (Day 7) carry enough fuel, parts and ammo in one run. Night wave
+  clock pressure.
 
 ### Ch6 — The Voice on the Roof (Rising action 4)
 
@@ -199,8 +228,9 @@ or planned play it uses.
   who has been talking to an empty town. Who the roof belongs to is now a
   real question.
 - **Mechanic:** Skate travel and roof line (ollie, grind). Choice C3 (The
-  Mast). Night defense of the gym stairs. Day gating (which vehicle can make
-  the north run and bring fuel back).
+  Mast). Night defense of the gym stairs: traps on the steps, knife and bat
+  for quiet, pistol and shotgun if the Choir pushes through. Day gating
+  (which vehicle can make the north run and bring fuel back).
 
 ### Ch7a — Storm Night (Crisis), night 9
 
@@ -218,7 +248,8 @@ or planned play it uses.
   carry some of it. If Gus Odom is at the chapel, he shows up after to wrap
   wounds and say nothing about the cost.
 - **Mechanic:** Choice C4 (The Cell or the Gate). Night wave. Base defense and
-  repair. Storm travel (skate only). The dawn report names what was lost.
+  repair: traps at the gate, shotgun at the breach, bat inside the walls.
+  Storm travel (skate only). The dawn report names what was lost.
 
 ### Ch7b — Signal Fire (Climax), day 10 and night 10
 
@@ -236,8 +267,11 @@ or planned play it uses.
   outside Rogersville since the Quiet.
 - **Emotional point:** The courier finally delivers the package. The town
   answers back. The courier decides what the light is for.
-- **Mechanic:** Night wave and base defense at the gym. Skate roof line.
-  Fuel and stock management. Ending choice at dawn.
+- **Mechanic:** Night wave and base defense at the gym. Guns on the stairs:
+  shotgun when the wave is on the barricade, pistol at the door, rifle from
+  the roof walk on the far stair. Bat and knife when they are over the wall;
+  traps on the steps. Ammo is stock to manage next to fuel. Skate roof line.
+  Ending choice at dawn.
 
 ### Falling action and resolution, dawn after night 10
 
@@ -245,6 +279,10 @@ or planned play it uses.
   added: what the stairs look like now, and who is standing at the gate.
   Defenders who fell are named in one line. The radio plays the outside
   voice once, then waits.
+- **Night 10 wave and guns:** the pre-night forecast shows the wave and the
+  ammo count in one line. Gunfire draws extra Hollow to the stairs; the
+  defence works with bullets, but a quiet line of traps and melee keeps the
+  wave smaller. Both are valid. The report names which.
 - **Resolution:** At the mast the Courier picks **Ending A — Signal** or
   **Ending B — Homestead** (section 8). The choice is offered only if its
   condition is met. A one-line HUD note says what is missing if it is not.
@@ -287,7 +325,7 @@ answered later at the same place. Until then the default state holds.
 |---|---|---|---|
 | **A. Pay 4 fuel** | Tandy's crew leaves the pumps. | 2 raiders from Tandy's crew fight the Hollow at the gym gate. | Redrock pumps are dry; escape fuel must come from another station or parked cars. |
 | **B. Offer a place at the base** | Tandy's crew camps outside the base walls. | Walls at Block (tier 3) or better: 3 extra defenders. Below Block: they steal 1 stash resource per night from night 8, and leave on night 10. | Homestead: +1 survivor count toward the 3. Signal: Tandy's crew keeps the gate open at dawn. |
-| **C. Refuse and fight** | Fuel kept. Tandy's crew is driven off. | Raiders are a second hostile group on night 9 and night 10 (wave +1, they hit the roof stairs). | Tandy's last note stays on the pump: "We wanted loot, not bodies." |
+| **C. Refuse and fight** | Fuel kept. Tandy's crew is driven off with guns, bat and traps. Ammo spent here is ammo missing on night 10. | Raiders are a second hostile group on night 9 and night 10 (wave +1, they hit the roof stairs, armed with bats and a shotgun). | Tandy's last note stays on the pump: "We wanted loot, not bodies." |
 
 ### C3 — The Mast (Ch6, The Old Gym roof)
 
@@ -313,6 +351,8 @@ answered later at the same place. Until then the default state holds.
   pre-night forecast line names the extra crew ("2 Spokes skaters, 1 rooftop
   kid").
 - Base: visitors, camp, theft, a new survivor.
+- Noise and ammo: gunfire raises heat and pulls Hollow. The pre-night
+  forecast and the minimap show the extra draw. Spent shells do not come back.
 - Radio: the loop and epilogue lines change with the flags.
 - Dawn report: one or two story lines added, each at most 120 characters.
 
@@ -402,6 +442,8 @@ locked gate that is not a real gate, no menu that steals a run.
 
 - Story cards sit above the thumb zone and never over the Use/Bag pads. The
   existing safe-area inset applies. Tap targets are 44 px or more.
+- The weapon strip stays as shipped (three slots, ammo count). Story beats
+  never add a fourth slot or hide the weapon UI.
 - Choice cards are comic panels: 2 or 3 panels side by side, one line each,
   plus a "not now" tap-out. They pause nothing and close on a tap anywhere.
 - Text contrast is 4.5:1 or better on the paper card. No colour-only signal
