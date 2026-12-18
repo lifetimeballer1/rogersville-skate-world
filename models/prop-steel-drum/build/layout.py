@@ -9,7 +9,9 @@ inside x/z ±0.29), lid Ø0.52 on the top rim, lid top at y 0.90; bung cap and
 lid handles raised to y 0.90..0.93 on the lid (bounds y 0..0.93); label plate
 0.20 x 0.21 x 0.02 at y 0.61..0.82 between Hoop_Upper and Rim_Top, embedded
 into the body (z -0.288..-0.268). Fix pass 1: cyl UV on body/rims/hoops
-(u around once, no repeats), luma floor 40.
+(u around once, no repeats). Fix pass 2 (judge FAIL): clean 11-tile atlas,
+luma floor 44.5 on PIL convert("L"), rectangular face-band tiles (height =
+width x UV_BAND, 2 px pad), no filler.
 11 parts, all hull, 0 detail: 956 paint + 956 ink tris, 2 draws, prop class
 ink 0.008 m. Bounds x -0.29..0.29, y 0.00..0.90, z -0.29..0.29.
 
@@ -81,25 +83,16 @@ TILE_PX = {
 }
 
 
-def tile_rects():
-    """Shelf-pack the 11 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
-    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
-    rects = {}
-    x = 2
-    y = 2
-    row_h = 0
-    for p in order:
-        s = TILE_PX[p[0]]
-        if x + s > ATLAS - 2:
-            x = 2
-            y += row_h + 4
-            row_h = 0
-        rects[p[0]] = (x, y, x + s, y + s)
-        x += s + 4
-        row_h = max(row_h, s)
-    if y + row_h > ATLAS:
-        raise RuntimeError("atlas overflow: %d" % (y + row_h))
-    return rects
+def _uv_band(p):
+    _kind, _size, _prm = p[6], p[2], p[7]
+    if _kind == "prism" and _prm.get("style") == "cyl":
+        return 1.0
+    _s = sorted(_size, reverse=True)
+    return round(_s[1] / _s[0], 5) if _s[0] > 0 else 1.0
+
+
+UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
+TILE_H = {n: max(2, int(round(TILE_PX[n] * UV_BAND[n]))) for n in TILE_PX}
 
 
 def _uv_band(p):
@@ -111,6 +104,30 @@ def _uv_band(p):
 
 
 UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
+TILE_H = {n: max(2, int(round(TILE_PX[n] * UV_BAND[n]))) for n in TILE_PX}
+
+
+def tile_rects():
+    """Rectangular face-band tiles: width TILE_PX, height round(width * UV_BAND), 2 px pad. Returns name -> (x0,y0,x1,y1) px."""
+    order = sorted(PARTS, key=lambda p: (-TILE_H[p[0]], -TILE_PX[p[0]], p[0]))
+    rects = {}
+    x = 2
+    y = 2
+    row_h = 0
+    for p in order:
+        n = p[0]
+        w = TILE_PX[n]
+        h = TILE_H[n]
+        if x + w > ATLAS - 2:
+            x = 2
+            y += row_h + 2
+            row_h = 0
+        rects[n] = (x, y, x + w, y + h)
+        x += w + 2
+        row_h = max(row_h, h)
+    if y + row_h > ATLAS - 2:
+        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+    return rects
 
 
 if __name__ == "__main__":
@@ -118,4 +135,5 @@ if __name__ == "__main__":
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
     print("hull tris", sum(p[5] for p in PARTS if p[0] in HULL_PARTS))
     r = tile_rects()
-    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()),
+          "tile area", sum((v[2] - v[0]) * (v[3] - v[1]) for v in r.values()))

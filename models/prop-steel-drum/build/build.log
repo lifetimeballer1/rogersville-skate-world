@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=11 tris=956 steps=[160, 64, 158]
+PAINT bounds x -0.2900..0.2900 y 0.0000..0.9300 z -0.2900..0.2900
+INK src_verts=500 src_tris=956 -> verts=500 tris=956 maxdisp=0.0114 clamped=0 grounded=24 dropped_inner=382
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-steel-drum\prop-steel-drum.blend 145242 bytes
+GROUP Paint    -> PropSteelDrum_Paint    parts=11 tris= 956
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-steel-drum\prop-steel-drum.glb 139768 bytes (136.5 KB) sha256=997f948174b8da85c460b6248c958175f3edcf495e7fc612b7a84bc9f517644e
+BUILD_DONE
