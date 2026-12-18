@@ -1,4 +1,4 @@
-"""# fixpass2-prop-sandbag-stack-top-seam
+"""# fixpass3-prop-sandbag-stack-clean-atlas
 Shared layout for prop-sandbag-stack (spec models/specs/prop-sandbag-stack.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
@@ -13,9 +13,11 @@ Each bag is a 7-ring oct pillow prism along X (8-vert section, fan caps:
 course 2 (staggered seams); ends full height, middle ring top sags ~5 mm,
 bottoms flat. Tie knots are hex 3-ring prisms along Y (12*3 = 36 tris).
 Fix pass 1: UV v2 fit mapping, luma floor 40.
+Fix pass 3: clean 3-band atlas, 14 rectangular face-band tiles (no filler),
+luma floor 44+, course 3 back row z +0.135 (all rows symmetric at z ±0.135).
 14 parts, all hull, 0 detail: 1416 paint + 1416 ink tris, 2 draws, prop class
 ink 0.008 m. Bounds x -0.60..0.60, y 0.00..0.48, z -0.305..0.305.
-Bags stay inside x ±0.575 and z ±0.28; tie knots reach x ±0.60 / z ±0.305.
+Bags stay inside x ±0.58 and z ±0.275; tie knots reach x ±0.60 / z ±0.305.
 """
 ATLAS = 1024
 INK_T = 0.008
@@ -43,10 +45,11 @@ def _bag_geo(half, fy_mid, fz_end):
 
 
 # (name, pos (x, y, z), colour hex, shape, length) in spec table order.
-# Running bond: courses 1 and 3 use two 0.58 m bags per row overlapping 10-20 mm
-# at the centre joint; course 2 uses 0.70 + 0.46 m bags so its seams sit at
-# x +0.12 (front row) and x -0.12 (back row). Front/back rows overlap 5-10 mm
-# in z; every bag stays inside x +-0.575 and z +-0.28.
+# Running bond: courses 1 and 2 overlap 10 mm at the centre seams (course 1
+# at x 0, course 2 at x +0.12 front / -0.12 back); course 3 uses 0.58 m bags
+# at x +-0.29 that butt edge to edge at x 0 (no overlap; fix pass 2 removed the
+# exposed coplanar top seam). All rows sit at z +-0.135, overlapping 10 mm in z;
+# every bag stays inside x +-0.58 and z +-0.275.
 BAGS = [
     ("Bag_1_1", (-0.285, 0.08, -0.135), "#B59E78", "A", 0.58),
     ("Bag_1_2", (0.285, 0.08, -0.135), "#A58E68", "B", 0.58),
@@ -58,8 +61,8 @@ BAGS = [
     ("Bag_2_4", (0.225, 0.24, 0.135), "#A58E68", "A", 0.70),
     ("Bag_3_1", (-0.29, 0.40, -0.135), "#B59E78", "C", 0.58),
     ("Bag_3_2", (0.29, 0.40, -0.135), "#A58E68", "A", 0.58),
-    ("Bag_3_3", (-0.29, 0.40, 0.14), "#A58E68", "D", 0.58),
-    ("Bag_3_4", (0.29, 0.40, 0.14), "#B59E78", "B", 0.58),
+    ("Bag_3_3", (-0.29, 0.40, 0.135), "#A58E68", "D", 0.58),
+    ("Bag_3_4", (0.29, 0.40, 0.135), "#B59E78", "B", 0.58),
 ]
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
@@ -89,27 +92,6 @@ for _p in PARTS:
     TILE_PX[_p[0]] = 128 if _p[0].startswith("Bag_Tie") else 224
 
 
-def tile_rects():
-    """Shelf-pack the 14 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
-    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
-    rects = {}
-    x = 2
-    y = 2
-    row_h = 0
-    for p in order:
-        s = TILE_PX[p[0]]
-        if x + s > ATLAS - 2:
-            x = 2
-            y += row_h + 4
-            row_h = 0
-        rects[p[0]] = (x, y, x + s, y + s)
-        x += s + 4
-        row_h = max(row_h, s)
-    if y + row_h > ATLAS:
-        raise RuntimeError("atlas overflow: %d" % (y + row_h))
-    return rects
-
-
 def _uv_band(p):
     _kind, _size, _prm = p[6], p[2], p[7]
     if _kind == "prism" and _prm.get("style") == "cyl":
@@ -119,6 +101,30 @@ def _uv_band(p):
 
 
 UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
+TILE_H = {n: max(2, int(round(TILE_PX[n] * UV_BAND[n]))) for n in TILE_PX}
+
+
+def tile_rects():
+    """Rectangular tiles: width TILE_PX, height = round(width * UV_BAND) (the used face band), 2 px pad. Returns name -> (x0,y0,x1,y1) px."""
+    order = sorted(PARTS, key=lambda p: (-TILE_H[p[0]], -TILE_PX[p[0]], p[0]))
+    rects = {}
+    x = 2
+    y = 2
+    row_h = 0
+    for p in order:
+        n = p[0]
+        w = TILE_PX[n]
+        h = TILE_H[n]
+        if x + w > ATLAS - 2:
+            x = 2
+            y += row_h + 2
+            row_h = 0
+        rects[n] = (x, y, x + w, y + h)
+        x += w + 2
+        row_h = max(row_h, h)
+    if y + row_h > ATLAS - 2:
+        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+    return rects
 
 
 if __name__ == "__main__":
@@ -126,4 +132,5 @@ if __name__ == "__main__":
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
     print("hull tris", sum(p[5] for p in PARTS if p[0] in HULL_PARTS))
     r = tile_rects()
-    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()),
+          "tile area", sum((v[2] - v[0]) * (v[3] - v[1]) for v in r.values()))
