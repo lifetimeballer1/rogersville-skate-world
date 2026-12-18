@@ -29,6 +29,7 @@ import { createWeatherTeeth, splashVisual } from './weather_teeth.js'; // visual
 import { createDreadController } from './dread.js';
 import { createComicLook } from './comic_look.js';
 import { createNoirToggle } from './noir_toggle.js';
+import { groundTintAt } from './vfx_ground_tint.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
 import { createGuidedStart } from './guided_start.js';
@@ -3946,6 +3947,9 @@ function loadBlenderMap() {
         try { setupStarterGlow(); } catch (e) {}
       }
       if (!roadPaintNetwork) roadPaintNetwork = buildRoadPaintNetwork();
+      let groundPaint = null;
+      try { groundPaint = paintTerrainVertexColors(terrainMeshes); }
+      catch (err) { modelPack.warn('ground-paint', String((err && err.message) || err)); }
       const hooked = applyRoadPaintToTerrain(terrainMeshes, roadPaintNetwork);
       window.__rsw.roadPaint = {
         strippedMeshes, strippedTriangles: Math.round(strippedTriangles),
@@ -3953,6 +3957,7 @@ function loadBlenderMap() {
         segments: roadPaintNetwork ? roadPaintNetwork.segCount : 0,
         maxSegmentsPerCell: roadPaintNetwork ? roadPaintNetwork.maxCount : 0,
         terrainSampler: sampler ? { triangles: sampler.triangles, cells: sampler.cells, buildMs: sampler.buildMs } : null,
+        groundPaint,
       };
     } catch (err) {
       modelPack.warn('road-paint', String((err && err.message) || err));
@@ -4636,6 +4641,74 @@ function buildRoadPaintNetwork() {
   };
 }
 
+// Shape-painted ground (VFX slice 1): store terrain colour by elevation and
+// slope as vertex colours. Rock on steep faces, deep green low/wet ground, a
+// sand shore band at the bottom, straw uplands; low-frequency world noise keeps
+// the transitions soft. One pass at map load, one extra vec3 per vertex.
+function paintTerrainVertexColors(terrainMeshes) {
+  const started = performance.now();
+  let minY = Infinity, maxY = -Infinity, vertices = 0, paintedMeshes = 0;
+  for (const mesh of terrainMeshes) {
+    const geo = mesh.geometry;
+    if (!geo || !geo.attributes || !geo.attributes.position) continue;
+    mesh.updateWorldMatrix(true, false);
+    const e = mesh.matrixWorld.elements;
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = e[1] * pos.getX(i) + e[5] * pos.getY(i) + e[9] * pos.getZ(i) + e[13];
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY - minY < 0.5) return null;
+  const nm = new THREE.Matrix3();
+  for (const mesh of terrainMeshes) {
+    const geo = mesh.geometry;
+    if (!geo || !geo.attributes || !geo.attributes.position || !geo.attributes.normal) continue;
+    if (geo.userData.rswGroundPaint) continue;
+    mesh.updateWorldMatrix(true, false);
+    const e = mesh.matrixWorld.elements;
+    nm.getNormalMatrix(mesh.matrixWorld);
+    const nme = nm.elements;
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    const count = pos.count;
+    const col = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const wx = e[0] * x + e[4] * y + e[8] * z + e[12];
+      const wy = e[1] * x + e[5] * y + e[9] * z + e[13];
+      const wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const nx0 = nor.getX(i), ny0 = nor.getY(i), nz0 = nor.getZ(i);
+      const nx = nme[0] * nx0 + nme[3] * ny0 + nme[6] * nz0;
+      const ny = nme[1] * nx0 + nme[4] * ny0 + nme[7] * nz0;
+      const nz = nme[2] * nx0 + nme[5] * ny0 + nme[8] * nz0;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      const tint = groundTintAt(wx, wz, wy, ny / nl, minY, maxY);
+      col[i * 3] = tint.r;
+      col[i * 3 + 1] = tint.g;
+      col[i * 3 + 2] = tint.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.userData.rswGroundPaint = true;
+    vertices += count;
+    paintedMeshes++;
+  }
+  const mats = new Set();
+  for (const mesh of terrainMeshes) {
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of list) if (mat && mat.isMeshStandardMaterial) mats.add(mat);
+  }
+  for (const mat of mats) {
+    mat.vertexColors = true;
+    mat.needsUpdate = true;
+  }
+  return {
+    meshes: paintedMeshes, vertices,
+    minY: +minY.toFixed(1), maxY: +maxY.toFixed(1),
+    ms: Math.round(performance.now() - started),
+  };
+}
+
 function applyRoadPaintToTerrain(terrainMeshes, net) {
   if (!net || !terrainMeshes || !terrainMeshes.length) return 0;
   const mats = new Set();
@@ -4678,10 +4751,11 @@ void rswPaintRoad(inout vec3 col) {
   float washB = rswNoise2(p * 0.31 + 11.7);
   float streak = rswNoise2(vec2(p.x * 0.055, p.y * 0.42) + 3.1);
   float lum0 = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(lum0), col, 0.76);
-  col *= vec3(1.04, 1.0, 0.90);
+  col = mix(vec3(lum0), col, 0.88);
+  col *= vec3(1.03, 1.0, 0.93);
   col *= 0.90 + washA * 0.15 + washB * 0.09;
-  col += vec3(0.042, 0.031, 0.014) * (streak - 0.5);
+  col += vec3(0.030, 0.024, 0.012) * (streak - 0.5);
+  vec3 groundBase = col;
   // Edge width from the screen-space footprint, sampled once in uniform flow
   // (fwidth inside a per-pixel-size loop is undefined on mobile GPUs).
   float aa = clamp(length(fwidth(p)) * 0.75, 0.03, 0.4);
@@ -4693,6 +4767,10 @@ void rswPaintRoad(inout vec3 col) {
   int start = int(info.x + 0.5);
   int count = int(info.y + 0.5);
   if (count <= 0) return;
+  // 10-30 cm ragged edge at two world-space scales, computed once per road
+  // pixel so no extra noise is paid per road segment.
+  float rag = (rswNoise2(p * 4.6) - 0.5) * 0.24
+            + (rswNoise2(p * 10.5 + 3.7) - 0.5) * 0.12;
   float asphalt = 0.0, shoulder = 0.0, sidewalk = 0.0;
   float bestNorm = 1e9, bestW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
   float coverId = -1.0, otherCover = 0.0;
@@ -4710,24 +4788,30 @@ void rswPaintRoad(inout vec3 col) {
     float t = clamp(dot(p - a, ab) / len2, 0.0, 1.0);
     float dist = length(p - (a + ab * t));
     float hw = d1.x;
-    float aMask = 1.0 - smoothstep(hw - aa * 0.5, hw + aa * 0.5, dist);
-    asphalt = max(asphalt, aMask);
     float code = d1.z;
+    float rid = floor(code / 8.0);
+    float sAlong = d1.y + t * sqrt(len2);
+    // Low-frequency 2-5 m width swell along the road (two cheap sines, stable
+    // per road id); dEff below applies the shared 10-30 cm ragged edge.
+    float widthWob = sin(sAlong * 0.085 + rid * 1.7) * 0.62 + sin(sAlong * 0.031 + rid * 4.3) * 0.38;
+    float hwEff = max(0.55, hw + widthWob * 1.35);
+    float dEff = dist - rag;
+    float aMask = 1.0 - smoothstep(hwEff - aa * 0.5, hwEff + aa * 0.5, dEff);
+    asphalt = max(asphalt, aMask);
     float sw = mod(floor(code / 4.0), 2.0);
     float shoulderW = d1.w > 0.01 ? d1.w : 0.55;
-    float outer = hw + (sw > 0.5 ? 1.5 : shoulderW);
-    float band = 1.0 - smoothstep(outer - aa * 0.5, outer + aa * 0.5, dist);
+    float outer = hwEff + (sw > 0.5 ? 1.5 : shoulderW);
+    float band = 1.0 - smoothstep(outer - aa * 0.5, outer + aa * 0.5, dEff);
     if (sw > 0.5) sidewalk = max(sidewalk, band);
     else shoulder = max(shoulder, band);
-    if (dist < hw + 0.05) {
-      float rid = floor(code / 8.0);
+    if (dEff < hwEff + 0.05) {
       if (coverId < -0.5) coverId = rid;
       else if (abs(rid - coverId) > 0.5) otherCover = 1.0;
     }
-    float norm = dist / max(hw, 0.1);
+    float norm = max(dEff, 0.0) / max(hwEff, 0.1);
     if (norm < bestNorm) {
-      bestNorm = norm; bestW = hw; bestDist = dist;
-      bestS = d1.y + t * sqrt(len2); bestCode = code; bestShoulder = shoulderW;
+      bestNorm = norm; bestW = hwEff; bestDist = dEff;
+      bestS = sAlong; bestCode = code; bestShoulder = shoulderW;
     }
   }
   vec3 base = col;
@@ -4759,6 +4843,23 @@ void rswPaintRoad(inout vec3 col) {
   base = mix(base, uRoadYellow, yellow);
   // Painted road patina: same wash data, dunks the asphalt and markings into
   // one hand-painted value family without adding draws or samples.
+  // Sunken-bed read (no geometry change): a soft gutter shadow just inside the
+  // asphalt edge and a shallow dark lip outside it, then grass tufts overhang
+  // the outer edge so grass meets the road instead of stopping at it.
+  float edgeIn = smoothstep(bestW - 0.55, bestW, bestDist) * asphalt;
+  base *= 1.0 - 0.20 * edgeIn;
+  float lip = (1.0 - smoothstep(bestW + 0.02, bestW + 0.48, bestDist)) * (1.0 - asphalt) * step(bestNorm, 2.2);
+  base *= 1.0 - 0.15 * lip;
+  float sideEdge = bestW + (sidewalk > 0.5 ? 1.5 : bestShoulder);
+  float tuftH = rswNoise2(vec2(p.x * 2.3, p.y * 2.3) + 7.4) * 0.55
+              + rswNoise2(vec2(p.x * 5.7, p.y * 5.7) + 1.1) * 0.45;
+  float tuft = smoothstep(0.42, 0.72, tuftH);
+  // Lush tufts push the ground front inward over the shoulder/asphalt rim
+  // (overhang); bare spots pull it back outside the edge.
+  float fringeFront = sideEdge + 0.18 - tuft * 0.50;
+  float fringe = smoothstep(fringeFront - 0.12, fringeFront + 0.12, bestDist) * tuft * step(bestNorm, 2.6);
+  vec3 tuftCol = mix(groundBase * 0.98, groundBase * vec3(1.06, 0.99, 0.78), smoothstep(0.55, 0.92, tuftH));
+  base = mix(base, tuftCol, clamp(fringe, 0.0, 1.0) * 0.78);
   base *= 0.92 + washA * 0.14 + washB * 0.08;
   col = base;
   rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
@@ -4790,12 +4891,22 @@ void rswPaintRoad(inout vec3 col) {
           vRoadMapPos = vec2(rswWp.x, -rswWp.z);`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec2 vRoadMapPos;\n${roadGlsl}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float rswMapLum = 0.5;
+          #ifdef USE_MAP
+            rswMapLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          #endif`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-          { vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol; }`)
+          {
+            #ifdef USE_COLOR
+              diffuseColor.rgb = vColor * (0.86 + 0.45 * clamp(rswMapLum * 2.2, 0.0, 1.0));
+            #endif
+            vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol;
+          }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.82, rswRoadMask);`);
     };
-    mat.customProgramCacheKey = () => 'rsw-road-paint-v2';
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v3';
     mat.needsUpdate = true;
     hooked++;
   }

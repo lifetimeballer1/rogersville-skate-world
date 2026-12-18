@@ -577,7 +577,7 @@ export function createVisualDressing({
           if (!isClear(x, y, clearRadius, { roadClear, maxSlope })) continue;
           out.push({
             x, y, side, nx: nx * side, ny: ny * side,
-            tx, ty, roadIndex: ri, s: d, width,
+            tx, ty, roadIndex: ri, s: d, width, edge: off - width / 2,
           });
           if (out.length >= cap * 2) break;
         }
@@ -613,9 +613,11 @@ export function createVisualDressing({
   }
 
   // ------------------------------------------------------------- placement --
+  // Grass meets the road edge instead of stopping short: a few clumps sprout
+  // in the ragged rim (roadClear negative), then shorten and dry toward it.
   const grass = collectRoadCandidates({
-    cap: CAPS.grass, spacing: 6.5, marginMin: 0.8, marginMax: 3.4,
-    clearRadius: 0.32, roadClear: 0.18, maxDist: 460, maxSlope: 0.85,
+    cap: CAPS.grass, spacing: 6.5, marginMin: -0.12, marginMax: 3.4,
+    clearRadius: 0.24, roadClear: -0.28, maxDist: 460, maxSlope: 0.85,
   });
   const flowers = collectRoadCandidates({
     cap: CAPS.flowers, spacing: 13, marginMin: 1.0, marginMax: 3.0,
@@ -772,11 +774,25 @@ export function createVisualDressing({
     color: 0x4a3a2a, roughness: 0.95, metalness: 0,
   });
 
-  const grassItems = grass.map(p => ({
-    x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
-    scale: 0.7 + rng() * 0.8,
-    color: new THREE.Color().setHSL(0.24 + rng() * 0.05, 0.35 + rng() * 0.2, 0.32 + rng() * 0.16),
-  }));
+  const grassItems = grass.map(p => {
+    const gap = Math.max(0, Number.isFinite(p.edge) ? p.edge : 2.6);
+    const near = Math.max(0, 1 - gap / 1.8); // 1 at the edge, 0 past 1.8 m
+    const dry = Math.max(0, 1 - gap / 1.4);  // straw blend toward the edge
+    const baseScale = 0.7 + rng() * 0.8;
+    const hueGreen = 0.24 + rng() * 0.05;
+    const satGreen = 0.35 + rng() * 0.2;
+    const lightGreen = 0.32 + rng() * 0.16;
+    // Shorten and dry near the road edge; stay the same green as the terrain
+    // grass palette out in the field.
+    const hue = hueGreen * (1 - dry) + (0.14 + rng() * 0.025) * dry;
+    const sat = satGreen * (1 - 0.32 * dry);
+    const light = Math.min(0.54, lightGreen + 0.03 * dry);
+    return {
+      x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
+      scale: baseScale * (1 - 0.38 * near),
+      color: new THREE.Color().setHSL(hue, sat, light),
+    };
+  });
   const flowerItems = flowers.map(p => ({
     x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
     scale: 0.7 + rng() * 0.7,
