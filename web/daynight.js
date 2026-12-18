@@ -34,7 +34,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export function createDayNight({ scene, sun, hemi, sky, fog, renderer } = {}) {
   const fogRef = fog || (scene && scene.fog) || null;
   const skyMat = sky && sky.material ? sky.material : null;
-  const sceneRef = scene || null;
 
   let progress = 0.25; // match the shipped Noon default
   let lastWritten = NaN;

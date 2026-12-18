@@ -20,12 +20,6 @@ export const ONBOARDING_HINTS = Object.freeze([
   { id: 'stash', text: 'A stash keeps your haul safe at home.', when: 'stash' },
 ]);
 
-function clamp(v, min, max) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return min;
-  return Math.max(min, Math.min(max, n));
-}
-
 function cleanLine(text, max = MAX_GOAL_CHARS) {
   const s = String(text === undefined || text === null ? '' : text).replace(/\s+/g, ' ').trim();
   return s.length > max ? s.slice(0, max) : s;

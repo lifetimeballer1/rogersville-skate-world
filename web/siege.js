@@ -110,12 +110,6 @@ function siteCentre(site) {
   return { x: x / poly.length, y: y / poly.length };
 }
 
-function bandDistance(fp, ux, uy) {
-  const tx = Math.abs(ux) > 1e-4 ? fp.hw / Math.abs(ux) : Infinity;
-  const ty = Math.abs(uy) > 1e-4 ? fp.hd / Math.abs(uy) : Infinity;
-  return Math.min(tx, ty);
-}
-
 function round1(n) {
   return Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
 }

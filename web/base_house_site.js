@@ -189,10 +189,6 @@ function rectToBB(r) {
   return { cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, w: r.x1 - r.x0, d: r.y1 - r.y0 };
 }
 
-function rectAround(x, y, w, d) {
-  return { x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 };
-}
-
 // Static collision rects: house walls (with a real door gap), carport posts,
 // woodpile and the board rack. Steps are low and walkable, so no collider.
 export function staticCollisionRects(houseSpec = HOUSE_SPEC) {

@@ -146,10 +146,6 @@ function normHazards(raw, poiId) {
   return out;
 }
 
-function validPoiId(id) {
-  return typeof id === 'string' && POI_IDS.includes(id);
-}
-
 // Tolerant normaliser: returns only valid POI records with safe defaults.
 // Accepts the data file object ({version, pois}) or a bare array.
 export function normalizePois(data) {
@@ -243,10 +239,6 @@ export function createRiskMap(opts = {}) {
     }
     const poiId = id.slice(4);
     return byId.has(poiId) ? id : null;
-  }
-  function poiIdForKey(keyId) {
-    const k = normalizeKeyId(keyId);
-    return k ? k.slice(4) : null;
   }
   function hasKeyIn(keyId, override) {
     const k = normalizeKeyId(keyId);

@@ -859,10 +859,6 @@ export function createBaseBuildController(opts = {}) {
     seedGhostAhead();
   }
 
-  function ghostKey() {
-    return ghostType + '|' + ghostRot;
-  }
-
   // ---- actions ------------------------------------------------------------
   function onPlace() {
     if (!ghostType) {
@@ -893,23 +889,6 @@ export function createBaseBuildController(opts = {}) {
       invalid(r.reason || 'place-failed', r.message || 'Cannot place here', ghostType);
       flash(statusEl);
     }
-    refresh();
-  }
-
-  function onSelectTileAgain() {
-    ghostType = null;
-    request = null;
-    lastApplied = null;
-    base.setGhostType(null);
-    refresh();
-  }
-
-  function disarmGhost() {
-    if (!ghostType) return;
-    ghostType = null;
-    request = null;
-    lastApplied = null;
-    base.setGhostType(null);
     refresh();
   }
 

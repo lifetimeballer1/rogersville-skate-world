@@ -115,7 +115,6 @@ export const MEND_PIECES = Object.freeze({
 });
 
 const SIDES = ['n', 'e', 's', 'w'];
-const SIDE_DELTA = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] };
 // Corners an edge touches, as [dx, dy] from the tile's min corner.
 const SIDE_CORNERS = {
   n: [[0, 1], [1, 1]],
