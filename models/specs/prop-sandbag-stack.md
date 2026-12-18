@@ -62,7 +62,7 @@
 ## Atlas (fix pass 3)
 
 - One 1024 px sRGB atlas, 14 rectangular face-band tiles (12 bag tiles width 224 px, 2 tie tiles width 128 px; height = width × face-band ratio, 2 px pad, packed max y 450, tile area 327,552 px, no filler waste).
-- Every bag tile: 3 hard value bands, crisp top hem and end seams with stitch ticks, one crisp fold line, at most one clean blank patch box (on alternate bags), 6-7 colours per tile. Tie tiles: 3 hard bands + 4 crisp twine wraps. No weave dashes, hatching, blobs, wear, zig-zag creases or random marks; no lettering.
+- Every bag tile: 3 hard value bands, crisp top hem and end seams with stitch ticks, one crisp fold line, at most one clean blank patch box (on alternate bags), 5-6 colours per bag tile; 4 colours per tie tile. Tie tiles: 3 hard bands + 4 crisp twine wraps. No weave dashes, hatching, blobs, wear, zig-zag creases or random marks; no lettering.
 - PIL convert("L") min 67, max 201 (Rec.601 min 67.41; floor 44+; no lift needed).
 - Box UV v is normalized by layout.UV_BAND so each rectangular tile is the exact face band.
 
@@ -77,7 +77,7 @@
 
 ## fix pass 3 (judge FAIL)
 
-- All 14 tiles repainted clean: bag tiles have 3 hard bands, crisp hem/end seams with stitch ticks, one crisp fold line and at most one clean blank patch box; tie tiles have 3 bands + 4 crisp twine wraps. No weave dashes, hatching, blobs, wear, zig-zag creases or random marks; colour set reduced to 4-7 colours per tile.
+- All 14 tiles repainted clean: bag tiles have 3 hard bands, crisp hem/end seams with stitch ticks, one crisp fold line and at most one clean blank patch box; tie tiles have 3 bands + 4 crisp twine wraps. No weave dashes, hatching, blobs, wear, zig-zag creases or random marks; colour set measured at 5-6 colours per bag tile and 4 per tie tile.
 - Filler dropped; atlas repacked into 14 rectangular face-band tiles (max y 450, tile area 327,552 px, 2 px pad); build assign_uv normalizes box UV v by UV_BAND.
 - Luma floor 44.5; PIL min 67, Rec.601 min 67.41 (no lift needed).
 - Geometry: course 3 back row moved from z 0.14 to z 0.135 so all rows are symmetric at z ±0.135; course 3 bags stay at x ±0.29 (butt at x 0, no overlap) and the spec overlap/bounds claims are corrected (bags inside x ±0.58 / z ±0.275; courses 1-2 overlap 10 mm, course 3 butts).

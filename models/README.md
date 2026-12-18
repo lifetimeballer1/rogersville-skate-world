@@ -382,7 +382,7 @@ rectangular face-band tiles: 12 bag tiles width 224 px + 2 tie tiles width
 packed max y 450, no filler; 3 hard value bands, crisp top hem and end seams
 with stitch ticks, one crisp fold line, one clean blank patch box on alternate
 bags, 4 crisp twine wraps on the ties; no weave dashes, hatching, blobs, wear
-or zig-zag creases; 4-7 colours per tile; PIL luma min 67, floor 44+; no
+or zig-zag creases; 5-6 colours per bag tile, 4 per tie tile; PIL luma min 67, floor 44+; no
 readable text). Nodes: `PropSandbagStack_Root`, `PropSandbagStack_Paint`,
 `PropSandbagStack_ink` (one merged ink mesh, 14 shells, one per hull part at
 0.008 m nominal / 0.0115 m max, prop class; no detail rows). Bounds x
