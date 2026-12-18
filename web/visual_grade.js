@@ -29,35 +29,46 @@ export const GRADE_PRESETS = Object.freeze([
     sun: 0xffa870, sunI: 2.55, sunPos: [125, 36, 48],
     hemiSky: 0x9fb0b8, hemiGround: 0x655d4e, hemiI: 0.54,
     fog: 0xb6b8ae, fogNear: 85, fogFar: 620, sky: 0xd9b48f, exposure: 0.93,
-    post: Object.freeze({ saturation: 0.68, temperature: 0.02, contrast: 1.06, vignette: 0.22, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004 }),
+    post: Object.freeze({ saturation: 0.68, temperature: 0.02, contrast: 1.06, vignette: 0.22, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.006 }),
   }),
   Object.freeze({
     name: 'Noon', icon: '\u2600\uFE0F', p: 0.25,
     sun: 0xffd2a0, sunI: 3.25, sunPos: [-105, 82, 44],
     hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48,
     fog: 0xc6c2b4, fogNear: 105, fogFar: 700, sky: 0xd8cdb2, exposure: 0.94,
-    post: Object.freeze({ saturation: 0.70, temperature: -0.02, contrast: 1.05, vignette: 0.16, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003 }),
+    post: Object.freeze({ saturation: 0.70, temperature: -0.02, contrast: 1.05, vignette: 0.16, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.004 }),
   }),
   Object.freeze({
     name: 'Golden', icon: '\u{1F307}', p: 0.5,
     sun: 0xf59a52, sunI: 3.0, sunPos: [-135, 42, 58],
     hemiSky: 0xb7a58e, hemiGround: 0x6b5942, hemiI: 0.46,
     fog: 0xc0a184, fogNear: 85, fogFar: 560, sky: 0xdca878, exposure: 0.95,
-    post: Object.freeze({ saturation: 0.72, temperature: 0.06, contrast: 1.07, vignette: 0.24, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004 }),
+    post: Object.freeze({ saturation: 0.72, temperature: 0.06, contrast: 1.07, vignette: 0.24, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.008 }),
   }),
   Object.freeze({
     name: 'Dusk', icon: '\u{1F306}', p: 0.75,
-    sun: 0xe07a4a, sunI: 2.15, sunPos: [135, 20, 34],
-    hemiSky: 0x7e8a96, hemiGround: 0x666860, hemiI: 0.82,
-    fog: 0x7f8892, fogNear: 65, fogFar: 460, sky: 0x8a7f76, exposure: 0.91,
-    post: Object.freeze({ saturation: 0.58, temperature: -0.08, contrast: 1.09, vignette: 0.34, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006 }),
+    // Readability pass (2026-12-17 re-inspection): the old dusk crushed the
+    // ground to a black void and the saturated low sun turned the road into
+    // a red slab. Sun desaturates and eases, hemisphere (the ground's main
+    // light at this angle) lifts into visible dark green-brown, and the
+    // post shadow-lift guarantees no pure-black ground. Sky gradient kept.
+    sun: 0xd98a5f, sunI: 1.90, sunPos: [135, 26, 34],
+    hemiSky: 0x8593a2, hemiGround: 0x706e58, hemiI: 1.22,
+    fog: 0x7f8894, fogNear: 65, fogFar: 480, sky: 0x8f8073, exposure: 0.99,
+    post: Object.freeze({ saturation: 0.62, temperature: -0.03, contrast: 1.03, vignette: 0.26, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
   }),
   Object.freeze({
     name: 'Night', icon: '\u{1F319}', p: 1,
-    sun: 0xa8bed6, sunI: 1.40, sunPos: [78, 60, -42],
-    hemiSky: 0x5a7492, hemiGround: 0x404a54, hemiI: 1.18,
-    fog: 0x1e2e3e, fogNear: 60, fogFar: 440, sky: 0x101c2a, exposure: 0.99,
-    post: Object.freeze({ saturation: 0.48, temperature: -0.12, contrast: 1.10, vignette: 0.42, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008 }),
+    // Readability pass, then Tension's 2026-12-18 verdict: closer, but
+    // night itself must be darker. Blue-grey moonlight + ambient fill
+    // still carry the ground, road edges, grass and house silhouettes,
+    // just at a lower level; sky/fog deepen with them and warmth still
+    // comes only from live lamps/fire. Light colours are desaturated so
+    // asphalt reads grey, not a blue slab.
+    sun: 0xb4c6da, sunI: 1.74, sunPos: [78, 60, -42],
+    hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26,
+    fog: 0x223446, fogNear: 70, fogFar: 470, sky: 0x10202f, exposure: 0.97,
+    post: Object.freeze({ saturation: 0.45, temperature: -0.05, contrast: 1.05, vignette: 0.34, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023 }),
   }),
 ]);
 
@@ -83,7 +94,7 @@ export const ZONE_TINTS = Object.freeze({
 
 const NUM_KEYS = ['sunI', 'hemiI', 'fogNear', 'fogFar', 'exposure'];
 const HEX_KEYS = ['sun', 'hemiSky', 'hemiGround', 'fog', 'sky'];
-const POST_KEYS = ['saturation', 'temperature', 'contrast', 'vignette', 'bloomThreshold', 'bloomStrength', 'grain'];
+const POST_KEYS = ['saturation', 'temperature', 'contrast', 'vignette', 'bloomThreshold', 'bloomStrength', 'grain', 'lift'];
 
 // Interpolated grade at day progress. Writes into `out` when given.
 export function gradeAtProgress(progress, out = {}) {
@@ -162,11 +173,13 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   vignette -= f * 0.08;
   post.saturation = clamp(saturation, 0.35, 0.85);
   post.temperature = clamp(temperature, -0.30, 0.18);
-  post.contrast = clamp(contrast, 1.0, 1.18);
-  post.vignette = clamp(vignette, 0.08, 0.44); // HUD/road stay readable
+  post.contrast = clamp(contrast, 1.0, 1.12); // pivot crushes shadows past this
+  post.vignette = clamp(vignette, 0.08, 0.36); // HUD/road stay readable
   post.bloomThreshold = clamp(bloomThreshold, 0.85, 1.5); // fire/lamps only
   post.bloomStrength = base.post.bloomStrength;
   post.grain = clamp(grain, 0, 0.014);
+  // Shadow lift is a readability floor, never shed by dread/weather.
+  post.lift = clamp(base.post.lift || 0, 0, 0.08);
   post.shadowTint = GRADE_TINTS.shadowTint;
   post.highlightTint = GRADE_TINTS.highlightTint;
   out.zone = zone || null;

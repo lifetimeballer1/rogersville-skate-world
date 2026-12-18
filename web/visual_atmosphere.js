@@ -21,8 +21,8 @@ const SKY_LOOKS = {
   Dawn:   { top: 0x33424f, mid: 0x7d8a8c, horizon: 0xd9b48f, ground: 0x6d6152, haze: 0.88, cloud: 0xdcc7ab, cloudOpacity: 0.36, sunGlow: 0.26 },
   Noon:   { top: 0x4d626c, mid: 0x8b989a, horizon: 0xd8cdb2, ground: 0x776c5a, haze: 0.78, cloud: 0xe2d8c2, cloudOpacity: 0.36, sunGlow: 0.20 },
   Golden: { top: 0x3f4f5e, mid: 0x938a7c, horizon: 0xdca878, ground: 0x7a654c, haze: 0.92, cloud: 0xdfbd94, cloudOpacity: 0.42, sunGlow: 0.36 },
-  Dusk:   { top: 0x232d3a, mid: 0x4d565f, horizon: 0x9a7a63, ground: 0x3a3f42, haze: 0.82, cloud: 0x7e7a78, cloudOpacity: 0.24, sunGlow: 0.20, moon: [0.35, 0.10, -0.93] },
-  Night:  { top: 0x081120, mid: 0x101c2a, horizon: 0x182635, ground: 0x0c1015, haze: 0.34, cloud: 0x24313f, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
+  Dusk:   { top: 0x2c3847, mid: 0x5d666f, horizon: 0xa8876c, ground: 0x4a4d45, haze: 0.82, cloud: 0x7e7a78, cloudOpacity: 0.24, sunGlow: 0.20, moon: [0.35, 0.10, -0.93] },
+  Night:  { top: 0x081423, mid: 0x112034, horizon: 0x1b2c40, ground: 0x0e1721, haze: 0.34, cloud: 0x21303f, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
 };
 const STAR_MAX = 700;
 const DOME_RADIUS = 830; // inside CAMERA_FAR 950 (game.js)

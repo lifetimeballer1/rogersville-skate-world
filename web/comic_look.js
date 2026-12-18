@@ -123,6 +123,7 @@ uniform float uTemperature;
 uniform float uTint;
 uniform float uSaturation;
 uniform float uContrast;
+uniform float uLift;
 uniform vec3 uShadowTint;
 uniform vec3 uHighlightTint;
 uniform float uGradeStrength;
@@ -296,16 +297,21 @@ void main() {
   if (uBands > 1.5) {
     float target = banded(luma, uBands, uBandSoft);
     float ratio = clamp(target / max(luma, 0.03), 0.0, 3.0);
-    color *= mix(1.0, ratio, 0.88);
+    color *= mix(1.0, ratio, 0.55);
     luma = luma3(color);
   }
 
   color = (color - 0.5) * uContrast + 0.5;
   color = max(color, 0.0);
 
+  // Shadow lift: mid-grey detail in ground/buildings instead of a black
+  // void (noir readability pass). Highlights/lamps untouched.
+  color += uLift * pow(1.0 - clamp(color, 0.0, 1.0), vec3(2.0));
+  luma = luma3(color);
+
   // Hatching in the shadow end: two line families on a screen-space lattice.
   if (uHatch > 0.001) {
-    float shade = 1.0 - smoothstep(0.28, 0.72, luma);
+    float shade = 1.0 - smoothstep(0.006, 0.040, luma); // pre-sRGB luma: ink only in deepest shadow, sky/road stay smooth
     if (shade > 0.01) {
       vec2 p = uv * uResolution / max(uHatchScale, 1.0);
       // pi, not 0.60: the old factor made a ~63px plaid quilt at scale 6.
@@ -314,7 +320,7 @@ void main() {
       float b = sin(dot(p, vec2(-0.7071, 0.7071)) * 3.14159);
       float h = smoothstep(0.72, 0.99, abs(a)) * 0.60
               + smoothstep(0.80, 0.99, abs(b)) * 0.55 * shade;
-      color -= h * shade * uHatch * 0.42;
+      color -= h * shade * uHatch * 0.20;
     }
   }
 
@@ -397,13 +403,17 @@ const STYLES = {
   },
   noir: {
     ink: 0.95, inkWidth: 1.4, inkDepth: 0.018, inkNormal: 0.30, inkColorTint: 0.0,
-    bands: 3, bandSoft: 0.62, hatch: 0.25, hatchScale: 6, halftone: 0.0, halftoneScale: 4.5,
+    // Readability pass (real screenshots): 3 hard bands + hatch from
+    // luma 0.72 turned the dusk sky into a crosshatch checker and the
+    // ground into a black void. 5 soft bands keep the sky a smooth
+    // gradient, hatch now lives only in deep shadow (shader shade
+    // window), and a neutral lift holds mid-grey ground/building detail.
+    // Tension's darker-night verdict then pulled that lift back so noir
+    // night does not sit brighter than the filmic night it replaces.
+    bands: 5, bandSoft: 0.78, hatch: 0.30, hatchScale: 18, halftone: 0.0, halftoneScale: 4.5,
     wobble: 0.28, paper: 0.03, bloomStrength: 0.12, saturation: 0.0,
-    // Contrast 1.28 + 2 bands crushed night scenes to black (A/B mock,
-    // slice 7); 1.20 with a neutral shadow lift keeps silhouettes readable
-    // while windows/lamps still blow out white, which is the noir read.
-    contrast: 1.12, temperature: 0.0, vignette: 0.20,
-    shadowTint: [0.035, 0.035, 0.035], highlightTint: [0.010, 0.010, 0.010],
+    contrast: 1.08, temperature: 0.0, vignette: 0.16, lift: 0.040,
+    shadowTint: [0.030, 0.030, 0.030], highlightTint: [0.010, 0.010, 0.010],
   },
   clean: {
     ink: 0.34, inkWidth: 0.9, inkDepth: 0.026, inkNormal: 0.45, inkColorTint: 0.2,
@@ -511,6 +521,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     vignette: 0.16,
     grain: 0.003,
     dither: 1.0,
+    lift: 0.0,
   };
 
   const quadScene = new THREE.Scene();
@@ -566,6 +577,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
       uTint: { value: grade.tint },
       uSaturation: { value: grade.saturation },
       uContrast: { value: grade.contrast },
+      uLift: { value: grade.lift },
       uShadowTint: { value: grade.shadowTint.clone() },
       uHighlightTint: { value: grade.highlightTint.clone() },
       uGradeStrength: { value: grade.gradeStrength },
@@ -760,7 +772,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     inkDepth: [0.001, 0.2],
     inkNormal: [0.01, 1.5],
     inkColorTint: [0, 1],
-    bands: [0, 6],
+    bands: [0, 8],
     bandSoft: [0.01, 1],
     hatch: [0, 1],
     hatchScale: [2, 24],
@@ -779,6 +791,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     vignette: [0, 1],
     grain: [0, 0.2],
     dither: [0, 4],
+    lift: [0, 0.12],
   };
 
   const UNIFORM_OF = {
@@ -804,6 +817,7 @@ export function createComicLook({ renderer, scene, camera } = {}) {
     vignette: 'uVignette',
     grain: 'uGrain',
     dither: 'uDither',
+    lift: 'uLift',
   };
 
   function setGrade(opts) {
