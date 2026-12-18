@@ -95,7 +95,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 
 | Rider | Gear nodes (removable groups) | Tris (paint + ink) | Draw calls |
 |---|---|---|---|
-| `rider-a-slate` | `Gear_Radio`, `Gear_Satchel`, `Gear_Watch` | 6228 + 2696 = 8924 | 5 |
+| `rider-a-slate` | `Gear_Cap`, `Gear_Backpack` (pack, pocket, webbing, straps, blanket roll), `Gear_Radio` (body, antenna, speaker, clip) | 4016 + 3988 = 8004 | 5 |
 | `rider-b-flannel` | `Gear_Backpack` (pack + bedroll), `Gear_Belt` (belt + canteen), `Gear_Gloves` | 9777 + 8680 = 18457 | 5 |
 | `rider-c-hoodie` | `Gear_Bag`, `Gear_Headphones`, `Gear_MusicPlayer` | 6210 + 2024 = 8234 | 5 |
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
@@ -126,6 +126,27 @@ This is an explicit exception to `STYLE_BLENDER.md`'s 12,000-triangle / 3-draw
 "other riders" cap: the requested budget is ~10k paint plus a full hull on
 every visible chunk, so rider-b ships 18,457 tris / 5 draws under the project's
 45,000-triangle / 6-draw styled-rider budget.
+
+`rider-a-slate` was rebuilt to the v1.2 player sheet
+(`refs/roger-player-model-ref-sheet.webp`, SHA-256
+`fa25448ca20fdca2c3664e7e2ee24ef115c71ce1b4c57ce6d974d1786db11b12`): trucker cap,
+cream/rust jacket, sage backpack with blanket roll, radio on the left chest strap,
+blue denim with sage knee patches, cream/rust sneakers. 33 parts (31 hull + 2
+detail: `Radio_Speaker`, `Radio_Clip`), 4,016 paint tris + 3,988 ink tris
+= 8,004, 5 draws, 2 materials, one 1024 px hand-painted PNG atlas (33 tiles,
+`models/rider-a-slate/rider-a-slate-paint.png`). `RiderASlate_ink` covers the
+31 hull parts (verify: hullparts 31/31, hullcov 0.028 m / 99.3%). The ink
+material follows the style/verifier rule (roughness 1.0, specular 0, backface
+cull, no COLOR_0) instead of the 0.95 / 0.10 / Col text in the spec; `IdleLook`
+is a 3.0 s loop (90 frames) at 30 fps. Clips use a 30 fps grid with dense
+keys (about 40-61 per clip) and BEZIER interpolation, seated hip heights
+match the web offsets (CarDrive 0.504, BikePedal 0.558, Sit 0.522), and foot
+contact is clamped at or above y 0. Atlas dark tiles use a luma floor of 40;
+ink overhang is capped at 1.810 m. Spec fix: the four Radio rows moved from +X to -X (radio on the
+character's left shoulder strap, per the sheet). Builder scripts:
+`models/rider-a-slate/build/`. Editable source `models/rider-a-slate/rider-a-slate.blend`
+(packed atlas); GLB 1,377,152 bytes, SHA-256
+`9958eb4573359b7efb952195325b262860cf3f03bbc202ef513b5a3414116615`.
 
 ## Vehicles
 
@@ -216,9 +237,11 @@ same mesh with no geometry change:
 
 Tier files have the same node names, geometry, bounds and triangle count as the
 tier-1 file; only material names (`T2_*`, `T3_*`) and colours differ. The
-manifest lists them under the model's `variants` array. The current game still
-draws placeholder shapes for the base house pieces, so it does not load these
-yet.
+manifest lists them under the model's `variants` array. The game loads
+`base-door` (all tiers) as the buildable door: fitted to the 2 m floor edge,
+leaf hinged open/closed with collision and a walk-up Open/Close prompt
+(`web/doors.js`). Floor, wall and roof still draw placeholder shapes — their
+4 m kit size does not match the 2 m build grid yet.
 
 The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
@@ -368,17 +391,16 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,866 | 5,866 | 11,732 | 52/52 | 0 | 1 | 1024 | 985 KB | 0.048 m |
+| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 955 KB | — |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
 | `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
 
-The church starts at 6,506 tris. It drops the rear kudzu leaf cluster
-`Kudzu_Leaves_RearR` (640 tris) to reach 5,866. The front kudzu, steeple,
-belfry, louvered openings, spire and cross stay and are hulled, so the steeple
-is a separate readable shape from far away. The barn keeps the front and top
+`country-church` was rebuilt to `models/specs/country-church.md` (28 hull
+parts, 5,980 paint tris, steeple, belfry, spire, cross and both kudzu masses
+hulled; see the country-church rebuild note below). The barn keeps the front and top
 hayloft vents (`Loft_*`, `Loft_Top_*`) and the rear loft hatch
 (`LoftDoor_Back_*`) in the hull, so the hayloft vent stays a separate readable
 shape. The barn and the open park pavilion have no window node names in the
@@ -413,7 +435,7 @@ per-part hull manifest. Every building uses two draws and two materials.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `high-school` | 5,744 | 5,744 | 11,488 | 96/96 | 0 | 4 | 2 | 1024 | 965 KB |
 | `apartment-block` | 5,716 | 5,716 | 11,432 | 41/41 | 0 | 9 | 2 | 1024 | 931 KB |
-| `commercial-storefront` | 4,472 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
+| `commercial-storefront` | 4,556 | 4,376 | 8,848 | 191/193 | 2 | 0 | 2 | 1024 | 772 KB |
 | `pinewood-outlet` | 5,906 | 5,882 | 11,788 | 195/197 | 2 | 0 | 2 | 1024 | 1,013 KB |
 | `self-storage` | 5,916 | 5,916 | 11,832 | 94/94 | 0 | 6 | 2 | 1024 | 993 KB |
 | `police-cruiser` | 5,854 | 5,454 | 11,308 | 64/64 | 0 | 1 | 8 | 1024 | 901 KB |
@@ -620,7 +642,8 @@ Contract on every file: root `<Prefix>_Root` (`BaseCampfire_Root` ... `BaseBarri
 | `sombrero-express` | Sombrero Express | 11 x 9 | 5.0, tower sign to 8.0 | (2572.3, -2691.7), 158.8 deg |
 | `sunshine-car-wash` | Sunshine Car Wash | 16 x 9 | 5.0 | (2266.2, -2746.9), 270.7 deg |
 
-Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
+Other building ids in `concept_art/models.json` (`farmhouse`,
+Other building ids in `concept_art/models.json` (`town-hall`,
 `sports-complex-fieldhouse`, `hometown-fuel`, `bluebird-fuel-and-mart`,
 `route-72-grill`, `hearthstone-pizza`, `casa-rosita`,
 `corner-pocket-billiards`, `shoals-family-dental`, `creekbank-winery`,
@@ -629,6 +652,398 @@ Other building ids in `concept_art/models.json` (`farmhouse`, `town-hall`,
 row in `data/game/building_overrides.json` before it can swap.
 
 `raider-night` is also reserved (not used by the current game).
+
+<!-- fixpass1-rider-a-slate-readme -->
+### Country church rebuild (`country-church`)
+
+The First Community Church ("First Light") model for
+`data/game/building_overrides.json` `country-church` (footprint 15 x 22 m,
+anchor (2503.6, -2430.6), yaw 88.4, collide true) was rebuilt from
+`models/specs/country-church.md` in the ink-and-paint style (class
+**building**, ink 0.018 m, 2 draws, 2 materials, one 1024 px atlas). The old
+52-part batch-2 GLB (5,866 paint + 5,866 ink tris, 985 KB, z centre -0.63) is
+replaced: the new spec re-centres the footprint on x +-7.5, z +-11.0 and sets
+a 28-part, 5,620-tri budget. Built live in the open Blender window on
+Air12_Lite through Blender MCP, staged (stage 0 scene + materials, stages 1-7
+small part groups with a `.blend` save after each, stage 8 empties + ink
+shell + paint join + export), no headless run and no factory reset; no checks
+were run in the build chat.
+
+| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 978,240 B (955 KB) | `73e2690f490fbc46ba805110d270352ec73b05125a7d64e49404a5235fd3bbea` |
+
+- **Nodes:** root `country-church` (at ground centre origin), paint mesh
+  `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
+  empties at their part bbox centres, including the contract door nodes
+  `CountryChurch_Door_Leaf_L`, `CountryChurch_Door_Leaf_R`,
+  `CountryChurch_Door_Threshold` and window nodes
+  `CountryChurch_Window_Front_L/R`, `CountryChurch_Window_NegX_1..3`,
+  `CountryChurch_Window_PosX_1..3`, `CountryChurch_Window_Rear_1..2`. No game
+  code reads church door/window nodes yet; no building added to `MODEL_IDS`.
+- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Base_Piers` 180
+  (cinder-block skirting 10 x 0.6 x 16 m), `Nave_Body` 800 (white clapboard,
+  10 x 5 x 16 m, flat wall sides), `Roof` 700 (solid grey convex gable prism
+  11 x 3 x 17 m with flat soffit y 5.6 seated on the nave top and 11 standing
+  seams), `Steeple_Base` 260 (3.2 x 3.6 x 3.2 m on the ridge at z -6.4),
+  `Steeple_Belfry` 240 (closed louvered belfry 2.6 x 1.4 x 2.6 m, painted
+  slats), `Steeple_Spire` 140 (octagonal 1.8 x 0.9 x 1.8 m), `Steeple_Cross`
+  36 (0.14 x 0.5 x 0.14 m cross finial, painted motif), `Steps_Lower/Upper/
+  Landing` 36/36/48 (solid blocks; landing and upper step bear on the lower
+  step and the ground), `Door_Leaf_L/R` 150 each (mirrored halves of one
+  shared pointed arch, butted at x 0, bottom y 0.68 on the threshold, back on
+  the wall plane z -7.5), `Door_Threshold` 28 (y 0.6..0.68 on the landing),
+  10 windows 200 each = 2,000 (flush on the wall planes z -7.5 / 8.5 and
+  x ±5.0; `Window_PosX_2` and `Window_Rear_1` boarded), `Sign_Board` 60 (blank
+  face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each (behind the board, front face on
+  the board back z -8.28), `Kudzu_Rear` 380 (5 x 4 x 2.5 m mass outside the
+  rear wall z 8.5..11), `Kudzu_Front` 320 (2.5 x 3 x 3 m mass outside the west
+  wall x -7.5..-5). Total 5,980 = spec budget exactly; no part skipped or
+  dropped.
+- **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
+  part), Solidify 0.018 m offset 1.0 flip normals rim off even thickness;
+  2,866 source verts, 5,980 ink tris, max displacement 0.0750 m (2.5x cap, 150
+  verts clamped), 49 grounded verts, 2,882 inner faces dropped.
+- **Paint:** one 1024 px hand-painted atlas
+  (`models/country-church/country-church-paint.png`, 28 tiles: Base_Piers,
+  Nave_Body, Roof, Kudzu_Rear 256 px; Steeple_Base/Belfry/Spire, Kudzu_Front,
+  Window_Front_L/R 192 px; Sign_Board, Steps_Landing 160 px; 8 side/rear
+  windows 128 px; Door_Leaf_L/R, Door_Threshold, Steeple_Cross,
+  Steps_Lower/Upper, Sign_Post_L/R 96 px; 3 value bands + hatching on every
+  tile). Paint only: clapboard laps, peeling paint, cinder-block joints,
+  standing seams, roof rust streaks, louver slats, window panes/muntins (glass
+  #3B4A5A or boards #6A5040), door panels and hinges, cross motif on the
+  finial, blank sign face (no lettering), kudzu leaves and vines. Atlas luma
+  floor 40 hard gate (min 40.31, `lift_luma`); faces that box mapping would
+  stretch over 3x use an isotropic sub-rect of their tile.
+  `mat_country-church` roughness 0.95, metallic 0, specular 0.10; `Col` 3-step
+  vertex colour on the paint mesh only. The ink material follows the shared
+  style rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead
+  of the spec's 0.95 / 0.10 / `Col` text.
+- **Bounds and fit:** paint x -7.50..7.50, y 0.00..12.00, z -11.00..11.00 m
+  (15.0 x 22.0 x 12.0 m, exact spec bounds); front steps at z -11.0, rear
+  kudzu at z +11.0, cross top y 12.0. Collision box matches.
+  `data/game/building_overrides.json` was not edited.
+- **Spec notes:** ref `concept_art/buildings/country-church.jpg`; the spec
+  fixes Class building, ink 0.030 m and a 5,620-tri budget. The
+  0.14 x 0.5 x 0.14 m `Steeple_Cross` finial cannot carry a wider arm inside
+  its spec AABB, so it is a cross finial with a painted motif; the belfry is a
+  closed louvered tower (painted slats, no bell), stated in the spec row. The
+  old `Kudzu_Leaves_RearR` drop row is gone with the old 52-part build. Fix
+  pass 1 fixed the roof caps/float, steeple seat, door/window/threshold/step
+  contacts, sign posts, kudzu overlap, shared-arch doors, UV stretch and
+  near-black atlas floor (see the spec fix pass notes).
+- **Files:** `models/country-church/country-church.glb`,
+  `country-church.blend` (editable, 28 separate paint parts + ink + 28 empties
+  + root), `country-church-paint.png`, builder scripts in
+  `models/country-church/build/` (`layout.py`, `paint_atlas.py`,
+  `build_country_church.py`, `apply_docs.py`, `strip_glb_extras.py`,
+  `precheck_layout.py`).
+- **Not verified:** no verifier, audit, spec check, GLB inspection, test
+  render, screenshot, browser test or critic pass was run in this build chat
+  (owner rule); the verifier chat runs `verify_game_glb.py country-church` /
+### Redrock Fuel rebuild (`redrock-fuel`)
+
+Redrock Fuel roadside gas station for `data/game/building_overrides.json`
+`redrock-fuel` (footprint 24 x 16 m, anchor (2476.8, -2668.4), yaw 258.4,
+collide true) was rebuilt from `models/specs/redrock-fuel.md` in the
+ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
+one 1024 px atlas). The old GLB (424,604 B) is replaced: the spec sets a
+28-part, 5,168-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
+centre of the apron. Built live in the open Blender window on Air12_Lite
+through Blender MCP, staged (stage 0 scene + materials, stages 1-6 small
+part groups with a `.blend` save after each, stage 7 empties + ink shell +
+paint join + export), no headless run and no factory reset; no checks were
+run in the build chat.
+
+| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 5,168 | 5,168 | 10,336 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
+
+- **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
+  `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
+  empties at their part bbox centres, including the contract door nodes
+  `RedrockFuel_Kiosk_DoorLeaf`, `RedrockFuel_Kiosk_DoorThreshold`,
+  `RedrockFuel_Kiosk_DoorHead`, window nodes `RedrockFuel_Kiosk_WinGlass`,
+  `RedrockFuel_Kiosk_SideWin`, pump nodes `RedrockFuel_Pump_00/01/10/11` and
+  column nodes `RedrockFuel_Column_00/01/10/11/20/21`. No building added to
+  `MODEL_IDS`.
+- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Apron` 160
+  (concrete slab 24 x 0.2 x 16 m with edge grooves), `Canopy` 220 (flat soffit
+  deck 18 x 0.1 x 11 m, y 4.75..4.85), `Canopy_Fascia` 300 (brick-red blank
+  fascia 18.4 x 0.65 x 11.4 m, y 4.85..5.50, raised trim bands + recessed
+  ribbed field), `Canopy_Cap` 80 (18.2 x 0.1 x 11.2 m seated on the fascia top,
+  y 5.50..5.60), 6 `Column_00..21` 90 each = 540 (0.32 x 4.55 x 0.32 m 15-gon
+  steel columns with top collar on the apron and canopy underside), `Island_0/1`
+  120 each = 240 (flat 0.8 x 0.24 x 3 m blocks, bottom y 0.20, top y 0.44,
+  hazard painted on the sides), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x
+  1.9 x 0.5 m old pumps on the island tops with recessed blank dial band),
+  `Kiosk_Body` 568 (5.12 x 2.8 x 4.12 m fire-damaged box with 4 raised corner boards), `Kiosk_Roof`
+  260 (solid 5.6 x 0.5 x 4.6 m convex gable with flat soffit on the wall top
+  y 3.0 and 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
+  chamfered raised-panel leaf on the wall plane z -2.0 and threshold),
+  `Kiosk_DoorThreshold` 48 (on the apron, 2 raised side nosings), `Kiosk_DoorHead` 30 (pent profile
+  above the leaf), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m on the wall plane,
+  4 recessed panes + 3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m
+  pointed-arch side window on the x 6.5 wall plane, mullions painted),
+  `Pylon_Pole` 60 (0.38 x 3.0 x 0.38 m, stops at y 3.2 under the sign, raised base collar), `Pylon_Sign`
+  140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
+  `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
+  `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
+  Total 5,168 = spec budget exactly; no part skipped or dropped.
+- **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
+  Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
+  source verts, 4,556 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
+  clamped), 5 grounded verts, 2,394 inner faces dropped.
+- **Paint:** one 1024 px hand-painted atlas
+  (`models/redrock-fuel/redrock-fuel-paint.png`, 98,128 B, min luma 40.07, 28 tiles: Apron,
+  Canopy, Canopy_Fascia, Kiosk_Body 256 px; Canopy_Cap, Kiosk_Roof,
+  Pump_00/01/10/11 192 px; Kiosk_DoorLeaf, Pylon_Sign, Kiosk_WinGlass,
+  Sandbags_A, Sandbags_B 160 px; Island_0/1, Kiosk_SideWin, FillCaps,
+  Pylon_Pole, Kiosk_DoorHead 96 px; Column_00..21, Kiosk_DoorThreshold 64 px;
+  max y 978; 3 value bands + hatching on every tile). Paint only: apron
+  cracks, oil stains, weeds and faded tyre arcs; canopy deck seams and rust
+  streaks; fascia seams, primer chips, water streaks; kiosk scorch, red paint
+  band, peeling plaster; roof seams, rust and charred edge (roof stays grey
+  #8B939C, no near-black roof); pump body bands, rust, blank #D6C3A3 dial;
+  door panels, hinges, ring pull, scorch; blank cream pylon panel (no digits
+  or lettering); window frames, panes, muntins and cracks; island hazard
+  stripes; sandbag rows, seams, stitches; 4 round caps on the FillCaps top
+  face; column rust and base grime. No logo, brand text, price digits or pump
+  labels anywhere. Faces that box mapping would stretch over 3x use an
+  isotropic sub-rect of their tile. `mat_redrock-fuel` roughness 0.95, metallic 0, specular
+  0.10; `Col` 3-step vertex colour on the paint mesh only. The ink material
+  follows the shared style rule (roughness 1.0, specular 0, backface cull, no
+  `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
+- **Bounds and fit:** paint x -12.00..12.00, y 0.00..5.60, z -8.00..8.00 m
+  (24.0 x 16.0 x 5.6 m, exact spec bounds); apron y 0, column feet on the
+  apron y 0.2 and heads at the canopy underside y 4.75, cap top y 5.6, kiosk
+  roof top 3.5, pylon sign top 4.8. Collision box matches.
+  `data/game/building_overrides.json` was not edited.
+- **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
+  Class building, ink 0.030 m and a 5,168-tri budget (all 28 parts hull). Two
+  new profiles were added for this build: `15` (15-gon columns, exact AABB) and
+  `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
+  spec AABB with the 4 round tank caps painted on its top face (paint only);
+  side-window mullions are painted; no ice box part is in the spec or mesh.
+  The old GLB baseline (424,604 B, 22.95 x 5.63 x 17.56 m paint bounds) is
+  replaced by the 24.0 x 16.0 x 5.6 m spec footprint. Fix pass 1 fixed the
+  kiosk roof caps/float, pylon pole through the sign, canopy nesting, island
+  bearing faces, kiosk openings on the wall planes, UV stretch and the atlas
+  luma floor (see the spec fix pass notes).
+- **Files:** `models/redrock-fuel/redrock-fuel.glb`,
+  `redrock-fuel.blend` (editable, 28 separate paint parts + ink + 28 empties +
+  root), `redrock-fuel-paint.png`, builder scripts in
+  `models/redrock-fuel/build/` (`layout.py`, `paint_atlas.py`,
+  `build_redrock_fuel.py`, `apply_docs.py`, `strip_glb_extras.py`,
+  `precheck_layout.py`).
+- **Not verified:** no verifier, audit, spec check, GLB inspection, test
+  render, screenshot, browser test or critic pass was run in this build chat
+  (owner rule); the verifier chat runs `verify_game_glb.py redrock-fuel` /
+  `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
+  deploy (branch not merged) and manual Blender input (MCP only) were not
+  checked.
+
+### Town hall build (`town-hall`)
+
+- **Spec and class:** `models/specs/town-hall.md` - **building** class, ink 0.018 m, bounds x -10..10, y 0..9, z -7..7 m (20 x 14 x 9 m). Built new from the spec part table (29 rows) as `models/town-hall/town-hall.glb` + `town-hall.blend` + `town-hall-paint.png`; builder scripts and the atlas painter are in `models/town-hall/build/` (`layout.py`, `paint_atlas.py`, `build_town_hall.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 29 parts, all hull, 0 detail (`Foundation`, `Body`, `Belt_Course`, `Cornice`, `Roof_Flat`, `Flagpole_Stump`, `Notice_Board`, `Portico_Floor`, `Portico_Roof`, `Steps_Lower`, `Steps_Upper`, `Rear_Stoop`, `Col_L1/L2/R1/R2`, `Door_Leaf_L/R`, `Door_Threshold`, `Win_Front_L1/L2/R1/R2`, `Win_Side_L1/L2/R1/R2`, `Sandbags_L/R`); paint 4,640 tris (cap 6,000), ink 4,640 tris, total 9,280 (cap 20,000); 2 draws (paint `TownHall_Paint`, ink `TownHall_ink`), 2 materials (`mat_town-hall`, `ink`), 1 atlas `TX_TownHall_paint` 1024 px (29 tiles, 3 value bands + hatching on every tile, min luma 42.05); GLB 520,596 B (508.4 KB, sha256 92c22747a8f1e475da6551fa4295aeba1e85fd428546979cd5433ff33253031a) < 1,536 KB; ink 0.018 m, one merged shell over all 29 hull parts (src 2,558 verts / 4,640 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 83 grounded, 1,754 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 with a `.blend` save after each stage; origin at ground centre, front -Z; root `town-hall` with 29 preserved source names as empties (`TownHall_<Part>`) and extras `source_mesh_count=29`, `source_tris=4640`, `source_bounds=[-10.0, 0.0, -7.0, 10.0, 9.0, 7.0]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 29 rows summing 4,640; `scn.audit_class=building`, `scn.audit_size_m=20.0,14.0,9.0`. One merged ink shell covers all 29 hull parts. **Fix pass 1 (critic audit, PR #126):** atlas `lift_luma(40)` floor + assert (min was 24.34, now 40.19); `Portico_Roof` is a convex 10-point gable with flat soffit at y 3.40, z -7.0..-5.8 butting the front wall; solid stair stack Steps_Lower y 0..0.2 z -7.0..-6.65, Steps_Upper y 0..0.4 z -6.65..-6.3, Portico_Floor y 0..0.6 z -6.3..-5.8 (flat rings, full face contact); columns at z -6.05 (x -2.7, -1.9, 1.9, 2.7) stand on the floor top y 0.6 and touch the roof soffit y 3.4; door leaves 1.28 x 2.7, y 0.7..3.4, centres -0.64 / +0.64 (butt at x 0), resting on the threshold (y 0.6..0.7, z -6.22..-5.8) which sits on the floor; doors clear of Body; `Belt_Course` moved to y 1.20..1.44 (clear of all 8 windows); front windows z -5.88, side windows x ±9.88 (flush, no wall embed); `Notice_Board` flat slab seated on the roof top (y 8.2, full support, no posts geometry - spec wording updated); `Rear_Stoop` flat block z 5.8..7.0 butting the foundation; `Sandbags_L/R` bottom vertices compressed to y 0 (flat bases); flat rings on Foundation/Body/Roof_Flat/Portico_Floor/Steps/Notice_Board/Rear_Stoop/Portico_Roof; `face_uv` aspect-true UVs (no 24x/76-82x stretch).
+- **Paint:** one 1024 atlas `town-hall-paint.png` (82,393 B), 29 tiles packed to max y 914; palette per spec - red brick `#984436` + `#6A2E25` courses with `#B8664F` wear, stone belt `#D6C3A3`, cornice `#B8664F` + `#6A2E25` dentil band, flat roof `#56606A` with seams, patches and puddles (no near-black roof), flagpole `#8B939C`, notice board `#6A5040` + `#D6C3A3` blank paper sheets, portico stone `#B4B2A6`, pediment/entablature `#D6C3A3` with `#984436` frieze, doors `#43332A` + `#907060` raised panels, glass `#3B4A5A` + `#D6C3A3` frames, sandbags `#B59E78` + `#7C6A4E`. The notice board paper, frieze and doors are blank: no lettering, no signs, no readable text.
+- **Nodes:** root `town-hall`; `TownHall_Paint`; `TownHall_ink`; preserved empties `TownHall_Door_Leaf_L`, `TownHall_Door_Leaf_R`, `TownHall_Door_Threshold`, `TownHall_Win_Front_L1/L2/R1/R2`, `TownHall_Win_Side_L1/L2/R1/R2` and the other 17 part names. `data/game/building_overrides.json` and `MODEL_IDS` were not edited; the placement row already on this base is `town-hall`, anchor (2318.0, -2554.0), yaw 90.0, footprint [20, 14], collide true.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- ASSERTS-PASS-7-town-hall -->
+
+<!-- WALLS-PASS-8-town-hall -->
+
+<!-- GROUND-PASS-9-town-hall -->
+
+<!-- R2-TOWNHALL-INK-FIX -->
+
+<!-- R3-TOWNHALL-PORTICO-PAINT -->
+### Survivor camp build (`survivor-camp`)
+
+- **Fix pass 1:** atlas luma floor 40 (no pixel below 40); ground parts seated on the pad top y 0.1 (walls, gate posts, crossbar, tents, counter, canopy, stall posts, campfire ring/logs, stash crate); ink growth cap 0.045 m and ink top clamped at 6.530 m; manifest bytes and README/spec rows updated.
+
+- **Spec and class:** `models/specs/survivor-camp.md` - **building** class, ink 0.030 m, bounds x -7..7, y 0..6.5, z -6..6 m (14 x 12 x 6.5 m). Built new from the spec part table (26 rows) as `models/survivor-camp/survivor-camp.glb` + `survivor-camp.blend` + `survivor-camp-paint.png`; builder scripts and the atlas painter are in `models/survivor-camp/build/` (`layout.py`, `paint_atlas.py`, `build_survivor_camp.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 26 parts, all hull, 0 detail (`Camp_Tarp_Ground`, `Wall_Back`, `Wall_L`, `Wall_R`, `Wall_Front_L`, `Wall_Front_R`, `Gate_Post_L`, `Gate_Post_R`, `Gate_Crossbar`, `Gate_Leaf`, `Tower_Post_1..4`, `Tower_Platform`, `Tower_Cabin`, `Tower_Roof`, `Tent_A`, `Tent_B`, `Trader_Counter`, `Trader_Canopy`, `Trader_Post_L`, `Trader_Post_R`, `Campfire_Ring`, `Campfire_Logs`, `Stash_Crate`); paint 3,988 tris (cap 6,000), ink 3,988 tris, total 7,976 (cap 20,000); 2 draws (paint `SurvivorCamp_Paint`, ink `SurvivorCamp_ink`), 2 materials (`mat_survivor-camp`, `ink`), 1 atlas `TX_SurvivorCamp_paint` 1024 px (26 tiles, 3 value bands + hatching on every tile); GLB 671,920 B (656.2 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 26 hull parts (src 1,584 verts / 3,064 tris; max displacement 0.0750 m, 136 clamped, 283 grounded, 1,624 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 with a `.blend` save after each stage; origin at ground centre, front -Z; root `survivor-camp` with 26 preserved source names as empties (`SurvivorCamp_<Part>`) and extras `source_mesh_count=26`, `source_tris=3064`, `source_bounds=[-7.0, 0.0, -6.0, 7.0, 6.5, 6.0]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 26 rows summing 3,064; `scn.audit_class=building`, `scn.audit_size_m=14.0,12.0,6.5`. Parts are flush: dirt/tarp pad y 0..0.1 on the ground (14 x 12); perimeter walls y 0..1.8 (Wall_Back z 5.625..5.975, Wall_L/R x +-6.975/+-6.625, Wall_Front_L/R z -5.975..-5.625 with the 2.8 m gate gap at centre); gate posts y 0..2.2 (x +-1.8..+-1.4), crossbar y 2.0..2.2 across the posts, gate leaf x -1.4..1.4, y 0.1..1.8 (bottom on the pad top), z -5.87..-5.73; watchtower legs x 3.9..4.1 / 5.5..5.7, z 3.1..3.3 / 4.7..4.9, y 0.1..4.1 (on the pad top, top meets platform bottom 4.10); platform y 4.10..4.35; cabin y 4.35..5.75; roof y 5.75..6.5 (ridge at y 6.5, eaves at 5.75 on the cabin top); Tent_A x -5.3..-2.7, y 0..1.8, z 0.4..3.6; Tent_B x -5.0..-2.6, y 0..1.6, z -3.8..-1.0; counter x -1.3..1.3, y 0..0.9, z 0.5..1.5; canopy y 1.975..2.125, z 0.3..1.7; stall posts x +-1.24..+-1.36, y 0.0005..1.9755, z 0.34..0.46 (top at the canopy bottom 1.975); campfire ring y 0..0.4 at (-0.8, -2), charred logs y 0.3..0.6 (on the ring, sunk 0.1 into it); stash crate x 1.9..2.9, y 0..0.8, z -4.8..-4.0 on the pad. Shapes: walls are rect ribs/prisms (Wall_Back rect flat k=18 = 140 tris; Wall_L/R rect fan k=20 = 160 tris; Wall_Front_L/R pent fan k=9 = 90 tris); gate posts rect fan k=6 = 48 tris; crossbar rect flat k=5 = 36 tris; gate leaf rect flat k=23 = 180 tris (vertical plank ridges); tower legs rect flat k=5 = 36 tris; platform rect flat k=18 = 140 tris (deck ridges); cabin rect flat k=33 = 260 tris (slat/rail bands); roof gable fan k=12 = 240 tris; Tent_A gable fan k=15 = 300 tris, Tent_B gable fan k=13 = 260 tris (A-frame hulls, not cloth cards); counter rect fan k=20 = 160 tris; canopy rect flat k=18 = 140 tris; stall posts rect fan k=3 = 24 tris; campfire ring "10" fan k=6 = 120 tris; charred logs pent fan k=9 = 90 tris; stash crate pent fan k=9 = 90 tris (peaked lid).
+- **Paint:** one 1024 atlas `survivor-camp-paint.png` (107,902 B), 26 tiles packed to max y 914; palette per spec - dirt/tarp pad `#8C7A64` + `#6A5A4A`, scrap walls `#7E8890` + `#A6512A` rust + `#6A5040` planks, gate posts `#6A5040` + `#E8A43A` hazard paint (diagonal stripes, paint only), crossbar and legs `#6A5040`, platform `#907060` + `#6A5040`, tower cabin `#6A5040` + `#B59E78` tarp, tin roof `#8B939C` + `#A6512A` rust (grey tin, no near-black roof), Tent_A `#6E7048` / `#4E5434` / `#8C8F63`, Tent_B `#B59E78` / `#7C6A4E` / `#D6C3A3`, counter `#907060` + `#6A5040`, canopy `#B59E78` + `#6E7048` patch, campfire ring `#7A756C` + `#56606A`, charred logs `#43332A` + `#2E2E2C` (paint only, no flame, no emission), stash crate `#6A5040` + `#56606A` brackets + `#6E7048` tarp. All paper-free surfaces are blank: no signs, no lettering, no readable text.
+- **Nodes:** root `survivor-camp`; `SurvivorCamp_Paint`; `SurvivorCamp_ink`; preserved empties including `SurvivorCamp_Gate_Leaf`, `SurvivorCamp_Gate_Post_L`, `SurvivorCamp_Gate_Post_R`, `SurvivorCamp_Gate_Crossbar`, `SurvivorCamp_Tower_Platform`, `SurvivorCamp_Tower_Cabin`, `SurvivorCamp_Tower_Roof`, `SurvivorCamp_Tent_A`, `SurvivorCamp_Tent_B`, `SurvivorCamp_Trader_Counter`, `SurvivorCamp_Trader_Canopy`, `SurvivorCamp_Campfire_Ring`, `SurvivorCamp_Stash_Crate` (all 26 source names kept). `data/game/building_overrides.json` and `MODEL_IDS` were not edited; the placement row already on this base is `survivor-camp`, anchor (2180.0, -2600.0), yaw 163.5, footprint [14, 12], collide true.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+- **Region polish ROOF (ROOF-PASS-5-survivor-camp):** Tower_Roof 12 mm standing seams + ridge cap + eave gutter/fascia lips (276 tris); Trader_Canopy 12 mm sheet ribs + front/back fascia lips + ridge batten (176 tris); both roof tiles repainted clean (3 flat value bands, crisp seam lines, fasteners; no hatch/blob/wear); tri counts updated to 3,136 paint / 3,136 ink / 6,272 total.
+
+- **Region polish DOORS and windows (DOORS-PASS-6-survivor-camp):** Gate_Leaf recessed 30 mm inside a raised frame (stiles, lintel, sill, latch plate; 240 tris, 15 mm plank seams); Tower_Cabin trimmed 30 mm with 4 corner boards, recessed front window casing (sill, lintel, jambs) and side door casing (jambs, lintel, threshold; 404 tris); both tiles repainted clean (3 flat value bands, crisp seams, fasteners; no hatch/blob/wear); tri counts 3,340 paint / 3,340 ink / 6,680 total.
+
+- **Region polish WALLS and trim (WALLS-PASS-7-survivor-camp):** perimeter walls trimmed 20 mm per side with raised corner boards, full-depth top cap rails, base trim rails and outer-face trim strips (Wall_Back 212, Wall_L/R 232, Wall_Front_L/R 150 tris); wall, gate post, crossbar and tower post tiles repainted clean (3 flat value bands, crisp panel/board seams, fastener marks; no hatch/blob/wear/grain/cracks); tri counts 3,676 paint / 3,676 ink / 7,352 total.
+
+- **Region polish GROUND and pad (GROUND-PASS-8-survivor-camp):** Camp_Tarp_Ground pad trimmed 100 mm per side and 20 mm down, with 4 raised perimeter edge curbs, raised dirt tarp pad field and raised gate apron at pad top y 0.10 (192 tris); pad tile repainted clean (3 flat value bands, crisp apron/tarp rectangles, border seams, fastener marks, concentric fire ring; no hatch/blob/wear/cracks); tri counts 3,748 paint / 3,748 ink / 7,496 total.
+
+- **Region polish ROOF round 2 (ROOF-PASS-9-survivor-camp):** paint_canvas for Tent_A/Tent_B repainted clean (no hatch/blobs/wear; 3 flat bands, crisp seams, hems, straight fold lines, crisp patches); raised ridge cap 0.08 x 0.03 m and 4 raised 8 mm seam strips per slope on both tents (Tent_A 408, Tent_B 368 tris); tri counts 3,964 paint / 3,964 ink / 7,928 total.
+
+- **Region polish DOORS and windows round 2 (DOORS-PASS-10-survivor-camp):** Tower_Cabin now has a recessed window pane (x 4.25..5.35, y 4.62..5.18, z 2.92..2.97) and a recessed door leaf (z 3.83..4.27, y 4.41..5.04, x 3.72..3.76) inside the casings (428 tris); tri counts 3,988 paint / 3,988 ink / 7,976 total.
+
+- **Region polish WALLS and trim round 2 (WALLS-PASS-11-survivor-camp):** wall prisms trimmed 20 mm per side in the end axis and 20 mm top/bottom (rings and SHRINK updated) so corner boards, cap rails and base rails are 20 mm proud on all faces (no coplanar faces); tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
+- **Region polish GROUND and pad round 2 (GROUND-PASS-12-survivor-camp):** Camp_Tarp_Ground edge curbs raised to y 0.00..0.12, pad field and gate apron raised to y 0.10..0.12 (no longer coplanar with the ground top), part AABB y 0..0.12 (size 14 × 0.12 × 12, pos y 0.06); tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
+- **Region polish WALLS and trim round 3 (WALLS-PASS-13-survivor-camp):** paint_trader_post (Trader_Post_L/R) and paint_counter (Trader_Counter) cleaned: hatch, blobs and wear removed; 3 value bands, crisp seams and fasteners kept; tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
+- **Region polish GROUND and pad round 3 (GROUND-PASS-14-survivor-camp):** paint_tower_platform, paint_fire_ring, paint_fire_logs and paint_stash cleaned: hatch, blobs and wear removed; 3 value bands, seams and fasteners kept; tri counts unchanged at 3,988 paint / 3,988 ink / 7,976 total.
+
+<!-- fixpass1-survivor-camp-readme -->
+### Farmhouse build (`farmhouse`)
+
+- **Fix pass 1:** atlas luma floor 40 (no pixel below 40); door and front windows flush on the wall face z -3.4, side windows flush on x +-6.0; ink growth cap 0.045 m and ink top clamped at 8.530 m; manifest bytes and README/spec/MODEL_STATUS rows updated.
+
+- **Spec and class:** `models/specs/farmhouse.md` - **building** class, ink 0.030 m, bounds x -6.5..6.5, y 0..8.5, z -5.5..5.5 m (13 x 11 x 8.5 m). Built new from the spec part table (20 rows) as `models/farmhouse/farmhouse.glb` + `farmhouse.blend` + `farmhouse-paint.png`; builder scripts and the atlas painter are in `models/farmhouse/build/` (`layout.py`, `paint_atlas.py`, `build_farmhouse.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 20 parts, all hull, 0 detail (`Foundation`, `House_Body`, `Roof`, `Chimney`, `Porch_Deck`, `Porch_Roof`, `Porch_Post_1..4`, `Porch_Rail`, `Porch_Steps`, `Door`, `Win_Lower_L`, `Win_Lower_R`, `Win_Upper_L`, `Win_Upper_R`, `Win_Side_L`, `Win_Side_R`, `Kudzu`); paint 4,216 tris (cap 6,000), ink 4,216 tris, total 8,432 (cap 20,000); 2 draws (paint `Farmhouse_Paint`, ink `Farmhouse_ink`), 2 materials (`mat_farmhouse`, `ink`), 1 atlas `TX_Farmhouse_paint` 1024 px (20 tiles, 3 value bands + hatching on every tile); GLB 690,816 B (674.6 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 20 hull parts (src 1,956 verts / 4,216 tris; max displacement 0.0750 m, 110 clamped, 64 grounded, 1,964 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 with a `.blend` save after each stage; origin at ground centre, front -Z; root `farmhouse` with 20 preserved source names as empties (`Farmhouse_<Part>`, including `Farmhouse_Door`, `Farmhouse_Win_Lower_L/R`, `Farmhouse_Win_Upper_L/R`, `Farmhouse_Win_Side_L/R`) and extras `source_mesh_count=20`, `source_tris=4216`, `source_bounds=[-6.5, 0.0, -5.5, 6.5, 8.5, 5.5]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 20 rows summing 4,216; `scn.audit_class=building`, `scn.audit_size_m=13.0,11.0,8.5`. Parts are flush: Foundation y 0..0.6; House_Body y 0.6..6.0, z -3.4..5.0 (front face z -3.4); Roof y 6.0..8.5 (eaves on the body top 6.0, ridge at x 0, y 8.5), z -3.9..5.5; Chimney x 5.4..6.3, y 0..8.5, z 1.05..1.95 (from ground, overlaps the +X wall at x 6.0); Porch_Deck y 0..0.3, z -4.9..-3.4; Porch_Roof y 3.4..3.6, z -5.4..-3.2; porch posts y 0.3..3.4 (deck top to porch roof bottom) at x -6.2/-2.2/2.2/6.2, z -4.95; Porch_Rail y 1.01..1.19, z -4.95 (meets the posts); Porch_Steps x -0.4..2.0, y 0..0.15, z -5.5..-4.9; Door x 0.25..1.35, y 0.3..2.5 (sits on the deck top), z -3.48..-3.32; lower windows x +-2.5..+-3.9, y 1.4..3.0; upper windows x +-2.6..+-3.8, y 4.1..5.5; side windows x -6.08..-5.92 / 5.92..6.08, y 4.1..5.5, z 0.4..1.6; Kudzu x 4.4..6.4, y 0..3.0, z 3.8..5.4 (rear +X corner, on the ground against the wall). Shapes: Foundation rect fan k=25 = 200 tris (stone courses); House_Body rect flat k=98 = 780 tris (clapboard laps); Roof gable fan k=32 = 640 tris (gable prism, ridge along z); Chimney rect flat k=23 = 180 tris; Porch_Deck rect fan k=20 = 160 tris (deck ridges); Porch_Roof rect flat k=33 = 260 tris (tin ribs); posts rect flat k=5 = 36 tris each; Porch_Rail rect flat k=8 = 60 tris (break notches, sag painted); Porch_Steps rect flat k=4 = 28 tris; Door rect fan k=20 = 160 tris (rail and panel relief); lower windows rect fan k=20 = 160 tris each (board relief); upper windows rect fan k=20 = 160 tris each (sash relief); side windows rect flat k=18 = 140 tris each; Kudzu "10" fan k=15 = 300 tris (lumpy 10-sided mass, 15 rings, scales 0.72..1.0, exact AABB at three rings).
+- **Paint:** one 1024 atlas `farmhouse-paint.png` (79,570 B), 20 tiles packed to max y 686; palette per spec - stone base `#8C7A64` + `#6A5A4A`; white clapboard `#D6C3A3` + `#A8946F` peeling + `#E8E1CF`; tin roof `#8B939C` + `#A6512A` rust streaks + `#6E3320`; stone chimney `#7A756C` + `#56606A` + `#5A7830` moss; porch deck `#907060` + `#6A5040`; porch roof `#8B939C` + `#A6512A`; posts `#6A5040`; rail `#907060` + `#6A5040` with the broken gap painted; steps `#907060`; door `#6A5040` + `#43332A` panels + `#56606A` handle paint; boarded lower windows `#6A5040` boards + `#6E7048` shutters + `#D6C3A3` trim; upper and side windows `#3B4A5A` glass + `#6E7048` shutters + `#D6C3A3` trim; kudzu `#5A7830` + `#384820` + `#7C9648` (the kudzu is a hulled lump with painted leaves, not leaf geometry). The tin roofs are grey with rust (no near-black roof). Shutters, peeling paint, rust streaks, boarded panes and the broken rail are paint only; no lettering, no house numbers, no signs.
+- **Nodes:** root `farmhouse`; `Farmhouse_Paint`; `Farmhouse_ink`; preserved empties `Farmhouse_Foundation`, `Farmhouse_House_Body`, `Farmhouse_Roof`, `Farmhouse_Chimney`, `Farmhouse_Porch_Deck`, `Farmhouse_Porch_Roof`, `Farmhouse_Porch_Post_1..4`, `Farmhouse_Porch_Rail`, `Farmhouse_Porch_Steps`, `Farmhouse_Door`, `Farmhouse_Win_Lower_L/R`, `Farmhouse_Win_Upper_L/R`, `Farmhouse_Win_Side_L/R`, `Farmhouse_Kudzu`. `data/game/building_overrides.json` and `MODEL_IDS` were not edited; the placement row already on this base is `farmhouse`, anchor (876.9, -927.6), yaw 0.0, footprint [13, 11], collide true.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- fixpass1-farmhouse-readme -->
+### Beacon-Tower build (`beacon-tower`)
+
+- **Fix pass 1 (audit pass 1):** Yagi_Elem_2 moved to x 0.35, clear of Mast and Top_Light (all 3 elements show); Generator moved forward to z -2.1..-1.5 (size z 0.6), clear of Ladder_Rail_R and Ladder_Rung_1; UV aspect-fit per face in `assign_uv`; ink growth cap 0.045 m (was 0.075 m) and ink top clamped at 8.630 m; same-path guard before the atlas copy; atlas luma floor 40 (was min 33.48); manifest bytes and README/spec rows updated.
+
+- **Spec and class:** `models/specs/beacon-tower.md` - **building** class, ink 0.030 m, bounds x -2.3..2.3, y 0..8.6, z -2.1..2.1 m (4.6 x 4.2 x 8.6 m; asset RG_AQ_PROP_BEACON_01, the 16th and last model of the build-all list). Built new from the spec part table (47 rows) as `models/beacon-tower/beacon-tower.glb` + `beacon-tower.blend` + `beacon-tower-paint.png`; builder scripts and the atlas painter are in `models/beacon-tower/build/` (`layout.py`, `paint_atlas.py`, `build_beacon_tower.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 47 parts, all hull, 0 detail (`Footing_FL`, `Footing_FR`, `Footing_BL`, `Footing_BR`, `Leg_FL`, `Leg_FR`, `Leg_BL`, `Leg_BR`, `Brace_Front`, `Brace_Back`, `Brace_Left`, `Brace_Right`, `Deck`, `Rail_Post_FL`, `Rail_Post_FR`, `Rail_Post_BL`, `Rail_Post_BR`, `Rail_Front`, `Rail_Back`, `Rail_Left`, `Rail_Right`, `Ladder_Rail_L`, `Ladder_Rail_R`, `Ladder_Rung_1`..`Ladder_Rung_8`, `Mast`, `Top_Light`, `Dish`, `Yagi_Boom`, `Yagi_Elem_1`, `Yagi_Elem_2`, `Yagi_Elem_3`, `Tarp_Canopy`, `Floodlight_Arm`, `Floodlight_Head`, `Solar_Panel`, `Solar_Foot`, `Generator`, `Fuel_Can`, `Battery_Bank`, `Flag`); paint 4,108 tris (spec budget 4,108, every row exact; cap 6,000), ink 4,108 tris, total 8,216 (cap 20,000); 2 draws (paint `Beacon_Paint`, ink `Beacon_ink`), 2 materials (`mat_beacon-tower`, `ink`), 1 atlas `TX_Beacon_paint` 1024 px (47 tiles, 3 value bands + hatching on every tile); GLB 697,464 B (681.1 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 47 hull parts (src 2,264 verts / 4,108 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 1,870 inner dropped). Hull rule: the thinnest rows are the ladder rungs, Yagi boom/elements and the Flag at 0.08 m, then the braces, rails, posts, ladder rails and tarp at 0.115 m - all >= 0.064 m.
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-6 plus finalize stage 7, with a `.blend` save after each stage; origin at ground centre, front -Z (+Y up; ladder, generator and floodlight on -Z, battery bank on +Z, solar panel on -X, floodlight head sticks out at +X); root `beacon-tower` with 47 preserved source names as empties (`Beacon_<Part>`, e.g. `Beacon_Deck`, `Beacon_Mast`, `Beacon_Top_Light`, `Beacon_Dish`, `Beacon_Yagi_Boom`, `Beacon_Tarp_Canopy`, `Beacon_Floodlight_Head`, `Beacon_Solar_Panel`, `Beacon_Generator`, `Beacon_Battery_Bank`, `Beacon_Ladder_Rail_L`, `Beacon_Ladder_Rail_R`) and extras `source_mesh_count=47`, `source_tris=4108`, `source_bounds=[-2.3, 0.0, -2.1, 2.3, 8.6, 2.1]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 47 rows summing 4,108; `scn.audit_class=building`, `scn.audit_size_m=4.6,4.2,8.6`. Flush: Footing_FL/FR/BL/BR x +-1.1+-0.3, y 0..0.32, z +-1.1+-0.3 on the ground; Leg_FL/FR/BL/BR x +-1.2+-0.15, y 0.25..3.05, z +-1.2+-0.15 (overlap the footing tops y 0.28); Brace_Front/Back x -1.15..1.15, y 0.8..2.4, z -1.30..-1.15 / 1.15..1.30 and Brace_Left/Right x -1.30..-1.15 / 1.15..1.30, y 0.8..2.4, z -1.15..1.15 (overlap the legs); Deck x -1.46..1.46, y 3.05..3.25, z -1.46..1.46 on the leg tops y 3.05; Rail_Post_FL/FR/BL/BR x +-1.35+-0.06, y 3.25..4.29, z +-1.35+-0.06 on the deck top y 3.25; Rail_Front/Back x -1.4..1.4, y 4.1..4.2, z +-1.35+-0.05 and Rail_Left/Right x +-1.35+-0.05, y 4.1..4.2, z -1.35..1.35 (overlap the posts); Ladder_Rail_L/R x +-0.38+-0.05, y 0..3.25, z -1.42..-1.32 (overlap the deck front edge z -1.4..-1.32); Ladder_Rung_1..8 x -0.33..0.33, z -1.48..-1.40, y 0.45..2.9 step 0.35 (ends touch the ladder rails at x +-0.33, overlap in z); Mast x -0.09..0.09, y 3.25..8.4, z -0.09..0.09 on the deck top; Top_Light x -0.09..0.09, y 8.4..8.6, z -0.09..0.09 on the mast top; Dish x 0.05..0.65, y 5.95..6.65, z -0.15..0.15 (touches the mast x 0.09); Yagi_Boom x -1..1, y 7.91..7.99, z -0.04..0.04 (crosses and touches the mast); Yagi_Elem_1/2/3 x +-0.04 at -0.7 / 0 / 0.7, y 7.95..8.55, z -0.04..0.04 (bottoms overlap the boom top y 7.99); Tarp_Canopy x -1.25..0.75, y 4.20..4.315, z -0.3..1.5 (overlaps the back rail/post tops y 4.20..4.25, mast passes through); Floodlight_Arm x 1.3..1.9, y 4.09..4.21, z -0.46..-0.34 (overlaps the right rail x 1.3..1.4); Floodlight_Head x 1.7..2.3, y 3.85..4.35, z -0.7..-0.1 (overlaps the arm x 1.7..1.9); Solar_Panel tilted slab AABB x -2.3..-1.3, y 0.15..1.75, z -0.9..1.3 (bottom corner line y 0.15 embeds 0.04 into the Solar_Foot top y 0.19, edge touches the back-left leg at x -1.31..-1.3); Solar_Foot x -2.3..-1.3, y 0..0.23, z -0.3..0.7 on the ground; Generator x 0.05..1.18, y 0..0.8, z -2.1..-1.5 on the ground (service door on +X side, frame x 1.15..1.17, recessed leaf x 1.15..1.16); Fuel_Can x 1.13..1.57, y 0..0.55, z -1.69..-1.31 (skids proud of the can faces; touches the generator at x 1.15); Battery_Bank x 0.3..1.2, y 0..0.6, z 1.36..2.1 on the ground (cabinet door frame front z 1.37, recessed leaf z 1.385); Flag x 0.09..0.99, y 7.25..7.75, z -0.04..0.04 (hoist edge touches the mast at x 0.09). Shapes: Footing pent fan k=5 = 50 + 4 anchor plate boxes = 98 each; Leg pent fan k=7 = 70 + 2 collar boxes = 94 each; Brace pent fan k=7 = 70 + 1 rail box = 82 each; Deck rect fan k=35 = 280 + 4 fascia boxes = 328; Rail_Post rect fan k=6 = 48 + 1 cap box = 60 each; Rail_Front/Back/Left/Right rect flat k=8 = 60 each; Ladder_Rail rect flat k=6 = 44 each; Ladder_Rung rect fan k=5 = 40 each; Mast pent fan k=10 = 100; Top_Light rect flat k=8 = 60; Dish pent fan k=13 = 130; Yagi_Boom rect fan k=6 = 48; Yagi_Elem rect fan k=5 = 40 each; Tarp_Canopy pent fan k=18 = 180 + 6 raised seam/hem boxes = 252; Floodlight_Arm rect fan k=6 = 48; Floodlight_Head pent fan k=14 = 140; Solar_Panel tilt flat k=23 = 180 (custom tilted-slab generator: 23 rings along z, each ring a rotated rectangle 0.12 m thick tilted at 59.8 deg, AABB exact 1.0 x 1.6 x 2.2 m, fan-free flat caps); Solar_Foot pent flat k=6 = 56 + 2 mount rail boxes = 80; Generator rect fan k=25 = 200 + 6 door boxes = 272; Fuel_Can pent fan k=9 = 90 + 2 skid rail boxes = 114; Battery_Bank rect fan k=15 = 120 + 6 door boxes = 192; Flag rect flat k=8 = 60.
+- **Paint:** one 1024 atlas `beacon-tower-paint.png` (83,291 B), 47 tiles packed to max y 812; palette per spec rows - footings `#B4B2A6` + `#8C7A64` gravel + `#6E7048` moss; legs and braces `#907060` + `#6A5040` grain/X-brace paint + `#56606A` bolt paint; deck `#8C7A64` + `#6A5040` plank seams + `#B59E78` worn + `#5A7830` moss paint; rail posts `#6A5040` + `#43332A`; rails `#6A5040` + `#907060` worn; ladder rails `#907060` + `#6A5040`; rungs `#8C7A64` + `#6A5040`; mast `#6B4630` + `#56606A` band paint + `#A6512A` rust bloom; top light `#C9AA56` amber lens paint + `#43332A` cap (no emission); dish `#B4B2A6` + `#8C7A64` + `#56606A` mount; Yagi boom and elements `#8B939C` + `#56606A`; tarp `#6E7048` + `#A8946F` blank patches + `#56606A` grommets; floodlight arm `#56606A` + `#A6512A` rust; floodlight head `#56606A` + `#8B939C` + `#D6C3A3` reflector rim / `#E8A43A` warm lens paint (no emission); solar panel `#3B4A5A` cells + `#8B939C` frame + `#56606A` grid lines; solar foot `#B4B2A6` + `#8C7A64`; generator `#C97A3F` + `#A6512A` rust + `#56606A` grille + `#43332A` cap; fuel can `#A6512A` + `#6E3320` + `#43332A` spout cap; battery bank `#56606A` + `#43332A` + `#C9AA56` blank warning strip paint + `#A6512A` cables paint; flag `#A6512A` + `#C9AA56` faded stripes + `#8C7A64` worn. No readable lettering: generator labels, battery warning text, fuel can markings and flag warnings are blank paint stripes; no numbers, no call-sign lettering, no logos (`RG_AQ_PROP_BEACON_01` is not in the atlas). No near-black panels: the deck is warm timber, the mast `#6B4630`, the generator `#C97A3F`, the solar cells slate blue `#3B4A5A` with a steel frame.
+- **Nodes:** root `beacon-tower`; `Beacon_Paint`; `Beacon_ink`; preserved empties `Beacon_Footing_FL` ... `Beacon_Flag` (47, all `Beacon_<Part>`). `data/game/building_overrides.json` and `MODEL_IDS` were not edited: the spec notes this id is not wired yet and asks the code lane for a new placement row for `beacon-tower` (footprint [4.6, 4.2], clear [2.8, 2.8] at deck level if a separate deck collider is added, pad 0, old null, collide true); keep out of `MODEL_IDS`.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only). This build finishes the build-all list (16 of 16).
+
+- **Region polish ROOF round 2 (ROOF-PASS-9-beacon-tower):** paint_mast, paint_dish, paint_yagi, paint_arm, paint_head, paint_solar and paint_flag cleaned: all hatch and wear removed; 3 value bands, seams and fasteners kept; tri counts unchanged at 4,108 paint / 4,108 ink / 8,216 total.
+
+- **Region polish WALLS round 2 (WALLS-PASS-10-beacon-tower):** leg base/cap collars widened to +-0.15 (20 mm proud of the 0.26 leg); brace rails moved proud to front z -1.30..-1.24, back z 1.24..1.30, left x -1.30..-1.24, right x 1.24..1.30; deck fascia boxes moved to y 3.07..3.17, z +-1.42..+-1.46 and x +-1.42..+-1.46; tri counts unchanged at 4,108 paint / 4,108 ink / 8,216 total.
+
+- **Region polish GROUND round 2 (GROUND-PASS-11-beacon-tower):** footing anchor plates moved to y 0.28..0.32 (footing base top 0.28); Solar_Foot mount rails moved to y 0.19..0.23 (foot base top 0.19); Fuel_Can skids moved proud to z -1.69..-1.65 and -1.35..-1.31, x 1.13..1.57; tri counts unchanged at 4,108 paint / 4,108 ink / 8,216 total.
+
+<!-- fixpass1-beacon-tower-readme -->
+
+<!-- ROOF-PASS-5-beacon-tower -->
+
+<!-- DOORS-PASS-6-beacon-tower -->
+
+<!-- WALLS-PASS-7-beacon-tower -->
+
+<!-- GROUND-PASS-8-beacon-tower -->
+<!-- DOORS-PASS-5-redrock-fuel -->
+
+<!-- WALLS-PASS-6-redrock-fuel -->
+
+<!-- GROUND-PASS-7-redrock-fuel -->
+
+<!-- ROOF-PASS-8-redrock-fuel -->
+### Lake-the-Shallows build (`lake-the-shallows`)
+
+- **Fix pass 1:** atlas luma floor 40 (no pixel below 40); ink growth cap 0.045 m and ink top clamped at 2.530 m; manifest bytes and README/spec rows updated. Ground parts already sit on the bank top y 0.30 and water top y 0.20, so no part positions changed.
+
+- **Spec and class:** `models/specs/lake-the-shallows.md` - **building** class, ink 0.030 m, bounds x -9..9, y 0..2.5, z -7..7 m (18 x 14 x 2.5 m). Built new from the spec part table (42 rows) as `models/lake-the-shallows/lake-the-shallows.glb` + `lake-the-shallows.blend` + `lake-the-shallows-paint.png`; builder scripts and the atlas painter are in `models/lake-the-shallows/build/` (`layout.py`, `paint_atlas.py`, `build_lake_the_shallows.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 42 parts, all hull, 0 detail (`Ground_Bank`, `Water_Slab`, `Shore_Rock_1..3`, `Reeds_1..4`, `Dock_Deck`, `Dock_Post_1..4`, `Dock_Lantern`, `Rowboat_Hull`, `Rowboat_Seat_1/2`, `Rowboat_Oar`, `Tent_Green`, `Tent_Rust`, `Tarp_Canopy`, `Tarp_Post_1..4`, `Campfire_Ring`, `Campfire_Logs`, `Campfire_Tripod`, `Campfire_Pot`, `Log_Bench_1..4`, `Supply_Crate`, `Fence_Post_1..3`, `Fence_Rail_Top/Low`, `Lily_Pads_1/2`); paint 5,242 tris (spec table 4,651; cap 6,000), ink 5,242 tris, total 10,484 (cap 20,000); 2 draws (paint `Shallows_Paint`, ink `Shallows_ink`), 2 materials (`mat_lake-the-shallows`, `ink`), 1 atlas `TX_Shallows_paint` 1024 px (42 tiles, 3 value bands + hatching on every tile); GLB 877,284 B (856.7 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 42 hull parts (src 2,417 verts / 4,666 tris; max displacement 0.0750 m, 4 clamped, 218 grounded, 2,502 inner dropped).
+- **Tri count note:** a closed solid always has an even triangle count (2V - 4 per shell) and an 8-sided prism gives 16k or 16k - 4 tris, so three table values cannot be met as written: `Shore_Rock_3` is 56 (spec 55, +1), `Dock_Post_1..4` are 60 each as 8-sided oct flat k=4 (spec 56, +4 each, +16), `Supply_Crate` is 108 as rect flat k=14 (spec 110, -2). Net +15 -> paint 4,666 (still under the 6,000 cap and the 9,332 total under 20,000).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-8 plus finalize stage 9, with a `.blend` save after each stage; origin at ground centre, front -Z (lake side), +Z bank; root `lake-the-shallows` with 42 preserved source names as empties (`Shallows_<Part>`, e.g. `Shallows_Dock_Lantern`, `Shallows_Rowboat_Hull`) and extras `source_mesh_count=42`, `source_tris=4666`, `source_bounds=[-9.0, 0.0, -7.0, 9.0, 2.5, 7.0]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 42 rows summing 4,666; `scn.audit_class=building`, `scn.audit_size_m=18.0,14.0,2.5`. Flush: Ground_Bank y 0..0.3, z -1..7; Water_Slab y 0..0.2, z -7..-1 (meets the bank at z -1.0); dock deck y 0.53..0.71, z -7..-1 (meets the bank at z -1.0), piles y 0..1.05 (tops 0.34 m above the deck); lantern y 1.05..1.29 sits on the corner pile top (-3.1, -6.5); shoreline rocks y 0.20..0.70 / 0.20..0.60 / 0.20..0.56 on the water top and bank edge; reeds y 0.30..1.80 / 0.30..1.60 / 0.30..1.60 / 0.30..1.50 on the bank; rowboat hull y 0.20..0.75 on the water top, seats and oar y 0.75..0.85 on the hull top; tents y 0.30..2.50 (green) and 0.30..2.20 (rust) on the bank; tarp canopy y 1.98..2.10 on 4 posts y 0.30..2.02 (tarp bottom overlaps the post tops by 0.04 m); fire ring y 0.30..0.64, logs y 0.64..0.90 on the ring top, tripod y 0.90..2.20 (base flush on the log-pile top, cone tapering to the hook), pot y 1.95..2.31 hangs at the top of the tripod; log benches y 0.30..0.72 on the bank; crate y 0.30..1.00 on the bank; fence posts y 0.30..1.40 with rails y 0.97..1.13 and 0.72..0.88 at z 6.6; lily pads y 0.20..0.29 on the water top. Shapes: Ground_Bank rect flat k=53 = 420 (terrain dips); Water_Slab rect fan k=40 = 320 (ripple ridges); Shore_Rock_1 ngon7 fan k=5 = 70, Shore_Rock_2 ngon8 flat k=4 = 60, Shore_Rock_3 ngon6 flat k=5 = 56; Reeds_1 ngon10 fan k=5 = 100, Reeds_2/3 ngon9 fan k=5 = 90 each, Reeds_4 ngon8 fan k=5 = 80; Dock_Deck rect flat k=33 = 260 (plank ridges); piles oct flat k=4 = 60 each; lantern ngon7 fan k=5 = 70; Rowboat_Hull boat-profile fan k=19 = 380 (bow taper, flat top); seats rect fan k=4 = 32 each; oar rect fan k=5 = 40; Tent_Green tent-profile fan k=21 = 420, Tent_Rust tent-profile fan k=18 = 360 (canvas sag rings); Tarp_Canopy rect fan k=25 = 200; tarp posts rect fan k=5 = 40 each; fire ring ngon16 fan k=5 = 160; logs ngon5 fan k=9 = 90; tripod ngon10 fan k=5 = 100 (scaled cone); pot ngon7 fan k=5 = 70; benches half8-profile fan k=4 = 64 each (flat base, round back); crate rect flat k=14 = 108; fence posts rect flat k=6 = 44 each; rails rect flat k=8 = 60 each; Lily_Pads_1 ngon9 fan k=5 = 90; Lily_Pads_2 ngon8 flat k=4 = 60.
+- **Paint:** one 1024 atlas `lake-the-shallows-paint.png` (159,902 B), 42 tiles packed to max y 1,014; palette per spec rows - bank earth `#6A5040` + grass `#6E7048` + light `#8C8F63`; water `#4F7C82` + ripples `#3B4A5A` + muddy shallows `#6A5040`; rocks `#8C7A64` + `#56606A`; reeds `#6E7048` + `#8C8F63` (+ `#43332A` cattail seed heads on Reeds_1); dock deck `#907060` + `#6A5040` + `#5A7830` moss; piles `#6A5040` + `#43332A` (waterline band + rope lashing); lantern `#E8A43A` lens + `#56606A` frame; rowboat hull `#6A5040` + `#43332A` + bare `#8C7A64`; seats `#907060`; oar `#907060` + `#6A5040`; Tent_Green `#6E7048` + `#4E5434` + `#8C8F63`; Tent_Rust `#A6512A` + `#6E3320` + `#C97A3F`; tarp `#B59E78` + `#7C6A4E` + olive patch `#6E7048`; tarp posts `#6A5040`; fire ring `#8C7A64` + `#56606A`; fire logs `#43332A` + `#6A5040` + `#E8A43A` ember paint; tripod `#56606A` + `#43332A`; pot `#43332A` + `#56606A`; benches `#6A5040` + `#907060`; crate `#8C7A64` + `#43332A` + `#6E7048` tarp corner (the crate mark is a blank faded rectangle, paint only - no letters, numbers or stencil); fence posts `#6A5040`; fence rails `#907060` + `#6A5040`; lily pads `#5A7830` + `#7C9648` (+ `#E8E1CF` blooms on Lily_Pads_1).
+- **Nodes:** root `lake-the-shallows`; `Shallows_Paint`; `Shallows_ink`; preserved empties `Shallows_Ground_Bank` ... `Shallows_Lily_Pads_2` (42, all `Shallows_<Part>`). `data/game/building_overrides.json` and `MODEL_IDS` were not edited: the spec notes this id is not wired yet and asks for a new placement row (footprint [18, 14], clear [0, 0], pad 0, old null, collide false); that row is left for the wiring lane. Related existing rows at The Shallows are `fishing-pier` (footprint [2.5, 18], collide false) and `lakeside-cabin` ([10, 8]).
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+- **Region polish ROOF (ROOF-PASS-5-lake-the-shallows):** Tent_Green/Tent_Rust ridge cap + eave hem lips (456 / 396 tris), Tarp_Canopy trimmed 20 mm with front/back fascia lips + ridge batten (236 tris); tent and tarp tiles repainted clean (3 flat value bands, crisp seams, ridge line, grommets/pegs, crisp patches; no hatch/blob/wear); tri counts updated to 4,774 paint / 4,774 ink / 9,548 total.
+
+- **Region polish DOORS and windows (DOORS-PASS-6-lake-the-shallows):** Tent_Green front door casing 4 boxes (504 tris, AABB z 0.64..3.70), Tent_Rust front door casing 4 boxes (444 tris, AABB z 1.24..3.90), Supply_Crate trimmed 60 mm per side with raised lid rim + front latch 5 boxes (168 tris); crate and dock lantern tiles repainted clean (3 flat value bands, crisp seams, nails/rivets; no hatch/blob/wear); tri counts updated to 4,930 paint / 4,930 ink / 9,860 total.
+
+- **Region polish WALLS and trim (WALLS-PASS-7-lake-the-shallows):** Tarp_Post_1..4 and Fence_Post_1..3 trimmed 20 mm per side with raised cap block + base cleat (64 / 68 tris each), Fence_Rail_Top/Low trimmed 20 mm in y/z with raised end collars (84 tris each); post and fence rail tiles repainted clean (3 flat value bands, crisp seams, nails; no hatch/blob/wear); tri counts updated to 5,146 paint / 5,146 ink / 10,292 total.
+
+- **Region polish GROUND and pad (GROUND-PASS-8-lake-the-shallows):** Ground_Bank trimmed 20 mm top/bottom with shoreline curb + dock approach pad + campfire pad (456 tris), Water_Slab trimmed 10 mm top/bottom with front lip + shore strip + dock apron (356 tris), Dock_Deck trimmed with raised left/right rim boards (284 tris); bank, water and dock deck tiles repainted clean (3 flat value bands, crisp seams/edges/ripples, nails; no hatch/blob/wear); tri counts updated to 5,242 paint / 5,242 ink / 10,484 total.
+
+<!-- fixpass1-lake-the-shallows-readme -->
+### School-Gym-The-Gym build (`school-gym-the-gym`)
+
+- **Fix pass 1 (audit pass 1):** Weed_Front moved to z -10.2..-9.2 and Weed_Rear to z 9.6..10.6, clear of Foundation (weeds sit on the apron); Back_Door extended down to the apron y 0.15 (y 0.15..2.90); UV aspect-fit per face in `assign_uv`; gen_prism axis-z rings shift with pos z; ink growth cap 0.045 m (was 0.075 m) and ink top clamped at 8.580 m; same-path guard before the atlas copy; atlas luma floor 40 (was min 35.51); manifest bytes and README/spec rows updated.
+
+- **Spec and class:** `models/specs/school-gym-the-gym.md` - **building** class, ink 0.030 m, bounds x -4.5..4.5, y 0..8.55, z -10.6..10.6 m (9 x 21.2 x 8.55 m). Built new from the spec part table (29 rows) as `models/school-gym-the-gym/school-gym-the-gym.glb` + `school-gym-the-gym.blend` + `school-gym-the-gym-paint.png`; builder scripts and the atlas painter are in `models/school-gym-the-gym/build/` (`layout.py`, `paint_atlas.py`, `build_school_gym_the_gym.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 29 parts, all hull, 0 detail (`Ground_Slab`, `Foundation`, `Body`, `Roof`, `Entry_Block`, `Entry_Pediment`, `Door_Leaf_L`, `Door_Leaf_R`, `Step_1`, `Step_2`, `Step_3`, `Door_Lantern_L`, `Door_Lantern_R`, `Name_Tablet`, `Win_PosX_1..5`, `Win_NegX_1..5`, `Back_Door`, `Back_Window`, `Gable_Vent`, `Weed_Front`, `Weed_Rear`); paint 4,654 tris (spec budget 4,654, every row exact; cap 6,000), ink 4,654 tris, total 9,308 (cap 20,000); 2 draws (paint `Gym_Paint`, ink `Gym_ink`), 2 materials (`mat_school-gym-the-gym`, `ink`), 1 atlas `TX_Gym_paint` 1024 px (29 tiles, 3 value bands + hatching on every tile); GLB 756,568 B (738.8 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 29 hull parts (src 2,385 verts / 4,654 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 2,408 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 plus finalize stage 8, with a `.blend` save after each stage; origin at ground centre, front -Z (+Y up); barrel roof ridge runs along Z, front entry on -Z, back exit on +Z, five arched windows near each long side (+-X) at x +-4.11; root `school-gym-the-gym` with 29 preserved source names as empties (`Gym_<Part>`, e.g. `Gym_Door_Leaf_L`, `Gym_Door_Leaf_R`, `Gym_Door_Lantern_L`, `Gym_Door_Lantern_R`, `Gym_Back_Door`, `Gym_Win_PosX_1` ... `Gym_Win_PosX_5`, `Gym_Win_NegX_1` ... `Gym_Win_NegX_5`, `Gym_Back_Window`) and extras `source_mesh_count=29`, `source_tris=4654`, `source_bounds=[-4.5, 0.0, -10.6, 4.5, 8.55, 10.6]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 29 rows summing 4,654; `scn.audit_class=building`, `scn.audit_size_m=9.0,21.2,8.55`. Flush: Ground_Slab x -4.5..4.5, y 0..0.15, z -10.6..10.6 (apron top y 0.15); Foundation x -4.15..4.15, y 0.15..0.65, z -9.2..9.6 on the slab top; Body x -4.05..4.05, y 0.65..6.85, z -9.0..9.4 on the foundation top; Roof x -4.45..4.45, y 6.85..8.55, z -9.4..9.8 on the body top (0.4 m overhang all round, top y 8.55 = model top); Entry_Block x -2.3..2.3, y 0.65..5.45, z -9.6..-9.0 (back face z -9.0 = body front, bottom y 0.65 = foundation top); Entry_Pediment x -2.6..2.6, y 5.45..5.95, z -9.8..-8.8 (bottom y 5.45 = entry block top, back overlaps the body front by 0.2); Door_Leaf_L x -1.13..-0.03 and Door_Leaf_R x 0.03..1.13, y 0.75..3.35, z -9.72..-9.56 (bottoms on step 3 top y 0.75, backs overlap the entry bay front z -9.6 by 0.04); Step_1 x -1.8..1.8, y 0.15..0.35, z -10.6..-9.8; Step_2 x -1.7..1.7, y 0.35..0.55, z -10.2..-9.6; Step_3 x -1.6..1.6, y 0.55..0.75, z -10.0..-9.5 (steps stack y 0.15..0.75, step 3 back overlaps the entry bay by 0.1); Door_Lantern_L x -2.1..-1.9 and Door_Lantern_R x 1.9..2.1, y 2.84..3.16, z -9.72..-9.56 (backs overlap the entry bay front by 0.04); Name_Tablet x -1.3..1.3, y 3.5..4.0, z -9.68..-9.56 (back overlaps the entry bay front by 0.04, sits above the doors); Win_PosX_1..5 x 4.02..4.20 and Win_NegX_1..5 x -4.20..-4.02, y 2.1..4.7, z -6.55..-5.45 / -3.55..-2.45 / -0.55..0.55 / 2.45..3.55 / 5.45..6.55 (each overlaps the brick wall by 0.03); Back_Door x 1.65..2.75, y 0.7..2.9, z 9.35..9.51; Back_Window x -2.8..-1.6, y 1.6..3.2, z 9.35..9.51 (both overlap the back wall z 9.4 by 0.05); Gable_Vent x -0.5..0.5, y 5.9..6.7, z -9.13..-8.99 (overlaps the front wall z -9.0 by 0.01, sits above the pediment); Weed_Front x -4.2..-3.4, y 0.15..0.65, z -9.1..-8.1 and Weed_Rear x 3.4..4.2, y 0.15..0.65, z 7.7..8.7 (on the apron at y 0.15, against the foundation corners). Shapes: Ground_Slab rect flat k=43 = 340; Foundation rect fan1 k=19 = 150; Body rect flat k=98 = 780; Roof barrel fan k=32 = 640 (10-point arched barrel cross-section: flat bottom, short sides, rounded top); Entry_Block rect flat k=33 = 260; Entry_Pediment pent fan k=15 = 150 (house profile, shallow pediment ridge); Door_Leaf_L/R rect fan1 k=19 = 150 each; Step_1/2/3 rect flat k=8 = 60 each; Door_Lantern_L/R pent fan k=5 = 50 each; Name_Tablet rect flat k=6 = 44; Win_PosX_1..5 and Win_NegX_1..5 rect fan k=15 = 120 each; Back_Door rect flat k=13 = 100; Back_Window rect flat k=13 = 100; Gable_Vent rect fan1 k=9 = 70; Weed_Front/Weed_Rear rect fan k=15 = 120 each.
+- **Paint:** one 1024 atlas `school-gym-the-gym-paint.png` (75,726 B), 29 tiles packed to max y 842; palette per spec rows - apron `#7A756C` asphalt + `#D6C3A3` faded court lines + `#56606A` cracks + `#6E7048` weeds; foundation `#8C7A64` + `#6A5040` damp band; body `#984436` + `#6A2E25` brick courses + `#B8664F` worn + `#D6C3A3` stone base paint; roof `#8B939C` + `#6E7048` sage + `#56606A` seams + `#A6512A` rust streaks (sage-grey, mid value, not near-black); entry block `#984436` + `#6A2E25` + `#D6C3A3` stone trim; pediment `#D6C3A3` + `#A8946F` + `#984436` shadow; doors `#4E5434` + `#6E7048` panels + `#3B4A5A` glass panes + `#C9AA56` handle paint (back door has no glass pane); steps `#B4B2A6` + `#8C7A64`; lanterns `#D6C3A3` warm lens paint + `#43332A` frame (no emission); name tablet `#D6C3A3` blank + `#A8946F` edge; windows `#3B4A5A` sepia glass + `#D6C3A3` arch + `#A8946F` sill (painted, no transparency); back window `#3B4A5A` + `#D6C3A3` trim; gable vent `#D6C3A3` frame + `#43332A` slat paint; weeds `#5A7830` + `#384820` + `#7C9648`. No readable lettering: the stone name tablet is blank with two faded blank lines, the doors are blank, the apron has faded court lines only, and there is no banner, mascot or logo.
+- **Nodes:** root `school-gym-the-gym`; `Gym_Paint`; `Gym_ink`; preserved empties `Gym_Ground_Slab` ... `Gym_Weed_Rear` (29, all `Gym_<Part>`). `data/game/building_overrides.json` and `MODEL_IDS` were not edited: the spec notes this id is not wired yet and asks the code lane for a new placement row (footprint [9, 21.2], clear [0, 0], pad 0, old null, collide true). The existing `high-school` slot (Lauderdale County High School campus, footprint [126, 52]) is a different id and stays untouched.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- fixpass1-school-gym-the-gym-readme -->
+
+- **Fix pass 4 (roof, SG4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: Gable_Vent moved to z -9.10 (proud 0.17 m, overlaps front wall 0.03 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG4-readme -->
+
+- **Fix pass 5 (doors, SG5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: door leaves and lanterns 0.20 m deep at z -9.68 (proud 0.18 m, overlap 0.02 m); tablet 0.16 m deep at z -9.66; back door 0.20 m deep at z 9.48 (overlap 0.02 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG5-readme -->
+
+- **Fix pass 6 (walls, SG6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: side windows moved to x +-4.13 (proud 0.17 m, overlap 0.01 m); back window moved to z 9.45 (overlap 0.03 m). Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG6-readme -->
+
+- **Fix pass 7 (ground, SG7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: weeds overlap the foundation corners by 0.02 m (Weed_Front z -9.68, Weed_Rear z 10.08); steps stay stacked on the apron. Counts unchanged: 29 parts, paint 4,654, ink 4,654, total 9,308.
+
+<!-- SG7-readme -->
+### Cemetery-The-Stones build (`cemetery-the-stones`)
+
+- **Fix pass 1 (audit pass 1):** UV aspect-fit per face in `assign_uv` (removes the 113-278x stretch); Gate_Lantern moved to x -2.4 on the left pillar top, clear of Gate_Arch; ink growth cap 0.045 m (was 0.075 m) and ink top clamped at 8.630 m; same-path guard before the atlas copy; atlas luma floor 40 (was min 33.69); manifest bytes and README/spec rows updated.
+
+- **Spec and class:** `models/specs/cemetery-the-stones.md` - **building** class, ink 0.030 m, bounds x -14..14, y 0..8.6, z -11..11 m (28 x 22 x 8.6 m). Built new from the spec part table (48 rows) as `models/cemetery-the-stones/cemetery-the-stones.glb` + `cemetery-the-stones.blend` + `cemetery-the-stones-paint.png`; builder scripts and the atlas painter are in `models/cemetery-the-stones/build/` (`layout.py`, `paint_atlas.py`, `build_cemetery_the_stones.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 48 parts, all hull, 0 detail (`Ground_Slab`, `Gravel_Path`, `Gate_Pillar_L/R`, `Gate_Arch`, `Gate_Lantern`, `Gate_Leaf_L/R`, `Fence_Front_L/R`, `Fence_Back`, `Fence_Left_X`, `Fence_Right_X`, `Fence_Post_1..8`, `Chapel_Body`, `Chapel_Roof`, `Chapel_Door`, `Chapel_Window`, `Chapel_Lantern`, `Chapel_Cross`, `Oak_Trunk`, `Oak_Canopy`, `Headstone_1..12`, `Cross_1/2`, `Bench_1/2`, `Notice_Board`, `Bush_Gate`, `Bush_Chapel`); paint 5,806 tris (spec budget 5,806, every row exact; cap 6,000), ink 5,806 tris, total 11,612 (cap 20,000); 2 draws (paint `Cemetery_Paint`, ink `Cemetery_ink`), 2 materials (`mat_cemetery-the-stones`, `ink`), 1 atlas `TX_Cemetery_paint` 1024 px (48 tiles, 3 value bands + hatching on every tile); GLB 959,552 B (937.1 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 48 hull parts (src 2,999 verts / 5,806 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 3,070 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-7 plus finalize stage 8, with a `.blend` save after each stage; origin at ground centre, front -Z (gate, front fence, gravel path), chapel shed rear-left (-X, +Z), old oak rear-right (+X, +Z); root `cemetery-the-stones` with 48 preserved source names as empties (`Cemetery_<Part>`, e.g. `Cemetery_Gate_Pillar_L`, `Cemetery_Gate_Arch`, `Cemetery_Gate_Leaf_L`, `Cemetery_Fence_Front_L`, `Cemetery_Fence_Back`, `Cemetery_Chapel_Body`, `Cemetery_Chapel_Roof`, `Cemetery_Oak_Trunk`, `Cemetery_Oak_Canopy`, `Cemetery_Headstone_1` ... `Cemetery_Headstone_12`, `Cemetery_Cross_1`, `Cemetery_Cross_2`) and extras `source_mesh_count=48`, `source_tris=5806`, `source_bounds=[-14.0, 0.0, -11.0, 14.0, 8.6, 11.0]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 48 rows summing 5,806; `scn.audit_class=building`, `scn.audit_size_m=28.0,22.0,8.6`. Flush: Ground_Slab x -14..14, y 0..0.2, z -11..11 (site plane at y 0.2); Gravel_Path x -1.5..1.5, y 0.2..0.28, z -9..3 on the slab top; Gate_Pillar_L/R x -2.6..-1.6 / 1.6..2.6, y 0.2..2.1, z -10.95..-9.95 on the slab top; Gate_Arch x -2.2..2.2, y 2.1..2.6, z -10.625..-10.275 (bottom y 2.1 = pillar tops; ends x +-2.2 sit on the pillars; pentagon profile with ridge along x at z -10.45); Gate_Lantern x -2.25..-1.95, y 2.1..2.5, z -10.6..-10.3 on the left pillar top y 2.1; Gate_Leaf_L x -1.6..0 and Gate_Leaf_R x 0..1.6, y 0.2..1.9, z -10.5..-10.4 (leaves meet at x 0 and touch the pillar inner faces x +-1.6); Fence_Front_L x -13.9..-2.6 and Fence_Front_R x 2.6..13.9, y 0.2..1.6, z -10.5..-10.4 (inner ends touch the pillar outer faces x +-2.6); Fence_Back x -13.9..13.9, y 0.2..1.6, z 10.7..10.8; Fence_Left_X x -13.95..-13.85 and Fence_Right_X x 13.85..13.95, y 0.2..1.6, z -10.45..10.75 (meet the front and back fence lines); Fence_Post_1..8 0.14 x 1.7 x 0.14, y 0.2..1.9, at (-12, -10.45), (-6.5, -10.45), (6.5, -10.45), (12, -10.45), (-13.9, -5), (13.9, 5), (-9, 10.75), (9, 10.75) (posts overlap the fence panels and stand 0.3 m above the fence top y 1.6); Chapel_Body x -8.6..-4.4, y 0.2..3.0, z 4.4..8.0 on the slab top; Chapel_Roof x -8.9..-4.1, y 3.0..4.4, z 4.1..8.3 (gable, ridge along x at z 6.2, y 4.4; eaves y 3.0; 0.3 m overhang front and back, 0.3 m at each end); Chapel_Door x -7..-6, y 0.2..2.2, z 4.28..4.42 (back 0.02 m into the body front z 4.4; pentagon profile with pointed top at y 2.2; bottom on the slab top y 0.2); Chapel_Window x -4.42..-4.26, y 1.5..2.3, z 5.8..6.6 (back 0.02 m into the body right face x -4.4); Chapel_Lantern x -5.9..-5.7, y 2.05..2.35, z 4.26..4.42 (back 0.02 m into the body front z 4.4; pentagon profile); Chapel_Cross x -6.57..-6.43, y 4.4..5.1, z 6.13..6.27 on the roof ridge top y 4.4; Oak_Trunk x 3.5..4.9, y 0.2..4.2, z 2.7..4.1 (10-sided, on the slab top); Oak_Canopy x 0.4..8.0, y 4.2..8.6, z -0.1..6.9 (octagon profile in y-z, bottom y 4.2 = trunk top, top y 8.6 = model top); Headstone_1..12 pentagon profile (flat bottom, vertical sides, shallow ridge top) on the slab top y 0.2, z depth 0.16-0.18: H1 x -11.4..-10.6, y 0.2..1.3, z -7.59..-7.41; H2 x -8.9..-8.1, y 0.2..1.3, z -8.09..-7.91; H3 x -6.15..-5.45, y 0.2..1.2, z -7.28..-7.12; H4 x 2.8..3.6, y 0.2..1.4, z -7.59..-7.41; H5 x 5.25..5.95, y 0.2..1.1, z -8.28..-8.12; H6 x 8.6..9.4, y 0.2..1.3, z -7.49..-7.31; H7 x -11.15..-10.45, y 0.2..1.2, z -3.68..-3.52; H8 x -8.15..-7.45, y 0.2..1.1, z -3.08..-2.92; H9 x 6.0..6.8, y 0.2..1.3, z -2.49..-2.31; H10 x 9.45..10.15, y 0.2..1.2, z -3.28..-3.12; H11 x -3.8..-3.0, y 0.2..1.3, z 2.51..2.69; H12 x 10.05..10.75, y 0.2..1.1, z 3.92..4.08; Cross_1 x -10.45..-9.95, y 0.2..1.4, z 1.52..1.68 and Cross_2 x 8.35..8.85, y 0.2..1.3, z 7.32..7.48 (cross silhouette profile, 12 points, 2 rings); Bench_1 x -4.9..-3.1, y 0.2..1.0, z 0.9..1.5 and Bench_2 x 5.1..6.9, y 0.2..1.0, z 8.5..9.1 on the slab top; Notice_Board x -4.8..-3.6, y 0.5..1.3, z -10.44..-10.32 (mounted on the front fence: back overlaps the fence panel z -10.5..-10.4 by 0.04); Bush_Gate x -10.6..-8.4, y 0.2..1.1, z -10.7..-9.3 on the slab top by the gate; Bush_Chapel x -4.9..-3.1, y 0.2..1.0, z 8.0..9.6 on the slab top, touching the chapel back face z 8.0. Shapes: Ground_Slab rect flat k=58 = 460; Gravel_Path rect fan k=10 = 80; Gate_Pillar_L/R rect fan k=25 = 200 each; Gate_Arch pent fan k=13 = 130; Gate_Lantern rect flat k=8 = 60; Gate_Leaf_L/R rect fan k=20 = 160 each; Fence_Front_L/R rect flat k=23 = 180 each; Fence_Back rect fan k=25 = 200; Fence_Left_X/Right_X rect fan1 k=19 = 150 each; Fence_Post_1..8 rect fan k=5 = 40 each; Chapel_Body rect flat k=53 = 420; Chapel_Roof gable fan k=19 = 380 (10-point folded gable profile, ridge along x); Chapel_Door pent fan k=9 = 90; Chapel_Window rect flat k=8 = 60; Chapel_Lantern pent fan k=5 = 50; Chapel_Cross rect fan k=5 = 40; Oak_Trunk ngon10 fan k=13 = 260 (10-sided); Oak_Canopy oct flat k=39 = 620; Headstone_1..12 pent fan k=5 = 50 each; Cross_1/2 cross fan1 k=2 = 46 each (12-point stone cross silhouette); Bench_1/2 rect flat k=13 = 100 each; Notice_Board rect flat k=6 = 44; Bush_Gate/Bush_Chapel rect fan k=20 = 160 each.
+- **Paint:** one 1024 atlas `cemetery-the-stones-paint.png` (123,334 B), 48 tiles packed to max y 1,006; palette per spec rows - ground `#6E7048` + `#384820` weeds + `#8C7A64` gravel paint; gravel path `#B4B2A6` + `#A8946F` + `#8C7A64`; pillars `#B4B2A6` + `#8C7A64` + `#5A7830` moss; arch `#43332A` + `#A6512A` rust + `#D6C3A3` blank panel; lanterns `#E8A43A` warm lens paint + `#43332A` frame (no emission); gate leaves `#43332A` + `#A6512A` rust + `#56606A` scrolls; fences `#43332A` + `#A6512A` rust + `#56606A` pickets; posts `#43332A` + `#A6512A`; chapel body `#B4B2A6` + `#8C7A64` + `#5A7830` moss; roof `#6A5040` + `#43332A` + `#907060` + `#A6512A` rust (mid brown, not near-black); door `#6A5040` + `#43332A` + `#C9AA56` handle; window `#3B4A5A` sepia glass + `#D6C3A3` trim (no transparency); cross `#6A5040` + `#43332A`; trunk `#6A5040` + `#43332A` bark + `#5A7830` moss; canopy `#5A7830` + `#384820` + `#7C9648` + `#8C8F63` hanging moss; headstones `#B4B2A6` + `#8C7A64` + `#5A7830` moss + `#43332A` blank lines; crosses `#B4B2A6` + `#8C7A64` + moss; benches `#6A5040` + `#907060`; notice board `#6A5040` + `#D6C3A3` blank panel; bushes `#5A7830` + `#384820` + `#7C9648`. No readable lettering: the gate arch is a blank rusted panel, headstone inscriptions are blank weathered lines, and the notice board is blank (paint only).
+- **Nodes:** root `cemetery-the-stones`; `Cemetery_Paint`; `Cemetery_ink`; preserved empties `Cemetery_Ground_Slab` ... `Cemetery_Bush_Chapel` (48, all `Cemetery_<Part>`). `data/game/building_overrides.json` and `MODEL_IDS` were not edited: the spec notes this id is not wired yet and asks the code lane for a new placement row (footprint [28, 22], clear [0, 0], pad 0, old null, collide false because the grounds are walkable; fence, gate pillars and chapel need per-part colliders game-side). The old planned slot `cemetery-gate` is a different reserved id (no row) and stays untouched.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- fixpass1-cemetery-the-stones-readme -->
+
+- **Fix pass 4 (roof, CM4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: Chapel_Cross raised to y 4.4..5.25 (0.15 m taller). Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM4-readme -->
+
+- **Fix pass 5 (doors, CM5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: gate arch/lantern/leaves moved 0.03-0.04 m forward; chapel door and lantern moved 0.01-0.02 m proud; notice board moved 0.06 m forward. Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM5-readme -->
+
+- **Fix pass 6 (walls, CM6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: chapel window moved 0.01 m proud; fence posts raised to y 0.2..2.0 (0.1 m taller). Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM6-readme -->
+
+- **Fix pass 7 (ground, CM7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: headstones, crosses, benches and bushes raised 0.1 m taller from the same base y 0.2. Counts unchanged: 48 parts, paint 5,806, ink 5,806, total 11,612.
+
+<!-- CM7-readme -->
+### Bridge-Broken-Span build (`bridge-broken-span`)
+
+- **Fix pass 1 (audit pass 1):** Twisted_Guardrail moved west to x 3.8..6.8 so it no longer bridges the 0.9 m gap x 6.8..7.7; Fallen_Chunk moved west to x 4.4..9.0, clear of Abutment_East; UV aspect-fit per face in `assign_uv`; gen_prism axis-x rings shift with pos x; ink growth cap 0.045 m (was 0.075 m) and ink top clamped at 8.630 m; same-path guard before the atlas copy; atlas luma floor 40 (was min 37.21); manifest bytes and README/spec rows updated.
+
+- **Spec and class:** `models/specs/bridge-broken-span.md` - **building** class, ink 0.030 m, bounds x -12..12, y 0..8.6, z -4.5..4.5 m (24 x 9 x 8.6 m). Built new from the spec part table (28 rows) as `models/bridge-broken-span/bridge-broken-span.glb` + `bridge-broken-span.blend` + `bridge-broken-span-paint.png`; builder scripts and the atlas painter are in `models/bridge-broken-span/build/` (`layout.py`, `paint_atlas.py`, `build_bridge_broken_span.py`, `precheck_layout.py`, `strip_glb_extras.py`).
+- **Numbers (this build):** 28 parts, all hull, 0 detail (`Creek_Slab`, `Deck`, `East_Stub`, `Fallen_Chunk`, `Rubble_A`, `Rubble_B`, `Pier`, `Pier_Cap`, `Abutment_West`, `Abutment_East`, `Guardrail_Front_Rail`, `Guardrail_Front_Post_1..5`, `Guardrail_Back_Rail`, `Guardrail_Back_Post_1..4`, `Twisted_Guardrail`, `Barricade_Approach`, `Barricade_Collapse`, `Kudzu_Bank_L`, `Kudzu_Bank_R`, `Kudzu_Deck`, `Deck_Rubble`); paint 4,354 tris (spec budget 4,354, every row exact; cap 6,000), ink 4,354 tris, total 8,708 (cap 20,000); 2 draws (paint `BrokenSpan_Paint`, ink `BrokenSpan_ink`), 2 materials (`mat_bridge-broken-span`, `ink`), 1 atlas `TX_BrokenSpan_paint` 1024 px (28 tiles, 3 value bands + hatching on every tile); GLB 712,224 B (695.5 KB) < 1,536 KB; ink 0.030 m, one merged shell over all 28 hull parts (src 2,233 verts / 4,354 tris; max displacement 0.0450 m (cap 0.045 m; clamped/grounded counters in the build log), 2,240 inner dropped).
+- **Geometry notes:** built live in the open Blender window on Air12_Lite (MCP) in stages 0-6 plus finalize stage 7, with a `.blend` save after each stage; origin at ground centre, front -Z (+Y up); approach and west abutment at -X, broken gap x 6.8..7.7 and fallen chunk at +X; root `bridge-broken-span` with 28 preserved source names as empties (`BrokenSpan_<Part>`, e.g. `BrokenSpan_Deck`, `BrokenSpan_East_Stub`, `BrokenSpan_Pier`, `BrokenSpan_Abutment_West`, `BrokenSpan_Abutment_East`, `BrokenSpan_Guardrail_Front_Rail`, `BrokenSpan_Guardrail_Back_Rail`, `BrokenSpan_Twisted_Guardrail`, `BrokenSpan_Barricade_Approach`, `BrokenSpan_Barricade_Collapse`, `BrokenSpan_Fallen_Chunk`) and extras `source_mesh_count=28`, `source_tris=4354`, `source_bounds=[-12.0, 0.0, -4.5, 12.0, 8.6, 4.5]`, `hull_skips=[]`, `dropped_parts=[]`, `ink.hull_parts` 28 rows summing 4,354; `scn.audit_class=building`, `scn.audit_size_m=24.0,9.0,8.6`. Flush: Creek_Slab x -12..12, y 0..0.3, z -4.5..4.5 (creek top y 0.30); Deck x -12..6.8, y 7.0..7.6, z -3.65..3.65; East_Stub x 7.7..12, y 7.0..7.6, z -3.65..3.65; open gap x 6.8..7.7 at deck level (0.9 m, no geometry); Fallen_Chunk x 7.4..12, y 0.2..0.8, z -1.7..3.7 (bottom 0.1 m into the creek slab, not floating); Rubble_A x 7.5..9.3, y 0.2..1.1, z -3.0..-1.4; Rubble_B x 7.0..8.2, y 0.2..0.9, z -3.6..-2.4; Pier x 1.3..2.7, y 0..7.0, z -1.2..1.2; Pier_Cap x 0.7..3.3, y 6.6..7.0, z -2.4..2.4 (cap overlaps the pier top and touches the deck bottom y 7.0); Abutment_West x -12..-8, y 0..7.0, z -4.3..4.3; Abutment_East x 9..12, y 0..7.0, z -4.3..4.3 (both tops y 7.0 touch the deck/stub bottoms); Guardrail_Front_Rail x -11.9..5.1, y 7.825..8.175, z -3.65..-3.45; Guardrail_Front_Post_1..5 0.16 x 0.7 x 0.16, y 7.6..8.3, z -3.66..-3.50 at x -11, -7, -3, 1, 5 (bottoms on deck top y 7.6, tops y 8.3 = guardrail top, posts overlap the rail); Guardrail_Back_Rail x -11.9..5.1, y 7.825..8.175, z 3.45..3.65; Guardrail_Back_Post_1..4 0.16 x 0.7 x 0.16, y 7.6..8.3, z 3.50..3.66 at x -11, -7, -3, 1; Twisted_Guardrail x 5.1..8.1, y 6.9..7.3, z 2.95..3.85 (hangs at the back edge below deck top y 7.6, so the 0.9 m gap at deck level stays open); Barricade_Approach x -9.05..-8.55, y 7.6..8.6, z -3.2..2.4 (on deck top y 7.6, top y 8.6 = model top); Barricade_Collapse x 5.65..6.15, y 7.6..8.6, z -2.5..1.7 (on deck top near the collapse edge); Kudzu_Bank_L x -6.2..-3.8, y 0.3..1.5, z -4.5..-2.5 (on creek slab top y 0.3); Kudzu_Bank_R x 2.2..4.2, y 0.3..1.3, z 2.8..4.4 (on creek slab top); Kudzu_Deck x -11.7..-10.1, y 7.6..8.5, z -3.6..-2.2 (on deck top, grows over the front rail corner); Deck_Rubble x 4.9..6.7, y 7.6..8.0, z 0.9..3.5 (on deck top at the collapse edge). Shapes: Creek_Slab rect flat k=53 = 420; Deck rect fan k=70 = 560; East_Stub rect flat k=23 = 180; Fallen_Chunk rect fan k=35 = 280; Rubble_A rect fan k=15 = 120; Rubble_B pent fan k=9 = 90 (mound profile, flat bottom on the creek); Pier rect flat k=28 = 220; Pier_Cap rect flat k=13 = 100; Abutment_West rect flat k=43 = 340; Abutment_East rect fan k=35 = 280; Guardrail_Front_Rail rect flat k=23 = 180; Guardrail_Front_Post_1..5 rect fan k=5 = 40 each; Guardrail_Back_Rail rect fan k=20 = 160; Guardrail_Back_Post_1..4 rect flat k=5 = 36 each; Twisted_Guardrail rect fan1 k=19 = 150; Barricade_Approach rect flat k=23 = 180; Barricade_Collapse rect fan k=20 = 160; Kudzu_Bank_L pent fan k=17 = 170 (mound profile, flat bottom on the creek); Kudzu_Bank_R rect flat k=18 = 140; Kudzu_Deck rect fan1 k=19 = 150; Deck_Rubble pent fan k=13 = 130 (mound profile, flat bottom on the deck).
+- **Paint:** one 1024 atlas `bridge-broken-span-paint.png` (113,248 B), 28 tiles packed to max y 970; palette per spec rows - creek `#4F7C82` + `#3B4A5A` current paint + `#6A5040` mud banks + `#5A7830` moss (matte painted slab, no transparency, no emission); deck and east stub `#7A756C` asphalt + `#56606A` cracks + `#C9AA56` faded centre line + `#A6512A` exposed rebar paint at the jagged broken ends; fallen chunk `#7A756C` + `#B4B2A6` broken concrete + `#A6512A` rebar + `#5A7830` moss; rubble `#B4B2A6` + `#8C7A64` (+ `#A6512A` rebar on Rubble_A and Deck_Rubble); pier `#B4B2A6` + `#6E7048` moss + `#56606A` water stain; pier cap `#B4B2A6` + `#8C7A64`; abutments `#B4B2A6` + `#8C7A64` (+ `#56606A` cracks on the west one) + `#5A7830` moss; guardrails `#A6512A` + `#6E3320` + `#8B939C` worn steel; posts `#56606A` + `#A6512A` rust; twisted guardrail `#A6512A` + `#6E3320` + `#56606A`; barricades `#A6512A` + `#D6C3A3` stripes + `#C9AA56` + `#43332A` legs (the collapse barricade has a blank `#43332A` sign panel with a cream border); kudzu `#5A7830` + `#384820` + `#7C9648`. No readable lettering: the barricades carry blank orange/cream stripes and the collapse barricade sign panel is blank with two faded blank lines (no text, no arrow, no logo).
+- **Nodes:** root `bridge-broken-span`; `BrokenSpan_Paint`; `BrokenSpan_ink`; preserved empties `BrokenSpan_Creek_Slab` ... `BrokenSpan_Deck_Rubble` (28, all `BrokenSpan_<Part>`). `data/game/building_overrides.json` and `MODEL_IDS` were not edited: the spec notes this id is not wired yet and asks the code lane for a new placement row (footprint [24, 9], clear [0, 0], pad 0, old null, collide false because the creek and the 0.9 m gap are traversal features; deck, guardrails and barricades need per-part colliders game-side). The old planned slot `broken-span-bridge` is a different reserved id (no row) and stays untouched.
+- **Not verified in this lane:** no audits, no audit sub-agents, no GLB inspection or `verify_game_glb.py`, no `check_model_spec.py` / spec checker, no checks beyond a local precheck of the layout and the atlas builder, no test renders or screenshots, no browser tests, no in-game swap, no live deploy; manual mouse/keyboard input in Blender was not used (MCP only).
+
+<!-- fixpass1-bridge-broken-span-readme -->
+
+- **Fix pass 4 (roof, BR4):** roof tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: guardrail posts raised to y 7.6..8.4 (0.1 m taller). Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR4-readme -->
+
+- **Fix pass 5 (doors, BR5):** doors tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: fallen chunk raised to y 0.2..0.9; rubble A/B and deck rubble 0.1 m taller from the same base. Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR5-readme -->
+
+- **Fix pass 6 (walls, BR6):** walls tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: deck raised to y 7.0..7.65 (0.05 m thicker top). Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR6-readme -->
+
+- **Fix pass 7 (ground, BR7):** ground tiles repainted clean (3 value bands, crisp seams/joints, fasteners; no hatch/blobs/wear); raised geometry: kudzu banks raised 0.1 m taller from the creek top y 0.3. Counts unchanged: 28 parts, paint 4,354, ink 4,354, total 8,708.
+
+<!-- BR7-readme -->
 
 ### Farm-The-Orchard build (`farm-the-orchard`)
 

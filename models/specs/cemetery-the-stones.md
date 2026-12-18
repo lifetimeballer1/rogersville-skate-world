@@ -28,7 +28,7 @@
 | Gate_Pillar_L | stone gate pillar | 1 × 1.9 × 1 | -2.1, 1.15, -10.45 | #B4B2A6 + #8C7A64 + #5A7830 moss | 200 | hull |
 | Gate_Pillar_R | stone gate pillar | 1 × 1.9 × 1 | 2.1, 1.15, -10.45 | #B4B2A6 + #8C7A64 + #5A7830 moss | 200 | hull |
 | Gate_Arch | iron gate arch with blank name panel | 4.4 × 0.5 × 0.35 | 0, 2.35, -10.45 | #43332A + #A6512A rust + #D6C3A3 blank panel | 130 | hull |
-| Gate_Lantern | lantern on left pillar | 0.3 × 0.4 × 0.3 | -2.1, 2.3, -10.45 | #E8A43A warm lens paint + #43332A frame | 60 | hull |
+| Gate_Lantern | lantern on left pillar | 0.3 × 0.4 × 0.3 | -2.4, 2.3, -10.45 | #E8A43A warm lens paint + #43332A frame | 60 | hull |
 | Gate_Leaf_L | iron gate leaf with scroll paint | 1.6 × 1.7 × 0.1 | -0.8, 1.05, -10.45 | #43332A + #A6512A rust + #56606A | 160 | hull |
 | Gate_Leaf_R | iron gate leaf with scroll paint | 1.6 × 1.7 × 0.1 | 0.8, 1.05, -10.45 | #43332A + #A6512A rust + #56606A | 160 | hull |
 | Fence_Front_L | iron fence panel, painted pickets | 11.3 × 1.4 × 0.1 | -8.25, 0.9, -10.45 | #43332A + #A6512A rust + #56606A | 180 | hull |
@@ -78,8 +78,8 @@
 - Solidify 0.03 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.03 m).
 - **Hull manifest:** 48 hull, 0 detail parts (48 rows). Hull: Ground_Slab, Gravel_Path, Gate_Pillar_L, Gate_Pillar_R, Gate_Arch, Gate_Lantern, Gate_Leaf_L, Gate_Leaf_R, Fence_Front_L, Fence_Front_R, Fence_Back, Fence_Left_X, Fence_Right_X, Fence_Post_1, Fence_Post_2, Fence_Post_3, Fence_Post_4, Fence_Post_5, Fence_Post_6, Fence_Post_7, Fence_Post_8, Chapel_Body, Chapel_Roof, Chapel_Door, Chapel_Window, Chapel_Lantern, Chapel_Cross, Oak_Trunk, Oak_Canopy, Headstone_1, Headstone_2, Headstone_3, Headstone_4, Headstone_5, Headstone_6, Headstone_7, Headstone_8, Headstone_9, Headstone_10, Headstone_11, Headstone_12, Cross_1, Cross_2, Bench_1, Bench_2, Notice_Board, Bush_Gate, Bush_Chapel. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
-- Ink material `ink`: base #2A1C14, roughness 0.95, metallic 0, specular 0.10, emission 0, alpha 1. Vertex colour `Col` (Byte Color, Face Corner): light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_cemetery-the-stones`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, no other maps. Ink coverage max 0.03 m (limit 0.085 m).
+- Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
+- Painted material `mat_cemetery-the-stones`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 8.630 m; UVs aspect-fit per face.
 
 ## Collision and use
 
@@ -102,3 +102,29 @@
 - [ ] Collision box matches Bounds: x -14..14, y 0..8.6, z -11..11 m
 - [ ] Budget: paint tris 5806 / cap 6000; ink tris 5806; total 11612 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 48 hull, 0 detail parts (see Ink)
+
+<!-- fixpass1-cemetery-the-stones-spec -->
+
+## roof fix round 1 (CM4)
+
+- roof tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: Chapel_Cross raised to y 4.4..5.25 (0.15 m taller). Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM4-spec -->
+
+## doors fix round 1 (CM5)
+
+- doors tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: gate arch/lantern/leaves moved 0.03-0.04 m forward; chapel door and lantern moved 0.01-0.02 m proud; notice board moved 0.06 m forward. Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM5-spec -->
+
+## walls fix round 1 (CM6)
+
+- walls tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: chapel window moved 0.01 m proud; fence posts raised to y 0.2..2.0 (0.1 m taller). Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM6-spec -->
+
+## ground fix round 1 (CM7)
+
+- ground tiles repainted clean: 3 flat value bands, crisp seams/joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: headstones, crosses, benches and bushes raised 0.1 m taller from the same base y 0.2. Counts unchanged: paint 5806, ink 5806, total 11612.
+
+<!-- CM7-spec -->

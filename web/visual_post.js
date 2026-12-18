@@ -284,17 +284,20 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   const texel = new THREE.Vector2(1, 1);
 
   const grade = {
+    // Slice 1 grade defaults (visual_grade.js Noon); game.js composes the
+    // per-phase/zone/wet/dread grade every frame via setGrade. Bloom
+    // threshold is high so only fire/lamps/windows bloom, never sky/road.
     bloomStrength: 0.15,
-    bloomThreshold: hdr ? 1.25 : 0.78,
+    bloomThreshold: hdr ? 1.40 : 0.95,
     bloomKnee: 0.35,
-    temperature: 0.16,
+    temperature: -0.02,
     tint: 0.01,
-    saturation: 0.80,
-    contrast: 1.02,
-    shadowTint: new THREE.Color(0.007, 0.004, -0.0015),
-    highlightTint: new THREE.Color(0.022, 0.012, -0.003),
+    saturation: 0.70,
+    contrast: 1.05,
+    shadowTint: new THREE.Color(-0.003, -0.001, 0.005),
+    highlightTint: new THREE.Color(0.020, 0.010, -0.004),
     gradeStrength: 1.0,
-    vignette: 0.15,
+    vignette: 0.16,
     grain: 0.003,
     dither: 1.0,
     chromaticAberration: 0.0,

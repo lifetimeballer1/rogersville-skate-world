@@ -1,0 +1,1 @@
+school-gym-the-gym fix pass 1 (audit pass 1): weeds moved clear of Foundation, Back_Door extended to apron y 0.15, UV aspect-fit per face, axis-z ring shift, ink growth cap 0.045 m and top clamp 8.580 m, same-path guard, atlas luma floor 40, docs + manifest bytes.

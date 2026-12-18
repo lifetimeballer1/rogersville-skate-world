@@ -1,0 +1,1 @@
+bridge-broken-span fix pass 1 (audit pass 1): Twisted_Guardrail moved west off the gap, Fallen_Chunk moved west clear of Abutment_East, UV aspect-fit per face, axis-x ring shift, ink growth cap 0.045 m and top clamp 8.630 m, same-path guard, atlas luma floor 40, docs + manifest bytes.
