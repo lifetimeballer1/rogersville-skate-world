@@ -154,8 +154,10 @@ ok(consumer.blocksRecord(sample.id), 'active placement blocks its old town recor
 ok(!consumer.blocksRecord('osm/way/does-not-exist') && !consumer.blocksRecord(null),
   'unknown records not blocked');
 const boxes = consumer.clearBoxes();
-ok(boxes.length === d.active && boxes.every(b => b.halfW > 1 && b.halfD > 1),
-  'clear box per active placement with clearance ring');
+ok(boxes.length === d.active + (doc.mapClearBoxes || []).length
+  && boxes.every(b => b.halfW > 1 && b.halfD > 1)
+  && boxes.some(b => b.clearOnly && b.id === 'umc-51-old-mass'),
+  'clear box per active placement + clear-only old-mass boxes, clearance ring');
 
 // Blender-map cut: building-layer triangle inside a clear box is removed,
 // road-layer triangle at the same spot is protected.

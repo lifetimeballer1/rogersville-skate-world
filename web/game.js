@@ -57,7 +57,7 @@ import { loadBuildingPlacements, createBuildingOverrides } from './building_over
 import { loadProfile, saveProfile } from './survival_save.js';
 import { RESOURCE_IDS } from './ids.js';
 import { streamRng } from './prng.js';
-import { planLootPlaces, createLootDirector } from './loot_director.js';
+import { planLootPlaces, createLootDirector, ROUTE_STOPS } from './loot_director.js';
 import { createSiegeDirector } from './siege.js';
 import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
@@ -12031,6 +12031,7 @@ function initSurvival(poisData, siteData) {
       bounds: town.bounds,
       baseSites: baseSitesList,
       entrance: START_1295, // guarantee first cache within 50m of 1295 spawn
+      routeStops: ROUTE_STOPS, // searchable travel beats on the drive to town
       seed: survivalProfile.seed,
       groundHeight: (x, y) => { const z = sampleGroundGrid(x, y); return Number.isFinite(z) ? z : undefined; },
       max: 60,

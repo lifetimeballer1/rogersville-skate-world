@@ -6,7 +6,10 @@ hard cap per Layout A zone. New assets only: every modelId must be a
 modeled GLB in models/manifest.json; ref-only ids spawn nothing.
 
 Guards (AGENTS.md + Layout A plan):
-  >8 m from road centreline (offset 9-14 m), >11 m from building
+  >8 m from road centreline (offset 9-14 m) AND centre clears EVERY road
+  ribbon by >=1.25 m (widths mirror web/loot_places.js ROAD_W, US-72 17 m;
+  offsetting from one road used to land props on crossing/parallel roads),
+  >11 m from building
   footprints, outside water polygons, 30 m clear of 1295 spawn and
   1205 home, 15 m clear of the guided 1295->1205 route, pairwise
   spacing >= 6 m. Confidence: estimated (seeded dressing, not surveyed).
@@ -88,6 +91,21 @@ def dist_seg(px, py, ax, ay, bx, by):
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
+ROAD_W = {"motorway": 14, "trunk": 12, "primary": 11, "secondary": 9,
+          "tertiary": 7.5, "residential": 6.5, "living_street": 5,
+          "service": 4, "unclassified": 6, "track": 3.5, "path": 2.5,
+          "footway": 2}
+
+
+def road_half_width(road):
+    toks = [t for t in ''.join(
+        c if c.isalnum() else ' ' for c in (road.get("name") or "").lower()
+    ).split() if t]
+    if "72" in toks and ("us" in toks or "united" in toks):
+        return 17 / 2
+    return ROAD_W.get(road.get("highway"), 6) / 2
+
+
 def point_in_poly(px, py, pts):
     inside = False
     for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
@@ -132,14 +150,32 @@ def main():
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         building_grid.add(sum(xs) / len(xs), sum(ys) / len(ys), pts)
-    water = [w for w in town.get("water", []) if len(w) >= 3]
+    water = []
+    for w in town.get("water", []):
+        pts = w.get("pts") if isinstance(w, dict) else w
+        if pts and len(pts) >= 3:
+            water.append(pts)
     water_grid = Grid(200)
     for pts in water:
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         water_grid.add(sum(xs) / len(xs), sum(ys) / len(ys), pts)
 
+    road_grid = Grid(40)
+    for r in town["roads"]:
+        pts = r.get("pts") or []
+        half = road_half_width(r)
+        for a, b in zip(pts, pts[1:]):
+            # index along the segment so long rural segments are found
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) // 30))
+            for i in range(n + 1):
+                road_grid.add(a[0] + (b[0] - a[0]) * i / n,
+                              a[1] + (b[1] - a[1]) * i / n, (a, b, half))
+
     def clear(x, y):
+        for a, b, half in road_grid.near(x, y, 60):
+            if dist_seg(x, y, *a, *b) <= half + 1.25:
+                return False
         if math.hypot(x - SPAWN_1295[0], y - SPAWN_1295[1]) < 30:
             return False
         if math.hypot(x - HOME_1205[0], y - HOME_1205[1]) < 30:
@@ -233,7 +269,7 @@ def main():
         "frame": "town.json scene metres",
         "roads": "actual Rogersville roads, read-only exact from town.json",
         "rule": "new assets only; ref-only ids spawn nothing",
-        "guards": {"roadClearM": 8, "buildingClearM": 11,
+        "guards": {"roadClearM": 8, "roadRibbonClearM": 1.25, "buildingClearM": 11,
                    "spawnHomeClearM": 30, "guidedRouteClearM": 15,
                    "minPairwiseM": MIN_PAIRWISE_M},
         "zones": [{"id": z, "propSpacingM": list(cfg["spacing"]),

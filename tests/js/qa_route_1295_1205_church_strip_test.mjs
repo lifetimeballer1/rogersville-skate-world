@@ -11,7 +11,7 @@ import { START_1295, HOME_1205 } from '../../web/start_route.js';
 const town = JSON.parse(fs.readFileSync(new URL('../../town.json', import.meta.url), 'utf8'));
 const router = createRoadRouter(town.roads);
 
-const CHURCH_51 = { x: 1108, y: -1091 }; // glb/authored/umc-51-turner-lindsey centroid
+const CHURCH_51 = { x: 1065, y: -1091 }; // relocated west off Turner Lane 2026-12-18 (centroid was in the road)
 const STRIP = { x: 2180, y: -2650 };     // pois.json strip / strip base site centre
 
 function assertSymmetry(label, fn) { fn(); console.log(`PASS ${label}`); }
@@ -26,8 +26,8 @@ function leg(from, to, expectM, tolM, label) {
 }
 
 const day1 = leg(START_1295, HOME_1205, 152, 15, '1295->1205');
-leg(HOME_1205, CHURCH_51, 1218, 40, '1205->church51');
-leg(CHURCH_51, STRIP, 2411, 60, 'church51->strip');
+leg(HOME_1205, CHURCH_51, 1255, 40, '1205->church51');
+leg(CHURCH_51, STRIP, 2422, 60, 'church51->strip');
 leg(HOME_1205, STRIP, 3629, 80, '1205->strip direct');
 
 // The driven corridor must not pass through a building footprint. Sample
@@ -65,8 +65,10 @@ function assertCorridorClear(route, label, trimEndM = 0, trimStartM = 0) {
   console.log(`PASS ${label}: corridor clear of building footprints`);
 }
 assertCorridorClear(day1, '1295->1205');
-assertCorridorClear(router.route(HOME_1205, CHURCH_51), '1205->church51', 25);
-assertCorridorClear(router.route(CHURCH_51, STRIP), 'church51->strip', 0, 25);
+// 60 m trims: the off-road stub to the relocated church crosses the old
+// town.json church polygon, which is cut from the map at runtime.
+assertCorridorClear(router.route(HOME_1205, CHURCH_51), '1205->church51', 60);
+assertCorridorClear(router.route(CHURCH_51, STRIP), 'church51->strip', 0, 60);
 
 // Fixed 2026-12-17: road edges are two-way, routes home match routes out.
 assertSymmetry('route symmetry church51<->strip within 5 m', () => {

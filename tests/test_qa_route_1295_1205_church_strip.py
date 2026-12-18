@@ -105,8 +105,10 @@ def test_long_mile_hazard_cannot_touch_day1_leg():
 # ------------------------------------------------- QA fixes (2026-12-17) ----
 
 def test_church_landmark_anchor_matches_real_church():
+    # Relocated west off Turner Lane 2026-12-18: the authored centroid sat
+    # in the road, so the anchor is now ~43 m from the town.json centroid.
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
-    assert _dist(tuple(_landmark("church")["anchor"]), centre) < 30
+    assert _dist(tuple(_landmark("church")["anchor"]), centre) < 50
 
 
 def test_church_placement_spawns_a_church_model():
@@ -118,7 +120,8 @@ def test_first_light_poi_is_at_the_church_on_a_road():
     poi = POIS["first_light"]
     centre = _centroid(BUILDINGS[CHURCH_ID]["pts"])
     assert _dist((poi["x"], poi["y"]), centre) < 100
-    assert _nearest_road_m((poi["x"], poi["y"])) < 30
+    # West of Turner Lane since 2026-12-18 (~44.5 m), no longer in the road.
+    assert 30 < _nearest_road_m((poi["x"], poi["y"])) < 55
 
 
 def test_1205_lot_overlaps_no_building():

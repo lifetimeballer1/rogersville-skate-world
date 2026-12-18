@@ -35,7 +35,7 @@ def test_shipped_data_new_assets_actual_ends():
         'excluded': {'driveway:not_usable': 814,
                      'driveway:road_to_road': 20,
                      'parked_car:base_lot': 1},
-        'hooks_in': 1589, 'parked_cars': 196, 'street_signs': 184,
+        'hooks_in': 1589, 'parked_cars': 196, 'street_signs': 187  # 184 hook signs + 3 route approach signs,
     }
     manifest = json.loads((ROOT / 'models/manifest.json').read_text())
     manifest_ids = {m['id'] for m in manifest['models']}

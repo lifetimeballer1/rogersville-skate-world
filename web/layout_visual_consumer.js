@@ -391,11 +391,20 @@ export function createLayoutVisualConsumer({
   }
 
   function clearBoxes() {
-    return active.map(({ placement: p }) => ({
+    const boxes = active.map(({ placement: p }) => ({
       id: p.id, ax: p.anchor[0], ay: p.anchor[1], yaw: p.yaw,
       halfW: p.footprint[0] / 2 + CLEARANCE_M,
       halfD: p.footprint[1] / 2 + CLEARANCE_M,
     }));
+    // Clear-only boxes (data mapClearBoxes): old map mass left behind by a
+    // relocated placement. Cut regardless of layer name (protected layers
+    // still exempt) because the mass may sit in a non-cuttable layer.
+    for (const b of corridor.mapClearBoxes || []) {
+      boxes.push({ id: b.id, ax: b.anchor[0], ay: b.anchor[1], yaw: b.yaw,
+        halfW: b.footprint[0] / 2 + CLEARANCE_M,
+        halfD: b.footprint[1] / 2 + CLEARANCE_M, clearOnly: true });
+    }
+    return boxes;
   }
 
   // Old-building suppression, merged Blender map: cut building-layer
@@ -466,7 +475,8 @@ export function createLayoutVisualConsumer({
           if (hitAt(centre.x, -centre.z)) { mesh.visible = false; stats.hiddenMeshes++; }
           continue;
         }
-        if (!names.some(n => CUTTABLE.test(n))) continue;
+        const cuttable = names.some(n => CUTTABLE.test(n));
+        if (!cuttable && !(corridor.mapClearBoxes || []).length) continue;
         if (!geo.index) { stats.warnings.push(`skipped non-indexed mesh ${names.join('/')}`); continue; }
         const idx = geo.index.array;
         const posAttr = geo.getAttribute('position');
@@ -482,7 +492,8 @@ export function createLayoutVisualConsumer({
             mx += e[0] * p[a] + e[4] * p[a + 1] + e[8] * p[a + 2] + e[12];
             mz += e[2] * p[a] + e[6] * p[a + 1] + e[10] * p[a + 2] + e[14];
           }
-          if (hitAt(mx / 3, -mz / 3)) removed++;
+          const hit = hitAt(mx / 3, -mz / 3);
+          if (hit && (cuttable || hit.clearOnly)) removed++;
           else keep.push(idx[t], idx[t + 1], idx[t + 2]);
         }
         stats.trianglesBefore += idx.length / 3;

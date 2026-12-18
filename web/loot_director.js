@@ -81,6 +81,27 @@ export const DEFAULT_TABLES = Object.freeze({
   baseSiteRadiusM: 200,
 });
 
+// Travel beats on the 1295 -> Strip drive (3,715 m): searchable stops
+// promoted from roadside scatter props so no stretch of the drive is dead
+// time. Chainages ~480..3322 m, a stop every ~400-500 m. Coordinates are
+// off-asphalt (road clearance > 1.25 m, guard-tested); kinds reuse the
+// existing loot models. Reserved in the planner after the site guarantee,
+// displacing only surplus downtown building-adjacent places. Ids are pinned
+// so searched-state survives future coordinate nudges.
+export const ROUTE_STOPS = Object.freeze([
+  { id: 'route-stop-01', x: 487, y: -760, kind: 'shed', visualKind: 'toolbox', label: 'Roadside toolbox' },
+  { id: 'route-stop-02', x: 712.9, y: -857.2, kind: 'shed', visualKind: 'toolbox', label: 'Roadside toolbox' },
+  { id: 'route-stop-03', x: 1006, y: -871, kind: 'container', visualKind: 'crate', label: 'Roadside crate' },
+  { id: 'route-stop-04', x: 1100, y: -975, kind: 'container', visualKind: 'duffel', label: 'Roadside duffel' },
+  { id: 'route-stop-05', x: 1122, y: -1310, kind: 'wreck', visualKind: 'fuelcan', label: 'Abandoned pickup' },
+  { id: 'route-stop-06', x: 1119, y: -1606, kind: 'container', visualKind: 'crate', label: 'Roadside crate' },
+  { id: 'route-stop-07', x: 1127, y: -1850, kind: 'shed', visualKind: 'toolbox', label: 'Work shed' },
+  { id: 'route-stop-08', x: 1376, y: -2001, kind: 'wreck', visualKind: 'fuelcan', label: 'Fuel cache' },
+  { id: 'route-stop-09', x: 1704, y: -2108, kind: 'container', visualKind: 'duffel', label: 'Roadside duffel' },
+  { id: 'route-stop-10', x: 1994, y: -2266, kind: 'container', visualKind: 'duffel', label: 'Roadside duffel' },
+  { id: 'route-stop-11', x: 1891, y: -2481, kind: 'container', visualKind: 'crate', label: 'Roadside crate' },
+].map(Object.freeze));
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -510,7 +531,8 @@ function planLootPlacesInternal(opts = {}) {
     for (const p of placed) {
       if (Math.hypot(p.x - rx, p.y - ry) < spacing) return null;
     }
-    const id = kind + ':' + hash32(kind, rx.toFixed(1), ry.toFixed(1)).toString(16).padStart(8, '0');
+    const id = extra.id ? String(extra.id)
+      : kind + ':' + hash32(kind, rx.toFixed(1), ry.toFixed(1)).toString(16).padStart(8, '0');
     if (usedIds.has(id)) return null;
     const risk = Math.max(1, Math.min(3, Math.round(Number((tables.risk && tables.risk[kind]) || 1) + (extra.access === 'roof' ? 1 : 0))));
     const noiseRadius = Math.max(1, Number((tables.noiseRadius && tables.noiseRadius[kind]) || 12));
@@ -539,6 +561,7 @@ function planLootPlacesInternal(opts = {}) {
     if (Number.isFinite(Number(extra.buildingIndex))) place.buildingIndex = Number(extra.buildingIndex);
     if (extra.roofHeight !== undefined && Number.isFinite(Number(extra.roofHeight))) place.roofHeight = Math.round(Number(extra.roofHeight) * 100) / 100;
     if (extra.label) place.label = String(extra.label);
+    if (extra.visualKind) place.visualKind = String(extra.visualKind);
     usedIds.add(id);
     placed.push(place);
     return place;
@@ -611,6 +634,18 @@ function planLootPlacesInternal(opts = {}) {
         makePlace(kind, x, y, { noLock: true });
       }
     }
+  }
+
+  // 2.5 Reserve route-corridor travel beats (opts.routeStops) after the
+  // site guarantee, before building-adjacent fill: they displace only the
+  // surplus downtown tail, every site keeps its minimum. Invalid/off-road
+  // stops are skipped by makePlace's ground checks, never forced.
+  for (const stop of Array.isArray(opts.routeStops) ? opts.routeStops : []) {
+    if (placed.length >= ctx.limit) break;
+    if (!stop) continue;
+    makePlace(stop.kind || 'container', Number(stop.x), Number(stop.y),
+      { noLock: true, id: stop.id, visualKind: stop.visualKind,
+        label: stop.label || 'Roadside cache' });
   }
 
   // 3. Ground places beside buildings, one per building where possible.

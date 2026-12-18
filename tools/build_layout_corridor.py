@@ -44,9 +44,16 @@ def main():
         h=int(hashlib.sha256(b['id'].encode()).hexdigest()[:8],16)
         w=max(2,round((max(xs)-min(xs))/2)*2); d=max(2,round((max(ys)-min(ys))/2)*2)
         _,yaw=nearest_road(cx,cy)
+        # Road-clearance relocation: the authored UMC centroid sits in
+        # Turner Lane; the church placement lives west of the road.
+        if 'umc-51' in b['id']:
+            cx,cy=1065,-1091
+            src='relocated west off Turner Lane 2026-12-18 (authored centroid was in the road)'
+        else:
+            src='town.json building centroid (close, not exact)'
         placements.append({'id':b['id'],'zone':z,'modelId':'country-church' if 'umc-51' in b['id'] else pool[h%len(pool)],
           'anchor':[round(cx,1),round(cy,1)],'yaw':round(yaw,1),'footprint':[w,d],
-          'confidence':'estimated','source':'town.json building centroid (close, not exact)'})
+          'confidence':'estimated','source':src})
     placements.sort(key=lambda p:p['id'])
     doc={'version':1,'layout':'A-homestead-corridor','frame':'town.json scene metres',
       'roads':'actual Rogersville roads, read-only exact from town.json',
@@ -56,13 +63,19 @@ def main():
         [('homestead',[25,60]),('farm-belt',[20,50]),('strip-downtown',[8,15]),('lake-shallows',[20,50]),('north-woods',[25,60])]],
       'landmarks':[
         {'id':'spawn-1295','modelId':'prop-town-sign','anchor':[26,-630],'zone':'homestead','blueprint':'fence_gate'},
-        {'id':'base-1205','modelId':'base-house','anchor':[150,-685],'zone':'homestead','blueprint':'workbench'},
-        {'id':'church','modelId':'country-church','anchor':[1108.2,-1090.6],'zone':'homestead','blueprint':None},
+        {'id':'base-1205','modelId':'base-house','anchor':[154,-683],'zone':'homestead','blueprint':'workbench'},
+        {'id':'church','modelId':'country-church','anchor':[1065,-1091],'zone':'homestead','blueprint':None},
         {'id':'redrock','modelId':'redrock-fuel','anchor':[2476.8,-2668.4],'zone':'strip-downtown','blueprint':'generator'},
         {'id':'vault','modelId':'cypress-savings-bank','anchor':[2531.5,-2691.8],'zone':'strip-downtown','blueprint':None},
         {'id':'archive','modelId':'public-library','anchor':[2528.1,-2612.1],'zone':'strip-downtown','blueprint':None},
         {'id':'gym','modelId':'high-school','anchor':[2782.9,-2121.8],'zone':'strip-downtown','blueprint':'beacon'}],
+      'mapClearBoxes':[{'id':'umc-51-old-mass','anchor':[1110,-1088],'yaw':0,
+        'footprint':[20,28],'reason':'cut old Blender-map church mass left in Turner Lane after placement moved west; spawns nothing'}],
       'placements':placements}
+    for l in doc['landmarks']:
+        l['anchorSource']=('relocated west off Turner Lane 2026-12-18: authored centroid sat in the road; actual roads unchanged'
+          if l['id']=='church' else
+          'building override / town centroid, close not exact; actual roads unchanged')
     doc['landmarks']=[l for l in doc['landmarks'] if l['modelId'] in modeled]
     out=ROOT/'data/game/layout_corridor.json'
     out.write_text(json.dumps(doc,indent=1)+'\n')

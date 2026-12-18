@@ -23,7 +23,7 @@ export function fitScale(footprint, nominal){
   return Math.min(SCALE_MAX, Math.max(SCALE_MIN, s));
 }
 export function sanitizeCorridor(doc, modeledIds){
-  const out={zones:[],landmarks:[],placements:[],rejected:[]};
+  const out={zones:[],landmarks:[],placements:[],mapClearBoxes:[],rejected:[]};
   if(!doc||typeof doc!=='object'){out.rejected.push({id:null,reason:'not-an-object'});return out;}
   const modeled = modeledIds ? new Set(modeledIds) : null;
   const zoneIds = new Set(ZONES.map(z=>z.id));
@@ -36,6 +36,11 @@ export function sanitizeCorridor(doc, modeledIds){
       contract:{pivot:'ground-centre',gridM:GRID_M,clearanceM:CLEARANCE_M,scaleClamp:[SCALE_MIN,SCALE_MAX]}});
   }
   out.landmarks=(doc.landmarks||[]).filter(l=>l&&!REF_ONLY.includes(l.modelId)&&(!modeled||modeled.has(l.modelId)));
+  // Clear-only boxes: cut old Blender-map mass at a site whose placement
+  // moved (e.g. church out of Turner Lane); they spawn nothing.
+  out.mapClearBoxes=(doc.mapClearBoxes||[]).filter(b=>b&&Array.isArray(b.anchor)
+    &&Array.isArray(b.footprint)&&Number.isFinite(b.yaw))
+    .map(b=>({...b,footprint:[snapGrid(b.footprint[0]),snapGrid(b.footprint[1])]}));
   return out;
 }
 export function zoneCounts(placements){
