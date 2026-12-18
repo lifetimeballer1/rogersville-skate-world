@@ -2,3 +2,4 @@ bank-the-vault fix pass 1 (audit pass 1): UV aspect-fit per face, ink growth cap
 
 fix pass 4 (roof fail): clean roof tile + uniform 2x ping-pong roof UVs aligned to ribs; clean chimney tiles + raised 0.96 m cap collar (148 tris each); bush tones lifted, luma floor 44; spec Vault_<Part> nodes and ridge 5.5 m; README + manifest bytes.
 fix pass 5 (doors): 10 door-region tiles repainted clean; raised Door/Back_Door stiles, rails, panels, 3D handle bars; Entry_Surround pilasters+lintel; Plaque border; Lantern backplate/bars/hood/lens; step tread nosings + riser relief; ink cap 0.030 m; spec/README tri rows 3944/3944/7888.
+fix pass 6 (walls): 11 wall tiles repainted clean; Body compound boxes (plinth/cornice/pilasters/belt, rib rings removed); Foundation water-table ledge; windows recessed glass/frame/mullions/sill/3+1 bars; Canopy ribs/timber fascia/drip edge/2 brackets; column plinth+capital; bushes 5 lobes; spec/README tri rows 3040/3040/6080.

@@ -24,8 +24,8 @@
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | Ground_Slab | concrete and gravel bank lot slab | 15.4 × 0.15 × 10 | 0, 0.075, 0 | #B4B2A6 + #8C7A64 gravel + #6E7048 weeds | 260 | hull |
-| Foundation | stone foundation course | 11 × 0.35 × 8.2 | -2, 0.325, 0 | #8C7A64 + #6A5040 | 140 | hull |
-| Body | pale limestone bank box | 11 × 4.1 × 8 | -2, 2.55, 0 | #D6C3A3 + #A8946F stone courses + #B4B2A6 worn + #5A7830 ivy paint | 760 | hull |
+| Foundation | stone foundation course with raised 0.04 m water-table ledge | 11 × 0.35 × 8.2 | -2, 0.325, 0 | #8C7A64 + #6A5040 | 24 | hull |
+| Body | pale limestone bank box with raised plinth, cornice, corner pilasters and belt course | 11 × 4.1 × 8 | -2, 2.55, 0 | #D6C3A3 + #A8946F stone courses | 168 | hull |
 | Roof | sage-grey metal hipped roof | 11 × 0.9 × 8.2 | -2, 5.05, 0 | #8B939C + #56606A seams + clip marks | 520 | hull |
 | Chimney_L | stone chimney with raised 0.96 m cap collar | 0.96 × 5.6 × 0.96 | -6.6, 2.8, 2 | #B4B2A6 + #8C7A64 + #43332A cap | 148 | hull |
 | Chimney_R | stone chimney with raised 0.96 m cap collar | 0.96 × 5.6 × 0.96 | 2.6, 2.8, 2 | #B4B2A6 + #8C7A64 + #43332A cap | 148 | hull |
@@ -37,17 +37,17 @@
 | Lantern_L | wall lantern left of entry with backplate, 4 frame bars + mullion, top hood and inset warm lens panes | 0.26 × 0.40 × 0.26 | -4, 2.92, -4.09 | #E8A43A warm lens paint + #43332A frame | 96 | hull |
 | Lantern_R | wall lantern right of entry with backplate, 4 frame bars + mullion, top hood and inset warm lens panes | 0.26 × 0.40 × 0.26 | 0, 2.92, -4.09 | #E8A43A warm lens paint + #43332A frame | 96 | hull |
 | Plaque | blank stone name plaque with raised stone border around the blank face | 2.4 × 0.45 × 0.20 | -2, 4.075, -4.10 | #D6C3A3 blank + #A8946F edge | 60 | hull |
-| Win_Front_L | barred front window with stone sill | 1.2 × 1.7 × 0.16 | -5.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 140 | hull |
-| Win_Front_R | barred front window with stone sill | 1.2 × 1.7 × 0.16 | 1.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 140 | hull |
-| Win_Side | barred side window with stone sill | 0.16 × 1.5 × 1.1 | -7.58, 2.4, 0 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 110 | hull |
-| Win_Back | back window, sepia glass | 1 × 1.3 × 0.16 | -2, 2.4, 4.08 | #3B4A5A glass + #D6C3A3 trim | 110 | hull |
+| Win_Front_L | barred front window with recessed glass, raised frame, mullions, stone sill and 3+1 iron bars | 1.2 × 1.7 × 0.16 | -5.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 132 | hull |
+| Win_Front_R | barred front window with recessed glass, raised frame, mullions, stone sill and 3+1 iron bars | 1.2 × 1.7 × 0.16 | 1.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 132 | hull |
+| Win_Side | barred side window with recessed glass, raised frame, mullions, stone sill and 3+1 iron bars | 0.16 × 1.5 × 1.1 | -7.58, 2.4, 0 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 132 | hull |
+| Win_Back | back window with recessed glass, raised frame, mullions and stone sill | 1 × 1.3 × 0.16 | -2, 2.4, 4.08 | #3B4A5A glass + #D6C3A3 trim | 84 | hull |
 | Back_Door | green back service door with raised stiles/rails, two blank raised panel slabs and a 3D handle bar on the left | 1 × 2.2 × 0.27 | 1.2, 1.75, 4.135 | #4E5434 + #6E7048 + #C9AA56 handle | 132 | hull |
 | Back_Step | concrete back door step with 0.03 m tread nosing and riser relief | 1.4 × 0.5 × 0.5 | 1.2, 0.4, 4.3 | #B4B2A6 + #8C7A64 | 36 | hull |
-| Canopy | drive-through metal canopy roof with timber fascia paint | 4.2 × 0.35 × 7 | 5.6, 3.35, 0 | #8B939C + #56606A + #A6512A rust + #6A5040 timber fascia | 320 | hull |
-| Canopy_Column_1 | stone canopy column | 0.6 × 3.05 × 0.6 | 7, 1.675, -2.8 | #D6C3A3 + #A8946F + #5A7830 moss | 90 | hull |
-| Canopy_Column_2 | stone canopy column | 0.6 × 3.05 × 0.6 | 7, 1.675, 2.8 | #D6C3A3 + #A8946F + #5A7830 moss | 90 | hull |
-| Bush_L | weed clump at left front | 1.2 × 0.7 × 1.4 | -6.7, 0.5, -4.2 | #5A7830 + #384820 + #7C9648 | 130 | hull |
-| Bush_R | weed clump at right front | 1.2 × 0.7 × 1.2 | 6.6, 0.5, -4.3 | #5A7830 + #384820 + #7C9648 | 130 | hull |
+| Canopy | drive-through metal canopy with raised standing-seam ribs, timber fascia boards, drip edge and 2 brackets | 4.2 × 0.35 × 7 | 5.6, 3.35, 0 | #8B939C + #56606A + #6A5040 timber fascia | 156 | hull |
+| Canopy_Column_1 | stone canopy column with 9-sided shaft, square base plinth and square capital | 0.6 × 3.05 × 0.6 | 7, 1.675, -2.8 | #D6C3A3 + #A8946F | 114 | hull |
+| Canopy_Column_2 | stone canopy column with 9-sided shaft, square base plinth and square capital | 0.6 × 3.05 × 0.6 | 7, 1.675, 2.8 | #D6C3A3 + #A8946F | 114 | hull |
+| Bush_L | weed clump at left front, 5 overlapping faceted lobes | 1.2 × 0.7 × 1.4 | -6.7, 0.5, -4.2 | #5A7830 + #384820 + #7C9648 | 100 | hull |
+| Bush_R | weed clump at right front, 5 overlapping faceted lobes | 1.2 × 0.7 × 1.2 | 6.6, 0.5, -4.3 | #5A7830 + #384820 + #7C9648 | 100 | hull |
 
 ## Ink (all hulled parts, class thickness 0.03 m)
 
@@ -77,7 +77,7 @@
 
 - [ ] Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
 - [ ] Collision box matches Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
-- [ ] Budget: paint tris 3944 / cap 6000; ink tris 3944; total 7888 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3040 / cap 6000; ink tris 3040; total 6080 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 25 hull, 0 detail parts (see Ink)
 
 <!-- fixpass4-bank-the-vault-roof -->
@@ -87,4 +87,12 @@
 - Door-region tiles repainted clean (Entry_Surround, Door, Step_1..3, Lantern_L/R, Plaque, Back_Door, Back_Step): 3 flat value bands, crisp joints/panel borders, no hatch, wear, cracks, blobs or ellipses; plaque face stays blank (no lettering). Raised geometry: Door raised outer stiles/rails, two blank raised panel slabs, 3D handle bar on the right; Entry_Surround raised side pilasters and lintel (door recessed 0.04 m behind the pilaster faces); Plaque raised stone border around the blank face; Lantern_L/R wall backplate, 4 frame bars + mullion, top hood and inset warm lens panes (no emission); Back_Door raised stiles/rails, two blank panel slabs, 3D handle bar on the left; Step_1..3 and Back_Step 0.03 m tread nosing and riser relief within the same AABB. Ink cap lowered to 0.030 m. Counts: paint 3944, ink 3944, total 7888 (under 6000 paint cap).
 
 <!-- fixpass5-bank-the-vault-doors -->
+
+## walls fix round 1 (fixpass6)
+
+- Wall-region tiles repainted clean (Body, Foundation, Win_Front_L/R, Win_Side, Win_Back, Canopy, Canopy_Column_1/2, Bush_L/R): 3 clean value bands, crisp joints/panels/leaves, no hatch, wear, cracks, blobs, ellipses, glare, rust or leaf smears; PIL luma floor 45 kept.
+- Raised geometry, all inside the same part AABBs and contacts: Body compound boxes replace the rib rings (recessed wall field with raised plinth, cornice, corner pilasters and belt course); Foundation adds a 0.04 m proud water-table ledge; windows have recessed glass, raised frame and mullions, raised stone sill and raised 3+1 iron bars on the three barred windows; Canopy has 7 raised standing-seam ribs at k/8 aligned to the painted seams, timber fascia boards on both edges, drip edge and 2 brackets (column overlap 0.025 m kept); canopy columns merge the 9-sided shaft with a square base plinth and square capital; bushes merge 5 overlapping faceted pent-prism lobes.
+- Counts: paint 3040, ink 3040, total 6080 (under 6000 paint cap).
+
+<!-- fixpass6-bank-the-vault-walls -->
 <!-- fixpass1-bank-the-vault-spec -->

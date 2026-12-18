@@ -1,4 +1,5 @@
-"""# fixpass5-bank-the-vault-doors
+"""# fixpass6-bank-the-vault-walls
+# fixpass5-bank-the-vault-doors
 # fixpass4-bank-the-vault-roof
 Shared layout for bank-the-vault (spec models/specs/bank-the-vault.md).
 
@@ -12,17 +13,20 @@ build_bank_the_vault.py (in Blender). Pure-Python prism generator lives here
 so the precheck and the Blender builder run the same code.
 
 Tri accounting: 25 hull parts, 0 detail. Every spec row is met exactly:
-paint 3944, ink 3944, total 7888 (caps 6000 / 20000). Chimney_L/R
+paint 3040, ink 3040, total 6080 (caps 6000 / 20000). Chimney_L/R
 carry a raised 0.96 m cap collar (19 rings, 148 tris each); the 10
-door-region parts are compound box parts (12 tris per box). Prism tris: fan caps
+door-region parts and the wall-region analogy Body/Foundation/windows/
+canopy are compound box parts (12 tris per box); the columns merge the
+9-sided shaft with 2 plinth/capital boxes, and the bushes merge 5
+overlapping faceted pent-prism lobes. Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge), ngon9 (9-sided round column), hip (custom hipped roof
 generator: k rings along x, each ring a trapezoid with flat bottom at the
 eaves and a ridge top that rises over the hip length at each end).
-Rows that need a non-rectangular shape to hit their exact count:
-Roof 520 = hip k=65 (8k tris); Canopy_Column_1/2 90 = ngon9 fan k=5;
-Lantern_L/R 50 = pent fan k=5; Bush_L/R 130 = pent fan k=13.
+Shapes that hit their exact counts: Roof 520 = hip k=65 (8k tris);
+Canopy_Column_1/2 114 = ngon9 fan k=5 (90) + 2 boxes (24) each;
+Bush_L/R 100 = 5 pent fan k=2 lobes (20 tris each).
 """
 import math
 
@@ -92,9 +96,28 @@ def gen_boxes(boxes):
     return verts, faces
 
 
+def _merge_geom(a, b):
+    va, fa = a
+    vb, fb = b
+    o = len(va)
+    return va + vb, fa + [tuple(o + i for i in f) for f in fb]
+
+
 def gen_prism(p, pos, size):
+    if "lobes" in p:
+        out = ([], [])
+        base = dict((k, v) for k, v in p.items() if k != "lobes")
+        for (lp, ls, lr) in p["lobes"]:
+            sub = dict(base)
+            sub["rings"] = lr
+            out = _merge_geom(out, gen_prism(sub, lp, ls))
+        return out
     if "boxes" in p:
-        return gen_boxes(p["boxes"])
+        out = gen_boxes(p["boxes"])
+        if "rings" in p:
+            base = dict((k, v) for k, v in p.items() if k != "boxes")
+            out = _merge_geom(out, gen_prism(base, pos, size))
+        return out
     axis = p["axis"]; prof = p["prof"]; c = p.get("c", 0.0); rings = p["rings"]; cap = p["cap"]
     swap = bool(p.get("swap", False))
     cx, cy, cz = pos
@@ -324,6 +347,121 @@ def _step_boxes(x0, x1, y0, y1, z0, z1, front_neg):
     ]
 
 
+def _body_boxes():
+    return [
+        (-7.47, 3.47, 0.90, 4.30, -3.97, 3.97),     # recessed wall field (0.03 m behind trims)
+        (-7.50, 3.50, 0.50, 0.90, -4.00, 4.00),     # raised plinth
+        (-7.50, 3.50, 4.30, 4.60, -4.00, 4.00),     # raised cornice
+        (-7.50, 3.50, 2.62, 2.82, -4.00, 4.00),     # raised belt course
+        (-7.50, -7.22, 0.90, 4.30, -4.00, -3.72),   # corner pilaster FL
+        (3.22, 3.50, 0.90, 4.30, -4.00, -3.72),     # corner pilaster FR
+        (-7.50, -7.22, 0.90, 4.30, 3.72, 4.00),     # corner pilaster BL
+        (3.22, 3.50, 0.90, 4.30, 3.72, 4.00),       # corner pilaster BR
+        (-6.24, -4.96, 1.52, 3.28, -4.00, -3.95),   # window surround pad FL
+        (0.96, 2.24, 1.52, 3.28, -4.00, -3.95),     # window surround pad FR
+        (-3.24, -0.76, 3.81, 4.34, -4.00, -3.95),   # plaque backing pad
+        (-7.50, -7.44, 1.55, 3.25, -0.65, 0.65),    # window surround pad side
+        (-2.56, -1.44, 1.69, 3.11, 3.95, 4.00),     # window surround pad back
+        (3.47, 3.50, 3.15, 3.55, -3.50, 3.50),      # canopy wall bearing pad
+    ]
+
+
+def _foundation_boxes():
+    return [
+        (-7.46, 3.46, 0.15, 0.40, -4.06, 4.06),     # inset base course
+        (-7.50, 3.50, 0.36, 0.50, -4.10, 4.10),     # water-table ledge, 0.04 m proud
+    ]
+
+
+def _win_front_boxes(cx):
+    return [
+        (cx - 0.60, cx - 0.42, 1.72, 3.08, -4.16, -4.04),          # left frame stile (raised)
+        (cx + 0.42, cx + 0.60, 1.72, 3.08, -4.16, -4.04),          # right frame stile (raised)
+        (cx - 0.42, cx + 0.42, 3.08, 3.25, -4.16, -4.04),          # top frame rail (raised)
+        (cx - 0.60, cx + 0.60, 1.55, 1.72, -4.16, -4.02),          # raised stone sill
+        (cx - 0.40, cx + 0.40, 1.74, 3.06, -4.06, -4.00),          # recessed glass slab
+        (cx - 0.025, cx + 0.025, 1.74, 3.06, -4.12, -4.04),        # raised vertical mullion
+        (cx - 0.40, cx + 0.40, 2.37, 2.43, -4.12, -4.04),          # raised horizontal mullion
+        (cx - 0.245, cx - 0.195, 1.74, 3.06, -4.155, -4.115),      # iron bar vertical 1
+        (cx - 0.025, cx + 0.025, 1.74, 3.06, -4.155, -4.115),      # iron bar vertical 2
+        (cx + 0.195, cx + 0.245, 1.74, 3.06, -4.155, -4.115),      # iron bar vertical 3
+        (cx - 0.40, cx + 0.40, 2.37, 2.43, -4.16, -4.12),          # iron bar horizontal
+    ]
+
+
+def _win_side_boxes():
+    return [
+        (-7.66, -7.54, 1.80, 3.00, -0.55, -0.37),    # frame stile front
+        (-7.66, -7.54, 1.80, 3.00, 0.37, 0.55),      # frame stile back
+        (-7.66, -7.54, 3.00, 3.15, -0.37, 0.37),     # top frame rail
+        (-7.66, -7.52, 1.65, 1.80, -0.55, 0.55),     # raised stone sill
+        (-7.56, -7.50, 1.82, 2.98, -0.35, 0.35),     # recessed glass slab
+        (-7.62, -7.55, 1.82, 2.98, -0.025, 0.025),   # raised vertical mullion
+        (-7.62, -7.55, 2.37, 2.43, -0.35, 0.35),     # raised horizontal mullion
+        (-7.655, -7.615, 1.82, 2.98, -0.265, -0.215),  # iron bar vertical 1
+        (-7.655, -7.615, 1.82, 2.98, -0.025, 0.025),   # iron bar vertical 2
+        (-7.655, -7.615, 1.82, 2.98, 0.215, 0.265),    # iron bar vertical 3
+        (-7.66, -7.62, 2.37, 2.43, -0.35, 0.35),       # iron bar horizontal
+    ]
+
+
+def _win_back_boxes():
+    return [
+        (-2.50, -2.32, 1.88, 2.90, 4.04, 4.16),      # left frame stile
+        (-1.68, -1.50, 1.88, 2.90, 4.04, 4.16),      # right frame stile
+        (-2.32, -1.68, 2.90, 3.05, 4.04, 4.16),      # top frame rail
+        (-2.50, -1.50, 1.75, 1.88, 4.02, 4.16),      # raised stone sill
+        (-2.32, -1.68, 1.90, 2.88, 4.00, 4.06),      # recessed glass slab
+        (-2.025, -1.975, 1.90, 2.88, 4.05, 4.13),    # raised vertical mullion
+        (-2.32, -1.68, 2.37, 2.43, 4.05, 4.13),      # raised horizontal mullion
+    ]
+
+
+def _canopy_boxes():
+    boxes = [
+        (3.50, 7.70, 3.175, 3.44, -3.50, 3.50),      # metal roof deck
+        (3.50, 7.70, 3.175, 3.47, -3.50, -3.42),     # timber fascia front board
+        (3.50, 7.70, 3.175, 3.47, 3.42, 3.50),       # timber fascia back board
+        (7.62, 7.70, 3.39, 3.525, -3.50, 3.50),      # drip edge
+        (6.10, 6.70, 2.95, 3.175, -2.88, -2.72),     # bracket 1 (to column 1)
+        (6.10, 6.70, 2.95, 3.175, 2.72, 2.88),       # bracket 2 (to column 2)
+    ]
+    for k in range(1, 8):
+        zc = -3.5 + 7.0 * k / 8.0
+        boxes.append((3.56, 7.62, 3.44, 3.525, zc - 0.025, zc + 0.025))  # standing-seam rib k/8
+    return boxes
+
+
+def _column_boxes(cx, cz):
+    return [
+        (cx - 0.30, cx + 0.30, 0.15, 0.55, cz - 0.30, cz + 0.30),   # square base plinth
+        (cx - 0.30, cx + 0.30, 2.95, 3.20, cz - 0.30, cz + 0.30),   # square capital
+    ]
+
+
+def bush(name, cx, cy, cz, sx, sy, sz, col):
+    """Bush: 5 overlapping faceted pent-prism lobes, pent fan k=2 = 20 tris each."""
+    hz = sz * 0.5
+    f = hz / 0.70
+    lobes = []
+    for (dx, dy, dz, lx, ly, lz) in (
+        (-0.30, -0.08, 0.25, 0.60, 0.54, 0.90),
+        (0.28, -0.05, -0.22, 0.64, 0.60, 0.96),
+        (0.02, 0.13, 0.02, 0.70, 0.44, 0.86),
+        (-0.22, 0.02, -0.30, 0.56, 0.50, 0.74),
+        (0.20, 0.02, 0.28, 0.56, 0.46, 0.72),
+    ):
+        dz2 = round(dz * f, 9)
+        sz2 = round(lz * f, 9)
+        lpos = (round(cx + dx, 9), round(cy + dy, 9), round(cz + dz2, 9))
+        lsize = (lx, ly, sz2)
+        t0 = round(lpos[2] - sz2 * 0.5, 9)
+        t1 = round(lpos[2] + sz2 * 0.5, 9)
+        lobes.append((lpos, lsize, [(t0, 0.0), (t1, 0.0)]))
+    return (name, "Paint", (sx, sy, sz), (cx, cy, cz), col, 100, "prism",
+            dict(axis="z", prof="pent", c=0.0, cap="fan", lobes=lobes))
+
+
 BOXES = {
     "Entry_Surround": [
         (-3.30, -0.70, 0.75, 3.85, -4.295, -3.945),        # surround slab
@@ -374,13 +512,11 @@ BOXES = {
 
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ---------------- Vault_Paint (25 parts, 3960 tris; all hull) ----------------
+    # ---------------- Vault_Paint (25 parts, 3040 tris; all hull) ----------------
     ("Ground_Slab", "Paint", (15.4, 0.15, 10.0), (0.0, 0.075, 0.0), "#B4B2A6", 260, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SLAB)),
-    ("Foundation", "Paint", (11.0, 0.35, 8.2), (-2.0, 0.325, 0.0), "#8C7A64", 140, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_FOUND)),
-    ("Body", "Paint", (11.0, 4.1, 8.0), (-2.0, 2.55, 0.0), "#D6C3A3", 760, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_BODY)),
+    compound("Foundation", _foundation_boxes(), "#8C7A64"),
+    compound("Body", _body_boxes(), "#D6C3A3"),
     ("Roof", "Paint", (11.0, 0.9, 8.2), (-2.0, 5.05, 0.0), "#8B939C", 520, "hip",
      dict(rings=R_ROOF)),
     ("Chimney_L", "Paint", (0.96, 5.6, 0.96), (-6.6, 2.8, 2.0), "#B4B2A6", 148, "prism",
@@ -395,26 +531,19 @@ PARTS = [
     compound("Lantern_L", BOXES["Lantern_L"], "#E8A43A"),
     compound("Lantern_R", BOXES["Lantern_R"], "#E8A43A"),
     compound("Plaque", BOXES["Plaque"], "#D6C3A3"),
-    ("Win_Front_L", "Paint", (1.2, 1.7, 0.16), (-5.6, 2.4, -4.08), "#3B4A5A", 140, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_WIN_F)),
-    ("Win_Front_R", "Paint", (1.2, 1.7, 0.16), (1.6, 2.4, -4.08), "#3B4A5A", 140, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_WIN_F)),
-    ("Win_Side", "Paint", (0.16, 1.5, 1.1), (-7.58, 2.4, 0.0), "#3B4A5A", 110, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_WIN_S)),
-    ("Win_Back", "Paint", (1.0, 1.3, 0.16), (-2.0, 2.4, 4.08), "#3B4A5A", 110, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_WIN_B)),
+    compound("Win_Front_L", _win_front_boxes(-5.6), "#3B4A5A"),
+    compound("Win_Front_R", _win_front_boxes(1.6), "#3B4A5A"),
+    compound("Win_Side", _win_side_boxes(), "#3B4A5A"),
+    compound("Win_Back", _win_back_boxes(), "#3B4A5A"),
     compound("Back_Door", BOXES["Back_Door"], "#4E5434"),
     compound("Back_Step", BOXES["Back_Step"], "#B4B2A6"),
-    ("Canopy", "Paint", (4.2, 0.35, 7.0), (5.6, 3.35, 0.0), "#8B939C", 320, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_CANOPY)),
-    ("Canopy_Column_1", "Paint", (0.6, 3.05, 0.6), (7.0, 1.675, -2.8), "#D6C3A3", 90, "prism",
-     dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_COL)),
-    ("Canopy_Column_2", "Paint", (0.6, 3.05, 0.6), (7.0, 1.675, 2.8), "#D6C3A3", 90, "prism",
-     dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_COL)),
-    ("Bush_L", "Paint", (1.2, 0.7, 1.4), (-6.7, 0.5, -4.2), "#5A7830", 130, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BUSH_L)),
-    ("Bush_R", "Paint", (1.2, 0.7, 1.2), (6.6, 0.5, -4.3), "#5A7830", 130, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_BUSH_R)),
+    compound("Canopy", _canopy_boxes(), "#8B939C"),
+    ("Canopy_Column_1", "Paint", (0.6, 3.05, 0.6), (7.0, 1.675, -2.8), "#D6C3A3", 114, "prism",
+     dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_COL, boxes=_column_boxes(7.0, -2.8))),
+    ("Canopy_Column_2", "Paint", (0.6, 3.05, 0.6), (7.0, 1.675, 2.8), "#D6C3A3", 114, "prism",
+     dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_COL, boxes=_column_boxes(7.0, 2.8))),
+    bush("Bush_L", -6.7, 0.5, -4.2, 1.2, 0.7, 1.4, "#5A7830"),
+    bush("Bush_R", 6.6, 0.5, -4.3, 1.2, 0.7, 1.2, "#5A7830"),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
@@ -461,8 +590,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 25 and tot == 3944 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
-    assert HULL_TRIS == 3944
+    assert len(PARTS) == 25 and tot == 3040 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
+    assert HULL_TRIS == 3040
     assert len(TILE_PX) == 25 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Vault_Paint" and PREFIX + "_ink" == "Vault_ink"
     for _n in ("Vault_Door", "Vault_Back_Door", "Vault_Win_Front_L", "Vault_Win_Front_R",

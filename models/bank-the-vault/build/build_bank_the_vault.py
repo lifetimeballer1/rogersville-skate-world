@@ -1,3 +1,4 @@
+# fixpass6-bank-the-vault-walls
 # fixpass5-bank-the-vault-doors
 # fixpass4-bank-the-vault-roof
 # fixpass3-bank-the-vault-per-face-uv
@@ -9,7 +10,7 @@
 # materials; STAGE=1..7 add small groups of parts and save the editable blend
 # after each step; STAGE=7 adds the 25 preserved-name empties, the merged
 # 0.030 m ink shell, joins the paint mesh, saves and exports the GLB.
-# 25 parts (25 hull, 0 detail), 3960 paint + 3960 ink tris, 2 draws,
+# 25 parts (25 hull, 0 detail), 3040 paint + 3040 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node bank-the-vault.
 import bpy
 import bmesh
