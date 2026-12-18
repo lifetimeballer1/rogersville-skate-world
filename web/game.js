@@ -9329,6 +9329,7 @@ function initBase() {
     const z = homeCameraZone();
     return z ? { inside: z.inside, door: z.door, inner: { ...z.inner }, floor: z.floor } : null;
   };
+  window.__rsw.updateCamera = (dt) => updateCamera(dt === undefined ? 0.016 : dt);
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
