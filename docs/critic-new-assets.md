@@ -811,3 +811,50 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 ### PR #134 region re-check verdict
 
 **FAIL overall — doors 8 PASS, walls 8 PASS, ground 5 FAIL.** Hard gates pass on this head (5,096 paint / 10,192 total / 2 draws / 836,996 B / atlas min luma 40.20, 0 px < 30 / UV max 1.4x / ink max 40.3 mm with clamp at 45 mm / 32 closed parts). Doors and walls pass at exactly 8 (clean 3-band tiles, crisp seams, fasteners, no hatch/blobs/smear, real proud geometry), held back by flat vector paint craft and box-only relief; ground fails on the landing/foundation/door geometry (25 mm gap, 0.425 m unsupported overhang, 0.06 m threshold mismatch), the 20 mm ramp-to-door gap, and the Ground_Slab tile whose interior joints are overpainted. No render or screenshot exists for this GLB, so the visual PASS is **not verified in engine at 390 px** (BLOCKED evidence).
+
+## Audit: library-the-archive GROUND re-check (head 08c052b, LB8)
+
+- **Date:** 2026-12-18. **Model PR:** #134 `model/library-the-archive`, head `08c052b` (assigned head; GLB 838,512 B, SHA-256 `a64007f7dfc649f4cfbf0b205d009a7c57354974fcb118eb40470b7b08bb5a86`). **Audit branch:** `audit/library-the-archive-ground-lb8` off `origin/feat/rogersville-skate-world` at `0f649e8` (base has the earlier library audit at head 6c59926, ground 5/10 FAIL). **Region:** GROUND only — `Ground_Slab`, `Step_Lower`, `Step_Upper`, `Landing`, `Ramp_Slab`, `Ramp_Rail`, `Ramp_Post_1`, `Ramp_Post_2` (8 parts, 832 paint tris). Doors, walls and roof were NOT re-audited (doors 8 PASS, walls 8 PASS, roof 8 PASS at 2ea3666).
+- **Skills used:** `create-game-assets` (parse real GLB and atlas, gates, pixel/geometry checks, evidence rules); `pstack-agent-direction` way (hard gates first, artifact evidence, PASS/ISSUES/BLOCKED, plain decision log, exact fixes).
+- **Artifact verified directly:** GLB parsed in Python: 838,512 B, 35 nodes (root `library-the-archive` + `Library_Paint` + `Library_ink` + 32 `Library_<Part>` empties), 2 materials (`mat_library-the-archive`, `ink`), 5,096 paint + 5,096 ink = 10,192 tris, 2 draws, 1 embedded 1024 PNG (26,737 B, pixel-identical to `library-the-archive-paint.png`). Build log line 590: `maxdisp=0.0330 clamped=2340 grounded=78 dropped_inner=2615`. `python3 tools/check_model_spec.py models/specs/library-the-archive.md` -> `PASS library-the-archive / 1/1 specs pass`. Layout, `paint_atlas.py::paint_ground`/`_step`/`paint_ramp_*`, LB8 spec note and README read; all 8 ground tiles cropped and viewed; contacts and overlaps measured from the layout AABBs; ground tile interior pixel colours counted.
+- **Not verified:** `library-the-archive.blend`; no render or screenshot exists for this model, so the 390 x 844 read is **not verified**; Blender build not re-run.
+
+### Hard gates (whole artifact, this head)
+
+| Gate | Cap | Measured | Result |
+|---|---|---|---|
+| Paint tris | ≤ 6,000 | 5,096 | PASS |
+| Ink + paint total | ≤ 20,000 | 5,096 + 5,096 = 10,192 | PASS |
+| Draws / materials | ≤ 3 / 2 | 2 / 2 | PASS |
+| GLB size | < 1.5 MB | 838,512 B | PASS |
+| Atlas | one 1024 px | 1024 x 1024 RGB, 32 tiles, embedded = file | PASS |
+| Atlas min luma | ≥ 40 | **40.20** Rec.709 (0 px < 40); PIL `convert("L")` min **38** (Rec.601) | PASS borderline (0.20 margin) |
+| Ink growth | ≤ 45 mm | `maxdisp=0.0330 m` = 33 mm; ink bbox x ±8.030, y 7.023, z ±6.023 (≤ 30 mm bbox growth) | PASS (was 45 mm cap at 6c59926) |
+
+### Five-part GROUND score (2 pts each, PASS or FAIL)
+
+| Part | Score | Verdict | Evidence |
+|---|---|---|---|
+| Hard gates | 2/2 | PASS | All caps met; luma only 0.20 above 40 and Rec.601 reports 38 — flag as P1. |
+| Spec match | 0/2 | FAIL | **The three sheet traps are fixed:** `Landing` is 3.8 × 0.50 × 0.675 at (0, 0.37, -4.7375), z -5.075..-4.400 butts `Foundation` front z -4.400 (0 gap), y 0.12..0.62 sits on `Ground_Slab` top 0.12 and its top 0.62 is flush with door leaf and column bottoms (0 sunk, no overhang); `Step_Upper` z -5.65..-5.075 butts the landing; `Ramp_Slab` x 6.96..8.00 meets `Door_Side` face x 6.98 and covers its full z 2.1..3.1 (0.02 m seat into the door plane, 0 gap). **But the spec part table is still wrong for two parts:** `Step_Lower` row says 3.6 × 0.16 × 1 at (0, 0.2, -5.5) while the built part is 3.6 × 0.18 × 1 at (0, 0.21, -5.5) (y 0.12..0.30); `Ramp_Post_1/2` rows say 0.14 × 1.3 × 0.14 while the built posts are 0.14 × 1.3 × 0.18 at z -1.59..-1.41 and 2.61..2.79. Hidden overlaps remain: `Landing`×`Step_Lower` 0.0486 m³ (z -5.075..-5.0, y 0.12..0.30), `Ramp_Slab`×`Foundation` 0.0960 m³ (x 6.96..7.00), each post buried in `Ramp_Slab` 0.0126 m³, rail/post 0.0003 m³. |
+| Style / ink | 0/2 | FAIL | 7 of 8 tiles pass cleanly: `Step_Lower`, `Step_Upper`, `Landing`, `Ramp_Slab`, `Ramp_Rail`, `Ramp_Post_1/2` have 3 clean bands, crisp block/joint lines, 5–6 square fastener marks, 0 hatch/blobs/wear/smear. **`Ground_Slab` still fails:** `paint_ground` draws the 6 × 8 panel tone variation FIRST, then paints the inset fill rect `(0.075, 0.15, 0.925, 0.917)` over it, then draws the joint grid on top. The joint grid is now visible (7 vertical + 5 horizontal crisp lines — the old overpaint bug is half fixed), but the inset fill still wipes the 3 bands and every interior panel tone across ~78% of the tile. Interior colours measured: only 3 RGB values — fill (120,105,92) 31,450 px, joint (69,53,43) 5,334 px, highlight (190,188,176) 4,538 px. u-thirds 130.0 / 116.1 / 128.4 (not 3 clean ordered bands). Weed clumps are varied now but still only on border/corners. |
+| Paint / atlas | 0/2 | FAIL | `Ground_Slab` 256 px for 16 × 12 m (6.25 cm/px): the 0.85 × 0.77 interior is one flat brown field cut by the grid; 39 distinct colours in the tile, but only 3 in the 78% interior; panel tone variation is not visible. Other ground tiles are clean but flat vector fills (8–11 colours): `Step_Lower/Upper` 192.3/172.1/132.9 u-thirds, `Landing` 172.8/168.4/130.9, `Ramp_Slab` 184.7/166.0/129.2, `Ramp_Rail/Post` 106/104/93 and 113/105/82. No near-black on ground tiles (min luma 51–57, 0 px < 40). |
+| Raised form / detail | 2/2 | PASS | Real stacked treads + solid landing (y 0.12..0.30..0.48..0.62), 0.5 m-high ramp slab on the slab, rail on two posts, and real 0.02–0.05 m rib/inset rings on `Ground_Slab` (41 rings), `Ramp_Slab` (20), `Ramp_Rail` (13), posts (5). Deductions (not scored down): every ground part is still a plain box prism — no tread nosing, curb, rail brackets or handrail cap (dropped to keep exact tri rows); 832 of 5,096 paint tris used, 904 tris of headroom remains. |
+| **Total** | **4/10** | **FAIL** | Pass mark 8/10. |
+
+### Exact must-fix for the worker
+
+1. **`Ground_Slab` (`build/paint_atlas.py::paint_ground`) — stop the inset fill wiping the bands.** Delete the flat fill `t.rect(0.075, 0.15, 0.925, 0.917, mix(dark, deep, 0.30))`, or move the 6 × 8 panel tone loop AFTER it and BEFORE the joint grid. Keep the 3 vertical bands (`light` 0..0.34, base 0.34..0.66, `dark` 0.66..1.0) visible across the full tile with a per-panel tone shift of only 0.06–0.12; draw the 7 vertical and 5 horizontal joint lines LAST, unchanged. Result must show ≥ 8 distinct fill colours across the 48 interior panels, not 1.
+2. **`Ground_Slab` — interior weeds and fasteners.** Keep the varied corner clumps, and add 4 fixed weed clumps at interior joint crossings `(0.25, 0.33)`, `(0.75, 0.33)`, `(0.25, 0.67)`, `(0.75, 0.67)` (same 2-rect style, 0.03 × 0.025 m at tile scale); keep the 6 existing fastener squares.
+3. **Spec table (`models/specs/library-the-archive.md`) — fix stale rows.** `Step_Lower`: change to `3.6 × 0.18 × 1` at `(0, 0.21, -5.5)` (y 0.12..0.30). `Ramp_Post_1`: depth `0.18`, z -1.59..-1.41; `Ramp_Post_2`: depth `0.18`, z 2.61..2.79. Update the Sheet traps step-stack line from 0.12/0.28/0.44/0.62 to 0.12/0.30/0.48/0.62, and update PR #134 body to 838,512 B, SHA `a64007f7…`, `maxdisp=0.0330`, `clamped=2340`, `grounded=78`.
+4. **Hidden overlaps (P2, clean if cheap):** trim `Step_Lower` rear z from -5.0 to -5.075 (size z 0.925, pos z -5.5375) so `Landing`×`Step_Lower` 0.0486 m³ overlap is gone; keep `Ramp_Slab` x 6.96..8.00 for the door seat, or note the 0.096 m³ Foundation seat in the spec.
+5. **Optional polish if tri rows are relaxed (paint cap has 904 tris free):** add a 0.02 m front nosing lip on `Step_Lower`/`Step_Upper`, a 0.02 m raised curb strip on the ramp outer edge, 2 small rail brackets per post and a 0.02 m rail cap; raise `Ground_Slab` UV density (one 256 px tile over 16 × 12 m is 6.25 cm/px) or split the slab into 2 × 2 tiles; raise the bush/lantern atlas floor so Rec.601 luma min ≥ 44 (now 38; Rec.709 40.20).
+6. **Evidence:** add front and side renders plus 390 x 844 noon/night shots (none exist for this model) before any visual PASS; the ground read at iPhone size is **not verified**.
+
+### Plain decision log
+
+- 2026-12-18, checked assigned head first: `08c052b` GLB 838,512 B SHA `a64007f7…` matches; atlas embedded = file; gates all pass (luma 40.20 Rec.709 borderline, ink 33 mm). Result: hard gates 2/2.
+- 2026-12-18, measured the three prior ground contacts: Landing z -5.075..-4.400 meets Foundation z -4.400 and top y 0.62 flush with door/column bottoms; Step_Upper z -5.65..-5.075 butts Landing; Ramp_Slab x 6.96..8.00 touches Door_Side x 6.98 and covers z 2.1..3.1. Result: all three sheet traps closed.
+- 2026-12-18, checked the part table against layout: `Step_Lower` row (0.16 / y 0.2) and `Ramp_Post_1/2` depth (0.14) still disagree with the built 0.18 m parts. Result: spec 0/2; fix is doc rows only.
+- 2026-12-18, viewed all 8 ground tiles and counted interior pixels: 7 tiles clean; `Ground_Slab` interior still only 3 RGB colours because the inset fill is painted after panel tone variation. Result: style 0/2, paint 0/2; root cause is draw order, not the grid.
+- 2026-12-18, raised form: real steps, landing, ramp, rail/posts and rib rings exist; no nosing/curb/cap. Result: raised form 2/2 with deductions; total 2 + 0 + 0 + 0 + 2 = **4/10 FAIL (ISSUES)**. Library is **not ready to merge** on this ground score.
