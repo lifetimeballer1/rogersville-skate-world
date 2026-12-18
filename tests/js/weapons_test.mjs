@@ -419,6 +419,7 @@ function weaponFeelTrial(item, impact) {
   });
   s.resetRun();
   s.addItem(item);
+  s.update(0.2); // addItem starts a 0.12 s swap cooldown
   s.attack();
   s.update(0.25);
   return { hit: s.lastHit(), stopping: s.isHitStopping() };
