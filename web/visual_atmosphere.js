@@ -130,6 +130,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     uSunDir: { value: new THREE.Vector3(-0.45, 0.78, 0.35).normalize() },
     uSunIntensity: { value: 1.0 },
     uHaze: { value: 0.55 },
+    uFogColor: { value: new THREE.Color(0xcfd6d2) },
   };
 
   const domeGeo = new THREE.SphereGeometry(1, 32, 20);
@@ -156,6 +157,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       uniform vec3 uSunDir;
       uniform float uSunIntensity;
       uniform float uHaze;
+      uniform vec3 uFogColor;
       varying vec3 vDir;
 
       void main() {
@@ -201,6 +203,12 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
                   * exp(-abs(h) * 5.0);
         }
         col += uSunColor * sunHaze * 0.08 * uSunIntensity;
+
+        // Fog and sky share one colour: the eye-level horizon band is the live
+        // scene fog colour, so far terrain fogged to that colour melts into
+        // the dome. Higher sky keeps the painted palette.
+        float rswFogBand = 1.0 - smoothstep(0.0, 0.16, abs(h));
+        col = mix(col, uFogColor, rswFogBand);
 
         // A tiny dither hides 8-bit banding in the long gradient.
         float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -376,6 +384,19 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     dome.visible = true;
   }
 
+  // Fog colour sync: one Color copy per frame when fog changes, no draw cost.
+  // scene.fog.color is the single writer (grade + zone + weather + dread).
+  function setFogColor(c) {
+    if (disposed || !c) return null;
+    const u = uniforms.uFogColor.value;
+    if (c.isColor) {
+      if (u.r !== c.r || u.g !== c.g || u.b !== c.b) u.copy(c);
+    } else {
+      u.set(c);
+    }
+    return u;
+  }
+
   function setPreset(name, preset) {
     if (disposed) return;
     const p = preset || {};
@@ -450,6 +471,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     if (disposed) return;
     const c = cam || camera;
     if (c && c.position) group.position.copy(c.position);
+    if (scene.fog && scene.fog.color) setFogColor(scene.fog.color);
     if (sun && sun.position) {
       if (sun.target && sun.target.position) _v.copy(sun.position).sub(sun.target.position);
       else _v.copy(sun.position);
@@ -480,6 +502,10 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
       drawCalls: renderer ? renderer.info.render.calls : 0,
       triangles: renderer ? renderer.info.render.triangles : 0,
       sunDir: [uniforms.uSunDir.value.x, uniforms.uSunDir.value.y, uniforms.uSunDir.value.z],
+      fogColor: '#' + uniforms.uFogColor.value.getHexString(),
+      fogMatch: scene.fog && scene.fog.color
+        ? uniforms.uFogColor.value.equals(scene.fog.color) : null,
+      fogBand: 0.16,
       groupChildren: group.children.length,
     };
   }
@@ -509,6 +535,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
     hemiSky: 0xbcc4c1, hemiGround: 0x8b7a62, fog: 0xd7c4a5,
   });
   if (camera && camera.position) group.position.copy(camera.position);
+  if (scene.fog && scene.fog.color) setFogColor(scene.fog.color);
 
-  return { group, update, setPreset, setQuality, dispose, debug };
+  return { group, update, setPreset, setFogColor, setQuality, dispose, debug };
 }
