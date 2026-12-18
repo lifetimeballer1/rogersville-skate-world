@@ -383,6 +383,11 @@
       "bytes": 182152
     },
     {
+      "id": "prop-wood-crate",
+      "file": "prop-wood-crate/prop-wood-crate.glb",
+      "bytes": 210040
+    },
+    {
       "id": "public-library",
       "file": "public-library/public-library.glb",
       "bytes": 461848
