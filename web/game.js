@@ -36,7 +36,7 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
-import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
+import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles, homeInteriorBounds } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
@@ -9325,6 +9325,11 @@ function initBase() {
   window.__rsw.duskInterest = () => duskInterest();
   window.__rsw.comfort = () => computeComfort();
   window.__rsw.baseBuild = () => baseBuildUi;
+  window.__rsw.homeCam = () => {
+    const z = homeCameraZone();
+    return z ? { inside: z.inside, door: z.door, inner: { ...z.inner }, floor: z.floor } : null;
+  };
+  window.__rsw.updateCamera = (dt) => updateCamera(dt === undefined ? 0.016 : dt);
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
@@ -9442,7 +9447,12 @@ function initBase() {
           onHouseBarricade: (id) => baseHouseBarricade(id),
           onHouseRepair: (id) => baseHouseRepair(id),
           onHouseDoor: (open) => baseHouseSetDoor(open),
-          snapAnchor: (type, x, y, rot) => (baseHouse ? baseHouse.snapAnchor(type, x, y, rot) : null),
+          snapAnchor: (type, x, y, rot) => {
+            if (!baseHouse) return null;
+            const site = base && base.getSite ? base.getSite() : null;
+            if (!site || site.id !== baseHouse.siteId) return null;
+            return baseHouse.snapAnchor(type, x, y, rot);
+          },
           aimGroundPoint: (cx, cy) => aimGroundPoint(cx, cy),
           toast: (msg, secs) => toast(msg, secs),
           sound: (name) => sound(name),
@@ -11621,6 +11631,51 @@ const camPos = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 let camReady = false;
 
+// Room-aware camera zone for the starter home. Inside uses the 3D wall/door/
+// ceiling bounds, not the 2D town footprint ray: the room clamp keeps the
+// camera under the 2.7 m ceiling and inside the wall inner faces, and the door
+// threshold hands it smoothly through the 1.2 m front opening.
+function homeCameraZone() {
+  if (!baseHouse || !baseHouse.spec) return null;
+  const spec = baseHouse.spec;
+  const inner = homeInteriorBounds(spec);
+  const x = player.x, y = player.y;
+  const inside = x >= inner.x0 - 0.02 && x <= inner.x1 + 0.02
+    && y >= inner.y0 - 0.02 && y <= inner.y1 + 0.02;
+  const door = spec.door_scene;
+  const inDoor = !inside && x >= spec.body.x1 - 0.9 && x <= spec.body.x1 + 1.1
+    && Math.abs(y - door[1]) <= 0.9;
+  if (!inside && !inDoor) return null;
+  const floor = groundHeight(spec.root_scene[0], spec.root_scene[1]);
+  return { inside, door: inDoor, inner, floor: Number.isFinite(floor) ? floor : 0 };
+}
+
+function keepHomeCamera(pos, zone) {
+  if (!zone) return;
+  if (zone.inside) {
+    const m = 0.26;
+    pos.x = clamp(pos.x, zone.inner.x0 + m, zone.inner.x1 - m);
+    pos.z = clamp(pos.z, -zone.inner.y1 + m, -zone.inner.y0 - m);
+  }
+  const floor = groundHeight(pos.x, -pos.z) + 0.04;
+  const lo = floor + 0.32;
+  const hi = Math.max(lo, zone.floor + 2.42);
+  pos.y = clamp(pos.y, lo, hi);
+}
+
+function keepHomeWant(w, zone) {
+  if (!zone) return;
+  if (zone.inside) {
+    const m = 0.26;
+    w[0] = clamp(w[0], zone.inner.x0 + m, zone.inner.x1 - m);
+    w[2] = clamp(w[2], -zone.inner.y1 + m, -zone.inner.y0 - m);
+  }
+  const floor = groundHeight(w[0], -w[2]) + 0.04;
+  const lo = floor + 0.32;
+  const hi = Math.max(lo, zone.floor + 2.42);
+  w[1] = clamp(w[1], lo, hi);
+}
+
 function updateCamera(dt) {
   if (compare.active) {
     const spot = compare.spot;
@@ -11642,6 +11697,8 @@ function updateCamera(dt) {
   const dist = V.cam * camLook.zoom * spdPull;
   const baseAz = player.h + camLook.yaw;
   const px = player.x, py = player.y, pz = -py;
+  const homeCam = homeCameraZone();
+  const indoorRay = !!(homeCam && (homeCam.inside || homeCam.door));
 
   const back = dist * (1 - camLook.pitch * 0.3);
   // Camera collision (2.5D): find the first building footprint the camera
@@ -11676,7 +11733,9 @@ function updateCamera(dt) {
   };
   // A roof rail puts the rider above the footprint, so the 2D wall ray would
   // pull the camera into the roof. Let the roof camera sit back and show the rail.
-  const roofCam = !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
+  // Indoors/door threshold also skip the 2D footprint ray: the room clamp below
+  // uses the 3D house walls, ceiling and doorway instead.
+  const roofCam = indoorRay || !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
   let camAz = baseAz;
   const hitT = roofCam ? Infinity : rayBack(camAz);
   let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
@@ -11704,6 +11763,7 @@ function updateCamera(dt) {
   const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1) + closeIn * 1.1;
   const base = player.z + player.lift + trick.air;
   const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
+  keepHomeWant(wantPos, homeCam);
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
   // Keep the look-ahead point on the player side of the (possibly clamped)
   // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
@@ -11725,19 +11785,23 @@ function updateCamera(dt) {
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
                   lerp(camTarget.z, wantLook[2], k2));
+    keepHomeCamera(camPos, homeCam);
     // Safety snap (inward only): keep the smoothed camera in front of any
     // wall along its current offset too, so a fast turn or a side swing can
     // never drag it through a rect. Outward recovery stays on the lerp above.
-    const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
-    const curD = Math.hypot(ox, oy);
-    if (curD > 1e-6) {
-      const offAz = Math.atan2(-ox / curD, -oy / curD);
-      const offHit = roofCam ? Infinity : rayBack(offAz);
-      const offMax = offHit === Infinity ? allowedBack
-        : Math.min(allowedBack, Math.max(0.02, offHit));
-      if (curD > offMax) {
-        camPos.x = px + ox * offMax / curD;
-        camPos.z = pz - oy * offMax / curD;
+    // Indoors/door uses the 3D room clamp, not this 2D footprint ray.
+    if (!indoorRay) {
+      const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
+      const curD = Math.hypot(ox, oy);
+      if (curD > 1e-6) {
+        const offAz = Math.atan2(-ox / curD, -oy / curD);
+        const offHit = roofCam ? Infinity : rayBack(offAz);
+        const offMax = offHit === Infinity ? allowedBack
+          : Math.min(allowedBack, Math.max(0.02, offHit));
+        if (curD > offMax) {
+          camPos.x = px + ox * offMax / curD;
+          camPos.z = pz - oy * offMax / curD;
+        }
       }
     }
   }
