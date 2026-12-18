@@ -63,7 +63,7 @@
 - **Hull manifest:** 32 hull, 0 detail parts (32 rows). Hull: Ground_Slab, Foundation, Body, Roof, Roof_Vent, Step_Lower, Step_Upper, Landing, Column_L, Column_R, Pediment, Door_Leaf_L, Door_Leaf_R, Door_Transom, Door_Lantern, Plaque, Win_Front_L1, Win_Front_L2, Win_Front_R1, Win_Front_R2, Win_Side_PosX_1, Win_Side_PosX_2, Door_Side, Ramp_Slab, Ramp_Rail, Ramp_Post_1, Ramp_Post_2, Win_Side_NegX_1, Win_Side_NegX_2, AC_Unit, Bush_Front, Bush_Rear. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
 - Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.033 m, ink top clamped at 7.030 m.
+- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, crisp seams, joints and fastener marks, no hatching), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.033 m, ink top clamped at 7.030 m.
 
 ## Collision and use
 
