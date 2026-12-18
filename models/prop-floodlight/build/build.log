@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=21 tris=956 steps=[236, 77, 227]
+PAINT bounds x -0.3000..0.3000 y 0.0000..4.0000 z -0.3000..0.3000
+INK src_verts=520 src_tris=956 -> verts=520 tris=956 maxdisp=0.0126 clamped=0 grounded=4 dropped_inner=540
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-floodlight\prop-floodlight.blend 159440 bytes
+GROUP Paint    -> PropFloodlight_Paint   parts=21 tris= 956
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-floodlight\prop-floodlight.glb 161196 bytes (157.4 KB) sha256=973c4bcdc21c77c630a7dda7eb17bd0a787319adcffc680e098f23593a31c284
+BUILD_DONE

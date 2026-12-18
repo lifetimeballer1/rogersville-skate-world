@@ -212,6 +212,7 @@ along X and depth along Z.
 | Burned car | `prop-burned-car` | ~4.4 m long, 1.8 m wide shell |
 | Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
 | Wood crate | `prop-wood-crate` | 0.8 × 0.8 × 0.8 m |
+| Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -248,6 +249,57 @@ The six resource items (`item-scrap`, `item-wood`, `item-food`, `item-water`,
 `item-meds`, `item-fuel`, `item-parts`) are reserved ids. The current game shows
 them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
+
+`prop-floodlight` was rebuilt in the ink-and-paint style
+(`models/specs/prop-floodlight.md`; the building ref sheets are in the repo
+under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
+`night_raid_sheet.webp` itself is not in the tree, so the build follows the
+spec part table): a 4 m steel mast on a chamfered 0.6 m base plate with a twin
+warm floodlight head aimed down-forward over the yard gate, standalone (not
+tied to a fence post). The prop id is wired in base `web/model_pack.js`
+(`nightProps.floodlight: 'prop-floodlight'`, preloaded by `web/game.js`); no
+game code places night props yet. 21 parts, all hull, 0 detail, on one painted
+mesh `PropFloodlight_Paint` (base plate, 4 anchor bolts, 2 gussets, 8-sided
+lower mast, 8-sided upper mast, collar, mast cap, yoke bar + neck, 2 lamp cases
+with rust paint, 2 thick warm lenses, 2 visors, 6-sided drop cable, conduit
+box): 956 paint tris + 956 ink tris = 1912, 2 draws, 2 materials
+(`mat_prop-floodlight`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-floodlight/prop-floodlight-paint.png`, 21 rectangular face-band
+tiles, 3 hard value bands and crisp seams/detail, no hatching or filler,
+every pixel PIL luma 46 or more, floor 44+; measured Rec.709 min 46.14). Nodes: `PropFloodlight_Root`,
+`PropFloodlight_Paint`, `PropFloodlight_ink` (one merged ink mesh, 21 shells,
+one per hull part at 0.008 m, prop class; no detail rows). Bounds x
+-0.30..0.30, y 0..4.00, z -0.30..0.30 m: base plate on the ground, lamp heads
+at y 3.86 aimed -Z, visor tops at 3.96, mast cap top at 4.00, cable dropping
+vertically down the back face of the mast to the base plate (y 0.05..1.95) and
+the conduit box at y 0.60. 1 root empty (`PropFloodlight_Root`), no other
+empties, no sheet text. The lens is paint colour only (#F5D9A0), not emissive;
+no beam or cone mesh. The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead of the
+0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
+painted mesh only. Fix pass 1: UV v2 mapping (fit band at one mm/px scale on
+box parts, axis x/y/z cylinder mapping on masts/collar/cable with caps planar,
+0 zero-area and 0 out-of-tile UV tris). Fix pass 2: Yoke_Neck moved to z -0.04
+to clear the mast AABB. Fix pass 3 (judge FAIL): all 21 tiles repainted clean
+(3 hard value bands, crisp seams, frames, vents, ribs, rivets, bolts; no
+hatching, blobs or wear; 2 crisp hard rust patches on the lamp cases), unused
+filler dropped and the atlas repacked into 21 rectangular face-band tiles
+(max y 755, tile area 536,576 px, no filler; box UV v normalized by UV_BAND),
+luma floor 44+ (PIL min 46, measured Rec.601 min 46.23, Rec.709 min 46.14), palette lifted (wet asphalt
+#4C5A60, upper mast #7F8580, cable #4B4D4B); geometry: Yoke_Bar z -0.007
+(passes through Mast_Upper z +-0.03 as the welded cross-yoke, documented, not
+notched), Yoke_Neck z -0.054 spans z -0.076..-0.032 (2 mm clear of mast, back
+face seated on Yoke_Bar front at -0.032), lamp cases z back -0.025 seated
+7 mm into Yoke_Bar, lamp lenses back at z -0.165 touch the case fronts,
+Conduit_Box z -0.08 spans z -0.12..-0.04 and butts the Mast_Lower front with
+no intrusion, Cable at x 0 z 0.052 touches the mast back at z +0.04.
+Closed 8-sided prisms cannot give 88 / 72 tris: `Mast_Lower` and `Mast_Upper`
+are oct 5 rings fan (80 each; the spec table rows were corrected to 80 / 80,
+pair total 160 kept), every other part matches the table, paint total 956.
+Builder scripts: `models/prop-floodlight/build/` (+ `precheck_layout.py`,
+`apply` history in `models/fixpass/prop-floodlight/`). Editable source
+`models/prop-floodlight/prop-floodlight.blend` (packed atlas); GLB 161,196
+bytes, SHA-256 `973c4bcdc21c77c630a7dda7eb17bd0a787319adcffc680e098f23593a31c284`.
 
 `prop-wood-crate` was rebuilt in the ink-and-paint style
 (`models/specs/prop-wood-crate.md`; the night raid sheet `night_raid_sheet.webp`
