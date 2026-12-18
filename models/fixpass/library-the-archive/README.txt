@@ -1,0 +1,2 @@
+library-the-archive fix pass 1 (audit pass 1): atlas luma floor 40, same-path guard before atlas copy, ink growth cap 0.045 m and top clamp 7.030 m, Bush_Rear/AC_Unit/Pediment/door leaves/Ramp moved out of Body/Foundation, docs + manifest bytes.
+LB9 ground fix pass 3: Ground_Slab inset fill removed, 4 interior joint weed clumps, atlas luma floor 45 on PIL L formula; spec Step_Lower 3.6 x 0.18 x 1 at (0, 0.21, -5.5), Ramp_Post_1/2 depth 0.18, step-stack trap line.

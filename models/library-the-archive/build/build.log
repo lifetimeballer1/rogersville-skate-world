@@ -1,0 +1,665 @@
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 238775 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 257218 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 264616 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 271597 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [115, 22, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 278507 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 283250 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 292567 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 298753 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=810 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 354499 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 926900 bytes (905.2 KB) sha256=13e5ed447b5ae342642ef70f2f1961a28b1c2fd09aa7afd9c34add4dae154f36
+MANIFEST library-the-archive bytes 926900
+README library-the-archive GLB bytes 926900
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 238253 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 253663 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 261690 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 267019 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [115, 22, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 273520 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 277615 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 284592 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 290325 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=810 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 348412 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 936448 bytes (914.5 KB) sha256=d3a80907ad1736458d695a90a0840d4fd0e94ed32c7cc42a3c38d599e7c94f4a
+MANIFEST library-the-archive bytes 936448
+README library-the-archive GLB bytes 936448
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 237342 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 252441 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 259833 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 266371 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [115, 22, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 273043 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 278148 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 284105 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 290371 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=810 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 345770 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 936448 bytes (914.5 KB) sha256=d3a80907ad1736458d695a90a0840d4fd0e94ed32c7cc42a3c38d599e7c94f4a
+MANIFEST library-the-archive bytes 936448
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 238916 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 253722 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 260492 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 267384 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [115, 22, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 274360 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 278046 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 285303 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 290572 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=810 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 346255 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 936448 bytes (914.5 KB) sha256=06b35ea6e543cffa7fd136c0b7a0ac81bd24de9c3dcf732c31d6fa7d56591d39
+MANIFEST library-the-archive bytes 936448
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 138051 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 153888 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 160479 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 166797 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 173210 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 176708 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 183833 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 190224 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=814 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 247246 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 836996 bytes (817.4 KB) sha256=269d72c79d28a2cc844a6956b6d4734f25dcc53fd43fa75f85d6071f7de2095d
+MANIFEST library-the-archive bytes 836996
+README library-the-archive GLB bytes 836996
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 133906 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 149178 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 156434 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 162792 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 169703 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 173016 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 179923 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 185488 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=814 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 242656 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.glb 836996 bytes (817.4 KB) sha256=269d72c79d28a2cc844a6956b6d4734f25dcc53fd43fa75f85d6071f7de2095d
+MANIFEST library-the-archive bytes 836996
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 133913 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 149169 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 156744 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 162861 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 169329 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 172737 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 180433 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 185617 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=814 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.blend 242682 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\AppData\Local\Temp\lib-wt\models\library-the-archive\library-the-archive.glb 836996 bytes (817.4 KB) sha256=269d72c79d28a2cc844a6956b6d4734f25dcc53fd43fa75f85d6071f7de2095d
+MANIFEST library-the-archive bytes 836996
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 133975 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 149328 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 156637 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 162886 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 169340 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 173156 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 180587 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 185710 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0450 clamped=814 grounded=80 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 242901 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 836996 bytes (817.4 KB) sha256=269d72c79d28a2cc844a6956b6d4734f25dcc53fd43fa75f85d6071f7de2095d
+MANIFEST library-the-archive bytes 836996
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 135784 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 150997 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 158385 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 164927 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 171368 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 175040 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 182060 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 187596 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0330 clamped=2340 grounded=78 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 242204 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 838512 bytes (818.9 KB) sha256=a64007f7dfc649f4cfbf0b205d009a7c57354974fcb118eb40470b7b08bb5a86
+MANIFEST library-the-archive bytes 838512
+README library-the-archive GLB bytes 838512
+BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 135718 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab      tris  320 faces 164 vol ok
+part Foundation       tris  160 faces  84 vol ok
+part Body             tris  820 faces 410 vol ok
+stage built 3 new parts, col steps [329, 0, 329]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 151054 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof             tris  620 faces 320 vol ok
+part Roof_Vent        tris   60 faces  30 vol ok
+stage built 2 new parts, col steps [145, 0, 205]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 158280 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Step_Lower       tris   60 faces  30 vol ok
+part Step_Upper       tris   60 faces  30 vol ok
+part Landing          tris   60 faces  30 vol ok
+part Column_L         tris   90 faces  54 vol ok
+part Column_R         tris   90 faces  54 vol ok
+part Pediment         tris  180 faces  90 vol ok
+stage built 6 new parts, col steps [132, 16, 140]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 164430 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Door_Leaf_L      tris  150 faces  77 vol ok
+part Door_Leaf_R      tris  150 faces  77 vol ok
+part Door_Transom     tris   90 faces  54 vol ok
+part Door_Lantern     tris   60 faces  30 vol ok
+part Plaque           tris   44 faces  22 vol ok
+stage built 5 new parts, col steps [117, 20, 123]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 171032 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Front_L1     tris  150 faces  77 vol ok
+part Win_Front_L2     tris  150 faces  77 vol ok
+part Win_Front_R1     tris  150 faces  77 vol ok
+part Win_Front_R2     tris  150 faces  77 vol ok
+stage built 4 new parts, col steps [148, 36, 124]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 174474 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Win_Side_PosX_1  tris  140 faces  70 vol ok
+part Win_Side_PosX_2  tris  140 faces  70 vol ok
+part Door_Side        tris  120 faces  64 vol ok
+part Ramp_Slab        tris  160 faces  84 vol ok
+part Ramp_Rail        tris  100 faces  50 vol ok
+part Ramp_Post_1      tris   36 faces  18 vol ok
+part Ramp_Post_2      tris   36 faces  18 vol ok
+stage built 7 new parts, col steps [180, 30, 164]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 181354 bytes (stage 6 parts)
+=== STAGE 7 ===
+part Win_Side_NegX_1  tris  140 faces  70 vol ok
+part Win_Side_NegX_2  tris  140 faces  70 vol ok
+part AC_Unit          tris  110 faces  57 vol ok
+part Bush_Front       tris  180 faces  90 vol ok
+part Bush_Rear        tris  180 faces  90 vol ok
+stage built 5 new parts, col steps [154, 93, 130]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 187554 bytes (stage 7 parts)
+=== STAGE 8 ===
+PAINT bounds x -8.0000..8.0000 y 0.0000..7.0000 z -6.0000..6.0000
+INK src_verts=2612 src_tris=5096 -> verts=2612 tris=5096 maxdisp=0.0330 clamped=2340 grounded=78 dropped_inner=2615
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.blend 243484 bytes (editable, 32 parts + ink + 32 empties)
+GROUP Paint -> Library_Paint parts=32 tris=5096 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\library-the-archive\library-the-archive.glb 837952 bytes (818.3 KB) sha256=5e0ba16f5a3251480353dd4a4aa54841664af3bfb2b2feaefb06344ccb929bf3
+MANIFEST library-the-archive bytes 837952
+README library-the-archive GLB bytes 837952
+BUILD_DONE

@@ -288,6 +288,11 @@
       "bytes": 882920
     },
     {
+      "id": "library-the-archive",
+      "file": "library-the-archive/library-the-archive.glb",
+      "bytes": 837952
+    },
+    {
       "id": "longboard",
       "file": "longboard/longboard.glb",
       "bytes": 171608
