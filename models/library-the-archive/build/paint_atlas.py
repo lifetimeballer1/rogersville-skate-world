@@ -214,12 +214,29 @@ def fasten(t, pts, deep, hi):
 
 
 def paint_ground(t, col, rng):
-    # LB7-GROUND: 3 clean bands, crisp slab joints, pads, weed strips, fasteners.
+    # LB8-GROUND: 3 clean bands, panel tone variation, inset fill first, then
+    # the joint grid on top; varied corner and joint weed clumps; fasteners.
     light = mix(col, (240, 238, 228), 0.46)
     dark = mix(col, STONE_D, 0.52)
     deep = mix(STONE_D, (26, 22, 18), 0.46)
     stone_l = mix(STONE, (226, 214, 190), 0.42)
     bands3(t, light, col, dark)
+    for r in range(6):
+        v0 = r / 6.0
+        v1 = (r + 1) / 6.0
+        for c in range(8):
+            u0 = c / 8.0
+            u1 = (c + 1) / 8.0
+            tone = 0.06 + 0.06 * ((r * 5 + c * 3) % 4)
+            pc = mix(dark if r >= 4 else (col if r >= 1 else light), col if r >= 4 else dark, tone)
+            t.rect(u0 + 0.004, v0 + 0.004, u1 - 0.004, v1 - 0.004, pc)
+    # inset fill BEFORE the joint grid so interior joints stay visible
+    t.rect(0.075, 0.15, 0.925, 0.917, mix(dark, deep, 0.30))
+    t.rect(0.075, 0.15, 0.925, 0.18, deep)
+    t.rect(0.381, 0.0, 0.619, 0.15, mix(dark, col, 0.30))
+    t.rect(0.381, 0.0, 0.619, 0.03, deep)
+    t.rect(0.925, 0.192, 0.9875, 0.575, mix(dark, col, 0.26))
+    t.rect(0.925, 0.192, 0.9875, 0.21, deep)
     for k in range(1, 8):
         u = k / 8.0
         t.line([(u, 0.0), (u, 1.0)], deep, 1.7)
@@ -232,18 +249,23 @@ def paint_ground(t, col, rng):
                              (0.04, 0.92, 0.10, 0.96), (0.90, 0.92, 0.96, 0.96)):
         t.rect(a0, b0, a1, b1, mix(STONE, STONE_D, 0.30))
         t.rect(a0, b0, a1, b0 + 0.015, stone_l)
-    t.rect(0.075, 0.15, 0.925, 0.917, mix(dark, deep, 0.30))
-    t.rect(0.075, 0.15, 0.925, 0.18, deep)
-    t.rect(0.381, 0.0, 0.619, 0.15, mix(dark, col, 0.30))
-    t.rect(0.381, 0.0, 0.619, 0.03, deep)
-    t.rect(0.925, 0.192, 0.9875, 0.575, mix(dark, col, 0.26))
-    t.rect(0.925, 0.192, 0.9875, 0.21, deep)
-    for i in range(12):
-        u = 0.03 + i * 0.08
-        t.rect(u, 0.02, u + 0.035, 0.055, mix(WEEDS, (170, 176, 120), 0.42))
-        t.rect(u + 0.008, 0.055, u + 0.027, 0.075, WEEDS)
-        t.rect(u, 0.955, u + 0.035, 0.985, mix(WEEDS, (170, 176, 120), 0.42))
-        t.rect(u + 0.008, 0.94, u + 0.027, 0.955, WEEDS)
+    # varied corner clumps
+    for (cu, cv) in ((0.05, 0.055), (0.95, 0.055), (0.05, 0.945), (0.95, 0.945)):
+        w = rng.uniform(0.028, 0.044)
+        h = rng.uniform(0.022, 0.036)
+        wl = mix(WEEDS, (172, 178, 122), rng.uniform(0.30, 0.52))
+        t.rect(cu - w * 0.5, cv - h * 0.5, cu + w * 0.5, cv + h * 0.5, wl)
+        t.rect(cu - w * 0.25, cv + h * 0.1, cu + w * 0.25, cv + h * 0.75, mix(WEEDS, CANOPY_D, 0.22))
+    # varied joint clumps along the top and bottom borders
+    for k in range(1, 8):
+        u = k / 8.0
+        for (top, sgn) in ((True, 1.0), (False, -1.0)):
+            w = rng.uniform(0.022, 0.038)
+            h = rng.uniform(0.020, 0.036)
+            cv = 0.03 if top else 0.97
+            wl = mix(WEEDS, (166, 174, 118), rng.uniform(0.24, 0.56))
+            t.rect(u - w * 0.5, cv - h * sgn * 0.5, u + w * 0.5, cv + h * sgn * 0.5, wl)
+            t.rect(u - w * 0.22, cv, u + w * 0.22, cv + sgn * h * 0.70, mix(WEEDS, CANOPY_D, 0.26))
     fasten(t, ((0.03, 0.03), (0.50, 0.03), (0.97, 0.03), (0.03, 0.97), (0.50, 0.97), (0.97, 0.97)),
            deep, mix(col, light, 0.5))
 

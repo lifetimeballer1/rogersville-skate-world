@@ -418,7 +418,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 1.5 * L.INK_T
+        cap = 1.1 * L.INK_T  # LB8-CLAMP: 0.033 m (was 0.045 m)
         maxdisp = 0.0
         clamped = 0
         grounded = 0

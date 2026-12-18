@@ -1,4 +1,5 @@
-"""# fixpass2-library-the-archive-move-landing
+"""<!-- LB8-layout -->
+# fixpass2-library-the-archive-move-landing
 <!-- LB7-layout -->
 <!-- LB6-layout -->
 <!-- LB5-layout -->
@@ -213,9 +214,9 @@ R_SWIN_NX2 = alt(1.2, 2.4, 18, 0.025)
 # Side door: 15 rings along z 2.1..3.1, rect fan = 8*15 = 120
 R_SDOOR = alt(2.1, 3.1, 15, 0.03)
 # Ramp slab: 20 rings along z -1.7..2.9, rect fan = 8*20 = 160
-R_RAMP = alt(-1.7, 2.9, 20, 0.025)
+R_RAMP = alt(-1.7, 3.1, 20, 0.025)
 # Ramp rail: 13 rings along z -1.7..2.9, rect flat = 8*13-4 = 100
-R_RAIL = alt(-1.7, 2.9, 13, 0.02)
+R_RAIL = alt(-1.7, 3.1, 13, 0.02)
 # Ramp posts: 5 rings along y 0.12..1.42, rect flat = 8*5-4 = 36
 R_RPOST = lin(0.12, 1.42, 5, [0.012, 0.0, 0.008, 0.0, 0.012])
 # AC unit: 14 rings along x -7.2..-6.0, rect fan1 = 8*14-2 = 110
@@ -250,9 +251,9 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_VENT)),
     ("Step_Lower", "Paint", (3.6, 0.18, 1.0), (0.0, 0.21, -5.5), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP1)),
-    ("Step_Upper", "Paint", (3.2, 0.18, 0.8), (0.0, 0.39, -5.25), "#B4B2A6", 60, "prism",
+    ("Step_Upper", "Paint", (3.2, 0.18, 0.575), (0.0, 0.39, -5.3625), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP2)),
-    ("Landing", "Paint", (3.8, 0.20, 0.65), (0.0, 0.58, -4.75), "#B4B2A6", 60, "prism",
+    ("Landing", "Paint", (3.8, 0.50, 0.675), (0.0, 0.37, -4.7375), "#B4B2A6", 60, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_LAND)),
     ("Column_L", "Paint", (0.32, 2.86, 0.32), (-1.6, 2.05, -4.6), "#D6C3A3", 90, "prism",
      dict(axis="y", prof="ngon9", c=0.0, cap="fan", rings=R_COL)),
@@ -284,10 +285,10 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_SWIN_PX2)),
     ("Door_Side", "Paint", (0.20, 2.2, 1.0), (6.88, 1.72, 2.6), "#4E5434", 120, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_SDOOR)),
-    ("Ramp_Slab", "Paint", (1.0, 0.5, 4.6), (7.5, 0.37, 0.6), "#B4B2A6", 160, "prism",
+    ("Ramp_Slab", "Paint", (1.04, 0.5, 4.8), (7.48, 0.37, 0.70), "#B4B2A6", 160, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_RAMP)),
-    ("Ramp_Rail", "Paint", (0.14, 0.20, 4.6), (7.93, 1.51, 0.6), "#6E7048", 100, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_RAIL)),
+    ("Ramp_Rail", "Paint", (0.14, 0.20, 4.8), (7.93, 1.51, 0.70), "#6E7048", 100, "prism",
+     dict(axis="z", prof="rect", c=0.05, cap="flat", rings=R_RAIL)),
     ("Ramp_Post_1", "Paint", (0.14, 1.3, 0.18), (7.93, 0.77, -1.5), "#6E7048", 36, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_RPOST)),
     ("Ramp_Post_2", "Paint", (0.14, 1.3, 0.18), (7.93, 0.77, 2.7), "#6E7048", 36, "prism",

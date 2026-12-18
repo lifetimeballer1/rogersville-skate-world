@@ -29,8 +29,8 @@
 | Roof | sage-green metal gable roof prism | 14.6 × 1.8 × 10.2 | 0, 5.72, 0.4 | #6E7048 + #4E5434 + #8C8F63 seams + #A6512A rust | 620 | hull |
 | Roof_Vent | ridge vent box | 1.2 × 0.4 × 1 | 0, 6.8, 0.4 | #8B939C + #56606A louver paint | 60 | hull |
 | Step_Lower | stone step | 3.6 × 0.16 × 1 | 0, 0.2, -5.5 | #B4B2A6 | 60 | hull |
-| Step_Upper | stone step | 3.2 × 0.16 × 0.8 | 0, 0.36, -5.25 | #B4B2A6 | 60 | hull |
-| Landing | stone entry landing | 3.8 × 0.18 × 0.65 | 0, 0.53, -4.55 | #B4B2A6 + #8C7A64 | 60 | hull |
+| Step_Upper | stone step | 3.2 × 0.18 × 0.575 | 0, 0.39, -5.3625 | #B4B2A6 | 60 | hull |
+| Landing | stone entry landing | 3.8 × 0.50 × 0.675 | 0, 0.37, -4.7375 | #B4B2A6 + #8C7A64 | 60 | hull |
 | Column_L | stone portico column, 8-sided | 0.28 × 2.86 × 0.28 | -1.6, 2.05, -4.6 | #D6C3A3 + #A8946F | 90 | hull |
 | Column_R | stone portico column, 8-sided | 0.28 × 2.86 × 0.28 | 1.6, 2.05, -4.6 | #D6C3A3 + #A8946F | 90 | hull |
 | Pediment | stone entry pediment | 3.8 × 0.35 × 1 | 0, 3.65, -4.7 | #D6C3A3 + #984436 + #6A2E25 shadow | 180 | hull |
@@ -46,8 +46,8 @@
 | Win_Side_PosX_1 | side window, glass + trim | 0.16 × 1.8 × 1.2 | 6.88, 2.4, -2.6 | #3B4A5A glass + #D6C3A3 trim | 140 | hull |
 | Win_Side_PosX_2 | side window, glass + trim | 0.16 × 1.8 × 1.2 | 6.88, 2.4, 0.6 | #3B4A5A glass + #D6C3A3 trim | 140 | hull |
 | Door_Side | green side access door | 0.16 × 2.2 × 1 | 6.88, 1.72, 2.6 | #4E5434 + #6E7048 + #C9AA56 handle paint | 120 | hull |
-| Ramp_Slab | concrete wheelchair ramp | 1 × 0.5 × 4.6 | 7.5, 0.37, 0.6 | #B4B2A6 + #8C7A64 edge | 160 | hull |
-| Ramp_Rail | green ramp handrail | 0.14 × 0.18 × 4.6 | 7.93, 1.51, 0.6 | #6E7048 + #4E5434 | 100 | hull |
+| Ramp_Slab | concrete wheelchair ramp | 1.04 × 0.5 × 4.8 | 7.48, 0.37, 0.70 | #B4B2A6 + #8C7A64 edge | 160 | hull |
+| Ramp_Rail | green ramp handrail | 0.14 × 0.20 × 4.8 | 7.93, 1.51, 0.70 | #6E7048 + #4E5434 | 100 | hull |
 | Ramp_Post_1 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.93, 0.77, -1.5 | #6E7048 | 36 | hull |
 | Ramp_Post_2 | ramp rail post | 0.14 × 1.3 × 0.14 | 7.93, 0.77, 2.7 | #6E7048 | 36 | hull |
 | Win_Side_NegX_1 | boarded side window | 0.16 × 1.8 × 1.2 | -6.88, 2.4, -2.2 | #6A5040 boards + #D6C3A3 trim | 140 | hull |
@@ -63,7 +63,7 @@
 - **Hull manifest:** 32 hull, 0 detail parts (32 rows). Hull: Ground_Slab, Foundation, Body, Roof, Roof_Vent, Step_Lower, Step_Upper, Landing, Column_L, Column_R, Pediment, Door_Leaf_L, Door_Leaf_R, Door_Transom, Door_Lantern, Plaque, Win_Front_L1, Win_Front_L2, Win_Front_R1, Win_Front_R2, Win_Side_PosX_1, Win_Side_PosX_2, Door_Side, Ramp_Slab, Ramp_Rail, Ramp_Post_1, Ramp_Post_2, Win_Side_NegX_1, Win_Side_NegX_2, AC_Unit, Bush_Front, Bush_Rear. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
 - Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 7.030 m.
+- Painted material `mat_library-the-archive`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.033 m, ink top clamped at 7.030 m.
 
 ## Collision and use
 
@@ -112,3 +112,9 @@
 - ground, step, landing and ramp tiles repainted clean: 3 flat value bands, crisp slab joints, block joints and fastener marks; hatch, blobs, wear, ellipses, grain and cracks removed. Raised geometry: steps and landing raised (Step_Lower y 0.12..0.30, Step_Upper y 0.30..0.48, Landing y 0.48..0.68), Ramp_Rail 0.02 m thicker and posts 0.04 m deeper. Counts unchanged: paint 5096, ink 5096, total 10192 (under the 6000 paint cap).
 
 <!-- LB7-spec -->
+
+## ground fix round 2 (LB8)
+
+- ground fix round 2 (LB8): Landing set to 3.8 x 0.50 x 0.675 at (0, 0.37, -4.7375) (y 0.12..0.62, z -5.075..-4.400) so it closes the Foundation gap, removes the 0.425 m overhang and meets the door/column bottoms at y 0.62; Step_Upper trimmed to 3.2 x 0.18 x 0.575 at (0, 0.39, -5.3625) to butt the landing; Ramp_Slab set to 1.04 x 0.50 x 4.8 at (7.48, 0.37, 0.70) (x 6.96..8.00, z -1.70..3.10) to meet Door_Side and cover the full door width; Ramp_Rail length 4.8 at z 0.70. Ground_Slab tile redrawn: inset fill first, joint grid on top, varied corner/joint weed clumps, panel tone variation. Safe margin: chamfer profiles were rejected because oct doubles tris (over the exact row counts); ink growth clamp lowered from 0.045 m to 0.033 m. Counts unchanged: paint 5096, ink 5096, total 10192 (under 6000 paint cap).
+
+<!-- LB8-spec -->
