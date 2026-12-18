@@ -75,6 +75,17 @@ def test_home_interior_placement_grid_walls_aisle_path():
     assert "indoorRay" in game and "homeCam" in game
 
 
+def test_home_workbench_and_bed_use_wired():
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    assert "function nearHomeFixture" in game
+    assert "function openWorkbenchPanel" in game
+    assert "function openHomeSleepConfirm" in game
+    assert "function sleepToDawn" in game
+    assert "rsw-home-use-panel" in game
+    assert "body.survival-mode #use-btn" in game
+    assert "recipesForTier" in game
+
+
 def expected_node_names_from_js() -> list[str]:
     src = SITE_JS.read_text(encoding="utf-8")
     m = re.search(r"EXPECTED_GLB_NODE_NAMES\s*=\s*Object\.freeze\(\[(.*?)\]\)", src, re.S)
