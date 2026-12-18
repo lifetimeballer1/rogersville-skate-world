@@ -1,4 +1,5 @@
-"""Shared layout for bank-the-vault (spec models/specs/bank-the-vault.md).
+"""# fixpass4-bank-the-vault-roof
+Shared layout for bank-the-vault (spec models/specs/bank-the-vault.md).
 
 The Vault: small pale-limestone bank on a 15.4 x 10 x 5.6 m lot footprint
 (bounds x -7.7..7.7, y 0..5.6, z -5..5). Part table in SPEC coordinates
@@ -10,7 +11,8 @@ build_bank_the_vault.py (in Blender). Pure-Python prism generator lives here
 so the precheck and the Blender builder run the same code.
 
 Tri accounting: 25 hull parts, 0 detail. Every spec row is met exactly:
-paint 3960, ink 3960, total 7920 (caps 6000 / 20000). Prism tris: fan caps
+paint 3976, ink 3976, total 7952 (caps 6000 / 20000). Chimney_L/R
+carry a raised 0.96 m cap collar (19 rings, 148 tris each). Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge), ngon9 (9-sided round column), hip (custom hipped roof
@@ -217,6 +219,12 @@ R_BODY = alt(-4.0, 4.0, 95, 0.025)
 R_ROOF = hip_rings(-7.5, 3.5, 65, 4.6, 5.5, 4.1, 0.35, 1.6)
 # Chimneys: 18 rings along y 0..5.6, rect flat = 8*18 - 4 = 140 each
 R_CHIM = alt(0.0, 5.6, 18, 0.025)
+# fixpass4: shaft 0..4.941 + raised cap collar (0.96 m wide, 0.08 m proud)
+R_CHIM_CAP = R_CHIM[:16] + [(5.25, 0.0), (5.32, 0.0), (5.6, 0.0)]
+R_CHIM_SCALE = [(0.8333333333333334, 0.8333333333333334)] * 17 + [(1.0, 1.0)] * 2
+# fixpass4: shaft 0..4.941 + raised cap collar (0.96 m wide, 0.08 m proud; shaft rings scale 0.8333)
+R_CHIM_CAP = R_CHIM[:16] + [(5.25, 0.0), (5.32, 0.0), (5.6, 0.0)]
+R_CHIM_SCALE = [(0.8333333333333334, 0.8333333333333334)] * 17 + [(1.0, 1.0)] * 2
 # Entry surround: 20 rings along z -4.295..-3.945, rect fan = 8*20 = 160
 R_ENTRY = alt(-4.295, -3.945, 20, 0.02)
 # Door: 15 rings along z -4.39..-4.23, rect fan = 8*15 = 120
@@ -248,7 +256,7 @@ R_BUSH_L = alt(-4.9, -3.5, 13, 0.05)
 R_BUSH_R = alt(-4.9, -3.7, 13, 0.05)
 
 for _nm, _r, _k in (("SLAB", R_SLAB, 33), ("FOUND", R_FOUND, 18), ("BODY", R_BODY, 95),
-                    ("ROOF", R_ROOF, 65), ("CHIM", R_CHIM, 18), ("ENTRY", R_ENTRY, 20),
+                    ("ROOF", R_ROOF, 65), ("CHIM_CAP", R_CHIM_CAP, 19), ("ENTRY", R_ENTRY, 20),
                     ("DOOR", R_DOOR, 15), ("STEP1", R_STEP1, 8), ("STEP2", R_STEP2, 8),
                     ("STEP3", R_STEP3, 8), ("LANT", R_LANT, 5), ("PLAQUE", R_PLAQUE, 6),
                     ("WIN_F", R_WIN_F, 18), ("WIN_S", R_WIN_S, 14), ("WIN_B", R_WIN_B, 14),
@@ -268,10 +276,10 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_BODY)),
     ("Roof", "Paint", (11.0, 0.9, 8.2), (-2.0, 5.05, 0.0), "#8B939C", 520, "hip",
      dict(rings=R_ROOF)),
-    ("Chimney_L", "Paint", (0.8, 5.6, 0.8), (-6.6, 2.8, 2.0), "#B4B2A6", 140, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM)),
-    ("Chimney_R", "Paint", (0.8, 5.6, 0.8), (2.6, 2.8, 2.0), "#B4B2A6", 140, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM)),
+    ("Chimney_L", "Paint", (0.96, 5.6, 0.96), (-6.6, 2.8, 2.0), "#B4B2A6", 148, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM_CAP, scale=R_CHIM_SCALE)),
+    ("Chimney_R", "Paint", (0.96, 5.6, 0.96), (2.6, 2.8, 2.0), "#B4B2A6", 148, "prism",
+     dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM_CAP, scale=R_CHIM_SCALE)),
     ("Entry_Surround", "Paint", (2.6, 3.1, 0.35), (-2.0, 2.3, -4.12), "#D6C3A3", 160, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_ENTRY)),
     ("Door", "Paint", (1.4, 2.5, 0.16), (-2.0, 2.0, -4.31), "#4E5434", 120, "prism",
@@ -356,8 +364,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 25 and tot == 3960 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
-    assert HULL_TRIS == 3960
+    assert len(PARTS) == 25 and tot == 3976 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
+    assert HULL_TRIS == 3976
     assert len(TILE_PX) == 25 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Vault_Paint" and PREFIX + "_ink" == "Vault_ink"
     for _n in ("Vault_Door", "Vault_Back_Door", "Vault_Win_Front_L", "Vault_Win_Front_R",

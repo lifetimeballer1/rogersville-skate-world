@@ -1,3 +1,4 @@
+# fixpass4-bank-the-vault-roof
 # fixpass3-bank-the-vault-per-face-uv
 # fixpass2-bank-the-vault-revert-uv
 # fixpass1-bank-the-vault-build
@@ -227,6 +228,25 @@ def assign_uv(obj, p, rect):
     sxs = [v.co.x for v in vs]; sys_ = [v.co.z for v in vs]; szs = [-v.co.y for v in vs]
     xmin, xmax, ymin, ymax, zmin, zmax = min(sxs), max(sxs), min(sys_), max(sys_), min(szs), max(szs)
     x0, y0, x1, y1 = rect
+    if p[0] == "Roof":
+        # fixpass4-bank-the-vault-roof-uv: uniform roof UVs, 2x ping-pong across
+        # the 11 m width, same px/m in u and v (no per-face fit; no clamp strip).
+        # 512 px over 11.0 m -> 46.545 px/m; depth q = 4.1 - |z| (eave 0 -> ridge).
+        _sc_r = (x1 - x0) * 2.0 / 11.0
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                co = vs[me.loops[li].vertex_index].co
+                sx_, sy_, sz_ = co.x, co.z, -co.y
+                _un = (sx_ - xmin) / 11.0 * 2.0
+                _m = _un % 2.0
+                if _m > 1.0:
+                    _m = 2.0 - _m
+                px = x0 + _m * (x1 - x0)
+                py = y0 + (4.1 - abs(sz_)) * _sc_r
+                px = x0 if px < x0 else (x1 if px > x1 else px)
+                py = y0 if py < y0 else (y1 if py > y1 else py)
+                uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+        return
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y

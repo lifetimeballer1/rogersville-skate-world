@@ -1,4 +1,5 @@
-"""# fixpass1-bank-the-vault-atlas
+"""# fixpass4-bank-the-vault-roof
+# fixpass1-bank-the-vault-atlas
 Hand-painted 1024 px atlas for bank-the-vault (system Python + PIL).
 
 25 tiles: Ground_Slab, Body, Roof 256 px; Foundation, Canopy, Entry_Surround
@@ -251,41 +252,32 @@ def paint_limestone(t, col, rng):
 
 
 def paint_roof(t, col, rng):
+    # fixpass4: clean 3-band standing-seam roof; no hatch, wear or rust.
     light = mix(col, (226, 230, 234), 0.40)
     dark = mix(col, SEAM, 0.55)
     deep = mix(SEAM, (18, 22, 28), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], mix(col, dark, 0.40))
-    # standing seams running down the slope (along z -> vertical lines in v)
-    n = 13
-    for k in range(1, n):
+    hi = mix(col, light, 0.50)
+    clip_d = mix(SEAM, (16, 20, 24), 0.55)
+    clip_l = mix(SEAM, (236, 240, 244), 0.60)
+    # 3 clean value bands (light top, base mid, dark bottom)
+    t.rect(0.0, 0.0, 1.0, 0.25, light)
+    t.rect(0.0, 0.25, 1.0, 0.50, col)
+    t.rect(0.0, 0.50, 1.0, 1.0, dark)
+    t.line([(0.0, 0.25), (1.0, 0.25)], mix(light, col, 0.40), 0.7)
+    t.line([(0.0, 0.50), (1.0, 0.50)], mix(col, dark, 0.40), 0.7)
+    # 16 crisp standing seams per tile: they line up with every 2nd roof rib
+    n = 16
+    for k in range(n):
         u = k / float(n)
-        t.line([(u, 0.0), (u, 1.0)], deep, 2.2)
-        t.line([(u - 0.008, 0.0), (u - 0.008, 1.0)], mix(col, light, 0.45), 1.1)
-        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, dark, 0.35), 1.1)
-    # ridge cap band across the middle (z=0 -> v=0.5)
-    t.rect(0.0, 0.47, 1.0, 0.53, mix(col, dark, 0.30))
-    t.rect(0.0, 0.47, 1.0, 0.485, mix(col, light, 0.40))
-    t.line([(0.0, 0.47), (1.0, 0.47)], deep, 1.8)
-    t.line([(0.0, 0.53), (1.0, 0.53)], deep, 1.8)
-    # hip lines at the ends (diagonal seams)
-    for (u0, u1) in ((0.0, 0.10), (0.90, 1.0)):
-        t.line([(u0, 0.0), (u1, 0.5)], deep, 2.0)
-        t.line([(u0, 1.0), (u1, 0.5)], deep, 2.0)
-    # rust bloom (#A6512A) around the seams
-    for _ in range(18):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.04, 0.92)
-        ru = rng.uniform(0.015, 0.04); rv = rng.uniform(0.02, 0.06)
-        t.ell(u, v, ru, rv, mix(RUST, col, rng.uniform(0.20, 0.55)))
-        t.ell(u - ru * 0.2, v - rv * 0.2, ru * 0.5, rv * 0.5, mix(RUST, (240, 190, 150), 0.30))
-    for _ in range(10):
-        u = rng.uniform(0.04, 0.96); v = rng.uniform(0.06, 0.70); ln = rng.uniform(0.08, 0.20)
-        t.line([(u, v), (u + rng.uniform(-0.015, 0.015), v + ln)], mix(RUST, col, rng.uniform(0.15, 0.45)),
-               rng.uniform(1.6, 2.6))
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.0)
+        t.line([(u - 0.010, 0.0), (u - 0.010, 1.0)], hi, 0.5)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, deep, 0.45), 0.5)
+    # fixed clip / rivet marks on every seam, two rows
+    for k in range(n):
+        u = k / float(n)
+        for vv in (0.18, 0.64):
+            t.rect(u - 0.014, vv - 0.022, u + 0.014, vv + 0.022, clip_d)
+            t.rect(u - 0.014, vv - 0.022, u + 0.014, vv - 0.011, clip_l)
 
 
 def paint_foundation(t, col, rng):
@@ -401,39 +393,43 @@ def paint_entry(t, col, rng):
 
 
 def paint_chimney(t, col, rng):
+    # fixpass4: clean 3-band stone courses, straps + rivets, cap band; no hatch, wear, moss or cracks.
     light = mix(col, (240, 238, 228), 0.42)
     dark = mix(col, STONE, 0.55)
     deep = mix(STONE, (30, 26, 20), 0.45)
     cap = BARS
     cap_l = mix(SEAM, (200, 208, 214), 0.30)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # stone blocks: v=0 top y 5.6, v=1 bottom y 0
+    strap = mix(SEAM, (24, 28, 32), 0.55)
+    strap_l = mix(SEAM, (206, 214, 220), 0.36)
+    rivet = mix(BARS, (210, 200, 180), 0.42)
+    # 3 clean value bands: v=0 top y 5.6, v=1 bottom y 0
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.32))
+    t.rect(0.0, 0.30, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, dark)
+    # crisp 9 stone courses
     rows = 9
     for k in range(rows):
         v0 = k / float(rows); v1 = (k + 1) / float(rows)
-        t.line([(0.0, v0), (1.0, v0)], deep, 1.5)
-        t.line([(0.0, v0 + 0.008), (1.0, v0 + 0.008)], mix(col, light, 0.35), 0.8)
+        t.line([(0.0, v0), (1.0, v0)], deep, 1.2)
+        t.line([(0.0, v0 + 0.009), (1.0, v0 + 0.009)], mix(col, light, 0.40), 0.5)
         off = 0.0 if k % 2 == 0 else 0.5
         for j in range(1, 4):
             u = (j + off) / 4.0
             if 0.02 < u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.2)
-    # dark cap (#43332A) at the top
+                t.line([(u, v0), (u, v1)], deep, 1.0)
+    # strap bands with fixed rivet rows
+    for vv in (0.36, 0.72):
+        t.rect(0.0, vv, 1.0, vv + 0.045, strap)
+        t.rect(0.0, vv, 1.0, vv + 0.012, strap_l)
+        t.line([(0.0, vv + 0.045), (1.0, vv + 0.045)], deep, 1.0)
+        for cu in (0.10, 0.32, 0.54, 0.76, 0.92):
+            t.rect(cu - 0.022, vv + 0.010, cu + 0.022, vv + 0.034, rivet)
+            t.rect(cu - 0.014, vv + 0.014, cu + 0.014, vv + 0.022, mix(rivet, (255, 250, 235), 0.40))
+    # crisp cap band at the top
     t.rect(0.0, 0.0, 1.0, 0.09, cap)
     t.rect(0.0, 0.0, 1.0, 0.025, cap_l)
     t.rect(0.0, 0.09, 1.0, 0.11, deep)
-    # moss at the base
-    for _ in range(10):
-        cu = rng.uniform(0.04, 0.96); cv = rng.uniform(0.86, 0.98)
-        ru = rng.uniform(0.04, 0.09); rv = rng.uniform(0.02, 0.045)
-        t.ell(cu, cv, ru, rv, mix(MOSS_D, MOSS, 0.35))
-        t.ell(cu - ru * 0.15, cv - rv * 0.2, ru * 0.6, rv * 0.55, jit(MOSS, rng, 8))
-    cracks(t, rng, deep, 2, 0.10, 0.90, 0.14, 0.84, vertical=True, w=1.2)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.14, 0.97, 0.30, mix(light, (255, 255, 255), 0.20), 5, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    t.line([(0.0, 0.09), (1.0, 0.09)], deep, 1.2)
 
 
 def paint_window(t, col, rng):
@@ -658,8 +654,8 @@ def paint_column(t, col, rng):
 
 def paint_bush(t, col, rng):
     light = mix(MOSS_L, (196, 216, 132), 0.42)
-    dark = mix(MOSS_D, (20, 30, 14), 0.42)
-    deep = mix(MOSS_D, (8, 12, 6), 0.52)
+    dark = mix(MOSS_D, (44, 60, 30), 0.45)
+    deep = mix(MOSS_D, (34, 46, 24), 0.35)
     mid = col
     mid_l = mix(mid, MOSS_L, 0.45)
     bands_v(t, mid, rng, mix(mid, MOSS_L, 0.30), dark)
@@ -746,14 +742,17 @@ def main():
     assert len(rects) == 25, len(rects)
     for name in sorted(rects):
         paint_tile(name, rects[name], rng)
-    # paint luma floor 40 (no pixel below 40 in the atlas)
+    # fixpass4: paint luma floor 44 on the PIL convert("L") (ITU-R 601) formula
+    # L = 0.299 R + 0.587 G + 0.114 B, so PIL L min and Rec.709 both stay >= 44
     px = IMG.load()
     for yy in range(IMG.height):
         for xx in range(IMG.width):
             r0, g0, b0 = px[xx, yy]
-            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
-            if lum < 40.0:
-                add = int(math.ceil(40.0 - lum))
+            lum601 = 0.299 * r0 + 0.587 * g0 + 0.114 * b0
+            lum709 = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            lum = lum601 if lum601 < lum709 else lum709
+            if lum < 45.0:
+                add = int(math.ceil(45.0 - lum))
                 px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
     IMG.save(OUT, optimize=True)
     print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
