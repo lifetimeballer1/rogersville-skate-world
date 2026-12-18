@@ -7290,14 +7290,6 @@ function baseRemoveSelected() {
   if (!r || !r.ok) baseUndoStack.pop();
   return r;
 }
-function baseRemoveAt(x, y) {
-  if (!base) return { ok: false };
-  const fails0 = baseStorageFailures;
-  pushBaseUndo();
-  const r = baseRefundRemoved(base.removeAt(x, y), baseStorageFailures > fails0);
-  if (!r || !r.ok) baseUndoStack.pop();
-  return r;
-}
 // ---- Undo snapshot (layout + wallet + house barricades) --------------------
 function baseSnapshot() {
   if (!base) return null;
@@ -9091,10 +9083,6 @@ function settleRigToPlayer() {
   player.z = groundHeight(player.x, player.y);
   rig.root.position.set(player.x, player.z, -player.y);
   rig.root.rotation.y = Math.PI / 2 - player.h;
-}
-function playerInActiveSite() {
-  const site = base && baseReady ? base.getSite() : null;
-  return !!(site && site.polygon_m && pointInPoly(player.x, player.y, site.polygon_m));
 }
 function survivalBuildHere() {
   if (!state.survival) return false;

@@ -4,7 +4,6 @@
 // file; BUILD-FEEL owns web/base_build.js. Pure module, no DOM, no game state.
 
 export const HOUSE_TYPES = ['floor', 'wall', 'door', 'roof'];
-const GRID_M = 2.0;
 const NEAR = 0.06;
 
 // ----------------------------------------------------------- house kit ----
