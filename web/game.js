@@ -8920,7 +8920,8 @@ function cycleSite() {
 const buildStyle = document.createElement('style');
 buildStyle.textContent =
   'body.build-mode #pad { display: none !important; }' +
-  '#build-palette button[aria-disabled="true"] { opacity: .45; }';
+  '#build-palette button[aria-disabled="true"] { opacity: .45; }' +
+  'body.survival-mode #use-btn, body.rsw-touch.survival-mode #use-btn { min-height: 44px !important; height: 44px !important; }';
 document.head.appendChild(buildStyle);
 
 const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build mode (B)');
