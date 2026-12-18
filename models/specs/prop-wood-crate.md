@@ -3,7 +3,7 @@
 - **Ref:** `night_raid_sheet.webp` 10 — Props set dressing (wooden crate). **Id:** `prop-wood-crate` — wired in base `web/model_pack.js` (`nightProps.wood_crate: 'prop-wood-crate'`), not placed by game code yet. **File:** `models/prop-wood-crate/prop-wood-crate.glb`.
 - **One line:** Weathered 0.8 m slatted wooden shipping crate with corner battens and faded stencil rectangle.
 - **Class:** prop
-- **Ink thickness:** 0.008 m nominal (max grow 0.0121 m)
+- **Ink thickness:** 0.008 m
 - **Size (W × D × H):** 0.80 × 0.80 × 0.80 m
 - **Bounds (x, y, z):** x -0.40..0.40, y 0.00..0.80, z -0.40..0.40 m
 - **Collision box:** x -0.40..0.40, y 0.00..0.80, z -0.40..0.40 m
@@ -14,6 +14,8 @@
 - No grid footprint (yard/road prop).
 - Origin: ground centre, front -Z (stencil face to -Z; +Y up; Blender front +Y). Root node `PropWoodCrate_Root`.
 - 0.80 × 0.80 × 0.80 m slatted crate: four corner battens (full oct section, ends inside the rails), 4 horizontal slats per side at y 0.13 / 0.31 / 0.49 / 0.66 (gaps 0.04 / 0.04 / 0.03 m; bottom row rests on the bottom rails, top row meets the top rails; slat ends meet the batten inner faces at x/z ±0.33), top and bottom rails forming closed frames (rail ends meet the batten inner faces), three lid boards 0.24 × 0.036 × 0.66 (Lid_A / Lid_C 0.66 with z ends meeting the front/back top rail inner faces at ±0.33) and three floor boards along Z on the bottom rails at y 0.06..0.096, each 0.22 × 0.036 × 0.68 at x -0.23 / 0 / 0.23 (z ends butt the bottom rails at ±0.34, outer x faces meet the side bottom rails at ±0.34); open slat sides (no solid core box).
+
+- Ink: 0.008 m nominal, max grow 0.0121 m (prop class); every hull part is at least 0.020 m thick.
 
 ## Parts (painted meshes `PropWoodCrate_Paint`, one atlas `mat_prop-wood-crate`, 1024 px; hull rule in Ink)
 
