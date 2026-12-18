@@ -1,4 +1,5 @@
-"""# fixpass4-bank-the-vault-roof
+"""# fixpass5-bank-the-vault-doors
+# fixpass4-bank-the-vault-roof
 Shared layout for bank-the-vault (spec models/specs/bank-the-vault.md).
 
 The Vault: small pale-limestone bank on a 15.4 x 10 x 5.6 m lot footprint
@@ -11,8 +12,9 @@ build_bank_the_vault.py (in Blender). Pure-Python prism generator lives here
 so the precheck and the Blender builder run the same code.
 
 Tri accounting: 25 hull parts, 0 detail. Every spec row is met exactly:
-paint 3976, ink 3976, total 7952 (caps 6000 / 20000). Chimney_L/R
-carry a raised 0.96 m cap collar (19 rings, 148 tris each). Prism tris: fan caps
+paint 3944, ink 3944, total 7888 (caps 6000 / 20000). Chimney_L/R
+carry a raised 0.96 m cap collar (19 rings, 148 tris each); the 10
+door-region parts are compound box parts (12 tris per box). Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge), ngon9 (9-sided round column), hip (custom hipped roof
@@ -76,7 +78,23 @@ def centroid(pts):
     return (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, sum(p[2] for p in pts) / n)
 
 
+def gen_boxes(boxes):
+    """Union of axis-aligned boxes (x0,x1,y0,y1,z0,z1 in SPEC coords), 12 tris each."""
+    verts = []
+    faces = []
+    quad = ((0, 3, 2, 1), (4, 5, 6, 7), (0, 4, 7, 3), (1, 2, 6, 5), (0, 1, 5, 4), (3, 7, 6, 2))
+    for (x0, x1, y0, y1, z0, z1) in boxes:
+        o = len(verts)
+        verts += [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+                  (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+        for q in quad:
+            faces.append(tuple(o + i for i in q))
+    return verts, faces
+
+
 def gen_prism(p, pos, size):
+    if "boxes" in p:
+        return gen_boxes(p["boxes"])
     axis = p["axis"]; prof = p["prof"]; c = p.get("c", 0.0); rings = p["rings"]; cap = p["cap"]
     swap = bool(p.get("swap", False))
     cx, cy, cz = pos
@@ -265,6 +283,95 @@ for _nm, _r, _k in (("SLAB", R_SLAB, 33), ("FOUND", R_FOUND, 18), ("BODY", R_BOD
     assert len(_r) == _k, (_nm, len(_r), _k)
     assert all(_r[j][0] < _r[j + 1][0] for j in range(len(_r) - 1)), _nm
 
+def compound(name, boxes, col):
+    """Compound part: union of boxes with an exact AABB, 12 tris per box."""
+    xs = [b[0] for b in boxes] + [b[1] for b in boxes]
+    ys = [b[2] for b in boxes] + [b[3] for b in boxes]
+    zs = [b[4] for b in boxes] + [b[5] for b in boxes]
+    x0, x1 = min(xs), max(xs)
+    y0, y1 = min(ys), max(ys)
+    z0, z1 = min(zs), max(zs)
+    size = (x1 - x0, y1 - y0, z1 - z0)
+    pos = ((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+    return (name, "Paint", size, pos, col, 12 * len(boxes), "prism", dict(boxes=boxes))
+
+
+def _lantern_boxes(cx):
+    return [
+        (cx - 0.12, cx + 0.12, 2.72, 3.08, -4.06, -3.96),   # wall backplate
+        (cx - 0.07, cx + 0.07, 2.79, 3.03, -4.16, -4.04),   # lens body (warm panes)
+        (cx - 0.10, cx + 0.10, 3.02, 3.07, -4.20, -4.12),   # top frame bar
+        (cx - 0.10, cx + 0.10, 2.75, 2.80, -4.20, -4.12),   # bottom frame bar
+        (cx - 0.10, cx - 0.06, 2.80, 3.02, -4.20, -4.12),   # left frame bar
+        (cx + 0.06, cx + 0.10, 2.80, 3.02, -4.20, -4.12),   # right frame bar
+        (cx - 0.02, cx + 0.02, 2.80, 3.02, -4.20, -4.12),   # center mullion bar
+        (cx - 0.13, cx + 0.13, 3.07, 3.12, -4.22, -3.98),   # top hood
+    ]
+
+
+def _step_boxes(x0, x1, y0, y1, z0, z1, front_neg):
+    """Step with a 0.03 m tread nosing and a riser relief panel, inside the same AABB."""
+    if front_neg:
+        return [
+            (x0, x1, y0, y1, z0 + 0.04, z1),               # base step
+            (x0, x1, y1 - 0.03, y1, z0, z0 + 0.08),        # 0.03 m tread nosing
+            (x0 + 0.06, x1 - 0.06, y0, y1 - 0.06, z0 + 0.02, z0 + 0.08),  # riser relief
+        ]
+    return [
+        (x0, x1, y0, y1, z0, z1 - 0.04),                   # base step
+        (x0, x1, y1 - 0.03, y1, z1 - 0.08, z1),            # 0.03 m tread nosing
+        (x0 + 0.06, x1 - 0.06, y0, y1 - 0.06, z1 - 0.08, z1 - 0.02),  # riser relief
+    ]
+
+
+BOXES = {
+    "Entry_Surround": [
+        (-3.30, -0.70, 0.75, 3.85, -4.295, -3.945),        # surround slab
+        (-3.30, -2.78, 0.75, 3.30, -4.43, -4.25),          # left pilaster (raised)
+        (-1.22, -0.70, 0.75, 3.30, -4.43, -4.25),          # right pilaster (raised)
+        (-3.30, -0.70, 3.30, 3.85, -4.43, -4.25),          # lintel (raised)
+    ],
+    "Door": [
+        (-2.70, -1.30, 0.75, 3.25, -4.39, -4.23),          # door slab
+        (-2.70, -2.57, 0.75, 3.25, -4.435, -4.36),         # left stile (raised)
+        (-1.43, -1.30, 0.75, 3.25, -4.435, -4.36),         # right stile (raised)
+        (-2.57, -1.43, 3.12, 3.25, -4.435, -4.36),         # top rail (raised)
+        (-2.57, -1.43, 0.75, 0.92, -4.435, -4.36),         # bottom rail (raised)
+        (-2.57, -1.43, 1.80, 1.88, -4.435, -4.36),         # mid rail (raised)
+        (-2.54, -1.46, 1.91, 3.09, -4.42, -4.36),          # upper blank panel slab
+        (-2.54, -1.46, 0.95, 1.77, -4.42, -4.36),          # lower blank panel slab
+        (-1.56, -1.48, 1.62, 2.10, -4.50, -4.45),          # 3D handle bar (right side)
+        (-1.56, -1.48, 1.64, 1.72, -4.45, -4.36),          # upper handle mount
+        (-1.56, -1.48, 2.00, 2.08, -4.45, -4.36),          # lower handle mount
+    ],
+    "Lantern_L": _lantern_boxes(-4.0),
+    "Lantern_R": _lantern_boxes(0.0),
+    "Plaque": [
+        (-3.20, -0.80, 3.85, 4.30, -4.14, -4.00),          # plaque slab
+        (-3.20, -0.80, 4.21, 4.30, -4.20, -4.10),          # top border (raised)
+        (-3.20, -0.80, 3.85, 3.94, -4.20, -4.10),          # bottom border (raised)
+        (-3.20, -3.11, 3.94, 4.21, -4.20, -4.10),          # left border (raised)
+        (-0.89, -0.80, 3.94, 4.21, -4.20, -4.10),          # right border (raised)
+    ],
+    "Back_Door": [
+        (0.70, 1.70, 0.65, 2.85, 4.00, 4.16),              # door slab
+        (0.70, 0.82, 0.65, 2.85, 4.13, 4.205),             # left stile (raised)
+        (1.58, 1.70, 0.65, 2.85, 4.13, 4.205),             # right stile (raised)
+        (0.82, 1.58, 2.73, 2.85, 4.13, 4.205),             # top rail (raised)
+        (0.82, 1.58, 0.65, 0.80, 4.13, 4.205),             # bottom rail (raised)
+        (0.82, 1.58, 1.68, 1.75, 4.13, 4.205),             # mid rail (raised)
+        (0.85, 1.55, 1.76, 2.70, 4.13, 4.19),              # upper blank panel slab
+        (0.85, 1.55, 0.83, 1.65, 4.13, 4.19),              # lower blank panel slab
+        (0.80, 0.88, 1.50, 1.90, 4.22, 4.27),              # 3D handle bar (left side)
+        (0.80, 0.88, 1.53, 1.61, 4.13, 4.22),              # upper handle mount
+        (0.80, 0.88, 1.79, 1.87, 4.13, 4.22),              # lower handle mount
+    ],
+    "Step_1": _step_boxes(-3.60, -0.40, 0.15, 0.35, -4.98, -4.18, True),
+    "Step_2": _step_boxes(-3.50, -0.50, 0.35, 0.55, -4.70, -4.10, True),
+    "Step_3": _step_boxes(-3.40, -0.60, 0.55, 0.75, -4.53, -4.03, True),
+    "Back_Step": _step_boxes(0.50, 1.90, 0.15, 0.65, 4.05, 4.55, False),
+}
+
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- Vault_Paint (25 parts, 3960 tris; all hull) ----------------
@@ -280,22 +387,14 @@ PARTS = [
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM_CAP, scale=R_CHIM_SCALE)),
     ("Chimney_R", "Paint", (0.96, 5.6, 0.96), (2.6, 2.8, 2.0), "#B4B2A6", 148, "prism",
      dict(axis="y", prof="rect", c=0.0, cap="flat", rings=R_CHIM_CAP, scale=R_CHIM_SCALE)),
-    ("Entry_Surround", "Paint", (2.6, 3.1, 0.35), (-2.0, 2.3, -4.12), "#D6C3A3", 160, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_ENTRY)),
-    ("Door", "Paint", (1.4, 2.5, 0.16), (-2.0, 2.0, -4.31), "#4E5434", 120, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", rings=R_DOOR)),
-    ("Step_1", "Paint", (3.2, 0.2, 0.8), (-2.0, 0.25, -4.58), "#B4B2A6", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP1)),
-    ("Step_2", "Paint", (3.0, 0.2, 0.6), (-2.0, 0.45, -4.4), "#B4B2A6", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP2)),
-    ("Step_3", "Paint", (2.8, 0.2, 0.5), (-2.0, 0.65, -4.28), "#B4B2A6", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_STEP3)),
-    ("Lantern_L", "Paint", (0.2, 0.32, 0.16), (-4.0, 2.9, -4.08), "#E8A43A", 50, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_LANT)),
-    ("Lantern_R", "Paint", (0.2, 0.32, 0.16), (0.0, 2.9, -4.08), "#E8A43A", 50, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", rings=R_LANT)),
-    ("Plaque", "Paint", (2.4, 0.45, 0.14), (-2.0, 4.075, -4.07), "#D6C3A3", 44, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_PLAQUE)),
+    compound("Entry_Surround", BOXES["Entry_Surround"], "#D6C3A3"),
+    compound("Door", BOXES["Door"], "#4E5434"),
+    compound("Step_1", BOXES["Step_1"], "#B4B2A6"),
+    compound("Step_2", BOXES["Step_2"], "#B4B2A6"),
+    compound("Step_3", BOXES["Step_3"], "#B4B2A6"),
+    compound("Lantern_L", BOXES["Lantern_L"], "#E8A43A"),
+    compound("Lantern_R", BOXES["Lantern_R"], "#E8A43A"),
+    compound("Plaque", BOXES["Plaque"], "#D6C3A3"),
     ("Win_Front_L", "Paint", (1.2, 1.7, 0.16), (-5.6, 2.4, -4.08), "#3B4A5A", 140, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_WIN_F)),
     ("Win_Front_R", "Paint", (1.2, 1.7, 0.16), (1.6, 2.4, -4.08), "#3B4A5A", 140, "prism",
@@ -304,10 +403,8 @@ PARTS = [
      dict(axis="x", prof="rect", c=0.0, cap="fan1", rings=R_WIN_S)),
     ("Win_Back", "Paint", (1.0, 1.3, 0.16), (-2.0, 2.4, 4.08), "#3B4A5A", 110, "prism",
      dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_WIN_B)),
-    ("Back_Door", "Paint", (1.0, 2.2, 0.16), (1.2, 1.75, 4.08), "#4E5434", 100, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BDOOR)),
-    ("Back_Step", "Paint", (1.4, 0.5, 0.5), (1.2, 0.4, 4.3), "#B4B2A6", 36, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_BSTEP)),
+    compound("Back_Door", BOXES["Back_Door"], "#4E5434"),
+    compound("Back_Step", BOXES["Back_Step"], "#B4B2A6"),
     ("Canopy", "Paint", (4.2, 0.35, 7.0), (5.6, 3.35, 0.0), "#8B939C", 320, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", rings=R_CANOPY)),
     ("Canopy_Column_1", "Paint", (0.6, 3.05, 0.6), (7.0, 1.675, -2.8), "#D6C3A3", 90, "prism",
@@ -364,8 +461,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 25 and tot == 3976 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
-    assert HULL_TRIS == 3976
+    assert len(PARTS) == 25 and tot == 3944 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
+    assert HULL_TRIS == 3944
     assert len(TILE_PX) == 25 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Vault_Paint" and PREFIX + "_ink" == "Vault_ink"
     for _n in ("Vault_Door", "Vault_Back_Door", "Vault_Win_Front_L", "Vault_Win_Front_R",

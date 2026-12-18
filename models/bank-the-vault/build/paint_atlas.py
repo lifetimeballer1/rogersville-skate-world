@@ -1,4 +1,5 @@
-"""# fixpass4-bank-the-vault-roof
+"""# fixpass5-bank-the-vault-doors
+# fixpass4-bank-the-vault-roof
 # fixpass1-bank-the-vault-atlas
 Hand-painted 1024 px atlas for bank-the-vault (system Python + PIL).
 
@@ -354,42 +355,39 @@ def paint_canopy(t, col, rng):
 
 
 def paint_entry(t, col, rng):
+    # fixpass5: clean 3-band limestone surround, crisp joints; no hatch/wear/cracks.
     light = mix(col, (255, 250, 235), 0.40)
     dark = mix(col, SAND, 0.55)
     deep = mix(SAND, (30, 26, 20), 0.45)
     shadow = mix(SHADOW, col, 0.35)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], light)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], dark)
-    # stone blocks: v=0 top y 3.85, v=1 bottom y 0.75
+    hi = mix(col, light, 0.55)
+    # 3 clean value bands
+    t.rect(0.0, 0.0, 1.0, 0.34, mix(col, light, 0.35))
+    t.rect(0.0, 0.34, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, mix(dark, col, 0.20))
+    # crisp stone courses (v=0 top y 3.85, v=1 bottom y 0.75)
     for k in range(1, 5):
         v = k / 5.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.6)
-        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], light, 0.9)
+        t.line([(0.0, v), (1.0, v)], deep, 1.2)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], hi, 0.5)
     for k in range(5):
         v0 = k / 5.0; v1 = (k + 1) / 5.0
         off = 0.0 if k % 2 == 0 else 0.5
         for j in range(1, 6):
             u = (j + off) / 6.0
             if 0.02 < u < 0.98:
-                t.line([(u, v0), (u, v1)], deep, 1.2)
-    # pilasters at the sides and a lintel at the top
+                t.line([(u, v0), (u, v1)], deep, 1.0)
+    # raised pilaster and lintel faces: crisp borders
     for (u0, u1) in ((0.0, 0.14), (0.86, 1.0)):
-        t.rect(u0, 0.0, u1, 1.0, mix(col, SAND, 0.25))
-        t.rect(u0, 0.0, u0 + 0.03, 1.0, light)
-        t.rect(u1 - 0.03, 0.0, u1, 1.0, dark)
-        t.line([(u0, 0.0), (u0, 1.0)], deep, 1.8)
-        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.8)
-    t.rect(0.0, 0.0, 1.0, 0.12, mix(col, light, 0.35))
-    t.rect(0.0, 0.12, 1.0, 0.15, deep)
-    t.rect(0.0, 0.15, 1.0, 0.17, light)
-    # shadow band (#984436 shadow) at the bottom
+        t.rect(u0, 0.0, u0 + 0.02, 1.0, hi)
+        t.rect(u1 - 0.02, 0.0, u1, 1.0, deep)
+        t.line([(u0, 0.0), (u0, 1.0)], deep, 1.2)
+        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.2)
+    t.line([(0.0, 0.12), (1.0, 0.12)], deep, 1.4)
+    t.line([(0.0, 0.14), (1.0, 0.14)], hi, 0.6)
+    # shadow band (#984436 shadow) at the bottom, crisp edge
     t.rect(0.0, 0.86, 1.0, 1.0, shadow)
-    t.rect(0.0, 0.86, 1.0, 0.885, mix(shadow, deep, 0.35))
-    cracks(t, rng, deep, 3, 0.16, 0.84, 0.16, 0.84, vertical=True, w=1.3)
-    t.hatch(0.03, 0.74, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.2)
 
 
 def paint_chimney(t, col, rng):
@@ -501,29 +499,35 @@ def paint_win_back(t, col, rng):
 
 
 def paint_door(t, col, rng, handle_side="r"):
+    # fixpass5: clean 3-band green door, crisp frame and panel borders; no hatch/wear.
     light = mix(DOOR_L, (170, 176, 120), 0.35)
     dark = mix(DOOR, (16, 20, 10), 0.40)
     deep = mix(DOOR, (10, 12, 6), 0.50)
     brass_l = mix(BRASS, (255, 240, 180), 0.40)
     brass_d = mix(BRASS, (70, 52, 18), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.22), (0, 0.28)], mix(col, light, 0.25))
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], mix(col, dark, 0.40))
+    # 3 clean value bands
+    t.rect(0.0, 0.0, 1.0, 0.33, mix(col, light, 0.28))
+    t.rect(0.0, 0.33, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, mix(col, dark, 0.35))
     # outer stile and rail frame
-    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, dark, 0.30))
-    t.rect(0.0, 0.94, 1.0, 1.0, mix(col, dark, 0.35))
-    t.rect(0.0, 0.0, 0.07, 1.0, mix(col, dark, 0.25))
+    t.rect(0.0, 0.0, 0.07, 1.0, mix(col, dark, 0.30))
     t.rect(0.93, 0.0, 1.0, 1.0, mix(col, dark, 0.30))
-    t.rect(0.0, 0.0, 1.0, 0.025, light)
-    t.rect(0.0, 0.0, 0.025, 1.0, light)
-    # recessed blank panels (#6E7048 outlines), no lettering
-    for (u0, v0, u1, v1) in ((0.13, 0.10, 0.87, 0.44), (0.13, 0.50, 0.87, 0.90)):
-        t.rect(u0, v0, u1, v1, mix(col, dark, 0.25))
-        t.rect(u0 + 0.025, v0 + 0.025, u1 - 0.025, v1 - 0.025, mix(col, DOOR_L, 0.35))
-        t.rect(u0 + 0.025, v0 + 0.025, u1 - 0.025, v0 + 0.06, mix(DOOR_L, light, 0.35))
-        t.rect(u0 + 0.025, v1 - 0.06, u1 - 0.025, v1 - 0.025, mix(col, dark, 0.30))
-        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.8)
-    # brass handle paint (#C9AA56)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(col, dark, 0.35))
+    t.rect(0.0, 0.94, 1.0, 1.0, mix(col, dark, 0.35))
+    t.rect(0.0, 0.48, 1.0, 0.52, mix(col, dark, 0.30))
+    for (u0, v0, u1, v1) in ((0.07, 0.06, 0.93, 0.06), (0.07, 0.94, 0.93, 0.94),
+                             (0.07, 0.48, 0.93, 0.48), (0.07, 0.52, 0.93, 0.52),
+                             (0.07, 0.0, 0.07, 1.0), (0.93, 0.0, 0.93, 1.0),
+                             (0.0, 0.06, 1.0, 0.06), (0.0, 0.94, 1.0, 0.94)):
+        t.line([(u0, v0), (u1, v1)], deep, 1.1)
+    # two blank raised panels (#6E7048 outlines), no lettering
+    for (u0, v0, u1, v1) in ((0.13, 0.10, 0.87, 0.44), (0.13, 0.56, 0.87, 0.90)):
+        t.rect(u0, v0, u1, v1, mix(col, DOOR_L, 0.30))
+        t.rect(u0, v0, u1, v0 + 0.05, mix(DOOR_L, light, 0.30))
+        t.rect(u0, v1 - 0.05, u1, v1, mix(col, dark, 0.28))
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.3)
+        t.line([(u0 + 0.012, v0 + 0.012), (u1 - 0.012, v0 + 0.012)], mix(DOOR_L, light, 0.45), 0.5)
+    # handle paint outline (no ellipse), side matches the 3D handle bar
     if handle_side == "r":
         hu0, hu1 = 0.80, 0.88
     else:
@@ -531,90 +535,95 @@ def paint_door(t, col, rng, handle_side="r"):
     t.rect(hu0, 0.44, hu1, 0.56, brass_d)
     t.rect(hu0 + 0.01, 0.45, hu1 - 0.01, 0.55, BRASS)
     t.rect(hu0 + 0.01, 0.45, hu1 - 0.01, 0.48, brass_l)
-    t.ell((hu0 + hu1) * 0.5, 0.50, 0.018, 0.024, brass_d)
-    t.ell((hu0 + hu1) * 0.5, 0.50, 0.010, 0.014, brass_l)
+    t.line([(hu0, 0.44), (hu1, 0.44), (hu1, 0.56), (hu0, 0.56), (hu0, 0.44)], deep, 1.0)
     # kick plate at the bottom
     t.rect(0.07, 0.90, 0.93, 0.94, mix(SEAM, col, 0.35))
     t.rect(0.07, 0.90, 0.93, 0.912, mix(SEAM, (200, 208, 214), 0.35))
-    t.hatch(0.03, 0.76, 0.97, 0.97, deep, 10, 0.09, -0.7, 1.2)
-    t.hatch(0.03, 0.04, 0.97, 0.22, light, 6, 0.08, -0.55, 1.05)
-    t.wear(light, 3, 1.3)
+    t.line([(0.07, 0.90), (0.93, 0.90)], deep, 0.9)
 
 
 def paint_step(t, col, rng):
+    # fixpass5: clean 3-band stone step, crisp tread nosing, riser joint and block joints.
     light = mix(col, (240, 238, 228), 0.42)
     dark = mix(col, STONE, 0.55)
     deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.45))
-    t.rect(0.0, 0.10, 1.0, 0.13, deep)
-    t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.35))
+    hi = mix(col, light, 0.50)
+    # 3 clean value bands
+    t.rect(0.0, 0.0, 1.0, 0.34, mix(col, light, 0.35))
+    t.rect(0.0, 0.34, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, mix(dark, col, 0.20))
+    # 0.03 m tread nosing band at the top, crisp joint
+    t.rect(0.0, 0.0, 1.0, 0.09, mix(col, light, 0.48))
+    t.rect(0.0, 0.09, 1.0, 0.12, deep)
+    t.line([(0.0, 0.12), (1.0, 0.12)], hi, 0.6)
+    # riser relief band at the bottom
+    t.rect(0.0, 0.86, 1.0, 1.0, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.86), (1.0, 0.86)], deep, 1.2)
+    # crisp block joints across the tread/riser face
     for k in range(1, 4):
         u = k / 4.0
-        t.line([(u, 0.13), (u, 0.86)], deep, 1.4)
-    cracks(t, rng, deep, 3, 0.08, 0.92, 0.14, 0.86, vertical=True, w=1.3)
-    t.blobs(mix(STONE, col, 0.35), 8, 0.06, 0.16, 0.94, 0.84, 0.045)
-    t.hatch(0.03, 0.72, 0.97, 0.97, deep, 12, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
+        t.line([(u, 0.12), (u, 0.86)], deep, 1.1)
+    t.line([(0.5, 0.12), (0.5, 0.86)], mix(col, deep, 0.35), 0.6)
 
 
 def paint_lantern(t, col, rng):
+    # fixpass5: clean dark frame with two inset warm lens panes, 3 value bands; no hatch/wear.
     frame = BARS
     frame_l = mix(SEAM, (200, 208, 214), 0.30)
     frame_d = mix(BARS, (14, 10, 8), 0.40)
     lens_l = mix(col, (255, 236, 170), 0.45)
     lens_d = mix(col, (120, 70, 16), 0.40)
-    t.fill(jit(frame, rng, 4))
-    # warm lens panes (paint only, no emission)
-    for (u0, v0, u1, v1) in ((0.16, 0.16, 0.46, 0.50), (0.54, 0.16, 0.84, 0.50),
-                             (0.16, 0.56, 0.46, 0.86), (0.54, 0.56, 0.84, 0.86)):
-        t.rect(u0, v0, u1, v1, lens_d)
-        t.rect(u0 + 0.02, v0 + 0.02, u1 - 0.02, v1 - 0.02, col)
-        t.rect(u0 + 0.04, v0 + 0.04, u1 - 0.04, v0 + (v1 - v0) * 0.55, lens_l)
-        t.rect(u0 + 0.06, v0 + 0.06, u1 - 0.06, v0 + (v1 - v0) * 0.30, mix(CREAM, (255, 250, 235), 0.35))
-        t.hatch(u0 + 0.03, v1 - 0.10, u1 - 0.03, v1 - 0.02, lens_d, 3, 0.05, -0.7, 1.0)
-    t.rect(0.0, 0.0, 1.0, 0.10, mix(frame, frame_d, 0.25))
+    # outer frame field
+    t.fill(mix(frame, frame_d, 0.20))
+    # warm lens field with 3 clean value bands (paint only, no emission)
+    t.rect(0.0, 0.16, 1.0, 0.34, lens_l)
+    t.rect(0.0, 0.34, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 0.84, lens_d)
+    # top and bottom frame bands
+    t.rect(0.0, 0.0, 1.0, 0.16, frame_d)
+    t.rect(0.0, 0.84, 1.0, 1.0, frame_d)
     t.rect(0.0, 0.0, 1.0, 0.03, frame_l)
-    t.rect(0.0, 0.90, 1.0, 1.0, mix(frame, frame_d, 0.25))
-    t.rect(0.0, 0.0, 0.12, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.88, 0.0, 1.0, 1.0, mix(frame, frame_d, 0.20))
-    t.rect(0.46, 0.0, 0.54, 1.0, mix(frame, frame_d, 0.15))
-    t.rect(0.0, 0.50, 1.0, 0.56, mix(frame, frame_d, 0.15))
-    t.hatch(0.03, 0.90, 0.97, 0.98, frame_d, 8, 0.08, -0.7, 1.2)
-    t.wear(frame_l, 3, 1.3)
+    # side frame bands
+    t.rect(0.0, 0.0, 0.12, 1.0, frame)
+    t.rect(0.88, 0.0, 1.0, 1.0, frame)
+    # crisp center mullion (samples on the 3D frame bars)
+    t.rect(0.42, 0.0, 0.58, 1.0, frame)
+    t.rect(0.40, 0.0, 0.42, 1.0, frame_d)
+    t.rect(0.58, 0.0, 0.60, 1.0, frame_d)
+    # crisp pane borders
+    for (u0, u1) in ((0.12, 0.40), (0.60, 0.88)):
+        t.line([(u0, 0.16), (u1, 0.16)], frame_d, 1.0)
+        t.line([(u0, 0.84), (u1, 0.84)], frame_d, 1.0)
+        t.line([(u0, 0.16), (u0, 0.84)], frame_d, 1.0)
+        t.line([(u1, 0.16), (u1, 0.84)], frame_d, 1.0)
+    t.line([(0.0, 0.16), (1.0, 0.16)], frame_l, 0.5)
 
 
 def paint_plaque(t, col, rng):
+    # fixpass5: clean 3-band blank stone plaque with crisp raised border; no lettering, no hatch/wear.
     light = mix(col, (255, 250, 235), 0.40)
     dark = mix(col, SAND, 0.55)
     deep = mix(SAND, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], light)
-    t.poly([(0, 0.70), (1, 0.64), (1, 1), (0, 1)], dark)
-    # stone edge (#A8946F) border
-    t.rect(0.0, 0.0, 1.0, 0.12, dark)
-    t.rect(0.0, 0.88, 1.0, 1.0, dark)
-    t.rect(0.0, 0.0, 0.07, 1.0, dark)
-    t.rect(0.93, 0.0, 1.0, 1.0, dark)
-    t.rect(0.0, 0.0, 1.0, 0.035, light)
-    t.rect(0.0, 0.0, 0.025, 1.0, light)
-    t.line([(0.07, 0.12), (0.93, 0.12), (0.93, 0.88), (0.07, 0.88), (0.07, 0.12)], deep, 2.0)
-    # blank plaque face: two faded blank lines only (no lettering, no '$' sign)
-    for k in range(2):
-        v = 0.36 + k * 0.22
-        t.line([(0.22, v), (rng.uniform(0.62, 0.80), v)], mix(SAND, col, 0.35), 1.8)
-        t.line([(0.24, v + 0.016), (rng.uniform(0.60, 0.76), v + 0.016)], light, 0.9)
-    for _ in range(6):
-        cu = rng.uniform(0.12, 0.88); cv = rng.uniform(0.18, 0.82)
-        ru = rng.uniform(0.015, 0.035)
-        t.ell(cu, cv, ru, ru * 0.7, mix(SAND, col, rng.uniform(0.25, 0.55)))
-    cracks(t, rng, deep, 2, 0.10, 0.90, 0.14, 0.86, vertical=True, w=1.2)
-    t.hatch(0.09, 0.72, 0.91, 0.86, deep, 8, 0.07, -0.7, 1.15)
-    t.hatch(0.09, 0.14, 0.91, 0.30, light, 4, 0.07, -0.55, 1.0)
-    t.wear(light, 3, 1.3)
+    hi = mix(col, light, 0.50)
+    # 3 clean value bands on the stone field
+    t.rect(0.0, 0.0, 1.0, 0.34, mix(col, light, 0.35))
+    t.rect(0.0, 0.34, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, mix(dark, col, 0.20))
+    # crisp stone border frame (#A8946F edge)
+    b = mix(col, SAND, 0.45)
+    t.rect(0.0, 0.0, 1.0, 0.12, b)
+    t.rect(0.0, 0.88, 1.0, 1.0, b)
+    t.rect(0.0, 0.0, 0.07, 1.0, b)
+    t.rect(0.93, 0.0, 1.0, 1.0, b)
+    t.rect(0.0, 0.0, 1.0, 0.03, hi)
+    t.rect(0.0, 0.0, 0.02, 1.0, hi)
+    t.line([(0.07, 0.12), (0.93, 0.12), (0.93, 0.88), (0.07, 0.88), (0.07, 0.12)], deep, 1.3)
+    t.line([(0.0, 0.12), (1.0, 0.12)], deep, 1.0)
+    t.line([(0.0, 0.88), (1.0, 0.88)], deep, 1.0)
+    t.line([(0.07, 0.0), (0.07, 1.0)], deep, 1.0)
+    t.line([(0.93, 0.0), (0.93, 1.0)], deep, 1.0)
+    t.line([(0.07, 0.13), (0.93, 0.13)], hi, 0.5)
+    # blank plaque face: no lettering, no '$' sign, no logo
 
 
 def paint_column(t, col, rng):

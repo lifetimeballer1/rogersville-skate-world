@@ -1,3 +1,4 @@
+# fixpass5-bank-the-vault-doors
 # fixpass4-bank-the-vault-roof
 # fixpass3-bank-the-vault-per-face-uv
 # fixpass2-bank-the-vault-revert-uv
@@ -435,7 +436,7 @@ def finalize(painted_mat, ink_mat):
         ime = ink.data
         if len(ime.vertices) != 2 * src_verts:
             raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
-        cap = 1.5 * L.INK_T
+        cap = 1.0 * L.INK_T  # fixpass5-doors: 0.030 m (was 0.045 m; gate 0.045 m)
         maxdisp = 0.0
         clamped = 0
         grounded = 0

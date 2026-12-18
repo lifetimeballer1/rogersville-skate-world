@@ -29,20 +29,20 @@
 | Roof | sage-grey metal hipped roof | 11 × 0.9 × 8.2 | -2, 5.05, 0 | #8B939C + #56606A seams + clip marks | 520 | hull |
 | Chimney_L | stone chimney with raised 0.96 m cap collar | 0.96 × 5.6 × 0.96 | -6.6, 2.8, 2 | #B4B2A6 + #8C7A64 + #43332A cap | 148 | hull |
 | Chimney_R | stone chimney with raised 0.96 m cap collar | 0.96 × 5.6 × 0.96 | 2.6, 2.8, 2 | #B4B2A6 + #8C7A64 + #43332A cap | 148 | hull |
-| Entry_Surround | stone entry surround | 2.6 × 3.1 × 0.35 | -2, 2.3, -4.12 | #D6C3A3 + #A8946F + #984436 shadow | 160 | hull |
-| Door | green bank entrance door with brass handle paint | 1.4 × 2.5 × 0.16 | -2, 2, -4.31 | #4E5434 + #6E7048 panels + #C9AA56 handle paint | 120 | hull |
-| Step_1 | stone entrance step | 3.2 × 0.2 × 0.8 | -2, 0.25, -4.58 | #B4B2A6 + #8C7A64 | 60 | hull |
-| Step_2 | stone entrance step | 3 × 0.2 × 0.6 | -2, 0.45, -4.4 | #B4B2A6 + #8C7A64 | 60 | hull |
-| Step_3 | stone entrance step | 2.8 × 0.2 × 0.5 | -2, 0.65, -4.28 | #B4B2A6 + #8C7A64 | 60 | hull |
-| Lantern_L | wall lantern left of entry | 0.2 × 0.32 × 0.16 | -4, 2.9, -4.08 | #E8A43A warm lens paint + #43332A frame | 50 | hull |
-| Lantern_R | wall lantern right of entry | 0.2 × 0.32 × 0.16 | 0, 2.9, -4.08 | #E8A43A warm lens paint + #43332A frame | 50 | hull |
-| Plaque | blank stone name plaque | 2.4 × 0.45 × 0.14 | -2, 4.075, -4.07 | #D6C3A3 blank + #A8946F edge | 44 | hull |
+| Entry_Surround | stone entry surround with raised pilasters, raised lintel and recessed door opening | 2.6 × 3.1 × 0.485 | -2, 2.3, -4.1875 | #D6C3A3 + #A8946F + #984436 shadow | 48 | hull |
+| Door | green bank entrance door with raised stiles/rails, two blank raised panel slabs and a 3D brass handle bar on the right | 1.4 × 2.5 × 0.27 | -2, 2, -4.365 | #4E5434 + #6E7048 panels + #C9AA56 handle | 132 | hull |
+| Step_1 | stone entrance step with 0.03 m tread nosing and riser relief | 3.2 × 0.2 × 0.8 | -2, 0.25, -4.58 | #B4B2A6 + #8C7A64 | 36 | hull |
+| Step_2 | stone entrance step with 0.03 m tread nosing and riser relief | 3 × 0.2 × 0.6 | -2, 0.45, -4.4 | #B4B2A6 + #8C7A64 | 36 | hull |
+| Step_3 | stone entrance step with 0.03 m tread nosing and riser relief | 2.8 × 0.2 × 0.5 | -2, 0.65, -4.28 | #B4B2A6 + #8C7A64 | 36 | hull |
+| Lantern_L | wall lantern left of entry with backplate, 4 frame bars + mullion, top hood and inset warm lens panes | 0.26 × 0.40 × 0.26 | -4, 2.92, -4.09 | #E8A43A warm lens paint + #43332A frame | 96 | hull |
+| Lantern_R | wall lantern right of entry with backplate, 4 frame bars + mullion, top hood and inset warm lens panes | 0.26 × 0.40 × 0.26 | 0, 2.92, -4.09 | #E8A43A warm lens paint + #43332A frame | 96 | hull |
+| Plaque | blank stone name plaque with raised stone border around the blank face | 2.4 × 0.45 × 0.20 | -2, 4.075, -4.10 | #D6C3A3 blank + #A8946F edge | 60 | hull |
 | Win_Front_L | barred front window with stone sill | 1.2 × 1.7 × 0.16 | -5.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 140 | hull |
 | Win_Front_R | barred front window with stone sill | 1.2 × 1.7 × 0.16 | 1.6, 2.4, -4.08 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 140 | hull |
 | Win_Side | barred side window with stone sill | 0.16 × 1.5 × 1.1 | -7.58, 2.4, 0 | #3B4A5A sepia glass + #43332A bars + #D6C3A3 stone sill | 110 | hull |
 | Win_Back | back window, sepia glass | 1 × 1.3 × 0.16 | -2, 2.4, 4.08 | #3B4A5A glass + #D6C3A3 trim | 110 | hull |
-| Back_Door | green back service door | 1 × 2.2 × 0.16 | 1.2, 1.75, 4.08 | #4E5434 + #6E7048 + #C9AA56 handle paint | 100 | hull |
-| Back_Step | concrete back door step | 1.4 × 0.5 × 0.5 | 1.2, 0.4, 4.3 | #B4B2A6 + #8C7A64 | 36 | hull |
+| Back_Door | green back service door with raised stiles/rails, two blank raised panel slabs and a 3D handle bar on the left | 1 × 2.2 × 0.27 | 1.2, 1.75, 4.135 | #4E5434 + #6E7048 + #C9AA56 handle | 132 | hull |
+| Back_Step | concrete back door step with 0.03 m tread nosing and riser relief | 1.4 × 0.5 × 0.5 | 1.2, 0.4, 4.3 | #B4B2A6 + #8C7A64 | 36 | hull |
 | Canopy | drive-through metal canopy roof with timber fascia paint | 4.2 × 0.35 × 7 | 5.6, 3.35, 0 | #8B939C + #56606A + #A6512A rust + #6A5040 timber fascia | 320 | hull |
 | Canopy_Column_1 | stone canopy column | 0.6 × 3.05 × 0.6 | 7, 1.675, -2.8 | #D6C3A3 + #A8946F + #5A7830 moss | 90 | hull |
 | Canopy_Column_2 | stone canopy column | 0.6 × 3.05 × 0.6 | 7, 1.675, 2.8 | #D6C3A3 + #A8946F + #5A7830 moss | 90 | hull |
@@ -56,7 +56,7 @@
 - **Hull manifest:** 25 hull, 0 detail parts (25 rows). Hull: Ground_Slab, Foundation, Body, Roof, Chimney_L, Chimney_R, Entry_Surround, Door, Step_1, Step_2, Step_3, Lantern_L, Lantern_R, Plaque, Win_Front_L, Win_Front_R, Win_Side, Win_Back, Back_Door, Back_Step, Canopy, Canopy_Column_1, Canopy_Column_2, Bush_L, Bush_R. Detail: none.
 - Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.03 m ink + 0.004 m painted core). `detail` rows are only sub-threshold small parts (max dimension ≤ 0.20 m) left as painted detail on their carrier.
 - Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_bank-the-vault`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, ink hatching on the dark step), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.045 m, ink top clamped at 5.630 m; UVs aspect-fit per face except Roof (uniform world UVs, 2x ping-pong across the 11 m width, same px/m in u and v, seams at 16ths aligned with every 2nd rib).
+- Painted material `mat_bank-the-vault`: one 1024 px sRGB hand-painted atlas (2–3 flat value steps, hard brush edges, crisp seams, joints and fastener marks, no hatching), roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Ink growth cap 0.030 m (gate 0.045 m), ink top clamped at 5.630 m; UVs aspect-fit per face except Roof (uniform world UVs, 2x ping-pong across the 11 m width, same px/m in u and v, seams at 16ths aligned with every 2nd rib).
 
 ## Collision and use
 
@@ -68,7 +68,7 @@
 
 - No readable lettering: 'THE VAULT' on the plaque and doors is sheet chrome; plaque and door panels are blank. No '$' sign, no bank logo, no opening-hours text.
 - Sheet shows a separate open vault door, combination dial and interior detail: this is the exterior building model only. No vault door geometry; if a loot/barricade interaction is needed it is game-side.
-- Class ink is 0.030 m: every hulled part is at least 0.064 m thick (roof vent/plaque 0.14 m, window rows 0.16 m, doors 0.16 m, lanterns 0.16 m, canopy columns 0.6 m, chimneys 0.8 m).
+- Class ink is 0.030 m: every hulled part is at least 0.064 m thick (roof vent 0.14 m, plaque 0.20 m, window rows 0.16 m, doors 0.27 m, lanterns 0.26 m, canopy columns 0.6 m, chimneys 0.8 m).
 - Canopy is supported: canopy touches the body +X wall (x 3.5) and column tops y 3.2 (overlap canopy 3.175..3.525); columns stand on slab top y 0.15; 3.175 m underside clearance matches the sheet's 3.2 m.
 - Steps stack y 0.15..0.35..0.55..0.75; upper step meets the door bottom y 0.75; back step y 0.15..0.65 meets the back door bottom y 0.65; chimneys run from ground y 0 to y 5.6 through the roof (not floating on the roof).
 - Roof is mid sage-grey metal (#8B939C / #56606A, 3 clean value bands + clip marks, no rust blotches, not near-black); window glass is sepia paint, bars are paint, lantern lenses are warm paint with no emission; ivy/moss is paint, bushes sit on the slab.
@@ -77,8 +77,14 @@
 
 - [ ] Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
 - [ ] Collision box matches Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
-- [ ] Budget: paint tris 3976 / cap 6000; ink tris 3976; total 7952 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 3944 / cap 6000; ink tris 3944; total 7888 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 25 hull, 0 detail parts (see Ink)
 
 <!-- fixpass4-bank-the-vault-roof -->
+
+## doors fix round 1 (fixpass5)
+
+- Door-region tiles repainted clean (Entry_Surround, Door, Step_1..3, Lantern_L/R, Plaque, Back_Door, Back_Step): 3 flat value bands, crisp joints/panel borders, no hatch, wear, cracks, blobs or ellipses; plaque face stays blank (no lettering). Raised geometry: Door raised outer stiles/rails, two blank raised panel slabs, 3D handle bar on the right; Entry_Surround raised side pilasters and lintel (door recessed 0.04 m behind the pilaster faces); Plaque raised stone border around the blank face; Lantern_L/R wall backplate, 4 frame bars + mullion, top hood and inset warm lens panes (no emission); Back_Door raised stiles/rails, two blank panel slabs, 3D handle bar on the left; Step_1..3 and Back_Step 0.03 m tread nosing and riser relief within the same AABB. Ink cap lowered to 0.030 m. Counts: paint 3944, ink 3944, total 7888 (under 6000 paint cap).
+
+<!-- fixpass5-bank-the-vault-doors -->
 <!-- fixpass1-bank-the-vault-spec -->
