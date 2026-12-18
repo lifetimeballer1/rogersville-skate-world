@@ -250,13 +250,12 @@ them only as HUD counts, so there is no world mesh to swap yet. A model dropped
 into those folders is listed in the manifest but not drawn.
 
 `prop-wood-crate` was rebuilt in the ink-and-paint style
-(`models/specs/prop-wood-crate.md`; the building ref sheets are in the repo
-under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
-`night_raid_sheet.webp` itself is not in the tree, so the build follows the
-spec part table): a weathered 0.80 m slatted wooden shipping crate with four
-corner battens, 4 slats per side, top and bottom rails, three lid boards,
-three floor boards and a faded blank stencil rectangle (paint only, no text).
-The prop id is wired in base `web/model_pack.js` (`nightProps.wood_crate:
+(`models/specs/prop-wood-crate.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a clean
+0.80 x 0.80 x 0.80 m slatted wooden shipping crate with four chamfered corner
+battens, 4 slats per side, top and bottom rails, three lid boards, three floor
+boards and a blank stencil rectangle + bar (paint only, no text). The prop id
+is wired in base `web/model_pack.js` (`nightProps.wood_crate:
 'prop-wood-crate'`, preloaded by `web/game.js`); no game code places night
 props yet. 34 parts, all hull, 0 detail, on one painted mesh
 `PropWoodCrate_Paint`: 4 oct corner battens (0.068 x 0.78 x 0.068 m, ends
@@ -266,31 +265,44 @@ rails, top row meets the top rails; slat ends meet the battens; gaps 0.04 /
 0.04 / 0.03 m; 36 tris each), 4 top rails (0.80 x 0.07 x 0.07 front/back,
 0.07 x 0.07 x 0.66 sides, 40 tris each), 4 bottom rails (0.80 x 0.06 x 0.06
 front/back at z ±0.37, 0.06 x 0.06 x 0.66 sides between them, 32 tris each),
-3 lid boards (0.24 x 0.036 x 0.66; Lid_A / Lid_C 0.644 with ends inside the
-side rails; 40 tris each) and 3 floor boards along Z (0.21 x 0.036 x 0.69 at
-y 0.06..0.096 resting on the bottom rails; 36 tris each). 1284 paint tris +
+3 lid boards (0.24 x 0.036 x 0.66; Lid_A / Lid_C 0.66 with z ends meeting the
+top rail inner faces at ±0.33; 40 tris each) and 3 floor boards along Z
+(0.22 x 0.036 x 0.68 at y 0.06..0.096 resting on the bottom rails, x centres
+-0.23 / 0 / 0.23: z ends butt the front/back bottom rails at ±0.34 and outer
+x faces meet the side bottom rails at ±0.34; 36 tris each). 1284 paint tris +
 1284 ink tris = 2568, 2 draws, 2 materials (`mat_prop-wood-crate`, `ink`),
 one 1024 px hand-painted atlas (`models/prop-wood-crate/prop-wood-crate-paint.png`,
-34 tiles, 3 value bands + hatching, every pixel luma 40 or more; grain, knots,
-nails, edge wear and the blank stencil are paint only, no readable text).
-Nodes: `PropWoodCrate_Root`, `PropWoodCrate_Paint`, `PropWoodCrate_ink` (one
-merged ink mesh, 34 shells, one per hull part at 0.008 m, prop class; no
-detail rows). 1 root empty (`PropWoodCrate_Root`), no other empties. Bounds x
--0.40..0.40, y 0.00..0.80, z -0.40..0.40 m: 0.80 m cube on the ground.
-Collision box x -0.40..0.40, y 0.00..0.80, z -0.40..0.40 m (matching the
-mesh). The ink material follows the style/verifier rule (roughness 1.0,
-specular 0, backface cull, no `COLOR_0`) instead of the 0.95 / 0.10 / `Col`
-text in the spec; `Col` 3-step vertex colour is on the painted mesh only. Fix
-pass 1: no same-facing coplanar faces (bottom slats lifted onto the bottom
-rails at y 0.06, battens full-section with ends inside the rails 2 mm behind
-the outer face, lid end caps inside the side rails, bottom side rails 0.66 m
-meeting the batten inner faces), slats now rest on the rails and meet the
-battens at x/z ±0.33 (was 12 of 16 slats floating 0.18-6.78 mm, top slats 10
-mm below the rails, side rails short), 3 floor boards added (was an open
-bottom frame), UV v2 fit mapping at one mm/px scale with round nails/knots,
-atlas luma floor 40. Builder scripts: `models/prop-wood-crate/build/`.
-Editable source `models/prop-wood-crate/prop-wood-crate.blend` (packed atlas);
-GLB 238,460 bytes, SHA-256 `bb3eecd370bcf25d794f2eaf8ecbd66f888688561e4c83c2cb55df2b2a9a2ca1`.
+34 rectangular face-band tiles repacked with no filler: widths 238 px battens,
+357 px slats and lids, 298 px floors, 208 px rails; height = width x face-band
+ratio; packed to max y 975; 3 clean hard value bands, crisp bevel/end
+seams and chamfer lines, 2 nails per end, no hatching/wear/blobs/cracks; blank
+stencil rectangle + bar on Slat_F2/F3; PIL luma floor 44+, actual min
+46). Nodes: `PropWoodCrate_Root`, `PropWoodCrate_Paint`,
+`PropWoodCrate_ink` (one merged ink mesh, 34 shells, one per hull part at
+0.008 m nominal / 0.0121 m max grow, prop class; no detail rows). 1 root empty
+(`PropWoodCrate_Root`), no other empties. Bounds x -0.40..0.40, y 0.00..0.80,
+z -0.40..0.40 m: 0.80 m cube on the ground. Collision box x -0.40..0.40,
+y 0.00..0.80, z -0.40..0.40 m (matching the mesh). The ink material follows
+the style/verifier rule (roughness 1.0, metallic 0, specular 0, backface cull,
+no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
+3-step vertex colour is on the painted mesh only. Fix pass 1: no same-facing
+coplanar faces (bottom slats lifted onto the bottom rails at y 0.06, battens
+full-section with ends inside the rails 2 mm behind the outer face, lid end
+caps inside the side rails, bottom side rails 0.66 m meeting the batten inner
+faces), slats rest on the rails and meet the battens at x/z ±0.33, 3 floor
+boards added (was an open bottom frame), UV v2 fit mapping at one mm/px scale
+with round nails/knots, atlas luma floor 40. Fix pass 2: luma floor 41. Fix
+pass 3 (judge FAIL): all 34 tiles repainted clean (3 hard value bands, crisp
+seams, 2 nails per end; no hatch/wear/blobs/cracks; Slat_F2/F3 blank stencil as
+one crisp rectangle + bar), unused filler dropped and the atlas repacked into
+rectangular face-band tiles (was ~21% of each square tile used), Batten
+palette lifted to #8A664A and bottom rails to #6A5848 with 3 readable bands,
+PIL luma floor 44+, Lid_A/Lid_C 0.66 and Floor_A/B/C 0.22 x 0.036 x 0.68
+(contacts fixed, no overlap/gap). Builder scripts:
+`models/prop-wood-crate/build/` (+ `precheck_layout.py`, `apply` history in
+`models/fixpass/prop-wood-crate/`). Editable source
+`models/prop-wood-crate/prop-wood-crate.blend` (packed atlas); GLB 210,040
+bytes, SHA-256 `418714e665b7239de8a82682541b69c8b860cf4ca2242819a44c703d73680b38`.
 
 ## Buildings
 

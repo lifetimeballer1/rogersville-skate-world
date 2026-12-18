@@ -3,9 +3,9 @@ materials ok
 parts ok n=34 tris=1284 steps=[333, 52, 333]
 PAINT bounds x -0.4000..0.4000 y 0.0000..0.8000 z -0.4000..0.4000
 INK src_verts=710 src_tris=1284 -> verts=710 tris=1284 maxdisp=0.0121 clamped=0 grounded=16 dropped_inner=718
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-wood-crate\prop-wood-crate.blend 198811 bytes
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-wood-crate\prop-wood-crate.blend 167497 bytes
 GROUP Paint    -> PropWoodCrate_Paint    parts=34 tris=1284
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-wood-crate\prop-wood-crate.glb 238472 bytes (232.9 KB) sha256=2f16c92ea268131d54fb0fcbd343bf4d6ec69477964953e6fcfac6ea5fdc2644
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-wood-crate\prop-wood-crate.glb 210040 bytes (205.1 KB) sha256=418714e665b7239de8a82682541b69c8b860cf4ca2242819a44c703d73680b38
 BUILD_DONE

@@ -1,7 +1,8 @@
 # Prop-wood-crate rebuild (spec models/specs/prop-wood-crate.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
 # never factory reset. 34 parts (34 hull, 0 detail), 1284 paint tris, 1284 ink
-# tris, 2 draws, 2 mats, prop class ink 0.008 m. Static prop: one root empty
+# tris, 2 draws, 2 mats, prop class ink 0.008 m nominal (0.0121 m max).
+# fixpass3: clean 3-band tile atlas, rectangular face-band tiles. Static prop: one root empty
 # (PropWoodCrate_Root), no other empties.
 import bpy
 import bmesh
@@ -336,7 +337,9 @@ def assign_uv(obj, p, rect):
 
     def put(li, u, v):
         px = x0 + clamp01(u) * tw
-        py = y0 + clamp01(v) * th
+        # fixpass3: rectangular tiles are the exact face band; normalize v by UV_BAND
+        vv = clamp01(v) if cyl else clamp01(v / L.UV_BAND[name])
+        py = y0 + vv * th
         uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
     if cyl:
