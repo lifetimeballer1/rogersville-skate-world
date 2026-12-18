@@ -411,6 +411,7 @@ export function createEffects({ scene, camera, ground } = {}) {
   }
 
   function kill(pool, i) {
+    if (pool.count <= 0 || i < 0 || i >= pool.count) return;
     const last = pool.count - 1;
     if (i !== last) {
       pool.px[i] = pool.px[last]; pool.py[i] = pool.py[last]; pool.pz[i] = pool.pz[last];
@@ -431,14 +432,16 @@ export function createEffects({ scene, camera, ground } = {}) {
   // A rough swirl field. Three sines beat a noise texture here: no fetch, no
   // allocation, and the motion reads as drifting air rather than turbulence.
   function stepPool(pool, dt, time, gravity) {
-    const n = pool.count;
-    if (n === 0) return;
+    if (pool.count <= 0) return;
     const {
       px, py, pz, vx, vy, vz, size0, size1, rot, rotV, life, age,
       alpha0, alpha1, drag, gravity: gmul, bounce, floorY, swirl, curve,
     } = pool;
 
-    for (let i = 0; i < n; i++) {
+    // Read the live count every step: kill() shrinks the pool and moves the
+    // last live slot into the gap, so a cached length would step past the end
+    // and drive pool.count negative.
+    for (let i = 0; i < pool.count; i++) {
       age[i] += dt;
       if (age[i] >= life[i]) { kill(pool, i); i--; continue; }
 
@@ -473,7 +476,9 @@ export function createEffects({ scene, camera, ground } = {}) {
   }
 
   function writePool(pool) {
-    const { geometry, count } = pool;
+    const { geometry } = pool;
+    const count = Math.max(0, Math.min(pool.cap, Math.floor(Number(pool.count) || 0)));
+    if (count !== pool.count) pool.count = count;
     if (count === 0) {
       geometry.instanceCount = 0;
       return;
