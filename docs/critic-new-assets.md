@@ -811,3 +811,48 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 ### PR #134 region re-check verdict
 
 **FAIL overall — doors 8 PASS, walls 8 PASS, ground 5 FAIL.** Hard gates pass on this head (5,096 paint / 10,192 total / 2 draws / 836,996 B / atlas min luma 40.20, 0 px < 30 / UV max 1.4x / ink max 40.3 mm with clamp at 45 mm / 32 closed parts). Doors and walls pass at exactly 8 (clean 3-band tiles, crisp seams, fasteners, no hatch/blobs/smear, real proud geometry), held back by flat vector paint craft and box-only relief; ground fails on the landing/foundation/door geometry (25 mm gap, 0.425 m unsupported overhang, 0.06 m threshold mismatch), the 20 mm ramp-to-door gap, and the Ground_Slab tile whose interior joints are overpainted. No render or screenshot exists for this GLB, so the visual PASS is **not verified in engine at 390 px** (BLOCKED evidence).
+
+## Re-score: library-the-archive GROUND (head fc9017e, LB9)
+
+- **Date:** 2026-12-18. **Model PR:** #134 `model/library-the-archive`, open, head `fc9017e` (GLB 837,952 B, SHA-256 `5e0ba16f5a3251480353dd4a4aa54841664af3bfb2b2feaefb06344ccb929bf3`). **Audit branch:** `audit/library-the-archive-ground-lb9` off `origin/feat/rogersville-skate-world` at `0f649e8`. **Region:** GROUND only — `Ground_Slab`, `Step_Lower`, `Step_Upper`, `Landing`, `Ramp_Slab`, `Ramp_Rail`, `Ramp_Post_1`, `Ramp_Post_2`. Doors, walls and roof were NOT re-audited (doors 8 PASS, walls 8 PASS, roof 8 PASS at 2ea3666). Prior ground audit: PR #220 at 08c052b, 4/10 FAIL.
+- **Skills used:** `create-game-assets` (real GLB/atlas parse, pixel and luma checks, UV/geometry checks), `pstack-agent-direction` way (hard gates first, artifact evidence, PASS/ISSUES/BLOCKED, plain decision log, exact fixes).
+- **Artifact verified directly:** GLB 837,952 B, 35 nodes (root + `Library_Paint` + `Library_ink` + 32 `Library_<Part>` empties), 2 materials, 5,096 + 5,096 = 10,192 tris, 2 draws, 1,024 atlas (26,180 B, pixel-identical to the repo PNG). Build log line 657: `INK src_verts=2612 src_tris=5096 ... maxdisp=0.0330 clamped=2340 grounded=78 dropped_inner=2615`. `python3 tools/check_model_spec.py models/specs/library-the-archive.md` -> `PASS library-the-archive / 1/1 specs pass`. All 8 ground tiles cropped and viewed; luma, band means, interior colours, panel tone rows and contacts measured.
+- **Not verified:** `library-the-archive.blend`; no render or screenshot exists for this model, so the 390 x 844 read is **not verified**; Blender build not re-run.
+
+### Hard gates (whole artifact, this head)
+
+| Gate | Cap | Measured | Result |
+|---|---|---|---|
+| Paint tris | ≤ 6,000 | 5,096 | PASS |
+| Ink + paint total | ≤ 20,000 | 5,096 + 5,096 = 10,192 | PASS |
+| Draws / materials | ≤ 3 / 2 | 2 / 2 | PASS |
+| GLB size | < 1.5 MB | 837,952 B | PASS |
+| Atlas | one 1024 px | 1024 x 1024 RGB, 32 tiles, embedded = file | PASS |
+| Atlas min luma | ≥ 40 | **45.20** Rec.709, **45** PIL `convert("L")`; 0 px < 40, 0 px < 30 | PASS with margin (was PIL 38) |
+| Ink growth | ≤ 45 mm | `maxdisp=0.0330 m` = 33 mm; bbox growth ≤ 30 mm | PASS |
+
+### Five-part GROUND score (2 pts each, PASS or FAIL)
+
+| Part | Score | Verdict | Evidence |
+|---|---|---|---|
+| Hard gates | 2/2 | PASS | All caps met; luma now 45.20 Rec.709 / 45 PIL; ink 33 mm; no near-black ground tile (min 51–57). |
+| Spec match | 0/2 | FAIL | Geometry and table fixed: all 8 ground rows exact (Step_Lower 3.6 × 0.18 × 1 at (0, 0.21, -5.5); Ramp_Post_1/2 depth 0.18; Ramp_Slab 1.04 × 0.5 × 4.8 at (7.48, 0.37, 0.70)); step-stack trap line now y 0.12..0.30..0.48..0.62; Landing/Step_Upper/Ramp_Slab unchanged from 08c052b (Landing z -5.075..-4.400 meets Foundation -4.400, top 0.62 flush with doors/columns; Ramp_Slab x 6.96..8.00 meets Door_Side x 6.98 and covers z 2.1..3.1). **Still stale:** `models/specs/library-the-archive.md` line 66 still says "ink hatching on the dark step" (no hatch exists); `models/README.md` line 638 still says "3 value bands + hatching on every tile" and "max displacement 0.0750 m, 20 clamped, 80 grounded" for the 33 mm / 2,340-clamped / 78-grounded build; PR #134 body still describes the first commit (926,832 B, SHA `8d326a07…`, 0.0750 m, 20 clamped, 80 grounded, old landing/ramp layout, old sheet-trap stack). Hidden overlaps unchanged: `Landing`×`Step_Lower` 0.0486 m³, `Ramp_Slab`×`Foundation` 0.096 m³, each post in ramp slab 0.0126 m³. |
+| Style / ink | 2/2 | PASS | `Ground_Slab`: 3 clean value rows (v-thirds 167.9 / 161.1 / 134.1 light to dark), crisp 7 vertical + 5 horizontal joint lines, 6 corner fastener squares, 4 interior weed clumps at joint crossings (u 2/8, 5/8, 3/8, 6/8; v 2/6, 1/6, 4/6, 5/6), varied corner and border weeds; no inset fill; no hatch/blobs/wear/smear. Step_Lower/Upper/Landing/Ramp_Slab/Rail/Post_1/2 unchanged: clean 3 bands, crisp joints, 5–6 fasteners, no dirt. Helper scan finds 0 `.hatch`/`.blob`/`.wear` calls in the file. |
+| Paint / atlas | 2/2 | PASS | Ground_Slab 256 px over 16 × 12 m: 39 colours total, **19 in the 78% interior** (was 3); 4–7 luma point shift per panel in every row (row 0: 177–200, row 1: 166–175, row 2/3: 166–175, row 4: 134–142, row 5: 133–141); joints and weeds stay crisp. Other tiles 8–11 colours, clean flat vector fills. P2: flat vector craft (no brush texture); row 0/border light band is partly covered by weeds, and the tile has no slab fiction beyond the 6 × 8 panel grid. |
+| Raised form / detail | 2/2 | PASS | Real stacked steps + solid landing (y 0.12..0.30..0.48..0.62), 0.5 m ramp slab, rail on two posts, real 0.02–0.05 m rib/inset rings on Ground_Slab (41), Ramp_Slab (20), Ramp_Rail (13), posts (5); 832 of 5,096 paint tris. P2: no tread nosing, curb, rail brackets or rail cap (dropped to keep exact tri rows; 904 paint tris headroom remains). |
+| **Total** | **8/10** | **PASS (borderline)** | Pass mark 8/10. Paint defect closed; score held at 8 only by stale README/spec/PR text. **library-the-archive is ready to merge in PR #134** from the ground-region view. |
+
+### Remaining fixes (non-blocking text cleanups, do before merge)
+
+1. **PR #134 body:** rewrite to head facts — GLB 837,952 B, SHA `5e0ba16f…`, 5,096 + 5,096 = 10,192 tris, 2 draws, ink `maxdisp=0.0330`, `clamped=2340`, `grounded=78`, Landing z -5.075..-4.400 top 0.62, Step_Upper z -5.65..-5.075, Ramp_Slab x 6.96..8.00 z -1.70..3.10, Step_Lower 0.18 thick at y 0.21, Ramp_Post depth 0.18, Ground_Slab 6 × 8 panel tones + interior weeds, no hatching.
+2. **`models/specs/library-the-archive.md` line 66:** replace "ink hatching on the dark step" with "no hatch".
+3. **`models/README.md` line 638:** replace "3 value bands + hatching on every tile" with "3 value bands + crisp seams and fasteners, no hatch"; replace "max displacement 0.0750 m, 20 clamped, 80 grounded" with "max displacement 0.0330 m, 2340 clamped, 78 grounded".
+4. **Evidence:** add front/side renders and 390 x 844 noon/night shots; none exist for this model, so the in-engine read is not verified.
+5. **Optional polish (P2):** trim `Step_Lower` rear z -5.075 (size 0.925) to remove the 0.0486 m³ hidden overlap with Landing; add tread nosing, ramp curb, rail brackets/cap if tri rows are relaxed; raise Ground_Slab texel density (one 256 px tile over 16 × 12 m) or split the tile.
+
+### Plain decision log
+
+- 2026-12-18, checked assigned head: `fc9017e` GLB 837,952 B SHA `5e0ba16f…` matches; gates pass (luma 45.20 Rec.709 / 45 PIL, ink 33 mm, 10,192 tris, 2 draws). Result: hard gates 2/2.
+- 2026-12-18, viewed all 8 ground tiles and counted interior pixels: inset fill gone; Ground_Slab interior has 19 colours (was 3), 4 interior weed clumps, 3 clean value rows (v-thirds 167.9/161.1/134.1), crisp grid; 7 other tiles unchanged clean. Result: style 2/2, paint 2/2.
+- 2026-12-18, checked geometry/spec table: Landing/Step_Upper/Ramp unchanged contacts still closed; Step_Lower and Ramp_Post rows fixed; step-stack line fixed. Result: geometry traps pass.
+- 2026-12-18, checked docs: spec line 66 and README line 638 still claim hatching; README still has 0.0750 / 20 / 80 ink counters; PR #134 body still on first-commit numbers. Result: spec 0/2; total 2 + 0 + 2 + 2 + 2 = **8/10 PASS (borderline)**; library ready to merge in PR #134 with text cleanups.
