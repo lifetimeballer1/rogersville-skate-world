@@ -214,6 +214,7 @@ along X and depth along Z.
 | Wood crate | `prop-wood-crate` | 0.8 × 0.8 × 0.8 m |
 | Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
+| Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -410,6 +411,66 @@ joint, ink roughness 1.0 / specular 0 / no COLOR_0). Builder scripts:
 `models/fixpass/prop-sandbag-stack/`). Editable source
 `models/prop-sandbag-stack/prop-sandbag-stack.blend` (packed atlas); GLB
 226,172 bytes, SHA-256 `4d5d99d61479c4909b717c4093f052e2e72a92a03c89d086dba13ae3c674fd2a`.
+
+`prop-steel-drum` was rebuilt in the ink-and-paint style
+(`models/specs/prop-steel-drum.md`; the building ref sheets are in the repo
+under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
+`night_raid_sheet.webp` itself is not in the tree, so the build follows the
+spec part table): an upright 200 L steel drum, blue-grey with ribbed hoops, a
+lid with paint-only dents, raised bung cap and lid handles, a blank sage label
+plate and crisp rust paint patches (paint only, no text). The prop id is wired
+in base `web/model_pack.js:106` (`nightProps.steel_drum: 'prop-steel-drum'`,
+preloaded by `web/game.js`); no game code places night props yet. 11 parts, all
+hull, 0 detail, on one painted mesh `PropSteelDrum_Paint`: 24-sided body
+(Ø0.56 x 0.80 m, 188 tris), 3 rib hoops and 2 rolled rims (Ø0.58, y 0..0.04 /
+0.235..0.265 / 0.40..0.44 / 0.575..0.605 / 0.82..0.86, 92 tris each), lid disc
+(Ø0.52 x 0.04 m, y 0.86..0.90, 96 tris), 8-sided bung cap (0.06 x 0.03 x 0.06 m
+at y 0.90..0.93, 44 tris), blank label plate (0.20 x 0.21 x 0.02 m at y
+0.61..0.82, z -0.288..-0.268, embedded into the body between Hoop_Upper and
+Rim_Top, 64 tris) and 2 lid handles (0.14 x 0.03 x 0.04 m at y 0.90..0.93,
+corners inside r 0.248 of the lid disc, 52 tris each). 956 paint tris + 956 ink
+tris = 1912, 2 draws, 2 materials (`mat_prop-steel-drum`, `ink`), one 1024 px
+clean hand-painted atlas (`models/prop-steel-drum/prop-steel-drum-paint.png`,
+11 rectangular face-band tiles, 2 px pad, tile area 344,448 px, max y 516, no
+filler: Drum_Body 384 x 384, Lid 256 x 256, Label_Plate 192 x 183, rims/hoops
+128 x 128, Bung_Cap 96 x 96, handles 96 x 27; clean flat paint, 4-10 colours
+per tile; no hatching, wear, scratches, dent rings, rust streaks or blobs; PIL
+convert("L") min 46, Rec.709 min 45.65, floor 44.5+; no lettering). Nodes:
+`PropSteelDrum_Root`, `PropSteelDrum_Paint`, `PropSteelDrum_ink` (one merged ink
+mesh, 11 shells, one per hull part at 0.008 m, prop class; no detail rows). 1
+root empty (`PropSteelDrum_Root`), no other empties. Bounds x -0.29..0.29, y
+0.00..0.93, z -0.29..0.29 m; collision box x -0.29..0.29, y 0.00..0.93, z
+-0.29..0.29 m (0.58 x 0.58 x 0.93 m matching the mesh). The ink material
+follows the style/verifier rule (roughness 1.0, specular 0, backface cull, no
+`COLOR_0`); `Col` 3-step vertex colour is on the painted mesh only. Closed
+24-sided prisms cannot give the 200 / 96 / 72 / 112 spec counts (fan = 48k,
+flat = 48k - 4), so the 24-sided rows are balanced to keep the 956 total:
+Drum_Body 188, the five rims/hoops 92 each, Lid 96; the spec table rows were
+corrected to these values. Dents, rust, hoop lines and the blank label bars are
+paint only (no text). Fix pass 1: cylindrical UV (u around the section once
+with the seam at the back and u 0.5 at the front, v along the axis top-down) on
+the body, hoops and rims, so the tile no longer wraps 2.83x around the drum;
+bung cap and handles raised to y 0.90..0.93 on the lid top (no coplanar lid
+faces, no buried parts), handle corners pulled inside the lid disc (r 0.248,
+was 0.2715 floating above the rim); label plate moved between Hoop_Upper and
+Rim_Top and embedded flush into the body (was crossing both hoops and floating
+4 mm). Fix pass 2 (judge FAIL): all 11 tiles repainted clean (no hatching,
+wear, scratches, dent rings, rust streaks or blobs; 3 hard bands, crisp edges:
+Drum_Body 3 bands + 2 shade strips + 2 crisp rust patches, Lid 3 bands + 1
+crisp rim line + 2 crisp dark seat circles, Label_Plate crisp frame + blank
+bars + 4 rivet dots, rims/hoops 3 bands + crisp rolled-lip lines, Bung_Cap 3
+bands + 1 crisp ring, handles clean bands + strap edges + rivets), `_filler`
+deleted and atlas repacked as 11 rectangular face-band tiles with 2 px pad (box
+UV v normalised by UV_BAND; tile area 344,448 px, max y 516), luma floor 45.5
+on real PIL convert("L") (saved min 46, max 209, 0 pixels under 44.5; Rec.601
+min 45.52; Rec.709 min 45.65; was floor 40 / min 40 with 76,905 pixels under
+44), spec ink text corrected (roughness 1.0, specular 0, no COLOR_0; Col on
+paint only), caps set to 6,000 paint / 20,000 total / 3 draws / 1.5 MB, dent
+wording paint-only. Builder scripts: `models/prop-steel-drum/build/` (+
+`precheck_layout.py`, apply script in `models/fixpass/prop-steel-drum/`).
+Editable source `models/prop-steel-drum/prop-steel-drum.blend` (packed atlas);
+GLB 139,768 bytes, SHA-256
+`997f948174b8da85c460b6248c958175f3edcf495e7fc612b7a84bc9f517644e`.
 
 ## Buildings
 
