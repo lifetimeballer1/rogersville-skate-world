@@ -811,3 +811,50 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 ### PR #134 region re-check verdict
 
 **FAIL overall — doors 8 PASS, walls 8 PASS, ground 5 FAIL.** Hard gates pass on this head (5,096 paint / 10,192 total / 2 draws / 836,996 B / atlas min luma 40.20, 0 px < 30 / UV max 1.4x / ink max 40.3 mm with clamp at 45 mm / 32 closed parts). Doors and walls pass at exactly 8 (clean 3-band tiles, crisp seams, fasteners, no hatch/blobs/smear, real proud geometry), held back by flat vector paint craft and box-only relief; ground fails on the landing/foundation/door geometry (25 mm gap, 0.425 m unsupported overhang, 0.06 m threshold mismatch), the 20 mm ramp-to-door gap, and the Ground_Slab tile whose interior joints are overpainted. No render or screenshot exists for this GLB, so the visual PASS is **not verified in engine at 390 px** (BLOCKED evidence).
+
+## Re-score: bank-the-vault ROOF (head 4aa1aea)
+
+- **Date:** 2026-12-18. **Model PR:** #146 `model/bank-the-vault`, head `4aa1aea7a5e49cf170d37c2946f38b266cdc58f0` (GLB 693,692 B, SHA-256 `8742984913dd3ac13fd265a0486d98e8a085b78c04d1d44a5f706d7af0aa33f2`). **Audit branch:** `audit/bank-the-vault-roof-rescore` off `origin/feat/rogersville-skate-world` at `0f649e8` (base includes the prior roof audit at c68cba2, 4/10 FAIL, PR #218). **Region:** ROOF only — `Roof`, `Chimney_L`, `Chimney_R` plus their atlas tiles and UVs. Doors, walls and ground were NOT re-audited.
+- **Skills used:** `create-game-assets` (real GLB/atlas parse, pixel/luma/UV checks, evidence rules); `pstack-agent-direction` way (hard gates first, artifact evidence, PASS/ISSUES/BLOCKED, plain decision log, exact fixes).
+- **Artifact verified directly:** GLB 693,692 B, 28 nodes (root `bank-the-vault`, `Vault_Paint`, `Vault_ink`, 25 `Vault_<Part>` empties), 2 materials, 3,976 + 3,976 = 7,952 tris, 2 draws, 1,024 atlas (67,507 B, pixel-identical to repo PNG). Build log line 220: `INK src_verts=2038 src_tris=3976 ... maxdisp=0.0450 clamped=792 grounded=74 dropped_inner=2050`. `python3 tools/check_model_spec.py models/specs/bank-the-vault.md` -> `PASS bank-the-vault / 1/1 specs pass`. All 3 roof tiles cropped and viewed; UV Jacobian, luma, colour count and contacts measured from the GLB and layout. PR #146 body fetched and checked against the head.
+- **Not verified:** `bank-the-vault.blend`; **no render or screenshot exists for the new head**, so the 390 x 844 read is **not verified**; build scripts not re-run in Blender.
+
+### Hard gates (whole artifact, this head)
+
+| Gate | Cap | Measured | Result |
+|---|---|---|---|
+| Paint tris | ≤ 6,000 | 3,976 | PASS |
+| Ink + paint total | ≤ 20,000 | 3,976 + 3,976 = 7,952 | PASS |
+| Draws / materials | ≤ 3 / 2 | 2 / 2 | PASS |
+| GLB size | < 1.5 MB | 693,692 B | PASS |
+| Atlas | one 1024 px | 1024 x 1024 RGB, 25 tiles, embedded = file | PASS |
+| Atlas min luma | ≥ 40 | **45.69** Rec.709; **46** PIL `convert("L")`; 0 px < 40, 0 px < 30 | PASS with margin (was 38.39 Rec.601) |
+| Ink growth | ≤ 45 mm | `maxdisp=0.0450 m` = 45.0 mm; bbox growth ≤ 30 mm | PASS at the cap exact |
+| Near-black roof | none | `Roof` min luma 53, mean 124.7; `Chimney_L/R` min 55, mean 143.5; 0 px < 40 in all 3 tiles | PASS |
+
+### Five-part ROOF score (2 pts each, PASS or FAIL)
+
+| Part | Score | Verdict | Evidence |
+|---|---|---|---|
+| Hard gates | 2/2 | PASS | All caps met; luma now 45.69 Rec.709 / 46 PIL, ink at 45.0 mm exact, no near-black roof. |
+| Spec match | 0/2 | FAIL | Geometry rows now exact: `Roof` 11 × 0.9 × 8.2 at (-2, 5.05, 0), 520 tris, bounds x -7.5..3.5, y 4.6..5.5, z -4.1..4.1; `Chimney_L/R` 0.96 × 5.6 × 0.96 at (-6.6/2.6, 2.8, 2.0), 148 tris, shaft 0.8 m with 0.96 m cap collar; node contract now `Vault_<Part>` (25 empties); ridge text 5.5 m; manifest/README bytes updated (693,692 B, 3,976 tris). **Still stale:** `models/specs/bank-the-vault.md` line 59 still says "ink hatching on the dark step" although the roof/chimney paint has no hatch; `models/README.md` line 662 still says "3 value bands + hatching on every tile" and "(src 2,030 verts / 3,960 tris ...)" for the 3,976-tri build; **PR #146 body is unchanged from e3fb1c6** — still says 693,432 B, SHA `81336468…`, 3,960 + 3,960 tris, `maxdisp=0.0750`, 506 clamped, ink roughness 0.95/specular 0.10/`Col`, and old 18-ring 140-tri chimneys. |
+| Style / ink | 2/2 | PASS | `paint_roof`: clean 3 bands (light 0..0.25, base 0.25..0.50, dark 0.50..1.0), 16 crisp seams with dark line + light highlight + shadow, 32 fixed clip marks (2 per seam at v 0.18 and 0.64), no hatch/wear/rust/blobs/smear. `paint_chimney`: clean 3 bands, 9 crisp courses with staggered vertical joints, 2 strap rows at v 0.36/0.72 each with 5 rivets, crisp dark cap band; no hatch/wear/moss/cracks. Dirty helpers are not reachable from `D["Roof"]`, `D["Chimney_L"]`, `D["Chimney_R"]`. |
+| Paint / atlas | 2/2 | PASS | Roof tile 256 px, 10 colours: bands `(174,180,187)` / `(139,147,156)` / `(110,119,128)` plus seam/clip tones; all 3 bands used at ~1/3 each. Chimney tiles 160 px, 11 colours: bands `(188,186,174)` / `(180,178,166)` / `(158,147,130)` + strap `(67,51,42)` + rivet highlights. Roof UVs fixed: 2x ping-pong across 11 m at 2.15–2.21 m/100 px in u and v; triangle Jacobian anisotropy median **1.03**, p95 **1.03**, max **1.8** (was 18.6x); 32 seams across 11 m at 0.34375 m align with every 2nd 0.171875 m rib; 600 of 1,560 roof verts lie on 16ths. P2: roof V maps only 0..0.753 of the tile (bottom 25% of the dark band unused); flat vector palette (10–11 colours), no brush texture. |
+| Raised form / detail | 2/2 | PASS | `Roof` is a real 65-ring hipped solid (520 tris): ridge along x at z 0, 0.7 m ridge cap, 1.6 m hip slopes, 0.1 m eave overhang, 15 mm rib relief every 0.172 m on the ridge run. `Chimney_L/R` have 19 rings / 148 tris each: 0.8 m shaft with 0.025 m course insets every 0.329 m and a real raised 0.96 m cap collar from y 5.25 to 5.6 (0.08 m proud of the 0.8 m shaft, 0.07 m step at y 5.25..5.32). P2: standing seams, clips, straps and rivets are paint only; painted 9 courses (0.62 m) do not match the 16 geometry course insets (0.329 m). |
+| **Total** | **8/10** | **PASS (borderline)** | Pass mark 8/10. Geometry and paint fixes are real; the score is held at 8 only because spec/README/PR text is still stale. |
+
+### Exact remaining fixes (non-blocking for roof PASS, do before merge)
+
+1. **PR #146 body:** rewrite to the head facts — GLB 693,692 B, SHA `87429849…`, paint 3,976 + ink 3,976 = 7,952 tris, 2 draws, 25 parts / 25 hull, `Chimney_L/R` 0.96 × 5.6 × 0.96 / 148 tris with raised cap collar, `maxdisp=0.0450`, `clamped=792`, `grounded=74`, ink material roughness 1.0 / specular 0 / no `COLOR_0`, atlas 67,507 B, roof clean 3 bands + 16 seams + clip marks, no ink hatching.
+2. **`models/specs/bank-the-vault.md` line 59:** replace `(2–3 flat value steps, hard brush edges, ink hatching on the dark step)` with `(2–3 flat value steps, hard brush edges, no hatch)`; line 71 chimney hull note to `chimney shafts 0.8 m, cap collars 0.96 m`.
+3. **`models/README.md` line 662:** replace `3 value bands + hatching on every tile` with `3 value bands + crisp seams and fasteners, no hatch`; replace `src 2,030 verts / 3,960 tris` with `src 2,038 verts / 3,976 tris` and `2,042` inner dropped with `2,050`.
+4. **Evidence:** add front and side renders plus 390 x 844 noon/night shots; no render exists for this head, so the roof read and ink weight are **not verified in view**.
+5. **Optional polish (P2):** map roof V over the full tile (currently 2..193 of 256 px, 25% dead); align the chimney painted 9 courses to the 16 geometry course insets or cut geometry rings to 9; add real seam ribs/clip geometry or leave paint-only as designed.
+
+### Plain decision log
+
+- 2026-12-18, checked head first: `4aa1aea` GLB 693,692 B SHA `87429849…` matches the brief; 28 nodes, 25 `Vault_<Part>` empties, 3,976 + 3,976 = 7,952 tris, 2 draws, embedded atlas = file. Gates pass; luma 45.69 Rec.709 / 46 PIL; ink 45.0 mm exact.
+- 2026-12-18, viewed roof/chimney tiles: 3 clean bands, 16 seams, 32 clip marks, 9 courses, 2 strap rows with rivets, no hatch/wear/rust/moss/cracks. Result: style 2/2, paint 2/2.
+- 2026-12-18, measured roof UVs: Jacobian median 1.03, max 1.8, u/v scale 2.15–2.21 m/100 px, 32 seams at 0.34375 m match every 2nd 0.171875 m rib. Result: prior 18.6x stretch fixed.
+- 2026-12-18, checked chimney geometry: 19 rings 148 tris, 0.8 m shaft (x -6.975..-6.225 at y~5.0) and 0.96 m cap collar (x -7.08..-6.12 at y 5.32..5.6). Result: raised form 2/2.
+- 2026-12-18, checked spec/README/PR text: node contract and ridge fixed, but spec line 59 and README line 662 still claim hatching, README still says 3,960 tris, PR #146 body still lists the old 693,432 B / 3,960-tri / 75 mm build. Result: spec 0/2, total 2 + 0 + 2 + 2 + 2 = **8/10 PASS (borderline)**.
