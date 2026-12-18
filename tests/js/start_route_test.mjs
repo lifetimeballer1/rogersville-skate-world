@@ -1,0 +1,10 @@
+import assert from 'node:assert';
+import { START_1295, HOME_1205, FIRST_CACHE, ROUTE_1295_TO_1205_M, learnBlueprint, canCraft, blueprintHint } from '../../web/start_route.js';
+assert.ok(ROUTE_1295_TO_1205_M > 100 && ROUTE_1295_TO_1205_M < 180, 'short ride home');
+assert.ok(Math.hypot(FIRST_CACHE.x-START_1295.x, FIRST_CACHE.y-START_1295.y) <= 30, 'cache near spawn');
+assert.equal(canCraft('campfire', []), true);
+assert.equal(canCraft('workbench', []), false);
+let r = learnBlueprint([], 'workbench'); assert.equal(r.learnedNow, true);
+r = learnBlueprint(r.learned, 'workbench'); assert.equal(r.chit, 5);
+assert.match(blueprintHint('workbench'), /1205/);
+console.log('start_route PASS');

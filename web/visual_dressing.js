@@ -13,14 +13,21 @@
 // - one InstancedMesh per prop type (lamps use a body + emissive head +
 //   ground glow; newspaper boxes use one vertex-coloured mesh);
 // - fixed caps, quality levels 0/1/2;
-// - no per-frame allocations; update() only returns.
+// - no per-frame allocations; update() only advances lamp flicker emissive.
 //
 // API:
-//   createVisualDressing({ scene, town, groundHeight, clearOfBuildings, quality })
+//   createVisualDressing({ scene, town, groundHeight, clearOfBuildings, quality, seed })
 //     -> { group, update(dt, camera), setQuality(level), setNight(t),
-//          setPreset(name), dispose(), debug() }
+//          setDread(t), setPreset(name), dispose(), debug() }
+//
+// Dead infrastructure (VFX slice 5, web/dread.js): street lamps are mostly
+// dead. Lamp heads are split into seeded emissive buckets -- dead (dark
+// glass, no glow), flicker (sporadic bursts, 4 phase buckets), dim and
+// steady -- driven from update(dt)/setNight/setDread. Emissive only: this
+// module still creates no lights, and placement/caps are unchanged.
 
 import * as THREE from 'three';
+import { lampStateFor, lampEmissiveIntensity, lampGlowOpacity } from './dread.js';
 
 const CAPS = {
   grass: 900,
@@ -358,6 +365,8 @@ function poleGeometry() {
 }
 
 function glowTexture() {
+  // Headless (node tests): no canvas, glow discs render untextured.
+  if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 64;
@@ -381,6 +390,7 @@ export function createVisualDressing({
   groundHeight,
   clearOfBuildings,
   quality = 2,
+  seed = 0x5eed1234,
 } = {}) {
   const group = new THREE.Group();
   group.name = 'VisualDressing';
@@ -442,15 +452,24 @@ export function createVisualDressing({
     buildingGrid.insertBox(bb[0] - 3, bb[1] + 3, bb[2] - 3, bb[3] + 3, bb);
   }
 
-  for (const line of water) {
+  for (const rec of water) {
+    // town.json water records carry {kind, water, name, pts}; legacy bare
+    // polylines are still accepted. Clearance follows the real channel
+    // width (data/game/water.json defaults), not a flat 2.5 m, so dressing
+    // never plants in First Creek or on Weaver Branch's banks.
+    const line = Array.isArray(rec) ? rec : (rec && rec.pts);
     if (!Array.isArray(line) || line.length < 2) continue;
-    const closed = line.length > 2
-      && Math.hypot(line[0][0] - line[line.length - 1][0],
-        line[0][1] - line[line.length - 1][1]) < 2;
+    const closed = rec && !Array.isArray(rec)
+      ? rec.kind === 'water_area'
+      : line.length > 2
+        && Math.hypot(line[0][0] - line[line.length - 1][0],
+          line[0][1] - line[line.length - 1][1]) < 2;
     if (closed) {
       waterPolys.push(line);
     } else {
-      waterLines.push(line);
+      const cls = rec && !Array.isArray(rec) ? rec.water : 'stream';
+      const clear = cls === 'river' ? 9.5 : 4.5;
+      waterLines.push({ pts: line, clear });
     }
   }
 
@@ -478,10 +497,10 @@ export function createVisualDressing({
     for (const poly of waterPolys) {
       if (pointInPolygon(x, y, poly)) return false;
     }
-    for (const line of waterLines) {
+    for (const { pts: line, clear } of waterLines) {
       for (let i = 0; i < line.length - 1; i++) {
         const a = line[i], b = line[i + 1];
-        if (distancePointSegment(x, y, a[0], a[1], b[0], b[1]) < 2.5) return false;
+        if (distancePointSegment(x, y, a[0], a[1], b[0], b[1]) < clear) return false;
       }
     }
 
@@ -732,10 +751,8 @@ export function createVisualDressing({
   const lampBodyMat = new THREE.MeshStandardMaterial({
     color: 0x2a3034, roughness: 0.55, metalness: 0.45,
   });
-  const lampHeadMat = new THREE.MeshStandardMaterial({
-    color: 0xffd9a0, emissive: 0xffb45e, emissiveIntensity: 0.18,
-    roughness: 0.4, metalness: 0.1,
-  });
+  // Lamp head materials are per seeded state bucket (see lampBuckets below):
+  // dead heads are dark glass, live heads carry the sodium emissive.
   const benchMat = new THREE.MeshStandardMaterial({
     color: 0x6b4a32, roughness: 0.85, metalness: 0.05,
   });
@@ -788,7 +805,11 @@ export function createVisualDressing({
     x: p.x, y: p.y,
     yaw: Math.atan2(-p.ny, -p.nx), // local +X arm points at the road
     scale: 1,
+    // Stable key: a lamp keeps its seeded fate across sessions/quality.
+    lamp: lampStateFor(seed, Math.round(p.x) + ',' + Math.round(p.y)),
   }));
+  const lampCounts = { total: lampItems.length, dead: 0, flicker: 0, dim: 0, steady: 0 };
+  for (const it of lampItems) lampCounts[it.lamp.state] += 1;
   const benchItems = benchesPlaced.map(p => ({
     x: p.x, y: p.y, yaw: faceRoadYaw(p), scale: 1,
   }));
@@ -823,9 +844,34 @@ export function createVisualDressing({
   const lampBodyMesh = addInstanced('lampBodies', lampBodyGeometry(), lampBodyMat, lampItems, {
     castShadow: true, receiveShadow: true,
   });
-  const lampHeadMesh = addInstanced('lampHeads', lampHeadGeometry(), lampHeadMat, lampItems, {
-    castShadow: false, receiveShadow: false,
-  });
+  // Lamp heads split by seeded state so dead lamps stay dark while a few
+  // flicker. Flicker lamps get 4 phase buckets (cap is 26 lamps, ~4-5
+  // flicker, so a bucket is usually one lamp); each bucket is one instanced
+  // mesh + one emissive material. No new lights, ever.
+  const lampBuckets = [];
+  {
+    const byBucket = new Map();
+    for (const it of lampItems) {
+      const name = it.lamp.state === 'flicker'
+        ? 'flicker' + (Math.floor(it.lamp.phase) % 4)
+        : it.lamp.state;
+      if (!byBucket.has(name)) byBucket.set(name, []);
+      byBucket.get(name).push(it);
+    }
+    for (const [name, items] of byBucket) {
+      const dead = name === 'dead';
+      const headMat = new THREE.MeshStandardMaterial({
+        color: dead ? 0x23282b : 0xffd9a0,
+        emissive: items[0].lamp.emissive,
+        emissiveIntensity: 0,
+        roughness: 0.4, metalness: 0.1,
+      });
+      const mesh = addInstanced('lampHeads_' + name, lampHeadGeometry(), headMat, items, {
+        castShadow: false, receiveShadow: false,
+      });
+      if (mesh) lampBuckets.push({ name, items, headMat, glowMat: null, glowMesh: null });
+    }
+  }
   const benchMesh = addInstanced('benches', benchGeometry(), benchMat, benchItems, {
     castShadow: true, receiveShadow: true,
   });
@@ -845,40 +891,47 @@ export function createVisualDressing({
     castShadow: true, receiveShadow: true,
   });
 
-  // Soft ground pools under the lamps. One instanced disc, additive.
+  // Soft ground pools under the lamps that still burn. One instanced disc
+  // mesh per live bucket, additive; dead lamps get no pool at all.
   const glowTex = glowTexture();
-  const glowMat = new THREE.MeshBasicMaterial({
-    map: glowTex, color: 0xffc36b, transparent: true, opacity: 0,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-    fog: false,
-  });
-  const glowGeo = new THREE.CircleGeometry(1.55, 16);
-  glowGeo.rotateX(-Math.PI / 2);
-  const glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, Math.max(1, lampItems.length));
-  glowMesh.name = 'Dressing_lampGlow';
-  glowMesh.castShadow = false;
-  glowMesh.receiveShadow = false;
-  glowMesh.frustumCulled = true;
-  glowMesh.visible = false;
-  glowMesh.userData.rswDressingType = 'lampGlow';
-  glowMesh.userData.rswDressingMax = lampItems.length;
-  {
+  const glowMeshes = [];
+  for (const bucket of lampBuckets) {
+    if (bucket.name === 'dead') continue;
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: glowTex, color: 0xffc36b, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      fog: false,
+    });
+    const glowGeo = new THREE.CircleGeometry(1.55, 16);
+    glowGeo.rotateX(-Math.PI / 2);
+    const glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, Math.max(1, bucket.items.length));
+    glowMesh.name = 'Dressing_lampGlow_' + bucket.name;
+    glowMesh.castShadow = false;
+    glowMesh.receiveShadow = false;
+    glowMesh.frustumCulled = true;
+    glowMesh.visible = false;
+    glowMesh.userData.rswDressingType = 'lampGlow';
+    glowMesh.userData.rswDressingMax = bucket.items.length;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3(1, 1, 1);
-    for (let i = 0; i < lampItems.length; i++) {
-      const it = lampItems[i];
+    for (let i = 0; i < bucket.items.length; i++) {
+      const it = bucket.items[i];
       pos.set(it.x, safeHeight(it.x, it.y) + 0.035, -it.y);
       m.compose(pos, q, scl);
       glowMesh.setMatrixAt(i, m);
     }
     glowMesh.instanceMatrix.needsUpdate = true;
     glowMesh.computeBoundingSphere();
+    group.add(glowMesh);
+    meshes.push(glowMesh);
+    disposables.push(glowGeo, glowMat);
+    bucket.glowMat = glowMat;
+    bucket.glowMesh = glowMesh;
+    glowMeshes.push(glowMesh);
   }
-  group.add(glowMesh);
-  meshes.push(glowMesh);
-  disposables.push(glowGeo, glowMat, glowTex);
+  disposables.push(glowTex);
 
   // Utility wires: one LineSegments draw call, grouped by road.
   const wirePositions = [];
@@ -934,7 +987,33 @@ export function createVisualDressing({
 
   let currentQuality = clamp(Math.round(quality), 0, 2);
   let night = 0;
+  let dreadLevel = 0;
+  let lampTime = 0;
   let disposed = false;
+
+  // Drive bucket emissive + glow from dread.js pure math. Flicker buckets
+  // follow their representative lamp (usually the only lamp in the bucket);
+  // dim/steady average their lamps. No allocations.
+  function applyLampEmissive() {
+    for (const bucket of lampBuckets) {
+      let emissive = 0;
+      let glow = 0;
+      if (bucket.name.startsWith('flicker') || bucket.items.length === 1) {
+        const lamp = bucket.items[0].lamp;
+        emissive = lampEmissiveIntensity(lamp, lampTime, { night, dread: dreadLevel });
+        glow = lampGlowOpacity(lamp, lampTime, { night, dread: dreadLevel });
+      } else {
+        for (const it of bucket.items) {
+          emissive += lampEmissiveIntensity(it.lamp, lampTime, { night, dread: dreadLevel });
+          glow += lampGlowOpacity(it.lamp, lampTime, { night, dread: dreadLevel });
+        }
+        emissive /= bucket.items.length;
+        glow /= bucket.items.length;
+      }
+      bucket.headMat.emissiveIntensity = emissive;
+      if (bucket.glowMat) bucket.glowMat.opacity = glow;
+    }
+  }
 
   function applyQuality() {
     const factor = QUALITY_FACTOR[currentQuality];
@@ -957,9 +1036,10 @@ export function createVisualDressing({
     if (disposed) return night;
     const n = Number(t);
     night = clamp(Number.isFinite(n) ? n : 0, 0, 1);
-    lampHeadMat.emissiveIntensity = 0.12 + night * 4.2;
-    glowMat.opacity = night * 0.34;
-    if (glowMesh) glowMesh.visible = currentQuality > 0 && night > 0.02;
+    applyLampEmissive();
+    for (const glowMesh of glowMeshes) {
+      glowMesh.visible = currentQuality > 0 && night > 0.02;
+    }
     return night;
   }
 
@@ -978,10 +1058,22 @@ export function createVisualDressing({
     }
   }
 
+  function setDread(t) {
+    if (disposed) return dreadLevel;
+    const n = Number(t);
+    dreadLevel = clamp(Number.isFinite(n) ? n : 0, 0, 1);
+    applyLampEmissive();
+    return dreadLevel;
+  }
+
   function update(dt, camera) {
-    // No per-frame allocations. The dressing is static; lamps are driven by
-    // setNight/setPreset. The camera argument is reserved for future culling.
+    // No per-frame allocations. Placement is static; only lamp emissive
+    // animates (sporadic flicker), and only at night. The camera argument
+    // is reserved for future culling.
     if (disposed) return dt;
+    const step = clamp(Number(dt) || 0, 0, 0.25);
+    lampTime += step;
+    if (night > 0.02 && currentQuality > 0) applyLampEmissive();
     return dt;
   }
 
@@ -1006,6 +1098,8 @@ export function createVisualDressing({
     return {
       quality: currentQuality,
       night,
+      dread: dreadLevel,
+      lamps: { ...lampCounts },
       counts,
       caps: { ...CAPS },
       drawCalls,
@@ -1039,9 +1133,14 @@ export function createVisualDressing({
     update,
     setQuality,
     setNight,
+    setDread,
     setPreset,
     dispose,
     debug,
+    // Live lamps only (mostly-dead rule): ambient-air moths gather here.
+    litLamps: () => lampItems
+      .filter(it => it.lamp.state !== 'dead')
+      .map(it => ({ mapX: it.x, mapY: it.y, height: safeHeight(it.x, it.y) + 4.4, lit: true, state: it.lamp.state })),
   };
 }
 

@@ -1,0 +1,951 @@
+"""# fixpass1-farm-the-orchard-atlas
+Hand-painted 1024 px atlas for farm-the-orchard (system Python + PIL).
+
+42 tiles: Ground_Slab, Barn_Body, Barn_Roof, Silo_Body 256 px; Shed_Body,
+Tree1_Canopy, Tractor_Body 192 px; Barn_Door, Shed_Roof, Silo_Cap, Silo_Ladder,
+Tree2_Canopy 160 px; Tree3_Canopy, Tree4_Canopy, Tractor_Wheel_RL/RR, Barrel,
+Crate_1, Crate_2, Fruit_Crate_1/2, Tractor_Seat, Tree1_Trunk, Tilled_Row_1..3,
+Fence_Rail_Top/Low 128 px; Barn_Win_L/R, Shed_Post_L/R, Tree2..4_Trunk,
+Tractor_Wheel_FL/FR, Pallet_1/2, Fence_Post_1..3 96 px.
+Every tile gets 3 hard value bands, hatching on the dark step and edge wear.
+Palette from the spec rows; no lettering, no stencils (crate marks are blank
+faded rectangles, paint only); roofs are rust-red tin, never near-black.
+"""
+import math
+import os
+import random
+import sys
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import layout as L
+
+OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")) if os.path.basename(HERE) == "build" else HERE,
+                   "farm-the-orchard-paint.png")
+
+
+def H(h):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def mix(a, b, t):
+    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def jit(c, rng, a=8):
+    d = rng.randint(-a, a)
+    return tuple(max(0, min(255, v + d + rng.randint(-3, 3))) for v in c)
+
+
+class T:
+    def __init__(self, dr, rect, rng):
+        self.d = dr
+        self.x0, self.y0, self.x1, self.y1 = rect
+        self.w = float(self.x1 - self.x0)
+        self.h = float(self.y1 - self.y0)
+        self.rng = rng
+        self.k = self.w / 100.0
+
+    def P(self, u, v):
+        return (self.x0 + u * self.w, self.y0 + v * self.h)
+
+    def fill(self, c):
+        self.d.rectangle([self.x0, self.y0, self.x1 - 1, self.y1 - 1], fill=c)
+
+    def poly(self, pts, c):
+        self.d.polygon([self.P(u, v) for u, v in pts], fill=c)
+
+    def line(self, pts, c, w=1.4):
+        px = []
+        for u, v in pts:
+            x = min(max(self.x0 + u * self.w, self.x0), self.x1 - 1)
+            y = min(max(self.y0 + v * self.h, self.y0), self.y1 - 1)
+            px.append((x, y))
+        self.d.line(px, fill=c, width=max(1, int(round(w * self.k))))
+
+    def rect(self, u0, v0, u1, v1, c):
+        if u1 < u0:
+            u0, u1 = u1, u0
+        if v1 < v0:
+            v0, v1 = v1, v0
+        self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], fill=c)
+
+    def ell(self, cu, cv, ru, rv, c):
+        x, y = self.P(cu, cv)
+        self.d.ellipse([x - ru * self.w, y - rv * self.h, x + ru * self.w, y + rv * self.h], fill=c)
+
+    def ring(self, cu, cv, ru, rv, c, w=1.4, n=20):
+        pts = []
+        for i in range(n + 1):
+            a = 2.0 * math.pi * i / n
+            pts.append((cu + ru * math.cos(a), cv + rv * math.sin(a)))
+        self.line(pts, c, w)
+
+    def hatch(self, u0, v0, u1, v1, c, n, length=0.14, ang=-0.7, w=1.3, jitter=0.25):
+        rng = self.rng
+        for _ in range(n):
+            u = rng.uniform(u0, u1)
+            v = rng.uniform(v0, v1)
+            ln = length * rng.uniform(0.6, 1.3)
+            a = ang + rng.uniform(-jitter, jitter)
+            du, dv = math.cos(a) * ln, math.sin(a) * ln
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+    def blobs(self, c, n, u0=0.05, v0=0.05, u1=0.95, v1=0.95, r=0.05):
+        rng = self.rng
+        for _ in range(n):
+            self.ell(rng.uniform(u0, u1), rng.uniform(v0, v1), rng.uniform(r * 0.5, r * 1.4),
+                     rng.uniform(r * 0.5, r * 1.2), c)
+
+    def wear(self, c, n=4, w=1.8):
+        rng = self.rng
+        for _ in range(n):
+            e = rng.choice(["l", "r", "t", "b", "m"])
+            if e == "l":
+                u, v = 0.03, rng.uniform(0.08, 0.9)
+                du, dv = rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "r":
+                u, v = 0.97, rng.uniform(0.08, 0.9)
+                du, dv = -rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "t":
+                u, v = rng.uniform(0.08, 0.9), 0.03
+                du, dv = rng.uniform(-0.04, 0.04), rng.uniform(0.05, 0.16)
+            elif e == "b":
+                u, v = rng.uniform(0.08, 0.9), 0.97
+                du, dv = rng.uniform(-0.04, 0.04), -rng.uniform(0.05, 0.16)
+            else:
+                u, v = rng.uniform(0.12, 0.85), rng.uniform(0.15, 0.85)
+                du, dv = rng.uniform(0.06, 0.18) * rng.choice([-1, 1]), rng.uniform(-0.05, 0.05)
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+
+def bands_v(t, col, rng, light, dark):
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (1, 0), (1, 0.28), (0, 0.34)], light)
+    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
+
+
+def bands_u(t, col, rng, light, dark):
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (0.30, 0), (0.34, 1), (0, 1)], light)
+    t.poly([(0.66, 0), (1, 0), (1, 1), (0.62, 1)], dark)
+
+
+def grain_h(t, col, light, dark, rng, n=12, u0=0.0, u1=1.0, v0=0.0, v1=1.0):
+    for _ in range(n):
+        v = rng.uniform(v0 + 0.04, v1 - 0.04)
+        a = rng.uniform(u0, u0 + (u1 - u0) * 0.45)
+        ln = rng.uniform(0.22, 0.50) * (u1 - u0)
+        c = mix(col, light if rng.random() < 0.45 else dark, rng.uniform(0.25, 0.55))
+        t.line([(a, v), (a + ln * 0.5, v + rng.uniform(-0.03, 0.03)),
+                (a + ln, v + rng.uniform(-0.02, 0.02))], c, rng.uniform(1.0, 2.0))
+
+
+def grain_v(t, col, light, dark, rng, n=10, u0=0.0, u1=1.0, v0=0.0, v1=1.0):
+    for _ in range(n):
+        u = rng.uniform(u0 + 0.05, u1 - 0.05)
+        a = rng.uniform(v0, v0 + (v1 - v0) * 0.45)
+        ln = rng.uniform(0.22, 0.50) * (v1 - v0)
+        c = mix(col, light if rng.random() < 0.45 else dark, rng.uniform(0.25, 0.55))
+        t.line([(u, a), (u + rng.uniform(-0.03, 0.03), a + ln * 0.5),
+                (u + rng.uniform(-0.02, 0.02), a + ln)], c, rng.uniform(1.0, 2.0))
+
+
+def cracks(t, rng, c, n=2, u0=0.1, u1=0.9, v0=0.2, v1=0.9, vertical=True):
+    for _ in range(n):
+        u = rng.uniform(u0, u1)
+        v = rng.uniform(v0, v1 - 0.15)
+        pts = [(u, v)]
+        for _k in range(4):
+            if vertical:
+                pts.append((u + rng.uniform(-0.05, 0.05), pts[-1][1] + rng.uniform(0.03, 0.08)))
+            else:
+                pts.append((pts[-1][0] + rng.uniform(0.03, 0.08), v + rng.uniform(-0.04, 0.04)))
+        t.line(pts, c, 1.2)
+
+
+def nail(t, cu, cv, deep, light, r=0.010, h=0.016):
+    t.ell(cu, cv, r, h, deep)
+    t.ell(cu - r * 0.3, cv - h * 0.3, r * 0.45, h * 0.45, light)
+
+
+# ------------------------------------------------------------------ palette --
+GRASS = H("#6E7048")
+DIRT = H("#7A6A4E")
+GRASS_L = H("#8C8F63")
+CREAM = H("#D6C3A3")
+PEEL = H("#A8946F")
+BARE = H("#B98854")
+RUST = H("#A6512A")
+RUST_D = H("#6E3320")
+RUST_L = H("#C97A3F")
+WOOD = H("#6A5040")
+WOOD_D = H("#43332A")
+WOOD_L = H("#907060")
+GLASS = H("#3B4A5A")
+IRON = H("#56606A")
+STONE = H("#8C7A64")
+ORANGE = H("#C97A3F")
+CANOPY = H("#5A7830")
+CANOPY_D = H("#384820")
+CANOPY_L = H("#7C9648")
+TIRE = H("#2B2A28")
+SOIL = H("#5C4A3A")
+SEAT = H("#6B4630")
+
+
+# ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
+def paint_ground(t, col, rng):
+    # FO7-GROUND: 3 clean bands, crisp grass blades and dirt patches.
+    light = mix(col, GRASS_L, 0.62)
+    dark = mix(col, DIRT, 0.62)
+    deep = mix(DIRT, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for k in range(11):
+        u = 0.05 + k * 0.09
+        lean = 0.03 if k % 2 == 0 else -0.03
+        t.line([(u, 0.92), (u + lean, 0.62 + 0.04 * (k % 3))], deep, 1.4)
+        t.line([(u + 0.012, 0.92), (u + lean + 0.012, 0.62 + 0.04 * (k % 3))], mix(col, light, 0.40), 0.9)
+    for u, v in ((0.14, 0.16), (0.50, 0.22), (0.82, 0.14), (0.30, 0.42), (0.70, 0.40)):
+        t.rect(u - 0.06, v - 0.04, u + 0.06, v + 0.04, mix(DIRT, col, 0.35))
+        t.line([(u - 0.06, v - 0.04), (u + 0.06, v - 0.04), (u + 0.06, v + 0.04), (u - 0.06, v + 0.04), (u - 0.06, v - 0.04)], deep, 1.2)
+    rivets(t, ((0.06, 0.06), (0.50, 0.06), (0.94, 0.06), (0.06, 0.94), (0.50, 0.94), (0.94, 0.94)), deep, light)
+
+
+def _battens(t, col, rng, light, dark, deep, peel, bare, nb=12):
+    """Cream board-and-batten wall: vertical battens, peeling paint, bare wood."""
+    bands_v(t, col, rng, light, dark)
+    for k in range(nb):
+        u0 = k / float(nb)
+        u1 = (k + 1) / float(nb)
+        w = u1 - u0
+        rt = mix(col, light if k % 2 == 0 else dark, rng.uniform(0.06, 0.16))
+        t.rect(u0 + 0.006, 0.0, u1 - 0.006, 1.0, rt)
+        # batten strip on the left of each board
+        t.rect(u0 + 0.006, 0.0, u0 + 0.006 + w * 0.16, 1.0, mix(rt, light, 0.42))
+        t.rect(u0 + 0.006 + w * 0.16, 0.0, u0 + 0.006 + w * 0.22, 1.0, mix(rt, dark, 0.44))
+        t.line([(u0 + 0.006, 0.0), (u0 + 0.006, 1.0)], deep, 1.6)
+        t.line([(u1 - 0.006, 0.0), (u1 - 0.006, 1.0)], deep, 1.6)
+        # peeling paint and bare wood patches on some boards
+        if rng.random() < 0.6:
+            for _ in range(rng.randint(1, 2)):
+                v = rng.uniform(0.12, 0.84)
+                h = rng.uniform(0.05, 0.14)
+                pc = peel if rng.random() < 0.6 else bare
+                t.rect(u0 + 0.02, v, u1 - 0.02, min(0.97, v + h), pc)
+                t.rect(u0 + 0.02, v, u1 - 0.02, v + h * 0.30, mix(pc, light, 0.40))
+                t.line([(u0 + 0.02, v), (u0 + 0.02, min(0.97, v + h))], deep, 1.2)
+                t.line([(u0 + 0.02, min(0.97, v + h)), (u1 - 0.02, min(0.97, v + h))], deep, 1.1)
+    # grime under the eaves (v < 0.08), damp base (v > 0.90), streaks
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(dark, deep, 0.34))
+    t.rect(0.0, 0.0, 1.0, 0.02, deep)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(dark, peel, 0.30))
+    t.rect(0.0, 0.965, 1.0, 1.0, deep)
+    for _ in range(7):
+        u = rng.uniform(0.04, 0.94)
+        v0 = rng.uniform(0.04, 0.16)
+        t.line([(u, v0), (u + rng.uniform(-0.012, 0.012), v0 + rng.uniform(0.14, 0.34))],
+               mix(col, dark, rng.uniform(0.30, 0.50)), rng.uniform(1.1, 2.1))
+    t.blobs(mix(col, light, 0.50), 9, 0.04, 0.08, 0.96, 0.40, 0.026)
+    t.blobs(mix(dark, deep, 0.34), 9, 0.04, 0.74, 0.96, 0.98, 0.026)
+    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.88)
+    t.hatch(0.03, 0.03, 0.97, 0.18, mix(light, (255, 250, 236), 0.22), 9, 0.09, -0.55, 1.15)
+    t.hatch(0.03, 0.84, 0.97, 0.99, deep, 12, 0.10, -0.7, 1.3)
+    t.hatch(0.03, 0.40, 0.97, 0.70, mix(dark, deep, 0.40), 8, 0.08, 0.75, 1.0)
+    t.wear(mix(col, light, 0.6), 4, 1.4)
+
+
+def paint_barn_body(t, col, rng):
+    # FO6-BARNBODY: 3 clean bands, crisp battens and peeling paint bands.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for u in (0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.64, 0.72, 0.80, 0.88, 0.96):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.38), 0.8)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(BARE, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(PEEL, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.14), (0.50, 0.14), (0.90, 0.14), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
+
+
+def paint_silo_body(t, col, rng):
+    # FO6-SILOBODY: 3 clean bands, crisp rib bands and seams.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.24, 0.36, 0.48, 0.60, 0.72, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(STONE, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.8)
+    rivets(t, ((0.12, 0.16), (0.50, 0.16), (0.88, 0.16), (0.12, 0.90), (0.50, 0.90), (0.88, 0.90)), deep, light)
+
+
+def _rust_roof(t, col, rng, nribs, nseams, ridge_top=True):
+    light = mix(col, RUST_L, 0.72)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (26, 14, 10), 0.46)
+    bands_v(t, col, rng, light, dark)
+    # corrugation ribs: horizontal lines across the tile (constant v)
+    for k in range(1, nribs):
+        v = k / float(nribs)
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.44), 1.0)
+    # panel seams along u with rivets
+    for k in range(1, nseams):
+        u = k / float(nseams)
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+        for vv in (0.08, 0.28, 0.50, 0.72, 0.92):
+            nail(t, u - 0.014, vv, deep, mix(light, (250, 214, 180), 0.42), 0.008, 0.012)
+    # light streaks (#C97A3F) and dark rust patches (#6E3320)
+    for _ in range(10):
+        u = rng.uniform(0.04, 0.94)
+        v0 = rng.uniform(0.04, 0.50)
+        t.line([(u, v0), (u + rng.uniform(-0.015, 0.015), v0 + rng.uniform(0.14, 0.34))],
+               mix(RUST_L, col, rng.uniform(0.10, 0.40)), rng.uniform(1.4, 2.8))
+    for _ in range(8):
+        cu = rng.uniform(0.06, 0.90)
+        cv = rng.uniform(0.14, 0.88)
+        ru = rng.uniform(0.035, 0.08)
+        t.ell(cu, cv, ru, ru * 0.62, mix(RUST_D, col, rng.uniform(0.10, 0.40)))
+        t.ell(cu - ru * 0.2, cv - ru * 0.18, ru * 0.5, ru * 0.30, mix(RUST_L, col, 0.30))
+    if ridge_top:
+        t.rect(0.0, 0.0, 1.0, 0.055, mix(col, light, 0.34))
+        t.rect(0.0, 0.0, 1.0, 0.020, mix(light, (252, 226, 190), 0.34))
+        t.line([(0.0, 0.055), (1.0, 0.055)], deep, 1.7)
+    t.rect(0.0, 0.94, 1.0, 1.0, mix(dark, deep, 0.34))
+    t.rect(0.0, 0.975, 1.0, 1.0, deep)
+    t.blobs(mix(dark, deep, 0.36), 9, 0.04, 0.62, 0.96, 0.98, 0.028)
+    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.08, 0.96, 0.50, 0.026)
+    t.hatch(0.03, 0.06, 0.97, 0.24, mix(light, (255, 236, 204), 0.22), 8, 0.09, -0.55, 1.1)
+    t.hatch(0.03, 0.80, 0.97, 0.99, deep, 12, 0.10, -0.7, 1.3)
+    t.hatch(0.03, 0.44, 0.97, 0.70, deep, 7, 0.08, 0.72, 1.05)
+    t.wear(mix(col, light, 0.5), 4, 1.4)
+
+
+def paint_barn_roof(t, col, rng):
+    # FO4-BARNROOF: 3 clean bands, crisp ribs, seams, rust streaks.
+    light = mix(col, RUST_L, 0.62)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.12, 0.24, 0.36, 0.48, 0.60, 0.72, 0.84):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+    for v in (0.30, 0.62):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.20, 0.56, 0.88):
+        t.rect(u, 0.10, u + 0.03, 0.36, mix(RUST, col, 0.35))
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
+
+
+def paint_shed_roof(t, col, rng):
+    # FO4-SHEDROOF: 3 clean bands, crisp ribs and seams.
+    light = mix(col, RUST_L, 0.62)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.14, 0.30, 0.46, 0.62, 0.78, 0.90):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.010, 0.0), (u + 0.010, 1.0)], mix(col, light, 0.38), 0.9)
+    t.line([(0.0, 0.50), (1.0, 0.50)], deep, 1.6)
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
+
+
+def paint_silo_cap(t, col, rng):
+    # FO4-SILOCAP: 3 clean bands, crisp dome ribs and rivets.
+    light = mix(col, RUST_L, 0.62)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.50, 0.66, 0.84):
+        t.line([(u, 0.06), (u, 0.94)], deep, 1.5)
+        t.line([(u + 0.010, 0.06), (u + 0.010, 0.94)], mix(col, light, 0.38), 0.9)
+    for v in (0.20, 0.50, 0.80):
+        t.line([(0.06, v), (0.94, v)], deep, 1.4)
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
+
+
+def paint_silo_ladder(t, col, rng):
+    # FO4-LADDER: 3 clean bands, crisp rails and rungs.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.12, 0.88):
+        t.line([(u, 0.0), (u, 1.0)], deep, 2.0)
+        t.line([(u + 0.012, 0.0), (u + 0.012, 1.0)], mix(col, light, 0.40), 0.9)
+    for v in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(0.12, v), (0.88, v)], deep, 1.6)
+        t.line([(0.12, v + 0.010), (0.88, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.12, 0.06), (0.88, 0.06), (0.12, 0.94), (0.88, 0.94)), deep, light)
+
+
+def paint_barn_door(t, col, rng):
+    # FO5-BARNDOOR: 3 clean bands, crisp planks, braces and handle.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.04), (u, 0.96)], deep, 1.6)
+        t.line([(u + 0.010, 0.04), (u + 0.010, 0.96)], mix(col, light, 0.38), 0.9)
+    for v in (0.10, 0.50, 0.90):
+        t.line([(0.04, v), (0.96, v)], deep, 1.8)
+    t.line([(0.08, 0.12), (0.92, 0.88)], deep, 1.6)
+    t.line([(0.92, 0.12), (0.08, 0.88)], deep, 1.6)
+    t.rect(0.46, 0.44, 0.54, 0.56, IRON)
+    rivets(t, ((0.10, 0.10), (0.90, 0.10), (0.10, 0.90), (0.90, 0.90)), deep, light)
+
+
+def paint_barn_win(t, col, rng):
+    # FO5-BARNWIN: 3 clean bands, crisp sash and mullions.
+    light = mix(col, (150, 170, 186), 0.42)
+    dark = mix(col, (18, 24, 32), 0.55)
+    deep = mix(dark, (10, 12, 16), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.08, 0.08, 0.92, 0.92, mix(col, dark, 0.20))
+    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.8)
+    t.line([(0.50, 0.08), (0.50, 0.92)], deep, 1.6)
+    t.line([(0.08, 0.50), (0.92, 0.50)], deep, 1.6)
+    t.rect(0.04, 0.04, 0.96, 0.12, mix(CREAM, col, 0.35))
+    t.line([(0.04, 0.04), (0.96, 0.04), (0.96, 0.12), (0.04, 0.12), (0.04, 0.04)], deep, 1.4)
+    rivets(t, ((0.14, 0.16), (0.86, 0.16), (0.14, 0.84), (0.86, 0.84)), deep, light)
+
+
+def paint_shed_body(t, col, rng):
+    # FO6-SHEDBODY: 3 clean bands, crisp battens and peeling paint bands.
+    light = mix(col, (244, 236, 218), 0.42)
+    dark = mix(col, PEEL, 0.62)
+    deep = mix(PEEL, (60, 48, 36), 0.55)
+    bands3(t, light, col, dark)
+    for u in (0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.94):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+        t.line([(u + 0.008, 0.0), (u + 0.008, 1.0)], mix(col, light, 0.38), 0.8)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(BARE, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(PEEL, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.14), (0.50, 0.14), (0.90, 0.14), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
+
+
+def _post(t, col, rng):
+    light = mix(col, (224, 186, 146), 0.42)
+    dark = mix(col, WOOD_D, 0.64)
+    deep = mix(WOOD_D, (10, 8, 6), 0.44)
+    bands_v(t, col, rng, light, dark)
+    grain_v(t, col, light, dark, rng, 12)
+    t.rect(0.0, 0.0, 0.10, 1.0, mix(col, light, 0.30))
+    t.rect(0.90, 0.0, 1.0, 1.0, mix(col, dark, 0.36))
+    t.rect(0.0, 0.0, 1.0, 0.07, mix(col, light, 0.34))
+    t.rect(0.0, 0.0, 1.0, 0.022, mix(light, (255, 244, 224), 0.28))
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.5)
+    t.rect(0.0, 0.94, 1.0, 1.0, mix(dark, deep, 0.36))
+    t.rect(0.0, 0.975, 1.0, 1.0, deep)
+    t.blobs(mix(col, light, 0.48), 6, 0.06, 0.10, 0.94, 0.48, 0.034)
+    t.blobs(mix(dark, deep, 0.36), 7, 0.06, 0.56, 0.94, 0.98, 0.034)
+    cracks(t, rng, deep, 2, 0.14, 0.86, 0.12, 0.86)
+    t.hatch(0.04, 0.06, 0.56, 0.34, mix(light, (255, 246, 230), 0.22), 6, 0.09, -0.55, 1.1)
+    t.hatch(0.04, 0.70, 0.96, 0.98, deep, 10, 0.10, -0.7, 1.25)
+    t.wear(light, 3, 1.5)
+
+
+def paint_shed_post(t, col, rng):
+    # FO5-SHEDPOST: 3 clean bands, crisp bands and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.50, 0.88):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
+
+
+def paint_fence_post(t, col, rng):
+    # FO6-FENCEPOST: 3 clean bands, crisp bands and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.12, 0.50, 0.88):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.06, mix(dark, deep, 0.30))
+    t.line([(0.0, 0.06), (1.0, 0.06)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
+
+
+def paint_trunk(t, col, rng):
+    # FO6-TRUNK: 3 clean bands, crisp bark seams and moss base.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.52, 0.70, 0.86):
+        t.line([(u, 0.04), (u + 0.02, 0.96)], deep, 1.5)
+        t.line([(u + 0.03, 0.04), (u + 0.05, 0.96)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.14, mix(CANOPY, col, 0.35))
+    t.line([(0.0, 0.14), (1.0, 0.14)], deep, 1.8)
+    rivets(t, ((0.10, 0.24), (0.50, 0.24), (0.90, 0.24), (0.10, 0.86), (0.50, 0.86), (0.90, 0.86)), deep, light)
+
+
+def _canopy(t, col, rng, apples):
+    light = mix(CANOPY_L, (196, 216, 132), 0.42)
+    dark = mix(CANOPY_D, (20, 30, 14), 0.42)
+    deep = mix(CANOPY_D, (8, 12, 6), 0.52)
+    mid = col
+    mid_l = mix(mid, CANOPY_L, 0.45)
+    bands_v(t, mid, rng, mix(mid, CANOPY_L, 0.30), dark)
+    t.blobs(deep, 16, 0.04, 0.06, 0.96, 0.96, 0.060)
+    t.blobs(mix(dark, deep, 0.30), 18, 0.04, 0.06, 0.96, 0.96, 0.050)
+    # branches showing through the leaves
+    for _ in range(8):
+        u = rng.uniform(0.06, 0.80)
+        v = rng.uniform(0.05, 0.70)
+        pts = [(u, v)]
+        for _k in range(4):
+            pts.append((min(0.97, pts[-1][0] + rng.uniform(0.03, 0.12)),
+                        min(0.97, pts[-1][1] + rng.uniform(0.04, 0.12))))
+        t.line(pts, mix(WOOD_D, dark, 0.45), rng.uniform(1.6, 2.4))
+
+    def leaf(cu, cv, ru, rv, c, ang=0.0):
+        pts = []
+        for k in range(7):
+            a = 2.0 * math.pi * k / 6.0 + ang
+            rr = 1.0 if k % 2 == 0 else 0.58
+            pts.append((cu + ru * rr * math.cos(a), cv + rv * rr * math.sin(a)))
+        t.poly(pts, c)
+        t.ell(cu - ru * 0.18, cv - rv * 0.18, ru * 0.42, rv * 0.34, mix(c, light, 0.42))
+
+    for layer, n, rr in ((0, 56, 0.058), (1, 64, 0.052), (2, 42, 0.046)):
+        for _ in range(n):
+            cu = rng.uniform(0.05, 0.95)
+            cv = rng.uniform(0.04, 0.95)
+            ru = rr * rng.uniform(0.7, 1.35)
+            rv = ru * rng.uniform(0.75, 1.0)
+            ang = rng.uniform(0.0, 1.2)
+            if layer == 0:
+                leaf(cu, cv, ru, rv, dark if rng.random() < 0.6 else mix(mid, dark, 0.55), ang)
+            elif layer == 1:
+                cc = mid if rng.random() < 0.6 else mix(mid, CANOPY_L, 0.45)
+                leaf(cu, cv, ru, rv, cc, ang)
+                if rng.random() < 0.45:
+                    t.line([(cu, cv), (cu + ru * 0.9 * math.cos(ang - 0.5), cv + rv * 0.9 * math.sin(ang - 0.5))],
+                           deep, 1.0)
+            else:
+                cc = light if rng.random() < 0.5 else mid_l
+                leaf(cu, cv, ru * 0.85, rv * 0.85, cc, ang)
+                if rng.random() < 0.30:
+                    t.line([(cu, cv), (cu - ru * 0.8, cv - rv * 0.8)], deep, 1.0)
+    # apples (#C97A3F) hanging in the outer foliage
+    if apples:
+        for _ in range(16):
+            cu = rng.uniform(0.10, 0.90)
+            cv = rng.uniform(0.10, 0.86)
+            r = rng.uniform(0.030, 0.044)
+            t.ell(cu + 0.008, cv + 0.012, r * 1.08, r * 1.08, deep)
+            t.ell(cu, cv, r, r * 0.96, ORANGE)
+            t.ell(cu - r * 0.28, cv - r * 0.30, r * 0.46, r * 0.42, mix(ORANGE, (255, 224, 176), 0.52))
+            t.ell(cu + r * 0.30, cv + r * 0.34, r * 0.40, r * 0.36, mix(ORANGE, RUST, 0.55))
+            t.line([(cu, cv - r * 0.9), (cu + r * 0.25, cv - r * 1.35)], mix(WOOD_D, dark, 0.30), 1.4)
+            t.ell(cu + r * 0.45, cv - r * 1.25, r * 0.36, r * 0.20, mix(CANOPY_L, light, 0.30))
+    # hanging leaf runners, dark crevice hatch and light hatch
+    for _ in range(7):
+        u = rng.uniform(0.08, 0.92)
+        v0 = rng.uniform(0.72, 0.90)
+        pts = [(u, v0), (u + rng.uniform(-0.04, 0.04), min(0.99, v0 + rng.uniform(0.06, 0.14)))]
+        t.line(pts, mix(WOOD_D, dark, 0.30), 1.6)
+        leaf(pts[-1][0], pts[-1][1], 0.042, 0.034, mid_l if rng.random() < 0.5 else mid)
+    t.rect(0.0, 0.96, 1.0, 1.0, deep)
+    t.poly([(0, 0.90), (1, 0.90), (1, 0.97), (0, 0.97)], mix(deep, dark, 0.35))
+    t.blobs(mix(deep, dark, 0.30), 10, 0.04, 0.86, 0.96, 0.99, 0.036)
+    t.blobs(light, 10, 0.05, 0.06, 0.95, 0.54, 0.036)
+    t.hatch(0.03, 0.68, 0.97, 0.97, deep, 16, 0.10, -0.7, 1.3)
+    t.hatch(0.03, 0.06, 0.97, 0.34, mix(light, (224, 240, 180), 0.24), 10, 0.09, -0.55, 1.15)
+    t.hatch(0.03, 0.30, 0.97, 0.70, deep, 9, 0.08, 0.75, 1.05)
+    t.wear(light, 4, 1.4)
+
+
+def paint_canopy_apples(t, col, rng):
+    # FO4-CANOPY: 3 clean bands, crisp leaf polygons, apple dots.
+    light = mix(col, CANOPY_L, 0.72)
+    dark = mix(col, CANOPY_D, 0.68)
+    deep = mix(CANOPY_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    for u, v in ((0.20, 0.30), (0.46, 0.24), (0.72, 0.34), (0.30, 0.66), (0.58, 0.72), (0.82, 0.62)):
+        t.rect(u - 0.025, v - 0.025, u + 0.025, v + 0.025, ORANGE)
+        t.line([(u - 0.025, v - 0.025), (u + 0.025, v - 0.025), (u + 0.025, v + 0.025), (u - 0.025, v + 0.025), (u - 0.025, v - 0.025)], deep, 1.2)
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
+
+
+def paint_canopy_plain(t, col, rng):
+    # FO4-CANOPYPLAIN: 3 clean bands, crisp leaf polygons.
+    light = mix(col, CANOPY_L, 0.72)
+    dark = mix(col, CANOPY_D, 0.68)
+    deep = mix(CANOPY_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    rivets(t, ((0.08, 0.08), (0.50, 0.08), (0.92, 0.08), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
+
+
+def paint_tractor_body(t, col, rng):
+    # FO7-TRACTOR: 3 clean bands, crisp panel seams, grille and rivets.
+    light = mix(col, (240, 200, 160), 0.42)
+    dark = mix(col, RUST_D, 0.62)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.22, 0.50, 0.78):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    for u in (0.16, 0.34, 0.52, 0.70, 0.88):
+        t.line([(u, 0.06), (u, 0.94)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(IRON, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.8)
+    rivets(t, ((0.10, 0.14), (0.50, 0.14), (0.90, 0.14), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
+
+
+def _wheel(t, col, rng, hub):
+    light = mix(col, (120, 116, 110), 0.42)
+    dark = mix(col, WOOD_D, 0.62)
+    deep = mix(col, (6, 6, 6), 0.50)
+    hub_l = mix(hub, (250, 226, 190), 0.42)
+    hub_d = mix(hub, (24, 16, 10), 0.50)
+    bands_v(t, col, rng, light, dark)
+    # wheel face (u=z, v=y): tire ring with tread lugs, sidewall and hub
+    cx, cy = 0.5, 0.5
+    t.ell(cx, cy, 0.50, 0.50, deep)
+    t.ell(cx, cy, 0.47, 0.47, col)
+    # tread lugs around the rim
+    for k in range(18):
+        a = 2.0 * math.pi * k / 18.0
+        cu = cx + 0.415 * math.cos(a)
+        cv = cy + 0.415 * math.sin(a)
+        t.ell(cu, cv, 0.052, 0.052, mix(col, dark, 0.55))
+        t.ell(cu - 0.008, cv - 0.008, 0.030, 0.030, mix(col, light, 0.34))
+    t.ring(cx, cy, 0.36, 0.36, deep, 2.6, 28)
+    t.ring(cx, cy, 0.34, 0.34, mix(col, light, 0.30), 1.6, 28)
+    # sidewall ring and hub
+    t.ell(cx, cy, 0.30, 0.30, mix(col, dark, 0.40))
+    t.ell(cx, cy, 0.26, 0.26, mix(col, light, 0.20))
+    t.ell(cx, cy, 0.20, 0.20, hub)
+    t.ell(cx - 0.03, cy - 0.035, 0.13, 0.13, hub_l)
+    t.ell(cx + 0.03, cy + 0.035, 0.11, 0.11, hub_d)
+    t.ell(cx, cy, 0.075, 0.075, hub)
+    t.ell(cx - 0.012, cy - 0.014, 0.040, 0.040, hub_l)
+    t.ring(cx, cy, 0.20, 0.20, deep, 2.2, 22)
+    for k in range(6):
+        a = 2.0 * math.pi * k / 6.0 + 0.3
+        bu = cx + 0.145 * math.cos(a)
+        bv = cy + 0.145 * math.sin(a)
+        t.ell(bu, bv, 0.022, 0.022, deep)
+        t.ell(bu - 0.006, bv - 0.006, 0.010, 0.010, hub_l)
+    # corner tread shading, hatch on the dark rubber
+    t.rect(0.0, 0.0, 1.0, 0.04, deep)
+    t.rect(0.0, 0.96, 1.0, 1.0, deep)
+    t.blobs(mix(dark, deep, 0.36), 8, 0.04, 0.04, 0.96, 0.96, 0.030)
+    t.blobs(mix(col, light, 0.40), 8, 0.06, 0.06, 0.94, 0.94, 0.024)
+    t.hatch(0.03, 0.03, 0.97, 0.20, deep, 8, 0.08, -0.55, 1.15)
+    t.hatch(0.03, 0.80, 0.97, 0.98, deep, 11, 0.09, -0.7, 1.25)
+    t.hatch(0.10, 0.10, 0.90, 0.90, deep, 12, 0.07, -0.8, 1.05)
+    t.wear(mix(col, light, 0.4), 4, 1.4)
+
+
+def paint_wheel_rear(t, col, rng):
+    # FO7-WHEELREAR: 3 clean bands, crisp tread blocks and hub.
+    light = mix(col, IRON, 0.42)
+    dark = mix(col, (14, 14, 14), 0.55)
+    deep = mix(dark, (8, 8, 8), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.14, 0.30, 0.46, 0.62, 0.78, 0.92):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
+    for v in (0.18, 0.82):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    t.rect(0.42, 0.42, 0.58, 0.58, mix(IRON, col, 0.35))
+    t.line([(0.42, 0.42), (0.58, 0.42), (0.58, 0.58), (0.42, 0.58), (0.42, 0.42)], deep, 1.4)
+    rivets(t, ((0.50, 0.50), (0.20, 0.50), (0.80, 0.50)), deep, light)
+
+
+def paint_wheel_front(t, col, rng):
+    # FO7-WHEELFRONT: 3 clean bands, crisp tread blocks and hub.
+    light = mix(col, IRON, 0.42)
+    dark = mix(col, (14, 14, 14), 0.55)
+    deep = mix(dark, (8, 8, 8), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.16, 0.34, 0.50, 0.66, 0.84):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
+    for v in (0.20, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+    t.rect(0.42, 0.42, 0.58, 0.58, mix(IRON, col, 0.35))
+    t.line([(0.42, 0.42), (0.58, 0.42), (0.58, 0.58), (0.42, 0.58), (0.42, 0.42)], deep, 1.4)
+    rivets(t, ((0.50, 0.50), (0.22, 0.50), (0.78, 0.50)), deep, light)
+
+
+def paint_seat(t, col, rng):
+    # FO7-SEAT: 3 clean bands, crisp seams and rivets.
+    light = mix(col, SEAT, 0.62)
+    dark = mix(col, WOOD_D, 0.68)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.25, 0.50, 0.75):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.88), (0.50, 0.88), (0.88, 0.88)), deep, light)
+
+
+def _crate(t, col, rng, fruit):
+    light = mix(col, (240, 230, 208), 0.42)
+    light_l = mix(col, (252, 244, 226), 0.46)
+    dark = mix(col, (26, 20, 14), 0.50)
+    deep = mix(dark, (8, 6, 4), 0.42)
+    olive = GRASS
+    olive_l = mix(GRASS, GRASS_L, 0.42)
+    bands_v(t, col, rng, light, dark)
+    # horizontal planks with deep gaps
+    np_ = 4
+    for k in range(np_):
+        v0 = 0.10 + 0.80 * k / float(np_)
+        v1 = 0.10 + 0.80 * (k + 1) / float(np_)
+        h = v1 - v0
+        rt = mix(col, light if k % 2 == 0 else dark, rng.uniform(0.10, 0.24))
+        t.rect(0.10, v0 + 0.006, 0.90, v1 - 0.006, rt)
+        t.rect(0.10, v0 + 0.006, 0.90, v0 + 0.006 + h * 0.26, mix(rt, light, 0.40))
+        t.rect(0.10, v1 - 0.006 - h * 0.18, 0.90, v1 - 0.006, mix(rt, dark, 0.40))
+        t.line([(0.10, v1), (0.90, v1)], deep, 1.8)
+        t.line([(0.10, v0 + 0.006), (0.90, v0 + 0.006)], mix(rt, light_l, 0.30), 0.9)
+        grain_h(t, mix(rt, dark, 0.10), mix(rt, light, 0.5), deep, rng, 3, 0.12, 0.88, v0 + 0.01, v1 - 0.01)
+        for u in (0.16, 0.84):
+            nail(t, u, (v0 + v1) * 0.5, deep, mix(IRON, (232, 238, 244), 0.42), 0.010, 0.014)
+    # frame: corner posts and top/bottom rails
+    for (u0, u1) in ((0.0, 0.10), (0.90, 1.0)):
+        t.rect(u0, 0.0, u1, 1.0, col)
+        t.rect(u0, 0.0, u0 + 0.035, 1.0, light)
+        t.line([(u1, 0.0), (u1, 1.0)], deep, 1.8)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(col, light, 0.20))
+    t.rect(0.0, 0.0, 1.0, 0.035, light_l)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(col, dark, 0.26))
+    t.rect(0.0, 0.965, 1.0, 1.0, deep)
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
+    # diagonal brace
+    t.poly([(0.12, 0.80), (0.20, 0.86), (0.86, 0.22), (0.78, 0.16)], mix(col, light, 0.24))
+    t.line([(0.12, 0.80), (0.86, 0.22)], deep, 1.6)
+    t.line([(0.20, 0.86), (0.78, 0.16)], deep, 1.6)
+    t.line([(0.155, 0.80), (0.82, 0.225)], mix(col, light_l, 0.34), 1.0)
+    # blank faded stencil rectangle (paint only, no letters or numbers)
+    t.poly([(0.28, 0.36), (0.62, 0.34), (0.64, 0.60), (0.27, 0.62)], mix(col, light_l, 0.36))
+    t.poly([(0.30, 0.385), (0.60, 0.365), (0.615, 0.575), (0.29, 0.595)], mix(col, light_l, 0.20))
+    t.line([(0.28, 0.36), (0.62, 0.34), (0.64, 0.60), (0.27, 0.62), (0.28, 0.36)], mix(dark, col, 0.30), 1.3)
+    t.blobs(mix(col, dark, 0.42), 4, 0.31, 0.40, 0.58, 0.56, 0.018)
+    if fruit:
+        # apples (#C97A3F) and leaves (#6E7048) heaped along the top band (v < 0.30)
+        t.rect(0.10, 0.0, 0.90, 0.30, mix(dark, deep, 0.30))
+        for _ in range(16):
+            cu = rng.uniform(0.14, 0.86)
+            cv = rng.uniform(0.05, 0.24)
+            r = rng.uniform(0.045, 0.065)
+            t.ell(cu + 0.010, cv + 0.014, r * 1.06, r * 1.04, deep)
+            t.ell(cu, cv, r, r * 0.94, ORANGE)
+            t.ell(cu - r * 0.28, cv - r * 0.30, r * 0.46, r * 0.40, mix(ORANGE, (255, 224, 176), 0.52))
+            t.ell(cu + r * 0.30, cv + r * 0.34, r * 0.40, r * 0.34, mix(ORANGE, RUST, 0.55))
+        for _ in range(9):
+            cu = rng.uniform(0.12, 0.88)
+            cv = rng.uniform(0.03, 0.26)
+            t.ell(cu, cv, rng.uniform(0.035, 0.060), rng.uniform(0.018, 0.030), olive if rng.random() < 0.5 else olive_l)
+            t.line([(cu - 0.04, cv), (cu + 0.04, cv + 0.01)], mix(olive, deep, 0.45), 1.1)
+        t.line([(0.10, 0.30), (0.90, 0.30)], deep, 1.9)
+        t.rect(0.10, 0.30, 0.90, 0.33, mix(col, light, 0.30))
+        t.line([(0.10, 0.33), (0.90, 0.33)], deep, 1.6)
+    # scuffs, damp base, cracks, hatching
+    t.blobs(mix(dark, deep, 0.34), 9, 0.04, 0.74, 0.96, 0.99, 0.030)
+    t.blobs(mix(col, light, 0.46), 8, 0.04, 0.06, 0.96, 0.40, 0.028)
+    cracks(t, rng, deep, 3, 0.08, 0.92, 0.12, 0.88)
+    t.hatch(0.03, 0.02, 0.97, 0.12, deep, 7, 0.07, -0.5, 1.1)
+    t.hatch(0.03, 0.76, 0.97, 0.99, deep, 11, 0.09, -0.7, 1.25)
+    t.hatch(0.12, 0.40, 0.26, 0.58, deep, 5, 0.07, -0.8, 1.0)
+    t.wear(light_l, 4, 1.4)
+
+
+def paint_crate(t, col, rng):
+    # FO7-CRATE: 3 clean bands, crisp slats, corner braces and nails.
+    light = mix(col, (240, 232, 214), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.40, 0.60, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+    for u in (0.08, 0.92):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], deep, 1.6)
+    rivets(t, ((0.14, 0.14), (0.86, 0.14), (0.14, 0.86), (0.86, 0.86)), deep, light)
+
+
+def paint_fruit_crate(t, col, rng):
+    # FO7-FRUITCRATE: 3 clean bands, crisp slats and fruit dots.
+    light = mix(col, (240, 232, 214), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.40, 0.60, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+    for u in (0.08, 0.92):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+    for u, v in ((0.28, 0.50), (0.50, 0.50), (0.72, 0.50), (0.40, 0.70), (0.62, 0.70)):
+        t.rect(u - 0.04, v - 0.04, u + 0.04, v + 0.04, ORANGE)
+        t.line([(u - 0.04, v - 0.04), (u + 0.04, v - 0.04), (u + 0.04, v + 0.04), (u - 0.04, v + 0.04), (u - 0.04, v - 0.04)], deep, 1.2)
+    rivets(t, ((0.14, 0.14), (0.86, 0.14), (0.14, 0.86), (0.86, 0.86)), deep, light)
+
+
+def paint_barrel(t, col, rng):
+    # FO7-BARREL: 3 clean bands, crisp staves and iron hoops.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.14, 0.30, 0.46, 0.62, 0.78, 0.90):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    for v in (0.12, 0.50, 0.88):
+        t.rect(0.0, v - 0.04, 1.0, v + 0.04, mix(IRON, col, 0.35))
+        t.line([(0.0, v - 0.04), (1.0, v - 0.04)], deep, 1.4)
+        t.line([(0.0, v + 0.04), (1.0, v + 0.04)], deep, 1.4)
+    rivets(t, ((0.20, 0.50), (0.50, 0.50), (0.80, 0.50)), deep, light)
+
+
+def paint_pallet(t, col, rng):
+    # FO7-PALLET: 3 clean bands, crisp deck boards and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.5)
+    for v in (0.14, 0.86):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    rivets(t, ((0.10, 0.50), (0.50, 0.50), (0.90, 0.50)), deep, light)
+
+
+def paint_tilled_row(t, col, rng):
+    # FO7-TILLEDROW: 3 clean bands, crisp furrows and soil clods.
+    light = mix(col, DIRT, 0.42)
+    dark = mix(col, (30, 24, 18), 0.55)
+    deep = mix(dark, (14, 10, 8), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.22, 0.50, 0.78):
+        t.line([(0.0, v), (1.0, v)], deep, 1.8)
+        t.line([(0.0, v + 0.012), (1.0, v + 0.012)], mix(col, light, 0.38), 0.9)
+    for u in (0.14, 0.38, 0.62, 0.86):
+        t.rect(u - 0.04, 0.30, u + 0.04, 0.42, mix(DIRT, col, 0.35))
+        t.line([(u - 0.04, 0.30), (u + 0.04, 0.30), (u + 0.04, 0.42), (u - 0.04, 0.42), (u - 0.04, 0.30)], deep, 1.2)
+    rivets(t, ((0.08, 0.10), (0.50, 0.10), (0.92, 0.10), (0.08, 0.90), (0.50, 0.90), (0.92, 0.90)), deep, light)
+
+
+def paint_fence_rail(t, col, rng):
+    # FO5-FENCERAIL: 3 clean bands, crisp seams and nails.
+    light = mix(col, WOOD_L, 0.72)
+    dark = mix(col, WOOD_D, 0.72)
+    deep = mix(WOOD_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for u in (0.20, 0.40, 0.60, 0.80):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    for v in (0.20, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.10, 0.50), (0.50, 0.50), (0.90, 0.50)), deep, light)
+
+
+D = {
+    "Ground_Slab": paint_ground, "Barn_Body": paint_barn_body, "Barn_Roof": paint_barn_roof,
+    "Barn_Door": paint_barn_door, "Barn_Win_L": paint_barn_win, "Barn_Win_R": paint_barn_win,
+    "Silo_Body": paint_silo_body, "Silo_Cap": paint_silo_cap, "Silo_Ladder": paint_silo_ladder,
+    "Shed_Body": paint_shed_body, "Shed_Roof": paint_shed_roof,
+    "Shed_Post_L": paint_shed_post, "Shed_Post_R": paint_shed_post,
+    "Tree1_Trunk": paint_trunk, "Tree1_Canopy": paint_canopy_apples,
+    "Tree2_Trunk": paint_trunk, "Tree2_Canopy": paint_canopy_apples,
+    "Tree3_Trunk": paint_trunk, "Tree3_Canopy": paint_canopy_plain,
+    "Tree4_Trunk": paint_trunk, "Tree4_Canopy": paint_canopy_apples,
+    "Tractor_Body": paint_tractor_body,
+    "Tractor_Wheel_RL": paint_wheel_rear, "Tractor_Wheel_RR": paint_wheel_rear,
+    "Tractor_Wheel_FL": paint_wheel_front, "Tractor_Wheel_FR": paint_wheel_front,
+    "Tractor_Seat": paint_seat,
+    "Crate_1": paint_crate, "Crate_2": paint_crate,
+    "Fruit_Crate_1": paint_fruit_crate, "Fruit_Crate_2": paint_fruit_crate,
+    "Barrel": paint_barrel, "Pallet_1": paint_pallet, "Pallet_2": paint_pallet,
+    "Tilled_Row_1": paint_tilled_row, "Tilled_Row_2": paint_tilled_row, "Tilled_Row_3": paint_tilled_row,
+    "Fence_Post_1": paint_fence_post, "Fence_Post_2": paint_fence_post, "Fence_Post_3": paint_fence_post,
+    "Fence_Rail_Top": paint_fence_rail, "Fence_Rail_Low": paint_fence_rail,
+}
+
+
+def paint_tile(name, rect, rng):
+    col = H(L.PART_BY_NAME[name][4])
+    t = T(ImageDraw.Draw(IMG), rect, rng)
+    fn = D.get(name)
+    if fn is None:
+        raise RuntimeError("no painter for " + name)
+    fn(t, col, rng)
+
+
+def main():
+    global IMG
+    rng = random.Random(0xFA4A0C4D)
+    IMG = Image.new("RGB", (L.ATLAS, L.ATLAS), (50, 44, 38))
+    rects = L.tile_rects()
+    assert len(rects) == 42, len(rects)
+    for name in sorted(rects):
+        paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
+    IMG.save(OUT, optimize=True)
+    print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
+
+
+if __name__ == "__main__":
+    main()

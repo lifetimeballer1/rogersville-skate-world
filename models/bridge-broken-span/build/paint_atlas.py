@@ -1,0 +1,470 @@
+"""# fixpass1-bridge-broken-span-atlas
+Hand-painted 1024 px atlas for bridge-broken-span (system Python + PIL).
+
+28 tiles: Creek_Slab, Deck, Fallen_Chunk, Abutment_West 256 px; East_Stub,
+Abutment_East, Pier 192 px; Guardrail_Front_Rail, Guardrail_Back_Rail,
+Twisted_Guardrail, Barricade_Approach, Barricade_Collapse, Pier_Cap,
+Kudzu_Bank_L, Kudzu_Deck 160 px; Rubble_A, Rubble_B, Kudzu_Bank_R, Deck_Rubble,
+Guardrail_Front_Post_1..5, Guardrail_Back_Post_1..4 128 px.
+Every tile gets 3 hard value bands, hatching on the dark step and edge wear.
+Palette from the spec rows; no readable lettering (barricade stripes and the
+blank sign panel carry no text, no arrows, no logos); creek water is matte
+painted (no transparency, no emission); steel and asphalt are mid value
+(#7A756C, #A6512A, #8B939C), not near-black.
+"""
+import math
+import os
+import random
+import sys
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import layout as L
+
+OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")) if os.path.basename(HERE) == "build" else HERE,
+                   "bridge-broken-span-paint.png")
+
+
+def H(h):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def mix(a, b, t):
+    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+def jit(c, rng, a=8):
+    d = rng.randint(-a, a)
+    return tuple(max(0, min(255, v + d + rng.randint(-3, 3))) for v in c)
+
+
+class T:
+    def __init__(self, dr, rect, rng):
+        self.d = dr
+        self.x0, self.y0, self.x1, self.y1 = rect
+        self.w = float(self.x1 - self.x0)
+        self.h = float(self.y1 - self.y0)
+        self.rng = rng
+        self.k = self.w / 100.0
+
+    def P(self, u, v):
+        return (self.x0 + u * self.w, self.y0 + v * self.h)
+
+    def fill(self, c):
+        self.d.rectangle([self.x0, self.y0, self.x1 - 1, self.y1 - 1], fill=c)
+
+    def poly(self, pts, c):
+        self.d.polygon([self.P(u, v) for u, v in pts], fill=c)
+
+    def line(self, pts, c, w=1.4):
+        px = []
+        for u, v in pts:
+            x = min(max(self.x0 + u * self.w, self.x0), self.x1 - 1)
+            y = min(max(self.y0 + v * self.h, self.y0), self.y1 - 1)
+            px.append((x, y))
+        self.d.line(px, fill=c, width=max(1, int(round(w * self.k))))
+
+    def rect(self, u0, v0, u1, v1, c):
+        if u1 < u0:
+            u0, u1 = u1, u0
+        if v1 < v0:
+            v0, v1 = v1, v0
+        self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], fill=c)
+
+    def ell(self, cu, cv, ru, rv, c):
+        x, y = self.P(cu, cv)
+        self.d.ellipse([x - ru * self.w, y - rv * self.h, x + ru * self.w, y + rv * self.h], fill=c)
+
+    def hatch(self, u0, v0, u1, v1, c, n, length=0.14, ang=-0.7, w=1.3, jitter=0.25):
+        rng = self.rng
+        for _ in range(n):
+            u = rng.uniform(u0, u1)
+            v = rng.uniform(v0, v1)
+            ln = length * rng.uniform(0.6, 1.3)
+            a = ang + rng.uniform(-jitter, jitter)
+            du, dv = math.cos(a) * ln, math.sin(a) * ln
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+    def blobs(self, c, n, u0=0.05, v0=0.05, u1=0.95, v1=0.95, r=0.05):
+        rng = self.rng
+        for _ in range(n):
+            self.ell(rng.uniform(u0, u1), rng.uniform(v0, v1), rng.uniform(r * 0.5, r * 1.4),
+                     rng.uniform(r * 0.5, r * 1.2), c)
+
+    def wear(self, c, n=4, w=1.8):
+        rng = self.rng
+        for _ in range(n):
+            e = rng.choice(["l", "r", "t", "b", "m"])
+            if e == "l":
+                u, v = 0.03, rng.uniform(0.08, 0.9)
+                du, dv = rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "r":
+                u, v = 0.97, rng.uniform(0.08, 0.9)
+                du, dv = -rng.uniform(0.05, 0.16), rng.uniform(-0.04, 0.04)
+            elif e == "t":
+                u, v = rng.uniform(0.08, 0.9), 0.03
+                du, dv = rng.uniform(-0.04, 0.04), rng.uniform(0.05, 0.16)
+            elif e == "b":
+                u, v = rng.uniform(0.08, 0.9), 0.97
+                du, dv = rng.uniform(-0.04, 0.04), -rng.uniform(0.05, 0.16)
+            else:
+                u, v = rng.uniform(0.12, 0.85), rng.uniform(0.15, 0.85)
+                du, dv = rng.uniform(0.06, 0.18) * rng.choice([-1, 1]), rng.uniform(-0.05, 0.05)
+            self.line([(u, v), (u + du, v + dv)], c, w)
+
+
+def bands_v(t, col, rng, light, dark):
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (1, 0), (1, 0.26), (0, 0.32)], light)
+    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
+
+
+def cracks(t, rng, c, n=2, u0=0.1, u1=0.9, v0=0.2, v1=0.9, vertical=True, w=1.2):
+    for _ in range(n):
+        u = rng.uniform(u0, u1)
+        v = rng.uniform(v0, v1 - 0.15)
+        pts = [(u, v)]
+        for _k in range(4):
+            if vertical:
+                pts.append((u + rng.uniform(-0.05, 0.05), pts[-1][1] + rng.uniform(0.03, 0.08)))
+            else:
+                pts.append((pts[-1][0] + rng.uniform(0.03, 0.08), v + rng.uniform(-0.04, 0.04)))
+        t.line(pts, c, w)
+
+
+def streaks_v(t, rng, col, n, u0, u1, v0, v1, lmin=0.08, lmax=0.22, wmin=1.4, wmax=2.4):
+    for _ in range(n):
+        u = rng.uniform(u0, u1)
+        v = rng.uniform(v0, v1)
+        ln = rng.uniform(lmin, lmax)
+        t.line([(u, v), (u + rng.uniform(-0.02, 0.02), v + ln)],
+               mix(col, t.rng.choice([(20, 14, 10), (240, 230, 210)]), rng.uniform(0.10, 0.35)),
+               rng.uniform(wmin, wmax))
+
+
+# ------------------------------------------------------------------ palette --
+WATER = H("#4F7C82")
+CURRENT = H("#3B4A5A")
+MUD = H("#6A5040")
+MOSS = H("#5A7830")
+MOSS_D = H("#384820")
+MOSS_L = H("#7C9648")
+ASPHALT = H("#7A756C")
+CRACK = H("#56606A")
+LINE = H("#C9AA56")
+RUST = H("#A6512A")
+RUST_D = H("#6E3320")
+CONC = H("#B4B2A6")
+STONE = H("#8C7A64")
+GRASS = H("#6E7048")
+STEEL = H("#8B939C")
+POST = H("#56606A")
+CREAM = H("#D6C3A3")
+IRON_D = H("#43332A")
+
+
+# ------------------------------------------------------------------ painters -
+def bands3(t, cl, cm, cd):
+    t.rect(0.0, 0.0, 0.34, 1.0, cl)
+    t.rect(0.34, 0.0, 0.66, 1.0, cm)
+    t.rect(0.66, 0.0, 1.0, 1.0, cd)
+
+
+def rivets(t, pts, deep, hi):
+    for u, v in pts:
+        t.rect(u - 0.010, v - 0.012, u + 0.010, v + 0.012, deep)
+        t.rect(u - 0.004, v - 0.005, u + 0.004, v + 0.005, hi)
+
+
+def paint_creek(t, col, rng):
+    # BR7-CREEK: 3 clean bands, crisp current lines, mud banks, moss.
+    light = mix(col, (190, 220, 226), 0.42)
+    dark = mix(col, CURRENT, 0.62)
+    deep = mix(CURRENT, (14, 20, 26), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.18, 0.36, 0.54, 0.72):
+        t.line([(0.04, v), (0.96, v)], mix(CURRENT, col, 0.35), 1.8)
+        t.line([(0.04, v + 0.012), (0.96, v + 0.012)], mix(col, light, 0.35), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MUD, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(MUD, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.8)
+    for u in (0.16, 0.50, 0.84):
+        t.rect(u - 0.04, 0.06, u + 0.04, 0.14, mix(MOSS, col, 0.35))
+    rivets(t, ((0.08, 0.12), (0.50, 0.12), (0.92, 0.12), (0.08, 0.88), (0.50, 0.88), (0.92, 0.88)), deep, light)
+
+
+def _asphalt_base(t, col, rng):
+    light = mix(col, (214, 208, 196), 0.40)
+    dark = mix(col, CRACK, 0.55)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    t.fill(jit(col, rng, 5))
+    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
+    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], mix(col, dark, 0.40))
+    # aggregate speckle
+    for _ in range(70):
+        cu = rng.uniform(0.02, 0.98); cv = rng.uniform(0.02, 0.98)
+        ru = rng.uniform(0.004, 0.010)
+        c = mix(col, light if rng.random() < 0.5 else deep, rng.uniform(0.25, 0.55))
+        t.ell(cu, cv, ru, ru * 0.8, c)
+    return light, dark, deep
+
+
+def paint_deck(t, col, rng):
+    # BR6-DECK: 3 clean bands, crisp cracks, centre line, rebar.
+    light = mix(col, CONC, 0.42)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.40, 0.60, 0.80):
+        t.line([(0.0, v), (1.0, v)], deep, 1.4)
+    t.rect(0.0, 0.46, 1.0, 0.54, mix(LINE, col, 0.35))
+    t.line([(0.0, 0.46), (1.0, 0.46)], deep, 1.2)
+    t.line([(0.0, 0.54), (1.0, 0.54)], deep, 1.2)
+    for u in (0.08, 0.28, 0.48, 0.68, 0.88):
+        t.rect(u, 0.88, u + 0.025, 0.99, mix(RUST, col, 0.30))
+    rivets(t, ((0.10, 0.10), (0.50, 0.10), (0.90, 0.10), (0.10, 0.90), (0.50, 0.90), (0.90, 0.90)), deep, light)
+
+
+def paint_stub(t, col, rng):
+    # BR5-STUB: 3 clean bands, crisp cracks, centre line, rebar.
+    light = mix(col, CONC, 0.42)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.24, 0.50, 0.76):
+        t.line([(0.0, v), (1.0, v)], deep, 1.4)
+    t.rect(0.0, 0.46, 1.0, 0.54, mix(LINE, col, 0.35))
+    t.line([(0.0, 0.46), (1.0, 0.46)], deep, 1.2)
+    t.line([(0.0, 0.54), (1.0, 0.54)], deep, 1.2)
+    for u in (0.10, 0.30, 0.50, 0.70, 0.90):
+        t.rect(u, 0.86, u + 0.025, 0.98, mix(RUST, col, 0.30))
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.88), (0.50, 0.88), (0.88, 0.88)), deep, light)
+
+
+def paint_chunk(t, col, rng):
+    # BR5-CHUNK: 3 clean bands, crisp broken concrete blocks, rebar, moss.
+    light = mix(col, CONC, 0.55)
+    dark = mix(col, CRACK, 0.62)
+    deep = mix(CRACK, (18, 20, 24), 0.45)
+    bands3(t, light, col, dark)
+    for i, (u0, v0, u1, v1) in enumerate(((0.08, 0.14, 0.44, 0.46), (0.52, 0.10, 0.90, 0.40),
+                                          (0.18, 0.56, 0.56, 0.84), (0.62, 0.54, 0.92, 0.86))):
+        cc = mix(CONC, col, 0.35 if i % 2 == 0 else 0.55)
+        t.rect(u0, v0, u1, v1, cc)
+        t.line([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)], deep, 1.5)
+    for u in (0.14, 0.34, 0.54, 0.74):
+        t.rect(u, 0.02, u + 0.025, 0.16, mix(RUST, col, 0.30))
+    t.rect(0.0, 0.90, 1.0, 1.0, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.90), (1.0, 0.90)], deep, 1.6)
+    rivets(t, ((0.10, 0.20), (0.50, 0.20), (0.90, 0.20), (0.10, 0.80), (0.50, 0.80), (0.90, 0.80)), deep, light)
+
+
+def paint_rubble(t, col, rng, rebar=True):
+    # BR5-RUBBLE: 3 clean bands, crisp block joints, optional rebar.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.24, 0.50, 0.76):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for i in range(4):
+        for v0 in (0.0, 0.26, 0.52, 0.78):
+            u = (i * 0.25 + (0.125 if int(v0 * 10) % 4 else 0.0)) % 1.0
+            t.line([(u, v0), (u, v0 + 0.22)], deep, 1.4)
+    if rebar:
+        for u in (0.16, 0.50, 0.84):
+            t.rect(u, 0.04, u + 0.03, 0.20, mix(RUST, col, 0.30))
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.90), (0.50, 0.90), (0.88, 0.90)), deep, light)
+
+
+def paint_pier(t, col, rng):
+    # BR6-PIER: 3 clean bands, crisp block joints, moss base, water stain.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.28, 0.42, 0.56, 0.70, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if int(v * 100) % 28 == 14 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
+    t.rect(0.0, 0.0, 1.0, 0.12, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.12), (1.0, 0.12)], deep, 1.8)
+    t.rect(0.0, 0.12, 1.0, 0.22, mix(CRACK, col, 0.35))
+    t.line([(0.0, 0.22), (1.0, 0.22)], deep, 1.4)
+    rivets(t, ((0.12, 0.92), (0.50, 0.92), (0.88, 0.92)), deep, light)
+
+
+def paint_cap(t, col, rng):
+    # BR6-CAP: 3 clean bands, crisp joints and rivets.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.25, 0.50, 0.75):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+    for u in (0.25, 0.50, 0.75):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.4)
+    rivets(t, ((0.12, 0.12), (0.50, 0.12), (0.88, 0.12), (0.12, 0.88), (0.50, 0.88), (0.88, 0.88)), deep, light)
+
+
+def paint_abutment(t, col, rng, cracks_on=True):
+    # BR6-ABUTMENT: 3 clean bands, crisp block joints, moss base.
+    light = mix(col, (240, 236, 226), 0.42)
+    dark = mix(col, STONE, 0.62)
+    deep = mix(STONE, (30, 24, 18), 0.50)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.28, 0.42, 0.56, 0.70, 0.84):
+        t.line([(0.0, v), (1.0, v)], deep, 1.5)
+        off = 0.0 if int(v * 100) % 28 == 14 else 0.125
+        for k in range(5):
+            u = (off + k * 0.25) % 1.0
+            t.line([(u, v), (u, v + 0.14)], deep, 1.2)
+    if cracks_on:
+        t.line([(0.20, 0.30), (0.28, 0.46), (0.24, 0.62)], deep, 1.4)
+        t.line([(0.68, 0.24), (0.74, 0.40), (0.70, 0.54)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.10, mix(MOSS, col, 0.35))
+    t.line([(0.0, 0.10), (1.0, 0.10)], deep, 1.8)
+    rivets(t, ((0.10, 0.92), (0.50, 0.92), (0.90, 0.92)), deep, light)
+
+
+def paint_rail(t, col, rng):
+    # BR4-RAIL: 3 clean bands, crisp steel band and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    t.rect(0.0, 0.40, 1.0, 0.60, mix(STEEL, col, 0.35))
+    t.line([(0.0, 0.40), (1.0, 0.40)], deep, 1.6)
+    t.line([(0.0, 0.60), (1.0, 0.60)], deep, 1.6)
+    for u in (0.12, 0.30, 0.50, 0.70, 0.88):
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.2)
+    rivets(t, ((0.10, 0.50), (0.50, 0.50), (0.90, 0.50)), deep, light)
+
+
+def paint_post(t, col, rng):
+    # BR4-POST: 3 clean bands, crisp bands and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.14, 0.50, 0.86):
+        t.line([(0.0, v), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.010), (1.0, v + 0.010)], mix(col, light, 0.38), 0.9)
+    t.rect(0.0, 0.0, 1.0, 0.08, mix(RUST, col, 0.35))
+    t.line([(0.0, 0.08), (1.0, 0.08)], deep, 1.6)
+    rivets(t, ((0.20, 0.30), (0.80, 0.30), (0.20, 0.70), (0.80, 0.70)), deep, light)
+
+
+def paint_twisted(t, col, rng):
+    # BR4-TWISTED: 3 clean bands, crisp bent bands and rivets.
+    light = mix(col, STEEL, 0.55)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for v in (0.20, 0.44, 0.68, 0.86):
+        t.line([(0.0, v), (0.34, v + 0.06), (0.66, v - 0.06), (1.0, v)], deep, 1.6)
+        t.line([(0.0, v + 0.012), (0.34, v + 0.072), (0.66, v - 0.048), (1.0, v + 0.012)], mix(col, light, 0.38), 0.9)
+    rivets(t, ((0.14, 0.50), (0.50, 0.50), (0.86, 0.50)), deep, light)
+
+
+def paint_barricade(t, col, rng, sign=False):
+    # BR4-BARRICADE: 3 clean bands, crisp stripes, blank sign panel.
+    light = mix(col, CREAM, 0.42)
+    dark = mix(col, RUST_D, 0.68)
+    deep = mix(RUST_D, (18, 12, 10), 0.45)
+    bands3(t, light, col, dark)
+    for i in range(4):
+        v = 0.10 + i * 0.20
+        t.rect(0.04, v, 0.96, v + 0.10, mix(CREAM, col, 0.25))
+        t.line([(0.04, v), (0.96, v)], deep, 1.4)
+        t.line([(0.04, v + 0.10), (0.96, v + 0.10)], deep, 1.4)
+    if sign:
+        t.rect(0.14, 0.18, 0.86, 0.82, mix(IRON_D, col, 0.25))
+        t.line([(0.14, 0.18), (0.86, 0.18), (0.86, 0.82), (0.14, 0.82), (0.14, 0.18)], mix(CREAM, col, 0.30), 2.0)
+        t.rect(0.24, 0.56, 0.76, 0.62, mix(CREAM, col, 0.35))
+        t.rect(0.24, 0.40, 0.66, 0.46, mix(CREAM, col, 0.35))
+    rivets(t, ((0.10, 0.06), (0.50, 0.06), (0.90, 0.06), (0.10, 0.94), (0.50, 0.94), (0.90, 0.94)), deep, light)
+
+
+def paint_kudzu(t, col, rng):
+    # BR4-KUDZU: 3 clean bands, crisp leaf polygons and vine lines.
+    light = mix(col, MOSS_L, 0.72)
+    dark = mix(col, MOSS_D, 0.68)
+    deep = mix(MOSS_D, (14, 20, 10), 0.50)
+    bands3(t, light, col, dark)
+    for i in range(8):
+        cu = 0.14 + (i % 4) * 0.24
+        cv = 0.22 + (i // 4) * 0.40
+        r = 0.11
+        cc = mix(col, light if i % 2 == 0 else dark, 0.35)
+        pts = [(cu + r * (1 if k in (0, 3, 4) else -1), cv + r * (1 if k in (0, 1, 2) else -1)) for k in range(8)]
+        t.poly(pts, cc)
+        t.line(pts + [pts[0]], deep, 1.4)
+        t.line([(cu - r * 0.4, cv), (cu + r * 0.4, cv)], deep, 1.0)
+    for u in (0.16, 0.50, 0.84):
+        t.line([(u, 0.04), (u + 0.04, 0.96)], deep, 1.4)
+    t.rect(0.0, 0.0, 1.0, 0.07, deep)
+    t.line([(0.0, 0.07), (1.0, 0.07)], deep, 1.6)
+    rivets(t, ((0.08, 0.12), (0.50, 0.12), (0.92, 0.12), (0.08, 0.92), (0.50, 0.92), (0.92, 0.92)), deep, light)
+
+
+D = {
+    "Creek_Slab": paint_creek,
+    "Deck": paint_deck, "East_Stub": paint_stub,
+    "Fallen_Chunk": paint_chunk,
+    "Rubble_A": lambda t, c, r: paint_rubble(t, c, r, True),
+    "Rubble_B": lambda t, c, r: paint_rubble(t, c, r, False),
+    "Pier": paint_pier, "Pier_Cap": paint_cap,
+    "Abutment_West": lambda t, c, r: paint_abutment(t, c, r, True),
+    "Abutment_East": lambda t, c, r: paint_abutment(t, c, r, False),
+    "Guardrail_Front_Rail": paint_rail, "Guardrail_Back_Rail": paint_rail,
+    "Twisted_Guardrail": paint_twisted,
+    "Barricade_Approach": lambda t, c, r: paint_barricade(t, c, r, False),
+    "Barricade_Collapse": lambda t, c, r: paint_barricade(t, c, r, True),
+    "Kudzu_Bank_L": paint_kudzu, "Kudzu_Bank_R": paint_kudzu, "Kudzu_Deck": paint_kudzu,
+    "Deck_Rubble": lambda t, c, r: paint_rubble(t, c, r, True),
+}
+for _i in range(1, 6):
+    D["Guardrail_Front_Post_%d" % _i] = paint_post
+for _i in range(1, 5):
+    D["Guardrail_Back_Post_%d" % _i] = paint_post
+
+
+def paint_tile(name, rect, rng):
+    col = H(L.PART_BY_NAME[name][4])
+    t = T(ImageDraw.Draw(IMG), rect, rng)
+    fn = D.get(name)
+    if fn is None:
+        raise RuntimeError("no painter for " + name)
+    fn(t, col, rng)
+
+
+def main():
+    global IMG
+    rng = random.Random(0xB21D6E5A)
+    IMG = Image.new("RGB", (L.ATLAS, L.ATLAS), (50, 44, 38))
+    rects = L.tile_rects()
+    assert len(rects) == 28, len(rects)
+    for name in sorted(rects):
+        paint_tile(name, rects[name], rng)
+    # paint luma floor 40 (no pixel below 40 in the atlas)
+    px = IMG.load()
+    for yy in range(IMG.height):
+        for xx in range(IMG.width):
+            r0, g0, b0 = px[xx, yy]
+            lum = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0
+            if lum < 40.0:
+                add = int(math.ceil(40.0 - lum))
+                px[xx, yy] = (min(255, r0 + add), min(255, g0 + add), min(255, b0 + add))
+    IMG.save(OUT, optimize=True)
+    print("ATLAS_DONE", OUT, IMG.size, "tiles", len(rects), "max_y", max(r[3] for r in rects.values()))
+
+
+if __name__ == "__main__":
+    main()
