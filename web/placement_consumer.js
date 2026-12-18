@@ -255,8 +255,9 @@ function makeSignTexture(layout) {
 export function createPlacementConsumer({
   scene = null, groundAuthority = null, groundHeight = null, data,
   colliderSink = null, modelPack = null, templates = null,
-  viewRadiusM = PLACEMENT_VIEW_RADIUS_M,
+  viewRadiusM: viewRadiusInit = PLACEMENT_VIEW_RADIUS_M,
 } = {}) {
+  let viewRadiusM = viewRadiusInit;
   const { signs, cars, aprons, rejected } = sanitizePlacementData(data);
   const height = groundAuthority && typeof groundAuthority.height === 'function'
     ? (x, y) => groundAuthority.height(x, y)
@@ -553,6 +554,14 @@ export function createPlacementConsumer({
       syncColliders(); // colliders = visible, always
     },
     update, reseat,
+    // Governor rung: shrink the parked-car distance set with the buildings.
+    setViewRadius(viewM) {
+      if (typeof viewM === 'number' && Number.isFinite(viewM) && viewM > 0) {
+        viewRadiusM = viewM;
+        writeCars();
+      }
+      return visibleCars;
+    },
     debug() {
       return {
         counts, rejected: rejected.length,

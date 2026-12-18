@@ -54,10 +54,15 @@ export const LAYOUT_INK_RADIUS_M = 260;
 // Mobile crash budget (2026-12-17 census): at the 700 m desktop radius
 // downtown/strip submit 3.5-4.1M building triangles before frustum
 // culling (348-391 buildings x ~10k tris), on top of the Blender map.
-// Phones get a 300 m radius (~0.85M tris worst case, fog hides the rest)
-// and ink only to 170 m; the governor can shrink further at runtime.
-export const LAYOUT_MOBILE_VIEW_RADIUS_M = 300;
-export const LAYOUT_MOBILE_INK_RADIUS_M = 170;
+// Phones got a 300 m radius in PR #191 and held; after the VFX/lighting
+// and new-model merges Tension reported crashing again (2026-12-18), so
+// rung 2 starts phones at 240 m (strip/downtown building tris drop
+// ~26-30% vs 300 m in the census) with ink to 140 m. Fog hides the rest;
+// the governor can shrink further to 200 m at runtime.
+export const LAYOUT_MOBILE_VIEW_RADIUS_M = 240;
+export const LAYOUT_MOBILE_INK_RADIUS_M = 140;
+export const LAYOUT_MOBILE_GOVERNOR_RADIUS_M = 200;
+export const LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M = 110;
 export const LAYOUT_SHADOW_RADIUS_M = 130;
 
 // Same layer rules as web/building_overrides.js: only old building geometry
