@@ -213,6 +213,7 @@ along X and depth along Z.
 | Bridge-out board | `prop-bridge-out-board` | ~1.8 m wide, ~1.56 m tall |
 | Wood crate | `prop-wood-crate` | 0.8 × 0.8 × 0.8 m |
 | Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
+| Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -355,6 +356,60 @@ PIL luma floor 44+, Lid_A/Lid_C 0.66 and Floor_A/B/C 0.22 x 0.036 x 0.68
 `models/fixpass/prop-wood-crate/`). Editable source
 `models/prop-wood-crate/prop-wood-crate.blend` (packed atlas); GLB 210,040
 bytes, SHA-256 `418714e665b7239de8a82682541b69c8b860cf4ca2242819a44c703d73680b38`.
+
+`prop-sandbag-stack` was rebuilt in the ink-and-paint style
+(`models/specs/prop-sandbag-stack.md`; the building ref sheets are in the repo
+under `refs/roger-*-ref-sheet.webp`, while the night raid sheet
+`night_raid_sheet.webp` itself is not in the tree, so the build follows the
+spec part table): a low cream-tan sandbag wall, 3 courses x 2 bags wide x 2
+bags deep on the ground, running bond, 1.20 x 0.61 x 0.48 m. The prop id is
+wired in base `web/model_pack.js` (`nightProps.sandbag_stack:
+'prop-sandbag-stack'`, preloaded by `web/game.js`); no game code places night
+props yet. A low cover prop; it is not the buildable tiered wall
+(`base-barricade` is a different file). 14 parts, all hull, 0 detail, on one
+painted mesh `PropSandbagStack_Paint`: 12 oct pillow bags (7 rings, 112 tris
+each: 0.58 x 0.16 x 0.28 m in courses 1 and 3, 0.70 + 0.46 m in course 2 so
+the row seams stagger to x ±0.12; course 1 and 2 centre seams overlap 10 mm,
+course 3 bags meet edge to edge at x 0 with no overlap; all rows sit at
+z ±0.135 and front/back rows overlap 10 mm in z; flat bottoms, full-height
+ends, middle ring top sags 6-11 mm), and 2 tie knots (0.04 x 0.05 x 0.05 m,
+6-sided prism, 36 tris each) at the top corners (-0.58, 0.40, 0.28) and
+(0.58, 0.40, -0.28). 1416 paint tris + 1416 ink tris = 2832, 2 draws, 2
+materials (`mat_prop-sandbag-stack`, `ink`), one 1024 px clean hand-painted
+atlas (`models/prop-sandbag-stack/prop-sandbag-stack-paint.png`, 14
+rectangular face-band tiles: 12 bag tiles width 224 px + 2 tie tiles width
+128 px, height = width x face-band ratio, 2 px pad, tile area 327,552 px,
+packed max y 450, no filler; 3 hard value bands, crisp top hem and end seams
+with stitch ticks, one crisp fold line, one clean blank patch box on alternate
+bags, 4 crisp twine wraps on the ties; no weave dashes, hatching, blobs, wear
+or zig-zag creases; 5-6 colours per bag tile, 4 per tie tile; PIL luma min 67, floor 44+; no
+readable text). Nodes: `PropSandbagStack_Root`, `PropSandbagStack_Paint`,
+`PropSandbagStack_ink` (one merged ink mesh, 14 shells, one per hull part at
+0.008 m nominal / 0.0115 m max, prop class; no detail rows). Bounds x
+-0.60..0.60, y 0.00..0.48, z -0.305..0.305 m: bags stay inside x ±0.58 and z
+±0.275, tie knots reach x ±0.60 / z ±0.305, top course tops at y 0.48. 1 root
+empty (`PropSandbagStack_Root`), no other empties. Collision box x
+-0.60..0.60, y 0.00..0.48, z -0.305..0.305 m (1.20 x 0.60 x 0.48 m, matching
+the mesh). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex colour is on the
+painted mesh only. Fix pass 1: running-bond stagger and overlap (was an
+aligned 3x2x2 grid with 10-20 mm gaps and wedge holes), 7-ring oct pillow
+section (was rect 9 rings, 72 tris), UV v2 fit mapping at one mm/px scale
+(was whole-tile box UV), atlas luma floor 40 (min 54.6). Fix pass 2: course 3
+bags moved to x ±0.29 (butt at x 0) to remove the exposed coplanar top seam
+overlap. Fix pass 3 (judge FAIL): all 14 tiles repainted clean (no weave
+dashes, hatching, blobs, wear, zig-zag creases, boxed patches or random marks;
+3 hard bands, crisp hem/end seams with stitch ticks, one fold line, one clean
+blank patch box on alternate bags; ties 3 bands + 4 crisp twine wraps), filler
+dropped and atlas repacked into 14 rectangular face-band tiles (max y 450,
+tile area 327,552 px; box UV v normalized by UV_BAND), luma floor 44.5 (PIL
+min 67), course 3 back row moved to z +0.135 for symmetry, spec corrected (6
+duplicate Sheet traps bullets removed, bags x ±0.58 / z ±0.275, course 3 butt
+joint, ink roughness 1.0 / specular 0 / no COLOR_0). Builder scripts:
+`models/prop-sandbag-stack/build/` (+ `precheck_layout.py`, `apply` history in
+`models/fixpass/prop-sandbag-stack/`). Editable source
+`models/prop-sandbag-stack/prop-sandbag-stack.blend` (packed atlas); GLB
+226,172 bytes, SHA-256 `4d5d99d61479c4909b717c4093f052e2e72a92a03c89d086dba13ae3c674fd2a`.
 
 ## Buildings
 

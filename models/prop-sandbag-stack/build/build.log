@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=14 tris=1416 steps=[336, 144, 336]
+PAINT bounds x -0.6000..0.6000 y -0.0000..0.4800 z -0.3050..0.3050
+INK src_verts=736 src_tris=1416 -> verts=736 tris=1416 maxdisp=0.0115 clamped=0 grounded=52 dropped_inner=816
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-sandbag-stack\prop-sandbag-stack.blend 162262 bytes
+GROUP Paint    -> PropSandbagStack_Paint parts=14 tris=1416
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-sandbag-stack\prop-sandbag-stack.glb 226172 bytes (220.9 KB) sha256=4d5d99d61479c4909b717c4093f052e2e72a92a03c89d086dba13ae3c674fd2a
+BUILD_DONE
