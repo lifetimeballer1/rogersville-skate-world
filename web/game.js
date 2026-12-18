@@ -40,7 +40,7 @@ import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPE
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
-import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
+import { STASH_RES_KEYS, recipeById, recipesForTier, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -6469,7 +6469,9 @@ window.addEventListener('keydown', e => {
     // Starter sedan first when its prompt is up (Drive/Park), then the
     // walk-up door prompt wins over loot at the same spot.
     const starterAct = survivalUseAction();
-    if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
+    if (starterAct && starterAct.kind === 'workbench') openWorkbenchPanel(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'sleep') openHomeSleepConfirm(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
     else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
     else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
@@ -6552,7 +6554,8 @@ if (useBtn) {
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car') {
+        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car'
+        || act.kind === 'workbench' || act.kind === 'sleep') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6560,6 +6563,8 @@ if (useBtn) {
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else if (act.kind === 'door') toggleNearestDoor();
+      else if (act.kind === 'workbench') openWorkbenchPanel(act.piece);
+      else if (act.kind === 'sleep') openHomeSleepConfirm(act.piece);
       else if (act.kind === 'drive-car') enterStarterCarHere();
       else if (act.kind === 'exit-car') exitStarterCarHere();
       else survivalConsume(act.kind);
@@ -8317,7 +8322,7 @@ function baseUpgradeSelected() {
   toast(recLabel(sel.type) + ' upgraded to Tier ' + (tier + 1) + ' · ' + tierLabel(tier + 1) + ' · HP ' + newMax, 2.4);
   return true;
 }
-function baseCraftRecipe(id) {
+function baseCraftRecipe(id, benchIndex) {
   if (!base) return false;
   const rec = recipeById(id);
   if (!rec) return false;
@@ -8329,7 +8334,9 @@ function baseCraftRecipe(id) {
     sound('build-error');
     return false;
   }
-  const bench = (sel && benches.find(p => p.index === sel.index)) || benches[0];
+  const wanted = Number.isFinite(Number(benchIndex))
+    ? benches.find(p => p.index === Number(benchIndex)) : null;
+  const bench = wanted || (sel && benches.find(p => p.index === sel.index)) || benches[0];
   if (!bench) { toast('Needs an intact Tier ' + rec.tier + ' workbench', 2); sound('build-error'); return false; }
   if (!canAfford(rec.cost)) { toast(rec.name + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return false; }
   const benchTier = tierOf(bench);
@@ -8913,7 +8920,8 @@ function cycleSite() {
 const buildStyle = document.createElement('style');
 buildStyle.textContent =
   'body.build-mode #pad { display: none !important; }' +
-  '#build-palette button[aria-disabled="true"] { opacity: .45; }';
+  '#build-palette button[aria-disabled="true"] { opacity: .45; }' +
+  'body.survival-mode #use-btn, body.rsw-touch.survival-mode #use-btn { min-height: 44px !important; height: 44px !important; }';
 document.head.appendChild(buildStyle);
 
 const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build mode (B)');
@@ -9799,6 +9807,38 @@ function nearIntactWorkbench() {
   }
   return null;
 }
+// The placed workbench and bedroll inside the starter house are usable with
+// the one context Use prompt, without build mode. Both the player and the
+// fixture footprint must be inside the wall inner faces, within 2.6 m.
+function nearHomeFixture() {
+  if (!state.survival || !survival || buildMode || state.mode !== 'play') return null;
+  if (!base || !base.isLoaded || !base.isLoaded() || !baseHouse || !baseHouse.spec) return null;
+  const inner = homeInteriorBounds(baseHouse.spec);
+  if (player.x < inner.x0 || player.x > inner.x1
+    || player.y < inner.y0 || player.y > inner.y1) return null;
+  let best = null, bestD = Infinity;
+  for (const p of base.listPieces()) {
+    if (!p || !(p.hp > 0)) continue;
+    if (p.type !== 'workbench' && p.type !== 'bedroll') continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    if (fp.cx < inner.x0 || fp.cx > inner.x1 || fp.cy < inner.y0 || fp.cy > inner.y1) continue;
+    const d = Math.hypot(player.x - fp.cx, player.y - fp.cy);
+    if (d > 2.6 || d >= bestD) continue;
+    bestD = d;
+    best = {
+      kind: p.type === 'workbench' ? 'workbench' : 'sleep',
+      label: p.type === 'workbench' ? 'Workbench' : 'Sleep',
+      piece: p,
+    };
+  }
+  return best;
+}
+function homeHudSay(text, secs) {
+  const msg = String(text || '').slice(0, 90);
+  try { if (survival && survival.hud && survival.hud.toast) survival.hud.toast(msg, secs || 2.2); else toast(msg, secs || 2.2); }
+  catch (e) { try { toast(msg, secs || 2.2); } catch (e2) { /* HUD is best effort */ } }
+}
 function salvageJunkHere() {
   if (!state.survival || !survival) return false;
   if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
@@ -9917,6 +9957,8 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
+  const homeFix = nearHomeFixture();
+  if (homeFix) return homeFix;
   // Starter sedan: Drive beside it, Park when stopped in it. A nearly
   // empty tank with a can in the haul refuels first, so the prompt
   // never strands the player in a dead car with fuel in hand.
@@ -10003,11 +10045,291 @@ function syncUseButton() {
   if (!useBtn || !state.survival || !survival) return;
   const act = survivalUseAction();
   if (useBtn.textContent !== act.label) useBtn.textContent = act.label;
+  const aria = act.kind ? act.label : 'Use';
+  if (useBtn.getAttribute('aria-label') !== aria) useBtn.setAttribute('aria-label', aria);
   const dis = !act.kind;
   if (useBtn.disabled !== dis) useBtn.disabled = dis;
 }
 window.__rsw.survivalUseAction = survivalUseAction;
 window.__rsw.survivalConsume = survivalConsume;
+
+// ---- home Use panel: workbench craft/salvage and Sleep confirmation ------
+let homeUsePanel = null, homeUseTitle = null, homeUseBody = null;
+let homePanelOpen = false, homePanelKind = '', homePanelPiece = null;
+
+function ensureHomeUsePanel() {
+  if (homeUsePanel || typeof document === 'undefined') return;
+  try {
+    if (!document.getElementById('rsw-home-use-style')) {
+      const st = document.createElement('style');
+      st.id = 'rsw-home-use-style';
+      st.textContent = `
+#rsw-home-use-panel { position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(430px, calc(100vw - 12px));
+  max-height: min(60vh, 420px); overflow: auto; z-index: 26; display: none;
+  box-sizing: border-box; padding: 10px; pointer-events: auto; touch-action: manipulation;
+  background: rgba(17,21,19,.97); color: #f1efe7; border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px; font-family: system-ui, sans-serif;
+  box-shadow: 0 -6px 22px rgba(0,0,0,.45); }
+#rsw-home-use-panel.open { display: block; }
+#rsw-home-use-panel .hu-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 6px; }
+#rsw-home-use-panel h2 { margin: 0; color: #ffd88a; font-size: 16px; line-height: 1.2; }
+#rsw-home-use-panel button { min-height: 44px; border-radius: 11px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.08); color: #f1efe7; font: 800 13px/1.2 system-ui, sans-serif;
+  padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#rsw-home-use-panel button:active { transform: scale(.985); }
+#rsw-home-use-panel .hu-close { width: auto; min-width: 64px; }
+#rsw-home-use-panel .hu-btn { display: block; width: 100%; margin: 6px 0 0; text-align: left; }
+#rsw-home-use-panel .hu-btn.hu-dim { opacity: .58; }
+#rsw-home-use-panel .hu-cost, #rsw-home-use-panel .hu-desc { display: block; margin-top: 2px;
+  font-size: 11.5px; font-weight: 600; color: #b8c5bd; }
+#rsw-home-use-panel .hu-cost { color: #ffd88a; }
+#rsw-home-use-panel .hu-note { margin: 4px 0 6px; font-size: 12px; line-height: 1.45; color: #d0d8d3; }
+#rsw-home-use-panel .hu-actions { display: flex; gap: 8px; margin-top: 8px; }
+#rsw-home-use-panel .hu-actions button { flex: 1 1 0; }
+body.build-mode #rsw-home-use-panel, body.photo-mode #rsw-home-use-panel,
+body:has(.overlay.open) #rsw-home-use-panel { display: none !important; }`;
+      document.head.appendChild(st);
+    }
+    homeUsePanel = document.createElement('div');
+    homeUsePanel.id = 'rsw-home-use-panel';
+    homeUsePanel.setAttribute('role', 'dialog');
+    homeUsePanel.setAttribute('aria-label', 'Home use');
+    const head = document.createElement('div');
+    head.className = 'hu-head';
+    homeUseTitle = document.createElement('h2');
+    homeUseTitle.id = 'rsw-home-use-title';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'hu-close';
+    close.textContent = 'Close';
+    close.setAttribute('aria-label', 'Close home actions');
+    close.addEventListener('click', closeHomeUsePanel);
+    head.append(homeUseTitle, close);
+    homeUseBody = document.createElement('div');
+    homeUseBody.id = 'rsw-home-use-body';
+    homeUsePanel.append(head, homeUseBody);
+    document.body.appendChild(homeUsePanel);
+  } catch (e) {
+    homeUsePanel = null; homeUseTitle = null; homeUseBody = null;
+  }
+}
+
+function closeHomeUsePanel() {
+  homePanelOpen = false;
+  homePanelKind = '';
+  homePanelPiece = null;
+  try { if (homeUsePanel) homeUsePanel.classList.remove('open'); } catch (e) { /* ignore */ }
+}
+
+function homeCostText(cost) {
+  const parts = Object.entries(cost || {}).map(([k, v]) => v + ' ' + k);
+  return parts.length ? parts.join(' + ') : 'free';
+}
+
+function renderWorkbenchPanel() {
+  if (!homeUsePanel || !homeUseBody || !homeUseTitle || !homePanelPiece) return;
+  homeUseTitle.textContent = 'Workbench';
+  homeUseBody.innerHTML = '';
+  const p = homePanelPiece;
+  const tier = tierOf(p);
+  const note = document.createElement('p');
+  note.className = 'hu-note';
+  note.textContent = 'Tier ' + tier + ' workbench — craft or salvage without entering build mode.';
+  homeUseBody.appendChild(note);
+  let recipes = [];
+  try { recipes = recipesForTier(tier); } catch (e) { recipes = []; }
+  if (!recipes.length) {
+    const none = document.createElement('p');
+    none.className = 'hu-note';
+    none.textContent = 'No recipes at this workbench tier.';
+    homeUseBody.appendChild(none);
+  }
+  for (const rec of recipes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hu-btn' + (canAfford(rec.cost) ? '' : ' hu-dim');
+    b.dataset.recipe = rec.id;
+    const name = document.createElement('span');
+    name.textContent = rec.name;
+    const cost = document.createElement('span');
+    cost.className = 'hu-cost';
+    cost.textContent = homeCostText(rec.cost);
+    const desc = document.createElement('span');
+    desc.className = 'hu-desc';
+    desc.textContent = rec.desc || '';
+    b.append(name, cost, desc);
+    b.setAttribute('aria-label', rec.name + ' — ' + (rec.desc || '') + ' — ' + homeCostText(rec.cost));
+    b.addEventListener('click', () => {
+      try { baseCraftRecipe(rec.id, p.index); } catch (e) { homeHudSay('Craft failed: ' + ((e && e.message) || e), 2.6); }
+      if (homePanelOpen) renderWorkbenchPanel();
+    });
+    homeUseBody.appendChild(b);
+  }
+  const salvage = document.createElement('button');
+  salvage.type = 'button';
+  salvage.className = 'hu-btn' + ((inventory.junk || 0) >= 3 ? '' : ' hu-dim');
+  salvage.dataset.action = 'salvage';
+  salvage.setAttribute('aria-label', 'Salvage junk — 3 junk');
+  salvage.textContent = 'Salvage junk · ' + homeCostText({ junk: 3 });
+  salvage.addEventListener('click', () => {
+    try { salvageJunkHere(); } catch (e) { homeHudSay('Salvage failed: ' + ((e && e.message) || e), 2.6); }
+    if (homePanelOpen) renderWorkbenchPanel();
+  });
+  homeUseBody.appendChild(salvage);
+}
+
+function openWorkbenchPanel(piece) {
+  if (!piece || piece.type !== 'workbench') { homeHudSay('Stand at a workbench inside the home', 2.2); return false; }
+  ensureHomeUsePanel();
+  if (!homeUsePanel) { homeHudSay('Workbench actions are not available on this screen', 2.4); return false; }
+  homePanelOpen = true;
+  homePanelKind = 'workbench';
+  homePanelPiece = piece;
+  renderWorkbenchPanel();
+  homeUsePanel.classList.add('open');
+  return true;
+}
+
+function openHomeSleepConfirm(piece) {
+  if (!piece || piece.type !== 'bedroll') { homeHudSay('Stand at the bed inside the home', 2.2); return false; }
+  ensureHomeUsePanel();
+  if (!homeUsePanel || !homeUseBody || !homeUseTitle) {
+    homeHudSay('Sleep is not available on this screen', 2.4);
+    return false;
+  }
+  homePanelOpen = true;
+  homePanelKind = 'sleep';
+  homePanelPiece = piece;
+  homeUseTitle.textContent = 'Sleep until dawn?';
+  homeUseBody.innerHTML = '';
+  const note = document.createElement('p');
+  note.className = 'hu-note';
+  note.textContent = 'Confirm once: advance to the next dawn, restore health and stamina, pause needs while sleeping, and save the day with the dawn report. The base stays comfortable for the board buff.';
+  homeUseBody.appendChild(note);
+  const row = document.createElement('div');
+  row.className = 'hu-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.setAttribute('aria-label', 'Cancel sleep');
+  cancel.addEventListener('click', closeHomeUsePanel);
+  const sleep = document.createElement('button');
+  sleep.type = 'button';
+  sleep.id = 'rsw-sleep-confirm';
+  sleep.textContent = 'Sleep until dawn';
+  sleep.setAttribute('aria-label', 'Sleep until dawn');
+  sleep.addEventListener('click', () => {
+    let ok = false;
+    try { ok = sleepToDawn(homePanelPiece); } catch (e) { homeHudSay('Sleep failed: ' + ((e && e.message) || e), 2.6); }
+    if (ok) closeHomeUsePanel();
+  });
+  row.append(cancel, sleep);
+  homeUseBody.appendChild(row);
+  homeUsePanel.classList.add('open');
+  return true;
+}
+
+function tickHomeUsePanel() {
+  if (!homePanelOpen) return;
+  if (state.mode !== 'play' || !state.survival || buildMode || photoMode || !survival) {
+    closeHomeUsePanel();
+    return;
+  }
+  const near = nearHomeFixture();
+  if (!near || near.kind !== homePanelKind || !homePanelPiece
+      || !near.piece || near.piece.index !== homePanelPiece.index) closeHomeUsePanel();
+}
+
+function sleepToDawn(piece) {
+  if (!state.survival || !survival || state.mode !== 'play') return false;
+  const near = nearHomeFixture();
+  if (!piece || piece.type !== 'bedroll' || !near || near.kind !== 'sleep'
+      || !near.piece || near.piece.index !== piece.index) {
+    homeHudSay('Stand at the bed to sleep', 2.2);
+    sound('build-error');
+    return false;
+  }
+  const hungerBefore = state.hunger;
+  const thirstBefore = state.thirst;
+  const dawnDay = survivalDay + 1;
+  if (!saveSurvivalStore({ day: dawnDay, emptied: [] })) {
+    homeHudSay('Dawn not saved — still night', 3);
+    sound('build-error');
+    return false;
+  }
+  dawnWarned = false;
+  try { if (survival.nightRaid) survival.nightRaid.atDawn(); } catch (e) { /* raid still leaves safely */ }
+  raidEndedAtDawn = true;
+  setRaidWarningUi(false);
+  survival.cycle = 0;
+  survivalDay = dawnDay;
+  if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  try {
+    if (lootDirector && lootDirectorReady) {
+      lootDirector.onDawn(survivalDay);
+      if (survival.loot && survival.loot.refreshPlaces) survival.loot.refreshPlaces();
+    } else if (survival.loot && survival.loot.load) {
+      survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+    }
+  } catch (e) { /* keep current loot; next dawn retries */ }
+  if (siegeDirector && siegeDirectorReady) {
+    try { siegeDirector.rolloverDay(survivalDay); } catch (e) { /* forecast stays */ }
+  }
+  let weatherWorn = false;
+  if (baseHouse) {
+    try { weatherWorn = baseHouse.weatherWear(0.03); } catch (e) { weatherWorn = false; }
+    if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+    try { survivalProfile.flags.baseHouse = baseHouse.serialize(); } catch (e) { /* keep last house state */ }
+  }
+  const comfortNow = computeComfort();
+  state.boardBuffDay = survivalDay; // sleeping in the bed is rested comfort for the new day
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.comfortBuffDay = state.boardBuffDay;
+  survivalProfile.flags.comfort = { ...comfortNow, buff: true, slept: true, score: Math.max(3, comfortNow.score) };
+  state.health = 100;
+  state.stamina = 100;
+  state.hunger = hungerBefore; // needs pause while sleeping
+  state.thirst = thirstBefore;
+  saveProfileNow();
+  lastHaulSeen = null;
+  raidAutoResolved = false;
+  raidGoldenWarned = false;
+  raidDuskWarned = false;
+  raidObjectiveHold = '';
+  hideRaidBanner();
+  if (survival.hud) {
+    try { survival.hud.setDay(survivalDay); } catch (e) { /* HUD best effort */ }
+    try { survival.hud.setNeeds({ health: state.health, stamina: state.stamina, hunger: state.hunger, thirst: state.thirst }); } catch (e) {}
+  }
+  syncVehButtons();
+  if (base) refreshPalette();
+  let dawnReport = null;
+  try { dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport); } catch (e) { dawnReport = null; }
+  const lines = [];
+  if (dawnReport && Array.isArray(dawnReport.lines)) lines.push(...dawnReport.lines);
+  if (weatherWorn) lines.push('Weather wear: barricades lost a little HP.');
+  lines.push('Slept until dawn — health and stamina restored.');
+  const comfortLine = 'Comfortable base: board buff today.';
+  if (survival.hud) {
+    try {
+      survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: lines.slice(0, 12), seconds: 6 });
+      survival.hud.toast('Dawn — day ' + survivalDay + '. ' + comfortLine, 4.5);
+    } catch (e) { try { toast('Dawn — day ' + survivalDay + '.', 4); } catch (e2) {} }
+  } else {
+    try { toast('Dawn — day ' + survivalDay + '. ' + comfortLine, 4.5); } catch (e) { /* HUD best effort */ }
+  }
+  lastRaidReport = null;
+  try { saveSurvivalStore({ lastReport: null }); } catch (e) { /* dawn still saved above */ }
+  if (survival.swarm) { try { survival.swarm.clear(); } catch (e) {} }
+  try {
+    survival.night.setProgress(0);
+    raidTelegraphTick(0);
+  } catch (e) { /* night visuals refresh next frame */ }
+  sound('point');
+  return true;
+}
 
 // The survival HUD changes slowly: 5 updates a second is enough and keeps DOM
 // writes off the render path.
@@ -10071,6 +10393,7 @@ function tickWeather(dt) {
 
 function tickUi(dt) {
   tickWeather(dt);
+  tickHomeUsePanel();
   if (state.messageTimer > 0) {
     state.messageTimer -= dt;
     if (state.messageTimer <= 0) toastEl.style.opacity = '0';
