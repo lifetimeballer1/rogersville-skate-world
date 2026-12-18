@@ -23,7 +23,7 @@
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
-| Ground_Slab | concrete and gravel bank lot slab | 15.4 × 0.15 × 10 | 0, 0.075, 0 | #B4B2A6 + #8C7A64 gravel + #6E7048 weeds | 260 | hull |
+| Ground_Slab | flat concrete slab 15.4 × 0.15 × 10 (y 0..0.15) with raised front/+X curbs, 0.04 m gravel apron, step pad and 4 low faceted weed clumps | 15.4 × 0.23 × 10 | 0, 0.115, 0 | #B4B2A6 + #8C7A64 gravel + #6E7048 weeds | 188 | hull |
 | Foundation | stone foundation course with raised 0.04 m water-table ledge | 11 × 0.35 × 8.2 | -2, 0.325, 0 | #8C7A64 + #6A5040 | 24 | hull |
 | Body | pale limestone bank box with raised plinth, cornice, corner pilasters and belt course | 11 × 4.1 × 8 | -2, 2.55, 0 | #D6C3A3 + #A8946F stone courses | 168 | hull |
 | Roof | sage-grey metal hipped roof | 11 × 0.9 × 8.2 | -2, 5.05, 0 | #8B939C + #56606A seams + clip marks | 520 | hull |
@@ -77,7 +77,7 @@
 
 - [ ] Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
 - [ ] Collision box matches Bounds: x -7.7..7.7, y 0..5.6, z -5..5 m
-- [ ] Budget: paint tris 3040 / cap 6000; ink tris 3040; total 6080 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Budget: paint tris 2968 / cap 6000; ink tris 2968; total 5936 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
 - [ ] Hull manifest: 25 hull, 0 detail parts (see Ink)
 
 <!-- fixpass4-bank-the-vault-roof -->
@@ -95,4 +95,12 @@
 - Counts: paint 3040, ink 3040, total 6080 (under 6000 paint cap).
 
 <!-- fixpass6-bank-the-vault-walls -->
+
+## ground fix round 1 (fixpass7)
+
+- Ground_Slab rebuilt as a flat slab 15.4 × 0.15 × 10 at (0, 0.075, 0) (bottom y 0, top y 0.15 over the whole footprint; rib-ring prism removed) plus raised detail: concrete curbs 0.15 m wide (top y 0.22) along the front edge (entry kept clear x -3.8..-0.2) and +X edge; 0.04 m gravel apron strips around the foundation base; concrete step pad under Step_1; 4 low faceted weed clumps at corners/joints. AABB y 0..0.23 at (0, 0.115, 0). Foundation, Step_1, Back_Step, canopy columns and bushes still sit on flat top y 0.15.
+- Ground_Slab tile repainted clean: 3 clean value bands, crisp 6 x 4 joint grid, clean curb border and edge gravel strip, 5 angular gravel patches, 5 crisp angular leaf weed clumps, panel tone variation; no ellipses, hatching, wear or cracks. PIL luma floor 45 kept.
+- Counts: paint 2968, ink 2968, total 5936 (under 6000 paint cap).
+
+<!-- fixpass7-bank-the-vault-ground -->
 <!-- fixpass1-bank-the-vault-spec -->

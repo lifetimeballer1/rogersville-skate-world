@@ -1,4 +1,5 @@
-"""# fixpass6-bank-the-vault-walls
+"""# fixpass7-bank-the-vault-ground
+# fixpass6-bank-the-vault-walls
 # fixpass5-bank-the-vault-doors
 # fixpass4-bank-the-vault-roof
 Shared layout for bank-the-vault (spec models/specs/bank-the-vault.md).
@@ -13,18 +14,20 @@ build_bank_the_vault.py (in Blender). Pure-Python prism generator lives here
 so the precheck and the Blender builder run the same code.
 
 Tri accounting: 25 hull parts, 0 detail. Every spec row is met exactly:
-paint 3040, ink 3040, total 6080 (caps 6000 / 20000). Chimney_L/R
+paint 2968, ink 2968, total 5936 (caps 6000 / 20000). Chimney_L/R
 carry a raised 0.96 m cap collar (19 rings, 148 tris each); the 10
-door-region parts and the wall-region analogy Body/Foundation/windows/
-canopy are compound box parts (12 tris per box); the columns merge the
-9-sided shaft with 2 plinth/capital boxes, and the bushes merge 5
-overlapping faceted pent-prism lobes. Prism tris: fan caps
+door-region parts, the wall-region Body/Foundation/windows/canopy and
+Ground_Slab are compound box parts (12 tris per box; Ground_Slab also
+merges 4 low faceted weed clumps); the columns merge the 9-sided shaft
+with 2 plinth/capital boxes, and the bushes merge 5 overlapping faceted
+pent-prism lobes. Prism tris: fan caps
 2nk, fan1 (one fan cap, one flat cap) 2nk - 2, flat caps 2nk - 4.
 Profiles: rect (4), pent (5, house shape: flat full-width bottom, vertical
 sides, shallow ridge), ngon9 (9-sided round column), hip (custom hipped roof
 generator: k rings along x, each ring a trapezoid with flat bottom at the
 eaves and a ridge top that rises over the hip length at each end).
 Shapes that hit their exact counts: Roof 520 = hip k=65 (8k tris);
+Ground_Slab 188 = 9 boxes (108) + 4 pent fan k=2 weed clumps (80);
 Canopy_Column_1/2 114 = ngon9 fan k=5 (90) + 2 boxes (24) each;
 Bush_L/R 100 = 5 pent fan k=2 lobes (20 tris each).
 """
@@ -105,8 +108,8 @@ def _merge_geom(a, b):
 
 def gen_prism(p, pos, size):
     if "lobes" in p:
-        out = ([], [])
-        base = dict((k, v) for k, v in p.items() if k != "lobes")
+        out = gen_boxes(p["boxes"]) if "boxes" in p else ([], [])
+        base = dict((k, v) for k, v in p.items() if k not in ("lobes", "boxes"))
         for (lp, ls, lr) in p["lobes"]:
             sub = dict(base)
             sub["rings"] = lr
@@ -347,6 +350,36 @@ def _step_boxes(x0, x1, y0, y1, z0, z1, front_neg):
     ]
 
 
+def _ground_boxes():
+    return [
+        (-7.70, 7.70, 0.00, 0.15, -5.00, 5.00),      # flat slab 15.4 x 0.15 x 10 (top y 0.15 whole footprint)
+        (-7.70, -3.80, 0.15, 0.22, -5.00, -4.85),    # front curb left of entry (0.15 wide, entry kept clear)
+        (-0.20, 7.70, 0.15, 0.22, -5.00, -4.85),     # front curb right of entry
+        (7.55, 7.70, 0.15, 0.22, -5.00, 5.00),       # +X edge curb (0.15 wide)
+        (-7.70, -7.50, 0.15, 0.19, -4.30, 4.30),     # gravel apron strip left of foundation (0.04 proud)
+        (3.50, 3.70, 0.15, 0.19, -4.30, 4.30),       # gravel apron strip right of foundation
+        (-7.70, 3.70, 0.15, 0.19, 4.10, 4.30),       # gravel apron strip behind foundation
+        (-7.70, 3.70, 0.15, 0.19, -4.30, -4.10),     # gravel apron strip in front of foundation
+        (-3.85, -0.15, 0.15, 0.18, -4.98, -4.10),    # concrete step pad under Step_1
+    ]
+
+
+def _ground_lobes():
+    out = []
+    for (cx, cz, sx, sy, sz) in ((4.65, -4.60, 0.42, 0.08, 0.36), (5.20, 4.55, 0.38, 0.08, 0.32),
+                                 (7.05, 0.20, 0.36, 0.08, 0.34), (-4.55, -4.55, 0.38, 0.08, 0.32)):
+        cy = 0.15 + sy * 0.5
+        out.append(((cx, cy, cz), (sx, sy, sz),
+                    [(round(cz - sz * 0.5, 9), 0.0), (round(cz + sz * 0.5, 9), 0.0)]))
+    return out
+
+
+def ground():
+    """Ground_Slab: flat slab + 9 raised detail boxes + 4 low faceted weed clumps."""
+    return ("Ground_Slab", "Paint", (15.4, 0.23, 10.0), (0.0, 0.115, 0.0), "#B4B2A6", 188, "prism",
+            dict(axis="z", prof="pent", c=0.0, cap="fan", boxes=_ground_boxes(), lobes=_ground_lobes()))
+
+
 def _body_boxes():
     return [
         (-7.47, 3.47, 0.90, 4.30, -3.97, 3.97),     # recessed wall field (0.03 m behind trims)
@@ -513,8 +546,7 @@ BOXES = {
 # (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
     # ---------------- Vault_Paint (25 parts, 3040 tris; all hull) ----------------
-    ("Ground_Slab", "Paint", (15.4, 0.15, 10.0), (0.0, 0.075, 0.0), "#B4B2A6", 260, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", rings=R_SLAB)),
+    ground(),
     compound("Foundation", _foundation_boxes(), "#8C7A64"),
     compound("Body", _body_boxes(), "#D6C3A3"),
     ("Roof", "Paint", (11.0, 0.9, 8.2), (-2.0, 5.05, 0.0), "#8B939C", 520, "hip",
@@ -590,8 +622,8 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 25 and tot == 3040 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
-    assert HULL_TRIS == 3040
+    assert len(PARTS) == 25 and tot == 2968 and len(HULL_PARTS) == 25 and not DETAIL_PARTS
+    assert HULL_TRIS == 2968
     assert len(TILE_PX) == 25 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Vault_Paint" and PREFIX + "_ink" == "Vault_ink"
     for _n in ("Vault_Door", "Vault_Back_Door", "Vault_Win_Front_L", "Vault_Win_Front_R",

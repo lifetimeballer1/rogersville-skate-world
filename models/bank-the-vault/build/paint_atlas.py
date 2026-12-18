@@ -1,4 +1,5 @@
-"""# fixpass6-bank-the-vault-walls
+"""# fixpass7-bank-the-vault-ground
+# fixpass6-bank-the-vault-walls
 # fixpass5-bank-the-vault-doors
 # fixpass4-bank-the-vault-roof
 # fixpass1-bank-the-vault-atlas
@@ -164,44 +165,89 @@ MOSS_L = H("#7C9648")
 
 # ------------------------------------------------------------------ painters -
 def paint_lot(t, col, rng):
+    # fixpass7: clean 3-band concrete slab: crisp 6x4 joint grid, curb border, edge gravel strip, angular patches/leaf clumps; no ell/hatch/wear/cracks.
     light = mix(col, (240, 238, 228), 0.42)
     dark = mix(col, STONE, 0.55)
     deep = mix(STONE, (30, 26, 20), 0.45)
-    t.fill(jit(col, rng, 5))
-    t.poly([(0, 0), (1, 0), (1, 0.24), (0, 0.30)], mix(col, light, 0.30))
-    t.poly([(0, 0.68), (1, 0.62), (1, 1), (0, 1)], dark)
-    # concrete slab joints
-    for k in range(1, 6):
-        u = k / 6.0
-        t.line([(u, 0.0), (u, 1.0)], deep, 1.6)
-        t.line([(u + 0.006, 0.0), (u + 0.006, 1.0)], mix(col, light, 0.35), 0.8)
-    for k in range(1, 4):
-        v = k / 4.0
-        t.line([(0.0, v), (1.0, v)], deep, 1.6)
-        t.line([(0.0, v + 0.008), (1.0, v + 0.008)], mix(col, light, 0.35), 0.8)
-    # gravel patches (#8C7A64) in the joints and along the edges
-    for _ in range(26):
-        cu = rng.uniform(0.03, 0.97); cv = rng.choice([rng.uniform(0.02, 0.10), rng.uniform(0.90, 0.98), rng.uniform(0.05, 0.95)])
-        ru = rng.uniform(0.03, 0.08); rv = rng.uniform(0.015, 0.04)
-        t.ell(cu, cv, ru, rv, jit(STONE, rng, 6))
-        t.ell(cu - ru * 0.2, cv - rv * 0.25, ru * 0.55, rv * 0.5, mix(STONE, light, 0.35))
-    for _ in range(40):
-        cu = rng.uniform(0.03, 0.97); cv = rng.uniform(0.03, 0.97)
-        ru = rng.uniform(0.006, 0.014)
-        t.ell(cu, cv, ru, ru * 0.8, mix(STONE, col, rng.uniform(0.15, 0.55)))
-    cracks(t, rng, deep, 5, 0.06, 0.94, 0.06, 0.92, vertical=True, w=1.3)
-    # weeds (#6E7048) along the edges and in the cracks
-    for _ in range(24):
-        cu = rng.choice([rng.uniform(0.02, 0.98), rng.uniform(0.02, 0.07), rng.uniform(0.93, 0.98)])
-        cv = rng.choice([rng.uniform(0.01, 0.06), rng.uniform(0.94, 0.99), rng.uniform(0.02, 0.98)])
-        ru = rng.uniform(0.020, 0.055); rv = rng.uniform(0.012, 0.030)
-        t.ell(cu + 0.004, cv + 0.004, ru, rv, deep)
-        t.ell(cu, cv, ru, rv, jit(WEED, rng, 8))
-        t.ell(cu - ru * 0.22, cv - rv * 0.24, ru * 0.56, rv * 0.50, mix(MOSS_L, WEED, 0.35))
-    t.hatch(0.03, 0.70, 0.97, 0.97, deep, 14, 0.09, -0.7, 1.25)
-    t.hatch(0.03, 0.05, 0.97, 0.24, mix(light, (255, 255, 255), 0.20), 6, 0.08, -0.55, 1.05)
-    t.wear(light, 4, 1.4)
-
+    gravel = STONE
+    gravel_l = mix(STONE, (240, 238, 228), 0.38)
+    gravel_d = mix(STONE, (30, 26, 20), 0.40)
+    weed = WEED
+    weed_l = mix(WEED, MOSS_L, 0.45)
+    weed_d = mix(WEED, (30, 40, 20), 0.45)
+    # 3 clean value bands
+    t.rect(0.0, 0.0, 1.0, 0.30, mix(col, light, 0.30))
+    t.rect(0.0, 0.30, 1.0, 0.66, col)
+    t.rect(0.0, 0.66, 1.0, 1.0, mix(col, dark, 0.30))
+    # clean panel tone variation (4 x 3 crisp panel tones)
+    for r in range(4):
+        for c in range(6):
+            u0, u1 = c / 6.0, (c + 1) / 6.0
+            v0, v1 = r / 4.0, (r + 1) / 4.0
+            if (r + c) % 2 == 0:
+                t.rect(u0, v0, u1, v1, mix(col, light, 0.10))
+            else:
+                t.rect(u0, v0, u1, v1, mix(col, dark, 0.10))
+    # crisp 6 x 4 joint grid
+    for c in range(1, 6):
+        u = c / 6.0
+        t.line([(u, 0.0), (u, 1.0)], deep, 1.8)
+        t.line([(u + 0.006, 0.0), (u + 0.006, 1.0)], mix(col, light, 0.45), 0.7)
+    for r in range(1, 4):
+        v = r / 4.0
+        t.line([(0.0, v), (1.0, v)], deep, 1.8)
+        t.line([(0.0, v + 0.008), (1.0, v + 0.008)], mix(col, light, 0.45), 0.7)
+    # edge gravel strip: crisp border frame, 0.04 wide
+    e = 0.04
+    g2 = mix(gravel, col, 0.25)
+    t.rect(0.0, 0.0, 1.0, e, g2)
+    t.rect(0.0, 1.0 - e, 1.0, 1.0, g2)
+    t.rect(0.0, e, e, 1.0 - e, g2)
+    t.rect(1.0 - e, e, 1.0, 1.0 - e, g2)
+    t.line([(0.0, e), (1.0, e)], deep, 1.2)
+    t.line([(0.0, 1.0 - e), (1.0, 1.0 - e)], deep, 1.2)
+    t.line([(e, e), (e, 1.0 - e)], deep, 1.2)
+    t.line([(1.0 - e, e), (1.0 - e, 1.0 - e)], deep, 1.2)
+    # clean concrete curb border bands along the +X (right) and front (bottom) edges
+    cb0, cb1 = 0.04, 0.10
+    curb = mix(col, light, 0.40)
+    t.rect(1.0 - cb1, 0.0, 1.0 - cb0, 1.0, curb)
+    t.rect(1.0 - cb1, 0.0, 1.0 - cb1 + 0.012, 1.0, mix(col, light, 0.62))
+    t.line([(1.0 - cb1, 0.0), (1.0 - cb1, 1.0)], deep, 1.3)
+    t.line([(1.0 - cb0, 0.0), (1.0 - cb0, 1.0)], deep, 1.3)
+    t.rect(0.0, 1.0 - cb1, 1.0, 1.0 - cb0, curb)
+    t.rect(0.0, 1.0 - cb1, 1.0, 1.0 - cb1 + 0.012, mix(col, light, 0.62))
+    t.line([(0.0, 1.0 - cb1), (1.0, 1.0 - cb1)], deep, 1.3)
+    t.line([(0.0, 1.0 - cb0), (1.0, 1.0 - cb0)], deep, 1.3)
+    # 5 compact angular gravel patches (6-sided polygons, 3 clean tones, no ellipses)
+    patches = [
+        (0.20, 0.18, 0.050, 0.034), (0.47, 0.34, 0.042, 0.030), (0.72, 0.61, 0.048, 0.032),
+        (0.30, 0.70, 0.044, 0.030), (0.62, 0.82, 0.040, 0.028),
+    ]
+    for (cu, cv, ru, rv) in patches:
+        pts = [(cu - ru, cv - rv * 0.25), (cu - ru * 0.25, cv - rv), (cu + ru * 0.70, cv - rv * 0.70),
+               (cu + ru, cv + rv * 0.20), (cu + ru * 0.20, cv + rv), (cu - ru * 0.70, cv + rv * 0.60)]
+        t.poly(pts, gravel)
+        t.poly([(cu - ru * 0.45, cv - rv * 0.35), (cu + ru * 0.35, cv - rv * 0.45),
+                (cu + ru * 0.10, cv + rv * 0.15), (cu - ru * 0.35, cv + rv * 0.20)], gravel_l)
+        t.poly([(cu + ru * 0.10, cv + rv * 0.35), (cu + ru * 0.80, cv + rv * 0.10),
+                (cu + ru * 0.30, cv + rv * 0.85)], gravel_d)
+        t.line(pts + [pts[0]], deep, 0.9)
+    # 5 crisp angular leaf weed clumps at joint crossings/corners (no ellipses/hatch)
+    clumps = [(0.17, 0.27), (0.52, 0.47), (0.82, 0.22), (0.36, 0.73), (0.77, 0.74)]
+    for (cu, cv) in clumps:
+        leaves = [(-0.045, 0.010, 0.040, 0.022, -0.5, weed_d),
+                  (0.040, 0.020, 0.044, 0.024, 0.4, weed),
+                  (-0.010, -0.035, 0.038, 0.020, 0.1, weed_l),
+                  (0.030, -0.030, 0.032, 0.018, -0.6, weed)]
+        for (du, dv, ru, rv, ang, cc) in leaves:
+            pts = []
+            for k in range(5):
+                a = 2.0 * math.pi * k / 5.0 + ang
+                rr = 1.0 if k % 2 == 0 else 0.55
+                pts.append((cu + du + ru * rr * math.cos(a), cv + dv + rv * rr * math.sin(a)))
+            t.poly(pts, cc)
+            t.line(pts + [pts[0]], deep, 0.8)
 
 def paint_limestone(t, col, rng):
     # fixpass6: clean 3-band limestone body, crisp ashlar courses, plinth/belt/cornice bands; no hatch/wear/cracks/ivy.
