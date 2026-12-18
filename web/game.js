@@ -648,14 +648,15 @@ const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 // look in place and records the reason for the debug probe, never a console
 // error. The post chain is created before resize() so its targets follow the
 // first pixel ratio.
-let atmosphere = null, lighting = null, post = null, dressing = null;
+let atmosphere = null, lighting = null, post = null, dressing = null, filmicPost = null;
 try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
 try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
 catch (err) { window.__rsw.visualError = 'lighting: ' + err.message; }
 try {
+  filmicPost = createVisualPost({ renderer, scene, camera });
   post = createNoirToggle({
-    filmic: createVisualPost({ renderer, scene, camera }),
+    filmic: filmicPost,
     createNoir: () => createComicLook({ renderer, scene, camera }),
     storage: profileStore,
     quality: 1,
@@ -817,7 +818,7 @@ try {
   weatherState = weather.state();
   window.__rsw.weather = () => weatherState;
 } catch (err) { window.__rsw.visualError = 'weather: ' + err.message; }
-window.__rsw.visual = { atmosphere, lighting, post, dressing };
+window.__rsw.visual = { atmosphere, lighting, post, dressing, filmic: () => filmicPost };
 
 // Minimal seeded rain (rain_hook.js): line streaks around the player, driven
 // by __rsw.setRainRate override, else PR #18 weather state if present
