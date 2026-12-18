@@ -719,3 +719,95 @@ Night median = own object-pixel mask (non-green, luma 6–200) inside the tight 
 - 2026-12-18, node names: actual empties are `Vault_<Part>`; spec node contract uses bare `Door`/`Win_*`/`Canopy*` and does not list roof nodes. Why: spec match must be exact for a passing score. Result: spec 0/2, fix is text or rename.
 - 2026-12-18, model PR: #146 is open at head c68cba2 and mergeable clean, so no new model PR was opened. Why: one open PR already covers `model/bank-the-vault` -> docs PR only. Result: PR #146 stays the model PR; this audit is in a docs PR.
 - 2026-12-18, score: 2 (gates) + 0 (spec) + 0 (style) + 0 (paint) + 2 (raised form) = **4/10 FAIL**. Why: hard gates alone do not pass the 8/10 bar; roof paint still has the wavy hatch/blob look and no fasteners. Result: ISSUES, fixes above.
+
+## Audit: library-the-archive — doors, walls and ground region re-check (head 6c59926)
+
+- **Date:** 2026-12-18. **Target:** PR #134, branch `model/library-the-archive`, live remote head `6c59926` (checked with `git ls-remote`; runner head matches). **Branch:** `audit/library-the-archive-regions` off `origin/feat/rogersville-skate-world` at `14be1d7`. **Scope:** doors, walls, ground only. Roof is not re-audited (PASS 8 at `2ea3666`). Queue files on the queue branch are not edited.
+- **Artifact:** `models/library-the-archive/library-the-archive.glb` 836,996 B, SHA-256 `269d72c79d28a2cc844a6956b6d4734f25dcc53fd43fa75f85d6071f7de2095d` (matches the brief); manifest entry bytes 836,996; atlas `library-the-archive-paint.png` 25,329 B, byte-identical to the PNG embedded in the GLB. The LB4–LB7 code (`2721041`) is what produced the `2ea3666` build: the GLB and atlas PNG have not changed byte since `2ea3666`; the doors/walls/ground build commits `8d4c09f`, `c67187d`, `a6dd216`, `6c59926` only changed `.blend` and `build.log`. The LB5–LB7 code and tiles are present in this head.
+- **Skills:** `create-game-assets` (parse the real GLB and atlas, check geometry, UV, luma, ink, evidence rules); pstack-agent-direction way (hard gates first, evidence from the artifact, plain decision log, ranked exact fixes).
+- **Evidence opened directly:** live GLB and atlas from `origin/model/library-the-archive`; `build/layout.py`, `build/paint_atlas.py`, `build/build.log`, `models/specs/library-the-archive.md`, `fixpass/library-the-archive/README.txt` and `apply6_doors.py`/`apply7_walls.py`/`apply8_ground.py`; rest of `apply*` not re-read. Own pure-Python GLB/PNG parser: 35 nodes, 2 materials, 2 meshes, 32 paint components matched to all 32 layout rows (max error 0.000001 m), 32 closed paint shells + 32 closed ink shells (0 boundary/non-manifold), per-triangle UV Jacobian anisotropy, per-part AABB overlaps, ink outward growth and inward-fold test, atlas full decode; full atlas viewed and 2× crops of every door, wall and ground tile viewed.
+- **Not opened / not verified:** `library-the-archive.blend`; `refs/roger-library-the-archive-ref-sheet.webp`; Blender build not re-run; **no render, screenshot, `docs/qa-log.md` line or verify PR exists for this model** — style, silhouette and 390 px readability are judged from the atlas and geometry only. **Evidence status: BLOCKED for in-engine visual PASS.**
+
+### Hard gates (whole artifact, this head)
+
+| Gate | Cap | Measured | Result |
+|---|---|---|---|
+| Paint tris | 6,000 | 5,096 | PASS |
+| Ink tris / total tris | total 20,000 | 5,096 / **10,192** | PASS |
+| Draws / materials | 3 / 2 | 2 / 2 (`Library_Paint`, `Library_ink`) | PASS |
+| GLB size | < 1.5 MB (1,536 KB) | 836,996 B (817.4 KB), plain GLB, 0 anim/skins, only `KHR_materials_specular` | PASS |
+| Nodes / empties | root + 2 meshes + 32 preserved empties | 35 nodes, all 32 `Library_<Part>` empties present | PASS |
+| Bounds / top | x -8..8, y 0..7, z -6..6; ink top clamp 7.030 | paint exact x -8..8, y 0..7, z -6..6; ink x -8.0318..8.0302, y 0..7.030, z -6.030..6.0318 | PASS |
+| Atlas min luma / near-black | >= 40, no px < 30 | min **40.20** (Door_Lantern), mean 102.92; 0 px < 30, 0 px < 40, 0 pure black/white; 1024×1024 RGB; all 32 tiles >= 40.2 | PASS (pass-1 near-black 26.2 / 2,148 px < 30 is closed) |
+| Ink growth | <= 45 mm | build log `maxdisp=0.0450 clamped=814 grounded=80`; measured bbox growth max **40.3 mm** (Roof y-), doors 35.5 mm (Door_Transom), walls 35.5 mm (Column_L), ground 30.2 mm (Ramp_Slab); 0 beyond 45 mm | PASS at the cap (814 of 2,612 ink verts hit the 45 mm clamp — line weight is not a uniform 30 mm) |
+| UV anisotropy | aspect-fit | 5,096 tris: median **1.03**, p95 1.2, max **1.4**, 0 tris > 5x (pass-1 133.5x and 164 tris > 50x are closed) | PASS |
+| Part rows / closed shells | 32 rows exact, hull closed | 32/32 rows exact, 32/32 paint shells and 32/32 ink shells closed, 0 non-manifold | PASS |
+| Near-black / lettering / transparency | none | no lettering on plaque or panels; no emission/transparent planes; paint roughness 0.95, doubleSided true, `COLOR_0` present; ink #2A1C14 (0.0232, 0.0116, 0.0070), specular 0, cull ON | PASS |
+
+### Decision log (plain)
+
+1. Checked the live remote first: `model/library-the-archive` is `6c59926` (the runner earlier reported `c7f84a5`; the live head is `6c59926`); GLB size/SHA match the brief exactly. PASS on artifact identity.
+2. Confirmed from git history and `build.log` that LB4–LB7 code was committed at `2721041` before the `2ea3666` build; GLB and PNG are unchanged since `2ea3666`. So the "GLB unchanged" commits are expected, and the doors/walls/ground fixes are in the artifact.
+3. Parsed GLB and atlas from bytes (no numpy/PIL in this workspace; own decoders). Hard gates all pass. UV fixed (max 1.4x). Near-black fixed (min 40.20, 0 px < 30). Ink clamped at 45 mm on 814 verts; outward max 40.3 mm.
+4. Viewed full atlas + crops: all door/wall/ground tiles have clean 3 vertical value bands, crisp outlines, small square fasteners, no hatch, blobs, smear or wear marks. No removed helper (`hatch`, `blobs`, `wear`, `ellipses`, `grain`, `cracks`) is called by the LB5–LB7 painters.
+5. Found ground geometry defect: LB7 raised the landing to y 0.48..0.68 and moved it to z -5.075..-4.425. Foundation front is z -4.40 and doors/columns bottom is y 0.62. Result: 25 mm gap between landing and foundation, landing rear 0.425 m unsupported with a 0.36 m open slot under it, landing top 60 mm above the door bottoms/column bases, columns and doors sunk 60 mm behind the landing edge.
+6. Found ramp-side trap miss: side door front face x 6.98, Ramp_Slab starts x 7.00 (20 mm gap), ramp z -1.7..2.9 covers only 0.8 m of the 1.0 m side door (z 2.1..3.1).
+7. Found `paint_ground` bug: the joint grid (7 vertical + 5 horizontal lines) is drawn, then a filled inset rect `(0.075, 0.15, 0.925, 0.917)` overpaints every interior joint. The 16×12 m slab therefore has joints only in the outer border; ~13.6 × 9.2 m is one flat brown field.
+8. Checked walls contacts: windows/doors are 0.02 m into Body (intended seat), proud 0.18; bushes clear of Body; AC clear of Body/Foundation; only Foundation×Bush_Front 2 cm graze (0.006 m³). Plaque bottom y 3.75 overlaps Pediment top 3.825 by 0.075 m (0.032 m³) — hidden intersection. Door leaves leave a 5 cm gap at the centre line.
+9. Scored each region 5 × 2 pts. Doors 8 PASS (borderline), walls 8 PASS (borderline), ground 5 FAIL. Because ground fails, the building is not yet a region-pass.
+
+---
+
+### Region 1 — Doors (Door_Leaf_L/R, Door_Transom, Door_Lantern, Door_Side, Plaque) — **8/10 PASS (borderline)**
+
+| Part (2 pts) | Score | Finding |
+|---|---:|---|
+| Hard gates | 2/2 | All artifact gates pass (above). Region ink outward 35.5 mm ≤ 45; seams closed. |
+| Spec match | 2/2 | LB5 rows match layout (leaves 0.95×2.5×0.20 at z -4.28, transom 2.0×0.32×0.20, lantern 0.18×0.30×0.20, side 0.20×2.2×1.0, plaque 2.4×0.5×0.18); leaves/transom/lantern/plaque front at z -4.38, 0.18 m proud of Body (-4.20), 0.02 m seated; lantern y 2.15..2.45 on brick wall; doors start y 0.62; blank panels and blank plaque, no lettering. P2: leaves leave a 0.05 m centre gap (x -0.975..-0.025, 0.025..0.975); plaque overlaps Pediment top by 0.075 m; upper 0.04 m of Door_Side stands clear of the 0.02 m ramp gap (see ground). |
+| Style / ink | 2/2 | Clean 3 value bands, crisp seam/panel/frame outlines, small square fasteners, brass handle, iron hinges, brass/iron highlights; no hatch, blobs, smear or wear. Closed 0.03 m ink shell, 0 near-black. P2: Door_Transom ink folds inward 11.5 mm; transom is only 0.32 m tall so the painted cream frame loses a third of its face. |
+| Paint / atlas | 1/2 | Tiles are clean and readable but flat: 6–17 colours per tile, plain fill panels, no brush edge, no edge wear or dirt run at handle/hinges, tile-wide vertical bands do not follow the door form; the two leaves reuse one painter (mirrored), lantern is 4 flat panes + grid. Reads as clean cel/vector, not hand-painted Telltale craft. |
+| Raised form / detail | 1/2 | Real-depth change is only +0.02 m front projection (0.16 → 0.18 m proud) on plain box prisms; panels, hinges and handle are paint only — no recessed/raised panels, no 3D knob/pull, no casing or threshold relief. |
+
+**Verdict: PASS 8/10, borderline — no must-fix for the pass mark.** Fixes if the coder wants a safe margin:
+1. Paint: add hand-painted wear and form-aware value (chipped panel edges, dirt at handle/hinges, streak under hinges, 3-band lighting from top-left per panel, 12+ extra tones); give L and R leaves distinct wear.
+2. Geometry: add real relief — raised casing/surround, inset or chamfered panels, a separate 3D pull/handle bar and hinge straps; raises detail score without breaking the 6,000 cap (doors use 614 paint tris).
+3. Close the 5 cm gap between Door_Leaf_L/R at x=0 (width 0.95 → 0.975 at ±0.5, or centre ±0.475); lift Plaque to y 3.86..4.36 so it sits above Pediment top 3.825 with no 0.075 m intersection (or lower Pediment top to 3.75).
+4. Rebuild ink on Door_Transom so the inward fold drops below 5 mm (currently 11.5 mm).
+
+### Region 2 — Walls (Foundation, Body, Column_L/R, Pediment, 8 windows, AC_Unit, Bush_Front/Rear) — **8/10 PASS (borderline)**
+
+| Part (2 pts) | Score | Finding |
+|---|---:|---|
+| Hard gates | 2/2 | All artifact gates pass. Region ink outward 35.5 mm (Column_L) ≤ 45; shells closed. |
+| Spec match | 2/2 | LB6 rows exact: columns 0.32×2.86×0.32 at x ±1.6, y 0.62..3.48; Pediment 3.8×0.35×1.04 at z -4.7; front windows 0.20 deep at z -4.28 (0.18 proud, 0.02 seated), side windows/Door_Side 0.20 deep at x ±6.88; AC 1.2×0.94×0.8 at (-6.6, 0.59, 5.6); Bush_Front 1.6×1.2×1.24 at (-7.2, 0.72, -5.0), Bush_Rear 1.04×1.5×0.8 at (7.4, 0.87, 5.6). Bushes clear of Body (trap met); AC clear of Body/Foundation; windows hulled, no transparent planes; boarded front windows + one boarded side. P2: Foundation×Bush_Front 0.6×0.5×0.02 m graze (0.006 m³). |
+| Style / ink | 2/2 | Clean 3 bands, crisp brick/stone courses, boards/X-braces/nails, window muntins and diagonal glints, louver lines + fan grille + rust patch, dentil band + brick shadow on Pediment, fasteners; no hatch/blobs/smear. Ink closed 0.03 m; 0 near-black. P2: Column_L/R ink folds inward 28.2 mm (40 verts), Bush_Front/Rear 18.2 mm (176 verts each) — hidden inside but line weight uneven. |
+| Paint / atlas | 1/2 | Flat vector fills, 8–16 colours per tile; brick and stone are uniform courses with no per-brick tone shift, mortar break, damp/dirt band or worn bricks; 4 identical boarded front tiles and 3 identical glass side tiles; Bush tile (5 colours) is 12 sparse diamond polygons on 3 bands — reads as a leaf pattern, not a bush mass. |
+| Raised form / detail | 1/2 | Real 0.03 m brick-course / 0.02 m stone-course corrugation and proud windows/columns give true relief, but LB6 "raised" is only 0.02–0.04 m thickening: Pediment is a flat rect prism (23 flat rings), windows/AC/bushes are plain boxes, AC grille and bush leaves are paint only, no sill/header/casing geometry. |
+
+**Verdict: PASS 8/10, borderline — no must-fix for the pass mark.** Fixes if the coder wants a safe margin:
+1. Paint: hand-painted material variation (per-brick tone jitter, mortar shadow gaps, damp band/dirt splash at foundation top, worn corners, streaked rust under AC); break the full-tile vertical bands into form-aware light/mid/shadow.
+2. Overhaul the Bush tile: overlapping leaf clumps at 3 sizes filling the tile, deep shadow pockets, 3 greens + highlights, no bare background; raise colour count from 5.
+3. Add tile variants (or UV offsets) for the 4 boarded front windows and 3 glass side windows so the facade is not one repeated board pattern.
+4. Geometry: give Pediment dentil/inset relief, window sills/headers and a 2–3 cm recess/frame, raised AC grille bars/cage, multi-lobe bush volumes; trim, not replace, to keep paint ≤ 6,000 (walls use 3,226 of 5,096 tris).
+5. Clear Foundation×Bush_Front 2 cm overlap; rebuild Column_L/R and Bush ink shells so no vertex folds inward more than 5 mm.
+
+### Region 3 — Ground (Ground_Slab, Step_Lower, Step_Upper, Landing, Ramp_Slab, Ramp_Rail, Ramp_Post_1/2) — **5/10 FAIL**
+
+| Part (2 pts) | Score | Finding |
+|---|---:|---|
+| Hard gates | 2/2 | All artifact gates pass. Region ink outward 30.2 mm (Ramp_Slab) ≤ 45; shells closed; no luma/UV fail. |
+| Spec match | 0/2 | Three sheet traps fail. (1) **Landing does not meet Foundation:** Landing z -5.075..-4.425, Foundation front z -4.40 → **0.025 m gap**. (2) **Doors do not start at landing top:** Landing top y **0.68**, door/column bottoms y **0.62** → landing stands 0.06 m above them (columns sunk 0.06 m into landing, 0.006 m³ each; door sill 0.06 m below landing top and landing back edge 0.045 m in front of door face). (3) **Ramp does not touch side door:** Door_Side face x 6.98, Ramp_Slab x 7.00..8.00 → **0.020 m gap**; ramp z -1.7..2.9 covers only 0.8 m of the 1.0 m door (door z 2.1..3.1). Landing geometry: supported on Step_Upper only over z -5.075..-4.85 (0.225 m); the rear **0.425 m hangs over a 0.36 m open void** (landing bottom y 0.48, Ground_Slab top y 0.12), and the 25 mm gap to Foundation opens that void to see through at the threshold. Step stack actual y 0.12..0.30, 0.30..0.48, 0.48..0.68 (LB7 note) vs base spec trap text 0.12/0.28/0.44/0.62 (stale table/trap). Ramp_Slab sits on Ground_Slab top 0.12; Ramp_Rail y 1.41..1.61 on posts y 0.12..1.42 (0.01 m overlap) — rail/ramp support passes. |
+| Style / ink | 1/2 | Step/Landing/Ramp_Slab/Ramp_Rail/Post tiles: clean 3 bands, crisp block joints, fasteners, no hatch/blobs/smear. **Ground_Slab tile:** `paint_ground` draws the joint grid (u = k/8, v = k/6) and then overpaints it with the inset fill rect `(0.075, 0.15, 0.925, 0.917)` → zero visible joints in the interior; only border joints survive. So the "crisp slab joints" claim is false for the main slab. |
+| Paint / atlas | 1/2 | Ground_Slab (256 px, 13 colours): ~0.85 × 0.77 of the tile is one flat brown-grey rectangle; 12 identical two-rect weed stamps run along the top/bottom border only; no interior joints, stains, patches or tone break; 3 bands stretch across ~5.3 m each on the 16×12 m slab. Ramp_Rail/Post tiles are almost plain green bands. Step/Landing/Ramp_Slab tiles are clean but flat 8–9 colour grids. |
+| Raised form / detail | 1/2 | Real stacked treads/landing and a 0.5 m-high ramp with rail on two posts exist, but every part is a plain box prism; no nosing/lip, curb, edge band, rail bracket, handrail profile or slab relief; LB7 "raised" is 0.02–0.04 m thickening only. Ground uses 832 paint tris (headroom to 6,000). |
+
+**Verdict: FAIL 5/10.** Exact must-fix for the coder, in order:
+1. **Rebuild Landing as a solid stoop and close the trap contacts** (do this first; it also fixes the doors/walls contact): set Landing to size `(3.8, 0.50, 0.675)` at `(0.0, 0.37, -4.7375)` → x ±1.9, **y 0.12..0.62**, **z -5.075..-4.400**. It now sits on Ground_Slab (y 0.12), butts Foundation front at z -4.40 (0 gap), top y 0.62 is flush with door bottoms and column bases (0 sunk), and the rear has no void. Trim Step_Upper to butt the landing: size `(3.2, 0.18, 0.575)` at `(0.0, 0.39, -5.3625)` → z -5.65..-5.075, top y 0.48; its rear face is hidden inside the landing only if left at 0.8 — trimming removes the 0.130 m³ hidden overlap. Keep Step_Lower `(3.6, 0.18, 1.0)` at `(0, 0.21, -5.5)`; treads are then 0.18 + 0.18 + 0.14 risers. Update the LB7 spec note and the parts table (dims/positions) to match.
+2. **Close the ramp to the side door:** set Ramp_Slab size `(1.04, 0.50, 4.8)` at `(7.48, 0.37, 0.70)` → x 6.96..8.00 (0.02 m under the Door_Side face 6.98, top y 0.62 flush with the door bottom), z -1.70..3.10 (covers the full 1.0 m door width). Update Ramp_Rail to length 4.8 at z 0.70 (z -1.7..3.1) so posts at z -1.5 and 2.7 stay inside; check Ramp_Rail/Post face and the 1.41..1.61 height. No new overlap with Body (x ≥ 6.96 > 6.80).
+3. **Fix Ground_Slab tile:** in `paint_ground` draw the inset concrete field first, then draw the joint grid across the full tile (or add 2–3 large panels with 1.5–2 cm dark joint lines and lighter joint lips) so every 2–3 m of the 16×12 m slab reads a joint; add per-panel slight tone variation and 2–3 stain/wear patches; move the 12 identical border weed stamps into varied clumps at corners/joints (vary size/rotation/count, 3 greens) instead of a repeating border strip.
+4. **Raise real form/detail (optional for 8, useful):** add 1.5–2 cm tread nosings on Step_Lower/Step_Upper/Landing, a 2–3 cm raised edge band or curb on Ground_Slab, rail brackets/plates where Ramp_Rail meets the posts, and a non-rect handrail cap; keep the paint total ≤ 6,000 (832/5,096 used).
+5. **Global ink cap caveat:** build log clamps 814 of 2,612 ink verts at 45.0 mm (`grounded=80`). Ink is capped, not uniformly 30 mm; reduce the solidify clamp target toward 0.030–0.035 m and re-check line weight across regions.
+
+### PR #134 region re-check verdict
+
+**FAIL overall — doors 8 PASS, walls 8 PASS, ground 5 FAIL.** Hard gates pass on this head (5,096 paint / 10,192 total / 2 draws / 836,996 B / atlas min luma 40.20, 0 px < 30 / UV max 1.4x / ink max 40.3 mm with clamp at 45 mm / 32 closed parts). Doors and walls pass at exactly 8 (clean 3-band tiles, crisp seams, fasteners, no hatch/blobs/smear, real proud geometry), held back by flat vector paint craft and box-only relief; ground fails on the landing/foundation/door geometry (25 mm gap, 0.425 m unsupported overhang, 0.06 m threshold mismatch), the 20 mm ramp-to-door gap, and the Ground_Slab tile whose interior joints are overpainted. No render or screenshot exists for this GLB, so the visual PASS is **not verified in engine at 390 px** (BLOCKED evidence).
