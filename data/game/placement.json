@@ -12299,6 +12299,54 @@
     "Lauderdale County 86",
     "Lauderdale County 92"
    ]
+  },
+  {
+   "anchor": [
+    1946.4,
+    -2256.8
+   ],
+   "confidence": "estimated",
+   "id": "sign:route:lee-hickory-approach",
+   "junction": [
+    1960.79,
+    -2257.37
+   ],
+   "names": [
+    "Hickory Drive",
+    "Lee Street"
+   ]
+  },
+  {
+   "anchor": [
+    1110.5,
+    -1860.3
+   ],
+   "confidence": "estimated",
+   "id": "sign:route:lee-turner-lane-return",
+   "junction": [
+    1117.49,
+    -1853.26
+   ],
+   "names": [
+    "Lee Street",
+    "Turner Lane"
+   ]
+  },
+  {
+   "anchor": [
+    1106.5,
+    -1838.3
+   ],
+   "confidence": "estimated",
+   "id": "sign:route:turner-lane-lee-approach",
+   "junction": [
+    1117.49,
+    -1853.26
+   ],
+   "names": [
+    "Lee Street",
+    "Turner Lane"
+   ]
   }
  ],
  "summary": {
@@ -12310,6 +12358,6 @@
   },
   "hooks_in": 1589,
   "parked_cars": 196,
-  "street_signs": 184
+  "street_signs": 187
  }
 }

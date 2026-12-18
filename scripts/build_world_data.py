@@ -282,6 +282,11 @@ def build_snapshot_buildings(existing_ids: set[str]) -> list[dict]:
 # (1110,-1088) 18x26m ("church"); the SWWest NE house at (60,-1820) is a
 # 1-storey house ("house", SWWestProps_Details roof quads). Unmatched ghost
 # masses fall back to kind "yes" (OSM unspecified, the dominant kind here).
+# NOTE: this centre is a matcher for the actual GLB mass (within 5 m) and
+# must stay at (1110,-1088) or the record loses its id/kind. The gameplay
+# church placement was relocated west off Turner Lane in
+# tools/build_layout_corridor.py; the old mass is cut at runtime by the
+# layout mapClearBoxes entry until the Blender map is rebuilt.
 GLB_AUTHORED = (
     ((1110.0, -1088.0), "church", "glb/authored/umc-51-turner-lindsey",
      "Tier1_Skate_Plazas_And_Pads"),

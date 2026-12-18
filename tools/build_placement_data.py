@@ -65,6 +65,23 @@ HOME_1205 = (150.0, -685.0)      # Layout A claimable white house
 HOME_CLEAR_M = 20.0              # 16x16 m claim lot + gate buffer
 SPAWN_1295 = (26.0, -630.0)      # Layout A Day-1 spawn (cars only)
 SPAWN_CLEAR_M = 12.0
+# Near-side approach signs for the two turns on the 1295 -> Strip drive
+# (2026-12-18 travel beats). The hook system places one far-side sign per
+# junction (hook:sign:0059 Turner Lane/Lee, hook:sign:0068 Lee/Hickory);
+# these add the approach poles a driver actually reads before the turn.
+# Scene metres, junction coords from the existing hook sign records,
+# anchors verified clear of every road ribbon and building in town.json.
+EXTRA_ROUTE_SIGNS = (
+    {"id": "sign:route:turner-lane-lee-approach",
+     "anchor": [1106.5, -1838.3], "junction": [1117.49, -1853.26],
+     "names": ["Lee Street", "Turner Lane"], "confidence": "estimated"},
+    {"id": "sign:route:lee-hickory-approach",
+     "anchor": [1946.4, -2256.8], "junction": [1960.79, -2257.37],
+     "names": ["Hickory Drive", "Lee Street"], "confidence": "estimated"},
+    {"id": "sign:route:lee-turner-lane-return",
+     "anchor": [1110.5, -1860.3], "junction": [1117.49, -1853.26],
+     "names": ["Lee Street", "Turner Lane"], "confidence": "estimated"},
+)
 APRON_WIDTH_M = 3.4
 GRAVEL_OVER_M = 28.0             # longer drive = rural gravel (estimated)
 
@@ -199,6 +216,7 @@ def build_placement(hooks_doc: dict) -> dict:
             })
         else:
             excluded[f"{h['kind']}:unknown_kind"] += 1
+    signs.extend(dict(s) for s in EXTRA_ROUTE_SIGNS)
     for rows in (signs, cars, aprons):
         rows.sort(key=lambda r: r["id"])
     return {
@@ -231,7 +249,7 @@ def check_placement(doc: dict, hooks_doc: dict) -> list[str]:
             if r["id"] in seen:
                 failures.append(f"{r['id']}: duplicate record")
             seen.add(r["id"])
-            if r["id"] not in hook_ids:
+            if r["id"] not in hook_ids and not r["id"].startswith("sign:route:"):
                 failures.append(f"{r['id']}: not a hook id")
             if r["confidence"] != "estimated":
                 failures.append(f"{r['id']}: confidence must stay estimated")

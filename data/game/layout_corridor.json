@@ -105,12 +105,12 @@
    "id": "church",
    "modelId": "country-church",
    "anchor": [
-    1108.2,
-    -1090.6
+    1065,
+    -1091
    ],
    "zone": "homestead",
    "blueprint": null,
-   "anchorSource": "building override / town centroid, close not exact; actual roads unchanged"
+   "anchorSource": "relocated west off Turner Lane 2026-12-18: authored centroid sat in the road; actual roads unchanged"
   },
   {
    "id": "redrock",
@@ -157,6 +157,21 @@
    "anchorSource": "building override / town centroid, close not exact; actual roads unchanged"
   }
  ],
+ "mapClearBoxes": [
+  {
+   "id": "umc-51-old-mass",
+   "anchor": [
+    1110,
+    -1088
+   ],
+   "yaw": 0,
+   "footprint": [
+    20,
+    28
+   ],
+   "reason": "cut old Blender-map church mass left in Turner Lane after placement moved west; spawns nothing"
+  }
+ ],
  "placements": [
   {
    "id": "glb/authored/swwest-ne-house",
@@ -179,8 +194,8 @@
    "zone": "homestead",
    "modelId": "country-church",
    "anchor": [
-    1108.2,
-    -1090.6
+    1065,
+    -1091
    ],
    "yaw": 46.1,
    "footprint": [
@@ -188,7 +203,7 @@
     26
    ],
    "confidence": "estimated",
-   "source": "town.json building centroid (close, not exact)"
+   "source": "relocated west off Turner Lane 2026-12-18 (authored centroid was in the road)"
   },
   {
    "id": "osm/way/1543249582",

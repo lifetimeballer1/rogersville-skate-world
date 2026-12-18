@@ -18,7 +18,7 @@ export const GUIDE_STEPS = [
   { id: 'strip', text: 'Push on to The Strip' },
 ];
 export const GUIDE_DESTINATIONS = Object.freeze({
-  church: Object.freeze({ x: 1108.2, y: -1090.6, radius: 35, name: 'First Light Chapel' }),
+  church: Object.freeze({ x: 1065, y: -1091, radius: 50, name: 'First Light Chapel' }), // west of Turner Lane; radius reaches the road
   strip: Object.freeze({ x: 2180, y: -2650, radius: 45, name: 'The Strip' }),
 });
 

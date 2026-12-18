@@ -64,7 +64,11 @@ def synthetic_hooks():
 def test_build_filters_and_converts():
     doc = bpd.build_placement(synthetic_hooks())
     assert doc["frame"] == "town.json scene metres"
-    assert [s["id"] for s in doc["street_signs"]] == ["hook:sign:0000"]
+    # hook signs from the synthetic doc + the 3 route approach signs
+    assert [s["id"] for s in doc["street_signs"]
+            if s["id"].startswith("hook:")] == ["hook:sign:0000"]
+    assert sum(s["id"].startswith("sign:route:")
+               for s in doc["street_signs"]) == 3
     assert doc["street_signs"][0]["names"] == ["Main Street", "Oak Avenue"]
     assert math.dist(doc["street_signs"][0]["anchor"], (1000, -2000)) < 0.5
     assert [c["id"] for c in doc["parked_cars"]] == ["hook:car:0000"]
