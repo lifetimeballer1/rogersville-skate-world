@@ -16,11 +16,13 @@ const PRESET_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
 // Art-directed sky palettes. The game presets own the sun, exposure and fog;
 // these values keep the sky itself from washing out under ACES tone mapping.
 const SKY_LOOKS = {
-  Dawn:   { top: 0x3d4c5a, mid: 0x8c908c, horizon: 0xe8c9a2, ground: 0x83725d, haze: 0.85, cloud: 0xefd6b8, cloudOpacity: 0.40, sunGlow: 0.28 },
-  Noon:   { top: 0x5b7078, mid: 0x9aa8a3, horizon: 0xe7d7ba, ground: 0x8d7d64, haze: 0.74, cloud: 0xf2e4ca, cloudOpacity: 0.40, sunGlow: 0.22 },
-  Golden: { top: 0x4b5b69, mid: 0xa39a8c, horizon: 0xe7b985, ground: 0x92795a, haze: 0.92, cloud: 0xedc69b, cloudOpacity: 0.46, sunGlow: 0.38 },
-  Dusk:   { top: 0x2b3442, mid: 0x625f63, horizon: 0xa88d79, ground: 0x47413a, haze: 0.78, cloud: 0x9c8e84, cloudOpacity: 0.26, sunGlow: 0.22, moon: [0.35, 0.10, -0.93] },
-  Night:  { top: 0x0c1624, mid: 0x152232, horizon: 0x1f2a36, ground: 0x0f1318, haze: 0.30, cloud: 0x2c3744, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
+  // Slice 1 grade: cooler, darker, desaturated. Warmth survives only low
+  // on the horizon at dawn/golden; dusk ground falls to blue-grey fast.
+  Dawn:   { top: 0x33424f, mid: 0x7d8a8c, horizon: 0xd9b48f, ground: 0x6d6152, haze: 0.88, cloud: 0xdcc7ab, cloudOpacity: 0.36, sunGlow: 0.26 },
+  Noon:   { top: 0x4d626c, mid: 0x8b989a, horizon: 0xd8cdb2, ground: 0x776c5a, haze: 0.78, cloud: 0xe2d8c2, cloudOpacity: 0.36, sunGlow: 0.20 },
+  Golden: { top: 0x3f4f5e, mid: 0x938a7c, horizon: 0xdca878, ground: 0x7a654c, haze: 0.92, cloud: 0xdfbd94, cloudOpacity: 0.42, sunGlow: 0.36 },
+  Dusk:   { top: 0x2c3847, mid: 0x5d666f, horizon: 0xa8876c, ground: 0x4a4d45, haze: 0.82, cloud: 0x7e7a78, cloudOpacity: 0.24, sunGlow: 0.20, moon: [0.35, 0.10, -0.93] },
+  Night:  { top: 0x081423, mid: 0x112034, horizon: 0x1b2c40, ground: 0x0e1721, haze: 0.34, cloud: 0x21303f, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
 };
 const STAR_MAX = 700;
 const DOME_RADIUS = 830; // inside CAMERA_FAR 950 (game.js)

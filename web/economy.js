@@ -20,7 +20,7 @@ export const WORKBENCH_TIERS = Object.freeze([1, 2, 3, 4, 5]);
 export const MAX_STACK = 99999;
 export const BARRIER_TYPES = Object.freeze(['wall', 'gate', 'door', 'fence']);
 export const ACTIONS = Object.freeze(['heal', 'repair30', 'repair', 'harden', 'upgrade']);
-export const LEARN_SOURCES = Object.freeze(['start', 'craft', 'salvage']);
+export const LEARN_SOURCES = Object.freeze(['start', 'craft', 'salvage', 'blueprint']);
 export const TIER_HP_MULT = Object.freeze([1, 1.5, 2, 2.5, 3]);
 
 const BASE_PIECE_HP = Object.freeze({
@@ -51,8 +51,8 @@ const EMBEDDED_DATA = {
     { id: 'bandage', name: 'Bandage', tier: 1, cost: { cloth: 2 }, effect: 'heal', amount: 25, desc: 'Heal 25 health', repeatable: true, learnedBy: 'start' },
     { id: 'field_repair', name: 'Field repair', tier: 2, cost: { metal: 3 }, effect: 'repair30', amount: 30, desc: 'Restore 30 HP to damaged pieces', repeatable: true, learnedBy: 'start' },
     { id: 'harden', name: 'Harden barrier', tier: 3, cost: { metal: 4, cloth: 2 }, effect: 'harden', amount: 1, desc: 'Upgrade the weakest barrier one tier', repeatable: true, learnedBy: 'start' },
-    { id: 'brace_repair', name: 'Brace repair', tier: 4, cost: { metal: 5, cloth: 1, parts: 1 }, effect: 'repair30', amount: 45, desc: 'Restore 45 HP to damaged pieces', repeatable: true, learnedBy: 'salvage' },
-    { id: 'temper_barrier', name: 'Temper barrier', tier: 5, cost: { metal: 7, cloth: 3, parts: 2 }, effect: 'harden', amount: 1, desc: 'Upgrade the weakest barrier one tier', repeatable: true, learnedBy: 'salvage' },
+    { id: 'brace_repair', name: 'Brace repair', tier: 4, cost: { metal: 5, cloth: 1, parts: 1 }, effect: 'repair30', amount: 45, desc: 'Restore 45 HP to damaged pieces', repeatable: true, learnedBy: 'blueprint' },
+    { id: 'temper_barrier', name: 'Temper barrier', tier: 5, cost: { metal: 7, cloth: 3, parts: 2 }, effect: 'harden', amount: 1, desc: 'Upgrade the weakest barrier one tier', repeatable: true, learnedBy: 'blueprint' },
   ],
 };
 
@@ -269,7 +269,7 @@ function _canCraft(recipeId, ctx = {}, recipes = RECIPES) {
   if (!recipe) return fail('unknown-recipe', 'That recipe does not exist');
   if (!ACTIONS.includes(recipe.effect)) return fail('unsupported-effect', recipe.name + ' is not supported yet');
   if (!isLearned(recipe, ctx.learned)) {
-    return fail('recipe-locked', 'Learn ' + recipe.name + ' by salvaging junk first', { recipeId: recipe.id });
+    return fail('recipe-locked', 'Find the ' + recipe.name + ' blueprint first (hardware store)', { recipeId: recipe.id });
   }
   const bench = benchTierOf(ctx);
   if (bench < recipe.tier) {
@@ -375,7 +375,7 @@ export function availableRecipes(input = {}) {
     let message = '';
     if (!isLearned(recipe, learned)) {
       locked = true; reason = 'recipe-locked';
-      message = 'Learn ' + recipe.name + ' by salvaging junk first';
+      message = 'Find the ' + recipe.name + ' blueprint first (hardware store)';
     } else if (bench < recipe.tier) {
       locked = true; reason = 'workbench-tier';
       message = 'Needs an intact Tier ' + recipe.tier + ' workbench';
@@ -402,7 +402,7 @@ function resourceValue(bundle, chitValue = CHIT_VALUE) {
 function learnPoolFor(recipes, learned) {
   const pool = SALVAGE.learnPool.length
     ? SALVAGE.learnPool.filter((id) => recipeById(id, recipes))
-    : recipes.filter((r) => r.learnedBy === 'salvage').map((r) => r.id);
+    : recipes.filter((r) => r.learnedBy === 'salvage' || r.learnedBy === 'blueprint').map((r) => r.id);
   return pool.filter((id) => !Array.isArray(learned) || !learned.includes(id));
 }
 

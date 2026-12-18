@@ -1,0 +1,1 @@
+beacon-tower fix pass 1 (audit pass 1): Yagi_Elem_2 moved clear of Mast/Top_Light, Generator moved clear of ladder, UV aspect-fit per face, ink growth cap 0.045 m and top clamp 8.630 m, same-path guard, atlas luma floor 40, docs + manifest bytes.

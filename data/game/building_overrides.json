@@ -101,7 +101,7 @@
     {
       "id": "fishing-pier",
       "name": "The Shallows fishing pier",
-      "anchor": [1622.0, -2374.0],
+      "anchor": [1633.0, -2374.0],
       "yaw": 90.0,
       "footprint": [2.5, 18],
       "clear": [0, 0],
