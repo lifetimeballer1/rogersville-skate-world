@@ -208,6 +208,11 @@
       "bytes": 433616
     },
     {
+      "id": "farm-the-orchard",
+      "file": "farm-the-orchard/farm-the-orchard.glb",
+      "bytes": 990440
+    },
+    {
       "id": "farmhouse",
       "file": "farmhouse/farmhouse.glb",
       "bytes": 690816
