@@ -170,13 +170,21 @@ export function createZoneScatterConsumer({
   const active = new Map(); // placement id -> cloned Object3D
   let visible = true;
   let lastCheck = null;
-  let ensured = false;
+  const ensuredIds = new Set();
 
-  function ensureModels() {
-    if (ensured || !modelPack || typeof modelPack.ensure !== 'function') return;
-    ensured = true;
-    const ids = [...new Set(placements.map(p => p.modelId))];
-    Promise.resolve(modelPack.ensure(ids)).catch(() => {});
+  // Load only the models the active set actually needs. Ensuring every
+  // scatter model on first update preloaded all 15 GLBs (2.3 MB, ~28 MB
+  // of texture if uploaded) for a 24-prop phone cap; ids stream in as
+  // the player reaches zones that use them, then a forced recheck spawns.
+  function ensureModels(want) {
+    if (!modelPack || typeof modelPack.ensure !== 'function') return;
+    const ids = [...new Set([...want.values()].map(p => p.modelId))]
+      .filter(id => !ensuredIds.has(id));
+    if (!ids.length) return;
+    for (const id of ids) ensuredIds.add(id);
+    Promise.resolve(modelPack.ensure(ids))
+      .then(() => { lastCheck = null; })
+      .catch(() => {});
   }
 
   function spawn(p) {
@@ -200,9 +208,9 @@ export function createZoneScatterConsumer({
       return active.size;
     }
     lastCheck = { x: player.x, y: player.y };
-    ensureModels();
     const want = new Map(
       nearestPlacements(placements, player.x, player.y, radiusM, cap).map(p => [p.id, p]));
+    ensureModels(want);
     for (const [id, obj] of [...active]) {
       if (!want.has(id)) { group.remove(obj); active.delete(id); }
     }

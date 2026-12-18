@@ -16,7 +16,10 @@ def test_placement_consumer_node():
 def test_game_wiring_new_assets_stays_visible():
     game = (ROOT / 'web/game.js').read_text()
     assert 'createPlacementConsumer' in game
-    assert 'modelPack.ensure(carModelIds)' in game
+    # Boot diet: near-spawn cars gate first frame, far cars idle-trickle;
+    # either way every parked-car model is ensured through the pack.
+    assert 'modelPack.ensure(gateIds)' in game
+    assert 'carModelIds.filter' in game
     assert 'placement.update(player.x, player.y)' in game
     # Layout A layer stays over the Blender map (like Layout A buildings);
     # hiding it there made driveways/signs/cars invisible in the build.

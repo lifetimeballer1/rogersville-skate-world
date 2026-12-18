@@ -71,7 +71,7 @@ import { createPlacementConsumer } from './placement_consumer.js';
 import { pruneBlenderMap } from './prune_old_assets.js';
 import { createZoneScatterConsumer, zoneFor } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
-import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M } from './layout_visual_consumer.js';
+import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M } from './layout_visual_consumer.js';
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
@@ -441,7 +441,42 @@ window.__rsw = { renderer, scene, camera };
 // New models from the repo's models/ folder. Every slot falls back to its old
 // asset when the new GLB is absent or fails to load. The world items (loot,
 // base pieces, entrance props, the Hollow) preload in parallel with town.json.
-const modelPack = createModelPack({ GLTFLoader });
+// Phone boot diet (2026-12-18 "crashing loading in"): the town gate used to
+// wait on EVERY item/override/layout GLB parsed in parallel (~88 models,
+// 33 MB, 39 MP of textures) plus ground.bin and the 41 MB Blender map
+// starting together — peak heap before first frame jetsammed the tab.
+// Phones now gate first frame on near-spawn essentials only, cap GLB parse
+// concurrency at 3, and trickle the rest in idle time after the title is
+// up. Desktop loads exactly as before.
+const PHONE_BOOT = COARSE_POINTER;
+const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
+const bootNear = (anchor, radiusM) => Array.isArray(anchor)
+  && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
+const bootTrickleQueue = [];
+let bootTrickleStarted = false;
+function queueBootTrickle(label, fn) {
+  if (!PHONE_BOOT) return;
+  bootTrickleQueue.push({ label, fn });
+}
+function startBootTrickle() {
+  if (!PHONE_BOOT || bootTrickleStarted) return;
+  bootTrickleStarted = true;
+  const step = () => {
+    const job = bootTrickleQueue.shift();
+    if (!job) return;
+    Promise.resolve()
+      .then(job.fn)
+      .catch(err => { window.__rsw.bootTrickleError = job.label + ': ' + ((err && err.message) || err); })
+      .finally(() => {
+        // Idle-yield between heavy loads so frames/GC keep up.
+        if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 2000 });
+        else setTimeout(step, 250);
+      });
+  };
+  // Let the title render and settle before the first deferred parse.
+  setTimeout(step, 1200);
+}
+const modelPack = createModelPack({ GLTFLoader, ...(PHONE_BOOT ? { maxConcurrent: 3 } : {}) });
 const modelSources = {};
 window.__rsw.modelPack = modelPack;
 window.__rsw.modelSources = modelSources;
@@ -451,17 +486,24 @@ function recordModelGroupSources(prefix, map) {
     modelSources[prefix + '.' + slot] = modelPack.peek(id) ? 'new:' + id : 'old';
   }
 }
-const itemModelIds = [
-  MODEL_IDS.hollow,
+// Gate essentials: what spawn/1205/base building can show immediately.
+// Hollow, raiders, weapons, tools and night props are first needed hours
+// in (night/raid/pickup), so on phones they trickle after the title.
+const bootItemModelIds = [
   MODEL_IDS.baseHouse,
   ...Object.values(MODEL_IDS.loot),
   ...Object.values(MODEL_IDS.base),
   ...Object.values(MODEL_IDS.entrance),
+];
+const deferredItemModelIds = [
+  MODEL_IDS.hollow,
   ...Object.values(MODEL_IDS.raiders),
   ...Object.values(MODEL_IDS.weapons),
   ...Object.values(MODEL_IDS.tools),
   ...Object.values(MODEL_IDS.nightProps),
 ];
+const itemModelIds = PHONE_BOOT ? bootItemModelIds
+  : [...bootItemModelIds, ...deferredItemModelIds];
 const variantModelIds = [
   [MODEL_IDS.base.barricade, 2],
   [MODEL_IDS.base.barricade, 3],
@@ -470,6 +512,15 @@ const variantModelIds = [
 ];
 const itemModelsReady = modelPack.ensure(itemModelIds)
   .then(() => {
+    if (PHONE_BOOT) {
+      // Deferred items + tier variants + drop-in probes trickle in after
+      // the title; the gate above only waited on spawn essentials.
+      queueBootTrickle('deferred-items', async () => {
+        await modelPack.ensure(deferredItemModelIds);
+        for (const [id, tier] of variantModelIds) await modelPack.loadTier(id, tier);
+      });
+      return [];
+    }
     // Drop-in path: a base-piece folder can land before models/manifest.json
     // is refreshed. Probe the canonical URL once for any base id the manifest
     // does not list yet; misses are quiet and do not appear in report.failed.
@@ -488,7 +539,7 @@ const itemModelsReady = modelPack.ensure(itemModelIds)
       });
     return Promise.all(probes);
   })
-  .then(() => Promise.all(variantModelIds.map(([id, tier]) => {
+  .then(() => PHONE_BOOT ? [] : Promise.all(variantModelIds.map(([id, tier]) => {
     const listed = modelPack.report().listed;
     if (listed && !listed.includes(id)) return null; // direct probe handled it
     return modelPack.loadTier(id, tier);
@@ -508,12 +559,35 @@ const buildingOverridesReady = loadBuildingPlacements()
       buildingOverrides.setPlacements([]);
       return { active: [], inactive: [], error };
     }
-    return modelPack.ensure(placements.map(p => p.id)).then(() => {
+    // Phones gate on near-spawn overrides only (none are within 700 m of
+    // 1295 today, so the gate set is empty); far landmarks trickle in and
+    // late-place. Until then their old buildings stay — no holes.
+    const gateIds = PHONE_BOOT
+      ? placements.filter(p => bootNear(p.anchor, 700)).map(p => p.id)
+      : placements.map(p => p.id);
+    return modelPack.ensure(gateIds).then(() => {
       const res = buildingOverrides.setPlacements(placements);
       for (const id of buildingOverrides.allIds()) {
         modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
       }
       window.__rsw.buildingOverridesSet = res;
+      if (PHONE_BOOT) {
+        const farIds = placements.map(p => p.id).filter(id => !gateIds.includes(id));
+        if (farIds.length) queueBootTrickle('far-overrides', async () => {
+          await modelPack.ensure(farIds);
+          buildingOverrides.setPlacements(placements);
+          for (const id of buildingOverrides.allIds()) {
+            modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
+          }
+          try { buildingOverrides.placeModels(); } catch (e) { /* old stays */ }
+          try { if (typeof town !== 'undefined' && town) buildingOverrides.applyColliders(town); } catch (e) { /* kept */ }
+          try {
+            if (typeof blenderMap !== 'undefined' && blenderMap) {
+              window.__rsw.buildingRemoval = buildingOverrides.applyToMap(blenderMap);
+            }
+          } catch (e) { /* old mass stays under new model */ }
+        });
+      }
       return res;
     });
   })
@@ -1956,8 +2030,13 @@ async function loadPlayerVehicleTemplate(type, loader) {
 async function initPlayerVehicles() {
   try {
     const loader = new GLTFLoader();
+    // Phone boot diet: only the chosen rider + skateboard + sedan (starter
+    // car) parse up front; the other 4 riders and 9 vehicles trickle in
+    // after the title, each swapping its procedural rig as it lands.
+    const riderKeys = PHONE_BOOT ? [currentRider] : Object.keys(RIDER_VARIANTS);
+    const vehTypes = PHONE_BOOT ? ['skate', 'car'] : Object.keys(PLAYER_VEH_FILES);
     const jobs = [];
-    for (const key of Object.keys(RIDER_VARIANTS)) {
+    for (const key of riderKeys) {
       // Per-asset catch: one failed variant keeps the current rider for it.
       jobs.push(loadRiderTemplate(key, loader)
         .then(gltf => {
@@ -1967,7 +2046,7 @@ async function initPlayerVehicles() {
           pedTemplates[key] = gltf; // every rider variant can walk the town
         }));
     }
-    for (const type of Object.keys(PLAYER_VEH_FILES)) {
+    for (const type of vehTypes) {
       jobs.push(loadPlayerVehicleTemplate(type, loader)
         .then(scene => { if (scene) vehicleTemplates[type] = scene; }));
     }
@@ -1994,6 +2073,34 @@ async function initPlayerVehicles() {
     try { initPedestrians(); } catch (err) { /* no pedestrians: game unaffected */ }
     updateRiderButtons();
     setVeh(player.vehType || player.type);
+    if (PHONE_BOOT) {
+      queueBootTrickle('riders+vehicles', async () => {
+        for (const key of Object.keys(RIDER_VARIANTS)) {
+          if (riderTemplates[key]) continue;
+          const gltf = await loadRiderTemplate(key, loader);
+          if (!gltf) continue;
+          riderTemplates[key] = gltf;
+          if (key === 'A') playerTemplate = gltf;
+          pedTemplates[key] = gltf;
+        }
+        for (const type of Object.keys(PLAYER_VEH_FILES)) {
+          if (vehicleTemplates[type]) continue;
+          const tpl = await loadPlayerVehicleTemplate(type, loader);
+          if (!tpl) continue;
+          vehicleTemplates[type] = tpl;
+          // Swap this rig now unless the player is riding it this second.
+          if ((player.vehType || player.type) === type) continue;
+          try {
+            const oldRig = rigs[type];
+            const fresh = makeGlbRig(type);
+            scene.remove(oldRig.root);
+            disposeRigRider(oldRig);
+            rigs[type] = fresh;
+          } catch (err) { /* keep the procedural rig for this type */ }
+        }
+        updateRiderButtons();
+      });
+    }
   } catch (err) { /* procedural rigs remain as fallback */ }
 }
 
@@ -3504,6 +3611,7 @@ function tickMinimap(dt) {
 // frame rate still accumulates in real time) steps pixelRatio down, then
 // turns sun shadows off. Steps back up only via resetGovernor() on setVeh.
 let govStep = 0, govLowT = 0, govShadowOff = false, govPrSteps = null, govLastT = 0;
+let govRadiusShrunk = false; // governor rung: building/car radius 240 -> 200 m
 let campLight = null, govLampOff = false; // pooled campfire light (camplight S) + governor lamp rung
 
 function govSteps() {
@@ -3562,6 +3670,11 @@ function resetGovernor() {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   govShadowOff = coarse;
   atmosphereShed = false;
+  govRadiusShrunk = false;
+  if (coarse && layoutVisual) {
+    layoutVisual.setViewRadius(LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M);
+  }
+  if (coarse && placement) placement.setViewRadius(LAYOUT_MOBILE_VIEW_RADIUS_M);
   if (post && post.resetShed) post.resetShed();
   renderer.setPixelRatio(steps[0]);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -3596,6 +3709,18 @@ function tickGovernor() {
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' <28 for 4s, pixelRatio -> ' + steps[govStep]);
+  } else if (!govRadiusShrunk) {
+    // Radius rung must come before the shadow rung: phones boot with
+    // shadows already off, so a shrink tied to !govShadowOff never ran
+    // there. Buildings + parked cars drop 240 -> 200 m (ink 140 -> 110).
+    govRadiusShrunk = true;
+    if (layoutVisual) {
+      layoutVisual.setViewRadius(
+        LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M);
+    }
+    if (placement) placement.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M);
+    console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
+      ' still <28, view radius -> ' + LAYOUT_MOBILE_GOVERNOR_RADIUS_M + 'm');
   } else if (!govLampOff) {
     govLampOff = true;
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
@@ -3603,7 +3728,6 @@ function tickGovernor() {
   } else if (!govShadowOff) {
     govShadowOff = true;
     sun.castShadow = false;
-    if (layoutVisual) layoutVisual.setViewRadius(240, 120);
     applyVisualQuality();
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' still <28, shadows off');
@@ -12306,7 +12430,9 @@ const blenderRectsP = fetch('web/blender_buildings.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .catch(() => null);
 
-fetch('web/ground.json')
+// Phone: 12 MB ground grid parses in the trickle (DEM heights serve until
+// it lands, then everything reseats via groundAuthority). Desktop: now.
+const loadGroundGrid = () => fetch('web/ground.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(params => fetch('web/' + params.file)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
@@ -12329,6 +12455,8 @@ fetch('web/ground.json')
       try { setupStarterGlow(); } catch (e) {}
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
+if (PHONE_BOOT) queueBootTrickle('ground-grid', loadGroundGrid);
+else loadGroundGrid();
 
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -12359,33 +12487,58 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     const c = sanitizeCorridor(doc);
     window.__rsw.layoutCorridor = { ...c, counts: zoneCounts(c.placements) };
     const modelIds = [...new Set(c.placements.map(p => p.modelId))];
-    return modelPack.ensure(modelIds).then(() => {
+    // Phone gate: only templates placed within 600 m of spawn (the 1295->
+    // 1205 corridor) parse before first frame; the rest trickle in and the
+    // consumer is rebuilt whole, so nothing near spawn pops in late and
+    // far buildings simply arrive with the rebuild.
+    const gateIds = PHONE_BOOT
+      ? [...new Set(c.placements.filter(p => bootNear(p.anchor, 600)).map(p => p.modelId))]
+      : modelIds;
+    const makeLayout = () => {
       layoutVisual = createLayoutVisualConsumer({
         scene, groundAuthority, data: doc, modelPack,
         // Mobile crash budget: 700 m downtown = ~4.1M building tris.
         ...(COARSE_POINTER ? {
-          viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M,
-          inkRadiusM: LAYOUT_MOBILE_INK_RADIUS_M, cellSizeM: 100,
+          viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
+          inkRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M : LAYOUT_MOBILE_INK_RADIUS_M,
+          cellSizeM: 100,
         } : {}),
       });
       layoutVisual.update(player.x, player.y);
       window.__rsw.layoutVisual = layoutVisual;
+    };
+    const makeInteriors = () => modelPack.ensure([...INTERIOR_PROP_IDS]).then(() => {
+      try {
+        interiors = createInteriorsProximity({
+          scene, groundAuthority, data: doc, modelPack,
+          activeIds: layoutVisual.activeIds,
+        });
+        interiors.update(player.x, player.y, true);
+        window.__rsw.interiors = interiors;
+      } catch (err) {
+        window.__rsw.interiorsError = String((err && err.message) || err);
+      }
+    });
+    return modelPack.ensure(gateIds).then(() => {
+      makeLayout();
+      if (PHONE_BOOT) {
+        const farIds = modelIds.filter(id => !gateIds.includes(id));
+        queueBootTrickle('far-layout+interiors', async () => {
+          if (farIds.length) await modelPack.ensure(farIds);
+          const old = layoutVisual;
+          makeLayout();
+          if (old && old.dispose) old.dispose();
+          try {
+            if (blenderMap) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap);
+          } catch (e) { /* procedural suppression already applied */ }
+          await makeInteriors();
+        });
+        return layoutVisual.debug();
+      }
       // Interiors proximity: dress only buildings the consumer actually
       // spawned (activeIds), with new-asset props loaded by proximity.
       // Soft-fail: a missing interior layer never blocks the layout.
-      return modelPack.ensure([...INTERIOR_PROP_IDS]).then(() => {
-        try {
-          interiors = createInteriorsProximity({
-            scene, groundAuthority, data: doc, modelPack,
-            activeIds: layoutVisual.activeIds,
-          });
-          interiors.update(player.x, player.y, true);
-          window.__rsw.interiors = interiors;
-        } catch (err) {
-          window.__rsw.interiorsError = String((err && err.message) || err);
-        }
-        return layoutVisual.debug();
-      });
+      return makeInteriors().then(() => layoutVisual.debug());
     });
   })
   .catch(err => {
@@ -12397,13 +12550,31 @@ fetch('data/game/placement.json')
   .then(data => {
     const carModelIds = [...new Set((data.parked_cars || [])
       .map(c => c.model_id).filter(Boolean))];
-    return modelPack.ensure(carModelIds).then(() => {
+    const gateIds = PHONE_BOOT
+      ? [...new Set((data.parked_cars || []).filter(c => bootNear(c.anchor, 600))
+        .map(c => c.model_id).filter(Boolean))]
+      : carModelIds;
+    const makePlacement = () => {
       placement = createPlacementConsumer({
         scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
-        ...(COARSE_POINTER ? { viewRadiusM: LAYOUT_MOBILE_VIEW_RADIUS_M } : {}),
+        ...(COARSE_POINTER ? {
+          viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
+        } : {}),
       });
       placement.update(player.x, player.y);
       window.__rsw.placement = placement;
+    };
+    return modelPack.ensure(gateIds).then(() => {
+      makePlacement();
+      if (PHONE_BOOT) {
+        const farIds = carModelIds.filter(id => !gateIds.includes(id));
+        if (farIds.length) queueBootTrickle('far-placement-cars', async () => {
+          await modelPack.ensure(farIds);
+          const old = placement;
+          makePlacement();
+          if (old && old.dispose) old.dispose(); // also drops its colliders
+        });
+      }
       return placement.debug();
     });
   })
@@ -12493,9 +12664,13 @@ fetch('town.json')
     }).catch(err => {
       hudSpeed.textContent = 'Cars: ' + err.message;
     });
-    loadBlenderMap();
+    // Phone: the 41 MB Blender map parses last, alone, after the title is
+    // interactive — not in the same heap spike as everything else.
+    if (PHONE_BOOT) queueBootTrickle('blender-map', () => loadBlenderMap());
+    else loadBlenderMap();
     initPlayerVehicles();
     requestAnimationFrame(frame);
+    startBootTrickle();
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })
   .catch(err => {
