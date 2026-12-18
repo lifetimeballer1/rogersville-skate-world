@@ -116,6 +116,7 @@ uniform float uCA;
 uniform float uSRGB;
 uniform float uInk;
 uniform float uPaper;
+uniform float uLift;
 varying vec2 vUv;
 
 float luma3(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -205,6 +206,12 @@ void main() {
   color = mix(vec3(luma), color, uSaturation);
   color = (color - 0.5) * uContrast + 0.5;
   color = max(color, 0.0);
+
+  // Shadow lift (readability floor): blue-grey moonlight fill in the
+  // darkest values so ground/grass never crush to pure black at dusk or
+  // night, while highlights and warm lamps are untouched.
+  vec3 liftW = pow(1.0 - clamp(color, 0.0, 1.0), vec3(2.0));
+  color += uLift * liftW * vec3(0.92, 0.98, 1.10);
 
   // Warm charcoal ink line on strong edges, before the sRGB transfer.
   color = mix(color, vec3(0.035, 0.027, 0.022), ink * 0.75);
@@ -303,6 +310,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     chromaticAberration: 0.0,
     ink: 0.65,
     paper: 0.03,
+    lift: 0.004,
   };
 
   const quadScene = new THREE.Scene();
@@ -362,6 +370,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       uSRGB: { value: 1 },
       uInk: { value: grade.ink },
       uPaper: { value: grade.paper },
+      uLift: { value: grade.lift },
     },
     vertexShader: FULLSCREEN_VERT,
     fragmentShader: COMPOSITE_FRAG,
@@ -538,6 +547,10 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       grade.ink = Math.max(0, Math.min(1, Number(opts.ink) || 0));
       u.uInk.value = grade.ink;
     }
+    if (opts.lift !== undefined) {
+      grade.lift = Math.max(0, Math.min(0.12, Number(opts.lift) || 0));
+      u.uLift.value = grade.lift;
+    }
     if (opts.paper !== undefined) {
       grade.paper = Math.max(0, Math.min(0.2, Number(opts.paper) || 0));
       u.uPaper.value = grade.paper;
@@ -680,6 +693,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
         chromaticAberration: grade.chromaticAberration,
         ink: grade.ink,
         paper: grade.paper,
+        lift: grade.lift,
       },
     };
   }

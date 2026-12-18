@@ -82,6 +82,11 @@ import { createEffects, selectNearestFires } from './vfx.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 import { createTouchHud } from './touch_hud.js';
+import {
+  normalizeStarterCar, serializeStarterCar, starterCarFootprint,
+  canEnterStarterCar, canExitStarterCar, enterStarterCar, exitStarterCar,
+  burnFuel, fuelRangeM, isLowFuel, LOW_FUEL, FUEL_CAN_GAIN,
+} from './starter_car.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -91,6 +96,17 @@ const profileLoadResult = loadProfile({ storage: profileStore });
 let survivalProfile = profileLoadResult.profile;
 let profileLoadErrors = Array.isArray(profileLoadResult.errors) ? profileLoadResult.errors.slice() : [];
 let profileMigrated = !!profileLoadResult.migrated;
+// Starter sedan (2026-12-18): one physical Day-1 car on the 1295 drive.
+// Pose/fuel persist in profile flags (the baseHouse/blueprints pattern);
+// web/starter_car.js owns the pure logic and fuel math.
+let starterCar = normalizeStarterCar(
+  survivalProfile.flags && survivalProfile.flags.starterCar);
+let starterDriving = false;
+let starterCarObj = null;
+let starterLowWarned = isLowFuel(starterCar.fuel);
+let starterSaveT = 0;
+let vehGateBypass = false; // true only while entering the starter sedan
+const starterCollider = { pts: starterCarFootprint(starterCar) };
 const WILD_CLAIMS = (() => {
   try { return new URLSearchParams(window.location.search).get('wild') === '1'; }
   catch (e) { return false; }
@@ -2713,6 +2729,128 @@ function placeCars() {
   scene.add(parkedPadsMesh);
   scene.add(group);
   return group;
+}
+
+// --------------------------------------------- the starter sedan (Day 1) --
+// One physical car, parked on the 1295 drive, drivable from Day 1 via the
+// context Use prompt. While driven, the player sedan rig is the car and
+// the parked mesh hides; parked, it is a real obstacle (extraColliders)
+// seated on the ground authority like the rest of the fleet. Pose and
+// fuel persist in profile flags so it stays where you left it.
+function persistStarterCar() {
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.starterCar = serializeStarterCar(starterCar);
+  return saveProfileNow();
+}
+function refreshStarterCarVisual() {
+  starterCollider.pts = starterDriving ? [] : starterCarFootprint(starterCar);
+  if (!starterCarObj) return;
+  starterCarObj.visible = !starterDriving;
+  starterCarObj.position.set(starterCar.x,
+    groundHeight(starterCar.x, starterCar.y) + 0.012, -starterCar.y);
+  starterCarObj.rotation.y = Math.PI - starterCar.h;
+  starterCarObj.userData.rswSeat = { x: starterCar.x, y: starterCar.y, offset: 0.012 };
+}
+function placeStarterCar() {
+  if (starterCarObj) { refreshStarterCarVisual(); return true; }
+  const template = carTemplates.get('sedan');
+  if (!template) return false; // missing new model = no car, never an old stand-in
+  const copy = template.clone(true);
+  tintCarCopy(copy, [0.16, 0.34, 0.38], !!template.userData.rswNewModel);
+  copy.name = 'starter-car';
+  starterCarObj = copy;
+  scene.add(copy);
+  if (!extraColliders.includes(starterCollider)) extraColliders.push(starterCollider);
+  groundAuthority.register((height) => {
+    if (starterCarObj && !starterDriving) {
+      starterCarObj.position.y = height(starterCar.x, starterCar.y) + 0.012;
+    }
+  });
+  refreshStarterCarVisual();
+  window.__rsw.starterCar = () => ({ ...serializeStarterCar(starterCar), driving: starterDriving });
+  window.__rsw.starterCarObj = starterCarObj;
+  return true;
+}
+function syncStarterCarFromPlayer() {
+  starterCar = normalizeStarterCar({
+    ...starterCar, x: player.x, y: player.y, h: player.h, fuel: state.fuel,
+  });
+}
+// Park wherever the car stopped and step out beside it. Used by exit,
+// vehicle switches, death/dawn and leaving survival, so the car can
+// never duplicate or vanish with the rig.
+function parkStarterCarHere() {
+  if (!starterDriving) return false;
+  syncStarterCarFromPlayer();
+  const exited = exitStarterCar(starterCar, player);
+  starterCar = exited.car;
+  starterDriving = false;
+  starterCollider.pts = []; // do not collide with ourselves while stepping out
+  let spot = exited.player;
+  for (const cand of exited.candidates) {
+    const push = pushOut(cand.x, cand.y, 0.35);
+    const push2 = pushOutExtra(cand.x, cand.y, 0.35);
+    if (!push[2] && !push2[2]) { spot = cand; break; }
+  }
+  player.x = spot.x;
+  player.y = spot.y;
+  player.h = exited.player.h;
+  player.v = 0;
+  player.z = groundHeight(player.x, player.y);
+  refreshStarterCarVisual();
+  persistStarterCar();
+  return true;
+}
+function enterStarterCarHere() {
+  if (!state.survival || buildMode || starterDriving) return false;
+  const entered = enterStarterCar(starterCar, player);
+  if (!entered.ok) return false;
+  starterCar = entered.car;
+  player.x = entered.player.x;
+  player.y = entered.player.y;
+  player.h = entered.player.h;
+  player.v = 0;
+  player.z = groundHeight(player.x, player.y);
+  state.fuel = entered.player.fuel;
+  starterLowWarned = isLowFuel(state.fuel);
+  // Tension's Day-1 direction overrides the Day-5 menu gate for this
+  // car only; the bypass is scoped to this one setVeh call.
+  vehGateBypass = true;
+  const okSet = setVeh('car');
+  vehGateBypass = false;
+  if (okSet === false) return false;
+  starterDriving = true;
+  starterSaveT = 0;
+  refreshStarterCarVisual();
+  const line = 'Sedan — fuel ' + Math.round(state.fuel)
+    + ' (about ' + (fuelRangeM(state.fuel) / 1000).toFixed(1) + ' km). Use when stopped to park.';
+  toast(line, 3);
+  if (survival && survival.hud) survival.hud.toast(line, 3);
+  syncUseButton();
+  return true;
+}
+function exitStarterCarHere() {
+  if (!starterDriving || !canExitStarterCar({ driving: true, speed: player.v })) return false;
+  parkStarterCarHere();
+  setVeh('walk');
+  const line = 'Parked. Fuel ' + Math.round(starterCar.fuel) + ' left in the sedan.';
+  toast(line, 2.4);
+  if (survival && survival.hud) survival.hud.toast(line, 2.4);
+  syncUseButton();
+  return true;
+}
+function starterUseAction() {
+  if (!state.survival) return null;
+  if (starterDriving) {
+    return canExitStarterCar({ driving: true, speed: player.v })
+      ? { kind: 'exit-car', label: 'Park sedan' } : null;
+  }
+  const motor = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup'
+    || rigCat(player.type) === 'suv';
+  if (!motor && canEnterStarterCar(starterCar, player)) {
+    return { kind: 'drive-car', label: 'Drive sedan' };
+  }
+  return null;
 }
 
 // --------------------------------------- ambient traffic, minimap, governor --
@@ -5810,6 +5948,8 @@ const SURVIVAL_VEH_CAT_UNLOCK_DAY = { skate: 1, bike: 2, car: 5, pickup: 7, suv:
 const SURVIVAL_VEH_OBJ_MODE = { bike: 'or-complete', ebike: 'or-complete' };
 function survivalVehBlock(type) {
   if (!state.survival) return null;
+  // The physical starter sedan is Day-1 drivable; menu cars keep gates.
+  if (vehGateBypass && type === 'car') return null;
   const unlock = SURVIVAL_VEH_UNLOCK_DAY[type] ?? SURVIVAL_VEH_CAT_UNLOCK_DAY[rigCat(type)] ?? 1;
   if (raidDayNow() >= unlock) return null;
   const name = VEH[type] ? VEH[type].name : type;
@@ -5850,6 +5990,9 @@ function setVeh(type) {
   // Survival vehicle gates (day/objective unlocks) apply to pause-menu, digit
   // keys and G alike; on foot (walk) is always allowed.
   if (survivalVehRefuse(type)) return false;
+  // Switching away from the starter sedan parks it where it stopped
+  // (menu, digit keys, G) instead of teleporting the car with the rig.
+  if (starterDriving && type !== 'car') parkStarterCarHere();
   if (type !== 'walk') lastRideType = type; // remember the ride for G toggle
   resetGovernor();
   player.vehType = type;
@@ -5945,9 +6088,12 @@ window.addEventListener('keydown', e => {
   }
   if ((e.key === 'e' || e.key === 'E') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && survival) {
-    // Walk-up door prompt wins over loot at the same spot: E opens/closes
-    // the door you are standing at, otherwise it starts the search.
-    if (!toggleNearestDoor()
+    // Starter sedan first when its prompt is up (Drive/Park), then the
+    // walk-up door prompt wins over loot at the same spot.
+    const starterAct = survivalUseAction();
+    if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
+    else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
+    else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
       survival.loot.tap();
     }
@@ -6028,7 +6174,7 @@ if (useBtn) {
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door') {
+        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6036,6 +6182,8 @@ if (useBtn) {
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else if (act.kind === 'door') toggleNearestDoor();
+      else if (act.kind === 'drive-car') enterStarterCarHere();
+      else if (act.kind === 'exit-car') exitStarterCarHere();
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -6648,12 +6796,17 @@ function syncHaulToInventory() {
     const dFuel = (cur.fuel || 0) - (lastHaulSeen.fuel || 0);
     if (dFuel > 0) {
       const room = Math.max(0, 100 - (state.fuel || 0));
-      const used = Math.min(room, dFuel * 25);
+      const used = Math.min(room, dFuel * FUEL_CAN_GAIN);
       if (used > 0) {
         state.fuel = Math.min(100, (state.fuel || 0) + used);
+        if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
+        if (starterDriving || canEnterStarterCar(starterCar, player)) {
+          starterCar = normalizeStarterCar({ ...starterCar, fuel: state.fuel });
+          persistStarterCar();
+        }
         const empties = loot.serialize().empty;
         const after = { ...cur };
-        after.fuel = Math.max(0, (after.fuel || 0) - Math.ceil(used / 25));
+        after.fuel = Math.max(0, (after.fuel || 0) - Math.ceil(used / FUEL_CAN_GAIN));
         loot.load({ inventory: after, empty: empties });
       }
     }
@@ -9380,6 +9533,17 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
+  // Starter sedan: Drive beside it, Park when stopped in it. A nearly
+  // empty tank with a can in the haul refuels first, so the prompt
+  // never strands the player in a dead car with fuel in hand.
+  const starterAct = starterUseAction();
+  if (starterAct) {
+    const haulNow = survival.loot.inventory();
+    if ((state.fuel || 0) <= 10 && (state.fuel || 0) < 100 && (haulNow.fuel || 0) > 0) {
+      return { kind: 'refuel', label: 'Refuel' };
+    }
+    return starterAct;
+  }
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
@@ -9440,8 +9604,13 @@ function survivalConsume(kind) {
   }
   if (kind === 'refuel' && (haul.fuel || 0) > 0 && (state.fuel || 0) < 100) {
     loot.consume('fuel', 1);
-    state.fuel = Math.min(100, (state.fuel || 0) + 25);
-    say('Refueled +25');
+    state.fuel = Math.min(100, (state.fuel || 0) + FUEL_CAN_GAIN);
+    if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
+    if (starterDriving || canEnterStarterCar(starterCar, player)) {
+      starterCar = normalizeStarterCar({ ...starterCar, fuel: state.fuel });
+      persistStarterCar();
+    }
+    say('Refueled +' + FUEL_CAN_GAIN);
     return true;
   }
   return false;
@@ -9846,7 +10015,10 @@ function startRun(timed, survivalMode) {
   state.stamina = 100;
   state.hunger = 80;
   state.thirst = 80;
-  state.fuel = 60;
+  // Survival fuel is the starter sedan's persisted tank, not a refill.
+  if (starterDriving) parkStarterCarHere();
+  state.fuel = isSurvival ? starterCar.fuel : 60;
+  starterLowWarned = isLowFuel(state.fuel);
   state.needWarned = false;
   state.launchBoost = 0;
   gasWas = false;
@@ -10034,6 +10206,7 @@ function startSurvivalMode() {
 }
 
 function stopSurvivalMode(applyNoon = true) {
+  if (starterDriving) parkStarterCarHere();
   hideRaidBanner();
   setRaidWarningUi(false);
   if (survival) {
@@ -10171,6 +10344,7 @@ function finishRun(reason) {
 // is via timed skate runs only (state.survival false there); in survival the
 // cycle dawn drives day advance. Death always routes to finishSurvivalDeath.
 function finishSurvival() {
+  if (starterDriving) parkStarterCarHere();
   // Dawn increment (Phase E spec §3.1, overlap audit H4; E3a §1.2 split):
   // timer-end advances the day exactly once, consumed at the next dawn
   // (startSurvivalMode); death goes to finishSurvivalDeath instead.
@@ -10216,6 +10390,7 @@ function finishSurvival() {
 // resolves the raid first (report persisted §1.1, guarded once via
 // raidAutoResolved); before Dusk death only postpones it to nightfall.
 function finishSurvivalDeath() {
+  if (starterDriving) parkStarterCarHere();
   const dayNow = raidDayNow();
   survivalDay = dayNow;
   let raidResolved = false;
@@ -10355,7 +10530,9 @@ function update(dt, clockDt) {
   if (revEngaged && (!input.brake || !canRev || player.v > 0.8)) revEngaged = false;
   if (!revEngaged && input.brake && canRev && player.v < 0.4) revEngaged = true;
   // Survival fuel: a motor vehicle with an empty tank crawls at 30% speed and
-  // half acceleration. Fuel burns while it moves (0.5 per second).
+  // half acceleration. Fuel burns by distance (web/starter_car.js: 7 per
+  // km), so a fresh starter tank demonstrably covers spawn->Strip->spawn
+  // by road (7.43 km) with margin, then fuel matters.
   const motorCat = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv';
   const fuelEmpty = state.survival && motorCat && (state.fuel || 0) <= 0;
   const boardBuff = !!(state.survival && player.type === 'skate' && state.boardBuffDay === survivalDay);
@@ -10370,10 +10547,26 @@ function update(dt, clockDt) {
   const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1) * (boardBuff ? 1.08 : 1);
   player.v = clamp(player.v, canRev ? -maxRev : 0, vCap);
   if (state.survival && motorCat && Math.abs(player.v) > 0.5 && (state.fuel || 0) > 0) {
-    state.fuel = Math.max(0, state.fuel - 0.5 * dt);
+    const distM = Math.abs(player.v) * dt;
+    const beforeFuel = state.fuel;
+    state.fuel = burnFuel(state.fuel, distM);
+    if (starterDriving) {
+      starterCar.fuel = state.fuel;
+      starterCar.odometerM += distM;
+    }
+    if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
+    if (beforeFuel > LOW_FUEL && state.fuel <= LOW_FUEL && !starterLowWarned) {
+      starterLowWarned = true;
+      const line = 'Low fuel — about ' + (fuelRangeM(state.fuel) / 1000).toFixed(1)
+        + ' km left. Head home or find a fuel can.';
+      toast(line, 3.5);
+      if (survival && survival.hud) survival.hud.toast(line, 3.5);
+      if (starterDriving) { syncStarterCarFromPlayer(); persistStarterCar(); }
+    }
     if (state.fuel <= 0) {
       toast('Out of fuel — find a fuel can', 2.5);
       if (survival && survival.hud) survival.hud.toast('Out of fuel — find a fuel can', 2.5);
+      if (starterDriving) { syncStarterCarFromPlayer(); persistStarterCar(); }
     }
   }
 
@@ -10569,6 +10762,15 @@ function update(dt, clockDt) {
     toast('Shoved free', 1.2);
   }
   contactWas = hitAny;
+
+  // Starter sedan follows the rig while driven; pose/fuel persist on a
+  // throttle (and immediately on park/refuel/low/empty) so a reload or
+  // death leaves the car where it actually stopped.
+  if (starterDriving) {
+    syncStarterCarFromPlayer();
+    starterSaveT += dt;
+    if (starterSaveT >= 5) { starterSaveT = 0; persistStarterCar(); }
+  }
 
   // Grinding: on the skateboard, near a rail or ledge, moving along it.
   if (player.type === 'skate' && !grind && trick.air <= 0.0001 && player.v > 2.0) {
@@ -12282,6 +12484,7 @@ fetch('town.json')
     if (window.__rswMark) window.__rswMark('rsw:title');
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
+      placeStarterCar();
       if (blenderMap) {
         parkedCarsGroup.visible = false;
         if (parkedPadsMesh) parkedPadsMesh.visible = false;

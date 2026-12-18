@@ -11,7 +11,21 @@ for (const g of GRADE_PRESETS) {
   ok(g.post.bloomThreshold >= 1.0, `${g.name} bloom only fire/lamps`);
   ok(g.fogFar >= 420, `${g.name} visibility stays good`);
 }
-ok(GRADE_BY_NAME.Dusk.exposure < 0.95 && GRADE_BY_NAME.Night.exposure <= 1.0, 'dusk/night darker but readable (screenshot-tuned)');
+// Readability floors (2026-12-17 re-inspection of PR #194 screenshots):
+// dusk/night crushed to pure-black ground, so exposure/hemi/lift have
+// floors and contrast/vignette ceilings. Tension then judged the first
+// readable night too bright (2026-12-18), so night also has ceilings:
+// darker than that pass, still above the crushed PR #194 values.
+ok(GRADE_BY_NAME.Dusk.exposure >= 0.97 && GRADE_BY_NAME.Night.exposure >= 0.94, 'dusk/night exposure floor');
+ok(GRADE_BY_NAME.Night.exposure <= 0.99, 'night exposure ceiling: darker night');
+ok(GRADE_BY_NAME.Dusk.hemiI >= 1.15 && GRADE_BY_NAME.Night.hemiI >= 1.2, 'dusk/night ambient fill floor');
+ok(GRADE_BY_NAME.Night.hemiI <= 1.3, 'night ambient fill ceiling: darker night');
+ok(GRADE_BY_NAME.Dusk.post.lift >= 0.02 && GRADE_BY_NAME.Night.post.lift >= 0.02, 'shadow lift floor: no pure-black ground');
+ok(GRADE_BY_NAME.Night.post.lift <= 0.025, 'night shadow lift ceiling: darker night');
+ok(GRADE_BY_NAME.Dusk.post.contrast <= 1.05 && GRADE_BY_NAME.Night.post.contrast <= 1.06, 'contrast pivot must not crush shadows');
+ok(GRADE_BY_NAME.Night.post.vignette <= 0.35, 'night vignette ceiling');
+ok(GRADE_BY_NAME.Night.sunI >= 1.65 && GRADE_BY_NAME.Night.sunI <= 1.8, 'moonlight carries silhouettes without daylighting night');
+ok(GRADE_BY_NAME.Night.post.saturation <= 0.46, 'night grass stays muted');
 ok(GRADE_BY_NAME.Night.post.saturation < GRADE_BY_NAME.Noon.post.saturation, 'night near-monochrome');
 ok(GRADE_BY_NAME.Night.post.bloomStrength > GRADE_BY_NAME.Noon.post.bloomStrength, 'warm points carry night');
 // Fog cools toward blue-grey at dusk/night (blue channel >= red).
@@ -23,7 +37,9 @@ for (const name of ['Dusk', 'Night']) {
 ok(gradeAtProgress(0).fog === GRADE_BY_NAME.Dawn.fog, 'dawn exact');
 ok(gradeAtProgress(1).exposure === GRADE_BY_NAME.Night.exposure, 'night exact');
 const mid = gradeAtProgress(0.625);
-ok(mid.exposure < GRADE_BY_NAME.Golden.exposure && mid.exposure > GRADE_BY_NAME.Dusk.exposure, 'golden->dusk falls');
+// Exposure compensates as light falls (auto-exposure), sun does the darkening.
+ok(mid.exposure > GRADE_BY_NAME.Golden.exposure && mid.exposure < GRADE_BY_NAME.Dusk.exposure, 'golden->dusk exposure compensates');
+ok(gradeAtProgress(0.625).sunI < GRADE_BY_NAME.Golden.sunI, 'golden->dusk sun falls');
 ok(blendHex(0x000000, 0xffffff, 0.5) === 0x808080, 'blendHex');
 // Zone tints: homestead warmest, woods/lake cooler, all bounded.
 ok(ZONE_TINTS.homestead.temperatureAdd > ZONE_TINTS['north-woods'].temperatureAdd, 'homestead warmest');
@@ -35,7 +51,8 @@ const worst = composeGrade({
   dread: { fog: { nearMul: 0.75, farMul: 0.72, coolShift: 0.45 }, grade: { saturationMul: 0.72, temperatureAdd: -0.18, contrastAdd: 0.1, exposureMul: 0.93 }, vignette: 0.42, static: { grain: 0.014 } },
 });
 ok(worst.fogFar >= 320, 'fog far floor');
-ok(worst.post.vignette <= 0.44 && worst.post.saturation >= 0.35, 'HUD readable clamps');
+ok(worst.post.vignette <= 0.36 && worst.post.saturation >= 0.35, 'HUD readable clamps');
+ok(worst.post.lift >= 0.02, 'dread/wet never shed the shadow lift');
 ok(worst.post.bloomThreshold >= 0.85, 'bloom threshold floor');
 ok(worst.exposure >= 0.55, 'exposure floor');
 // Flash opens the frame (lightning), never strobes exposure past cap.
