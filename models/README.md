@@ -264,8 +264,9 @@ lower mast, 8-sided upper mast, collar, mast cap, yoke bar + neck, 2 lamp cases
 with rust paint, 2 thick warm lenses, 2 visors, 6-sided drop cable, conduit
 box): 956 paint tris + 956 ink tris = 1912, 2 draws, 2 materials
 (`mat_prop-floodlight`, `ink`), one 1024 px hand-painted atlas
-(`models/prop-floodlight/prop-floodlight-paint.png`, 21 tiles, 3 value bands +
-hatching, every pixel luma 40 or more). Nodes: `PropFloodlight_Root`,
+(`models/prop-floodlight/prop-floodlight-paint.png`, 21 rectangular face-band
+tiles, 3 hard value bands and crisp seams/detail, no hatching or filler,
+every pixel PIL luma 46 or more, floor 44+; measured Rec.709 min 46.14). Nodes: `PropFloodlight_Root`,
 `PropFloodlight_Paint`, `PropFloodlight_ink` (one merged ink mesh, 21 shells,
 one per hull part at 0.008 m, prop class; no detail rows). Bounds x
 -0.30..0.30, y 0..4.00, z -0.30..0.30 m: base plate on the ground, lamp heads
@@ -278,17 +279,27 @@ no beam or cone mesh. The ink material follows the style/verifier rule
 0.95 / 0.10 / `Col` text in the spec; `Col` 3-step vertex colour is on the
 painted mesh only. Fix pass 1: UV v2 mapping (fit band at one mm/px scale on
 box parts, axis x/y/z cylinder mapping on masts/collar/cable with caps planar,
-0 zero-area and 0 out-of-tile UV tris), atlas luma floor 40 (was 149 near-black
-cable px), and contact fixes: lamp cases on the yoke bar (z -0.025), lenses on
-the case front face (z -0.165), mast top inside the collar (y 2.045), gusset
-feet clear of the mast cap, yoke neck shrunk inside the mast (0.044), cable on
-the mast back face (0, 1.00, 0.052) clear of the gussets, conduit box back face
-at z -0.02. Closed 8-sided prisms cannot give 88 / 72 tris: `Mast_Lower` and
-`Mast_Upper` are oct 5 rings fan (80 each; the spec table rows were corrected
-to 80 / 80, pair total 160 kept), every other part matches the table, paint
-total 956. Builder scripts: `models/prop-floodlight/build/`. Editable source
-`models/prop-floodlight/prop-floodlight.blend` (packed atlas); GLB 183,172
-bytes, SHA-256 `e4927e303361a8dd3dd14448874a6bd4d8e7a97ef6a7a7e8941a2a4209d66220`.
+0 zero-area and 0 out-of-tile UV tris). Fix pass 2: Yoke_Neck moved to z -0.04
+to clear the mast AABB. Fix pass 3 (judge FAIL): all 21 tiles repainted clean
+(3 hard value bands, crisp seams, frames, vents, ribs, rivets, bolts; no
+hatching, blobs or wear; 2 crisp hard rust patches on the lamp cases), unused
+filler dropped and the atlas repacked into 21 rectangular face-band tiles
+(max y 755, tile area 536,576 px, no filler; box UV v normalized by UV_BAND),
+luma floor 44+ (PIL min 46, measured Rec.601 min 46.23, Rec.709 min 46.14), palette lifted (wet asphalt
+#4C5A60, upper mast #7F8580, cable #4B4D4B); geometry: Yoke_Bar z -0.007
+(passes through Mast_Upper z +-0.03 as the welded cross-yoke, documented, not
+notched), Yoke_Neck z -0.054 spans z -0.076..-0.032 (2 mm clear of mast, back
+face seated on Yoke_Bar front at -0.032), lamp cases z back -0.025 seated
+7 mm into Yoke_Bar, lamp lenses back at z -0.165 touch the case fronts,
+Conduit_Box z -0.08 spans z -0.12..-0.04 and butts the Mast_Lower front with
+no intrusion, Cable at x 0 z 0.052 touches the mast back at z +0.04.
+Closed 8-sided prisms cannot give 88 / 72 tris: `Mast_Lower` and `Mast_Upper`
+are oct 5 rings fan (80 each; the spec table rows were corrected to 80 / 80,
+pair total 160 kept), every other part matches the table, paint total 956.
+Builder scripts: `models/prop-floodlight/build/` (+ `precheck_layout.py`,
+`apply` history in `models/fixpass/prop-floodlight/`). Editable source
+`models/prop-floodlight/prop-floodlight.blend` (packed atlas); GLB 161,196
+bytes, SHA-256 `973c4bcdc21c77c630a7dda7eb17bd0a787319adcffc680e098f23593a31c284`.
 
 `prop-wood-crate` was rebuilt in the ink-and-paint style
 (`models/specs/prop-wood-crate.md`; the night raid sheet `night_raid_sheet.webp`
@@ -344,8 +355,7 @@ PIL luma floor 44+, Lid_A/Lid_C 0.66 and Floor_A/B/C 0.22 x 0.036 x 0.68
 `models/fixpass/prop-wood-crate/`). Editable source
 `models/prop-wood-crate/prop-wood-crate.blend` (packed atlas); GLB 210,040
 bytes, SHA-256 `418714e665b7239de8a82682541b69c8b860cf4ca2242819a44c703d73680b38`.
-`models/prop-floodlight/prop-floodlight.blend` (packed atlas); GLB 182,392
-bytes, SHA-256 `33e5460920ea7876c33675ea35c9b84c45bf519cbdbdc5ea2b6a9ed2b89af2e1`.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

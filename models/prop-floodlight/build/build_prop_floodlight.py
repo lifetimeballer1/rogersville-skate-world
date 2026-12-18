@@ -313,7 +313,8 @@ def assign_uv(obj, p, rect):
                 Axes x, y and z are all handled.
     box       : fit mapping at one physical scale S = longest part dim, so
                 1 tile px = S / tile_px in both u and v (anisotropy 1.0).
-                The L x B face fills the face band v 0..B/S (layout.UV_BAND);
+                The L x B face fills the face band v 0..B/S, normalized by layout.UV_BAND
+                so the rectangular tile is the exact face band;
                 thin side faces map v 0..C/S; end caps map to the bottom-left
                 block u 0..B/S, v 1-C/S..1.
     """
@@ -336,7 +337,9 @@ def assign_uv(obj, p, rect):
 
     def put(li, u, v):
         px = x0 + clamp01(u) * tw
-        py = y0 + clamp01(v) * th
+        # fixpass3: rectangular tiles are the exact face band; normalize v by UV_BAND
+        vv = clamp01(v) if cyl else clamp01(v / L.UV_BAND[name])
+        py = y0 + vv * th
         uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
     if cyl:
