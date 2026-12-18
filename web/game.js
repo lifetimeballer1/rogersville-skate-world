@@ -12503,7 +12503,7 @@ function frame(t) {
     if (atmosphere) atmosphere.update(dt, camera);
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
-    if (dressing) dressing.update(dt, camera);
+    if (dressing) dressing.update(dt, camera, player);
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
     if (interiors) interiors.update(player.x, player.y);

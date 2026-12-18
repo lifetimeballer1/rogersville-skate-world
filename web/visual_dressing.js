@@ -17,8 +17,13 @@
 //
 // API:
 //   createVisualDressing({ scene, town, groundHeight, clearOfBuildings, quality, seed })
-//     -> { group, update(dt, camera), setQuality(level), setNight(t),
+//     -> { group, update(dt, camera, player), setQuality(level), setNight(t),
 //          setDread(t), setPreset(name), dispose(), debug() }
+//
+// Grass (VFX slice 2): one InstancedMesh of jittered clumps with a dark base /
+// light tip vertex gradient, vertex-shader wind and player bend-away within
+// 2.5 m. It fades with scene fog and stays visible at quality 0 as a light
+// phone crop (GRASS_TIER_COUNT), while other props still hide at tier 0.
 //
 // Dead infrastructure (VFX slice 5, web/dread.js): street lamps are mostly
 // dead. Lamp heads are split into seeded emissive buckets -- dead (dark
@@ -28,9 +33,10 @@
 
 import * as THREE from 'three';
 import { lampStateFor, lampEmissiveIntensity, lampGlowOpacity } from './dread.js';
+import { valueNoise2 } from './vfx_ground_tint.js';
 
 const CAPS = {
-  grass: 900,
+  grass: 2600,
   flowers: 260,
   rocks: 90,
   bushes: 70,
@@ -44,6 +50,10 @@ const CAPS = {
 };
 
 const QUALITY_FACTOR = [0, 0.55, 1];
+// Grass clumps per visual tier. Tier 0 is the phone boot tier (coarse pointer,
+// post off): one draw call with a light crop of clumps nearest the start area.
+// The array stays sorted by focus distance so a tier prefix is always local.
+export const GRASS_TIER_COUNT = [260, 800, CAPS.grass];
 const NIGHT_PRESETS = {
   Dawn: 0.18,
   Noon: 0,
@@ -228,29 +238,72 @@ function addColor(geo, color) {
 
 function grassGeometry() {
   const pos = [];
-  const nor = [];
+  const col = [];
   const blades = 5;
+  // Base dark, mid tone, light tip: the colour gradient runs up each blade
+  // and the instance colour multiplies it for per-clump variation.
+  const cB = 0.5, cM = 0.78, cT = 1.04;
   for (let i = 0; i < blades; i++) {
     const a = (i / blades) * Math.PI * 2 + 0.35;
-    const w = 0.045 + (i % 2) * 0.012;
-    const h = 0.34 + (i % 3) * 0.07;
-    const bx = Math.cos(a) * 0.035;
-    const bz = Math.sin(a) * 0.035;
-    const tx = Math.cos(a) * 0.11;
-    const tz = Math.sin(a) * 0.11;
-    // One tapered blade: two base vertices, one tip.
-    pos.push(bx - Math.sin(a) * w, 0, bz + Math.cos(a) * w);
-    pos.push(bx + Math.sin(a) * w, 0, bz - Math.cos(a) * w);
-    pos.push(tx, h, tz);
-    for (let k = 0; k < 3; k++) nor.push(0, 1, 0);
+    const w = 0.038 + (i % 2) * 0.012;
+    const h = 0.3 + (i % 3) * 0.075;
+    const bx = Math.cos(a) * 0.06;
+    const bz = Math.sin(a) * 0.06;
+    const tx = Math.cos(a) * 0.2;
+    const tz = Math.sin(a) * 0.2;
+    const px = -Math.sin(a), pz = Math.cos(a);
+    // Two-segment blade: base quad, then a leaning tip triangle.
+    const mx = bx + (tx - bx) * 0.52 + Math.cos(a + 1.3) * 0.035;
+    const mz = bz + (tz - bz) * 0.52 + Math.sin(a + 1.3) * 0.035;
+    const tipX = tx + Math.cos(a + 1.3) * 0.08;
+    const tipZ = tz + Math.sin(a + 1.3) * 0.08;
+    const bLx = bx - px * w, bLz = bz - pz * w;
+    const bRx = bx + px * w, bRz = bz + pz * w;
+    const mLx = mx - px * w * 0.72, mLz = mz - pz * w * 0.72;
+    const mRx = mx + px * w * 0.72, mRz = mz + pz * w * 0.72;
+    pos.push(
+      bLx, 0, bLz, bRx, 0, bRz, mLx, h * 0.52, mLz,
+      bRx, 0, bRz, mRx, h * 0.52, mRz, mLx, h * 0.52, mLz,
+      mLx, h * 0.52, mLz, mRx, h * 0.52, mRz, tipX, h, tipZ,
+    );
+    for (const c of [cB, cB, cM, cB, cM, cM, cM, cM, cT]) col.push(c, c, c);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
 }
+
+// Grass wind + player push, injected into the stock standard material vertex
+// shader so fog, shadows and lighting chunks stay untouched. World position
+// comes from the instance matrix translation; clump yaw is 0 so local x/z
+// offsets are already world x/z. Player push bends blades away within 2.5 m
+// and dips the tip slightly, so the crop opens around the rider.
+const grassUniforms = {
+  uGrassTime: { value: 0 },
+  uGrassPlayer: { value: new THREE.Vector3(0, 0, 1e6) },
+};
+const GRASS_WIND_VERT = /* glsl */`
+#ifdef USE_INSTANCING
+  float rswGrassH = clamp(position.y * 2.2, 0.0, 1.0);
+  float rswGrassBend = rswGrassH * rswGrassH;
+  vec3 rswGrassInst = instanceMatrix[3].xyz;
+  float rswGrassPh = rswGrassInst.x * 0.43 + rswGrassInst.z * 0.37;
+  float rswGrassGust = sin(uGrassTime * 1.35 + rswGrassPh) * 0.62
+                     + sin(uGrassTime * 2.55 + rswGrassPh * 1.9 + rswGrassInst.z * 0.11) * 0.38;
+  vec2 rswGrassWind = vec2(0.82, 0.57) * (0.045 + 0.06 * rswGrassGust) * rswGrassBend;
+  vec2 rswGrassRel = rswGrassInst.xz - uGrassPlayer.xz;
+  float rswGrassDist = length(rswGrassRel);
+  float rswGrassNear = 1.0 - smoothstep(0.15, 2.5, rswGrassDist);
+  vec2 rswGrassPush = (rswGrassDist > 0.001 ? rswGrassRel / rswGrassDist : vec2(0.0))
+                    * (rswGrassNear * rswGrassNear * 0.55) * rswGrassBend;
+  transformed.x += rswGrassWind.x + rswGrassPush.x;
+  transformed.z += rswGrassWind.y + rswGrassPush.y;
+  transformed.y -= length(rswGrassPush) * 0.35;
+#endif
+`;
 
 function flowerGeometry() {
   const geoms = [];
@@ -550,6 +603,8 @@ export function createVisualDressing({
     const clearRadius = opts.clearRadius !== undefined ? opts.clearRadius : 0.8;
     const roadClear = opts.roadClear !== undefined ? opts.roadClear : 0.8;
     const maxSlope = opts.maxSlope !== undefined ? opts.maxSlope : 0.55;
+    // Focus-biased passes sample a larger pool before thinning by distance.
+    const poolCap = opts.focusBias ? cap * 6 : cap * 2;
 
     for (const ri of order) {
       const road = roads[ri];
@@ -579,16 +634,30 @@ export function createVisualDressing({
             x, y, side, nx: nx * side, ny: ny * side,
             tx, ty, roadIndex: ri, s: d, width, edge: off - width / 2,
           });
-          if (out.length >= cap * 2) break;
+          if (out.length >= poolCap) break;
         }
-        if (out.length >= cap * 2) break;
+        if (out.length >= poolCap) break;
       }
-      if (out.length >= cap * 2) break;
+      if (out.length >= poolCap) break;
     }
     // Deterministic shuffle so the cap is not just the first roads.
     for (let i = out.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       const t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    if (opts.focusBias) {
+      // Denser near the start area, thinner out toward the fog: each
+      // candidate survives with probability 1 / (1 + (d / r0)^k).
+      const r0 = opts.focusBias.radius || 60;
+      const k = opts.focusBias.power || 1.6;
+      const floor = opts.focusBias.floor || 0.04;
+      const kept = [];
+      for (const c of out) {
+        const d = Math.hypot(c.x - focus.x, c.y - focus.y);
+        const p = Math.max(floor, 1 / (1 + Math.pow(d / r0, k)));
+        if (rng() < p) kept.push(c);
+      }
+      return kept.slice(0, cap);
     }
     return out.slice(0, cap);
   }
@@ -612,13 +681,41 @@ export function createVisualDressing({
     return out;
   }
 
+  // Field grass: open ground in every direction, packed tighter near the start
+  // area (r = radius * rng^bias) so the field around the rider reads as grass.
+  function collectFieldGrass(opts) {
+    const out = [];
+    const cap = opts.cap || 0;
+    const radius = opts.radius || 85;
+    const bias = opts.bias || 1.4;
+    const attempts = opts.attempts || cap * 6;
+    for (let i = 0; i < attempts && out.length < cap; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = Math.pow(rng(), bias) * radius;
+      const x = focus.x + Math.cos(a) * r;
+      const y = focus.y + Math.sin(a) * r;
+      if (!isClear(x, y, opts.clearRadius || 0.3, {
+        roadClear: opts.roadClear !== undefined ? opts.roadClear : 0.12,
+        maxSlope: opts.maxSlope !== undefined ? opts.maxSlope : 0.85,
+      })) continue;
+      out.push({ x, y, nx: 0, ny: 0, tx: 0, ty: 0, edge: 99 });
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------- placement --
   // Grass meets the road edge instead of stopping short: a few clumps sprout
   // in the ragged rim (roadClear negative), then shorten and dry toward it.
-  const grass = collectRoadCandidates({
-    cap: CAPS.grass, spacing: 6.5, marginMin: -0.12, marginMax: 3.4,
-    clearRadius: 0.24, roadClear: -0.28, maxDist: 460, maxSlope: 0.85,
+  const grassShoulder = collectRoadCandidates({
+    cap: 1500, spacing: 1.3, marginMin: -0.12, marginMax: 3.2,
+    clearRadius: 0.24, roadClear: -0.28, maxDist: 480, maxSlope: 0.85,
+    focusBias: { radius: 60, power: 1.35, floor: 0.035 },
   });
+  const grassField = collectFieldGrass({
+    cap: Math.max(0, CAPS.grass - grassShoulder.length),
+    radius: 85, bias: 1.4, clearRadius: 0.3, roadClear: 0.12, maxSlope: 0.85,
+  });
+  const grass = grassShoulder.concat(grassField);
   const flowers = collectRoadCandidates({
     cap: CAPS.flowers, spacing: 13, marginMin: 1.0, marginMax: 3.0,
     clearRadius: 0.35, roadClear: 0.25, maxDist: 420, maxSlope: 0.7,
@@ -739,7 +836,16 @@ export function createVisualDressing({
 
   const grassMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0, side: THREE.DoubleSide,
+    vertexColors: true, fog: true,
   });
+  grassMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrassTime = grassUniforms.uGrassTime;
+    shader.uniforms.uGrassPlayer = grassUniforms.uGrassPlayer;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uGrassTime;\nuniform vec3 uGrassPlayer;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GRASS_WIND_VERT);
+  };
+  grassMat.customProgramCacheKey = () => 'rsw-grass-wind-v1';
   const flowerMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.9, metalness: 0, side: THREE.DoubleSide,
     vertexColors: true,
@@ -778,20 +884,37 @@ export function createVisualDressing({
     const gap = Math.max(0, Number.isFinite(p.edge) ? p.edge : 2.6);
     const near = Math.max(0, 1 - gap / 1.8); // 1 at the edge, 0 past 1.8 m
     const dry = Math.max(0, 1 - gap / 1.4);  // straw blend toward the edge
-    const baseScale = 0.7 + rng() * 0.8;
-    const hueGreen = 0.24 + rng() * 0.05;
-    const satGreen = 0.35 + rng() * 0.2;
-    const lightGreen = 0.32 + rng() * 0.16;
+    const baseScale = 0.8 + rng() * 0.6;
+    const hueGreen = 0.235 + rng() * 0.05;
+    const satGreen = 0.34 + rng() * 0.18;
+    const lightGreen = 0.26 + rng() * 0.14;
+    // Jitter along the shoulder and outward only, so a clump never steps
+    // into the road; yaw stays 0 so the wind shader can push along world x/z.
+    const jitterT = (rng() - 0.5) * 1.4;
+    const jitterN = rng() * 0.5;
+    const gx = p.x + (p.tx || 0) * jitterT + (p.nx || 0) * jitterN;
+    const gy = p.y + (p.ty || 0) * jitterT + (p.ny || 0) * jitterN;
+    // Low-frequency patch noise: colour drifts in soft swathes, not per tuft.
+    const patch = valueNoise2(p.x * 0.035 + 3.1, p.y * 0.035 - 7.4);
     // Shorten and dry near the road edge; stay the same green as the terrain
     // grass palette out in the field.
-    const hue = hueGreen * (1 - dry) + (0.14 + rng() * 0.025) * dry;
+    const hue = (hueGreen + (patch - 0.5) * 0.028) * (1 - dry) + (0.14 + rng() * 0.025) * dry;
     const sat = satGreen * (1 - 0.32 * dry);
-    const light = Math.min(0.54, lightGreen + 0.03 * dry);
+    const light = Math.min(0.54,
+      (lightGreen + 0.03 * dry + (patch - 0.5) * 0.03) * (0.94 + patch * 0.12));
     return {
-      x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
+      x: gx, y: gy, yaw: 0, yOffset: 0.02,
       scale: baseScale * (1 - 0.38 * near),
+      sx: 0.82 + rng() * 0.36, sy: 0.86 + rng() * 0.3, sz: 0.82 + rng() * 0.36,
       color: new THREE.Color().setHSL(hue, sat, light),
     };
+  });
+  // Nearest-to-focus first: the tier 0 / tier 1 count prefixes then show the
+  // clumps around the start area instead of remote shoulders.
+  grassItems.sort((a, b) => {
+    const da = (a.x - focus.x) * (a.x - focus.x) + (a.y - focus.y) * (a.y - focus.y);
+    const db = (b.x - focus.x) * (b.x - focus.x) + (b.y - focus.y) * (b.y - focus.y);
+    return da - db;
   });
   const flowerItems = flowers.map(p => ({
     x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
@@ -1005,6 +1128,7 @@ export function createVisualDressing({
   let night = 0;
   let dreadLevel = 0;
   let lampTime = 0;
+  let windTime = 0;
   let disposed = false;
 
   // Drive bucket emissive + glow from dread.js pure math. Flicker buckets
@@ -1033,15 +1157,29 @@ export function createVisualDressing({
 
   function applyQuality() {
     const factor = QUALITY_FACTOR[currentQuality];
-    group.visible = currentQuality > 0;
+    // Tier 0 keeps the cheap grass crop; every other prop still hides at
+    // tier 0 so the phone boot frame stays at the old draw/tri budget +1.
+    group.visible = true;
     for (const mesh of meshes) {
       if (!mesh || !mesh.userData) continue;
-      if (mesh.userData.rswDressingType === 'lampGlow') {
-        mesh.visible = currentQuality > 0 && night > 0.02;
+      const type = mesh.userData.rswDressingType;
+      if (type === 'grass') {
+        mesh.visible = true;
+        mesh.count = Math.min(mesh.userData.rswDressingMax, GRASS_TIER_COUNT[currentQuality]);
+        continue;
+      }
+      if (currentQuality === 0) {
+        mesh.visible = false;
+        mesh.count = 0;
+        continue;
+      }
+      if (type === 'lampGlow') {
+        mesh.visible = night > 0.02;
         mesh.count = Math.max(0, Math.floor(mesh.userData.rswDressingMax * factor));
         continue;
       }
       if (mesh.isInstancedMesh) {
+        mesh.visible = true;
         mesh.count = Math.max(0, Math.floor(mesh.userData.rswDressingMax * factor));
       }
     }
@@ -1082,13 +1220,18 @@ export function createVisualDressing({
     return dreadLevel;
   }
 
-  function update(dt, camera) {
-    // No per-frame allocations. Placement is static; only lamp emissive
-    // animates (sporadic flicker), and only at night. The camera argument
-    // is reserved for future culling.
+  function update(dt, camera, player) {
+    // No per-frame allocations. Placement is static; lamp emissive animates
+    // at night and the grass wind clock ticks every frame. The player
+    // position feeds the grass bend-away uniform (map y -> world -z).
     if (disposed) return dt;
     const step = clamp(Number(dt) || 0, 0, 0.25);
     lampTime += step;
+    windTime += step;
+    grassUniforms.uGrassTime.value = windTime;
+    if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+      grassUniforms.uGrassPlayer.value.set(player.x, 0, -player.y);
+    }
     if (night > 0.02 && currentQuality > 0) applyLampEmissive();
     return dt;
   }
@@ -1118,6 +1261,12 @@ export function createVisualDressing({
       lamps: { ...lampCounts },
       counts,
       caps: { ...CAPS },
+      grass: {
+        count: grassMesh ? grassMesh.count : 0,
+        tierCounts: [...GRASS_TIER_COUNT],
+        windTime: +windTime.toFixed(3),
+        player: grassUniforms.uGrassPlayer.value.toArray().map(v => +v.toFixed(2)),
+      },
       drawCalls,
       triangles: Math.round(triangles),
       focus: { x: focus.x, y: focus.y },
