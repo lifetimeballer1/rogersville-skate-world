@@ -96,6 +96,34 @@ ok(distAt(0) <= distAt(total - 1), 'grass is ordered nearest-focus first');
 ok(distAt(tierCount(0) - 1) <= distAt(total - 1),
   'tier 0 prefix is tighter to focus than the full set');
 
+// Player-following grid: the grass focus moves with the player (or camera)
+// and the drawn clumps stay local around them on both tiers, even far from
+// the start focus. The recenter keeps clumps on their fixed world tiles.
+const followed = dressing.debug().grass;
+ok(Math.abs(followed.focus.x - 10) < 1e-6 && Math.abs(followed.focus.y - 20) < 1e-6,
+  'grass focus follows the player after an 8 m move');
+ok(followed.nearest !== null && followed.nearest <= 16,
+  'nearest drawn clump stays within one 16 m tile after moving');
+ok(followed.farthest !== null && followed.farthest <= 220,
+  'full field stays local around the moved player');
+dressing.setQuality(0);
+dressing.update(0.05, null, { x: 900, y: 700 });
+const far = dressing.debug().grass;
+ok(far.focus.x === 900 && far.focus.y === 700, 'tier 0 grid recenters far from spawn');
+ok(far.count === tierCount(0), 'tier 0 keeps its 260 clump crop after recenter');
+ok(far.nearest !== null && far.nearest <= 16, 'tier 0 has a clump near the player 3 km away');
+ok(far.farthest !== null && far.farthest <= 90, 'tier 0 crop stays tight around the player');
+// Camera-only update also recenters (used before a player argument exists).
+dressing.update(0.05, { position: { x: 1200, y: 5, z: -950 } });
+const cam = dressing.debug().grass;
+ok(cam.focus.x === 1200 && cam.focus.y === 950, 'grass grid follows the camera when no player is given');
+ok(cam.count === tierCount(0), 'camera recenter keeps the tier 0 clump count');
+dressing.setQuality(2);
+const regrown = dressing.debug().grass;
+ok(regrown.count === tierCount(2) && regrown.built === tierCount(2),
+  'tier 2 restores the full local field after a tier 0 recenter');
+dressing.update(0.05, null, { x: 10, y: 20 });
+
 // Tier 0: light phone grass, one draw, every other prop hidden as before.
 ok(dressing.setQuality(0) === 0, 'quality 0 accepted');
 const dbg0 = dressing.debug();

@@ -12701,7 +12701,10 @@ function refreshVisualDressing(create) {
   if (!create && !dressing) return;
   try {
     if (dressing && dressing.dispose) dressing.dispose();
-    dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: 2 });
+    // Start at the live visual tier: phones (tier 0) only build and draw the
+    // 260-clump phone crop, desktop builds the full local field.
+    const q0 = visualQualityLevel();
+    dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
     if (typeof air !== 'undefined' && air && dressing.litLamps) {

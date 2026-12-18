@@ -24,6 +24,10 @@
 // light tip vertex gradient, vertex-shader wind and player bend-away within
 // 2.5 m. It fades with scene fog and stays visible at quality 0 as a light
 // phone crop (GRASS_TIER_COUNT), while other props still hide at tier 0.
+// Grass follows the player: clumps sit on a fixed 16 m world tile grid and
+// the active set recenters when the player (or camera) moves 8 m. Each tier
+// only collects its own clump count (260 phone, 800 mid, 2600 desktop), and
+// cached tiles keep the recenter cheap.
 //
 // Dead infrastructure (VFX slice 5, web/dread.js): street lamps are mostly
 // dead. Lamp heads are split into seeded emissive buckets -- dead (dark
@@ -473,6 +477,8 @@ export function createVisualDressing({
   const water = (town && Array.isArray(town.water)) ? town.water : [];
 
   const focus = findFocus(town, buildingBB, roads);
+  let currentQuality = clamp(Math.round(quality), 0, 2);
+  let disposed = false;
   const roadGrid = new SpatialGrid(24);
   const buildingGrid = new SpatialGrid(24);
   const waterPolys = [];
@@ -681,41 +687,9 @@ export function createVisualDressing({
     return out;
   }
 
-  // Field grass: open ground in every direction, packed tighter near the start
-  // area (r = radius * rng^bias) so the field around the rider reads as grass.
-  function collectFieldGrass(opts) {
-    const out = [];
-    const cap = opts.cap || 0;
-    const radius = opts.radius || 85;
-    const bias = opts.bias || 1.4;
-    const attempts = opts.attempts || cap * 6;
-    for (let i = 0; i < attempts && out.length < cap; i++) {
-      const a = rng() * Math.PI * 2;
-      const r = Math.pow(rng(), bias) * radius;
-      const x = focus.x + Math.cos(a) * r;
-      const y = focus.y + Math.sin(a) * r;
-      if (!isClear(x, y, opts.clearRadius || 0.3, {
-        roadClear: opts.roadClear !== undefined ? opts.roadClear : 0.12,
-        maxSlope: opts.maxSlope !== undefined ? opts.maxSlope : 0.85,
-      })) continue;
-      out.push({ x, y, nx: 0, ny: 0, tx: 0, ty: 0, edge: 99 });
-    }
-    return out;
-  }
-
   // ------------------------------------------------------------- placement --
-  // Grass meets the road edge instead of stopping short: a few clumps sprout
-  // in the ragged rim (roadClear negative), then shorten and dry toward it.
-  const grassShoulder = collectRoadCandidates({
-    cap: 1500, spacing: 1.3, marginMin: -0.12, marginMax: 3.2,
-    clearRadius: 0.24, roadClear: -0.28, maxDist: 480, maxSlope: 0.85,
-    focusBias: { radius: 60, power: 1.35, floor: 0.035 },
-  });
-  const grassField = collectFieldGrass({
-    cap: Math.max(0, CAPS.grass - grassShoulder.length),
-    radius: 85, bias: 1.4, clearRadius: 0.3, roadClear: 0.12, maxSlope: 0.85,
-  });
-  const grass = grassShoulder.concat(grassField);
+  // Grass clumps are no longer placed once around the start focus: they sit
+  // on a fixed world tile grid and follow the player (see rebuildGrassAt).
   const flowers = collectRoadCandidates({
     cap: CAPS.flowers, spacing: 13, marginMin: 1.0, marginMax: 3.0,
     clearRadius: 0.35, roadClear: 0.25, maxDist: 420, maxSlope: 0.7,
@@ -880,42 +854,135 @@ export function createVisualDressing({
     color: 0x4a3a2a, roughness: 0.95, metalness: 0,
   });
 
-  const grassItems = grass.map(p => {
-    const gap = Math.max(0, Number.isFinite(p.edge) ? p.edge : 2.6);
-    const near = Math.max(0, 1 - gap / 1.8); // 1 at the edge, 0 past 1.8 m
-    const dry = Math.max(0, 1 - gap / 1.4);  // straw blend toward the edge
-    const baseScale = 0.8 + rng() * 0.6;
-    const hueGreen = 0.235 + rng() * 0.05;
-    const satGreen = 0.34 + rng() * 0.18;
-    const lightGreen = 0.26 + rng() * 0.14;
-    // Jitter along the shoulder and outward only, so a clump never steps
-    // into the road; yaw stays 0 so the wind shader can push along world x/z.
-    const jitterT = (rng() - 0.5) * 1.4;
-    const jitterN = rng() * 0.5;
-    const gx = p.x + (p.tx || 0) * jitterT + (p.nx || 0) * jitterN;
-    const gy = p.y + (p.ty || 0) * jitterT + (p.ny || 0) * jitterN;
-    // Low-frequency patch noise: colour drifts in soft swathes, not per tuft.
-    const patch = valueNoise2(p.x * 0.035 + 3.1, p.y * 0.035 - 7.4);
-    // Shorten and dry near the road edge; stay the same green as the terrain
-    // grass palette out in the field.
-    const hue = (hueGreen + (patch - 0.5) * 0.028) * (1 - dry) + (0.14 + rng() * 0.025) * dry;
-    const sat = satGreen * (1 - 0.32 * dry);
-    const light = Math.min(0.54,
-      (lightGreen + 0.03 * dry + (patch - 0.5) * 0.03) * (0.94 + patch * 0.12));
-    return {
-      x: gx, y: gy, yaw: 0, yOffset: 0.02,
-      scale: baseScale * (1 - 0.38 * near),
-      sx: 0.82 + rng() * 0.36, sy: 0.86 + rng() * 0.3, sz: 0.82 + rng() * 0.36,
-      color: new THREE.Color().setHSL(hue, sat, light),
-    };
-  });
-  // Nearest-to-focus first: the tier 0 / tier 1 count prefixes then show the
-  // clumps around the start area instead of remote shoulders.
-  grassItems.sort((a, b) => {
-    const da = (a.x - focus.x) * (a.x - focus.x) + (a.y - focus.y) * (a.y - focus.y);
-    const db = (b.x - focus.x) * (b.x - focus.x) + (b.y - focus.y) * (b.y - focus.y);
-    return da - db;
-  });
+  // ----------------------------------------------------------- grass grid --
+  // Fixed 16 m world tiles, 9 seeded clumps each: a clump keeps its world
+  // position while the player moves, so recentering adds ahead tiles and
+  // drops behind ones without popping the nearby clumps. Each tile rejects
+  // roads, buildings, water and steep slopes with the same isClear rules.
+  const GRASS_TILE = 16;
+  const GRASS_PER_TILE = 9;
+  const GRASS_RECENTER_M = 8;
+  const GRASS_RING_MAX = 30;
+  const GRASS_TILE_CACHE_MAX = 2600;
+  const grassTileCache = new Map();
+  const grassFocus = { x: focus.x, y: focus.y };
+  const grassTmpColor = new THREE.Color();
+  let grassActive = [];
+  let grassBuilt = 0;
+  let grassMesh = null;
+
+  function grassTileSeed(ix, iy) {
+    let h = (seed ^ 0x9e3779b9) >>> 0;
+    h = Math.imul(h ^ (ix | 0), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (iy | 0), 0xc2b2ae35) >>> 0;
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+
+  function grassTileClumps(ix, iy) {
+    const key = ix + ':' + iy;
+    const cached = grassTileCache.get(key);
+    if (cached) return cached;
+    const grnd = mulberry32(grassTileSeed(ix, iy));
+    const list = [];
+    for (let n = 0; n < GRASS_PER_TILE; n++) {
+      const rx = grnd(), ry = grnd();
+      const baseScale = 0.8 + grnd() * 0.6;
+      const hueGreen = 0.235 + grnd() * 0.05;
+      const satGreen = 0.34 + grnd() * 0.18;
+      const lightGreen = 0.26 + grnd() * 0.14;
+      const shapeX = 0.82 + grnd() * 0.36;
+      const shapeY = 0.86 + grnd() * 0.3;
+      const shapeZ = 0.82 + grnd() * 0.36;
+      const dryRnd = grnd();
+      const x = (ix + rx) * GRASS_TILE;
+      const y = (iy + ry) * GRASS_TILE;
+      if (!isClear(x, y, 0.3, { roadClear: 0.12, maxSlope: 0.85 })) continue;
+      // Shorten and dry toward the road edge, as the old shoulder clumps did.
+      let gap = 2.6;
+      const segs = roadGrid.query(x, y, 14);
+      for (const seg of segs) {
+        const d = distancePointSegment(x, y, seg.ax, seg.ay, seg.bx, seg.by) - seg.width / 2;
+        if (d < gap) gap = d;
+      }
+      const near = Math.max(0, 1 - Math.max(0, gap) / 1.8);
+      const dry = Math.max(0, 1 - gap / 1.4);
+      const patch = valueNoise2(x * 0.035 + 3.1, y * 0.035 - 7.4);
+      const hue = (hueGreen + (patch - 0.5) * 0.028) * (1 - dry) + (0.14 + dryRnd * 0.025) * dry;
+      const sat = satGreen * (1 - 0.32 * dry);
+      const light = Math.min(0.54,
+        (lightGreen + 0.03 * dry + (patch - 0.5) * 0.03) * (0.94 + patch * 0.12));
+      grassTmpColor.setHSL(hue, sat, light);
+      const sc = baseScale * (1 - 0.38 * near);
+      list.push({
+        x, my: y, wy: safeHeight(x, y) + 0.02,
+        sx: sc * shapeX, sy: sc * shapeY, sz: sc * shapeZ,
+        r: grassTmpColor.r, g: grassTmpColor.g, b: grassTmpColor.b,
+      });
+    }
+    if (grassTileCache.size >= GRASS_TILE_CACHE_MAX) grassTileCache.clear();
+    grassTileCache.set(key, list);
+    return list;
+  }
+
+  // Collect the nearest clumps around (cx, cy) up to the current tier count:
+  // scan tile rings outward, sort by distance to the focus, then write the
+  // nearest prefix into the one instanced mesh. No new geometry or materials.
+  function rebuildGrassAt(cx, cy) {
+    if (!grassMesh || disposed) return;
+    const target = GRASS_TIER_COUNT[currentQuality];
+    const items = [];
+    const cix = Math.floor(cx / GRASS_TILE), ciy = Math.floor(cy / GRASS_TILE);
+    for (let ring = 0; ring <= GRASS_RING_MAX && items.length < target; ring++) {
+      if (ring === 0) {
+        const t = grassTileClumps(cix, ciy);
+        for (let k = 0; k < t.length; k++) items.push(t[k]);
+        continue;
+      }
+      for (let dx = -ring; dx <= ring; dx++) {
+        const edge = dx === -ring || dx === ring;
+        const step = edge ? 1 : 2 * ring;
+        for (let dy = -ring; dy <= ring; dy += step) {
+          const t = grassTileClumps(cix + dx, ciy + dy);
+          for (let k = 0; k < t.length; k++) items.push(t[k]);
+        }
+      }
+    }
+    items.sort((a, b) => {
+      const dax = a.x - cx, day = a.my - cy;
+      const dbx = b.x - cx, dby = b.my - cy;
+      return (dax * dax + day * day) - (dbx * dbx + dby * dby);
+    });
+    const n = Math.min(target, items.length);
+    const arr = grassMesh.instanceMatrix.array;
+    if (!grassMesh.instanceColor) grassMesh.setColorAt(0, grassTmpColor);
+    const carr = grassMesh.instanceColor.array;
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      const o = i * 16;
+      arr[o] = it.sx; arr[o + 1] = 0; arr[o + 2] = 0; arr[o + 3] = 0;
+      arr[o + 4] = 0; arr[o + 5] = it.sy; arr[o + 6] = 0; arr[o + 7] = 0;
+      arr[o + 8] = 0; arr[o + 9] = 0; arr[o + 10] = it.sz; arr[o + 11] = 0;
+      arr[o + 12] = it.x; arr[o + 13] = it.wy; arr[o + 14] = -it.my; arr[o + 15] = 1;
+      const c = i * 3;
+      carr[c] = it.r; carr[c + 1] = it.g; carr[c + 2] = it.b;
+    }
+    grassActive = items;
+    grassBuilt = n;
+    grassFocus.x = cx;
+    grassFocus.y = cy;
+    grassMesh.count = n;
+    grassMesh.userData.rswDressingMax = n;
+    grassMesh.instanceMatrix.needsUpdate = true;
+    grassMesh.instanceColor.needsUpdate = true;
+    if (typeof grassMesh.computeBoundingSphere === 'function') grassMesh.computeBoundingSphere();
+  }
+
+  function followGrass(cx, cy) {
+    const dx = cx - grassFocus.x, dy = cy - grassFocus.y;
+    if (dx * dx + dy * dy > GRASS_RECENTER_M * GRASS_RECENTER_M) rebuildGrassAt(cx, cy);
+  }
+
   const flowerItems = flowers.map(p => ({
     x: p.x, y: p.y, yaw: rng() * Math.PI * 2,
     scale: 0.7 + rng() * 0.7,
@@ -968,9 +1035,18 @@ export function createVisualDressing({
     x: p.x, y: p.y, yaw: Math.atan2(p.ny, p.nx), scale: 1,
   }));
 
-  const grassMesh = addInstanced('grass', grassGeometry(), grassMat, grassItems, {
-    castShadow: false, receiveShadow: true,
-  });
+  grassMesh = new THREE.InstancedMesh(grassGeometry(), grassMat, CAPS.grass);
+  grassMesh.name = 'Dressing_grass';
+  grassMesh.castShadow = false;
+  grassMesh.receiveShadow = true;
+  grassMesh.frustumCulled = true;
+  grassMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  grassMesh.userData.rswDressingType = 'grass';
+  grassMesh.userData.rswDressingMax = 0;
+  group.add(grassMesh);
+  meshes.push(grassMesh);
+  disposables.push(grassMesh.geometry, grassMat);
+  rebuildGrassAt(grassFocus.x, grassFocus.y);
   const flowerMesh = addInstanced('flowers', flowerGeometry(), flowerMat, flowerItems, {
     castShadow: false, receiveShadow: true,
   });
@@ -1124,12 +1200,10 @@ export function createVisualDressing({
 
   if (scene && typeof scene.add === 'function') scene.add(group);
 
-  let currentQuality = clamp(Math.round(quality), 0, 2);
   let night = 0;
   let dreadLevel = 0;
   let lampTime = 0;
   let windTime = 0;
-  let disposed = false;
 
   // Drive bucket emissive + glow from dread.js pure math. Flicker buckets
   // follow their representative lamp (usually the only lamp in the bucket);
@@ -1201,6 +1275,10 @@ export function createVisualDressing({
     if (disposed) return currentQuality;
     const n = Number(level);
     currentQuality = clamp(Math.round(Number.isFinite(n) ? n : 2), 0, 2);
+    // A higher tier needs more local clumps than a phone recenter collected.
+    if (grassMesh && GRASS_TIER_COUNT[currentQuality] > grassBuilt) {
+      rebuildGrassAt(grassFocus.x, grassFocus.y);
+    }
     applyQuality();
     return currentQuality;
   }
@@ -1221,9 +1299,10 @@ export function createVisualDressing({
   }
 
   function update(dt, camera, player) {
-    // No per-frame allocations. Placement is static; lamp emissive animates
-    // at night and the grass wind clock ticks every frame. The player
-    // position feeds the grass bend-away uniform (map y -> world -z).
+    // No per-frame allocations: placement is static except the grass grid,
+    // which recenters only after the player (or camera) moves 8 m. Lamp
+    // emissive animates at night and the wind clock ticks every frame. The
+    // player position feeds the grass bend-away uniform (map y -> world -z).
     if (disposed) return dt;
     const step = clamp(Number(dt) || 0, 0, 0.25);
     lampTime += step;
@@ -1231,6 +1310,10 @@ export function createVisualDressing({
     grassUniforms.uGrassTime.value = windTime;
     if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
       grassUniforms.uGrassPlayer.value.set(player.x, 0, -player.y);
+      followGrass(player.x, player.y);
+    } else if (camera && camera.position
+        && Number.isFinite(camera.position.x) && Number.isFinite(camera.position.z)) {
+      followGrass(camera.position.x, -camera.position.z);
     }
     if (night > 0.02 && currentQuality > 0) applyLampEmissive();
     return dt;
@@ -1261,12 +1344,32 @@ export function createVisualDressing({
       lamps: { ...lampCounts },
       counts,
       caps: { ...CAPS },
-      grass: {
-        count: grassMesh ? grassMesh.count : 0,
-        tierCounts: [...GRASS_TIER_COUNT],
-        windTime: +windTime.toFixed(3),
-        player: grassUniforms.uGrassPlayer.value.toArray().map(v => +v.toFixed(2)),
-      },
+      grass: (() => {
+        const pv = grassUniforms.uGrassPlayer.value;
+        const hasPlayer = pv.z < 1e5;
+        const px = hasPlayer ? pv.x : grassFocus.x;
+        const py = hasPlayer ? -pv.z : grassFocus.y;
+        const drawn = grassMesh ? grassMesh.count : 0;
+        let nearest = Infinity, farthest = 0;
+        for (let i = 0; i < drawn && i < grassActive.length; i++) {
+          const it = grassActive[i];
+          const d = Math.hypot(it.x - px, it.my - py);
+          if (d < nearest) nearest = d;
+          if (d > farthest) farthest = d;
+        }
+        return {
+          count: drawn,
+          tierCounts: [...GRASS_TIER_COUNT],
+          built: grassBuilt,
+          windTime: +windTime.toFixed(3),
+          player: pv.toArray().map(v => +v.toFixed(2)),
+          focus: { x: +grassFocus.x.toFixed(2), y: +grassFocus.y.toFixed(2) },
+          tile: GRASS_TILE,
+          recenterM: GRASS_RECENTER_M,
+          nearest: drawn ? +nearest.toFixed(2) : null,
+          farthest: drawn ? +farthest.toFixed(2) : null,
+        };
+      })(),
       drawCalls,
       triangles: Math.round(triangles),
       focus: { x: focus.x, y: focus.y },
