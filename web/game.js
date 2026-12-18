@@ -429,6 +429,9 @@ renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfd6d2, 260, 1500);
+// Slice 3: clear colour and sky horizon share the live fog colour object, so
+// far terrain, the horizon band and any clear area use one colour.
+scene.background = scene.fog.color;
 
 // Far plane just past the fog (max preset fogFar 760): at 6000 the whole
 // 5.3M-tri town stayed in the frustum down the US-72 sightline and the
@@ -922,6 +925,19 @@ function atmoProgress() {
   return progressForPhase(TOD_ORDER[todIdx] || 'Noon');
 }
 
+// Forced weather (QA/screenshots) builds the same state shape as the seeded
+// weather system, so the fog applier and particles read one shared state.
+function atmoForcedWeather() {
+  if (atmoForce.rain === null) return null;
+  const storm = !!atmoForce.storm;
+  const kind = storm ? 'storm' : 'rain';
+  return {
+    kind, nextKind: kind, gather: 1, intensity: storm ? 1 : 0.6,
+    rainRate: atmoForce.rain, windBoost: storm ? 0.9 : 0.45,
+    fogNearScale: 0.55, fogFarScale: storm ? 0.45 : 0.65, fogGrey: 0.7, lightDim: 0.35,
+  };
+}
+
 function tickAtmosphere(dt) {
   try {
     const step = Math.min(0.1, Math.max(0, dt || 0));
@@ -930,16 +946,9 @@ function tickAtmosphere(dt) {
     const night01 = Math.max(0, Math.min(1, (progress - 0.62) / 0.30));
     const zone = zoneFor(player.x, player.y);
     // Weather for visuals: forced (QA/screenshots) or the seeded state.
-    let wx = weatherState;
-    if (atmoForce.rain !== null) {
-      wx = {
-        kind: atmoForce.storm ? 'storm' : 'rain', nextKind: atmoForce.storm ? 'storm' : 'rain',
-        gather: 1, intensity: atmoForce.storm ? 1 : 0.6,
-        rainRate: atmoForce.rain, windBoost: atmoForce.storm ? 0.9 : 0.45,
-        fogNearScale: 0.55, fogFarScale: atmoForce.storm ? 0.45 : 0.65, fogGrey: 0.7, lightDim: 0.35,
-      };
-      if (weatherApplier) weatherApplier.apply(wx);
-    }
+    // tickWeather() applies the fog scaling later in the same frame, after
+    // the grade writer, so forced weather also closes the fog.
+    const wx = atmoForcedWeather() || weatherState;
     // Dread inputs at 2 Hz for the expensive interest score.
     atmoInterestT -= step;
     if (atmoInterestT <= 0) {
@@ -9927,12 +9936,16 @@ function updateSurvivalHud() {
 function tickWeather(dt) {
   if (!weather) return;
   try {
-    const progress = state.survival && survival && survival.night
-      ? survival.night.getProgress()
-      : [0, 0.25, 0.5, 0.75, 1][todIdx] ?? 0.25;
+    const progress = atmoForce.progress !== null ? atmoForce.progress
+      : state.survival && survival && survival.night
+        ? survival.night.getProgress()
+        : [0, 0.25, 0.5, 0.75, 1][todIdx] ?? 0.25;
     weatherState = weather.update(state.mode === 'play' ? dt : 0,
       { day: survivalDay, progress });
-    if (weatherApplier) weatherApplier.apply(weatherState);
+    // Forced weather must drive the fog distances too (was overwritten by
+    // the seeded state); time-of-day base fog comes from composeGrade.
+    const shown = atmoForcedWeather() || weatherState;
+    if (weatherApplier) weatherApplier.apply(shown);
   } catch (e) { /* weather is atmosphere, never a requirement */ }
 }
 
@@ -12529,6 +12542,8 @@ function frame(t) {
     syncPlayerShadow();
     tickVfx(dt);
     updateGreetPrompt();
+    // Sky horizon reads the live fog colour after grade + weather + flash.
+    if (atmosphere && atmosphere.setFogColor) atmosphere.setFogColor(scene.fog.color);
     if (post) post.render(); else renderer.render(scene, camera);
   } catch (err) {
     // One bad frame must not kill the loop: rethrowing here skipped the
