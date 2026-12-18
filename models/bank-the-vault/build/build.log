@@ -169,3 +169,59 @@ EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48a
 MANIFEST bank-the-vault bytes 705780
 README bank-the-vault GLB bytes 705780
 BUILD_DONE
+=== STAGE 0 ===
+reset done: objects=0 meshes=0 mats=0
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 186291 bytes (stage 0 empty scene + materials)
+=== STAGE 1 ===
+part Ground_Slab        tris  260 faces 130 vol ok
+part Foundation         tris  140 faces  70 vol ok
+part Body               tris  760 faces 384 vol ok
+stage built 3 new parts, col steps [292, 47, 245]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 200087 bytes (stage 1 parts)
+=== STAGE 2 ===
+part Roof               tris  520 faces 264 vol ok
+part Chimney_L          tris  140 faces  70 vol ok
+part Chimney_R          tris  140 faces  70 vol ok
+stage built 3 new parts, col steps [266, 0, 138]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 205141 bytes (stage 2 parts)
+=== STAGE 3 ===
+part Entry_Surround     tris  160 faces  84 vol ok
+part Door               tris  120 faces  64 vol ok
+part Step_1             tris   60 faces  30 vol ok
+part Step_2             tris   60 faces  30 vol ok
+part Step_3             tris   60 faces  30 vol ok
+stage built 5 new parts, col steps [92, 59, 87]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 210141 bytes (stage 3 parts)
+=== STAGE 4 ===
+part Lantern_L          tris   50 faces  30 vol ok
+part Lantern_R          tris   50 faces  30 vol ok
+part Plaque             tris   44 faces  22 vol ok
+part Win_Front_L        tris  140 faces  70 vol ok
+part Win_Front_R        tris  140 faces  70 vol ok
+stage built 5 new parts, col steps [84, 51, 87]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 214429 bytes (stage 4 parts)
+=== STAGE 5 ===
+part Win_Side           tris  110 faces  57 vol ok
+part Win_Back           tris  110 faces  57 vol ok
+part Back_Door          tris  100 faces  50 vol ok
+part Back_Step          tris   36 faces  18 vol ok
+stage built 4 new parts, col steps [59, 70, 53]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 218326 bytes (stage 5 parts)
+=== STAGE 6 ===
+part Canopy             tris  320 faces 164 vol ok
+part Canopy_Column_1    tris   90 faces  54 vol ok
+part Canopy_Column_2    tris   90 faces  54 vol ok
+part Bush_L             tris  130 faces  70 vol ok
+part Bush_R             tris  130 faces  70 vol ok
+stage built 5 new parts, col steps [194, 40, 178]
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 225710 bytes (stage 6 parts)
+=== STAGE 7 ===
+PAINT bounds x -7.7000..7.7000 y 0.0000..5.6000 z -5.0000..5.0000
+INK src_verts=2030 src_tris=3960 -> verts=2030 tris=3960 maxdisp=0.0450 clamped=792 grounded=74 dropped_inner=2042
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.blend 270926 bytes (editable, 25 parts + ink + 25 empties)
+GROUP Paint -> Vault_Paint parts=25 tris=3960 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bank-the-vault\bank-the-vault.glb 705780 bytes (689.2 KB) sha256=6aaa6e6b2d91fe002d3aa40769ba807995034b679748c5da82a89982059b0b3e
+MANIFEST bank-the-vault bytes 705780
+BUILD_DONE
