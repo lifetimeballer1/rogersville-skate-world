@@ -7736,7 +7736,7 @@ function initFieldKit() {
     if (!document.getElementById('rsw-kit-btn-style')) {
       const st = document.createElement('style');
       st.id = 'rsw-kit-btn-style';
-      st.textContent = 'body.survival-mode #rsw-kit-btn{display:block !important}'
+      st.textContent = 'body.survival-mode #rsw-kit-btn{display:flex !important;align-items:center;justify-content:center}'
         + ' body:has(.overlay.open) #rsw-kit-btn, body.build-mode #rsw-kit-btn, body.photo-mode #rsw-kit-btn{display:none !important}'
         + ' body:has(.overlay.open) #fk-overlay, body.build-mode #fk-overlay, body.photo-mode #fk-overlay{display:none !important}';
       document.head.appendChild(st);
@@ -12384,7 +12384,7 @@ function initSurvival(poisData, siteData) {
     if (!document.getElementById('rsw-map-btn-style')) {
       const st = document.createElement('style');
       st.id = 'rsw-map-btn-style';
-      st.textContent = 'body.survival-mode #rsw-map-btn{display:block !important}'
+      st.textContent = 'body.survival-mode #rsw-map-btn{display:flex !important;align-items:center;justify-content:center}'
         + ' body:has(.overlay.open) #rsw-map-btn, body.build-mode #rsw-map-btn, body.photo-mode #rsw-map-btn{display:none !important}';
       document.head.appendChild(st);
     }
