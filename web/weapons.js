@@ -119,6 +119,70 @@ export const DEFAULT_ITEM = 'skateboard';
 export const MAX_STRIP_SLOTS = 3;
 export const PICKUP_RADIUS_M = 2.0;
 
+// Game-feel numbers: a hit is sized by the fraction of the target's HP it takes
+// (light tool swipe ~0.8, heavy bat/bullet ~1.1-1.35). Hit stop stays 20-80 ms,
+// trauma stays small (<= 0.62 added per hit), and knockback scales in m/s.
+export const HIT_FEEL = Object.freeze({
+  minImpact: 0.70,
+  maxImpact: 1.35,
+  impactBase: 0.70,
+  impactScale: 0.60,
+  maxHitStop: 0.08,
+  maxTraumaAdd: 0.62,
+  bodyRadiusM: 0.45,
+  bodyStepM: 0.18,
+  maxBodySubsteps: 16,
+});
+
+export function hitImpact(damage, maxHp) {
+  const d = Math.max(0, Number(damage) || 0);
+  const hp = Math.max(1, Number(maxHp) || 1);
+  const frac = Math.max(0, Math.min(1.5, d / hp));
+  return Math.max(HIT_FEEL.minImpact,
+    Math.min(HIT_FEEL.maxImpact, HIT_FEEL.impactBase + HIT_FEEL.impactScale * frac));
+}
+
+// Move a body in small steps and resolve every step against the game's collider
+// callback [dx, dy, hit]. A wall removes only the velocity into the wall, so the
+// body can slide along it but never pass through it.
+export function moveBodyWithCollision(body, dx, dy, radius, collide) {
+  if (!body) return { hit: false, x: 0, y: 0 };
+  const mx = Number(dx) || 0, my = Number(dy) || 0;
+  const dist = Math.hypot(mx, my);
+  if (!(dist > 1e-6)) return { hit: false, x: 0, y: 0 };
+  const r = Number.isFinite(Number(radius)) && Number(radius) > 0
+    ? Number(radius) : HIT_FEEL.bodyRadiusM;
+  const steps = Math.max(1, Math.min(HIT_FEEL.maxBodySubsteps,
+    Math.ceil(dist / HIT_FEEL.bodyStepM)));
+  let hit = false, pushX = 0, pushY = 0;
+  for (let i = 0; i < steps; i++) {
+    body.x = (Number(body.x) || 0) + mx / steps;
+    body.y = (Number(body.y) || 0) + my / steps;
+    if (typeof collide !== 'function') continue;
+    let res = null;
+    try { res = collide(body.x, body.y, r); } catch (e) { res = null; }
+    if (!Array.isArray(res)) continue;
+    const px = Number(res[0]) || 0, py = Number(res[1]) || 0;
+    if (!res[2] || Math.hypot(px, py) <= 1e-9) continue;
+    body.x += px;
+    body.y += py;
+    pushX += px;
+    pushY += py;
+    hit = true;
+    const nl = Math.hypot(px, py);
+    if (nl > 1e-9) {
+      const nx = px / nl, ny = py / nl;
+      const kvx = Number(body.kvx) || 0, kvy = Number(body.kvy) || 0;
+      const vn = kvx * nx + kvy * ny;
+      if (vn < 0) {
+        body.kvx = kvx - nx * vn;
+        body.kvy = kvy - ny * vn;
+      }
+    }
+  }
+  return { hit, x: pushX, y: pushY };
+}
+
 // Raider drops cycle by actor index: bat, flashlight, rifle (3 rounds).
 export const RAIDER_DROPS = Object.freeze([
   Object.freeze({ item: 'bat' }),
@@ -661,7 +725,16 @@ export function createWeaponSystem(opts = {}) {
     } catch (e) { res = null; }
     const hits = res && Number(res.hits) > 0 ? Number(res.hits) : 0;
     const kills = res && Number(res.kills) > 0 ? Number(res.kills) : 0;
-    lastHit = { item: def.id, kind: def.kind, hits, kills };
+    const rawImpact = res && Number.isFinite(Number(res.impact)) ? Number(res.impact) : 1;
+    const impact = hits
+      ? Math.max(HIT_FEEL.minImpact, Math.min(HIT_FEEL.maxImpact, rawImpact))
+      : 0;
+    const knockback = hits && res && Number.isFinite(Number(res.knockback))
+      ? Math.max(0, Number(res.knockback)) : 0;
+    const multi = Math.min(1.18, 1 + Math.max(0, hits - 1) * 0.06);
+    let appliedHitStop = 0, appliedTrauma = 0;
+    lastHit = { item: def.id, kind: def.kind, hits, kills, impact, knockback,
+      hitStop: 0, trauma: 0 };
     if (def.kind === 'gun') {
       ensureFx();
       const fx = Math.sin(facing), fy = Math.cos(facing);
@@ -680,16 +753,23 @@ export function createWeaponSystem(opts = {}) {
       flashT = 0.06;
       trauma = Math.min(1, trauma + def.shake * 0.45);
       if (hits) {
-        hitStopT = Math.max(hitStopT, def.hitStop);
-        trauma = Math.min(1, trauma + def.shake);
+        appliedHitStop = Math.min(HIT_FEEL.maxHitStop, def.hitStop * impact);
+        hitStopT = Math.max(hitStopT, appliedHitStop);
+        appliedTrauma = Math.min(HIT_FEEL.maxTraumaAdd, def.shake * impact * multi);
+        trauma = Math.min(1, trauma + appliedTrauma);
         sfx('hit');
       }
       if (kills) sfx('kill');
     } else if (hits) {
-      hitStopT = Math.max(hitStopT, def.hitStop);
-      trauma = Math.min(1, trauma + def.shake * (kills ? 1.15 : 1));
+      appliedHitStop = Math.min(HIT_FEEL.maxHitStop, def.hitStop * impact * multi);
+      hitStopT = Math.max(hitStopT, appliedHitStop);
+      appliedTrauma = Math.min(HIT_FEEL.maxTraumaAdd,
+        def.shake * impact * multi * (kills ? 1.15 : 1));
+      trauma = Math.min(1, trauma + appliedTrauma);
       sfx(kills ? 'kill' : 'hit');
     }
+    lastHit.hitStop = appliedHitStop;
+    lastHit.trauma = appliedTrauma;
   }
 
   // ---- per-frame update (real dt; hit stop freezes action timers) ----
