@@ -80,6 +80,7 @@ import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
 import { createEffects, selectNearestFires } from './vfx.js';
+import { createComicSprites } from './comic_sprites.js';
 import { interestBandForScore } from './mend_building.js';
 import { PALE_FIELDS_PALETTE } from './rain_particles.js';
 import { createTouchHud } from './touch_hud.js';
@@ -679,6 +680,58 @@ try {
   vfx.setPreset('Noon');
   window.__rsw.vfx = () => vfx.debug();
 } catch (err) { window.__rsw.visualError = 'vfx: ' + err.message; }
+
+// Comic sprite VFX (comic_sprites.js, slice 5): one 256 px sheet, one pooled
+// instanced billboard mesh, one draw call. Footstep/landing dust, impact star,
+// muzzle flash, hit sparks, campfire smoke/embers, raid dust, rain splashes.
+// Optional like the other visual modules: a failure leaves the shipped look in
+// place. Quality steps with the governor: phone quality 1 caps the pool at 420
+// sprites total (quality 0 at 180, quality 2 at 900).
+let comicVfx = null;
+try {
+  comicVfx = createComicSprites({ scene, camera, ground: (x, z) => groundHeight(x, -z) });
+  comicVfx.setPreset('Noon');
+  window.__rsw.comicVfx = () => comicVfx.debug();
+  // QA probe: fire any comic sprite kind at a map point (x, y map frame, lift).
+  window.__rsw.comicBurst = (kind, x, y, lift = 0.1) => {
+    if (!comicVfx || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const gy = groundHeight(x, y) + lift;
+    const wz = -y;
+    if (kind === 'footstep') comicVfx.footstep(x, gy, wz, 1);
+    else if (kind === 'landing') comicVfx.landingDust(x, gy, wz, 1.4);
+    else if (kind === 'star') comicVfx.impactStar(x, gy + 0.5, wz, 1.3);
+    else if (kind === 'muzzle') comicVfx.muzzleFlash(x, gy + 1.05, wz, 0.35, -1);
+    else if (kind === 'sparks') comicVfx.hitSparks(x, gy + 0.9, wz, 8, 1.2);
+    else if (kind === 'raid') comicVfx.raidDust(x, gy, wz, 1.5);
+    else if (kind === 'smoke') {
+      const em = comicVfx.fireSmoke(x, gy + 0.3, wz, 1.1);
+      for (let i = 0; i < 16; i++) em.update(0.05);
+      em.stop();
+    } else if (kind === 'embers') {
+      const em = comicVfx.fireEmbers(x, gy + 0.2, wz, 1.1);
+      for (let i = 0; i < 12; i++) em.update(0.05);
+      em.stop();
+    } else if (kind === 'rain') {
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4, r = 0.25 + (i % 4) * 0.28;
+        const sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r * 0.8;
+        comicVfx.rainSplash(sx, groundHeight(sx, sy) + 0.04, -sy, 0.18 + (i % 3) * 0.05);
+      }
+    } else if (kind === 'all') {
+      comicVfx.landingDust(x, gy, wz, 1.3);
+      comicVfx.impactStar(x + 0.8, gy + 0.5, wz - 0.4, 1.2);
+      comicVfx.muzzleFlash(x - 0.8, gy + 1.0, wz, 0.35, -1);
+      comicVfx.hitSparks(x, gy + 0.9, wz, 8, 1.2);
+      comicVfx.raidDust(x - 0.4, gy, wz + 0.8, 1.1);
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4, r = 0.25 + (i % 4) * 0.28;
+        const sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r * 0.8;
+        comicVfx.rainSplash(sx, groundHeight(sx, sy) + 0.04, -sy, 0.2);
+      }
+    }
+    return comicVfx.debug();
+  };
+} catch (err) { window.__rsw.visualError = 'comicVfx: ' + err.message; window.__rsw.comicVfx = () => null; }
 const vfxPoint = (x, y, lift = 0) => ({ x, y: groundHeight(x, y) + lift, z: -y });
 let vfxBailAt = 0;
 function vfxBailFx() {
@@ -690,18 +743,27 @@ function vfxBailFx() {
   vfx.dust(pt, { count: 26, power: 1.5, radius: 0.55 });
   vfx.gravel(pt, { count: 18, power: 2.8 });
   vfx.ring(pt, { radius: 1.15 });
+  if (comicVfx) {
+    comicVfx.landingDust(pt.x, pt.y, pt.z, 1.4);
+    comicVfx.impactStar(pt.x, pt.y + 0.35, pt.z, 1.3);
+  }
 }
 function vfxLandingFx(fallV) {
   if (!vfx) return;
   const pt = vfxPoint(player.x, player.y, 0.05);
   if (vfxInWater(player.x, player.y)) {
     vfx.splash(pt, { count: 30, power: 1.6 + fallV * 0.25 });
+    if (comicVfx) comicVfx.rainSplash(pt.x, pt.y, pt.z, 0.26 + Math.min(0.3, fallV * 0.03));
     return;
   }
   const hard = Math.min(1, fallV / 7);
   vfx.dust(pt, { count: 12 + Math.round(20 * hard), power: 0.9 + hard, radius: 0.45 });
   if (fallV > 3.2) vfx.gravel(pt, { count: 12, power: 2.2 });
   if (fallV > 4.5) vfx.ring(pt, { radius: 0.9 + hard * 0.5 });
+  if (comicVfx) {
+    comicVfx.landingDust(pt.x, pt.y, pt.z, 0.65 + hard * 1.1);
+    if (fallV > 3.2) comicVfx.impactStar(pt.x, pt.y + 0.22, pt.z, 0.95);
+  }
 }
 function vfxBuildDust(x, y) {
   if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -752,8 +814,12 @@ function vfxInWater(x, y) {
 // Continuous emitters + throttled event checks, ticked once per frame.
 const vfxFireEmitters = new Map(); // key -> { smoke, embers }
 let vfxFireT = 0, vfxSearchT = 0, vfxSplashT = 0;
+let comicRaidT = 0, comicRaidWas = false;
 function tickVfx(dt) {
-  if (!vfx) return;
+  if (!vfx) {
+    if (comicVfx) { try { comicVfx.update(dt); } catch (e) {} }
+    return;
+  }
   try {
     // Campfires: smoke + embers on the nearest 2 lit fires within 60 m,
     // re-picked twice a second; handles read quality/preset live.
@@ -771,19 +837,63 @@ function tickVfx(dt) {
       const chosen = selectNearestFires(fires, player.x, player.y, 2, 60);
       const keep = new Set(chosen.map(f => f.key));
       for (const [key, e] of vfxFireEmitters) {
-        if (!keep.has(key)) { e.smoke.stop(); e.embers.stop(); vfxFireEmitters.delete(key); }
+        if (!keep.has(key)) {
+          e.smoke.stop(); e.embers.stop();
+          if (e.comicSmoke) e.comicSmoke.stop();
+          if (e.comicEmbers) e.comicEmbers.stop();
+          vfxFireEmitters.delete(key);
+        }
       }
       for (const f of chosen) {
         if (!vfxFireEmitters.has(f.key)) {
+          const cp = vfxPoint(f.x, f.y, 0.55);
+          const cep = vfxPoint(f.x, f.y, 0.3);
           vfxFireEmitters.set(f.key, {
-            smoke: vfx.smoke(vfxPoint(f.x, f.y, 0.55), { rate: 5, life: 3.2 }),
-            embers: vfx.embers(vfxPoint(f.x, f.y, 0.3), { rate: 10, life: 1.4 }),
+            smoke: vfx.smoke(cp, { rate: 5, life: 3.2 }),
+            embers: vfx.embers(cep, { rate: 10, life: 1.4 }),
+            comicSmoke: comicVfx ? comicVfx.fireSmoke(cp.x, cp.y, cp.z, 1) : null,
+            comicEmbers: comicVfx ? comicVfx.fireEmbers(cep.x, cep.y, cep.z, 1) : null,
           });
         }
       }
       window.__rsw.vfxFires = vfxFireEmitters.size;
     }
-    for (const e of vfxFireEmitters.values()) { e.smoke.update(dt); e.embers.update(dt); }
+    for (const e of vfxFireEmitters.values()) {
+      e.smoke.update(dt); e.embers.update(dt);
+      if (e.comicSmoke) e.comicSmoke.update(dt);
+      if (e.comicEmbers) e.comicEmbers.update(dt);
+    }
+    // Raid dust: a burst when raiders arrive, then small puffs as they move.
+    if (comicVfx) {
+      const raid = survival && survival.nightRaid;
+      const raidOn = !!(raid && raid.isActive && raid.isActive());
+      if (raidOn) {
+        comicRaidT -= dt;
+        if (comicRaidT <= 0) {
+          comicRaidT = 0.14;
+          const acts = raid.listActors ? raid.listActors() : null;
+          if (acts) {
+            for (let i = 0; i < acts.length; i++) {
+              const a = acts[i];
+              if (!a || a.hp <= 0 || a.state === 'dead' || a.state === 'dying') continue;
+              if (Math.abs(a.x - player.x) + Math.abs(a.y - player.y) > 70) continue;
+              comicVfx.raidDust(a.x, groundHeight(a.x, a.y) + 0.06, -a.y, 0.55);
+            }
+          }
+        }
+        if (!comicRaidWas) {
+          const acts = raid.listActors ? raid.listActors() : null;
+          if (acts) {
+            for (let i = 0; i < acts.length; i++) {
+              const a = acts[i];
+              if (!a) continue;
+              comicVfx.raidDust(a.x, groundHeight(a.x, a.y) + 0.08, -a.y, 1.5);
+            }
+          }
+        }
+      }
+      comicRaidWas = raidOn;
+    }
     // Search dust: a small puff off the node while the channel runs.
     vfxSearchT -= dt;
     if (state.survival && survival && survival.loot
@@ -804,6 +914,7 @@ function tickVfx(dt) {
           { count: 12, power: 1.2 + Math.abs(player.v) * 0.12 });
       }
     }
+    if (comicVfx) comicVfx.update(dt);
     vfx.update(dt);
   } catch (e) { /* particles are atmosphere, never a requirement */ }
 }
@@ -992,17 +1103,24 @@ function tickAtmosphere(dt) {
       // Splash rings near the player.
       if (splashMesh) {
         const sp = atmoTeethOut.splashes;
-        splashMesh.count = Math.min(sp.activeCount, 220);
-        for (let i = 0; i < splashMesh.count; i++) {
-          const v = splashVisual(sp.life[i] ? sp.age[i] / sp.life[i] : 1, sp.maxRadius[i]);
-          _atmoP.set(sp.x[i], groundHeight(sp.x[i], sp.y[i]) + 0.04, -sp.y[i]);
-          _atmoQ.identity();
-          _atmoS.set(v.radiusM, 1, v.radiusM);
-          _atmoM.compose(_atmoP, _atmoQ, _atmoS);
-          splashMesh.setMatrixAt(i, _atmoM);
+        if (comicVfx) {
+          // Splash rings come from the pooled comic sprite sheet.
+          comicVfx.rainSplashes(sp, groundHeight);
+          splashMesh.count = 0;
+          splashMesh.visible = false;
+        } else {
+          splashMesh.count = Math.min(sp.activeCount, 220);
+          for (let i = 0; i < splashMesh.count; i++) {
+            const v = splashVisual(sp.life[i] ? sp.age[i] / sp.life[i] : 1, sp.maxRadius[i]);
+            _atmoP.set(sp.x[i], groundHeight(sp.x[i], sp.y[i]) + 0.04, -sp.y[i]);
+            _atmoQ.identity();
+            _atmoS.set(v.radiusM, 1, v.radiusM);
+            _atmoM.compose(_atmoP, _atmoQ, _atmoS);
+            splashMesh.setMatrixAt(i, _atmoM);
+          }
+          splashMesh.instanceMatrix.needsUpdate = true;
+          splashMesh.visible = splashMesh.count > 0;
         }
-        splashMesh.instanceMatrix.needsUpdate = true;
-        splashMesh.visible = splashMesh.count > 0;
       }
       if (debrisMesh) {
         const db = atmoTeethOut.debris;
@@ -3655,6 +3773,7 @@ function applyVisualQuality() {
   if (lighting) lighting.setQuality(q);
   if (dressing) dressing.setQuality(q);
   if (vfx) vfx.setQuality(aq);
+  if (comicVfx) comicVfx.setQuality(aq);
   if (typeof air !== 'undefined' && air) air.setQuality(aq);
   if (typeof teeth !== 'undefined' && teeth) teeth.setQuality(aq);
   // The player outline is an extra ~9-10 draw calls. Keep it on at quality
@@ -9370,6 +9489,7 @@ function applyTimeOfDay(name, silent) {
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
+  if (comicVfx) comicVfx.setPreset(name);
   if (post) { post.setExposure(null); if (p.post && !(post.isNoir && post.isNoir())) post.setGrade(p.post); }
   applyVisualQuality();
   todBtn.textContent = p.icon;
@@ -9400,6 +9520,7 @@ function syncSurvivalVisualTod(force) {
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
+  if (comicVfx) comicVfx.setPreset(name);
   if (post && GRADE_BY_NAME[name] && !(post.isNoir && post.isNoir())) post.setGrade(GRADE_BY_NAME[name].post);
 }
 
@@ -10119,6 +10240,10 @@ function rollSound(dt) {
           const peak = 0.022 + 0.026 * clamp(wv / 2.1, 0, 1);
           noiseBurst(t, 0.055, peak, 'bandpass', slot % 2 ? 520 : 460, 1.2);
           thump(t, 0.065, peak * 0.8, slot % 2 ? 118 : 104, 58);
+          if (comicVfx) {
+            comicVfx.footstep(player.x, groundHeight(player.x, player.y) + 0.04, -player.y,
+              0.55 + 0.45 * clamp(wv / 2.1, 0, 1));
+          }
         }
       }
     }
@@ -12438,6 +12563,14 @@ function initSurvival(poisData, siteData) {
     onSound: (kind) => sound(kind),
     hitMelee: (req) => weaponMeleeStrike(req),
     hitGun: (req) => weaponGunShot(req),
+    onShot: (sx, sy, sz, dx, dy) => {
+      if (comicVfx) comicVfx.muzzleFlash(sx, sy, sz, dx, -dy);
+    },
+    onHit: (hx, hyUp, hz, hits, kills, impact) => {
+      if (!comicVfx) return;
+      comicVfx.hitSparks(hx, hyUp, hz, Math.min(10, 4 + hits * 2), impact || 1);
+      if (kills > 0) comicVfx.impactStar(hx, hyUp, hz, 1.1);
+    },
     isActive: () => !!(state.survival && state.mode === 'play'),
     spawn: START_1295,
   });

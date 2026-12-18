@@ -751,6 +751,9 @@ export function createWeaponSystem(opts = {}) {
       flash.position.set(req.x + fx * 0.6, startY, -(req.y + fy * 0.6));
       flash.visible = true;
       flashT = 0.06;
+      if (typeof opts.onShot === 'function') {
+        try { opts.onShot(req.x + fx * 0.6, startY, -(req.y + fy * 0.6), fx, fy); } catch (e) {}
+      }
       trauma = Math.min(1, trauma + def.shake * 0.45);
       if (hits) {
         appliedHitStop = Math.min(HIT_FEEL.maxHitStop, def.hitStop * impact);
@@ -770,6 +773,11 @@ export function createWeaponSystem(opts = {}) {
     }
     lastHit.hitStop = appliedHitStop;
     lastHit.trauma = appliedTrauma;
+    if (hits && typeof opts.onHit === 'function') {
+      const hx = res && Number.isFinite(Number(res.hitX)) ? Number(res.hitX) : req.x + Math.sin(facing) * def.range;
+      const hyMap = res && Number.isFinite(Number(res.hitY)) ? Number(res.hitY) : req.y + Math.cos(facing) * def.range;
+      try { opts.onHit(hx, groundAt(hx, hyMap) + 1.0, -hyMap, hits, kills, impact); } catch (e) {}
+    }
   }
 
   // ---- per-frame update (real dt; hit stop freezes action timers) ----
