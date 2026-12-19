@@ -19,7 +19,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshoptimizer/meshoptimizer_de
 import { PHOTO_SPOTS, EYE_HEIGHT_M } from './photo_spots.js';
 import { BUSINESSES } from './businesses.js';
 import { createEntrance, ENTRANCE } from './entrance.js';
-import { START_1295, HOME_1205_SITE_ID } from './start_route.js';
+import { START_1295, HOME_1205_SITE_ID, blueprintGate, dawnYield } from './start_route.js';
 import { nearestPickup, takePickup, normalizePickupState, createBlueprintPickupMarkers } from './blueprint_pickups.js';
 import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
@@ -7378,9 +7378,23 @@ function payCost(cost) {
     },
   };
 }
+// Blueprint gating (slice 4): learned ids live in two stores — pickups in
+// flags.blueprints, salvage-learned recipes in economy.learned — gate on
+// the union so either path unlocks. Basics/barricade are never gated.
+function learnedBlueprintIds() {
+  const a = normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).learned;
+  const b = (survivalProfile.economy && Array.isArray(survivalProfile.economy.learned))
+    ? survivalProfile.economy.learned : [];
+  return [...new Set([...a, ...b])];
+}
+function gateFor(id) { return blueprintGate(id, learnedBlueprintIds()); }
 function basePlaceAt(x, y) {
   if (!base) return { ok: false };
   const type = base.getGhostType();
+  if (type) {
+    const gate = gateFor(type);
+    if (!gate.ok) { toast(gate.message, 2.6); sound('build-error'); return { ok: false, reason: 'blueprint-locked', message: gate.message }; }
+  }
   if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); sound('build-error'); return { ok: false }; }
   const fails0 = baseStorageFailures;
   pushBaseUndo();
@@ -8468,9 +8482,9 @@ function baseCraftRecipe(id) {
   if (!rec) return false;
   const sel = base.getSelected();
   const benches = base.listPieces().filter(p => p.type === 'workbench' && p.hp > 0 && tierOf(p) >= rec.tier);
-  const learned = (survivalProfile.economy && Array.isArray(survivalProfile.economy.learned)) ? survivalProfile.economy.learned : [];
-  if (rec.learnedBy === 'salvage' && !learned.includes(rec.id)) {
-    toast('Recipe not learned yet — salvage junk at a workbench', 2.2);
+  const gate = gateFor(rec.id);
+  if (!gate.ok) {
+    toast(gate.message + ' (or salvage junk at a workbench)', 2.6);
     sound('build-error');
     return false;
   }
@@ -9141,6 +9155,8 @@ function buildPalette() {
     bt.appendChild(icon);
     bt.appendChild(document.createTextNode(rec.label + ' · ' + costStr));
     bt.addEventListener('click', () => {
+      const gate = gateFor(rec.type);
+      if (!gate.ok) { toast(gate.message, 2.6); sound('build-error'); return; }
       if (!canAfford(rec.cost)) { toast(rec.label + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return; }
       base.setGhostType(rec.type);
       refreshPalette();
@@ -9192,7 +9208,9 @@ function refreshPalette() {
   }
   const armed = base.getGhostType();
   for (const [type, bt] of palBtns) {
-    bt.setAttribute('aria-disabled', String(!canAfford(baseCostOf(type))));
+    const gate = gateFor(type);
+    bt.title = gate.ok ? '' : gate.message;
+    bt.setAttribute('aria-disabled', String(!gate.ok || !canAfford(baseCostOf(type))));
     bt.setAttribute('aria-pressed', String(armed === type));
     bt.style.background = armed === type ? '#7a5b24' : '#2b333b';
   }
@@ -9591,6 +9609,7 @@ function initBase() {
           repairAllInfo: () => baseRepairAllInfo(),
           stashSummary: () => currentStashSummary(),
           onCraftRecipe: (id) => baseCraftRecipe(id),
+          blueprintGate: (id) => gateFor(id),
           canRepairPrompt: () => state.mode === 'play' && state.survival && !photoMode && !buildMode
             && !compare.active
             && !(document.getElementById('rsw-survival-hud')
@@ -10165,7 +10184,14 @@ function takeBlueprintHere(id) {
   const r = takePickup({ ...cur, chits: inventory.chits || 0 }, id);
   if (!r.ok) return false;
   survivalProfile.flags.blueprints = { learned: r.learned, taken: r.taken };
+  if (r.learnedNow) {
+    const econ = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
+    if (!Array.isArray(econ.learned)) econ.learned = [];
+    if (!econ.learned.includes(id)) econ.learned.push(id);
+  }
+  saveProfileNow();
   if (blueprintMarkers) blueprintMarkers.refresh(r.taken);
+  if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
   inventory.chits = r.chits; saveInventory();
   toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
   return true;
@@ -11805,6 +11831,22 @@ function update(dt, clockDt) {
           survivalProfile.flags.comfortBuffDay = state.boardBuffDay;
           survivalProfile.flags.comfort = comfortNow;
           saveProfileNow();
+          // Dawn yield (slice 4): intact garden plots / water collectors
+          // pay out once per dawn (this block runs once per cycle crossing,
+          // after the day save above). Reverted if the wallet save fails.
+          let yieldLine = '';
+          try {
+            const y = dawnYield(base && base.listPieces ? base.listPieces() : []);
+            if (y.food || y.water) {
+              inventory.food = (inventory.food || 0) + y.food;
+              inventory.water = (inventory.water || 0) + y.water;
+              if (saveInventory()) yieldLine = y.line;
+              else {
+                inventory.food = Math.max(0, (inventory.food || 0) - y.food);
+                inventory.water = Math.max(0, (inventory.water || 0) - y.water);
+              }
+            }
+          } catch (e) { yieldLine = ''; }
           lastHaulSeen = null;
           raidAutoResolved = false;
           raidGoldenWarned = false;
@@ -11824,13 +11866,17 @@ function update(dt, clockDt) {
             if (dawnReport && Array.isArray(dawnReport.lines)) dawnReport.lines.push(wearLine);
             else if (!buildMode) survival.hud.toast(wearLine, 3.5);
           }
+          if (yieldLine && dawnReport && Array.isArray(dawnReport.lines)) dawnReport.lines.push(yieldLine);
           if (buildMode) {
-            pendingDawn = { day: survivalDay, lines: (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines : null };
+            const lines = (dawnReport && dawnReport.lines && dawnReport.lines.length) ? dawnReport.lines
+              : (yieldLine ? [yieldLine] : null);
+            pendingDawn = { day: survivalDay, lines };
           } else {
             if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
               survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
             }
             survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : '')
+              + (yieldLine && !(dawnReport && dawnReport.lines && dawnReport.lines.length) ? ' ' + yieldLine : '')
               + (night3WakeLine ? ' ' + night3WakeLine : ''), night3WakeLine ? 7 : 4);
             night3WakeLine = '';
           }

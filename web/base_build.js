@@ -242,6 +242,13 @@ export function createBaseBuildController(opts = {}) {
     } catch (e) { /* feedback must never break a tap */ }
   };
   const cue = (name, target) => emit('feedback:cue', target ? { cue: name, target } : { cue: name });
+  // Blueprint gate (slice 4): opts.blueprintGate(typeOrRecipeId) -> {ok,message}.
+  // Absent = everything unlocked (old callers/tests unchanged).
+  const gateOf = (id) => {
+    if (typeof opts.blueprintGate !== 'function') return { ok: true, message: '' };
+    try { return opts.blueprintGate(id) || { ok: true, message: '' }; }
+    catch (e) { return { ok: true, message: '' }; }
+  };
   const invalid = (reason, message, type) => emit('build:invalid', {
     reason: String(reason || 'invalid'),
     message: String(message || 'Cannot do that here').slice(0, 80),
@@ -499,6 +506,14 @@ export function createBaseBuildController(opts = {}) {
           refresh();
           return;
         }
+        const gate = gateOf(type);
+        if (!gate.ok) {
+          toast(gate.message, 2.6);
+          sound('build-error');
+          invalid('blueprint-locked', gate.message, type);
+          refresh();
+          return;
+        }
         const recNow = base.listTypes().find((r) => r.type === type);
         const cNow = recNow ? recNow.cost : rec.cost;
         if (!opts.canAfford(cNow)) {
@@ -569,8 +584,14 @@ export function createBaseBuildController(opts = {}) {
       b.title = rec.desc || '';
       b.setAttribute('aria-label', rec.name + ' — ' + (rec.desc || '') + ' — ' + costText(rec.cost));
       const afford = opts.canAfford(rec.cost);
-      b.classList.toggle('bb-dim', !afford);
-      b.setAttribute('aria-disabled', String(!afford));
+      const gate = gateOf(rec.id);
+      if (!gate.ok) {
+        b.querySelector('.bb-rcost').textContent = 'Locked · blueprint';
+        b.title = gate.message;
+      }
+      b.classList.toggle('bb-dim', !afford || !gate.ok);
+      b.setAttribute('aria-disabled', String(!afford || !gate.ok));
+      if (!gate.ok) b.setAttribute('aria-label', rec.name + ' — ' + gate.message);
       b.addEventListener('click', () => {
         if (typeof opts.onCraftRecipe === 'function') opts.onCraftRecipe(rec.id);
         refresh();
@@ -635,11 +656,15 @@ export function createBaseBuildController(opts = {}) {
     for (const [type, t] of tiles.entries()) {
       const cost = t.rec.cost || {};
       const afford = opts.canAfford(cost);
-      t.el.classList.toggle('bb-poor', !afford);
+      const gate = gateOf(type);
+      t.el.classList.toggle('bb-poor', !afford || !gate.ok);
       t.el.setAttribute('aria-pressed', String(ghostType === type));
-      // Cost text is the live stock requirement, readable on the tile.
-      t.el.setAttribute('aria-disabled', String(!afford));
-      t.el.title = afford ? '' : 'Need ' + opts.missingCost(cost);
+      // Cost text is the live stock requirement, readable on the tile;
+      // a blueprint-locked tile says so instead of showing a cost.
+      t.costEl.textContent = gate.ok ? costText(cost) : 'Locked · blueprint';
+      t.el.setAttribute('aria-disabled', String(!afford || !gate.ok));
+      t.el.title = !gate.ok ? gate.message : (afford ? '' : 'Need ' + opts.missingCost(cost));
+      t.el.setAttribute('aria-label', (t.rec.label || type) + (gate.ok ? '' : ' — ' + gate.message));
     }
     const g = ghostType ? base.getGhost() : null;
     placeRow.classList.toggle('bb-hidden', !ghostType);
