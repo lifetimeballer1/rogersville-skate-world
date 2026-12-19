@@ -1,11 +1,11 @@
 reset done: objects=0 meshes=0 mats=0
 materials ok
-parts ok n=19 tris=992 steps=[288, 73, 197]
+parts ok n=19 tris=992 steps=[304, 57, 197]
 PAINT bounds x -0.4500..0.4500 y 0.0000..0.6200 z -0.3000..0.3000
-INK src_verts=534 src_tris=992 -> verts=534 tris=992 maxdisp=0.0194 clamped=0 grounded=68 dropped_inner=558
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-planter-box\prop-planter-box.blend 208549 bytes
+INK src_verts=534 src_tris=992 -> verts=534 tris=992 maxdisp=0.0200 clamped=40 grounded=68 dropped_inner=558
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-planter-box\prop-planter-box.blend 156191 bytes
 GROUP Paint    -> PropPlanterBox_Paint   parts=19 tris= 992
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-planter-box\prop-planter-box.glb 210052 bytes (205.1 KB) sha256=1ce2d0448dbcb7efb77fca6e15cb355b94350afee8b9f5b2b4cc23e2fafd7778
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-planter-box\prop-planter-box.glb 161684 bytes (157.9 KB) sha256=c5d44f6dc675a8c37a014c4b351b4755027a37e7da4a2e35baedb584a21bc02f
 BUILD_DONE

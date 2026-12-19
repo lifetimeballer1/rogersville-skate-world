@@ -578,46 +578,56 @@ Editable source `models/prop-board-stack/prop-board-stack.blend` (packed
 atlas); GLB 142,428 bytes, SHA-256
 `8bc6974e178e8f45f113e8db71859be32438b6e9d75506bf30591a9777aa0b6f` (was 170,120 B at 32505d2; the clean 8,300 B atlas shrinks the GLB).
 `prop-planter-box` was rebuilt in the ink-and-paint style
-(`models/specs/prop-planter-box.md`; the night raid sheet `night_raid_sheet.webp`
-is not in the repo tree, so the build follows the spec part table): a low
-weathered timber and stone planter box with dry soil and a low overgrown
-shrub, 0.90 x 0.60 x 0.62 m. Wired in base `web/model_pack.js`
-(`nightProps.planter_box: 'prop-planter-box'`, preloaded by `web/game.js`);
-no game code places night props yet.
+(`models/specs/prop-planter-box.md`; ref is Drive
+`roger-night-raid-ref-sheet.webp` section 10 — no separate planter sheet
+exists): a low weathered timber planter box with dry soil and a low overgrown
+shrub spilling over the rim, 0.90 x 0.60 x 0.62 m. Wired in base
+`web/model_pack.js:109` (`nightProps.planter_box: 'prop-planter-box'`,
+preloaded by `web/game.js`); no game code places night props yet.
 19 parts, all hull, 0 detail, on one painted mesh `PropPlanterBox_Paint`:
-4 planter boards (front/back 0.70 x 0.40 x 0.08 m between the stone corners in
-#8C7A64, sides 0.08 x 0.40 x 0.52 m in #6B4630), 4 bevelled stone corner
-blocks (0.10 x 0.44 x 0.10 m, #56606A), 2 top rim boards (0.70 x 0.04 x
-0.06 m, #6B4630) between the corner caps, a mounded soil fill (0.74 x 0.06 x
-0.44 m, axis-y 8-ring dome: base y 0.38, full section at y 0.40 touching the
-box inner faces, top ring y 0.44), 4 eight-sided shrub cones and 1 shrub tip
-cone (0.36, 0.30, 0.24, 0.20 and 0.14 m wide; bases rooted in the soil at
-y 0.42, tips stop at y 0.60..0.62), and 3 six-sided dry stems (0.024 x 0.22 x
-0.024 m, y 0.40..0.62, rooted in the soil). 992 paint tris + 992 ink tris =
-1984, 2 draws, 2 materials (`mat_prop-planter-box`, `ink`), one 1024 px
-hand-painted atlas (`models/prop-planter-box/prop-planter-box-paint.png`,
-19 tiles: soil 256 px; boards and Shrub_1 192 px; Shrub_2 and Shrub_3 160 px;
-stone corners, lids, Shrub_4 128 px; Shrub_Top 96 px; dry stems 64 px; UV v2
-fit mapping at one mm/px, painter art squeezed into the face band with
-end-grain filler, round nail heads, every atlas pixel luma >= 36 (floor
-lift 40)). Stone mottling, cracks, moss, mud, knots, nails, board joints,
-leaves, dry twigs and soil clods are paint only, no readable text. Nodes:
-`PropPlanterBox_Root`, `PropPlanterBox_Paint`, `PropPlanterBox_ink` (one
-merged shell over the 19 hull parts at 0.008 m, prop class; no detail rows).
-Bounds x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m; collision box
-x -0.45..0.45, y 0.00..0.62, z -0.30..0.30 m (0.90 x 0.60 x 0.62 m matching
-the mesh). Boards and stone corners stand on the ground y 0.00; stone corner
-tops at y 0.44, rim boards at y 0.40..0.44; soil base y 0.38, mound top y 0.44
-(level with the rim tops); shrub bases at y 0.42 inside the mound; shrub tips
-and dry stem tops stop at y 0.62. Shrub tri rows in the spec (80, 64, 64, 48,
-32) use ring counts 5, 4, 4, 3, 2 on 8-sided cones and give 80, 64, 64, 48,
-32 = 288 tris: the same 992 total as the spec budget. The ink material
-follows the style/verifier rule (roughness 1.0, specular 0, backface cull,
-no `COLOR_0`) instead of the 0.95 / 0.10 / `Col` text in the spec; `Col`
-3-step vertex colour is on the painted mesh only. Builder scripts:
-`models/prop-planter-box/build/`. Editable source
-`models/prop-planter-box/prop-planter-box.blend` (packed atlas); GLB
-210,088 bytes, SHA-256 `a83b7b27d932cc55ce3d9bcd38302b802ef35ea3cd926d2bdd134e41634efeab`.
+4 planter boards (front/back 0.74 x 0.40 x 0.08 m in #8C7A64, sides
+0.08 x 0.40 x 0.44 m in #6B4630), 4 timber corner posts flush with the boards
+(0.08 x 0.44 x 0.08 m, #6B4630; outer faces x ±0.45, z ±0.30, inner faces
+x ±0.37, z ±0.22), 2 top rim boards (0.74 x 0.04 x 0.06 m, #6B4630) between
+the corner posts, a mounded soil fill (0.74 x 0.06 x 0.44 m, axis-y 8-ring
+dome: base y 0.38, full section at y 0.40 touching the box inner faces, top
+ring y 0.44), 4 eight-sided shrub cones and 1 shrub tip cone (0.50, 0.46,
+0.38, 0.32 and 0.18 m wide; bases rooted in the soil at y 0.42, bases
+overhang the rim inner edge, tips stop at y 0.56..0.62), and 3 six-sided dry
+stems (0.024 x 0.22 x 0.024 m, y 0.40..0.62, rising over the corner tops).
+992 paint tris + 992 ink tris = 1984, 2 draws, 2 materials
+(`mat_prop-planter-box`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-planter-box/prop-planter-box-paint.png`, 19 rectangular
+face-band tiles, 2 px pad, no filler and no empty background: Soil 256x152,
+Box_Front/Back 192x104, Box_L/R 192x175, Shrub_1 192x192, Shrub_2/3 160x160,
+Shrub_4 128x128, Shrub_Top 96x96, corners 128x23, lids 128x24 fixed strip
+height, dry stems 64x24 fixed strip height; tile area 282,240 px, max y 374;
+UV v scaled by `UV_BAND`; clean flat paint with 3 hard bands per tile, crisp
+edge/joint/bevel/facet lines, square nail heads in 2 pairs on boards, 2
+square nails on lids, 4 square pebble marks and 1 crack line on soil, 5
+angular leaf shapes per shrub tile, 1 node and 1 split-end line per stem, 1
+crisp moss band/patch max; no hatching/wear/blobs/dashes/speckles/mottling;
+moss, leaves, nails and joints are paint only; no readable text). Luma on
+the saved PNG: PIL `convert("L")` min 46 (max 161), Rec.709 min 45.34, 0 px
+under 44; lift floor 45.5 PIL / 45.0 Rec.709 with asserts PIL >= 44.5 and
+Rec.709 >= 44 on the saved PNG (also per tile). Nodes: `PropPlanterBox_Root`,
+`PropPlanterBox_Paint`, `PropPlanterBox_ink` (one merged shell over the 19
+hull parts at 0.008 m, prop class; no detail rows). Bounds x -0.45..0.45,
+y 0.00..0.62, z -0.30..0.30 m; collision box x -0.45..0.45, y 0.00..0.62,
+z -0.30..0.30 m (0.90 x 0.60 x 0.62 m matching the mesh). Boards and timber
+corners stand on the ground y 0.00; corner tops at y 0.44, rim boards at
+y 0.40..0.44; soil base y 0.38, mound top y 0.44 (level with the rim tops);
+shrub bases at y 0.42 inside the mound, overhanging the rim inner edge; shrub
+tips and dry stem tops stop at y 0.62. Shrub tri rows in the spec (80, 64,
+64, 48, 32) use ring counts 5, 4, 4, 3, 2 on 8-sided cones and give 80, 64,
+64, 48, 32 = 288 tris: the same 992 total as the spec budget. The ink
+material follows the style/verifier rule (roughness 1.0, specular 0,
+backface cull, no `COLOR_0`); `Col` 3-step vertex colour is on the painted
+mesh only. Builder scripts: `models/prop-planter-box/build/`
+(+ `precheck_layout.py`, apply script in `models/fixpass/prop-planter-box/`).
+Editable source `models/prop-planter-box/prop-planter-box.blend` (packed
+atlas); GLB 161,684 bytes, SHA-256
+`c5d44f6dc675a8c37a014c4b351b4755027a37e7da4a2e35baedb584a21bc02f`.
 
 ## Buildings
 
