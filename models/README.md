@@ -500,8 +500,12 @@ ground centre, front -Z; (5) `check_model_spec.py` PASS, repo 57/57,
 R04 0 floating, R06 5,176, R08 0.0000, R09 2 mats), spec tests 21 passed;
 (6) renders in `renders/bicycle/` (five Blender shots, day lineup at
 390x844, real-game phone probe at 390x844: rider seated on the GLB rig,
-hips on saddle, hands on grips, feet at pedals, wheels and cranks spinning
-under ArrowUp, and a parked pickup copy moved beside the bike for scale);
+hips on saddle, hands resting on the bar ends (0.144 m / 0.198 m outboard
+of the grips at x -0.471 / +0.528 vs ±0.33 because the game-side rider
+`BikePedal` clip is wider than the 0.70 m bar; probe reads
+`hands_on_grips: false`, game-side, not a bike defect), feet at pedals,
+wheels and cranks spinning under ArrowUp, and a parked pickup copy moved
+beside the bike for scale);
 (7) local `web/game.js` and `web/weapons.js` edits stayed uncommitted.
 Known P3: 16 thin spokes per wheel read at phone size but are bars, not
 round rods; no taillight or glass by sheet.
