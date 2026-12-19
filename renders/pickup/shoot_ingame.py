@@ -48,10 +48,14 @@ try:
             if err:
                 raise RuntimeError("viewer error for %s: %s" % (name, err))
             page.wait_for_timeout(400)
+            info = page.evaluate("window.__info")
+            hooks = info.get("hooks") if isinstance(info, dict) else None
+            if not hooks or not hooks.get("ok"):
+                raise RuntimeError("game-hook check failed for %s: %s" % (name, hooks))
             out = os.path.join(HERE, name)
             page.screenshot(path=out)
             results[name] = {
-                "info": page.evaluate("window.__info"),
+                "info": info,
                 "url": "/%s%s" % (VIEWER, qs),
                 "out": rel(out),
             }

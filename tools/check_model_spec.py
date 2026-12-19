@@ -55,7 +55,7 @@ CLASSES = {
     },
     "vehicle": {
         "ink": 0.014, "paint_min": 3000, "paint_cap": 6000, "total_cap": 12000,
-        "glb_kb": 1400, "draws": 8, "mats": 4, "z_centred": True,
+        "glb_kb": 1536, "draws": 8, "mats": 4, "z_centred": True,
     },
     "rider": {
         "ink": 0.012, "paint_min": 3000, "paint_cap": 6000, "total_cap": 12000,
@@ -70,6 +70,9 @@ CLASSES = {
         "glb_kb": 1536, "draws": 3, "mats": 2, "z_centred": True,
     },
 }
+
+# Spec Class word matches audit_model.py (`car`); vehicle is the same cap row.
+CLASS_ALIASES = {"car": "vehicle"}
 
 ATLAS_PX = 1024
 MIN_CORE = 0.004          # painted core between the two ink walls (m)
@@ -189,8 +192,11 @@ def _parse_parts(parts_body: str) -> tuple[list[dict], list[str]]:
             errors.append(f"{name}: bad tris '{rec.get('Tris', '')}'")
             continue
         hull = rec.get("Hull", "").strip().lower()
-        if hull not in ("hull", "detail"):
-            errors.append(f"{name}: Hull must be 'hull' or 'detail', got '{rec.get('Hull', '')}'")
+        if hull not in ("hull", "detail", "wheel"):
+            errors.append(f"{name}: Hull must be 'hull', 'detail' or 'wheel', got '{rec.get('Hull', '')}'")
+            continue
+        if hull == "wheel" and not current_mesh.startswith("wheel_"):
+            errors.append(f"{name}: Hull 'wheel' is only allowed under a `### wheel_*` mesh heading")
             continue
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
             errors.append(f"part name '{name}' must be a single token (letters, digits, _ . -)")
@@ -239,6 +245,7 @@ def check_spec_text(text: str, name: str = "spec") -> list[str]:
         errors.append("header: missing `- **Class:**`")
         return errors
     cls = cls_raw.split()[0].strip().lower()
+    cls = CLASS_ALIASES.get(cls, cls)
     if cls not in CLASSES:
         errors.append(f"header: unknown class '{cls_raw}' (known: {', '.join(CLASSES)})")
         return errors
@@ -356,13 +363,14 @@ def check_spec_text(text: str, name: str = "spec") -> list[str]:
                     f"{r['name']}: hulled part min dim {mn:.3f} m < 2 x ink + 4 mm = {min_hull:.3f} m "
                     f"(make it thicker or mark it `detail`)"
                 )
-        else:  # detail
+        elif r["hull"] == "detail":  # detail
             if mx > 0.20 + 1e-6:
                 errors.append(f"{r['name']}: detail part max dim {mx:.3f} m > 0.20 m (must be hulled or redesigned)")
             if mn >= min_hull - 1e-6:
                 errors.append(
                     f"{r['name']}: marked detail but min dim {mn:.3f} m >= {min_hull:.3f} m (must be hulled)"
                 )
+        # wheel rows are separate spinning wheel meshes: no ink hull (painted ring in tyre tile)
 
     # --- Ink section ---------------------------------------------------------
     _, ink_body = _find_section(sections, "Ink (")

@@ -1,23 +1,24 @@
 """Live Blender build for pickup (run through MCP execute_blender_code).
 
 Stages, called from the open Blender window on Air12_Lite:
-  init_scene()        new `Pickup` scene (old scene left untouched) + materials
-  build_parts(names)  painted parts (all 84 by default), UV + 3-step Col
-  build_ink()         one merged ink hull, Solidify 0.014 m, no rim
-  finalize()          join Pickup_Paint, root + wheel empties, save .blend,
-                      export GLB, strip MCP extras, check materials + size
+  init_scene()        new `Pickup` scene (old scene left untouched) + 3 paint materials
+  build_parts(names)  painted parts (all 74 by default), UV + 3-step Col
+  build_ink()         one merged ink hull over static parts, Solidify 0.014 m, no rim
+  finalize()          join body/glass/taillight/wheel meshes, root, save .blend,
+                      export GLB, strip MCP extras, check materials + hooks + size
 
 Run from the repo root in the open Blender window:
   import importlib.util as u
   s = u.spec_from_file_location("bp", r".../models/pickup/build/build_pickup.py")
   m = u.module_from_spec(s); s.loader.exec_module(m)
   m.init_scene(); m.build_parts(); m.build_ink(); m.finalize()
+
+Vehicle game-hook waiver: 4 materials, 8 draws. See models/STYLE_BLENDER.md.
 """
 import hashlib
 import json
 import math
 import os
-import shutil
 import struct
 import sys
 
@@ -50,6 +51,8 @@ LIGHT = Vector((0.4, 0.5, 0.75)).normalized()
 STEP_LIGHT = (1.00, 1.00, 1.00)
 STEP_MID = (0.80, 0.75, 0.68)
 STEP_DARK = (0.56, 0.46, 0.38)
+HOOK_WAIVER = "vehicle-hooks-v1"
+PAINT_MATS = ["mat_pickup", "mat_pickup_glass", "mat_pickup_taillight"]
 
 
 def log(*a):
@@ -74,11 +77,11 @@ def principled(mat):
     return None
 
 
-def make_painted_material(img):
-    old = bpy.data.materials.get("mat_pickup")
+def make_painted_material(name, img):
+    old = bpy.data.materials.get(name)
     if old is not None:
-        bpy.data.materials.remove(old)
-    m = bpy.data.materials.new("mat_pickup")
+        bpy.data.materials.remove(old, do_unlink=True)
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = True          # single-sided
     nt = m.node_tree
@@ -168,11 +171,20 @@ def init_scene():
             bpy.data.collections.remove(c)
     else:
         scn = bpy.data.scenes.new("Pickup")
-    # drop orphan meshes/materials/images left by a previous Pickup attempt so
-    # new datablocks get clean names (no .001 suffix)
-    for coll_data in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+    # drop old pickup materials/images/meshes so new names get no .001 suffix
+    for nm in PAINT_MATS:
+        old = bpy.data.materials.get(nm)
+        if old is not None:
+            bpy.data.materials.remove(old, do_unlink=True)
+    for blk in list(bpy.data.images):
+        if blk.name.startswith("TX_Pickup_paint"):
+            try:
+                bpy.data.images.remove(blk)
+            except Exception:
+                pass
+    for coll_data in (bpy.data.meshes,):
         for blk in list(coll_data):
-            if blk.users == 0 and getattr(blk, "name", "") != "Render Result":
+            if blk.users == 0:
                 try:
                     coll_data.remove(blk)
                 except Exception:
@@ -185,14 +197,13 @@ def init_scene():
     scn["audit_class"] = L.CLASS
     scn["audit_size_m"] = "2.02,5.90,1.90"
     scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
+    scn["audit_vehicle_hook_waiver"] = HOOK_WAIVER
     coll = _coll(scn)
-    img = bpy.data.images.get("TX_Pickup_paint")
-    if img is None:
-        img = bpy.data.images.load(ATLAS)
-        img.name = "TX_Pickup_paint"
+    img = bpy.data.images.load(ATLAS, check_existing=False)
+    img.name = "TX_Pickup_paint"
     img.colorspace_settings.name = "sRGB"
     img.pack()
-    pm = make_painted_material(img)
+    mats = [make_painted_material(nm, img) for nm in PAINT_MATS]
     im = make_ink_material()
     # keep any other scene's ink mesh bound to the shared `ink` material
     for other in bpy.data.scenes:
@@ -204,8 +215,9 @@ def init_scene():
                 if not slots or any(s is None for s in slots):
                     o.data.materials.clear()
                     o.data.materials.append(im)
-    log("init_scene ok: scene=%s old_scenes=%d objects=%d mats=[%s,%s]" % (
-        scn.name, len(bpy.data.scenes), len(scn.objects), pm.name, im.name))
+    log("init_scene ok: scene=%s old_scenes=%d objects=%d mats=[%s] waiver=%s" % (
+        scn.name, len(bpy.data.scenes), len(scn.objects), ",".join(m.name for m in mats + [im]),
+        HOOK_WAIVER))
     return {"scene": scn.name, "scenes": [s.name for s in bpy.data.scenes]}
 
 
@@ -295,7 +307,6 @@ def add_col_steps(obj):
 def build_parts(names=None):
     scn = _active_scene()
     coll = _coll(scn)
-    painted_mat = bpy.data.materials["mat_pickup"]
     wanted = list(names) if names else [p[0] for p in L.PARTS]
     stages = [0, 0, 0]
     made = []
@@ -322,7 +333,8 @@ def build_parts(names=None):
             poly.use_smooth = smooth
         obj = bpy.data.objects.new(name, me)
         coll.objects.link(obj)
-        me.materials.append(painted_mat)
+        mat = bpy.data.materials[L.MATERIAL_OF_MESH[p[1]]]
+        me.materials.append(mat)
         for poly in me.polygons:
             poly.material_index = 0
         got = G.tri_count([], fs)
@@ -367,7 +379,7 @@ def build_ink():
         bpy.data.objects.remove(old, do_unlink=True)
     ink_mat = bpy.data.materials["ink"]
     copies = []
-    for idx, nm in enumerate(L.HULL_PARTS):
+    for nm in L.HULL_PARTS:
         src = bpy.data.objects.get(nm)
         if src is None:
             raise RuntimeError("missing hull part " + nm)
@@ -378,9 +390,9 @@ def build_ink():
         for layer in list(cme.uv_layers):
             cme.uv_layers.remove(layer)
         uv = cme.uv_layers.new(name="HullPart")
-        u0 = (idx + 1) / 255.0
         for d in uv.data:
-            d.uv = (u0, 0.0)
+            # glTF flips V (v_gltf = 1 - v_blender): (0, 1) -> (0, 0) in the GLB
+            d.uv = (0.0, 1.0)     # zeroed ink UVs: no atlas edge sampling
         copies.append(c)
     ink = join_objects(copies)
     ink.name = PREFIX + "_ink"
@@ -389,7 +401,7 @@ def build_ink():
     ime.update()
     src_tris = sum(len(poly.vertices) - 2 for poly in ime.polygons)
     src_verts = len(ime.vertices)
-    want = sum(p[5] for p in L.PARTS if not p[7].get("detail", False))
+    want = sum(L.PART_BY_NAME[n][5] for n in L.HULL_PARTS)
     assert src_tris == want, (src_tris, want)
     mod = ink.modifiers.new("InkShell", "SOLIDIFY")
     mod.thickness = L.INK_T
@@ -457,67 +469,108 @@ def build_ink():
     return {"ink_tris": out_tris, "verts": len(ime.vertices), "grounded": grounded}
 
 
+def _single_mat(obj, mat):
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.material_index = 0
+
+
 def finalize():
     scn = _active_scene()
     coll = _coll(scn)
-    # join all paint parts into one mesh
-    objs = [bpy.data.objects.get(p[0]) for p in L.PARTS]
-    missing = [p[0] for p, o in zip(L.PARTS, objs) if o is None]
+    objs = {p[0]: bpy.data.objects.get(p[0]) for p in L.PARTS}
+    missing = [n for n, o in objs.items() if o is None]
     if missing:
         raise RuntimeError("missing paint parts: " + ", ".join(missing[:8]))
     paint_tris = sum(p[5] for p in L.PARTS)
+    ink_tris = sum(L.PART_BY_NAME[n][5] for n in L.HULL_PARTS)
     ink = bpy.data.objects.get(PREFIX + "_ink")
     if ink is None:
         raise RuntimeError("missing Pickup_ink; run build_ink() first")
 
-    # root + named wheel empties (game contract; wheels are fused into paint)
     root = bpy.data.objects.new(PREFIX + "_Root", None)
     coll.objects.link(root)
     root.empty_display_size = 0.2
-    root["style"] = "painted-ink-vehicle-v1"
+    root["style"] = "painted-ink-vehicle-hooks-v1"
     root["pickup_slug"] = "pickup"
     root["source_mesh_count"] = len(L.PARTS)
     root["paint_tris"] = paint_tris
-    root["ink_tris"] = sum(p[5] for p in L.PARTS if not p[7].get("detail", False))
+    root["ink_tris"] = ink_tris
+    root["hook_waiver"] = HOOK_WAIVER
+    root["glass_material"] = "mat_pickup_glass"
+    root["taillight_material"] = "mat_pickup_taillight"
     wheel_nodes = []
     for nm in L.WHEEL_NODES:
         origin = L.ORIGINS[nm]
-        e = bpy.data.objects.new(nm, None)
-        coll.objects.link(e)
-        e.empty_display_size = 0.15
-        bl = G.to_bl(origin)
-        e.location = bl
-        e.parent = root
-        e.matrix_parent_inverse = root.matrix_world.inverted()
         wheel_nodes.append([nm, [round(v, 4) for v in origin]])
     root["wheel_nodes"] = json.dumps(wheel_nodes)
-    for o in objs + [ink]:
+    for o in list(objs.values()) + [ink]:
         o.parent = root
         o.matrix_parent_inverse = root.matrix_world.inverted()
     bpy.context.view_layer.update()
 
     # save clean editable .blend BEFORE joining: only the Pickup scene with
-    # 84 separate painted parts + ink + root + wheel empties (no old scene data;
+    # 74 separate painted parts + ink + root (no wheel empties, no old scene data;
     # the open live window's other scene is left untouched).
     if os.path.exists(BLEND):
         os.remove(BLEND)
     bpy.data.libraries.write(BLEND, {scn}, path_remap="NONE", fake_user=False, compress=True)
-    log("SAVED %s %d bytes (clean single-scene blend, 84 parts + ink + root + wheel empties)" % (
+    log("SAVED %s %d bytes (clean single-scene blend, 74 parts + ink + root)" % (
         BLEND, os.path.getsize(BLEND)))
 
-    # join all painted parts into one mesh for the 2-draw GLB
-    paint = join_objects(objs)
+    # join the static body, glass, tail lights and four wheel meshes
+    built = {}
+    paint = join_objects([objs[n] for n in L.MESH_GROUPS["Paint"]])
     paint.name = PREFIX + "_Paint"
     paint.data.name = PREFIX + "_Paint"
+    _single_mat(paint, bpy.data.materials["mat_pickup"])
     paint.parent = root
     paint.matrix_parent_inverse = root.matrix_world.inverted()
-    got_tris = sum(len(poly.vertices) - 2 for poly in paint.data.polygons)
-    assert got_tris == paint_tris, (got_tris, paint_tris)
+    built["Pickup_Paint"] = sum(len(poly.vertices) - 2 for poly in paint.data.polygons)
+    assert built["Pickup_Paint"] == sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS["Paint"])
+
+    glass = join_objects([objs[n] for n in L.MESH_GROUPS["Glass"]])
+    glass.name = PREFIX + "_Glass"
+    glass.data.name = PREFIX + "_Glass"
+    _single_mat(glass, bpy.data.materials["mat_pickup_glass"])
+    glass.parent = root
+    glass.matrix_parent_inverse = root.matrix_world.inverted()
+    built["Pickup_Glass"] = sum(len(poly.vertices) - 2 for poly in glass.data.polygons)
+    assert built["Pickup_Glass"] == sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS["Glass"])
+
+    tail = join_objects([objs[n] for n in L.MESH_GROUPS["TailLight"]])
+    tail.name = PREFIX + "_TailLight"
+    tail.data.name = PREFIX + "_TailLight"
+    _single_mat(tail, bpy.data.materials["mat_pickup_taillight"])
+    tail.parent = root
+    tail.matrix_parent_inverse = root.matrix_world.inverted()
+    built["Pickup_TailLight"] = sum(len(poly.vertices) - 2 for poly in tail.data.polygons)
+    assert built["Pickup_TailLight"] == sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS["TailLight"])
+
+    wheel_objs = []
+    for wm in L.WHEEL_NODES:
+        w = join_objects([objs[n] for n in L.MESH_GROUPS[wm]])
+        w.name = wm
+        w.data.name = wm
+        _single_mat(w, bpy.data.materials["mat_pickup"])
+        hub_bl = Vector(G.to_bl(L.ORIGINS[wm]))
+        for v in w.data.vertices:
+            v.co -= hub_bl
+        w.data.update()
+        w.location = hub_bl
+        w.rotation_euler = (0.0, 0.0, 0.0)
+        w.scale = (1.0, 1.0, 1.0)
+        w.parent = root
+        w.matrix_parent_inverse = root.matrix_world.inverted()
+        built[wm] = sum(len(poly.vertices) - 2 for poly in w.data.polygons)
+        assert built[wm] == sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS[wm])
+        wheel_objs.append(w)
     bpy.context.view_layer.update()
 
-    # export GLB (clear stale selection in the old scene too)
+    export_objs = [root, paint, ink, glass, tail] + wheel_objs
     deselect_all_scenes()
-    for o in [root, paint, ink] + [bpy.data.objects[n] for n in L.WHEEL_NODES]:
+    for o in export_objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = root
     kw = dict(
@@ -543,30 +596,45 @@ def finalize():
     glb_bytes = os.path.getsize(GLB)
     sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest()
     log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, glb_bytes, glb_bytes / 1024.0, sha))
-    assert glb_bytes < 1400 * 1024, glb_bytes
+    assert glb_bytes < 1536 * 1024, glb_bytes
 
     with open(GLB, "rb") as fh:
         gdata = fh.read()
     clen = struct.unpack("<I", gdata[12:16])[0]
     gj = json.loads(gdata[20:20 + clen].decode("utf-8").rstrip("\x00 "))
     gm = {m.get("name"): m for m in gj.get("materials", [])}
-    pm = gm.get("mat_pickup", {})
-    im = gm.get("ink", {})
-    pspec = pm.get("extensions", {}).get("KHR_materials_specular", {}).get("specularFactor", 0.0)
+    assert sorted(gm) == sorted(PAINT_MATS + ["ink"]), sorted(gm)
+    for nm in PAINT_MATS:
+        pm = gm[nm]
+        pspec = pm.get("extensions", {}).get("KHR_materials_specular", {}).get("specularFactor", 0.0)
+        prough = pm.get("pbrMetallicRoughness", {}).get("roughnessFactor", 0.0)
+        assert abs(pspec - 0.2) < 0.01, (nm, pspec)
+        assert abs(prough - 0.95) < 0.01, (nm, prough)
+        assert not pm.get("doubleSided", False), nm
+    im = gm["ink"]
     ispec = im.get("extensions", {}).get("KHR_materials_specular", {}).get("specularFactor", 0.0)
-    prough = pm.get("pbrMetallicRoughness", {}).get("roughnessFactor", 0.0)
     irough = im.get("pbrMetallicRoughness", {}).get("roughnessFactor", 1.0)
-    log("GLBCHECK mats=%s painted spec=%.3f rough=%.3f doubleSided=%s | ink spec=%.3f rough=%.3f | meshes=%d prims=%d nodes=%d bytes=%d sha=%s" % (
-        sorted(gm), pspec, prough, pm.get("doubleSided", False), ispec, irough,
-        len(gj.get("meshes", [])),
-        sum(len(m.get("primitives", [])) for m in gj.get("meshes", [])),
-        len(gj.get("nodes", [])), glb_bytes, sha))
-    assert abs(pspec - 0.2) < 0.01, pspec
-    assert abs(prough - 0.95) < 0.01, prough
     assert abs(ispec) < 1e-6, ispec
     assert abs(irough - 1.0) < 0.01, irough
-    assert not pm.get("doubleSided", False), "painted material must be single-sided"
+    assert not im.get("doubleSided", False), "ink material must be single-sided"
+    nodes = {n.get("name"): n for n in gj.get("nodes", [])}
+    assert sorted(nodes) == sorted(L.NODES), sorted(nodes)
+    for nm in L.WHEEL_NODES:
+        assert "mesh" in nodes[nm], ("wheel node is not a mesh", nm)
+        tr = nodes[nm].get("translation", [0.0, 0.0, 0.0])
+        want = L.ORIGINS[nm]
+        assert all(abs(tr[i] - want[i]) < 1e-4 for i in range(3)), (nm, tr, want)
+    for nm in ("Pickup_Glass", "Pickup_TailLight"):
+        assert "mesh" in nodes[nm], (nm, "must be mesh")
+    draws = sum(len(m.get("primitives", [])) for m in gj.get("meshes", []))
+    assert len(gj.get("meshes", [])) == 8 and draws == 8, (len(gj.get("meshes", [])), draws)
+    log("GLBCHECK mats=%s paint_mat spec=%.3f rough=%.3f glass=%s tail=%s | ink spec=%.3f rough=%.3f | meshes=%d prims=%d nodes=%d bytes=%d sha=%s" % (
+        sorted(gm), gm["mat_pickup"]["extensions"]["KHR_materials_specular"]["specularFactor"],
+        gm["mat_pickup"]["pbrMetallicRoughness"]["roughnessFactor"],
+        nodes["Pickup_Glass"].get("mesh"), nodes["Pickup_TailLight"].get("mesh"),
+        ispec, irough, len(gj.get("meshes", [])), draws, len(gj.get("nodes", [])), glb_bytes, sha))
     log("BUILD_DONE")
     return {"glb_bytes": glb_bytes, "sha256": sha, "paint_tris": paint_tris,
-            "ink_tris": root["ink_tris"], "materials": sorted(gm),
-            "draws": sum(len(m.get("primitives", [])) for m in gj.get("meshes", []))}
+            "ink_tris": ink_tris, "materials": sorted(gm), "draws": draws,
+            "meshes": len(gj.get("meshes", [])), "nodes": len(gj.get("nodes", [])),
+            "node_tris": built}

@@ -52,11 +52,31 @@ new GLTFLoader().load('../../models/pickup/pickup.glb', (gltf) => {
   gltf.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(gltf.scene, true);
   ground.position.y = box.min.y - 0.004;
+  const hooks = { wheels: {}, glassMaterial: null, taillightMaterial: null, ok: false };
+  gltf.scene.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      if (m && /glass/i.test(m.name || '')) hooks.glassMaterial = m.name;
+      if (m && /taillight/i.test(m.name || '')) hooks.taillightMaterial = m.name;
+    }
+    if (/^wheel_(FL|FR|RL|RR)$/.test(o.name)) {
+      hooks.wheels[o.name] = {
+        isMesh: o.isMesh === true,
+        material: mats[0] ? mats[0].name : null,
+        origin: o.position.toArray(),
+      };
+    }
+  });
+  const wheelOk = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].every((n) =>
+    hooks.wheels[n] && hooks.wheels[n].isMesh && hooks.wheels[n].material === 'mat_pickup');
+  hooks.ok = wheelOk && /glass/i.test(hooks.glassMaterial || '') &&
+    /taillight/i.test(hooks.taillightMaterial || '');
   renderer.render(scene, camera);
   window.__info = {
     calls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
     bounds: { min: box.min.toArray(), max: box.max.toArray() },
+    hooks: hooks,
   };
   window.__ready = true;
 }, undefined, (e) => { window.__error = String(e && e.message || e); });

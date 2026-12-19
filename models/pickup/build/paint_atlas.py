@@ -1,8 +1,9 @@
 """Clean hand-painted 1024 px atlas for pickup (system Python + PIL).
 
-One square tile per part (84 tiles), 3 hard value bands plus crisp seams,
-hardware marks and clean decals only. No hatching, blobs, smears, cracks,
-lettering or near-black pixels. Palette from the two Drive pickup sheets.
+One square tile per part (74 tiles), 3 hard horizontal value bands plus crisp
+seams, hardware marks and clean rust chips only. No diagonal wedges, no
+per-tile ink frames, no hatching, blobs, smears, cracks, lettering or
+near-black pixels. Palette from Drive sheet 03, inside the new-set luma band.
 """
 import math
 import os
@@ -38,19 +39,23 @@ PAL = dict(
     cream=H(L.CREAM), wood=H(L.WOOD), steel=H(L.STEEL), trim=H(L.TRIM),
     rubber=H(L.RUBBER), glass=H(L.GLASS), ochre=H(L.OCHRE), brick=H(L.BRICK),
     grille=H(L.GRILLE), plate=H(L.PLATE),
-    # clean value variants
-    cream_lt=H("E6D8BC"), cream_dk=H("A59576"),
-    wood_lt=H("A78A66"), wood_dk=H("644E38"),
-    steel_lt=H("A5A8A0"), steel_dk=H("5A5E5C"),
-    trim_lt=H("686058"), trim_dk=H("3C3632"),
-    rubber_lt=H("58524A"), rubber_dk=H("35322F"),
-    glass_lt=H("92A1A8"), glass_dk=H("515E66"),
+    # cream: #9D9278 / #B0A488 / #786D57 (tile mean 124-134)
+    cream_lt=H("B0A488"), cream_dk=H("786D57"),
+    # pale grey-brown bed planks: #8A7C66 / #A79A82 / #6C604E
+    wood_lt=H("A79A82"), wood_dk=H("6C604E"),
+    wood_worn=H("8B6E4E"), wood_worn_lt=H("A48662"), wood_worn_dk=H("6B5340"),
+    steel_lt=H("A5A8A0"), steel_dk=H("5A5E5C"), dust=H("8A7A64"),
+    # trim/rubber/grille lifted into the new-set dark band (mean >= 85)
+    trim_lt=H("8A8174"), trim_dk=H("524B43"),
+    rubber_lt=H("7A756C"), rubber_dk=H("4A4640"),
+    glass_lt=H("A6B1AA"), glass_dk=H("5F6E6E"),
     ochre_lt=H("D0A65C"), ochre_dk=H("866530"),
     brick_lt=H("AD5E4C"), brick_dk=H("6A332A"),
-    grille_lt=H("6C665C"), grille_dk=H("3C3833"),
+    grille_lt=H("837D72"), grille_dk=H("55504A"),
     plate_lt=H("D8CEB6"), plate_dk=H("A0957E"),
     rust=H("9A5636"), rust_dk=H("703A26"), rust_lt=H("B86E48"),
-    ink=H("3B3028"), bg=H("4A4138"),
+    mirror_glass=H("9FA8A4"), mirror_lt=H("B4BDB8"), mirror_dk=H("7C8884"),
+    ink=H("3B3028"), bg=H("5E574E"),
 )
 
 
@@ -67,10 +72,6 @@ class T:
     def rect(self, u0, v0, u1, v1, c):
         self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], fill=c)
 
-    def frame(self, c, k=0.05):
-        u0, v0, u1, v1 = k, k, 1 - k, 1 - k
-        self.d.rectangle([self.P(u0, v0), self.P(u1, v1)], outline=c, width=max(1, int(round(self.w * 0.025))))
-
     def poly(self, pts, c):
         self.d.polygon([self.P(u, v) for u, v in pts], fill=c)
 
@@ -82,14 +83,23 @@ class T:
         r = ru * self.w
         self.d.ellipse([x - r, y - r, x + r, y + r], fill=c)
 
-    def bands(self, base, light, dark, sep=True):
-        """Three hard value bands: base fill, light corner, dark corner."""
+    def bands(self, base, light, dark, tall=False):
+        """Three flat horizontal bands with crisp 2 px edges (no diagonal)."""
         self.rect(0, 0, 1, 1, base)
-        self.poly([(0, 0), (0.44, 0), (0, 0.62)], light)
-        self.poly([(1, 1), (0.46, 1), (1, 0.34)], dark)
-        if sep:
-            self.line([(0.44, 0), (0, 0.62)], shade(light, 0.88), 0.018)
-            self.line([(1, 0.34), (0.46, 1)], shade(dark, 0.86), 0.018)
+        lh = 0.26 if tall else 0.16
+        d0 = 0.52 if tall else 0.56
+        self.rect(0, 0, 1, lh, light)
+        self.rect(0, d0, 1, 1, dark)
+        # 2 px crisp step edges
+        self.d.line([self.P(0, lh), self.P(1, lh)], fill=shade(light, 0.90), width=2)
+        self.d.line([self.P(0, d0), self.P(1, d0)], fill=shade(dark, 1.08), width=2)
+
+    def chip(self, u0, v0, u1, v1):
+        """Hard-edged rust chip: light upper facet, dark lower bevel."""
+        self.poly([(u0, v0), (u1, v0), (u1 - 0.014, v1), (u0 + 0.008, v1)], PAL["rust"])
+        vm = v0 + (v1 - v0) * 0.40
+        self.poly([(u0, v0), (u1, v0), (u1 - 0.006, vm), (u0 + 0.004, vm)], PAL["rust_lt"])
+        self.line([(u0 + 0.008, v1), (u1 - 0.014, v1)], PAL["rust_dk"], 0.022)
 
 
 def paint_tile(name, rect):
@@ -104,167 +114,151 @@ def paint_tile(name, rect):
     rub_b, rub_l, rub_d = PAL["rubber"], PAL["rubber_lt"], PAL["rubber_dk"]
     ink = PAL["ink"]
 
-    if style in ("body",):
+    if style == "body":
         t.bands(cream_b, cream_l, cream_d)
-        # crisp door seams and one clean lower rust chip
-        t.line([(0.32, 0.0), (0.32, 1.0)], cream_d, 0.03)
-        t.line([(0.335, 0.0), (0.335, 1.0)], cream_l, 0.016)
-        t.line([(0.68, 0.0), (0.68, 1.0)], cream_d, 0.03)
-        t.line([(0.695, 0.0), (0.695, 1.0)], cream_l, 0.016)
-        t.poly([(0.06, 0.80), (0.24, 0.78), (0.20, 0.93), (0.08, 0.94)], PAL["rust"])
-        t.poly([(0.10, 0.84), (0.19, 0.83), (0.16, 0.90), (0.10, 0.90)], PAL["rust_dk"])
-        t.frame(ink, 0.035)
-    elif style in ("bed_side", "tailgate", "front_clip", "fascia", "cab_back", "roof", "pillar"):
+        # readable door seam at u 0.34 (0.04 wide = 6 px on 160 px = 4.7 cm)
+        t.rect(0.32, 0.03, 0.36, 0.97, cream_d)
+        t.rect(0.362, 0.03, 0.378, 0.97, cream_l)
+        # body crease line at v 0.42
+        t.rect(0.0, 0.405, 1.0, 0.43, cream_d)
+        t.rect(0.0, 0.43, 1.0, 0.446, cream_l)
+        # 3 separate rust chips: door bottom / cab lower / front lower
+        t.chip(0.08, 0.88, 0.18, 0.96)
+        t.chip(0.52, 0.89, 0.60, 0.97)
+        t.chip(0.72, 0.86, 0.79, 0.93)
+    elif style == "cab_side":
+        t.bands(cream_b, cream_l, cream_d, tall=True)
+        t.rect(0.32, 0.03, 0.36, 0.97, cream_d)
+        t.rect(0.362, 0.03, 0.378, 0.97, cream_l)
+        t.rect(0.0, 0.405, 1.0, 0.43, cream_d)
+        t.rect(0.0, 0.43, 1.0, 0.446, cream_l)
+        t.chip(0.76, 0.88, 0.90, 0.97)
+        t.chip(0.10, 0.90, 0.20, 0.97)
+    elif style == "bed_side":
         t.bands(cream_b, cream_l, cream_d)
-        if style == "bed_side":
-            t.line([(0.0, 0.28), (1.0, 0.28)], cream_d, 0.035)
-            t.line([(0.0, 0.305), (1.0, 0.305)], cream_l, 0.018)
-            t.poly([(0.66, 0.84), (0.88, 0.82), (0.80, 0.95), (0.68, 0.96)], PAL["rust"])
-        elif style == "tailgate":
-            t.line([(0.06, 0.30), (0.94, 0.30)], cream_d, 0.035)
-            t.line([(0.06, 0.33), (0.94, 0.33)], cream_l, 0.018)
-            t.line([(0.06, 0.68), (0.94, 0.68)], cream_d, 0.035)
-            t.line([(0.06, 0.71), (0.94, 0.71)], cream_l, 0.018)
-        elif style == "front_clip":
-            t.line([(0.0, 0.34), (1.0, 0.34)], cream_d, 0.035)
-            t.line([(0.0, 0.37), (1.0, 0.37)], cream_l, 0.018)
-            t.poly([(0.08, 0.78), (0.30, 0.75), (0.25, 0.93), (0.10, 0.95)], PAL["rust"])
-            t.poly([(0.13, 0.83), (0.24, 0.81), (0.20, 0.90), (0.13, 0.91)], PAL["rust_dk"])
-        elif style == "fascia":
-            t.line([(0.04, 0.30), (0.96, 0.30)], cream_d, 0.04)
-            t.line([(0.04, 0.34), (0.96, 0.34)], cream_l, 0.02)
-        elif style == "cab_back":
-            t.line([(0.50, 0.08), (0.50, 0.92)], cream_d, 0.03)
-            t.line([(0.52, 0.08), (0.52, 0.92)], cream_l, 0.016)
-        elif style == "roof":
-            t.line([(0.05, 0.36), (0.95, 0.36)], cream_d, 0.035)
-            t.line([(0.05, 0.39), (0.95, 0.39)], cream_l, 0.018)
-            t.line([(0.05, 0.66), (0.95, 0.66)], cream_d, 0.035)
-            t.line([(0.05, 0.69), (0.95, 0.69)], cream_l, 0.018)
-        t.frame(ink, 0.035)
+        t.chip(0.14, 0.84, 0.27, 0.96)
+        t.chip(0.68, 0.86, 0.80, 0.97)
+    elif style == "tailgate":
+        t.bands(cream_b, cream_l, cream_d, tall=True)
+        t.chip(0.08, 0.88, 0.22, 0.95)
+        t.chip(0.64, 0.87, 0.80, 0.95)
+    elif style == "front_clip":
+        t.bands(cream_b, cream_l, cream_d)
+        t.chip(0.08, 0.84, 0.22, 0.95)
+        t.chip(0.62, 0.88, 0.72, 0.96)
+    elif style == "fascia":
+        t.bands(cream_b, cream_l, cream_d, tall=True)
+        t.chip(0.08, 0.88, 0.18, 0.96)
+        t.chip(0.74, 0.87, 0.84, 0.95)
+    elif style == "hood":
+        t.bands(cream_b, cream_l, cream_d)
+        # rust on the hood front edge (top of tile), 2 clean chips
+        t.chip(0.10, 0.03, 0.26, 0.13)
+        t.chip(0.66, 0.04, 0.77, 0.11)
+    elif style == "fender":
+        t.bands(cream_b, cream_l, cream_d)
+        # 3 separate chips on the arch lip (bottom edge), no full-width rust band
+        t.chip(0.08, 0.82, 0.20, 0.94)
+        t.chip(0.44, 0.86, 0.58, 0.96)
+        t.chip(0.76, 0.84, 0.90, 0.95)
+    elif style in ("cab_back", "roof", "pillar"):
+        t.bands(cream_b, cream_l, cream_d)
+    elif style == "bed_lip":
+        # cream body with a 0.02 m wood-worn brown top strip (top half of 0.04 m lip)
+        t.bands(cream_b, cream_l, cream_d)
+        t.rect(0, 0, 1, 0.45, PAL["wood_worn"])
+        t.rect(0, 0, 1, 0.09, PAL["wood_worn_lt"])
+        t.rect(0, 0.36, 1, 0.45, PAL["wood_worn_dk"])
     elif style in ("bed_floor", "bed_plank"):
         t.bands(wood_b, wood_l, wood_d)
         if style == "bed_floor":
             for i in range(1, 6):
                 u = i / 6.0
-                t.line([(u, 0.02), (u, 0.98)], wood_d, 0.034)
-                t.line([(u + 0.018, 0.02), (u + 0.018, 0.98)], wood_l, 0.016)
+                t.line([(u, 0.02), (u, 0.98)], wood_d, 0.03)
+                t.line([(u + 0.016, 0.02), (u + 0.016, 0.98)], wood_l, 0.014)
         else:
             t.line([(0.5, 0.03), (0.5, 0.97)], wood_d, 0.03)
             t.line([(0.53, 0.03), (0.53, 0.97)], wood_l, 0.015)
-        t.frame(ink, 0.04)
-    elif style in ("bed_rail", "bed_post"):
-        t.bands(wood_b, wood_l, wood_d)
-        t.line([(0.06, 0.36), (0.94, 0.36)], wood_d, 0.03)
-        t.line([(0.06, 0.40), (0.94, 0.40)], wood_l, 0.015)
-        t.line([(0.06, 0.64), (0.94, 0.64)], wood_d, 0.03)
-        t.frame(ink, 0.04)
-    elif style == "hood":
-        t.bands(cream_b, cream_l, cream_d)
-        t.line([(0.5, 0.03), (0.5, 0.97)], cream_d, 0.04)
-        t.line([(0.525, 0.03), (0.525, 0.97)], cream_l, 0.02)
-        t.poly([(0.12, 0.06), (0.34, 0.05), (0.29, 0.20), (0.14, 0.19)], PAL["rust"])
-        t.poly([(0.17, 0.10), (0.28, 0.09), (0.24, 0.16), (0.17, 0.16)], PAL["rust_dk"])
-        t.frame(ink, 0.035)
-    elif style == "hood_ridge":
-        t.bands(cream_l, lift(cream_l, 8), cream_b)
-        t.frame(ink, 0.05)
-    elif style == "fender":
-        t.bands(cream_b, cream_l, cream_d)
-        # clean rust strip along the arch lip (tile bottom) + crisp inner line
-        t.rect(0.0, 0.80, 1.0, 1.0, PAL["rust"])
-        t.rect(0.0, 0.80, 1.0, 0.84, PAL["rust_lt"])
-        t.line([(0.0, 0.80), (1.0, 0.80)], PAL["rust_dk"], 0.03)
-        t.frame(ink, 0.035)
     elif style == "cowl":
         t.bands(trim_b, trim_l, trim_d)
-        t.rect(0.08, 0.40, 0.92, 0.46, trim_d)
-        t.rect(0.08, 0.54, 0.92, 0.60, trim_l)
-        t.frame(ink, 0.04)
+        t.rect(0.08, 0.42, 0.92, 0.48, trim_d)
+        t.rect(0.08, 0.56, 0.92, 0.62, trim_l)
     elif style == "valance":
         t.bands(trim_b, trim_l, trim_d)
-        t.rect(0.08, 0.30, 0.92, 0.36, trim_d)
-        t.rect(0.08, 0.62, 0.92, 0.68, trim_l)
-        t.frame(ink, 0.04)
+        t.rect(0.08, 0.32, 0.92, 0.38, trim_d)
+        t.rect(0.08, 0.64, 0.92, 0.70, trim_l)
     elif style == "grille":
         t.bands(PAL["grille"], PAL["grille_lt"], PAL["grille_dk"])
-        for u in (0.20, 0.40, 0.60, 0.80):
-            t.line([(u, 0.08), (u, 0.92)], PAL["grille_dk"], 0.055)
-        t.line([(0.04, 0.18), (0.96, 0.18)], PAL["grille_lt"], 0.025)
-        t.line([(0.04, 0.82), (0.96, 0.82)], PAL["grille_dk"], 0.03)
-        t.frame(ink, 0.035)
+        # 3 dark horizontal slots + steel centre emblem
+        for v in (0.20, 0.44, 0.68):
+            t.rect(0.05, v, 0.95, v + 0.12, PAL["grille_dk"])
+            t.rect(0.05, v + 0.12, 0.95, v + 0.15, PAL["grille_lt"])
+        t.rect(0.455, 0.30, 0.545, 0.70, steel_b)
+        t.rect(0.455, 0.30, 0.545, 0.36, steel_l)
+        t.rect(0.492, 0.34, 0.508, 0.68, steel_d)
     elif style == "grille_bar":
         t.bands(steel_b, steel_l, steel_d)
-        t.frame(ink, 0.05)
     elif style == "headlight":
-        t.bands(PAL["plate"], PAL["plate_lt"], PAL["plate_dk"])
-        t.rect(0.10, 0.30, 0.90, 0.40, PAL["glass_lt"])
-        t.rect(0.10, 0.52, 0.90, 0.62, PAL["glass_lt"])
-        t.frame(ink, 0.07)
+        # cream lens #C8BCA2, one pale reflector band v 0.30-0.62, no blue stripes
+        t.rect(0, 0, 1, 1, PAL["plate"])
+        t.rect(0, 0, 1, 0.16, PAL["plate_lt"])
+        t.rect(0, 0.30, 1, 0.62, PAL["plate_lt"])
+        t.rect(0, 0.76, 1, 1, PAL["plate_dk"])
     elif style == "turn":
         t.bands(PAL["ochre"], PAL["ochre_lt"], PAL["ochre_dk"])
-        t.rect(0.16, 0.30, 0.84, 0.42, PAL["ochre_lt"])
-        t.rect(0.16, 0.54, 0.84, 0.66, PAL["ochre_lt"])
-        t.frame(ink, 0.06)
+        t.rect(0.10, 0.38, 0.90, 0.50, PAL["ochre_lt"])
     elif style == "tail_light":
-        t.bands(PAL["brick"], PAL["brick_lt"], PAL["brick_dk"])
-        t.rect(0.14, 0.26, 0.86, 0.38, PAL["brick_lt"])
-        t.rect(0.14, 0.50, 0.86, 0.62, PAL["brick_lt"])
-        t.rect(0.14, 0.72, 0.86, 0.82, PAL["plate"])
-        t.frame(ink, 0.06)
+        # brick upper 2/3, ochre lower 1/3, 0.03 m dark divider
+        t.rect(0, 0, 1, 1, PAL["brick"])
+        t.rect(0, 0, 1, 0.14, PAL["brick_lt"])
+        t.rect(0, 0.48, 1, 0.62, PAL["brick_dk"])
+        t.rect(0, 0.62, 1, 0.725, trim_d)
+        t.rect(0, 0.725, 1, 1.0, PAL["ochre"])
+        t.rect(0, 0.725, 1, 0.80, PAL["ochre_lt"])
+        t.rect(0, 0.90, 1, 1.0, PAL["ochre_dk"])
     elif style in ("glass", "glass_rear", "glass_side"):
-        t.bands(PAL["glass"], PAL["glass_lt"], PAL["glass_dk"], sep=False)
-        # crisp reflection stripe, not a smear
-        t.poly([(0.18, 0.0), (0.42, 0.0), (0.72, 1.0), (0.52, 1.0)], PAL["glass_lt"])
-        t.line([(0.66, 0.02), (0.66, 0.98)], PAL["glass_dk"], 0.03)
-        t.frame(ink, 0.055)
+        t.bands(PAL["glass"], PAL["glass_lt"], PAL["glass_dk"])
+        # one crisp horizontal reflection bar, no diagonal slash
+        t.rect(0.04, 0.32, 0.96, 0.40, PAL["glass_lt"])
+        t.rect(0.04, 0.52, 0.96, 0.56, PAL["glass_dk"])
     elif style == "bumper":
         t.bands(steel_b, steel_l, steel_d)
-        t.rect(0.04, 0.24, 0.96, 0.32, steel_d)
-        t.rect(0.04, 0.68, 0.96, 0.76, steel_d)
-        t.rect(0.04, 0.32, 0.96, 0.36, steel_l)
-        t.frame(ink, 0.035)
-    elif style in ("bumper_guard", "latch", "steel_band", "handle", "mirror_arm"):
+        t.rect(0.04, 0.28, 0.96, 0.34, steel_d)
+        t.rect(0.04, 0.34, 0.96, 0.38, steel_l)
+        t.rect(0.04, 0.66, 0.96, 0.72, steel_d)
+        t.rect(0.04, 0.72, 0.96, 0.76, steel_l)
+    elif style in ("latch", "handle", "mirror_arm"):
         t.bands(steel_b, steel_l, steel_d)
-        t.rect(0.12, 0.40, 0.88, 0.60, steel_l)
-        t.rect(0.12, 0.56, 0.88, 0.60, steel_d)
-        t.frame(ink, 0.05)
+        t.rect(0.10, 0.42, 0.90, 0.54, steel_l)
+        t.rect(0.10, 0.54, 0.90, 0.58, steel_d)
     elif style == "plate":
         t.bands(PAL["plate"], PAL["plate_lt"], PAL["plate_dk"])
-        t.frame(ink, 0.06)
-        for u in (0.20, 0.38, 0.56):
-            t.rect(u, 0.40, u + 0.10, 0.60, PAL["trim_dk"])
-        t.frame(ink, 0.11)
+        # keep the 2 px frame and 2 corner bolt dots; no dark blocks
+        t.d.rectangle([t.P(0.025, 0.025), t.P(0.975, 0.975)], outline=PAL["plate_dk"], width=2)
+        t.ell(0.15, 0.20, 0.022, PAL["plate_dk"])
+        t.ell(0.85, 0.80, 0.022, PAL["plate_dk"])
     elif style == "mirror":
+        t.rect(0, 0, 1, 1, trim_b)
+        t.rect(0, 0, 1, 0.14, trim_l)
+        t.rect(0, 0.86, 1, 1, trim_d)
+        t.rect(0.12, 0.16, 0.88, 0.84, PAL["mirror_glass"])
+        t.rect(0.12, 0.26, 0.88, 0.38, PAL["mirror_lt"])
+        t.rect(0.12, 0.68, 0.88, 0.84, PAL["mirror_dk"])
+    elif style in ("side_trim", "belt_trim"):
         t.bands(trim_b, trim_l, trim_d)
-        t.rect(0.12, 0.16, 0.88, 0.84, PAL["trim_dk"])
-        t.rect(0.18, 0.22, 0.82, 0.78, PAL["glass"])
-        t.poly([(0.22, 0.26), (0.46, 0.26), (0.34, 0.74), (0.22, 0.74)], PAL["glass_lt"])
-        t.frame(ink, 0.05)
-    elif style in ("cab_side", "side_trim", "belt_trim"):
-        if style == "cab_side":
-            t.bands(cream_b, cream_l, cream_d)
-            t.line([(0.0, 0.56), (1.0, 0.56)], cream_d, 0.04)
-            t.line([(0.0, 0.595), (1.0, 0.595)], cream_l, 0.02)
-        else:
-            t.bands(trim_b, trim_l, trim_d)
-            t.line([(0.04, 0.36), (0.96, 0.36)], trim_d, 0.05)
-            t.line([(0.04, 0.64), (0.96, 0.64)], trim_l, 0.04)
-        t.frame(ink, 0.04)
-    elif style in ("side_marker", "vent"):
-        t.bands(PAL["ochre"] if style == "side_marker" else trim_b,
-                PAL["ochre_lt"] if style == "side_marker" else trim_l,
-                PAL["ochre_dk"] if style == "side_marker" else trim_d)
-        t.rect(0.12, 0.34, 0.88, 0.44, PAL["ochre_lt"] if style == "side_marker" else trim_l)
-        t.rect(0.12, 0.58, 0.88, 0.68, PAL["ochre_lt"] if style == "side_marker" else trim_l)
-        t.frame(ink, 0.055)
-    elif style in ("axle", "mudflap"):
-        t.bands(rub_b if style == "mudflap" else trim_b,
-                rub_l if style == "mudflap" else trim_l,
-                rub_d if style == "mudflap" else trim_d)
-        t.line([(0.06, 0.32), (0.94, 0.32)], rub_d if style == "mudflap" else trim_d, 0.05)
-        t.line([(0.06, 0.66), (0.94, 0.66)], rub_l if style == "mudflap" else trim_l, 0.04)
-        t.frame(ink, 0.04)
+        t.rect(0.04, 0.44, 0.96, 0.50, trim_d)
+        t.rect(0.04, 0.58, 0.96, 0.62, trim_l)
+    elif style == "side_marker":
+        t.bands(PAL["ochre"], PAL["ochre_lt"], PAL["ochre_dk"])
+        t.rect(0.12, 0.38, 0.88, 0.50, PAL["ochre_lt"])
+    elif style == "axle":
+        t.bands(trim_b, trim_l, trim_d)
+        t.rect(0.06, 0.34, 0.94, 0.40, trim_d)
+        t.rect(0.06, 0.64, 0.94, 0.68, trim_l)
+    elif style == "mudflap":
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.06, 0.34, 0.94, 0.40, rub_d)
+        t.rect(0.06, 0.64, 0.94, 0.68, rub_l)
     elif style == "tyre":
         # top half (v 0..0.5) = tread strip; bottom half (v 0.5..1) = sidewall
         t.rect(0, 0, 1, 0.5, rub_b)
@@ -276,29 +270,30 @@ def paint_tile(name, rect):
             t.rect(u + 0.015, 0.14, u + 0.060, 0.38, c)
         t.line([(0, 0.12), (1, 0.12)], rub_d, 0.02)
         t.line([(0, 0.40), (1, 0.40)], rub_d, 0.025)
-        # sidewall: three clean rings with a dusty band
+        # sidewall: dust band at rim, mid rubber, dark comic ink ring near tread
         t.rect(0, 0.50, 1, 0.60, rub_l)
-        t.rect(0, 0.60, 1, 0.76, rub_b)
-        t.rect(0, 0.76, 1, 1.0, rub_d)
-        t.rect(0, 0.76, 1, 0.81, rub_l)
+        t.rect(0, 0.60, 1, 0.86, rub_b)
+        t.rect(0, 0.86, 1, 0.90, rub_l)
+        t.rect(0, 0.90, 1, 0.97, PAL["ink"])
+        t.rect(0, 0.97, 1, 1.0, rub_d)
         t.line([(0, 0.60), (1, 0.60)], rub_d, 0.03)
     elif style == "rim":
-        # top half (v 0..0.5) = rim edge; bottom half (v 0.55..1) = radial cap
+        # top half (v 0..0.5) = rim barrel; bottom half (v 0.5..1) = radial cap
         t.rect(0, 0, 1, 0.5, steel_b)
         t.rect(0, 0.0, 1, 0.16, steel_d)
-        t.rect(0, 0.34, 1, 0.5, steel_l)
+        t.rect(0, 0.20, 1, 0.34, PAL["dust"])
+        t.rect(0, 0.36, 1, 0.5, steel_l)
         t.rect(0, 0.5, 1, 1.0, steel_b)
-        t.rect(0, 0.55, 1, 0.68, steel_l)     # hub cap
-        t.rect(0, 0.68, 1, 0.76, steel_d)     # hub ring
-        t.rect(0, 0.76, 1, 0.90, steel_b)     # rim face
-        t.rect(0, 0.90, 1, 1.0, steel_d)      # outer lip shadow
+        t.rect(0, 0.55, 1, 0.68, steel_l)       # hub cap
+        t.rect(0, 0.68, 1, 0.80, PAL["dust"])   # dirty dust band
+        t.rect(0, 0.80, 1, 0.90, steel_b)       # rim face
         for i in range(5):
             u = (i + 0.5) / 5.0
-            t.rect(u - 0.045, 0.72, u + 0.045, 0.93, steel_l)
+            t.rect(u - 0.045, 0.80, u + 0.045, 0.94, steel_l)
+        t.rect(0, 0.94, 1, 1.0, ink)            # dark outer lip ring
         t.rect(0.44, 0.58, 0.56, 0.66, steel_d)
     else:
         t.bands(cream_b, cream_l, cream_d)
-        t.frame(ink, 0.04)
 
 
 IMG = Image.new("RGB", (L.ATLAS, L.ATLAS), PAL["bg"])

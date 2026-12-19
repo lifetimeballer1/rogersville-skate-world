@@ -94,6 +94,28 @@ def gen_prism(p, pos, size):
     return verts, faces
 
 
+def gen_rake(p, pos, size):
+    """Sloped slab in the y-z plane, extruded along x; front z rakes back with y."""
+    cx, cy, cz = pos
+    sx, sy, sz = size
+    y0, y1 = p["y0"], p["y1"]
+    zb, zt = p["zf_bottom"], p["zf_top"]
+    th = p["thick"]
+    hx = sx * 0.5
+    verts = [
+        (cx - hx, y0, zb), (cx + hx, y0, zb),
+        (cx + hx, y1, zt), (cx - hx, y1, zt),
+        (cx - hx, y0, zb + th), (cx + hx, y0, zb + th),
+        (cx + hx, y1, zt + th), (cx - hx, y1, zt + th),
+    ]
+    faces = [
+        (0, 1, 2, 3), (4, 7, 6, 5),
+        (0, 4, 5, 1), (3, 2, 6, 7),
+        (0, 3, 7, 4), (1, 5, 6, 2),
+    ]
+    return verts, faces
+
+
 def gen_arch(p, pos, size):
     """Wheel arch half-annulus in the y-z plane, extruded along x."""
     cy, cz = p["cy"], p["cz"]
@@ -212,6 +234,8 @@ def build_geom(p):
         return gen_prism(p[7], pos, size)
     if kind == "arch":
         return gen_arch(p[7], pos, size)
+    if kind == "rake":
+        return gen_rake(p[7], pos, size)
     if kind == "tyre":
         return gen_tyre(p[7], pos, size)
     if kind == "rim":
