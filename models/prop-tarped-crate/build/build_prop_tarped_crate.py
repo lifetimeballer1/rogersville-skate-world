@@ -338,7 +338,8 @@ def assign_uv(obj, p, rect):
 
     def put(li, u, v):
         px = x0 + clamp01(u) * tw
-        py = y0 + clamp01(v) * th
+        # fixpass3: rectangular tiles are the exact face band; normalize v by UV_BAND
+        py = y0 + clamp01(v / L.UV_BAND[name]) * th
         uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
     if cyl:

@@ -1,4 +1,5 @@
-"""Shared layout for prop-tarped-crate (spec models/specs/prop-tarped-crate.md).
+"""# fixpass3-prop-tarped-crate-clean-atlas
+Shared layout for prop-tarped-crate (spec models/specs/prop-tarped-crate.md).
 
 Part table in SPEC coordinates (x right, y up, z depth; front = -Z, flap side
 to -Z). Blender coords = (x, -z, y). Used by paint_atlas.py (system Python)
@@ -7,7 +8,9 @@ and build_prop_tarped_crate.py (inside Blender).
 1.00 x 0.80 x 0.86 m: wooden crate body 0.92 x 0.64 x 0.72 m on the ground
 with 4 corner battens; opaque olive tarp (top panel, ridge fold, 4 drapes to
 y 0.28, front flap and hem band) draped over it; 2 tie ropes on top of the
-tarp at x ±0.18 outside the 0.24 m wide ridge fold (y 0.772..0.808).
+tarp at x ±0.18 outside the 0.24 m wide ridge fold (y 0.740..0.776).
+Fix pass 3: ropes on Tarp_Top (y 0.740..0.776), flap/hem y overlap removed,
+hem centred at z -0.3825 (z -0.400..-0.365), rectangular face-band tiles.
 15 parts, all hull, 0 detail: 988 paint + 988 ink tris, 2 draws, prop class
 ink 0.008 m. Bounds x -0.50..0.50, y 0.00..0.86, z -0.40..0.40.
 
@@ -90,24 +93,24 @@ PARTS = [
                  (0.05, 0.0), (0.18, 0.0), (0.30, 0.0), (0.39, 0.0), (0.40, 0.0)],
           scale=[(0.82, 0.84), (0.90, 0.93), (1.0, 1.0), (0.68, 0.94), (1.0, 1.0),
                  (1.0, 1.0), (0.68, 0.93), (1.0, 1.0), (0.90, 0.92), (0.82, 0.84)])),
-    # Tarp_Flap_F: centred hanging flap x ±0.25, y 0.15..0.35, 5 mm proud of the front
-    # drape (z -0.398..-0.368), hangs below the drape hem; rect 7 rings fan = 56 tris.
-    ("Tarp_Flap_F", "Paint", (0.50, 0.20, 0.030), (0.0, 0.25, -0.383), "#6E7048", 56, "prism",
+    # Tarp_Flap_F: centred hanging flap x ±0.25, y 0.07..0.27, 5 mm proud of the front
+    # drape (z -0.398..-0.368), hangs below the hem band and touches it at y 0.27 (no y overlap); rect 7 rings fan = 56 tris.
+    ("Tarp_Flap_F", "Paint", (0.50, 0.20, 0.030), (0.0, 0.17, -0.383), "#6E7048", 56, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(-0.25, 0.0), (-0.245, 0.0), (-0.18, 0.0), (0.0, 0.0), (0.14, 0.0), (0.235, 0.0), (0.25, 0.0)],
           scale=[(0.80, 0.82), (0.94, 0.92), (1.0, 1.0), (0.94, 0.74), (1.0, 1.0), (0.94, 0.92), (0.80, 0.82)])),
-    # Tarp_Hem_F: full-width hem band x ±0.50, y 0.27..0.33, 5 mm proud of the front
-    # drape (z -0.400..-0.370); rect 7 rings fan = 56 tris.
-    ("Tarp_Hem_F", "Paint", (1.00, 0.06, 0.030), (0.0, 0.30, -0.385), "#5A5E3C", 56, "prism",
+    # Tarp_Hem_F: full-width hem band x ±0.50, y 0.27..0.33, centred at z -0.3825
+    # (z -0.400..-0.365, 5 mm proud of the front drape, flush at the drape back); rect 7 rings fan = 56 tris.
+    ("Tarp_Hem_F", "Paint", (1.00, 0.06, 0.035), (0.0, 0.30, -0.3825), "#5A5E3C", 56, "prism",
      dict(axis="x", prof="rect", c=0.0, cap="fan", style="box",
           rings=[(-0.50, 0.0), (-0.49, 0.0), (-0.36, 0.0), (0.0, 0.0), (0.36, 0.0), (0.49, 0.0), (0.50, 0.0)],
           scale=[(0.75, 0.80), (0.90, 0.92), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0), (0.90, 0.92), (0.75, 0.80)])),
-    # Tie ropes: 8-sided 4 rings flat caps = 16*4 - 4 = 60 tris each; lie on the tarp top
-    # at x ±0.18, y 0.732..0.768, z ±0.375 (ends inside the top panel, not flush).
-    ("Rope_Cross_A", "Paint", (0.036, 0.036, 0.75), (-0.18, 0.75, 0.0), "#B59E78", 60, "prism",
+    # Tie ropes: 8-sided 4 rings flat caps = 16*4 - 4 = 60 tris each; sit on the tarp top
+    # at x ±0.18, y 0.740..0.776, z ±0.375 (ends inside the top panel, not flush).
+    ("Rope_Cross_A", "Paint", (0.036, 0.036, 0.75), (-0.18, 0.758, 0.0), "#B59E78", 60, "prism",
      dict(axis="z", prof="oct", c=0.008, cap="flat", style="box",
           rings=[(-0.375, 0.006), (-0.355, 0.0), (0.355, 0.0), (0.375, 0.006)])),
-    ("Rope_Cross_B", "Paint", (0.036, 0.036, 0.75), (0.18, 0.75, 0.0), "#B59E78", 60, "prism",
+    ("Rope_Cross_B", "Paint", (0.036, 0.036, 0.75), (0.18, 0.758, 0.0), "#B59E78", 60, "prism",
      dict(axis="z", prof="oct", c=0.008, cap="flat", style="box",
           rings=[(-0.375, 0.006), (-0.355, 0.0), (0.355, 0.0), (0.375, 0.006)])),
 ]
@@ -128,27 +131,6 @@ TILE_PX = {
 }
 
 
-def tile_rects():
-    """Shelf-pack the 15 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
-    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
-    rects = {}
-    x = 2
-    y = 2
-    row_h = 0
-    for p in order:
-        s = TILE_PX[p[0]]
-        if x + s > ATLAS - 2:
-            x = 2
-            y += row_h + 4
-            row_h = 0
-        rects[p[0]] = (x, y, x + s, y + s)
-        x += s + 4
-        row_h = max(row_h, s)
-    if y + row_h > ATLAS:
-        raise RuntimeError("atlas overflow: %d" % (y + row_h))
-    return rects
-
-
 def _uv_band(p):
     _kind, _size, _prm = p[6], p[2], p[7]
     if _kind == "prism" and _prm.get("style") == "cyl":
@@ -158,6 +140,30 @@ def _uv_band(p):
 
 
 UV_BAND = {p[0]: _uv_band(p) for p in PARTS}
+TILE_H = {n: max(2, int(round(TILE_PX[n] * UV_BAND[n]))) for n in TILE_PX}
+
+
+def tile_rects():
+    """Rectangular face-band tiles: width TILE_PX, height round(width * UV_BAND), 2 px pad. Returns name -> (x0,y0,x1,y1) px."""
+    order = sorted(PARTS, key=lambda p: (-TILE_H[p[0]], -TILE_PX[p[0]], p[0]))
+    rects = {}
+    x = 2
+    y = 2
+    row_h = 0
+    for p in order:
+        n = p[0]
+        w = TILE_PX[n]
+        h = TILE_H[n]
+        if x + w > ATLAS - 2:
+            x = 2
+            y += row_h + 2
+            row_h = 0
+        rects[n] = (x, y, x + w, y + h)
+        x += w + 2
+        row_h = max(row_h, h)
+    if y + row_h > ATLAS - 2:
+        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+    return rects
 
 
 if __name__ == "__main__":
@@ -165,4 +171,5 @@ if __name__ == "__main__":
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
     print("hull tris", sum(p[5] for p in PARTS if p[0] in HULL_PARTS))
     r = tile_rects()
-    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()),
+          "tile area", sum((v[2] - v[0]) * (v[3] - v[1]) for v in r.values()))
