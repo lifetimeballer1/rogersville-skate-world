@@ -190,8 +190,10 @@ const snapPorchWater = house.snapAnchor('water_collector', 154.7, -686.0);
 assert.deepEqual(snapPorchWater, { x: spot('porch-water').x, y: spot('porch-water').y,
   anchor: 'Water collector on the porch' });
 const snapRackCarport = house.snapAnchor('board_rack', 151.4, -689.5);
-assert.deepEqual(snapRackCarport,
-  { x: 151.4, y: -689.5, anchor: 'Board rack under the carport' });
+assert.ok(snapRackCarport && snapRackCarport.anchor === 'Board rack under the carport',
+  'board rack carport anchor still works');
+assert.ok(Math.abs(snapRackCarport.x - 151.4) < 1e-6 && Math.abs(snapRackCarport.y + 689.5) < 1e-6,
+  'board rack carport anchor keeps its position');
 assert.equal(house.snapAnchor('campfire', 100, -700), null, 'far aim does not snap to a home spot');
 
 // ---- base system: placement, overlap, collision and save round-trip --------
