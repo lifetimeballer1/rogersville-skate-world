@@ -65,6 +65,7 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 55 | `garden-plot.md` | specified | unwired — new prop id | prop 8k | mature raised-bed plot + watering can; 2.9 × 1.2 × 0.95 m; distinct from `base-garden-plot` |
 | 56 | `workbench-crafting.md` | specified | unwired — new prop id | prop 8k | full tool workbench, pegboard, lamp, shelf, skateboard rack; 1.8 × 0.85 × 2.0 m; distinct from `base-workbench`; prop gate overrides sheet 18.4k tris / 2k PBR |
 | 57 | `beacon-tower.md` | specified | unwired — new id, needs placement row | building 20k | RG_AQ_PROP_BEACON_01; 4.6 × 4.2 × 8.6 m scaffold tower, mast, dish, Yagi, solar panel, generator; placement `[4.6, 4.2]`, collide true |
+| 58 | `taxi.md` | specified | yes (`taxi`) | car 12k | town taxi on the sedan shell; no Drive taxi sheet (concept_art/vehicles/taxi.jpg used); 4 wheel nodes + glass + taillight; 8 draws; 1.85 × 4.90 × 1.81 m |
 
 **57 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets). 21 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, base-beacon, base-board-rack, base-barricade, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 36 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
 

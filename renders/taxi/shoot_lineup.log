@@ -1,0 +1,33 @@
+{
+ "harness": "renders/set-audit/harness.html",
+ "phase": "day",
+ "viewport": "390x844",
+ "vehicles": [
+  "pickup",
+  "sedan",
+  "suv",
+  "trail-suv",
+  "taxi"
+ ],
+ "out": "renders/taxi/taxi_final_in_set_lineup_day_390x844.png",
+ "bytes": 48651,
+ "render": {
+  "sheet": "suvlineup",
+  "group": "suvlineup",
+  "files": [
+   [
+    "suvlineup-day.png",
+    48651,
+    390,
+    844
+   ],
+   [
+    "suvlineup-night.png",
+    46450,
+    390,
+    844
+   ]
+  ]
+ },
+ "errors": []
+}

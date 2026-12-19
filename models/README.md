@@ -277,6 +277,81 @@ Done-when line when glass rows exist; 21 tests cover M1, M2a, M3, M5, M6,
 M9 and manifest rules; pickup glass probe adds a rear 390x844 shot and a
 rear camera at window height; audit lineup labels pickup/sedan as `new`.
 
+### Taxi (town taxi rebuild, `model/taxi-rebuild`)
+
+`taxi` rebuilt on the sedan 4-door shell. No `roger-taxi*` sheet exists in Drive
+Refs; the Drive `roger-vehicles-ref-sheet.webp` has only bicycle / sedan /
+pickup sections, and repo `refs/` has no vehicle sheet. The taxi look comes from
+the repo concept sheet `concept_art/vehicles/taxi.jpg` (5 views: front, side-L,
+rear, side-R, 3/4 front-L); the body shape is Drive sheet section 02 SEDAN.
+Built live in the open Blender window on Air12_Lite (MCP), stages
+`init_scene` / `build_parts` / `build_ink` / `finalize`. Faded yellow late-80s
+cab: black-and-cream two-row checker band on the top strip of the lower body,
+bare grey primer left rear door skin with the same checker band, black rubber
+rub strip + handles, round fuel cap on the left rear quarter, dark roof basket
+(2 rails, 4 cross bars, 4 legs) with a grey-tan hard suitcase on the left and an
+olive duffel on the right (rear sheet view), blank yellow roof sign box (no
+lettering), quad yellowed headlamp lenses (two 0.12 m lenses per side with a
+dark 0.02 m divider) and amber corner markers, chrome-framed dark grille with a
+plain oval steel emblem, wide red tail lamps with pale reverse blocks near the
+centre, round boot lock on the boot face above the trim bar, scuffed steel
+bumpers, blank plates front and rear, dark brown-grey steel wheels. Fix pass 1
+(judge must-fix): rear side pane rear edge z 1.13 at the belt -> 0.71 at the top
+tucks 1 cm into the C-pillar front face (z 1.12 -> 0.72), closing the 0.040 m
+open strip at the C-pillar foot; roof rear ring full size at z 0.72 closes the
+6 px slit under the roof edge; headlights split into `Headlight_In/Out_L/R`
+0.12 x 0.15 x 0.05 at x ±0.42..0.54 and ±0.56..0.68 with `Headlight_Div_L/R`
+0.02 m dark dividers (detail rows); cargo swapped to the rear view (suitcase
+left, duffel right); boot lock moved from the hidden trunk tile to the visible
+`Rear_Deck` boot face. Spec `models/specs/taxi.md`: 85 parts (65 hull, 6 detail,
+6 glass, 8 wheel), 3,604 paint + 2,052 ink = 5,656 tris (cap 12,000), 4
+materials / 8 draws under the vehicle game-hook waiver (`ink`, `mat_taxi`,
+`mat_taxi_glass`, `mat_taxi_taillight`; `Taxi_ink` one merged hull over the 65
+hull parts with maxdisp 0.0350 m, 8 clamped; `Taxi_Paint`, `Taxi_Glass` 72 tris,
+`Taxi_TailLight` 24 tris, `wheel_FL/FR/RL/RR` 352 tris each as real mesh
+children at the hub origins, mat_taxi only; no wheel empties). One 1024 px
+horizontal-band atlas (`models/taxi/taxi-paint.png`, 10,666 bytes, 85 tiles,
+used height 862 px, mean 106.11, 80-160 85.0%, <80 11.2%, >160 3.8%, PIL min
+50, yellow tiles mean 124.5-130.0; clean tiles, 3 value bands, no
+lettering/hatching/blobs/smear/cracks/`_filler`; checker band aligned to world z
+across the body and primer door tiles). Size 1.85 × 4.90 × 1.81 m (height to the
+roof sign top; roof 1.44, rack 1.50-1.55, sign 1.55-1.81), x -0.925..0.925,
+y 0.00..1.81, z -2.45..2.45; `audit_size_m` 1.85, 4.90, 1.81.
+`models/taxi/build/precheck_layout.py` PRECHECK_OK;
+`tools/check_model_spec.py models/specs/taxi.md` PASS;
+`models/taxi/build/audit_live.py` in the live window: 11/11 rules PASS
+(`models/taxi/build/audit.log`, R11 `glass_tris=72`); `pytest
+tests/test_model_specs.py -q` passes. Editable source `models/taxi/taxi.blend`
+(174,699 bytes, single `Taxi` scene, packed atlas, 85 separate parts + ink +
+root, no wheel empties); live scenes kept: `Scene`, `Suv`, `TrailSuv`, `Taxi`.
+Renders in `renders/taxi/`: `taxi_final_{front,back,side,side_left,three_quarter,night_front}.png`
+(`side` = right +x; new lit `side_left` shows the primer left rear door and fuel
+cap), before-fix copies in `renders/taxi/before_fix/`,
+`taxi_final_in_set_lineup_day_390x844.png` (taxi next to pickup, sedan, suv,
+trail-suv; `shoot_lineup.py` + `shoot_lineup.log`), phone probe at 390x844
+`taxi_probe.py` + `taxi_glass_probe.log` +
+`taxi_glass_{front,side,side_sun,side_left,rear}_390x844.png` (Shift+Digit2,
+`playerVehicle.taxi` = `new:taxi`, fetched GLB matches local SHA, glass
+`mat_taxi_glass` opacity 0.38 under `CAT_OF.taxi = car`, 0 errors, 5 rider
+meshes visible through the glass). Probe evidence (what the log shows):
+pane-triangle-centre test casts 72 pane points from 8 cameras (clear / ink in
+front / blocked: front 63/0/9, front_left 52/2/18, front_right 45/0/27, left
+46/0/26, right 56/1/15, rear 58/0/14, rear_left 52/0/20, high 31/17/24); the
+interior grid is 600 rays per pin (420 visible through glass / 5 ink in front /
+103 paint / 72 open; 421/5/102/72 in side_sun, side_left and rear); rider-mesh
+centres: front 0 ink-in-front + 1 no-glass-hit, side 0/1, side_sun 0/2,
+side_left 0/2, rear 0/2. Cap-to-windshield check (informational for the car
+class; game-side seat offset shared with sedan and police, separate web change):
+with the float32 filter widened to 1 mm the windshield reads true (y 0.88..1.38,
+zf -0.94/-0.48, thick 0.06, 42.6° rake); cap centre (-0.374, 1.341, -0.469) is
+0.046 m behind the outer glass face (0.034 m perpendicular), 0.014 m short of
+the back face; the cap front vertex (z -0.645 at y 1.31) is 0.10 m ahead of the
+outer face and 0.16 m ahead of the back face, through the glass. GLB
+`models/taxi/taxi.glb` 371,316 B, SHA-256
+`1a925874796d6a4ce9c8849f5c37ebba75ec26144b3d6ee371d3813ce152fad9`; manifest
+bytes updated. Local `web/game.js`, `web/weapons.js` and other dirty files not
+committed; other models untouched.
+
 ### Sedan (T1 rebuild, `model/sedan-rebuild`, fix passes 1-2)
 
 `sedan` rebuilt from its own Drive Refs sheet: `roger-vehicles-ref-sheet.webp`

@@ -1,0 +1,21 @@
+start taxi build
+init_scene ok: scene=Taxi old_scenes=5 objects=0 mats=[mat_taxi,mat_taxi_glass,mat_taxi_taillight,ink] waiver=vehicle-hooks-v1
+flipped normals Pillar_A_L vol -0.005
+flipped normals Pillar_A_R vol -0.005
+flipped normals Pillar_B_L vol -0.004
+flipped normals Pillar_B_R vol -0.004
+flipped normals Pillar_C_L vol -0.006
+flipped normals Pillar_C_R vol -0.006
+flipped normals Rim_FL vol -0.006752
+flipped normals Rim_FR vol -0.006752
+flipped normals Rim_RL vol -0.006752
+flipped normals Rim_RR vol -0.006752
+flipped normals Windshield vol -0.0444
+flipped normals Glass_Rear vol -0.0435
+build_parts n=85 tris=3604 col_steps=[865, 189, 866] scene_objs=85
+INK src_verts=1156 src_tris=2052 -> verts=1156 tris=2052 maxdisp=0.0350 clamped=8 grounded=0 dropped_inner=1016
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\taxi\taxi.blend 174699 bytes (clean single-scene blend, 85 parts + ink + root)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\taxi\taxi.glb 371316 bytes (362.6 KB) sha256=1a925874796d6a4ce9c8849f5c37ebba75ec26144b3d6ee371d3813ce152fad9
+GLBCHECK mats=['ink', 'mat_taxi', 'mat_taxi_glass', 'mat_taxi_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=371316 sha=1a925874796d6a4ce9c8849f5c37ebba75ec26144b3d6ee371d3813ce152fad9
+BUILD_DONE
