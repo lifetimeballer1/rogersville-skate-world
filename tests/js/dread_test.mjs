@@ -14,6 +14,7 @@ import {
 // visual_dressing.js imports bare 'three' (browser importmap); map it to the
 // vendored module for node, then import dynamically.
 import { register } from 'node:module';
+import { readFileSync } from 'node:fs';
 const threeUrl = new URL('../../web/three.module.js', import.meta.url).href;
 register('data:text/javascript,' + encodeURIComponent(
   `export async function resolve(spec, ctx, next) {
@@ -21,6 +22,7 @@ register('data:text/javascript,' + encodeURIComponent(
      return next(spec, ctx);
    }`));
 const { createVisualDressing } = await import('../../web/visual_dressing.js');
+const { createWorldDressing } = await import('../../web/world_dressing.js');
 
 let checks = 0;
 const ok = (cond, msg) => { checks += 1; assert.ok(cond, msg); };
@@ -204,50 +206,63 @@ for (const [key, lo, hi] of [
     > hollowBreath({ dist: 3, t: 0, exertion: 0 }).rateHz, 'exertion quickens breath');
 }
 
-// ---- 6. Dressing integration: dead lamps in the actual instanced meshes ----
-// Headless scene with a synthetic town: one long road, no buildings. The
-// dressing must split lamp heads by seeded state, add NO lights, and keep
-// dead heads dark at full night while flicker heads change over time.
+// ---- 6. One lamp system: world_dressing owns the lamps ----------------
+// Street lamps (mostly dead, 7 lit near the base corridor and strip) live in
+// web/world_dressing.js. visual_dressing.js must build no lamps/grass and its
+// litLamps hook is a no-op; world_dressing makes no lights and keeps night
+// glow warm and additive only for the lit minority.
 {
   const scene = new THREE.Scene();
   const town = {
     spawn: { x: 0, y: 0 },
     roads: [{ highway: 'residential', pts: [[-400, 0], [400, 0]] }],
-    buildings: [],
-    water: [],
+    buildings: [], water: [],
   };
   const dressing = createVisualDressing({ scene, town, groundHeight: () => 0, quality: 2 });
   let lights = 0;
   scene.traverse((o) => { if (o.isLight) lights += 1; });
-  ok(lights === 0, 'dressing adds no lights (emissive only)');
+  ok(lights === 0, 'street dressing adds no lights');
   const dbg = dressing.debug();
-  ok(dbg.lamps && dbg.lamps.total > 0, 'debug reports lamp states');
-  ok(dbg.lamps.dead >= dbg.lamps.flicker, 'placed lamps mostly dead');
-  ok(dbg.lamps.dead + dbg.lamps.flicker + dbg.lamps.dim + dbg.lamps.steady === dbg.lamps.total,
-    'lamp state counts add up');
-  dressing.setNight(1);
-  const heads = [];
-  scene.traverse((o) => { if (o.name && o.name.startsWith('Dressing_lampHeads')) heads.push(o); });
-  ok(heads.length >= 1, 'lamp head meshes exist');
-  const deadHead = heads.find((h) => h.name.includes('dead'));
-  if (deadHead) ok(deadHead.material.emissiveIntensity < 0.05, 'dead head material dark at night');
-  // Flicker buckets animate through update(); sample emissive over time.
-  const flickerHeads = heads.filter((h) => h.name.includes('flicker'));
-  if (flickerHeads.length) {
-    const seen = new Set();
-    for (let i = 0; i < 240; i++) {
-      dressing.update(0.25);
-      for (const h of flickerHeads) seen.add(h.material.emissiveIntensity.toFixed(3));
-    }
-    ok(seen.size > 3, `flicker emissive animates (${seen.size} distinct levels)`);
-    ok([...seen].some((v) => Number(v) < 0.3), 'flicker heads go dark between bursts');
-  }
-  // setDread hook exists and is safe.
-  ok(typeof dressing.setDread === 'function', 'dressing.setDread hook');
+  ok(dbg.lamps === undefined, 'visual_dressing builds no lamp records');
+  ok(dbg.grass === undefined, 'visual_dressing builds no grass grid');
+  ok(Array.isArray(dressing.litLamps()) && dressing.litLamps().length === 0,
+    'visual_dressing litLamps hook is an empty no-op');
+  const oldLampMeshes = [];
+  scene.traverse((o) => { if (o.name && /Dressing_(lamp|grass)/.test(o.name)) oldLampMeshes.push(o.name); });
+  ok(oldLampMeshes.length === 0, 'no Dressing_lamp / Dressing_grass meshes remain');
+  ok(typeof dressing.setDread === 'function', 'dressing.setDread hook stays safe');
   dressing.setDread(0.9);
   dressing.update(0.1);
   dressing.setDread(0);
   dressing.dispose();
+
+  const ws = new THREE.Scene();
+  const realTown = JSON.parse(readFileSync(new URL('../../town.json', import.meta.url), 'utf8'));
+  const layout = JSON.parse(readFileSync(new URL('../../data/game/layout_corridor.json', import.meta.url), 'utf8'));
+  const scatter = JSON.parse(readFileSync(new URL('../../data/game/zone_scatter.json', import.meta.url), 'utf8'));
+  const placement = JSON.parse(readFileSync(new URL('../../data/game/placement.json', import.meta.url), 'utf8'));
+  const wd = createWorldDressing({
+    scene: ws, town: realTown, layout, scatter, placement,
+    groundAuthority: { height: () => 0, register: () => () => {} }, quality: 2,
+  });
+  let wdLights = 0;
+  ws.traverse((o) => { if (o.isLight) wdLights += 1; });
+  ok(wdLights === 0, 'world dressing lamps add no lights');
+  const wdbg = wd.debug();
+  ok(wdbg.lamps.total > 500, `lamps placed (${wdbg.lamps.total})`);
+  ok(wdbg.lamps.dead > wdbg.lamps.total * 0.98, 'world lamps are mostly dead');
+  ok(wdbg.lamps.lit >= 2 && wdbg.lamps.lit <= 8, `a few world lamps lit (${wdbg.lamps.lit})`);
+  ok(wd.litLamps().length === wdbg.lamps.lit, 'litLamps returns exactly the lit minority');
+  wd.setPreset('Night');
+  const glow = [];
+  ws.traverse((o) => { if (o.isInstancedMesh && o.name === 'world-dressing-glow') glow.push(o); });
+  ok(glow.length === 1 && glow[0].visible === true, 'night glow mesh visible');
+  ok(glow[0].material.blending === THREE.AdditiveBlending
+    && glow[0].material.toneMapped === false, 'night glow is warm additive');
+  ok(glow[0].count === wdbg.lamps.lit, 'glow only on the lit lamps');
+  wd.setPreset('Noon');
+  ok(glow[0].visible === false, 'glow hidden by day');
+  wd.dispose();
 }
 
 console.log(`dread_test: ${checks} checks passed`);

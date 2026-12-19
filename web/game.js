@@ -52,6 +52,7 @@ import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
+import { createWorldDressing } from './world_dressing.js';
 import { buildWaterGeometry, normalizeWaterRecords, resolveWaterStyle } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
@@ -706,7 +707,7 @@ const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 // look in place and records the reason for the debug probe, never a console
 // error. The post chain is created before resize() so its targets follow the
 // first pixel ratio.
-let atmosphere = null, lighting = null, post = null, dressing = null, filmicPost = null;
+let atmosphere = null, lighting = null, post = null, dressing = null, worldDressing = null, filmicPost = null;
 try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
 try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
@@ -3917,6 +3918,7 @@ function applyVisualQuality() {
   if (atmosphere) atmosphere.setQuality(q);
   if (lighting) lighting.setQuality(q);
   if (dressing) dressing.setQuality(q);
+  if (worldDressing) worldDressing.setQuality(q);
   if (vfx) vfx.setQuality(aq);
   if (comicVfx) comicVfx.setQuality(aq);
   if (typeof air !== 'undefined' && air) air.setQuality(aq);
@@ -3994,6 +3996,7 @@ function tickGovernor() {
         LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M);
     }
     if (placement) placement.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M);
+    if (worldDressing) worldDressing.setViewRadius(LAYOUT_MOBILE_GOVERNOR_RADIUS_M);
     console.log('[rsw] auto-quality: fps ' + Math.round(fpsEma) +
       ' still <28, view radius -> ' + LAYOUT_MOBILE_GOVERNOR_RADIUS_M + 'm');
   } else if (!govLampOff) {
@@ -4590,9 +4593,13 @@ function grassTexture() {
 // Colours for the detail the world build gets from its trim atlas, the CC0 trees and the
 // skate kit: the same family, flat, so they read at skate speed.
 const COL = {
-  trunk: new THREE.Color('#5b4632'), bark: new THREE.Color('#6d5b48'),
-  cypress: new THREE.Color('#2f4a34'), oak: new THREE.Color('#4a6234'),
-  oakLight: new THREE.Color('#556f3c'),
+  trunk: new THREE.Color('#5b4632'), bark: new THREE.Color('#7a5b3e'),
+  barkDark: new THREE.Color('#553f2d'), ink: new THREE.Color('#1f1b18'),
+  cypress: new THREE.Color('#698454'), cypressLight: new THREE.Color('#98aa6c'),
+  cypressDark: new THREE.Color('#4b6545'), oak: new THREE.Color('#698454'),
+  oakLight: new THREE.Color('#98aa6c'), oakDark: new THREE.Color('#4b6545'),
+  oakUnder: new THREE.Color('#3c503b'),
+  oakUnder: new THREE.Color('#2f3a30'),
   steel: new THREE.Color('#8d9499'), dark: new THREE.Color('#4a4d52'),
   wood: new THREE.Color('#8a6b4a'), lamp: new THREE.Color('#f3e2b0'),
   concrete: new THREE.Color('#b9b4a8'),
@@ -5379,119 +5386,6 @@ function lbox(paint, colour, x, y, ang, lx, ly, z0, sx, sy, sz) {
 }
 
 // Round tube between two map points at heights z0/z1: poles, rails, bare branches.
-function tube3(paint, colour, x0, y0, z0, x1, y1, z1, radius, sides) {
-  const n = sides || 6;
-  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-  const len = Math.hypot(dx, dy, dz) || 1e-6;
-  const d = [dx / len, dy / len, dz / len];
-  const ref = Math.abs(d[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
-  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]];
-  const ul = Math.hypot(u[0], u[1], u[2]) || 1e-6;
-  u = [u[0] / ul, u[1] / ul, u[2] / ul];
-  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
-  const rings = [];
-  for (const p of [[x0, y0, z0], [x1, y1, z1]]) {
-    const ring = [];
-    for (let k = 0; k < n; k++) {
-      const a = 2 * Math.PI * k / n;
-      const c = radius * Math.cos(a), s = radius * Math.sin(a);
-      ring.push(P(p[0] + c * u[0] + s * v[0], p[1] + c * u[1] + s * v[1],
-                 p[2] + c * u[2] + s * v[2]));
-    }
-    rings.push(ring);
-  }
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n;
-    paint.quad(rings[0][k], rings[0][j], rings[1][j], rings[1][k], colour);
-  }
-}
-
-function cone3(paint, colour, x, y, z0, r, h, seg) {
-  const ring = [];
-  for (let k = 0; k < seg; k++) {
-    const a = 2 * Math.PI * k / seg;
-    ring.push(P(x + r * Math.cos(a), y + r * Math.sin(a), z0));
-  }
-  const tip = P(x, y, z0 + h);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(ring[k], ring[j], tip, colour);
-  }
-  const base = P(x, y, z0);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(base, ring[j], ring[k], colour);
-  }
-}
-
-function blob3(paint, colour, x, y, z, rx, ry, rz, seg, rings) {
-  const rows = [];
-  for (let i = 1; i < rings; i++) {
-    const th = Math.PI * i / rings;
-    const rr = Math.sin(th), zz = Math.cos(th);
-    const row = [];
-    for (let k = 0; k < seg; k++) {
-      const ph = 2 * Math.PI * k / seg;
-      row.push(P(x + rx * rr * Math.cos(ph), y + ry * rr * Math.sin(ph), z + rz * zz));
-    }
-    rows.push(row);
-  }
-  const top = P(x, y, z + rz), bot = P(x, y, z - rz);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(top, rows[0][k], rows[0][j], colour);
-  }
-  for (let i = 0; i < rows.length - 1; i++) {
-    for (let k = 0; k < seg; k++) {
-      const j = (k + 1) % seg;
-      paint.quad(rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j], colour);
-    }
-  }
-  const last = rows[rows.length - 1];
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(bot, last[j], last[k], colour);
-  }
-}
-
-// The three species the world instances: gothic_oak, dark_cypress and dead_tree, at the
-// same normalized heights (4.49 / 4.07 / 4.5 m) as their CC0 templates.
-function cypressTree(paint, x, y, s, groundY) {
-  const H = 4.07 * s;
-  tube3(paint, COL.trunk, x, y, groundY, x, y, groundY + H * 0.3, 0.11 * s, 5);
-  for (let i = 0; i < 3; i++) {
-    const f = i / 3;
-    cone3(paint, COL.cypress, x, y, groundY + H * (0.22 + f * 0.26),
-          (1.15 - f * 0.6) * s, H * 0.42, 7);
-  }
-}
-
-function oakTree(paint, x, y, s, groundY) {
-  const H = 4.49 * s;
-  tube3(paint, COL.trunk, x, y, groundY, x, y, groundY + H * 0.5, 0.14 * s, 5);
-  blob3(paint, COL.oak, x, y, groundY + H * 0.6, 1.15 * s, 1.15 * s, 0.95 * s, 7, 4);
-  blob3(paint, COL.oakLight, x + 0.55 * s, y + 0.35 * s, groundY + H * 0.5,
-         0.8 * s, 0.8 * s, 0.7 * s, 6, 3);
-}
-
-function deadTree(paint, x, y, s, groundY) {
-  tube3(paint, COL.bark, x, y, groundY, x, y, groundY + 3.1 * s, 0.13 * s, 5);
-  for (let i = 0; i < 3; i++) {
-    const a = 2.4 + i * 2.1;
-    tube3(paint, COL.bark, x, y, groundY + (1.9 + i * 0.35) * s,
-          x + Math.cos(a) * 0.9 * s, y + Math.sin(a) * 0.9 * s,
-          groundY + (2.7 + i * 0.3) * s, 0.05 * s, 4);
-  }
-}
-
-// Street light from skate_kit.build_light_pole: base, pole and an arm over the road.
-function streetLight(paint, x, y, ang, height) {
-  lbox(paint, COL.steel, x, y, ang, 0, 0, 0, 0.26, 0.26, 0.45);
-  lbox(paint, COL.steel, x, y, ang, 0, 0, 0.45, 0.14, 0.14, height - 0.45);
-  lbox(paint, COL.steel, x, y, ang, 0.6, 0, height - 0.16, 1.2, 0.12, 0.12);
-  lbox(paint, COL.lamp, x, y, ang, 1.1, 0, height - 0.27, 0.5, 0.34, 0.16);
-}
-
 function benchProp(paint, x, y, ang) {
   for (const lx of [-0.7, 0.7]) lbox(paint, COL.dark, x, y, ang, lx, 0, 0, 0.08, 0.45, 0.41);
   lbox(paint, COL.wood, x, y, ang, 0, 0, 0.41, 1.8, 0.5, 0.04);
@@ -6178,7 +6072,6 @@ function buildWorld(data, rects) {
       entranceStarterSpots.push(spot);
     }
   }
-  const trees = new Paint();
   const signSpots = [];
   const white = new THREE.Color('#ffffff');
   // Rogersville's walls: siding and brick houses, brick and concrete shops.
@@ -6378,8 +6271,10 @@ function buildWorld(data, rects) {
     }
     const total = cum[cum.length - 1];
     if (total < 40) continue;
+    // Roadside trees and road lamps are built once by world_dressing.js
+    // (one tree builder, one lamp system). Keep the same rnd() draw sequence
+    // so the downtown street-sign blades below keep their positions.
     const plant = width < 12;
-    const lit = width >= 9;
     for (let along = 14; along < total; along += 30) {
       const p = pointAt(r.pts, cum, along);
       const q = pointAt(r.pts, cum, Math.min(total, along + 2));
@@ -6389,24 +6284,15 @@ function buildWorld(data, rects) {
       dy /= l;
       const nx = -dy, ny = dx;
       const side = ((along / 30) | 0) % 2 === 0 ? 1 : -1;
-
       if (plant) {
         if (rnd() < 0.34) continue;
         const off = width / 2 + 4.2 + rnd() * 6;
         const tx = p[0] + nx * off * side, ty = p[1] + ny * off * side;
         if (!clearOfBuildings(bGrid, tx, ty, 11)) continue;
-        // Consume the same rnd() calls as before so every other roadside tree
-        // keeps its position; only the Lee Street lot stays clear of trunks.
         const s = 0.85 + rnd() * 0.55;
         const kind = rnd();
         if (inLeeStreetLot(tx, ty, 2.0)) continue;
-        if (kind < 0.45) cypressTree(trees, tx, ty, s, 0);
-        else if (kind < 0.93) oakTree(trees, tx, ty, s, 0);
-        else deadTree(trees, tx, ty, s, 0);
-      } else if (lit) {
-        const off = width / 2 + 1.5;
-        streetLight(props, p[0] + nx * off * side, p[1] + ny * off * side,
-                    Math.atan2(-nx * side, -ny * side), 6.5);
+        void s; void kind; void tx; void ty;
       }
     }
 
@@ -6461,7 +6347,9 @@ function buildWorld(data, rects) {
       const fcD = clearDist(bGrid, tx, ty, 9);
       if (fcD < 9) { fcRec.fails.push({ along: along, side: side, x: +tx.toFixed(1), y: +ty.toFixed(1), minDist: +fcD.toFixed(2) }); fcRec.passFlags += '0'; fcByName[fcName].fail++; continue; }
       fcRec.passFlags += '1'; fcByName[fcName].pass++;
-      oakTree(trees, tx, ty, 1.5 + rnd() * 0.7, 0);
+      // Seed draw kept so the layout census stays stable; trees come from
+      // world_dressing.js only.
+      void (1.5 + rnd() * 0.7);
     }
   }
   fcMeta.seedAfterFrontage = seedState;
@@ -6469,9 +6357,6 @@ function buildWorld(data, rects) {
   scene.add(props.mesh(paintMat));
   extrasMesh = extras.mesh(paintMat);
   scene.add(extrasMesh);
-  const treeMesh = trees.mesh(paintMat);
-  treeMesh.castShadow = false;
-  scene.add(treeMesh);
   addSigns(signSpots);
 
   return { cx, cy };
@@ -9830,6 +9715,7 @@ function applyTimeOfDay(name, silent) {
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
+  if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
   if (comicVfx) comicVfx.setPreset(name);
   if (post) { post.setExposure(null); if (p.post && !(post.isNoir && post.isNoir())) post.setGrade(p.post); }
@@ -9861,6 +9747,7 @@ function syncSurvivalVisualTod(force) {
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
   if (dressing) dressing.setPreset(name);
+  if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
   if (comicVfx) comicVfx.setPreset(name);
   if (post && GRADE_BY_NAME[name] && !(post.isNoir && post.isNoir())) post.setGrade(GRADE_BY_NAME[name].post);
@@ -13390,6 +13277,7 @@ function frame(t) {
     tickRain(dt);
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera, player);
+    if (worldDressing) worldDressing.update(player, dt);
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
     if (interiors) interiors.update(player.x, player.y);
@@ -13398,6 +13286,7 @@ function frame(t) {
       syncSurvivalVisualTod();
       const nightP = survival.night.getProgress();
       if (dressing) dressing.setNight(nightP);
+      if (worldDressing) worldDressing.setNight(nightP);
       if (lighting && lighting.setNight) {
         // Same night amount that lights the lamps: new models lift as the
         // moon takes over, and stay authored in daylight (player_look.js).
@@ -13432,6 +13321,16 @@ hudSpeed.textContent = '';
 hudScore.textContent = '0';
 hudTime.textContent = formatTime(RUN_SECONDS);
 
+// Ambient-air lamps: lit world lamps first (a few near base + strip), then
+// the shipped street dressing lamps. Moths only navigate to lit lamps.
+function syncAirLamps() {
+  if (!air || typeof air.setLamps !== 'function') return;
+  const lamps = [];
+  try { if (worldDressing && worldDressing.litLamps) lamps.push(...worldDressing.litLamps()); } catch (e) {}
+  try { if (dressing && dressing.litLamps) lamps.push(...dressing.litLamps()); } catch (e) {}
+  try { air.setLamps(lamps.slice(0, 32)); } catch (e) { /* moths optional */ }
+}
+
 // Build (or rebuild) the street dressing on the current ground authority.
 // The baked ground grid and the visible terrain mesh arrive after town.json,
 // so the first pass bakes DEM heights for grass/props/wires; rebuilding once
@@ -13446,9 +13345,7 @@ function refreshVisualDressing(create) {
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
-    if (typeof air !== 'undefined' && air && dressing.litLamps) {
-      try { air.setLamps(dressing.litLamps()); } catch (e) { /* moths optional */ }
-    }
+    syncAirLamps();
     applyVisualQuality();
     try { if (lighting && lighting.refreshLamps) lighting.refreshLamps(); } catch (e) { /* optional night cards */ }
   } catch (err) { window.__rsw.visualError = 'dressing: ' + err.message; }
@@ -13638,6 +13535,16 @@ const scatterReady = fetch('data/game/zone_scatter.json')
   })
   .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); return null; });
 
+// World dressing layer (trees / tall grass clumps / road lamps) reads the
+// frozen layout files only; failure is a missing dressing layer, never a
+// dead game.
+const worldDressingReady = Promise.all([
+  fetch('data/game/layout_corridor.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch('data/game/zone_scatter.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch('data/game/placement.json').then(r => r.ok ? r.json() : null).catch(() => null),
+]).then(([layout, scatter, placement]) => ({ layout, scatter, placement }))
+  .catch(() => null);
+
 fetch('town.json')
   .then(async r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -13666,8 +13573,8 @@ fetch('town.json')
   .then(data => Promise.all([data, Promise.race([
     blenderRectsP.then(v => { window.__rswRectsSource = v ? 'loaded' : 'fetch-error'; return v; }),
     new Promise(res => { setTimeout(() => { window.__rswRectsSource = 'timeout'; res(null); }, 4000); })]),
-    itemModelsReady, buildingOverridesReady, layoutVisualReady, roadPaintReady, poisReady, baseSitesReady, waterConfigReady]))
-  .then(([data, rectsData, , , , paintData, poisData, siteData, waterCfg]) => {
+    itemModelsReady, buildingOverridesReady, layoutVisualReady, roadPaintReady, poisReady, baseSitesReady, waterConfigReady, worldDressingReady]))
+  .then(([data, rectsData, , , , paintData, poisData, siteData, waterCfg, dressingDocs]) => {
     const rects = rectsData && rectsData.rects ? rectsData.rects : null;
     if (paintData && Array.isArray(paintData.roads)) roadPaintSource = paintData;
     if (waterCfg && typeof waterCfg === 'object') waterConfig = waterCfg;
@@ -13684,6 +13591,7 @@ fetch('town.json')
       && o.name !== 'interiors-proximity'
       && o.name !== 'water-geometry'
       && o.name !== 'zone-scatter'
+      && o.name !== 'world-dressing'
       && o.name !== 'layout-visual-consumer');
     initSurvival(poisData, siteData);
     initBase();
@@ -13702,6 +13610,24 @@ fetch('town.json')
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.
     refreshVisualDressing(true);
+    // World dressing: trees, tall grass clumps and road lamps on the frozen
+    // layout. Added after the town-mesh capture so it stays visible over the
+    // Blender map; failure is a missing layer, never a dead game.
+    try {
+      if (dressingDocs && dressingDocs.layout) {
+        worldDressing = createWorldDressing({
+          scene, town: data, layout: dressingDocs.layout,
+          scatter: dressingDocs.scatter, placement: dressingDocs.placement,
+          groundAuthority, groundHeight: (x, y) => groundHeight(x, y),
+          quality: visualQualityLevel(),
+        });
+        worldDressing.setPreset(window.__rsw.timeOfDay || 'Noon');
+        window.__rsw.worldDressing = worldDressing;
+        syncAirLamps();
+      }
+    } catch (err) {
+      window.__rsw.worldDressingError = String((err && err.message) || err);
+    }
     placePlayer();
     // The title screen opens at the town entrance, the survival start.
     if (survival) {
