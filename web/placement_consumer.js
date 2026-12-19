@@ -459,7 +459,25 @@ export function createPlacementConsumer({
     if (!finite(x) || !finite(y)) return visibleCars;
     if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleCars;
     focus = [x, y];
-    return writeCars();
+    // Hysteresis: keep cars that were already in the hold ring until the
+    // player walks 70 m past the view radius.
+    visibleCars = 0;
+    const hold = viewRadiusM + 70;
+    const r2 = hold * hold;
+    for (const slot of perModel.values()) {
+      const near = slot.entries.filter(e => {
+        const dx = e.car.anchor[0] - focus[0];
+        const dy = e.car.anchor[1] - focus[1];
+        return dx * dx + dy * dy <= r2;
+      });
+      for (const mesh of slot.meshes) {
+        near.forEach((entry, i) => mesh.setMatrixAt(i, carMatrix(entry, m4)));
+        mesh.count = near.length;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      visibleCars += near.length;
+    }
+    return visibleCars;
   }
 
   const q = new THREE.Quaternion(), eul = new THREE.Euler(),

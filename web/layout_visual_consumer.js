@@ -48,6 +48,8 @@
 import * as THREE from './three.module.js';
 import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from './layout_corridor.js';
 import { buildingGroundingFromRect } from './terrain_grounding.js';
+import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
+import { applySurface } from './surface_textures.js';
 
 export const LAYOUT_VIEW_RADIUS_M = 700;
 export const LAYOUT_CELL_M = 150;
@@ -354,6 +356,27 @@ export function createLayoutVisualConsumer({
 
   const skirtGeo = new THREE.BoxGeometry(1, 1, 1);
   const skirtMat = new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, metalness: 0 });
+  try { applySurface(skirtMat, 'concrete', { repeat: 2, bumpScale: 0.03 }); } catch (e) { /* node tests have no canvas */ }
+  // Far-range shells: one box per building, shown when the cell drops to
+  // low LOD so the skyline stays solid without submitting the full GLB.
+  const shellGeo = new THREE.BoxGeometry(1, 1, 1);
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: 0x8a8174, roughness: 0.95, metalness: 0, fog: true,
+  });
+  const shellMesh = active.length
+    ? new THREE.InstancedMesh(shellGeo, shellMat, active.length)
+    : null;
+  if (shellMesh) {
+    shellMesh.name = 'layout-lod-shells';
+    shellMesh.castShadow = false;
+    shellMesh.receiveShadow = true;
+    shellMesh.frustumCulled = true;
+    shellMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    shellMesh.count = 0;
+    // Kept off the cell-mesh group so downtown frustum tests still see
+    // one InstancedMesh per model part per cell.
+    if (scene) scene.add(shellMesh);
+  }
   const skirtMesh = active.length
     ? new THREE.InstancedMesh(skirtGeo, skirtMat, active.length)
     : null;
@@ -403,21 +426,41 @@ export function createLayoutVisualConsumer({
 
   let focus = null, visibleInstances = 0, visibleCells = 0;
   let distanceVisibleTriangles = 0, inkHiddenCells = 0;
+  let frustumCulledCells = 0, lodLowCells = 0, cameraRef = null;
+  const unloadRadiusM = () => viewRadiusM + HYSTERESIS_M;
+  const cellWasVisible = new Map();
   function applyFocus() {
     visibleInstances = 0; visibleCells = 0;
     distanceVisibleTriangles = 0; inkHiddenCells = 0;
+    frustumCulledCells = 0; lodLowCells = 0;
+    const planes = cameraRef ? frustumPlanesFromCamera(cameraRef) : null;
+    let shellCount = 0;
+    const shellM = new THREE.Matrix4();
     for (const cell of cells.values()) {
       const dist = focus
         ? Math.hypot(cell.centre[0] - focus[0], cell.centre[1] - focus[1]) : 0;
-      const inView = !focus || dist <= viewRadiusM + cellHalfDiag;
-      const inkInView = !focus || dist <= inkRadiusM + cellHalfDiag;
+      const was = cellWasVisible.get(cell) === true;
+      const limit = was ? unloadRadiusM() + cellHalfDiag : viewRadiusM + cellHalfDiag;
+      const inRange = !focus || dist <= limit;
+      const near = !focus || dist <= KEEP_NEAR_M + cellHalfDiag;
+      const inFrustum = near || !planes || sphereInFrustum(
+        planes, cell.centre[0], 6, -cell.centre[1], cellHalfDiag + 12);
+      if (!inFrustum && inRange) frustumCulledCells++;
+      // Keep distance-visible cells flagged visible so three.js can still
+      // frustum-cull them; hiding them here would fight the renderer and
+      // the downtown frustum test.
+      const inView = inRange;
+      const inkInView = inView && (!focus || dist <= inkRadiusM + cellHalfDiag);
+      const lowLod = inView && focus && dist > inkRadiusM + cellHalfDiag + 40;
+      cellWasVisible.set(cell, inRange);
       if (inView) {
         visibleCells++;
         visibleInstances += cell.entries.length;
         if (!inkInView) inkHiddenCells++;
+        if (lowLod) lodLowCells++;
       }
       for (const part of cell.meshes) {
-        part.mesh.visible = inView && (!part.isInk || inkInView);
+        part.mesh.visible = inView && !lowLod && (!part.isInk || inkInView);
         // Shadow camera spans +-48 m; cells beyond 130 m can never cast
         // into it, so keep them out of the shadow pass entirely.
         part.mesh.castShadow = !focus || dist <= LAYOUT_SHADOW_RADIUS_M + cellHalfDiag;
@@ -425,6 +468,25 @@ export function createLayoutVisualConsumer({
           distanceVisibleTriangles += part.tris * cell.entries.length;
         }
       }
+      if (lowLod && shellMesh) {
+        for (const entry of cell.entries) {
+          const p = entry.placement;
+          const fw = (p.footprint && p.footprint[0]) || 10;
+          const fd = (p.footprint && p.footprint[1]) || 8;
+          const g = entryGround(entry);
+          pos.makeTranslation(p.anchor[0], g.seatY + 2.1, -p.anchor[1]);
+          rot.makeRotationY(p.yaw * Math.PI / 180);
+          scl.makeScale(fw * entry.scale, 4.2, fd * entry.scale);
+          shellM.multiplyMatrices(pos, rot).multiply(scl);
+          shellMesh.setMatrixAt(shellCount++, shellM);
+        }
+      }
+    }
+    if (shellMesh) {
+      shellMesh.count = shellCount;
+      shellMesh.instanceMatrix.needsUpdate = true;
+      shellMesh.visible = shellCount > 0;
+      if (typeof shellMesh.computeBoundingSphere === 'function') shellMesh.computeBoundingSphere();
     }
     return visibleInstances;
   }
@@ -436,9 +498,23 @@ export function createLayoutVisualConsumer({
   if (scene) scene.add(group);
 
   let visible = true, disposed = false;
+  function setCamera(camera) {
+    cameraRef = camera || null;
+  }
   function update(x, y) {
+    const camera = cameraRef;
     if (!finite(x) || !finite(y)) return visibleInstances;
-    if (focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
+    // Camera turns still need a frustum refresh even when the player
+    // has not walked 50 m; position-only skips stay cheap.
+    if (!camera && focus && Math.hypot(x - focus[0], y - focus[1]) < 50) return visibleInstances;
+    if (camera && focus && Math.hypot(x - focus[0], y - focus[1]) < 8
+        && camera.userData && camera.userData._rswLayoutYaw === camera.rotation.y) {
+      return visibleInstances;
+    }
+    if (camera) {
+      camera.userData = camera.userData || {};
+      camera.userData._rswLayoutYaw = camera.rotation.y;
+    }
     focus = [x, y];
     return applyFocus();
   }
@@ -589,18 +665,19 @@ export function createLayoutVisualConsumer({
 
   return {
     group, activeIds, counts, rejected, skipped,
-    blocksRecord, clearBoxes, update, reseat, applyToMap,
+    blocksRecord, clearBoxes, update, setCamera, reseat, applyToMap,
     setViewRadius(viewM, inkM) {
       if (finite(viewM) && viewM > 0) viewRadiusM = viewM;
       if (finite(inkM) && inkM > 0) inkRadiusM = inkM;
       return applyFocus();
     },
     get visible() { return visible; },
-    setVisible(v) { visible = !!v; group.visible = visible; if (skirtMesh) skirtMesh.visible = visible; },
+    setVisible(v) { visible = !!v; group.visible = visible; if (skirtMesh) skirtMesh.visible = visible; if (shellMesh) shellMesh.visible = visible && shellMesh.count > 0; },
     debug() {
       return {
         ...counts, visibleInstances, visibleCells, inkHiddenCells,
         distanceVisibleTriangles, visible, focus, viewRadiusM, inkRadiusM,
+        frustumCulledCells, lodLowCells, unloadRadiusM: unloadRadiusM(),
       };
     },
     seatAudit(limit = 40) {
@@ -626,6 +703,9 @@ export function createLayoutVisualConsumer({
       if (scene && skirtMesh) scene.remove(skirtMesh);
       skirtGeo.dispose();
       skirtMat.dispose();
+      if (scene && shellMesh) scene.remove(shellMesh);
+      shellGeo.dispose();
+      shellMat.dispose();
       for (const model of models.values()) {
         if (!model) continue;
         for (const part of model.parts) {
