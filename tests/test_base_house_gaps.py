@@ -112,6 +112,9 @@ def test_home_fixtures_use_wired():
     assert "campfireConsideredLit(pc)" in game
     assert "boardRackConsideredRacked(p)" in game
     assert "syncBaseStash();" in game
+    for kind in ("stash", "water", "campfire", "rack"):
+        assert f"act.kind === '{kind}'" in game, f"Use tap handler lacks {kind}"
+        assert f"starterAct.kind === '{kind}'" in game, f"E key handler lacks {kind}"
 
 
 def expected_node_names_from_js() -> list[str]:
