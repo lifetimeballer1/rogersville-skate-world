@@ -1,4 +1,4 @@
-// Century overgrowth slices 1+2: forest, reclaim dressing, caps, clearances.
+// Century overgrowth slices 1+2+3: forest, reclaim, debris/litter/crack grass, caps, clearances.
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/three.module.js';
 import { register } from 'node:module';
@@ -41,13 +41,26 @@ ok(d0.counts.brush > 140, 'brush present: ' + d0.counts.brush);
 ok(d0.counts.vine > 0, 'wall vines present: ' + d0.counts.vine);
 for (const k of Object.keys(OVERGROWTH_TIERS))
   ok(d0.counts[k] <= OVERGROWTH_TIERS[k][0], k + ' within phone cap');
-ok(d0.drawCalls === 10, 'ten instanced draw calls (7 forest + moss/roof/grass)');
+ok(d0.drawCalls === 10, 'ten instanced draw calls (slice 3 reuses roof/log/moss/grass meshes)');
 ok(d0.counts.moss > 0, 'wall/car moss present: ' + d0.counts.moss);
 ok(d0.counts.roof > 0, 'roof caps/moss present: ' + d0.counts.roof);
 ok(d0.counts.grass > 0, 'foundation/car/sign grass present: ' + d0.counts.grass);
 ok(d0.counts.log > 0, 'fallen logs present: ' + d0.counts.log);
 ok(d0.counts.snag > 0, 'dead snags present: ' + d0.counts.snag);
 ok(d0.tris < 85000, 'phone tris bounded (forest+reclaim): ' + d0.tris);
+ok(d0.counts.litter > 0, 'leaf litter present: ' + d0.counts.litter);
+ok(d0.counts.debris > 0, 'fallen branches/debris present: ' + d0.counts.debris);
+ok(d0.counts.rubble > 0, 'stones/rubble present: ' + d0.counts.rubble);
+// Worst-case phone census: caps x geometry tris, at/below slice 2.
+{
+  const geoTris = {};
+  scene.traverse(o => { if (o.isInstancedMesh) geoTris[o.name.replace('Overgrowth_', '')] = o.geometry.getAttribute('position').count / 3; });
+  const kindGeo = { mature: 'matureA', sapling: 'sapling', brush: 'brush', vine: 'vine', log: 'log', snag: 'snag', moss: 'moss', roof: 'roof', grass: 'grass', litter: 'roof', debris: 'log', rubble: 'moss' };
+  let census = 0;
+  for (const [k, g] of Object.entries(kindGeo)) census += OVERGROWTH_TIERS[k][0] * geoTris[g];
+  ok(census <= 80780, 'phone census at/below slice 2 worst 80780: ' + census);
+  console.log('phone census caps x geo tris =', census);
+}
 
 // No mature trunk on asphalt or on the 1205 lot; check instance positions.
 const meshes = [];
@@ -75,11 +88,54 @@ for (const mesh of meshes) {
   if (!/Overgrowth_(roof|moss|grass)/.test(mesh.name)) continue;
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
-    if (!mesh.name.endsWith('grass'))
+    const col = mesh.instanceColor ? new THREE.Color().fromBufferAttribute(mesh.instanceColor, i) : null;
+    const isLitter = mesh.name.endsWith('roof') && col && col.r > 1.18;
+    if (!mesh.name.endsWith('grass') && !isLitter)
       ok(Math.hypot(v.x - 154, -v.z + 683) > 17, mesh.name + ' clear of 1205 lot');
     if (mesh.name.endsWith('grass')) ok(v.y < 0.2, 'grass seated low at foundations');
-    if (mesh.name.endsWith('roof')) ok(v.y > 2.5 && v.y < 7, 'roof dressing at roof height: ' + v.y);
+    if (mesh.name.endsWith('roof') && !isLitter) ok(v.y > 2.5 && v.y < 7, 'roof dressing at roof height: ' + v.y);
+    if (isLitter) {
+      ok(v.y < 0.2, 'litter on the ground: ' + v.y);
+      ok(Math.hypot(v.x - 154, -v.z + 683) > 6.5, 'litter clear of 1205 lot');
+      ok(Math.hypot(v.x - 26, -v.z + 630) > 4.5, 'litter clear of spawn lot');
+    }
   }
+}
+// Slice 3 road discipline vs the test road (residential, 6.5 m wide):
+// crack grass off the driving line, litter out of the road centre,
+// debris/rubble off the asphalt entirely. Slice-3 items are identified
+// by their instance-colour markers.
+og.update(0.016, null, { x: 26, y: -630 });
+{
+  const roadPts = town.roads[0].pts;
+  const distRoad = (x, y) => {
+    let best = Infinity;
+    for (let j = 0; j < roadPts.length - 1; j++) {
+      const [ax, ay] = roadPts[j], [bx, by] = roadPts[j + 1];
+      const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+      t = Math.min(1, Math.max(0, t));
+      best = Math.min(best, Math.hypot(x - (ax + dx * t), y - (ay + dy * t)));
+    }
+    return best;
+  };
+  let crack = 0, litter = 0, debris = 0, rubble = 0;
+  for (const mesh of meshes) {
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
+      const col = mesh.instanceColor ? new THREE.Color().fromBufferAttribute(mesh.instanceColor, i) : null;
+      if (!col) continue;
+      const d = distRoad(v.x, -v.z);
+      if (mesh.name.endsWith('grass') && col.r > 1.04) { crack++; ok(d >= 1.6, 'crack grass off driving line: ' + d); }
+      if (mesh.name.endsWith('roof') && col.r > 1.18) { litter++; ok(d >= 2.0, 'litter out of road centre: ' + d); }
+      if (mesh.name.endsWith('log') && col.r > 1.03 && col.r < 1.1) { debris++; ok(d > 3.6, 'debris off asphalt: ' + d); }
+      if (mesh.name.endsWith('moss') && col.r > 2.0) { rubble++; ok(d > 3.4, 'rubble off asphalt: ' + d); }
+    }
+  }
+  ok(crack > 0, 'crack grass instances found: ' + crack);
+  ok(litter > 0, 'litter instances found: ' + litter);
+  ok(debris > 0, 'debris instances found: ' + debris);
+  ok(rubble > 0, 'rubble instances found: ' + rubble);
 }
 // Late placement arrival rebuilds without error (game.js fetch order).
 og.update(0.016, null, { x: 26, y: -630 });
