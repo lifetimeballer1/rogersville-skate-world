@@ -114,8 +114,8 @@ if os.path.isfile(ap):
     print("ATLAS minL=%d maxL=%d meanL=%.1f" % (mn, mx, mean))
     if mn < 44:
         fail("atlas min luma %.0f < 44" % mn)
-    if not (86.0 <= mean <= 130.0):
-        fail("atlas mean luma %.1f outside 86..130" % mean)
+    if not (100.0 <= mean <= 110.0):
+        fail("atlas mean luma %.2f outside 100..110" % mean)
     dark = []
     for name, (x0, y0, x1, y1) in L.tile_rects().items():
         tm = float(g[y0:y1, x0:x1].mean())

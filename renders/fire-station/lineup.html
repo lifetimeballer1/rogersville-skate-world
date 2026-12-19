@@ -13,7 +13,7 @@ const PHASES = {
   night: { sky: 0x10202f, sun: 0xb4c6da, sunI: 1.74, sunDir: [-25, 85, -70],  hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97 },
 };
 const GROUND = 0x6b6055;
-const W = 1600, H = 900;
+const W = window.innerWidth, H = window.innerHeight;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
@@ -28,15 +28,18 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshS
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 const cam = new THREE.PerspectiveCamera(36, W / H, 0.5, 400);
-cam.position.set(1.5, 12.5, -55);
+function fitCam() { cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix(); }
+fitCam();
+window.addEventListener('resize', fitCam);
+cam.position.set(1.5, 12.5, -68);
 cam.lookAt(0, 5.0, 0);
 
 const loader = new GLTFLoader();
-// fire-station between two rebuilt buildings from the other set (farmhouse, town-hall)
+// fire-station between the default rebuilt-building pair (lockers + library)
 const ITEMS = [
-  ['farmhouse', '../../models/farmhouse/farmhouse.glb', -20.5, 0],
+  ['storage-units-the-lockers', '../../models/storage-units-the-lockers/storage-units-the-lockers.glb', -20.0, 0],
   ['fire-station', '../../models/fire-station/fire-station.glb', 0, 0],
-  ['town-hall', '../../models/town-hall/town-hall.glb', 21.5, 0],
+  ['library-the-archive', '../../models/library-the-archive/library-the-archive.glb', 20.5, 0],
 ];
 const info = {};
 for (const [id, file, x, z] of ITEMS) {

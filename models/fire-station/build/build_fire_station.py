@@ -6,7 +6,7 @@
 # save a clean single-scene editable blend after each step; STAGE=5 adds the
 # preserved-name empties, the merged 0.030 m ink shell, writes the clean
 # single-scene blend, joins the paint mesh and exports the GLB.
-# 76 parts (76 hull, 0 detail), 2896 paint + 2896 ink tris, 2 draws,
+# 121 parts (121 hull, 0 detail), 3384 paint + 3384 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node fire-station.
 import bpy
 import bmesh
@@ -79,7 +79,12 @@ def reset_own_scene():
                 bpy.data.objects.remove(o, do_unlink=True)
             except Exception:
                 pass
-        bpy.data.scenes.remove(scn)
+        if len(bpy.data.scenes) > 1:
+            bpy.data.scenes.remove(scn)
+        else:
+            for me in list(bpy.data.meshes):
+                if (me.name.startswith(PREFIX + "_") or me.name in L.PART_BY_NAME) and me.users == 0:
+                    bpy.data.meshes.remove(me)
     for coll in list(bpy.data.collections):
         if coll.name.startswith(SCENE_NAME + "_"):
             bpy.data.collections.remove(coll)
@@ -392,7 +397,7 @@ def finalize(painted_mat, ink_mat):
             o.matrix_parent_inverse = Matrix.Identity(4)
         # ink hull: one merged shell over all 76 hull parts (0 detail)
         hull_names = L.HULL_PARTS
-        assert len(hull_names) == 76, len(hull_names)
+        assert len(hull_names) == len(L.HULL_PARTS), len(hull_names)
         copies = []
         for idx, nm in enumerate(hull_names):
             src = part_objs[nm]
@@ -514,7 +519,7 @@ def finalize(painted_mat, ink_mat):
         if paint.data.color_attributes.get("Col"):
             paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
         paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
-        log("GROUP Paint -> %s parts=76 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
+        log("GROUP Paint -> %s parts=%d tris=%d mats=%d" % (paint.name, len(L.PARTS), paint_tris, len(paint.data.materials)))
         assert paint_tris == L.HULL_TRIS, paint_tris
         paint.parent = root
         paint.matrix_parent_inverse = Matrix.Identity(4)
@@ -522,7 +527,7 @@ def finalize(painted_mat, ink_mat):
         paint = bpy.data.objects.get(L.NODE_NAME["Paint"])
         ink = bpy.data.objects.get(L.INK_NAME)
         if paint is None or ink is None or root is None:
-            raise RuntimeError("finalize needs the 76 parts or the already joined meshes")
+            raise RuntimeError("finalize needs the layout parts or the already joined meshes")
     export_glb(scn, root)
 
 

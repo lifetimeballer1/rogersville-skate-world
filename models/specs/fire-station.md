@@ -1,7 +1,7 @@
 # fire-station
 
 - **Ref:** Drive `roger-fire-station-ref-sheet.webp` (id `1D54sNciS1NDKbHiwgL3c37lF2VNlxebd`, sheet `001 ROGER - FIRE STATION`); repo `concept_art/buildings/fire-station.jpg` (older 5-view art). The Drive sheet wins where they disagree. **Id:** `fire-station` (placed in the frozen layout at anchor (2347.6, -2595), yaw 33.9 deg, footprint [16, 12], `collide: true`, `yOffset: 0.37` in `data/game/building_overrides.json`). **File:** `models/fire-station/fire-station.glb`.
-- **One line:** Old town fire station No. 2 from the Drive sheet: weathered red brick two-bay station on a concrete plinth, flat roof behind a stepped parapet, cream sectional bay door 1 and raised roll-up bay door 2 with the dusty red truck inside, cream "FIRE STATION No. 2" sign board and round red/brass fire seal, grey-green pedestrian door with brass wall lamp, alarm box and electric box, rear-west hose tower with louvred belfry, gallery railing and slate pyramid roof, east side service doors, grey diesel generator and horizontal fuel tank with surface rust, stone quoins and cornice.
+- **One line:** Old town fire station No. 2 from the Drive sheet: weathered red brick two-bay station on a low concrete plinth, full 17.2 m front facade with bay 1 closed cream sectional door and bay 2 raised roll-up door with the dusty red truck inside, cream "FIRE STATION No. 2" sign board and red Maltese cross with round brass medallion on a cream plaque, stepped brick parapet with stone copings, double grey-green pedestrian door with two concrete steps, upper window, brass wall lamp, red alarm box, black mailbox, conduit and junction box, rear-west hose tower with brick shaft, open gallery pipe railing, hooped drum, pyramidal slate roof on 4 posts and finial ball, east side service doors with lamps, high louver, grey diesel generator and horizontal fuel tank with surface rust, back door and two back windows, west rear door next to the tower, stone cornice, stained brick corners.
 - **Class:** building
 - **Ink thickness:** 0.030 m
 - **Size (W × D × H):** 17.2 × 11.2 × 11.6 m
@@ -14,24 +14,25 @@ Sheet `001 ROGER - FIRE STATION` (1792 × 1344 webp). Sizes taken from the sheet
 
 | Sheet panel | Sheet fact / size | Use in the model |
 |---|---|---|
-| 01 Front elevation (south) | width ≈ 18.4 m; ≈ 7.2 m to parapet; ≈ 11.6 m to tower top | parapet top y 7.05 (raised centre 7.20), tower apex y 11.60; width scaled to the footprint rule (below) |
-| 01 Bays | two rectangular apparatus bays, bay 1 closed cream sectional door (5 columns × 5 rows, broken dark glazing row 3, painted "1" twice), bay 2 open with raised cream roll-up door and dusty red truck inside; each bay ≈ 5.0 × 4.2 m on the sheet | bay openings 5.5 × 4.3 m at x -6.30..-0.80 and 0.20..5.70, y 0.55..4.85; roll door raised to y 3.30; truck silhouette inside |
-| 01 Sign and emblem | cream sign board ≈ 8.5 × 0.85 m reading "FIRE STATION" + red "No. 2"; square cream plaque above with round red/brass seal | Sign_Board 8.80 × 0.92 m at y 4.98..5.90; Emblem_Board 3.50 × 1.18 m at y 5.92..7.10 |
-| 01 Right bay pier | pedestrian door (grey-green, half window, brass handle), wall lamp above, red alarm box left of door, grey electric box right of door, upper window above | Pedestrian_Door 1.10 × 2.20 m, Lamp_Front at y 3.42..3.64, Alarm_Box, Electric_Box, Win_Front_Up 0.90 × 1.20 m |
-| 02 Three-quarter (SW corner) | red brick, cream stone quoins at corners, louvred hose tower at the rear corner with gallery railing and slate pyramid roof; tower reads from the street | tower at rear-west corner x -8.6..-5.6, z 2.6..5.6, shaft to y 8.60, belfry 8.90..10.20, gallery deck 10.20..10.38, rails/posts to 10.75, pyramid roof 10.75..11.60; 4 quoin strips on the front corners |
-| 03 Side elevation (east) + training yard | length ≈ 16.1 m; service door + lamp near front, small vent high, two tall ground windows, grey diesel generator box, horizontal diesel tank on two saddles with surface rust, side door to bunk gear hall near rear; chain-link training yard beyond | east wall depth 9.8 m; Side_Door_E1, Lamp_E, Generator 1.05 × 1.36 × 1.70 m, Tank 1.10 × 1.05 × 2.60 m on Saddle_1/2 + Tank_Cap, Win_E1/E2 above the tank, Side_Door_E2; training yard is not part of the building (see Sheet traps) |
-| 06 Palette | brick red, bay-door cream, truck red faded, concrete grey, brass | atlas hexes: #9E4A3A brick, #E2D6B8 / #D9CCAE cream, #A64B3E truck, #98968E concrete, #C29A46 brass; slate #6C7379, door #87927F, steel #8A8D89 |
+| 01 Front elevation (south) | width ≈ 18.4 m; parapet 6.48-7.92 m; tower 10.44-12.76 m | parapet 7.05 main, 7.20 / 7.90 / 7.60 / 7.40 stepped blocks, tower top 11.60; width scaled to the footprint rule (below) |
+| 01 Bays | two rectangular apparatus bays; fractions 0-33 % bay 1 (0.5 m corner pier), 33-41 % middle pier, 41-74 % bay 2, 74-100 % right section; sills at the apron, tops 4.25 m | on the 17.2 m front: bay 1 x 2.924..8.10 (0.5 m corner pier 8.10..8.60), pier x 1.548..2.924 (1.376 m), bay 2 x -4.128..1.548 (5.676 m), right section x -8.60..-4.128 (4.472 m); both bay openings y 0..4.25; roll door lower edge 2.90; bay lintels are proud stone bands y 4.25..4.47 |
+| 01 Sign and emblem | cream sign about 10.1 × 0.65 m centred 6.3 m from the left corner at y 5.0-5.7; square cream plaque above with a red Maltese cross and round brass medallion | Sign_Board 10.10 × 0.65 m at x 2.30 (6.3 m from left corner), y 5.025..5.675; Emblem_Board 3.30 × 1.10 m at x 2.30, y 5.75..6.85 |
+| 01 Right bay pier | pedestrian double door 1.85 m (two 0.9 m leaves) with 2 concrete steps, wall lamp, red alarm box 0.9 × 0.7 m at y 0.9-1.6 left of door, black mailbox right of door, junction box and conduit, upper window 1.2 × 0.95 m at 4.60-5.55 | Ped_Door_A/B 0.90 × 2.20 m each, Step_Ped_1/2, Lamp_Front, Alarm_Box, Mailbox_Black, Junction_Box, Conduit_F, Win_Front_Up; grey Electric_Box moved to the east wall low near the rear door |
+| 02 Three-quarter (SW corner) | red brick with stained corner bricks (no cream quoins), hose tower at the rear corner: brick shaft, open gallery with 1.0 m pipe railing, hooped drum about 1.7 m dia × 1.6 m, pyramidal slate roof on 4 posts with finial rod and ball | tower centre x 7.03, z 4.10: shaft 0..8.60 (2.86 × 3.0), stone band 8.60..8.90, deck 8.90..9.06, railing top 10.06 (8 posts, top + mid rail), drum 9.06..10.66 with 3 hoops, roof posts 9.06..10.76, pyramid 10.76..11.48, finial rod + ball to 11.60; 3 louvres/hatch on shaft faces |
+| 03 Side elevation (east) + training yard | length ≈ 16.1 m; service door + lamp near front, high louver 0.5 × 0.6 m at 4.6-5.2 m, two tall ground windows, grey diesel generator box, horizontal diesel tank on two saddles, second door + lamp near rear, downspouts with hopper heads | east wall depth 9.8 m: Side_Door_E1 (z -3.75) + Lamp_E, Louver_E at z -2.60 y 4.60..5.20, Win_E1/E2 (z 0.45, 2.05), Generator 1.05 × 1.36 × 1.70 m, Tank 1.10 × 1.05 × 2.60 m on Saddle_1/2 + Tank_Cap, Side_Door_E2 (z 3.75) + Lamp_E2, Downspout_E1/E2 + Hopper_E1/E2; training yard is not part of the building (see Sheet traps) |
+| 01/02 other wall openings | back wall door FS-44 1.0 × 2.1 m at x -4.10..-3.10 and two windows 0.74 × 0.84 m at x 2.93..3.67 and x -0.97..-0.23; west wall rear door FS-43 1.0 × 2.1 m next to the tower | Back_Door, Back_Win_1, Back_Win_2 on the back wall (z 4.97); Rear_Door_W at z 1.95, x 7.57; Win_W3 small high window moved near the tower (z 1.85) |
+| 06 Palette | brick red, bay-door cream, truck red faded, concrete grey, brass | darkened flat band ramps so the atlas mean sits in the 100-110 gate: brick #B8604C / #9C4838 / #7A362A, cream #ACA086 / #8E826A / #6C6250, concrete #94928A / #78766E / #5C5B55, slate #9AA1A7 / #80878D / #666D73, steel #949791 / #747772 / #565954, brass #C29E52 / #A27E38 / #745A28, truck #BC6652 / #A04A3C / #7A342A, glass #6A7882 / #4E5C66 / #38434B, door #96A28E / #7A8674 / #5C6858, red #CA6654 / #AA4436 / #843228 |
 
-Drive sheet vs repo concept art (`concept_art/buildings/fire-station.jpg`): the repo art shows a gabled/sloped roof, chimney, arched bay openings and a tall left tower. The Drive sheet shows a flat roof behind a stepped parapet, rectangular sectional and roll-up bay doors, the cream "FIRE STATION No. 2" board with round seal, a rear-west louvred hose tower with gallery and slate pyramid roof, and the east-side generator and fuel tank. The Drive sheet wins on all of these and the model follows it.
+Drive sheet vs repo concept art (`concept_art/buildings/fire-station.jpg`): the repo art shows a gabled/sloped roof, chimney, arched bay openings and a tall left tower. The Drive sheet shows a flat roof behind a stepped parapet, rectangular sectional and roll-up bay doors, the cream "FIRE STATION No. 2" board with a Maltese-cross plaque, a rear-west hose tower with open gallery, drum and slate pyramid roof, and the east-side generator and fuel tank. The Drive sheet wins on all of these and the model follows it.
 
-Footprint conflict: the sheet plan is 18.4 × 16.1 m, but the building must not move in the frozen layout and must stay within 10% of the old model (17.186 × 11.14 m) and the README ground footprint (16 × 12 m). The footprint rule wins: the model is 17.2 × 11.2 m (old 17.186 × 11.14: +0.08% / +0.54%; README 16 × 12: +7.5% / -6.7%). The sheet's 0.935 width scale is applied to the front layout; the 9.8 m body depth keeps the sheet's side-wall sequence (door, generator, tank, windows, door) in order with tighter spacing. Heights 7.2 m parapet and 11.6 m tower top are taken from the sheet unscaled.
+Footprint conflict: the sheet plan is 18.4 × 16.1 m, but the building must not move in the frozen layout and must stay within 10% of the old model (17.186 × 11.14 m) and the README ground footprint (16 × 12 m). The footprint rule wins: the model is 17.2 × 11.2 m (old 17.186 × 11.14: +0.08% / +0.54%; README 16 × 12: +7.5% / -6.7%). The front facade spans the full 17.2 m footprint width so the sheet fractions (0-33 / 33-41 / 41-74 / 74-100 %) apply directly; the body side walls stay 9.8 m deep with the sheet's side-wall sequence (door, generator, tank, windows, door). Heights follow the sheet height window: parapet blocks 7.20-7.90 m, tower top 11.60 m.
 
 ## Size, grid, origin
 
 - W × D × H: 17.2 × 11.2 × 11.6 m (header = part-table bounds = collision box = Done-when bounds).
-- Footprint 17.2 × 11.2 m (bounds x ±8.6, z ±5.6): body walls 15.0 × 9.8 m at x ±7.5, z ±4.9; footprint is reached by the cornice/parapet rim and rear-west tower (x -8.6, z +5.6), the east generator/tank/steps (x +8.6) and the concrete plinth front edge (z -5.6). Roof deck y 6.55..6.75, parapet 6.80..7.05, raised centre parapet to 7.20, tower apex 11.60.
-- Origin: ground centre of the footprint, front -Z (+Y up; Blender front +Y). Root node `fire-station`. Front facade faces -Z; east side +X; rear-west hose tower at -X +Z.
-- **Mesh nodes (2 draws):** `FireStation_Paint`, `FireStation_ink`. Node contract: root `fire-station`, paint mesh `FireStation_Paint`, ink mesh `FireStation_ink`; preserved source names `FireStation_<Part>` for all 76 parts. The game loads `models/fire-station/fire-station.glb` through `data/game/building_overrides.json` (no per-part node names read).
+- Footprint 17.2 × 11.2 m (bounds x ±8.6, z ±5.6): front facade x ±8.6 at z -4.9..-4.55 (corner wings 1.1 m beyond the body side walls at x ±7.5); body walls 15.0 × 9.8 m at x ±7.5, z ±4.9; footprint is reached by the front facade/cornice/copings (x ±8.6), the front pedestrian steps (z -5.6), the rear-west tower (z +5.6), and the east generator/tank/pad (x -8.6). Roof deck y 6.55..6.75, cornice 6.55..6.80, main parapet to 7.05, stepped blocks to 7.20 / 7.90 / 7.60 / 7.40, tower apex 11.48, finial ball top 11.60.
+- Origin: ground centre of the footprint, front -Z (+Y up; Blender front +Y). Root node `fire-station`. Front facade faces -Z; tower at +X +Z.
+- **Mesh nodes (2 draws):** `FireStation_Paint`, `FireStation_ink`. Node contract: root `fire-station`, paint mesh `FireStation_Paint`, ink mesh `FireStation_ink`; preserved source names `FireStation_<Part>` for all 121 parts. The game loads `models/fire-station/fire-station.glb` through `data/game/building_overrides.json` (no per-part node names read).
 - Placement unchanged: anchor (2347.6, -2595), yaw 33.9 deg, footprint [16, 12], collide true, yOffset 0.37. Model origin at ground centre (y 0) as before (old model bounds x -8.581..8.605, y 0..8.96, z -5.57..5.57).
 
 ## Parts (painted mesh `FireStation_Paint`, one atlas `mat_fire-station`, 1024 px; hull rule in Ink)
@@ -40,73 +41,118 @@ Footprint conflict: the sheet plan is 18.4 × 16.1 m, but the building must not 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|
 | FireStation_Roof_Flat | flat roof deck, painted standing seams, dusty slate grey | 14.8 × 0.2 × 9.2 | 0, 6.65, 0 | #6C7379 | 16 | hull |
-| FireStation_Cornice_F | cream stone cornice band, front | 15.4 × 0.25 × 0.2 | 0, 6.675, -5 | #C9BFA4 | 40 | hull |
+| FireStation_Roof_Wing_A | flat roof filler over front-left corner wing | 1.2 × 0.2 × 0.65 | 8, 6.65, -4.575 | #6C7379 | 16 | hull |
+| FireStation_Roof_Wing_B | flat roof filler over front-right corner wing | 1.2 × 0.2 × 0.65 | -8, 6.65, -4.575 | #6C7379 | 16 | hull |
+| FireStation_Cornice_F | cream stone cornice band, front (full 17.2 m facade) | 17.2 × 0.25 × 0.2 | 0, 6.675, -5 | #C9BFA4 | 40 | hull |
 | FireStation_Cornice_B | cream stone cornice band, back | 15.4 × 0.25 × 0.2 | 0, 6.675, 5 | #C9BFA4 | 40 | hull |
 | FireStation_Cornice_W | cream stone cornice band, west | 0.2 × 0.25 × 9.8 | 7.6, 6.675, 0 | #C9BFA4 | 56 | hull |
 | FireStation_Cornice_E | cream stone cornice band, east | 0.2 × 0.25 × 9.8 | -7.6, 6.675, 0 | #C9BFA4 | 56 | hull |
-| FireStation_Parapet_F | low brick parapet rim, front | 15.4 × 0.25 × 0.16 | 0, 6.925, -5.02 | #9E4A3A | 24 | hull |
-| FireStation_Parapet_B | low brick parapet rim, back | 15.4 × 0.25 × 0.16 | 0, 6.925, 5.02 | #9E4A3A | 24 | hull |
-| FireStation_Parapet_W | low brick parapet rim, west | 0.16 × 0.25 × 10.04 | 7.62, 6.925, 0 | #9E4A3A | 40 | hull |
-| FireStation_Parapet_E | low brick parapet rim, east | 0.16 × 0.25 × 10.04 | -7.62, 6.925, 0 | #9E4A3A | 40 | hull |
-| FireStation_Raised_Parapet | raised stepped front parapet over sign and emblem | 6.8 × 0.4 × 0.2 | 0, 7, -5 | #9E4A3A | 24 | hull |
-| FireStation_Parapet_Cap_C | cream stone cap on raised parapet, top at 7.20 m | 7 × 0.1 × 0.28 | 0, 7.15, -5 | #C9BFA4 | 24 | hull |
-| FireStation_Tower_Shaft | rear-west hose tower brick shaft with painted corner quoins and louvred vents | 3 × 8.6 × 3 | 7.1, 4.3, 4.1 | #9E4A3A | 136 | hull |
-| FireStation_Tower_Band | cream stone tower string course | 3 × 0.3 × 3 | 7.1, 8.75, 4.1 | #C9BFA4 | 24 | hull |
-| FireStation_Tower_Belfry | louvred belfry vent stage | 2.6 × 1.3 × 2.6 | 7.1, 9.55, 4.1 | #6E5E50 | 56 | hull |
-| FireStation_Tower_Deck | gallery deck plate | 3 × 0.18 × 3 | 7.1, 10.29, 4.1 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Rail_F | gallery rail front | 2.8 × 0.3 × 0.1 | 7.1, 10.53, 2.7 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Rail_B | gallery rail back | 2.8 × 0.3 × 0.1 | 7.1, 10.53, 5.5 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Rail_W | gallery rail west | 0.1 × 0.3 × 2.8 | 8.5, 10.53, 4.1 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Rail_E | gallery rail east | 0.1 × 0.3 × 2.8 | 5.7, 10.53, 4.1 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Post_1 | roof post on gallery, front-west | 0.14 × 0.37 × 0.14 | 8.3, 10.565, 2.9 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Post_2 | roof post on gallery, front-east | 0.14 × 0.37 × 0.14 | 5.9, 10.565, 2.9 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Post_3 | roof post on gallery, back-west | 0.14 × 0.37 × 0.14 | 8.3, 10.565, 5.3 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Post_4 | roof post on gallery, back-east | 0.14 × 0.37 × 0.14 | 5.9, 10.565, 5.3 | #8A8D89 | 12 | hull |
-| FireStation_Tower_Roof | slate pyramid tower roof, apex 11.60 m | 2.5 × 0.85 × 2.5 | 7.1, 11.175, 4.1 | #5F666C | 16 | hull |
-| FireStation_Bay1_Door | closed cream sectional bay door 1, 4x4 panels, broken glazing row, painted 1s | 5.5 × 4.3 × 0.14 | 3.55, 2.7, -4.83 | #E2D6B8 | 72 | hull |
-| FireStation_Bay2_RollDoor | raised cream roll-up bay door 2 slats, painted 2 | 5.5 × 1.55 × 0.14 | -2.95, 4.075, -4.83 | #E2D6B8 | 40 | hull |
-| FireStation_Bay2_Wall_A | bay 2 interior side wall, west | 0.35 × 4.35 × 6.7 | -0.375, 2.725, -1.55 | #7A6A5C | 40 | hull |
-| FireStation_Bay2_Wall_B | bay 2 interior side wall, east | 0.35 × 4.35 × 6.7 | -5.525, 2.725, -1.55 | #7A6A5C | 40 | hull |
-| FireStation_Bay2_Back | bay 2 interior back wall, dark dusty brick | 5.5 × 4.35 × 0.4 | -2.95, 2.725, 2 | #7A6A5C | 40 | hull |
-| FireStation_Bay2_Ceiling | bay 2 interior ceiling | 5.5 × 0.35 × 7.1 | -2.95, 5.075, -1.35 | #66584C | 24 | hull |
-| FireStation_Truck_Body | dusty faded-red fire truck silhouette inside bay 2 | 2.2 × 1.8 × 2.6 | -2.05, 1.45, -2.1 | #A64B3E | 40 | hull |
-| FireStation_Pedestrian_Door | pale grey-green pedestrian door, half window, brass handle | 1.1 × 2.2 × 0.14 | -6.6, 1.65, -4.89 | #87927F | 40 | hull |
-| FireStation_Win_Front_Up | upper front window above pedestrian door, dusty glass, stone sill | 0.9 × 1.2 × 0.14 | -6.65, 5.65, -4.91 | #46545E | 24 | hull |
-| FireStation_Lamp_Front | brass wall lamp over pedestrian door (unlit) | 0.34 × 0.22 × 0.24 | -6.6, 3.53, -4.97 | #C29A46 | 12 | hull |
-| FireStation_Lamp_Front_Arm | wall lamp gooseneck arm | 0.09 × 0.3 × 0.1 | -6.6, 3.77, -4.95 | #8A8D89 | 12 | hull |
-| FireStation_Alarm_Box | faded red fire alarm call box beside pedestrian door | 0.34 × 0.58 × 0.14 | -5.87, 2.62, -4.95 | #B1483B | 12 | hull |
-| FireStation_Electric_Box | grey electrical box right of pedestrian door | 0.32 × 0.55 × 0.12 | -7.33, 2.55, -4.95 | #8A8D89 | 12 | hull |
-| FireStation_Front_Lamp_1 | bay 1 header wall fixture | 0.24 × 0.2 × 0.12 | 3.55, 5.05, -4.95 | #8A8D89 | 12 | hull |
-| FireStation_Front_Lamp_2 | bay 2 header wall fixture | 0.24 × 0.2 × 0.12 | -2.95, 5.05, -4.95 | #8A8D89 | 12 | hull |
-| FireStation_Sign_Board | cream sign board, original art FIRE STATION No. 2 | 8.8 × 0.92 × 0.14 | 0.3, 5.44, -4.97 | #E2D6B8 | 12 | hull |
-| FireStation_Emblem_Board | cream emblem plaque with round red and brass fire seal | 3.5 × 1.18 × 0.16 | 0.3, 6.51, -4.98 | #E2D6B8 | 12 | hull |
-| FireStation_Side_Door_E1 | east side service door near front, grey-green with window | 0.14 × 2.2 × 1.1 | -7.57, 1.65, -3.75 | #87927F | 40 | hull |
-| FireStation_Side_Door_E2 | east side door to bunk gear hall near rear | 0.14 × 2.2 × 1 | -7.57, 1.65, 3.75 | #87927F | 40 | hull |
-| FireStation_Lamp_E | brass wall lamp over east service door | 0.16 × 0.22 × 0.34 | -7.69, 3.53, -3.75 | #C29A46 | 12 | hull |
-| FireStation_Lamp_E_Arm | east wall lamp arm | 0.3 × 0.2 × 0.09 | -7.66, 3.72, -3.75 | #8A8D89 | 12 | hull |
+| FireStation_Parapet_F | low brick parapet rim, front (brick below stone coping) | 17.2 × 0.15 × 0.16 | 0, 6.875, -5.02 | #9E4A3A | 24 | hull |
+| FireStation_Parapet_B | low brick parapet rim, back | 15.4 × 0.15 × 0.16 | 0, 6.875, 5.02 | #9E4A3A | 24 | hull |
+| FireStation_Parapet_W | low brick parapet rim, west | 0.16 × 0.15 × 10.04 | 7.62, 6.875, 0 | #9E4A3A | 40 | hull |
+| FireStation_Parapet_E | low brick parapet rim, east | 0.16 × 0.15 × 10.04 | -7.62, 6.875, 0 | #9E4A3A | 40 | hull |
+| FireStation_Coping_F | proud stone coping on front parapet rim, top 7.05 m | 17.2 × 0.1 × 0.26 | 0, 7, -5.03 | #C9BFA4 | 40 | hull |
+| FireStation_Coping_B | proud stone coping on back parapet rim | 15.4 × 0.1 × 0.26 | 0, 7, 5.03 | #C9BFA4 | 40 | hull |
+| FireStation_Coping_W | proud stone coping on west parapet rim | 0.26 × 0.1 × 10.3 | 7.62, 7, 0 | #C9BFA4 | 40 | hull |
+| FireStation_Coping_E | proud stone coping on east parapet rim | 0.26 × 0.1 × 10.3 | -7.62, 7, 0 | #C9BFA4 | 40 | hull |
+| FireStation_Pier_SW_Brick | stepped parapet SW pier brick, 2.4 m wide, brick top 7.10 | 2.4 × 0.3 × 0.24 | 7.4, 6.95, -5 | #9E4A3A | 24 | hull |
+| FireStation_Pier_SW_Coping | stone coping on SW pier, top 7.20 m | 2.4 × 0.1 × 0.3 | 7.4, 7.15, -5 | #C9BFA4 | 24 | hull |
+| FireStation_Centre_Parapet_Brick | raised centre parapet block, 4.6 m wide, brick top 7.80 | 4.6 × 1 × 0.24 | 2.3, 7.3, -5 | #9E4A3A | 40 | hull |
+| FireStation_Centre_Parapet_Coping | stone coping on centre parapet block, top 7.90 m | 4.6 × 0.1 × 0.3 | 2.3, 7.85, -5 | #C9BFA4 | 40 | hull |
+| FireStation_Right_Step_Brick | stepped parapet right step brick, 0.9 m wide, brick top 7.50 | 0.9 × 0.7 × 0.24 | -5.25, 7.15, -5 | #9E4A3A | 24 | hull |
+| FireStation_Right_Step_Coping | stone coping on right step, top 7.60 m | 0.9 × 0.1 × 0.3 | -5.25, 7.55, -5 | #C9BFA4 | 24 | hull |
+| FireStation_Pier_SE_Brick | stepped parapet SE pier brick, 1.0 m wide, brick top 7.30 | 1 × 0.5 × 0.24 | -8.1, 7.05, -5 | #9E4A3A | 24 | hull |
+| FireStation_Pier_SE_Coping | stone coping on SE pier, top 7.40 m | 1 × 0.1 × 0.3 | -8.1, 7.35, -5 | #C9BFA4 | 24 | hull |
+| FireStation_Tower_Shaft | rear-west hose tower brick shaft, stained brick corners, painted louver panels | 2.86 × 8.6 × 3 | 7.03, 4.3, 4.1 | #9E4A3A | 136 | hull |
+| FireStation_Tower_Band | cream stone tower string course under the gallery | 3 × 0.3 × 3 | 7.03, 8.75, 4.1 | #C9BFA4 | 24 | hull |
+| FireStation_Tower_Deck | open gallery deck plate, top 9.06 m | 3 × 0.16 × 3 | 7.03, 8.98, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Rail_F | gallery pipe railing top rail, front (1.0 m high) | 2.8 × 0.08 × 0.09 | 7.03, 10.02, 2.7 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Rail_B | gallery pipe railing top rail, back | 2.8 × 0.08 × 0.09 | 7.03, 10.02, 5.5 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Rail_W | gallery pipe railing top rail, west | 0.09 × 0.08 × 2.8 | 5.63, 10.02, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Rail_E | gallery pipe railing top rail, east | 0.09 × 0.08 × 2.8 | 8.43, 10.02, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_MidRail_F | gallery pipe railing mid rail, front | 2.8 × 0.08 × 0.08 | 7.03, 9.51, 2.7 | #8A8D89 | 12 | hull |
+| FireStation_Tower_MidRail_B | gallery pipe railing mid rail, back | 2.8 × 0.08 × 0.08 | 7.03, 9.51, 5.5 | #8A8D89 | 12 | hull |
+| FireStation_Tower_MidRail_W | gallery pipe railing mid rail, west | 0.08 × 0.08 × 2.8 | 5.63, 9.51, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_MidRail_E | gallery pipe railing mid rail, east | 0.08 × 0.08 × 2.8 | 8.43, 9.51, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_1 | gallery railing post, front-west | 0.09 × 1 × 0.09 | 5.63, 9.56, 2.7 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_2 | gallery railing post, front-east | 0.09 × 1 × 0.09 | 8.43, 9.56, 2.7 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_3 | gallery railing post, back-west | 0.09 × 1 × 0.09 | 5.63, 9.56, 5.5 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_4 | gallery railing post, back-east | 0.09 × 1 × 0.09 | 8.43, 9.56, 5.5 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_5 | gallery railing mid post, front | 0.09 × 1 × 0.09 | 7.03, 9.56, 2.7 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_6 | gallery railing mid post, back | 0.09 × 1 × 0.09 | 7.03, 9.56, 5.5 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_7 | gallery railing mid post, west | 0.09 × 1 × 0.09 | 5.63, 9.56, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Post_8 | gallery railing mid post, east | 0.09 × 1 × 0.09 | 8.43, 9.56, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Drum | hooped octagonal drum on gallery, 1.7 m dia x 1.6 m tall | 1.7 × 1.6 × 1.7 | 7.03, 9.86, 4.1 | #8E8B82 | 28 | hull |
+| FireStation_Tower_Hoop_1 | iron hoop band on drum, low | 1.78 × 0.1 × 1.78 | 7.03, 9.3, 4.1 | #8A8D89 | 28 | hull |
+| FireStation_Tower_Hoop_2 | iron hoop band on drum, mid | 1.78 × 0.1 × 1.78 | 7.03, 9.86, 4.1 | #8A8D89 | 28 | hull |
+| FireStation_Tower_Hoop_3 | iron hoop band on drum, high | 1.78 × 0.1 × 1.78 | 7.03, 10.42, 4.1 | #8A8D89 | 28 | hull |
+| FireStation_Tower_RoofPost_1 | roof post on gallery, front-west | 0.12 × 1.7 × 0.12 | 5.83, 9.91, 2.9 | #8A8D89 | 12 | hull |
+| FireStation_Tower_RoofPost_2 | roof post on gallery, front-east | 0.12 × 1.7 × 0.12 | 8.23, 9.91, 2.9 | #8A8D89 | 12 | hull |
+| FireStation_Tower_RoofPost_3 | roof post on gallery, back-west | 0.12 × 1.7 × 0.12 | 5.83, 9.91, 5.3 | #8A8D89 | 12 | hull |
+| FireStation_Tower_RoofPost_4 | roof post on gallery, back-east | 0.12 × 1.7 × 0.12 | 8.23, 9.91, 5.3 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Roof | slate pyramid tower roof on 4 posts, base 10.76, apex 11.48 m | 2.6 × 0.72 × 2.6 | 7.03, 11.12, 4.1 | #5F666C | 16 | hull |
+| FireStation_Tower_Finial_Rod | finial rod above tower roof apex | 0.07 × 0.1 × 0.07 | 7.03, 11.49, 4.1 | #8A8D89 | 12 | hull |
+| FireStation_Tower_Finial_Ball | finial ball at 11.60 m | 0.16 × 0.12 × 0.16 | 7.03, 11.54, 4.1 | #C29A46 | 28 | hull |
+| FireStation_Tower_Vent | louvred vent on tower west face, high | 0.14 × 0.8 × 0.8 | 8.53, 6.9, 4.1 | #6E5E50 | 12 | hull |
+| FireStation_Tower_Hatch | access hatch on tower west face | 0.14 × 1.3 × 0.8 | 8.53, 2.55, 4.1 | #87927F | 12 | hull |
+| FireStation_Tower_Vent_F | louvred vent on tower front face, high | 0.8 × 0.8 × 0.14 | 7.03, 6.9, 2.53 | #6E5E50 | 12 | hull |
+| FireStation_Bay1_Door | closed cream sectional bay door 1, 5x5 panels, broken glazing row 3, painted 1s, sill at apron | 5.176 × 4.25 × 0.14 | 5.512, 2.125, -4.86 | #E2D6B8 | 72 | hull |
+| FireStation_Bay2_RollDoor | raised cream roll-up bay door 2 slats, lower edge 2.90 m, painted 2 | 5.676 × 1.35 × 0.14 | -1.29, 3.575, -4.86 | #E2D6B8 | 40 | hull |
+| FireStation_Bay2_Wall_A | bay 2 interior side wall, west | 0.35 × 4.25 × 6.7 | 1.723, 2.125, -1.55 | #7A6A5C | 40 | hull |
+| FireStation_Bay2_Wall_B | bay 2 interior side wall, east | 0.35 × 4.25 × 6.7 | -4.303, 2.125, -1.55 | #7A6A5C | 40 | hull |
+| FireStation_Bay2_Back | bay 2 interior back wall, dark dusty brick | 5.726 × 4.25 × 0.4 | -1.29, 2.125, 2 | #7A6A5C | 40 | hull |
+| FireStation_Bay2_Ceiling | bay 2 interior ceiling under header | 5.676 × 0.3 × 7.1 | -1.29, 4.1, -1.35 | #66584C | 24 | hull |
+| FireStation_Truck_Body | dusty faded-red fire truck silhouette inside bay 2 | 2.2 × 1.8 × 2.6 | -1.29, 1, -2.1 | #A64B3E | 40 | hull |
+| FireStation_Ped_Door_A | pedestrian double door left leaf, 0.9 m, half window, brass handle | 0.9 × 2.2 × 0.14 | -6.925, 1.65, -4.86 | #87927F | 40 | hull |
+| FireStation_Ped_Door_B | pedestrian double door right leaf, 0.9 m, half window, brass handle | 0.9 × 2.2 × 0.14 | -5.975, 1.65, -4.86 | #87927F | 40 | hull |
+| FireStation_Step_Ped_1 | lower concrete step at pedestrian door | 1.95 × 0.28 × 0.35 | -6.45, 0.14, -5.425 | #98968E | 12 | hull |
+| FireStation_Step_Ped_2 | upper concrete step at pedestrian door, top 0.55 m | 1.95 × 0.27 × 0.35 | -6.45, 0.415, -5.075 | #98968E | 12 | hull |
+| FireStation_Win_Front_Up | upper front window above pedestrian door, 1.2 x 0.95 m at 4.60-5.55 | 1.2 × 0.95 × 0.14 | -6.225, 5.075, -4.91 | #46545E | 24 | hull |
+| FireStation_Lamp_Front | brass wall lamp over pedestrian door (unlit) | 0.34 × 0.22 × 0.24 | -6.225, 3.36, -4.97 | #C29A46 | 12 | hull |
+| FireStation_Lamp_Front_Arm | wall lamp gooseneck arm | 0.09 × 0.3 × 0.1 | -6.225, 3.6, -4.95 | #8A8D89 | 12 | hull |
+| FireStation_Alarm_Box | faded red fire alarm call box left of door, 0.9 x 0.7 m at 0.9-1.6 | 0.9 × 0.7 × 0.14 | -4.85, 1.25, -4.86 | #B1483B | 12 | hull |
+| FireStation_Mailbox_Black | black wall mailbox right of pedestrian door | 0.34 × 0.5 × 0.14 | -7.32, 1.26, -4.86 | #3A3C3E | 12 | hull |
+| FireStation_Junction_Box | small junction box above alarm box, left of door | 0.26 × 0.22 × 0.12 | -4.85, 3.6, -4.94 | #8A8D89 | 12 | hull |
+| FireStation_Conduit_F | conduit pipe from alarm box up to junction box | 0.08 × 2.35 × 0.08 | -4.85, 2.775, -4.94 | #8A8D89 | 12 | hull |
+| FireStation_Front_Lamp_1 | bay 1 header wall fixture | 0.24 × 0.2 × 0.12 | 5.512, 4.65, -4.95 | #8A8D89 | 12 | hull |
+| FireStation_Front_Lamp_2 | bay 2 header wall fixture | 0.24 × 0.2 × 0.12 | -1.29, 4.65, -4.95 | #8A8D89 | 12 | hull |
+| FireStation_Sign_Board | cream sign board 10.1 x 0.65 m centred 6.3 m from left corner, y 5.03-5.68, original art FIRE STATION No. 2 | 10.1 × 0.65 × 0.14 | 2.3, 5.35, -4.97 | #E2D6B8 | 12 | hull |
+| FireStation_Emblem_Board | cream emblem plaque 3.3 x 1.1 m above sign, red Maltese cross with round brass medallion | 3.3 × 1.1 × 0.16 | 2.3, 6.3, -5.06 | #E2D6B8 | 12 | hull |
+| FireStation_Side_Door_E1 | east side service door near front, grey-green with window | 0.14 × 2.2 × 1.1 | -7.57, 1.3, -3.75 | #87927F | 40 | hull |
+| FireStation_Side_Door_E2 | east side door to bunk gear hall near rear | 0.14 × 2.2 × 1 | -7.57, 1.3, 3.75 | #87927F | 40 | hull |
+| FireStation_Lamp_E | brass wall lamp over east service door 1 | 0.16 × 0.22 × 0.34 | -7.69, 2.96, -3.75 | #C29A46 | 12 | hull |
+| FireStation_Lamp_E_Arm | east wall lamp arm, door 1 | 0.3 × 0.2 × 0.09 | -7.66, 3.17, -3.75 | #8A8D89 | 12 | hull |
+| FireStation_Lamp_E2 | brass wall lamp over east service door 2 | 0.16 × 0.22 × 0.34 | -7.69, 2.96, 3.75 | #C29A46 | 12 | hull |
+| FireStation_Lamp_E2_Arm | east wall lamp arm, door 2 | 0.3 × 0.2 × 0.09 | -7.66, 3.17, 3.75 | #8A8D89 | 12 | hull |
 | FireStation_Win_E1 | east side tall dusty window above tank, first | 0.14 × 1.6 × 0.9 | -7.5, 3.05, 0.45 | #46545E | 24 | hull |
 | FireStation_Win_E2 | east side tall dusty window above tank, second | 0.14 × 1.6 × 0.9 | -7.5, 3.05, 2.05 | #46545E | 24 | hull |
+| FireStation_Louver_E | FS-33 high wall louver on east wall, 0.5 x 0.6 m at 4.6-5.2 | 0.14 × 0.6 × 0.5 | -7.57, 4.9, -2.6 | #6E5E50 | 12 | hull |
+| FireStation_Electric_Box | grey electrical box on east wall near rear door, low | 0.14 × 0.5 × 0.36 | -7.57, 2.15, 2.95 | #8A8D89 | 12 | hull |
 | FireStation_Win_W1 | west side tall window, first | 0.14 × 1.7 × 0.9 | 7.5, 2.65, -1.45 | #46545E | 24 | hull |
 | FireStation_Win_W2 | west side tall window, second | 0.14 × 1.7 × 0.9 | 7.5, 2.65, 0.35 | #46545E | 24 | hull |
-| FireStation_Win_W3 | west side small high window near front | 0.14 × 0.7 × 0.7 | 7.5, 5.05, -2.9 | #46545E | 24 | hull |
-| FireStation_Downspout_E1 | east downspout near front corner | 0.12 × 5.9 × 0.12 | -7.56, 3.5, -4.8 | #8A8D89 | 12 | hull |
+| FireStation_Win_W3 | west side small high window near the tower | 0.14 × 0.7 × 0.7 | 7.5, 5.05, 1.85 | #46545E | 24 | hull |
+| FireStation_Rear_Door_W | FS-43 rear door on west wall next to tower, 1.0 x 2.1 m | 0.14 × 2.1 × 1 | 7.57, 1.25, 1.95 | #87927F | 40 | hull |
+| FireStation_Downspout_E1 | east downspout near front corner | 0.12 × 5.9 × 0.12 | -7.56, 3.5, -4.42 | #8A8D89 | 12 | hull |
 | FireStation_Downspout_E2 | east downspout near rear corner | 0.12 × 5.9 × 0.12 | -7.56, 3.5, 4.8 | #8A8D89 | 12 | hull |
-| FireStation_Downspout_W1 | west downspout near front corner | 0.12 × 5.9 × 0.12 | 7.56, 3.5, -4.8 | #8A8D89 | 12 | hull |
-| FireStation_Front_Pier_W | front wall west corner pier, weathered red brick | 1.2 × 6 × 0.35 | 6.9, 3.55, -4.725 | #9E4A3A | 104 | hull |
-| FireStation_Front_Bay1_Header | front brick spandrel over bay 1 | 5.5 × 1.7 × 0.35 | 3.55, 5.7, -4.725 | #9E4A3A | 40 | hull |
-| FireStation_Front_Pier_M | front brick pier between bays 1 and 2 | 1 × 6 × 0.35 | 0.3, 3.55, -4.725 | #9E4A3A | 104 | hull |
-| FireStation_Front_Bay2_Header | front brick spandrel over bay 2 | 5.5 × 1.7 × 0.35 | -2.95, 5.7, -4.725 | #9E4A3A | 40 | hull |
-| FireStation_Front_Pier_E1 | front brick pier left of pedestrian door | 0.35 × 6 × 0.35 | -5.875, 3.55, -4.725 | #9E4A3A | 104 | hull |
-| FireStation_Front_Pier_E_Upper | front brick spandrel above pedestrian door | 1.1 × 3.8 × 0.35 | -6.6, 4.65, -4.725 | #9E4A3A | 40 | hull |
-| FireStation_Front_Pier_E2 | front brick pier right of pedestrian door | 0.35 × 6 × 0.35 | -7.325, 3.55, -4.725 | #9E4A3A | 104 | hull |
-| FireStation_Wall_E | east side brick wall, 9.8 m deep, weathered base and weeds painted | 0.35 × 6 × 9.8 | -7.325, 3.55, 0 | #9E4A3A | 120 | hull |
-| FireStation_Wall_W | west side brick wall, 9.8 m deep, weathered base and weeds painted | 0.35 × 6 × 9.8 | 7.325, 3.55, 0 | #9E4A3A | 120 | hull |
-| FireStation_Wall_Back | rear brick wall, plain weathered brick (no rear elevation on sheet) | 14.3 × 6 × 0.35 | 0, 3.55, 4.725 | #9E4A3A | 104 | hull |
-| FireStation_Quoin_FW | cream stone corner quoin strip, front-west | 0.44 × 6 × 0.16 | 7.28, 3.55, -4.98 | #D9C9A6 | 40 | hull |
-| FireStation_Quoin_FE | cream stone corner quoin strip, front-east | 0.44 × 6 × 0.16 | -7.28, 3.55, -4.98 | #D9C9A6 | 40 | hull |
-| FireStation_Quoin_WF | cream stone corner quoin strip wrapping west side | 0.16 × 6 × 0.44 | 7.58, 3.55, -4.68 | #D9C9A6 | 40 | hull |
-| FireStation_Quoin_EF | cream stone corner quoin strip wrapping east side | 0.16 × 6 × 0.44 | -7.58, 3.55, -4.68 | #D9C9A6 | 40 | hull |
-| FireStation_Foundation | concrete plinth and front threshold slab, stained with weeds in cracks | 15.5 × 0.55 × 10.75 | 0, 0.275, -0.225 | #98968E | 120 | hull |
+| FireStation_Hopper_E1 | downspout hopper head, east front downspout | 0.3 × 0.3 × 0.3 | -7.65, 6.1, -4.42 | #8A8D89 | 12 | hull |
+| FireStation_Hopper_E2 | downspout hopper head, east rear downspout | 0.3 × 0.3 × 0.3 | -7.65, 6.1, 4.8 | #8A8D89 | 12 | hull |
+| FireStation_Back_Door | FS-44 rear door on back wall 1.0 x 2.1 m at x -4.10..-3.10 | 1 × 2.1 × 0.14 | -3.6, 1.25, 4.97 | #87927F | 40 | hull |
+| FireStation_Back_Win_1 | back wall window 0.74 x 0.84 m at x 2.93..3.67 | 0.74 × 0.84 × 0.14 | 3.3, 4.32, 4.97 | #46545E | 24 | hull |
+| FireStation_Back_Win_2 | back wall window 0.74 x 0.84 m at x -0.97..-0.23 | 0.74 × 0.84 × 0.14 | -0.6, 4.32, 4.97 | #46545E | 24 | hull |
+| FireStation_Front_Corner_Pier | front wall left corner pier 0.5 m, stained brick | 0.5 × 6.55 × 0.35 | 8.35, 3.275, -4.725 | #9E4A3A | 40 | hull |
+| FireStation_Front_Bay1_Header | front brick spandrel over bay 1, y 4.25..6.55 | 5.176 × 2.3 × 0.35 | 5.512, 5.4, -4.725 | #9E4A3A | 40 | hull |
+| FireStation_Front_Pier_M | front brick pier between bays, 1.376 m wide, stained brick corners | 1.376 × 6.55 × 0.35 | 2.236, 3.275, -4.725 | #9E4A3A | 104 | hull |
+| FireStation_Front_Bay2_Header | front brick spandrel over bay 2, y 4.25..6.55 | 5.676 × 2.3 × 0.35 | -1.29, 5.4, -4.725 | #9E4A3A | 40 | hull |
+| FireStation_Front_Pier_E1 | front brick pier between bay 2 and pedestrian door | 1.172 × 6.55 × 0.35 | -4.714, 3.275, -4.725 | #9E4A3A | 104 | hull |
+| FireStation_Front_Pier_E_Lower | front brick threshold wall below pedestrian door, y 0..0.55 | 1.85 × 0.55 × 0.35 | -6.225, 0.275, -4.725 | #9E4A3A | 24 | hull |
+| FireStation_Front_Pier_E_Upper | front brick spandrel above pedestrian door, y 2.75..6.55 | 1.85 × 3.8 × 0.35 | -6.225, 4.65, -4.725 | #9E4A3A | 40 | hull |
+| FireStation_Front_Pier_E2 | front wall right corner pier 1.45 m, stained brick | 1.45 × 6.55 × 0.35 | -7.875, 3.275, -4.725 | #9E4A3A | 72 | hull |
+| FireStation_Lintel_Bay1 | proud stone lintel band over bay 1, y 4.25..4.47 | 5.376 × 0.22 × 0.14 | 5.512, 4.36, -4.96 | #C9BFA4 | 24 | hull |
+| FireStation_Lintel_Bay2 | proud stone lintel band over bay 2, y 4.25..4.47 | 5.876 × 0.22 × 0.14 | -1.29, 4.36, -4.96 | #C9BFA4 | 24 | hull |
+| FireStation_Wall_E | east side brick wall, 9.8 m deep, stained base | 0.35 × 6.55 × 9.8 | -7.325, 3.275, 0 | #9E4A3A | 120 | hull |
+| FireStation_Wall_W | west side brick wall, 9.8 m deep, stained base | 0.35 × 6.55 × 9.8 | 7.325, 3.275, 0 | #9E4A3A | 120 | hull |
+| FireStation_Wall_Back | rear brick wall with door and two windows | 14.3 × 6.55 × 0.35 | 0, 3.275, 4.725 | #9E4A3A | 104 | hull |
+| FireStation_Foundation | low concrete plinth, top 0.20 m, flush with front wall (no apron) | 15.5 × 0.2 × 10.05 | 0, 0.1, 0.125 | #98968E | 24 | hull |
 | FireStation_Step_E1 | concrete step at east service door 1 | 0.46 × 0.3 × 1.3 | -7.87, 0.15, -3.75 | #98968E | 12 | hull |
 | FireStation_Step_E2 | concrete step at east side door 2 | 0.46 × 0.3 × 1.2 | -7.87, 0.15, 3.75 | #98968E | 12 | hull |
 | FireStation_Pad_Gen | concrete pad under generator | 1.1 × 0.14 × 1.9 | -8.05, 0.07, -1.9 | #98968E | 12 | hull |
@@ -120,10 +166,10 @@ Footprint conflict: the sheet plan is 18.4 × 16.1 m, but the building must not 
 
 - **Ink mesh:** `FireStation_ink`
 - Solidify 0.030 m, offset 1.0, flip normals ON, rim OFF, even thickness ON, backface culling ON. Class ink thickness from `models/STYLE_BLENDER.md` (building = 0.030 m).
-- **Hull manifest:** 76 hull, 0 detail parts (76 rows). Hull: FireStation_Roof_Flat, FireStation_Cornice_F, FireStation_Cornice_B, FireStation_Cornice_W, FireStation_Cornice_E, FireStation_Parapet_F, FireStation_Parapet_B, FireStation_Parapet_W, FireStation_Parapet_E, FireStation_Raised_Parapet, FireStation_Parapet_Cap_C, FireStation_Tower_Shaft, FireStation_Tower_Band, FireStation_Tower_Belfry, FireStation_Tower_Deck, FireStation_Tower_Rail_F, FireStation_Tower_Rail_B, FireStation_Tower_Rail_W, FireStation_Tower_Rail_E, FireStation_Tower_Post_1, FireStation_Tower_Post_2, FireStation_Tower_Post_3, FireStation_Tower_Post_4, FireStation_Tower_Roof, FireStation_Bay1_Door, FireStation_Bay2_RollDoor, FireStation_Bay2_Wall_A, FireStation_Bay2_Wall_B, FireStation_Bay2_Back, FireStation_Bay2_Ceiling, FireStation_Truck_Body, FireStation_Pedestrian_Door, FireStation_Win_Front_Up, FireStation_Lamp_Front, FireStation_Lamp_Front_Arm, FireStation_Alarm_Box, FireStation_Electric_Box, FireStation_Front_Lamp_1, FireStation_Front_Lamp_2, FireStation_Sign_Board, FireStation_Emblem_Board, FireStation_Side_Door_E1, FireStation_Side_Door_E2, FireStation_Lamp_E, FireStation_Lamp_E_Arm, FireStation_Win_E1, FireStation_Win_E2, FireStation_Win_W1, FireStation_Win_W2, FireStation_Win_W3, FireStation_Downspout_E1, FireStation_Downspout_E2, FireStation_Downspout_W1, FireStation_Front_Pier_W, FireStation_Front_Bay1_Header, FireStation_Front_Pier_M, FireStation_Front_Bay2_Header, FireStation_Front_Pier_E1, FireStation_Front_Pier_E_Upper, FireStation_Front_Pier_E2, FireStation_Wall_E, FireStation_Wall_W, FireStation_Wall_Back, FireStation_Quoin_FW, FireStation_Quoin_FE, FireStation_Quoin_WF, FireStation_Quoin_EF, FireStation_Foundation, FireStation_Step_E1, FireStation_Step_E2, FireStation_Pad_Gen, FireStation_Generator, FireStation_Saddle_1, FireStation_Saddle_2, FireStation_Tank, FireStation_Tank_Cap. Detail: none.
-- Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core); thin parts at the limit: lamp arms 0.09 m, rails 0.10 m, downspouts 0.12 m, boxes/doors/sign/emblem 0.12-0.16 m, steps 0.30 m.
+- **Hull manifest:** 121 hull, 0 detail parts (121 rows). Hull: FireStation_Roof_Flat, FireStation_Roof_Wing_A, FireStation_Roof_Wing_B, FireStation_Cornice_F, FireStation_Cornice_B, FireStation_Cornice_W, FireStation_Cornice_E, FireStation_Parapet_F, FireStation_Parapet_B, FireStation_Parapet_W, FireStation_Parapet_E, FireStation_Coping_F, FireStation_Coping_B, FireStation_Coping_W, FireStation_Coping_E, FireStation_Pier_SW_Brick, FireStation_Pier_SW_Coping, FireStation_Centre_Parapet_Brick, FireStation_Centre_Parapet_Coping, FireStation_Right_Step_Brick, FireStation_Right_Step_Coping, FireStation_Pier_SE_Brick, FireStation_Pier_SE_Coping, FireStation_Tower_Shaft, FireStation_Tower_Band, FireStation_Tower_Deck, FireStation_Tower_Rail_F, FireStation_Tower_Rail_B, FireStation_Tower_Rail_W, FireStation_Tower_Rail_E, FireStation_Tower_MidRail_F, FireStation_Tower_MidRail_B, FireStation_Tower_MidRail_W, FireStation_Tower_MidRail_E, FireStation_Tower_Post_1, FireStation_Tower_Post_2, FireStation_Tower_Post_3, FireStation_Tower_Post_4, FireStation_Tower_Post_5, FireStation_Tower_Post_6, FireStation_Tower_Post_7, FireStation_Tower_Post_8, FireStation_Tower_Drum, FireStation_Tower_Hoop_1, FireStation_Tower_Hoop_2, FireStation_Tower_Hoop_3, FireStation_Tower_RoofPost_1, FireStation_Tower_RoofPost_2, FireStation_Tower_RoofPost_3, FireStation_Tower_RoofPost_4, FireStation_Tower_Roof, FireStation_Tower_Finial_Rod, FireStation_Tower_Finial_Ball, FireStation_Tower_Vent, FireStation_Tower_Hatch, FireStation_Tower_Vent_F, FireStation_Bay1_Door, FireStation_Bay2_RollDoor, FireStation_Bay2_Wall_A, FireStation_Bay2_Wall_B, FireStation_Bay2_Back, FireStation_Bay2_Ceiling, FireStation_Truck_Body, FireStation_Ped_Door_A, FireStation_Ped_Door_B, FireStation_Step_Ped_1, FireStation_Step_Ped_2, FireStation_Win_Front_Up, FireStation_Lamp_Front, FireStation_Lamp_Front_Arm, FireStation_Alarm_Box, FireStation_Mailbox_Black, FireStation_Junction_Box, FireStation_Conduit_F, FireStation_Front_Lamp_1, FireStation_Front_Lamp_2, FireStation_Sign_Board, FireStation_Emblem_Board, FireStation_Side_Door_E1, FireStation_Side_Door_E2, FireStation_Lamp_E, FireStation_Lamp_E_Arm, FireStation_Lamp_E2, FireStation_Lamp_E2_Arm, FireStation_Win_E1, FireStation_Win_E2, FireStation_Louver_E, FireStation_Electric_Box, FireStation_Win_W1, FireStation_Win_W2, FireStation_Win_W3, FireStation_Rear_Door_W, FireStation_Downspout_E1, FireStation_Downspout_E2, FireStation_Hopper_E1, FireStation_Hopper_E2, FireStation_Back_Door, FireStation_Back_Win_1, FireStation_Back_Win_2, FireStation_Front_Corner_Pier, FireStation_Front_Bay1_Header, FireStation_Front_Pier_M, FireStation_Front_Bay2_Header, FireStation_Front_Pier_E1, FireStation_Front_Pier_E_Lower, FireStation_Front_Pier_E_Upper, FireStation_Front_Pier_E2, FireStation_Lintel_Bay1, FireStation_Lintel_Bay2, FireStation_Wall_E, FireStation_Wall_W, FireStation_Wall_Back, FireStation_Foundation, FireStation_Step_E1, FireStation_Step_E2, FireStation_Pad_Gen, FireStation_Generator, FireStation_Saddle_1, FireStation_Saddle_2, FireStation_Tank, FireStation_Tank_Cap. Detail: none.
+- Hull rule: every `hull` row has min dimension ≥ 0.064 m (2 × 0.030 m ink + 0.004 m painted core); thin parts at the limit: finial rod 0.07 m, conduit 0.08 m, rails 0.08-0.09 m, downspouts 0.12 m, boxes/doors/sign/emblem 0.12-0.16 m, steps 0.27 m.
 - Ink material `ink`: base #2A1C14, roughness 1.0, metallic 0, specular 0, emission 0, alpha 1, backface culling ON, no `COLOR_0`. Paint `Col` (Byte Color, Face Corner) holds the 3 value steps: light (1.00, 1.00, 1.00) for d ≥ 0.20, mid (0.80, 0.75, 0.68) for -0.25 ≤ d < 0.20, dark (0.56, 0.46, 0.38) for d < -0.25, d = dot(face normal, normalize(0.4, 0.5, 0.75)).
-- Painted material `mat_fire-station`: one 1024 px sRGB hand-painted atlas `models/fire-station/fire-station-paint.png`, 76 tiles (one per part, rectangular where the part is long: Sign_Board 512 × 96, Bay2_RollDoor 160 × 56, piers 48 × 112, doors 80 × 112); every tile has 3 hard value bands, hatching on the dark step, edge wear, chips and rust; palette from sheet 06; lettering only from the sheet's own sign art ("FIRE STATION No. 2", bay digits "1" and "2"); roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Atlas PIL L min ≥ 44, mean 86-130, no near-black roofs (roof tile mean ≥ 80). Ink growth cap 0.045 m, ink top clamped at 11.630 m.
+- Painted material `mat_fire-station`: one 1024 px sRGB hand-painted atlas `models/fire-station/fire-station-paint.png`, 121 tiles (one per part, rectangular where the part is long: Sign_Board 512 × 64, Emblem_Board 144 × 48, Bay2_RollDoor 160 × 48); every tile is built from 3 flat value steps plus clean ordered parallel hatch on the dark step only, with flat accent colours for functional details (glass, lettering, brass, bay digits); no dots, leaf blobs, scratches or streaks; palette from sheet 06; lettering only from the sheet's own sign art ("FIRE STATION No. 2", bay digits "1" and "2"); roughness 0.95, metallic 0, specular 0.10, doubleSided true, atlas multiplied by paint `Col`, no other maps. Atlas gate: PIL L min ≥ 44 (hard; measured 50), atlas mean 100.0-110.0 (hard 95-115; measured 106.5), no near-black tiles (darkest tile 97); max distinct RGB values per tile 9, lowest top-6 share 89 % (Wall_E 5 values, top-6 100 %). Ink growth cap 0.045 m, ink top clamped at 11.630 m.
 
 ## Collision and use
 
@@ -133,25 +179,188 @@ Footprint conflict: the sheet plan is 18.4 × 16.1 m, but the building must not 
 
 ## Sheet traps
 
-- Drive sheet beats repo concept art: flat roof with stepped parapet (not gable/chimney), rectangular bay openings (not arched), hose tower at rear-west corner with gallery + slate pyramid roof (not a chunky left front tower), training yard and fence excluded.
-- Footprint rule beats sheet plan: 18.4 × 16.1 m sheet plan would break the 10% footprint rule; model stays 17.2 × 11.2 m, unchanged placement.
-- No baked apron or training yard: the sheet's front concrete apron with yellow lines and the chain-link training yard with low walls/props are ground dressing, not building geometry. The only ground parts are the concrete plinth/threshold slab within the footprint, the two east door steps, the generator pad and the tank saddles (same allowance as other rebuilt buildings' stoops/steps). No yellow line paint, no fence, no flag (sheet note: "no flag, rope frayed").
-- Lettering only from the sheet's own sign art: "FIRE STATION" + red "No. 2" on the sign board and "1" / "2" on the bay doors; the emblem is a red/brass seal with no text.
-- Ink at 0.030 m: every hull part is at least 0.064 m thick; thin trim is hulled at 0.09-0.16 m, not detail.
-- Tower is not floating: shaft runs from ground y 0 to 8.60 through the roof; band, belfry, deck, rails/posts and pyramid roof stack in 0.02 m contact; no hidden parts (interior bay 2 room is built from separate wall/ceiling boxes, not one enclosing box).
-- Interior bay 2 is a real opening with its own floor (plinth top), walls, back wall, ceiling and a dusty truck silhouette; bay 1 is closed; bay 2 roll door is raised to y 3.30 with the truck visible below.
-- Near-black is banned: slate roofs stay at slate grey #545B61..#878E94, interior bay tile around #5C4E44..#93806E, ink is only the hull shell #2A1C14.
+- Drive sheet beats repo concept art: flat roof behind a stepped parapet with stone copings (not gable/chimney), rectangular bay openings with sills at the apron and tops at 4.25 m (not arched), hose tower at rear-west corner with open gallery railing, hooped drum and slate pyramid roof on 4 posts + finial (not a chunky left front tower), stained brick corners (no cream quoin strips), training yard and fence excluded.
+- Footprint rule beats sheet plan: 18.4 × 16.1 m sheet plan would break the 10% footprint rule; model stays 17.2 × 11.2 m, unchanged placement. Height window from the sheet: parapet 6.48-7.92 m (model 7.05 main, blocks 7.20 / 7.90 / 7.60 / 7.40), tower 10.44-12.76 m (model apex 11.48, finial ball 11.60).
+- No baked apron or training yard: the sheet's front concrete apron with yellow lines and the chain-link training yard with low walls/props are ground dressing, not building geometry. Ground parts are the low concrete plinth (`Foundation`, top 0.20 m, no front protrusion), the two pedestrian door steps (`Step_Ped_1/2`, z to -5.60), the two east door steps, the generator pad, the tank saddles and the tank cap. No yellow line paint, no fence, no flag.
+- Lettering only from the sheet's own sign art: "FIRE STATION" + red "No. 2" on the sign board and "1" / "2" on the bay doors; the emblem is a red Maltese cross with a round brass medallion (no text).
+- Ink at 0.030 m: every hull part is at least 0.064 m thick; thin trim is hulled at 0.07-0.16 m, not detail.
+- Tower is not floating: shaft runs from ground y 0 to 8.60 through the roof; band, deck, railing posts/rails, drum/hoops, roof posts, pyramid roof and finial stack in 0.02 m contact; no hidden parts (interior bay 2 room is built from separate wall/ceiling boxes, not one enclosing box).
+- Interior bay 2 is a real opening with its own floor (plinth top), walls, back wall, ceiling and a dusty truck silhouette; bay 1 is closed; bay 2 roll door is raised to 2.90 m with the truck visible below.
+- Near-black is banned: slate roofs stay in slate grey #666D73..#9AA1A7, interior bay tile #56483E..#907E6C, mailbox #484A4C..#7E8082, ink is only the hull shell #2A1C14.
+- Front facade is 17.2 m wide to carry the sheet fractions; the side walls stay 15.0 m at x ±7.5, so the front corners form 1.1 m corner wings with roof fillers `Roof_Wing_A/B` — this keeps the footprint, the bay positions and the east generator/tank all unchanged.
+
+## Old node name mapping (G14)
+
+Old model `models/fire-station/fire-station.glb` (pre-rebuild, 155 `FireStation_*` nodes plus root `fire-station`). Every old node maps to the new node that carries its role; old gable/roof/chimney nodes are removed and their role is merged into the flat-roof paint mesh.
+
+| Old node | New node / mesh | Note |
+|---|---|---|
+| `FireStation_Base_Back` | `FireStation_Foundation` |
+| `FireStation_Base_Front_C` | `FireStation_Foundation` |
+| `FireStation_Base_Front_L` | `FireStation_Step_Ped_1` |
+| `FireStation_Base_Front_R` | `FireStation_Step_Ped_2` |
+| `FireStation_Base_Side_L` | `FireStation_Foundation` |
+| `FireStation_Base_Side_R` | `FireStation_Foundation` |
+| `FireStation_Bay_L_Curtain` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Guide_A` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Guide_B` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Handle` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Interior` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Lock` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_1` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_2` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_3` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_4` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_5` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_6` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_7` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_SlatLine_8` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Stain_A` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Stain_B` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Stain_C` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_1_1` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_1_2` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_1_3` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_2_1` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_2_2` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_L_Window_2_3` | `FireStation_Bay1_Door` |
+| `FireStation_Bay_R_Curtain_Top` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Dent_Stain` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Door_Dent` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Door_Torn` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Drum` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Guide_A` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Guide_B` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_Interior` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_SlatLine_1` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_SlatLine_2` | `FireStation_Bay2_RollDoor` |
+| `FireStation_Bay_R_SlatLine_3` | `FireStation_Bay2_RollDoor` |
+| `FireStation_BayFrame_L_Head` | `FireStation_Lintel_Bay1` |
+| `FireStation_BayFrame_L_Jamb_A` | `FireStation_Front_Corner_Pier` |
+| `FireStation_BayFrame_L_Jamb_B` | `FireStation_Front_Pier_M` |
+| `FireStation_BayFrame_R_Head` | `FireStation_Lintel_Bay2` |
+| `FireStation_BayFrame_R_Jamb_A` | `FireStation_Front_Pier_M` |
+| `FireStation_BayFrame_R_Jamb_B` | `FireStation_Front_Pier_E1` |
+| `FireStation_Belt_Back` | `FireStation_Cornice_B` |
+| `FireStation_Belt_Front` | `FireStation_Cornice_F` |
+| `FireStation_Belt_Side_L` | `FireStation_Cornice_W` |
+| `FireStation_Belt_Side_R` | `FireStation_Cornice_E` |
+| `FireStation_BrickPatch_A` | `FireStation_Wall_Back` |
+| `FireStation_BrickPatch_B` | `FireStation_Wall_Back` |
+| `FireStation_BrickPatch_C` | `FireStation_Wall_Back` |
+| `FireStation_BrickPatch_D` | `FireStation_Wall_Back` |
+| `FireStation_BrickPatch_E` | `FireStation_Wall_Back` |
+| `FireStation_Chimney_Body` | `FireStation_FireStation_Paint` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Chimney_Cap` | `FireStation_FireStation_Paint` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Chimney_Flue` | `FireStation_FireStation_Paint` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Corner_B_L` | `FireStation_Front_Pier_E2` |
+| `FireStation_Corner_B_R` | `FireStation_Parapet_W` |
+| `FireStation_Corner_F_L` | `FireStation_Front_Corner_Pier` |
+| `FireStation_Corner_F_R` | `FireStation_Front_Pier_E2` |
+| `FireStation_Cornice_Back_L` | `FireStation_Cornice_B` |
+| `FireStation_Cornice_Back_R` | `FireStation_Cornice_B` |
+| `FireStation_Cornice_Front_L` | `FireStation_Cornice_F` |
+| `FireStation_Cornice_Front_R` | `FireStation_Cornice_F` |
+| `FireStation_Door_Back_Frame` | `FireStation_Back_Door` |
+| `FireStation_Door_Back_Handle` | `FireStation_Back_Door` |
+| `FireStation_Door_Back_Panel` | `FireStation_Back_Door` |
+| `FireStation_Door_Side_Frame` | `FireStation_Side_Door_E1` |
+| `FireStation_Door_Side_Handle` | `FireStation_Side_Door_E1` |
+| `FireStation_Door_Side_Panel` | `FireStation_Side_Door_E1` |
+| `FireStation_Door_Side_Stain` | `FireStation_Side_Door_E1` |
+| `FireStation_Downspout_Back` | `FireStation_Downspout_E2` |
+| `FireStation_Downspout_Back_Shoe` | `FireStation_Downspout_E2` |
+| `FireStation_Downspout_Front` | `FireStation_Downspout_E1` |
+| `FireStation_Downspout_Front_Shoe` | `FireStation_Downspout_E1` |
+| `FireStation_Eave_Board_L` | `FireStation_Coping_F` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Eave_Board_R` | `FireStation_Coping_F` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Gable_Back` | `FireStation_Parapet_B` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Gable_Front` | `FireStation_Parapet_F` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Plaque_Backing` | `FireStation_Emblem_Board` |
+| `FireStation_Plaque_Ridge` | `FireStation_Emblem_Board` |
+| `FireStation_Plaque_Shield` | `FireStation_Emblem_Board` |
+| `FireStation_Roof_L` | `FireStation_Roof_Flat` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Roof_R` | `FireStation_Roof_Flat` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Roof_Rib_L_1` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_L_2` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_L_3` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_L_4` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_L_5` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_R_1` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_R_2` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_R_3` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_R_4` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rib_R_5` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Ridge` | `FireStation_Roof_Flat` | old gable/roof node removed; merged into the flat-roof paint mesh
+| `FireStation_Roof_Rust_L1` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rust_L2` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rust_R1` | `FireStation_Roof_Flat` |
+| `FireStation_Roof_Rust_R2` | `FireStation_Roof_Flat` |
+| `FireStation_Tower_Band_Low` | `FireStation_Tower_Band` |
+| `FireStation_Tower_Band_Top` | `FireStation_Tower_Band` |
+| `FireStation_Tower_Cap` | `FireStation_Tower_Roof` |
+| `FireStation_Tower_Hatch` | `FireStation_Tower_Hatch` |
+| `FireStation_Tower_Hatch_Frame` | `FireStation_Tower_Hatch` |
+| `FireStation_Tower_Louver_F_Dark` | `FireStation_Tower_Vent_F` |
+| `FireStation_Tower_Louver_F_Slat_1` | `FireStation_Tower_Vent_F` |
+| `FireStation_Tower_Louver_F_Slat_2` | `FireStation_Tower_Vent_F` |
+| `FireStation_Tower_Louver_F_Slat_3` | `FireStation_Tower_Vent_F` |
+| `FireStation_Tower_Louver_F_Slat_4` | `FireStation_Tower_Vent_F` |
+| `FireStation_Tower_Louver_L_Dark` | `FireStation_Tower_Vent` |
+| `FireStation_Tower_Louver_L_Slat_1` | `FireStation_Tower_Vent` |
+| `FireStation_Tower_Louver_L_Slat_2` | `FireStation_Tower_Vent` |
+| `FireStation_Tower_Louver_L_Slat_3` | `FireStation_Tower_Vent` |
+| `FireStation_Tower_Louver_L_Slat_4` | `FireStation_Tower_Vent` |
+| `FireStation_Tower_Roof` | `FireStation_Tower_Roof` |
+| `FireStation_Tower_Shaft` | `FireStation_Tower_Shaft` |
+| `FireStation_Vent_Dark` | `FireStation_Louver_E` |
+| `FireStation_Vent_Frame` | `FireStation_Louver_E` |
+| `FireStation_Vent_Sill` | `FireStation_Louver_E` |
+| `FireStation_Vent_Slat_1` | `FireStation_Louver_E` |
+| `FireStation_Vent_Slat_2` | `FireStation_Louver_E` |
+| `FireStation_Vent_Slat_3` | `FireStation_Louver_E` |
+| `FireStation_Vent_Slat_4` | `FireStation_Louver_E` |
+| `FireStation_Wall_Back` | `FireStation_Wall_Back` |
+| `FireStation_Wall_Front_Lintel_L` | `FireStation_Lintel_Bay1` |
+| `FireStation_Wall_Front_Lintel_R` | `FireStation_Lintel_Bay2` |
+| `FireStation_Wall_Front_Pier_C` | `FireStation_Front_Pier_M` |
+| `FireStation_Wall_Front_Pier_L` | `FireStation_Front_Corner_Pier` |
+| `FireStation_Wall_Front_Pier_R` | `FireStation_Front_Pier_E2` |
+| `FireStation_Wall_Side_L` | `FireStation_Wall_W` |
+| `FireStation_Wall_Side_R` | `FireStation_Wall_E` |
+| `FireStation_Win_Back_A_Board` | `FireStation_Back_Win_1` |
+| `FireStation_Win_Back_A_Frame` | `FireStation_Back_Win_1` |
+| `FireStation_Win_Back_A_Glass` | `FireStation_Back_Win_1` |
+| `FireStation_Win_Back_B_Board` | `FireStation_Back_Win_2` |
+| `FireStation_Win_Back_B_Frame` | `FireStation_Back_Win_2` |
+| `FireStation_Win_Back_B_Glass` | `FireStation_Back_Win_2` |
+| `FireStation_Win_SideL_A_Frame` | `FireStation_Win_W1` |
+| `FireStation_Win_SideL_A_Glass` | `FireStation_Win_W1` |
+| `FireStation_Win_SideL_A_Muntin_H` | `FireStation_Win_W1` |
+| `FireStation_Win_SideL_A_Muntin_V` | `FireStation_Win_W1` |
+| `FireStation_Win_SideL_A_Sill` | `FireStation_Win_W1` |
+| `FireStation_Win_SideL_B_Frame` | `FireStation_Win_W2` |
+| `FireStation_Win_SideL_B_Glass` | `FireStation_Win_W2` |
+| `FireStation_Win_SideL_B_Muntin_H` | `FireStation_Win_W2` |
+| `FireStation_Win_SideL_B_Muntin_V` | `FireStation_Win_W2` |
+| `FireStation_Win_SideL_B_Sill` | `FireStation_Win_W2` |
+| `FireStation_Win_SideR_A_Frame` | `FireStation_Win_E1` |
+| `FireStation_Win_SideR_A_Glass` | `FireStation_Win_E1` |
+| `FireStation_Win_SideR_A_Muntin_H` | `FireStation_Win_E1` |
+| `FireStation_Win_SideR_A_Muntin_V` | `FireStation_Win_E1` |
+| `FireStation_Win_SideR_A_Sill` | `FireStation_Win_E1` |
+| `FireStation_Win_SideR_Board` | `FireStation_Win_E2` |
 
 ## Done when
 
 - [ ] Bounds: x -8.6..8.6, y 0..11.6, z -5.6..5.6 m
 - [ ] Collision box matches Bounds: x -8.6..8.6, y 0..11.6, z -5.6..5.6 m
-- [ ] Budget: paint tris 2744 / cap 6000; ink tris 2744; total 5488 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: 76 hull, 0 detail parts (76 rows)
+- [ ] Budget: paint tris 3384 / cap 6000; ink tris 3384; total 6768 / cap 20000; draws 2 / max 3; materials 2 / max 2; atlas 1024 px; GLB < 1536 KB
+- [ ] Hull manifest: 121 hull, 0 detail parts (121 rows)
 
 ## Region order (roof → doors → walls → ground)
 
-1. Roof first: roof deck, cornices, parapets, raised centre parapet and cap, hose tower (shaft, band, belfry, gallery deck/rails/posts, slate pyramid roof) — 24 parts, 724 tris. Checked against sheet 01/02.
-2. Doors next: bay 1 sectional door, bay 2 roll-up door, bay 2 interior and truck, pedestrian door, upper window, lamp, alarm box, electric box, header fixtures, sign board, emblem board, east side doors, lamps, windows, downspouts — 29 parts, 716 tris. Checked against sheet 01/03.
-3. Walls: front piers and headers, east/west/rear walls, corner quoin strips — 14 parts, 1040 tris. Checked against sheet 01/02/03.
-4. Ground last: concrete plinth and threshold slab, east door steps, generator pad and generator, tank saddles, fuel tank and cap — 9 parts, 264 tris. Checked against sheet 01/03.
+1. Roof first: flat roof deck + corner fillers, cornice ring, brick parapet rim with stone copings, stepped parapet blocks (SW pier 2.4 m at 7.20, centre 4.6 m at 7.90, right step 0.9 m at 7.60, SE pier 1.0 m at 7.40) with stone copings, hose tower (shaft, band, gallery deck, 8 pipe railing posts, top + mid rails, hooped drum, 4 roof posts, slate pyramid roof, finial rod + ball, 3 vents/hatch) — 56 parts, 1368 tris. Checked against sheet 01/02.
+2. Doors next: bay 1 sectional door, bay 2 roll-up door (lower edge 2.90) with bay 2 interior and truck, double pedestrian door with two concrete steps, upper window 1.2 × 0.95 m, lamp, alarm box 0.9 × 0.7 m, black mailbox, junction box + conduit, bay header fixtures, sign board 10.1 × 0.65 m, emblem plaque with Maltese cross, east side doors + two lamps, east high louver, east electric box, west tall windows and small high window near tower, west rear door FS-43 next to tower, east downspouts with hoppers, back door FS-44 and two back windows — 43 parts, 992 tris. Checked against sheet 01/02/03.
+3. Walls: front piers and headers on the 17.2 m facade, proud stone bay lintels, east/west/back walls (stained brick corners, no quoins) — 13 parts, 856 tris. Checked against sheet 01/02/03.
+4. Ground last: low concrete plinth (no apron), two pedestrian steps, east door steps, generator pad and generator, tank saddles, fuel tank and cap — 9 parts, 168 tris. Checked against sheet 01/03.

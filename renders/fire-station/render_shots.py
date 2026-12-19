@@ -22,17 +22,17 @@ def _mat(name, color):
     return m
 
 
-def render_fs():
+def render_fs(which="all"):
     prev = bpy.context.window.scene
     scn = bpy.data.scenes.get("FireStation")
     bpy.context.window.scene = scn
     try:
-        _render(scn)
+        _render(scn, which)
     finally:
         bpy.context.window.scene = prev
 
 
-def _render(scn):
+def _render(scn, which="all"):
     try:
         scn.render.engine = "BLENDER_EEVEE_NEXT"
     except Exception:
@@ -96,6 +96,12 @@ def _render(scn):
         bpy.ops.render.render(write_still=True)
 
     set_day()
+    if which == "night":
+        for o in (g, sun, cam):
+            bpy.data.objects.remove(o, do_unlink=True)
+        scn.camera = None
+        print("RENDERS_DONE", OUT)
+        return
     # front of model is +Y in Blender (spec -Z)
     shot("fire_station_front", (1400, 940), (0, 30, 5.9), (0, 0, 5.9), ortho=19.6)
     shot("fire_station_west_side", (1000, 1000), (30, 0, 5.9), (0, 0, 5.9), ortho=13.6)
@@ -104,8 +110,9 @@ def _render(scn):
     shot("fire_station_roof", (1300, 1000), (0, 0.02, 40), (0, 0, 6.0), ortho=20.0)
     shot("fire_station_three_quarter", (1400, 940), (14.0, 20.0, 10.5), (0.6, 0.0, 5.2), lens=36)
     shot("fire_station_three_quarter_east", (1400, 940), (-14.0, 20.0, 10.5), (-0.3, 0.0, 5.2), lens=36)
-    set_night()
-    shot("fire_station_night", (1400, 940), (14.0, 20.0, 10.5), (0.6, 0.0, 5.2), lens=36)
+    if which in ("all", "night"):
+        set_night()
+        shot("fire_station_night", (1400, 940), (14.0, 20.0, 10.5), (0.6, 0.0, 5.2), lens=36)
 
     for o in (g, sun, cam):
         bpy.data.objects.remove(o, do_unlink=True)

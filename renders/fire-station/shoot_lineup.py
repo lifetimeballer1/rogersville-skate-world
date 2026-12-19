@@ -35,6 +35,12 @@ def main():
                 page.evaluate("window.__shoot('%s')" % phase)
                 page.wait_for_timeout(250)
                 page.screenshot(path=os.path.join(HERE, "lineup_%s.png" % phase))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(300)
+            for phase in ("day", "night"):
+                page.evaluate("window.__shoot('%s')" % phase)
+                page.wait_for_timeout(250)
+                page.screenshot(path=os.path.join(HERE, "lineup_phone_%s_390x844.png" % phase))
             browser.close()
         print("LINEUP_OK", json.dumps({k: {"size": v["size"], "meshes": v["meshes"]} for k, v in info.items()}))
         print("errors:", errors[:5])
