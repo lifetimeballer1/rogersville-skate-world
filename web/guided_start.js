@@ -5,7 +5,16 @@
 // State lives in its own key (rsw.guide.v1); base, raid and survival stores are
 // read-only from here.
 
+import { CAR_PARTS, STARTER_CAR_HOME } from './starter_car.js';
+
 export const GUIDE_STORAGE_KEY = 'rsw.guide.v1';
+// v2 inserted the four car-parts beats after 'build' (indices 5-8), so a
+// v1 save at step >= 5 shifts by 4 on load: morning/church/strip/done
+// keep meaning exactly what they meant, nobody replays or skips a beat.
+export const GUIDE_STATE_VERSION = 2;
+const CAR_PART_STEP_IDS = Object.freeze({
+  'car-tire': 'tire', 'car-battery': 'battery', 'car-fuel': 'fuel',
+});
 
 export const GUIDE_STEPS = [
   { id: 'board',   text: 'Grab your board' },
@@ -13,6 +22,10 @@ export const GUIDE_STEPS = [
   { id: 'home',    text: 'Ride to the white house at 1205' },
   { id: 'claim',   text: 'Claim the white house at 1205' },
   { id: 'build',   text: 'Barricade the front door' },
+  { id: 'car-tire',    text: 'Sedan part 1/3: spare tire in the barn beside 1205' },
+  { id: 'car-battery', text: 'Sedan part 2/3: battery in the garage north-east of 1295' },
+  { id: 'car-fuel',    text: 'Sedan part 3/3: fuel can in the shed up Turner Lindsey' },
+  { id: 'car-install', text: 'Install the parts in the sedan at 1295' },
   { id: 'morning', text: 'Survive until morning' },
   { id: 'church', text: 'Ride to First Light Chapel' },
   { id: 'strip', text: 'Push on to The Strip' },
@@ -28,6 +41,10 @@ export const GUIDE_HINTS = {
   home: 'Follow Turner Lindsey about 140 m to 1205.',
   claim: 'Stand on the house lot. Tap Claim this lot.',
   build: 'Tap Build base, then Barricade on the front door (or place a wall and door).',
+  'car-tire': 'The sedan at 1295 is locked until it has a spare tire, a battery and fuel. The tire is inside the barn beside the white house. Tap Use at the barn.',
+  'car-battery': 'Battery inside the garage north-east of 1295, across Turner Lindsey. Skate there, tap Use at the garage.',
+  'car-fuel': 'Fuel can inside the small shed up Turner Lindsey, north of 1295. Tap Use at the shed.',
+  'car-install': 'Back to the sedan in the 1295 drive. Tap Use beside it to install each part. The third one turns the key.',
   morning: 'Stay alive until dawn.',
   church: 'Follow Turner Lindsey to the real church at 51 Turner Lindsey. Bike is faster than the board now.',
   strip: 'Expeditions can span nights. Lee Street is a forward stash on the way.',
@@ -96,14 +113,16 @@ export function nearestSite(sites, x, y) {
   return best;
 }
 
-function sanitizeState(raw) {
+export function sanitizeGuideState(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   let step = Math.round(Number(s.step));
   if (!Number.isFinite(step)) step = 0;
+  // v1 -> v2: the car-parts beats were inserted at index 5.
+  if (Number(s.v) < GUIDE_STATE_VERSION && step >= 5) step += 4;
   step = Math.max(0, Math.min(GUIDE_STEPS.length, step));
   const day = Math.round(Number(s.armedDay));
   return {
-    v: 1,
+    v: GUIDE_STATE_VERSION,
     step,
     homeSiteId: typeof s.homeSiteId === 'string' && s.homeSiteId ? s.homeSiteId : null,
     armedDay: Number.isFinite(day) && day > 0 ? day : null,
@@ -118,7 +137,7 @@ function readState(storage) {
   try {
     const raw = storage.getItem(GUIDE_STORAGE_KEY);
     if (!raw) return null;
-    return sanitizeState(JSON.parse(raw));
+    return sanitizeGuideState(JSON.parse(raw));
   } catch (e) { return null; }
 }
 
@@ -159,7 +178,7 @@ export function createGuidedStart(opts) {
     // An existing save keeps the old HUD chain; only a new player sees the guide.
     let prior = false;
     try { prior = !!(opts.hasPriorProgress && opts.hasPriorProgress()); } catch (e) { prior = false; }
-    state = sanitizeState(prior ? { step: GUIDE_STEPS.length, owns: false } : { step: 0, owns: true });
+    state = sanitizeGuideState(prior ? { v: GUIDE_STATE_VERSION, step: GUIDE_STEPS.length, owns: false } : { v: GUIDE_STATE_VERSION, step: 0, owns: true });
   }
   const save = () => {
     try { if (storage) storage.setItem(GUIDE_STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* in-memory only */ }
@@ -431,6 +450,38 @@ export function createGuidedStart(opts) {
       }
       return;
     }
+    const partId = CAR_PART_STEP_IDS[currentStep()?.id];
+    if (partId) {
+      const part = CAR_PARTS.find((q) => q.id === partId);
+      let route = null;
+      const straight = Math.hypot(part.x - p.x, part.y - p.y);
+      if (typeof opts.roadRoute === 'function' && straight > 16) {
+        try {
+          const r = opts.roadRoute({ x: p.x, y: p.y }, { x: part.x, y: part.y });
+          if (r && r.next && finite(r.next.x) && finite(r.next.y)) {
+            route = { next: { x: r.next.x, y: r.next.y }, distance: finite(r.distance) ? r.distance : null };
+          }
+        } catch (e) { route = null; }
+      }
+      target = { x: part.x, y: part.y, kind: currentStep().id, name: part.place, route };
+      return;
+    }
+    if (currentStep()?.id === 'car-install') {
+      const car = typeof opts.getCarPos === 'function' ? opts.getCarPos() : null;
+      const dest = car && finite(car.x) && finite(car.y) ? car : STARTER_CAR_HOME;
+      let route = null;
+      const straight = Math.hypot(dest.x - p.x, dest.y - p.y);
+      if (typeof opts.roadRoute === 'function' && straight > 16) {
+        try {
+          const r = opts.roadRoute({ x: p.x, y: p.y }, { x: dest.x, y: dest.y });
+          if (r && r.next && finite(r.next.x) && finite(r.next.y)) {
+            route = { next: { x: r.next.x, y: r.next.y }, distance: finite(r.distance) ? r.distance : null };
+          }
+        } catch (e) { route = null; }
+      }
+      target = { x: dest.x, y: dest.y, kind: 'car-install', name: 'the sedan at 1295', route };
+      return;
+    }
     const destStep = GUIDE_DESTINATIONS[currentStep()?.id];
     if (destStep) {
       let route = null;
@@ -518,14 +569,22 @@ export function createGuidedStart(opts) {
       confirm = (house && claimed === house.siteId && ops.some((o) => o && o.tier > 0))
         ? 'House barricaded.' : 'Wall and door built.';
     } else if (idx === 5) {
-      confirm = 'You made it to morning.';
+      // The take/install toast in game.js is the one confirmation.
     } else if (idx === 6) {
-      confirm = 'First Light Chapel reached.';
+      // The take/install toast in game.js is the one confirmation.
     } else if (idx === 7) {
+      // The take/install toast in game.js is the one confirmation.
+    } else if (idx === 8) {
+      // The take/install toast in game.js is the one confirmation.
+    } else if (idx === 9) {
+      confirm = 'You made it to morning.';
+    } else if (idx === 10) {
+      confirm = 'First Light Chapel reached.';
+    } else if (idx === 11) {
       confirm = 'The Strip reached. Expeditions span nights.';
     }
     state.step = idx + 1;
-    if (state.step === 5) state.armedDay = getDay();
+    if (state.step === 9) state.armedDay = getDay();
     if (state.step >= GUIDE_STEPS.length) state.armedDay = null;
     save();
     cooldown = 0.7;
@@ -534,9 +593,9 @@ export function createGuidedStart(opts) {
     lootBaseline = null;
     pulsePanel();
     if (confirm) {
-      // Step 5 replaces the dawn HUD toast; earlier steps replace any lingering
+      // The morning step replaces the dawn HUD toast; earlier steps replace any lingering
       // pickup or base message in the single top toast slot.
-      showToast(confirm, 2.6, idx === 5);
+      showToast(confirm, 2.6, idx === 9);
     }
     if (idx !== 3) {
       try { if (opts.sound) opts.sound('point'); } catch (e) { /* optional */ }
@@ -611,7 +670,21 @@ export function createGuidedStart(opts) {
       }
       return wall && door;
     }
-    if (idx === 5) {
+    const partId = CAR_PART_STEP_IDS[GUIDE_STEPS[idx]?.id];
+    if (partId) {
+      // Carried or already installed both count: parts found out of
+      // guide order, or a legacy-unlocked sedan, never soft-lock a beat.
+      const gate = typeof opts.getCarParts === 'function' ? opts.getCarParts() : null;
+      if (!gate) return false;
+      if (gate.unlocked) return true;
+      const st = gate.parts && gate.parts[partId];
+      return st === 'carried' || st === 'installed';
+    }
+    if (idx === 8) {
+      const gate = typeof opts.getCarParts === 'function' ? opts.getCarParts() : null;
+      return !!(gate && gate.unlocked);
+    }
+    if (idx === 9) {
       if (state.armedDay == null) { state.armedDay = getDay(); save(); }
       return getDay() > state.armedDay;
     }
@@ -686,7 +759,7 @@ export function createGuidedStart(opts) {
     target = null;
     targetTimer = 0;
     lastStepShown = -1;
-    if (active() && state.step === 5 && state.armedDay == null) {
+    if (active() && state.step === 9 && state.armedDay == null) {
       state.armedDay = getDay();
       save();
     }
@@ -732,7 +805,7 @@ export function createGuidedStart(opts) {
 
     if (mode !== 'play') return;
     if (cooldown > 0) { cooldown = Math.max(0, cooldown - d); return; }
-    if (state.step === 5 && state.armedDay == null) {
+    if (state.step === 9 && state.armedDay == null) {
       state.armedDay = getDay();
       save();
     }
@@ -758,7 +831,7 @@ export function createGuidedStart(opts) {
     debugForceStep: (n) => {
       const step = Math.max(0, Math.min(GUIDE_STEPS.length, Math.round(Number(n) || 0)));
       state.step = step;
-      state.armedDay = step === 5 ? getDay() : null;
+      state.armedDay = step === 9 ? getDay() : null;
       if (step === 0) lastStepShown = -1;
       save();
       lastStepShown = -1;
