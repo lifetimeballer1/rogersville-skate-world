@@ -479,6 +479,33 @@ glass stripe, door seam width, cowl gap, roof inset, front plate, tyres no ink
 head-on, non-hook 2/3 checker rule) stay as known and are logged in
 `COORDINATION.md`.
 
+Town bicycle (`bike` class) rebuilt from section 01 BICYCLE of the Drive
+vehicles reference sheet (`roger-vehicles-ref-sheet.webp`) with the pickup
+pipeline: builder in `models/bicycle/build/` (`geometry.py`, `layout.py`,
+`make_spec.py`, `paint_atlas.py`, `precheck_layout.py`, `build_bicycle.py`,
+`audit_live.py`, `strip_glb_extras.py`), spec `models/specs/bicycle.md`.
+(1) 145 layout parts (56 hull, 51 detail, 38 wheel), 3,664 paint tris, one
+1024 atlas `models/bicycle/bicycle-paint.png` (145 tiles, Rec.709 mean luma
+125.9, no near-black, no lettering); (2) beat-up town cruiser: step-through
+sage frame, real 16-spoke wheels (`wheel_F`/`wheel_R`, 0.014 m bars), sage
+fenders and chain guard, wire front basket with a paper parcel, steel rear
+rack, double-leg kickstand, brown sprung saddle, taped grips, red rear
+reflector; no glass or taillight (the sheet has neither); (3) cranks are
+`crank_L`/`crank_R` detail rows 180 deg apart so they spin under the game
+rig; (4) live Blender build in the `Bicycle` scene on Air12_Lite (MCP): ink
+hull 1,512 tris, total 5,176 / 8,000, 2 materials (`ink`, `mat_bicycle`),
+6 draws / 8, GLB 385,972 B; bounds 0.700 x 1.720 x 1.165 m, origin at
+ground centre, front -Z; (5) `check_model_spec.py` PASS, repo 57/57,
+`precheck_layout.py` PRECHECK_OK, `audit_live.py` 11/11 PASS (R01 14 pairs,
+R04 0 floating, R06 5,176, R08 0.0000, R09 2 mats), spec tests 21 passed;
+(6) renders in `renders/bicycle/` (five Blender shots, day lineup at
+390x844, real-game phone probe at 390x844: rider seated on the GLB rig,
+hips on saddle, hands on grips, feet at pedals, wheels and cranks spinning
+under ArrowUp, and a parked pickup copy moved beside the bike for scale);
+(7) local `web/game.js` and `web/weapons.js` edits stayed uncommitted.
+Known P3: 16 thin spokes per wheel read at phone size but are bars, not
+round rods; no taillight or glass by sheet.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs

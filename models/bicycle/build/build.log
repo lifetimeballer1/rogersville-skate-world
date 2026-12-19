@@ -1,0 +1,9 @@
+start bicycle build
+init_scene ok: scene=Bicycle other_scenes=Scene,Suv,Taxi,TrailSuv objects=0 mats=[mat_bicycle,ink]
+build_parts n=145 tris=3664 col_steps=[1011, 180, 989] scene_objs=145
+INK src_verts=868 src_tris=1512 -> verts=868 tris=1512 maxdisp=0.0254 clamped=0 grounded=6 dropped_inner=1040
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bicycle\bicycle.blend 194686 bytes (clean single-scene blend, 145 parts + ink + root)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\bicycle\bicycle.glb 385972 bytes (376.9 KB) sha256=00fa6bc29ca0cb2b5ad463261778800f00b42aa001130ea4b72d366e6bd45ffb
+GLBCHECK mats=['ink', 'mat_bicycle'] paint_mat spec=0.200 rough=0.950 | ink spec=0.000 rough=1.000 | meshes=6 prims=6 nodes=7 bytes=385972 sha=00fa6bc29ca0cb2b5ad463261778800f00b42aa001130ea4b72d366e6bd45ffb
+BUILD_DONE
