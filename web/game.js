@@ -5083,7 +5083,9 @@ uniform vec3 uRoadYellow;
 uniform vec3 uRoadWhite;
 uniform vec3 uRoadShoulder;
 uniform vec3 uRoadSidewalk;
+uniform vec3 uRoadTar;
 float rswRoadMask;
+float rswRoadWet;
 
 float rswHash12(vec2 q) {
   return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
@@ -5094,9 +5096,25 @@ float rswNoise2(vec2 q) {
   return mix(mix(rswHash12(i), rswHash12(i + vec2(1.0, 0.0)), f.x),
              mix(rswHash12(i + vec2(0.0, 1.0)), rswHash12(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// Sin-free hash and value noise for the road reskin only: same look as
+// rswNoise2, about four ALU ops per corner instead of a sin(). The existing
+// terrain wash, edge and tuft noise stay on rswNoise2 so ground outside the
+// road is unchanged.
+float rswHash12b(vec2 q) {
+  vec2 p = fract(q * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float rswNoise2b(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rswHash12b(i), rswHash12b(i + vec2(1.0, 0.0)), f.x),
+             mix(rswHash12b(i + vec2(0.0, 1.0)), rswHash12b(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 void rswPaintRoad(inout vec3 col) {
   rswRoadMask = 0.0;
+  rswRoadWet = 0.0;
   vec2 p = vRoadMapPos;
   // Hand-painted terrain wash: cut saturated greens, warm the whole surface
   // and break the smooth tiling with two world-stable brush washes and a
@@ -5170,10 +5188,46 @@ void rswPaintRoad(inout vec3 col) {
     }
   }
   vec3 base = col;
+  // Road reskin: hand-painted asphalt, shoulder and sidewalk in road space
+  // (s along the road, d across it, metres). Two sin-free noise checks and a
+  // cheap grain hash replace the flat paint: no texture fetch, no new pass.
+  float bandN = rswNoise2b(vec2(bestS * 0.105, bestDist * 0.33 + floor(bestCode / 8.0) * 0.37) + 1.3);
+  float brushN = rswNoise2b(vec2(bestS * 0.46, bestDist * 5.8) + 2.7);
+  // Grain: one sin-free hash per 4 cm dab, faded with the pixel footprint,
+  // so it reads as paint dabs up close and stays clean at distance.
+  float grainN = rswHash12b(floor(p * 23.0) + 0.37);
+  float grainFade = 1.0 - smoothstep(0.025, 0.17, aa);
+  float latN = clamp(bestDist / max(bestW, 0.1), 0.0, 1.0);
+  // Asphalt: warm dusty gray-brown, two broad value bands, brush drag marks
+  // along the pour, worn tyre tracks, tar seams and hairline cracks, then
+  // strong grain that fades with the pixel footprint.
   vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, clamp((bestW - 3.0) / 5.5, 0.0, 1.0));
+  float band = smoothstep(0.32, 0.52, bandN) * 0.5 + smoothstep(0.60, 0.82, bandN) * 0.5;
+  asphaltCol *= 0.80 + band * 0.36;
+  asphaltCol *= 0.92 + (brushN - 0.5) * 0.34;
+  float track = smoothstep(0.28, 0.42, latN) * (1.0 - smoothstep(0.64, 0.80, latN));
+  float trackBreak = smoothstep(0.22, 0.72, bandN);
+  asphaltCol = mix(asphaltCol, asphaltCol * vec3(1.13, 1.09, 1.00), track * (0.40 + 0.60 * trackBreak));
+  float oil = smoothstep(0.075, 0.0, abs(latN - 0.46)) * (0.35 + 0.65 * trackBreak);
+  asphaltCol = mix(asphaltCol, asphaltCol * 0.84, oil * 0.55);
+  // Tar snake seam: contour of the broad noise, broken into runs along the
+  // road and faded out far away so it never shimmers.
+  float seam = smoothstep(0.023, 0.0, abs(bandN - 0.50)) * smoothstep(0.54, 0.70, brushN);
+  seam *= 1.0 - smoothstep(0.10, 0.30, aa) * 0.65;
+  asphaltCol = mix(asphaltCol, uRoadTar, seam * 0.55);
+  // Hairline cracks: contour of the brush noise, close range only.
+  float crack = smoothstep(0.015, 0.0, abs(brushN - 0.50)) * (1.0 - smoothstep(0.045, 0.16, aa));
+  crack *= smoothstep(0.34, 0.62, bandN);
+  asphaltCol = mix(asphaltCol, uRoadTar, crack * 0.32);
+  asphaltCol *= 1.0 + (grainN - 0.5) * 0.24 * grainFade;
+  // Shoulder: dusty pale dirt with wash and grain.
   vec3 shoulderCol = mix(uRoadShoulder, uRoadSidewalk, step(0.9, bestShoulder));
+  shoulderCol *= 0.88 + bandN * 0.20 + (grainN - 0.5) * 0.18 * grainFade;
+  // Sidewalk: worn warm concrete with brush wash and grain.
+  vec3 sidewalkCol = uRoadSidewalk * (0.92 + bandN * 0.13 + (brushN - 0.5) * 0.07
+                    + (grainN - 0.5) * 0.14 * grainFade);
   base = mix(base, shoulderCol, shoulder);
-  base = mix(base, uRoadSidewalk, sidewalk);
+  base = mix(base, sidewalkCol, sidewalk);
   base = mix(base, asphaltCol, asphalt);
   float white = 0.0, yellow = 0.0;
   if (bestNorm < 1.5 && otherCover < 0.5) {
@@ -5194,15 +5248,26 @@ void rswPaintRoad(inout vec3 col) {
       yellow = (1.0 - smoothstep(lw - aa * 0.5, lw + aa * 0.5, bestDist)) * dash * asphalt;
     }
   }
-  base = mix(base, uRoadWhite, white);
-  base = mix(base, uRoadYellow, yellow);
+  // Sun-bleached and chipped line paint: worn patches fade toward the
+  // asphalt and break into chips from the same brush and grain noise.
+  float wearMix = brushN * 0.6 + bandN * 0.4;
+  float bleach = smoothstep(0.30, 0.78, wearMix);
+  float chips = smoothstep(0.34, 0.62, wearMix);
+  float keep = (0.32 + 0.68 * chips) * (1.0 + (grainN - 0.5) * 0.45 * grainFade);
+  vec3 whiteLine = mix(uRoadWhite, uRoadWhite * vec3(1.05, 1.04, 0.98), bleach);
+  vec3 yellowLine = mix(uRoadYellow, uRoadYellow * vec3(1.10, 1.05, 0.92), bleach);
+  base = mix(base, whiteLine, white * keep);
+  base = mix(base, yellowLine, yellow * keep);
   // Painted road patina: same wash data, dunks the asphalt and markings into
   // one hand-painted value family without adding draws or samples.
-  // Sunken-bed read (no geometry change): a soft gutter shadow just inside the
-  // asphalt edge and a shallow dark lip outside it, then grass tufts overhang
-  // the outer edge so grass meets the road instead of stopping at it.
-  float edgeIn = smoothstep(bestW - 0.55, bestW, bestDist) * asphalt;
-  base *= 1.0 - 0.20 * edgeIn;
+  // Sunken-bed read (no geometry change): a darker, slightly cool damp gutter
+  // just inside the asphalt edge and a shallow dark lip outside it, then grass
+  // tufts overhang the outer edge so grass meets the road instead of stopping
+  // at it.
+  float edgeIn = smoothstep(bestW - 0.85, bestW - 0.04, bestDist) * asphalt;
+  base *= 1.0 - 0.26 * edgeIn;
+  base = mix(base, base * vec3(0.84, 0.89, 0.97), edgeIn * 0.65);
+  rswRoadWet = edgeIn;
   float lip = (1.0 - smoothstep(bestW + 0.02, bestW + 0.48, bestDist)) * (1.0 - asphalt) * step(bestNorm, 2.2);
   base *= 1.0 - 0.15 * lip;
   float sideEdge = bestW + (sidewalk > 0.5 ? 1.5 : bestShoulder);
@@ -5221,12 +5286,13 @@ void rswPaintRoad(inout vec3 col) {
 }
 `;
   const colors = {
-    uRoadAsphalt: new THREE.Color('#767065'),
-    uRoadAsphaltWide: new THREE.Color('#6c665b'),
-    uRoadYellow: new THREE.Color('#c8a55e'),
-    uRoadWhite: new THREE.Color('#dbd1bd'),
-    uRoadShoulder: new THREE.Color('#938875'),
-    uRoadSidewalk: new THREE.Color('#b9ae9b'),
+    uRoadAsphalt: new THREE.Color('#8e8674'),
+    uRoadAsphaltWide: new THREE.Color('#817968'),
+    uRoadYellow: new THREE.Color('#c6a156'),
+    uRoadWhite: new THREE.Color('#dcd0b4'),
+    uRoadShoulder: new THREE.Color('#9f917a'),
+    uRoadSidewalk: new THREE.Color('#b5a992'),
+    uRoadTar: new THREE.Color('#463d32'),
   };
   let hooked = 0;
   for (const mat of mats) {
@@ -5259,7 +5325,7 @@ void rswPaintRoad(inout vec3 col) {
             vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol;
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor = mix(roughnessFactor, 0.82, rswRoadMask);`);
+          roughnessFactor = mix(roughnessFactor, mix(0.88, 0.56, rswRoadWet), rswRoadMask);`);
     };
     mat.customProgramCacheKey = () => 'rsw-road-paint-v3';
     mat.needsUpdate = true;
