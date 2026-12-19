@@ -5064,6 +5064,15 @@ function paintTerrainVertexColors(terrainMeshes) {
   };
 }
 
+// Night factor for the road lift: the same 0..1 night amount visual_lighting
+// uses (Noon 0, Dusk 0.68, Night 1). Shared uniform so every road material
+// reads one value; set again whenever the time-of-day preset or survival day
+// clock changes.
+let rswRoadNightU = null;
+function rswSetRoadNight(v) {
+  if (rswRoadNightU) rswRoadNightU.value = Math.max(0, Math.min(1, Number(v) || 0));
+}
+
 function applyRoadPaintToTerrain(terrainMeshes, net) {
   if (!net || !terrainMeshes || !terrainMeshes.length) return 0;
   const mats = new Set();
@@ -5088,6 +5097,7 @@ uniform vec3 uRoadTar;
 uniform vec3 uRoadInk;
 uniform vec3 uRoadJoint;
 uniform vec3 uRoadGutter;
+uniform float uRoadNight;
 float rswRoadMask;
 float rswRoadWet;
 vec3 rswLift;
@@ -5295,7 +5305,7 @@ void rswPaintRoad(inout vec3 col) {
   rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
   // Ambient lift on the road surface only: the street sits in deep shade, so
   // the paint is also added as unlit light (emissive) to read like the sheet.
-  rswLift = base * rswRoadMask * 1.05;
+  rswLift = base * rswRoadMask * 1.05 * (1.0 - 0.62 * uRoadNight);
 }
 `;
   // Jesce's road sheet palette: the base colours of every road surface.
@@ -5322,6 +5332,8 @@ void rswPaintRoad(inout vec3 col) {
       shader.uniforms.uRoadCellTex = { value: net.cellTex };
       shader.uniforms.uRoadListTex = { value: net.listTex };
       shader.uniforms.uRoadDataTex = { value: net.dataTex };
+      if (!rswRoadNightU) rswRoadNightU = { value: lighting && lighting.debug ? lighting.debug().night : 0 };
+      shader.uniforms.uRoadNight = rswRoadNightU;
       for (const [k, v] of Object.entries(colors)) shader.uniforms[k] = { value: v };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vRoadMapPos;')
@@ -5347,7 +5359,7 @@ void rswPaintRoad(inout vec3 col) {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += rswLift;`);
     };
-    mat.customProgramCacheKey = () => 'rsw-road-paint-v4';
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v5';
     mat.needsUpdate = true;
     hooked++;
   }
@@ -9819,6 +9831,7 @@ function applyTimeOfDay(name, silent) {
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
+  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -9851,6 +9864,7 @@ function syncSurvivalVisualTod(force) {
   if (window.__rsw) window.__rsw.timeOfDay = name;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
+  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -13395,7 +13409,10 @@ function frame(t) {
       if (lighting && lighting.setNight) {
         // Same night amount that lights the lamps: new models lift as the
         // moon takes over, and stay authored in daylight (player_look.js).
-        setModelLookNight(lighting.setNight(nightP));
+        // The road lift reads the same night amount so the paint dims at night.
+        const rswNightAmt = lighting.setNight(nightP);
+        setModelLookNight(rswNightAmt);
+        rswSetRoadNight(rswNightAmt);
       }
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
