@@ -17,7 +17,7 @@
   html, body { margin: 0; height: 100%; background: #020203; overflow: hidden;
     font-family: -apple-system, system-ui, sans-serif; touch-action: none;
     -webkit-user-select: none; user-select: none; color: var(--ink); }
-  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  #c { position: fixed; inset: 0; z-index: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; }
   #hud { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px));
     right: calc(68px + env(safe-area-inset-right, 0px)); display: flex;

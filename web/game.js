@@ -464,14 +464,33 @@ const WINDOW_FRAME = '#f2f2f0';
 // ------------------------------------------------------ renderer and scene --
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let contextLostAt = 0;
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); // allow the browser to restore instead of a dead canvas
-  const el = document.getElementById('hud-veh');
-  if (el) el.textContent = 'Graphics reset — recovering…';
+  contextLostAt = performance.now();
+  if (window.__rsw) window.__rsw.contextLost = true;
+  const el = document.getElementById('toast');
+  if (el) { el.textContent = 'Graphics reset — recovering…'; el.style.opacity = '1'; }
+  // iOS may never auto-restore: ask explicitly, then one guarded reload.
+  setTimeout(() => {
+    try {
+      const ext = renderer.getContext().getExtension('WEBGL_lose_context');
+      if (ext && renderer.getContext().isContextLost()) ext.restoreContext();
+    } catch (err) { /* reload guard below */ }
+  }, 800);
+  setTimeout(() => {
+    if (!renderer.getContext().isContextLost()) return;
+    try {
+      if (sessionStorage.getItem('rsw.ctxReload') === '1') return;
+      sessionStorage.setItem('rsw.ctxReload', '1');
+    } catch (err) { return; }
+    window.location.reload();
+  }, 4000);
 });
 canvas.addEventListener('webglcontextrestored', () => {
-  const el = document.getElementById('hud-veh');
-  if (el) el.textContent = '';
+  if (window.__rsw) { window.__rsw.contextLost = false; window.__rsw.contextRestoredMs = Math.round(performance.now() - contextLostAt); }
+  const el = document.getElementById('toast');
+  if (el) el.style.opacity = '0';
 });
 // Phones start at 1.25 (was 1.5): framebuffer memory scales with the
 // square of pixel ratio, and Safari's per-tab ceiling is the live crash

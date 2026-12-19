@@ -326,8 +326,13 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     renderer.extensions.has('EXT_color_buffer_half_float') ||
     renderer.extensions.has('EXT_color_buffer_float')
   ));
-  const targetType = halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  const hdr = targetType === THREE.HalfFloatType;
+  let targetType = halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  let hdr = targetType === THREE.HalfFloatType;
+  // Black-world guard (2026-12-19): some GPUs expose half-float but cannot
+  // render multisampled half-float targets; the framebuffer is incomplete
+  // and every post frame composites black with no JS error. Probe and
+  // degrade: MSAA off -> LDR target -> direct render.
+  let fbFallback = null; let fbProbed = false; let msaaOverride = null;
 
   let width = 1;
   let height = 1;
@@ -503,9 +508,9 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
   function createTargets() {
     // The scene target replaces the default framebuffer, so renderer
     // antialias does not apply here. Keep 2x MSAA on low and 4x on high.
-    msaaSamples = quality >= QUALITY_LOW && isWebGL2
-      ? Math.min(quality >= QUALITY_HIGH ? 4 : 2, maxSamples)
-      : 0;
+    msaaSamples = msaaOverride !== null ? msaaOverride
+      : (quality >= QUALITY_LOW && isWebGL2
+        ? Math.min(quality >= QUALITY_HIGH ? 4 : 2, maxSamples) : 0);
     sceneRT = makeTarget(width, height, true, msaaSamples);
     brightRT = makeTarget(bloomWidth, bloomHeight, false, 0);
     blurA = makeTarget(bloomWidth, bloomHeight, false, 0);
@@ -680,6 +685,23 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
     }
   }
 
+  function probeFramebuffer() {
+    if (fbProbed || !sceneRT) return true;
+    fbProbed = true;
+    try {
+      const gl = renderer.getContext();
+      renderer.setRenderTarget(sceneRT);
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      renderer.setRenderTarget(null);
+      if (status === gl.FRAMEBUFFER_COMPLETE) return true;
+      if (msaaSamples > 0) { msaaOverride = 0; fbFallback = 'msaa-off:' + status; }
+      else if (hdr) { targetType = THREE.UnsignedByteType; hdr = false; fbFallback = 'ldr:' + status; }
+      else { fbFallback = 'direct:' + status; enabled = false; disposeTargets(); return false; }
+      rebuildTargets(); fbProbed = false;
+      return probeFramebuffer();
+    } catch (e) { fbFallback = 'probe-error'; enabled = false; return false; }
+  }
+
   function render() {
     if (disposed || contextLost) return;
     const ctx = renderer.getContext && renderer.getContext();
@@ -696,6 +718,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       resizeTargets(width, height);
     }
     syncSize();
+    if (!probeFramebuffer()) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
 
     const prevTarget = renderer.getRenderTarget();
     const prevToneMapping = renderer.toneMapping;
@@ -822,6 +845,7 @@ export function createVisualPost({ renderer, scene, camera } = {}) {
       targetType: hdr ? 'half-float' : 'ldr',
       msaa: msaaSamples,
       contextLost,
+      fbFallback,
       exposure: exposureOverride !== null ? exposureOverride : (renderer.toneMappingExposure || 1),
       grainActive: quality >= QUALITY_HIGH ? grade.grain : 0,
       grade: {
