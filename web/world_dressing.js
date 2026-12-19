@@ -20,12 +20,14 @@
 // Performance contract (phone first):
 //   - one shared geometry + material per kind (4 tree canopies, lamp body,
 //     lit lens, glow, tall clump, dry weed);
-//   - trees and lamps are instanced per 150 m spatial cell with a computed
+//   - trees and lamps are instanced per 240 m spatial cell with a computed
 //     bounding sphere and frustumCulled=true; update() only toggles cell
 //     visibility by distance and never allocates;
-//   - grass clumps use one InstancedMesh per kind (tall, dry) filled from
-//     cached 48 m tiles around the player; wind + player bend are vertex
-//     shader terms, fog is on, tiers cap counts;
+//   - grass clumps use one InstancedMesh per kind (tall, dry), frustumCulled,
+//     filled from cached 48 m tiles around the player and rebuilt only after
+//     25 m of travel; far tiles are evicted (never clear()) and uploads use
+//     addUpdateRange. Wind + player bend are vertex shader terms, fog is on,
+//     tiers cap counts;
 //   - no colliders, no lights, no post passes.
 //
 // API:
@@ -86,10 +88,11 @@ export const GRASS_PALETTE = Object.freeze({
 });
 
 export const GRASS_CELL_M = 48;
+export const GRASS_REBUILD_M = 26;
 export const TREE_CELL_M = 240;
 export const GRASS_TIER_COUNTS = Object.freeze({
-  tall: Object.freeze([320, 520, 760]),
-  dry: Object.freeze([90, 160, 240]),
+  tall: Object.freeze([360, 600, 900]),
+  dry: Object.freeze([100, 180, 280]),
 });
 export const GRASS_RADIUS_M = Object.freeze([110, 150, 190]);
 export const VIEW_RADIUS_M = Object.freeze([220, 320, 520]);
@@ -373,14 +376,9 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     for (const seg of grids.road.query(x, y, r)) {
       const d = distPointSeg(x, y, seg.ax, seg.ay, seg.bx, seg.by);
       const gap = d - seg.half;
-      if (!best || gap < best.gap || d < best.d) {
-        if (!best || d <= best.d + 4) {
-          if (!best) best = { d, gap, seg };
-          else {
-            best.d = Math.min(best.d, d);
-            if (gap <= best.gap) { best.gap = gap; best.seg = seg; }
-          }
-        }
+      if (!best || gap < best.gap - 1e-9
+          || (Math.abs(gap - best.gap) <= 1e-9 && d < best.d)) {
+        best = { d, gap, seg };
       }
     }
     return best;
@@ -414,9 +412,11 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     }
     return false;
   };
+  // Clear radius includes the prop's own footprint radius (scatter 3.5 m,
+  // signs 2.0 m, parked cars >= 2.8 m), not just the centre point.
   const propClear = (x, y, radius) => {
-    for (const p of grids.prop.query(x, y, 8)) {
-      if (Math.hypot(x - p.x, y - p.y) <= radius) return p.kind;
+    for (const p of grids.prop.query(x, y, radius + 8)) {
+      if (Math.hypot(x - p.x, y - p.y) <= radius + p.r) return p.kind;
     }
     return null;
   };
@@ -451,9 +451,7 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
         if (nr.gap <= GUARDS.treeRowClearM) return 'road-row';
       }
       if (apronClear(x, y, GUARDS.apronClearM)) return 'driveway-apron';
-      for (const p of grids.prop.query(x, y, 8)) {
-        if (Math.hypot(x - p.x, y - p.y) <= p.r) return 'layout-prop';
-      }
+      if (propClear(x, y, 0)) return 'layout-prop';
       for (const l of grids.lamp.query(x, y, 6)) {
         if (Math.hypot(x - l.x, y - l.y) < 3.5) return 'lamp';
       }
@@ -462,7 +460,10 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     if (kind === 'lamp') {
       if (apronClear(x, y, 0.8)) return 'driveway-apron';
       const nr = nearestRoad(x, y, 16);
-      if (nr && nr.gap <= 1.25) return 'road';
+      // The painted asphalt swells up to 1.35 m + 0.3 m ragged edge past the
+      // nominal half-width; the US-72 strip also draws a 0.55 m shoulder.
+      const roadPad = nr && nr.seg && nr.seg.strip ? 2.9 : 1.8;
+      if (nr && nr.gap <= roadPad) return 'road';
       // Lamps only need the real town footprint (a few Layout A nominal
       // footprints are 100 m+ pool picks and must not blank a whole verge).
       if (buildingClear(x, y, 1.2, false)) return 'building';
@@ -480,8 +481,9 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     if (kind === 'grass') {
       if (distPointSeg(x, y, model.spawn.x, model.spawn.y, model.home.x, model.home.y)
           <= GUARDS.grassTrailClearM) return 'trail';
-      const nr = nearestRoad(x, y, 10);
-      if (nr && nr.gap <= 0.15) return 'road';
+      const nr = nearestRoad(x, y, 12);
+      const roadPad = nr && nr.seg && nr.seg.strip ? 2.9 : 1.9;
+      if (nr && nr.gap <= roadPad) return 'road';
       if (apronClear(x, y, 0.15)) return 'driveway-apron';
       if (waterClear(x, y)) return 'water';
       if (buildingClear(x, y, 0.35)) return 'building';
@@ -522,7 +524,8 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
         }
         for (const sd of [sideStart, -sideStart]) {
           const pt = samplePolyline(road.pts, road.cum, ss);
-          const offD = road.half + 2.0;
+          // Keep strip lamps off the swelled US-72 asphalt and its shoulder.
+          const offD = road.half + (road.strip ? 3.2 : 2.0);
           const x = pt.x + pt.nx * offD * sd;
           const y = pt.y + pt.ny * offD * sd;
           if (model.guardViolation('lamp', x, y)) continue;
@@ -552,6 +555,47 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
           s += 6;
         }
       }
+    }
+  }
+
+  // Repair pass: the guard search can leave a >40 m gap when the only valid
+  // spot inside the 25..40 m window was skipped by the 2 m step. Insert one
+  // lamp there when a clear verge spot exists at the lamp offset; a gap stays
+  // only when both verges are blocked along its whole middle (e.g. a church
+  // footprint over Turner Lane).
+  for (let ri = 0; ri < lampRoads.length; ri++) {
+    const road = lampRoads[ri];
+    const off = road.half + (road.strip ? 3.2 : 2.0);
+    for (let pass = 0; pass < 8; pass++) {
+      const list = model.lamps.filter(l => l.roadId === ri).sort((a, b) => a.s - b.s);
+      let inserted = false;
+      for (let i = 1; i < list.length && !inserted; i++) {
+        const a = list[i - 1], b = list[i];
+        if (b.s - a.s <= LAMP_SPACING_M[1]) continue;
+        const lo = a.s + LAMP_SPACING_M[0];
+        const hi = b.s - LAMP_SPACING_M[0];
+        for (let ss = lo; ss <= hi && !inserted; ss += 0.25) {
+          const pt = samplePolyline(road.pts, road.cum, ss);
+          for (const sd of [a.side, -a.side]) {
+            const x = pt.x + pt.nx * off * sd;
+            const y = pt.y + pt.ny * off * sd;
+            if (model.guardViolation('lamp', x, y)) continue;
+            const idx = lampSeq++;
+            const lamp = {
+              id: 'lamp-' + idx, x, y, s: ss, side: sd,
+              roadId: ri, road: road.name, highway: road.highway,
+              strip: !!road.strip, half: road.half,
+              yaw: Math.atan2(-(pt.ny * sd), -(pt.nx * sd)),
+              lit: false,
+            };
+            grids.lamp.addBox(x - 1, x + 1, y - 1, y + 1, lamp);
+            model.lamps.push(lamp);
+            inserted = true;
+            break;
+          }
+        }
+      }
+      if (!inserted) break;
     }
   }
 
@@ -776,10 +820,10 @@ export function generateGrassCell(model, ix, iy, cellSize = GRASS_CELL_M) {
   const rng = mulberry32(hashCell(model.seed ^ 0x6a55, ix, iy));
   const out = [];
   let tall = 0, dry = 0;
-  const MAX_TALL = 22, MAX_DRY = 9;
+  const MAX_TALL = 28, MAX_DRY = 11;
   const baseX = ix * cellSize, baseY = iy * cellSize;
   const g = model.guards;
-  for (let n = 0; n < 64 && (tall < MAX_TALL || dry < MAX_DRY); n++) {
+  for (let n = 0; n < 96 && (tall < MAX_TALL || dry < MAX_DRY); n++) {
     const x = baseX + rng() * cellSize;
     const y = baseY + rng() * cellSize;
     const rKind = rng(), rScale = rng(), rYaw = rng(), rTilt = rng(), pEdge = rng();
@@ -859,19 +903,23 @@ export function validateWorldDressingModel(model, opts = {}) {
     byRoad.get(l.roadId).push(l);
   }
   let minLampGap = Infinity, maxLampGap = 0, badLampGaps = 0, blockedLampGaps = 0;
+  // A gap longer than 40 m is excused only when no position that is >= 25 m
+  // from both lamps is clear on either verge (e.g. a building over the road,
+  // props/lamp at a junction, or a gap just over 50 m with no 25 m interior).
   const gapBlocked = (lampA, lampB) => {
     const road = model.lampRoads[lampA.roadId];
     if (!road) return false;
-    const mid = samplePolyline(road.pts, road.cum, (lampA.s + lampB.s) / 2);
-    for (const lat of [2, 3, 4]) {
-      let anyClear = false;
+    const off = road.half + (road.strip ? 3.2 : 2.0);
+    const lo = lampA.s + LAMP_SPACING_M[0];
+    const hi = lampB.s - LAMP_SPACING_M[0];
+    if (hi < lo) return true;
+    for (let s = lo; s <= hi + 1e-6; s += 0.25) {
+      const pt = samplePolyline(road.pts, road.cum, s);
       for (const side of [1, -1]) {
-        const x = mid.x + mid.nx * (road.half + lat) * side;
-        const y = mid.y + mid.ny * (road.half + lat) * side;
-        const v = model.guardViolation('lamp', x, y);
-        if (!v || v === 'lamp-spacing') { anyClear = true; break; }
+        const x = pt.x + pt.nx * off * side;
+        const y = pt.y + pt.ny * off * side;
+        if (!model.guardViolation('lamp', x, y)) return false;
       }
-      if (anyClear) return false;
     }
     return true;
   };
@@ -1166,11 +1214,14 @@ export function buildTreeGeometry(kind) {
     addLimb(s, [0, 0, 0], [0.05, 2.6, 0], 0.36, 0.24, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
     addLimb(s, [0.05, 2.4, 0], [-1.15, 3.9, 0.35], 0.2, 0.11, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
     addLimb(s, [0.05, 2.4, 0], [1.2, 4.0, -0.3], 0.2, 0.11, 5, pal.bark, pal.barkDark, pal.ink, 0.04);
+    // Chunky crown: one broad core, four shoulder lobes, two crown tufts.
     addBlob(s, 0, 5.7, 0, 2.35, 1.95, 2.2, 0.3, 0.1, pal, 0.12);
     addBlob(s, -1.9, 4.9, 0.7, 1.65, 1.35, 1.6, 0.9, 0.15, pal, 0.12);
     addBlob(s, 1.85, 5.1, -0.55, 1.75, 1.4, 1.65, 1.7, -0.1, pal, 0.12);
     addBlob(s, 0.35, 4.7, 1.65, 1.5, 1.25, 1.45, 2.4, 0.2, pal, 0.12);
     addBlob(s, -0.4, 6.6, -1.1, 1.5, 1.25, 1.45, 0.6, 0.05, pal, 0.12);
+    addBlob(s, -1.25, 6.35, -0.75, 1.35, 1.1, 1.3, 1.2, 0.28, pal, 0.12);
+    addBlob(s, 1.35, 6.25, 0.85, 1.35, 1.05, 1.25, 2.1, -0.22, pal, 0.12);
   } else if (kind === 'gnarl-oak') {
     addLimb(s, [0, 0, 0], [-0.4, 2.1, 0.15], 0.4, 0.24, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
     addLimb(s, [-0.4, 2.0, 0.15], [0.35, 4.1, -0.1], 0.24, 0.15, 6, pal.bark, pal.barkDark, pal.ink, 0.04);
@@ -1180,14 +1231,17 @@ export function buildTreeGeometry(kind) {
     addBlob(s, -1.8, 4.7, 0.55, 1.55, 1.2, 1.45, 1.1, 0.18, pal, 0.12);
     addBlob(s, 1.95, 4.9, -0.45, 1.6, 1.25, 1.45, 1.9, -0.12, pal, 0.12);
     addBlob(s, 0.15, 6.15, 0.55, 1.35, 1.05, 1.3, 2.6, 0.08, pal, 0.12);
+    addBlob(s, -1.1, 5.9, -0.95, 1.25, 1.0, 1.2, 2.9, 0.24, pal, 0.12);
+    addBlob(s, 1.15, 6.0, 0.85, 1.2, 0.95, 1.15, 0.5, -0.18, pal, 0.12);
   } else if (kind === 'tall-pine') {
     addLimb(s, [0, 0, 0], [0, 8.6, 0], 0.3, 0.12, 6, pal.bark, pal.barkDark, pal.ink, 0.05);
     const layers = [
-      [5.0, 2.15, 2.6, pal.dark],
-      [6.35, 1.85, 2.5, pal.dark],
-      [7.6, 1.5, 2.35, pal.mid],
-      [8.75, 1.12, 2.1, pal.mid],
-      [9.8, 0.72, 1.9, pal.light],
+      [4.45, 2.35, 2.55, pal.dark],
+      [5.6, 2.05, 2.5, pal.dark],
+      [6.75, 1.75, 2.4, pal.dark],
+      [7.85, 1.45, 2.3, pal.mid],
+      [8.9, 1.12, 2.15, pal.mid],
+      [9.85, 0.75, 1.95, pal.light],
     ];
     for (const [y, r, h, col] of layers) addConeLayer(s, 0, y, 0, r, h, 7, col, pal, 0.11);
   } else {
@@ -1223,13 +1277,16 @@ export function buildLampGeometry() {
   return s.geometry();
 }
 export function buildLampLensGeometry() {
+  // Sits just below and slightly wider than the baked dead lens (dead lens
+  // spans y 5.85..5.92, x 1.33..1.79, z -0.125..0.125): the lit lens spans
+  // y 5.83..5.88 with no coplanar face, so the two never z-fight.
   const s = new Soup();
-  addBox(s, 1.56, 5.885, 0, 0.46, 0.075, 0.25, [1, 1, 1], null, 0);
+  addBox(s, 1.56, 5.855, 0, 0.52, 0.05, 0.30, [1, 1, 1], null, 0);
   return s.geometry();
 }
 export function buildLampGlowGeometry() {
-  // Warm halo orb around the lit lens; readable from down the road, additive.
-  return new THREE.SphereGeometry(0.95, 10, 8);
+  // Small warm halo orb centred on the lamp head; readable down the road.
+  return new THREE.SphereGeometry(0.48, 10, 8);
 }
 
 // --------------------------------------------------------- grass geometry --
@@ -1514,22 +1571,37 @@ export function createWorldDressing({
   dryMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   dryMesh.count = 0;
   group.add(dryMesh);
-  tallMesh.frustumCulled = false;
-  dryMesh.frustumCulled = false;
 
   const grassTileCache = new Map();
-  const GRASS_TILE_CACHE_MAX = 600;
+  const GRASS_TILE_CACHE_MAX = 360;
   let grassFocus = { x: NaN, y: NaN };
   let grassCounts = { tall: 0, dry: 0 };
+  let grassCachedMax = 0;
   const _axis = new THREE.Vector3();
 
-  function grassTile(ix, iy) {
+  // Evict far tiles instead of clearing the whole cache: a clear() forced
+  // 100+ tiles to regenerate in one frame (a ~59 ms hitch on a Q1 ride).
+  function evictGrassTiles(cix, ciy) {
+    const keep = Math.ceil(GRASS_RADIUS_M[currentQuality] / GRASS_CELL_M) + 2;
+    for (const key of grassTileCache.keys()) {
+      const sep = key.indexOf(':');
+      const ix = Number(key.slice(0, sep)), iy = Number(key.slice(sep + 1));
+      if (Math.abs(ix - cix) > keep || Math.abs(iy - ciy) > keep) grassTileCache.delete(key);
+    }
+    while (grassTileCache.size >= GRASS_TILE_CACHE_MAX) {
+      const oldest = grassTileCache.keys().next().value;
+      grassTileCache.delete(oldest);
+    }
+  }
+
+  function grassTile(ix, iy, cix, ciy) {
     const key = ix + ':' + iy;
     let list = grassTileCache.get(key);
     if (list) return list;
     list = generateGrassCell(model, ix, iy);
-    if (grassTileCache.size >= GRASS_TILE_CACHE_MAX) grassTileCache.clear();
+    if (grassTileCache.size >= GRASS_TILE_CACHE_MAX) evictGrassTiles(cix, ciy);
     grassTileCache.set(key, list);
+    if (grassTileCache.size > grassCachedMax) grassCachedMax = grassTileCache.size;
     return list;
   }
 
@@ -1539,12 +1611,20 @@ export function createWorldDressing({
     const ringMax = Math.ceil(radius / GRASS_CELL_M) + 1;
     const r2 = radius * radius;
     const arr = mesh.instanceMatrix.array;
+    // Focus inside its own tile: used to skip tiles that lie entirely outside
+    // the grass radius without generating them (the old code generated all
+    // 121 tiles of the Q1 square, most of them outside the circle).
+    const fx0 = cx - cix * GRASS_CELL_M, fy0 = cy - ciy * GRASS_CELL_M;
+    const S = GRASS_CELL_M;
     let n = 0;
     for (let ring = 0; ring <= ringMax && n < cap; ring++) {
       for (let dx = -ring; dx <= ring && n < cap; dx++) {
         for (let dy = -ring; dy <= ring && n < cap; dy++) {
           if (ring > 0 && Math.abs(dx) !== ring && Math.abs(dy) !== ring) continue;
-          const tile = grassTile(cix + dx, ciy + dy);
+          const mdx = dx > 0 ? dx * S - fx0 : dx < 0 ? (-dx - 1) * S + fx0 : 0;
+          const mdy = dy > 0 ? dy * S - fy0 : dy < 0 ? (-dy - 1) * S + fy0 : 0;
+          if (mdx * mdx + mdy * mdy > radius * radius) continue;
+          const tile = grassTile(cix + dx, ciy + dy, cix, ciy);
           for (let k = 0; k < tile.length && n < cap; k++) {
             const c = tile[k];
             if (c.kind !== kind) continue;
@@ -1568,7 +1648,11 @@ export function createWorldDressing({
       }
     }
     mesh.count = n;
-    mesh.instanceMatrix.needsUpdate = true;
+    const attr = mesh.instanceMatrix;
+    attr.clearUpdateRanges();
+    if (n > 0) attr.addUpdateRange(0, n * 16);
+    attr.needsUpdate = true;
+    if (typeof mesh.computeBoundingSphere === 'function') mesh.computeBoundingSphere();
     return n;
   }
 
@@ -1589,6 +1673,7 @@ export function createWorldDressing({
     grassCounts.tall = fillGrass('tall', tallMesh, GRASS_TIER_COUNTS.tall[currentQuality], radius, cx, cy);
     grassCounts.dry = fillGrass('dry', dryMesh, GRASS_TIER_COUNTS.dry[currentQuality], radius, cx, cy);
     grassFocus.x = cx; grassFocus.y = cy;
+    evictGrassTiles(Math.floor(cx / GRASS_CELL_M), Math.floor(cy / GRASS_CELL_M));
   }
 
   function applyFocus() {
@@ -1623,7 +1708,8 @@ export function createWorldDressing({
     for (const cell of cells.values()) {
       if (cell.isGlow) {
         cell.meshes.forEach(m => {
-          cell.items.forEach((l, i) => m.mesh.setMatrixAt(i, lampMatrix(l, _m4, 0.06)));
+          // Glow follows the lamp head, never the pole base.
+          cell.items.forEach((l, i) => m.mesh.setMatrixAt(i, glowMatrix(l, _m4)));
           m.mesh.instanceMatrix.needsUpdate = true;
           m.mesh.computeBoundingSphere();
         });
@@ -1653,7 +1739,7 @@ export function createWorldDressing({
         applyFocus();
       }
       const movedGrass = !Number.isFinite(grassFocus.x)
-        || Math.hypot(px - grassFocus.x, py - grassFocus.y) > 10;
+        || Math.hypot(px - grassFocus.x, py - grassFocus.y) > GRASS_REBUILD_M;
       if (movedGrass) rebuildGrass(px, py);
     }
     if (night > 0.02) applyNight();
@@ -1727,6 +1813,8 @@ export function createWorldDressing({
         caps: { tall: GRASS_TIER_COUNTS.tall[currentQuality], dry: GRASS_TIER_COUNTS.dry[currentQuality] },
         radiusM: GRASS_RADIUS_M[currentQuality],
         tilesCached: grassTileCache.size,
+        tilesCachedMax: grassCachedMax,
+        rebuildEveryM: GRASS_REBUILD_M,
         focus: Number.isFinite(grassFocus.x)
           ? { x: +grassFocus.x.toFixed(1), y: +grassFocus.y.toFixed(1) } : null,
       },
