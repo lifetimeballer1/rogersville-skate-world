@@ -200,8 +200,17 @@ function mergeGeometries(geos) {
     const array = new Float32Array(vertTotal * itemSize);
     let offset = 0;
     for (const geo of geos) {
-      array.set(geo.getAttribute(name).array, offset);
-      offset += geo.getAttribute(name).count * itemSize;
+      const attr = geo.getAttribute(name);
+      // Denormalize on copy: GLB COLOR_0 arrives as normalized Uint16 (65535 = 1.0),
+      // which must become 1.0 in the Float32 merge buffer, not 65535.
+      if (attr.normalized) {
+        for (let i = 0; i < attr.count; i++) {
+          for (let k = 0; k < itemSize; k++) array[offset++] = attr.getComponent(i, k);
+        }
+      } else {
+        array.set(attr.array, offset);
+        offset += attr.count * itemSize;
+      }
     }
     out.setAttribute(name, new THREE.BufferAttribute(array, itemSize));
   }
