@@ -41,6 +41,16 @@ export const DEFAULT_WATER_CONFIG = {
     'First Creek': { width: 16 },
     'Weaver Branch': { width: 6 },
     'Neeley Branch': { width: 6 },
+    // Impounded Tennessee/Elk reaches: the DEM under them is lakebed
+    // (~-35.9), so the surface is pinned just under the Blender map's
+    // Wheeler Lake plane (-32.1) instead of following the bed. Widths are
+    // channel ribbons inside the real lake arm, not the full shoreline.
+    'Tennessee River': { width: 240, depth: 1.2, bankWidth: 6,
+                         stationStep: 60, level: -32.25 },
+    'Elk River': { width: 160, depth: 1.2, bankWidth: 6,
+                   stationStep: 50, level: -32.25 },
+    'Second Creek': { width: 20, stationStep: 25 },
+    'Wheeler Lake': { depth: 1.0, bankWidth: 3, level: -32.25 },
   },
 };
 
@@ -177,6 +187,12 @@ function buildLine(record, style, groundHeight, water, bank) {
     if (d > maxStepDrop) smooth[i] = smooth[i - 1] + maxStepDrop;
     if (d < -maxStepDrop) smooth[i] = smooth[i - 1] - maxStepDrop;
   }
+  // Absolute level override (impounded river/lake): surface pinned to the
+  // mapped pool level; freeboard is already accounted for in the value.
+  const fixedLevel = Number.isFinite(style.level) ? style.level : null;
+  if (fixedLevel !== null) {
+    for (let i = 0; i < n; i++) smooth[i] = fixedLevel + freeboard;
+  }
 
   // Cross-section rows: [offset, height, buffer, rgb] per station.
   // Ends taper to a point-ish width so a mapped stream head/tail does not
@@ -229,6 +245,49 @@ function buildLine(record, style, groundHeight, water, bank) {
   return { stations: n, length, width };
 }
 
+// Ear-clipping triangulation of a simple ring (either winding). O(n^2)
+// worst case; the largest ring shipped is the ~110-point Wheeler Lake
+// shoreline, so this stays well inside the water build budget.
+function triangulateRing(ring) {
+  const pts = ring.slice();
+  let area2 = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    area2 += a[0] * b[1] - b[0] * a[1];
+  }
+  if (area2 < 0) pts.reverse(); // work counter-clockwise
+  const cross = (a, b, c) =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inTri = (p, a, b, c) =>
+    cross(a, b, p) > 1e-9 && cross(b, c, p) > 1e-9 && cross(c, a, p) > 1e-9;
+  const idx = pts.map((_, i) => i);
+  const tris = [];
+  let guard = pts.length * pts.length + 16;
+  while (idx.length > 3 && guard-- > 0) {
+    let clipped = false;
+    for (let i = 0; i < idx.length; i++) {
+      const ia = idx[(i + idx.length - 1) % idx.length];
+      const ib = idx[i];
+      const ic = idx[(i + 1) % idx.length];
+      const a = pts[ia], b = pts[ib], c = pts[ic];
+      if (cross(a, b, c) <= 1e-9) continue; // reflex or degenerate
+      let ear = true;
+      for (const j of idx) {
+        if (j === ia || j === ib || j === ic) continue;
+        if (inTri(pts[j], a, b, c)) { ear = false; break; }
+      }
+      if (!ear) continue;
+      tris.push([a, b, c]);
+      idx.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break; // malformed ring: keep what we have, never hang
+  }
+  if (idx.length === 3) tris.push(idx.map(i => pts[i]));
+  return tris;
+}
+
 function buildArea(record, style, groundHeight, water, bank) {
   const depth = Math.max(0.05, num(style.depth, 0.7));
   const bankWidth = Math.max(0.3, num(style.bankWidth, 2.2));
@@ -246,24 +305,36 @@ function buildArea(record, style, groundHeight, water, bank) {
 
   // One flat level for the whole pond: low percentile of shoreline ground
   // minus freeboard, so the surface sits in its basin instead of draping.
+  // An absolute style.level (Wheeler Lake pool) wins over the shoreline.
   const shore = ring.map(([x, y]) => groundHeight(x, y))
     .filter(Number.isFinite).sort((a, b) => a - b);
   const base = shore.length ? shore[Math.floor(shore.length * 0.25)] : 0;
-  const level = base - freeboard;
+  const level = Number.isFinite(style.level) ? style.level : base - freeboard;
 
-  let mx = 0, my = 0;
-  for (const [x, y] of ring) { mx += x; my += y; }
-  mx /= ring.length; my /= ring.length;
-
+  // Triangulate the ring itself (ear clipping): a centroid fan floods
+  // land wherever the shoreline is concave, which the Wheeler Lake arm
+  // is. Rings here are simple (mapped shoreline, rect-clipped).
+  for (const [a, b, c] of triangulateRing(ring)) {
+    water.tri([a[0], a[1], level], [b[0], b[1], level],
+              [c[0], c[1], level], waterRgb);
+  }
+  // Bank skirt: each shoreline edge pushed along its outward normal to
+  // real ground, bed lip just under level. Outward is right of travel
+  // for a clockwise ring (negative signed area), left otherwise.
+  let area2 = 0;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
-    water.tri([mx, my, level], [a[0], a[1], level], [b[0], b[1], level], waterRgb);
-    // Bank skirt: shoreline outwards to ground, bed lip just under level.
+    area2 += a[0] * b[1] - b[0] * a[1];
+  }
+  const side = area2 < 0 ? 1 : -1;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1e-6;
+    const nx = side * dy / l, ny = -side * dx / l;
     const out = (p) => {
-      const dx = p[0] - mx, dy = p[1] - my;
-      const l = Math.hypot(dx, dy) || 1e-6;
-      const ox = p[0] + (dx / l) * bankWidth;
-      const oy = p[1] + (dy / l) * bankWidth;
+      const ox = p[0] + nx * bankWidth;
+      const oy = p[1] + ny * bankWidth;
       const g = groundHeight(ox, oy);
       return [ox, oy, Math.max(Number.isFinite(g) ? g : level, level + 0.04)];
     };

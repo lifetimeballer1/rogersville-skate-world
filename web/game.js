@@ -50,7 +50,7 @@ import { createAtmosphere } from './visual_atmosphere.js';
 import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
-import { buildWaterGeometry, normalizeWaterRecords } from './water_geometry.js';
+import { buildWaterGeometry, normalizeWaterRecords, resolveWaterStyle } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
 import { nearestDoorPrompt, poseDoorTemplate, stepDoorAngle, DOOR_OPEN_RAD } from './doors.js';
@@ -780,7 +780,8 @@ function vfxHitFx(x, y) {
   vfx.ring(pt, { radius: 0.75, normal: { x: dx / dl, y: 0.25, z: -dy / dl } });
 }
 // Is a map point in mapped water? Areas by polygon, lines by distance to
-// the centreline within the class half-width (river 7 m, stream 2.5 m).
+// the centreline within the styled half-width (data/game/water.json, so
+// the Tennessee/Elk ribbons splash across their real width).
 // Bboxes cached per waterRecords array so the per-tick check stays cheap.
 let vfxWaterCache = null;
 function vfxInWater(x, y) {
@@ -796,10 +797,12 @@ function vfxInWater(x, y) {
     }) };
   }
   for (const b of vfxWaterCache.boxes) {
-    if (x < b.minx - 8 || x > b.maxx + 8 || y < b.miny - 8 || y > b.maxy + 8) continue;
     const r = b.r;
+    const half = r.kind === 'water_area' ? 0
+      : (resolveWaterStyle(r, waterConfig).width || 5) / 2;
+    const pad = Math.max(8, half);
+    if (x < b.minx - pad || x > b.maxx + pad || y < b.miny - pad || y > b.maxy + pad) continue;
     if (r.kind === 'water_area') { if (pointInPoly(x, y, r.pts)) return true; continue; }
-    const half = r.water === 'river' ? 7 : 2.5;
     for (let i = 1; i < r.pts.length; i++) {
       const ax = r.pts[i - 1][0], ay = r.pts[i - 1][1];
       const bx = r.pts[i][0], by = r.pts[i][1];

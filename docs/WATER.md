@@ -30,13 +30,56 @@
 - Visual dressing clearance now follows channel width (river 9.5 m,
   stream 4.5 m from centreline) instead of a flat 2.5 m.
 
+## Big named rivers (2026-12-19)
+
+Elk River, Tennessee River and Second Creek never entered the records
+above: none of their centrelines reaches the town corridor or the
+terrain rect (measured against OSM: Tennessee centreline ~2.0 km
+south-west of the terrain rect, Elk ~2.3 km south-east, Second Creek
+~2.8 km west), so the corridor centroid rule dropped them whole, and
+Wheeler Lake existed only as the Blender map's polygon (no mist, no
+splash, nothing if the map layer is absent).
+
+`build_river_water()` in `scripts/build_world_data.py` now appends their
+real OSM reaches from the wider snapshot (`data/rogersville_osm.json`;
+centreline ids/geometry re-verified against live Overpass 2026-12-19):
+
+- Tennessee River `osm/way/163537193`, Elk River `osm/way/1064487530`,
+  Second Creek `osm/way/653194467` (2 runs) + `osm/way/653194479` —
+  centrelines clipped to the backdrop rect (the shipped road-data bbox,
+  so `town.bounds` cannot grow), Douglas-Peucker 8 m, `scope: backdrop`.
+  In-backdrop lengths: Tennessee ~6.2 km, Elk ~4.5 km, Second ~16.5 km.
+- Wheeler Lake `osm/relation/1744778` — the Tennessee impoundment
+  shoreline ring clipped to `TERRAIN_RECT` (same clip as the Blender
+  `Water_Wheeler_Lake`), ~0.54 km² in the south-west lake arm,
+  `scope: terrain`. Only this ring enters the terrain; the rest of the
+  relation is backdrop lake the Blender clip also excludes.
+
+Rendering: impounded Tennessee/Elk ribbons (240 m / 160 m) and the
+Wheeler surface pin to `level: -32.25`, just under the Blender lake
+plane (-32.1), because the DEM under them is lakebed (~-35.9) and a
+bed-following surface would bury itself. Second Creek is free-flowing
+in its upper reach, so it keeps the DEM-following channel at 20 m.
+Area rings now ear-clip triangulate (a centroid fan flooded land on
+the concave lake arm) and skirt along outward edge normals. Mist
+anchors and splash follow automatically from the records; splash
+half-width now reads the styled width. Cost: water+bank triangles
+42,120 → 51,172, same 2 draw calls, no new preload or lights.
+
+Honest limits: the Elk/Tennessee ribbons are channels inside the real
+lake arms, not full shorelines (the shoreline polygon beyond the
+terrain rect is not shipped); Second Creek's lower reach is impounded
+but its channel still follows the DEM there; phone visual pending.
+
 ## Editable
 
 `data/game/water.json` — per OSM class (`river`/`stream`/`pond`/`water`):
 `width`, `depth`, `bankWidth`, `freeboard`, `stationStep`, colours,
-`enabled`. `overrides` keyed by OSM id, then exact name (First Creek 16 m,
-Weaver/Neeley Branch 6 m). No code change needed; defaults are mirrored in
-`web/water_geometry.js` if the fetch fails.
+`enabled`, plus absolute `level` for impounded water. `overrides` keyed
+by OSM id, then exact name (First Creek 16 m, Weaver/Neeley Branch 6 m,
+Tennessee 240 m / Elk 160 m / Second Creek 20 m, Wheeler Lake level).
+No code change needed; defaults are mirrored in `web/water_geometry.js`
+if the fetch fails.
 
 ## New-asset placement verification (measured, scene metres)
 

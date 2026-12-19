@@ -25,9 +25,18 @@ const dem = (x, y) => {
 
 // Records keep their identity through the exporter.
 const records = normalizeWaterRecords(town.water);
-assert.equal(records.length, 43);
-assert.equal(records.filter(r => r.kind === 'water_line').length, 37);
-assert.equal(records.filter(r => r.kind === 'water_area').length, 6);
+assert.equal(records.length, 49);
+assert.equal(records.filter(r => r.kind === 'water_line').length, 42);
+assert.equal(records.filter(r => r.kind === 'water_area').length, 7);
+// The big named water: real OSM reaches clipped to the backdrop rect,
+// plus the Wheeler Lake shoreline inside the terrain rect.
+for (const name of ['Elk River', 'Tennessee River', 'Second Creek',
+                    'Wheeler Lake']) {
+  assert.ok(records.some(r => r.name === name), `${name} record exists`);
+}
+assert.ok(records.every(r => r.pts.every(([x, y]) =>
+  x >= -4937 && x <= 7501 && y >= -7613 && y <= 9823)),
+  'no water record escapes the backdrop rect (town.bounds cannot grow)');
 const firstCreek = records.find(r => r.name === 'First Creek');
 assert.ok(firstCreek && firstCreek.water === 'river');
 assert.equal(records.filter(r => r.name === 'Weaver Branch').length, 3);
@@ -98,6 +107,24 @@ const pond = records.find(r => r.id === 'osm/way/646465574');
 const pondBuilt = buildWaterGeometry([pond], config, dem);
 const pondYs = pondBuilt.water.positions.filter((_, i) => i % 3 === 1);
 assert.ok(Math.max(...pondYs) - Math.min(...pondYs) < 0.01, 'pond surface flat');
+
+// Impounded rivers pin to the pool level, and the Wheeler Lake ring
+// triangulates inside its shoreline (no centroid-fan flooding).
+for (const name of ['Tennessee River', 'Elk River', 'Wheeler Lake']) {
+  const rec = records.find(r => r.name === name);
+  const one = buildWaterGeometry([rec], config, dem);
+  const ys = one.water.positions.filter((_, i) => i % 3 === 1);
+  assert.ok(ys.length > 0 && Math.max(...ys) <= -32.2
+    && Math.min(...ys) >= -32.3, `${name} surface at pool level`);
+  assert.ok(one.stats[0].triangles > 0, `${name} built geometry`);
+}
+const wheeler = records.find(r => r.name === 'Wheeler Lake');
+const wheelerBuilt = buildWaterGeometry([wheeler], config, dem);
+assert.ok(wheelerBuilt.water.triangles >= wheeler.pts.length - 8,
+  'Wheeler ring fully triangulated');
+const second = built.stats.filter(s => s.name === 'Second Creek');
+assert.ok(second.reduce((a, s) => a + s.length, 0) > 12000
+  && second.every(s => s.width === 20), 'Second Creek real reach, 20 m');
 
 console.log(`water_geometry_test PASS water=${built.water.triangles} `
   + `bank=${built.bank.triangles} firstCreek=${fc.length}m/${fc.width}m `

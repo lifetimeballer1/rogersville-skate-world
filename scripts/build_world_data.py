@@ -446,6 +446,172 @@ def build_glb_buildings(existing_records: list[dict]) -> list[dict]:
     return records
 
 
+# Backdrop extent (scene frame): the shipped road-data bbox. Named-river
+# centrelines are clipped inside it so they can never expand town.bounds
+# (the player clamp derives from roads+water+buildings) past the roads.
+BACKDROP_RECT = (-4937.0, 7501.0, -7613.0, 9823.0)
+# The big named water around Rogersville. None of these centrelines enters
+# the town corridor or TERRAIN_RECT (measured 2026-12-19 against OSM:
+# Tennessee River centreline ~2.0 km south-west of the terrain rect, Elk
+# River ~2.3 km south-east, Second Creek ~2.8 km west), so the corridor
+# centroid rule in build_water dropped them whole. Their real in-backdrop
+# reaches are appended from the Blender-lane OSM snapshot
+# (data/rogersville_osm.json, same OSM source, wider 8.2 km extract),
+# clipped to BACKDROP_RECT and Douglas-Peucker simplified. Wheeler Lake
+# (the Tennessee River impoundment, OSM relation 1744778) is the one big
+# water surface that does enter TERRAIN_RECT: its shoreline ring is
+# clipped there, matching the Blender map's Water_Wheeler_Lake clip.
+RIVER_NAMES = ("Elk River", "Tennessee River", "Second Creek")
+WHEELER_RELATION = 1744778
+
+
+def _clip_line_to_rect(pts, rect):
+    """Polyline -> runs inside rect (Liang-Barsky per segment)."""
+    x0, x1, y0, y1 = rect
+    runs, cur = [], []
+    for a, b in zip(pts, pts[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t0, t1, ok = 0.0, 1.0, True
+        for p, q in ((-dx, a[0] - x0), (dx, x1 - a[0]),
+                     (-dy, a[1] - y0), (dy, y1 - a[1])):
+            if abs(p) < 1e-12:
+                if q < 0:
+                    ok = False
+            else:
+                t = q / p
+                if p < 0:
+                    t0 = max(t0, t)
+                else:
+                    t1 = min(t1, t)
+        if not ok or t0 > t1:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = []
+            continue
+        p0 = (a[0] + dx * t0, a[1] + dy * t0)
+        p1 = (a[0] + dx * t1, a[1] + dy * t1)
+        if cur and math.hypot(cur[-1][0] - p0[0], cur[-1][1] - p0[1]) > 0.01:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = []
+        if not cur:
+            cur = [p0]
+        cur.append(p1)
+    if len(cur) > 1:
+        runs.append(cur)
+    return runs
+
+
+def _clip_ring_to_rect(ring, rect):
+    """Polygon ring -> ring clipped to rect (Sutherland-Hodgman)."""
+    out = list(ring)
+    for axis, bound, keep_ge in ((0, rect[0], True), (0, rect[1], False),
+                                 (1, rect[2], True), (1, rect[3], False)):
+        clipped = []
+        prev = out[-1] if out else None
+        prev_in = prev is not None and (
+            prev[axis] >= bound if keep_ge else prev[axis] <= bound)
+        for cur in out:
+            cur_in = cur[axis] >= bound if keep_ge else cur[axis] <= bound
+            if cur_in != prev_in:
+                t = (bound - prev[axis]) / (cur[axis] - prev[axis])
+                clipped.append((prev[0] + (cur[0] - prev[0]) * t,
+                                prev[1] + (cur[1] - prev[1]) * t))
+            if cur_in:
+                clipped.append(cur)
+            prev, prev_in = cur, cur_in
+        out = clipped
+        if not out:
+            break
+    return out
+
+
+def _simplify(pts, tol):
+    """Douglas-Peucker; endpoints always kept."""
+    if len(pts) <= 2:
+        return list(pts)
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        d, _ = max((_pt_seg(pts[k], pts[i], pts[j])[0], k)
+                   for k in range(i + 1, j))
+        k = max(range(i + 1, j),
+                key=lambda m: _pt_seg(pts[m], pts[i], pts[j])[0])
+        if d > tol:
+            keep[k] = True
+            stack.append((i, k))
+            stack.append((k, j))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def build_river_water() -> list[dict]:
+    """Named-river reaches + Wheeler Lake surface from the OSM snapshot.
+
+    Appended after the corridor records so existing water records keep
+    their order and bytes. Geometry is real OSM only, clipped to the
+    backdrop/terrain rects above; nothing is invented to fill the map.
+    """
+    snap_path = ROOT / "data" / "rogersville_osm.json"
+    if not snap_path.exists():
+        return []
+    snap = json.loads(snap_path.read_text(encoding="utf-8"))
+    records: list[dict] = []
+    for entry in snap.get("water", []):
+        name = entry.get("name") or ""
+        coords = entry.get("coords") or []
+        if len(coords) < 2:
+            continue
+        scene = [geo.latlon_to_meters(lat, lon, geo.PROJECT_ORIGIN_LAT,
+                                      geo.PROJECT_ORIGIN_LON)
+                 for lat, lon in coords]
+        if name in RIVER_NAMES and not entry.get("is_polygon"):
+            runs = _clip_line_to_rect(scene, BACKDROP_RECT)
+            for k, run in enumerate(runs):
+                run = _simplify(run, 8.0)
+                if len(run) < 2:
+                    continue
+                records.append({
+                    "id": f"osm/way/{entry['id']}"
+                          + (f"#{k}" if len(runs) > 1 else ""),
+                    "kind": "water_line",
+                    "name": name,
+                    "water": "river",
+                    "geom": [[round(x, 2), round(y, 2)] for x, y in
+                             (geo.scene_to_utm(px, py) for px, py in run)],
+                    "src": ["osm"],
+                    "conf": "measured",
+                    "scope": "backdrop",
+                })
+        elif entry.get("id") == WHEELER_RELATION and entry.get("is_polygon"):
+            ring = scene[:-1] if scene[0] == scene[-1] else scene
+            clipped = _clip_ring_to_rect(ring, TERRAIN_RECT)
+            if len(clipped) < 3:
+                continue
+            area = abs(sum(
+                clipped[i][0] * clipped[(i + 1) % len(clipped)][1]
+                - clipped[(i + 1) % len(clipped)][0] * clipped[i][1]
+                for i in range(len(clipped))) / 2)
+            if area < 10000:  # shoreline slivers outside the lake arm
+                continue
+            ring = _simplify(clipped + [clipped[0]], 4.0)
+            records.append({
+                "id": f"osm/relation/{WHEELER_RELATION}",
+                "kind": "water_area",
+                "name": "Wheeler Lake",
+                "water": "river",
+                "geom": [[round(x, 2), round(y, 2)] for x, y in
+                         (geo.scene_to_utm(px, py) for px, py in ring)],
+                "src": ["osm"],
+                "conf": "measured",
+                "scope": "terrain",
+            })
+    return records
+
+
 def build_water(osm_ways: list[dict], nodes: dict, corridor: wd.TownCorridor) -> list[dict]:
     records: list[dict] = []
     for way in osm_ways:
@@ -884,7 +1050,7 @@ def main(argv: list[str] | None = None) -> int:
             "crs": geo.PROJECT_CRS,
             "built": BUILT,
             "generator": GENERATOR,
-            "records": build_water(ways, nodes, corridor),
+            "records": build_water(ways, nodes, corridor) + build_river_water(),
         },
     }
 
