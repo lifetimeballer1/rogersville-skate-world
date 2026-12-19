@@ -236,6 +236,16 @@ export function homePorchFixtureBounds(houseSpec = HOUSE_SPEC) {
   };
 }
 
+// The front door leaf hangs at the south jamb on the east face and swings out
+// over the porch, so its sweep stays clear of every fixture.
+export function homeDoorSwingRect(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
+  const dy = houseSpec.door_scene[1];
+  const door = houseSpec.openings && houseSpec.openings.front_door;
+  const leaf = Math.max(1.2, Number(door && door.width) || 1.2);
+  return { x0: b.x1, x1: b.x1 + leaf + 0.1, y0: dy - leaf / 2, y1: dy + leaf / 2 };
+}
+
 const HOME_PORCH_STEP_CLEAR_M = 0.1;
 
 function homeRectDistance(x, y, r) {
@@ -408,6 +418,9 @@ export function validateHomePorch(type, fp, pieces = [], footprintOf = null,
     y0: steps.y0 - HOME_PORCH_STEP_CLEAR_M, y1: steps.y1 + HOME_PORCH_STEP_CLEAR_M,
   })) {
     return { ok: false, reason: 'porch-steps', message: 'Keep the front steps clear' };
+  }
+  if (rectOverlap(r, homeDoorSwingRect(houseSpec))) {
+    return { ok: false, reason: 'door-swing', message: 'Keep the front door swing clear' };
   }
   const porch = homePorchBounds(houseSpec);
   const rects = [r];

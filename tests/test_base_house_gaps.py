@@ -117,6 +117,29 @@ def test_home_fixtures_use_wired():
         assert f"starterAct.kind === '{kind}'" in game, f"E key handler lacks {kind}"
 
 
+def test_home_safety_door_raid_rubble_save():
+    out = run_node("home_safety_test.mjs")
+    assert "PASS home safety:" in out
+    site = SITE_JS.read_text(encoding="utf-8")
+    assert "export function homeDoorSwingRect" in site
+    assert "Keep the front door swing clear" in site
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    for name in (
+        "function homeFixtureZoneOfPiece", "function houseObstacleRects",
+        "function homeInteriorStandPoint", "getObstacles: () => houseObstacleRects()",
+        "homeInterior: zone === 'interior'", "homeStand", "RAID_DMG.board_rack",
+        "if (BASE_WALKTHROUGH.has(p.type) && !homeFixtureZoneOfPiece(p)) continue;",
+    ):
+        assert name in game, f"{name} missing from web/game.js"
+    raid = (ROOT / "web" / "night_raid.js").read_text(encoding="utf-8")
+    for name in (
+        "function hitInterior", "function setupInteriorTarget",
+        "function beginInteriorRaid", "function onInteriorTargetDestroyed",
+        "function goStashOrLeave", "homeInterior", "homeStand",
+    ):
+        assert name in raid, f"{name} missing from web/night_raid.js"
+
+
 def expected_node_names_from_js() -> list[str]:
     src = SITE_JS.read_text(encoding="utf-8")
     m = re.search(r"EXPECTED_GLB_NODE_NAMES\s*=\s*Object\.freeze\(\[(.*?)\]\)", src, re.S)

@@ -7981,7 +7981,9 @@ function rebuildBaseColliders() {
   const liveGateKeys = new Set();
   for (const p of base.listPieces()) {
     if (BASE_OPENABLE.has(p.type)) liveGateKeys.add(gateKeyOf(p));
-    if (BASE_WALKTHROUGH.has(p.type)) continue;
+    // Home fixtures are solid even when their base type is walkthrough
+    // (campfire/bedroll): the 0.8 m clear-path rule keeps them navigable.
+    if (BASE_WALKTHROUGH.has(p.type) && !homeFixtureZoneOfPiece(p)) continue;
     if (!(p.hp > 0)) continue; // Phase E rubble: destroyed pieces never collide
     if (BASE_OPENABLE.has(p.type) && gates[gateKeyOf(p)]) continue; // open gate/door passes
     const fp = base.footprint(p.type, p.cell, p.rot);
@@ -8002,6 +8004,21 @@ function rebuildBaseColliders() {
   window.__rsw.houseColliders = houseColliderCount;
   if (base && typeof base.refreshModels === 'function') base.refreshModels();
   rebuildGateVisuals();
+}
+// Raider path obstacles for the house: the live wall, post, woodpile, rack and
+// door colliders. An open front door leaves the door gap passable so raiders
+// can use the 1.2 m aisle; a closed or barricaded door keeps it blocked.
+function houseObstacleRects() {
+  if (!baseHouse || typeof baseHouse.getColliders !== 'function') return housePathObstacles();
+  const out = [];
+  for (const c of baseHouse.getColliders()) {
+    const r = c && c.rect;
+    if (!r || !Number.isFinite(r.cx) || !Number.isFinite(r.cy)) continue;
+    const w = Number(r.w) || 0, d = Number(r.d) || 0;
+    if (w <= 0 || d <= 0) continue;
+    out.push({ x0: r.cx - w / 2, x1: r.cx + w / 2, y0: r.cy - d / 2, y1: r.cy + d / 2 });
+  }
+  return out;
 }
 // Phase D (§5): the module's gate posts are static; the shell draws the
 // moving leaf. A CLOSED gate gets the rust-orange panel across its opening;
@@ -8530,7 +8547,7 @@ let raidObjectiveHold = '';
 let pendingDawn = null; // dawn UI deferred while building (skyhoist)
 let dawnWarned = false; // save-fail dawn warning fired this streak (dawnorder S0)
 let lastRaidReport = null;
-const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
+const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5, board_rack: 10 };
 // E2 T5: S(day) = min(7, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
 // tier damage table is S=3-based); cadence every 3rd night from day 4. Cap 7
 // (pacing audit R2): max gate dmg 105 < 120 hp, so a repaired gate is never
@@ -8740,8 +8757,18 @@ function houseInRaidBase() {
   return !!(site && site.id === HOME_1205_SITE_ID);
 }
 function raidDefensePieces() {
-  const real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
+  let real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
   if (!houseInRaidBase()) return real;
+  // Home fixtures carry their home zone and the clear aisle stand for the
+  // live night raid: interior ones can be ransacked, porch ones stay obstacles.
+  const stand = homeInteriorStandPoint(baseHouse && baseHouse.spec);
+  real = real.map((p) => {
+    const zone = homeFixtureZoneOfPiece(p);
+    if (!zone) return p;
+    const copy = { ...p, homeFixture: true, homeInterior: zone === 'interior' };
+    if (zone === 'interior' && stand) copy.homeStand = { x: stand.x, y: stand.y };
+    return copy;
+  });
   return real.concat(houseRaidPieces(baseHouse));
 }
 function raidFootprintOf(p) {
@@ -8853,6 +8880,7 @@ function resolveRaidNight(reason) {
     interior('campfire', RAID_DMG.campfire);
     interior('garden_plot', RAID_DMG.garden_plot);
     interior('bedroll', RAID_DMG.bedroll);
+    interior('board_rack', RAID_DMG.board_rack);
     stealEligible = !!stash;
   }
   const res = applyBaseDamage(entries);
@@ -9422,6 +9450,8 @@ function initBase() {
   window.__rsw.syncBaseStash = syncBaseStash;
   window.__rsw.stealFromBaseStash = stealFromBaseStash;
   window.__rsw.homeFixtureSpots = () => (baseHouse && baseHouse.spec ? homeFixtureSpots(baseHouse.spec).map((s) => ({ ...s })) : []);
+  window.__rsw.homeFixtureZone = homeFixtureZoneOfPiece;
+  window.__rsw.houseObstacleRects = houseObstacleRects;
   window.__rsw.homeFixtureState = () => {
     const site = base && base.getSite ? base.getSite() : null;
     const s = site ? readHomeFixtureSite(site.id) : null;
@@ -9921,6 +9951,31 @@ function campfireConsideredLit(piece) {
 }
 function boardRackConsideredRacked(piece) {
   return homeFixtureSpotFlag(piece, 'board_rack', 'rack');
+}
+// Zone of a home fixture on the claimed starter-home site: 'interior' inside
+// the wall inner faces, 'porch' on the front apron, else ''. Used by the base
+// colliders (all home fixtures stop bodies) and by night raids (interior
+// fixtures are ransacked).
+function homeFixtureZoneOfPiece(piece) {
+  if (!piece || !baseHouse || !baseHouse.spec) return '';
+  if (!base || !base.isLoaded || !base.isLoaded()) return '';
+  const site = base.getSite ? base.getSite() : null;
+  if (!site || site.id !== baseHouse.siteId) return '';
+  if (!HOME_INTERIOR_TYPES.includes(piece.type)) return '';
+  const fp = base.footprint(piece.type, piece.cell, piece.rot);
+  if (!fp) return '';
+  const spec = baseHouse.spec;
+  const inner = homeInteriorBounds(spec);
+  if (fp.cx >= inner.x0 && fp.cx <= inner.x1 && fp.cy >= inner.y0 && fp.cy <= inner.y1) return 'interior';
+  const porch = homePorchBounds(spec);
+  if (fp.cx >= porch.x0 && fp.cx <= porch.x1 && fp.cy >= porch.y0 && fp.cy <= porch.y1) return 'porch';
+  return '';
+}
+// Safe interior stand for night raiders: the middle of the 1.2 m front-door
+// aisle, which home placement always keeps clear.
+function homeInteriorStandPoint(spec = baseHouse && baseHouse.spec) {
+  if (!spec || !spec.body || !spec.door_scene) return null;
+  return { x: spec.body.x1 - 1.0, y: spec.door_scene[1] };
 }
 // The placed workbench, bedroll, stash, water collector, campfire and board
 // rack inside the starter house and on its porch are usable with the one
@@ -13320,7 +13375,7 @@ function initSurvival(poisData, siteData) {
     },
     getPieces: () => raidDefensePieces(),
     footprintOf: (p) => raidFootprintOf(p),
-        getObstacles: () => housePathObstacles(),
+    getObstacles: () => houseObstacleRects(),
     collideBody: (x, y, r) => collideBodyPush(x, y, r),
     actorModel: (index) => {
       const keys = ['night', 'nightB', 'nightC'];
