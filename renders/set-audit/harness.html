@@ -1,0 +1,179 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>set-audit contact sheets</title>
+<style>html,body{margin:0;background:#101010;color:#eee;font:11px monospace}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../web/three.module.js","three/addons/":"../../web/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// In-game light presets from web/visual_grade.js (Noon = day, Night = night).
+// ACES tone mapping + exposure from web/game.js. World post (vignette/bloom/grain) is not applied.
+const PHASES = {
+  day:   { sky: 0xd8cdb2, sun: 0xffd2a0, sunI: 3.25, sunDir: [-55, 78, -85], hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48, exp: 0.94, tag: 'Noon' },
+  night: { sky: 0x10202f, sun: 0xb4c6da, sunI: 1.74, sunDir: [-30, 85, -60],  hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97, tag: 'Night' },
+};
+const GROUND = 0x6b6055;
+const LABEL_H = 13;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: GROUND, roughness: 1, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const loader = new GLTFLoader();
+let current = null;
+
+async function loadAsset(file) {
+  const gltf = await loader.loadAsync('../../' + file);
+  const root = gltf.scene;
+  let mixer = null;
+  const clips = gltf.animations || [];
+  const clip = clips.find(a => /^idle$/i.test(a.name)) || clips.find(a => /idle/i.test(a.name)) || null;
+  if (clip) { mixer = new THREE.AnimationMixer(root); mixer.clipAction(clip).play(); mixer.setTime(0.2); }
+  root.updateMatrixWorld(true);
+  return { root, mixer, clip: clip ? clip.name : null };
+}
+
+function setPhase(p) {
+  hemi.color.set(p.hemiSky); hemi.groundColor.set(p.hemiGround); hemi.intensity = p.hemiI;
+  sun.color.set(p.sun); sun.intensity = p.sunI;
+  renderer.toneMappingExposure = p.exp;
+  scene.background = new THREE.Color(p.sky);
+}
+
+const _d = new THREE.Vector3();
+function frame(cam, box, dirArr, margin) {
+  const c = box.getCenter(new THREE.Vector3());
+  const d = _d.set(dirArr[0], dirArr[1], dirArr[2]).normalize();
+  const up0 = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(up0, d).normalize();
+  const up = new THREE.Vector3().crossVectors(d, right).normalize();
+  const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+  const tanH = tanV * cam.aspect;
+  let dist = 0.1;
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3((i & 1) ? box.max.x : box.min.x, (i & 2) ? box.max.y : box.min.y, (i & 4) ? box.max.z : box.min.z).sub(c);
+    const x = Math.abs(p.dot(right)), y = Math.abs(p.dot(up)), z = p.dot(d);
+    dist = Math.max(dist, z + x / tanH, z + y / tanV);
+  }
+  dist *= margin;
+  cam.position.copy(c).addScaledVector(d, dist);
+  cam.lookAt(c);
+  cam.near = Math.max(0.01, dist / 200);
+  cam.far = dist * 4 + 60;
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld(true);
+  return c;
+}
+
+function clearAsset() {
+  if (current) { scene.remove(current); current = null; }
+}
+
+async function renderGrid(group, phase) {
+  const p = PHASES[phase];
+  setPhase(p);
+  const cols = group.cols, cw = group.cellW, ch = group.cellH;
+  const rows = Math.ceil(group.ids.length / cols);
+  const W = cols * cw, H = rows * (ch + LABEL_H);
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#14100c'; ctx.fillRect(0, 0, W, H);
+  const cam = new THREE.PerspectiveCamera(38, cw / ch, 0.05, 300);
+  renderer.setSize(cw, ch, false);
+  for (let i = 0; i < group.ids.length; i++) {
+    clearAsset();
+    const a = await loadAsset(group.file[i]);
+    current = a.root; scene.add(current);
+    const box = new THREE.Box3().setFromObject(current, true);
+    ground.position.y = box.min.y - 0.004;
+    const c = frame(cam, box, [-0.5, 0.32, -1.0], 1.07);
+    sun.target.position.copy(c);
+    sun.position.copy(c).addScaledVector(_d.set(...p.sunDir).normalize(), 80);
+    sun.target.updateMatrixWorld();
+    renderer.render(scene, cam);
+    const x = (i % cols) * cw, y = Math.floor(i / cols) * (ch + LABEL_H);
+    ctx.drawImage(renderer.domElement, x, y, cw, ch);
+    ctx.fillStyle = '#14100c'; ctx.fillRect(x, y + ch, cw, LABEL_H);
+    ctx.fillStyle = '#efe5cf'; ctx.font = '7.5px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.fillText(group.labels[i][0].slice(0, 30), x + 3, y + ch + LABEL_H / 2 + 0.5);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#b9ad94'; ctx.fillText(group.labels[i][1], x + cw - 3, y + ch + LABEL_H / 2 + 0.5);
+  }
+  clearAsset();
+  return out;
+}
+
+async function renderLineup(group, phase) {
+  const p = PHASES[phase];
+  setPhase(p);
+  clearAsset();
+  const W = group.w, H = group.h;
+  const n = group.ids.length, sp = group.spacing;
+  const roots = [];
+  for (let i = 0; i < n; i++) {
+    const a = await loadAsset(group.file[i]);
+    a.root.position.x = (i - (n - 1) / 2) * sp;
+    a.root.updateMatrixWorld(true);
+    scene.add(a.root); roots.push(a.root);
+  }
+  const all = new THREE.Box3();
+  for (const r of roots) all.union(new THREE.Box3().setFromObject(r, true));
+  ground.position.y = all.min.y - 0.004;
+  const cam = new THREE.PerspectiveCamera(group.fov || 30, W / H, 0.05, 300);
+  renderer.setSize(W, H, false);
+  const c = frame(cam, all, group.dir || [-0.42, 0.14, -1.0], 1.04);
+  sun.target.position.copy(c);
+  sun.position.copy(c).addScaledVector(_d.set(...p.sunDir).normalize(), 80);
+  sun.target.updateMatrixWorld();
+  renderer.render(scene, cam);
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(renderer.domElement, 0, 0, W, H);
+  // labels projected under each figure
+  const boxes = roots.map(r => new THREE.Box3().setFromObject(r, true));
+  ctx.font = '8px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'bottom';
+  for (let i = 0; i < n; i++) {
+    const b = boxes[i];
+    const v = new THREE.Vector3((b.min.x + b.max.x) / 2, all.min.y, (b.min.z + b.max.z) / 2).project(cam);
+    const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+    const lines = group.labels[i];
+    ctx.textAlign = 'center';
+    lines.forEach((txt, k) => {
+      const ty = Math.min(H - 3, sy + 10 + k * 10);
+      const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = 'rgba(20,16,12,0.72)'; ctx.fillRect(sx - tw / 2 - 2, ty - 8, tw + 4, 9);
+      ctx.fillStyle = k === 0 ? '#efe5cf' : '#b9ad94'; ctx.fillText(txt, sx, ty);
+    });
+  }
+  for (const r of roots) scene.remove(r);
+  return out;
+}
+
+async function save(name, canvas) {
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  const r = await fetch('/__save?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  return r.ok ? blob.size : -1;
+}
+
+window.__render = async (sheet, groupName) => {
+  const data = await (await fetch('sheets.json')).json();
+  const group = data.groups[groupName];
+  const res = { sheet, group: groupName, files: [] };
+  for (const phase of ['day', 'night']) {
+    const canvas = group.mode === 'lineup' ? await renderLineup(group, phase) : await renderGrid(group, phase);
+    const name = `${sheet}-${phase}.png`;
+    res.files.push([name, await save(name, canvas), canvas.width, canvas.height]);
+    if (group.mode === 'lineup') document.body.appendChild(canvas);
+  }
+  return res;
+};
+window.__ready = true;
+</script>
