@@ -5147,6 +5147,15 @@ function paintTerrainVertexColors(terrainMeshes) {
   };
 }
 
+// Night factor for the road lift: the same 0..1 night amount visual_lighting
+// uses (Noon 0, Dusk 0.68, Night 1). Shared uniform so every road material
+// reads one value; set again whenever the time-of-day preset or survival day
+// clock changes.
+let rswRoadNightU = null;
+function rswSetRoadNight(v) {
+  if (rswRoadNightU) rswRoadNightU.value = Math.max(0, Math.min(1, Number(v) || 0));
+}
+
 function applyRoadPaintToTerrain(terrainMeshes, net) {
   if (!net || !terrainMeshes || !terrainMeshes.length) return 0;
   const mats = new Set();
@@ -5166,7 +5175,15 @@ uniform vec3 uRoadYellow;
 uniform vec3 uRoadWhite;
 uniform vec3 uRoadShoulder;
 uniform vec3 uRoadSidewalk;
+uniform vec3 uRoadTrack;
+uniform vec3 uRoadTar;
+uniform vec3 uRoadInk;
+uniform vec3 uRoadJoint;
+uniform vec3 uRoadGutter;
+uniform float uRoadNight;
 float rswRoadMask;
+float rswRoadWet;
+vec3 rswLift;
 
 float rswHash12(vec2 q) {
   return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
@@ -5177,9 +5194,26 @@ float rswNoise2(vec2 q) {
   return mix(mix(rswHash12(i), rswHash12(i + vec2(1.0, 0.0)), f.x),
              mix(rswHash12(i + vec2(0.0, 1.0)), rswHash12(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// Sin-free hash and value noise for the road reskin only: same look as
+// rswNoise2, about four ALU ops per corner instead of a sin(). The existing
+// terrain wash, edge and tuft noise stay on rswNoise2 so ground outside the
+// road is unchanged.
+float rswHash12b(vec2 q) {
+  vec2 p = fract(q * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float rswNoise2b(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rswHash12b(i), rswHash12b(i + vec2(1.0, 0.0)), f.x),
+             mix(rswHash12b(i + vec2(0.0, 1.0)), rswHash12b(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 void rswPaintRoad(inout vec3 col) {
   rswRoadMask = 0.0;
+  rswRoadWet = 0.0;
+  rswLift = vec3(0.0);
   vec2 p = vRoadMapPos;
   // Hand-painted terrain wash: cut saturated greens, warm the whole surface
   // and break the smooth tiling with two world-stable brush washes and a
@@ -5206,11 +5240,13 @@ void rswPaintRoad(inout vec3 col) {
   int count = int(info.y + 0.5);
   if (count <= 0) return;
   // 10-30 cm ragged edge at two world-space scales, computed once per road
-  // pixel so no extra noise is paid per road segment.
-  float rag = (rswNoise2(p * 4.6) - 0.5) * 0.24
-            + (rswNoise2(p * 10.5 + 3.7) - 0.5) * 0.12;
+  // pixel so no extra noise is paid per road segment. Same amplitude and
+  // scales as before; the road-only sin-free noise keeps 8 sin() calls off
+  // road pixels.
+  float rag = (rswNoise2b(p * 4.6) - 0.5) * 0.24
+            + (rswNoise2b(p * 10.5 + 3.7) - 0.5) * 0.12;
   float asphalt = 0.0, shoulder = 0.0, sidewalk = 0.0;
-  float bestNorm = 1e9, bestW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
+  float bestNorm = 1e9, bestW = 0.0, bestRawW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
   float coverId = -1.0, otherCover = 0.0;
   for (int k = 0; k < ${maxSeg}; k++) {
     if (k >= count) break;
@@ -5248,15 +5284,56 @@ void rswPaintRoad(inout vec3 col) {
     }
     float norm = max(dEff, 0.0) / max(hwEff, 0.1);
     if (norm < bestNorm) {
-      bestNorm = norm; bestW = hwEff; bestDist = dEff;
+      bestNorm = norm; bestW = hwEff; bestRawW = hw; bestDist = dEff;
       bestS = sAlong; bestCode = code; bestShoulder = shoulderW;
     }
   }
   vec3 base = col;
-  vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, clamp((bestW - 3.0) / 5.5, 0.0, 1.0));
-  vec3 shoulderCol = mix(uRoadShoulder, uRoadSidewalk, step(0.9, bestShoulder));
+  // Road reskin: colours from Jesce's road sheet, painted in road space
+  // (s along the road, d across it, metres). Two cheap two-hash noises: broad
+  // value bands across the road and vertical brush streaks. No texture fetch,
+  // no new pass, only what reads at phone size.
+  float rid0 = floor(bestCode / 8.0);
+  float bD = bestDist * 0.33;
+  float bF = fract(bD);
+  float bS = floor(bestS * 0.13 + rid0 * 4.1);
+  float bandN = mix(rswHash12b(vec2(floor(bD), bS)), rswHash12b(vec2(floor(bD) + 1.0, bS)), bF);
+  float brushN = rswHash12b(vec2(floor(bestDist * 3.2), floor(bestS * 0.16 + rid0 * 3.1)));
+  float latN = clamp(bestDist / max(bestW, 0.1), 0.0, 1.0);
+  // Surface class from the road geometry only: wide road (the white edge
+  // lines live at 7.9 m+ half width), rural road (no sidewalk, 0.6 m dirt
+  // shoulder, not the wide highway), otherwise town street.
+  float wideK = step(7.9, bestRawW);
+  float ruralK = (1.0 - step(0.5, sidewalk)) * (1.0 - wideK) * step(0.4, bestShoulder);
+  float wearMix = brushN * 0.6 + bandN * 0.4;
+  float chips = clamp((wearMix - 0.34) * 3.6, 0.0, 1.0);
+  // Asphalt: sheet base colour, soft value bands and vertical brush streaks,
+  // worn tyre tracks, dark tar patch and ink cracks.
+  vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, wideK);
+  float band = smoothstep(0.36, 0.74, bandN);
+  asphaltCol *= 0.80 + band * 0.36;
+  asphaltCol *= 0.92 + (brushN - 0.5) * 0.22;
+  float track = max(0.0, 1.0 - abs(latN - 0.52) * 8.0);
+  asphaltCol = mix(asphaltCol, uRoadTrack, track * (0.36 + 0.16 * chips));
+  // Dark tar patch: peak of the broad noise, softened on rural.
+  float blob = clamp((bandN - 0.70) * 8.0, 0.0, 1.0) * (1.0 - ruralK * 0.35);
+  asphaltCol = mix(asphaltCol, uRoadTar, blob * 0.85);
+  // Ink cracks: dark contour lines where the broad noise crosses levels,
+  // faded with the pixel footprint so they never shimmer far away.
+  float ink = max(0.0, 1.0 - abs(fract(bandN * 3.0 + 0.25) - 0.5) * 55.0)
+            * clamp(1.0 - aa * 4.0, 0.0, 1.0);
+  asphaltCol = mix(asphaltCol, uRoadInk, ink * 0.80);
+  // Shoulder: dusty pale dirt with wash.
+  vec3 shoulderCol = uRoadShoulder * (0.90 + bandN * 0.18);
+  // Sidewalk: pale grey slabs with ink joints every 1.5 m along the road and
+  // a joint down the middle of the walk.
+  vec3 sidewalkCol = uRoadSidewalk * (0.92 + bandN * 0.13);
+  float jAlong = abs(fract(bestS * 0.6667 + 0.37) - 0.5) * 1.5;
+  float jDist = min(jAlong, abs(bestDist - bestW - 0.75));
+  float joint = 1.0 - smoothstep(0.022, 0.022 + aa * 1.6, jDist);
+  sidewalkCol = mix(sidewalkCol, uRoadJoint, joint * 0.82);
   base = mix(base, shoulderCol, shoulder);
-  base = mix(base, uRoadSidewalk, sidewalk);
+  base = mix(base, sidewalkCol, sidewalk);
   base = mix(base, asphaltCol, asphalt);
   float white = 0.0, yellow = 0.0;
   if (bestNorm < 1.5 && otherCover < 0.5) {
@@ -5277,17 +5354,25 @@ void rswPaintRoad(inout vec3 col) {
       yellow = (1.0 - smoothstep(lw - aa * 0.5, lw + aa * 0.5, bestDist)) * dash * asphalt;
     }
   }
-  base = mix(base, uRoadWhite, white);
-  base = mix(base, uRoadYellow, yellow);
+  // Chipped line paint: worn patches fade toward the asphalt and break into
+  // chips from the same brush and band noise. Rural yellow lines chip
+  // sparser; wide-road white edge lines wear a little more.
+  float keep = 0.32 + 0.68 * chips;
+  float yKeep = keep * mix(1.0, 0.22 + 0.78 * chips, ruralK);
+  float wKeep = keep * (1.0 - wideK * 0.18 * wearMix);
+  base = mix(base, uRoadWhite, white * wKeep);
+  base = mix(base, uRoadYellow, yellow * yKeep);
   // Painted road patina: same wash data, dunks the asphalt and markings into
   // one hand-painted value family without adding draws or samples.
-  // Sunken-bed read (no geometry change): a soft gutter shadow just inside the
-  // asphalt edge and a shallow dark lip outside it, then grass tufts overhang
-  // the outer edge so grass meets the road instead of stopping at it.
-  float edgeIn = smoothstep(bestW - 0.55, bestW, bestDist) * asphalt;
-  base *= 1.0 - 0.20 * edgeIn;
+  // Sunken-bed read (no geometry change): the sheet gutter colour in a band
+  // just inside the asphalt edge and a dusty dirt lip outside it, then grass
+  // tufts overhang the outer edge so grass meets the road instead of stopping
+  // at it.
+  float edgeIn = smoothstep(bestW - 0.85, bestW - 0.04, bestDist) * asphalt;
+  base = mix(base, uRoadGutter, edgeIn * 0.80);
+  rswRoadWet = edgeIn;
   float lip = (1.0 - smoothstep(bestW + 0.02, bestW + 0.48, bestDist)) * (1.0 - asphalt) * step(bestNorm, 2.2);
-  base *= 1.0 - 0.15 * lip;
+  base = mix(base, uRoadShoulder * 0.94, lip * 0.45);
   float sideEdge = bestW + (sidewalk > 0.5 ? 1.5 : bestShoulder);
   float tuftH = rswNoise2(vec2(p.x * 2.3, p.y * 2.3) + 7.4) * 0.55
               + rswNoise2(vec2(p.x * 5.7, p.y * 5.7) + 1.1) * 0.45;
@@ -5301,15 +5386,24 @@ void rswPaintRoad(inout vec3 col) {
   base *= 0.92 + washA * 0.14 + washB * 0.08;
   col = base;
   rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
+  // Ambient lift on the road surface only: the street sits in deep shade, so
+  // the paint is also added as unlit light (emissive) to read like the sheet.
+  rswLift = base * rswRoadMask * 1.05 * (1.0 - 0.62 * uRoadNight);
 }
 `;
+  // Jesce's road sheet palette: the base colours of every road surface.
   const colors = {
-    uRoadAsphalt: new THREE.Color('#767065'),
-    uRoadAsphaltWide: new THREE.Color('#6c665b'),
-    uRoadYellow: new THREE.Color('#c8a55e'),
-    uRoadWhite: new THREE.Color('#dbd1bd'),
-    uRoadShoulder: new THREE.Color('#938875'),
-    uRoadSidewalk: new THREE.Color('#b9ae9b'),
+    uRoadAsphalt: new THREE.Color('#6d635b'),
+    uRoadAsphaltWide: new THREE.Color('#5d544e'),
+    uRoadYellow: new THREE.Color('#d6b254'),
+    uRoadWhite: new THREE.Color('#e4dcd0'),
+    uRoadShoulder: new THREE.Color('#c8b8a2'),
+    uRoadSidewalk: new THREE.Color('#c2bab0'),
+    uRoadTrack: new THREE.Color('#524841'),
+    uRoadTar: new THREE.Color('#3d332d'),
+    uRoadInk: new THREE.Color('#2b211c'),
+    uRoadJoint: new THREE.Color('#4a403a'),
+    uRoadGutter: new THREE.Color('#4e433c'),
   };
   let hooked = 0;
   for (const mat of mats) {
@@ -5321,6 +5415,8 @@ void rswPaintRoad(inout vec3 col) {
       shader.uniforms.uRoadCellTex = { value: net.cellTex };
       shader.uniforms.uRoadListTex = { value: net.listTex };
       shader.uniforms.uRoadDataTex = { value: net.dataTex };
+      if (!rswRoadNightU) rswRoadNightU = { value: lighting && lighting.debug ? lighting.debug().night : 0 };
+      shader.uniforms.uRoadNight = rswRoadNightU;
       for (const [k, v] of Object.entries(colors)) shader.uniforms[k] = { value: v };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vRoadMapPos;')
@@ -5342,9 +5438,11 @@ void rswPaintRoad(inout vec3 col) {
             vec3 rswCol = diffuseColor.rgb; rswPaintRoad(rswCol); diffuseColor.rgb = rswCol;
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor = mix(roughnessFactor, 0.82, rswRoadMask);`);
+          roughnessFactor = mix(roughnessFactor, mix(0.88, 0.56, rswRoadWet), rswRoadMask);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += rswLift;`);
     };
-    mat.customProgramCacheKey = () => 'rsw-road-paint-v3';
+    mat.customProgramCacheKey = () => 'rsw-road-paint-v5';
     mat.needsUpdate = true;
     hooked++;
   }
@@ -9902,6 +10000,7 @@ function applyTimeOfDay(name, silent) {
   renderer.toneMappingExposure = p.exposure;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
+  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -9934,6 +10033,7 @@ function syncSurvivalVisualTod(force) {
   if (window.__rsw) window.__rsw.timeOfDay = name;
   if (atmosphere) atmosphere.setPreset(name, p);
   if (lighting) lighting.setPreset(name, p);
+  rswSetRoadNight(lighting && lighting.debug ? lighting.debug().night : 0);
   if (dressing) dressing.setPreset(name);
   if (worldDressing) worldDressing.setPreset(name);
   if (vfx) vfx.setPreset(name);
@@ -13437,7 +13537,10 @@ function frame(t) {
       if (lighting && lighting.setNight) {
         // Same night amount that lights the lamps: new models lift as the
         // moon takes over, and stay authored in daylight (player_look.js).
-        setModelLookNight(lighting.setNight(nightP));
+        // The road lift reads the same night amount so the paint dims at night.
+        const rswNightAmt = lighting.setNight(nightP);
+        setModelLookNight(rswNightAmt);
+        rswSetRoadNight(rswNightAmt);
       }
     }
     if (baseBuildUi) baseBuildUi.update(dt, t);
