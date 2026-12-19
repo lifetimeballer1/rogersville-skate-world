@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>pickup phone viewer (built GLB, in-game Noon/Night light)</title>
+<style>html,body{margin:0;background:#101010;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../web/three.module.js","three/addons/":"../../web/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const q = new URLSearchParams(location.search);
+// In-game light presets from web/visual_grade.js (Noon = day, Night = night),
+// ACES tone mapping + exposure from web/game.js; world post not applied.
+const PHASES = {
+  day:   { sky: 0xd8cdb2, sun: 0xffd2a0, sunI: 3.25, sunDir: [-55, 78, -85], hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48, exp: 0.94 },
+  night: { sky: 0x10202f, sun: 0xb4c6da, sunI: 1.74, sunDir: [-30, 85, -60], hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97 },
+};
+const VIEWS = {
+  front_left:  [-10.0, 5.5, -13.5],
+  front_right: [ 10.0, 5.5, -13.5],
+};
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({ color: 0x6b6055, roughness: 1, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 300);
+const p = PHASES[q.get('mode') || 'day'] || PHASES.day;
+hemi.color.set(p.hemiSky); hemi.groundColor.set(p.hemiGround); hemi.intensity = p.hemiI;
+sun.color.set(p.sun); sun.intensity = p.sunI;
+sun.target.position.set(0, 0.8, 0);
+sun.position.set(...p.sunDir).normalize().multiplyScalar(80);
+sun.target.updateMatrixWorld();
+renderer.toneMappingExposure = p.exp;
+scene.background = new THREE.Color(p.sky);
+const v = VIEWS[q.get('view') || 'front_left'] || VIEWS.front_left;
+camera.position.set(...v);
+camera.lookAt(0, 0.85, 0);
+camera.updateMatrixWorld();
+
+new GLTFLoader().load('../../models/pickup/pickup.glb', (gltf) => {
+  scene.add(gltf.scene);
+  gltf.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltf.scene, true);
+  ground.position.y = box.min.y - 0.004;
+  renderer.render(scene, camera);
+  window.__info = {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    bounds: { min: box.min.toArray(), max: box.max.toArray() },
+  };
+  window.__ready = true;
+}, undefined, (e) => { window.__error = String(e && e.message || e); });
+</script>

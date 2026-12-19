@@ -1,0 +1,13 @@
+start pickup build
+init_scene ok: scene=Pickup old_scenes=2 objects=0 mats=[mat_pickup,ink]
+flipped normals Rim_FL vol -0.009944
+flipped normals Rim_FR vol -0.009944
+flipped normals Rim_RL vol -0.009944
+flipped normals Rim_RR vol -0.009944
+build_parts n=84 tris=4056 col_steps=[1112, 203, 1105] scene_objs=84
+INK src_verts=2216 src_tris=3984 -> verts=2216 tris=3984 maxdisp=0.0350 clamped=16 grounded=24 dropped_inner=2384
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.blend 211397 bytes (clean single-scene blend, 84 parts + ink + root + wheel empties)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.glb 475020 bytes (463.9 KB) sha256=b1f7edc2a9d3c4aef35024d7a35321f48f7e1425f174a668aaf02023924a2651
+GLBCHECK mats=['ink', 'mat_pickup'] painted spec=0.200 rough=0.950 doubleSided=False | ink spec=0.000 rough=1.000 | meshes=2 prims=2 nodes=7 bytes=475020 sha=b1f7edc2a9d3c4aef35024d7a35321f48f7e1425f174a668aaf02023924a2651
+BUILD_DONE

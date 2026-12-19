@@ -1,0 +1,87 @@
+{
+ "shots": {
+  "pickup_final_ingame_day_front_left_390x844.png": {
+   "info": {
+    "calls": 3,
+    "triangles": 8042,
+    "bounds": {
+     "min": [
+      -1.0244451761245728,
+      0,
+      -2.9648168087005615
+     ],
+     "max": [
+      1.0244451761245728,
+      1.9140070676803589,
+      2.963871717453003
+     ]
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=day&view=front_left",
+   "out": "renders/pickup/pickup_final_ingame_day_front_left_390x844.png"
+  },
+  "pickup_final_ingame_night_front_left_390x844.png": {
+   "info": {
+    "calls": 3,
+    "triangles": 8042,
+    "bounds": {
+     "min": [
+      -1.0244451761245728,
+      0,
+      -2.9648168087005615
+     ],
+     "max": [
+      1.0244451761245728,
+      1.9140070676803589,
+      2.963871717453003
+     ]
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=night&view=front_left",
+   "out": "renders/pickup/pickup_final_ingame_night_front_left_390x844.png"
+  },
+  "pickup_final_ingame_day_front_right_390x844.png": {
+   "info": {
+    "calls": 3,
+    "triangles": 8042,
+    "bounds": {
+     "min": [
+      -1.0244451761245728,
+      0,
+      -2.9648168087005615
+     ],
+     "max": [
+      1.0244451761245728,
+      1.9140070676803589,
+      2.963871717453003
+     ]
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=day&view=front_right",
+   "out": "renders/pickup/pickup_final_ingame_day_front_right_390x844.png"
+  },
+  "pickup_final_ingame_night_front_right_390x844.png": {
+   "info": {
+    "calls": 3,
+    "triangles": 8042,
+    "bounds": {
+     "min": [
+      -1.0244451761245728,
+      0,
+      -2.9648168087005615
+     ],
+     "max": [
+      1.0244451761245728,
+      1.9140070676803589,
+      2.963871717453003
+     ]
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=night&view=front_right",
+   "out": "renders/pickup/pickup_final_ingame_night_front_right_390x844.png"
+  }
+ },
+ "errors": [],
+ "viewport": "390x844",
+ "glb": "models/pickup/pickup.glb"
+}

@@ -185,6 +185,58 @@ road-car lengths automatically. Their body materials should have `body` or
 `paint` in the name because only those materials get the parked car's colour.
 Other materials (glass, tyres, racks, cargo) keep their authored look.
 
+`pickup` was rebuilt in the ink-and-paint style as the template for the other
+10 old vehicles (`models/specs/pickup.md`; Drive Refs
+`roger-vehicles-ref-sheet.webp` section 03 Pickup Truck and
+`roger-pickup-trucks-ref-sheet.webp`, checked against the built GLB): faded
+cream single-cab, long-bed work pickup, 2.02 x 5.90 x 1.90 m, front -Z,
+ground-centre origin. 84 parts (78 hull, 6 detail: `Hood_Vent_L/R`,
+`Hood_Latch`, `Grille_Bar_1/2/3`): body shell, wood bed floor/planks/rails and
+6 stake posts, tailgate + latch + band, front clip/hood/ridge/cowl/fascia,
+3-bar grille, headlights/turn signals/tail lights, blank plate, cab
+roof/back/sides/A-pillars, opaque glass panes, handles, mirrors + arms, trim
+strips, side markers, 4 fender flares, 4 axle carriers, 4 tyres/rims and 4
+mudflaps. 4,056 paint tris + 3,984 ink tris = 8,040, 2 draws, 2 materials
+(`mat_pickup`, `ink`): wheels, glass, tail lights and trim are fused into
+`Pickup_Paint`. `Pickup_ink` is one merged shell over the 78 hull parts at
+0.014 m: `#2A1C14`, roughness 1.0, specular 0, backface cull, no `COLOR_0`,
+displacement capped at 0.035 m (16 clamped), 24 vertices grounded, 3,984 tris.
+`Pickup_Paint` uses one 1024 px clean 3-band atlas
+(`models/pickup/pickup-paint.png`, 20,311 bytes, 84 square tiles, used height
+878 px; cream `#CFC0A0`, wood `#8B6E4E`, steel `#7E8280`, glass `#6E7C84`,
+ochre `#B58A46`, brick `#8E4638`, rust `#9A5636`; no lettering, hatching,
+blobs, cracks, smear or `_filler`), saved-PNG PIL `convert("L")` min 48
+(floor 44+), Rec.709 min 48.00 (floor 40+), worst tile `Axle_Mount_FL`
+49.8 / 97.1; `Col` 3-step vertex colour on painted mesh only; painted
+`mat_pickup` roughness 0.95, metallic 0, Specular IOR Level 0.10 -> GLB
+`KHR_materials_specular` specularFactor 0.2, doubleSided false. Nodes (7):
+`Pickup_Root`, `Pickup_Paint`, `Pickup_ink`, `wheel_FL`, `wheel_FR`,
+`wheel_RL`, `wheel_RR` (empties at hub origins (-0.83, 0.40, -1.78), (0.83,
+0.40, -1.78), (-0.83, 0.40, 1.82), (0.83, 0.40, 1.82); geometry fused, so
+wheels stay fixed; glass opaque; no taillight glow). Checks:
+`models/pickup/build/precheck_layout.py` PRECHECK_OK;
+`models/_lib/audit_model.py` class vehicle 11/11 PASS (R01-R11);
+`tools/check_model_spec.py models/specs/pickup.md` PASS. Editable source
+`models/pickup/pickup.blend` (211,397 bytes, single `Pickup` scene, packed
+atlas, 84 separate parts + ink + root + wheel empties); GLB 475,020 bytes,
+SHA-256
+`b1f7edc2a9d3c4aef35024d7a35321f48f7e1425f174a668aaf02023924a2651`.
+Renders: `renders/pickup/pickup_final_{front,back,side,three_quarter,night_front}.png`,
+phone shots
+`pickup_final_ingame_{day,night}_front_{left,right}_390x844.png` (viewer
+`renders/pickup/in_game_viewer.html`, log `renders/pickup/in_game_run.log`,
+3 calls / 8,042 tris incl. ground, 0 errors), audit-lineup checks
+`pickup_final_in_audit_lineup_{day,night}.png`. Decision log: (1) single-cab
+long-bed work truck from both Drive sheets, no crew cab, rack or cargo;
+(2) keep game bounds 5.90 x 2.02 x 1.90 m instead of the sheet's ~5.08 m;
+(3) fuse wheels, glass, tail lights and trim into `Pickup_Paint` for 2
+materials / 2 draws, keeping the four `wheel_*` node names as empties and
+removing the old 4-material / 8-draw waiver; (4) lift cream to `#CFC0A0`
+for day/night readability and the luma floor; (5) build live piece by piece
+in the open Blender window on Air12_Lite (MCP), save a clean single-scene
+`.blend` with `libraries.write` without touching the old scene; (6) local
+`web/game.js` and `web/weapons.js` edits stay uncommitted.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs
