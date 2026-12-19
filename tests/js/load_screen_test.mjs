@@ -12,7 +12,7 @@ ok(t.progress() === 0, 'starts at 0');
 ok(!t.isReady(), 'not ready at start');
 t.tick('town', 1, 4);
 const p1 = t.progress();
-ok(p1 > 0 && p1 < 0.3, 'town quarter moves needle within its weight');
+ok(p1 > 0 && p1 < 0.2, 'town quarter moves needle within its weight');
 t.tick('town', 0, 4);
 ok(t.progress() === p1, 'progress never moves backwards');
 t.complete('town'); t.complete('items'); t.complete('layout'); t.complete('data');
@@ -46,6 +46,19 @@ ok(artUris.length === 2, 'portrait+landscape key art inlined as data URIs');
 for (const u of artUris) ok(u.length <= 60000, `inlined key art ${u.length}B under phone budget`);
 ok(html.includes('media="(orientation: portrait)"'), 'portrait variant selected by orientation (one download)');
 ok(html.includes('fetchpriority="high"'), 'key art high priority');
+
+
+// Menu unify + hidden loading (Tension 2026-12-19).
+ok(html.includes('title-sub') && html.includes('#title.overlay { background: #020203'),
+  'start menu: opaque noir, thin serif title + AFTER THE QUIET rule');
+ok(game.includes("bg.className = 'title-bg'"), 'menu shares load-screen art (cloned, ships once)');
+ok(game.includes('await loadBlenderMap()'), 'ready gates on Blender map swap (roads never seen loading)');
+ok(game.includes('await Promise.all([placementReady, scatterReady])')
+  && game.includes('await loadCars()') && game.includes('await initPlayerVehicles()'),
+  'ready gates on placement/scatter, cars, rider rigs');
+ok(game.includes('renderer.compile(scene, camera)'), 'shader compile warmup behind load screen');
+ok(!game.includes("queueBootTrickle('blender-map'"), 'map no longer trickles in after reveal');
+ok(html.includes('background: #020203;'), 'black body: no light flash before load screen');
 
 console.log(`load_screen_test: ${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);
