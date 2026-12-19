@@ -1,0 +1,60 @@
+{
+ "shots": {
+  "raider_fp5_ingame_390x844.png": {
+   "info": {
+    "calls": 6,
+    "triangles": 8466
+   },
+   "clips": [
+    "Bail",
+    "BikePedal",
+    "Brake",
+    "CarDrive",
+    "EmoteWave",
+    "Fall",
+    "Idle",
+    "IdleLook",
+    "Ollie",
+    "Point",
+    "Sit",
+    "SkateCruise",
+    "SkateGlide",
+    "SkateOllie",
+    "SkatePush",
+    "Victory",
+    "Walk"
+   ],
+   "url": "/renders/raider-night/in_game_viewer.html?char=raider-night&mode=night&clip=Idle&t=1.0&view=three_quarter_left",
+   "out": "C:\\Users\\Bubs\\.config\\freebuff-desktop\\local-projects\\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\\skate-refs\\renders\\raider-night\\raider_fp5_ingame_390x844.png"
+  },
+  "raider_fp5_ingame_front_right_390x844.png": {
+   "info": {
+    "calls": 6,
+    "triangles": 8466
+   },
+   "clips": [
+    "Bail",
+    "BikePedal",
+    "Brake",
+    "CarDrive",
+    "EmoteWave",
+    "Fall",
+    "Idle",
+    "IdleLook",
+    "Ollie",
+    "Point",
+    "Sit",
+    "SkateCruise",
+    "SkateGlide",
+    "SkateOllie",
+    "SkatePush",
+    "Victory",
+    "Walk"
+   ],
+   "url": "/renders/raider-night/in_game_viewer.html?char=raider-night&mode=night&clip=Idle&t=1.0&view=three_quarter_right",
+   "out": "C:\\Users\\Bubs\\.config\\freebuff-desktop\\local-projects\\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\\skate-refs\\renders\\raider-night\\raider_fp5_ingame_front_right_390x844.png"
+  }
+ },
+ "errors": [],
+ "viewport": "390x844"
+}

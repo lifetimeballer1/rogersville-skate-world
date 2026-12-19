@@ -1,0 +1,113 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>raider-night in-game check</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#1E2A32}canvas{display:block}</style>
+<script type="importmap">
+{"imports":{"three":"../../web/three.module.js","three/addons/":"../../web/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ?char=<model id> keeps one viewer for every raider variant.
+const q = new URLSearchParams(location.search);
+const CHAR = q.get('char') || 'raider-night';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9aa4ad);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
+const VIEWS = {
+  front: [0, 1.0, -3.6], left: [-3.6, 1.0, 0], right: [3.6, 1.0, 0], back: [0, 1.0, 3.6],
+  three_quarter_left: [-2.6, 1.25, -2.6], three_quarter_right: [2.6, 1.25, -2.6],
+};
+const view = q.get('view') || '';
+if (VIEWS[view]) {
+  camera.position.set(...VIEWS[view]);
+  camera.lookAt(0, 0.95, 0);
+} else {
+  camera.position.set(1.7, 1.35, -3.1);
+  camera.lookAt(0, 0.95, 0);
+}
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10),
+  new THREE.MeshStandardMaterial({ color: 0x6b6055, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+if (q.get('plain') === '1') { scene.background = new THREE.Color(0xdcd7cb); ground.visible = false; }
+
+const hemi = new THREE.HemisphereLight(0xcfd8e8, 0x5a4a38, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d8, 2.6);
+sun.position.set(2.5, 4, -2.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
+sun.shadow.normalBias = 0.02;
+sun.shadow.bias = -0.0002;
+scene.add(sun);
+const lamp = new THREE.PointLight(0xf5d9a0, 0, 6, 1.6);
+lamp.position.set(1.2, 1.6, -1.4);
+scene.add(lamp);
+
+function render() {
+  renderer.render(scene, camera);
+  window.__info = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+}
+
+new GLTFLoader().load(`../../models/${CHAR}/${CHAR}.glb`, (gltf) => {
+  const inkOff = q.get('ink') === '0';
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      if (inkOff && /ink/i.test(o.name)) o.visible = false;  // engine-outline-off proof: baked hull only
+    }
+  });
+  scene.add(gltf.scene);
+  const clipName = q.get('clip') || 'Idle';
+  const clip = (gltf.animations || []).find((a) => a.name === clipName);
+  if (clip) {
+    const mixer = new THREE.AnimationMixer(gltf.scene);
+    const act = mixer.clipAction(clip);
+    act.play();
+    mixer.setTime(parseFloat(q.get('t') || '1.0'));
+  }
+  window.__clips = (gltf.animations || []).map((a) => a.name);
+  render();
+  window.__ready = true;
+}, undefined, (e) => { window.__error = String(e && e.message || e); });
+
+window.setMode = (m) => {
+  if (m === 'night') {
+    scene.background = new THREE.Color(0x141a20);
+    hemi.intensity = 0.18; hemi.color.set(0x8899bb); hemi.groundColor.set(0x2a2018);
+    sun.intensity = 0.35; sun.color.set(0xaabbdd);
+    lamp.intensity = 9;
+    ground.material.color.set(0x3a3630);
+  } else {
+    scene.background = new THREE.Color(0x9aa4ad);
+    hemi.intensity = 0.6; hemi.color.set(0xcfd8e8); hemi.groundColor.set(0x5a4a38);
+    sun.intensity = 2.6; sun.color.set(0xfff1d8);
+    lamp.intensity = 0;
+    ground.material.color.set(0x6b6055);
+  }
+  render();
+  return m;
+};
+if (q.get('mode') === 'night') window.setMode('night');
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  render();
+});
+</script>
