@@ -1,6 +1,6 @@
 # Garden-plot rebuild (spec models/specs/garden-plot.md) - runs LIVE
 # in the open Blender window on Air12_Lite through Blender MCP. Never headless,
-# never factory reset. 22 parts (22 hull, 0 detail), 1460 paint tris, 1460 ink
+# never factory reset. 26 parts (26 hull, 0 detail), 1580 paint tris, 1580 ink
 # tris, 2 draws, 2 mats, prop class ink 0.008 m. Static prop: no empties.
 import bpy
 import bmesh
@@ -342,7 +342,7 @@ def assign_uv(obj, p, rect):
 
     def put(li, u, v):
         px = x0 + clamp01(u) * tw
-        py = y0 + clamp01(v) * th
+        py = y0 + clamp01(v / L.UV_BAND[name]) * th
         uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
     if cyl:
@@ -515,7 +515,7 @@ for _k, (_vals, _lo, _hi) in enumerate(((allx, -1.45, 1.45), (ally, 0.0, 0.95), 
 
 # ------------------------------------------------------------- ink hull -----
 hull_names = L.HULL_PARTS
-assert len(hull_names) == 22, len(hull_names)
+assert len(hull_names) == 26, len(hull_names)
 copies = []
 for idx, nm in enumerate(hull_names):
     src = PART_OBJS[nm]
@@ -551,7 +551,7 @@ ime = ink.data
 ime.update()
 src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
 src_verts = len(ime.vertices)
-assert src_tris == 1460, src_tris
+assert src_tris == sum(p[5] for p in L.PARTS), src_tris
 mod = ink.modifiers.new("InkShell", "SOLIDIFY")
 mod.thickness = L.INK_T
 mod.offset = 1.0
@@ -657,7 +657,7 @@ hull_skips = [row(L.PART_BY_NAME[nm]) for nm in L.DETAIL_PARTS]
 root["style"] = "painted-ink-v1"
 root["garden_plot_slug"] = "garden-plot"
 root["source_mesh_count"] = len(L.PARTS)
-root["source_tris"] = 1460
+root["source_tris"] = sum(p[5] for p in L.PARTS)
 root["source_bounds"] = [-1.45, 0.0, -0.60, 1.45, 0.95, 0.60]
 root["paint_parts"] = json.dumps(paint_parts)
 root["hull_skips"] = json.dumps(hull_skips)
