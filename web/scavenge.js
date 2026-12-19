@@ -16,6 +16,7 @@ import { LOOT_KINDS as SHARED_LOOT_KINDS, RARITY_LABEL, LEGACY_RESOURCE_ALIASES 
 import { streamRng } from './prng.js';
 import { searchSecondsFor } from './loot_director.js';
 import { itemsWeight, itemsTotal } from './storage_system.js';
+import { searchReachFor } from './loot_interiors.js';
 
 export const LOOT_KINDS = [...SHARED_LOOT_KINDS];
 
@@ -349,7 +350,7 @@ export function createScavenge(options = {}) {
         placeId,
         routeStop: placeId.startsWith('route-stop-'),
         placeLabel: pl.label || '',
-        access: pl.access === 'roof' ? 'roof' : 'ground',
+        access: pl.access === 'roof' ? 'roof' : pl.access === 'interior' ? 'interior' : 'ground',
         roofHeight: Number.isFinite(Number(pl.roofHeight)) ? Number(pl.roofHeight) : 3.2,
         locked: pl.locked && pl.locked.keyId ? { ...pl.locked } : null,
         respawn: pl.respawn,
@@ -675,7 +676,9 @@ export function createScavenge(options = {}) {
   function promptTextFor(node) {
     if (!node) return null;
     const tail = node.locked && node.locked.keyId ? ' · needs key' : '';
-    return 'Search the ' + (node.access === 'roof' ? 'roof ' : '') + nodeTitle(node) + tail;
+    const where = node.access === 'roof' ? 'roof ' : node.access === 'interior' ? '' : '';
+    const verb = node.access === 'interior' ? 'Search inside the ' : 'Search the ';
+    return verb + where + nodeTitle(node) + tail;
   }
 
   function emitPrompt() {
@@ -721,8 +724,9 @@ export function createScavenge(options = {}) {
     for (const n of list) {
       if (n.empty) continue;
       if (!nodeReachable(n, player)) continue;
+      const reachHere = Math.min(reach, searchReachFor(n, reach));
       const d = Math.hypot(n.x - player.x, n.y - player.y);
-      if (d <= bestD) { bestD = d; best = n; }
+      if (d <= reachHere && d <= bestD) { bestD = d; best = n; }
     }
     return best;
   }
@@ -748,6 +752,24 @@ export function createScavenge(options = {}) {
       return searchSecondsFor(flow);
     }
     return baseSearchSeconds;
+  }
+
+  function reseatPlaces(places) {
+    const map = new Map();
+    for (const p of Array.isArray(places) ? places : []) {
+      if (p && typeof p.id === 'string') map.set(p.id, p);
+    }
+    for (const n of list) {
+      const p = map.get(n.placeId);
+      if (!p) continue;
+      if (Number.isFinite(Number(p.x))) n.x = Number(p.x);
+      if (Number.isFinite(Number(p.y))) n.y = Number(p.y);
+      if (p.access === 'roof' || p.access === 'interior' || p.access === 'ground') n.access = p.access;
+      if (p.label) n.placeLabel = String(p.label);
+      n.place = p;
+    }
+    refreshGround();
+    return list.length;
   }
 
   function refreshGround() {
@@ -997,6 +1019,7 @@ export function createScavenge(options = {}) {
     group,
     update,
     refreshGround,
+    reseatPlaces,
     refreshPlaces,
     nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty, routeStop: !!n.routeStop })),
     routeMarkers: () => routeMarkerCensus(),

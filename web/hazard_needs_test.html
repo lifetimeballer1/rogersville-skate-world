@@ -28,8 +28,8 @@ check('5s tab switch credits 50ms', clockCredit(5) === 0.05);
 check('zero/NaN frame credits 0', clockCredit(0) === 0 && clockCredit(NaN) === 0);
 
 // Needs: halved rates.
-check('hunger rate halved to 0.06/s', NEED_RATES.hunger === 0.06);
-check('thirst rate halved to 0.09/s', NEED_RATES.thirst === 0.09);
+check('hunger rate scaled for longer days', NEED_RATES.hunger === 0.043);
+check('thirst rate scaled for longer days', NEED_RATES.thirst === 0.064);
 check('80 thirst lasts >14 min', 80 / NEED_RATES.thirst > 14 * 60);
 
 // Base lot: Strip camp lot centre == Strip POI centre (the reported bug).

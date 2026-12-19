@@ -12,17 +12,18 @@ Anchors: skate ~10 m/s, bike ~12 m/s, car ~24.2 m/s; 1295→1205 ≈ 140 m
 
 | Day | Cycle | Daylight | Night | Sleep from (0.62) | Buys |
 |-----|-------|----------|-------|-------------------|------|
-| 1   | 360   | 270      | 72    | 223               | 1205 + ~1 km skate round trip + parts-hunt searches |
-| 2   | 420   | 315      | 84    | 260               | Strip round trip leaves ~8 s loot: town not yet wise |
-| 3   | 480   | 360      | 96    | 298               | First expedition: round trip + ~53 s stops before dusk |
-| 4   | 540   | 405      | 108   | 335               | Round trip + ~98 s stops |
-| 5+  | 600   | 450      | 120   | 372               | Round trip + ~143 s stops; 2-minute night defence |
+| 1   | 600   | 450      | 120   | 372               | 1205, house setup, nearby building searches |
+| 2   | 660   | 495      | 132   | 409               | Strip run plus interior loot before dusk |
+| 3   | 720   | 540      | 144   | 446               | First town expedition with time to search inside |
+| 4   | 780   | 585      | 156   | 484               | Round trip + a second loot loop |
+| 5+  | 840   | 630      | 168   | 521               | Full town day, then a longer night hold |
 
 Days never shrink (old Day 5+ was 120 s — shorter than the one-way drive).
 Progress semantics are untouched for slice 3: sleep from 0.62, dusk 0.75,
 night/swarm/raid 0.8, night-3 event 0.86 (29 s into night 3), dawn 1.0.
-Needs: a Day 5+ cycle drains ~54 thirst / ~36 hunger, so roughly one water
-and one food a day holds the line (garden/water economy, slice 4).
+Needs: rates scaled with the longer table (thirst 0.064/s, hunger 0.043/s)
+so a Day 5+ cycle still drains ~54 thirst / ~36 hunger. One water and one
+food a day holds the line.
 
 ## Death rules (riskier, not too hard)
 
