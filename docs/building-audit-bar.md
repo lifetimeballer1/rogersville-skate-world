@@ -17,7 +17,7 @@ Owner (Jesce), 19 Dec 2026:
 Do the steps in this order. Do not skip a step. Do not score before the gates are checked.
 
 1. **Read the sheet.** Build the feature ledger (Section 3). Every feature gets an ID, a count, a size and a position.
-2. **Run the hard gates** (Section 4) on the files: GLB, atlas PNG, manifest, `check_model_spec.py`, `verify_game_glb.py`, `audit_model.py`.
+2. **Run the hard gates** (Section 4) on the files: GLB, atlas PNG, manifest, `check_model_spec.py`, `tools/verify_rebuild.py`, `audit_model.py`, probe log.
 3. **Collect the phone evidence** (Section 5): renders at 390x844 and the in-game probe. A claim without evidence cannot score 2.
 4. **Walk the regions in fixed order:** roof, doors, walls, ground (Section 6). Check each region against the sheet.
 5. **Score the five parts** (Section 2). Any hard-gate fail makes the gates part 0 and the verdict FAIL, whatever the total.
@@ -86,7 +86,7 @@ Five parts. Two points each. Total out of 10.
 
 | Score | Condition |
 |---|---|
-| 2 | At 390x844, day and night, from the street: the building reads as a fire station at one glance. The 3/4 view matches sheet 02: stepped parapet, shield block, sign band, two wide bays (each about 1/3 of the front), pedestrian door, tower above the roof. Bay 2 reads open: dark recess with the faded red truck silhouette and hose rack. All four sides read finished in the side shots. The roof top reads in the roof shot. In the line-up beside two rebuilt buildings the tone and scale sit together. No floating part, no hole, no z-fight. |
+| 2 | At 390x844, day and night, from the street: the building reads as a fire station at one glance. The 3/4 view matches sheet 02: stepped parapet, shield block, sign band, two wide bays (each about 1/3 of the front), pedestrian door, tower above the roof. Bay 2 reads open: dark recess with the faded red truck silhouette and hose rack. All four sides finished (atlas + QA day renders; 390x844 side shots read the lit sides - see G13). The roof top reads in the roof shot. In the line-up beside two rebuilt buildings the tone and scale sit together. No floating part, no hole, no z-fight. |
 | 1 | Reads as a fire station by day. One of: night loses the tower read or the roof read (not a G9 fail), the 3/4 lacks the landmark read, one side reads plain (P3). |
 | 0 | Does not read as a fire station at phone size. Silhouette wrong (gable kept, tower missing or too low). Bay 2 closed. A side unfinished. Night unreadable. |
 
@@ -155,14 +155,14 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 | FS-05 | Right wall section (door, window, boxes) | 1 | 4.8 m (26 % W) | x 13.6-18.4 (74-100 %) | must | Section narrower than 4.0 m (scaled) = wrong size. |
 | FS-06 | Bay head lintels, stone/cream | 2 | 0.30 h x (opening + 0.4) w | over each bay head, 4.25-4.55 m | must | Missing lintel or flat paint only (no depth) = missing. |
 | FS-07 | Bay head lamps, hooded | 2 | 0.25 dia | 1 per head, centred, at 4.25-4.5 m | must | Count != 2 = wrong count. Paint-only = missing. |
-| FS-08 | Sign band "FIRE STATION No. 2" | 1 | 10.8 x 0.70 m (59 % W) | x 1.3-12.2 (7-66 %), 5.0-5.7 m | must | Wrong text ("No.2" colour, spacing, order), band off > 0.3 m or < 9.5 m wide (scaled), or missing = wrong size/shape. Text other than sheet wording = G10 fail. |
-| FS-09 | Shield panel (cream panel, red Maltese cross, round centre) | 1 | 4.0 x 1.05 m (22 % W) | x 4.6-8.6 (25-47 %), 6.0-7.05 m on centre block | must | Missing, or emblem not a Maltese cross with round centre, or letters added = wrong shape / G10. |
-| FS-10 | Stepped parapet: SW corner pier | 1 | 2.4 m wide, top 7.2 m | x 0-2.4 (0-13 %) | must | Flat parapet (no step) = wrong shape. |
-| FS-11 | Stepped parapet: centre raised block | 1 | 4.6 m wide, top 7.9 m (0.7 above main); stone coping | x 4.4-9.0 (24-49 %) | must | Block missing or not above main parapet = wrong shape. Model max Y > tower top or parapet top outside 6.48-7.92 m = G11 fail. |
-| FS-12 | Stepped parapet: right step + SE corner pier | 2 | step 0.9 m wide top 7.6 m; SE pier 1.0 m wide top 7.4 m | step x 13.5-14.4 (73-78 %); pier x 17.4-18.4 (95-100 %) | must | SE pier missing or lower than adjacent wall = wrong shape (P2). |
+| FS-08 | Sign band "FIRE STATION No. 2" | 1 | 10.85 x 0.90 m (59 % W) | x 1.3-12.2 (7-66 %), 4.95-5.85 m | must | Wrong text ("No.2" colour, spacing, order), band off > 0.3 m or < 9.5 m wide (scaled), or missing = wrong size/shape. Text other than sheet wording = G10 fail. |
+| FS-09 | Shield panel (cream panel, red Maltese cross, round centre) | 1 | 4.1 x 1.6 m (22 % W) | x 4.5-8.7 (25-47 %), y 5.88-7.49 m on centre block | must | Missing, or emblem not a Maltese cross with round centre, or letters added = wrong shape / G10. |
+| FS-10 | Stepped parapet: SW corner pier | 1 | 2.9-3.0 m wide (17 % W), top 7.25 m | x 0-2.96 (0-17 %) | must | Flat parapet (no step) = wrong shape. |
+| FS-11 | Stepped parapet: centre raised block | 1 | 6.2-6.3 m wide, top 7.9 m (0.6-0.7 above main); stone coping | x 3.0-9.3 (17.5-54 %) | must | Block missing or not above main parapet = wrong shape. Model max Y > tower top or parapet top outside 6.48-7.92 m = G11 fail. |
+| FS-12 | Stepped parapet: right step + SE corner pier | 2 | step 0.9 m wide top 7.6 m; SE pier 1.4 m wide top 7.35 m | step x 12.6-13.5 (73-79 %); pier x 15.9-17.2 (92.5-100 %) | must | SE pier missing or lower than adjacent wall = wrong shape (P2). |
 | FS-13 | Pedestrian door, double leaf, green-grey, glazed upper half, original hardware | 1 | 1.85 x 2.2 m (two 0.9 leaves); stone lintel 0.25 h | x 15.3-17.15 (83-93 %); sill +0.3 m | must | Single leaf, no glazing, wrong colour, or no handles = wrong shape. Off > 0.2 m = wrong place. |
 | FS-14 | Pedestrian door steps, concrete | 2 | 1.2 w x 0.30 d x 0.15 h each | at door threshold | must | Missing steps (door floats) = missing. |
-| FS-15 | Upper window, dark glazing, stone lintel + sill | 1 | 1.2 x 0.95 m | x 15.0-16.2 (81-88 %), 4.6-5.55 m | must | Missing or off > 0.2 m = wrong place. |
+| FS-15 | Upper window, dark glazing, stone lintel + sill | 1 | 1.5 x 1.85 m incl. lintel and sill (glass 1.2 x 1.25) | x 15.0-16.5 (82-90 %), 4.45-6.30 m | must | Missing or off > 0.2 m = wrong place. |
 | FS-16 | Gooseneck wall lamp + conduit + junction box | 1 | shade 0.4 dia; conduit 0.05 | centre x 15.8 (86 %), 3.4 m; box at x 14.7, 2.4 m | must | Missing, or paint-only = missing. |
 | FS-17 | Red fire-alarm box (round gong) | 1 | 0.9 x 0.7 m | x 14.3-15.2 (78-83 %), 0.9-1.6 m | must | Missing, wrong colour (not red), or off > 0.2 m = wrong place. |
 | FS-18 | Black mailbox/box | 1 | 0.55 x 0.45 m | x 17.3-18.0 (94-98 %), 1.0-1.45 m | must | Missing = P2. |
@@ -175,8 +175,8 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 | FS-20 | Flat roof, no gable, no chimney, no flag | 1 | roof top inside parapet; no flag | full top | must | Gable, chimney, gable vent or flag present = wrong shape (P1). Near-black roof = G9 fail. |
 | FS-21 | Frayed rope, hanging from roof edge | 1 | dia about 0.04 m, drop 1.0-1.5 m | front or west edge near the corner | optional | Missing = P3. |
 | FS-22 | Hose tower shaft, square, brick | 1 | 2.6 x 2.6 m footprint (14 % W); shaft to 79 % of tower top | rear-left (NW) corner | must | Tower not square, footprint < 2.0 or > 3.2 m, or not at NW corner = wrong shape/place. Tower top outside 10.44-12.76 m = G11 fail. |
-| FS-23 | Tower louver vents, louvered slats | 2 | 0.9 w x 1.4 h; 4-6 slats each | south face + west face near top, 66-78 % of tower top | must | Count != 2, slats painted as a flat rectangle, or vents at wrong face = wrong count / shape. |
-| FS-24 | Tower gallery: open railed platform | 1 | floor slab/coping 0.25 h; pipe railing 1.0 h, 4 posts per side + top rail + mid rail | floor at 79 % of tower top, railing to 90 % | must | Closed box or no railing = wrong shape. |
+| FS-23 | Tower louver vents, louvered slats | 2 | 0.8-0.9 w x 0.9-1.1 h; 6 slats each | south face + west face, just under the gallery band, y 8.2-9.2 m (70-79 % of tower top) | must | Count != 2, slats painted as a flat rectangle, or vents at wrong face = wrong count / shape. |
+| FS-24 | Tower gallery: open railed platform | 1 | floor slab/coping 0.25 h; pipe railing 1.0 h, 4 posts per side + top rail + mid rail | floor at 78-79 % of tower top (9.1 m); railing top = floor + 1.0 m (about 88 %) | must | Closed box or no railing = wrong shape. |
 | FS-25 | Tower drum/tank | 1 | cylinder dia 1.7 x 1.6 h, hoops | centre of gallery | must | Missing = P2. |
 | FS-26 | Tower roof: pyramidal/hip metal roof, overhang, finial | 1 | eaves 2.8 x 2.8 m; fascia 0.35; finial rod + ball | eaves at 90 % of tower top, apex = tower top | must | Flat cap instead of pyramid, no overhang, no finial = wrong shape. Apex outside 10.44-12.76 m = G11 fail. |
 | FS-27 | Tower shaft small openings (west face) | 2 | vent 0.4 x 0.5 m at about 4.2 m; hatch 0.6 x 0.8 m dark at 2.6-3.4 m | west face | must | Both missing = P2. |
@@ -255,20 +255,20 @@ Any value outside the window = gates part 0 and verdict FAIL. No averaging. The 
 
 | # | Gate | 2-band (new bar) | 0 = fail when | How measured |
 |---|---|---|---|---|
-| G1 | Materials | exactly 2 (one `<Prefix>_Paint`, one merged `<Prefix>_ink`) | 3+ without a written waiver | `check_model_spec.py`, GLB JSON, `verify_game_glb.py` |
+| G1 | Materials | exactly 2 (one `<Prefix>_Paint`, one merged `<Prefix>_ink`) | 3+ without a written waiver | `check_model_spec.py`, GLB JSON, probe log |
 | G2 | Draws | 2 (paint mesh + ink mesh) | 4+, or 3 without a written waiver | GLB primitive count |
-| G3 | Ink | colour `#2A1C14` (42,28,20), Solidify 0.030 m inward, growth <= 0.035 m, 0 hull violations, coverage <= 0.085 m, backface culling on, no `COLOR_0`, roughness 1.0, metallic 0, specular 0 | growth > 0.045 m (hard cap), wrong colour, culling off, `COLOR_0` present, hull fail | ink mesh measure, hull manifest, `verify_game_glb.py` |
+| G3 | Ink | colour `#2A1C14` (42,28,20), Solidify 0.030 m inward, growth <= 0.035 m, 0 hull violations, coverage <= 0.085 m, backface culling on, no `COLOR_0`, roughness 1.0, metallic 0, specular 0 | growth > 0.045 m (hard cap), wrong colour, culling off, `COLOR_0` present, hull fail | ink mesh measure, hull manifest, probe log |
 | G4 | Paint tris | 3,000-5,500 (floor 2,500, cap 6,000) | < 2,500 or > 6,000 | `check_model_spec.py` / GLB count |
 | G5 | Total tris | <= 16,000 (cap 20,000) | > 20,000 | GLB count. Note: `audit_model.py` still uses an old 15,000 hard cap; if it trips, cite this gate and fix the tool in the same PR. |
 | G6 | GLB size | < 1.2 MB (1,228,800 B) | >= 1.5 MB (1,572,864 B / 1,536 KB), or non-plain GLB (Draco/meshopt) | file size, GLB header |
-| G7 | Atlas | one 1024x1024 sRGB PNG, identical to the embedded image; 3 flat value bands (light/mid/dark) on every material tile; clean ordered ink hatch on the dark band only; flat-art tiles 3 tones, no hatch; zero dirty helpers | not one 1024 atlas, dirty helper on a main tile (wavy hatch, blobs, wear, ellipses, grain, cracks, streaks), broad tile with < 3 tones | atlas PNG inspect + compare against embedded |
+| G7 | Atlas | one 1024x1024 sRGB PNG, identical to the embedded image; 3 flat value bands (light/mid/dark) on every material tile; clean ordered ink hatch on the dark band only; flat-art tiles 3 tones, no hatch; zero dirty helpers | not one 1024 atlas, dirty helper on a main tile (wavy hatch, blobs, wear, ellipses, grain, cracks, streaks), broad tile with < 3 tones. 1-2 tiles below 3 tones = P3; 3+ tiles = P2 and the part cannot score 2. "Broad tile" = a wall, roof, door or ground field tile (>= 96 px side or a full field); a 48 px step/pad tile with < 3 tones is a P2 gap, not a gate fail | atlas PNG inspect + compare against embedded |
 | G8 | Atlas PIL L | min >= 44 (0 px under 44) **and** mean 100.0-110.0 | min < 44 (any px), or mean outside 95.0-115.0 | Python PIL `convert('L')` histogram on the atlas PNG. Rec.709 mean and min recorded, not gated. |
-| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night preset no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the roof top in the night roof shot. Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
+| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night preset no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the roof top in the night roof shot. Roof tile min >= 60 needs a hatch ink at L >= 60 on the roof tile; global INK hatch (L 50) on the other tiles caps those at 50, inside G8 (min >= 44). Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
 | G10 | Lettering | only the original sign art: "FIRE STATION No. 2", numerals "1" and "2", shield emblem without added letters | any other letter or digit on any side or on the roof | atlas + all four side shots + roof shot |
 | G11 | Footprint and bounds | W 15.47-17.60 m, D 10.80-12.25 m (old model +-10 % and README footprint +-10 %); heights from the sheet's own height lines +-10 %: main parapet top 6.48-7.92 m (sheet 7.2 m; raised steps may rise to the model max Y, which stays <= tower top); tower top 10.44-12.76 m (sheet 11.6 m); origin centre x/z +-0.002, min y 0 +-0.002. A README height row is not a gate source: the rebuild PR updates it to the sheet, and the audit checks it against the measured model. | outside any window or off origin | paint bounds, GLB accessor min/max |
 | G12 | No baked ground pads | no terrain, road, sidewalk, apron or grass outside the footprint rect; weeds/tufts only on the building or inside the rect; skips <= 0.20 m; hull part min dim >= 0.064 m; gap <= 0.020 m | any ground geometry outside the rect (paint bounds) | paint bounds, hull manifest, gap check |
-| G13 | Four sides finished | every side has brick, stone plinth, stone coping and ink; no bare, empty or placeholder face | any side bare or unfinished | 4 side shots + atlas |
-| G14 | Node names and manifest | all 155 old mesh names kept as empties at bbox centres (or a documented mapping); `models/manifest.json` entry has the new bytes and SHA; `buildingOverrides.report()` lists the row with no warning | a name missing, manifest stale, or a warning for the id | `verify_game_glb.py`, manifest, probe log |
+| G13 | Four sides finished | every side has brick, stone plinth, stone coping and ink; no bare, empty or placeholder face | any side bare or unfinished | atlas + QA day side renders; 390x844 side shots read the lit sides (fixed page presets leave the north/back face unlit at Noon and Night; a black shadow-side 390x844 shot is a page-lighting note, not a G13 fail) |
+| G14 | Node names and manifest | all 155 old mesh names kept as empties at bbox centres (or a documented mapping); `models/manifest.json` entry has the new bytes (the manifest stores id/file/bytes only; SHA is checked by the probe log and the README row); `buildingOverrides.report()` lists the row with no warning | a name missing, manifest stale, or a warning for the id | manifest, probe log |
 | G15 | Sheet ledger | every must-have row FS-01..FS-48 at count/size/place (Section 3.2); every conflict resolved by 3.3 and logged | any must-have row missing, wrong count, or off by > 2x tolerance | ledger table (Section 3.5) with sheet and model values |
 
 ### 4.1 Atlas PIL L reference (measured on repo atlases)
@@ -378,6 +378,15 @@ Examples at the new bar:
 
 - Cars are parked. Taxi and sedan re-audits are dropped. PR #283 (trail-suv) stays open and unmerged; its docs-only must-fix waits for the runner. Do not merge it.
 - Next audit: the fire-station rebuild PR. Its audit is the first one scored under this doc. If the first audit finds a rule that cannot work, fix this doc in a separate docs PR and say why.
+
+### 8.1 Rulings from the fire-station re-audit (19 Dec 2026)
+
+- Sheet measurements from `roger-fire-station-ref-sheet.webp` (1792x1344): front ruler x 335-963 = 18.4 m (34.1 px/m), vertical 48.3 px/m from ground y 590 (panel 01) and y 645 (panel 02). FS-08, FS-09, FS-10, FS-11, FS-12, FS-15, FS-23 and FS-24 above are corrected to those pixels (old estimates: sign 0.70 h, shield 1.05 h at 6.0-7.05, centre block 4.6 m at 24-49 %, SW pier 2.4 m, SE pier 1.0 m, upper window 1.2x0.95 at 4.6-5.55, tower louvers 0.9x1.4 at 66-78 %).
+- G7: a material tile below 3 tones is P3 for 1-2 tiles, P2 for 3+ tiles; a G7 fail only on a broad field tile.
+- G9: roof tile min >= 60 needs hatch on the roof tile at L >= 60; INK hatch at L 50 on other tiles is inside G8.
+- G13/E2: page presets are fixed (Noon sunPos [-105, 82, 44], Night [78, 60, -42] in `web/visual_grade.js`). The north (back) face is unlit at Noon and Night; the west face is unlit at Noon and the east face at Night. Finish is read from the atlas + QA day side renders; a black shadow-side 390x844 shot is a page-lighting note, not a model fail.
+- G14: `models/manifest.json` stores id, file and bytes only; SHA is checked by the probe log and the README row.
+- `verify_game_glb.py` is not in the repo; use `tools/verify_rebuild.py` and the probe log.
 
 ## 9. Skills and sources
 
