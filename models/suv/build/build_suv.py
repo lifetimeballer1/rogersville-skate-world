@@ -261,8 +261,10 @@ def assign_uv(obj, p):
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, -nb.z, nb.y
+        corners = []
         for li in poly.loop_indices:
             sx_, sy_, sz_ = S[me.loops[li].vertex_index]
+            r = None
             if kind == "tyre":
                 dx, dy = sy_ - cy, sz_ - cz
                 u = (math.atan2(dy, dx) / (2.0 * math.pi)) % 1.0
@@ -290,6 +292,26 @@ def assign_uv(obj, p):
                     v = 0.5 * clamp01((sz_ - zmin) / max(1e-9, zmax - zmin))
             else:
                 u, v = box_uv(sx_, sy_, sz_, nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax)
+            corners.append([li, u, v, r])
+        # Fan caps (spare rim, wheel rim face): the disc centre vertex must take
+        # the mean angle of its two rim corners, not u=0; otherwise the polar
+        # tile is stretched across every triangle and the spokes read as a
+        # pinwheel.
+        if kind in ("spare", "rim") and len(corners) == 3:
+            cap_face = (abs(nz) > 0.5) if kind == "spare" else (abs(nx) > 0.5)
+            if cap_face:
+                rs = [(c[3] if c[3] is not None else 1e9) for c in corners]
+                ci = rs.index(min(rs))
+                if rs[ci] < 0.004:
+                    others = [c for k, c in enumerate(corners) if k != ci]
+                    u1, u2 = others[0][1], others[1][1]
+                    if abs(u1 - u2) > 0.5:
+                        if u1 < u2:
+                            u1 += 1.0
+                        else:
+                            u2 += 1.0
+                    corners[ci][1] = ((u1 + u2) * 0.5) % 1.0
+        for li, u, v, _r in corners:
             px = x0 + u * (x1 - x0)
             py = y0 + v * (y1 - y0)
             uv.data[li].uv = (px / ATLAS_PX, 1.0 - py / ATLAS_PX)

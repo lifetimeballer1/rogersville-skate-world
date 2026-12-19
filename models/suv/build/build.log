@@ -1,16 +1,16 @@
 start suv build
-init_scene ok: scene=Suv old_scenes=4 objects=0 mats=[mat_suv,mat_suv_glass,mat_suv_taillight,ink] waiver=vehicle-hooks-v1
+init_scene ok: scene=Suv old_scenes=2 objects=0 mats=[mat_suv,mat_suv_glass,mat_suv_taillight,ink] waiver=vehicle-hooks-v1
 flipped normals Windshield vol -0.04148
-flipped normals Pillar_A_L vol -0.0061
-flipped normals Pillar_A_R vol -0.0061
+flipped normals Pillar_A_L vol -0.009455
+flipped normals Pillar_A_R vol -0.009455
 flipped normals Rim_FL vol -0.009019
 flipped normals Rim_FR vol -0.009019
 flipped normals Rim_RL vol -0.009019
 flipped normals Rim_RR vol -0.009019
 build_parts n=110 tris=3788 col_steps=[1018, 152, 1006] scene_objs=110
 INK src_verts=1216 src_tris=2064 -> verts=1216 tris=2064 maxdisp=0.0285 clamped=0 grounded=0 dropped_inner=1150
-SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.blend 187166 bytes (clean single-scene blend, 110 parts + ink + root)
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.blend 186265 bytes (clean single-scene blend, 110 parts + ink + root)
 EXPORT dropped kwargs: []
-EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.glb 409556 bytes (400.0 KB) sha256=33c5b8585ef67a2ff6d90a8a7459e5c193f6c031038a39917784f78f36d4dd04
-GLBCHECK mats=['ink', 'mat_suv', 'mat_suv_glass', 'mat_suv_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=409556 sha=33c5b8585ef67a2ff6d90a8a7459e5c193f6c031038a39917784f78f36d4dd04
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.glb 417692 bytes (407.9 KB) sha256=813b27bb163218604a7a4f68aaf2deb960bca8653c9910f41e87ecfb7dbc3d29
+GLBCHECK mats=['ink', 'mat_suv', 'mat_suv_glass', 'mat_suv_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=417692 sha=813b27bb163218604a7a4f68aaf2deb960bca8653c9910f41e87ecfb7dbc3d29
 BUILD_DONE

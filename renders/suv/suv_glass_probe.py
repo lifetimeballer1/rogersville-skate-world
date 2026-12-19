@@ -21,8 +21,13 @@ sedan probe used):
 
 Writes renders/suv/suv_glass_probe.log,
 renders/suv/suv_glass_front_390x844.png,
-renders/suv/suv_glass_side_390x844.png and
-renders/suv/suv_glass_rear_390x844.png. Repo-relative paths only.
+renders/suv/suv_glass_side_390x844.png,
+renders/suv/suv_glass_side_sun_390x844.png (sunlit side, whole SUV in frame)
+and renders/suv/suv_glass_rear_390x844.png. Repo-relative paths only.
+
+Also measures the cap-to-windshield clearance on the live meshes in vehicle
+local space: cap centre to windshield front face >= 0.10 m and the cap front
+clear of the windshield back face.
 """
 import hashlib
 import json
@@ -41,6 +46,7 @@ URL = "http://127.0.0.1:%d/index.html" % PORT
 LOG = os.path.join(HERE, "suv_glass_probe.log")
 SHOT_FRONT = os.path.join(HERE, "suv_glass_front_390x844.png")
 SHOT_SIDE = os.path.join(HERE, "suv_glass_side_390x844.png")
+SHOT_SIDE_SUN = os.path.join(HERE, "suv_glass_side_sun_390x844.png")
 SHOT_REAR = os.path.join(HERE, "suv_glass_rear_390x844.png")
 GLB = os.path.join(REPO, "models", "suv", "suv.glb")
 
@@ -85,6 +91,13 @@ PIN = r"""
   if (view === 'side') {
     pos = [cab[0] - side[0] * 4.4 + f[0] * 0.05, o[1] + 1.50, cab[2] - side[2] * 4.4 + f[2] * 0.05];
     look = [cab[0], o[1] + 1.25, cab[2]];
+  } else if (view === 'side_sun') {
+    // sunlit side, whole SUV in frame: SUN_OFFSET in web/game.js is (-70, 118, 55)
+    const sl = Math.hypot(-70, 55);
+    const sd = [-70 / sl, 0, 55 / sl];
+    const sg = (side[0] * sd[0] + side[2] * sd[2]) >= 0 ? 1 : -1;
+    pos = [o[0] + side[0] * sg * 13.5, o[1] + 1.60, o[2] + side[2] * sg * 13.5];
+    look = [o[0], o[1] + 0.95, o[2]];
   } else if (view === 'rear') {
     // SUV tailgate glass is 0.50 m tall (y 1.10..1.60) and the spare tyre sits
     // to the right: stand 5.2 m behind the cab, offset left away from the
@@ -278,6 +291,69 @@ PIN = r"""
     }
     paneTest[cn] = st;
   }
+  // cap-to-windshield clearance, measured on the live meshes in root-local space
+  const capCheck = (() => {
+    const gm = meshes.Suv_Glass, gp = gm.geometry.attributes.position;
+    const wp = [];
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i);
+      if (Math.abs(x) <= 0.69 && y >= 1.0 && y <= 1.65 && z < -1.0) wp.push([x, y, z]);
+    }
+    if (!wp.length) return { error: 'windshield pane not found in Suv_Glass' };
+    let y0 = 1e9, y1 = -1e9;
+    for (const p of wp) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    const faceZ = (yv, lo) => {
+      let best = lo ? 1e9 : -1e9;
+      for (const p of wp) if (Math.abs(p[1] - yv) < 1e-4) best = lo ? Math.min(best, p[2]) : Math.max(best, p[2]);
+      return best;
+    };
+    const f0 = faceZ(y0, true), f1 = faceZ(y1, true), b0 = faceZ(y0, false), b1 = faceZ(y1, false);
+    const slope = (f1 - f0) / (y1 - y0);
+    const zf = (yv) => f0 + (yv - y0) * slope;
+    const zb = (yv) => b0 + ((yv - y0) / (y1 - y0)) * (b1 - b0);
+    let capMesh = null;
+    rigRoot.traverse(x => { if (x.isMesh && vis(x) && !isDesc(x, root) && /Cap/.test(x.name || '')) capMesh = x; });
+    const capV = [];
+    if (capMesh && capMesh.geometry && capMesh.geometry.attributes.position) {
+      const invRoot = root.matrixWorld.clone().invert();
+      const n = capMesh.geometry.attributes.position.count;
+      const vv = capMesh.position.clone();
+      for (let i = 0; i < n; i++) {
+        if (typeof capMesh.getVertexPosition === 'function') capMesh.getVertexPosition(i, vv);
+        else vv.fromBufferAttribute(capMesh.geometry.attributes.position, i);
+        vv.applyMatrix4(capMesh.matrixWorld);
+        const w = vv.clone().applyMatrix4(invRoot);
+        capV.push([w.x, w.y, w.z]);
+      }
+    }
+    if (!capV.length) return { error: 'cap mesh not found' };
+    let cx = 0, cy = 0, cz = 0;
+    for (const p of capV) { cx += p[0]; cy += p[1]; cz += p[2]; }
+    cx /= capV.length; cy /= capV.length; cz /= capV.length;
+    const zfC = zf(cy), zbC = zb(cy);
+    const behindZ = cz - zfC;   // positive: cap centre is behind the front face (+z = rearward)
+    const perp = behindZ / Math.sqrt(1 + slope * slope);
+    let minGap = 1e9, frontZ = 1e9, frontY = null;
+    for (const p of capV) {
+      if (p[2] < frontZ) { frontZ = p[2]; frontY = p[1]; }
+      if (Math.abs(p[0]) <= 0.68 && p[1] >= y0 && p[1] <= y1) {
+        const g = p[2] - zb(p[1]);
+        if (g < minGap) minGap = g;
+      }
+    }
+    return {
+      source: 'Suv_Glass windshield pane + posed cap mesh, root-local coords',
+      pane: { y0: +y0.toFixed(3), y1: +y1.toFixed(3), zf_bottom: +f0.toFixed(4), zf_top: +f1.toFixed(4),
+              thick: +(zbC - zfC).toFixed(4), rake_deg: +(Math.atan(Math.abs(slope)) * 180 / Math.PI).toFixed(1) },
+      capCentreLocal: [+cx.toFixed(3), +cy.toFixed(3), +cz.toFixed(3)],
+      windshieldFrontZAtCapY: +zfC.toFixed(4), windshieldBackZAtCapY: +zbC.toFixed(4),
+      capCentreBehindFrontFaceZ_M: +behindZ.toFixed(4),
+      capCentreToFrontFacePerp_M: +perp.toFixed(4),
+      capFrontZ: +frontZ.toFixed(4), capFrontY: frontY === null ? null : +frontY.toFixed(3),
+      capFrontClearOfBackFace_M: minGap === 1e9 ? null : +minGap.toFixed(4),
+      pass: behindZ >= 0.10 && perp >= 0.10 && minGap !== 1e9 && minGap >= 0.0,
+    };
+  })();
   const glass = [];
   root.traverse(x => {
     if (x.isMesh && x.material && /glass/i.test(x.material.name || '')) {
@@ -299,6 +375,7 @@ PIN = r"""
     glass: glass,
     occluderHitsToRider: riderRays, riderInkInFrontOfGlass: riderInkInFront,
     riderNoGlassHit: Object.values(riderRays).filter(r => r.glass.firstM === null).length,
+    capToWindshield: capCheck,
     modelSource: (window.__rsw.modelSources || {})['playerVehicle.suv'] || null,
     pane_triangle_centres: paneTest,
     interior: { points: totalPts, rays: totalRays, total: { visible_through_glass: totalVisible, ink_in_front_of_glass: totalInkFront, blocked_by_paint: totalPaintBlocked, open_no_hit: totalOpen }, ink_front_samples: inkFrontSamples, by_camera: interior },
@@ -324,14 +401,20 @@ try:
             "(() => { let ok = false; window.__rsw.scene.traverse(o => { if (o.name === 'Suv_Root') ok = true; }); return ok; })()",
             timeout=90000)
         page.wait_for_timeout(900)
-        page.click("#free-btn")
-        page.wait_for_function("!document.getElementById('title').classList.contains('open')", timeout=15000)
-        page.wait_for_timeout(700)
-        page.keyboard.press("5")
-        page.wait_for_function(
-            "(() => { const roots = []; window.__rsw.scene.traverse(o => { if (o.name === 'Suv_Root') roots.push(o); });"
-            " for (const r of roots) { if (!r.getObjectByName('wheel_FL')) { const e = r.matrixWorld.elements; return Math.hypot(e[12], e[14]) > 1; } } return false; })()",
-            timeout=30000)
+        # The game ignores the Free skate click while state.mode is 'loading'
+        # (slow on software WebGL), and the title overlay is only 'open' once
+        # boot reaches it. Click Free skate and press 5 until the title is
+        # closed AND the player SUV rig (Suv_Root without wheel_FL) exists.
+        rig_js = ("(() => { const roots = []; window.__rsw.scene.traverse(o => { if (o.name === 'Suv_Root') roots.push(o); });"
+                  " for (const r of roots) { if (!r.getObjectByName('wheel_FL')) { const e = r.matrixWorld.elements; return Math.hypot(e[12], e[14]) > 1; } } return false; })()")
+        for _ in range(240):
+            page.evaluate("(() => { const t = document.getElementById('title'); if (t.classList.contains('open')) document.getElementById('free-btn').click(); })()")
+            page.keyboard.press("5")
+            page.wait_for_timeout(500)
+            if page.evaluate(rig_js) and not page.evaluate("document.getElementById('title').classList.contains('open')"):
+                break
+        page.wait_for_function("!document.getElementById('title').classList.contains('open')", timeout=20000)
+        page.wait_for_function(rig_js, timeout=30000)
         page.wait_for_timeout(1200)
         # The software-rendered game runs at a few fps, so the seated rider pose
         # blends over several frames. Wait until the cap posed centre sits at
@@ -363,7 +446,7 @@ try:
             timeout=90000)
         page.wait_for_timeout(600)
         views = {}
-        for vn, shot in (("front", SHOT_FRONT), ("side", SHOT_SIDE), ("rear", SHOT_REAR)):
+        for vn, shot in (("front", SHOT_FRONT), ("side", SHOT_SIDE), ("side_sun", SHOT_SIDE_SUN), ("rear", SHOT_REAR)):
             pin = page.evaluate(PIN, vn)
             page.wait_for_timeout(900)
             page.screenshot(path=shot)
@@ -386,7 +469,15 @@ try:
         fetched_sha = hashlib.sha256(fetched_bytes).hexdigest()
     except Exception as exc:
         fetched_len, fetched_sha = 0, 'FETCH_ERROR: %s' % exc
+    cap_chk = (views.get("front", {}).get("pin", {}) or {}).get("capToWindshield", {})
     payload = {
+        "cap_windshield_check": {
+            "pass": bool(cap_chk.get("pass")),
+            "rule": "cap centre >= 0.10 m behind the windshield front face AND cap front clear of the back face",
+            "capCentreToFrontFacePerp_M": cap_chk.get("capCentreToFrontFacePerp_M"),
+            "capCentreBehindFrontFaceZ_M": cap_chk.get("capCentreBehindFrontFaceZ_M"),
+            "capFrontClearOfBackFace_M": cap_chk.get("capFrontClearOfBackFace_M"),
+        },
         "url": "/index.html",
         "viewport": "390x844",
         "clicked": "#free-btn (title overlay dismissed)",

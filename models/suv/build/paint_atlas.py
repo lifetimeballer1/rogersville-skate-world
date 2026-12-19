@@ -1,6 +1,6 @@
 """Clean hand-painted 1024 px atlas for SUV (system Python + PIL).
 
-One square tile per part (109 tiles), 3 hard horizontal value bands plus crisp
+One square tile per part (110 tiles), 3 hard horizontal value bands plus crisp
 seams, hardware marks, primer/rust chips, cargo straps and jerry-can details.
 No diagonal wedges, no per-tile ink frames, no hatching, blobs, smears, cracks,
 lettering or near-black pixels. Palette from Drive sheet roger-suv-ref-sheet.jpg.
@@ -50,7 +50,7 @@ PAL = dict(
     rust=H("9A5636"), rust_dk=H("703A26"), rust_lt=H("B86E48"),
     primer=H("8C8578"), primer_lt=H("A79F90"), primer_dk=H("6E685C"),
     mirror_glass=H("9FA8A4"), mirror_lt=H("B4BDB8"), mirror_dk=H("7C8884"),
-    ink=H("3B3028"), bg=H("625D54"),
+    ink=H("3B3028"), bg=H("6B665C"),
 )
 
 
@@ -198,13 +198,16 @@ def paint_tile(name, rect):
         t.ell(0.15, 0.20, 0.022, PAL["plate_dk"])
         t.ell(0.85, 0.80, 0.022, PAL["plate_dk"])
     elif style == "tail_light":
+        # tile v=0 is the top of the prism: amber upper lens, red lower lens
         t.rect(0, 0, 1, 1, PAL["brick"])
-        t.rect(0, 0, 1, 0.14, PAL["brick_lt"])
-        t.rect(0, 0.48, 1, 0.62, PAL["brick_dk"])
-        t.rect(0, 0.62, 1, 0.725, trim_d)
-        t.rect(0, 0.725, 1, 1.0, PAL["ochre"])
-        t.rect(0, 0.725, 1, 0.80, PAL["ochre_lt"])
-        t.rect(0, 0.90, 1, 1.0, PAL["ochre_dk"])
+        t.rect(0, 0, 1, 0.28, PAL["ochre"])
+        t.rect(0, 0, 1, 0.07, PAL["ochre_lt"])
+        t.rect(0, 0.20, 1, 0.28, PAL["ochre_dk"])
+        t.rect(0, 0.28, 1, 0.34, trim_d)
+        t.rect(0, 0.34, 1, 0.375, trim_l)
+        t.rect(0, 0.375, 1, 0.44, PAL["brick_lt"])
+        t.rect(0, 0.44, 1, 1.0, PAL["brick"])
+        t.rect(0, 0.84, 1, 1.0, PAL["brick_dk"])
     elif style in ("glass", "glass_side", "glass_rear"):
         t.bands(PAL["glass"], PAL["glass_lt"], PAL["glass_dk"])
         t.rect(0.04, 0.32, 0.96, 0.40, PAL["glass_lt"])
@@ -291,21 +294,23 @@ def paint_tile(name, rect):
         t.line([(0, 0.60), (1, 0.60)], rub_d, 0.03)
     elif style == "rim":
         # top half (v 0..0.5) = rim barrel; bottom half (v 0.5..1) = radial cap
-        t.rect(0, 0, 1, 0.5, steel_b)
-        t.rect(0, 0.0, 1, 0.16, steel_d)
-        t.rect(0, 0.20, 1, 0.34, PAL["steel_lt"])
-        t.rect(0, 0.36, 1, 0.5, steel_l)
-        t.rect(0, 0.5, 1, 1.0, steel_b)
-        t.rect(0, 0.55, 1, 0.68, steel_l)
-        t.rect(0, 0.68, 1, 0.80, steel_d)
-        t.rect(0, 0.80, 1, 0.90, steel_b)
-        # five steel spokes
+        # dull steel: dark dish + steel 5 spokes, small highlights only
+        t.rect(0, 0, 1, 0.5, steel_d)
+        t.rect(0, 0.0, 1, 0.14, steel_b)
+        t.rect(0, 0.20, 1, 0.32, steel_b)
+        t.rect(0, 0.40, 1, 0.5, steel_d)
+        t.rect(0, 0.5, 1, 1.0, steel_d)
+        t.rect(0, 0.86, 1, 0.94, steel_b)
+        t.rect(0, 0.94, 1, 1.0, steel_d)
+        # five radial steel spokes on the dark dish (u = angle, v = radius)
         for i in range(5):
             u = (i + 0.5) / 5.0
-            t.rect(u - 0.045, 0.80, u + 0.045, 0.94, steel_l)
-            t.rect(u - 0.045, 0.94, u + 0.045, 0.98, steel_d)
-        t.rect(0, 0.98, 1, 1.0, ink)
-        t.rect(0.44, 0.58, 0.56, 0.66, steel_d)
+            t.rect(u - 0.06, 0.60, u + 0.06, 0.90, steel_b)
+            t.rect(u - 0.06, 0.60, u - 0.02, 0.90, steel_l)
+            t.rect(u + 0.03, 0.60, u + 0.06, 0.90, steel_d)
+        t.rect(0, 0.50, 1, 0.62, steel_b)
+        t.rect(0, 0.52, 1, 0.56, steel_l)
+        t.rect(0, 0.58, 1, 0.62, steel_d)
     elif style == "spare_tyre":
         # top half = tread strip on the cylinder rim; bottom half = sidewall rings
         t.rect(0, 0, 1, 0.5, rub_b)
@@ -319,18 +324,21 @@ def paint_tile(name, rect):
         t.rect(0, 0.95, 1, 1.0, rub_d)
         t.rect(0, 0.5, 1, 0.56, rub_d)
     elif style == "spare_rim":
-        # top half = barrel; bottom half = radial steel hub + 5 spokes
-        t.rect(0, 0, 1, 1, steel_b)
-        t.rect(0, 0, 1, 0.16, steel_d)
-        t.rect(0, 0.20, 1, 0.34, steel_l)
+        # top half = barrel; bottom half = real 5-spoke wheel face (u = angle,
+        # v 0.5 = hub centre, v 1 = outer lip): dull steel dish, 5 radial spokes
+        t.rect(0, 0, 1, 1, steel_d)
+        t.rect(0, 0, 1, 0.12, steel_b)
         t.rect(0, 0.40, 1, 0.5, steel_b)
-        t.rect(0, 0.5, 1, 0.60, steel_l)
+        t.rect(0, 0.5, 1, 0.64, steel_b)
+        t.rect(0, 0.50, 1, 0.545, steel_l)
+        t.rect(0, 0.60, 1, 0.64, steel_d)
         for i in range(5):
             u = (i + 0.5) / 5.0
-            t.rect(u - 0.045, 0.60, u + 0.045, 0.88, steel_l)
-            t.rect(u - 0.045, 0.84, u + 0.045, 0.92, steel_d)
-        t.rect(0, 0.90, 1, 0.98, steel_d)
-        t.rect(0, 0.98, 1, 1.0, ink)
+            t.rect(u - 0.07, 0.62, u + 0.07, 0.92, steel_b)
+            t.rect(u - 0.07, 0.62, u - 0.03, 0.92, steel_l)
+            t.rect(u + 0.035, 0.62, u + 0.07, 0.92, steel_d)
+        t.rect(0, 0.90, 1, 0.97, steel_b)
+        t.rect(0, 0.97, 1, 1.0, steel_d)
     else:
         t.bands(sage_b, sage_l, sage_d)
 
