@@ -694,6 +694,58 @@ source `models/garden-plot/garden-plot.blend` (packed atlas); GLB 236,644
 bytes, SHA-256
 `9821f60cab75c8f1fddd925d9e417a30b1012c3924a0709097d877be41000613`.
 
+
+`workbench-crafting` was rebuilt in the ink-and-paint style
+(`models/specs/workbench-crafting.md`; the ref sheet
+`refs/roger-workbench-crafting-ref-sheet.webp` is in the repo tree): a heavy
+timber crafting workbench 1.80 x 0.85 m with a 2.00 m lamp top: bench top at
+y 0.88..0.96 on 4 legs (y 0..0.88), front apron recessed 5 mm behind the leg
+fronts, lower shelf spanning z -0.30..0.30 between the leg rows (y 0.31..0.39)
+carrying the toolbox with handle and the wooden parts bin, perforated
+pegboard (y 0.995..1.645, z 0.375..0.415) on 2 posts, 11 tools hanging flush
+on the board face (hammer head/handle, 2 wrenches, saw, pliers, screwdriver,
+tape measure, plus extra Peg_Chisel, Peg_File and Peg_Small_Wrench), cast-iron
+vise on the left top, sage work lamp moved to the left (base/arm/joint at
+x -0.70, shade at x -0.62, y 1.78..2.00), mug, rolled plans, rope coil, a
+hanging apron/bag on the back-right (+X back face, x 0.52..0.76, y 0.46..0.88,
+z 0.385..0.425), and a taller skateboard deck (0.04 x 0.88 x 0.22 m, y 0..0.88)
+standing on the ground at the +X side (x 0.85..0.89, z 0.08..0.30) touching
+Leg_BR and the bench top underside. Prop id only, not in `web/model_pack.js`
+(the base key `workbench` maps to `base-workbench`). 35 parts, all hull, 0
+detail, on one painted mesh `WorkbenchCrafting_Paint`: 1680 paint tris +
+1680 ink tris = 3360, 2 draws, 2 materials (`mat_workbench-crafting`, `ink`),
+one 1024 px hand-painted atlas
+(`models/workbench-crafting/workbench-crafting-paint.png`, 35 rectangular
+face-band tiles: width = TILE_PX, height = max(24, round(width x UV_BAND)),
+2 px pad, no `_filler`, no bleed strips, background mid tone (112, 98, 80),
+packed max y 424; box UV v normalised by `UV_BAND`). Clean paint: 3 hard
+bands plus crisp lines, square nails/fasteners/pebbles, crisp saw teeth,
+flat concentric rope rings and at most 1 rust patch per part; no hatching,
+wear, blob fields, scratches, smear marks or grain dashes. Saved-PNG luma
+asserts in `paint_atlas.py` and `precheck_layout.py`: PIL `convert("L")` min
+>= 44.5 and Rec.709 min >= 44.0 globally and per tile, dark vise/leg/post
+tiles PIL min >= 48.0; actual saved PNG PIL min 47, Rec.709 min 46.69 (worst
+tile Lamp_Shade 47.00 / 48.28). Pegboard holes are regular small square
+dots, not ovals. Rust, saw teeth, warm lens, joints, labels and wear are
+paint only, no readable text. Nodes: `WorkbenchCrafting_Root`,
+`WorkbenchCrafting_Paint`, `WorkbenchCrafting_ink` (one merged shell over
+the 35 hull parts at 0.008 m, prop class; no detail rows). Bounds
+x -0.90..0.90, y 0.00..2.00, z -0.425..0.425 m; collision box
+x -0.90..0.90, y 0.00..2.00, z -0.425..0.425 m (1.80 x 0.85 x 2.00 m matching
+the mesh, unchanged). Tools sit flush on the pegboard front face (tool back
+face z 0.375) and are at least 32 mm thick/wide at every ring; Tape_Measure
+is clear of Peg_Post_R; the shelf touches the front leg backs (z -0.30) and
+the back leg fronts (z 0.30); hanging apron touches the bench top underside
+and Leg_BR; the taller skateboard deck stops at y 0.88 so it does not pass
+through the bench top. Tri rows in the spec match the built counts (1680
+paint tris). The ink material follows the style/verifier rule (roughness
+1.0, specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex colour is
+on the painted mesh only. Builder scripts: `models/workbench-crafting/build/`
+(`precheck_layout.py` -> PRECHECK_OK; `tools/check_model_spec.py
+models/specs/workbench-crafting.md` -> PASS). Editable source
+`models/workbench-crafting/workbench-crafting.blend` (packed atlas); GLB
+256,316 bytes, SHA-256
+`89ac203ac8d542eacbabcaadeb58a99ab39e2dcfe2850b35e849c83a208290cb`.
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have
