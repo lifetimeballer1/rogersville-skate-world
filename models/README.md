@@ -277,6 +277,115 @@ Done-when line when glass rows exist; 21 tests cover M1, M2a, M3, M5, M6,
 M9 and manifest rules; pickup glass probe adds a rear 390x844 shot and a
 rear camera at window height; audit lineup labels pickup/sedan as `new`.
 
+### SUV rebuild (`model/suv-rebuild`)
+
+`suv` rebuilt from its own Drive Refs sheet `roger-suv-ref-sheet.jpg` (five
+views: front, side-L, rear, rear 3/4, front 3/4; `models/specs/suv.md`, checked
+against the built GLB): faded sage-green boxy 4-door SUV, 2.05 x 5.20 x 1.90 m
+(bounds x -1.025..1.025, y 0.00..1.90, z -2.60..2.60 m), front -Z, ground-centre
+origin. 110 parts (92 hull, 2 detail: `Turn_Signal_L/R`, 8 glass rows, 8 wheel
+rows): raised long square cabin with the cabin front moved 0.28 m forward (roof
+1.64 x 0.06 x 3.72 m at y 1.64..1.70, z -1.36..2.36, widest roof ring in the
+4 mm pane gap so no roof ink vertex sits in a pane AABB; `Windshield` z
+-1.62 bottom / -1.36 top, thick 0.05, 23.1 degree rake; `Pillar_A_L/R`
+x +/-0.68..0.887 raked slabs, outer face 3.2 cm proud of the glass at
++/-0.855 so the dark pillar reads in front of the glass in the side
+silhouette; `Cowl` z -1.53; `Hood` z -2.38..-1.46; `Glass_Front_L/R` x
++/-0.815..0.855, raked front edge following the A-pillar back face from
+z -1.516 at y 1.04 to z -1.26 at y 1.64, vertical rear edge z -0.302, top
+tucked under the roof front z -1.36; mirrors at z -1.42) with a real 8-pane glasshouse (`Windshield` raked, 6 side panes
+between 8 dark pillars and 2 belt trims, `Glass_Rear` 1.30 x 0.50 x 0.04 m at
+z 2.40..2.44 in a 4-bar tailgate frame `Tailgate_Lower/Top/L/R` around a real
+y 1.10..1.60 opening; 0 ink vertices inside any pane AABB, 0/11,000 cab closure
+rays escaping), 2 doors/side with 6 raised shut-line strips, 4 black
+handles, 2 mirrors on arms, 2 dark side steps, flat roof + full-length dark
+roof rack (rails y 1.76, top 1.79; 2 rails, 4 cross bars, 4 legs) carrying 2 tan
+cargo bags and 2 blue jerry cans to y 1.90, horizontal-slat grille (5 dark bars
+0.70 x 0.033 x 0.045 at y 0.7065/0.76325/0.82/0.87675/0.9335, z -2.555), 2
+round-square headlights with amber outer corner strip, 2 detail bumper-corner
+signals, dark rubber bull bar (bar front z -2.60, 2 uprights at x +/-0.30 from
+y 0.60 to 1.00, top bar y 0.97..1.05 clear of slat 5 so all 5 bars read), 4
+black rectangular arch trim sets, 4
+axle mounts, 4 mudflaps, dull-steel 5-spoke rims, tyres, 4-part tailgate frame +
+tailgate handle above the left plate, 2 tall corner tail light prisms at
+(+/-0.745, 0.86, 2.44) y 0.61..1.11 (amber/ochre upper lens, brick/red lower
+lens as on the sheet), rear spare tyre (0.64 x 0.64 x 0.12 at 0.36, 0.98, 2.53,
+z 2.47..2.59) + 16-sided 5-spoke dull-steel rim at (0.36, 0.98, 2.58) + mount at
+(0.36, 0.98, 2.42) overlapping the lower-right of the rear window from the rear
+view and clearing the pane slab by 0.016 m in z, 2 blank
+plates (no lettering; plate text is a code job later) and rear tow point.
+3,788 paint tris + 2,064 ink tris = 5,852, 4 materials / 8 draws under the
+vehicle hook waiver (`ink`, `mat_suv`, `mat_suv_glass`, `mat_suv_taillight`);
+`Suv_ink` is one merged shell over the 92 hull parts at 0.014 m (`#2A1C14`,
+roughness 1.0, specular 0, backface cull, no `COLOR_0`, ink UVs zeroed, max
+displacement 0.0285 m, 0 clamped, 0 grounded, 2,064 tris). Glass rows are
+excluded from the ink hull (`Hull` column `glass`), each matching exactly one
+welded GLB pane 1:1 in AABB (+/-0.03 m) and Tris (Windshield 12, six side panes
+24 each, rear 24; 180 tris). Painted meshes: `Suv_Paint` (92 parts, 2,064 tris),
+`Suv_Glass` (8 parts, 180 tris), `Suv_TailLight` (2 parts, 24 tris) and 4 real
+wheel meshes
+`wheel_FL/FR/RL/RR` (380 tris each, `mat_suv` only, hub origins (-0.85, 0.38,
+-1.70), (0.85, 0.38, -1.70), (-0.85, 0.38, 1.70), (0.85, 0.38, 1.70); radius
+0.38 m, track 1.70 m, wheelbase 3.40 m; no wheel empties). One 1024 px
+horizontal-band atlas (`models/suv/suv-paint.png`, 10,370 bytes, 110 square
+tiles, used height 982 px; sage `#73856B` / `#89987A` / `#55654F`, steel
+`#7E8280` / `#A5A8A0` / `#5A5E5C` (bumpers only; rims and spare rim use dull
+steel dark dish + 5 radial spokes, rim part colour `#5A5E5C`), rubber
+`#5E5A52` / `#7A756C` / `#4A4640` (bull bar, roof rack, side steps, arch trim,
+pillars/frames, handles, mudflaps, tyres), trim `#6E665C` / `#8A8174` /
+`#524B43` (mirrors, grille bars), glass `#7C8A88`, tail light amber/ochre top band
+`#B58A46` + brick `#8E4638` lower, cargo `#8C8068`, blue cans `#5E7A86`,
+primer + rust chips at
+arch lips/sill/doors/hood/tailgate; atlas background `#6B665C`; no lettering,
+hatching, blobs, cracks, smear or `_filler`), saved-PNG PIL `convert("L")` min
+50 (floor 44+), Rec.709 min 49.76 (floor 40+), whole-atlas mean Rec.709 105.61
+(PIL `L` mean 105.20), 80-160 share 76.9%, <80 17.7%, >160 5.4%, darkest tile
+`Bullbar_Bar` mean 86.2, sage tiles 115.9-117.6; `Col`
+3-step vertex colour; painted roughness 0.95, metallic 0, Specular IOR Level
+0.10 -> GLB `KHR_materials_specular` specularFactor 0.2, doubleSided false.
+`mat_suv_glass` is opaque in the GLB; the committed `web/game.js` sets SUV glass
+opacity to 0.55 at load and maps key 5 to `suv` (key 4 is pickup; the task
+wording said key 4 / 0.38, so the probe records the actual game values). Nodes
+(9): `Suv_Root`, `Suv_Paint`, `Suv_ink`, `Suv_Glass`, `Suv_TailLight`,
+`wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`. Checks:
+`models/suv/build/precheck_layout.py` PRECHECK_OK; `models/_lib/audit_model.py`
+class car 11/11 PASS (R01-R11, R09 via scene
+`audit_vehicle_hook_waiver=vehicle-hooks-v1`, R11 `glass_tris=180 glass_match=yes`);
+`tools/check_model_spec.py models/specs/suv.md` PASS, repo 58/58. Editable
+source `models/suv/suv.blend` (186,482 bytes, single `Suv` scene, packed atlas,
+110 separate parts + ink + root, no wheel empties); GLB 416,620 bytes, SHA-256
+`ec7500fe3e2a9bc9e9df7cd777a5a04d6512739f04fed1cee4e9672440633c06`.
+Renders: `renders/suv/suv_final_{front,back,side,three_quarter,night_front}.png`
+and day lineup `renders/suv/suv_final_in_set_lineup_day_390x844.png` (suv beside
+pickup and sedan, audit harness, 390x844); real-game probe
+`renders/suv/suv_glass_probe.py` + `.log` + phone shots
+`suv_glass_{front,side,side_sun,rear}_390x844.png` (`side_sun` = sunlit side,
+whole SUV in frame; real `index.html` + `web/game.js`,
+390x844 play mode, key 5, glass opacity 0.55, fetched GLB URL
+`http://127.0.0.1:8797/models/suv/suv.glb` 416,620 bytes SHA-256 matches the
+local GLB, 5 rider meshes, 0 errors, boot load screen (`web/load_screen.js`)
+dismissed before the title click; driver visible through windshield, side
+glass and rear window; cap-to-windshield check pass (`minGap >= 0.10`): cap
+centre 0.323-0.327 m behind the windshield front face (0.297-0.301 m
+perpendicular) and the cap front 0.1149-0.122 m clear of the back face; posed
+cap bbox x -0.535..-0.288, y 1.548..1.665, z -1.225..-0.908 (top y 1.665);
+cap glass-first from front 5.266 m, side 3.486 m, rear 1.815 m; all 5 rider
+meshes glass-first from the rear; rider ink-before 0 in all pins;
+riderNoGlassHit 0/1/0; 180 pane centres per pin (front 146 clear/0 ink/34
+blocked, left 165/2/13, rear 173/2/5); 600 interior rays per pin: front 474
+visible/4 ink/82 paint, side 471/3/86, rear 469/3/88, 40 open).
+Built live in the open Blender 5.3.1 window on Air12_Lite (MCP, default `Scene`
+kept) and scene `Suv` added; local `web/game.js`/`web/weapons.js` edits stay
+uncommitted.
+Fix pass 1 (judge 7/10 -> 4 must-fix + P3): cabin raised (roof 1.64..1.70,
+windshield/side glass and pillars to 1.64, tailgate opening 1.10..1.60, rack and
+cargo to 1.90, 23 degree windshield rake); horizontal grille bars; bull bar
+moved proud with uprights at x +/-0.30; tall rear window, corner tail lights,
+spare over the lower-right and tailgate handle; dark trim/rubber on arches, rack,
+side steps and window frames; headlight amber strip; spec truth fixes (old build
+12 materials, headroom, blank plates are a code job later); probe hashes the
+fetched GLB URL and adds a no-glass-hit count; day lineup shot added.
+
 ### Sedan (T1 rebuild, `model/sedan-rebuild`, fix passes 1-2)
 
 `sedan` rebuilt from its own Drive Refs sheet: `roger-vehicles-ref-sheet.webp`

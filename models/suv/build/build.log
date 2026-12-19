@@ -1,0 +1,16 @@
+start suv build
+init_scene ok: scene=Suv old_scenes=4 objects=0 mats=[mat_suv,mat_suv_glass,mat_suv_taillight,ink] waiver=vehicle-hooks-v1
+flipped normals Windshield vol -0.04148
+flipped normals Pillar_A_L vol -0.012627
+flipped normals Pillar_A_R vol -0.012627
+flipped normals Rim_FL vol -0.009019
+flipped normals Rim_FR vol -0.009019
+flipped normals Rim_RL vol -0.009019
+flipped normals Rim_RR vol -0.009019
+build_parts n=110 tris=3788 col_steps=[1026, 152, 1014] scene_objs=110
+INK src_verts=1216 src_tris=2064 -> verts=1216 tris=2064 maxdisp=0.0285 clamped=0 grounded=0 dropped_inner=1150
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.blend 186482 bytes (clean single-scene blend, 110 parts + ink + root)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\suv\suv.glb 416620 bytes (406.9 KB) sha256=ec7500fe3e2a9bc9e9df7cd777a5a04d6512739f04fed1cee4e9672440633c06
+GLBCHECK mats=['ink', 'mat_suv', 'mat_suv_glass', 'mat_suv_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=416620 sha=ec7500fe3e2a9bc9e9df7cd777a5a04d6512739f04fed1cee4e9672440633c06
+BUILD_DONE
