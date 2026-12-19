@@ -61,4 +61,15 @@ ok(flash.exposure > composeGrade({ progress: 1 }).exposure && flash.exposure <= 
 // Null-safe leans.
 ok(composeGrade({}).phase === 'Noon', 'defaults noon');
 ok(composeGrade({ progress: NaN, zone: 'nope', wet: null, dread: null }).fogFar > 0, 'garbage safe');
+// Century canopy lean: greener/dimmer at noon, ~none at night, bounded.
+const openNoon = composeGrade({ progress: 0.25 });
+const canopyNoon = composeGrade({ progress: 0.25, canopy: 1 });
+ok(canopyNoon.exposure < openNoon.exposure && canopyNoon.exposure > openNoon.exposure * 0.9, 'canopy dims a little');
+ok(canopyNoon.hemiI < openNoon.hemiI, 'canopy hemi dims');
+ok(canopyNoon.fogFar >= 320 && canopyNoon.fogFar < openNoon.fogFar, 'canopy fog closer, floor kept');
+ok(((canopyNoon.fog >> 8) & 255) > ((openNoon.fog >> 8) & 255) - 40, 'canopy fog greener lean');
+ok(canopyNoon.post.shadowTint[1] > openNoon.post.shadowTint[1], 'canopy shadow tint greener');
+const canopyNight = composeGrade({ progress: 1, canopy: 1 });
+ok(Math.abs(canopyNight.exposure - composeGrade({ progress: 1 }).exposure) < 0.01, 'canopy ~none at night');
+ok(composeGrade({ progress: 0.25, canopy: 99 }).canopy <= 1, 'canopy clamped');
 console.log(`visual_grade_test: ${n} checks passed`);
