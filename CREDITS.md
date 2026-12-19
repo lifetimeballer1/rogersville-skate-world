@@ -145,7 +145,7 @@ this repository.
 
 ### Mixkit free sound effects (recorded foley pack)
 
-- **Used for:** Recorded game foley shipped in web/audio/: skateboard sliding in the park (2101), creaky door open (195), search in a plastic container (852), small wood plank pile drop (3141), zombie monster growl (1973), slow heartbeat (494), night crickets near the swamp (1782), and breeze through the trees (2427). Free for commercial and personal use in a game; attribution appreciated, not required. Do not redistribute the raw files on their own as stock.
+- **Used for:** Recorded game foley shipped in web/audio/: skateboard sliding in the park (2101), creaky door open (195), search in a plastic container (852), small wood plank pile drop (3141), zombie monster growl (1973), slow heartbeat (494), night crickets near the swamp (1782), breeze through the trees (2427), car horn (718), car door slam (1564), truck crash (1616), fast car drive-by (1538), bike wheel spinning (1613), bicycle pedals (1611), winter wind loop (1175), radio static (2561), skateboard drop (3095), skateboard idle movement (3094), wood hard hit (2182), metallic scrape (2799), punch through air (2141), martial arts punch (2047), gun shot (1662), and select click (1109). Free for commercial and personal use in a game; attribution appreciated, not required. Do not redistribute the raw files on their own as stock.
 - **Licence:** Mixkit Sound Effects Free License
 - **Where:** https://mixkit.co/free-sound-effects/
 - **Accessed:** 2026-12-19
@@ -155,6 +155,20 @@ this repository.
 - **Used for:** Recorded gravel footsteps shipped as web/audio/footsteps.mp3. Public HQ preview MP3, published as CC0 by Fission9.
 - **Licence:** CC0 1.0
 - **Where:** https://freesound.org/people/Fission9/sounds/521588/
+- **Accessed:** 2026-12-19
+
+### Freesound 369053 Honda CR-V idle engine loop (AndrewAlexander)
+
+- **Used for:** Recorded car idle shipped as web/audio/car_engine_idle.mp3. Public HQ preview MP3, published as CC0 by AndrewAlexander.
+- **Licence:** CC0 1.0
+- **Where:** https://freesound.org/people/AndrewAlexander/sounds/369053/
+- **Accessed:** 2026-12-19
+
+### Freesound 369045 Honda CR-V driving loop (AndrewAlexander)
+
+- **Used for:** Recorded car driving loop shipped as web/audio/car_engine_drive.mp3. Public HQ preview MP3, published as CC0 by AndrewAlexander.
+- **Licence:** CC0 1.0
+- **Where:** https://freesound.org/people/AndrewAlexander/sounds/369045/
 - **Accessed:** 2026-12-19
 
 _Last generated: 2026-12-19._

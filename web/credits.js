@@ -120,6 +120,18 @@ export const CREDITS = [
     "license": "CC0 1.0",
     "url": "https://freesound.org/people/Fission9/sounds/521588/",
     "used": true
+  },
+  {
+    "title": "Freesound 369053 Honda CR-V idle engine loop (AndrewAlexander)",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/AndrewAlexander/sounds/369053/",
+    "used": true
+  },
+  {
+    "title": "Freesound 369045 Honda CR-V driving loop (AndrewAlexander)",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/AndrewAlexander/sounds/369045/",
+    "used": true
   }
 ];
 
