@@ -65,8 +65,9 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 | 55 | `garden-plot.md` | specified | unwired — new prop id | prop 8k | mature raised-bed plot + watering can; 2.9 × 1.2 × 0.95 m; distinct from `base-garden-plot` |
 | 56 | `workbench-crafting.md` | specified | unwired — new prop id | prop 8k | full tool workbench, pegboard, lamp, shelf, skateboard rack; 1.8 × 0.85 × 2.0 m; distinct from `base-workbench`; prop gate overrides sheet 18.4k tris / 2k PBR |
 | 57 | `beacon-tower.md` | specified | unwired — new id, needs placement row | building 20k | RG_AQ_PROP_BEACON_01; 4.6 × 4.2 × 8.6 m scaffold tower, mast, dish, Yagi, solar panel, generator; placement `[4.6, 4.2]`, collide true |
+| 58 | `suv.md` | specified | yes (`suv`, also `trail`/old `luxury` slot) | car 12k | boxy 4-door sage SUV, 5.20 × 2.05 × 1.90 m contract, roof rack + 2 bags + 2 blue cans, 8 glass panes, 4-part tailgate frame, rear spare; 8 draws |
 
-**57 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets). 21 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, base-beacon, base-board-rack, base-barricade, bicycle, sedan, pickup, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 36 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
+**58 specs written** (38 wave-1 + 7 wave-2 buildings + 12 wave-3 remaining sheets + 1 SUV rebuild). 22 land on existing game ids (`base-fence, base-gate, base-workbench, base-campfire, base-bedroll, base-stash, base-garden-plot, base-water-collector, base-beacon, base-board-rack, base-barricade, bicycle, sedan, pickup, suv, hollow-swarm, rider-a-slate, raider-night, country-church, redrock-fuel, lakeside-cabin, base-house`); 36 need the code lane to add an id/slot or placement row before the game loads them. The game fails soft on unlisted ids, so models can land before wiring.
 
 ## Not yet specified (follow-up waves)
 
@@ -105,8 +106,8 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 ## Contract checker
 
 - `python3 tools/check_model_spec.py` — stdlib only; parses every `models/specs/*.md` and fails on missing sections, header/part-table/collision/done-when bounds mismatch, ink thickness below the class minimum, hulled parts thinner than 2 × ink + 4 mm, `detail` rows that are thick enough to hull, floating gaps over 0.020 m, parts hidden inside another part's AABB, budgets over the class gate, missing hull manifest, missing done-when, or a draw/material count over the class cap without a `Waiver:` header line.
-- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 57 specs, checks every spec is listed in this queue, and has negative tests for each trap.
-- Current result: **57/57 specs pass**.
+- `python3 -m pytest tests/test_model_specs.py -q` — runs the checker over all 58 specs, checks every spec is listed in this queue, and has negative tests for each trap.
+- Current result: **58/58 specs pass**.
 
 ## Wave 3 remaining location and prop specs (this PR)
 
@@ -118,7 +119,7 @@ Base pieces first (unblock the base loop), then vehicles, then weapons, then Hol
 
 ## Waivers recorded in spec headers
 
-- `sedan`, `pickup`: 4 materials (`mat_<id>`, glass, taillight, `ink`) and 8 draws (4 animated wheel nodes + paint, glass, taillight, ink) — same exception as README `police-cruiser`; needs the README/AUDIT note (outside this PR's files).
+- `sedan`, `pickup`, `suv`: 4 materials (`mat_<id>`, glass, taillight, `ink`) and 8 draws (4 animated wheel nodes + paint, glass, taillight, ink) — same exception as README `police-cruiser`; needs the README/AUDIT note (outside this PR's files).
 - `bicycle`: 6 draws (`Bicycle_Paint`, `wheel_F`, `wheel_R`, `crank_L`, `crank_R`, `ink`), 2 materials.
 - `rider-a-slate`, `hollow-swarm`, `raider-night`, `raider-night-b`, `raider-night-c`: 4–5 draws (Body + removable gear meshes + ink), 2 materials — matches the existing character files' gear-node layout; needs the README/AUDIT note (outside this PR's files).
 
