@@ -16,13 +16,13 @@ const PRESET_ORDER = ['Dawn', 'Noon', 'Golden', 'Dusk', 'Night'];
 // Art-directed sky palettes. The game presets own the sun, exposure and fog;
 // these values keep the sky itself from washing out under ACES tone mapping.
 const SKY_LOOKS = {
-  // Slice 1 grade: cooler, darker, desaturated. Warmth survives only low
-  // on the horizon at dawn/golden; dusk ground falls to blue-grey fast.
-  Dawn:   { top: 0x33424f, mid: 0x7d8a8c, horizon: 0xd9b48f, ground: 0x6d6152, haze: 0.88, cloud: 0xdcc7ab, cloudOpacity: 0.36, sunGlow: 0.26 },
-  Noon:   { top: 0x4d626c, mid: 0x8b989a, horizon: 0xd8cdb2, ground: 0x776c5a, haze: 0.78, cloud: 0xe2d8c2, cloudOpacity: 0.36, sunGlow: 0.20 },
-  Golden: { top: 0x3f4f5e, mid: 0x938a7c, horizon: 0xdca878, ground: 0x7a654c, haze: 0.92, cloud: 0xdfbd94, cloudOpacity: 0.42, sunGlow: 0.36 },
-  Dusk:   { top: 0x2c3847, mid: 0x5d666f, horizon: 0xa8876c, ground: 0x4a4d45, haze: 0.82, cloud: 0x7e7a78, cloudOpacity: 0.24, sunGlow: 0.20, moon: [0.35, 0.10, -0.93] },
-  Night:  { top: 0x081423, mid: 0x112034, horizon: 0x1b2c40, ground: 0x0e1721, haze: 0.34, cloud: 0x21303f, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
+  // Walking Dead color script: dusty southern daylight, amber dusk, cold
+  // blue-black night. Fog still owns the eye-level horizon band.
+  Dawn:   { top: 0x3a4450, mid: 0x8a8478, horizon: 0xe0b888, ground: 0x6d6152, haze: 0.90, cloud: 0xe0c8a4, cloudOpacity: 0.38, sunGlow: 0.28 },
+  Noon:   { top: 0x4a5c64, mid: 0x8f8c80, horizon: 0xdcc8a4, ground: 0x776c5a, haze: 0.82, cloud: 0xe6d6b8, cloudOpacity: 0.38, sunGlow: 0.22 },
+  Golden: { top: 0x3d4a58, mid: 0x9a8468, horizon: 0xe0a060, ground: 0x7a654c, haze: 0.94, cloud: 0xe4b888, cloudOpacity: 0.44, sunGlow: 0.40 },
+  Dusk:   { top: 0x2a3040, mid: 0x6a584c, horizon: 0xc47848, ground: 0x4a4d45, haze: 0.86, cloud: 0x8a6a58, cloudOpacity: 0.26, sunGlow: 0.24, moon: [0.35, 0.10, -0.93] },
+  Night:  { top: 0x060e1a, mid: 0x0e1a2c, horizon: 0x162438, ground: 0x0c141c, haze: 0.32, cloud: 0x1a2838, cloudOpacity: 0.10, sunGlow: 0.0, moon: [0.18, 0.14, -0.97] },
 };
 const STAR_MAX = 700;
 const DOME_RADIUS = 830; // inside CAMERA_FAR 950 (game.js)

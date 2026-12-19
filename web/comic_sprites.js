@@ -44,7 +44,7 @@ export const COMIC_SPRITES = Object.freeze({
 
 export const COMIC_KINDS = Object.freeze([
   'footstep', 'landing', 'impactStar', 'muzzle', 'hitSparks',
-  'fireSmoke', 'fireEmbers', 'raidDust', 'rainSplash',
+  'fireSmoke', 'fireEmbers', 'raidDust', 'rainSplash', 'bloodSplatter',
 ]);
 
 export const COMIC_PHONE_SPRITE_BUDGET = 420;
@@ -545,6 +545,28 @@ export function createComicSprites({ scene, camera, ground } = {}) {
     }
   }
 
+  // Comic-ink blood/damage burst: dark red daubs + a short ink ring.
+  // Reuses the existing sheet cells (no extra texture or draw call).
+  function bloodSplatter(x, y, z, power = 1) {
+    if (!enabled || disposed) return;
+    const p = clamp(power, 0.35, 2.0);
+    const n = Math.max(2, Math.round(7 * qf()));
+    spawn(x, y + 0.04, z, 0, 0.04, 0,
+      0.42, 0.06, 0.05, COMIC_SPRITES.ring,
+      0.22 * p, 0.78 * p, rng() * Math.PI * 2, 0,
+      0.22, 0.80, 0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const a = rng() * Math.PI * 2;
+      const v = (0.7 + rng() * 1.4) * p;
+      const cell = i % 3 === 0 ? COMIC_SPRITES.burst : (i % 2 ? COMIC_SPRITES.puff : COMIC_SPRITES.drop);
+      spawn(x, y + 0.08, z,
+        Math.cos(a) * v, 0.35 + rng() * 0.9 * p, Math.sin(a) * v,
+        0.48 + rng() * 0.10, 0.05, 0.04, cell,
+        0.10 * p, 0.22 * p, a, (rng() - 0.5) * 4,
+        0.28 + rng() * 0.18, 0.88, 0, 1.1, 1.6);
+    }
+  }
+
   // Raid dust: wide dark puffs for raiders arriving or stomping about.
   function raidDust(x, y, z, power = 1) {
     if (!enabled || disposed) return;
@@ -758,6 +780,7 @@ export function createComicSprites({ scene, camera, ground } = {}) {
     impactStar,
     muzzleFlash,
     hitSparks,
+    bloodSplatter,
     raidDust,
     fireSmoke,
     fireEmbers,

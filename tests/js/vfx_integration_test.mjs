@@ -7,7 +7,7 @@ const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8')
 const lighting = readFileSync(new URL('../../web/visual_lighting.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-for (const mod of ['visual_grade', 'ambient_air', 'weather_teeth', 'dread', 'comic_look', 'noir_toggle', 'vfx']) {
+for (const mod of ['visual_grade', 'ambient_air', 'weather_teeth', 'dread', 'comic_look', 'noir_toggle', 'vfx', 'graphic_black']) {
   ok(game.includes(`from './${mod}.js'`), `game imports ${mod}`);
 }
 // No sound work: rain audio / thunder / dread sound events never wired.

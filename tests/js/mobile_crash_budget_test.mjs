@@ -29,6 +29,11 @@ ok(vfxSrc.includes('VFX_PHONE_PARTICLE_BUDGET = 900'),
   'event particles phone budget cap');
 ok(vfxSrc.includes('{ glow: 120, solid: 180, streak: 60 }'),
   'event particles phone boot cap 360');
+const gbSrc = readFileSync('web/graphic_black.js', 'utf8');
+ok(gbSrc.includes('SHAFT_CAP = 4'), 'Graphic Black shaft cap is 4');
+ok(gbSrc.includes('SHAFT_QUALITY_CAPS = Object.freeze([2, 3, 4])'),
+  'phone Graphic Black shafts stay at 2');
+ok(!gbSrc.includes('WebGLRenderTarget'), 'Graphic Black adds no render target');
 
 const doc = JSON.parse(readFileSync('data/game/layout_corridor.json', 'utf8'));
 function glbInfo(id) {
