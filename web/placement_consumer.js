@@ -39,6 +39,7 @@
 //          update(x, y), reseat(), dispose(), debug() }
 
 import * as THREE from './three.module.js';
+import { carGrounding } from './terrain_grounding.js';
 import { mergeTemplateMeshes } from './layout_visual_consumer.js';
 
 export const BASE_LOT = { x: 2196, y: -2446, clearM: 30 };
@@ -259,9 +260,11 @@ export function createPlacementConsumer({
 } = {}) {
   let viewRadiusM = viewRadiusInit;
   const { signs, cars, aprons, rejected } = sanitizePlacementData(data);
-  const height = groundAuthority && typeof groundAuthority.height === 'function'
-    ? (x, y) => groundAuthority.height(x, y)
-    : typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const height = typeof visualGroundHeight === 'function' ? visualGroundHeight
+    : typeof groundHeight === 'function' ? groundHeight
+    : groundAuthority && typeof groundAuthority.height === 'function'
+      ? (x, y) => groundAuthority.height(x, y)
+      : () => 0;
   const templateFor = id => {
     if (templates) return templates instanceof Map ? templates.get(id) : templates[id];
     return modelPack && typeof modelPack.peek === 'function' ? modelPack.peek(id) : null;
@@ -413,12 +416,18 @@ export function createPlacementConsumer({
 
   const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
     scl = new THREE.Matrix4(), piv = new THREE.Matrix4(), posM = new THREE.Matrix4();
+  const carEul = new THREE.Euler();
+  const carQuat = new THREE.Quaternion();
   function carMatrix(entry, out) {
     const { car, scale, model } = entry;
     const [x, y] = car.anchor;
-    posM.makeTranslation(x, height(x, y) + 0.02, -y);
+    const headingRad = (Number(car.heading_deg) || 0) * Math.PI / 180;
+    const g = carGrounding(x, y, headingRad, height);
+    posM.makeTranslation(x, g.seatY + 0.02, -y);
     // Front -Z -> heading direction (cos h, sin h) in scene metres.
-    rot.makeRotationY(car.heading_deg * Math.PI / 180 - Math.PI / 2);
+    carEul.set(g.pitch, headingRad - Math.PI / 2, g.roll, 'YXZ');
+    carQuat.setFromEuler(carEul);
+    rot.makeRotationFromQuaternion(carQuat);
     scl.makeScale(scale, scale, scale);
     piv.makeTranslation(-model.pivot[0], -model.pivot[1], -model.pivot[2]);
     out.multiplyMatrices(posM, rot).multiply(scl).multiply(piv);
@@ -573,6 +582,37 @@ export function createPlacementConsumer({
         meshes: group.children.length, carMeshes, visibleCars, visible, focus,
         signTexture: !!signTex,
       };
+    },
+    seatAudit(limit = 24) {
+      const out = [];
+      const byAnchor = new Map();
+      for (const entry of spawned) {
+        const car = entry.car;
+        if (!car || !Array.isArray(car.anchor)) continue;
+        byAnchor.set(car.anchor[0].toFixed(2) + ',' + car.anchor[1].toFixed(2), entry);
+      }
+      group.traverse((obj) => {
+        if (out.length >= limit) return;
+        if (!obj.isInstancedMesh || !/^placement-car-/.test(obj.name || '') || !/-0$/.test(obj.name || '')) return;
+        const arr = obj.instanceMatrix && obj.instanceMatrix.array;
+        if (!arr) return;
+        for (let i = 0; i < obj.count && out.length < limit; i++) {
+          const x = arr[i * 16 + 12];
+          const y = arr[i * 16 + 13];
+          const mapY = -arr[i * 16 + 14];
+          const entry = byAnchor.get(x.toFixed(2) + ',' + mapY.toFixed(2));
+          const headingRad = entry
+            ? (Number(entry.car.heading_deg) || 0) * Math.PI / 180
+            : 0;
+          const g = carGrounding(x, mapY, headingRad, height);
+          out.push({
+            id: entry && entry.car ? entry.car.id : obj.name + ':' + i,
+            kind: 'car', x, y: mapY,
+            baseY: y - 0.02, terrainY: g.seatY,
+          });
+        }
+      });
+      return out;
     },
     dispose() {
       if (disposed) return;

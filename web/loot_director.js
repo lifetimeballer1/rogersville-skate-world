@@ -825,6 +825,18 @@ export function createLootDirector(opts = {}) {
   }
 
   function syncPlaces(nextPlaces) {
+    const keep = new Set();
+    for (const raw of Array.isArray(nextPlaces) ? nextPlaces : []) {
+      if (raw && typeof raw.id === 'string') keep.add(raw.id);
+    }
+    if (keep.size) {
+      for (let i = places.length - 1; i >= 0; i--) {
+        const id = places[i] && places[i].id;
+        if (!id || keep.has(id)) continue;
+        places.splice(i, 1);
+        byId.delete(id);
+      }
+    }
     for (const raw of Array.isArray(nextPlaces) ? nextPlaces : []) {
       if (!raw || typeof raw.id !== 'string') continue;
       const cur = byId.get(raw.id);
@@ -834,6 +846,10 @@ export function createLootDirector(opts = {}) {
         if (raw.access === 'roof' || raw.access === 'interior' || raw.access === 'ground') cur.access = raw.access;
         if (raw.label) cur.label = String(raw.label);
         if (Number.isFinite(Number(raw.buildingIndex))) cur.buildingIndex = Number(raw.buildingIndex);
+        if (raw.visualKind) cur.visualKind = raw.visualKind;
+        if (raw.lootTheme) cur.lootTheme = raw.lootTheme;
+        if (raw.container) cur.container = raw.container;
+        if (raw.guaranteeLockpick) cur.guaranteeLockpick = true;
         continue;
       }
       if (!Number.isFinite(Number(raw.x)) || !Number.isFinite(Number(raw.y))) continue;

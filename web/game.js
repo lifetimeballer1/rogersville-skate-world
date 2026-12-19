@@ -77,8 +77,13 @@ import { createZoneScatterConsumer, zoneFor } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M } from './layout_visual_consumer.js';
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
-import { createBuildingEntry, canWalkIntoBuildings } from './building_entry.js';
+import { createBuildingEntry, canWalkIntoBuildings, collideAlongMove } from './building_entry.js';
 import { relocateLootIndoors } from './loot_interiors.js';
+import { carGrounding, buildingGrounding, lampGrounding, FLOAT_TOLERANCE_M } from './terrain_grounding.js';
+import {
+  createDoorBook, doorPromptLabel, bashDoor, tryLockpick, lockpickWindow,
+  openUnlockedDoor, DOOR_BARRICADED, DOOR_LOCKED, DOOR_NOISE_RADIUS_M,
+} from './building_doors.js';
 import { doorAssistDelta, houseInteriorCamera } from './house_interior.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
@@ -3106,17 +3111,16 @@ function placeCars() {
     if (!template) continue;
     const copy = template.clone(true);
     tintCarCopy(copy, car.rgb, !!template.userData.rswNewModel);
-    copy.position.set(car.x, groundHeight(car.x, car.y) + 0.012, -car.y);
-    copy.userData.rswSeat = { x: car.x, y: car.y, offset: 0.012 };
-    copy.rotation.y = Math.PI - car.heading * Math.PI / 180;
+    seatCarOnTerrain(copy, car.x, car.y, car.heading * Math.PI / 180, 0.012);
+    copy.userData.rswSeat = { x: car.x, y: car.y, heading: car.heading * Math.PI / 180, offset: 0.012 };
     group.add(copy);
     lbox(pads, COL.asphalt, car.x, car.y,
          car.heading * Math.PI / 180, 0, 0, 0.004, 5.4, 2.7, 0.004);
   }
-  groundAuthority.register((height) => {
+  groundAuthority.register(() => {
     for (const copy of group.children) {
       const seat = copy.userData && copy.userData.rswSeat;
-      if (seat) copy.position.y = height(seat.x, seat.y) + seat.offset;
+      if (seat) seatCarOnTerrain(copy, seat.x, seat.y, seat.heading || 0, seat.offset);
     }
   });
   parkedPadsMesh = pads.mesh(paintMat);
@@ -3141,10 +3145,8 @@ function refreshStarterCarVisual() {
   starterCollider.pts = starterDriving ? [] : starterCarFootprint(starterCar);
   if (!starterCarObj) return;
   starterCarObj.visible = !starterDriving;
-  starterCarObj.position.set(starterCar.x,
-    groundHeight(starterCar.x, starterCar.y) + 0.012, -starterCar.y);
-  starterCarObj.rotation.y = Math.PI - starterCar.h;
-  starterCarObj.userData.rswSeat = { x: starterCar.x, y: starterCar.y, offset: 0.012 };
+  seatCarOnTerrain(starterCarObj, starterCar.x, starterCar.y, starterCar.h, 0.012);
+  starterCarObj.userData.rswSeat = { x: starterCar.x, y: starterCar.y, heading: starterCar.h, offset: 0.012 };
 }
 function placeStarterCar() {
   if (starterCarObj) { refreshStarterCarVisual(); return true; }
@@ -3158,7 +3160,7 @@ function placeStarterCar() {
   if (!extraColliders.includes(starterCollider)) extraColliders.push(starterCollider);
   groundAuthority.register((height) => {
     if (starterCarObj && !starterDriving) {
-      starterCarObj.position.y = height(starterCar.x, starterCar.y) + 0.012;
+      seatCarOnTerrain(starterCarObj, starterCar.x, starterCar.y, starterCar.h, 0.012);
     }
   });
   refreshStarterCarVisual();
@@ -3410,8 +3412,19 @@ function placeTrafficCar(car, ei, dir, s) {
   car.yaw = Math.PI - Math.atan2(d[0], d[1]);
 }
 
+function seatCarOnTerrain(obj, x, y, headingRad, offset) {
+  if (!obj) return;
+  const g = carGrounding(x, y, headingRad || 0, (px, py) => groundHeight(px, py));
+  obj.position.set(x, g.seatY + (offset || 0), -y);
+  obj.rotation.order = 'YXZ';
+  obj.rotation.y = Math.PI - (headingRad || 0);
+  obj.rotation.x = g.pitch;
+  obj.rotation.z = g.roll;
+}
+
 function applyTrafficTransform(car) {
-  car.obj.position.set(car.x, groundHeight(car.x, car.y) + 0.02, -car.y);
+  const heading = Math.atan2(car.dx || 0, car.dy || 1);
+  seatCarOnTerrain(car.obj, car.x, car.y, heading, 0.02);
   car.obj.rotation.y = car.yaw;
 }
 
@@ -4204,6 +4217,61 @@ function mergeBlenderCollision(rects) {
   town.buildingBB = keptBB;
 }
 
+// Layout A draws buildings the Blender rect set can miss (rects timeout,
+// road-drop, or a placement with no matching rect). Give every drawn
+// footprint a solid collider so the player cannot walk through the model.
+function addMissingLayoutColliders() {
+  const corridor = window.__rsw && window.__rsw.layoutCorridor;
+  const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+  if (!placements.length || !town || !Array.isArray(town.buildings)) return 0;
+  const bbs = Array.isArray(town.buildingBB) ? town.buildingBB : [];
+  let added = 0;
+  for (const p of placements) {
+    if (!p || !Array.isArray(p.anchor) || !Array.isArray(p.footprint)) continue;
+    const ax = Number(p.anchor[0]), ay = Number(p.anchor[1]);
+    const fw = Number(p.footprint[0]), fd = Number(p.footprint[1]);
+    if (![ax, ay, fw, fd].every(Number.isFinite) || fw < 1 || fd < 1) continue;
+    const yaw = (Number(p.yaw) || 0) * Math.PI / 180;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const hw = fw / 2, hd = fd / 2;
+    const corners = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
+    const pts = corners.map(([lx, ly]) => [ax + lx * c - ly * s, ay + lx * s + ly * c]);
+    const samples = pts.concat([[ax, ay]]);
+    let coveredHits = 0;
+    for (const [sx, sy] of samples) {
+      let hit = false;
+      for (let i = 0; i < town.buildings.length; i++) {
+        const bb = bbs[i];
+        if (bb && (sx < bb[0] - 1.2 || sx > bb[1] + 1.2 || sy < bb[2] - 1.2 || sy > bb[3] + 1.2)) continue;
+        if (pointInPoly(sx, sy, town.buildings[i])) { hit = true; break; }
+      }
+      if (hit) coveredHits += 1;
+    }
+    let covered = coveredHits >= 2;
+    if (!covered) {
+      for (let i = 0; i < town.buildings.length; i++) {
+        const bb = bbs[i];
+        if (!bb) continue;
+        const cx = (bb[0] + bb[1]) / 2, cy = (bb[2] + bb[3]) / 2;
+        if (Math.hypot(cx - ax, cy - ay) < 4) { covered = true; break; }
+      }
+    }
+    if (covered) continue;
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (const [x, y] of pts) {
+      if (x < minx) minx = x;
+      if (x > maxx) maxx = x;
+      if (y < miny) miny = y;
+      if (y > maxy) maxy = y;
+    }
+    town.buildings.push(pts);
+    town.buildingBB.push([minx, maxx, miny, maxy]);
+    added += 1;
+  }
+  window.__rsw.layoutCollidersAdded = added;
+  return added;
+}
+
 // Default instancing for the Blender map when no ?inst mode is given:
 // 150 m cells, 100 m for heavy signatures (>=300 uses: trees/brush) —
 // the mixed scheme measured within the tris bar at spawn, downtown-east
@@ -4484,6 +4552,19 @@ let lastSurvivalHudAt = 0;
 const extraColliders = [];
 const buildingEntry = createBuildingEntry();
 let buildingWallColliders = [];
+let doorBook = createDoorBook(1);
+let lockpickCount = 0;
+let lockpickGame = null; // { index, t, window }
+let doorShakeT = 0;
+const lockpickHud = document.createElement('div');
+lockpickHud.id = 'lockpick-hud';
+lockpickHud.style.cssText = 'display:none;position:fixed;left:50%;bottom:calc(168px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(280px,78vw);padding:10px 12px;background:rgba(12,16,20,.88);border:2px solid rgba(255,190,70,.7);border-radius:12px;z-index:20;pointer-events:none;color:#f6f3ec;font:700 13px/1.3 -apple-system,system-ui,sans-serif;text-align:center;';
+lockpickHud.innerHTML = '<div data-lp="label">Pick the lock</div>'
+  + '<div style="position:relative;height:14px;margin-top:8px;background:#1b2228;border-radius:7px;overflow:hidden;">'
+  + '<span data-lp="sweet" style="position:absolute;top:0;bottom:0;background:rgba(255,190,70,.55);"></span>'
+  + '<span data-lp="marker" style="position:absolute;top:-2px;width:4px;height:18px;background:#fff;border-radius:2px;"></span>'
+  + '</div><div data-lp="hint" style="margin-top:6px;opacity:.8;font-weight:600;">Tap Use in the gold zone</div>';
+if (document.body) document.body.appendChild(lockpickHud);
 // The Blender world map (assets/imported/rogersville_blender.glb, meshopt-packed
 // from rogersville_skate_world.glb): when it loads it replaces the procedural
 // town meshes above; the town.json DEM still drives ground height and the
@@ -6764,6 +6845,14 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
       && state.survival && weapons) {
     e.preventDefault();
+    const doorHit = nearestBuildingDoorHere();
+    if (doorHit && doorHit.index != null) {
+      const d = doorBook.get(doorHit.index);
+      if (d && d.state === DOOR_BARRICADED && !d.broken) {
+        enterOrLeaveBuilding();
+        return;
+      }
+    }
     weapons.attack();
   }
   if ((e.key === 'x' || e.key === 'X') && !e.repeat && state.mode === 'play' && !buildMode
@@ -7534,11 +7623,15 @@ function syncHaulToInventory() {
   const cur = loot.inventory();
   const found = loot.takeFound ? loot.takeFound() : null;
   const hadDelta = !!lastHaulSeen && Object.keys(cur).some(k => (cur[k] || 0) !== (lastHaulSeen[k] || 0));
-  if (lastHaulSeen && hadDelta) {
+  if (lastHaulSeen && (hadDelta || (found && found.lockpick))) {
     const bits = [];
     for (const k of Object.keys(cur)) {
       const d = (cur[k] || 0) - (lastHaulSeen[k] || 0);
       if (d > 0) bits.push(d + ' ' + k);
+    }
+    if (found && found.lockpick) {
+      setLockpickTotal(lockpickTotal() + found.lockpick);
+      bits.push(found.lockpick + ' lockpick');
     }
     if (bits.length) {
       survival.banked = (survival.banked || 0)
@@ -8493,26 +8586,128 @@ function nearestDoorHere() {
   }
   return nearestDoorPrompt(player, candidates);
 }
+function lockpickTotal() {
+  return Math.max(0, Math.round(Number(lockpickCount) || 0));
+}
+function setLockpickTotal(n) {
+  lockpickCount = Math.max(0, Math.round(Number(n) || 0));
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.lockpicks = lockpickCount;
+}
+function syncDoorCollision(index) {
+  const door = doorBook.get(index);
+  buildingEntry.setDoorOpen(index, !!(door && door.open));
+  buildingWallColliders = buildingEntry.wallColliders();
+}
 function nearestBuildingDoorHere() {
   if (buildMode || state.mode !== 'play' || !state.survival) return null;
   if (!canWalkIntoBuildings(player.type)) return null;
   const hit = buildingEntry.nearestDoor(player.x, player.y);
   if (!hit) return null;
+  const door = doorBook.ensure(hit.index, { kind: 'house' });
+  if (hit.inside && door.open) {
+    return null;
+  }
   return {
     kind: 'enter-building',
-    label: hit.inside ? 'Step outside' : 'Enter building',
+    label: doorPromptLabel(door, lockpickTotal()),
     inside: hit.inside,
     door: hit.door,
+    index: hit.index,
   };
+}
+function hideLockpickHud() {
+  lockpickGame = null;
+  lockpickHud.style.display = 'none';
+}
+function showLockpickHud(index) {
+  const win = lockpickWindow((doorBook.get(index) || {}).pickAttempts || 0, survivalProfile.seed, index);
+  lockpickGame = { index, t: 0, window: win };
+  lockpickHud.style.display = 'block';
+  const sweet = lockpickHud.querySelector('[data-lp="sweet"]');
+  if (sweet) {
+    sweet.style.left = (win.start * 100) + '%';
+    sweet.style.width = ((win.end - win.start) * 100) + '%';
+  }
+}
+function tickLockpickHud(dt) {
+  if (!lockpickGame) return;
+  lockpickGame.t += dt;
+  const marker = 0.5 + 0.5 * Math.sin(lockpickGame.t * 5.4);
+  const el = lockpickHud.querySelector('[data-lp="marker"]');
+  if (el) el.style.left = 'calc(' + (marker * 100) + '% - 2px)';
+  lockpickGame.marker = marker;
+}
+function attractHollowsFromNoise(x, y) {
+  if (!survival || !survival.swarm) return;
+  try {
+    if (survival.swarm.spawnExtra()) {
+      if (survival.hud) survival.hud.toast('That noise carried. Something heard it.', 2.6);
+    }
+  } catch (e) { /* swarm optional */ }
+  void x; void y; void DOOR_NOISE_RADIUS_M;
 }
 function enterOrLeaveBuilding() {
   const act = nearestBuildingDoorHere();
   if (!act || !act.door) return false;
-  const dest = act.inside ? act.door.outside : act.door.inside;
-  player.x = dest.x;
-  player.y = dest.y;
-  player.v = 0;
-  toast(act.inside ? 'Back outside' : 'Inside — search the room', 1.6);
+  const door = doorBook.ensure(act.index, { kind: 'house' });
+  if (act.inside && door.open) {
+    door.open = false;
+    syncDoorCollision(act.index);
+    sound('door-close');
+    toast('Door closed', 1.2);
+    return true;
+  }
+  if (door.open) {
+    sound('door-open');
+    return true;
+  }
+  if (door.state === DOOR_BARRICADED && !door.broken) {
+    const r = bashDoor(door);
+    sound('hit');
+    doorShakeT = 0.22;
+    attractHollowsFromNoise(act.door.x, act.door.y);
+    if (r.opened) {
+      syncDoorCollision(act.index);
+      sound('door-open');
+      toast('Door smashed open', 1.6);
+    } else {
+      toast('Break door (' + Math.max(0, r.hitsNeeded - r.hits) + ')', 1.1);
+    }
+    return true;
+  }
+  if (door.state === DOOR_LOCKED && !door.unlocked) {
+    if (lockpickTotal() <= 0) {
+      toast('Locked — Need Lockpick', 1.6);
+      sound('build-error');
+      return true;
+    }
+    if (!lockpickGame || lockpickGame.index !== act.index) {
+      showLockpickHud(act.index);
+      toast('Tap Use in the gold zone', 1.4);
+      return true;
+    }
+    const marker = lockpickGame.marker != null ? lockpickGame.marker : 0.5;
+    const r = tryLockpick(door, lockpickTotal(), marker, lockpickGame.window);
+    setLockpickTotal(r.lockpicks);
+    hideLockpickHud();
+    if (r.unlocked) {
+      syncDoorCollision(act.index);
+      sound('door-open');
+      toast('Lock picked', 1.5);
+    } else {
+      sound(r.broken ? 'hit' : 'build-error');
+      toast(r.broken ? 'Lockpick broke' : 'Pick slipped', 1.4);
+    }
+    saveProfileNow();
+    return true;
+  }
+  const opened = openUnlockedDoor(door);
+  if (opened.ok && door.open) {
+    syncDoorCollision(act.index);
+    sound('door-open');
+    toast('Door open — walk in', 1.4);
+  }
   return true;
 }
 function toggleNearestDoor() {
@@ -10537,10 +10732,12 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
-  if (survival.loot && survival.loot.nearby && survival.loot.nearby()) {
-    return { kind: 'search', label: 'Search' };
-  }
   const buildingDoor = nearestBuildingDoorHere();
+  if (buildingDoor && !buildingDoor.inside) return buildingDoor;
+  if (survival.loot && survival.loot.nearby && survival.loot.nearby()) {
+    const lootLabel = (survival.loot.promptText && survival.loot.promptText()) || 'Search';
+    return { kind: 'search', label: lootLabel };
+  }
   if (buildingDoor) return buildingDoor;
   if (nearIntactStashPiece()) {
     if (itemsTotal(storageState.backpack.items) > 0) return { kind: 'stash-deposit', label: 'Stash haul' };
@@ -10652,6 +10849,90 @@ function syncUseButton() {
   if (useBtn.disabled !== dis) useBtn.disabled = dis;
 }
 window.__rsw.survivalUseAction = survivalUseAction;
+window.__rsw.buildingDoors = () => doorBook.all();
+window.__rsw.lockpicks = () => lockpickTotal();
+window.__rsw.buildingEntry = buildingEntry;
+window.__rsw.groundingAudit = () => {
+  const heightFn = (x, y) => groundHeight(x, y);
+  const lamps = [];
+  const cars = [];
+  const buildings = [];
+  try {
+    if (worldDressing && worldDressing.group) {
+      worldDressing.group.traverse((obj) => {
+        if (!obj.isInstancedMesh || !/lamp-body/.test(obj.name || '')) return;
+        const arr = obj.instanceMatrix && obj.instanceMatrix.array;
+        if (!arr) return;
+        for (let i = 0; i < obj.count && lamps.length < 40; i++) {
+          const x = arr[i * 16 + 12];
+          const baseY = arr[i * 16 + 13];
+          const mapY = -arr[i * 16 + 14];
+          const seat = lampGrounding(x, mapY, heightFn);
+          lamps.push({ id: (obj.name || 'lamp') + ':' + i, kind: 'lamp', x, y: mapY, baseY, terrainY: seat.minY });
+        }
+      });
+    }
+    if (!lamps.length && worldDressing && typeof worldDressing.seatAudit === 'function') {
+      lamps.push(...worldDressing.seatAudit(40));
+    }
+  } catch (e) {}
+  try {
+    if (parkedCarsGroup && parkedCarsGroup.visible !== false) {
+      for (const copy of parkedCarsGroup.children.slice(0, 24)) {
+        const seat = copy.userData && copy.userData.rswSeat;
+        if (!seat) continue;
+        const g = carGrounding(seat.x, seat.y, seat.heading || 0, heightFn);
+        cars.push({
+          id: copy.uuid, kind: 'car', x: seat.x, y: seat.y,
+          baseY: copy.position.y - (seat.offset || 0), terrainY: g.seatY,
+        });
+      }
+    }
+  } catch (e) {}
+  try {
+    if (placement && typeof placement.seatAudit === 'function') {
+      for (const rec of placement.seatAudit(24)) {
+        if (cars.length >= 24) break;
+        cars.push(rec);
+      }
+    }
+  } catch (e) {}
+  try {
+    const trafficVisible = !state.survival && trafficCars.length;
+    for (const car of trafficVisible ? trafficCars.slice(0, 12) : []) {
+      if (!car || !car.obj) continue;
+      const heading = Math.atan2(car.dx || 0, car.dy || 1);
+      const g = carGrounding(car.x, car.y, heading, heightFn);
+      cars.push({
+        id: car.obj.uuid, kind: 'car', x: car.x, y: car.y,
+        baseY: car.obj.position.y - 0.02, terrainY: g.seatY,
+      });
+    }
+  } catch (e) {}
+  try {
+    if (layoutVisual && typeof layoutVisual.seatAudit === 'function') {
+      buildings.push(...layoutVisual.seatAudit(40));
+    } else {
+      const corridor = window.__rsw.layoutCorridor;
+      const placements = corridor && Array.isArray(corridor.placements) ? corridor.placements : [];
+      for (const p of placements.slice(0, 40)) {
+        if (!p || !Array.isArray(p.anchor)) continue;
+        const hw = (p.footprint && p.footprint[0] ? p.footprint[0] : 8) / 2;
+        const hd = (p.footprint && p.footprint[1] ? p.footprint[1] : 8) / 2;
+        const g = buildingGrounding(
+          [[p.anchor[0] - hw, p.anchor[1] - hd], [p.anchor[0] + hw, p.anchor[1] - hd],
+            [p.anchor[0] + hw, p.anchor[1] + hd], [p.anchor[0] - hw, p.anchor[1] + hd]],
+          heightFn,
+        );
+        buildings.push({
+          id: p.id, kind: 'building', x: p.anchor[0], y: p.anchor[1],
+          baseY: g.seatY, terrainY: g.minY, skirtDepth: g.skirtDepth,
+        });
+      }
+    }
+  } catch (e) {}
+  return { lamps, cars, buildings, tolerance: FLOAT_TOLERANCE_M };
+};
 window.__rsw.storage = () => serializeStorageWiring(storageState);
 window.__rsw.storageUseHere = storageUseHere;
 window.__rsw.survivalConsume = survivalConsume;
@@ -11043,6 +11324,10 @@ function startSurvivalMode(deathRespawn = null) {
     } catch (e) {}
   }
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
+  doorBook = createDoorBook(survivalProfile.seed);
+  setLockpickTotal((survivalProfile.flags && survivalProfile.flags.lockpicks) || 0);
+  hideLockpickHud();
+  try { reseatInteriorLoot(); } catch (e) { /* doors/loot reseat is best effort */ }
   // Backpack persists across runs/death: mirror it back into the haul
   // (reset above cleared it) and reconcile crates with intact stashes.
   mirrorBackpackToLoot();
@@ -11743,7 +12028,14 @@ function update(dt, clockDt) {
     if (trick.air <= 0) landTrick();
   }
 
+  if (state.survival) {
+    buildingEntry.update(player, player.type);
+    for (const d of doorBook.all()) buildingEntry.setDoorOpen(d.buildingIndex, !!d.open);
+    buildingWallColliders = buildingEntry.wallColliders();
+  }
+
   const fx = Math.sin(player.h), fy = Math.cos(player.h);
+  const prevX = player.x, prevY = player.y;
   player.x += fx * player.v * dt;
   player.y += fy * player.v * dt;
 
@@ -11779,6 +12071,14 @@ function update(dt, clockDt) {
       player.x += push[0];
       player.y += push[1];
       pushX += push[0]; pushY += push[1];
+      hitAny = true;
+    }
+  }
+  if (buildingWallColliders.length && canWalkIntoBuildings(player.type)) {
+    const resolved = collideAlongMove(prevX, prevY, player.x, player.y, r, buildingWallColliders);
+    if (resolved.hit) {
+      player.x = resolved.x;
+      player.y = resolved.y;
       hitAny = true;
     }
   }
@@ -11922,7 +12222,12 @@ function update(dt, clockDt) {
       const useNow = !!input.use;
       if (useNow && !weaponUseWas && !useConsumed) {
         const act = survivalUseAction();
-        if (act.kind === 'swing') weapons.attack();
+        if (act.kind === 'swing') {
+          const doorHit = nearestBuildingDoorHere();
+          const d = doorHit && doorHit.index != null ? doorBook.get(doorHit.index) : null;
+          if (d && d.state === DOOR_BARRICADED && !d.broken) enterOrLeaveBuilding();
+          else weapons.attack();
+        }
         else if (act.kind === 'sleep') sleepUntilMorning(); // keyboard Use sleeps too
       }
       weaponUseWas = useNow;
@@ -12438,6 +12743,11 @@ function updateCamera(dt) {
   // phone screen, clear of the base lot button and the bottom controls.
   const wantLook = [px + fhx * lookOff, base + (V.look || 1.05), pz + fhz * lookOff];
 
+  if (doorShakeT > 0) {
+    const shake = doorShakeT * 0.18;
+    wantPos[0] += Math.sin(doorShakeT * 70) * shake;
+    wantPos[1] += Math.cos(doorShakeT * 55) * shake * 0.4;
+  }
   if (!camReady) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
     camTarget.set(wantLook[0], wantLook[1], wantLook[2]);
@@ -12739,8 +13049,16 @@ function reseatInteriorLoot() {
   if (!survival) return [];
   const buildings = Array.isArray(town.buildings) ? town.buildings.slice() : [];
   buildingEntry.setBuildings(buildings);
-  let places = relocateLootIndoors(survival.lootPlaces || [], buildings, { houseSpec: HOME_1205_HOUSE_SPEC });
+  const spawn = (survival && survival.spawn) || START_1295 || player;
+  let places = relocateLootIndoors(survival.lootPlaces || [], buildings, {
+    houseSpec: HOME_1205_HOUSE_SPEC, seed: survivalProfile.seed, spawn,
+  });
   places = buildingEntry.bindLootToBuildings(places);
+  for (const p of places) {
+    if (!p || !Number.isFinite(Number(p.buildingIndex))) continue;
+    const early = spawn && Math.hypot((p.x || 0) - spawn.x, (p.y || 0) - spawn.y) < 220;
+    doorBook.ensure(p.buildingIndex, { kind: p.kind, early });
+  }
   survival.lootPlaces = places;
   if (lootDirector && typeof lootDirector.syncPlaces === 'function') lootDirector.syncPlaces(places);
   if (survival.loot && typeof survival.loot.reseatPlaces === 'function') survival.loot.reseatPlaces(places);
@@ -13032,7 +13350,11 @@ function initSurvival(poisData, siteData) {
     });
   } catch (e) { lootPlaces = []; }
   try { setupRoofAccess(lootPlaces); } catch (e) { /* roof access is best effort */ }
-  try { lootPlaces = relocateLootIndoors(lootPlaces, town.buildings, { houseSpec: HOME_1205_HOUSE_SPEC }); } catch (e) { /* keep outdoor caches */ }
+  try {
+    lootPlaces = relocateLootIndoors(lootPlaces, town.buildings, {
+      houseSpec: HOME_1205_HOUSE_SPEC, seed: survivalProfile.seed, spawn: START_1295,
+    });
+  } catch (e) { /* keep outdoor caches */ }
   if (Array.isArray(lootPlaces) && lootPlaces.length) {
     try {
       lootDirector = createLootDirector({
@@ -13084,6 +13406,12 @@ function initSurvival(poisData, siteData) {
     },
     getLeftover: (placeId) => leftoverFor(storageState, placeId),
     canReach: (place, p) => {
+      if (place && place.access === 'interior' && !place.home) {
+        const inside = buildingEntry.insideBuilding(p.x, p.y);
+        if (!inside) return false;
+        if (Number.isFinite(Number(place.buildingIndex)) && inside.index !== Number(place.buildingIndex)) return false;
+        return true;
+      }
       if (!place || place.access !== 'roof') return true;
       if (!grind || !grind.spot || !grind.spot.roofAccess) return false;
       return Math.hypot(Number(place.x) - p.x, Number(place.y) - p.y) <= 8;
@@ -13426,7 +13754,10 @@ function frame(t) {
     if (interiors) interiors.update(player.x, player.y);
     if (state.survival) {
       buildingEntry.update(player, player.type);
+      for (const d of doorBook.all()) buildingEntry.setDoorOpen(d.buildingIndex, !!d.open);
       buildingWallColliders = buildingEntry.wallColliders();
+      tickLockpickHud(dt);
+      if (doorShakeT > 0) doorShakeT = Math.max(0, doorShakeT - dt);
     }
     if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
@@ -13578,7 +13909,7 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
       : modelIds;
     const makeLayout = () => {
       layoutVisual = createLayoutVisualConsumer({
-        scene, groundAuthority, data: doc, modelPack,
+        scene, groundAuthority, groundHeight: (x, y) => groundHeight(x, y), data: doc, modelPack,
         // Mobile crash budget: 700 m downtown = ~4.1M building tris.
         ...(COARSE_POINTER ? {
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
@@ -13641,6 +13972,7 @@ const placementReady = fetch('data/game/placement.json')
     const makePlacement = () => {
       placement = createPlacementConsumer({
         scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
+        groundHeight: (x, y) => groundHeight(x, y),
         // Driveway aprons drape on the same max(DEM, drawn terrain) as
         // the roads, or coarse terrain buries them too.
         visualGroundHeight: (x, y) => groundHeight(x, y), // same surface authority as feet/wheels
@@ -13745,6 +14077,7 @@ fetch('town.json')
     initBase();
     window.__rsw.townMeshes = townMeshes;
     mergeBlenderCollision(rects || []);
+    try { if (survival) reseatInteriorLoot(); } catch (e) { /* loot reseat after collision merge */ }
     // Building overrides: drop in loaded models after town capture (so the
     // group is not hidden with townMeshes) and add colliders only where the
     // old building left none. Old collisions are kept.
@@ -13754,6 +14087,7 @@ fetch('town.json')
     } catch (err) {
       modelPack.warn('building-overrides', 'placement: ' + String((err && err.message) || err));
     }
+    try { addMissingLayoutColliders(); } catch (e) { /* collision fill is best effort */ }
     try { reseatInteriorLoot(); } catch (e) { /* outdoor caches stay searchable */ }
     // Street dressing is added after the town-mesh capture and after the
     // Blender collision merge: it is a visual layer, not town geometry, and

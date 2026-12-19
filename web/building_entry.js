@@ -9,9 +9,10 @@ import { interiorCamPose } from './house_interior.js';
 
 export const ENTER_RADIUS_M = 28;
 export const DOOR_WIDTH_M = 1.7;
-export const WALL_THICK_M = 0.28;
+export const WALL_THICK_M = 0.55;
 export const INTERIOR_INSET_M = 1.35;
 export const BUILDING_DOOR_REACH_M = 2.6;
+export const COLLISION_STEP_M = 0.18;
 
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
 
@@ -34,6 +35,30 @@ export function polyCentroid(pts) {
   let x = 0, y = 0;
   for (const p of pts) { x += p[0]; y += p[1]; }
   return { x: x / pts.length, y: y / pts.length };
+}
+
+export function polyArea(pts) {
+  if (!Array.isArray(pts) || pts.length < 3) return 0;
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    a += pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1];
+  }
+  return Math.abs(a) * 0.5;
+}
+
+// Prefer the tightest footprint that actually contains the point so a
+// large overlapping collider cannot steal an interior container.
+export function containingBuildingIndex(x, y, buildings) {
+  let best = -1, bestA = Infinity;
+  if (!Array.isArray(buildings)) return -1;
+  for (let i = 0; i < buildings.length; i++) {
+    const pts = buildings[i];
+    if (!pointInPoly(x, y, pts)) continue;
+    const area = polyArea(pts);
+    if (!(area >= 8)) continue;
+    if (area < bestA) { bestA = area; best = i; }
+  }
+  return best;
 }
 
 export function pointInPoly(x, y, pts) {
@@ -137,6 +162,12 @@ export function wallCollidersForBuilding(pts, approach) {
     y0: miny + INTERIOR_INSET_M,
     y1: maxy - INTERIOR_INSET_M,
   };
+  // Corner posts so a diagonal skate hit cannot squeeze through a wall joint.
+  const post = Math.max(t, 0.42);
+  walls.push(rectPoly(minx - post / 2, minx + post / 2, miny - post / 2, miny + post / 2));
+  walls.push(rectPoly(maxx - post / 2, maxx + post / 2, miny - post / 2, miny + post / 2));
+  walls.push(rectPoly(minx - post / 2, minx + post / 2, maxy - post / 2, maxy + post / 2));
+  walls.push(rectPoly(maxx - post / 2, maxx + post / 2, maxy - post / 2, maxy + post / 2));
   return {
     walls,
     door: {
@@ -189,13 +220,28 @@ export function canWalkIntoBuildings(vehicleType) {
 export function createBuildingEntry(opts = {}) {
   let buildings = [];
   let lootByBuilding = new Map();
-  let open = new Map(); // index -> wall pack
+  let nearby = new Map(); // index -> wall pack (player close enough to use the door)
+  let open = new Map(); // index -> wall pack (door actually open: walls replace solid footprint)
+  let doorOpen = new Map(); // index -> bool
   let focus = null;
 
   function setBuildings(list) {
     buildings = Array.isArray(list) ? list : [];
+    nearby.clear();
     open.clear();
     focus = null;
+  }
+
+  function setDoorOpen(index, isOpen) {
+    const i = Number(index);
+    if (!Number.isFinite(i)) return false;
+    doorOpen.set(i, !!isOpen);
+    if (!isOpen) open.delete(i);
+    return true;
+  }
+
+  function isDoorOpen(index) {
+    return !!doorOpen.get(Number(index));
   }
 
   function setLootPlaces(places) {
@@ -204,6 +250,10 @@ export function createBuildingEntry(opts = {}) {
       if (!p || p.home || p.id === 'home-cupboard' || !Number.isFinite(Number(p.buildingIndex))) continue;
       const i = Number(p.buildingIndex);
       if (!lootByBuilding.has(i)) lootByBuilding.set(i, p);
+      else {
+        const prev = lootByBuilding.get(i);
+        if (prev && !prev.door && p.door) lootByBuilding.set(i, p);
+      }
     }
   }
 
@@ -222,6 +272,13 @@ export function createBuildingEntry(opts = {}) {
     return best;
   }
 
+  function bindIndexForPoint(x, y) {
+    if (!finite(x) || !finite(y)) return -1;
+    const inside = containingBuildingIndex(x, y, buildings);
+    if (inside >= 0) return inside;
+    return nearestBuildingIndex(x, y, 42);
+  }
+
   function bindLootToBuildings(places) {
     const next = [];
     for (const p of Array.isArray(places) ? places : []) {
@@ -229,10 +286,19 @@ export function createBuildingEntry(opts = {}) {
       const copy = { ...p };
       if (copy.home || copy.id === 'home-cupboard') {
         delete copy.buildingIndex;
-      } else if (!Number.isFinite(Number(copy.buildingIndex))) {
-        const i = nearestBuildingIndex(Number(copy.x), Number(copy.y), 42);
-        if (i >= 0 && (copy.kind === 'house' || copy.kind === 'store' || copy.kind === 'shed')) {
-          copy.buildingIndex = i;
+      } else if (copy.kind === 'house' || copy.kind === 'store' || copy.kind === 'shed') {
+        const x = Number(copy.x), y = Number(copy.y);
+        const extra = typeof copy.id === 'string' && /:c\d+$/.test(copy.id);
+        const parentId = extra ? copy.id.replace(/:c\d+$/, '') : null;
+        const parent = parentId ? next.find((q) => q && q.id === parentId) : null;
+        const parentIndex = parent && Number.isFinite(Number(parent.buildingIndex))
+          ? Number(parent.buildingIndex) : -1;
+        const parentPts = parentIndex >= 0 ? buildings[parentIndex] : null;
+        if (parentPts && finite(x) && finite(y) && pointInPoly(x, y, parentPts)) {
+          copy.buildingIndex = parentIndex;
+        } else {
+          const bound = bindIndexForPoint(x, y);
+          if (bound >= 0) copy.buildingIndex = bound;
         }
       }
       next.push(copy);
@@ -245,13 +311,15 @@ export function createBuildingEntry(opts = {}) {
     if (!player || !finite(player.x) || !finite(player.y)) return open.size;
     if (!canWalkIntoBuildings(vehicleType)) {
       if (open.size) open.clear();
+      nearby.clear();
       return 0;
     }
-    if (focus && Math.hypot(player.x - focus[0], player.y - focus[1]) < 2.5 && open.size) {
+    if (focus && Math.hypot(player.x - focus[0], player.y - focus[1]) < 2.5 && nearby.size) {
+      refreshOpenFromNearby();
       return open.size;
     }
     focus = [player.x, player.y];
-    const next = new Map();
+    const nextNear = new Map();
     for (const [index, place] of lootByBuilding) {
       const pts = buildings[index];
       if (!pts) continue;
@@ -268,15 +336,30 @@ export function createBuildingEntry(opts = {}) {
         return false;
       };
       const pack = wallCollidersWithClearDoor(pts, place, blocked);
-      if (pack.door && blocked(pack.door.outside.x, pack.door.outside.y)) continue;
-      next.set(index, pack);
+      // Keep the pack even if every door face is crowded: the player still
+      // needs a prompt, and a later collision merge can free a face.
+      if (!pack || !pack.door) continue;
+      nextNear.set(index, pack);
+    }
+    nearby = nextNear;
+    refreshOpenFromNearby();
+    return open.size;
+  }
+
+  function refreshOpenFromNearby() {
+    const next = new Map();
+    for (const [index, pack] of nearby) {
+      if (doorOpen.get(index)) next.set(index, pack);
     }
     open = next;
-    return open.size;
   }
 
   function isOpenIndex(index) {
     return open.has(index);
+  }
+
+  function isNearbyIndex(index) {
+    return nearby.has(index);
   }
 
   function wallColliders() {
@@ -291,18 +374,28 @@ export function createBuildingEntry(opts = {}) {
     for (const [index, pack] of open) {
       const pts = buildings[index];
       if (pts && pointInPoly(x, y, pts)) return { index, pack, pts };
+      // Wall rings are bbox-based, so a rotated footprint can leave the
+      // walk-in point outside the polygon while still inside the room.
+      const bb = pack && pack.bbox;
+      if (bb && x >= bb[0] && x <= bb[1] && y >= bb[2] && y <= bb[3]) {
+        return { index, pack, pts };
+      }
     }
     return null;
   }
 
   function nearestDoor(x, y, reach = BUILDING_DOOR_REACH_M) {
     let best = null, bestD = reach;
-    for (const [index, pack] of open) {
+    for (const [index, pack] of nearby) {
       if (!pack.door) continue;
       const d = Math.hypot(pack.door.x - x, pack.door.y - y);
       if (d <= bestD) {
         bestD = d;
-        best = { index, door: pack.door, dist: d, inside: pointInPoly(x, y, buildings[index]) };
+        best = {
+          index, door: pack.door, dist: d,
+          inside: pointInPoly(x, y, buildings[index]),
+          open: !!doorOpen.get(index),
+        };
       }
     }
     return best;
@@ -310,7 +403,7 @@ export function createBuildingEntry(opts = {}) {
 
   function doorAssist(x, y) {
     const hit = nearestDoor(x, y, 1.4);
-    if (!hit) return { dx: 0, dy: 0 };
+    if (!hit || !hit.open) return { dx: 0, dy: 0 };
     const door = hit.door;
     // Slide toward the door centre along the wall tangent.
     const tx = -door.ny, ty = door.nx;
@@ -344,6 +437,9 @@ export function createBuildingEntry(opts = {}) {
     bindLootToBuildings,
     update,
     isOpenIndex,
+    isNearbyIndex,
+    setDoorOpen,
+    isDoorOpen,
     wallColliders,
     insideBuilding,
     nearestDoor,
@@ -351,5 +447,66 @@ export function createBuildingEntry(opts = {}) {
     interiorCamera,
     openCount: () => open.size,
     nearestBuildingIndex,
+    packFor: (index) => nearby.get(Number(index)) || open.get(Number(index)) || null,
   };
+}
+
+// Push a circle out of polygon colliders. Shared by tests and the runtime
+// wall check so a skate step cannot skip a closed footprint.
+export function pushOutOfPolys(x, y, r, polys) {
+  let dx = 0, dy = 0, hit = false;
+  for (const c of Array.isArray(polys) ? polys : []) {
+    const pts = c && c.pts ? c.pts : c;
+    if (!Array.isArray(pts) || pts.length < 3) continue;
+    const cx = x + dx, cy = y + dy;
+    const inside = pointInPoly(cx, cy, pts);
+    let bx = 0, by = 0, bd = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const l2 = ex * ex + ey * ey || 1e-9;
+      const t = Math.max(0, Math.min(1, ((cx - a[0]) * ex + (cy - a[1]) * ey) / l2));
+      const qx = a[0] + ex * t, qy = a[1] + ey * t;
+      const dist = Math.hypot(cx - qx, cy - qy);
+      if (dist < bd) { bd = dist; bx = qx; by = qy; }
+    }
+    if (inside || bd < r) {
+      hit = true;
+      let nx = cx - bx, ny = cy - by;
+      const nl = Math.hypot(nx, ny) || 1e-9;
+      let push = r - bd;
+      if (inside) { nx = -nx; ny = -ny; push = bd + r; }
+      dx += nx / nl * push;
+      dy += ny / nl * push;
+    }
+  }
+  return [dx, dy, hit];
+}
+
+export function collideAlongMove(x0, y0, x1, y1, r, polys) {
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(dist / COLLISION_STEP_M));
+  let x = x0, y = y0, hit = false;
+  const sx = (x1 - x0) / steps, sy = (y1 - y0) / steps;
+  for (let i = 1; i <= steps; i++) {
+    let nx = x + sx;
+    let ny = y + sy;
+    const push = pushOutOfPolys(nx, ny, r, polys);
+    if (push[2]) {
+      hit = true;
+      nx += push[0];
+      ny += push[1];
+      // Thin walls can eject the centre to the far face. Keep the last
+      // free pose so a skate dash cannot tunnel or merge through.
+      const jumped = Math.hypot(nx - x, ny - y) > COLLISION_STEP_M + r * 0.35;
+      const again = pushOutOfPolys(nx, ny, r, polys);
+      if (again[2] || jumped) {
+        nx = x;
+        ny = y;
+      }
+    }
+    x = nx;
+    y = ny;
+  }
+  return { x, y, hit };
 }

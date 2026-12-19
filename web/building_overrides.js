@@ -12,6 +12,7 @@
 // When the new file is missing or invalid, nothing is removed and the old building stays.
 
 import * as THREE from 'three';
+import { buildingGroundingFromRect } from './terrain_grounding.js';
 
 export const BUILDING_PLACEMENT_URL = 'data/game/building_overrides.json';
 
@@ -202,7 +203,12 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
         const model = b.template.clone(true);
         model.name = `building-model-${b.id}`;
         model.userData.rswBuildingOverride = b.id;
-        model.position.set(b.ax, gh(b.ax, b.ay) + b.yOffset, -b.ay);
+        const seat = buildingGroundingFromRect(
+          b.ax, b.ay, b.footprint[0] / 2, b.footprint[1] / 2, b.yawRad, gh,
+        );
+        model.position.set(b.ax, seat.seatY + b.yOffset, -b.ay);
+        model.userData.rswSeatY = seat.seatY;
+        model.userData.rswSkirtDepth = seat.skirtDepth;
         model.rotation.set(0, b.yawRad, 0);
         model.updateMatrixWorld(true);
         model.traverse(o => {
@@ -212,6 +218,17 @@ export function createBuildingOverrides({ modelPack, scene, groundHeight } = {})
           }
         });
         group.add(model);
+        const depth = Math.max(0.18, seat.skirtDepth);
+        const skirt = new THREE.Mesh(
+          new THREE.BoxGeometry(b.footprint[0] * 0.98, depth, b.footprint[1] * 0.98),
+          new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, metalness: 0 }),
+        );
+        skirt.name = `building-skirt-${b.id}`;
+        skirt.position.set(b.ax, seat.seatY - depth / 2 + 0.02, -b.ay);
+        skirt.rotation.set(0, b.yawRad, 0);
+        skirt.castShadow = false;
+        skirt.receiveShadow = true;
+        group.add(skirt);
       } catch (err) {
         warn(b.id, `could not place model: ${String((err && err.message) || err)}`);
       }

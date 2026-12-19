@@ -17,6 +17,8 @@ import { streamRng } from './prng.js';
 import { searchSecondsFor } from './loot_director.js';
 import { itemsWeight, itemsTotal } from './storage_system.js';
 import { searchReachFor } from './loot_interiors.js';
+import { rollThemedLoot, maybeLockpick } from './interior_containers.js';
+import { hash32, makeRng } from './prng.js';
 
 export const LOOT_KINDS = [...SHARED_LOOT_KINDS];
 
@@ -485,7 +487,7 @@ export function createScavenge(options = {}) {
   function setBeacon(node) {
     const i = list.indexOf(node);
     if (i < 0) return;
-    if (node.empty) {
+    if (node.empty || node.retired) {
       beaconMatrix.makeScale(0, 0, 0);
       beaconBeams.setMatrixAt(i, beaconMatrix);
       beaconDias.setMatrixAt(i, beaconMatrix);
@@ -677,6 +679,12 @@ export function createScavenge(options = {}) {
     if (!node) return null;
     const tail = node.locked && node.locked.keyId ? ' · needs key' : '';
     const where = node.access === 'roof' ? 'roof ' : node.access === 'interior' ? '' : '';
+    if (node.place && node.place.label && /^(Open|Search|Check) /.test(node.place.label)) {
+      return node.place.label + tail;
+    }
+    if (node.placeLabel && /^(Open|Search|Check) /.test(node.placeLabel)) {
+      return node.placeLabel + tail;
+    }
     const verb = node.access === 'interior' ? 'Search inside the ' : 'Search the ';
     return verb + where + nodeTitle(node) + tail;
   }
@@ -708,21 +716,24 @@ export function createScavenge(options = {}) {
   }
 
   function nodeReachable(node, player) {
-    if (node.access !== 'roof') return true;
-    if (canReach) {
-      try { return !!canReach(node.place || node, player); } catch (e) { return false; }
+    if (node.access === 'interior' || node.access === 'roof') {
+      if (canReach) {
+        try { return !!canReach(node.place || node, player); } catch (e) { return false; }
+      }
+      if (node.access === 'interior') return true;
+      if (!player) return false;
+      const pz = Number(player.z);
+      if (!Number.isFinite(pz)) return false;
+      return pz >= groundZ(node.x, node.y) + placeOffset(node) - 1.0;
     }
-    if (!player) return false;
-    const pz = Number(player.z);
-    if (!Number.isFinite(pz)) return false;
-    return pz >= groundZ(node.x, node.y) + placeOffset(node) - 1.0;
+    return true;
   }
 
   function nearestNode(player, reach = NODE_REACH_M) {
     if (!player) return null;
     let best = null, bestD = reach;
     for (const n of list) {
-      if (n.empty) continue;
+      if (n.empty || n.retired) continue;
       if (!nodeReachable(n, player)) continue;
       const reachHere = Math.min(reach, searchReachFor(n, reach));
       const d = Math.hypot(n.x - player.x, n.y - player.y);
@@ -759,14 +770,46 @@ export function createScavenge(options = {}) {
     for (const p of Array.isArray(places) ? places : []) {
       if (p && typeof p.id === 'string') map.set(p.id, p);
     }
+    const seen = new Set();
     for (const n of list) {
       const p = map.get(n.placeId);
-      if (!p) continue;
+      if (!p) {
+        // Collision reseats rebuild interior extras; drop stale containers
+        // so a leftover node cannot keep an old building index.
+        n.retired = true;
+        n.empty = true;
+        if (n._clone) n._clone.visible = false;
+        continue;
+      }
+      n.retired = false;
+      if (n._clone) n._clone.visible = true;
+      seen.add(n.placeId);
       if (Number.isFinite(Number(p.x))) n.x = Number(p.x);
       if (Number.isFinite(Number(p.y))) n.y = Number(p.y);
       if (p.access === 'roof' || p.access === 'interior' || p.access === 'ground') n.access = p.access;
       if (p.label) n.placeLabel = String(p.label);
       n.place = p;
+    }
+    for (const p of Array.isArray(places) ? places : []) {
+      if (!p || typeof p.id !== 'string' || seen.has(p.id)) continue;
+      const x = Number(p.x), y = Number(p.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      list.push({
+        x, y,
+        kind: visualKindFor(p, list.length),
+        placeKind: p.kind || 'container',
+        placeId: p.id,
+        routeStop: false,
+        placeLabel: p.label || '',
+        access: p.access === 'interior' ? 'interior' : 'ground',
+        roofHeight: 3.2,
+        locked: null,
+        respawn: p.respawn,
+        refillDay: null,
+        index: list.length,
+        empty: false,
+        place: p,
+      });
     }
     refreshGround();
     return list.length;
@@ -774,12 +817,16 @@ export function createScavenge(options = {}) {
 
   function refreshGround() {
     for (const n of list) {
-      if (n._clone) n._clone.position.set(n.x, groundZ(n.x, n.y) + placeOffset(n) + surfaceLift, -n.y);
+      if (n._clone) {
+        n._clone.visible = !n.retired;
+        n._clone.position.set(n.x, groundZ(n.x, n.y) + placeOffset(n) + surfaceLift, -n.y);
+      }
     }
     const m = new THREE.Matrix4();
     for (const entry of meshes) {
       entry.bucket.forEach((n, i) => {
-        m.makeTranslation(n.x, groundZ(n.x, n.y) + placeOffset(n) + entry.h / 2 + surfaceLift, -n.y);
+        if (n.retired) m.makeScale(0, 0, 0);
+        else m.makeTranslation(n.x, groundZ(n.x, n.y) + placeOffset(n) + entry.h / 2 + surfaceLift, -n.y);
         entry.mesh.setMatrixAt(i, m);
       });
       entry.mesh.instanceMatrix.needsUpdate = true;
@@ -904,6 +951,23 @@ export function createScavenge(options = {}) {
       });
     }
     if (refillDay !== null && refillDay !== undefined) node.refillDay = Number(refillDay);
+    if (node.place && node.place.lootTheme) {
+      const themeRng = makeRng(hash32('theme', seed, node.placeId, getDay()));
+      const themed = rollThemedLoot(node.place.lootTheme, themeRng);
+      found.bundle = { ...themed };
+      found.label = Object.entries(themed).map(([k, v]) => v + ' ' + k).join(', ');
+    }
+    let lockpickGain = 0;
+    if (node.place) {
+      const pickRng = makeRng(hash32('lockpick', seed, node.placeId, getDay()));
+      const earlyFind = !!node.place.guaranteeLockpick
+        || node.place.kind === 'house' || node.place.kind === 'shed';
+      lockpickGain = maybeLockpick(node.place, pickRng, earlyFind);
+      if (lockpickGain) {
+        found.lockpick = lockpickGain;
+        found.label = (found.label ? found.label + ', ' : '') + lockpickGain + ' lockpick';
+      }
+    }
     // Capacity gate: only `added` enters the haul/backpack; `leftover`
     // stays at the place (the gate persists it) and the node stays
     // searchable until it is collected. Never silently deleted.
@@ -1023,7 +1087,7 @@ export function createScavenge(options = {}) {
     refreshPlaces,
     nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty, routeStop: !!n.routeStop })),
     routeMarkers: () => routeMarkerCensus(),
-    places: () => list.map((n) => {
+    places: () => list.filter((n) => !n.retired).map((n) => {
       const base = n.place ? { ...n.place } : {
         id: n.placeId, kind: n.placeKind || 'container', x: n.x, y: n.y,
         access: n.access, risk: 1, noiseRadius: 12, respawn: n.respawn,
