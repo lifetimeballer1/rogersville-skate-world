@@ -238,6 +238,11 @@
       "bytes": 629476
     },
     {
+      "id": "garden-plot",
+      "file": "garden-plot/garden-plot.glb",
+      "bytes": 236644
+    },
+    {
       "id": "high-school",
       "file": "high-school/high-school.glb",
       "bytes": 988824

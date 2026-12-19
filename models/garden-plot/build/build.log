@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=26 tris=1580 steps=[354, 96, 322]
+PAINT bounds x -1.4500..1.4500 y 0.0000..0.9500 z -0.6000..0.6000
+INK src_verts=842 src_tris=1580 -> verts=842 tris=1580 maxdisp=0.0139 clamped=0 grounded=114 dropped_inner=772
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\garden-plot\garden-plot.blend 170694 bytes
+GROUP Paint    -> GardenPlot_Paint       parts=26 tris=1580
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\garden-plot\garden-plot.glb 236644 bytes (231.1 KB) sha256=9821f60cab75c8f1fddd925d9e417a30b1012c3924a0709097d877be41000613
+BUILD_DONE

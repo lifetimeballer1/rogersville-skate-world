@@ -218,6 +218,7 @@ along X and depth along Z.
 | Tarped crate | `prop-tarped-crate` | 1.0 × 0.8 × 0.86 m |
 | Board stack | `prop-board-stack` | 1.6 × 0.6 × 0.7 m |
 | Planter box | `prop-planter-box` | 0.9 × 0.6 × 0.62 m |
+| Planted garden plot | `garden-plot` | 2.9 × 1.2 × 0.95 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -628,6 +629,70 @@ mesh only. Builder scripts: `models/prop-planter-box/build/`
 Editable source `models/prop-planter-box/prop-planter-box.blend` (packed
 atlas); GLB 161,684 bytes, SHA-256
 `c5d44f6dc675a8c37a014c4b351b4755027a37e7da4a2e35baedb584a21bc02f`.
+
+`garden-plot` was rebuilt in the ink-and-paint style
+(`models/specs/garden-plot.md`; the ref sheet
+`refs/roger-garden-plot-ref-sheet.webp` is in the repo tree): a mature garden
+plot prop, a raised timber bed 2.4 x 1.2 m with soil, four stakes through the
+tomato masses, two tomato plants in the left column, a greens column in the
+middle, a herb column on the right and a sage metal watering can with rose
+head, top handle and side handle at the front-left corner, 2.90 x 1.20 x
+0.95 m. Prop id only: in base `web/model_pack.js` the key `garden_plot`
+points to `base-garden-plot`, not to this model, and the id is not in
+`MODEL_IDS` or `base_pieces.json`; distinct from the buildable 2 x 2 m
+`base-garden-plot` piece. 26 parts, all hull, 0 detail, on one painted mesh
+`GardenPlot_Paint`: 4 raised-bed boards (2.40 x 0.42 x 0.10 m, `Frame_L/R`
+0.10 x 0.42 x 1.00 m, #6A5040), 4 chamfered corner posts (0.12 x 0.46 x
+0.12 m, #43332A), the tilled soil bed (2.20 x 0.10 x 1.00 m, y 0.30..0.40,
+20 mm below the board tops, #5C4A3A), 4 stakes (0.06 x 0.95 x 0.06 m,
+y 0..0.95, #B98854) around the two tomato masses (x -0.57 / -0.33,
+z -0.25 / 0.25), 2 staked tomato foliage masses (0.50 x 0.47 x 0.40 m,
+y 0.40..0.87, #5A7830) at x -0.45, z -0.25 / 0.25, the leafy greens column
+(0.65 x 0.20 x 0.90 m, y 0.40..0.60) at x 0.375, the low herb column
+(0.45 x 0.18 x 0.90 m, y 0.40..0.58) at x 1.025, and the sage watering can
+at the front-left corner: 10-sided body (0.30 x 0.35 x 0.30 m, y 0..0.35,
+x -1.45..-1.15, z -0.50..-0.20), spout (0.20 x 0.10 x 0.10 m, x -1.21..
+-1.01), octagonal rose (0.06 x 0.14 x 0.14 m, x -1.01..-0.95, touches the
+left bed board), top handle bar (0.24 x 0.036 x 0.06 m, y 0.369..0.405) on
+2 posts (0.06 x 0.025 x 0.06 m, y 0.35..0.375) with an open gap under the
+bar, and a side handle bar (0.06 x 0.22 x 0.04 m, y 0.10..0.32) on 2 posts
+(0.04 x 0.04 x 0.06 m) on the front face. The bed is shifted +0.50 in x so
+the can fits at the front-left corner inside the same footprint; the three
+planting columns are side by side along x and the herb column no longer
+overlaps the tomato masses. 1580 paint tris + 1580 ink tris = 3160, 2 draws,
+2 materials (`mat_garden-plot`, `ink`), one 1024 px hand-painted atlas
+(`models/garden-plot/garden-plot-paint.png`, 26 rectangular face-band tiles:
+width = TILE_PX, height = round(width x UV_BAND), stakes fixed 64 x 24, 2 px
+pad, no `_filler`, background mid tone (112, 98, 80), packed max y 407; box
+UV v normalised by `UV_BAND`). Clean paint: 3 hard bands plus crisp lines,
+square nails/bolts/pebbles, angular leaves and flat 2-tone fruit; no
+hatching, wear, blob fields, grain dashes, knots or round nails. Saved-PNG
+luma asserts in `paint_atlas.py` and `precheck_layout.py`: PIL `convert("L")`
+min >= 44.5 and Rec.709 min >= 44.0 globally and per tile, watering-can tiles
+PIL min >= 48.0; actual saved PNG PIL min 47, Rec.709 min 46.69 (worst tile
+Soil 47.00 / 46.69). Furrows, pebbles, leaves, tomato fruit, steel corner
+brackets and one rust patch are paint only, no readable text. Nodes:
+`Garden_Plot_Root`, `GardenPlot_Paint`, `GardenPlot_ink` (one merged shell
+over the 26 hull parts at 0.008 m, prop class; no detail rows). Bounds
+x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m; collision box
+x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m (2.90 x 1.20 x 0.95 m matching
+the mesh, unchanged; bed alone x -0.95..1.45, z ±0.60). Everything sits on
+ground y 0: bed boards, corner posts, stakes and watering can body; stakes
+run y 0..0.95 through the soil and the tomato masses; plants sit on the soil
+top y 0.40 (40 mm of board rim shows above the soil); the spout meets the
+rose at x -1.01 and the rose touches the left bed board at x -0.95; the top
+handle bar is raised on two posts and the side handle bar sits on two posts
+that touch the can body. Tri rows in the spec match the built counts (frames
+68, tomatoes 132, greens 140, herbs 108, can body 116, spout 44, rose 44,
+handle 36, handle posts 20 each, side handle 36, side handle posts 20 each)
+for 1580 paint tris. The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex
+colour is on the painted mesh only. Builder scripts:
+`models/garden-plot/build/` (`precheck_layout.py` -> PRECHECK_OK;
+`tools/check_model_spec.py models/specs/garden-plot.md` -> PASS). Editable
+source `models/garden-plot/garden-plot.blend` (packed atlas); GLB 236,644
+bytes, SHA-256
+`9821f60cab75c8f1fddd925d9e417a30b1012c3924a0709097d877be41000613`.
 
 ## Buildings
 
