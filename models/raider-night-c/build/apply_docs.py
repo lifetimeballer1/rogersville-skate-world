@@ -4,7 +4,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, "..", "..", "skate-refs"))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 glb = os.path.join(REPO, "models", "raider-night-c", "raider-night-c.glb")
 data = open(glb, "rb").read()

@@ -1,13 +1,16 @@
 """Build raider-night-c live in the open Blender window (run through MCP exec).
 
 1. reset to an empty scene, 2. atlas material + ink material, 3. 19-bone rider
-rig (hanging arms rest pose), 4. 34 painted parts as lofts fitted to the exact
-spec AABB (mirrored twins, box UVs into the painted 1024 tiles, 3-step Col,
-weights, armature modifiers), 5. ink hull from all 34 hull copies (solidify
-0.012, part-ID UV, hull_parts extras; 0 detail parts), 6. 17 clips (sparse
-LINEAR keys, 3 aliases are copies), 7. audit props, 8. save editable .blend
-(34 parts + ink) to the repo, 9. join to 5 nodes (Body, Gear_Hood, Gear_Pack,
-Gear_Rifle + ink), export GLB, strip MCP scene extras.
+rig (hanging arms rest pose), 4. 33 painted parts as lofts/boxes fitted to the
+exact spec AABB (mirrored twins, box UVs into the painted 1024 tiles, 3-step
+Col, weights, armature modifiers; Hood_Crown is the cap crown + flat brim),
+5. ink hull from the 32 hull copies (solidify 0.012, part-ID UV, hull_parts
+extras; R_Scope_Lens is paint-only detail), 6. 17 clips (sparse LINEAR keys,
+3 aliases are copies) with glTF-slerp-safe ground contact (Walk ink hull
+clamped at y=0; Point and all other clips stay above ground), 7. audit props +
+clip_check.json, 8. save editable .blend (33 parts + ink) to the repo, 9. join
+to 5 nodes, export GLB, strip MCP scene extras, check exported material
+specularFactor 0.2 and run precheck_layout.py.
 
 Run from the repo root:  exec(open(<repo>/models/raider-night-c/build/build_raider_night_c.py, encoding='utf-8').read())
 """
@@ -16,6 +19,8 @@ import json
 import math
 import os
 import shutil
+import struct
+import subprocess
 import sys
 
 import bmesh
@@ -354,7 +359,7 @@ def prof(kind, t):
 
 # name -> (n, m, axis, p, cap, kind)
 SIMPLE = {
-    # Body (18 parts, 2680 tris: body 12 + field jacket 6)
+    # Body (12 parts, 1852 tris; same as raider-night A)
     "Head": (10, 15, "Z", 2.2, "fan", "sphere"),
     "Neck": (13, 2, "Z", 2.0, "fan", "cyl"),
     "Torso": (10, 11, "Z", 3.4, "fan", "torso"),
@@ -363,27 +368,26 @@ SIMPLE = {
     "Shin_L": (13, 5, "Z", 2.8, "fan", "shin"),
     "Boot_L": (17, 5, "Z", 3.2, "fan", "boot"),
     "Mits_L": (10, 6, "Z", 2.8, "fan", "glove"),
+    # Gear_Jacket (6 parts, 828 tris)
     "Jacket_Body": (10, 16, "Z", 3.6, "fan", "jacket"),
     "Jacket_Hem": (4, 6, "Z", 8.0, "fan", "box"),
     "Jacket_Sleeve_Upper_L": (10, 6, "Z", 2.4, "fan", "uarm"),
     "Jacket_Sleeve_Fore_L": (11, 5, "Z", 2.4, "fan", "farm"),
-    # Gear_Hood (5 parts, 272 tris; same as raider-night A)
-    "Hood_Crown": (10, 7, "Z", 3.0, "fan", "hood"),
+    # Gear_Hood (5 parts, 264 tris; Hood_Crown custom cap + brim = 132)
+    "Hood_Crown": (10, 6, "Z", 3.0, "fan", "hood"),
     "Hood_Collar": (4, 6, "Z", 8.0, "fan", "box"),
     "Mask_Face": (6, 3, "Z", 3.0, "fan", "box"),
     "Mask_Strap_L": (4, 3, "Z", 8.0, "fan", "box"),
-    # Gear_Pack (3 parts, 224 tris)
-    "Pack_Body": (10, 8, "Z", 3.4, "fan", "pack"),
+    # Gear_Pack (5 parts, 352 tris)
+    "Pack_Body": (10, 12, "Z", 3.6, "fan", "pack"),
     "Pack_Straps_L": (4, 4, "Z", 8.0, "fan", "box"),
-    # Gear_Rifle (8 parts, 388 tris; all hull)
+    "Strap_Buckle_1": (4, 3, "Z", 8.0, "fan", "box"),
+    # Gear_Rifle (5 parts, 240 tris; 216 hull + 24 detail R_Scope_Lens)
     "R_Butt_Stock": (4, 6, "Z", 8.0, "fan", "box"),
-    "R_Stock_Wrist": (4, 5, "Z", 8.0, "fan", "box"),
     "R_Receiver": (4, 7, "Z", 8.0, "fan", "box"),
-    "R_Fore_End": (4, 8, "Z", 8.0, "ngon", "box"),
-    "R_Barrel": (8, 4, "Y", 2.0, "fan", "cyl"),
-    "R_Muzzle": (8, 2, "Y", 2.0, "fan", "cyl"),
-    "R_Magazine": (4, 5, "Z", 8.0, "fan", "box"),
-    "R_Scope": (8, 3, "Y", 2.0, "fan", "cyl"),
+    "R_Scope": (8, 3, "Z", 2.0, "fan", "cyl"),
+    "R_Barrel": (8, 4, "Z", 2.0, "fan", "cyl"),
+    "R_Scope_Lens": (6, 2, "Z", 2.0, "fan", "cyl"),
 }
 ASPECT = {}
 
@@ -408,13 +412,44 @@ def target(name):
     return center, size_b
 
 
+def cap_geom():
+    """Baseball cap crown (10-sided 6-ring dome) + flat front brim; 132 tris."""
+    rings = []
+    fs = (0.96, 1.0, 0.96, 0.84, 0.64, 0.34)
+    for k, s in enumerate(fs):
+        z = 0.16 + 0.84 * k / (len(fs) - 1)
+        rings.append((z, 0.0, 0.0, 0.50 * s, 0.55 * s))
+    v, f, meta = build_loft("Z", rings, 10, "fan", 3.0, 0.5)
+    base = len(v)
+    # flat front brim; root overlaps the dome front, tip projects ~4 cm
+    coords = [
+        (-0.46, 0.40, 0.00), (0.46, 0.40, 0.00), (0.34, 0.72, 0.00), (-0.34, 0.72, 0.00),
+        (-0.46, 0.40, 0.14), (0.46, 0.40, 0.14), (0.34, 0.72, 0.14), (-0.34, 0.72, 0.14),
+    ]
+    v = v + coords
+    meta = meta + [None] * 8
+    b = base
+    f = f + [
+        (b + 0, b + 3, b + 2, b + 1),
+        (b + 4, b + 5, b + 6, b + 7),
+        (b + 0, b + 1, b + 5, b + 4),
+        (b + 1, b + 2, b + 6, b + 5),
+        (b + 2, b + 3, b + 7, b + 6),
+        (b + 3, b + 0, b + 4, b + 7),
+    ]
+    return v, f, meta
+
+
 # build base (non mirrored) geometries
 BASE_GEOM = {}
 for p in L.PARTS:
     name, mirror = p[0], p[8]
     if mirror is not None:
         continue
-    v, f, meta = simple_geom(name)
+    if name == "Hood_Crown":
+        v, f, meta = cap_geom()
+    else:
+        v, f, meta = simple_geom(name)
     center, size = target(name)
     v = fit_verts(v, center, size)
     vol = signed_volume(v, f)
@@ -526,80 +561,11 @@ for p in L.PARTS:
         vg.add(list(range(len(me.vertices))), wgt, "REPLACE")
     PART_OBJS[name] = obj
 log("parts ok n=%d faces=%d" % (len(PART_OBJS), sum(len(o.data.polygons) for o in PART_OBJS.values())))
-assert sum(L.TRIS[p[0]] for p in L.PARTS) == 3564
-
-# ------------------------------------- two-handed rifle hold (rest pose) ----
-# Re-pose the arm rest bones so the right mitt grips the stock wrist and the
-# left mitt grips the fore-end; the sleeve and mitt meshes follow their bones.
-ARM_HOLD = {
-    "R": {"S": (0.27, 1.43, 0.01), "G": (0.26, 1.15, -0.005), "pole": (0.1, 0.0, -1.0)},
-    "L": {"S": (-0.15, 1.40, -0.04), "G": (0.205, 1.078, -0.30), "pole": (-0.2, 0.0, -1.0)},
-}
-ARM_PART_BONE = {
-    "Jacket_Sleeve_Upper_L": "upper_arm.L", "Jacket_Sleeve_Upper_R": "upper_arm.R",
-    "Jacket_Sleeve_Fore_L": "lower_arm.L", "Jacket_Sleeve_Fore_R": "lower_arm.R",
-    "Mits_L": "hand.L", "Mits_R": "hand.R",
-}
-
-
-def _s2b(p):
-    return Vector((p[0], -p[2], p[1]))
-
-
-def _ik_elbow(S, G, pole, L1=0.30, L2=0.27):
-    d = (G - S).length
-    a = (G - S) / d
-    x = (L1 * L1 - L2 * L2 + d * d) / (2.0 * d)
-    h = math.sqrt(max(0.0, L1 * L1 - x * x))
-    p = pole - a * pole.dot(a)
-    if p.length < 1e-6:
-        p = Vector((1.0, 0.0, 0.0)) - a * a.x
-    return S + a * x + p.normalized() * h
-
-
-ARM_BONES = ["upper_arm.L", "lower_arm.L", "hand.L", "upper_arm.R", "lower_arm.R", "hand.R"]
-OLD_MAT = {b: arm_data.bones[b].matrix_local.copy() for b in ARM_BONES}
-NEW_JOINTS = {}
-for side, cfg in ARM_HOLD.items():
-    S = _s2b(cfg["S"])
-    G = _s2b(cfg["G"])
-    pole = _s2b(cfg["pole"])
-    E = _ik_elbow(S, G, pole)
-    u = (G - E).normalized()
-    W = E + u * 0.29
-    HT = W + u * 0.08
-    NEW_JOINTS[side] = (S, E, W, HT)
-    log("ARM %s S=(%.3f,%.3f,%.3f) E=(%.3f,%.3f,%.3f) W=(%.3f,%.3f,%.3f) G=(%.3f,%.3f,%.3f)" % (
-        side, S.x, S.y, S.z, E.x, E.y, E.z, W.x, W.y, W.z, G.x, G.y, G.z))
-bpy.context.view_layer.objects.active = arm
-bpy.ops.object.mode_set(mode="EDIT")
-for side, (S, E, W, HT) in NEW_JOINTS.items():
-    eb = arm_data.edit_bones["upper_arm." + side]
-    eb.head = S
-    eb.tail = E
-    eb.align_roll(Vector((0.0, 1.0, 0.0)))
-    eb = arm_data.edit_bones["lower_arm." + side]
-    eb.head = E
-    eb.tail = W
-    eb.align_roll(Vector((0.0, 1.0, 0.0)))
-    eb = arm_data.edit_bones["hand." + side]
-    eb.head = W
-    eb.tail = HT
-    eb.align_roll(Vector((0.0, 1.0, 0.0)))
-bpy.ops.object.mode_set(mode="OBJECT")
-bpy.context.view_layer.update()
-NEW_MAT = {b: arm_data.bones[b].matrix_local.copy() for b in ARM_BONES}
-for pname, bname in ARM_PART_BONE.items():
-    T = NEW_MAT[bname] @ OLD_MAT[bname].inverted()
-    me = PART_OBJS[pname].data
-    for v in me.vertices:
-        v.co = T @ v.co
-    me.update()
-log("arm hold applied")
+assert sum(L.TRIS[p[0]] for p in L.PARTS) == 3536
 
 # ------------------------------------------------------------- ink hull -----
 hull_names = L.HULL_PARTS
-assert len(hull_names) == 34, len(hull_names)
+assert len(hull_names) == 32, len(hull_names)
 copies = []
 for idx, nm in enumerate(hull_names):
     src = PART_OBJS[nm]
@@ -635,7 +601,7 @@ ime = ink.data
 ime.update()
 src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
 src_verts = len(ime.vertices)
-assert src_tris == 3564, src_tris
+assert src_tris == 3512, src_tris
 mod = ink.modifiers.new("InkShell", "SOLIDIFY")
 mod.thickness = L.INK_T
 mod.offset = 1.0
@@ -710,14 +676,13 @@ for o in list(PART_OBJS.values()) + [ink]:
     o.matrix_parent_inverse = arm.matrix_world.inverted()
 
 # ------------------------------------------------------------- animation ----
-# Base pose: standing rest pose; the rifle sits low across the body and its
-# weights span chest/spine plus both hands, so arm local rotations stay near
-# zero in every clip to keep the skinned rifle coherent.
+# Base pose: standing, both arms hanging relaxed at the sides; the rifle is
+# slung vertically on the right side of the pack.
 BASE = {
     "hips": (0, 0, 0), "spine": (-1, 0, 0), "chest": (-1, 0, 0), "neck": (-1, 0, 0), "head": (-2, 0, 0),
     "shoulder.L": (0, 0, 0), "shoulder.R": (0, 0, 0),
-    "upper_arm.L": (0, 0, 0), "upper_arm.R": (0, 0, 0),
-    "lower_arm.L": (0, 0, 0), "lower_arm.R": (0, 0, 0),
+    "upper_arm.L": (2, 0, 0), "upper_arm.R": (2, 0, 0),
+    "lower_arm.L": (4, 0, 0), "lower_arm.R": (4, 0, 0),
     "hand.L": (0, 0, 0), "hand.R": (0, 0, 0),
     "upper_leg.L": (0, 0, 0), "upper_leg.R": (0, 0, 0),
     "lower_leg.L": (0, 0, 0), "lower_leg.R": (0, 0, 0),
@@ -732,15 +697,10 @@ KEYMAP = {
 }
 
 
-ARM_KEYS = ("upper_arm.L", "upper_arm.R", "lower_arm.L", "lower_arm.R", "hand.L", "hand.R")
-
-
 def merge(over):
     r = dict(BASE)
     for k, v in over.items():
         r[KEYMAP[k]] = v
-    for k in ARM_KEYS:
-        r[k] = (0, 0, 0)
     return r
 
 
@@ -750,27 +710,26 @@ def K(frame, over, loc=(0.0, 0.0, 0.0)):
 
 
 def clip_idle():
-    # 90 frames = 3.0 s loop at 30 fps: rifle held low (muzzle down-forward),
-    # breathing, small torso and head scan, tiny arm sway
+    # 90 frames = 3.0 s loop at 30 fps: breathing, torso/head sweep, arms relaxed
     keys = []
     for f in range(0, 91, 15):
         ph = 2 * math.pi * f / 90.0
         s = math.sin(ph)
         c = math.cos(ph)
         keys.append(K(f, {
-            "spine": (-1.0 - 0.8 * s, 0, 0.4 * s),
-            "chest": (-1.0 - 1.2 * s, 1.0 * s, 0),
-            "neck": (-1.0 + 0.6 * s, 1.4 * s, 0),
-            "head": (-2.0 + 1.0 * s, 2.8 * s, 0),
-            "ua_l": (1.2 * s, 0, 0), "la_l": (1.2 * s, 0, 0),
-            "ua_r": (-0.8 * s, 0, 0), "la_r": (-1.0 * s, 0, 0),
-        }, (0.005 * s, 0.0, 0.003 * (c - 1))))
+            "spine": (-1.0 - 0.8 * s, 0, 0.5 * s),
+            "chest": (-1.0 - 1.2 * s, 1.5 * s, 0),
+            "neck": (-1.0 + 0.6 * s, 2.0 * s, 0),
+            "head": (-2.0 + 1.0 * s, 4.0 * s, 0),
+            "ua_l": (2.0 + 1.0 * s, 0, 0), "la_l": (4.0 + 1.5 * s, 0, 0),
+            "ua_r": (2.0 + 1.0 * s, 0, 0), "la_r": (4.0 + 1.5 * s, 0, 0),
+        }, (0.006 * s, 0.0, 0.003 * (c - 1))))
     return keys
 
 
 def clip_walk():
-    # 24 frames = 0.8 s loop, cautious approach (~1.0 m/s, 0.8 m per cycle):
-    # slight forward lean, small arm swing so the rifle stays steady
+    # 24 frames = 0.8 s loop, steady approach (~1.1 m/s, 0.88 m per cycle):
+    # relaxed opposite arm swing, rifle remains slung on the pack
     keys = []
     for f in range(0, 25, 3):
         ph = 2 * math.pi * f / 24.0
@@ -779,43 +738,43 @@ def clip_walk():
         knL = -(8 + 34 * max(0.0, -math.sin(ph - 0.5)))
         knR = -(8 + 34 * max(0.0, math.sin(ph - 0.5)))
         keys.append(K(f, {
-            "spine": (-5, 0, 1.0 * s), "chest": (-3, 1.2 * s, 0), "neck": (-1, 0, 0),
-            "head": (-5, -1.0 * s, 0),
+            "spine": (-4, 0, 1.2 * s), "chest": (-3, 1.5 * s, 0), "neck": (-1, 0, 0),
+            "head": (-4, -1.2 * s, 0),
             "ul_l": (thL, 0, 0), "ll_l": (knL, 0, 0), "foot_l": (7 * s, 0, 0),
             "ul_r": (thR, 0, 0), "ll_r": (knR, 0, 0), "foot_r": (-7 * s, 0, 0),
-            "ua_l": (1.2 * s, 0, 0), "ua_r": (-1.0 * s, 0, 0),
-            "la_l": (1.0 * s, 0, 0), "la_r": (-0.8 * s, 0, 0),
+            "ua_l": (2 + 14 * s, 0, 0), "ua_r": (2 - 14 * s, 0, 0),
+            "la_l": (4 + 5 * s, 0, 0), "la_r": (4 - 5 * s, 0, 0),
         }, (0.008 * s, 0.0, -0.012 - 0.012 * abs(s))))
     return keys
 
 
 def clip_point():
-    # aim / fire one-shot, no jump: torso leans back to raise the rifle toward
-    # the aim 0..8, aim hold 8..14, recoil kick 14..16 (torso back + hips
-    # back), settle 16..30, recover 30..44 (frames at 30 fps). Arms stay at
-    # the rest hold so both mitts keep the rifle (right wrist, left fore-end).
-    aim = {
-        "spine": (7, 3, 0), "chest": (9, 4, 0), "neck": (-2, -1, 0), "head": (-4, -2, 0),
-        "ul_l": (4, 0, 0), "ll_l": (-6, 0, 0), "foot_l": (2, 0, 0),
-        "ul_r": (3, 0, 0), "ll_r": (-5, 0, 0), "foot_r": (1, 0, 0),
+    # aim / point-forward one-shot, no jump: wind-up 0..6, thrust 6..12,
+    # point hold 12..20, settle 20..28, recover 28..44 (frames at 30 fps)
+    thrust = {
+        "spine": (-10, 6, 0), "chest": (-6, 8, 0), "neck": (-1, 0, 0), "head": (-2, -4, 0),
+        "ua_r": (62, 0, 10), "la_r": (34, 0, 0), "hand_r": (10, 0, 0),
+        "ua_l": (10, 0, 4), "la_l": (14, 0, 0),
+        "ul_l": (8, 0, 0), "ll_l": (-10, 0, 0), "foot_l": (2, 0, 0),
+        "ul_r": (-4, 0, 0), "ll_r": (-6, 0, 0), "foot_r": (-3, 0, 0),
     }
-    recoil = {
-        "spine": (11, 2, 0), "chest": (13, 3, 0), "neck": (-3, -1, 0), "head": (-5, -2, 0),
-        "ul_l": (5, 0, 0), "ll_l": (-7, 0, 0), "foot_l": (2, 0, 0),
-        "ul_r": (4, 0, 0), "ll_r": (-6, 0, 0), "foot_r": (1, 0, 0),
-    }
+    push = dict(thrust)
+    push.update({"spine": (-11, 6, 0), "chest": (-7, 8, 0), "ua_r": (65, 0, 10)})
     return [
         K(0, {}),
-        K(4, {"spine": (3, 1, 0), "chest": (4, 2, 0), "head": (-3, -1, 0),
-              "ul_l": (2, 0, 0), "ll_l": (-3, 0, 0), "ul_r": (1, 0, 0), "ll_r": (-2, 0, 0)},
-          (0.0, 0.010, 0.0)),
-        K(8, aim, (0.0, 0.020, 0.0)),
-        K(14, aim, (0.0, 0.020, 0.0)),
-        K(16, recoil, (0.0, -0.020, 0.0)),
-        K(22, aim, (0.0, 0.005, 0.0)),
-        K(30, {"spine": (3, 1, 0), "chest": (4, 2, 0), "head": (-3, -1, 0),
+        K(6, {"spine": (-3, -3, 0), "chest": (-2, -4, 0), "head": (-2, 3, 0),
+              "ua_r": (34, 0, -4), "la_r": (46, 0, 0), "hand_r": (4, 0, 0),
+              "ua_l": (8, 0, 2), "la_l": (12, 0, 0),
+              "ul_l": (3, 0, 0), "ll_l": (-5, 0, 0)},
+          (0.0, -0.01, -0.015)),
+        K(12, thrust, (0.0, 0.05, -0.030)),
+        K(20, push, (0.006, 0.06, -0.035)),
+        K(28, thrust, (0.004, 0.05, -0.030)),
+        K(36, {"spine": (-4, 2, 0), "chest": (-2, 3, 0), "head": (-2, -1, 0),
+               "ua_r": (26, 0, 4), "la_r": (26, 0, 0),
+               "ua_l": (4, 0, 0), "la_l": (7, 0, 0),
                "ul_l": (2, 0, 0), "ll_l": (-3, 0, 0)},
-          (0.0, 0.0, 0.0)),
+          (0.002, 0.008, -0.008)),
         K(44, {}),
     ]
 
@@ -829,8 +788,8 @@ def clip_push():
         keys.append(K(f, {
             "spine": (-4 - 1.2 * s, 0, 0.8 * s), "chest": (-3, 1.5 * s, 0),
             "head": (-4 + 0.8 * s, -0.8 * s, 0),
-            "ua_l": (1.5 * s, 0, 0), "ua_r": (-1.0 * s, 0, 0),
-            "la_l": (1.0 * s, 0, 0), "la_r": (-0.8 * s, 0, 0),
+            "ua_l": (5 + 16 * s, 0, 0), "ua_r": (8 - 3 * s, 0, 0),
+            "la_l": (8 + 6 * s, 0, 0), "la_r": (20 - 1.5 * s, 0, 0),
             "ul_l": (4 * s, 0, 0), "ll_l": (-6 - 4 * max(0.0, s), 0, 0),
             "ul_r": (-4 * s, 0, 0), "ll_r": (-6 - 4 * max(0.0, -s), 0, 0),
         }, (0.006 * s, 0.0, -0.014 + 0.006 * math.cos(ph))))
@@ -846,8 +805,8 @@ def clip_glide():
         c = math.cos(ph)
         keys.append(K(f, {
             "spine": (-2, 0, 1.5 * s), "chest": (-1, 1.2 * s, 0), "head": (-2, 2.0 * s, 0),
-            "ua_l": (1.0 * s, 0, 0), "ua_r": (-0.7 * s, 0, 0),
-            "la_l": (0.8 * s, 0, 0), "la_r": (-0.5 * s, 0, 0),
+            "ua_l": (3 + 3 * s, 0, 0), "ua_r": (8 - 2 * s, 0, 0),
+            "la_l": (5 + 3 * s, 0, 0), "la_r": (20 + 1.5 * s, 0, 0),
             "ul_l": (3 * s, 0, 0), "ll_l": (-4 * max(0.0, -s), 0, 0),
             "ul_r": (-3 * s, 0, 0), "ll_r": (-4 * max(0.0, s), 0, 0),
         }, (0.010 * s, 0.0, 0.004 * (c - 1))))
@@ -864,8 +823,8 @@ def clip_ollie():
             "spine": (-2 - 5 * dip, 0, 0), "chest": (-1 - 3 * dip, 0, 0), "head": (-2 + 2 * dip, 0, 0),
             "ul_l": (10 * dip, 0, 0), "ll_l": (-16 * dip, 0, 0), "foot_l": (-4 * dip, 0, 0),
             "ul_r": (10 * dip, 0, 0), "ll_r": (-16 * dip, 0, 0), "foot_r": (-4 * dip, 0, 0),
-            "ua_l": (-1.5 * dip, 0, 0), "ua_r": (-1.0 * dip, 0, 0),
-            "la_l": (2.0 * dip, 0, 0), "la_r": (1.5 * dip, 0, 0),
+            "ua_l": (3 - 4 * dip, 0, 0), "ua_r": (8 - 2 * dip, 0, 0),
+            "la_l": (5 + 6 * dip, 0, 0), "la_r": (20 + 3 * dip, 0, 0),
         }, (0.0, 0.0, -0.035 * dip)))
     return keys
 
@@ -881,8 +840,8 @@ def clip_brake():
             "spine": (3, 0, 1.0 * s), "chest": (1, 1.0 * s, 0), "head": (-1, 0, 0),
             "ul_l": (6, 0, 0), "ll_l": (-10, 0, 0), "foot_l": (4, 0, 0),
             "ul_r": (2, 0, 0), "ll_r": (-8, 0, 0), "foot_r": (3, 0, 0),
-            "ua_l": (1.0 + 0.5 * s, 0, 0), "ua_r": (0.6 + 0.4 * s, 0, 0),
-            "la_l": (1.5 + 0.5 * s, 0, 0), "la_r": (1.0 + 0.5 * s, 0, 0),
+            "ua_l": (9 + 2 * s, 0, 0), "ua_r": (11 + 1.5 * s, 0, 0),
+            "la_l": (12 + 2 * s, 0, 0), "la_r": (22 + 2 * s, 0, 0),
         }, (0.004 * s, 0.0, -0.020 + 0.002 * (c - 1))))
     return keys
 
@@ -894,25 +853,25 @@ def clip_bail():
         K(5, {"spine": (-10, 0, 4), "chest": (-7, 3, 0), "head": (-7, -3, 0),
               "ul_l": (14, 0, 0), "ll_l": (-20, 0, 0), "foot_l": (-4, 0, 0),
               "ul_r": (-6, 0, 0), "ll_r": (-10, 0, 0),
-              "ua_l": (-2.0, 0, 0), "ua_r": (-1.0, 0, 0),
-              "la_l": (4.0, 0, 0), "la_r": (2.5, 0, 0)},
+              "ua_l": (-4, 0, 0), "ua_r": (8, 0, 0),
+              "la_l": (12, 0, 0), "la_r": (20, 0, 0)},
           (0.010, 0.0, -0.030)),
         K(12, {"spine": (-18, 0, 6), "chest": (-11, 4, 0), "head": (-4, -4, 0),
                "ul_l": (24, 0, 0), "ll_l": (-34, 0, 0), "foot_l": (-8, 0, 0),
                "ul_r": (6, 0, 0), "ll_r": (-22, 0, 0), "foot_r": (-6, 0, 0),
-               "ua_l": (-3.0, 0, 0), "ua_r": (-1.5, 0, 0),
-               "la_l": (5.5, 0, 0), "la_r": (3.0, 0, 0)},
+               "ua_l": (-12, 0, 0), "ua_r": (4, 0, 0),
+               "la_l": (18, 0, 0), "la_r": (24, 0, 0)},
            (0.016, 0.02, -0.070)),
         K(20, {"spine": (-12, 0, 3), "chest": (-7, 2, 0), "head": (-6, -2, 0),
                "ul_l": (16, 0, 0), "ll_l": (-22, 0, 0), "foot_l": (-4, 0, 0),
                "ul_r": (2, 0, 0), "ll_r": (-14, 0, 0), "foot_r": (-2, 0, 0),
-               "ua_l": (-1.0, 0, 0), "ua_r": (-0.5, 0, 0),
-               "la_l": (3.0, 0, 0), "la_r": (2.0, 0, 0)},
+               "ua_l": (-2, 0, 0), "ua_r": (7, 0, 0),
+               "la_l": (12, 0, 0), "la_r": (21, 0, 0)},
            (0.010, 0.01, -0.045)),
         K(30, {"spine": (-5, 0, 1), "chest": (-3, 0, 0), "head": (-3, 0, 0),
                "ul_l": (5, 0, 0), "ll_l": (-8, 0, 0),
-               "ua_l": (-0.4, 0, 0), "ua_r": (-0.2, 0, 0),
-               "la_l": (1.0, 0, 0), "la_r": (0.6, 0, 0)},
+               "ua_l": (2, 0, 0), "ua_r": (8, 0, 0),
+               "la_l": (7, 0, 0), "la_r": (20, 0, 0)},
            (0.004, 0.0, -0.014)),
         K(40, {}),
     ]
@@ -929,8 +888,8 @@ def clip_bike():
             "spine": (-3, 0, 1.2 * s), "chest": (-2, 1.2 * s, 0), "head": (-3, -1.6 * s, 0),
             "ul_l": (5 + 4 * s, 0, 0), "ll_l": (-8 - 4 * max(0.0, s), 0, 0),
             "ul_r": (5 - 4 * s, 0, 0), "ll_r": (-8 - 4 * max(0.0, -s), 0, 0),
-            "ua_l": (1.0 * s, 0, 0), "ua_r": (-0.7 * s, 0, 0),
-            "la_l": (0.8 * s, 0, 0), "la_r": (-0.5 * s, 0, 0),
+            "ua_l": (4 + 3 * s, 0, 0), "ua_r": (8 - 2 * s, 0, 0),
+            "la_l": (7 + 2 * s, 0, 0), "la_r": (20 - 1.5 * s, 0, 0),
         }, (0.006 * s, 0.0, -0.010 + 0.004 * (c - 1))))
     return keys
 
@@ -945,8 +904,8 @@ def clip_sit():
         keys.append(K(f, {
             "spine": (-2 - 1.0 * s, 0, 0), "chest": (-2, 0.8 * s, 0),
             "head": (-3 + 1.0 * s, 1.5 * s, 0),
-            "ua_l": (0.5 * s, 0, 0), "ua_r": (-0.4 * s, 0, 0),
-            "la_l": (0.5 * s, 0, 0), "la_r": (-0.4 * s, 0, 0),
+            "ua_l": (4, 0, 0), "ua_r": (8, 0, 0),
+            "la_l": (7 + 2 * s, 0, 0), "la_r": (20 + 1.5 * s, 0, 0),
         }, (0.0, 0.0, 0.003 * (c - 1))))
     return keys
 
@@ -960,6 +919,8 @@ def clip_cardrive():
         keys.append(K(f, {
             "spine": (-1, 0, 0), "chest": (-1, 2.0 * s, 0), "neck": (-1, 2.5 * s, 0),
             "head": (-2, 5.0 * s, 0),
+            "ua_l": (3, 0, 0), "ua_r": (8, 0, 0),
+            "la_l": (5 + 1.5 * s, 0, 0), "la_r": (20 + 1.0 * s, 0, 0),
         }, (0.0, 0.0, 0.0)))
     return keys
 
@@ -973,46 +934,46 @@ def clip_idlelook():
         keys.append(K(f, {
             "spine": (-1, 0, 0), "chest": (-1, 0.18 * t, 0), "neck": (-1, 0.35 * t, 0),
             "head": (-2, 0.65 * t, 0),
-            "ua_l": (0.04 * t, 0, 0), "ua_r": (-0.02 * t, 0, 0),
+            "ua_l": (3 + 0.04 * t, 0, 0), "ua_r": (8 - 0.02 * t, 0, 0),
+            "la_l": (5, 0, 0), "la_r": (20, 0, 0),
         }, (0.006 * math.sin(ph), 0.0, 0.0)))
     return keys
 
 
 def clip_wave():
-    # low-key fill: 40-frame small head/torso nod with a tiny left hand
-    # gesture (arms stay near rest so the rifle stays coherent), loop-clean
+    # low-key fill: 40-frame small LEFT arm lift and return (right hand keeps
+    # the flashlight), loop-clean
     return [
         K(0, {}),
-        K(6, {"ua_l": (1.5, 0, -1), "la_l": (2.0, 0, 0), "hand_l": (0.8, 0, 0),
-              "chest": (-1, -1.2, 0), "head": (-2, -3, 0)}, (0.004, 0, 0)),
-        K(12, {"ua_l": (2.5, 0, -1.5), "la_l": (3.0, 0, 0), "hand_l": (1.2, 0, 0),
-               "chest": (-1, -2.0, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.002)),
-        K(17, {"ua_l": (2.5, 0, -1.5), "la_l": (1.0, 0, 0), "hand_l": (-0.8, 0, 0),
-               "chest": (-1, -2.0, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.002)),
-        K(22, {"ua_l": (2.5, 0, -1.5), "la_l": (3.5, 0, 0), "hand_l": (1.2, 0, 0),
-               "chest": (-1, -2.0, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.002)),
-        K(27, {"ua_l": (2.0, 0, -1.2), "la_l": (2.0, 0, 0), "hand_l": (-0.6, 0, 0),
-               "chest": (-1, -1.4, 0), "head": (-2, -3, 0)}, (0.004, 0, 0.002)),
-        K(34, {"ua_l": (0.8, 0, -0.5), "la_l": (1.0, 0, 0),
-               "chest": (-1, -0.6, 0), "head": (-2, -1, 0)}, (0.002, 0, 0)),
+        K(6, {"ua_l": (28, 0, 10), "la_l": (34, 0, 0), "hand_l": (6, 0, 0),
+              "chest": (-1, -2, 0), "head": (-2, -3, 0)}, (0.004, 0, 0)),
+        K(12, {"ua_l": (44, 0, 16), "la_l": (52, 0, 0), "hand_l": (10, 0, 0),
+               "chest": (-1, -3, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.003)),
+        K(17, {"ua_l": (44, 0, 16), "la_l": (44, 0, 0), "hand_l": (-6, 0, 0),
+               "chest": (-1, -3, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.003)),
+        K(22, {"ua_l": (44, 0, 16), "la_l": (54, 0, 0), "hand_l": (10, 0, 0),
+               "chest": (-1, -3, 0), "head": (-2, -4, 0)}, (0.006, 0, 0.003)),
+        K(27, {"ua_l": (42, 0, 14), "la_l": (40, 0, 0), "hand_l": (-4, 0, 0),
+               "chest": (-1, -2, 0), "head": (-2, -3, 0)}, (0.004, 0, 0.002)),
+        K(34, {"ua_l": (16, 0, 5), "la_l": (20, 0, 0),
+               "chest": (-1, -1, 0), "head": (-2, -1, 0)}, (0.002, 0, 0)),
         K(40, {}),
     ]
 
 
 def clip_victory():
-    # low-key fill: 42-frame small posture lift and settle (arms near rest),
-    # loop-clean
+    # low-key fill: 42-frame small posture lift and settle, loop-clean
     return [
         K(0, {}),
         K(8, {"spine": (2, 0, 0), "chest": (1, 0, 0), "head": (2, 0, 3),
-              "ua_l": (1.2, 0, -1), "la_l": (1.5, 0, 0),
-              "ua_r": (0.8, 0, 1), "la_r": (1.0, 0, 0)}, (0.0, 0.0, 0.006)),
+              "ua_l": (8, 0, -4), "ua_r": (10, 0, 2),
+              "la_l": (16, 0, 0), "la_r": (22, 0, 0)}, (0.0, 0.0, 0.006)),
         K(18, {"spine": (3, 0, 0), "chest": (2, 0, 0), "head": (4, 0, 5),
-               "ua_l": (2.0, 0, -1.5), "la_l": (2.5, 0, 0),
-               "ua_r": (1.2, 0, 1.5), "la_r": (1.5, 0, 0)}, (0.0, 0.0, 0.009)),
+               "ua_l": (12, 0, -6), "ua_r": (12, 0, 3),
+               "la_l": (22, 0, 0), "la_r": (26, 0, 0)}, (0.0, 0.0, 0.009)),
         K(28, {"spine": (2, 0, 0), "chest": (1, 0, 0), "head": (2, 0, 3),
-               "ua_l": (1.2, 0, -1), "la_l": (1.5, 0, 0),
-               "ua_r": (0.8, 0, 1), "la_r": (1.0, 0, 0)}, (0.0, 0.0, 0.004)),
+               "ua_l": (8, 0, -4), "ua_r": (10, 0, 2),
+               "la_l": (14, 0, 0), "la_r": (22, 0, 0)}, (0.0, 0.0, 0.004)),
         K(42, {}),
     ]
 
@@ -1074,69 +1035,186 @@ for cname, fn in CLIPS:
     ACTIONS[cname] = act
     log("CLIP %-11s keys=%d fcurves=%d kps=%d frames=%s" % (
         cname, len(keys), len(act_fcurves(act)), nk, tuple(act.frame_range)))
-def _min_paint_z():
+def eval_min_z():
+    bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
-    mn = 1e9
-    for o in PART_OBJS.values():
-        oe = o.evaluated_get(dg)
-        me = oe.to_mesh()
-        mw = oe.matrix_world
+    paint_mn = 1e9
+    ink_mn = 1e9
+    for o in list(PART_OBJS.values()) + [ink]:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        mw = ev.matrix_world
+        mn = 1e9
         for v in me.vertices:
             z = (mw @ v.co).z
             if z < mn:
                 mn = z
-        oe.to_mesh_clear()
-    return mn
+        ev.to_mesh_clear()
+        if o is ink:
+            ink_mn = mn
+        elif mn < paint_mn:
+            paint_mn = mn
+    return paint_mn, ink_mn
 
 
-def ground_action(act):
-    """Lift the hips keys of one action so no paint vertex goes below z=0
-    at any key or integer frame (boots on or above the ground)."""
+def use_action(act):
     ad.action = act
     if hasattr(ad, "action_slot") and len(act.slots):
         ad.action_slot = act.slots[0]
+
+
+def hip_y_curve(act):
+    for fc in act_fcurves(act):
+        if fc.data_path == 'pose.bones["hips"].location' and fc.array_index == 1:
+            return fc
+    raise RuntimeError("hips location y fcurve not found")
+
+
+def eval_min_z_at(t):
+    fl = math.floor(t)
+    scn.frame_set(int(fl), subframe=float(t - fl))
+    return eval_min_z()
+
+
+def _densify_quarter(act, start, end):
     fcs = act_fcurves(act)
-    hfc = [f for f in fcs if f.data_path == 'pose.bones["hips"].location' and f.array_index == 1][0]
-    kps = sorted(hfc.keyframe_points, key=lambda k: k.co.x)
-    up = 0.0
-    for _pass in range(4):
-        changed = False
-        for k in kps:
-            scn.frame_set(int(round(k.co.x)))
-            bpy.context.view_layer.update()
-            z = _min_paint_z()
-            if z < -0.0002:
-                k.co.y += (-z) + 0.0015
-                k.handle_left.y += (-z) + 0.0015
-                k.handle_right.y += (-z) + 0.0015
-                changed = True
-        hfc.update()
-        worst = 0.0
-        for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1):
-            scn.frame_set(f)
-            bpy.context.view_layer.update()
-            z = _min_paint_z()
-            if z < worst:
-                worst = z
-        if worst < -0.0002:
-            d = -worst + 0.002
-            for k in kps:
-                k.co.y += d
-                k.handle_left.y += d
-                k.handle_right.y += d
-            hfc.update()
-            up += d
-            changed = True
-        if not changed:
-            break
-    scn.frame_set(0)
-    bpy.context.view_layer.update()
-    z0 = _min_paint_z()
-    log("GROUND %-11s min_z=%.5f extra_lift=%.4f" % (act.name, z0, up))
+    fs = [start + i * 0.25 for i in range(int(round((end - start) / 0.25)) + 1)]
+    qgroups = {}
+    for fcv in fcs:
+        if fcv.data_path.endswith(".rotation_quaternion"):
+            qgroups.setdefault(fcv.data_path, {})[fcv.array_index] = fcv
+    vals = {fcv: {f: fcv.evaluate(f) for f in fs} for fcv in fcs}
+    for dp, grp in qgroups.items():
+        if len(grp) == 4:
+            for f in fs:
+                q = [vals[grp[i]][f] for i in range(4)]
+                nq = math.sqrt(sum(v * v for v in q)) or 1.0
+                for i in range(4):
+                    vals[grp[i]][f] = q[i] / nq
+    for fcv in fcs:
+        have = set(round(kp.co.x, 4) for kp in fcv.keyframe_points)
+        for f in fs:
+            fr = round(f, 4)
+            if fr in have:
+                continue
+            placed = False
+            for kp in fcv.keyframe_points:
+                if abs(kp.co.x - f) < 1e-4:
+                    kp.co.y = vals[fcv][f]
+                    placed = True
+                    break
+            if not placed:
+                fcv.keyframe_points.insert(f, vals[fcv][f], options={"FAST"})
+        fcv.update()
+    return fs
 
 
-for cname, _fn in CLIPS:
-    ground_action(ACTIONS[cname])
+def _shift_hips_at(fc, f, delta):
+    for kp in fc.keyframe_points:
+        if abs(kp.co.x - f) < 1e-4:
+            kp.co.y += delta
+            kp.handle_left.y += delta
+            kp.handle_right.y += delta
+            fc.update()
+            return True
+    raise RuntimeError("hips key missing at %.2f" % f)
+
+
+def shift_hip_keys(act, frames, clip):
+    scn = bpy.context.scene
+    use_action(act)
+    fc = hip_y_curve(act)
+    start, end = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
+    # Walk clamps the lowest ink hull point to y=0 with 0.3 mm clearance so the
+    # exported glTF LINEAR (slerp) sampling stays on or above the ground.
+    # Non-Walk clips keep a 1 mm ground margin (Point stays safely above y=0).
+    clear = 0.0003 if clip == "Walk" else 0.0010
+    if clip == "Walk":
+        # Quarter-frame keys + grounding at every quarter time. Sparse keys
+        # grounded only at integers let the long leg dip 2.8 mm mid-frame;
+        # quarter keys with normalized quats keep glTF slerp above ground.
+        fs = _densify_quarter(act, start, end)
+        set_linear(act)
+        for f in fs:
+            pm, im = eval_min_z_at(f)
+            mz = min(pm, im)
+            if mz < clear - 1e-6:
+                _shift_hips_at(fc, f, clear - mz)
+                pm, im = eval_min_z_at(f)
+                assert min(pm, im) >= clear - 5e-5, (f, pm, im)
+        # final continuous audit at eighth-frame resolution
+        fmin = (1e9, 1e9, 1e9, 0.0)
+        probe = [round(start + i * 0.125, 4) for i in range(int(round((end - start) / 0.125)) + 1)]
+        for f in probe:
+            pm, im = eval_min_z_at(f)
+            mz = min(pm, im)
+            if mz < fmin[0]:
+                fmin = (mz, pm, im, f)
+        walk_half = []
+        for hf in (0, 6, 12, 18, 24):
+            pm, im = eval_min_z_at(float(hf))
+            walk_half.append(round(min(pm, im), 5))
+        return {"frames": [start, end], "min_z": round(fmin[0], 5), "paint_min_z": round(fmin[1], 5),
+                "ink_min_z": round(fmin[2], 5), "worst_frame": round(fmin[3], 3),
+                "walk_half_cycle_min_z": walk_half}
+    # 1. correct the authored keyframes
+    for f in sorted(set(int(round(kp.co.x)) for kp in fc.keyframe_points)):
+        scn.frame_set(f)
+        pm, im = eval_min_z()
+        mz = min(pm, im)
+        delta = (clear - mz) if mz < clear else 0.0
+        if abs(delta) > 1e-8:
+            for kp in fc.keyframe_points:
+                if abs(kp.co.x - f) < 1e-6:
+                    kp.co.y += delta
+                    kp.handle_left.y += delta
+                    kp.handle_right.y += delta
+                    break
+            fc.update()
+    # 2. sample every frame; add a corrective hips-up key where needed
+    for f in range(start, end + 1):
+        scn.frame_set(f)
+        pm, im = eval_min_z()
+        mz = min(pm, im)
+        delta = (clear - mz) if mz < clear - 1e-6 else 0.0
+        if abs(delta) > 1e-9:
+            val = fc.evaluate(f) + delta
+            placed = False
+            for kp in fc.keyframe_points:
+                if abs(kp.co.x - f) < 1e-5:
+                    kp.co.y = val
+                    placed = True
+                    break
+            if not placed:
+                fc.keyframe_points.insert(f, val, options={"FAST"})
+            fc.update()
+    set_linear(act)
+    # 3. final frame-by-frame audit of the clamped clip
+    fmin = (1e9, 1e9, 1e9, 0)
+    for f in range(start, end + 1):
+        scn.frame_set(f)
+        pm, im = eval_min_z()
+        mz = min(pm, im)
+        if mz < fmin[0]:
+            fmin = (mz, pm, im, f)
+    return {"frames": [start, end], "min_z": round(fmin[0], 5), "paint_min_z": round(fmin[1], 5),
+            "ink_min_z": round(fmin[2], 5), "worst_frame": fmin[3], "walk_half_cycle_min_z": []}
+
+CLIP_REPORT = {}
+for cname, fn in CLIPS:
+    CLIP_REPORT[cname] = shift_hip_keys(ACTIONS[cname], None, cname)
+    r = CLIP_REPORT[cname]
+    log("CLIPCHECK %-11s frames=%s minZ=%.5f paint=%.5f ink=%.5f worst_f=%d%s" % (
+        cname, tuple(r["frames"]), r["min_z"], r["paint_min_z"], r["ink_min_z"], r["worst_frame"],
+        (" half=%s" % r["walk_half_cycle_min_z"]) if cname == "Walk" else ""))
+    assert r["min_z"] >= -0.001, (cname, r)
+    if cname == "Walk":
+        assert all(abs(v) <= 0.002 for v in r["walk_half_cycle_min_z"]), r
+    if cname == "Point":
+        assert r["paint_min_z"] >= 0.0005 and r["ink_min_z"] >= 0.0005, r
+
+use_action(ACTIONS["Idle"])
+scn.frame_set(0)
 for aname, src in ALIASES:
     a = ACTIONS[src].copy()
     a.name = aname
@@ -1144,6 +1222,12 @@ for aname, src in ALIASES:
     ACTIONS[aname] = a
     log("ALIAS %-11s <- %s frames=%s" % (aname, src, tuple(a.frame_range)))
 assert len(bpy.data.actions) == 17, len(bpy.data.actions)
+for aname, src in ALIASES:
+    CLIP_REPORT[aname] = dict(CLIP_REPORT[src])
+    CLIP_REPORT[aname]["alias_of"] = src
+with open(os.path.join(BUILD, "clip_check.json"), "w", encoding="utf-8") as fh:
+    json.dump({"clips": CLIP_REPORT, "parts": len(L.PARTS),
+               "paint_tris": sum(L.TRIS[p[0]] for p in L.PARTS)}, fh, indent=1, sort_keys=True)
 ad.action = ACTIONS["Idle"]
 if hasattr(ad, "action_slot") and len(ACTIONS["Idle"].slots):
     ad.action_slot = ACTIONS["Idle"].slots[0]
@@ -1152,7 +1236,7 @@ bpy.context.view_layer.update()
 
 # ------------------------------------------------------ audit props + save ---
 scn["audit_class"] = "rider"
-scn["audit_size_m"] = "0.74,1.115,1.86"
+scn["audit_size_m"] = "0.74,0.61,1.86"
 scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
 ROOT["rider_slug"] = "raider-night-c"
 ROOT["ink_thickness"] = L.INK_T
@@ -1181,12 +1265,8 @@ allbb = [[min(min(v.co[k] for v in o.data.vertices) for o in FINAL.values()) for
          [max(max(v.co[k] for v in o.data.vertices) for o in FINAL.values()) for k in range(3)]]
 log("PAINT bbox x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     allbb[0][0], allbb[1][0], allbb[0][1], allbb[1][1], allbb[0][2], allbb[1][2]))
-EXPECT_BOUNDS = ((-0.2408, 0.3811), (-0.33, 0.785), (0.0, 1.86))
-log("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
-    allbb[0][0], allbb[1][0], allbb[0][1], allbb[1][1], allbb[0][2], allbb[1][2]))
-if EXPECT_BOUNDS is not None:
-    for k, (lo, hi) in enumerate(EXPECT_BOUNDS):
-        assert abs(allbb[0][k] - lo) < 1e-4 and abs(allbb[1][k] - hi) < 1e-4, ("bounds", k, allbb)
+for k, (lo, hi) in enumerate(((-0.37, 0.37), (-0.42, 0.19), (0.0, 1.86))):
+    assert abs(allbb[0][k] - lo) < 1e-4 and abs(allbb[1][k] - hi) < 1e-4, ("bounds", k, allbb)
 ib = [min(v.co[k] for v in ink.data.vertices) for k in range(3)], [max(v.co[k] for v in ink.data.vertices) for k in range(3)]
 log("INK bbox x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f tris=%d verts=%d" % (
     ib[0][0], ib[1][0], ib[0][1], ib[1][1], ib[0][2], ib[1][2],
@@ -1219,4 +1299,34 @@ glb_bytes = os.path.getsize(GLB)
 sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest()
 log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, glb_bytes, glb_bytes / 1024.0, sha))
 assert glb_bytes < 1400 * 1024, glb_bytes
+
+# ---- exported GLB material check: painted specularFactor 0.2, ink 0 --------
+with open(GLB, "rb") as fh:
+    gdata = fh.read()
+clen = struct.unpack("<I", gdata[12:16])[0]
+gj = json.loads(gdata[20:20 + clen].decode("utf-8").rstrip("\x00 "))
+gm = {m.get("name"): m for m in gj.get("materials", [])}
+pm = gm.get("mat_raider-night-c", {})
+im = gm.get("ink", {})
+pspec = pm.get("extensions", {}).get("KHR_materials_specular", {}).get("specularFactor", 0.0)
+ispec = im.get("extensions", {}).get("KHR_materials_specular", {}).get("specularFactor", 0.0)
+prough = pm.get("pbrMetallicRoughness", {}).get("roughnessFactor", 0.0)
+irough = im.get("pbrMetallicRoughness", {}).get("roughnessFactor", 1.0)
+assert abs(pspec - 0.2) < 0.01, ("painted specularFactor", pspec)
+assert abs(prough - 0.95) < 0.01, ("painted roughness", prough)
+assert abs(ispec) < 1e-6, ("ink specularFactor", ispec)
+assert abs(irough - 1.0) < 0.01, ("ink roughness", irough)
+assert len(gj.get("meshes", [])) == 5, len(gj.get("meshes", []))
+log("GLBCHECK mat_raider-night-c specularFactor=%.3f roughness=%.3f | ink specular=%.3f roughness=%.3f | meshes=%d" % (
+    pspec, prough, ispec, irough, len(gj.get("meshes", []))))
+
+pre = os.path.join(BUILD, "precheck_layout.py")
+if os.path.exists(pre):
+    py = shutil.which("python") or shutil.which("python3") or "python"
+    pr = subprocess.run([py, pre], cwd=REPO, capture_output=True, text=True)
+    for line in (pr.stdout or "").splitlines():
+        log(line)
+    if pr.returncode != 0:
+        log("PRECHECK_STDERR", (pr.stderr or "").strip())
+        raise RuntimeError("precheck_layout.py failed with exit %d" % pr.returncode)
 log("BUILD_DONE")

@@ -1,0 +1,192 @@
+{
+ "clips": {
+  "Bail": {
+   "frames": [
+    0,
+    40
+   ],
+   "ink_min_z": 0.000785,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000785,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "BikePedal": {
+   "frames": [
+    0,
+    36
+   ],
+   "ink_min_z": 0.000989,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000989,
+   "paint_min_z": 0.001826,
+   "step": 0.5
+  },
+  "Brake": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001826,
+   "step": 0.5
+  },
+  "CarDrive": {
+   "frames": [
+    0,
+    36
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "EmoteWave": {
+   "frames": [
+    0,
+    40
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Fall": {
+   "frames": [
+    0,
+    40
+   ],
+   "ink_min_z": 0.000785,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000785,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Idle": {
+   "frames": [
+    0,
+    90
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "IdleLook": {
+   "frames": [
+    0,
+    54
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Ollie": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.00096,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.00096,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Point": {
+   "frames": [
+    0,
+    44
+   ],
+   "ink_min_z": 0.000931,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000931,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Sit": {
+   "frames": [
+    0,
+    30
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "SkateCruise": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.000971,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000971,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "SkateGlide": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.000971,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000971,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "SkateOllie": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.00096,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.00096,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "SkatePush": {
+   "frames": [
+    0,
+    30
+   ],
+   "ink_min_z": 0.000983,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000983,
+   "paint_min_z": 0.00265,
+   "step": 0.5
+  },
+  "Victory": {
+   "frames": [
+    0,
+    42
+   ],
+   "ink_min_z": 0.001,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.001,
+   "paint_min_z": 0.001,
+   "step": 0.5
+  },
+  "Walk": {
+   "frames": [
+    0,
+    24
+   ],
+   "ink_min_z": 0.000105,
+   "interpolation": "glTF LINEAR quaternion slerp",
+   "min_z": 0.000105,
+   "paint_min_z": 0.002119,
+   "step": 0.125
+  }
+ },
+ "fps": 30
+}
