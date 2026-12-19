@@ -83,8 +83,8 @@ export const LAMP_PALETTE = Object.freeze({
   lensLit: '#ffd9a0', emissive: '#ffb35c', glow: '#ffc070', ink: '#241f1c',
 });
 export const GRASS_PALETTE = Object.freeze({
-  tall: { base: '#48573a', mid: '#6e7d4c', tip: '#969d64' },
-  dry: { base: '#7b6c4c', mid: '#a6976a', tip: '#c8ba86' },
+  tall: { base: '#4F6653', mid: '#6E8262', tip: '#A39A6A' },
+  dry: { base: '#7E6248', mid: '#BE9C5F', tip: '#D8C590' },
 });
 
 export const GRASS_CELL_M = 48;
@@ -1345,6 +1345,7 @@ export function buildGrassGeometry(kind) {
 const grassUniforms = {
   uWorldGrassTime: { value: 0 },
   uWorldGrassPlayer: { value: new THREE.Vector3(0, 0, 1e6) },
+  uWorldGrassNight: { value: 0 },
 };
 const GRASS_WIND = /* glsl */`
 #ifdef USE_INSTANCING
@@ -1365,6 +1366,18 @@ const GRASS_WIND = /* glsl */`
   transformed.y -= length(rswGP) * 0.3;
 #endif
 `;
+// Hand-painted clump pass: one hatch stroke along each blade from its
+// instance cell, and a dirt-dark seam at the clump base. No texture fetch.
+const GRASS_PAINT = /* glsl */`
+  vec2 gQ = vGrassInst.xz * vec2(0.37, 0.41) + vec2(vGrassInst.y * 0.03, 0.0);
+  vec2 gF = fract(gQ * vec2(0.1031, 0.1030));
+  gF += dot(gF, gF.yx + 33.33);
+  float gH = fract((gF.x + gF.y) * gF.x);
+  float gStroke = smoothstep(0.34, 0.74, fract(gH * 3.7 + vGrassY * 2.3));
+  diffuseColor.rgb *= 0.88 + 0.22 * gStroke;
+  float gBase = 1.0 - smoothstep(0.0, 0.14, vGrassY);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.46, 0.38), gBase * 0.75);
+`;
 function makeGrassMaterial(cacheKey) {
   const m = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0, side: THREE.DoubleSide,
@@ -1373,9 +1386,14 @@ function makeGrassMaterial(cacheKey) {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWorldGrassTime = grassUniforms.uWorldGrassTime;
     shader.uniforms.uWorldGrassPlayer = grassUniforms.uWorldGrassPlayer;
+    shader.uniforms.uWorldGrassNight = grassUniforms.uWorldGrassNight;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWorldGrassTime;\nuniform vec3 uWorldGrassPlayer;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GRASS_WIND);
+      .replace('#include <common>', '#include <common>\nuniform float uWorldGrassTime;\nuniform vec3 uWorldGrassPlayer;\nvarying vec3 vGrassInst;\nvarying float vGrassY;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${GRASS_WIND}\n#ifdef USE_INSTANCING\n  vGrassInst = instanceMatrix[3].xyz;\n#else\n  vGrassInst = vec3(0.0);\n#endif\n  vGrassY = position.y;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGrassInst;\nvarying float vGrassY;\nuniform float uWorldGrassNight;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + GRASS_PAINT)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.85 * (1.0 - 0.95 * uWorldGrassNight);');
   };
   m.customProgramCacheKey = () => cacheKey;
   return m;
@@ -1424,8 +1442,8 @@ export function createWorldDressing({
     blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     side: THREE.DoubleSide, toneMapped: false,
   });
-  const tallMat = makeGrassMaterial('rsw-world-grass-tall-v1');
-  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v1');
+  const tallMat = makeGrassMaterial('rsw-world-grass-tall-v2');
+  const dryMat = makeGrassMaterial('rsw-world-grass-dry-v2');
   addDisposable(treeMat); addDisposable(lampMat); addDisposable(lensMat);
   addDisposable(glowMat); addDisposable(tallMat); addDisposable(dryMat);
 
@@ -1698,6 +1716,7 @@ export function createWorldDressing({
     return visibleInstances;
   }
   function applyNight() {
+    grassUniforms.uWorldGrassNight.value = night;
     lensMat.emissiveIntensity = night > 0.02 ? 0.5 + night * 0.9 : 0;
     glowMat.opacity = night > 0.02 ? Math.min(0.34, night * 0.32) : 0;
     for (const cell of cells.values()) {
