@@ -180,6 +180,12 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
 #rsw-survival-hud .sh-stamina { background: #ffbe46; }
 #rsw-survival-hud .sh-hunger { background: #e8953f; }
 #rsw-survival-hud .sh-thirst { background: #57a9d6; }
+#rsw-survival-hud .sh-storage {
+  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  line-height: 1.35; color: #d9e2d5;
+  border-top: 1px solid rgba(247, 241, 228, .16);
+}
+#rsw-survival-hud .sh-storage-cue { color: #ffb59d; }
 #rsw-survival-hud .sh-prompt {
   position: absolute; left: 50%; bottom: calc(178px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%); padding: 7px 13px; z-index: 3;
@@ -248,7 +254,13 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
   #rsw-survival-hud .sh-need { grid-template-columns: 52px 1fr 24px; gap: 5px; font-size: 10px; }
   #rsw-survival-hud .sh-nk { letter-spacing: .03em; }
   #rsw-survival-hud .sh-nv { font-size: 11px; }
-  #rsw-survival-hud .sh-prompt { bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  #rsw-survival-hud .sh-storage {
+  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  line-height: 1.35; color: #d9e2d5;
+  border-top: 1px solid rgba(247, 241, 228, .16);
+}
+#rsw-survival-hud .sh-storage-cue { color: #ffb59d; }
+#rsw-survival-hud .sh-prompt { bottom: calc(152px + env(safe-area-inset-bottom, 0px));
     max-width: min(68vw, 320px); font-size: 12.5px; }
   #rsw-survival-hud .sh-toast { top: 38%; max-width: min(76vw, 340px); }
   #rsw-survival-hud .sh-intro-title { font-size: 19px; }
@@ -268,7 +280,13 @@ body.guide-active #rsw-survival-hud .sh-goal { display: none !important; }
   #rsw-survival-hud .sh-goal, #rsw-survival-hud .sh-raid { display: none !important; }
   /* Landscape: top-centre under the clock/haul row, clear of the objective,
      needs panel, Use button and touch pad. */
-  #rsw-survival-hud .sh-prompt { top: calc(112px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
+  #rsw-survival-hud .sh-storage {
+  margin-top: 5px; padding-top: 4px; font-size: 10.5px; font-weight: 700;
+  line-height: 1.35; color: #d9e2d5;
+  border-top: 1px solid rgba(247, 241, 228, .16);
+}
+#rsw-survival-hud .sh-storage-cue { color: #ffb59d; }
+#rsw-survival-hud .sh-prompt { top: calc(112px + env(safe-area-inset-top, 0px)); bottom: auto; font-size: 12.5px; }
   #rsw-survival-hud .sh-toast { top: 58%; max-width: 46vw; }
   #rsw-survival-hud .sh-needs { bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
   /* The intro card is modal for a few seconds; do not let the prompt or toast
@@ -324,7 +342,7 @@ export function createSurvivalHud() {
   const api = {
     show() {}, hide() {}, isVisible() { return false; },
     setDay() {}, setClock() {}, setClockText() {}, setPhase() {},
-    setNeeds() {}, setHaul() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {},
+    setNeeds() {}, setHaul() {}, setStorage() {}, setObjective() {}, setGoal() {}, setRaidLine() {}, prompt() {},
     toast() {}, intro() {}, destroy() {},
   };
 
@@ -423,6 +441,15 @@ export function createSurvivalHud() {
       needs.appendChild(row);
       needRows[key] = { fill, value, el: row };
     }
+
+    // Storage summary (backpack/trunk/crate + encumbrance + cues) rides
+    // under the needs bars: one panel, no new screen real estate.
+    const storageEl = make('div', 'sh-storage');
+    storageEl.id = 'sh-storage';
+    const storageLineEl = make('div', 'sh-storage-line');
+    const storageCueEl = make('div', 'sh-storage-cue');
+    storageEl.append(storageLineEl, storageCueEl);
+    needs.appendChild(storageEl);
 
     // Bottom-centre: prompt.
     const promptEl = make('div', 'sh-panel sh-prompt');
@@ -563,6 +590,16 @@ export function createSurvivalHud() {
       }
       haul.setAttribute('aria-label', 'Carried: ' + Object.keys(haulState)
         .map((k) => k + ' ' + haulState[k]).join(', '));
+    };
+
+    api.setStorage = function setStorage(line, cue) {
+      if (!mounted) return;
+      const s = line === undefined || line === null ? '' : String(line).trim().slice(0, 110);
+      const c = cue === undefined || cue === null ? '' : String(cue).trim().slice(0, 80);
+      if (storageLineEl.textContent !== s) { storageLineEl.textContent = s; wake(); }
+      if (storageCueEl.textContent !== c) { storageCueEl.textContent = c; wake(); }
+      storageEl.style.display = s || c ? '' : 'none';
+      storageEl.setAttribute('aria-label', [s, c].filter(Boolean).join('. '));
     };
 
     api.setObjective = function setObjective(text) {

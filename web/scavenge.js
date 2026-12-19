@@ -15,6 +15,7 @@ import { rollLoot } from './loot_places.js';
 import { LOOT_KINDS as SHARED_LOOT_KINDS, RARITY_LABEL, LEGACY_RESOURCE_ALIASES } from './ids.js';
 import { streamRng } from './prng.js';
 import { searchSecondsFor } from './loot_director.js';
+import { itemsWeight, itemsTotal } from './storage_system.js';
 
 export const LOOT_KINDS = [...SHARED_LOOT_KINDS];
 
@@ -279,6 +280,18 @@ export function createScavenge(options = {}) {
   const getKeys = typeof options.getKeys === 'function' ? options.getKeys : () => options.keys || [];
   const getWallet = typeof options.getWallet === 'function' ? options.getWallet : () => null;
   const getEntity = typeof options.getEntity === 'function' ? options.getEntity : () => undefined;
+  // Storage wiring: lootGate(bundle, placeId) -> {added, leftover} caps what
+  // enters the backpack; getLeftover(placeId) returns a prior leftover bundle
+  // still sitting at that place (re-search collects it before any new roll).
+  const lootGate = typeof options.lootGate === 'function' ? options.lootGate : null;
+  const getLeftover = typeof options.getLeftover === 'function' ? options.getLeftover : null;
+  const leftoverBundle = (placeId) => {
+    if (!getLeftover) return null;
+    try {
+      const b = getLeftover(placeId);
+      return b && itemsTotal(b) > 0 ? b : null;
+    } catch (e) { return null; }
+  };
   const seed = Number.isFinite(Number(options.seed)) ? (Number(options.seed) >>> 0) : 1;
   const legacyRng = options.rng || streamRng(seed, 'scavenge-legacy');
 
@@ -319,7 +332,7 @@ export function createScavenge(options = {}) {
         respawn: pl.respawn,
         refillDay: pl.refillDay !== undefined && pl.refillDay !== null ? Number(pl.refillDay) : null,
         index: i,
-        empty: !!empty,
+        empty: !!empty && !leftoverBundle(placeId),
         place: pl,
       });
     });
@@ -597,7 +610,7 @@ export function createScavenge(options = {}) {
     for (const n of list) {
       const p = map.get(n.placeId);
       if (!p) continue;
-      const empty = !!p.empty;
+      const empty = !!p.empty && !leftoverBundle(n.placeId);
       const refillDay = p.refillDay !== undefined && p.refillDay !== null ? Number(p.refillDay) : null;
       if (empty !== n.empty || refillDay !== n.refillDay) {
         n.empty = empty;
@@ -625,7 +638,15 @@ export function createScavenge(options = {}) {
     let found = null;
     let refillDay = null;
     pendingError = null;
-    if (director) {
+    const priorLeftover = leftoverBundle(node.placeId);
+    if (priorLeftover) {
+      // Return trip: collect what the full pack left behind; no new roll,
+      // the director's refill clock is untouched.
+      found = {
+        placeId: node.placeId, rarity: 'common', rarityLabel: 'Leftover',
+        bundle: { ...priorLeftover }, label: 'leftover haul', odds: null, jackpot: false,
+      };
+    } else if (director) {
       let ctx;
       try {
         ctx = {
@@ -690,12 +711,29 @@ export function createScavenge(options = {}) {
         jackpot: false,
       });
     }
-    node.empty = true;
     if (refillDay !== null && refillDay !== undefined) node.refillDay = Number(refillDay);
-    for (const [k, n] of Object.entries(found.bundle || {})) {
+    // Capacity gate: only `added` enters the haul/backpack; `leftover`
+    // stays at the place (the gate persists it) and the node stays
+    // searchable until it is collected. Never silently deleted.
+    let gate = null;
+    if (lootGate) {
+      try { gate = lootGate({ ...(found.bundle || {}) }, node.placeId); } catch (e) { gate = null; }
+    }
+    const addedBundle = gate && gate.added ? gate.added : (found.bundle || {});
+    const leftover = gate && gate.leftover ? gate.leftover : {};
+    found.added = { ...addedBundle };
+    found.leftover = { ...leftover };
+    found.packFull = itemsTotal(leftover) > 0;
+    node.empty = !found.packFull;
+    for (const [k, n] of Object.entries(addedBundle)) {
       if (!INVENTORY_KEYS.includes(k)) continue;
       const add = Math.max(0, Math.round(Number(n) || 0));
       if (add) inv[k] = (inv[k] || 0) + add;
+    }
+    if (found.packFull) {
+      emit('loot:pack-full', {
+        placeId: node.placeId, added: { ...addedBundle }, leftover: { ...leftover },
+      });
     }
     pendingFound = found;
     repaint(node);
@@ -818,7 +856,7 @@ export function createScavenge(options = {}) {
       return e;
     },
     inventory: () => ({ ...inv }),
-    haulWeight: () => INVENTORY_KEYS.reduce((sum, k) => sum + (inv[k] || 0), 0),
+    haulWeight: () => Math.round(itemsWeight(inv) * 100) / 100,
     serialize: () => ({
       v: 1,
       inventory: { ...inv },
@@ -849,7 +887,7 @@ export function createScavenge(options = {}) {
       const hasEmpty = Array.isArray(data && data.empty);
       const empties = new Set(hasEmpty ? data.empty : []);
       for (const n of list) {
-        if (hasEmpty) n.empty = empties.has(n.index);
+        if (hasEmpty) n.empty = empties.has(n.index) && !leftoverBundle(n.placeId);
         repaint(n);
       }
       active = null;

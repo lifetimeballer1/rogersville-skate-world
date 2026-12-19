@@ -4,6 +4,7 @@
 // pass a small Map-backed shim.
 
 import { RESOURCE_IDS, LEGACY_RESOURCE_ALIASES, SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION } from './ids.js';
+import { normalizeStorageWiring, serializeStorageWiring, migrateProfileStorage } from './storage_wiring.js';
 
 export { SAVE_KEY, SAVE_BAK_KEY, SAVE_VERSION };
 
@@ -287,6 +288,35 @@ function normalizeSurvival(raw) {
   };
 }
 
+// Storage slice (backpack/trunk/crates): persisted via storage_wiring.
+// Pre-storage profiles migrate haul -> backpack (grandfathered) and the
+// per-site stash ledger -> crate banks, minus the legacy mirror amount at
+// the current site so stock is never duplicated. Wallet stays base stock.
+function stashPiecesBySite(base) {
+  const out = {};
+  const count = (pieces) => (Array.isArray(pieces) ? pieces : [])
+    .filter((p) => p && p.t === 'stash' && Number(p.hp) > 0).length;
+  if (base && base.siteId) out[base.siteId] = count(base.pieces);
+  for (const [siteId, layout] of Object.entries((base && base.archives) || {})) {
+    out[siteId] = Math.max(out[siteId] || 0, count(layout && layout.pieces));
+  }
+  return out;
+}
+
+export function normalizeStorageSlice(raw, profileLike) {
+  if (raw && typeof raw === 'object' && (raw.backpack || raw.vehicle || raw.cratesBySite)) {
+    return serializeStorageWiring(normalizeStorageWiring(raw));
+  }
+  const base = (profileLike && profileLike.base) || {};
+  return serializeStorageWiring(migrateProfileStorage({
+    haul: profileLike && profileLike.haul,
+    wallet: profileLike && profileLike.wallet,
+    stashBySite: base.stash || {},
+    stashPiecesBySite: stashPiecesBySite(base),
+    currentSiteId: base.siteId || null,
+  }));
+}
+
 export function defaultProfile(seed = 0x1a2b3c4d) {
   return {
     version: 2,
@@ -300,6 +330,7 @@ export function defaultProfile(seed = 0x1a2b3c4d) {
     risk: normalizeRisk({}),
     economy: normalizeEconomy({}),
     survival: normalizeSurvival({}),
+    storage: normalizeStorageSlice(null, null),
     flags: {},
   };
 }
@@ -323,6 +354,7 @@ export function normalizeProfile(raw, seedFallback) {
   out.risk = normalizeRisk(src.risk);
   out.economy = normalizeEconomy(src.economy);
   out.survival = normalizeSurvival(src.survival);
+  out.storage = normalizeStorageSlice(src.storage, out);
   out.flags = src.flags && typeof src.flags === 'object' ? { ...src.flags } : {};
   return out;
 }
@@ -382,6 +414,7 @@ export function migrateLegacy({ storage = null, seed, random } = {}) {
     profile.base.stash = normalizeStashMap(stash.sites);
   }
 
+  profile.storage = normalizeStorageSlice(null, profile);
   return { profile, migrated: hadLegacy, errors };
 }
 
