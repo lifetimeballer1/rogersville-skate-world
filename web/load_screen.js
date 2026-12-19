@@ -3,11 +3,10 @@
 // frequency scale with faint static waveform and one glowing needle. Genuinely functional, not a fake timer:
 // the needle moves only when real boot work completes — town.json fetch/parse
 // bytes, gate model ensures counted per model, small data fetches, and the
-// world build — including placement/scatter, cars, rider rigs and the
-// Blender map swap, sequentially behind the opaque screen, plus shader
-// compile and two rendered frames (Tension 2026-12-19: nothing may be
-// seen loading in). Far assets keep trickling in after dismissal, so the
-// boot heap spike does not come back. Pure tracker is node-testable
+// world build — placement/scatter, cars, rider rigs, sequentially behind
+// the opaque screen, plus two rendered frames (desktop also gates on the
+// Blender map + shader compile; phone defers the map to idle trickle with
+// a masked swap — gating on it jetsammed the tab, 2026-12-19). Pure tracker is node-testable
 // (tests/js/load_screen_test.mjs); DOM binding is guarded.
 
 export const LOAD_STAGES = [
