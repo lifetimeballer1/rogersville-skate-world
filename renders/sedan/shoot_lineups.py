@@ -54,20 +54,23 @@ try:
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
         # The harness has no "newset" group in sheets.json (it was composed by
-        # the earlier temp script). Build the same 10-cell value/scale lineup
-        # from the existing groups: pickup, police-cruiser, 2 buildings,
-        # 2 towers, 2 props, 2 raiders.
+        # the earlier temp script). Build an 11-cell value/scale lineup from the
+        # existing groups: pickup, sedan, police-cruiser, 2 buildings, 2 towers,
+        # 2 props, 2 raiders.
         sheets = json.load(open(os.path.join(REPO, "renders", "set-audit", "sheets.json"), encoding="utf-8"))
         by_id = {}
         for g in sheets["groups"].values():
             for i, gid in enumerate(g["ids"]):
                 by_id[gid] = (g["file"][i], g["labels"][i][1] if "labels" in g else "")
-        newset_ids = ["pickup", "police-cruiser", "bank-the-vault", "farmhouse", "beacon-tower",
+        newset_ids = ["pickup", "sedan", "police-cruiser", "bank-the-vault", "farmhouse", "beacon-tower",
                       "town-hall", "prop-wood-crate", "prop-steel-drum", "raider-night", "raider-night-c"]
+        # the new pickup and sedan replace the old Kenney-era models that the
+        # sheets.json "vehicles" group still labels "OLD ..dr"; label them "new"
+        new_labels = {"pickup": "new", "sedan": "new"}
         sheets["groups"]["newset"] = {
             "ids": newset_ids,
             "file": [by_id[i][0] for i in newset_ids],
-            "labels": [[i, by_id[i][1]] for i in newset_ids],
+            "labels": [[i, new_labels.get(i, by_id[i][1])] for i in newset_ids],
             "mode": "grid", "cols": 2, "cellW": 195, "cellH": 128,
         }
         page.route("**/sheets.json", lambda r: r.fulfill(

@@ -192,11 +192,14 @@ def _parse_parts(parts_body: str) -> tuple[list[dict], list[str]]:
             errors.append(f"{name}: bad tris '{rec.get('Tris', '')}'")
             continue
         hull = rec.get("Hull", "").strip().lower()
-        if hull not in ("hull", "detail", "wheel"):
-            errors.append(f"{name}: Hull must be 'hull', 'detail' or 'wheel', got '{rec.get('Hull', '')}'")
+        if hull not in ("hull", "detail", "wheel", "glass"):
+            errors.append(f"{name}: Hull must be 'hull', 'detail', 'wheel' or 'glass', got '{rec.get('Hull', '')}'")
             continue
         if hull == "wheel" and not current_mesh.startswith("wheel_"):
             errors.append(f"{name}: Hull 'wheel' is only allowed under a `### wheel_*` mesh heading")
+            continue
+        if hull == "glass" and "glass" not in current_mesh.lower():
+            errors.append(f"{name}: Hull 'glass' is only allowed under a `### *Glass*` mesh heading")
             continue
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
             errors.append(f"part name '{name}' must be a single token (letters, digits, _ . -)")
@@ -370,7 +373,8 @@ def check_spec_text(text: str, name: str = "spec") -> list[str]:
                 errors.append(
                     f"{r['name']}: marked detail but min dim {mn:.3f} m >= {min_hull:.3f} m (must be hulled)"
                 )
-        # wheel rows are separate spinning wheel meshes: no ink hull (painted ring in tyre tile)
+        # wheel rows are separate spinning wheel meshes: no ink hull (painted ring in tyre tile);
+        # glass rows are separate glass panes: no ink hull (no opaque ink box over the window)
 
     # --- Ink section ---------------------------------------------------------
     _, ink_body = _find_section(sections, "Ink (")

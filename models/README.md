@@ -291,14 +291,16 @@ scuff, hard-edged rust sill as 4 stepped blocks broken at the seams
 emblem and 2 raised slats, scuffed steel bumpers, blank plates front and
 rear, 4 door handles, 2 side trim strips, 4 axle carriers, 4 steel rims
 with dust bands, 4 tyres. Spec `models/specs/sedan.md`: 66 parts (50
-`Paint` incl. 4 detail `Hood_Latch`, `Trunk_Latch`, `Turn_Bumper_L/R`; 6
-`Glass`; 2 `TailLight`; 8 wheel rows), 3,184 paint tris + 1,728 ink tris =
-4,912, 4 materials / 8 draws under the vehicle game-hook waiver (`ink`,
-`mat_sedan`, `mat_sedan_glass`, `mat_sedan_taillight`; non-hook vehicles
-stay 2 / 3): `Sedan_ink` is one merged shell over the 54 hull parts at
-0.014 m (`#2A1C14`, roughness 1.0, specular 0, backface cull, no `COLOR_0`,
-ink UVs zeroed, displacement capped at 0.035 m, 14 clamped, 0 grounded,
-1,728 tris); `Sedan_Paint` (50 parts, 1,680 tris), `Sedan_Glass` (6 parts,
+`Paint` incl. 4 detail `Hood_Latch` (top y 0.82 flush with the hood),
+`Trunk_Latch`, `Turn_Bumper_L/R`; 6 `Glass`; 2 `TailLight`; 8 wheel rows),
+3,184 paint tris + 1,656 ink tris = 4,840, 4 materials / 8 draws under the
+vehicle game-hook waiver (`ink`, `mat_sedan`, `mat_sedan_glass`,
+`mat_sedan_taillight`; non-hook vehicles stay 2 / 3): `Sedan_ink` is one
+merged shell over the 48 hull parts at 0.014 m (`#2A1C14`, roughness 1.0,
+specular 0, backface cull, no `COLOR_0`, ink UVs zeroed, displacement capped
+at 0.035 m, 8 clamped, 0 grounded, 1,656 tris); the 6 glass panes are
+`Glass`-mesh rows excluded from the ink hull (`Hull` column `glass`), so no
+opaque ink box covers any window; `Sedan_Paint` (50 parts, 1,680 tris), `Sedan_Glass` (6 parts,
 72 tris), `Sedan_TailLight` (2 parts, 24 tris) and 4 real wheel meshes
 `wheel_FL/FR/RL/RR` (352 tris each, `mat_sedan` only, at hub origins
 (-0.80, 0.33, -1.35), (0.80, 0.33, -1.35), (-0.80, 0.33, 1.35), (0.80, 0.33,
@@ -326,10 +328,10 @@ root is an empty; all children are meshes). Checks:
 `models/_lib/audit_model.py` class car 11/11 PASS (R01-R11, R09 via scene
 `audit_vehicle_hook_waiver=vehicle-hooks-v1`); `tools/check_model_spec.py
 models/specs/sedan.md` PASS and full repo 57/57. Editable source
-`models/sedan/sedan.blend` (161,109 bytes, single `Sedan` scene, packed
-atlas, 66 separate parts + ink + root, no wheel empties); GLB 316,712 bytes,
+`models/sedan/sedan.blend` (160,143 bytes, single `Sedan` scene, packed
+atlas, 66 separate parts + ink + root, no wheel empties); GLB 311,528 bytes,
 SHA-256
-`7648ca023c836f5cf64a2baeba69bd2239aa0958f1773b9f62f11718dee6370b`.
+`7a1614e75ccf37217d0cf08b5b042ade588e5444486badbbf0fafd96402103cd`.
 Renders: `renders/sedan/sedan_final_{front,back,side,three_quarter,night_front}.png`,
 phone shots
 `sedan_final_ingame_{day,night}_front_{left,right}_390x844.png` plus
@@ -339,8 +341,8 @@ phone shots
 hook check `ok` on every shot, 0 errors), audit-lineup checks
 `sedan_final_in_audit_lineup_{day,night}.png` (sedan beside `pickup`),
 value/scale reference sheet `sedan_final_in_set_lineup_day.png` (new-set
-lineup: pickup, police-cruiser, buildings, props, raiders; no sedan in it),
-`renders/sedan/lineup_run.log`. Pickup real-game check: probe script
+lineup: pickup, sedan, police-cruiser, buildings, props, raiders; the new
+pickup and sedan are labelled "new"), `renders/sedan/lineup_run.log`. Pickup real-game check: probe script
 `renders/pickup/pickup_real_game_probe.py`, log
 `renders/pickup/pickup_real_game_probe.log`, phone screenshot
 `renders/pickup/pickup_real_game_390x844.png` (real `index.html` + `web/game.js`,
@@ -363,10 +365,30 @@ the opaque `Pickup_ink` shell over the windshield (2 ink triangles at
 5.09-5.37 m) in front of the glass (2 glass triangles at 5.10-5.39 m);
 `Pickup_ink` is one shell over all 63 hull parts and 4 of those hull rows
 are the glass panes (`Windshield`, `Glass_Rear`, `Glass_Side_L/R`), so
-every window is covered by an opaque ink box. Hiding only `Pickup_ink`
-shows the seated rider through the clear glass in the real game; the
-pickup model was not changed in this pass (open item, outside the sedan
-audit). Decision log: (1) sheet 02 SEDAN only, no pickup section used;
+every window is covered by an opaque ink box. Hidden-ink diagnostic (same
+real-game run, same pinned front-left 3/4 camera, only the player pickup's
+own `Pickup_ink` mesh set invisible): probe
+`renders/pickup/pickup_rider_hidden_ink_probe.py`, log
+`renders/pickup/pickup_rider_hidden_ink_probe.log`, screenshot
+`renders/pickup/pickup_rider_hidden_ink_390x844.png` - the seated rider is
+clearly visible through the clear glass; the pickup model was not changed
+in this pass (the pickup glass fix follows separately). Sedan glass proof:
+real-game probe `renders/sedan/sedan_driver_glass_probe.py`, log
+`renders/sedan/sedan_driver_glass_probe.log`, screenshots
+`sedan_driver_glass_front_390x844.png` (front-left 3/4, 5.46 m) and
+`sedan_driver_glass_side_390x844.png` (left side, 3.81 m) - real
+`index.html` + `web/game.js`, key 3 -> `car` (the new GLB), 5 rider meshes
+in the rig, `mat_sedan_glass` transparent 0.38, 0 errors; the seated driver
+is clearly visible through the windshield and the side glass. Backface-
+culled rays from the pinned cameras to the rider: 0 ink hits (front, body
+glass 4.51 m; side, body glass 2.92 m); 90 interior cabin points x 8 camera
+directions = 720 rays: 565 visible through glass (front pin) / 556 (side
+pin), 0 ink sheets over a pane (the 4 ink-before-glass rays per pin are
+pillar/hardware edges: B-pillar 0.09 m, C-pillar 0.013-0.035 m, A-pillar
+0.026 m before the pane); of the 72 glass triangle centres, 64/72 are clear
+glass from the front (0 ink in front) and 51-58/72 from the 3/4, side and
+rear cameras (0-5 edge ink-in-front points each, only where a pillar or
+roof outline overlaps the pane edge). Decision log: (1) sheet 02 SEDAN only, no pickup section used;
 (2) keep game bounds 1.85 x 4.90 x 1.44 m instead of the sheet's ~4.62 m;
 (3) keep the game hooks as real meshes under the vehicle hook waiver, no
 web PR; (4) fix all 10 pass-1 audit must-fix items and all 3 pass-2 shape
@@ -380,15 +402,20 @@ quads), lower-body walls were wound inward (signed-volume check flipped the
 part and inverted the side faces), so the body is an ear-clipped extruded
 silhouette with consistent outward normals; pass 2 rebuilds the side panes,
 pillars, windshield and rear window with tumblehome and adds `Rear_Deck`;
+pass 3 excludes the 6 `Glass` rows from `HULL_PARTS` (hull 48, ink 1,656,
+paint 3,184, total 4,840; `tools/check_model_spec.py` accepts a `glass`
+Hull-column value under `### *Glass*` mesh headings, no gate or waiver
+changed), lowers `Hood_Latch` to y 0.79..0.82, adds the sedan to the new-set
+lineup, and commits the pickup hidden-ink diagnostic;
 (6) build live piece by piece in the open Blender window on
 Air12_Lite (MCP), save a clean single-scene `.blend` without touching the
 `Pickup` scene; (7) local `web/game.js` and `web/weapons.js` edits stay
 uncommitted. Known P3 (pickup, not blocking): remaining pickup P3 notes
 (bed rail height, glass stripe, door seam width, cowl gap, roof inset, front
 plate, tyres no ink head-on, checker non-hook 2/3 rule) are logged as known;
-sedan P3 notes (tyres no ink hull, thin 64/48 px tiles, harmless axle blocks,
-viewer-only sedan phone shots, set-lineup sheet has no sedan and its
-`sheets.json` labels sedan "OLD 107dr") stay as known.
+sedan P3 notes (tyres no ink hull, thin 64/48 px tiles, harmless axle blocks;
+the `sheets.json` "vehicles" group still labels the old slot "OLD 107dr") stay
+as known.
 
 ## Items
 

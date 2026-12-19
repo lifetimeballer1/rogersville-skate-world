@@ -26,11 +26,11 @@ GLB = os.path.join(OUT_DIR, "sedan.glb")
 BLEND = os.path.join(OUT_DIR, "sedan.blend")
 
 EXPECT_PARTS = 66
-EXPECT_HULL_PARTS = 54
+EXPECT_HULL_PARTS = 48
 EXPECT_DETAIL = 4
 EXPECT_WHEEL_PARTS = 8
 EXPECT_PAINT = 3184
-EXPECT_INK = 1728
+EXPECT_INK = 1656
 CREAM_STYLES = ("body", "belt", "hood", "trunk", "deck", "roof", "pillar", "fascia", "fender", "quarter")
 MATS = ["ink", "mat_sedan", "mat_sedan_glass", "mat_sedan_taillight"]
 

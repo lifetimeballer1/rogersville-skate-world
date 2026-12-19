@@ -140,7 +140,7 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.435, 0.015, 0.0, 2), cap="flat", style="turn", detail=True)),
     ("Turn_Bumper_R", "Paint", (0.14, 0.07, 0.03), (0.55, 0.44, -2.435), OCHRE, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.435, 0.015, 0.0, 2), cap="flat", style="turn", detail=True)),
-    ("Hood_Latch", "Paint", (0.12, 0.03, 0.06), (0.0, 0.835, -2.06), STEEL, 12, "prism",
+    ("Hood_Latch", "Paint", (0.12, 0.03, 0.06), (0.0, 0.805, -2.06), STEEL, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.06, 0.03, 0.0, 2), cap="flat", style="latch", detail=True)),
     ("Bumper_Front", "Paint", (1.85, 0.18, 0.12), (0.0, 0.40, -2.37), STEEL, 64, "prism",
      dict(axis="x", prof="oct", c=0.03, rings=mk_rings(0.0, 0.925, 0.03, 4), cap="fan", style="bumper")),
@@ -246,7 +246,7 @@ PARTS = [
 PART_BY_NAME = {p[0]: p for p in PARTS}
 DETAIL_PARTS = [p[0] for p in PARTS if p[7].get("detail", False)]
 WHEEL_PARTS = [p[0] for p in PARTS if p[1] in WHEEL_MESHES]
-HULL_PARTS = [p[0] for p in PARTS if p[1] not in WHEEL_MESHES and not p[7].get("detail", False)]
+HULL_PARTS = [p[0] for p in PARTS if p[1] not in WHEEL_MESHES and p[1] != "Glass" and not p[7].get("detail", False)]
 MESH_GROUPS = {m: [p[0] for p in PARTS if p[1] == m] for m in MESH_ORDER}
 GROUPS = MESH_ORDER
 NODE_NAME = dict(MESH_NODE)
@@ -262,6 +262,8 @@ def role_of(part):
     p = PART_BY_NAME[part] if isinstance(part, str) else part
     if p[1] in WHEEL_MESHES:
         return "wheel"
+    if p[1] == "Glass":
+        return "glass"
     if p[7].get("detail", False):
         return "detail"
     return "hull"
