@@ -36,7 +36,7 @@ export const PLACE_TYPES = Object.freeze([
   'container', 'house', 'store', 'shed', 'wreck',
 ]);
 
-export const ACCESS_TYPES = Object.freeze(['ground', 'roof']);
+export const ACCESS_TYPES = Object.freeze(['ground', 'roof', 'interior']);
 
 export const POI_IDS = Object.freeze([
   'ledger', 'vault', 'archive', 'gym', 'diamond',

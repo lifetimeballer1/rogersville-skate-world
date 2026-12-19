@@ -47,6 +47,7 @@
 
 import * as THREE from './three.module.js';
 import { sanitizeCorridor, fitScale, CLEARANCE_M, SCALE_MIN, SCALE_MAX } from './layout_corridor.js';
+import { buildingGroundingFromRect } from './terrain_grounding.js';
 
 export const LAYOUT_VIEW_RADIUS_M = 700;
 export const LAYOUT_CELL_M = 150;
@@ -241,9 +242,11 @@ export function createLayoutVisualConsumer({
   cellSizeM = LAYOUT_CELL_M, inkRadiusM: inkRadiusInit = LAYOUT_INK_RADIUS_M,
 } = {}) {
   let viewRadiusM = viewRadiusInit, inkRadiusM = inkRadiusInit;
-  const height = groundAuthority && typeof groundAuthority.height === 'function'
-    ? (x, y) => groundAuthority.height(x, y)
-    : typeof groundHeight === 'function' ? groundHeight : () => 0;
+  const height = typeof groundHeight === 'function'
+    ? groundHeight
+    : groundAuthority && typeof groundAuthority.height === 'function'
+      ? (x, y) => groundAuthority.height(x, y)
+      : () => 0;
   const templateFor = id => {
     if (templates) return templates instanceof Map ? templates.get(id) : templates[id];
     return modelPack && typeof modelPack.peek === 'function' ? modelPack.peek(id) : null;
@@ -290,10 +293,20 @@ export function createLayoutVisualConsumer({
 
   const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(),
     scl = new THREE.Matrix4(), piv = new THREE.Matrix4(), pos = new THREE.Matrix4();
+  function entryGround(entry) {
+    const p = entry.placement;
+    const [x, y] = p.anchor;
+    const hw = (p.footprint && p.footprint[0] ? p.footprint[0] : 8) / 2;
+    const hd = (p.footprint && p.footprint[1] ? p.footprint[1] : 8) / 2;
+    return buildingGroundingFromRect(x, y, hw, hd, p.yaw * Math.PI / 180, height);
+  }
   function entryMatrix(entry, out) {
     const p = entry.placement;
     const [x, y] = p.anchor;
-    pos.makeTranslation(x, height(x, y), -y);
+    const g = entryGround(entry);
+    entry.seatY = g.seatY;
+    entry.skirtDepth = g.skirtDepth;
+    pos.makeTranslation(x, g.seatY, -y);
     rot.makeRotationY(p.yaw * Math.PI / 180);
     scl.makeScale(entry.scale, entry.scale, entry.scale);
     piv.makeTranslation(-entry.model.pivot[0], -entry.model.pivot[1], -entry.model.pivot[2]);
@@ -339,6 +352,43 @@ export function createLayoutVisualConsumer({
     });
   }
 
+  const skirtGeo = new THREE.BoxGeometry(1, 1, 1);
+  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x6d675c, roughness: 1, metalness: 0 });
+  const skirtMesh = active.length
+    ? new THREE.InstancedMesh(skirtGeo, skirtMat, active.length)
+    : null;
+  if (skirtMesh) {
+    skirtMesh.name = 'layout-foundation-skirts';
+    skirtMesh.castShadow = false;
+    skirtMesh.receiveShadow = true;
+    skirtMesh.frustumCulled = false;
+    skirtMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // Kept off the cell-mesh group so downtown frustum tests still see
+    // one InstancedMesh per model part per cell.
+    if (scene) scene.add(skirtMesh);
+  }
+  const skirtIndex = new Map();
+  active.forEach((entry, i) => skirtIndex.set(entry, i));
+
+  function writeSkirts() {
+    if (!skirtMesh) return;
+    active.forEach((entry, i) => {
+      const p = entry.placement;
+      const g = entryGround(entry);
+      const hw = (p.footprint && p.footprint[0] ? p.footprint[0] : 8) / 2;
+      const hd = (p.footprint && p.footprint[1] ? p.footprint[1] : 8) / 2;
+      const depth = Math.max(0.18, g.skirtDepth);
+      pos.makeTranslation(p.anchor[0], g.seatY - depth / 2 + 0.02, -p.anchor[1]);
+      rot.makeRotationY(p.yaw * Math.PI / 180);
+      scl.makeScale(hw * 2 * 0.98, depth, hd * 2 * 0.98);
+      m4.multiplyMatrices(pos, rot).multiply(scl);
+      skirtMesh.setMatrixAt(i, m4);
+    });
+    skirtMesh.count = active.length;
+    skirtMesh.instanceMatrix.needsUpdate = true;
+    if (typeof skirtMesh.computeBoundingSphere === 'function') skirtMesh.computeBoundingSphere();
+  }
+
   function writeMatrices() {
     for (const cell of cells.values()) {
       for (const { mesh } of cell.meshes) {
@@ -348,6 +398,7 @@ export function createLayoutVisualConsumer({
         if (typeof mesh.computeBoundingSphere === 'function') mesh.computeBoundingSphere();
       }
     }
+    writeSkirts();
   }
 
   let focus = null, visibleInstances = 0, visibleCells = 0;
@@ -545,18 +596,36 @@ export function createLayoutVisualConsumer({
       return applyFocus();
     },
     get visible() { return visible; },
-    setVisible(v) { visible = !!v; group.visible = visible; },
+    setVisible(v) { visible = !!v; group.visible = visible; if (skirtMesh) skirtMesh.visible = visible; },
     debug() {
       return {
         ...counts, visibleInstances, visibleCells, inkHiddenCells,
         distanceVisibleTriangles, visible, focus, viewRadiusM, inkRadiusM,
       };
     },
+    seatAudit(limit = 40) {
+      const out = [];
+      for (const entry of active) {
+        if (out.length >= limit) break;
+        const p = entry.placement;
+        if (!p || !Array.isArray(p.anchor)) continue;
+        const g = entryGround(entry);
+        out.push({
+          id: p.id, kind: 'building', x: p.anchor[0], y: p.anchor[1],
+          baseY: g.seatY,
+          terrainY: g.minY, skirtDepth: g.skirtDepth,
+        });
+      }
+      return out;
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
       if (unregister) unregister();
       if (scene) scene.remove(group);
+      if (scene && skirtMesh) scene.remove(skirtMesh);
+      skirtGeo.dispose();
+      skirtMat.dispose();
       for (const model of models.values()) {
         if (!model) continue;
         for (const part of model.parts) {

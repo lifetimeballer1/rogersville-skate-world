@@ -43,6 +43,7 @@
 
 import * as THREE from './three.module.js';
 import { zoneFor, SPAWN_1295, HOME_1205 } from './zone_scatter.js';
+import { lampGrounding } from './terrain_grounding.js';
 
 export const GUARDS = Object.freeze({
   roadClearM: 8,            // AGENTS.md / zone scatter doc
@@ -1389,9 +1390,13 @@ export function createWorldDressing({
   town, layout, scatter, placement, quality = 2, seed,
 } = {}) {
   const model = buildWorldDressingModel({ town, layout, scatter, placement }, { seed });
-  const height = groundAuthority && typeof groundAuthority.height === 'function'
-    ? (x, y) => groundAuthority.height(x, y)
-    : typeof groundHeight === 'function' ? groundHeight : () => 0;
+  // Prefer the live visible-surface sampler (phone drawn terrain / roads).
+  // groundAuthority can still be DEM-only on phone and diverge by metres.
+  const height = typeof groundHeight === 'function'
+    ? groundHeight
+    : groundAuthority && typeof groundAuthority.height === 'function'
+      ? (x, y) => groundAuthority.height(x, y)
+      : () => 0;
   const safeY = (x, y) => {
     const h = height(x, y);
     return Number.isFinite(h) ? h : 0;
@@ -1490,7 +1495,8 @@ export function createWorldDressing({
     return out.compose(_p, _q, _s);
   }
   function lampMatrix(l, out, yOff = 0) {
-    _p.set(l.x, safeY(l.x, l.y) + yOff, -l.y);
+    const seat = lampGrounding(l.x, l.y, height);
+    _p.set(l.x, seat.seatY + yOff, -l.y);
     _e.set(0, l.yaw, 0);
     _q.setFromEuler(_e);
     _s.set(1, 1, 1);
@@ -1499,7 +1505,7 @@ export function createWorldDressing({
   function glowMatrix(l, out) {
     // Lamp head lens sits 1.56 m along local +X and 5.885 m up.
     const c = Math.cos(l.yaw), s = Math.sin(l.yaw);
-    _p.set(l.x + 1.56 * c, safeY(l.x, l.y) + 5.89, -l.y - 1.56 * s);
+    _p.set(l.x + 1.56 * c, lampGrounding(l.x, l.y, height).seatY + 5.89, -l.y - 1.56 * s);
     _e.set(0, l.yaw, 0);
     _q.setFromEuler(_e);
     _s.set(1, 1, 1);
@@ -1779,7 +1785,7 @@ export function createWorldDressing({
 
   function litLampList() {
     return litLamps.map(l => ({
-      mapX: l.x, mapY: l.y, height: safeY(l.x, l.y) + 5.85,
+      mapX: l.x, mapY: l.y, height: lampGrounding(l.x, l.y, height).seatY + 5.85,
       lit: true, strip: !!l.strip, id: l.id,
     }));
   }
@@ -1857,6 +1863,19 @@ export function createWorldDressing({
   return {
     group, model, update, setNight, setPreset, setQuality, setViewRadius,
     setVisible, reseat, litLamps: litLampList, debug, dispose,
+    seatAudit(limit = 40) {
+      const out = [];
+      const list = model && Array.isArray(model.lamps) ? model.lamps : [];
+      for (const l of list) {
+        if (out.length >= limit) break;
+        const seat = lampGrounding(l.x, l.y, height);
+        out.push({
+          id: l.id, kind: 'lamp', x: l.x, y: l.y,
+          baseY: seat.seatY, terrainY: seat.minY,
+        });
+      }
+      return out;
+    },
     get visible() { return visible; },
   };
 }

@@ -4,7 +4,12 @@
 
 import { HOME_1205_HOUSE_SPEC } from './base_house_site.js';
 import { houseInteriorRect, doorAisleRect } from './house_interior.js';
-import { interiorLootSpot, polyCentroid, pointInPoly, wallCollidersWithClearDoor } from './building_entry.js';
+import {
+  interiorLootSpot, polyCentroid, pointInPoly, wallCollidersWithClearDoor,
+  containingBuildingIndex,
+} from './building_entry.js';
+import { planBuildingContainers } from './interior_containers.js';
+import { interiorPoint } from './interior_slots.js';
 
 export const HOME_CACHE_ID = 'home-cupboard';
 export const INTERIOR_SEARCH_REACH_M = 2.35;
@@ -35,16 +40,28 @@ export function homeCachePlace(houseSpec = HOME_1205_HOUSE_SPEC) {
   };
 }
 
+function footprintNearPlace(place, pts, maxD = 28) {
+  if (!place || !pts) return false;
+  if (pointInPoly(place.x, place.y, pts)) return true;
+  if (place.access === 'interior') return false;
+  const c = polyCentroid(pts);
+  return !!(c && Math.hypot(c.x - place.x, c.y - place.y) <= maxD);
+}
+
 function nearestBuilding(place, buildings) {
-  if (Number.isFinite(Number(place.buildingIndex)) && buildings[place.buildingIndex]) {
-    return { index: Number(place.buildingIndex), pts: buildings[place.buildingIndex] };
+  const stored = Number(place.buildingIndex);
+  if (Number.isFinite(stored) && buildings[stored] && footprintNearPlace(place, buildings[stored])) {
+    return { index: stored, pts: buildings[stored] };
   }
+  const contained = containingBuildingIndex(place.x, place.y, buildings);
+  if (contained >= 0) return { index: contained, pts: buildings[contained] };
   let best = null, bestD = 9;
   for (let i = 0; i < buildings.length; i++) {
-    const c = polyCentroid(buildings[i]);
+    const pts = buildings[i];
+    const c = polyCentroid(pts);
     if (!c) continue;
     const d = Math.hypot(c.x - place.x, c.y - place.y);
-    if (d < bestD) { bestD = d; best = { index: i, pts: buildings[i] }; }
+    if (d < bestD) { bestD = d; best = { index: i, pts }; }
   }
   return best;
 }
@@ -64,14 +81,26 @@ function nearestBuildingWide(place, buildings) {
 
 export function relocateLootIndoors(places, buildings, opts = {}) {
   const houseSpec = opts.houseSpec || HOME_1205_HOUSE_SPEC;
-  const list = Array.isArray(places) ? places.map((p) => ({ ...p })) : [];
+  const seed = opts.seed || 0;
+  const spawn = opts.spawn || null;
+  const rawList = Array.isArray(places) ? places.map((p) => ({ ...p })) : [];
+  // Extra containers from a previous relocate are rebuilt against the
+  // current footprints (collision rects replace OSM indices after boot).
+  const list = rawList.filter((p) => !(p && typeof p.id === 'string' && /:c\d+$/.test(p.id)));
   const footprints = Array.isArray(buildings) ? buildings : [];
-  const used = [];
+  const usedBuildings = new Set();
+  const extras = [];
+  let earlyLockpicks = 0;
 
   for (const place of list) {
     if (!place || !finite(place.x) || !finite(place.y)) continue;
     if (place.access === 'roof' || place.home || place.id === HOME_CACHE_ID) continue;
     if (place.kind !== 'house' && place.kind !== 'store' && place.kind !== 'shed') continue;
+    if (place.container) {
+      delete place.container;
+      delete place.lootTheme;
+      delete place.guaranteeLockpick;
+    }
     const hit = nearestBuildingWide(place, footprints);
     if (!hit) continue;
     const blocked = (x, y) => {
@@ -82,40 +111,91 @@ export function relocateLootIndoors(places, buildings, opts = {}) {
       return false;
     };
     const pack = wallCollidersWithClearDoor(hit.pts, place, blocked);
-    const spot = pack && pack.door && pack.room ? {
-      x: Math.min(pack.room.x1, Math.max(pack.room.x0, pack.door.inside.x)),
-      y: Math.min(pack.room.y1, Math.max(pack.room.y0, pack.door.inside.y)),
-      door: pack.door,
-      room: pack.room,
-    } : interiorLootSpot(hit.pts, place);
-    if (!spot) continue;
-    // Keep spots from stacking if two places map to one building.
-    let x = spot.x, y = spot.y;
-    for (const u of used) {
-      if (Math.hypot(u.x - x, u.y - y) < 1.1) {
-        x += 0.85;
-        y += 0.35;
+    const containers = planBuildingContainers({
+      pts: hit.pts,
+      kind: place.kind,
+      buildingIndex: hit.index,
+      seed,
+      placeId: place.id,
+      approach: place,
+      slots: opts.slotsFor ? opts.slotsFor(hit, place, pack) : null,
+    });
+    if (!containers.length) {
+      const spot = pack && pack.door && pack.room ? {
+        x: Math.min(pack.room.x1, Math.max(pack.room.x0, pack.door.inside.x)),
+        y: Math.min(pack.room.y1, Math.max(pack.room.y0, pack.door.inside.y)),
+        door: pack.door,
+        room: pack.room,
+      } : interiorLootSpot(hit.pts, place);
+      if (!spot) continue;
+      place.x = Math.round(spot.x * 100) / 100;
+      place.y = Math.round(spot.y * 100) / 100;
+      if (!pointInPoly(place.x, place.y, hit.pts)) {
+        const c = interiorPoint(hit.pts);
+        if (c) {
+          place.x = Math.round(c.x * 100) / 100;
+          place.y = Math.round(c.y * 100) / 100;
+        }
+      }
+      place.access = 'interior';
+      place.buildingIndex = hit.index;
+      place.door = spot.door;
+      place.container = place.kind === 'shed' ? 'toolbox' : 'crate';
+      place.lootTheme = place.container;
+      place.visualKind = place.container === 'toolbox' ? 'toolbox' : 'crate';
+      place.label = place.kind === 'shed' ? 'Search Toolbox' : 'Search Crate';
+      continue;
+    }
+    const first = containers[0];
+    place.x = first.x;
+    place.y = first.y;
+    if (!pointInPoly(place.x, place.y, hit.pts)) {
+      const c = interiorPoint(hit.pts);
+      if (c) {
+        place.x = Math.round(c.x * 100) / 100;
+        place.y = Math.round(c.y * 100) / 100;
       }
     }
-    if (spot.room) {
-      x = Math.min(spot.room.x1, Math.max(spot.room.x0, x));
-      y = Math.min(spot.room.y1, Math.max(spot.room.y0, y));
-    }
-    place.x = Math.round(x * 100) / 100;
-    place.y = Math.round(y * 100) / 100;
     place.access = 'interior';
     place.buildingIndex = hit.index;
-    place.door = spot.door;
-    if (!place.label) {
-      place.label = place.kind === 'store' ? 'shop floor'
-        : place.kind === 'shed' ? 'shed stash' : 'house cupboard';
+    place.door = pack && pack.door;
+    place.visualKind = first.visualKind;
+    place.container = first.container;
+    place.lootTheme = first.lootTheme;
+    place.label = first.label;
+    const early = spawn && finite(spawn.x) && finite(spawn.y)
+      && Math.hypot(place.x - spawn.x, place.y - spawn.y) < 220;
+    if (early && earlyLockpicks < 2 && (place.kind === 'house' || place.kind === 'shed')) {
+      place.guaranteeLockpick = true;
+      earlyLockpicks += 1;
     }
-    used.push({ x: place.x, y: place.y });
+    usedBuildings.add(hit.index);
+    for (let i = 1; i < containers.length; i++) {
+      const c = containers[i];
+      let ex = c.x, ey = c.y;
+      if (!pointInPoly(ex, ey, hit.pts)) {
+        const inside = interiorPoint(hit.pts);
+        if (inside) { ex = Math.round(inside.x * 100) / 100; ey = Math.round(inside.y * 100) / 100; }
+      }
+      extras.push({
+        ...place,
+        id: c.id,
+        x: ex,
+        y: ey,
+        visualKind: c.visualKind,
+        container: c.container,
+        lootTheme: c.lootTheme,
+        label: c.label,
+        guaranteeLockpick: false,
+        access: 'interior',
+        buildingIndex: hit.index,
+      });
+    }
   }
 
   const home = homeCachePlace(houseSpec);
   if (home && !list.some((p) => p && p.id === HOME_CACHE_ID)) list.push(home);
-  return list;
+  return list.concat(extras);
 }
 
 export function lootSitsInside(place, buildings) {
