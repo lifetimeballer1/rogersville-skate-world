@@ -1,0 +1,55 @@
+start
+reset done: objects=0 meshes=0 mats=0
+materials ok
+armature ok bones=19
+parts ok n=33 faces=2041
+INK src_verts=1814 src_tris=3500 -> verts=1814 tris=3500 unweighted=0 maxdisp=0.0203 clamped=0 grounded=36 dropped_inner=2023
+CLIP Idle        keys=7 fcurves=79 kps=553 frames=(0.0, 90.0)
+CLIP Walk        keys=9 fcurves=79 kps=711 frames=(0.0, 24.0)
+CLIP SkatePush   keys=7 fcurves=79 kps=553 frames=(0.0, 30.0)
+CLIP SkateGlide  keys=5 fcurves=79 kps=395 frames=(0.0, 24.0)
+CLIP SkateOllie  keys=7 fcurves=79 kps=553 frames=(0.0, 24.0)
+CLIP Brake       keys=5 fcurves=79 kps=395 frames=(0.0, 24.0)
+CLIP Bail        keys=6 fcurves=79 kps=474 frames=(0.0, 40.0)
+CLIP BikePedal   keys=7 fcurves=79 kps=553 frames=(0.0, 36.0)
+CLIP Sit         keys=6 fcurves=79 kps=474 frames=(0.0, 30.0)
+CLIP CarDrive    keys=7 fcurves=79 kps=553 frames=(0.0, 36.0)
+CLIP IdleLook    keys=7 fcurves=79 kps=553 frames=(0.0, 54.0)
+CLIP EmoteWave   keys=8 fcurves=79 kps=632 frames=(0.0, 40.0)
+CLIP Point       keys=7 fcurves=79 kps=553 frames=(0.0, 44.0)
+CLIP Victory     keys=5 fcurves=79 kps=395 frames=(0.0, 42.0)
+CLIPCHECK Idle        frames=(0, 90) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+CLIPCHECK Walk        frames=(0, 24) minZ=0.00010 paint=0.00853 ink=0.00010 worst_f=11 half=[0.0003, 0.0003, 0.0003, 0.0003, 0.0003]
+CLIPCHECK SkatePush   frames=(0, 30) minZ=0.00100 paint=0.00360 ink=0.00100 worst_f=5
+CLIPCHECK SkateGlide  frames=(0, 24) minZ=0.00100 paint=0.00164 ink=0.00100 worst_f=22
+CLIPCHECK SkateOllie  frames=(0, 24) minZ=0.00100 paint=0.00357 ink=0.00100 worst_f=11
+CLIPCHECK Brake       frames=(0, 24) minZ=0.00100 paint=0.00183 ink=0.00100 worst_f=0
+CLIPCHECK Bail        frames=(0, 40) minZ=0.00100 paint=0.00640 ink=0.00100 worst_f=14
+CLIPCHECK BikePedal   frames=(0, 36) minZ=0.00100 paint=0.00278 ink=0.00100 worst_f=10
+CLIPCHECK Sit         frames=(0, 30) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+CLIPCHECK CarDrive    frames=(0, 36) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+CLIPCHECK IdleLook    frames=(0, 54) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+CLIPCHECK EmoteWave   frames=(0, 40) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+CLIPCHECK Point       frames=(0, 44) minZ=0.00100 paint=0.00137 ink=0.00100 worst_f=4
+CLIPCHECK Victory     frames=(0, 42) minZ=0.00100 paint=0.00100 ink=0.00100 worst_f=0
+ALIAS SkateCruise <- SkateGlide frames=(0.0, 24.0)
+ALIAS Ollie       <- SkateOllie frames=(0.0, 24.0)
+ALIAS Fall        <- Bail frames=(0.0, 40.0)
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-b\raider-night-b.blend 382042 bytes
+GROUP Body           parts=12 tris=1852 bbox x -0.345..0.345 y -0.125..0.180 z 0.000..1.770
+GROUP Gear_Jacket    parts= 6 tris= 828 bbox x -0.370..0.370 y -0.190..0.070 z 0.840..1.480
+GROUP Gear_Head      parts= 5 tris= 272 bbox x -0.150..0.150 y -0.180..0.130 z 1.485..1.860
+GROUP Gear_Pack      parts=10 tris= 572 bbox x -0.190..0.325 y -0.430..0.190 z 0.835..1.580
+PAINT bbox x -0.3700..0.3700 y -0.4300..0.1900 z 0.0000..1.8600
+INK bbox x -0.384..0.384 y -0.442..0.203 z 0.000..1.872 tris=3500 verts=1814
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-b\raider-night-b.glb 558824 bytes (545.7 KB) sha256=56222abc86612a2fad315656a823c903bd8d19260fd8cdf7bffeaa4da075aa51
+GLBCHECK mat_raider-night-b specularFactor=0.200 roughness=0.950 | ink specular=0.000 roughness=1.000 | meshes=5
+PARTS 33 tris 3524 bounds x -0.370..0.370 y 0.00..1.86 z -0.19..0.43 glb 558824 B
+TILES 33 used_h 784 GLB nodes 26 bones 19 clips 17 mats 2
+MATS mat_raider-night-b specularFactor 0.200 roughness 0.950 | ink specular 0.000 roughness 1.000
+LUMA saved PNG PIL min 49 Rec.709 min 48.56 worst tile Boot_L 49.00/48.56 dark PIL min 49
+CLIPS Walk half [0.0003, 0.0003, 0.0003, 0.0003, 0.0003] minZ 0.00010 paint 0.00853 ink 0.00010 | Point minZ 0.00100 paint 0.00137 ink 0.00100 | all 17 minZ >= 0
+SLERP Walk minZ 0.000105 ink 0.000105 paint 0.002119 | Point minZ 0.000931 ink 0.000931 paint 0.001000 | all 17 >= 0
+PRECHECK_OK
+BUILD_DONE

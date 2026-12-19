@@ -1,0 +1,58 @@
+"""Screenshot raider-night-b in the committed in-game viewer at 390x844 via Playwright.
+
+Uses renders/raider-night/in_game_viewer.html with ?char=raider-night-b for the
+night front-left and front-right views. Writes renders/raider-night-b/in_game_run.log.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+PORT = 8797
+VIEWER = "renders/raider-night/in_game_viewer.html"
+BASE = "http://127.0.0.1:%d/%s?char=raider-night-b&mode=night&clip=Idle&t=1.0" % (PORT, VIEWER)
+SHOTS = [
+    ("raider_b_fp5_ingame_front_left_390x844.png", "&view=three_quarter_left"),
+    ("raider_b_fp5_ingame_front_right_390x844.png", "&view=three_quarter_right"),
+]
+LOG = os.path.join(HERE, "in_game_run.log")
+
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
+                       cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+results = {}
+errors = []
+try:
+    time.sleep(1.5)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for name, qs in SHOTS:
+            page.goto(BASE + qs, wait_until="networkidle")
+            page.wait_for_function("window.__ready === true || window.__error", timeout=30000)
+            err = page.evaluate("window.__error || null")
+            if err:
+                raise RuntimeError("viewer error for %s: %s" % (name, err))
+            page.wait_for_timeout(500)
+            out = os.path.join(HERE, name)
+            page.screenshot(path=out)
+            results[name] = {
+                "info": page.evaluate("window.__info"),
+                "clips": page.evaluate("window.__clips"),
+                "url": "/%s?char=raider-night-b&mode=night&clip=Idle&t=1.0%s" % (VIEWER, qs),
+                "out": out,
+            }
+        browser.close()
+    print(json.dumps({"shots": results, "errors": errors[:5], "viewport": "390x844"}, indent=1))
+finally:
+    srv.terminate()
+    payload = {"shots": results, "errors": errors[:5], "viewport": "390x844"}
+    with open(LOG, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=1)
+        fh.write("\n")
