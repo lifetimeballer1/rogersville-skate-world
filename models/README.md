@@ -328,11 +328,18 @@ root is an empty; all children are meshes). Checks:
 `models/_lib/audit_model.py` class car 11/11 PASS (R01-R11, R09 via scene
 `audit_vehicle_hook_waiver=vehicle-hooks-v1`); `tools/check_model_spec.py
 models/specs/sedan.md` PASS and full repo 57/57. Editable source
-`models/sedan/sedan.blend` (160,143 bytes, single `Sedan` scene, packed
+`models/sedan/sedan.blend` (158,985 bytes, single `Sedan` scene, packed
 atlas, 66 separate parts + ink + root, no wheel empties); GLB 311,528 bytes,
 SHA-256
-`7a1614e75ccf37217d0cf08b5b042ade588e5444486badbbf0fafd96402103cd`.
-Renders: `renders/sedan/sedan_final_{front,back,side,three_quarter,night_front}.png`,
+`f6f0939b403ddd821cfa0c31136bf2ec36618b08fb96ad1f9a8c4277b3111fd7`.
+Fix pass 4 (C-pillar foot, same rows and gap as the taxi): `Glass_Side_RL/RR`
+rear edge extended from z 1.08 at the belt -> 0.74 at the top to z 1.13 at
+the belt -> 0.71 at the top (pane z 0.06..1.13, size z 1.07, centre z 0.595),
+so the pane rear edge sits 0.01 m inside the C-pillar front face (z 1.12 ->
+0.72) at every height and the 0.040 m open strip at the beltline is closed;
+the roof rear ring is full size at z 0.72 (no rear chamfer) so the roof edge
+meets the C-pillar top with no slit. Tri counts and atlas unchanged.
+Renders: `renders/sedan/sedan_final_{front,back,side,side_left,three_quarter,night_front}.png`
 phone shots
 `sedan_final_ingame_{day,night}_front_{left,right}_390x844.png` plus
 `sedan_final_ingame_day_rear_left_390x844.png` (rear 3/4) and

@@ -1,5 +1,5 @@
 start sedan build
-init_scene ok: scene=Sedan old_scenes=3 objects=0 mats=[mat_sedan,mat_sedan_glass,mat_sedan_taillight,ink] waiver=vehicle-hooks-v1
+init_scene ok: scene=Sedan old_scenes=6 objects=0 mats=[mat_sedan,mat_sedan_glass,mat_sedan_taillight,ink] waiver=vehicle-hooks-v1
 flipped normals Pillar_A_L vol -0.005
 flipped normals Pillar_A_R vol -0.005
 flipped normals Pillar_B_L vol -0.004
@@ -14,8 +14,8 @@ flipped normals Windshield vol -0.0444
 flipped normals Glass_Rear vol -0.0435
 build_parts n=66 tris=3184 col_steps=[783, 174, 785] scene_objs=66
 INK src_verts=924 src_tris=1656 -> verts=924 tris=1656 maxdisp=0.0350 clamped=8 grounded=0 dropped_inner=850
-SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.blend 160143 bytes (clean single-scene blend, 66 parts + ink + root)
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.blend 158985 bytes (clean single-scene blend, 66 parts + ink + root)
 EXPORT dropped kwargs: []
-EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.glb 311528 bytes (304.2 KB) sha256=7a1614e75ccf37217d0cf08b5b042ade588e5444486badbbf0fafd96402103cd
-GLBCHECK mats=['ink', 'mat_sedan', 'mat_sedan_glass', 'mat_sedan_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=311528 sha=7a1614e75ccf37217d0cf08b5b042ade588e5444486badbbf0fafd96402103cd
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.glb 311528 bytes (304.2 KB) sha256=f6f0939b403ddd821cfa0c31136bf2ec36618b08fb96ad1f9a8c4277b3111fd7
+GLBCHECK mats=['ink', 'mat_sedan', 'mat_sedan_glass', 'mat_sedan_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=311528 sha=f6f0939b403ddd821cfa0c31136bf2ec36618b08fb96ad1f9a8c4277b3111fd7
 BUILD_DONE

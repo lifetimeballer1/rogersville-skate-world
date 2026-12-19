@@ -99,7 +99,7 @@ PARTS = [
     ("Trunk", "Paint", (1.64, 0.08, 1.02), (0.0, 0.82, 1.61), SAGE, 60, "prism",
      dict(axis="z", prof="oct", c=0.02, rings=mk_rings(1.61, 0.51, 0.02, 4), cap="flat", style="trunk")),
     ("Roof", "Paint", (1.40, 0.08, 1.24), (0.0, 1.40, 0.10), SAGE, 72, "prism",
-     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(0.10, 0.62, 0.03, 3), cap="fan", style="roof")),
+     dict(axis="z", prof="rrect12", c=0.03, rings=[(-0.52, 0.03), (0.10, 0.0), (0.72, 0.0)], cap="fan", style="roof")),
     # pillars lean in from beltline (+-0.875 at y 0.88) to the roof edge (+-0.72 at y 1.38)
     ("Pillar_A_L", "Paint", (0.255, 0.50, 0.56), (-0.7475, 1.13, -0.66), SAGE, 12, "rake",
      dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10,
@@ -235,12 +235,12 @@ PARTS = [
     ("Glass_Side_FR", "Glass", (0.215, 0.48, 0.90), (0.7675, 1.12, -0.45), GLASS, 12, "slantx",
      dict(x0=0.835, x1=0.875, x0t=0.66, x1t=0.70, y0=0.88, y1=1.36,
           zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
-    ("Glass_Side_RL", "Glass", (0.215, 0.48, 1.02), (-0.7675, 1.12, 0.57), GLASS, 12, "slantx",
+    ("Glass_Side_RL", "Glass", (0.215, 0.48, 1.07), (-0.7675, 1.12, 0.595), GLASS, 12, "slantx",
      dict(x0=-0.875, x1=-0.835, x0t=-0.70, x1t=-0.66, y0=0.88, y1=1.36,
-          zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
-    ("Glass_Side_RR", "Glass", (0.215, 0.48, 1.02), (0.7675, 1.12, 0.57), GLASS, 12, "slantx",
+          zfb=0.06, zft=0.06, zrb=1.13, zrt=0.71, style="glass_side")),
+    ("Glass_Side_RR", "Glass", (0.215, 0.48, 1.07), (0.7675, 1.12, 0.595), GLASS, 12, "slantx",
      dict(x0=0.835, x1=0.875, x0t=0.66, x1t=0.70, y0=0.88, y1=1.36,
-          zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
+          zfb=0.06, zft=0.06, zrb=1.13, zrt=0.71, style="glass_side")),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
