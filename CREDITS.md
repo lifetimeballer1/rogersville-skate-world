@@ -136,4 +136,11 @@ this repository.
 - **Where:** https://quaternius.com/packs/simplenature.html
 - **Accessed:** 2026-12-14
 
-_Last generated: 2026-12-12._
+### Generated key art for Rogersville (load-screen background)
+
+- **Used for:** AI-generated minimalist noir night scene (moon, courier with skateboard, creek fog) created for Rogersville: After the Quiet and approved by Tension 2026-12-19 as load-screen key art (mock C direction); not derived from Google/Bing/Apple/Esri imagery or any third-party game asset. Shipped variants: landscape (1280x720) and portrait (720x1440 crop/extension) variants inlined as data URIs in index.html.
+- **Licence:** Original generated artwork for this game, owner-approved
+- **Where:** index.html (inlined data URI)
+- **Accessed:** 2026-12-19
+
+_Last generated: 2026-12-19._

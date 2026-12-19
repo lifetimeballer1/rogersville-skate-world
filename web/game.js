@@ -100,6 +100,7 @@ import {
   raidStealCrates, storageHud, cratesForSite,
 } from './storage_wiring.js';
 import { encumbrance as packEncumbrance, itemsTotal, crateBankItems } from './storage_system.js';
+import { initLoadScreen } from './load_screen.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -156,6 +157,29 @@ const __bootTimes = (() => {
   return bt;
 })();
 if (window.__rsw) window.__rsw.bootTimes = __bootTimes;
+// Load screen A+C: needle driven by real boot stages (see load_screen.js).
+const loadScreen = initLoadScreen();
+window.__rswLoadScreen = loadScreen;
+// Count real per-model completion for a gate set (load() dedupes with
+// ensure(), parse cap still applies, missing models resolve null = done).
+function countGateModels(stage, ids, onPart) {
+  const unique = [...new Set((ids || []).filter(Boolean))];
+  if (!unique.length) { if (onPart) onPart(1, 1); else loadScreen.complete(stage); return; }
+  let done = 0;
+  for (const id of unique) {
+    modelPack.load(id).then(() => {
+      done += 1;
+      if (onPart) onPart(done, unique.length);
+      else loadScreen.tick(stage, done, unique.length);
+    });
+  }
+}
+// Layout stage = layout templates + building overrides, combined honestly.
+const layoutParts = { layout: [0, 1], overrides: [0, 1] };
+function paintLayoutStage() {
+  const [ld, lt] = layoutParts.layout, [od, ot] = layoutParts.overrides;
+  loadScreen.set('layout', (ld + od) / Math.max(1, lt + ot));
+}
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -165,6 +189,19 @@ const hudCombo = document.getElementById('hud-combo');
 const toastEl = document.getElementById('toast');
 const pauseBtn = document.getElementById('pause-btn');
 const titleScreen = document.getElementById('title');
+// Start menu shares the load screen's exact noir art (clone the picture so
+// the data URIs ship once): load -> menu is a crossfade on the same scene,
+// and the opaque menu never shows the world loading behind it.
+try {
+  const lsBg = document.querySelector('#load-screen .ls-bg');
+  if (lsBg && titleScreen) {
+    const bg = lsBg.cloneNode(true);
+    bg.className = 'title-bg';
+    const img = bg.querySelector('img');
+    if (img) { img.classList.add('in'); img.removeAttribute('fetchpriority'); }
+    titleScreen.prepend(bg);
+  }
+} catch (e) { /* menu keeps its opaque black ground */ }
 const pauseScreen = document.getElementById('pause');
 const overScreen = document.getElementById('over');
 const overTitle = document.getElementById('over-title');
@@ -269,8 +306,8 @@ function loadBest() { return loadBestBucket('timed'); }
 function bestBucket() { return state.timed ? 'timed' : 'free'; }
 function paintBest() {
   if (!titleBest) return;
-  titleBest.textContent = 'Best (2:00) ' + loadBestBucket('timed').toLocaleString()
-    + ' · Free best ' + loadBestBucket('free').toLocaleString();
+  titleBest.textContent = '2:00 ' + loadBestBucket('timed').toLocaleString()
+    + ' · Free ' + loadBestBucket('free').toLocaleString();
 }
 function saveBest() {
   try {
@@ -529,6 +566,7 @@ const variantModelIds = [
   [MODEL_IDS.base.door, 2],
   [MODEL_IDS.base.door, 3],
 ];
+countGateModels('items', itemModelIds);
 const itemModelsReady = modelPack.ensure(itemModelIds)
   .then(() => {
     if (PHONE_BOOT) {
@@ -584,7 +622,9 @@ const buildingOverridesReady = loadBuildingPlacements()
     const gateIds = PHONE_BOOT
       ? placements.filter(p => bootNear(p.anchor, 700)).map(p => p.id)
       : placements.map(p => p.id);
+    countGateModels('layout', gateIds, (d, t) => { layoutParts.overrides = [d, t]; paintLayoutStage(); });
     return modelPack.ensure(gateIds).then(() => {
+      layoutParts.overrides = [gateIds.length || 1, gateIds.length || 1]; paintLayoutStage();
       const res = buildingOverrides.setPlacements(placements);
       for (const id of buildingOverrides.allIds()) {
         modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
@@ -4070,9 +4110,26 @@ const INSTANCING_DEFAULT_OPTS = { cellSize: 150, denseCellSize: 100, denseMinCou
 // the procedural town meshes and the web parked fleet (the Blender map carries
 // its own parked cars); on error the procedural town stays as the fallback.
 function loadBlenderMap() {
+  // Promise resolves true once the map has replaced the procedural town
+  // (roads/terrain/buildings swapped): ready gates on it so the swap is
+  // never seen loading in (Tension 2026-12-19).
+  return new Promise(resolve => {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load('assets/imported/rogersville_blender.glb', gltf => {
+  loader.load('assets/imported/rogersville_blender.glb', async gltf => {
+    // Phone path: the map swaps in after reveal (see gate below), so mask
+    // the swap itself — fade to black, swap under cover, fade back. On the
+    // menu/load screen the opaque noir already covers it; no fade needed.
+    let fadeEl = null;
+    if (typeof state !== 'undefined' && state.mode === 'play') {
+      fadeEl = document.createElement('div');
+      fadeEl.id = 'map-swap-fade';
+      fadeEl.style.cssText = 'position:fixed;inset:0;background:#020203;'
+        + 'opacity:0;transition:opacity .35s ease;z-index:35;pointer-events:none;';
+      document.body.appendChild(fadeEl);
+      requestAnimationFrame(() => { fadeEl.style.opacity = '1'; });
+      await new Promise(res => setTimeout(res, 380));
+    }
     const map = gltf.scene;
     map.traverse(o => {
       o.updateMatrix();
@@ -4259,11 +4316,21 @@ function loadBlenderMap() {
     // driveways on the actual roads) stays visible over the Blender map,
     // like the Layout A buildings; its car colliders stay with it.
     if (zoneScatter) zoneScatter.setVisible(false);
+    if (fadeEl) {
+      fadeEl.style.opacity = '0';
+      setTimeout(() => fadeEl.remove(), 420);
+    }
+    resolve(true);
   }, ev => {
-    if (ev.total) hudSpeed.textContent =
-      'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
+    if (ev.total) {
+      hudSpeed.textContent =
+        'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
+      if (!loadScreen.isReady()) loadScreen.set('world', 0.55 + 0.35 * Math.min(1, ev.loaded / ev.total));
+    }
   }, err => {
     hudSpeed.textContent = 'Blender map: ' + err.message;
+    resolve(false);
+  });
   });
 }
 
@@ -13290,6 +13357,9 @@ const loadGroundGrid = () => fetch('web/ground.json')
   .then(params => fetch('web/' + params.file)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
     .then(buf => {
+      // Blender terrain mesh is the final ground authority; a late grid
+      // must not reseat the world after reveal.
+      if (terrainHeightSampler) return;
       groundGrid = { ...params, data: new Int16Array(buf) };
       groundHeight = worldGroundHeight;
       // Upgrade reseats everything placed on DEM heights (loot included).
@@ -13311,20 +13381,22 @@ const loadGroundGrid = () => fetch('web/ground.json')
 if (PHONE_BOOT) queueBootTrickle('ground-grid', loadGroundGrid);
 else loadGroundGrid();
 
+let dataStageDone = 0;
+const dataStageTick = () => loadScreen.tick('data', ++dataStageDone, 4);
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 // Editable water widths/depths/colours; failure falls back to the defaults
 // mirrored in web/water_geometry.js, never to missing creeks.
 const waterConfigReady = fetch('data/game/water.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 const poisReady = fetch('data/game/pois.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 // Layout A placement layer (named street signs, new-asset parked cars,
 // full driveways from the actual road to the building): loads beside the
 // town, never blocks it. Failure is a missing dressing layer, not a dead
@@ -13372,7 +13444,9 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
         window.__rsw.interiorsError = String((err && err.message) || err);
       }
     });
+    countGateModels('layout', gateIds, (d, t) => { layoutParts.layout = [d, t]; paintLayoutStage(); });
     return modelPack.ensure(gateIds).then(() => {
+      layoutParts.layout = [gateIds.length || 1, gateIds.length || 1]; paintLayoutStage();
       makeLayout();
       if (PHONE_BOOT) {
         const farIds = modelIds.filter(id => !gateIds.includes(id));
@@ -13398,7 +13472,7 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
     window.__rsw.layoutVisualError = String((err && err.message) || err);
     return null;
   });
-fetch('data/game/placement.json')
+const placementReady = fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
     const carModelIds = [...new Set((data.parked_cars || [])
@@ -13437,7 +13511,7 @@ fetch('data/game/placement.json')
 // distance-culled clones near the player (see web/zone_scatter.js).
 // Loads beside the town, never blocks it; no colliders, so scatter can
 // never block the guided route or create invisible walls.
-fetch('data/game/zone_scatter.json')
+const scatterReady = fetch('data/game/zone_scatter.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
     zoneScatter = createZoneScatterConsumer({
@@ -13447,10 +13521,31 @@ fetch('data/game/zone_scatter.json')
     if (blenderMap) zoneScatter.setVisible(false);
     window.__rsw.zoneScatter = zoneScatter;
   })
-  .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); });
+  .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); return null; });
 
 fetch('town.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(async r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    // Real byte progress for the needle; parse completes the stage.
+    const total = Number(r.headers.get('content-length')) || 0;
+    if (r.body && r.body.getReader && total > 0) {
+      const reader = r.body.getReader(); const chunks = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        loadScreen.set('town', Math.min(0.92, got / total));
+      }
+      const buf = new Uint8Array(got); let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.length; }
+      const data = JSON.parse(new TextDecoder().decode(buf));
+      loadScreen.complete('town');
+      return data;
+    }
+    const data = await r.json();
+    loadScreen.complete('town');
+    return data;
+  })
   // Wait briefly for the blender rects so buildWorld can seed the downtown
   // anchor from the merged footprint set (see buildWorld); null = OSM only.
   .then(data => Promise.all([data, Promise.race([
@@ -13506,27 +13601,74 @@ fetch('town.json')
     if (titleBest) paintBest();
     updateHud();
     if (window.__rswMark) window.__rswMark('rsw:title');
-    loadCars().then(() => {
-      parkedCarsGroup = placeCars();
-      placeStarterCar();
-      if (blenderMap) {
-        parkedCarsGroup.visible = false;
-        if (parkedPadsMesh) parkedPadsMesh.visible = false;
+    loadScreen.complete('items'); loadScreen.complete('layout');
+    loadScreen.complete('data');
+    loadScreen.set('world', 0.1);
+    if (window.__rsw) window.__rsw.loadScreen = loadScreen;
+    // Nothing spawn-visible may land after reveal (Tension 2026-12-19:
+    // "we can see the roads and stuff load in — we shouldn't, that's why
+    // we have a load screen"). Sequentially, behind the opaque screen:
+    // placement/scatter layers, parked + starter cars, rider/vehicle rigs,
+    // two rendered frames. Desktop also gates on the Blender map + shader
+    // compile. PHONE DOES NOT (crash 2026-12-19 after PR #285): the 41 MB
+    // map decodes to ~128 MB geometry / 10,410 nodes / 549 materials;
+    // parsing it while every gate asset is retained, then renderer.compile
+    // uploading all of it, recreated the jetsam the boot diet (PR #199)
+    // removed. Phone instead reveals the finished procedural town (roads
+    // built, nothing popping at spawn) and the map trickles LAST, alone,
+    // after the menu — its swap is masked by a fade (loadBlenderMap).
+    (async () => {
+      try { await Promise.all([placementReady, scatterReady]); } catch (e) {}
+      loadScreen.set('world', 0.25);
+      try {
+        await loadCars();
+        parkedCarsGroup = placeCars();
+        placeStarterCar();
+        initTraffic();
+      } catch (err) { hudSpeed.textContent = 'Cars: ' + err.message; }
+      loadScreen.set('world', 0.4);
+      try { await initPlayerVehicles(); } catch (e) {}
+      loadScreen.set('world', 0.55);
+      if (PHONE_BOOT) {
+        // Map last, alone, in idle trickle after the menu (PR #199 timing);
+        // queued now so it runs after ground grid / deferred items / far
+        // overrides already in the queue. Swap masked by fade if in game.
+        queueBootTrickle('blender-map', async () => {
+          const mapOk = await loadBlenderMap();
+          if (mapOk) {
+            if (parkedCarsGroup) parkedCarsGroup.visible = false;
+            if (parkedPadsMesh) parkedPadsMesh.visible = false;
+            try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
+            if (zoneScatter) zoneScatter.setVisible(false);
+          }
+        });
+      } else {
+        const mapOk = await loadBlenderMap();
+        if (mapOk) {
+          if (parkedCarsGroup) parkedCarsGroup.visible = false;
+          if (parkedPadsMesh) parkedPadsMesh.visible = false;
+          // Layout/scatter may have been created after the map swap ran.
+          try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
+          if (zoneScatter) zoneScatter.setVisible(false);
+        }
       }
-      initTraffic();
-    }).catch(err => {
-      hudSpeed.textContent = 'Cars: ' + err.message;
-    });
-    // Phone: the 41 MB Blender map parses last, alone, after the title is
-    // interactive — not in the same heap spike as everything else.
-    if (PHONE_BOOT) queueBootTrickle('blender-map', () => loadBlenderMap());
-    else loadBlenderMap();
-    initPlayerVehicles();
-    requestAnimationFrame(frame);
-    startBootTrickle();
-    if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
+      loadScreen.set('world', 0.92);
+      // Warm shaders (desktop only: compile uploads every material in the
+      // scene — on phone that GPU spike is part of the crash) + render real
+      // frames behind the opaque load screen, so the first revealed frame
+      // is the finished scene, not a compile hitch over half-built roads.
+      if (!PHONE_BOOT) { try { renderer.compile(scene, camera); } catch (e) {} }
+      requestAnimationFrame(frame);
+      await new Promise(res => requestAnimationFrame(() =>
+        requestAnimationFrame(res)));
+      loadScreen.complete('world');
+      loadScreen.ready();
+      startBootTrickle();
+      if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
+    })();
   })
   .catch(err => {
+    loadScreen.fail('Could not load the town map: ' + err.message);
     hudVeh.textContent = 'Could not load the town map: ' + err.message + ' ';
     // A dead end needs a way out: name the failure and offer a 44 px retry.
     const retry = document.createElement('button');

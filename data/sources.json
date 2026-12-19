@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-12-12",
+  "updated": "2026-12-19",
   "note": "Every source the Rogersville world may use. Nothing else. scripts/generate_credits.py reads this file and writes CREDITS.md and web/credits.js; the in-game credits screen reads the same list. Add a row BEFORE using a new source, never after.",
   "hard_rules": [
     "No Google Maps, Street View or Earth, in any form: no screenshots, downloads, tracing, scripted requests, panoids, tiles, or 'just checking'.",
@@ -170,6 +170,15 @@
       "url": "https://quaternius.com/packs/simplenature.html",
       "terms": "Oak canopy archetype (518 tris) replacing the procedural oak template; licence per pack page/showcase LICENSES.md. Provenance: assets/archetypes/SOURCES.md.",
       "fetched": "2026-12-14"
+    },
+    {
+      "id": "generated_key_art",
+      "title": "Generated key art for Rogersville (load-screen background)",
+      "kind": "image",
+      "license": "Original generated artwork for this game, owner-approved",
+      "url": "index.html (inlined data URI)",
+      "terms": "AI-generated minimalist noir night scene (moon, courier with skateboard, creek fog) created for Rogersville: After the Quiet and approved by Tension 2026-12-19 as load-screen key art (mock C direction); not derived from Google/Bing/Apple/Esri imagery or any third-party game asset. Shipped variants: landscape (1280x720) and portrait (720x1440 crop/extension) variants inlined as data URIs in index.html.",
+      "fetched": "2026-12-19"
     }
   ]
 }

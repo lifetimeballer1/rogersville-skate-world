@@ -102,6 +102,12 @@ export const CREDITS = [
     "license": "CC0 1.0",
     "url": "https://quaternius.com/packs/simplenature.html",
     "used": true
+  },
+  {
+    "title": "Generated key art for Rogersville (load-screen background)",
+    "license": "Original generated artwork for this game, owner-approved",
+    "url": "index.html (inlined data URI)",
+    "used": true
   }
 ];
 
