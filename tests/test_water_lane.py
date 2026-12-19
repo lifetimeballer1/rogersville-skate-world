@@ -64,7 +64,7 @@ def _water_distance(p, town):
 def test_town_water_records_keep_identity():
     town = _load("town.json")
     world = _load("data/world/water.json")["records"]
-    assert len(town["water"]) == len(world) == 43
+    assert len(town["water"]) == len(world) == 49
     for rec, src in zip(town["water"], world):
         assert rec["id"] == src["id"]
         assert rec["kind"] == src["kind"]
@@ -73,6 +73,26 @@ def test_town_water_records_keep_identity():
         assert len(rec["pts"]) == len(src["geom"])
     names = {r["name"] for r in town["water"] if r["name"]}
     assert {"First Creek", "Weaver Branch", "Neeley Branch"} <= names
+    # Big named water (2026-12-19): real OSM reaches, clipped inside the
+    # backdrop rect so town.bounds cannot grow past the road data.
+    assert {"Elk River", "Tennessee River", "Second Creek",
+            "Wheeler Lake"} <= names
+    for rec in town["water"]:
+        for x, y in rec["pts"]:
+            assert -4937 <= x <= 7501 and -7613 <= y <= 9823, rec["id"]
+    # Every appended river record carries its OSM source id + scope, and
+    # the Wheeler Lake surface stays inside the terrain rect it clips to.
+    appended = world[43:]
+    assert {r["name"] for r in appended} == {
+        "Elk River", "Tennessee River", "Second Creek", "Wheeler Lake"}
+    for rec in appended:
+        assert rec["id"].startswith(("osm/way/", "osm/relation/")), rec["id"]
+        assert rec["src"] == ["osm"] and rec["conf"] == "measured"
+        assert rec["scope"] in ("backdrop", "terrain")
+    wheeler = next(r for r in town["water"] if r["name"] == "Wheeler Lake")
+    assert wheeler["kind"] == "water_area"
+    for x, y in wheeler["pts"]:
+        assert -712 <= x <= 6100 and -3512 <= y <= 4500
 
 
 def test_exporter_preserves_water_identity():
