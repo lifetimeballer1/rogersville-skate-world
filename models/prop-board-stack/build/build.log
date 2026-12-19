@@ -3,9 +3,9 @@ materials ok
 parts ok n=15 tris=960 steps=[249, 24, 243]
 PAINT bounds x -0.8000..0.8000 y 0.0000..0.7000 z -0.3000..0.3000
 INK src_verts=510 src_tris=960 -> verts=510 tris=960 maxdisp=0.0113 clamped=0 grounded=38 dropped_inner=516
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-board-stack\prop-board-stack.blend 178306 bytes
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-board-stack\prop-board-stack.blend 145947 bytes
 GROUP Paint    -> PropBoardStack_Paint   parts=15 tris= 960
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-board-stack\prop-board-stack.glb 170120 bytes (166.1 KB) sha256=0643be901b86adb4207938d8fac681ed9a7318c2db5d531e3c2f0ca82cc766da
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-board-stack\prop-board-stack.glb 142428 bytes (139.1 KB) sha256=8bc6974e178e8f45f113e8db71859be32438b6e9d75506bf30591a9777aa0b6f
 BUILD_DONE
