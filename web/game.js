@@ -42,6 +42,7 @@ import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
+import { nightProfile, isRaidNightRamp, lootSearchAttracts, canSleep, sleepNeedsDrain, SLEEP_BED_RADIUS_M, createNight3Event, eveningPrompt, nightfallLine, NIGHT3_EVENT_LINE, NIGHT3_GONE_LINE } from './night_ramp.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
 import { createRiderMotion } from './rider_motion.js';
@@ -6668,7 +6669,7 @@ if (useBtn) {
         || act.kind === 'inspect-car'
         || act.kind === 'stash-deposit' || act.kind === 'stash-withdraw'
         || act.kind === 'trunk-load' || act.kind === 'trunk-unload' || act.kind === 'trunk-pour'
-        || act.kind === 'pack-upgrade') {
+        || act.kind === 'pack-upgrade' || act.kind === 'sleep') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6683,6 +6684,7 @@ if (useBtn) {
       else if (act.kind === 'inspect-car') inspectStarterCarHere();
       else if (act.kind.startsWith('stash-') || act.kind.startsWith('trunk-')
           || act.kind === 'pack-upgrade') storageUseHere(act.kind);
+      else if (act.kind === 'sleep') sleepUntilMorning();
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -8615,8 +8617,14 @@ function raidDayNow() {
   return Number.isFinite(d) && d >= 1 ? d : survivalDay;
 }
 function isRaidNight() {
-  const d = raidDayNow();
-  return !!(window.__rsw && window.__rsw.forceRaidNight) || d >= 2;
+  // Slice 3 night ramp: nights 1-3 have no raid (quiet, a little quiet,
+  // scripted door beat); first raider is night 4. Probe force still works.
+  return !!(window.__rsw && window.__rsw.forceRaidNight) || isRaidNightRamp(raidDayNow());
+}
+function rampRaidCount() {
+  return (window.__rsw && window.__rsw.forceRaidNight)
+    ? Math.max(1, nightProfile(raidDayNow()).raidCount)
+    : nightProfile(raidDayNow()).raidCount;
 }
 function maxHpOf(type, tier) {
   if (!base) return tierMaxHp(100, tier || 1);
@@ -8963,9 +8971,24 @@ function raidTelegraphTick(progress) {
     if (!raidEndedAtDawn) setRaidWarningUi(true);
     return;
   }
-  if (!state.survival || !survival || !isRaidNight() || raidAutoResolved) return;
+  if (!state.survival || !survival || raidAutoResolved) return;
+  if (!isRaidNight()) {
+    // Quiet/event nights still get evening guidance (slice 3): what tonight
+    // is, barricade/bed/sleep — this is what kills the Day-1 dead time.
+    const day = raidDayNow();
+    const ctx = { hasBed: !!nearBedPiece(true), doorTier: (baseHouse && baseHouse.getOpening('front_door') || {}).tier || 0 };
+    if (!raidGoldenWarned && progress >= 0.5) {
+      raidGoldenWarned = true;
+      survival.hud.toast(eveningPrompt(day, 'golden', ctx), 5);
+    }
+    if (!raidDuskWarned && progress >= 0.75) {
+      raidDuskWarned = true;
+      survival.hud.toast(eveningPrompt(day, 'dusk', ctx), 5);
+    }
+    return;
+  }
   if (!raidHasBase() && !(window.__rsw && window.__rsw.forceRaidNight)) return;
-  const count = raidWaveSize(raidDayNow());
+  const count = rampRaidCount();
   if (!raidGoldenWarned && progress >= 0.5) {
     raidGoldenWarned = true;
     const text = 'Tonight: ' + count + ' raiders will hit your base. Get home and repair.';
@@ -8982,7 +9005,7 @@ function raidTelegraphTick(progress) {
       text = 'Night falls soon — ' + info.count + ' damaged piece' + (info.count === 1 ? '' : 's')
         + '. Repair all costs ' + costStr + '. Raiders: ' + count + '.';
     }
-    text += ' ' + duskInterest().bandLine;
+    text += ' ' + duskInterest().bandLine + ' Sleep in your bed to skip it safely, or hold the door.';
     raidObjectiveHold = text;
     survival.hud.setObjective(text);
     setRaidWarningUi(true);
@@ -9497,6 +9520,9 @@ function initBase() {
     return survivalDay;
   };
   window.__rsw.dayLengthFor = dayLengthFor;
+  window.__rsw.nightProfile = nightProfile;
+  window.__rsw.sleepUntilMorning = sleepUntilMorning;
+  window.__rsw.nearBedPiece = nearBedPiece;
   window.__rsw.raidTelegraphTick = raidTelegraphTick;
   window.__rsw.refreshSurvivalHud = () => updateSurvivalHud();
   window.__rsw.stepGame = (dt, clockDt) => update(dt === undefined ? 0.05 : dt, clockDt === undefined ? 0.05 : clockDt);
@@ -9925,6 +9951,109 @@ function nearIntactWorkbench() {
   }
   return null;
 }
+// ---- slice 3: sleep + night-3 beat ---------------------------------------
+// nearBedPiece(anywhere): an intact bedroll piece; anywhere=true ignores
+// distance (evening prompt asks "do you own a bed", sleep asks "beside it").
+function nearBedPiece(anywhere) {
+  if (!base || !base.isLoaded() || !base.listPieces) return null;
+  for (const pc of base.listPieces()) {
+    if (!pc || pc.type !== 'bedroll' || !(pc.hp > 0)) continue;
+    if (anywhere) return pc;
+    const fp = base.footprint(pc.type, pc.cell, pc.rot);
+    if (fp && Math.hypot(player.x - fp.cx, player.y - fp.cy) <= SLEEP_BED_RADIUS_M) return pc;
+  }
+  return null;
+}
+function dayProgressNow() {
+  return survival ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+}
+const night3Event = createNight3Event();
+let night3WakeLine = '';
+let lootSearchCount = 0;
+let night3Figure = null, night3FigureT = 0;
+function clearNight3Figure() {
+  if (!night3Figure) return;
+  try { scene.remove(night3Figure); } catch (e) {}
+  night3Figure.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  night3Figure = null; night3FigureT = 0;
+}
+// Still dark silhouette outside the front door for ~7 s. Box figure only:
+// no preload, no dynamic light, no movement, no damage, no new audio.
+function showNight3Figure() {
+  clearNight3Figure();
+  let dx = player.x + 6, dy = player.y;
+  try {
+    const at = baseHouse && baseHouse.worldDoor ? baseHouse.worldDoor() : null;
+    const site = base && base.getSite ? base.getSite() : null;
+    if (at) {
+      dx = at.x; dy = at.y;
+      if (site && Array.isArray(site.polygon_m) && site.polygon_m.length) {
+        let cx = 0, cy = 0;
+        for (const pt of site.polygon_m) { cx += pt[0]; cy += pt[1]; }
+        cx /= site.polygon_m.length; cy /= site.polygon_m.length;
+        const vx = dx - cx, vy = dy - cy, vl = Math.hypot(vx, vy) || 1;
+        dx += (vx / vl) * 2.6; dy += (vy / vl) * 2.6; // just outside the door
+      }
+    }
+  } catch (e) {}
+  const mat = new THREE.MeshBasicMaterial({ color: 0x05070a });
+  const g = new THREE.Group();
+  const part = (w, h, d, x, y) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, 0); g.add(m);
+  };
+  part(0.5, 1.05, 0.3, 0, 0.95); part(0.32, 0.36, 0.32, 0, 1.66);
+  part(0.13, 0.85, 0.13, -0.34, 0.95); part(0.13, 0.85, 0.13, 0.34, 0.95);
+  part(0.16, 0.62, 0.16, -0.14, 0.31); part(0.16, 0.62, 0.16, 0.14, 0.31);
+  const gz = groundHeight(dx, dy);
+  g.position.set(dx, Number.isFinite(gz) ? gz : 0, -dy);
+  g.rotation.y = Math.atan2(player.x - dx, player.y - dy);
+  scene.add(g);
+  night3Figure = g; night3FigureT = 7;
+}
+function tickNight3(dt) {
+  if (night3Figure) {
+    night3FigureT -= dt;
+    if (night3FigureT <= 0) {
+      clearNight3Figure();
+      if (survival && survival.hud) survival.hud.toast(NIGHT3_GONE_LINE, 5);
+    }
+  }
+  if (!state.survival || !survival) return;
+  if (night3Event.update(raidDayNow(), dayProgressNow()) === 'fire') {
+    showNight3Figure();
+    actionFlash('rgba(180,200,220,.8)', 500); // radio-static visual cue, no new sound
+    raidSay(NIGHT3_EVENT_LINE, 6);
+    if (survival.hud) survival.hud.toast(NIGHT3_EVENT_LINE, 6);
+  }
+}
+// Sleep skips the night safely (settled): no raid, no Hollow test, whatever
+// the night. Cost = the hours + normal overnight needs. Dawn itself runs
+// through the existing cycle-dawn path (save -> commit) next frame.
+function sleepUntilMorning() {
+  if (!state.survival || !survival) return false;
+  if (!canSleep({ dayProgress: dayProgressNow(), nearBed: !!nearBedPiece(false) })) {
+    toast('Sleep beside your bed from evening on', 2.2);
+    return false;
+  }
+  const len = dayLengthFor(raidDayNow());
+  const remaining = Math.max(0, len - survival.cycle);
+  const drain = sleepNeedsDrain(remaining, NEED_RATES);
+  state.hunger = Math.max(0, state.hunger - drain.hunger);
+  state.thirst = Math.max(0, state.thirst - drain.thirst);
+  const wake = night3Event.sleptThrough(raidDayNow());
+  if (wake) night3WakeLine = wake;
+  raidAutoResolved = true; // the night does not test a sleeper
+  if (survival.swarm) survival.swarm.clear();
+  if (survival.nightRaid) survival.nightRaid.clear();
+  clearNight3Figure();
+  setRaidWarningUi(false);
+  hideRaidBanner();
+  survival.cycle = len; // dawn block in update() advances the day, saved first
+  toast('You sleep. The barricade holds.', 3);
+  if (survival.hud) survival.hud.toast('You sleep. The barricade holds.', 3);
+  return true;
+}
 function salvageJunkHere() {
   if (!state.survival || !survival) return false;
   if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
@@ -10155,6 +10284,9 @@ function survivalUseAction() {
     return starterAct;
   }
   if (survival.loot.nearby()) return { kind: 'search', label: 'Search' };
+  if (canSleep({ dayProgress: dayProgressNow(), nearBed: !!nearBedPiece(false) })) {
+    return { kind: 'sleep', label: 'Sleep until morning' };
+  }
   const swarm = survival.swarm;
   if (swarm && swarm.active) {
     for (const e of swarm.enemies) {
@@ -10285,15 +10417,20 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
-  else if (!starterCar.unlocked) objText = carPartGuideLine(starterCar);
-  else if (guideOwns) objText = night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
+  else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
+  else if (guideOwns) objText = night ? nightObjectiveText(swarm)
                                       : 'Survive the swarm — build and hold';
   else objText = step ? step.text
-    : (night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
+    : (night ? nightObjectiveText(swarm)
              : 'Survive the swarm — build and hold');
   hud.setObjective(objText);
 }
 
+function nightObjectiveText(swarm) {
+  const p = nightProfile(raidDayNow());
+  if (p.hollowCap === 0) return 'Night ' + p.night + ' — quiet. Sleep or stay up.';
+  return 'Survive the night — ' + (swarm ? swarm.enemies.length : 0) + ' Hollow';
+}
 function tickWeather(dt) {
   if (!weather) return;
   try {
@@ -10787,6 +10924,8 @@ function startSurvivalMode() {
   raidGoldenWarned = false;
   raidDuskWarned = false;
   raidObjectiveHold = '';
+  if (survivalDay < 3) night3Event.reset();
+  clearNight3Figure();
   const hud = survival.hud;
   hud.show();
   if (profileLoadErrors.length) {
@@ -10859,6 +10998,7 @@ function stopSurvivalMode(applyNoon = true) {
     survival.loot.group.visible = false;
     if (survival.swarm) survival.swarm.clear();
     if (survival.nightRaid) survival.nightRaid.clear();
+    clearNight3Figure();
     if (weapons) weapons.clearRun();
   }
   if (useBtn) useBtn.style.display = 'none';
@@ -11514,6 +11654,7 @@ function update(dt, clockDt) {
       if (useNow && !weaponUseWas && !useConsumed) {
         const act = survivalUseAction();
         if (act.kind === 'swing') weapons.attack();
+        else if (act.kind === 'sleep') sleepUntilMorning(); // keyboard Use sleeps too
       }
       weaponUseWas = useNow;
     }
@@ -11689,7 +11830,9 @@ function update(dt, clockDt) {
             if (dawnReport && dawnReport.lines && dawnReport.lines.length) {
               survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: dawnReport.lines, seconds: 6 });
             }
-            survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : ''), 4);
+            survival.hud.toast('Dawn — day ' + survivalDay + '.' + (comfortNow.buff ? ' Comfortable base: board buff today.' : '')
+              + (night3WakeLine ? ' ' + night3WakeLine : ''), night3WakeLine ? 7 : 4);
+            night3WakeLine = '';
           }
           if (dawnReport && !buildMode) {
             lastRaidReport = null;
@@ -11720,6 +11863,8 @@ function update(dt, clockDt) {
             if (siegeDirector && siegeDirectorReady) {
               try { plan = siegeDirector.forecast(survivalDay); } catch (e) { plan = undefined; }
             }
+            // Ramp wave size wins over the siege forecast (slice 3).
+            plan = { ...(plan || {}), wave: rampRaidCount() };
             const started = survival.nightRaid.start(survivalDay, plan);
             if (started) { raidEndedAtDawn = false; setRaidWarningUi(true); }
           } else {
@@ -11745,6 +11890,7 @@ function update(dt, clockDt) {
         }
         if (survival.swarm) survival.swarm.update(dt, day01, cycleDt);
         if (survival.nightRaid) survival.nightRaid.update(dt);
+        tickNight3(dt);
       }
     }
   }
@@ -12177,19 +12323,18 @@ function createSwarm() {
     if (!active) {
       active = true;
       spawnT = 0;
-      if (survival && survival.hud) survival.hud.toast('Night — the Hollow are coming. Tap Use to swing.', 4);
+      if (survival && survival.hud) survival.hud.toast(nightfallLine(survivalDay), 4);
     }
-    let plan = null;
-    if (siegeDirector && siegeDirectorReady) {
-      try { plan = siegeDirector.hollowPlan(survivalDay); } catch (e) { plan = null; }
-    }
-    const cap = plan && Number.isFinite(plan.cap) ? plan.cap : Math.min(18, 3 + survivalDay * 2);
-    const spawnInterval = plan && Number.isFinite(plan.spawnInterval) ? plan.spawnInterval : 4.5;
+    // Slice 3 ramp is the single source for cap/speed/damage/interval;
+    // siege plan only still supplies alertRadius etc. Night 1 cap is 0.
+    const ramp = nightProfile(survivalDay);
+    const cap = ramp.hollowCap;
+    const spawnInterval = ramp.spawnInterval || 4.5;
     spawnT -= (realDt === undefined ? dt : realDt);
     if (enemies.length < cap && spawnT <= 0) { spawn(); spawnT = spawnInterval; }
-    const speed = plan && Number.isFinite(plan.speed) ? plan.speed : (2.6 + Math.min(1.2, survivalDay * 0.12));
-    const hollowDamage = plan && Number.isFinite(plan.damage) ? plan.damage : 10;
-    const hollowHitInterval = plan && Number.isFinite(plan.hitInterval) ? plan.hitInterval : 1.2;
+    const speed = ramp.hollowSpeed;
+    const hollowDamage = ramp.hollowDamage;
+    const hollowHitInterval = ramp.hollowHitInterval;
     for (const e of enemies) {
       const dx = player.x - e.x, dy = player.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -12278,7 +12423,15 @@ function createSwarm() {
   function listActors() {
     return enemies.map((e, i) => ({ index: i, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }));
   }
-  return { group, enemies, update, clear, hurtAt, listActors, get active() { return active; } };
+  // One extra Hollow drawn by a risky night search (slice 3 loot risk).
+  // Bounded at ramp cap + 2 so searching can never flood the phone.
+  function spawnExtra() {
+    if (!active) return false;
+    if (enemies.length >= nightProfile(survivalDay).hollowCap + 2) return false;
+    spawn();
+    return true;
+  }
+  return { group, enemies, update, clear, hurtAt, listActors, spawnExtra, get active() { return active; } };
 }
 
 function dayClockText(p) {
@@ -12401,6 +12554,15 @@ function handleSurvivalEvent(type, payload = {}) {
   }
   if (type === 'loot:searched' && siegeDirector && siegeDirectorReady) {
     try { siegeDirector.addHeat(Math.max(1, Math.round((Number(data.noiseRadius) || 12) / 12))); } catch (e) {}
+  }
+  if (type === 'loot:searched' && state.survival && survival && survival.swarm) {
+    // Slice 3 loot risk: unrisky early, a little riskier each night. Seeded
+    // roll per day+search count so it is reproducible, not save-scummable.
+    lootSearchCount += 1;
+    const roll = streamRng(survivalProfile.seed, 'loot-risk', raidDayNow() * 1000 + lootSearchCount).next();
+    if (lootSearchAttracts(raidDayNow(), dayProgressNow(), roll) && survival.swarm.spawnExtra()) {
+      if (survival.hud) survival.hud.toast('That search was loud. Something heard it.', 3);
+    }
   }
   if (type === 'key:found' || type === 'poi:discovered' || type === 'poi:cleared'
       || type === 'loot:searched' || type === 'loot:found' || type === 'loot:refill') {
