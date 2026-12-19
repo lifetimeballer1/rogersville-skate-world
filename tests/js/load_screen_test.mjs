@@ -1,0 +1,51 @@
+// Load screen A+C guard: progress is real, monotonic, ready only when
+// every boot stage completed; key-art bytes stay phone-cheap (one
+// orientation variant downloaded, <=180KB, never blocks ready).
+import { readFileSync, statSync } from 'node:fs';
+import { createLoadTracker, LOAD_STAGES, LOAD_TIPS } from '../../web/load_screen.js';
+
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL', m); } };
+
+const t = createLoadTracker();
+ok(t.progress() === 0, 'starts at 0');
+ok(!t.isReady(), 'not ready at start');
+t.tick('town', 1, 4);
+const p1 = t.progress();
+ok(p1 > 0 && p1 < 0.3, 'town quarter moves needle within its weight');
+t.tick('town', 0, 4);
+ok(t.progress() === p1, 'progress never moves backwards');
+t.complete('town'); t.complete('items'); t.complete('layout'); t.complete('data');
+ok(!t.isReady(), 'not ready until world build completes');
+ok(t.progress() < 1, 'needle below 100 before world');
+t.complete('world');
+ok(t.isReady() && t.progress() === 1, 'ready at exactly 100 when all stages done');
+ok(t.label().length > 0, 'stage label present');
+ok(LOAD_STAGES.reduce((s, x) => s + x.weight, 0) === 100, 'stage weights sum to 100');
+ok(LOAD_TIPS.length >= 4, 'rotating tips present');
+
+const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
+ok(game.includes("countGateModels('items', itemModelIds)"), 'gate models counted per model');
+ok(game.includes("loadScreen.set('town'"), 'town byte progress wired');
+ok(game.includes('loadScreen.ready()'), 'ready called after world build');
+ok(game.includes('loadScreen.fail('), 'failure path wired');
+const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+ok(html.includes('id="load-screen"'), 'load screen in first paint HTML');
+ok(html.includes('AFTER THE QUIET') && html.includes('ls-needle'), 'title + dial present');
+ok(!html.includes('ls-sign'), 'road sign removed (Tension 2026-12-19)');
+ok(html.includes('ls-scale') && html.includes('87.5') && html.includes('108.9')
+  && html.includes('Tuning the radio'),
+  'mock C: thin frequency scale 87.5-108.9 FM + tuning label present');
+ok(!html.includes('ls-radio') && !html.includes('ls-knob') && !html.includes('ls-preset')
+  && !html.includes('SOLID STATE') && !html.includes('ls-grille') && !html.includes('ls-plinth'),
+  'no radio unit / knobs / sign / panel (Tension 2026-12-19, exactly mock C)');
+const jsBytes = statSync(new URL('../../web/load_screen.js', import.meta.url)).size;
+ok(jsBytes < 12000, `load_screen.js ${jsBytes}B under 12KB budget (no preload spike)`);
+const artUris = html.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/g) || [];
+ok(artUris.length === 2, 'portrait+landscape key art inlined as data URIs');
+for (const u of artUris) ok(u.length <= 60000, `inlined key art ${u.length}B under phone budget`);
+ok(html.includes('media="(orientation: portrait)"'), 'portrait variant selected by orientation (one download)');
+ok(html.includes('fetchpriority="high"'), 'key art high priority');
+
+console.log(`load_screen_test: ${n - fails}/${n} passed`);
+process.exit(fails ? 1 : 0);
