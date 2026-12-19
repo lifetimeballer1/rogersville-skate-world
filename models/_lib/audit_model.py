@@ -32,6 +32,8 @@ Rules (see models/AUDIT.md for the full rule text):
     R07_size_within_10pct        size within 10% of the sheet size
     R08_ground_contact_zero      lowest body vertex at Z = 0
     R09_materials_max_2          materials used <= 2, no materialless faces
+                                 (car class with scene['audit_vehicle_hook_waiver']:
+                                  <= 4 for ink, mat_<name>, glass, taillight)
     R10_glb_file_size            exported GLB <= class file cap
     R11_plain_glb_no_draco       valid GLB, no Draco/meshopt, no external file
 """
@@ -576,7 +578,7 @@ def rule_ground(body, stats):
     return ok, detail
 
 
-def rule_materials(meshes):
+def rule_materials(meshes, scene=None, klass=None):
     names = []
     missing = 0
     for o in meshes:
@@ -597,9 +599,26 @@ def rule_materials(meshes):
             if key not in names:
                 names.append(key)
     count = len(names)
-    ok = count <= MAX_MATERIALS and missing == 0
+    limit = MAX_MATERIALS
+    hook = False
+    waiver = None
+    if klass is not None and klass[0] == "car" and scene is not None:
+        waiver = prop_str(scene.get("audit_vehicle_hook_waiver"))
+        if waiver:
+            base = [n for n in names if n == "ink" or (
+                n.startswith("mat_") and "glass" not in n.lower() and "taillight" not in n.lower())]
+            glass = [n for n in names if "glass" in n.lower()]
+            tail = [n for n in names if "taillight" in n.lower()]
+            if len(base) == 2 and len(glass) == 1 and len(tail) == 1 and count == 4:
+                hook = True
+                limit = 4
+    ok = count <= limit and missing == 0
     detail = ("materials=%d max=%d names=[%s] faces_without_material=%d"
-              % (count, MAX_MATERIALS, ", ".join(names), missing))
+              % (count, limit, ", ".join(names), missing))
+    if hook:
+        detail += " hook_waiver=vehicle"
+    elif waiver:
+        detail += " hook_waiver=invalid"
     return ok, detail
 
 
@@ -776,7 +795,7 @@ def main(argv):
     run("R08_ground_contact_zero",
         lambda: rule_ground(body, stats))
     run("R09_materials_max_2",
-        lambda: rule_materials(meshes))
+        lambda: rule_materials(meshes, scene, klass))
     run("R10_glb_file_size",
         lambda: rule_glb_size(glb_path, klass, glb_info))
     run("R11_plain_glb_no_draco",

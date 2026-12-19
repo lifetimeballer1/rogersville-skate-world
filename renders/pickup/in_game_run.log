@@ -1,0 +1,259 @@
+{
+ "shots": {
+  "pickup_final_ingame_day_front_left_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5958,
+    "bounds": {
+     "min": [
+      -1.0244327783584595,
+      0,
+      -2.953864097595215
+     ],
+     "max": [
+      1.0244327783584595,
+      1.9140108823776245,
+      2.963871717453003
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      }
+     },
+     "glassMaterial": "mat_pickup_glass",
+     "taillightMaterial": "mat_pickup_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=day&view=front_left",
+   "out": "renders/pickup/pickup_final_ingame_day_front_left_390x844.png"
+  },
+  "pickup_final_ingame_night_front_left_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5958,
+    "bounds": {
+     "min": [
+      -1.0244327783584595,
+      0,
+      -2.953864097595215
+     ],
+     "max": [
+      1.0244327783584595,
+      1.9140108823776245,
+      2.963871717453003
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      }
+     },
+     "glassMaterial": "mat_pickup_glass",
+     "taillightMaterial": "mat_pickup_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=night&view=front_left",
+   "out": "renders/pickup/pickup_final_ingame_night_front_left_390x844.png"
+  },
+  "pickup_final_ingame_day_front_right_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5958,
+    "bounds": {
+     "min": [
+      -1.0244327783584595,
+      0,
+      -2.953864097595215
+     ],
+     "max": [
+      1.0244327783584595,
+      1.9140108823776245,
+      2.963871717453003
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      }
+     },
+     "glassMaterial": "mat_pickup_glass",
+     "taillightMaterial": "mat_pickup_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=day&view=front_right",
+   "out": "renders/pickup/pickup_final_ingame_day_front_right_390x844.png"
+  },
+  "pickup_final_ingame_night_front_right_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5958,
+    "bounds": {
+     "min": [
+      -1.0244327783584595,
+      0,
+      -2.953864097595215
+     ],
+     "max": [
+      1.0244327783584595,
+      1.9140108823776245,
+      2.963871717453003
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        -1.7799999713897705
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        -0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_pickup",
+       "origin": [
+        0.8299999833106995,
+        0.4000000059604645,
+        1.8200000524520874
+       ]
+      }
+     },
+     "glassMaterial": "mat_pickup_glass",
+     "taillightMaterial": "mat_pickup_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/pickup/in_game_viewer.html?mode=night&view=front_right",
+   "out": "renders/pickup/pickup_final_ingame_night_front_right_390x844.png"
+  }
+ },
+ "errors": [],
+ "viewport": "390x844",
+ "glb": "models/pickup/pickup.glb"
+}

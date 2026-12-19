@@ -1,0 +1,16 @@
+start pickup build
+init_scene ok: scene=Pickup old_scenes=2 objects=0 mats=[mat_pickup,mat_pickup_glass,mat_pickup_taillight,ink] waiver=vehicle-hooks-v1
+flipped normals Pillar_A_L vol -0.00672
+flipped normals Pillar_A_R vol -0.00672
+flipped normals Windshield vol -0.03976
+flipped normals Rim_FL vol -0.009944
+flipped normals Rim_FR vol -0.009944
+flipped normals Rim_RL vol -0.009944
+flipped normals Rim_RR vol -0.009944
+build_parts n=74 tris=3756 col_steps=[1005, 189, 1000] scene_objs=74
+INK src_verts=1226 src_tris=2200 -> verts=1226 tris=2200 maxdisp=0.0350 clamped=16 grounded=0 dropped_inner=1280
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.blend 173222 bytes (clean single-scene blend, 74 parts + ink + root)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.glb 382356 bytes (373.4 KB) sha256=4d8a6c107a11e3d4dea8959b73e2aa5a013d7810ca9b63fbd98adf8a3189080a
+GLBCHECK mats=['ink', 'mat_pickup', 'mat_pickup_glass', 'mat_pickup_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=382356 sha=4d8a6c107a11e3d4dea8959b73e2aa5a013d7810ca9b63fbd98adf8a3189080a
+BUILD_DONE

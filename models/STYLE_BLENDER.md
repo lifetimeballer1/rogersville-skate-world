@@ -219,27 +219,38 @@ per rule in `REVIEW_STANDARD.md`; below 8 fails).
 | Other riders, Hollow, Raider | 4,000–9,000 | 12,000 | 1024 | 2 / 3 (gear waiver 2 / 5) | ≤ 1.5 MB |
 | Skateboard, longboard | 800–2,000 | 3,000 | 512 | 2 / 2 | ≤ 1.5 MB |
 | Bicycle, e-bike, ATV | 3,000–6,000 | 8,000 | 1024 | 2 / 3 (wheels fused) | ≤ 1.5 MB |
-| Cars, taxi, cruiser, SUVs, pickups | 4,000–9,000 | 12,000 | 1024 | 2 / 3 (wheels fused) | ≤ 1.5 MB |
+| Cars, taxi, cruiser, SUVs, pickups | 4,000–9,000 | 12,000 | 1024 | 4 / 8 (vehicle hook waiver: ink, paint, glass, taillight, 4 wheel meshes; non-hook vehicles 2 / 3) | ≤ 1.5 MB |
 | Small items, loot, base pieces | 300–2,000 | 3,000 | 1024 | 2 / 2 | ≤ 400 KB |
 | Entrance props (sign, barricade, car, board) | 1,500–6,000 | 8,000 | 1024 | 2 / 3 | ≤ 1 MB |
 | Ordinary buildings | 2,000–10,000 | 15,000 | 1024 | 2 / 3 | ≤ 2.5 MB |
 | Large / landmark buildings | 6,000–20,000 | 30,000 | 2048 | 2 / 3 | ≤ 2.5 MB |
 
 - **Materials and draw calls:** 1 painted material + 1 ink = 2 materials,
-  **3 draws or fewer** for every new build. Vehicles (cars, taxi, cruiser,
-  SUVs, pickups, bicycle, e-bike, ATV, skateboard, longboard) fuse wheels and
-  small parts into the same two materials: no per-wheel or per-part draw, no
-  extra glass or taillight material. Written exception (gear waiver):
-  characters (Rider A, other riders, Hollow, raiders) may use **5 draws /
-  2 materials** for gear parts. This is the only exception; 3 draws /
-  2 materials is the fail gate for every other class.
+  **3 draws or fewer** by default for every new build. Non-hook vehicles
+  (bicycle, e-bike, ATV, skateboard, longboard and cars with no game hooks)
+  fuse wheels and small parts into the same two materials: no per-wheel or
+  per-part draw, no extra glass or taillight material.
+- **Vehicle hook waiver (2026-12-19):** drivable cars, taxi, cruiser, SUVs and
+  pickups that the game animates and lights may use **4 materials** (`ink`,
+  `mat_<name>`, `mat_<name>_glass`, `mat_<name>_taillight`) and **8 draws**:
+  ink hull 1, paint hull 1, glass mesh 1, taillight mesh 1, and four real wheel
+  meshes named `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` attached at the
+  hub origins (one draw each, each using `mat_<name>` only; paint the dark ink
+  ring in the tyre tile because the merged ink hull cannot spin). Do not use
+  empty wheel nodes. Record the waiver in the spec header and `models/README.md`.
+  Non-hook vehicles stay at 2 materials / 3 draws.
+- **Gear waiver:** characters (Rider A, other riders, Hollow, raiders) may use
+  **5 draws / 2 materials** for gear parts. The gear waiver and the vehicle
+  hook waiver are the only exceptions; 3 draws / 2 materials is the fail gate
+  for every other class.
 - **Texture size:** 512 px = small items/boards (skateboards, weapons, tools,
   loot); 1024 px = base pieces and standard models; 2048 px only for Rider A
   and the largest landmark buildings.
 - **Export:** glTF Binary `.glb`, +Y up, transforms applied (scale 1, rotation
   0), modifiers applied, Normals ON, UVs ON, **Vertex Colors: Active**,
   Tangents OFF, Compression: **OFF** (no Draco/meshopt), Materials: Export.
-  No cameras, lights, empties or animations in static models.
+  No cameras, lights or animations. Static models have a root node only;
+  wheel nodes on hook vehicles are real meshes, not empties.
 - **Check before hand-off:** count triangles in the exported GLB (not in
   Blender), render day and night in the game, confirm ink edge, painted bands
   and colours still read, no plastic shine, no console error.

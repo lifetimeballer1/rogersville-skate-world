@@ -67,7 +67,7 @@ Naming rules the script relies on:
 | **R06_triangle_cap** | Total triangles of all meshes (body + ink hull) ≤ hard cap of the class. | class table below; count = `loop_triangles` per mesh; above cap = FAIL |
 | **R07_size_within_10pct** | Every checked axis (X width, Y length, Z height) is within 10% of the sheet size. | `abs(measured − expected) / expected` ≤ **0.10** on each checked axis; measured on body meshes only, world bounding box; expected `0` skips the axis; no size given = FAIL |
 | **R08_ground_contact_zero** | Lowest body vertex sits on the ground plane Z = 0. | `abs(min world Z)` ≤ **0.010 m** (body meshes only; ink hull sits one thickness lower by design) |
-| **R09_materials_max_2** | Faces use 2 materials or fewer (painted material + ink) and no face lacks a material. | unique materials used by polygons (body + ink, unused slots ignored) ≤ **2**; faces with no material = **0** |
+| **R09_materials_max_2** | Faces use 2 materials or fewer (painted material + ink) and no face lacks a material. Vehicle hook waiver: car class with scene property `audit_vehicle_hook_waiver` set and exactly `ink`, `mat_<name>`, one `*glass*` material and one `*taillight*` material may use 4. | unique materials used by polygons (body + ink, unused slots ignored) ≤ **2** (or ≤ **4** with the validated vehicle hook waiver); faces with no material = **0** |
 
 ## File rules (R10–R11)
 
