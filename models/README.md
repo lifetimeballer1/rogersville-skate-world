@@ -216,6 +216,7 @@ along X and depth along Z.
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 | Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
 | Tarped crate | `prop-tarped-crate` | 1.0 × 0.8 × 0.86 m |
+| Board stack | `prop-board-stack` | 1.6 × 0.6 × 0.7 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -534,6 +535,47 @@ fix notes added. Builder scripts: `models/prop-tarped-crate/build/`
 Editable source `models/prop-tarped-crate/prop-tarped-crate.blend` (packed
 atlas); GLB 160,712 bytes, SHA-256
 `35151cc3d8545d335cfd5c8aae6af0e90e73e21100a77a0d469edfe93c60ca78`.
+
+`prop-board-stack` was rebuilt in the ink-and-paint style
+(`models/specs/prop-board-stack.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a yard
+stack of 6 weathered planks on two timber bearers, two corrugated sheets
+standing on the stack with folded rims, two shims on top and one loose board
+on the ground at the front. Wired in base `web/model_pack.js:108`
+(`board_stack: 'prop-board-stack'`).
+15 parts, all hull, 0 detail, on one painted mesh `PropBoardStack_Paint`:
+2 timber bearers (0.08 x 0.08 x 0.36 m, z -0.06..0.30) on the ground;
+6 planks 1.56 x 0.036 x 0.44 m stacked y 0.08..0.296, staggered in x by
+0..±0.02 (ends stay inside x ±0.80); `Sheet_A` 1.30 x 0.384 x 0.036 m
+(y 0.296..0.68) and `Sheet_B` 1.20 x 0.324 x 0.036 m (y 0.296..0.62) stand on
+Plank_6 and end inside their folded rims (y 0.66..0.70 and 0.60..0.64, tops
+at y 0.70); 2 shims on Plank_6; `Loose_Board` 0.90 x 0.036 x 0.24 m on the
+ground (z -0.30..-0.06) with its back face touching the bearer fronts
+(z -0.06). 960 paint tris + 960 ink tris = 1920, 2 draws, 2 materials
+(`mat_prop-board-stack`, `ink`), one 1024 px hand-painted atlas
+(`models/prop-board-stack/prop-board-stack-paint.png`, 15 rectangular
+face-band tiles, 2 px pad, no filler and no empty background: sheets 256 px
+wide (76/69 px tall), planks 192x54, loose board 192x51, bearers 128x28,
+shims 96x38, rims 96x24 fixed strip height; tile area 128,192 px, max y 174;
+UV v scaled by `UV_BAND`; clean flat paint with 3 hard bands per tile, 14
+crisp rib stripes on sheets, crisp edge/fold lines, square nail heads, 2
+crisp rust patches on sheets, 1 crisp mud edge band on the loose board, no
+hatching/wear/blobs/dent arcs/streaks; corrugation ribs, rust and nails are
+paint only; no readable text). Luma on the saved PNG: PIL `convert("L")` min
+47 (max 210), Rec.709 min 45.53, 0 px under 44; lift floor 45.5 PIL / 45.0
+Rec.709 with asserts PIL >= 44.5 and Rec.709 >= 44; Bearer_A/B and Shim_A/B
+use a raised base colour and reach PIL min 49 and 64 (>= 48). Nodes:
+`PropBoardStack_Root`, `PropBoardStack_Paint`, `PropBoardStack_ink` (one
+merged shell over the 15 hull parts at 0.008 m, prop class; no detail rows).
+Bounds x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m; collision box
+x -0.80..0.80, y 0.00..0.70, z -0.30..0.30 m (1.60 x 0.60 x 0.70 m matching
+the mesh). The ink material follows the style/verifier rule (roughness 1.0,
+specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex colour is on
+the painted mesh only. Builder scripts: `models/prop-board-stack/build/`
+(+ `precheck_layout.py`, apply script in `models/fixpass/prop-board-stack/`).
+Editable source `models/prop-board-stack/prop-board-stack.blend` (packed
+atlas); GLB 142,428 bytes, SHA-256
+`8bc6974e178e8f45f113e8db71859be32438b6e9d75506bf30591a9777aa0b6f` (was 170,120 B at 32505d2; the clean 8,300 B atlas shrinks the GLB).
 
 ## Buildings
 

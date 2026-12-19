@@ -363,6 +363,11 @@
       "bytes": 922912
     },
     {
+      "id": "prop-board-stack",
+      "file": "prop-board-stack/prop-board-stack.glb",
+      "bytes": 142428
+    },
+    {
       "id": "prop-bridge-out-board",
       "file": "prop-bridge-out-board/prop-bridge-out-board.glb",
       "bytes": 83552
