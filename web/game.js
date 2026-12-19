@@ -85,7 +85,7 @@ import {
   createDoorBook, doorPromptLabel, bashDoor, tryLockpick, lockpickWindow,
   openUnlockedDoor, DOOR_BARRICADED, DOOR_LOCKED, DOOR_NOISE_RADIUS_M,
 } from './building_doors.js';
-import { doorAssistDelta, houseInteriorCamera } from './house_interior.js';
+import { doorAssistDelta, houseCameraZone, houseInteriorCamera } from './house_interior.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
@@ -8404,6 +8404,7 @@ const BASE_OPENABLE = new Set(['gate', 'door']);
 const BASE_SITES_KEY = 'rsw.base.sites.v1';
 const BASE_GATES_KEY = 'rsw.base.gates.v1';
 let baseTailPolys = [];
+let houseColliderPolys = new Set();
 let gateOpenBySite = {};
 let baseSitesList = []; // shell-side copy of data/game/base_sites.json sites[]
 function gateKeyOf(p) { return p.type + '|' + Math.round(p.cell[0] * 4) + ',' + Math.round(p.cell[1] * 4) + '|' + (p.rot ? 1 : 0); }
@@ -8462,6 +8463,7 @@ function rebuildBaseColliders() {
   }
   baseTailPolys = [];
   let houseColliderCount = 0;
+  houseColliderPolys = new Set();
   // The Lee Street house is a world structure: its exact wall/post/woodpile
   // rects collide on every site, and follow the door/barricade state.
   if (baseHouse) {
@@ -8471,6 +8473,7 @@ function rebuildBaseColliders() {
       town.buildings.push(pts);
       town.buildingBB.push([bb.cx - bb.w / 2, bb.cx + bb.w / 2, bb.cy - bb.d / 2, bb.cy + bb.d / 2]);
       baseTailPolys.push(pts);
+      houseColliderPolys.add(pts);
       houseColliderCount++;
     }
     baseHouse.reseat();
@@ -10085,7 +10088,11 @@ function initBase() {
   window.__rsw.deathRespawn = () => peekDeathRespawn(); // slice 5 probe
   window.__rsw.raidTelegraphTick = raidTelegraphTick;
   window.__rsw.refreshSurvivalHud = () => updateSurvivalHud();
-  window.__rsw.stepGame = (dt, clockDt) => update(dt === undefined ? 0.05 : dt, clockDt === undefined ? 0.05 : clockDt);
+  window.__rsw.stepGame = (dt, clockDt) => {
+    const simDt = dt === undefined ? 0.05 : dt;
+    update(simDt, clockDt === undefined ? 0.05 : clockDt);
+    updateCamera(simDt);
+  };
   window.__rsw.survivalVehBlock = survivalVehBlock;
   window.__rsw.gateVisualCount = () => gateVisualGroup.children.length;
   window.__rsw.grantResources = grantResources;
@@ -12740,6 +12747,7 @@ function update(dt, clockDt) {
 const camPos = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 let camReady = false;
+let interiorCamWas = false;
 
 function updateCamera(dt) {
   if (compare.active) {
@@ -12778,7 +12786,10 @@ function updateCamera(dt) {
     for (let bi = 0; bi < town.buildingBB.length; bi++) {
       const bb = town.buildingBB[bi];
       if (insideNow && buildingEntry.isOpenIndex(bi)) continue;
-      if (insideNow && baseHouse && bi >= town.buildingBB.length - (window.__rsw.houseColliders || 0)) continue;
+      // House wall slabs used to be skipped only when they sat on the collider
+      // tail. Layout fill appends after them, so match the live house polys.
+      const houseCam = !!(baseHouse && houseCameraZone(baseHouse.spec, px, py));
+      if ((insideNow || houseCam) && houseColliderPolys.has(town.buildings[bi])) continue;
       if (bb[1] < sMinX || bb[0] > sMaxX || bb[3] < sMinY || bb[2] > sMaxY) continue;
       let t0 = 0, t1 = Infinity, ok = true;
       if (Math.abs(dx) < 1e-9) { if (px < bb[0] - M || px > bb[1] + M) ok = false; }
@@ -12844,19 +12855,28 @@ function updateCamera(dt) {
   const lookOff = swung ? 0 : Math.min(dist * 0.35, allowedBack * 0.45);
   // Walk/skate use a lower look point so the whole rider sits higher on a
   // phone screen, clear of the base lot button and the bottom controls.
-  const wantLook = [px + fhx * lookOff, base + (V.look || 1.05), pz + fhz * lookOff];
+  const wantLook = interiorCam
+    ? [interiorCam.lookX, base + (interiorCam.lookH || 1.12), -interiorCam.lookY]
+    : [px + fhx * lookOff, base + (V.look || 1.05), pz + fhz * lookOff];
 
   if (doorShakeT > 0) {
     const shake = doorShakeT * 0.18;
     wantPos[0] += Math.sin(doorShakeT * 70) * shake;
     wantPos[1] += Math.cos(doorShakeT * 55) * shake * 0.4;
   }
-  if (!camReady) {
+  const camToWant = Math.hypot(camPos.x - wantPos[0], camPos.z - wantPos[2]);
+  const enteringInterior = !!interiorCam && !interiorCamWas;
+  const leavingInterior = !interiorCam && interiorCamWas;
+  interiorCamWas = !!interiorCam;
+  // Interior poses live in a small room. Lerping from the outdoor chase
+  // camera, or across a 180° turn, drags the lens through the walls.
+  const snapInterior = !!interiorCam && (enteringInterior || camToWant > 2.2);
+  if (!camReady || snapInterior || (leavingInterior && camToWant > 2.2)) {
     camPos.set(wantPos[0], wantPos[1], wantPos[2]);
     camTarget.set(wantLook[0], wantLook[1], wantLook[2]);
     camReady = true;
   } else {
-    const k = 1 - Math.exp(-dt * 7.5);
+    const k = 1 - Math.exp(-dt * (interiorCam ? 10 : 7.5));
     camPos.set(lerp(camPos.x, wantPos[0], k), lerp(camPos.y, wantPos[1], k), lerp(camPos.z, wantPos[2], k));
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
@@ -12864,16 +12884,20 @@ function updateCamera(dt) {
     // Safety snap (inward only): keep the smoothed camera in front of any
     // wall along its current offset too, so a fast turn or a side swing can
     // never drag it through a rect. Outward recovery stays on the lerp above.
-    const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
-    const curD = Math.hypot(ox, oy);
-    if (curD > 1e-6) {
-      const offAz = Math.atan2(-ox / curD, -oy / curD);
-      const offHit = (roofCam || interiorCam) ? Infinity : rayBack(offAz);
-      const offMax = offHit === Infinity ? allowedBack
-        : Math.min(allowedBack, Math.max(0.02, offHit));
-      if (curD > offMax) {
-        camPos.x = px + ox * offMax / curD;
-        camPos.z = pz - oy * offMax / curD;
+    // Interior framing already chose a free pose, so the chase-distance clamp
+    // must not yank that lens back onto a wall.
+    if (!interiorCam) {
+      const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
+      const curD = Math.hypot(ox, oy);
+      if (curD > 1e-6) {
+        const offAz = Math.atan2(-ox / curD, -oy / curD);
+        const offHit = roofCam ? Infinity : rayBack(offAz);
+        const offMax = offHit === Infinity ? allowedBack
+          : Math.min(allowedBack, Math.max(0.02, offHit));
+        if (curD > offMax) {
+          camPos.x = px + ox * offMax / curD;
+          camPos.z = pz - oy * offMax / curD;
+        }
       }
     }
   }
@@ -13801,6 +13825,7 @@ function initSurvival(poisData, siteData) {
     if (Number.isFinite(h)) player.h = h;
     player.v = 0;
     player.z = groundHeight(player.x, player.y);
+    camReady = false;
   };
   window.__rsw.setPlayerV = v => { player.v = Number(v) || 0; };
   window.__rsw.setSurvivalNeeds = v => {
