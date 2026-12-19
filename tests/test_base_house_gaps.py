@@ -70,6 +70,7 @@ def test_glb_swap_hook_keeps_colliders_and_nodes():
 def test_home_interior_placement_grid_walls_aisle_path():
     out = run_node("home_interior_test.mjs")
     assert "PASS home interior: 0.5 m grid, walls, aisle, path, anchors" in out
+    assert "spots, porch, save, collisions" in out
     game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
     assert "homeCameraZone" in game and "keepHomeCamera" in game
     assert "indoorRay" in game and "homeCam" in game
@@ -84,6 +85,33 @@ def test_home_workbench_and_bed_use_wired():
     assert "rsw-home-use-panel" in game
     assert "body.survival-mode #use-btn" in game
     assert "recipesForTier" in game
+
+
+def test_home_fixtures_use_wired():
+    site = SITE_JS.read_text(encoding="utf-8")
+    assert "export function homeFixtureSpots" in site
+    assert "export function homePorchBounds" in site
+    assert "export function homePorchFixtureBounds" in site
+    assert "function homePorchPathOk" in site
+    assert "export function validateHomePorch" in site
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    for name in (
+        "function openStashPanel", "function renderStashPanel",
+        "function depositAllToStash", "function withdrawAllFromStash",
+        "function collectWaterHere", "function lightCampfireHere",
+        "function rackBoardHere", "function homeFixtureUse",
+        "function campfireConsideredLit", "function boardRackConsideredRacked",
+        "function snapHouseAim",
+    ):
+        assert name in game, f"{name} missing from web/game.js"
+    for text in ("'Deposit all'", "'Withdraw all'", "'Collect water'",
+                 "'Light campfire'", "'Rack board'", "Water collector is empty until dawn",
+                 "Campfire is already lit", "Board is already racked"):
+        assert text in game, f"{text} missing from web/game.js"
+    assert "#rsw-home-use-panel button { min-height: 44px" in game
+    assert "campfireConsideredLit(pc)" in game
+    assert "boardRackConsideredRacked(p)" in game
+    assert "syncBaseStash();" in game
 
 
 def expected_node_names_from_js() -> list[str]:
