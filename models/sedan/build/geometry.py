@@ -1,4 +1,4 @@
-"""Pure-Python geometry for the pickup rebuild (spec coords, front = -Z)."""
+"""Pure-Python geometry for the sedan rebuild (spec coords, front = -Z)."""
 import math
 
 
@@ -140,14 +140,13 @@ def gen_arch(p, pos, size):
     for j in range(n):
         j1 = (j + 1) % n
         faces.append((j, j1, n + j1, n + j))
-    i0 = len(verts)
-    verts.append(centroid(verts[0:n]))
-    i1 = len(verts)
-    verts.append(centroid(verts[n:2 * n]))
-    for j in range(n):
-        j1 = (j + 1) % n
-        faces.append((i0, j1, j))
-        faces.append((i1, n + j, n + j1))
+    # annulus end caps only (no fan across the wheel opening)
+    k = n_arc
+    for i in range(k - 1):
+        o0, o1 = i, i + 1
+        i0, i1 = k + (k - 2 - i), k + (k - 1 - i)
+        faces.append((o0, i1, i0, o1))
+        faces.append((n + o0, n + o1, n + i0, n + i1))
     return verts, faces
 
 
@@ -228,16 +227,89 @@ def gen_rim(p, pos, size):
 
 
 def gen_slantx(p, pos, size):
-    """Side-window slab in the x plane; the front edge rakes back with y."""
+    """Side-window slab in the x plane; front and rear edges can rake with y."""
     x0, x1 = p["x0"], p["x1"]
     y0, y1 = p["y0"], p["y1"]
-    zfb, zft, zr = p["zfb"], p["zft"], p["z_rear"]
-    ring = [(y0, zfb), (y1, zft), (y1, zr), (y0, zr)]
+    zfb, zft = p["zfb"], p["zft"]
+    zr = p.get("z_rear")
+    zrb = p.get("zrb", zr)
+    zrt = p.get("zrt", zr)
+    ring = [(y0, zfb), (y1, zft), (y1, zrt), (y0, zrb)]
     verts = [(x0, y, z) for (y, z) in ring] + [(x1, y, z) for (y, z) in ring]
     faces = [
         (3, 2, 1, 0), (4, 5, 6, 7),
         (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
     ]
+    return verts, faces
+
+
+def _area2(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def earclip(poly):
+    """Triangulate a simple CCW polygon in the (z, y) plane (ear clipping)."""
+    n = len(poly)
+    idx = list(range(n))
+    tris = []
+    guard = 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1
+        m = len(idx)
+        found = False
+        for k in range(m):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % m]
+            a, b, c = poly[i0], poly[i1], poly[i2]
+            if _area2(a, b, c) <= 1e-12:
+                continue
+            ok = True
+            for j in idx:
+                if j in (i0, i1, i2):
+                    continue
+                q = poly[j]
+                d1 = _area2(a, b, q)
+                d2 = _area2(b, c, q)
+                d3 = _area2(c, a, q)
+                if d1 >= -1e-12 and d2 >= -1e-12 and d3 >= -1e-12:
+                    ok = False
+                    break
+            if ok:
+                tris.append((i0, i1, i2))
+                idx.pop(k)
+                found = True
+                break
+        if not found:
+            raise RuntimeError("earclip failed")
+    tris.append(tuple(idx))
+    return tris
+
+
+def gen_sidebody(p, pos, size):
+    """Body slab: 2D silhouette in (z, y) with round wheel-arch cutouts, extruded along x."""
+    cx = pos[0]
+    hx = size[0] * 0.5
+    y0, y1 = p["y0"], p["y1"]
+    z0, z1 = p["z0"], p["z1"]
+    n_arc = p["n_arc"]
+    poly = [(z0, y0)]
+    for (cz, cy, r) in sorted(p["arches"]):
+        beta = math.asin(max(-1.0, min(1.0, (cy - y0) / r)))
+        u_left = math.pi + beta
+        u_right = -beta
+        for i in range(n_arc):
+            u = u_left + (u_right - u_left) * i / (n_arc - 1)
+            poly.append((cz + r * math.cos(u), cy + r * math.sin(u)))
+    poly.extend([(z1, y0), (z1, y1), (z0, y1)])
+    tris = earclip(poly)
+    m = len(poly)
+    verts = [(cx - hx, y, z) for (z, y) in poly] + [(cx + hx, y, z) for (z, y) in poly]
+    faces = []
+    for (i, j, k) in tris:
+        faces.append((i, j, k))
+        faces.append((m + i, m + k, m + j))
+    for i in range(m):
+        j = (i + 1) % m
+        faces.append((i, m + i, m + j, j))
     return verts, faces
 
 
@@ -248,6 +320,8 @@ def build_geom(p):
         return gen_prism(p[7], pos, size)
     if kind == "slantx":
         return gen_slantx(p[7], pos, size)
+    if kind == "sidebody":
+        return gen_sidebody(p[7], pos, size)
     if kind == "arch":
         return gen_arch(p[7], pos, size)
     if kind == "rake":

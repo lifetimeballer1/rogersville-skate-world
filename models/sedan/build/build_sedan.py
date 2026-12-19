@@ -511,13 +511,13 @@ def finalize():
     bpy.context.view_layer.update()
 
     # save clean editable .blend BEFORE joining: only the Sedan scene with
-    # 63 separate painted parts + ink + root (no wheel empties, no old scene data;
+    # every separate painted part + ink + root (no wheel empties, no old scene data;
     # the open live window's other scene is left untouched).
     if os.path.exists(BLEND):
         os.remove(BLEND)
     bpy.data.libraries.write(BLEND, {scn}, path_remap="NONE", fake_user=False, compress=True)
-    log("SAVED %s %d bytes (clean single-scene blend, 63 parts + ink + root)" % (
-        BLEND, os.path.getsize(BLEND)))
+    log("SAVED %s %d bytes (clean single-scene blend, %d parts + ink + root)" % (
+        BLEND, os.path.getsize(BLEND), len(L.PARTS)))
 
     # join the static body, glass, tail lights and four wheel meshes
     built = {}

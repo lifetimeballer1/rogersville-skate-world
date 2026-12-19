@@ -2,28 +2,19 @@
  "viewport": "390x705 / 390x436",
  "sources": [
   {
-   "group": "vehicles",
-   "phase": "day",
-   "sheet": "vehicles",
-   "w": 390,
-   "h": 436,
-   "out": "renders/sedan/sedan_final_in_audit_lineup_day.png"
+   "sheet": "vehicles-day.png",
+   "out": "renders/sedan/sedan_final_in_audit_lineup_day.png",
+   "bytes": 89995
   },
   {
-   "group": "vehicles",
-   "phase": "night",
-   "sheet": "vehicles",
-   "w": 390,
-   "h": 436,
-   "out": "renders/sedan/sedan_final_in_audit_lineup_night.png"
+   "sheet": "vehicles-night.png",
+   "out": "renders/sedan/sedan_final_in_audit_lineup_night.png",
+   "bytes": 82574
   },
   {
-   "group": "newset",
-   "phase": "day",
-   "sheet": "newset",
-   "w": 390,
-   "h": 705,
-   "out": "renders/sedan/sedan_final_in_set_lineup_day.png"
+   "sheet": "newset-day.png",
+   "out": "renders/sedan/sedan_final_in_set_lineup_day.png",
+   "bytes": 177818
   }
  ],
  "errors": []

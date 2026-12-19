@@ -1,0 +1,509 @@
+{
+ "url": "/index.html",
+ "viewport": "390x844",
+ "clicked": "#free-btn (title overlay dismissed)",
+ "key": "4 -> setVeh('pickup')",
+ "before": {
+  "vehType": "skate",
+  "rigCat": "skate",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": false,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {},
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 0.12
+   }
+  ],
+  "riderMeshes": 0,
+  "riderNames": [],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "after_key4": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": true,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {
+   "wheel_FL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.0166,
+    "steerY": 0
+   },
+   "wheel_FR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.0166,
+    "steerY": 0
+   },
+   "wheel_RL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.0166,
+    "steerY": 0
+   },
+   "wheel_RR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.0166,
+    "steerY": 0
+   }
+  },
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 0.12
+   }
+  ],
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "drive_straight": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": true,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {
+   "wheel_FL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.0668,
+    "steerY": 0
+   },
+   "wheel_FR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.0668,
+    "steerY": 0
+   },
+   "wheel_RL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.0668,
+    "steerY": 0
+   },
+   "wheel_RR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.0668,
+    "steerY": 0
+   }
+  },
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 0.12
+   }
+  ],
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "drive_steer_left": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": true,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {
+   "wheel_FL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.2387,
+    "steerY": -0.132
+   },
+   "wheel_FR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.2387,
+    "steerY": -0.132
+   },
+   "wheel_RL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.2387,
+    "steerY": 0
+   },
+   "wheel_RR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.2387,
+    "steerY": 0
+   }
+  },
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 0.12
+   }
+  ],
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "braking": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": true,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {
+   "wheel_FL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.7762,
+    "steerY": -0.0472
+   },
+   "wheel_FR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.7762,
+    "steerY": -0.0472
+   },
+   "wheel_RL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.7762,
+    "steerY": 0
+   },
+   "wheel_RR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.7762,
+    "steerY": 0
+   }
+  },
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 3.5
+   }
+  ],
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "rest": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "pickupRootsInScene": 22,
+  "pickupRoot": true,
+  "pickupRootVisible": true,
+  "pickupParts": [
+   "Pickup_Glass",
+   "Pickup_ink",
+   "Pickup_Paint",
+   "Pickup_TailLight"
+  ],
+  "wheels": {
+   "wheel_FL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.8002,
+    "steerY": -0.0174
+   },
+   "wheel_FR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     -1.78
+    ],
+    "spinZ": -0.8002,
+    "steerY": -0.0174
+   },
+   "wheel_RL": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     -0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.8002,
+    "steerY": 0
+   },
+   "wheel_RR": {
+    "isMesh": true,
+    "material": "mat_pickup",
+    "origin": [
+     0.83,
+     0.4,
+     1.82
+    ],
+    "spinZ": -0.8002,
+    "steerY": 0
+   }
+  },
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38,
+    "depthWrite": false
+   }
+  ],
+  "tail": [
+   {
+    "mesh": "Pickup_TailLight",
+    "material": "mat_pickup_taillight",
+    "emissive": [
+     1,
+     0.08,
+     0.03
+    ],
+    "intensity": 0.12
+   }
+  ],
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "rigRootChildren": 1,
+  "modelPackLoaded": true
+ },
+ "screenshot": "renders/pickup/pickup_real_game_390x844.png",
+ "errors": []
+}

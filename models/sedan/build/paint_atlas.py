@@ -43,8 +43,20 @@ PAL = dict(
     plate_lt=H("D8CEB6"), plate_dk=H("A0957E"),
     rust=H("9A5636"), rust_dk=H("703A26"), rust_lt=H("B86E48"),
     mirror_glass=H("9FA8A4"), mirror_lt=H("B4BDB8"), mirror_dk=H("7C8884"),
+    chalk=H("908A74"), chalk_lt=H("9A917A"), chalk_dk=H("827A64"),
+    seam=H("3B423A"),
     ink=H("3B3028"), bg=H("5E574E"),
 )
+
+# Door seam z positions shared by the body and belt tiles (0.04 m wide).
+SEAM_Z = (-0.94, 0.03, 0.92)
+SEAM_W = 0.04
+BODY_Z = (-2.18, 2.18)
+BELT_Z = (-0.94, 1.12)
+
+
+def seam_u(z, z0, z1):
+    return (z - z0) / (z1 - z0), SEAM_W / (z1 - z0)
 
 
 class T:
@@ -101,36 +113,75 @@ def paint_tile(name, rect):
     ink = PAL["ink"]
 
     if style == "body":
-        # 4-door lower body: two crisp door seams, crease, rust at rocker/sill
+        # 4-door lower body: chalked lower doors, hard-edged rust sill strip
+        # (<= 0.10 m of the 0.46 m side), crease, 3 full-height door seams
         t.bands(sb, sl, sd)
-        t.rect(0.26, 0.03, 0.30, 0.97, sd)
-        t.rect(0.302, 0.03, 0.318, 0.97, sl)
-        t.rect(0.58, 0.03, 0.62, 0.97, sd)
-        t.rect(0.622, 0.03, 0.638, 0.97, sl)
-        t.rect(0.0, 0.405, 1.0, 0.43, sd)
-        t.rect(0.0, 0.43, 1.0, 0.446, sl)
-        t.chip(0.06, 0.86, 0.18, 0.96)
-        t.chip(0.36, 0.88, 0.46, 0.97)
-        t.chip(0.70, 0.86, 0.82, 0.96)
+        # chalk/tan band on the lower third of the door (hard top edge)
+        t.rect(0.0, 0.655, 1.0, 0.800, PAL["chalk"])
+        t.rect(0.0, 0.655, 0.52, 0.735, PAL["chalk_lt"])
+        t.rect(0.56, 0.700, 0.94, 0.800, PAL["chalk_lt"])
+        t.rect(0.18, 0.735, 0.42, 0.800, PAL["chalk_dk"])
+        # rust sill strip: v 0.80..1.00 = 0.092 m high on the 0.46 m body side
+        t.rect(0.0, 0.800, 1.0, 1.0, PAL["rust"])
+        t.rect(0.0, 0.800, 1.0, 0.822, PAL["rust_lt"])
+        t.rect(0.0, 0.900, 1.0, 1.0, PAL["rust_dk"])
+        for (a, b) in ((0.08, 0.30), (0.52, 0.68), (0.84, 0.97)):
+            t.rect(a, 0.824, b, 0.892, PAL["rust_dk"])
+        # body crease above the chalk band
+        t.rect(0.0, 0.405, 1.0, 0.430, sd)
+        t.rect(0.0, 0.430, 1.0, 0.446, sl)
+        # 3 full-height door seams at z -0.94 / 0.03 / 0.92
+        for z in SEAM_Z:
+            u, w = seam_u(z, BODY_Z[0], BODY_Z[1])
+            t.rect(u - w * 0.5, 0.0, u + w * 0.5, 1.0, PAL["seam"])
+            t.rect(u + w * 0.5, 0.0, u + w * 0.5 + 0.012, 1.0, sl)
+        t.chip(0.36, 0.58, 0.46, 0.65)
+        t.chip(0.70, 0.86, 0.82, 0.955)
         t.chip(0.88, 0.90, 0.96, 0.97)
     elif style == "belt":
-        # cabin beltline with a thin bright window-sill trim strip
+        # cabin beltline with a thin bright window-sill trim strip and 3 full-height seams
         t.bands(sb, sl, sd, tall=True)
         t.rect(0.0, 0.06, 1.0, 0.12, stl)
         t.rect(0.0, 0.12, 1.0, 0.15, std)
-        t.chip(0.12, 0.86, 0.22, 0.95)
-        t.chip(0.74, 0.88, 0.84, 0.96)
+        t.chip(0.60, 0.80, 0.70, 0.92)
+        for z in SEAM_Z:
+            u, w = seam_u(z, BELT_Z[0], BELT_Z[1])
+            u0 = max(0.0, u - w * 0.5)
+            u1 = min(1.0, u + w * 0.5)
+            t.rect(u0, 0.0, u1, 1.0, PAL["seam"])
+            if u1 + 0.016 <= 1.0:
+                t.rect(u1, 0.0, u1 + 0.016, 1.0, sl)
     elif style == "hood":
         t.bands(sb, sl, sd)
+        # cream chalk patch on the hood centre, hard edged
+        t.rect(0.27, 0.22, 0.73, 0.78, PAL["chalk"])
+        t.rect(0.34, 0.30, 0.58, 0.70, PAL["chalk_lt"])
+        t.rect(0.58, 0.42, 0.66, 0.70, PAL["chalk_dk"])
         # rust on the hood front edge (top of tile), 2 clean chips
         t.chip(0.10, 0.03, 0.24, 0.12)
         t.chip(0.66, 0.04, 0.78, 0.11)
     elif style == "trunk":
         t.bands(sb, sl, sd)
+        # cream chalk patch on the trunk lid, hard edged
+        t.rect(0.30, 0.24, 0.70, 0.74, PAL["chalk"])
+        t.rect(0.38, 0.34, 0.56, 0.64, PAL["chalk_lt"])
+        t.rect(0.70, 0.44, 0.78, 0.74, PAL["chalk_dk"])
         # rust chips along the trunk rear/lower edge
         t.chip(0.08, 0.86, 0.20, 0.96)
         t.chip(0.66, 0.88, 0.80, 0.96)
-    elif style in ("roof", "pillar"):
+    elif style == "quarter":
+        t.bands(sb, sl, sd)
+        t.rect(0.26, 0.66, 0.62, 0.78, PAL["chalk"])
+        t.rect(0.26, 0.66, 0.62, 0.69, PAL["chalk_lt"])
+        t.chip(0.10, 0.84, 0.24, 0.95)
+        t.chip(0.62, 0.86, 0.78, 0.96)
+    elif style == "roof":
+        t.bands(sb, sl, sd)
+        # cream chalk patches on the roof, hard edged
+        t.rect(0.24, 0.26, 0.76, 0.70, PAL["chalk"])
+        t.rect(0.32, 0.34, 0.52, 0.60, PAL["chalk_lt"])
+        t.rect(0.60, 0.40, 0.72, 0.70, PAL["chalk_dk"])
+    elif style == "pillar":
         t.bands(sb, sl, sd)
     elif style == "fascia":
         t.bands(sb, sl, sd, tall=True)
@@ -167,15 +218,30 @@ def paint_tile(name, rect):
     elif style == "turn":
         t.bands(PAL["ochre"], PAL["ochre_lt"], PAL["ochre_dk"])
         t.rect(0.10, 0.38, 0.90, 0.50, PAL["ochre_lt"])
-    elif style == "tail_light":
-        # muted red brick upper 2/3, ochre lower 1/3, dark divider
-        t.rect(0, 0, 1, 1, PAL["brick"])
-        t.rect(0, 0, 1, 0.14, PAL["brick_lt"])
-        t.rect(0, 0.48, 1, 0.62, PAL["brick_dk"])
-        t.rect(0, 0.62, 1, 0.725, td)
-        t.rect(0, 0.725, 1, 1.0, PAL["ochre"])
-        t.rect(0, 0.725, 1, 0.80, PAL["ochre_lt"])
-        t.rect(0, 0.90, 1, 1.0, PAL["ochre_dk"])
+    elif style in ("tail_light_l", "tail_light_r"):
+        # red block outer, amber inner segment, pale inner strip, dark divider;
+        # u runs outer->inner on the right lamp and inner->outer on the left lamp
+        mir = style.endswith("_l")
+
+        def R(u0, u1, v0, v1, c):
+            if mir:
+                u0, u1 = 1.0 - u1, 1.0 - u0
+            t.rect(u0, v0, u1, v1, c)
+        R(0.0, 1.0, 0.0, 1.0, PAL["brick"])
+        R(0.0, 1.0, 0.0, 0.15, PAL["brick_lt"])
+        R(0.0, 1.0, 0.84, 1.0, PAL["brick_dk"])
+        R(0.56, 1.0, 0.22, 0.78, PAL["brick_lt"])
+        R(0.56, 1.0, 0.60, 0.78, PAL["brick_dk"])
+        # inner amber segment
+        R(0.16, 0.48, 0.08, 0.92, PAL["ochre"])
+        R(0.16, 0.48, 0.08, 0.26, PAL["ochre_lt"])
+        R(0.16, 0.48, 0.76, 0.92, PAL["ochre_dk"])
+        # dark divider
+        R(0.48, 0.54, 0.04, 0.96, td)
+        # pale inner strip
+        R(0.02, 0.12, 0.06, 0.94, PAL["plate_dk"])
+        R(0.02, 0.12, 0.06, 0.16, PAL["plate_lt"])
+        R(0.02, 0.12, 0.80, 0.94, PAL["plate_dk"])
     elif style in ("glass", "glass_rear", "glass_side"):
         t.bands(PAL["glass"], PAL["glass_lt"], PAL["glass_dk"])
         # one crisp horizontal reflection bar
@@ -208,9 +274,10 @@ def paint_tile(name, rect):
         t.rect(0.04, 0.44, 0.96, 0.50, td)
         t.rect(0.04, 0.58, 0.96, 0.62, tl)
     elif style == "rear_trim":
+        # neutral dark trunk-lid strip, no red band
         t.bands(tb, tl, td)
-        t.rect(0.08, 0.42, 0.92, 0.58, PAL["brick"])
-        t.rect(0.08, 0.42, 0.92, 0.46, PAL["brick_lt"])
+        t.rect(0.04, 0.42, 0.96, 0.46, td)
+        t.rect(0.04, 0.54, 0.96, 0.58, tl)
     elif style == "exhaust":
         t.bands(tb, tl, td)
         t.rect(0.06, 0.34, 0.94, 0.40, td)
