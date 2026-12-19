@@ -36,11 +36,11 @@ import { createGuidedStart } from './guided_start.js';
 import { instanceRepeatedMeshes } from './instancing.js';
 import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
-import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
+import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles, HOME_INTERIOR_TYPES, homeInteriorBounds, homeFixtureSpots, homePorchBounds } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
-import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
+import { STASH_RES_KEYS, recipeById, recipesForTier, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
 import { createNightRaid, raidWaveSize } from './night_raid.js';
 import { createWeaponSystem, hollowMaxHp, raiderDropFor, hitImpact, moveBodyWithCollision } from './weapons.js';
 import { enhanceRider, enhanceModelLook, setModelLookNight, createContactShadow, disposeRiderLook, setRiderOutline } from './player_look.js';
@@ -830,6 +830,7 @@ function tickVfx(dt) {
       if (base) {
         for (const pc of base.listPieces()) {
           if (pc.type !== 'campfire' || pc.hp <= 0) continue;
+          if (!campfireConsideredLit(pc)) continue;
           const fp = base.footprint(pc.type, pc.cell, pc.rot);
           if (fp) fires.push({ x: fp.cx, y: fp.cy, key: Math.round(fp.cx) + ',' + Math.round(fp.cy) });
         }
@@ -6469,7 +6470,13 @@ window.addEventListener('keydown', e => {
     // Starter sedan first when its prompt is up (Drive/Park), then the
     // walk-up door prompt wins over loot at the same spot.
     const starterAct = survivalUseAction();
-    if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
+    if (starterAct && starterAct.kind === 'workbench') openWorkbenchPanel(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'sleep') openHomeSleepConfirm(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'stash') openStashPanel(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'water') collectWaterHere(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'campfire') lightCampfireHere(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'rack') rackBoardHere(starterAct.piece);
+    else if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
     else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
     else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
@@ -6552,7 +6559,9 @@ if (useBtn) {
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car') {
+        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car'
+        || act.kind === 'workbench' || act.kind === 'sleep'
+        || act.kind === 'stash' || act.kind === 'water' || act.kind === 'campfire' || act.kind === 'rack') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6560,6 +6569,12 @@ if (useBtn) {
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else if (act.kind === 'door') toggleNearestDoor();
+      else if (act.kind === 'workbench') openWorkbenchPanel(act.piece);
+      else if (act.kind === 'sleep') openHomeSleepConfirm(act.piece);
+      else if (act.kind === 'stash') openStashPanel(act.piece);
+      else if (act.kind === 'water') collectWaterHere(act.piece);
+      else if (act.kind === 'campfire') lightCampfireHere(act.piece);
+      else if (act.kind === 'rack') rackBoardHere(act.piece);
       else if (act.kind === 'drive-car') enterStarterCarHere();
       else if (act.kind === 'exit-car') exitStarterCarHere();
       else survivalConsume(act.kind);
@@ -6700,14 +6715,20 @@ canvas.addEventListener('pointermove', e => {
   }
   if (buildMode && base && e.pointerType === 'mouse' && activePointers.size === 0) {
     const gp = aimGroundPoint(e.clientX, e.clientY);
-    if (gp) base.setGhostWorld(gp.x, gp.y);
+    if (gp) {
+      const sn = snapHouseAim(base.getGhostType(), gp.x, gp.y);
+      base.setGhostWorld(sn.x, sn.y);
+    }
     return;
   }
   if (!dragAt) return;
   if (buildMode && dragAt.button !== 2 && base) {
     // Build mode: single-pointer drag aims the ghost; orbit only on right-drag.
     const gp = aimGroundPoint(e.clientX, e.clientY);
-    if (gp) base.setGhostWorld(gp.x, gp.y);
+    if (gp) {
+      const sn = snapHouseAim(base.getGhostType(), gp.x, gp.y);
+      base.setGhostWorld(sn.x, sn.y);
+    }
     dragAt.x = e.clientX; dragAt.y = e.clientY;
     return;
   }
@@ -7221,9 +7242,19 @@ function missingCost(cost) {
   return Object.entries(cost || {}).filter(([k, v]) => (inventory[k] || 0) < v)
     .map(([k, v]) => v + ' ' + k).join(', ');
 }
+// Old build-mode taps aim at the raw ground point; snap the ghost through the
+// house kit first so the same marked fixture spots apply as in the build UI.
+function snapHouseAim(type, x, y) {
+  if (!type || !baseHouse || !base) return { x, y };
+  const site = base.getSite ? base.getSite() : null;
+  if (!site || site.id !== baseHouse.siteId) return { x, y };
+  const anchor = baseHouse.snapAnchor(type, x, y);
+  return anchor ? { x: anchor.x, y: anchor.y } : { x, y };
+}
 function basePlaceAt(x, y) {
   if (!base) return { ok: false };
   const type = base.getGhostType();
+  if (type) { const sn = snapHouseAim(type, x, y); x = sn.x; y = sn.y; }
   if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); sound('build-error'); return { ok: false }; }
   const fails0 = baseStorageFailures;
   pushBaseUndo();
@@ -7747,22 +7778,55 @@ function hasIntactStash() {
 }
 function carriedStashValues() {
   const out = normalizeStash(null);
-  for (const k of ['wood', 'metal', 'cloth']) out[k] = Math.max(0, Math.round(Number(inventory[k]) || 0));
+  for (const k of STASH_RES_KEYS) out[k] = Math.max(0, Math.round(Number(inventory[k]) || 0));
   if (survival && survival.loot && typeof survival.loot.inventory === 'function') {
     let h = {};
     try { h = survival.loot.inventory() || {}; } catch (e) { h = {}; }
     for (const k of STASH_RES_KEYS) {
-      if (Number(h[k]) > 0) out[k] = Math.max(0, Math.round(Number(h[k]) || 0));
+      if (Number(h[k]) > 0) out[k] += Math.max(0, Math.round(Number(h[k]) || 0));
     }
   }
   return out;
+}
+// Per-site home fixture state in the v2 profile flags. `stash` holds resources
+// deposited into the home stash (the 600 ms mirror then adds carried stock on
+// top, so deposits are never overwritten); `water` stores the day each
+// collector was emptied; `campfire` and `rack` store lit/racked piece keys.
+function readHomeFixtureSite(siteId) {
+  if (!siteId) return null;
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') return null;
+  const hf = survivalProfile.flags.homeFixtures;
+  if (!hf || typeof hf !== 'object' || !hf.sites || typeof hf.sites !== 'object') return null;
+  const s = hf.sites[siteId];
+  return s && typeof s === 'object' ? s : null;
+}
+function homeFixtureSite(siteId) {
+  if (!siteId) return null;
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  let hf = survivalProfile.flags.homeFixtures;
+  if (!hf || typeof hf !== 'object') hf = survivalProfile.flags.homeFixtures = { version: 1, sites: {} };
+  if (!hf.sites || typeof hf.sites !== 'object') hf.sites = {};
+  let s = hf.sites[siteId];
+  if (!s || typeof s !== 'object') s = hf.sites[siteId] = {};
+  if (!s.stash || typeof s.stash !== 'object') s.stash = {};
+  if (!s.water || typeof s.water !== 'object') s.water = {};
+  if (!s.campfire || typeof s.campfire !== 'object') s.campfire = {};
+  if (!s.rack || typeof s.rack !== 'object') s.rack = {};
+  return s;
+}
+function stashHeldForSite(siteId) {
+  const s = readHomeFixtureSite(siteId);
+  return normalizeStash(s && s.stash);
 }
 function syncBaseStash() {
   if (!state.survival || !base || !baseReady || !siteClaimedHere()) return null;
   const site = base.getSite();
   if (!site || !site.polygon_m || !pointInPoly(player.x, player.y, site.polygon_m)) return null;
   if (!hasIntactStash()) return null;
-  const values = carriedStashValues();
+  const carried = carriedStashValues();
+  const held = stashHeldForSite(site.id);
+  const values = normalizeStash(null);
+  for (const k of STASH_RES_KEYS) values[k] = (carried[k] || 0) + (held[k] || 0);
   const prev = stashForSite(profileStorageShim, site.id);
   if (JSON.stringify(prev) !== JSON.stringify(values)) setStashForSite(profileStorageShim, site.id, values);
   return values;
@@ -7809,6 +7873,12 @@ function stealFromBaseStash() {
         left -= hTake;
       }
     } catch (e) { /* haul stays if its store cannot be updated */ }
+  }
+  if (left > 0) {
+    // The stash ledger is carried + held: anything the carried stores did not
+    // cover comes out of the deposited stock so the next mirror stays honest.
+    const hs = homeFixtureSite(site.id);
+    if (hs) hs.stash[key] = Math.max(0, Math.round(Number(hs.stash[key]) || 0) - left);
   }
   saveInventory();
   refreshPalette();
@@ -7911,7 +7981,9 @@ function rebuildBaseColliders() {
   const liveGateKeys = new Set();
   for (const p of base.listPieces()) {
     if (BASE_OPENABLE.has(p.type)) liveGateKeys.add(gateKeyOf(p));
-    if (BASE_WALKTHROUGH.has(p.type)) continue;
+    // Home fixtures are solid even when their base type is walkthrough
+    // (campfire/bedroll): the 0.8 m clear-path rule keeps them navigable.
+    if (BASE_WALKTHROUGH.has(p.type) && !homeFixtureZoneOfPiece(p)) continue;
     if (!(p.hp > 0)) continue; // Phase E rubble: destroyed pieces never collide
     if (BASE_OPENABLE.has(p.type) && gates[gateKeyOf(p)]) continue; // open gate/door passes
     const fp = base.footprint(p.type, p.cell, p.rot);
@@ -7932,6 +8004,21 @@ function rebuildBaseColliders() {
   window.__rsw.houseColliders = houseColliderCount;
   if (base && typeof base.refreshModels === 'function') base.refreshModels();
   rebuildGateVisuals();
+}
+// Raider path obstacles for the house: the live wall, post, woodpile, rack and
+// door colliders. An open front door leaves the door gap passable so raiders
+// can use the 1.2 m aisle; a closed or barricaded door keeps it blocked.
+function houseObstacleRects() {
+  if (!baseHouse || typeof baseHouse.getColliders !== 'function') return housePathObstacles();
+  const out = [];
+  for (const c of baseHouse.getColliders()) {
+    const r = c && c.rect;
+    if (!r || !Number.isFinite(r.cx) || !Number.isFinite(r.cy)) continue;
+    const w = Number(r.w) || 0, d = Number(r.d) || 0;
+    if (w <= 0 || d <= 0) continue;
+    out.push({ x0: r.cx - w / 2, x1: r.cx + w / 2, y0: r.cy - d / 2, y1: r.cy + d / 2 });
+  }
+  return out;
 }
 // Phase D (§5): the module's gate posts are static; the shell draws the
 // moving leaf. A CLOSED gate gets the rust-orange panel across its opening;
@@ -8317,7 +8404,7 @@ function baseUpgradeSelected() {
   toast(recLabel(sel.type) + ' upgraded to Tier ' + (tier + 1) + ' · ' + tierLabel(tier + 1) + ' · HP ' + newMax, 2.4);
   return true;
 }
-function baseCraftRecipe(id) {
+function baseCraftRecipe(id, benchIndex) {
   if (!base) return false;
   const rec = recipeById(id);
   if (!rec) return false;
@@ -8329,7 +8416,9 @@ function baseCraftRecipe(id) {
     sound('build-error');
     return false;
   }
-  const bench = (sel && benches.find(p => p.index === sel.index)) || benches[0];
+  const wanted = Number.isFinite(Number(benchIndex))
+    ? benches.find(p => p.index === Number(benchIndex)) : null;
+  const bench = wanted || (sel && benches.find(p => p.index === sel.index)) || benches[0];
   if (!bench) { toast('Needs an intact Tier ' + rec.tier + ' workbench', 2); sound('build-error'); return false; }
   if (!canAfford(rec.cost)) { toast(rec.name + ' needs ' + missingCost(rec.cost), 2); sound('build-error'); return false; }
   const benchTier = tierOf(bench);
@@ -8458,7 +8547,7 @@ let raidObjectiveHold = '';
 let pendingDawn = null; // dawn UI deferred while building (skyhoist)
 let dawnWarned = false; // save-fail dawn warning fired this streak (dawnorder S0)
 let lastRaidReport = null;
-const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5 };
+const RAID_DMG = { gate: 45, fence: 30, fenceChip: 10, stash: 25, workbench: 20, water_collector: 15, campfire: 10, garden_plot: 10, bedroll: 5, board_rack: 10 };
 // E2 T5: S(day) = min(7, 3 + floor((day-4)/2)) — days <=5 floor at S=3 (the
 // tier damage table is S=3-based); cadence every 3rd night from day 4. Cap 7
 // (pacing audit R2): max gate dmg 105 < 120 hp, so a repaired gate is never
@@ -8549,13 +8638,17 @@ function computeComfort() {
   if (base && base.isLoaded && base.isLoaded()) {
     const pieces = base.listPieces();
     const has = (t) => pieces.some(p => p.type === t && p.hp > 0);
-    if (has('campfire')) { score += 2; bits.push('fire'); }
+    if (pieces.some(p => p.type === 'campfire' && p.hp > 0 && campfireConsideredLit(p))) {
+      score += 2; bits.push('fire');
+    }
     if (has('bedroll')) { score += 1; bits.push('bed'); }
     if (has('garden_plot')) { score += 1; bits.push('garden'); }
     if (has('water_collector')) { score += 1; bits.push('water'); }
     // Mend board comfort (mend_building board_rack: board 2 on its 0..10
     // scale) at this scale, where a bedroll is 1: a racked board counts.
-    if (has('board_rack')) { score += 1; bits.push('board rack'); }
+    if (pieces.some(p => p.type === 'board_rack' && p.hp > 0 && boardRackConsideredRacked(p))) {
+      score += 1; bits.push('board rack');
+    }
   }
   return { score, buff: score >= 3, bits };
 }
@@ -8664,8 +8757,18 @@ function houseInRaidBase() {
   return !!(site && site.id === HOME_1205_SITE_ID);
 }
 function raidDefensePieces() {
-  const real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
+  let real = (base && base.isLoaded && base.isLoaded() && base.listPieces) ? base.listPieces() : [];
   if (!houseInRaidBase()) return real;
+  // Home fixtures carry their home zone and the clear aisle stand for the
+  // live night raid: interior ones can be ransacked, porch ones stay obstacles.
+  const stand = homeInteriorStandPoint(baseHouse && baseHouse.spec);
+  real = real.map((p) => {
+    const zone = homeFixtureZoneOfPiece(p);
+    if (!zone) return p;
+    const copy = { ...p, homeFixture: true, homeInterior: zone === 'interior' };
+    if (zone === 'interior' && stand) copy.homeStand = { x: stand.x, y: stand.y };
+    return copy;
+  });
   return real.concat(houseRaidPieces(baseHouse));
 }
 function raidFootprintOf(p) {
@@ -8777,6 +8880,7 @@ function resolveRaidNight(reason) {
     interior('campfire', RAID_DMG.campfire);
     interior('garden_plot', RAID_DMG.garden_plot);
     interior('bedroll', RAID_DMG.bedroll);
+    interior('board_rack', RAID_DMG.board_rack);
     stealEligible = !!stash;
   }
   const res = applyBaseDamage(entries);
@@ -8913,7 +9017,8 @@ function cycleSite() {
 const buildStyle = document.createElement('style');
 buildStyle.textContent =
   'body.build-mode #pad { display: none !important; }' +
-  '#build-palette button[aria-disabled="true"] { opacity: .45; }';
+  '#build-palette button[aria-disabled="true"] { opacity: .45; }' +
+  'body.survival-mode #use-btn, body.rsw-touch.survival-mode #use-btn { min-height: 44px !important; height: 44px !important; }';
 document.head.appendChild(buildStyle);
 
 const buildBtn = cornerButton('build-btn', '🔨', 164, 'Build mode (B)');
@@ -9325,6 +9430,11 @@ function initBase() {
   window.__rsw.duskInterest = () => duskInterest();
   window.__rsw.comfort = () => computeComfort();
   window.__rsw.baseBuild = () => baseBuildUi;
+  window.__rsw.homeCam = () => {
+    const z = homeCameraZone();
+    return z ? { inside: z.inside, door: z.door, inner: { ...z.inner }, floor: z.floor } : null;
+  };
+  window.__rsw.updateCamera = (dt) => updateCamera(dt === undefined ? 0.016 : dt);
   window.__rsw.buildMode = () => buildMode;
   window.__rsw.toggleBuild = toggleBuildMode;
   window.__rsw.basePlaceAt = basePlaceAt;
@@ -9339,6 +9449,25 @@ function initBase() {
   window.__rsw.baseCraftRecipe = baseCraftRecipe;
   window.__rsw.syncBaseStash = syncBaseStash;
   window.__rsw.stealFromBaseStash = stealFromBaseStash;
+  window.__rsw.homeFixtureSpots = () => (baseHouse && baseHouse.spec ? homeFixtureSpots(baseHouse.spec).map((s) => ({ ...s })) : []);
+  window.__rsw.homeFixtureZone = homeFixtureZoneOfPiece;
+  window.__rsw.houseObstacleRects = houseObstacleRects;
+  window.__rsw.homeFixtureState = () => {
+    const site = base && base.getSite ? base.getSite() : null;
+    const s = site ? readHomeFixtureSite(site.id) : null;
+    return s ? JSON.parse(JSON.stringify(s)) : null;
+  };
+  window.__rsw.homeUsePanel = () => (homePanelOpen ? {
+    kind: homePanelKind,
+    piece: homePanelPiece ? { type: homePanelPiece.type, index: homePanelPiece.index } : null,
+  } : null);
+  window.__rsw.depositToStash = depositAllToStash;
+  window.__rsw.withdrawFromStash = withdrawAllFromStash;
+  window.__rsw.collectWaterHere = collectWaterHere;
+  window.__rsw.lightCampfireHere = lightCampfireHere;
+  window.__rsw.rackBoardHere = rackBoardHere;
+  window.__rsw.campfireLit = (piece) => campfireConsideredLit(piece);
+  window.__rsw.boardRackRacked = (piece) => boardRackConsideredRacked(piece);
   window.__rsw.getStash = () => {
     const s = base && base.getSite();
     return s ? stashForSite(profileStorageShim, s.id) : normalizeStash(null);
@@ -9442,7 +9571,12 @@ function initBase() {
           onHouseBarricade: (id) => baseHouseBarricade(id),
           onHouseRepair: (id) => baseHouseRepair(id),
           onHouseDoor: (open) => baseHouseSetDoor(open),
-          snapAnchor: (type, x, y, rot) => (baseHouse ? baseHouse.snapAnchor(type, x, y, rot) : null),
+          snapAnchor: (type, x, y, rot) => {
+            if (!baseHouse) return null;
+            const site = base && base.getSite ? base.getSite() : null;
+            if (!site || site.id !== baseHouse.siteId) return null;
+            return baseHouse.snapAnchor(type, x, y, rot);
+          },
           aimGroundPoint: (cx, cy) => aimGroundPoint(cx, cy),
           toast: (msg, secs) => toast(msg, secs),
           sound: (name) => sound(name),
@@ -9789,6 +9923,108 @@ function nearIntactWorkbench() {
   }
   return null;
 }
+// Marked home fixture spots (interior and porch): the fixture footprint must
+// sit on the matching spot. Non-home-spot pieces (for example the carport
+// board rack) keep the old always-on behaviour.
+function homeFixtureSpotAt(piece, type) {
+  if (!piece || piece.type !== type || !baseHouse || !baseHouse.spec) return null;
+  if (!base || !base.isLoaded || !base.isLoaded()) return null;
+  const site = base.getSite ? base.getSite() : null;
+  if (!site || site.id !== baseHouse.siteId) return null;
+  const fp = base.footprint(type, piece.cell, piece.rot);
+  if (!fp) return null;
+  for (const spot of homeFixtureSpots(baseHouse.spec)) {
+    if (spot.type !== type) continue;
+    if (Math.abs(fp.cx - spot.x) <= 0.3 && Math.abs(fp.cy - spot.y) <= 0.3) return spot;
+  }
+  return null;
+}
+function homeFixtureSpotFlag(piece, type, flagName) {
+  const spot = homeFixtureSpotAt(piece, type);
+  if (!spot) return true;
+  const site = base && base.getSite ? base.getSite() : null;
+  const s = site ? readHomeFixtureSite(site.id) : null;
+  return !!(s && s[flagName] && s[flagName][gateKeyOf(piece)]);
+}
+function campfireConsideredLit(piece) {
+  return homeFixtureSpotFlag(piece, 'campfire', 'campfire');
+}
+function boardRackConsideredRacked(piece) {
+  return homeFixtureSpotFlag(piece, 'board_rack', 'rack');
+}
+// Zone of a home fixture on the claimed starter-home site: 'interior' inside
+// the wall inner faces, 'porch' on the front apron, else ''. Used by the base
+// colliders (all home fixtures stop bodies) and by night raids (interior
+// fixtures are ransacked).
+function homeFixtureZoneOfPiece(piece) {
+  if (!piece || !baseHouse || !baseHouse.spec) return '';
+  if (!base || !base.isLoaded || !base.isLoaded()) return '';
+  const site = base.getSite ? base.getSite() : null;
+  if (!site || site.id !== baseHouse.siteId) return '';
+  if (!HOME_INTERIOR_TYPES.includes(piece.type)) return '';
+  const fp = base.footprint(piece.type, piece.cell, piece.rot);
+  if (!fp) return '';
+  const spec = baseHouse.spec;
+  const inner = homeInteriorBounds(spec);
+  if (fp.cx >= inner.x0 && fp.cx <= inner.x1 && fp.cy >= inner.y0 && fp.cy <= inner.y1) return 'interior';
+  const porch = homePorchBounds(spec);
+  if (fp.cx >= porch.x0 && fp.cx <= porch.x1 && fp.cy >= porch.y0 && fp.cy <= porch.y1) return 'porch';
+  return '';
+}
+// Safe interior stand for night raiders: the middle of the 1.2 m front-door
+// aisle, which home placement always keeps clear.
+function homeInteriorStandPoint(spec = baseHouse && baseHouse.spec) {
+  if (!spec || !spec.body || !spec.door_scene) return null;
+  return { x: spec.body.x1 - 1.0, y: spec.door_scene[1] };
+}
+// The placed workbench, bedroll, stash, water collector, campfire and board
+// rack inside the starter house and on its porch are usable with the one
+// context Use prompt, without build mode. The player and the fixture
+// footprint must be in the same zone (room or porch), within 2.6 m.
+function nearHomeFixture() {
+  if (!state.survival || !survival || buildMode || state.mode !== 'play') return null;
+  if (!base || !base.isLoaded || !base.isLoaded() || !baseHouse || !baseHouse.spec) return null;
+  const spec = baseHouse.spec;
+  const inner = homeInteriorBounds(spec);
+  const porch = homePorchBounds(spec);
+  const inInner = player.x >= inner.x0 && player.x <= inner.x1
+    && player.y >= inner.y0 && player.y <= inner.y1;
+  const inPorch = player.x >= porch.x0 && player.x <= porch.x1
+    && player.y >= porch.y0 && player.y <= porch.y1;
+  if (!inInner && !inPorch) return null;
+  let best = null, bestD = Infinity;
+  for (const p of base.listPieces()) {
+    if (!p || !(p.hp > 0)) continue;
+    if (!HOME_INTERIOR_TYPES.includes(p.type)) continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (!fp) continue;
+    const inInnerSpot = fp.cx >= inner.x0 && fp.cx <= inner.x1
+      && fp.cy >= inner.y0 && fp.cy <= inner.y1;
+    const inPorchSpot = fp.cx >= porch.x0 && fp.cx <= porch.x1
+      && fp.cy >= porch.y0 && fp.cy <= porch.y1;
+    const zone = inInnerSpot ? 'interior' : inPorchSpot ? 'porch' : '';
+    if (!zone) continue;
+    if (zone === 'interior' && !inInner) continue;
+    if (zone === 'porch' && !inPorch) continue;
+    const d = Math.hypot(player.x - fp.cx, player.y - fp.cy);
+    if (d > 2.6 || d >= bestD) continue;
+    bestD = d;
+    let kind, label;
+    if (p.type === 'workbench') { kind = 'workbench'; label = 'Workbench'; }
+    else if (p.type === 'bedroll') { kind = 'sleep'; label = 'Sleep'; }
+    else if (p.type === 'stash') { kind = 'stash'; label = 'Stash'; }
+    else if (p.type === 'water_collector') { kind = 'water'; label = 'Collect water'; }
+    else if (p.type === 'campfire') { kind = 'campfire'; label = 'Light campfire'; }
+    else { kind = 'rack'; label = 'Rack board'; }
+    best = { kind, label, piece: p };
+  }
+  return best;
+}
+function homeHudSay(text, secs) {
+  const msg = String(text || '').slice(0, 90);
+  try { if (survival && survival.hud && survival.hud.toast) survival.hud.toast(msg, secs || 2.2); else toast(msg, secs || 2.2); }
+  catch (e) { try { toast(msg, secs || 2.2); } catch (e2) { /* HUD is best effort */ } }
+}
 function salvageJunkHere() {
   if (!state.survival || !survival) return false;
   if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
@@ -9907,6 +10143,8 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
+  const homeFix = nearHomeFixture();
+  if (homeFix) return homeFix;
   // Starter sedan: Drive beside it, Park when stopped in it. A nearly
   // empty tank with a can in the haul refuels first, so the prompt
   // never strands the player in a dead car with fuel in hand.
@@ -9993,11 +10231,634 @@ function syncUseButton() {
   if (!useBtn || !state.survival || !survival) return;
   const act = survivalUseAction();
   if (useBtn.textContent !== act.label) useBtn.textContent = act.label;
+  const aria = act.kind ? act.label : 'Use';
+  if (useBtn.getAttribute('aria-label') !== aria) useBtn.setAttribute('aria-label', aria);
   const dis = !act.kind;
   if (useBtn.disabled !== dis) useBtn.disabled = dis;
 }
 window.__rsw.survivalUseAction = survivalUseAction;
 window.__rsw.survivalConsume = survivalConsume;
+
+// ---- home Use panel: workbench craft/salvage and Sleep confirmation ------
+let homeUsePanel = null, homeUseTitle = null, homeUseBody = null;
+let homePanelOpen = false, homePanelKind = '', homePanelPiece = null;
+
+function ensureHomeUsePanel() {
+  if (homeUsePanel || typeof document === 'undefined') return;
+  try {
+    if (!document.getElementById('rsw-home-use-style')) {
+      const st = document.createElement('style');
+      st.id = 'rsw-home-use-style';
+      st.textContent = `
+#rsw-home-use-panel { position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(430px, calc(100vw - 12px));
+  max-height: min(60vh, 420px); overflow: auto; z-index: 26; display: none;
+  box-sizing: border-box; padding: 10px; pointer-events: auto; touch-action: manipulation;
+  background: rgba(17,21,19,.97); color: #f1efe7; border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px; font-family: system-ui, sans-serif;
+  box-shadow: 0 -6px 22px rgba(0,0,0,.45); }
+#rsw-home-use-panel.open { display: block; }
+#rsw-home-use-panel .hu-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 6px; }
+#rsw-home-use-panel h2 { margin: 0; color: #ffd88a; font-size: 16px; line-height: 1.2; }
+#rsw-home-use-panel button { min-height: 44px; border-radius: 11px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.08); color: #f1efe7; font: 800 13px/1.2 system-ui, sans-serif;
+  padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#rsw-home-use-panel button:active { transform: scale(.985); }
+#rsw-home-use-panel .hu-close { width: auto; min-width: 64px; }
+#rsw-home-use-panel .hu-btn { display: block; width: 100%; margin: 6px 0 0; text-align: left; }
+#rsw-home-use-panel .hu-btn.hu-dim { opacity: .58; }
+#rsw-home-use-panel .hu-cost, #rsw-home-use-panel .hu-desc { display: block; margin-top: 2px;
+  font-size: 11.5px; font-weight: 600; color: #b8c5bd; }
+#rsw-home-use-panel .hu-cost { color: #ffd88a; }
+#rsw-home-use-panel .hu-note { margin: 4px 0 6px; font-size: 12px; line-height: 1.45; color: #d0d8d3; }
+#rsw-home-use-panel .hu-actions { display: flex; gap: 8px; margin-top: 8px; }
+#rsw-home-use-panel .hu-actions button { flex: 1 1 0; }
+body.build-mode #rsw-home-use-panel, body.photo-mode #rsw-home-use-panel,
+body:has(.overlay.open) #rsw-home-use-panel { display: none !important; }`;
+      document.head.appendChild(st);
+    }
+    homeUsePanel = document.createElement('div');
+    homeUsePanel.id = 'rsw-home-use-panel';
+    homeUsePanel.setAttribute('role', 'dialog');
+    homeUsePanel.setAttribute('aria-label', 'Home use');
+    const head = document.createElement('div');
+    head.className = 'hu-head';
+    homeUseTitle = document.createElement('h2');
+    homeUseTitle.id = 'rsw-home-use-title';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'hu-close';
+    close.textContent = 'Close';
+    close.setAttribute('aria-label', 'Close home actions');
+    close.addEventListener('click', closeHomeUsePanel);
+    head.append(homeUseTitle, close);
+    homeUseBody = document.createElement('div');
+    homeUseBody.id = 'rsw-home-use-body';
+    homeUsePanel.append(head, homeUseBody);
+    document.body.appendChild(homeUsePanel);
+  } catch (e) {
+    homeUsePanel = null; homeUseTitle = null; homeUseBody = null;
+  }
+}
+
+function closeHomeUsePanel() {
+  homePanelOpen = false;
+  homePanelKind = '';
+  homePanelPiece = null;
+  try { if (homeUsePanel) homeUsePanel.classList.remove('open'); } catch (e) { /* ignore */ }
+}
+
+function homeCostText(cost) {
+  const parts = Object.entries(cost || {}).map(([k, v]) => v + ' ' + k);
+  return parts.length ? parts.join(' + ') : 'free';
+}
+
+function renderWorkbenchPanel() {
+  if (!homeUsePanel || !homeUseBody || !homeUseTitle || !homePanelPiece) return;
+  homeUseTitle.textContent = 'Workbench';
+  homeUseBody.innerHTML = '';
+  const p = homePanelPiece;
+  const tier = tierOf(p);
+  const note = document.createElement('p');
+  note.className = 'hu-note';
+  note.textContent = 'Tier ' + tier + ' workbench — craft or salvage without entering build mode.';
+  homeUseBody.appendChild(note);
+  let recipes = [];
+  try { recipes = recipesForTier(tier); } catch (e) { recipes = []; }
+  if (!recipes.length) {
+    const none = document.createElement('p');
+    none.className = 'hu-note';
+    none.textContent = 'No recipes at this workbench tier.';
+    homeUseBody.appendChild(none);
+  }
+  for (const rec of recipes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hu-btn' + (canAfford(rec.cost) ? '' : ' hu-dim');
+    b.dataset.recipe = rec.id;
+    const name = document.createElement('span');
+    name.textContent = rec.name;
+    const cost = document.createElement('span');
+    cost.className = 'hu-cost';
+    cost.textContent = homeCostText(rec.cost);
+    const desc = document.createElement('span');
+    desc.className = 'hu-desc';
+    desc.textContent = rec.desc || '';
+    b.append(name, cost, desc);
+    b.setAttribute('aria-label', rec.name + ' — ' + (rec.desc || '') + ' — ' + homeCostText(rec.cost));
+    b.addEventListener('click', () => {
+      try { baseCraftRecipe(rec.id, p.index); } catch (e) { homeHudSay('Craft failed: ' + ((e && e.message) || e), 2.6); }
+      if (homePanelOpen) renderWorkbenchPanel();
+    });
+    homeUseBody.appendChild(b);
+  }
+  const salvage = document.createElement('button');
+  salvage.type = 'button';
+  salvage.className = 'hu-btn' + ((inventory.junk || 0) >= 3 ? '' : ' hu-dim');
+  salvage.dataset.action = 'salvage';
+  salvage.setAttribute('aria-label', 'Salvage junk — 3 junk');
+  salvage.textContent = 'Salvage junk · ' + homeCostText({ junk: 3 });
+  salvage.addEventListener('click', () => {
+    try { salvageJunkHere(); } catch (e) { homeHudSay('Salvage failed: ' + ((e && e.message) || e), 2.6); }
+    if (homePanelOpen) renderWorkbenchPanel();
+  });
+  homeUseBody.appendChild(salvage);
+}
+
+function openWorkbenchPanel(piece) {
+  if (!piece || piece.type !== 'workbench') { homeHudSay('Stand at a workbench inside the home', 2.2); return false; }
+  ensureHomeUsePanel();
+  if (!homeUsePanel) { homeHudSay('Workbench actions are not available on this screen', 2.4); return false; }
+  homePanelOpen = true;
+  homePanelKind = 'workbench';
+  homePanelPiece = piece;
+  renderWorkbenchPanel();
+  homeUsePanel.classList.add('open');
+  return true;
+}
+
+function openHomeSleepConfirm(piece) {
+  if (!piece || piece.type !== 'bedroll') { homeHudSay('Stand at the bed inside the home', 2.2); return false; }
+  ensureHomeUsePanel();
+  if (!homeUsePanel || !homeUseBody || !homeUseTitle) {
+    homeHudSay('Sleep is not available on this screen', 2.4);
+    return false;
+  }
+  homePanelOpen = true;
+  homePanelKind = 'sleep';
+  homePanelPiece = piece;
+  homeUseTitle.textContent = 'Sleep until dawn?';
+  homeUseBody.innerHTML = '';
+  const note = document.createElement('p');
+  note.className = 'hu-note';
+  note.textContent = 'Confirm once: advance to the next dawn, restore health and stamina, pause needs while sleeping, and save the day with the dawn report. The base stays comfortable for the board buff.';
+  homeUseBody.appendChild(note);
+  const row = document.createElement('div');
+  row.className = 'hu-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.setAttribute('aria-label', 'Cancel sleep');
+  cancel.addEventListener('click', closeHomeUsePanel);
+  const sleep = document.createElement('button');
+  sleep.type = 'button';
+  sleep.id = 'rsw-sleep-confirm';
+  sleep.textContent = 'Sleep until dawn';
+  sleep.setAttribute('aria-label', 'Sleep until dawn');
+  sleep.addEventListener('click', () => {
+    let ok = false;
+    try { ok = sleepToDawn(homePanelPiece); } catch (e) { homeHudSay('Sleep failed: ' + ((e && e.message) || e), 2.6); }
+    if (ok) closeHomeUsePanel();
+  });
+  row.append(cancel, sleep);
+  homeUseBody.appendChild(row);
+  homeUsePanel.classList.add('open');
+  return true;
+}
+
+// ---- home fixture Use actions: stash, water collector, campfire, board rack --
+const HOME_WATER_COLLECT_UNITS = 2;
+const HOME_STASH_HAUL_KEYS = Object.freeze(['food', 'water', 'fuel']);
+
+function homeStashText(values) {
+  const parts = STASH_RES_KEYS.filter(k => (values[k] || 0) > 0)
+    .map(k => (values[k] || 0) + ' ' + k);
+  return parts.length ? parts.join(', ') : 'empty';
+}
+
+function homeFixtureUse(piece, type, kind, unavailableMsg, standMsg) {
+  if (!state.survival || !survival || state.mode !== 'play' || buildMode || photoMode) {
+    homeHudSay(unavailableMsg, 2.2);
+    return null;
+  }
+  if (!base || !baseReady || !baseHouse) {
+    homeHudSay('Base data still loading…', 2.2);
+    return null;
+  }
+  const site = base.getSite ? base.getSite() : null;
+  if (!site || site.id !== baseHouse.siteId) {
+    homeHudSay(standMsg, 2.2);
+    sound('build-error');
+    return null;
+  }
+  const near = nearHomeFixture();
+  if (!piece || piece.type !== type || !near || near.kind !== kind
+      || !near.piece || (piece.index !== undefined && near.piece.index !== piece.index)) {
+    homeHudSay(standMsg, 2.2);
+    sound('build-error');
+    return null;
+  }
+  return { site, near };
+}
+
+function renderStashPanel() {
+  if (!homeUsePanel || !homeUseBody || !homeUseTitle || !homePanelPiece) return;
+  homeUseTitle.textContent = 'Stash';
+  homeUseBody.innerHTML = '';
+  const site = base && base.getSite ? base.getSite() : null;
+  if (!site) {
+    const none = document.createElement('p');
+    none.className = 'hu-note';
+    none.textContent = 'Stash needs a claimed base.';
+    homeUseBody.appendChild(none);
+    return;
+  }
+  const held = stashHeldForSite(site.id);
+  const carried = carriedStashValues();
+  const heldText = homeStashText(held);
+  const carriedText = homeStashText(carried);
+  const note = document.createElement('p');
+  note.className = 'hu-note';
+  note.textContent = 'Stored: ' + heldText + ' · Carried: ' + carriedText
+    + '. Deposit moves what you carry into the stash; withdraw moves it back.';
+  homeUseBody.appendChild(note);
+  const piece = homePanelPiece;
+  const deposit = document.createElement('button');
+  deposit.type = 'button';
+  deposit.className = 'hu-btn' + (homeStashText(carried) === 'empty' ? ' hu-dim' : '');
+  deposit.dataset.action = 'deposit';
+  deposit.textContent = 'Deposit all';
+  deposit.setAttribute('aria-label', 'Deposit all carried resources into the stash'
+    + (carriedText === 'empty' ? ' — nothing carried' : ' — ' + carriedText));
+  deposit.addEventListener('click', () => {
+    try { depositAllToStash(piece); } catch (e) { homeHudSay('Deposit failed: ' + ((e && e.message) || e), 2.6); }
+    if (homePanelOpen) renderStashPanel();
+  });
+  homeUseBody.appendChild(deposit);
+  const withdraw = document.createElement('button');
+  withdraw.type = 'button';
+  withdraw.className = 'hu-btn' + (heldText === 'empty' ? ' hu-dim' : '');
+  withdraw.dataset.action = 'withdraw';
+  withdraw.textContent = 'Withdraw all';
+  withdraw.setAttribute('aria-label', 'Withdraw all stored resources from the stash'
+    + (heldText === 'empty' ? ' — stash is empty' : ' — ' + heldText));
+  withdraw.addEventListener('click', () => {
+    try { withdrawAllFromStash(piece); } catch (e) { homeHudSay('Withdraw failed: ' + ((e && e.message) || e), 2.6); }
+    if (homePanelOpen) renderStashPanel();
+  });
+  homeUseBody.appendChild(withdraw);
+}
+
+function openStashPanel(piece) {
+  if (!piece || piece.type !== 'stash') { homeHudSay('Stand at the stash inside the home', 2.2); return false; }
+  ensureHomeUsePanel();
+  if (!homeUsePanel) { homeHudSay('Stash actions are not available on this screen', 2.4); return false; }
+  homePanelOpen = true;
+  homePanelKind = 'stash';
+  homePanelPiece = piece;
+  renderStashPanel();
+  homeUsePanel.classList.add('open');
+  return true;
+}
+
+function depositAllToStash(piece) {
+  const ctx = homeFixtureUse(piece, 'stash', 'stash', 'Stash is not available now', 'Stand at the stash to deposit');
+  if (!ctx) return false;
+  const carried = carriedStashValues();
+  const change = {};
+  let total = 0;
+  for (const k of STASH_RES_KEYS) {
+    const n = carried[k] || 0;
+    if (n > 0) { change[k] = n; total += n; }
+  }
+  if (!total) { homeHudSay('Nothing carried to deposit', 2.2); sound('build-error'); return false; }
+  const loot = survival.loot && typeof survival.loot.inventory === 'function' ? survival.loot : null;
+  const haulBefore = loot ? loot.inventory() : null;
+  if (haulBefore && (typeof loot.load !== 'function' || typeof loot.serialize !== 'function')) {
+    homeHudSay('Deposit failed — haul cannot be updated', 2.6);
+    sound('build-error');
+    return false;
+  }
+  const invBefore = {};
+  for (const k of RESOURCE_IDS) invBefore[k] = inventory[k] || 0;
+  const haulAfter = haulBefore ? { ...haulBefore } : null;
+  let haulChanged = false;
+  const hs = homeFixtureSite(ctx.site.id);
+  const heldBefore = { ...hs.stash };
+  for (const [k, n] of Object.entries(change)) {
+    const w = Math.min(n, Math.max(0, Math.round(Number(inventory[k]) || 0)));
+    if (w > 0) inventory[k] = Math.max(0, (inventory[k] || 0) - w);
+    let left = n - w;
+    if (left > 0 && haulAfter) {
+      const h = Math.min(left, Math.max(0, Math.round(Number(haulAfter[k]) || 0)));
+      if (h > 0) {
+        haulAfter[k] = Math.max(0, (haulAfter[k] || 0) - h);
+        haulChanged = true;
+        left -= h;
+      }
+    }
+    hs.stash[k] = Math.max(0, Math.round(Number(hs.stash[k]) || 0) + n - left);
+  }
+  if (haulChanged) {
+    try {
+      loot.load({ inventory: haulAfter, empty: loot.serialize().empty });
+      lastHaulSeen = loot.inventory();
+    } catch (e) {
+      for (const k of RESOURCE_IDS) inventory[k] = invBefore[k];
+      for (const k of Object.keys(hs.stash)) delete hs.stash[k];
+      Object.assign(hs.stash, heldBefore);
+      try {
+        loot.load({ inventory: haulBefore, empty: loot.serialize().empty });
+        lastHaulSeen = loot.inventory();
+      } catch (e2) { /* restore best effort */ }
+      homeHudSay('Deposit failed: ' + ((e && e.message) || e), 2.6);
+      sound('build-error');
+      return false;
+    }
+  }
+  if (!saveInventory()) {
+    for (const k of RESOURCE_IDS) inventory[k] = invBefore[k];
+    for (const k of Object.keys(hs.stash)) delete hs.stash[k];
+    Object.assign(hs.stash, heldBefore);
+    if (haulChanged && haulBefore) {
+      try {
+        loot.load({ inventory: haulBefore, empty: loot.serialize().empty });
+        lastHaulSeen = loot.inventory();
+      } catch (e) { /* restore best effort */ }
+    }
+    saveProfileNow();
+    homeHudSay('Deposit not saved — nothing moved', 2.8);
+    sound('build-error');
+    return false;
+  }
+  refreshPalette();
+  syncBaseStash();
+  const line = Object.entries(change).map(([k, n]) => n + ' ' + k).join(', ');
+  homeHudSay('Deposited ' + line, 2.2);
+  sound('build-place');
+  return true;
+}
+
+function withdrawAllFromStash(piece) {
+  const ctx = homeFixtureUse(piece, 'stash', 'stash', 'Stash is not available now', 'Stand at the stash to withdraw');
+  if (!ctx) return false;
+  const hs = homeFixtureSite(ctx.site.id);
+  const held = normalizeStash(hs.stash);
+  const change = {};
+  let total = 0;
+  for (const k of STASH_RES_KEYS) {
+    const n = held[k] || 0;
+    if (n > 0) { change[k] = n; total += n; }
+  }
+  if (!total) { homeHudSay('Stash is empty', 2.2); sound('build-error'); return false; }
+  const loot = survival.loot && typeof survival.loot.inventory === 'function' ? survival.loot : null;
+  const haulBefore = loot ? loot.inventory() : null;
+  const needsHaul = Object.keys(change).some(k => HOME_STASH_HAUL_KEYS.includes(k));
+  if (needsHaul && (!loot || !haulBefore || typeof loot.load !== 'function' || typeof loot.serialize !== 'function')) {
+    homeHudSay('Withdraw failed — no haul to carry it', 2.6);
+    sound('build-error');
+    return false;
+  }
+  const invBefore = {};
+  for (const k of RESOURCE_IDS) invBefore[k] = inventory[k] || 0;
+  const haulAfter = haulBefore ? { ...haulBefore } : null;
+  let haulChanged = false;
+  const heldBefore = { ...hs.stash };
+  for (const [k, n] of Object.entries(change)) {
+    hs.stash[k] = 0;
+    if (haulAfter && HOME_STASH_HAUL_KEYS.includes(k)) {
+      haulAfter[k] = Math.max(0, Math.round(Number(haulAfter[k]) || 0)) + n;
+      haulChanged = true;
+    } else {
+      inventory[k] = Math.max(0, Math.round(Number(inventory[k]) || 0)) + n;
+    }
+  }
+  if (haulChanged) {
+    try {
+      loot.load({ inventory: haulAfter, empty: loot.serialize().empty });
+      lastHaulSeen = loot.inventory();
+    } catch (e) {
+      for (const k of RESOURCE_IDS) inventory[k] = invBefore[k];
+      for (const k of Object.keys(hs.stash)) delete hs.stash[k];
+      Object.assign(hs.stash, heldBefore);
+      try {
+        loot.load({ inventory: haulBefore, empty: loot.serialize().empty });
+        lastHaulSeen = loot.inventory();
+      } catch (e2) { /* restore best effort */ }
+      homeHudSay('Withdraw failed: ' + ((e && e.message) || e), 2.6);
+      sound('build-error');
+      return false;
+    }
+  }
+  if (!saveInventory()) {
+    for (const k of RESOURCE_IDS) inventory[k] = invBefore[k];
+    for (const k of Object.keys(hs.stash)) delete hs.stash[k];
+    Object.assign(hs.stash, heldBefore);
+    if (haulChanged && haulBefore) {
+      try {
+        loot.load({ inventory: haulBefore, empty: loot.serialize().empty });
+        lastHaulSeen = loot.inventory();
+      } catch (e) { /* restore best effort */ }
+    }
+    saveProfileNow();
+    homeHudSay('Withdraw not saved — nothing moved', 2.8);
+    sound('build-error');
+    return false;
+  }
+  refreshPalette();
+  syncBaseStash();
+  const line = Object.entries(change).map(([k, n]) => n + ' ' + k).join(', ');
+  homeHudSay('Withdrew ' + line, 2.2);
+  sound('build-place');
+  return true;
+}
+
+function collectWaterHere(piece) {
+  const ctx = homeFixtureUse(piece, 'water_collector', 'water',
+    'Water collector is not available now', 'Stand at the water collector');
+  if (!ctx) return false;
+  const loot = survival.loot;
+  if (!loot || typeof loot.inventory !== 'function' || typeof loot.load !== 'function'
+      || typeof loot.serialize !== 'function') {
+    homeHudSay('No haul to carry the water', 2.2);
+    sound('build-error');
+    return false;
+  }
+  const hs = homeFixtureSite(ctx.site.id);
+  const key = gateKeyOf(piece);
+  if (Number(hs.water[key]) === survivalDay) {
+    homeHudSay('Water collector is empty until dawn', 2.2);
+    sound('build-error');
+    return false;
+  }
+  const before = loot.inventory();
+  const after = { ...before };
+  after.water = Math.max(0, Math.round(Number(after.water) || 0)) + HOME_WATER_COLLECT_UNITS;
+  const dayBefore = hs.water[key];
+  try {
+    loot.load({ inventory: after, empty: loot.serialize().empty });
+    lastHaulSeen = loot.inventory();
+  } catch (e) {
+    homeHudSay('Collect failed: ' + ((e && e.message) || e), 2.6);
+    sound('build-error');
+    return false;
+  }
+  hs.water[key] = survivalDay;
+  if (!saveProfileNow()) {
+    if (dayBefore === undefined) delete hs.water[key]; else hs.water[key] = dayBefore;
+    try {
+      loot.load({ inventory: before, empty: loot.serialize().empty });
+      lastHaulSeen = loot.inventory();
+    } catch (e) { /* restore best effort */ }
+    saveProfileNow();
+    homeHudSay('Collect not saved — water stayed in the collector', 2.8);
+    sound('build-error');
+    return false;
+  }
+  homeHudSay('Collected ' + HOME_WATER_COLLECT_UNITS + ' water', 2.2);
+  sound('build-place');
+  return true;
+}
+
+function lightCampfireHere(piece) {
+  const ctx = homeFixtureUse(piece, 'campfire', 'campfire',
+    'Campfire is not available now', 'Stand at the campfire to light it');
+  if (!ctx) return false;
+  const hs = homeFixtureSite(ctx.site.id);
+  const key = gateKeyOf(piece);
+  if (hs.campfire[key]) {
+    homeHudSay('Campfire is already lit', 2.2);
+    sound('build-error');
+    return false;
+  }
+  hs.campfire[key] = true;
+  if (!saveProfileNow()) {
+    delete hs.campfire[key];
+    saveProfileNow();
+    homeHudSay('Light failed — campfire not saved', 2.8);
+    sound('build-error');
+    return false;
+  }
+  vfxFireT = 0; // smoke, embers and the warm light pick it up on the next tick
+  homeHudSay('Campfire lit', 2.2);
+  sound('build-place');
+  return true;
+}
+
+function rackBoardHere(piece) {
+  const ctx = homeFixtureUse(piece, 'board_rack', 'rack',
+    'Board rack is not available now', 'Stand at the board rack to rack the board');
+  if (!ctx) return false;
+  const hs = homeFixtureSite(ctx.site.id);
+  const key = gateKeyOf(piece);
+  if (hs.rack[key]) {
+    homeHudSay('Board is already racked', 2.2);
+    sound('build-error');
+    return false;
+  }
+  hs.rack[key] = true;
+  if (!saveProfileNow()) {
+    delete hs.rack[key];
+    saveProfileNow();
+    homeHudSay('Rack failed — board not saved', 2.8);
+    sound('build-error');
+    return false;
+  }
+  homeHudSay('Board racked', 2.2);
+  sound('build-place');
+  return true;
+}
+
+function tickHomeUsePanel() {
+  if (!homePanelOpen) return;
+  if (state.mode !== 'play' || !state.survival || buildMode || photoMode || !survival) {
+    closeHomeUsePanel();
+    return;
+  }
+  const near = nearHomeFixture();
+  if (!near || near.kind !== homePanelKind || !homePanelPiece
+      || !near.piece || near.piece.index !== homePanelPiece.index) closeHomeUsePanel();
+}
+
+function sleepToDawn(piece) {
+  if (!state.survival || !survival || state.mode !== 'play') return false;
+  const near = nearHomeFixture();
+  if (!piece || piece.type !== 'bedroll' || !near || near.kind !== 'sleep'
+      || !near.piece || near.piece.index !== piece.index) {
+    homeHudSay('Stand at the bed to sleep', 2.2);
+    sound('build-error');
+    return false;
+  }
+  const hungerBefore = state.hunger;
+  const thirstBefore = state.thirst;
+  const dawnDay = survivalDay + 1;
+  if (!saveSurvivalStore({ day: dawnDay, emptied: [] })) {
+    homeHudSay('Dawn not saved — still night', 3);
+    sound('build-error');
+    return false;
+  }
+  dawnWarned = false;
+  try { if (survival.nightRaid) survival.nightRaid.atDawn(); } catch (e) { /* raid still leaves safely */ }
+  raidEndedAtDawn = true;
+  setRaidWarningUi(false);
+  survival.cycle = 0;
+  survivalDay = dawnDay;
+  if (window.__rsw) window.__rsw.survivalDay = survivalDay;
+  try {
+    if (lootDirector && lootDirectorReady) {
+      lootDirector.onDawn(survivalDay);
+      if (survival.loot && survival.loot.refreshPlaces) survival.loot.refreshPlaces();
+    } else if (survival.loot && survival.loot.load) {
+      survival.loot.load({ inventory: survival.loot.inventory(), empty: [] });
+    }
+  } catch (e) { /* keep current loot; next dawn retries */ }
+  if (siegeDirector && siegeDirectorReady) {
+    try { siegeDirector.rolloverDay(survivalDay); } catch (e) { /* forecast stays */ }
+  }
+  let weatherWorn = false;
+  if (baseHouse) {
+    try { weatherWorn = baseHouse.weatherWear(0.03); } catch (e) { weatherWorn = false; }
+    if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+    try { survivalProfile.flags.baseHouse = baseHouse.serialize(); } catch (e) { /* keep last house state */ }
+  }
+  const comfortNow = computeComfort();
+  state.boardBuffDay = survivalDay; // sleeping in the bed is rested comfort for the new day
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.comfortBuffDay = state.boardBuffDay;
+  survivalProfile.flags.comfort = { ...comfortNow, buff: true, slept: true, score: Math.max(3, comfortNow.score) };
+  state.health = 100;
+  state.stamina = 100;
+  state.hunger = hungerBefore; // needs pause while sleeping
+  state.thirst = thirstBefore;
+  saveProfileNow();
+  lastHaulSeen = null;
+  raidAutoResolved = false;
+  raidGoldenWarned = false;
+  raidDuskWarned = false;
+  raidObjectiveHold = '';
+  hideRaidBanner();
+  if (survival.hud) {
+    try { survival.hud.setDay(survivalDay); } catch (e) { /* HUD best effort */ }
+    try { survival.hud.setNeeds({ health: state.health, stamina: state.stamina, hunger: state.hunger, thirst: state.thirst }); } catch (e) {}
+  }
+  syncVehButtons();
+  if (base) refreshPalette();
+  let dawnReport = null;
+  try { dawnReport = loadSurvivalStore().lastReport || sanitizeSurvivalReport(lastRaidReport); } catch (e) { dawnReport = null; }
+  const lines = [];
+  if (dawnReport && Array.isArray(dawnReport.lines)) lines.push(...dawnReport.lines);
+  if (weatherWorn) lines.push('Weather wear: barricades lost a little HP.');
+  lines.push('Slept until dawn — health and stamina restored.');
+  const comfortLine = 'Comfortable base: board buff today.';
+  if (survival.hud) {
+    try {
+      survival.hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: lines.slice(0, 12), seconds: 6 });
+      survival.hud.toast('Dawn — day ' + survivalDay + '. ' + comfortLine, 4.5);
+    } catch (e) { try { toast('Dawn — day ' + survivalDay + '.', 4); } catch (e2) {} }
+  } else {
+    try { toast('Dawn — day ' + survivalDay + '. ' + comfortLine, 4.5); } catch (e) { /* HUD best effort */ }
+  }
+  lastRaidReport = null;
+  try { saveSurvivalStore({ lastReport: null }); } catch (e) { /* dawn still saved above */ }
+  if (survival.swarm) { try { survival.swarm.clear(); } catch (e) {} }
+  try {
+    survival.night.setProgress(0);
+    raidTelegraphTick(0);
+  } catch (e) { /* night visuals refresh next frame */ }
+  sound('point');
+  return true;
+}
 
 // The survival HUD changes slowly: 5 updates a second is enough and keeps DOM
 // writes off the render path.
@@ -10061,6 +10922,7 @@ function tickWeather(dt) {
 
 function tickUi(dt) {
   tickWeather(dt);
+  tickHomeUsePanel();
   if (state.messageTimer > 0) {
     state.messageTimer -= dt;
     if (state.messageTimer <= 0) toastEl.style.opacity = '0';
@@ -11454,6 +12316,7 @@ function update(dt, clockDt) {
           let best = null, bestD = Infinity;
           for (const pc of base.listPieces()) {
             if (pc.type !== 'campfire' || pc.hp <= 0) continue;
+            if (!campfireConsideredLit(pc)) continue;
             const fp = base.footprint(pc.type, pc.cell, pc.rot);
             if (!fp) continue;
             const d = (fp.cx - player.x) * (fp.cx - player.x) + (fp.cy - player.y) * (fp.cy - player.y);
@@ -11621,6 +12484,51 @@ const camPos = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 let camReady = false;
 
+// Room-aware camera zone for the starter home. Inside uses the 3D wall/door/
+// ceiling bounds, not the 2D town footprint ray: the room clamp keeps the
+// camera under the 2.7 m ceiling and inside the wall inner faces, and the door
+// threshold hands it smoothly through the 1.2 m front opening.
+function homeCameraZone() {
+  if (!baseHouse || !baseHouse.spec) return null;
+  const spec = baseHouse.spec;
+  const inner = homeInteriorBounds(spec);
+  const x = player.x, y = player.y;
+  const inside = x >= inner.x0 - 0.02 && x <= inner.x1 + 0.02
+    && y >= inner.y0 - 0.02 && y <= inner.y1 + 0.02;
+  const door = spec.door_scene;
+  const inDoor = !inside && x >= spec.body.x1 - 0.9 && x <= spec.body.x1 + 1.1
+    && Math.abs(y - door[1]) <= 0.9;
+  if (!inside && !inDoor) return null;
+  const floor = groundHeight(spec.root_scene[0], spec.root_scene[1]);
+  return { inside, door: inDoor, inner, floor: Number.isFinite(floor) ? floor : 0 };
+}
+
+function keepHomeCamera(pos, zone) {
+  if (!zone) return;
+  if (zone.inside) {
+    const m = 0.26;
+    pos.x = clamp(pos.x, zone.inner.x0 + m, zone.inner.x1 - m);
+    pos.z = clamp(pos.z, -zone.inner.y1 + m, -zone.inner.y0 - m);
+  }
+  const floor = groundHeight(pos.x, -pos.z) + 0.04;
+  const lo = floor + 0.32;
+  const hi = Math.max(lo, zone.floor + 2.42);
+  pos.y = clamp(pos.y, lo, hi);
+}
+
+function keepHomeWant(w, zone) {
+  if (!zone) return;
+  if (zone.inside) {
+    const m = 0.26;
+    w[0] = clamp(w[0], zone.inner.x0 + m, zone.inner.x1 - m);
+    w[2] = clamp(w[2], -zone.inner.y1 + m, -zone.inner.y0 - m);
+  }
+  const floor = groundHeight(w[0], -w[2]) + 0.04;
+  const lo = floor + 0.32;
+  const hi = Math.max(lo, zone.floor + 2.42);
+  w[1] = clamp(w[1], lo, hi);
+}
+
 function updateCamera(dt) {
   if (compare.active) {
     const spot = compare.spot;
@@ -11642,6 +12550,8 @@ function updateCamera(dt) {
   const dist = V.cam * camLook.zoom * spdPull;
   const baseAz = player.h + camLook.yaw;
   const px = player.x, py = player.y, pz = -py;
+  const homeCam = homeCameraZone();
+  const indoorRay = !!(homeCam && (homeCam.inside || homeCam.door));
 
   const back = dist * (1 - camLook.pitch * 0.3);
   // Camera collision (2.5D): find the first building footprint the camera
@@ -11676,7 +12586,9 @@ function updateCamera(dt) {
   };
   // A roof rail puts the rider above the footprint, so the 2D wall ray would
   // pull the camera into the roof. Let the roof camera sit back and show the rail.
-  const roofCam = !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
+  // Indoors/door threshold also skip the 2D footprint ray: the room clamp below
+  // uses the 3D house walls, ceiling and doorway instead.
+  const roofCam = indoorRay || !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
   let camAz = baseAz;
   const hitT = roofCam ? Infinity : rayBack(camAz);
   let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
@@ -11704,6 +12616,7 @@ function updateCamera(dt) {
   const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1) + closeIn * 1.1;
   const base = player.z + player.lift + trick.air;
   const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
+  keepHomeWant(wantPos, homeCam);
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
   // Keep the look-ahead point on the player side of the (possibly clamped)
   // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
@@ -11725,19 +12638,23 @@ function updateCamera(dt) {
     const k2 = 1 - Math.exp(-dt * 11);
     camTarget.set(lerp(camTarget.x, wantLook[0], k2), lerp(camTarget.y, wantLook[1], k2),
                   lerp(camTarget.z, wantLook[2], k2));
+    keepHomeCamera(camPos, homeCam);
     // Safety snap (inward only): keep the smoothed camera in front of any
     // wall along its current offset too, so a fast turn or a side swing can
     // never drag it through a rect. Outward recovery stays on the lerp above.
-    const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
-    const curD = Math.hypot(ox, oy);
-    if (curD > 1e-6) {
-      const offAz = Math.atan2(-ox / curD, -oy / curD);
-      const offHit = roofCam ? Infinity : rayBack(offAz);
-      const offMax = offHit === Infinity ? allowedBack
-        : Math.min(allowedBack, Math.max(0.02, offHit));
-      if (curD > offMax) {
-        camPos.x = px + ox * offMax / curD;
-        camPos.z = pz - oy * offMax / curD;
+    // Indoors/door uses the 3D room clamp, not this 2D footprint ray.
+    if (!indoorRay) {
+      const ox = camPos.x - px, oy = pz - camPos.z; // map-plane offset (z is -y)
+      const curD = Math.hypot(ox, oy);
+      if (curD > 1e-6) {
+        const offAz = Math.atan2(-ox / curD, -oy / curD);
+        const offHit = roofCam ? Infinity : rayBack(offAz);
+        const offMax = offHit === Infinity ? allowedBack
+          : Math.min(allowedBack, Math.max(0.02, offHit));
+        if (curD > offMax) {
+          camPos.x = px + ox * offMax / curD;
+          camPos.z = pz - oy * offMax / curD;
+        }
       }
     }
   }
@@ -12458,7 +13375,7 @@ function initSurvival(poisData, siteData) {
     },
     getPieces: () => raidDefensePieces(),
     footprintOf: (p) => raidFootprintOf(p),
-        getObstacles: () => housePathObstacles(),
+    getObstacles: () => houseObstacleRects(),
     collideBody: (x, y, r) => collideBodyPush(x, y, r),
     actorModel: (index) => {
       const keys = ['night', 'nightB', 'nightC'];

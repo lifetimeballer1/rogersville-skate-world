@@ -3,9 +3,10 @@
 // Pure scene logic with injected callbacks (no DOM, no game state, no base
 // internals). A small group spawns near the claimed base at nightfall, walks
 // to the weakest intact barrier (wall, gate, closed door or fence), hits it
-// for a while, then either breaks in, takes from the stash and leaves, or
-// leaves at dawn. No whole-map pathfinding: the spawn ring is 26 m around the
-// base centre.
+// for a while, then either breaks in, ransacks the home interior fixtures
+// (pieces marked homeInterior, using the same applyDamage path and aisle
+// stand), takes from the stash and leaves, or leaves at dawn. No whole-map
+// pathfinding: the spawn ring is 26 m around the base centre.
 //
 // All failures are reported through callbacks; the module never throws into
 // the game loop. SIEGE extends the raid with forecast/plan hooks, seeded rng
@@ -208,6 +209,9 @@ export function createNightRaid(opts = {}) {
   let targetIndex = -1;
   let stashIndex = -1;
   let breached = false;
+  let interiorMode = false;
+  let interiorTargetIndex = -1;
+  let stashHitDone = false;
   let stolen = null;
   let report = null;
   let reportSaved = false;
@@ -397,6 +401,29 @@ export function createNightRaid(opts = {}) {
     return pieces.find((p) => p && p.type === 'stash' && p.hp > 0) || null;
   }
 
+  // Home interior fixtures (marked by the shell with homeInterior): after a
+  // breach the raiders ransack them with the same hit loop and applyDamage
+  // path (tier and repair rules stay in base.js). The stash stays the steal
+  // target and is hit once on arrival before the steal.
+  const INTERIOR_TARGET_ORDER = ['workbench', 'water_collector', 'campfire', 'garden_plot', 'bedroll', 'board_rack'];
+  function isHomeInterior(piece) {
+    return !!(piece && piece.homeInterior);
+  }
+  function interiorCandidates(pieces) {
+    return (pieces || []).filter((p) => p && p.homeInterior && p.type !== 'stash' && p.hp > 0)
+      .sort((a, b) => {
+        const ai = INTERIOR_TARGET_ORDER.indexOf(a.type);
+        const bi = INTERIOR_TARGET_ORDER.indexOf(b.type);
+        const ao = ai < 0 ? INTERIOR_TARGET_ORDER.length : ai;
+        const bo = bi < 0 ? INTERIOR_TARGET_ORDER.length : bi;
+        if (ao !== bo) return ao - bo;
+        return (Number(a.index) || 0) - (Number(b.index) || 0);
+      });
+  }
+  function pickInteriorTarget(pieces) {
+    return interiorCandidates(pieces)[0] || null;
+  }
+
   // Standing point for any target. House openings expose an authored approach
   // point outside the front wall (always on the east yard side); base pieces
   // use the side facing the actor. Actors fan sideways so they do not stack.
@@ -407,6 +434,13 @@ export function createNightRaid(opts = {}) {
       const nx = Number.isFinite(Number(ap.nx)) ? Number(ap.nx) : 0;
       const ny = Number.isFinite(Number(ap.ny)) ? Number(ap.ny) : 0;
       return { x: Number(ap.x) + (-ny) * side, y: Number(ap.y) + nx * side };
+    }
+    if (piece && piece.homeStand && Number.isFinite(Number(piece.homeStand.x))
+        && Number.isFinite(Number(piece.homeStand.y))) {
+      // Home interior targets use the clear front-door aisle stand; fan along
+      // the aisle only enough to keep the bodies apart.
+      const lane = ((index % 3) - 1) * 0.08;
+      return { x: Number(piece.homeStand.x), y: Number(piece.homeStand.y) + lane };
     }
     const fp = footprintOf(piece);
     if (!fp) return { x: fromX, y: fromY };
@@ -423,7 +457,8 @@ export function createNightRaid(opts = {}) {
     const out = extraObstacles();
     for (const p of pieces) {
       if (!p || p.index === targetIdx) continue;
-      if (!BARRIER_TYPES.includes(p.type) || !(p.hp > 0)) continue;
+      if (!BARRIER_TYPES.includes(p.type) && !p.homeFixture && !p.homeInterior) continue;
+      if (!(p.hp > 0)) continue;
       if (p.houseOpening) continue;
       if ((p.type === 'door' || p.type === 'gate') && opts.isGateOpen && opts.isGateOpen(p)) continue;
       const fp = footprintOf(p);
@@ -561,9 +596,33 @@ export function createNightRaid(opts = {}) {
     return report;
   }
 
-  function breachOrLeave() {
-    breached = true;
-    emitBreached(targetIndex, undefined);
+  function setupInteriorTarget(target, pieces) {
+    interiorMode = true;
+    interiorTargetIndex = target.index;
+    targetIndex = target.index;
+    phase = 'walking';
+    for (const a of actors) {
+      a.state = 'walking';
+      a.targetIndex = target.index;
+      a.standX = null; a.standY = null; a.path = null; a.pathIdx = 0;
+      const sp = actorStand(a, target);
+      a.standX = sp.x; a.standY = sp.y;
+      const path = planPath(a.x, a.y, a.standX, a.standY, obstaclesFor(target.index, pieces));
+      a.path = path || [{ x: a.standX, y: a.standY }];
+      a.pathIdx = 0;
+    }
+  }
+
+  function beginInteriorRaid() {
+    const pieces = piecesNow();
+    const target = pickInteriorTarget(pieces);
+    if (!target) return false;
+    setupInteriorTarget(target, pieces);
+    return true;
+  }
+
+  function goStashOrLeave() {
+    interiorMode = false;
     const pieces = piecesNow();
     const stash = intactStash(pieces);
     if (stash) {
@@ -574,6 +633,7 @@ export function createNightRaid(opts = {}) {
         const sp = actorStand(a, stash);
         a.standX = sp.x; a.standY = sp.y;
         a.path = null; a.pathIdx = 0;
+        a.targetIndex = stash.index;
       }
       banner('Raiders broke in — they are going for your stash!', 4);
       lastDamageNote = 'broken-in';
@@ -585,6 +645,29 @@ export function createNightRaid(opts = {}) {
     }
   }
 
+  function onInteriorTargetDestroyed(piece) {
+    const pieces = piecesNow();
+    const next = pickInteriorTarget(pieces);
+    if (next) {
+      if (piece) banner('Raiders smashed the ' + labelOf(piece) + '!', 3.5);
+      setupInteriorTarget(next, pieces);
+      return;
+    }
+    if (piece) banner('Raiders smashed the ' + labelOf(piece) + '!', 3.5);
+    goStashOrLeave();
+  }
+
+  function breachOrLeave() {
+    breached = true;
+    emitBreached(targetIndex, undefined);
+    if (beginInteriorRaid()) {
+      banner('Raiders broke in — they are inside your home!', 4);
+      lastDamageNote = 'broken-in';
+      return;
+    }
+    goStashOrLeave();
+  }
+
   function onBarrierDestroyed(piece, hit) {
     if (breached) return;
     breached = true;
@@ -594,9 +677,9 @@ export function createNightRaid(opts = {}) {
     breachOrLeave();
   }
 
-  function hitBarrier(a, piece) {
-    if (!piece || piece.hp <= 0) return;
-    if (typeof opts.applyDamage !== 'function') return;
+  function applyPieceDamage(a, piece) {
+    if (!piece || piece.hp <= 0) return null;
+    if (typeof opts.applyDamage !== 'function') return null;
     let hit = null;
     try { hit = opts.applyDamage(piece.index, a.damage); } catch (e) { hit = null; }
     if (!hit || !hit.ok) {
@@ -604,7 +687,7 @@ export function createNightRaid(opts = {}) {
         lastDamageNote = 'damage-failed';
         banner('Damage not saved — raiders could not hurt the ' + labelOf(piece) + '.', 3.5);
       }
-      return;
+      return null;
     }
     emit('raid:hit', {
       day: startedDay,
@@ -615,11 +698,26 @@ export function createNightRaid(opts = {}) {
       maxHp: Number.isFinite(Number(hit.maxHp)) ? Number(hit.maxHp) : maxHpOf(piece),
       destroyed: !!hit.destroyed,
     });
+    return hit;
+  }
+
+  function hitBarrier(a, piece) {
+    const hit = applyPieceDamage(a, piece);
+    if (!hit) return;
     if (hit.destroyed) {
       onBarrierDestroyed(piece, hit);
     } else {
       recordDamage(hit, piece);
     }
+  }
+
+  // Interior fixture hit: the damage log drives the report; the next-frame
+  // target check picks the following fixture or moves on to the stash.
+  function hitInterior(a, piece) {
+    const hit = applyPieceDamage(a, piece);
+    if (!hit) return null;
+    if (!(hit.destroyed && !(Number(hit.amount) > 0))) recordDamage(hit, piece);
+    return hit;
   }
 
   function beginLeaving(a) {
@@ -674,6 +772,9 @@ export function createNightRaid(opts = {}) {
     report = null;
     reportSaved = false;
     breached = false;
+    interiorMode = false;
+    interiorTargetIndex = -1;
+    stashHitDone = false;
     stashIndex = -1;
     targetIndex = -1;
     lastDamageNote = '';
@@ -682,7 +783,8 @@ export function createNightRaid(opts = {}) {
     breachEmitted = false;
     const pieces = piecesNow();
     const target = pickWeakestBarrier(pieces, c.x, c.y);
-    targetIndex = target ? target.index : -1;
+    const interiorTarget = target ? null : pickInteriorTarget(pieces);
+    targetIndex = target ? target.index : (interiorTarget ? interiorTarget.index : -1);
     const damage = activePlan && Number.isFinite(Number(activePlan.hitDamage))
       ? Math.max(1, Math.round(Number(activePlan.hitDamage))) : raidHitDamage(startedDay);
     const actorHp = raiderMaxHp(startedDay);
@@ -742,9 +844,16 @@ export function createNightRaid(opts = {}) {
       const firstReal = actors.find((a) => a.targetIndex >= 0);
       if (firstReal) targetIndex = firstReal.targetIndex;
     }
+    if (interiorTarget) setupInteriorTarget(interiorTarget, pieces);
     active = true;
-    phase = target ? 'walking' : (intactStash(pieces) ? 'toStash' : 'idle');
-    if (phase === 'toStash') {
+    if (target || interiorTarget) phase = 'walking';
+    else phase = intactStash(pieces) ? 'toStash' : 'idle';
+    if (!target && interiorTarget) {
+      breached = true;
+      emitBreached();
+      banner('Raiders are here — your base is open. They walk in.', 4);
+      lastDamageNote = 'broken-in';
+    } else if (phase === 'toStash') {
       breached = true;
       emitBreached();
       const stash = intactStash(pieces);
@@ -755,6 +864,7 @@ export function createNightRaid(opts = {}) {
         if (stash) {
           const sp = actorStand(a, stash);
           a.standX = sp.x; a.standY = sp.y;
+          a.targetIndex = stash.index;
         }
       }
       banner('Raiders are here — your base has no barriers. They walk in.', 4);
@@ -765,7 +875,7 @@ export function createNightRaid(opts = {}) {
         a.standY = c.y + Math.cos(a.spawnAngle + 1.2) * 2.2;
       }
       banner('Raiders are prowling your empty base.', 3.5);
-    } else {
+    } else if (target) {
       banner('Night raid — ' + count + ' raiders are coming for your base!', 4);
     }
     emit('raid:start', {
@@ -870,9 +980,11 @@ export function createNightRaid(opts = {}) {
     if (phase === 'walking' || phase === 'attacking') {
       let target = targetIndex >= 0 ? byIndex.get(targetIndex) : null;
       if (target && target.hp <= 0) {
-        onBarrierDestroyed(target, { index: target.index, type: target.type, amount: 0, hp: 0, maxHp: maxHpOf(target), destroyed: true });
+        if (interiorMode) onInteriorTargetDestroyed(target);
+        else onBarrierDestroyed(target, { index: target.index, type: target.type, amount: 0, hp: 0, maxHp: maxHpOf(target), destroyed: true });
       } else if (!target) {
-        if (!breached) breachOrLeave();
+        if (interiorMode) onInteriorTargetDestroyed(null);
+        else if (!breached) breachOrLeave();
       }
     }
 
@@ -940,7 +1052,8 @@ export function createNightRaid(opts = {}) {
               playActorClip(a, 'Point', { restart: true });
               a.pointT = (clip && clip.duration) || 1.2;
             }
-            hitBarrier(a, target);
+            if (interiorMode) hitInterior(a, target);
+            else hitBarrier(a, target);
           }
           syncActorPosition(a, step);
         }
@@ -951,11 +1064,36 @@ export function createNightRaid(opts = {}) {
           for (const o of actors) if (o.state !== 'leaving') beginLeaving(o);
           finalizeReport('breach');
         } else {
-          const fp = footprintOf(stash);
-          if (fp) face(a, fp.cx, fp.cy, step);
-          const remain = moveToward(a, a.standX, a.standY, RAIDER_WALK_SPEED, step);
+          if (a.standX == null) {
+            const sp = actorStand(a, stash);
+            a.standX = sp.x; a.standY = sp.y; a.path = null;
+          }
+          if (!Array.isArray(a.path) || !a.path.length) {
+            a.path = planPath(a.x, a.y, a.standX, a.standY, obstaclesFor(stash.index, pieces))
+              || [{ x: a.standX, y: a.standY }];
+            a.pathIdx = 0;
+          }
+          if (a.pathIdx == null) a.pathIdx = 0;
+          if (a.pathIdx >= a.path.length) a.pathIdx = a.path.length - 1;
+          const wp = a.path[a.pathIdx];
+          const remain = moveToward(a, wp.x, wp.y, RAIDER_WALK_SPEED, step);
+          face(a, wp.x, wp.y, step);
           syncActorPosition(a, step);
-          if (remain <= 0.4) {
+          if (remain <= 0.12 && a.pathIdx < a.path.length - 1) a.pathIdx += 1;
+          if (Math.hypot(a.x - a.standX, a.y - a.standY) <= 0.4) {
+            let stashDestroyed = false;
+            if (!stashHitDone && isHomeInterior(stash)) {
+              stashHitDone = true;
+              const hit = hitInterior(a, stash);
+              if (hit && hit.destroyed) stashDestroyed = true;
+            }
+            if (stashDestroyed) {
+              banner('Raiders smashed the ' + labelOf(stash) + '! They leave.', 4);
+              phase = 'leaving';
+              for (const o of actors) if (o.state !== 'leaving') beginLeaving(o);
+              finalizeReport('breach');
+              break;
+            }
             stealNow(a);
             break;
           }
@@ -1020,6 +1158,9 @@ export function createNightRaid(opts = {}) {
     active = false;
     phase = 'idle';
     targetIndex = -1;
+    interiorTargetIndex = -1;
+    interiorMode = false;
+    stashHitDone = false;
     stashIndex = -1;
     breached = false;
     stolen = null;
@@ -1037,7 +1178,11 @@ export function createNightRaid(opts = {}) {
     if (!active) return '';
     const pieces = piecesNow();
     const target = targetIndex >= 0 ? pieces.find((p) => p.index === targetIndex) : null;
-    if (phase === 'walking') return 'Night raid — ' + actors.length + ' raiders heading for your base!';
+    if (phase === 'walking') {
+      return interiorMode
+        ? 'Night raid — raiders are inside your home!'
+        : 'Night raid — ' + actors.length + ' raiders heading for your base!';
+    }
     if (phase === 'attacking' && target) return 'Night raid — raiders hitting ' + labelOf(target) + ' (' + Math.round(target.hp) + '/' + maxHpOf(target) + ')';
     if (phase === 'toStash') return 'Raiders broke in — protect your stash!';
     if (phase === 'idle' || phase === 'waiting') return 'Night raid — raiders are at your base!';
@@ -1059,6 +1204,7 @@ export function createNightRaid(opts = {}) {
       plan: currentPlan ? { ...currentPlan } : null,
       targetIndex, targetType: target ? target.type : null,
       targetHp: target ? target.hp : null, targetMaxHp: target ? maxHpOf(target) : null,
+      interior: interiorMode,
       breached, stolen: stolen ? { ...stolen } : null,
       reportSaved, report: report ? { ...report } : null,
       actors: actors.map((a) => ({

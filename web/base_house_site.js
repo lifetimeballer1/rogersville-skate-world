@@ -169,6 +169,277 @@ export function housePathObstacles(houseSpec = HOUSE_SPEC) {
   }];
 }
 
+// Starter-home furnishings: these pieces may sit on the interior 0.5 m grid or
+// the marked porch spots. The wall inner faces are 0.1 m inside the body rect;
+// the front-door aisle is 1.2 m wide and 2 m deep; every fixture needs a
+// 0.8 m clear path. Stash, water collector, campfire and board rack snap to
+// their marked spots inside the room or on the porch.
+export const HOME_INTERIOR_TYPES = Object.freeze([
+  'workbench', 'bedroll', 'stash', 'water_collector', 'campfire', 'board_rack',
+]);
+export const HOME_PORCH_TYPES = Object.freeze([
+  'stash', 'water_collector', 'campfire', 'board_rack',
+]);
+export const HOME_INTERIOR_GRID_M = 0.5;
+const HOME_INTERIOR_INSET_M = 0.1;
+const HOME_AISLE_DEPTH_M = 2.0;
+const HOME_AISLE_WIDTH_M = 1.2;
+const HOME_PATH_WIDTH_M = 0.8;
+
+export function homeInteriorBounds(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
+  return {
+    x0: b.x0 + HOME_INTERIOR_INSET_M, x1: b.x1 - HOME_INTERIOR_INSET_M,
+    y0: b.y0 + HOME_INTERIOR_INSET_M, y1: b.y1 - HOME_INTERIOR_INSET_M,
+  };
+}
+
+export function homeInteriorAisle(houseSpec = HOUSE_SPEC) {
+  const inner = homeInteriorBounds(houseSpec);
+  const [dx, dy] = houseSpec.door_scene;
+  return {
+    x0: Math.max(inner.x0, dx - HOME_AISLE_DEPTH_M),
+    x1: inner.x1,
+    y0: Math.max(inner.y0, dy - HOME_AISLE_WIDTH_M / 2),
+    y1: Math.min(inner.y1, dy + HOME_AISLE_WIDTH_M / 2),
+  };
+}
+
+// The porch is the 3 m front apron east of the house body. It is outside the
+// wall collision, so only the new fixtures use this pool. The front steps stay
+// clear and the 0.8 m path starts at the front-door landing.
+export function homePorchBounds(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
+  return { x0: b.x1, x1: b.x1 + 3.0, y0: b.y0, y1: b.y1 };
+}
+
+export function homeFixtureSpots(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
+  return [
+    { id: 'inside-stash', type: 'stash', zone: 'interior', x: b.x1 - 1.5, y: b.y1 - 1.5, label: 'Stash inside the home' },
+    { id: 'inside-water', type: 'water_collector', zone: 'interior', x: b.x1 - 1.5, y: b.y0 + 1.5, label: 'Water collector inside the home' },
+    { id: 'inside-campfire', type: 'campfire', zone: 'interior', x: b.x0 + 1.0, y: b.y0 + 1.5, label: 'Campfire inside the home' },
+    { id: 'inside-board-rack', type: 'board_rack', zone: 'interior', x: b.x1 - 1.5, y: b.y1 - 2.5, label: 'Board rack inside the home' },
+    { id: 'porch-campfire', type: 'campfire', zone: 'porch', x: b.x1 + 2.0, y: b.y1 - 1.0, label: 'Campfire on the porch' },
+    { id: 'porch-board-rack', type: 'board_rack', zone: 'porch', x: b.x1 + 2.0, y: b.y1 - 2.5, label: 'Board rack on the porch' },
+    { id: 'porch-stash', type: 'stash', zone: 'porch', x: b.x1 + 2.0, y: b.y0 + 2.5, label: 'Stash on the porch' },
+    { id: 'porch-water', type: 'water_collector', zone: 'porch', x: b.x1 + 2.0, y: b.y0 + 1.0, label: 'Water collector on the porch' },
+  ];
+}
+
+// Porch fixtures keep 0.1 m clear of the apron edge (same inset as the room).
+export function homePorchFixtureBounds(houseSpec = HOUSE_SPEC) {
+  const p = homePorchBounds(houseSpec);
+  return {
+    x0: p.x0 + HOME_INTERIOR_INSET_M, x1: p.x1 - HOME_INTERIOR_INSET_M,
+    y0: p.y0 + HOME_INTERIOR_INSET_M, y1: p.y1 - HOME_INTERIOR_INSET_M,
+  };
+}
+
+// The front door leaf hangs at the south jamb on the east face and swings out
+// over the porch, so its sweep stays clear of every fixture.
+export function homeDoorSwingRect(houseSpec = HOUSE_SPEC) {
+  const b = houseSpec.body;
+  const dy = houseSpec.door_scene[1];
+  const door = houseSpec.openings && houseSpec.openings.front_door;
+  const leaf = Math.max(1.2, Number(door && door.width) || 1.2);
+  return { x0: b.x1, x1: b.x1 + leaf + 0.1, y0: dy - leaf / 2, y1: dy + leaf / 2 };
+}
+
+const HOME_PORCH_STEP_CLEAR_M = 0.1;
+
+function homeRectDistance(x, y, r) {
+  const dx = x < r.x0 ? r.x0 - x : x > r.x1 ? x - r.x1 : 0;
+  const dy = y < r.y0 ? r.y0 - y : y > r.y1 ? y - r.y1 : 0;
+  return Math.hypot(dx, dy);
+}
+
+function homePathOk(houseSpec, fixtureRects) {
+  const inner = homeInteriorBounds(houseSpec);
+  const aisle = homeInteriorAisle(houseSpec);
+  const clear = HOME_PATH_WIDTH_M / 2;
+  const x0 = inner.x0 + clear, x1 = inner.x1 - clear;
+  const y0 = inner.y0 + clear, y1 = inner.y1 - clear;
+  if (x0 > x1 || y0 > y1) return false;
+  const cols = Math.floor((x1 - x0) / 0.25) + 1;
+  const rows = Math.floor((y1 - y0) / 0.25) + 1;
+  const blocked = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+      if (fixtureRects.some((r) => x > r.x0 - clear && x < r.x1 + clear
+        && y > r.y0 - clear && y < r.y1 + clear)) blocked[gy * cols + gx] = 1;
+    }
+  }
+  const queue = [];
+  const seen = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      if (blocked[gy * cols + gx]) continue;
+      const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+      if (x < aisle.x0 || x > aisle.x1 || y < aisle.y0 || y > aisle.y1) continue;
+      seen[gy * cols + gx] = 1;
+      queue.push([gx, gy]);
+    }
+  }
+  if (!queue.length) return false;
+  for (let q = 0; q < queue.length; q++) {
+    const [gx, gy] = queue[q];
+    const next = [[gx + 1, gy], [gx - 1, gy], [gx, gy + 1], [gx, gy - 1]];
+    for (const [nx, ny] of next) {
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const k = ny * cols + nx;
+      if (seen[k] || blocked[k]) continue;
+      seen[k] = 1;
+      queue.push([nx, ny]);
+    }
+  }
+  for (const r of fixtureRects) {
+    let reached = false;
+    for (let gy = 0; gy < rows && !reached; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        if (!seen[gy * cols + gx]) continue;
+        const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+        if (homeRectDistance(x, y, r) <= clear + 0.35) { reached = true; break; }
+      }
+    }
+    if (!reached) return false;
+  }
+  return true;
+}
+
+function homePorchPathOk(houseSpec, fixtureRects) {
+  const porch = homePorchBounds(houseSpec);
+  const door = houseSpec.door_scene;
+  const clear = HOME_PATH_WIDTH_M / 2;
+  const x0 = porch.x0 + clear, x1 = porch.x1 - clear;
+  const y0 = porch.y0 + clear, y1 = porch.y1 - clear;
+  if (x0 > x1 || y0 > y1) return false;
+  const start = {
+    x0: houseSpec.body.x1 + 0.6, x1: houseSpec.body.x1 + 2.4,
+    y0: door[1] - 0.6, y1: door[1] + 0.6,
+  };
+  const cols = Math.floor((x1 - x0) / 0.25) + 1;
+  const rows = Math.floor((y1 - y0) / 0.25) + 1;
+  const blocked = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+      if (fixtureRects.some((r) => x > r.x0 - clear && x < r.x1 + clear
+        && y > r.y0 - clear && y < r.y1 + clear)) blocked[gy * cols + gx] = 1;
+    }
+  }
+  const queue = [];
+  const seen = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      if (blocked[gy * cols + gx]) continue;
+      const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+      if (x < start.x0 || x > start.x1 || y < start.y0 || y > start.y1) continue;
+      seen[gy * cols + gx] = 1;
+      queue.push([gx, gy]);
+    }
+  }
+  if (!queue.length) return false;
+  for (let q = 0; q < queue.length; q++) {
+    const [gx, gy] = queue[q];
+    const next = [[gx + 1, gy], [gx - 1, gy], [gx, gy + 1], [gx, gy - 1]];
+    for (const [nx, ny] of next) {
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const k = ny * cols + nx;
+      if (seen[k] || blocked[k]) continue;
+      seen[k] = 1;
+      queue.push([nx, ny]);
+    }
+  }
+  for (const r of fixtureRects) {
+    let reached = false;
+    for (let gy = 0; gy < rows && !reached; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        if (!seen[gy * cols + gx]) continue;
+        const x = x0 + gx * 0.25, y = y0 + gy * 0.25;
+        if (homeRectDistance(x, y, r) <= clear + 0.35) { reached = true; break; }
+      }
+    }
+    if (!reached) return false;
+  }
+  return true;
+}
+
+export function validateHomeInterior(type, fp, pieces = [], footprintOf = null,
+  houseSpec = HOUSE_SPEC) {
+  if (!HOME_INTERIOR_TYPES.includes(type)) {
+    return { ok: false, reason: 'house', message: 'Inside the house — use a workbench, bedroll, stash, water collector, campfire or board rack' };
+  }
+  if (!fp) return { ok: false, reason: 'house', message: 'Inside the house needs a footprint' };
+  const inner = homeInteriorBounds(houseSpec);
+  const aisle = homeInteriorAisle(houseSpec);
+  const r = rectFromFootprint(fp);
+  if (r.x0 < inner.x0 - 1e-6 || r.x1 > inner.x1 + 1e-6
+    || r.y0 < inner.y0 - 1e-6 || r.y1 > inner.y1 + 1e-6) {
+    return { ok: false, reason: 'interior-wall', message: 'Too close to a wall — keep the fixture inside the room' };
+  }
+  if (rectOverlap(r, aisle)) {
+    return { ok: false, reason: 'interior-aisle', message: 'Keep the 1.2 m front-door aisle clear' };
+  }
+  const rects = [r];
+  if (footprintOf) {
+    for (const p of pieces) {
+      if (!p || !HOME_INTERIOR_TYPES.includes(p.type)) continue;
+      const pfp = footprintOf(p.type, p.cell, p.rot ? 1 : 0);
+      if (!pfp) continue;
+      const pr = rectFromFootprint(pfp);
+      if (pr.x1 <= inner.x0 || pr.x0 >= inner.x1
+        || pr.y1 <= inner.y0 || pr.y0 >= inner.y1) continue;
+      rects.push(pr);
+    }
+  }
+  if (!homePathOk(houseSpec, rects)) {
+    return { ok: false, reason: 'interior-path', message: 'Leave a clear 0.8 m path from the door to every fixture' };
+  }
+  return null;
+}
+
+export function validateHomePorch(type, fp, pieces = [], footprintOf = null,
+  houseSpec = HOUSE_SPEC) {
+  if (!HOME_PORCH_TYPES.includes(type)) {
+    return { ok: false, reason: 'porch', message: 'The porch is for the stash, water collector, campfire and board rack' };
+  }
+  if (!fp) return { ok: false, reason: 'porch', message: 'On the porch needs a footprint' };
+  const inner = homePorchFixtureBounds(houseSpec);
+  const r = rectFromFootprint(fp);
+  if (r.x0 < inner.x0 - 1e-6 || r.x1 > inner.x1 + 1e-6
+    || r.y0 < inner.y0 - 1e-6 || r.y1 > inner.y1 + 1e-6) {
+    return { ok: false, reason: 'porch-bounds', message: 'Keep porch fixtures on the front apron' };
+  }
+  const steps = houseSpec.steps;
+  if (steps && rectOverlap(r, {
+    x0: steps.x0 - HOME_PORCH_STEP_CLEAR_M, x1: steps.x1 + HOME_PORCH_STEP_CLEAR_M,
+    y0: steps.y0 - HOME_PORCH_STEP_CLEAR_M, y1: steps.y1 + HOME_PORCH_STEP_CLEAR_M,
+  })) {
+    return { ok: false, reason: 'porch-steps', message: 'Keep the front steps clear' };
+  }
+  if (rectOverlap(r, homeDoorSwingRect(houseSpec))) {
+    return { ok: false, reason: 'door-swing', message: 'Keep the front door swing clear' };
+  }
+  const porch = homePorchBounds(houseSpec);
+  const rects = [r];
+  if (footprintOf) {
+    for (const p of pieces) {
+      if (!p || !HOME_PORCH_TYPES.includes(p.type)) continue;
+      const pfp = footprintOf(p.type, p.cell, p.rot ? 1 : 0);
+      if (!pfp) continue;
+      if (pfp.cx < porch.x0 || pfp.cx > porch.x1
+        || pfp.cy < porch.y0 || pfp.cy > porch.y1) continue;
+      rects.push(rectFromFootprint(pfp));
+    }
+  }
+  if (!homePorchPathOk(houseSpec, rects)) {
+    return { ok: false, reason: 'porch-path', message: 'Leave a clear 0.8 m path from the front door to every porch fixture' };
+  }
+  return null;
+}
+
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
@@ -722,6 +993,7 @@ export function createBaseHouseSite(opts = {}) {
   // -------------------------------------------------------- base validation --
   function validatePlacement(type, _cell, _rot, ctx) {
     if (!ctx || typeof ctx.footprint !== 'function') return null;
+    if (ctx.site && ctx.site.id && ctx.site.id !== houseSpec.siteId) return null;
     const fp = ctx.footprint(type, _cell, _rot ? 1 : 0);
     if (!fp) return null;
     const r = rectFromFootprint(fp);
@@ -730,7 +1002,10 @@ export function createBaseHouseSite(opts = {}) {
       y0: houseSpec.body.y0 - 0.12, y1: houseSpec.body.y1 + 0.12,
     };
     if (rectOverlap(r, bodyClear)) {
-      return { ok: false, reason: 'house', message: 'Inside the house — build in the yard' };
+      return validateHomeInterior(type, fp, ctx.pieces || [], ctx.footprint, houseSpec);
+    }
+    if (rectOverlap(r, homePorchBounds(houseSpec))) {
+      return validateHomePorch(type, fp, ctx.pieces || [], ctx.footprint, houseSpec);
     }
     if (rectOverlap(r, houseSpec.woodpile)) {
       return { ok: false, reason: 'woodpile', message: 'The woodpile corner is full' };
@@ -743,6 +1018,36 @@ export function createBaseHouseSite(opts = {}) {
   }
 
   function snapAnchor(type, x, y) {
+    // Stash, water collector, campfire and board rack snap to their marked
+    // interior or porch spots whenever the aim is in the home or its apron.
+    if (HOME_PORCH_TYPES.includes(type)) {
+      const inner = homeInteriorBounds(houseSpec);
+      const porch = homePorchBounds(houseSpec);
+      const inInnerAim = x >= inner.x0 - 0.45 && x <= inner.x1 + 0.45
+        && y >= inner.y0 - 0.45 && y <= inner.y1 + 0.45;
+      const inPorchAim = x >= porch.x0 - 0.45 && x <= porch.x1 + 0.45
+        && y >= porch.y0 - 0.45 && y <= porch.y1 + 0.45;
+      if (inInnerAim || inPorchAim) {
+        const zone = inInnerAim ? 'interior' : 'porch';
+        let best = null, bestD = Infinity;
+        for (const spot of homeFixtureSpots(houseSpec)) {
+          if (spot.type !== type || spot.zone !== zone) continue;
+          const d = Math.hypot(x - spot.x, y - spot.y);
+          if (d < bestD) { bestD = d; best = spot; }
+        }
+        if (best) return { x: best.x, y: best.y, anchor: best.label };
+      }
+    }
+    if (HOME_INTERIOR_TYPES.includes(type)) {
+      const inner = homeInteriorBounds(houseSpec);
+      if (x >= inner.x0 - 0.45 && x <= inner.x1 + 0.45
+        && y >= inner.y0 - 0.45 && y <= inner.y1 + 0.45) {
+        const ox = houseSpec.origin_m ? houseSpec.origin_m[0] : houseSpec.body.x0 - 1;
+        const oy = houseSpec.origin_m ? houseSpec.origin_m[1] : houseSpec.body.y0 - 1;
+        const snap = (v, o) => o + Math.round((v - o) / HOME_INTERIOR_GRID_M) * HOME_INTERIOR_GRID_M;
+        return { x: snap(x, ox), y: snap(y, oy), anchor: 'Inside the home' };
+      }
+    }
     for (const a of Object.values(houseSpec.anchors)) {
       if (!a.types.includes(type)) continue;
       if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };

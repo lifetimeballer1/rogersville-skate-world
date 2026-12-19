@@ -67,6 +67,79 @@ def test_glb_swap_hook_keeps_colliders_and_nodes():
     assert "PASS GLB swap hook" in out
 
 
+def test_home_interior_placement_grid_walls_aisle_path():
+    out = run_node("home_interior_test.mjs")
+    assert "PASS home interior: 0.5 m grid, walls, aisle, path, anchors" in out
+    assert "spots, porch, save, collisions" in out
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    assert "homeCameraZone" in game and "keepHomeCamera" in game
+    assert "indoorRay" in game and "homeCam" in game
+
+
+def test_home_workbench_and_bed_use_wired():
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    assert "function nearHomeFixture" in game
+    assert "function openWorkbenchPanel" in game
+    assert "function openHomeSleepConfirm" in game
+    assert "function sleepToDawn" in game
+    assert "rsw-home-use-panel" in game
+    assert "body.survival-mode #use-btn" in game
+    assert "recipesForTier" in game
+
+
+def test_home_fixtures_use_wired():
+    site = SITE_JS.read_text(encoding="utf-8")
+    assert "export function homeFixtureSpots" in site
+    assert "export function homePorchBounds" in site
+    assert "export function homePorchFixtureBounds" in site
+    assert "function homePorchPathOk" in site
+    assert "export function validateHomePorch" in site
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    for name in (
+        "function openStashPanel", "function renderStashPanel",
+        "function depositAllToStash", "function withdrawAllFromStash",
+        "function collectWaterHere", "function lightCampfireHere",
+        "function rackBoardHere", "function homeFixtureUse",
+        "function campfireConsideredLit", "function boardRackConsideredRacked",
+        "function snapHouseAim",
+    ):
+        assert name in game, f"{name} missing from web/game.js"
+    for text in ("'Deposit all'", "'Withdraw all'", "'Collect water'",
+                 "'Light campfire'", "'Rack board'", "Water collector is empty until dawn",
+                 "Campfire is already lit", "Board is already racked"):
+        assert text in game, f"{text} missing from web/game.js"
+    assert "#rsw-home-use-panel button { min-height: 44px" in game
+    assert "campfireConsideredLit(pc)" in game
+    assert "boardRackConsideredRacked(p)" in game
+    assert "syncBaseStash();" in game
+    for kind in ("stash", "water", "campfire", "rack"):
+        assert f"act.kind === '{kind}'" in game, f"Use tap handler lacks {kind}"
+        assert f"starterAct.kind === '{kind}'" in game, f"E key handler lacks {kind}"
+
+
+def test_home_safety_door_raid_rubble_save():
+    out = run_node("home_safety_test.mjs")
+    assert "PASS home safety:" in out
+    site = SITE_JS.read_text(encoding="utf-8")
+    assert "export function homeDoorSwingRect" in site
+    assert "Keep the front door swing clear" in site
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    for name in (
+        "function homeFixtureZoneOfPiece", "function houseObstacleRects",
+        "function homeInteriorStandPoint", "getObstacles: () => houseObstacleRects()",
+        "homeInterior: zone === 'interior'", "homeStand", "RAID_DMG.board_rack",
+        "if (BASE_WALKTHROUGH.has(p.type) && !homeFixtureZoneOfPiece(p)) continue;",
+    ):
+        assert name in game, f"{name} missing from web/game.js"
+    raid = (ROOT / "web" / "night_raid.js").read_text(encoding="utf-8")
+    for name in (
+        "function hitInterior", "function setupInteriorTarget",
+        "function beginInteriorRaid", "function onInteriorTargetDestroyed",
+        "function goStashOrLeave", "homeInterior", "homeStand",
+    ):
+        assert name in raid, f"{name} missing from web/night_raid.js"
+
+
 def expected_node_names_from_js() -> list[str]:
     src = SITE_JS.read_text(encoding="utf-8")
     m = re.search(r"EXPECTED_GLB_NODE_NAMES\s*=\s*Object\.freeze\(\[(.*?)\]\)", src, re.S)
