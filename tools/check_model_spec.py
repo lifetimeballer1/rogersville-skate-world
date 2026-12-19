@@ -20,8 +20,10 @@ Stdlib only. Usage: python3 tools/check_model_spec.py [spec.md ...]
 
 from __future__ import annotations
 
+import json
 import math
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -79,6 +81,8 @@ MIN_CORE = 0.004          # painted core between the two ink walls (m)
 MAX_GAP = 0.020           # largest allowed gap between connected parts (m)
 TOL = 0.002               # numeric tolerance for bounds / sizes (m)
 MIN_Y_TOL = 0.002
+GLASS_PANE_TOL = 0.03     # glass row AABB vs GLB pane AABB tolerance (m)
+GLASS_WELD = 1e-4         # weld step for GLB glass vertices (m)
 
 NUM = r"-?\d+(?:\.\d+)?"
 RANGE_RE = re.compile(
@@ -123,6 +127,212 @@ def _find_section(sections: dict[str, str], prefix: str) -> tuple[str | None, st
         if title.startswith(prefix):
             return title, body
     return None, ""
+
+
+def _glb_mesh_nodes(glb_path: Path) -> dict[str, dict]:
+    """Return {node name: {tris, materials}} for every mesh node in a GLB."""
+    data = glb_path.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise ValueError("not a GLB file")
+    clen = struct.unpack_from("<I", data, 12)[0]
+    if 20 + clen > len(data):
+        raise ValueError("truncated JSON chunk")
+    doc = json.loads(data[20:20 + clen].decode("utf-8").rstrip("\x00 "))
+    meshes = doc.get("meshes", [])
+    mats = doc.get("materials", [])
+    accs = doc.get("accessors", [])
+    out: dict[str, dict] = {}
+    for node in doc.get("nodes", []):
+        if "mesh" not in node:
+            continue
+        name = node.get("name")
+        tris = 0
+        mat_names = []
+        for pr in meshes[node["mesh"]].get("primitives", []):
+            if "indices" in pr:
+                tris += int(accs[pr["indices"]]["count"]) // 3
+            if "material" in pr:
+                mat_names.append(mats[pr["material"]].get("name", ""))
+        out[name] = {"tris": tris, "materials": mat_names}
+    return out
+
+
+def _read_glb(doc_path: Path) -> tuple[dict, bytes]:
+    data = doc_path.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise ValueError("not a GLB file")
+    clen = struct.unpack_from("<I", data, 12)[0]
+    if 20 + clen > len(data):
+        raise ValueError("truncated JSON chunk")
+    doc = json.loads(data[20:20 + clen].decode("utf-8").rstrip("\x00 "))
+    boff = 20 + clen
+    if boff + 8 > len(data):
+        raise ValueError("missing BIN chunk")
+    blen, btype = struct.unpack_from("<I4s", data, boff)
+    if btype != b"BIN\x00":
+        raise ValueError("missing BIN chunk")
+    binc = data[boff + 8:boff + 8 + blen]
+    return doc, binc
+
+
+_GLB_FMT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2),
+            5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+_GLB_NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def _glb_accessor(doc: dict, binc: bytes, idx: int) -> list[tuple]:
+    acc = doc["accessors"][idx]
+    bv = doc["bufferViews"][acc["bufferView"]]
+    fmt, size = _GLB_FMT[acc["componentType"]]
+    ncomp = _GLB_NCOMP[acc["type"]]
+    base = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    stride = bv.get("byteStride", size * ncomp)
+    unpack = struct.Struct("<" + fmt * ncomp).unpack_from
+    out = []
+    for i in range(acc["count"]):
+        vals = unpack(binc, base + i * stride)
+        if acc.get("normalized") and acc["componentType"] != 5126:
+            if acc["componentType"] == 5121:
+                vals = tuple(v / 255.0 for v in vals)
+            elif acc["componentType"] == 5123:
+                vals = tuple(v / 65535.0 for v in vals)
+        out.append(vals)
+    return out
+
+
+def _mat_mul(a: list[float], b: list[float]) -> list[float]:
+    out = [0.0] * 16
+    for col in range(4):
+        for row in range(4):
+            out[4 * col + row] = sum(a[4 * k + row] * b[4 * col + k] for k in range(4))
+    return out
+
+
+def _node_local_matrix(node: dict) -> list[float]:
+    if "matrix" in node:
+        return [float(x) for x in node["matrix"]]
+    tx, ty, tz = (float(x) for x in node.get("translation", (0.0, 0.0, 0.0)))
+    sx, sy, sz = (float(x) for x in node.get("scale", (1.0, 1.0, 1.0)))
+    x, y, z, w = (float(v) for v in node.get("rotation", (0.0, 0.0, 0.0, 1.0)))
+    xx, yy, zz = x * x, y * y, z * z
+    xy, xz, yz = x * y, x * z, y * z
+    xw, yw, zw = x * w, y * w, z * w
+    return [
+        (1 - 2 * (yy + zz)) * sx, 2 * (xy + zw) * sx, 2 * (xz - yw) * sx, 0.0,
+        2 * (xy - zw) * sy, (1 - 2 * (xx + zz)) * sy, 2 * (yz + xw) * sy, 0.0,
+        2 * (xz + yw) * sz, 2 * (yz - xw) * sz, (1 - 2 * (xx + yy)) * sz, 0.0,
+        tx, ty, tz, 1.0,
+    ]
+
+
+def _glb_world_matrices(doc: dict) -> dict[int, list[float]]:
+    nodes = doc.get("nodes", [])
+    parent: dict[int, int] = {}
+    for i, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent[child] = i
+    world: dict[int, list[float]] = {}
+
+    def get(i: int) -> list[float]:
+        if i not in world:
+            local = _node_local_matrix(nodes[i])
+            world[i] = _mat_mul(get(parent[i]), local) if i in parent else local
+        return world[i]
+
+    for i in range(len(nodes)):
+        get(i)
+    return world
+
+
+def _apply_mat(m: list[float], p: tuple) -> tuple[float, float, float]:
+    x, y, z = p
+    return (
+        m[0] * x + m[4] * y + m[8] * z + m[12],
+        m[1] * x + m[5] * y + m[9] * z + m[13],
+        m[2] * x + m[6] * y + m[10] * z + m[14],
+    )
+
+
+def _glb_glass_panes(glb_path: Path) -> dict[str, list[dict]]:
+    """Weld each GLB glass node by position (1e-4 m) and split it into panes.
+
+    Returns {node name: [{"tris": int, "bounds": (xmin, xmax, ymin, ymax, zmin, zmax)}]}.
+    """
+    doc, binc = _read_glb(glb_path)
+    mats = doc.get("materials", [])
+    meshes = doc.get("meshes", [])
+    nodes = doc.get("nodes", [])
+    world = _glb_world_matrices(doc)
+    out: dict[str, list[dict]] = {}
+    for ni, node in enumerate(nodes):
+        if "mesh" not in node:
+            continue
+        name = node.get("name")
+        prims = meshes[node["mesh"]].get("primitives", [])
+        glass_prims = []
+        for pr in prims:
+            if "material" in pr and "glass" in mats[pr["material"]].get("name", "").lower():
+                glass_prims.append(pr)
+        if not glass_prims:
+            continue
+        verts: list[tuple[float, float, float]] = []
+        tris: list[tuple[int, int, int]] = []
+        for pr in glass_prims:
+            pos = _glb_accessor(doc, binc, pr["attributes"]["POSITION"])
+            off = len(verts)
+            verts.extend(_apply_mat(world[ni], p) for p in pos)
+            if "indices" in pr:
+                idx = [int(v[0]) for v in _glb_accessor(doc, binc, pr["indices"])]
+            else:
+                idx = list(range(len(pos)))
+            for k in range(0, len(idx) - 2, 3):
+                tris.append((off + idx[k], off + idx[k + 1], off + idx[k + 2]))
+        if not tris:
+            out[name] = []
+            continue
+        weld: dict[tuple[int, int, int], int] = {}
+        wid: list[int] = []
+        for x, y, z in verts:
+            key = (round(x / GLASS_WELD), round(y / GLASS_WELD), round(z / GLASS_WELD))
+            if key not in weld:
+                weld[key] = len(weld)
+            wid.append(weld[key])
+        par = list(range(len(weld)))
+
+        def find(a: int) -> int:
+            while par[a] != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+
+        def union(a: int, b: int) -> None:
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                par[rb] = ra
+
+        for a, b, c in tris:
+            union(wid[a], wid[b])
+            union(wid[b], wid[c])
+        groups: dict[int, list[tuple[int, int, int]]] = {}
+        for tri in tris:
+            groups.setdefault(find(wid[tri[0]]), []).append(tri)
+        panes = []
+        for group in groups.values():
+            vs = {v for tri in group for v in tri}
+            xs = [verts[v][0] for v in vs]
+            ys = [verts[v][1] for v in vs]
+            zs = [verts[v][2] for v in vs]
+            panes.append({
+                "tris": len(group),
+                "bounds": (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)),
+            })
+        panes.sort(key=lambda p: p["bounds"])
+        out[name] = panes
+    return out
+
+
+def _fmt_pane_size(bounds) -> str:
+    return "%.2f x %.2f x %.2f m" % (bounds[1] - bounds[0], bounds[3] - bounds[2], bounds[5] - bounds[4])
 
 
 def _parse_bounds(body: str) -> tuple[float, float, float, float, float, float] | None:
@@ -234,8 +444,9 @@ def _gap(a, b) -> float:
     return math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
 
 
-def check_spec_text(text: str, name: str = "spec") -> list[str]:
+def check_spec_text(text: str, name: str = "spec", root: Path | None = None) -> list[str]:
     errors: list[str] = []
+    root = Path(root) if root is not None else Path(__file__).resolve().parent.parent
     header, sections = _split_sections(text)
 
     # --- header fields -------------------------------------------------------
@@ -337,6 +548,98 @@ def check_spec_text(text: str, name: str = "spec") -> list[str]:
         seen.add(key)
     if len(set(n.lower() for n in mesh_names)) != len(mesh_names):
         errors.append("duplicate `###` mesh node heading in Parts")
+
+    # --- glass tie to the model's GLB ---------------------------------------
+    glass_rows = [r for r in rows if r["hull"] == "glass"]
+    for r in glass_rows:
+        if r["tris"] <= 0:
+            errors.append(f"glass row {r['name']}: Tris must be > 0, got {r['tris']}")
+    if glass_rows:
+        fm = re.search(r"\*\*File:\*\*\s*`([^`]+)`", header)
+        glb_rel = fm.group(1).strip() if fm else ""
+        if not glb_rel:
+            errors.append("glass rows: header has no `**File:**` GLB path to tie `glass` rows to")
+        else:
+            glb_path = (root / glb_rel) if not Path(glb_rel).is_absolute() else Path(glb_rel)
+            nodes: dict[str, dict] | None = None
+            panes_by_node: dict[str, list[dict]] | None = None
+            if not glb_path.is_file():
+                errors.append(f"glass rows: GLB file not found: {glb_rel}")
+            else:
+                try:
+                    nodes = _glb_mesh_nodes(glb_path)
+                    panes_by_node = _glb_glass_panes(glb_path)
+                except Exception as exc:
+                    errors.append(f"glass rows: cannot read GLB {glb_rel}: {exc}")
+            if nodes is not None:
+                glass_headings = sorted({r["mesh"] for r in glass_rows})
+                for h in glass_headings:
+                    if not h.endswith("_Glass"):
+                        errors.append(
+                            f"glass rows under `### {h}`: heading must be a real `*_Glass` node name"
+                        )
+                    node = nodes.get(h)
+                    if node is None:
+                        errors.append(f"glass heading `### {h}` is not a mesh node in {glb_rel}")
+                        continue
+                    if not any("glass" in m.lower() for m in node["materials"]):
+                        errors.append(
+                            f"glass heading `### {h}`: GLB material(s) {node['materials']} do not include 'glass'"
+                        )
+                    row_tris = sum(r["tris"] for r in glass_rows if r["mesh"] == h)
+                    if row_tris != node["tris"]:
+                        errors.append(
+                            f"glass heading `### {h}`: glass row tris {row_tris} != GLB glass mesh {node['tris']} tris"
+                        )
+                    # 1:1 pane matching: one glass row per welded GLB pane,
+                    # same AABB (+/- 0.03 m) and same triangle count.
+                    rows_h = [r for r in glass_rows if r["mesh"] == h]
+                    panes = (panes_by_node or {}).get(h, [])
+                    used: set[int] = set()
+                    for r in rows_h:
+                        rb = _aabb(r)
+                        matches = [
+                            i for i, pane in enumerate(panes)
+                            if max(abs(rb[k] - pane["bounds"][k]) for k in range(6))
+                            <= GLASS_PANE_TOL + 1e-6
+                        ]
+                        if r["tris"] <= 0:
+                            continue
+                        if not matches:
+                            errors.append(
+                                f"glass row {r['name']}: AABB {_fmt_bounds(rb)} matches no GLB glass pane "
+                                f"in `{h}` within +/-{GLASS_PANE_TOL:.2f} m"
+                            )
+                            continue
+                        if len(matches) > 1:
+                            errors.append(
+                                f"glass row {r['name']}: AABB matches {len(matches)} GLB glass panes in `{h}`, "
+                                "must match exactly one"
+                            )
+                            continue
+                        idx = matches[0]
+                        pane = panes[idx]
+                        if idx in used:
+                            errors.append(
+                                f"glass row {r['name']}: GLB pane {idx + 1} in `{h}` is already matched by another row"
+                            )
+                            continue
+                        used.add(idx)
+                        if r["tris"] != pane["tris"]:
+                            errors.append(
+                                f"glass row {r['name']}: tris {r['tris']} != GLB pane {idx + 1} tris {pane['tris']}"
+                            )
+                    for idx, pane in enumerate(panes):
+                        if idx not in used:
+                            errors.append(
+                                f"GLB glass node `{h}` pane {idx + 1} ({pane['tris']} tris, "
+                                f"{_fmt_pane_size(pane['bounds'])}) has no matching glass row"
+                            )
+                for nname, node in nodes.items():
+                    if any("glass" in m.lower() for m in node["materials"]) and nname not in glass_headings:
+                        errors.append(
+                            f"GLB glass node `{nname}` ({node['tris']} tris) has no `### {nname}` glass rows in Parts"
+                        )
 
     # --- budgets -------------------------------------------------------------
     paint_tris = sum(r["tris"] for r in rows)
@@ -577,15 +880,39 @@ def check_spec_text(text: str, name: str = "spec") -> list[str]:
                         "but the header has no `- **Waiver:**` line"
                     )
 
-        dh = re.search(r"^- \[ \] Hull manifest: (\d+) hull, (\d+) detail parts", done_body, re.M)
+        dh = re.search(
+            r"^- \[ \] Hull manifest: (\d+) hull, (\d+) detail(?:, (\d+) glass)? parts(?: \((\d+) rows\))?",
+            done_body, re.M,
+        )
         if not dh:
-            errors.append("Done when: missing `- [ ] Hull manifest: N hull, M detail parts`")
+            errors.append(
+                "Done when: missing `- [ ] Hull manifest: N hull, M detail, G glass parts (T rows)`"
+            )
         else:
             th = sum(1 for r in rows if r["hull"] == "hull")
             td = sum(1 for r in rows if r["hull"] == "detail")
+            tg = sum(1 for r in rows if r["hull"] == "glass")
             if (int(dh.group(1)), int(dh.group(2))) != (th, td):
                 errors.append(
                     f"Done when Hull manifest {dh.group(1)} hull / {dh.group(2)} detail != table {th} / {td}"
+                )
+            if dh.group(3) is not None:
+                if int(dh.group(3)) != tg:
+                    errors.append(
+                        f"Done when Hull manifest glass parts {dh.group(3)} != table {tg}"
+                    )
+            elif tg > 0:
+                errors.append(
+                    "Done when Hull manifest: glass rows exist, must give ', G glass parts'"
+                )
+            if dh.group(4) is not None:
+                if int(dh.group(4)) != len(rows):
+                    errors.append(
+                        f"Done when Hull manifest rows {dh.group(4)} != table {len(rows)}"
+                    )
+            elif tg > 0:
+                errors.append(
+                    "Done when Hull manifest: glass rows exist, must give '(T rows)'"
                 )
 
     # dedupe while keeping order
@@ -607,23 +934,23 @@ def check_repo(root: Path | None = None) -> tuple[int, int, dict[str, list[str]]
     results: dict[str, list[str]] = {}
     for p in spec_files(root):
         text = p.read_text(encoding="utf-8")
-        results[p.stem] = check_spec_text(text, p.stem)
+        results[p.stem] = check_spec_text(text, p.stem, root)
     passed = sum(1 for e in results.values() if not e)
     return passed, len(results), results
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    root = Path(__file__).resolve().parent.parent
     if argv:
         paths = [Path(a) for a in argv]
     else:
-        root = Path(__file__).resolve().parent.parent
         paths = spec_files(root)
     failed = 0
     total = 0
     for p in paths:
         total += 1
-        errs = check_spec_text(p.read_text(encoding="utf-8"), p.stem)
+        errs = check_spec_text(p.read_text(encoding="utf-8"), p.stem, root)
         if errs:
             failed += 1
             print(f"FAIL {p.stem}")

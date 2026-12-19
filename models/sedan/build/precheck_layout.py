@@ -29,8 +29,10 @@ EXPECT_PARTS = 66
 EXPECT_HULL_PARTS = 48
 EXPECT_DETAIL = 4
 EXPECT_WHEEL_PARTS = 8
+EXPECT_GLASS = 6
 EXPECT_PAINT = 3184
 EXPECT_INK = 1656
+EXPECT_GLASS_TRIS = 72
 CREAM_STYLES = ("body", "belt", "hood", "trunk", "deck", "roof", "pillar", "fascia", "fender", "quarter")
 MATS = ["ink", "mat_sedan", "mat_sedan_glass", "mat_sedan_taillight"]
 
@@ -98,6 +100,11 @@ def check_layout_and_atlas():
     assert len(L.HULL_PARTS) == EXPECT_HULL_PARTS, len(L.HULL_PARTS)
     assert len(L.DETAIL_PARTS) == EXPECT_DETAIL, len(L.DETAIL_PARTS)
     assert len(L.WHEEL_PARTS) == EXPECT_WHEEL_PARTS, len(L.WHEEL_PARTS)
+    glass_parts = [p for p in L.PARTS if L.role_of(p) == "glass"]
+    assert len(glass_parts) == EXPECT_GLASS, len(glass_parts)
+    assert sum(p[5] for p in glass_parts) == EXPECT_GLASS_TRIS, sum(p[5] for p in glass_parts)
+    for p in glass_parts:
+        assert p[1] == "Glass" and p[0] not in L.HULL_PARTS, p[0]
     paint_tris = sum(p[5] for p in L.PARTS)
     ink_tris = sum(p[5] for p in L.PARTS if L.role_of(p) == "hull")
     assert paint_tris == EXPECT_PAINT, paint_tris
@@ -124,6 +131,8 @@ def check_layout_and_atlas():
             assert mx <= 0.20 + 1e-9 and mn < 0.032, ("detail rule", p[0], p[2])
         elif role == "hull":
             assert mn >= 0.032 - 1e-9, ("hull min dim", p[0], p[2])
+        elif role == "glass":
+            assert p[1] == "Glass", ("glass rule", p[0], p[1])
     boxes = [aabb(p) for p in L.PARTS]
     bmin = [min(b[0] for b in boxes), min(b[2] for b in boxes), min(b[4] for b in boxes)]
     bmax = [max(b[1] for b in boxes), max(b[3] for b in boxes), max(b[5] for b in boxes)]
@@ -303,6 +312,11 @@ def check_glb(paint_tris, ink_tris):
     for wm in L.WHEEL_NODES:
         exp_node_tris[wm] = sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS[wm])
     assert tris_by_node == exp_node_tris, (tris_by_node, exp_node_tris)
+    glass_row_tris = sum(p[5] for p in L.PARTS if L.role_of(p) == "glass")
+    assert tris_by_node["Sedan_Glass"] == glass_row_tris == EXPECT_GLASS_TRIS, (
+        tris_by_node["Sedan_Glass"], glass_row_tris, EXPECT_GLASS_TRIS)
+    print("GLASS rows=%d tris=%d glb_node=Sedan_Glass tris=%d material=mat_sedan_glass hull=no" % (
+        EXPECT_GLASS, glass_row_tris, tris_by_node["Sedan_Glass"]))
     paint_derived = sum(v for k, v in tris_by_node.items() if k != "Sedan_ink")
     assert paint_derived == paint_tris, (paint_derived, paint_tris)
     for wm in L.WHEEL_NODES:

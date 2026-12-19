@@ -1,9 +1,13 @@
-"""Local QA shots for pickup rendered from the built GLB (not shipped).
+"""Local QA shots for pickup rendered from the live built Pickup scene (not shipped).
 
-Run headless:
-  blender --background --python renders/pickup/render_shots.py
+Run in the open Blender window on Air12_Lite (MCP execute_blender_code) with
+the Pickup scene active and the new GLB already built:
+  import importlib.util as u
+  s = u.spec_from_file_location("rs", r".../renders/pickup/render_shots.py")
+  m = u.module_from_spec(s); s.loader.exec_module(m); m.main()
 Writes renders/pickup/pickup_final_{front,back,side,three_quarter,night_front}.png.
-Adds a temp camera, sun and ground in a fresh headless scene, renders, exits.
+Adds a temp camera, sun and ground to the active scene, renders, removes them.
+No factory reset, no GLB import, no scene wipe: Pickup, Scene and Sedan stay.
 """
 import math
 import os
@@ -150,10 +154,11 @@ def render_night(suffix):
 
 
 def main():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=GLB)
+    scn = bpy.context.scene
+    if scn.name != "Pickup":
+        raise RuntimeError("activate the Pickup scene first; no scene wipe or GLB import")
     mn, mx = _bounds()
-    print("GLB bounds", tuple(round(v, 3) for v in mn), tuple(round(v, 3) for v in mx))
+    print("LIVE BOUNDS", tuple(round(v, 3) for v in mn), tuple(round(v, 3) for v in mx))
     render_views("pickup_final")
     render_night("pickup_final")
     print("RENDER_DONE")

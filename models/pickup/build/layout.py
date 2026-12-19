@@ -16,8 +16,9 @@ Vehicle game-hook waiver (STYLE_BLENDER.md, 2026-12-19):
            4 wheel meshes wheel_FL/FR/RL/RR.
 Wheels, glass and tail lights are real meshes with their own nodes so the game
 can spin/steer wheels, clear the glass and light the brake lamps. Only the
-static body (including glass and tail lights) gets one merged ink hull; wheel
-tyres carry a painted dark ink ring in the tyre tile instead.
+static opaque body (paint and tail lights, not glass) gets one merged ink hull;
+wheel tyres carry a painted dark ink ring in the tyre tile instead and the
+glass panes carry no ink hull so no window is covered.
 """
 ATLAS = 1024
 INK_T = 0.014
@@ -157,11 +158,17 @@ PARTS = [
     # ---------------- raked cab / glass / trim ----------------
     ("Cab_Roof", "Paint", (1.60, 0.08, 1.26), (0.0, 1.86, -0.96), CREAM, 72, "prism",
      dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(-0.96, 0.63, 0.03, 3), cap="fan", style="roof")),
-    ("Cab_Back", "Paint", (1.60, 0.86, 0.08), (0.0, 1.38, -0.36), CREAM, 48, "prism",
+    ("Cab_Back_Lower", "Paint", (1.60, 0.42, 0.08), (0.0, 1.16, -0.36), CREAM, 48, "prism",
      dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-0.36, 0.04, 0.02, 3), cap="fan", style="cab_back")),
-    ("Cab_Side_L", "Paint", (0.08, 0.86, 1.40), (-0.80, 1.38, -1.06), CREAM, 56, "prism",
+    ("Cab_Back_Top", "Paint", (1.60, 0.10, 0.08), (0.0, 1.76, -0.36), CREAM, 48, "prism",
+     dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-0.36, 0.04, 0.02, 3), cap="fan", style="cab_back")),
+    ("Cab_Back_L", "Paint", (0.15, 0.34, 0.08), (-0.725, 1.54, -0.36), CREAM, 48, "prism",
+     dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-0.36, 0.04, 0.02, 3), cap="fan", style="cab_back")),
+    ("Cab_Back_R", "Paint", (0.15, 0.34, 0.08), (0.725, 1.54, -0.36), CREAM, 48, "prism",
+     dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-0.36, 0.04, 0.02, 3), cap="fan", style="cab_back")),
+    ("Cab_Side_L", "Paint", (0.08, 0.28, 1.40), (-0.80, 1.09, -1.06), CREAM, 56, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-1.06, 0.70, 0.02, 7), cap="fan", style="cab_side")),
-    ("Cab_Side_R", "Paint", (0.08, 0.86, 1.40), (0.80, 1.38, -1.06), CREAM, 56, "prism",
+    ("Cab_Side_R", "Paint", (0.08, 0.28, 1.40), (0.80, 1.09, -1.06), CREAM, 56, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-1.06, 0.70, 0.02, 7), cap="fan", style="cab_side")),
     ("Pillar_A_L", "Paint", (0.12, 0.56, 0.30), (-0.76, 1.53, -1.59), CREAM, 12, "rake",
      dict(y0=1.25, y1=1.81, zf_bottom=-1.74, zf_top=-1.54, thick=0.10, style="pillar")),
@@ -169,12 +176,12 @@ PARTS = [
      dict(y0=1.25, y1=1.81, zf_bottom=-1.74, zf_top=-1.54, thick=0.10, style="pillar")),
     ("Windshield", "Glass", (1.42, 0.56, 0.29), (0.0, 1.53, -1.595), GLASS, 12, "rake",
      dict(y0=1.25, y1=1.81, zf_bottom=-1.74, zf_top=-1.50, thick=0.05, style="glass")),
-    ("Glass_Rear", "Glass", (1.30, 0.34, 0.06), (0.0, 1.54, -0.40), GLASS, 24, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.40, 0.03, 0.0, 3), cap="fan", style="glass_rear")),
-    ("Glass_Side_L", "Glass", (0.04, 0.54, 0.86), (-0.835, 1.50, -1.06), GLASS, 24, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-1.06, 0.43, 0.0, 3), cap="fan", style="glass_side")),
-    ("Glass_Side_R", "Glass", (0.04, 0.54, 0.86), (0.835, 1.50, -1.06), GLASS, 24, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-1.06, 0.43, 0.0, 3), cap="fan", style="glass_side")),
+    ("Glass_Rear", "Glass", (1.30, 0.34, 0.06), (0.0, 1.54, -0.32), GLASS, 24, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.32, 0.03, 0.0, 3), cap="fan", style="glass_rear")),
+    ("Glass_Side_L", "Glass", (0.04, 0.59, 1.14), (-0.835, 1.525, -0.96), GLASS, 24, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.96, 0.57, 0.0, 3), cap="fan", style="glass_side")),
+    ("Glass_Side_R", "Glass", (0.04, 0.59, 1.14), (0.835, 1.525, -0.96), GLASS, 24, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.96, 0.57, 0.0, 3), cap="fan", style="glass_side")),
     ("Door_Handle_L", "Paint", (0.05, 0.04, 0.16), (-0.855, 1.10, -0.78), STEEL, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.78, 0.08, 0.0, 2), cap="flat", style="handle")),
     ("Door_Handle_R", "Paint", (0.05, 0.04, 0.16), (0.855, 1.10, -0.78), STEEL, 12, "prism",
@@ -246,7 +253,8 @@ PARTS = [
 PART_BY_NAME = {p[0]: p for p in PARTS}
 DETAIL_PARTS = [p[0] for p in PARTS if p[7].get("detail", False)]
 WHEEL_PARTS = [p[0] for p in PARTS if p[1] in WHEEL_MESHES]
-HULL_PARTS = [p[0] for p in PARTS if p[1] not in WHEEL_MESHES and not p[7].get("detail", False)]
+HULL_PARTS = [p[0] for p in PARTS if p[1] not in WHEEL_MESHES and p[1] != "Glass" and not p[7].get("detail", False)]
+GLASS_PARTS = [p[0] for p in PARTS if p[1] == "Glass"]
 MESH_GROUPS = {m: [p[0] for p in PARTS if p[1] == m] for m in MESH_ORDER}
 GROUPS = MESH_ORDER
 NODE_NAME = dict(MESH_NODE)
@@ -262,6 +270,8 @@ def role_of(part):
     p = PART_BY_NAME[part] if isinstance(part, str) else part
     if p[1] in WHEEL_MESHES:
         return "wheel"
+    if p[1] == "Glass":
+        return "glass"
     if p[7].get("detail", False):
         return "detail"
     return "hull"
@@ -275,7 +285,8 @@ for _p in PARTS:
     elif _n == "Lower_Body":
         TILE_PX[_n] = 160
     elif _n in ("Hood", "Cab_Roof", "Bed_Floor", "Tailgate", "Front_Clip", "Front_Fascia",
-                "Bumper_Front", "Bumper_Rear", "Cab_Back", "Cab_Side_L", "Cab_Side_R",
+                "Bumper_Front", "Bumper_Rear", "Cab_Back_Lower", "Cab_Back_Top",
+                "Cab_Back_L", "Cab_Back_R", "Cab_Side_L", "Cab_Side_R",
                 "Fender_FL", "Fender_FR", "Fender_RL", "Fender_RR",
                 "Rim_FL", "Rim_FR", "Rim_RL", "Rim_RR"):
         TILE_PX[_n] = 128
@@ -323,9 +334,11 @@ if __name__ == "__main__":
     hull = sum(p[5] for p in PARTS if role_of(p) == "hull")
     detail = sum(p[5] for p in PARTS if role_of(p) == "detail")
     wheel = sum(p[5] for p in PARTS if role_of(p) == "wheel")
+    glass = sum(p[5] for p in PARTS if role_of(p) == "glass")
     print("parts", len(PARTS), "paint tris", tot, "ink tris", hull,
           "detail", len(DETAIL_PARTS), "hull parts", len(HULL_PARTS),
-          "wheels", len(WHEEL_PARTS), "tris detail/wheel", detail, wheel)
+          "glass", len(GLASS_PARTS), "wheels", len(WHEEL_PARTS),
+          "tris detail/glass/wheel", detail, glass, wheel)
     print("tiles", len(TILES), "used height", ATLAS_USED_H)
     for m in MESH_ORDER:
         print(m, len(MESH_GROUPS[m]), sum(p[5] for p in PARTS if p[1] == m))

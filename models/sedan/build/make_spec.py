@@ -82,8 +82,9 @@ total_tris = paint_tris + ink_tris
 hull_names = L.HULL_PARTS
 detail_names = L.DETAIL_PARTS
 wheel_names = L.WHEEL_PARTS
+glass_names = [p[0] for p in L.PARTS if L.role_of(p) == "glass"]
 assert paint_tris == 3184 and ink_tris == 1656, (paint_tris, ink_tris)
-assert len(hull_names) == 48 and len(detail_names) == 4 and len(wheel_names) == 8
+assert len(hull_names) == 48 and len(detail_names) == 4 and len(glass_names) == 6 and len(wheel_names) == 8
 
 
 def mesh_tris(mesh):
@@ -196,7 +197,7 @@ Model match: sage body tiles use `#82947C` base / `#97A78F` light / `#64745E` da
 - [ ] Bounds: x -0.925..0.925, y 0.00..1.44, z -2.45..2.45 m
 - [ ] Collision box matches Bounds: x -0.925..0.925, y 0.00..1.44, z -2.45..2.45 m
 - [ ] Budget: paint tris {paint_tris} / cap 6000; ink tris {ink_tris}; total {total_tris} / cap 12000; draws 8 / max 8; materials 4 / max 4; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: {n_hull} hull, {n_detail} detail parts ({n_rows} rows) (see Ink; 8 wheel rows have no hull)
+- [ ] Hull manifest: {n_hull} hull, {n_detail} detail, {n_glass} glass parts ({n_rows} rows) (see Ink; 8 wheel rows have no hull)
 - [ ] Nodes (9): `Sedan_Root`, `Sedan_Paint`, `Sedan_ink`, `Sedan_Glass`, `Sedan_TailLight`, `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`; front -Z; all child nodes are meshes; wheel meshes at (-0.80, 0.33, -1.35), (0.80, 0.33, -1.35), (-0.80, 0.33, 1.35), (0.80, 0.33, 1.35), wheel radius 0.33 m; 4 materials / 8 draws (vehicle hook waiver: `mat_sedan_glass` has `glass`, `mat_sedan_taillight` has `taillight`; wheels use `mat_sedan`).
 - [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` class car passes 11/11 (R01-R11, R09 via scene `audit_vehicle_hook_waiver=vehicle-hooks-v1`); `tools/check_model_spec.py models/specs/sedan.md` PASS; `models/sedan/build/precheck_layout.py` PRECHECK_OK.
 - [ ] Atlas luma: saved PNG PIL `convert("L")` min {pil_min} >= 44, Rec.709 min {rec_min:.2f} >= 40, mean {atlas_mean:.2f}, 80-160 share {sh_mid:.1%}, <80 share {sh_dark:.1%}, >160 share {sh_bright:.1%} (darkest tile `{worst[3]}` {worst[0]:.1f} / p10 {worst[1]:.1f} / p90 {worst[2]:.1f}; sage tiles {cream_min:.1f}-{cream_max:.1f}); clean bands; no near-black/lettering/hatching/blobs/cracks/smear/`_filler`.
@@ -207,7 +208,7 @@ Model match: sage body tiles use `#82947C` base / `#97A78F` light / `#64745E` da
 """.format(
     ROWS=rows_md,
     paint_tris=paint_tris, ink_tris=ink_tris, total_tris=total_tris,
-    n_hull=len(hull_names), n_detail=len(detail_names), n_rows=len(L.PARTS),
+    n_hull=len(hull_names), n_detail=len(detail_names), n_glass=len(glass_names), n_rows=len(L.PARTS),
     HULLS=", ".join(hull_names), DETAILS=", ".join(detail_names),
     t_paint=len(L.MESH_GROUPS["Paint"]), t_paint_tris=mesh_tris("Paint"),
     t_glass=len(L.MESH_GROUPS["Glass"]), t_glass_tris=mesh_tris("Glass"),

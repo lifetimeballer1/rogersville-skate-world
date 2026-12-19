@@ -2,8 +2,8 @@
 
 Stages, called from the open Blender window on Air12_Lite:
   init_scene()        new `Pickup` scene (old scene left untouched) + 3 paint materials
-  build_parts(names)  painted parts (all 74 by default), UV + 3-step Col
-  build_ink()         one merged ink hull over static parts, Solidify 0.014 m, no rim
+  build_parts(names)  painted parts (all parts by default), UV + 3-step Col
+  build_ink()         one merged ink hull over static opaque parts (no glass, no wheels), Solidify 0.014 m, no rim
   finalize()          join body/glass/taillight/wheel meshes, root, save .blend,
                       export GLB, strip MCP extras, check materials + hooks + size
 
@@ -14,6 +14,7 @@ Run from the repo root in the open Blender window:
   m.init_scene(); m.build_parts(); m.build_ink(); m.finalize()
 
 Vehicle game-hook waiver: 4 materials, 8 draws. See models/STYLE_BLENDER.md.
+Glass panes (Pickup_Glass) are not in the ink hull (no ink box over a window).
 """
 import hashlib
 import json
@@ -34,15 +35,16 @@ BLEND = os.path.join(OUT_DIR, "pickup.blend")
 GLB = os.path.join(OUT_DIR, "pickup.glb")
 ATLAS = os.path.join(OUT_DIR, "pickup-paint.png")
 LOG = os.path.join(BUILD, "build.log")
-if BUILD not in sys.path:
-    sys.path.insert(0, BUILD)
+while BUILD in sys.path:
+    sys.path.remove(BUILD)
+sys.path.insert(0, BUILD)
 import importlib
 for _m in ("layout", "geometry", "strip_glb_extras"):
-    if _m in sys.modules:
-        sys.modules.pop(_m)
+    sys.modules.pop(_m, None)
 import layout as L  # noqa: E402
 import geometry as G  # noqa: E402
 import strip_glb_extras as STRIP  # noqa: E402
+assert os.path.dirname(os.path.abspath(L.__file__)) == BUILD, L.__file__
 
 PREFIX = "Pickup"
 ATLAS_PX = L.ATLAS
@@ -511,13 +513,13 @@ def finalize():
     bpy.context.view_layer.update()
 
     # save clean editable .blend BEFORE joining: only the Pickup scene with
-    # 74 separate painted parts + ink + root (no wheel empties, no old scene data;
+    # all painted parts + ink + root (no wheel empties, no old scene data;
     # the open live window's other scene is left untouched).
     if os.path.exists(BLEND):
         os.remove(BLEND)
     bpy.data.libraries.write(BLEND, {scn}, path_remap="NONE", fake_user=False, compress=True)
-    log("SAVED %s %d bytes (clean single-scene blend, 74 parts + ink + root)" % (
-        BLEND, os.path.getsize(BLEND)))
+    log("SAVED %s %d bytes (clean single-scene blend, %d parts + ink + root)" % (
+        BLEND, os.path.getsize(BLEND), len(L.PARTS)))
 
     # join the static body, glass, tail lights and four wheel meshes
     built = {}

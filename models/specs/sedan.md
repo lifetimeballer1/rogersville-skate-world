@@ -170,7 +170,7 @@ Model match: sage body tiles use `#82947C` base / `#97A78F` light / `#64745E` da
 - [ ] Bounds: x -0.925..0.925, y 0.00..1.44, z -2.45..2.45 m
 - [ ] Collision box matches Bounds: x -0.925..0.925, y 0.00..1.44, z -2.45..2.45 m
 - [ ] Budget: paint tris 3184 / cap 6000; ink tris 1656; total 4840 / cap 12000; draws 8 / max 8; materials 4 / max 4; atlas 1024 px; GLB < 1536 KB
-- [ ] Hull manifest: 48 hull, 4 detail parts (66 rows) (see Ink; 8 wheel rows have no hull)
+- [ ] Hull manifest: 48 hull, 4 detail, 6 glass parts (66 rows) (see Ink; 8 wheel rows have no hull)
 - [ ] Nodes (9): `Sedan_Root`, `Sedan_Paint`, `Sedan_ink`, `Sedan_Glass`, `Sedan_TailLight`, `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`; front -Z; all child nodes are meshes; wheel meshes at (-0.80, 0.33, -1.35), (0.80, 0.33, -1.35), (-0.80, 0.33, 1.35), (0.80, 0.33, 1.35), wheel radius 0.33 m; 4 materials / 8 draws (vehicle hook waiver: `mat_sedan_glass` has `glass`, `mat_sedan_taillight` has `taillight`; wheels use `mat_sedan`).
 - [ ] GLB plain, embedded texture, no Draco/meshopt; `models/_lib/audit_model.py` class car passes 11/11 (R01-R11, R09 via scene `audit_vehicle_hook_waiver=vehicle-hooks-v1`); `tools/check_model_spec.py models/specs/sedan.md` PASS; `models/sedan/build/precheck_layout.py` PRECHECK_OK.
 - [ ] Atlas luma: saved PNG PIL `convert("L")` min 50 >= 44, Rec.709 min 49.76 >= 40, mean 107.62, 80-160 share 82.9%, <80 share 7.0%, >160 share 10.0% (darkest tile `Tyre_FL` 90.4 / p10 70.4 / p90 117.4; sage tiles 129.6-133.0); clean bands; no near-black/lettering/hatching/blobs/cracks/smear/`_filler`.

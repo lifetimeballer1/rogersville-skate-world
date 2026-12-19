@@ -4,17 +4,27 @@
   {
    "sheet": "vehicles-day.png",
    "out": "renders/sedan/sedan_final_in_audit_lineup_day.png",
-   "bytes": 89942
+   "bytes": 89619
   },
   {
    "sheet": "vehicles-night.png",
    "out": "renders/sedan/sedan_final_in_audit_lineup_night.png",
-   "bytes": 82586
+   "bytes": 82263
   },
   {
    "sheet": "newset-day.png",
    "out": "renders/sedan/sedan_final_in_set_lineup_day.png",
-   "bytes": 194832
+   "bytes": 194919
+  },
+  {
+   "sheet": "vehicles-day.png",
+   "out": "renders/pickup/pickup_final_in_audit_lineup_day.png",
+   "bytes": 89619
+  },
+  {
+   "sheet": "vehicles-night.png",
+   "out": "renders/pickup/pickup_final_in_audit_lineup_night.png",
+   "bytes": 82263
   }
  ],
  "errors": []

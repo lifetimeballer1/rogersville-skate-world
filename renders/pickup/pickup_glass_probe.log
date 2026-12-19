@@ -1,0 +1,1242 @@
+{
+ "url": "/index.html",
+ "viewport": "390x844",
+ "clicked": "#free-btn (title overlay dismissed)",
+ "key": "4 -> setVeh('pickup') (Pickup GLB)",
+ "glb": "models/pickup/pickup.glb",
+ "glb_sha256": "e576b3890bd87cc305d1faa61e797bc78c716eaae227091e3b0a628dbfc3dec3",
+ "camera": "live game camera pinned (camera.position.copy + lookAt hooks, fov 70); game loop still renders",
+ "views": {
+  "front": {
+   "pin": {
+    "view": "front",
+    "vehType": "pickup",
+    "rigCat": "pickup",
+    "onFoot": false,
+    "titleOpen": false,
+    "rigRootName": "",
+    "rigWorld": [
+     2279.001,
+     -17.814,
+     3050.078
+    ],
+    "camPos": [
+     2281.888,
+     -15.964,
+     3044.357
+    ],
+    "lookAt": [
+     2279.068,
+     -16.614,
+     3049.08
+    ],
+    "frontDir": [
+     0.066,
+     0,
+     -0.998
+    ],
+    "distToRigM": 6.41,
+    "fov": 70,
+    "meshes": [
+     "Pickup_Glass",
+     "Pickup_Paint",
+     "Pickup_TailLight",
+     "Pickup_ink"
+    ],
+    "riderMeshes": 5,
+    "riderNames": [
+     "RiderASlate_Body",
+     "RiderASlate_Gear_Backpack",
+     "RiderASlate_Gear_Cap",
+     "RiderASlate_Gear_Radio",
+     "RiderASlate_ink"
+    ],
+    "riderPoseAim": "posed skinned vertex centre (getVertexPosition), not bind-pose bbox",
+    "riderPoseInfo": {
+     "RiderASlate_Body": {
+      "posed": true,
+      "sampled": 309,
+      "verts": 3081
+     },
+     "RiderASlate_Gear_Backpack": {
+      "posed": true,
+      "sampled": 552,
+      "verts": 552
+     },
+     "RiderASlate_Gear_Cap": {
+      "posed": true,
+      "sampled": 159,
+      "verts": 159
+     },
+     "RiderASlate_Gear_Radio": {
+      "posed": true,
+      "sampled": 134,
+      "verts": 134
+     },
+     "RiderASlate_ink": {
+      "posed": true,
+      "sampled": 342,
+      "verts": 2388
+     }
+    },
+    "riderLocalXZY": {
+     "RiderASlate_Body": [
+      1.251,
+      0.951,
+      -0.383
+     ],
+     "RiderASlate_Gear_Backpack": [
+      0.838,
+      1.128,
+      -0.379
+     ],
+     "RiderASlate_Gear_Cap": [
+      1.172,
+      1.579,
+      -0.392
+     ],
+     "RiderASlate_Gear_Radio": [
+      1.198,
+      1.217,
+      -0.517
+     ],
+     "RiderASlate_ink": [
+      1.178,
+      1.012,
+      -0.392
+     ]
+    },
+    "glass": [
+     {
+      "mesh": "Pickup_Glass",
+      "material": "mat_pickup_glass",
+      "transparent": true,
+      "opacity": 0.38
+     }
+    ],
+    "occluderHitsToRider": {
+     "RiderASlate_Body": {
+      "ink": {
+       "hits": 2,
+       "firstM": 5.181
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 4.913
+      }
+     },
+     "RiderASlate_Gear_Backpack": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 4.825
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_Gear_Cap": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 5.053
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_Gear_Radio": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 4.993
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_ink": {
+      "ink": {
+       "hits": 1,
+       "firstM": 5.258
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 4.951
+      }
+     }
+    },
+    "riderInkInFrontOfGlass": 0,
+    "pane_triangle_centres": {
+     "front": {
+      "pane_points": 84,
+      "clear_glass": 54,
+      "ink_in_front": 8,
+      "blocked_by_other": 22
+     },
+     "front_left": {
+      "pane_points": 84,
+      "clear_glass": 71,
+      "ink_in_front": 1,
+      "blocked_by_other": 12
+     },
+     "front_right": {
+      "pane_points": 84,
+      "clear_glass": 70,
+      "ink_in_front": 2,
+      "blocked_by_other": 12
+     },
+     "left": {
+      "pane_points": 84,
+      "clear_glass": 76,
+      "ink_in_front": 0,
+      "blocked_by_other": 8
+     },
+     "right": {
+      "pane_points": 84,
+      "clear_glass": 77,
+      "ink_in_front": 1,
+      "blocked_by_other": 6
+     },
+     "rear": {
+      "pane_points": 84,
+      "clear_glass": 46,
+      "ink_in_front": 5,
+      "blocked_by_other": 33
+     },
+     "rear_left": {
+      "pane_points": 84,
+      "clear_glass": 63,
+      "ink_in_front": 3,
+      "blocked_by_other": 18
+     },
+     "high": {
+      "pane_points": 84,
+      "clear_glass": 18,
+      "ink_in_front": 11,
+      "blocked_by_other": 55
+     }
+    },
+    "interior": {
+     "points": 600,
+     "rays": 600,
+     "total": {
+      "visible_through_glass": 358,
+      "ink_in_front_of_glass": 7,
+      "blocked_by_paint": 190,
+      "open_no_hit": 45
+     },
+     "ink_front_samples": [
+      {
+       "cam": "rear",
+       "local": [
+        -0.55,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.474,
+       "glassM": 0.476,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        -0.275,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.471,
+       "glassM": 0.473,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.471,
+       "glassM": 0.472,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0.275,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.472,
+       "glassM": 0.473,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0.55,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.475,
+       "glassM": 0.476,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        -0.55,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.536,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        -0.55,
+        1.55,
+        -0.84
+       ],
+       "inkM": 0.534,
+       "glassM": null,
+       "paintM": null
+      }
+     ],
+     "by_camera": {
+      "front": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 50,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 0,
+       "open_no_hit": 25
+      },
+      "front_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 54,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 11,
+       "open_no_hit": 10
+      },
+      "front_right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 53,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 12,
+       "open_no_hit": 10
+      },
+      "left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 50,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 25,
+       "open_no_hit": 0
+      },
+      "right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 50,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 25,
+       "open_no_hit": 0
+      },
+      "rear": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 45,
+       "ink_in_front_of_glass": 5,
+       "blocked_by_paint": 25,
+       "open_no_hit": 0
+      },
+      "rear_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 41,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 32,
+       "open_no_hit": 0
+      },
+      "high": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 15,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 60,
+       "open_no_hit": 0
+      }
+     }
+    }
+   },
+   "screenshot": "renders/pickup/pickup_glass_front_390x844.png"
+  },
+  "side": {
+   "pin": {
+    "view": "side",
+    "vehType": "pickup",
+    "rigCat": "pickup",
+    "onFoot": false,
+    "titleOpen": false,
+    "rigRootName": "",
+    "rigWorld": [
+     2279.004,
+     -19.049,
+     3050.034
+    ],
+    "camPos": [
+     2274.679,
+     -17.549,
+     3048.709
+    ],
+    "lookAt": [
+     2279.067,
+     -17.799,
+     3049.036
+    ],
+    "frontDir": [
+     0.063,
+     0,
+     -0.998
+    ],
+    "distToRigM": 4.52,
+    "fov": 70,
+    "meshes": [
+     "Pickup_Glass",
+     "Pickup_Paint",
+     "Pickup_TailLight",
+     "Pickup_ink"
+    ],
+    "riderMeshes": 5,
+    "riderNames": [
+     "RiderASlate_Body",
+     "RiderASlate_Gear_Backpack",
+     "RiderASlate_Gear_Cap",
+     "RiderASlate_Gear_Radio",
+     "RiderASlate_ink"
+    ],
+    "riderPoseAim": "posed skinned vertex centre (getVertexPosition), not bind-pose bbox",
+    "riderPoseInfo": {
+     "RiderASlate_Body": {
+      "posed": true,
+      "sampled": 309,
+      "verts": 3081
+     },
+     "RiderASlate_Gear_Backpack": {
+      "posed": true,
+      "sampled": 552,
+      "verts": 552
+     },
+     "RiderASlate_Gear_Cap": {
+      "posed": true,
+      "sampled": 159,
+      "verts": 159
+     },
+     "RiderASlate_Gear_Radio": {
+      "posed": true,
+      "sampled": 134,
+      "verts": 134
+     },
+     "RiderASlate_ink": {
+      "posed": true,
+      "sampled": 342,
+      "verts": 2388
+     }
+    },
+    "riderLocalXZY": {
+     "RiderASlate_Body": [
+      1.274,
+      0.911,
+      -0.43
+     ],
+     "RiderASlate_Gear_Backpack": [
+      0.863,
+      1.095,
+      -0.429
+     ],
+     "RiderASlate_Gear_Cap": [
+      1.203,
+      1.539,
+      -0.482
+     ],
+     "RiderASlate_Gear_Radio": [
+      1.222,
+      1.171,
+      -0.58
+     ],
+     "RiderASlate_ink": [
+      1.202,
+      0.972,
+      -0.442
+     ]
+    },
+    "glass": [
+     {
+      "mesh": "Pickup_Glass",
+      "material": "mat_pickup_glass",
+      "transparent": true,
+      "opacity": 0.38
+     }
+    ],
+    "occluderHitsToRider": {
+     "RiderASlate_Body": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.651
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.555
+      }
+     },
+     "RiderASlate_Gear_Backpack": {
+      "ink": {
+       "hits": 2,
+       "firstM": 3.563
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 2,
+       "firstM": 3.517
+      }
+     },
+     "RiderASlate_Gear_Cap": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 3.469
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_Gear_Radio": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 3.501
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_ink": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.637
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.542
+      }
+     }
+    },
+    "riderInkInFrontOfGlass": 0,
+    "pane_triangle_centres": {
+     "front": {
+      "pane_points": 84,
+      "clear_glass": 54,
+      "ink_in_front": 6,
+      "blocked_by_other": 24
+     },
+     "front_left": {
+      "pane_points": 84,
+      "clear_glass": 71,
+      "ink_in_front": 1,
+      "blocked_by_other": 12
+     },
+     "front_right": {
+      "pane_points": 84,
+      "clear_glass": 68,
+      "ink_in_front": 3,
+      "blocked_by_other": 13
+     },
+     "left": {
+      "pane_points": 84,
+      "clear_glass": 76,
+      "ink_in_front": 1,
+      "blocked_by_other": 7
+     },
+     "right": {
+      "pane_points": 84,
+      "clear_glass": 70,
+      "ink_in_front": 0,
+      "blocked_by_other": 14
+     },
+     "rear": {
+      "pane_points": 84,
+      "clear_glass": 43,
+      "ink_in_front": 13,
+      "blocked_by_other": 28
+     },
+     "rear_left": {
+      "pane_points": 84,
+      "clear_glass": 65,
+      "ink_in_front": 5,
+      "blocked_by_other": 14
+     },
+     "high": {
+      "pane_points": 84,
+      "clear_glass": 19,
+      "ink_in_front": 7,
+      "blocked_by_other": 58
+     }
+    },
+    "interior": {
+     "points": 600,
+     "rays": 600,
+     "total": {
+      "visible_through_glass": 391,
+      "ink_in_front_of_glass": 11,
+      "blocked_by_paint": 167,
+      "open_no_hit": 31
+     },
+     "ink_front_samples": [
+      {
+       "cam": "front_left",
+       "local": [
+        0.275,
+        1.15,
+        -0.84
+       ],
+       "inkM": 0.834,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "front_left",
+       "local": [
+        0.275,
+        1.15,
+        -0.62
+       ],
+       "inkM": 0.934,
+       "glassM": 0.993,
+       "paintM": null
+      },
+      {
+       "cam": "front_left",
+       "local": [
+        0.55,
+        1.35,
+        -1.28
+       ],
+       "inkM": 0.432,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.55,
+        1.15,
+        -1.28
+       ],
+       "inkM": 0.281,
+       "glassM": 0.325,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.275,
+        1.15,
+        -0.84
+       ],
+       "inkM": 0.599,
+       "glassM": 0.601,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        0,
+        1.15,
+        -0.62
+       ],
+       "inkM": 0.847,
+       "glassM": 0.88,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        -0.275,
+        1.35,
+        -0.62
+       ],
+       "inkM": 0.217,
+       "glassM": 0.225,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0.55,
+        1.35,
+        -1.5
+       ],
+       "inkM": 1.11,
+       "glassM": 1.114,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        -0.55,
+        1.55,
+        -1.06
+       ],
+       "inkM": 0.736,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        0,
+        1.35,
+        -0.62
+       ],
+       "inkM": 0.272,
+       "glassM": 0.282,
+       "paintM": 1.217
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        0.55,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.587,
+       "glassM": 0.59,
+       "paintM": null
+      }
+     ],
+     "by_camera": {
+      "front": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 52,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 0,
+       "open_no_hit": 23
+      },
+      "front_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 55,
+       "ink_in_front_of_glass": 3,
+       "blocked_by_paint": 13,
+       "open_no_hit": 4
+      },
+      "front_right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 65,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 8,
+       "open_no_hit": 2
+      },
+      "left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 70,
+       "ink_in_front_of_glass": 3,
+       "blocked_by_paint": 2,
+       "open_no_hit": 0
+      },
+      "right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 50,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 25,
+       "open_no_hit": 0
+      },
+      "rear": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 42,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 30,
+       "open_no_hit": 1
+      },
+      "rear_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 42,
+       "ink_in_front_of_glass": 3,
+       "blocked_by_paint": 29,
+       "open_no_hit": 1
+      },
+      "high": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 15,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 60,
+       "open_no_hit": 0
+      }
+     }
+    }
+   },
+   "screenshot": "renders/pickup/pickup_glass_side_390x844.png"
+  },
+  "rear": {
+   "pin": {
+    "view": "rear",
+    "vehType": "pickup",
+    "rigCat": "pickup",
+    "onFoot": false,
+    "titleOpen": false,
+    "rigRootName": "",
+    "rigWorld": [
+     2279.01,
+     -19.052,
+     3049.953
+    ],
+    "camPos": [
+     2279.114,
+     -17.332,
+     3053.066
+    ],
+    "lookAt": [
+     2279.073,
+     -17.652,
+     3048.955
+    ],
+    "frontDir": [
+     0.063,
+     0,
+     -0.998
+    ],
+    "distToRigM": 3.11,
+    "fov": 70,
+    "meshes": [
+     "Pickup_Glass",
+     "Pickup_Paint",
+     "Pickup_TailLight",
+     "Pickup_ink"
+    ],
+    "riderMeshes": 5,
+    "riderNames": [
+     "RiderASlate_Body",
+     "RiderASlate_Gear_Backpack",
+     "RiderASlate_Gear_Cap",
+     "RiderASlate_Gear_Radio",
+     "RiderASlate_ink"
+    ],
+    "riderPoseAim": "posed skinned vertex centre (getVertexPosition), not bind-pose bbox",
+    "riderPoseInfo": {
+     "RiderASlate_Body": {
+      "posed": true,
+      "sampled": 309,
+      "verts": 3081
+     },
+     "RiderASlate_Gear_Backpack": {
+      "posed": true,
+      "sampled": 552,
+      "verts": 552
+     },
+     "RiderASlate_Gear_Cap": {
+      "posed": true,
+      "sampled": 159,
+      "verts": 159
+     },
+     "RiderASlate_Gear_Radio": {
+      "posed": true,
+      "sampled": 134,
+      "verts": 134
+     },
+     "RiderASlate_ink": {
+      "posed": true,
+      "sampled": 342,
+      "verts": 2388
+     }
+    },
+    "riderLocalXZY": {
+     "RiderASlate_Body": [
+      1.275,
+      0.904,
+      -0.431
+     ],
+     "RiderASlate_Gear_Backpack": [
+      0.865,
+      1.09,
+      -0.443
+     ],
+     "RiderASlate_Gear_Cap": [
+      1.21,
+      1.535,
+      -0.473
+     ],
+     "RiderASlate_Gear_Radio": [
+      1.231,
+      1.165,
+      -0.581
+     ],
+     "RiderASlate_ink": [
+      1.203,
+      0.966,
+      -0.445
+     ]
+    },
+    "glass": [
+     {
+      "mesh": "Pickup_Glass",
+      "material": "mat_pickup_glass",
+      "transparent": true,
+      "opacity": 0.38
+     }
+    ],
+    "occluderHitsToRider": {
+     "RiderASlate_Body": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.662
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.566
+      }
+     },
+     "RiderASlate_Gear_Backpack": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.662
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.566
+      }
+     },
+     "RiderASlate_Gear_Cap": {
+      "ink": {
+       "hits": 0,
+       "firstM": null
+      },
+      "glass": {
+       "hits": 1,
+       "firstM": 3.505
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
+      }
+     },
+     "RiderASlate_Gear_Radio": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.662
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.566
+      }
+     },
+     "RiderASlate_ink": {
+      "ink": {
+       "hits": 1,
+       "firstM": 3.66
+      },
+      "glass": {
+       "hits": 0,
+       "firstM": null
+      },
+      "paint": {
+       "hits": 1,
+       "firstM": 3.564
+      }
+     }
+    },
+    "riderInkInFrontOfGlass": 0,
+    "pane_triangle_centres": {
+     "front": {
+      "pane_points": 84,
+      "clear_glass": 54,
+      "ink_in_front": 4,
+      "blocked_by_other": 26
+     },
+     "front_left": {
+      "pane_points": 84,
+      "clear_glass": 71,
+      "ink_in_front": 1,
+      "blocked_by_other": 12
+     },
+     "front_right": {
+      "pane_points": 84,
+      "clear_glass": 69,
+      "ink_in_front": 2,
+      "blocked_by_other": 13
+     },
+     "left": {
+      "pane_points": 84,
+      "clear_glass": 76,
+      "ink_in_front": 1,
+      "blocked_by_other": 7
+     },
+     "right": {
+      "pane_points": 84,
+      "clear_glass": 70,
+      "ink_in_front": 0,
+      "blocked_by_other": 14
+     },
+     "rear": {
+      "pane_points": 84,
+      "clear_glass": 43,
+      "ink_in_front": 15,
+      "blocked_by_other": 26
+     },
+     "rear_left": {
+      "pane_points": 84,
+      "clear_glass": 66,
+      "ink_in_front": 4,
+      "blocked_by_other": 14
+     },
+     "high": {
+      "pane_points": 84,
+      "clear_glass": 20,
+      "ink_in_front": 6,
+      "blocked_by_other": 58
+     }
+    },
+    "interior": {
+     "points": 600,
+     "rays": 600,
+     "total": {
+      "visible_through_glass": 394,
+      "ink_in_front_of_glass": 9,
+      "blocked_by_paint": 167,
+      "open_no_hit": 30
+     },
+     "ink_front_samples": [
+      {
+       "cam": "front_left",
+       "local": [
+        0.275,
+        1.15,
+        -0.84
+       ],
+       "inkM": 0.847,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "front_left",
+       "local": [
+        0.275,
+        1.15,
+        -0.62
+       ],
+       "inkM": 0.952,
+       "glassM": 0.98,
+       "paintM": null
+      },
+      {
+       "cam": "front_left",
+       "local": [
+        0.55,
+        1.35,
+        -1.28
+       ],
+       "inkM": 0.418,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.55,
+        1.15,
+        -1.06
+       ],
+       "inkM": 0.286,
+       "glassM": 0.331,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.275,
+        1.15,
+        -0.62
+       ],
+       "inkM": 0.603,
+       "glassM": 0.611,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0,
+        1.35,
+        -0.84
+       ],
+       "inkM": 0.442,
+       "glassM": 0.443,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0.275,
+        1.35,
+        -1.28
+       ],
+       "inkM": 0.877,
+       "glassM": 0.885,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        -0.55,
+        1.35,
+        -1.06
+       ],
+       "inkM": 0.738,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "rear_left",
+       "local": [
+        0,
+        1.35,
+        -0.62
+       ],
+       "inkM": 0.267,
+       "glassM": 0.279,
+       "paintM": 1.231
+      }
+     ],
+     "by_camera": {
+      "front": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 54,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 0,
+       "open_no_hit": 21
+      },
+      "front_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 55,
+       "ink_in_front_of_glass": 3,
+       "blocked_by_paint": 13,
+       "open_no_hit": 4
+      },
+      "front_right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 65,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 8,
+       "open_no_hit": 2
+      },
+      "left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 72,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 1,
+       "open_no_hit": 0
+      },
+      "right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 50,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 25,
+       "open_no_hit": 0
+      },
+      "rear": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 42,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 30,
+       "open_no_hit": 1
+      },
+      "rear_left": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 41,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 30,
+       "open_no_hit": 2
+      },
+      "high": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 15,
+       "ink_in_front_of_glass": 0,
+       "blocked_by_paint": 60,
+       "open_no_hit": 0
+      }
+     }
+    }
+   },
+   "screenshot": "renders/pickup/pickup_glass_rear_390x844.png"
+  }
+ },
+ "errors": []
+}

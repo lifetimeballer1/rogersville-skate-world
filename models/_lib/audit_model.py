@@ -646,7 +646,34 @@ def rule_glb_size(glb_path, klass, glb_info):
     return ok, detail
 
 
-def rule_plain_glb(glb_path, glb_info):
+def glass_expectation(meshes, stats):
+    """Return total tris of blend meshes using a glass material (parts -> merged GLB glass node)."""
+    return sum(stats[o.name]["tris"] for o in meshes
+               if any(m is not None and "glass" in str(m.name).lower() for m in o.data.materials))
+
+
+def glb_glass_nodes(doc):
+    """Return {node name: (material names, tris)} for GLB mesh nodes using a glass material."""
+    mats = doc.get("materials") or []
+    meshes = doc.get("meshes") or []
+    accs = doc.get("accessors") or []
+    out = {}
+    for node in doc.get("nodes") or []:
+        if "mesh" not in node:
+            continue
+        mnames = []
+        tris = 0
+        for pr in meshes[node["mesh"]].get("primitives") or []:
+            if "indices" in pr:
+                tris += int(accs[pr["indices"]]["count"]) // 3
+            if "material" in pr:
+                mnames.append(mats[pr["material"]].get("name", ""))
+        if any("glass" in m.lower() for m in mnames):
+            out[node.get("name")] = (mnames, tris)
+    return out
+
+
+def rule_plain_glb(glb_path, glb_info, glass_expect=None):
     doc, size, err = glb_info
     if err is not None and doc is None:
         return False, "GLB not readable (%s): %s" % (err, glb_path)
@@ -659,13 +686,32 @@ def rule_plain_glb(glb_path, glb_info):
             uri = item.get("uri") if isinstance(item, dict) else None
             if isinstance(uri, str) and uri and not uri.startswith("data:"):
                 external.append("%s:%s" % (key, uri))
-    ok = not bad_ext and not external
+    glass_ok = True
+    glass_notes = []
+    if glass_expect is not None:
+        gnodes = glb_glass_nodes(doc)
+        gtotal = sum(v[1] for v in gnodes.values())
+        if gtotal != glass_expect:
+            glass_ok = False
+            glass_notes.append("blend glass tris %d != GLB glass tris %d" % (glass_expect, gtotal))
+        for name, (mnames, gtris) in sorted(gnodes.items()):
+            if not any("glass" in m.lower() for m in mnames):
+                glass_ok = False
+                glass_notes.append("%s material lacks glass" % name)
+            glass_notes.append("%s=%d tris mat=%s" % (name, gtris, ",".join(mnames)))
+        if glass_expect and not gnodes:
+            glass_ok = False
+            glass_notes.append("blend has %d glass tris but GLB has no glass node" % glass_expect)
+    ok = not bad_ext and not external and glass_ok
     detail = ("gltf=%s used=[%s] required=[%s] forbidden=[%s] external_uris=%d"
               % (doc.get("asset", {}).get("version", "?"),
                  ", ".join(used), ", ".join(required), ", ".join(bad_ext),
                  len(external)))
     if external:
         detail += " external: " + short_list(external)
+    if glass_expect is not None:
+        detail += " glass_tris=%d glb=[%s] glass_match=%s" % (
+            glass_expect, "; ".join(glass_notes), "yes" if glass_ok else "NO")
     return ok, detail
 
 
@@ -799,7 +845,7 @@ def main(argv):
     run("R10_glb_file_size",
         lambda: rule_glb_size(glb_path, klass, glb_info))
     run("R11_plain_glb_no_draco",
-        lambda: rule_plain_glb(glb_path, glb_info))
+        lambda: rule_plain_glb(glb_path, glb_info, glass_expectation(meshes, stats)))
 
     return print_report(header, results)
 

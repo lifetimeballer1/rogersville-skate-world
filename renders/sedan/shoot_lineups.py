@@ -23,6 +23,10 @@ OUT = {
     "vehicles-night.png": "renders/sedan/sedan_final_in_audit_lineup_night.png",
     "newset-day.png": "renders/sedan/sedan_final_in_set_lineup_day.png",
 }
+PICKUP_OUT = {
+    "vehicles-day.png": "renders/pickup/pickup_final_in_audit_lineup_day.png",
+    "vehicles-night.png": "renders/pickup/pickup_final_in_audit_lineup_night.png",
+}
 saved = {}
 
 
@@ -64,9 +68,16 @@ try:
                 by_id[gid] = (g["file"][i], g["labels"][i][1] if "labels" in g else "")
         newset_ids = ["pickup", "sedan", "police-cruiser", "bank-the-vault", "farmhouse", "beacon-tower",
                       "town-hall", "prop-wood-crate", "prop-steel-drum", "raider-night", "raider-night-c"]
-        # the new pickup and sedan replace the old Kenney-era models that the
-        # sheets.json "vehicles" group still labels "OLD ..dr"; label them "new"
+        # the new pickup and sedan replace the old Kenney-era models; label
+        # them "new" in both the audit vehicles group and the new-set group.
         new_labels = {"pickup": "new", "sedan": "new"}
+        veh = sheets["groups"].get("vehicles")
+        if veh is not None:
+            for gid, lab in new_labels.items():
+                if gid in veh.get("ids", []):
+                    idx = veh["ids"].index(gid)
+                    if idx < len(veh.get("labels", [])):
+                        veh["labels"][idx][1] = lab
         sheets["groups"]["newset"] = {
             "ids": newset_ids,
             "file": [by_id[i][0] for i in newset_ids],
@@ -83,7 +94,7 @@ try:
 finally:
     srv.shutdown()
 sources = []
-for name, dest in OUT.items():
+for name, dest in list(OUT.items()) + list(PICKUP_OUT.items()):
     if name in saved:
         with open(os.path.join(REPO, dest), "wb") as fh:
             fh.write(saved[name])
