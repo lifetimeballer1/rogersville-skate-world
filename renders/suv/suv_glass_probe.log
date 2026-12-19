@@ -5,7 +5,97 @@
  "key": "5 -> setVeh('suv') (actual committed game mapping; brief said key 4, but key 4 maps to pickup)",
  "glass_opacity_expected": "0.55 (actual committed SUV value; brief said 0.38)",
  "glb": "models/suv/suv.glb",
- "glb_sha256": "aca3e0a5eeda96f41a767c966def8e62582be03973b43d0c183d3b9b28f97862",
+ "glb_sha256": "33c5b8585ef67a2ff6d90a8a7459e5c193f6c031038a39917784f78f36d4dd04",
+ "page_modelSources": {
+  "suv": "new:suv",
+  "car_suv": "new:suv"
+ },
+ "glb_resource_urls": [
+  "http://127.0.0.1:8797/models/base-house/base-house.glb",
+  "http://127.0.0.1:8797/models/loot-crate/loot-crate.glb",
+  "http://127.0.0.1:8797/models/loot-fridge/loot-fridge.glb",
+  "http://127.0.0.1:8797/models/loot-toolbox/loot-toolbox.glb",
+  "http://127.0.0.1:8797/models/loot-duffel/loot-duffel.glb",
+  "http://127.0.0.1:8797/models/loot-fuelcan/loot-fuelcan.glb",
+  "http://127.0.0.1:8797/models/base-campfire/base-campfire.glb",
+  "http://127.0.0.1:8797/models/base-bedroll/base-bedroll.glb",
+  "http://127.0.0.1:8797/models/base-stash/base-stash.glb",
+  "http://127.0.0.1:8797/models/base-fence/base-fence.glb",
+  "http://127.0.0.1:8797/models/base-gate/base-gate.glb",
+  "http://127.0.0.1:8797/models/base-door/base-door.glb",
+  "http://127.0.0.1:8797/models/base-workbench/base-workbench.glb",
+  "http://127.0.0.1:8797/models/base-water-collector/base-water-collector.glb",
+  "http://127.0.0.1:8797/models/base-garden-plot/base-garden-plot.glb",
+  "http://127.0.0.1:8797/models/base-beacon/base-beacon.glb",
+  "http://127.0.0.1:8797/models/base-board-rack/base-board-rack.glb",
+  "http://127.0.0.1:8797/models/base-barricade/base-barricade.glb",
+  "http://127.0.0.1:8797/models/prop-town-sign/prop-town-sign.glb",
+  "http://127.0.0.1:8797/models/prop-quarantine-barricade/prop-quarantine-barricade.glb",
+  "http://127.0.0.1:8797/models/prop-burned-car/prop-burned-car.glb",
+  "http://127.0.0.1:8797/models/prop-bridge-out-board/prop-bridge-out-board.glb",
+  "http://127.0.0.1:8797/models/hollow-swarm/hollow-swarm.glb",
+  "http://127.0.0.1:8797/models/raider-night/raider-night.glb",
+  "http://127.0.0.1:8797/models/raider-night-b/raider-night-b.glb",
+  "http://127.0.0.1:8797/models/raider-night-c/raider-night-c.glb",
+  "http://127.0.0.1:8797/models/prop-floodlight/prop-floodlight.glb",
+  "http://127.0.0.1:8797/models/prop-sandbag-stack/prop-sandbag-stack.glb",
+  "http://127.0.0.1:8797/models/prop-wood-crate/prop-wood-crate.glb",
+  "http://127.0.0.1:8797/models/prop-steel-drum/prop-steel-drum.glb",
+  "http://127.0.0.1:8797/models/prop-tarped-crate/prop-tarped-crate.glb",
+  "http://127.0.0.1:8797/models/prop-board-stack/prop-board-stack.glb",
+  "http://127.0.0.1:8797/models/prop-planter-box/prop-planter-box.glb",
+  "http://127.0.0.1:8797/models/apartment-block/apartment-block.glb",
+  "http://127.0.0.1:8797/models/char-and-grill/char-and-grill.glb",
+  "http://127.0.0.1:8797/models/commercial-storefront/commercial-storefront.glb",
+  "http://127.0.0.1:8797/models/country-church/country-church.glb",
+  "http://127.0.0.1:8797/models/cypress-savings-bank/cypress-savings-bank.glb",
+  "http://127.0.0.1:8797/models/deli-mile/deli-mile.glb",
+  "http://127.0.0.1:8797/models/farmhouse/farmhouse.glb",
+  "http://127.0.0.1:8797/models/fire-station/fire-station.glb",
+  "http://127.0.0.1:8797/models/fishing-pier/fishing-pier.glb",
+  "http://127.0.0.1:8797/models/garage-shed/garage-shed.glb",
+  "http://127.0.0.1:8797/models/high-school/high-school.glb",
+  "http://127.0.0.1:8797/models/lakeside-cabin/lakeside-cabin.glb",
+  "http://127.0.0.1:8797/models/metal-barn/metal-barn.glb",
+  "http://127.0.0.1:8797/models/mobile-home/mobile-home.glb",
+  "http://127.0.0.1:8797/models/orchard-coop-stand/orchard-coop-stand.glb",
+  "http://127.0.0.1:8797/models/park-pavilion/park-pavilion.glb",
+  "http://127.0.0.1:8797/models/pinewood-outlet/pinewood-outlet.glb",
+  "http://127.0.0.1:8797/models/public-library/public-library.glb",
+  "http://127.0.0.1:8797/models/ranch-house/ranch-house.glb",
+  "http://127.0.0.1:8797/models/redrock-fuel/redrock-fuel.glb",
+  "http://127.0.0.1:8797/models/self-storage/self-storage.glb",
+  "http://127.0.0.1:8797/models/shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
+  "http://127.0.0.1:8797/models/sombrero-express/sombrero-express.glb",
+  "http://127.0.0.1:8797/models/sunshine-car-wash/sunshine-car-wash.glb",
+  "http://127.0.0.1:8797/models/survivor-camp/survivor-camp.glb",
+  "http://127.0.0.1:8797/models/town-hall/town-hall.glb",
+  "http://127.0.0.1:8797/models/suv/suv.glb",
+  "http://127.0.0.1:8797/models/farm-pickup/farm-pickup.glb",
+  "http://127.0.0.1:8797/models/pickup/pickup.glb",
+  "http://127.0.0.1:8797/models/sedan/sedan.glb",
+  "http://127.0.0.1:8797/models/trail-suv/trail-suv.glb",
+  "http://127.0.0.1:8797/models/base-barricade/base-barricade-t2.glb",
+  "http://127.0.0.1:8797/models/base-barricade/base-barricade-t3.glb",
+  "http://127.0.0.1:8797/models/base-door/base-door-t2.glb",
+  "http://127.0.0.1:8797/models/base-door/base-door-t3.glb",
+  "http://127.0.0.1:8797/models/rider-a-slate/rider-a-slate.glb",
+  "http://127.0.0.1:8797/models/rider-b-flannel/rider-b-flannel.glb",
+  "http://127.0.0.1:8797/models/rider-c-hoodie/rider-c-hoodie.glb",
+  "http://127.0.0.1:8797/models/rider-d-workwear/rider-d-workwear.glb",
+  "http://127.0.0.1:8797/models/rider-e-summer/rider-e-summer.glb",
+  "http://127.0.0.1:8797/models/skateboard/skateboard.glb",
+  "http://127.0.0.1:8797/models/bicycle/bicycle.glb",
+  "http://127.0.0.1:8797/models/police-cruiser/police-cruiser.glb",
+  "http://127.0.0.1:8797/models/taxi/taxi.glb",
+  "http://127.0.0.1:8797/models/longboard/longboard.glb",
+  "http://127.0.0.1:8797/models/ebike/ebike.glb",
+  "http://127.0.0.1:8797/models/atv/atv.glb"
+ ],
+ "glb_fetched_url": "http://127.0.0.1:8797/models/suv/suv.glb",
+ "glb_fetched_bytes": 409556,
+ "glb_fetched_sha256": "33c5b8585ef67a2ff6d90a8a7459e5c193f6c031038a39917784f78f36d4dd04",
+ "glb_fetched_matches_local": true,
  "camera": "live game camera pinned (camera.position.copy + lookAt hooks, fov 70); game loop still renders",
  "views": {
   "front": {
@@ -17,22 +107,22 @@
     "titleOpen": false,
     "rigRootName": "",
     "rigWorld": [
-     2279.001,
+     2279.004,
      -17.814,
-     3050.082
+     3050.033
     ],
     "camPos": [
-     2281.888,
+     2281.89,
      -15.964,
-     3044.362
+     3044.312
     ],
     "lookAt": [
-     2279.068,
+     2279.071,
      -16.614,
-     3049.084
+     3049.035
     ],
     "frontDir": [
-     0.067,
+     0.066,
      0,
      -0.998
     ],
@@ -82,29 +172,29 @@
     },
     "riderLocalXZY": {
      "RiderASlate_Body": [
-      1.151,
-      0.953,
+      1.153,
+      0.957,
       -0.383
      ],
      "RiderASlate_Gear_Backpack": [
-      0.738,
-      1.129,
-      -0.379
+      0.739,
+      1.134,
+      -0.381
      ],
      "RiderASlate_Gear_Cap": [
-      1.072,
-      1.58,
-      -0.392
+      1.073,
+      1.587,
+      -0.391
      ],
      "RiderASlate_Gear_Radio": [
-      1.098,
-      1.219,
-      -0.517
+      1.101,
+      1.225,
+      -0.518
      ],
      "RiderASlate_ink": [
-      1.078,
-      1.013,
-      -0.392
+      1.08,
+      1.018,
+      -0.393
      ]
     },
     "glass": [
@@ -119,7 +209,7 @@
      "RiderASlate_Body": {
       "ink": {
        "hits": 1,
-       "firstM": 5.503
+       "firstM": 5.5
       },
       "glass": {
        "hits": 0,
@@ -127,7 +217,7 @@
       },
       "paint": {
        "hits": 3,
-       "firstM": 5.234
+       "firstM": 5.223
       }
      },
      "RiderASlate_Gear_Backpack": {
@@ -137,7 +227,7 @@
       },
       "glass": {
        "hits": 1,
-       "firstM": 5.359
+       "firstM": 5.338
       },
       "paint": {
        "hits": 0,
@@ -150,8 +240,8 @@
        "firstM": null
       },
       "glass": {
-       "hits": 0,
-       "firstM": null
+       "hits": 1,
+       "firstM": 5.583
       },
       "paint": {
        "hits": 0,
@@ -165,7 +255,7 @@
       },
       "glass": {
        "hits": 1,
-       "firstM": 5.529
+       "firstM": 5.518
       },
       "paint": {
        "hits": 0,
@@ -175,11 +265,11 @@
      "RiderASlate_ink": {
       "ink": {
        "hits": 1,
-       "firstM": 5.615
+       "firstM": 5.613
       },
       "glass": {
        "hits": 1,
-       "firstM": 5.443
+       "firstM": 5.385
       },
       "paint": {
        "hits": 0,
@@ -188,74 +278,98 @@
      }
     },
     "riderInkInFrontOfGlass": 0,
+    "riderNoGlassHit": 1,
+    "modelSource": "new:suv",
     "pane_triangle_centres": {
      "front": {
       "pane_points": 180,
-      "clear_glass": 130,
+      "clear_glass": 133,
       "ink_in_front": 9,
-      "blocked_by_other": 41
+      "blocked_by_other": 38
      },
      "front_left": {
       "pane_points": 180,
-      "clear_glass": 140,
+      "clear_glass": 150,
       "ink_in_front": 13,
-      "blocked_by_other": 27
+      "blocked_by_other": 17
      },
      "front_right": {
       "pane_points": 180,
-      "clear_glass": 144,
-      "ink_in_front": 9,
-      "blocked_by_other": 27
+      "clear_glass": 152,
+      "ink_in_front": 12,
+      "blocked_by_other": 16
      },
      "left": {
       "pane_points": 180,
-      "clear_glass": 154,
-      "ink_in_front": 3,
-      "blocked_by_other": 23
+      "clear_glass": 163,
+      "ink_in_front": 1,
+      "blocked_by_other": 16
      },
      "right": {
       "pane_points": 180,
-      "clear_glass": 154,
+      "clear_glass": 163,
       "ink_in_front": 2,
-      "blocked_by_other": 24
+      "blocked_by_other": 15
      },
      "rear": {
       "pane_points": 180,
-      "clear_glass": 132,
+      "clear_glass": 176,
       "ink_in_front": 0,
-      "blocked_by_other": 48
+      "blocked_by_other": 4
      },
      "rear_left": {
       "pane_points": 180,
-      "clear_glass": 128,
-      "ink_in_front": 11,
-      "blocked_by_other": 41
+      "clear_glass": 155,
+      "ink_in_front": 3,
+      "blocked_by_other": 22
      },
      "high": {
       "pane_points": 180,
-      "clear_glass": 26,
-      "ink_in_front": 47,
-      "blocked_by_other": 107
+      "clear_glass": 27,
+      "ink_in_front": 43,
+      "blocked_by_other": 110
      }
     },
     "interior": {
      "points": 600,
      "rays": 600,
      "total": {
-      "visible_through_glass": 331,
-      "ink_in_front_of_glass": 24,
-      "blocked_by_paint": 87,
-      "open_no_hit": 158
+      "visible_through_glass": 366,
+      "ink_in_front_of_glass": 33,
+      "blocked_by_paint": 45,
+      "open_no_hit": 156
      },
      "ink_front_samples": [
       {
-       "cam": "front_left",
+       "cam": "front",
+       "local": [
+        0,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.021,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "front",
+       "local": [
+        0.275,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.021,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "front",
        "local": [
         0.55,
-        1.25,
-        -0.62
+        1.05,
+        -1.28
        ],
-       "inkM": 0.593,
+       "inkM": 0.022,
        "glassM": null,
        "paintM": null
       },
@@ -263,10 +377,10 @@
        "cam": "front_left",
        "local": [
         0.55,
-        1.45,
+        1.25,
         -0.62
        ],
-       "inkM": 0.591,
+       "inkM": 0.598,
        "glassM": null,
        "paintM": null
       },
@@ -277,7 +391,40 @@
         1.25,
         -0.62
        ],
-       "inkM": 0.598,
+       "inkM": 0.602,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "front_right",
+       "local": [
+        0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.021,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.091,
+       "glassM": null,
+       "paintM": 0.151
+      },
+      {
+       "cam": "left",
+       "local": [
+        -0.55,
+        1.25,
+        -1.28
+       ],
+       "inkM": 0.266,
        "glassM": null,
        "paintM": null
       },
@@ -285,99 +432,44 @@
        "cam": "left",
        "local": [
         -0.275,
-        1.45,
-        -1.28
-       ],
-       "inkM": 0.539,
-       "glassM": null,
-       "paintM": null
-      },
-      {
-       "cam": "right",
-       "local": [
-        0.275,
-        1.45,
-        -1.28
-       ],
-       "inkM": 0.536,
-       "glassM": null,
-       "paintM": null
-      },
-      {
-       "cam": "rear",
-       "local": [
-        -0.55,
         1.05,
         -1.28
        ],
-       "inkM": 0.02,
-       "glassM": 3.698,
-       "paintM": null
+       "inkM": 0.102,
+       "glassM": null,
+       "paintM": 0.427
       },
       {
-       "cam": "rear",
-       "local": [
-        -0.55,
-        1.25,
-        -0.84
-       ],
-       "inkM": 3.244,
-       "glassM": 3.246,
-       "paintM": null
-      },
-      {
-       "cam": "rear",
-       "local": [
-        -0.275,
-        1.05,
-        -1.28
-       ],
-       "inkM": 0.021,
-       "glassM": 3.679,
-       "paintM": null
-      },
-      {
-       "cam": "rear",
-       "local": [
-        -0.275,
-        1.25,
-        -0.84
-       ],
-       "inkM": 3.224,
-       "glassM": 3.226,
-       "paintM": null
-      },
-      {
-       "cam": "rear",
+       "cam": "left",
        "local": [
         0,
         1.05,
         -1.28
        ],
-       "inkM": 0.022,
-       "glassM": 3.673,
-       "paintM": null
+       "inkM": 0.113,
+       "glassM": null,
+       "paintM": 0.703
       },
       {
-       "cam": "rear",
-       "local": [
-        0,
-        1.25,
-        -0.84
-       ],
-       "inkM": 3.217,
-       "glassM": 3.219,
-       "paintM": null
-      },
-      {
-       "cam": "rear",
+       "cam": "left",
        "local": [
         0.275,
         1.05,
         -1.28
        ],
-       "inkM": 0.023,
-       "glassM": 3.679,
+       "inkM": 0.125,
+       "glassM": null,
+       "paintM": 0.979
+      },
+      {
+       "cam": "left",
+       "local": [
+        0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.138,
+       "glassM": null,
        "paintM": null
       }
      ],
@@ -386,19 +478,11 @@
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 45,
-       "ink_in_front_of_glass": 0,
+       "ink_in_front_of_glass": 3,
        "blocked_by_paint": 0,
-       "open_no_hit": 30
+       "open_no_hit": 27
       },
       "front_left": {
-       "pts": 75,
-       "rays": 75,
-       "visible_through_glass": 39,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 3,
-       "open_no_hit": 31
-      },
-      "front_right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 39,
@@ -406,44 +490,52 @@
        "blocked_by_paint": 4,
        "open_no_hit": 31
       },
+      "front_right": {
+       "pts": 75,
+       "rays": 75,
+       "visible_through_glass": 39,
+       "ink_in_front_of_glass": 2,
+       "blocked_by_paint": 4,
+       "open_no_hit": 30
+      },
       "left": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 1,
-       "blocked_by_paint": 9,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 7,
+       "blocked_by_paint": 0,
+       "open_no_hit": 19
       },
       "right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 1,
-       "blocked_by_paint": 9,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 7,
+       "blocked_by_paint": 0,
+       "open_no_hit": 19
       },
       "rear": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 50,
-       "ink_in_front_of_glass": 10,
-       "blocked_by_paint": 15,
+       "visible_through_glass": 70,
+       "ink_in_front_of_glass": 5,
+       "blocked_by_paint": 0,
        "open_no_hit": 0
       },
       "rear_left": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 55,
-       "ink_in_front_of_glass": 9,
+       "visible_through_glass": 60,
+       "ink_in_front_of_glass": 8,
        "blocked_by_paint": 7,
-       "open_no_hit": 4
+       "open_no_hit": 0
       },
       "high": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 5,
+       "visible_through_glass": 15,
        "ink_in_front_of_glass": 0,
-       "blocked_by_paint": 40,
+       "blocked_by_paint": 30,
        "open_no_hit": 30
       }
      }
@@ -460,22 +552,22 @@
     "titleOpen": false,
     "rigRootName": "",
     "rigWorld": [
-     2279.004,
-     -17.814,
-     3050.047
+     2279.008,
+     -17.815,
+     3049.975
     ],
     "camPos": [
-     2274.683,
-     -16.314,
-     3048.706
+     2274.688,
+     -16.315,
+     3048.636
     ],
     "lookAt": [
-     2279.07,
-     -16.564,
-     3049.049
+     2279.075,
+     -16.565,
+     3048.978
     ],
     "frontDir": [
-     0.067,
+     0.066,
      0,
      -0.998
     ],
@@ -526,21 +618,21 @@
     "riderLocalXZY": {
      "RiderASlate_Body": [
       1.157,
-      0.954,
+      0.955,
       -0.387
      ],
      "RiderASlate_Gear_Backpack": [
       0.744,
       1.131,
-      -0.374
+      -0.373
      ],
      "RiderASlate_Gear_Cap": [
-      1.076,
+      1.075,
       1.583,
-      -0.405
+      -0.407
      ],
      "RiderASlate_Gear_Radio": [
-      1.101,
+      1.1,
       1.22,
       -0.523
      ],
@@ -589,16 +681,16 @@
      },
      "RiderASlate_Gear_Cap": {
       "ink": {
-       "hits": 0,
-       "firstM": null
+       "hits": 1,
+       "firstM": 3.714
       },
       "glass": {
-       "hits": 0,
-       "firstM": null
+       "hits": 2,
+       "firstM": 3.544
       },
       "paint": {
-       "hits": 0,
-       "firstM": null
+       "hits": 1,
+       "firstM": 3.599
       }
      },
      "RiderASlate_Gear_Radio": {
@@ -631,64 +723,66 @@
      }
     },
     "riderInkInFrontOfGlass": 0,
+    "riderNoGlassHit": 1,
+    "modelSource": "new:suv",
     "pane_triangle_centres": {
      "front": {
       "pane_points": 180,
-      "clear_glass": 130,
-      "ink_in_front": 10,
-      "blocked_by_other": 40
+      "clear_glass": 133,
+      "ink_in_front": 9,
+      "blocked_by_other": 38
      },
      "front_left": {
       "pane_points": 180,
-      "clear_glass": 140,
+      "clear_glass": 150,
       "ink_in_front": 13,
-      "blocked_by_other": 27
+      "blocked_by_other": 17
      },
      "front_right": {
       "pane_points": 180,
-      "clear_glass": 144,
-      "ink_in_front": 9,
-      "blocked_by_other": 27
+      "clear_glass": 151,
+      "ink_in_front": 12,
+      "blocked_by_other": 17
      },
      "left": {
       "pane_points": 180,
-      "clear_glass": 154,
-      "ink_in_front": 3,
-      "blocked_by_other": 23
+      "clear_glass": 163,
+      "ink_in_front": 1,
+      "blocked_by_other": 16
      },
      "right": {
       "pane_points": 180,
-      "clear_glass": 154,
-      "ink_in_front": 2,
-      "blocked_by_other": 24
+      "clear_glass": 163,
+      "ink_in_front": 1,
+      "blocked_by_other": 16
      },
      "rear": {
       "pane_points": 180,
-      "clear_glass": 140,
-      "ink_in_front": 0,
-      "blocked_by_other": 40
+      "clear_glass": 174,
+      "ink_in_front": 1,
+      "blocked_by_other": 5
      },
      "rear_left": {
       "pane_points": 180,
-      "clear_glass": 128,
-      "ink_in_front": 14,
-      "blocked_by_other": 38
+      "clear_glass": 155,
+      "ink_in_front": 3,
+      "blocked_by_other": 22
      },
      "high": {
       "pane_points": 180,
-      "clear_glass": 26,
-      "ink_in_front": 47,
-      "blocked_by_other": 107
+      "clear_glass": 27,
+      "ink_in_front": 39,
+      "blocked_by_other": 114
      }
     },
     "interior": {
      "points": 600,
      "rays": 600,
      "total": {
-      "visible_through_glass": 345,
-      "ink_in_front_of_glass": 13,
-      "blocked_by_paint": 85,
-      "open_no_hit": 157
+      "visible_through_glass": 373,
+      "ink_in_front_of_glass": 15,
+      "blocked_by_paint": 52,
+      "open_no_hit": 160
      },
      "ink_front_samples": [
       {
@@ -703,68 +797,79 @@
        "paintM": null
       },
       {
-       "cam": "front_left",
-       "local": [
-        0.55,
-        1.45,
-        -0.62
-       ],
-       "inkM": 0.597,
-       "glassM": null,
-       "paintM": null
-      },
-      {
        "cam": "front_right",
        "local": [
         -0.55,
         1.25,
         -0.62
        ],
-       "inkM": 0.605,
+       "inkM": 0.603,
        "glassM": null,
        "paintM": null
       },
       {
-       "cam": "front_right",
+       "cam": "left",
+       "local": [
+        -0.55,
+        1.25,
+        -1.28
+       ],
+       "inkM": 0.266,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        0.275,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.021,
+       "glassM": null,
+       "paintM": 0.979
+      },
+      {
+       "cam": "left",
+       "local": [
+        0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.029,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        0.55,
+        1.45,
+        -1.28
+       ],
+       "inkM": 1.368,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "right",
+       "local": [
+        -0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 1.366,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "right",
        "local": [
         -0.55,
         1.45,
-        -0.62
-       ],
-       "inkM": 0.604,
-       "glassM": null,
-       "paintM": null
-      },
-      {
-       "cam": "left",
-       "local": [
-        -0.275,
-        1.45,
         -1.28
        ],
-       "inkM": 0.542,
-       "glassM": null,
-       "paintM": null
-      },
-      {
-       "cam": "left",
-       "local": [
-        0.55,
-        1.05,
-        -1.28
-       ],
-       "inkM": 0.027,
-       "glassM": null,
-       "paintM": 1.255
-      },
-      {
-       "cam": "right",
-       "local": [
-        0.275,
-        1.45,
-        -1.28
-       ],
-       "inkM": 0.538,
+       "inkM": 1.365,
        "glassM": null,
        "paintM": null
       },
@@ -775,9 +880,20 @@
         1.05,
         -1.28
        ],
-       "inkM": 0.022,
+       "inkM": 0.024,
        "glassM": null,
        "paintM": 0.15
+      },
+      {
+       "cam": "right",
+       "local": [
+        0.55,
+        1.25,
+        -1.28
+       ],
+       "inkM": 0.264,
+       "glassM": null,
+       "paintM": null
       },
       {
        "cam": "rear",
@@ -786,7 +902,7 @@
         1.05,
         -1.28
        ],
-       "inkM": 0.02,
+       "inkM": 0.021,
        "glassM": 3.702,
        "paintM": null
       },
@@ -797,30 +913,8 @@
         1.05,
         -0.62
        ],
-       "inkM": 0.395,
+       "inkM": 0.394,
        "glassM": 0.523,
-       "paintM": null
-      },
-      {
-       "cam": "rear_left",
-       "local": [
-        -0.55,
-        1.25,
-        -0.62
-       ],
-       "inkM": 0.389,
-       "glassM": 0.52,
-       "paintM": null
-      },
-      {
-       "cam": "rear_left",
-       "local": [
-        0.275,
-        1.05,
-        -1.28
-       ],
-       "inkM": 0.021,
-       "glassM": 1.906,
        "paintM": null
       }
      ],
@@ -837,56 +931,56 @@
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 39,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 3,
+       "ink_in_front_of_glass": 1,
+       "blocked_by_paint": 4,
        "open_no_hit": 31
       },
       "front_right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 39,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 3,
+       "ink_in_front_of_glass": 1,
+       "blocked_by_paint": 4,
        "open_no_hit": 31
       },
       "left": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 8,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 4,
+       "blocked_by_paint": 3,
+       "open_no_hit": 19
       },
       "right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 8,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 4,
+       "blocked_by_paint": 3,
+       "open_no_hit": 19
       },
       "rear": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 59,
+       "visible_through_glass": 74,
        "ink_in_front_of_glass": 1,
-       "blocked_by_paint": 15,
+       "blocked_by_paint": 0,
        "open_no_hit": 0
       },
       "rear_left": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 60,
+       "visible_through_glass": 63,
        "ink_in_front_of_glass": 4,
        "blocked_by_paint": 8,
-       "open_no_hit": 3
+       "open_no_hit": 0
       },
       "high": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 5,
+       "visible_through_glass": 15,
        "ink_in_front_of_glass": 0,
-       "blocked_by_paint": 40,
+       "blocked_by_paint": 30,
        "open_no_hit": 30
       }
      }
@@ -903,22 +997,22 @@
     "titleOpen": false,
     "rigRootName": "",
     "rigWorld": [
-     2279.007,
-     -17.815,
-     3049.994
+     2279.013,
+     -17.817,
+     3049.902
     ],
     "camPos": [
-     2278.378,
-     -16.615,
-     3054.161
+     2278.386,
+     -16.367,
+     3054.069
     ],
     "lookAt": [
-     2279.074,
-     -16.535,
-     3048.996
+     2279.079,
+     -16.517,
+     3048.904
     ],
     "frontDir": [
-     0.067,
+     0.066,
      0,
      -0.998
     ],
@@ -975,15 +1069,15 @@
      "RiderASlate_Gear_Backpack": [
       0.744,
       1.131,
-      -0.383
+      -0.381
      ],
      "RiderASlate_Gear_Cap": [
-      1.081,
-      1.582,
-      -0.389
+      1.08,
+      1.583,
+      -0.391
      ],
      "RiderASlate_Gear_Radio": [
-      1.107,
+      1.106,
       1.22,
       -0.518
      ],
@@ -1004,54 +1098,54 @@
     "occluderHitsToRider": {
      "RiderASlate_Body": {
       "ink": {
-       "hits": 1,
-       "firstM": 1.894
-      },
-      "glass": {
        "hits": 0,
        "firstM": null
       },
+      "glass": {
+       "hits": 1,
+       "firstM": 1.769
+      },
       "paint": {
-       "hits": 2,
-       "firstM": 1.781
+       "hits": 1,
+       "firstM": 5.011
       }
      },
      "RiderASlate_Gear_Backpack": {
       "ink": {
-       "hits": 1,
-       "firstM": 1.893
-      },
-      "glass": {
        "hits": 0,
        "firstM": null
       },
-      "paint": {
+      "glass": {
        "hits": 1,
-       "firstM": 1.78
+       "firstM": 1.766
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
       }
      },
      "RiderASlate_Gear_Cap": {
       "ink": {
-       "hits": 1,
-       "firstM": 5.159
+       "hits": 0,
+       "firstM": null
       },
       "glass": {
        "hits": 1,
-       "firstM": 1.767
+       "firstM": 1.766
       },
       "paint": {
-       "hits": 1,
-       "firstM": 4.563
+       "hits": 0,
+       "firstM": null
       }
      },
      "RiderASlate_Gear_Radio": {
       "ink": {
-       "hits": 1,
-       "firstM": 1.852
+       "hits": 0,
+       "firstM": null
       },
       "glass": {
        "hits": 1,
-       "firstM": 1.761
+       "firstM": 1.766
       },
       "paint": {
        "hits": 0,
@@ -1060,78 +1154,80 @@
      },
      "RiderASlate_ink": {
       "ink": {
-       "hits": 1,
-       "firstM": 1.894
-      },
-      "glass": {
        "hits": 0,
        "firstM": null
       },
-      "paint": {
+      "glass": {
        "hits": 1,
-       "firstM": 1.78
+       "firstM": 1.768
+      },
+      "paint": {
+       "hits": 0,
+       "firstM": null
       }
      }
     },
     "riderInkInFrontOfGlass": 0,
+    "riderNoGlassHit": 0,
+    "modelSource": "new:suv",
     "pane_triangle_centres": {
      "front": {
       "pane_points": 180,
-      "clear_glass": 130,
-      "ink_in_front": 10,
-      "blocked_by_other": 40
+      "clear_glass": 133,
+      "ink_in_front": 9,
+      "blocked_by_other": 38
      },
      "front_left": {
       "pane_points": 180,
-      "clear_glass": 140,
-      "ink_in_front": 13,
-      "blocked_by_other": 27
+      "clear_glass": 151,
+      "ink_in_front": 12,
+      "blocked_by_other": 17
      },
      "front_right": {
       "pane_points": 180,
-      "clear_glass": 144,
-      "ink_in_front": 9,
-      "blocked_by_other": 27
+      "clear_glass": 151,
+      "ink_in_front": 12,
+      "blocked_by_other": 17
      },
      "left": {
       "pane_points": 180,
-      "clear_glass": 154,
-      "ink_in_front": 3,
-      "blocked_by_other": 23
+      "clear_glass": 163,
+      "ink_in_front": 1,
+      "blocked_by_other": 16
      },
      "right": {
       "pane_points": 180,
-      "clear_glass": 154,
-      "ink_in_front": 2,
-      "blocked_by_other": 24
+      "clear_glass": 163,
+      "ink_in_front": 1,
+      "blocked_by_other": 16
      },
      "rear": {
       "pane_points": 180,
-      "clear_glass": 140,
-      "ink_in_front": 0,
-      "blocked_by_other": 40
+      "clear_glass": 174,
+      "ink_in_front": 1,
+      "blocked_by_other": 5
      },
      "rear_left": {
       "pane_points": 180,
-      "clear_glass": 128,
-      "ink_in_front": 14,
-      "blocked_by_other": 38
+      "clear_glass": 155,
+      "ink_in_front": 3,
+      "blocked_by_other": 22
      },
      "high": {
       "pane_points": 180,
-      "clear_glass": 26,
-      "ink_in_front": 47,
-      "blocked_by_other": 107
+      "clear_glass": 27,
+      "ink_in_front": 39,
+      "blocked_by_other": 114
      }
     },
     "interior": {
      "points": 600,
      "rays": 600,
      "total": {
-      "visible_through_glass": 346,
-      "ink_in_front_of_glass": 12,
-      "blocked_by_paint": 85,
-      "open_no_hit": 157
+      "visible_through_glass": 373,
+      "ink_in_front_of_glass": 14,
+      "blocked_by_paint": 53,
+      "open_no_hit": 160
      },
      "ink_front_samples": [
       {
@@ -1146,46 +1242,24 @@
        "paintM": null
       },
       {
-       "cam": "front_left",
-       "local": [
-        0.55,
-        1.45,
-        -0.62
-       ],
-       "inkM": 0.597,
-       "glassM": null,
-       "paintM": null
-      },
-      {
        "cam": "front_right",
        "local": [
         -0.55,
         1.25,
         -0.62
        ],
-       "inkM": 0.605,
-       "glassM": null,
-       "paintM": null
-      },
-      {
-       "cam": "front_right",
-       "local": [
-        -0.55,
-        1.45,
-        -0.62
-       ],
-       "inkM": 0.604,
+       "inkM": 0.603,
        "glassM": null,
        "paintM": null
       },
       {
        "cam": "left",
        "local": [
-        -0.275,
-        1.45,
+        -0.55,
+        1.25,
         -1.28
        ],
-       "inkM": 0.542,
+       "inkM": 0.266,
        "glassM": null,
        "paintM": null
       },
@@ -1198,16 +1272,38 @@
        ],
        "inkM": 0.025,
        "glassM": null,
-       "paintM": 1.255
+       "paintM": null
+      },
+      {
+       "cam": "left",
+       "local": [
+        0.55,
+        1.45,
+        -1.28
+       ],
+       "inkM": 1.368,
+       "glassM": null,
+       "paintM": null
       },
       {
        "cam": "right",
        "local": [
-        0.275,
+        -0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 1.366,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "right",
+       "local": [
+        -0.55,
         1.45,
         -1.28
        ],
-       "inkM": 0.538,
+       "inkM": 1.365,
        "glassM": null,
        "paintM": null
       },
@@ -1220,7 +1316,29 @@
        ],
        "inkM": 0.02,
        "glassM": null,
-       "paintM": 0.149
+       "paintM": 0.15
+      },
+      {
+       "cam": "right",
+       "local": [
+        0.55,
+        1.25,
+        -1.28
+       ],
+       "inkM": 0.264,
+       "glassM": null,
+       "paintM": null
+      },
+      {
+       "cam": "rear",
+       "local": [
+        0.55,
+        1.05,
+        -1.28
+       ],
+       "inkM": 0.02,
+       "glassM": 3.702,
+       "paintM": null
       },
       {
        "cam": "rear_left",
@@ -1243,28 +1361,6 @@
        "inkM": 0.389,
        "glassM": 0.52,
        "paintM": null
-      },
-      {
-       "cam": "rear_left",
-       "local": [
-        0.275,
-        1.05,
-        -1.28
-       ],
-       "inkM": 0.021,
-       "glassM": 1.906,
-       "paintM": null
-      },
-      {
-       "cam": "rear_left",
-       "local": [
-        0.55,
-        1.05,
-        -1.28
-       ],
-       "inkM": 0.023,
-       "glassM": 2.249,
-       "paintM": null
       }
      ],
      "by_camera": {
@@ -1280,56 +1376,56 @@
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 39,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 3,
+       "ink_in_front_of_glass": 1,
+       "blocked_by_paint": 4,
        "open_no_hit": 31
       },
       "front_right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 39,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 3,
+       "ink_in_front_of_glass": 1,
+       "blocked_by_paint": 4,
        "open_no_hit": 31
       },
       "left": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 8,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 3,
+       "blocked_by_paint": 4,
+       "open_no_hit": 19
       },
       "right": {
        "pts": 75,
        "rays": 75,
        "visible_through_glass": 49,
-       "ink_in_front_of_glass": 2,
-       "blocked_by_paint": 8,
-       "open_no_hit": 16
+       "ink_in_front_of_glass": 4,
+       "blocked_by_paint": 3,
+       "open_no_hit": 19
       },
       "rear": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 60,
-       "ink_in_front_of_glass": 0,
-       "blocked_by_paint": 15,
+       "visible_through_glass": 74,
+       "ink_in_front_of_glass": 1,
+       "blocked_by_paint": 0,
        "open_no_hit": 0
       },
       "rear_left": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 60,
+       "visible_through_glass": 63,
        "ink_in_front_of_glass": 4,
        "blocked_by_paint": 8,
-       "open_no_hit": 3
+       "open_no_hit": 0
       },
       "high": {
        "pts": 75,
        "rays": 75,
-       "visible_through_glass": 5,
+       "visible_through_glass": 15,
        "ink_in_front_of_glass": 0,
-       "blocked_by_paint": 40,
+       "blocked_by_paint": 30,
        "open_no_hit": 30
       }
      }

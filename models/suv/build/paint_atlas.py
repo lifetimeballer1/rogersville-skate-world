@@ -141,32 +141,43 @@ def paint_tile(name, rect):
         t.bands(sage_b, sage_l, sage_d, tall=True)
         t.primer_chip(0.06, 0.86, 0.16, 0.96)
         t.chip(0.76, 0.88, 0.86, 0.96)
-    elif style in ("roof", "pillar"):
+    elif style == "roof":
         t.bands(sage_b, sage_l, sage_d)
-        if style == "pillar":
-            t.rect(0.0, 0.44, 1.0, 0.47, sage_d)
-            t.rect(0.0, 0.47, 1.0, 0.485, sage_l)
+    elif style == "pillar":
+        # dark window surround, crisp against the sage body
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.0, 0.44, 1.0, 0.47, rub_d)
+        t.rect(0.0, 0.47, 1.0, 0.485, rub_l)
     elif style == "tailgate":
         t.bands(sage_b, sage_l, sage_d, tall=True)
         t.primer_chip(0.08, 0.86, 0.18, 0.95)
         t.chip(0.66, 0.87, 0.78, 0.95)
         t.chip(0.40, 0.89, 0.48, 0.96)
-    elif style == "grille_v":
+    elif style == "grille_h":
         t.bands(PAL["grille"], PAL["grille_lt"], PAL["grille_dk"])
-        # vertical grille backing slots between the raised steel slats
-        for u in (0.14, 0.32, 0.50, 0.68, 0.86):
-            t.rect(u - 0.035, 0.10, u + 0.035, 0.90, PAL["grille_dk"])
-            t.rect(u - 0.035, 0.10, u - 0.015, 0.90, PAL["grille_lt"])
+        # horizontal dark backing grooves between the raised trim slats
+        for v in (0.14, 0.32, 0.50, 0.68, 0.86):
+            t.rect(0.10, v - 0.035, 0.90, v + 0.035, PAL["grille_dk"])
+            t.rect(0.10, v - 0.035, 0.90, v - 0.015, PAL["grille_lt"])
     elif style == "grille_slat":
-        t.bands(steel_b, steel_l, steel_d)
-        t.rect(0.0, 0.20, 1.0, 0.28, steel_l)
-        t.rect(0.0, 0.68, 1.0, 0.76, steel_d)
+        t.bands(trim_b, trim_l, trim_d)
+        t.rect(0.0, 0.20, 1.0, 0.30, trim_l)
+        t.rect(0.0, 0.68, 1.0, 0.78, trim_d)
     elif style == "headlight":
-        t.rect(0, 0, 1, 1, PAL["plate"])
-        t.rect(0, 0, 1, 0.16, PAL["plate_lt"])
-        t.rect(0, 0.30, 1, 0.62, PAL["plate_lt"])
-        t.rect(0, 0.76, 1, 1, PAL["plate_dk"])
-        t.d.rectangle([t.P(0.06, 0.08), t.P(0.94, 0.92)], outline=steel_d, width=2)
+        # cream round-square lens in a dark bezel, amber outer corner strip
+        t.rect(0, 0, 1, 1, steel_d)
+        t.rect(0.10, 0.10, 0.90, 0.90, PAL["plate"])
+        t.rect(0.10, 0.10, 0.90, 0.22, PAL["plate_lt"])
+        t.rect(0.10, 0.62, 0.90, 0.74, PAL["plate_lt"])
+        t.rect(0.10, 0.78, 0.90, 0.90, PAL["plate_dk"])
+        if name.endswith("_L"):
+            t.rect(0.10, 0.10, 0.24, 0.90, PAL["ochre"])
+            t.rect(0.10, 0.10, 0.17, 0.90, PAL["ochre_lt"])
+            t.rect(0.19, 0.10, 0.24, 0.90, PAL["ochre_dk"])
+        else:
+            t.rect(0.76, 0.10, 0.90, 0.90, PAL["ochre"])
+            t.rect(0.83, 0.10, 0.90, 0.90, PAL["ochre_lt"])
+            t.rect(0.76, 0.10, 0.81, 0.90, PAL["ochre_dk"])
     elif style == "turn":
         t.bands(PAL["ochre"], PAL["ochre_lt"], PAL["ochre_dk"])
         t.rect(0.12, 0.38, 0.88, 0.50, PAL["ochre_lt"])
@@ -177,9 +188,9 @@ def paint_tile(name, rect):
         t.rect(0.04, 0.66, 0.96, 0.72, steel_d)
         t.rect(0.04, 0.72, 0.96, 0.76, steel_l)
     elif style == "bullbar":
-        t.bands(trim_b, trim_l, trim_d)
-        t.rect(0.0, 0.18, 1.0, 0.26, steel_b)
-        t.rect(0.0, 0.70, 1.0, 0.78, steel_d)
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.0, 0.18, 1.0, 0.26, steel_d)
+        t.rect(0.0, 0.70, 1.0, 0.78, rub_d)
     elif style == "plate":
         t.bands(PAL["plate"], PAL["plate_lt"], PAL["plate_dk"])
         # 2 px frame and 2 corner bolt dots only; no lettering
@@ -218,15 +229,15 @@ def paint_tile(name, rect):
         t.rect(0.10, 0.42, 0.90, 0.54, trim_l)
         t.rect(0.10, 0.54, 0.90, 0.58, trim_d)
     elif style == "side_step":
-        t.bands(steel_b, steel_l, steel_d)
-        t.rect(0.02, 0.30, 0.98, 0.36, steel_d)
-        t.rect(0.02, 0.36, 0.98, 0.42, steel_l)
-        t.rect(0.02, 0.66, 0.98, 0.72, steel_d)
-        t.rect(0.02, 0.72, 0.98, 0.78, steel_l)
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.02, 0.30, 0.98, 0.36, rub_d)
+        t.rect(0.02, 0.36, 0.98, 0.42, rub_l)
+        t.rect(0.02, 0.66, 0.98, 0.72, rub_d)
+        t.rect(0.02, 0.72, 0.98, 0.78, rub_l)
     elif style == "arch_trim":
-        t.bands(trim_b, trim_l, trim_d)
-        t.rect(0.04, 0.34, 0.96, 0.40, trim_d)
-        t.rect(0.04, 0.65, 0.96, 0.70, trim_l)
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.04, 0.34, 0.96, 0.40, rub_d)
+        t.rect(0.04, 0.65, 0.96, 0.70, rub_l)
     elif style == "axle":
         t.bands(trim_b, trim_l, trim_d)
         t.rect(0.06, 0.34, 0.94, 0.40, trim_d)
@@ -239,9 +250,9 @@ def paint_tile(name, rect):
         t.rect(0.06, 0.34, 0.94, 0.40, rub_d)
         t.rect(0.06, 0.64, 0.94, 0.68, rub_l)
     elif style == "rack":
-        t.bands(steel_b, steel_l, steel_d)
-        t.rect(0.0, 0.24, 1.0, 0.32, steel_l)
-        t.rect(0.0, 0.68, 1.0, 0.76, steel_d)
+        t.bands(rub_b, rub_l, rub_d)
+        t.rect(0.0, 0.24, 1.0, 0.32, rub_l)
+        t.rect(0.0, 0.68, 1.0, 0.76, rub_d)
     elif style == "cargo_bag":
         t.bands(PAL["cargo"], PAL["cargo_lt"], PAL["cargo_dk"], tall=True)
         # dark canvas straps and a small steel buckle; no lettering

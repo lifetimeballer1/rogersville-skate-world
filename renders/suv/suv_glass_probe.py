@@ -30,6 +30,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -85,12 +86,12 @@ PIN = r"""
     pos = [cab[0] - side[0] * 4.4 + f[0] * 0.05, o[1] + 1.50, cab[2] - side[2] * 4.4 + f[2] * 0.05];
     look = [cab[0], o[1] + 1.25, cab[2]];
   } else if (view === 'rear') {
-    // SUV tailgate glass is tall and the spare tyre sits to the right: stand
-    // 4.2 m behind the rig origin, offset left away from the spare, at seated
-    // torso height so body, pack, radio, cap and ink centres all read through
-    // the rear window opening.
-    pos = [cab[0] - f[0] * 5.2 - side[0] * 0.35, o[1] + 1.20, cab[2] - f[2] * 5.2 - side[2] * 0.35];
-    look = [cab[0], o[1] + 1.28, cab[2]];
+    // SUV tailgate glass is 0.50 m tall (y 1.10..1.60) and the spare tyre sits
+    // to the right: stand 5.2 m behind the cab, offset left away from the
+    // spare, at seated head height so cap, body, pack, radio and ink centres
+    // all read through the rear window opening (glass first).
+    pos = [cab[0] - f[0] * 5.2 - side[0] * 0.35, o[1] + 1.45, cab[2] - f[2] * 5.2 - side[2] * 0.35];
+    look = [cab[0], o[1] + 1.30, cab[2]];
   } else {
     pos = [cab[0] + f[0] * 4.9 + side[0] * 2.5, o[1] + 1.85, cab[2] + f[2] * 4.9 + side[2] * 2.5];
     look = [cab[0], o[1] + 1.20, cab[2]];
@@ -297,6 +298,8 @@ PIN = r"""
     riderLocalXZY: riderLocal,
     glass: glass,
     occluderHitsToRider: riderRays, riderInkInFrontOfGlass: riderInkInFront,
+    riderNoGlassHit: Object.values(riderRays).filter(r => r.glass.firstM === null).length,
+    modelSource: (window.__rsw.modelSources || {})['playerVehicle.suv'] || null,
     pane_triangle_centres: paneTest,
     interior: { points: totalPts, rays: totalRays, total: { visible_through_glass: totalVisible, ink_in_front_of_glass: totalInkFront, blocked_by_paint: totalPaintBlocked, open_no_hit: totalOpen }, ink_front_samples: inkFrontSamples, by_camera: interior },
   };
@@ -330,13 +333,59 @@ try:
             " for (const r of roots) { if (!r.getObjectByName('wheel_FL')) { const e = r.matrixWorld.elements; return Math.hypot(e[12], e[14]) > 1; } } return false; })()",
             timeout=30000)
         page.wait_for_timeout(1200)
+        # The software-rendered game runs at a few fps, so the seated rider pose
+        # blends over several frames. Wait until the cap posed centre sits at
+        # the seated height (below the 1.64 m roof underside) before the pins.
+        page.wait_for_function(
+            """(() => {
+              const rsw = window.__rsw, scene = rsw.scene;
+              let root = null;
+              scene.traverse(o => { if (o.name === 'Suv_Root' && !o.getObjectByName('wheel_FL')) root = o; });
+              if (!root) return false;
+              let rig = root; while (rig.parent && rig.parent !== scene) rig = rig.parent;
+              let cap = null;
+              rig.traverse(x => { if (x.isMesh && /Cap/.test(x.name || '')) cap = x; });
+              if (!cap || !cap.geometry || !cap.geometry.attributes.position) return false;
+              const n = cap.geometry.attributes.position.count;
+              const step = Math.max(1, Math.floor(n / 120));
+              const v = cap.position.clone();
+              let sy = 0, cnt = 0;
+              for (let i = 0; i < n; i += step) {
+                if (typeof cap.getVertexPosition === 'function') cap.getVertexPosition(i, v);
+                else v.fromBufferAttribute(cap.geometry.attributes.position, i);
+                v.applyMatrix4(cap.matrixWorld);
+                sy += v.y; cnt++;
+              }
+              const oy = root.matrixWorld.elements[13];
+              const y = sy / cnt - oy;
+              return rsw.vehType === 'suv' && y > 1.45 && y < 1.60;
+            })()""",
+            timeout=90000)
+        page.wait_for_timeout(600)
         views = {}
         for vn, shot in (("front", SHOT_FRONT), ("side", SHOT_SIDE), ("rear", SHOT_REAR)):
             pin = page.evaluate(PIN, vn)
             page.wait_for_timeout(900)
             page.screenshot(path=shot)
             views[vn] = {"pin": pin, "screenshot": os.path.relpath(shot, REPO).replace(os.sep, "/")}
+        res_urls = page.evaluate(
+            "performance.getEntriesByType('resource').map(e => e.name).filter(n => /[.]glb(\\?|$)/i.test(n))")
+        page_model_source = page.evaluate("(() => { const m = window.__rsw.modelSources || {}; return {suv: m['playerVehicle.suv'] || null, car_suv: m['car.suv'] || null}; })()")
         browser.close()
+    fetched_url = None
+    for ru in res_urls or []:
+        if '/suv/suv.glb' in ru.replace('\\', '/') or ru.lower().endswith('/suv.glb'):
+            fetched_url = ru
+            break
+    if fetched_url is None:
+        fetched_url = URL.rsplit('/', 1)[0] + '/models/suv/suv.glb'
+    try:
+        with urllib.request.urlopen(fetched_url, timeout=15) as r:
+            fetched_bytes = r.read()
+        fetched_len = len(fetched_bytes)
+        fetched_sha = hashlib.sha256(fetched_bytes).hexdigest()
+    except Exception as exc:
+        fetched_len, fetched_sha = 0, 'FETCH_ERROR: %s' % exc
     payload = {
         "url": "/index.html",
         "viewport": "390x844",
@@ -345,6 +394,12 @@ try:
         "glass_opacity_expected": "0.55 (actual committed SUV value; brief said 0.38)",
         "glb": "models/suv/suv.glb",
         "glb_sha256": glb_sha,
+        "page_modelSources": page_model_source,
+        "glb_resource_urls": res_urls,
+        "glb_fetched_url": fetched_url,
+        "glb_fetched_bytes": fetched_len,
+        "glb_fetched_sha256": fetched_sha,
+        "glb_fetched_matches_local": fetched_sha == glb_sha,
         "camera": "live game camera pinned (camera.position.copy + lookAt hooks, fov 70); game loop still renders",
         "views": views,
         "errors": errors[:8],

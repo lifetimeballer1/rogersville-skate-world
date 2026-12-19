@@ -25,15 +25,15 @@ PNG = os.path.join(OUT_DIR, "suv-paint.png")
 GLB = os.path.join(OUT_DIR, "suv.glb")
 BLEND = os.path.join(OUT_DIR, "suv.blend")
 
-EXPECT_PARTS = 109
-EXPECT_HULL_PARTS = 91
+EXPECT_PARTS = 110
+EXPECT_HULL_PARTS = 92
 EXPECT_DETAIL = 2
 EXPECT_WHEEL_PARTS = 8
 EXPECT_GLASS = 8
-EXPECT_PAINT = 3776
-EXPECT_INK = 2052
+EXPECT_PAINT = 3788
+EXPECT_INK = 2064
 EXPECT_GLASS_TRIS = 180
-SAGE_STYLES = ("body", "tailgate", "fascia", "hood", "roof", "pillar")
+SAGE_STYLES = ("body", "tailgate", "fascia", "hood", "roof")
 GLASS_NAMES = ("Windshield", "Glass_Front_L", "Glass_Front_R", "Glass_RearDoor_L",
                "Glass_RearDoor_R", "Glass_Quarter_L", "Glass_Quarter_R", "Glass_Rear")
 MATS = ["ink", "mat_suv", "mat_suv_glass", "mat_suv_taillight"]
