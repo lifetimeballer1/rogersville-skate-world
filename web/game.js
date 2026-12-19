@@ -100,6 +100,7 @@ import {
   raidStealCrates, storageHud, cratesForSite,
 } from './storage_wiring.js';
 import { encumbrance as packEncumbrance, itemsTotal, crateBankItems } from './storage_system.js';
+import { initLoadScreen } from './load_screen.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -156,6 +157,29 @@ const __bootTimes = (() => {
   return bt;
 })();
 if (window.__rsw) window.__rsw.bootTimes = __bootTimes;
+// Load screen A+C: needle driven by real boot stages (see load_screen.js).
+const loadScreen = initLoadScreen();
+window.__rswLoadScreen = loadScreen;
+// Count real per-model completion for a gate set (load() dedupes with
+// ensure(), parse cap still applies, missing models resolve null = done).
+function countGateModels(stage, ids, onPart) {
+  const unique = [...new Set((ids || []).filter(Boolean))];
+  if (!unique.length) { if (onPart) onPart(1, 1); else loadScreen.complete(stage); return; }
+  let done = 0;
+  for (const id of unique) {
+    modelPack.load(id).then(() => {
+      done += 1;
+      if (onPart) onPart(done, unique.length);
+      else loadScreen.tick(stage, done, unique.length);
+    });
+  }
+}
+// Layout stage = layout templates + building overrides, combined honestly.
+const layoutParts = { layout: [0, 1], overrides: [0, 1] };
+function paintLayoutStage() {
+  const [ld, lt] = layoutParts.layout, [od, ot] = layoutParts.overrides;
+  loadScreen.set('layout', (ld + od) / Math.max(1, lt + ot));
+}
 
 const hudVeh = document.getElementById('hud-veh');
 const hudSpeed = document.getElementById('hud-speed');
@@ -529,6 +553,7 @@ const variantModelIds = [
   [MODEL_IDS.base.door, 2],
   [MODEL_IDS.base.door, 3],
 ];
+countGateModels('items', itemModelIds);
 const itemModelsReady = modelPack.ensure(itemModelIds)
   .then(() => {
     if (PHONE_BOOT) {
@@ -584,7 +609,9 @@ const buildingOverridesReady = loadBuildingPlacements()
     const gateIds = PHONE_BOOT
       ? placements.filter(p => bootNear(p.anchor, 700)).map(p => p.id)
       : placements.map(p => p.id);
+    countGateModels('layout', gateIds, (d, t) => { layoutParts.overrides = [d, t]; paintLayoutStage(); });
     return modelPack.ensure(gateIds).then(() => {
+      layoutParts.overrides = [gateIds.length || 1, gateIds.length || 1]; paintLayoutStage();
       const res = buildingOverrides.setPlacements(placements);
       for (const id of buildingOverrides.allIds()) {
         modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
@@ -13311,20 +13338,22 @@ const loadGroundGrid = () => fetch('web/ground.json')
 if (PHONE_BOOT) queueBootTrickle('ground-grid', loadGroundGrid);
 else loadGroundGrid();
 
+let dataStageDone = 0;
+const dataStageTick = () => loadScreen.tick('data', ++dataStageDone, 4);
 const roadPaintReady = fetch('data/game/road_paint.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 // Editable water widths/depths/colours; failure falls back to the defaults
 // mirrored in web/water_geometry.js, never to missing creeks.
 const waterConfigReady = fetch('data/game/water.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 const poisReady = fetch('data/game/pois.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 const baseSitesReady = fetch('data/game/base_sites.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .catch(() => null);
+  .catch(() => null).then(v => { dataStageTick(); return v; });
 // Layout A placement layer (named street signs, new-asset parked cars,
 // full driveways from the actual road to the building): loads beside the
 // town, never blocks it. Failure is a missing dressing layer, not a dead
@@ -13372,7 +13401,9 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
         window.__rsw.interiorsError = String((err && err.message) || err);
       }
     });
+    countGateModels('layout', gateIds, (d, t) => { layoutParts.layout = [d, t]; paintLayoutStage(); });
     return modelPack.ensure(gateIds).then(() => {
+      layoutParts.layout = [gateIds.length || 1, gateIds.length || 1]; paintLayoutStage();
       makeLayout();
       if (PHONE_BOOT) {
         const farIds = modelIds.filter(id => !gateIds.includes(id));
@@ -13450,7 +13481,28 @@ fetch('data/game/zone_scatter.json')
   .catch(err => { window.__rsw.zoneScatterError = String((err && err.message) || err); });
 
 fetch('town.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(async r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    // Real byte progress for the needle; parse completes the stage.
+    const total = Number(r.headers.get('content-length')) || 0;
+    if (r.body && r.body.getReader && total > 0) {
+      const reader = r.body.getReader(); const chunks = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        loadScreen.set('town', Math.min(0.92, got / total));
+      }
+      const buf = new Uint8Array(got); let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.length; }
+      const data = JSON.parse(new TextDecoder().decode(buf));
+      loadScreen.complete('town');
+      return data;
+    }
+    const data = await r.json();
+    loadScreen.complete('town');
+    return data;
+  })
   // Wait briefly for the blender rects so buildWorld can seed the downtown
   // anchor from the merged footprint set (see buildWorld); null = OSM only.
   .then(data => Promise.all([data, Promise.race([
@@ -13506,6 +13558,11 @@ fetch('town.json')
     if (titleBest) paintBest();
     updateHud();
     if (window.__rswMark) window.__rswMark('rsw:title');
+    // Gate promises resolved + world built + player placed: truly ready.
+    loadScreen.complete('items'); loadScreen.complete('layout');
+    loadScreen.complete('data'); loadScreen.complete('world');
+    loadScreen.ready();
+    if (window.__rsw) window.__rsw.loadScreen = loadScreen;
     loadCars().then(() => {
       parkedCarsGroup = placeCars();
       placeStarterCar();
@@ -13527,6 +13584,7 @@ fetch('town.json')
     if (hint) setTimeout(() => { hint.style.opacity = '0'; }, 9000);
   })
   .catch(err => {
+    loadScreen.fail('Could not load the town map: ' + err.message);
     hudVeh.textContent = 'Could not load the town map: ' + err.message + ' ';
     // A dead end needs a way out: name the failure and offer a 44 px retry.
     const retry = document.createElement('button');
