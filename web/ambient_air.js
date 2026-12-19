@@ -114,9 +114,11 @@ export function ambientBudget(env = {}, out = {}) {
     ? Math.min(40, 9 + 8 * litLamps) * (0.3 * w.dusk + w.night) * (1 - rain)
     : 0;
   let firefly = 54 * w.night * habitat * (1 - rain) * (0.7 + 0.5 * dread);
-  const mistStrength = clamp01(0.3 + 0.55 * Math.max(w.night, w.dawn, w.dusk * 0.8)
+  // Century slice 4: creek/river fog hugs real water harder at dawn,
+  // dusk and night (still sourced-water only, still inside the cap).
+  const mistStrength = clamp01(0.38 + 0.62 * Math.max(w.night, w.dawn, w.dusk * 0.85)
     + 0.55 * mistWeather + 0.4 * rain);
-  let mist = 30 * mistAvail * mistStrength * (0.75 + 0.4 * dread);
+  let mist = 38 * mistAvail * mistStrength * (0.75 + 0.4 * dread);
 
   // Governor shed order inside the module: Q0 drops the night/wind garnish
   // first and keeps light ash + creek mist (the two owner decisions).

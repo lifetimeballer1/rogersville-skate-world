@@ -124,12 +124,20 @@ export function progressForPhase(name) {
 // -> dread outputs -> lightning flash. `wet` is weather_teeth wetGrade(),
 // `dread` is dread.js dreadOutputs(); both optional/null-safe.
 // Returns absolute fog/exposure/hemi + a visual_post setGrade patch.
-export function composeGrade({ progress = 0.25, zone = null, wet = null, dread = null, flash = 0 } = {}, out = {}) {
+export function composeGrade({ progress = 0.25, zone = null, wet = null, dread = null, flash = 0, canopy = 0 } = {}, out = {}) {
   const base = gradeAtProgress(progress, out._base || (out._base = {}));
   const zt = ZONE_TINTS[zone] || null;
   const f = clamp01(flash);
 
+  // Century canopy: under mature trees the air goes greener and the
+  // light dims (slice 4). Daylight-weighted — dawn/dusk lean less,
+  // night almost not at all, so the darker-night verdict stands.
+  const p01 = clamp01(progress);
+  const daylight = clamp01(Math.sin(Math.PI * clamp(p01 / 0.92, 0, 1)));
+  const canopyDay = clamp01(canopy) * daylight;
+  out.canopy = canopyDay;
   let fog = base.fog;
+  if (canopyDay > 0) fog = blendHex(fog, 0x93a487, canopyDay * 0.34);
   if (zt) fog = blendHex(fog, zt.fog, zt.fogMix * (1 - clamp01(progress) * 0.55));
   // Wet fields darken/cool toward the pale-fields wet fog (rain_particles).
   if (wet) fog = blendHex(fog, 0x8d968f, clamp01(wet.fogGreyAdd) * 0.8);
@@ -141,10 +149,10 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   out.fog = fog;
   out.fogNear = Math.max(35, base.fogNear * fogNearMul);
   // Visibility floor: dread/weather lean, never soup (owner decision).
-  out.fogFar = Math.max(320, base.fogFar * fogFarMul);
+  out.fogFar = Math.max(320, base.fogFar * fogFarMul * (1 - canopyDay * 0.07));
   out.sky = base.sky;
-  out.hemiI = base.hemiI * (1 + f * 1.6);
-  out.exposure = clamp(base.exposure
+  out.hemiI = base.hemiI * (1 - canopyDay * 0.10) * (1 + f * 1.6);
+  out.exposure = clamp(base.exposure * (1 - canopyDay * 0.06)
     * (wet ? clamp(wet.exposureMul, 0.8, 1.4) : 1)
     * (dread && dread.grade ? clamp(dread.grade.exposureMul, 0.85, 1) : 1)
     * (1 + f * 0.22), 0.55, 1.25);
@@ -153,7 +161,9 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   let saturation = base.post.saturation + (zt ? zt.saturationAdd : 0);
   let temperature = base.post.temperature + (zt ? zt.temperatureAdd : 0);
   let contrast = base.post.contrast;
-  let vignette = base.post.vignette + (zt ? zt.vignetteAdd : 0);
+  let vignette = base.post.vignette + (zt ? zt.vignetteAdd : 0) + canopyDay * 0.02;
+  saturation *= 1 + canopyDay * 0.06;
+  temperature -= canopyDay * 0.03;
   let bloomThreshold = base.post.bloomThreshold;
   let grain = base.post.grain;
   if (wet) {
@@ -180,7 +190,9 @@ export function composeGrade({ progress = 0.25, zone = null, wet = null, dread =
   post.grain = clamp(grain, 0, 0.014);
   // Shadow lift is a readability floor, never shed by dread/weather.
   post.lift = clamp(base.post.lift || 0, 0, 0.08);
-  post.shadowTint = GRADE_TINTS.shadowTint;
+  post.shadowTint = canopyDay > 0.01
+    ? [GRADE_TINTS.shadowTint[0] * (1 - canopyDay), GRADE_TINTS.shadowTint[1] + canopyDay * 0.005, GRADE_TINTS.shadowTint[2] * (1 - canopyDay * 0.7)]
+    : GRADE_TINTS.shadowTint;
   post.highlightTint = GRADE_TINTS.highlightTint;
   out.zone = zone || null;
   out.phase = base.name;

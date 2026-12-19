@@ -1146,7 +1146,7 @@ let air = null, teeth = null, dreadCtl = null;
 let splashMesh = null, debrisMesh = null;
 const atmoForce = { progress: null, rain: null, storm: null, holdQuality: false };
 const atmoGradeOut = {};
-let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0;
+let atmoT = 0, atmoGradeT = 0, atmoInterest = 0, atmoInterestT = 0, atmoCanopy = 0;
 let atmoWaterSrc = null, atmoDreadOut = null, atmoTeethOut = null;
 try {
   air = createAmbientAir({
@@ -1321,8 +1321,15 @@ function tickAtmosphere(dt) {
     atmoGradeT -= step;
     if (atmoGradeT <= 0 || flash > 0.01) {
       atmoGradeT = 0.12;
+      // Century canopy shade: smoothed real tree density at the player.
+      // Noir owns its grade, so the lean is bypassed there entirely.
+      const noirOn = !!(post && post.isNoir && post.isNoir());
+      const canopyTarget = (!noirOn && overgrowth && overgrowth.canopyAt)
+        ? overgrowth.canopyAt(player.x, player.y) : 0;
+      atmoCanopy += (canopyTarget - atmoCanopy) * Math.min(1, step * 2.2 + 0.18);
       const g = composeGrade({
         progress, zone, wet: wetGrade, dread: atmoDreadOut, flash,
+        canopy: atmoCanopy,
       }, atmoGradeOut);
       scene.fog.color.setHex(g.fog);
       scene.fog.near = g.fogNear;
@@ -1333,7 +1340,7 @@ function tickAtmosphere(dt) {
       // patch would crush it (real-screenshot finding).
       if (post && post.setGrade && !(post.isNoir && post.isNoir())) post.setGrade(g.post);
       window.__rsw.grade = {
-        phase: g.phase, zone, fogFar: Math.round(g.fogFar),
+        phase: g.phase, zone, fogFar: Math.round(g.fogFar), canopy: +(g.canopy || 0).toFixed(3),
         exposure: +g.exposure.toFixed(3),
         saturation: +g.post.saturation.toFixed(3),
         vignette: +g.post.vignette.toFixed(3),

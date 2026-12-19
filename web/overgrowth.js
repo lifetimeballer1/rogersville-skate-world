@@ -1,4 +1,11 @@
-// Rogersville 100 years after collapse — slice 1: forest + overgrowth.
+// Rogersville 100 years after collapse — slice 4: canopy light/fog.
+// Dappled shade pools (flat dark lobes on the roof mesh, offset from
+// each near mature trunk away from the noon sun) fake canopy shadow on
+// phones, where the sun casts no shadow map; canopyAt() reports real
+// mature-tree density around a point so the grade can go greener and
+// dimmer under the trees. Shade cap is funded by litter/brush/grass
+// trims — phone census stays at/below slice 2, still 10 draw calls.
+// Slice 1: forest + overgrowth.
 // Slice 3: debris / leaf litter / grass through asphalt. Litter reuses
 // the flat roof-lobe mesh with a brown instance tint, fallen branches
 // reuse the log mesh at small scale, rubble reuses the moss mesh laid
@@ -33,7 +40,7 @@ import * as THREE from 'three';
 export const OVERGROWTH_TIERS = {
   mature: [282, 527, 828],
   sapling: [338, 623, 979],
-  brush: [445, 834, 1351],
+  brush: [405, 760, 1230],
   vine: [165, 305, 495],
   log: [62, 115, 186],
   snag: [52, 95, 156],
@@ -42,9 +49,11 @@ export const OVERGROWTH_TIERS = {
   // trimmed brush/vine/sapling/mature to fund litter/debris/rubble.
   moss: [225, 416, 675],
   roof: [138, 248, 396],
-  grass: [440, 811, 1274],
+  grass: [420, 775, 1215],
   // Slice 3 debris tiers (drawn on roof/log/moss meshes respectively).
-  litter: [180, 333, 528],
+  litter: [110, 205, 325],
+  // Slice 4 shade pools (drawn on the roof mesh, dark tint).
+  shade: [140, 260, 420],
   debris: [45, 83, 132],
   rubble: [60, 111, 176],
 };
@@ -651,7 +660,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     log: { geo: logGeometry(), cap: OVERGROWTH_TIERS.log[2] + OVERGROWTH_TIERS.debris[2], shadow: false },
     snag: { geo: snagGeometry(), cap: OVERGROWTH_TIERS.snag[2], shadow: true },
     moss: { geo: mossGeometry(), cap: OVERGROWTH_TIERS.moss[2] + OVERGROWTH_TIERS.rubble[2], shadow: false },
-    roof: { geo: roofGeometry(), cap: OVERGROWTH_TIERS.roof[2] + OVERGROWTH_TIERS.litter[2], shadow: false },
+    roof: { geo: roofGeometry(), cap: OVERGROWTH_TIERS.roof[2] + OVERGROWTH_TIERS.litter[2] + OVERGROWTH_TIERS.shade[2], shadow: false },
     grass: { geo: grassGeometry(), cap: OVERGROWTH_TIERS.grass[2], shadow: false },
   };
   const meshes = {};
@@ -669,7 +678,8 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   if (scene) scene.add(group);
 
   const center = { x: focus0.x, y: focus0.y };
-  const counts = { mature: 0, sapling: 0, brush: 0, vine: 0, log: 0, snag: 0, moss: 0, roof: 0, grass: 0, litter: 0, debris: 0, rubble: 0 };
+  const counts = { mature: 0, sapling: 0, brush: 0, vine: 0, log: 0, snag: 0, moss: 0, roof: 0, grass: 0, litter: 0, debris: 0, rubble: 0, shade: 0 };
+  let activeMature = [];
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(),
     tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpE = new THREE.Euler(),
     tmpC = new THREE.Color();
@@ -730,7 +740,17 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     fill(meshes.log, pool.log.concat(pool.debris), it => 0.8 + it.scaleR * 0.8);
     fill(meshes.snag, pool.snag, it => 0.85 + it.scaleR * 0.6);
     fill(meshes.moss, pool.moss.concat(pool.rubble), it => 0.65 + it.scaleR * 0.55);
-    fill(meshes.roof, pool.roof.concat(pool.litter), () => 1);
+    activeMature = pool.mature;
+    // Shade pools under the nearest mature canopies, offset away from
+    // the noon sun; on-road pools are the canopy tunnel's dapple.
+    const shade = pool.mature.slice(0, OVERGROWTH_TIERS.shade[currentQuality]).map(it => {
+      const ts = 0.95 + it.scaleR * 0.65;
+      const x = it.x + 2.0 * ts, y = it.y + 1.2 * ts;
+      return { x, y, wy: heightAt(x, y) + 0.12, yaw: it.yaw, scaleR: it.scaleR, tint: it.tint,
+        sx: 3.1 * ts, sy: 0.45, sz: 2.5 * ts, rgb: [0.30, 0.42, 0.28] };
+    });
+    counts.shade = shade.length;
+    fill(meshes.roof, pool.roof.concat(pool.litter, shade), () => 1);
     fill(meshes.grass, pool.grass, it => 0.75 + it.scaleR * 0.8);
   }
   rebuild(center.x, center.y);
@@ -741,6 +761,20 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       if (disposed || !player) return;
       const dx = player.x - center.x, dy = player.y - center.y;
       if (dx * dx + dy * dy > RECENTER_M * RECENTER_M) rebuild(player.x, player.y);
+    },
+    // Mature-canopy density 0..1 around a map point, from the actual
+    // active tree set (road tunnels and groves read high, clear lots
+    // low). Cheap: phone set is <300 trees, called at grade throttle.
+    canopyAt(x, y) {
+      let sum = 0;
+      for (const it of activeMature) {
+        const dx = it.x - x, dy = it.y - y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 196) continue;
+        const w = 1 - Math.sqrt(d2) / 14;
+        sum += w * w * (0.8 + it.scaleR * 0.5);
+      }
+      return 1 - Math.exp(-sum * 0.85);
     },
     setPlacement(data) {
       indexPlacement(data);

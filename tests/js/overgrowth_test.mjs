@@ -1,4 +1,4 @@
-// Century overgrowth slices 1+2+3: forest, reclaim, debris/litter/crack grass, caps, clearances.
+// Century overgrowth slices 1+2+3+4: forest, reclaim, debris/litter/crack grass, caps, clearances.
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/three.module.js';
 import { register } from 'node:module';
@@ -55,7 +55,7 @@ ok(d0.counts.rubble > 0, 'stones/rubble present: ' + d0.counts.rubble);
 {
   const geoTris = {};
   scene.traverse(o => { if (o.isInstancedMesh) geoTris[o.name.replace('Overgrowth_', '')] = o.geometry.getAttribute('position').count / 3; });
-  const kindGeo = { mature: 'matureA', sapling: 'sapling', brush: 'brush', vine: 'vine', log: 'log', snag: 'snag', moss: 'moss', roof: 'roof', grass: 'grass', litter: 'roof', debris: 'log', rubble: 'moss' };
+  const kindGeo = { mature: 'matureA', sapling: 'sapling', brush: 'brush', vine: 'vine', log: 'log', snag: 'snag', moss: 'moss', roof: 'roof', grass: 'grass', litter: 'roof', debris: 'log', rubble: 'moss', shade: 'roof' };
   let census = 0;
   for (const [k, g] of Object.entries(kindGeo)) census += OVERGROWTH_TIERS[k][0] * geoTris[g];
   ok(census <= 80780, 'phone census at/below slice 2 worst 80780: ' + census);
@@ -90,10 +90,12 @@ for (const mesh of meshes) {
     mesh.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
     const col = mesh.instanceColor ? new THREE.Color().fromBufferAttribute(mesh.instanceColor, i) : null;
     const isLitter = mesh.name.endsWith('roof') && col && col.r > 1.18;
-    if (!mesh.name.endsWith('grass') && !isLitter)
+    const isShade = mesh.name.endsWith('roof') && col && col.r < 0.4; // slice 4 shade pools
+    if (!mesh.name.endsWith('grass') && !isLitter && !isShade)
       ok(Math.hypot(v.x - 154, -v.z + 683) > 17, mesh.name + ' clear of 1205 lot');
     if (mesh.name.endsWith('grass')) ok(v.y < 0.2, 'grass seated low at foundations');
-    if (mesh.name.endsWith('roof') && !isLitter) ok(v.y > 2.5 && v.y < 7, 'roof dressing at roof height: ' + v.y);
+    if (mesh.name.endsWith('roof') && !isLitter && !isShade) ok(v.y > 2.5 && v.y < 7, 'roof dressing at roof height: ' + v.y);
+    if (isShade) ok(v.y < 0.35, 'shade pool on the ground: ' + v.y);
     if (isLitter) {
       ok(v.y < 0.2, 'litter on the ground: ' + v.y);
       ok(Math.hypot(v.x - 154, -v.z + 683) > 6.5, 'litter clear of 1205 lot');
@@ -143,5 +145,8 @@ og.setPlacement(null);
 ok(og.debug().counts.grass >= 0, 'setPlacement(null) safe');
 og.setPlacement(placement);
 ok(og.debug().counts.grass > 0, 'setPlacement restores car/sign grass');
+ok(og.debug().counts.shade > 0, 'shade pools present: ' + og.debug().counts.shade);
+ok(og.canopyAt(26, -630) >= 0 && og.canopyAt(26, -630) <= 1, 'canopyAt bounded at spawn');
+ok(og.canopyAt(5000, 5000) < 0.05, 'canopyAt ~0 far from active forest');
 og.dispose();
 console.log('overgrowth_test: ' + checks + ' checks passed', JSON.stringify({ d0: d0.counts, tris0: d0.tris, d2: d2.counts, tris2: d2.tris }));
