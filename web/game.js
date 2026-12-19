@@ -88,6 +88,8 @@ import {
   normalizeStarterCar, serializeStarterCar, starterCarFootprint,
   canEnterStarterCar, canExitStarterCar, enterStarterCar, exitStarterCar,
   burnFuel, fuelRangeM, isLowFuel, LOW_FUEL, FUEL_CAN_GAIN,
+  CAR_PARTS, nearStarterCar, nearestCarPart, takeCarPart, installCarPart,
+  carriedCarParts, missingCarParts, carPartGuideLine,
 } from './starter_car.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
@@ -98,16 +100,19 @@ const profileLoadResult = loadProfile({ storage: profileStore });
 let survivalProfile = profileLoadResult.profile;
 let profileLoadErrors = Array.isArray(profileLoadResult.errors) ? profileLoadResult.errors.slice() : [];
 let profileMigrated = !!profileLoadResult.migrated;
-// Starter sedan (2026-12-18): one physical Day-1 car on the 1295 drive.
-// Pose/fuel persist in profile flags (the baseHouse/blueprints pattern);
-// web/starter_car.js owns the pure logic and fuel math.
+// Starter sedan (2026-12-18): one physical car on the 1295 drive, locked
+// until its three parts are found in nearby buildings and installed
+// (skateboard-first). Pose/fuel/parts persist in profile flags (the
+// baseHouse/blueprints pattern); web/starter_car.js owns the pure logic,
+// the parts gate, the legacy-save migration and the fuel math.
 let starterCar = normalizeStarterCar(
   survivalProfile.flags && survivalProfile.flags.starterCar);
 let starterDriving = false;
 let starterCarObj = null;
 let starterLowWarned = isLowFuel(starterCar.fuel);
 let starterSaveT = 0;
-let vehGateBypass = false; // true only while entering the starter sedan
+let vehGateBypass = false; // true only while entering the unlocked starter sedan
+let carPartMarkers = null; // { group, byId } part props in their buildings
 const starterCollider = { pts: starterCarFootprint(starterCar) };
 const WILD_CLAIMS = (() => {
   try { return new URLSearchParams(window.location.search).get('wild') === '1'; }
@@ -2970,10 +2975,11 @@ function placeCars() {
   return group;
 }
 
-// --------------------------------------------- the starter sedan (Day 1) --
-// One physical car, parked on the 1295 drive, drivable from Day 1 via the
-// context Use prompt. While driven, the player sedan rig is the car and
-// the parked mesh hides; parked, it is a real obstacle (extraColliders)
+// ------------------------------------------ the starter sedan (parts gate) --
+// One physical car, parked on the 1295 drive, locked until the spare
+// tire, battery and fuel can are found in nearby buildings and installed
+// via the context Use prompt; then drivable. While driven, the player
+// sedan rig is the car and the parked mesh hides; parked, it is a real obstacle (extraColliders)
 // seated on the ground authority like the rest of the fleet. Pose and
 // fuel persist in profile flags so it stays where you left it.
 function persistStarterCar() {
@@ -3007,7 +3013,87 @@ function placeStarterCar() {
   });
   refreshStarterCarVisual();
   window.__rsw.starterCar = () => ({ ...serializeStarterCar(starterCar), driving: starterDriving });
+  window.__rsw.carParts = () => ({
+    parts: { ...starterCar.parts }, unlocked: starterCar.unlocked,
+    legacyUnlocked: starterCar.legacyUnlocked, guide: carPartGuideLine(starterCar),
+    locations: CAR_PARTS.map((q) => ({ id: q.id, x: q.x, y: q.y, place: q.place })),
+  });
   window.__rsw.starterCarObj = starterCarObj;
+  return true;
+}
+// Part props inside their buildings, reusing the boot-loaded loot models
+// (crate/toolbox/fuelcan): peek only, never a new preload. A missing
+// template spawns nothing — the guide marker and Use prompt still work.
+function placeCarPartMarkers() {
+  if (carPartMarkers) { refreshCarPartMarkers(); return true; }
+  const group = new THREE.Group();
+  group.name = 'car-part-pickups';
+  const byId = new Map();
+  for (const part of CAR_PARTS) {
+    const tpl = modelPack.peek(part.modelId);
+    if (!tpl || typeof tpl.clone !== 'function') continue;
+    const copy = tpl.clone(true);
+    copy.name = 'car-part-' + part.id;
+    copy.position.set(part.x, groundHeight(part.x, part.y) + 0.02, -part.y);
+    copy.userData.rswSeat = { x: part.x, y: part.y, offset: 0.02 };
+    group.add(copy);
+    byId.set(part.id, copy);
+  }
+  scene.add(group);
+  groundAuthority.register((height) => {
+    for (const copy of byId.values()) {
+      const seat = copy.userData && copy.userData.rswSeat;
+      if (seat) copy.position.y = height(seat.x, seat.y) + seat.offset;
+    }
+  });
+  carPartMarkers = { group, byId };
+  refreshCarPartMarkers();
+  window.__rsw.carPartMarkers = carPartMarkers;
+  return true;
+}
+function refreshCarPartMarkers() {
+  if (!carPartMarkers) return;
+  for (const [id, copy] of carPartMarkers.byId) {
+    copy.visible = starterCar.parts[id] === 'missing';
+  }
+}
+function carPartSay(line, secs) {
+  toast(line, secs || 3);
+  if (survival && survival.hud) survival.hud.toast(line, secs || 3);
+}
+function takeCarPartHere(id) {
+  const r = takeCarPart(starterCar, id);
+  if (!r.ok) return false;
+  starterCar = r.car;
+  persistStarterCar();
+  refreshCarPartMarkers();
+  carPartSay(r.message, 3.4);
+  sound('point');
+  syncUseButton();
+  return true;
+}
+function installCarPartHere() {
+  if (!nearStarterCar(starterCar, player)) return false;
+  const r = installCarPart(starterCar);
+  if (!r.ok) return false;
+  starterCar = r.car;
+  state.fuel = starterCar.fuel;
+  starterLowWarned = isLowFuel(state.fuel);
+  persistStarterCar();
+  refreshCarPartMarkers();
+  carPartSay(r.message, r.unlockedNow ? 4.5 : 3.4);
+  sound('point');
+  syncUseButton();
+  return true;
+}
+function inspectStarterCarHere() {
+  if (!nearStarterCar(starterCar, player)) return false;
+  const missing = missingCarParts(starterCar);
+  const line = starterCar.unlocked
+    ? 'Sedan — fuel ' + Math.round(starterCar.fuel) + '. She runs.'
+    : 'Sedan will not run. Needs: '
+      + missing.map((q) => q.name + ' (' + q.place + ')').join('; ') + '.';
+  carPartSay(line, 4.5);
   return true;
 }
 function syncStarterCarFromPlayer() {
@@ -3052,8 +3138,9 @@ function enterStarterCarHere() {
   player.z = groundHeight(player.x, player.y);
   state.fuel = entered.player.fuel;
   starterLowWarned = isLowFuel(state.fuel);
-  // Tension's Day-1 direction overrides the Day-5 menu gate for this
-  // car only; the bypass is scoped to this one setVeh call.
+  // The parts gate is the unlock for this car; it overrides the Day-5
+  // menu gate for this car only, scoped to this one setVeh call. A
+  // locked sedan never reaches here (enterStarterCar refuses).
   vehGateBypass = true;
   const okSet = setVeh('car');
   vehGateBypass = false;
@@ -3086,10 +3173,13 @@ function starterUseAction() {
   }
   const motor = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup'
     || rigCat(player.type) === 'suv';
-  if (!motor && canEnterStarterCar(starterCar, player)) {
-    return { kind: 'drive-car', label: 'Drive sedan' };
+  if (motor || !nearStarterCar(starterCar, player)) return null;
+  if (starterCar.unlocked) return { kind: 'drive-car', label: 'Drive sedan' };
+  const carried = carriedCarParts(starterCar);
+  if (carried.length) {
+    return { kind: 'install-car-part', label: 'Install ' + carried[0].name };
   }
-  return null;
+  return { kind: 'inspect-car', label: 'Check sedan' };
 }
 
 // --------------------------------------- ambient traffic, minimap, governor --
@@ -6329,7 +6419,7 @@ const SURVIVAL_VEH_CAT_UNLOCK_DAY = { skate: 1, bike: 2, car: 5, pickup: 7, suv:
 const SURVIVAL_VEH_OBJ_MODE = { bike: 'or-complete', ebike: 'or-complete' };
 function survivalVehBlock(type) {
   if (!state.survival) return null;
-  // The physical starter sedan is Day-1 drivable; menu cars keep gates.
+  // The physical starter sedan, once its parts are installed; menu cars keep gates.
   if (vehGateBypass && type === 'car') return null;
   const unlock = SURVIVAL_VEH_UNLOCK_DAY[type] ?? SURVIVAL_VEH_CAT_UNLOCK_DAY[rigCat(type)] ?? 1;
   if (raidDayNow() >= unlock) return null;
@@ -6474,6 +6564,9 @@ window.addEventListener('keydown', e => {
     const starterAct = survivalUseAction();
     if (starterAct && starterAct.kind === 'drive-car') enterStarterCarHere();
     else if (starterAct && starterAct.kind === 'exit-car') exitStarterCarHere();
+    else if (starterAct && starterAct.kind === 'car-part') takeCarPartHere(starterAct.partId);
+    else if (starterAct && starterAct.kind === 'install-car-part') installCarPartHere();
+    else if (starterAct && starterAct.kind === 'inspect-car') inspectStarterCarHere();
     else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
       survival.loot.tap();
@@ -6555,7 +6648,9 @@ if (useBtn) {
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car') {
+        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car'
+        || act.kind === 'car-part' || act.kind === 'install-car-part'
+        || act.kind === 'inspect-car') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6565,6 +6660,9 @@ if (useBtn) {
       else if (act.kind === 'door') toggleNearestDoor();
       else if (act.kind === 'drive-car') enterStarterCarHere();
       else if (act.kind === 'exit-car') exitStarterCarHere();
+      else if (act.kind === 'car-part') takeCarPartHere(act.partId);
+      else if (act.kind === 'install-car-part') installCarPartHere();
+      else if (act.kind === 'inspect-car') inspectStarterCarHere();
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -7175,7 +7273,7 @@ function syncHaulToInventory() {
   // the can in the haul for the Refuel action.
   if (lastHaulSeen) {
     const dFuel = (cur.fuel || 0) - (lastHaulSeen.fuel || 0);
-    if (dFuel > 0) {
+    if (dFuel > 0 && starterCar.unlocked) {
       const room = Math.max(0, 100 - (state.fuel || 0));
       const used = Math.min(room, dFuel * FUEL_CAN_GAIN);
       if (used > 0) {
@@ -9265,6 +9363,7 @@ function initBase() {
     baseHouse = null;
     toast('Base house failed: ' + e.message, 3);
   }
+  placeCarPartMarkers();
   base = createBaseSystem({
     THREE, scene,
     sampleGround: (x, y) => sampleGroundGrid(x, y), // grid-only: DEM fallback would defeat no-ground
@@ -9906,6 +10005,8 @@ function takeBlueprintHere(id) {
 }
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
+  const part = nearestCarPart(starterCar, player.x, player.y);
+  if (part) return { kind: 'car-part', label: part.label, partId: part.id };
   const bp = nearestPickup(player.x, player.y, normalizePickupState(survivalProfile.flags && survivalProfile.flags.blueprints).taken);
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
@@ -9916,7 +10017,7 @@ function survivalUseAction() {
   const starterAct = starterUseAction();
   if (starterAct) {
     const haulNow = survival.loot.inventory();
-    if ((state.fuel || 0) <= 10 && (state.fuel || 0) < 100 && (haulNow.fuel || 0) > 0) {
+    if (starterCar.unlocked && (state.fuel || 0) <= 10 && (state.fuel || 0) < 100 && (haulNow.fuel || 0) > 0) {
       return { kind: 'refuel', label: 'Refuel' };
     }
     return starterAct;
@@ -10038,6 +10139,7 @@ function updateSurvivalHud() {
   if (raidLine) objText = raidLine;
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
+  else if (!starterCar.unlocked) objText = carPartGuideLine(starterCar);
   else if (guideOwns) objText = night ? 'Survive the night — ' + swarm.enemies.length + ' Hollow'
                                       : 'Survive the swarm — build and hold';
   else objText = step ? step.text
@@ -12533,6 +12635,8 @@ function initSurvival(poisData, siteData) {
     getHouse: () => baseHouse,
     getHouseOpenings: () => (baseHouse ? baseHouse.getOpenings() : []),
     getHouseDoor: () => (baseHouse ? baseHouse.worldDoor() : null),
+    getCarParts: () => ({ parts: { ...starterCar.parts }, unlocked: starterCar.unlocked }),
+    getCarPos: () => ({ x: starterCar.x, y: starterCar.y }),
     roadRoute: computeGuideRoute,
     setVeh: (type) => setVeh(type),
     getOnFoot: () => ((player.vehType || player.type) === 'walk'),
