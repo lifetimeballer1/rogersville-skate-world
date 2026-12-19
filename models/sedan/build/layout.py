@@ -1,0 +1,309 @@
+"""Shared layout for the sedan rebuild (spec models/specs/sedan.md).
+
+Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
+Blender coords = (x, -z, y), so Blender front = +Y and up = +Z.
+
+Ref sheet (Drive Refs): roger-vehicles-ref-sheet.webp section 02 SEDAN
+(4-door sedan, late-90s, faded sage / cream, quiet town daily driver;
+headlamps yellowed, grille faded, rust arch + sill, door seams, paint chalk,
+tail lamp muted red, bumper scuff). No separate sedan sheet exists in Drive
+Refs; section 03 Pickup Truck is NOT used.
+
+Vehicle game-hook waiver (STYLE_BLENDER.md, 2026-12-19):
+  4 materials: ink, mat_sedan, mat_sedan_glass, mat_sedan_taillight
+  8 draws: Sedan_ink, Sedan_Paint, Sedan_Glass, Sedan_TailLight and
+           4 wheel meshes wheel_FL/FR/RL/RR.
+Wheels, glass and tail lights are real meshes with their own nodes so the game
+can spin/steer wheels, clear the glass and light the brake lamps. Only the
+static body (including glass and tail lights) gets one merged ink hull; wheel
+tyres carry a painted dark ink ring in the tyre tile instead.
+"""
+ATLAS = 1024
+INK_T = 0.014
+CLASS = "vehicle"
+
+ORIGINS = {
+    "wheel_FL": (-0.80, 0.33, -1.35),
+    "wheel_FR": (0.80, 0.33, -1.35),
+    "wheel_RL": (-0.80, 0.33, 1.35),
+    "wheel_RR": (0.80, 0.33, 1.35),
+}
+
+# Muted warm palette from sheet 02, pulled into the new-set luma band.
+SAGE = "82947C"
+STEEL = "7E8280"
+TRIM = "6E665C"
+RUBBER = "5E5A52"
+GLASS = "7C8A88"
+OCHRE = "B58A46"
+BRICK = "8E4638"
+GRILLE = "6B655C"
+PLATE = "C8BCA2"
+
+WHEEL_MESHES = ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"]
+MESH_ORDER = ["Paint", "Glass", "TailLight"] + WHEEL_MESHES
+MATERIAL_OF_MESH = {
+    "Paint": "mat_sedan",
+    "Glass": "mat_sedan_glass",
+    "TailLight": "mat_sedan_taillight",
+    "wheel_FL": "mat_sedan",
+    "wheel_FR": "mat_sedan",
+    "wheel_RL": "mat_sedan",
+    "wheel_RR": "mat_sedan",
+}
+MESH_NODE = {
+    "Paint": "Sedan_Paint",
+    "Glass": "Sedan_Glass",
+    "TailLight": "Sedan_TailLight",
+    "wheel_FL": "wheel_FL",
+    "wheel_FR": "wheel_FR",
+    "wheel_RL": "wheel_RL",
+    "wheel_RR": "wheel_RR",
+}
+
+
+def mk_rings(c, half, ins, k):
+    """k rings along an axis: chamfered end rings (inset) + full rings."""
+    if k == 2:
+        return [(c - half, 0.0), (c + half, 0.0)]
+    if k == 3:
+        return [(c - half, ins), (c, 0.0), (c + half, ins)]
+    if k == 4:
+        return [(c - half, ins), (c - half + ins, 0.0), (c + half - ins, 0.0), (c + half, ins)]
+    if k == 5:
+        return [(c - half, ins), (c - half + ins, 0.0), (c, 0.0), (c + half - ins, 0.0), (c + half, ins)]
+    if k == 6:
+        return [(c - half, ins), (c - half + ins, 0.0), (c - half * 0.35, 0.0),
+                (c + half * 0.35, 0.0), (c + half - ins, 0.0), (c + half, ins)]
+    if k == 7:
+        return [(c - half, ins), (c - half + ins, 0.0), (c - half * 0.5, 0.0), (c, 0.0),
+                (c + half * 0.5, 0.0), (c + half - ins, 0.0), (c + half, ins)]
+    raise ValueError(k)
+
+
+# (name, mesh, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
+# mesh: Paint, Glass, TailLight, wheel_FL/FR/RL/RR.
+# params["detail"]=True skips the ink hull for tiny painted details.
+# Wheel parts are separate spinning meshes and never enter the ink hull.
+PARTS = [
+    # ---------------- body shell / 4-door cabin ----------------
+    ("Lower_Body", "Paint", (1.40, 0.46, 4.36), (0.0, 0.51, 0.0), SAGE, 144, "prism",
+     dict(axis="z", prof="rrect12", c=0.06, rings=mk_rings(0.0, 2.18, 0.06, 6), cap="fan", style="body")),
+    ("Beltline", "Paint", (1.40, 0.16, 2.06), (0.0, 0.80, 0.09), SAGE, 144, "prism",
+     dict(axis="z", prof="rrect12", c=0.04, rings=mk_rings(0.09, 1.03, 0.03, 6), cap="fan", style="belt")),
+    ("Hood", "Paint", (1.34, 0.08, 1.22), (0.0, 0.78, -1.55), SAGE, 60, "prism",
+     dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-1.55, 0.61, 0.02, 4), cap="flat", style="hood")),
+    ("Cowl", "Paint", (1.36, 0.08, 0.14), (0.0, 0.86, -0.93), TRIM, 24, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.93, 0.07, 0.02, 3), cap="fan", style="cowl")),
+    ("Trunk", "Paint", (1.34, 0.08, 1.02), (0.0, 0.78, 1.61), SAGE, 60, "prism",
+     dict(axis="z", prof="oct", c=0.02, rings=mk_rings(1.61, 0.51, 0.02, 4), cap="flat", style="trunk")),
+    ("Roof", "Paint", (1.38, 0.08, 1.16), (0.0, 1.40, 0.10), SAGE, 72, "prism",
+     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(0.10, 0.58, 0.03, 3), cap="fan", style="roof")),
+    ("Pillar_A_L", "Paint", (0.10, 0.50, 0.56), (-0.67, 1.13, -0.66), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10, style="pillar")),
+    ("Pillar_A_R", "Paint", (0.10, 0.50, 0.56), (0.67, 1.13, -0.66), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10, style="pillar")),
+    ("Pillar_B_L", "Paint", (0.08, 0.46, 0.10), (-0.67, 1.12, 0.03), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.03, 0.05, 0.0, 2), cap="flat", style="pillar")),
+    ("Pillar_B_R", "Paint", (0.08, 0.46, 0.10), (0.67, 1.12, 0.03), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.03, 0.05, 0.0, 2), cap="flat", style="pillar")),
+    ("Pillar_C_L", "Paint", (0.10, 0.50, 0.16), (-0.67, 1.12, 1.00), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.00, 0.08, 0.0, 2), cap="flat", style="pillar")),
+    ("Pillar_C_R", "Paint", (0.10, 0.50, 0.16), (0.67, 1.12, 1.00), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.00, 0.08, 0.0, 2), cap="flat", style="pillar")),
+    # ---------------- front end: faded grille, yellowed lamps ----------------
+    ("Front_Fascia", "Paint", (1.54, 0.36, 0.14), (0.0, 0.56, -2.25), SAGE, 56, "prism",
+     dict(axis="z", prof="hex_top", c=0.05, rings=mk_rings(-2.25, 0.07, 0.02, 5), cap="flat", style="fascia")),
+    ("Grille", "Paint", (0.78, 0.16, 0.06), (0.0, 0.62, -2.35), GRILLE, 40, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.35, 0.03, 0.01, 5), cap="fan", style="grille")),
+    ("Grille_Bar_1", "Paint", (0.72, 0.035, 0.036), (0.0, 0.585, -2.38), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.38, 0.018, 0.0, 2), cap="flat", style="grille_bar")),
+    ("Grille_Bar_2", "Paint", (0.72, 0.035, 0.036), (0.0, 0.655, -2.38), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.38, 0.018, 0.0, 2), cap="flat", style="grille_bar")),
+    ("Headlight_L", "Paint", (0.26, 0.15, 0.05), (-0.55, 0.64, -2.335), PLATE, 44, "prism",
+     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="headlight")),
+    ("Headlight_R", "Paint", (0.26, 0.15, 0.05), (0.55, 0.64, -2.335), PLATE, 44, "prism",
+     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="headlight")),
+    ("Turn_Signal_L", "Paint", (0.10, 0.09, 0.05), (-0.715, 0.56, -2.335), OCHRE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="turn")),
+    ("Turn_Signal_R", "Paint", (0.10, 0.09, 0.05), (0.715, 0.56, -2.335), OCHRE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="turn")),
+    ("Hood_Latch", "Paint", (0.12, 0.03, 0.06), (0.0, 0.835, -2.06), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.06, 0.03, 0.0, 2), cap="flat", style="latch", detail=True)),
+    ("Bumper_Front", "Paint", (1.85, 0.18, 0.12), (0.0, 0.40, -2.37), STEEL, 64, "prism",
+     dict(axis="x", prof="oct", c=0.03, rings=mk_rings(0.0, 0.925, 0.03, 4), cap="fan", style="bumper")),
+    ("License_Plate_Front", "Paint", (0.30, 0.15, 0.04), (0.0, 0.42, -2.43), PLATE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.43, 0.02, 0.0, 2), cap="flat", style="plate")),
+    # ---------------- rear end ----------------
+    ("Rear_Fascia", "Paint", (1.54, 0.34, 0.14), (0.0, 0.57, 2.25), SAGE, 56, "prism",
+     dict(axis="z", prof="hex_top", c=0.05, rings=mk_rings(2.25, 0.07, 0.02, 5), cap="flat", style="fascia")),
+    ("Rear_Trim", "Paint", (0.70, 0.10, 0.04), (0.0, 0.67, 2.34), TRIM, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.34, 0.02, 0.0, 2), cap="flat", style="rear_trim")),
+    ("Tail_Light_L", "TailLight", (0.30, 0.14, 0.06), (-0.57, 0.67, 2.35), BRICK, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.35, 0.03, 0.0, 2), cap="flat", style="tail_light")),
+    ("Tail_Light_R", "TailLight", (0.30, 0.14, 0.06), (0.57, 0.67, 2.35), BRICK, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.35, 0.03, 0.0, 2), cap="flat", style="tail_light")),
+    ("Bumper_Rear", "Paint", (1.85, 0.18, 0.12), (0.0, 0.40, 2.37), STEEL, 64, "prism",
+     dict(axis="x", prof="oct", c=0.03, rings=mk_rings(0.0, 0.925, 0.03, 4), cap="fan", style="bumper")),
+    ("License_Plate_Rear", "Paint", (0.30, 0.15, 0.04), (0.0, 0.42, 2.43), PLATE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.43, 0.02, 0.0, 2), cap="flat", style="plate")),
+    ("Trunk_Latch", "Paint", (0.12, 0.03, 0.06), (0.0, 0.835, 2.06), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.06, 0.03, 0.0, 2), cap="flat", style="latch", detail=True)),
+    ("Exhaust", "Paint", (0.06, 0.06, 0.20), (-0.45, 0.24, 2.18), STEEL, 20, "prism",
+     dict(axis="z", prof="hex", c=0.0, rings=mk_rings(2.18, 0.10, 0.0, 2), cap="flat", style="exhaust")),
+    # ---------------- side trim / handles / mirrors ----------------
+    ("Side_Trim_L", "Paint", (0.04, 0.07, 3.60), (-0.715, 0.62, 0.0), TRIM, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.0, 1.80, 0.0, 2), cap="flat", style="side_trim")),
+    ("Side_Trim_R", "Paint", (0.04, 0.07, 3.60), (0.715, 0.62, 0.0), TRIM, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.0, 1.80, 0.0, 2), cap="flat", style="side_trim")),
+    ("Door_Handle_FL", "Paint", (0.05, 0.04, 0.14), (-0.725, 0.80, -0.16), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.16, 0.07, 0.0, 2), cap="flat", style="handle")),
+    ("Door_Handle_FR", "Paint", (0.05, 0.04, 0.14), (0.725, 0.80, -0.16), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.16, 0.07, 0.0, 2), cap="flat", style="handle")),
+    ("Door_Handle_RL", "Paint", (0.05, 0.04, 0.14), (-0.725, 0.80, 0.62), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.62, 0.07, 0.0, 2), cap="flat", style="handle")),
+    ("Door_Handle_RR", "Paint", (0.05, 0.04, 0.14), (0.725, 0.80, 0.62), STEEL, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.62, 0.07, 0.0, 2), cap="flat", style="handle")),
+    ("Mirror_L", "Paint", (0.14, 0.10, 0.06), (-0.855, 0.94, -0.80), TRIM, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.80, 0.03, 0.0, 2), cap="flat", style="mirror")),
+    ("Mirror_R", "Paint", (0.14, 0.10, 0.06), (0.855, 0.94, -0.80), TRIM, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.80, 0.03, 0.0, 2), cap="flat", style="mirror")),
+    ("Mirror_Arm_L", "Paint", (0.12, 0.04, 0.04), (-0.745, 0.90, -0.80), TRIM, 16, "prism",
+     dict(axis="x", prof="rect", c=0.0, rings=mk_rings(-0.745, 0.06, 0.0, 2), cap="fan", style="mirror_arm")),
+    ("Mirror_Arm_R", "Paint", (0.12, 0.04, 0.04), (0.745, 0.90, -0.80), TRIM, 16, "prism",
+     dict(axis="x", prof="rect", c=0.0, rings=mk_rings(0.745, 0.06, 0.0, 2), cap="fan", style="mirror_arm")),
+    # ---------------- arches / axle carriers ----------------
+    ("Fender_FL", "Paint", (0.23, 0.43, 0.86), (-0.795, 0.545, -1.35), SAGE, 88, "arch",
+     dict(cy=0.33, cz=-1.35, r_o=0.43, r_i=0.35, x0=-0.91, x1=-0.68, n_arc=11, style="fender")),
+    ("Fender_FR", "Paint", (0.23, 0.43, 0.86), (0.795, 0.545, -1.35), SAGE, 88, "arch",
+     dict(cy=0.33, cz=-1.35, r_o=0.43, r_i=0.35, x0=0.68, x1=0.91, n_arc=11, style="fender")),
+    ("Fender_RL", "Paint", (0.23, 0.43, 0.86), (-0.795, 0.545, 1.35), SAGE, 88, "arch",
+     dict(cy=0.33, cz=1.35, r_o=0.43, r_i=0.35, x0=-0.91, x1=-0.68, n_arc=11, style="fender")),
+    ("Fender_RR", "Paint", (0.23, 0.43, 0.86), (0.795, 0.545, 1.35), SAGE, 88, "arch",
+     dict(cy=0.33, cz=1.35, r_o=0.43, r_i=0.35, x0=0.68, x1=0.91, n_arc=11, style="fender")),
+    ("Axle_Mount_FL", "Paint", (0.10, 0.14, 0.14), (-0.65, 0.33, -1.35), TRIM, 44, "prism",
+     dict(axis="x", prof="oct", c=0.02, rings=mk_rings(-0.65, 0.05, 0.015, 3), cap="flat", style="axle")),
+    ("Axle_Mount_FR", "Paint", (0.10, 0.14, 0.14), (0.65, 0.33, -1.35), TRIM, 44, "prism",
+     dict(axis="x", prof="oct", c=0.02, rings=mk_rings(0.65, 0.05, 0.015, 3), cap="flat", style="axle")),
+    ("Axle_Mount_RL", "Paint", (0.10, 0.14, 0.14), (-0.65, 0.33, 1.35), TRIM, 44, "prism",
+     dict(axis="x", prof="oct", c=0.02, rings=mk_rings(-0.65, 0.05, 0.015, 3), cap="flat", style="axle")),
+    ("Axle_Mount_RR", "Paint", (0.10, 0.14, 0.14), (0.65, 0.33, 1.35), TRIM, 44, "prism",
+     dict(axis="x", prof="oct", c=0.02, rings=mk_rings(0.65, 0.05, 0.015, 3), cap="flat", style="axle")),
+    # ---------------- four spinning wheel meshes (mat_sedan only) ----------------
+    ("Tyre_FL", "wheel_FL", (0.20, 0.66, 0.66), (-0.80, 0.33, -1.35), RUBBER, 224, "tyre",
+     dict(seg=32, r_out=0.33, r_in=0.17, side=-1, style="tyre")),
+    ("Tyre_FR", "wheel_FR", (0.20, 0.66, 0.66), (0.80, 0.33, -1.35), RUBBER, 224, "tyre",
+     dict(seg=32, r_out=0.33, r_in=0.17, side=1, style="tyre")),
+    ("Tyre_RL", "wheel_RL", (0.20, 0.66, 0.66), (-0.80, 0.33, 1.35), RUBBER, 224, "tyre",
+     dict(seg=32, r_out=0.33, r_in=0.17, side=-1, style="tyre")),
+    ("Tyre_RR", "wheel_RR", (0.20, 0.66, 0.66), (0.80, 0.33, 1.35), RUBBER, 224, "tyre",
+     dict(seg=32, r_out=0.33, r_in=0.17, side=1, style="tyre")),
+    ("Rim_FL", "wheel_FL", (0.07, 0.37, 0.37), (-0.875, 0.33, -1.35), STEEL, 128, "rim",
+     dict(n=16, r=0.185, side=-1, style="rim")),
+    ("Rim_FR", "wheel_FR", (0.07, 0.37, 0.37), (0.875, 0.33, -1.35), STEEL, 128, "rim",
+     dict(n=16, r=0.185, side=1, style="rim")),
+    ("Rim_RL", "wheel_RL", (0.07, 0.37, 0.37), (-0.875, 0.33, 1.35), STEEL, 128, "rim",
+     dict(n=16, r=0.185, side=-1, style="rim")),
+    ("Rim_RR", "wheel_RR", (0.07, 0.37, 0.37), (0.875, 0.33, 1.35), STEEL, 128, "rim",
+     dict(n=16, r=0.185, side=1, style="rim")),
+    # ---------------- glass (separate Glass mesh) ----------------
+    ("Windshield", "Glass", (1.30, 0.50, 0.52), (0.0, 1.13, -0.68), GLASS, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.06, style="glass")),
+    ("Glass_Rear", "Glass", (1.22, 0.50, 0.50), (0.0, 1.13, 0.93), GLASS, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=1.12, zf_top=0.68, thick=0.06, style="glass_rear")),
+    ("Glass_Side_FL", "Glass", (0.04, 0.46, 0.90), (-0.705, 1.12, -0.45), GLASS, 12, "slantx",
+     dict(x0=-0.725, x1=-0.685, y0=0.89, y1=1.35, zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
+    ("Glass_Side_FR", "Glass", (0.04, 0.46, 0.90), (0.705, 1.12, -0.45), GLASS, 12, "slantx",
+     dict(x0=0.685, x1=0.725, y0=0.89, y1=1.35, zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
+    ("Glass_Side_RL", "Glass", (0.04, 0.46, 0.86), (-0.705, 1.12, 0.49), GLASS, 12, "slantx",
+     dict(x0=-0.725, x1=-0.685, y0=0.89, y1=1.35, zfb=0.06, zft=0.06, z_rear=0.92, style="glass_side")),
+    ("Glass_Side_RR", "Glass", (0.04, 0.46, 0.86), (0.705, 1.12, 0.49), GLASS, 12, "slantx",
+     dict(x0=0.685, x1=0.725, y0=0.89, y1=1.35, zfb=0.06, zft=0.06, z_rear=0.92, style="glass_side")),
+]
+
+PART_BY_NAME = {p[0]: p for p in PARTS}
+DETAIL_PARTS = [p[0] for p in PARTS if p[7].get("detail", False)]
+WHEEL_PARTS = [p[0] for p in PARTS if p[1] in WHEEL_MESHES]
+HULL_PARTS = [p[0] for p in PARTS if p[1] not in WHEEL_MESHES and not p[7].get("detail", False)]
+MESH_GROUPS = {m: [p[0] for p in PARTS if p[1] == m] for m in MESH_ORDER}
+GROUPS = MESH_ORDER
+NODE_NAME = dict(MESH_NODE)
+WHEEL_NODES = list(WHEEL_MESHES)
+NODES = ["Sedan_Root", "Sedan_Paint", "Sedan_ink", "Sedan_Glass", "Sedan_TailLight"] + WHEEL_NODES
+
+
+def mesh_of(part):
+    return PART_BY_NAME[part][1] if isinstance(part, str) else part[1]
+
+
+def role_of(part):
+    p = PART_BY_NAME[part] if isinstance(part, str) else part
+    if p[1] in WHEEL_MESHES:
+        return "wheel"
+    if p[7].get("detail", False):
+        return "detail"
+    return "hull"
+
+
+TILE_PX = {}
+for _p in PARTS:
+    _n = _p[0]
+    if _n.startswith("Tyre_"):
+        TILE_PX[_n] = 176
+    elif _n == "Lower_Body":
+        TILE_PX[_n] = 160
+    elif _n in ("Beltline", "Hood", "Trunk", "Roof", "Front_Fascia", "Rear_Fascia",
+                "Bumper_Front", "Bumper_Rear", "Fender_FL", "Fender_FR", "Fender_RL",
+                "Fender_RR", "Rim_FL", "Rim_FR", "Rim_RL", "Rim_RR"):
+        TILE_PX[_n] = 128
+    elif _n in ("Windshield", "Glass_Rear", "Glass_Side_FL", "Glass_Side_FR",
+                "Glass_Side_RL", "Glass_Side_RR", "Grille", "Headlight_L",
+                "Headlight_R", "Tail_Light_L", "Tail_Light_R"):
+        TILE_PX[_n] = 96
+    elif _n in ("Cowl", "Pillar_A_L", "Pillar_A_R", "Pillar_B_L", "Pillar_B_R",
+                "Pillar_C_L", "Pillar_C_R", "Mirror_L", "Mirror_R", "Side_Trim_L",
+                "Side_Trim_R", "Door_Handle_FL", "Door_Handle_FR", "Door_Handle_RL",
+                "Door_Handle_RR", "Axle_Mount_FL", "Axle_Mount_FR", "Axle_Mount_RL",
+                "Axle_Mount_RR", "License_Plate_Front", "License_Plate_Rear",
+                "Exhaust", "Rear_Trim"):
+        TILE_PX[_n] = 64
+    else:
+        TILE_PX[_n] = 48
+
+# Shelf-pack square tiles into the 1024 atlas, 2 px margin, 4 px gutter.
+TILES = {}
+_x = 2
+_y = 2
+_rowh = 0
+for _p in sorted(PARTS, key=lambda q: (-TILE_PX[q[0]], q[0])):
+    _s = TILE_PX[_p[0]]
+    if _x + _s > ATLAS - 2:
+        _x = 2
+        _y += _rowh + 4
+        _rowh = 0
+    TILES[_p[0]] = (_x, _y, _s)
+    _x += _s + 4
+    _rowh = max(_rowh, _s)
+ATLAS_USED_H = _y + _rowh
+if ATLAS_USED_H > ATLAS:
+    raise RuntimeError("atlas overflow: used height %d > %d" % (ATLAS_USED_H, ATLAS))
+
+
+def aabb(p):
+    name, size, pos = p[0], p[2], p[3]
+    return (pos[0] - size[0] * 0.5, pos[0] + size[0] * 0.5,
+            pos[1] - size[1] * 0.5, pos[1] + size[1] * 0.5,
+            pos[2] - size[2] * 0.5, pos[2] + size[2] * 0.5)
+
+
+if __name__ == "__main__":
+    tot = sum(p[5] for p in PARTS)
+    hull = sum(p[5] for p in PARTS if role_of(p) == "hull")
+    detail = sum(p[5] for p in PARTS if role_of(p) == "detail")
+    wheel = sum(p[5] for p in PARTS if role_of(p) == "wheel")
+    print("parts", len(PARTS), "paint tris", tot, "ink tris", hull,
+          "detail", len(DETAIL_PARTS), "hull parts", len(HULL_PARTS),
+          "wheels", len(WHEEL_PARTS), "tris detail/wheel", detail, wheel)
+    print("tiles", len(TILES), "used height", ATLAS_USED_H)
+    for m in MESH_ORDER:
+        print(m, len(MESH_GROUPS[m]), sum(p[5] for p in PARTS if p[1] == m))

@@ -1,0 +1,259 @@
+{
+ "shots": {
+  "sedan_final_ingame_day_front_left_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5034,
+    "bounds": {
+     "min": [
+      -0.9390000104904175,
+      0,
+      -2.4639999866485596
+     ],
+     "max": [
+      0.9390000104904175,
+      1.454013705253601,
+      2.4639999866485596
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      }
+     },
+     "glassMaterial": "mat_sedan_glass",
+     "taillightMaterial": "mat_sedan_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/sedan/in_game_viewer.html?mode=day&view=front_left",
+   "out": "renders/sedan/sedan_final_ingame_day_front_left_390x844.png"
+  },
+  "sedan_final_ingame_night_front_left_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5034,
+    "bounds": {
+     "min": [
+      -0.9390000104904175,
+      0,
+      -2.4639999866485596
+     ],
+     "max": [
+      0.9390000104904175,
+      1.454013705253601,
+      2.4639999866485596
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      }
+     },
+     "glassMaterial": "mat_sedan_glass",
+     "taillightMaterial": "mat_sedan_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/sedan/in_game_viewer.html?mode=night&view=front_left",
+   "out": "renders/sedan/sedan_final_ingame_night_front_left_390x844.png"
+  },
+  "sedan_final_ingame_day_front_right_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5034,
+    "bounds": {
+     "min": [
+      -0.9390000104904175,
+      0,
+      -2.4639999866485596
+     ],
+     "max": [
+      0.9390000104904175,
+      1.454013705253601,
+      2.4639999866485596
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      }
+     },
+     "glassMaterial": "mat_sedan_glass",
+     "taillightMaterial": "mat_sedan_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/sedan/in_game_viewer.html?mode=day&view=front_right",
+   "out": "renders/sedan/sedan_final_ingame_day_front_right_390x844.png"
+  },
+  "sedan_final_ingame_night_front_right_390x844.png": {
+   "info": {
+    "calls": 9,
+    "triangles": 5034,
+    "bounds": {
+     "min": [
+      -0.9390000104904175,
+      0,
+      -2.4639999866485596
+     ],
+     "max": [
+      0.9390000104904175,
+      1.454013705253601,
+      2.4639999866485596
+     ]
+    },
+    "hooks": {
+     "wheels": {
+      "wheel_FL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_FR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        -1.350000023841858
+       ]
+      },
+      "wheel_RL": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        -0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      },
+      "wheel_RR": {
+       "isMesh": true,
+       "material": "mat_sedan",
+       "origin": [
+        0.800000011920929,
+        0.33000001311302185,
+        1.350000023841858
+       ]
+      }
+     },
+     "glassMaterial": "mat_sedan_glass",
+     "taillightMaterial": "mat_sedan_taillight",
+     "ok": true
+    }
+   },
+   "url": "/renders/sedan/in_game_viewer.html?mode=night&view=front_right",
+   "out": "renders/sedan/sedan_final_ingame_night_front_right_390x844.png"
+  }
+ },
+ "errors": [],
+ "viewport": "390x844",
+ "glb": "models/sedan/sedan.glb"
+}
