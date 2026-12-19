@@ -1009,6 +1009,7 @@ export function createScavenge(options = {}) {
     }),
     promptText: () => promptTextFor(promptNode),
     nearby: () => active,
+    cueNode: () => promptNode,
     interactNow,
     consume,
     tap,

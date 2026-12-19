@@ -29,6 +29,7 @@ import { createWeatherTeeth, splashVisual } from './weather_teeth.js'; // visual
 import { createDreadController } from './dread.js';
 import { createComicLook } from './comic_look.js';
 import { createNoirToggle } from './noir_toggle.js';
+import { createGraphicBlack } from './graphic_black.js';
 import { groundTintAt } from './vfx_ground_tint.js';
 import { createScavenge, planRouteNodes } from './scavenge.js';
 import { createObjectives } from './objectives.js';
@@ -743,6 +744,20 @@ try {
   });
 } catch (err) { window.__rsw.visualError = 'post: ' + err.message; }
 
+// Walking Dead Graphic Black: distance ink in the existing fog chunk,
+// alpha-flat sun/moon shafts, loot cue, and a DOM damage vignette.
+// Optional like the other visual modules. Phone quality 0 still gets the
+// fog ink and vignette; shafts stay at the Q0 cap of 2 cards.
+let graphicBlack = null;
+try {
+  graphicBlack = createGraphicBlack({
+    THREE, scene, camera, renderer,
+    storage: profileStore,
+    quality: COARSE_POINTER ? 0 : 2,
+  });
+  window.__rsw.graphicBlack = () => graphicBlack.debug();
+} catch (err) { window.__rsw.visualError = 'graphicBlack: ' + err.message; }
+
 // Event particles (vfx.js, slice 2): landing/bail dust + gravel, grind
 // sparks, creek/lake splash, search dust, Hollow/raider hit puff + ring,
 // campfire smoke/embers (nearest 2 fires), build dust. Optional like the
@@ -788,6 +803,8 @@ try {
       const em = comicVfx.fireEmbers(x, gy + 0.2, wz, 1.1);
       for (let i = 0; i < 12; i++) em.update(0.05);
       em.stop();
+    } else if (kind === 'blood') {
+      comicVfx.bloodSplatter(x, gy + 0.8, wz, 1.2);
     } else if (kind === 'rain') {
       for (let i = 0; i < 12; i++) {
         const a = i * 2.4, r = 0.25 + (i % 4) * 0.28;
@@ -898,6 +915,7 @@ let comicRaidT = 0, comicRaidWas = false;
 function tickVfx(dt) {
   if (!vfx) {
     if (comicVfx) { try { comicVfx.update(dt); } catch (e) {} }
+    tickGraphicBlack(dt);
     return;
   }
   try {
@@ -996,7 +1014,45 @@ function tickVfx(dt) {
     }
     if (comicVfx) comicVfx.update(dt);
     vfx.update(dt);
+    tickGraphicBlack(dt);
   } catch (e) { /* particles are atmosphere, never a requirement */ }
+}
+
+let gbSkateDustT = 0;
+function tickGraphicBlack(dt) {
+  if (!graphicBlack) return;
+  try {
+    gbSkateDustT -= dt;
+    const type = player.vehType || player.type;
+    if (comicVfx && state.mode === 'play' && type === 'skate'
+        && Math.abs(player.v) > 1.6 && (player.lift || 0) < 0.15 && gbSkateDustT <= 0) {
+      gbSkateDustT = 0.18;
+      comicVfx.footstep(player.x, groundHeight(player.x, player.y) + 0.04, -player.y,
+        0.45 + 0.40 * Math.min(1, Math.abs(player.v) / 8));
+    }
+    let loot = null;
+    if (state.survival && survival && survival.loot) {
+      const node = (survival.loot.cueNode && survival.loot.cueNode())
+        || (survival.loot.nearby && survival.loot.nearby());
+      if (node) {
+        loot = {
+          x: node.x, y: node.y, empty: !!node.empty,
+          groundY: groundHeight(node.x, node.y),
+        };
+      }
+    }
+    const progress = typeof atmoProgress === 'function' ? atmoProgress() : 0.25;
+    graphicBlack.update(dt, {
+      progress,
+      health: state.survival ? state.health : 100,
+      dead: state.mode === 'over' && state.survival && state.health <= 0,
+      player: { x: player.x, y: player.y, z: player.z },
+      loot,
+      sun,
+      camera,
+      night01: Math.max(0, Math.min(1, (progress - 0.62) / 0.30)),
+    });
+  } catch (e) { /* Graphic Black is optional polish */ }
 }
 
 // Seeded weather: a few systems per phase gathering in over time. It leans
@@ -1306,7 +1362,8 @@ window.__rsw.atmosphere = {
     return compare.spot ? compare.spot.name : true;
   },
   leaveCompare() { if (typeof leaveCompare === 'function') leaveCompare(); return true; },
-  setNoir(on) { const r = post && post.setNoir ? post.setNoir(!!on) : false; if (typeof refreshNoirBtn === 'function') refreshNoirBtn(); return r; },
+    setNoir(on) { const r = post && post.setNoir ? post.setNoir(!!on) : false; if (typeof refreshNoirBtn === 'function') refreshNoirBtn(); return r; },
+    setGraphicBlack(level) { const r = graphicBlack && graphicBlack.setLevel ? graphicBlack.setLevel(level) : null; if (typeof refreshGbBtn === 'function') refreshGbBtn(); return r; },
   debug: () => ({
     force: { ...atmoForce },
     grade: window.__rsw.grade || null,
@@ -3940,6 +3997,7 @@ function applyVisualQuality() {
   if (worldDressing) worldDressing.setQuality(q);
   if (vfx) vfx.setQuality(aq);
   if (comicVfx) comicVfx.setQuality(aq);
+  if (graphicBlack) graphicBlack.setQuality(q);
   if (typeof air !== 'undefined' && air) air.setQuality(aq);
   if (typeof teeth !== 'undefined' && teeth) teeth.setQuality(aq);
   // The player outline is an extra ~9-10 draw calls. Keep it on at quality
@@ -7007,6 +7065,24 @@ noirBtn.addEventListener('click', () => {
   toast(on ? 'Noir ink on' : 'Noir ink off', 1.6);
 });
 refreshNoirBtn();
+const gbBtn = cornerButton('gb-btn', '▣', 164, 'Graphic Black VFX');
+gbBtn.style.right = 'auto';
+gbBtn.style.left = 'calc(12px + env(safe-area-inset-left,0px))';
+gbBtn.style.top = 'calc(170px + env(safe-area-inset-top,0px))';
+function refreshGbBtn() {
+  const level = graphicBlack && graphicBlack.getLevel ? graphicBlack.getLevel() : 'full';
+  gbBtn.classList.toggle('on', level !== 'off');
+  gbBtn.setAttribute('aria-pressed', String(level !== 'off'));
+  gbBtn.title = 'Graphic Black: ' + level;
+  gbBtn.textContent = level === 'off' ? '▢' : (level === 'low' ? '▤' : '▣');
+}
+gbBtn.addEventListener('click', () => {
+  if (!graphicBlack || !graphicBlack.cycle) return;
+  const level = graphicBlack.cycle();
+  refreshGbBtn();
+  toast('Graphic Black: ' + level, 1.6);
+});
+refreshGbBtn();
 const saveBtn = document.createElement('button');
 saveBtn.id = 'save-shot-btn';
 saveBtn.textContent = 'Save shot';
@@ -9892,6 +9968,7 @@ function bail() {
   if (state.survival) {
     state.health = Math.max(0, state.health - 8);
     state.stamina = Math.max(0, state.stamina - 15);
+    if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.7, -player.y, 0.9);
   }
   grind = null;
   player.v = 0;
@@ -10891,6 +10968,7 @@ function startRun(timed, survivalMode) {
   // day-checked, so a stale record from another day cannot apply.
   const deathRespawn = isSurvival ? peekDeathRespawn() : null;
   state.health = deathRespawn ? deathRespawn.needs.health : 100;
+  if (graphicBlack && graphicBlack.setDead) graphicBlack.setDead(false);
   state.stamina = deathRespawn ? deathRespawn.needs.stamina : 100;
   state.hunger = deathRespawn ? deathRespawn.needs.hunger : 80;
   state.thirst = deathRespawn ? deathRespawn.needs.thirst : 80;
@@ -11334,6 +11412,7 @@ function deathRespawnBase() {
 }
 
 function finishSurvivalDeath() {
+  if (graphicBlack && graphicBlack.setDead) graphicBlack.setDead(true);
   if (starterDriving) parkStarterCarHere(); // the car stays where it stopped
   const dayNow = raidDayNow();
   survivalDay = dayNow;
@@ -12568,6 +12647,7 @@ function createSwarm() {
         state.health = Math.max(0, state.health - hollowDamage);
         if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
         sound('bail');
+        if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.9, -player.y, 1.05);
         if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
       }
     }
@@ -13214,6 +13294,7 @@ function initSurvival(poisData, siteData) {
     onHit: (hx, hyUp, hz, hits, kills, impact) => {
       if (!comicVfx) return;
       comicVfx.hitSparks(hx, hyUp, hz, Math.min(10, 4 + hits * 2), impact || 1);
+      comicVfx.bloodSplatter(hx, hyUp, hz, 0.85 + Math.min(0.6, hits * 0.15));
       if (kills > 0) comicVfx.impactStar(hx, hyUp, hz, 1.1);
     },
     isActive: () => !!(state.survival && state.mode === 'play'),

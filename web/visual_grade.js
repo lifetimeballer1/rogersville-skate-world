@@ -29,21 +29,21 @@ export const GRADE_PRESETS = Object.freeze([
     sun: 0xffa870, sunI: 2.55, sunPos: [125, 36, 48],
     hemiSky: 0x9fb0b8, hemiGround: 0x655d4e, hemiI: 0.54,
     fog: 0xb6b8ae, fogNear: 85, fogFar: 620, sky: 0xd9b48f, exposure: 0.93,
-    post: Object.freeze({ saturation: 0.68, temperature: 0.02, contrast: 1.06, vignette: 0.22, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.006 }),
+    post: Object.freeze({ saturation: 0.68, temperature: 0.06, contrast: 1.06, vignette: 0.22, bloomThreshold: 1.35, bloomStrength: 0.18, grain: 0.004, lift: 0.006 }),
   }),
   Object.freeze({
     name: 'Noon', icon: '\u2600\uFE0F', p: 0.25,
     sun: 0xffd2a0, sunI: 3.25, sunPos: [-105, 82, 44],
     hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48,
-    fog: 0xc6c2b4, fogNear: 105, fogFar: 700, sky: 0xd8cdb2, exposure: 0.94,
-    post: Object.freeze({ saturation: 0.70, temperature: -0.02, contrast: 1.05, vignette: 0.16, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.004 }),
+    fog: 0xc8bea8, fogNear: 105, fogFar: 700, sky: 0xdcc8a4, exposure: 0.94,
+    post: Object.freeze({ saturation: 0.70, temperature: 0.04, contrast: 1.05, vignette: 0.16, bloomThreshold: 1.40, bloomStrength: 0.15, grain: 0.003, lift: 0.004 }),
   }),
   Object.freeze({
     name: 'Golden', icon: '\u{1F307}', p: 0.5,
     sun: 0xf59a52, sunI: 3.0, sunPos: [-135, 42, 58],
     hemiSky: 0xb7a58e, hemiGround: 0x6b5942, hemiI: 0.46,
     fog: 0xc0a184, fogNear: 85, fogFar: 560, sky: 0xdca878, exposure: 0.95,
-    post: Object.freeze({ saturation: 0.72, temperature: 0.06, contrast: 1.07, vignette: 0.24, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.008 }),
+    post: Object.freeze({ saturation: 0.72, temperature: 0.10, contrast: 1.07, vignette: 0.24, bloomThreshold: 1.30, bloomStrength: 0.18, grain: 0.004, lift: 0.008 }),
   }),
   Object.freeze({
     name: 'Dusk', icon: '\u{1F306}', p: 0.75,
@@ -54,8 +54,8 @@ export const GRADE_PRESETS = Object.freeze([
     // post shadow-lift guarantees no pure-black ground. Sky gradient kept.
     sun: 0xd98a5f, sunI: 1.90, sunPos: [135, 26, 34],
     hemiSky: 0x8593a2, hemiGround: 0x706e58, hemiI: 1.22,
-    fog: 0x7f8894, fogNear: 65, fogFar: 480, sky: 0x8f8073, exposure: 0.99,
-    post: Object.freeze({ saturation: 0.62, temperature: -0.03, contrast: 1.03, vignette: 0.26, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
+    fog: 0x7f8894, fogNear: 65, fogFar: 480, sky: 0xc47848, exposure: 0.99,
+    post: Object.freeze({ saturation: 0.62, temperature: 0.04, contrast: 1.03, vignette: 0.26, bloomThreshold: 1.15, bloomStrength: 0.22, grain: 0.006, lift: 0.024 }),
   }),
   Object.freeze({
     name: 'Night', icon: '\u{1F319}', p: 1,
@@ -67,7 +67,7 @@ export const GRADE_PRESETS = Object.freeze([
     // asphalt reads grey, not a blue slab.
     sun: 0xb4c6da, sunI: 1.74, sunPos: [78, 60, -42],
     hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26,
-    fog: 0x223446, fogNear: 70, fogFar: 470, sky: 0x10202f, exposure: 0.97,
+    fog: 0x1c2c3e, fogNear: 70, fogFar: 470, sky: 0x0c1826, exposure: 0.97,
     post: Object.freeze({ saturation: 0.45, temperature: -0.05, contrast: 1.05, vignette: 0.34, bloomThreshold: 1.00, bloomStrength: 0.26, grain: 0.008, lift: 0.023 }),
   }),
 ]);
