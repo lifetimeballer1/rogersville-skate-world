@@ -5,7 +5,7 @@
 // Pure geometry lives here. game.js owns when to open a building and feeds
 // the wall rects into collision / camera.
 
-import { interiorCamPose } from './house_interior.js';
+import { doorCameraRect, interiorCamPose, keepCameraOutsideRect } from './house_interior.js';
 
 export const ENTER_RADIUS_M = 28;
 export const DOOR_WIDTH_M = 1.7;
@@ -162,6 +162,12 @@ export function wallCollidersForBuilding(pts, approach) {
     y0: miny + INTERIOR_INSET_M,
     y1: maxy - INTERIOR_INSET_M,
   };
+  const cameraRoom = {
+    x0: minx + 0.38,
+    x1: maxx - 0.38,
+    y0: miny + 0.38,
+    y1: maxy - 0.38,
+  };
   // Corner posts so a diagonal skate hit cannot squeeze through a wall joint.
   const post = Math.max(t, 0.42);
   walls.push(rectPoly(minx - post / 2, minx + post / 2, miny - post / 2, miny + post / 2));
@@ -176,6 +182,7 @@ export function wallCollidersForBuilding(pts, approach) {
       inside: { x: door.x - doorFace.nx * 2.15, y: door.y - doorFace.ny * 2.15 },
     },
     room,
+    cameraRoom,
     bbox: bb,
   };
 }
@@ -249,6 +256,7 @@ export function createBuildingEntry(opts = {}) {
     for (const p of Array.isArray(places) ? places : []) {
       if (!p || p.home || p.id === 'home-cupboard' || !Number.isFinite(Number(p.buildingIndex))) continue;
       const i = Number(p.buildingIndex);
+      if (buildings[i] && polyArea(buildings[i]) < 8) continue;
       if (!lootByBuilding.has(i)) lootByBuilding.set(i, p);
       else {
         const prev = lootByBuilding.get(i);
@@ -261,6 +269,7 @@ export function createBuildingEntry(opts = {}) {
     let best = -1, bestD = maxD;
     for (let i = 0; i < buildings.length; i++) {
       const pts = buildings[i];
+      if (polyArea(pts) < 8) continue;
       const bb = polyBBox(pts);
       if (!bb) continue;
       if (x < bb[0] - maxD || x > bb[1] + maxD || y < bb[2] - maxD || y > bb[3] + maxD) continue;
@@ -323,6 +332,7 @@ export function createBuildingEntry(opts = {}) {
     for (const [index, place] of lootByBuilding) {
       const pts = buildings[index];
       if (!pts) continue;
+      if (polyArea(pts) < 8) continue; // skip wall slabs, posts, and house pieces
       const c = polyCentroid(pts);
       if (!c) continue;
       const bb = polyBBox(pts);
@@ -415,20 +425,24 @@ export function createBuildingEntry(opts = {}) {
   function interiorCamera(player) {
     const hit = insideBuilding(player.x, player.y);
     if (hit) {
-      const pose = interiorCamPose(hit.pack.room, player);
+      const room = (hit.pack && (hit.pack.cameraRoom || hit.pack.room)) || null;
+      const extra = hit.pack && hit.pack.door ? doorCameraRect(hit.pack.door) : null;
+      const pose = interiorCamPose(room, player, {
+        dist: 2.05, height: 1.82, extraRooms: extra ? [extra] : [],
+      });
       return pose ? { ...pose, index: hit.index } : null;
     }
-    const door = nearestDoor(player.x, player.y, 3.4);
+    const door = nearestDoor(player.x, player.y, 4.2);
     if (!door) return null;
-    // Outside the door the chase cam otherwise collapses into the backpack.
-    const back = {
-      x0: Math.min(player.x, door.door.outside.x) - 2.2,
-      x1: Math.max(player.x, door.door.outside.x) + 2.2,
-      y0: Math.min(player.y, door.door.outside.y) - 2.2,
-      y1: Math.max(player.y, door.door.outside.y) + 2.2,
-    };
-    const pose = interiorCamPose(back, player);
-    return pose ? { ...pose, index: door.index, approach: true } : null;
+    // Outside the door the chase cam otherwise collapses into the backpack
+    // or clips through the wall. Stay behind the walker and look at them.
+    const pose = interiorCamPose(null, player, {
+      dist: 2.7, height: 1.95, allowOutside: true, doorway: true,
+    });
+    const bb = buildings[door.index] ? polyBBox(buildings[door.index]) : null;
+    const rect = bb ? { x0: bb[0], x1: bb[1], y0: bb[2], y1: bb[3] } : null;
+    const kept = keepCameraOutsideRect(pose, player, rect, door.door);
+    return kept ? { ...kept, index: door.index, approach: true } : null;
   }
 
   return {

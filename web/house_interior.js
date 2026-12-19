@@ -140,37 +140,163 @@ export function doorAssistDelta(houseSpec, x, y, doorOpen) {
   return { dx: 0, dy: pull };
 }
 
-export function houseInteriorCamera(houseSpec, player) {
-  if (!houseSpec || !player) return null;
-  const room = houseInteriorRect(houseSpec);
-  if (!room || !insideHouseRoom(houseSpec, player.x, player.y)) return null;
-  return interiorCamPose(room, player);
+export function houseCameraRoom(houseSpec) {
+  const body = houseSpec && houseSpec.body;
+  if (!body) return null;
+  const pad = 0.28;
+  return {
+    x0: body.x0 + pad,
+    x1: body.x1 - pad,
+    y0: body.y0 + pad,
+    y1: body.y1 - pad,
+  };
 }
 
-export function interiorCamPose(room, player) {
-  if (!room || !player) return null;
+export function doorCameraRect(door, half = 0.92, depthOut = 2.55, depthIn = 1.35) {
+  if (!door || !finite(door.x) || !finite(door.y)) return null;
+  const nx = Number.isFinite(door.nx) ? door.nx : 1;
+  const ny = Number.isFinite(door.ny) ? door.ny : 0;
+  const tx = -ny, ty = nx;
+  const xs = [], ys = [];
+  for (const along of [-half, half]) {
+    for (const dist of [-depthIn, depthOut]) {
+      xs.push(door.x + tx * along + nx * dist);
+      ys.push(door.y + ty * along + ny * dist);
+    }
+  }
+  return {
+    x0: Math.min(...xs), x1: Math.max(...xs),
+    y0: Math.min(...ys), y1: Math.max(...ys),
+  };
+}
+
+export function houseDoorwayCamRect(houseSpec) {
+  if (!houseSpec || !houseSpec.body || !houseSpec.door_scene) return null;
+  const [dx, dy] = houseSpec.door_scene;
+  const body = houseSpec.body;
+  const nx = Math.abs(dx - body.x1) <= Math.abs(dx - body.x0) ? 1 : -1;
+  return doorCameraRect(
+    { x: dx, y: dy, nx, ny: 0 },
+    HOUSE_DOOR_GAP_HALF_M + 0.12,
+    2.55,
+    1.35,
+  );
+}
+
+export function houseCameraZone(houseSpec, x, y) {
+  if (!houseSpec || !houseSpec.body || !finite(x) || !finite(y)) return false;
+  // Keep the interior camera on the house and its doorway. A wide pad around
+  // the whole body would steal the camera from a neighbouring loot building.
+  if (pointInRect(x, y, houseBodyClearRect(houseSpec, 0.55))) return true;
+  const door = houseSpec.door_scene;
+  return !!(door && Math.hypot(x - door[0], y - door[1]) < 4.4);
+}
+
+export function houseInteriorCamera(houseSpec, player) {
+  if (!houseSpec || !player) return null;
+  if (!houseCameraZone(houseSpec, player.x, player.y)) return null;
+  const inside = insideHouseRoom(houseSpec, player.x, player.y)
+    || pointInRect(player.x, player.y, houseSpec.body);
+  if (inside) {
+    const room = houseCameraRoom(houseSpec) || houseInteriorRect(houseSpec);
+    return interiorCamPose(room, player, {
+      dist: 2.05, height: 1.82, allowOutside: false,
+      extraRooms: [houseDoorwayCamRect(houseSpec)].filter(Boolean),
+    });
+  }
+  // Doorway / porch: keep a chase camera behind the walker so the opening
+  // stays in frame and the lens does not collapse into the backpack.
+  const pose = interiorCamPose(null, player, { dist: 2.7, height: 1.95, allowOutside: true, doorway: true });
+  const [dx, dy] = houseSpec.door_scene;
+  const nx = Math.abs(dx - houseSpec.body.x1) <= Math.abs(dx - houseSpec.body.x0) ? 1 : -1;
+  return keepCameraOutsideRect(pose, player, houseSpec.body, { nx, ny: 0 });
+}
+
+// If the walker is outside and a behind-camera would sit indoors, the door
+// leaf and jamb hide the player. Park the lens outside the wall instead.
+export function keepCameraOutsideRect(pose, player, rect, outward) {
+  if (!pose || !player || !rect || !outward) return pose;
+  const camInside = pose.camX >= rect.x0 && pose.camX <= rect.x1
+    && pose.camY >= rect.y0 && pose.camY <= rect.y1;
+  if (!camInside) return pose;
+  const nx = Number.isFinite(outward.nx) ? outward.nx : 1;
+  const ny = Number.isFinite(outward.ny) ? outward.ny : 0;
+  const camX = player.x + nx * 2.35;
+  const camY = player.y + ny * 2.35;
+  return {
+    ...pose,
+    camX, camY,
+    dist: Math.hypot(camX - player.x, camY - player.y),
+  };
+}
+
+function angDelta(a, b) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+export function interiorCamPose(room, player, opts = {}) {
+  if (!player) return null;
+  const dist = Number.isFinite(opts.dist) ? opts.dist : 2.05;
+  const height = Number.isFinite(opts.height) ? opts.height : 1.82;
+  const pad = Number.isFinite(opts.pad) ? opts.pad : 0.18;
+  const allowOutside = !!opts.allowOutside || !room;
+  const extraRooms = Array.isArray(opts.extraRooms) ? opts.extraRooms.filter(Boolean) : [];
+  const inCamSpace = (x, y) => {
+    if (room && x >= room.x0 + pad && x <= room.x1 - pad && y >= room.y0 + pad && y <= room.y1 - pad) {
+      return true;
+    }
+    for (const extra of extraRooms) {
+      if (x >= extra.x0 && x <= extra.x1 && y >= extra.y0 && y <= extra.y1) return true;
+    }
+    return !room;
+  };
   const fx = Number.isFinite(player.h) ? Math.sin(player.h) : 0;
   const fy = Number.isFinite(player.h) ? Math.cos(player.h) : 1;
-  const tries = [
-    [-fx, -fy], [fx, fy], [-fy, fx], [fy, -fx],
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-  ];
-  let camX = player.x, camY = player.y, best = -1;
-  for (const [dx, dy] of tries) {
-    const len = Math.hypot(dx, dy) || 1;
-    let x = player.x + (dx / len) * 1.85;
-    let y = player.y + (dy / len) * 1.85;
-    x = Math.min(room.x1 - 0.15, Math.max(room.x0 + 0.15, x));
-    y = Math.min(room.y1 - 0.15, Math.max(room.y0 + 0.15, y));
-    const d = Math.hypot(x - player.x, y - player.y);
-    if (d > best) { best = d; camX = x; camY = y; }
+  const backAng = Math.atan2(-fx, -fy);
+  const lengths = [dist, dist * 0.82, dist * 0.64, 1.25];
+  let best = null;
+  for (let step = 0; step < 16; step++) {
+    const swing = step === 0 ? 0 : ((step % 2 ? 1 : -1) * Math.ceil(step / 2) * (Math.PI / 8));
+    const ang = backAng + swing;
+    const dx = Math.sin(ang);
+    const dy = Math.cos(ang);
+    for (const len of lengths) {
+      let x = player.x + dx * len;
+      let y = player.y + dy * len;
+      if (room && !allowOutside) {
+        if (!inCamSpace(x, y)) continue;
+      } else if (room && allowOutside) {
+        // Doorway may sit just outside the room; still keep the lens out of
+        // the far walls by clamping only when the unclamped point is wildly out.
+        const loose = 1.8;
+        if (x < room.x0 - loose || x > room.x1 + loose || y < room.y0 - loose || y > room.y1 + loose) continue;
+      }
+      const d = Math.hypot(x - player.x, y - player.y);
+      if (d < 1.05) continue;
+      const behind = 1 - Math.min(1, Math.abs(angDelta(ang, backAng)) / Math.PI);
+      const score = d + behind * 1.35 - Math.abs(swing) * 0.08;
+      if (!best || score > best.score) best = { x, y, d, score };
+      break;
+    }
+  }
+  let camX = player.x - fx * Math.min(dist, 1.6);
+  let camY = player.y - fy * Math.min(dist, 1.6);
+  if (best) { camX = best.x; camY = best.y; }
+  else if (room && !allowOutside) {
+    camX = Math.min(room.x1 - pad, Math.max(room.x0 + pad, camX));
+    camY = Math.min(room.y1 - pad, Math.max(room.y0 + pad, camY));
   }
   return {
     inside: true,
+    doorway: !!opts.doorway,
     lookX: player.x,
     lookY: player.y,
+    lookH: 1.12,
     camX, camY,
-    height: 1.7,
-    dist: 1.85,
+    height,
+    dist: Math.hypot(camX - player.x, camY - player.y),
   };
 }

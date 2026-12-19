@@ -5,7 +5,7 @@
 import { HOME_1205_HOUSE_SPEC } from './base_house_site.js';
 import { houseInteriorRect, doorAisleRect } from './house_interior.js';
 import {
-  interiorLootSpot, polyCentroid, pointInPoly, wallCollidersWithClearDoor,
+  interiorLootSpot, polyCentroid, polyArea, pointInPoly, wallCollidersWithClearDoor,
   containingBuildingIndex,
 } from './building_entry.js';
 import { planBuildingContainers } from './interior_containers.js';
@@ -50,7 +50,8 @@ function footprintNearPlace(place, pts, maxD = 28) {
 
 function nearestBuilding(place, buildings) {
   const stored = Number(place.buildingIndex);
-  if (Number.isFinite(stored) && buildings[stored] && footprintNearPlace(place, buildings[stored])) {
+  if (Number.isFinite(stored) && buildings[stored] && polyArea(buildings[stored]) >= 8
+      && footprintNearPlace(place, buildings[stored])) {
     return { index: stored, pts: buildings[stored] };
   }
   const contained = containingBuildingIndex(place.x, place.y, buildings);
@@ -58,6 +59,7 @@ function nearestBuilding(place, buildings) {
   let best = null, bestD = 9;
   for (let i = 0; i < buildings.length; i++) {
     const pts = buildings[i];
+    if (polyArea(pts) < 8) continue;
     const c = polyCentroid(pts);
     if (!c) continue;
     const d = Math.hypot(c.x - place.x, c.y - place.y);
@@ -71,7 +73,9 @@ function nearestBuildingWide(place, buildings) {
   if (close) return close;
   let best = null, bestD = 42;
   for (let i = 0; i < buildings.length; i++) {
-    const c = polyCentroid(buildings[i]);
+    const pts = buildings[i];
+    if (polyArea(pts) < 8) continue;
+    const c = polyCentroid(pts);
     if (!c) continue;
     const d = Math.hypot(c.x - place.x, c.y - place.y);
     if (d < bestD) { bestD = d; best = { index: i, pts: buildings[i] }; }
