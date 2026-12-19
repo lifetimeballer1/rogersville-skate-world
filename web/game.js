@@ -54,6 +54,7 @@ import { createVisualPost } from './visual_post.js';
 import { createVisualLighting } from './visual_lighting.js';
 import { createVisualDressing } from './visual_dressing.js';
 import { createWorldDressing } from './world_dressing.js';
+import { createOvergrowth } from './overgrowth.js';
 import { buildWaterGeometry, normalizeWaterRecords, resolveWaterStyle } from './water_geometry.js';
 import { MODEL_IDS, createModelPack } from './model_pack.js';
 import { resolveBasePieceTemplate } from './base_piece_models.js';
@@ -748,7 +749,7 @@ const SUN_OFFSET = new THREE.Vector3(-70, 118, 55);
 // look in place and records the reason for the debug probe, never a console
 // error. The post chain is created before resize() so its targets follow the
 // first pixel ratio.
-let atmosphere = null, lighting = null, post = null, dressing = null, worldDressing = null, filmicPost = null;
+let atmosphere = null, lighting = null, post = null, dressing = null, worldDressing = null, overgrowth = null, filmicPost = null;
 try { atmosphere = createAtmosphere({ scene, renderer, sun, sky, camera }); }
 catch (err) { window.__rsw.visualError = 'atmosphere: ' + err.message; }
 try { lighting = createVisualLighting({ scene, renderer, sun, hemi, camera, groundHeight: (x, y) => groundHeight(x, y) }); }
@@ -4031,6 +4032,7 @@ function applyVisualQuality() {
   if (lighting) lighting.setQuality(q);
   if (dressing) dressing.setQuality(q);
   if (worldDressing) worldDressing.setQuality(q);
+  if (overgrowth) overgrowth.setQuality(q);
   if (vfx) vfx.setQuality(aq);
   if (comicVfx) comicVfx.setQuality(aq);
   if (graphicBlack) graphicBlack.setQuality(q);
@@ -13849,6 +13851,7 @@ function frame(t) {
     if (lighting) lighting.update(dt, player);
     if (dressing) dressing.update(dt, camera, player);
     if (worldDressing) worldDressing.update(player, dt);
+    if (overgrowth) overgrowth.update(dt, camera, player);
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
     if (interiors) interiors.update(player.x, player.y);
@@ -13924,6 +13927,9 @@ function refreshVisualDressing(create) {
     // 260-clump phone crop, desktop builds the full local field.
     const q0 = visualQualityLevel();
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
+    if (overgrowth && overgrowth.dispose) overgrowth.dispose();
+    overgrowth = createOvergrowth({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
+    window.__rsw.visual.overgrowth = overgrowth;
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
     syncAirLamps();
