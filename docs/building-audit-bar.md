@@ -142,7 +142,7 @@ Rule: take widths from the width line, heights from the height line. Never take 
 
 ### 3.5 Fire-station feature ledger
 
-Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section 3.3. `W` = front wall length (18.4 m on sheet; 15.47-17.60 m on the model). x is measured from the left (SW) corner of the front. Heights are above the apron.
+Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section 3.3. `W` = front wall length (18.4 m on sheet; 15.47-17.60 m on the model). x is measured from the left (SW) corner of the front, in **sheet metres on the 18.4 m sheet**; the % in brackets is x / 18.4. To test the model, apply the same fraction of the model's front wall (Section 3.3 rule 5): s = (x / 18.4) x W_model, measured from the model's left (SW) corner. On this model W = 17.2 m, so s = x x 0.935 and, with the model's left corner at x = +8.6 and the front facing -Z, model x = 8.6 - s. Do not subtract sheet metres from 8.6 directly; that puts wall-filling features up to 0.7 m too far right. Heights are above the apron.
 
 #### Front elevation (south), sheet 01 + 02
 
@@ -156,13 +156,13 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 | FS-06 | Bay head lintels, stone/cream | 2 | 0.30 h x (opening + 0.4) w | over each bay head, 4.25-4.55 m | must | Missing lintel or flat paint only (no depth) = missing. |
 | FS-07 | Bay head lamps, hooded | 2 | 0.25 dia | 1 per head, centred, at 4.25-4.5 m | must | Count != 2 = wrong count. Paint-only = missing. |
 | FS-08 | Sign band "FIRE STATION No. 2" | 1 | 10.85 x 0.90 m (59 % W) | x 1.3-12.2 (7-66 %), 4.95-5.85 m | must | Wrong text ("No.2" colour, spacing, order), band off > 0.3 m or < 9.5 m wide (scaled), or missing = wrong size/shape. Text other than sheet wording = G10 fail. |
-| FS-09 | Shield panel (cream panel, red Maltese cross, round centre) | 1 | 4.1 x 1.6 m (22 % W) | x 4.5-8.7 (25-47 %), y 5.88-7.49 m on centre block | must | Missing, or emblem not a Maltese cross with round centre, or letters added = wrong shape / G10. |
-| FS-10 | Stepped parapet: SW corner pier | 1 | 2.9-3.0 m wide (17 % W), top 7.25 m | x 0-2.96 (0-17 %) | must | Flat parapet (no step) = wrong shape. |
-| FS-11 | Stepped parapet: centre raised block | 1 | 6.2-6.3 m wide, top 7.9 m (0.6-0.7 above main); stone coping | x 3.0-9.3 (17.5-54 %) | must | Block missing or not above main parapet = wrong shape. Model max Y > tower top or parapet top outside 6.48-7.92 m = G11 fail. |
-| FS-12 | Stepped parapet: right step + SE corner pier | 2 | step 0.9 m wide top 7.6 m; SE pier 1.4 m wide top 7.35 m | step x 12.6-13.5 (73-79 %); pier x 15.9-17.2 (92.5-100 %) | must | SE pier missing or lower than adjacent wall = wrong shape (P2). |
-| FS-13 | Pedestrian door, double leaf, green-grey, glazed upper half, original hardware | 1 | 1.85 x 2.2 m (two 0.9 leaves); stone lintel 0.25 h | x 15.3-17.15 (83-93 %); sill +0.3 m | must | Single leaf, no glazing, wrong colour, or no handles = wrong shape. Off > 0.2 m = wrong place. |
+| FS-09 | Shield panel (cream panel, red Maltese cross, round centre) | 1 | 4.1 x 1.6 m (22 % W) | x 4.5-8.7 (24.5-47.3 %), y 5.88-7.49 m on centre block | must | Missing, or emblem not a Maltese cross with round centre, or letters added = wrong shape / G10. |
+| FS-10 | Stepped parapet: SW corner pier | 1 | 2.9-3.0 m wide (17 % W), top 7.25 m | x 0-3.1 (0-17 %) | must | Flat parapet (no step) = wrong shape. |
+| FS-11 | Stepped parapet: centre raised block | 1 | 6.2-6.3 m wide, top 7.9 m (0.6-0.7 above main); stone coping | x 3.0-9.2 (16.3-50.0 %) | must | Block missing or not above main parapet = wrong shape. Model max Y > tower top or parapet top outside 6.48-7.92 m = G11 fail. |
+| FS-12 | Stepped parapet: right step + SE corner pier | 2 | step 0.9 m wide top 7.6 m; SE pier 1.4 m wide top 7.35 m | step x 13.5-14.4 (73-78.5 %); pier x 17.0-18.4 (92.5-100 %) | must | SE pier missing or lower than adjacent wall = wrong shape (P2). |
+| FS-13 | Pedestrian door, double leaf, green-grey, glazed upper half, original hardware | 1 | 1.85 x 2.2 m (two 0.9 leaves); stone lintel 0.25 h | x 15.3-17.15 (83.2-93.2 %); sill +0.3 m | must | Single leaf, no glazing, wrong colour, or no handles = wrong shape. Off > 0.2 m = wrong place. |
 | FS-14 | Pedestrian door steps, concrete | 2 | 1.2 w x 0.30 d x 0.15 h each | at door threshold | must | Missing steps (door floats) = missing. |
-| FS-15 | Upper window, dark glazing, stone lintel + sill | 1 | 1.5 x 1.85 m incl. lintel and sill (glass 1.2 x 1.25) | x 15.0-16.5 (82-90 %), 4.45-6.30 m | must | Missing or off > 0.2 m = wrong place. |
+| FS-15 | Upper window, dark glazing, stone lintel + sill | 1 | 1.5 x 1.85 m incl. lintel and sill (glass 1.2 x 1.25) | x 15.0-16.5 (81.5-89.7 %), 4.45-6.30 m | must | Missing or off > 0.2 m = wrong place. |
 | FS-16 | Gooseneck wall lamp + conduit + junction box | 1 | shade 0.4 dia; conduit 0.05 | centre x 15.8 (86 %), 3.4 m; box at x 14.7, 2.4 m | must | Missing, or paint-only = missing. |
 | FS-17 | Red fire-alarm box (round gong) | 1 | 0.9 x 0.7 m | x 14.3-15.2 (78-83 %), 0.9-1.6 m | must | Missing, wrong colour (not red), or off > 0.2 m = wrong place. |
 | FS-18 | Black mailbox/box | 1 | 0.55 x 0.45 m | x 17.3-18.0 (94-98 %), 1.0-1.45 m | must | Missing = P2. |
@@ -387,6 +387,9 @@ Examples at the new bar:
 - G13/E2: page presets are fixed (Noon sunPos [-105, 82, 44], Night [78, 60, -42] in `web/visual_grade.js`). The north (back) face is unlit at Noon and Night; the west face is unlit at Noon and the east face at Night. Finish is read from the atlas + QA day side renders; a black shadow-side 390x844 shot is a page-lighting note, not a model fail.
 - G14: `models/manifest.json` stores id, file and bytes only; SHA is checked by the probe log and the README row.
 - `verify_game_glb.py` is not in the repo; use `tools/verify_rebuild.py` and the probe log.
+- Front-elevation frame (re-audit 2, 19 Dec 2026): ledger x values are sheet metres on 18.4 m and map to the model by fraction (`s = x / 18.4 x 17.2`, `model x = 8.6 - s`), not by raw subtraction from 8.6. Rows FS-10, FS-11 and FS-12 were re-stated in sheet metres above; their old values (0-2.96, 3.0-9.3, 12.6-13.5, 15.9-17.2) were 17.2 m model metres. Wall-filling targets at this model width: centre block s 2.80-8.60, shield s 4.21-8.13, upper window s 14.02-15.42, pedestrian door s 14.30-16.03.
+- Downspout E1 (open question, re-audit 2): accepted when the pipe sits on the east wall face, clears the frozen front pier by >= 0.05 m, has its centre <= 0.15 m from the east wall's free corner on the free-wall side, and carries hopper, pipe and shoe in geometry. The runner's pipe at z -4.49..-4.37 clears the front pier (back face z -4.55) by 0.06 m and sits 0.12 m from the free corner; accepted, no item.
+- Line-up shot E5 (open question, re-audit 2): the 390x844 day/night line-up must show the fire station at >= 100 px tall (>= 12 % of 844) and >= 120 px wide, with all three named buildings fully in frame and unobstructed at the same camera distance. A closer 3/4 elevated line-up may be added, not substituted. The 22 px building in the current line-up does not meet E5.
 
 ## 9. Skills and sources
 
