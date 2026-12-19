@@ -5083,7 +5083,11 @@ uniform vec3 uRoadYellow;
 uniform vec3 uRoadWhite;
 uniform vec3 uRoadShoulder;
 uniform vec3 uRoadSidewalk;
+uniform vec3 uRoadTrack;
 uniform vec3 uRoadTar;
+uniform vec3 uRoadInk;
+uniform vec3 uRoadJoint;
+uniform vec3 uRoadGutter;
 float rswRoadMask;
 float rswRoadWet;
 
@@ -5145,7 +5149,7 @@ void rswPaintRoad(inout vec3 col) {
   float rag = (rswNoise2(p * 4.6) - 0.5) * 0.24
             + (rswNoise2(p * 10.5 + 3.7) - 0.5) * 0.12;
   float asphalt = 0.0, shoulder = 0.0, sidewalk = 0.0;
-  float bestNorm = 1e9, bestW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
+  float bestNorm = 1e9, bestW = 0.0, bestRawW = 0.0, bestDist = 0.0, bestS = 0.0, bestCode = 0.0, bestShoulder = 0.55;
   float coverId = -1.0, otherCover = 0.0;
   for (int k = 0; k < ${maxSeg}; k++) {
     if (k >= count) break;
@@ -5183,14 +5187,14 @@ void rswPaintRoad(inout vec3 col) {
     }
     float norm = max(dEff, 0.0) / max(hwEff, 0.1);
     if (norm < bestNorm) {
-      bestNorm = norm; bestW = hwEff; bestDist = dEff;
+      bestNorm = norm; bestW = hwEff; bestRawW = hw; bestDist = dEff;
       bestS = sAlong; bestCode = code; bestShoulder = shoulderW;
     }
   }
   vec3 base = col;
-  // Road reskin: hand-painted asphalt, shoulder and sidewalk in road space
+  // Road reskin: colours from Jesce's road sheet, painted in road space
   // (s along the road, d across it, metres). Two sin-free noise checks and a
-  // cheap grain hash replace the flat paint: no texture fetch, no new pass.
+  // cheap grain hash: no texture fetch, no new pass.
   float bandN = rswNoise2b(vec2(bestS * 0.105, bestDist * 0.33 + floor(bestCode / 8.0) * 0.37) + 1.3);
   float brushN = rswNoise2b(vec2(bestS * 0.46, bestDist * 5.8) + 2.7);
   // Grain: one sin-free hash per 4 cm dab, faded with the pixel footprint,
@@ -5198,34 +5202,44 @@ void rswPaintRoad(inout vec3 col) {
   float grainN = rswHash12b(floor(p * 23.0) + 0.37);
   float grainFade = 1.0 - smoothstep(0.025, 0.17, aa);
   float latN = clamp(bestDist / max(bestW, 0.1), 0.0, 1.0);
-  // Asphalt: warm dusty gray-brown, two broad value bands, brush drag marks
-  // along the pour, worn tyre tracks, tar seams and hairline cracks, then
-  // strong grain that fades with the pixel footprint.
-  vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, clamp((bestW - 3.0) / 5.5, 0.0, 1.0));
+  // Surface class from the road geometry only: wide road (the white edge
+  // lines live at 7.9 m+ half width), rural road (no sidewalk, 0.6 m dirt
+  // shoulder, not the wide highway), otherwise town street.
+  float wideK = step(7.9, bestRawW);
+  float ruralK = (1.0 - step(0.5, sidewalk)) * (1.0 - wideK)
+               * step(0.4, bestShoulder) * step(bestShoulder, 0.72);
+  // Asphalt: sheet base colour, soft value bands and brush streaks along the
+  // road, worn tyre tracks, tar blobs, ink cracks (heavy alligator on rural),
+  // then grain that fades with the pixel footprint.
+  vec3 asphaltCol = mix(uRoadAsphalt, uRoadAsphaltWide, wideK);
   float band = smoothstep(0.32, 0.52, bandN) * 0.5 + smoothstep(0.60, 0.82, bandN) * 0.5;
   asphaltCol *= 0.80 + band * 0.36;
   asphaltCol *= 0.92 + (brushN - 0.5) * 0.34;
-  float track = smoothstep(0.28, 0.42, latN) * (1.0 - smoothstep(0.64, 0.80, latN));
+  float track = smoothstep(0.36, 0.46, latN) * (1.0 - smoothstep(0.58, 0.68, latN));
   float trackBreak = smoothstep(0.22, 0.72, bandN);
-  asphaltCol = mix(asphaltCol, asphaltCol * vec3(1.13, 1.09, 1.00), track * (0.40 + 0.60 * trackBreak));
-  float oil = smoothstep(0.075, 0.0, abs(latN - 0.46)) * (0.35 + 0.65 * trackBreak);
-  asphaltCol = mix(asphaltCol, asphaltCol * 0.84, oil * 0.55);
-  // Tar snake seam: contour of the broad noise, broken into runs along the
-  // road and faded out far away so it never shimmers.
-  float seam = smoothstep(0.023, 0.0, abs(bandN - 0.50)) * smoothstep(0.54, 0.70, brushN);
-  seam *= 1.0 - smoothstep(0.10, 0.30, aa) * 0.65;
-  asphaltCol = mix(asphaltCol, uRoadTar, seam * 0.55);
-  // Hairline cracks: contour of the brush noise, close range only.
-  float crack = smoothstep(0.015, 0.0, abs(brushN - 0.50)) * (1.0 - smoothstep(0.045, 0.16, aa));
-  crack *= smoothstep(0.34, 0.62, bandN);
-  asphaltCol = mix(asphaltCol, uRoadTar, crack * 0.32);
+  asphaltCol = mix(asphaltCol, uRoadTrack, track * (0.28 + 0.14 * trackBreak));
+  // Dark tar blobs: peaks of the broad and brush noise, softened on rural.
+  float blob = smoothstep(0.70, 0.80, bandN) * smoothstep(0.45, 0.65, brushN) * (1.0 - ruralK * 0.4);
+  asphaltCol = mix(asphaltCol, uRoadTar, blob * 0.78);
+  // Ink cracks: contour of the brush noise everywhere; rural roads add
+  // alligator contours across the road from the broad noise.
+  float ink = max(0.0, 1.0 - abs(brushN - 0.50) * 55.0) * (0.42 + 0.50 * ruralK);
+  float allig = max(0.0, 1.0 - abs(fract(bandN * 3.0 + 0.2) - 0.5) * 45.0) * ruralK;
+  ink = max(ink, allig * 0.90);
+  ink *= clamp(1.0 - aa * (4.0 + 2.0 * ruralK), 0.0, 1.0);
+  asphaltCol = mix(asphaltCol, uRoadInk, ink * 0.72);
   asphaltCol *= 1.0 + (grainN - 0.5) * 0.24 * grainFade;
   // Shoulder: dusty pale dirt with wash and grain.
   vec3 shoulderCol = mix(uRoadShoulder, uRoadSidewalk, step(0.9, bestShoulder));
   shoulderCol *= 0.88 + bandN * 0.20 + (grainN - 0.5) * 0.18 * grainFade;
-  // Sidewalk: worn warm concrete with brush wash and grain.
+  // Sidewalk: pale grey slabs with ink joints every 1.5 m along the road and
+  // a joint down the middle of the walk.
   vec3 sidewalkCol = uRoadSidewalk * (0.92 + bandN * 0.13 + (brushN - 0.5) * 0.07
                     + (grainN - 0.5) * 0.14 * grainFade);
+  float jAlong = abs(fract(bestS * 0.6667 + 0.37) - 0.5) * 1.5;
+  float jDist = min(jAlong, abs(bestDist - bestW - 0.75));
+  float joint = 1.0 - smoothstep(0.022, 0.022 + aa * 1.6, jDist);
+  sidewalkCol = mix(sidewalkCol, uRoadJoint, joint * 0.82);
   base = mix(base, shoulderCol, shoulder);
   base = mix(base, sidewalkCol, sidewalk);
   base = mix(base, asphaltCol, asphalt);
@@ -5249,27 +5263,29 @@ void rswPaintRoad(inout vec3 col) {
     }
   }
   // Sun-bleached and chipped line paint: worn patches fade toward the
-  // asphalt and break into chips from the same brush and grain noise.
+  // asphalt and break into chips from the same brush and grain noise. Rural
+  // yellow lines chip sparser; wide-road white edge lines wear a little more.
   float wearMix = brushN * 0.6 + bandN * 0.4;
   float bleach = smoothstep(0.30, 0.78, wearMix);
   float chips = smoothstep(0.34, 0.62, wearMix);
   float keep = (0.32 + 0.68 * chips) * (1.0 + (grainN - 0.5) * 0.45 * grainFade);
-  vec3 whiteLine = mix(uRoadWhite, uRoadWhite * vec3(1.05, 1.04, 0.98), bleach);
-  vec3 yellowLine = mix(uRoadYellow, uRoadYellow * vec3(1.10, 1.05, 0.92), bleach);
-  base = mix(base, whiteLine, white * keep);
-  base = mix(base, yellowLine, yellow * keep);
+  float yKeep = keep * mix(1.0, 0.22 + 0.78 * chips, ruralK);
+  float wKeep = keep * (1.0 - wideK * 0.18 * wearMix);
+  vec3 whiteLine = mix(uRoadWhite, uRoadWhite * vec3(1.03, 1.02, 0.99), bleach);
+  vec3 yellowLine = mix(uRoadYellow, uRoadYellow * vec3(1.06, 1.03, 0.94), bleach);
+  base = mix(base, whiteLine, white * wKeep);
+  base = mix(base, yellowLine, yellow * yKeep);
   // Painted road patina: same wash data, dunks the asphalt and markings into
   // one hand-painted value family without adding draws or samples.
-  // Sunken-bed read (no geometry change): a darker, slightly cool damp gutter
-  // just inside the asphalt edge and a shallow dark lip outside it, then grass
+  // Sunken-bed read (no geometry change): the sheet gutter colour in a band
+  // just inside the asphalt edge and a dusty dirt lip outside it, then grass
   // tufts overhang the outer edge so grass meets the road instead of stopping
   // at it.
   float edgeIn = smoothstep(bestW - 0.85, bestW - 0.04, bestDist) * asphalt;
-  base *= 1.0 - 0.26 * edgeIn;
-  base = mix(base, base * vec3(0.84, 0.89, 0.97), edgeIn * 0.65);
+  base = mix(base, uRoadGutter, edgeIn * 0.80);
   rswRoadWet = edgeIn;
   float lip = (1.0 - smoothstep(bestW + 0.02, bestW + 0.48, bestDist)) * (1.0 - asphalt) * step(bestNorm, 2.2);
-  base *= 1.0 - 0.15 * lip;
+  base = mix(base, uRoadShoulder * 0.94, lip * 0.45);
   float sideEdge = bestW + (sidewalk > 0.5 ? 1.5 : bestShoulder);
   float tuftH = rswNoise2(vec2(p.x * 2.3, p.y * 2.3) + 7.4) * 0.55
               + rswNoise2(vec2(p.x * 5.7, p.y * 5.7) + 1.1) * 0.45;
@@ -5285,14 +5301,19 @@ void rswPaintRoad(inout vec3 col) {
   rswRoadMask = clamp(max(max(asphalt, shoulder), sidewalk), 0.0, 1.0);
 }
 `;
+  // Jesce's road sheet palette: the base colours of every road surface.
   const colors = {
-    uRoadAsphalt: new THREE.Color('#8e8674'),
-    uRoadAsphaltWide: new THREE.Color('#817968'),
-    uRoadYellow: new THREE.Color('#c6a156'),
-    uRoadWhite: new THREE.Color('#dcd0b4'),
-    uRoadShoulder: new THREE.Color('#9f917a'),
-    uRoadSidewalk: new THREE.Color('#b5a992'),
-    uRoadTar: new THREE.Color('#463d32'),
+    uRoadAsphalt: new THREE.Color('#6d635b'),
+    uRoadAsphaltWide: new THREE.Color('#5d544e'),
+    uRoadYellow: new THREE.Color('#d6b254'),
+    uRoadWhite: new THREE.Color('#e4dcd0'),
+    uRoadShoulder: new THREE.Color('#c8b8a2'),
+    uRoadSidewalk: new THREE.Color('#c2bab0'),
+    uRoadTrack: new THREE.Color('#524841'),
+    uRoadTar: new THREE.Color('#3d332d'),
+    uRoadInk: new THREE.Color('#2b211c'),
+    uRoadJoint: new THREE.Color('#4a403a'),
+    uRoadGutter: new THREE.Color('#4e433c'),
   };
   let hooked = 0;
   for (const mat of mats) {
