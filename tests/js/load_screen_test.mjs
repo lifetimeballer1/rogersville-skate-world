@@ -52,12 +52,16 @@ ok(html.includes('fetchpriority="high"'), 'key art high priority');
 ok(html.includes('title-sub') && html.includes('#title.overlay { background: #020203'),
   'start menu: opaque noir, thin serif title + AFTER THE QUIET rule');
 ok(game.includes("bg.className = 'title-bg'"), 'menu shares load-screen art (cloned, ships once)');
-ok(game.includes('await loadBlenderMap()'), 'ready gates on Blender map swap (roads never seen loading)');
+ok(game.includes('await loadBlenderMap()'), 'desktop ready gates on Blender map swap');
 ok(game.includes('await Promise.all([placementReady, scatterReady])')
   && game.includes('await loadCars()') && game.includes('await initPlayerVehicles()'),
   'ready gates on placement/scatter, cars, rider rigs');
-ok(game.includes('renderer.compile(scene, camera)'), 'shader compile warmup behind load screen');
-ok(!game.includes("queueBootTrickle('blender-map'"), 'map no longer trickles in after reveal');
+ok(game.includes("if (!PHONE_BOOT) { try { renderer.compile(scene, camera)"),
+  'shader compile desktop-only (phone GPU spike = crash)');
+ok(game.includes("queueBootTrickle('blender-map'"),
+  'phone: map trickles last/alone after menu (PR #199 timing, no jetsam gate)');
+ok(game.includes("fadeEl.id = 'map-swap-fade'") && game.includes("state.mode === 'play'"),
+  'phone map swap masked by fade when already in game');
 ok(html.includes('background: #020203;'), 'black body: no light flash before load screen');
 
 // Survival-first menu copy: no stale skate-game pitch on the title.

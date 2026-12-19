@@ -4116,7 +4116,20 @@ function loadBlenderMap() {
   return new Promise(resolve => {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load('assets/imported/rogersville_blender.glb', gltf => {
+  loader.load('assets/imported/rogersville_blender.glb', async gltf => {
+    // Phone path: the map swaps in after reveal (see gate below), so mask
+    // the swap itself — fade to black, swap under cover, fade back. On the
+    // menu/load screen the opaque noir already covers it; no fade needed.
+    let fadeEl = null;
+    if (typeof state !== 'undefined' && state.mode === 'play') {
+      fadeEl = document.createElement('div');
+      fadeEl.id = 'map-swap-fade';
+      fadeEl.style.cssText = 'position:fixed;inset:0;background:#020203;'
+        + 'opacity:0;transition:opacity .35s ease;z-index:35;pointer-events:none;';
+      document.body.appendChild(fadeEl);
+      requestAnimationFrame(() => { fadeEl.style.opacity = '1'; });
+      await new Promise(res => setTimeout(res, 380));
+    }
     const map = gltf.scene;
     map.traverse(o => {
       o.updateMatrix();
@@ -4303,12 +4316,16 @@ function loadBlenderMap() {
     // driveways on the actual roads) stays visible over the Blender map,
     // like the Layout A buildings; its car colliders stay with it.
     if (zoneScatter) zoneScatter.setVisible(false);
+    if (fadeEl) {
+      fadeEl.style.opacity = '0';
+      setTimeout(() => fadeEl.remove(), 420);
+    }
     resolve(true);
   }, ev => {
     if (ev.total) {
       hudSpeed.textContent =
         'Blender map ' + Math.round(ev.loaded / ev.total * 100) + '%';
-      loadScreen.set('world', 0.55 + 0.35 * Math.min(1, ev.loaded / ev.total));
+      if (!loadScreen.isReady()) loadScreen.set('world', 0.55 + 0.35 * Math.min(1, ev.loaded / ev.total));
     }
   }, err => {
     hudSpeed.textContent = 'Blender map: ' + err.message;
@@ -13592,10 +13609,14 @@ fetch('town.json')
     // "we can see the roads and stuff load in — we shouldn't, that's why
     // we have a load screen"). Sequentially, behind the opaque screen:
     // placement/scatter layers, parked + starter cars, rider/vehicle rigs,
-    // then the 41 MB Blender map ALONE (same parse, same peak as the old
-    // trickle — just before reveal instead of after), shader compile and
-    // two rendered frames. Far trickle (far templates/overrides/items)
-    // still runs after, unseen at spawn.
+    // two rendered frames. Desktop also gates on the Blender map + shader
+    // compile. PHONE DOES NOT (crash 2026-12-19 after PR #285): the 41 MB
+    // map decodes to ~128 MB geometry / 10,410 nodes / 549 materials;
+    // parsing it while every gate asset is retained, then renderer.compile
+    // uploading all of it, recreated the jetsam the boot diet (PR #199)
+    // removed. Phone instead reveals the finished procedural town (roads
+    // built, nothing popping at spawn) and the map trickles LAST, alone,
+    // after the menu — its swap is masked by a fade (loadBlenderMap).
     (async () => {
       try { await Promise.all([placementReady, scatterReady]); } catch (e) {}
       loadScreen.set('world', 0.25);
@@ -13608,23 +13629,35 @@ fetch('town.json')
       loadScreen.set('world', 0.4);
       try { await initPlayerVehicles(); } catch (e) {}
       loadScreen.set('world', 0.55);
-      const mapOk = await loadBlenderMap();
-      if (mapOk) {
-        if (parkedCarsGroup) parkedCarsGroup.visible = false;
-        if (parkedPadsMesh) parkedPadsMesh.visible = false;
-        // Layout/scatter may have been created after the map swap ran.
-        try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
-        if (zoneScatter) zoneScatter.setVisible(false);
-      } else if (PHONE_BOOT) {
-        // No map: the ground grid is the authority upgrade; gate it too so
-        // nothing reseats after reveal.
-        try { await loadGroundGrid(); } catch (e) {}
+      if (PHONE_BOOT) {
+        // Map last, alone, in idle trickle after the menu (PR #199 timing);
+        // queued now so it runs after ground grid / deferred items / far
+        // overrides already in the queue. Swap masked by fade if in game.
+        queueBootTrickle('blender-map', async () => {
+          const mapOk = await loadBlenderMap();
+          if (mapOk) {
+            if (parkedCarsGroup) parkedCarsGroup.visible = false;
+            if (parkedPadsMesh) parkedPadsMesh.visible = false;
+            try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
+            if (zoneScatter) zoneScatter.setVisible(false);
+          }
+        });
+      } else {
+        const mapOk = await loadBlenderMap();
+        if (mapOk) {
+          if (parkedCarsGroup) parkedCarsGroup.visible = false;
+          if (parkedPadsMesh) parkedPadsMesh.visible = false;
+          // Layout/scatter may have been created after the map swap ran.
+          try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
+          if (zoneScatter) zoneScatter.setVisible(false);
+        }
       }
       loadScreen.set('world', 0.92);
-      // Warm shaders + render real frames behind the opaque load screen,
-      // so the first revealed frame is the finished scene, not a compile
-      // hitch over half-built roads.
-      try { renderer.compile(scene, camera); } catch (e) {}
+      // Warm shaders (desktop only: compile uploads every material in the
+      // scene — on phone that GPU spike is part of the crash) + render real
+      // frames behind the opaque load screen, so the first revealed frame
+      // is the finished scene, not a compile hitch over half-built roads.
+      if (!PHONE_BOOT) { try { renderer.compile(scene, camera); } catch (e) {} }
       requestAnimationFrame(frame);
       await new Promise(res => requestAnimationFrame(() =>
         requestAnimationFrame(res)));
