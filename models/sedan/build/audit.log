@@ -1,0 +1,22 @@
+00:02.984  blend            | Read blend: "C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.blend"
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+BlenderMCP addon registered
+Warning: Library file, loading empty scene
+==============================================================================
+MODEL AUDIT  file=sedan.blend  meshes=67 (body=66 ink=1)  class=car  glb=C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.glb
+==============================================================================
+PASS  R01_symmetry_sides       L parts=10 R parts=10 pairs_ok=10 max_mirror_err=0.0000 m tol=0.010 m wrong_side_or_missing=0
+PASS  R02_no_duplicate_parts   parts=66 duplicates=0 tol=0.010 m
+PASS  R03_expected_parts       expected=66 present=66 missing=0
+PASS  R04_no_floating_parts    parts=66 connected_to_body=66 floating=0 gap_tol=0.020 m
+PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=2592 threshold=1e-08 m2
+PASS  R06_triangle_cap         tris=4840 cap=12000 over=0 target=9000 body=3184 ink=1656 class=car (Cars, taxi, cruiser, SUVs, pickups)
+PASS  R07_size_within_10pct    X_width 1.850/1.850 (+0.0%) Y_length 4.900/4.900 (+0.0%) Z_height 1.440/1.440 (+0.0%) max_dev=0.0% tol=10%
+PASS  R08_ground_contact_zero  min_z=+0.0000 m tol=+/-0.010 m body_only=yes
+PASS  R09_materials_max_2      materials=4 max=4 names=[mat_sedan, mat_sedan_taillight, mat_sedan_glass, ink] faces_without_material=0 hook_waiver=vehicle
+PASS  R10_glb_file_size        glb_bytes=311528 cap=1572864 (1.50 MB) over=0 file=sedan.glb class=car
+PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0
+------------------------------------------------------------------------------
+SUMMARY: PASS - 11 of 11 rules passed
+==============================================================================
+BlenderMCP addon unregistered
