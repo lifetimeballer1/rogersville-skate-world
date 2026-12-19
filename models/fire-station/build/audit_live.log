@@ -1,0 +1,21 @@
+00:14.157  blend            | Read blend: "C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend"
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+Warning: File written by newer Blender binary (503.31), expect loss of data!
+Warning: Library file, loading empty scene
+==============================================================================
+MODEL AUDIT  file=fire-station.blend  meshes=77 (body=76 ink=1)  class=building  glb=C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb
+==============================================================================
+PASS  R01_symmetry_sides       L parts=0 R parts=0 pairs_ok=0 max_mirror_err=0.0000 m tol=0.010 m wrong_side_or_missing=0
+PASS  R02_no_duplicate_parts   parts=76 duplicates=0 tol=0.010 m
+PASS  R03_expected_parts       expected=76 present=76 missing=0
+PASS  R04_no_floating_parts    parts=76 connected_to_body=76 floating=0 gap_tol=0.020 m
+PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=3136 threshold=1e-08 m2
+PASS  R06_triangle_cap         tris=5488 cap=15000 over=0 target=10000 body=2744 ink=2744 class=building (Ordinary buildings)
+PASS  R07_size_within_10pct    X_width 17.200/17.200 (+0.0%) Y_length 11.200/11.200 (-0.0%) Z_height 11.600/11.600 (+0.0%) max_dev=0.0% tol=10%
+PASS  R08_ground_contact_zero  min_z=+0.0000 m tol=+/-0.010 m body_only=yes
+PASS  R09_materials_max_2      materials=2 max=2 names=[mat_fire-station, ink] faces_without_material=0
+PASS  R10_glb_file_size        glb_bytes=540352 cap=2621440 (2.50 MB) over=0 file=fire-station.glb class=building
+PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0 glass_tris=0 glb=[] glass_match=yes
+------------------------------------------------------------------------------
+SUMMARY: PASS - 11 of 11 rules passed
+==============================================================================

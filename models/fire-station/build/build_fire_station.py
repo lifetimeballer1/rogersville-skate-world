@@ -1,0 +1,610 @@
+# Fire-station build (spec models/specs/fire-station.md) - runs LIVE in
+# the open Blender window on Air12_Lite through Blender MCP. Never headless,
+# never factory reset. Works in its own scene "FireStation" so other live
+# scenes stay untouched. Staged roof -> doors -> walls -> ground:
+# STAGE=0 creates the scene and the two materials; STAGE=1..4 add parts and
+# save a clean single-scene editable blend after each step; STAGE=5 adds the
+# preserved-name empties, the merged 0.030 m ink shell, writes the clean
+# single-scene blend, joins the paint mesh and exports the GLB.
+# 76 parts (76 hull, 0 detail), 2896 paint + 2896 ink tris, 2 draws,
+# 2 mats, building class ink 0.030 m. Root node fire-station.
+import bpy
+import bmesh
+import hashlib
+import importlib.util
+import json
+import os
+import re
+from mathutils import Matrix, Vector
+
+STAGE = globals().get("STAGE", "all")
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("fire_station_layout", os.path.join(HERE, "layout.py"))
+L = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(L)
+
+if os.path.basename(HERE) == "build":
+    OUT_DIR = os.path.abspath(os.path.join(HERE, ".."))
+    REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+else:
+    REPO = os.path.abspath(os.path.join(HERE, "..", "..", "skate-refs"))
+    OUT_DIR = os.path.join(REPO, "models", "fire-station")
+ATLAS_DST = os.path.join(OUT_DIR, "fire-station-paint.png")
+BLEND = os.path.join(OUT_DIR, "fire-station.blend")
+GLB = os.path.join(OUT_DIR, "fire-station.glb")
+LOG = os.path.join(HERE, "build.log")
+SCENE_NAME = "FireStation"
+INK_HEX = "#2A1C14"
+LIGHT = Vector((0.4, 0.5, 0.75)).normalized()
+STEP_LIGHT = (1.0, 1.0, 1.0)
+STEP_MID = (0.80, 0.75, 0.68)
+STEP_DARK = (0.56, 0.46, 0.38)
+PREFIX = L.PREFIX
+PAINTED_MAT = "mat_fire-station"
+ATLAS_IMG = "TX_FireStation_paint"
+TOP_CLAMP = 11.630
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a)
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(s + "\n")
+    print(s)
+
+
+def get_scene():
+    scn = bpy.data.scenes.get(SCENE_NAME)
+    if scn is None:
+        scn = bpy.data.scenes.new(SCENE_NAME)
+        scn.unit_settings.system = "METRIC"
+        scn.unit_settings.scale_length = 1.0
+    try:
+        bpy.context.window.scene = scn
+    except Exception:
+        pass
+    return scn
+
+
+def reset_own_scene():
+    """Delete only our FireStation scene and its objects; other live scenes stay."""
+    try:
+        if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+    except Exception as e:
+        log("mode reset:", e)
+    scn = bpy.data.scenes.get(SCENE_NAME)
+    if scn is not None:
+        for o in list(scn.collection.all_objects):
+            try:
+                bpy.data.objects.remove(o, do_unlink=True)
+            except Exception:
+                pass
+        bpy.data.scenes.remove(scn)
+    for coll in list(bpy.data.collections):
+        if coll.name.startswith(SCENE_NAME + "_"):
+            bpy.data.collections.remove(coll)
+    for me in list(bpy.data.meshes):
+        if (me.name.startswith(PREFIX + "_") or me.name in L.PART_BY_NAME) and me.users == 0:
+            bpy.data.meshes.remove(me)
+    for m in (bpy.data.materials.get(PAINTED_MAT), bpy.data.materials.get("ink")):
+        pass  # keep shared 'ink' material if other live scenes use it
+    scn = get_scene()
+    log("own scene reset: FireStation objects=%d (all live scenes: %s)" % (
+        len(scn.collection.all_objects), [s.name for s in bpy.data.scenes]))
+
+
+def hex_to_linear(h):
+    h = h.lstrip("#")
+
+    def s2l(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(s2l(int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4))
+
+
+def principled(mat):
+    for n in mat.node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            return n
+    return None
+
+
+def set_defaults(b, rough, spec, metallic=0.0):
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Specular IOR Level"].default_value = spec
+    for k, v in (("Coat Weight", 0.0), ("Sheen Weight", 0.0), ("Subsurface Weight", 0.0),
+                 ("Transmission Weight", 0.0), ("Emission Strength", 0.0), ("Alpha", 1.0)):
+        if k in b.inputs:
+            b.inputs[k].default_value = v
+
+
+def make_painted_material(img):
+    m = bpy.data.materials.new(PAINTED_MAT)
+    m.use_nodes = True
+    m.use_backface_culling = False
+    nt = m.node_tree
+    b = principled(m)
+    set_defaults(b, 0.95, 0.10)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.name = "AtlasTex"
+    tex.image = img
+    tex.interpolation = "Linear"
+    tex.location = (-520, 260)
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.name = "ColAttr"
+    vc.layer_name = "Col"
+    vc.location = (-520, -40)
+    mixn = nt.nodes.new("ShaderNodeMix")
+    mixn.name = "ColMultiply"
+    mixn.data_type = "RGBA"
+    mixn.blend_type = "MULTIPLY"
+    mixn.location = (-240, 140)
+    mixn.inputs[0].default_value = 1.0
+    nt.links.new(tex.outputs["Color"], mixn.inputs[6])
+    nt.links.new(vc.outputs["Color"], mixn.inputs[7])
+    nt.links.new(mixn.outputs[2], b.inputs["Base Color"])
+    return m
+
+
+def make_ink_material():
+    m = bpy.data.materials.get("ink")
+    if m is None:
+        m = bpy.data.materials.new("ink")
+    m.use_nodes = True
+    m.use_backface_culling = True
+    b = principled(m)
+    r, g, bl = hex_to_linear(INK_HEX)
+    b.inputs["Base Color"].default_value = (r, g, bl, 1.0)
+    set_defaults(b, 1.0, 0.0)
+    return m
+
+
+def ensure_materials():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    img = bpy.data.images.get(ATLAS_IMG)
+    if img is None:
+        img = bpy.data.images.load(ATLAS_DST)
+        img.name = ATLAS_IMG
+    else:
+        img.filepath = ATLAS_DST
+        img.reload()
+    img.colorspace_settings.name = "sRGB"
+    img.pack()
+    pm = bpy.data.materials.get(PAINTED_MAT)
+    if pm is None:
+        pm = make_painted_material(img)
+    else:
+        for n in pm.node_tree.nodes:
+            if n.type == "TEX_IMAGE":
+                n.image = img
+    im = bpy.data.materials.get("ink")
+    if im is None:
+        im = make_ink_material()
+    return pm, im, img
+
+
+# ------------------------------------------------------------- geometry -----
+def to_bl(v):
+    """spec (x, y up, z front=-Z) -> Blender (x, -z, y)."""
+    return (v[0], -v[2], v[1])
+
+
+def signed_volume(verts, faces):
+    vol = 0.0
+    for f in faces:
+        a = Vector(verts[f[0]])
+        for i in range(1, len(f) - 1):
+            b = Vector(verts[f[i]])
+            c = Vector(verts[f[i + 1]])
+            vol += a.dot(b.cross(c)) / 6.0
+    return vol
+
+
+def build_geom(p):
+    name, grp, size, pos, col, tris, kind, prm = p
+    if kind == "prism":
+        psize = prm.get("psize", size)
+        ppos = prm.get("pcenter", pos)
+        return L.gen_prism(prm, ppos, psize)
+    raise RuntimeError("unknown kind " + kind)
+
+
+# --------------------------------------------------------------- UVs --------
+def clamp01(x):
+    return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
+
+
+def assign_uv(obj, p, rect):
+    """Box-projected UV over the whole part AABB: every face samples its tile
+    continuously across ring facets (no repeated tiles), u left-to-right as
+    seen from outside, v top-down, so brick courses, panels and sign art stay
+    upright and unmirrored."""
+    me = obj.data
+    for layer in list(me.uv_layers):
+        me.uv_layers.remove(layer)
+    uv = me.uv_layers.new(name="UVMap")
+    me.uv_layers.active = uv
+    uv.active_render = True
+    vs = me.vertices
+    xs = [v.co.x for v in vs]; ys = [v.co.z for v in vs]; zs = [-v.co.y for v in vs]
+    xmin, xmax = min(xs), max(xs); ymin, ymax = min(ys), max(ys); zmin, zmax = min(zs), max(zs)
+    x0, y0, x1, y1 = rect
+    tw, th = float(x1 - x0), float(y1 - y0)
+    pad = 1.0
+    for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
+        for li in poly.loop_indices:
+            co = vs[me.loops[li].vertex_index].co
+            sx_, sy_, sz_ = co.x, co.z, -co.y
+            if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
+                fw, fh = zmax - zmin, ymax - ymin
+                pp = (sz_ - zmin) if nx < 0 else (zmax - sz_)
+                qq = ymax - sy_
+            elif abs(ny) >= abs(nz):
+                fw, fh = xmax - xmin, zmax - zmin
+                pp = sx_ - xmin
+                qq = sz_ - zmin
+            else:
+                fw, fh = xmax - xmin, ymax - ymin
+                pp = (xmax - sx_) if nz < 0 else (sx_ - xmin)
+                qq = ymax - sy_
+            px = x0 + pad + clamp01(pp / max(fw, 1e-6)) * (tw - 2.0 * pad)
+            py = y0 + pad + clamp01(qq / max(fh, 1e-6)) * (th - 2.0 * pad)
+            uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
+
+
+def add_col_steps(obj):
+    me = obj.data
+    me.update()
+    attr = me.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    counts = [0, 0, 0]
+    for p in me.polygons:
+        dd = p.normal.dot(LIGHT)
+        if dd >= 0.20:
+            col, k = STEP_LIGHT, 0
+        elif dd >= -0.25:
+            col, k = STEP_MID, 1
+        else:
+            col, k = STEP_DARK, 2
+        counts[k] += 1
+        for li in p.loop_indices:
+            attr.data[li].color_srgb = (col[0], col[1], col[2], 1.0)
+    me.color_attributes.active_color = attr
+    return counts
+
+
+# ------------------------------------------------------------ build parts ---
+RECTS = L.tile_rects()
+
+
+def build_one(name, painted_mat):
+    p = L.PART_BY_NAME[name]
+    nm, grp, size, pos, col, tris, kind, prm = p
+    vs, fs = build_geom(p)
+    got = sum(len(f) - 2 for f in fs)
+    assert got == tris, "%s tris %d != %d" % (name, got, tris)
+    vol = signed_volume(vs, fs)
+    assert vol > 0.0, "%s negative volume %.6f" % (name, vol)
+    for k in range(3):
+        lo = min(v[k] for v in vs); hi = max(v[k] for v in vs)
+        want_lo = pos[k] - size[k] * 0.5; want_hi = pos[k] + size[k] * 0.5
+        assert abs(lo - want_lo) < 1e-6 and abs(hi - want_hi) < 1e-6, \
+            "%s axis %d AABB %.5f..%.5f != %.5f..%.5f" % (name, k, lo, hi, want_lo, want_hi)
+    bvs = [to_bl(v) for v in vs]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(bvs, [], fs)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = False
+    obj = bpy.data.objects.new(name, me)
+    get_scene().collection.objects.link(obj)
+    me.materials.append(painted_mat)
+    for poly in me.polygons:
+        poly.material_index = 0
+    assign_uv(obj, p, RECTS[name])
+    cc = add_col_steps(obj)
+    return obj, cc
+
+
+def join_objects(objs):
+    active = objs[0]
+    if len(objs) == 1:
+        return active
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = active
+    bpy.ops.object.join()
+    return active
+
+
+def stage_parts(names, painted_mat):
+    steps = [0, 0, 0]
+    made = 0
+    for name in names:
+        if bpy.data.objects.get(name) is not None and bpy.data.objects[name].users_scene and \
+                bpy.data.objects[name] in list(get_scene().collection.all_objects):
+            log("skip %s (exists)" % name)
+            continue
+        obj, cc = build_one(name, painted_mat)
+        for i in range(3):
+            steps[i] += cc[i]
+        made += 1
+        log("part %-18s tris %4d faces %3d vol ok" % (name, L.PART_BY_NAME[name][5], len(obj.data.polygons)))
+    log("stage built %d new parts, col steps %s" % (made, steps))
+
+
+def write_clean_blend(scn):
+    """Write a single-scene editable blend without touching other live scenes."""
+    objs = list(scn.collection.all_objects)
+    ids = {scn, scn.collection}
+    ids.update(objs)
+    for o in objs:
+        if o.data is not None:
+            ids.add(o.data)
+    for m in bpy.data.materials:
+        if m.name in ("ink", PAINTED_MAT):
+            ids.add(m)
+            if m.use_nodes:
+                for n in m.node_tree.nodes:
+                    if n.type == "TEX_IMAGE" and n.image is not None:
+                        ids.add(n.image)
+    for img in bpy.data.images:
+        if img.name == ATLAS_IMG:
+            ids.add(img)
+    bpy.data.libraries.write(BLEND, ids, path_remap="NONE", fake_user=True, compress=True)
+    log("SAVED %s %d bytes (clean single scene FireStation, %d objects)" % (BLEND, os.path.getsize(BLEND), len(objs)))
+
+
+def finalize(painted_mat, ink_mat):
+    scn = get_scene()
+    coll = scn.collection
+    part_objs = {p[0]: bpy.data.objects.get(p[0]) for p in L.PARTS}
+    fresh = all(o is not None and o in list(coll.all_objects) for o in part_objs.values())
+    root = bpy.data.objects.get(L.ROOT_NAME)
+    if fresh and root is not None and root in list(coll.all_objects):
+        log("already finalized in this session")
+        return
+    if fresh:
+        allx = [v.co.x for o in part_objs.values() for v in o.data.vertices]
+        ally = [v.co.z for o in part_objs.values() for v in o.data.vertices]
+        allz = [-v.co.y for o in part_objs.values() for v in o.data.vertices]
+        log("PAINT bounds x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
+            min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
+        for _k, (_vals, _lo, _hi) in enumerate(((allx, -8.6, 8.6), (ally, 0.0, 11.6), (allz, -5.6, 5.6))):
+            assert abs(min(_vals) - _lo) < 1e-4 and abs(max(_vals) - _hi) < 1e-4, ("bounds", _k, min(_vals), max(_vals))
+        root = bpy.data.objects.new(L.ROOT_NAME, None)
+        root.empty_display_size = 0.5
+        coll.objects.link(root)
+        records = []
+        for p in L.PARTS:
+            nm = PREFIX + "_" + p[0]
+            e = bpy.data.objects.new(nm, None)
+            e.empty_display_size = 0.35
+            coll.objects.link(e)
+            e.parent = root
+            e.matrix_parent_inverse = Matrix.Identity(4)
+            e.location = (p[3][0], -p[3][2], p[3][1])
+            records.append([nm, p[3][0], p[3][1], p[3][2]])
+        for o in part_objs.values():
+            o.parent = root
+            o.matrix_parent_inverse = Matrix.Identity(4)
+        # ink hull: one merged shell over all 76 hull parts (0 detail)
+        hull_names = L.HULL_PARTS
+        assert len(hull_names) == 76, len(hull_names)
+        copies = []
+        for idx, nm in enumerate(hull_names):
+            src = part_objs[nm]
+            c = src.copy()
+            c.data = src.data.copy()
+            coll.objects.link(c)
+            cme = c.data
+            for layer in list(cme.uv_layers):
+                cme.uv_layers.remove(layer)
+            uv = cme.uv_layers.new(name="HullPart")
+            u0 = (idx + 1) / 255.0
+            for d in uv.data:
+                d.uv = (u0, 0.0)
+            copies.append(c)
+        ink = join_objects(copies)
+        ink.name = L.INK_NAME
+        ink.data.name = L.INK_NAME
+        ime = ink.data
+        ime.update()
+        src_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
+        src_verts = len(ime.vertices)
+        assert src_tris == L.HULL_TRIS, (src_tris, L.HULL_TRIS)
+        mod = ink.modifiers.new("InkShell", "SOLIDIFY")
+        mod.thickness = L.INK_T
+        mod.offset = 1.0
+        mod.use_flip_normals = True
+        mod.use_rim = False
+        mod.use_even_offset = True
+        mod.use_quality_normals = True
+        bpy.ops.object.select_all(action="DESELECT")
+        ink.select_set(True)
+        bpy.context.view_layer.objects.active = ink
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        ime = ink.data
+        if len(ime.vertices) != 2 * src_verts:
+            raise RuntimeError("solidify verts %d != 2 x %d" % (len(ime.vertices), src_verts))
+        cap = 1.5 * L.INK_T
+        maxdisp = 0.0
+        clamped = 0
+        grounded = 0
+        for i in range(src_verts):
+            o0 = ime.vertices[i].co
+            dv = ime.vertices[src_verts + i].co - o0
+            dl = dv.length
+            if dl > cap:
+                ime.vertices[src_verts + i].co = o0 + dv * (cap / dl)
+                clamped += 1
+                dl = cap
+            if dl > maxdisp:
+                maxdisp = dl
+            if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
+                ime.vertices[src_verts + i].co.z = 0.0
+                grounded += 1
+            if ime.vertices[src_verts + i].co.z > TOP_CLAMP:
+                ime.vertices[src_verts + i].co.z = TOP_CLAMP
+        ime.update()
+        bm = bmesh.new()
+        bm.from_mesh(ime)
+        bm.verts.ensure_lookup_table()
+        inner = [f for f in bm.faces if all(v.index < src_verts for v in f.verts)]
+        bmesh.ops.delete(bm, geom=inner, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(ime)
+        bm.free()
+        ime.update()
+        ime.validate()
+        for layer in list(ime.uv_layers):
+            if layer.name != "HullPart":
+                ime.uv_layers.remove(layer)
+        if ime.uv_layers.get("HullPart"):
+            ime.uv_layers.active = ime.uv_layers["HullPart"]
+            ime.uv_layers["HullPart"].active_render = True
+        for ca in list(ime.color_attributes):
+            ime.color_attributes.remove(ca)
+        ime.materials.clear()
+        ime.materials.append(ink_mat)
+        for poly in ime.polygons:
+            poly.material_index = 0
+        out_tris = sum(len(p.vertices) - 2 for p in ime.polygons)
+        log("INK src_verts=%d src_tris=%d -> verts=%d tris=%d maxdisp=%.4f clamped=%d grounded=%d dropped_inner=%d"
+            % (src_verts, src_tris, len(ime.vertices), out_tris, maxdisp, clamped, grounded, len(inner)))
+        assert out_tris == src_tris
+        ink["hull_parts"] = json.dumps([[nm, L.PART_BY_NAME[nm][5]] for nm in hull_names])
+        ink["audit_role"] = "ink"
+        ink["ink_thickness"] = L.INK_T
+        ink.parent = root
+        ink.matrix_parent_inverse = Matrix.Identity(4)
+        paint_parts = [[p[0], p[5], round(max(p[2]), 4)] for p in L.PARTS]
+        root["style"] = "painted-ink-v1"
+        root["source_mesh_count"] = len(L.PARTS)
+        root["source_tris"] = L.HULL_TRIS
+        root["source_bounds"] = [-8.6, 0.0, -5.6, 8.6, 11.6, 5.6]
+        root["paint_parts"] = json.dumps(paint_parts)
+        root["hull_skips"] = "[]"
+        root["dropped_parts"] = "[]"
+        root["preserved_nodes"] = json.dumps(records)
+        root["ink_thickness"] = L.INK_T
+        scn["audit_class"] = L.CLASS
+        scn["audit_size_m"] = "17.2,11.2,11.6"
+        scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
+        bpy.context.view_layer.update()
+        write_clean_blend(scn)
+        # merge the paint mesh (one draw)
+        paint = join_objects([part_objs[p[0]] for p in L.PARTS])
+        paint.name = L.NODE_NAME["Paint"]
+        paint.data.name = paint.name
+        paint.data.materials.clear()
+        paint.data.materials.append(painted_mat)
+        for poly in paint.data.polygons:
+            poly.material_index = 0
+        for layer in list(paint.data.uv_layers):
+            if layer.name != "UVMap":
+                paint.data.uv_layers.remove(layer)
+        uv = paint.data.uv_layers["UVMap"]
+        paint.data.uv_layers.active = uv
+        uv.active_render = True
+        if paint.data.color_attributes.get("Col"):
+            paint.data.color_attributes.active_color = paint.data.color_attributes["Col"]
+        paint_tris = sum(len(p.vertices) - 2 for p in paint.data.polygons)
+        log("GROUP Paint -> %s parts=76 tris=%d mats=%d" % (paint.name, paint_tris, len(paint.data.materials)))
+        assert paint_tris == L.HULL_TRIS, paint_tris
+        paint.parent = root
+        paint.matrix_parent_inverse = Matrix.Identity(4)
+    else:
+        paint = bpy.data.objects.get(L.NODE_NAME["Paint"])
+        ink = bpy.data.objects.get(L.INK_NAME)
+        if paint is None or ink is None or root is None:
+            raise RuntimeError("finalize needs the 76 parts or the already joined meshes")
+    export_glb(scn, root)
+
+
+def export_glb(scn=None, root=None):
+    scn = scn or get_scene()
+    root = root or bpy.data.objects.get(L.ROOT_NAME)
+    prev = bpy.context.window.scene
+    try:
+        bpy.context.window.scene = scn
+        vl = scn.view_layers[0]
+        with bpy.context.temp_override(scene=scn, view_layer=vl, window=bpy.context.window):
+            bpy.ops.object.select_all(action="DESELECT")
+            for o in scn.collection.all_objects:
+                o.select_set(True)
+            bpy.context.view_layer.objects.active = root
+            kw = dict(
+                filepath=GLB, export_format="GLB", use_selection=True,
+                export_yup=True, export_apply=True, export_animations=False, export_skins=False,
+                export_draco_mesh_compression_enable=False, export_meshopt_compression_enable=False,
+                export_extras=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
+                export_image_format="AUTO", export_morph=False, export_cameras=False, export_lights=False,
+            )
+            valid = set(bpy.ops.export_scene.gltf.get_rna_type().properties.keys())
+            if "use_active_scene" in valid:
+                kw["use_active_scene"] = True
+            dropped = sorted(k for k in kw if k not in valid)
+            for k in dropped:
+                kw.pop(k)
+            log("EXPORT dropped kwargs:", dropped)
+            stray = {k: scn[k] for k in list(scn.keys()) if k.startswith("blendermcp")}
+            for k in stray:
+                del scn[k]
+            bpy.ops.export_scene.gltf(**kw)
+            for k, v in stray.items():
+                scn[k] = v
+            log("EXPORT stripped scene props:", sorted(stray))
+    finally:
+        bpy.context.window.scene = prev
+    _s2 = importlib.util.spec_from_file_location("fire_station_strip", os.path.join(HERE, "strip_glb_extras.py"))
+    _m2 = importlib.util.module_from_spec(_s2)
+    _s2.loader.exec_module(_m2)
+    _m2.strip(GLB)
+    glb_bytes = os.path.getsize(GLB)
+    sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest()
+    log("EXPORTED %s %d bytes (%.1f KB) sha256=%s" % (GLB, glb_bytes, glb_bytes / 1024.0, sha))
+    assert glb_bytes < 1536 * 1024, glb_bytes
+    mp = os.path.join(REPO, "models", "manifest.json")
+    with open(mp, "r", encoding="utf-8", newline="") as fh:
+        mt = fh.read()
+    mt2, mn = re.subn(r'("id": "fire-station",\s*"file": "fire-station/fire-station\.glb",\s*"bytes": )\d+',
+                      lambda m: m.group(1) + str(glb_bytes), mt, count=1)
+    if mn == 1:
+        with open(mp, "w", encoding="utf-8", newline="") as fh:
+            fh.write(mt2)
+        log("MANIFEST fire-station bytes", glb_bytes)
+    log("BUILD_DONE")
+
+
+def run_stage(st):
+    log("=== STAGE %s ===" % st)
+    if st in (0, "all"):
+        reset_own_scene()
+    scn = get_scene()
+    painted_mat, ink_mat, _img = ensure_materials()
+    if st == 0:
+        log("stage 0 scene %s ready, live scenes=%s" % (scn.name, [s.name for s in bpy.data.scenes]))
+        return
+    if st in L.STAGES:
+        stage_parts(L.STAGES[st], painted_mat)
+        log("stage %s built, objects=%d" % (st, len(scn.collection.all_objects)))
+        return
+    if st in (5, "all"):
+        finalize(painted_mat, ink_mat)
+        return
+    if st == "export":
+        export_glb()
+        return
+    raise RuntimeError("unknown stage %r" % (st,))
+
+
+if STAGE == "all":
+    for _s in range(0, 6):
+        run_stage(_s)
+else:
+    run_stage(STAGE)

@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fire-station palette lineup</title>
+<style>html,body{margin:0;background:#101010;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../web/three.module.js","three/addons/":"../../web/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// In-game light presets from web/visual_grade.js (Noon = day, Night = night), same as renders/set-audit/harness.html.
+const PHASES = {
+  day:   { sky: 0xd8cdb2, sun: 0xffd2a0, sunI: 3.25, sunDir: [-40, 78, -85], hemiSky: 0xaeb8b8, hemiGround: 0x6f6758, hemiI: 0.48, exp: 0.94 },
+  night: { sky: 0x10202f, sun: 0xb4c6da, sunI: 1.74, sunDir: [-25, 85, -70],  hemiSky: 0x6d8098, hemiGround: 0x47545f, hemiI: 1.26, exp: 0.97 },
+};
+const GROUND = 0x6b6055;
+const W = 1600, H = 900;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ color: GROUND, roughness: 1, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const cam = new THREE.PerspectiveCamera(36, W / H, 0.5, 400);
+cam.position.set(1.5, 12.5, -55);
+cam.lookAt(0, 5.0, 0);
+
+const loader = new GLTFLoader();
+// fire-station between two rebuilt buildings from the other set (farmhouse, town-hall)
+const ITEMS = [
+  ['farmhouse', '../../models/farmhouse/farmhouse.glb', -20.5, 0],
+  ['fire-station', '../../models/fire-station/fire-station.glb', 0, 0],
+  ['town-hall', '../../models/town-hall/town-hall.glb', 21.5, 0],
+];
+const info = {};
+for (const [id, file, x, z] of ITEMS) {
+  const gltf = await loader.loadAsync(file);
+  const root = gltf.scene;
+  root.position.set(x, 0, z);
+  root.rotation.y = 0;
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  info[id] = { file, size: box.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)), pos: [x, 0, z],
+               meshes: (() => { const a = []; root.traverse(o => { if (o.isMesh) a.push(o.name); }); return a; })() };
+}
+function setPhase(p) {
+  hemi.color.set(p.hemiSky); hemi.groundColor.set(p.hemiGround); hemi.intensity = p.hemiI;
+  sun.color.set(p.sun); sun.intensity = p.sunI;
+  sun.position.set(p.sunDir[0], p.sunDir[1], p.sunDir[2]);
+  sun.target.position.set(0, 0, 0);
+  renderer.toneMappingExposure = p.exp;
+  scene.background = new THREE.Color(p.sky);
+}
+window.__info = info;
+window.__shoot = (phase) => {
+  setPhase(PHASES[phase]);
+  renderer.render(scene, cam);
+  return true;
+};
+window.__shoot('day');
+window.__ready = true;
+</script>
