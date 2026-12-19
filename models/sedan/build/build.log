@@ -2,18 +2,20 @@ start sedan build
 init_scene ok: scene=Sedan old_scenes=3 objects=0 mats=[mat_sedan,mat_sedan_glass,mat_sedan_taillight,ink] waiver=vehicle-hooks-v1
 flipped normals Pillar_A_L vol -0.005
 flipped normals Pillar_A_R vol -0.005
+flipped normals Pillar_B_L vol -0.004
+flipped normals Pillar_B_R vol -0.004
 flipped normals Pillar_C_L vol -0.006
 flipped normals Pillar_C_R vol -0.006
 flipped normals Rim_FL vol -0.006752
 flipped normals Rim_FR vol -0.006752
 flipped normals Rim_RL vol -0.006752
 flipped normals Rim_RR vol -0.006752
-flipped normals Windshield vol -0.0468
-flipped normals Glass_Rear vol -0.045
-build_parts n=65 tris=3172 col_steps=[785, 164, 787] scene_objs=65
-INK src_verts=964 src_tris=1716 -> verts=964 tris=1716 maxdisp=0.0350 clamped=4 grounded=0 dropped_inner=880
-SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.blend 157281 bytes (clean single-scene blend, 63 parts + ink + root)
+flipped normals Windshield vol -0.0444
+flipped normals Glass_Rear vol -0.0435
+build_parts n=66 tris=3184 col_steps=[783, 174, 785] scene_objs=66
+INK src_verts=972 src_tris=1728 -> verts=972 tris=1728 maxdisp=0.0350 clamped=14 grounded=0 dropped_inner=886
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.blend 161109 bytes (clean single-scene blend, 66 parts + ink + root)
 EXPORT dropped kwargs: []
-EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.glb 312876 bytes (305.5 KB) sha256=ba22e9d8751ad07dc992758054d8afd442c99c840c2ebbad5657c16b7a1d96d9
-GLBCHECK mats=['ink', 'mat_sedan', 'mat_sedan_glass', 'mat_sedan_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=312876 sha=ba22e9d8751ad07dc992758054d8afd442c99c840c2ebbad5657c16b7a1d96d9
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\sedan\sedan.glb 316712 bytes (309.3 KB) sha256=7648ca023c836f5cf64a2baeba69bd2239aa0958f1773b9f62f11718dee6370b
+GLBCHECK mats=['ink', 'mat_sedan', 'mat_sedan_glass', 'mat_sedan_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=316712 sha=7648ca023c836f5cf64a2baeba69bd2239aa0958f1773b9f62f11718dee6370b
 BUILD_DONE

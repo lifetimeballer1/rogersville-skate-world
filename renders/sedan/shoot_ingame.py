@@ -22,6 +22,8 @@ SHOTS = [
     ("sedan_final_ingame_night_front_left_390x844.png", "?mode=night&view=front_left"),
     ("sedan_final_ingame_day_front_right_390x844.png", "?mode=day&view=front_right"),
     ("sedan_final_ingame_night_front_right_390x844.png", "?mode=night&view=front_right"),
+    ("sedan_final_ingame_day_rear_left_390x844.png", "?mode=day&view=rear_left"),
+    ("sedan_final_ingame_day_rear_high_390x844.png", "?mode=day&view=rear_high"),
 ]
 LOG = os.path.join(HERE, "in_game_run.log")
 

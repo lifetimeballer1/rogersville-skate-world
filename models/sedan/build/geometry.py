@@ -95,18 +95,25 @@ def gen_prism(p, pos, size):
 
 
 def gen_rake(p, pos, size):
-    """Sloped slab in the y-z plane, extruded along x; front z rakes back with y."""
+    """Sloped slab in the y-z plane, extruded along x; front z rakes back with y.
+    Optional xlo_b/xhi_b/xlo_t/xhi_t lean the slab inward (cabin tumblehome)."""
     cx, cy, cz = pos
     sx, sy, sz = size
     y0, y1 = p["y0"], p["y1"]
     zb, zt = p["zf_bottom"], p["zf_top"]
     th = p["thick"]
-    hx = sx * 0.5
+    if "xlo_b" in p:
+        x0b, x1b = p["xlo_b"], p["xhi_b"]
+        x0t, x1t = p["xlo_t"], p["xhi_t"]
+    else:
+        hx = sx * 0.5
+        x0b = x0t = cx - hx
+        x1b = x1t = cx + hx
     verts = [
-        (cx - hx, y0, zb), (cx + hx, y0, zb),
-        (cx + hx, y1, zt), (cx - hx, y1, zt),
-        (cx - hx, y0, zb + th), (cx + hx, y0, zb + th),
-        (cx + hx, y1, zt + th), (cx - hx, y1, zt + th),
+        (x0b, y0, zb), (x1b, y0, zb),
+        (x1t, y1, zt), (x0t, y1, zt),
+        (x0b, y0, zb + th), (x1b, y0, zb + th),
+        (x1t, y1, zt + th), (x0t, y1, zt + th),
     ]
     faces = [
         (0, 1, 2, 3), (4, 7, 6, 5),
@@ -227,15 +234,17 @@ def gen_rim(p, pos, size):
 
 
 def gen_slantx(p, pos, size):
-    """Side-window slab in the x plane; front and rear edges can rake with y."""
+    """Side-window slab in the x plane; front and rear edges can rake with y.
+    Outer face can lean in from bottom (x0/x1) to top (x0t/x1t), tumblehome."""
     x0, x1 = p["x0"], p["x1"]
+    x0t, x1t = p.get("x0t", x0), p.get("x1t", x1)
     y0, y1 = p["y0"], p["y1"]
     zfb, zft = p["zfb"], p["zft"]
     zr = p.get("z_rear")
     zrb = p.get("zrb", zr)
     zrt = p.get("zrt", zr)
-    ring = [(y0, zfb), (y1, zft), (y1, zrt), (y0, zrb)]
-    verts = [(x0, y, z) for (y, z) in ring] + [(x1, y, z) for (y, z) in ring]
+    verts = [(x0, y0, zfb), (x0t, y1, zft), (x0t, y1, zrt), (x0, y0, zrb),
+             (x1, y0, zfb), (x1t, y1, zft), (x1t, y1, zrt), (x1, y0, zrb)]
     faces = [
         (3, 2, 1, 0), (4, 5, 6, 7),
         (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),

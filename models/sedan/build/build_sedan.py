@@ -2,7 +2,7 @@
 
 Stages, called from the open Blender window on Air12_Lite:
   init_scene()        new `Sedan` scene (old scene left untouched) + 3 paint materials
-  build_parts(names)  painted parts (all 63 by default), UV + 3-step Col
+  build_parts(names)  painted parts (all parts by default), UV + 3-step Col
   build_ink()         one merged ink hull over static parts, Solidify 0.014 m, no rim
   finalize()          join body/glass/taillight/wheel meshes, root, save .blend,
                       export GLB, strip MCP extras, check materials + hooks + size

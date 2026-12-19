@@ -253,70 +253,88 @@ piece in the open Blender window on Air12_Lite (MCP), save a clean
 single-scene `.blend` without touching the old scene; (6) local `web/game.js`
 and `web/weapons.js` edits stay uncommitted.
 
-### Sedan (T1 rebuild, `model/sedan-rebuild`, fix pass)
+### Sedan (T1 rebuild, `model/sedan-rebuild`, fix passes 1-2)
 
 `sedan` rebuilt from its own Drive Refs sheet: `roger-vehicles-ref-sheet.webp`
 section 02 SEDAN only (no standalone sedan sheet exists in Drive Refs; section
-03 Pickup Truck not used), checked against that section. Fix pass after the
-6/10 audit (`docs/critic-new-assets.md`, "Audit: sedan rebuild"): faded sage
-late-90s 4-door sedan with a 1.76 m body (x +/-0.88), hood/trunk 1.64 m, 1.85 m
-kept only at mirror tips and bumpers (overhang 0.045 m per side), real wheel
-arches cut in the extruded lower-body silhouette (opening r 0.38 m) with 0.04 m
-arch lip flares (x 0.88..0.92, r 0.35-0.40, top y 0.73), rear quarters raising
-the deck to the beltline, trunk top y 0.86, C-pillars raked on the 32.6-degree
-rear glass (roof rear edge z 0.72), rear plate centred on the rear panel
-between the lamps (0.34 x 0.15 x 0.04 at (0, 0.67, 2.385)), neutral dark
-trunk-lid trim (no red band), wide 0.44 x 0.15 tail lamps at x +/-0.60 with red
-outer blocks and an inner amber segment, 4 amber lenses (2 headlamp corners at
-y 0.64 x +/-0.80 + 2 bumper lenses 0.14 x 0.07 x 0.03 at x +/-0.55, y 0.44),
-3 full-height painted door seams at z -0.94 / 0.03 / 0.92 on body and belt
-tiles, handles at z -0.28 / 0.66 x +/-0.895 y 0.72, door-mounted mirrors at
-(+/-0.895, 0.93, -0.86) touching the body/A-pillar, chalk lower doors, cream
-chalk patches on hood/roof/trunk/quarters, hard-edged rust sill strip (0.092 m
-high, <= 0.10 m), plus yellowed headlamps, faded horizontal-slot grille with
-steel emblem and 2 raised slats, scuffed steel bumpers, blank plates front and
-rear, 4 door handles, 2 side trim strips, 4 axle carriers, 4 steel rims with
-dust bands, 4 tyres. Spec `models/specs/sedan.md`: 65 parts (49 `Paint` incl.
-4 detail `Hood_Latch`, `Trunk_Latch`, `Turn_Bumper_L/R`; 6 `Glass`; 2
-`TailLight`; 8 wheel rows), 3,172 paint tris + 1,716 ink tris = 4,888, 4
-materials / 8 draws under the vehicle game-hook waiver (`ink`, `mat_sedan`,
-`mat_sedan_glass`, `mat_sedan_taillight`; non-hook vehicles stay 2 / 3):
-`Sedan_ink` is one merged shell over the 53 hull parts at 0.014 m (`#2A1C14`,
-roughness 1.0, specular 0, backface cull, no `COLOR_0`, ink UVs zeroed,
-displacement capped at 0.035 m, 4 clamped, 0 grounded, 1,716 tris);
-`Sedan_Paint` (49 parts, 1,668 tris), `Sedan_Glass` (6 parts, 72 tris),
-`Sedan_TailLight` (2 parts, 24 tris) and 4 real wheel meshes `wheel_FL/FR/RL/RR`
-(352 tris each, `mat_sedan` only, at hub origins (-0.80, 0.33, -1.35),
-(0.80, 0.33, -1.35), (-0.80, 0.33, 1.35), (0.80, 0.33, 1.35), wheel r 0.33 m,
-track 1.60 m, wheelbase 2.70 m; wheel parts carry no ink hull, the dark ink
-ring is painted in the tyre tile). Bounds and collision box x -0.925..0.925,
-y 0.00..1.44, z -2.45..2.45 m (1.85 x 4.90 x 1.44 m; sheet length ~4.62 m,
-game contract kept). One 1024 px horizontal-band atlas
-(`models/sedan/sedan-paint.png`, 8,811 bytes, 65 square tiles, used height 794
-px; sage `#82947C` / `#97A78F` / `#64745E`, chalk `#908A74` / `#9A917A` /
-`#827A64`, steel `#7E8280` / `#A5A8A0` / `#5A5E5C`, trim `#6E665C` / `#8A8174`
-/ `#524B43`, grille `#6B655C`, glass `#7C8A88` / `#A6B1AA` / `#5F6E6E`, rubber
-`#5E5A52` / `#7A756C` / `#4A4640`, rust `#9A5636`; no lettering, hatching,
-blobs, cracks, smear or `_filler`), saved-PNG PIL `convert("L")` min 50 (floor
-44+), Rec.709 min 49.76 (floor 40+), whole-atlas mean 108.32, 80-160 share
-81.6%, <80 7.3%, >160 11.1%, darkest tile `Tyre_FL` mean 90.4, sage tiles
-129.6-133.2, brightest `Headlight_R` 187.8; `Col` vertex colour set on every
-painted mesh from the face normal (3 steps on body and wheel meshes, 2 on
-glass/tail panes); painted roughness 0.95, metallic 0, Specular IOR Level 0.10
--> GLB `KHR_materials_specular` specularFactor 0.2, doubleSided false. Nodes
-(9): `Sedan_Root`, `Sedan_Paint`, `Sedan_ink`, `Sedan_Glass`,
+03 Pickup Truck not used), checked against that section. Fix pass 1 after the
+6/10 audit and fix pass 2 after the 7/10 audit (`docs/critic-new-assets.md`,
+"Audit: sedan rebuild" and "... fix pass"): faded sage late-90s 4-door sedan
+with a 1.76 m body (x +/-0.88), hood 1.76 m wide and flush with the fender
+sides and nose at y 0.82 (`Front_Fascia` top y 0.82, y 0.39..0.82), trunk
+1.64 m, 1.85 m kept only at mirror tips and bumpers (overhang 0.045 m per
+side), real wheel arches cut in the extruded lower-body silhouette (opening
+r 0.38 m) with 0.04 m arch lip flares (x 0.88..0.92, r 0.35-0.40, top y
+0.73), rear quarters `Rear_Quarter_L/R` (x 0.82..0.88, y 0.74..0.88, z
+1.10..2.32) raising the deck to the beltline, trunk top y 0.86, new
+`Rear_Deck` (x +/-0.82, y 0.74..0.86, z 2.12..2.32) closing the trough
+behind the lid with its rear face at z 2.32, rear plate centred on that
+face (0.34 x 0.15 x 0.04 at (0, 0.66, 2.34), z 2.32..2.36, 0 gap), neutral
+dark trunk-lid trim (`Rear_Trim` 0.70 x 0.05 x 0.04 at (0, 0.775, 2.34), no
+red band), wide 0.44 x 0.15 tail lamps at x +/-0.60 with red outer blocks
+and an inner amber segment, 4 amber lenses (2 headlamp-corner lenses
+0.07 x 0.15 x 0.05 at x +/-0.73, y 0.64, 0.015 m from the headlamp edge +
+2 bumper lenses 0.14 x 0.07 x 0.03 at x +/-0.55, y 0.44), 3 full-height
+painted door seams at z -0.94 / 0.03 / 0.92 on body and belt tiles, handles
+at z -0.28 / 0.66 x +/-0.895 y 0.72, door-mounted mirrors at (+/-0.895,
+0.93, -0.86) touching the body/A-pillar. Greenhouse tumblehome: the 4 side
+panes lean in from x +/-0.875 at y 0.88 to +/-0.70 at y 1.36; A/B/C pillars
+lean in from +/-0.875 at y 0.88 to +/-0.72 at y 1.38 (ledge 0.02 m under
+the 1.40 m roof edge); windshield bottom +/-0.78 to top +/-0.70; rear
+window bottom +/-0.75 to top +/-0.70 (32.6-degree rake, roof rear edge z
+0.72); roof x +/-0.70, y 1.36..1.44, z -0.52..0.72 (0.04 m overhang past
+the windshield top z -0.48). Paint: chalk lower-door band, irregular
+hard-edged cream chalk patches on hood/roof/trunk/quarters plus a deck
+scuff, hard-edged rust sill as 4 stepped blocks broken at the seams
+(0.08-0.092 m high, <= 0.10 m), dark dusty grey-green glass (tile mean
+104.9), plus yellowed headlamps, faded horizontal-slot grille with steel
+emblem and 2 raised slats, scuffed steel bumpers, blank plates front and
+rear, 4 door handles, 2 side trim strips, 4 axle carriers, 4 steel rims
+with dust bands, 4 tyres. Spec `models/specs/sedan.md`: 66 parts (50
+`Paint` incl. 4 detail `Hood_Latch`, `Trunk_Latch`, `Turn_Bumper_L/R`; 6
+`Glass`; 2 `TailLight`; 8 wheel rows), 3,184 paint tris + 1,728 ink tris =
+4,912, 4 materials / 8 draws under the vehicle game-hook waiver (`ink`,
+`mat_sedan`, `mat_sedan_glass`, `mat_sedan_taillight`; non-hook vehicles
+stay 2 / 3): `Sedan_ink` is one merged shell over the 54 hull parts at
+0.014 m (`#2A1C14`, roughness 1.0, specular 0, backface cull, no `COLOR_0`,
+ink UVs zeroed, displacement capped at 0.035 m, 14 clamped, 0 grounded,
+1,728 tris); `Sedan_Paint` (50 parts, 1,680 tris), `Sedan_Glass` (6 parts,
+72 tris), `Sedan_TailLight` (2 parts, 24 tris) and 4 real wheel meshes
+`wheel_FL/FR/RL/RR` (352 tris each, `mat_sedan` only, at hub origins
+(-0.80, 0.33, -1.35), (0.80, 0.33, -1.35), (-0.80, 0.33, 1.35), (0.80, 0.33,
+1.35), wheel r 0.33 m, track 1.60 m, wheelbase 2.70 m; wheel parts carry no
+ink hull, the dark ink ring is painted in the tyre tile). Bounds and
+collision box x -0.925..0.925, y 0.00..1.44, z -2.45..2.45 m (1.85 x 4.90 x
+1.44 m; sheet length ~4.62 m, game contract kept). One 1024 px
+horizontal-band atlas (`models/sedan/sedan-paint.png`, 10,743 bytes, 66
+square tiles, used height 810 px; sage `#82947C` / `#97A78F` / `#64745E`,
+chalk `#908A74` / `#9A917A` / `#827A64`, steel `#7E8280` / `#A5A8A0` /
+`#5A5E5C`, trim `#6E665C` / `#8A8174` / `#524B43`, grille `#6B655C`, glass
+`#5F6E6E` / `#8A9794` / `#465454`, rubber `#5E5A52` / `#7A756C` / `#4A4640`,
+rust `#9A5636`; no lettering, hatching, blobs, cracks, smear or `_filler`),
+saved-PNG PIL `convert("L")` min 50 (50.38, floor 44+), Rec.709 min 49.76
+(floor 40+), whole-atlas mean 107.62, 80-160 share 82.9%, <80 7.0%, >160
+10.0%, darkest tile `Tyre_FL` mean 90.4, sage tiles 129.6-133.0, brightest
+`Headlight_R` 187.8; `Col` vertex colour set on every painted mesh from the
+face normal (3 steps on `Sedan_Paint`, `Sedan_Glass` and the wheel meshes,
+2 on `Sedan_TailLight`); painted roughness 0.95, metallic 0, Specular IOR
+Level 0.10 -> GLB `KHR_materials_specular` specularFactor 0.2, doubleSided
+false. Nodes (9): `Sedan_Root`, `Sedan_Paint`, `Sedan_ink`, `Sedan_Glass`,
 `Sedan_TailLight`, `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` (only the
 root is an empty; all children are meshes). Checks:
 `models/sedan/build/precheck_layout.py` PRECHECK_OK;
 `models/_lib/audit_model.py` class car 11/11 PASS (R01-R11, R09 via scene
 `audit_vehicle_hook_waiver=vehicle-hooks-v1`); `tools/check_model_spec.py
 models/specs/sedan.md` PASS and full repo 57/57. Editable source
-`models/sedan/sedan.blend` (157,281 bytes, single `Sedan` scene, packed atlas,
-65 separate parts + ink + root, no wheel empties); GLB 312,876 bytes, SHA-256
-`ba22e9d8751ad07dc992758054d8afd442c99c840c2ebbad5657c16b7a1d96d9`.
+`models/sedan/sedan.blend` (161,109 bytes, single `Sedan` scene, packed
+atlas, 66 separate parts + ink + root, no wheel empties); GLB 316,712 bytes,
+SHA-256
+`7648ca023c836f5cf64a2baeba69bd2239aa0958f1773b9f62f11718dee6370b`.
 Renders: `renders/sedan/sedan_final_{front,back,side,three_quarter,night_front}.png`,
 phone shots
-`sedan_final_ingame_{day,night}_front_{left,right}_390x844.png` (viewer
+`sedan_final_ingame_{day,night}_front_{left,right}_390x844.png` plus
+`sedan_final_ingame_day_rear_left_390x844.png` (rear 3/4) and
+`sedan_final_ingame_day_rear_high_390x844.png` (rear high) (viewer
 `renders/sedan/in_game_viewer.html`, log `renders/sedan/in_game_run.log`,
 hook check `ok` on every shot, 0 errors), audit-lineup checks
 `sedan_final_in_audit_lineup_{day,night}.png` (sedan beside `pickup`),
@@ -333,26 +351,44 @@ Free skate clicked so the title overlay is dismissed; key 4 -> vehType pickup;
 -0.776 -> -0.800 rad; `mat_pickup_glass` cloned transparent 0.38, depthWrite
 false; `mat_pickup_taillight` emissive (1, 0.08, 0.03) 0.12 -> 3.5 braking ->
 0.12; 5 visible rider meshes; 0 console/page errors; the screenshot shows the
-pickup on the road in play mode, HUD `Pickup 0 mph`). Decision log: (1) sheet 02
-SEDAN only, no pickup section used; (2) keep game bounds 1.85 x 4.90 x 1.44 m
-instead of the sheet's ~4.62 m; (3) keep the game hooks as real meshes under
-the vehicle hook waiver, no web PR; (4) fix all 10 audit must-fix items: body
-width 1.76 m, cut wheel arches with 0.04 m lip flares, rear quarters + trunk
-top 0.86, raked C-pillar + 32.6-degree rear glass, rear plate between the
-lamps, 0.44 m tail lamps with inner amber segment, 4 amber lenses, 3
-full-height door seams + moved handles, door-mounted mirrors touching the
-A-pillar, chalk/rust paint; (5) root-cause fixes: arch-lip caps were centroid
-fans across the wheel opening (replaced with annulus quads), lower-body walls
-were wound inward (signed-volume check flipped the part and inverted the side
-faces), so the body is now an ear-clipped extruded silhouette with consistent
-outward normals; (6) build live piece by piece in the open Blender window on
+pickup on the road in play mode, HUD `Pickup 0 mph`). Pickup rider front
+retake: probe `renders/pickup/pickup_rider_front_probe.py`, log
+`renders/pickup/pickup_rider_front_probe.log`, screenshot
+`renders/pickup/pickup_rider_front_390x844.png` (real game, 390x844 play
+mode, live game camera pinned to the player pickup front-left 3/4, 6.62 m
+from the rig, fov 70; 5 rider meshes in the rig, `mat_pickup_glass`
+transparent 0.38; 0 errors). The rider is NOT visible through the glass:
+ray tests from that camera to the rider body / backpack / radio / ink hit
+the opaque `Pickup_ink` shell over the windshield (2 ink triangles at
+5.09-5.37 m) in front of the glass (2 glass triangles at 5.10-5.39 m);
+`Pickup_ink` is one shell over all 63 hull parts and 4 of those hull rows
+are the glass panes (`Windshield`, `Glass_Rear`, `Glass_Side_L/R`), so
+every window is covered by an opaque ink box. Hiding only `Pickup_ink`
+shows the seated rider through the clear glass in the real game; the
+pickup model was not changed in this pass (open item, outside the sedan
+audit). Decision log: (1) sheet 02 SEDAN only, no pickup section used;
+(2) keep game bounds 1.85 x 4.90 x 1.44 m instead of the sheet's ~4.62 m;
+(3) keep the game hooks as real meshes under the vehicle hook waiver, no
+web PR; (4) fix all 10 pass-1 audit must-fix items and all 3 pass-2 shape
+breaks (greenhouse tumblehome, closed rear deck + plate on the rear face,
+hood/fascia/fender flush at y 0.82) plus the pass-2 P3 notes (corner
+amber gap 0.085 -> 0.015 m, glass tile mean 130.1 -> 104.9, irregular
+chalk/rust shapes with a seam-broken sill, rear 3/4 and rear high 390x844
+shots, `Col` and parts-count doc wording); (5) root-cause fixes: arch-lip
+caps were centroid fans across the wheel opening (replaced with annulus
+quads), lower-body walls were wound inward (signed-volume check flipped the
+part and inverted the side faces), so the body is an ear-clipped extruded
+silhouette with consistent outward normals; pass 2 rebuilds the side panes,
+pillars, windshield and rear window with tumblehome and adds `Rear_Deck`;
+(6) build live piece by piece in the open Blender window on
 Air12_Lite (MCP), save a clean single-scene `.blend` without touching the
 `Pickup` scene; (7) local `web/game.js` and `web/weapons.js` edits stay
 uncommitted. Known P3 (pickup, not blocking): remaining pickup P3 notes
 (bed rail height, glass stripe, door seam width, cowl gap, roof inset, front
 plate, tyres no ink head-on, checker non-hook 2/3 rule) are logged as known;
 sedan P3 notes (tyres no ink hull, thin 64/48 px tiles, harmless axle blocks,
-viewer-only sedan phone shots) stay as known.
+viewer-only sedan phone shots, set-lineup sheet has no sedan and its
+`sheets.json` labels sedan "OLD 107dr") stay as known.
 
 ## Items
 

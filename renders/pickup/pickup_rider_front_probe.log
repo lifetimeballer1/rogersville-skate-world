@@ -1,0 +1,241 @@
+{
+ "url": "/index.html",
+ "viewport": "390x844",
+ "clicked": "#free-btn (title overlay dismissed)",
+ "key": "4 -> setVeh('pickup')",
+ "camera": "live game camera pinned to player pickup front-left 3/4 (camera.position.copy + lookAt hooks, fov pinned 70); game loop still renders",
+ "pin": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "rigWorld": [
+   2279.001,
+   -17.814,
+   3050.078
+  ],
+  "camPos": [
+   2282.194,
+   -15.814,
+   3044.277
+  ],
+  "lookAt": [
+   2279.021,
+   -16.614,
+   3049.779
+  ],
+  "frontDir": [
+   0.066,
+   0,
+   -0.998
+  ],
+  "distToRigM": 6.62,
+  "fov": 70,
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38
+   }
+  ],
+  "occluderHitsToRider": {
+   "RiderASlate_Body": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.1
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.116
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Backpack": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.174
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.191
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Cap": {
+    "ink": {
+     "hits": 0,
+     "firstHitM": null
+    },
+    "glass": {
+     "hits": 0,
+     "firstHitM": null
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Radio": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.373
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.391
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_ink": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.087
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.103
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   }
+  }
+ },
+ "after_0_9s": {
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "rigWorld": [
+   2279.002,
+   -17.814,
+   3050.074
+  ],
+  "camPos": [
+   2282.194,
+   -15.814,
+   3044.273
+  ],
+  "lookAt": [
+   2279.022,
+   -16.614,
+   3049.774
+  ],
+  "frontDir": [
+   0.066,
+   0,
+   -0.998
+  ],
+  "distToRigM": 6.62,
+  "fov": 70,
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38
+   }
+  ],
+  "occluderHitsToRider": {
+   "RiderASlate_Body": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.099
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.115
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Backpack": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.173
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.19
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Cap": {
+    "ink": {
+     "hits": 0,
+     "firstHitM": null
+    },
+    "glass": {
+     "hits": 0,
+     "firstHitM": null
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Radio": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.372
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.39
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_ink": {
+    "ink": {
+     "hits": 2,
+     "firstHitM": 5.086
+    },
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.102
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   }
+  }
+ },
+ "screenshot": "renders/pickup/pickup_rider_front_390x844.png",
+ "errors": []
+}

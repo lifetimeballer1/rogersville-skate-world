@@ -1,6 +1,6 @@
 """Clean hand-painted 1024 px atlas for sedan (system Python + PIL).
 
-One square tile per part (63 tiles), 3 hard horizontal value bands plus crisp
+One square tile per part (66 tiles), 3 hard horizontal value bands plus crisp
 seams, hardware marks and clean rust chips only. No diagonal wedges, no
 per-tile ink frames, no hatching, blobs, smears, cracks, lettering or
 near-black pixels. Palette from Drive sheet 02 SEDAN, inside the new-set luma
@@ -36,7 +36,7 @@ PAL = dict(
     steel_lt=H("A5A8A0"), steel_dk=H("5A5E5C"), dust=H("8A7A64"),
     trim_lt=H("8A8174"), trim_dk=H("524B43"),
     rubber_lt=H("7A756C"), rubber_dk=H("4A4640"),
-    glass_lt=H("A6B1AA"), glass_dk=H("5F6E6E"),
+    glass_lt=H("8A9794"), glass_dk=H("465454"),
     ochre_lt=H("D0A65C"), ochre_dk=H("866530"),
     brick_lt=H("AD5E4C"), brick_dk=H("6A332A"),
     grille_lt=H("837D72"), grille_dk=H("55504A"),
@@ -113,20 +113,31 @@ def paint_tile(name, rect):
     ink = PAL["ink"]
 
     if style == "body":
-        # 4-door lower body: chalked lower doors, hard-edged rust sill strip
-        # (<= 0.10 m of the 0.46 m side), crease, 3 full-height door seams
+        # 4-door lower body: chalked lower doors, broken hard-edged rust sill
+        # blocks (gaps at the door seams), crease, 3 full-height door seams
         t.bands(sb, sl, sd)
-        # chalk/tan band on the lower third of the door (hard top edge)
-        t.rect(0.0, 0.655, 1.0, 0.800, PAL["chalk"])
-        t.rect(0.0, 0.655, 0.52, 0.735, PAL["chalk_lt"])
-        t.rect(0.56, 0.700, 0.94, 0.800, PAL["chalk_lt"])
-        t.rect(0.18, 0.735, 0.42, 0.800, PAL["chalk_dk"])
-        # rust sill strip: v 0.80..1.00 = 0.092 m high on the 0.46 m body side
-        t.rect(0.0, 0.800, 1.0, 1.0, PAL["rust"])
-        t.rect(0.0, 0.800, 1.0, 0.822, PAL["rust_lt"])
-        t.rect(0.0, 0.900, 1.0, 1.0, PAL["rust_dk"])
-        for (a, b) in ((0.08, 0.30), (0.52, 0.68), (0.84, 0.97)):
-            t.rect(a, 0.824, b, 0.892, PAL["rust_dk"])
+        # chalk/tan band on the lower third of the doors: irregular hard edges
+        t.poly([(0.02, 0.66), (0.24, 0.60), (0.46, 0.64), (0.70, 0.58), (0.96, 0.63),
+                (0.96, 0.72), (0.72, 0.78), (0.48, 0.74), (0.26, 0.78), (0.02, 0.74)],
+               PAL["chalk"])
+        t.poly([(0.06, 0.66), (0.22, 0.61), (0.43, 0.65), (0.43, 0.69), (0.22, 0.66),
+                (0.06, 0.70)], PAL["chalk_lt"])
+        t.poly([(0.58, 0.63), (0.74, 0.59), (0.92, 0.63), (0.92, 0.67), (0.74, 0.64)],
+               PAL["chalk_dk"])
+        # rust sill blocks (v 0.80..1.00 = 0.092 m high): stepped tops, gaps at
+        # the seams at u 0.284 / 0.507 / 0.711 so the sill no longer reads as a bar
+        sill = [
+            [(0.03, 0.84), (0.10, 0.84), (0.10, 0.80), (0.26, 0.80), (0.26, 1.0), (0.03, 1.0)],
+            [(0.33, 0.90), (0.36, 0.90), (0.36, 0.83), (0.49, 0.83), (0.49, 1.0), (0.33, 1.0)],
+            [(0.55, 0.86), (0.62, 0.86), (0.62, 0.81), (0.67, 0.81), (0.67, 1.0), (0.55, 1.0)],
+            [(0.75, 0.84), (0.83, 0.84), (0.83, 0.90), (0.95, 0.90), (0.95, 1.0), (0.75, 1.0)],
+        ]
+        for poly in sill:
+            t.poly(poly, PAL["rust"])
+        t.poly([(0.03, 0.80), (0.26, 0.80), (0.26, 0.83), (0.03, 0.86)], PAL["rust_lt"])
+        t.poly([(0.36, 0.83), (0.49, 0.83), (0.49, 0.87), (0.36, 0.88)], PAL["rust_lt"])
+        t.poly([(0.55, 0.90), (0.67, 0.90), (0.67, 0.96), (0.55, 0.98)], PAL["rust_dk"])
+        t.poly([(0.75, 0.90), (0.95, 0.90), (0.95, 0.96), (0.75, 0.95)], PAL["rust_dk"])
         # body crease above the chalk band
         t.rect(0.0, 0.405, 1.0, 0.430, sd)
         t.rect(0.0, 0.430, 1.0, 0.446, sl)
@@ -135,8 +146,8 @@ def paint_tile(name, rect):
             u, w = seam_u(z, BODY_Z[0], BODY_Z[1])
             t.rect(u - w * 0.5, 0.0, u + w * 0.5, 1.0, PAL["seam"])
             t.rect(u + w * 0.5, 0.0, u + w * 0.5 + 0.012, 1.0, sl)
-        t.chip(0.36, 0.58, 0.46, 0.65)
-        t.chip(0.70, 0.86, 0.82, 0.955)
+        t.chip(0.36, 0.50, 0.46, 0.57)
+        t.chip(0.70, 0.70, 0.82, 0.78)
         t.chip(0.88, 0.90, 0.96, 0.97)
     elif style == "belt":
         # cabin beltline with a thin bright window-sill trim strip and 3 full-height seams
@@ -153,34 +164,51 @@ def paint_tile(name, rect):
                 t.rect(u1, 0.0, u1 + 0.016, 1.0, sl)
     elif style == "hood":
         t.bands(sb, sl, sd)
-        # cream chalk patch on the hood centre, hard edged
-        t.rect(0.27, 0.22, 0.73, 0.78, PAL["chalk"])
-        t.rect(0.34, 0.30, 0.58, 0.70, PAL["chalk_lt"])
-        t.rect(0.58, 0.42, 0.66, 0.70, PAL["chalk_dk"])
+        # cream chalk patch on the hood centre: irregular hard-edged outline
+        t.poly([(0.20, 0.26), (0.36, 0.20), (0.58, 0.22), (0.74, 0.30), (0.78, 0.52),
+                (0.66, 0.70), (0.48, 0.76), (0.28, 0.68), (0.22, 0.46)], PAL["chalk"])
+        t.poly([(0.28, 0.30), (0.40, 0.25), (0.56, 0.27), (0.56, 0.42), (0.36, 0.46),
+                (0.29, 0.40)], PAL["chalk_lt"])
+        t.poly([(0.58, 0.34), (0.72, 0.38), (0.74, 0.54), (0.63, 0.64), (0.56, 0.54)],
+               PAL["chalk_dk"])
         # rust on the hood front edge (top of tile), 2 clean chips
         t.chip(0.10, 0.03, 0.24, 0.12)
         t.chip(0.66, 0.04, 0.78, 0.11)
     elif style == "trunk":
         t.bands(sb, sl, sd)
-        # cream chalk patch on the trunk lid, hard edged
-        t.rect(0.30, 0.24, 0.70, 0.74, PAL["chalk"])
-        t.rect(0.38, 0.34, 0.56, 0.64, PAL["chalk_lt"])
-        t.rect(0.70, 0.44, 0.78, 0.74, PAL["chalk_dk"])
+        # cream chalk patch on the trunk lid: stepped hard-edged outline
+        t.poly([(0.25, 0.32), (0.40, 0.24), (0.62, 0.25), (0.72, 0.36), (0.68, 0.62),
+                (0.54, 0.74), (0.36, 0.70), (0.27, 0.54)], PAL["chalk"])
+        t.poly([(0.33, 0.34), (0.44, 0.29), (0.55, 0.31), (0.53, 0.50), (0.38, 0.52)],
+               PAL["chalk_lt"])
+        t.poly([(0.60, 0.38), (0.69, 0.40), (0.66, 0.58), (0.57, 0.64)], PAL["chalk_dk"])
         # rust chips along the trunk rear/lower edge
         t.chip(0.08, 0.86, 0.20, 0.96)
         t.chip(0.66, 0.88, 0.80, 0.96)
+    elif style == "deck":
+        t.bands(sb, sl, sd)
+        # small chalk scuff across the rear deck lip, hard edged, no big patch
+        t.poly([(0.08, 0.30), (0.52, 0.24), (0.88, 0.32), (0.90, 0.42), (0.50, 0.36),
+                (0.10, 0.42)], PAL["chalk"])
+        t.poly([(0.14, 0.30), (0.50, 0.25), (0.50, 0.31), (0.16, 0.36)], PAL["chalk_lt"])
+        t.chip(0.74, 0.62, 0.86, 0.74)
+        t.chip(0.12, 0.68, 0.22, 0.78)
     elif style == "quarter":
         t.bands(sb, sl, sd)
-        t.rect(0.26, 0.66, 0.62, 0.78, PAL["chalk"])
-        t.rect(0.26, 0.66, 0.62, 0.69, PAL["chalk_lt"])
+        t.poly([(0.22, 0.68), (0.44, 0.64), (0.64, 0.68), (0.62, 0.78), (0.40, 0.74),
+                (0.22, 0.76)], PAL["chalk"])
+        t.poly([(0.22, 0.72), (0.40, 0.70), (0.40, 0.74), (0.22, 0.76)], PAL["chalk_lt"])
         t.chip(0.10, 0.84, 0.24, 0.95)
         t.chip(0.62, 0.86, 0.78, 0.96)
     elif style == "roof":
         t.bands(sb, sl, sd)
-        # cream chalk patches on the roof, hard edged
-        t.rect(0.24, 0.26, 0.76, 0.70, PAL["chalk"])
-        t.rect(0.32, 0.34, 0.52, 0.60, PAL["chalk_lt"])
-        t.rect(0.60, 0.40, 0.72, 0.70, PAL["chalk_dk"])
+        # cream chalk patches on the roof: one stepped polygon, hard edged
+        t.poly([(0.20, 0.34), (0.34, 0.24), (0.50, 0.30), (0.64, 0.24), (0.78, 0.34),
+                (0.74, 0.50), (0.80, 0.62), (0.64, 0.72), (0.48, 0.66), (0.32, 0.74),
+                (0.22, 0.58)], PAL["chalk"])
+        t.poly([(0.30, 0.44), (0.48, 0.38), (0.60, 0.44), (0.58, 0.58), (0.42, 0.62),
+                (0.30, 0.56)], PAL["chalk_lt"])
+        t.poly([(0.62, 0.34), (0.74, 0.38), (0.72, 0.48), (0.62, 0.52)], PAL["chalk_dk"])
     elif style == "pillar":
         t.bands(sb, sl, sd)
     elif style == "fascia":
@@ -243,8 +271,8 @@ def paint_tile(name, rect):
         R(0.02, 0.12, 0.06, 0.16, PAL["plate_lt"])
         R(0.02, 0.12, 0.80, 0.94, PAL["plate_dk"])
     elif style in ("glass", "glass_rear", "glass_side"):
+        # dark dusty grey-green glass (tile mean ~105), one crisp reflection bar
         t.bands(PAL["glass"], PAL["glass_lt"], PAL["glass_dk"])
-        # one crisp horizontal reflection bar
         t.rect(0.04, 0.32, 0.96, 0.40, PAL["glass_lt"])
         t.rect(0.04, 0.52, 0.96, 0.56, PAL["glass_dk"])
     elif style == "bumper":

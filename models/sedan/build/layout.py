@@ -34,7 +34,7 @@ SAGE = "82947C"
 STEEL = "7E8280"
 TRIM = "6E665C"
 RUBBER = "5E5A52"
-GLASS = "7C8A88"
+GLASS = "5F6E6E"
 OCHRE = "B58A46"
 BRICK = "8E4638"
 GRILLE = "6B655C"
@@ -92,28 +92,35 @@ PARTS = [
           arches=[(-1.35, 0.33, 0.38), (1.35, 0.33, 0.38)], n_arc=9, style="body")),
     ("Beltline", "Paint", (1.76, 0.16, 2.06), (0.0, 0.80, 0.09), SAGE, 144, "prism",
      dict(axis="z", prof="rrect12", c=0.04, rings=mk_rings(0.09, 1.03, 0.03, 6), cap="fan", style="belt")),
-    ("Hood", "Paint", (1.64, 0.08, 1.22), (0.0, 0.78, -1.55), SAGE, 60, "prism",
+    ("Hood", "Paint", (1.76, 0.08, 1.22), (0.0, 0.78, -1.55), SAGE, 60, "prism",
      dict(axis="z", prof="oct", c=0.02, rings=mk_rings(-1.55, 0.61, 0.02, 4), cap="flat", style="hood")),
     ("Cowl", "Paint", (1.60, 0.08, 0.14), (0.0, 0.86, -0.93), TRIM, 24, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-0.93, 0.07, 0.02, 3), cap="fan", style="cowl")),
     ("Trunk", "Paint", (1.64, 0.08, 1.02), (0.0, 0.82, 1.61), SAGE, 60, "prism",
      dict(axis="z", prof="oct", c=0.02, rings=mk_rings(1.61, 0.51, 0.02, 4), cap="flat", style="trunk")),
-    ("Roof", "Paint", (1.40, 0.08, 1.34), (0.0, 1.40, 0.05), SAGE, 72, "prism",
-     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(0.05, 0.67, 0.03, 3), cap="fan", style="roof")),
-    ("Pillar_A_L", "Paint", (0.10, 0.50, 0.56), (-0.82, 1.13, -0.66), SAGE, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10, style="pillar")),
-    ("Pillar_A_R", "Paint", (0.10, 0.50, 0.56), (0.82, 1.13, -0.66), SAGE, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10, style="pillar")),
-    ("Pillar_B_L", "Paint", (0.08, 0.46, 0.10), (-0.83, 1.12, 0.03), SAGE, 12, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.03, 0.05, 0.0, 2), cap="flat", style="pillar")),
-    ("Pillar_B_R", "Paint", (0.08, 0.46, 0.10), (0.83, 1.12, 0.03), SAGE, 12, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.03, 0.05, 0.0, 2), cap="flat", style="pillar")),
-    ("Pillar_C_L", "Paint", (0.10, 0.50, 0.52), (-0.82, 1.13, 0.98), SAGE, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=1.12, zf_top=0.72, thick=0.12, style="pillar")),
-    ("Pillar_C_R", "Paint", (0.10, 0.50, 0.52), (0.82, 1.13, 0.98), SAGE, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=1.12, zf_top=0.72, thick=0.12, style="pillar")),
+    ("Roof", "Paint", (1.40, 0.08, 1.24), (0.0, 1.40, 0.10), SAGE, 72, "prism",
+     dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(0.10, 0.62, 0.03, 3), cap="fan", style="roof")),
+    # pillars lean in from beltline (+-0.875 at y 0.88) to the roof edge (+-0.72 at y 1.38)
+    ("Pillar_A_L", "Paint", (0.255, 0.50, 0.56), (-0.7475, 1.13, -0.66), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10,
+          xlo_b=-0.875, xhi_b=-0.775, xlo_t=-0.72, xhi_t=-0.62, style="pillar")),
+    ("Pillar_A_R", "Paint", (0.255, 0.50, 0.56), (0.7475, 1.13, -0.66), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.10,
+          xlo_b=0.775, xhi_b=0.875, xlo_t=0.62, xhi_t=0.72, style="pillar")),
+    ("Pillar_B_L", "Paint", (0.235, 0.50, 0.10), (-0.7575, 1.13, 0.03), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.02, zf_top=-0.02, thick=0.10,
+          xlo_b=-0.875, xhi_b=-0.795, xlo_t=-0.72, xhi_t=-0.64, style="pillar")),
+    ("Pillar_B_R", "Paint", (0.235, 0.50, 0.10), (0.7575, 1.13, 0.03), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.02, zf_top=-0.02, thick=0.10,
+          xlo_b=0.795, xhi_b=0.875, xlo_t=0.64, xhi_t=0.72, style="pillar")),
+    ("Pillar_C_L", "Paint", (0.255, 0.50, 0.52), (-0.7475, 1.13, 0.98), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=1.12, zf_top=0.72, thick=0.12,
+          xlo_b=-0.875, xhi_b=-0.775, xlo_t=-0.72, xhi_t=-0.62, style="pillar")),
+    ("Pillar_C_R", "Paint", (0.255, 0.50, 0.52), (0.7475, 1.13, 0.98), SAGE, 12, "rake",
+     dict(y0=0.88, y1=1.38, zf_bottom=1.12, zf_top=0.72, thick=0.12,
+          xlo_b=0.775, xhi_b=0.875, xlo_t=0.62, xhi_t=0.72, style="pillar")),
     # ---------------- front end: faded grille, yellowed lamps ----------------
-    ("Front_Fascia", "Paint", (1.76, 0.36, 0.14), (0.0, 0.56, -2.25), SAGE, 56, "prism",
+    ("Front_Fascia", "Paint", (1.76, 0.43, 0.14), (0.0, 0.605, -2.25), SAGE, 56, "prism",
      dict(axis="z", prof="hex_top", c=0.05, rings=mk_rings(-2.25, 0.07, 0.02, 5), cap="flat", style="fascia")),
     ("Grille", "Paint", (0.78, 0.16, 0.06), (0.0, 0.62, -2.35), GRILLE, 40, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.35, 0.03, 0.01, 5), cap="fan", style="grille")),
@@ -125,9 +132,9 @@ PARTS = [
      dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="headlight")),
     ("Headlight_R", "Paint", (0.26, 0.15, 0.05), (0.55, 0.64, -2.335), PLATE, 44, "prism",
      dict(axis="z", prof="rrect12", c=0.03, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="headlight")),
-    ("Turn_Signal_L", "Paint", (0.07, 0.15, 0.05), (-0.80, 0.64, -2.335), OCHRE, 12, "prism",
+    ("Turn_Signal_L", "Paint", (0.07, 0.15, 0.05), (-0.73, 0.64, -2.335), OCHRE, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="turn")),
-    ("Turn_Signal_R", "Paint", (0.07, 0.15, 0.05), (0.80, 0.64, -2.335), OCHRE, 12, "prism",
+    ("Turn_Signal_R", "Paint", (0.07, 0.15, 0.05), (0.73, 0.64, -2.335), OCHRE, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.335, 0.025, 0.0, 2), cap="flat", style="turn")),
     ("Turn_Bumper_L", "Paint", (0.14, 0.07, 0.03), (-0.55, 0.44, -2.435), OCHRE, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(-2.435, 0.015, 0.0, 2), cap="flat", style="turn", detail=True)),
@@ -142,7 +149,7 @@ PARTS = [
     # ---------------- rear end ----------------
     ("Rear_Fascia", "Paint", (1.76, 0.34, 0.14), (0.0, 0.57, 2.25), SAGE, 56, "prism",
      dict(axis="z", prof="hex_top", c=0.05, rings=mk_rings(2.25, 0.07, 0.02, 5), cap="flat", style="fascia")),
-    ("Rear_Trim", "Paint", (0.70, 0.05, 0.04), (0.0, 0.76, 2.34), TRIM, 12, "prism",
+    ("Rear_Trim", "Paint", (0.70, 0.05, 0.04), (0.0, 0.775, 2.34), TRIM, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.34, 0.02, 0.0, 2), cap="flat", style="rear_trim")),
     ("Tail_Light_L", "TailLight", (0.44, 0.15, 0.06), (-0.60, 0.67, 2.35), BRICK, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.35, 0.03, 0.0, 2), cap="flat", style="tail_light_l")),
@@ -150,16 +157,19 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.35, 0.03, 0.0, 2), cap="flat", style="tail_light_r")),
     ("Bumper_Rear", "Paint", (1.85, 0.18, 0.12), (0.0, 0.40, 2.37), STEEL, 64, "prism",
      dict(axis="x", prof="oct", c=0.03, rings=mk_rings(0.0, 0.925, 0.03, 4), cap="fan", style="bumper")),
-    ("License_Plate_Rear", "Paint", (0.34, 0.15, 0.04), (0.0, 0.67, 2.385), PLATE, 12, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.385, 0.02, 0.0, 2), cap="flat", style="plate")),
+    ("License_Plate_Rear", "Paint", (0.34, 0.15, 0.04), (0.0, 0.66, 2.34), PLATE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.34, 0.02, 0.0, 2), cap="flat", style="plate")),
     ("Trunk_Latch", "Paint", (0.12, 0.03, 0.06), (0.0, 0.83, 2.14), STEEL, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.14, 0.03, 0.0, 2), cap="flat", style="latch", detail=True)),
     ("Exhaust", "Paint", (0.06, 0.06, 0.40), (-0.45, 0.24, 2.25), STEEL, 20, "prism",
      dict(axis="z", prof="hex", c=0.0, rings=mk_rings(2.25, 0.20, 0.0, 2), cap="flat", style="exhaust")),
-    ("Rear_Quarter_L", "Paint", (0.04, 0.14, 1.08), (-0.86, 0.81, 1.64), SAGE, 12, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.64, 0.54, 0.0, 2), cap="flat", style="quarter")),
-    ("Rear_Quarter_R", "Paint", (0.04, 0.14, 1.08), (0.86, 0.81, 1.64), SAGE, 12, "prism",
-     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.64, 0.54, 0.0, 2), cap="flat", style="quarter")),
+    ("Rear_Quarter_L", "Paint", (0.06, 0.14, 1.22), (-0.85, 0.81, 1.71), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.71, 0.61, 0.0, 2), cap="flat", style="quarter")),
+    ("Rear_Quarter_R", "Paint", (0.06, 0.14, 1.22), (0.85, 0.81, 1.71), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(1.71, 0.61, 0.0, 2), cap="flat", style="quarter")),
+    # rear deck: closes the trough behind the trunk lid (top y 0.86, rear face at z 2.32)
+    ("Rear_Deck", "Paint", (1.64, 0.12, 0.20), (0.0, 0.80, 2.22), SAGE, 12, "prism",
+     dict(axis="z", prof="rect", c=0.0, rings=mk_rings(2.22, 0.10, 0.0, 2), cap="flat", style="deck")),
     # ---------------- side trim / handles / mirrors ----------------
     ("Side_Trim_L", "Paint", (0.04, 0.07, 2.10), (-0.885, 0.62, 0.0), TRIM, 12, "prism",
      dict(axis="z", prof="rect", c=0.0, rings=mk_rings(0.0, 1.05, 0.0, 2), cap="flat", style="side_trim")),
@@ -213,17 +223,24 @@ PARTS = [
      dict(n=16, r=0.185, side=1, style="rim")),
     # ---------------- glass (separate Glass mesh) ----------------
     ("Windshield", "Glass", (1.56, 0.50, 0.52), (0.0, 1.13, -0.68), GLASS, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.06, style="glass")),
+     dict(y0=0.88, y1=1.38, zf_bottom=-0.94, zf_top=-0.48, thick=0.06,
+          xlo_b=-0.78, xhi_b=0.78, xlo_t=-0.70, xhi_t=0.70, style="glass")),
     ("Glass_Rear", "Glass", (1.50, 0.50, 0.38), (0.0, 1.13, 0.97), GLASS, 12, "rake",
-     dict(y0=0.88, y1=1.38, zf_bottom=1.10, zf_top=0.78, thick=0.06, style="glass_rear")),
-    ("Glass_Side_FL", "Glass", (0.04, 0.46, 0.90), (-0.855, 1.12, -0.45), GLASS, 12, "slantx",
-     dict(x0=-0.875, x1=-0.835, y0=0.89, y1=1.35, zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
-    ("Glass_Side_FR", "Glass", (0.04, 0.46, 0.90), (0.855, 1.12, -0.45), GLASS, 12, "slantx",
-     dict(x0=0.835, x1=0.875, y0=0.89, y1=1.35, zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
-    ("Glass_Side_RL", "Glass", (0.04, 0.46, 1.02), (-0.855, 1.12, 0.57), GLASS, 12, "slantx",
-     dict(x0=-0.875, x1=-0.835, y0=0.89, y1=1.35, zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
-    ("Glass_Side_RR", "Glass", (0.04, 0.46, 1.02), (0.855, 1.12, 0.57), GLASS, 12, "slantx",
-     dict(x0=0.835, x1=0.875, y0=0.89, y1=1.35, zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
+     dict(y0=0.88, y1=1.38, zf_bottom=1.10, zf_top=0.78, thick=0.06,
+          xlo_b=-0.75, xhi_b=0.75, xlo_t=-0.70, xhi_t=0.70, style="glass_rear")),
+    # side panes lean in: bottom outer +-0.875 at y 0.88 -> top outer +-0.70 at y 1.36
+    ("Glass_Side_FL", "Glass", (0.215, 0.48, 0.90), (-0.7675, 1.12, -0.45), GLASS, 12, "slantx",
+     dict(x0=-0.875, x1=-0.835, x0t=-0.70, x1t=-0.66, y0=0.88, y1=1.36,
+          zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
+    ("Glass_Side_FR", "Glass", (0.215, 0.48, 0.90), (0.7675, 1.12, -0.45), GLASS, 12, "slantx",
+     dict(x0=0.835, x1=0.875, x0t=0.66, x1t=0.70, y0=0.88, y1=1.36,
+          zfb=-0.90, zft=-0.46, z_rear=0.00, style="glass_side")),
+    ("Glass_Side_RL", "Glass", (0.215, 0.48, 1.02), (-0.7675, 1.12, 0.57), GLASS, 12, "slantx",
+     dict(x0=-0.875, x1=-0.835, x0t=-0.70, x1t=-0.66, y0=0.88, y1=1.36,
+          zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
+    ("Glass_Side_RR", "Glass", (0.215, 0.48, 1.02), (0.7675, 1.12, 0.57), GLASS, 12, "slantx",
+     dict(x0=0.835, x1=0.875, x0t=0.66, x1t=0.70, y0=0.88, y1=1.36,
+          zfb=0.06, zft=0.06, zrb=1.08, zrt=0.74, style="glass_side")),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
@@ -257,7 +274,7 @@ for _p in PARTS:
         TILE_PX[_n] = 176
     elif _n == "Lower_Body":
         TILE_PX[_n] = 160
-    elif _n in ("Beltline", "Hood", "Trunk", "Roof", "Front_Fascia", "Rear_Fascia",
+    elif _n in ("Beltline", "Hood", "Trunk", "Rear_Deck", "Roof", "Front_Fascia", "Rear_Fascia",
                 "Bumper_Front", "Bumper_Rear", "Fender_FL", "Fender_FR", "Fender_RL",
                 "Fender_RR", "Rim_FL", "Rim_FR", "Rim_RL", "Rim_RR"):
         TILE_PX[_n] = 128

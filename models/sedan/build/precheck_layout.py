@@ -25,13 +25,13 @@ PNG = os.path.join(OUT_DIR, "sedan-paint.png")
 GLB = os.path.join(OUT_DIR, "sedan.glb")
 BLEND = os.path.join(OUT_DIR, "sedan.blend")
 
-EXPECT_PARTS = 65
-EXPECT_HULL_PARTS = 53
+EXPECT_PARTS = 66
+EXPECT_HULL_PARTS = 54
 EXPECT_DETAIL = 4
 EXPECT_WHEEL_PARTS = 8
-EXPECT_PAINT = 3172
-EXPECT_INK = 1716
-CREAM_STYLES = ("body", "belt", "hood", "trunk", "roof", "pillar", "fascia", "fender", "quarter")
+EXPECT_PAINT = 3184
+EXPECT_INK = 1728
+CREAM_STYLES = ("body", "belt", "hood", "trunk", "deck", "roof", "pillar", "fascia", "fender", "quarter")
 MATS = ["ink", "mat_sedan", "mat_sedan_glass", "mat_sedan_taillight"]
 
 

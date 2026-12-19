@@ -4,12 +4,12 @@
   {
    "sheet": "vehicles-day.png",
    "out": "renders/sedan/sedan_final_in_audit_lineup_day.png",
-   "bytes": 89995
+   "bytes": 89955
   },
   {
    "sheet": "vehicles-night.png",
    "out": "renders/sedan/sedan_final_in_audit_lineup_night.png",
-   "bytes": 82574
+   "bytes": 82646
   },
   {
    "sheet": "newset-day.png",
