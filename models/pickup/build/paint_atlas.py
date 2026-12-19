@@ -1,6 +1,6 @@
 """Clean hand-painted 1024 px atlas for pickup (system Python + PIL).
 
-One square tile per part (74 tiles), 3 hard horizontal value bands plus crisp
+One square tile per part (77 tiles), 3 hard horizontal value bands plus crisp
 seams, hardware marks and clean rust chips only. No diagonal wedges, no
 per-tile ink frames, no hatching, blobs, smears, cracks, lettering or
 near-black pixels. Palette from Drive sheet 03, inside the new-set luma band.

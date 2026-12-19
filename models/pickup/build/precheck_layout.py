@@ -25,12 +25,14 @@ PNG = os.path.join(OUT_DIR, "pickup-paint.png")
 GLB = os.path.join(OUT_DIR, "pickup.glb")
 BLEND = os.path.join(OUT_DIR, "pickup.blend")
 
-EXPECT_PARTS = 74
-EXPECT_HULL_PARTS = 63
+EXPECT_PARTS = 77
+EXPECT_HULL_PARTS = 62
 EXPECT_DETAIL = 3
 EXPECT_WHEEL_PARTS = 8
-EXPECT_PAINT = 3756
-EXPECT_INK = 2200
+EXPECT_GLASS = 4
+EXPECT_PAINT = 3900
+EXPECT_INK = 2260
+EXPECT_GLASS_TRIS = 84
 CREAM_STYLES = ("body", "cab_side", "bed_side", "tailgate", "front_clip", "fascia",
                 "hood", "fender", "cab_back", "roof", "pillar")
 MATS = ["ink", "mat_pickup", "mat_pickup_glass", "mat_pickup_taillight"]
@@ -99,6 +101,12 @@ def check_layout_and_atlas():
     assert len(L.HULL_PARTS) == EXPECT_HULL_PARTS, len(L.HULL_PARTS)
     assert len(L.DETAIL_PARTS) == EXPECT_DETAIL, len(L.DETAIL_PARTS)
     assert len(L.WHEEL_PARTS) == EXPECT_WHEEL_PARTS, len(L.WHEEL_PARTS)
+    glass_parts = [p for p in L.PARTS if L.role_of(p) == "glass"]
+    assert len(glass_parts) == EXPECT_GLASS, len(glass_parts)
+    assert sum(p[5] for p in glass_parts) == EXPECT_GLASS_TRIS, sum(p[5] for p in glass_parts)
+    for p in glass_parts:
+        assert p[1] == "Glass" and p[0] not in L.HULL_PARTS, p[0]
+    assert not any(n in L.HULL_PARTS for n in ("Windshield", "Glass_Rear", "Glass_Side_L", "Glass_Side_R"))
     paint_tris = sum(p[5] for p in L.PARTS)
     ink_tris = sum(p[5] for p in L.PARTS if L.role_of(p) == "hull")
     assert paint_tris == EXPECT_PAINT, paint_tris
@@ -125,6 +133,8 @@ def check_layout_and_atlas():
             assert mx <= 0.20 + 1e-9 and mn < 0.032, ("detail rule", p[0], p[2])
         elif role == "hull":
             assert mn >= 0.032 - 1e-9, ("hull min dim", p[0], p[2])
+        elif role == "glass":
+            assert p[1] == "Glass" and p[0] not in L.HULL_PARTS, ("glass rule", p[0], p[1])
     boxes = [aabb(p) for p in L.PARTS]
     bmin = [min(b[0] for b in boxes), min(b[2] for b in boxes), min(b[4] for b in boxes)]
     bmax = [max(b[1] for b in boxes), max(b[3] for b in boxes), max(b[5] for b in boxes)]
@@ -153,8 +163,8 @@ def check_layout_and_atlas():
             if (a[0] > b[0] + 1e-3 and a[1] < b[1] - 1e-3 and a[2] > b[2] + 1e-3 and
                     a[3] < b[3] - 1e-3 and a[4] > b[4] + 1e-3 and a[5] < b[5] - 1e-3):
                 raise AssertionError("hidden %s in %s" % (L.PARTS[i][0], L.PARTS[j][0]))
-    print("LAYOUT parts=%d hull=%d detail=%d wheel=%d paint_tris=%d ink_tris=%d total_tris=%d" % (
-        len(L.PARTS), len(L.HULL_PARTS), len(L.DETAIL_PARTS), len(L.WHEEL_PARTS),
+    print("LAYOUT parts=%d hull=%d detail=%d glass=%d wheel=%d paint_tris=%d ink_tris=%d total_tris=%d" % (
+        len(L.PARTS), len(L.HULL_PARTS), len(L.DETAIL_PARTS), len(glass_parts), len(L.WHEEL_PARTS),
         paint_tris, ink_tris, paint_tris + ink_tris))
     print("BOUNDS x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f connected=yes hidden=0" % (
         bmin[0], bmax[0], bmin[1], bmax[1], bmin[2], bmax[2]))
@@ -304,6 +314,12 @@ def check_glb(paint_tris, ink_tris):
     for wm in L.WHEEL_NODES:
         exp_node_tris[wm] = sum(L.PART_BY_NAME[n][5] for n in L.MESH_GROUPS[wm])
     assert tris_by_node == exp_node_tris, (tris_by_node, exp_node_tris)
+    glass_row_tris = sum(p[5] for p in L.PARTS if L.role_of(p) == "glass")
+    assert tris_by_node["Pickup_Glass"] == glass_row_tris == EXPECT_GLASS_TRIS, (
+        tris_by_node["Pickup_Glass"], glass_row_tris, EXPECT_GLASS_TRIS)
+    assert not sum(p[5] for p in L.PARTS if p[0] in ("Windshield", "Glass_Rear", "Glass_Side_L", "Glass_Side_R") and L.role_of(p) == "hull")
+    print("GLASS rows=%d tris=%d glb_node=Pickup_Glass tris=%d material=mat_pickup_glass hull=no" % (
+        EXPECT_GLASS, glass_row_tris, tris_by_node["Pickup_Glass"]))
     paint_derived = sum(v for k, v in tris_by_node.items() if k != "Pickup_ink")
     assert paint_derived == paint_tris, (paint_derived, paint_tris)
     for wm in L.WHEEL_NODES:

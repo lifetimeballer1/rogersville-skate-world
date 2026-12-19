@@ -1,22 +1,17 @@
-00:02.968  blend            | Read blend: "C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.blend"
-Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
-BlenderMCP addon registered
-Warning: Library file, loading empty scene
 ==============================================================================
-MODEL AUDIT  file=pickup.blend  meshes=75 (body=74 ink=1)  class=car  glb=C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\pickup\pickup.glb
+MODEL AUDIT  file=pickup.blend  meshes=78 (body=77 ink=1)  class=car  glb=C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f/skate-refs\models\pickup\pickup.glb
 ==============================================================================
-PASS  R01_symmetry_sides       L parts=15 R parts=15 pairs_ok=15 max_mirror_err=0.0000 m tol=0.010 m wrong_side_or_missing=0
-PASS  R02_no_duplicate_parts   parts=74 duplicates=0 tol=0.010 m
-PASS  R03_expected_parts       expected=74 present=74 missing=0
-PASS  R04_no_floating_parts    parts=74 connected_to_body=74 floating=0 gap_tol=0.020 m
-PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=3474 threshold=1e-08 m2
-PASS  R06_triangle_cap         tris=5956 cap=12000 over=0 target=9000 body=3756 ink=2200 class=car (Cars, taxi, cruiser, SUVs, pickups)
+PASS  R01_symmetry_sides       L parts=16 R parts=16 pairs_ok=16 max_mirror_err=0.0000 m tol=0.010 m wrong_side_or_missing=0
+PASS  R02_no_duplicate_parts   parts=77 duplicates=0 tol=0.010 m
+PASS  R03_expected_parts       expected=77 present=77 missing=0
+PASS  R04_no_floating_parts    parts=77 connected_to_body=77 floating=0 gap_tol=0.020 m
+PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=3612 threshold=1e-08 m2
+PASS  R06_triangle_cap         tris=6160 cap=12000 over=0 target=9000 body=3900 ink=2260 class=car (Cars, taxi, cruiser, SUVs, pickups)
 PASS  R07_size_within_10pct    X_width 2.020/2.020 (-0.0%) Y_length 5.900/5.900 (+0.0%) Z_height 1.900/1.900 (-0.0%) max_dev=0.0% tol=10%
 PASS  R08_ground_contact_zero  min_z=+0.0000 m tol=+/-0.010 m body_only=yes
 PASS  R09_materials_max_2      materials=4 max=4 names=[mat_pickup, mat_pickup_taillight, mat_pickup_glass, ink] faces_without_material=0 hook_waiver=vehicle
-PASS  R10_glb_file_size        glb_bytes=382356 cap=1572864 (1.50 MB) over=0 file=pickup.glb class=car
-PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0
+PASS  R10_glb_file_size        glb_bytes=399840 cap=1572864 (1.50 MB) over=0 file=pickup.glb class=car
+PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0 glass_tris=84 glb=[Pickup_Glass=84 tris mat=mat_pickup_glass] glass_match=yes
 ------------------------------------------------------------------------------
 SUMMARY: PASS - 11 of 11 rules passed
 ==============================================================================
-BlenderMCP addon unregistered

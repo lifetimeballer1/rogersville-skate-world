@@ -3,11 +3,123 @@
  "viewport": "390x844",
  "clicked": "#free-btn (title overlay dismissed)",
  "key": "4 -> setVeh('pickup')",
+ "glb": "models/pickup/pickup.glb",
+ "glb_sha256": "e576b3890bd87cc305d1faa61e797bc78c716eaae227091e3b0a628dbfc3dec3",
  "camera": "same pinned player pickup front-left 3/4 as pickup_rider_front_probe.py (fov 70), game loop renders",
- "diagnostic": "player pickup Pickup_ink mesh hidden (visible=false); pickup GLB not changed",
+ "diagnostic": "player pickup Pickup_ink mesh hidden (visible=false); this probe changes no GLB file",
  "pin": {
   "inkVisibleBefore": true,
   "inkVisibleNow": false,
+  "inkHiddenBeforeRays": true,
+  "vehType": "pickup",
+  "rigCat": "pickup",
+  "onFoot": false,
+  "titleOpen": false,
+  "rigWorld": [
+   2279.001,
+   -17.814,
+   3050.082
+  ],
+  "camPos": [
+   2282.194,
+   -15.814,
+   3044.281
+  ],
+  "lookAt": [
+   2279.021,
+   -16.614,
+   3049.783
+  ],
+  "frontDir": [
+   0.066,
+   0,
+   -0.998
+  ],
+  "distToRigM": 6.62,
+  "fov": 70,
+  "riderMeshes": 5,
+  "riderNames": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink"
+  ],
+  "glass": [
+   {
+    "mesh": "Pickup_Glass",
+    "material": "mat_pickup_glass",
+    "transparent": true,
+    "opacity": 0.38
+   }
+  ],
+  "occluderHitsToRider": {
+   "RiderASlate_Body": {
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.118
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Backpack": {
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.196
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Cap": {
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
+    "glass": {
+     "hits": 0,
+     "firstHitM": null
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_Gear_Radio": {
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.397
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   },
+   "RiderASlate_ink": {
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
+    "glass": {
+     "hits": 2,
+     "firstHitM": 5.106
+    },
+    "paint": {
+     "hits": 0,
+     "firstHitM": null
+    }
+   }
+  }
+ },
+ "after_0_9s": {
+  "inkVisibleBefore": false,
+  "inkVisibleNow": false,
+  "inkHiddenBeforeRays": true,
   "vehType": "pickup",
   "rigCat": "pickup",
   "onFoot": false,
@@ -52,13 +164,11 @@
   ],
   "occluderHitsToRider": {
    "RiderASlate_Body": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.1
-    },
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
     "glass": {
      "hits": 2,
-     "firstHitM": 5.116
+     "firstHitM": 5.117
     },
     "paint": {
      "hits": 0,
@@ -66,13 +176,11 @@
     }
    },
    "RiderASlate_Gear_Backpack": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.174
-    },
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
     "glass": {
      "hits": 2,
-     "firstHitM": 5.191
+     "firstHitM": 5.193
     },
     "paint": {
      "hits": 0,
@@ -80,10 +188,8 @@
     }
    },
    "RiderASlate_Gear_Cap": {
-    "ink": {
-     "hits": 0,
-     "firstHitM": null
-    },
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
     "glass": {
      "hits": 0,
      "firstHitM": null
@@ -94,13 +200,11 @@
     }
    },
    "RiderASlate_Gear_Radio": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.373
-    },
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
     "glass": {
      "hits": 2,
-     "firstHitM": 5.391
+     "firstHitM": 5.394
     },
     "paint": {
      "hits": 0,
@@ -108,131 +212,11 @@
     }
    },
    "RiderASlate_ink": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.087
-    },
+    "ink": null,
+    "ink_rays": "not cast (Pickup_ink visible=false before ray test)",
     "glass": {
      "hits": 2,
-     "firstHitM": 5.103
-    },
-    "paint": {
-     "hits": 0,
-     "firstHitM": null
-    }
-   }
-  }
- },
- "after_0_9s": {
-  "inkVisibleBefore": false,
-  "inkVisibleNow": false,
-  "vehType": "pickup",
-  "rigCat": "pickup",
-  "onFoot": false,
-  "titleOpen": false,
-  "rigWorld": [
-   2279.002,
-   -17.814,
-   3050.074
-  ],
-  "camPos": [
-   2282.194,
-   -15.814,
-   3044.273
-  ],
-  "lookAt": [
-   2279.022,
-   -16.614,
-   3049.774
-  ],
-  "frontDir": [
-   0.066,
-   0,
-   -0.998
-  ],
-  "distToRigM": 6.62,
-  "fov": 70,
-  "riderMeshes": 5,
-  "riderNames": [
-   "RiderASlate_Body",
-   "RiderASlate_Gear_Backpack",
-   "RiderASlate_Gear_Cap",
-   "RiderASlate_Gear_Radio",
-   "RiderASlate_ink"
-  ],
-  "glass": [
-   {
-    "mesh": "Pickup_Glass",
-    "material": "mat_pickup_glass",
-    "transparent": true,
-    "opacity": 0.38
-   }
-  ],
-  "occluderHitsToRider": {
-   "RiderASlate_Body": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.099
-    },
-    "glass": {
-     "hits": 2,
-     "firstHitM": 5.115
-    },
-    "paint": {
-     "hits": 0,
-     "firstHitM": null
-    }
-   },
-   "RiderASlate_Gear_Backpack": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.173
-    },
-    "glass": {
-     "hits": 2,
-     "firstHitM": 5.19
-    },
-    "paint": {
-     "hits": 0,
-     "firstHitM": null
-    }
-   },
-   "RiderASlate_Gear_Cap": {
-    "ink": {
-     "hits": 0,
-     "firstHitM": null
-    },
-    "glass": {
-     "hits": 0,
-     "firstHitM": null
-    },
-    "paint": {
-     "hits": 0,
-     "firstHitM": null
-    }
-   },
-   "RiderASlate_Gear_Radio": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.372
-    },
-    "glass": {
-     "hits": 2,
-     "firstHitM": 5.39
-    },
-    "paint": {
-     "hits": 0,
-     "firstHitM": null
-    }
-   },
-   "RiderASlate_ink": {
-    "ink": {
-     "hits": 2,
-     "firstHitM": 5.086
-    },
-    "glass": {
-     "hits": 2,
-     "firstHitM": 5.102
+     "firstHitM": 5.104
     },
     "paint": {
      "hits": 0,
@@ -242,7 +226,5 @@
   }
  },
  "screenshot": "renders/pickup/pickup_rider_hidden_ink_390x844.png",
- "errors": [
-  "Failed to load resource: net::ERR_FAILED"
- ]
+ "errors": []
 }

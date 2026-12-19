@@ -11,6 +11,7 @@ Pickup_Glass, Pickup_Paint) puts between the camera and the rider.
 Writes renders/pickup/pickup_rider_hidden_ink_probe.log and
 renders/pickup/pickup_rider_hidden_ink_390x844.png. Repo-relative paths only.
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -24,6 +25,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PORT = 8796
 URL = "http://127.0.0.1:%d/index.html" % PORT
 LOG = os.path.join(HERE, "pickup_rider_hidden_ink_probe.log")
+GLB = os.path.join(REPO, "models", "pickup", "pickup.glb")
 SHOT = os.path.join(HERE, "pickup_rider_hidden_ink_390x844.png")
 
 PIN = r"""
@@ -140,9 +142,13 @@ PIN = r"""
   const blockers = {};
   const meshes = {};
   root.traverse(x => { if (x.isMesh) meshes[x.name] = x; });
+  const inkVisibleBefore = meshes.Pickup_ink ? meshes.Pickup_ink.visible : null;
+  // hide ink BEFORE the ray test so the log never reports ink hits for the hidden-ink shot
+  if (meshes.Pickup_ink) meshes.Pickup_ink.visible = false;
   for (const nm of Object.keys(riderPos)) {
     blockers[nm] = {
-      ink: meshes.Pickup_ink ? rayHits(pos, riderPos[nm], meshes.Pickup_ink) : null,
+      ink: null,
+      ink_rays: "not cast (Pickup_ink visible=false before ray test)",
       glass: meshes.Pickup_Glass ? rayHits(pos, riderPos[nm], meshes.Pickup_Glass) : null,
       paint: meshes.Pickup_Paint ? rayHits(pos, riderPos[nm], meshes.Pickup_Paint) : null,
     };
@@ -153,12 +159,10 @@ PIN = r"""
       glass.push({ mesh: x.name, material: x.material.name, transparent: !!x.material.transparent, opacity: x.material.opacity });
     }
   });
-  const inkVisibleBefore = meshes.Pickup_ink ? meshes.Pickup_ink.visible : null;
-  if (meshes.Pickup_ink) meshes.Pickup_ink.visible = false;
-  if (!meshes.Pickup_ink) meshes.Pickup_ink = null;
   return {
     inkVisibleBefore: inkVisibleBefore,
     inkVisibleNow: meshes.Pickup_ink ? meshes.Pickup_ink.visible : false,
+    inkHiddenBeforeRays: true,
     vehType: rsw.vehType, rigCat: rsw.rigCat, onFoot: rsw.onFoot,
     titleOpen: document.getElementById('title').classList.contains('open'),
     rigWorld: o.map(v => +v.toFixed(3)),
@@ -176,6 +180,7 @@ PIN = r"""
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
                        cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+glb_sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest() if os.path.exists(GLB) else "MISSING"
 payload = {}
 errors = []
 try:
@@ -210,8 +215,10 @@ try:
         "viewport": "390x844",
         "clicked": "#free-btn (title overlay dismissed)",
         "key": "4 -> setVeh('pickup')",
+        "glb": "models/pickup/pickup.glb",
+        "glb_sha256": glb_sha,
         "camera": "same pinned player pickup front-left 3/4 as pickup_rider_front_probe.py (fov 70), game loop renders",
-        "diagnostic": "player pickup Pickup_ink mesh hidden (visible=false); pickup GLB not changed",
+        "diagnostic": "player pickup Pickup_ink mesh hidden (visible=false); this probe changes no GLB file",
         "pin": pin,
         "after_0_9s": pin2,
         "screenshot": "renders/pickup/pickup_rider_hidden_ink_390x844.png",

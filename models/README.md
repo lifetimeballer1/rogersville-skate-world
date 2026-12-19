@@ -190,47 +190,55 @@ Other materials (glass, tyres, racks, cargo) keep their authored look.
 `roger-vehicles-ref-sheet.webp` section 03 Pickup Truck and
 `roger-pickup-trucks-ref-sheet.webp`, checked against the built GLB): faded
 cream single-cab, long-bed work pickup, 2.02 x 5.90 x 1.90 m, front -Z,
-ground-centre origin. 74 parts (63 hull, 3 detail: `Hood_Latch`,
-`Bumper_Signal_L/R`, plus 8 wheel rows): plain steel bed with one worn top
+ground-centre origin. 77 parts (62 hull, 3 detail: `Hood_Latch`,
+`Bumper_Signal_L/R`, 4 glass rows, plus 8 wheel rows): plain steel bed with one worn top
 lip and pale grey-brown floor planks, tailgate + latch, front clip / hood /
 cowl / fascia, 3 horizontal grille slats, rounded headlights, turn signals
 + amber bumper signals, tail light prisms on the bed corners, blank plate,
 raked windshield and A-pillars, roof 1.60 x 0.08 x 1.26 m, cab sides to
-x +/-0.84, opaque glass panes, handles, rectangular mirrors + arms, trim
+x +/-0.84, a real rear window opening cut in the cab back frame
+(`Cab_Back_Lower/Top/L/R`, x +/-0.65, y 1.37..1.71) with `Glass_Rear` set
+into it at z -0.35..-0.29, large glass panes (0.59 m tall side panes over an open window above the lower door panels), handles, rectangular mirrors + arms, trim
 strips, side markers, 4 fender flares, 4 axle carriers, 4 dirty-steel rims,
-4 tyres and 4 mudflaps. 3,756 paint tris + 2,200 ink tris = 5,956, 4
+4 tyres and 4 mudflaps. 3,900 paint tris + 2,260 ink tris = 6,160, 4
 materials / 8 draws under the vehicle game-hook waiver (`ink`,
 `mat_pickup`, `mat_pickup_glass`, `mat_pickup_taillight`; non-hook vehicles
-stay 2 / 3): `Pickup_ink` is one merged shell over the 63 hull parts at
+stay 2 / 3): `Pickup_ink` is one merged shell over the 62 hull parts at
 0.014 m (`#2A1C14`, roughness 1.0, specular 0, backface cull, no `COLOR_0`,
 ink UVs zeroed, displacement capped at 0.035 m, 16 clamped, 0 grounded,
-2,200 tris); `Pickup_Paint` (60 parts, 2,128 tris), `Pickup_Glass` (4 parts,
+2,260 tris); the 4 glass rows (`Windshield`, `Glass_Rear`, `Glass_Side_L/R`)
+are excluded from the ink hull (`Hull` column `glass`), so no ink box covers
+any window; the cab back is four hull frame parts around a real 1.30 x 0.34 m
+rear window opening with `Glass_Rear` 0.03 m proud of the frame rear face
+(z -0.35..-0.29), so the rear pane reads as a window from the back;
+`Pickup_Paint` (63 parts, 2,272 tris), `Pickup_Glass` (4 parts,
 84 tris), `Pickup_TailLight` (2 parts, 24 tris) and 4 real wheel meshes
 `wheel_FL/FR/RL/RR` (380 tris each, `mat_pickup` only, at hub origins
 (-0.83, 0.40, -1.78), (0.83, 0.40, -1.78), (-0.83, 0.40, 1.82), (0.83, 0.40,
 1.82); wheel parts carry no ink hull, the dark ink ring is painted in the
 tyre tile). One 1024 px horizontal-band atlas
-(`models/pickup/pickup-paint.png`, 8,736 bytes, 74 square tiles, used height
-878 px; cream `#9D9278` / `#B0A488` / `#786D57`, rubber `#5E5A52` /
+(`models/pickup/pickup-paint.png`, 8,661 bytes, 77 square tiles, used height
+942 px; cream `#9D9278` / `#B0A488` / `#786D57`, rubber `#5E5A52` /
 `#7A756C` / `#4A4640`, trim `#6E665C` / `#8A8174` / `#524B43`, grille
 `#6B655C`, glass `#7C8A88` / `#A6B1AA` / `#5F6E6E`, wood `#8A7C66` /
 `#A79A82` / `#6C604E`; no lettering, hatching, blobs, cracks, smear or
 `_filler`), saved-PNG PIL `convert("L")` min 50 (floor 44+), Rec.709 min
-49.76 (floor 40+), whole-atlas mean 109.70, 80-160 share 80.8%, <80 8.3%,
->160 10.9%, darkest tile `Mudflap_FL` mean 87.4, cream tiles 131.4-133.4;
+49.76 (floor 40+), whole-atlas mean 111.85, 80-160 share 80.1%, <80 8.3%,
+>160 11.7%, darkest tile `Mudflap_FL` mean 87.4, cream tiles 131.4-133.4;
 `Col` 3-step vertex colour on painted meshes only; painted roughness 0.95,
 metallic 0, Specular IOR Level 0.10 -> GLB `KHR_materials_specular`
-specularFactor 0.2, doubleSided false. Nodes (9): `Pickup_Root`,
+specularFactor 0.2, doubleSided false. `mat_pickup_glass` is opaque in the GLB;
+`web/game.js` sets its opacity to 0.38 at load. Nodes (9): `Pickup_Root`,
 `Pickup_Paint`, `Pickup_ink`, `Pickup_Glass`, `Pickup_TailLight`,
 `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` (only the root is an empty;
 all children are meshes). Checks: `models/pickup/build/precheck_layout.py`
 PRECHECK_OK; `models/_lib/audit_model.py` class car 11/11 PASS (R01-R11, R09
 via scene `audit_vehicle_hook_waiver=vehicle-hooks-v1`);
 `tools/check_model_spec.py models/specs/pickup.md` PASS. Editable source
-`models/pickup/pickup.blend` (173,222 bytes, single `Pickup` scene, packed
-atlas, 74 separate parts + ink + root, no wheel empties); GLB 382,356 bytes,
+`models/pickup/pickup.blend` (176,961 bytes, single `Pickup` scene, packed
+atlas, 77 separate parts + ink + root, no wheel empties); GLB 399,840 bytes,
 SHA-256
-`4d8a6c107a11e3d4dea8959b73e2aa5a013d7810ca9b63fbd98adf8a3189080a`.
+`e576b3890bd87cc305d1faa61e797bc78c716eaae227091e3b0a628dbfc3dec3`.
 Renders: `renders/pickup/pickup_final_{front,back,side,three_quarter,night_front}.png`,
 phone shots
 `pickup_final_ingame_{day,night}_front_{left,right}_390x844.png` (viewer
@@ -251,7 +259,23 @@ door seam/crease and clean rust chips on hood, front clip, fender, door,
 bed side and tailgate tiles; (5) build live piece by
 piece in the open Blender window on Air12_Lite (MCP), save a clean
 single-scene `.blend` without touching the old scene; (6) local `web/game.js`
-and `web/weapons.js` edits stay uncommitted.
+and `web/weapons.js` edits stay uncommitted; (7) glass fix pass
+(`model/pickup-glass-fix`): the 4 glass rows dropped from `HULL_PARTS`
+(63 -> 59 hull, 2,200 -> 2,116 ink, total 5,956 -> 5,872), `Cab_Side_L/R`
+lowered to lower door panels and `Glass_Side_L/R` enlarged to fill the
+window opening so the seated driver is visible through the side glass;
+(8) must-fix pass on base `76ad397d` (PR #267 updated): `Cab_Back` split
+into four hull frame parts `Cab_Back_Lower/Top/L/R` around a real 1.30 x
+0.34 m rear window opening and `Glass_Rear` moved to z -0.32 so it sits
+0.03 m proud of the frame rear face (hull 59 -> 62, ink 2,116 -> 2,260,
+paint 3,756 -> 3,900, total 5,872 -> 6,160; same 4 materials / 8 draws;
+ink max displacement still 0.0350 m, 16 clamped, 0 grounded); the spec
+checker now welds each GLB glass node (1e-4 m), splits connected panes and
+requires 1:1 matching of every glass row AABB (+/-0.03 m) and Tris to one
+pane, rejects Tris <= 0 and requires glass count + `(T rows)` in the
+Done-when line when glass rows exist; 21 tests cover M1, M2a, M3, M5, M6,
+M9 and manifest rules; pickup glass probe adds a rear 390x844 shot and a
+rear camera at window height; audit lineup labels pickup/sedan as `new`.
 
 ### Sedan (T1 rebuild, `model/sedan-rebuild`, fix passes 1-2)
 
@@ -372,7 +396,34 @@ own `Pickup_ink` mesh set invisible): probe
 `renders/pickup/pickup_rider_hidden_ink_probe.log`, screenshot
 `renders/pickup/pickup_rider_hidden_ink_390x844.png` - the seated rider is
 clearly visible through the clear glass; the pickup model was not changed
-in this pass (the pickup glass fix follows separately). Sedan glass proof:
+in this pass (the pickup glass fix follows separately). Pickup glass proof
+(fix landed + rear-window pass, branch `model/pickup-glass-fix`, base
+`76ad397d`, GLB SHA `e576b389...`): probe
+`renders/pickup/pickup_glass_probe.py`, log `renders/pickup/pickup_glass_probe.log`,
+screenshots `pickup_glass_front_390x844.png` (front-left 3/4, 6.41 m),
+`pickup_glass_side_390x844.png` (left side, 4.52 m) and
+`pickup_glass_rear_390x844.png` (rear, 3.11 m) - real `index.html` +
+`web/game.js`, 390x844 play mode, key 4 -> `pickup` (the new GLB), 5 rider
+meshes, `mat_pickup_glass` transparent 0.38 (`mat_pickup_glass` is opaque in
+the GLB; `web/game.js` sets 0.38), 0 errors; the seated driver is clearly
+visible through the windshield, side glass and rear glass. Backface-culled
+rays from the pinned cameras to posed rider centres: 0 ink-before-glass in
+all three pins (front: backpack glass 4.83 m, cap 5.05 m, radio 4.99 m; side:
+cap glass 3.55 m, radio 3.56 m, body/backpack paint 3.56-3.60 m; rear: cap
+glass 3.46 m, backpack/radio/body paint 3.53-3.54 m); 75 interior cab points
+x 8 camera directions = 600 rays: front pin 358 visible through glass / 7
+ink-before-glass / 190 paint-blocked / 45 open; side pin 391 / 11 / 167 / 31;
+rear pin 394 / 9 / 167 / 30. 84 glass triangle centres per pin, clear/ink in
+front: front pin front 54/8, front_left 71/1, front_right 70/2, left 76/0,
+right 77/1, rear 46/5, rear_left 63/3, high 18/11 (range 18-77 / 0-11); side
+pin 54/6, 71/1, 68/3, 76/1, 70/0, 43/13, 65/5, 19/7 (range 19-76 / 0-13);
+rear pin 54/4, 71/1, 69/2, 76/1, 70/0, 43/15, 66/4, 20/6 (range 20-76 / 0-15).
+The straight-rear ray camera is at window centre y +1.55 m and now sees
+43-46 clear rear pane centres instead of 0. Old pickup front probe (before
+fix) is kept for history: `pickup_rider_front_probe.log` recorded 2 ink
+triangles at 5.09-5.37 m in front of glass 5.10-5.39 m; hidden-ink diagnostic
+log now casts no ink rays after `Pickup_ink` is hidden (`ink: null`,
+`inkHiddenBeforeRays: true`) and records the GLB SHA. Sedan glass proof:
 real-game probe `renders/sedan/sedan_driver_glass_probe.py`, log
 `renders/sedan/sedan_driver_glass_probe.log`, screenshots
 `sedan_driver_glass_front_390x844.png` (front-left 3/4, 5.46 m) and
@@ -380,15 +431,19 @@ real-game probe `renders/sedan/sedan_driver_glass_probe.py`, log
 `index.html` + `web/game.js`, key 3 -> `car` (the new GLB), 5 rider meshes
 in the rig, `mat_sedan_glass` transparent 0.38, 0 errors; the seated driver
 is clearly visible through the windshield and the side glass. Backface-
-culled rays from the pinned cameras to the rider: 0 ink hits (front, body
-glass 4.51 m; side, body glass 2.92 m); 90 interior cabin points x 8 camera
-directions = 720 rays: 565 visible through glass (front pin) / 556 (side
-pin), 0 ink sheets over a pane (the 4 ink-before-glass rays per pin are
-pillar/hardware edges: B-pillar 0.09 m, C-pillar 0.013-0.035 m, A-pillar
-0.026 m before the pane); of the 72 glass triangle centres, 64/72 are clear
-glass from the front (0 ink in front) and 51-58/72 from the 3/4, side and
-rear cameras (0-5 edge ink-in-front points each, only where a pillar or
-roof outline overlaps the pane edge). Decision log: (1) sheet 02 SEDAN only, no pickup section used;
+culled rays from the pinned cameras to posed rider centres (skinned
+`getVertexPosition`, cap y 1.33 m vs roof 1.44 m): 0 ink-before-glass
+(front: backpack glass 4.49 m, cap 4.83 m, radio 4.52 m, body centre ray
+blocked by paint at 4.47 m; side: backpack glass 2.94 m, radio 2.98 m, cap
+glass 3.10 m before ink 3.20 m); 90 interior cabin points x 8 camera
+directions = 720 rays: 565 visible through glass (front pin) / 563 (side
+pin), 4 / 7 ink-before-glass rays (pillar/hardware edges: B-pillar 0.09 m,
+C-pillar 0.013-0.035 m, A-pillar 0.026 m before the pane), 116 / 120 blocked
+by paint; of the 72 glass triangle centres, 64/72 are clear glass from the
+front camera (0 ink in front); other cameras: front pin 56-59/72 clear with
+0-2 edge ink in front, side pin 56-59/72 clear with 0-2 edge ink in front,
+high 36/72 clear with 6 edge ink in front (only where a pillar or roof
+outline overlaps the pane edge). Decision log: (1) sheet 02 SEDAN only, no pickup section used;
 (2) keep game bounds 1.85 x 4.90 x 1.44 m instead of the sheet's ~4.62 m;
 (3) keep the game hooks as real meshes under the vehicle hook waiver, no
 web PR; (4) fix all 10 pass-1 audit must-fix items and all 3 pass-2 shape
@@ -403,19 +458,26 @@ part and inverted the side faces), so the body is an ear-clipped extruded
 silhouette with consistent outward normals; pass 2 rebuilds the side panes,
 pillars, windshield and rear window with tumblehome and adds `Rear_Deck`;
 pass 3 excludes the 6 `Glass` rows from `HULL_PARTS` (hull 48, ink 1,656,
-paint 3,184, total 4,840; `tools/check_model_spec.py` accepts a `glass`
-Hull-column value under `### *Glass*` mesh headings, no gate or waiver
-changed), lowers `Hood_Latch` to y 0.79..0.82, adds the sedan to the new-set
-lineup, and commits the pickup hidden-ink diagnostic;
+paint 3,184, total 4,840) and lowers `Hood_Latch` to y 0.79..0.82, adds the
+sedan to the new-set lineup, and commits the pickup hidden-ink diagnostic;
+the spec checker was tightened in the pickup glass pass so a `glass`
+Hull-column value is accepted only under a real `*_Glass` node in the
+model GLB whose material name includes `glass`, the glass row triangle sum
+must equal that GLB glass mesh (also checked in `precheck_layout.py` and
+`audit_model.py`), and the Done-when manifest line counts glass rows; no
+class gate or waiver was changed;
 (6) build live piece by piece in the open Blender window on
 Air12_Lite (MCP), save a clean single-scene `.blend` without touching the
 `Pickup` scene; (7) local `web/game.js` and `web/weapons.js` edits stay
 uncommitted. Known P3 (pickup, not blocking): remaining pickup P3 notes
 (bed rail height, glass stripe, door seam width, cowl gap, roof inset, front
 plate, tyres no ink head-on, checker non-hook 2/3 rule) are logged as known;
-sedan P3 notes (tyres no ink hull, thin 64/48 px tiles, harmless axle blocks;
-the `sheets.json` "vehicles" group still labels the old slot "OLD 107dr") stay
-as known.
+sedan P3 notes (tyres no ink hull, thin 64/48 px tiles, harmless axle blocks)
+stay as known; the audit lineup now labels pickup and sedan `new` (other old
+slots keep their `OLD ..dr` labels). Parked pickup P3 notes (bed rail height,
+glass stripe, door seam width, cowl gap, roof inset, front plate, tyres no ink
+head-on, non-hook 2/3 checker rule) stay as known and are logged in
+`COORDINATION.md`.
 
 ## Items
 

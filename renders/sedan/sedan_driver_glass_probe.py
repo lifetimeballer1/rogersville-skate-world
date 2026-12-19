@@ -21,6 +21,7 @@ Writes renders/sedan/sedan_driver_glass_probe.log,
 renders/sedan/sedan_driver_glass_front_390x844.png and
 renders/sedan/sedan_driver_glass_side_390x844.png. Repo-relative paths only.
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -34,6 +35,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PORT = 8796
 URL = "http://127.0.0.1:%d/index.html" % PORT
 LOG = os.path.join(HERE, "sedan_driver_glass_probe.log")
+GLB = os.path.join(REPO, "models", "sedan", "sedan.glb")
 SHOTS = {
     "front": os.path.join(HERE, "sedan_driver_glass_front_390x844.png"),
     "side": os.path.join(HERE, "sedan_driver_glass_side_390x844.png"),
@@ -96,19 +98,38 @@ PIN = r"""
     Object.defineProperty(cam, 'fov', { get: () => 70, set: () => {}, configurable: true });
     cam.updateProjectionMatrix();
   }
-  // rider meshes + world bbox centres (relative to rig in the rig's own axes)
+  // rider meshes: posed vertex centre (skinned getVertexPosition), not bind-pose bbox
   const rider = [];
   const riderPos = {};
   const riderLocal = {};
+  const riderPoseInfo = {};
+  const posedCentre = (mesh) => {
+    const posAttr = mesh.geometry.attributes.position;
+    const n = posAttr.count;
+    const v = mesh.position.clone();
+    if (typeof mesh.getVertexPosition === 'function' && n > 0) {
+      const step = Math.max(1, Math.floor(n / 300));
+      let sx = 0, sy = 0, sz = 0, cnt = 0;
+      for (let i = 0; i < n; i += step) {
+        mesh.getVertexPosition(i, v);
+        v.applyMatrix4(mesh.matrixWorld);
+        sx += v.x; sy += v.y; sz += v.z; cnt++;
+      }
+      return { p: [sx / cnt, sy / cnt, sz / cnt], posed: true, sampled: cnt, verts: n };
+    }
+    mesh.geometry.computeBoundingBox();
+    v.set(0, 0, 0);
+    mesh.geometry.boundingBox.getCenter(v);
+    v.applyMatrix4(mesh.matrixWorld);
+    return { p: [v.x, v.y, v.z], posed: false, sampled: 0, verts: n };
+  };
   rigRoot.traverse(x => {
     if (x.isMesh && vis(x) && !isDesc(x, root) && !WN.includes(x.name)) {
       rider.push(x.name || x.type);
-      x.geometry.computeBoundingBox();
-      const v = x.position.clone();
-      x.geometry.boundingBox.getCenter(v);
-      v.applyMatrix4(x.matrixWorld);
-      riderPos[x.name] = [v.x, v.y, v.z];
-      const dx = v.x - o[0], dy = v.y - o[1], dz = v.z - o[2];
+      const c = posedCentre(x);
+      riderPos[x.name] = c.p;
+      riderPoseInfo[x.name] = { posed: c.posed, sampled: c.sampled, verts: c.verts };
+      const dx = c.p[0] - o[0], dy = c.p[1] - o[1], dz = c.p[2] - o[2];
       riderLocal[x.name] = [+(dx * f[0] + dz * f[2]).toFixed(3), +dy.toFixed(3), +(dx * side[0] + dz * side[2]).toFixed(3)];
     }
   });
@@ -264,7 +285,9 @@ PIN = r"""
     frontDir: f.map(v => +v.toFixed(3)),
     distToRigM: +Math.hypot(pos[0] - o[0], pos[2] - o[2]).toFixed(2), fov: cam.fov,
     meshes: Object.keys(meshes).sort(),
-    riderMeshes: rider.length, riderNames: rider.slice(0, 8), riderLocalXZY: riderLocal,
+    riderMeshes: rider.length, riderNames: rider.slice(0, 8),
+    riderPoseAim: "posed skinned vertex centre (getVertexPosition), not bind-pose bbox",
+    riderPoseInfo: riderPoseInfo, riderLocalXZY: riderLocal,
     glass: glass,
     occluderHitsToRider: riderRays, riderInkInFrontOfGlass: riderInkInFront,
     pane_triangle_centres: paneTest,
@@ -275,6 +298,7 @@ PIN = r"""
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
                        cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+glb_sha = hashlib.sha256(open(GLB, "rb").read()).hexdigest() if os.path.exists(GLB) else "MISSING"
 payload = {}
 errors = []
 try:
@@ -314,6 +338,8 @@ try:
         "viewport": "390x844",
         "clicked": "#free-btn (title overlay dismissed)",
         "key": "3 -> setVeh('car') (Sedan GLB)",
+        "glb": "models/sedan/sedan.glb",
+        "glb_sha256": glb_sha,
         "camera": "live game camera pinned (camera.position.copy + lookAt hooks, fov 70); game loop still renders",
         "views": views,
         "errors": errors[:8],

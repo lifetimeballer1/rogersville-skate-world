@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -145,6 +146,140 @@ def test_missing_done_when_is_caught():
 def test_missing_section_is_caught():
     text = GOOD.split("## Sheet traps")[0]
     assert any("Sheet traps" in e for e in cms.check_spec_text(text))
+
+
+# --- glass pane matching and manifest regressions ---------------------------
+
+
+def _spec_text(name: str) -> str:
+    return (ROOT / "models" / "specs" / f"{name}.md").read_text(encoding="utf-8")
+
+
+def _row_line(text: str, name: str) -> str:
+    for line in text.splitlines():
+        if line.startswith(f"| {name} |"):
+            return line
+    raise AssertionError(f"row not found: {name}")
+
+
+def _drop_row(text: str, name: str) -> str:
+    line = _row_line(text, name)
+    return text.replace(line + "\n", "", 1)
+
+
+def _insert_after(text: str, anchor_name: str, new_line: str) -> str:
+    line = _row_line(text, anchor_name)
+    return text.replace(line + "\n", line + "\n" + new_line + "\n", 1)
+
+
+def _as_glass(row: str) -> str:
+    assert row.endswith("| hull |") or row.endswith("| detail |"), row
+    return row.rsplit("|", 2)[0] + "| glass |"
+
+
+def test_real_pickup_and_sedan_glass_specs_pass():
+    for name in ("pickup", "sedan"):
+        errs = cms.check_spec_text(_spec_text(name), name, ROOT)
+        assert errs == [], f"{name}: {errs}"
+
+
+def test_glass_m1_hulled_panel_moved_under_glass_is_caught():
+    # M1: move hulled Rear_Deck under Sedan_Glass as a glass row.
+    text = _spec_text("sedan")
+    row = _row_line(text, "Rear_Deck")
+    text = _drop_row(text, "Rear_Deck")
+    text = _insert_after(text, "Glass_Rear", _as_glass(row))
+    errs = cms.check_spec_text(text, "sedan", ROOT)
+    assert any("Rear_Deck" in e and "matches no GLB glass pane" in e for e in errs), errs
+
+
+def test_glass_m2a_fake_bumper_glass_row_is_caught():
+    # M2a: replace a real 12-tri pane with a fake 1.85 m Bumper_Glass row (sum unchanged).
+    text = _spec_text("sedan")
+    windshield = _row_line(text, "Windshield")
+    fake = ("| Bumper_Glass | fake glass | 1.85 × 0.06 × 0.06 | 0, 1, 2.2 | "
+            "#5F6E6E | 12 | glass |")
+    text = text.replace(windshield, fake, 1)
+    errs = cms.check_spec_text(text, "sedan", ROOT)
+    assert any("Bumper_Glass" in e and "matches no GLB glass pane" in e for e in errs), errs
+    assert any("pane" in e and "has no matching glass row" in e for e in errs), errs
+
+
+def test_glass_m3_windshield_tri_mismatch_is_caught():
+    # M3: real pane row, wrong triangle count (14 vs 12).
+    text = _spec_text("pickup").replace(
+        "| 0, 1.53, -1.595 | #7C8A88 | 12 | glass |",
+        "| 0, 1.53, -1.595 | #7C8A88 | 14 | glass |",
+        1,
+    )
+    errs = cms.check_spec_text(text, "pickup", ROOT)
+    assert any("Windshield: tris 14 != GLB pane" in e for e in errs), errs
+
+
+def test_glass_m5_side_pane_swapped_for_hull_rows_is_caught():
+    # M5: delete Glass_Side_L (24) and move Turn_Signal_L/R (12 each) under
+    # Pickup_Glass as glass; glass row sum stays 84.
+    text = _spec_text("pickup")
+    ts_l = _row_line(text, "Turn_Signal_L")
+    ts_r = _row_line(text, "Turn_Signal_R")
+    text = _drop_row(text, "Glass_Side_L")
+    text = _drop_row(text, "Turn_Signal_L")
+    text = _drop_row(text, "Turn_Signal_R")
+    text = _insert_after(text, "Glass_Side_R", _as_glass(ts_r))
+    text = _insert_after(text, "Glass_Side_R", _as_glass(ts_l))
+    errs = cms.check_spec_text(text, "pickup", ROOT)
+    assert any("Turn_Signal_L" in e and "matches no GLB glass pane" in e for e in errs), errs
+    assert any("Turn_Signal_R" in e and "matches no GLB glass pane" in e for e in errs), errs
+    assert any("pane" in e and "has no matching glass row" in e for e in errs), errs
+
+
+def test_glass_m6_zero_tri_fake_row_is_caught():
+    # M6: add a fake 1.85 m Bumper_Glass row with 0 tris under Pickup_Glass.
+    text = _spec_text("pickup")
+    fake = ("| Bumper_Glass | fake glass | 1.85 × 0.06 × 0.06 | 0, 1, 2.2 | "
+            "#7C8A88 | 0 | glass |")
+    text = _insert_after(text, "Glass_Side_R", fake)
+    errs = cms.check_spec_text(text, "pickup", ROOT)
+    assert any("Bumper_Glass: Tris must be > 0, got 0" in e for e in errs), errs
+
+
+def test_glass_m9_rebalanced_pane_tris_are_caught():
+    # M9: rebalance real rows 24 -> 20 and 24 -> 28; sum stays 84.
+    text = _spec_text("pickup")
+    text = text.replace(
+        "| -0.835, 1.525, -0.96 | #7C8A88 | 24 | glass |",
+        "| -0.835, 1.525, -0.96 | #7C8A88 | 20 | glass |",
+        1,
+    ).replace(
+        "| 0.835, 1.525, -0.96 | #7C8A88 | 24 | glass |",
+        "| 0.835, 1.525, -0.96 | #7C8A88 | 28 | glass |",
+        1,
+    )
+    errs = cms.check_spec_text(text, "pickup", ROOT)
+    assert any("Glass_Side_L: tris 20 != GLB pane" in e for e in errs), errs
+    assert any("Glass_Side_R: tris 28 != GLB pane" in e for e in errs), errs
+
+
+def test_glass_manifest_requires_glass_count_and_row_count():
+    base = _spec_text("pickup")
+    no_count = re.sub(
+        r"(- \[ \] Hull manifest: \d+ hull, \d+ detail), \d+ glass parts",
+        r"\1 parts",
+        base,
+        count=1,
+    )
+    done = no_count.split("## Done when")[1]
+    assert ", 4 glass parts" in base and ", 4 glass parts" not in done
+    errs = cms.check_spec_text(no_count, "pickup", ROOT)
+    assert any("must give ', G glass parts'" in e for e in errs), errs
+    no_rows = re.sub(
+        r"(- \[ \] Hull manifest: [^\n]*?) \(\d+ rows\)",
+        r"\1",
+        base,
+        count=1,
+    )
+    errs = cms.check_spec_text(no_rows, "pickup", ROOT)
+    assert any("must give '(T rows)'" in e for e in errs), errs
 
 
 if __name__ == "__main__":
