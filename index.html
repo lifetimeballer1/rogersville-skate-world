@@ -14,7 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffbe46'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23121822'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffbe46'/%3E%3C/svg%3E">
 <style>
   :root { --ink: #f6f3ec; --panel: rgba(14,18,22,.92); --accent: #ffbe46; }
-  html, body { margin: 0; height: 100%; background: #9db2bd; overflow: hidden;
+  html, body { margin: 0; height: 100%; background: #020203; overflow: hidden;
     font-family: -apple-system, system-ui, sans-serif; touch-action: none;
     -webkit-user-select: none; user-select: none; color: var(--ink); }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
@@ -309,6 +309,7 @@
     #load-screen .ls-label { margin-top: 12px; font-size: 11px; }
     #load-screen .ls-tip { display: none; }
   }
+
 
   /* ---------------------------------------------------------- title ---- */
   #title.overlay {
@@ -833,6 +834,98 @@
     body.survival-mode #greet-btn { bottom: calc(94px + env(safe-area-inset-bottom, 0px)) !important; }
     #use-btn { bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
   }
+
+  /* ------------------------------------- start menu = load screen ----
+     Tension 2026-12-19: start menu must not look completely different.
+     Same noir art (cloned picture, game.js), thin serif title, letterspaced
+     text menu, hairline rules, no panel, no yellow. Opaque: the world is
+     never visible loading behind the menu. */
+  #title.overlay { background: #020203; z-index: 30; transition: opacity .6s ease, visibility .6s; }
+  #title .title-bg { position: absolute; inset: 0; display: block; }
+  #title .title-bg img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  #title::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 92% at 50% 44%, transparent 52%, rgba(0,0,0,.72) 100%),
+      linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 62%, rgba(0,0,0,.55)); }
+  #title .panel { position: relative; z-index: 1; background: none !important; border: 0 !important; box-shadow: none !important;
+    border-radius: 0; max-width: 560px; width: min(92vw, 560px); text-align: center;
+    padding: 10px 18px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #title .panel::before, #title .panel::after { display: none; }
+  #title .panel h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400;
+    font-size: clamp(26px, 8.6vw, 54px); letter-spacing: .30em; text-indent: .30em;
+    line-height: 1.15; color: #f3eee1; margin: 0; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.9); }
+  #title .panel h1::after { content: none; }
+  #title .title-sub { margin-top: 14px; display: flex; align-items: center; justify-content: center;
+    gap: 16px; font-size: clamp(10px, 3.1vw, 15px); letter-spacing: .58em; text-indent: .58em; white-space: nowrap;
+    color: rgba(243,238,225,.88); }
+  #title .title-sub::before, #title .title-sub::after { content: ""; height: 1px;
+    width: clamp(34px, 11vw, 84px); background: linear-gradient(90deg, transparent, rgba(243,238,225,.55)); }
+  #title .title-sub::after { transform: scaleX(-1); }
+  #title .panel > p:first-of-type { margin: 26px auto 6px; max-width: 460px; font-size: 13px;
+    line-height: 1.6; letter-spacing: .04em; color: rgba(243,238,225,.78);
+    text-shadow: 0 1px 8px #000; }
+  #title .panel p.small { color: rgba(243,238,225,.55); letter-spacing: .04em;
+    text-shadow: 0 1px 8px #000; }
+  #title .panel #title-best { color: #f3eee1; }
+  #title .panel button { display: block; width: min(86vw, 420px); margin: 0 auto; min-height: 50px;
+    background: none; border: 0; border-bottom: 1px solid rgba(243,238,225,.22); border-radius: 0;
+    color: rgba(243,238,225,.92); font-size: 14px; font-weight: 500; letter-spacing: .34em;
+    text-indent: .34em; text-transform: uppercase; box-shadow: none;
+    text-shadow: 0 1px 8px #000; transition: color .2s, border-color .2s, text-shadow .2s; }
+  #title .panel button:hover, #title .panel button:focus-visible { background: none;
+    color: #fffaf0; border-bottom-color: rgba(255,246,214,.85);
+    text-shadow: 0 0 14px rgba(255,240,200,.65), 0 1px 8px #000; }
+  #title .panel button.big { min-height: 58px; margin-top: 18px; font-size: 16px; font-weight: 600;
+    color: #f6efdd; background: none; border: 0; border-top: 1px solid rgba(243,238,225,.35);
+    border-bottom: 1px solid rgba(243,238,225,.35); box-shadow: none; }
+  #title .panel .row { display: flex; justify-content: center; gap: 0; margin-top: 2px; }
+  #title .panel .row button { width: auto; flex: 0 1 210px; font-size: 11px; min-height: 46px; }
+  /* Survival-first copy: skate best sits with the skate modes, below
+     Begin · Survival; controls + attribution are two quiet lines. */
+  #title .panel .skate-best { margin: 12px 0 4px; font-size: 11.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(243,238,225,.5); }
+  #title .panel .title-controls { margin: 18px auto 0; max-width: 460px;
+    font-size: 11.5px; line-height: 1.55; color: rgba(243,238,225,.55); }
+  #title .panel .title-attr { font-size: 10px; color: rgba(243,238,225,.38); }
+  /* Landscape phones (844x390): the whole menu — title, intro, buttons,
+     controls — fits inside the panel with no scrolling and nothing
+     clipped. Overrides the older short-screen block above, which hid
+     the intro and controls paragraphs outright. */
+  @media (max-height: 500px) {
+    #title.overlay { padding: calc(8px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px)); }
+    /* Shifted left of centre so the courier/moon composition on the
+       right stays clear of the menu rules and CREDITS. */
+    #title .panel { width: min(94vw, 540px); max-width: 540px;
+      max-height: calc(100dvh - 16px); padding: 4px 14px;
+      margin-right: clamp(0px, 6vw, 56px); }
+    #title .panel h1 { font-size: clamp(22px, 6.6vh, 27px); }
+    #title .title-sub { margin-top: 5px; font-size: 9.5px; }
+    #title .panel > p:first-of-type { display: block; margin: 9px auto 0;
+      max-width: 520px; font-size: 12px; line-height: 1.45; }
+    #title .panel button { min-height: 38px; height: auto; font-size: 12.5px; }
+    #title .panel button.big { min-height: 44px; margin-top: 10px; font-size: 15px; }
+    #title .panel .row { margin-top: 2px; }
+    #title .panel .row button { min-height: 36px; height: auto; font-size: 10.5px; }
+    #title .panel .skate-best { margin: 6px 0 0; font-size: 10.5px; }
+    #title .panel > p:last-of-type { display: block; }
+    #title .panel .title-controls { margin: 8px auto 0; max-width: 520px;
+      font-size: 11px; line-height: 1.4; }
+    #title .panel .title-attr { font-size: 9.5px; }
+  }
+  /* Pause / over / credits share the noir menu language. */
+  .panel { background: rgba(4,5,6,.94); border: 1px solid rgba(243,238,225,.18);
+    border-radius: 4px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  .panel::before { background: linear-gradient(90deg, rgba(243,238,225,.7), transparent);
+    box-shadow: none; height: 1px; }
+  .panel h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400;
+    letter-spacing: .18em; text-transform: uppercase; }
+  .panel button.big { background: none; border: 1px solid rgba(243,238,225,.55);
+    color: #f6efdd; letter-spacing: .22em; text-indent: .22em; text-transform: uppercase;
+    box-shadow: none; font-weight: 600; }
+
+
 </style>
 
 <style id="hud-c-polished-survival">
@@ -979,18 +1072,19 @@
 
 <div id="title" class="overlay open">
   <div class="panel">
-    <h1>Rogersville Skate World</h1>
-    <p>Skate the real streets of Rogersville, Alabama. Ollie, spin and grind the storefront ledges; score 2,500 in two minutes for a made session.</p>
-    <p class="small">Best score: <strong id="title-best">0</strong></p>
+    <h1 aria-label="Rogersville Skate World">ROGERSVILLE</h1>
+    <div class="title-sub">AFTER THE QUIET</div>
+    <p class="title-intro">Ride out from 1295 Turner Lindsey. Search the nearby houses, get the sedan running, and build before dark.</p>
     <button class="big" id="survive-btn">Begin · Survival</button>
     <button id="play-btn">Skate · 2:00 run</button>
     <button id="free-btn">Free skate</button>
-    <p class="small">Sandbox survival: scavenge, build at the strip, and survive the night swarm. No timer.</p>
+    <p class="small skate-best">Skate best · <strong id="title-best">2:00 0 · Free 0</strong></p>
     <div class="row">
       <button data-cmp>Photo spots</button>
       <button id="credits-btn-title">Credits</button>
     </div>
-    <p class="small">Arrows or WASD to ride, G to walk on foot, Space to ollie, P to pause. On a phone steer with the stick, Go and Ollie on the right, Walk above them, and drag to look around. No Google imagery: the town is OSM, USGS lidar, Census and the local's photos.</p>
+    <p class="small title-controls">Phone: stick to steer, drag to look · Keys: WASD ride, G walk, Space ollie, P pause<br>
+      <span class="title-attr">Built from OpenStreetMap, USGS lidar and Census — no Google imagery.</span></p>
   </div>
 </div>
 
