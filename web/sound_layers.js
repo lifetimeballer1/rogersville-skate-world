@@ -131,6 +131,7 @@ const RADIO_BASE = { walk: 0.055, skate: 0.038, bike: 0.034, car: 0.028, pickup:
 export function mixLevels({
   speed = 0, surface = 'asphalt', mode = 'skate', grounded = true,
   playing = true, muted = false, elapsed = 99, weatherWind = 0,
+  indoor = false,
 } = {}) {
   const zero = {
     wheel: 0, creak: 0, wind: 0, radio: 0, duck: 0, speed01: 0,
@@ -162,8 +163,9 @@ export function mixLevels({
 
   // Wind: constant world base + speed, plus whatever the weather adds.
   // Cars move fast enough that wind takes over the top end.
+  const indoorMul = indoor ? 0.38 : 1;
   const wind = (0.035 + 0.16 * Math.pow(speed01, 1.5)
-    + 0.07 * clamp01(weatherWind)) * introFade(elapsed, 1.2, 2.2);
+    + 0.07 * clamp01(weatherWind)) * introFade(elapsed, 1.2, 2.2) * indoorMul;
   const windFreq = 300 + 750 * speed01 + 250 * clamp01(weatherWind);
 
   // Radio: close static, louder on foot. Ducked independently by the wheel
@@ -172,7 +174,7 @@ export function mixLevels({
   const duck = clamp01((wheel / 0.3) * 0.78 + speed01 * 0.22
     + clamp01(weatherWind) * 0.15);
   const radio = (RADIO_BASE[mode] || 0.034) * (1 - duck * 0.85)
-    * introFade(elapsed, 4, 2.5);
+    * introFade(elapsed, 4, 2.5) * (indoor ? 0.7 : 1);
 
   return {
     wheel, creak, wind, radio, duck, speed01,

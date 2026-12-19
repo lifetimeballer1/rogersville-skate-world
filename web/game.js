@@ -25,7 +25,7 @@ import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { createAmbientAir } from './ambient_air.js';
-import { createWeatherTeeth, splashVisual } from './weather_teeth.js'; // visual only: rain audio/thunder NOT wired (no sound work)
+import { createWeatherTeeth, createRainAudio, splashVisual } from './weather_teeth.js';
 import { createDreadController } from './dread.js';
 import { createComicLook } from './comic_look.js';
 import { createNoirToggle } from './noir_toggle.js';
@@ -81,6 +81,7 @@ import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximi
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
+import { createGameAudio, loadAudioPrefs } from './game_audio.js';
 import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
@@ -1128,9 +1129,8 @@ function tickRain(dt) {
 
 
 // ------------------------------------------------- atmosphere integration --
-// Slices 1+3+4-visual+5+7 wired as one system (2026-12-17 lighting/VFX
-// perfection; NO sound work — weather_teeth rain audio/thunder and dread
-// sound events stay dormant, never instantiated/played).
+// Slices 1+3+4+5+7 wired as one system. Rain audio, thunder and sparse
+// dread events play through the game audio engine when a context exists.
 // One grade composer writes fog/exposure/hemi/post; the weather applier
 // leans on fog/sun after it (tickUi runs after tickAtmosphere). Governor
 // sheds this whole layer first (atmosphereShed in applyVisualQuality).
@@ -1233,11 +1233,13 @@ function tickAtmosphere(dt) {
         storm: wx ? Math.max(wx.intensity || 0, (wx.rainRate || 0) * 0.9) : 0,
         health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
       });
-      // atmoDreadOut.event is a sound cue: intentionally not played.
+      if (atmoDreadOut.event && gameAudio) {
+        try { gameAudio.playDreadEvent(atmoDreadOut.event.kind); } catch (e) { /* optional */ }
+      }
       if (dressing && dressing.setDread) dressing.setDread(atmoDreadOut.dread);
       if (lighting && lighting.setDread) lighting.setDread(atmoDreadOut.dread);
     }
-    // Weather teeth (visual only).
+    // Weather teeth: visuals plus rain/thunder through the audio engine.
     let flash = 0, wetGrade = null;
     if (teeth) {
       atmoTeethOut = teeth.update(step, {
@@ -1246,9 +1248,20 @@ function tickAtmosphere(dt) {
         windDir: { x: 0.8, y: 0.6 },
         day: typeof raidDayNow === 'function' ? raidDayNow() : 1,
         phase: window.__rsw.timeOfDay || 'Noon',
+        roof01: playerIndoor() ? 1 : 0,
+        surface: surfaceSampler.sample(player.x, player.y).surface,
+        speed: player.v, mode: player.type,
+        muted, playing: state.mode === 'play',
       });
       flash = atmoTeethOut.flash || 0;
       wetGrade = atmoTeethOut.grade;
+      if (rainAudio && atmoTeethOut.events) {
+        for (const ev of atmoTeethOut.events) {
+          if (ev && ev.type === 'flash') {
+            try { rainAudio.thunder({ delayS: ev.thunderDelayS, distanceM: ev.distanceM }); } catch (e) {}
+          }
+        }
+      }
       // Splash rings near the player.
       if (splashMesh) {
         const sp = atmoTeethOut.splashes;
@@ -6936,6 +6949,10 @@ onClick('over-free-btn', () => startRun(false, false));
 onClick('quit-btn', () => quitToTitle());
 onClick('over-quit-btn', () => quitToTitle());
 onClick('mute-btn', () => toggleMute()); // touch path for M (pause panel)
+{
+  const vol = document.getElementById('vol-slider');
+  if (vol) vol.addEventListener('input', () => setAudioVolume(vol.value));
+}
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -6943,6 +6960,7 @@ if (pauseBtn) pauseBtn.addEventListener('click', () => {
 // Leaving the app pauses the run: the clock never runs off screen.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.mode === 'play') pauseGame();
+  else if (!document.hidden && gameAudio) gameAudio.resume();
 });
 
 // Drag to look round the player, wheel/pinch to zoom (also in photo mode).
@@ -7742,7 +7760,7 @@ function baseHouseSetDoor(open) {
   rebuildBaseColliders();
   refreshPalette();
   toast('Front door ' + (r.open ? 'open' : 'closed'), 1.6);
-  sound('build-gate');
+  sound(r.open ? 'door-open' : 'door-close');
   if (baseBuildUi && baseBuildUi.refresh) baseBuildUi.refresh();
   return true;
 }
@@ -8403,7 +8421,7 @@ function setGateOpen(piece, open) {
   if (open) gateOpenBySite[site.id][gateKeyOf(piece)] = true;
   else delete gateOpenBySite[site.id][gateKeyOf(piece)];
   if (!saveGateState()) noteSaveOutcome(false); // failure-only: success here does not verify the layout save
-  sound('build-gate');
+  sound(piece.type === 'door' ? (open ? 'door-open' : 'door-close') : 'build-gate');
   rebuildBaseColliders();
   startDoorSwing(piece, open);
   refreshPalette();
@@ -8493,7 +8511,11 @@ function tickDoorAnimation(dt) {
 function baseRotateSelected() {
   const fails0 = baseStorageFailures;
   const r = base.rotateSelected();
-  if (r && r.ok) { noteSaveOutcome(baseStorageFailures <= fails0); rebuildBaseColliders(); }
+  if (r && r.ok) {
+    noteSaveOutcome(baseStorageFailures <= fails0);
+    rebuildBaseColliders();
+    sound('build-rotate');
+  }
   return r;
 }
 // Phase D (§5): piece `hp` is stored but never damaged by the module and the
@@ -10662,35 +10684,69 @@ function tickUi(dt) {
 }
 
 let audio = null; // persistent graph, built once on the first Play tap
-let muted = false;
+const audioPrefs0 = loadAudioPrefs();
+let muted = !!audioPrefs0.muted;
+let gameAudio = null;
+let rainAudio = null;
 let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
 let walkPhase = 0, walkTick = 0; // footstep phase, half a Walk clip cycle per step
 const surfaceSampler = createSurfaceSampler(); // road centreline -> asphalt/gravel/grass
 
+function playerIndoor() {
+  try {
+    if (interiors && typeof interiors.interiorAt === 'function'
+        && interiors.interiorAt(player.x, player.y)) return true;
+  } catch (e) { /* optional */ }
+  try {
+    if (baseHouse && typeof baseHouse.worldDoor === 'function') {
+      const d = baseHouse.worldDoor();
+      const open = typeof baseHouse.isDoorOpen === 'function' ? baseHouse.isDoorOpen() : false;
+      if (d && open && Math.hypot(player.x - d.x, player.y - d.y) < 5.2) return true;
+    }
+  } catch (e) { /* optional */ }
+  return false;
+}
+
+function paintAudioUi() {
+  const mb = document.getElementById('mute-btn');
+  if (mb) {
+    mb.textContent = muted ? 'Sound: off' : 'Sound: on';
+    mb.setAttribute('aria-pressed', String(muted));
+  }
+  const sl = document.getElementById('vol-slider');
+  if (sl) sl.value = String(Math.round((gameAudio ? gameAudio.volume() : audioPrefs0.volume) * 100));
+}
+
+function ensureGameAudio() {
+  if (gameAudio) return gameAudio;
+  try {
+    gameAudio = createGameAudio({ seed: survivalProfile.seed });
+    gameAudio.bindLifecycle();
+    if (window.__rsw) {
+      window.__rsw.gameAudio = () => gameAudio.graphState();
+      window.__rsw.audioCtx = null;
+    }
+  } catch (e) { gameAudio = null; }
+  return gameAudio;
+}
+
 // Sound is a bonus, never a requirement: every call is guarded, and the audio
-// context is created on the Play tap (startRun) so iOS lets it run. One master
-// gain feeds the destination (M toggles it: muted). Persistent looped chains
-// (skate roll, bike tyre, car engine, traffic whoosh) are created once here
-// and only gain/frequency-managed per frame in rollSound(); one-shot heroes
-// (ollie pop, landing thud, chain clicks, bail) are short-lived nodes routed
-// through the same master, so a vehicle switch never leaks oscillators.
+// context is created on the Play tap (startRun) so iOS lets it run. Buses
+// (sfx / ambience / ui) feed a limited master so phone speakers stay clean.
 function initAudio() {
   try {
+    const engine = ensureGameAudio();
+    if (!engine) return;
+    engine.unlock();
+    if (window.__rsw) window.__rsw.audioCtx = engine.ctx;
     if (audio) {
-      if (audio.ctx.state === 'suspended') audio.ctx.resume();
+      engine.resume();
       return;
     }
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const master = ctx.createGain();
-    master.gain.value = muted ? 0 : 1;
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.24;
-    master.connect(comp); comp.connect(ctx.destination);
-    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    if (!engine.ready || !engine.ctx) return;
+    const ctx = engine.ctx;
+    const master = engine.ambienceBus() || engine.masterBus();
+    const buffer = engine.buffer;
     const loopNoise = (type, freq, q) => { // one persistent looped source per chain
       const src = ctx.createBufferSource();
       src.buffer = buffer; src.loop = true;
@@ -10705,43 +10761,49 @@ function initAudio() {
     const [trafBP, trafGain] = loopNoise('bandpass', 700, 0.6);
     // Engine: one saw + lowpass shared by sedan/pickup/suv (pitch range per
     // type in rollSound); a 9 Hz LFO adds the idle putt only at standstill.
-    const engine = ctx.createOscillator();
-    engine.type = 'sawtooth'; engine.frequency.value = 60;
+    const engineOsc = ctx.createOscillator();
+    engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 60;
     const engineLP = ctx.createBiquadFilter();
     engineLP.type = 'lowpass'; engineLP.frequency.value = 320; engineLP.Q.value = 2;
     const engineGain = ctx.createGain(); engineGain.gain.value = 0;
     const lfo = ctx.createOscillator();
     lfo.type = 'sine'; lfo.frequency.value = 9;
     const lfoGain = ctx.createGain(); lfoGain.gain.value = 0;
-    engine.connect(engineLP); engineLP.connect(engineGain); engineGain.connect(master);
+    engineOsc.connect(engineLP); engineLP.connect(engineGain); engineGain.connect(master);
     lfo.connect(lfoGain); lfoGain.connect(engineGain.gain);
-    engine.start(); lfo.start();
+    engineOsc.start(); lfo.start();
     // Layered soundscape (wheels by surface, creak, wind, bag radio) on the
-    // same master, so M mutes it with everything else. Optional: a failure
+    // ambience bus, so M mutes it with everything else. Optional: a failure
     // leaves the shipped skate-roll chain in charge.
     let layers = null;
     try { layers = createSoundLayers({ ctx, master, buffer, seed: survivalProfile.seed }); }
     catch (e) { layers = null; }
+    try { rainAudio = createRainAudio({ ctx, master, buffer, seed: survivalProfile.seed }); }
+    catch (e) { rainAudio = null; }
     audio = { ctx, master, buffer, skateBP, skateGain, bikeGain, trafBP, trafGain,
-              engine, engineLP, engineGain, lfoGain, layers };
+              engine: engineOsc, engineLP, engineGain, lfoGain, layers };
     if (layers) window.__rsw.soundLayers = () => layers.levels();
-    if (ctx.state === 'suspended') ctx.resume();
+    engine.resume();
+    paintAudioUi();
   } catch (e) {
     audio = null;
   }
 }
 
 function toggleMute() {
-  muted = !muted;
-  if (audio) try { audio.master.gain.setTargetAtTime(muted ? 0 : 1, audio.ctx.currentTime, 0.03); } catch (e) {}
-  // Touch path: the pause panel's Sound button reads back the current state.
-  const mb = document.getElementById('mute-btn');
-  if (mb) {
-    mb.textContent = muted ? 'Sound: off' : 'Sound: on';
-    mb.setAttribute('aria-pressed', String(muted));
-  }
+  const engine = ensureGameAudio();
+  muted = engine ? engine.toggleMute() : !muted;
+  try { if (buildSfx) buildSfx.setEnabled(!muted); } catch (e) {}
+  paintAudioUi();
   try { toast(muted ? 'Sound off (M)' : 'Sound on (M)', 1.2); } catch (e) {}
 }
+
+function setAudioVolume(value) {
+  const engine = ensureGameAudio();
+  if (engine) engine.setVolume(Number(value) / 100);
+  paintAudioUi();
+}
+try { ensureGameAudio(); paintAudioUi(); } catch (e) { /* audio stays optional */ }
 
 // Per-shot noise burst through a filter (ollie pop, landing/grind scrape, ticks).
 function noiseBurst(at, dur, peak, type, freq, q) {
@@ -10781,15 +10843,51 @@ function rollSound(dt) {
     const play = state.mode === 'play' && ctx.state === 'running';
     const grounded = trick.air <= 0.0001;
     const v = player.v, type = player.type;
+    const indoor = playerIndoor();
+    const surface = surfaceSampler.sample(player.x, player.y).surface;
+    surfaceSampler.setRoads(roadPaintSpecs);
     // Layered soundscape owns the skate wheels (by surface) plus creak,
     // wind and the bag radio; the old skate-roll chain is the fallback.
     if (audio.layers) {
-      surfaceSampler.setRoads(roadPaintSpecs);
       audio.layers.update(dt, {
         speed: v, mode: type, grounded: grounded && !grind,
-        surface: surfaceSampler.sample(player.x, player.y).surface,
-        playing: play, muted,
+        surface, playing: play, muted,
         weatherWind: weatherState ? weatherState.windBoost : 0,
+        indoor,
+      });
+    }
+    if (rainAudio) {
+      const duck = audio.layers && audio.layers.levels ? audio.layers.levels().duck : null;
+      rainAudio.update(dt, {
+        rainRate: weatherState ? weatherState.rainRate : 0,
+        roof01: indoor ? 1 : 0, surface, speed: v, mode: type,
+        playing: play, muted, duck01: duck,
+        wetness: teeth && teeth.state ? teeth.state().wetness : 0,
+      });
+    }
+    if (gameAudio) {
+      let hollowDist = Infinity, hollowCount = 0;
+      const swarm = survival && survival.swarm;
+      if (swarm && swarm.enemies && swarm.enemies.length) {
+        hollowCount = swarm.enemies.length;
+        for (const e of swarm.enemies) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d < hollowDist) hollowDist = d;
+        }
+      }
+      const day01 = (state.survival && survival && survival.night && survival.night.getProgress)
+        ? survival.night.getProgress() : 0.25;
+      gameAudio.update(dt, {
+        playing: play, muted, indoor, speed: v,
+        grinding: !!grind, searching: !!(state.survival && survival && survival.loot
+          && survival.loot.isSearching && survival.loot.isSearching()),
+        health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
+        hollowDist, hollowCount,
+        progress: day01, tod: window.__rsw.timeOfDay || '',
+        survival: !!state.survival,
+        dread: atmoDreadOut ? atmoDreadOut.dread : 0,
+        weatherWind: weatherState ? weatherState.windBoost : 0,
+        rain: weatherState ? weatherState.rainRate : 0,
       });
     }
     const skateOn = !audio.layers && play && type === 'skate' && grounded && !grind && v > 0.2;
@@ -10818,9 +10916,15 @@ function rollSound(dt) {
         const slot = Math.floor(walkPhase / Math.PI);
         if (slot > walkTick) {
           walkTick = slot;
-          const peak = 0.022 + 0.026 * clamp(wv / 2.1, 0, 1);
-          noiseBurst(t, 0.055, peak, 'bandpass', slot % 2 ? 520 : 460, 1.2);
-          thump(t, 0.065, peak * 0.8, slot % 2 ? 118 : 104, 58);
+          if (gameAudio) {
+            gameAudio.play('footstep', {
+              surface, indoor, speed: wv, slot,
+            });
+          } else {
+            const peak = 0.022 + 0.026 * clamp(wv / 2.1, 0, 1);
+            noiseBurst(t, 0.055, peak, 'bandpass', slot % 2 ? 520 : 460, 1.2);
+            thump(t, 0.065, peak * 0.8, slot % 2 ? 118 : 104, 58);
+          }
           if (comicVfx) {
             comicVfx.footstep(player.x, groundHeight(player.x, player.y) + 0.04, -player.y,
               0.55 + 0.45 * clamp(wv / 2.1, 0, 1));
@@ -10871,6 +10975,10 @@ function sound(kind, opt) {
     buildSoundLog.push(kind);
     if (buildSoundLog.length > 50) buildSoundLog.shift();
     window.__rsw.buildSoundLog = buildSoundLog;
+  }
+  if (gameAudio && gameAudio.ready) {
+    try { gameAudio.play(kind, opt || {}); } catch (e) { /* audio is optional */ }
+    return;
   }
   if (!audio) return;
   try {
@@ -12669,7 +12777,7 @@ function createSwarm() {
         e.hitCd = hollowHitInterval;
         state.health = Math.max(0, state.health - hollowDamage);
         if (survival && survival.hud) survival.hud.toast('Hollow hit you.', 1.2);
-        sound('bail');
+        sound('hurt');
         if (comicVfx) comicVfx.bloodSplatter(player.x, groundHeight(player.x, player.y) + 0.9, -player.y, 1.05);
         if (state.health <= 0) { finishRun('death'); return; } // swarm death = B+ death path (merge resolution)
       }
@@ -12799,6 +12907,7 @@ function handleSurvivalEvent(type, payload = {}) {
     const eff = data.effect || {};
     if (Number.isFinite(eff.health) && eff.health < 0) {
       state.health = Math.max(0, state.health + eff.health);
+      sound('hurt');
       const line = 'Hazard: ' + eff.health + ' health';
       try { if (survival && survival.hud) { survival.hud.toast(line, 2.2); survival.hud.setNeeds({ health: state.health, stamina: state.stamina, hunger: state.hunger, thirst: state.thirst }); } else toast(line, 2.2); } catch (e) {}
     }
@@ -12863,6 +12972,9 @@ function handleSurvivalEvent(type, payload = {}) {
       }
     }
   }
+  if (type === 'loot:search-start') sound('search');
+  if (type === 'loot:found') sound('pickup');
+  if (type === 'loot:pack-full') sound('empty');
   if (type === 'loot:searched' && siegeDirector && siegeDirectorReady) {
     try { siegeDirector.addHeat(Math.max(1, Math.round((Number(data.noiseRadius) || 12) / 12))); } catch (e) {}
   }
@@ -13181,7 +13293,14 @@ function initSurvival(poisData, siteData) {
     onboarding = createOnboarding();
     onboarding.load(survivalProfile.flags && survivalProfile.flags.buildFeel);
   }
-  if (!buildSfx) buildSfx = createBuildSfx();
+  if (!buildSfx) {
+    initAudio();
+    buildSfx = createBuildSfx({
+      getContext: () => (gameAudio && gameAudio.ctx) || (audio && audio.ctx) || null,
+      getMaster: () => (gameAudio && gameAudio.sfxBus()) || (audio && audio.master) || null,
+    });
+    if (gameAudio) buildSfx.setEnabled(!gameAudio.isMuted());
+  }
 
   const objectives = createObjectives({
     steps: SURVIVAL_STEPS,
