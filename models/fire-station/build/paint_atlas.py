@@ -30,6 +30,9 @@ MORTAR = (154, 126, 104)
 CREAM = ((172, 160, 134), (142, 130, 106), (108, 98, 80))
 CONC = ((148, 146, 138), (120, 118, 110), (92, 91, 85))
 SLATE = ((154, 161, 167), (128, 135, 141), (102, 109, 115))
+SLATE_INK = (88, 94, 100)   # roof-tile hatch ink, L ~ 92 >= 60 (G9)
+GREY = ((132, 136, 130), (104, 108, 103), (78, 82, 78))
+INT_DARK = ((96, 82, 71), (74, 63, 55), (56, 49, 43))
 STEEL = ((148, 151, 145), (116, 119, 114), (86, 89, 84))
 BRASS = ((194, 158, 82), (162, 126, 56), (116, 90, 40))
 TRUCK = ((188, 102, 82), (160, 74, 60), (122, 52, 42))
@@ -40,7 +43,7 @@ RED = ((202, 102, 84), (170, 68, 54), (132, 50, 40))
 MAIL = ((126, 128, 130), (98, 100, 102), (72, 74, 76))
 TANK = ((158, 155, 146), (130, 127, 118), (100, 97, 90))
 SLAT = ((158, 144, 118), (124, 112, 92), (90, 80, 66))
-BG = (98, 96, 92)
+BG = (90, 88, 84)
 
 
 class T:
@@ -187,7 +190,7 @@ def concrete_tile(t, ramp=CONC, joints=2):
         t.hatch(t.mask(rects=dark), spacing=5.5, ang=-45.0)
 
 
-def slate_tile(t, seams, rows, ramp=SLATE, spacing=5.0):
+def slate_tile(t, seams, rows, ramp=SLATE, spacing=5.0, ink=SLATE_INK):
     t.fill(ramp[1])
     dark = []
     seq = (0, 1, 2, 1, 0)
@@ -210,7 +213,7 @@ def slate_tile(t, seams, rows, ramp=SLATE, spacing=5.0):
     for i in range(1, seams):
         t.line([(i / float(seams), 0.0), (i / float(seams), 1.0)], ramp[2], 1.6)
     if dark:
-        t.hatch(t.mask(rects=dark), spacing=spacing, ang=-45.0)
+        t.hatch(t.mask(rects=dark), c=ink, spacing=spacing, ang=-45.0)
 
 
 def window_tile(t, ramp=GLASS):
@@ -285,22 +288,33 @@ def baydoor_tile(t):
 
 
 def rolldoor_tile(t):
-    t.fill(CREAM[1])
+    """Raised bay 2 roll-up door: 2 rows of 5 cream panels, curved bottom edge, "2" in the lower row."""
+    t.fill(CREAM[2])
     dark = []
-    for i in range(5):
-        v0 = i / 5.0
-        k = (0, 1, 2, 1, 0)[i]
-        t.rect(0.0, v0 + 0.008, 1.0, v0 + 0.19, CREAM[k])
-        if k == 2:
-            dark.append((0.0, v0 + 0.008, 1.0, v0 + 0.19))
-        t.line([(0.0, v0 + 0.196), (1.0, v0 + 0.196)], CREAM[2], 1.6)
+    cols = 5
+    for r in range(2):
+        v0 = 0.04 + r * 0.38
+        v1 = v0 + 0.34
+        for c in range(cols):
+            u0 = 0.02 + c * 0.192
+            u1 = u0 + 0.176
+            k = (0, 1, 2, 1, 0)[(r * 3 + c * 2) % 5]
+            t.rect(u0, v0, u1, v1, CREAM[k])
+            if k == 2:
+                dark.append((u0, v0, u1, v1))
+        t.line([(0.0, v1 + 0.008), (1.0, v1 + 0.008)], CREAM[2], 1.6)
+    # curved bottom edge of the roll-up door: arc dips down in the middle
+    arc = [(u / 32.0, 0.78 + 0.18 * math.sin(math.pi * u / 32.0)) for u in range(33)]
+    t.poly(arc + [(1.0, 1.0), (0.0, 1.0)], CREAM[2])
+    t.line(arc, INK, 1.6)
     if dark:
         t.hatch(t.mask(rects=dark), spacing=4.5)
     try:
-        f2 = ImageFont.truetype(FONT_BOLD, max(10, int(t.h * 0.55)))
+        f2 = ImageFont.truetype(FONT_BOLD, max(10, int(t.h * 0.40)))
     except Exception:
         f2 = ImageFont.load_default()
-    t.d.text((t.w * 0.5, t.h * 0.5), "2", font=f2, fill=INK, anchor="mm")
+    t.d.text((t.w * 0.5, t.h * 0.60), "2", font=f2, fill=CREAM[0], anchor="mm",
+             stroke_width=1, stroke_fill=INK)
     snap(t, [CREAM[0], CREAM[1], CREAM[2], INK])
 
 
@@ -331,34 +345,47 @@ def sign_tile(t):
 
 
 def emblem_tile(t):
-    """Cream plaque, red Maltese cross, round brass medallion in the middle."""
+    """Cream plaque, red Maltese cross (4 broad flared arms with V notches) and a
+    round brass medallion in the middle."""
     t.fill(CREAM[1])
-    t.rect(0.0, 0.0, 1.0, 0.40, CREAM[0])
-    t.rect(0.0, 0.76, 1.0, 1.0, CREAM[2])
-    t.hatch(t.mask(rects=[(0.0, 0.76, 1.0, 1.0)]), spacing=4.5)
-    cx, cy = 0.5, 0.5
-    px = t.h / float(t.w)   # same physical radius in u and v
-    py = 1.0
-    for ang in (45, 135, 225, 315):
+    t.rect(0.0, 0.0, 1.0, 0.22, CREAM[0])
+    t.rect(0.0, 0.82, 1.0, 1.0, CREAM[2])
+    t.hatch(t.mask(rects=[(0.0, 0.82, 1.0, 1.0)]), spacing=4.5)
+    W, H = float(t.w), float(t.h)
+    cx, cy = W * 0.5, H * 0.5
+    R = H * 0.43
+    r0, w0 = H * 0.05, H * 0.06
+    r1, w1, notch = R, H * 0.19, H * 0.065
+    for ang in (0, 90, 180, 270):
         a = math.radians(ang)
         ca, sa = math.cos(a), math.sin(a)
-        nx, ny = -sa, ca
-        r0, r1 = 0.08, 0.42
-        w0, w1, notch = 0.06, 0.17, 0.13
-        pts = [
-            (cx + (ca * r0 - nx * w0) * px, cy + (sa * r0 - ny * w0) * py),
-            (cx + (ca * r1 - nx * w1) * px, cy + (sa * r1 - ny * w1) * py),
-            (cx + (ca * (r1 - notch)) * px, cy + (sa * (r1 - notch)) * py),
-            (cx + (ca * r1 + nx * w1) * px, cy + (sa * r1 + ny * w1) * py),
-            (cx + (ca * r0 + nx * w0) * px, cy + (sa * r0 + ny * w0) * py),
-        ]
+        loc = [(r0, -w0), (r1, -w1), (r1 - notch, 0.0), (r1, w1), (r0, w0)]
+        pts = [((cx + ca * r - sa * w) / W, (cy + sa * r + ca * w) / H) for r, w in loc]
         t.poly(pts, RED[1])
         t.line(pts + [pts[0]], INK, 1.0)
-    ru, rv = 0.17 * px, 0.17 * py
-    t.disc(cx, cy, ru, rv, BRASS[0])
-    t.ring(cx, cy, ru, rv, INK, 1.0)
-    t.disc(cx, cy, 0.10 * px, 0.10 * py, BRASS[1])
-    t.disc(cx, cy, 0.04 * px, 0.04 * py, RED[2])
+    rpx = H * 0.165
+    ru, rv = rpx / W, rpx / H
+    t.disc(0.5, 0.5, ru, rv, BRASS[0])
+    t.ring(0.5, 0.5, ru, rv, INK, 1.2)
+    t.disc(0.5, 0.5, ru * 0.72, rv * 0.72, BRASS[1])
+    t.disc(0.5, 0.5, ru * 0.34, rv * 0.34, RED[2])
+
+
+def glass_tile(t):
+    """Flat glass pane tile: 3 glass tones plus a dark sill band."""
+    t.fill(GLASS[1])
+    t.rect(0.0, 0.0, 1.0, 0.28, GLASS[0])
+    t.rect(0.0, 0.70, 1.0, 1.0, GLASS[2])
+    t.hatch(t.mask(rects=[(0.0, 0.70, 1.0, 1.0)]), spacing=4.5)
+    t.rect(0.46, 0.0, 0.54, 1.0, CREAM[2])
+    t.rect(0.0, 0.40, 1.0, 0.46, CREAM[2])
+
+
+def step_tile(t):
+    """Concrete step / pad: mid band on top, dark band below, hatch on the dark band only."""
+    t.fill(CONC[1])
+    t.rect(0.0, 0.50, 1.0, 1.0, CONC[2])
+    t.hatch(t.mask(rects=[(0.0, 0.50, 1.0, 1.0)]), spacing=4.5, ang=-45.0)
 
 
 def redbox_tile(t):
@@ -453,8 +480,8 @@ def mailbox_tile(t):
     t.rect(0.24, 0.74, 0.76, 0.80, CREAM[1])
 
 
-def interior_tile(t):
-    t.fill(INTERIOR[2])
+def interior_tile(t, ramp=INT_DARK):
+    t.fill(ramp[2])
     rows, cols = 12, 6
     seq = (0, 1, 2, 1, 0)
     dark = []
@@ -467,11 +494,58 @@ def interior_tile(t):
             if u1c - u0c < 0.01:
                 continue
             k = seq[(r * 3 + c * 2) % 5]
-            t.rect(u0c, v0 + 0.004, u1c, v1 - 0.004, INTERIOR[k])
+            t.rect(u0c, v0 + 0.004, u1c, v1 - 0.004, ramp[k])
             if k == 2:
                 dark.append((u0c, v0 + 0.004, u1c, v1 - 0.004))
     if dark:
         t.hatch(t.mask(rects=dark), spacing=5.0)
+
+
+def door_grey_tile(t):
+    """Plain grey door leaf (no glazing, no green)."""
+    ramp = GREY
+    t.fill(ramp[1])
+    t.rect(0.0, 0.0, 1.0, 0.10, CREAM[1])
+    t.rect(0.06, 0.10, 0.94, 0.96, ramp[2])
+    t.rect(0.10, 0.13, 0.90, 0.94, ramp[1])
+    t.poly([(0.10, 0.13), (0.50, 0.13), (0.28, 0.94), (0.10, 0.94)], ramp[0])
+    dark = [(0.50, 0.13), (0.90, 0.13), (0.90, 0.94), (0.62, 0.94)]
+    t.poly(dark, ramp[2])
+    t.rect(0.22, 0.24, 0.78, 0.74, ramp[0])
+    t.rect(0.22, 0.50, 0.78, 0.74, ramp[2])
+    t.line([(0.22, 0.50), (0.78, 0.50)], INK, 1.4)
+    t.line([(0.22, 0.74), (0.78, 0.74)], INK, 1.4)
+    t.rect(0.14, 0.84, 0.86, 0.90, ramp[2])
+    t.hatch(t.mask(polys=[dark]), spacing=5.0)
+
+
+def hose_rack_tile(t, ramp=((88, 76, 66), (66, 57, 50), (48, 42, 37))):
+    """Dark bay recess wall tile with a painted hose rack and red hose coil."""
+    t.fill(ramp[1])
+    rows, cols = 6, 4
+    seq = (0, 1, 2, 1, 0)
+    dark = []
+    for r in range(rows):
+        v0, v1 = r / float(rows), (r + 1) / float(rows)
+        off = 0.5 / cols if r % 2 else 0.0
+        for c in range(-1, cols + 1):
+            u0, u1 = (c + off) / cols, (c + 1 + off) / cols
+            u0c, u1c = max(0.0, u0 + 0.004), min(1.0, u1 - 0.004)
+            if u1c - u0c < 0.01:
+                continue
+            k = seq[(r * 3 + c * 2) % 5]
+            t.rect(u0c, v0 + 0.004, u1c, v1 - 0.004, ramp[k])
+            if k == 2:
+                dark.append((u0c, v0 + 0.004, u1c, v1 - 0.004))
+    if dark:
+        t.hatch(t.mask(rects=dark), spacing=5.0)
+    # rack: two steel brackets and a red coiled hose
+    t.rect(0.16, 0.16, 0.20, 0.84, STEEL[2])
+    t.rect(0.80, 0.16, 0.84, 0.84, STEEL[2])
+    t.rect(0.16, 0.38, 0.84, 0.42, STEEL[2])
+    for rr, c in ((0.20, RED[2]), (0.145, RED[2]), (0.09, RED[2])):
+        t.ring(0.5, 0.60, rr * 0.9, rr * 1.35, c, 3.0, n=36)
+    t.rect(0.46, 0.18, 0.54, 0.32, STEEL[2])
 
 
 def paint_tile(name, t):
@@ -496,12 +570,16 @@ def paint_tile(name, t):
         baydoor_tile(t)
     elif name == "Bay2_RollDoor":
         rolldoor_tile(t)
-    elif name in ("Bay2_Wall_A", "Bay2_Wall_B", "Bay2_Back", "Bay2_Ceiling"):
+    elif name == "Bay2_Wall_A":
+        hose_rack_tile(t)
+    elif name in ("Bay2_Wall_B", "Bay2_Back", "Bay2_Ceiling"):
         interior_tile(t)
     elif name == "Truck_Body":
         truck_tile(t)
     elif name in ("Ped_Door_A", "Ped_Door_B"):
         door_tile(t, DOOR)
+    elif name == "Side_Door_E2":
+        door_grey_tile(t)
     elif name.startswith("Side_Door_") or name in ("Back_Door", "Rear_Door_W"):
         door_tile(t, DOOR, side=True)
     elif name == "Tower_Hatch":
@@ -525,16 +603,23 @@ def paint_tile(name, t):
         emblem_tile(t)
     elif name == "Foundation":
         concrete_tile(t, joints=2)
-    elif name in ("Step_E1", "Step_E2", "Step_Ped_1", "Step_Ped_2", "Pad_Gen"):
-        concrete_tile(t, joints=0)
+    elif name in ("Step_E1", "Step_E2", "Step_E1b_Low", "Step_E2b_Low", "Step_Ped_1", "Step_Ped_2",
+                  "Step_Rear_W", "Step_Back", "Pad_Gen"):
+        step_tile(t)
     elif name == "Generator":
         generator_tile(t)
     elif name == "Tank":
         tank_tile(t)
     elif name == "Tower_Drum":
         drum_tile(t)
-    elif name in ("Tower_Vent", "Tower_Vent_F", "Louver_E"):
+    elif name in ("Tower_Vent", "Tower_Vent_F", "Louver_E", "Low_Vent_W"):
         louver_tile(t)
+    elif name == "Win_Front_Up":
+        glass_tile(t)
+    elif name == "Win_Front_Up_Board":
+        stone_tile(t, 3)
+    elif name in L.LINTEL_SILL or name in ("Lintel_Bay1", "Lintel_Bay2"):
+        stone_tile(t, 3 if t.w >= 48 else 2)
     elif name in ("Tower_Rail_F", "Tower_Rail_B", "Tower_Rail_W", "Tower_Rail_E",
                   "Tower_MidRail_F", "Tower_MidRail_B", "Tower_MidRail_W", "Tower_MidRail_E",
                   "Tower_Post_1", "Tower_Post_2", "Tower_Post_3", "Tower_Post_4",
@@ -543,7 +628,8 @@ def paint_tile(name, t):
                   "Tower_Deck", "Tower_Hoop_1", "Tower_Hoop_2", "Tower_Hoop_3",
                   "Tower_Finial_Rod", "Saddle_1", "Saddle_2", "Tank_Cap", "Lamp_Front_Arm",
                   "Lamp_E_Arm", "Lamp_E2_Arm", "Front_Lamp_1", "Front_Lamp_2",
-                  "Downspout_E1", "Downspout_E2", "Hopper_E1", "Hopper_E2", "Conduit_F"):
+                  "Downspout_E1", "Downspout_E2", "Hopper_E1", "Hopper_E2", "Conduit_F",
+                  "Downspout_E1_Shoe", "Downspout_E2_Shoe"):
         band3_h(t, STEEL, 0.32, 0.70)
     else:
         raise RuntimeError("no painter for " + name)

@@ -6,7 +6,7 @@
 # save a clean single-scene editable blend after each step; STAGE=5 adds the
 # preserved-name empties, the merged 0.030 m ink shell, writes the clean
 # single-scene blend, joins the paint mesh and exports the GLB.
-# 121 parts (121 hull, 0 detail), 3384 paint + 3384 ink tris, 2 draws,
+# 155 parts (155 hull, 0 detail), 3804 paint + 3804 ink tris, 2 draws,
 # 2 mats, building class ink 0.030 m. Root node fire-station.
 import bpy
 import bmesh
@@ -220,10 +220,10 @@ def clamp01(x):
 
 
 def assign_uv(obj, p, rect):
-    """Box-projected UV over the whole part AABB: every face samples its tile
-    continuously across ring facets (no repeated tiles), u left-to-right as
-    seen from outside, v top-down, so brick courses, panels and sign art stay
-    upright and unmirrored."""
+    """Per-face uniform-fit UV: every face gets the same texel scale in u and v
+    (constant texel density, anisotropy 1.0) and is fitted and centred inside
+    its tile rect, so u left-to-right as seen from outside and v top-down:
+    brick courses, panel rows and sign art stay upright and unmirrored."""
     me = obj.data
     for layer in list(me.uv_layers):
         me.uv_layers.remove(layer)
@@ -231,31 +231,42 @@ def assign_uv(obj, p, rect):
     me.uv_layers.active = uv
     uv.active_render = True
     vs = me.vertices
-    xs = [v.co.x for v in vs]; ys = [v.co.z for v in vs]; zs = [-v.co.y for v in vs]
-    xmin, xmax = min(xs), max(xs); ymin, ymax = min(ys), max(ys); zmin, zmax = min(zs), max(zs)
     x0, y0, x1, y1 = rect
     tw, th = float(x1 - x0), float(y1 - y0)
     pad = 1.0
     for poly in me.polygons:
         nb = poly.normal
         nx, ny, nz = nb.x, nb.z, -nb.y
+        coords = []
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
             sx_, sy_, sz_ = co.x, co.z, -co.y
             if abs(nx) >= abs(ny) and abs(nx) >= abs(nz):
-                fw, fh = zmax - zmin, ymax - ymin
-                pp = (sz_ - zmin) if nx < 0 else (zmax - sz_)
-                qq = ymax - sy_
+                a = sz_ if nx < 0 else -sz_
+                b = -sy_
             elif abs(ny) >= abs(nz):
-                fw, fh = xmax - xmin, zmax - zmin
-                pp = sx_ - xmin
-                qq = sz_ - zmin
+                a = sx_
+                b = sz_
             else:
-                fw, fh = xmax - xmin, ymax - ymin
-                pp = (xmax - sx_) if nz < 0 else (sx_ - xmin)
-                qq = ymax - sy_
-            px = x0 + pad + clamp01(pp / max(fw, 1e-6)) * (tw - 2.0 * pad)
-            py = y0 + pad + clamp01(qq / max(fh, 1e-6)) * (th - 2.0 * pad)
+                a = -sx_ if nz < 0 else sx_
+                b = -sy_
+            coords.append((li, a, b))
+        av = [c[1] for c in coords]
+        bv = [c[2] for c in coords]
+        amin, amax = min(av), max(av)
+        bmin, bmax = min(bv), max(bv)
+        aw, ah = amax - amin, bmax - bmin
+        cand = []
+        if aw > 1e-6:
+            cand.append((tw - 2.0 * pad) / aw)
+        if ah > 1e-6:
+            cand.append((th - 2.0 * pad) / ah)
+        s = min(cand)
+        ox = x0 + pad + ((tw - 2.0 * pad) - aw * s) * 0.5
+        oy = y0 + pad + ((th - 2.0 * pad) - ah * s) * 0.5
+        for li, a, b in coords:
+            px = ox + (a - amin) * s
+            py = oy + (b - bmin) * s
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 

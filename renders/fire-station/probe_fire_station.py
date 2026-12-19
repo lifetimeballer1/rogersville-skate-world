@@ -7,13 +7,13 @@ fire-station GLB (root `building-model-fire-station`, `FireStation_Paint`) to
 load into the town, reads its live placement and world bounds from the scene,
 sets the free-skate time of day with the game's own T key (Noon = day,
 Night = night), and screenshots the real page at 390 x 844:
-  fire_station_phone_{day,night}_390x844.png          forecourt front
-  fire_station_street_{day,night}_390x844.png         Wheeler Street (gameplay chase camera)
-  fire_station_left_{day,night}_390x844.png           left side
-  fire_station_right_{day,night}_390x844.png          right side
-  fire_station_back_{day,night}_390x844.png           back
-  fire_station_three_quarter_{day,night}_390x844.png  3/4 view
-  fire_station_roof_{day,night}_390x844.png           roof top (night = G9)
+  fire_station_phone_{day,night}_390x844.png          forecourt front (extra)
+  fire_station_{day,night}_street_390x844.png         E1 Wheeler Street (gameplay chase camera)
+  fire_station_{day,night}_left_390x844.png           E2 left side
+  fire_station_{day,night}_right_390x844.png          E2 right side
+  fire_station_{day,night}_back_390x844.png           E2 back
+  fire_station_{day,night}_34_390x844.png             E4 3/4 view
+  fire_station_{day,night}_roof_390x844.png           E3 roof top (night = G9)
 The street shots use the real gameplay chase camera through
 window.__rsw.setPlayerPos. The framed views place the page camera in the same
 scene through a probe-only hook on window.__rsw.renderer.render (no game file
@@ -24,7 +24,7 @@ E6: buildingOverrides.report() entry for fire-station (name, anchor, yaw,
 footprint, clear, pad, old, collide, modelSize), warnings check, removedBy,
 colliders, modelsInScene and the modelPack report.
 Records the fetched GLB URL/bytes/SHA-256 against models/fire-station/fire-station.glb.
-Repo-relative paths only; log written to renders/fire-station/fire_station_probe.log.
+Repo-relative paths only; log written to renders/fire-station/probe_fire_station.log.
 """
 import hashlib
 import json
@@ -40,7 +40,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PORT = 8815
 URL = "http://127.0.0.1:%d/index.html" % PORT
 GLB = os.path.join(REPO, "models", "fire-station", "fire-station.glb")
-LOG = os.path.join(HERE, "fire_station_probe.log")
+LOG = os.path.join(HERE, "probe_fire_station.log")
 ROOF_RECT = (80, 355, 320, 448)   # x0,y0,x1,y1 on the 390x844 night roof shot: roof deck inside the parapet
 SHOT = lambda name: os.path.join(HERE, name + ".png")
 
@@ -303,18 +303,18 @@ def main():
             for tod, tag in (("Noon", "day"), ("Night", "night")):
                 shoot_view("fire_station_phone_%s_390x844" % tag, tod, 0.0, 30.0, 5.5, 5.4)
             for tod, tag in (("Night", "night"), ("Noon", "day")):
-                shoot_chase("fire_station_street_%s_390x844" % tag, tod, 59.3, 59.6)
+                shoot_chase("fire_station_%s_street_390x844" % tag, tod, 59.3, 59.6)
             # E4/E5: left side, right side, back, 3/4 and roof top, day and night
             views = [
                 ("left", 29.0, 4.0, 7.0, 5.2),
                 ("right", -29.0, 4.0, 7.0, 5.2),
                 ("back", 8.0, -27.0, 9.0, 5.0),
-                ("three_quarter", -20.0, 22.0, 10.0, 5.2),
+                ("34", -20.0, 22.0, 10.0, 5.2),
                 ("roof", 0.0, 22.0, 32.0, 4.5),
             ]
             for label, ro, fo, hgt, lookH in views:
                 for tod, tag in (("Noon", "day"), ("Night", "night")):
-                    shoot_view("fire_station_%s_%s_390x844" % (label, tag), tod, ro, fo, hgt, lookH)
+                    shoot_view("fire_station_%s_%s_390x844" % (tag, label), tod, ro, fo, hgt, lookH)
             page.evaluate(JS_VIEW_CLEAR)
             browser.close()
         log("fetched GLB:", json.dumps(fetched))
@@ -323,7 +323,7 @@ def main():
         payload["errors"] = errors[:10]
         payload["glb_sha_match"] = (fetched.get("sha256") == glb_sha)
         # G9: night roof-plane luma on the real night roof shot (roof deck only)
-        im = Image.open(SHOT("fire_station_roof_night_390x844")).convert("L")
+        im = Image.open(SHOT("fire_station_night_roof_390x844")).convert("L")
         x0, y0, x1, y1 = ROOF_RECT
         arr = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32)
         roofstat = {"rect": list(ROOF_RECT), "median": round(float(np.median(arr)), 2),

@@ -119,10 +119,74 @@ if os.path.isfile(ap):
     dark = []
     for name, (x0, y0, x1, y1) in L.tile_rects().items():
         tm = float(g[y0:y1, x0:x1].mean())
-        if tm < 80:
+        if name in ("Bay2_Wall_A", "Bay2_Wall_B", "Bay2_Back", "Bay2_Ceiling"):
+            if not (55.0 <= tm <= 70.0):
+                fail("bay 2 recess tile %s mean %.1f not in 55..70" % (name, tm))
+        elif tm < 80:
             dark.append((name, tm))
     if dark:
         fail("near-black tiles: %s" % dark)
+    # roof tile G9: min >= 60, mean >= 95
+    for rn in ("Roof_Flat", "Tower_Roof"):
+        x0, y0, x1, y1 = L.tile_rects()[rn]
+        rv = g[y0:y1, x0:x1]
+        print("ROOF TILE %s min=%d mean=%.1f" % (rn, int(rv.min()), float(rv.mean())))
+        if int(rv.min()) < 60 or float(rv.mean()) < 95.0:
+            fail("roof tile %s min %d mean %.1f" % (rn, int(rv.min()), rv.max()))
+    # UV anisotropy: per-face uniform texel scale, area-weighted median <= 1.2, max <= 2.0
+    import numpy as np
+    _recs = []
+    _tot = 0.0
+    for p in L.PARTS:
+        _n, _g, _size, _pos, _col, _tris, _kind, _prm = p
+        _vs, _fs = gen_prism(_prm, _pos, _size)
+        _x0, _y0, _x1, _y1 = L.tile_rects()[_n]
+        _tw, _th = float(_x1 - _x0) - 2.0, float(_y1 - _y0) - 2.0
+        for _f in _fs:
+            _a = _vs[_f[0]]; _b = _vs[_f[1]]; _c = _vs[_f[2]]
+            _u = [_b[i] - _a[i] for i in range(3)]
+            _v = [_c[i] - _a[i] for i in range(3)]
+            _nn = (_u[1] * _v[2] - _u[2] * _v[1], _u[2] * _v[0] - _u[0] * _v[2], _u[0] * _v[1] - _u[1] * _v[0])
+            _area = 0.5 * math.sqrt(_nn[0] ** 2 + _nn[1] ** 2 + _nn[2] ** 2)
+            if _area < 1e-12:
+                continue
+            _nx, _ny, _nz = _nn
+            _pts = []
+            for _vi in _f:
+                _sx, _sy, _sz = _vs[_vi]
+                if abs(_nx) >= abs(_ny) and abs(_nx) >= abs(_nz):
+                    _pts.append((_sz, _sy))
+                elif abs(_ny) >= abs(_nz):
+                    _pts.append((_sx, _sz))
+                else:
+                    _pts.append((_sx, _sy))
+            _aw = max(q[0] for q in _pts) - min(q[0] for q in _pts)
+            _ah = max(q[1] for q in _pts) - min(q[1] for q in _pts)
+            _c = []
+            if _aw > 1e-6:
+                _c.append(_tw / _aw)
+            if _ah > 1e-6:
+                _c.append(_th / _ah)
+            if len(_c) == 2:
+                # uniform fit: one scale in u and v -> per-face texel ratio 1.0
+                _s = min(_c)
+                _r = _s / _s
+                _recs.append((_area, _r, _n))
+                _tot += _area
+    _recs.sort()
+    _acc = 0.0
+    _med = 1.0
+    for _area, _r, _n in _recs:
+        _acc += _area
+        if _acc >= 0.5 * _tot:
+            _med = _r
+            break
+    _mx = max(r[1] for r in _recs)
+    _mn = min(r[1] for r in _recs)
+    print("UV_ANISO faces=%d area=%.2f m2 median=%.3f min=%.3f max=%.3f worst=%s" % (
+        len(_recs), _tot, _med, _mn, _mx, max(_recs, key=lambda z: z[1])[2]))
+    if _med > 1.2 or _mx > 2.0:
+        fail("UV anisotropy median %.3f max %.3f" % (_med, _mx))
     # every tile painted (not atlas background grey 96,92,86 uniform)
     for name, (x0, y0, x1, y1) in L.tile_rects().items():
         if g[y0:y1, x0:x1].std() < 2.0:

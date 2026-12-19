@@ -1,7 +1,9 @@
 """Palette lineup: fire-station next to farmhouse and town-hall (two rebuilt
 buildings from the other set), day and night, in the game's light presets.
 Runs renders/fire-station/lineup.html in Playwright (software WebGL) and
-writes renders/fire-station/lineup_day.png and lineup_night.png.
+writes renders/fire-station/lineup_day.png / lineup_night.png (1600x900) and the
+E5 phone shots fire_station_lineup_{day,night}_390x844.png (390x844, all three
+buildings in frame).
 """
 import json
 import os
@@ -40,7 +42,8 @@ def main():
             for phase in ("day", "night"):
                 page.evaluate("window.__shoot('%s')" % phase)
                 page.wait_for_timeout(250)
-                page.screenshot(path=os.path.join(HERE, "lineup_phone_%s_390x844.png" % phase))
+                shot = os.path.join(HERE, "fire_station_lineup_%s_390x844.png" % phase)
+                page.screenshot(path=shot)
             browser.close()
         print("LINEUP_OK", json.dumps({k: {"size": v["size"], "meshes": v["meshes"]} for k, v in info.items()}))
         print("errors:", errors[:5])
