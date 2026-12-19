@@ -78,6 +78,7 @@ import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximi
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
+import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
 import { createEffects, selectNearestFires } from './vfx.js';
@@ -221,19 +222,15 @@ function renderTrickLog() {
 // has no clock. Points come from air tricks and grinds; a bail drops the combo.
 const RUN_SECONDS = 120;
 const RUN_TARGET = 2500;
-// Survival is an untimed sandbox: a day/night cycle banded by vehicle tier
-// (240 s Day 1 skate, 300 s Days 2-4 bike at drag-cruise 12 m/s, 120 s
-// Day 5+ car — pacing audit R1), with the Hollow swarm active from dusk to
-// dawn. The timed skate run keeps RUN_SECONDS.
-const SURVIVAL_DAY1_SECONDS = 240;
-const SURVIVAL_BIKE_TIER_SECONDS = 300;
-const SURVIVAL_CAR_TIER_SECONDS = 120;
-function dayLengthFor(day) {
-  const d = Math.round(Number(day)) || 1;
-  return d <= 1 ? SURVIVAL_DAY1_SECONDS
-    : d <= 4 ? SURVIVAL_BIKE_TIER_SECONDS : SURVIVAL_CAR_TIER_SECONDS;
-}
-const SWARM_NIGHT_AT = 0.8;
+// Survival is an untimed sandbox: a day/night cycle that GROWS with the
+// game (slice 5, web/day_cycle.js owns the table + travel math: 360 s
+// Day 1 up to 600 s Day 5+, never shrinking — the old 120 s Day 5+ cycle
+// was shorter than the one-way drive to the Strip). Progress fractions are
+// unchanged (dusk 0.75, night/swarm/raid 0.8, dawn 1.0), so every system
+// keyed off day01 keeps its semantics; only the seconds behind them grow.
+// The timed skate run keeps RUN_SECONDS.
+const dayLengthFor = dayCycleLengthFor;
+const SWARM_NIGHT_AT = NIGHT_AT;
 const state = {
   mode: 'loading', timed: true, time: RUN_SECONDS, score: 0, combo: 0,
   comboTimer: 0, spots: new Set(), best: 0, messageTimer: 0, frames: 0,
@@ -9541,6 +9538,7 @@ function initBase() {
   window.__rsw.nightProfile = nightProfile;
   window.__rsw.sleepUntilMorning = sleepUntilMorning;
   window.__rsw.nearBedPiece = nearBedPiece;
+  window.__rsw.deathRespawn = () => peekDeathRespawn(); // slice 5 probe
   window.__rsw.raidTelegraphTick = raidTelegraphTick;
   window.__rsw.refreshSurvivalHud = () => updateSurvivalHud();
   window.__rsw.stepGame = (dt, clockDt) => update(dt === undefined ? 0.05 : dt, clockDt === undefined ? 0.05 : clockDt);
@@ -10807,10 +10805,14 @@ function startRun(timed, survivalMode) {
   state.messageTimer = 0;
   state.trickLog = [];
   state.trickBuckets = {};
-  state.health = 100;
-  state.stamina = 100;
-  state.hunger = 80;
-  state.thirst = 80;
+  // Slice 5: a death re-enter wakes with the death needs (half health,
+  // capped hunger/thirst), never the fresh-run refill. peekDeathRespawn is
+  // day-checked, so a stale record from another day cannot apply.
+  const deathRespawn = isSurvival ? peekDeathRespawn() : null;
+  state.health = deathRespawn ? deathRespawn.needs.health : 100;
+  state.stamina = deathRespawn ? deathRespawn.needs.stamina : 100;
+  state.hunger = deathRespawn ? deathRespawn.needs.hunger : 80;
+  state.thirst = deathRespawn ? deathRespawn.needs.thirst : 80;
   // Survival fuel is the starter sedan's persisted tank, not a refill.
   if (starterDriving) parkStarterCarHere();
   state.fuel = isSurvival ? starterCar.fuel : 60;
@@ -10826,6 +10828,15 @@ function startRun(timed, survivalMode) {
   resetChallenges();
   leaveCompare(); // restore-then-respawn: placePlayer below wins on a restart
   placePlayer();
+  if (deathRespawn) {
+    // Wake at the claimed base (or 1295), not where death found you — and
+    // not in the car: it stayed parked where it stopped.
+    player.x = deathRespawn.respawn.x;
+    player.y = deathRespawn.respawn.y;
+    player.h = deathRespawn.respawn.h;
+    player.z = groundHeight(player.x, player.y);
+    player.v = 0;
+  }
   titleScreen.classList.remove('open');
   pauseScreen.classList.remove('open');
   overScreen.classList.remove('open');
@@ -10835,10 +10846,12 @@ function startRun(timed, survivalMode) {
   // day advances or on same-day death re-enter) and keep on foot (walk): it
   // is always allowed there. A locked ride falls back to the skate. state.survival
   // is already set, so the gate reads today's day. Timed/free keep the selected mode.
-  setVeh(isSurvival
-    ? ((curVeh === 'walk' || !survivalVehBlock(curVeh)) ? curVeh : 'skate')
-    : curVeh);
-  if (isSurvival) { startSurvivalMode(); syncSurvivalVisualTod(true); }
+  setVeh(deathRespawn
+    ? (curVeh === 'walk' ? 'walk' : 'skate')
+    : isSurvival
+      ? ((curVeh === 'walk' || !survivalVehBlock(curVeh)) ? curVeh : 'skate')
+      : curVeh);
+  if (isSurvival) { startSurvivalMode(deathRespawn); syncSurvivalVisualTod(true); }
   else {
     // Capture the chosen free-skate time before stopping survival. Pass false
     // so stopSurvivalMode() does not apply Noon first: applying Golden/Dusk
@@ -10867,13 +10880,15 @@ function startRun(timed, survivalMode) {
 }
 
 // Survival start: the HUD, the loot nodes and the day clock come on together.
-function startSurvivalMode() {
+function startSurvivalMode(deathRespawn = null) {
   if (!survival) return;
   if (useBtn) useBtn.style.display = '';
   setPedestriansHidden(true);
   survival.lastObjective = -1;
   lastGoalKey = '';
-  survival.cycle = 0;
+  // Slice 5: a death re-enter keeps the clock where death found it; only a
+  // fresh survival entry starts at dawn.
+  survival.cycle = deathRespawn ? deathRespawn.cycleSeconds : 0;
   survival.banked = 0;
   if (survival.swarm) survival.swarm.clear();
   if (survival.nightRaid) survival.nightRaid.clear();
@@ -10908,7 +10923,7 @@ function startSurvivalMode() {
     survival.objMuted = false;
     survival.lastObjective = survival.objectives.stepIndex();
   }
-  survival.night.setProgress(0);
+  survival.night.setProgress(deathRespawn ? deathRespawn.progress : 0);
   survival.night.update(0, player.x, player.y);
   // Adopt the persisted day; a probe can set it before the run.
   survivalDay = raidDayNow();
@@ -10946,7 +10961,8 @@ function startSurvivalMode() {
   const storedReport = storedSurv.lastReport || sanitizeSurvivalReport(lastRaidReport);
   const reportDue = !!storedReport && (storedReport.day < survivalDay
     || (storedReport.day === survivalDay && storedReport.reason !== 'death' && storedReport.reason !== 'died'));
-  raidAutoResolved = !!storedReport && storedReport.day === survivalDay;
+  raidAutoResolved = (!!storedReport && storedReport.day === survivalDay)
+    || !!(deathRespawn && deathRespawn.raidResolvedTonight);
   raidGoldenWarned = false;
   raidDuskWarned = false;
   raidObjectiveHold = '';
@@ -10965,8 +10981,10 @@ function startSurvivalMode() {
     hud.toast('Save updated to the new format.', 2.6);
   }
   hud.setDay(survivalDay);
-  hud.setClockText('06:00');
-  hud.setPhase('Dawn');
+  hud.setClockText(deathRespawn ? dayClockText(deathRespawn.progress) : '06:00');
+  hud.setPhase(deathRespawn
+    ? (deathRespawn.progress >= SWARM_NIGHT_AT ? 'night' : survival.night.getPhase())
+    : 'Dawn');
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
   {
@@ -10994,7 +11012,17 @@ function startSurvivalMode() {
     lastRaidReport = null;
     saveSurvivalStore({ lastReport: null });
   }
-  if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
+  if (deathRespawn) {
+    // Consume the pending respawn exactly once, now that it has applied.
+    clearDeathRespawn();
+    saveProfileNow();
+    hud.intro({
+      title: 'DAY ' + survivalDay + ' · BACK ON YOUR FEET',
+      lines: [deathRespawn.recap || 'Same day. The clock kept running.',
+              'Eat, drink, and stash the next haul before dark.'],
+      seconds: 6,
+    });
+  } else if (reportDue && storedReport && storedReport.lines && storedReport.lines.length) {
     hud.intro({ title: 'DAY ' + survivalDay + ' · DAWN REPORT', lines: storedReport.lines, seconds: 6 });
   } else if (guideOn) {
     hud.intro({
@@ -11194,46 +11222,100 @@ function finishSurvival() {
   sound('end');
 }
 
-// E3a §1.2 B+ death: same-day re-enter — no day advance, no emptied clear
-// (the T2 store re-applies today's locks at the next start). Costs 1 from
-// the largest wallet stock, save-verified. A raid night past Dusk (p>=0.75)
-// resolves the raid first (report persisted §1.1, guarded once via
-// raidAutoResolved); before Dusk death only postpones it to nightfall.
+// Slice 5 death: the clock keeps running, the carried haul is lost, needs
+// wake at half, respawn at the claimed base (else 1295), and tonight's raid
+// resolves at most once. Pure rules live in web/day_cycle.js
+// (resolveDeath); this shell applies them. The pending respawn is persisted
+// in profile flags so re-entering survival — even after a reload on the
+// death screen — cannot reset the clock to dawn. MERGE POINT (slice 2
+// storage wiring): `carried` below is today's loot haul; once the backpack
+// container lands, pass its contents instead (and drop the wallet -1, which
+// only exists because build resources auto-bank to the wallet today).
+// MERGE POINT (slice 1 car parts): unique parts must be passed as
+// protectedKeys or dropped recoverably — never silently vanished.
+function peekDeathRespawn() {
+  try {
+    const raw = survivalProfile.flags && survivalProfile.flags.deathRespawnV1;
+    return sanitizeDeathRespawn(raw, raidDayNow());
+  } catch (e) { return null; }
+}
+function clearDeathRespawn() {
+  try {
+    if (survivalProfile.flags) delete survivalProfile.flags.deathRespawnV1;
+  } catch (e) { /* flag clear is best-effort; sanitize drops stale days */ }
+}
+function deathRespawnBase() {
+  const claimed = claimedBaseId();
+  if (!claimed || !base || typeof base.listSites !== 'function') return null;
+  const site = base.listSites().find(s => s && s.id === claimed);
+  if (!site || !Array.isArray(site.centre_m)) return null;
+  return { siteId: claimed, x: site.centre_m[0], y: site.centre_m[1], h: player.h };
+}
+
 function finishSurvivalDeath() {
-  if (starterDriving) parkStarterCarHere();
+  if (starterDriving) parkStarterCarHere(); // the car stays where it stopped
   const dayNow = raidDayNow();
   survivalDay = dayNow;
-  let raidResolved = false;
-  // Merged untimed model: canonical day progress is the cycle (state.time is
-  // frozen at 0 in survival); fall back to the timed formula off-survival.
+  // Canonical day progress is the cycle (state.time is frozen at 0 in
+  // survival); fall back to the timed formula off-survival.
   const p = clamp(survival ? survival.cycle / dayLengthFor(dayNow)
     : 1 - state.time / RUN_SECONDS, 0, 1);
-  if (isRaidNight() && !raidAutoResolved && p >= 0.75) {
-    const r = resolveRaidNight('death');
-    if (r && r.ok) { raidAutoResolved = true; raidResolved = true; }
-  }
-  if (!raidResolved && survival && survival.nightRaid && survival.nightRaid.isActive && survival.nightRaid.isActive()) {
+  const raidActive = !!(survival && survival.nightRaid
+    && survival.nightRaid.isActive && survival.nightRaid.isActive());
+  const outcome = resolveDeath({
+    day: dayNow,
+    progress: p,
+    needs: { health: state.health, stamina: state.stamina,
+             hunger: state.hunger, thirst: state.thirst },
+    carried: survival ? survival.loot.inventory() : {},
+    base: deathRespawnBase(),
+    spawn: survival ? survival.spawn : START_1295,
+    raid: { isRaidNight: isRaidNight(), alreadyResolved: raidAutoResolved, active: raidActive },
+  });
+  // Tonight's raid, at most once: an active raid ends here, a nightfall raid
+  // that never started resolves here, an already-resolved raid is left
+  // alone, and a raid still to come tonight is NOT dodged — the kept clock
+  // means it arrives at nightfall after respawn. A failed resolve leaves
+  // raidResolvedTonight false, so the normal nightfall path settles it once.
+  let raidResolved = outcome.raidResolvedTonight;
+  if (outcome.raidAction === 'resolve-active') {
     const rr = survival.nightRaid.atDeath(); // report what happened: died, not dawn
     if (rr && rr.ok) raidResolved = true;
+  } else if (outcome.raidAction === 'resolve-nightfall') {
+    const r = resolveRaidNight('death');
+    if (r && r.ok) raidResolved = true;
   }
+  if (raidResolved) raidAutoResolved = true;
+  outcome.raidResolvedTonight = raidResolved;
+  // Lose the carried haul (emptied spots stay empty), then persist the
+  // pending respawn before the wallet penalty save so one save covers both.
+  if (survival) {
+    const empties = survival.loot.serialize().empty;
+    survival.loot.load({ inventory: outcome.keptCarried, empty: empties });
+    lastHaulSeen = survival.loot.inventory();
+  }
+  if (!survivalProfile.flags || typeof survivalProfile.flags !== 'object') survivalProfile.flags = {};
+  survivalProfile.flags.deathRespawnV1 = deathRespawnRecord(outcome);
   const penalty = deathPenaltyFromWallet();
+  const respawnSaved = saveProfileNow();
   if (survival && survival.nightRaid) survival.nightRaid.clear();
   setRaidWarningUi(false);
   if (!raidResolved) hideRaidBanner(); // a resolved raid's banner speaks for itself
   if (survival) survival.hud.hide();
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
-  const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
+  const banked = survival ? (survival.banked || 0) : 0;
   setOverLabels(true);
-  { const again = document.getElementById('again-btn'); if (again) again.textContent = 'Run day ' + dayNow + ' again'; }
+  { const again = document.getElementById('again-btn');
+    if (again) again.textContent = outcome.respawn.kind === 'base'
+      ? 'Wake at your base — day ' + dayNow : 'Wake at 1295 — day ' + dayNow; }
   overTitle.textContent = 'Day ' + dayNow + ' — you went down';
-  const penBit = penalty.amount > 0 ? 'Lost 1 ' + penalty.res + '. '
-    : penalty.notSaved ? 'Death penalty not saved — no deduction. '
-    : 'Wallet empty — no penalty. ';
-  overLine.textContent = 'You banked ' + haul + ' weight of salvage. ' + penBit
-    + (raidResolved ? 'The raid came anyway. ' : '')
-    + 'Your pack stays with you. Same day — emptied spots stay empty.';
-  overScore.textContent = String(haul);
+  const penBit = penalty.amount > 0 ? ' Lost 1 ' + penalty.res + ' from your wallet.'
+    : penalty.notSaved ? ' Death penalty not saved — no deduction.'
+    : '';
+  overLine.textContent = outcome.recap + penBit
+    + (respawnSaved ? '' : ' Respawn not saved — storage unavailable.');
+  overScore.textContent = String(banked);
   overBest.textContent = String(dayNow); // 'Days survived' label (merged setOverLabels)
   overSpots.textContent = stops + ' / 3';
   renderTrickLog();
@@ -11241,7 +11323,6 @@ function finishSurvivalDeath() {
   pauseBtn.hidden = true;
   sound('end');
 }
-
 function setOverLabels(survivalOn) {
   const rows = overScreen.querySelectorAll('.stat');
   const labels = survivalOn
