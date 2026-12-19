@@ -70,8 +70,8 @@ old face/cloth add-ons in `web/player_look.js` are not applied to them.
 
 All seven character ids are rigged with 19 bones and these 17 clips:
 `rider-a-slate`, `rider-b-flannel`, `rider-c-hoodie`, `rider-d-workwear`,
-`rider-e-summer`, `hollow-swarm` and `raider-night` (1.85 m, reserved for the
-night raiders; not used by the current game yet). Each has its own fitted bone
+`rider-e-summer`, `hollow-swarm` and `raider-night` (1.86 m to the hood top,
+reserved for the night raiders; not used by the current game yet). Each has its own fitted bone
 heights and weights; the `Fall` and `Bail` clips end face-down on the ground.
 
 ### Ink-and-paint style pass
@@ -101,7 +101,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-d-workwear` | `Gear_Belt` (belt + pouch), `Gear_Tape`, `Gear_Wrench` | 9700 + 1904 = 11604 | 5 |
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
-| `raider-night` | `Gear_Pack` (backpack, straps, sign, flashlight), `Gear_Belt` (belt + club), `Gear_Head` (bandanna + goggles) | 6610 + 1516 = 8126 | 5 |
+| `raider-night` | `Gear_Coat` (coat, skirts, sleeves), `Gear_Head` (hood + mask), `Gear_Bat` (bat) | 4232 + 4232 = 8464 | 5 |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -630,68 +630,130 @@ Editable source `models/prop-planter-box/prop-planter-box.blend` (packed
 atlas); GLB 161,684 bytes, SHA-256
 `c5d44f6dc675a8c37a014c4b351b4755027a37e7da4a2e35baedb584a21bc02f`.
 
-`garden-plot` was rebuilt in the ink-and-paint style
-(`models/specs/garden-plot.md`; the ref sheet
-`refs/roger-garden-plot-ref-sheet.webp` is in the repo tree): a mature garden
-plot prop, a raised timber bed 2.4 x 1.2 m with soil, four stakes through the
-tomato masses, two tomato plants in the left column, a greens column in the
-middle, a herb column on the right and a sage metal watering can with rose
-head, top handle and side handle at the front-left corner, 2.90 x 1.20 x
-0.95 m. Prop id only: in base `web/model_pack.js` the key `garden_plot`
-points to `base-garden-plot`, not to this model, and the id is not in
-`MODEL_IDS` or `base_pieces.json`; distinct from the buildable 2 x 2 m
-`base-garden-plot` piece. 26 parts, all hull, 0 detail, on one painted mesh
-`GardenPlot_Paint`: 4 raised-bed boards (2.40 x 0.42 x 0.10 m, `Frame_L/R`
-0.10 x 0.42 x 1.00 m, #6A5040), 4 chamfered corner posts (0.12 x 0.46 x
-0.12 m, #43332A), the tilled soil bed (2.20 x 0.10 x 1.00 m, y 0.30..0.40,
-20 mm below the board tops, #5C4A3A), 4 stakes (0.06 x 0.95 x 0.06 m,
-y 0..0.95, #B98854) around the two tomato masses (x -0.57 / -0.33,
-z -0.25 / 0.25), 2 staked tomato foliage masses (0.50 x 0.47 x 0.40 m,
-y 0.40..0.87, #5A7830) at x -0.45, z -0.25 / 0.25, the leafy greens column
-(0.65 x 0.20 x 0.90 m, y 0.40..0.60) at x 0.375, the low herb column
-(0.45 x 0.18 x 0.90 m, y 0.40..0.58) at x 1.025, and the sage watering can
-at the front-left corner: 10-sided body (0.30 x 0.35 x 0.30 m, y 0..0.35,
-x -1.45..-1.15, z -0.50..-0.20), spout (0.20 x 0.10 x 0.10 m, x -1.21..
--1.01), octagonal rose (0.06 x 0.14 x 0.14 m, x -1.01..-0.95, touches the
-left bed board), top handle bar (0.24 x 0.036 x 0.06 m, y 0.369..0.405) on
-2 posts (0.06 x 0.025 x 0.06 m, y 0.35..0.375) with an open gap under the
-bar, and a side handle bar (0.06 x 0.22 x 0.04 m, y 0.10..0.32) on 2 posts
-(0.04 x 0.04 x 0.06 m) on the front face. The bed is shifted +0.50 in x so
-the can fits at the front-left corner inside the same footprint; the three
-planting columns are side by side along x and the herb column no longer
-overlaps the tomato masses. 1580 paint tris + 1580 ink tris = 3160, 2 draws,
-2 materials (`mat_garden-plot`, `ink`), one 1024 px hand-painted atlas
-(`models/garden-plot/garden-plot-paint.png`, 26 rectangular face-band tiles:
-width = TILE_PX, height = round(width x UV_BAND), stakes fixed 64 x 24, 2 px
-pad, no `_filler`, background mid tone (112, 98, 80), packed max y 407; box
-UV v normalised by `UV_BAND`). Clean paint: 3 hard bands plus crisp lines,
-square nails/bolts/pebbles, angular leaves and flat 2-tone fruit; no
-hatching, wear, blob fields, grain dashes, knots or round nails. Saved-PNG
-luma asserts in `paint_atlas.py` and `precheck_layout.py`: PIL `convert("L")`
-min >= 44.5 and Rec.709 min >= 44.0 globally and per tile, watering-can tiles
-PIL min >= 48.0; actual saved PNG PIL min 47, Rec.709 min 46.69 (worst tile
-Soil 47.00 / 46.69). Furrows, pebbles, leaves, tomato fruit, steel corner
-brackets and one rust patch are paint only, no readable text. Nodes:
-`Garden_Plot_Root`, `GardenPlot_Paint`, `GardenPlot_ink` (one merged shell
-over the 26 hull parts at 0.008 m, prop class; no detail rows). Bounds
-x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m; collision box
-x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m (2.90 x 1.20 x 0.95 m matching
-the mesh, unchanged; bed alone x -0.95..1.45, z ±0.60). Everything sits on
-ground y 0: bed boards, corner posts, stakes and watering can body; stakes
-run y 0..0.95 through the soil and the tomato masses; plants sit on the soil
-top y 0.40 (40 mm of board rim shows above the soil); the spout meets the
-rose at x -1.01 and the rose touches the left bed board at x -0.95; the top
-handle bar is raised on two posts and the side handle bar sits on two posts
-that touch the can body. Tri rows in the spec match the built counts (frames
-68, tomatoes 132, greens 140, herbs 108, can body 116, spout 44, rose 44,
-handle 36, handle posts 20 each, side handle 36, side handle posts 20 each)
-for 1580 paint tris. The ink material follows the style/verifier rule
-(roughness 1.0, specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex
-colour is on the painted mesh only. Builder scripts:
-`models/garden-plot/build/` (`precheck_layout.py` -> PRECHECK_OK;
-`tools/check_model_spec.py models/specs/garden-plot.md` -> PASS). Editable
-source `models/garden-plot/garden-plot.blend` (packed atlas); GLB 236,644
-bytes, SHA-256
+`garden-plot` was rebuilt in the ink-and-paint style
+
+(`models/specs/garden-plot.md`; the ref sheet
+
+`refs/roger-garden-plot-ref-sheet.webp` is in the repo tree): a mature garden
+
+plot prop, a raised timber bed 2.4 x 1.2 m with soil, four stakes through the
+
+tomato masses, two tomato plants in the left column, a greens column in the
+
+middle, a herb column on the right and a sage metal watering can with rose
+
+head, top handle and side handle at the front-left corner, 2.90 x 1.20 x
+
+0.95 m. Prop id only: in base `web/model_pack.js` the key `garden_plot`
+
+points to `base-garden-plot`, not to this model, and the id is not in
+
+`MODEL_IDS` or `base_pieces.json`; distinct from the buildable 2 x 2 m
+
+`base-garden-plot` piece. 26 parts, all hull, 0 detail, on one painted mesh
+
+`GardenPlot_Paint`: 4 raised-bed boards (2.40 x 0.42 x 0.10 m, `Frame_L/R`
+
+0.10 x 0.42 x 1.00 m, #6A5040), 4 chamfered corner posts (0.12 x 0.46 x
+
+0.12 m, #43332A), the tilled soil bed (2.20 x 0.10 x 1.00 m, y 0.30..0.40,
+
+20 mm below the board tops, #5C4A3A), 4 stakes (0.06 x 0.95 x 0.06 m,
+
+y 0..0.95, #B98854) around the two tomato masses (x -0.57 / -0.33,
+
+z -0.25 / 0.25), 2 staked tomato foliage masses (0.50 x 0.47 x 0.40 m,
+
+y 0.40..0.87, #5A7830) at x -0.45, z -0.25 / 0.25, the leafy greens column
+
+(0.65 x 0.20 x 0.90 m, y 0.40..0.60) at x 0.375, the low herb column
+
+(0.45 x 0.18 x 0.90 m, y 0.40..0.58) at x 1.025, and the sage watering can
+
+at the front-left corner: 10-sided body (0.30 x 0.35 x 0.30 m, y 0..0.35,
+
+x -1.45..-1.15, z -0.50..-0.20), spout (0.20 x 0.10 x 0.10 m, x -1.21..
+
+-1.01), octagonal rose (0.06 x 0.14 x 0.14 m, x -1.01..-0.95, touches the
+
+left bed board), top handle bar (0.24 x 0.036 x 0.06 m, y 0.369..0.405) on
+
+2 posts (0.06 x 0.025 x 0.06 m, y 0.35..0.375) with an open gap under the
+
+bar, and a side handle bar (0.06 x 0.22 x 0.04 m, y 0.10..0.32) on 2 posts
+
+(0.04 x 0.04 x 0.06 m) on the front face. The bed is shifted +0.50 in x so
+
+the can fits at the front-left corner inside the same footprint; the three
+
+planting columns are side by side along x and the herb column no longer
+
+overlaps the tomato masses. 1580 paint tris + 1580 ink tris = 3160, 2 draws,
+
+2 materials (`mat_garden-plot`, `ink`), one 1024 px hand-painted atlas
+
+(`models/garden-plot/garden-plot-paint.png`, 26 rectangular face-band tiles:
+
+width = TILE_PX, height = round(width x UV_BAND), stakes fixed 64 x 24, 2 px
+
+pad, no `_filler`, background mid tone (112, 98, 80), packed max y 407; box
+
+UV v normalised by `UV_BAND`). Clean paint: 3 hard bands plus crisp lines,
+
+square nails/bolts/pebbles, angular leaves and flat 2-tone fruit; no
+
+hatching, wear, blob fields, grain dashes, knots or round nails. Saved-PNG
+
+luma asserts in `paint_atlas.py` and `precheck_layout.py`: PIL `convert("L")`
+
+min >= 44.5 and Rec.709 min >= 44.0 globally and per tile, watering-can tiles
+
+PIL min >= 48.0; actual saved PNG PIL min 47, Rec.709 min 46.69 (worst tile
+
+Soil 47.00 / 46.69). Furrows, pebbles, leaves, tomato fruit, steel corner
+
+brackets and one rust patch are paint only, no readable text. Nodes:
+
+`Garden_Plot_Root`, `GardenPlot_Paint`, `GardenPlot_ink` (one merged shell
+
+over the 26 hull parts at 0.008 m, prop class; no detail rows). Bounds
+
+x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m; collision box
+
+x -1.45..1.45, y 0.00..0.95, z -0.60..0.60 m (2.90 x 1.20 x 0.95 m matching
+
+the mesh, unchanged; bed alone x -0.95..1.45, z ±0.60). Everything sits on
+
+ground y 0: bed boards, corner posts, stakes and watering can body; stakes
+
+run y 0..0.95 through the soil and the tomato masses; plants sit on the soil
+
+top y 0.40 (40 mm of board rim shows above the soil); the spout meets the
+
+rose at x -1.01 and the rose touches the left bed board at x -0.95; the top
+
+handle bar is raised on two posts and the side handle bar sits on two posts
+
+that touch the can body. Tri rows in the spec match the built counts (frames
+
+68, tomatoes 132, greens 140, herbs 108, can body 116, spout 44, rose 44,
+
+handle 36, handle posts 20 each, side handle 36, side handle posts 20 each)
+
+for 1580 paint tris. The ink material follows the style/verifier rule
+
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`); `Col` 3-step vertex
+
+colour is on the painted mesh only. Builder scripts:
+
+`models/garden-plot/build/` (`precheck_layout.py` -> PRECHECK_OK;
+
+`tools/check_model_spec.py models/specs/garden-plot.md` -> PASS). Editable
+
+source `models/garden-plot/garden-plot.blend` (packed atlas); GLB 236,644
+
+bytes, SHA-256
+
 `9821f60cab75c8f1fddd925d9e417a30b1012c3924a0709097d877be41000613`.
 
 
@@ -746,6 +808,69 @@ models/specs/workbench-crafting.md` -> PASS). Editable source
 `models/workbench-crafting/workbench-crafting.blend` (packed atlas); GLB
 256,316 bytes, SHA-256
 `89ac203ac8d542eacbabcaadeb58a99ab39e2dcfe2850b35e849c83a208290cb`.
+`raider-night` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night.md`; Drive Refs `roger-night-raid-ref-sheet.webp`,
+section 06 Raider A - Bat / Mask, palette section 08, with Drive ref files
+`roger-raider-ref-sheet.webp` and `roger-raider-variants-ref-sheet.webp` as the
+gear/detail target): night raider A, hooded masked scavenger in a long dark
+rain coat with wool mitts and boots, a worn wooden bat at his right side.
+46 parts (46 hull, 0 detail): 16 body parts (`RaiderNight_Body`), 19 coat parts
+(`RaiderNight_Gear_Coat`: coat body, 2 skirts, 2 upper sleeves, 2 fore sleeves,
+2 shoulders, 2 lapels, scarf wrap and tail, pack body, pack roll, 2 straps,
+belt, hip pouch), 7 head parts (`RaiderNight_Gear_Head`: hood crown, brim,
+collar, mask face, nose, 2 straps), 4 bat parts (`RaiderNight_Gear_Bat`:
+handle, knob, taper, barrel). 4232 paint tris + 4232 ink tris = 8464, 5 draws
+under the gear waiver, 2 materials (`mat_raider-night`, `ink`), one 1024 px
+hand-painted atlas (`models/raider-night/raider-night-paint.png`, 46 square
+tiles, used height 912 px, canvas #4C4238). Each tile is laid out as 2x2
+quadrants (front/back/left/right) plus a bottom strip for the top/bottom cap
+faces. Clean paint: 3 hard value bands plus crisp edge lines on every part;
+clean 3-band balaclava Head with two narrow split skin eye slits #B5805A (no
+visor, no white goggle lenses); hood 3 bands with crisp folds (no V stroke);
+cream mask bands with a rust #B85E3A stripe, crisp stitches, 2 small top
+fasteners and lower corner stitches (no scratches); coat 3 hard bands with
+crisp lapel/seam/cuff/hem lines and square fasteners (no white patch); rust
+scarf crisp wrap lines and knot; sage pack crisp flap, tie straps and square
+buckles (no pale square); asphalt legs/boots crisp joint lines and square
+laces; crisp cuffs, wrap stripes, rims and studs on mitts, leg wraps and knee
+pads; wood bat 3 bands, crisp grain and tape bands. No hatching/grid, wear
+blobs, dust blobs, scratches, smear marks or grain dashes; the stale
+`models/raider-night/build/raider-night-paint.png` was deleted. Saved-PNG luma
+asserts in `paint_atlas.py` and `precheck_layout.py`: lift floor 48.5, PIL
+`convert("L")` min >= 44.5 and Rec.709 min >= 44.0 globally and per tile, dark
+cloth/vise/leg tiles PIL min >= 48.0; actual saved PNG PIL min 49, Rec.709 min
+48.86 (worst tile Boot_L 49.00/48.86, dark parts PIL min 49). Nodes:
+`RaiderNight_Root`, `RaiderNight_Armature` (skin, 19 bones),
+`RaiderNight_Body`, `RaiderNight_Gear_Coat`, `RaiderNight_Gear_Head`,
+`RaiderNight_Gear_Bat`, `RaiderNight_ink` (one merged shell over all 46 hull
+parts at 0.012 m). 0.79 m wide, 1.86 m to the hood top, feet at y 0, front -Z.
+17 clips with the exact names: `Idle` (3 s loop, bat at the right side,
+breathing + head sway), `Walk` (0.8 s steady approach loop, about 1.1 m/s; the
+lowest ink hull point is clamped to y = 0 every frame and each half-cycle,
+and the painted shell stays 1.62-10.22 mm above y = 0), `Point` (bat swing /
+attack one-shot, no jump, Body paint and ink on or above y = 0 at 0.00020 m
+min) and 14 low-key Idle/Walk-derived fill clips (`SkatePush`, `SkateCruise`,
+`Ollie`, `Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`, `SkateGlide`,
+`SkateOllie`, `Bail`, `IdleLook`, `EmoteWave`, `Victory`; the legacy aliases
+are `SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`, `Fall`<-`Bail`); all
+17 clips grounded on or above y = 0 (`clip_check.json`, checked by
+`precheck_layout.py`). The ink material follows the style/verifier rule
+(roughness 1.0, specular 0, backface cull, no `COLOR_0`); painted
+`mat_raider-night` is roughness 0.95, specular 0.10 (GLB specularFactor 0.2),
+backface cull off, and `Col` 3-step vertex colour is on the painted mesh only.
+Builder scripts: `models/raider-night/build/` (`precheck_layout.py` ->
+PRECHECK_OK; `models/fixpass/raider-night/apply4.py`). Editable source
+`models/raider-night/raider-night.blend` (packed atlas); GLB 636,532 bytes,
+SHA-256 `13e4e44cb6dc3bea1d56cb46b3499533909060fff2f44f082e9fa94b81e93148`.
+Blender audit `models/raider-night/build/audit.log`: 11/11 PASS (kept as is).
+Renders: `renders/raider-night/raider_fp5_{front,back,side,head,head_side,three_quarter}.png`,
+`raider_fp5_pose_{idle,walk,point}.png`,
+`raider_fp5_ingame_390x844.png`,
+`raider_fp5_ingame_front_right_390x844.png`, viewer
+`renders/raider-night/in_game_viewer.html`, run log
+`renders/raider-night/in_game_run.log`; `tools/verify_game_glb.py` is not
+present on this branch and was not created.
+
 ## Buildings
 
 The 23 building models with concept art in `concept_art/buildings/` have

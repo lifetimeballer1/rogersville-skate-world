@@ -1,0 +1,52 @@
+start
+reset done: objects=0 meshes=0 mats=0
+materials ok
+armature ok bones=19
+parts ok n=46 faces=2493
+INK src_verts=2208 src_tris=4232 -> verts=2208 tris=4232 unweighted=0 maxdisp=0.0214 clamped=0 grounded=36 dropped_inner=2493
+CLIP Idle        keys=7 fcurves=79 kps=553 frames=(0.0, 90.0)
+CLIP Walk        keys=9 fcurves=79 kps=711 frames=(0.0, 24.0)
+CLIP SkatePush   keys=7 fcurves=79 kps=553 frames=(0.0, 30.0)
+CLIP SkateGlide  keys=5 fcurves=79 kps=395 frames=(0.0, 24.0)
+CLIP SkateOllie  keys=7 fcurves=79 kps=553 frames=(0.0, 24.0)
+CLIP Brake       keys=5 fcurves=79 kps=395 frames=(0.0, 24.0)
+CLIP Bail        keys=6 fcurves=79 kps=474 frames=(0.0, 40.0)
+CLIP BikePedal   keys=7 fcurves=79 kps=553 frames=(0.0, 36.0)
+CLIP Sit         keys=6 fcurves=79 kps=474 frames=(0.0, 30.0)
+CLIP CarDrive    keys=7 fcurves=79 kps=553 frames=(0.0, 36.0)
+CLIP IdleLook    keys=7 fcurves=79 kps=553 frames=(0.0, 54.0)
+CLIP EmoteWave   keys=8 fcurves=79 kps=632 frames=(0.0, 40.0)
+CLIP Point       keys=7 fcurves=79 kps=553 frames=(0.0, 44.0)
+CLIP Victory     keys=5 fcurves=79 kps=395 frames=(0.0, 42.0)
+CLIPCHECK Idle        frames=(0, 90) minZ=0.00200 paint=0.00200 ink=0.00200 worst_f=45
+CLIPCHECK Walk        frames=(0, 24) minZ=-0.00000 paint=0.00338 ink=-0.00000 worst_f=9 half=[0.0, -0.0, 0.0, -0.0, 0.0]
+CLIPCHECK SkatePush   frames=(0, 30) minZ=0.00020 paint=0.00246 ink=0.00020 worst_f=3
+CLIPCHECK SkateGlide  frames=(0, 24) minZ=0.00020 paint=0.00151 ink=0.00020 worst_f=8
+CLIPCHECK SkateOllie  frames=(0, 24) minZ=0.00020 paint=0.00264 ink=0.00020 worst_f=14
+CLIPCHECK Brake       frames=(0, 24) minZ=0.00020 paint=0.00104 ink=0.00020 worst_f=0
+CLIPCHECK Bail        frames=(0, 40) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+CLIPCHECK BikePedal   frames=(0, 36) minZ=0.00020 paint=0.00169 ink=0.00020 worst_f=14
+CLIPCHECK Sit         frames=(0, 30) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+CLIPCHECK CarDrive    frames=(0, 36) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+CLIPCHECK IdleLook    frames=(0, 54) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+CLIPCHECK EmoteWave   frames=(0, 40) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+CLIPCHECK Point       frames=(0, 44) minZ=0.00020 paint=0.00299 ink=0.00020 worst_f=11
+CLIPCHECK Victory     frames=(0, 42) minZ=0.00020 paint=0.00020 ink=0.00020 worst_f=0
+ALIAS SkateCruise <- SkateGlide frames=(0.0, 24.0)
+ALIAS Ollie       <- SkateOllie frames=(0.0, 24.0)
+ALIAS Fall        <- Bail frames=(0.0, 40.0)
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night\raider-night.blend 381908 bytes
+GROUP Body           parts=16 tris=2140 bbox x -0.390..0.390 y -0.120..0.180 z 0.000..1.765
+GROUP Gear_Coat      parts=19 tris=1572 bbox x -0.395..0.395 y -0.320..0.150 z 0.220..1.540
+GROUP Gear_Head      parts= 7 tris= 336 bbox x -0.150..0.150 y -0.170..0.175 z 1.500..1.860
+GROUP Gear_Bat       parts= 4 tris= 184 bbox x 0.300..0.370 y -0.035..0.035 z 0.740..1.700
+PAINT bbox x -0.3950..0.3950 y -0.3200..0.1800 z 0.0000..1.8600
+INK bbox x -0.407..0.407 y -0.332..0.196 z 0.000..1.872 tris=4232 verts=2208
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night\raider-night.glb 636532 bytes (621.6 KB) sha256=13e4e44cb6dc3bea1d56cb46b3499533909060fff2f44f082e9fa94b81e93148
+PARTS 46 tris 4232 bounds x -0.395..0.395 y 0.00..1.86 z -0.18..0.32 glb 636532 B
+TILES 46 used_h 912 GLB nodes 26 bones 19 clips 17 mats 2
+LUMA saved PNG PIL min 49 Rec.709 min 48.86 worst tile Boot_L 49.00/48.86 dark PIL min 49
+CLIPS Walk half [0.0, -0.0, 0.0, -0.0, 0.0] minZ -0.00000 | Point minZ 0.00020 paint 0.00299 ink 0.00020 | all 17 minZ >= 0
+PRECHECK_OK
+BUILD_DONE
