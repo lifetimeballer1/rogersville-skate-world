@@ -32,6 +32,11 @@ def test_dread_slice_scope():
     assert "Math.random(" not in dread
     assert "PointLight" not in dread and "SpotLight" not in dread
     dressing = (ROOT / "web" / "visual_dressing.js").read_text(encoding="utf-8")
-    assert "from './dread.js'" in dressing
+    # PR #275 removed the duplicate lamps from visual_dressing (lamps live in
+    # visual_lighting now); dread is wired in game.js and dressing keeps a
+    # setDread hook. Guard that wiring instead of the old lamp import.
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    assert "from './dread.js'" in game
+    assert "createDreadController" in game
+    assert "function setDread" in dressing
     assert "PointLight" not in dressing and "SpotLight" not in dressing
-    assert "lampHeads_dead" in dressing or "lampHeads_' + name" in dressing

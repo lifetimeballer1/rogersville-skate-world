@@ -226,7 +226,7 @@
     background: linear-gradient(180deg, #020203 0%, #050607 55%, #020203 100%);
     color: #efe9dc; font-family: -apple-system, system-ui, sans-serif;
     transition: opacity .6s ease; cursor: default; }
-  #load-screen.gone { opacity: 0; pointer-events: none; }
+  #load-screen.gone { opacity: 0; pointer-events: auto; } /* swallow clicks through the fade: no menu click-through */
   #load-screen.ready { cursor: pointer; }
   #load-screen.noir { filter: grayscale(1) contrast(1.12); }
   #load-screen .ls-bg { position: absolute; inset: 0; display: block; }
