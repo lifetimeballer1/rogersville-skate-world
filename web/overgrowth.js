@@ -1,4 +1,11 @@
 // Rogersville 100 years after collapse — slice 1: forest + overgrowth.
+// Slice 2: buildings/cars reclaim — thicker vines, moss on walls, sagging
+// green roof caps + roof moss, grass at foundations / around parked cars /
+// sign bases, vines on signs and car flanks. Same instanced system, +3
+// draw calls (moss, roof, grass; car/sign vines reuse the vine mesh), no
+// preloads or textures. Road-facing walls (where doors are) get no moss
+// or extra vine and only low grass, so entrances stay readable; the
+// 1295/1205 lots keep clear of roof/moss dressing.
 //
 // Mature canopy trees, saplings in cracks/yards/driveway edges, brush on
 // road shoulders and vine lobes climbing building walls. Procedural,
@@ -19,6 +26,10 @@ export const OVERGROWTH_TIERS = {
   vine: [200, 370, 600],
   log: [70, 130, 210],
   snag: [60, 110, 180],
+  // Slice 2 reclaim (phone caps; measured census in overgrowth_test).
+  moss: [200, 370, 600],
+  roof: [150, 270, 430],
+  grass: [380, 700, 1100],
 };
 const TILE = 40;
 const RECENTER_M = 35;
@@ -154,14 +165,58 @@ function brushGeometry() {
 }
 // Vine curtain: flattened lobes stacked, placed against building walls.
 function vineGeometry() {
+  // Refined: small flat lobes hugging the wall (was burying houses in
+  // huge circles); density comes from more patches, not bigger lobes.
   const geoms = [];
   const cols = ['#37582a', '#41652f', '#2f4d24', '#4a6e34'];
-  for (let i = 0; i < 5; i++) {
-    const g = new THREE.OctahedronGeometry(0.72 - i * 0.05, 0);
-    g.scale(1, 1.15, 0.32);
-    g.translate((i % 2 ? 0.28 : -0.24), 0.55 + i * 0.78, 0);
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.OctahedronGeometry(0.58 - i * 0.04, 0);
+    g.scale(1.05, 1.1, 0.26);
+    g.translate((i % 2 ? 0.22 : -0.2), 0.45 + i * 0.62, 0);
     geoms.push(addColor(g, cols[i % 4]));
   }
+  const tendril = new THREE.OctahedronGeometry(0.3, 0);
+  tendril.scale(0.6, 1.8, 0.25);
+  tendril.translate(0.55, 1.1, 0.05);
+  geoms.push(addColor(tendril, '#2f4d24'));
+  return merge(geoms);
+}
+// Moss patch: two flattened lobes hugging a wall (16 tris).
+function mossGeometry() {
+  const geoms = [];
+  const a = new THREE.OctahedronGeometry(0.6, 0);
+  a.scale(1.4, 0.8, 0.12); a.translate(0, 0, 0);
+  geoms.push(addColor(a, '#4a6e34'));
+  const b = new THREE.OctahedronGeometry(0.42, 0);
+  b.scale(1.25, 0.75, 0.12); b.translate(0.55, -0.28, 0.02);
+  geoms.push(addColor(b, '#3c5c2a'));
+  return merge(geoms);
+}
+// Sagging green roof cap: three flattened lobes, centre dipped (24 tris).
+// Scaled per instance to a fraction of the footprint; small scales read
+// as roof moss patches.
+function roofGeometry() {
+  const geoms = [];
+  const c = new THREE.OctahedronGeometry(1, 0);
+  c.scale(1, 0.1, 1); c.translate(0, -0.06, 0);
+  geoms.push(addColor(c, '#425f2c'));
+  const l = new THREE.OctahedronGeometry(0.72, 0);
+  l.scale(1, 0.11, 1); l.translate(-0.8, 0.03, 0.2);
+  geoms.push(addColor(l, '#4c6e34'));
+  const r = new THREE.OctahedronGeometry(0.66, 0);
+  r.scale(1, 0.11, 1); r.translate(0.85, 0.01, -0.25);
+  geoms.push(addColor(r, '#38542a'));
+  return merge(geoms);
+}
+// Grass tuft: three open cones + a low lobe (20 tris), knee-high max.
+function grassGeometry() {
+  const geoms = [];
+  for (const [x, z, tilt] of [[-0.28, 0.1, 0.35], [0.05, -0.15, -0.2], [0.32, 0.18, 0.5]]) {
+    const g = new THREE.ConeGeometry(0.24, 0.72, 4, 1, true);
+    g.translate(0, 0.34, 0); g.rotateZ(tilt); g.translate(x, 0, z);
+    geoms.push(addColor(g, '#557a38'));
+  }
+  geoms.push(lobe(0, 0.16, 0, 0.42, '#466e33', 0.55));
   return merge(geoms);
 }
 // Fallen century log: mossy trunk on the ground, stub branches up.
@@ -198,7 +253,7 @@ function triCount(geo) {
   return Math.round((geo.index ? geo.index.count : p.count) / 3);
 }
 
-export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed = 1919 } = {}) {
+export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed = 1919, placement = null } = {}) {
   const group = new THREE.Group();
   group.name = 'overgrowth-century';
   const roads = (town && town.roads) || [];
@@ -282,13 +337,40 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     return true;
   }
 
+  // Parked cars / street signs for reclaim dressing (placement.json raw
+  // or sanitized shape). Optional and late-arriving: setPlacement()
+  // re-indexes and rebuilds; without it buildings still get dressed.
+  let placementTiles = new Map();
+  function indexPlacement(data) {
+    placementTiles = new Map();
+    if (!data) return;
+    const cars = data.parked_cars || data.cars || [];
+    const signs = data.street_signs || data.signs || [];
+    const putT = (x, y, item) => {
+      const k = Math.floor(x / TILE) + ',' + Math.floor(y / TILE);
+      if (!placementTiles.has(k)) placementTiles.set(k, []);
+      placementTiles.get(k).push(item);
+    };
+    for (const c of cars) {
+      const a = c && c.anchor;
+      if (Array.isArray(a) && Number.isFinite(a[0]) && Number.isFinite(a[1]))
+        putT(a[0], a[1], { kind: 'car', x: a[0], y: a[1], heading: (c.heading_deg || 0) * Math.PI / 180 });
+    }
+    for (const sg of signs) {
+      const a = sg && sg.anchor;
+      if (Array.isArray(a) && Number.isFinite(a[0]) && Number.isFinite(a[1]))
+        putT(a[0], a[1], { kind: 'sign', x: a[0], y: a[1], heading: 0 });
+    }
+  }
+  indexPlacement(placement);
+
   // Deterministic candidates per tile, independent of focus.
   const tileCache = new Map();
   function tileItems(ix, iy) {
     const key = ix + ',' + iy;
     if (tileCache.has(key)) return tileCache.get(key);
     const rng = mulberry32((seed ^ Math.imul(ix | 0, 0x85ebca6b) ^ Math.imul(iy | 0, 0xc2b2ae35)) >>> 0);
-    const out = { mature: [], sapling: [], brush: [], vine: [], log: [], snag: [] };
+    const out = { mature: [], sapling: [], brush: [], vine: [], log: [], snag: [], moss: [], roof: [], grass: [] };
     const attempt = (kind, n, accept) => {
       for (let i = 0; i < n; i++) {
         const x = (ix + rng()) * TILE, y = (iy + rng()) * TILE;
@@ -323,17 +405,136 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     for (const i of near(bldCells, (ix + 0.5) * TILE, (iy + 0.5) * TILE)) {
       const pts = buildingPts[i];
       if (!pts) continue;
+      // Door side = wall nearest a road: vines thin there so entrances
+      // stay readable under the thicker slice-2 curtains.
+      let frontSeg = -1, frontGap = Infinity;
+      for (let j = 0; j < pts.length; j++) {
+        const a = pts[j], b = pts[(j + 1) % pts.length];
+        const g = roadEdgeGap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (g < frontGap) { frontGap = g; frontSeg = j; }
+      }
       for (let j = 0; j < pts.length; j++) {
         const a = pts[j], b = pts[(j + 1) % pts.length];
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (len < 3) continue;
-        for (let d = 1.2; d < len; d += 2.2) {
+        for (let d = 0.9; d < len; d += 1.6) {
           const t = d / len;
           const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
           if (Math.floor(x / TILE) !== ix || Math.floor(y / TILE) !== iy) continue;
-          if (rng() > 0.82 || roadEdgeGap(x, y) < 0.4) continue;
+          if (rng() > (j === frontSeg ? 0.22 : 0.85) || roadEdgeGap(x, y) < 0.4) continue;
           const yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
           out.vine.push({ x, y, wy: heightAt(x, y) - 0.03, yaw, scaleR: rng(), tint: rng() });
+        }
+      }
+    }
+    // --- Slice 2 reclaim, separate rng stream so slice-1 placement is
+    // unchanged. Buildings: moss + foundation grass per wall, sagging
+    // roof cap + roof moss per footprint. Road-facing wall = door side:
+    // no moss there, grass stays low. ---
+    const rng2 = mulberry32(((seed ^ 0x5eed2) ^ Math.imul(ix | 0, 0x85ebca6b) ^ Math.imul(iy | 0, 0xc2b2ae35)) >>> 0);
+    const inTile = (x, y) => Math.floor(x / TILE) === ix && Math.floor(y / TILE) === iy;
+    for (const i of near(bldCells, (ix + 0.5) * TILE, (iy + 0.5) * TILE)) {
+      const pts = buildingPts[i];
+      if (!pts) continue;
+      let cx = 0, cy = 0;
+      for (const p of pts) { cx += p[0]; cy += p[1]; }
+      cx /= pts.length; cy /= pts.length;
+      const bb = buildingBB[i];
+      const area = bb ? Math.max(0, (bb[1] - bb[0]) * (bb[3] - bb[2])) : 0;
+      const lotD = Math.min(...KEEP_CLEAR.map(l => Math.hypot(cx - l.x, cy - l.y)));
+      // Roof cap + patches, generated once from the centroid tile.
+      if (inTile(cx, cy) && area > 35 && lotD > 18) {
+        const roofH = 3.1 + Math.min(2.6, Math.sqrt(area) * 0.09) + rng2() * 0.5;
+        const gy = heightAt(cx, cy);
+        if (rng2() < 0.65) {
+          out.roof.push({
+            x: cx, y: cy, wy: gy + roofH, yaw: rng2() * 0.6 - 0.3,
+            scaleR: rng2(), tint: rng2(),
+            sx: Math.sqrt(area) * 0.17, sy: 0.8 + rng2() * 0.4, sz: Math.sqrt(area) * 0.15,
+          });
+        }
+        const patches = 3 + Math.floor(rng2() * 3);
+        for (let k = 0; k < patches; k++) {
+          const px = bb[0] + (0.2 + rng2() * 0.6) * (bb[1] - bb[0]);
+          const py = bb[2] + (0.2 + rng2() * 0.6) * (bb[3] - bb[2]);
+          if (!pointInPoly(px, py, pts)) continue;
+          out.roof.push({
+            x: px, y: py, wy: gy + roofH + 0.12, yaw: rng2() * Math.PI,
+            scaleR: rng2(), tint: rng2(),
+            sx: 0.7 + rng2() * 0.8, sy: 0.5, sz: 0.7 + rng2() * 0.7,
+          });
+        }
+      }
+      // Walls: find door side (segment midpoint nearest a road).
+      let frontSeg = -1, frontGap = Infinity;
+      for (let j = 0; j < pts.length; j++) {
+        const a = pts[j], b = pts[(j + 1) % pts.length];
+        const g = roadEdgeGap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (g < frontGap) { frontGap = g; frontSeg = j; }
+      }
+      for (let j = 0; j < pts.length; j++) {
+        const a = pts[j], b = pts[(j + 1) % pts.length];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 3) continue;
+        // Outward normal (away from centroid).
+        let nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        if ((mx + nx - cx) ** 2 + (my + ny - cy) ** 2 < (mx - cx) ** 2 + (my - cy) ** 2) { nx = -nx; ny = -ny; }
+        const yawOut = Math.atan2(nx, -ny);
+        for (let d = 1.0; d < len; d += 1.9) {
+          const t = d / len;
+          const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+          if (!inTile(x, y)) continue;
+          // Foundation grass ring (low, doors stay clear/readable).
+          if (rng2() < 0.55) {
+            const gx = x + nx * (0.55 + rng2() * 0.7), gy2 = y + ny * (0.55 + rng2() * 0.7);
+            if (roadEdgeGap(gx, gy2) > 0.15 && lotClear(gx, gy2, 'brush') && !inWater(gx, gy2))
+              out.grass.push({ x: gx, y: gy2, wy: heightAt(gx, gy2) - 0.03, yaw: rng2() * Math.PI * 2, scaleR: rng2() * 0.7, tint: rng2() });
+          }
+          // Wall moss, never on the door side or the home lots.
+          if (j !== frontSeg && lotD > 18 && rng2() < 0.62) {
+            const mxp = x + nx * 0.18, myp = y + ny * 0.18;
+            out.moss.push({
+              x: mxp, y: myp, wy: heightAt(x, y) + 0.5 + rng2() * 2.2,
+              yaw: yawOut, scaleR: rng2(), tint: rng2(),
+            });
+          }
+        }
+      }
+    }
+    // Cars + signs in this tile: grass ring, flank vine, moss.
+    for (const it of placementTiles.get(ix + ',' + iy) || []) {
+      if (!lotClear(it.x, it.y, 'brush')) continue;
+      const gy = heightAt(it.x, it.y);
+      if (it.kind === 'sign') {
+        for (let k = 0; k < 2; k++) {
+          const a = rng2() * Math.PI * 2, r = 0.35 + rng2() * 0.4;
+          out.grass.push({ x: it.x + Math.cos(a) * r, y: it.y + Math.sin(a) * r, wy: gy - 0.03, yaw: rng2() * 6.28, scaleR: rng2() * 0.8, tint: rng2() });
+        }
+        if (rng2() < 0.75)
+          out.vine.push({ x: it.x + 0.22, y: it.y, wy: gy - 0.03, yaw: rng2() * 6.28, scaleR: -0.45 + rng2() * 0.2, tint: rng2() });
+      } else {
+        const hx = Math.cos(it.heading), hy = Math.sin(it.heading);
+        const px = -hy, py = hx;
+        for (let k = 0; k < 5; k++) {
+          const along = -2 + k + rng2() * 0.6, side = (k % 2 ? 1 : -1) * (1.05 + rng2() * 0.5);
+          const gx = it.x + hx * along + px * side, gy2 = it.y + hy * along + py * side;
+          if (roadEdgeGap(gx, gy2) > 0.1)
+            out.grass.push({ x: gx, y: gy2, wy: heightAt(gx, gy2) - 0.03, yaw: rng2() * 6.28, scaleR: rng2(), tint: rng2() });
+        }
+        if (rng2() < 0.7) {
+          const side = rng2() < 0.5 ? 1 : -1;
+          out.vine.push({
+            x: it.x + px * side * 0.95, y: it.y + py * side * 0.95, wy: gy - 0.03,
+            yaw: Math.atan2(px * side, -py * side), scaleR: -0.4 + rng2() * 0.25, tint: rng2(),
+          });
+        }
+        if (rng2() < 0.5) {
+          const side = rng2() < 0.5 ? 1 : -1;
+          out.moss.push({
+            x: it.x + px * side * 0.92, y: it.y + py * side * 0.92, wy: gy + 0.75,
+            yaw: Math.atan2(px * side, -py * side), scaleR: rng2() * 0.6, tint: rng2(),
+          });
         }
       }
     }
@@ -353,6 +554,9 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     vine: { geo: vineGeometry(), cap: OVERGROWTH_TIERS.vine[2], shadow: false },
     log: { geo: logGeometry(), cap: OVERGROWTH_TIERS.log[2], shadow: false },
     snag: { geo: snagGeometry(), cap: OVERGROWTH_TIERS.snag[2], shadow: true },
+    moss: { geo: mossGeometry(), cap: OVERGROWTH_TIERS.moss[2], shadow: false },
+    roof: { geo: roofGeometry(), cap: OVERGROWTH_TIERS.roof[2], shadow: false },
+    grass: { geo: grassGeometry(), cap: OVERGROWTH_TIERS.grass[2], shadow: false },
   };
   const meshes = {};
   for (const [name, k] of Object.entries(kinds)) {
@@ -369,7 +573,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   if (scene) scene.add(group);
 
   const center = { x: focus0.x, y: focus0.y };
-  const counts = { mature: 0, sapling: 0, brush: 0, vine: 0, log: 0, snag: 0 };
+  const counts = { mature: 0, sapling: 0, brush: 0, vine: 0, log: 0, snag: 0, moss: 0, roof: 0, grass: 0 };
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(),
     tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpE = new THREE.Euler(),
     tmpC = new THREE.Color();
@@ -382,7 +586,8 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       tmpP.set(it.x, it.wy, -it.y);
       tmpE.set(0, it.yaw, 0);
       tmpQ.setFromEuler(tmpE);
-      tmpS.set(s * (0.88 + it.tint * 0.24), s, s * (0.88 + (1 - it.tint) * 0.24));
+      if (it.sx) tmpS.set(it.sx, it.sy || 1, it.sz || it.sx);
+      else tmpS.set(s * (0.88 + it.tint * 0.24), s, s * (0.88 + (1 - it.tint) * 0.24));
       tmpM.compose(tmpP, tmpQ, tmpS);
       mesh.setMatrixAt(i, tmpM);
       tmpC.setHSL(0.29 + it.tint * 0.045, 0.32, 0.86 + it.scaleR * 0.22);
@@ -400,7 +605,7 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
   function rebuild(cx, cy) {
     if (disposed) return;
     center.x = cx; center.y = cy;
-    const pool = { mature: [], sapling: [], brush: [], vine: [], log: [], snag: [] };
+    const pool = { mature: [], sapling: [], brush: [], vine: [], log: [], snag: [], moss: [], roof: [], grass: [] };
     const rTiles = Math.ceil(COLLECT_R / TILE);
     const cix = Math.floor(cx / TILE), ciy = Math.floor(cy / TILE);
     for (let dx = -rTiles; dx <= rTiles; dx++)
@@ -423,9 +628,12 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
     fill(meshes.matureB, b, it => 0.9 + it.scaleR * 0.7);
     fill(meshes.sapling, pool.sapling, it => 0.85 + it.scaleR * 1.05);
     fill(meshes.brush, pool.brush, it => 0.9 + it.scaleR * 1.3);
-    fill(meshes.vine, pool.vine, it => 0.9 + it.scaleR * 0.85);
+    fill(meshes.vine, pool.vine, it => 0.8 + it.scaleR * 0.5);
     fill(meshes.log, pool.log, it => 0.8 + it.scaleR * 0.8);
     fill(meshes.snag, pool.snag, it => 0.85 + it.scaleR * 0.6);
+    fill(meshes.moss, pool.moss, it => 0.65 + it.scaleR * 0.55);
+    fill(meshes.roof, pool.roof, () => 1);
+    fill(meshes.grass, pool.grass, it => 0.75 + it.scaleR * 0.8);
   }
   rebuild(center.x, center.y);
 
@@ -435,6 +643,11 @@ export function createOvergrowth({ scene, town, groundHeight, quality = 1, seed 
       if (disposed || !player) return;
       const dx = player.x - center.x, dy = player.y - center.y;
       if (dx * dx + dy * dy > RECENTER_M * RECENTER_M) rebuild(player.x, player.y);
+    },
+    setPlacement(data) {
+      indexPlacement(data);
+      tileCache.clear();
+      rebuild(center.x, center.y);
     },
     setQuality(q) {
       const nq = clamp(Math.round(q), 0, 2);

@@ -4574,6 +4574,7 @@ if (document.body) document.body.appendChild(lockpickHud);
 let townMeshes = [];
 let parkedCarsGroup = null;
 let placement = null; // placement_consumer layer (signs/cars/aprons)
+let placementDoc = null; // raw placement.json, also feeds overgrowth reclaim
 let zoneScatter = null; // Lane 2 Layout A zone density + scatter (new assets only)
 let layoutVisual = null; // Layout A visual consumer (new buildings, close placement)
 let interiors = null; // Layout A interiors, proximity-loaded (web/interiors_proximity.js)
@@ -13928,7 +13929,7 @@ function refreshVisualDressing(create) {
     const q0 = visualQualityLevel();
     dressing = createVisualDressing({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
     if (overgrowth && overgrowth.dispose) overgrowth.dispose();
-    overgrowth = createOvergrowth({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0 });
+    overgrowth = createOvergrowth({ scene, town, groundHeight: (x, y) => groundHeight(x, y), quality: q0, placement: placementDoc });
     window.__rsw.visual.overgrowth = overgrowth;
     window.__rsw.visual.dressing = dressing;
     dressing.setPreset(window.__rsw.timeOfDay || 'Noon');
@@ -14072,6 +14073,8 @@ const layoutVisualReady = fetch('data/game/layout_corridor.json')
 const placementReady = fetch('data/game/placement.json')
   .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
   .then(data => {
+    placementDoc = data;
+    if (overgrowth && overgrowth.setPlacement) overgrowth.setPlacement(data);
     const carModelIds = [...new Set((data.parked_cars || [])
       .map(c => c.model_id).filter(Boolean))];
     const gateIds = PHONE_BOOT
