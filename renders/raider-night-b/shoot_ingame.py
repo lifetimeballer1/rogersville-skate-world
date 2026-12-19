@@ -1,7 +1,8 @@
 """Screenshot raider-night-b in the committed in-game viewer at 390x844 via Playwright.
 
 Uses renders/raider-night/in_game_viewer.html with ?char=raider-night-b for the
-night front-left and front-right views. Writes renders/raider-night-b/in_game_run.log.
+night front-left and front-right views. Writes renders/raider-night-b/in_game_run.log
+with repo-relative paths only.
 """
 import json
 import os
@@ -21,6 +22,11 @@ SHOTS = [
     ("raider_b_fp5_ingame_front_right_390x844.png", "&view=three_quarter_right"),
 ]
 LOG = os.path.join(HERE, "in_game_run.log")
+
+
+def rel(path):
+    return os.path.relpath(path, REPO).replace(os.sep, "/")
+
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
                        cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -46,7 +52,7 @@ try:
                 "info": page.evaluate("window.__info"),
                 "clips": page.evaluate("window.__clips"),
                 "url": "/%s?char=raider-night-b&mode=night&clip=Idle&t=1.0%s" % (VIEWER, qs),
-                "out": out,
+                "out": rel(out),
             }
         browser.close()
     print(json.dumps({"shots": results, "errors": errors[:5], "viewport": "390x844"}, indent=1))

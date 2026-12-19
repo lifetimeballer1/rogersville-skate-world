@@ -19,7 +19,7 @@ Drive file `roger-night-raid-ref-sheet.webp` (1792×1344) section 06 and its pal
 - **Flashlight:** olive flashlight body with a warm matte lens held in one hand. The illustration also shows a dark baton in the other hand; the branch contract (33 parts, same as raider A's flashlight/pack variant) keeps the flashlight in `hand.R` (x +0.30) and has no baton part. Do not add geometry outside the 33-part sheet/branch contract.
 - **Palette section 08:** cream house `#E8DFC8`, ink night `#1E2A32`, sage fog `#8A9B8B`, rust `#B15E3A`, weathered wood `#8C7A64`, wet asphalt `#3A4448`, floodlight warm `#F5D9A0`.
 
-Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and cuff (no V stroke); `Hood_Collar` is the grey-olive scarf wrap; `Mask_Face` is a dark cloth mask with 2 small top fasteners (no cream/rust stripe, no orange visor-like eye panel) and `Head` has two narrow muted grey-brown skin slits `#6B675B` under the balaclava; jacket is charcoal with olive underlayer paint, sleeves and hem; legs/boots are wet-asphalt/dark boot values with olive knee patches; pack is sage `#8A9B8B` with sage-dark flap, tan `#D6C3A3` bedroll, leather `#7A6650` straps and steel `#8B939C` buckles; flashlight is olive with a warm matte floodlight lens `#F5D9A0` (paint only, no emission). Dark cloth values are lifted for the atlas luma floor. Distinct silhouette from raider A: beanie + pack + flashlight instead of hood brim + long coat + bat.
+Model match: `Hood_Crown` is a 3-band knit beanie with 6 narrow knit ribs and one cuff line at v ~0.78 (no plaid grid, no V stroke); `Hood_Collar` is the grey-olive scarf wrap; `Mask_Face` is a dark cloth mask with one fold seam and 3 dark-thread ticks (no steel studs, no stripe, no orange visor); `Head` has a warm tan `#B5805A` brow/eye skin band above the mask with a dark brow `#4A3628` and two clear dark eye slots `#352A22`; jacket is charcoal with sage-dark underlayer paint, sleeves and hem plus dark cloth buttons (no steel on cloth); legs/boots are wet-asphalt/dark boot values with sage-dark `#6E786C` knee patches and dark lace eyelets; pack is sage `#8A9B8B` with sage-dark flap (steel fasteners kept), tan `#D6C3A3` bedroll with leather ties and steel buckles, vertical over-shoulder leather straps `#7A6650` on the chest with steel `#8B939C` buckles; flashlight is olive with a warm matte floodlight lens `#F5D9A0` (paint only, no emission). Steel `#8B939C` appears only on `Strap_Buckle_1/2`, `Pack_Roll` ties, `Pack_Flap` and `Flash_Body`. The top value band on the dark cloth parts is lifted for the 390x844 night read. Distinct silhouette from raider A: beanie + pack + flashlight instead of hood brim + long coat + bat.
 
 ## Size, grid, origin
 
@@ -36,14 +36,14 @@ Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and 
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|---|
-| Head | sphere-ish low-poly | 0.18 × 0.22 × 0.2 | 0, 1.66, -0.02 | head | #555A54 balaclava, two narrow slit #6B675B (no visor) | 300 | hull |
+| Head | sphere-ish low-poly | 0.18 × 0.22 × 0.2 | 0, 1.66, -0.02 | head | #555A54 balaclava, warm tan #B5805A brow/eye skin with dark brow #4A3628 and two clear eye slots #352A22 (no visor) | 300 | hull |
 | Neck | cylinder Ø 0.11 × 0.10 | 0.11 × 0.1 × 0.11 | 0, 1.51, 0 | neck | #55554E charcoal | 52 | hull |
-| Torso | box-ish | 0.42 × 0.48 × 0.25 | 0, 1.22, 0 | spine 0.4, chest 0.6 | #55554E charcoal with olive underlayer paint | 220 | hull |
+| Torso | box-ish | 0.42 × 0.48 × 0.25 | 0, 1.22, 0 | spine 0.4, chest 0.6 | #55554E charcoal with dark cloth buttons (no steel, no olive paint) | 220 | hull |
 | Trousers_Waist | box | 0.36 × 0.16 × 0.23 | 0, 0.94, 0 | hips | #505A5E wet asphalt | 160 | hull |
 | Thigh_L | tapered box | 0.15 × 0.44 × 0.17 | -0.1, 0.68, 0 | upper_leg.L | #505A5E wet asphalt | 140 | hull |
 | Thigh_R | tapered box | 0.15 × 0.44 × 0.17 | 0.1, 0.68, 0 | upper_leg.R | #505A5E wet asphalt | 140 | hull |
-| Shin_L | tapered box | 0.12 × 0.4 × 0.14 | -0.1, 0.26, 0 | lower_leg.L | #505A5E wet asphalt, knee patch #6E7048 paint | 130 | hull |
-| Shin_R | tapered box | 0.12 × 0.4 × 0.14 | 0.1, 0.26, 0 | lower_leg.R | #505A5E wet asphalt, knee patch #6E7048 paint | 130 | hull |
+| Shin_L | tapered box | 0.12 × 0.4 × 0.14 | -0.1, 0.26, 0 | lower_leg.L | #505A5E wet asphalt, knee patch #6E786C sage-dark paint | 130 | hull |
+| Shin_R | tapered box | 0.12 × 0.4 × 0.14 | 0.1, 0.26, 0 | lower_leg.R | #505A5E wet asphalt, knee patch #6E786C sage-dark paint | 130 | hull |
 | Boot_L | box + toe box | 0.12 × 0.18 × 0.28 | -0.1, 0.09, -0.04 | foot.L | #4C4844 dark boot, sole #3E4A54 paint | 170 | hull |
 | Boot_R | box + toe box | 0.12 × 0.18 × 0.28 | 0.1, 0.09, -0.04 | foot.R | #4C4844 dark boot, sole #3E4A54 paint | 170 | hull |
 | Mits_L | box + thumb | 0.09 × 0.15 × 0.06 | -0.3, 0.87, 0.02 | hand.L | #6E786C sage-dark wool | 120 | hull |
@@ -53,7 +53,7 @@ Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and 
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|---|
-| Jacket_Body | box shell | 0.47 × 0.52 × 0.26 | 0, 1.22, 0.06 | spine 0.5, chest 0.5 | #55554E charcoal with #6E7048 olive underlayer paint | 320 | hull |
+| Jacket_Body | box shell | 0.47 × 0.52 × 0.26 | 0, 1.22, 0.06 | spine 0.5, chest 0.5 | #55554E charcoal with #6E786C sage-dark underlayer paint, dark cloth buttons | 320 | hull |
 | Jacket_Hem | box | 0.46 × 0.12 × 0.26 | 0, 0.9, 0.06 | hips 0.6, spine 0.4 | #4C5450 collar | 48 | hull |
 | Jacket_Sleeve_Upper_L | tapered sleeve | 0.16 × 0.32 × 0.13 | -0.29, 1.3, 0.02 | upper_arm.L | #55554E charcoal | 120 | hull |
 | Jacket_Sleeve_Upper_R | tapered sleeve | 0.16 × 0.32 × 0.13 | 0.29, 1.3, 0.02 | upper_arm.R | #55554E charcoal | 120 | hull |
@@ -64,33 +64,33 @@ Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and 
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|---|
-| Hood_Crown | box-ish low dome | 0.24 × 0.18 × 0.26 | 0, 1.77, 0.02 | head | #575D52 knit beanie, 3 bands + vertical folds, no V stroke | 140 | hull |
+| Hood_Crown | box-ish low dome | 0.24 × 0.18 × 0.26 | 0, 1.77, 0.02 | head | #575D52 knit beanie, 3 value bands + 6 narrow knit ribs + one cuff line at v ~0.78 (no plaid grid) | 140 | hull |
 | Hood_Collar | box | 0.3 × 0.16 × 0.26 | 0, 1.6, 0.05 | chest 0.5, neck 0.5 | #70766B grey-olive scarf wrap | 48 | hull |
-| Mask_Face | box, flat front | 0.17 × 0.16 × 0.04 | 0, 1.565, -0.11 | head | #4E5650 dark cloth mask, 2 top fasteners (no stripe, no orange) | 36 | hull |
-| Mask_Strap_L | box strap | 0.03 × 0.04 × 0.22 | -0.095, 1.6, 0 | head | #55554E charcoal | 24 | hull |
-| Mask_Strap_R | box strap | 0.03 × 0.04 × 0.22 | 0.095, 1.6, 0 | head | #55554E charcoal | 24 | hull |
+| Mask_Face | box, flat front | 0.17 × 0.16 × 0.04 | 0, 1.565, -0.11 | head | #4E5650 dark cloth mask, fold seam + 3 dark-thread ticks (no steel studs, no stripe, no orange) | 36 | hull |
+| Mask_Strap_L | box strap | 0.03 × 0.04 × 0.22 | -0.095, 1.6, 0 | head | #55554E charcoal (no steel stud) | 24 | hull |
+| Mask_Strap_R | box strap | 0.03 × 0.04 × 0.22 | 0.095, 1.6, 0 | head | #55554E charcoal (no steel stud) | 24 | hull |
 
 ### RaiderNightB_Gear_Pack
 
 | Node / part | Shape | Size X×Y×Z (m) | Pos x, y, z (m) | Bone weight | Colour | Tris | Hull |
 |---|---|---|---|---|---|---|---|
 | Pack_Body | rounded box | 0.36 × 0.5 × 0.24 | 0, 1.2, 0.3 | chest 0.8, spine 0.2 | #8A9B8B sage fog | 240 | hull |
-| Pack_Flap | box | 0.36 × 0.12 × 0.26 | 0, 1.42, 0.3 | chest | #6E786C sage-dark | 48 | hull |
+| Pack_Flap | box | 0.36 × 0.12 × 0.26 | 0, 1.42, 0.3 | chest | #6E786C sage-dark, 2 steel fasteners | 48 | hull |
 | Pack_Roll | cylinder Ø 0.12, axis X | 0.38 × 0.12 × 0.12 | 0, 1.52, 0.3 | chest | #D6C3A3 tan bedroll | 72 | hull |
-| Pack_Straps_L | box over shoulder | 0.05 × 0.04 × 0.44 | -0.13, 1.38, 0.03 | chest | #7A6650 leather | 32 | hull |
-| Pack_Straps_R | box over shoulder | 0.05 × 0.04 × 0.44 | 0.13, 1.38, 0.03 | chest | #7A6650 leather | 32 | hull |
-| Strap_Buckle_1 | box buckle | 0.04 × 0.05 × 0.03 | -0.13, 1.36, -0.14 | chest | #8B939C steel | 24 | hull |
-| Strap_Buckle_2 | box buckle | 0.04 × 0.05 × 0.03 | 0.13, 1.36, -0.14 | chest | #8B939C steel | 24 | hull |
+| Pack_Straps_L | box over-shoulder vertical chest strap | 0.05 × 0.42 × 0.065 | -0.13, 1.25, -0.1425 | chest | #7A6650 leather (no steel stud) | 32 | hull |
+| Pack_Straps_R | box over-shoulder vertical chest strap | 0.05 × 0.42 × 0.065 | 0.13, 1.25, -0.1425 | chest | #7A6650 leather (no steel stud) | 32 | hull |
+| Strap_Buckle_1 | box buckle | 0.04 × 0.05 × 0.03 | -0.13, 1.34, -0.175 | chest | #8B939C steel | 24 | hull |
+| Strap_Buckle_2 | box buckle | 0.04 × 0.05 × 0.03 | 0.13, 1.34, -0.175 | chest | #8B939C steel | 24 | hull |
 | Flash_Body | flashlight body, 8-sided | 0.04 × 0.04 × 0.11 | 0.3, 0.86, -0.06 | hand.R | #5F6348 olive | 48 | hull |
 | Flash_Head | flashlight head, 8-sided | 0.05 × 0.05 × 0.04 | 0.3, 0.86, -0.135 | hand.R | #52563C olive dark | 28 | hull |
 | Flash_Lens | flashlight lens disc | 0.044 × 0.044 × 0.012 | 0.3, 0.86, -0.161 | hand.R | #F5D9A0 warm matte lens (no emission) | 24 | detail |
 
 ## Atlas
 
-- One 1024 px sRGB hand-painted atlas `models/raider-night-b/raider-night-b-paint.png` (19,899 bytes), 33 square tiles, used height 784 px, canvas `#4C4238`; stale `models/raider-night-b/build/raider-night-b-paint.png` was deleted.
-- Layout: 2x2 quadrants plus bottom cap strip, UV fractions: front `(0.02,0.02,0.46,0.44)`, back `(0.54,0.02,0.98,0.44)`, left `(0.02,0.48,0.46,0.90)`, right `(0.54,0.48,0.98,0.90)`, top `(0.02,0.93,0.48,0.99)`, bottom `(0.52,0.93,0.98,0.99)`. Tile sizes: 256×1, 224×1, 192×3, 176×2, 160×4, 128×6, 112×2, 96×7, 64×7.
-- Clean paint: 3 hard value bands on every part plus crisp seams, small stitches and square fasteners; no hatching/grid, blobs, smears, wear, cracks, random ellipses or lettering, no near-black, no orange visor-like eye panel. Beanie knit folds (no V stroke); dark cloth mask with 2 top fasteners; sage pack with crisp pocket/flap seam, tie straps and square buckles; asphalt legs/boots with crisp joint lines and square laces; flashlight grip rings/bezel and warm matte lens; two narrow muted grey-brown skin slits under the balaclava (no visor).
-- Saved-PNG asserts in `paint_atlas.py` and `precheck_layout.py`: lift floor 48.5; PIL `convert("L")` min >= 44.5 per tile, Rec.709 min >= 44.0 per tile, dark parts PIL min >= 48.0. Actual saved PNG: PIL min 49, Rec.709 min 48.56 (worst tile Boot_L 49.00/48.56, dark parts PIL min 49).
+- One 1024 px sRGB hand-painted atlas `models/raider-night-b/raider-night-b-paint.png` (19,548 bytes), 33 square tiles, used height 784 px, canvas `#4C4238`; stale `models/raider-night-b/build/raider-night-b-paint.png` was deleted.
+- Layout: per-tile 2x2 quadrants plus per-tile top + bottom strips at v 0.93-0.99, UV fractions: front `(0.02,0.02,0.46,0.44)`, back `(0.54,0.02,0.98,0.44)`, left `(0.02,0.48,0.46,0.90)`, right `(0.54,0.48,0.98,0.90)`, top `(0.02,0.93,0.48,0.99)`, bottom `(0.52,0.93,0.98,0.99)`. Tile sizes: 256×1, 224×1, 192×3, 176×2, 160×4, 128×6, 112×2, 96×7, 64×7.
+- Clean paint: 3 hard value bands on every part plus crisp seams, small stitches, dark cloth buttons and steel only on buckles, pack flap and flashlight; no hatching/grid, blobs, smears, wear, cracks, random ellipses or lettering, no near-black, no orange visor-like eye panel. Beanie 6 narrow knit ribs and one cuff line at v ~0.78 (no plaid grid, no V stroke); dark cloth mask with one fold seam and 3 dark-thread ticks (no steel studs); `Head` warm tan #B5805A brow/eye skin band with dark brow and two clear eye slots; sage pack with crisp pocket/flap seam, tie straps and square buckles; vertical leather over-shoulder straps with steel buckles on the chest; asphalt legs/boots with crisp joint lines, sage-dark knee patches and dark lace eyelets; flashlight grip rings/bezel and warm matte lens. Top band on `Jacket_Body`, `Hood_Crown`, `Hood_Collar`, `Thigh_L/R`, `Shin_L/R`, `Trousers_Waist` (+10 luma) and `Pack_Body` (+8 luma) lifted for the 390x844 night read.
+- Saved-PNG asserts in `paint_atlas.py` and `precheck_layout.py`: lift floor 48.5; PIL `convert("L")` min >= 44.5 per tile, Rec.709 min >= 44.0 per tile, dark parts PIL min >= 48.0. Actual saved PNG: PIL min 49, Rec.709 min 48.56 (worst tile Head 49.00/48.76, dark parts PIL min 49).
 
 ## Ink (all hulled parts, class thickness 0.012 m)
 
@@ -129,7 +129,8 @@ Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and 
 ## Fix pass notes
 
 - `models/fixpass/raider-night-b/apply2.py` and `apply3.py`: earlier pass fixes kept for history (luma floor lift and buckle cleanup); their markers remain.
-- This pass (rebased on `43aebce`, PR #93): clean atlas rewrite (`# raider-night-b-clean-paint-luma-48` in `paint_atlas.py`), 2x2 quadrant + cap-strip layout, saved-PNG luma asserts, painted specular IOR 0.10 -> GLB factor 0.2 check, ink roughness 1.0 / specular 0 / no `COLOR_0`, quarter-frame Walk grounding, `clip_check.json`, `clip_check_slerp.json`, `precheck_layout.py`, real Drive refs and docs. `models/fixpass/raider-night-b/apply4.py` re-runs the paint, precheck and spec checks idempotently.
+- This pass (rebased on `43aebce`, PR #93): clean atlas rewrite (`# raider-night-b-clean-paint-luma-48` in `paint_atlas.py`), per-tile 2x2 quadrants + top/bottom strips at v 0.93-0.99, saved-PNG luma asserts, painted specular IOR 0.10 -> GLB factor 0.2 check, ink roughness 1.0 / specular 0 / no `COLOR_0`, quarter-frame Walk grounding, `clip_check.json`, `clip_check_slerp.json`, `precheck_layout.py`, real Drive refs and docs. `models/fixpass/raider-night-b/apply4.py` re-runs the paint, precheck and spec checks idempotently.
+- Finish pass 5 (judge 8/10 borderline, before merge): `Mask_Face` steel studs removed, front has one fold seam + 3 dark-thread ticks; `Head` warm tan #B5805A brow/eye skin with dark brow #4A3628 and two clear eye slots #352A22; `Mask_Strap_L/R` stud removed; `Hood_Crown` 6 narrow knit ribs + one cuff line at v ~0.78 (no plaid grid); steel removed or darkened on all cloth parts (cloth buttons, dark lace eyelets, dark mitt/waist patches; steel kept on `Strap_Buckle_1/2`, `Pack_Roll` ties, `Pack_Flap`, `Flash_Body`); `Pack_Straps_L/R` reworked to vertical over-shoulder chest straps (0.05 × 0.42 × 0.065 at ±0.13, 1.25, -0.1425) with buckles at ±0.13, 1.34, -0.175; top band lifted +8-10 luma on 9 dark cloth parts; lit front night shot `raider_b_fp5_night_front.png`; `in_game_run.log` uses repo-relative paths; docs match paint (`#6E786C` sage-dark knee patches and jacket underlayer, no olive on `Torso`; per-tile top + bottom strips). `models/fixpass/raider-night-b/apply5.py` re-runs the paint, precheck and spec checks idempotently.
 
 ## Done when
 
@@ -139,10 +140,10 @@ Model match: `Hood_Crown` is a 3-band knit beanie with crisp vertical folds and 
 - [ ] Hull manifest: 32 hull, 1 detail parts (see Ink); 33 parts per the sheet/branch contract
 - [ ] Nodes: `RaiderNightB_Root`, `RaiderNightB_Armature` (skin, 19 bones), `RaiderNightB_Body`, `RaiderNightB_Gear_Jacket`, `RaiderNightB_Gear_Head`, `RaiderNightB_Gear_Pack`, `RaiderNightB_ink`.
 - [ ] 17 clips exist with the exact names above; height 1.86 m to beanie top, width 0.74 m, feet at y 0, front -Z; `clip_check.json` + glTF slerp check all 17 minZ >= 0, Walk ink hull clamped at y = 0 with painted shell above, Point above ground with margin.
-- [ ] Atlas luma: saved-PNG PIL min 49 >= 44.5 (per tile), Rec.709 min 48.56 >= 44.0, dark parts PIL min 49 >= 48.0; clean paint with no hatching/blobs/smears/cracks/ellipses/lettering/near-black/orange visor.
+- [ ] Atlas luma: saved-PNG PIL min 49 >= 44.5 (per tile), Rec.709 min 48.56 >= 44.0, dark parts PIL min 49 >= 48.0 (worst tile Head 49.00/48.76); clean paint with no hatching/blobs/smears/cracks/ellipses/lettering/near-black/orange visor.
 - [ ] Painted GLB `KHR_materials_specular` specularFactor 0.2 (roughness 0.95) checked by `precheck_layout.py`; ink `#2A1C14` 0.012 m, roughness 1.0, specular 0, backface cull, no `COLOR_0`.
-- [ ] `precheck_layout.py` -> PRECHECK_OK; `tools/check_model_spec.py models/specs/raider-night-b.md` -> PASS; GLB plain, 558,824 bytes, embedded texture, no Draco/meshopt.
-- [ ] Renders in `renders/raider-night-b/`: `raider_b_fp5_{front,back,side,three_quarter,head,head_side}.png`, `raider_b_fp5_pose_{idle,walk,point}.png`, `raider_b_fp5_ingame_front_left_390x844.png`, `raider_b_fp5_ingame_front_right_390x844.png`, `in_game_run.log`; viewer uses committed `renders/raider-night/in_game_viewer.html?char=raider-night-b`.
+- [ ] `precheck_layout.py` -> PRECHECK_OK; `tools/check_model_spec.py models/specs/raider-night-b.md` -> PASS; GLB plain, 558,472 bytes, embedded texture, no Draco/meshopt.
+- [ ] Renders in `renders/raider-night-b/`: `raider_b_fp5_{front,back,side,three_quarter,head,head_side,night_front}.png`, `raider_b_fp5_pose_{idle,walk,point}.png`, `raider_b_fp5_ingame_front_left_390x844.png`, `raider_b_fp5_ingame_front_right_390x844.png`, `in_game_run.log` (repo-relative paths); viewer uses committed `renders/raider-night/in_game_viewer.html?char=raider-night-b`.
 - [ ] No `tools/verify_game_glb.py` created; other models untouched; local `web/game.js` and `web/weapons.js` stay uncommitted.
 
-<!-- fixpass4-raider-night-b-pass -->
+<!-- fixpass5-raider-night-b-pass -->

@@ -1,5 +1,6 @@
 """Local QA shots for raider-night-b (not shipped): run inside live Blender.
-render_views('raider_b_fp5'), render_head('raider_b_fp5'), render_poses('raider_b_fp5').
+render_views('raider_b_fp5'), render_head('raider_b_fp5'), render_poses('raider_b_fp5'),
+render_night('raider_b_fp5').
 Adds a temp camera, sun and ground, renders, then removes them.
 """
 import math
@@ -140,4 +141,46 @@ def render_poses(suffix, poses=(("Idle", 22), ("Walk", 6), ("Point", 16))):
     scn.frame_set(0)
     for o in (g, sun, cam):
         bpy.data.objects.remove(o, do_unlink=True)
+    scn.camera = None
+
+
+def render_night(suffix):
+    """Lit front night shot: dark blue night world, warm floodlight key from
+    front-left, weak cool rim from behind."""
+    scn, g, sun, cam = _setup()
+    bg = scn.world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.030, 0.045, 0.070, 1.0)
+    bg.inputs[1].default_value = 1.0
+    gm = bpy.data.materials.get("R_Grey")
+    for n in gm.node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            n.inputs["Base Color"].default_value = (0.075, 0.085, 0.105, 1.0)
+    sun.data.energy = 0.30
+    sun.data.color = (0.62, 0.74, 1.0)
+    sun.rotation_euler = Vector((-0.35, -0.55, 0.75)).normalized().to_track_quat("Z", "Y").to_euler()
+    kd = bpy.data.lights.new("R_Key", "AREA")
+    kd.energy = 160.0
+    kd.size = 1.8
+    kd.color = (1.0, 0.86, 0.66)
+    key = bpy.data.objects.new("R_Key", kd)
+    scn.collection.objects.link(key)
+    key.location = (1.1, 2.6, 2.0)
+    key.rotation_euler = (Vector((0.0, 0.0, 1.10)) - key.location).to_track_quat("-Z", "Y").to_euler()
+    mn, mx = _bounds()
+    ctr = (mn + mx) * 0.5
+    size = mx - mn
+    cd = cam.data
+    cd.type = "ORTHO"
+    cd.ortho_scale = max(size) * 1.15
+    d = size.length * 2.0
+    dirv = Vector((0.18, 1.0, 0.06)).normalized()
+    cam.location = ctr + dirv * d
+    cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scn.render.resolution_x = scn.render.resolution_y = 512
+    scn.render.resolution_percentage = 100
+    scn.render.filepath = os.path.join(OUT, suffix + "_night_front.png")
+    bpy.ops.render.render(write_still=True)
+    for o in (g, sun, cam, key):
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.lights.remove(kd)
     scn.camera = None

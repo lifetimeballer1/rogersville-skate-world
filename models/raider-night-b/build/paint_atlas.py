@@ -57,7 +57,17 @@ PAL = dict(
     leather=H("7A6650"), canvas=H("D6C3A3"), steel=H("8B939C"),
     slit=H("6B675B"), flash=H("5F6348"), flash_head=H("52563C"),
     lens=H("F5D9A0"), collar=H("4C5450"),
+    skin=H("B5805A"), brow=H("4A3628"), eye=H("352A22"),
 )
+
+# Finish pass: lift the top band value on the dark cloth parts so the figure
+# reads at 390x844 in night mode (about +8-10 luma on the v 0..0.30 band).
+TOP_LIFT = {
+    "Jacket_Body": 10, "Hood_Crown": 10, "Hood_Collar": 10,
+    "Thigh_L": 10, "Thigh_R": 10, "Shin_L": 10, "Shin_R": 10,
+    "Trousers_Waist": 10, "Pack_Body": 8,
+}
+_TOP_BOOST = 0
 
 BASE = {
     "Head": PAL["balaclava"], "Neck": PAL["charcoal"], "Torso": PAL["charcoal"],
@@ -121,7 +131,7 @@ class Reg:
 
 def bands(r, base):
     """3 hard value bands with crisp boundaries and crisp edge lines."""
-    hi = lighten(base, 20)
+    hi = lighten(base, 20 + _TOP_BOOST)
     lo = darken(base, 16)
     r.fill(base)
     r.rect(0.0, 0.0, 1.0, 0.30, hi)
@@ -155,6 +165,12 @@ def fastener(r, u, v, base, s=0.055):
     r.line([(u, v - s * 0.55), (u, v + s * 0.55)], darken(steel, 30), 1.0)
 
 
+def cloth_button(r, u, v, base, s=0.045):
+    """Dark cloth toggle/button: no steel on cloth parts."""
+    r.rect(u - s, v - s, u + s, v + s, darken(base, 30))
+    r.outline(u - s, v - s, u + s, v + s, darken(base, 44), 1.0)
+
+
 def stitch_row(r, v, base, n=6, u0=0.12, u1=0.88, tick=0.025):
     col = darken(base, 36)
     for i in range(n):
@@ -171,11 +187,12 @@ def stitch_col(r, u, base, n=6, v0=0.12, v1=0.88, tick=0.025):
 
 def lace_blocks(r, base, n=4, v0=0.12, v1=0.62):
     col = darken(base, 34)
+    eye = darken(base, 26)
     for i in range(n):
         v = v0 + (v1 - v0) * i / max(1, n - 1)
         r.rect(0.34, v, 0.66, v + 0.035, col)
-        r.rect(0.24, v - 0.012, 0.31, v + 0.047, PAL["steel"])
-        r.rect(0.69, v - 0.012, 0.76, v + 0.047, PAL["steel"])
+        r.rect(0.24, v - 0.012, 0.31, v + 0.047, eye)
+        r.rect(0.69, v - 0.012, 0.76, v + 0.047, eye)
 
 
 def sides_clean(r, base, fold=0.50):
@@ -184,15 +201,19 @@ def sides_clean(r, base, fold=0.50):
 
 
 def paint_region(name, key, r, base):
+    global _TOP_BOOST
+    _TOP_BOOST = TOP_LIFT.get(name, 0)
     # ---------------------------------------------------------------- Body --
     if name == "Head":
         bands(r, base)
         if key == "front":
-            # two narrow split skin eye slits; no visor panel, no white lenses
-            r.rect(0.24, 0.34, 0.46, 0.44, darken(base, 36))
-            r.rect(0.54, 0.34, 0.76, 0.44, darken(base, 36))
-            r.rect(0.29, 0.37, 0.42, 0.41, PAL["slit"])
-            r.rect(0.58, 0.37, 0.71, 0.41, PAL["slit"])
+            # warm tan brow/eye skin above the mask: dark brow + two clear eye slots
+            r.rect(0.16, 0.26, 0.84, 0.48, PAL["skin"])
+            r.line([(0.16, 0.26), (0.84, 0.26)], darken(base, 30), 1.0)
+            r.line([(0.16, 0.48), (0.84, 0.48)], darken(base, 30), 1.0)
+            r.rect(0.19, 0.285, 0.81, 0.335, PAL["brow"])
+            r.rect(0.25, 0.365, 0.45, 0.445, PAL["eye"])
+            r.rect(0.55, 0.365, 0.75, 0.445, PAL["eye"])
             r.line([(0.08, 0.72), (0.92, 0.72)], darken(base, 26), 1.5)
         elif key == "back":
             seam_v(r, 0.50, base, 1.5)
@@ -209,8 +230,8 @@ def paint_region(name, key, r, base):
         if key == "front":
             seam_v(r, 0.50, base, 2.0)
             seam_h(r, 0.84, base, 1.2)
-            fastener(r, 0.34, 0.24, base)
-            fastener(r, 0.66, 0.24, base)
+            cloth_button(r, 0.34, 0.24, base)
+            cloth_button(r, 0.66, 0.24, base)
             seam_h(r, 0.50, base, 1.0)
         elif key == "back":
             seam_v(r, 0.50, base, 1.5)
@@ -225,8 +246,8 @@ def paint_region(name, key, r, base):
             if key == "front":
                 r.rect(0.0, 0.08, 1.0, 0.22, darken(base, 18))
                 r.line([(0.0, 0.22), (1.0, 0.22)], darken(base, 32), 1.2)
-                r.rect(0.44, 0.10, 0.56, 0.20, PAL["steel"])
-                r.outline(0.44, 0.10, 0.56, 0.20, darken(base, 34), 1.0)
+                r.rect(0.44, 0.10, 0.56, 0.20, darken(base, 24))
+                r.outline(0.44, 0.10, 0.56, 0.20, darken(base, 40), 1.0)
                 r.outline(0.12, 0.54, 0.40, 0.84, darken(base, 30), 1.2)
                 stitch_row(r, 0.54, base, 3, 0.16, 0.36)
         else:
@@ -240,7 +261,7 @@ def paint_region(name, key, r, base):
             r.outline(0.22, 0.24, 0.78, 0.52, darken(base, 30), 1.2)
             seam_h(r, 0.26, base, 1.0)
             stitch_row(r, 0.52, base, 4, 0.26, 0.74)
-            fastener(r, 0.80, 0.68, base, 0.04)
+            cloth_button(r, 0.80, 0.68, base, 0.04)
         elif key in ("left", "right"):
             sides_clean(r, base)
         return
@@ -280,8 +301,8 @@ def paint_region(name, key, r, base):
         r.line([(0.0, 0.24), (1.0, 0.24)], darken(base, 34), 1.5)
         if key == "front":
             seam_v(r, 0.50, base, 1.2)
-            r.rect(0.40, 0.48, 0.60, 0.62, mix(PAL["steel"], base, 0.25))
-            r.outline(0.40, 0.48, 0.60, 0.62, darken(base, 34), 1.0)
+            r.rect(0.40, 0.48, 0.60, 0.62, darken(base, 26))
+            r.outline(0.40, 0.48, 0.60, 0.62, darken(base, 40), 1.0)
         else:
             seam_h(r, 0.60, base, 1.0)
         return
@@ -298,15 +319,15 @@ def paint_region(name, key, r, base):
             for v in (0.20, 0.40, 0.60, 0.80):
                 r.rect(0.43, v, 0.57, v + 0.035, darken(PAL["sage_dark"], 28))
             for v in (0.28, 0.62):
-                fastener(r, 0.28, v, base, 0.042)
-                fastener(r, 0.72, v, base, 0.042)
+                cloth_button(r, 0.28, v, base, 0.042)
+                cloth_button(r, 0.72, v, base, 0.042)
             seam_h(r, 0.88, base, 1.4)
         elif key == "back":
             seam_v(r, 0.50, base, 1.5)
             seam_h(r, 0.22, base, 1.2)
             seam_h(r, 0.82, base, 1.2)
-            fastener(r, 0.34, 0.34, base, 0.038)
-            fastener(r, 0.66, 0.34, base, 0.038)
+            cloth_button(r, 0.34, 0.34, base, 0.038)
+            cloth_button(r, 0.66, 0.34, base, 0.038)
         else:
             sides_clean(r, base)
         stitch_row(r, 0.96, base, 5, 0.14, 0.86, 0.02)
@@ -317,8 +338,8 @@ def paint_region(name, key, r, base):
         seam_h(r, 0.74, base, 1.4)
         if key == "front":
             seam_v(r, 0.50, base, 1.5)
-            fastener(r, 0.28, 0.50, base, 0.045)
-            fastener(r, 0.72, 0.50, base, 0.045)
+            cloth_button(r, 0.28, 0.50, base, 0.045)
+            cloth_button(r, 0.72, 0.50, base, 0.045)
         elif key == "back":
             seam_v(r, 0.50, base, 1.2)
         return
@@ -328,7 +349,7 @@ def paint_region(name, key, r, base):
         seam_h(r, 0.86, base, 1.2)
         if key == "front":
             seam_v(r, 0.50, base, 1.2)
-            fastener(r, 0.50, 0.46, base, 0.045)
+            cloth_button(r, 0.50, 0.46, base, 0.045)
         elif key in ("left", "right"):
             sides_clean(r, base)
         stitch_row(r, 0.84, base, 4, 0.20, 0.80)
@@ -341,7 +362,7 @@ def paint_region(name, key, r, base):
         r.line([(0.0, 0.96), (1.0, 0.96)], darken(cuff, 32), 1.5)
         if key == "front":
             seam_v(r, 0.50, base, 1.2)
-            fastener(r, 0.50, 0.40, base, 0.045)
+            cloth_button(r, 0.50, 0.40, base, 0.045)
         elif key in ("left", "right"):
             sides_clean(r, base)
         stitch_row(r, 0.66, base, 4, 0.20, 0.80)
@@ -349,17 +370,18 @@ def paint_region(name, key, r, base):
 
     # ----------------------------------------------------------- Gear_Head --
     if name == "Hood_Crown":
-        # knit beanie: 3 bands, 3 crisp vertical folds, cuff band; no V stroke
-        bands(r, base)
-        for u in (0.30, 0.50, 0.70):
-            seam_v(r, u, base, 1.2 if u != 0.50 else 1.5)
-        r.rect(0.0, 0.72, 1.0, 0.96, darken(base, 16))
-        r.line([(0.0, 0.72), (1.0, 0.72)], darken(base, 34), 1.6)
-        r.line([(0.0, 0.96), (1.0, 0.96)], darken(base, 34), 1.2)
-        if key == "back":
-            seam_h(r, 0.36, base, 1.2)
-        elif key in ("left", "right"):
-            sides_clean(r, base, 0.52)
+        # knit beanie: 3 value bands (no horizontal seam lines -> no plaid grid),
+        # 6 narrow knit ribs, one cuff line at v ~0.78, cuff band; no V stroke
+        hi = lighten(base, 20 + _TOP_BOOST)
+        lo = darken(base, 16)
+        r.fill(base)
+        r.rect(0.0, 0.0, 1.0, 0.30, hi)
+        r.rect(0.0, 0.68, 1.0, 1.0, lo)
+        for u in (0.10, 0.26, 0.42, 0.58, 0.74, 0.90):
+            r.line([(u, 0.04), (u, 0.76)], darken(base, 24), 1.6)
+        r.rect(0.0, 0.78, 1.0, 0.97, darken(base, 14))
+        r.line([(0.0, 0.78), (1.0, 0.78)], darken(base, 34), 1.8)
+        edge_lines(r, base)
         return
     if name == "Hood_Collar":
         # grey-olive scarf wrap: 3 bands, crisp wrap lines, small knot block
@@ -381,12 +403,10 @@ def paint_region(name, key, r, base):
                 r.line([(0.04, 0.44), (0.96, 0.44)], darken(base, 32), 1.4)
                 r.line([(0.04, 0.62), (0.96, 0.62)], darken(base, 32), 1.0)
                 stitch_row(r, 0.30, base, 5, 0.14, 0.86)
-                stitch_row(r, 0.78, base, 5, 0.14, 0.86)
-                # two small cloth-mask fasteners at the top corners only
-                fastener(r, 0.16, 0.18, base, 0.04)
-                fastener(r, 0.84, 0.18, base, 0.04)
-                for u in (0.36, 0.44, 0.52, 0.60, 0.68):
-                    r.line([(u, 0.68), (u, 0.76)], darken(base, 34), 1.2)
+                # one fold seam near the top + 3 dark-thread ticks (no steel studs)
+                r.line([(0.10, 0.20), (0.90, 0.20)], darken(base, 26), 1.2)
+                for u in (0.38, 0.50, 0.62):
+                    r.line([(u, 0.68), (u, 0.76)], darken(base, 34), 1.3)
             elif key in ("left", "right"):
                 sides_clean(r, base)
             else:
@@ -396,13 +416,11 @@ def paint_region(name, key, r, base):
             r.line([(0.04, 0.60), (0.96, 0.60)], darken(base, 32), 1.2)
             stitch_row(r, 0.26, base, 4, 0.16, 0.84)
             if key == "front":
-                fastener(r, 0.50, 0.84, base, 0.04)
+                cloth_button(r, 0.50, 0.84, base, 0.04)
         else:
-            # mask straps: crisp stitch rows and one small fastener
+            # mask straps: crisp stitch rows only (no steel stud)
             stitch_row(r, 0.30, base, 5, 0.16, 0.84)
             stitch_row(r, 0.70, base, 5, 0.16, 0.84)
-            if key == "front":
-                fastener(r, 0.50, 0.50, base, 0.04)
             edge_lines(r, base)
         edge_lines(r, base)
         return
@@ -452,8 +470,6 @@ def paint_region(name, key, r, base):
         seam_v(r, 0.74, base, 1.2)
         stitch_row(r, 0.26, base, 4, 0.18, 0.82)
         stitch_row(r, 0.74, base, 4, 0.18, 0.82)
-        if key == "front":
-            fastener(r, 0.50, 0.50, base, 0.045)
         return
     if name.startswith("Strap_Buckle"):
         bands(r, base)
