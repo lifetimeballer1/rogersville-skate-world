@@ -91,6 +91,13 @@ import {
   CAR_PARTS, nearStarterCar, nearestCarPart, takeCarPart, installCarPart,
   carriedCarParts, missingCarParts, carPartGuideLine,
 } from './starter_car.js';
+import {
+  normalizeStorageWiring, serializeStorageWiring, addLoot, leftoverFor,
+  reconcileCrates, depositToCrates, withdrawFromCrates, loadTrunk, unloadTrunk,
+  pourFuelCan, nextPackUpgrade, applyPackUpgrade, stockCounts, payFromStock,
+  raidStealCrates, storageHud, cratesForSite,
+} from './storage_wiring.js';
+import { encumbrance as packEncumbrance, itemsTotal, crateBankItems } from './storage_system.js';
 
 // One versioned Survival profile. It loads (and migrates old keys once) before
 // any subsystem reads state; only survival_save.js writes rsw.survival.v2.
@@ -107,6 +114,10 @@ let profileMigrated = !!profileLoadResult.migrated;
 // the parts gate, the legacy-save migration and the fuel math.
 let starterCar = normalizeStarterCar(
   survivalProfile.flags && survivalProfile.flags.starterCar);
+// Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
+// sedan, crates = intact stash pieces. Wallet stays base stock.
+let storageState = normalizeStorageWiring(survivalProfile.storage);
+let storageLootReady = false; // true once the backpack is mirrored into loot
 let starterDriving = false;
 let starterCarObj = null;
 let starterLowWarned = isLowFuel(starterCar.fuel);
@@ -6567,6 +6578,10 @@ window.addEventListener('keydown', e => {
     else if (starterAct && starterAct.kind === 'car-part') takeCarPartHere(starterAct.partId);
     else if (starterAct && starterAct.kind === 'install-car-part') installCarPartHere();
     else if (starterAct && starterAct.kind === 'inspect-car') inspectStarterCarHere();
+    else if (starterAct && (starterAct.kind.startsWith('stash-')
+        || starterAct.kind.startsWith('trunk-') || starterAct.kind === 'pack-upgrade')) {
+      storageUseHere(starterAct.kind);
+    }
     else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
       survival.loot.tap();
@@ -6650,7 +6665,10 @@ if (useBtn) {
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
         || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car'
         || act.kind === 'car-part' || act.kind === 'install-car-part'
-        || act.kind === 'inspect-car') {
+        || act.kind === 'inspect-car'
+        || act.kind === 'stash-deposit' || act.kind === 'stash-withdraw'
+        || act.kind === 'trunk-load' || act.kind === 'trunk-unload' || act.kind === 'trunk-pour'
+        || act.kind === 'pack-upgrade') {
       useConsumed = true;
       useLatch = false;
       useTapCancel = false;
@@ -6663,6 +6681,8 @@ if (useBtn) {
       else if (act.kind === 'car-part') takeCarPartHere(act.partId);
       else if (act.kind === 'install-car-part') installCarPartHere();
       else if (act.kind === 'inspect-car') inspectStarterCarHere();
+      else if (act.kind.startsWith('stash-') || act.kind.startsWith('trunk-')
+          || act.kind === 'pack-upgrade') storageUseHere(act.kind);
       else survivalConsume(act.kind);
       useBtn.classList.add('on');
       cancelEmote();
@@ -7030,16 +7050,73 @@ function syncBaseToProfile() {
     pb.hearth = b.hearth || null;
   } catch (e) { /* keep last good base slice */ }
 }
-function syncLootHaulToProfile() {
-  if (!survival || !survival.loot || typeof survival.loot.inventory !== 'function') return;
+function storageSiteId() {
   try {
-    const h = survival.loot.inventory() || {};
-    const out = {};
-    for (const k of ['wood', 'metal', 'cloth', 'parts', 'food', 'water', 'fuel', 'junk']) {
-      out[k] = Math.max(0, Math.round(Number(h[k]) || 0));
+    const claimed = claimedBaseId();
+    if (claimed) return claimed;
+  } catch (e) { /* base UI not up yet */ }
+  try {
+    if (base && base.getSite && base.getSite()) return base.getSite().id;
+  } catch (e) { /* keep profile site */ }
+  return survivalProfile.base.siteId || null;
+}
+function syncLootHaulToProfile() {
+  try {
+    if (storageLootReady && survival && survival.loot
+        && typeof survival.loot.inventory === 'function') {
+      const h = survival.loot.inventory() || {};
+      const items = {};
+      for (const k of RESOURCE_IDS) items[k] = Math.max(0, Math.round(Number(h[k]) || 0));
+      storageState = { ...storageState, backpack: { ...storageState.backpack, items } };
     }
-    survivalProfile.haul = out;
-  } catch (e) { /* keep last haul */ }
+    const haul = {};
+    for (const k of ['wood', 'metal', 'cloth', 'parts', 'food', 'water', 'fuel', 'junk']) {
+      haul[k] = Math.max(0, Math.round(Number(storageState.backpack.items[k]) || 0));
+    }
+    survivalProfile.haul = haul;
+    survivalProfile.storage = serializeStorageWiring(storageState);
+    const siteId = storageSiteId();
+    if (siteId && storageState.cratesBySite[siteId]) {
+      if (!survivalProfile.base.stash) survivalProfile.base.stash = {};
+      survivalProfile.base.stash[siteId] = crateBankItems(storageState.cratesBySite[siteId]);
+    }
+  } catch (e) { /* keep last storage slice */ }
+}
+// Mirror the authoritative backpack into the scavenge haul after a
+// transfer (deposit/withdraw/trunk/pack upgrade), preserving empties.
+function mirrorBackpackToLoot() {
+  if (!survival || !survival.loot) return;
+  try {
+    const empties = survival.loot.serialize().empty;
+    const inv = {};
+    for (const k of ['wood', 'metal', 'cloth', 'parts', 'food', 'water', 'fuel', 'junk']) {
+      inv[k] = Math.max(0, Math.round(Number(storageState.backpack.items[k]) || 0));
+    }
+    survival.loot.load({ inventory: inv, empty: empties });
+    lastHaulSeen = survival.loot.inventory();
+    storageLootReady = true;
+  } catch (e) { /* haul mirror is best effort; storageState is truth */ }
+}
+function intactStashCount() {
+  if (!base || !base.listPieces) return 0;
+  try { return base.listPieces().filter((p) => p.type === 'stash' && p.hp > 0).length; }
+  catch (e) { return 0; }
+}
+function syncStorageCrates() {
+  const siteId = storageSiteId();
+  if (!siteId || !base || !baseReady) return false;
+  const r = reconcileCrates(storageState, siteId, intactStashCount());
+  if (!r.changed) return false;
+  storageState = r.state;
+  if (itemsTotal(r.spilled) > 0) {
+    mirrorBackpackToLoot();
+    const line = storageState.lastCue || 'Crate lost — haul spilled into your pack';
+    toast(line, 2.6);
+    if (survival && survival.hud) survival.hud.toast(line, 2.6);
+  }
+  saveProfileNow();
+  refreshPalette();
+  return true;
 }
 function saveProfileNow() {
   syncBaseToProfile();
@@ -7232,67 +7309,17 @@ function grantResources(res) {
 // moved, the piece did not persist — never charge for it, and never refund
 // a removal that may resurrect on reload.
 let baseStorageFailures = 0;
-// Phase B earning: scavenge haul deltas convert 1:1 into build resources
-// using canonical IDs (wood→wood, metal→metal, cloth→cloth). Food/water/
-// fuel/parts stay in the haul for Use and refuel; fuel cans also fill the tank. Phase E2 T1: a transfer, not a copy —
-// granted haul keys are decremented (empties-preserving loot.load), so
-// haul+wallet grows only by each search's yield. Rates shell-side only.
-const HAUL_TO_BUILD = { wood: 'wood', metal: 'metal', cloth: 'cloth', junk: 'junk' };
 let lastHaulSeen = null;
+// Storage wiring: loot stays in the backpack (capacity-gated in
+// scavenge.js via lootGate). No instant haul->wallet conversion and no
+// auto fuel pour: banking happens at a crate, pouring at the trunk.
+// This sync only reports the pickup, tracks the banked score and saves.
 function syncHaulToInventory() {
   if (!survival) return;
   const loot = survival.loot;
   const cur = loot.inventory();
-  // Snapshot the rarity result before the transfer below calls loot.load()
-  // (load clears the module's pendingFound).
   const found = loot.takeFound ? loot.takeFound() : null;
   const hadDelta = !!lastHaulSeen && Object.keys(cur).some(k => (cur[k] || 0) !== (lastHaulSeen[k] || 0));
-  if (lastHaulSeen) {
-    const gain = {}, spend = {};
-    for (const [hk, bk] of Object.entries(HAUL_TO_BUILD)) {
-      const d = (cur[hk] || 0) - (lastHaulSeen[hk] || 0);
-      if (d > 0) { gain[bk] = (gain[bk] || 0) + d; spend[hk] = d; }
-    }
-    if (Object.keys(gain).length) {
-      if (grantResources(gain)) {
-        if (survival) survival.banked = (survival.banked || 0) +
-          Object.values(gain).reduce((sum, v) => sum + v, 0);
-        const empties = loot.serialize().empty; // capture before load repaints
-        const after = { ...cur };
-        for (const hk of Object.keys(spend)) after[hk] = Math.max(0, (after[hk] || 0) - spend[hk]);
-        loot.load({ inventory: after, empty: empties });
-      } else {
-        // D6: wallet save failed — roll the grant back, haul stays unspent.
-        for (const [bk, v] of Object.entries(gain)) inventory[bk] = Math.max(0, (inventory[bk] || 0) - v);
-        refreshPalette();
-      }
-    }
-  }
-  // Fuel cans fill the vehicle tank; the HUD FUEL counter shows the tank, so
-  // a pickup is visible even though the haul key is spent. A full tank leaves
-  // the can in the haul for the Refuel action.
-  if (lastHaulSeen) {
-    const dFuel = (cur.fuel || 0) - (lastHaulSeen.fuel || 0);
-    if (dFuel > 0 && starterCar.unlocked) {
-      const room = Math.max(0, 100 - (state.fuel || 0));
-      const used = Math.min(room, dFuel * FUEL_CAN_GAIN);
-      if (used > 0) {
-        state.fuel = Math.min(100, (state.fuel || 0) + used);
-        if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
-        if (starterDriving || canEnterStarterCar(starterCar, player)) {
-          starterCar = normalizeStarterCar({ ...starterCar, fuel: state.fuel });
-          persistStarterCar();
-        }
-        const empties = loot.serialize().empty;
-        const after = { ...cur };
-        after.fuel = Math.max(0, (after.fuel || 0) - Math.ceil(used / FUEL_CAN_GAIN));
-        loot.load({ inventory: after, empty: empties });
-      }
-    }
-  }
-  // Confirm the pickup with its rarity. A search that finds wood or scrap
-  // moves it straight into the build wallet, so the HUD haul can look
-  // unchanged; say what was found and how rare it is.
   if (lastHaulSeen && hadDelta) {
     const bits = [];
     for (const k of Object.keys(cur)) {
@@ -7300,27 +7327,54 @@ function syncHaulToInventory() {
       if (d > 0) bits.push(d + ' ' + k);
     }
     if (bits.length) {
+      survival.banked = (survival.banked || 0)
+        + bits.reduce((sum, b) => sum + (parseInt(b, 10) || 0), 0);
       const rareBit = found && found.rarityLabel ? ' · ' + found.rarityLabel : '';
-      const line = 'Found ' + bits.join(', ') + rareBit;
-      toast(line, 1.8);
-      if (survival && survival.hud) survival.hud.toast(line, 1.8);
+      const line = 'Found ' + bits.join(', ') + rareBit
+        + (found && found.packFull ? ' · Pack full — leftover stays here' : '');
+      toast(line, found && found.packFull ? 2.6 : 1.8);
+      if (survival.hud) survival.hud.toast(line, found && found.packFull ? 2.6 : 1.8);
+    } else if (found && found.packFull) {
+      const line = 'Pack full — leftover stays here';
+      toast(line, 2.6);
+      if (survival.hud) survival.hud.toast(line, 2.6);
     }
+    saveSurvivalStore({ day: raidDayNow(), emptied: loot.serialize().empty });
   }
-  lastHaulSeen = loot.inventory(); // post-transfer re-read (T1/T2 baseline)
-  // E2 T2: any haul change (search gain or transfer) locks emptied nodes today.
-  if (hadDelta) saveSurvivalStore({ day: raidDayNow(), emptied: loot.serialize().empty });
+  lastHaulSeen = loot.inventory();
 }
 function baseCostOf(type) {
   if (!base) return {};
   const rec = base.listTypes().find(r => r.type === type);
   return rec ? rec.cost : {};
 }
+// Base stock = wallet + claimed site's crates. Deposited stock builds.
+function stockNow() { return stockCounts(storageState, storageSiteId(), inventory); }
 function canAfford(cost) {
-  return Object.entries(cost || {}).every(([k, v]) => (inventory[k] || 0) >= v);
+  const stock = stockNow();
+  return Object.entries(cost || {}).every(([k, v]) => (stock[k] || 0) >= v);
 }
 function missingCost(cost) {
-  return Object.entries(cost || {}).filter(([k, v]) => (inventory[k] || 0) < v)
+  const stock = stockNow();
+  return Object.entries(cost || {}).filter(([k, v]) => (stock[k] || 0) < v)
     .map(([k, v]) => v + ' ' + k).join(', ');
+}
+// Pay from wallet first, then crates. Returns {ok, restore()} so
+// save-failure paths can roll the exact pre-pay state back.
+function payCost(cost) {
+  const prevState = storageState;
+  const prevWallet = { ...inventory };
+  const r = payFromStock(storageState, storageSiteId(), inventory, cost);
+  if (!r.ok) return { ok: false, missing: r.missing, restore() {} };
+  storageState = r.state;
+  for (const k of RESOURCE_IDS) inventory[k] = r.wallet[k] || 0;
+  return {
+    ok: true,
+    restore() {
+      storageState = prevState;
+      for (const k of RESOURCE_IDS) inventory[k] = prevWallet[k] || 0;
+    },
+  };
 }
 function basePlaceAt(x, y) {
   if (!base) return { ok: false };
@@ -7339,7 +7393,7 @@ function basePlaceAt(x, y) {
       noteSaveOutcome(false);
       refreshPalette();
     } else {
-      for (const [k, v] of Object.entries(baseCostOf(type))) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+      payCost(baseCostOf(type));
       noteSaveOutcome(saveInventory());
       sound('build-place');
       vfxBuildDust(x, y);
@@ -7455,7 +7509,7 @@ function baseHouseBarricade(id) {
   pushBaseUndo();
   const r = baseHouse.barricade(id);
   if (!r || !r.ok) { baseUndoStack.pop(); toast((r && r.message) || 'Barricade failed', 2); sound('build-error'); return false; }
-  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  payCost(cost);
   saveInventory();
   saveBaseHouseState();
   rebuildBaseColliders();
@@ -7479,7 +7533,7 @@ function baseHouseRepair(id) {
   pushBaseUndo();
   const r = baseHouse.repair(id);
   if (!r || !r.ok) { baseUndoStack.pop(); toast((r && r.message) || 'Repair failed', 2); sound('build-error'); return false; }
-  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  payCost(cost);
   saveInventory();
   saveBaseHouseState();
   rebuildBaseColliders();
@@ -7639,14 +7693,14 @@ function placeTrap(type) {
   const check = siegeDirector.canPlaceTrap({ siteId, index: piece.index, type, pieces: base.listPieces() });
   if (!check.ok) return check;
   if (!canAfford(def.cost)) return { ok: false, message: 'Trap needs ' + missingCost(def.cost) };
-  for (const [k, v] of Object.entries(def.cost || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+  const paidTrap = payCost(def.cost || {});
   if (!saveInventory()) {
-    refundCost(def.cost);
+    paidTrap.restore();
     return { ok: false, message: 'Trap not saved - storage unavailable.' };
   }
   const r = siegeDirector.addTrap({ siteId, index: piece.index, type, pieces: base.listPieces() });
   if (!r.ok) {
-    refundCost(def.cost);
+    paidTrap.restore();
     saveInventory();
     return r;
   }
@@ -7666,11 +7720,20 @@ function removeTrap(index) {
   return { ok: true, message: r.removed ? 'Trap removed.' : 'That trap was already gone.' };
 }
 function sellResource(resource, amount) {
-  const r = sellToChits({ wallet: inventory, resource, amount });
+  const r = sellToChits({ wallet: stockNow(), resource, amount });
   if (!r.ok) return r;
-  for (const [k, v] of Object.entries(r.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) + Number(v || 0));
+  const sold = Math.max(0, -(r.walletDelta && r.walletDelta[resource]) || 0);
+  const paidSell = sold > 0 ? payCost({ [resource]: sold }) : { restore() {} };
+  for (const [k, v] of Object.entries(r.walletDelta || {})) {
+    if (k === resource) continue; // paid from stock above
+    inventory[k] = Math.max(0, (inventory[k] || 0) + Number(v || 0));
+  }
   if (!saveInventory()) {
-    for (const [k, v] of Object.entries(r.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+    paidSell.restore();
+    for (const [k, v] of Object.entries(r.walletDelta || {})) {
+      if (k === resource) continue;
+      inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+    }
     return { ok: false, message: 'Sale not saved - storage unavailable.' };
   }
   try { if (buildSfx) buildSfx.play('chit-sell'); } catch (e) {}
@@ -7692,17 +7755,17 @@ function buyChitItem(id) {
 }
 function advanceBeacon() {
   if (!riskMap || !riskMapReady) return { ok: false, message: 'Beacon data is not loaded.' };
-  const st = riskMap.beaconState({ wallet: inventory });
+  const st = riskMap.beaconState({ wallet: stockNow() });
   if (st.powered) return { ok: false, message: 'The Beacon is already lit.' };
   const snapshot = riskMap.serialize();
   const r = riskMap.advanceBeacon(st.stage, {
-    wallet: inventory,
+    wallet: stockNow(),
     hearth: !!(base && base.getSite && base.getSite() && base.getSite().hearth),
   });
   if (!r.ok) return r;
-  for (const [k, v] of Object.entries(r.cost || {})) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+  const paidBeacon = payCost(r.cost || {});
   if (!saveInventory()) {
-    refundCost(r.cost);
+    paidBeacon.restore();
     try { riskMap.load(snapshot); } catch (e) {}
     return { ok: false, message: 'Beacon step not saved - storage unavailable.' };
   }
@@ -7742,9 +7805,13 @@ function claimBroadcast() {
   });
   if (!sr.ok) return sr;
   const bundle = (sr.found && sr.found.bundle) || {};
-  grantResources(bundle);
-  if (!saveInventory()) {
-    for (const [k, v] of Object.entries(bundle)) inventory[k] = Math.max(0, (inventory[k] || 0) - Number(v || 0));
+  const prevStorage = storageState;
+  const gated = addLoot(storageState, bundle, bc.placeId);
+  storageState = gated.state;
+  mirrorBackpackToLoot();
+  if (!saveProfileNow()) {
+    storageState = prevStorage;
+    mirrorBackpackToLoot();
     try { lootDirector.load(lootSnap); } catch (e) {}
     return { ok: false, message: 'Drop not saved - storage unavailable.' };
   }
@@ -7752,7 +7819,8 @@ function claimBroadcast() {
   saveProfileNow();
   try { if (buildSfx) buildSfx.play('goal-pop'); } catch (e) {}
   actionFlash('#ffcf87', 260);
-  return { ok: true, message: 'Drop claimed: ' + ((sr.found && sr.found.label) || 'loot') };
+  return { ok: true, message: 'Drop claimed: ' + ((sr.found && sr.found.label) || 'loot')
+    + (gated.packFull ? ' · Pack full — leftover stays here' : '') };
 }
 function buildFieldKitContext() {
   const siteId = trapSiteId();
@@ -7791,7 +7859,7 @@ function buildFieldKitContext() {
     broadcast,
     sell: RESOURCE_IDS.filter((k) => k !== 'chits').map((k) => ({
       id: k, label: k.charAt(0).toUpperCase() + k.slice(1),
-      have: Math.max(0, Math.round(Number(inventory[k]) || 0)), value: sellPrice(k),
+      have: Math.max(0, Math.round(Number(stockNow()[k]) || 0)), value: sellPrice(k),
     })),
     shop: CHIT_SHOP.map((item) => ({ ...item, canBuy: (inventory.chits || 0) >= item.cost })),
     stageText: beacon ? (beacon.powered ? 'Beacon lit' : 'Beacon ' + beacon.stage + '/3') : 'Base kit',
@@ -7846,24 +7914,14 @@ function siteClaimedHere() {
 function hasIntactStash() {
   return !!(base && base.listPieces().some(p => p.type === 'stash' && p.hp > 0));
 }
-function carriedStashValues() {
-  const out = normalizeStash(null);
-  for (const k of ['wood', 'metal', 'cloth']) out[k] = Math.max(0, Math.round(Number(inventory[k]) || 0));
-  if (survival && survival.loot && typeof survival.loot.inventory === 'function') {
-    let h = {};
-    try { h = survival.loot.inventory() || {}; } catch (e) { h = {}; }
-    for (const k of STASH_RES_KEYS) {
-      if (Number(h[k]) > 0) out[k] = Math.max(0, Math.round(Number(h[k]) || 0));
-    }
-  }
-  return out;
-}
+// Crates are real storage now: each intact stash piece = one crate at
+// the claimed site. The legacy stash ledger mirrors crate contents.
 function syncBaseStash() {
   if (!state.survival || !base || !baseReady || !siteClaimedHere()) return null;
+  syncStorageCrates();
   const site = base.getSite();
-  if (!site || !site.polygon_m || !pointInPoly(player.x, player.y, site.polygon_m)) return null;
-  if (!hasIntactStash()) return null;
-  const values = carriedStashValues();
+  if (!site) return null;
+  const values = normalizeStash(crateBankItems(cratesForSite(storageState, site.id)));
   const prev = stashForSite(profileStorageShim, site.id);
   if (JSON.stringify(prev) !== JSON.stringify(values)) setStashForSite(profileStorageShim, site.id, values);
   return values;
@@ -7872,48 +7930,32 @@ function currentStashSummary() {
   if (!base || !baseReady) return '';
   const site = base.getSite();
   if (!site) return '';
-  const s = stashForSite(profileStorageShim, site.id);
-  const parts = STASH_RES_KEYS.filter(k => (s[k] || 0) > 0).map(k => s[k] + ' ' + k);
-  return parts.length ? ('Stash: ' + parts.join(', ')) : 'Stash: empty';
+  const crates = cratesForSite(storageState, site.id);
+  const hud = storageHud(storageState, site.id);
+  const parts = STASH_RES_KEYS.filter(k => (crateBankItems(crates)[k] || 0) > 0)
+    .map(k => crateBankItems(crates)[k] + ' ' + k);
+  return (parts.length ? ('Stash: ' + parts.join(', ')) : 'Stash: empty')
+    + ' · ' + hud.line.split(' · ').pop();
 }
-// Raid break-in loot: take a small share from the richest stash resource and
-// remove it from the real wallet/haul too when the player is carrying it.
+// Raid break-in loot: steal from the claimed site's crates at the current
+// cap (suggested scaling is reported in the result, not applied —
+// docs/STORAGE_SYSTEM.md §7.3, Tension's call).
 function stealFromBaseStash() {
   if (!base || !baseReady) return { res: null, amount: 0 };
   const site = base.getSite();
   if (!site) return { res: null, amount: 0 };
   if (!hasIntactStash()) return { res: null, amount: 0 };
-  syncBaseStash(); // freshen the ledger if the player is home
-  const stash = stashForSite(profileStorageShim, site.id);
-  const key = highestStashKey(stash);
-  if (!key || !(stash[key] > 0)) return { res: key, amount: 0 };
-  const total = STASH_RES_KEYS.reduce((s, k) => s + (stash[k] || 0), 0);
-  const amount = Math.min(3, Math.max(1, Math.floor(total / 4)), stash[key]);
-  if (!(amount > 0)) return { res: key, amount: 0 };
-  stash[key] -= amount;
-  if (!setStashForSite(profileStorageShim, site.id, stash)) return { res: key, amount: 0, notSaved: true };
-  let left = amount;
-  if (['wood', 'metal', 'cloth'].includes(key)) {
-    const take = Math.min(left, inventory[key] || 0);
-    inventory[key] = Math.max(0, (inventory[key] || 0) - take);
-    left -= take;
+  syncStorageCrates();
+  const r = raidStealCrates(storageState, site.id);
+  if (!(r.amount > 0)) return { res: r.res, amount: 0, risk: r.risk };
+  const prev = storageState;
+  storageState = r.state;
+  if (!saveProfileNow()) {
+    storageState = prev;
+    return { res: r.res, amount: 0, notSaved: true, risk: r.risk };
   }
-  if (left > 0 && survival && survival.loot) {
-    try {
-      const inv = survival.loot.inventory();
-      const hTake = Math.min(left, inv[key] || 0);
-      if (hTake > 0) {
-        inv[key] = Math.max(0, (inv[key] || 0) - hTake);
-        const empties = survival.loot.serialize().empty;
-        survival.loot.load({ inventory: inv, empty: empties });
-        lastHaulSeen = survival.loot.inventory();
-        left -= hTake;
-      }
-    } catch (e) { /* haul stays if its store cannot be updated */ }
-  }
-  saveInventory();
   refreshPalette();
-  return { res: key, amount };
+  return { res: r.res, amount: r.amount, risk: r.risk };
 }
 
 // ------------------------------------------------- Phase C: colliders, gates,
@@ -8304,7 +8346,7 @@ function repairSelectedPiece() {
     noteSaveOutcome(false);
     return false;
   }
-  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  payCost(cost);
   noteSaveOutcome(saveInventory());
   sound('build-repair');
   const fp = base.footprint(sel.type, sel.cell, sel.rot);
@@ -8358,7 +8400,7 @@ function baseRepairAll() {
     noteSaveOutcome(false);
     return false;
   }
-  for (const [k, v] of Object.entries(info.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  payCost(info.cost);
   noteSaveOutcome(saveInventory());
   sound('build-repair');
   if (selBefore) {
@@ -8407,7 +8449,7 @@ function baseUpgradeSelected() {
     noteSaveOutcome(false);
     return false;
   }
-  for (const [k, v] of Object.entries(cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  payCost(cost);
   noteSaveOutcome(saveInventory());
   sound('build-place');
   const fp = base.footprint(sel.type, sel.cell, sel.rot);
@@ -8436,9 +8478,9 @@ function baseCraftRecipe(id) {
   const benchTier = tierOf(bench);
   if (rec.effect === 'heal') {
     if (state.health >= 100) { toast('Health is already full', 1.7); sound('build-error'); return false; }
-    for (const [k, v] of Object.entries(rec.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+    const paidHeal = payCost(rec.cost);
     if (!saveInventory()) {
-      for (const [k, v] of Object.entries(rec.cost)) inventory[k] = (inventory[k] || 0) + v;
+      paidHeal.restore();
       refreshPalette();
       toast('Craft not saved — not charged', 2.5);
       sound('build-error');
@@ -8507,9 +8549,9 @@ function baseCraftRecipe(id) {
     noteSaveOutcome(false);
     return false;
   }
-  for (const [k, v] of Object.entries(rec.cost)) inventory[k] = Math.max(0, (inventory[k] || 0) - v);
+  const paidCraft = payCost(rec.cost);
   if (!saveInventory()) {
-    for (const [k, v] of Object.entries(rec.cost)) inventory[k] = (inventory[k] || 0) + v;
+    paidCraft.restore();
     base.load(snapshot);
     base.save();
     rebuildBaseColliders();
@@ -8597,8 +8639,8 @@ function raidScaled(amount, day, scale) {
 // modestly around a neutral score of 4 (0.80x..1.30x), so a rich, lit, noisy
 // base draws more raiders and a lean, dark, quiet one draws fewer.
 function duskInterest() {
-  let food = Math.max(0, Number(inventory.food) || 0);
-  let fuel = Math.max(0, Number(inventory.fuel) || 0);
+  let food = Math.max(0, Number(stockNow().food) || 0);
+  let fuel = Math.max(0, Number(stockNow().fuel) || 0);
   if (survival && survival.loot && typeof survival.loot.inventory === 'function') {
     try {
       const h = survival.loot.inventory() || {};
@@ -8606,16 +8648,7 @@ function duskInterest() {
       fuel += Math.max(0, Number(h.fuel) || 0);
     } catch (e) { /* haul stays out of the score */ }
   }
-  if (base && baseReady) {
-    try {
-      const site = base.getSite();
-      if (site) {
-        const st = stashForSite(profileStorageShim, site.id) || {};
-        food += Math.max(0, Number(st.food) || 0);
-        fuel += Math.max(0, Number(st.fuel) || 0);
-      }
-    } catch (e) { /* stash stays out of the score */ }
-  }
+  // Crate food/fuel already counted via stockNow() above.
   let light = 0, smoke = 0, quiet = 0;
   if (base && base.isLoaded && base.isLoaded()) {
     const pieces = base.listPieces();
@@ -9113,7 +9146,8 @@ function buildPalette() {
 function refreshPalette() {
   if (baseBuildUi) baseBuildUi.refresh();
   if (!paletteEl) return;
-  invLine.textContent = 'Wood ' + (inventory.wood || 0) + ' · Cloth ' + (inventory.cloth || 0) + ' · Metal ' + (inventory.metal || 0);
+  const stockLine = stockNow();
+  invLine.textContent = 'Wood ' + (stockLine.wood || 0) + ' · Cloth ' + (stockLine.cloth || 0) + ' · Metal ' + (stockLine.metal || 0);
   if (!base) return;
   const siteNow = base.getSite();
   siteLine.textContent = siteNow ? ('Site: ' + siteNow.name) : 'Site: …';
@@ -9894,16 +9928,20 @@ function nearIntactWorkbench() {
 function salvageJunkHere() {
   if (!state.survival || !survival) return false;
   if (!nearIntactWorkbench()) { toast('Stand at a workbench to salvage junk', 2.2); sound('build-error'); return false; }
-  if ((inventory.junk || 0) < 3) { toast('Salvage needs 3 junk', 2); sound('build-error'); return false; }
+  if ((stockNow().junk || 0) < 3) { toast('Salvage needs 3 junk', 2); sound('build-error'); return false; }
   const econ = survivalProfile.economy || (survivalProfile.economy = { version: 2, learned: [], crafted: {}, salvaged: 0 });
   const res = economyScrapJunk({
-    junk: inventory.junk,
+    junk: stockNow().junk,
     learned: Array.isArray(econ.learned) ? econ.learned : [],
     salvaged: Number(econ.salvaged) || 0,
     rng: streamRng(survivalProfile.seed, 'salvage', Number(econ.salvaged) || 0),
   });
   if (!res || !res.ok) { toast((res && res.message) || 'Salvage failed', 2.2); sound('build-error'); return false; }
-  for (const [k, d] of Object.entries(res.walletDelta || {})) inventory[k] = Math.max(0, (inventory[k] || 0) + Number(d || 0));
+  payCost({ junk: 3 });
+  for (const [k, d] of Object.entries(res.walletDelta || {})) {
+    if (k === 'junk') continue; // paid from stock above
+    inventory[k] = Math.max(0, (inventory[k] || 0) + Number(d || 0));
+  }
   econ.salvaged = (Number(econ.salvaged) || 0) + 1;
   if (!Array.isArray(econ.learned)) econ.learned = [];
   for (const id of res.learned || []) if (!econ.learned.includes(id)) econ.learned.push(id);
@@ -10003,6 +10041,90 @@ function takeBlueprintHere(id) {
   toast(r.message, 2.5); if (survival && survival.hud) survival.hud.toast(r.message, 2.5);
   return true;
 }
+function nearIntactStashPiece() {
+  if (!base || !base.isLoaded() || !base.listPieces) return null;
+  for (const p of base.listPieces()) {
+    if (!p || p.type !== 'stash' || !(p.hp > 0)) continue;
+    const fp = base.footprint(p.type, p.cell, p.rot);
+    if (fp && Math.hypot(player.x - fp.cx, player.y - fp.cy) <= 3.6) return p;
+  }
+  return null;
+}
+function bundleLine(bundle) {
+  const bits = Object.entries(bundle || {}).filter(([, v]) => v > 0)
+    .map(([k, v]) => v + ' ' + k);
+  return bits.length ? bits.join(', ') : 'nothing';
+}
+// At the rear of the parked sedan the Use prompt works the trunk; at the
+// side it drives. Pour first when a trunk can fits the tank, then load
+// a non-empty pack, else unload into an empty pack.
+function trunkUseAction() {
+  if (!state.survival || starterDriving) return null;
+  if (!canEnterStarterCar(starterCar, player)) return null;
+  const dx = player.x - starterCar.x, dy = player.y - starterCar.y;
+  const along = dx * Math.sin(starterCar.h) + dy * Math.cos(starterCar.h);
+  if (along > -1.2) return null; // side/front: Drive prompt owns it
+  const tank = starterCar.fuel;
+  if ((storageState.vehicle.items.fuel || 0) > 0 && tank < 100 - FUEL_CAN_GAIN + 1) {
+    return { kind: 'trunk-pour', label: 'Pour fuel can' };
+  }
+  if (itemsTotal(storageState.backpack.items) > 0) return { kind: 'trunk-load', label: 'Load trunk' };
+  if (itemsTotal(storageState.vehicle.items) > 0) return { kind: 'trunk-unload', label: 'Unload trunk' };
+  return null;
+}
+function storageUseHere(kind) {
+  if (!state.survival || !survival) return false;
+  const siteId = storageSiteId();
+  let line = '';
+  if (kind === 'stash-deposit' || kind === 'stash-withdraw') {
+    syncStorageCrates();
+    const r = kind === 'stash-deposit'
+      ? depositToCrates(storageState, siteId) : withdrawFromCrates(storageState, siteId);
+    storageState = r.state;
+    line = (kind === 'stash-deposit' ? 'Stashed ' : 'Took ') + bundleLine(r.moved)
+      + (storageState.lastCue ? ' · ' + storageState.lastCue : '');
+  } else if (kind === 'trunk-load' || kind === 'trunk-unload') {
+    const r = kind === 'trunk-load' ? loadTrunk(storageState) : unloadTrunk(storageState);
+    storageState = r.state;
+    line = (kind === 'trunk-load' ? 'Loaded trunk: ' : 'Unloaded trunk: ') + bundleLine(r.moved)
+      + (storageState.lastCue ? ' · ' + storageState.lastCue : '');
+  } else if (kind === 'trunk-pour') {
+    const r = pourFuelCan(storageState, starterCar.fuel, { canGain: FUEL_CAN_GAIN });
+    if (!r.ok) {
+      line = r.reason === 'tank-full' ? 'Tank is full' : 'No fuel can in the trunk';
+      toast(line, 2); if (survival.hud) survival.hud.toast(line, 2);
+      return false;
+    }
+    storageState = r.state;
+    starterCar = normalizeStarterCar({ ...starterCar, fuel: r.tank });
+    state.fuel = r.tank;
+    if (state.fuel > LOW_FUEL + 5) starterLowWarned = false;
+    persistStarterCar();
+    line = 'Poured fuel can · tank ' + Math.round(r.tank);
+  } else if (kind === 'pack-upgrade') {
+    const upgrade = nextPackUpgrade(storageState);
+    if (!upgrade) return false;
+    if (!canAfford(upgrade.cost)) {
+      line = upgrade.label + ' needs ' + missingCost(upgrade.cost);
+      toast(line, 2.4); if (survival.hud) survival.hud.toast(line, 2.4);
+      sound('build-error');
+      return false;
+    }
+    const paid = payCost(upgrade.cost);
+    const r = applyPackUpgrade(storageState);
+    if (!r.ok) { paid.restore(); return false; }
+    storageState = r.state;
+    line = 'Pack upgraded: ' + upgrade.label;
+    sound('build-place');
+  } else return false;
+  mirrorBackpackToLoot();
+  noteSaveOutcome(saveProfileNow());
+  refreshPalette();
+  toast(line, 2.6);
+  if (survival.hud) survival.hud.toast(line, 2.6);
+  syncUseButton();
+  return true;
+}
 function survivalUseAction() {
   if (!state.survival || !survival) return { kind: null, label: 'Use' };
   const part = nearestCarPart(starterCar, player.x, player.y);
@@ -10011,6 +10133,16 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
+  if (nearIntactStashPiece()) {
+    if (itemsTotal(storageState.backpack.items) > 0) return { kind: 'stash-deposit', label: 'Stash haul' };
+    if (itemsTotal(crateBankItems(cratesForSite(storageState, storageSiteId()))) > 0) {
+      return { kind: 'stash-withdraw', label: 'Take from crate' };
+    }
+  }
+  const earlyStarter = starterUseAction();
+  if (earlyStarter && earlyStarter.kind === 'install-car-part') return earlyStarter;
+  const trunkAct = trunkUseAction();
+  if (trunkAct) return trunkAct;
   // Starter sedan: Drive beside it, Park when stopped in it. A nearly
   // empty tank with a can in the haul refuels first, so the prompt
   // never strands the player in a dead car with fuel in hand.
@@ -10036,13 +10168,19 @@ function survivalUseAction() {
     }
   }
   const haul = survival.loot.inventory();
-  const bandages = (inventory.cloth || 0) + (haul.cloth || 0);
+  const bandages = (stockNow().cloth || 0) + (haul.cloth || 0);
   if (state.health < 100 && bandages > 0) return { kind: 'bandage', label: 'Bandage' };
   if (state.hunger < 70 && (haul.food || 0) > 0) return { kind: 'eat', label: 'Eat' };
   if (state.thirst < 70 && (haul.water || 0) > 0) return { kind: 'drink', label: 'Drink' };
   const motor = player.type === 'car' || player.type === 'pickup' || player.type === 'suv';
   if (motor && (state.fuel || 0) < 100 && (haul.fuel || 0) > 0) return { kind: 'refuel', label: 'Refuel' };
-  if (nearIntactWorkbench() && (inventory.junk || 0) >= 3) return { kind: 'salvage', label: 'Salvage junk' };
+  if (nearIntactWorkbench()) {
+    const upgrade = nextPackUpgrade(storageState);
+    if (upgrade && canAfford(upgrade.cost)) {
+      return { kind: 'pack-upgrade', label: 'Upgrade pack' };
+    }
+    if ((stockNow().junk || 0) >= 3) return { kind: 'salvage', label: 'Salvage junk' };
+  }
   if (WILD_CLAIMS && !inAnyBaseSite()) return { kind: 'claim', label: 'Claim wild lot' };
   return { kind: null, label: 'Use' };
 }
@@ -10058,9 +10196,10 @@ function survivalConsume(kind) {
   if (kind === 'bandage') {
     if ((haul.cloth || 0) > 0) {
       loot.consume('cloth', 1);
-    } else if ((inventory.cloth || 0) > 0) {
-      inventory.cloth = Math.max(0, inventory.cloth - 1);
-      if (!saveInventory()) return false;
+    } else if ((stockNow().cloth || 0) > 0) {
+      const paidBandage = payCost({ cloth: 1 });
+      if (!paidBandage.ok) return false;
+      if (!saveInventory()) { paidBandage.restore(); return false; }
     } else {
       return false;
     }
@@ -10101,6 +10240,8 @@ function syncUseButton() {
   if (useBtn.disabled !== dis) useBtn.disabled = dis;
 }
 window.__rsw.survivalUseAction = survivalUseAction;
+window.__rsw.storage = () => serializeStorageWiring(storageState);
+window.__rsw.storageUseHere = storageUseHere;
 window.__rsw.survivalConsume = survivalConsume;
 
 // The survival HUD changes slowly: 5 updates a second is enough and keeps DOM
@@ -10118,15 +10259,20 @@ function updateSurvivalHud() {
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
   const haul = survival.loot.inventory();
+  const stock = stockNow();
   hud.setHaul({
-    wood: inventory.wood || 0,
-    metal: inventory.metal || 0,
-    meds: (inventory.cloth || 0) + (haul.cloth || 0),
+    wood: stock.wood || 0,
+    metal: stock.metal || 0,
+    meds: (stock.cloth || 0) + (haul.cloth || 0),
     food: haul.food || 0,
     water: haul.water || 0,
     fuel: Math.round(state.fuel || 0),
     parts: haul.parts || 0,
   });
+  const sh = storageHud(
+    { ...storageState, backpack: { ...storageState.backpack, items: { ...storageState.backpack.items, ...haul } } },
+    storageSiteId());
+  hud.setStorage(sh.line + ' · ' + sh.encumbrance.label, sh.cue);
   const step = survival.objectives.current();
   const swarm = survival.swarm;
   const night = swarm && swarm.active;
@@ -10579,7 +10725,11 @@ function startSurvivalMode() {
     } catch (e) {}
   }
   if (survival.loot.refreshGround) survival.loot.refreshGround(); // seat on the final ground/road surface
-  lastHaulSeen = null; // re-baseline haul deltas for the new day
+  // Backpack persists across runs/death: mirror it back into the haul
+  // (reset above cleared it) and reconcile crates with intact stashes.
+  mirrorBackpackToLoot();
+  syncStorageCrates();
+  lastHaulSeen = survival.loot.inventory(); // re-baseline haul deltas
   survival.loot.group.visible = true;
   survival.objectives.reset();
   // Restore banked objective progress by replaying the public update API at
@@ -10654,9 +10804,16 @@ function startSurvivalMode() {
   hud.setPhase('Dawn');
   hud.setNeeds({ health: state.health, stamina: state.stamina,
                  hunger: state.hunger, thirst: state.thirst });
-  hud.setHaul({ wood: inventory.wood || 0, metal: inventory.metal || 0,
-                meds: inventory.cloth || 0, food: 0, water: 0,
-                fuel: Math.round(state.fuel || 0), parts: 0 });
+  {
+    const stock = stockNow();
+    const pack = storageState.backpack.items;
+    hud.setHaul({ wood: stock.wood || 0, metal: stock.metal || 0,
+                  meds: (stock.cloth || 0) + (pack.cloth || 0),
+                  food: pack.food || 0, water: pack.water || 0,
+                  fuel: Math.round(state.fuel || 0), parts: pack.parts || 0 });
+    const sh = storageHud(storageState, storageSiteId());
+    hud.setStorage(sh.line + ' · ' + sh.encumbrance.label, sh.cue);
+  }
   if (survival.guide) survival.guide.onRunStart();
   const guideOn = !!(survival.guide && survival.guide.isActive());
   const guideOwns = !!(survival.guide && survival.guide.ownsObjective());
@@ -10851,7 +11008,7 @@ function finishSurvival() {
   setRaidWarningUi(false);
   if (useBtn) useBtn.style.display = 'none';
   const stops = survival ? survival.objectives.stepIndex() : 0;
-  const haul = survival ? (survival.banked || 0) + survival.loot.haulWeight() : 0;
+  const haul = survival ? Math.round(survival.loot.haulWeight()) : 0;
   const done = survival ? survival.objectives.progress() >= 1 : stops >= 3;
   setOverLabels(true);
   overTitle.textContent = done ? 'Town Hall reached' : 'Day ' + endedDay + ' ends';
@@ -10909,7 +11066,7 @@ function finishSurvivalDeath() {
     : 'Wallet empty — no penalty. ';
   overLine.textContent = 'You banked ' + haul + ' weight of salvage. ' + penBit
     + (raidResolved ? 'The raid came anyway. ' : '')
-    + 'Same day — emptied spots stay empty.';
+    + 'Your pack stays with you. Same day — emptied spots stay empty.';
   overScore.textContent = String(haul);
   overBest.textContent = String(dayNow); // 'Days survived' label (merged setOverLabels)
   overSpots.textContent = stops + ' / 3';
@@ -10982,9 +11139,15 @@ function update(dt, clockDt) {
     } else if (state.hunger > 10 && state.thirst > 10) {
       state.needWarned = false;
     }
-    if (grind) state.stamina = Math.max(0, state.stamina - 3 * dt);
-    else if (player.v < 1.2 && trick.air <= 0.0001) {
-      state.stamina = Math.min(100, state.stamina + 4 * dt);
+    const encStamina = packEncumbrance(survival && survival.loot
+      ? { ...storageState.backpack, items: survival.loot.inventory() }
+      : storageState.backpack);
+    if (grind) state.stamina = Math.max(0, state.stamina - 3 * encStamina.staminaMul * dt);
+    else if (input.gas && Math.abs(player.v) > 2.5
+        && (player.type === 'walk' || player.type === 'skate' || player.type === 'longboard')) {
+      state.stamina = Math.max(0, state.stamina - 0.9 * encStamina.staminaMul * dt);
+    } else if (player.v < 1.2 && trick.air <= 0.0001) {
+      state.stamina = Math.min(100, state.stamina + (4 / encStamina.staminaMul) * dt);
     }
     if (state.health <= 0) { finishRun('death'); return; }
   }
@@ -11023,7 +11186,16 @@ function update(dt, clockDt) {
   const motorCat = rigCat(player.type) === 'car' || rigCat(player.type) === 'pickup' || rigCat(player.type) === 'suv';
   const fuelEmpty = state.survival && motorCat && (state.fuel || 0) <= 0;
   const boardBuff = !!(state.survival && player.type === 'skate' && state.boardBuffDay === survivalDay);
-  if (input.gas) player.v += V.accel * dt * (fuelEmpty ? 0.45 : 1) * (boardBuff ? 1.10 : 1);
+  // Encumbrance: pack weight slows walk/skate (never the car, never to a
+  // stop — overloaded still rides home at 0.6x).
+  const encMove = state.survival
+    && (player.type === 'walk' || player.type === 'skate' || player.type === 'longboard')
+    ? packEncumbrance(survival && survival.loot
+        ? { ...storageState.backpack, items: survival.loot.inventory() }
+        : storageState.backpack)
+    : null;
+  const encSpeedMul = encMove ? encMove.speedMul : 1;
+  if (input.gas) player.v += V.accel * encSpeedMul * dt * (fuelEmpty ? 0.45 : 1) * (boardBuff ? 1.10 : 1);
   if (input.brake && !(manualWanted && player.type === 'skate')) {
     if (revEngaged) player.v = Math.max(player.v - (player.type === 'bike' ? 2.6 : 3.4) * dt, -maxRev);
     else player.v -= V.brake * dt;
@@ -11031,7 +11203,7 @@ function update(dt, clockDt) {
   player.v -= V.drag * player.v * dt * ((manual || manualWanted) ? 0.25 : 1); // a manual coasts on two wheels
   // On foot the grade never pushes you around (no downhill roll or uphill scrub).
   if (trick.air <= 0.0001 && !isWalk) player.v -= 9.81 * grade * dt;
-  const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1) * (boardBuff ? 1.08 : 1);
+  const vCap = V.maxV * (motorCat ? 1.10 : 1.25) * (fuelEmpty ? 0.3 : 1) * (boardBuff ? 1.08 : 1) * encSpeedMul;
   player.v = clamp(player.v, canRev ? -maxRev : 0, vCap);
   if (state.survival && motorCat && Math.abs(player.v) > 0.5 && (state.fuel || 0) > 0) {
     const distM = Math.abs(player.v) * dt;
@@ -12421,8 +12593,16 @@ function initSurvival(poisData, siteData) {
       cloth: Math.max(0, 1 - state.health / 100),
     }),
     getKeys: () => (survivalProfile.risk && survivalProfile.risk.keys) || [],
-    getWallet: () => inventory,
+    getWallet: () => stockNow(),
     getEntity: () => player,
+    // Backpack capacity gate: added enters the haul, leftover stays at
+    // the place (persisted in storageState.leftovers) for a return trip.
+    lootGate: (bundle, placeId) => {
+      const r = addLoot(storageState, bundle, placeId);
+      storageState = r.state;
+      return { added: r.added, leftover: r.leftover };
+    },
+    getLeftover: (placeId) => leftoverFor(storageState, placeId),
     canReach: (place, p) => {
       if (!place || place.access !== 'roof') return true;
       if (!grind || !grind.spot || !grind.spot.roofAccess) return false;
