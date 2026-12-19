@@ -1,0 +1,32 @@
+{
+ "harness": "renders/set-audit/harness.html",
+ "phase": "day",
+ "viewport": "390x844",
+ "vehicles": [
+  "pickup",
+  "sedan",
+  "suv",
+  "trail-suv"
+ ],
+ "out": "renders/trail-suv/trail-suv_final_in_set_lineup_day_390x844.png",
+ "bytes": 56192,
+ "render": {
+  "sheet": "suvlineup",
+  "group": "suvlineup",
+  "files": [
+   [
+    "suvlineup-day.png",
+    56192,
+    390,
+    844
+   ],
+   [
+    "suvlineup-night.png",
+    52776,
+    390,
+    844
+   ]
+  ]
+ },
+ "errors": []
+}

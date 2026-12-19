@@ -479,6 +479,78 @@ glass stripe, door seam width, cowl gap, roof inset, front plate, tyres no ink
 head-on, non-hook 2/3 checker rule) stay as known and are logged in
 `COORDINATION.md`.
 
+### Trail SUV (rebuild, `model/trail-suv-rebuild`)
+
+`trail-suv` rebuilt from its own Drive Refs sheet, `roger-trail-suv-ref-sheet.jpg`
+(Drive file id `1A143P7qB1kEyLNIOpAYZEXrS5ZJmgtga`, local copy
+`models/trail-suv/roger-trail-suv-ref-sheet.jpg`), five views (front, side-L,
+rear, rear 3/4, front 3/4), checked against the built GLB: faded olive-green
+Defender-style 4x4 station wagon, tall boxy cabin with a cream hardtop roof,
+dark basket roof rack over the rear 2/3 carrying 2 rust-red jerry cans
+(front-right) and a dark striped roll bag (rear), 13.6-degree raked
+windshield, left A-pillar snorkel, 6-slat dark grille, round cream headlights
+in dark rounded bezels with small amber indicators, weathered steel bumpers,
+squared dark arch flares, khaki 5-slot steel wheels on large tyres, 2
+doors/side with shut lines, black handles, round fuel cap, mudflaps, rear
+door window (0.92 x 0.66 m) with 2 tall narrow corner windows in a 4-bar
+frame, big rear spare (khaki 5-slot rim, shifted 8 cm right of centre so the
+driver's rear sight line clears it), small amber-over-red corner tail light
+prisms, rear indicators, blank plates, rust/primer chips, no lettering.
+2.05 x 5.20 x 2.32 m (height to the jerry can tops; vehicle contract 5.20 x
+2.05 m, R07 contract height 2.28 m at +1.8%), front -Z, bounds = collision
+box x -1.025..1.025, y 0.00..2.32, z -2.60..2.60 m. Spec
+`models/specs/trail-suv.md` (also added to `models/specs/QUEUE.md`): 120 parts
+(100 hull, 4 detail `Turn_Signal_L/R` + `Rear_Signal_L/R`, 8 glass, 8 wheel),
+3,884 paint tris + 2,136 ink tris = 6,020 tris, 4 materials / 8 draws under
+the vehicle game-hook waiver (`ink`, `mat_trail-suv`, `mat_trail-suv_glass`,
+`mat_trail-suv_taillight`; 9 nodes: `TrailSuv_Root`, `TrailSuv_Paint`,
+`TrailSuv_ink`, `TrailSuv_Glass`, `TrailSuv_TailLight`, `wheel_FL/FR/RL/RR`
+4 meshes x 380 tris at hub origins (-0.82, 0.40, -1.50), (0.82, 0.40, -1.50),
+(-0.82, 0.40, 1.50), (0.82, 0.40, 1.50), wheel r 0.40 m, track 1.64 m,
+wheelbase 3.00 m, no wheel empties). `TrailSuv_ink` is one merged shell over
+the 100 hull parts at 0.014 m (`#2A1C14`, roughness 1.0, specular 0, backface
+cull, no `COLOR_0`, ink UVs zeroed, max displacement 0.0264 m, 0 clamped, 0
+grounded, 2,136 tris); the 8 glass rows (`Windshield` 12 tris, `Glass_Front_L/R`,
+`Glass_Mid_L/R`, `Glass_Corner_L/R`, `Glass_Rear` 24 tris each; 180 tris) are
+`TrailSuv_Glass` panes excluded from the ink hull (`Hull` column `glass`) and
+match the 8 welded GLB panes 1:1; `Window_Header_L/R` and `Corner_Header_L/R`
+close the glass-top slots; the tailgate is `Tailgate_Lower/Top/L/R` plus
+`Corner_Post/Outer/Header` around real openings (rear pane z 2.37..2.41).
+Exported-GLB checks: 0 ink vertices inside any pane AABB, 0 / 11,000
+cab-interior closure rays escape the shell. One 1024 px horizontal-band atlas
+(`models/trail-suv/trail-suv-paint.png`, 12,614 bytes, 120 square tiles, used
+height 982 px; olive `#77855F`/`#8D9A74`/`#586546` (tile mean 116.1-118.1),
+cream `#C4BDA6`/`#D6CFB8`/`#A69E8A` (roof, mean 175.4), steel
+`#7C7A70`/`#9A978A`/`#5C5A52`, khaki rims `#8E8A76`, trim
+`#6A6258`/`#857C6E`/`#504A42`, rubber `#5E5A52`/`#7A756C`/`#4A4640`, glass
+`#7C8A88`, ochre `#B58A46`, brick `#8E4638`, grille `#6B655C`, plates
+`#C8BCA2`, rust-red cans `#A2543F`, roll bag `#6E6557`; mean Rec.709 105.52,
+80-160 76.1%, <80 18.8%, >160 5.1%, PIL min 50, Rec.709 min 49.76, darkest
+tile `Snorkel_Head` 85.6; no lettering/hatching/blobs/cracks/smear/`_filler`).
+Painted materials roughness 0.95, Specular IOR Level 0.10 -> GLB
+specularFactor 0.2, doubleSided false. Built live in the open Blender 5.3.1
+window on Air12_Lite (MCP; `Scene` and `Suv` kept, new scene `TrailSuv`):
+`models/trail-suv/trail-suv.blend` (193,812 bytes, 120 parts + ink + root,
+packed atlas); `models/trail-suv/trail-suv.glb` 433,852 bytes, SHA-256
+`5a057aae93123b3f55c0ab99f165d785a7896476eca33f8a6bf5ee0a2747dc51`; manifest
+entry updated. Checks: `models/trail-suv/build/precheck_layout.py`
+PRECHECK_OK; `models/trail-suv/build/audit_live.py` live class car 11/11 PASS
+(R06 tris 6020, R07 height +1.8%, R09 4 materials waiver vehicle-hooks-v1,
+R10 433,852 B, R11 glass 180 tris `glass_match=yes`);
+`tools/check_model_spec.py models/specs/trail-suv.md` PASS, repo 58/58 specs
+pass; `pytest tests/test_model_specs.py -q` 21 passed. Renders in
+`renders/trail-suv/`: `trail-suv_final_{front,side,back,three_quarter,night_front}.png`,
+day lineup `trail-suv_final_in_set_lineup_day_390x844.png` beside pickup,
+sedan and suv, probe `trail_suv_probe.py` + `trail_suv_glass_probe.log` +
+`trail_suv_glass_{front,side,side_sun,rear}_390x844.png` (real game 390x844,
+Shift+Digit4 -> `trail`, `modelSources['playerVehicle.trail'] =
+'new:trail-suv'`, fetched GLB 433,852 bytes SHA match, glass opacity 0.55,
+0 errors, driver seen through windshield, side and rear glass, 484/3/113/0
+interior rays visible/ink/paint/open, cap-to-windshield 0.234 m behind front
+face / 0.227 m perpendicular / 0.016 m clear of back face). No game code
+edited; local `web/game.js`, `web/weapons.js` and `raider-night-c.blend`
+stay uncommitted.
+
 ## Items
 
 All item models are static meshes, origin at ground centre, front -Z. Width runs
