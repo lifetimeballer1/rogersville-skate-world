@@ -1,0 +1,736 @@
+{
+"groups": {
+"buildings": {
+"ids": [
+"bank-the-vault",
+"beacon-tower",
+"bridge-broken-span",
+"cemetery-the-stones",
+"country-church",
+"farm-the-orchard",
+"farmhouse",
+"lake-the-shallows",
+"library-the-archive",
+"redrock-fuel",
+"school-gym-the-gym",
+"sports-complex-the-diamond",
+"storage-units-the-lockers",
+"survivor-camp",
+"town-hall",
+"base-house"
+],
+"file": [
+"models/bank-the-vault/bank-the-vault.glb",
+"models/beacon-tower/beacon-tower.glb",
+"models/bridge-broken-span/bridge-broken-span.glb",
+"models/cemetery-the-stones/cemetery-the-stones.glb",
+"models/country-church/country-church.glb",
+"models/farm-the-orchard/farm-the-orchard.glb",
+"models/farmhouse/farmhouse.glb",
+"models/lake-the-shallows/lake-the-shallows.glb",
+"models/library-the-archive/library-the-archive.glb",
+"models/redrock-fuel/redrock-fuel.glb",
+"models/school-gym-the-gym/school-gym-the-gym.glb",
+"models/sports-complex-the-diamond/sports-complex-the-diamond.glb",
+"models/storage-units-the-lockers/storage-units-the-lockers.glb",
+"models/survivor-camp/survivor-camp.glb",
+"models/town-hall/town-hall.glb",
+"models/base-house/base-house.glb"
+],
+"mode": "grid",
+"cols": 2,
+"cellW": 195,
+"cellH": 128,
+"labels": [
+[
+"bank-the-vault",
+"N 2dr L107"
+],
+[
+"beacon-tower",
+"N 2dr L88"
+],
+[
+"bridge-broken-span",
+"N 2dr L101"
+],
+[
+"cemetery-the-stones",
+"N 2dr L92"
+],
+[
+"country-church",
+"N 2dr L101"
+],
+[
+"farm-the-orchard",
+"N 2dr L98"
+],
+[
+"farmhouse",
+"N 2dr L87"
+],
+[
+"lake-the-shallows",
+"N 2dr L86"
+],
+[
+"library-the-archive",
+"N 2dr L105"
+],
+[
+"redrock-fuel",
+"N 2dr L93"
+],
+[
+"school-gym-the-gym",
+"N 2dr L90"
+],
+[
+"sports-complex-the-diamond",
+"N 2dr L95"
+],
+[
+"storage-units-the-lockers",
+"N 2dr L101"
+],
+[
+"survivor-camp",
+"N 2dr L86"
+],
+[
+"town-hall",
+"N 2dr L107"
+],
+[
+"base-house",
+"N 2dr L137"
+]
+]
+},
+"props": {
+"ids": [
+"garden-plot",
+"workbench-crafting",
+"prop-board-stack",
+"prop-wood-crate",
+"prop-tarped-crate",
+"prop-sandbag-stack",
+"prop-steel-drum",
+"prop-floodlight",
+"prop-planter-box"
+],
+"file": [
+"models/garden-plot/garden-plot.glb",
+"models/workbench-crafting/workbench-crafting.glb",
+"models/prop-board-stack/prop-board-stack.glb",
+"models/prop-wood-crate/prop-wood-crate.glb",
+"models/prop-tarped-crate/prop-tarped-crate.glb",
+"models/prop-sandbag-stack/prop-sandbag-stack.glb",
+"models/prop-steel-drum/prop-steel-drum.glb",
+"models/prop-floodlight/prop-floodlight.glb",
+"models/prop-planter-box/prop-planter-box.glb"
+],
+"mode": "grid",
+"cols": 2,
+"cellW": 195,
+"cellH": 128,
+"labels": [
+[
+"garden-plot",
+"N 2dr L98"
+],
+[
+"workbench-crafting",
+"N 2dr L102"
+],
+[
+"prop-board-stack",
+"N 2dr L101"
+],
+[
+"prop-wood-crate",
+"N 2dr L118"
+],
+[
+"prop-tarped-crate",
+"N 2dr L106"
+],
+[
+"prop-sandbag-stack",
+"N 2dr L162"
+],
+[
+"prop-steel-drum",
+"N 2dr L77"
+],
+[
+"prop-floodlight",
+"N 2dr L93"
+],
+[
+"prop-planter-box",
+"N 2dr L99"
+]
+]
+},
+"raiders": {
+"ids": [
+"raider-night",
+"raider-night-b",
+"raider-night-c"
+],
+"file": [
+"models/raider-night/raider-night.glb",
+"models/raider-night-b/raider-night-b.glb",
+"models/raider-night-c/raider-night-c.glb"
+],
+"mode": "lineup",
+"w": 390,
+"h": 300,
+"spacing": 1.15,
+"dir": [
+-0.42,
+0.16,
+-1.0
+],
+"fov": 30,
+"labels": [
+[
+"raider-night",
+"N 5dr L86"
+],
+[
+"raider-night-b",
+"N 5dr L81"
+],
+[
+"raider-night-c",
+"N 5dr L82"
+]
+]
+},
+"stock-buildings": {
+"ids": [
+"apartment-block",
+"char-and-grill",
+"commercial-storefront",
+"cypress-savings-bank",
+"deli-mile",
+"garage-shed",
+"high-school",
+"lakeside-cabin",
+"metal-barn",
+"mobile-home",
+"orchard-coop-stand",
+"park-pavilion",
+"pinewood-outlet",
+"self-storage",
+"shoals-tire-and-wheel",
+"sombrero-express",
+"sunshine-car-wash",
+"fire-station",
+"fishing-pier",
+"public-library",
+"ranch-house"
+],
+"file": [
+"models/apartment-block/apartment-block.glb",
+"models/char-and-grill/char-and-grill.glb",
+"models/commercial-storefront/commercial-storefront.glb",
+"models/cypress-savings-bank/cypress-savings-bank.glb",
+"models/deli-mile/deli-mile.glb",
+"models/garage-shed/garage-shed.glb",
+"models/high-school/high-school.glb",
+"models/lakeside-cabin/lakeside-cabin.glb",
+"models/metal-barn/metal-barn.glb",
+"models/mobile-home/mobile-home.glb",
+"models/orchard-coop-stand/orchard-coop-stand.glb",
+"models/park-pavilion/park-pavilion.glb",
+"models/pinewood-outlet/pinewood-outlet.glb",
+"models/self-storage/self-storage.glb",
+"models/shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
+"models/sombrero-express/sombrero-express.glb",
+"models/sunshine-car-wash/sunshine-car-wash.glb",
+"models/fire-station/fire-station.glb",
+"models/fishing-pier/fishing-pier.glb",
+"models/public-library/public-library.glb",
+"models/ranch-house/ranch-house.glb"
+],
+"mode": "grid",
+"cols": 3,
+"cellW": 130,
+"cellH": 96,
+"labels": [
+[
+"apartment-block",
+"N 2dr L107"
+],
+[
+"char-and-grill",
+"N 2dr L110"
+],
+[
+"commercial-storefront",
+"N 2dr L114"
+],
+[
+"cypress-savings-bank",
+"N 2dr L113"
+],
+[
+"deli-mile",
+"N 2dr L122"
+],
+[
+"garage-shed",
+"N 2dr L116"
+],
+[
+"high-school",
+"N 2dr L102"
+],
+[
+"lakeside-cabin",
+"N 2dr L112"
+],
+[
+"metal-barn",
+"N 2dr L105"
+],
+[
+"mobile-home",
+"N 2dr L113"
+],
+[
+"orchard-coop-stand",
+"OLD 253dr"
+],
+[
+"park-pavilion",
+"N 2dr L119"
+],
+[
+"pinewood-outlet",
+"N 2dr L107"
+],
+[
+"self-storage",
+"N 2dr L112"
+],
+[
+"shoals-tire-and-wheel",
+"N 2dr L109"
+],
+[
+"sombrero-express",
+"N 2dr L113"
+],
+[
+"sunshine-car-wash",
+"N 2dr L130"
+],
+[
+"fire-station",
+"OLD 155dr"
+],
+[
+"fishing-pier",
+"OLD 56dr"
+],
+[
+"public-library",
+"OLD 210dr"
+],
+[
+"ranch-house",
+"OLD 151dr"
+]
+]
+},
+"riders": {
+"ids": [
+"rider-a-slate",
+"rider-b-flannel",
+"rider-c-hoodie",
+"rider-d-workwear",
+"rider-e-summer",
+"hollow-swarm"
+],
+"file": [
+"models/rider-a-slate/rider-a-slate.glb",
+"models/rider-b-flannel/rider-b-flannel.glb",
+"models/rider-c-hoodie/rider-c-hoodie.glb",
+"models/rider-d-workwear/rider-d-workwear.glb",
+"models/rider-e-summer/rider-e-summer.glb",
+"models/hollow-swarm/hollow-swarm.glb"
+],
+"mode": "lineup",
+"w": 390,
+"h": 260,
+"spacing": 0.9,
+"dir": [
+-0.36,
+0.14,
+-1.0
+],
+"fov": 30,
+"labels": [
+[
+"rider-a-slate",
+"N 5dr L118"
+],
+[
+"rider-b-flannel",
+"N 5dr L84"
+],
+[
+"rider-c-hoodie",
+"N 5dr L106"
+],
+[
+"rider-d-workwear",
+"N 5dr L116"
+],
+[
+"rider-e-summer",
+"N 5dr L132"
+],
+[
+"hollow-swarm",
+"N 4dr L105"
+]
+]
+},
+"base": {
+"ids": [
+"base-barricade",
+"base-beacon",
+"base-bedroll",
+"base-board-rack",
+"base-campfire",
+"base-fence",
+"base-garden-plot",
+"base-gate",
+"base-stash",
+"base-water-collector",
+"base-workbench"
+],
+"file": [
+"models/base-barricade/base-barricade.glb",
+"models/base-beacon/base-beacon.glb",
+"models/base-bedroll/base-bedroll.glb",
+"models/base-board-rack/base-board-rack.glb",
+"models/base-campfire/base-campfire.glb",
+"models/base-fence/base-fence.glb",
+"models/base-garden-plot/base-garden-plot.glb",
+"models/base-gate/base-gate.glb",
+"models/base-stash/base-stash.glb",
+"models/base-water-collector/base-water-collector.glb",
+"models/base-workbench/base-workbench.glb"
+],
+"mode": "grid",
+"cols": 3,
+"cellW": 130,
+"cellH": 96,
+"labels": [
+[
+"base-barricade",
+"N 2dr L98"
+],
+[
+"base-beacon",
+"N 2dr L110"
+],
+[
+"base-bedroll",
+"N 2dr L123"
+],
+[
+"base-board-rack",
+"N 2dr L105"
+],
+[
+"base-campfire",
+"N 2dr L107"
+],
+[
+"base-fence",
+"N 2dr L149"
+],
+[
+"base-garden-plot",
+"N 2dr L108"
+],
+[
+"base-gate",
+"N 2dr L102"
+],
+[
+"base-stash",
+"N 2dr L96"
+],
+[
+"base-water-collector",
+"N 2dr L116"
+],
+[
+"base-workbench",
+"N 2dr L111"
+]
+]
+},
+"base-kit": {
+"ids": [
+"base-door",
+"base-floor",
+"base-roof",
+"base-wall"
+],
+"file": [
+"models/base-door/base-door.glb",
+"models/base-floor/base-floor.glb",
+"models/base-roof/base-roof.glb",
+"models/base-wall/base-wall.glb"
+],
+"mode": "grid",
+"cols": 2,
+"cellW": 195,
+"cellH": 128,
+"labels": [
+[
+"base-door",
+"OLD 38dr"
+],
+[
+"base-floor",
+"OLD 39dr"
+],
+[
+"base-roof",
+"OLD 26dr"
+],
+[
+"base-wall",
+"OLD 26dr"
+]
+]
+},
+"vehicles": {
+"ids": [
+"pickup",
+"sedan",
+"suv",
+"taxi",
+"trail-suv",
+"farm-pickup",
+"police-cruiser",
+"bicycle",
+"ebike",
+"atv",
+"longboard",
+"skateboard"
+],
+"file": [
+"models/pickup/pickup.glb",
+"models/sedan/sedan.glb",
+"models/suv/suv.glb",
+"models/taxi/taxi.glb",
+"models/trail-suv/trail-suv.glb",
+"models/farm-pickup/farm-pickup.glb",
+"models/police-cruiser/police-cruiser.glb",
+"models/bicycle/bicycle.glb",
+"models/ebike/ebike.glb",
+"models/atv/atv.glb",
+"models/longboard/longboard.glb",
+"models/skateboard/skateboard.glb"
+],
+"mode": "grid",
+"cols": 3,
+"cellW": 130,
+"cellH": 96,
+"labels": [
+[
+"pickup",
+"OLD 69dr"
+],
+[
+"sedan",
+"OLD 107dr"
+],
+[
+"suv",
+"OLD 175dr"
+],
+[
+"taxi",
+"OLD 70dr"
+],
+[
+"trail-suv",
+"OLD 226dr"
+],
+[
+"farm-pickup",
+"OLD 83dr"
+],
+[
+"police-cruiser",
+"N 8dr"
+],
+[
+"bicycle",
+"OLD 96dr"
+],
+[
+"ebike",
+"OLD 122dr"
+],
+[
+"atv",
+"OLD 109dr"
+],
+[
+"longboard",
+"OLD 69dr"
+],
+[
+"skateboard",
+"OLD 57dr"
+]
+]
+},
+"loot": {
+"ids": [
+"loot-crate",
+"loot-duffel",
+"loot-fridge",
+"loot-fuelcan",
+"loot-toolbox"
+],
+"file": [
+"models/loot-crate/loot-crate.glb",
+"models/loot-duffel/loot-duffel.glb",
+"models/loot-fridge/loot-fridge.glb",
+"models/loot-fuelcan/loot-fuelcan.glb",
+"models/loot-toolbox/loot-toolbox.glb"
+],
+"mode": "grid",
+"cols": 3,
+"cellW": 130,
+"cellH": 96,
+"labels": [
+[
+"loot-crate",
+"OLD 91dr"
+],
+[
+"loot-duffel",
+"OLD 52dr"
+],
+[
+"loot-fridge",
+"OLD 74dr"
+],
+[
+"loot-fuelcan",
+"OLD 40dr"
+],
+[
+"loot-toolbox",
+"OLD 38dr"
+]
+]
+},
+"old-props": {
+"ids": [
+"prop-bridge-out-board",
+"prop-burned-car",
+"prop-quarantine-barricade",
+"prop-town-sign"
+],
+"file": [
+"models/prop-bridge-out-board/prop-bridge-out-board.glb",
+"models/prop-burned-car/prop-burned-car.glb",
+"models/prop-quarantine-barricade/prop-quarantine-barricade.glb",
+"models/prop-town-sign/prop-town-sign.glb"
+],
+"mode": "grid",
+"cols": 2,
+"cellW": 195,
+"cellH": 128,
+"labels": [
+[
+"prop-bridge-out-board",
+"OLD 53dr"
+],
+[
+"prop-burned-car",
+"OLD 106dr"
+],
+[
+"prop-quarantine-barricade",
+"OLD 101dr"
+],
+[
+"prop-town-sign",
+"OLD 104dr"
+]
+]
+},
+"items": {
+"ids": [
+"item-food",
+"item-fuel",
+"item-meds",
+"item-parts",
+"item-scrap",
+"item-water",
+"item-wood"
+],
+"file": [
+"models/item-food/item-food.glb",
+"models/item-fuel/item-fuel.glb",
+"models/item-meds/item-meds.glb",
+"models/item-parts/item-parts.glb",
+"models/item-scrap/item-scrap.glb",
+"models/item-water/item-water.glb",
+"models/item-wood/item-wood.glb"
+],
+"mode": "grid",
+"cols": 3,
+"cellW": 130,
+"cellH": 96,
+"labels": [
+[
+"item-food",
+"OLD 44dr"
+],
+[
+"item-fuel",
+"OLD 31dr"
+],
+[
+"item-meds",
+"OLD 45dr"
+],
+[
+"item-parts",
+"OLD 44dr"
+],
+[
+"item-scrap",
+"OLD 32dr"
+],
+[
+"item-water",
+"OLD 41dr"
+],
+[
+"item-wood",
+"OLD 36dr"
+]
+]
+}
+}
+}
