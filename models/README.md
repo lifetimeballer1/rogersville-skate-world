@@ -277,6 +277,58 @@ Done-when line when glass rows exist; 21 tests cover M1, M2a, M3, M5, M6,
 M9 and manifest rules; pickup glass probe adds a rear 390x844 shot and a
 rear camera at window height; audit lineup labels pickup/sedan as `new`.
 
+### Taxi (town taxi rebuild, `model/taxi-rebuild`)
+
+`taxi` rebuilt on the sedan 4-door shell. No `roger-taxi*` sheet exists in Drive
+Refs; the Drive `roger-vehicles-ref-sheet.webp` has only bicycle / sedan /
+pickup sections, and repo `refs/` has no vehicle sheet. The taxi look comes from
+the repo concept sheet `concept_art/vehicles/taxi.jpg` (5 views: front, side-L,
+rear, side-R, 3/4 front-L); the body shape is Drive sheet section 02 SEDAN.
+Built live in the open Blender window on Air12_Lite (MCP), stages
+`init_scene` / `build_parts` / `build_ink` / `finalize`. Faded yellow late-80s
+cab: black-and-cream two-row checker band on the top strip of the lower body,
+bare grey primer left rear door skin with the same checker band, black rubber
+rub strip + handles, round fuel cap on the left rear quarter, dark roof basket
+(2 rails, 4 cross bars, 4 legs) with an olive duffel and a grey-tan hard
+suitcase, blank yellow roof sign box (no lettering), yellowed headlamps with
+amber corner markers, chrome-framed dark grille with a plain oval steel emblem,
+wide red tail lamps with pale reverse blocks near the centre, scuffed steel
+bumpers, blank plates front and rear, dark brown-grey steel wheels. Spec
+`models/specs/taxi.md`: 81 parts (63 hull, 4 detail, 6 glass, 8 wheel), 3,492
+paint + 1,964 ink = 5,456 tris (cap 12,000), 4 materials / 8 draws under the
+vehicle game-hook waiver (`ink`, `mat_taxi`, `mat_taxi_glass`,
+`mat_taxi_taillight`; `Taxi_ink` one merged hull over the 63 hull parts with
+maxdisp 0.0350 m, 8 clamped; `Taxi_Paint`, `Taxi_Glass` 72 tris, `Taxi_TailLight`
+24 tris, `wheel_FL/FR/RL/RR` 352 tris each as real mesh children at the hub
+origins, mat_taxi only; no wheel empties). One 1024 px horizontal-band atlas
+(`models/taxi/taxi-paint.png`, 10,515 bytes, 81 tiles, used height 862 px, mean
+106.96, 80-160 84.5%, <80 11.0%, >160 4.4%, PIL min 50, yellow tiles mean
+124.5-130.0; clean tiles, 3 value bands, no lettering/hatching/blobs/smear/
+cracks/`_filler`; checker band aligned to world z across the body and primer
+door tiles). Size 1.85 × 4.90 × 1.81 m (height to the roof sign top; roof 1.44,
+rack 1.50-1.55, sign 1.55-1.81), x -0.925..0.925, y 0.00..1.81, z -2.45..2.45;
+`audit_size_m` 1.85, 4.90, 1.81. `models/taxi/build/precheck_layout.py`
+PRECHECK_OK; `tools/check_model_spec.py models/specs/taxi.md` PASS;
+`models/taxi/build/audit_live.py` in the live window: 11/11 rules PASS
+(`models/taxi/build/audit.log`, R11 `glass_tris=72`); `pytest
+tests/test_model_specs.py -q` passes. Editable source `models/taxi/taxi.blend`
+(169,747 bytes, single `Taxi` scene, packed atlas, 81 separate parts + ink +
+root, no wheel empties); live scenes kept: `Scene`, `Suv`, `TrailSuv`, `Taxi`.
+Renders in `renders/taxi/`: `taxi_final_{front,back,side,three_quarter,night_front}.png`,
+`taxi_final_in_set_lineup_day_390x844.png` (taxi next to pickup, sedan, suv,
+trail-suv; `shoot_lineup.py` + `shoot_lineup.log`), phone probe at 390x844
+`taxi_probe.py` + `taxi_glass_probe.log` + `taxi_glass_{front,side,side_sun,rear}_390x844.png`
+(Shift+Digit2, `playerVehicle.taxi` = `new:taxi`, fetched GLB matches local SHA,
+glass `mat_taxi_glass` opacity 0.38 under `CAT_OF.taxi = car`, 0 errors, 5 rider
+meshes visible through the glass; 455/600 interior rays visible through glass
+per pin; cab-centre rays 72/72 hit glass first; the probe's trail-suv
+cap-to-windshield rule is informational only for the car-class taxi because
+the game's own car rider offset seats the driver near the windshield plane,
+same as the sedan). GLB `models/taxi/taxi.glb` 357,544 B, SHA-256
+`e15aae4b322396560697e49fb7d382778f6480a23555c08084eb0dfd4341ce2b`; manifest
+bytes updated. Local `web/game.js`, `web/weapons.js` and other dirty files not
+committed; other models untouched.
+
 ### Sedan (T1 rebuild, `model/sedan-rebuild`, fix passes 1-2)
 
 `sedan` rebuilt from its own Drive Refs sheet: `roger-vehicles-ref-sheet.webp`
