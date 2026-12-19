@@ -108,6 +108,18 @@ export const CREDITS = [
     "license": "Original generated artwork for this game, owner-approved",
     "url": "index.html (inlined data URI)",
     "used": true
+  },
+  {
+    "title": "Mixkit free sound effects (recorded foley pack)",
+    "license": "Mixkit Sound Effects Free License",
+    "url": "https://mixkit.co/free-sound-effects/",
+    "used": true
+  },
+  {
+    "title": "Freesound 521588 hiking boot footsteps on gravel (Fission9)",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Fission9/sounds/521588/",
+    "used": true
   }
 ];
 

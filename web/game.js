@@ -25,7 +25,7 @@ import { createSurvivalHud } from './survival_hud.js';
 import { createDayNight } from './daynight.js';
 import { GRADE_BY_NAME, composeGrade, progressForPhase } from './visual_grade.js';
 import { createAmbientAir } from './ambient_air.js';
-import { createWeatherTeeth, createRainAudio, splashVisual } from './weather_teeth.js';
+import { createWeatherTeeth, splashVisual } from './weather_teeth.js';
 import { createDreadController } from './dread.js';
 import { createComicLook } from './comic_look.js';
 import { createNoirToggle } from './noir_toggle.js';
@@ -67,7 +67,6 @@ import { createSiegeDirector } from './siege.js';
 import { createRiskMap } from './risk_map.js';
 import { createRiskMapUi } from './risk_map_ui.js';
 import { createGoalStrip, createOnboarding, feedbackFor } from './build_feel.js';
-import { createBuildSfx } from './build_sfx.js';
 import { createFieldKit } from './field_kit.js';
 import { scrapJunk as economyScrapJunk, sellToChits, sellPrice } from './economy.js';
 import { slideResponse, createStuckEscape, turnFactor } from './collision_slide.js';
@@ -80,7 +79,7 @@ import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
-import { createSoundLayers, createSurfaceSampler } from './sound_layers.js';
+import { createSurfaceSampler } from './sound_layers.js';
 import { createGameAudio, loadAudioPrefs } from './game_audio.js';
 import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
@@ -1255,13 +1254,6 @@ function tickAtmosphere(dt) {
       });
       flash = atmoTeethOut.flash || 0;
       wetGrade = atmoTeethOut.grade;
-      if (rainAudio && atmoTeethOut.events) {
-        for (const ev of atmoTeethOut.events) {
-          if (ev && ev.type === 'flash') {
-            try { rainAudio.thunder({ delayS: ev.thunderDelayS, distanceM: ev.distanceM }); } catch (e) {}
-          }
-        }
-      }
       // Splash rings near the player.
       if (splashMesh) {
         const sp = atmoTeethOut.splashes;
@@ -10687,8 +10679,6 @@ let audio = null; // persistent graph, built once on the first Play tap
 const audioPrefs0 = loadAudioPrefs();
 let muted = !!audioPrefs0.muted;
 let gameAudio = null;
-let rainAudio = null;
-let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
 let walkPhase = 0, walkTick = 0; // footstep phase, half a Walk clip cycle per step
 const surfaceSampler = createSurfaceSampler(); // road centreline -> asphalt/gravel/grass
 
@@ -10724,6 +10714,7 @@ function ensureGameAudio() {
     gameAudio.bindLifecycle();
     if (window.__rsw) {
       window.__rsw.gameAudio = () => gameAudio.graphState();
+      window.__rsw.gameAudioPlay = (kind, opt) => gameAudio.play(kind, opt || {});
       window.__rsw.audioCtx = null;
     }
   } catch (e) { gameAudio = null; }
@@ -10744,45 +10735,8 @@ function initAudio() {
       return;
     }
     if (!engine.ready || !engine.ctx) return;
-    const ctx = engine.ctx;
-    const master = engine.ambienceBus() || engine.masterBus();
-    const buffer = engine.buffer;
-    const loopNoise = (type, freq, q) => { // one persistent looped source per chain
-      const src = ctx.createBufferSource();
-      src.buffer = buffer; src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = type; f.frequency.value = freq; f.Q.value = q || 0.7;
-      const g = ctx.createGain(); g.gain.value = 0;
-      src.connect(f); f.connect(g); g.connect(master); src.start();
-      return [f, g];
-    };
-    const [skateBP, skateGain] = loopNoise('bandpass', 1200, 0.9);
-    const [, bikeGain] = loopNoise('lowpass', 900, 0.7);
-    const [trafBP, trafGain] = loopNoise('bandpass', 700, 0.6);
-    // Engine: one saw + lowpass shared by sedan/pickup/suv (pitch range per
-    // type in rollSound); a 9 Hz LFO adds the idle putt only at standstill.
-    const engineOsc = ctx.createOscillator();
-    engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 60;
-    const engineLP = ctx.createBiquadFilter();
-    engineLP.type = 'lowpass'; engineLP.frequency.value = 320; engineLP.Q.value = 2;
-    const engineGain = ctx.createGain(); engineGain.gain.value = 0;
-    const lfo = ctx.createOscillator();
-    lfo.type = 'sine'; lfo.frequency.value = 9;
-    const lfoGain = ctx.createGain(); lfoGain.gain.value = 0;
-    engineOsc.connect(engineLP); engineLP.connect(engineGain); engineGain.connect(master);
-    lfo.connect(lfoGain); lfoGain.connect(engineGain.gain);
-    engineOsc.start(); lfo.start();
-    // Layered soundscape (wheels by surface, creak, wind, bag radio) on the
-    // ambience bus, so M mutes it with everything else. Optional: a failure
-    // leaves the shipped skate-roll chain in charge.
-    let layers = null;
-    try { layers = createSoundLayers({ ctx, master, buffer, seed: survivalProfile.seed }); }
-    catch (e) { layers = null; }
-    try { rainAudio = createRainAudio({ ctx, master, buffer, seed: survivalProfile.seed }); }
-    catch (e) { rainAudio = null; }
-    audio = { ctx, master, buffer, skateBP, skateGain, bikeGain, trafBP, trafGain,
-              engine: engineOsc, engineLP, engineGain, lfoGain, layers };
-    if (layers) window.__rsw.soundLayers = () => layers.levels();
+    audio = { ctx: engine.ctx, master: engine.masterBus() };
+    engine.loadFoley();
     engine.resume();
     paintAudioUi();
   } catch (e) {
@@ -10805,108 +10759,41 @@ function setAudioVolume(value) {
 }
 try { ensureGameAudio(); paintAudioUi(); } catch (e) { /* audio stays optional */ }
 
-// Per-shot noise burst through a filter (ollie pop, landing/grind scrape, ticks).
-function noiseBurst(at, dur, peak, type, freq, q) {
-  const ctx = audio.ctx;
-  const src = ctx.createBufferSource();
-  src.buffer = audio.buffer;
-  const f = ctx.createBiquadFilter();
-  f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(peak, at);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  src.connect(f); f.connect(g); g.connect(audio.master);
-  src.start(at); src.stop(at + dur + 0.02);
-}
-
-// Per-shot pitch-dropping thump (ollie body, land/bail thud).
-function thump(at, dur, peak, fromHz, toHz) {
-  const ctx = audio.ctx;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(fromHz, at);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(1, toHz), at + dur);
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  osc.connect(g); g.connect(audio.master);
-  osc.start(at); osc.stop(at + dur + 0.02);
-}
-
-// Per-frame soundscape: called from tickUi with dt. Reads player/input/trick/
-// trafficCars directly; every chain is gain/frequency-managed in place.
+// Per-frame recorded soundscape. Synth loops are gone: missing MP3s stay silent.
 function rollSound(dt) {
-  if (!audio) return;
+  if (!gameAudio || !gameAudio.ready) return;
   try {
-    const ctx = audio.ctx, t = ctx.currentTime;
-    const play = state.mode === 'play' && ctx.state === 'running';
+    const ctx = gameAudio.ctx;
+    const play = state.mode === 'play' && ctx && ctx.state === 'running';
     const grounded = trick.air <= 0.0001;
     const v = player.v, type = player.type;
     const indoor = playerIndoor();
     const surface = surfaceSampler.sample(player.x, player.y).surface;
     surfaceSampler.setRoads(roadPaintSpecs);
-    // Layered soundscape owns the skate wheels (by surface) plus creak,
-    // wind and the bag radio; the old skate-roll chain is the fallback.
-    if (audio.layers) {
-      audio.layers.update(dt, {
-        speed: v, mode: type, grounded: grounded && !grind,
-        surface, playing: play, muted,
-        weatherWind: weatherState ? weatherState.windBoost : 0,
-        indoor,
-      });
-    }
-    if (rainAudio) {
-      const duck = audio.layers && audio.layers.levels ? audio.layers.levels().duck : null;
-      rainAudio.update(dt, {
-        rainRate: weatherState ? weatherState.rainRate : 0,
-        roof01: indoor ? 1 : 0, surface, speed: v, mode: type,
-        playing: play, muted, duck01: duck,
-        wetness: teeth && teeth.state ? teeth.state().wetness : 0,
-      });
-    }
-    if (gameAudio) {
-      let hollowDist = Infinity, hollowCount = 0;
-      const swarm = survival && survival.swarm;
-      if (swarm && swarm.enemies && swarm.enemies.length) {
-        hollowCount = swarm.enemies.length;
-        for (const e of swarm.enemies) {
-          const d = Math.hypot(e.x - player.x, e.y - player.y);
-          if (d < hollowDist) hollowDist = d;
-        }
-      }
-      const day01 = (state.survival && survival && survival.night && survival.night.getProgress)
-        ? survival.night.getProgress() : 0.25;
-      gameAudio.update(dt, {
-        playing: play, muted, indoor, speed: v,
-        grinding: !!grind, searching: !!(state.survival && survival && survival.loot
-          && survival.loot.isSearching && survival.loot.isSearching()),
-        health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
-        hollowDist, hollowCount,
-        progress: day01, tod: window.__rsw.timeOfDay || '',
-        survival: !!state.survival,
-        dread: atmoDreadOut ? atmoDreadOut.dread : 0,
-        weatherWind: weatherState ? weatherState.windBoost : 0,
-        rain: weatherState ? weatherState.rainRate : 0,
-      });
-    }
-    const skateOn = !audio.layers && play && type === 'skate' && grounded && !grind && v > 0.2;
-    audio.skateGain.gain.setTargetAtTime(skateOn ? clamp(v / 8, 0, 1) * 0.14 : 0, t, 0.08);
-    audio.skateBP.frequency.setTargetAtTime(800 + clamp(v / 8, 0, 1) * 1200, t, 0.1);
-    // Bike tyre hum + chain ticks synced to the crank cadence update() uses.
-    const bikeOn = play && type === 'bike' && grounded && v > 0.2;
-    audio.bikeGain.gain.setTargetAtTime(bikeOn ? clamp(v / 11, 0, 1) * 0.05 : 0, t, 0.1);
-    if (play && type === 'bike' && grounded) {
-      const cad = Math.max(v, input.gas ? 1.6 : 0) / 0.34 * 0.6; // crank rad/s, as in update()
-      bikePhase += cad * (dt || 0);
-      const slot = Math.floor(bikePhase / Math.PI);
-      if (slot > bikeTick) {
-        bikeTick = slot;
-        if (cad > 0.8) noiseBurst(t, 0.03, input.gas ? 0.05 : 0.025, 'highpass', 2600);
+    let hollowDist = Infinity, hollowCount = 0;
+    const swarm = survival && survival.swarm;
+    if (swarm && swarm.enemies && swarm.enemies.length) {
+      hollowCount = swarm.enemies.length;
+      for (const e of swarm.enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < hollowDist) hollowDist = d;
       }
     }
-    // On foot: soft heel/toe taps synced to the Walk clip cadence (two steps per
-    // 2 s clip cycle, same timescale rule as tickPlayerAnimations).
+    const day01 = (state.survival && survival && survival.night && survival.night.getProgress)
+      ? survival.night.getProgress() : 0.25;
+    gameAudio.update(dt, {
+      playing: play, muted, indoor, speed: v, surface,
+      rolling: play && (type === 'skate' || type === 'longboard') && grounded && !grind && v > 0.2,
+      grinding: !!grind, searching: !!(state.survival && survival && survival.loot
+        && survival.loot.isSearching && survival.loot.isSearching()),
+      health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
+      hollowDist, hollowCount,
+      progress: day01, tod: window.__rsw.timeOfDay || '',
+      survival: !!state.survival,
+      dread: atmoDreadOut ? atmoDreadOut.dread : 0,
+      weatherWind: weatherState ? weatherState.windBoost : 0,
+      rain: weatherState ? weatherState.rainRate : 0,
+    });
     if (play && type === 'walk' && grounded) {
       const wv = Math.abs(player.v);
       const active = wv > 0.12 || !!input.gas;
@@ -10916,15 +10803,7 @@ function rollSound(dt) {
         const slot = Math.floor(walkPhase / Math.PI);
         if (slot > walkTick) {
           walkTick = slot;
-          if (gameAudio) {
-            gameAudio.play('footstep', {
-              surface, indoor, speed: wv, slot,
-            });
-          } else {
-            const peak = 0.022 + 0.026 * clamp(wv / 2.1, 0, 1);
-            noiseBurst(t, 0.055, peak, 'bandpass', slot % 2 ? 520 : 460, 1.2);
-            thump(t, 0.065, peak * 0.8, slot % 2 ? 118 : 104, 58);
-          }
+          gameAudio.play('footstep', { surface, indoor, speed: wv, slot });
           if (comicVfx) {
             comicVfx.footstep(player.x, groundHeight(player.x, player.y) + 0.04, -player.y,
               0.55 + 0.45 * clamp(wv / 2.1, 0, 1));
@@ -10932,36 +10811,6 @@ function rollSound(dt) {
         }
       }
     }
-    // Car engine (shared chain): pitch by speed class, throttle bump on gas.
-    const isCar = type === 'car' || type === 'pickup' || type === 'suv';
-    let eGain = 0, eFreq = 60;
-    if (play && isCar) {
-      const rng = { car: [60, 220], pickup: [50, 185], suv: [55, 205] }[type];
-      const s01 = clamp(v / VEH[player.vehType || type].maxV, 0, 1);
-      eFreq = rng[0] + (rng[1] - rng[0]) * s01 + (input.gas ? 22 : 0);
-      eGain = 0.05 + 0.1 * s01 + (input.gas ? 0.03 : 0);
-    }
-    audio.engine.frequency.setTargetAtTime(eFreq, t, 0.08);
-    audio.engineLP.frequency.setTargetAtTime(300 + eFreq * 2.2, t, 0.1);
-    audio.engineGain.gain.setTargetAtTime(eGain, t, 0.09);
-    audio.lfoGain.gain.setTargetAtTime(play && isCar && v < 0.6 ? 0.025 : 0, t, 0.1);
-    // Traffic pass-by: nearest ambient car within 25 m, gain by proximity+speed.
-    // Survival has no traffic (the cars are frozen/hidden), so no phantom whoosh.
-    let tGain = 0, tFreq = 700;
-    if (play && !state.survival) {
-      let nd = 25, ns = 0;
-      for (const c of trafficCars) {
-        const d = Math.hypot(c.x - player.x, c.y - player.y);
-        if (d < nd) { nd = d; ns = c.speed || 0; }
-      }
-      if (nd < 25) {
-        const p = 1 - nd / 25;
-        tGain = p * p * (0.04 + clamp(ns / 12, 0, 1) * 0.1);
-        tFreq = 500 + p * 900;
-      }
-    }
-    audio.trafGain.gain.setTargetAtTime(tGain, t, 0.12);
-    audio.trafBP.frequency.setTargetAtTime(tFreq, t, 0.15);
   } catch (e) {
     // silent
   }
@@ -10976,93 +10825,8 @@ function sound(kind, opt) {
     if (buildSoundLog.length > 50) buildSoundLog.shift();
     window.__rsw.buildSoundLog = buildSoundLog;
   }
-  if (gameAudio && gameAudio.ready) {
-    try { gameAudio.play(kind, opt || {}); } catch (e) { /* audio is optional */ }
-    return;
-  }
-  if (!audio) return;
-  try {
-    const ctx = audio.ctx;
-    const at = ctx.currentTime;
-    if (kind === 'ollie') {
-      noiseBurst(at, 0.07, 0.18, 'bandpass', 1600, 1);
-      thump(at, 0.13, 0.16, 190, 75);
-      return;
-    }
-    if (kind === 'launch') {
-      noiseBurst(at, 0.12, 0.10, 'bandpass', 900, 1);
-      thump(at, 0.10, 0.12, 150, 70);
-      return;
-    }
-    if (kind === 'land') {
-      const s = opt && opt.scale !== undefined ? opt.scale : 0.5;
-      noiseBurst(at, 0.14, 0.08 + 0.2 * s, 'lowpass', 500);
-      thump(at, 0.12, 0.1 + 0.15 * s, 120, 50);
-      return;
-    }
-    if (kind === 'swing') {
-      noiseBurst(at, 0.09, 0.07, 'bandpass', 1100, 1);
-      return;
-    }
-    if (kind === 'hit') {
-      noiseBurst(at, 0.08, 0.16, 'lowpass', 420);
-      thump(at, 0.1, 0.18, 150, 60);
-      return;
-    }
-    if (kind === 'shot') {
-      noiseBurst(at, 0.18, 0.32, 'lowpass', 900);
-      thump(at, 0.16, 0.26, 120, 45);
-      return;
-    }
-    if (kind === 'bail') {
-      noiseBurst(at, 0.32, 0.3, 'lowpass', 350);
-      thump(at, 0.3, 0.26, 95, 38);
-    } else if (kind === 'grind') {
-      noiseBurst(at, 0.18, 0.06, 'bandpass', 2400, 2);
-    } else if (kind === 'build-place') {
-      noiseBurst(at, 0.08, 0.14, 'bandpass', 700, 1);
-      thump(at, 0.1, 0.14, 160, 70);
-    } else if (kind === 'build-remove') {
-      noiseBurst(at, 0.1, 0.1, 'lowpass', 600);
-    } else if (kind === 'build-gate') {
-      noiseBurst(at, 0.06, 0.12, 'bandpass', 1100, 2);
-    }
-    const saw = kind === 'bail' || kind === 'build-error';
-    const notes = {
-      point: [[880, 0.09], [1320, 0.07]],
-      grind: [[1200, 0.04], [900, 0.05]],
-      bail: [[110, 0.22], [70, 0.3]],
-      start: [[520, 0.08], [660, 0.09], [880, 0.12]],
-      pause: [[440, 0.06]],
-      end: [[660, 0.12], [520, 0.16], [392, 0.24]],
-      'build-place': [[262, 0.08], [392, 0.1]],
-      'build-remove': [[330, 0.07], [220, 0.1]],
-      'build-repair': [[660, 0.08], [990, 0.12]],
-      'build-gate': [[185, 0.09], [147, 0.12]],
-      'build-error': [[138, 0.11], [104, 0.15]],
-      pickup: [[660, 0.06], [880, 0.09]],
-      empty: [[180, 0.04], [140, 0.05]],
-      kill: [[392, 0.07], [262, 0.12]],
-    }[kind];
-    if (!notes) return;
-    let nt = at;
-    for (const [hz, dur] of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = saw ? 'sawtooth' : 'triangle';
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0.0001, nt);
-      gain.gain.exponentialRampToValueAtTime(saw ? 0.09 : 0.05, nt + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, nt + dur);
-      osc.connect(gain);
-      gain.connect(audio.master);
-      osc.start(nt);
-      osc.stop(nt + dur + 0.02);
-      nt += dur * 0.85;
-    }
-  } catch (e) {
-    // audio is a bonus: never let it break the run
-  }
+  if (!gameAudio) return;
+  try { gameAudio.play(kind, opt || {}); } catch (e) { /* audio is optional */ }
 }
 
 function startRun(timed, survivalMode) {
@@ -13295,11 +13059,17 @@ function initSurvival(poisData, siteData) {
   }
   if (!buildSfx) {
     initAudio();
-    buildSfx = createBuildSfx({
-      getContext: () => (gameAudio && gameAudio.ctx) || (audio && audio.ctx) || null,
-      getMaster: () => (gameAudio && gameAudio.sfxBus()) || (audio && audio.master) || null,
-    });
-    if (gameAudio) buildSfx.setEnabled(!gameAudio.isMuted());
+    const cueMap = {
+      'trap-place': 'build-place', 'build-remove': 'build-remove',
+      'chit-sell': 'pickup', 'chit-buy': 'pickup', beacon: 'pickup',
+      'goal-pop': 'pickup', 'raid-warn': 'hollow-aggro', 'trap-fire': 'build-place',
+      'roof-lift': 'build-place', 'build-error': 'build-error',
+      'build-place': 'build-place', 'build-repair': 'build-repair',
+    };
+    buildSfx = {
+      play: (name) => { try { sound(cueMap[name] || 'build-place'); } catch (e) {} return true; },
+      setEnabled: () => true,
+    };
   }
 
   const objectives = createObjectives({

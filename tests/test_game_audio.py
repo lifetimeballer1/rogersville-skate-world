@@ -23,3 +23,25 @@ def test_game_audio():
         f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     )
     assert "checks passed" in proc.stdout
+    audio_dir = ROOT / "web" / "audio"
+    expected = [
+        "skateboard_roll.mp3", "footsteps.mp3", "door_creak.mp3", "loot_rummage.mp3",
+        "house_place.mp3", "hollow_growl.mp3", "heartbeat.mp3", "night_ambience.mp3",
+    ]
+    total = 0
+    for name in expected:
+        path = audio_dir / name
+        assert path.is_file(), f"missing recorded foley {name}"
+        total += path.stat().st_size
+        header = path.read_bytes()[:3]
+        assert header == b"ID3" or header[:2] == b"\xff\xfb" or header[0] == 0xFF, (
+            f"{name} is not an MP3"
+        )
+    assert 300_000 <= total <= 450_000, f"foley pack is {total} bytes, outside 300-450 KB"
+    credits = (audio_dir / "CREDITS.md").read_text(encoding="utf-8")
+    assert "Mixkit" in credits and "CC0" in credits
+    game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
+    engine = (ROOT / "web" / "game_audio.js").read_text(encoding="utf-8")
+    assert "createOscillator" not in game
+    assert "createOscillator" not in engine
+    assert "decodeAudioData" in engine
