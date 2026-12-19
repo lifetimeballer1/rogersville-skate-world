@@ -7,6 +7,7 @@ import {
   FOLEY_FILES, FOOTSTEP_SLICES,
   loadAudioPrefs, saveAudioPrefs, ambiencePhase, ambienceMix,
   footstepSpec, heartbeatMix, hollowMix, grindMix, searchMix, skateRollMix,
+  carEngineMix, bikeRollMix, trafficMix, windMix, radioMix,
   voicePriority, createGameAudio, foleyUrl,
 } from '../../web/game_audio.js';
 
@@ -49,20 +50,27 @@ function allBuffers() {
 }
 
 // ---- recorded pack on disk -------------------------------------------------
-eq(FOLEY_FILES.length, 8, 'approved pack has eight recordings');
+ok(FOLEY_FILES.length >= 20, 'recorded pack restores car and world cues');
+ok(FOLEY_FILES.includes('car_engine_idle.mp3') && FOLEY_FILES.includes('car_engine_drive.mp3'),
+  'car engine idle/drive loops are in the pack');
+ok(FOLEY_FILES.includes('car_horn.mp3') && FOLEY_FILES.includes('car_door.mp3')
+  && FOLEY_FILES.includes('car_crash.mp3') && FOLEY_FILES.includes('traffic_pass.mp3'),
+  'horn, door, crash, and traffic pass-by are in the pack');
 let packBytes = 0;
 for (const file of FOLEY_FILES) {
   const path = new URL('../../web/audio/' + file, import.meta.url);
   ok(existsSync(path), `${file} is shipped`);
   const size = statSync(path).size;
-  ok(size > 8000, `${file} is a real recording, not a stub`);
+  ok(size > 3000, `${file} is a real recording, not a stub`);
   packBytes += size;
 }
-ok(packBytes >= 300000 && packBytes <= 450000, `pack stays mobile-sized (${packBytes} bytes)`);
+ok(packBytes >= 700000 && packBytes <= 1400000, `pack stays mobile-sized (${packBytes} bytes)`);
 ok(existsSync(new URL('../../web/audio/CREDITS.md', import.meta.url)), 'foley credits shipped');
 const credits = readFileSync(new URL('../../web/audio/CREDITS.md', import.meta.url), 'utf8');
 ok(credits.includes('Mixkit Free License') && credits.includes('CC0'), 'credits name Mixkit and CC0');
 ok(credits.includes('521588') && credits.includes('2101'), 'credits name the approved sources');
+ok(credits.includes('369053') && credits.includes('369045') && credits.includes('718'),
+  'credits name the restored car sources');
 
 // ---- time of day / recorded ambience --------------------------------------
 eq(ambiencePhase({ survival: true, progress: 0.05 }), 'dawn', 'early progress is dawn');
@@ -113,6 +121,17 @@ ok(rollFast.rate > rollSlow.rate && rollFast.rate <= 1.08, 'skate roll playbackR
 ok(skateRollMix({ rolling: false, speed: 7, playing: true }).gain === 0, 'skate roll silent when stopped');
 ok(skateRollMix({ rolling: true, speed: 7, playing: true, indoor: true }).gain < rollFast.gain, 'indoor muffles skate roll');
 
+ok(carEngineMix({ driving: true, speed: 0, playing: true }).idle > 0, 'car idle audible at standstill');
+ok(carEngineMix({ driving: true, speed: 16, maxV: 22, playing: true }).drive
+  > carEngineMix({ driving: true, speed: 2, maxV: 22, playing: true }).drive, 'car drive grows with speed');
+ok(carEngineMix({ driving: false, speed: 16, playing: true }).drive === 0, 'engine silent off the car');
+ok(bikeRollMix({ riding: true, speed: 8, playing: true }).gain > 0, 'bike roll while riding');
+ok(trafficMix({ dist: 6, speed: 10, playing: true }).gain > trafficMix({ dist: 20, speed: 10, playing: true }).gain,
+  'traffic pass-by louder when closer');
+ok(trafficMix({ dist: 6, speed: 10, playing: true, survival: true }).gain === 0, 'survival has no phantom traffic');
+ok(windMix({ speed: 8, playing: true }).gain > windMix({ speed: 1, playing: true }).gain, 'wind rises with speed');
+ok(radioMix({ playing: true, onFoot: true }).gain > 0, 'bag radio audible on foot');
+
 ok(voicePriority('bail') > voicePriority('footstep'), 'hero cues outrank footsteps');
 ok(MAX_VOICES <= 16 && MASTER_HEADROOM < 1, 'phone voice cap and headroom');
 ok(foleyUrl('footsteps.mp3', './audio').endsWith('footsteps.mp3'), 'foley URL joins the asset base');
@@ -143,6 +162,11 @@ function mockNode() {
     type: 'sine',
     buffer: null,
     loop: false,
+    loopStart: 0,
+    loopEnd: 0,
+    ended: false,
+    onended: null,
+    disconnect() {},
   };
 }
 class MockCtx {
@@ -160,7 +184,27 @@ class MockCtx {
   createDynamicsCompressor() { return mockNode(); }
   createBiquadFilter() { return mockNode(); }
   createOscillator() { this.oscillators += 1; return mockNode(); }
-  createBufferSource() { this.sources += 1; return mockNode(); }
+  createBufferSource() {
+    this.sources += 1;
+    const node = mockNode();
+    this._sources = this._sources || [];
+    this._sources.push(node);
+    node.start = () => { node.started = true; node.ended = false; node._startedAt = this.currentTime; };
+    node.stop = () => {
+      if (node.ended) return;
+      node.ended = true;
+      if (typeof node.onended === 'function') node.onended();
+    };
+    return node;
+  }
+  tick(dt) {
+    this.currentTime += dt;
+    for (const node of this._sources || []) {
+      if (!node.started || node.ended || node.loop) continue;
+      const dur = (node.buffer && node.buffer.duration) || 0.4;
+      if (this.currentTime - (node._startedAt || 0) >= dur) node.stop();
+    }
+  }
   createBuffer(ch, len, rate) {
     const data = new Float32Array(len);
     return { duration: len / rate, getChannelData: () => data };
@@ -181,13 +225,21 @@ class MockCtx {
     'sfx / ambience / ui buses exist');
   ok(ctx.resumeCalls >= 1, 'unlock resumes a suspended context');
   await audio.loadFoley();
-  ok(audio.foley().loaded === 8 && audio.foley().ready, 'injected recordings count as loaded');
+  ok(audio.foley().loaded === FOLEY_FILES.length && audio.foley().ready, 'injected recordings count as loaded');
   ok(audio.play('ollie') === true, 'ollie plays the skate recording when unmuted');
   ok(audio.play('footstep', { slot: 2, surface: 'gravel' }) === true, 'footstep plays a gravel slice');
   ok(audio.play('door-open') === true, 'door creak plays');
   ok(audio.play('search') === true, 'loot rummage plays');
   ok(audio.play('build-place') === true, 'wood place thud plays');
   ok(audio.play('hollow-aggro') === true, 'hollow growl plays');
+  ok(audio.play('car-horn') === true, 'car horn plays the recorded buffer');
+  ok(audio.play('car-door') === true, 'car door plays the recorded buffer');
+  ok(audio.play('car-crash') === true, 'car crash plays the recorded buffer');
+  ok(audio.play('swing') === true, 'melee swing plays a recording');
+  ok(audio.play('hit') === true, 'melee hit plays a recording');
+  ok(audio.play('shot') === true, 'gun shot plays a recording');
+  ok(audio.play('start') === true, 'start plays a recorded UI tap');
+  ok(audio.play('point') === true, 'score point plays a recorded UI tap');
   ok(ctx.oscillators === 0, 'recorded playback never creates oscillators');
   ok(ctx.sources > 0, 'recorded playback uses buffer sources');
   audio.setMuted(true);
@@ -220,9 +272,9 @@ class MockCtx {
   });
   audio.unlock();
   const loaded = await audio.loadFoley();
-  ok(fetched.length === 8, 'loadFoley fetches all eight MP3s');
+  ok(fetched.length === FOLEY_FILES.length, 'loadFoley fetches every shipped MP3');
   ok(FOLEY_FILES.every((f) => fetched.some((u) => u.endsWith(f))), 'each approved file is requested');
-  ok(loaded.loaded === 8 && loaded.failed === 0, 'decodeAudioData path loads the pack');
+  ok(loaded.loaded === FOLEY_FILES.length && loaded.failed === 0, 'decodeAudioData path loads the pack');
   ok(audio.play('land', { scale: 0.8 }) === true, 'decoded buffers play');
   ok(ctx.oscillators === 0, 'fetch/decode path stays oscillator-free');
 }
@@ -235,10 +287,67 @@ class MockCtx {
   });
   audio.unlock();
   const loaded = await audio.loadFoley();
-  ok(loaded.failed === 8 && loaded.loaded === 0, 'failed fetches stay silent');
+  ok(loaded.failed === FOLEY_FILES.length && loaded.loaded === 0, 'failed fetches stay silent');
   ok(audio.play('ollie') === false, 'missing MP3 does not fall back to a beep');
-  ok(audio.play('start') === true, 'UI chirps stay silent instead of beeping');
+  ok(audio.play('start') === false, 'missing UI tap stays silent instead of beeping');
+  ok(audio.play('car-horn') === false, 'missing horn does not fall back to a beep');
   ok(ctx.oscillators === 0, 'failed load never creates oscillators');
+}
+
+// ---- skate roll survives >90s of skating + one-shot traffic ----------------
+{
+  const ctx = new MockCtx();
+  ctx.state = 'running';
+  const audio = createGameAudio({ ctx, storage: memStore(), seed: 11, buffers: allBuffers() });
+  audio.unlock();
+  await audio.loadFoley();
+  const skateBuf = audio.buffers['skateboard_roll.mp3'];
+  ok(skateBuf && skateBuf.duration > 1, 'skate roll buffer is decoded');
+  let t = 0;
+  const dt = 0.05;
+  while (t < 95) {
+    ctx.tick(dt);
+    audio.update(dt, {
+      playing: true, rolling: true, speed: 5.5, indoor: false,
+      driving: false, survival: true, progress: 0.4,
+    });
+    if (Math.round(t * 20) % 7 === 0) audio.play('footstep', { slot: 1, surface: 'asphalt' });
+    if (Math.round(t * 20) % 11 === 0) audio.play('ollie');
+    if (Math.round(t * 20) % 13 === 0) audio.play('land', { scale: 0.6 });
+    if (Math.round(t * 20) % 17 === 0) audio.play('car-horn');
+    if (Math.round(t * 20) % 19 === 0) audio.play('point');
+    if (t > 60 && t < 60 + dt) {
+      for (const node of ctx._sources || []) {
+        if (node.loop && node.started && !node.ended) node.stop();
+      }
+    }
+    t += dt;
+  }
+  const after = audio.update(dt, { playing: true, rolling: true, speed: 5.5, survival: true });
+  ok(after.skateLoopLive === true, 'skate roll loop still live after 95s of skating');
+  ok(after.loops.skate.gain > 0.1, 'skate roll gain stays up after 95s');
+  ok(after.loops.night.live === true, 'night ambience loop survives the same session');
+  const stopped = audio.update(dt, { playing: true, rolling: false, speed: 0, survival: true });
+  ok(stopped.loops.skate.gain === 0, 'skate roll pauses cleanly when stopped');
+  const again = audio.update(dt, { playing: true, rolling: true, speed: 4, survival: true });
+  ok(again.skateLoopLive === true && again.loops.skate.gain > 0.1, 'skate roll restarts when skating resumes');
+}
+
+// ---- car loops are protected from the one-shot voice cap -------------------
+{
+  const ctx = new MockCtx();
+  ctx.state = 'running';
+  const audio = createGameAudio({ ctx, storage: memStore(), seed: 5, buffers: allBuffers() });
+  audio.unlock();
+  await audio.loadFoley();
+  for (let i = 0; i < 40; i++) audio.play(i % 2 ? 'car-horn' : 'footstep');
+  const st = audio.update(0.016, {
+    playing: true, driving: true, speed: 12, carMaxV: 22, gas: true, survival: false,
+    trafficDist: 7, trafficSpeed: 9,
+  });
+  ok(st.loops.carIdle.live && st.loops.carDrive.live, 'car engine loops stay live under one-shot traffic');
+  ok(st.loops.carDrive.gain > 0, 'car drive loop is audible while driving');
+  ok(st.loops.traffic.gain > 0, 'traffic pass-by loop follows nearby cars');
 }
 
 // ---- game.js / UI wiring ---------------------------------------------------
@@ -254,6 +363,9 @@ ok(game.includes('gameAudio.playDreadEvent'), 'dread events play');
 ok(game.includes('loadFoley'), 'game starts recorded foley load');
 ok(game.includes("gameAudio.play('footstep'"), 'walk cycle plays recorded footsteps');
 ok(game.includes('rolling:'), 'skate roll state is passed to the recorded loop');
+ok(game.includes('driving:'), 'car driving state is passed to the engine loops');
+ok(game.includes("sound('car-door')") && game.includes("sound('car-crash')"), 'car door and crash cues wired');
+ok(game.includes("gameAudio.play('bike-chain')"), 'bike chain ticks restored');
 ok(!game.includes('createRainAudio'), 'synth rain audio is unwired');
 ok(!game.includes('createOscillator') && !game.includes('noiseBurst'), 'game.js has no synth beep fallback');
 ok(!game.includes('createBuildSfx'), 'build oscillator cues are unwired');

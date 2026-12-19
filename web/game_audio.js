@@ -1,14 +1,15 @@
 // Game audio engine for Rogersville Skate World.
 //
-// Recorded foley only: eight approved MP3s in web/audio/. Audio is always
-// optional: every public call swallows failures so a missing, blocked or
-// interrupted AudioContext never stops the run. If a clip has not decoded
-// yet, the cue is skipped — never replaced with a synth beep.
+// Recorded foley only: MP3s in web/audio/. Audio is always optional: every
+// public call swallows failures so a missing, blocked or interrupted
+// AudioContext never stops the run. If a clip has not decoded yet, the cue
+// is skipped — never replaced with a synth beep.
 //
 // Built for phones first (iPhone 14+ / iOS Safari):
 //   - Unlock on the first user gesture; resume after background / interruption.
 //   - Buses: sfx / ambience / ui -> master -> compressor -> limiter.
-//   - Voice cap so one-shots cannot pile up on a phone CPU.
+//   - Voice cap applies to one-shots only. Continuous loops (skate roll,
+//     car engine, night ambience, wind, traffic) are never evicted.
 //   - Mute + master volume persist in localStorage (`rsw.audio.v1`).
 //
 // Pure mix helpers are exported for Node tests. The live graph is created
@@ -31,6 +32,24 @@ export const FOLEY_FILES = Object.freeze([
   'hollow_growl.mp3',
   'heartbeat.mp3',
   'night_ambience.mp3',
+  'car_engine_idle.mp3',
+  'car_engine_drive.mp3',
+  'car_horn.mp3',
+  'car_door.mp3',
+  'car_crash.mp3',
+  'traffic_pass.mp3',
+  'bike_roll.mp3',
+  'bike_chain.mp3',
+  'wind_loop.mp3',
+  'radio_static.mp3',
+  'skate_ollie.mp3',
+  'skate_land.mp3',
+  'skate_bail.mp3',
+  'grind_scrape.mp3',
+  'melee_swing.mp3',
+  'melee_hit.mp3',
+  'gun_shot.mp3',
+  'ui_tap.mp3',
 ]);
 
 // Four gravel steps inside footsteps.mp3, taken from the source silences.
@@ -39,6 +58,22 @@ export const FOOTSTEP_SLICES = Object.freeze([
   Object.freeze({ offset: 0.74, duration: 0.28 }),
   Object.freeze({ offset: 1.46, duration: 0.32 }),
   Object.freeze({ offset: 2.12, duration: 0.32 }),
+]);
+
+const LOOP_SPECS = Object.freeze([
+  Object.freeze({ key: 'night', file: 'night_ambience.mp3', bus: 'ambience', rate: 0.97 }),
+  Object.freeze({ key: 'day', file: 'night_ambience.mp3', bus: 'ambience', rate: 1.03 }),
+  Object.freeze({ key: 'skate', file: 'skateboard_roll.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'grind', file: 'grind_scrape.mp3', bus: 'sfx', rate: 1.04 }),
+  Object.freeze({ key: 'search', file: 'loot_rummage.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'heart', file: 'heartbeat.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'hollow', file: 'hollow_growl.mp3', bus: 'sfx', rate: 0.92 }),
+  Object.freeze({ key: 'carIdle', file: 'car_engine_idle.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'carDrive', file: 'car_engine_drive.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'bike', file: 'bike_roll.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'traffic', file: 'traffic_pass.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'wind', file: 'wind_loop.mp3', bus: 'ambience', rate: 1 }),
+  Object.freeze({ key: 'radio', file: 'radio_static.mp3', bus: 'sfx', rate: 1 }),
 ]);
 
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
@@ -173,14 +208,67 @@ export function searchMix({ searching = false, playing = true, muted = false } =
   return { gain: 0.28 };
 }
 
+export function carEngineMix({
+  driving = false, speed = 0, maxV = 22, gas = false, playing = true, muted = false,
+} = {}) {
+  if (!playing || muted || !driving) return { idle: 0, drive: 0, rate: 1 };
+  const s01 = clamp01(Math.abs(speed) / Math.max(1, maxV));
+  const idle = (0.22 + 0.06 * (1 - s01)) * (s01 < 0.18 ? 1 : Math.max(0, 1 - (s01 - 0.18) / 0.35));
+  const drive = 0.10 + 0.28 * s01 + (gas ? 0.05 : 0);
+  return {
+    idle: Math.max(0, idle),
+    drive: Math.max(0, drive * (0.35 + 0.65 * s01)),
+    rate: 0.92 + 0.28 * s01 + (gas ? 0.04 : 0),
+  };
+}
+
+export function bikeRollMix({
+  riding = false, speed = 0, playing = true, muted = false,
+} = {}) {
+  if (!playing || muted || !riding) return { gain: 0, rate: 1 };
+  const v = clamp01(Math.abs(speed) / 11);
+  return { gain: 0.10 + 0.22 * v, rate: 0.94 + 0.18 * v };
+}
+
+export function trafficMix({
+  dist = Infinity, speed = 0, playing = true, muted = false, survival = false,
+} = {}) {
+  if (!playing || muted || survival || !Number.isFinite(dist) || dist >= 25) {
+    return { gain: 0, rate: 1 };
+  }
+  const p = 1 - dist / 25;
+  return {
+    gain: p * p * (0.08 + clamp01(speed / 12) * 0.16),
+    rate: 0.92 + 0.18 * p,
+  };
+}
+
+export function windMix({
+  speed = 0, weatherWind = 0, playing = true, muted = false, indoor = false,
+} = {}) {
+  if (!playing || muted) return { gain: 0 };
+  const v = clamp01(Math.abs(speed) / 10);
+  const weather = clamp01(weatherWind);
+  const room = indoor ? 0.35 : 1;
+  return { gain: (0.04 + 0.10 * v + 0.08 * weather) * room };
+}
+
+export function radioMix({
+  playing = true, muted = false, onFoot = false, indoor = false,
+} = {}) {
+  if (!playing || muted) return { gain: 0 };
+  return { gain: (onFoot ? 0.07 : 0.04) * (indoor ? 0.7 : 1) };
+}
+
 const HERO_KINDS = new Set([
   'ollie', 'land', 'bail', 'hurt', 'hit', 'shot', 'kill', 'hollow-aggro',
-  'nightfall', 'dusk', 'door-open', 'door-close',
+  'nightfall', 'dusk', 'door-open', 'door-close', 'car-crash', 'car-horn',
+  'car-door',
 ]);
 
 export function voicePriority(kind) {
   if (HERO_KINDS.has(kind)) return 3;
-  if (kind === 'footstep' || kind === 'rummage' || kind === 'cricket') return 1;
+  if (kind === 'footstep' || kind === 'rummage' || kind === 'cricket' || kind === 'bike-chain') return 1;
   return 2;
 }
 
@@ -221,6 +309,13 @@ function decodeBuffer(ctx, arrayBuffer) {
   });
 }
 
+function loopIsLive(loop) {
+  if (!loop || !loop.src) return false;
+  if (loop.ended) return false;
+  if (loop.src.ended) return false;
+  return true;
+}
+
 export function createGameAudio(opts = {}) {
   const prefs0 = loadAudioPrefs(opts.storage);
   let muted = prefs0.muted;
@@ -238,6 +333,20 @@ export function createGameAudio(opts = {}) {
   let lastHollowAggro = false;
   let hollowT = 0;
   let loadPromise = null;
+  let hornCool = 0;
+
+  const loopSnapshot = () => {
+    const out = {};
+    for (const spec of LOOP_SPECS) {
+      const loop = loops[spec.key];
+      out[spec.key] = {
+        live: loopIsLive(loop),
+        gain: loop && loop.gain ? loop.gain.gain.value : 0,
+        file: spec.file,
+      };
+    }
+    return out;
+  };
 
   const graphState = () => ({
     ready, muted, volume, voices, unlocked,
@@ -246,6 +355,8 @@ export function createGameAudio(opts = {}) {
     foleyLoaded: loadState.loaded,
     foleyFailed: loadState.failed,
     foleyReady: loadState.ready,
+    loops: loopSnapshot(),
+    skateLoopLive: loopIsLive(loops.skate),
   });
 
   function persist() {
@@ -308,43 +419,71 @@ export function createGameAudio(opts = {}) {
     const g = ctx.createGain();
     g.gain.value = 0;
     g.connect(bus);
-    return { file, gain: g, src: null, bus };
+    return { file, gain: g, src: null, bus, ended: false, rate: 1 };
+  }
+
+  function stopLoopSource(loop) {
+    if (!loop || !loop.src) return;
+    try { loop.src.onended = null; } catch (e) { /* optional */ }
+    try { loop.src.stop(); } catch (e) { /* already stopped */ }
+    try { loop.src.disconnect(); } catch (e) { /* optional */ }
+    loop.src = null;
+    loop.ended = true;
   }
 
   function startLoop(loop, rate = 1) {
     const buf = buffers[loop.file];
-    if (!buf || loop.src) return;
+    if (!buf) return;
+    if (loopIsLive(loop)) return;
+    stopLoopSource(loop);
     try {
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
+      const dur = Number(buf.duration) || 0;
+      if (dur > 0.25) {
+        try { src.loopStart = 0.02; src.loopEnd = Math.max(0.2, dur - 0.02); } catch (e) { /* optional */ }
+      }
       src.playbackRate.value = rate;
       src.connect(loop.gain);
+      loop.ended = false;
+      loop.rate = rate;
+      src.onended = () => {
+        if (loop.src === src) {
+          loop.src = null;
+          loop.ended = true;
+        }
+      };
       src.start();
       loop.src = src;
-    } catch (e) { loop.src = null; }
+    } catch (e) {
+      loop.src = null;
+      loop.ended = true;
+    }
   }
 
   function ensureLoops() {
     if (!ready || loops.night) return;
-    loops.night = makeLoop(buses.ambience, 'night_ambience.mp3');
-    loops.day = makeLoop(buses.ambience, 'night_ambience.mp3');
-    loops.skate = makeLoop(buses.sfx, 'skateboard_roll.mp3');
-    loops.grind = makeLoop(buses.sfx, 'skateboard_roll.mp3');
-    loops.search = makeLoop(buses.sfx, 'loot_rummage.mp3');
-    loops.heart = makeLoop(buses.sfx, 'heartbeat.mp3');
-    loops.hollow = makeLoop(buses.sfx, 'hollow_growl.mp3');
+    for (const spec of LOOP_SPECS) {
+      loops[spec.key] = makeLoop(buses[spec.bus], spec.file);
+      loops[spec.key].rate = spec.rate;
+    }
   }
 
   function armLoops() {
     ensureLoops();
-    startLoop(loops.night, 0.97);
-    startLoop(loops.day, 1.03);
-    startLoop(loops.skate, 1);
-    startLoop(loops.grind, 1.06);
-    startLoop(loops.search, 1);
-    startLoop(loops.heart, 1);
-    startLoop(loops.hollow, 0.92);
+    for (const spec of LOOP_SPECS) {
+      startLoop(loops[spec.key], loops[spec.key].rate || spec.rate);
+    }
+  }
+
+  function keepLoops() {
+    if (!ready || !loadState.ready) return;
+    ensureLoops();
+    for (const spec of LOOP_SPECS) {
+      const loop = loops[spec.key];
+      if (!loopIsLive(loop)) startLoop(loop, loop.rate || spec.rate);
+    }
   }
 
   async function loadOne(file) {
@@ -386,8 +525,9 @@ export function createGameAudio(opts = {}) {
 
   function setParam(param, value, tau) {
     if (!param) return;
-    try { param.setTargetAtTime(value, ctx.currentTime, tau); }
-    catch (e) { try { param.value = value; } catch (e2) { /* optional */ } }
+    const v = Number.isFinite(value) ? value : 0;
+    try { param.setTargetAtTime(v, ctx.currentTime, tau); }
+    catch (e) { try { param.value = v; } catch (e2) { /* optional */ } }
   }
 
   function takeVoice(kind) {
@@ -428,6 +568,10 @@ export function createGameAudio(opts = {}) {
       if (duration > 0) src.start(at, startAt, duration);
       else src.start(at, startAt);
       src.stop(at + dur + 0.04);
+      src.onended = () => {
+        try { src.disconnect(); } catch (e) { /* optional */ }
+        try { g.disconnect(); } catch (e) { /* optional */ }
+      };
       return true;
     } catch (e) {
       return false;
@@ -440,14 +584,9 @@ export function createGameAudio(opts = {}) {
       if (!ensureGraph()) return false;
       resumeContext(ctx);
       if (muted) return false;
-      // UI chirps used to be oscillator notes. Stay silent rather than beep.
-      if (kind === 'start' || kind === 'pause' || kind === 'end' || kind === 'point'
-          || kind === 'dusk' || kind === 'nightfall' || kind === 'dawn'
-          || kind === 'build-select') {
-        return true;
-      }
       if (!takeVoice(kind)) return false;
       const sfx = buses.sfx;
+      const ui = buses.ui;
       let played = false;
       if (kind === 'footstep') {
         const spec = footstepSpec(opt);
@@ -469,26 +608,53 @@ export function createGameAudio(opts = {}) {
           duration: kind === 'rummage' ? 0.28 : kind === 'pickup' ? 0.7 : 0,
         });
       } else if (kind === 'build-place' || kind === 'build-rotate' || kind === 'build-remove'
-          || kind === 'build-repair' || kind === 'build-error' || kind === 'hurt'
-          || kind === 'bail' || kind === 'land') {
+          || kind === 'build-repair' || kind === 'hurt') {
         const scale = opt.scale !== undefined ? clamp01(opt.scale) : 0.6;
         played = playBuffer('house_place.mp3', {
           bus: sfx,
-          gain: kind === 'land' ? 0.45 + 0.4 * scale : kind === 'bail' || kind === 'hurt' ? 0.85 : 0.7,
-          rate: kind === 'build-rotate' ? 1.08 : kind === 'hurt' || kind === 'bail' ? 0.9 : 1,
+          gain: kind === 'hurt' ? 0.85 : 0.7,
+          rate: kind === 'build-rotate' ? 1.08 : kind === 'hurt' ? 0.9 : 1,
         });
-      } else if (kind === 'hollow-aggro' || kind === 'kill') {
-        played = playBuffer('hollow_growl.mp3', {
-          bus: sfx, gain: kind === 'kill' ? 0.55 : 0.72, rate: kind === 'kill' ? 1.06 : 1,
+        void scale;
+      } else if (kind === 'land') {
+        const scale = opt.scale !== undefined ? clamp01(opt.scale) : 0.6;
+        played = playBuffer('skate_land.mp3', {
+          bus: sfx, gain: 0.45 + 0.4 * scale, rate: 0.96 + 0.08 * scale,
         });
-      } else if (kind === 'ollie' || kind === 'launch' || kind === 'grind'
-          || kind === 'swing' || kind === 'hit' || kind === 'shot') {
-        played = playBuffer('skateboard_roll.mp3', {
-          bus: sfx,
-          gain: kind === 'shot' ? 0.7 : kind === 'hit' ? 0.62 : 0.5,
-          rate: kind === 'ollie' ? 1.08 : kind === 'grind' ? 1.1 : 1,
-          offset: rng.next() * 1.6,
-          duration: kind === 'grind' ? 0.35 : kind === 'ollie' ? 0.28 : 0.4,
+      } else if (kind === 'bail') {
+        played = playBuffer('skate_bail.mp3', { bus: sfx, gain: 0.88, rate: 0.94 });
+      } else if (kind === 'ollie' || kind === 'launch') {
+        played = playBuffer('skate_ollie.mp3', {
+          bus: sfx, gain: kind === 'launch' ? 0.62 : 0.74,
+          rate: kind === 'ollie' ? 1.04 : 0.98,
+        });
+      } else if (kind === 'grind') {
+        played = playBuffer('grind_scrape.mp3', { bus: sfx, gain: 0.55, rate: 1.06 });
+      } else if (kind === 'swing') {
+        played = playBuffer('melee_swing.mp3', { bus: sfx, gain: 0.62, rate: 1 });
+      } else if (kind === 'hit' || kind === 'kill') {
+        played = playBuffer('melee_hit.mp3', {
+          bus: sfx, gain: kind === 'kill' ? 0.7 : 0.78, rate: kind === 'kill' ? 0.94 : 1,
+        });
+      } else if (kind === 'shot') {
+        played = playBuffer('gun_shot.mp3', { bus: sfx, gain: 0.8, rate: 1 });
+      } else if (kind === 'hollow-aggro') {
+        played = playBuffer('hollow_growl.mp3', { bus: sfx, gain: 0.72, rate: 1 });
+      } else if (kind === 'car-horn') {
+        played = playBuffer('car_horn.mp3', { bus: sfx, gain: 0.7, rate: 1 });
+      } else if (kind === 'car-door') {
+        played = playBuffer('car_door.mp3', { bus: sfx, gain: 0.78, rate: 1 });
+      } else if (kind === 'car-crash') {
+        played = playBuffer('car_crash.mp3', { bus: sfx, gain: 0.86, rate: 0.98 });
+      } else if (kind === 'bike-chain') {
+        played = playBuffer('bike_chain.mp3', { bus: sfx, gain: 0.28, rate: 1 });
+      } else if (kind === 'start' || kind === 'pause' || kind === 'end' || kind === 'point'
+          || kind === 'build-select' || kind === 'build-error'
+          || kind === 'dusk' || kind === 'nightfall' || kind === 'dawn') {
+        played = playBuffer('ui_tap.mp3', {
+          bus: ui,
+          gain: kind === 'end' || kind === 'nightfall' ? 0.55 : 0.42,
+          rate: kind === 'pause' || kind === 'build-error' ? 0.92 : 1.02,
         });
       } else if (kind === 'dread-event') {
         played = playBuffer('night_ambience.mp3', {
@@ -513,48 +679,92 @@ export function createGameAudio(opts = {}) {
   function update(dt, input = {}) {
     if (!ready || !ctx) return graphState();
     try {
-      if (loadState.ready) armLoops();
-      const playing = !!input.playing && ctx.state === 'running';
+      resumeContext(ctx);
+      if (loadState.ready) keepLoops();
+      const playing = !!input.playing && (ctx.state === 'running' || ctx.state === 'suspended');
+      const live = !!input.playing && ctx.state === 'running';
       const phase = ambiencePhase(input);
       const indoor = !!input.indoor;
       const mix = ambienceMix({
-        phase, indoor, dread: input.dread, playing, muted,
+        phase, indoor, dread: input.dread, playing: live, muted,
         weatherWind: input.weatherWind, rain: input.rain,
       });
       if (loops.night) setParam(loops.night.gain.gain, mix.night, 0.7);
       if (loops.day) setParam(loops.day.gain.gain, mix.day * 0.55, 0.8);
 
       const roll = skateRollMix({
-        rolling: !!input.rolling, speed: input.speed, playing, muted, indoor,
+        rolling: !!input.rolling, speed: input.speed, playing: live, muted, indoor,
       });
       if (loops.skate) {
+        if (roll.gain > 0 && !loopIsLive(loops.skate)) startLoop(loops.skate, roll.rate);
         setParam(loops.skate.gain.gain, roll.gain, 0.08);
         if (loops.skate.src) setParam(loops.skate.src.playbackRate, roll.rate, 0.1);
       }
 
       const grind = grindMix({
-        grinding: !!input.grinding, speed: input.speed, playing, muted,
+        grinding: !!input.grinding, speed: input.speed, playing: live, muted,
       });
       if (loops.grind) {
         setParam(loops.grind.gain.gain, grind.gain, 0.05);
         if (loops.grind.src) setParam(loops.grind.src.playbackRate, grind.rate, 0.08);
       }
 
-      const search = searchMix({ searching: !!input.searching, playing, muted });
+      const search = searchMix({ searching: !!input.searching, playing: live, muted });
       if (loops.search) setParam(loops.search.gain.gain, search.gain, 0.08);
 
+      const engine = carEngineMix({
+        driving: !!input.driving, speed: input.speed, maxV: input.carMaxV || 22,
+        gas: !!input.gas, playing: live, muted,
+      });
+      if (loops.carIdle) {
+        setParam(loops.carIdle.gain.gain, engine.idle, 0.09);
+        if (loops.carIdle.src) setParam(loops.carIdle.src.playbackRate, 0.96 + 0.08 * engine.rate, 0.1);
+      }
+      if (loops.carDrive) {
+        setParam(loops.carDrive.gain.gain, engine.drive, 0.09);
+        if (loops.carDrive.src) setParam(loops.carDrive.src.playbackRate, engine.rate, 0.1);
+      }
+
+      const bike = bikeRollMix({
+        riding: !!input.ridingBike, speed: input.speed, playing: live, muted,
+      });
+      if (loops.bike) {
+        setParam(loops.bike.gain.gain, bike.gain, 0.1);
+        if (loops.bike.src) setParam(loops.bike.src.playbackRate, bike.rate, 0.1);
+      }
+
+      const traffic = trafficMix({
+        dist: input.trafficDist, speed: input.trafficSpeed, playing: live, muted,
+        survival: !!input.survival,
+      });
+      if (loops.traffic) {
+        setParam(loops.traffic.gain.gain, traffic.gain, 0.12);
+        if (loops.traffic.src) setParam(loops.traffic.src.playbackRate, traffic.rate, 0.15);
+      }
+
+      const wind = windMix({
+        speed: input.speed, weatherWind: input.weatherWind, playing: live, muted, indoor,
+      });
+      if (loops.wind) setParam(loops.wind.gain.gain, wind.gain, 0.8);
+
+      const radio = radioMix({
+        playing: live, muted, onFoot: !!input.onFoot, indoor,
+      });
+      if (loops.radio) setParam(loops.radio.gain.gain, radio.gain, 0.35);
+
       hollowT += clamp(dt, 0, 0.1);
+      hornCool = Math.max(0, hornCool - clamp(dt, 0, 0.1));
       const hollow = hollowMix({
-        dist: input.hollowDist, count: input.hollowCount, playing, muted, t: hollowT,
+        dist: input.hollowDist, count: input.hollowCount, playing: live, muted, t: hollowT,
       });
       if (loops.hollow) setParam(loops.hollow.gain.gain, hollow.presence + hollow.breath, 0.12);
 
-      if (playing && !muted) {
+      if (live && !muted) {
         lastPhase = phase || lastPhase;
         if (hollow.aggro && !lastHollowAggro) play('hollow-aggro');
         lastHollowAggro = hollow.aggro;
 
-        const heart = heartbeatMix({ health01: input.health01, playing, muted });
+        const heart = heartbeatMix({ health01: input.health01, playing: live, muted });
         if (loops.heart) {
           setParam(loops.heart.gain.gain, heart.gain, 0.12);
           if (loops.heart.src && heart.rateHz > 0) {
@@ -562,6 +772,10 @@ export function createGameAudio(opts = {}) {
           }
         }
         if (input.dreadEvent) playDreadEvent(input.dreadEvent.kind || input.dreadEvent);
+        if (input.trafficHorn && hornCool <= 0) {
+          play('car-horn');
+          hornCool = 2.4;
+        }
       } else {
         lastHollowAggro = false;
         if (loops.heart) setParam(loops.heart.gain.gain, 0, 0.1);
@@ -569,9 +783,15 @@ export function createGameAudio(opts = {}) {
         if (loops.grind) setParam(loops.grind.gain.gain, 0, 0.05);
         if (loops.search) setParam(loops.search.gain.gain, 0, 0.08);
         if (loops.hollow) setParam(loops.hollow.gain.gain, 0, 0.1);
+        if (loops.carIdle) setParam(loops.carIdle.gain.gain, 0, 0.09);
+        if (loops.carDrive) setParam(loops.carDrive.gain.gain, 0, 0.09);
+        if (loops.bike) setParam(loops.bike.gain.gain, 0, 0.1);
+        if (loops.traffic) setParam(loops.traffic.gain.gain, 0, 0.12);
+        if (loops.radio) setParam(loops.radio.gain.gain, 0, 0.2);
         if (!playing) {
           if (loops.night) setParam(loops.night.gain.gain, 0, 0.2);
           if (loops.day) setParam(loops.day.gain.gain, 0, 0.2);
+          if (loops.wind) setParam(loops.wind.gain.gain, 0, 0.3);
         }
       }
     } catch (e) { /* audio is optional */ }
@@ -587,6 +807,7 @@ export function createGameAudio(opts = {}) {
         unlocked = true;
       }
       loadFoley();
+      keepLoops();
       return ctx.state === 'running' || ctx.state === 'suspended';
     } catch (e) {
       return false;
@@ -597,6 +818,7 @@ export function createGameAudio(opts = {}) {
     try {
       if (!ctx) return false;
       resumeContext(ctx);
+      keepLoops();
       return true;
     } catch (e) { return false; }
   }
@@ -634,15 +856,24 @@ export function createGameAudio(opts = {}) {
     try { if (doc) doc.addEventListener('visibilitychange', onVis); } catch (e) {}
     try { win.addEventListener('pageshow', () => resume()); } catch (e) {}
     try { win.addEventListener('focus', () => resume()); } catch (e) {}
+    try {
+      if (ctx && typeof ctx.addEventListener === 'function') {
+        ctx.addEventListener('statechange', () => {
+          if (ctx.state === 'running') keepLoops();
+          else resumeContext(ctx);
+        });
+      }
+    } catch (e) { /* optional */ }
   }
 
   return {
     unlock, resume, play, update, setMuted, toggleMute, setVolume,
-    bindLifecycle, graphState, playDreadEvent, loadFoley,
+    bindLifecycle, graphState, playDreadEvent, loadFoley, keepLoops,
     isMuted: () => muted,
     volume: () => volume,
     prefs: () => ({ muted, volume }),
     foley: () => ({ ...loadState, files: FOLEY_FILES.slice() }),
+    loops: loopSnapshot,
     get ctx() { return ctx; },
     get buffers() { return buffers; },
     get buses() { return buses; },

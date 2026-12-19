@@ -3294,6 +3294,7 @@ function enterStarterCarHere() {
   if (okSet === false) return false;
   starterDriving = true;
   starterSaveT = 0;
+  sound('car-door');
   refreshStarterCarVisual();
   const line = 'Sedan — fuel ' + Math.round(state.fuel)
     + ' (about ' + (fuelRangeM(state.fuel) / 1000).toFixed(1) + ' km). Use when stopped to park.';
@@ -3306,6 +3307,7 @@ function exitStarterCarHere() {
   if (!starterDriving || !canExitStarterCar({ driving: true, speed: player.v })) return false;
   parkStarterCarHere();
   setVeh('walk');
+  sound('car-door');
   const line = 'Parked. Fuel ' + Math.round(starterCar.fuel) + ' left in the sedan.';
   toast(line, 2.4);
   if (survival && survival.hud) survival.hud.toast(line, 2.4);
@@ -10680,6 +10682,7 @@ const audioPrefs0 = loadAudioPrefs();
 let muted = !!audioPrefs0.muted;
 let gameAudio = null;
 let walkPhase = 0, walkTick = 0; // footstep phase, half a Walk clip cycle per step
+let bikePhase = 0, bikeTick = 0; // crank radians accumulated for chain clicks
 const surfaceSampler = createSurfaceSampler(); // road centreline -> asphalt/gravel/grass
 
 function playerIndoor() {
@@ -10781,11 +10784,26 @@ function rollSound(dt) {
     }
     const day01 = (state.survival && survival && survival.night && survival.night.getProgress)
       ? survival.night.getProgress() : 0.25;
+    const isCar = type === 'car' || type === 'pickup' || type === 'suv' || type === 'atv';
+    let trafficDist = Infinity, trafficSpeed = 0, trafficHorn = false;
+    if (play && !state.survival) {
+      for (const c of trafficCars) {
+        const d = Math.hypot(c.x - player.x, c.y - player.y);
+        if (d < trafficDist) { trafficDist = d; trafficSpeed = c.speed || 0; }
+      }
+      trafficHorn = trafficDist < 8 && trafficSpeed > 0.35 && trafficSpeed < 2.4;
+    }
+    const carMaxV = (VEH[player.vehType || type] && VEH[player.vehType || type].maxV) || 22;
     gameAudio.update(dt, {
       playing: play, muted, indoor, speed: v, surface,
       rolling: play && (type === 'skate' || type === 'longboard') && grounded && !grind && v > 0.2,
       grinding: !!grind, searching: !!(state.survival && survival && survival.loot
         && survival.loot.isSearching && survival.loot.isSearching()),
+      driving: play && isCar,
+      carMaxV, gas: !!input.gas,
+      ridingBike: play && type === 'bike' && grounded && v > 0.2,
+      onFoot: type === 'walk',
+      trafficDist, trafficSpeed, trafficHorn,
       health01: Math.max(0, Math.min(1, (state.health || 100) / 100)),
       hollowDist, hollowCount,
       progress: day01, tod: window.__rsw.timeOfDay || '',
@@ -10809,6 +10827,15 @@ function rollSound(dt) {
               0.55 + 0.45 * clamp(wv / 2.1, 0, 1));
           }
         }
+      }
+    }
+    if (play && type === 'bike' && grounded) {
+      const cad = Math.max(v, input.gas ? 1.6 : 0) / 0.34 * 0.6;
+      bikePhase += cad * (dt || 0);
+      const slot = Math.floor(bikePhase / Math.PI);
+      if (slot > bikeTick) {
+        bikeTick = slot;
+        if (cad > 0.8) gameAudio.play('bike-chain');
       }
     }
   } catch (e) {
@@ -11702,6 +11729,9 @@ function update(dt, clockDt) {
   // persists pushOut still cancels the into-wall movement, so the rider
   // slides along the wall at speed instead of sticking to it.
   if (hitAny && !contactWas) {
+    const drivingNow = player.type === 'car' || player.type === 'pickup'
+      || player.type === 'suv' || player.type === 'atv';
+    if (drivingNow && player.v > 3.2) sound('car-crash');
     if (!grind && player.v > 4.2) bail();
     player.v *= 0.5;
   }

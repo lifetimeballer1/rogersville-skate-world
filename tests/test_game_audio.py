@@ -27,6 +27,11 @@ def test_game_audio():
     expected = [
         "skateboard_roll.mp3", "footsteps.mp3", "door_creak.mp3", "loot_rummage.mp3",
         "house_place.mp3", "hollow_growl.mp3", "heartbeat.mp3", "night_ambience.mp3",
+        "car_engine_idle.mp3", "car_engine_drive.mp3", "car_horn.mp3", "car_door.mp3",
+        "car_crash.mp3", "traffic_pass.mp3", "bike_roll.mp3", "bike_chain.mp3",
+        "wind_loop.mp3", "radio_static.mp3", "skate_ollie.mp3", "skate_land.mp3",
+        "skate_bail.mp3", "grind_scrape.mp3", "melee_swing.mp3", "melee_hit.mp3",
+        "gun_shot.mp3", "ui_tap.mp3",
     ]
     total = 0
     for name in expected:
@@ -37,7 +42,7 @@ def test_game_audio():
         assert header == b"ID3" or header[:2] == b"\xff\xfb" or header[0] == 0xFF, (
             f"{name} is not an MP3"
         )
-    assert 300_000 <= total <= 450_000, f"foley pack is {total} bytes, outside 300-450 KB"
+    assert 700_000 <= total <= 1_400_000, f"foley pack is {total} bytes, outside 700-1400 KB"
     credits = (audio_dir / "CREDITS.md").read_text(encoding="utf-8")
     assert "Mixkit" in credits and "CC0" in credits
     game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
