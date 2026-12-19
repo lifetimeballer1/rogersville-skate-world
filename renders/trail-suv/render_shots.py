@@ -90,6 +90,7 @@ def render_views(suffix):
     d = size.length * 2.0
     corners = [Vector((x, y, z)) for x in (mn.x, mx.x) for y in (mn.y, mx.y) for z in (mn.z, mx.z)]
     views = (("front", (0, 1, 0)), ("back", (0, -1, 0)), ("side", (1, 0, 0)),
+             ("side_left", (-1, 0, 0)),
              ("three_quarter", (0.55, 0.80, 0.30)))
     for name, dirv in views:
         cam.location = ctr + Vector(dirv).normalized() * d

@@ -25,13 +25,13 @@ PNG = os.path.join(OUT_DIR, "trail-suv-paint.png")
 GLB = os.path.join(OUT_DIR, "trail-suv.glb")
 BLEND = os.path.join(OUT_DIR, "trail-suv.blend")
 
-EXPECT_PARTS = 120
-EXPECT_HULL_PARTS = 100
+EXPECT_PARTS = 121
+EXPECT_HULL_PARTS = 101
 EXPECT_DETAIL = 4
 EXPECT_WHEEL_PARTS = 8
 EXPECT_GLASS = 8
-EXPECT_PAINT = 3884
-EXPECT_INK = 2136
+EXPECT_PAINT = 3932
+EXPECT_INK = 2184
 EXPECT_GLASS_TRIS = 180
 OLIVE_STYLES = ("body", "tailgate", "fascia", "hood", "wing", "panel")
 GLASS_NAMES = ("Windshield", "Glass_Front_L", "Glass_Front_R", "Glass_Mid_L",

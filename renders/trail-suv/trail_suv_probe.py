@@ -21,7 +21,8 @@ sedan probe used):
 Writes renders/trail-suv/trail_suv_glass_probe.log,
 renders/trail-suv/trail_suv_glass_front_390x844.png,
 renders/trail-suv/trail_suv_glass_side_390x844.png,
-renders/trail-suv/trail_suv_glass_side_sun_390x844.png (sunlit side, whole vehicle in frame)
+renders/trail-suv/trail_suv_glass_side_sun_390x844.png (sunlit side, whole vehicle in frame),
+renders/trail-suv/trail_suv_glass_side_right_390x844.png (right side, whole vehicle in frame)
 and renders/trail-suv/trail_suv_glass_rear_390x844.png. Repo-relative paths only.
 
 Also measures the cap-to-windshield clearance on the live meshes in vehicle
@@ -46,6 +47,7 @@ LOG = os.path.join(HERE, "trail_suv_glass_probe.log")
 SHOT_FRONT = os.path.join(HERE, "trail_suv_glass_front_390x844.png")
 SHOT_SIDE = os.path.join(HERE, "trail_suv_glass_side_390x844.png")
 SHOT_SIDE_SUN = os.path.join(HERE, "trail_suv_glass_side_sun_390x844.png")
+SHOT_SIDE_RIGHT = os.path.join(HERE, "trail_suv_glass_side_right_390x844.png")
 SHOT_REAR = os.path.join(HERE, "trail_suv_glass_rear_390x844.png")
 GLB = os.path.join(REPO, "models", "trail-suv", "trail-suv.glb")
 
@@ -95,6 +97,13 @@ PIN = r"""
     const sl = Math.hypot(-70, 55);
     const sd = [-70 / sl, 0, 55 / sl];
     const sg = (side[0] * sd[0] + side[2] * sd[2]) >= 0 ? 1 : -1;
+    pos = [o[0] + side[0] * sg * 13.5, o[1] + 1.60, o[2] + side[2] * sg * 13.5];
+    look = [o[0], o[1] + 0.95, o[2]];
+  } else if (view === 'side_right') {
+    // right side of the vehicle (opposite the driver side), whole vehicle in frame
+    const sl = Math.hypot(-70, 55);
+    const sd = [-70 / sl, 0, 55 / sl];
+    const sg = (side[0] * sd[0] + side[2] * sd[2]) >= 0 ? -1 : 1;
     pos = [o[0] + side[0] * sg * 13.5, o[1] + 1.60, o[2] + side[2] * sg * 13.5];
     look = [o[0], o[1] + 0.95, o[2]];
   } else if (view === 'rear') {
@@ -333,7 +342,9 @@ PIN = r"""
     const behindZ = cz - zfC;   // positive: cap centre is behind the front face (+z = rearward)
     const perp = behindZ / Math.sqrt(1 + slope * slope);
     let minGap = 1e9, frontZ = 1e9, frontY = null;
+    const bb = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
     for (const p of capV) {
+      for (let k = 0; k < 3; k++) { bb.min[k] = Math.min(bb.min[k], p[k]); bb.max[k] = Math.max(bb.max[k], p[k]); }
       if (p[2] < frontZ) { frontZ = p[2]; frontY = p[1]; }
       if (Math.abs(p[0]) <= 0.68 && p[1] >= y0 && p[1] <= y1) {
         const g = p[2] - zb(p[1]);
@@ -345,12 +356,14 @@ PIN = r"""
       pane: { y0: +y0.toFixed(3), y1: +y1.toFixed(3), zf_bottom: +f0.toFixed(4), zf_top: +f1.toFixed(4),
               thick: +(zbC - zfC).toFixed(4), rake_deg: +(Math.atan(Math.abs(slope)) * 180 / Math.PI).toFixed(1) },
       capCentreLocal: [+cx.toFixed(3), +cy.toFixed(3), +cz.toFixed(3)],
+      capTopY: +bb.max[1].toFixed(3),
+      capBboxLocal: { min: bb.min.map(v => +v.toFixed(3)), max: bb.max.map(v => +v.toFixed(3)) },
       windshieldFrontZAtCapY: +zfC.toFixed(4), windshieldBackZAtCapY: +zbC.toFixed(4),
       capCentreBehindFrontFaceZ_M: +behindZ.toFixed(4),
       capCentreToFrontFacePerp_M: +perp.toFixed(4),
       capFrontZ: +frontZ.toFixed(4), capFrontY: frontY === null ? null : +frontY.toFixed(3),
       capFrontClearOfBackFace_M: minGap === 1e9 ? null : +minGap.toFixed(4),
-      pass: behindZ >= 0.10 && perp >= 0.10 && minGap !== 1e9 && minGap >= 0.0,
+      pass: behindZ >= 0.10 && perp >= 0.10 && minGap !== 1e9 && minGap >= 0.10,
     };
   })();
   const glass = [];
@@ -400,6 +413,14 @@ try:
             "(() => { let ok = false; window.__rsw.scene.traverse(o => { if (o.name === 'TrailSuv_Root') ok = true; }); return ok; })()",
             timeout=90000)
         page.wait_for_timeout(900)
+        # Dismiss the boot load screen ("Tap to start") so shots show the game, not the radio title art.
+        page.wait_for_function(
+            "(() => { const l = window.__rswLoadScreen; return !l || l.state === 'ready' || l.state === 'failed' || l.state === 'absent'; })()",
+            timeout=180000)
+        if page.evaluate("!!document.getElementById('load-screen')"):
+            page.click("#load-screen")
+            page.wait_for_function("!document.getElementById('load-screen')", timeout=20000)
+            page.wait_for_timeout(600)
         # The game ignores the Free skate click while state.mode is 'loading'
         # (slow on software WebGL), and the title overlay is only 'open' once
         # boot reaches it. Click Free skate and press Shift+4 until the title is
@@ -445,7 +466,7 @@ try:
             timeout=90000)
         page.wait_for_timeout(600)
         views = {}
-        for vn, shot in (("front", SHOT_FRONT), ("side", SHOT_SIDE), ("side_sun", SHOT_SIDE_SUN), ("rear", SHOT_REAR)):
+        for vn, shot in (("front", SHOT_FRONT), ("side", SHOT_SIDE), ("side_sun", SHOT_SIDE_SUN), ("side_right", SHOT_SIDE_RIGHT), ("rear", SHOT_REAR)):
             pin = page.evaluate(PIN, vn)
             page.wait_for_timeout(900)
             page.screenshot(path=shot)
@@ -472,9 +493,15 @@ try:
     payload = {
         "cap_windshield_check": {
             "pass": bool(cap_chk.get("pass")),
-            "rule": "cap centre >= 0.10 m behind the windshield front face AND cap front clear of the back face",
+            "rule": "cap centre >= 0.10 m behind the windshield front face AND cap front clear of the back face by >= 0.10 m",
+            "pane": cap_chk.get("pane"),
+            "capCentreLocal": cap_chk.get("capCentreLocal"),
+            "capTopY": cap_chk.get("capTopY"),
+            "capBboxLocal": cap_chk.get("capBboxLocal"),
             "capCentreToFrontFacePerp_M": cap_chk.get("capCentreToFrontFacePerp_M"),
             "capCentreBehindFrontFaceZ_M": cap_chk.get("capCentreBehindFrontFaceZ_M"),
+            "capFrontZ": cap_chk.get("capFrontZ"),
+            "capFrontY": cap_chk.get("capFrontY"),
             "capFrontClearOfBackFace_M": cap_chk.get("capFrontClearOfBackFace_M"),
         },
         "url": "/index.html",

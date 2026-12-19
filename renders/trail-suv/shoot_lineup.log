@@ -9,20 +9,20 @@
   "trail-suv"
  ],
  "out": "renders/trail-suv/trail-suv_final_in_set_lineup_day_390x844.png",
- "bytes": 56192,
+ "bytes": 56044,
  "render": {
   "sheet": "suvlineup",
   "group": "suvlineup",
   "files": [
    [
     "suvlineup-day.png",
-    56192,
+    56044,
     390,
     844
    ],
    [
     "suvlineup-night.png",
-    52776,
+    52716,
     390,
     844
    ]

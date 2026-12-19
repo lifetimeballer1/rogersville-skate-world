@@ -1,1 +1,16 @@
-INK src_verts=1268 src_tris=2136 -> verts=1268 tris=2136 maxdisp=0.0264 clamped=0 grounded=0 dropped_inner=1174
+start trail-suv build
+init_scene ok: scene=TrailSuv old_scenes=5 objects=0 mats=[mat_trail-suv,mat_trail-suv_glass,mat_trail-suv_taillight,ink] waiver=vehicle-hooks-v1
+flipped normals Windshield vol -0.04752
+flipped normals Pillar_A_L vol -0.015912
+flipped normals Pillar_A_R vol -0.015912
+flipped normals Rim_FL vol -0.009944
+flipped normals Rim_FR vol -0.009944
+flipped normals Rim_RL vol -0.009944
+flipped normals Rim_RR vol -0.009944
+build_parts n=121 tris=3932 col_steps=[1060, 158, 1046] scene_objs=121
+INK src_verts=1294 src_tris=2184 -> verts=1294 tris=2184 maxdisp=0.0264 clamped=0 grounded=0 dropped_inner=1210
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\trail-suv\trail-suv.blend 196500 bytes (clean single-scene blend, 121 parts + ink + root)
+EXPORT dropped kwargs: []
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\trail-suv\trail-suv.glb 441288 bytes (430.9 KB) sha256=52f34a9fa2210f8d705d4ad2296e6e69d20be74c48f23ad747b2272d09b5c7e4
+GLBCHECK mats=['ink', 'mat_trail-suv', 'mat_trail-suv_glass', 'mat_trail-suv_taillight'] paint_mat spec=0.200 rough=0.950 glass=0 tail=3 | ink spec=0.000 rough=1.000 | meshes=8 prims=8 nodes=9 bytes=441288 sha=52f34a9fa2210f8d705d4ad2296e6e69d20be74c48f23ad747b2272d09b5c7e4
+BUILD_DONE
