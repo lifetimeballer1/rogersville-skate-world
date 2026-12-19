@@ -215,6 +215,7 @@ along X and depth along Z.
 | Floodlight | `prop-floodlight` | 0.6 × 0.6 m base, 4.0 m mast |
 | Sandbag stack | `prop-sandbag-stack` | 1.2 × 0.6 m footprint, 0.48 m high |
 | Steel drum | `prop-steel-drum` | 0.58 m across × 0.93 m tall |
+| Tarped crate | `prop-tarped-crate` | 1.0 × 0.8 × 0.86 m |
 
 Base pieces must fit their footprint in `data/game/base_pieces.json`; collision
 uses that footprint, not the mesh. A new gate model is shown closed. When the
@@ -471,6 +472,68 @@ wording paint-only. Builder scripts: `models/prop-steel-drum/build/` (+
 Editable source `models/prop-steel-drum/prop-steel-drum.blend` (packed atlas);
 GLB 139,768 bytes, SHA-256
 `997f948174b8da85c460b6248c958175f3edcf495e7fc612b7a84bc9f517644e`.
+
+`prop-tarped-crate` was rebuilt in the ink-and-paint style
+(`models/specs/prop-tarped-crate.md`; the night raid sheet `night_raid_sheet.webp`
+is not in the repo tree, so the build follows the spec part table): a low
+wooden crate draped under a sagging olive tarp, tied with rope, corners of
+the crate showing at the base. Wired in base `web/model_pack.js:107`
+(`nightProps.tarped_crate: 'prop-tarped-crate'`, preloaded by `web/game.js`);
+no game code places night props yet.
+15 parts, all hull, 0 detail, on one painted mesh `PropTarpedCrate_Paint`:
+chamfered crate body (0.92 x 0.64 x 0.72 m) with 4 corner battens 5 mm proud
+of the crate faces along the full height (y 0.01..0.63), opaque olive tarp as
+real painted geometry resting on the crate: top panel on the crate top
+(y 0.64..0.74, ends inside the drapes), ridge fold peaking at y 0.86, drapes
+down to y 0.28 resting on the batten faces (front/back z ±0.365..0.395,
+sides x ±0.465..0.50), centred front flap (x ±0.25, y 0.07..0.27) touching
+the full-width hem band (x ±0.50, y 0.27..0.33, z -0.400..-0.365 centred
+-0.3825, 5 mm proud of the front drape) at y 0.27 with no y overlap; no cloth
+sim, no transparency, no wind animation; 2 eight-sided tie ropes on the tarp
+top at x ±0.18 outside the 0.24 m wide ridge fold (y 0.740..0.776, z ±0.375,
+ends inside the panel, bottom sits on the top panel at y 0.74).
+988 paint tris + 988 ink tris = 1976, 2 draws, 2 materials
+(`mat_prop-tarped-crate`, `ink`), one 1024 px clean hand-painted atlas
+(`models/prop-tarped-crate/prop-tarped-crate-paint.png`, 15 rectangular
+face-band tiles with 2 px pad, tile area 223,616 px, max y 323, no filler:
+Crate_Body 256 x 200, Tarp_Top 256 x 204, Tarp_Front 256 x 102, Tarp_Back
+192 x 77, Tarp_Ridge 192 x 60, sides 224 x 112, flap 160 x 64, hem 160 x 10,
+4 battens 96 x 11, ropes 128 x 6; clean flat paint, hard bands and crisp
+edges, no hatch marks, wear, scratches, mud blobs, round nail blobs or fibre
+dashes; no lettering; PIL convert("L") min 47, Rec.709 min 45.53, floor
+44.5+). Nodes: `PropTarpedCrate_Root`, `PropTarpedCrate_Paint`,
+`PropTarpedCrate_ink` (one merged shell over the 15 hull parts at 0.008 m,
+prop class, 4 grounded, 0 clamped; no detail rows). Bounds x -0.50..0.50,
+y 0.00..0.86, z -0.40..0.40 m; collision box x -0.50..0.50, y 0.00..0.86,
+z -0.40..0.40 m (1.00 x 0.80 x 0.86 m matching the mesh). Closed 8-sided
+ropes cannot give 56 tris (fan = 16k, flat = 16k - 4), so Rope_Cross_A/B are
+oct 4 rings flat = 60 tris each and Crate_Body is a rect 10 rings flat prism
+= 76 tris (spec rows updated to 60 / 76) to keep the 988 total exact; every
+other part matches the table. The ink material follows the style/verifier
+rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`); `Col` 3-step
+vertex colour is on the painted mesh only. Folds, seams, stitches and blank
+panels are paint only. Fix pass 3 (judge FAIL): all 15 tiles repainted clean
+(no hatching, wear, scratches, mud blobs or fibre dashes; Crate_Body 3 plank
+bands, clean seams, square nail heads, one blank panel; battens 3 bands, 2 end
+lines, 2 nail dots; Tarp_Top 3 bands, 3 crisp fold lines on the sag rings, one
+crisp seam box; Tarp_Ridge 3 bands, 1 crisp top crest line, 2 end pinch lines;
+four drapes 3 bands, 4 crisp fold lines matched to fold rings, one crisp hem
+line with 7 stitch ticks; flap and hem clean bands with crisp stitches and 2
+rivets; ropes 3 bands plus 4 crisp twisted-strand lines), `_filler` deleted
+and atlas repacked as 15 rectangular face-band tiles with 2 px pad (box UV v
+normalised by UV_BAND; tile area 223,616 px, max y 323), luma lifted on real
+PIL convert("L") (floor 45.5, Rec.709 floor 45.0; saved PNG PIL min 47, max
+198, 0 pixels under 44.5; Rec.601 min 46.64; Rec.709 min 45.53; was PIL min 41
+with 1,625 pixels under 44), ropes raised to y 0.740..0.776 on Tarp_Top, flap
+moved to y 0.07..0.27 to remove the flap/hem y overlap, hem centred at
+z -0.3825, spec header wiring fixed to base `web/model_pack.js:107`, ink
+material text corrected, gate caps 6,000 / 20,000 / 3 draws / 1.5 MB recorded
+(checker Budget line keeps class caps 4,000 / 8,000 / 2 / 1024 KB), Atlas and
+fix notes added. Builder scripts: `models/prop-tarped-crate/build/`
+(+ `precheck_layout.py`, apply script in `models/fixpass/prop-tarped-crate/`).
+Editable source `models/prop-tarped-crate/prop-tarped-crate.blend` (packed
+atlas); GLB 160,712 bytes, SHA-256
+`35151cc3d8545d335cfd5c8aae6af0e90e73e21100a77a0d469edfe93c60ca78`.
 
 ## Buildings
 

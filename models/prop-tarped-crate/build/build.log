@@ -1,0 +1,11 @@
+reset done: objects=0 meshes=0 mats=0
+materials ok
+parts ok n=15 tris=988 steps=[255, 42, 253]
+PAINT bounds x -0.5000..0.5000 y 0.0000..0.8600 z -0.4000..0.4000
+INK src_verts=524 src_tris=988 -> verts=524 tris=988 maxdisp=0.0119 clamped=0 grounded=4 dropped_inner=550
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-tarped-crate\prop-tarped-crate.blend 147664 bytes
+GROUP Paint    -> PropTarpedCrate_Paint  parts=15 tris= 988
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\prop-tarped-crate\prop-tarped-crate.glb 160712 bytes (156.9 KB) sha256=35151cc3d8545d335cfd5c8aae6af0e90e73e21100a77a0d469edfe93c60ca78
+BUILD_DONE
