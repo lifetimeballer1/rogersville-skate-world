@@ -284,13 +284,16 @@ views: front, side-L, rear, rear 3/4, front 3/4; `models/specs/suv.md`, checked
 against the built GLB): faded sage-green boxy 4-door SUV, 2.05 x 5.20 x 1.90 m
 (bounds x -1.025..1.025, y 0.00..1.90, z -2.60..2.60 m), front -Z, ground-centre
 origin. 110 parts (92 hull, 2 detail: `Turn_Signal_L/R`, 8 glass rows, 8 wheel
-rows): raised long square cabin with the cabin front moved 0.20 m forward (roof
-1.64 x 0.06 x 3.64 m at y 1.64..1.70, z -1.28..2.36, widest roof ring in the
+rows): raised long square cabin with the cabin front moved 0.28 m forward (roof
+1.64 x 0.06 x 3.72 m at y 1.64..1.70, z -1.36..2.36, widest roof ring in the
 4 mm pane gap so no roof ink vertex sits in a pane AABB; `Windshield` z
--1.54 bottom / -1.28 top, thick 0.05, 23.1 degree rake; `Pillar_A_L/R`
-x +/-0.70..0.855 raked flush with the glass edge; `Cowl` z -1.45; `Hood` z
--2.38..-1.46; `Glass_Front_L/R` z -1.44..-0.302 x +/-0.815..0.855; mirrors at
-z -1.34) with a real 8-pane glasshouse (`Windshield` raked, 6 side panes
+-1.62 bottom / -1.36 top, thick 0.05, 23.1 degree rake; `Pillar_A_L/R`
+x +/-0.68..0.887 raked slabs, outer face 3.2 cm proud of the glass at
++/-0.855 so the dark pillar reads in front of the glass in the side
+silhouette; `Cowl` z -1.53; `Hood` z -2.38..-1.46; `Glass_Front_L/R` x
++/-0.815..0.855, raked front edge following the A-pillar back face from
+z -1.516 at y 1.04 to z -1.26 at y 1.64, vertical rear edge z -0.302, top
+tucked under the roof front z -1.36; mirrors at z -1.42) with a real 8-pane glasshouse (`Windshield` raked, 6 side panes
 between 8 dark pillars and 2 belt trims, `Glass_Rear` 1.30 x 0.50 x 0.04 m at
 z 2.40..2.44 in a 4-bar tailgate frame `Tailgate_Lower/Top/L/R` around a real
 y 1.10..1.60 opening; 0 ink vertices inside any pane AABB, 0/11,000 cab closure
@@ -349,9 +352,9 @@ wording said key 4 / 0.38, so the probe records the actual game values). Nodes
 class car 11/11 PASS (R01-R11, R09 via scene
 `audit_vehicle_hook_waiver=vehicle-hooks-v1`, R11 `glass_tris=180 glass_match=yes`);
 `tools/check_model_spec.py models/specs/suv.md` PASS, repo 58/58. Editable
-source `models/suv/suv.blend` (186,265 bytes, single `Suv` scene, packed atlas,
-110 separate parts + ink + root, no wheel empties); GLB 417,692 bytes, SHA-256
-`813b27bb163218604a7a4f68aaf2deb960bca8653c9910f41e87ecfb7dbc3d29`.
+source `models/suv/suv.blend` (186,482 bytes, single `Suv` scene, packed atlas,
+110 separate parts + ink + root, no wheel empties); GLB 416,620 bytes, SHA-256
+`ec7500fe3e2a9bc9e9df7cd777a5a04d6512739f04fed1cee4e9672440633c06`.
 Renders: `renders/suv/suv_final_{front,back,side,three_quarter,night_front}.png`
 and day lineup `renders/suv/suv_final_in_set_lineup_day_390x844.png` (suv beside
 pickup and sedan, audit harness, 390x844); real-game probe
@@ -359,16 +362,18 @@ pickup and sedan, audit harness, 390x844); real-game probe
 `suv_glass_{front,side,side_sun,rear}_390x844.png` (`side_sun` = sunlit side,
 whole SUV in frame; real `index.html` + `web/game.js`,
 390x844 play mode, key 5, glass opacity 0.55, fetched GLB URL
-`http://127.0.0.1:8797/models/suv/suv.glb` 417,692 bytes SHA-256 matches the
-local GLB, 5 rider meshes, 0 errors; driver visible through windshield, side
-glass and rear window; cap-to-windshield check pass: cap centre 0.243-0.247 m
-behind the windshield front face (0.224-0.227 m perpendicular) and the cap
-front 0.035-0.044 m clear of the back face; cap glass-first from front 5.357 m
-(was 5.583 m with the cap centre 4.9 cm away), side 3.544 m and rear 1.785 m;
-all 5 rider meshes glass-first from the rear; rider ink-before
-0 in all pins; riderNoGlassHit 0/1/0; 180 pane centres per pin (front 151
-clear/2 ink/27 blocked, left 166/3/11, rear 173/2/5); 600 interior rays per pin:
-front 461 visible/5 ink/74 paint, side 462/4/74, rear 462/4/74, 60 open).
+`http://127.0.0.1:8797/models/suv/suv.glb` 416,620 bytes SHA-256 matches the
+local GLB, 5 rider meshes, 0 errors, boot load screen (`web/load_screen.js`)
+dismissed before the title click; driver visible through windshield, side
+glass and rear window; cap-to-windshield check pass (`minGap >= 0.10`): cap
+centre 0.323-0.327 m behind the windshield front face (0.297-0.301 m
+perpendicular) and the cap front 0.1149-0.122 m clear of the back face; posed
+cap bbox x -0.535..-0.288, y 1.548..1.665, z -1.225..-0.908 (top y 1.665);
+cap glass-first from front 5.266 m, side 3.486 m, rear 1.815 m; all 5 rider
+meshes glass-first from the rear; rider ink-before 0 in all pins;
+riderNoGlassHit 0/1/0; 180 pane centres per pin (front 146 clear/0 ink/34
+blocked, left 165/2/13, rear 173/2/5); 600 interior rays per pin: front 474
+visible/4 ink/82 paint, side 471/3/86, rear 469/3/88, 40 open).
 Built live in the open Blender 5.3.1 window on Air12_Lite (MCP, default `Scene`
 kept) and scene `Suv` added; local `web/game.js`/`web/weapons.js` edits stay
 uncommitted.

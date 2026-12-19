@@ -26,8 +26,9 @@ renders/suv/suv_glass_side_sun_390x844.png (sunlit side, whole SUV in frame)
 and renders/suv/suv_glass_rear_390x844.png. Repo-relative paths only.
 
 Also measures the cap-to-windshield clearance on the live meshes in vehicle
-local space: cap centre to windshield front face >= 0.10 m and the cap front
-clear of the windshield back face.
+local space: cap centre >= 0.10 m behind the windshield front face (perp) and
+cap front >= 0.10 m clear of the windshield back face (rule minGap >= 0.10),
+and logs the posed cap bounding box (top y).
 """
 import hashlib
 import json
@@ -334,7 +335,11 @@ PIN = r"""
     const behindZ = cz - zfC;   // positive: cap centre is behind the front face (+z = rearward)
     const perp = behindZ / Math.sqrt(1 + slope * slope);
     let minGap = 1e9, frontZ = 1e9, frontY = null;
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, bz0 = 1e9, bz1 = -1e9;
     for (const p of capV) {
+      if (p[0] < bx0) bx0 = p[0]; if (p[0] > bx1) bx1 = p[0];
+      if (p[1] < by0) by0 = p[1]; if (p[1] > by1) by1 = p[1];
+      if (p[2] < bz0) bz0 = p[2]; if (p[2] > bz1) bz1 = p[2];
       if (p[2] < frontZ) { frontZ = p[2]; frontY = p[1]; }
       if (Math.abs(p[0]) <= 0.68 && p[1] >= y0 && p[1] <= y1) {
         const g = p[2] - zb(p[1]);
@@ -342,6 +347,13 @@ PIN = r"""
       }
     }
     return {
+      capVerts: capV.length,
+      capBBoxLocal: {
+        min: [+bx0.toFixed(3), +by0.toFixed(3), +bz0.toFixed(3)],
+        max: [+bx1.toFixed(3), +by1.toFixed(3), +bz1.toFixed(3)],
+        topY: +by1.toFixed(3), bottomY: +by0.toFixed(3), height: +(by1 - by0).toFixed(3),
+        topClearOfRoofUnderside_M: +(1.64 - by1).toFixed(4),
+      },
       source: 'Suv_Glass windshield pane + posed cap mesh, root-local coords',
       pane: { y0: +y0.toFixed(3), y1: +y1.toFixed(3), zf_bottom: +f0.toFixed(4), zf_top: +f1.toFixed(4),
               thick: +(zbC - zfC).toFixed(4), rake_deg: +(Math.atan(Math.abs(slope)) * 180 / Math.PI).toFixed(1) },
@@ -351,7 +363,7 @@ PIN = r"""
       capCentreToFrontFacePerp_M: +perp.toFixed(4),
       capFrontZ: +frontZ.toFixed(4), capFrontY: frontY === null ? null : +frontY.toFixed(3),
       capFrontClearOfBackFace_M: minGap === 1e9 ? null : +minGap.toFixed(4),
-      pass: behindZ >= 0.10 && perp >= 0.10 && minGap !== 1e9 && minGap >= 0.0,
+      pass: behindZ >= 0.10 && perp >= 0.10 && minGap !== 1e9 && minGap >= 0.10,
     };
   })();
   const glass = [];
@@ -401,6 +413,15 @@ try:
             "(() => { let ok = false; window.__rsw.scene.traverse(o => { if (o.name === 'Suv_Root') ok = true; }); return ok; })()",
             timeout=90000)
         page.wait_for_timeout(900)
+        # Base 39173d8a adds a boot load screen (web/load_screen.js): wait until
+        # it is ready, dismiss it (the tap unlocks audio), then continue.
+        page.wait_for_function(
+            "window.__rswLoad && (window.__rswLoad.state === 'ready' || window.__rswLoad.state === 'dismissed' || window.__rswLoad.state === 'absent')",
+            timeout=120000)
+        page.evaluate("(() => { const l = window.__rswLoad; if (l && l.state === 'ready') l.dismiss(); })()")
+        page.wait_for_function(
+            "(() => { const l = window.__rswLoad; if (!l || l.state === 'absent') return true; return l.state === 'dismissed' && !document.getElementById('load-screen'); })()",
+            timeout=60000)
         # The game ignores the Free skate click while state.mode is 'loading'
         # (slow on software WebGL), and the title overlay is only 'open' once
         # boot reaches it. Click Free skate and press 5 until the title is
@@ -473,14 +494,16 @@ try:
     payload = {
         "cap_windshield_check": {
             "pass": bool(cap_chk.get("pass")),
-            "rule": "cap centre >= 0.10 m behind the windshield front face AND cap front clear of the back face",
+            "rule": "cap centre >= 0.10 m behind the windshield front face (perp) AND cap front >= 0.10 m clear of the back face (minGap >= 0.10)",
             "capCentreToFrontFacePerp_M": cap_chk.get("capCentreToFrontFacePerp_M"),
             "capCentreBehindFrontFaceZ_M": cap_chk.get("capCentreBehindFrontFaceZ_M"),
             "capFrontClearOfBackFace_M": cap_chk.get("capFrontClearOfBackFace_M"),
+            "capTopY": (cap_chk.get("capBBoxLocal") or {}).get("topY"),
+            "capBBoxLocal": cap_chk.get("capBBoxLocal"),
         },
         "url": "/index.html",
         "viewport": "390x844",
-        "clicked": "#free-btn (title overlay dismissed)",
+        "clicked": "#rswLoad dismiss (boot load screen, base 39173d8a) then #free-btn (title overlay dismissed)",
         "key": "5 -> setVeh('suv') (actual committed game mapping; brief said key 4, but key 4 maps to pickup)",
         "glass_opacity_expected": "0.55 (actual committed SUV value; brief said 0.38)",
         "glb": "models/suv/suv.glb",

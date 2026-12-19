@@ -116,6 +116,38 @@ def gen_rake(p, pos, size):
     return verts, faces
 
 
+def gen_pane(p, pos, size):
+    """Side glass pane: raked front edge, vertical rear edge, extruded along x.
+
+    y0/y1 + zf_bottom/zf_top define the raked front edge (follows the A-pillar
+    back face); zrear is the vertical rear edge. 6 faces x 4-tri fan = 24 tris.
+    """
+    cx, cy, cz = pos
+    hx = size[0] * 0.5
+    x0, x1 = cx - hx, cx + hx
+    y0, y1 = p["y0"], p["y1"]
+    zfb, zft, zr = p["zf_bottom"], p["zf_top"], p["zrear"]
+    A0, B0, C0, D0 = (x0, y0, zfb), (x0, y1, zft), (x0, y1, zr), (x0, y0, zr)
+    A1, B1, C1, D1 = (x1, y0, zfb), (x1, y1, zft), (x1, y1, zr), (x1, y0, zr)
+    verts = [A0, B0, C0, D0, A1, B1, C1, D1]
+    quads = [
+        (0, 3, 2, 1),      # x0 face (-x)
+        (4, 5, 6, 7),      # x1 face (+x)
+        (0, 1, 5, 4),      # front face (raked)
+        (3, 7, 6, 2),      # rear face (+z)
+        (1, 2, 6, 5),      # top face (+y)
+        (0, 4, 7, 3),      # bottom face (-y)
+    ]
+    faces = []
+    for q in quads:
+        pts = [verts[i] for i in q]
+        ci = len(verts)
+        verts.append(centroid(pts))
+        for k in range(4):
+            faces.append((ci, q[k], q[(k + 1) % 4]))
+    return verts, faces
+
+
 def gen_arch(p, pos, size):
     """Wheel arch half-annulus in the y-z plane, extruded along x."""
     cy, cz = p["cy"], p["cz"]
@@ -261,6 +293,8 @@ def build_geom(p):
         return gen_arch(p[7], pos, size)
     if kind == "rake":
         return gen_rake(p[7], pos, size)
+    if kind == "pane":
+        return gen_pane(p[7], pos, size)
     if kind == "tyre":
         return gen_tyre(p[7], pos, size)
     if kind == "rim":

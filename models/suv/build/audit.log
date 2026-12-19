@@ -5,12 +5,12 @@ PASS  R01_symmetry_sides       L parts=22 R parts=22 pairs_ok=22 max_mirror_err=
 PASS  R02_no_duplicate_parts   parts=110 duplicates=0 tol=0.010 m
 PASS  R03_expected_parts       expected=110 present=110 missing=0
 PASS  R04_no_floating_parts    parts=110 connected_to_body=110 floating=0 gap_tol=0.020 m
-PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=3326 threshold=1e-08 m2
+PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=3342 threshold=1e-08 m2
 PASS  R06_triangle_cap         tris=5852 cap=12000 over=0 target=9000 body=3788 ink=2064 class=car (Cars, taxi, cruiser, SUVs, pickups)
 PASS  R07_size_within_10pct    X_width 2.050/2.050 (-0.0%) Y_length 5.200/5.200 (-0.0%) Z_height 1.900/1.900 (-0.0%) max_dev=0.0% tol=10%
 PASS  R08_ground_contact_zero  min_z=+0.0000 m tol=+/-0.010 m body_only=yes
 PASS  R09_materials_max_2      materials=4 max=4 names=[mat_suv, mat_suv_glass, mat_suv_taillight, ink] faces_without_material=0 hook_waiver=vehicle
-PASS  R10_glb_file_size        glb_bytes=417692 cap=1572864 (1.50 MB) over=0 file=suv.glb class=car
+PASS  R10_glb_file_size        glb_bytes=416620 cap=1572864 (1.50 MB) over=0 file=suv.glb class=car
 PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0 glass_tris=180 glb=[Suv_Glass=180 tris mat=mat_suv_glass] glass_match=yes
 ------------------------------------------------------------------------------
 SUMMARY: PASS - 11 of 11 rules passed
