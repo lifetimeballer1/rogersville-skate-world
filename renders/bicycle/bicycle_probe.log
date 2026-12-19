@@ -1,0 +1,550 @@
+{
+ "url": "/index.html",
+ "viewport": "390x844",
+ "clicked": "#free-btn (title overlay dismissed); #load-screen wait+ready+dismiss",
+ "key": "2 -> setVeh('bike')",
+ "rig_find": {
+  "vehType": "bike",
+  "rigCat": "bike",
+  "rigRootName": "Group",
+  "rootWorld": [
+   2279.003,
+   -19.048,
+   3050.048
+  ],
+  "front": [
+   0.069,
+   0,
+   -0.998
+  ],
+  "side": [
+   0.998,
+   0,
+   0.069
+  ],
+  "wheelFWorld": [
+   2279.02,
+   -18.728,
+   3049.516
+  ],
+  "wheelRWorld": [
+   2278.949,
+   -18.69,
+   3050.553
+  ],
+  "rootChildren": [
+   "Bicycle_ink",
+   "Bicycle_Paint"
+  ],
+  "nodesOnRig": {
+   "wheel_F": true,
+   "wheel_R": true,
+   "crank_L": true,
+   "crank_R": true,
+   "Bicycle_Paint": true,
+   "Bicycle_ink": true,
+   "Bicycle_Paint_under_root": true,
+   "Bicycle_ink_under_root": true
+  },
+  "meshNamesOnRig": [
+   "Bicycle_Paint",
+   "Bicycle_ink",
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio",
+   "RiderASlate_ink",
+   "crank_L",
+   "crank_R",
+   "wheel_F",
+   "wheel_R"
+  ],
+  "modelSource": "new:bicycle"
+ },
+ "rider_seated": {
+  "rider_meshes": [
+   "RiderASlate_Body",
+   "RiderASlate_Gear_Backpack",
+   "RiderASlate_Gear_Cap",
+   "RiderASlate_Gear_Radio"
+  ],
+  "rider_materials": [
+   "mat_rider-a-slate"
+  ],
+  "rider_skinned_meshes": 4,
+  "bones_found": 19,
+  "pose_local_bike_frame": {
+   "hips": {
+    "bone": "hips",
+    "local": [
+     0.022,
+     0.948,
+     0.19
+    ],
+    "dist_saddle_top": 0.116,
+    "dist_saddle_nose": 0.039,
+    "dist_grip_L": 0.604,
+    "dist_grip_R": 0.58,
+    "dist_pedal_zone": 0.761
+   },
+   "spine": {
+    "bone": "spine",
+    "local": [
+     0.027,
+     1.067,
+     0.19
+    ],
+    "dist_saddle_top": 0.145,
+    "dist_saddle_nose": 0.114,
+    "dist_grip_L": 0.58,
+    "dist_grip_R": 0.548,
+    "dist_pedal_zone": 0.879
+   },
+   "chest": {
+    "bone": "chest",
+    "local": [
+     0.033,
+     1.221,
+     0.146
+    ],
+    "dist_saddle_top": 0.29,
+    "dist_saddle_nose": 0.263,
+    "dist_grip_L": 0.55,
+    "dist_grip_R": 0.509,
+    "dist_pedal_zone": 1.026
+   },
+   "head": {
+    "bone": "head",
+    "local": [
+     0.044,
+     1.518,
+     0.026
+    ],
+    "dist_saddle_top": 0.608,
+    "dist_saddle_nose": 0.576,
+    "dist_grip_L": 0.601,
+    "dist_grip_R": 0.55,
+    "dist_pedal_zone": 1.319
+   },
+   "handL": {
+    "bone": "handL",
+    "local": [
+     -0.471,
+     1.176,
+     -0.259
+    ],
+    "dist_saddle_top": 0.758,
+    "dist_saddle_nose": 0.666,
+    "dist_grip_L": 0.144,
+    "dist_grip_R": 0.802,
+    "dist_pedal_zone": 1.127
+   },
+   "handR": {
+    "bone": "handR",
+    "local": [
+     0.528,
+     1.136,
+     -0.264
+    ],
+    "dist_saddle_top": 0.789,
+    "dist_saddle_nose": 0.7,
+    "dist_grip_L": 0.858,
+    "dist_grip_R": 0.198,
+    "dist_pedal_zone": 1.12
+   },
+   "footL": {
+    "bone": "footL",
+    "local": [
+     -0.092,
+     0.445,
+     -0.012
+    ],
+    "dist_saddle_top": 0.624,
+    "dist_saddle_nose": 0.551,
+    "dist_grip_L": 0.78,
+    "dist_grip_R": 0.854,
+    "dist_pedal_zone": 0.269
+   },
+   "footR": {
+    "bone": "footR",
+    "local": [
+     0.096,
+     0.383,
+     -0.118
+    ],
+    "dist_saddle_top": 0.733,
+    "dist_saddle_nose": 0.648,
+    "dist_grip_L": 0.884,
+    "dist_grip_R": 0.81,
+    "dist_pedal_zone": 0.266
+   }
+  },
+  "targets_local": {
+   "saddle_top": [
+    0.0,
+    0.977,
+    0.3
+   ],
+   "saddle_nose": [
+    0.0,
+    0.96,
+    0.16
+   ],
+   "grip_L": [
+    -0.33,
+    1.145,
+    -0.26
+   ],
+   "grip_R": [
+    0.33,
+    1.145,
+    -0.26
+   ],
+   "pedal_zone": [
+    0.0,
+    0.2,
+    0.05
+   ]
+  },
+  "hips_on_saddle": true,
+  "hands_on_grips": false,
+  "feet_at_pedals": true
+ },
+ "spin_check": {
+  "t1_t0": {
+   "wheel_F": -0.1887,
+   "wheel_R": -0.1887,
+   "crank_L": -0.3008,
+   "crank_R": -0.3008
+  },
+  "t2_t1": {
+   "wheel_F": -0.252,
+   "wheel_R": -0.252,
+   "crank_L": -0.2169,
+   "crank_R": -0.2169
+  },
+  "t2_t0": {
+   "wheel_F": -0.4407,
+   "wheel_R": -0.4407,
+   "crank_L": -0.5177,
+   "crank_R": -0.5177
+  },
+  "samples": {
+   "t0": {
+    "wheel_F": -0.2068,
+    "wheel_R": -0.2068,
+    "crank_L": -2.3041,
+    "crank_R": -2.3041,
+    "wheelFWorld": [
+     2279.021,
+     -18.729,
+     3049.497
+    ],
+    "wheelRWorld": [
+     2278.95,
+     -18.691,
+     3050.534
+    ],
+    "bikeWorld": [
+     2279.005,
+     -19.049,
+     3050.029
+    ]
+   },
+   "t1": {
+    "wheel_F": -0.3955,
+    "wheel_R": -0.3955,
+    "crank_L": -2.6049,
+    "crank_R": -2.6049,
+    "wheelFWorld": [
+     2279.026,
+     -18.731,
+     3049.433
+    ],
+    "wheelRWorld": [
+     2278.954,
+     -18.693,
+     3050.47
+    ],
+    "bikeWorld": [
+     2279.009,
+     -19.051,
+     3049.965
+    ]
+   },
+   "t2": {
+    "wheel_F": -0.6475,
+    "wheel_R": -0.6475,
+    "crank_L": -2.8218,
+    "crank_R": -2.8218,
+    "wheelFWorld": [
+     2279.031,
+     -18.734,
+     3049.347
+    ],
+    "wheelRWorld": [
+     2278.96,
+     -18.696,
+     3050.384
+    ],
+    "bikeWorld": [
+     2279.015,
+     -19.054,
+     3049.88
+    ]
+   }
+  },
+  "wheel_F_spun": true,
+  "wheel_R_spun": true,
+  "crank_turned": true,
+  "bike_moved_m": 0.149,
+  "note": "angle samples are wrapped to (-pi, pi]; opposite signs across t1->t2 are one wrap at +-pi"
+ },
+ "views": {
+  "side": {
+   "pin": {
+    "mode": "side",
+    "camPos": [
+     2282.596,
+     -18.106,
+     3050.083
+    ],
+    "lookAt": [
+     2279.018,
+     -18.106,
+     3049.837
+    ],
+    "dist": 3.59,
+    "fov": 70,
+    "pts": 88,
+    "pickup": null,
+    "bikeWorld": [
+     2279.018,
+     -19.056,
+     3049.837
+    ],
+    "front": [
+     0.069,
+     0,
+     -0.998
+    ]
+   },
+   "screenshot": "renders/bicycle/bicycle_ride_side_390x844.png"
+  },
+  "front": {
+   "pin": {
+    "mode": "front",
+    "camPos": [
+     2281.44,
+     -18.022,
+     3046.631
+    ],
+    "lookAt": [
+     2279.046,
+     -18.122,
+     3049.404
+    ],
+    "dist": 3.66,
+    "fov": 70,
+    "pts": 88,
+    "pickup": null,
+    "bikeWorld": [
+     2279.046,
+     -19.072,
+     3049.404
+    ],
+    "front": [
+     0.069,
+     0,
+     -0.998
+    ]
+   },
+   "screenshot": "renders/bicycle/bicycle_ride_front_three_quarter_390x844.png"
+  },
+  "rear": {
+   "pin": {
+    "mode": "rear",
+    "camPos": [
+     2276.85,
+     -18.036,
+     3051.81
+    ],
+    "lookAt": [
+     2279.073,
+     -18.136,
+     3049.008
+    ],
+    "dist": 3.58,
+    "fov": 70,
+    "pts": 88,
+    "pickup": null,
+    "bikeWorld": [
+     2279.073,
+     -19.086,
+     3049.008
+    ],
+    "front": [
+     0.068,
+     0,
+     -0.998
+    ]
+   },
+   "screenshot": "renders/bicycle/bicycle_ride_rear_three_quarter_390x844.png"
+  },
+  "town": {
+   "pin": {
+    "mode": "town",
+    "camPos": [
+     2289.038,
+     -17.946,
+     3046.875
+    ],
+    "lookAt": [
+     2279.127,
+     -18.146,
+     3048.203
+    ],
+    "dist": 10,
+    "fov": 70,
+    "pts": 88,
+    "pickup": {
+     "copyName": "Group",
+     "parentName": "Group",
+     "parkedPosBefore": [
+      26,
+      5.127,
+      578
+     ],
+     "parkedRotBefore": 0,
+     "parkedTintAvg": 1,
+     "parkedGroupWasHidden": true,
+     "parkedGroupTempVisible": true,
+     "sizeM": [
+      2.44,
+      1.908,
+      6.025
+     ],
+     "movedToCentre": [
+      2277.078,
+      -18.142,
+      3048.114
+     ],
+     "modelSource": null
+    },
+    "bikeWorld": [
+     2279.097,
+     -19.096,
+     3048.652
+    ],
+    "front": [
+     0.068,
+     0,
+     -0.998
+    ]
+   },
+   "screenshot": "renders/bicycle/bicycle_ride_town_pickup_390x844.png",
+   "pickup_restored": {
+    "restored": true,
+    "groupVisibleAfter": false
+   }
+  }
+ },
+ "glb": "models/bicycle/bicycle.glb",
+ "glb_bytes": 385972,
+ "glb_sha256": "00fa6bc29ca0cb2b5ad463261778800f00b42aa001130ea4b72d366e6bd45ffb",
+ "page_modelSources": {
+  "bike": "new:bicycle",
+  "pickup": null
+ },
+ "glb_resource_urls": [
+  "http://127.0.0.1:8813/models/base-house/base-house.glb",
+  "http://127.0.0.1:8813/models/loot-crate/loot-crate.glb",
+  "http://127.0.0.1:8813/models/loot-fridge/loot-fridge.glb",
+  "http://127.0.0.1:8813/models/loot-toolbox/loot-toolbox.glb",
+  "http://127.0.0.1:8813/models/loot-duffel/loot-duffel.glb",
+  "http://127.0.0.1:8813/models/loot-fuelcan/loot-fuelcan.glb",
+  "http://127.0.0.1:8813/models/base-campfire/base-campfire.glb",
+  "http://127.0.0.1:8813/models/base-bedroll/base-bedroll.glb",
+  "http://127.0.0.1:8813/models/base-stash/base-stash.glb",
+  "http://127.0.0.1:8813/models/base-fence/base-fence.glb",
+  "http://127.0.0.1:8813/models/base-gate/base-gate.glb",
+  "http://127.0.0.1:8813/models/base-door/base-door.glb",
+  "http://127.0.0.1:8813/models/base-workbench/base-workbench.glb",
+  "http://127.0.0.1:8813/models/base-water-collector/base-water-collector.glb",
+  "http://127.0.0.1:8813/models/base-garden-plot/base-garden-plot.glb",
+  "http://127.0.0.1:8813/models/base-beacon/base-beacon.glb",
+  "http://127.0.0.1:8813/models/base-board-rack/base-board-rack.glb",
+  "http://127.0.0.1:8813/models/base-barricade/base-barricade.glb",
+  "http://127.0.0.1:8813/models/prop-town-sign/prop-town-sign.glb",
+  "http://127.0.0.1:8813/models/prop-quarantine-barricade/prop-quarantine-barricade.glb",
+  "http://127.0.0.1:8813/models/prop-burned-car/prop-burned-car.glb",
+  "http://127.0.0.1:8813/models/prop-bridge-out-board/prop-bridge-out-board.glb",
+  "http://127.0.0.1:8813/models/hollow-swarm/hollow-swarm.glb",
+  "http://127.0.0.1:8813/models/raider-night/raider-night.glb",
+  "http://127.0.0.1:8813/models/raider-night-b/raider-night-b.glb",
+  "http://127.0.0.1:8813/models/raider-night-c/raider-night-c.glb",
+  "http://127.0.0.1:8813/models/prop-floodlight/prop-floodlight.glb",
+  "http://127.0.0.1:8813/models/prop-sandbag-stack/prop-sandbag-stack.glb",
+  "http://127.0.0.1:8813/models/prop-wood-crate/prop-wood-crate.glb",
+  "http://127.0.0.1:8813/models/prop-steel-drum/prop-steel-drum.glb",
+  "http://127.0.0.1:8813/models/prop-tarped-crate/prop-tarped-crate.glb",
+  "http://127.0.0.1:8813/models/prop-board-stack/prop-board-stack.glb",
+  "http://127.0.0.1:8813/models/prop-planter-box/prop-planter-box.glb",
+  "http://127.0.0.1:8813/models/apartment-block/apartment-block.glb",
+  "http://127.0.0.1:8813/models/char-and-grill/char-and-grill.glb",
+  "http://127.0.0.1:8813/models/commercial-storefront/commercial-storefront.glb",
+  "http://127.0.0.1:8813/models/country-church/country-church.glb",
+  "http://127.0.0.1:8813/models/cypress-savings-bank/cypress-savings-bank.glb",
+  "http://127.0.0.1:8813/models/deli-mile/deli-mile.glb",
+  "http://127.0.0.1:8813/models/farmhouse/farmhouse.glb",
+  "http://127.0.0.1:8813/models/fire-station/fire-station.glb",
+  "http://127.0.0.1:8813/models/fishing-pier/fishing-pier.glb",
+  "http://127.0.0.1:8813/models/garage-shed/garage-shed.glb",
+  "http://127.0.0.1:8813/models/high-school/high-school.glb",
+  "http://127.0.0.1:8813/models/lakeside-cabin/lakeside-cabin.glb",
+  "http://127.0.0.1:8813/models/metal-barn/metal-barn.glb",
+  "http://127.0.0.1:8813/models/mobile-home/mobile-home.glb",
+  "http://127.0.0.1:8813/models/orchard-coop-stand/orchard-coop-stand.glb",
+  "http://127.0.0.1:8813/models/park-pavilion/park-pavilion.glb",
+  "http://127.0.0.1:8813/models/pinewood-outlet/pinewood-outlet.glb",
+  "http://127.0.0.1:8813/models/public-library/public-library.glb",
+  "http://127.0.0.1:8813/models/ranch-house/ranch-house.glb",
+  "http://127.0.0.1:8813/models/redrock-fuel/redrock-fuel.glb",
+  "http://127.0.0.1:8813/models/self-storage/self-storage.glb",
+  "http://127.0.0.1:8813/models/shoals-tire-and-wheel/shoals-tire-and-wheel.glb",
+  "http://127.0.0.1:8813/models/sombrero-express/sombrero-express.glb",
+  "http://127.0.0.1:8813/models/sunshine-car-wash/sunshine-car-wash.glb",
+  "http://127.0.0.1:8813/models/survivor-camp/survivor-camp.glb",
+  "http://127.0.0.1:8813/models/town-hall/town-hall.glb",
+  "http://127.0.0.1:8813/models/suv/suv.glb",
+  "http://127.0.0.1:8813/models/farm-pickup/farm-pickup.glb",
+  "http://127.0.0.1:8813/models/pickup/pickup.glb",
+  "http://127.0.0.1:8813/models/sedan/sedan.glb",
+  "http://127.0.0.1:8813/models/trail-suv/trail-suv.glb",
+  "http://127.0.0.1:8813/models/base-barricade/base-barricade-t2.glb",
+  "http://127.0.0.1:8813/models/base-barricade/base-barricade-t3.glb",
+  "http://127.0.0.1:8813/models/base-door/base-door-t2.glb",
+  "http://127.0.0.1:8813/models/base-door/base-door-t3.glb",
+  "http://127.0.0.1:8813/models/rider-a-slate/rider-a-slate.glb",
+  "http://127.0.0.1:8813/models/rider-b-flannel/rider-b-flannel.glb",
+  "http://127.0.0.1:8813/models/rider-c-hoodie/rider-c-hoodie.glb",
+  "http://127.0.0.1:8813/models/rider-d-workwear/rider-d-workwear.glb",
+  "http://127.0.0.1:8813/models/rider-e-summer/rider-e-summer.glb",
+  "http://127.0.0.1:8813/models/skateboard/skateboard.glb",
+  "http://127.0.0.1:8813/models/bicycle/bicycle.glb",
+  "http://127.0.0.1:8813/models/police-cruiser/police-cruiser.glb",
+  "http://127.0.0.1:8813/models/taxi/taxi.glb",
+  "http://127.0.0.1:8813/models/longboard/longboard.glb",
+  "http://127.0.0.1:8813/models/ebike/ebike.glb",
+  "http://127.0.0.1:8813/models/atv/atv.glb",
+  "http://127.0.0.1:8813/assets/imported/rogersville_blender.glb"
+ ],
+ "glb_fetched_url": "http://127.0.0.1:8813/models/bicycle/bicycle.glb",
+ "glb_fetched_bytes": 385972,
+ "glb_fetched_sha256": "00fa6bc29ca0cb2b5ad463261778800f00b42aa001130ea4b72d366e6bd45ffb",
+ "glb_fetched_matches_local": true,
+ "camera": "live game camera pinned (camera.position.copy + lookAt quaternion + fov hooks, fov 70); game loop keeps rendering",
+ "town_pickup_note": "one parked pickup copy was moved next to the bike in the live town for the scale shot; its parked group was hidden by phone quality and was shown for the shot only; position and group visibility restored right after",
+ "last_frame_error": null,
+ "errors": []
+}

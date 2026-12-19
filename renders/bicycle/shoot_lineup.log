@@ -1,0 +1,30 @@
+{
+ "harness": "renders/set-audit/harness.html",
+ "phase": "day",
+ "viewport": "390x844",
+ "vehicles": [
+  "pickup",
+  "bicycle"
+ ],
+ "out": "renders/bicycle/bicycle_final_in_set_lineup_day_390x844.png",
+ "bytes": 63517,
+ "render": {
+  "sheet": "bikelineup",
+  "group": "bikelineup",
+  "files": [
+   [
+    "bikelineup-day.png",
+    63517,
+    390,
+    844
+   ],
+   [
+    "bikelineup-night.png",
+    58788,
+    390,
+    844
+   ]
+  ]
+ },
+ "errors": []
+}
