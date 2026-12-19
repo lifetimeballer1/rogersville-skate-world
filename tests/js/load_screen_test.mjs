@@ -60,5 +60,18 @@ ok(game.includes('renderer.compile(scene, camera)'), 'shader compile warmup behi
 ok(!game.includes("queueBootTrickle('blender-map'"), 'map no longer trickles in after reveal');
 ok(html.includes('background: #020203;'), 'black body: no light flash before load screen');
 
+// Survival-first menu copy: no stale skate-game pitch on the title.
+ok(!html.includes('grind the storefront') && !html.includes('build at the strip')
+  && !html.includes('night swarm') && !html.includes('made session'),
+  'title: stale skate/sandbox copy gone');
+ok(html.includes('Ride out from 1295 Turner Lindsey')
+  && html.includes('get the sedan running, and build before dark'),
+  'title: survival intro (1295, houses, sedan, build before dark)');
+ok(html.indexOf('id="survive-btn"') < html.indexOf('id="play-btn"')
+  && html.indexOf('id="free-btn"') < html.indexOf('Skate best'),
+  'title: Begin · Survival primary, skate best sits with the skate modes');
+ok(html.includes('no Google imagery') && html.includes('OpenStreetMap'),
+  'title: OSM/USGS/Census attribution kept, no Google imagery');
+
 console.log(`load_screen_test: ${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

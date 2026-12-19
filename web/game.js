@@ -306,8 +306,8 @@ function loadBest() { return loadBestBucket('timed'); }
 function bestBucket() { return state.timed ? 'timed' : 'free'; }
 function paintBest() {
   if (!titleBest) return;
-  titleBest.textContent = 'Best (2:00) ' + loadBestBucket('timed').toLocaleString()
-    + ' · Free best ' + loadBestBucket('free').toLocaleString();
+  titleBest.textContent = '2:00 ' + loadBestBucket('timed').toLocaleString()
+    + ' · Free ' + loadBestBucket('free').toLocaleString();
 }
 function saveBest() {
   try {

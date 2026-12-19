@@ -879,12 +879,40 @@
     border-bottom: 1px solid rgba(243,238,225,.35); box-shadow: none; }
   #title .panel .row { display: flex; justify-content: center; gap: 0; margin-top: 2px; }
   #title .panel .row button { width: auto; flex: 0 1 210px; font-size: 11px; min-height: 46px; }
+  /* Survival-first copy: skate best sits with the skate modes, below
+     Begin · Survival; controls + attribution are two quiet lines. */
+  #title .panel .skate-best { margin: 12px 0 4px; font-size: 11.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(243,238,225,.5); }
+  #title .panel .title-controls { margin: 18px auto 0; max-width: 460px;
+    font-size: 11.5px; line-height: 1.55; color: rgba(243,238,225,.55); }
+  #title .panel .title-attr { font-size: 10px; color: rgba(243,238,225,.38); }
+  /* Landscape phones (844x390): the whole menu — title, intro, buttons,
+     controls — fits inside the panel with no scrolling and nothing
+     clipped. Overrides the older short-screen block above, which hid
+     the intro and controls paragraphs outright. */
   @media (max-height: 500px) {
-    #title .panel h1 { font-size: clamp(22px, 7.5vh, 38px); }
-    #title .title-sub { margin-top: 8px; font-size: 10px; }
-    #title .panel > p:first-of-type { margin-top: 12px; }
-    #title .panel button { min-height: 42px; }
-    #title .panel button.big { min-height: 48px; margin-top: 10px; }
+    #title.overlay { padding: calc(8px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px)); }
+    /* Shifted left of centre so the courier/moon composition on the
+       right stays clear of the menu rules and CREDITS. */
+    #title .panel { width: min(94vw, 540px); max-width: 540px;
+      max-height: calc(100dvh - 16px); padding: 4px 14px;
+      margin-right: clamp(0px, 6vw, 56px); }
+    #title .panel h1 { font-size: clamp(22px, 6.6vh, 27px); }
+    #title .title-sub { margin-top: 5px; font-size: 9.5px; }
+    #title .panel > p:first-of-type { display: block; margin: 9px auto 0;
+      max-width: 520px; font-size: 12px; line-height: 1.45; }
+    #title .panel button { min-height: 38px; height: auto; font-size: 12.5px; }
+    #title .panel button.big { min-height: 44px; margin-top: 10px; font-size: 15px; }
+    #title .panel .row { margin-top: 2px; }
+    #title .panel .row button { min-height: 36px; height: auto; font-size: 10.5px; }
+    #title .panel .skate-best { margin: 6px 0 0; font-size: 10.5px; }
+    #title .panel > p:last-of-type { display: block; }
+    #title .panel .title-controls { margin: 8px auto 0; max-width: 520px;
+      font-size: 11px; line-height: 1.4; }
+    #title .panel .title-attr { font-size: 9.5px; }
   }
   /* Pause / over / credits share the noir menu language. */
   .panel { background: rgba(4,5,6,.94); border: 1px solid rgba(243,238,225,.18);
@@ -1046,17 +1074,17 @@
   <div class="panel">
     <h1 aria-label="Rogersville Skate World">ROGERSVILLE</h1>
     <div class="title-sub">AFTER THE QUIET</div>
-    <p>Skate the real streets of Rogersville, Alabama. Ollie, spin and grind the storefront ledges; score 2,500 in two minutes for a made session.</p>
-    <p class="small">Best score: <strong id="title-best">0</strong></p>
+    <p class="title-intro">Ride out from 1295 Turner Lindsey. Search the nearby houses, get the sedan running, and build before dark.</p>
     <button class="big" id="survive-btn">Begin · Survival</button>
     <button id="play-btn">Skate · 2:00 run</button>
     <button id="free-btn">Free skate</button>
-    <p class="small">Sandbox survival: scavenge, build at the strip, and survive the night swarm. No timer.</p>
+    <p class="small skate-best">Skate best · <strong id="title-best">2:00 0 · Free 0</strong></p>
     <div class="row">
       <button data-cmp>Photo spots</button>
       <button id="credits-btn-title">Credits</button>
     </div>
-    <p class="small">Arrows or WASD to ride, G to walk on foot, Space to ollie, P to pause. On a phone steer with the stick, Go and Ollie on the right, Walk above them, and drag to look around. No Google imagery: the town is OSM, USGS lidar, Census and the local's photos.</p>
+    <p class="small title-controls">Phone: stick to steer, drag to look · Keys: WASD ride, G walk, Space ollie, P pause<br>
+      <span class="title-attr">Built from OpenStreetMap, USGS lidar and Census — no Google imagery.</span></p>
   </div>
 </div>
 
