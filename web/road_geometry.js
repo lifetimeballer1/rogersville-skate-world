@@ -67,5 +67,62 @@ export function roadStyleFor(highway, width) {
 // Layer heights above max(DEM, drawn terrain). Shoulder below asphalt
 // below paint, all clear of z-fighting at phone depth precision.
 export const ROAD_LAYER_H = {
-  shoulder: 0.05, gravel: 0.07, asphalt: 0.11, sidewalk: 0.14, paint: 0.16,
+  apron: 0.008, shoulder: 0.018, gravel: 0.025, asphalt: 0.03, sidewalk: 0.05, paint: 0.045,
 };
+
+// Road surface sampler: the ONE ground height on a road. Roads drape on
+// the drawn terrain (not max(DEM, terrain) — that floated the ribbon
+// metres over the fields while the player stood on DEM and sank under
+// the asphalt, phone screenshot 2026-12-19). Inside the asphalt the
+// surface is drawn terrain + asphalt layer; across the shoulder it
+// blends smoothly down to terrain + apron, so riding off-road has no
+// step. Returns null off-road (caller uses drawn terrain height).
+export function createRoadSurfaceSampler(roads, terrainHeight) {
+  const CELL = 32;
+  const grid = new Map();
+  const segs = [];
+  for (const r of roads || []) {
+    const pts = densifyRoadPts(r.pts, 12);
+    const half = (r.width || 6) / 2;
+    const top = r.surface === 'gravel' ? ROAD_LAYER_H.gravel : ROAD_LAYER_H.asphalt;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const seg = { ax: pts[i][0], ay: pts[i][1], bx: pts[i + 1][0], by: pts[i + 1][1], half, top };
+      const idx = segs.length;
+      segs.push(seg);
+      const reach = half + 1.2;
+      const x0 = Math.floor((Math.min(seg.ax, seg.bx) - reach) / CELL);
+      const x1 = Math.floor((Math.max(seg.ax, seg.bx) + reach) / CELL);
+      const y0 = Math.floor((Math.min(seg.ay, seg.by) - reach) / CELL);
+      const y1 = Math.floor((Math.max(seg.ay, seg.by) + reach) / CELL);
+      for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+        const k = gx + ',' + gy;
+        let arr = grid.get(k);
+        if (!arr) { arr = []; grid.set(k, arr); }
+        arr.push(idx);
+      }
+    }
+  }
+  function sample(x, y) {
+    const arr = grid.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL));
+    if (!arr) return null;
+    let best = null; // smallest edge distance (dist - half)
+    for (const idx of arr) {
+      const s = segs[idx];
+      const dx = s.bx - s.ax, dy = s.by - s.ay;
+      const len2 = dx * dx + dy * dy || 1e-9;
+      let t = ((x - s.ax) * dx + (y - s.ay) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      const dist = Math.hypot(x - (s.ax + dx * t), y - (s.ay + dy * t));
+      const edge = dist - s.half;
+      if (!best || edge < best.edge) best = { edge, top: s.top };
+    }
+    if (!best || best.edge > 0.9) return null;
+    const terrain = terrainHeight(x, y);
+    if (best.edge <= 0) return terrain + best.top;
+    // Shoulder blend: smoothstep from asphalt top to apron at +0.9 m.
+    const t = best.edge / 0.9;
+    const k = t * t * (3 - 2 * t);
+    return terrain + best.top + (ROAD_LAYER_H.apron - best.top) * k;
+  }
+  return { sample, segments: segs.length };
+}
