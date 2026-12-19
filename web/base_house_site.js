@@ -16,6 +16,10 @@
 // The GLB should use the same local axes: +X east/front, +Y up, +Z south.
 
 import { splitMergedLeaf, stepDoorAngle } from './doors.js';
+import {
+  HOUSE_DOOR_GAP_HALF_M, houseBodyClearRect, isInteriorFurniture,
+  snapInteriorPoint, validateInteriorFurniture, insideHouseRoom,
+} from './house_interior.js';
 
 export const LEE_ST_SITE_ID = 'lee-st-house';
 export const HOME_1205_SITE_ID = 'turner-1205-white-house';
@@ -205,10 +209,10 @@ export function staticCollisionRects(houseSpec = HOUSE_SPEC) {
     { id: 'house_wall_north', kind: 'house', x0: wx0, x1: wx1, y0: wy1 - t, y1: wy1 },
     // south wall (y -2450.1..-2449.9)
     { id: 'house_wall_south', kind: 'house', x0: wx0, x1: wx1, y0: wy0, y1: wy0 + t },
-    // east wall, south of the door gap (door gap y -2446.6..-2445.4)
-    { id: 'house_wall_east_s', kind: 'house', x0: wx1 - t, x1: wx1, y0: wy0, y1: houseSpec.door_scene[1] - 0.6 },
+    // east wall, south of the door gap (widened so a walker does not snag)
+    { id: 'house_wall_east_s', kind: 'house', x0: wx1 - t, x1: wx1, y0: wy0, y1: houseSpec.door_scene[1] - HOUSE_DOOR_GAP_HALF_M },
     // east wall, north of the door gap
-    { id: 'house_wall_east_n', kind: 'house', x0: wx1 - t, x1: wx1, y0: houseSpec.door_scene[1] + 0.6, y1: wy1 },
+    { id: 'house_wall_east_n', kind: 'house', x0: wx1 - t, x1: wx1, y0: houseSpec.door_scene[1] + HOUSE_DOOR_GAP_HALF_M, y1: wy1 },
     // carport posts, exact 0.22 m boxes (world 2189.09..2189.31 /
     // 2194.69..2194.91, y -2450.31..-2450.09 and -2453.91..-2453.69)
     { id: 'carport_post_1', kind: 'post', x0: body.x0 - 0.91, x1: body.x0 - 0.69, y0: body.y0 - 0.31, y1: body.y0 - 0.09 },
@@ -224,7 +228,7 @@ export function staticCollisionRects(houseSpec = HOUSE_SPEC) {
 
 export function doorRect(houseSpec = HOUSE_SPEC) {
   const [dx, dy] = houseSpec.door_scene;
-  return { id: 'front_door', kind: 'door', x0: dx - 0.1, x1: dx + 0.15, y0: dy - 0.66, y1: dy + 0.66 };
+  return { id: 'front_door', kind: 'door', x0: dx - 0.1, x1: dx + 0.15, y0: dy - HOUSE_DOOR_GAP_HALF_M, y1: dy + HOUSE_DOOR_GAP_HALF_M };
 }
 
 export function normalizeHouseState(raw, siteId = LEE_ST_SITE_ID) {
@@ -725,12 +729,19 @@ export function createBaseHouseSite(opts = {}) {
     const fp = ctx.footprint(type, _cell, _rot ? 1 : 0);
     if (!fp) return null;
     const r = rectFromFootprint(fp);
-    const bodyClear = {
-      x0: houseSpec.body.x0 - 0.12, x1: houseSpec.body.x1 + 0.12,
-      y0: houseSpec.body.y0 - 0.12, y1: houseSpec.body.y1 + 0.12,
-    };
+    const bodyClear = houseBodyClearRect(houseSpec, 0.12);
     if (rectOverlap(r, bodyClear)) {
-      return { ok: false, reason: 'house', message: 'Inside the house — build in the yard' };
+      if (!isInteriorFurniture(type)) {
+        return { ok: false, reason: 'house', message: 'Inside the house — set furniture here, build walls in the yard' };
+      }
+      const indoor = validateInteriorFurniture(type, fp, houseSpec);
+      if (indoor && indoor.ok === false) return indoor;
+      const cacheX = houseSpec.body.x0 + 1.05;
+      const cacheY = (houseSpec.body.y0 + houseSpec.body.y1) / 2 + 1.15;
+      if (Math.hypot(fp.cx - cacheX, fp.cy - cacheY) < 1.15) {
+        return { ok: false, reason: 'cupboard', message: 'Leave the cupboard clear' };
+      }
+      return indoor;
     }
     if (rectOverlap(r, houseSpec.woodpile)) {
       return { ok: false, reason: 'woodpile', message: 'The woodpile corner is full' };
@@ -746,6 +757,10 @@ export function createBaseHouseSite(opts = {}) {
     for (const a of Object.values(houseSpec.anchors)) {
       if (!a.types.includes(type)) continue;
       if (Math.hypot(x - a.x, y - a.y) <= 3.6) return { x: a.x, y: a.y, anchor: a.label };
+    }
+    if (isInteriorFurniture(type) && insideHouseRoom(houseSpec, x, y)) {
+      const snapped = snapInteriorPoint(houseSpec, x, y);
+      return { x: snapped.x, y: snapped.y, anchor: 'inside the house' };
     }
     return null;
   }
@@ -1087,6 +1102,7 @@ export function createBaseHouseSite(opts = {}) {
     getModelNodeReport: () => (modelNodeReport ? JSON.parse(JSON.stringify(modelNodeReport)) : null),
     getAnchor: (name) => (houseSpec.anchors[name] ? { ...spec.anchors[name] } : null),
     worldDoor: () => ({ x: houseSpec.door_scene[0], y: houseSpec.door_scene[1] }),
+    insideRoom: (x, y) => insideHouseRoom(houseSpec, x, y),
     staticCollisionRects,
   };
 }

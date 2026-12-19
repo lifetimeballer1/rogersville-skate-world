@@ -16,31 +16,20 @@
 // "Daylight" below = dawn->dusk (0.75); "night" = 0.8->1.0 (20% of cycle).
 //
 //   day  cycle  daylight  night  sleep-from  what it buys
-//   1    360    270       72     223         1205 in 14 s; ~1 km skate
-//                                            round trip (200 s) + searches
-//                                            for the car-parts hunt, home
-//                                            by dusk. Night 1 quiet, short.
-//   2    420    315       84     260         Car round trip to the Strip
-//                                            (307 s) leaves ~8 s of loot:
-//                                            town is possible, not yet wise.
-//                                            Bike one way (310 s) = arrive
-//                                            at dusk. Finish the parts hunt.
-//   3    480    360       96     298         First real town expedition:
-//                                            round trip + ~53 s of stops
-//                                            before dusk (~77 s before
-//                                            nightfall). Night 3 creeps at
-//                                            0.86 = 413 s, 29 s into night.
-//   4    540    405       108    335         Round trip + ~98 s of stops;
-//                                            deeper town or a second run.
-//   5+   600    450       120    372         Round trip + ~143 s of stops
-//                                            before dusk. Night is a real
-//                                            2-minute defence, never the
-//                                            old 24 s (120 s cycle) blink.
+//   1    600    450       120    372         1205, house setup, nearby
+//                                            building searches, home by dusk.
+//   2    660    495       132    409         Strip run plus interior loot
+//                                            before the light goes.
+//   3    720    540       144    446         First real town expedition with
+//                                            time to search inside buildings.
+//   4    780    585       156    484         Round trip + a second loot loop.
+//   5+   840    630       168    521         Full town day: interiors, house
+//                                            setup, then a longer night hold.
 // Days never shrink again: later game = longer expeditions + longer nights,
 // answered by sleep (slice 3), stronger doors/fences, and a stocked base —
-// not by taking the daylight away. Needs check: thirst drains 0.09/s, so a
-// Day 5+ cycle costs ~54 thirst / ~36 hunger; one water (+35) and one food
-// (+30) a day roughly holds the line, which is the garden/water economy's job.
+// not by taking the daylight away. Needs check: thirst drains 0.064/s, so a
+// Day 5+ cycle still costs ~54 thirst / ~36 hunger; one water (+35) and one
+// food (+30) a day roughly holds the line.
 
 export const DAWN_AT = 0;
 export const NOON_AT = 0.25;
@@ -60,11 +49,11 @@ export const TRAVEL = Object.freeze({
 
 // Explicit per-day cycle table. Day 5+ holds at the last row forever.
 export const DAY_TABLE = Object.freeze([
-  Object.freeze({ day: 1, cycleSeconds: 360 }),
-  Object.freeze({ day: 2, cycleSeconds: 420 }),
-  Object.freeze({ day: 3, cycleSeconds: 480 }),
-  Object.freeze({ day: 4, cycleSeconds: 540 }),
-  Object.freeze({ day: 5, cycleSeconds: 600 }),
+  Object.freeze({ day: 1, cycleSeconds: 600 }),
+  Object.freeze({ day: 2, cycleSeconds: 660 }),
+  Object.freeze({ day: 3, cycleSeconds: 720 }),
+  Object.freeze({ day: 4, cycleSeconds: 780 }),
+  Object.freeze({ day: 5, cycleSeconds: 840 }),
 ]);
 
 function cleanDay(day) {

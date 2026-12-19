@@ -743,7 +743,7 @@ export function createLootDirector(opts = {}) {
       kind,
       x: Number(raw.x),
       y: Number(raw.y),
-      access: raw.access === 'roof' ? 'roof' : 'ground',
+      access: raw.access === 'roof' ? 'roof' : raw.access === 'interior' ? 'interior' : 'ground',
       risk: Math.max(1, Math.min(5, Math.round(Number(raw.risk) || 1))),
       noiseRadius: Math.max(1, Number(raw.noiseRadius) || 12),
       respawn: raw.respawn === undefined ? (tables.respawn[kind] ?? 3) : raw.respawn,
@@ -822,6 +822,34 @@ export function createLootDirector(opts = {}) {
         refillDay: refill !== undefined ? Number(refill) : null,
       };
     });
+  }
+
+  function syncPlaces(nextPlaces) {
+    for (const raw of Array.isArray(nextPlaces) ? nextPlaces : []) {
+      if (!raw || typeof raw.id !== 'string') continue;
+      const cur = byId.get(raw.id);
+      if (cur) {
+        if (Number.isFinite(Number(raw.x))) cur.x = Number(raw.x);
+        if (Number.isFinite(Number(raw.y))) cur.y = Number(raw.y);
+        if (raw.access === 'roof' || raw.access === 'interior' || raw.access === 'ground') cur.access = raw.access;
+        if (raw.label) cur.label = String(raw.label);
+        if (Number.isFinite(Number(raw.buildingIndex))) cur.buildingIndex = Number(raw.buildingIndex);
+        continue;
+      }
+      if (!Number.isFinite(Number(raw.x)) || !Number.isFinite(Number(raw.y))) continue;
+      const kind = PLACE_TYPES.includes(raw.kind) ? raw.kind : 'container';
+      const copy = {
+        ...raw, id: raw.id, kind, x: Number(raw.x), y: Number(raw.y),
+        access: raw.access === 'roof' ? 'roof' : raw.access === 'interior' ? 'interior' : 'ground',
+        risk: Math.max(1, Math.min(5, Math.round(Number(raw.risk) || 1))),
+        noiseRadius: Math.max(1, Number(raw.noiseRadius) || 12),
+        respawn: raw.respawn === undefined ? (tables.respawn[kind] ?? 3) : raw.respawn,
+        locked: raw.locked && raw.locked.keyId ? { keyId: String(raw.locked.keyId) } : null,
+      };
+      places.push(copy);
+      byId.set(copy.id, copy);
+    }
+    return listPlaces();
   }
 
   function promptFor(id) {
@@ -1073,7 +1101,7 @@ export function createLootDirector(opts = {}) {
 
   return {
     seed, tables,
-    listPlaces, getPlace, promptFor, search,
+    listPlaces, syncPlaces, getPlace, promptFor, search,
     onDawn, resetDay,
     currentBroadcast, startBroadcast, claimBroadcast,
     serialize, load,

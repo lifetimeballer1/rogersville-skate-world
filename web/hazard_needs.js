@@ -9,11 +9,10 @@
 // (ground.bin / GLB arrival) burned day clock and hunger while the sim only
 // credited 0.05 s of movement.
 
-// Needs drain per second of credited clock time. Halved 2026-12-16: at the
-// old rates (0.12 / 0.18) 80 thirst lasted ~7 min against a 4 min day 1, so
-// needs, not the day, set the pace. Now 80 hunger lasts ~22 min and 80
-// thirst ~15 min — a multi-day pressure you top up, not a second timer.
-export const NEED_RATES = Object.freeze({ hunger: 0.06, thirst: 0.09 });
+// Needs drain per second of credited clock time. Scaled 2026-12-19 with the
+// longer day table so a Day 5+ cycle still costs about one water and one
+// food: longer daylight is prep time, not a free extra drain.
+export const NEED_RATES = Object.freeze({ hunger: 0.043, thirst: 0.064 });
 
 // Clock credit for one frame. Normal frames credit real elapsed time (a slow
 // phone must not stretch the day), but a frame longer than HITCH_S is a load

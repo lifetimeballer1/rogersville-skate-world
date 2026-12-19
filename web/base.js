@@ -1085,7 +1085,33 @@ export function createBaseSystem(opts) {
     if (!ghostType) { const r = fail(BASE_REASONS.UNKNOWN_TYPE); emit('error', r.reason, 'No piece type selected for placement'); return r; }
     const cell = cellAt(x, y);
     if (!cell) { const r = fail(BASE_REASONS.NOT_READY); emit('error', r.reason, r.message); return r; }
-    return tryPlace(ghostType, cell, ghostRot);
+    const first = tryPlace(ghostType, cell, ghostRot);
+    if (first && first.ok) return first;
+    // Forgiving confirm: a near-miss tap tries the neighbouring snap cells
+    // before refusing, so a thumb a few centimetres off still sets the piece.
+    const nudges = [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25], [0.25, 0.25], [-0.25, 0.25], [0.25, -0.25], [-0.25, -0.25]];
+    for (const [dx, dy] of nudges) {
+      const next = [cell[0] + dx, cell[1] + dy];
+      const v = validate(ghostType, next, ghostRot);
+      if (v && v.ok) return tryPlace(ghostType, next, ghostRot);
+    }
+    return first;
+  }
+  function moveSelectedTo(x, y) {
+    if (selectedIndex < 0 || selectedIndex >= pieces.length) {
+      const r = fail(BASE_REASONS.NO_SELECTION); emit('error', r.reason, r.message); return r;
+    }
+    const p = pieces[selectedIndex];
+    const cell = cellAt(x, y);
+    if (!cell) { const r = fail(BASE_REASONS.NOT_READY); emit('error', r.reason, r.message); return r; }
+    const v = validate(p.type, cell, p.rot, selectedIndex);
+    if (!v.ok) { emit('error', v.reason, v.message, { type: p.type, cell }); return v; }
+    p.cell = [cell[0], cell[1]];
+    rebuildMeshes();
+    save();
+    emitEvent('piece:placed', { index: selectedIndex, type: p.type, cell: [...p.cell], rot: p.rot ? 1 : 0, tier: tierOf(p), hp: p.hp, moved: true });
+    emit('ok', BASE_REASONS.OK, `Moved ${p.type}`, { type: p.type, cell: p.cell, rot: p.rot, index: selectedIndex });
+    return okMsg({ type: p.type, cell: [...p.cell], rot: p.rot, index: selectedIndex, moved: true });
   }
   function findPieceAt(x, y) {
     // Pick the smallest footprint under the tap (walls/doors over their floor
@@ -1164,6 +1190,7 @@ export function createBaseSystem(opts) {
     ghostMesh.scale.set(fp.w, rec.h || 0.5, fp.d);
     ghostMesh.position.set(fp.cx, (Number.isFinite(gz) ? gz : 0) + lift + (rec.h || 0.5) / 2, -fp.cy);
     ghostMat.color.setHex(v.ok ? 0x33ff66 : 0xff4444);
+    ghostMat.opacity = v.ok ? 0.5 : 0.62;
     const sig = `${ghostType}|${cell[0]},${cell[1]}|${ghostRot}|${v.reason}`;
     if (force || sig !== lastGhostSig) {
       lastGhostSig = sig;
@@ -1290,7 +1317,7 @@ export function createBaseSystem(opts) {
       ? { type: ghostType, rot: ghostRot, cell: cellAt(ghostWorld.x, ghostWorld.y), world: { ...ghostWorld }, valid: ghostMat.color.getHex() === 0x33ff66 }
       : null),
     validate, footprint, cellAt, worldToCell: cellAt,
-    tryPlace, tryPlaceAt,
+    tryPlace, tryPlaceAt, moveSelectedTo,
     selectAt, getSelected: () => (selectedIndex >= 0 && pieces[selectedIndex] ? { ...pieces[selectedIndex], cell: [...pieces[selectedIndex].cell], index: selectedIndex } : null),
     removeSelected, removeAt, removeLast,
     rotateSelected, rotateAt,

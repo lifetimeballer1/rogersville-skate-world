@@ -5,7 +5,7 @@ import { createBlueprintPickupMarkers, BLUEPRINT_PICKUPS } from '../../web/bluep
 assert.equal(HOME_1205_HOUSE_SPEC.siteId, 'turner-1205-white-house');
 assert.deepEqual(HOME_1205_HOUSE_SPEC.door_scene, [153, -683]);
 assert.ok(staticCollisionRects(HOME_1205_HOUSE_SPEC).every(r => r.x0 > 100 && r.x1 < 200));
-assert.deepEqual([doorRect(HOME_1205_HOUSE_SPEC).x0, doorRect(HOME_1205_HOUSE_SPEC).y0], [152.9, -683.66]);
+assert.deepEqual([doorRect(HOME_1205_HOUSE_SPEC).x0, doorRect(HOME_1205_HOUSE_SPEC).y0], [152.9, -683.78]);
 assert.deepEqual(GUIDE_STEPS.slice(-2).map(s=>s.id), ['church','strip']);
 assert.equal(GUIDE_DESTINATIONS.church.x, 1065); // west of Turner Lane, not in it
 // Minimal THREE stub: markers clone the new loot-toolbox template only.

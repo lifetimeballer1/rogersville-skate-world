@@ -77,6 +77,9 @@ import { createZoneScatterConsumer, zoneFor } from './zone_scatter.js';
 import { sanitizeCorridor, zoneCounts } from './layout_corridor.js';
 import { createLayoutVisualConsumer, LAYOUT_MOBILE_VIEW_RADIUS_M, LAYOUT_MOBILE_INK_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_RADIUS_M, LAYOUT_MOBILE_GOVERNOR_INK_RADIUS_M } from './layout_visual_consumer.js';
 import { createInteriorsProximity, INTERIOR_PROP_IDS } from './interiors_proximity.js';
+import { createBuildingEntry, canWalkIntoBuildings } from './building_entry.js';
+import { relocateLootIndoors } from './loot_interiors.js';
+import { doorAssistDelta, houseInteriorCamera } from './house_interior.js';
 import { cloneSkinnedScene } from './skinned_clone.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
@@ -4479,6 +4482,8 @@ let weapons = null;
 let weaponUseWas = false;
 let lastSurvivalHudAt = 0;
 const extraColliders = [];
+const buildingEntry = createBuildingEntry();
+let buildingWallColliders = [];
 // The Blender world map (assets/imported/rogersville_blender.glb, meshopt-packed
 // from rogersville_skate_world.glb): when it loads it replaces the procedural
 // town meshes above; the town.json DEM still drives ground height and the
@@ -6485,6 +6490,7 @@ function pointInPoly(x, y, pts) {
 function pushOut(x, y, r) {
   let dx = 0, dy = 0, hit = false;
   for (let b = 0; b < town.buildings.length; b++) {
+    if (buildingEntry.isOpenIndex(b)) continue; // walk-in: walls replace the solid footprint
     const bb = town.buildingBB[b];
     const cx = x + dx, cy = y + dy;
     if (cx < bb[0] - r || cx > bb[1] + r || cy < bb[2] - r || cy > bb[3] + r) continue;
@@ -6518,7 +6524,7 @@ function pushOut(x, y, r) {
 // building does. Only a few pieces, so a linear test is enough.
 function pushOutExtra(x, y, r) {
   let dx = 0, dy = 0, hit = false;
-  for (const c of extraColliders) {
+  for (const c of extraColliders.concat(buildingWallColliders)) {
     const pts = c && c.pts;
     if (!pts || pts.length < 3) continue;
     let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -6743,13 +6749,16 @@ window.addEventListener('keydown', e => {
     else if (starterAct && starterAct.kind === 'car-part') takeCarPartHere(starterAct.partId);
     else if (starterAct && starterAct.kind === 'install-car-part') installCarPartHere();
     else if (starterAct && starterAct.kind === 'inspect-car') inspectStarterCarHere();
-    else if (starterAct && (starterAct.kind.startsWith('stash-')
+    else if (starterAct && starterAct.kind && (starterAct.kind.startsWith('stash-')
         || starterAct.kind.startsWith('trunk-') || starterAct.kind === 'pack-upgrade')) {
       storageUseHere(starterAct.kind);
     }
     else if (!toggleNearestDoor()
         && survival.loot && survival.loot.nearby && survival.loot.nearby()) {
       survival.loot.tap();
+    }
+    else if (enterOrLeaveBuilding()) {
+      /* stepped in or out */
     }
   }
   if ((e.key === 'q' || e.key === 'Q') && !e.repeat && state.mode === 'play' && !buildMode
@@ -6828,7 +6837,7 @@ if (useBtn) {
     const act = state.survival && survival ? survivalUseAction() : { kind: null };
     if (act.kind === 'bandage' || act.kind === 'eat' || act.kind === 'drink' || act.kind === 'refuel'
         || act.kind === 'salvage' || act.kind === 'claim' || act.kind === 'blueprint'
-        || act.kind === 'door' || act.kind === 'drive-car' || act.kind === 'exit-car'
+        || act.kind === 'door' || act.kind === 'enter-building' || act.kind === 'drive-car' || act.kind === 'exit-car'
         || act.kind === 'car-part' || act.kind === 'install-car-part'
         || act.kind === 'inspect-car'
         || act.kind === 'stash-deposit' || act.kind === 'stash-withdraw'
@@ -6841,6 +6850,7 @@ if (useBtn) {
       else if (act.kind === 'claim') claimWildSiteHere();
       else if (act.kind === 'blueprint') takeBlueprintHere(act.blueprintId);
       else if (act.kind === 'door') toggleNearestDoor();
+      else if (act.kind === 'enter-building') enterOrLeaveBuilding();
       else if (act.kind === 'drive-car') enterStarterCarHere();
       else if (act.kind === 'exit-car') exitStarterCarHere();
       else if (act.kind === 'car-part') takeCarPartHere(act.partId);
@@ -7020,6 +7030,21 @@ const endPointer = e => {
           const sel = base.selectAt(gp.x, gp.y);
           if (sel && sel.type === 'gate' && was && was.index === sel.index) toggleGateAt(gp.x, gp.y);
           else if (sel && sel.type === 'gate') toast('Gate: tap again to ' + (isGateOpen(sel) ? 'close' : 'open'), 1.7);
+          else if (!sel && was && base.moveSelectedTo) {
+            // Re-select the piece we were holding, then move it to the tap.
+            const again = base.listPieces().find((p) => p.index === was.index);
+            if (again) {
+              const fp = base.footprint(again.type, again.cell, again.rot) || {};
+              base.selectAt(fp.cx, fp.cy);
+              let mx = gp.x, my = gp.y;
+              if (baseHouse && typeof baseHouse.snapAnchor === 'function') {
+                const snap = baseHouse.snapAnchor(again.type, mx, my, again.rot);
+                if (snap) { mx = snap.x; my = snap.y; }
+              }
+              const moved = base.moveSelectedTo(mx, my);
+              if (moved && moved.ok) { rebuildBaseColliders(); toast('Moved ' + again.type, 1.4); sound('build-place'); }
+            }
+          }
           refreshPalette();
         }
       }
@@ -7583,6 +7608,10 @@ function basePlaceAt(x, y) {
     if (!gate.ok) { toast(gate.message, 2.6); sound('build-error'); return { ok: false, reason: 'blueprint-locked', message: gate.message }; }
   }
   if (type && !canAfford(baseCostOf(type))) { toast(type + ' needs ' + missingCost(baseCostOf(type)), 2); sound('build-error'); return { ok: false }; }
+  if (type && baseHouse && typeof baseHouse.snapAnchor === 'function') {
+    const snap = baseHouse.snapAnchor(type, x, y, base.getGhostRot ? base.getGhostRot() : 0);
+    if (snap) { x = snap.x; y = snap.y; }
+  }
   const fails0 = baseStorageFailures;
   pushBaseUndo();
   let r;
@@ -8463,6 +8492,28 @@ function nearestDoorHere() {
     });
   }
   return nearestDoorPrompt(player, candidates);
+}
+function nearestBuildingDoorHere() {
+  if (buildMode || state.mode !== 'play' || !state.survival) return null;
+  if (!canWalkIntoBuildings(player.type)) return null;
+  const hit = buildingEntry.nearestDoor(player.x, player.y);
+  if (!hit) return null;
+  return {
+    kind: 'enter-building',
+    label: hit.inside ? 'Step outside' : 'Enter building',
+    inside: hit.inside,
+    door: hit.door,
+  };
+}
+function enterOrLeaveBuilding() {
+  const act = nearestBuildingDoorHere();
+  if (!act || !act.door) return false;
+  const dest = act.inside ? act.door.outside : act.door.inside;
+  player.x = dest.x;
+  player.y = dest.y;
+  player.v = 0;
+  toast(act.inside ? 'Back outside' : 'Inside — search the room', 1.6);
+  return true;
 }
 function toggleNearestDoor() {
   const act = nearestDoorHere();
@@ -9419,7 +9470,10 @@ pauseBuildHint.setAttribute('aria-live', 'polite');
   if (panel) { panel.appendChild(pauseBuildBtn); panel.appendChild(pauseBuildHint); }
 }
 
-function zeroInput() { for (const k of Object.keys(input)) input[k] = false; }
+function zeroInput() {
+  for (const k of Object.keys(input)) input[k] = false;
+  input.steer = null; // false would mute keyboard steering after build/pause
+}
 // Clear every live motion/trick timer so a restart, quit or finish never leaks
 // a bail, ollie, manual, grind or held key into the next state.
 function clearMotionState() {
@@ -10483,6 +10537,11 @@ function survivalUseAction() {
   if (bp) return { kind: 'blueprint', label: 'Take ' + bp.name + ' blueprint', blueprintId: bp.id };
   const door = nearestDoorHere();
   if (door) return door;
+  if (survival.loot && survival.loot.nearby && survival.loot.nearby()) {
+    return { kind: 'search', label: 'Search' };
+  }
+  const buildingDoor = nearestBuildingDoorHere();
+  if (buildingDoor) return buildingDoor;
   if (nearIntactStashPiece()) {
     if (itemsTotal(storageState.backpack.items) > 0) return { kind: 'stash-deposit', label: 'Stash haul' };
     if (itemsTotal(crateBankItems(cratesForSite(storageState, storageSiteId()))) > 0) {
@@ -11452,8 +11511,8 @@ function update(dt, clockDt) {
     // Needs run on credited clock time (clockDt), like the day clock: a slow
     // phone must not stretch a day of hunger, and load hitches credit only
     // the sim cap (clockCredit) so stalls don't burn needs either. Rates
-    // halved 2026-12-16 (NEED_RATES): 80 hunger lasts ~22 min, 80 thirst
-    // ~15 min, against a 4 min day 1. At zero, health drains 1.2 a second.
+    // scaled with the longer day table (NEED_RATES): a Day 5+ cycle still
+    // costs about one water and one food. At zero, health drains 1.2 a second.
     const needDt = clockDt === undefined ? dt : clockDt;
     state.hunger = Math.max(0, state.hunger - NEED_RATES.hunger * needDt);
     state.thirst = Math.max(0, state.thirst - NEED_RATES.thirst * needDt);
@@ -11712,8 +11771,8 @@ function update(dt, clockDt) {
       hitAny = true;
     }
   }
-  // Entrance barricades and the burned car.
-  if (extraColliders.length) {
+  // Entrance barricades, the burned car, and walk-in building walls.
+  if (extraColliders.length || buildingWallColliders.length) {
     for (const o of offs) {
       const push = pushOutExtra(player.x + fx * o, player.y + fy * o, r);
       if (!push[2]) continue;
@@ -11722,6 +11781,24 @@ function update(dt, clockDt) {
       pushX += push[0]; pushY += push[1];
       hitAny = true;
     }
+  }
+  if (state.survival && canWalkIntoBuildings(player.type)) {
+    if (baseHouse) {
+      const assist = doorAssistDelta(baseHouse.spec, player.x, player.y, baseHouse.isDoorOpen());
+      player.x += assist.dx;
+      player.y += assist.dy;
+      const door = baseHouse.worldDoor();
+      const op = baseHouse.getOpening('front_door');
+      const day01 = survival ? Math.max(0, Math.min(1, survival.cycle / dayLengthFor(raidDayNow()))) : 0;
+      if (door && !(op && op.tier > 0) && !baseHouse.isDoorOpen()
+          && Math.hypot(player.x - door.x, player.y - door.y) < 1.7
+          && day01 < 0.75) {
+        baseHouseSetDoor(true);
+      }
+    }
+    const bAssist = buildingEntry.doorAssist(player.x, player.y);
+    player.x += bAssist.dx;
+    player.y += bAssist.dy;
   }
   // Impact loss once, on first contact: halving v every touching frame
   // pinned the rider against any wall (equilibrium ~0.1 m/s at 60 Hz, worse
@@ -12288,7 +12365,12 @@ function updateCamera(dt) {
     const sMinX = Math.min(px, px + dx * back) - M, sMaxX = Math.max(px, px + dx * back) + M;
     const sMinY = Math.min(py, py + dy * back) - M, sMaxY = Math.max(py, py + dy * back) + M;
     let hitT = Infinity;
-    for (const bb of town.buildingBB) {
+    const insideNow = (baseHouse && baseHouse.insideRoom && baseHouse.insideRoom(px, py))
+      || buildingEntry.insideBuilding(px, py);
+    for (let bi = 0; bi < town.buildingBB.length; bi++) {
+      const bb = town.buildingBB[bi];
+      if (insideNow && buildingEntry.isOpenIndex(bi)) continue;
+      if (insideNow && baseHouse && bi >= town.buildingBB.length - (window.__rsw.houseColliders || 0)) continue;
       if (bb[1] < sMinX || bb[0] > sMaxX || bb[3] < sMinY || bb[2] > sMaxY) continue;
       let t0 = 0, t1 = Infinity, ok = true;
       if (Math.abs(dx) < 1e-9) { if (px < bb[0] - M || px > bb[1] + M) ok = false; }
@@ -12312,8 +12394,12 @@ function updateCamera(dt) {
   // A roof rail puts the rider above the footprint, so the 2D wall ray would
   // pull the camera into the roof. Let the roof camera sit back and show the rail.
   const roofCam = !!(grind && grind.spot && grind.spot.roofAccess) || player.lift > 1.5;
+  const interiorCam = (!roofCam && state.survival) ? (
+    (baseHouse && houseInteriorCamera(baseHouse.spec, player))
+    || buildingEntry.interiorCamera(player)
+  ) : null;
   let camAz = baseAz;
-  const hitT = roofCam ? Infinity : rayBack(camAz);
+  const hitT = (roofCam || interiorCam) ? Infinity : rayBack(camAz);
   let allowedBack = hitT === Infinity ? back : Math.min(back, Math.max(0.02, hitT));
   // Backed against a wall: never push the camera through it (the old 0.85 m
   // floor did). Swing to the clearest open side first; only if boxed in on
@@ -12338,7 +12424,9 @@ function updateCamera(dt) {
   const closeIn = clamp(1 - allowedBack / Math.max(back, 0.001), 0, 1);
   const up = (0.85 + allowedBack * (0.2 + camLook.pitch * 0.6)) * (V.camH || 1) + closeIn * 1.1;
   const base = player.z + player.lift + trick.air;
-  const wantPos = [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
+  const wantPos = interiorCam
+    ? [interiorCam.camX, base + interiorCam.height, -interiorCam.camY]
+    : [px - fx * allowedBack, base + Math.max(0.65, up), pz - fz * allowedBack];
   const fhx = Math.sin(player.h), fhz = -Math.cos(player.h);
   // Keep the look-ahead point on the player side of the (possibly clamped)
   // camera: at a hard clamp with the orbit swung round, 0.35*dist of look-ahead
@@ -12367,7 +12455,7 @@ function updateCamera(dt) {
     const curD = Math.hypot(ox, oy);
     if (curD > 1e-6) {
       const offAz = Math.atan2(-ox / curD, -oy / curD);
-      const offHit = roofCam ? Infinity : rayBack(offAz);
+      const offHit = (roofCam || interiorCam) ? Infinity : rayBack(offAz);
       const offMax = offHit === Infinity ? allowedBack
         : Math.min(allowedBack, Math.max(0.02, offHit));
       if (curD > offMax) {
@@ -12645,6 +12733,18 @@ function createSwarm() {
     return true;
   }
   return { group, enemies, update, clear, hurtAt, listActors, spawnExtra, get active() { return active; } };
+}
+
+function reseatInteriorLoot() {
+  if (!survival) return [];
+  const buildings = Array.isArray(town.buildings) ? town.buildings.slice() : [];
+  buildingEntry.setBuildings(buildings);
+  let places = relocateLootIndoors(survival.lootPlaces || [], buildings, { houseSpec: HOME_1205_HOUSE_SPEC });
+  places = buildingEntry.bindLootToBuildings(places);
+  survival.lootPlaces = places;
+  if (lootDirector && typeof lootDirector.syncPlaces === 'function') lootDirector.syncPlaces(places);
+  if (survival.loot && typeof survival.loot.reseatPlaces === 'function') survival.loot.reseatPlaces(places);
+  return places;
 }
 
 function dayClockText(p) {
@@ -12932,6 +13032,7 @@ function initSurvival(poisData, siteData) {
     });
   } catch (e) { lootPlaces = []; }
   try { setupRoofAccess(lootPlaces); } catch (e) { /* roof access is best effort */ }
+  try { lootPlaces = relocateLootIndoors(lootPlaces, town.buildings, { houseSpec: HOME_1205_HOUSE_SPEC }); } catch (e) { /* keep outdoor caches */ }
   if (Array.isArray(lootPlaces) && lootPlaces.length) {
     try {
       lootDirector = createLootDirector({
@@ -13323,6 +13424,10 @@ function frame(t) {
     if (zoneScatter) zoneScatter.update(player);
     if (layoutVisual) layoutVisual.update(player.x, player.y);
     if (interiors) interiors.update(player.x, player.y);
+    if (state.survival) {
+      buildingEntry.update(player, player.type);
+      buildingWallColliders = buildingEntry.wallColliders();
+    }
     if (placement) placement.update(player.x, player.y);
     if (survival && state.survival) {
       syncSurvivalVisualTod();
@@ -13649,6 +13754,7 @@ fetch('town.json')
     } catch (err) {
       modelPack.warn('building-overrides', 'placement: ' + String((err && err.message) || err));
     }
+    try { reseatInteriorLoot(); } catch (e) { /* outdoor caches stay searchable */ }
     // Street dressing is added after the town-mesh capture and after the
     // Blender collision merge: it is a visual layer, not town geometry, and
     // must stay visible when the Blender map replaces the procedural town.
