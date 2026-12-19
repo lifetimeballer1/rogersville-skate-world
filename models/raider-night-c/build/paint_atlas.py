@@ -53,12 +53,12 @@ PAL = dict(
     # Raider C sheet: dark cap, dark cloth mask, bunched hood, slate-blue
     # jacket, olive/grey-green pack with leather bottom, brown boots.
     cap=H("43545B"), jacket=H("48606D"), hem=H("3E525C"), hood=H("405661"),
-    mask=H("44535B"), shirt=H("46545C"), glove=H("46545C"),
+    mask=H("405661"), shirt=H("46545C"), glove=H("46545C"),
     asphalt=H("55636A"), sage_dark=H("6E786C"), pack=H("758776"),
-    leather=H("7A6650"), boot=H("6B5A48"), sole=H("3E4A54"),
-    steel=H("8B939C"), gunmetal=H("526069"), scope=H("48545C"),
+    leather=H("7A6650"), boot=H("6B5A48"), sole=H("E2D0AA"),
+    steel=H("B9C0C8"), gunmetal=H("526069"), scope=H("48545C"),
     wood=H("7A5A3E"), lens=H("6C8CA0"),
-    skin=H("B5805A"), brow=H("4A3628"), eye=H("352A22"), hair=H("4E4236"),
+    skin=H("C9936B"), brow=H("4A3628"), eye=H("352A22"), hair=H("4E4236"),
 )
 
 # Lift the top band value on the dark cloth parts so the front-left 390x844
@@ -66,7 +66,10 @@ PAL = dict(
 TOP_LIFT = {
     "Jacket_Body": 16, "Jacket_Hem": 16, "Hood_Crown": 16, "Hood_Collar": 16,
     "Thigh_L": 16, "Thigh_R": 16, "Shin_L": 16, "Shin_R": 16,
-    "Trousers_Waist": 16, "Pack_Body": 12, "Mask_Face": 12, "Head": 8,
+    "Trousers_Waist": 16, "Pack_Body": 12, "Head": 8,
+    "Jacket_Sleeve_Upper_L": 24, "Jacket_Sleeve_Upper_R": 24,
+    "Jacket_Sleeve_Fore_L": 24, "Jacket_Sleeve_Fore_R": 24,
+    "Mits_L": 18, "Mits_R": 18, "Boot_L": 24, "Boot_R": 24,
 }
 _TOP_BOOST = 0
 
@@ -75,7 +78,7 @@ BASE = {
     "Trousers_Waist": PAL["asphalt"], "Thigh_L": PAL["asphalt"], "Thigh_R": PAL["asphalt"],
     "Shin_L": PAL["asphalt"], "Shin_R": PAL["asphalt"],
     "Boot_L": PAL["boot"], "Boot_R": PAL["boot"],
-    "Mits_L": PAL["glove"], "Mits_R": PAL["glove"],
+    "Mits_L": PAL["skin"], "Mits_R": PAL["skin"],
     "Jacket_Body": PAL["jacket"], "Jacket_Hem": PAL["hem"],
     "Jacket_Sleeve_Upper_L": PAL["jacket"], "Jacket_Sleeve_Upper_R": PAL["jacket"],
     "Jacket_Sleeve_Fore_L": PAL["jacket"], "Jacket_Sleeve_Fore_R": PAL["jacket"],
@@ -164,6 +167,15 @@ def fastener(r, u, v, base, s=0.055):
     r.rect(u - s * 0.55, v - s * 0.55, u + s * 0.55, v + s * 0.55, steel)
     r.line([(u - s * 0.55, v), (u + s * 0.55, v)], darken(steel, 30), 1.0)
     r.line([(u, v - s * 0.55), (u, v + s * 0.55)], darken(steel, 30), 1.0)
+
+
+def flap_buckle(r, u, v, base, s=0.06):
+    """Pack flap buckle with a dark frame and a small steel bar."""
+    frame = darken(base, 42)
+    r.rect(u - s, v - s, u + s, v + s, frame)
+    r.outline(u - s, v - s, u + s, v + s, darken(base, 54), 1.2)
+    r.rect(u - s * 0.58, v - s * 0.58, u + s * 0.58, v + s * 0.58, mix(PAL["steel"], base, 0.35))
+    r.line([(u - s * 0.58, v), (u + s * 0.58, v)], darken(base, 50), 1.1)
 
 
 def cloth_button(r, u, v, base, s=0.045):
@@ -295,7 +307,7 @@ def paint_region(name, key, r, base):
             sides_clean(r, base)
         return
     if name.startswith("Mits_"):
-        cuff = PAL["hood"]
+        cuff = lighten(PAL["hood"], _TOP_BOOST)
         bands(r, base)
         r.rect(0.0, 0.0, 1.0, 0.24, cuff)
         r.line([(0.0, 0.24), (1.0, 0.24)], darken(base, 34), 1.5)
@@ -372,14 +384,17 @@ def paint_region(name, key, r, base):
     # ----------------------------------------------------------- Gear_Hood --
     if name == "Hood_Crown":
         # baseball cap: 3 value bands (no horizontal mid seams -> no plaid
-        # grid), 6 narrow vertical panel seams, one brim/cuff band line at
-        # v ~0.78; brim face shares the tile
-        hi = lighten(base, 20 + _TOP_BOOST)
+        # grid), 3 panel seams at u 0.25 / 0.50 / 0.75, one brim/cuff band
+        # line at v ~0.78; the brim underside (bottom strip) is plain, no ticks
         lo = darken(base, 16)
+        if key == "bottom":
+            r.fill(lo)
+            return
+        hi = lighten(base, 20 + _TOP_BOOST)
         r.fill(base)
         r.rect(0.0, 0.0, 1.0, 0.30, hi)
         r.rect(0.0, 0.68, 1.0, 1.0, lo)
-        for u in (0.08, 0.24, 0.40, 0.56, 0.72, 0.88):
+        for u in (0.25, 0.50, 0.75):
             r.line([(u, 0.04), (u, 0.76)], darken(base, 24), 1.6)
         r.rect(0.0, 0.78, 1.0, 0.97, darken(base, 14))
         r.line([(0.0, 0.78), (1.0, 0.78)], darken(base, 34), 1.8)
@@ -415,8 +430,9 @@ def paint_region(name, key, r, base):
         return
     if name.startswith("Mask_Strap"):
         bands(r, base)
-        stitch_row(r, 0.30, base, 5, 0.16, 0.84)
-        stitch_row(r, 0.70, base, 5, 0.16, 0.84)
+        if key not in ("front", "back"):
+            stitch_row(r, 0.30, base, 5, 0.16, 0.84)
+            stitch_row(r, 0.70, base, 5, 0.16, 0.84)
         edge_lines(r, base)
         return
 
@@ -425,18 +441,15 @@ def paint_region(name, key, r, base):
         leather = PAL["leather"]
         bands(r, base)
         if key in ("back", "front"):
-            # crisp flap line, pocket outline, leather bottom band and 2 small
-            # steel flap buckles (real hardware; no steel on cloth)
+            # crisp leather bottom band, pocket outline, no seam grid and
+            # 2 dark-framed flap buckles (real hardware; no steel on cloth)
             r.rect(0.0, 0.76, 1.0, 1.0, leather)
             r.line([(0.0, 0.76), (1.0, 0.76)], darken(leather, 32), 1.6)
             r.outline(0.18, 0.24, 0.82, 0.70, darken(base, 34), 1.6)
-            seam_h(r, 0.24, base, 1.2)
-            seam_v(r, 0.30, base, 1.2)
-            seam_v(r, 0.70, base, 1.2)
             stitch_row(r, 0.70, base, 6, 0.22, 0.78)
             stitch_row(r, 0.18, base, 6, 0.22, 0.78)
-            fastener(r, 0.28, 0.34, base, 0.045)
-            fastener(r, 0.72, 0.34, base, 0.045)
+            flap_buckle(r, 0.28, 0.34, base)
+            flap_buckle(r, 0.72, 0.34, base)
         elif key in ("left", "right"):
             r.rect(0.0, 0.76, 1.0, 1.0, leather)
             r.line([(0.0, 0.76), (1.0, 0.76)], darken(leather, 32), 1.5)
@@ -463,11 +476,16 @@ def paint_region(name, key, r, base):
 
     # ----------------------------------------------------------- Gear_Rifle --
     if name == "R_Butt_Stock":
+        # dark rubber butt pad on the butt end (bottom strip + lower band)
+        if key == "bottom":
+            r.fill(darken(base, 30))
+            r.outline(0.10, 0.10, 0.90, 0.90, darken(base, 44), 1.2)
+            return
         bands(r, base)
-        r.rect(0.0, 0.0, 1.0, 0.12, darken(base, 30))
-        r.line([(0.0, 0.12), (1.0, 0.12)], darken(base, 40), 1.4)
+        r.rect(0.0, 0.86, 1.0, 1.0, darken(base, 30))
+        r.line([(0.0, 0.86), (1.0, 0.86)], darken(base, 40), 1.4)
         seam_h(r, 0.36, base, 1.2)
-        seam_h(r, 0.68, base, 1.2)
+        seam_h(r, 0.62, base, 1.2)
         if key in ("left", "right"):
             r.outline(0.20, 0.24, 0.80, 0.76, darken(base, 30), 1.2)
         elif key == "front":

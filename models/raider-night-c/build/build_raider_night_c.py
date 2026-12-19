@@ -352,6 +352,8 @@ def prof(kind, t):
         return 0.70 + 0.32 * max(0.0, math.sin(math.pi * t)) ** 0.75
     if kind == "boot":
         return 1.0 - 0.34 * (t ** 1.2)
+    if kind == "stock":
+        return 1.0 - 0.32 * t
     if kind == "box":
         return 0.96 + 0.04 * math.sin(math.pi * t)
     raise KeyError(kind)
@@ -383,7 +385,7 @@ SIMPLE = {
     "Pack_Straps_L": (4, 4, "Z", 8.0, "fan", "box"),
     "Strap_Buckle_1": (4, 3, "Z", 8.0, "fan", "box"),
     # Gear_Rifle (5 parts, 240 tris; 216 hull + 24 detail R_Scope_Lens)
-    "R_Butt_Stock": (4, 6, "Z", 8.0, "fan", "box"),
+    "R_Butt_Stock": (4, 6, "Z", 8.0, "fan", "stock"),
     "R_Receiver": (4, 7, "Z", 8.0, "fan", "box"),
     "R_Scope": (8, 3, "Z", 2.0, "fan", "cyl"),
     "R_Barrel": (8, 4, "Z", 2.0, "fan", "cyl"),

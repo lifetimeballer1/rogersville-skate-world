@@ -35,17 +35,17 @@ CLIPCHECK Victory     frames=(0, 42) minZ=0.00100 paint=0.00100 ink=0.00100 wors
 ALIAS SkateCruise <- SkateGlide frames=(0.0, 24.0)
 ALIAS Ollie       <- SkateOllie frames=(0.0, 24.0)
 ALIAS Fall        <- Bail frames=(0.0, 40.0)
-SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.blend 380142 bytes
+SAVED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.blend 380036 bytes
 GROUP Body           parts=18 tris=2680 bbox x -0.370..0.370 y -0.190..0.180 z 0.000..1.770
 GROUP Gear_Hood      parts= 5 tris= 264 bbox x -0.150..0.150 y -0.180..0.160 z 1.485..1.860
 GROUP Gear_Pack      parts= 5 tris= 352 bbox x -0.170..0.170 y -0.400..0.190 z 1.000..1.460
-GROUP Gear_Rifle     parts= 5 tris= 240 bbox x 0.177..0.270 y -0.420..-0.330 z 0.960..1.860
+GROUP Gear_Rifle     parts= 5 tris= 240 bbox x 0.177..0.280 y -0.420..-0.330 z 0.960..1.860
 PAINT bbox x -0.3700..0.3700 y -0.4200..0.1900 z 0.0000..1.8600
-INK bbox x -0.384..0.384 y -0.432..0.202 z 0.000..1.872 tris=3512 verts=1822
+INK bbox x -0.384..0.384 y -0.433..0.202 z 0.000..1.872 tris=3512 verts=1822
 EXPORT dropped kwargs: []
-EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.glb 567604 bytes (554.3 KB) sha256=05682c8012e301b11680714882f926a48afcb6b3d9eeb2c7cdcabb6265145737
+EXPORTED C:/Users/Bubs/.config/freebuff-desktop/local-projects/11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\raider-night-c\raider-night-c.glb 564880 bytes (551.6 KB) sha256=0ad838c9c7630e4b53914377c7d3e6c6409dcf1b66fd458d45663c70346d8820
 GLBCHECK mat_raider-night-c specularFactor=0.200 roughness=0.950 | ink specular=0.000 roughness=1.000 | meshes=5
-PARTS 33 tris 3536 bounds x -0.370..0.370 y 0.00..1.86 z -0.19..0.42 glb 567604 B
+PARTS 33 tris 3536 bounds x -0.370..0.370 y 0.00..1.86 z -0.19..0.42 glb 564880 B
 TILES 33 used_h 736 GLB nodes 26 bones 19 clips 17 mats 2
 MATS mat_raider-night-c specularFactor 0.200 roughness 0.950 | ink specular 0.000 roughness 1.000
 LUMA saved PNG PIL min 49 Rec.709 min 48.68 worst tile Head 49.00/48.68 dark PIL min 49

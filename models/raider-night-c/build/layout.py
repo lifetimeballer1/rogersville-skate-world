@@ -50,9 +50,9 @@ PARTS = [
     # ---------------- RaiderNightC_Gear_Rifle (5 rows, 240 tris; 216 hull + 24 detail) ----------------
     ("R_Butt_Stock", "Gear_Rifle", (0.055, 0.30, 0.09), (0.205, 1.11, 0.375), {"chest": 0.7, "spine": 0.3}, True, 96, "default", None),
     ("R_Receiver", "Gear_Rifle", (0.05, 0.28, 0.07), (0.205, 1.40, 0.38), {"chest": 0.7, "spine": 0.3}, True, 96, "default", None),
-    ("R_Scope", "Gear_Rifle", (0.046, 0.23, 0.046), (0.247, 1.44, 0.38), {"chest": 0.7, "spine": 0.3}, True, 96, "default", None),
+    ("R_Scope", "Gear_Rifle", (0.046, 0.23, 0.046), (0.257, 1.44, 0.38), {"chest": 0.7, "spine": 0.3}, True, 96, "default", None),
     ("R_Barrel", "Gear_Rifle", (0.032, 0.32, 0.032), (0.208, 1.70, 0.385), {"chest": 0.7, "spine": 0.3}, True, 64, "default", None),
-    ("R_Scope_Lens", "Gear_Rifle", (0.032, 0.012, 0.032), (0.247, 1.561, 0.38), {"chest": 0.7, "spine": 0.3}, False, 64, "default", None),
+    ("R_Scope_Lens", "Gear_Rifle", (0.032, 0.012, 0.032), (0.257, 1.561, 0.38), {"chest": 0.7, "spine": 0.3}, False, 64, "default", None),
 ]
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
