@@ -108,7 +108,7 @@ Five parts. Two points each. Total out of 10.
 | Count | Exact. +1 or -1 is **wrong count**. A mirror pair counts as 2 (e.g. 2 bay-head lamps, not 1). |
 | Size | Tolerance +-0.15 m or +-10 %, whichever is larger. Outside = **wrong size** (P2). Outside 2x tolerance = **fail** (P1). Building width/depth: +-3 %. |
 | Place | Tolerance +-3 % of the wall length or +-0.15 m, whichever is larger. Outside = **wrong place** (P2). Outside 2x tolerance = **fail** (P1). |
-| Height | +-0.15 m above the apron. Capped by the gate windows: parapet 4.95-6.05 m, tower top 8.10-9.90 m. |
+| Height | +-0.15 m above the apron. Capped by the gate windows: main parapet 6.48-7.92 m, tower top 10.44-12.76 m (sheet height lines +-10 %). |
 | Missing | Not in the GLB and not in the atlas. A 3D feature shown only in paint (lamp, downspout, lintel, step) is **missing**; paint-only is allowed for flat art only (sign, shield, numerals, hatch). |
 | Painted only | Flat art present in the atlas, no geometry needed. Allowed: sign band, shield, numerals, hatch, stains. Not allowed for: lamps, boxes, steps, lintels, pipes, doors, windows. |
 | Wrong shape | Form differs from the sheet: gable instead of flat parapet, closed bay 2, round or wrong tower, wrong door panel count. P1. |
@@ -119,7 +119,7 @@ Five parts. Two points each. Total out of 10.
 
 Apply in this order. Record every resolution in the decision log.
 
-1. **Gate window wins.** Footprint and height windows (Section 4, G11) beat the sheet, the README table and the old model.
+1. **Gate window wins.** Footprint windows (Section 4, G11) beat the sheet, the README table and the old model. Height windows are the sheet's own height lines +-10 %; a README height row is updated to the sheet in the rebuild PR and is not a gate source.
 2. **Sheet vs sheet:** hero elevation 01 > views 02 and 03 > note text. The 01 front elevation is the hero view.
 3. **Sheet is silent** (no rear elevation, no roof plan): keep the old model's openings (count and place) on that wall, and finish the wall to this doc's style. Record it.
 4. **Old model is not the reference.** Old-only features (gable, chimney, gable vent, narrow 3.44 m bays) are dropped. Old mesh names are kept as empties at their bbox centres (contract).
@@ -148,17 +148,17 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 
 | ID | Feature | Count | Size (sheet est.) | Position | Must | Missing / wrong size / wrong place test |
 |---|---|---|---|---|---|---|
-| FS-01 | Front wall, brick, flat parapet | 1 | 18.4 m wide = 100 % W; parapet 7.2 m (model 4.95-6.05) | full front | must | Front face not one plane, or width outside G11 window. |
-| FS-02 | Bay 1 opening + closed sectional door | 1 | opening 6.0 x 4.2 m (32.6 % W x 58 % H); door 4 cols x 5 rows; panes row 1 (4) and row 3 (4, broken); numeral "1" x2 (row 2 and row 4, col 2) | x 0.0-6.0 (0-33 %); opening top 4.25 m | must | Door closed is right. Wrong panel count, one numeral, door narrower than 5.5 m or wider than 6.3 m on a 17 m build (scaled), glass rows missing = wrong shape. |
+| FS-01 | Front wall, brick, flat parapet | 1 | 18.4 m wide = 100 % W; parapet 7.2 m (model 6.48-7.92) | full front | must | Front face not one plane, or width outside G11 window. |
+| FS-02 | Bay 1 opening + closed sectional door | 1 | opening 6.0 x 4.2 m (32.6 % W x 58 % H); door 5 cols x 5 rows; panes row 3 only (5 dark panes, broken); numeral "1" x2 (row 2 and row 4, middle col) | x 0.0-6.0 (0-33 %, corner pier <= 0.5 m); opening top 4.25 m; sill at apron | must | Door closed is right. Grid not 5 x 5, panes not in row 3, or one numeral missing = wrong shape. Left edge > 1.0 m from the corner, or door outside 5.4-6.2 m (scaled) = wrong place / wrong size. Bay sill raised > 0.15 m off the apron = wrong place. |
 | FS-03 | Bay 2 opening + raised sectional door | 1 | opening 6.2 x 4.2 m (33.7 % W); door raised: lower edge 2.9 m above apron (rows 1-2 visible: panes row 1, numeral "2" row 2); dark recess 6.2 x 2.8 m min with faded red truck silhouette + hose rack | x 7.4-13.6 (40-74 %); top 4.25 m | must | Door closed or flush with bay 1 = wrong shape (P1). Lower edge off > 0.2 m = wrong size. No dark recess or no truck read = missing. |
 | FS-04 | Pier between bays, brick | 1 | 1.5 m (8 % W) | x 6.0-7.4 (33-40 %) | must | Pier < 1.0 m or > 2.0 m (on 17 m build, scaled) = wrong size. |
 | FS-05 | Right wall section (door, window, boxes) | 1 | 4.8 m (26 % W) | x 13.6-18.4 (74-100 %) | must | Section narrower than 4.0 m (scaled) = wrong size. |
 | FS-06 | Bay head lintels, stone/cream | 2 | 0.30 h x (opening + 0.4) w | over each bay head, 4.25-4.55 m | must | Missing lintel or flat paint only (no depth) = missing. |
-| FS-07 | Bay head lamps, hooded | 4 | 0.25 dia | 2 per head, one near each end, 4.25-4.5 m | must | Count != 4 = wrong count. Paint-only = missing. |
+| FS-07 | Bay head lamps, hooded | 2 | 0.25 dia | 1 per head, centred, at 4.25-4.5 m | must | Count != 2 = wrong count. Paint-only = missing. |
 | FS-08 | Sign band "FIRE STATION No. 2" | 1 | 10.8 x 0.70 m (59 % W) | x 1.3-12.2 (7-66 %), 5.0-5.7 m | must | Wrong text ("No.2" colour, spacing, order), band off > 0.3 m or < 9.5 m wide (scaled), or missing = wrong size/shape. Text other than sheet wording = G10 fail. |
 | FS-09 | Shield panel (cream panel, red Maltese cross, round centre) | 1 | 4.0 x 1.05 m (22 % W) | x 4.6-8.6 (25-47 %), 6.0-7.05 m on centre block | must | Missing, or emblem not a Maltese cross with round centre, or letters added = wrong shape / G10. |
 | FS-10 | Stepped parapet: SW corner pier | 1 | 2.4 m wide, top 7.2 m | x 0-2.4 (0-13 %) | must | Flat parapet (no step) = wrong shape. |
-| FS-11 | Stepped parapet: centre raised block | 1 | 4.6 m wide, top 7.9 m (0.7 above main); stone coping | x 4.4-9.0 (24-49 %) | must | Block missing or not above main parapet = wrong shape. Top > 6.05 m with pier = G11 fail. |
+| FS-11 | Stepped parapet: centre raised block | 1 | 4.6 m wide, top 7.9 m (0.7 above main); stone coping | x 4.4-9.0 (24-49 %) | must | Block missing or not above main parapet = wrong shape. Model max Y > tower top or parapet top outside 6.48-7.92 m = G11 fail. |
 | FS-12 | Stepped parapet: right step + SE corner pier | 2 | step 0.9 m wide top 7.6 m; SE pier 1.0 m wide top 7.4 m | step x 13.5-14.4 (73-78 %); pier x 17.4-18.4 (95-100 %) | must | SE pier missing or lower than adjacent wall = wrong shape (P2). |
 | FS-13 | Pedestrian door, double leaf, green-grey, glazed upper half, original hardware | 1 | 1.85 x 2.2 m (two 0.9 leaves); stone lintel 0.25 h | x 15.3-17.15 (83-93 %); sill +0.3 m | must | Single leaf, no glazing, wrong colour, or no handles = wrong shape. Off > 0.2 m = wrong place. |
 | FS-14 | Pedestrian door steps, concrete | 2 | 1.2 w x 0.30 d x 0.15 h each | at door threshold | must | Missing steps (door floats) = missing. |
@@ -174,11 +174,11 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 |---|---|---|---|---|---|---|
 | FS-20 | Flat roof, no gable, no chimney, no flag | 1 | roof top inside parapet; no flag | full top | must | Gable, chimney, gable vent or flag present = wrong shape (P1). Near-black roof = G9 fail. |
 | FS-21 | Frayed rope, hanging from roof edge | 1 | dia about 0.04 m, drop 1.0-1.5 m | front or west edge near the corner | optional | Missing = P3. |
-| FS-22 | Hose tower shaft, square, brick | 1 | 2.6 x 2.6 m footprint (14 % W); shaft to 79 % of tower top | rear-left (NW) corner | must | Tower not square, footprint < 2.0 or > 3.2 m, or not at NW corner = wrong shape/place. Tower top outside 8.10-9.90 = G11 fail. |
+| FS-22 | Hose tower shaft, square, brick | 1 | 2.6 x 2.6 m footprint (14 % W); shaft to 79 % of tower top | rear-left (NW) corner | must | Tower not square, footprint < 2.0 or > 3.2 m, or not at NW corner = wrong shape/place. Tower top outside 10.44-12.76 m = G11 fail. |
 | FS-23 | Tower louver vents, louvered slats | 2 | 0.9 w x 1.4 h; 4-6 slats each | south face + west face near top, 66-78 % of tower top | must | Count != 2, slats painted as a flat rectangle, or vents at wrong face = wrong count / shape. |
 | FS-24 | Tower gallery: open railed platform | 1 | floor slab/coping 0.25 h; pipe railing 1.0 h, 4 posts per side + top rail + mid rail | floor at 79 % of tower top, railing to 90 % | must | Closed box or no railing = wrong shape. |
 | FS-25 | Tower drum/tank | 1 | cylinder dia 1.7 x 1.6 h, hoops | centre of gallery | must | Missing = P2. |
-| FS-26 | Tower roof: pyramidal/hip metal roof, overhang, finial | 1 | eaves 2.8 x 2.8 m; fascia 0.35; finial rod + ball | eaves at 90 % of tower top, apex = tower top | must | Flat cap instead of pyramid, no overhang, no finial = wrong shape. Apex outside 8.10-9.90 = G11 fail. |
+| FS-26 | Tower roof: pyramidal/hip metal roof, overhang, finial | 1 | eaves 2.8 x 2.8 m; fascia 0.35; finial rod + ball | eaves at 90 % of tower top, apex = tower top | must | Flat cap instead of pyramid, no overhang, no finial = wrong shape. Apex outside 10.44-12.76 m = G11 fail. |
 | FS-27 | Tower shaft small openings (west face) | 2 | vent 0.4 x 0.5 m at about 4.2 m; hatch 0.6 x 0.8 m dark at 2.6-3.4 m | west face | must | Both missing = P2. |
 | FS-28 | Tower stone bands | 2 | 0.25 h, 0.10 proud | at about 6.2 m and under gallery (8.3 m sheet) | must | Missing = P3. |
 
@@ -195,8 +195,8 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 | FS-35 | Tall sash window 2, stone lintel + sill | 1 | 1.0 x 1.7 m | 9.0-10.0 m (56-62 %), sill 1.4 m | must | As FS-34. |
 | FS-36 | Door 2, plain grey, stone lintel + steps | 1 | 1.0 x 2.1 m; 2 steps | 12.6-13.6 m (78-85 %); lamp above at 2.6 m | must | Missing door 2 (old model had 1 east door only) = P1. |
 | FS-37 | Downspout 2 + hopper + shoe | 1 | as FS-29 | NE corner, x 16.0 m | must | Missing = P2. |
-| FS-38 | Generator (diesel, silent) | 1 | 1.8 x 1.3 x 0.9 m | against wall, about 3.2-5.0 m | not built | Prop. Wall behind must be finished. |
-| FS-39 | Fuel tank (diesel, capped, rust) on 2 saddles | 1 | 2.6 long x 1.0 dia | against wall, about 6.0-8.6 m | not built | Prop. Wall behind + the 2 windows above must be right. |
+| FS-38 | Generator (diesel, silent) on pad | 1 | 1.8 x 1.3 x 0.9 m | against wall, about 3.2-5.0 m | optional | Not required (scene prop). Allowed as fixed kit only if it stays inside the footprint rect (G11) and the wall behind is finished. If it would push W or D out of the window, leave it out. |
+| FS-39 | Fuel tank (diesel, capped, rust) on 2 saddles | 1 | 2.6 long x 1.0 dia | against wall, about 6.0-8.6 m | optional | As FS-38. The 2 windows above must be right whether or not the tank is built. |
 | FS-40 | Training yard: chain-link fence, scaffold tower, low walls, props, pole, hydrant | - | fence about 2.0-2.2 m; scaffold about 6 m | east of the building | not built | Separate level asset. Hydrant and pole are scene props. |
 
 #### West side and back (sheet 02; back from old model by 3.3 rule 3)
@@ -214,14 +214,14 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 
 #### Counts to check at a glance
 
-2 bay doors (1 closed, 1 raised) - 5 person doors (front double, east 2, west 1, back 1) - 8 windows (front upper 1, east tall 2, west tall 2, west small 1, back 2) - 1 wall louver - 4 bay-head lamps + 3 gooseneck lamps - 2 downspouts with hoppers - 1 alarm box - 1 mailbox - 1 sign band - 1 shield - 3 numerals ("1" x2, "2" x1) - 1 tower (2 top louvers, 2 small openings, gallery, drum, roof, finial) - stone plinth and copings on all sides.
+2 bay doors (1 closed, 1 raised) - 5 person doors (front double, east 2, west 1, back 1) - 8 windows (front upper 1, east tall 2, west tall 2, west small 1, back 2) - 1 wall louver - 2 bay-head lamps + 3 gooseneck lamps - 2 downspouts with hoppers - 1 alarm box - 1 mailbox - 1 sign band - 1 Maltese-cross emblem - 3 numerals ("1" x2, "2" x1) - 1 tower (2 top louvers, 2 small openings, gallery, drum, roof, finial) - stone plinth and copings on all sides.
 
 ### 3.6 Sheet elements that are not in the building model
 
 | Sheet element | Where | Why not built |
 |---|---|---|
-| Generator | East wall | Scene prop. The old model has none. A 1.0-1.2 m deep box against the east wall breaks the 17.60 m width window. |
-| Fuel tank on saddles | East wall | Scene prop, same reason. |
+| Generator | East wall | Scene prop, optional kit (FS-38). Allowed only inside the footprint rect; the old model has none. |
+| Fuel tank on saddles | East wall | Scene prop, optional kit (FS-39). Same rule. |
 | Hydrant, utility pole, skateboard, helmet, turnout coat, boots, hose, axe, extinguisher | 02, 05 | Prop studies / scene props. |
 | Training yard fence, scaffold tower, low walls | 03 | Separate level asset. |
 | Truck | 01, 04 | Interior. Read from the street as a painted silhouette in the bay 2 recess (FS-03). |
@@ -233,13 +233,13 @@ Sheet estimates in metres (+-0.15 m unless marked). Model target applies Section
 
 | ID | Trap | Resolution |
 |---|---|---|
-| T1 | Sheet is 18.4 x 16.1 m with 7.2 m parapet and 11.6 m tower. README says 16 x 12 m, height 5.5 m, tower 9.0 m. Old model is 17.186 x 11.14 x 8.96 m. Panels are not to uniform scale. | Gate windows win: W 15.47-17.60, D 10.80-12.25, parapet 4.95-6.05, tower top 8.10-9.90. Keep sheet fractions and person-scale sizes. Record px/m per panel (3.4). |
+| T1 | Sheet is 18.4 x 16.1 m with 7.2 m parapet and 11.6 m tower. README says 16 x 12 m, height 5.5 m, tower 9.0 m. Old model is 17.186 x 11.14 x 8.96 m. Panels are not to uniform scale. | Footprint windows win: W 15.47-17.60, D 10.80-12.25. Heights are the sheet's own height lines +-10 %: parapet 6.48-7.92 m, tower top 10.44-12.76 m (the old README row 5.5/9.0 was not a sheet number). Keep sheet fractions and person-scale sizes. Record px/m per panel (3.4). |
 | T2 | View 01 shows bay 2 raised and open with the truck inside. View 02 shows both bays closed. | 01 wins: bay 2 raised (FS-03). |
-| T3 | View 01 bay 1: 4 cols x 5 rows, panes in rows 1 and 3, numeral "1" twice. Note text and view 02: 4x4, one pane row, one numeral. | 01 wins: 4 x 5, panes rows 1 and 3, "1" twice; bay 2 shows rows 1-2 with "2". |
+| T3 | View 01 bay 1: 5 cols x 5 rows, panes in row 3, numeral "1" twice. Note text and view 02: 4x4, one pane row, one numeral. | 01 wins: 5 x 5, panes row 3, "1" twice; bay 2 shows rows 1-2 with "2". |
 | T4 | Old model has a gable roof (ridge 6.55 m), chimney and gable vent. Sheet has a flat roof, stepped parapet, no chimney, no gable vent. | Sheet wins. Old names (Roof_L, Roof_R, Roof_Ridge, Chimney_*, Vent_*, ...) stay as empties. |
 | T5 | Old model has 1 east door and 2 east windows. Sheet east has 2 doors, 2 windows, 1 louver, 2 downspouts. Sheet west has 2 tall + 1 small window + 1 rear door (old had 2 west windows). | Sheet wins. |
 | T6 | Sheet bays are 6.0-6.2 m wide (about 1/3 W each). Old bays are 3.44 m. | Sheet fractions win: bay 1 32.6 % W, bay 2 33.7 % W (scaled to built W). |
-| T7 | Old tower is a closed shaft 2.2 x 2.2 m to 8.20 m + cap + low roof (8.96 m). Sheet tower has an open railed gallery, drum and pyramidal roof at 11.6 m. | Sheet form wins. Clamp top to 8.10-9.90 m by scaling tower features as % of tower top (FS-22 to FS-28). |
+| T7 | Old tower is a closed shaft 2.2 x 2.2 m to 8.20 m + cap + low roof (8.96 m). Sheet tower has an open railed gallery, drum and pyramidal roof at 11.6 m. | Sheet form wins. Tower top window 10.44-12.76 m (sheet 11.6 m +-10 %); scale tower features as % of tower top (FS-22 to FS-28). |
 | T8 | No rear elevation on the sheet. | Keep old back door + 2 back windows. Finish the wall (FS-44, G13). |
 | T9 | No roof plan on the sheet. | Flat roof top, mid-tone per G9, copings, tower. No flag ("flat roof, no flag"). |
 | T10 | Scale props (skateboard, rope, hydrant) and notes on the sheet. | Not lettering. Props not built; rope optional (FS-21). |
@@ -263,9 +263,9 @@ Any value outside the window = gates part 0 and verdict FAIL. No averaging. The 
 | G6 | GLB size | < 1.2 MB (1,228,800 B) | >= 1.5 MB (1,572,864 B / 1,536 KB), or non-plain GLB (Draco/meshopt) | file size, GLB header |
 | G7 | Atlas | one 1024x1024 sRGB PNG, identical to the embedded image; 3 flat value bands (light/mid/dark) on every material tile; clean ordered ink hatch on the dark band only; flat-art tiles 3 tones, no hatch; zero dirty helpers | not one 1024 atlas, dirty helper on a main tile (wavy hatch, blobs, wear, ellipses, grain, cracks, streaks), broad tile with < 3 tones | atlas PNG inspect + compare against embedded |
 | G8 | Atlas PIL L | min >= 44 (0 px under 44) **and** mean 100.0-110.0 | min < 44 (any px), or mean outside 95.0-115.0 | Python PIL `convert('L')` histogram on the atlas PNG. Rec.709 mean and min recorded, not gated. |
-| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night 0.86 no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the roof top in the night roof shot. Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
+| G9 | Near-black roof | roof tile PIL L min >= 60, mean >= 95; Night preset no-lift roof-plane median >= 22 with >= 55 % of roof pixels > 18 | roof tile min < 50 or mean < 85, or night median < 20, or < 50 % above 18 | atlas roof tile histogram + pixel mask of the roof top in the night roof shot. Precedent: bank Roof tile 62/194/133.1; fixed plane night median 22.1, 61.9 % > 18; old base-house failed at 5.0, 23.8 % > 18. |
 | G10 | Lettering | only the original sign art: "FIRE STATION No. 2", numerals "1" and "2", shield emblem without added letters | any other letter or digit on any side or on the roof | atlas + all four side shots + roof shot |
-| G11 | Footprint and bounds | W 15.47-17.60 m, D 10.80-12.25 m, parapet top 4.95-6.05 m, tower top 8.10-9.90 m; origin centre x/z +-0.002, min y 0 +-0.002 | outside any window or off origin | paint bounds (verify_game_glb), GLB accessor min/max |
+| G11 | Footprint and bounds | W 15.47-17.60 m, D 10.80-12.25 m (old model +-10 % and README footprint +-10 %); heights from the sheet's own height lines +-10 %: main parapet top 6.48-7.92 m (sheet 7.2 m; raised steps may rise to the model max Y, which stays <= tower top); tower top 10.44-12.76 m (sheet 11.6 m); origin centre x/z +-0.002, min y 0 +-0.002. A README height row is not a gate source: the rebuild PR updates it to the sheet, and the audit checks it against the measured model. | outside any window or off origin | paint bounds, GLB accessor min/max |
 | G12 | No baked ground pads | no terrain, road, sidewalk, apron or grass outside the footprint rect; weeds/tufts only on the building or inside the rect; skips <= 0.20 m; hull part min dim >= 0.064 m; gap <= 0.020 m | any ground geometry outside the rect (paint bounds) | paint bounds, hull manifest, gap check |
 | G13 | Four sides finished | every side has brick, stone plinth, stone coping and ink; no bare, empty or placeholder face | any side bare or unfinished | 4 side shots + atlas |
 | G14 | Node names and manifest | all 155 old mesh names kept as empties at bbox centres (or a documented mapping); `models/manifest.json` entry has the new bytes and SHA; `buildingOverrides.report()` lists the row with no warning | a name missing, manifest stale, or a warning for the id | `verify_game_glb.py`, manifest, probe log |
@@ -282,7 +282,7 @@ Clean ordered ink hatch lines on the dark value band only. Allowed on roof, wall
 
 ## 5. Phone evidence (390x844)
 
-All renders are 390x844 portrait PNG. Put them in `renders/<id>/` with these names. Day = Noon 1.0. Night = Night preset, exposure 0.86, no lift. Use the real `/index.html` for the probe shots. Renders from a standalone viewer must use the same lights and presets as the game.
+All renders are 390x844 portrait PNG. Put them in `renders/<id>/` with these names. Day = Noon preset (exposure 0.94). Night = Night preset, no lift (the game preset from `web/visual_grade.js`: exposure 0.97 on base 2be9b1f; 0.86 on older bases). Use the real `/index.html` for the probe shots. Renders from a standalone viewer must use the same lights and presets as the game.
 
 ### 5.1 Shots (E1-E3)
 
@@ -328,7 +328,7 @@ Checks: (1) flat roof, no gable/chimney/vent/flag; (2) stepped parapet + copings
 
 ### 6.2 Doors
 
-Checks: (1) bay 1 closed door: 4 x 5 rows, panes rows 1 and 3, "1" twice, 2 hooded lamps on the head; (2) bay 2 raised door: lower edge, 2 rows, "2", dark recess, truck silhouette + hose rack read; (3) front pedestrian double door: glazing, hardware, lintel, 2 steps; (4) east door 1 (green, glazed) and door 2 (grey), west rear door, back door (old place), all with lintels and steps; (5) lamps, alarm box, mailbox, conduit present as geometry; door counts match 3.5.
+Checks: (1) bay 1 closed door: 5 x 5 rows, panes row 3, "1" twice, 1 hooded lamp centred on the head; (2) bay 2 raised door: lower edge, 2 rows, "2", dark recess, truck silhouette + hose rack read; (3) front pedestrian double door: glazing, hardware, lintel, 2 steps; (4) east door 1 (green, glazed) and door 2 (grey), west rear door, back door (old place), all with lintels and steps; (5) lamps, alarm box, mailbox, conduit present as geometry; door counts match 3.5.
 
 ### 6.3 Walls
 
@@ -370,7 +370,7 @@ Each line: `[region] [feature] [what is wrong] - sheet ref - measured vs require
 Examples at the new bar:
 
 - "doors - bay 2: door is closed and flush with bay 1 - FS-03 - recess 0 m vs 2.8 m high, truck not visible. Raise the leaf to 2.9 m, open the recess, paint the truck silhouette and hose rack on the inner back wall."
-- "roof - tower: closed cap at 8.96 m, no gallery - FS-24, FS-26 - railing 0 m vs 1.0 m, drum absent. Build the open gallery (4 posts per side, top rail + mid rail), drum dia 1.7 x 1.6 m, pyramidal roof with finial, top inside 8.10-9.90 m."
+- "roof - tower: closed cap at 8.96 m, no gallery - FS-24, FS-26 - railing 0 m vs 1.0 m, drum absent. Build the open gallery (4 posts per side, top rail + mid rail), drum dia 1.7 x 1.6 m, pyramidal roof with finial, top inside 10.44-12.76 m."
 - "walls - atlas: mean PIL L 96.2 vs 100.0-110.0; roof tile min 41 vs >= 60. Lift the mid band and the roof tile; keep 0 px under 44."
 - "doors - east side: one door, two windows - FS-36 - door 2 absent at 12.6-13.6 m. Add door 2 (1.0 x 2.1 m, grey, lintel, 2 steps, lamp at 2.6 m)."
 
