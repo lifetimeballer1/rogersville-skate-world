@@ -56,7 +56,29 @@ const SURFACE_LIFT_M = 0.06; // above ground and above the road ribbon (+0.02)
 const NODE_REACH_M = 6;
 const SEARCH_KEEP_M = 14;
 const PROMPT_REACH_M = 9.0;
-const MAX_CALLS = 6;
+
+// Route-stop marker treatment (2026-12-19): the 11 pinned travel beats on
+// the 1295 -> Strip drive (ids route-stop-*) get a diegetic roadside marker
+// so they read at skating/driving distance instead of a low toolbox lost in
+// grass: a weathered leaning post, a faded-orange reflector plate crossed
+// at its top (readable from any approach angle), and a worn dirt patch
+// where the grass is trampled flat. Their existing amber beacon instance
+// is also scaled up. No new models, textures or lights: three instanced
+// meshes total (posts / plates / patches), ~600 triangles for all 11 stops.
+// Guard-tested in tests/js/route_stop_markers_test.mjs.
+export const ROUTE_STOP_MARKER = Object.freeze({
+  postHeightM: 2.3,
+  postOffsetM: 0.9, // beside the loot prop, never through it
+  plateWidthM: 0.56,
+  plateHeightM: 0.38,
+  plateCentreM: 2.02,
+  patchRadiusM: 1.5,
+  beaconBeamScaleXZ: 1.9,
+  beaconBeamScaleY: 1.15,
+  beaconDiamondScale: 1.5,
+  drawCalls: 3,
+  maxTriangles: 700,
+});
 
 // ------------------------------------------------------------ small maths --
 
@@ -325,6 +347,7 @@ export function createScavenge(options = {}) {
         kind: visualKindFor(pl, i),
         placeKind: pl.kind || 'container',
         placeId,
+        routeStop: placeId.startsWith('route-stop-'),
         placeLabel: pl.label || '',
         access: pl.access === 'roof' ? 'roof' : 'ground',
         roofHeight: Number.isFinite(Number(pl.roofHeight)) ? Number(pl.roofHeight) : 3.2,
@@ -345,6 +368,7 @@ export function createScavenge(options = {}) {
         kind: n && LOOT_KINDS.includes(n.kind) ? n.kind : wrappingText(LOOT_KINDS, i),
         placeKind: null,
         placeId: 'node:' + i,
+        routeStop: false,
         placeLabel: '',
         access: 'ground',
         roofHeight: 0,
@@ -454,12 +478,30 @@ export function createScavenge(options = {}) {
   beaconDias.frustumCulled = false;
   group.add(beaconBeams, beaconDias);
   const beaconMatrix = new THREE.Matrix4();
+  const beaconPos = new THREE.Vector3();
+  const beaconQuat = new THREE.Quaternion();
+  const beaconScale = new THREE.Vector3();
   function setBeacon(node) {
     const i = list.indexOf(node);
     if (i < 0) return;
     if (node.empty) {
       beaconMatrix.makeScale(0, 0, 0);
       beaconBeams.setMatrixAt(i, beaconMatrix);
+      beaconDias.setMatrixAt(i, beaconMatrix);
+    } else if (node.routeStop) {
+      // Travel beats read from further off: same two instanced meshes, just
+      // a wider/taller beam instance and a bigger diamond. Zero extra draws.
+      const z = groundZ(node.x, node.y) + placeOffset(node);
+      const beamH = 3.4 * ROUTE_STOP_MARKER.beaconBeamScaleY;
+      beaconPos.set(node.x, z + beamH / 2, -node.y);
+      beaconScale.set(ROUTE_STOP_MARKER.beaconBeamScaleXZ,
+        ROUTE_STOP_MARKER.beaconBeamScaleY, ROUTE_STOP_MARKER.beaconBeamScaleXZ);
+      beaconMatrix.compose(beaconPos, beaconQuat, beaconScale);
+      beaconBeams.setMatrixAt(i, beaconMatrix);
+      const dia = ROUTE_STOP_MARKER.beaconDiamondScale;
+      beaconPos.set(node.x, z + beamH + 0.16 + 0.34 * dia, -node.y);
+      beaconScale.set(dia, dia, dia);
+      beaconMatrix.compose(beaconPos, beaconQuat, beaconScale);
       beaconDias.setMatrixAt(i, beaconMatrix);
     } else {
       const z = groundZ(node.x, node.y) + placeOffset(node);
@@ -474,6 +516,132 @@ export function createScavenge(options = {}) {
   for (const n of list) setBeacon(n);
   beaconBeams.computeBoundingSphere();
   beaconDias.computeBoundingSphere();
+
+  // Route-stop markers: one instanced mesh each for posts, crossed reflector
+  // plates (two per stop, so a plate face reads from any approach) and worn
+  // dirt patches. The post/plate/patch stay after searching (they are
+  // physical); only the plate colour dims with the beacon. Deterministic
+  // per-stop yaw/lean/colour from the list index, no RNG state consumed.
+  const routeNodes = list.filter((n) => n.routeStop);
+  const routeMarkerMeshes = [];
+  let routePostMesh = null, routePlateMesh = null, routePatchMesh = null;
+  const routePlateLive = new THREE.Color(0xd97c33); // faded safety orange
+  const routePlatePale = new THREE.Color(0xe8b07a);
+  const routePlateEmpty = new THREE.Color(0x5c554b);
+  function paintRoutePlate(node) {
+    if (!routePlateMesh) return;
+    const k = routeNodes.indexOf(node);
+    if (k < 0) return;
+    const colour = new THREE.Color();
+    if (node.empty) colour.copy(routePlateEmpty);
+    else colour.copy(routePlateLive).lerp(routePlatePale, ((node.index * 37) % 10) / 18);
+    routePlateMesh.setColorAt(k * 2, colour);
+    routePlateMesh.setColorAt(k * 2 + 1, colour);
+    if (routePlateMesh.instanceColor) routePlateMesh.instanceColor.needsUpdate = true;
+  }
+  function layoutRouteMarkers() {
+    if (!routeNodes.length) return;
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const euler = new THREE.Euler();
+    const scale = new THREE.Vector3(1, 1, 1);
+    const mat = new THREE.Matrix4();
+    const up = new THREE.Vector3();
+    routeNodes.forEach((node, k) => {
+      const z = groundZ(node.x, node.y) + placeOffset(node);
+      const yaw = node.index * 2.399963; // golden angle: no two alike
+      const lean = 0.03 + ((node.index * 13) % 5) * 0.012; // settled, not fallen
+      const px = node.x + Math.cos(yaw) * ROUTE_STOP_MARKER.postOffsetM;
+      const py = node.y + Math.sin(yaw) * ROUTE_STOP_MARKER.postOffsetM;
+      euler.set(Math.cos(yaw) * lean, yaw, Math.sin(yaw) * lean);
+      quat.setFromEuler(euler);
+      pos.set(px, z + ROUTE_STOP_MARKER.postHeightM / 2, -py);
+      scale.set(1, 1, 1);
+      mat.compose(pos, quat, scale);
+      routePostMesh.setMatrixAt(k, mat);
+      // Plates ride the leaning post axis at plateCentreM.
+      up.set(0, 1, 0).applyQuaternion(quat);
+      for (let f = 0; f < 2; f++) {
+        const plateQuat = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(0, f * Math.PI / 2, 0)).premultiply(quat);
+        pos.set(px + up.x * (ROUTE_STOP_MARKER.plateCentreM - ROUTE_STOP_MARKER.postHeightM / 2),
+          z + ROUTE_STOP_MARKER.postHeightM / 2
+            + up.y * (ROUTE_STOP_MARKER.plateCentreM - ROUTE_STOP_MARKER.postHeightM / 2),
+          -py + up.z * (ROUTE_STOP_MARKER.plateCentreM - ROUTE_STOP_MARKER.postHeightM / 2));
+        mat.compose(pos, plateQuat, scale);
+        routePlateMesh.setMatrixAt(k * 2 + f, mat);
+      }
+      // Worn patch under the prop: flat, slightly irregular ellipse.
+      euler.set(-Math.PI / 2, 0, yaw);
+      quat.setFromEuler(euler);
+      pos.set(node.x, z + 0.035, -node.y);
+      scale.set(1.12, 0.85, 1);
+      mat.compose(pos, quat, scale);
+      routePatchMesh.setMatrixAt(k, mat);
+    });
+    for (const mesh of routeMarkerMeshes) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
+  if (routeNodes.length) {
+    const postGeo = new THREE.BoxGeometry(0.10, ROUTE_STOP_MARKER.postHeightM, 0.10);
+    const postMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    routePostMesh = new THREE.InstancedMesh(postGeo, postMat, routeNodes.length);
+    routePostMesh.name = 'route-stop-posts';
+    const plateGeo = new THREE.BoxGeometry(ROUTE_STOP_MARKER.plateWidthM,
+      ROUTE_STOP_MARKER.plateHeightM, 0.04);
+    const plateMat = new THREE.MeshLambertMaterial({
+      color: 0xffffff, emissive: 0x2a1406, // reflector catch, not a light source
+    });
+    routePlateMesh = new THREE.InstancedMesh(plateGeo, plateMat, routeNodes.length * 2);
+    routePlateMesh.name = 'route-stop-plates';
+    const patchGeo = new THREE.CircleGeometry(ROUTE_STOP_MARKER.patchRadiusM, 18);
+    const patchMat = new THREE.MeshLambertMaterial({
+      color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1,
+    });
+    routePatchMesh = new THREE.InstancedMesh(patchGeo, patchMat, routeNodes.length);
+    routePatchMesh.name = 'route-stop-patches';
+    const postDark = new THREE.Color(0x4a3a2a);
+    const postGrey = new THREE.Color(0x6b6257);
+    const patchDark = new THREE.Color(0x3d3428);
+    const patchPale = new THREE.Color(0x5a4c38);
+    const colour = new THREE.Color();
+    routeNodes.forEach((node, k) => {
+      colour.copy(postDark).lerp(postGrey, ((node.index * 29) % 10) / 14);
+      routePostMesh.setColorAt(k, colour);
+      colour.copy(patchDark).lerp(patchPale, ((node.index * 17) % 10) / 16);
+      routePatchMesh.setColorAt(k, colour);
+    });
+    for (const mesh of [routePostMesh, routePlateMesh, routePatchMesh]) {
+      // Instances span the whole drive; a shared bounding sphere would
+      // never cull anyway, and a stale one could hide every marker.
+      mesh.frustumCulled = false;
+      mesh.castShadow = mesh !== routePatchMesh;
+      mesh.receiveShadow = true;
+      routeMarkerMeshes.push(mesh);
+      group.add(mesh);
+    }
+    layoutRouteMarkers();
+    for (const node of routeNodes) paintRoutePlate(node);
+  }
+  function routeMarkerCensus() {
+    let triangles = 0;
+    for (const mesh of routeMarkerMeshes) {
+      const geo = mesh.geometry;
+      const tris = geo.index ? geo.index.count / 3
+        : geo.getAttribute('position').count / 3;
+      triangles += tris * mesh.count;
+    }
+    return {
+      stops: routeNodes.length,
+      drawCalls: routeMarkerMeshes.length,
+      triangles,
+      postHeightM: ROUTE_STOP_MARKER.postHeightM,
+      plateCentreM: ROUTE_STOP_MARKER.plateCentreM,
+      patchRadiusM: ROUTE_STOP_MARKER.patchRadiusM,
+    };
+  }
 
   // Progress arc above the node being searched.
   const ringGeo = new THREE.RingGeometry(0.30, 0.40, 32);
@@ -519,6 +687,7 @@ export function createScavenge(options = {}) {
 
   function repaint(node) {
     setBeacon(node);
+    if (node && node.routeStop) paintRoutePlate(node);
     const model = node && modelNodes.get(node);
     if (model) {
       model.meshes.forEach((mesh, i) => {
@@ -596,6 +765,7 @@ export function createScavenge(options = {}) {
     }
     if (active && ring.visible) placeRing(active);
     for (const n of list) setBeacon(n);
+    layoutRouteMarkers();
   }
 
   // Keep local empty flags in step with director refills on day change.
@@ -828,7 +998,8 @@ export function createScavenge(options = {}) {
     update,
     refreshGround,
     refreshPlaces,
-    nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty })),
+    nodes: () => list.map((n) => ({ x: n.x, y: n.y, kind: n.kind, index: n.index, empty: n.empty, routeStop: !!n.routeStop })),
+    routeMarkers: () => routeMarkerCensus(),
     places: () => list.map((n) => {
       const base = n.place ? { ...n.place } : {
         id: n.placeId, kind: n.placeKind || 'container', x: n.x, y: n.y,
@@ -915,8 +1086,10 @@ export function createScavenge(options = {}) {
       emitPrompt();
     },
     get drawCalls() {
-      if (modelNodes.size) return meshes.length + modelNodes.size + 3;
-      return Math.min(MAX_CALLS + 2, meshes.length + 3);
+      // Loot meshes/models + beacon beams + beacon diamonds + search ring
+      // + the 3 route-stop marker meshes (0 when no route stops placed).
+      const base = modelNodes.size ? meshes.length + modelNodes.size : meshes.length;
+      return base + 3 + routeMarkerMeshes.length;
     },
   };
   return api;
