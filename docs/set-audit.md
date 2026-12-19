@@ -2,6 +2,7 @@
 
 Base: `feat/rogersville-skate-world` @ `42ee02f9909594985185e49d99865679cbdc3809` (PR #95, raider-night-c merged).  
 Date: 2026-12-19. Branch: `audit/set-audit`. Docs and renders only; no model or web file changed.
+Decisions update 2026-12-19: branch `docs/set-audit-decisions` off base `dccb1232b635793d9e3d7520b606a1ce68524b99` (PR #257 merged). Section 7 records the owner decisions; the prop count (9), the ref-sheet rule, the STYLE draw-call rule, the T2 list and the tier cells are updated. No GLB changed.
 
 Skills used: **gamedev-craft-visual-readability** (phone-scale day/night contact sheets, value bands, silhouette and outline reads), **create-game-assets** (GLB structure, atlas, ink hull, palette and ref-sheet checks), **pstack-agent-direction** (one named owner per redo, evidence before verdict, redo order in the report).
 
@@ -9,7 +10,7 @@ Skills used: **gamedev-craft-visual-readability** (phone-scale day/night contact
 
 - The 91-model set splits into **62 new repaint GLBs** (ink hull `#2A1C14`, one painted atlas, roughness 0.95, specular 0.20, 3-step `Col`) and **29 older builds** (flat multi-material colour, no atlas, no ink hull, specular 0.44, double-sided, 26-253 draws). The old builds are the blend break, not the ink-and-paint set.
 - The 28 finished assets (16 buildings, 9 props/placeables, 3 raiders) hold together in day and night. The first break is **everything the player rides**: 11 of 12 vehicles are old builds (only `police-cruiser` is new style). Then the **base house kit** (4 old pieces with red/blue-grey stripe art), then **5 old stock buildings**, **4 old entrance props** and **5 old loot containers**.
-- **T1 = 24, T2 = 13, T3 = 54** (91 models). First asset the worker should rebuild: **`pickup`**.
+- **T1 = 24, T2 = 14, T3 = 53** (91 models), plus the 7 `item-*` pickups in T2 (21 entries in T2 in total). First asset the worker should rebuild: **`pickup`**.
 
 ## 1. Method and limits
 
@@ -138,7 +139,7 @@ The manifest holds 98 entries = 91 models (buildings, props, placeables, raiders
 | 4 | `taxi` | `models/taxi/taxi.glb` | 289,388 | 5,162 | 70 / 12 | none (flat) | mats RGB 147/115/84, S 0.38 | older build | older build (2026-12-15) | **T1** |
 | 5 | `trail-suv` | `models/trail-suv/trail-suv.glb` | 457,976 | 7,928 | 226 / 13 | none (flat) | mats RGB 121/100/78, S 0.36 | older build | older build (2026-12-15) | **T1** |
 | 6 | `farm-pickup` | `models/farm-pickup/farm-pickup.glb` | 433,616 | 7,958 | 83 / 14 | none (flat) | mats RGB 134/114/86, S 0.36 | older build | older build (2026-12-15) | **T1** |
-| 7 | `police-cruiser` | `models/police-cruiser/police-cruiser.glb` | 922,912 | 11,308 | 8 / 4 | 106.7 | RGB 125/102/85, S 0.37 | new repaint | style pass 2026-12-16 | **T3** |
+| 7 | `police-cruiser` | `models/police-cruiser/police-cruiser.glb` | 922,912 | 11,308 | 8 / 4 | 106.7 | RGB 125/102/85, S 0.37 | new repaint | style pass 2026-12-16 | **T2** |
 | 8 | `bicycle` | `models/bicycle/bicycle.glb` | 212,108 | 4,944 | 96 / 12 | none (flat) | mats RGB 124/118/100, S 0.32 | older build | older build (2026-12-15) | **T1** |
 | 9 | `ebike` | `models/ebike/ebike.glb` | 258,372 | 5,774 | 122 / 12 | none (flat) | mats RGB 114/106/91, S 0.30 | older build | older build (2026-12-15) | **T1** |
 | 10 | `atv` | `models/atv/atv.glb` | 229,316 | 4,270 | 109 / 13 | none (flat) | mats RGB 116/88/67, S 0.41 | older build | older build (2026-12-15) | **T1** |
@@ -164,17 +165,17 @@ The manifest holds 98 entries = 91 models (buildings, props, placeables, raiders
 | 3 | `prop-quarantine-barricade` | `models/prop-quarantine-barricade/prop-quarantine-barricade.glb` | 217,448 | 3,326 | 101 / 12 | none (flat) | mats RGB 142/127/108, S 0.25 | older build | older build (2026-12-15) | **T1** |
 | 4 | `prop-town-sign` | `models/prop-town-sign/prop-town-sign.glb` | 182,152 | 2,960 | 104 / 11 | none (flat) | mats RGB 130/122/93, S 0.35 | older build | older build (2026-12-15) | **T1** |
 
-### Item pickups on base, outside the 91 (7)
+### Item pickups on base, outside the 91 (7); in T2 by owner decision (section 7)
 
 | # | id | GLB path | bytes | tris | draws / mats | atlas luma (PIL) | atlas / mat colour | build | last pass | tier |
 |---|---|---|---:|---:|---|---:|---|---|---|---|
-| 1 | `item-food` | `models/item-food/item-food.glb` | 87,992 | 2,308 | 44 / 12 | none (flat) | mats RGB 167/142/118, S 0.29 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 2 | `item-fuel` | `models/item-fuel/item-fuel.glb` | 67,420 | 1,020 | 31 / 8 | none (flat) | mats RGB 135/119/88, S 0.39 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 3 | `item-meds` | `models/item-meds/item-meds.glb` | 82,824 | 1,766 | 45 / 12 | none (flat) | mats RGB 134/125/96, S 0.34 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 4 | `item-parts` | `models/item-parts/item-parts.glb` | 92,764 | 2,134 | 44 / 11 | none (flat) | mats RGB 121/102/91, S 0.33 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 5 | `item-scrap` | `models/item-scrap/item-scrap.glb` | 64,568 | 1,804 | 32 / 11 | none (flat) | mats RGB 132/110/90, S 0.41 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 6 | `item-water` | `models/item-water/item-water.glb` | 65,532 | 1,900 | 41 / 12 | none (flat) | mats RGB 133/124/113, S 0.28 | older build | older build (2026-12-15) | **T3 (outside 91)** |
-| 7 | `item-wood` | `models/item-wood/item-wood.glb` | 85,956 | 1,948 | 36 / 9 | none (flat) | mats RGB 143/122/96, S 0.32 | older build | older build (2026-12-15) | **T3 (outside 91)** |
+| 1 | `item-food` | `models/item-food/item-food.glb` | 87,992 | 2,308 | 44 / 12 | none (flat) | mats RGB 167/142/118, S 0.29 | older build | older build (2026-12-15) | **T2** |
+| 2 | `item-fuel` | `models/item-fuel/item-fuel.glb` | 67,420 | 1,020 | 31 / 8 | none (flat) | mats RGB 135/119/88, S 0.39 | older build | older build (2026-12-15) | **T2** |
+| 3 | `item-meds` | `models/item-meds/item-meds.glb` | 82,824 | 1,766 | 45 / 12 | none (flat) | mats RGB 134/125/96, S 0.34 | older build | older build (2026-12-15) | **T2** |
+| 4 | `item-parts` | `models/item-parts/item-parts.glb` | 92,764 | 2,134 | 44 / 11 | none (flat) | mats RGB 121/102/91, S 0.33 | older build | older build (2026-12-15) | **T2** |
+| 5 | `item-scrap` | `models/item-scrap/item-scrap.glb` | 64,568 | 1,804 | 32 / 11 | none (flat) | mats RGB 132/110/90, S 0.41 | older build | older build (2026-12-15) | **T2** |
+| 6 | `item-water` | `models/item-water/item-water.glb` | 65,532 | 1,900 | 41 / 12 | none (flat) | mats RGB 133/124/113, S 0.28 | older build | older build (2026-12-15) | **T2** |
+| 7 | `item-wood` | `models/item-wood/item-wood.glb` | 85,956 | 1,948 | 36 / 9 | none (flat) | mats RGB 143/122/96, S 0.32 | older build | older build (2026-12-15) | **T2** |
 
 ### Variant GLBs (not separate assets)
 
@@ -255,7 +256,7 @@ Day: ![old-props day](renders/set-audit/old-props-day.png)
 
 Night: ![old-props night](renders/set-audit/old-props-night.png)
 
-### Item pickups (outside the 91)
+### Item pickups (outside the 91; now in T2 redo program)
 
 Day: ![items day](renders/set-audit/items-day.png)
 
@@ -269,7 +270,7 @@ Reproduce: serve the repo root over HTTP and open `renders/set-audit/harness.htm
 
 - **62 new repaint**: 61 with 2 draws / 2 materials (`ink` + `mat_<id>`), 1024 atlas, roughness 0.95, metallic 0, specular 0.20, `doubleSided: false`, 3-step `Col` (1.0,1.0,1.0 / 0.80,0.75,0.68 / 0.56,0.46,0.38). Plus `police-cruiser` (new pipeline, 8 draws / 4 materials: adds glass and taillight), and the 9 rigged characters (raiders, riders, hollow-swarm: 4-5 draws, 1024 or 512 atlas, 19 bones, 17 clips).
 - **29 older builds** in the 91: 11 vehicles, 4 base-kit pieces, 5 stock buildings, 4 entrance props, 5 loot containers. All have **no ink hull, no atlas, no `COLOR_0`**, **specular 0.44**, `doubleSided: true`, per-part materials (9-15 mats), roughness 0.74-0.97, 26-253 draws. Draw counts alone: these 29 GLBs cost **2,796 draws**; as new repaints at 2 draws each they would cost 58.
-- **7 `item-*` pickups** (outside the 91) are also older builds (31-45 draws, 8-12 mats, specular 0.44, no ink).
+- **7 `item-*` pickups** (outside the 91) are also older builds (31-45 draws, 8-12 mats, specular 0.44, no ink). By owner decision (section 7) they join the redo program at the start of T2, under the same new-repaint rules.
 
 ### 4.2 Ink
 
@@ -306,7 +307,7 @@ Other new assets inside the band (T3): done buildings 86-137 (`base-house` 137.4
 
 - New paint material: roughness 0.95, metallic 0, `KHR_materials_specular` 0.20 (= Specular IOR 0.10), single-sided, one atlas. No new GLB deviates.
 - Old builds: **specular 0.44** (all 29), metallic 0, roughness 0.74-0.97 per part, `doubleSided: true` on every material, no texture. The 0.44 specular is the plastic sheen that STYLE section 2 forbids and is visible as hard highlights on old vehicles in the night sheet.
-- Draw call / material limits from STYLE section 5: `police-cruiser` measures **8 draws / 4 materials** (class cap 3 / 2; extra mats: glass, taillight; wheels are 4 nodes). Raiders and riders measure **5 draws / 2 materials** (cap 3 / 2); `hollow-swarm` measures **4 draws / 2 materials** (cap 3 / 2). The raiders passed their reviews, so the cap row for characters and the cruiser does not match the shipped GLBs. Resolve in STYLE (fuse gear into the body mesh, or raise the cap for glass/wheels/gear) - do not fail the merged raiders on it.
+- Draw call / material limits (STYLE section 5, updated 2026-12-19 by owner decision): every new build gates at **3 draws / 2 materials**; vehicles fuse wheels and small parts into the same two materials. Characters (riders, raiders, Hollow) have a written **gear waiver: 5 draws / 2 materials** (raiders and riders ship 5 draws / 2 materials; `hollow-swarm` ships 4 draws / 2 materials). `police-cruiser` measures **8 draws / 4 materials** (extra glass and taillight materials, four wheel nodes): it **fails** the gate and moves to T2 for a draw-fusion pass.
 - `COLOR_0` present on every new repaint (3 steps after full-vertex check; `base-*` and buildings included). Old builds have no vertex colour attribute.
 
 ### 4.6 Lighting that makes one asset stand out
@@ -317,6 +318,8 @@ Other new assets inside the band (T3): done buildings 86-137 (`base-house` 137.4
 - Dark assets (`prop-steel-drum`, `prop-burned-car`, `rider-b-flannel` pack) lose form at night on this light; lifting their mid step is enough, do not change the light presets.
 
 ## 5. Ref-sheet check
+
+Owner decision 2026-12-19: every model uses its own reference sheet from the Drive Refs folder. Any sheet that exists for a model may be used, and it is cited in that model's spec when used.
 
 | Asset group | Ref sheet found | Check |
 |---|---|---|
@@ -335,7 +338,7 @@ Other new assets inside the band (T3): done buildings 86-137 (`base-house` 137.4
 ### Assets with no ref sheet found (repo `refs/` or Drive Refs)
 
 - **In the 91 (25):** `base-door`, `base-floor`, `base-house`, `base-roof`, `base-wall`, `char-and-grill`, `cypress-savings-bank`, `deli-mile`, `fishing-pier`, `garage-shed`, `metal-barn`, `orchard-coop-stand`, `park-pavilion`, `pinewood-outlet`, `prop-bridge-out-board`, `prop-burned-car`, `prop-quarantine-barricade`, `public-library`, `ranch-house`, `rider-b-flannel`, `rider-c-hoodie`, `rider-d-workwear`, `rider-e-summer`, `self-storage`, `sombrero-express`.
-- **Outside the 91:** all 7 `item-*` pickups.
+- **Item pickups (outside the 91, in T2):** all 7 `item-*` pickups have no sheet found.
 - Near misses that exist but are not a sheet for the asset: `roger-storefront-strip-ref-sheet.webp` (strip, not `commercial-storefront`), `roger-orchard-ref-sheet.webp` and `roger-chicken-coop-goats-ref-sheet.webp` (not `orchard-coop-stand`), `roger-abandoned-farmhouse-ref-sheet.webp` (different asset from `farmhouse`), `roger-library-interior-ref-sheet.webp` (interior).
 - Several have concept art jpgs in `concept_art/` (e.g. `concept_art/buildings/*.jpg`); concept art is not a turnaround sheet.
 
@@ -374,38 +377,44 @@ Tier rule: **T1** breaks the shared look badly, **T2** noticeable, **T3** fine. 
 
 **First asset the worker should rebuild: `pickup`.** It is the starter vehicle and on screen most of the play time; it is the worst visible old build; it has a Drive sheet; and its rebuild sets the vehicle template (atlas, 0.014 m ink, 3-step Col, <= 3 draws) for the other ten old vehicles.
 
-### T2 - 13 assets (redo after T1)
-
+### T2 - 21 entries (redo after T1): 7 item-* pickups, police-cruiser, then the 13 earlier T2 assets
 | Redo order | Asset | Exact defect | Fix |
 |---:|---|---|---|
-| 1 | `loot-crate` | Old build: 91 draws, 11 mats, no ink/atlas/Col, specular 0.44 | Rebuild to `roger-loot-containers-ref-sheet.webp`: 512 atlas, ink 0.004 m, 3-step Col, <= 2 mats / 2 draws, <= 3k tris |
-| 2 | `loot-duffel` | Old build: 52 draws, 10 mats, no ink/atlas/Col, specular 0.44; dark olive with loud rust strap | Rebuild to the loot sheet: ink 0.004 m, 512 atlas, muted rust strap |
-| 3 | `loot-fridge` | Old build: 74 draws, 12 mats, no ink/atlas/Col, specular 0.44; brightest loot (mat mean V 165) | Rebuild to the loot sheet; cream door in bone/cream range, ink 0.004 m |
-| 4 | `loot-fuelcan` | Old build: 40 draws, 12 mats, no ink/atlas/Col, specular 0.44; saturated red, S 0.49 | Rebuild to the loot fuel-can tile (brick red, not bright red), ink 0.004 m |
-| 5 | `loot-toolbox` | Old build: 38 draws, 9 mats, no ink/atlas/Col, specular 0.44; saturated red | Rebuild to the loot toolbox tile, ink 0.004 m |
-| 6 | `prop-sandbag-stack` | New repaint but atlas luma 162.3 (RGB 182/160/124): washed near-white, brightest prop in day and night | Repaint bags in canvas range; target atlas luma 120-130; add ink on bag seams |
-| 7 | `prop-steel-drum` | New repaint but atlas luma 77.2 (RGB 71/80/83): darkest new asset, loses form at night | Lift blue-grey metal to luma 92-96; keep hoops and label readable |
-| 8 | `base-fence` | New repaint but atlas luma 149.9: palest base piece, cream rail in night sheet | Darken timber to weathered wood, target luma 112-120 |
-| 9 | `char-and-grill` | New repaint but 31% saturated pixels, all red hue; loud red at night; accents exceed 10% | Limit saturated red to awning/sign/trim; walls and roof to wood/brick base tones. Also has no ref sheet: get or make one |
-| 10 | `sunshine-car-wash` | New repaint but atlas luma 130.2: brightest building, pale walls glow at night | Tone walls/trim down about 10% to luma 115-118 |
-| 11 | `redrock-fuel` | New repaint, atlas in band, but the 24 x 16 m apron reads bright white-blue at night | Tone apron concrete down 12-15%; keep pumps and canopy light |
-| 12 | `rider-b-flannel` | Darkest rider (luma 84.5, 19% near-black, S 0.49, 35% saturated), loud red pack; not rebuilt since 12-15; no own sheet | Rebuild on the rider-a ink-and-paint base; lift dark step, pack to rust/brick; target luma 100-110; use `roger-player-model-ref-sheet.webp` |
-| 13 | `rider-e-summer` | Palest rider (luma 132.6); shirt reads near-white next to Rider A | Lower shirt/shorts one value step; target luma 115-120 |
+| 1 | `item-food` | Old build: 44 draws, 12 flat materials, no ink/atlas/Col, specular 0.44; join the redo program after T1 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, roughness 0.95, specular 0.20, <= 2 mats / 2 draws, <= 3k tris. No sheet found |
+| 2 | `item-fuel` | Old build: 31 draws, 8 mats, no ink/atlas/Col, specular 0.44 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws, <= 3k tris. No sheet found |
+| 3 | `item-meds` | Old build: 45 draws, 12 mats, no ink/atlas/Col, specular 0.44; brightest item (mat mean V 167) | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws; keep cream in the bone range. No sheet found |
+| 4 | `item-parts` | Old build: 44 draws, 11 mats, no ink/atlas/Col, specular 0.44 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws. No sheet found |
+| 5 | `item-scrap` | Old build: 32 draws, 11 mats, no ink/atlas/Col, specular 0.44 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws. No sheet found |
+| 6 | `item-water` | Old build: 41 draws, 12 mats, no ink/atlas/Col, specular 0.44 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws. No sheet found |
+| 7 | `item-wood` | Old build: 36 draws, 9 mats, no ink/atlas/Col, specular 0.44 | Rebuild as new repaint: ink 0.004 m, 512 atlas, 3-step Col, <= 2 mats / 2 draws. No sheet found |
+| 8 | `police-cruiser` | New repaint, but **8 draws / 4 materials** (glass + taillight materials, four wheel nodes) fails the 3 draws / 2 materials gate | Draw-fusion pass: fuse wheels and small parts into the 2 existing materials (paint atlas + ink); remove the separate glass/taillight materials or paint them into the atlas; target 2 mats / 3 draws, keep ink 0.014 m and atlas luma 106.7 |
+| 9 | `loot-crate` | Old build: 91 draws, 11 mats, no ink/atlas/Col, specular 0.44 | Rebuild to `roger-loot-containers-ref-sheet.webp`: 512 atlas, ink 0.004 m, 3-step Col, <= 2 mats / 2 draws, <= 3k tris |
+| 10 | `loot-duffel` | Old build: 52 draws, 10 mats, no ink/atlas/Col, specular 0.44; dark olive with loud rust strap | Rebuild to the loot sheet: ink 0.004 m, 512 atlas, muted rust strap |
+| 11 | `loot-fridge` | Old build: 74 draws, 12 mats, no ink/atlas/Col, specular 0.44; brightest loot (mat mean V 165) | Rebuild to the loot sheet; cream door in bone/cream range, ink 0.004 m |
+| 12 | `loot-fuelcan` | Old build: 40 draws, 12 mats, no ink/atlas/Col, specular 0.44; saturated red, S 0.49 | Rebuild to the loot fuel-can tile (brick red, not bright red), ink 0.004 m |
+| 13 | `loot-toolbox` | Old build: 38 draws, 9 mats, no ink/atlas/Col, specular 0.44; saturated red | Rebuild to the loot toolbox tile, ink 0.004 m |
+| 14 | `prop-sandbag-stack` | New repaint but atlas luma 162.3 (RGB 182/160/124): washed near-white, brightest prop in day and night | Repaint bags in canvas range; target atlas luma 120-130; add ink on bag seams |
+| 15 | `prop-steel-drum` | New repaint but atlas luma 77.2 (RGB 71/80/83): darkest new asset, loses form at night | Lift blue-grey metal to luma 92-96; keep hoops and label readable |
+| 16 | `base-fence` | New repaint but atlas luma 149.9: palest base piece, cream rail in night sheet | Darken timber to weathered wood, target luma 112-120 |
+| 17 | `char-and-grill` | New repaint but 31% saturated pixels, all red hue; loud red at night; accents exceed 10% | Limit saturated red to awning/sign/trim; walls and roof to wood/brick base tones. Also has no ref sheet: get or make one |
+| 18 | `sunshine-car-wash` | New repaint but atlas luma 130.2: brightest building, pale walls glow at night | Tone walls/trim down about 10% to luma 115-118 |
+| 19 | `redrock-fuel` | New repaint, atlas in band, but the 24 x 16 m apron reads bright white-blue at night | Tone apron concrete down 12-15%; keep pumps and canopy light |
+| 20 | `rider-b-flannel` | Darkest rider (luma 84.5, 19% near-black, S 0.49, 35% saturated), loud red pack; not rebuilt since 12-15; no own sheet | Rebuild on the rider-a ink-and-paint base; lift dark step, pack to rust/brick; target luma 100-110; use `roger-player-model-ref-sheet.webp` |
+| 21 | `rider-e-summer` | Palest rider (luma 132.6); shirt reads near-white next to Rider A | Lower shirt/shorts one value step; target luma 115-120 |
 
-### T3 - 54 assets (fine, hold)
+### T3 - 53 assets (fine, hold)
 
 - **Buildings rebuilt (15 here; `redrock-fuel` is T2 for its apron):** bank-the-vault, beacon-tower, bridge-broken-span, cemetery-the-stones, country-church, farm-the-orchard, farmhouse, lake-the-shallows, library-the-archive, school-gym-the-gym, sports-complex-the-diamond, storage-units-the-lockers, survivor-camp, town-hall, base-house. All hold in day and night.
 - **Props rebuilt:** garden-plot, workbench-crafting, prop-board-stack, prop-floodlight, prop-planter-box, prop-tarped-crate, prop-wood-crate.
 - **Raiders (3):** raider-night (10/10), raider-night-b (10/10), raider-night-c (8/10 merged; P3 only: accent brightness vs A/B, scope bands). Hold.
 - **Stock buildings already in the ink-and-paint repaint (same build, no sheet redo needed for blend):** apartment-block, commercial-storefront, cypress-savings-bank, deli-mile, garage-shed, high-school, lakeside-cabin, metal-barn, mobile-home, park-pavilion, pinewood-outlet, self-storage, shoals-tire-and-wheel, sombrero-express (note: no sheet found for most; see section 5).
-- **Riders / Hollow:** rider-a-slate, rider-c-hoodie, rider-d-workwear, hollow-swarm (draw count 4 vs cap 3 noted in 4.5).
+- **Riders / Hollow:** rider-a-slate, rider-c-hoodie, rider-d-workwear, hollow-swarm (5 draws / 2 materials for the riders under the character gear waiver; `hollow-swarm` 4 draws / 2 materials).
 - **Base pieces:** base-barricade (L 98.9; tier GLBs t2 106.4 / t3 115.2 - watch tier spread), base-beacon, base-bedroll, base-board-rack, base-campfire, base-garden-plot, base-gate, base-stash, base-water-collector, base-workbench.
-- **Vehicles:** police-cruiser (new style, atlas 106.7; only open item is 8 draws / 4 mats vs the 3 / 2 cap in STYLE).
+- **Vehicles:** none in T3 (the 11 old vehicles are T1; `police-cruiser` is T2 for its draw-fusion pass).
 
-## 7. What I need from you
+## 7. Owner decisions on the open questions (2026-12-19)
 
-1. **Confirm the "8 props" count:** the prop family on base has 9 ids (7 `prop-*` + `garden-plot` + `workbench-crafting`). I audited all 9. Say if `workbench-crafting` sits outside the prop count.
-2. **Missing ref sheets:** no sheet exists in repo `refs/` or Drive Refs for 25 of the 91 (list in section 5), including `public-library`, `ranch-house`, `fishing-pier`, `orchard-coop-stand`, `base-house` (key art only), the 4 base-kit pieces, the 4 old entrance props (except town-sign) and riders B-E. `roger-vehicles-ref-sheet.webp`, `roger-loot-containers-ref-sheet.webp`, `roger-base-pieces-ref-sheet.webp` and `roger-fire-station-ref-sheet.webp` exist in Drive but are not cited by the specs. Tell me if I should use the Drive sheets I found for the stock buildings (high-school, apartment-block, mobile-home, tire shop, car wash, redrock, town hall) in the redo specs.
-3. **Draw-call cap:** STYLE says 2 mats / 3 draws for characters and cars, but the merged raiders and riders ship 5 draws, hollow-swarm 4 and police-cruiser 8 draws / 4 mats. Tell me whether to fuse gear and wheels (worker redo) or update the STYLE table.
-4. **Scope of the 7 `item-*` pickups:** they are old builds like the vehicles. Include them in the same redo program or leave them out?
-
+1. **Props count:** the prop family is **9 ids** (7 `prop-*` + `garden-plot` + `workbench-crafting`). "8 props" was the old `prop-*` count only. All 9 were audited, and 9 is the count used in this doc.
+2. **Ref sheets:** yes, the Drive sheets found but not cited by the specs may be used. Jesce's rule: every model uses its own reference sheet from the Drive Refs folder. Any sheet that exists for a model is allowed and must be cited in that model's spec when used.
+3. **Draw-call cap:** **3 draws / 2 materials** stays the gate for all new builds. Vehicles get there by fusing wheels and small parts into the same two materials. The character gear waiver stays as a written exception: raiders and riders **5 draws / 2 materials**. `police-cruiser` (8 draws / 4 materials) is a fail and moves to **T2** for a draw-fusion pass. Recorded in `models/STYLE_BLENDER.md` section 5.
+4. **Item pickups:** the 7 `item-*` pickups join the redo program after T1, under the same new-repaint rules, at the **start of T2**.
