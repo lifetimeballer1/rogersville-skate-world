@@ -177,3 +177,28 @@ Containers are plain objects `{id, defId, kind, items}`.
 4. Chits weightless; fuel cans capped per container.
 5. Crate build cost data (wood 8 + metal 2) is a proposal for wiring;
    the existing `stash` piece cost, whatever wiring chooses, should match.
+
+## 8. Wiring status (slice 2, local)
+
+Implemented in `web/storage_wiring.js` (pure transitions) + shell hooks:
+save persist/migrate (`survival_save.js` `profile.storage`; legacy stash
+mirror subtracted at the current site so stock is not duplicated, wallet
+untouched), loot → backpack with persisted per-place leftover and
+"Pack full" cue (re-search collects the leftover), encumbrance in
+walk/skate speed + stamina, backpack ↔ sedan trunk at the car's rear
+(side prompt still drives; trunk id `vehicle:starter-sedan-1295:trunk`),
+fuel-can pouring from the trunk, crate deposit/withdraw at an intact
+stash piece (`needsCrate` → "build another crate"; losing a stash merges
+or spills contents, never deletes), HUD summary line + encumbrance band
++ cues, and build/craft costs drawing wallet-first then crates so
+deposited stock builds. Instant haul→wallet conversion and auto fuel
+pour are removed: banking is at a crate, pouring at the trunk.
+
+Decisions for Tension to veto:
+- Pack upgrades are crafted at a workbench for the §5 `upgradeCost`
+  (deterministic ladder) rather than found as loot duffels.
+- Raid steal still uses the current cap (max 3); `suggestedStealCap`
+  scaling is reported in the steal result, not applied (§7.3).
+- Stash piece build cost stays the existing wood 6 (not the §7.5
+  wood 8 + metal 2 proposal).
+- Backpack persists across death/runs; death-cost is a later slice.
