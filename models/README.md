@@ -103,6 +103,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
 | `raider-night` | `Gear_Coat` (coat, skirts, sleeves), `Gear_Head` (hood + mask), `Gear_Bat` (bat) | 4232 + 4232 = 8464 | 5 |
 | `raider-night-b` | `Gear_Jacket` (jacket body, hem, 2 upper sleeves, 2 fore sleeves), `Gear_Head` (beanie crown, collar scarf, mask, 2 straps), `Gear_Pack` (pack body, flap, bedroll, 2 shoulder straps, 2 buckles, flashlight body, head, lens) | 3524 + 3500 = 7024 | 5 |
+| `raider-night-c` | `Gear_Hood` (cap crown + flat brim, bunched hood, mask, 2 tucked straps), `Gear_Pack` (pack body, 2 vertical over-shoulder leather chest straps, 2 steel buckles), `Gear_Rifle` (wood stock, receiver, scope, steel barrel, scope lens detail) | 3536 + 3512 = 7048 | 5 |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -858,7 +859,7 @@ low and scanning), `Walk` (0.8 s steady approach loop, about 1.1 m/s; the ink
 hull is clamped to y = 0 with quarter-frame keys and 0.3 mm clearance, measured
 eighth-frame minZ 0.00010 m and glTF-slerp minZ 0.000105 m, painted shell
 glTF-slerp min 0.002119 m), `Point` (shove / light-in-face one-shot, no jump;
-Blender minZ 0.00100 m, glTF-slerp minZ 0.000931 m, paint 0.001000 m) and 14
+Blender minZ 0.00100 m, paint 0.00137 m, glTF-slerp minZ 0.000931 m, paint 0.001000 m) and 14
 low-key Idle/Walk-derived fill clips (`SkatePush`, `SkateCruise`, `Ollie`,
 `Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`, `SkateGlide`, `SkateOllie`,
 `Bail`, `IdleLook`, `EmoteWave`, `Victory`; legacy aliases
@@ -880,6 +881,88 @@ back,side,head,head_side,three_quarter,night_front}.png`,
 `raider_b_fp5_ingame_front_right_390x844.png`, viewer committed
 `renders/raider-night/in_game_viewer.html?char=raider-night-b`, run log
 `renders/raider-night-b/in_game_run.log` (repo-relative paths);
+`tools/verify_game_glb.py` is not present on this branch and was not created.
+`raider-night-c` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night-c.md`; Drive Refs `roger-night-raid-ref-sheet.webp`
+section 06 Raider C - Rifle and palette section 08, with
+`roger-raider-variants-ref-sheet.webp` and `roger-raider-ref-sheet.webp` as the
+gear/detail cross-check): night raider C, cap-with-brim and dark-cloth-masked
+scavenger in a dark slate-blue hooded rain jacket with bunched hood, olive
+rucksack with leather bottom, pocket outline, brown boots and a scoped bolt-action
+rifle slung vertically on the right side of the pack. No baton is shown on
+Raider C in the sheet and none is built (boss decision: no baton). 33 parts (32
+hull, 1 detail: `R_Scope_Lens`): 18 body parts (`RaiderNightC_Body`), 5 hood
+parts (`RaiderNightC_Gear_Hood`: cap + brim, collar hood, mask, 2 tucked cloth
+straps), 5 pack parts (`RaiderNightC_Gear_Pack`: pack body, 2 vertical
+over-shoulder leather chest straps, 2 steel buckles), 5 rifle parts
+(`RaiderNightC_Gear_Rifle`: stock, receiver, scope, barrel, scope lens). 3536
+paint tris + 3512 ink tris = 7048, 5 draws under the gear waiver, 2 materials
+(`mat_raider-night-c`, `ink`), one 1024 px hand-painted atlas
+(`models/raider-night-c/raider-night-c-paint.png`, 19,377 bytes, 33 square
+tiles, used height 736 px, canvas #4C4238, per-tile 2x2 quadrants + per-tile
+top and bottom strips at v 0.93-0.99). Clean paint: 3 hard value bands plus
+crisp seams, small stitches, dark cloth buttons and steel only on real
+hardware (`Strap_Buckle_1/2`, pack buckle bars, `R_Barrel`, scope mount
+bands); cap `#43545B` with 3 panel seams at u 0.25 / 0.50 / 0.75 and one
+brim/cuff band line at v ~0.78 (no knit/plaid grid, plain bottom strip, no
+ticks); dark cloth mask `#405661` with 3 rules + 5 ticks + 3 strokes (top lift
+0, no steel studs, no cream/rust stripe); `Head`
+warm tan #C9936B eye band under the brim with dark brow #4A3628 and two clear
+eye slots #352A22; bare tan hands #C9936B with #405661 cuffs; hood `#405661`,
+jacket `#48606D` with zip front/pockets and
+dark cloth buttons, hem `#3E525C`, trousers `#55636A` with sage-dark #6E786C
+knee patches, brown boots #6B5A48 with light tan #E2D0AA soles and dark eyelets;
+olive pack #758776
+with leather #7A6650 bottom and pocket outline, 2 dark-framed buckle bars (no
+seam grid), vertical leather over-shoulder
+chest straps (0.05 x 0.42 x 0.065 at +-0.13, 1.25, -0.1425) with steel buckles;
+tapered rifle wood #7A5A3E stock with dark butt pad, gunmetal #526069 receiver,
+dark #48545C scope 0.01 m outboard, steel #B9C0C8 barrel and matte cool
+#6C8CA0 lens (no emission). Top band lifted +16
+luma on `Jacket_Body`, `Jacket_Hem`, `Hood_Crown`, `Hood_Collar`, `Thigh_L/R`,
+`Shin_L/R`, `Trousers_Waist`, +12 on `Pack_Body`, +24 on
+`Jacket_Sleeve_Upper_L/R`, `Jacket_Sleeve_Fore_L/R`, `Boot_L/R`, +18 on
+`Mits_L/R` and +8 on `Head` for the 390x844 night read; `Mask_Face` top lift 0. No hatching/grid, blobs, smears, wear, cracks,
+random ellipses, lettering or near-black; the stale
+`models/raider-night-c/build/raider-night-c-paint.png` was deleted. Saved-PNG
+luma asserts in `paint_atlas.py` and `precheck_layout.py`: lift floor 48.5, PIL
+`convert("L")` min >= 49.0 per tile, Rec.709 min >= 48.56 per tile, dark parts
+PIL min >= 48.0; actual saved PNG (19,377 bytes) PIL min 49, Rec.709 min 48.68
+(worst tile Head 49.00/48.68, dark parts PIL min 49). Nodes:
+`RaiderNightC_Root`, `RaiderNightC_Armature` (skin, 19 bones),
+`RaiderNightC_Body`, `RaiderNightC_Gear_Hood`, `RaiderNightC_Gear_Pack`,
+`RaiderNightC_Gear_Rifle`, `RaiderNightC_ink` (one merged shell over the 32 hull
+parts at 0.012 m). 1.86 m to cap/barrel top, 0.74 m wide, depth 0.61 m, feet at
+y 0, front -Z; bounds x -0.37..0.37, y 0.00..1.86, z -0.19..0.42. 17 clips with
+the exact names: `Idle` (3 s loop, rifle slung, relaxed breathing scan), `Walk`
+(0.8 s steady approach loop, about 1.1 m/s; the ink hull is clamped to y = 0
+with quarter-frame keys and 0.3 mm clearance, measured eighth-frame minZ
+0.00010 m and glTF-slerp minZ 0.000105 m, painted shell glTF-slerp min
+0.002119 m), `Point` (aim / point-forward one-shot, no jump; Blender minZ
+0.00100 m, paint 0.00137 m, glTF-slerp minZ 0.000931 m, paint 0.001000 m) and 14 low-key
+Idle/Walk-derived fill clips (`SkatePush`, `SkateCruise`, `Ollie`, `Brake`,
+`Fall`, `BikePedal`, `Sit`, `CarDrive`, `SkateGlide`, `SkateOllie`, `Bail`,
+`IdleLook`, `EmoteWave`, `Victory`; legacy aliases `SkateCruise`<-`SkateGlide`,
+`Ollie`<-`SkateOllie`, `Fall`<-`Bail`); all 17 clips minZ >= 0 in
+`clip_check.json` and `clip_check_slerp.json` (glTF LINEAR quaternion slerp),
+checked by `precheck_layout.py`. Ink material `ink`: #2A1C14, roughness 1.0,
+specular 0, backface cull, no `COLOR_0`; painted `mat_raider-night-c`:
+roughness 0.95, metallic 0, Specular IOR Level 0.10 -> exported GLB
+`KHR_materials_specular` specularFactor 0.2 (hard assert in build and
+`precheck_layout.py`), backface cull off, `Col` 3-step vertex colour on the
+painted mesh only. Builder scripts: `models/raider-night-c/build/`
+(`precheck_layout.py` -> PRECHECK_OK; `tools/check_model_spec.py
+models/specs/raider-night-c.md` -> PASS). Editable source
+`models/raider-night-c/raider-night-c.blend` (packed atlas); GLB 564,880 bytes,
+SHA-256 `0ad838c9c7630e4b53914377c7d3e6c6409dcf1b66fd458d45663c70346d8820`.
+Renders: `renders/raider-night-c/raider_c_final_{front,back,side,head,head_side,three_quarter,night_front}.png`,
+`raider_c_final_pose_{idle,walk,point}.png`,
+`raider_c_final_ingame_front_left_390x844.png`,
+`raider_c_final_ingame_front_right_390x844.png`, viewer committed
+`renders/raider-night/in_game_viewer.html?char=raider-night-c`, run log
+`renders/raider-night-c/in_game_run.log` (repo-relative paths); 390x844
+front-left night shot 436 px > 120, 86 px > 160, figure median 57.3 (Raider B
+level 323 / 78 / 56.3), front-right 3377 / 383 / 51.8;
 `tools/verify_game_glb.py` is not present on this branch and was not created.
 `raider-night` was rebuilt in the ink-and-paint style
 (`models/specs/raider-night.md`; Drive Refs `roger-night-raid-ref-sheet.webp`,

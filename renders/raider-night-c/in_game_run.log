@@ -1,0 +1,60 @@
+{
+ "shots": {
+  "raider_c_final_ingame_front_left_390x844.png": {
+   "info": {
+    "calls": 6,
+    "triangles": 7050
+   },
+   "clips": [
+    "Bail",
+    "BikePedal",
+    "Brake",
+    "CarDrive",
+    "EmoteWave",
+    "Fall",
+    "Idle",
+    "IdleLook",
+    "Ollie",
+    "Point",
+    "Sit",
+    "SkateCruise",
+    "SkateGlide",
+    "SkateOllie",
+    "SkatePush",
+    "Victory",
+    "Walk"
+   ],
+   "url": "/renders/raider-night/in_game_viewer.html?char=raider-night-c&mode=night&clip=Idle&t=1.0&view=three_quarter_left",
+   "out": "renders/raider-night-c/raider_c_final_ingame_front_left_390x844.png"
+  },
+  "raider_c_final_ingame_front_right_390x844.png": {
+   "info": {
+    "calls": 6,
+    "triangles": 7050
+   },
+   "clips": [
+    "Bail",
+    "BikePedal",
+    "Brake",
+    "CarDrive",
+    "EmoteWave",
+    "Fall",
+    "Idle",
+    "IdleLook",
+    "Ollie",
+    "Point",
+    "Sit",
+    "SkateCruise",
+    "SkateGlide",
+    "SkateOllie",
+    "SkatePush",
+    "Victory",
+    "Walk"
+   ],
+   "url": "/renders/raider-night/in_game_viewer.html?char=raider-night-c&mode=night&clip=Idle&t=1.0&view=three_quarter_right",
+   "out": "renders/raider-night-c/raider_c_final_ingame_front_right_390x844.png"
+  }
+ },
+ "errors": [],
+ "viewport": "390x844"
+}
