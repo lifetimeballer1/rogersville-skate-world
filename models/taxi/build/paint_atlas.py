@@ -1,6 +1,6 @@
 """Clean hand-painted 1024 px atlas for taxi (system Python + PIL).
 
-One square tile per part (81 tiles), 3 hard horizontal value bands plus crisp
+One square tile per part (85 tiles), 3 hard horizontal value bands plus crisp
 seams, hardware marks and clean rust chips only. No diagonal wedges, no
 per-tile ink frames, no hatching, blobs, smears, cracks, lettering or
 near-black pixels. Palette from concept_art/vehicles/taxi.jpg (faded yellow,
@@ -214,15 +214,15 @@ def paint_tile(name, rect):
         t.chip(0.66, 0.04, 0.78, 0.11)
     elif style == "trunk":
         t.bands(yb, yl, yd)
-        # small round boot lock low on the tile: steel disc with ring
-        t.ell(0.50, 0.86, 0.060, td)
-        t.ell(0.50, 0.86, 0.036, stl)
-        t.ell(0.50, 0.87, 0.016, std)
         # rust chips along the trunk rear/lower edge
         t.chip(0.08, 0.86, 0.20, 0.96)
         t.chip(0.72, 0.88, 0.86, 0.96)
     elif style == "deck":
         t.bands(yb, yl, yd)
+        # small round boot lock on the boot face (rear face at z 2.32, above the trim bar): steel disc with ring
+        t.ell(0.50, 0.26, 0.040, td, rv=0.20)
+        t.ell(0.50, 0.26, 0.026, stl, rv=0.13)
+        t.ell(0.50, 0.27, 0.012, std, rv=0.06)
         t.chip(0.74, 0.62, 0.86, 0.74)
         t.chip(0.12, 0.68, 0.22, 0.78)
     elif style == "quarter":
@@ -298,6 +298,8 @@ def paint_tile(name, rect):
         t.rect(0, 0, 1, 0.16, PAL["plate_lt"])
         t.rect(0, 0.30, 1, 0.62, PAL["plate_lt"])
         t.rect(0, 0.76, 1, 1, PAL["plate_dk"])
+    elif style == "headlight_div":
+        t.bands(tb, tl, td)
     elif style == "turn":
         t.bands(PAL["ochre"], PAL["ochre_lt"], PAL["ochre_dk"])
         t.rect(0.10, 0.38, 0.90, 0.50, PAL["ochre_lt"])

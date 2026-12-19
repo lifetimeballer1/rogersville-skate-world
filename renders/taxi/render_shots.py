@@ -5,7 +5,7 @@ the TrailTaxi scene active and the new GLB already built:
   import importlib.util as u
   s = u.spec_from_file_location("rs", r".../renders/taxi/render_shots.py")
   m = u.module_from_spec(s); s.loader.exec_module(m); m.main()
-Writes renders/taxi/suv_final_{front,back,side,three_quarter,night_front}.png.
+Writes renders/taxi/taxi_final_{front,back,side,side_left,three_quarter,night_front}.png.
 Adds a temp camera, sun and ground to the active scene, renders, removes them.
 No factory reset, no GLB import, no scene wipe: Taxi, Suv and others stay.
 """
@@ -90,8 +90,11 @@ def render_views(suffix):
     d = size.length * 2.0
     corners = [Vector((x, y, z)) for x in (mn.x, mx.x) for y in (mn.y, mx.y) for z in (mn.z, mx.z)]
     views = (("front", (0, 1, 0)), ("back", (0, -1, 0)), ("side", (1, 0, 0)),
-             ("three_quarter", (0.55, 0.80, 0.30)))
+             ("side_left", (-1, 0, 0)), ("three_quarter", (0.55, 0.80, 0.30)))
     for name, dirv in views:
+        # side_left is lit from the camera side so the primer door and fuel cap read (not in shade)
+        sdir = (-0.4, 0.5, 0.75) if name == "side_left" else (0.4, 0.5, 0.75)
+        sun.rotation_euler = Vector(sdir).normalized().to_track_quat("Z", "Y").to_euler()
         cam.location = ctr + Vector(dirv).normalized() * d
         cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
         R = cam.rotation_euler.to_matrix().inverted()
