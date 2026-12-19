@@ -39,7 +39,7 @@ import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
 import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
-import { densifyRoadPts, terrainTriangleHeight, roadStyleFor, ROAD_LAYER_H } from './road_geometry.js';
+import { densifyRoadPts, terrainTriangleHeight, roadStyleFor, ROAD_LAYER_H, createRoadSurfaceSampler } from './road_geometry.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
@@ -338,6 +338,7 @@ let groundHeight = () => 0;
 let drapeOrigin = null;
 let paintHeightFn = null; // road drape: max(DEM, drawn terrain), see road_geometry.js
 let proceduralTerrainHeight = null; // drawn-terrain triangle height sampler
+let roadSurface = null; // road surface sampler (feet/wheels = drawn asphalt)
 // The DEM sampler once town.json loads, and the baked Blender-terrain grid
 // (web/ground.bin, tools/bake_blender_ground.py). Once the Blender map is in,
 // the painted road and the wheels/loot all use the terrain mesh itself (the
@@ -376,6 +377,18 @@ function sampleGroundGrid(x, y) {
 // call this, so there is no second road height.
 function worldGroundHeight(x, y) {
   return groundAuthority.height(x, y);
+}
+
+// Procedural-town ground authority (phone final world): drawn terrain
+// off-road, drawn road surface on-road. DEM is NOT used — it diverges
+// from the coarse drawn triangles by metres, which floated the road
+// ribbon over the fields and sank the player under the asphalt.
+function surfaceGroundHeight(x, y) {
+  if (roadSurface) {
+    const h = roadSurface.sample(x, y);
+    if (h !== null) return h;
+  }
+  return proceduralTerrainHeight ? proceduralTerrainHeight(x, y) : demHeight(x, y);
 }
 
 function sampleElevation(grid, x, y) {
@@ -5917,6 +5930,10 @@ function buildWorld(data, rects) {
   }
   const terrainGrid = { cx, cy, w, d, segX, segY, heights: terrainHeights };
   proceduralTerrainHeight = (x, y) => terrainTriangleHeight(terrainGrid, x, y);
+  roadSurface = createRoadSurfaceSampler(
+    data.roads.map(r => ({ pts: r.pts, width: roadWidth(r), surface: roadStyleFor(r.highway, roadWidth(r)).surface })),
+    proceduralTerrainHeight);
+  if (!terrainHeightSampler) groundHeight = surfaceGroundHeight;
   const groundPos = groundGeo.attributes.position;
   for (let j = 0; j <= segY; j++) {
     for (let i = 0; i <= segX; i++) {
@@ -6037,7 +6054,7 @@ function buildWorld(data, rects) {
   const dirtCol = new THREE.Color('#77684f');
   const edgeCol = new THREE.Color('#e6dfca');
   const dashYellow = new THREE.Color('#c9a13b');
-  paintHeightFn = (x, y) => Math.max(groundHeight(x, y), proceduralTerrainHeight(x, y));
+  paintHeightFn = (x, y) => proceduralTerrainHeight(x, y); // drape on drawn terrain: no floating slab
   let roadSegments = 0;
   for (let ri = 0; ri < data.roads.length; ri++) {
     const r = data.roads[ri];
@@ -6058,12 +6075,18 @@ function buildWorld(data, rects) {
     const step = fullDetail ? 6 : 12;
     if (style.surface === 'gravel') {
       ribbon(roadPaintFor, r.pts, width, dirtCol, ROAD_LAYER_H.gravel,
-        { vary: fullDetail, seed: ri, step, skirt: fullDetail ? 0.5 : 0, skirtColour: dirtCol });
+        { vary: fullDetail, seed: ri, step, skirt: fullDetail ? 0.25 : 0, skirtColour: dirtCol });
       continue;
     }
     if (style.shoulder) {
+      // Blend apron: wide, near-flush dirt/gravel feathering the road
+      // into the field so there is no slab edge (full detail only).
+      if (fullDetail) {
+        ribbon(roadPaintFor, r.pts, width + 3.4, dirtCol, ROAD_LAYER_H.apron,
+          { vary: true, seed: ri + 13, step });
+      }
       ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
-        { vary: fullDetail, seed: ri + 7, step, skirt: fullDetail ? 0.7 : 0, skirtColour: gravelCol });
+        { vary: fullDetail, seed: ri + 7, step, skirt: fullDetail ? 0.25 : 0, skirtColour: gravelCol });
     }
     ribbon(roadPaintFor, r.pts, width, width >= 9 ? asphaltWideCol : asphaltCol,
       ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
@@ -13466,7 +13489,9 @@ const loadGroundGrid = () => fetch('web/ground.json')
       // must not reseat the world after reveal.
       if (terrainHeightSampler) return;
       groundGrid = { ...params, data: new Int16Array(buf) };
-      groundHeight = worldGroundHeight;
+      // Procedural roads/terrain are the visible surface until the
+      // Blender map lands; the baked grid belongs to that terrain.
+      if (!roadSurface) groundHeight = worldGroundHeight;
       // Upgrade reseats everything placed on DEM heights (loot included).
       groundAuthority.setGrid((x, y) => sampleGroundGrid(x, y));
       if (window.__rsw) window.__rsw.groundAuthority = groundAuthority;
@@ -13594,8 +13619,7 @@ const placementReady = fetch('data/game/placement.json')
         scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
         // Driveway aprons drape on the same max(DEM, drawn terrain) as
         // the roads, or coarse terrain buries them too.
-        visualGroundHeight: (x, y) => Math.max(groundAuthority.height(x, y),
-          proceduralTerrainHeight ? proceduralTerrainHeight(x, y) : -Infinity),
+        visualGroundHeight: (x, y) => groundHeight(x, y), // same surface authority as feet/wheels
         ...(COARSE_POINTER ? {
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
         } : {}),

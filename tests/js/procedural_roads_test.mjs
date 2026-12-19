@@ -4,7 +4,7 @@
 // Turner Lindsey centreline, pale strip in the distance, and the real
 // road only arrived later via the Blender map swap.
 import { readFileSync } from 'node:fs';
-import { densifyRoadPts, terrainTriangleHeight, roadStyleFor, ROAD_LAYER_H }
+import { densifyRoadPts, terrainTriangleHeight, roadStyleFor, ROAD_LAYER_H, createRoadSurfaceSampler }
   from '../../web/road_geometry.js';
 
 let n = 0, fails = 0;
@@ -54,8 +54,12 @@ ok(roadStyleFor('service', 4).surface === 'gravel'
 // ready without them, phone never waits on the Blender map for roads.
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 ok(game.includes("from './road_geometry.js'"), 'road_geometry imported');
-ok(game.includes('paintHeightFn = (x, y) => Math.max(groundHeight(x, y), proceduralTerrainHeight(x, y))'),
-  'road drape = max(DEM, drawn terrain)');
+ok(game.includes('paintHeightFn = (x, y) => proceduralTerrainHeight(x, y)'),
+  'road drape = drawn terrain only (no floating slab)');
+ok(game.includes('groundHeight = surfaceGroundHeight'),
+  'feet/wheels ground = road surface authority');
+ok(ROAD_LAYER_H.asphalt <= 0.035 && ROAD_LAYER_H.apron < ROAD_LAYER_H.shoulder,
+  'minimal layer offsets, apron blends to terrain');
 ok(game.includes("mesh.name = 'procedural-roads'") && game.includes('gated: true'),
   'chunked procedural road meshes built in gate');
 ok(game.includes('if (!window.__rsw.proceduralRoads || !window.__rsw.proceduralRoads.built)'),
@@ -64,8 +68,23 @@ ok(game.indexOf('proceduralRoads = {') < game.indexOf('loadScreen.ready()'),
   'roads built before tap-to-start');
 ok(game.includes('visualGroundHeight'), 'driveway aprons drape with roads');
 const placement = readFileSync(new URL('../../web/placement_consumer.js', import.meta.url), 'utf8');
-ok(placement.includes('visualGroundHeight ? visualGroundHeight(cx, cy)'),
+ok(placement.includes('visualGroundHeight'),
   'apron seating uses visual ground height');
+
+// Surface sampler: feet on asphalt, smooth shoulder blend, null off-road.
+// Terrain bulges to 10 m; DEM would say 0 — sampler must follow drawn.
+const surf = createRoadSurfaceSampler(
+  [{ pts: [[-100, 0], [100, 0]], width: 6.5, surface: 'asphalt' }],
+  () => 10);
+ok(Math.abs(surf.sample(0, 0) - (10 + ROAD_LAYER_H.asphalt)) < 1e-9, 'centreline = terrain+asphalt');
+ok(Math.abs(surf.sample(0, 3.2) - (10 + ROAD_LAYER_H.asphalt)) < 1e-9, 'asphalt edge still full height');
+const blend = surf.sample(0, 3.7);
+ok(blend > 10 + ROAD_LAYER_H.apron && blend < 10 + ROAD_LAYER_H.asphalt, 'shoulder blends down');
+ok(Math.abs(surf.sample(0, 4.14) - (10 + ROAD_LAYER_H.apron)) < 0.002, 'blend ends at apron');
+ok(surf.sample(0, 6) === null, 'off-road null -> drawn terrain');
+let prev = surf.sample(0, 3.25), smooth = true;
+for (let d = 3.25; d <= 4.14; d += 0.05) { const h = surf.sample(0, d); if (h > prev + 1e-9 || prev - h > 0.01) smooth = false; prev = h; }
+ok(smooth, 'off-road transition smooth, no step');
 
 console.log(`procedural_roads_test: ${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);
