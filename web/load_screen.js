@@ -10,11 +10,11 @@
 // (tests/js/load_screen_test.mjs); DOM binding is guarded.
 
 export const LOAD_STAGES = [
-  { id: 'town', weight: 20, label: 'Waking up Rogersville…' },
-  { id: 'items', weight: 20, label: 'Loading the houses on Turner Lindsey…' },
-  { id: 'layout', weight: 10, label: 'Raising the church and the fences…' },
+  { id: 'town', weight: 15, label: 'Waking up Rogersville…' },
+  { id: 'items', weight: 30, label: 'Loading the houses on Turner Lindsey…' },
+  { id: 'layout', weight: 20, label: 'Raising the church and the fences…' },
   { id: 'data', weight: 5, label: 'Tuning the radio…' },
-  { id: 'world', weight: 45, label: 'Building the town…' },
+  { id: 'world', weight: 30, label: 'Building the town…' },
 ];
 
 export const LOAD_TIPS = [
@@ -142,7 +142,11 @@ export function initLoadScreen(doc = (typeof document !== 'undefined' ? document
       return true;
     },
   };
-  root.addEventListener('pointerdown', () => api.dismiss());
+  // Dismiss on click (not pointerdown): pointerdown + .gone
+  // pointer-events:none let the following click land on menu buttons
+  // beneath (entered Skate, 2026-12-19). Swallow the whole gesture.
+  root.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+  root.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); api.dismiss(); });
   root.addEventListener('keydown', () => api.dismiss());
   if (typeof window !== 'undefined') window.__rswLoad = api;
   return api;

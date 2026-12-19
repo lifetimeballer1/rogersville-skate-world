@@ -38,6 +38,7 @@ import { createBaseSystem } from './base.js';
 import { createHouseKit } from './base_house.js';
 import { createBaseHouseSite, HOME_1205_HOUSE_SPEC, HOUSE_SPEC as BASE_HOUSE_SPEC, HOUSE_RAID_INDEX_BASE, OPENING_IDS, houseRaidPieces, housePathObstacles } from './base_house_site.js';
 import { createRoadRouter } from './road_route.js';
+import { densifyRoadPts, terrainTriangleHeight, roadStyleFor, ROAD_LAYER_H } from './road_geometry.js';
 import { createBaseBuildController } from './base_build.js';
 import { TIER_MAX, tierOf, tierLabel, tierMaxHp, tierLook, damageLook, upgradeCost, totalInvested, refundFor, repairCostFor } from './base_tiers.js';
 import { STASH_RES_KEYS, recipeById, stashForSite, setStashForSite, highestStashKey, normalizeStash } from './base_storage.js';
@@ -333,6 +334,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // (terrain_math.ElevationSampler reads these keys), carried in town.json by the exporter.
 let groundHeight = () => 0;
 let drapeOrigin = null;
+let paintHeightFn = null; // road drape: max(DEM, drawn terrain), see road_geometry.js
+let proceduralTerrainHeight = null; // drawn-terrain triangle height sampler
 // The DEM sampler once town.json loads, and the baked Blender-terrain grid
 // (web/ground.bin, tools/bake_blender_ground.py). Once the Blender map is in,
 // the painted road and the wheels/loot all use the terrain mesh itself (the
@@ -4128,6 +4131,9 @@ function loadBlenderMap() {
         + 'opacity:0;transition:opacity .35s ease;z-index:35;pointer-events:none;';
       document.body.appendChild(fadeEl);
       requestAnimationFrame(() => { fadeEl.style.opacity = '1'; });
+      // Safety: a throw later in this callback must never leave a black
+      // screen over a live game (live-browser black world, 2026-12-19).
+      setTimeout(() => { if (fadeEl && fadeEl.isConnected) fadeEl.remove(); }, 8000);
       await new Promise(res => setTimeout(res, 380));
     }
     const map = gltf.scene;
@@ -4424,9 +4430,10 @@ class Paint {
   constructor() { this.pos = []; this.col = []; this.uv = []; }
   tri(a, b, c, colour, ua, ub, uc) {
     // Everything drapes onto the DEM: a building sets one height for all its faces.
-    const ya = a[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(a[0], -a[2]));
-    const yb = b[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(b[0], -b[2]));
-    const yc = c[1] + (drapeOrigin !== null ? drapeOrigin : groundHeight(c[0], -c[2]));
+    const drape = paintHeightFn || ((x, y) => groundHeight(x, y));
+    const ya = a[1] + (drapeOrigin !== null ? drapeOrigin : drape(a[0], -a[2]));
+    const yb = b[1] + (drapeOrigin !== null ? drapeOrigin : drape(b[0], -b[2]));
+    const yc = c[1] + (drapeOrigin !== null ? drapeOrigin : drape(c[0], -c[2]));
     this.pos.push(a[0], ya, a[2], b[0], yb, b[2], c[0], yc, c[2]);
     const u0 = ua || UV0, u1 = ub || UV0, u2 = uc || UV0;
     this.col.push(colour.r, colour.g, colour.b, colour.r, colour.g, colour.b,
@@ -4457,13 +4464,15 @@ const paintMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide,
 });
 const roadMat = new THREE.MeshStandardMaterial({
-  vertexColors: true, roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide,
+  vertexColors: true, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
 const waterMat = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.14, metalness: 0.4, side: THREE.DoubleSide,
 });
 
-function ribbon(paint, pts, width, colour, height) {
+function ribbon(paint, rawPts, width, colour, height, opts = {}) {
+  const pts = densifyRoadPts(rawPts, opts.step || 6);
   const half = width / 2;
   const left = [], right = [];
   for (let i = 0; i < pts.length; i++) {
@@ -4476,15 +4485,33 @@ function ribbon(paint, pts, width, colour, height) {
     left.push([pts[i][0] + nx * half, pts[i][1] + ny * half]);
     right.push([pts[i][0] - nx * half, pts[i][1] - ny * half]);
   }
+  const resolve = typeof paint === 'function' ? paint : () => paint;
   for (let i = 0; i < pts.length - 1; i++) {
-    paint.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
+    const mid = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+    const target = resolve(mid[0], mid[1]);
+    // Deterministic per-segment shade variation: patched, sun-worn asphalt
+    // instead of one flat pale strip (no texture preload needed).
+    let col = colour;
+    if (opts.vary && colour && colour.isColor) {
+      col = colour.clone().offsetHSL(0, 0, (((i * 37 + (opts.seed || 0)) % 5) - 2) * 0.014);
+    }
+    target.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
                P(right[i + 1][0], right[i + 1][1], height), P(left[i + 1][0], left[i + 1][1], height),
-               colour);
+               col);
+    if (opts.skirt) {
+      const skirtCol = opts.skirtColour || colour;
+      const drop = height - opts.skirt;
+      target.quad(P(left[i][0], left[i][1], height), P(left[i + 1][0], left[i + 1][1], height),
+                 P(left[i + 1][0], left[i + 1][1], drop), P(left[i][0], left[i][1], drop), skirtCol);
+      target.quad(P(right[i + 1][0], right[i + 1][1], height), P(right[i][0], right[i][1], height),
+                 P(right[i][0], right[i][1], drop), P(right[i + 1][0], right[i + 1][1], drop), skirtCol);
+    }
   }
 }
 
 // A ribbon offset sideways from a centreline: kerbs, sidewalks, shoulders.
-function offsetRibbon(paint, pts, width, offset, colour, height) {
+function offsetRibbon(paint, rawPts, width, offset, colour, height) {
+  const pts = densifyRoadPts(rawPts, 6);
   const half = width / 2;
   const left = [], right = [];
   for (let i = 0; i < pts.length; i++) {
@@ -4497,8 +4524,10 @@ function offsetRibbon(paint, pts, width, offset, colour, height) {
     left.push([pts[i][0] + nx * (offset + half), pts[i][1] + ny * (offset + half)]);
     right.push([pts[i][0] + nx * (offset - half), pts[i][1] + ny * (offset - half)]);
   }
+  const resolve = typeof paint === 'function' ? paint : () => paint;
   for (let i = 0; i < pts.length - 1; i++) {
-    paint.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
+    const target = resolve((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    target.quad(P(left[i][0], left[i][1], height), P(right[i][0], right[i][1], height),
                P(right[i + 1][0], right[i + 1][1], height), P(left[i + 1][0], left[i + 1][1], height),
                colour);
   }
@@ -4515,7 +4544,7 @@ function pointAt(pts, cum, d) {
 }
 
 // Lane dashes along the centreline of the wide roads, every 6 m.
-function centreDashes(paint, pts, colour, height) {
+function centreDashes(paint, pts, colour, height, offset = 0) {
   const cum = [0];
   for (let i = 1; i < pts.length; i++) {
     cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -4530,8 +4559,10 @@ function centreDashes(paint, pts, colour, height) {
     const l = Math.hypot(dx, dy) || 1e-6;
     dx /= l; dy /= l;
     const nx = -dy * HALF, ny = dx * HALF;
-    paint.quad(P(a[0] + nx, a[1] + ny, height), P(a[0] - nx, a[1] - ny, height),
-               P(b[0] - nx, b[1] - ny, height), P(b[0] + nx, b[1] + ny, height), colour);
+    const ox = -dy * offset, oy = dx * offset;
+    const target = typeof paint === 'function' ? paint(a[0], a[1]) : paint;
+    target.quad(P(a[0] + ox + nx, a[1] + oy + ny, height), P(a[0] + ox - nx, a[1] + oy - ny, height),
+               P(b[0] + ox - nx, b[1] + oy - ny, height), P(b[0] + ox + nx, b[1] + oy + ny, height), colour);
   }
 }
 
@@ -5902,11 +5933,24 @@ function buildWorld(data, rects) {
   const segY = Math.min(220, Math.max(60, Math.round(d / 24)));
   const groundGeo = new THREE.PlaneGeometry(w, d, segX, segY);
   groundGeo.rotateX(-Math.PI / 2);
+  // Node heights kept: road ribbons drape on max(DEM, these drawn
+  // triangles) or the coarse terrain (cells ~59x82 m) buries them —
+  // spawn stood on dirt over the centreline (played 2026-12-19).
+  const terrainHeights = [];
+  for (let j = 0; j <= segY; j++) {
+    const row = [];
+    for (let i = 0; i <= segX; i++) {
+      row.push(groundHeight(cx - w / 2 + (i * w) / segX, cy + d / 2 - (j * d) / segY));
+    }
+    terrainHeights.push(row);
+  }
+  const terrainGrid = { cx, cy, w, d, segX, segY, heights: terrainHeights };
+  proceduralTerrainHeight = (x, y) => terrainTriangleHeight(terrainGrid, x, y);
   const groundPos = groundGeo.attributes.position;
-  for (let i = 0; i < groundPos.count; i++) {
-    const lx = groundPos.getX(i);
-    const lz = groundPos.getZ(i);
-    groundPos.setY(i, groundHeight(cx + lx, cy - lz));
+  for (let j = 0; j <= segY; j++) {
+    for (let i = 0; i <= segX; i++) {
+      groundPos.setY(j * (segX + 1) + i, terrainHeights[j][i]);
+    }
   }
   groundGeo.computeVertexNormals();
   const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
@@ -6001,22 +6045,86 @@ function buildWorld(data, rects) {
   // banks stay seated on the visible ground.
   buildWaterLayer(data.water);
 
-  // Roads: sun-bleached asphalt, the faded double yellow, and downtown sidewalks.
-  const roads = new Paint();
-  const asphalt = new THREE.Color(MAT.asphalt);
-  const asphaltWide = new THREE.Color(MAT.asphaltWide);
-  const dashCol = new THREE.Color(MAT.dash);
-  for (const r of data.roads) {
+  // Roads: FINISHED procedural asphalt, built inside the ready gate
+  // (buildWorld completes before tap-to-start; Tension 2026-12-19: the
+  // road must already be loaded when entering, that is the load
+  // screen's job). Dark asphalt on a gravel shoulder with skirt, white
+  // edge lines, yellow centre dashes — draped on max(DEM, drawn
+  // terrain) so coarse terrain triangles never bury it, chunked into
+  // 800 m cells so phones frustum-cull the rest of town. No textures,
+  // no preloads: vertex colour only.
+  const roadChunks = new Map();
+  const roadPaintFor = (x, y) => {
+    const key = Math.floor(x / 800) + ',' + Math.floor(y / 800);
+    let paint = roadChunks.get(key);
+    if (!paint) { paint = new Paint(); roadChunks.set(key, paint); }
+    return paint;
+  };
+  const asphaltCol = new THREE.Color('#20242a');
+  const asphaltWideCol = new THREE.Color('#1c2025');
+  const gravelCol = new THREE.Color('#9a8c72');
+  const dirtCol = new THREE.Color('#77684f');
+  const edgeCol = new THREE.Color('#e6dfca');
+  const dashYellow = new THREE.Color('#c9a13b');
+  paintHeightFn = (x, y) => Math.max(groundHeight(x, y), proceduralTerrainHeight(x, y));
+  let roadSegments = 0;
+  for (let ri = 0; ri < data.roads.length; ri++) {
+    const r = data.roads[ri];
     const width = roadWidth(r);
-    ribbon(roads, r.pts, width, width >= 9 ? asphaltWide : asphalt, 0.02);
-    if (width >= 9) centreDashes(roads, r.pts, dashCol, 0.03);
+    const style = roadStyleFor(r.highway, width);
+    roadSegments += Math.max(0, r.pts.length - 1);
+    // Phone budget: full markings/skirt within 1.6 km of spawn (1295,
+    // 1205, the curve, route into town); farther roads still build
+    // finished dark asphalt + shoulder in the gate, just without paint
+    // geometry — nothing loads in later either way. Full treatment
+    // town-wide measured 520k tris / heap spike in replay.
+    let minSpawnDist = Infinity;
+    for (const pt of r.pts) {
+      const dd = Math.hypot(pt[0] - BOOT_SPAWN[0], pt[1] - BOOT_SPAWN[1]);
+      if (dd < minSpawnDist) minSpawnDist = dd;
+    }
+    const fullDetail = minSpawnDist < 1600;
+    const step = fullDetail ? 6 : 12;
+    if (style.surface === 'gravel') {
+      ribbon(roadPaintFor, r.pts, width, dirtCol, ROAD_LAYER_H.gravel,
+        { vary: fullDetail, seed: ri, step, skirt: fullDetail ? 0.5 : 0, skirtColour: dirtCol });
+      continue;
+    }
+    if (style.shoulder) {
+      ribbon(roadPaintFor, r.pts, width + 1.8, gravelCol, ROAD_LAYER_H.shoulder,
+        { vary: fullDetail, seed: ri + 7, step, skirt: fullDetail ? 0.7 : 0, skirtColour: gravelCol });
+    }
+    ribbon(roadPaintFor, r.pts, width, width >= 9 ? asphaltWideCol : asphaltCol,
+      ROAD_LAYER_H.asphalt, { vary: fullDetail, seed: ri, step });
+    if (style.edgeLines && fullDetail) {
+      offsetRibbon(roadPaintFor, r.pts, 0.15, width / 2 - 0.28, edgeCol, ROAD_LAYER_H.paint);
+      offsetRibbon(roadPaintFor, r.pts, 0.15, -(width / 2 - 0.28), edgeCol, ROAD_LAYER_H.paint);
+    }
+    if (style.centre === 'yellow-dashes' && fullDetail) {
+      centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint);
+    } else if (style.centre === 'double-yellow' && fullDetail) {
+      centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint, 0.2);
+      centreDashes(roadPaintFor, r.pts, dashYellow, ROAD_LAYER_H.paint, -0.2);
+    }
     const mid = r.pts[(r.pts.length / 2) | 0];
     if (width >= 9 && mid && downtownAt(mid[0], mid[1])) {
-      offsetRibbon(roads, r.pts, 1.9, width / 2 + 1.0, COL.sidewalk, 0.024);
-      offsetRibbon(roads, r.pts, 1.9, -(width / 2 + 1.0), COL.sidewalk, 0.024);
+      offsetRibbon(roadPaintFor, r.pts, 1.9, width / 2 + 1.0, COL.sidewalk, ROAD_LAYER_H.sidewalk);
+      offsetRibbon(roadPaintFor, r.pts, 1.9, -(width / 2 + 1.0), COL.sidewalk, ROAD_LAYER_H.sidewalk);
     }
   }
-  scene.add(roads.mesh(roadMat));
+  paintHeightFn = null;
+  let roadTris = 0;
+  for (const paint of roadChunks.values()) {
+    const mesh = paint.mesh(roadMat);
+    mesh.name = 'procedural-roads';
+    mesh.castShadow = false;
+    roadTris += paint.pos.length / 9;
+    scene.add(mesh);
+  }
+  window.__rsw.proceduralRoads = {
+    built: true, chunks: roadChunks.size, triangles: Math.round(roadTris),
+    roads: data.roads.length, segments: roadSegments, gated: true,
+  };
 
   const city = new Paint();
   const arch = new TileSet('trim_arch');
@@ -13378,8 +13486,11 @@ const loadGroundGrid = () => fetch('web/ground.json')
       try { setupStarterGlow(); } catch (e) {}
     }))
   .catch(() => { /* no baked grid: the DEM sampler stays in charge */ });
-if (PHONE_BOOT) queueBootTrickle('ground-grid', loadGroundGrid);
-else loadGroundGrid();
+// Phone: skip the baked grid entirely (2026-12-19 crashfix2). The
+// procedural terrain mesh is DEM-sampled, so DEM heights are already
+// consistent with what is drawn; the grid only reseated everything
+// visibly after reveal and cost a 12 MB parse on the crash peak.
+if (!PHONE_BOOT) loadGroundGrid();
 
 let dataStageDone = 0;
 const dataStageTick = () => loadScreen.tick('data', ++dataStageDone, 4);
@@ -13484,6 +13595,10 @@ const placementReady = fetch('data/game/placement.json')
     const makePlacement = () => {
       placement = createPlacementConsumer({
         scene, groundAuthority, data, colliderSink: extraColliders, modelPack,
+        // Driveway aprons drape on the same max(DEM, drawn terrain) as
+        // the roads, or coarse terrain buries them too.
+        visualGroundHeight: (x, y) => Math.max(groundAuthority.height(x, y),
+          proceduralTerrainHeight ? proceduralTerrainHeight(x, y) : -Infinity),
         ...(COARSE_POINTER ? {
           viewRadiusM: govRadiusShrunk ? LAYOUT_MOBILE_GOVERNOR_RADIUS_M : LAYOUT_MOBILE_VIEW_RADIUS_M,
         } : {}),
@@ -13619,6 +13734,8 @@ fetch('town.json')
     // after the menu — its swap is masked by a fade (loadBlenderMap).
     (async () => {
       try { await Promise.all([placementReady, scatterReady]); } catch (e) {}
+      // Aprons may have seated before buildWorld set the terrain sampler.
+      try { if (placement && placement.reseat) placement.reseat(); } catch (e) {}
       loadScreen.set('world', 0.25);
       try {
         await loadCars();
@@ -13630,18 +13747,15 @@ fetch('town.json')
       try { await initPlayerVehicles(); } catch (e) {}
       loadScreen.set('world', 0.55);
       if (PHONE_BOOT) {
-        // Map last, alone, in idle trickle after the menu (PR #199 timing);
-        // queued now so it runs after ground grid / deferred items / far
-        // overrides already in the queue. Swap masked by fade if in game.
-        queueBootTrickle('blender-map', async () => {
-          const mapOk = await loadBlenderMap();
-          if (mapOk) {
-            if (parkedCarsGroup) parkedCarsGroup.visible = false;
-            if (parkedPadsMesh) parkedPadsMesh.visible = false;
-            try { if (layoutVisual) window.__rsw.layoutRemoval = layoutVisual.applyToMap(blenderMap); } catch (e) {}
-            if (zoneScatter) zoneScatter.setVisible(false);
-          }
-        });
+        // Phone: NEVER load the Blender map (2026-12-19, Tension still
+        // crashing + watching the road load in). Played headless: heap
+        // already ~300 MB at ready before the map; the 41 MB GLB decodes
+        // to ~128 MB / 549 materials, and its swap replaces terrain,
+        // roads and buildings under a black fade — that swap IS the
+        // visible road loading in, and the parse is the crash peak.
+        // The procedural town + Layout A is complete and final from
+        // reveal: roads, terrain and buildings never change after Begin.
+        window.__rsw.blenderMapSkippedPhone = true;
       } else {
         const mapOk = await loadBlenderMap();
         if (mapOk) {
@@ -13658,9 +13772,20 @@ fetch('town.json')
       // frames behind the opaque load screen, so the first revealed frame
       // is the finished scene, not a compile hitch over half-built roads.
       if (!PHONE_BOOT) { try { renderer.compile(scene, camera); } catch (e) {} }
+      // Ready gate proof (Tension 2026-12-19): tap-to-start only after
+      // the finished road/terrain/near buildings are built AND rendered
+      // behind the opaque screen. Roads build in buildWorld above; if
+      // they somehow did not, hold the screen instead of revealing dirt.
+      if (!window.__rsw.proceduralRoads || !window.__rsw.proceduralRoads.built) {
+        loadScreen.fail('Roads did not finish loading');
+        return;
+      }
       requestAnimationFrame(frame);
       await new Promise(res => requestAnimationFrame(() =>
         requestAnimationFrame(res)));
+      window.__rsw.gateRendered = {
+        roads: window.__rsw.proceduralRoads, at: performance.now(),
+      };
       loadScreen.complete('world');
       loadScreen.ready();
       startBootTrickle();

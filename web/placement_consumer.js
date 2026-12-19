@@ -253,7 +253,7 @@ function makeSignTexture(layout) {
 }
 
 export function createPlacementConsumer({
-  scene = null, groundAuthority = null, groundHeight = null, data,
+  scene = null, groundAuthority = null, groundHeight = null, visualGroundHeight = null, data,
   colliderSink = null, modelPack = null, templates = null,
   viewRadiusM: viewRadiusInit = PLACEMENT_VIEW_RADIUS_M,
 } = {}) {
@@ -505,7 +505,9 @@ export function createPlacementConsumer({
         corners.forEach(([cx, cy], k) => {
           const o = (i * 4 + k) * 3;
           arr[o] = cx;
-          arr[o + 1] = height(cx, cy) + 0.03;
+          // Apron meets the finished road layers (shoulder 0.05/asphalt
+          // 0.11 above max(DEM, drawn terrain)); seat just under asphalt.
+          arr[o + 1] = (visualGroundHeight ? visualGroundHeight(cx, cy) : height(cx, cy)) + 0.09;
           arr[o + 2] = -cy;
         });
       });

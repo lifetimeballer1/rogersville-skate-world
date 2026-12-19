@@ -58,10 +58,15 @@ ok(game.includes('await Promise.all([placementReady, scatterReady])')
   'ready gates on placement/scatter, cars, rider rigs');
 ok(game.includes("if (!PHONE_BOOT) { try { renderer.compile(scene, camera)"),
   'shader compile desktop-only (phone GPU spike = crash)');
-ok(game.includes("queueBootTrickle('blender-map'"),
-  'phone: map trickles last/alone after menu (PR #199 timing, no jetsam gate)');
-ok(game.includes("fadeEl.id = 'map-swap-fade'") && game.includes("state.mode === 'play'"),
-  'phone map swap masked by fade when already in game');
+ok(!game.includes("queueBootTrickle('blender-map'") && game.includes('blenderMapSkippedPhone'),
+  'phone: Blender map NEVER loads (crash peak + visible road swap, played 2026-12-19)');
+ok(!game.includes("queueBootTrickle('ground-grid'") && game.includes('if (!PHONE_BOOT) loadGroundGrid()'),
+  'phone: baked ground grid skipped (DEM terrain already consistent, no reseat pop)');
+const ls = (await import('node:fs')).readFileSync(new URL('../../web/load_screen.js', import.meta.url), 'utf8');
+ok(ls.includes("addEventListener('click'") && !ls.includes("pointerdown', () => api.dismiss"),
+  'tap-to-start dismisses on click, no menu click-through');
+ok(html.includes('#load-screen.gone { opacity: 0; pointer-events: auto; }'),
+  'fading load screen still swallows clicks');
 ok(html.includes('background: #020203;'), 'black body: no light flash before load screen');
 
 // Survival-first menu copy: no stale skate-game pitch on the title.
