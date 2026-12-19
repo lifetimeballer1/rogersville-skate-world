@@ -1,5 +1,5 @@
-// Lighting/VFX integration wiring: slices 1+2+3+4-visual+5+7 in game.js,
-// no sound work, phone budget, governor sheds atmosphere first.
+// Lighting/VFX integration wiring: slices 1+2+3+4+5+7 in game.js,
+// phone budget, governor sheds atmosphere first.
 // Run: node tests/js/vfx_integration_test.mjs
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
@@ -10,11 +10,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 for (const mod of ['visual_grade', 'ambient_air', 'weather_teeth', 'dread', 'comic_look', 'noir_toggle', 'vfx', 'graphic_black']) {
   ok(game.includes(`from './${mod}.js'`), `game imports ${mod}`);
 }
-// No sound work: rain audio / thunder / dread sound events never wired.
-ok(!game.includes('createRainAudio'), 'rain audio dormant');
-ok(!game.includes('rainAudio'), 'no rain audio instance');
-ok(!game.includes('playDreadEvent'), 'dread sound events not played');
-ok(game.includes('intentionally not played'), 'dread event dormancy documented');
+// Recorded foley and sparse dread events play through the game audio engine.
+ok(game.includes("from './game_audio.js'"), 'game audio engine imported');
+ok(game.includes('gameAudio.update'), 'recorded ambience updated from the game loop');
+ok(game.includes('playDreadEvent'), 'dread sound events played');
+ok(!game.includes('createRainAudio'), 'synth rain audio is unwired');
+ok(!game.includes('createOscillator'), 'game.js has no oscillator synth cues');
 // Single grade composer + zone tints + forced QA probe.
 ok(game.includes('composeGrade({'), 'grade composer wired');
 ok(game.includes('zoneFor(player.x, player.y)'), 'zone tint by player zone');

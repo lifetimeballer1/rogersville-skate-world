@@ -143,4 +143,18 @@ this repository.
 - **Where:** index.html (inlined data URI)
 - **Accessed:** 2026-12-19
 
+### Mixkit free sound effects (recorded foley pack)
+
+- **Used for:** Recorded game foley shipped in web/audio/: skateboard sliding in the park (2101), creaky door open (195), search in a plastic container (852), small wood plank pile drop (3141), zombie monster growl (1973), slow heartbeat (494), night crickets near the swamp (1782), and breeze through the trees (2427). Free for commercial and personal use in a game; attribution appreciated, not required. Do not redistribute the raw files on their own as stock.
+- **Licence:** Mixkit Sound Effects Free License
+- **Where:** https://mixkit.co/free-sound-effects/
+- **Accessed:** 2026-12-19
+
+### Freesound 521588 hiking boot footsteps on gravel (Fission9)
+
+- **Used for:** Recorded gravel footsteps shipped as web/audio/footsteps.mp3. Public HQ preview MP3, published as CC0 by Fission9.
+- **Licence:** CC0 1.0
+- **Where:** https://freesound.org/people/Fission9/sounds/521588/
+- **Accessed:** 2026-12-19
+
 _Last generated: 2026-12-19._

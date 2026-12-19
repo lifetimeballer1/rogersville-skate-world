@@ -108,6 +108,9 @@
     border-radius: 12px; font-size: 15px; }
   .panel button.big { height: 54px; font-size: 17px; background: rgba(255,190,70,.9);
     color: #201a10; border-color: rgba(255,190,70,.9); }
+  .vol-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px;
+    min-height: 44px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .vol-row input[type="range"] { flex: 1; height: 44px; accent-color: #ffbe46; }
   .panel .row { display: flex; gap: 8px; }
   .panel .row button { margin: 6px 0 0; }
   .panel .row button[data-rider] { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
@@ -1095,6 +1098,9 @@
     <button id="restart-btn">Restart</button>
     <button id="quit-btn">Quit to title</button>
     <button id="mute-btn" aria-pressed="false">Sound: on</button>
+    <label class="vol-row" for="vol-slider">Volume
+      <input id="vol-slider" type="range" min="0" max="100" value="86" aria-label="Volume">
+    </label>
     <div class="row">
       <button class="on" data-v="skate">Skate</button>
       <button data-v="bike">Bike</button>

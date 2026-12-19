@@ -934,6 +934,7 @@ export function createBaseBuildController(opts = {}) {
       base.setGhostRot(ghostRot);
       lastApplied = null;
       applyGhost(true);
+      sound('build-rotate');
       return;
     }
     const sel = selectedPiece();
