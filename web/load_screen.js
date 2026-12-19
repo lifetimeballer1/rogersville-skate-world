@@ -3,17 +3,19 @@
 // frequency scale with faint static waveform and one glowing needle. Genuinely functional, not a fake timer:
 // the needle moves only when real boot work completes — town.json fetch/parse
 // bytes, gate model ensures counted per model, small data fetches, and the
-// world build. It gates on the SAME near-spawn essentials as the phone boot
-// diet (PR #199); far assets keep trickling in after dismissal, so the boot
-// heap spike does not come back. Pure tracker is node-testable
+// world build — including placement/scatter, cars, rider rigs and the
+// Blender map swap, sequentially behind the opaque screen, plus shader
+// compile and two rendered frames (Tension 2026-12-19: nothing may be
+// seen loading in). Far assets keep trickling in after dismissal, so the
+// boot heap spike does not come back. Pure tracker is node-testable
 // (tests/js/load_screen_test.mjs); DOM binding is guarded.
 
 export const LOAD_STAGES = [
-  { id: 'town', weight: 30, label: 'Waking up Rogersville…' },
-  { id: 'items', weight: 30, label: 'Loading the houses on Turner Lindsey…' },
-  { id: 'layout', weight: 15, label: 'Raising the church and the fences…' },
-  { id: 'data', weight: 10, label: 'Tuning the radio…' },
-  { id: 'world', weight: 15, label: 'Building the town…' },
+  { id: 'town', weight: 20, label: 'Waking up Rogersville…' },
+  { id: 'items', weight: 20, label: 'Loading the houses on Turner Lindsey…' },
+  { id: 'layout', weight: 10, label: 'Raising the church and the fences…' },
+  { id: 'data', weight: 5, label: 'Tuning the radio…' },
+  { id: 'world', weight: 45, label: 'Building the town…' },
 ];
 
 export const LOAD_TIPS = [
