@@ -102,6 +102,7 @@ All seven riders use the ink-and-paint layout from `STYLE_BLENDER.md`:
 | `rider-e-summer` | `Gear_Belt` (belt, buckle, pouch, canteen), `Gear_Sunglasses`, `Gear_Wrist` | 8504 + 1788 = 10292 | 5 |
 | `hollow-swarm` | `Gear_Belt`, `Gear_Lanyard` | 9556 + 2096 = 11652 | 4 |
 | `raider-night` | `Gear_Coat` (coat, skirts, sleeves), `Gear_Head` (hood + mask), `Gear_Bat` (bat) | 4232 + 4232 = 8464 | 5 |
+| `raider-night-b` | `Gear_Jacket` (jacket body, hem, 2 upper sleeves, 2 fore sleeves), `Gear_Head` (beanie crown, collar scarf, mask, 2 straps), `Gear_Pack` (pack body, flap, bedroll, 2 shoulder straps, 2 buckles, flashlight body, head, lens) | 3524 + 3500 = 7024 | 5 |
 
 Node names carry the rider prefix, for example `RiderASlate_Body`,
 `RiderASlate_Gear_Radio` and `RiderASlate_ink`.
@@ -808,6 +809,78 @@ models/specs/workbench-crafting.md` -> PASS). Editable source
 `models/workbench-crafting/workbench-crafting.blend` (packed atlas); GLB
 256,316 bytes, SHA-256
 `89ac203ac8d542eacbabcaadeb58a99ab39e2dcfe2850b35e849c83a208290cb`.
+`raider-night-b` was rebuilt in the ink-and-paint style
+(`models/specs/raider-night-b.md`; Drive Refs `roger-night-raid-ref-sheet.webp`
+section 06 Raider B - Flashlight / Pack and palette section 08, with
+`roger-raider-variants-ref-sheet.webp` and `roger-raider-ref-sheet.webp` as the
+gear/detail cross-check): night raider B, knit-beanie and dark-cloth-masked
+scavenger in a dark green/charcoal rain jacket and grey-olive scarf, with an
+olive kit pack, tan bedroll, leather over-shoulder straps, steel buckles and a
+flashlight in the right hand (the sheet's other-hand baton is not built; the
+33-part sheet / branch contract is flashlight + pack only). 33 parts (32 hull,
+1 detail: `Flash_Lens`): 12 body parts (`RaiderNightB_Body`), 6 jacket parts
+(`RaiderNightB_Gear_Jacket`: jacket body, hem, 2 upper sleeves, 2 fore sleeves),
+5 head parts (`RaiderNightB_Gear_Head`: beanie crown, scarf collar, dark mask,
+2 straps), 10 pack parts (`RaiderNightB_Gear_Pack`: pack body, flap, bedroll,
+2 shoulder straps, 2 buckles, flashlight body, head, lens). 3524 paint tris +
+3500 ink tris = 7024, 5 draws under the gear waiver, 2 materials
+(`mat_raider-night-b`, `ink`), one 1024 px hand-painted atlas
+(`models/raider-night-b/raider-night-b-paint.png`, 19,548 bytes, 33 square
+tiles, used height 784 px, canvas #4C4238, per-tile 2x2 quadrants + per-tile
+top and bottom strips at v 0.93-0.99). Clean paint: 3 hard value bands plus
+crisp seams, small stitches, dark cloth buttons and steel only on buckles, pack
+flap and flashlight; beanie 6 narrow knit ribs and one cuff line at v ~0.78 (no
+plaid grid, no V stroke); dark cloth mask with one fold seam and 3 dark-thread
+ticks (no steel studs, no cream/rust stripe, no orange visor); `Head` warm tan
+#B5805A brow/eye skin band above the mask with dark brow #4A3628 and two clear
+eye slots #352A22, `Mask_Strap_L/R` no stud; sage pack with crisp pocket/flap
+seam, tie straps and square buckles; vertical leather over-shoulder chest
+straps (0.05 x 0.42 x 0.065 at +-0.13, 1.25, -0.1425) with steel buckles;
+asphalt legs/boots with crisp joint lines, sage-dark #6E786C knee patches and
+dark lace eyelets; jacket underlayer #6E786C sage-dark; flashlight grip
+rings/bezel and warm matte lens #F5D9A0 (no emission). Top band lifted +10 luma
+on `Jacket_Body`, `Hood_Crown`, `Hood_Collar`, `Thigh_L/R`, `Shin_L/R`,
+`Trousers_Waist` and +8 on `Pack_Body` for the 390x844 night read. No
+hatching/grid, blobs, smears, wear, cracks, random ellipses, lettering or
+near-black; the stale `models/raider-night-b/build/raider-night-b-paint.png`
+was deleted. Saved-PNG luma asserts in `paint_atlas.py` and
+`precheck_layout.py`: lift floor 48.5, PIL `convert("L")` min >= 44.5 per
+tile, Rec.709 min >= 44.0 per tile, dark parts PIL min >= 48.0; actual saved
+PNG (19,548 bytes) PIL min 49, Rec.709 min 48.56 (worst tile Head 49.00/48.76,
+dark parts PIL min 49). Nodes: `RaiderNightB_Root`,
+`RaiderNightB_Armature` (skin, 19 bones), `RaiderNightB_Body`,
+`RaiderNightB_Gear_Jacket`, `RaiderNightB_Gear_Head`,
+`RaiderNightB_Gear_Pack`, `RaiderNightB_ink` (one merged shell over the 32 hull
+parts at 0.012 m). 1.86 m to the beanie top, 0.74 m wide, feet at y 0, front
+-Z; the kit pack reaches z +0.43 and the flashlight points forward -Z from the
+right mitt. 17 clips with the exact names: `Idle` (3 s loop, flashlight held
+low and scanning), `Walk` (0.8 s steady approach loop, about 1.1 m/s; the ink
+hull is clamped to y = 0 with quarter-frame keys and 0.3 mm clearance, measured
+eighth-frame minZ 0.00010 m and glTF-slerp minZ 0.000105 m, painted shell
+glTF-slerp min 0.002119 m), `Point` (shove / light-in-face one-shot, no jump;
+Blender minZ 0.00100 m, glTF-slerp minZ 0.000931 m, paint 0.001000 m) and 14
+low-key Idle/Walk-derived fill clips (`SkatePush`, `SkateCruise`, `Ollie`,
+`Brake`, `Fall`, `BikePedal`, `Sit`, `CarDrive`, `SkateGlide`, `SkateOllie`,
+`Bail`, `IdleLook`, `EmoteWave`, `Victory`; legacy aliases
+`SkateCruise`<-`SkateGlide`, `Ollie`<-`SkateOllie`, `Fall`<-`Bail`); all 17
+clips minZ >= 0 in `clip_check.json` and `clip_check_slerp.json` (glTF LINEAR
+quaternion slerp), checked by `precheck_layout.py`. Ink material `ink`:
+#2A1C14, roughness 1.0, specular 0, backface cull, no `COLOR_0`; painted
+`mat_raider-night-b`: roughness 0.95, metallic 0, Specular IOR Level 0.10 ->
+exported GLB `KHR_materials_specular` specularFactor 0.2 (hard assert in build
+and `precheck_layout.py`), backface cull off, `Col` 3-step vertex colour on the
+painted mesh only. Builder scripts: `models/raider-night-b/build/`
+(`precheck_layout.py` -> PRECHECK_OK; `tools/check_model_spec.py
+models/specs/raider-night-b.md` -> PASS). Editable source
+`models/raider-night-b/raider-night-b.blend` (packed atlas); GLB 558,472
+bytes, SHA-256 `51af0d3b3d93a1806d4d9ef9573ee9552c3072bb04773ed7578dacb53afc4307`. Renders: `renders/raider-night-b/raider_b_fp5_{front,
+back,side,head,head_side,three_quarter,night_front}.png`,
+`raider_b_fp5_pose_{idle,walk,point}.png`,
+`raider_b_fp5_ingame_front_left_390x844.png`,
+`raider_b_fp5_ingame_front_right_390x844.png`, viewer committed
+`renders/raider-night/in_game_viewer.html?char=raider-night-b`, run log
+`renders/raider-night-b/in_game_run.log` (repo-relative paths);
+`tools/verify_game_glb.py` is not present on this branch and was not created.
 `raider-night` was rebuilt in the ink-and-paint style
 (`models/specs/raider-night.md`; Drive Refs `roger-night-raid-ref-sheet.webp`,
 section 06 Raider A - Bat / Mask, palette section 08, with Drive ref files
