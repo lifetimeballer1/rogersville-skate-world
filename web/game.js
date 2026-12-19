@@ -5288,155 +5288,6 @@ function lbox(paint, colour, x, y, ang, lx, ly, z0, sx, sy, sz) {
 }
 
 // Round tube between two map points at heights z0/z1: poles, rails, bare branches.
-function tube3(paint, colour, x0, y0, z0, x1, y1, z1, radius, sides) {
-  const n = sides || 6;
-  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-  const len = Math.hypot(dx, dy, dz) || 1e-6;
-  const d = [dx / len, dy / len, dz / len];
-  const ref = Math.abs(d[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
-  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]];
-  const ul = Math.hypot(u[0], u[1], u[2]) || 1e-6;
-  u = [u[0] / ul, u[1] / ul, u[2] / ul];
-  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
-  const rings = [];
-  for (const p of [[x0, y0, z0], [x1, y1, z1]]) {
-    const ring = [];
-    for (let k = 0; k < n; k++) {
-      const a = 2 * Math.PI * k / n;
-      const c = radius * Math.cos(a), s = radius * Math.sin(a);
-      ring.push(P(p[0] + c * u[0] + s * v[0], p[1] + c * u[1] + s * v[1],
-                 p[2] + c * u[2] + s * v[2]));
-    }
-    rings.push(ring);
-  }
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n;
-    paint.quad(rings[0][k], rings[0][j], rings[1][j], rings[1][k], colour);
-  }
-}
-
-function cone3(paint, colour, x, y, z0, r, h, seg) {
-  const ring = [];
-  for (let k = 0; k < seg; k++) {
-    const a = 2 * Math.PI * k / seg;
-    ring.push(P(x + r * Math.cos(a), y + r * Math.sin(a), z0));
-  }
-  const tip = P(x, y, z0 + h);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(ring[k], ring[j], tip, colour);
-  }
-  const base = P(x, y, z0);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(base, ring[j], ring[k], colour);
-  }
-}
-
-function blob3(paint, colour, x, y, z, rx, ry, rz, seg, rings) {
-  const rows = [];
-  for (let i = 1; i < rings; i++) {
-    const th = Math.PI * i / rings;
-    const rr = Math.sin(th), zz = Math.cos(th);
-    const row = [];
-    for (let k = 0; k < seg; k++) {
-      const ph = 2 * Math.PI * k / seg;
-      row.push(P(x + rx * rr * Math.cos(ph), y + ry * rr * Math.sin(ph), z + rz * zz));
-    }
-    rows.push(row);
-  }
-  const top = P(x, y, z + rz), bot = P(x, y, z - rz);
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(top, rows[0][k], rows[0][j], colour);
-  }
-  for (let i = 0; i < rows.length - 1; i++) {
-    for (let k = 0; k < seg; k++) {
-      const j = (k + 1) % seg;
-      paint.quad(rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j], colour);
-    }
-  }
-  const last = rows[rows.length - 1];
-  for (let k = 0; k < seg; k++) {
-    const j = (k + 1) % seg;
-    paint.tri(bot, last[j], last[k], colour);
-  }
-}
-
-// The three species the world instances: gothic_oak, dark_cypress and dead_tree, at the
-// same normalized heights (4.49 / 4.07 / 4.5 m) as their CC0 templates.
-// Painted canopy pass (Drive refs roger-trees-vegetation / roger-tree-variants):
-// chunky faceted lobes in three value bands (light top, sage mid, deep sage
-// underside) with a strong dark ink outline shell. The shell is a slightly
-// larger blob/cone in ink so the silhouette reads as drawn at phone size.
-function inkBlob3(paint, x, y, z, rx, ry, rz, seg, rings, t) {
-  // Paint is DoubleSide, so an enclosing ink shell would hide the greens.
-  // Instead paint a dark lower rim under each lobe: it peeks out around the
-  // bottom silhouette as the ink line while the three colour bands stay clear.
-  blob3(paint, COL.ink, x, y, z - ry * 0.62, rx * 1.06 + t, ry * 0.62, rz * 1.06 + t, seg, rings);
-}
-function inkCone3(paint, x, y, z0, r, h, seg, t) {
-  cone3(paint, COL.ink, x, y, z0 - t * 0.5, r * 1.07 + t, h * 0.45, seg);
-}
-
-function cypressTree(paint, x, y, s, groundY) {
-  const H = 4.07 * s;
-  tube3(paint, COL.barkDark, x, y, groundY, x, y, groundY + H * 0.3, 0.12 * s, 5);
-  const bands = [COL.cypressDark, COL.cypress, COL.cypressLight];
-  for (let i = 0; i < 3; i++) {
-    const f = i / 3;
-    const r = (1.18 - f * 0.55) * s;
-    inkCone3(paint, x, y, groundY + H * (0.22 + f * 0.26), r,
-             H * 0.42, 5, 0.045 * s);
-    cone3(paint, bands[i], x, y, groundY + H * (0.22 + f * 0.26),
-          r, H * 0.42, 5);
-  }
-}
-
-function oakTree(paint, x, y, s, groundY) {
-  const H = 4.49 * s;
-  tube3(paint, COL.bark, x, y, groundY, x, y, groundY + H * 0.5, 0.15 * s, 5);
-  const lobes = [
-    [0, 0, 0.60, 1.12, 0.95, 1.05, COL.oak],
-    [0.48, 0.30, 0.57, 0.78, 0.70, 0.74, COL.oakLight],
-    [-0.38, -0.28, 0.46, 0.82, 0.60, 0.78, COL.oakDark],
-  ];
-  for (const [dx, dy, hz, rx, ry, rz, col] of lobes) {
-    inkBlob3(paint, x + dx * s, y + dy * s, groundY + H * hz,
-             rx * s, ry * s, rz * s, 5, 3, 0.055 * s);
-    blob3(paint, col, x + dx * s, y + dy * s, groundY + H * hz,
-          rx * s, ry * s, rz * s, 5, 3);
-  }
-  // darker underside cap reads the trunk shadow into the canopy
-  blob3(paint, COL.oakUnder, x - 0.05 * s, y, groundY + H * 0.44,
-        0.62 * s, 0.34 * s, 0.6 * s, 5, 3);
-}
-
-function deadTree(paint, x, y, s, groundY) {
-  tube3(paint, COL.ink, x, y, groundY, x, y, groundY + 3.16 * s, 0.17 * s, 5);
-  for (let i = 0; i < 3; i++) {
-    const a = 2.4 + i * 2.1;
-    tube3(paint, COL.ink, x, y, groundY + (1.9 + i * 0.35) * s,
-          x + Math.cos(a) * 0.95 * s, y + Math.sin(a) * 0.95 * s,
-          groundY + (2.75 + i * 0.3) * s, 0.065 * s, 4);
-  }
-  tube3(paint, COL.bark, x, y, groundY, x, y, groundY + 3.1 * s, 0.13 * s, 5);
-  for (let i = 0; i < 3; i++) {
-    const a = 2.4 + i * 2.1;
-    tube3(paint, COL.barkDark, x, y, groundY + (1.9 + i * 0.35) * s,
-          x + Math.cos(a) * 0.9 * s, y + Math.sin(a) * 0.9 * s,
-          groundY + (2.7 + i * 0.3) * s, 0.05 * s, 4);
-  }
-}
-
-// Street light from skate_kit.build_light_pole: base, pole and an arm over the road.
-function streetLight(paint, x, y, ang, height) {
-  lbox(paint, COL.steel, x, y, ang, 0, 0, 0, 0.26, 0.26, 0.45);
-  lbox(paint, COL.steel, x, y, ang, 0, 0, 0.45, 0.14, 0.14, height - 0.45);
-  lbox(paint, COL.steel, x, y, ang, 0.6, 0, height - 0.16, 1.2, 0.12, 0.12);
-  lbox(paint, COL.lamp, x, y, ang, 1.1, 0, height - 0.27, 0.5, 0.34, 0.16);
-}
-
 function benchProp(paint, x, y, ang) {
   for (const lx of [-0.7, 0.7]) lbox(paint, COL.dark, x, y, ang, lx, 0, 0, 0.08, 0.45, 0.41);
   lbox(paint, COL.wood, x, y, ang, 0, 0, 0.41, 1.8, 0.5, 0.04);
@@ -6046,7 +5897,6 @@ function buildWorld(data, rects) {
       entranceStarterSpots.push(spot);
     }
   }
-  const trees = new Paint();
   const signSpots = [];
   const white = new THREE.Color('#ffffff');
   // Rogersville's walls: siding and brick houses, brick and concrete shops.
@@ -6246,8 +6096,10 @@ function buildWorld(data, rects) {
     }
     const total = cum[cum.length - 1];
     if (total < 40) continue;
+    // Roadside trees and road lamps are built once by world_dressing.js
+    // (one tree builder, one lamp system). Keep the same rnd() draw sequence
+    // so the downtown street-sign blades below keep their positions.
     const plant = width < 12;
-    const lit = width >= 9;
     for (let along = 14; along < total; along += 30) {
       const p = pointAt(r.pts, cum, along);
       const q = pointAt(r.pts, cum, Math.min(total, along + 2));
@@ -6257,24 +6109,15 @@ function buildWorld(data, rects) {
       dy /= l;
       const nx = -dy, ny = dx;
       const side = ((along / 30) | 0) % 2 === 0 ? 1 : -1;
-
       if (plant) {
         if (rnd() < 0.34) continue;
         const off = width / 2 + 4.2 + rnd() * 6;
         const tx = p[0] + nx * off * side, ty = p[1] + ny * off * side;
         if (!clearOfBuildings(bGrid, tx, ty, 11)) continue;
-        // Consume the same rnd() calls as before so every other roadside tree
-        // keeps its position; only the Lee Street lot stays clear of trunks.
         const s = 0.85 + rnd() * 0.55;
         const kind = rnd();
         if (inLeeStreetLot(tx, ty, 2.0)) continue;
-        if (kind < 0.45) cypressTree(trees, tx, ty, s, 0);
-        else if (kind < 0.93) oakTree(trees, tx, ty, s, 0);
-        else deadTree(trees, tx, ty, s, 0);
-      } else if (lit) {
-        const off = width / 2 + 1.5;
-        streetLight(props, p[0] + nx * off * side, p[1] + ny * off * side,
-                    Math.atan2(-nx * side, -ny * side), 6.5);
+        void s; void kind; void tx; void ty;
       }
     }
 
@@ -6329,7 +6172,9 @@ function buildWorld(data, rects) {
       const fcD = clearDist(bGrid, tx, ty, 9);
       if (fcD < 9) { fcRec.fails.push({ along: along, side: side, x: +tx.toFixed(1), y: +ty.toFixed(1), minDist: +fcD.toFixed(2) }); fcRec.passFlags += '0'; fcByName[fcName].fail++; continue; }
       fcRec.passFlags += '1'; fcByName[fcName].pass++;
-      oakTree(trees, tx, ty, 1.5 + rnd() * 0.7, 0);
+      // Seed draw kept so the layout census stays stable; trees come from
+      // world_dressing.js only.
+      void (1.5 + rnd() * 0.7);
     }
   }
   fcMeta.seedAfterFrontage = seedState;
@@ -6337,9 +6182,6 @@ function buildWorld(data, rects) {
   scene.add(props.mesh(paintMat));
   extrasMesh = extras.mesh(paintMat);
   scene.add(extrasMesh);
-  const treeMesh = trees.mesh(paintMat);
-  treeMesh.castShadow = false;
-  scene.add(treeMesh);
   addSigns(signSpots);
 
   return { cx, cy };
