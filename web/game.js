@@ -596,6 +596,8 @@ const PHONE_BOOT = COARSE_POINTER;
 const BOOT_SPAWN = [26, -630]; // 1295 Turner Lindsey
 const bootNear = (anchor, radiusM) => Array.isArray(anchor)
   && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= radiusM;
+const anchorNear = (anchor, x, y, radiusM) => Array.isArray(anchor)
+  && Math.hypot(anchor[0] - x, anchor[1] - y) <= radiusM;
 const bootTrickleQueue = [];
 let bootTrickleStarted = false;
 function queueBootTrickle(label, fn) {
@@ -697,6 +699,13 @@ const buildingOverrides = createBuildingOverrides({
   modelPack, scene, groundHeight: (x, y) => groundHeight(x, y),
 });
 window.__rsw.buildingOverrides = buildingOverrides;
+const OVERRIDE_PRELOAD_RADIUS_M = 700;
+const OVERRIDE_LOAD_RADIUS_M = 800;
+const OVERRIDE_MOBILE_LOAD_RADIUS_M = 320;
+let overridePlacementList = [];
+const overrideRequested = new Set();
+let overrideLoading = false;
+let overrideNearCheck = null;
 const buildingOverridesReady = loadBuildingPlacements()
   .then(({ placements, error }) => {
     if (error) {
@@ -704,12 +713,19 @@ const buildingOverridesReady = loadBuildingPlacements()
       buildingOverrides.setPlacements([]);
       return { active: [], inactive: [], error };
     }
-    // Phones gate on near-spawn overrides only (none are within 700 m of
-    // 1295 today, so the gate set is empty); far landmarks trickle in and
-    // late-place. Until then their old buildings stay — no holes.
-    const gateIds = PHONE_BOOT
-      ? placements.filter(p => bootNear(p.anchor, 700)).map(p => p.id)
-      : placements.map(p => p.id);
+    overridePlacementList = placements;
+    // Preload only the override models the spawn can see. The rest load on
+    // approach (updateBuildingOverridesNear), so the preloaded texture count
+    // stays well under the 24 MP phone budget as new buildings are added.
+    const gateIds = [...new Set(placements
+      .filter(p => bootNear(p.anchor, OVERRIDE_PRELOAD_RADIUS_M))
+      .map(p => p.id))];
+    for (const id of gateIds) overrideRequested.add(id);
+    window.__rsw.buildingOverridesPreload = {
+      preloadRadiusM: OVERRIDE_PRELOAD_RADIUS_M,
+      loadRadiusM: PHONE_BOOT ? OVERRIDE_MOBILE_LOAD_RADIUS_M : OVERRIDE_LOAD_RADIUS_M,
+      ids: gateIds,
+    };
     countGateModels('layout', gateIds, (d, t) => { layoutParts.overrides = [d, t]; paintLayoutStage(); });
     return modelPack.ensure(gateIds).then(() => {
       layoutParts.overrides = [gateIds.length || 1, gateIds.length || 1]; paintLayoutStage();
@@ -718,23 +734,6 @@ const buildingOverridesReady = loadBuildingPlacements()
         modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
       }
       window.__rsw.buildingOverridesSet = res;
-      if (PHONE_BOOT) {
-        const farIds = placements.map(p => p.id).filter(id => !gateIds.includes(id));
-        if (farIds.length) queueBootTrickle('far-overrides', async () => {
-          await modelPack.ensure(farIds);
-          buildingOverrides.setPlacements(placements);
-          for (const id of buildingOverrides.allIds()) {
-            modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
-          }
-          try { buildingOverrides.placeModels(); } catch (e) { /* old stays */ }
-          try { if (typeof town !== 'undefined' && town) buildingOverrides.applyColliders(town); } catch (e) { /* kept */ }
-          try {
-            if (typeof blenderMap !== 'undefined' && blenderMap) {
-              window.__rsw.buildingRemoval = buildingOverrides.applyToMap(blenderMap);
-            }
-          } catch (e) { /* old mass stays under new model */ }
-        });
-      }
       return res;
     });
   })
@@ -744,6 +743,52 @@ const buildingOverridesReady = loadBuildingPlacements()
     buildingOverrides.setPlacements([]);
     return { active: [], inactive: [], error: text };
   });
+
+// Proximity stream for building overrides: load the models near the player
+// as they approach, activate them, add colliders and cut the old map mass.
+// Missing or broken GLBs stay fail-soft (old building stays; no hole).
+function updateBuildingOverridesNear(x, y) {
+  if (overrideLoading || !overridePlacementList.length) return;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (overrideNearCheck && Math.hypot(x - overrideNearCheck[0], y - overrideNearCheck[1]) < 20) return;
+  overrideNearCheck = [x, y];
+  const radius = PHONE_BOOT ? OVERRIDE_MOBILE_LOAD_RADIUS_M : OVERRIDE_LOAD_RADIUS_M;
+  const ids = [];
+  for (const p of overridePlacementList) {
+    if (overrideRequested.has(p.id)) continue;
+    if (!anchorNear(p.anchor, x, y, radius)) continue;
+    overrideRequested.add(p.id);
+    ids.push(p.id);
+  }
+  if (!ids.length) return;
+  overrideLoading = true;
+  modelPack.ensure(ids).then(() => {
+    buildingOverrides.setPlacements(overridePlacementList);
+    for (const id of buildingOverrides.allIds()) {
+      modelSources['building.' + id] = buildingOverrides.isActive(id) ? 'new:' + id : 'old';
+    }
+    window.__rsw.buildingOverridesSet = {
+      active: buildingOverrides.activeIds(),
+      inactive: buildingOverrides.report().inactive,
+    };
+    try { buildingOverrides.placeModels(); } catch (e) { /* old stays */ }
+    try {
+      if (typeof town !== 'undefined' && town) {
+        window.__rsw.buildingColliders = buildingOverrides.applyColliders(town);
+        rebuildCollisionGrid();
+      }
+    } catch (e) { /* kept */ }
+    try {
+      if (blenderMap) window.__rsw.buildingRemoval = buildingOverrides.applyToMap(blenderMap);
+    } catch (e) { /* old mass stays under new model */ }
+  }).catch(err => {
+    for (const id of ids) overrideRequested.delete(id);
+    window.__rsw.buildingOverridesStreamingError = String((err && err.message) || err);
+  }).finally(() => {
+    overrideLoading = false;
+    overrideNearCheck = null;
+  });
+}
 
 function skyTexture() {
   const c = document.createElement('canvas');
@@ -15715,6 +15760,7 @@ function frame(t) {
       if (layoutVisual.setCamera) layoutVisual.setCamera(camera);
       layoutVisual.update(player.x, player.y);
     }
+    updateBuildingOverridesNear(player.x, player.y);
     updateGroundTiles();
     try {
       const st = chunkStream.update({ x: player.x, y: player.y, camera });

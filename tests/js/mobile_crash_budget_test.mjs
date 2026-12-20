@@ -103,11 +103,17 @@ function preloadBudget(name, ids, maxMb, maxMp) {
   ok(mp <= maxMp, `${name} preload textures ${mp.toFixed(1)}MP over ${maxMp}MP budget`);
   return uniq;
 }
+const BOOT_SPAWN = [26, -630];
+const nearSpawn = (anchor, r) => Array.isArray(anchor)
+  && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= r;
 const layoutIds = preloadBudget('layout preload',
   doc.placements.map(p => p.modelId), 9, 11);
 const overrides = JSON.parse(readFileSync('data/game/building_overrides.json', 'utf8'));
-preloadBudget('building overrides preload',
-  (overrides.buildings || []).map(b => b.id), 20, 24);
+// Building overrides preload only near-spawn models; the rest stream by
+// proximity as the player walks to them. 24 MP cap stays fixed.
+const overridePreloadIds = (overrides.buildings || [])
+  .filter(b => nearSpawn(b.anchor, 700)).map(b => b.id);
+preloadBudget('building overrides preload', overridePreloadIds, 20, 24);
 const placement = JSON.parse(readFileSync('data/game/placement.json', 'utf8'));
 preloadBudget('placement cars preload',
   (placement.parked_cars || []).map(c => c.model_id), 3, 1);
@@ -133,9 +139,6 @@ ok(scatter.includes('ensureModels(want)'), 'scatter ensures active set only');
 // First frame may only wait on near-spawn essentials. Before the diet the
 // gate ensured ~88 models / 33 MB / 39 MP in parallel, with ground.bin
 // (12 MB) and the 41 MB Blender map parsing in the same spike.
-const BOOT_SPAWN = [26, -630];
-const nearSpawn = (anchor, r) => Array.isArray(anchor)
-  && Math.hypot(anchor[0] - BOOT_SPAWN[0], anchor[1] - BOOT_SPAWN[1]) <= r;
 const bootGateIds = [
   'base-house',
   ...['crate', 'fridge', 'toolbox', 'duffel', 'fuelcan'].map(x => 'loot-' + x),
@@ -158,7 +161,10 @@ ok(!game.includes("queueBootTrickle('blender-map'") && game.includes('blenderMap
   'phone skips the Blender map (crash budget)');
 ok(!game.includes("queueBootTrickle('ground-grid'") && game.includes('if (!PHONE_BOOT) loadGroundGrid()'),
   'phone skips the ground grid');
-ok(game.includes("queueBootTrickle('far-overrides'"), 'far overrides trickle');
+ok(!game.includes("queueBootTrickle('far-overrides'"), 'far overrides are not trickled at boot');
+ok(game.includes('function updateBuildingOverridesNear'), 'overrides load by proximity');
+ok(game.includes('OVERRIDE_PRELOAD_RADIUS_M'), 'overrides preload radius defined');
+ok(!game.includes(": placements.map(p => p.id)"), 'overrides are not all preloaded');
 ok(game.includes("queueBootTrickle('far-layout+interiors'"), 'far layout trickles');
 ok(game.includes("PHONE_BOOT ? ['skate', 'car']"), 'phone vehicles deferred');
 ok(game.includes('startBootTrickle();'), 'trickle starts after title');

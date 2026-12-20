@@ -70,6 +70,7 @@ above. Door-node counts are from the shipped GLBs.
 | `public-library` | part meshes (separable door parts) | solid footprint | 14 | not enterable — texture/merged door only |
 | `ranch-house` | part meshes (separable door parts) | solid footprint | 18 | not enterable — texture/merged door only |
 | `redrock-fuel` | part meshes (separable door parts) | solid footprint | 7 | not enterable — texture/merged door only |
+| `school-gym-the-gym` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 3 | not enterable — texture/merged door only (baked front double and back single door; no functional door) |
 | `self-storage` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 30 | not enterable — texture/merged door only |
 | `shoals-tire-and-wheel` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 7 | not enterable — texture/merged door only |
 | `sombrero-express` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 8 | not enterable — texture/merged door only |
