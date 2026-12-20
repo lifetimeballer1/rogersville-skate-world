@@ -118,6 +118,10 @@ import {
   createChunkStreamer, radiiForDevice, CHUNK_SIZE_M,
 } from './chunk_stream.js';
 import { applySurface, surfaceTexture } from './surface_textures.js';
+import {
+  normalizeStoryState, maybeOfferNathanContact, applyNathanChoice,
+  storyObjective, RUTH_LETTER, INTRO_LINES, NATHAN_CHOICES, CREST_SVG, ELI_HOLDS_BACK,
+} from './story_state.js';
 import { createMapChunkLayer } from './map_chunks.js';
 import { batchStaticMeshes, collapseStaticClone } from './static_batch.js';
 
@@ -136,6 +140,17 @@ let profileMigrated = !!profileLoadResult.migrated;
 // the parts gate, the legacy-save migration and the fuel math.
 let starterCar = normalizeStarterCar(
   survivalProfile.flags && survivalProfile.flags.starterCar);
+// Game Bible story layer (slices 1+2): Eli + Ruth's letter + Postage Due.
+// Flags live in profile.flags.story; old saves default cleanly, and a sedan
+// already unlocked in an old save still gets Nathan's radio contact.
+let storyState = maybeOfferNathanContact(
+  normalizeStoryState(survivalProfile.flags && survivalProfile.flags.story),
+  starterCar.unlocked);
+function persistStory() {
+  if (!survivalProfile.flags) survivalProfile.flags = {};
+  survivalProfile.flags.story = { ...storyState };
+  return saveProfileNow();
+}
 // Storage wiring (slice 2): backpack = scavenge haul, trunk = starter
 // sedan, crates = intact stash pieces. Wallet stays base stock.
 let storageState = normalizeStorageWiring(survivalProfile.storage);
@@ -1894,6 +1909,37 @@ function spinningWheel(radius, width, tire, hub, spokes) {
   return { group: kit.build(0.62), radius };
 }
 
+// Thadberry crest (crescent moon with a tree, Annie's paint) on the deck
+// underside: one small canvas texture, no preload, 2 triangles.
+let crestPlaneTpl = null;
+function thadberryCrestPlane() {
+  if (!crestPlaneTpl) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#8a3b26'; g.fillRect(0, 0, 256, 96);
+    g.fillStyle = '#e8d9a8';
+    g.beginPath(); g.arc(128, 48, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8a3b26';
+    g.beginPath(); g.arc(142, 40, 30, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5d7d4a'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(118, 82); g.lineTo(118, 52);
+    g.moveTo(118, 62); g.lineTo(106, 50); g.moveTo(118, 58); g.lineTo(130, 46);
+    g.stroke();
+    g.fillStyle = '#7fae6d';
+    for (const [x, y, r] of [[106, 44, 10], [130, 40, 11], [118, 32, 12]]) {
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    crestPlaneTpl = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.17),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    crestPlaneTpl.rotation.x = Math.PI / 2; // face down, deck underside
+    crestPlaneTpl.position.set(0, 0.068, 0);
+    crestPlaneTpl.name = 'thadberry-crest';
+  }
+  return crestPlaneTpl.clone();
+}
+
 function makeRig(type) {
   const root = new THREE.Group();
   const lean = new THREE.Group();
@@ -1933,6 +1979,7 @@ function makeRig(type) {
     const kit = new Kit();
     skateboardKit(kit);
     board.add(kit.build(0.55));
+    board.add(thadberryCrestPlane());
     rider = new THREE.Group();
     const riderBuf = new Kit();
     riderKit('skate', riderBuf);
@@ -2220,6 +2267,7 @@ function makeGlbRig(type) {
     const vehClone = vehicleTemplates[type].clone(true);
     vehicleClone = vehClone;
     vehHolder.add(vehClone);
+    if (cat === 'skate' && board) board.add(thadberryCrestPlane());
 
     const isCarType = cat === 'car' || cat === 'pickup' || cat === 'suv';
     vehClone.traverse(o => {
@@ -3442,6 +3490,14 @@ function installCarPartHere() {
   persistStarterCar();
   refreshCarPartMarkers();
   carPartSay(r.message, r.unlockedNow ? 4.5 : 3.4);
+  if (r.unlockedNow) {
+    const before = storyState.nathanContact;
+    storyState = maybeOfferNathanContact(storyState, true);
+    if (storyState.nathanContact === 'pending' && before !== 'pending') {
+      persistStory();
+      setTimeout(() => carPartSay('Bag radio crackles — a voice: “Transmitter’s nearly live. Who’s out there?” Pause to answer.', 5), 4800);
+    }
+  }
   sound('point');
   syncUseButton();
   return true;
@@ -7511,6 +7567,65 @@ onClick('mute-btn', () => toggleMute()); // touch path for M (pause panel)
   const mus = document.getElementById('music-slider');
   if (mus) mus.addEventListener('input', () => setMusicVolume(mus.value));
 }
+// Story panel (pause): Ruth's letter always readable; Nathan's radio choice
+// appears here once the sedan runs (Postage Due). Choice never soft-locks.
+function renderStoryPanel() {
+  const panel = document.getElementById('story-panel');
+  const btn = document.getElementById('story-btn');
+  if (!panel) return;
+  if (btn) btn.textContent = storyState.nathanContact === 'pending'
+    ? 'Bag radio — answer Nathan' : 'Ruth\u2019s letter';
+  panel.textContent = '';
+  const crest = document.createElement('span');
+  crest.className = 'crest'; crest.innerHTML = CREST_SVG;
+  panel.appendChild(crest);
+  const h = document.createElement('h2'); h.textContent = RUTH_LETTER.title;
+  panel.appendChild(h);
+  for (const line of RUTH_LETTER.lines) {
+    const el = document.createElement('p'); el.textContent = line; panel.appendChild(el);
+  }
+  if (storyState.nathanContact === 'pending') {
+    const ask = document.createElement('p');
+    const held = document.createElement('p');
+    held.textContent = ELI_HOLDS_BACK; panel.appendChild(held);
+    ask.textContent = 'The bag radio crackles. A man\u2019s voice: \u201cTransmitter\u2019s nearly live. Who\u2019s out there?\u201d How much does Eli tell him?';
+    panel.appendChild(ask);
+    for (const c of NATHAN_CHOICES) {
+      const b = document.createElement('button');
+      b.textContent = c.label; b.dataset.storyChoice = c.id;
+      b.addEventListener('click', () => {
+        const r = applyNathanChoice(storyState, c.id);
+        storyState = r.state; persistStory(); renderStoryPanel();
+        if (r.choice && survival && survival.hud) survival.hud.toast(r.choice.reply, 6);
+      });
+      panel.appendChild(b);
+    }
+  } else if (storyState.nathanContact === 'done') {
+    const done = document.createElement('p');
+    const c = NATHAN_CHOICES.find((x) => x.id === storyState.toldNathan);
+    done.textContent = c ? c.reply : '';
+    panel.appendChild(done);
+  }
+}
+onClick('story-btn', () => {
+  const panel = document.getElementById('story-panel');
+  if (!panel) return;
+  const opening = !panel.classList.contains('open');
+  panel.classList.toggle('open', opening);
+  if (opening) {
+    if (!storyState.letterRead) { storyState = { ...storyState, letterRead: true }; persistStory(); }
+    renderStoryPanel();
+  }
+});
+if (window.__rsw) {
+  window.__rsw.storyState = () => ({ ...storyState });
+  window.__rsw.openStoryPanel = () => {
+    const b = document.getElementById('story-btn');
+    const panel = document.getElementById('story-panel');
+    if (panel && !panel.classList.contains('open') && b) b.click();
+    else renderStoryPanel();
+  };
+}
 if (pauseBtn) pauseBtn.addEventListener('click', () => {
   if (state.mode === 'play') pauseGame();
   else if (state.mode === 'paused') resumeGame();
@@ -11078,7 +11193,7 @@ function weaponMeleeStrike(req) {
   const raids = raid && typeof raid.isActive === 'function' && raid.isActive();
   if (raids && typeof raid.hurtAt === 'function') take(raid.hurtAt(req));
   if (hits > 0 && hitX !== null) vfxHitFx(hitX, hitY);
-  if (kills > 0 && survival.hud) survival.hud.toast(raids ? 'Raider down.' : 'Hollow down.', 1.4);
+  if (kills > 0 && survival.hud) survival.hud.toast(raids ? 'Raider down.' : 'Hallow down.', 1.4);
   return { hits, kills, hitX, hitY, impact, knockback };
 }
 function weaponGunShot(req) {
@@ -11093,7 +11208,7 @@ function weaponGunShot(req) {
   const impact = res && Number.isFinite(Number(res.impact)) ? Number(res.impact) : 0;
   const knockback = res && Number.isFinite(Number(res.knockback)) ? Number(res.knockback) : 0;
   if (hits > 0) vfxHitFx(target.x, target.y);
-  if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hollow down.', 1.4);
+  if (kills > 0 && survival.hud) survival.hud.toast(target.source === 'raid' ? 'Raider down.' : 'Hallow down.', 1.4);
   return { hits, kills, hitX: target.x, hitY: target.y, impact, knockback };
 }
 function takeBlueprintHere(id) {
@@ -11453,6 +11568,7 @@ function updateSurvivalHud() {
   else if (raidObjectiveHold) objText = raidObjectiveHold;
   else if (guideOn) objText = guide.currentText();
   else if (!starterCar.unlocked && !night) objText = carPartGuideLine(starterCar);
+  else if (!night && storyObjective(storyState, starterCar.unlocked)) objText = storyObjective(storyState, starterCar.unlocked);
   else if (guideOwns) objText = night ? nightObjectiveText(swarm)
                                       : 'Survive the swarm — build and hold';
   else objText = step ? step.text
@@ -11464,7 +11580,7 @@ function updateSurvivalHud() {
 function nightObjectiveText(swarm) {
   const p = nightProfile(raidDayNow());
   if (p.hollowCap === 0) return 'Night ' + p.night + ' — quiet. Sleep or stay up.';
-  return 'Survive the night — ' + (swarm ? swarm.enemies.length : 0) + ' Hollow';
+  return 'Survive the night — ' + (swarm ? swarm.enemies.length : 0) + ' Hallows';
 }
 function tickWeather(dt) {
   if (!weather) return;
@@ -11935,14 +12051,14 @@ function startSurvivalMode(deathRespawn = null) {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
       lines: survival.guide.stepIndex() === 0
-        ? ['Your board is just ahead.', 'Follow the arrow. Survive until morning.']
+        ? [...INTRO_LINES, 'Your board is just ahead — Annie’s crest underneath. Follow the arrow.']
         : ['Follow the arrow.', 'One goal at a time.'],
-      seconds: survival.guide.stepIndex() === 0 ? 3.4 : 2.6,
+      seconds: survival.guide.stepIndex() === 0 ? 5.2 : 2.6,
     });
   } else {
     hud.intro({
       title: 'DAY ' + survivalDay + ' · THE QUIET',
-      lines: ['Rogersville town limit, west of town.',
+      lines: [...INTRO_LINES,
               'Ride in. Tap Use to search. Build at the strip. Survive the night.'],
       seconds: 5,
     });

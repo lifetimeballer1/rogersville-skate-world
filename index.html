@@ -475,6 +475,17 @@
   #pause .panel .stat strong { font-size: 12.5px; }
   #pause .panel .row button { font-size: 12.5px; }
   #pause .panel .row { gap: 6px; margin-top: 6px; }
+  .title-intro .crest { display: inline-block; width: 34px; height: 34px; vertical-align: -10px; margin-right: 6px; }
+  .title-intro .crest svg { width: 100%; height: 100%; }
+  #story-panel { display: none; text-align: left; margin-top: 8px; padding: 10px 12px;
+    background: rgba(248,240,218,.94); color: #2b2118; border-radius: 4px 14px 4px 12px;
+    max-height: 38vh; overflow-y: auto; }
+  #story-panel.open { display: block; }
+  #story-panel h2 { margin: 0 0 6px; font-size: 15px; }
+  #story-panel p { font-size: 13.5px; line-height: 1.45; margin: 0 0 8px; }
+  #story-panel .crest { display: block; width: 44px; height: 44px; margin: 0 auto 6px; }
+  #story-panel .crest svg { width: 100%; height: 100%; }
+  #story-panel button { display: block; width: 100%; margin-top: 6px; }
 
   button:focus-visible,
   [role="button"]:focus-visible,
@@ -1077,7 +1088,7 @@
   <div class="panel">
     <h1 aria-label="Rogersville Skate World">ROGERSVILLE</h1>
     <div class="title-sub">AFTER THE QUIET</div>
-    <p class="title-intro">Ride out from 1295 Turner Lindsey. Search the nearby houses, get the sedan running, and build before dark.</p>
+    <p class="title-intro"><span class="crest" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M72 12a38 38 0 1 0 16 62A44 44 0 0 1 72 12Z" fill="#e8d9a8"/><path d="M50 84V52M50 62l-11-10M50 58l11-11M50 68l-8-6M50 66l8-7" stroke="#7fae6d" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="39" cy="46" r="7" fill="#7fae6d"/><circle cx="61" cy="41" r="8" fill="#8fbc7c"/><circle cx="50" cy="36" r="9" fill="#a5c98f"/><circle cx="43" cy="56" r="5" fill="#7fae6d"/><circle cx="58" cy="53" r="5" fill="#8fbc7c"/><path d="M38 86h24" stroke="#a98a5b" stroke-width="4" stroke-linecap="round"/></svg></span>You are Eli Thadberry, Relay courier, carrying Ruth Bell&rsquo;s letter to her son Nathan. Ride out from 1295 Turner Lindsey. Search the nearby houses, get the sedan running, and build before dark.</p>
     <button class="big" id="survive-btn">Begin · Survival</button>
     <button id="play-btn">Skate · 2:00 run</button>
     <button id="free-btn">Free skate</button>
@@ -1134,6 +1145,8 @@
       <button class="on" data-extra>Extras</button>
       <button data-cmp>Photo spots</button>
     </div>
+    <button id="story-btn">Ruth&rsquo;s letter</button>
+    <div id="story-panel" aria-live="polite"></div>
     <button id="credits-btn-pause">Credits</button>
     <p class="small free-skate-only">Walk (G) leaves every ride behind and moves on foot. Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
   </div>
