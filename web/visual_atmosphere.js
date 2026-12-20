@@ -357,6 +357,27 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   sunGlow.renderOrder = -18;
   group.add(sunGlow);
 
+  // The post depth prepass at quality 2 swaps in a MeshDepthMaterial, which
+  // draws every sprite as its full quad: the cloud texture is alpha-cut inside
+  // the quad, but the depth pass ignores alpha. The ink depth-edge pass then
+  // sees a step between the quad (460-650 m) and the dome (830 m) and outlines
+  // the whole sprite as a rectangle. Keep alpha billboards out of that pass.
+  const skySprites = [clouds, moonGlow, sunGlow];
+  let rswAtmoRenderBase = null, rswAtmoRenderHook = null;
+  if (renderer && typeof renderer.render === 'function') {
+    rswAtmoRenderBase = renderer.render.bind(renderer);
+    rswAtmoRenderHook = function (rswScene, rswCam) {
+      const depthPass = rswScene === scene && rswScene.overrideMaterial &&
+        rswScene.overrideMaterial.isMeshDepthMaterial === true;
+      if (!depthPass) return rswAtmoRenderBase(rswScene, rswCam);
+      const prevVisible = skySprites.map((o) => o.visible);
+      for (const o of skySprites) o.visible = false;
+      try { return rswAtmoRenderBase(rswScene, rswCam); }
+      finally { skySprites.forEach((o, i) => { o.visible = prevVisible[i]; }); }
+    };
+    renderer.render = rswAtmoRenderHook;
+  }
+
   // --------------------------------------------------------------- state ----
   const moonDir = new THREE.Vector3(0.18, 0.14, -0.97).normalize();
   let quality = 2;
@@ -513,6 +534,7 @@ export function createAtmosphere({ scene, renderer, sun, sky, camera } = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (renderer && renderer.render === rswAtmoRenderHook) renderer.render = rswAtmoRenderBase;
     scene.remove(group);
     if (sky) sky.visible = oldSkyVisible !== null ? oldSkyVisible : true;
     domeGeo.dispose();
