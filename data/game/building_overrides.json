@@ -244,13 +244,14 @@
     {
       "id": "school-gym-the-gym",
       "name": "Lauderdale County school gym",
-      "anchor": [2782.9, -2121.8],
-      "yaw": 197.3,
+      "anchor": [2890, -2068],
+      "yaw": 225,
       "footprint": [9, 21.2],
       "clear": [0, 0],
       "pad": 0,
       "old": null,
-      "collide": true
+      "collide": true,
+      "yOffset": 0.04
     },
     {
       "id": "self-storage",
