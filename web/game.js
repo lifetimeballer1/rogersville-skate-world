@@ -5217,18 +5217,11 @@ float rswNoise2b(vec2 q) {
 // Grass groundcover: the same hand-painted rules as the road, from the hills
 // sheet swatches (Sage, Dry Grass Gold, Pine Green). Reuses the terrain wash
 // already in hand (streak, washB); no extra noise call, no texture fetch.
-vec3 rswPaintGrass(vec2 p, float washA, float washB, float streak, float fieldK, float aa) {
+vec3 rswPaintGrassFar(vec2 p, float washB, float streak, float fieldK, vec3 mid) {
   // Three value bands from streak and washB (breaks the axis-aligned grid).
   float band = streak * 0.62 + washB * 0.38;
-  // Near-field dry grass (small pixel footprint, field only): fuller value
-  // contrast, short brush strokes, sparse dry tufts and a deeper, warmer
-  // gold. Lawn, far field and the night cap keep the plain path.
-  float nearK = fieldK * clamp((0.085 - aa) * 20.0, 0.0, 1.0);
-  band = mix(band, clamp(band * 2.0 - 0.5, 0.0, 1.0), nearK);
-  float b1 = smoothstep(0.24, 0.42, band);
-  float b2 = smoothstep(0.64, 0.84, band);
-  // Lawn (town) sage; field dry gold.
-  vec3 mid = mix(uGrassSage, uGrassGold, fieldK);
+  float b1 = clamp((band - 0.24) * 5.56, 0.0, 1.0);
+  float b2 = clamp((band - 0.64) * 5.0, 0.0, 1.0);
   // Dark band: pine green damp shade on the lawn; darker olive gold in the field.
   vec3 dark = mix(uGrassPine * 0.95, mid * 0.74, fieldK);
   vec3 col = mix(dark, mid, b1);
@@ -5237,22 +5230,38 @@ vec3 rswPaintGrass(vec2 p, float washA, float washB, float streak, float fieldK,
   // One hatching/brush pass: thin diagonal strokes broken by the wash.
   float hatch = step(0.45, fract(p.x * 1.6 + p.y * 0.7)) * step(0.40, washB);
   col *= 0.94 + 0.07 * hatch + 0.08 * b2;
+  return col;
+}
+
+// Near-field dry grass (field only, first ~8 m): three clear value bands on
+// the ground itself (low x0.68, mid x1, high x1.32), warm gold near the sheet
+// hue (#C9A86A), tapered blade strokes (~50% of small cells, dark base to
+// light tip) and sparse dry tufts (~7%). One hash per cell; no new draw,
+// program or texture fetch.
+vec3 rswPaintGrassNear(vec2 p, float washA, vec3 mid) {
+  float bandN = 1.0 - abs(2.0 * fract(p.x * 1.20 + p.y * 0.60 + washA * 0.9) - 1.0);
+  float b1 = clamp((bandN - 0.24) * 5.56, 0.0, 1.0);
+  float b2 = clamp((bandN - 0.64) * 5.0, 0.0, 1.0);
+  float nb = 0.68 + 0.32 * (b1 + b2);
+  vec3 col = mid * vec3(0.65, 0.61, 0.52) * nb;
+  vec2 sq = vec2(p.x * 4.6 + p.y * 1.3, p.y * 1.10 - p.x * 0.40);
+  vec2 sf = fract(sq);
+  float sx = abs(sf.x - 0.5);
+  float sh = rswHash12b(floor(sq) + 17.0);
+  float on = step(sx, 0.12 * (1.0 - 0.80 * sf.y)) * step(sf.y, 0.95);
+  float blade = on * (1.0 - step(0.50, sh));
+  col *= 1.0 - blade * (0.34 - 0.44 * sf.y);
+  col *= 1.0 + 0.55 * on * step(0.93, sh);
+  return col;
+}
+
+vec3 rswPaintGrass(vec2 p, float washA, float washB, float streak, float fieldK, float aa) {
+  // Lawn (town) sage; field dry gold.
+  vec3 mid = mix(uGrassSage, uGrassGold, fieldK);
+  vec3 col = rswPaintGrassFar(p, washB, streak, fieldK, mid);
+  float nearK = fieldK * clamp((0.085 - aa) * 20.0, 0.0, 1.0);
   if (nearK > 0.01) {
-    // Deeper gold nearer the sheet colour (#C9A86A), less pale; the low band
-    // sinks and the high band lifts a little more so the near bands read.
-    float nb = 1.0 + 0.26 * b2 - 0.24 * (1.0 - b1);
-    col *= mix(vec3(1.0), vec3(1.07, 1.02, 0.89) * nb, nearK);
-    // Tapered blade strokes (~22% of small cells) and sparse dry tufts (~7%):
-    // one hash per cell, dark base, lighter tip; no new draw or texture.
-    vec2 sq = vec2(p.x * 4.6 + p.y * 1.3, p.y * 1.45 - p.x * 0.40);
-    vec2 sf = fract(sq);
-    float sx = abs(sf.x - 0.5);
-    float sh = rswHash12b(floor(sq) + 17.0);
-    float on = step(sx, 0.115 * (1.0 - 0.6 * sf.y)) * step(sf.y, 0.88);
-    float blade = on * (1.0 - step(0.22, sh));
-    col *= 1.0 - nearK * blade * (0.22 - 0.15 * sf.y);
-    float tuft = on * step(0.93, sh);
-    col *= 1.0 + 0.55 * tuft * nearK;
+    col = mix(col, rswPaintGrassNear(p, washA, mid), nearK);
   }
   return col;
 }
