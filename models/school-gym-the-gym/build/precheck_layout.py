@@ -34,7 +34,7 @@ allz = [x[2] for p in L.PARTS for x in L.gen_part_geom(p)[0]]
 print("BOUNDS x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
     min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
 if (abs(min(allx) + 4.5) > 1e-6 or abs(max(allx) - 4.5) > 1e-6
-        or abs(min(ally)) > 1e-6 or abs(max(ally) - 8.53) > 1e-6
+        or abs(min(ally)) > 1e-6 or abs(max(ally) - 8.70) > 1e-6
         or abs(min(allz) + 10.6) > 1e-6 or abs(max(allz) - 10.6) > 1e-6):
     bad += 1
     print("BOUNDS BAD")

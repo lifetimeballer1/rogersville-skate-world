@@ -128,13 +128,22 @@ def roof_trim(t):
 
 
 def ridge_vent(t):
-    # u runs along the 16.4 m hood; 24 crisp louver ribs read at phone size.
-    band3(t, ROOF, 0.30, 0.66, True, ROOF_INK, spacing=6.0)
-    for i in range(24):
-        u = 0.02 + i * 0.04
-        t.rect(u, 0.16, u + 0.018, 0.84, ROOF[2])
-        t.rect(u + 0.018, 0.20, u + 0.026, 0.80, ROOF[0])
-        t.rect(u - 0.006, 0.20, u + 0.006, 0.80, SLAT[2])
+    # SG-05/SG-11: top cap metal 3 bands + ordered hatch on dark band only;
+    # lower part is a dark louver bank with 7 crisp horizontal slats.
+    t.fill(ROOF[1])
+    t.rect(0.0, 0.0, 1.0, 0.11, ROOF[0])
+    t.rect(0.0, 0.11, 1.0, 0.19, ROOF[1])
+    t.rect(0.0, 0.19, 1.0, 0.34, ROOF[2])
+    t.hatch([(0.0, 0.19, 1.0, 0.34)], c=ROOF_INK, spacing=6.0)
+    t.rect(0.0, 0.36, 1.0, 1.0, SLAT[1])
+    t.line([(0.0, 0.36), (1.0, 0.36)], SLAT[2], 2.0)
+    n = 7
+    bh = 0.60 / float(n)
+    for i in range(n):
+        v0 = 0.38 + i * bh
+        t.rect(0.02, v0, 0.98, v0 + bh * 0.64, SLAT[2])
+        t.rect(0.02, v0 + bh * 0.64, 0.98, v0 + bh * 0.82, SLAT[0])
+        t.rect(0.02, v0 + bh * 0.82, 0.98, v0 + bh, ROOF[2])
 
 
 def coping(t):
@@ -305,16 +314,24 @@ def back_window(t):
 
 
 def vent(t):
-    # Flat-art cream frame with 5 dark louver slats: 3 tones, no hatch.
+    # SG-06: flat-art cream stone frame with 7 dark horizontal louver slats.
+    # 3 cream tones, crisp dark slats, no hatch on flat art.
     t.fill(CREAM[1])
-    t.rect(0.0, 0.0, 1.0, 0.32, CREAM[0])
-    t.rect(0.0, 0.66, 1.0, 1.0, CREAM[2])
-    t.rect(0.08, 0.08, 0.92, 0.92, CREAM[2])
-    t.rect(0.14, 0.14, 0.86, 0.86, SLAT[1])
-    for v in (0.22, 0.38, 0.54, 0.70, 0.86):
-        t.rect(0.18, v - 0.035, 0.82, v + 0.015, SLAT[2])
-        t.rect(0.18, v + 0.015, 0.82, v + 0.045, SLAT[0])
-    t.line([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.08, 0.08)], CREAM[2], 2.0)
+    t.rect(0.0, 0.0, 1.0, 0.20, CREAM[0])
+    t.rect(0.0, 0.20, 1.0, 0.34, CREAM[1])
+    t.rect(0.0, 0.80, 1.0, 1.0, CREAM[2])
+    t.rect(0.09, 0.10, 0.91, 0.90, CREAM[2])
+    t.rect(0.11, 0.12, 0.89, 0.88, CREAM[0])
+    t.rect(0.16, 0.17, 0.84, 0.83, SLAT[1])
+    n = 7
+    bh = 0.60 / float(n)
+    for i in range(n):
+        v0 = 0.19 + i * bh
+        t.rect(0.18, v0, 0.82, v0 + bh * 0.62, SLAT[2])
+        t.rect(0.18, v0 + bh * 0.62, 0.82, v0 + bh * 0.82, SLAT[0])
+        t.rect(0.18, v0 + bh * 0.82, 0.82, v0 + bh, CREAM[2])
+    t.line([(0.09, 0.10), (0.91, 0.10), (0.91, 0.90), (0.09, 0.90), (0.09, 0.10)], CREAM[2], 2.0)
+    t.line([(0.16, 0.17), (0.84, 0.17), (0.84, 0.83), (0.16, 0.83), (0.16, 0.17)], SLAT[2], 1.6)
 
 
 def weeds(t):
@@ -333,11 +350,10 @@ def weeds(t):
 def paint_tile(name, t):
     if name == "Roof":
         roof_tile(t)
-    elif name in ("Roof_Seams", "Roof_Coping_Front", "Roof_Coping_Back"):
-        if name == "Roof_Seams":
-            roof_trim(t)
-        else:
-            coping(t)
+    elif name in ("Roof_Seams",):
+        roof_trim(t)
+    elif name in ("Roof_Coping_Front", "Roof_Coping_Back", "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R"):
+        coping(t)
     elif name == "Roof_Ridge_Vent":
         ridge_vent(t)
     elif name in ("Gable_Vent", "Gable_Vent_Back"):
@@ -392,7 +408,7 @@ def normalize(atlas, target=106.0):
 
 def main():
     rects = L.tile_rects()
-    assert len(rects) == len(L.PARTS) == 39, (len(rects), len(L.PARTS))
+    assert len(rects) == len(L.PARTS) == 41, (len(rects), len(L.PARTS))
     atlas = Image.new("RGB", (L.ATLAS, L.ATLAS), BG)
     for name, (x0, y0, x1, y1) in rects.items():
         t = T(x1 - x0, y1 - y0)

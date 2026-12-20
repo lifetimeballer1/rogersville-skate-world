@@ -1,17 +1,17 @@
-"""Gym roof-region QA renders (not shipped). Run inside the live Blender
+"""Gym roof fix pass QA renders (not shipped). Run inside the live Blender
 with render_gym('all') after the gym .blend is the open scene.
 
 Outputs in renders/school-gym-the-gym/:
 - school-gym-the-gym_day_roof_390x844.png / _night_roof_390x844.png
-  front-left elevated 3/4 (front coping, gable vent, standing seams, ridge vent)
-- school-gym-the-gym_day_roof_rear_390x844.png / _night_roof_rear_390x844.png
-  rear-right elevated roof arm (G9 night roof plane mask source)
-- school-gym-the-gym_qa_roof_top.png (top view of roof region)
-- school-gym-the-gym_qa_front.png / _qa_back.png (roof/coping/vents check)
+  front-right elevated 3/4 (whole building, roof barrel, ridge vent, louvers)
+- school-gym-the-gym_day_roof_rear_right_390x844.png / _night_... (G9 mask source)
+- school-gym-the-gym_day_roof_rear_left_390x844.png / _night_... (mirror)
+- school-gym-the-gym_day_roof_ridge_closeup_390x844.png / _night_... (phone closeup)
+- school-gym-the-gym_day_roof_louver_closeup_390x844.png / _night_... (phone closeup)
+- school-gym-the-gym_qa_roof_top.png + qa_doors_front/back/side (QA checks)
 
 Adds a temp camera, sun, world and ground, then removes them. Model is the
-current gym scene (roof region rebuilt; old body/doors/walls/ground still in
-place for this roof-only pass). Front is +Y in Blender, up is +Z.
+current gym scene. Front is +Y in Blender, up is +Z.
 """
 import math
 import os
@@ -129,18 +129,25 @@ def _render(scn, which="all"):
         scn.render.filepath = os.path.join(OUT, name + ".png")
         bpy.ops.render.render(write_still=True)
 
+    PHONE = (390, 844)
     set_day()
     if which in ("all", "day", "top"):
-        shot("school-gym-the-gym_qa_doors_front", (1100, 800), (0, 35, 4.4), (0, 0, 4.4), ortho=15.5)
-        shot("school-gym-the-gym_qa_doors_back", (1100, 800), (0, -35, 4.4), (0, 0, 4.4), ortho=15.5)
-        shot("school-gym-the-gym_qa_doors_side", (1200, 800), (35, 0, 4.4), (0, 0, 4.4), ortho=22.5)
-        shot("school-gym-the-gym_qa_doors_closeup", (900, 900), (0, 22, 2.8), (0, 0, 2.8), ortho=6.2)
-        shot("school-gym-the-gym_day_doors_390x844", (390, 844), (10.0, 26.0, 13.0), (0.0, 0.0, 4.8), lens=26.5)
-        shot("school-gym-the-gym_day_doors_rear_390x844", (390, 844), (-10.0, -26.0, 13.5), (0.0, 0.0, 4.8), lens=26.5)
+        shot("school-gym-the-gym_qa_doors_front", (1100, 800), (0, 35, 4.5), (0, 0, 4.5), ortho=16.0)
+        shot("school-gym-the-gym_qa_doors_back", (1100, 800), (0, -35, 4.5), (0, 0, 4.5), ortho=16.0)
+        shot("school-gym-the-gym_qa_doors_side", (1200, 800), (35, 0, 4.5), (0, 0, 4.5), ortho=23.0)
+        shot("school-gym-the-gym_qa_roof_top", (1200, 800), (0, 0.2, 45), (0, 0.2001, 4.5), ortho=23.0)
+        shot("school-gym-the-gym_day_roof_390x844", PHONE, (11.5, 25.5, 14.5), (0.0, 0.1, 4.9), lens=26.5)
+        shot("school-gym-the-gym_day_roof_rear_right_390x844", PHONE, (-11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
+        shot("school-gym-the-gym_day_roof_rear_left_390x844", PHONE, (11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
+        shot("school-gym-the-gym_day_roof_ridge_closeup_390x844", PHONE, (4.6, 2.4, 11.4), (0.0, 0.5, 8.42), lens=46)
+        shot("school-gym-the-gym_day_roof_louver_closeup_390x844", PHONE, (0.0, 17.0, 7.65), (0.0, 9.9, 7.45), lens=55)
     if which in ("all", "night"):
         set_night()
-        shot("school-gym-the-gym_night_doors_390x844", (390, 844), (10.0, 26.0, 13.0), (0.0, 0.0, 4.8), lens=26.5)
-        shot("school-gym-the-gym_night_doors_rear_390x844", (390, 844), (-10.0, -26.0, 13.5), (0.0, 0.0, 4.8), lens=26.5)
+        shot("school-gym-the-gym_night_roof_390x844", PHONE, (11.5, 25.5, 14.5), (0.0, 0.1, 4.9), lens=26.5)
+        shot("school-gym-the-gym_night_roof_rear_right_390x844", PHONE, (-11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
+        shot("school-gym-the-gym_night_roof_rear_left_390x844", PHONE, (11.5, -26.0, 14.5), (0.0, 0.2, 4.9), lens=26.5)
+        shot("school-gym-the-gym_night_roof_ridge_closeup_390x844", PHONE, (4.6, 2.4, 11.4), (0.0, 0.5, 8.42), lens=46)
+        shot("school-gym-the-gym_night_roof_louver_closeup_390x844", PHONE, (0.0, 17.0, 7.65), (0.0, 9.9, 7.45), lens=55)
 
     scn.camera = None
     scn.world = old_world

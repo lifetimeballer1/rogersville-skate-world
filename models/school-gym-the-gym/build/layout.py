@@ -62,15 +62,28 @@ def _ngon_pts(n, hx, hy):
 BARREL_BASE = [(1.00, -1.00), (1.00, -0.30), (0.88, 0.42), (0.55, 0.84), (0.18, 1.00),
                (-0.18, 1.00), (-0.55, 0.84), (-0.88, 0.42), (-1.00, -0.30), (-1.00, -1.00)]
 
-# Roof region targets (sheet 28'-0" x 64'-0", eave 22'-6", ridge 28'-0")
-ROOF_W = 8.53
-ROOF_D = 19.51
-EAVE = 6.86
-RIDGE_TOP = 8.53
-ROOF_SKIN_TOP = 8.38
+# Roof region targets (SG-01: span 8.974, length 20.207, eave 6.858, crown 8.534)
+ROOF_W = 8.974
+ROOF_D = 20.207
+ROOF_Z0 = -9.904
+ROOF_Z1 = 10.304
+ROOF_MID_Z = 0.2
+EAVE = 6.858
+RIDGE_TOP = 8.534
+ROOF_SKIN_TOP = 8.534
 ROOF_SKIN_HY = (ROOF_SKIN_TOP - EAVE) * 0.5
 ROOF_CY = (ROOF_SKIN_TOP + EAVE) * 0.5
 ROOF_HX = ROOF_W * 0.5
+RIDGE_Z0 = -8.05
+RIDGE_Z1 = 8.45
+RIDGE_LEN = RIDGE_Z1 - RIDGE_Z0
+RIDGE_Y0 = 8.46
+RIDGE_Y1 = 8.70
+GABLE_HX = 4.265
+GABLE_Z = 9.755
+GABLE_TH = 0.30
+SEAM_COUNT = 30
+SEAM_PITCH = ROOF_D / (SEAM_COUNT - 1.0)
 
 
 def profile_pts(prof, hx, hy, c, inset):
@@ -209,8 +222,8 @@ def _roof_curve(hx, hy, cy, i0, i1):
 
 
 def gen_seams(zs, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY, nseg=6, width=0.09, crest=0.045):
-    """17 open-bottom triangular standing seams across the barrel arch (24 tris each)."""
-    arc = _resample(_roof_curve(hx, hy, cy, 1, 8), nseg)
+    """30 open-bottom triangular standing seams from eave to eave (24 tris each)."""
+    arc = _resample(_roof_curve(hx, hy, cy, 0, 9), nseg)
     verts = []
     faces = []
     for z in zs:
@@ -221,9 +234,10 @@ def gen_seams(zs, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY, nseg=6, width=0.09, c
             tx, ty = x1 - x0, y1 - y0
             ln = math.hypot(tx, ty) or 1.0
             nx, ny = ty / ln, -tx / ln
-            vL = len(verts); verts.append((x, y + 0.003, z - width * 0.5))
-            vC = len(verts); verts.append((x + nx * crest, y + ny * crest, z))
-            vR = len(verts); verts.append((x, y + 0.003, z + width * 0.5))
+            cx_ = max(-4.5, min(4.5, x + nx * crest))
+            vL = len(verts); verts.append((max(-4.5, min(4.5, x)), y + 0.003, z - width * 0.5))
+            vC = len(verts); verts.append((cx_, y + max(0.0, ny) * crest, z))
+            vR = len(verts); verts.append((max(-4.5, min(4.5, x)), y + 0.003, z + width * 0.5))
             base.append((vL, vC, vR))
         for i in range(nseg):
             aL, aC, aR = base[i]
@@ -233,18 +247,18 @@ def gen_seams(zs, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY, nseg=6, width=0.09, c
     return verts, faces
 
 
-def gen_coping(z_edge, front=True, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY,
-               top_off=0.15, nseg=7, width=0.38, embed=0.012):
-    """Curved cream stone coping band along the front or back gable edge (60 tris)."""
+def gen_raking_cornice(z_face, front=True, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY,
+                       height=0.25, proud=0.10, nseg=8):
+    """SG-03 cream stone raking cornice on a gable end: 0.25 high x 0.10 proud,
+    top edge follows the arch from eave corners (6.858) to crown (8.534)."""
     path = _resample(_roof_curve(hx, hy, cy, 0, 9), nseg)
-    # Ruling 4: coping sits inside the 8.53 x 19.51 footprint (z +-9.755).
-    z_out = z_edge
-    z_in = z_out + width if front else z_out - width
+    z_out = z_face - proud if front else z_face + proud
+    z_in = z_face
     verts = []
     faces = []
     rings = []
     for (x, y) in path:
-        yb, yt = y - embed, y + top_off
+        yb, yt = y - height, y
         i0 = len(verts); verts.extend([(x, yb, z_out), (x, yt, z_out), (x, yt, z_in), (x, yb, z_in)])
         rings.append(i0)
     for i in range(nseg):
@@ -257,6 +271,25 @@ def gen_coping(z_edge, front=True, hx=ROOF_HX, hy=ROOF_SKIN_HY, cy=ROOF_CY,
     if signed_volume(verts, faces) < 0.0:
         faces = [tuple(reversed(f)) for f in faces]
     return verts, faces
+
+
+def gen_eave_cornice(side):
+    """SG-04 cream stone eave cornice on one long side: 0.258 high
+    (y 6.600..6.858), 0.10 proud of the wall, 19.507 long, closed returns."""
+    if side > 0:
+        x0, x1 = GABLE_HX, GABLE_HX + 0.10
+    else:
+        x0, x1 = -(GABLE_HX + 0.10), -GABLE_HX
+    parts = [box_mesh(x0, x1, 6.600, EAVE, -9.7535, 9.7535)]
+    # Clean returns at each gable: wrap the run to the roof eave corner
+    # (x +-4.487) on the gable face so the raking cornice end lands on it.
+    if side > 0:
+        rx0, rx1 = GABLE_HX + 0.10, ROOF_HX
+    else:
+        rx0, rx1 = -ROOF_HX, -(GABLE_HX + 0.10)
+    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, -9.845, -GABLE_Z))
+    parts.append(box_mesh(rx0, rx1, 6.600, EAVE, GABLE_Z, 9.845))
+    return merge_meshes(parts)
 
 
 def roof_x_at_y(y):
@@ -319,9 +352,9 @@ def merge_meshes(parts):
 
 
 def gen_roof_skin():
-    """Barrel roof skin, open at eave and both ends (20 tris): the brick gable
-    walls close the ends, so no roof cap fan sits over the gable or vent."""
-    zs = (-ROOF_D * 0.5, ROOF_D * 0.5)
+    """Barrel roof skin, open at both ends (20 tris): SG-01 span 8.974,
+    length 20.207 (z -9.904..+10.304), eave 6.858, crown 8.534."""
+    zs = (ROOF_Z0, ROOF_Z1)
     pts = [(ROOF_HX * ux, ROOF_CY + ROOF_SKIN_HY * uy) for ux, uy in BARREL_BASE]
     n = len(pts)
     verts = [(x, y, z) for z in zs for (x, y) in pts]
@@ -332,30 +365,48 @@ def gen_roof_skin():
     return verts, faces
 
 
+def _roof_outer_y(x):
+    """Top surface height of the barrel skin at x (right side, x >= 0)."""
+    ux = abs(x) / ROOF_HX
+    vp = [(1.0, -1.0), (1.0, -0.30), (0.88, 0.42), (0.55, 0.84), (0.18, 1.0)]
+    for i in range(len(vp) - 1):
+        u0, v0 = vp[i]
+        u1, v1 = vp[i + 1]
+        if u1 <= ux <= u0:
+            t = (u0 - ux) / (u0 - u1) if u0 != u1 else 0.0
+            return ROOF_CY + ROOF_SKIN_HY * (v0 + (v1 - v0) * t)
+    return ROOF_SKIN_TOP
+
+
 def gen_gable_wall(z_face, front=True):
-    """Brick gable wall under the curved coping, with a vent hole (64 tris).
-    Outer face is flush at z +-9.755; thickness 0.30 m inward. The hole is
-    0.85 x 0.80 m at x +-0.425, y 7.15..7.95 for the recessed gable vent."""
-    th = 0.30
+    """SG-02 brick arched gable infill: body width x +-4.265, eave 6.858 up
+    to the roof skin outer arch (crown 8.534), thickness 0.30 inward, 36 tris."""
     if front:
-        z0, z1 = z_face, z_face + th
+        z0, z1 = z_face, z_face + GABLE_TH
     else:
-        z0, z1 = z_face - th, z_face
-    xh = ROOF_HX
-    y0 = EAVE
-    yv0, yv1 = 7.15, 7.95
-    xv = 0.425
-    ys = ROOF_CY + ROOF_SKIN_HY * (-0.30)
-    x95 = roof_x_at_y(yv1)
-    x84 = ROOF_HX * 0.55
-    y84 = ROOF_CY + ROOF_SKIN_HY * 0.84
-    x100 = ROOF_HX * 0.18
-    y100 = ROOF_CY + ROOF_SKIN_HY * 1.0
-    lower = box_mesh(-xh, xh, y0, yv0, z0, z1)
-    left = extrude_z([(-xh, yv0), (-xh, ys), (-x95, yv1), (-xv, yv1), (-xv, yv0)], z0, z1)
-    right = extrude_z([(xv, yv0), (xv, yv1), (x95, yv1), (xh, ys), (xh, yv0)], z0, z1)
-    upper = extrude_z([(-x95, yv1), (x95, yv1), (x84, y84), (x100, y100), (-x100, y100), (-x84, y84)], z0, z1)
-    return merge_meshes([lower, left, right, upper])
+        z0, z1 = z_face - GABLE_TH, z_face
+    xh = GABLE_HX
+    yclip = _roof_outer_y(xh)
+    pts = [(-xh, EAVE), (xh, EAVE), (xh, yclip)]
+    for ux, uy in ((0.88, 0.42), (0.55, 0.84), (0.18, 1.0), (-0.18, 1.0), (-0.55, 0.84), (-0.88, 0.42)):
+        pts.append((ROOF_HX * ux, ROOF_CY + ROOF_SKIN_HY * uy))
+    pts.append((-xh, yclip))
+    return extrude_z(pts, z0, z1)
+
+
+def gen_gable_louver(front=True):
+    """SG-06 gable louver: 1.20 wide x 1.00 high x 0.14 proud, centred x 0,
+    y 6.95..7.95, on the front or back gable wall face (12 tris)."""
+    if front:
+        return box_mesh(-0.60, 0.60, 6.95, 7.95, -GABLE_Z - 0.14, -GABLE_Z)
+    return box_mesh(-0.60, 0.60, 6.95, 7.95, GABLE_Z, GABLE_Z + 0.14)
+
+
+def gen_ridge_vent():
+    """SG-05 ridge vent body: 16.5 long (z -8.05..8.45) x 1.50 wide x 0.20
+    high (y 8.50..8.70), trapezoid cap, closed ends, louver banks on the sides."""
+    return extrude_z([(-0.75, RIDGE_Y0), (0.75, RIDGE_Y0), (0.50, RIDGE_Y1), (-0.50, RIDGE_Y1)],
+                     RIDGE_Z0, RIDGE_Z1)
 
 
 def gen_door_surround():
@@ -480,22 +531,32 @@ for _nm, _r, _k in (("SLAB", R_SLAB, 43), ("FOUND", R_FOUND, 19), ("BODY", R_BOD
     assert len(_r) == _k, (_nm, len(_r), _k)
     assert all(_r[j][0] < _r[j + 1][0] for j in range(len(_r) - 1)), _nm
 
-# ---- roof region sub-parts (same 710-tri budget as old Roof 640 + Gable_Vent 70) ----
-_SEAM_ZS = [-ROOF_D * 0.5 + ROOF_D * k / 18.0 for k in range(1, 18)]
+# ---- roof fix pass parts (SG-01..SG-06) ----
+_SEAM_ZS = [ROOF_Z0 + ROOF_D * k / (SEAM_COUNT - 1.0) for k in range(SEAM_COUNT)]
 _seam_v, _seam_f = gen_seams(_SEAM_ZS)
-SEAM_PART = make_custom("Roof_Seams", "#6C786A", 408, {"n": 17}, _seam_v, _seam_f, open_mesh=True)
-_cf_v, _cf_f = gen_coping(-ROOF_D * 0.5, front=True)
-COPING_F_PART = make_custom("Roof_Coping_Front", "#EADFC8", 60, {}, _cf_v, _cf_f)
-_cb_v, _cb_f = gen_coping(ROOF_D * 0.5, front=False)
-COPING_B_PART = make_custom("Roof_Coping_Back", "#EADFC8", 60, {}, _cb_v, _cb_f)
+SEAM_PART = make_custom("Roof_Seams", "#6C786A", 720, {"n": SEAM_COUNT}, _seam_v, _seam_f, open_mesh=True)
+_cf_v, _cf_f = gen_raking_cornice(-GABLE_Z, front=True)
+COPING_F_PART = make_custom("Roof_Coping_Front", "#EADFC8", 68, {}, _cf_v, _cf_f)
+_cb_v, _cb_f = gen_raking_cornice(GABLE_Z, front=False)
+COPING_B_PART = make_custom("Roof_Coping_Back", "#EADFC8", 68, {}, _cb_v, _cb_f)
+_el_v, _el_f = gen_eave_cornice(-1)
+EAVE_L_PART = make_custom("Roof_Eave_Cornice_L", "#EADFC8", 36, {}, _el_v, _el_f)
+_er_v, _er_f = gen_eave_cornice(1)
+EAVE_R_PART = make_custom("Roof_Eave_Cornice_R", "#EADFC8", 36, {}, _er_v, _er_f)
+_rv_v, _rv_f = gen_ridge_vent()
+RIDGE_VENT_PART = make_custom("Roof_Ridge_Vent", "#6F7B6D", 12, {}, _rv_v, _rv_f)
+_gvf_v, _gvf_f = gen_gable_louver(True)
+GABLE_VENT_F_PART = make_custom("Gable_Vent", "#EADFC8", 12, {}, _gvf_v, _gvf_f)
+_gvb_v, _gvb_f = gen_gable_louver(False)
+GABLE_VENT_B_PART = make_custom("Gable_Vent_Back", "#EADFC8", 12, {}, _gvb_v, _gvb_f)
 
 # ---- doors region parts (new names + replaced doors/windows/steps/lanterns) ----
 _rs_v, _rs_f = gen_roof_skin()
 ROOF_SKIN_PART = make_custom("Roof", "#7E8A7A", 20, {"open": True}, _rs_v, _rs_f, open_mesh=True)
-_gwf_v, _gwf_f = gen_gable_wall(-ROOF_D * 0.5, True)
-GABLE_F_PART = make_custom("Gable_Wall_Front", "#984436", 64, {}, _gwf_v, _gwf_f)
-_gwb_v, _gwb_f = gen_gable_wall(ROOF_D * 0.5, False)
-GABLE_B_PART = make_custom("Gable_Wall_Back", "#984436", 64, {}, _gwb_v, _gwb_f)
+_gwf_v, _gwf_f = gen_gable_wall(-GABLE_Z, True)
+GABLE_F_PART = make_custom("Gable_Wall_Front", "#984436", 36, {}, _gwf_v, _gwf_f)
+_gwb_v, _gwb_f = gen_gable_wall(GABLE_Z, False)
+GABLE_B_PART = make_custom("Gable_Wall_Back", "#984436", 36, {}, _gwb_v, _gwb_f)
 _dl_v, _dl_f = gen_door_leaf(-1)
 DOOR_L_PART = make_custom("Door_Leaf_L", "#4E5434", 12, {}, _dl_v, _dl_f)
 _dr_v, _dr_f = gen_door_leaf(1)
@@ -539,14 +600,13 @@ PARTS = [
      dict(axis="z", prof="rect", c=0.0, cap="flat", rings=R_BODY)),
     ROOF_SKIN_PART,
     SEAM_PART,
-    ("Roof_Ridge_Vent", "Paint", (0.74, 0.175, 16.4), (0.0, 8.4425, 0.0), "#6F7B6D", 18, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan1", rings=[(-8.2, 0.0), (8.2, 0.0)])),
+    RIDGE_VENT_PART,
     COPING_F_PART,
     COPING_B_PART,
-    ("Gable_Vent", "Paint", (0.85, 0.80, 0.14), (0.0, 7.55, -9.645), "#EADFC8", 62, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),
-    ("Gable_Vent_Back", "Paint", (0.85, 0.80, 0.14), (0.0, 7.55, 9.645), "#EADFC8", 62, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan1", rings=R_VENT)),
+    EAVE_L_PART,
+    EAVE_R_PART,
+    GABLE_VENT_F_PART,
+    GABLE_VENT_B_PART,
     GABLE_F_PART,
     GABLE_B_PART,
     DOOR_L_PART,
@@ -583,7 +643,7 @@ NODE_NAME = {"Paint": "Gym_Paint"}
 PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
 HULL_TRIS = sum(p[5] for p in PARTS)
 
-TILE_PX = {p[0]: (256 if p[0] in ("Ground_Slab", "Body", "Roof") else (64 if p[0] in ("Door_Lantern_C", "Back_Lantern") else 128)) for p in PARTS}
+TILE_PX = {p[0]: (256 if p[0] in ("Ground_Slab", "Body", "Roof") else (64 if p[0] in ("Door_Lantern_C", "Back_Lantern", "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R") else 128)) for p in PARTS}
 
 
 def tile_rects():
@@ -611,15 +671,16 @@ if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
     print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "hull_tris", HULL_TRIS,
           "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 39 and tot == 3996 and len(HULL_PARTS) == 39 and not DETAIL_PARTS
-    assert HULL_TRIS == 3996
-    assert len(TILE_PX) == 39 and set(TILE_PX) == set(PART_BY_NAME)
+    assert len(PARTS) == 41 and tot == 4234 and len(HULL_PARTS) == 41 and not DETAIL_PARTS
+    assert HULL_TRIS == 4234
+    assert len(TILE_PX) == 41 and set(TILE_PX) == set(PART_BY_NAME)
     assert NODE_NAME["Paint"] == "Gym_Paint" and PREFIX + "_ink" == "Gym_ink"
     for _n in ("Gym_Door_Leaf_L", "Gym_Door_Leaf_R", "Gym_Door_Lantern_L", "Gym_Door_Lantern_R",
                "Gym_Door_Lantern_C", "Gym_Back_Door", "Gym_Back_Door_Surround", "Gym_Back_Lantern",
                "Gym_Door_Surround", "Gym_Small_Window_L", "Gym_Small_Window_R",
                "Gym_Gable_Wall_Front", "Gym_Gable_Wall_Back",
-               "Gym_Win_PosX_1", "Gym_Win_NegX_5", "Gym_Back_Window", "Gym_Roof", "Gym_Gable_Vent"):
+               "Gym_Win_PosX_1", "Gym_Win_NegX_5", "Gym_Back_Window", "Gym_Roof", "Gym_Gable_Vent",
+               "Gym_Roof_Eave_Cornice_L", "Gym_Roof_Eave_Cornice_R"):
         assert _n in PRESERVED, _n
     assert INK_T == 0.030 and CLASS == "building" and ROOT_NAME == "school-gym-the-gym"
     r = tile_rects()

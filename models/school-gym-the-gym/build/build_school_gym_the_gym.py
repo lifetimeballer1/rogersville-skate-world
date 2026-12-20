@@ -53,7 +53,7 @@ PAINT_TRIS = L.HULL_TRIS
 
 STAGES = {
     1: ["Roof", "Roof_Seams", "Roof_Ridge_Vent", "Roof_Coping_Front", "Roof_Coping_Back",
-        "Gable_Vent", "Gable_Vent_Back"],
+        "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R", "Gable_Vent", "Gable_Vent_Back"],
     2: ["Ground_Slab", "Foundation", "Body", "Gable_Wall_Front", "Gable_Wall_Back"],
     3: ["Door_Leaf_L", "Door_Leaf_R", "Door_Surround", "Step_1", "Step_2", "Step_3"],
     4: ["Small_Window_L", "Small_Window_R", "Door_Lantern_L", "Door_Lantern_R", "Door_Lantern_C"],
@@ -269,17 +269,29 @@ def assign_seams_uv(obj, rect):
 
 
 def assign_ridge_uv(obj, rect):
+    """SG-05/SG-11 ridge vent: top cap uses the clean 3-band metal strip of
+    the tile; both sloped side banks use the dark 7-slat louver bank; closed
+    end faces use the same dark bank under the ink edge."""
     me, uv = _new_uv(obj)
     x0, y0, x1, y1 = rect
     vs = me.vertices
     for poly in me.polygons:
+        nb = poly.normal
+        nx, ny, nz = nb.x, nb.z, -nb.y
         for li in poly.loop_indices:
             co = vs[me.loops[li].vertex_index].co
             sx, sy, sz = co.x, co.z, -co.y
-            u = min(max((sz + 8.2) / 16.4, 0.0), 1.0)
-            v = min(max((sx + 0.37) / 0.74, 0.0), 1.0)
-            px = x0 + (0.02 + 0.96 * u) * (x1 - x0)
-            py = y0 + (0.04 + 0.92 * v) * (y1 - y0)
+            u = clamp01((sz - L.RIDGE_Z0) / L.RIDGE_LEN)
+            if abs(ny) > 0.5 and ny > 0.0:
+                vv = clamp01((sy - L.RIDGE_Y0) / (L.RIDGE_Y1 - L.RIDGE_Y0))
+                q = 0.04 + 0.26 * vv
+                uu = 0.04 + 0.92 * clamp01((sx + 0.75) / 1.50)
+            else:
+                vv = clamp01((sy - L.RIDGE_Y0) / (L.RIDGE_Y1 - L.RIDGE_Y0))
+                q = 0.40 + 0.56 * vv
+                uu = 0.04 + 0.92 * u
+            px = x0 + uu * (x1 - x0)
+            py = y0 + q * (y1 - y0)
             uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
@@ -303,7 +315,7 @@ def assign_roof_uv(obj, rect):
                 px = x0 + (0.04 + 0.92 * u) * (x1 - x0)
                 py = y0 + v * (y1 - y0)
             else:
-                u = min(max((sz + L.ROOF_D * 0.5) / L.ROOF_D, 0.0), 1.0)
+                u = min(max((sz - L.ROOF_Z0) / L.ROOF_D, 0.0), 1.0)
                 v = arc_v(sx, sy)
                 q = 0.18 + 0.64 * v
                 px = x0 + (0.02 + 0.96 * u) * (x1 - x0)
@@ -325,10 +337,10 @@ def assign_brick_uv(obj, rect):
             sx, sy, sz = co.x, co.z, -co.y
             if abs(nz) >= abs(nx) and abs(nz) >= abs(ny):
                 u = (sx + 4.265) / 8.53
-                v = (8.38 - sy) / 8.38 * 0.66
+                v = (8.534 - sy) / 8.534 * 0.66
             elif abs(nx) >= abs(ny):
                 u = (sz + 9.755) / 19.51
-                v = (8.38 - sy) / 8.38 * 0.66
+                v = (8.534 - sy) / 8.534 * 0.66
             else:
                 u = (sx + 4.265) / 8.53
                 v = (sz + 9.755) / 19.51
@@ -409,7 +421,8 @@ def assign_uv(obj, p, rect):
     if p[0] in ("Body", "Gable_Wall_Front", "Gable_Wall_Back"):
         assign_brick_uv(obj, rect)
         return
-    if p[0] in ("Gable_Vent", "Gable_Vent_Back"):
+    if p[0] in ("Gable_Vent", "Gable_Vent_Back", "Roof_Coping_Front", "Roof_Coping_Back",
+                "Roof_Eave_Cornice_L", "Roof_Eave_Cornice_R"):
         assign_local_uv(obj, rect)
         return
     if (p[0] in ("Door_Leaf_L", "Door_Leaf_R", "Door_Surround", "Small_Window_L", "Small_Window_R",
@@ -559,7 +572,7 @@ def finalize(painted_mat, ink_mat):
         allz = [-v.co.y for o in part_objs.values() for v in o.data.vertices]
         log("PAINT bounds x %.4f..%.4f y %.4f..%.4f z %.4f..%.4f" % (
             min(allx), max(allx), min(ally), max(ally), min(allz), max(allz)))
-        for _k, (_vals, _lo, _hi) in enumerate(((allx, -4.5, 4.5), (ally, 0.0, 8.53), (allz, -10.6, 10.6))):
+        for _k, (_vals, _lo, _hi) in enumerate(((allx, -4.5, 4.5), (ally, 0.0, 8.70), (allz, -10.6, 10.6))):
             assert abs(min(_vals) - _lo) < 1e-4 and abs(max(_vals) - _hi) < 1e-4, ("bounds", _k, min(_vals), max(_vals))
         root = bpy.data.objects.new(L.ROOT_NAME, None)
         root.empty_display_size = 0.5
@@ -634,8 +647,8 @@ def finalize(painted_mat, ink_mat):
             if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
                 ime.vertices[src_verts + i].co.z = 0.0
                 grounded += 1
-            if ime.vertices[src_verts + i].co.z > 8.565:
-                ime.vertices[src_verts + i].co.z = 8.565
+            if ime.vertices[src_verts + i].co.z > 8.735:
+                ime.vertices[src_verts + i].co.z = 8.735
         ime.update()
         bm = bmesh.new()
         bm.from_mesh(ime)
@@ -675,14 +688,14 @@ def finalize(painted_mat, ink_mat):
         root["style"] = "painted-ink-v1"
         root["source_mesh_count"] = N_PARTS
         root["source_tris"] = PAINT_TRIS
-        root["source_bounds"] = [-4.5, 0.0, -10.6, 4.5, 8.53, 10.6]
+        root["source_bounds"] = [-4.5, 0.0, -10.6, 4.5, 8.70, 10.6]
         root["paint_parts"] = json.dumps(paint_parts)
         root["hull_skips"] = "[]"
         root["dropped_parts"] = "[]"
         root["preserved_nodes"] = json.dumps(records)
         root["ink_thickness"] = L.INK_T
         scn["audit_class"] = L.CLASS
-        scn["audit_size_m"] = "9.0,21.2,8.53"
+        scn["audit_size_m"] = "9.0,21.2,8.70"
         scn["audit_expected_parts"] = ",".join(p[0] for p in L.PARTS)
         save_blend("editable, %d parts + ink + %d empties" % (N_PARTS, N_PARTS))
         # merge the paint mesh (one draw)
