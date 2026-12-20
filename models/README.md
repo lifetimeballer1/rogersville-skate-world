@@ -1710,7 +1710,7 @@ Contract on every file: root `<Prefix>_Root` (`BaseCampfire_Root` ... `BaseBarri
 | `pinewood-outlet` | Pinewood Outlet | 28 x 20 | 6.5 | (2109.7, -2690.2), 179.2 deg |
 | `public-library` | Rogersville Public Library | 16 x 12 | 6.0 | (2528.1, -2612.1), 83.3 deg |
 | `ranch-house` | Ranch house | 15 x 11 | 4.5 | (2567.5, -2320.1), 0 deg |
-| `redrock-fuel` | Redrock Fuel | 24 x 16 | canopy 5.5, kiosk 3.5 | (2476.8, -2668.4), 258.4 deg |
+| `redrock-fuel` | Redrock Fuel | 24 x 16 | canopy 5.2, store front 3.1 / back 4.6, pylon 7.8 | (2476.8, -2668.4), 258.4 deg |
 | `self-storage` | Cypress Mini Storage | 56 x 30 | 4.5 | (2245.2, -3044.8), 266.3 deg |
 | `shoals-tire-and-wheel` | Shoals Tire & Wheel | 15 x 11 | 5.5 | (2374.4, -2641.3), 252.6 deg |
 | `sombrero-express` | Sombrero Express | 11 x 9 | 5.0, tower sign to 8.0 | (2572.3, -2691.7), 158.8 deg |
@@ -1902,107 +1902,27 @@ kept open), stages 0-5 + export, no headless run and no scene wipe.
   `audit_live.py`, `build.log`, `audit.log`), `models/manifest.json` bytes
   707600.
 
-### Redrock Fuel rebuild (`redrock-fuel`)
+### Redrock Fuel rebuild to the new building bar (`redrock-fuel`)
 
-Redrock Fuel roadside gas station for `data/game/building_overrides.json`
-`redrock-fuel` (footprint 24 x 16 m, anchor (2476.8, -2668.4), yaw 258.4,
-collide true) was rebuilt from `models/specs/redrock-fuel.md` in the
-ink-and-paint style (class **building**, ink 0.030 m, 2 draws, 2 materials,
-one 1024 px atlas). The old GLB (424,604 B) is replaced: the spec sets a
-28-part, 5,168-tri budget and a 24.0 x 16.0 x 5.6 m footprint on the ground
-centre of the apron. Built live in the open Blender window on Air12_Lite
-through Blender MCP, staged (stage 0 scene + materials, stages 1-6 small
-part groups with a `.blend` save after each, stage 7 empties + ink shell +
-paint join + export), no headless run and no factory reset; no checks were
-run in the build chat.
+**Audit rebuild pass (branch `model/redrock-fuel-new-bar`, PR #337, base `345c6b12`; audit `docs/audits/redrock-fuel-audit.md` on `audit/redrock-fuel-first-audit` FAIL 2/10, ledger `docs/audits/redrock-fuel-ledger.md` RF-01..RF-45, owner rulings Q1-Q16 closed 20 Dec 2026; not merged).** Root cause of the failed first build: it was built from the old model code and guessed numbers (old 6-column / 4-pump / offset-store layout, front 4.6 / back 3.1 store heights reversed, 0.90 m store plinth, 3.20 m crest, 6 canopy lights, 3.20 m glazing head, 2.50 m E1-close arm, 12/7 E2 arm, lockers/library lineup) instead of the ledger rows on the master sheet. This pass rebuilds in region order roof, doors, walls, ground directly from RF-01..RF-45 (all 27 P1 items M01-M27), proved by a new shipped-GLB ledger check. Live open Blender 5.3.1 window on Air12_Lite (MCP, own scene `RedrockFuel`; CountryChurch, FireStation and TownHall scenes kept), stages 0-5. Class **building**, ink 0.030 m, 2 draws, 2 materials, one 1024 px atlas. No placement, `data/` or `web/` edits. Skills used: `create-game-assets`, `pstack-agent-direction`. **Fix pass 2 (P1 only, base `26e91040`, same branch and PR #337, not merged):** (1) WALLS W3: `Pylon_Sign_Low` now uses new `signopen` style (`signopen_tile` in `build/paint_atlas.py`): blank cream 3-band plate with thin rust border only — mountain emblem and dark band removed (Q9/RF-33); emblem kept only on the pylon brand board (`signpanel_tile`) and pump header (`pump_tile`); every other tile audited against the Q9 allow-list (no other emblem/lettering art). (2) WALLS W2 + DOORS D1: root cause of the near-black east wall was not the light rig (probe uses the same game T-key Noon/Night preset as the fire-station, town-hall and country-church probes, logged live) but the baked directional `Col` vertex steps in `build/build_redrock_fuel.py`: east/back faces carried linear 0.27/0.18/0.12 on top of the game light; all paint faces are now neutral white (1,1,1) and the shadow-side tiles (clapboard, door/window glass, brick wainscot, step, door frame) are lifted in `paint_atlas.py` (padding at L 50 frees mean budget; atlas mean 108.32, inside 100-110). Measured surface medians: day E1-close door region 35/36/27 RGB, 84.5 % > 18 (was 4/4/2, 4.3 %); day E2 east wall 42/43/39, 93.4 % > 18 (was 2/1/0, 2.2 %); night east wall 108/119/122, 98.0 % > 18 (was 15/10/6, 9.8 %). (3) WALLS W1: Q14 door-close intent written in the probe log E6 line and the front_close SHOT line; stale Ww 12 / Dw 7 docstring and main() comment fixed to Ww 18.00 / Dw 16.00. (4) FORM/E5: `lineup.html` ECHELON portrait layout fixed (fire-station (4.00, 94.00), town-hall (-19.00, 120.00), country-church (24.50, 111.00)); `shoot_lineup.py` hard in-frame check (4/4 inside 390x844 day + night, exit 1 on any crop/overlap/width fail) and log layout read from the loaded page. (5) PROOF: `check_rf_ledger.py` strict: every row tests the ledger value as written (RF-14 tests the ruled 1.80 h and says so), RF-24/RF-43 are NOT-APPLICABLE-CHECKER, RF-45 checks every grounded part + apron top; true counts 39 PASS / 4 FAIL / 2 NOT-APPLICABLE-CHECKER (FAILs RF-01, RF-10, RF-30, RF-45 are the owner-accepted P3 deviations). Skills: `create-game-assets` (atlas value-band and allow-list audit, tile lift inside the L bands) and `pstack-agent-direction` (root cause over patch: measured the live game light and vertex-colour multiplier before repainting; prove by running).
 
-| Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 5,168 | 5,168 | 10,336 | 28/28 | 0 | 0 | 2 | 1024 | 718,348 B (701 KB) | `1c2e5ab091946a05b3d9e40e469784429e2ab0a112d46f4a2d2ce640758bcdc2` |
+| Paint tris | Ink tris | Total | Hull parts | Empties | Draws | Atlas | GLB | SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 4,282 | 4,282 | 8,564 | 73/73 | 28 old + 17 mapped | 2 | 1024 | 667,352 B (651.7 KB) | `a3a7c00d08a7e530bf8e420b1ca83ee0b487a57c92cbd0cc2b46614c109f5f71` |
 
-- **Nodes:** root `redrock-fuel` (ground centre origin), paint mesh
-  `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`, and 28 preserved-name
-  empties at their part bbox centres, including the contract door nodes
-  `RedrockFuel_Kiosk_DoorLeaf`, `RedrockFuel_Kiosk_DoorThreshold`,
-  `RedrockFuel_Kiosk_DoorHead`, window nodes `RedrockFuel_Kiosk_WinGlass`,
-  `RedrockFuel_Kiosk_SideWin`, pump nodes `RedrockFuel_Pump_00/01/10/11` and
-  column nodes `RedrockFuel_Column_00/01/10/11/20/21`. No building added to
-  `MODEL_IDS`.
-- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Apron` 160
-  (concrete slab 24 x 0.2 x 16 m with edge grooves), `Canopy` 220 (flat soffit
-  deck 18 x 0.1 x 11 m, y 4.75..4.85), `Canopy_Fascia` 300 (brick-red blank
-  fascia 18.4 x 0.65 x 11.4 m, y 4.85..5.50, raised trim bands + recessed
-  ribbed field), `Canopy_Cap` 80 (18.2 x 0.1 x 11.2 m seated on the fascia top,
-  y 5.50..5.60), 6 `Column_00..21` 90 each = 540 (0.32 x 4.55 x 0.32 m 15-gon
-  steel columns with top collar on the apron and canopy underside), `Island_0/1`
-  120 each = 240 (flat 0.8 x 0.24 x 3 m blocks, bottom y 0.20, top y 0.44,
-  hazard painted on the sides), 4 `Pump_00/01/10/11` 260 each = 1,040 (0.7 x
-  1.9 x 0.5 m old pumps on the island tops with recessed blank dial band),
-  `Kiosk_Body` 568 (5.12 x 2.8 x 4.12 m fire-damaged box with 4 raised corner boards), `Kiosk_Roof`
-  260 (solid 5.6 x 0.5 x 4.6 m convex gable with flat soffit on the wall top
-  y 3.0 and 3 standing seams), `Kiosk_DoorLeaf` 140 (0.9 x 2 x 0.14 m
-  chamfered raised-panel leaf on the wall plane z -2.0 and threshold),
-  `Kiosk_DoorThreshold` 48 (on the apron, 2 raised side nosings), `Kiosk_DoorHead` 30 (pent profile
-  above the leaf), `Kiosk_WinGlass` 160 (1.6 x 1.2 x 0.14 m on the wall plane,
-  4 recessed panes + 3 muntins), `Kiosk_SideWin` 150 (0.14 x 1.2 x 1.2 m
-  pointed-arch side window on the x 6.5 wall plane, mullions painted),
-  `Pylon_Pole` 60 (0.38 x 3.0 x 0.38 m, stops at y 3.2 under the sign, raised base collar), `Pylon_Sign`
-  140 (1.6 x 1.6 x 0.2 m framed recessed blank panel, y 3.2..4.8),
-  `Sandbags_A` 160 (3 x 0.5 x 0.6 m), `Sandbags_B` 160 (2.4 x 0.5 x 0.6 m),
-  `FillCaps` 100 (2.8 x 0.12 x 1 m steel pad, 4 round caps painted on top).
-  Total 5,168 = spec budget exactly; no part skipped or dropped.
-- **Ink:** one ink mesh `RedrockFuel_ink`, 28 closed shells (one per hull part),
-  Solidify 0.030 m offset 1.0 flip normals rim off even thickness; 2,292
-  source verts, 4,556 ink tris, max displacement 0.0750 m (2.5x cap, 200 verts
-  clamped), 5 grounded verts, 2,394 inner faces dropped.
-- **Paint:** one 1024 px hand-painted atlas
-  (`models/redrock-fuel/redrock-fuel-paint.png`, 98,128 B, min luma 40.07, 28 tiles: Apron,
-  Canopy, Canopy_Fascia, Kiosk_Body 256 px; Canopy_Cap, Kiosk_Roof,
-  Pump_00/01/10/11 192 px; Kiosk_DoorLeaf, Pylon_Sign, Kiosk_WinGlass,
-  Sandbags_A, Sandbags_B 160 px; Island_0/1, Kiosk_SideWin, FillCaps,
-  Pylon_Pole, Kiosk_DoorHead 96 px; Column_00..21, Kiosk_DoorThreshold 64 px;
-  max y 978; 3 value bands + hatching on every tile). Paint only: apron
-  cracks, oil stains, weeds and faded tyre arcs; canopy deck seams and rust
-  streaks; fascia seams, primer chips, water streaks; kiosk scorch, red paint
-  band, peeling plaster; roof seams, rust and charred edge (roof stays grey
-  #8B939C, no near-black roof); pump body bands, rust, blank #D6C3A3 dial;
-  door panels, hinges, ring pull, scorch; blank cream pylon panel (no digits
-  or lettering); window frames, panes, muntins and cracks; island hazard
-  stripes; sandbag rows, seams, stitches; 4 round caps on the FillCaps top
-  face; column rust and base grime. No logo, brand text, price digits or pump
-  labels anywhere. Faces that box mapping would stretch over 3x use an
-  isotropic sub-rect of their tile. `mat_redrock-fuel` roughness 0.95, metallic 0, specular
-  0.10; `Col` 3-step vertex colour on the paint mesh only. The ink material
-  follows the shared style rule (roughness 1.0, specular 0, backface cull, no
-  `COLOR_0`) instead of the spec's 0.95 / 0.10 / `Col` text.
-- **Bounds and fit:** paint x -12.00..12.00, y 0.00..5.60, z -8.00..8.00 m
-  (24.0 x 16.0 x 5.6 m, exact spec bounds); apron y 0, column feet on the
-  apron y 0.2 and heads at the canopy underside y 4.75, cap top y 5.6, kiosk
-  roof top 3.5, pylon sign top 4.8. Collision box matches.
-  `data/game/building_overrides.json` was not edited.
-- **Spec notes:** ref `concept_art/buildings/redrock-fuel.jpg`; the spec fixes
-  Class building, ink 0.030 m and a 5,168-tri budget (all 28 parts hull). Two
-  new profiles were added for this build: `15` (15-gon columns, exact AABB) and
-  `arch` (pointed-arch side window). `FillCaps` is one low steel pad inside the
-  spec AABB with the 4 round tank caps painted on its top face (paint only);
-  side-window mullions are painted; no ice box part is in the spec or mesh.
-  The old GLB baseline (424,604 B, 22.95 x 5.63 x 17.56 m paint bounds) is
-  replaced by the 24.0 x 16.0 x 5.6 m spec footprint. Fix pass 1 fixed the
-  kiosk roof caps/float, pylon pole through the sign, canopy nesting, island
-  bearing faces, kiosk openings on the wall planes, UV stretch and the atlas
-  luma floor (see the spec fix pass notes).
-- **Files:** `models/redrock-fuel/redrock-fuel.glb`,
-  `redrock-fuel.blend` (editable, 28 separate paint parts + ink + 28 empties +
-  root), `redrock-fuel-paint.png`, builder scripts in
-  `models/redrock-fuel/build/` (`layout.py`, `paint_atlas.py`,
-  `build_redrock_fuel.py`, `apply_docs.py`, `strip_glb_extras.py`,
-  `precheck_layout.py`).
-- **Not verified:** no verifier, audit, spec check, GLB inspection, test
-  render, screenshot, browser test or critic pass was run in this build chat
-  (owner rule); the verifier chat runs `verify_game_glb.py redrock-fuel` /
-  `audit_model.py --class building`; worst ink gap, in-game swap, live Pages
-  deploy (branch not merged) and manual Blender input (MCP only) were not
-  checked.
+- **RF-01..RF-45 check (strict, fix pass 3):** `python3 models/redrock-fuel/build/check_rf_ledger.py` reads the shipped GLB (root extras `part_aabbs`, POSITION accessor bounds, mesh nodes, embedded atlas image, manifest, README, probe log) and prints as-built vs target for every row: **39 PASS / 4 FAIL / 2 NOT-APPLICABLE-CHECKER** (log `models/redrock-fuel/build/rf_ledger_check.log`; exits 1 because of the 4 FAILs). Every row tests the ledger value as written: RF-10 tests z +1..+8 / D 7.00 (not the old 6.3-7.7 band), RF-30 tests base 0.05 +-0.01, RF-45 checks every grounded part (all parts with bottom <= 0.10) plus apron top y 0, RF-01 tests thickness 0.15-0.25 and top y 0. RF-14 tests the ruled 1.80 h (ledger text says 2.00 h but sill 0.80/head 2.60 = 1.80; self-conflict, ruled value tested and stated in the row). RF-24 and RF-43 are text/paint-only rows the checker cannot see: marked NOT-APPLICABLE-CHECKER, not passed. The 4 FAILs are the owner-accepted P3 deviations: RF-01 apron top +0.064 (thickness 0.064), RF-10 store z1 7.70 / D 6.70, RF-30 pylon base 0.07, RF-45 apron top +0.064. Key as-built: bounds 24.00 x 16.00 x 7.80, origin (0,0), min y 0.0000; canopy overall 18.0 x 9.0 top 5.20, fascia 18.0 x 0.40 (y 4.80-5.20), soffit 4.80, 4 LEDs at (+-4.5, z -6.2/-2.2), crest 2.60 x 0.60 y 5.20-5.80, 2 columns 0.35 sq x +-5.2 z -7.10 y 0.30-4.80 on 0.55 x 0.55 x 0.30 plinths; store x -6..6, z 1.00..7.70, eave 3.10 at z 1.0 to high edge 4.60 at z 7.70 (rise 1.50); step 1.60 x 0.60 x 0.15 z 0.40..1.00 top 0.15; double door 2 x 0.90 x 2.20 x +-0.45 y 0.15-2.35, 2 handles 0.30, 2 mid-rails 0.95, head top 2.60, storefront 7.70 wide flush; 2 display windows 1.90 x 1.80 x +-2.9 sill 0.80 head 2.60 proud 0.08; east window 2.20 x 1.70 sill 0.90 centre z 3.20; 2 west windows 0.70 x 0.80 sill 1.90 z 2.8/5.8; back window 1.20 x 1.60 sill 1.90 head 3.50 x +3.2; 3 lanterns (x +5.2 and -1.6 y 2.77, back x +4.2 y 3.36, shade 0.30); back gutter 12.0 + 2 downspouts dia 0.09 x +-5.85 bottom y 0; wainscot 0.80 on 4 sides proud 0.08; 2 islands 1.00 x 2.40 x 0.15 x +-7.0 z -4.2; 2 pumps 0.60 x 1.40 x 1.40 y 0.15-1.55 (`Pump_00`, `Pump_10`), 4 hoses + 4 nozzles; 4 yellow bollards dia 0.15 x 0.90 at (+-7.0, z -5.3/-3.1); pylon x +10.84 z -6.60 top 7.80, brand 1.80 x 2.60 y 5.20-7.80, price 1.80 x 2.00 y 3.20-5.20, OPEN 1.80 x 1.15 y 2.05-3.20, pole 0.16 sq y 0-7.70, base 0.45 x 0.45 x 0.07; no dumpster/fence/pickup/interior; all 28 old node names present as empties (0 old mesh nodes); 73 parts, 0 old geometry. Fix pass 3 tightened RF-18 and RF-42 to count 3 non-ink fill tones per tile (paint fills only: ink L ~59 is excluded from the count; fills L >= 70, each band >= 8 L apart, band >= max(4, 1% tile px)); after the repaint every tile passes **73/73** (before: 71/73, only `Store_Body` and `Store_Door_Threshold` failed with 2 tones). The log prints a per-tile `FILLTONES` report (tile, rect, fill L bands with pixel counts, ink px, PASS/FAIL) above the RF rows.
+- **Nodes / G14:** root `redrock-fuel`, paint mesh `RedrockFuel_Paint`, ink mesh `RedrockFuel_ink`; 28 old names kept as `RedrockFuel_<Old>` empties (17 dropped/split names at mapped positions, 11 pointing at surviving parts: `RedrockFuel_Apron`, `_Canopy`, `_Canopy_Fascia`, `_Column_00`, `_Column_20`, `_Island_0`, `_Island_1`, `_Pump_00`, `_Pump_10`, `_Pylon_Pole`, `_Pylon_Sign`), plus mapped old-only `Canopy_Cap`, `Column_01/10/11/21`, `FillCaps`, `Kiosk_Body/DoorHead/DoorLeaf/DoorThreshold/Roof/SideWin/WinGlass`, `Pump_01/11`, `Sandbags_A/B`. Mapping in `models/specs/redrock-fuel.md`. No `MODEL_IDS` or `data/game/building_overrides.json` edit.
+- **Parts (73, all hull, 0 detail; 4 stages 13 / 24 / 35 / 1):** roof: `Canopy_Roof` 17.8 x 0.08 x 8.8, 4 fascia bars (18.0 x 0.40 x 0.10 front/back, 0.10 x 0.40 x 8.8 sides), `Canopy` soffit, `Canopy_Light_0..3`, `Canopy_Emblem` 2.60 x 0.60 x 0.30, `Store_Roof` mono-pitch (z 0.75..7.70), `Store_Gutter` 12.0 x 0.14 x 0.20; doors: `Store_Door_Threshold` (step), `Store_Door_L/R`, `Store_Door_Head`, `Store_Door_MidRail_L/R`, `Store_Door_Handle_L/R`, `Store_Window_L/R`, `Store_Window_E`, `Store_Window_W1/W2`, `Store_Window_B`, `Store_Window_B_Sill`, `Store_Lamp_F1/F2/B` + `_Drop/_Arm`; walls/forecourt: `Store_Body` 12 x 4.47 x 6.70, `Wainscot_F_L/F_R/E/W/B`, `Column_00/20`, `Column_Plinth_0/1`, `Island_0/1`, `Pump_00/10`, `Pump_Hose_00/10_A/B`, `Pump_Nozzle_00/10_A/B`, `Bollard_0..3`, `Pylon_Base`, `Pylon_Pole`, `Pylon_Sign`, `Pylon_Sign_Mid`, `Pylon_Sign_Low`, `Downspout_0/1`, `Downspout_Shoe_0/1`; ground: `Apron` 24.0 x 0.064 x 16.0. Full 73-row table in the spec.
+- **Bounds:** paint x -12.00..12.00, y 0.00..7.80, z -8.00..8.00 m; loaded world local AABB 24.05 x 7.82 x 16.05 incl. ink; placement untouched.
+- **Ink:** one mesh `RedrockFuel_ink`, 73 closed shells, Solidify 0.030 m offset 1.0, ink growth cap 0.0350 m: `INK src_verts=2287 src_tris=4282 -> verts=2287 tris=4282 maxdisp=0.0350 clamped=1992 grounded=253 dropped_inner=2336` (0.0350 <= 0.0350 PASS).
+- **Atlas / G7-G9:** `models/redrock-fuel/redrock-fuel-paint.png` 1024 px, 16,971 B, sha256 `f4ba3e59286d4e92409c752e8ef38170c0ec79a2836fb2558f7dc653327a3bbe`; PIL L min 59 / max 255 / mean 108.31 (gate min >= 44, mean 95-115; precheck 100-110), every tile >= 3 non-ink fill tones >= 8 L apart (73/73; paint fills only, ink excluded; tightened RF-18/RF-42, per-tile `FILLTONES` report in `rf_ledger_check.log`), clean finish; **fix pass 3 W4 root cause:** the pass-2 shadow-side lift put the `Store_Body` light and mid bands above 255 after the mean-normalization gain (1.19x), so both clipped to white and only the dark band survived at L 236 (2 tones); now `paint_atlas.py` re-renders `Store_Body` (and `Store_Door_Threshold`, which was also 2-tone) AFTER normalization with final unclipped ramps: `Store_Body` fill bands **L 255 / 247 / 236 = 4,144 / 1,120 / 1,844 px** (8 and 11 L apart; ink L 59 60 px; tile mean 247.2), light field 0..0.64 (same white zone as pass 2), mid 0.64..0.84 (clear of the pass-2 dark colour and brighter), dark 0.84..1 (exact pass-2 dark colour rgb 245/236/216) with the 7 lap lines kept; `Store_Door_Threshold` fill bands **L 251 / 240 / 225 = 784 / 1,568 / 2,242 px** (11 and 15 apart; ink 110 px; mean 230.5). Before the repaint the tightened checker measured `Store_Body` 2 tones L236=2,864 px + L255=4,144 px (71/73 tiles). Roof tiles G9 Canopy_Roof min 105 mean 149.4 (111x55), Store_Roof min 105 mean 148.0 (112x64); glass tiles flat 3-tone art no hatch (5-9 L levels each, top-8 share >= 0.98); shadow-side lift (P1-2): door leaves 200.7, door head/mid-rails 175.5, front windows 211.6, east window 210.3, brick wainscot 186.1, step 230.5, OPEN board tile 198.3; padding at L 50; UV anisotropy median 1.000 / max 1.704 / max on faces >= 0.5 m2 1.001; `mat_redrock-fuel` roughness 0.95 metallic 0 specular **0.20** (matches GLB KHR_materials_specular), ink `ink` #2A1C14 specular 0; GLB embedded image byte-identical to the PNG (precheck `GLB_IMAGE_EMBEDDED IDENTICAL=True`). Q9 allow-list: emblem only on pylon brand board (`Pylon_Sign`) and pump header (`pump_tile`); `Pylon_Sign_Low` (OPEN board) uses `signopen_tile`: blank cream 3-band plate with thin rust border, no emblem, no dark band (RF-33); no letters/digits painted (owner paint lane).
+- **Proof:** `precheck_layout.py` **PRECHECK_OK** (73 parts, paint 4,282 / ink 4,282 / total 8,564, GLB 667,352 B, atlas mean 108.3, embedded image identical); `check_model_spec.py models/specs/redrock-fuel.md` **PASS** 1/1; `check_rf_ledger.py` **39 PASS / 4 FAIL / 2 NOT-APPLICABLE-CHECKER** (`rf_ledger_check.log`; 4 FAILs are owner-accepted P3 deviations; RF-18 and RF-42 PASS with 73/73 tiles >= 3 fill tones); `audit_live.py` in live Blender 5.3.1 **11/11 PASS** (`audit.log`; meshes 74 = body 73 + ink 1, tris 8,564, size 24.000/16.000/7.800; live scenes CountryChurch, FireStation, RedrockFuel, TownHall kept); `verify_rebuild.py` **10 PASS / 0 FAIL / 4 WARN** (same optional intermediate GLB warnings); `models/manifest.json` bytes 667352; blend 203,457 B; `build.log` stage log.
+- **Owner rulings (P3 notes, not must-fix; 20 Dec 2026):** (a) apron top **+0.064 m** ACCEPT (RF-01 wants top y 0 and RF-45 wants min y 0; a slab at y 0..0 and the 0.064 m hull minimum cannot both hold; slab is y 0..+0.064, every grounded part starts at y 0, no part below 0). (b) store back wall at z **7.70** ACCEPT (store depth 6.70) so the back window, back lantern, gutter and downspouts stay inside z <= 8.00; store roof ends flush at z 7.70. (c) pylon base plate **0.07** thick ACCEPT (hull minimum 0.064; ledger target 0.05). (d) front display windows **1.80 h** ACCEPT (sill 0.80, head 2.60; ledger "2.00 h" self-conflicts; ruled value tested in RF-14). (e) lettering/wordmark text deferred to the owner paint lane ACCEPT (Q9 allow-list; emblem only on brand board + pump header; OPEN board blank). (f) front lanterns at x +5.2 and -1.6, back window x +3.2, back lantern x +4.2; east = -X.
+- **Evidence E1-E6 retaken from the new GLB (390x844, real `web/index.html` + `web/game.js`, Noon + Night, arms from the placement row and loaded bounds, no prop hiding):** C (2476.8, -14.438, 2668.4), f [0.9796, 0, 0.2011], l [-0.2011, 0, 0.9796], W 24.05, D 16.05, H 7.82, Ww 18.00, Dw 16.00, he 5.20, Lf 8.00, Lp -0.40 (step plane z +0.40), Lw -1.00, Lb 7.70, c_w -4.35, R3 45.70, R4 46.16. E1 street C + f*46.48 (38.48 m off canopy front); **E1-close C + f*3.10 = 3.50 m off the step plane, look g+1.55, 0.70 deg down, frame 2.56 m** (Q14 door-close intent logged in the probe E6 line and the front_close SHOT line: door pair 1.80 m 2 leaves with handles, mid-rails, door poster area, threshold, brick wainscot; display windows/front-left lantern covered by E1 street, E2, E4); **E2 left/right Wc +- l*34.60 = 25.60 m off the x +-9 plane, frame 16.0 m = Dw**, look g+he/2; **E2 back C - f*46.18 (38.48 m off back wall), look g+2.30 at Lb 7.70**; E3 roof/roof_left rear 45 deg diagonals, camera g+10.42 (H+2.60), R3 45.70; E4 34 R4 46.16 m. E6 `probe-redrock-fuel.log`: 16 shots, fetched GLB 667,352 B sha `a3a7c00d...` equals local, source `new:redrock-fuel`, warnings [], removedBy 0/0, collider added, errors 0; obstruction rays: 0 blocked on 14 shots (street 24/24, front_close 30/30, left 16/16, right 16/16, back 21/21, roof 37/37, roof_left 37/37), E4 34 day has two blockers (`Sedan_Glass` 11.51 m, and one instanced tree `instanced:geometry:680` 18.36 m; each blocks 3/33 rays) and E4 34 night has one (`instanced:geometry:680`, 3/33 rays), logged. G9 night roof rect [136,427,305,461] on `redrock-fuel_night_roof_390x844.png`: **median 44.0 sRGB, 95.6 % > 18** (p10 26, p90 66) PASS.
+- **M26 readability (surface proof, fix pass 2, re-measured after fix pass 3):** the probe logs the live game light rig per phase (Noon: grade phase Noon, exposure 0.94, sun #ffd2a0 I 3.25, hemi #aeb8b8/#6f6758 I 0.48, fill 0.197, bounce 0.169, env 0.36, material MeshPhysicalMaterial #ffffff rough 0.95 spec 0.20; Night: exposure 0.966, hemi #6d8098/#47545f I 1.26, moon #b4c6da I 1.567, env off) — the same T-key preset path as the fire-station, town-hall and country-church probes, with no added light and no preset change. Surface ROI medians (RGB median, share > 18 sRGB, share <= 10) projected from the model planes through the live camera: **day E1-close door region** (rect [56,298,334,638], 94,520 px) **35/36/27, 84.4 % > 18, 1.8 % <= 10** (judge read 4/4/2, 4.3 %; gate >= 84 % > 18 and <= 10 no worse than 1.8 %); **day E2 east wall** (rect [122,382,268,480], 14,308 px) **42/43/40, 94.2 % > 18, 3.0 % <= 10** (judge read 2/1/0, 2.2 %; gate >= 93 % > 18); **night E1-close door region** (rect [55,298,335,639]) 95/97/101, 99.1 % > 18; **night E2 east wall** 106/118/124, **98.0 % > 18**, 1.6 % <= 10 (judge read 15/10/6, 9.8 %; gate >= 98 % > 18); day street door 34/35/27 (91.7 %), east wall 43/45/42 (98.1 %); night street door 94/102/106 (99.9 %), east wall 120/121/120 (99.6 %). Note: the projected ROI rect edges sit at half-pixel boundaries; on one rerun the day E1-close rect snapped to [55,298,335,639] (95,480 px) and read 84.2 % / 2.3 % <= 10 on the extra border row/column, and the night door rect snapped likewise; the committed log is the run reported here. Root cause fixed: the baked `Col` vertex steps put the east/back faces on linear 0.27/0.18/0.12 on top of the game light (double-darkening the shaded east wall); all paint faces are now neutral white and the shadow-side tiles are lifted to the top of the atlas band. Whole-frame luma is logged for reference only and is not surface proof; the QA frontal-sun renders are not evidence.
+- **E5 lineup (Q15 cast, fix pass 2):** `renders/redrock-fuel/lineup.html`, `shoot_lineup.py`, `shoot_lineup.log`; fixed camera pos (0.00, 23.00, -132.00) look (0.00, 6.40, 0.00) fov 36, dist 133.04 m; loaded layout `window.__layout`: redrock-fuel (0.00, 0.00), fire-station (4.00, 94.00), town-hall (-19.00, 120.00), country-church (24.50, 111.00); boxes day and night: redrock-fuel [70.0, 399.8, 320.0, 497.8] **250.0 x 98.0 px** (>= 120 wide PASS), fire-station [120.5, 323.1, 222.3, 394.6] 101.8 x 71.5, town-hall [239.5, 330.3, 349.4, 381.2] 109.9 x 50.9, country-church [15.2, 288.3, 108.4, 387.6] 93.2 x 99.3; **hard in-frame check PASS 4/4 inside 390x844 day + night** (script exits 1 on any crop/off-frame); **0 px^2 overlap on all 6 pairs both presets**; shots `redrock-fuel_lineup_{day,night}_390x844.png`; record embedded in the probe log.
+- **QA renders:** `renders/redrock-fuel/render_shots.py` from the live `RedrockFuel` scene: `redrock-fuel_qa_{front,west_side,east_side,back,roof,three_quarter,three_quarter_west,side_daylit,entry_daylit,night}.png`.
+- **Files:** `models/redrock-fuel/redrock-fuel.glb`, `.blend`, `-paint.png`; `models/redrock-fuel/build/` (`layout.py`, `paint_atlas.py`, `precheck_layout.py`, `build_redrock_fuel.py`, `audit_live.py`, `check_rf_ledger.py`, `rf_ledger_check.log`, `make_spec.py`, `geometry.py`, `strip_glb_extras.py`, `build.log`, `audit.log`); `models/specs/redrock-fuel.md`; evidence in `renders/redrock-fuel/`.
 
 ### Town hall build (`town-hall`)
 

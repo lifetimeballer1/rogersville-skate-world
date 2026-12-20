@@ -1,0 +1,129 @@
+====================================================================================================================================
+REDROCK FUEL GLB LEDGER CHECK  RF-01..RF-45  (ledger closed 20 Dec 2026, Q1-Q16)
+file C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\redrock-fuel\redrock-fuel.glb  bytes 667352 (651.7 KB)  sha256 a3a7c00d08a7e530bf8e420b1ca83ee0b487a57c92cbd0cc2b46614c109f5f71
+blend 203457 B  paint tris 4282  ink tris 4282  total 8564  materials 2 ['ink', 'mat_redrock-fuel']  images 1 embedded==PNG True
+PER-TILE FILL TONES (non-ink paint fills, L >= 70; ink L ~59 excluded; bands >= 8 L apart, >= max(4, 1%% tile px))
+  FILLTONES Apron                    112x75  fill tones 3: L159=2886px, L205=2650px, L240=2769px; ink px 95; PASS
+  FILLTONES Bollard_0                 19x114 fill tones 4: L103=133px, L149=218px, L207=741px, L237=722px; ink px 352; PASS
+  FILLTONES Bollard_1                 19x114 fill tones 4: L103=133px, L149=218px, L207=741px, L237=722px; ink px 352; PASS
+  FILLTONES Bollard_2                 19x114 fill tones 4: L103=133px, L149=218px, L207=741px, L237=722px; ink px 352; PASS
+  FILLTONES Bollard_3                 19x114 fill tones 4: L103=133px, L149=218px, L207=741px, L237=722px; ink px 352; PASS
+  FILLTONES Canopy                   111x55  fill tones 3: L127=1927px, L170=1938px, L213=2056px; ink px 184; PASS
+  FILLTONES Canopy_Emblem            113x26  fill tones 3: L98=870px, L132=1017px, L173=904px; ink px 147; PASS
+  FILLTONES Canopy_Fascia            192x16  fill tones 5: L98=576px, L132=192px, L175=441px, L222=1152px, L253=384px; ink px 135; PASS
+  FILLTONES Canopy_Fascia_Back       192x16  fill tones 5: L98=576px, L132=192px, L175=441px, L222=1152px, L253=384px; ink px 135; PASS
+  FILLTONES Canopy_Fascia_Left       192x16  fill tones 5: L98=576px, L132=192px, L175=441px, L222=1152px, L253=384px; ink px 135; PASS
+  FILLTONES Canopy_Fascia_Right      192x16  fill tones 5: L98=576px, L132=192px, L175=441px, L222=1152px, L253=384px; ink px 135; PASS
+  FILLTONES Canopy_Light_0           112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Canopy_Light_1           112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Canopy_Light_2           112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Canopy_Light_3           112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Canopy_Roof              111x55  fill tones 4: L105=213px, L114=2526px, L153=1394px, L197=1972px; ink px 0; PASS
+  FILLTONES Column_00                 16x192 fill tones 6: L98=432px, L124=64px, L132=560px, L175=477px, L222=608px, L253=608px; ink px 147; PASS
+  FILLTONES Column_20                 16x192 fill tones 6: L98=432px, L124=64px, L132=560px, L175=477px, L222=608px, L253=608px; ink px 147; PASS
+  FILLTONES Column_Plinth_0          112x112 fill tones 3: L98=5463px, L132=4480px, L173=2464px; ink px 137; PASS
+  FILLTONES Column_Plinth_1          112x112 fill tones 3: L98=5463px, L132=4480px, L173=2464px; ink px 137; PASS
+  FILLTONES Downspout_0               16x192 fill tones 3: L127=753px, L170=910px, L213=1102px; ink px 307; PASS
+  FILLTONES Downspout_1               16x192 fill tones 3: L127=753px, L170=910px, L213=1102px; ink px 307; PASS
+  FILLTONES Downspout_Shoe_0         112x112 fill tones 3: L127=3973px, L170=3914px, L213=4474px; ink px 183; PASS
+  FILLTONES Downspout_Shoe_1         112x112 fill tones 3: L127=3973px, L170=3914px, L213=4474px; ink px 183; PASS
+  FILLTONES Island_0                  47x113 fill tones 4: L159=968px, L205=1410px, L226=411px, L240=1551px; ink px 971; PASS
+  FILLTONES Island_1                  47x113 fill tones 4: L159=968px, L205=1410px, L226=411px, L240=1551px; ink px 971; PASS
+  FILLTONES Pump_00                  112x112 fill tones 9: L81=445px, L91=784px, L103=356px, L124=784px, L132=1207px, L151=126px, L175=1790px, L222=2498px, L253=1934px; ink px 1179; PASS
+  FILLTONES Pump_10                  112x112 fill tones 9: L81=445px, L91=784px, L103=356px, L124=784px, L132=1207px, L151=126px, L175=1790px, L222=2498px, L253=1934px; ink px 1179; PASS
+  FILLTONES Pump_Hose_00_A            18x113 fill tones 3: L91=548px, L124=684px, L162=684px; ink px 118; PASS
+  FILLTONES Pump_Hose_00_B            18x113 fill tones 3: L91=548px, L124=684px, L162=684px; ink px 118; PASS
+  FILLTONES Pump_Hose_10_A            18x113 fill tones 3: L91=548px, L124=684px, L162=684px; ink px 118; PASS
+  FILLTONES Pump_Hose_10_B            18x113 fill tones 3: L91=548px, L124=684px, L162=684px; ink px 118; PASS
+  FILLTONES Pump_Nozzle_00_A          78x111 fill tones 3: L91=2706px, L124=2964px, L162=2886px; ink px 102; PASS
+  FILLTONES Pump_Nozzle_00_B          78x111 fill tones 3: L91=2706px, L124=2964px, L162=2886px; ink px 102; PASS
+  FILLTONES Pump_Nozzle_10_A          78x111 fill tones 3: L91=2706px, L124=2964px, L162=2886px; ink px 102; PASS
+  FILLTONES Pump_Nozzle_10_B          78x111 fill tones 3: L91=2706px, L124=2964px, L162=2886px; ink px 102; PASS
+  FILLTONES Pylon_Base               112x112 fill tones 3: L127=3973px, L170=3914px, L213=4474px; ink px 183; PASS
+  FILLTONES Pylon_Pole                16x192 fill tones 3: L127=753px, L170=910px, L213=1102px; ink px 307; PASS
+  FILLTONES Pylon_Sign                78x113 fill tones 5: L98=1493px, L132=1956px, L175=1051px, L222=1401px, L253=2088px; ink px 50; PASS
+  FILLTONES Pylon_Sign_Low           113x72  fill tones 5: L98=776px, L132=600px, L175=1975px, L222=2496px, L253=2184px; ink px 105; PASS
+  FILLTONES Pylon_Sign_Mid           101x112 fill tones 7: L91=748px, L124=3815px, L132=924px, L162=808px, L175=664px, L222=3486px, L253=581px; ink px 286; PASS
+  FILLTONES Store_Body               112x64  fill tones 3: L236=1844px, L247=1120px, L255=4144px; ink px 60; PASS
+  FILLTONES Store_Door_Handle_L       37x111 fill tones 3: L127=1272px, L170=1292px, L213=1369px; ink px 174; PASS
+  FILLTONES Store_Door_Handle_R       37x111 fill tones 3: L127=1272px, L170=1292px, L213=1369px; ink px 174; PASS
+  FILLTONES Store_Door_Head          119x16  fill tones 3: L148=459px, L191=595px, L231=595px; ink px 255; PASS
+  FILLTONES Store_Door_L              46x112 fill tones 6: L148=1655px, L191=739px, L201=555px, L231=830px, L245=481px, L254=652px; ink px 0; PASS
+  FILLTONES Store_Door_MidRail_L     168x16  fill tones 3: L148=652px, L191=840px, L231=840px; ink px 356; PASS
+  FILLTONES Store_Door_MidRail_R     168x16  fill tones 3: L148=652px, L191=840px, L231=840px; ink px 356; PASS
+  FILLTONES Store_Door_R              46x112 fill tones 6: L148=1655px, L191=739px, L201=555px, L231=830px, L245=481px, L254=652px; ink px 0; PASS
+  FILLTONES Store_Door_Threshold     112x42  fill tones 3: L225=2242px, L240=1568px, L251=784px; ink px 110; PASS
+  FILLTONES Store_Gutter             192x16  fill tones 3: L127=811px, L170=880px, L213=1008px; ink px 373; PASS
+  FILLTONES Store_Lamp_B             112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Store_Lamp_B_Arm         112x30  fill tones 3: L91=1021px, L124=1120px, L162=1120px; ink px 99; PASS
+  FILLTONES Store_Lamp_B_Drop         75x112 fill tones 3: L91=2598px, L124=2850px, L162=2850px; ink px 102; PASS
+  FILLTONES Store_Lamp_F1            112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Store_Lamp_F1_Arm        112x30  fill tones 3: L91=1021px, L124=1120px, L162=1120px; ink px 99; PASS
+  FILLTONES Store_Lamp_F1_Drop        75x112 fill tones 3: L91=2598px, L124=2850px, L162=2850px; ink px 102; PASS
+  FILLTONES Store_Lamp_F2            112x112 fill tones 3: L143=2297px, L195=3920px, L233=2352px; ink px 3920; PASS
+  FILLTONES Store_Lamp_F2_Arm        112x30  fill tones 3: L91=1021px, L124=1120px, L162=1120px; ink px 99; PASS
+  FILLTONES Store_Lamp_F2_Drop        75x112 fill tones 3: L91=2598px, L124=2850px, L162=2850px; ink px 102; PASS
+  FILLTONES Store_Roof               112x64  fill tones 4: L105=271px, L114=3041px, L153=1672px, L197=2184px; ink px 0; PASS
+  FILLTONES Store_Window_B            84x112 fill tones 5: L191=2449px, L201=1690px, L236=622px, L245=1352px, L255=2957px; ink px 0; PASS
+  FILLTONES Store_Window_B_Sill      155x16  fill tones 3: L159=712px, L205=775px, L240=775px; ink px 218; PASS
+  FILLTONES Store_Window_E           113x87  fill tones 5: L148=2283px, L191=588px, L201=2548px, L245=1616px, L254=2292px; ink px 0; PASS
+  FILLTONES Store_Window_L           112x106 fill tones 6: L148=2566px, L191=606px, L201=3185px, L231=325px, L245=1820px, L254=2602px; ink px 0; PASS
+  FILLTONES Store_Window_R           112x106 fill tones 6: L148=2566px, L191=606px, L201=3185px, L231=325px, L245=1820px, L254=2602px; ink px 0; PASS
+  FILLTONES Store_Window_W1           98x112 fill tones 5: L191=2683px, L201=768px, L236=1372px, L245=1544px, L255=3853px; ink px 0; PASS
+  FILLTONES Store_Window_W2           98x112 fill tones 5: L191=2683px, L201=768px, L236=1372px, L245=1544px, L255=3853px; ink px 0; PASS
+  FILLTONES Wainscot_B               192x16  fill tones 5: L160=1321px, L205=528px, L229=192px, L237=528px, L255=192px; ink px 311; PASS
+  FILLTONES Wainscot_E               134x16  fill tones 5: L160=920px, L205=368px, L229=134px, L237=372px, L255=134px; ink px 216; PASS
+  FILLTONES Wainscot_F_L             115x18  fill tones 5: L160=875px, L205=525px, L229=115px, L237=315px, L255=115px; ink px 125; PASS
+  FILLTONES Wainscot_F_R             115x18  fill tones 5: L160=875px, L205=525px, L229=115px, L237=315px, L255=115px; ink px 125; PASS
+  FILLTONES Wainscot_W               134x16  fill tones 5: L160=920px, L205=368px, L229=134px, L237=372px, L255=134px; ink px 216; PASS
+TILE FILL-TONE SUMMARY: 73/73 tiles with >= 3 non-ink fill tones
+====================================================================================================================================
+FAIL RF-01  apron slab inside footprint                    as-built: x -12.00..12.00 z -8.00..8.00 y 0.000..0.064, thickness 0.064 (24.00 x 16.00) target: x -12..+12, z -8..+8, thickness 0.15-0.25 m, top y 0 +-0.02 (FAIL: top +0.064; owner ruling: apron top +0.064 accepted P3)
+PASS RF-02  paint bounds and origin                        as-built: W 24.00 D 16.00 H 7.80  origin x 0.000 z 0.000  min y 0.0000 target: W 24.00 D 16.00 H 7.80, origin +-0.002, min y 0 +-0.002
+PASS RF-03  canopy roof, standing-seam grey                as-built: deck 17.80 x 8.80 inside fascia frame; overall x -9.00..9.00 z -8.00..1.00; top 5.20 target: overall 18.0 x 9.0, x -9..+9, z -8..+1, top 5.20
+PASS RF-04  canopy fascia, 4 sides                         as-built: front 18.00 x 0.40, all 18.00 x 0.40 x 9.00, y 4.80..5.20  target: front 18.0 w x 0.36-0.44 h, y 4.80..5.20
+PASS RF-05  canopy roof crest mountain emblem              as-built: 2.60 w x 0.60 h, centre x 0.00, y 5.20..5.80               target: 2.3-2.9 w, 0.5-0.7 h, x 0 +-0.15, y 5.2-5.8
+PASS RF-06  canopy soffit / steel deck                     as-built: 17.80 x 8.80, y 4.72..4.80                                 target: 18.0 x 9.0, soffit plane y 4.80 +-0.15
+PASS RF-07  under-canopy LED fixtures                      as-built: count 4 at [(-4.5, -6.2), (-4.5, -2.2), (4.5, -6.2), (4.5, -2.2)], dia 0.30, y 4.64..4.72 target: count 4, x +-4.5, z -6.2/-2.2 +-0.5, flush at 4.80, dia 0.30
+PASS RF-08  canopy columns, 2 only                         as-built: x [-5.2, 5.2] z -7.10, section 0.35 x 0.35, y 0.30..4.80 (old 6 -> 2) target: 2 columns, 0.35 sq, x +-5.2, z -7.1, top 4.80, gap to soffit <= 0.020
+PASS RF-09  column plinths                                 as-built: 2x 0.55 x 0.55 x 0.30, y 0.00..0.30                        target: 2x 0.55 x 0.55 x 0.30, top 0.30, on ground
+FAIL RF-10  store body, 4 finished sides                   as-built: x -6.00..6.00 (12.00 w), z 1.00..7.70 (6.70 d, -4.3%), y 0.00..4.53 target: x -6..+6, z +1..+8 (12.00 w x 7.00 d), base y 0 (FAIL: z1 7.70, D 6.70; ledger D 7.0 / z +8 tested as written, not the old 6.3-7.7 band; owner ruling: back wall z 7.70 accepted P3)
+PASS RF-11  store roof, mono-pitch shed                    as-built: eave 3.10 at z 1.0, high 4.60 at z 7.70 (flush with back wall 7.70), rise 1.50, z 0.75..7.70 target: eave 3.10 (2.79-3.41), high 4.60 (4.14-5.06), rise 1.50 +-0.15; roof ends at back wall 7.70 (ISSUES)
+PASS RF-12  storefront system, dark frames                 as-built: x -3.85..3.85 (7.70 w), head 2.60, proud 0.00 m (door z 0.92..1.00) target: width 7.0-8.0 (target 7.4), glazing head 2.60, proud <= 0.08
+PASS RF-13  front glazed double door                       as-built: 2 leaves 0.90 x 2.20 at x +-0.45, y 0.15..2.35; 2 handles 0.30; 2 mid-rails at 0.95; head top 2.60; step top 0.15 target: 2 leaves 0.90 x 2.20, x +-0.45, bottom 0.15 top 2.35; handles 0.30; mid-rail 0.95; head 2.60
+PASS RF-14  front display windows x2                       as-built: 2x 1.90 w x 1.80 h, sill 0.80 head 2.60, centres x -2.90/2.90, proud 0.00 target: 2x 1.90 w (1.6-2.2), h RULED 1.80 (ledger text says 2.00 h but sill 0.80/head 2.60 = 1.80; self-conflict, ruled value tested), sill 0.80, head 2.60, centres +-2.9, proud <= 0.08
+PASS RF-15  glass interior art flat 3-tone, no hatch       as-built: Door_L u8 b1.00; Door_R u8 b1.00; Window_L u9 b0.98; Window_R u9 b0.98; Window_E u8 b1.00; Window_W1 u6 b1.00; Window_W2 u6 b1.00; Window_B u6 b1.00 target: glass tiles <= 12 L levels, top-8 share >= 0.95, no hatch
+PASS RF-16  entry concrete step / threshold                as-built: 1.60 w x 0.60 d x 0.15 h, x -0.80..0.80, z 0.40..1.00, top 0.15 target: 1.60 x 0.60 x 0.15, x -0.8..+0.8, z +0.40..+1.00, top 0.15, gap <= 0.020
+PASS RF-17  brick wainscot, 4 sides                        as-built: 5 runs: F_L/F_R (stop at door x +-0.90), E, W, B; height 0.80, cap top 0.80, proud 0.08 target: 0.80 high (0.65-0.95) on all 4 sides, proud ~0.06, front stops at door
+PASS RF-18  cream clapboard upper wall, 4 sides, 3 non-ink fill tones as-built: Store_Body 4-sided box y 0..4.53, front header 3.10; tile fill tones 3: L236 (1844 px), L247 (1120 px), L255 (4144 px) (non-ink fills L >= 70, >= 8 L apart) target: clapboard 0.80 to eave/roof on E/W/B, header+piers on front; Store_Body tile >= 3 distinct non-ink fill tones >= 8 L apart (ink excluded)
+PASS RF-19  east side large window x1                      as-built: 1x 2.20 w x 1.70 h, sill 0.90 head 2.60, centre z 3.20, x plane -6.08 target: 1x 2.20 w x 1.70 h, sill 0.90, head 2.60, centre z +3.2, 1 window only
+PASS RF-20  west side small high windows x2                as-built: 2x 0.70 w x 0.80 h, sill 1.90, centres z 2.80/5.80, only on west target: 2x 0.70 x 0.80, sill 1.90, centres z 2.8/5.8, west only
+PASS RF-21  back wall small window x1                      as-built: 1x 1.20 w x 1.60 h, sill 1.90 head 3.50, centre x 3.20 at back plane z 7.78 target: 1x 1.20 x 1.60, sill 1.90, head 3.50, centre x +3.2 +-0.15
+PASS RF-22  wall lanterns x3 (2 front, 1 back)             as-built: 3: F1 x 5.20 y 2.77, F2 x -1.60 y 2.77, B x 4.20 y 3.36, shade 0.30 target: 2 front x +5.2/-1.6 y ~2.77, 1 back x +4.2 y ~3.36, shade 0.25-0.35
+PASS RF-23  back gutter + 2 downspouts                     as-built: gutter 12.00 w at y 4.45 z 7.70..7.90; 2 downspouts dia 0.09 at x +-5.85, z 7.90, bottom y 0.00 target: gutter 12.0 at back eave; 2 downspouts dia 0.07-0.11 at x +-5.85, touch ground
+N/A RF-24  storefront signs: poster/ICE/plaque            as-built: NOT-APPLICABLE-CHECKER: text/paint-only row; no sign geometry; checker reads GLB geometry/atlas, cannot verify poster/ICE/plaque lettering or placement; owner paint lane deferred (ruling) target: 3 items, 0.55x0.80 poster, 0.45x0.50 ICE, 0.45x0.30 plaque; Q9 allow-list
+PASS RF-25  pump islands x2                                as-built: 2x 1.00 x 2.40 x 0.15, centres (-7.0, -4.2) (7.0, -4.2), y 0.00..0.15 target: 2x 1.00 x 2.40 x 0.15 at x +-7.0, z -4.2, on apron
+PASS RF-26  pumps x2 (Pump_00, Pump_10)                    as-built: 2x 0.60 w x 1.40 d x 1.40 h, x +-7.0 z -4.2, y 0.15..1.55; Pump_01/11 empties only target: 2x 0.60 x 1.40 x 1.40, base 0.15 top 1.55, centre +-0.25
+PASS RF-27  pump hoses + nozzles (2 per pump)              as-built: 4 hoses dia 0.07, 4 nozzles; on Pump_00/10 sides, y 0.86..1.48 target: 4 loops (2 per pump), radius 0.015-0.06, attached
+PASS RF-28  bollards x4, safety yellow                     as-built: 4 at [(-7.0, -5.3), (-7.0, -3.1), (7.0, -5.3), (7.0, -3.1)], dia 0.15, h 0.90, base y 0.00 target: 4 at (+-7.0, z -5.3/-3.1), dia 0.15, h 0.90, on ground
+PASS RF-29  price sign / pylon overall                     as-built: top 7.80, width 1.80, x 9.94..11.74 z -6.71..-6.49, base inside footprint True target: top 7.80 (7.02-8.58), width 1.62-1.98, base inside 24x16
+FAIL RF-30  pylon pole + base plate                        as-built: pole 0.16 sq y 0.00..7.70; base 0.45 x 0.45 x 0.07 y 0.00..0.07 target: pole 0.16 (0.12-0.20) y 0..7.70; base 0.45 x 0.45 x 0.05 on ground (checked 0.05 +-0.01; FAIL: 0.07; owner ruling: pylon base 0.07 accepted P3)
+PASS RF-31  pylon brand board                              as-built: 1.80 w x 2.60 h, y 5.20..7.80, double-sided plate          target: 1.80 x 2.60, y 5.20..7.80
+PASS RF-32  pylon price board                              as-built: 1.80 w x 2.00 h, y 3.20..5.20                              target: 1.80 x 2.00, y 3.20..5.20
+PASS RF-33  pylon OPEN board                               as-built: 1.80 w x 1.15 h, y 2.05..3.20; geometry tested; word OPEN only is paint/text (NOT-APPLICABLE-CHECKER); OPEN tile emblem + dark band removed in paint_atlas.py this pass target: 1.80 x 1.15, bottom 2.05 +-0.15; word OPEN only (paint/text part NOT-APPLICABLE-CHECKER)
+PASS RF-34  dumpster + fence omitted                       as-built: no dumpster/fence part or node                             target: not built in GLB (Q7)
+PASS RF-35  parked pickup omitted                          as-built: no pickup part or node                                     target: not built
+PASS RF-36  no terrain/road/shoulder/trees                 as-built: paint bounds x -12.00..12.00 z -8.00..8.00 only            target: no geometry outside 24x16
+PASS RF-37  FillCaps dropped, empty kept                   as-built: node RedrockFuel_FillCaps=True, geometry=False             target: old name as empty, no geometry (Q11)
+PASS RF-38  Sandbags A/B dropped, empties kept             as-built: nodes=['RedrockFuel_Sandbags_A', 'RedrockFuel_Sandbags_B'], geometry=False target: both old names as empties, no geometry (Q11)
+PASS RF-39  old 28 names kept; old geometry gone           as-built: 28 old names present=28 as empties (mesh nodes among old=0); new part count 73 target: all 28 old names kept; no old geometry survives except via sheet form
+PASS RF-40  store interior not built as geometry           as-built: no shelf/interior/counter part; flat art behind glass only target: no interior mesh; 3.3 R6
+PASS RF-41  utility pole omitted                           as-built: no utility pole/wire node                                  target: not built
+PASS RF-42  G7 clean finish: atlas + >= 3 non-ink fill tones per tile as-built: atlas 1024, PIL L min 59 max 255 mean 108.32; tiles with >= 3 non-ink fill tones (>= 8 L apart): 73/73, min 3 (Apron); Store_Body L236/L247/L255 target: L min >= 44, mean 95-115; every tile >= 3 non-ink fill tones >= 8 L apart (ink L ~59 excluded); per-tile FILLTONES report above
+N/A RF-43  G10 sign art allow-list                        as-built: NOT-APPLICABLE-CHECKER: paint/text-only row; checker cannot read letters/emblems from the GLB; this pass removed the emblem and dark band from the Pylon_Sign_Low tile in paint_atlas.py and kept the emblem only on the pylon brand board and pump header (verified in tile source, not by this script) target: Q9 allow-list only (paint lane)
+PASS RF-44  manifest bytes + README + probe GLB SHA        as-built: manifest bytes 667352 (GLB 667352) match=True; README height row=True SHA=True bytes=True; probe log SHA=True target: manifest bytes = GLB bytes; README SHA / bytes + row `canopy 5.2, store front 3.1 / back 4.6, pylon 7.8`; probe log SHA = local GLB
+FAIL RF-45  ground contact y 0                             as-built: min y 0.0000; no part below 0; all 22 grounded parts (bottom <= 0.10) checked for bottom 0 +-0.020: 0 outside [none]; apron top y 0.064 (outside 0 +-0.020) target: min y 0 +-0.002; EVERY grounded part bottom at y 0 +-0.020; apron top y 0; no part below 0 (FAIL: apron top +0.064; owner ruling: apron top +0.064 accepted P3)
+------------------------------------------------------------------------------------------------------------------------------------
+LEDGER SUMMARY: 39 PASS / 4 FAIL / 2 NOT-APPLICABLE-CHECKER (45 rows) | FAILED: RF-01, RF-10, RF-30, RF-45 | N/A: RF-24, RF-43
+Note: RF-01, RF-10, RF-30, RF-45 fail the ledger as written; the owner accepted these 4 as P3 deviations (rulings 20 Dec 2026), so the checker exits 1 and reports the true counts.
+====================================================================================================================================

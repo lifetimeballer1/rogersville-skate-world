@@ -1,401 +1,522 @@
-# ROOF-PASS-8-redrock-fuel
-# GROUND-PASS-7-redrock-fuel
-# WALLS-PASS-6-redrock-fuel
-# DOORS-PASS-5-redrock-fuel
 """Shared layout for redrock-fuel (spec models/specs/redrock-fuel.md).
 
-Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
-Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
-build_redrock_fuel.py (inside Blender).
+Rebuild 2 (audit fix pass, PR #337) from the closed ledger
+docs/audits/redrock-fuel-ledger.md (RF-01..RF-45, C1-C22, Q1-Q16) and the
+first audit docs/audits/redrock-fuel-audit.md (M01-M27).
 
-24.0 x 16.0 x 5.6 m roadside gas station: concrete apron slab (24 x 0.2 x 16
-at y 0..0.2), flat canopy deck (18 x 0.5 x 11 at y 4.75..5.25), brick-red
-blank fascia (18.4 x 0.7 x 11.4 at y 4.85..5.55), canopy cap (18.2 x 0.1 x
-11.2 at y 5.5..5.6), 6 steel pump columns (0.32 x 4.55 x 0.32 at y 0.2..4.75),
-2 pump islands (0.8 x 0.24 x 3), 4 old fuel pumps (0.7 x 1.9 x 0.5, blank
-dial band), fire-damaged kiosk (body 5 x 2.8 x 4, gable roof 5.6 x 0.5 x 4.6,
-door leaf/threshold/head, front window + side window), blank pylon pole and
-sign at (-11, *, -7), 2 sandbag walls, and 4 tank fill caps (one low pad with
-the 4 round caps painted on its top face, inside the spec AABB).
-All 28 parts hull, 0 detail; building class ink 0.030 m; 4472 paint tris.
+Spec coordinates: x, y up, front = -Z. +X is sheet-left = the viewer's LEFT
+when facing the front from the street (west); east = -X. Blender coords =
+(x, -z, y).
 
-Tri counts with the prism generator (n = profile sides, k = rings):
-rect fan = 8k, rect flat = 8k - 4, oct fan = 16k, gable fan (n=10) = 20k,
-pent fan (n=5) = 10k, "15" fan (n=15) = 30k, arch fan (n=5) = 10k.
-  Apron 160 (rect fan k=20), Canopy 220 (rect flat k=28),
-  Canopy_Fascia 300 (rect flat k=38), Canopy_Cap 80 (rect fan k=10),
-  6 columns 90 each = 540 ("15" fan k=3), 2 islands 120 each = 240
-  (rect fan k=15), 4 pumps 260 each = 1040 (rect flat k=33),
-  Kiosk_Body 520 (rect fan k=65), Kiosk_Roof 260 (gable fan k=13),
-  Kiosk_DoorLeaf 140 (rect flat k=18), Kiosk_DoorThreshold 24 (rect fan k=3),
-  Kiosk_DoorHead 30 (pent fan k=3), Kiosk_WinGlass 160 (rect fan k=20),
-  Kiosk_SideWin 150 (arch fan k=15), Pylon_Pole 48 (rect fan k=6),
-  Pylon_Sign 140 (rect flat k=18), Sandbags_A/B 160 each (oct fan k=10),
-  FillCaps 100 (rect flat k=13). Total 4472 = spec budget exactly.
+Ground datum y 0 = apron top reference; grounded parts sit at y 0. The apron
+slab is 0.064 m thick (minimum hull thickness, 2 x ink + 4 mm) spanning
+y 0..0.064 so paint bounds keep min y 0 (G11) with the apron top at +0.064
+(ISSUES note, within the +-0.15 m height tolerance).
+Store: x -6..+6, front wall z +1.0 (eave 3.10), back wall z +7.70
+(high edge 4.60 at the roof edge z +8.0); depth 6.70 m (-4.3 % vs 7.0
+target) so the back window, back lantern, gutter and downspouts fit inside
+the 24 x 16 footprint (z <= +8.0). Roof is a mono-pitch standing-seam slab
+rising from 3.10 at the front eave to 4.60 at the back edge.
+Canopy 18.0 x 9.0 m, z -8..+1, top 5.20, fascia 0.40 (y 4.80..5.20),
+soffit y 4.72..4.80, 4 LED fixtures, 2 columns at x +-5.2, z -7.10 on
+plinths, crest emblem 2.60 x 0.60 on the canopy top centre.
 """
-import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from geometry import gen_prism, gen_extrude, tri_count, bbox_of  # noqa: E402
 
 ATLAS = 1024
 INK_T = 0.030
 CLASS = "building"
 PREFIX = "RedrockFuel"
 ROOT_NAME = "redrock-fuel"
+MAT_NAME = "mat_redrock-fuel"
+ATLAS_IMG = "TX_RedrockFuel_paint"
 
-# 20 rings along y 0..0.2; alternate inset 0 / 0.06 (slab edge grooves)
-R_APRON = [(round(0.2 * i / 19.0, 5), 0.0 if i % 2 == 0 else 0.06) for i in range(20)]
-# 28 rings along y 4.75..5.25; alternate inset 0 / 0.07 (deck ribs)
-R_CANOPY = [(round(4.75 + 0.10 * i / 27.0, 5), 0.0) for i in range(28)]
+CREAM = "#E8DCC3"
+STONE = "#A65A3E"
+ROOF = "#5A5E5A"
+RUST = "#B85C38"
+RED = "#A6533A"
+CONC = "#C9C2B4"
+STEEL = "#8C9399"
+CHAR = "#3E4240"
+GLASS = "#3E4A50"
+YELLOW = "#E2C050"
+BRICK = "#B0603F"
+
+# ---- vertical frame (metres above ground y 0) ----
+G0 = 0.0
+CAN_TOP = 5.20
+FASCIA_Y0 = 4.80
+EMBLEM_TOP = 5.80
+SIGN_TOP = 7.80
+
+# ---- plan (metres; front = -Z) ----
+CAN_X = 9.00
+CAN_Z0, CAN_Z1 = -8.00, 1.00
+STORE_X = 6.00
+STORE_Z0, STORE_Z1 = 1.00, 7.70       # body depth 6.70; roof back edge z 8.00
+STORE_ROOF_Z0, STORE_ROOF_Z1 = 0.75, 7.70
+STORE_ROOF_TOP0 = 3.10                # roof top at z 1.00
+STORE_ROOF_SLOPE = 1.50 / 6.70        # 12.6 deg, eave 3.10 at z 1.00 to 4.60 at z 7.70
+STORE_ROOF_T = 0.07                   # roof slab vertical thickness
+PLINTH_TOP = 0.30
+STEP_TOP = 0.15
+STEP_Z0, STEP_Z1 = 0.40, 1.00
 
 
-def _fascia_rings():
-    """38 rings along y 4.85..5.55: raised trim bands + recessed ribbed field."""
-    r = [(round(4.85 + 0.085 * i / 7.0, 5), 0.0) for i in range(8)]
-    r += [(4.945, 0.035), (4.960, 0.050)]
-    for i in range(18):
-        y = round(4.99 + 0.41 * i / 17.0, 5)
-        r.append((y, 0.050 if i % 3 == 1 else 0.035))
-    r += [(5.415, 0.050), (5.430, 0.035)]
-    r += [(round(5.44 + 0.06 * i / 7.0, 5), 0.0) for i in range(8)]
-    assert len(r) == 38, len(r)
-    assert all(r[j][0] < r[j + 1][0] for j in range(len(r) - 1))
-    return r
+def ry(y0, y1, k, ins):
+    assert k >= 2 and k >= 2, k
+    return [(round(y0 + (y1 - y0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
 
 
-R_FASCIA = _fascia_rings()
-# 10 rings along y 5.5..5.6; alternate inset 0 / 0.04 (cap edge)
-R_CAP = [(round(5.5 + 0.1 * i / 9.0, 5), 0.0 if i % 2 == 0 else 0.04) for i in range(10)]
-# 3 rings along y 0.20..4.75: base ring, collar, tapered top inset 0.055
-R_COLUMN = [(0.20, 0.0), (4.62, 0.0), (4.75, 0.055)]
-# 15 rings along z -1.5..1.5: ends full, hazard field insets 0.03 / 0.045
-R_ISLAND = [(-1.50, 0.0), (-1.44, 0.0), (-1.40, 0.0), (-1.10, 0.0), (-1.00, 0.0),
-            (-0.60, 0.0), (-0.50, 0.0), (0.00, 0.0), (0.50, 0.0), (0.60, 0.0),
-            (1.00, 0.0), (1.10, 0.0), (1.40, 0.0), (1.44, 0.0), (1.50, 0.0)]
-assert len(R_ISLAND) == 15
-# 33 rings along y 0.44..2.34: base, banded body, recessed blank dial (1.56..2.02
-# inset 0.075), top cap. Flat caps at 0.44 and 2.34 inset 0.
-R_PUMP = [
-    (0.44, 0.0), (0.48, 0.0), (0.52, 0.0),
-    (0.54, 0.035), (0.60, 0.035), (0.62, 0.055), (0.68, 0.055), (0.70, 0.035),
-    (0.80, 0.035), (0.82, 0.055), (0.88, 0.055), (0.90, 0.035),
-    (1.00, 0.035), (1.02, 0.055), (1.08, 0.055), (1.10, 0.035),
-    (1.20, 0.035), (1.22, 0.055), (1.28, 0.055), (1.30, 0.035),
-    (1.40, 0.035), (1.42, 0.055), (1.48, 0.055), (1.52, 0.035),
-    (1.56, 0.075), (2.02, 0.075),
-    (2.06, 0.035), (2.10, 0.055), (2.16, 0.055), (2.18, 0.035),
-    (2.26, 0.015), (2.30, 0.0), (2.34, 0.0),
-]
-assert len(R_PUMP) == 33
-assert all(R_PUMP[j][0] < R_PUMP[j + 1][0] for j in range(32))
-# 65 rings along y 0.2..3.0: alternate inset 0 / 0.03 (siding boards)
-R_KIOSK = [(round(0.2 + 2.8 * i / 64.0, 5), 0.0) for i in range(65)]
-# 13 rings along z -2.3..2.3: gable roof with 3 standing seams at z -1.2 / 0 / 1.2
-R_ROOF = [(-2.30, 0.0), (-2.20, 0.0)]
-for _s in (-1.2, 0.0, 1.2):
-    R_ROOF += [(_s - 0.04, 0.0), (_s, 0.045), (_s + 0.04, 0.0)]
-R_ROOF += [(2.20, 0.0), (2.30, 0.0)]
-assert len(R_ROOF) == 13
-# 18 rings along z -2.07..-1.93: beveled door leaf, raised panel front and back
-_DOOR_FRONT = [
-    (-2.140, 0.000), (-2.134, 0.000), (-2.130, 0.014), (-2.122, 0.030),
-    (-2.114, 0.030), (-2.110, 0.045), (-2.102, 0.045), (-2.098, 0.060),
-    (-2.084, 0.060), (-2.064, 0.014),
-]
-_MIRROR = [(-4.14 - z, ins) for (z, ins) in _DOOR_FRONT[:8]]
-R_DOORLEAF = _DOOR_FRONT + list(reversed(_MIRROR))
-assert len(R_DOORLEAF) == 18
-assert all(R_DOORLEAF[j][0] < R_DOORLEAF[j + 1][0] for j in range(17))
-# threshold: 3 rings along x 9.45..10.55
-R_THRESHOLD = [(9.45, 0.0), (10.0, 0.0), (10.55, 0.0)]
-# door head: 3 rings along x 9.4..10.6 (pent profile)
-R_DOORHEAD = [(9.4, 0.0), (10.0, 0.0), (10.6, 0.0)]
-# 20 rings along y 1.20..2.40: rails, 4 recessed panes (inset 0.042) + 3 muntins
-R_WINGLASS = [
-    (1.20, 0.0), (1.23, 0.0), (1.26, 0.0), (1.28, 0.042),
-    (1.495, 0.042), (1.515, 0.0), (1.555, 0.0), (1.575, 0.042),
-    (1.77, 0.042), (1.79, 0.0), (1.83, 0.0), (1.85, 0.042),
-    (2.045, 0.042), (2.065, 0.0), (2.105, 0.0), (2.125, 0.042),
-    (2.32, 0.042), (2.34, 0.0), (2.37, 0.0), (2.40, 0.0),
-]
-assert len(R_WINGLASS) == 20
-assert all(R_WINGLASS[j][0] < R_WINGLASS[j + 1][0] for j in range(19))
-# side window: 15 rings along x 6.43..6.57 (arch profile in y-z), recessed glass
-# field (inset 0.02) with end frames
-R_SIDEWIN = [(round(6.36 + 0.14 * i / 14.0, 5), 0.0 if i in (0, 1, 13, 14) else 0.02)
-             for i in range(15)]
-# pylon pole: 6 rings along y 0.20..4.80
-R_PYLON_POLE = [(0.20, 0.0), (0.50, 0.0), (2.60, 0.0), (2.70, 0.015), (3.12, 0.015), (3.20, 0.0)]
-assert len(R_PYLON_POLE) == 6
-# pylon sign: 18 rings along z -7.10..-6.90, framed recessed blank panel
-_SIGN_FRONT = [
-    (-7.100, 0.000), (-7.090, 0.000), (-7.080, 0.035), (-7.070, 0.075),
-    (-7.056, 0.075), (-7.048, 0.055), (-7.040, 0.075), (-7.022, 0.075),
-    (-7.004, 0.000),
-]
-_SIGN_MIRROR = [(-14.0 - z, ins) for (z, ins) in _SIGN_FRONT]
-R_PYLON_SIGN = _SIGN_FRONT + list(reversed(_SIGN_MIRROR))
-assert len(R_PYLON_SIGN) == 18
-assert all(R_PYLON_SIGN[j][0] < R_PYLON_SIGN[j + 1][0] for j in range(17))
-# sandbags: oct lumps along x, 10 rings each, scale 1.0 rings set exact AABB
-R_SANDBAGS_A = [(-9.50, 0.0), (-9.25, 0.0), (-9.00, 0.0), (-8.75, 0.0), (-8.50, 0.0),
-                (-8.25, 0.0), (-8.00, 0.0), (-7.50, 0.0), (-7.10, 0.0), (-6.50, 0.0)]
-S_SANDBAGS_A = [(0.70, 0.70), (0.95, 0.95), (1.00, 1.00), (0.96, 0.96), (0.84, 0.84),
-                (0.96, 0.96), (1.00, 1.00), (0.84, 0.84), (1.00, 1.00), (0.70, 0.70)]
-R_SANDBAGS_B = [(0.80, 0.0), (1.05, 0.0), (1.35, 0.0), (1.65, 0.0), (2.00, 0.0),
-                (2.35, 0.0), (2.65, 0.0), (2.95, 0.0), (3.10, 0.0), (3.20, 0.0)]
-S_SANDBAGS_B = [(0.70, 0.70), (0.95, 0.95), (1.00, 1.00), (0.95, 0.95), (0.82, 0.82),
-                (0.95, 0.95), (1.00, 1.00), (0.95, 0.95), (0.88, 0.88), (0.70, 0.70)]
-assert len(R_SANDBAGS_A) == 10 and len(R_SANDBAGS_B) == 10
-# fill caps: 13 rings along y 0.20..0.32; alternate inset 0 / 0.02
-R_FILLCAPS = [(round(0.2 + 0.12 * i / 12.0, 5), 0.0 if i % 2 == 0 else 0.02) for i in range(13)]
-assert len(R_FILLCAPS) == 13
+def rx(x0, x1, k, ins):
+    return [(round(x0 + (x1 - x0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
 
-SIZE_COL = (0.32, 4.55, 0.32)
-PUMP_SIZE = (0.7, 1.9, 0.5)
-SAND_SIZE = (3.0, 0.5, 0.6)
-SAND_B_SIZE = (2.4, 0.5, 0.6)
 
-# (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
+def rz(z0, z1, k, ins):
+    return [(round(z0 + (z1 - z0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
+
+
+def P(name, size, pos, col, style, axis, rings, prof="rect", cap="fan", c=0.0, desc=""):
+    prm = dict(axis=axis, prof=prof, c=c, cap=cap, rings=rings, style=style, desc=desc)
+    vs, fs = gen_prism(prm, pos, size)
+    tris = tri_count(vs, fs)
+    return (name, "Paint", size, pos, col, tris, "prism", dict(prm, desc=desc))
+
+
+def E(name, pts, axis, t0, t1, col, style, seg=1, desc=""):
+    vs, fs = gen_extrude(pts, axis, t0, t1, seg)
+    pos, size = bbox_of(vs)
+    tris = tri_count(vs, fs)
+    prm = dict(kind="extrude", pts=pts, axis=axis, t0=t0, t1=t1, seg=seg, style=style, desc=desc)
+    return (name, "Paint", size, pos, col, tris, "extrude", prm)
+
+
+_roof_y = lambda z: STORE_ROOF_TOP0 + (z - STORE_Z0) * STORE_ROOF_SLOPE
+
 PARTS = [
-    # ------------- RedrockFuel_Paint (28 parts, 4472 tris; all hull) -------------
-    ("Apron", "Paint", (24.0, 0.24, 16.0), (0.0, 0.12, 0.0), "#B4B2A6", 220, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_APRON)),
-    ("Canopy", "Paint", (18.0, 0.1, 11.0), (0.0, 4.8, 0.0), "#7E8890", 220, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CANOPY)),
-    ("Canopy_Fascia", "Paint", (18.4, 0.65, 11.64), (0.0, 5.175, 0.0), "#984436", 324, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_FASCIA)),
-    ("Canopy_Cap", "Paint", (18.2, 0.1, 11.44), (0.0, 5.55, 0.0), "#6A6E72", 104, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_CAP)),
-    ("Column_00", "Paint", (0.38, 4.55, 0.38), (-7.5, 2.475, -4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Column_01", "Paint", (0.38, 4.55, 0.38), (-7.5, 2.475, 4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Column_10", "Paint", (0.38, 4.55, 0.38), (0.0, 2.475, -4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Column_11", "Paint", (0.38, 4.55, 0.38), (0.0, 2.475, 4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Column_20", "Paint", (0.38, 4.55, 0.38), (7.5, 2.475, -4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Column_21", "Paint", (0.38, 4.55, 0.38), (7.5, 2.475, 4.5), "#8B939C", 114, "prism",
-     dict(axis="y", prof="15", c=0.0, cap="fan", style="box", rings=R_COLUMN)),
-    ("Island_0", "Paint", (0.8, 0.30, 3.0), (-4.2, 0.35, 0.0), "#B4B2A6", 144, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_ISLAND)),
-    ("Island_1", "Paint", (0.8, 0.30, 3.0), (4.2, 0.35, 0.0), "#B4B2A6", 144, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="fan", style="box", rings=R_ISLAND)),
-    ("Pump_00", "Paint", (0.74, 1.98, 0.54), (-4.2, 1.43, -0.8), "#56606A", 272, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PUMP)),
-    ("Pump_01", "Paint", (0.74, 1.98, 0.54), (-4.2, 1.43, 0.8), "#56606A", 272, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PUMP)),
-    ("Pump_10", "Paint", (0.74, 1.98, 0.54), (4.2, 1.43, -0.8), "#56606A", 272, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PUMP)),
-    ("Pump_11", "Paint", (0.74, 1.98, 0.54), (4.2, 1.43, 0.8), "#56606A", 272, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PUMP)),
-    ("Kiosk_Body", "Paint", (5.12, 2.8, 4.12), (9.0, 1.6, 0.0), "#8C7A64", 568, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_KIOSK)),
-    ("Kiosk_Roof", "Paint", (5.6, 0.62, 4.84), (9.0, 3.31, 0.0), "#8B939C", 296, "prism",
-     dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
-    ("Kiosk_DoorLeaf", "Paint", (0.9, 2.0, 0.17), (10.0, 1.3, -2.085), "#6A5040", 176, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_DOORLEAF)),
-    ("Kiosk_DoorThreshold", "Paint", (1.1, 0.13, 0.24), (10.0, 0.265, -2.12), "#907060", 48, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_THRESHOLD)),
-    ("Kiosk_DoorHead", "Paint", (1.2, 0.14, 0.23), (10.0, 2.37, -2.115), "#6A5040", 54, "prism",
-     dict(axis="x", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOORHEAD)),
-    ("Kiosk_WinGlass", "Paint", (1.7, 1.3, 0.17), (8.0, 1.8, -2.085), "#3B4A5A", 184, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINGLASS)),
-    ("Kiosk_SideWin", "Paint", (0.17, 1.3, 1.3), (6.415, 1.8, -0.6), "#3B4A5A", 174, "prism",
-     dict(axis="x", prof="arch", c=0.0, cap="fan", style="box", rings=R_SIDEWIN)),
-    ("Pylon_Pole", "Paint", (0.38, 3.0, 0.38), (-11.0, 1.7, -7.0), "#6A5040", 60, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_PYLON_POLE)),
-    ("Pylon_Sign", "Paint", (1.64, 1.6, 0.24), (-11.0, 4.0, -7.0), "#984436", 188, "prism",
-     dict(axis="z", prof="rect", c=0.0, cap="flat", style="box", rings=R_PYLON_SIGN)),
-    ("Sandbags_A", "Paint", (3.0, 0.54, 0.6), (-8.0, 0.47, -6.5), "#B59E78", 184, "prism",
-     dict(axis="x", prof="oct", c=0.14, cap="fan", style="box", rings=R_SANDBAGS_A, scale=S_SANDBAGS_A)),
-    ("Sandbags_B", "Paint", (2.4, 0.54, 0.6), (2.0, 0.47, -7.4), "#B59E78", 184, "prism",
-     dict(axis="x", prof="oct", c=0.14, cap="fan", style="box", rings=R_SANDBAGS_B, scale=S_SANDBAGS_B)),
-    ("FillCaps", "Paint", (2.8, 0.18, 1.0), (0.0, 0.29, 6.8), "#56606A", 124, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_FILLCAPS)),
+    # ================= STAGE 1: ROOF =================
+    P("Canopy_Roof", (17.80, 0.08, 8.80), (0.0, 5.16, -3.50), ROOF, "roof", "x",
+      rx(-8.90, 8.90, 21, 0.030), cap="flat",
+      desc="standing-seam grey metal canopy roof deck 17.80 x 0.08 x 8.80 inside the 0.10 m fascia frame, top y 5.20, x -8.9..8.9, z -7.9..+0.9"),
+    P("Canopy_Fascia", (18.00, 0.40, 0.10), (0.0, 5.00, -7.95), CREAM, "fascia", "y",
+      ry(4.80, 5.20, 9, 0.020), cap="flat",
+      desc="canopy front fascia 18.0 x 0.40 x 0.10, y 4.80..5.20, z -8.0..-7.9; cream band with rust top/bottom trim, blank (owner paint lane)"),
+    P("Canopy_Fascia_Back", (18.00, 0.40, 0.10), (0.0, 5.00, 0.95), CREAM, "fascia", "y",
+      ry(4.80, 5.20, 9, 0.020), cap="flat",
+      desc="canopy back fascia 18.0 x 0.40 x 0.10, y 4.80..5.20, z +0.9..+1.0"),
+    P("Canopy_Fascia_Left", (0.10, 0.40, 8.80), (8.95, 5.00, -3.50), CREAM, "fascia", "y",
+      ry(4.80, 5.20, 9, 0.020), cap="flat",
+      desc="canopy west (left) fascia 0.10 x 0.40 x 8.80, x +8.9..+9.0, z -7.9..+0.9"),
+    P("Canopy_Fascia_Right", (0.10, 0.40, 8.80), (-8.95, 5.00, -3.50), CREAM, "fascia", "y",
+      ry(4.80, 5.20, 9, 0.020), cap="flat",
+      desc="canopy east (right) fascia 0.10 x 0.40 x 8.80, x -9.0..-8.9, z -7.9..+0.9"),
+    P("Canopy", (17.80, 0.08, 8.80), (0.0, 4.76, -3.50), STEEL, "steel", "y",
+      ry(4.72, 4.80, 9, 0.020), cap="flat",
+      desc="canopy soffit steel deck 17.80 x 0.08 x 8.80, y 4.72..4.80, x -8.9..8.9, z -7.9..+0.9; flush between the fascia strips"),
+    P("Canopy_Light_0", (0.30, 0.08, 0.30), (-4.50, 4.68, -6.20), CREAM, "lampglass", "y", [(4.64, 0.0), (4.72, 0.0)], prof="oct", c=0.09,
+      desc="unlit recessed LED underlight trim, dia 0.30 x 0.08, y 4.64..4.72, at x -4.5 z -6.2"),
+    P("Canopy_Light_1", (0.30, 0.08, 0.30), (4.50, 4.68, -6.20), CREAM, "lampglass", "y", [(4.64, 0.0), (4.72, 0.0)], prof="oct", c=0.09,
+      desc="unlit LED underlight trim at x +4.5 z -6.2"),
+    P("Canopy_Light_2", (0.30, 0.08, 0.30), (-4.50, 4.68, -2.20), CREAM, "lampglass", "y", [(4.64, 0.0), (4.72, 0.0)], prof="oct", c=0.09,
+      desc="unlit LED underlight trim at x -4.5 z -2.2"),
+    P("Canopy_Light_3", (0.30, 0.08, 0.30), (4.50, 4.68, -2.20), CREAM, "lampglass", "y", [(4.64, 0.0), (4.72, 0.0)], prof="oct", c=0.09,
+      desc="unlit LED underlight trim at x +4.5 z -2.2"),
+    E("Canopy_Emblem",
+      [(-1.30, 5.20), (1.30, 5.20), (0.78, 5.58), (0.00, 5.80), (-0.78, 5.58)],
+      "z", -7.90, -7.60, RUST, "emblem", seg=6,
+      desc="mountain roof-crest emblem 2.60 w x 0.60 h x 0.30 d, x -1.30..+1.30, y 5.20..5.80, z -7.90..-7.60; rust red, ink edge"),
+    E("Store_Roof",
+      [(STORE_ROOF_Z0, _roof_y(STORE_ROOF_Z0) - STORE_ROOF_T), (STORE_ROOF_Z0, _roof_y(STORE_ROOF_Z0)),
+       (STORE_ROOF_Z1, _roof_y(STORE_ROOF_Z1)), (STORE_ROOF_Z1, _roof_y(STORE_ROOF_Z1) - STORE_ROOF_T)],
+      "x", -6.25, 6.25, ROOF, "roof", seg=28,
+      desc="standing-seam grey metal mono-pitch store roof 12.50 w x 7.25 d, top y 3.10 at z 1.0 rising to 4.60 at z 8.0 (12.1 deg), 0.25 m overhang front/sides, back edge at z 8.00"),
+    P("Store_Gutter", (12.00, 0.14, 0.20), (0.0, 4.45, 7.80), STEEL, "steel", "x",
+      rx(-6.00, 6.00, 9, 0.015), cap="flat",
+      desc="back eave gutter 12.0 x 0.14 x 0.20, y 4.38..4.52, z 7.70..7.90 under the back roof edge z 7.70"),
+
+    # ================= STAGE 2: DOORS, WINDOWS, STOREFRONT =================
+    P("Store_Door_Threshold", (1.60, 0.15, 0.60), (0.0, 0.075, 0.70), CONC, "step", "y",
+      ry(0.0, 0.15, 5, 0.015), cap="flat",
+      desc="entry concrete step 1.60 w x 0.60 d x 0.15 h, x -0.8..+0.8, z +0.40..+1.00, top 0.15, on ground; door threshold sits on it (no gap)"),
+    P("Store_Door_L", (0.90, 2.20, 0.08), (-0.45, 1.25, 0.96), CHAR, "doorfront", "y",
+      ry(0.15, 2.35, 13, 0.015),
+      desc="left glazed door leaf 0.90 x 2.20 x 0.08, x -0.90..0.00, y 0.15..2.35, z 0.92..1.00; dark steel frame, glass flat art (no hatch), kick panel"),
+    P("Store_Door_R", (0.90, 2.20, 0.08), (0.45, 1.25, 0.96), CHAR, "doorfront", "y",
+      ry(0.15, 2.35, 13, 0.015),
+      desc="right glazed door leaf 0.90 x 2.20 x 0.08, x 0.00..+0.90, y 0.15..2.35, z 0.92..1.00"),
+    P("Store_Door_Head", (1.86, 0.25, 0.08), (0.0, 2.475, 0.96), CHAR, "doorframe", "y",
+      ry(2.35, 2.60, 5, 0.010), cap="flat",
+      desc="storefront header / transom band above the door pair 1.86 x 0.25 x 0.08, x -0.93..+0.93, y 2.35..2.60, z 0.92..1.00; glazing top 2.60"),
+    P("Store_Door_MidRail_L", (0.84, 0.08, 0.08), (-0.45, 0.95, 0.92), CHAR, "doorframe", "x",
+      rx(-0.87, -0.03, 3, 0.0), cap="flat",
+      desc="left leaf mid-rail 0.84 x 0.08 x 0.08, y 0.91..0.99 at 0.95, z 0.88..0.96 proud of the leaf"),
+    P("Store_Door_MidRail_R", (0.84, 0.08, 0.08), (0.45, 0.95, 0.92), CHAR, "doorframe", "x",
+      rx(0.03, 0.87, 3, 0.0), cap="flat",
+      desc="right leaf mid-rail 0.84 x 0.08 x 0.08 at y 0.95"),
+    P("Store_Door_Handle_L", (0.07, 0.30, 0.10), (-0.12, 1.20, 0.89), STEEL, "steel", "y",
+      ry(1.05, 1.35, 3, 0.0), cap="flat",
+      desc="left vertical pull handle 0.07 x 0.30 x 0.10, y 1.05..1.35, z 0.84..0.94, at x -0.12"),
+    P("Store_Door_Handle_R", (0.07, 0.30, 0.10), (0.12, 1.20, 0.89), STEEL, "steel", "y",
+      ry(1.05, 1.35, 3, 0.0), cap="flat",
+      desc="right vertical pull handle 0.07 x 0.30 x 0.10, y 1.05..1.35, at x +0.12"),
+    P("Store_Window_L", (1.90, 1.80, 0.08), (-2.90, 1.70, 0.96), GLASS, "shopwin", "y",
+      ry(0.80, 2.60, 11, 0.015),
+      desc="left front display window 1.90 w x 1.80 h x 0.08, x -3.85..-1.95, y 0.80..2.60, z 0.92..1.00; dark steel frame, vertical mullions, flat shelf art (no hatch)"),
+    P("Store_Window_R", (1.90, 1.80, 0.08), (2.90, 1.70, 0.96), GLASS, "shopwin", "y",
+      ry(0.80, 2.60, 11, 0.015),
+      desc="right front display window 1.90 w x 1.80 h x 0.08, x +1.95..+3.85, y 0.80..2.60, z 0.92..1.00"),
+    P("Store_Window_E", (0.08, 1.70, 2.20), (-6.04, 1.75, 3.20), GLASS, "bigwin", "y",
+      ry(0.90, 2.60, 9, 0.015),
+      desc="east side large window 2.20 w x 1.70 h x 0.08, x -6.08..-6.00, y 0.90..2.60, z 2.10..4.30, centre z 3.20; 3 vertical panes, flat glass art (no hatch)"),
+    P("Store_Window_W1", (0.08, 0.80, 0.70), (6.04, 2.30, 2.80), GLASS, "sashwin", "y",
+      ry(1.90, 2.70, 7, 0.012),
+      desc="west small high window 1, 0.70 w x 0.80 h x 0.08, x 6.00..6.08, y 1.90..2.70, z 2.45..3.15, centre z 2.80; cream casing, 2x2 panes"),
+    P("Store_Window_W2", (0.08, 0.80, 0.70), (6.04, 2.30, 5.80), GLASS, "sashwin", "y",
+      ry(1.90, 2.70, 7, 0.012),
+      desc="west small high window 2, 0.70 w x 0.80 h, centre z 5.80 (4.8 m from the front corner)"),
+    P("Store_Window_B", (1.20, 1.60, 0.08), (3.20, 2.70, 7.74), GLASS, "backwin", "y",
+      ry(1.90, 3.50, 9, 0.015),
+      desc="back wall window 1.20 w x 1.60 h incl cream casing, x 2.60..3.80, y 1.90..3.50, z 7.70..7.78, centre x +3.2 (23.6 % of back wall); 2x3 panes"),
+    P("Store_Lamp_F1", (0.30, 0.22, 0.30), (5.20, 2.77, 0.70), CREAM, "lampglass", "y",
+      ry(2.66, 2.88, 5, 0.020), prof="oct", c=0.09,
+      desc="front-left gooseneck lantern shade 0.30 dia x 0.22 (amber glass, dark trim) at x +5.20, z 0.70, y 2.66..2.88"),
+    P("Store_Lamp_F1_Drop", (0.08, 0.12, 0.08), (5.20, 2.94, 0.70), CHAR, "dark", "y", [(2.88, 0.0), (3.00, 0.0)], cap="flat",
+      desc="front-left lantern gooseneck drop 0.08 x 0.12 x 0.08 at x 5.20, z 0.70"),
+    P("Store_Lamp_F1_Arm", (0.08, 0.08, 0.30), (5.20, 3.02, 0.85), CHAR, "dark", "z", [(0.70, 0.0), (1.00, 0.0)], cap="flat",
+      desc="front-left gooseneck arm 0.08 x 0.08 x 0.30, z 0.70..1.00 to the wall"),
+    P("Store_Lamp_F2", (0.30, 0.22, 0.30), (-1.60, 2.77, 0.70), CREAM, "lampglass", "y",
+      ry(2.66, 2.88, 5, 0.020), prof="oct", c=0.09,
+      desc="front-right gooseneck lantern shade 0.30 dia x 0.22 at x -1.60 (right of door), z 0.70"),
+    P("Store_Lamp_F2_Drop", (0.08, 0.12, 0.08), (-1.60, 2.94, 0.70), CHAR, "dark", "y", [(2.88, 0.0), (3.00, 0.0)], cap="flat",
+      desc="front-right lantern drop at x -1.60"),
+    P("Store_Lamp_F2_Arm", (0.08, 0.08, 0.30), (-1.60, 3.02, 0.85), CHAR, "dark", "z", [(0.70, 0.0), (1.00, 0.0)], cap="flat",
+      desc="front-right lantern arm z 0.70..1.00"),
+    P("Store_Lamp_B", (0.30, 0.22, 0.30), (4.20, 3.36, 7.84), CREAM, "lampglass", "y",
+      ry(3.25, 3.47, 5, 0.020), prof="oct", c=0.09,
+      desc="back wall gooseneck lantern shade 0.30 dia x 0.22 at x +4.20, z 7.84, y 3.25..3.47"),
+    P("Store_Lamp_B_Drop", (0.08, 0.12, 0.08), (4.20, 3.54, 7.88), CHAR, "dark", "y", [(3.48, 0.0), (3.60, 0.0)], cap="flat",
+      desc="back lantern drop at x 4.20, z 7.88"),
+    P("Store_Lamp_B_Arm", (0.08, 0.08, 0.30), (4.20, 3.62, 7.85), CHAR, "dark", "z", [(7.70, 0.0), (8.00, 0.0)], cap="flat",
+      desc="back lantern arm z 7.70..8.00 from the back wall"),
+    P("Store_Window_B_Sill", (1.36, 0.08, 0.14), (3.20, 1.86, 7.76), CREAM, "conc", "x",
+      rx(2.52, 3.88, 5, 0.010), cap="flat",
+      desc="cream sill under the back window 1.36 x 0.08 x 0.14, y 1.82..1.90, z 7.69..7.83"),
+
+    # ================= STAGE 3: WALLS, STORE, COLUMNS, PUMPS, PYLON =================
+    E("Store_Body", [(STORE_Z0, 0.0), (STORE_Z0, _roof_y(STORE_Z0) - STORE_ROOF_T),
+                     (STORE_Z1, _roof_y(STORE_Z1) - STORE_ROOF_T), (STORE_Z1, 0.0)],
+      "x", -6.00, 6.00, CREAM, "clapboard", seg=28,
+      desc="store body 12.0 w x 6.70 d, x -6..+6, z 1.0..7.7, front wall 3.03 to the eave 3.10, back wall 4.466 to the high edge 4.60; cream clapboard"),
+    P("Wainscot_F_L", (5.10, 0.80, 0.08), (-3.45, 0.40, 0.96), BRICK, "brick", "x",
+      rx(-6.00, -0.90, 9, 0.010), cap="flat",
+      desc="front brick wainscot left of the door 5.10 x 0.80 x 0.08, x -6.0..-0.9, y 0..0.80, z 0.92..1.00"),
+    P("Wainscot_F_R", (5.10, 0.80, 0.08), (3.45, 0.40, 0.96), BRICK, "brick", "x",
+      rx(0.90, 6.00, 9, 0.010), cap="flat",
+      desc="front brick wainscot right of the door 5.10 x 0.80 x 0.08, x +0.9..+6.0"),
+    P("Wainscot_E", (0.08, 0.80, 6.70), (-6.04, 0.40, 4.35), BRICK, "brick", "y",
+      ry(0.0, 0.80, 5, 0.010), cap="flat",
+      desc="east brick wainscot 0.08 x 0.80 x 6.70, x -6.08..-6.00, z 1.0..7.7, y 0..0.80"),
+    P("Wainscot_W", (0.08, 0.80, 6.70), (6.04, 0.40, 4.35), BRICK, "brick", "y",
+      ry(0.0, 0.80, 5, 0.010), cap="flat",
+      desc="west brick wainscot 0.08 x 0.80 x 6.70, x +6.00..+6.08"),
+    P("Wainscot_B", (12.16, 0.80, 0.08), (0.0, 0.40, 7.74), BRICK, "brick", "x",
+      rx(-6.08, 6.08, 13, 0.010), cap="flat",
+      desc="back brick wainscot 12.16 x 0.80 x 0.08, x -6.08..+6.08, z 7.70..7.78"),
+    P("Column_00", (0.35, 4.50, 0.35), (-5.20, 2.55, -7.10), CREAM, "column", "y",
+      ry(0.30, 4.80, 13, 0.020),
+      desc="canopy column 0.35 x 0.35 x 4.50 at x -5.20, z -7.10, y 0.30..4.80; cream shaft, dark band, brick-red lower third, on plinth"),
+    P("Column_20", (0.35, 4.50, 0.35), (5.20, 2.55, -7.10), CREAM, "column", "y",
+      ry(0.30, 4.80, 13, 0.020),
+      desc="canopy column 0.35 x 0.35 x 4.50 at x +5.20, z -7.10, y 0.30..4.80"),
+    P("Column_Plinth_0", (0.55, 0.30, 0.55), (-5.20, 0.15, -7.10), RUST, "plinth", "y",
+      ry(0.0, 0.30, 5, 0.020),
+      desc="column plinth 0.55 x 0.55 x 0.30, top 0.30, on the apron at x -5.20, z -7.10"),
+    P("Column_Plinth_1", (0.55, 0.30, 0.55), (5.20, 0.15, -7.10), RUST, "plinth", "y",
+      ry(0.0, 0.30, 5, 0.020),
+      desc="column plinth 0.55 x 0.55 x 0.30 at x +5.20, z -7.10"),
+    P("Island_0", (1.00, 0.15, 2.40), (-7.00, 0.075, -4.20), CONC, "island", "z",
+      rz(-5.40, -3.00, 9, 0.020), cap="flat",
+      desc="concrete pump island 1.00 w x 2.40 l x 0.15 h at x -7.00, z -4.20 (z -5.4..-3.0), y 0..0.15; hazard stripe band"),
+    P("Island_1", (1.00, 0.15, 2.40), (7.00, 0.075, -4.20), CONC, "island", "z",
+      rz(-5.40, -3.00, 9, 0.020), cap="flat",
+      desc="concrete pump island 1.00 x 2.40 x 0.15 at x +7.00, z -4.20"),
+    P("Pump_00", (0.60, 1.40, 1.40), (-7.00, 0.85, -4.20), CREAM, "pump", "y",
+      [(0.15, 0.0), (0.22, 0.0), (0.30, 0.02), (0.55, 0.0), (0.75, 0.0), (0.82, 0.02), (1.30, 0.0), (1.55, 0.0)],
+      desc="fuel pump 0.60 w x 1.40 d x 1.40 h at x -7.00, z -4.20, base 0.15 on the island, top 1.55; cream body, red/orange header cap, blank dark dial, colour grade blocks, red lower band"),
+    P("Pump_10", (0.60, 1.40, 1.40), (7.00, 0.85, -4.20), CREAM, "pump", "y",
+      [(0.15, 0.0), (0.22, 0.0), (0.30, 0.02), (0.55, 0.0), (0.75, 0.0), (0.82, 0.02), (1.30, 0.0), (1.55, 0.0)],
+      desc="fuel pump 0.60 x 1.40 x 1.40 at x +7.00, z -4.20, base 0.15, top 1.55"),
+    P("Pump_Hose_00_A", (0.07, 0.44, 0.07), (-7.335, 1.26, -4.45), CHAR, "dark", "y",
+      [(1.04, 0.0), (1.48, 0.0)], prof="oct", c=0.02,
+      desc="black hose loop on the west side of Pump_00, 0.07 dia x 0.44, y 1.04..1.48, attached to the pump side"),
+    P("Pump_Nozzle_00_A", (0.10, 0.20, 0.14), (-7.35, 0.96, -4.45), CHAR, "dark", "y",
+      [(0.86, 0.0), (1.06, 0.0)], cap="flat",
+      desc="nozzle handle and holster on the west side of Pump_00, 0.10 x 0.20 x 0.14, y 0.86..1.06"),
+    P("Pump_Hose_00_B", (0.07, 0.44, 0.07), (-6.665, 1.26, -4.45), CHAR, "dark", "y",
+      [(1.04, 0.0), (1.48, 0.0)], prof="oct", c=0.02,
+      desc="black hose loop on the east side of Pump_00"),
+    P("Pump_Nozzle_00_B", (0.10, 0.20, 0.14), (-6.65, 0.96, -4.45), CHAR, "dark", "y",
+      [(0.86, 0.0), (1.06, 0.0)], cap="flat",
+      desc="nozzle handle and holster on the east side of Pump_00"),
+    P("Pump_Hose_10_A", (0.07, 0.44, 0.07), (6.665, 1.26, -4.45), CHAR, "dark", "y",
+      [(1.04, 0.0), (1.48, 0.0)], prof="oct", c=0.02,
+      desc="black hose loop on the east side of Pump_10"),
+    P("Pump_Nozzle_10_A", (0.10, 0.20, 0.14), (6.65, 0.96, -4.45), CHAR, "dark", "y",
+      [(0.86, 0.0), (1.06, 0.0)], cap="flat",
+      desc="nozzle handle and holster on the east side of Pump_10"),
+    P("Pump_Hose_10_B", (0.07, 0.44, 0.07), (7.335, 1.26, -4.45), CHAR, "dark", "y",
+      [(1.04, 0.0), (1.48, 0.0)], prof="oct", c=0.02,
+      desc="black hose loop on the west side of Pump_10"),
+    P("Pump_Nozzle_10_B", (0.10, 0.20, 0.14), (7.35, 0.96, -4.45), CHAR, "dark", "y",
+      [(0.86, 0.0), (1.06, 0.0)], cap="flat",
+      desc="nozzle handle and holster on the west side of Pump_10"),
+    P("Bollard_0", (0.15, 0.90, 0.15), (-7.00, 0.45, -5.30), YELLOW, "bollard", "y",
+      [(0.0, 0.0), (0.45, 0.0), (0.90, 0.0)], prof="oct", c=0.05,
+      desc="safety-yellow bollard dia 0.15 x 0.90 at x -7.00, z -5.30 (front end of Island_0), dark base ring, on ground"),
+    P("Bollard_1", (0.15, 0.90, 0.15), (-7.00, 0.45, -3.10), YELLOW, "bollard", "y",
+      [(0.0, 0.0), (0.45, 0.0), (0.90, 0.0)], prof="oct", c=0.05,
+      desc="safety-yellow bollard at x -7.00, z -3.10 (back end of Island_0)"),
+    P("Bollard_2", (0.15, 0.90, 0.15), (7.00, 0.45, -5.30), YELLOW, "bollard", "y",
+      [(0.0, 0.0), (0.45, 0.0), (0.90, 0.0)], prof="oct", c=0.05,
+      desc="safety-yellow bollard at x +7.00, z -5.30 (front end of Island_1)"),
+    P("Bollard_3", (0.15, 0.90, 0.15), (7.00, 0.45, -3.10), YELLOW, "bollard", "y",
+      [(0.0, 0.0), (0.45, 0.0), (0.90, 0.0)], prof="oct", c=0.05,
+      desc="safety-yellow bollard at x +7.00, z -3.10 (back end of Island_1)"),
+    P("Pylon_Base", (0.45, 0.07, 0.45), (10.84, 0.035, -6.60), STEEL, "steel", "y",
+      ry(0.0, 0.07, 3, 0.0), cap="flat",
+      desc="pylon base plate 0.45 x 0.45 x 0.07, y 0..0.07, on the apron at x 10.84, z -6.60 (front-left corner)"),
+    P("Pylon_Pole", (0.16, 7.70, 0.16), (10.84, 3.85, -6.60), STEEL, "steel", "y",
+      ry(0.0, 7.70, 9, 0.015),
+      desc="pylon pole 0.16 x 0.16 x 7.70, y 0..7.70 behind the board stack, at x 10.84, z -6.60"),
+    P("Pylon_Sign", (1.80, 2.60, 0.22), (10.84, 6.50, -6.60), CREAM, "signpanel", "y",
+      ry(5.20, 7.80, 9, 0.020), cap="flat",
+      desc="pylon brand board 1.80 x 2.60 x 0.22, y 5.20..7.80 (top = model top 7.80), cream field, rust trim, mountain emblem; both faces"),
+    P("Pylon_Sign_Mid", (1.80, 2.00, 0.18), (10.84, 4.20, -6.60), CHAR, "signpricemid", "y",
+      ry(3.20, 5.20, 9, 0.015), cap="flat",
+      desc="pylon price board 1.80 x 2.00 x 0.18, y 3.20..5.20, charcoal field with two blank cream price rows (owner paint lane), both faces"),
+    P("Pylon_Sign_Low", (1.80, 1.15, 0.16), (10.84, 2.625, -6.60), CREAM, "signopen", "y",
+      ry(2.05, 3.20, 9, 0.015), cap="flat",
+      desc="pylon OPEN board 1.80 x 1.15 x 0.16, y 2.05..3.20 (sign bottom 2.05), blank cream field with thin rust border, no emblem, no dark band (Q9/RF-33: word OPEN only, owner paint lane), both faces"),
+    P("Downspout_0", (0.09, 4.44, 0.09), (-5.85, 2.22, 7.90), STEEL, "steel", "y",
+      ry(0.0, 4.44, 9, 0.015), prof="oct", c=0.03,
+      desc="back-left downspout dia 0.09 x 4.44 at x -5.85, z 7.90, from the gutter y 4.44 down to the ground y 0"),
+    P("Downspout_1", (0.09, 4.44, 0.09), (5.85, 2.22, 7.90), STEEL, "steel", "y",
+      ry(0.0, 4.44, 9, 0.015), prof="oct", c=0.03,
+      desc="back-right downspout dia 0.09 x 4.44 at x +5.85, z 7.90"),
+    P("Downspout_Shoe_0", (0.16, 0.16, 0.16), (-5.85, 0.08, 7.90), STEEL, "steel", "y",
+      ry(0.0, 0.16, 3, 0.0), cap="flat",
+      desc="downspout shoe at x -5.85, z 7.90, y 0..0.16"),
+    P("Downspout_Shoe_1", (0.16, 0.16, 0.16), (5.85, 0.08, 7.90), STEEL, "steel", "y",
+      ry(0.0, 0.16, 3, 0.0), cap="flat",
+      desc="downspout shoe at x +5.85, z 7.90, y 0..0.16"),
+
+    # ================= STAGE 4: GROUND =================
+    P("Apron", (24.00, 0.064, 16.00), (0.0, 0.032, 0.0), CONC, "apron", "y",
+      ry(0.0, 0.064, 9, 0.006), cap="flat",
+      desc="concrete apron slab 24.00 x 16.00 x 0.064 (min hull thickness), y 0..0.064, x -12..+12, z -8..+8 (exact footprint); expansion joints and stall lines as clean flat art"),
 ]
+
+# Old model names (28): every one must exist as a GLB node (G14). Parts that
+# carry the old name keep it; the rest are mapped empties at their new part
+# centre (or the old location for dropped old-only parts).
+EXTRA_EMPTIES = [
+    ("Canopy_Cap", (0.0, 5.16, -3.50)),
+    ("Column_01", (-5.20, 2.55, -1.30)),
+    ("Column_10", (0.0, 2.55, -7.10)),
+    ("Column_11", (0.0, 2.55, -7.10)),
+    ("Column_21", (5.20, 2.55, -1.30)),
+    ("FillCaps", (0.0, 0.29, 6.80)),
+    ("Kiosk_Body", (0.0, 1.80, 4.35)),
+    ("Kiosk_DoorHead", (0.0, 2.475, 0.96)),
+    ("Kiosk_DoorLeaf", (0.0, 1.25, 0.96)),
+    ("Kiosk_DoorThreshold", (0.0, 0.075, 0.70)),
+    ("Kiosk_Roof", (0.0, 3.80, 4.35)),
+    ("Kiosk_SideWin", (-6.04, 1.75, 3.20)),
+    ("Kiosk_WinGlass", (-2.90, 1.70, 0.96)),
+    ("Pump_01", (-7.00, 0.85, -4.20)),
+    ("Pump_11", (7.00, 0.85, -4.20)),
+    ("Sandbags_A", (-8.00, 0.47, -6.50)),
+    ("Sandbags_B", (2.00, 0.47, -7.40)),
+]
+OLD_NAMES = [
+    "Apron", "Canopy", "Canopy_Cap", "Canopy_Fascia", "Column_00", "Column_01",
+    "Column_10", "Column_11", "Column_20", "Column_21", "FillCaps", "Island_0",
+    "Island_1", "Kiosk_Body", "Kiosk_DoorHead", "Kiosk_DoorLeaf",
+    "Kiosk_DoorThreshold", "Kiosk_Roof", "Kiosk_SideWin", "Kiosk_WinGlass",
+    "Pump_00", "Pump_01", "Pump_10", "Pump_11", "Pylon_Pole", "Pylon_Sign",
+    "Sandbags_A", "Sandbags_B",
+]
+
+# exact 24.0 x 16.0 x 7.80 bounds, origin centre x/z, min y 0
+_BB_X = (min(p[3][0] - p[2][0] / 2.0 for p in PARTS), max(p[3][0] + p[2][0] / 2.0 for p in PARTS))
+_BB_Z = (min(p[3][2] - p[2][2] / 2.0 for p in PARTS), max(p[3][2] + p[2][2] / 2.0 for p in PARTS))
+_BB_Y = (min(p[3][1] - p[2][1] / 2.0 for p in PARTS), max(p[3][1] + p[2][1] / 2.0 for p in PARTS))
+assert abs(_BB_X[0] + 12.0) < 1e-6 and abs(_BB_X[1] - 12.0) < 1e-6, _BB_X
+assert abs(_BB_Z[0] + 8.0) < 1e-6 and abs(_BB_Z[1] - 8.0) < 1e-6, _BB_Z
+assert abs(_BB_Y[0]) < 1e-6 and abs(_BB_Y[1] - SIGN_TOP) < 1e-6, _BB_Y
+BOUNDS = (round(_BB_X[0], 3), round(_BB_X[1], 3), 0.0, round(_BB_Y[1], 3), round(_BB_Z[0], 3), round(_BB_Z[1], 3))
+SIZE = (round(BOUNDS[1] - BOUNDS[0], 2), round(BOUNDS[5] - BOUNDS[4], 2), round(BOUNDS[3] - BOUNDS[2], 2))
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
-
-
-# DOORS-PASS-5-redrock-fuel: handle, hinges, nosings, brackets, sills/lintels.
-def door_extras(name):
-    boxes = []
-    if name == "Kiosk_DoorLeaf":
-        boxes = [
-            (10.28, 10.36, 1.15, 1.25, -2.17, -2.14),   # handle
-            (9.58, 9.66, 1.55, 1.65, -2.16, -2.14),     # upper hinge
-            (9.58, 9.66, 0.95, 1.05, -2.16, -2.14),     # lower hinge
-        ]
-    elif name == "Kiosk_DoorThreshold":
-        boxes = [
-            (9.45, 9.55, 0.30, 0.33, -2.24, -2.00),
-            (10.45, 10.55, 0.30, 0.33, -2.24, -2.00),
-        ]
-    elif name == "Kiosk_DoorHead":
-        boxes = [
-            (9.40, 9.48, 2.30, 2.44, -2.23, -2.20),
-            (10.52, 10.60, 2.30, 2.44, -2.23, -2.20),
-        ]
-    elif name == "Kiosk_WinGlass":
-        boxes = [
-            (7.15, 8.85, 1.15, 1.20, -2.17, -2.00),
-            (7.15, 8.85, 2.40, 2.45, -2.17, -2.00),
-        ]
-    elif name == "Kiosk_SideWin":
-        boxes = [
-            (6.33, 6.36, 1.15, 1.20, -1.25, 0.05),
-            (6.33, 6.36, 2.40, 2.45, -1.25, 0.05),
-        ]
-    if not boxes:
-        return [], []
-    vs, fs = [], []
-    for (x0, x1, y0, y1, z0, z1) in boxes:
-        v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
-             (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
-        f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
-             (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
-        off = len(vs)
-        vs.extend(v)
-        fs.extend([tuple(off + i for i in face) for face in f])
-    return vs, fs
-
-
-
-# WALLS-PASS-6-redrock-fuel: corner boards, collars, pump caps, sign caps.
-def wall_extras(name):
-    boxes = []
-    if name == "Kiosk_Body":
-        for sx in (-1, 1):
-            for sz in (-1, 1):
-                x0 = 6.44 if sx < 0 else 11.44
-                x1 = 6.56 if sx < 0 else 11.56
-                z0 = -2.06 if sz < 0 else 1.94
-                z1 = -1.94 if sz < 0 else 2.06
-                boxes.append((x0, x1, 0.20, 3.00, z0, z1))
-    elif name.startswith("Column_"):
-        cx = (-7.5, 0.0, 7.5)[int(name[-2])]
-        cz = (-4.5, 4.5)[int(name[-1])]
-        boxes = [
-            (cx - 0.19, cx + 0.19, 0.20, 0.32, cz - 0.19, cz + 0.19),
-            (cx - 0.19, cx + 0.19, 4.63, 4.75, cz - 0.19, cz + 0.19),
-        ]
-    elif name.startswith("Pump_"):
-        cx = (-4.2, 4.2)[int(name[-2])]
-        cz = (-0.8, 0.8)[int(name[-1])]
-        boxes = [(cx - 0.37, cx + 0.37, 2.34, 2.42, cz - 0.27, cz + 0.27)]
-    elif name == "Pylon_Pole":
-        boxes = [(-11.19, -10.81, 0.20, 0.32, -7.19, -6.81)]
-    elif name == "Pylon_Sign":
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                x0 = -11.82 if sx < 0 else -10.30
-                x1 = -11.70 if sx < 0 else -10.18
-                y0 = 3.20 if sy < 0 else 4.68
-                y1 = 3.32 if sy < 0 else 4.80
-                boxes.append((x0, x1, y0, y1, -7.12, -6.88))
-    if not boxes:
-        return [], []
-    vs, fs = [], []
-    for (x0, x1, y0, y1, z0, z1) in boxes:
-        v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
-             (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
-        f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
-             (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
-        off = len(vs)
-        vs.extend(v)
-        fs.extend([tuple(off + i for i in face) for face in f])
-    return vs, fs
-
-
-
-
-# GROUND-PASS-7-redrock-fuel: apron joints, island kerbs, sandbag straps, fillcap lips.
-def ground_extras(name):
-    boxes = []
-    if name == "Apron":
-        for x in (-6.0, 0.0, 6.0):
-            boxes.append((x - 0.06, x + 0.06, 0.20, 0.24, -7.6, 7.6))
-        for z in (-2.67, 2.67):
-            boxes.append((-11.6, 11.6, 0.20, 0.24, z - 0.06, z + 0.06))
-    elif name in ("Island_0", "Island_1"):
-        cx = -4.2 if name.endswith("0") else 4.2
-        boxes = [
-            (cx - 0.36, cx + 0.36, 0.44, 0.50, -1.50, -1.38),
-            (cx - 0.36, cx + 0.36, 0.44, 0.50, 1.38, 1.50),
-        ]
-    elif name == "Sandbags_A":
-        boxes = [
-            (-8.90, -8.70, 0.70, 0.74, -6.78, -6.22),
-            (-7.30, -7.10, 0.70, 0.74, -6.78, -6.22),
-        ]
-    elif name == "Sandbags_B":
-        boxes = [
-            (1.10, 1.30, 0.70, 0.74, -7.68, -7.12),
-            (2.70, 2.90, 0.70, 0.74, -7.68, -7.12),
-        ]
-    elif name == "FillCaps":
-        boxes = [
-            (-1.40, -1.32, 0.32, 0.38, 6.30, 7.30),
-            (1.32, 1.40, 0.32, 0.38, 6.30, 7.30),
-        ]
-    if not boxes:
-        return [], []
-    vs, fs = [], []
-    for (x0, x1, y0, y1, z0, z1) in boxes:
-        v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
-             (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
-        f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
-             (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
-        off = len(vs)
-        vs.extend(v)
-        fs.extend([tuple(off + i for i in face) for face in f])
-    return vs, fs
-
+assert len(PART_BY_NAME) == len(PARTS), "duplicate part name"
 DETAIL_PARTS = []
 HULL_PARTS = [p[0] for p in PARTS]
+HULL_TRIS = sum(p[5] for p in PARTS)
 GROUPS = ["Paint"]
-NODE_NAME = {"Paint": "RedrockFuel_Paint"}
-PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
+NODE_NAME = {"Paint": PREFIX + "_Paint"}
+INK_NAME = PREFIX + "_ink"
+PRESERVED = [PREFIX + "_" + p[0] for p in PARTS] + [PREFIX + "_" + e[0] for e in EXTRA_EMPTIES]
+assert len(PRESERVED) == len(set(PRESERVED))
+for _old in OLD_NAMES:
+    assert _old in PART_BY_NAME or _old in [e[0] for e in EXTRA_EMPTIES], _old
 
-TILE_PX = {
-    "Apron": 256, "Canopy": 256, "Canopy_Fascia": 256, "Kiosk_Body": 256,
-    "Canopy_Cap": 192, "Kiosk_Roof": 192,
-    "Pump_00": 192, "Pump_01": 192, "Pump_10": 192, "Pump_11": 192,
-    "Kiosk_DoorLeaf": 160, "Pylon_Sign": 160, "Kiosk_WinGlass": 160,
-    "Sandbags_A": 160, "Sandbags_B": 160,
-    "Island_0": 96, "Island_1": 96, "Kiosk_SideWin": 96, "FillCaps": 96,
-    "Pylon_Pole": 96, "Kiosk_DoorHead": 96,
-    "Column_00": 64, "Column_01": 64, "Column_10": 64,
-    "Column_11": 64, "Column_20": 64, "Column_21": 64, "Kiosk_DoorThreshold": 64,
+
+def _auto_tiles():
+    """Tile pixel size = aspect of each part's largest UV side group."""
+    def sub(a, b):
+        return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+    def dot(a, b):
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    def cross(a, b):
+        return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+    out = {}
+    for p in PARTS:
+        name, grp, size, pos, col, tris, kind, prm = p
+        vs, fs = gen_prism(prm, pos, size) if kind == "prism" else gen_extrude(prm["pts"], prm["axis"], prm["t0"], prm["t1"], prm.get("seg", 1))
+        nsum = {}
+        faces = []
+        for f in fs:
+            vv = [vs[k] for k in f]
+            nn = cross(sub(vv[1], vv[0]), sub(vv[2], vv[0]))
+            ln = (nn[0] ** 2 + nn[1] ** 2 + nn[2] ** 2) ** 0.5
+            if ln < 1e-12:
+                continue
+            nn = (nn[0] / ln, nn[1] / ln, nn[2] / ln)
+            area = 0.0
+            for k in range(1, len(f) - 1):
+                cr = cross(sub(vs[f[k]], vs[f[0]]), sub(vs[f[k + 1]], vs[f[0]]))
+                area += 0.5 * (dot(cr, cr) ** 0.5)
+            ax, ay, az = abs(nn[0]), abs(nn[1]), abs(nn[2])
+            if ax >= ay and ax >= az:
+                key = ("x", -1 if nn[0] < 0 else 1)
+            elif ay >= az:
+                key = ("y", -1 if nn[1] < 0 else 1)
+            else:
+                key = ("z", -1 if nn[2] < 0 else 1)
+            s0 = nsum.get(key, (0.0, 0.0, 0.0))
+            nsum[key] = (s0[0] + nn[0] * area, s0[1] + nn[1] * area, s0[2] + nn[2] * area)
+            faces.append((f, key, area))
+        sides = {}
+        for f, key, area in faces:
+            sv = nsum[key]
+            sl = (dot(sv, sv)) ** 0.5
+            n = (sv[0] / sl, sv[1] / sl, sv[2] / sl)
+            if abs(n[1]) > 0.999:
+                r, dn = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+            else:
+                dx, dy, dz = -n[0], -n[1], -n[2]
+                rx, rz = -dz, dx
+                rl = (rx * rx + rz * rz) ** 0.5
+                r = (rx / rl, 0.0, rz / rl)
+                dn = (dy * r[2] - dz * r[1], dz * r[0] - dx * r[2], dx * r[1] - dy * r[0])
+            pts = [(dot(vs[k], r), dot(vs[k], dn)) for k in f]
+            sides.setdefault(key, []).append((area, pts))
+        best = None
+        for key, fl in sides.items():
+            av = [q[0] for _a, pts in fl for q in pts]
+            bv = [q[1] for _a, pts in fl for q in pts]
+            aw, ah = max(av) - min(av), max(bv) - min(bv)
+            ar = sum(a for a, _p in fl)
+            if best is None or ar > best[0]:
+                best = (ar, aw, ah)
+        _ar, aw, ah = best
+        ratio = aw / max(ah, 1e-9)
+        s_ar = max(ratio, 1.0 / ratio)
+        short = max(16, int(round(112.0 / s_ar)))
+        long_ = min(192, int(round(short * s_ar)))
+        if ratio >= 1.0:
+            w, h = long_, short
+        else:
+            w, h = short, long_
+        out[name] = (w, h)
+    return out
+
+
+TILE_PX = _auto_tiles()
+for _p in PARTS:
+    TILE_PX.setdefault(_p[0], (48, 48))
+assert set(TILE_PX) == set(PART_BY_NAME), (sorted(set(TILE_PX) ^ set(PART_BY_NAME)))
+assert all(min(TILE_PX[n]) >= 8 for n in TILE_PX)
+
+STAGES = {
+    1: ["Canopy_Roof", "Canopy_Fascia", "Canopy_Fascia_Back", "Canopy_Fascia_Left",
+        "Canopy_Fascia_Right", "Canopy", "Canopy_Light_0", "Canopy_Light_1",
+        "Canopy_Light_2", "Canopy_Light_3", "Canopy_Emblem", "Store_Roof", "Store_Gutter"],
+    2: ["Store_Door_Threshold", "Store_Door_L", "Store_Door_R", "Store_Door_Head",
+        "Store_Door_MidRail_L", "Store_Door_MidRail_R", "Store_Door_Handle_L",
+        "Store_Door_Handle_R", "Store_Window_L", "Store_Window_R", "Store_Window_E",
+        "Store_Window_W1", "Store_Window_W2", "Store_Window_B", "Store_Window_B_Sill",
+        "Store_Lamp_F1", "Store_Lamp_F1_Drop", "Store_Lamp_F1_Arm",
+        "Store_Lamp_F2", "Store_Lamp_F2_Drop", "Store_Lamp_F2_Arm",
+        "Store_Lamp_B", "Store_Lamp_B_Drop", "Store_Lamp_B_Arm"],
+    3: ["Store_Body", "Wainscot_F_L", "Wainscot_F_R", "Wainscot_E", "Wainscot_W", "Wainscot_B",
+        "Column_00", "Column_20", "Column_Plinth_0", "Column_Plinth_1",
+        "Island_0", "Island_1", "Pump_00", "Pump_10",
+        "Pump_Hose_00_A", "Pump_Nozzle_00_A", "Pump_Hose_00_B", "Pump_Nozzle_00_B",
+        "Pump_Hose_10_A", "Pump_Nozzle_10_A", "Pump_Hose_10_B", "Pump_Nozzle_10_B",
+        "Bollard_0", "Bollard_1", "Bollard_2", "Bollard_3",
+        "Pylon_Base", "Pylon_Pole", "Pylon_Sign", "Pylon_Sign_Mid", "Pylon_Sign_Low",
+        "Downspout_0", "Downspout_1", "Downspout_Shoe_0", "Downspout_Shoe_1"],
+    4: ["Apron"],
 }
+assert sorted(n for g in STAGES.values() for n in g) == sorted(PART_BY_NAME), \
+    (sorted(set(n for g in STAGES.values() for n in g) ^ set(PART_BY_NAME)))
+
+
+def _wh(name):
+    s = TILE_PX[name]
+    return s if isinstance(s, tuple) else (s, s)
 
 
 def tile_rects():
-    """Shelf-pack the 28 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
-    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
+    order = sorted(PARTS, key=lambda p: (-max(_wh(p[0])), -_wh(p[0])[0] * _wh(p[0])[1], p[0]))
     rects = {}
-    x = 2
-    y = 2
-    row_h = 0
+    heights = [2] * ATLAS
     for p in order:
-        s = TILE_PX[p[0]]
-        if x + s > ATLAS - 2:
-            x = 2
-            y += row_h + 4
-            row_h = 0
-        rects[p[0]] = (x, y, x + s, y + s)
-        x += s + 4
-        row_h = max(row_h, s)
-    if y + row_h > ATLAS:
-        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+        w, h = _wh(p[0])
+        best_x, best_y = None, None
+        for x in range(2, ATLAS - w - 1):
+            y = max(heights[x:x + w])
+            if best_y is None or y < best_y:
+                best_x, best_y = x, y
+                if y == 2:
+                    break
+        if best_x is None or best_y + h > ATLAS:
+            raise RuntimeError("atlas overflow: %s %dx%d y %s" % (p[0], w, h, best_y))
+        rects[p[0]] = (best_x, best_y, best_x + w, best_y + h)
+        for x in range(best_x, best_x + w):
+            heights[x] = best_y + h + 2
+    if max(heights) > ATLAS:
+        raise RuntimeError("atlas overflow: %d" % max(heights))
     return rects
 
 
 if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
-    print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 28 and tot == 5168 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
-    assert len(TILE_PX) == 28 and set(TILE_PX) == set(PART_BY_NAME)
     r = tile_rects()
-    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
+    area = sum((v[2] - v[0]) * (v[3] - v[1]) for v in r.values())
+    print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()), "area", area, "fill %.1f%%" % (100.0 * area / (ATLAS * ATLAS)))
+    for g, names in STAGES.items():
+        print("stage", g, len(names), "tris", sum(PART_BY_NAME[n][5] for n in names))
+    print("bounds", BOUNDS, "size", SIZE)
