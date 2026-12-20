@@ -1,0 +1,17 @@
+==============================================================================
+MODEL AUDIT  file=country-church.blend  meshes=65 (body=64 ink=1)  class=building  glb=C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb
+==============================================================================
+PASS  R01_symmetry_sides       L parts=8 R parts=8 pairs_ok=8 max_mirror_err=0.0000 m tol=0.010 m wrong_side_or_missing=0
+PASS  R02_no_duplicate_parts   parts=64 duplicates=0 tol=0.010 m
+PASS  R03_expected_parts       expected=64 present=64 missing=0
+PASS  R04_no_floating_parts    parts=64 connected_to_body=64 floating=0 gap_tol=0.020 m
+PASS  R05_no_zero_area_faces   zero_area_faces=0 faces_total=4780 threshold=1e-08 m2
+PASS  R06_triangle_cap         tris=9132 cap=15000 over=0 target=10000 body=4566 ink=4566 class=building (Ordinary buildings)
+PASS  R07_size_within_10pct    X_width 15.000/15.000 (+0.0%) Y_length 21.000/21.000 (+0.0%) Z_height 12.000/12.000 (+0.0%) max_dev=0.0% tol=10%
+PASS  R08_ground_contact_zero  min_z=+0.0000 m tol=+/-0.010 m body_only=yes
+PASS  R09_materials_max_2      materials=2 max=2 names=[mat_country-church.002, ink.003] faces_without_material=0
+PASS  R10_glb_file_size        glb_bytes=703876 cap=2621440 (2.50 MB) over=0 file=country-church.glb class=building
+PASS  R11_plain_glb_no_draco   gltf=2.0 used=[KHR_materials_specular] required=[] forbidden=[] external_uris=0 glass_tris=0 glb=[] glass_match=yes
+------------------------------------------------------------------------------
+SUMMARY: PASS - 11 of 11 rules passed
+==============================================================================

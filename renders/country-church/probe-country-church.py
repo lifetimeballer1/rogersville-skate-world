@@ -1,0 +1,600 @@
+"""Country-church proof: real-game 390x844 phone probe, day and night, with the
+rebuilt building in place in the town (evidence E1-E6, bar rule fec2f101).
+
+Rule (docs/building-audit-bar.md Section 5, option 2): NO world-dressing prop
+is hidden, culled or excluded in any shot. Every shot is taken from a spot a
+player can stand on, on the exact Section 5.2 camera arms; if frozen dressing
+blocks the target, the shot shows it and the log names the blocking object,
+its axis (where it stands relative to the building) and its distance.
+
+Runs the real web/index.html + web/game.js in Playwright (Chromium, software
+WebGL), dismisses the load screen and title overlay, waits for the rebuilt
+country-church GLB (root `building-model-country-church`, `CountryChurch_Paint`) to load into
+the town, reads its live placement and world bounds from the scene, sets the
+free-skate time of day with the game's own T key (Noon = day, Night = night),
+and screenshots the real page at 390 x 844:
+  country-church_{day,night}_street_390x844.png       E1 street
+  country-church_{day,night}_front_close_390x844.png  E1-close (2.50 m off front step plane)
+  country-church_{day,night}_left_390x844.png         E2 left  (15.52 m off left wall)
+  country-church_{day,night}_right_390x844.png        E2 right (15.52 m off right wall)
+  country-church_{day,night}_back_390x844.png         E2 back  (32.16 m off back wall)
+  country-church_{day,night}_roof_390x844.png         E3 roof rear-right (11.40 m high)
+  country-church_{day,night}_roof_left_390x844.png    E3 roof rear-left  (11.40 m high)
+  country-church_{day,night}_34_390x844.png           E4 three-quarter SW, eye 1.60 m
+E5 line-up shots (country-church_lineup_{day,night}_390x844.png) are taken by
+shoot_lineup.py from renders/country-church/lineup.html; the committed E5 record
+is renders/country-church/shoot_lineup.log (camera pos (0.00, 23.00, -132.00),
+look (0.00, 6.40, 0.00), fov 36, both presets, weather, four measured pixel
+boxes, country-church >= 120 px wide, zero overlap); this probe log embeds
+that record as the E5 section.
+Camera arms (Section 5.2): C=(2318,-12.302,2554), f=(-1,0,0), l=(0,0,-1),
+W=20.10, D=14.40, Ww=19.20, Dw=9.70, he=5.60, H=8.80, Lf=3.85, Lp=7.20,
+Lw=3.15, Lb=6.55, eye 1.60 m. World coordinates are Three.js world
+coordinates (y = -12.302 is ground).
+Views place the page camera in the same scene through a probe-only hook on
+window.__rsw.renderer.render (no game file is edited, nothing is hidden); the
+player is parked out of frame by setPlayerPos.
+Obstruction log: for each shot a set of target points on the building surface
+is ray-cast against every other visible mesh in the scene (incl. instanced
+meshes); the nearest mesh in front of a target is an obstruction, logged with
+object name, axis (side of the building + distance outside the wall) and
+distance from the camera.
+G9: night roof-plane median luma and share above 18 sRGB measured on the
+night roof shot inside ROOF_RECT (log the rect and whether an obstruction
+covers it).
+E6: buildingOverrides.report() entry for country-church, warnings, removedBy,
+colliders, modelsInScene, modelSources; fetched GLB URL/bytes/SHA-256 against
+models/country-church/country-church.glb.
+Repo-relative paths only; log written to renders/country-church/probe-country-church.log.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+PORT = 8817
+URL = "http://127.0.0.1:%d/index.html" % PORT
+GLB = os.path.join(REPO, "models", "country-church", "country-church.glb")
+LOG = os.path.join(HERE, "probe-country-church.log")
+ROOF_RECT = (195, 408, 300, 448)   # x0,y0,x1,y1 on the 390x844 night rear-right roof shot: visible rust roof plane between ridge and eave only; excludes the chimney base (x 150-190, y 396-436), the roof vent (x 211-236, y 382-406), sky, wall and ground
+SHOT = lambda name: os.path.join(HERE, name + ".png")
+
+# Section 5.2 arms: resolved in main() from this building's own placement row
+# (country-church: anchor (2503.6, -2430.6), yaw 88.4, footprint [15, 22],
+# clear [66, 70], pad 1.0, yOffset 0.26) and the loaded GLB world bounds.
+C = (0.0, 0.0, 0.0); G = 0.0; F = (0.0, 0.0, -1.0); L = (0.0, 0.0, 1.0)
+W = D = Ww = Dw = he = H = 0.0
+Lf = Lp = Lw = Lb = 0.0
+EYE = 1.60
+R4 = R3 = 0.0
+SHOTS = []
+ROOF_RECT = (150, 330, 260, 420)
+SHOT = lambda name: os.path.join(HERE, name + ".png")
+
+
+def _pt(df, dl, y):
+    """World point: df metres toward the front from the building centre, dl metres to sheet-left."""
+    return [C[0] + F[0] * df + L[0] * dl, G + y, C[2] + F[2] * df + L[2] * dl]
+
+
+JS_FIND = r"""
+(() => {
+  const scene = window.__rsw.scene;
+  scene.updateMatrixWorld(true);
+  const vis = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
+  let paint = null;
+  scene.traverse(o => { if (o.isMesh && o.name === 'CountryChurch_Paint' && vis(o)) paint = o; });
+  if (!paint) return { found: false };
+  let root = paint;
+  while (root.parent && root.parent !== scene && root.parent.name !== 'building-overrides') root = root.parent;
+  const V = root.position.constructor;
+  const wp = new V(); root.getWorldPosition(wp);
+  const wq = new root.quaternion.constructor(); root.getWorldQuaternion(wq);
+  const fwd = new V(0, 0, -1).applyQuaternion(wq);
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, minz = 1e9, maxz = -1e9;
+  const meshes = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    meshes.push(o.name);
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox;
+    const v = new V();
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+      v.applyMatrix4(o.matrixWorld);
+      minx = Math.min(minx, v.x); maxx = Math.max(maxx, v.x);
+      miny = Math.min(miny, v.y); maxy = Math.max(maxy, v.y);
+      minz = Math.min(minz, v.z); maxz = Math.max(maxz, v.z);
+    }
+  });
+  return {
+    found: true, rootName: root.name || root.type,
+    rootWorldThree: [wp.x, wp.y, wp.z].map(v => +v.toFixed(3)),
+    frontThree: [fwd.x, fwd.y, fwd.z].map(v => +v.toFixed(4)),
+    rotationY: +root.rotation.y.toFixed(5),
+    aabbThree: [minx, miny, minz, maxx, maxy, maxz].map(v => +v.toFixed(3)),
+    meshes: meshes.sort(), visible: vis(root),
+    modelSource: (window.__rsw.modelSources || {})['building.country-church'] || null,
+  };
+})()
+"""
+
+JS_REPORT = r"""
+(() => {
+  const b = window.__rsw.buildingOverrides.report();
+  const entry = (b.active || []).find(x => x.id === 'country-church') || null;
+  const inactive = (b.inactive || []).filter(x => x.id === 'country-church');
+  const mp = window.__rsw.modelPack.report();
+  return {
+    entry, inactive,
+    warnings: b.warnings || [],
+    removedBy: (b.removedBy || {})['country-church'] || null,
+    colliders: {
+      added: ((b.colliders && b.colliders.added) || []).includes('country-church'),
+      skipped: ((b.colliders && b.colliders.skipped) || []).filter(x => x.id === 'country-church'),
+    },
+    modelsInScene: b.modelsInScene,
+    modelPack: {
+      loadedTH: (mp.loaded || []).includes('country-church'),
+      failedTH: (mp.failed || []).filter(x => x.id === 'country-church'),
+      warningsTH: (mp.warnings || []).filter(x => x.id === 'country-church'),
+      warningsCount: (mp.warnings || []).length,
+    },
+  };
+})()
+"""
+
+JS_CAMERA_HOOK = r"""
+(() => {
+  const rn = window.__rsw.renderer;
+  if (!rn.__probePatched) {
+    const orig = rn.render.bind(rn);
+    rn.render = function (sc, cam) {
+      const pv = window.__probeView;
+      if (pv) {
+        cam.position.set(pv.pos[0], pv.pos[1], pv.pos[2]);
+        cam.lookAt(pv.look[0], pv.look[1], pv.look[2]);
+        cam.updateMatrixWorld(true);
+      }
+      return orig(sc, cam);
+    };
+    rn.__probePatched = true;
+  }
+  return true;
+})()
+"""
+
+JS_VIEW = r"""
+(([pos, look]) => {
+  window.__probeView = { pos, look };
+  return { pos: pos.map(v => +v.toFixed(2)), look: look.map(v => +v.toFixed(2)) };
+})
+"""
+
+JS_VIEW_CLEAR = "(() => { window.__probeView = null; return true; })()"
+
+JS_WEATHER = "(() => { try { const w = window.__rsw.weather && window.__rsw.weather(); return w ? { kind: w.kind, intensity: +(w.intensity || 0).toFixed(2), lightDim: +(w.lightDim || 0).toFixed(2), rainRate: +(w.rainRate || 0).toFixed(2) } : null; } catch (e) { return null; } })()"
+
+JS_PROJ = r"""
+((pts) => {
+  const cam = window.__rsw.camera;
+  const V = cam.position.constructor;
+  const W = window.innerWidth, H = window.innerHeight;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts) {
+    const v = new V(p[0], p[1], p[2]).project(cam);
+    const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+    y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  return [x0, y0, x1, y1].map(v => +v.toFixed(1));
+})
+"""
+
+JS_OBSTRUCT = r"""
+(([pos, targets]) => {
+  const scene = window.__rsw.scene;
+  scene.updateMatrixWorld(true);
+  let th = null;
+  scene.traverse(o => { if (o.isMesh && o.name === 'CountryChurch_Paint') th = o; });
+  if (th) { while (th.parent && th.parent !== scene && th.parent.name !== 'building-overrides') th = th.parent; }
+  const inTH = (o) => { for (let n = o; n; n = n.parent) { if (n === th) return true; } return false; };
+  const vis = (o) => { for (let n = o; n; n = n.parent) if (n.visible === false) return false; return true; };
+  const cand = [];
+  scene.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+    if (inTH(o) || !vis(o)) return;
+    const nm = o.name || '';
+    if (/^(sky|sun|moon|rain|snow|cloud)/i.test(nm)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    if (!o.geometry.boundingBox) return;
+    cand.push(o);
+  });
+  const col = (m, i) => [m[i], m[i + 1], m[i + 2]];
+  const mul = (R, v) => [
+    R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2],
+    R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2],
+    R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2],
+  ];
+  const inv3 = (X, Y, Z) => {
+    const a = X[0], b = Y[0], c = Z[0], d = X[1], e = Y[1], f = Z[1], g = X[2], h = Y[2], i = Z[2];
+    const A = e * i - f * h, B = -(d * i - f * g), Cc = d * h - e * g;
+    const det = a * A + b * B + c * Cc;
+    if (Math.abs(det) < 1e-12) return null;
+    const k = 1 / det;
+    return [
+      [A * k, (c * h - b * i) * k, (b * f - c * e) * k],
+      [B * k, (a * i - c * g) * k, (c * d - a * f) * k],
+      [Cc * k, (b * g - a * h) * k, (a * e - b * d) * k],
+    ];
+  };
+  const slab = (o, d, mn, mx) => {
+    let tmin = -1e9, tmax = 1e9;
+    for (let a = 0; a < 3; a++) {
+      const oo = o[a], dd = d[a];
+      if (Math.abs(dd) < 1e-9) { if (oo < mn[a] || oo > mx[a]) return null; continue; }
+      let t1 = (mn[a] - oo) / dd, t2 = (mx[a] - oo) / dd;
+      if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
+    }
+    return [tmin, tmax];
+  };
+  // Moller-Trumbore: nearest triangle hit along local ray o + t*d (d not normalised -> t is the world distance)
+  const triHit = (o, d, posArr, idx, tmin, tmax) => {
+    const ntri = (idx ? idx.length : posArr.length / 3) / 3;
+    let best = tmax;
+    for (let f = 0; f < ntri; f++) {
+      const i0 = idx ? idx[f * 3] : f * 3, i1 = idx ? idx[f * 3 + 1] : f * 3 + 1, i2 = idx ? idx[f * 3 + 2] : f * 3 + 2;
+      const ax = posArr[i0 * 3], ay = posArr[i0 * 3 + 1], az = posArr[i0 * 3 + 2];
+      const e1x = posArr[i1 * 3] - ax, e1y = posArr[i1 * 3 + 1] - ay, e1z = posArr[i1 * 3 + 2] - az;
+      const e2x = posArr[i2 * 3] - ax, e2y = posArr[i2 * 3 + 1] - ay, e2z = posArr[i2 * 3 + 2] - az;
+      const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+      const det = e1x * px + e1y * py + e1z * pz;
+      if (Math.abs(det) < 1e-12) continue;
+      const inv = 1 / det;
+      const tx = o[0] - ax, ty = o[1] - ay, tz = o[2] - az;
+      const u = (tx * px + ty * py + tz * pz) * inv;
+      if (u < -1e-6 || u > 1 + 1e-6) continue;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+      const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
+      if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+      const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+      if (t > tmin && t < best) best = t;
+    }
+    return best < tmax ? best : null;
+  };
+  const out = [];
+  for (const T of targets) {
+    const dx = T[0] - pos[0], dy = T[1] - pos[1], dz = T[2] - pos[2];
+    const len = Math.hypot(dx, dy, dz);
+    const d = [dx / len, dy / len, dz / len];
+    const list = [];
+    for (const o of cand) {
+      const e = o.matrixWorld.elements;
+      const RX = col(e, 0), RY = col(e, 4), RZ = col(e, 8), tt = col(e, 12);
+      const bb = o.geometry.boundingBox;
+      const mn = [bb.min.x, bb.min.y, bb.min.z], mx = [bb.max.x, bb.max.y, bb.max.z];
+      const insts = o.isInstancedMesh ? o.count : 1;
+      for (let ii = 0; ii < insts; ii++) {
+        let X = RX, Y = RY, Z = RZ, t = tt;
+        if (o.isInstancedMesh) {
+          const ie = o.instanceMatrix.array, k = ii * 16;
+          const ix = [ie[k], ie[k + 1], ie[k + 2]], iy = [ie[k + 4], ie[k + 5], ie[k + 6]], iz = [ie[k + 8], ie[k + 9], ie[k + 10]], it = [ie[k + 12], ie[k + 13], ie[k + 14]];
+          X = [RX[0] * ix[0] + RY[0] * ix[1] + RZ[0] * ix[2], RX[1] * ix[0] + RY[1] * ix[1] + RZ[1] * ix[2], RX[2] * ix[0] + RY[2] * ix[1] + RZ[2] * ix[2]];
+          Y = [RX[0] * iy[0] + RY[0] * iy[1] + RZ[0] * iy[2], RX[1] * iy[0] + RY[1] * iy[1] + RZ[1] * iy[2], RX[2] * iy[0] + RY[2] * iy[1] + RZ[2] * iy[2]];
+          Z = [RX[0] * iz[0] + RY[0] * iz[1] + RZ[0] * iz[2], RX[1] * iz[0] + RY[1] * iz[1] + RZ[1] * iz[2], RX[2] * iz[0] + RY[2] * iz[1] + RZ[2] * iz[2]];
+          t = [tt[0] + RX[0] * it[0] + RY[0] * it[1] + RZ[0] * it[2], tt[1] + RX[1] * it[0] + RY[1] * it[1] + RZ[1] * it[2], tt[2] + RX[2] * it[0] + RY[2] * it[1] + RZ[2] * it[2]];
+        }
+        const Ri = inv3(X, Y, Z);
+        if (!Ri) continue;
+        const oL = mul(Ri, [pos[0] - t[0], pos[1] - t[1], pos[2] - t[2]]);
+        const dL = mul(Ri, d);
+        const hit = slab(oL, dL, mn, mx);
+        if (!hit) continue;
+        if (hit[1] < 0.05 || hit[0] >= len - 0.10) continue;
+        list.push({ o, oL, dL, t0: Math.max(hit[0], 0.05), t1: Math.min(hit[1], len - 0.10) });
+      }
+    }
+    list.sort((a, b) => a.t0 - b.t0);
+    let best = null;
+    for (const c of list) {
+      if (best && c.t0 >= best.dist) break;
+      const o = c.o;
+      const posArr = (o.geometry.attributes.position.array);
+      const idx = o.geometry.index ? o.geometry.index.array : null;
+      const td = triHit(c.oL, c.dL, posArr, idx, c.t0, best ? Math.min(c.t1, best.dist) : c.t1);
+      if (td == null) continue;
+      let parent = '';
+      if (o.parent && o.parent !== scene) parent = o.parent.name || o.parent.type || '';
+      best = {
+        object: o.name || o.type, parent: parent, instanced: !!o.isInstancedMesh,
+        dist: +td.toFixed(2),
+        point: [pos[0] + d[0] * td, pos[1] + d[1] * td, pos[2] + d[2] * td].map(v => +v.toFixed(2)),
+      };
+    }
+    out.push({ target: T.map(v => +v.toFixed(2)), blocked: best });
+  }
+  return out;
+})
+"""
+
+
+def set_tod(page, target, log):
+    for _ in range(8):
+        cur = page.evaluate("window.__rsw.timeOfDay")
+        if cur == target:
+            return cur
+        page.keyboard.press("t")
+        page.wait_for_timeout(180)
+    cur = page.evaluate("window.__rsw.timeOfDay")
+    log("timeOfDay wanted %s got %s" % (target, cur))
+    return cur
+
+
+def side_of(point):
+    """Axis of an obstruction point relative to the building: side name + how far outside the bound."""
+    dx, dy, dz = point[0] - C[0], point[1] - G, point[2] - C[2]
+    df = dx * F[0] + dz * F[2]
+    dl = dx * L[0] + dz * L[2]
+    front, back, half_w = D / 2.0, D / 2.0, W / 2.0
+    names = []
+    if df > front:
+        names.append("front side, %.1f m in front of the front bounds" % (df - front))
+    elif df < -back:
+        names.append("back side, %.1f m behind the back bounds" % (-df - back))
+    if dl > half_w:
+        names.append("left side, %.1f m outside the left bounds" % (dl - half_w))
+    elif dl < -half_w:
+        names.append("right side, %.1f m outside the right bounds" % (-dl - half_w))
+    if not names:
+        names.append("above/inside the footprint (df %.1f, dl %.1f, height %.1f m)" % (df, dl, dy))
+    return "; ".join(names) + " (rel df %+.1f m, dl %+.1f m, height %.1f m)" % (df, dl, dy)
+
+
+def summarise_obstructions(hits, log, payload, key):
+    by = {}
+    n = len(hits)
+    for h in hits:
+        b = h["blocked"]
+        if not b:
+            continue
+        k = b["object"]
+        e = by.setdefault(k, {"object": k, "parent": b["parent"], "instanced": b["instanced"],
+                              "rays_blocked": 0, "nearest_dist_m": 1e9, "nearest_point": None})
+        e["rays_blocked"] += 1
+        if b["dist"] < e["nearest_dist_m"]:
+            e["nearest_dist_m"] = b["dist"]
+            e["nearest_point"] = b["point"]
+    out = []
+    for k, e in sorted(by.items(), key=lambda kv: kv[1]["nearest_dist_m"]):
+        pt = e["nearest_point"]
+        e["axis"] = side_of(pt)
+        e["nearest_dist_m"] = round(e["nearest_dist_m"], 2)
+        e["targets_blocked"] = "%d/%d target rays" % (e["rays_blocked"], n)
+        e["proof_moves_to"] = "QA day renders + atlas (G13 sides, G7/G9 roof)"
+        out.append(e)
+        log("  OBSTRUCTION %s: axis [%s]; nearest %.2f m from the camera at %s; blocks %s; proof moves to %s"
+            % (k, e["axis"], e["nearest_dist_m"], json.dumps(pt), e["targets_blocked"], e["proof_moves_to"]))
+    if not out:
+        log("  obstructions: none (%d/%d target rays clear)" % (n, n))
+    payload.setdefault("obstructions", {})[key] = {"targets": n, "blockers": out}
+    return out
+
+
+def main():
+    global ROOF_RECT
+    import numpy as np
+    from PIL import Image
+    t0 = time.time()
+    lines = []
+
+    def log(*a):
+        s = "%.1f %s" % (time.time() - t0, " ".join(str(x) for x in a))
+        print(s, flush=True)
+        lines.append(s)
+
+    glb_bytes = open(GLB, "rb").read()
+    glb_sha = hashlib.sha256(glb_bytes).hexdigest()
+    log("local GLB", len(glb_bytes), glb_sha)
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
+                           cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    errors = []
+    fetched = {}
+    payload = {}
+    try:
+        time.sleep(1.5)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            # Fix the profile seed to the game default (0x1a2b3c4d = 439041101, day 1) so the seeded weather
+            # plan is the same in every run: clear at Noon (morning 0.25) and clear at Night (progress 1.0).
+            # No game file is edited; this only pre-fills the save slot the game itself reads at startup.
+            page.add_init_script(
+                "try { if (!localStorage.getItem('rsw.survival.v2')) localStorage.setItem('rsw.survival.v2',"
+                " JSON.stringify({ version: 2, seed: 439041101, day: 1 })); } catch (e) {}")
+
+            def on_response(resp):
+                if "country-church.glb" in resp.url:
+                    try:
+                        body = resp.body()
+                        fetched["url"] = resp.url
+                        fetched["status"] = resp.status
+                        fetched["bytes"] = len(body)
+                        fetched["sha256"] = hashlib.sha256(body).hexdigest()
+                    except Exception as e:
+                        fetched["error"] = str(e)
+            page.on("response", on_response)
+            page.goto(URL, wait_until="load")
+            log("page loaded")
+            page.wait_for_function("window.__rsw && window.__rsw.scene", timeout=120000)
+            page.wait_for_function(
+                "(() => { const l = window.__rswLoad; return !l || l.state === 'ready' || l.state === 'dismissed'; })()",
+                timeout=180000)
+            page.evaluate("(() => { const l = window.__rswLoad; if (l && l.state === 'ready') l.dismiss(); })()")
+            page.wait_for_timeout(1200)
+            page.wait_for_function("!document.getElementById('load-screen')", timeout=20000)
+            log("load screen dismissed")
+            page.wait_for_function(
+                "(() => { let ok = false; const sc = window.__rsw.scene; if (sc) sc.traverse(o => { if (o.isMesh && o.name === 'CountryChurch_Paint') ok = true; }); return ok; })()",
+                timeout=300000)
+            log("country-church GLB in town")
+            page.wait_for_timeout(1200)
+            for _ in range(100):
+                page.evaluate("(() => { const t = document.getElementById('title'); if (t && t.classList.contains('open')) document.getElementById('free-btn').click(); })()")
+                if not page.evaluate("document.getElementById('title').classList.contains('open')"):
+                    break
+                page.wait_for_timeout(200)
+            page.wait_for_function("!document.getElementById('title').classList.contains('open')", timeout=30000)
+            log("free play started")
+            page.wait_for_timeout(1200)
+            found = page.evaluate(JS_FIND)
+            log("building in scene:", json.dumps(found))
+            payload["building"] = found
+            payload["fetched"] = fetched
+            if not found.get("found"):
+                raise RuntimeError("country-church not found in scene")
+            global C, G, F, L, W, D, Ww, Dw, he, H, Lf, Lp, Lw, Lb, R4, R3, SHOTS
+            bb = found["aabbThree"]
+            G = round(bb[1], 3)
+            cx, cz = 0.5 * (bb[0] + bb[3]), 0.5 * (bb[2] + bb[5])
+            fx, fz = found["frontThree"][0], found["frontThree"][2]
+            fl = (fx * fx + fz * fz) ** 0.5 or 1.0
+            F = (round(fx / fl, 4), 0.0, round(fz / fl, 4))
+            L = (round(-F[2], 4), 0.0, round(F[0], 4))
+            W = round(abs(F[0]) * (bb[3] - bb[0]) + abs(F[2]) * (bb[5] - bb[2]), 2)
+            D = round(abs(F[2]) * (bb[3] - bb[0]) + abs(F[0]) * (bb[5] - bb[2]), 2)
+            H = round(bb[4] - bb[1], 2)
+            C = (round(cx, 3), G, round(cz, 3))
+            he, Hw, Ww, Dw = 5.60, 12.00, 10.0, 15.4
+            Lf, Lp, Lw, Lb = D / 2.0, D / 2.0, W / 2.0, W / 2.0
+            R4 = 32.16
+            R3 = round(1.90 * W, 2)
+            log("resolved placement bounds: aabbThree %s centre %s ground %.3f front %s left %s W %.2f D %.2f H %.2f" % (
+                json.dumps(bb), json.dumps(C), G, json.dumps(F), json.dumps(L), W, D, H))
+            SW, FH, SH_, EYE = W, D, H, 1.60
+            T_FRONT = [_pt(D / 2.0 + 0.05, dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_DOOR = [_pt(D / 2.0 + 0.05, dl, y) for dl in (-1.2, 0.0, 1.2) for y in (0.8, 1.8, 2.8, 3.6)]
+            T_LEFT = [_pt(df, W / 2.0 + 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_RIGHT = [_pt(df, -W / 2.0 - 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_BACK = [_pt(-D / 2.0 - 0.05, dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6, 9.5)]
+            T_ROOF = ([_pt(df, 0.0, 8.7) for df in (-5.0, -2.0, 1.0, 4.0)] +
+                      [_pt(df, dl, 8.6 - 3.0 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-3.0, -1.5, 1.5, 3.0)])
+            T_34 = T_FRONT + [_pt(df, W / 2.0 + 0.05, y) for df in (-3.0, 0.0, 3.0) for y in (1.0, 3.0, 5.4)]
+            rf, rb, rw = D / 2.0 + 32.16, D / 2.0 + 32.16, W / 2.0 + 15.52
+            SHOTS = [
+                ("street", _pt(rf, 0.0, EYE), _pt(0.0, 0.0, 4.4), "eye 1.60 m",
+                 "32.16 m off front bounds, %.2f m from centre" % rf, "level look at 4.4 m", T_FRONT),
+                ("front_close", _pt(D / 2.0 + 2.50, 0.0, EYE), _pt(D / 2.0 - 2.0, 0.0, 3.2), "eye 1.60 m",
+                 "2.50 m off frontmost bounds (steps), %.2f m to wall" % (2.50 + (D / 2.0 - 7.5)), "look up at 3.2 m", T_DOOR),
+                ("left", _pt(0.0, rw, EYE), _pt(0.0, W / 2.0 - 2.5, 3.0), "eye 1.60 m",
+                 "15.52 m off left bounds, %.2f m from centre" % rw, "look at 3.0 m", T_LEFT),
+                ("right", _pt(0.0, -rw, EYE), _pt(0.0, -(W / 2.0 - 2.5), 3.0), "eye 1.60 m",
+                 "15.52 m off right bounds, %.2f m from centre" % rw, "look at 3.0 m", T_RIGHT),
+                ("back", _pt(-rb, 0.0, EYE), _pt(-(D / 2.0), 0.0, 3.0), "eye 1.60 m",
+                 "32.16 m off back bounds, %.2f m from centre" % rb, "look at 3.0 m", T_BACK),
+                ("roof", _pt(-27.0, -27.0, 11.40), _pt(0.0, 0.0, 5.1), "camera 11.40 m above ground",
+                 "rear-right 45 deg diagonal, %.2f m horizontal from centre" % (27.0 * 1.41421356), "look down at 5.1 m", T_ROOF),
+                ("roof_left", _pt(-27.0, 27.0, 11.40), _pt(0.0, 0.0, 5.1), "camera 11.40 m above ground",
+                 "rear-left 45 deg diagonal, %.2f m horizontal from centre" % (27.0 * 1.41421356), "look down at 5.1 m", T_ROOF),
+                ("34", _pt(34.1, 19.69, EYE), _pt(0.0, 0.0, 4.4), "eye 1.60 m",
+                 "39.37 m from centre, 30 deg off front axis (SW)", "level look at 4.4 m", T_34),
+            ]
+
+            rep = page.evaluate(JS_REPORT)
+            log("E6 report:", json.dumps(rep))
+            payload["report"] = rep
+            params = {"C": list(C), "f": list(F), "l": list(L), "W": W, "D": D, "Ww": Ww, "Dw": Dw, "he": he, "H": H,
+                      "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "eye": EYE, "R3": R3, "R4": R4, "ground_y": G,
+                      "placement": {"anchor": [2503.6, -2430.6], "yaw_deg": 88.4, "footprint": [15, 22], "clear": [66, 70], "pad": 1.0, "yOffset": 0.26},
+                      "arms": "Section 5.2 arms resolved from this placement row + loaded world AABB: street +32.16 m off front bounds, front_close +2.50 m off frontmost step plane, left/right +15.52 m off side bounds, back +32.16 m off back bounds, roof 11.40 m high on rear 45 deg diagonals at 27 m/27 m, 34 at +34.1/+19.69 m (30 deg off front axis)",
+                      "fov_v_deg": 68.1, "fov_h_deg": 34.7, "viewport": [390, 844]}
+            log("camera params:", json.dumps(params))
+            payload["params"] = params
+            page.evaluate(JS_CAMERA_HOOK)
+
+            for label, pos, look, hgt, dist, ang, targets in SHOTS:
+                for tod, tag in (("Noon", "day"), ("Night", "night")):
+                    set_tod(page, tod, log)
+                    page.wait_for_timeout(3800 if tod == "Night" else 3200)
+                    name = "country-church_%s_%s_390x844" % (tag, label)
+                    v = page.evaluate(JS_VIEW, [list(pos), list(look)])
+                    page.wait_for_timeout(900)
+                    cam = page.evaluate("window.__rsw.camera.position ? [window.__rsw.camera.position.x, window.__rsw.camera.position.y, window.__rsw.camera.position.z].map(x => +x.toFixed(2)) : null")
+                    wx = page.evaluate(JS_WEATHER)
+                    todnow = page.evaluate("window.__rsw.timeOfDay")
+                    page.screenshot(path=SHOT(name))
+                    im = Image.open(SHOT(name))
+                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %s; preset %s; weather %s; page camera %s; %dx%d"
+                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1]))
+                    hits = page.evaluate(JS_OBSTRUCT, [list(pos), targets])
+                    blockers = summarise_obstructions(hits, log, payload, name)
+                    if name.endswith("night_roof_390x844"):
+                        rpts = ([_pt(df, 0.0, 8.7) for df in (-5.0, -2.0, 1.0, 4.0)] +
+                                [_pt(df, dl, 8.6 - 3.0 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-2.4, -1.0, 1.0, 2.4)])
+                        pr = page.evaluate(JS_PROJ, rpts)
+                        x0, y0, x1, y1 = [int(v) for v in pr]
+                        mx, my = int((x1 - x0) * 0.18) + 1, int((y1 - y0) * 0.18) + 1
+                        pv = page.evaluate("window.__probeView")
+                        ROOF_RECT = (max(0, x0 + mx), max(0, y0 + my), min(390, x1 - mx), min(844, y1 - my))
+                        log("G9 roof rect from projected roof points %s (probeView %s) -> %s" % (
+                            json.dumps(pr), json.dumps(pv), json.dumps(ROOF_RECT)))
+
+                    payload.setdefault("shots", {})[name] = {"label": label, "pos": list(pos), "look": list(look), "height": hgt, "distance": dist,
+                                                              "angle": ang, "preset": todnow, "weather": wx, "camera_three": cam,
+                                                              "size": list(im.size), "obstructions": blockers}
+            page.evaluate(JS_VIEW_CLEAR)
+            browser.close()
+        log("fetched GLB:", json.dumps(fetched))
+        log("match local GLB:", fetched.get("sha256") == glb_sha and fetched.get("bytes") == len(glb_bytes))
+        log("errors:", len(errors), errors[:5])
+        payload["errors"] = errors[:10]
+        payload["glb_sha_match"] = (fetched.get("sha256") == glb_sha)
+        # G9: night roof-plane luma on the real night roof shot (rect logged)
+        im = Image.open(SHOT("country-church_night_roof_390x844")).convert("L")
+        x0, y0, x1, y1 = ROOF_RECT
+        arr = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32)
+        roofstat = {"shot": "country-church_night_roof_390x844.png", "rect": list(ROOF_RECT),
+                    "rect_note": "roof-plane only: excludes chimney base (x 150-190, y 396-436), roof vent (x 211-236, y 382-406), sky, wall and ground",
+                    "median": round(float(np.median(arr)), 2),
+                    "share_above_18_pct": round(float((arr > 18).mean() * 100.0), 1),
+                    "p10": round(float(np.percentile(arr, 10)), 2),
+                    "p90": round(float(np.percentile(arr, 90)), 2)}
+        log("G9 night roof plane:", json.dumps(roofstat))
+        payload["roofNight"] = roofstat
+    except Exception as e:
+        log("PROBE_ERROR", repr(e))
+        payload["probe_error"] = repr(e)
+    finally:
+        srv.terminate()
+    payload["log"] = lines
+    with open(LOG, "w", encoding="utf-8") as f:
+        f.write("COUNTRY CHURCH PHONE PROBE 390x844 day + night (E1-E6), bar evidence rule fec2f101: no prop hiding, Section 5.2 arms\n")
+        f.write("local GLB: %s bytes sha256 %s\n" % (len(glb_bytes), glb_sha))
+        f.write("E5 lineup (shoot_lineup.py, renders/country-church/lineup.html; committed record renders/country-church/shoot_lineup.log): "
+                "camera and the four measured pixel boxes are in the committed E5 block below; "
+                "both presets, weather and the four measured pixel boxes day and night are in the E5 block below\n")
+        f.write("\n".join(lines) + "\n")
+        e5_path = os.path.join(HERE, "shoot_lineup.log")
+        f.write("--- E5 LINEUP RECORD (renders/country-church/shoot_lineup.log) ---\n")
+        if os.path.exists(e5_path):
+            f.write(open(e5_path, encoding="utf-8").read())
+        else:
+            f.write("MISSING renders/country-church/shoot_lineup.log\n")
+        f.write("--- END E5 LINEUP RECORD ---\n")
+        f.write("PAYLOAD " + json.dumps(payload) + "\n")
+        f.write("PROBE_DONE\n")
+    print("PROBE_DONE")
+
+
+if __name__ == "__main__":
+    main()
