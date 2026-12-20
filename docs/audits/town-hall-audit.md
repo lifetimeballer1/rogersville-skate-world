@@ -23,6 +23,10 @@ Bar amended by Section 5 and Section 8.2. Under that ruling:
 - Numbers in this doc that bar Section 5.2 depends on: `C=(2318,-12.302,2554)`; W 20.10, D 14.40, Ww 19.20, Dw 9.70, eave 5.60, H 8.80, Lf 3.85, Lp 7.20, Lw 3.15, Lb 6.55; pediment 3.60. They match bar Section 5.2. Bar Section 5.2 also resolves E1-close to look (2314.85, -9.502, 2554.00) at the front wall centre; that replaces the historical look (2318.00, -9.30, 2554.00) in Section 5.1.
 - Fix-pass-1 score table and region scores (roof 9, doors 10, walls 8, ground 10) stand as the merged record. Verdict stays FAIL until TH-32 and the cheap text/size fixes land.
 
+## Owner ruling (20 Dec 2026) — E5 line-up size gate
+
+Bar Section 5.1 (E5 row), Section 5.2 (town hall) and Section 5.3 now carry the owner ruling (docs PR off `fec2f101`). The 390x844 120 x 100 px size gate applies to the audit target's own evidence shots only. It never applies to the other named buildings in the line-up. **This clause replaces the old per-building 120 x 100 requirement for companions.** The line-up gate is: one camera and one distance for every named building; every named building fully in frame and unobstructed; no building's box overlapping another building's box; the audit target itself at least 120 px wide; every box logged with the camera position, look, height, distance, angle, fov, presets and weather, day and night; lights match the game sky (day about `[-40, 78, -85]`; night about `[42, 60, 78]`, sky `0x0c1826`). A clipped or overlapping building is a real fail; a small companion building is not. The E5 row above scored the town hall itself at 205 x 102 px; companion size is not a fail under this clause.
+
 ## 2. Score table
 
 | Part | Score | Reason |
