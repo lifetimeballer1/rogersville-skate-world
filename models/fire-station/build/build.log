@@ -1,0 +1,1159 @@
+=== STAGE 0 ===
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Corner_L      tris   16 faces  12 vol ok
+part Roof_Corner_R      tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+stage built 56 new parts, col steps [381, 10, 377]
+stage 1 built, objects=56
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_L         tris   40 faces  24 vol ok
+part Ped_Door_R         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+stage built 43 new parts, col steps [290, 0, 290]
+stage 2 built, objects=99
+=== STAGE 3 ===
+part Front_Pier_Corner_L tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=112
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 9 new parts, col steps [50, 1, 49]
+stage 4 built, objects=121
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=1934 src_tris=3384 -> verts=1934 tris=3384 maxdisp=0.0450 clamped=932 grounded=94 dropped_inner=1928
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 224490 bytes (clean single scene FireStation, 244 objects)
+GROUP Paint -> FireStation_Paint parts=121 tris=3384 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 585916 bytes (572.2 KB) sha256=a1f43a6f2ea3db7bfdbe217a0cbb7d44a5919c13e9a990af8382e42886d07ea4
+MANIFEST fire-station bytes 585916
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+stage built 56 new parts, col steps [381, 10, 377]
+stage 1 built, objects=56
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+stage built 43 new parts, col steps [290, 0, 290]
+stage 2 built, objects=99
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=112
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 9 new parts, col steps [50, 1, 49]
+stage 4 built, objects=121
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=1934 src_tris=3384 -> verts=1934 tris=3384 maxdisp=0.0450 clamped=932 grounded=94 dropped_inner=1928
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 224019 bytes (clean single scene FireStation, 244 objects)
+GROUP Paint -> FireStation_Paint parts=121 tris=3384 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 585884 bytes (572.2 KB) sha256=007d261b1541c20ad7c7ece90e2a3658e2fffc8702ac35d4448ed26c38240bbd
+MANIFEST fire-station bytes 585884
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+stage built 56 new parts, col steps [381, 10, 377]
+stage 1 built, objects=56
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+stage built 43 new parts, col steps [290, 0, 290]
+stage 2 built, objects=99
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=112
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 9 new parts, col steps [50, 1, 49]
+stage 4 built, objects=121
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=1934 src_tris=3384 -> verts=1934 tris=3384 maxdisp=0.0450 clamped=932 grounded=94 dropped_inner=1928
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 224876 bytes (clean single scene FireStation, 244 objects)
+GROUP Paint -> FireStation_Paint parts=121 tris=3384 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 585892 bytes (572.2 KB) sha256=1ecfb1fa0daa2ff9a2ce6402f34beefb981557fd0afa9397ceea13ae5cd7b3ab
+MANIFEST fire-station bytes 585892
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+part Low_Vent_W         tris   12 faces   6 vol ok
+stage built 57 new parts, col steps [384, 10, 380]
+stage 1 built, objects=57
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Win_Front_Up_Board tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Downspout_E1_Shoe  tris   12 faces   6 vol ok
+part Downspout_E2_Shoe  tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+part Lintel_Ped         tris   12 faces   6 vol ok
+part Sill_Ped           tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_W3      tris   12 faces   6 vol ok
+part Sill_Win_W3        tris   12 faces   6 vol ok
+part Lintel_Back_Win_1  tris   12 faces   6 vol ok
+part Sill_Back_Win_1    tris   12 faces   6 vol ok
+part Lintel_Back_Win_2  tris   12 faces   6 vol ok
+part Sill_Back_Win_2    tris   12 faces   6 vol ok
+part Lintel_Side_Door_E1 tris   12 faces   6 vol ok
+part Sill_Side_Door_E1  tris   12 faces   6 vol ok
+part Lintel_Side_Door_E2 tris   12 faces   6 vol ok
+part Sill_Side_Door_E2  tris   12 faces   6 vol ok
+part Lintel_Rear_Door_W tris   12 faces   6 vol ok
+part Sill_Rear_Door_W   tris   12 faces   6 vol ok
+part Lintel_Back_Door   tris   12 faces   6 vol ok
+part Sill_Back_Door     tris   12 faces   6 vol ok
+part Win_Front_Up_Lintel tris   12 faces   6 vol ok
+part Win_Front_Up_Sill  tris   12 faces   6 vol ok
+stage built 72 new parts, col steps [382, 0, 382]
+stage 2 built, objects=129
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=142
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E1b_Low       tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Step_E2b_Low       tris   12 faces   6 vol ok
+part Step_Rear_W        tris   12 faces   6 vol ok
+part Step_Back          tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 13 new parts, col steps [62, 1, 61]
+stage 4 built, objects=155
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=2212 src_tris=3804 -> verts=2212 tris=3804 maxdisp=0.0450 clamped=1204 grounded=102 dropped_inner=2142
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 267088 bytes (clean single scene FireStation, 312 objects)
+GROUP Paint -> FireStation_Paint parts=155 tris=3804 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 709608 bytes (693.0 KB) sha256=9d9ec1a8a978d4e024927ac78af4c6c098c2c7f1877bd23a121d5fa4f41d72e5
+MANIFEST fire-station bytes 709608
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+part Low_Vent_W         tris   12 faces   6 vol ok
+stage built 57 new parts, col steps [384, 10, 380]
+stage 1 built, objects=57
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Win_Front_Up_Board tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Downspout_E1_Shoe  tris   12 faces   6 vol ok
+part Downspout_E2_Shoe  tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+part Lintel_Ped         tris   12 faces   6 vol ok
+part Sill_Ped           tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_W3      tris   12 faces   6 vol ok
+part Sill_Win_W3        tris   12 faces   6 vol ok
+part Lintel_Back_Win_1  tris   12 faces   6 vol ok
+part Sill_Back_Win_1    tris   12 faces   6 vol ok
+part Lintel_Back_Win_2  tris   12 faces   6 vol ok
+part Sill_Back_Win_2    tris   12 faces   6 vol ok
+part Lintel_Side_Door_E1 tris   12 faces   6 vol ok
+part Sill_Side_Door_E1  tris   12 faces   6 vol ok
+part Lintel_Side_Door_E2 tris   12 faces   6 vol ok
+part Sill_Side_Door_E2  tris   12 faces   6 vol ok
+part Lintel_Rear_Door_W tris   12 faces   6 vol ok
+part Sill_Rear_Door_W   tris   12 faces   6 vol ok
+part Lintel_Back_Door   tris   12 faces   6 vol ok
+part Sill_Back_Door     tris   12 faces   6 vol ok
+part Win_Front_Up_Lintel tris   12 faces   6 vol ok
+part Win_Front_Up_Sill  tris   12 faces   6 vol ok
+stage built 72 new parts, col steps [382, 0, 382]
+stage 2 built, objects=129
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=142
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E1b_Low       tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Step_E2b_Low       tris   12 faces   6 vol ok
+part Step_Rear_W        tris   12 faces   6 vol ok
+part Step_Back          tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 13 new parts, col steps [62, 1, 61]
+stage 4 built, objects=155
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=2212 src_tris=3804 -> verts=2212 tris=3804 maxdisp=0.0450 clamped=1204 grounded=102 dropped_inner=2142
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 265809 bytes (clean single scene FireStation, 312 objects)
+GROUP Paint -> FireStation_Paint parts=155 tris=3804 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 709560 bytes (692.9 KB) sha256=a99f787f978f619b23ca0b0de8b38f77d4b0b14155986bddffac58e2ea64cc67
+MANIFEST fire-station bytes 709560
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+part Low_Vent_W         tris   12 faces   6 vol ok
+stage built 57 new parts, col steps [384, 10, 380]
+stage 1 built, objects=57
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Win_Front_Up_Board tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Downspout_E1_Shoe  tris   12 faces   6 vol ok
+part Downspout_E2_Shoe  tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+part Lintel_Ped         tris   12 faces   6 vol ok
+part Sill_Ped           tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_W3      tris   12 faces   6 vol ok
+part Sill_Win_W3        tris   12 faces   6 vol ok
+part Lintel_Back_Win_1  tris   12 faces   6 vol ok
+part Sill_Back_Win_1    tris   12 faces   6 vol ok
+part Lintel_Back_Win_2  tris   12 faces   6 vol ok
+part Sill_Back_Win_2    tris   12 faces   6 vol ok
+part Lintel_Side_Door_E1 tris   12 faces   6 vol ok
+part Sill_Side_Door_E1  tris   12 faces   6 vol ok
+part Lintel_Side_Door_E2 tris   12 faces   6 vol ok
+part Sill_Side_Door_E2  tris   12 faces   6 vol ok
+part Lintel_Rear_Door_W tris   12 faces   6 vol ok
+part Sill_Rear_Door_W   tris   12 faces   6 vol ok
+part Lintel_Back_Door   tris   12 faces   6 vol ok
+part Sill_Back_Door     tris   12 faces   6 vol ok
+part Win_Front_Up_Lintel tris   12 faces   6 vol ok
+part Win_Front_Up_Sill  tris   12 faces   6 vol ok
+stage built 72 new parts, col steps [382, 0, 382]
+stage 2 built, objects=129
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=142
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E1b_Low       tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Step_E2b_Low       tris   12 faces   6 vol ok
+part Step_Rear_W        tris   12 faces   6 vol ok
+part Step_Back          tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 13 new parts, col steps [62, 1, 61]
+stage 4 built, objects=155
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=2212 src_tris=3804 -> verts=2212 tris=3804 maxdisp=0.0450 clamped=1204 grounded=102 dropped_inner=2142
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 269739 bytes (clean single scene FireStation, 312 objects)
+GROUP Paint -> FireStation_Paint parts=155 tris=3804 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 674460 bytes (658.7 KB) sha256=c2b9fc1c7756e3e24ddd32f94620db1eab4d5b24c02edcac0877dbb903c43d9d
+MANIFEST fire-station bytes 674460
+BUILD_DONE
+=== STAGE 0 ===
+own scene reset: FireStation objects=0 (all live scenes: ['FireStation'])
+stage 0 scene FireStation ready, live scenes=['FireStation']
+=== STAGE 1 ===
+part Roof_Flat          tris   16 faces  12 vol ok
+part Roof_Wing_A        tris   16 faces  12 vol ok
+part Roof_Wing_B        tris   16 faces  12 vol ok
+part Cornice_F          tris   40 faces  24 vol ok
+part Cornice_B          tris   40 faces  24 vol ok
+part Cornice_W          tris   56 faces  32 vol ok
+part Cornice_E          tris   56 faces  32 vol ok
+part Parapet_F          tris   24 faces  16 vol ok
+part Parapet_B          tris   24 faces  16 vol ok
+part Parapet_W          tris   40 faces  24 vol ok
+part Parapet_E          tris   40 faces  24 vol ok
+part Coping_F           tris   40 faces  24 vol ok
+part Coping_B           tris   40 faces  24 vol ok
+part Coping_W           tris   40 faces  24 vol ok
+part Coping_E           tris   40 faces  24 vol ok
+part Pier_SW_Brick      tris   24 faces  16 vol ok
+part Pier_SW_Coping     tris   24 faces  16 vol ok
+part Centre_Parapet_Brick tris   40 faces  24 vol ok
+part Centre_Parapet_Coping tris   40 faces  24 vol ok
+part Right_Step_Brick   tris   24 faces  16 vol ok
+part Right_Step_Coping  tris   24 faces  16 vol ok
+part Pier_SE_Brick      tris   24 faces  16 vol ok
+part Pier_SE_Coping     tris   24 faces  16 vol ok
+part Tower_Shaft        tris  136 faces  72 vol ok
+part Tower_Band         tris   24 faces  16 vol ok
+part Tower_Deck         tris   12 faces   6 vol ok
+part Tower_Rail_F       tris   12 faces   6 vol ok
+part Tower_Rail_B       tris   12 faces   6 vol ok
+part Tower_Rail_W       tris   12 faces   6 vol ok
+part Tower_Rail_E       tris   12 faces   6 vol ok
+part Tower_MidRail_F    tris   12 faces   6 vol ok
+part Tower_MidRail_B    tris   12 faces   6 vol ok
+part Tower_MidRail_W    tris   12 faces   6 vol ok
+part Tower_MidRail_E    tris   12 faces   6 vol ok
+part Tower_Post_1       tris   12 faces   6 vol ok
+part Tower_Post_2       tris   12 faces   6 vol ok
+part Tower_Post_3       tris   12 faces   6 vol ok
+part Tower_Post_4       tris   12 faces   6 vol ok
+part Tower_Post_5       tris   12 faces   6 vol ok
+part Tower_Post_6       tris   12 faces   6 vol ok
+part Tower_Post_7       tris   12 faces   6 vol ok
+part Tower_Post_8       tris   12 faces   6 vol ok
+part Tower_Drum         tris   28 faces  10 vol ok
+part Tower_Hoop_1       tris   28 faces  10 vol ok
+part Tower_Hoop_2       tris   28 faces  10 vol ok
+part Tower_Hoop_3       tris   28 faces  10 vol ok
+part Tower_RoofPost_1   tris   12 faces   6 vol ok
+part Tower_RoofPost_2   tris   12 faces   6 vol ok
+part Tower_RoofPost_3   tris   12 faces   6 vol ok
+part Tower_RoofPost_4   tris   12 faces   6 vol ok
+part Tower_Roof         tris   16 faces  12 vol ok
+part Tower_Finial_Rod   tris   12 faces   6 vol ok
+part Tower_Finial_Ball  tris   28 faces  10 vol ok
+part Tower_Vent         tris   12 faces   6 vol ok
+part Tower_Hatch        tris   12 faces   6 vol ok
+part Tower_Vent_F       tris   12 faces   6 vol ok
+part Low_Vent_W         tris   12 faces   6 vol ok
+stage built 57 new parts, col steps [384, 10, 380]
+stage 1 built, objects=57
+=== STAGE 2 ===
+part Bay1_Door          tris   72 faces  40 vol ok
+part Bay2_RollDoor      tris   40 faces  24 vol ok
+part Bay2_Wall_A        tris   40 faces  24 vol ok
+part Bay2_Wall_B        tris   40 faces  24 vol ok
+part Bay2_Back          tris   40 faces  24 vol ok
+part Bay2_Ceiling       tris   24 faces  16 vol ok
+part Truck_Body         tris   40 faces  24 vol ok
+part Ped_Door_A         tris   40 faces  24 vol ok
+part Ped_Door_B         tris   40 faces  24 vol ok
+part Step_Ped_1         tris   12 faces   6 vol ok
+part Step_Ped_2         tris   12 faces   6 vol ok
+part Win_Front_Up       tris   24 faces  16 vol ok
+part Win_Front_Up_Board tris   24 faces  16 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Alarm_Box          tris   12 faces   6 vol ok
+part Mailbox_Black      tris   12 faces   6 vol ok
+part Junction_Box       tris   12 faces   6 vol ok
+part Conduit_F          tris   12 faces   6 vol ok
+part Front_Lamp_1       tris   12 faces   6 vol ok
+part Front_Lamp_2       tris   12 faces   6 vol ok
+part Sign_Board         tris   12 faces   6 vol ok
+part Emblem_Board       tris   12 faces   6 vol ok
+part Side_Door_E1       tris   40 faces  24 vol ok
+part Side_Door_E2       tris   40 faces  24 vol ok
+part Lamp_E             tris   12 faces   6 vol ok
+part Lamp_E_Arm         tris   12 faces   6 vol ok
+part Lamp_E2            tris   12 faces   6 vol ok
+part Lamp_E2_Arm        tris   12 faces   6 vol ok
+part Win_E1             tris   24 faces  16 vol ok
+part Win_E2             tris   24 faces  16 vol ok
+part Louver_E           tris   12 faces   6 vol ok
+part Electric_Box       tris   12 faces   6 vol ok
+part Win_W1             tris   24 faces  16 vol ok
+part Win_W2             tris   24 faces  16 vol ok
+part Win_W3             tris   24 faces  16 vol ok
+part Rear_Door_W        tris   40 faces  24 vol ok
+part Downspout_E1       tris   12 faces   6 vol ok
+part Downspout_E2       tris   12 faces   6 vol ok
+part Hopper_E1          tris   12 faces   6 vol ok
+part Hopper_E2          tris   12 faces   6 vol ok
+part Downspout_E1_Shoe  tris   12 faces   6 vol ok
+part Downspout_E2_Shoe  tris   12 faces   6 vol ok
+part Back_Door          tris   40 faces  24 vol ok
+part Back_Win_1         tris   24 faces  16 vol ok
+part Back_Win_2         tris   24 faces  16 vol ok
+part Lintel_Ped         tris   12 faces   6 vol ok
+part Sill_Ped           tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_W3      tris   12 faces   6 vol ok
+part Sill_Win_W3        tris   12 faces   6 vol ok
+part Lintel_Back_Win_1  tris   12 faces   6 vol ok
+part Sill_Back_Win_1    tris   12 faces   6 vol ok
+part Lintel_Back_Win_2  tris   12 faces   6 vol ok
+part Sill_Back_Win_2    tris   12 faces   6 vol ok
+part Lintel_Side_Door_E1 tris   12 faces   6 vol ok
+part Sill_Side_Door_E1  tris   12 faces   6 vol ok
+part Lintel_Side_Door_E2 tris   12 faces   6 vol ok
+part Sill_Side_Door_E2  tris   12 faces   6 vol ok
+part Lintel_Rear_Door_W tris   12 faces   6 vol ok
+part Sill_Rear_Door_W   tris   12 faces   6 vol ok
+part Lintel_Back_Door   tris   12 faces   6 vol ok
+part Sill_Back_Door     tris   12 faces   6 vol ok
+part Win_Front_Up_Lintel tris   12 faces   6 vol ok
+part Win_Front_Up_Sill  tris   12 faces   6 vol ok
+stage built 72 new parts, col steps [382, 0, 382]
+stage 2 built, objects=129
+=== STAGE 3 ===
+part Front_Corner_Pier  tris   40 faces  24 vol ok
+part Front_Bay1_Header  tris   40 faces  24 vol ok
+part Front_Pier_M       tris  104 faces  56 vol ok
+part Front_Bay2_Header  tris   40 faces  24 vol ok
+part Front_Pier_E1      tris  104 faces  56 vol ok
+part Front_Pier_E_Lower tris   24 faces  16 vol ok
+part Front_Pier_E_Upper tris   40 faces  24 vol ok
+part Front_Pier_E2      tris   72 faces  40 vol ok
+part Lintel_Bay1        tris   24 faces  16 vol ok
+part Lintel_Bay2        tris   24 faces  16 vol ok
+part Wall_E             tris  120 faces  64 vol ok
+part Wall_W             tris  120 faces  64 vol ok
+part Wall_Back          tris  104 faces  56 vol ok
+stage built 13 new parts, col steps [240, 0, 240]
+stage 3 built, objects=142
+=== STAGE 4 ===
+part Foundation         tris   24 faces  16 vol ok
+part Step_E1            tris   12 faces   6 vol ok
+part Step_E1b_Low       tris   12 faces   6 vol ok
+part Step_E2            tris   12 faces   6 vol ok
+part Step_E2b_Low       tris   12 faces   6 vol ok
+part Step_Rear_W        tris   12 faces   6 vol ok
+part Step_Back          tris   12 faces   6 vol ok
+part Pad_Gen            tris   12 faces   6 vol ok
+part Generator          tris   40 faces  24 vol ok
+part Saddle_1           tris   12 faces   6 vol ok
+part Saddle_2           tris   12 faces   6 vol ok
+part Tank               tris   32 faces  24 vol ok
+part Tank_Cap           tris   12 faces   6 vol ok
+stage built 13 new parts, col steps [62, 1, 61]
+stage 4 built, objects=155
+=== STAGE 5 ===
+PAINT bounds x -8.6000..8.6000 y 0.0000..11.6000 z -5.6000..5.6000
+INK src_verts=2212 src_tris=3804 -> verts=2212 tris=3804 maxdisp=0.0450 clamped=1204 grounded=102 dropped_inner=2142
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.blend 269234 bytes (clean single scene FireStation, 312 objects)
+GROUP Paint -> FireStation_Paint parts=155 tris=3804 mats=1
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\fire-station\fire-station.glb 674384 bytes (658.6 KB) sha256=afe31537fd983c912c3708831c150bce0c85a73a47ae722766922f9f0e842781
+MANIFEST fire-station bytes 674384
+BUILD_DONE
