@@ -11,7 +11,7 @@ for (const mod of ['visual_grade', 'ambient_air', 'weather_teeth', 'dread', 'com
   ok(game.includes(`from './${mod}.js'`), `game imports ${mod}`);
 }
 // Recorded foley and sparse dread events play through the game audio engine.
-ok(game.includes("from './game_audio.js?v=audio4'"), 'game audio engine imported');
+ok(game.includes("from './game_audio.js?v=audio5'"), 'game audio engine imported');
 ok(game.includes('gameAudio.update'), 'recorded ambience updated from the game loop');
 ok(game.includes('playDreadEvent'), 'dread sound events played');
 ok(!game.includes('createRainAudio'), 'synth rain audio is unwired');

@@ -66,12 +66,37 @@ export const WEAPON_DEFS = Object.freeze({
     carryTilt: 0.42, hand: [0.30, 1.00, 0.32],
   }),
   rifle: Object.freeze({
-    id: 'rifle', modelId: 'weapon-rifle', label: 'Rifle', short: 'Rifle',
-    kind: 'gun', dims: [0.06, 0.96, 0.17], size: [0.06, 0.17, 0.96],
-    grip: [0, 0.05, 0.12], colors: [0x6b4630, 0x3b3f3d],
+    id: 'rifle', modelId: 'gun-rifle', label: 'Rifle', short: 'Rifle',
+    kind: 'gun', dims: [0.05, 1.05, 0.16], size: [0.05, 0.16, 1.05],
+    grip: [0, 0, 0], colors: [0x6b4630, 0x3b3f3d],
+    glb: 'models/gun-rifle/gun-rifle.glb', lazy: true, attach: 'hand.R',
     damage: 55, range: 32, arc: 0.35, knockback: 3.0, maxTargets: 1,
     cooldown: 0.95, swingDur: 0.30, hitTime: 0.02, hitStop: 0.05, shake: 0.55,
-    ammo: 6, carryTilt: 0.12, hand: [0.26, 1.04, 0.30],
+    ammo: 6, mag: 6, pellets: 1, spread: 0.02, reloadDur: 1.85,
+    shotSfx: 'shot', reloadSfx: 'reload',
+    carryTilt: 0.12, hand: [0.26, 1.04, 0.30],
+  }),
+  pistol: Object.freeze({
+    id: 'pistol', modelId: 'gun-pistol', label: 'Pistol', short: 'Pistol',
+    kind: 'gun', dims: [0.04, 0.22, 0.14], size: [0.04, 0.14, 0.22],
+    grip: [0, 0, 0], colors: [0x8b5a32, 0x3a4146],
+    glb: 'models/gun-pistol/gun-pistol.glb', lazy: true, attach: 'hand.R',
+    damage: 32, range: 18, arc: 0.42, knockback: 2.4, maxTargets: 1,
+    cooldown: 0.28, swingDur: 0.18, hitTime: 0.02, hitStop: 0.035, shake: 0.32,
+    ammo: 8, mag: 8, pellets: 1, spread: 0.04, reloadDur: 1.25,
+    shotSfx: 'shot-pistol', reloadSfx: 'reload',
+    carryTilt: 0.10, hand: [0.28, 1.02, 0.30],
+  }),
+  shotgun: Object.freeze({
+    id: 'shotgun', modelId: 'gun-shotgun', label: 'Shotgun', short: 'Shotgun',
+    kind: 'gun', dims: [0.06, 0.95, 0.16], size: [0.06, 0.16, 0.95],
+    grip: [0, 0, 0], colors: [0x8b5a32, 0x3a4146],
+    glb: 'models/gun-shotgun/gun-shotgun.glb', lazy: true, attach: 'hand.R',
+    damage: 42, range: 14, arc: 0.55, knockback: 5.2, maxTargets: 3,
+    cooldown: 0.85, swingDur: 0.28, hitTime: 0.02, hitStop: 0.06, shake: 0.62,
+    ammo: 5, mag: 5, pellets: 6, spread: 0.12, reloadDur: 1.55,
+    shotSfx: 'shot-shotgun', reloadSfx: 'reload',
+    carryTilt: 0.14, hand: [0.26, 1.04, 0.30],
   }),
   wrench: Object.freeze({
     id: 'wrench', modelId: 'tool-wrench-adjustable', label: 'Adjustable wrench', short: 'Wrench',
@@ -118,6 +143,43 @@ export const WEAPON_DEFS = Object.freeze({
 export const DEFAULT_ITEM = 'skateboard';
 export const MAX_STRIP_SLOTS = 3;
 export const PICKUP_RADIUS_M = 2.0;
+export const FIREARM_IDS = Object.freeze(['pistol', 'shotgun', 'rifle']);
+export const FIREARM_MODEL_IDS = Object.freeze(['gun-pistol', 'gun-shotgun', 'gun-rifle']);
+
+// Attach a held firearm to the 19-bone hand.R. Grip is already at the GLB
+// origin and the barrel points -Z, so the local pose stays identity.
+export function attachFirearmToHandR(firearmRoot, handBone) {
+  if (!firearmRoot || !handBone || typeof handBone.add !== 'function') return false;
+  try {
+    if (firearmRoot.parent && firearmRoot.parent !== handBone) {
+      firearmRoot.parent.remove(firearmRoot);
+    }
+    handBone.add(firearmRoot);
+    if (firearmRoot.position && typeof firearmRoot.position.set === 'function') {
+      firearmRoot.position.set(0, 0, 0);
+    }
+    if (firearmRoot.rotation && typeof firearmRoot.rotation.set === 'function') {
+      firearmRoot.rotation.set(0, 0, 0);
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function findHandR(rig) {
+  if (!rig) return null;
+  const roots = [rig.rider, rig.lean, rig.root, rig.armature, rig];
+  for (const root of roots) {
+    if (!root) continue;
+    if (root.name === 'hand.R') return root;
+    if (typeof root.getObjectByName === 'function') {
+      const bone = root.getObjectByName('hand.R');
+      if (bone) return bone;
+    }
+  }
+  return null;
+}
 
 // Game-feel numbers: a hit is sized by the fraction of the target's HP it takes
 // (light tool swipe ~0.8, heavy bat/bullet ~1.1-1.35). Hit stop stays 20-80 ms,
@@ -212,7 +274,7 @@ export function raiderMaxHp(day) {
 // rifle later so the first pickups are readable).
 export const LOOT_ITEM_ORDER = Object.freeze([
   'crowbar', 'wrench', 'bat', 'flashlight', 'hammer-claw', 'knife',
-  'multi-tool', 'hatchet', 'duct-tape', 'rope', 'rifle',
+  'multi-tool', 'hatchet', 'duct-tape', 'rope', 'pistol', 'shotgun', 'rifle',
 ]);
 
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
@@ -336,6 +398,7 @@ export function createWeaponSystem(opts = {}) {
   let attackHitDone = false;
   let attackItemId = null;
   let attackKind = 'swing';
+  let reloadT = 0;
   let hitStopT = 0;
   let trauma = 0;
   let lastHit = null;
@@ -364,6 +427,27 @@ export function createWeaponSystem(opts = {}) {
   function templateFor(def) {
     if (!def || !def.modelId || !modelPack || typeof modelPack.peek !== 'function') return null;
     try { return modelPack.peek(def.modelId) || null; } catch (e) { return null; }
+  }
+
+  const firearmLoads = new Set();
+  function requestFirearmModel(def) {
+    if (!def || !def.lazy || !def.modelId || !modelPack) return;
+    if (typeof modelPack.peek === 'function') {
+      try { if (modelPack.peek(def.modelId)) return; } catch (e) { /* optional */ }
+    }
+    if (firearmLoads.has(def.modelId)) return;
+    firearmLoads.add(def.modelId);
+    const load = typeof modelPack.ensure === 'function'
+      ? modelPack.ensure([def.modelId])
+      : (typeof modelPack.load === 'function' ? modelPack.load(def.modelId) : null);
+    if (!load || typeof load.then !== 'function') return;
+    load.then(() => {
+      firearmLoads.delete(def.modelId);
+      if (heldItem === def.id) {
+        heldItem = null;
+        try { updateHeld(); } catch (e) { /* optional */ }
+      }
+    }).catch(() => { firearmLoads.delete(def.modelId); });
   }
 
   function makeStandIn(def) {
@@ -458,6 +542,7 @@ export function createWeaponSystem(opts = {}) {
     }
     const def = activeDef();
     if (!def) { heldItem = null; heldVisualKind = null; return; }
+    requestFirearmModel(def);
     const vis = buildItemVisual(def);
     const gripHolder = new THREE.Group();
     const grip = def.grip || [0, 0, 0];
@@ -475,10 +560,12 @@ export function createWeaponSystem(opts = {}) {
       heldRoot.rotation.order = 'YXZ';
     }
     const rig = getRig();
+    const handR = findHandR(rig);
     const rider = rig && (rig.rider || rig.lean || rig.root);
-    if (rider && heldRoot.parent !== rider) {
+    const attachTo = handR || rider;
+    if (attachTo && heldRoot.parent !== attachTo) {
       if (heldRoot.parent) heldRoot.parent.remove(heldRoot);
-      rider.add(heldRoot);
+      attachTo.add(heldRoot);
     }
     const def = activeDef();
     if (!def || !isActive()) {
@@ -516,10 +603,15 @@ export function createWeaponSystem(opts = {}) {
         pitch += -0.15 + 0.3 * s;
       }
     }
-    heldRoot.position.set(px, py, pz);
-    heldRoot.rotation.y = yaw;
-    heldRoot.rotation.z = tilt;
-    heldRoot.rotation.x = pitch;
+    if (handR) {
+      heldRoot.position.set(0, 0, 0);
+      heldRoot.rotation.set(pitch, 0, 0);
+    } else {
+      heldRoot.position.set(px, py, pz);
+      heldRoot.rotation.y = yaw;
+      heldRoot.rotation.z = tilt;
+      heldRoot.rotation.x = pitch;
+    }
   }
 
   // ---- pickup markers ----
@@ -528,6 +620,7 @@ export function createWeaponSystem(opts = {}) {
     if (!def) return null;
     const root = new THREE.Group();
     root.name = 'weapon-pickup-' + item;
+    requestFirearmModel(def);
     const vis = buildItemVisual(def);
     vis.group.rotation.y = 0.9;
     root.add(vis.group);
@@ -597,6 +690,7 @@ export function createWeaponSystem(opts = {}) {
   function addItem(item, o = {}) {
     const def = WEAPON_DEFS[item];
     if (!def) return { ok: false, reason: 'unknown' };
+    requestFirearmModel(def);
     const existing = strip.findIndex((s) => s.item === item);
     if (existing >= 0) {
       if (def.kind === 'gun') {
@@ -679,8 +773,24 @@ export function createWeaponSystem(opts = {}) {
     scene.add(flash);
   }
 
+  function reload() {
+    const def = activeDef();
+    const slot = strip[activeIndex];
+    if (!def || !slot || def.kind !== 'gun') return false;
+    if (reloadT > 0 || attackT >= 0) return false;
+    const cur = Math.max(0, Math.round(Number(slot.ammo) || 0));
+    const cap = def.mag || def.ammo || 0;
+    if (cur >= cap) return false;
+    reloadT = Math.max(0.2, Number(def.reloadDur) || 1.2);
+    cooldown = Math.max(cooldown, reloadT);
+    sfx(def.reloadSfx || 'reload');
+    say('Reloading ' + def.label + '.');
+    markDomDirty();
+    return true;
+  }
+
   function attack() {
-    if (cooldown > 0 || attackT >= 0) return false;
+    if (cooldown > 0 || attackT >= 0 || reloadT > 0) return false;
     const def = activeDef();
     const slot = strip[activeIndex];
     if (!def || !slot) return false;
@@ -693,7 +803,7 @@ export function createWeaponSystem(opts = {}) {
       }
       slot.ammo = cur - 1;
       attackKind = 'shot';
-      sfx('shot');
+      sfx(def.shotSfx || 'shot');
     } else {
       attackKind = 'swing';
       sfx('swing');
@@ -716,6 +826,7 @@ export function createWeaponSystem(opts = {}) {
       range: def.range, arc: def.arc, damage: def.damage,
       knockback: def.knockback,
       maxTargets: def.maxTargets || (def.kind === 'gun' ? 1 : 3),
+      pellets: def.pellets || 1, spread: def.spread || 0,
       item: def.id,
     };
     let res = null;
@@ -769,7 +880,7 @@ export function createWeaponSystem(opts = {}) {
       appliedTrauma = Math.min(HIT_FEEL.maxTraumaAdd,
         def.shake * impact * multi * (kills ? 1.15 : 1));
       trauma = Math.min(1, trauma + appliedTrauma);
-      sfx(kills ? 'kill' : 'hit');
+      sfx(def.id === 'crowbar' ? 'crowbar-hit' : (kills ? 'kill' : 'hit'));
     }
     lastHit.hitStop = appliedHitStop;
     lastHit.trauma = appliedTrauma;
@@ -788,6 +899,25 @@ export function createWeaponSystem(opts = {}) {
     if (stopped) hitStopT = Math.max(0, hitStopT - step);
     const actionDt = stopped ? 0 : step;
     if (cooldown > 0) cooldown = Math.max(0, cooldown - actionDt);
+    if (reloadT > 0) {
+      reloadT = Math.max(0, reloadT - actionDt);
+      if (reloadT <= 0) {
+        const def = activeDef();
+        const slot = strip[activeIndex];
+        if (def && slot && def.kind === 'gun') {
+          const cap = def.mag || def.ammo || 0;
+          const reserve = Math.max(0, Math.round(Number(slot.reserve) || 0));
+          const cur = Math.max(0, Math.round(Number(slot.ammo) || 0));
+          const need = Math.max(0, cap - cur);
+          const take = Math.min(need, reserve);
+          if (take > 0) {
+            slot.ammo = cur + take;
+            slot.reserve = reserve - take;
+          }
+          markDomDirty();
+        }
+      }
+    }
     // Decay effects before new hits land so a large frame never eats a fresh shake/flash.
     if (trauma > 0) trauma = Math.max(0, trauma - step * 2.2);
     if (tracerT > 0) { tracerT = Math.max(0, tracerT - step); if (tracer && tracerT <= 0) tracer.visible = false; }
@@ -852,6 +982,7 @@ export function createWeaponSystem(opts = {}) {
     attackT = -1;
     attackHitDone = false;
     attackItemId = null;
+    reloadT = 0;
     hitStopT = 0;
     trauma = 0;
     lastHit = null;
@@ -1039,6 +1170,7 @@ body.build-mode #rsw-weapon-hud { display: none !important; }
     dropAt,
     update,
     attack,
+    reload,
     afterCamera,
     select,
     cycle,

@@ -38,6 +38,13 @@ change, using real recordings instead of synth beeps.
 Mixkit Free License: free for commercial and personal use; attribution appreciated, not required.
 Freesound 521588, 369053, and 369045 are published as CC0.
 
+## Billy-approved CC0 foley (web/audio/foley/)
+
+See `web/audio/foley/CREDITS.md` for the ten Freesound CC0 clips added
+2026-12-20: skate_roll_asphalt, skate_ollie_pop, gravel_footsteps,
+crowbar_impact, radio_static_crackle, alabama_night_ambience, gun_pistol,
+gun_shotgun, gun_rifle, gun_reload.
+
 Each new file was trimmed, faded, peak-limited, and loudness-normalized for phone
 speakers, then encoded as 44.1 kHz / 128 kbps MP3.
 Looping beds (`skateboard_roll.mp3`, `night_ambience.mp3`, `car_engine_idle.mp3`,

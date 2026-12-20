@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import {
   AUDIO_PREF_KEY, MAX_VOICES, MASTER_HEADROOM, DEFAULT_VOLUME,
-  FOLEY_FILES, FOOTSTEP_SLICES,
+  FOLEY_FILES, FOOTSTEP_SLICES, APPROVED_FOLEY_FILES, FOLEY_LOOPS,
   loadAudioPrefs, saveAudioPrefs, ambiencePhase, ambienceMix,
   footstepSpec, heartbeatMix, hollowMix, grindMix, searchMix, skateRollMix,
   carEngineMix, bikeRollMix, trafficMix, windMix, radioMix,
@@ -65,7 +65,16 @@ for (const file of FOLEY_FILES) {
   ok(size > 3000, `${file} is a real recording, not a stub`);
   packBytes += size;
 }
-ok(packBytes >= 700000 && packBytes <= 1400000, `pack stays mobile-sized (${packBytes} bytes)`);
+ok(packBytes >= 700000 && packBytes <= 2200000, `pack stays mobile-sized (${packBytes} bytes)`);
+ok(APPROVED_FOLEY_FILES.length === 10, 'ten Billy-approved CC0 foley clips');
+for (const file of APPROVED_FOLEY_FILES) {
+  ok(FOLEY_FILES.includes(file), `${file} is in the recorded pack`);
+  const path = new URL('../../web/audio/' + file, import.meta.url);
+  ok(existsSync(path), `${file} is shipped`);
+  ok(statSync(path).size > 3000, `${file} is a real recording`);
+}
+ok(FOLEY_LOOPS.skate === 'foley/skate_roll_asphalt.mp3', 'skate roll uses the approved asphalt loop');
+ok(FOLEY_LOOPS.night === 'foley/alabama_night_ambience.mp3', 'night bed uses the Alabama ambience loop');
 ok(existsSync(new URL('../../web/audio/CREDITS.md', import.meta.url)), 'foley credits shipped');
 const credits = readFileSync(new URL('../../web/audio/CREDITS.md', import.meta.url), 'utf8');
 ok(credits.includes('Mixkit Free License') && credits.includes('CC0'), 'credits name Mixkit and CC0');
@@ -266,6 +275,22 @@ class MockCtx {
 
 {
   const ctx = new MockCtx();
+  const audio = createGameAudio({ ctx, storage: memStore(), seed: 9, buffers: allBuffers() });
+  audio.unlock();
+  await audio.loadFoley();
+  ok(audio.play('shot-pistol') === true, 'pistol shot plays the approved foley');
+  ok(audio.play('shot-shotgun') === true, 'shotgun shot plays the approved foley');
+  ok(audio.play('shot-rifle') === true, 'rifle shot plays the approved foley');
+  ok(audio.play('reload') === true, 'reload plays the approved foley');
+  ok(audio.play('crowbar-hit') === true, 'crowbar impact plays the approved foley');
+  ok(audio.play('radio-static') === true, 'radio crackle plays as a one-shot');
+  ok(audio.play('ollie') === true, 'ollie plays the approved pop');
+  ok(audio.play('footstep', { surface: 'gravel', slot: 0 }) === true, 'gravel footstep plays the approved clip');
+  ok(ctx.oscillators === 0, 'approved foley path adds no oscillators');
+}
+
+{
+  const ctx = new MockCtx();
   const fetched = [];
   const audio = createGameAudio({
     ctx, storage: memStore(), seed: 3,
@@ -310,7 +335,7 @@ class MockCtx {
   const audio = createGameAudio({ ctx, storage: memStore(), seed: 11, buffers: allBuffers() });
   audio.unlock();
   await audio.loadFoley();
-  const skateBuf = audio.buffers['skateboard_roll.mp3'];
+  const skateBuf = audio.buffers['foley/skate_roll_asphalt.mp3'] || audio.buffers['skateboard_roll.mp3'];
   ok(skateBuf && skateBuf.duration > 1, 'skate roll buffer is decoded');
   let t = 0;
   const dt = 0.05;
@@ -363,7 +388,7 @@ class MockCtx {
 const game = readFileSync(new URL('../../web/game.js', import.meta.url), 'utf8');
 const engine = readFileSync(new URL('../../web/game_audio.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-ok(game.includes("from './game_audio.js?v=audio4'"), 'game imports audio engine cache-busted so phones drop stale module');
+ok(game.includes("from './game_audio.js?v=audio5'"), 'game imports audio engine cache-busted so phones drop stale module');
 ok(game.includes("sound('hurt')"), 'player damage has its own cue');
 ok(game.includes("sound('search')") && game.includes("sound('pickup')"), 'loot search and pickup wired');
 ok(game.includes("door-open") && game.includes("door-close"), 'door open/close wired');

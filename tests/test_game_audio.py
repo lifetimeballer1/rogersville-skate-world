@@ -42,7 +42,25 @@ def test_game_audio():
         assert header == b"ID3" or header[:2] == b"\xff\xfb" or header[0] == 0xFF, (
             f"{name} is not an MP3"
         )
-    assert 700_000 <= total <= 1_400_000, f"foley pack is {total} bytes, outside 700-1400 KB"
+    assert 700_000 <= total <= 1_400_000, f"legacy foley pack is {total} bytes, outside 700-1400 KB"
+    foley_dir = audio_dir / "foley"
+    approved = [
+        "skate_roll_asphalt.mp3", "skate_ollie_pop.mp3", "gravel_footsteps.mp3",
+        "crowbar_impact.mp3", "radio_static_crackle.mp3", "alabama_night_ambience.mp3",
+        "gun_pistol.mp3", "gun_shotgun.mp3", "gun_rifle.mp3", "gun_reload.mp3",
+    ]
+    foley_total = 0
+    for name in approved:
+        path = foley_dir / name
+        assert path.is_file(), f"missing approved foley {name}"
+        foley_total += path.stat().st_size
+        header = path.read_bytes()[:3]
+        assert header == b"ID3" or header[:2] == b"\xff\xfb" or header[0] == 0xFF, (
+            f"{name} is not an MP3"
+        )
+    assert 400_000 <= foley_total <= 800_000, f"approved foley pack is {foley_total} bytes"
+    foley_credits = (foley_dir / "CREDITS.md").read_text(encoding="utf-8")
+    assert "CC0" in foley_credits and "836284" in foley_credits and "553820" in foley_credits
     credits = (audio_dir / "CREDITS.md").read_text(encoding="utf-8")
     assert "Mixkit" in credits and "CC0" in credits
     game = (ROOT / "web" / "game.js").read_text(encoding="utf-8")
