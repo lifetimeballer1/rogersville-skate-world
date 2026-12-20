@@ -311,7 +311,7 @@ void main() {
 
   // Hatching in the shadow end: two line families on a screen-space lattice.
   if (uHatch > 0.001) {
-    float shade = 1.0 - smoothstep(0.006, 0.040, luma); // pre-sRGB luma: ink only in deepest shadow, sky/road stay smooth
+    float shade = 1.0 - smoothstep(0.008, 0.034, luma); // hatch stays in the wash, not a ground quilt
     if (shade > 0.01) {
       vec2 p = uv * uResolution / max(uHatchScale, 1.0);
       // pi, not 0.60: the old factor made a ~63px plaid quilt at scale 6.
@@ -320,7 +320,7 @@ void main() {
       float b = sin(dot(p, vec2(-0.7071, 0.7071)) * 3.14159);
       float h = smoothstep(0.72, 0.99, abs(a)) * 0.60
               + smoothstep(0.80, 0.99, abs(b)) * 0.55 * shade;
-      color -= h * shade * uHatch * 0.20;
+      color -= h * shade * uHatch * 0.08;
     }
   }
 
@@ -335,8 +335,9 @@ void main() {
   }
 
   // Ink last of the colour work, so nothing tones it back down.
-  vec3 inkRGB = mix(vec3(0.040, 0.032, 0.028), color * 0.16, uInkColorTint);
-  color = mix(color, inkRGB, clamp(ink, 0.0, 1.0) * 0.9);
+  // Warm near-black matches the v4 character ink hull (0.015, 0.011, 0.009).
+  vec3 inkRGB = mix(vec3(0.018, 0.013, 0.010), color * 0.14, uInkColorTint);
+  color = mix(color, inkRGB, clamp(ink, 0.0, 1.0) * 0.92);
 
   // Comic impact: a hard ring and a two-frame white flash, triggered by
   // comic.impact() on a landing or a bail.
@@ -384,22 +385,22 @@ void main() {
 // setGrade(), so a look can be dialled in without editing a table.
 const STYLES = {
   telltale: {
-    ink: 0.80, inkWidth: 1.0, inkDepth: 0.020, inkNormal: 0.34, inkColorTint: 0.15,
-    bands: 3, bandSoft: 0.62, hatch: 0.26, hatchScale: 7, halftone: 0.0, halftoneScale: 4.5,
-    wobble: 0.35, paper: 0.035, bloomStrength: 0.16, saturation: 0.80,
-    contrast: 1.05, temperature: 0.14, vignette: 0.16,
+    ink: 0.86, inkWidth: 1.18, inkDepth: 0.018, inkNormal: 0.32, inkColorTint: 0.12,
+    bands: 3, bandSoft: 0.72, hatch: 0.10, hatchScale: 8, halftone: 0.0, halftoneScale: 4.5,
+    wobble: 0.32, paper: 0.042, bloomStrength: 0.14, saturation: 0.76,
+    contrast: 1.04, temperature: 0.16, vignette: 0.15,
   },
   inked: {
-    ink: 1.0, inkWidth: 1.9, inkDepth: 0.016, inkNormal: 0.24, inkColorTint: 0.0,
-    bands: 2, bandSoft: 0.35, hatch: 0.55, hatchScale: 6, halftone: 0.0, halftoneScale: 4.5,
-    wobble: 0.55, paper: 0.05, bloomStrength: 0.08, saturation: 0.92,
-    contrast: 1.12, temperature: 0.06, vignette: 0.12,
+    ink: 1.0, inkWidth: 1.85, inkDepth: 0.016, inkNormal: 0.24, inkColorTint: 0.0,
+    bands: 2, bandSoft: 0.38, hatch: 0.50, hatchScale: 6, halftone: 0.0, halftoneScale: 4.5,
+    wobble: 0.50, paper: 0.05, bloomStrength: 0.08, saturation: 0.88,
+    contrast: 1.10, temperature: 0.08, vignette: 0.12,
   },
   halftone: {
-    ink: 0.72, inkWidth: 1.2, inkDepth: 0.022, inkNormal: 0.36, inkColorTint: 0.1,
-    bands: 4, bandSoft: 0.45, hatch: 0.1, hatchScale: 7, halftone: 0.55, halftoneScale: 4.2,
-    wobble: 0.22, paper: 0.05, bloomStrength: 0.14, saturation: 0.72,
-    contrast: 1.04, temperature: 0.10, vignette: 0.18,
+    ink: 0.74, inkWidth: 1.22, inkDepth: 0.022, inkNormal: 0.36, inkColorTint: 0.1,
+    bands: 4, bandSoft: 0.48, hatch: 0.1, hatchScale: 7, halftone: 0.52, halftoneScale: 4.2,
+    wobble: 0.22, paper: 0.05, bloomStrength: 0.14, saturation: 0.70,
+    contrast: 1.04, temperature: 0.12, vignette: 0.17,
   },
   noir: {
     ink: 0.95, inkWidth: 1.4, inkDepth: 0.018, inkNormal: 0.30, inkColorTint: 0.0,
@@ -411,15 +412,15 @@ const STYLES = {
     // Tension's darker-night verdict then pulled that lift back so noir
     // night does not sit brighter than the filmic night it replaces.
     bands: 5, bandSoft: 0.78, hatch: 0.30, hatchScale: 18, halftone: 0.0, halftoneScale: 4.5,
-    wobble: 0.28, paper: 0.03, bloomStrength: 0.12, saturation: 0.0,
+    wobble: 0.28, paper: 0.032, bloomStrength: 0.12, saturation: 0.0,
     contrast: 1.08, temperature: 0.0, vignette: 0.16, lift: 0.040,
-    shadowTint: [0.030, 0.030, 0.030], highlightTint: [0.010, 0.010, 0.010],
+    shadowTint: [0.028, 0.027, 0.026], highlightTint: [0.012, 0.011, 0.010],
   },
   clean: {
-    ink: 0.34, inkWidth: 0.9, inkDepth: 0.026, inkNormal: 0.45, inkColorTint: 0.2,
+    ink: 0.38, inkWidth: 0.95, inkDepth: 0.024, inkNormal: 0.42, inkColorTint: 0.18,
     bands: 0, bandSoft: 0.6, hatch: 0.0, hatchScale: 7, halftone: 0.0, halftoneScale: 4.5,
-    wobble: 0.0, paper: 0.02, bloomStrength: 0.16, saturation: 0.84,
-    contrast: 1.02, temperature: 0.14, vignette: 0.14,
+    wobble: 0.0, paper: 0.024, bloomStrength: 0.15, saturation: 0.80,
+    contrast: 1.02, temperature: 0.15, vignette: 0.14,
   },
 };
 
@@ -500,30 +501,30 @@ export function createComicLook({ renderer, scene, camera } = {}) {
   let prepassWasVisible = [];
 
   const grade = {
-    ink: 0.80,
-    inkWidth: 1.0,
-    inkDepth: 0.020,
-    inkNormal: 0.34,
-    inkColorTint: 0.15,
+    ink: 0.86,
+    inkWidth: 1.18,
+    inkDepth: 0.018,
+    inkNormal: 0.32,
+    inkColorTint: 0.12,
     bands: 3,
-    bandSoft: 0.62,
-    hatch: 0.26,
-    hatchScale: 7,
+    bandSoft: 0.70,
+    hatch: 0.10,
+    hatchScale: 8,
     halftone: 0.0,
     halftoneScale: 4.5,
-    wobble: 0.35,
-    paper: 0.035,
-    bloomStrength: 0.16,
+    wobble: 0.32,
+    paper: 0.042,
+    bloomStrength: 0.14,
     bloomThreshold: hdr ? 1.15 : 0.78,
     bloomKnee: 0.35,
-    temperature: 0.14,
-    tint: 0.01,
-    saturation: 0.80,
-    contrast: 1.05,
-    shadowTint: new THREE.Color(0.007, 0.004, -0.0015),
-    highlightTint: new THREE.Color(0.022, 0.012, -0.003),
+    temperature: 0.16,
+    tint: 0.012,
+    saturation: 0.76,
+    contrast: 1.04,
+    shadowTint: new THREE.Color(0.006, 0.003, -0.001),
+    highlightTint: new THREE.Color(0.024, 0.013, -0.004),
     gradeStrength: 1.0,
-    vignette: 0.16,
+    vignette: 0.15,
     grain: 0.003,
     dither: 1.0,
     lift: 0.0,

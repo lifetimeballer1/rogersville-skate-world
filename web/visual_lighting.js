@@ -372,6 +372,8 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   let lastShadowQuality = -1;
   let nightAmount = 0;
   let dreadLevel = 0;
+  let wetAmount = 0;
+  let wetOverride = null;
   let elapsed = 0;
   let scanTries = 0;
   let scanCooldown = 0;
@@ -434,8 +436,10 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   const _skyColor = new THREE.Color(0xaeb8b8);
   const _groundColor = new THREE.Color(0x8b7a62);
   const _horizonColor = new THREE.Color(0xd7c4a5);
-  const _coolColor = new THREE.Color(0x9aa6a8);
-  const _warmColor = new THREE.Color(0xd9a25f);
+  const _coolColor = new THREE.Color(0x8f9aa0);
+  const _warmColor = new THREE.Color(0xd9a05a);
+  const _wetFill = new THREE.Color(0x8a9694);
+  const _dryFill = new THREE.Color(0xbfd8ff);
 
   // Mostly-dead rule (slice 5): a lamp card exists only if dread.js says
   // that lamp still burns. Same seed/key as visual_dressing heads, so the
@@ -535,6 +539,49 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     return lampAnchors.length;
   }
 
+  function readRainRate() {
+    if (wetOverride !== null) return wetOverride;
+    try {
+      const root = typeof window !== 'undefined' ? window.__rsw : null;
+      if (root && typeof root.rain === 'function') {
+        const summary = root.rain();
+        if (summary && Number.isFinite(Number(summary.rate))) return clamp(Number(summary.rate), 0, 1);
+      }
+      if (root && typeof root.weather === 'function') {
+        const weather = root.weather();
+        if (weather && Number.isFinite(Number(weather.rainRate))) {
+          return clamp(Number(weather.rainRate), 0, 1);
+        }
+      }
+    } catch (e) { /* rain is optional */ }
+    return 0;
+  }
+
+  function applyWetLights() {
+    const q = QUALITY[quality];
+    fill.intensity = baseFill * q.fillScale * (1 - 0.16 * wetAmount);
+    bounce.intensity = baseBounce * q.bounceScale * (1 - 0.10 * wetAmount);
+    _dryFill.copy(_skyColor).lerp(_coolColor, 0.26);
+    fill.color.copy(_dryFill).lerp(_wetFill, wetAmount * 0.55);
+    if (quality > 0 && envRT) {
+      scene.environmentIntensity = q.envIntensity * (1 - 0.12 * wetAmount);
+    }
+    lampMat.uniforms.uGain.value = 1.25 * (1 - 0.08 * wetAmount);
+  }
+
+  function setWet(amount) {
+    if (disposed) return wetAmount;
+    if (amount === null || amount === undefined || amount === '') {
+      wetOverride = null;
+    } else {
+      const n = Number(amount);
+      wetOverride = Number.isFinite(n) ? clamp(n, 0, 1) : null;
+    }
+    wetAmount = readRainRate();
+    applyWetLights();
+    return wetAmount;
+  }
+
   function applyNight() {
     const on = quality > 0 && nightAmount > 0.02;
     if (lampCards) lampCards.visible = !!(on && lampCards.count > 0);
@@ -590,11 +637,11 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     const q = QUALITY[quality];
     fill.visible = quality > 0;
     bounce.visible = quality > 0;
-    fill.intensity = baseFill * q.fillScale;
-    bounce.intensity = baseBounce * q.bounceScale;
+    fill.intensity = baseFill * q.fillScale * (1 - 0.16 * wetAmount);
+    bounce.intensity = baseBounce * q.bounceScale * (1 - 0.10 * wetAmount);
     if (quality > 0 && envRT) {
       scene.environment = envRT.texture;
-      scene.environmentIntensity = q.envIntensity;
+      scene.environmentIntensity = q.envIntensity * (1 - 0.12 * wetAmount);
     } else {
       // Quality 0 turns off our probe. If the scene already had an
       // environment before this module, keep it instead of clobbering it.
@@ -684,9 +731,10 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     baseFill = (0.15 + 0.10 * clamp(hemiI / 0.5, 0, 1.5)) * (night ? 0.45 : 1);
     baseBounce = (0.12 + 0.07 * day) * (night ? 0.6 : 1);
 
-    fill.color.copy(_skyColor).lerp(_coolColor, 0.22);
+    fill.color.copy(_skyColor).lerp(_coolColor, 0.26);
     bounce.color.set(0x000000);
-    bounce.groundColor.copy(_groundColor).lerp(_warmColor, 0.35);
+    bounce.groundColor.copy(_groundColor).lerp(_warmColor, 0.40);
+    applyWetLights();
 
     nightAmount = clamp(
       Object.prototype.hasOwnProperty.call(NIGHT_PRESETS, label)
@@ -725,6 +773,11 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
     if (disposed) return;
     const d = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     elapsed += d;
+    const nextWet = readRainRate();
+    if (Math.abs(nextWet - wetAmount) > 0.01) {
+      wetAmount = nextWet;
+      applyWetLights();
+    }
     // If the map/dressing was not ready at creation, retry a few times; the
     // game also calls refreshLamps() right after each layer lands.
     if (lampAnchors.length === 0 && scanTries < 6) {
@@ -899,6 +952,7 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
       },
       sunDir: { x: +_sunDir.x.toFixed(3), y: +_sunDir.y.toFixed(3), z: +_sunDir.z.toFixed(3) },
       night: +nightAmount.toFixed(3),
+      wet: +wetAmount.toFixed(3),
       lightCards: {
         lamps: lampAnchors.length,
         lampVisible: !!(lampCards && lampCards.visible),
@@ -916,5 +970,5 @@ export function createVisualLighting({ scene, renderer, sun, hemi, camera, groun
   setPreset('Noon', DEFAULT_PRESET);
 
   function setDread(t) { dreadLevel = clamp(Number(t) || 0, 0, 1); return dreadLevel; }
-  return { update, setPreset, setQuality, setNight, setDread, refreshLamps, dispose, debug };
+  return { update, setPreset, setQuality, setNight, setWet, setDread, refreshLamps, dispose, debug };
 }

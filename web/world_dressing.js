@@ -46,6 +46,7 @@ import { zoneFor, SPAWN_1295, HOME_1205 } from './zone_scatter.js';
 import { lampGrounding } from './terrain_grounding.js';
 import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
 import { applySurface } from './surface_textures.js';
+import { createLandmarks } from './landmarks.js';
 
 export const GUARDS = Object.freeze({
   roadClearM: 8,            // AGENTS.md / zone scatter doc
@@ -78,16 +79,16 @@ export const TREE_CAP = 2300;
 
 export const TREE_KINDS = Object.freeze(['oak', 'gnarl-oak', 'tall-pine', 'cluster-pine']);
 export const TREE_PALETTE = Object.freeze({
-  light: '#98aa6c', mid: '#698454', dark: '#4b6545', underside: '#3c503b',
-  bark: '#7a5b3e', barkDark: '#553f2d', ink: '#1f1b18',
+  light: '#90a268', mid: '#627a50', dark: '#465c40', underside: '#364838',
+  bark: '#74563a', barkDark: '#4e3928', ink: '#14110e',
 });
 export const LAMP_PALETTE = Object.freeze({
-  steel: '#5a6165', steelDark: '#33393d', lensDead: '#262b2e',
-  lensLit: '#ffd9a0', emissive: '#ffb35c', glow: '#ffc070', ink: '#241f1c',
+  steel: '#585f63', steelDark: '#32383c', lensDead: '#24292c',
+  lensLit: '#ffd6a0', emissive: '#ffb05a', glow: '#ffbe6e', ink: '#161310',
 });
 export const GRASS_PALETTE = Object.freeze({
-  tall: { base: '#4F6653', mid: '#6E8262', tip: '#A39A6A' },
-  dry: { base: '#7E6248', mid: '#BE9C5F', tip: '#D8C590' },
+  tall: { base: '#4A6150', mid: '#6A7E5E', tip: '#A09468' },
+  dry: { base: '#7A5E46', mid: '#B8965C', tip: '#D4C18C' },
 });
 
 export const GRASS_CELL_M = 48;
@@ -1433,6 +1434,15 @@ export function createWorldDressing({
   group.name = 'world-dressing';
   const disposables = [];
   const addDisposable = (d) => { if (d && disposables.indexOf(d) < 0) disposables.push(d); };
+  let landmarks = null;
+  try {
+    landmarks = createLandmarks({
+      groundHeight: height, quality: clamp(Math.round(Number.isFinite(quality) ? quality : 2), 0, 2),
+    });
+    if (landmarks && landmarks.group) group.add(landmarks.group);
+  } catch (e) {
+    landmarks = null;
+  }
 
   // ---- materials (one per kind) -------------------------------------------
   // FrontSide inverted hull: the reversed, expanded ink shell has its near
@@ -1749,6 +1759,7 @@ export function createWorldDressing({
     for (const cell of cells.values()) {
       if (cell.isGlow) for (const m of cell.meshes) m.mesh.visible = visible && night > 0.02;
     }
+    if (landmarks && landmarks.setNight) landmarks.setNight(night);
   }
   function reseat() {
     for (const cell of cells.values()) {
@@ -1764,6 +1775,7 @@ export function createWorldDressing({
       for (const m of cell.meshes) writeCell(cell, m.mesh);
     }
     if (Number.isFinite(grassFocus.x)) rebuildGrass(grassFocus.x, grassFocus.y);
+    if (landmarks && landmarks.reseat) landmarks.reseat();
     applyFocus();
     return visibleInstances;
   }
@@ -1792,6 +1804,7 @@ export function createWorldDressing({
         || Math.hypot(px - grassFocus.x, py - grassFocus.y) > GRASS_REBUILD_M;
       if (movedGrass) rebuildGrass(px, py);
     }
+    if (landmarks && landmarks.update) landmarks.update(player, step);
     if (night > 0.02) applyNight();
     void lampTime;
     return visibleInstances;
@@ -1802,10 +1815,12 @@ export function createWorldDressing({
     const n = Number(t);
     night = clamp(Number.isFinite(n) ? n : 0, 0, 1);
     applyNight();
+    if (landmarks && landmarks.setNight) landmarks.setNight(night);
     return night;
   }
   function setPreset(name) {
     if (Object.prototype.hasOwnProperty.call(NIGHT_PRESETS, name)) setNight(NIGHT_PRESETS[name]);
+    if (landmarks && landmarks.setPreset) landmarks.setPreset(name);
   }
   function setQuality(level) {
     if (disposed) return currentQuality;
@@ -1814,6 +1829,7 @@ export function createWorldDressing({
     viewRadiusM = VIEW_RADIUS_M[q];
     applyFocus();
     if (Number.isFinite(grassFocus.x)) rebuildGrass(grassFocus.x, grassFocus.y);
+    if (landmarks && landmarks.setQuality) landmarks.setQuality(q);
     return currentQuality;
   }
   function setViewRadius(m) {
@@ -1824,6 +1840,7 @@ export function createWorldDressing({
     visible = !!v;
     group.visible = visible;
     applyFocus();
+    if (landmarks && landmarks.setVisible) landmarks.setVisible(visible);
     return visible;
   }
 
@@ -1847,6 +1864,8 @@ export function createWorldDressing({
     }
     if (tallMesh.count > 0) grassDraw += 1;
     if (dryMesh.count > 0) grassDraw += 1;
+    const landmarkDbg = landmarks && landmarks.debug ? landmarks.debug() : null;
+    const landmarkDraw = landmarkDbg ? landmarkDbg.drawCalls : 0;
     return {
       quality: currentQuality,
       night,
@@ -1868,7 +1887,8 @@ export function createWorldDressing({
         focus: Number.isFinite(grassFocus.x)
           ? { x: +grassFocus.x.toFixed(1), y: +grassFocus.y.toFixed(1) } : null,
       },
-      drawCalls: lampDraw + treeDraw + grassDraw,
+      drawCalls: lampDraw + treeDraw + grassDraw + landmarkDraw,
+      landmarks: landmarkDbg,
       trianglesMemory: {
         trees: model.trees.reduce((n, t) => n + (treeTriByKind[t.kind] || 0), 0),
         lamps: model.lamps.length * (triCount(lampGeo) + (litN ? 0 : 0)) + litN * triCount(lensGeo)
@@ -1895,6 +1915,8 @@ export function createWorldDressing({
     if (disposed) return;
     disposed = true;
     if (unregister) unregister();
+    if (landmarks && landmarks.dispose) landmarks.dispose();
+    landmarks = null;
     if (group.parent) group.parent.remove(group);
     for (const d of disposables) {
       if (d && typeof d.dispose === 'function') d.dispose();
