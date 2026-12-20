@@ -33,10 +33,13 @@ const cam = new THREE.PerspectiveCamera(36, W / H, 0.5, 900);
 
 // Layouts (world x, y, z). redrock-fuel always at the origin, front facing -Z.
 // Echelon (phone portrait row): four rebuilt buildings at one fixed camera (pos 0, 23.0, -132.0,
-// look 0, 6.4, 0, fov 36, dist 133.04 m, angle 7.17 deg down); all four fully in frame, no two
-// pixel boxes overlap, redrock-fuel 24.0 m wide (>= 120 px wide gate); the three companions
-// stand behind it (fire-station right, town-hall far right, country-church centre behind).
-const ECHELON = { 'redrock-fuel': [0, 0, 0], 'fire-station': [-28.0, 0, 62.0], 'town-hall': [-73.0, 0, 112.0], 'country-church': [-8.0, 0, 164.0] };
+// look 0, 6.4, 0, fov 36, dist 133.04 m, angle 7.17 deg down); all four fully in frame (hard
+// check in shoot_lineup.py), no two pixel boxes overlap, redrock-fuel 24.0 m wide (>= 120 px
+// wide gate). The three companions stand behind it, all inside the 390x844 frame:
+// country-church upper-left, fire-station upper-centre, town-hall upper-right.
+// P1-4 fix: the old layout put town-hall at x -73 and fire-station at x -28 (boxes off-frame).
+const ECHELON = { 'redrock-fuel': [0, 0, 0], 'fire-station': [4.0, 0, 94.0], 'town-hall': [-19.0, 0, 120.0], 'country-church': [24.5, 0, 111.0] };
+window.__layout = ECHELON;
 // Flat row (landscape): fire-station left, redrock-fuel centre, town-hall right.
 const FLAT = { 'fire-station': [-30.0, 0, 0], 'redrock-fuel': [0, 0, 0], 'town-hall': [23.0, 0, 0], 'country-church': [-56.0, 0, 8] };
 // Arc behind redrock-fuel for the close 3/4 phone shot.

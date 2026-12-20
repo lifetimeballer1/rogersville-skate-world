@@ -6,8 +6,10 @@ renders/redrock-fuel/lineup_day.png / lineup_night.png (1600x900), the E5 phone
 shots redrock-fuel_lineup_{day,night}_390x844.png (390x844, all four buildings in
 frame, fixed camera pos (0.00, 23.00, -132.00) look (0.00, 6.40, 0.00), fov
 36, distance 133.04 m, angle 7.17 deg down), and renders/redrock-fuel/shoot_lineup.log (the full E5
-record: camera, presets, weather, per-building pixel boxes, overlap check, atlas
-mean of every named building).
+record: camera, presets, weather, loaded layout, per-building pixel boxes, hard
+in-frame check for all four buildings, overlap check, redrock >= 120 px wide
+gate, atlas mean of every named building). Exits 1 if any of the four boxes is
+cropped or off-frame, if any pair overlaps, or if redrock is narrower than 120 px.
 """
 import json
 import math
@@ -51,6 +53,7 @@ def main():
             page.goto(URL, wait_until="load")
             page.wait_for_function("window.__ready === true", timeout=120000)
             info = page.evaluate("window.__info")
+            layout = page.evaluate("window.__layout") or {}
             for phase in ("day", "night"):
                 page.evaluate("window.__shoot('%s')" % phase)
                 page.wait_for_timeout(250)
@@ -87,8 +90,10 @@ def main():
         log("presets: day = Noon (sky #dcc8a4, sun #ffd2a0 I 3.25, sunDir [-40, 78, -85], hemi sky #aeb8b8 ground #6f6758 I 0.48, exposure 0.94); "
             "night = Night (sky #0c1826, sun #b4c6da I 1.74, sunDir [42, 60, 78], hemi sky #6d8098 ground #47545f I 1.26, exposure 0.97)")
         log("weather: clear (seeded weather plan seed 439041101 day 1: Noon clear, Night clear; same as probe shots)")
-        log("layout (world x, z, y 0): redrock-fuel (0.00, 0.00), fire-station (-28.00, 62.00), "
-            "town-hall (-73.00, 112.00), country-church (-8.00, 164.00)")
+        names = ["redrock-fuel", "fire-station", "town-hall", "country-church"]
+        log("layout loaded from lineup.html window.__layout (world x, z, y 0): " +
+            ", ".join("%s (%.2f, %.2f)" % (n, float(layout.get(n, [0, 0, 0])[0]), float(layout.get(n, [0, 0, 0])[2]))
+                       for n in names))
         from PIL import Image
         import numpy as _np
         try:
@@ -100,8 +105,8 @@ def main():
             log("atlas means (PIL L): " + ", ".join("%s %.2f" % (k, v) for k, v in _means.items()))
         except Exception as _e:
             log("atlas means: unavailable %r" % (_e,))
-        names = ["redrock-fuel", "fire-station", "town-hall", "country-church"]
         all_ok = True
+        inframe_fail = []
         for phase in ("day", "night"):
             bx = results[phase].get("boxes") or {}
             log("%s boxes (px x0,y0,x1,y1; w x h):" % phase.upper())
@@ -117,16 +122,36 @@ def main():
                         if ov > 0:
                             all_ok = False
                         log("  overlap %s / %s: %.1f px^2" % (a, c, ov))
+            for n in names:
+                if n not in bx:
+                    all_ok = False
+                    inframe_fail.append("%s %s missing" % (phase, n))
+                    log("  IN-FRAME %s %s: MISSING box -> FAIL" % (phase, n))
+                    continue
+                v = bx[n]
+                okf = v[0] >= 0.0 and v[1] >= 0.0 and v[2] <= 390.0 and v[3] <= 844.0
+                if not okf:
+                    all_ok = False
+                    inframe_fail.append("%s %s [%.1f, %.1f, %.1f, %.1f]" % (phase, n, v[0], v[1], v[2], v[3]))
+                log("  IN-FRAME %s %s: [%.1f, %.1f, %.1f, %.1f] inside 390x844: %s" % (
+                    phase, n, v[0], v[1], v[2], v[3], "PASS" if okf else "FAIL"))
             th = bx.get("redrock-fuel")
             if th:
                 tw, thh = th[2] - th[0], th[3] - th[1]
-                log("  redrock-fuel gate >= 120 px wide: %.1f x %.1f px %s" % (tw, thh, "PASS" if tw >= 120 else "FAIL"))
+                okw = tw >= 120.0
+                if not okw:
+                    all_ok = False
+                    inframe_fail.append("%s redrock width %.1f < 120" % (phase, tw))
+                log("  redrock-fuel gate >= 120 px wide: %.1f x %.1f px %s" % (tw, thh, "PASS" if okw else "FAIL"))
+        log("in-frame check: %s" % ("PASS (4/4 buildings inside 390x844, day + night)" if not inframe_fail else "FAIL: " + "; ".join(inframe_fail)))
         log("overlap check: %s" % ("no two building boxes overlap" if all_ok else "OVERLAP PRESENT"))
         log("errors: %d %s" % (len(errors), errors[:5]))
         log("LINEUP_OK_REDROCKFUEL " + json.dumps({k: {"size": v["size"], "meshes": v["meshes"]} for k, v in info.items()}))
         with open(LOG, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         print("LINEUP_LOG", LOG)
+        if not all_ok or inframe_fail or errors:
+            raise SystemExit(1)
     finally:
         srv.terminate()
 

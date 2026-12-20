@@ -32,8 +32,8 @@ C = placement anchor on the ground (rootWorldThree), f = horizontal front
 vector (frontThree), l = f x up, eye e = 1.60 m, K = 1.60. W, D, H = measured
 from the loaded world AABB of the rebuilt GLB in its own frame; model planes
 from the spec / layout (spec +X = sheet-left = west = viewer's left off the
-street, front = -Z): Ww = 12.00 (store front wall width x -6..+6), Dw = 7.00
-(store side wall length z +1..+8), he = 5.20 (canopy top / eave line),
+street, front = -Z): Ww = 18.00 (overall width x -9..+9, canopy edge), Dw = 16.00
+(overall depth z -8..+8), he = 5.20 (canopy top / eave line),
 Lf = 8.00 (canopy front roof edge plane z -8.0), Lp = -0.40 (step plane =
 Store_Door_Threshold front face z +0.40, Q14 ruling), Lw = -1.00 (storefront
 wall plane z +1.0, 1.0 m behind the anchor), Lb = 7.70 (store back wall plane
@@ -49,7 +49,15 @@ is ray-cast against every other visible mesh in the scene (incl. instanced
 meshes); the nearest mesh in front of a target is an obstruction, logged with
 object name, axis (side of the building + distance outside the wall) and
 distance from the camera.
-M26: day east wall and front_close use the game's own Noon light; per-shot whole-frame luma median and share > 18 sRGB are logged, and the night shots (game Night lights front + east) prove the surface; QA day renders with a frontal sun are in render_shots.py.
+M26: every shot logs the live game light rig (time of day, grade phase and
+exposure, sun / hemisphere / fill / bounce, material and neutral Col) and the
+surface ROI medians in RGB (median, mean, share > 18 sRGB, share <= 10) for the
+door region (front_close) and the east wall (right, day + night), projected
+from the model planes through the live camera and logged with the rect used.
+Whole-frame luma is logged for reference only and is NOT surface proof; the
+QA frontal-sun renders in render_shots.py are not evidence. The probe adds no
+light and changes no preset: it uses the same T-key Noon/Night path as the
+fire-station, town-hall and country-church probes.
 G9: night roof-plane median luma and share above 18 sRGB measured on the
 night roof shot inside ROOF_RECT (log the rect and whether an obstruction
 covers it).
@@ -199,6 +207,24 @@ JS_VIEW = r"""
 JS_VIEW_CLEAR = "(() => { window.__probeView = null; return true; })()"
 
 JS_WEATHER = "(() => { try { const w = window.__rsw.weather && window.__rsw.weather(); return w ? { kind: w.kind, intensity: +(w.intensity || 0).toFixed(2), lightDim: +(w.lightDim || 0).toFixed(2), rainRate: +(w.rainRate || 0).toFixed(2) } : null; } catch (e) { return null; } })()"
+
+JS_LIGHTS = r"""
+(() => {
+  const rn = window.__rsw.renderer, sc = window.__rsw.scene;
+  const out = { timeOfDay: window.__rsw.timeOfDay, grade: window.__rsw.grade || {}, exposure: +rn.toneMappingExposure.toFixed(3), lights: [], env: null, material: null };
+  sc.traverse(o => {
+    if (o.isLight) out.lights.push({ type: o.type, color: '#' + o.color.getHexString(), intensity: +o.intensity.toFixed(3),
+      pos: [o.position.x, o.position.y, o.position.z].map(v => +v.toFixed(2)),
+      ground: o.groundColor ? '#' + o.groundColor.getHexString() : null, visible: o.visible });
+  });
+  out.env = { environment: !!sc.environment, intensity: sc.environmentIntensity !== undefined ? +sc.environmentIntensity.toFixed(3) : null };
+  sc.traverse(o => { if (o.isMesh && o.name === 'RedrockFuel_Paint') { const m = o.material; out.material = { type: m.type, color: '#' + m.color.getHexString(), roughness: m.roughness, metalness: m.metalness, specularIntensity: m.specularIntensity, vertexColors: m.vertexColors, map: !!m.map }; } });
+  try { out.weather = window.__rsw.weather ? window.__rsw.weather() : null; } catch (e) {}
+  return out;
+})
+"""
+
+DOOR_INTENT = ("Q14 door-close intent: this E1-close arm is a door close shot on purpose; camera C + f*(Lp + 3.50) = C + f*%.2f, 3.50 m off the step plane (Lp %.2f), %.2f m to the storefront wall plane (Lw %.2f), look g+1.55, 0.70 deg down, frame 2.56 m wide x 5.55 m tall at the wall; it must show the door pair (1.80 m, 2 leaves) with handles, mid-rails, door poster area, threshold and brick wainscot clearly under the Noon and Night presets; the display windows and front-left lantern are covered by E1 street, E2 and E4, not this arm.")
 
 JS_PROJ = r"""
 ((pts) => {
@@ -501,10 +527,10 @@ def main():
             K = 1.60
             EYE = 1.60
             # model planes measured on the rebuilt GLB / spec (front = -z, +X sheet-left):
-            # front wall z -7.5 -> Lw 7.50; back wall z 8.5 -> Lb 8.50; front roof eave
-            # (rake trim front plane z -8.04) -> Lf 8.04; frontmost step z -9.30 -> Lp 9.30;
-            # wall width Ww 10.00 (x -5..5), side wall length Dw 15.40 (z -7.2..8.2),
-            # eave / wall-top height he 5.60.
+            # storefront wall z +1.0 -> Lw -1.00; store back wall z +7.70 -> Lb 7.70;
+            # canopy front roof edge z -8.0 -> Lf 8.00; step front face z +0.40 -> Lp -0.40;
+            # overall width Ww 18.00 (x -9..+9, canopy edge), overall depth Dw 16.00 (z -8..+8),
+            # canopy top / eave height he 5.20.
             Ww, Dw, he = 18.00, 16.00, 5.20
             Lf, Lp, Lw, Lb = 8.00, -0.40, -1.00, 7.70
             CW = round((Lw - Lb) / 2.0, 3)          # store-centre offset along f = -4.35
@@ -570,6 +596,7 @@ def main():
 
             rep = page.evaluate(JS_REPORT)
             log("E6 report:", json.dumps(rep))
+            log("E6 Q14 door-close intent:", DOOR_INTENT % (Lp + 3.50, Lp, Lp + 3.50 - Lw, Lw))
             payload["report"] = rep
             params = {"C": list(C), "f": list(F), "l": list(L), "W": W, "D": D, "Ww": Ww, "Dw": Dw, "he": he, "H": H,
                       "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "eye": EYE, "R3": R3, "R4": R4, "c_w": CW, "K": K, "ground_y": G,
@@ -590,10 +617,30 @@ def main():
             payload["params"] = params
             page.evaluate(JS_CAMERA_HOOK)
 
+            def _roi_stats(path, rect):
+                x0, y0, x1, y1 = [int(round(float(q))) for q in rect]
+                x0, x1 = max(0, min(390, x0)), max(0, min(390, x1))
+                y0, y1 = max(0, min(844, y0)), max(0, min(844, y1))
+                if x1 - x0 < 4 or y1 - y0 < 4:
+                    return None
+                a = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32)[y0:y1, x0:x1].reshape(-1, 3)
+                med = np.median(a, axis=0); mean = a.mean(axis=0); mx = a.max(axis=1)
+                return {"rect": [x0, y0, x1, y1], "px": int(a.shape[0]),
+                        "median_rgb": [int(round(v)) for v in med], "mean_rgb": [round(float(v), 1) for v in mean],
+                        "pct_gt18": round(float((mx > 18).mean() * 100.0), 1),
+                        "pct_le10": round(float((mx <= 10).mean() * 100.0), 1)}
+
+            door_pts = [_pt(Lw + 0.08, dl, y) for dl in (-0.90, 0.90) for y in (0.15, 2.35)]
+            east_pts = [_pt(df, -6.03, y) for df, y in ((-1.00, 0.05), (-7.70, 0.05), (-7.70, 4.55), (-1.00, 3.05))]
+            log("SURFACE ROI definition: door_region = door pair front plane z 0.92 (df %.2f), x -0.90..+0.90, y 0.15..2.35; east_wall = east wall silhouette plane x -6.03 (dl -6.03), z 1.00..7.70, y 0.05..roof line (3.05 front, 4.55 back); rects projected from the live camera each shot" % (Lw + 0.08))
+            rig_logged = set()
             for label, pos, look, hgt, dist, ang, targets in SHOTS:
                 for tod, tag in (("Noon", "day"), ("Night", "night")):
                     set_tod(page, tod, log)
                     page.wait_for_timeout(3800 if tod == "Night" else 3200)
+                    if tod not in rig_logged:
+                        rig_logged.add(tod)
+                        log("LIGHT RIG %s (live game scene, same preset and T-key path for every building; probe adds no light, changes no preset, hides no prop): %s" % (tod, json.dumps(page.evaluate(JS_LIGHTS))))
                     name = "redrock-fuel_%s_%s_390x844" % (tag, label)
                     v = page.evaluate(JS_VIEW, [list(pos), list(look)])
                     page.wait_for_timeout(900)
@@ -604,8 +651,20 @@ def main():
                     im = Image.open(SHOT(name))
                     arr_l = np.asarray(im.convert("L"), dtype=np.float32)
                     luma = {"median": round(float(np.median(arr_l)), 1), "share_above_18_pct": round(float((arr_l > 18).mean() * 100.0), 1)}
-                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %s; preset %s; weather %s; page camera %s; %dx%d; luma median %.1f share>18 %.1f%%"
-                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1], luma["median"], luma["share_above_18_pct"]))
+                    intent = (" | " + (DOOR_INTENT % (Lp + 3.50, Lp, Lp + 3.50 - Lw, Lw))) if label == "front_close" else ""
+                    log("SHOT %s: pos %s look %s; height %s; distance %s; angle %s; preset %s; weather %s; page camera %s; %dx%d; frame luma (whole frame, not surface proof) median %.1f share>18 %.1f%%%s"
+                        % (name, json.dumps(v["pos"]), json.dumps(v["look"]), hgt, dist, ang, todnow, json.dumps(wx), json.dumps(cam), im.size[0], im.size[1], luma["median"], luma["share_above_18_pct"], intent))
+                    surface = {}
+                    for rname, rpts in (("door_region", door_pts), ("east_wall", east_pts)):
+                        rr = page.evaluate(JS_PROJ, rpts)
+                        st = _roi_stats(SHOT(name), rr)
+                        surface[rname] = st if st else {"projected_rect": rr, "note": "off-frame or smaller than 4x4 px in this shot"}
+                        if st:
+                            log("SURFACE %s %s: rect %s %d px; median RGB %d/%d/%d; mean RGB %.1f/%.1f/%.1f; >18 sRGB %.1f%%; <=10 sRGB %.1f%%"
+                                % (name, rname, json.dumps(st["rect"]), st["px"], st["median_rgb"][0], st["median_rgb"][1], st["median_rgb"][2],
+                                   st["mean_rgb"][0], st["mean_rgb"][1], st["mean_rgb"][2], st["pct_gt18"], st["pct_le10"]))
+                        else:
+                            log("SURFACE %s %s: not measurable in this shot (projected rect %s, %s)" % (name, rname, json.dumps(rr), surface[rname]["note"]))
                     hits = page.evaluate(JS_OBSTRUCT, [list(pos), targets])
                     blockers = summarise_obstructions(hits, log, payload, name)
                     if name.endswith("night_roof_390x844"):
@@ -622,7 +681,7 @@ def main():
 
                     payload.setdefault("shots", {})[name] = {"label": label, "pos": list(pos), "look": list(look), "height": hgt, "distance": dist,
                                                               "angle": ang, "preset": todnow, "weather": wx, "camera_three": cam, "luma": luma,
-                                                              "size": list(im.size), "obstructions": blockers}
+                                                              "surface": surface, "size": list(im.size), "obstructions": blockers}
             page.evaluate(JS_VIEW_CLEAR)
             browser.close()
         log("fetched GLB:", json.dumps(fetched))

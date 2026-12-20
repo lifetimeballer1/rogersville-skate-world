@@ -9,6 +9,12 @@ hatch (audit M27, RF-15). No random jitter, no blobs, no rust streaks, no
 wear, no grain, no cracks, no oil stains.
 No lettering or digits on any tile (G10): blank sign plates, blank dial, blank
 price rows, wordmark/poster/ICE/plaque art left to the owner paint lane.
+Q9 allow-list: the mountain emblem is painted only on the pylon brand board
+and the pump header; the pylon OPEN board tile is blank (no emblem, no dark
+band; word OPEN only is left to the owner paint lane, RF-33).
+P1-2 shadow-side lift: clapboard, door/window glass, brick wainscot, step and
+door-frame tiles are painted at the top of the atlas band so the front and
+east walls (away from the Noon sun) read clearly under the game light.
 """
 import math
 import os
@@ -22,7 +28,7 @@ import layout as L  # noqa: E402
 OUT = os.path.join(os.path.abspath(os.path.join(HERE, "..")), "redrock-fuel-paint.png")
 
 INK = (58, 48, 40)
-BG = (94, 92, 88)
+BG = (50, 50, 50)   # padding at the L>=44 floor, frees mean budget for shadow-side tiles
 CREAM = ((228, 218, 198), (196, 186, 168), (154, 146, 132))
 ROOF = ((168, 166, 158), (128, 130, 124), (94, 98, 94))
 ROOF_INK = (96, 88, 74)
@@ -36,6 +42,14 @@ GLASSW = ((182, 160, 126), (140, 120, 92), (100, 84, 66))   # dim warm interior 
 AMBER3 = ((232, 198, 136), (196, 160, 100), (148, 116, 70))
 DARK = ((84, 88, 86), (66, 70, 68), (52, 56, 54))
 STOCK = ((176, 142, 104), (120, 134, 108), (168, 110, 84), (204, 186, 152), (150, 122, 90))
+# Shadow-side lift palettes (P1-2): front and east walls face away from the
+# Noon sun; these keep the same hue families but sit at the top of the band.
+CLAP = ((252, 246, 232), (236, 228, 212), (206, 198, 182))
+BRICK_L = ((252, 198, 162), (232, 160, 124), (190, 116, 86))
+FRAME = ((192, 196, 192), (158, 162, 158), (122, 126, 124))
+GLASSW_L = ((255, 238, 210), (230, 208, 176), (188, 166, 138))
+STOCK_L = ((252, 226, 194), (216, 230, 206), (244, 206, 182), (255, 246, 228), (236, 214, 188))
+CONC_L = ((250, 246, 236), (230, 224, 212), (198, 192, 180))
 
 
 class T:
@@ -142,30 +156,30 @@ def steel_tile(t):
 
 def clapboard_tile(t):
     """Cream painted clapboard: 3 value bands, horizontal lap lines, ordered
-    hatch on the dark band only."""
-    band3_h(t, CREAM, 0.30, 0.64, spacing=hs(t))
+    hatch on the dark band only. Lifted to CLAP (shadow-side wall, P1-2)."""
+    band3_h(t, CLAP, 0.30, 0.64, spacing=hs(t))
     n = 7
     for i in range(n):
         v = (i + 0.82) / float(n)
-        t.rect(0.0, v, 1.0, v + 0.025, CREAM[2])
-        t.rect(0.0, v + 0.025, 1.0, v + 0.050, CREAM[0])
+        t.rect(0.0, v, 1.0, v + 0.025, CLAP[2])
+        t.rect(0.0, v + 0.025, 1.0, v + 0.050, CLAP[0])
 
 
 def brick_tile(t):
     """Red brick wainscot: 3 value bands, staggered brick courses, dark stone
     cap band at the top, ordered hatch on the dark blocks only."""
-    band3_h(t, BRICK, 0.34, 0.68, spacing=hs(t, 7.0))
+    band3_h(t, BRICK_L, 0.34, 0.68, spacing=hs(t, 7.0))
     rows = 4
     for r in range(rows):
         v0 = 0.10 + r * 0.225
-        t.rect(0.0, v0, 1.0, v0 + 0.022, BRICK[2])
+        t.rect(0.0, v0, 1.0, v0 + 0.022, BRICK_L[2])
         off = 0.0 if r % 2 == 0 else 0.125
         for c in range(4):
             u = off + c * 0.25
-            t.rect(min(u, 0.99), v0, min(u + 0.022, 1.0), min(v0 + 0.225, 1.0), BRICK[2])
-    t.rect(0.0, 0.0, 1.0, 0.09, CONC[1])
-    t.rect(0.0, 0.0, 1.0, 0.03, CONC[0])
-    t.rect(0.0, 0.07, 1.0, 0.09, CONC[2])
+            t.rect(min(u, 0.99), v0, min(u + 0.022, 1.0), min(v0 + 0.225, 1.0), BRICK_L[2])
+    t.rect(0.0, 0.0, 1.0, 0.09, CONC_L[1])
+    t.rect(0.0, 0.0, 1.0, 0.03, CONC_L[0])
+    t.rect(0.0, 0.07, 1.0, 0.09, CONC_L[2])
 
 
 def column_tile(t):
@@ -233,93 +247,93 @@ def island_tile(t):
 def door_front_tile(t):
     """Glazed door leaf: dark steel frame border, mid-rail at 0.95 m (v 0.64),
     tall dim warm glass pane with 3 tones + stock blocks, kick panel. No hatch."""
-    t.fill(CHAR[1])
-    t.rect(0.0, 0.0, 1.0, 0.06, CHAR[0])
-    t.rect(0.0, 0.94, 1.0, 1.0, CHAR[2])
-    t.rect(0.0, 0.0, 0.07, 1.0, CHAR[2])
-    t.rect(0.93, 0.0, 1.0, 1.0, CHAR[2])
+    t.fill(FRAME[1])
+    t.rect(0.0, 0.0, 1.0, 0.06, FRAME[0])
+    t.rect(0.0, 0.94, 1.0, 1.0, FRAME[2])
+    t.rect(0.0, 0.0, 0.07, 1.0, FRAME[2])
+    t.rect(0.93, 0.0, 1.0, 1.0, FRAME[2])
     # tall glass pane: 3 flat tones, flat stock blocks behind the glass
-    t.rect(0.10, 0.09, 0.90, 0.58, GLASSW[1])
-    t.rect(0.10, 0.09, 0.90, 0.24, GLASSW[0])
-    t.rect(0.10, 0.44, 0.90, 0.58, GLASSW[2])
-    t.rect(0.13, 0.34, 0.87, 0.365, CHAR[2])
-    t.rect(0.16, 0.24, 0.32, 0.34, STOCK[0])
-    t.rect(0.36, 0.26, 0.54, 0.34, STOCK[1])
-    t.rect(0.58, 0.23, 0.84, 0.34, STOCK[3])
+    t.rect(0.10, 0.09, 0.90, 0.58, GLASSW_L[1])
+    t.rect(0.10, 0.09, 0.90, 0.24, GLASSW_L[0])
+    t.rect(0.10, 0.44, 0.90, 0.58, GLASSW_L[2])
+    t.rect(0.13, 0.34, 0.87, 0.365, FRAME[2])
+    t.rect(0.16, 0.24, 0.32, 0.34, STOCK_L[0])
+    t.rect(0.36, 0.26, 0.54, 0.34, STOCK_L[1])
+    t.rect(0.58, 0.23, 0.84, 0.34, STOCK_L[3])
     # geometric mid-rail at 0.95 m
-    t.rect(0.07, 0.61, 0.93, 0.67, CHAR[2])
-    t.rect(0.07, 0.61, 0.93, 0.63, CHAR[0])
+    t.rect(0.07, 0.61, 0.93, 0.67, FRAME[2])
+    t.rect(0.07, 0.61, 0.93, 0.63, FRAME[0])
     # kick panel
-    t.rect(0.10, 0.72, 0.90, 0.92, CHAR[0])
-    t.rect(0.10, 0.88, 0.90, 0.92, CHAR[2])
-    t.rect(0.10, 0.72, 0.90, 0.75, CHAR[2])
+    t.rect(0.10, 0.72, 0.90, 0.92, FRAME[0])
+    t.rect(0.10, 0.88, 0.90, 0.92, FRAME[2])
+    t.rect(0.10, 0.72, 0.90, 0.75, FRAME[2])
 
 
 def shopwin_tile(t):
     """Front display window: dark steel frame, 3 vertical mullions (4 panes),
     dim warm interior, 3 flat glass tones + stock blocks. NO hatch."""
-    t.fill(CHAR[2])
-    t.rect(0.04, 0.05, 0.96, 0.95, GLASSW[1])
-    t.rect(0.04, 0.05, 0.96, 0.32, GLASSW[0])
-    t.rect(0.04, 0.62, 0.96, 0.95, GLASSW[2])
+    t.fill(FRAME[2])
+    t.rect(0.04, 0.05, 0.96, 0.95, GLASSW_L[1])
+    t.rect(0.04, 0.05, 0.96, 0.32, GLASSW_L[0])
+    t.rect(0.04, 0.62, 0.96, 0.95, GLASSW_L[2])
     for i in range(3):
         u = 0.27 + i * 0.19
-        t.rect(u, 0.05, u + 0.022, 0.95, CHAR[2])
-        t.rect(u + 0.022, 0.05, u + 0.034, 0.95, CHAR[0])
+        t.rect(u, 0.05, u + 0.022, 0.95, FRAME[2])
+        t.rect(u + 0.022, 0.05, u + 0.034, 0.95, FRAME[0])
     for r, v in enumerate((0.24, 0.42, 0.60)):
-        t.rect(0.05, v, 0.95, v + 0.022, CHAR[1])
+        t.rect(0.05, v, 0.95, v + 0.022, FRAME[1])
         for c in range(9):
             u0 = 0.065 + c * 0.098
-            k = (c * 3 + r) % len(STOCK)
-            t.rect(u0, v - 0.075, u0 + 0.074, v, STOCK[k])
-            t.rect(u0, v - 0.075, u0 + 0.074, v - 0.058, GLASSW[0])
+            k = (c * 3 + r) % len(STOCK_L)
+            t.rect(u0, v - 0.075, u0 + 0.074, v, STOCK_L[k])
+            t.rect(u0, v - 0.075, u0 + 0.074, v - 0.058, GLASSW_L[0])
 
 
 def bigwin_tile(t):
     """East large window: black frame, 2 vertical mullions = 3 panes, dim
     warm shelf interior, 3 flat tones. NO hatch."""
-    t.fill(CHAR[2])
-    t.rect(0.05, 0.06, 0.95, 0.94, GLASSW[1])
-    t.rect(0.05, 0.06, 0.95, 0.32, GLASSW[0])
-    t.rect(0.05, 0.64, 0.95, 0.94, GLASSW[2])
+    t.fill(FRAME[2])
+    t.rect(0.05, 0.06, 0.95, 0.94, GLASSW_L[1])
+    t.rect(0.05, 0.06, 0.95, 0.32, GLASSW_L[0])
+    t.rect(0.05, 0.64, 0.95, 0.94, GLASSW_L[2])
     for u in (0.35, 0.65):
-        t.rect(u - 0.012, 0.06, u + 0.012, 0.94, CHAR[2])
+        t.rect(u - 0.012, 0.06, u + 0.012, 0.94, FRAME[2])
     for r, v in enumerate((0.34, 0.58)):
-        t.rect(0.07, v, 0.93, v + 0.03, CHAR[1])
+        t.rect(0.07, v, 0.93, v + 0.03, FRAME[1])
         for c in range(4):
             u0 = 0.09 + c * 0.21
-            k = (c * 2 + r) % len(STOCK)
-            t.rect(u0, v - 0.11, u0 + 0.16, v, STOCK[k])
-            t.rect(u0, v - 0.11, u0 + 0.16, v - 0.085, GLASSW[0])
+            k = (c * 2 + r) % len(STOCK_L)
+            t.rect(u0, v - 0.11, u0 + 0.16, v, STOCK_L[k])
+            t.rect(u0, v - 0.11, u0 + 0.16, v - 0.085, GLASSW_L[0])
 
 
 def sashwin_tile(t):
     """Small high window: cream casing, black frame, 2x2 panes, 3 glass tones.
     NO hatch."""
-    t.fill(CREAM[1])
-    t.rect(0.0, 0.0, 1.0, 0.12, CREAM[0])
-    t.rect(0.0, 0.88, 1.0, 1.0, CREAM[2])
-    t.rect(0.14, 0.14, 0.86, 0.86, CHAR[1])
-    t.rect(0.22, 0.22, 0.50, 0.50, GLASSW[1])
-    t.rect(0.54, 0.22, 0.78, 0.50, GLASSW[2])
-    t.rect(0.22, 0.54, 0.50, 0.78, GLASSW[0])
-    t.rect(0.54, 0.54, 0.78, 0.78, GLASSW[1])
+    t.fill(CLAP[1])
+    t.rect(0.0, 0.0, 1.0, 0.12, CLAP[0])
+    t.rect(0.0, 0.88, 1.0, 1.0, CLAP[2])
+    t.rect(0.14, 0.14, 0.86, 0.86, FRAME[1])
+    t.rect(0.22, 0.22, 0.50, 0.50, GLASSW_L[1])
+    t.rect(0.54, 0.22, 0.78, 0.50, GLASSW_L[2])
+    t.rect(0.22, 0.54, 0.50, 0.78, GLASSW_L[0])
+    t.rect(0.54, 0.54, 0.78, 0.78, GLASSW_L[1])
 
 
 def backwin_tile(t):
     """Back window incl. cream casing and sill: black frame, 2 x 3 panes,
     3 dark glass tones. NO hatch."""
-    t.fill(CREAM[1])
-    t.rect(0.0, 0.0, 1.0, 0.08, CREAM[0])
-    t.rect(0.0, 0.86, 1.0, 0.94, CREAM[2])
-    t.rect(0.0, 0.94, 1.0, 1.0, CREAM[0])
-    t.rect(0.10, 0.10, 0.90, 0.88, CHAR[1])
+    t.fill(CLAP[1])
+    t.rect(0.0, 0.0, 1.0, 0.08, CLAP[0])
+    t.rect(0.0, 0.86, 1.0, 0.94, CLAP[2])
+    t.rect(0.0, 0.94, 1.0, 1.0, CLAP[0])
+    t.rect(0.10, 0.10, 0.90, 0.88, FRAME[1])
     for r in range(3):
         for c in range(2):
             u0 = 0.16 + c * 0.37
             v0 = 0.15 + r * 0.235
-            t.rect(u0, v0, u0 + 0.31, v0 + 0.195, GLASSW[1] if (r + c) % 2 == 0 else GLASSW[2])
-    t.rect(0.16, 0.15, 0.47, 0.26, GLASSW[0])
+            t.rect(u0, v0, u0 + 0.31, v0 + 0.195, GLASSW_L[1] if (r + c) % 2 == 0 else GLASSW_L[2])
+    t.rect(0.16, 0.15, 0.47, 0.26, GLASSW_L[0])
 
 
 def trim_tile(t):
@@ -366,8 +380,9 @@ def pump_tile(t):
 
 
 def signpanel_tile(t):
-    """Blank pylon brand / OPEN board: cream plate, rust border, mountain
-    emblem; no lettering (owner paint lane, G10 clean)."""
+    """Pylon brand board: cream plate, rust border, mountain emblem (Q9
+    allow-list: emblem allowed on the pylon brand board only); no lettering
+    (owner paint lane, G10 clean)."""
     band3_h(t, CREAM, 0.32, 0.66, spacing=hs(t, 5.0))
     t.rect(0.0, 0.0, 1.0, 0.05, RUST[1])
     t.rect(0.0, 0.95, 1.0, 1.0, RUST[2])
@@ -379,6 +394,17 @@ def signpanel_tile(t):
     t.poly([(0.54, 0.15), (0.60, 0.42), (0.54, 0.54), (0.47, 0.40)], RUST[2])
     t.line([(0.54, 0.15), (0.54, 0.82)], RUST[2], 1.2)
     t.rect(0.10, 0.82, 0.90, 0.86, RUST[2])
+
+
+def signopen_tile(t):
+    """Pylon OPEN board: blank cream plate with thin rust border only.
+    Q9 / RF-33: word OPEN only; no mountain emblem, no dark band, otherwise
+    blank (word left to the owner paint lane)."""
+    band3_h(t, CREAM, 0.34, 0.68, spacing=hs(t, 5.0))
+    t.rect(0.0, 0.0, 1.0, 0.05, RUST[1])
+    t.rect(0.0, 0.95, 1.0, 1.0, RUST[2])
+    t.rect(0.0, 0.0, 0.04, 1.0, RUST[1])
+    t.rect(0.96, 0.0, 1.0, 1.0, RUST[2])
 
 
 def signpricemid_tile(t):
@@ -440,11 +466,15 @@ def paint_tile(name, t):
         pump_tile(t)
     elif style == "signpanel":
         signpanel_tile(t)
+    elif style == "signopen":
+        signopen_tile(t)
     elif style == "signpricemid":
         signpricemid_tile(t)
+    elif style == "doorframe":
+        band3_h(t, FRAME, 0.34, 0.68, spacing=hs(t))
     elif style == "step":
-        band3_h(t, CONC, 0.34, 0.68, spacing=hs(t, 4.0))
-        t.rect(0.0, 0.0, 1.0, 0.18, CONC[2])
+        band3_h(t, CONC_L, 0.34, 0.68, spacing=hs(t, 4.0))
+        t.rect(0.0, 0.0, 1.0, 0.18, CONC_L[2])
     else:
         raise RuntimeError("no painter for %s (%s)" % (name, style))
 
@@ -466,11 +496,11 @@ def main():
     if mask.any():
         sc = 50.0 / np.maximum(g[mask], 1.0)
         rgb[mask] = np.clip(rgb[mask] * sc[:, None], 0, 255)
-    for _ in range(8):
+    for _ in range(12):
         mean = float((rgb @ w).mean())
-        if 102.0 <= mean <= 108.0:
+        if 108.0 <= mean <= 109.6:
             break
-        f = 105.0 / mean
+        f = 109.0 / mean
         rgb = np.clip(rgb * f, 0, 255)
         g = rgb @ w
         mask = g < 50

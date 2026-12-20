@@ -41,11 +41,15 @@ LIGHT = Vector((0.4, 0.5, 0.75)).normalized()
 STEP_LIGHT = (1.0, 1.0, 1.0)
 STEP_MID = (0.80, 0.75, 0.68)
 STEP_DARK = (0.56, 0.46, 0.38)
-NEUTRAL_LIGHT = STEP_LIGHT
-NEUTRAL_MID = STEP_MID
-NEUTRAL_DARK = STEP_DARK
-# Warm Col steps multiply the painted atlas (cream stucco, red rock, charcoal).
-NEUTRAL_STYLES = ()
+# P1-2 root cause: the old baked directional Col steps multiplied the east and
+# back faces by the dark step (linear 0.27/0.18/0.12) on top of the game light,
+# double-darkening the already shaded east wall. All paint faces now use the
+# neutral (1, 1, 1) step; the game's own Noon/Night sun + hemisphere shade the
+# model and the 3 value bands live in the atlas tiles.
+NEUTRAL_LIGHT = (1.0, 1.0, 1.0)
+NEUTRAL_MID = (1.0, 1.0, 1.0)
+NEUTRAL_DARK = (1.0, 1.0, 1.0)
+NEUTRAL_STYLES = tuple(sorted({p[7]["style"] for p in L.PARTS}))
 PREFIX = L.PREFIX
 PAINTED_MAT = L.MAT_NAME
 ATLAS_IMG = L.ATLAS_IMG

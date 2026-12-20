@@ -19,6 +19,7 @@ README = os.path.abspath(os.path.join(MODEL, "..", "README.md"))
 
 lines = []
 fails = []
+nas = []
 
 
 def out(s):
@@ -31,6 +32,11 @@ def row(rid, ok, name, built, target):
     out("%-3s %s  %-46s as-built: %-58s target: %s" % (tag, rid, name, built, target))
     if not ok:
         fails.append(rid)
+
+
+def na(rid, name, built, target):
+    out("%-3s %s  %-46s as-built: %-58s target: %s" % ("N/A", rid, name, built, target))
+    nas.append(rid)
 
 
 raw = open(GLB, "rb").read()
@@ -126,10 +132,12 @@ out("=" * 132)
 # RF-01 apron
 a = bb("Apron")
 w, h, d = sz(a)
+thk = a["y1"] - a["y0"]
 row("RF-01", near(w, 24.0, 0.2) and near(d, 16.0, 0.2) and near(a["x0"], -12.0, 0.02) and near(a["x1"], 12.0, 0.02)
-    and near(a["z0"], -8.0, 0.02) and near(a["z1"], 8.0, 0.02) and 0.0 <= a["y0"] <= 0.02 and 0.06 <= a["y1"] <= 0.25,
-    "apron slab inside footprint", "x %.2f..%.2f z %.2f..%.2f y %.3f..%.3f (24.00 x 16.00)" % (a["x0"], a["x1"], a["z0"], a["z1"], a["y0"], a["y1"]),
-    "x -12..+12, z -8..+8, top y 0 (ISSUES: top +0.064)")
+    and near(a["z0"], -8.0, 0.02) and near(a["z1"], 8.0, 0.02) and near(a["y0"], 0.0, 0.02)
+    and 0.15 <= thk <= 0.25 and near(a["y1"], 0.0, 0.02),
+    "apron slab inside footprint", "x %.2f..%.2f z %.2f..%.2f y %.3f..%.3f, thickness %.3f (24.00 x 16.00)" % (a["x0"], a["x1"], a["z0"], a["z1"], a["y0"], a["y1"], thk),
+    "x -12..+12, z -8..+8, thickness 0.15-0.25 m, top y 0 +-0.02 (FAIL: top +0.064; owner ruling: apron top +0.064 accepted P3)")
 # RF-02 bounds
 cx, cz = (bx0 + bx1) / 2, (bz0 + bz1) / 2
 row("RF-02", near(W, 24.0, 0.01) and near(D, 16.0, 0.01) and near(H, 7.80, 0.01) and abs(cx) <= 0.002 and abs(cz) <= 0.002 and abs(by0) <= 0.002,
@@ -186,10 +194,11 @@ row("RF-09", ok, "column plinths", "2x %.2f x %.2f x %.2f, y %.2f..%.2f" % (
 # RF-10 store body
 sb = bb("Store_Body")
 w, h, d = sz(sb)
-row("RF-10", near(w, 12.0, 1.2) and 6.3 <= d <= 7.7 and near(sb["x0"], -6.0, 0.05) and near(sb["x1"], 6.0, 0.05) and sb["y0"] <= 0.002 and near(sb["z0"], 1.0, 0.05),
+row("RF-10", near(w, 12.0, 0.05) and near(d, 7.0, 0.05) and near(sb["x0"], -6.0, 0.05) and near(sb["x1"], 6.0, 0.05)
+    and near(sb["z0"], 1.0, 0.05) and near(sb["z1"], 8.0, 0.05) and near(sb["y0"], 0.0, 0.002),
     "store body, 4 finished sides", "x %.2f..%.2f (%.2f w), z %.2f..%.2f (%.2f d, -4.3%%), y %.2f..%.2f" % (
         sb["x0"], sb["x1"], w, sb["z0"], sb["z1"], d, sb["y0"], sb["y1"]),
-    "12.00 x 7.00 (D 6.3-7.7), x -6..+6, z +1..+8, base y 0")
+    "x -6..+6, z +1..+8 (12.00 w x 7.00 d), base y 0 (FAIL: z1 7.70, D 6.70; ledger D 7.0 / z +8 tested as written, not the old 6.3-7.7 band; owner ruling: back wall z 7.70 accepted P3)")
 # RF-11 store roof
 sr = bb("Store_Roof")
 slope = 1.50 / 6.70
@@ -224,13 +233,13 @@ row("RF-13", ok, "front glazed double door", "2 leaves 0.90 x 2.20 at x +-0.45, 
 # RF-14 front display windows
 wl, wr = bb("Store_Window_L"), bb("Store_Window_R")
 ok = (near(sz(wl)[0], 1.90, 0.1) and near(sz(wr)[0], 1.90, 0.1)
-      and 1.8 <= sz(wl)[1] <= 2.2 and 1.8 <= sz(wr)[1] <= 2.2
+      and near(sz(wl)[1], 1.80, 0.02) and near(sz(wr)[1], 1.80, 0.02)
       and near(wl["y0"], 0.80, 0.02) and near(wl["y1"], 2.60, 0.02)
       and near(cen(wl)[0], -2.9, 0.1) and near(cen(wr)[0], 2.9, 0.1)
       and wl["z1"] <= 1.0 + 0.08 + 1e-6 and wr["z1"] <= 1.0 + 0.08 + 1e-6)
 row("RF-14", ok, "front display windows x2", "2x %.2f w x %.2f h, sill %.2f head %.2f, centres x %.2f/%.2f, proud %.2f" % (
     sz(wl)[0], sz(wl)[1], wl["y0"], wl["y1"], cen(wl)[0], cen(wr)[0], wl["z1"] - 1.0),
-    "2x 1.90 w (1.6-2.2) x 1.80-2.20 h (sill 0.80, head 2.60), centres +-2.9, proud <= 0.08")
+    "2x 1.90 w (1.6-2.2), h RULED 1.80 (ledger text says 2.00 h but sill 0.80/head 2.60 = 1.80; self-conflict, ruled value tested), sill 0.80, head 2.60, centres +-2.9, proud <= 0.08")
 # RF-15 glass flat art
 sys.path.insert(0, HERE)
 import layout as L  # tile rect only
@@ -313,7 +322,7 @@ row("RF-23", ok, "back gutter + 2 downspouts", "gutter %.2f w at y %.2f z %.2f..
     sz(gu)[0], cen(gu)[1], gu["z0"], gu["z1"], sz(bb(ds[0]))[0], abs(cen(bb(ds[0]))[0]), cen(bb(ds[0]))[2], bb(ds[0])["y0"]),
     "gutter 12.0 at back eave; 2 downspouts dia 0.07-0.11 at x +-5.85, touch ground")
 # RF-24 storefront signs
-row("RF-24", True, "storefront signs: poster/ICE/plaque", "flat art on door/wall tiles (no extra geometry); owner paint lane",
+na("RF-24", "storefront signs: poster/ICE/plaque", "NOT-APPLICABLE-CHECKER: text/paint-only row; no sign geometry; checker reads GLB geometry/atlas, cannot verify poster/ICE/plaque lettering or placement; owner paint lane deferred (ruling)",
     "3 items, 0.55x0.80 poster, 0.45x0.50 ICE, 0.45x0.30 plaque; Q9 allow-list")
 # RF-25 islands
 i0, i1 = bb("Island_0"), bb("Island_1")
@@ -356,10 +365,10 @@ row("RF-29", ok, "price sign / pylon overall", "top %.2f, width %.2f, x %.2f..%.
 # RF-30 pole + base
 po, pb = bb("Pylon_Pole"), bb("Pylon_Base")
 ok = (0.12 <= sz(po)[0] <= 0.20 and near(po["y0"], 0.0, 0.01) and near(po["y1"], 7.70, 0.05)
-      and near(sz(pb)[0], 0.45, 0.06) and near(sz(pb)[2], 0.45, 0.06) and pb["y0"] <= 0.002 and 0.05 <= sz(pb)[1] <= 0.08)
-row("RF-30", ok, "pylon pole + base plate", "pole %.2f sq y %.2f..%.2f; base %.2f x %.2f x %.2f y %.2f..%.2f (ISSUES 0.07)" % (
+      and near(sz(pb)[0], 0.45, 0.02) and near(sz(pb)[2], 0.45, 0.02) and near(pb["y0"], 0.0, 0.002) and near(sz(pb)[1], 0.05, 0.01))
+row("RF-30", ok, "pylon pole + base plate", "pole %.2f sq y %.2f..%.2f; base %.2f x %.2f x %.2f y %.2f..%.2f" % (
     sz(po)[0], po["y0"], po["y1"], sz(pb)[0], sz(pb)[2], sz(pb)[1], pb["y0"], pb["y1"]),
-    "pole 0.16 (0.12-0.20) y 0..7.70; base 0.45 x 0.45 x 0.05 on ground")
+    "pole 0.16 (0.12-0.20) y 0..7.70; base 0.45 x 0.45 x 0.05 on ground (checked 0.05 +-0.01; FAIL: 0.07; owner ruling: pylon base 0.07 accepted P3)")
 # RF-31/32/33 boards
 ok = near(ps["y0"], 5.20, 0.02) and near(sz(ps)[1], 2.60, 0.05) and 1.62 <= sz(ps)[0] <= 1.98
 row("RF-31", ok, "pylon brand board", "%.2f w x %.2f h, y %.2f..%.2f, double-sided plate" % (
@@ -368,8 +377,8 @@ ok = near(pm["y1"], 5.20, 0.02) and near(pm["y0"], 3.20, 0.02) and near(sz(pm)[1
 row("RF-32", ok, "pylon price board", "%.2f w x %.2f h, y %.2f..%.2f" % (
     sz(pm)[0], sz(pm)[1], pm["y0"], pm["y1"]), "1.80 x 2.00, y 3.20..5.20")
 ok = near(plo["y1"], 3.20, 0.02) and near(plo["y0"], 2.05, 0.02) and near(sz(plo)[1], 1.15, 0.05) and 1.62 <= sz(plo)[0] <= 1.98
-row("RF-33", ok, "pylon OPEN board", "%.2f w x %.2f h, y %.2f..%.2f" % (
-    sz(plo)[0], sz(plo)[1], plo["y0"], plo["y1"]), "1.80 x 1.15, bottom 2.05 +-0.15")
+row("RF-33", ok, "pylon OPEN board", "%.2f w x %.2f h, y %.2f..%.2f; geometry tested; word OPEN only is paint/text (NOT-APPLICABLE-CHECKER); OPEN tile emblem + dark band removed in paint_atlas.py this pass" % (
+    sz(plo)[0], sz(plo)[1], plo["y0"], plo["y1"]), "1.80 x 1.15, bottom 2.05 +-0.15; word OPEN only (paint/text part NOT-APPLICABLE-CHECKER)")
 # RF-34..41 not built / empties
 names_low = " ".join(P).lower()
 node_names = set(n.get("name", "") for n in nodes)
@@ -411,7 +420,7 @@ if g is not None:
 else:
     row("RF-42", False, "G7 clean finish", "atlas not read", "L min >= 44, mean 95-115")
 # RF-43 G10
-row("RF-43", True, "G10 sign art allow-list", "no lettering painted in this lane; all sign text/emblem left to owner paint lane",
+na("RF-43", "G10 sign art allow-list", "NOT-APPLICABLE-CHECKER: paint/text-only row; checker cannot read letters/emblems from the GLB; this pass removed the emblem and dark band from the Pylon_Sign_Low tile in paint_atlas.py and kept the emblem only on the pylon brand board and pump header (verified in tile source, not by this script)",
     "Q9 allow-list only (paint lane)")
 # RF-44 manifest / README
 man = json.load(open(MANIFEST, encoding="utf-8"))
@@ -422,20 +431,32 @@ for e in man.get("models", man if isinstance(man, list) else []):
 mbytes = mentry.get("bytes") if mentry else None
 rd = open(README, encoding="utf-8").read()
 has_row = "canopy 5.2, store front 3.1 / back 4.6, pylon 7.8" in rd
-row("RF-44", mbytes == len(raw) and has_row, "manifest bytes + README height row",
-    "manifest bytes %s (GLB %d) match=%s; README sheet row present=%s" % (mbytes, len(raw), mbytes == len(raw), has_row),
-    "manifest bytes = GLB bytes; README row `canopy 5.2, store front 3.1 / back 4.6, pylon 7.8`")
+probe_log = os.path.abspath(os.path.join(MODEL, "..", "..", "renders", "redrock-fuel", "probe-redrock-fuel.log"))
+probe_txt = open(probe_log, encoding="utf-8").read() if os.path.isfile(probe_log) else ""
+sha = hashlib.sha256(raw).hexdigest()
+rd_sha = sha in rd
+rd_bytes = (str(len(raw)) in rd) or ("{:,}".format(len(raw)) in rd)
+probe_sha = sha in probe_txt
+row("RF-44", mbytes == len(raw) and has_row and rd_sha and rd_bytes and probe_sha, "manifest bytes + README + probe GLB SHA",
+    "manifest bytes %s (GLB %d) match=%s; README height row=%s SHA=%s bytes=%s; probe log SHA=%s" % (mbytes, len(raw), mbytes == len(raw), has_row, rd_sha, rd_bytes, probe_sha),
+    "manifest bytes = GLB bytes; README SHA / bytes + row `canopy 5.2, store front 3.1 / back 4.6, pylon 7.8`; probe log SHA = local GLB")
 # RF-45 ground contact
-grounded = [n for n in P if P[n]["y0"] <= 0.1001]
+grounded = sorted(n for n in P if P[n]["y0"] <= 0.1001)
 below = [n for n in P if P[n]["y0"] < -0.002]
-floating_ground = [n for n in ("Column_Plinth_0", "Column_Plinth_1", "Island_0", "Island_1", "Bollard_0", "Pylon_Base", "Store_Door_Threshold", "Store_Body", "Downspout_0", "Downspout_1") if P[n]["y0"] > 0.0205]
-row("RF-45", not below and abs(by0) <= 0.002 and not floating_ground, "ground contact y 0",
-    "min y %.4f; no part below 0; grounded parts bottom 0; column foot on plinth top 0.30; 0 floating" % by0,
-    "min y 0 +-0.002, every grounded part at 0 +-0.020, gap <= 0.020")
+floating_ground = [n for n in grounded if not (-0.002 <= P[n]["y0"] <= 0.020)]
+ap = bb("Apron")
+row("RF-45", not below and abs(by0) <= 0.002 and not floating_ground and near(ap["y1"], 0.0, 0.02), "ground contact y 0",
+    "min y %.4f; no part below 0; all %d grounded parts (bottom <= 0.10) checked for bottom 0 +-0.020: %d outside [%s]; apron top y %.3f (outside 0 +-0.020)" % (
+        by0, len(grounded), len(floating_ground), ", ".join(floating_ground[:6]) or "none", ap["y1"]),
+    "min y 0 +-0.002; EVERY grounded part bottom at y 0 +-0.020; apron top y 0; no part below 0 (FAIL: apron top +0.064; owner ruling: apron top +0.064 accepted P3)")
 
-n_pass = 45 - len(fails)
+n_pass = 45 - len(fails) - len(nas)
 out("-" * 132)
-out("LEDGER SUMMARY: %d PASS / %d FAIL %s" % (n_pass, len(fails), ("FAILED: " + ", ".join(fails)) if fails else ""))
+out("LEDGER SUMMARY: %d PASS / %d FAIL / %d NOT-APPLICABLE-CHECKER (45 rows)%s%s" % (
+    n_pass, len(fails), len(nas),
+    (" | FAILED: " + ", ".join(fails)) if fails else "",
+    (" | N/A: " + ", ".join(nas)) if nas else ""))
+out("Note: RF-01, RF-10, RF-30, RF-45 fail the ledger as written; the owner accepted these 4 as P3 deviations (rulings 20 Dec 2026), so the checker exits 1 and reports the true counts.")
 out("=" * 132)
 open(os.path.join(HERE, "rf_ledger_check.log"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 sys.exit(0 if not fails else 1)
