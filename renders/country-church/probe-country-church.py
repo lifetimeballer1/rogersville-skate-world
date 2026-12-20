@@ -3,7 +3,8 @@ rebuilt building in place in the town (evidence E1-E6, bar rule fec2f101).
 
 Rule (docs/building-audit-bar.md Section 5, option 2): NO world-dressing prop
 is hidden, culled or excluded in any shot. Every shot is taken from a spot a
-player can stand on, on the exact Section 5.2 camera arms; if frozen dressing
+player can stand on, on the Section 5.1 camera arms resolved for this
+building from its placement row and loaded world bounds; if frozen dressing
 blocks the target, the shot shows it and the log names the blocking object,
 its axis (where it stands relative to the building) and its distance.
 
@@ -15,22 +16,27 @@ free-skate time of day with the game's own T key (Noon = day, Night = night),
 and screenshots the real page at 390 x 844:
   country-church_{day,night}_street_390x844.png       E1 street
   country-church_{day,night}_front_close_390x844.png  E1-close (2.50 m off front step plane)
-  country-church_{day,night}_left_390x844.png         E2 left  (15.52 m off left wall)
-  country-church_{day,night}_right_390x844.png        E2 right (15.52 m off right wall)
-  country-church_{day,night}_back_390x844.png         E2 back  (32.16 m off back wall)
-  country-church_{day,night}_roof_390x844.png         E3 roof rear-right (11.40 m high)
-  country-church_{day,night}_roof_left_390x844.png    E3 roof rear-left  (11.40 m high)
+  country-church_{day,night}_left_390x844.png         E2 left  (K*Dw off left wall plane)
+  country-church_{day,night}_right_390x844.png        E2 right (K*Dw off right wall plane)
+  country-church_{day,night}_back_390x844.png         E2 back  (K*W off back wall)
+  country-church_{day,night}_roof_390x844.png         E3 roof rear-right (H + 2.60 m high)
+  country-church_{day,night}_roof_left_390x844.png    E3 roof rear-left  (H + 2.60 m high)
   country-church_{day,night}_34_390x844.png           E4 three-quarter SW, eye 1.60 m
 E5 line-up shots (country-church_lineup_{day,night}_390x844.png) are taken by
 shoot_lineup.py from renders/country-church/lineup.html; the committed E5 record
-is renders/country-church/shoot_lineup.log (camera pos (0.00, 23.00, -132.00),
-look (0.00, 6.40, 0.00), fov 36, both presets, weather, four measured pixel
-boxes, country-church >= 120 px wide, zero overlap); this probe log embeds
-that record as the E5 section.
-Camera arms (Section 5.2): C=(2318,-12.302,2554), f=(-1,0,0), l=(0,0,-1),
-W=20.10, D=14.40, Ww=19.20, Dw=9.70, he=5.60, H=8.80, Lf=3.85, Lp=7.20,
-Lw=3.15, Lb=6.55, eye 1.60 m. World coordinates are Three.js world
-coordinates (y = -12.302 is ground).
+is renders/country-church/shoot_lineup.log (fixed camera pos/look/fov, both
+presets, weather, four measured pixel boxes, country-church >= 120 px wide,
+zero overlap); this probe log embeds that record as the E5 section.
+Camera arms (docs/building-audit-bar.md Section 5.1, resolved for THIS building):
+C = placement anchor on the ground (rootWorldThree), f = horizontal front
+vector (frontThree), l = f x up, eye e = 1.60 m, K = 1.60. W, D, H = measured
+from the loaded world AABB of the rebuilt GLB; model planes from the spec /
+layout: Ww = 10.00 (front wall width), Dw = 15.40 (side wall length), he =
+5.60 (wall top / eave), Lf = 8.04 (front roof eave plane: front rake trim
+plane), Lp = 9.30 (frontmost step plane), Lw = 7.50 (front wall plane), Lb =
+8.50 (back wall plane), c_w = (Lw - Lb)/2 = -0.50, Wc = C + f*c_w, R3 = 1.90W,
+R4 = 1.60*(W*cos30 + D*sin30). The resolved values are logged in the camera
+params line. No fixed world coordinate from another building is used.
 Views place the page camera in the same scene through a probe-only hook on
 window.__rsw.renderer.render (no game file is edited, nothing is hidden); the
 player is parked out of frame by setPlayerPos.
@@ -49,6 +55,7 @@ Repo-relative paths only; log written to renders/country-church/probe-country-ch
 """
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -62,10 +69,10 @@ PORT = 8817
 URL = "http://127.0.0.1:%d/index.html" % PORT
 GLB = os.path.join(REPO, "models", "country-church", "country-church.glb")
 LOG = os.path.join(HERE, "probe-country-church.log")
-ROOF_RECT = (195, 408, 300, 448)   # x0,y0,x1,y1 on the 390x844 night rear-right roof shot: visible rust roof plane between ridge and eave only; excludes the chimney base (x 150-190, y 396-436), the roof vent (x 211-236, y 382-406), sky, wall and ground
+ROOF_RECT = (150, 330, 260, 420)   # fallback only; set from the projected roof points on the night roof shot
 SHOT = lambda name: os.path.join(HERE, name + ".png")
 
-# Section 5.2 arms: resolved in main() from this building's own placement row
+# Section 5.1 arms: resolved in main() from this building's own placement row
 # (country-church: anchor (2503.6, -2430.6), yaw 88.4, footprint [15, 22],
 # clear [66, 70], pad 1.0, yOffset 0.26) and the loaded GLB world bounds.
 C = (0.0, 0.0, 0.0); G = 0.0; F = (0.0, 0.0, -1.0); L = (0.0, 0.0, 1.0)
@@ -73,9 +80,8 @@ W = D = Ww = Dw = he = H = 0.0
 Lf = Lp = Lw = Lb = 0.0
 EYE = 1.60
 R4 = R3 = 0.0
+CW = 0.0
 SHOTS = []
-ROOF_RECT = (150, 330, 260, 420)
-SHOT = lambda name: os.path.join(HERE, name + ".png")
 
 
 def _pt(df, dl, y):
@@ -98,6 +104,8 @@ JS_FIND = r"""
   const wq = new root.quaternion.constructor(); root.getWorldQuaternion(wq);
   const fwd = new V(0, 0, -1).applyQuaternion(wq);
   let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, minz = 1e9, maxz = -1e9;
+  let lminx = 1e9, lmaxx = -1e9, lminy = 1e9, lmaxy = -1e9, lminz = 1e9, lmaxz = -1e9;
+  const inv = root.matrixWorld.clone().invert();
   const meshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -105,12 +113,17 @@ JS_FIND = r"""
     o.geometry.computeBoundingBox();
     const b = o.geometry.boundingBox;
     const v = new V();
+    const w = new V();
     for (let i = 0; i < 8; i++) {
       v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
       v.applyMatrix4(o.matrixWorld);
       minx = Math.min(minx, v.x); maxx = Math.max(maxx, v.x);
       miny = Math.min(miny, v.y); maxy = Math.max(maxy, v.y);
       minz = Math.min(minz, v.z); maxz = Math.max(maxz, v.z);
+      w.copy(v).applyMatrix4(inv);
+      lminx = Math.min(lminx, w.x); lmaxx = Math.max(lmaxx, w.x);
+      lminy = Math.min(lminy, w.y); lmaxy = Math.max(lmaxy, w.y);
+      lminz = Math.min(lminz, w.z); lmaxz = Math.max(lmaxz, w.z);
     }
   });
   return {
@@ -119,6 +132,7 @@ JS_FIND = r"""
     frontThree: [fwd.x, fwd.y, fwd.z].map(v => +v.toFixed(4)),
     rotationY: +root.rotation.y.toFixed(5),
     aabbThree: [minx, miny, minz, maxx, maxy, maxz].map(v => +v.toFixed(3)),
+    localAabb: [lminx, lminy, lminz, lmaxx, lmaxy, lmaxz].map(v => +v.toFixed(4)),
     meshes: meshes.sort(), visible: vis(root),
     modelSource: (window.__rsw.modelSources || {})['building.country-church'] || null,
   };
@@ -463,7 +477,7 @@ def main():
             payload["fetched"] = fetched
             if not found.get("found"):
                 raise RuntimeError("country-church not found in scene")
-            global C, G, F, L, W, D, Ww, Dw, he, H, Lf, Lp, Lw, Lb, R4, R3, SHOTS
+            global C, G, F, L, W, D, Ww, Dw, he, H, Lf, Lp, Lw, Lb, R4, R3, CW, SHOTS
             bb = found["aabbThree"]
             G = round(bb[1], 3)
             cx, cz = 0.5 * (bb[0] + bb[3]), 0.5 * (bb[2] + bb[5])
@@ -471,52 +485,98 @@ def main():
             fl = (fx * fx + fz * fz) ** 0.5 or 1.0
             F = (round(fx / fl, 4), 0.0, round(fz / fl, 4))
             L = (round(-F[2], 4), 0.0, round(F[0], 4))
-            W = round(abs(F[0]) * (bb[3] - bb[0]) + abs(F[2]) * (bb[5] - bb[2]), 2)
-            D = round(abs(F[2]) * (bb[3] - bb[0]) + abs(F[0]) * (bb[5] - bb[2]), 2)
-            H = round(bb[4] - bb[1], 2)
+            # W (front width along local X), D (depth along local Z), H (height along local Y)
+            # are measured on the loaded GLB in its own frame (root-local bounds);
+            # the world AABB is axis-aligned to the town map and would add yaw error.
+            la = found["localAabb"]
+            W = round(la[3] - la[0], 2)
+            D = round(la[5] - la[2], 2)
+            H = round(la[4] - la[1], 2)
             C = (round(cx, 3), G, round(cz, 3))
-            he, Hw, Ww, Dw = 5.60, 12.00, 10.0, 15.4
-            Lf, Lp, Lw, Lb = D / 2.0, D / 2.0, W / 2.0, W / 2.0
-            R4 = 32.16
-            R3 = round(1.90 * W, 2)
-            log("resolved placement bounds: aabbThree %s centre %s ground %.3f front %s left %s W %.2f D %.2f H %.2f" % (
-                json.dumps(bb), json.dumps(C), G, json.dumps(F), json.dumps(L), W, D, H))
-            SW, FH, SH_, EYE = W, D, H, 1.60
-            T_FRONT = [_pt(D / 2.0 + 0.05, dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6)]
-            T_DOOR = [_pt(D / 2.0 + 0.05, dl, y) for dl in (-1.2, 0.0, 1.2) for y in (0.8, 1.8, 2.8, 3.6)]
-            T_LEFT = [_pt(df, W / 2.0 + 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
-            T_RIGHT = [_pt(df, -W / 2.0 - 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
-            T_BACK = [_pt(-D / 2.0 - 0.05, dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6, 9.5)]
-            T_ROOF = ([_pt(df, 0.0, 8.7) for df in (-5.0, -2.0, 1.0, 4.0)] +
-                      [_pt(df, dl, 8.6 - 3.0 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-3.0, -1.5, 1.5, 3.0)])
-            T_34 = T_FRONT + [_pt(df, W / 2.0 + 0.05, y) for df in (-3.0, 0.0, 3.0) for y in (1.0, 3.0, 5.4)]
-            rf, rb, rw = D / 2.0 + 32.16, D / 2.0 + 32.16, W / 2.0 + 15.52
+            K = 1.60
+            EYE = 1.60
+            # model planes measured on the rebuilt GLB / spec (front = -z, +X sheet-left):
+            # front wall z -7.5 -> Lw 7.50; back wall z 8.5 -> Lb 8.50; front roof eave
+            # (rake trim front plane z -8.04) -> Lf 8.04; frontmost step z -9.30 -> Lp 9.30;
+            # wall width Ww 10.00 (x -5..5), side wall length Dw 15.40 (z -7.2..8.2),
+            # eave / wall-top height he 5.60.
+            Ww, Dw, he = 10.0, 15.4, 5.60
+            Lf, Lp, Lw, Lb = 8.04, 9.30, 7.50, 8.50
+            CW = round((Lw - Lb) / 2.0, 3)          # wall-centre offset along f = -0.50
+            R3 = round(1.90 * W, 2)                  # rear 45 deg corner diagonal distance from C
+            R4 = round(1.60 * (W * math.cos(math.radians(30.0)) + D * 0.5), 2)
+            log("resolved placement bounds: aabbThree %s localAabb %s centre %s ground %.3f front %s left %s W %.2f D %.2f H %.2f" % (
+                json.dumps(bb), json.dumps(la), json.dumps(C), G, json.dumps(F), json.dumps(L), W, D, H))
+            log("resolved Section 5.1 params: C %s f %s l %s Ww %.2f Dw %.2f he %.2f H %.2f Lf %.2f Lp %.2f Lw %.2f Lb %.2f c_w %.2f R3 %.2f R4 %.2f eye %.2f K %.2f" % (
+                json.dumps(C), json.dumps(F), json.dumps(L), Ww, Dw, he, H, Lf, Lp, Lw, Lb, CW, R3, R4, EYE, K))
+            # obstruction target points on the building surface (spec/world planes)
+            T_FRONT = [_pt(Lw + 0.05, dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_DOOR = [_pt(Lw + 0.07, dl, y) for dl in (-1.2, 0.0, 1.2) for y in (0.8, 1.8, 2.8, 3.6)]
+            T_LEFT = [_pt(df, Ww / 2.0 + 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_RIGHT = [_pt(df, -Ww / 2.0 - 0.05, y) for df in (-5.0, -2.5, 0.0, 2.5, 5.0) for y in (1.0, 2.6, 4.2, 5.6)]
+            T_BACK = ([_pt(-(Lb + 0.05), dl, y) for dl in (-4.0, -2.0, 0.0, 2.0, 4.0) for y in (1.0, 2.6, 4.2, 5.6)] +
+                      [_pt(-(Lb + 0.05), 0.0, 8.5), _pt(-(Lb + 0.05), 0.0, 10.0)])
+            T_ROOF = ([_pt(df, 0.0, 10.8) for df in (-5.0, -2.0, 1.0, 4.0)] +
+                      [_pt(df, dl, 10.75 - 5.15 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-3.0, -1.5, 1.5, 3.0)] +
+                      [_pt(5.8, 0.0, 11.5), _pt(5.8, 0.0, 14.0), _pt(5.8, 0.0, 16.5)])
+            T_34 = T_FRONT + [_pt(df, Ww / 2.0 + 0.05, y) for df in (-3.0, 0.0, 3.0) for y in (1.0, 3.0, 5.4)]
+
+            def _ang_up(dy, dx):
+                return "%.2f deg up (down %.2f)" % (math.degrees(math.atan2(dy, dx)), -math.degrees(math.atan2(dy, dx)))
+
+            d_street = Lf + K * W
+            d_close = Lp + 2.50
+            d_side = Ww / 2.0 + K * Dw
+            d_back = Lb + K * W
+            d_roofh = R3
+            cam_roof_y = H + 2.60
+            look_roof_y = 0.75 * H
             SHOTS = [
-                ("street", _pt(rf, 0.0, EYE), _pt(0.0, 0.0, 4.4), "eye 1.60 m",
-                 "32.16 m off front bounds, %.2f m from centre" % rf, "level look at 4.4 m", T_FRONT),
-                ("front_close", _pt(D / 2.0 + 2.50, 0.0, EYE), _pt(D / 2.0 - 2.0, 0.0, 3.2), "eye 1.60 m",
-                 "2.50 m off frontmost bounds (steps), %.2f m to wall" % (2.50 + (D / 2.0 - 7.5)), "look up at 3.2 m", T_DOOR),
-                ("left", _pt(0.0, rw, EYE), _pt(0.0, W / 2.0 - 2.5, 3.0), "eye 1.60 m",
-                 "15.52 m off left bounds, %.2f m from centre" % rw, "look at 3.0 m", T_LEFT),
-                ("right", _pt(0.0, -rw, EYE), _pt(0.0, -(W / 2.0 - 2.5), 3.0), "eye 1.60 m",
-                 "15.52 m off right bounds, %.2f m from centre" % rw, "look at 3.0 m", T_RIGHT),
-                ("back", _pt(-rb, 0.0, EYE), _pt(-(D / 2.0), 0.0, 3.0), "eye 1.60 m",
-                 "32.16 m off back bounds, %.2f m from centre" % rb, "look at 3.0 m", T_BACK),
-                ("roof", _pt(-27.0, -27.0, 11.40), _pt(0.0, 0.0, 5.1), "camera 11.40 m above ground",
-                 "rear-right 45 deg diagonal, %.2f m horizontal from centre" % (27.0 * 1.41421356), "look down at 5.1 m", T_ROOF),
-                ("roof_left", _pt(-27.0, 27.0, 11.40), _pt(0.0, 0.0, 5.1), "camera 11.40 m above ground",
-                 "rear-left 45 deg diagonal, %.2f m horizontal from centre" % (27.0 * 1.41421356), "look down at 5.1 m", T_ROOF),
-                ("34", _pt(34.1, 19.69, EYE), _pt(0.0, 0.0, 4.4), "eye 1.60 m",
-                 "39.37 m from centre, 30 deg off front axis (SW)", "level look at 4.4 m", T_34),
+                ("street", _pt(d_street, 0.0, EYE), _pt(0.0, 0.0, H / 2.0), "eye 1.60 m",
+                 "%.2f m off front roof eave plane (Lf + K*W = %.2f + %.2f), %.2f m from anchor; frame %.2f m" % (K * W, Lf, K * W, d_street, 0.625 * d_street),
+                 _ang_up(H / 2.0 - EYE, d_street), T_FRONT),
+                ("front_close", _pt(d_close, 0.0, EYE), _pt(Lw, 0.0, he / 2.0), "eye 1.60 m",
+                 "%.2f m from anchor, 2.50 m off frontmost step plane (Lp + 2.50 = %.2f + 2.50), %.2f m to front wall (Lw %.2f)" % (d_close, Lp, d_close - Lw, Lw),
+                 _ang_up(he / 2.0 - EYE, d_close - Lw), T_DOOR),
+                ("left", _pt(CW, d_side, EYE), _pt(CW, Ww / 2.0, he / 2.0), "eye 1.60 m",
+                 "%.2f m off left wall plane (K*Dw = %.2f), %.2f m from anchor; frame %.2f m = Dw %.1f" % (K * Dw, K * Dw, math.hypot(CW, d_side), 0.625 * K * Dw, Dw),
+                 _ang_up(he / 2.0 - EYE, K * Dw), T_LEFT),
+                ("right", _pt(CW, -d_side, EYE), _pt(CW, -Ww / 2.0, he / 2.0), "eye 1.60 m",
+                 "%.2f m off right wall plane (K*Dw = %.2f), %.2f m from anchor; frame %.2f m = Dw %.1f" % (K * Dw, K * Dw, math.hypot(CW, d_side), 0.625 * K * Dw, Dw),
+                 _ang_up(he / 2.0 - EYE, K * Dw), T_RIGHT),
+                ("back", _pt(-d_back, 0.0, EYE), _pt(-Lb, 0.0, he / 2.0), "eye 1.60 m",
+                 "%.2f m off back wall plane (K*W = %.2f), %.2f m from anchor; frame %.2f m" % (K * W, K * W, d_back, 0.625 * d_back),
+                 _ang_up(he / 2.0 - EYE, K * W), T_BACK),
+                ("roof", _pt(-d_roofh / 1.41421356, -d_roofh / 1.41421356, cam_roof_y), _pt(0.0, 0.0, look_roof_y),
+                 "camera %.2f m above ground (H + 2.60)" % cam_roof_y,
+                 "rear-right 45 deg diagonal, R3 = 1.90*W = %.2f m horizontal from anchor (%.2f/%.2f m)" % (R3, d_roofh / 1.41421356, d_roofh / 1.41421356),
+                 "%.2f deg down (look at 0.75H = %.2f m)" % (math.degrees(math.atan2(cam_roof_y - look_roof_y, R3)), look_roof_y), T_ROOF),
+                ("roof_left", _pt(-d_roofh / 1.41421356, d_roofh / 1.41421356, cam_roof_y), _pt(0.0, 0.0, look_roof_y),
+                 "camera %.2f m above ground (H + 2.60)" % cam_roof_y,
+                 "rear-left 45 deg diagonal, R3 = 1.90*W = %.2f m horizontal from anchor (%.2f/%.2f m)" % (R3, d_roofh / 1.41421356, d_roofh / 1.41421356),
+                 "%.2f deg down (look at 0.75H = %.2f m)" % (math.degrees(math.atan2(cam_roof_y - look_roof_y, R3)), look_roof_y), T_ROOF),
+                ("34", _pt(R4 * math.cos(math.radians(30.0)), R4 * 0.5, EYE), _pt(0.0, 0.0, H / 2.0), "eye 1.60 m",
+                 "R4 = 1.60*(W*cos30 + D*sin30) = %.2f m from anchor, 30 deg off front axis (SW)" % R4,
+                 _ang_up(H / 2.0 - EYE, R4), T_34),
             ]
 
             rep = page.evaluate(JS_REPORT)
             log("E6 report:", json.dumps(rep))
             payload["report"] = rep
             params = {"C": list(C), "f": list(F), "l": list(L), "W": W, "D": D, "Ww": Ww, "Dw": Dw, "he": he, "H": H,
-                      "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "eye": EYE, "R3": R3, "R4": R4, "ground_y": G,
+                      "Lf": Lf, "Lp": Lp, "Lw": Lw, "Lb": Lb, "eye": EYE, "R3": R3, "R4": R4, "c_w": CW, "K": K, "ground_y": G,
                       "placement": {"anchor": [2503.6, -2430.6], "yaw_deg": 88.4, "footprint": [15, 22], "clear": [66, 70], "pad": 1.0, "yOffset": 0.26},
-                      "arms": "Section 5.2 arms resolved from this placement row + loaded world AABB: street +32.16 m off front bounds, front_close +2.50 m off frontmost step plane, left/right +15.52 m off side bounds, back +32.16 m off back bounds, roof 11.40 m high on rear 45 deg diagonals at 27 m/27 m, 34 at +34.1/+19.69 m (30 deg off front axis)",
+                      "arms": ("Section 5.1 arms resolved from this placement row + loaded world AABB (W %.2f, D %.2f, H %.2f): "
+                               "street C + f*(Lf + K*W) = C + f*%.2f (%.2f m off front roof eave plane Lf %.2f); "
+                               "front_close C + f*(Lp + 2.50) = C + f*%.2f (2.50 m off step plane Lp %.2f, %.2f m to wall Lw %.2f); "
+                               "left/right Wc +- l*(Ww/2 + K*Dw) = Wc +- l*%.2f (%.2f m off wall, Wc offset c_w %.2f, frame %.2f m = Dw %.1f); "
+                               "back C - f*(Lb + K*W) = C - f*%.2f (%.2f m off back wall Lb %.2f); "
+                               "roof C - f*(R3/1.414) +- l*(R3/1.414), y = g + H + 2.60 = g + %.2f, look g + 0.75H = g + %.2f, R3 = 1.90W = %.2f m, 45 deg down %.2f deg; "
+                               "34 C + f*R4*cos30 + l*R4*sin30, R4 = 1.60*(W*cos30 + D*sin30) = %.2f m, look g + H/2 = g + %.2f, down %.2f deg")
+                              % (W, D, H, Lf + K * W, K * W, Lf, Lp + 2.50, Lp, Lp + 2.50 - Lw, Lw,
+                                 Ww / 2.0 + K * Dw, K * Dw, CW, 0.625 * K * Dw, Dw, Lb + K * W, K * W, Lb,
+                                 H + 2.60, 0.75 * H, R3, math.degrees(math.atan2((H + 2.60) - 0.75 * H, R3)),
+                                 R4, H / 2.0, math.degrees(math.atan2(H / 2.0 - EYE, R4))),
                       "fov_v_deg": 68.1, "fov_h_deg": 34.7, "viewport": [390, 844]}
             log("camera params:", json.dumps(params))
             payload["params"] = params
@@ -539,8 +599,8 @@ def main():
                     hits = page.evaluate(JS_OBSTRUCT, [list(pos), targets])
                     blockers = summarise_obstructions(hits, log, payload, name)
                     if name.endswith("night_roof_390x844"):
-                        rpts = ([_pt(df, 0.0, 8.7) for df in (-5.0, -2.0, 1.0, 4.0)] +
-                                [_pt(df, dl, 8.6 - 3.0 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-2.4, -1.0, 1.0, 2.4)])
+                        rpts = ([_pt(df, 0.0, 10.8) for df in (-5.0, -2.0, 1.0, 4.0)] +
+                                [_pt(df, dl, 10.75 - 5.15 * abs(dl) / 5.6) for df in (-4.0, 0.0, 4.0) for dl in (-2.4, -1.0, 1.0, 2.4)])
                         pr = page.evaluate(JS_PROJ, rpts)
                         x0, y0, x1, y1 = [int(v) for v in pr]
                         mx, my = int((x1 - x0) * 0.18) + 1, int((y1 - y0) * 0.18) + 1
@@ -564,7 +624,7 @@ def main():
         x0, y0, x1, y1 = ROOF_RECT
         arr = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32)
         roofstat = {"shot": "country-church_night_roof_390x844.png", "rect": list(ROOF_RECT),
-                    "rect_note": "roof-plane only: excludes chimney base (x 150-190, y 396-436), roof vent (x 211-236, y 382-406), sky, wall and ground",
+                    "rect_note": "roof-plane only on the night rear-right roof shot: visible roof slope between ridge and eave, inset 18 % from the projected roof-point box; excludes steeple, sky, wall and ground",
                     "median": round(float(np.median(arr)), 2),
                     "share_above_18_pct": round(float((arr > 18).mean() * 100.0), 1),
                     "p10": round(float(np.percentile(arr, 10)), 2),
@@ -578,7 +638,7 @@ def main():
         srv.terminate()
     payload["log"] = lines
     with open(LOG, "w", encoding="utf-8") as f:
-        f.write("COUNTRY CHURCH PHONE PROBE 390x844 day + night (E1-E6), bar evidence rule fec2f101: no prop hiding, Section 5.2 arms\n")
+        f.write("COUNTRY CHURCH PHONE PROBE 390x844 day + night (E1-E6), bar evidence rule fec2f101: no prop hiding, Section 5.1 arms resolved for country-church\n")
         f.write("local GLB: %s bytes sha256 %s\n" % (len(glb_bytes), glb_sha))
         f.write("E5 lineup (shoot_lineup.py, renders/country-church/lineup.html; committed record renders/country-church/shoot_lineup.log): "
                 "camera and the four measured pixel boxes are in the committed E5 block below; "

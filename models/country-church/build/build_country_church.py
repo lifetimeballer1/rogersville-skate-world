@@ -1,4 +1,4 @@
-# Town-hall build (spec models/specs/country-church.md) - runs LIVE in the open
+# Country-church build (spec models/specs/country-church.md) - runs LIVE in the open
 # Blender window on Air12_Lite through Blender MCP. Never headless, never
 # factory reset. Works in its own scene "CountryChurch" so other live scenes stay
 # untouched. Staged roof -> doors -> walls -> ground:
@@ -40,6 +40,12 @@ LIGHT = Vector((0.4, 0.5, 0.75)).normalized()
 STEP_LIGHT = (1.0, 1.0, 1.0)
 STEP_MID = (0.80, 0.75, 0.68)
 STEP_DARK = (0.56, 0.46, 0.38)
+# White clapboard and white trim parts use neutral grey Col steps (no brown
+# hue shift) so all four sides read the same warm white clapboard as the sheet.
+NEUTRAL_LIGHT = (1.0, 1.0, 1.0)
+NEUTRAL_MID = (0.80, 0.80, 0.78)
+NEUTRAL_DARK = (0.62, 0.64, 0.66)
+NEUTRAL_STYLES = ("clapboard", "gable", "belfry", "trim", "smalllouver")
 PREFIX = L.PREFIX
 PAINTED_MAT = L.MAT_NAME
 ATLAS_IMG = L.ATLAS_IMG
@@ -311,19 +317,20 @@ def assign_uv(obj, p, rect):
                 uv.data[li].uv = (px / L.ATLAS, 1.0 - py / L.ATLAS)
 
 
-def add_col_steps(obj):
+def add_col_steps(obj, neutral=False):
     me = obj.data
     me.update()
     attr = me.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    light, mid, dark = (NEUTRAL_LIGHT, NEUTRAL_MID, NEUTRAL_DARK) if neutral else (STEP_LIGHT, STEP_MID, STEP_DARK)
     counts = [0, 0, 0]
     for p in me.polygons:
         dd = p.normal.dot(LIGHT)
         if dd >= 0.20:
-            col, k = STEP_LIGHT, 0
+            col, k = light, 0
         elif dd >= -0.25:
-            col, k = STEP_MID, 1
+            col, k = mid, 1
         else:
-            col, k = STEP_DARK, 2
+            col, k = dark, 2
         counts[k] += 1
         for li in p.loop_indices:
             attr.data[li].color_srgb = (col[0], col[1], col[2], 1.0)
@@ -360,7 +367,7 @@ def build_one(name, painted_mat):
     for poly in me.polygons:
         poly.material_index = 0
     assign_uv(obj, p, RECTS[name])
-    cc = add_col_steps(obj)
+    cc = add_col_steps(obj, neutral=prm.get("style") in NEUTRAL_STYLES)
     return obj, cc
 
 

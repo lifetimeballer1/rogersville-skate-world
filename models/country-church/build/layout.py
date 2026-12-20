@@ -13,10 +13,13 @@ near the front gable, pointed-arch stained-glass windows (11: front 2,
 boarded), blue-grey double door in white trim on a 3-riser stone stair,
 stone plinth, roofed wooden notice board with one blank sheet, 2 kudzu masses.
 
-Model bounds: x -7.5..7.5, y 0..12.0, z -10.5..10.5 (15 x 21 x 12 m).
-Nave x -5..5, z -7.5..8.5; roof x -5.6..5.6, z -8..9, ridge y 8.6,
-eaves y 5.6; steeple at z -5.8, top 12.0; stair to z -9.30; notice board
-centre x -3.1, z -9.85; kudzu front +X front corner, kudzu rear -X rear.
+Model bounds: x -7.5..7.5, y 0..17.26, z -10.5..10.5 (15 x 21 x 17.26 m).
+Nave x -5..5, z -7.5..8.5; roof x -5.6..5.6, z -8..9, ridge y 10.75
+(sheet gable rise 0.92 x wall 5.60 = 5.15), eaves y 5.6; steeple at z -5.8,
+belfry 1.95 tall, sheet-ratio spire 3.49 tall (1.79 x belfry, base 0.80 x
+belfry width), cross top 17.26; stair to z -9.30; notice board on the front
+wall at the -X end (x -5.00, clear of every window); kudzu front +X front
+corner, kudzu rear -X rear.
 """
 import os
 import sys
@@ -33,8 +36,8 @@ PREFIX = "CountryChurch"
 ROOT_NAME = "country-church"
 MAT_NAME = "mat_country-church"
 ATLAS_IMG = "TX_CountryChurch_paint"
-SIZE = (15.0, 21.0, 12.0)
-BOUNDS = (-7.5, 7.5, 0.0, 12.0, -10.5, 10.5)
+SIZE = (15.0, 21.0, 17.26)
+BOUNDS = (-7.5, 7.5, 0.0, 17.26, -10.5, 10.5)
 
 # palette from Drive sheet swatches (weathered white clapboard, cream trim,
 # grey-blue metal roof with rust, blue-grey door, boarding wood, stone,
@@ -57,7 +60,7 @@ WALL_TOP = 5.60
 Z_FRONT = -7.5
 Z_BACK = 8.5
 ROOF_HW = 5.6
-Y_RIDGE = 8.60
+Y_RIDGE = 10.75          # wall 5.60 + sheet gable rise 0.92 x 5.60 = 5.15
 Y_EAVE = 5.60
 ROOF_T = 0.26
 Z_ROOF_F = -8.0
@@ -69,7 +72,7 @@ WIN_Y1 = 4.45
 WIN_W = 1.10
 DOOR_BOT = 0.45
 DOOR_H = 2.40
-SIGN_X = -2.35
+SIGN_X = -5.00
 SIGN_Z = -9.03
 
 
@@ -109,47 +112,47 @@ PARTS = [
     # ================= ROOF, GABLES, STEEPLE (stage 1) =================
     E("Roof_L", [(-ROOF_HW, Y_EAVE - ROOF_T), (-ROOF_HW, Y_EAVE), (0.0, Y_RIDGE), (0.0, Y_RIDGE - ROOF_T)],
       "z", Z_ROOF_F, Z_ROOF_B, ROOF, "roof", seg=16,
-      desc="grey standing-seam metal roof slope -X, ridge y 8.60 at x 0 down to eave y 5.60 at x -5.6, z -8..9; 3 bands + ordered hatch on the dark band"),
+      desc="grey standing-seam metal roof slope -X, ridge y 10.75 at x 0 down to eave y 5.60 at x -5.6 (sheet pitch 0.92), z -8..9; 3 bands + ordered hatch on the dark band"),
     E("Roof_R", [(0.0, Y_RIDGE - ROOF_T), (0.0, Y_RIDGE), (ROOF_HW, Y_EAVE), (ROOF_HW, Y_EAVE - ROOF_T)],
       "z", Z_ROOF_F, Z_ROOF_B, ROOF, "roof", seg=16,
-      desc="grey standing-seam metal roof slope +X, ridge y 8.60 at x 0 down to eave y 5.60 at x 5.6, z -8..9; 3 bands + ordered hatch on the dark band"),
+      desc="grey standing-seam metal roof slope +X, ridge y 10.75 at x 0 down to eave y 5.60 at x 5.6 (sheet pitch 0.92), z -8..9; 3 bands + ordered hatch on the dark band"),
     P("Ridge_Cap", (0.34, 0.14, 17.0), (0.0, Y_RIDGE + 0.07, 0.5), ROOF, "roof", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
-      desc="metal ridge cap along z at y 8.60-8.74, x -0.17..0.17, z -8..9"),
-    E("Gable_F", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 8.32)], "z", -7.5, -7.2, CLAP, "gable", seg=1,
-      desc="front white clapboard gable triangle, base y 5.60 at x -5..5, apex y 8.32 at x 0, z -7.5..-7.2"),
-    E("Gable_B", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 8.32)], "z", 8.2, 8.5, CLAP, "gable", seg=1,
-      desc="back white clapboard gable triangle, base y 5.60, apex y 8.32, z 8.2..8.5"),
+      desc="metal ridge cap along z at y 10.75-10.89, x -0.17..0.17, z -8..9"),
+    E("Gable_F", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 10.47)], "z", -7.5, -7.2, CLAP, "gable", seg=1,
+      desc="front white clapboard gable triangle, base y 5.60 at x -5..5, apex y 10.47 at x 0, z -7.5..-7.2"),
+    E("Gable_B", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 10.47)], "z", 8.2, 8.5, CLAP, "gable", seg=1,
+      desc="back white clapboard gable triangle, base y 5.60, apex y 10.47, z 8.2..8.5"),
     P("Eave_Fascia_L", (0.16, 0.24, 17.0), (-5.6, 5.50, 0.5), TRIM, "trim", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
       desc="white eave fascia board on the -X eave, x -5.68..-5.52, y 5.38..5.62, z -8..9"),
     P("Eave_Fascia_R", (0.16, 0.24, 17.0), (5.6, 5.50, 0.5), TRIM, "trim", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
       desc="white eave fascia board on the +X eave, x 5.52..5.68, y 5.38..5.62, z -8..9"),
-    E("Gable_Trim_FL", [(0.0, 8.70), (-5.70, 5.63), (-5.70, 5.37), (0.0, 8.44)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
-      desc="white raking bargeboard front -X roof edge, z -8.14..-7.94"),
-    E("Gable_Trim_FR", [(0.0, 8.70), (5.70, 5.63), (5.70, 5.37), (0.0, 8.44)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
-      desc="white raking bargeboard front +X roof edge, z -8.14..-7.94"),
-    E("Gable_Trim_BL", [(0.0, 8.70), (-5.70, 5.63), (-5.70, 5.37), (0.0, 8.44)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
-      desc="white raking bargeboard back -X roof edge, z 8.94..9.14"),
-    E("Gable_Trim_BR", [(0.0, 8.70), (5.70, 5.63), (5.70, 5.37), (0.0, 8.44)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
-      desc="white raking bargeboard back +X roof edge, z 8.94..9.14"),
-    P("Steeple_Base", (1.90, 1.70, 1.90), (0.0, 9.05, STEEPLE_Z), CLAP, "clapboard", "y", ry(8.20, 9.90, 9, 0.02),
-      desc="white clapboard steeple base 1.90 x 1.70 x 1.90 on the ridge at z -5.8, y 8.20-9.90"),
-    P("Steeple_Belfry", (1.60, 1.05, 1.60), (0.0, 10.425, STEEPLE_Z), CLAP, "belfry", "y", ry(9.90, 10.95, 5, 0.015),
-      desc="belfry 1.60 x 1.05 x 1.60, y 9.90-10.95, one pointed-arch louvered opening per face"),
-    P("Steeple_Skirt", (2.15, 0.22, 2.15), (0.0, 11.06, STEEPLE_Z), TRIM, "trim", "y",
-      [(10.95, 0.0), (11.17, 0.0)], cap="flat",
-      desc="white flared steeple cornice / skirt 2.15 x 0.22 x 2.15, y 10.95-11.17"),
-    P("Steeple_Spire", (1.70, 0.62, 1.70), (0.0, 11.48, STEEPLE_Z), ROOF, "roof", "y",
-      [(11.17, 0.0), (11.79, 0.0)], prof="oct", c=0.30, scale=[(1.0, 1.0), (0.05, 0.05)],
-      desc="octagonal grey metal spire 1.70 base x 0.62 tall, y 11.17-11.79, tapered to the cross"),
-    P("Steeple_Cross_V", (0.12, 0.21, 0.12), (0.0, 11.895, STEEPLE_Z), IRON, "steel", "y",
-      [(11.79, 0.0), (12.0, 0.0)], cap="flat",
-      desc="cross vertical post 0.12 x 0.21 x 0.12 at z -5.8, y 11.79-12.00"),
-    P("Steeple_Cross_H", (0.40, 0.10, 0.10), (0.0, 11.89, STEEPLE_Z), IRON, "steel", "x",
-      [(-0.20, 0.0), (0.20, 0.0)], cap="flat",
-      desc="cross horizontal bar 0.40 x 0.10 x 0.10 at z -5.8, y 11.84-11.94"),
-    P("Gable_Louver_F", (0.62, 0.75, 0.14), (0.0, 7.10, -7.57), TRIM, "smalllouver", "y",
-      [(6.725, 0.0), (7.475, 0.0)], cap="flat",
-      desc="front gable attic louver 0.62 x 0.75 at x 0, y 6.725-7.475, z -7.64..-7.50"),
+    E("Gable_Trim_FL", [(0.0, 10.85), (-5.70, 5.63), (-5.70, 5.37), (0.0, 10.59)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
+      desc="white raking bargeboard front -X roof edge, z -8.14..-7.94, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_FR", [(0.0, 10.85), (5.70, 5.63), (5.70, 5.37), (0.0, 10.59)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
+      desc="white raking bargeboard front +X roof edge, z -8.14..-7.94, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_BL", [(0.0, 10.85), (-5.70, 5.63), (-5.70, 5.37), (0.0, 10.59)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
+      desc="white raking bargeboard back -X roof edge, z 8.94..9.14, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_BR", [(0.0, 10.85), (5.70, 5.63), (5.70, 5.37), (0.0, 10.59)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
+      desc="white raking bargeboard back +X roof edge, z 8.94..9.14, ridge 10.85 to eave 5.63"),
+    P("Steeple_Base", (1.90, 1.70, 1.90), (0.0, 10.15, STEEPLE_Z), CLAP, "clapboard", "y", ry(9.30, 11.00, 9, 0.02),
+      desc="white clapboard steeple base 1.90 x 1.70 x 1.90 on the ridge at z -5.8, y 9.30-11.00"),
+    P("Steeple_Belfry", (1.60, 1.95, 1.60), (0.0, 11.975, STEEPLE_Z), CLAP, "belfry", "y", ry(11.00, 12.95, 5, 0.015),
+      desc="belfry 1.60 x 1.95 x 1.60, y 11.00-12.95 (sheet 34 px = 1.94 m), one pointed-arch louvered opening per face"),
+    P("Steeple_Skirt", (2.15, 0.22, 2.15), (0.0, 13.06, STEEPLE_Z), TRIM, "trim", "y",
+      [(12.95, 0.0), (13.17, 0.0)], cap="flat",
+      desc="white flared steeple cornice / skirt 2.15 x 0.22 x 2.15, y 12.95-13.17"),
+    P("Steeple_Spire", (1.28, 3.49, 1.28), (0.0, 14.915, STEEPLE_Z), ROOF, "roof", "y",
+      [(13.17, 0.0), (16.66, 0.0)], prof="oct", c=0.26, scale=[(1.0, 1.0), (0.05, 0.05)],
+      desc="sheet-ratio octagonal grey metal spire: base 1.28 m (0.80 x belfry 1.60), 3.49 tall (1.79 x belfry 1.95; sheet 61 px vs 34 px), y 13.17-16.66, tapered to the cross"),
+    P("Steeple_Cross_V", (0.12, 0.60, 0.12), (0.0, 16.96, STEEPLE_Z), IRON, "steel", "y",
+      [(16.66, 0.0), (17.26, 0.0)], cap="flat",
+      desc="cross vertical post 0.12 x 0.60 x 0.12 at z -5.8, y 16.66-17.26 (top = model top 17.26)"),
+    P("Steeple_Cross_H", (0.50, 0.12, 0.12), (0.0, 17.05, STEEPLE_Z), IRON, "steel", "x",
+      [(-0.25, 0.0), (0.25, 0.0)], cap="flat",
+      desc="cross horizontal bar 0.50 x 0.12 x 0.12 at z -5.8, y 16.99-17.11"),
+    P("Gable_Louver_F", (0.62, 0.75, 0.14), (0.0, 9.25, -7.57), TRIM, "smalllouver", "y",
+      [(8.875, 0.0), (9.625, 0.0)], cap="flat",
+      desc="front gable attic louver 0.62 x 0.75 at x 0, y 8.875-9.625 (0.85 m below apex 10.47), z -7.64..-7.50"),
 
     # ================= DOORS, WINDOWS, STEPS, LOUVER (stage 2) =================
     P("Step_Landing", (3.0, 0.45, 0.70), (0.0, 0.225, -7.85), STONE, "step", "y", ry(0.0, 0.45, 7, 0.015),
@@ -248,16 +251,16 @@ PARTS.extend([
     P("Foundation_R", (0.28, 0.55, 16.0), (5.00, 0.275, 0.5), STONE, "stone", "y", ry(0.0, 0.55, 7, 0.015),
       desc="stone plinth strip +X 0.55 m high, 0.14 m proud, x 4.86..5.14, z -7.5..8.5"),
     P("Sign_Post_A", (0.14, 1.95, 0.14), (SIGN_X + 0.75, 0.975, SIGN_Z), WOOD, "wood", "y", ry(0.0, 1.95, 5, 0.02),
-      desc="notice board post A 0.14 x 1.95 m at x -1.60, z -9.03, standing beside the lower front step (touching it)"),
+      desc="notice board post A 0.14 x 1.95 m at x -4.25, z -9.03 (at the -X end of the front wall, clear of window Front_L x -3.75..-2.65)"),
     P("Sign_Post_B", (0.14, 1.95, 0.14), (SIGN_X - 0.75, 0.975, SIGN_Z), WOOD, "wood", "y", ry(0.0, 1.95, 5, 0.02),
-      desc="notice board post B 0.14 x 1.95 m at x -3.10, z -9.03"),
+      desc="notice board post B 0.14 x 1.95 m at x -5.75, z -9.03"),
     P("Sign_Board", (1.90, 1.15, 0.12), (SIGN_X, 1.42, -8.96), WOOD, "noticeboard", "y", ry(0.845, 1.995, 3, 0.02),
       cap="flat",
-      desc="roofed wooden notice board 1.90 x 1.15 m at y 0.845-1.995, z -9.02..-8.90, one blank paper sheet"),
-    E("Sign_Roof_F", [(-10.50, 2.02), (-9.06, 2.30), (-9.06, 2.20), (-10.50, 1.92)], "x", -3.55, -1.15,
-      ROOF, "roof", seg=2, desc="notice board metal roof front slope, ridge z -9.06 y 2.30 down to z -10.50 y 2.02"),
-    E("Sign_Roof_B", [(-9.06, 2.30), (-7.68, 2.02), (-7.68, 1.92), (-9.06, 2.20)], "x", -3.55, -1.15,
-      ROOF, "roof", seg=2, desc="notice board metal roof back slope, ridge z -9.06 y 2.30 down to z -7.68 y 2.02"),
+      desc="roofed wooden notice board 1.90 x 1.15 m at x -5.95..-4.05, y 0.845-1.995, z -9.02..-8.90, one blank paper sheet; no window behind it (nearest window right edge -3.75)"),
+    E("Sign_Roof_F", [(-10.50, 2.02), (-9.06, 2.30), (-9.06, 2.20), (-10.50, 1.92)], "x", -6.20, -3.80,
+      ROOF, "roof", seg=2, desc="notice board metal roof front slope, ridge z -9.06 y 2.30 down to z -10.50 y 2.02, x -6.20..-3.80 (sets front bound z -10.50)"),
+    E("Sign_Roof_B", [(-9.06, 2.30), (-7.44, 2.02), (-7.44, 1.92), (-9.06, 2.20)], "x", -6.20, -3.80,
+      ROOF, "roof", seg=2, desc="notice board metal roof back slope, ridge z -9.06 y 2.30 down to the front wall face z -7.44 (embedded 0.06 m, touches Wall_Front), x -6.20..-3.80; right edge -3.80 stays 0.05 m clear of window Front_L left edge -3.75"),
     P("Kudzu_Front", (2.60, 3.20, 2.80), (6.20, 1.60, -6.90), KUDZU, "kudzu", "y",
       [(0.0, 0.0), (0.30, 0.0), (0.60, 0.0), (0.90, 0.0), (1.20, 0.0), (1.50, 0.0), (1.80, 0.0),
        (2.10, 0.0), (2.40, 0.0), (2.70, 0.0), (2.95, 0.0), (3.20, 0.0)],
@@ -281,10 +284,10 @@ _BB_Y = (min(p[3][1] - p[2][1] / 2.0 for p in PARTS), max(p[3][1] + p[2][1] / 2.
 OFF_X = -round(0.5 * (_BB_X[0] + _BB_X[1]), 3)
 OFF_Z = -round(0.5 * (_BB_Z[0] + _BB_Z[1]), 3)
 assert abs(OFF_X) < 1e-6 and abs(OFF_Z) < 1e-6, (OFF_X, OFF_Z)
-assert abs(_BB_Y[0]) < 1e-6 and abs(_BB_Y[1] - 12.0) < 1e-6, _BB_Y
+assert abs(_BB_Y[0]) < 1e-6 and abs(_BB_Y[1] - 17.26) < 1e-6, _BB_Y
 assert abs(_BB_X[0] + 7.5) < 1e-6 and abs(_BB_X[1] - 7.5) < 1e-6, _BB_X
 assert abs(_BB_Z[0] + 10.5) < 1e-6 and abs(_BB_Z[1] - 10.5) < 1e-6, _BB_Z
-BOUNDS = (round(_BB_X[0], 3), round(_BB_X[1], 3), 0.0, 12.0, round(_BB_Z[0], 3), round(_BB_Z[1], 3))
+BOUNDS = (round(_BB_X[0], 3), round(_BB_X[1], 3), 0.0, 17.26, round(_BB_Z[0], 3), round(_BB_Z[1], 3))
 SIZE = (round(BOUNDS[1] - BOUNDS[0], 2), round(BOUNDS[5] - BOUNDS[4], 2), round(BOUNDS[3] - BOUNDS[2], 2))
 
 PART_BY_NAME = {p[0]: p for p in PARTS}
@@ -298,13 +301,13 @@ INK_NAME = PREFIX + "_ink"
 PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
 
 TILE_PX = {
-    "Roof_L": (320, 110), "Roof_R": (320, 110), "Ridge_Cap": (256, 12),
-    "Gable_F": (232, 64), "Gable_B": (232, 64),
+    "Roof_L": (320, 144), "Roof_R": (320, 144), "Ridge_Cap": (256, 12),
+    "Gable_F": (232, 114), "Gable_B": (232, 114),
     "Eave_Fascia_L": (256, 12), "Eave_Fascia_R": (256, 12),
     "Gable_Trim_FL": (128, 18), "Gable_Trim_FR": (128, 18),
     "Gable_Trim_BL": (128, 18), "Gable_Trim_BR": (128, 18),
-    "Steeple_Base": (72, 64), "Steeple_Belfry": (72, 52), "Steeple_Skirt": (72, 14),
-    "Steeple_Spire": (64, 44), "Steeple_Cross_V": (16, 24), "Steeple_Cross_H": (28, 14),
+    "Steeple_Base": (72, 64), "Steeple_Belfry": (60, 74), "Steeple_Skirt": (72, 14),
+    "Steeple_Spire": (40, 110), "Steeple_Cross_V": (16, 72), "Steeple_Cross_H": (50, 14),
     "Gable_Louver_F": (36, 42),
     "Step_Landing": (128, 20), "Step_Upper": (128, 16), "Step_Lower": (128, 14),
     "Door_Threshold": (96, 14),

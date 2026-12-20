@@ -100,23 +100,18 @@ def _render(scn, which="all"):
         bpy.ops.render.render(write_still=True)
 
     set_day()
-    if which == "night":
-        for o in (g, sun, cam):
-            bpy.data.objects.remove(o, do_unlink=True)
-        scn.camera = None
-        print("RENDERS_DONE", OUT)
-        return
-    # front of model is +Y in Blender (spec -Z); model 15.0 x 21.0 x 12.0 m, centre z 6.0
-    shot("country-church_qa_front", (1400, 800), (0, 34, 6.0), (0, 0, 6.0), ortho=25.0)
-    shot("country-church_qa_west_side", (1100, 760), (30, 0, 6.0), (0, 0, 6.0), ortho=24.0)
-    shot("country-church_qa_east_side", (1100, 760), (-30, 0, 6.0), (0, 0, 6.0), ortho=24.0)
-    shot("country-church_qa_back", (1400, 800), (0, -34, 6.0), (0, 0, 6.0), ortho=25.0)
-    shot("country-church_qa_roof", (1300, 1000), (0, 0.02, 45), (0, 0, 6.0), ortho=24.0)
-    shot("country-church_qa_three_quarter", (1400, 860), (18.0, 24.0, 12.5), (0.4, 0.0, 5.5), lens=36)
-    shot("country-church_qa_three_quarter_east", (1400, 860), (-18.0, 24.0, 12.5), (-0.4, 0.0, 5.5), lens=36)
+    # front of model is +Y in Blender (spec -Z); model 15.0 x 21.0 x 17.26 m, centre z 8.63
+    if which != "night":
+        shot("country-church_qa_front", (1400, 800), (0, 34, 8.7), (0, 0, 8.7), ortho=34.0)
+        shot("country-church_qa_west_side", (1100, 760), (30, 0, 8.7), (0, 0, 8.7), ortho=28.0)
+        shot("country-church_qa_east_side", (1100, 760), (-30, 0, 8.7), (0, 0, 8.7), ortho=28.0)
+        shot("country-church_qa_back", (1400, 800), (0, -34, 8.7), (0, 0, 8.7), ortho=34.0)
+        shot("country-church_qa_roof", (1300, 1000), (0, 0.02, 45), (0, 0, 8.7), ortho=30.0)
+        shot("country-church_qa_three_quarter", (1400, 860), (20.0, 27.0, 15.0), (0.4, 0.0, 7.5), lens=36)
+        shot("country-church_qa_three_quarter_east", (1400, 860), (-20.0, 27.0, 15.0), (-0.4, 0.0, 7.5), lens=36)
     if which in ("all", "night"):
         set_night()
-        shot("country-church_qa_night", (1400, 860), (18.0, 24.0, 12.5), (0.4, 0.0, 5.5), lens=36)
+        shot("country-church_qa_night", (1400, 860), (20.0, 27.0, 15.0), (0.4, 0.0, 7.5), lens=36)
 
     for o in (g, sun, cam):
         bpy.data.objects.remove(o, do_unlink=True)

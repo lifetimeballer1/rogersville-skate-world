@@ -4,8 +4,8 @@ night, in the game's light presets (web/visual_grade.js Noon/Night).
 Runs renders/country-church/lineup.html in Playwright (software WebGL) and writes
 renders/country-church/lineup_day.png / lineup_night.png (1600x900), the E5 phone
 shots country-church_lineup_{day,night}_390x844.png (390x844, all four buildings in
-frame, fixed camera pos (0.00, 23.00, -132.00) look (0.00, 6.20, 0.00), fov
-36, distance 129.98 m), and renders/country-church/shoot_lineup.log (the full E5
+frame, fixed camera pos (0.00, 23.00, -132.00) look (0.00, 6.40, 0.00), fov
+36, distance 133.04 m, angle 7.17 deg down), and renders/country-church/shoot_lineup.log (the full E5
 record: camera, presets, weather, per-building pixel boxes, overlap check).
 """
 import json
@@ -87,7 +87,7 @@ def main():
             "night = Night (sky #0c1826, sun #b4c6da I 1.74, sunDir [42, 60, 78], hemi sky #6d8098 ground #47545f I 1.26, exposure 0.97)")
         log("weather: clear (seeded weather plan seed 439041101 day 1: Noon clear, Night clear; same as probe shots)")
         log("layout (world x, z, y 0): country-church (0.00, 0.00), storage-units-the-lockers (-27.50, 125.00), "
-            "library-the-archive (-18.00, 225.00), fire-station (25.00, 120.00)")
+            "library-the-archive (-40.00, 225.00), fire-station (25.00, 120.00)")
         names = ["country-church", "storage-units-the-lockers", "library-the-archive", "fire-station"]
         all_ok = True
         for phase in ("day", "night"):
