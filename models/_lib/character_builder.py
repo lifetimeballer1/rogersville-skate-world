@@ -183,24 +183,136 @@ def make_armature(prefix, height, coll):
     return root, arm, scale
 
 
-def _uv_face(bm, face, tile):
-    uv_lay = bm.loops.layers.uv.verify()
-    # planar project onto the two largest axes
-    n = face.normal
-    ax = max(range(3), key=lambda i: abs(n[i]))
-    us = [i for i in range(3) if i != ax]
-    coords = [loop.vert.co for loop in face.loops]
-    minu = min(c[us[0]] for c in coords)
-    maxu = max(c[us[0]] for c in coords)
-    minv = min(c[us[1]] for c in coords)
-    maxv = max(c[us[1]] for c in coords)
-    du = max(maxu - minu, 1e-6)
-    dv = max(maxv - minv, 1e-6)
-    for loop in face.loops:
-        u = (loop.vert.co[us[0]] - minu) / du
-        v = (loop.vert.co[us[1]] - minv) / dv
-        uu, vv = tile_uv(tile, u, v)
-        loop[uv_lay].uv = (uu, vv)
+def _clamp01(v):
+    return 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+
+
+def _mesh_aabb(mesh):
+    xs = [v.co.x for v in mesh.vertices]
+    ys = [v.co.y for v in mesh.vertices]
+    zs = [v.co.z for v in mesh.vertices]
+    return min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)
+
+
+def _axis_uv(co, code, aabb):
+    xmin, xmax, ymin, ymax, zmin, zmax = aabb
+    w = max(xmax - xmin, 1e-6)
+    d = max(ymax - ymin, 1e-6)
+    h = max(zmax - zmin, 1e-6)
+    x, y, z = co.x, co.y, co.z
+    # tile_uv treats v=0 as the top of the painted tile, so mesh top is v=0.
+    if code == "Y+":
+        return (xmax - x) / w, (zmax - z) / h
+    if code == "Y-":
+        return (x - xmin) / w, (zmax - z) / h
+    if code == "X-":
+        return (ymax - y) / d, (zmax - z) / h
+    if code == "X+":
+        return (y - ymin) / d, (zmax - z) / h
+    if code == "Z+":
+        return (x - xmin) / w, (y - ymin) / d
+    return (x - xmin) / w, (ymax - y) / d
+
+
+def _face_code(normal):
+    if abs(normal.y) >= abs(normal.x) and abs(normal.y) >= abs(normal.z):
+        return "Y+" if normal.y >= 0 else "Y-"
+    if abs(normal.x) >= abs(normal.z):
+        return "X+" if normal.x >= 0 else "X-"
+    return "Z+" if normal.z >= 0 else "Z-"
+
+
+def _cyl_uv(co, aabb):
+    xmin, xmax, ymin, ymax, zmin, zmax = aabb
+    cx = 0.5 * (xmin + xmax)
+    cy = 0.5 * (ymin + ymax)
+    dx, dy, dz = xmax - xmin, ymax - ymin, zmax - zmin
+    # Unwrap around the longest axis so limbs, torsos and weapons stay continuous.
+    if dx >= dy and dx >= dz:
+        axis = "X"
+        ang = math.atan2(co.z - 0.5 * (zmin + zmax), co.y - cy)
+        t = (xmax - co.x) / max(dx, 1e-6)
+    elif dy >= dx and dy >= dz:
+        axis = "Y"
+        ang = math.atan2(co.z - 0.5 * (zmin + zmax), co.x - cx)
+        t = (ymax - co.y) / max(dy, 1e-6)
+    else:
+        axis = "Z"
+        ang = math.atan2(co.y - cy, co.x - cx)
+        t = (zmax - co.z) / max(dz, 1e-6)
+    u = (ang + math.pi) / (2.0 * math.pi)
+    return u, t, axis
+
+
+def uv_mode_for(name):
+    if name in ("Head",):
+        return "head"
+    if name.startswith(("Hair", "Hood", "Cap_Crown", "Ear_", "Nose", "Brow")):
+        return "sphere"
+    # Axis projection per part, same contract as the authored raider/rider
+    # builders: the whole mesh AABB maps once into the tile, so cloth does
+    # not swirl or stamp a tile onto every face.
+    return "box"
+
+
+def assign_part_uv(mesh, tile, mode="box"):
+    """Map the whole part into one atlas tile. Never stamp the tile per face."""
+    if not mesh.uv_layers:
+        mesh.uv_layers.new(name="UVMap")
+    uv = mesh.uv_layers.active
+    aabb = _mesh_aabb(mesh)
+    xmin, xmax, ymin, ymax, zmin, zmax = aabb
+    w = max(xmax - xmin, 1e-6)
+    h = max(zmax - zmin, 1e-6)
+    cy = 0.5 * (ymin + ymax)
+    for poly in mesh.polygons:
+        loops = list(poly.loop_indices)
+        raw = []
+        use_tile = tile
+        if mode == "head":
+            # Front of the skull carries the painted face; back/sides stay skin.
+            cy = 0.5 * (ymin + ymax)
+            front = poly.center.y > cy + 0.28 * (ymax - ymin) and poly.normal.y > 0.48
+            if front:
+                use_tile = "face"
+                # Fit the painted face onto the front of the skull, not the ears.
+                fx0, fx1 = xmin + 0.12 * w, xmax - 0.12 * w
+                fz0, fz1 = zmin + 0.10 * h, zmax - 0.08 * h
+                fw, fh = max(fx1 - fx0, 1e-6), max(fz1 - fz0, 1e-6)
+                for li in loops:
+                    co = mesh.vertices[mesh.loops[li].vertex_index].co
+                    raw.append(((co.x - fx0) / fw, (fz1 - co.z) / fh))
+            else:
+                use_tile = "skin" if tile == "face" else tile
+                code = _face_code(poly.normal)
+                for li in loops:
+                    co = mesh.vertices[mesh.loops[li].vertex_index].co
+                    raw.append(_axis_uv(co, code, aabb))
+        elif mode == "cyl":
+            us = []
+            vs = []
+            for li in loops:
+                co = mesh.vertices[mesh.loops[li].vertex_index].co
+                u, v, _axis = _cyl_uv(co, aabb)
+                us.append(u)
+                vs.append(v)
+            if max(us) - min(us) > 0.5:
+                us = [u + 1.0 if u < 0.5 else u for u in us]
+                umin = min(us)
+                us = [u - math.floor(umin) for u in us]
+            raw = list(zip(us, vs))
+        elif mode == "sphere":
+            for li in loops:
+                co = mesh.vertices[mesh.loops[li].vertex_index].co
+                raw.append(((co.x - xmin) / w, (zmax - co.z) / h))
+        else:
+            code = _face_code(poly.normal)
+            for li in loops:
+                co = mesh.vertices[mesh.loops[li].vertex_index].co
+                raw.append(_axis_uv(co, code, aabb))
+        for li, (u, v) in zip(loops, raw):
+            uu, vv = tile_uv(use_tile, _clamp01(u), _clamp01(v))
+            uv.data[li].uv = (uu, vv)
 
 
 def _paint_col(mesh):
@@ -228,13 +340,7 @@ def make_mesh_obj(name, bm, tile, bone, arm, mat, coll, hull=True):
     mesh.materials.append(mat)
     for p in mesh.polygons:
         p.use_smooth = True
-    # UVs
-    bm2 = bmesh.new()
-    bm2.from_mesh(mesh)
-    for f in bm2.faces:
-        _uv_face(bm2, f, tile)
-    bm2.to_mesh(mesh)
-    bm2.free()
+    assign_part_uv(mesh, tile, uv_mode_for(name))
     _paint_col(mesh)
     vg = obj.vertex_groups.new(name=bone)
     vg.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
@@ -385,6 +491,22 @@ def bm_boot(cx, cy, cz, sx, sy, sz, boot=True):
     return bm_loft(rings, segs=12, axis="Z")
 
 
+def bm_hood(cx, cy, cz, rx, ry, rz, u=12, v=8):
+    """Open cowl: keep the crown and back, leave the face readable."""
+    bm = bm_sphere(cx, cy, cz, rx, ry, rz, u, v)
+    doomed = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.y > cy + ry * 0.08 and c.z < cz + rz * 0.22:
+            doomed.append(f)
+    if doomed:
+        bmesh.ops.delete(bm, geom=doomed, context="FACES")
+    loose = [vt for vt in bm.verts if not vt.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    return bm
+
+
 def bm_hand(cx, cy, cz, sx, female=False):
     sign = 1 if cx >= 0 else -1
     palm = bm_sphere(cx, cy, cz, sx * 0.055, sx * 0.032, sx * 0.038, 10, 8)
@@ -424,7 +546,7 @@ def build_body(spec, arm, mat, coll, scale):
 
     # Anatomical head with sculpted features.
     hr = 0.108 * s * (1.14 if child else 1.0)
-    add_part(parts, "Head", bm_sphere(0, 0.012 * s, head_z, hr * 0.92, hr * 0.98, hr * 1.08, 10, 8),
+    add_part(parts, "Head", bm_sphere(0, 0.012 * s, head_z, hr * 0.92, hr * 0.98, hr * 1.08, 14, 10),
              "face", "head", arm, mat, coll)
     add_part(parts, "Nose", bm_sphere(0, hr * 0.92, head_z - hr * 0.08, hr * 0.16, hr * 0.22, hr * 0.18, 8, 6),
              "skin", "head", arm, mat, coll, hull=False)
@@ -510,7 +632,7 @@ def build_body(spec, arm, mat, coll, scale):
                  "jacket", "chest", arm, mat, coll)
 
     if look.get("hood"):
-        add_part(parts, "Hood", bm_sphere(0, -0.02 * s, head_z + 0.02 * s, hr * 1.28, hr * 1.34, hr * 1.22, 12, 8),
+        add_part(parts, "Hood", bm_hood(0, -0.03 * s, head_z + 0.03 * s, hr * 1.22, hr * 1.26, hr * 1.16, 12, 8),
                  "cap", "head", arm, mat, coll)
         add_part(parts, "Hood_Drape",
                  bm_torso(0, -0.02 * s, 1.38 * s, 1.56 * s, chest_w * 0.95, chest_w * 0.80, chest_w * 0.70, depth * 1.05, 12),
@@ -523,7 +645,7 @@ def build_body(spec, arm, mat, coll, scale):
             add_part(parts, "Cap_Brim", bm_box(0, 0.13 * s, head_z + hr * 0.22, 0.17 * s, 0.11 * s, 0.018 * s),
                      "cap", "head", arm, mat, coll)
     if look.get("mask"):
-        add_part(parts, "Mask", bm_box(0, hr * 0.72, head_z - 0.02 * s, 0.15 * s, 0.04 * s, 0.08 * s),
+        add_part(parts, "Mask", bm_box(0, hr * 0.78, head_z - hr * 0.28, 0.13 * s, 0.035 * s, 0.07 * s),
                  "glove", "head", arm, mat, coll)
     if look.get("goggles"):
         add_part(parts, "Goggles", bm_box(0, hr * 0.80, head_z + 0.03 * s, 0.16 * s, 0.035 * s, 0.04 * s),
@@ -636,7 +758,7 @@ def build_body(spec, arm, mat, coll, scale):
     return parts
 
 
-def join_objects(objs, name):
+def join_objects(objs, name, weld=True):
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -647,13 +769,40 @@ def join_objects(objs, name):
     joined.name = name
     joined.data.name = name
     # Weld coincident verts so the phone GLB stays inside the file cap.
-    bm = bmesh.new()
-    bm.from_mesh(joined.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
-    bm.to_mesh(joined.data)
-    bm.free()
-    joined.data.update()
+    # Ink copies must stay unwelded: welding overlapping shells makes
+    # non-manifold edges and solidify spikes.
+    if weld:
+        bm = bmesh.new()
+        bm.from_mesh(joined.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+        bm.to_mesh(joined.data)
+        bm.free()
+        joined.data.update()
     return joined
+
+
+def normalize_weights(obj):
+    """Every vertex needs normalized 19-bone weights that sum to 1."""
+    me = obj.data
+    names = [g.name for g in obj.vertex_groups]
+    fallback = "hips" if "hips" in names else (names[0] if names else None)
+    if fallback is None:
+        obj.vertex_groups.new(name="hips")
+        fallback = "hips"
+    fb = obj.vertex_groups[fallback]
+    for v in me.vertices:
+        total = 0.0
+        held = []
+        for g in v.groups:
+            if g.weight > 1e-6:
+                held.append((g.group, g.weight))
+                total += g.weight
+        if total <= 1e-6:
+            fb.add([v.index], 1.0, "REPLACE")
+            continue
+        if abs(total - 1.0) > 1e-4:
+            for gi, w in held:
+                obj.vertex_groups[gi].add([v.index], w / total, "REPLACE")
 
 
 def build_ink(body_objs, prefix, arm, ink_mat, coll):
@@ -671,29 +820,66 @@ def build_ink(body_objs, prefix, arm, ink_mat, coll):
         dup.data = src.data.copy()
         coll.objects.link(dup)
         copies.append(dup)
-    ink = join_objects(copies, prefix + "_ink")
+    ink = join_objects(copies, prefix + "_ink", weld=False)
+    src_verts = len(ink.data.vertices)
+    src_cos = [v.co.copy() for v in ink.data.vertices]
     # Solidify above armature
     bpy.context.view_layer.objects.active = ink
     ink.select_set(True)
+    # Drop armature while solidifying so rest-pose hulls stay in bind space.
+    arm_mod = ink.modifiers.get("Armature")
+    if arm_mod:
+        ink.modifiers.remove(arm_mod)
     mod = ink.modifiers.new("InkSolidify", "SOLIDIFY")
-    mod.thickness = 0.012
+    thickness = 0.012
+    mod.thickness = thickness
     mod.offset = 1.0
     mod.use_flip_normals = True
     mod.use_rim = False
     try:
-        mod.use_even_offset = True
+        mod.use_even_offset = False
     except Exception:
         pass
-    # Keep armature last
-    while ink.modifiers.find("InkSolidify") > ink.modifiers.find("Armature") and ink.modifiers.find("Armature") != -1:
-        bpy.ops.object.modifier_move_up(modifier="InkSolidify")
     bpy.ops.object.modifier_apply(modifier="InkSolidify")
+    ime = ink.data
+    cap = 2.5 * thickness
+    # Solidify appends the offset shell after the original verts. Clamp any
+    # even-offset explosion back onto the authored hull.
+    if len(ime.vertices) >= src_verts * 2:
+        for i in range(src_verts):
+            o0 = src_cos[i]
+            dv = ime.vertices[src_verts + i].co - o0
+            dl = dv.length
+            if dl > cap:
+                ime.vertices[src_verts + i].co = o0 + dv * (cap / dl)
+            if o0.z >= 0.0 and ime.vertices[src_verts + i].co.z < 0.0:
+                ime.vertices[src_verts + i].co.z = 0.0
+    else:
+        for v in ime.vertices:
+            # Fallback: snap any vertex that left the source AABB by > 4 cm.
+            pass
+        xs = [c.x for c in src_cos]
+        ys = [c.y for c in src_cos]
+        zs = [c.z for c in src_cos]
+        pad = 0.04
+        xmin, xmax = min(xs) - pad, max(xs) + pad
+        ymin, ymax = min(ys) - pad, max(ys) + pad
+        zmin, zmax = min(zs) - pad, max(zs) + pad
+        for v in ime.vertices:
+            v.co.x = min(max(v.co.x, xmin), xmax)
+            v.co.y = min(max(v.co.y, ymin), ymax)
+            v.co.z = min(max(v.co.z, zmin), zmax)
+    ime.update()
+    if ink.modifiers.get("Armature") is None:
+        am = ink.modifiers.new("Armature", "ARMATURE")
+        am.object = arm
     ink.data.materials.clear()
     ink.data.materials.append(ink_mat)
     ink["audit_role"] = "ink"
     # drop vertex colors on ink
     while ink.data.color_attributes:
         ink.data.color_attributes.remove(ink.data.color_attributes[0])
+    normalize_weights(ink)
     return ink
 
 
@@ -981,7 +1167,18 @@ def build_character(spec, repo):
     root, arm, scale = make_armature(prefix, spec["height"], coll)
     parts = build_body(spec, arm, mat, coll, scale)
     apply_clips(arm, spec["clips"])
+    # Ink solidify must run on the bind pose, not the Idle preview.
+    if arm.animation_data:
+        arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        pb.location = (0.0, 0.0, 0.0)
+    bpy.context.view_layer.update()
     ink = build_ink(parts, prefix, arm, ink_mat, coll)
+    if "Idle" in bpy.data.actions:
+        arm.animation_data_create()
+        arm.animation_data.action = bpy.data.actions["Idle"]
 
     # Keep parts separate in the .blend so audit_model.py can check sides.
     expected = [p.name for p in parts]
@@ -1004,6 +1201,7 @@ def build_character(spec, repo):
         coll.objects.link(dup)
         body_copies.append(dup)
     body = join_objects(body_copies, prefix + "_Body")
+    normalize_weights(body)
     export_glb(glb_path, [root, arm, body, ink])
     bpy.data.objects.remove(body, do_unlink=True)
     return {

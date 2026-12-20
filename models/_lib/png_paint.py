@@ -137,19 +137,19 @@ def paint_tile(cv: Canvas, x0, y0, size, base, kind="plain", accent=None, ink=IN
     mid = base
     dark = _band(base, 0.62)
     cv.fill_rect(x0, y0, x0 + size, y0 + size, mid)
-    # hard 3-step bands
-    cv.fill_rect(x0, y0, x0 + size, y0 + size // 3, light)
-    cv.fill_rect(x0, y0 + (2 * size) // 3, x0 + size, y0 + size, dark)
-    cv.hatch(x0 + 2, y0 + (2 * size) // 3, x0 + size - 2, y0 + size - 2, ink, step=max(4, size // 16), t=1)
+    # Soft cloth variation only. Hard 3-step bands used to read as stripes
+    # once each part was unwrapped into its tile; Col vertex colours do the
+    # graphic-novel lighting instead.
+    cv.fill_rect(x0, y0, x0 + size, y0 + max(3, size // 14), light)
     cv.rect(x0, y0, x0 + size, y0 + size, ink, t=max(1, size // 64))
     acc = accent or RUST
     if kind == "face":
         paint_face(cv, x0, y0, size, base, acc)
     elif kind == "jacket":
-        cv.fill_rect(x0 + size // 8, y0 + size // 6, x0 + size // 3, y0 + size // 2, acc)
-        cv.fill_rect(x0 + 2 * size // 3, y0 + size // 6, x0 + 7 * size // 8, y0 + size // 2, acc)
+        cv.fill_rect(x0 + size // 8, y0 + size // 5, x0 + size // 3, y0 + size // 3, acc)
+        cv.fill_rect(x0 + 2 * size // 3, y0 + size // 5, x0 + 7 * size // 8, y0 + size // 3, acc)
         cv.line(x0 + size // 2, y0 + 4, x0 + size // 2, y0 + size - 4, ink, 1)
-        cv.rect(x0 + size // 10, y0 + size // 2, x0 + size // 3, y0 + 3 * size // 4, ink, 1)
+        cv.rect(x0 + size // 8, y0 + size // 2, x0 + size // 3, y0 + 2 * size // 3, ink, 1)
     elif kind == "flannel":
         step = max(6, size // 8)
         for i in range(x0, x0 + size, step):
@@ -187,20 +187,32 @@ def paint_tile(cv: Canvas, x0, y0, size, base, kind="plain", accent=None, ink=IN
 
 
 def paint_face(cv: Canvas, x0, y0, size, skin, accent):
+    """Readable graphic-novel face: brow, eyes, nose, mouth, jaw shade."""
     cv.fill_rect(x0, y0, x0 + size, y0 + size, skin)
-    shade = _band(skin, 0.78)
-    cv.fill_rect(x0, y0 + 2 * size // 3, x0 + size, y0 + size, shade)
-    # eyes
-    ey = y0 + int(size * 0.42)
-    for ex in (x0 + int(size * 0.32), x0 + int(size * 0.68)):
-        cv.disc(ex, ey, max(3, size // 12), hex_rgb("F2EDE0"))
-        cv.disc(ex, ey, max(2, size // 20), CHAR)
-        cv.line(ex - size // 8, ey - size // 8, ex + size // 8, ey - size // 7, INK, max(1, size // 64))
-    # nose / mouth
-    cv.line(x0 + size // 2, y0 + int(size * 0.48), x0 + size // 2, y0 + int(size * 0.60), SKIN_D, max(1, size // 80))
-    cv.line(x0 + int(size * 0.36), y0 + int(size * 0.72), x0 + int(size * 0.64), y0 + int(size * 0.72), SKIN_D, max(1, size // 64))
-    # cheek hatch
-    cv.hatch(x0 + 4, y0 + int(size * 0.55), x0 + size // 4, y0 + int(size * 0.78), SKIN_D, step=4)
+    shade = _band(skin, 0.82)
+    jaw = _band(skin, 0.70)
+    cv.fill_rect(x0, y0 + int(size * 0.62), x0 + size, y0 + size, shade)
+    cv.fill_rect(x0, y0 + int(size * 0.82), x0 + size, y0 + size, jaw)
+    # hairline shadow
+    cv.fill_rect(x0, y0, x0 + size, y0 + max(2, size // 10), _band(skin, 0.88))
+    brow_y = y0 + int(size * 0.30)
+    eye_y = y0 + int(size * 0.42)
+    for ex, tilt in ((x0 + int(size * 0.32), -1), (x0 + int(size * 0.68), 1)):
+        cv.line(ex - size // 7, brow_y + tilt, ex + size // 7, brow_y - tilt, INK, max(2, size // 36))
+        cv.disc(ex, eye_y, max(4, size // 11), hex_rgb("F4EFE4"))
+        cv.disc(ex, eye_y, max(2, size // 18), CHAR)
+        cv.disc(ex - size // 40, eye_y - size // 40, max(1, size // 48), hex_rgb("F4EFE4"))
+        cv.line(ex - size // 8, eye_y - size // 10, ex + size // 8, eye_y - size // 11, INK, max(1, size // 48))
+    # nose
+    nx = x0 + size // 2
+    cv.line(nx, y0 + int(size * 0.46), nx, y0 + int(size * 0.60), SKIN_D, max(2, size // 48))
+    cv.line(nx - size // 16, y0 + int(size * 0.60), nx + size // 16, y0 + int(size * 0.60), SKIN_D, max(1, size // 56))
+    # mouth
+    my = y0 + int(size * 0.74)
+    cv.line(x0 + int(size * 0.34), my, x0 + int(size * 0.66), my, hex_rgb("6A3A32"), max(2, size // 42))
+    cv.line(x0 + int(size * 0.38), my + size // 28, x0 + int(size * 0.62), my + size // 28, SKIN_D, max(1, size // 64))
+    cv.hatch(x0 + 4, y0 + int(size * 0.55), x0 + size // 5, y0 + int(size * 0.78), SKIN_D, step=5)
+    cv.hatch(x0 + 4 * size // 5, y0 + int(size * 0.55), x0 + size - 4, y0 + int(size * 0.78), SKIN_D, step=5)
     cv.rect(x0, y0, x0 + size, y0 + size, INK, 1)
 
 
@@ -208,12 +220,13 @@ def paint_brand(cv: Canvas, x0, y0, size):
     """Bull horns, points down — Eli's secret brand."""
     cv.fill_rect(x0, y0, x0 + size, y0 + size, hex_rgb("C99A72"))
     cx, cy = x0 + size // 2, y0 + size // 2
-    # two downward horns
-    cv.line(cx - size // 5, cy - size // 6, cx - size // 3, cy + size // 4, INK, max(2, size // 28))
-    cv.line(cx + size // 5, cy - size // 6, cx + size // 3, cy + size // 4, INK, max(2, size // 28))
-    cv.line(cx - size // 5, cy - size // 6, cx + size // 5, cy - size // 6, INK, max(2, size // 32))
-    cv.line(cx - size // 3, cy + size // 4, cx - size // 5, cy + size // 3, RUST, max(1, size // 40))
-    cv.line(cx + size // 3, cy + size // 4, cx + size // 5, cy + size // 3, RUST, max(1, size // 40))
+    # two downward horns, thick enough to read on a phone
+    t = max(3, size // 16)
+    cv.line(cx - size // 5, cy - size // 6, cx - size // 3, cy + size // 4, INK, t)
+    cv.line(cx + size // 5, cy - size // 6, cx + size // 3, cy + size // 4, INK, t)
+    cv.line(cx - size // 5, cy - size // 6, cx + size // 5, cy - size // 6, INK, max(2, t - 1))
+    cv.line(cx - size // 3, cy + size // 4, cx - size // 5, cy + size // 3, RUST, max(2, size // 28))
+    cv.line(cx + size // 3, cy + size // 4, cx + size // 5, cy + size // 3, RUST, max(2, size // 28))
     cv.rect(x0, y0, x0 + size, y0 + size, INK, 1)
 
 

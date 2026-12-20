@@ -53,13 +53,38 @@ def paint_atlas_brand():
     return img, w, h, x0, y0, size
 
 
+def map_brand_uvs(mesh, atlas_w, atlas_h, x0, y0, size):
+    """Fit the painted brand onto the outward back face; other faces stay in-tile."""
+    uv = mesh.uv_layers.active or mesh.uv_layers.new(name="UVMap")
+    u0, v0 = x0 / atlas_w, y0 / atlas_h
+    u1, v1 = (x0 + size) / atlas_w, (y0 + size) / atlas_h
+    xs = [v.co.x for v in mesh.vertices]
+    zs = [v.co.z for v in mesh.vertices]
+    xmin, xmax = min(xs), max(xs)
+    zmin, zmax = min(zs), max(zs)
+    dx = max(xmax - xmin, 1e-6)
+    dz = max(zmax - zmin, 1e-6)
+    for poly in mesh.polygons:
+        back = poly.normal.y < -0.4
+        for li in poly.loop_indices:
+            co = mesh.vertices[mesh.loops[li].vertex_index].co
+            if back:
+                # Viewed from behind, +X is screen-left, so flip U.
+                fu = (xmax - co.x) / dx
+                fv = (co.z - zmin) / dz
+            else:
+                fu = (co.x - xmin) / dx
+                fv = (co.z - zmin) / dz
+            uv.data[li].uv = (u0 + fu * (u1 - u0), v0 + fv * (v1 - v0))
+
+
 def add_brand_mesh(arm, mat, atlas_info):
     img, w, h, x0, y0, size = atlas_info
     bm = bmesh.new()
     # Back of jacket, below the pack: Blender front is +Y, so back is -Y.
     # Lower back, below the backpack so the secret brand can be seen.
-    cx, cy, cz = 0.0, -0.175, 1.00
-    sx, sy, sz = 0.13, 0.014, 0.13
+    cx, cy, cz = 0.0, -0.188, 0.98
+    sx, sy, sz = 0.16, 0.016, 0.16
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
         v.co.x = cx + v.co.x * sx
@@ -72,15 +97,7 @@ def add_brand_mesh(arm, mat, atlas_info):
     bpy.context.scene.collection.objects.link(obj)
     mesh.materials.append(mat)
     uv = mesh.uv_layers.new(name="UVMap")
-    # Map cube faces onto the brand stamp.
-    u0, v0 = x0 / w, y0 / h
-    u1, v1 = (x0 + size) / w, (y0 + size) / h
-    for poly in mesh.polygons:
-        for i, li in enumerate(poly.loop_indices):
-            uv.data[li].uv = (
-                u0 if i in (0, 3) else u1,
-                v0 if i in (0, 1) else v1,
-            )
+    map_brand_uvs(mesh, w, h, x0, y0, size)
     attr = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
     for i in range(len(attr.data)):
         attr.data[i].color = (1, 1, 1, 1)
@@ -90,6 +107,43 @@ def add_brand_mesh(arm, mat, atlas_info):
     mod.object = arm
     obj.parent = arm
     return obj
+
+
+def repair_existing_brand(body, atlas_info):
+    """Remap UVs on the already-joined brand patch; do not add a second patch."""
+    img, w, h, x0, y0, size = atlas_info
+    me = body.data
+    uv = me.uv_layers.active
+    u0, v0 = (x0 - 2) / w, (y0 - 2) / h
+    u1, v1 = (x0 + size + 2) / w, (y0 + size + 2) / h
+    brand_faces = []
+    for poly in me.polygons:
+        hits = 0
+        for li in poly.loop_indices:
+            uu, vv = uv.data[li].uv
+            if u0 <= uu <= u1 and v0 <= vv <= v1:
+                hits += 1
+        if hits >= 3:
+            brand_faces.append(poly)
+    if not brand_faces:
+        raise RuntimeError("existing Eli brand faces not found")
+    verts = sorted({me.loops[li].vertex_index for poly in brand_faces for li in poly.loop_indices})
+    xs = [me.vertices[i].co.x for i in verts]
+    zs = [me.vertices[i].co.z for i in verts]
+    xmin, xmax = min(xs), max(xs)
+    zmin, zmax = min(zs), max(zs)
+    dx = max(xmax - xmin, 1e-6)
+    dz = max(zmax - zmin, 1e-6)
+    su0, sv0 = x0 / w, y0 / h
+    su1, sv1 = (x0 + size) / w, (y0 + size) / h
+    for poly in brand_faces:
+        back = poly.normal.y < -0.2
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            fu = ((xmax - co.x) / dx) if back else ((co.x - xmin) / dx)
+            fv = (co.z - zmin) / dz
+            uv.data[li].uv = (su0 + fu * (su1 - su0), sv0 + fv * (sv1 - sv0))
+    print("REPAIRED_BRAND_FACES", len(brand_faces))
 
 
 def main():
@@ -103,14 +157,7 @@ def main():
     for n in mat.node_tree.nodes:
         if n.type == "TEX_IMAGE":
             n.image = bpy.data.images.get(os.path.basename(ATLAS)) or atlas_info[0]
-    brand = add_brand_mesh(arm, mat, atlas_info)
-    # Join brand into body so draw count stays the same.
-    bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True)
-    brand.select_set(True)
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.join()
+    repair_existing_brand(body, atlas_info)
     body.name = "RiderASlate_Body"
 
     # Export selection: root/armature/meshes

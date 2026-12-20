@@ -16,6 +16,7 @@ function glbInfo(id) {
   const j = JSON.parse(d.subarray(20, 20 + ln).toString());
   let tris = 0, ink = 0;
   let ymin = Infinity, ymax = -Infinity;
+  let xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity;
   for (const m of j.meshes || []) for (const pr of m.primitives) {
     const acc = j.accessors[pr.indices ?? pr.attributes.POSITION];
     const t = Math.floor(acc.count / 3);
@@ -24,6 +25,8 @@ function glbInfo(id) {
     if (mat && mat.name === 'ink') ink += t;
     const pos = j.accessors[pr.attributes.POSITION];
     ymin = Math.min(ymin, pos.min[1]); ymax = Math.max(ymax, pos.max[1]);
+    xmin = Math.min(xmin, pos.min[0]); xmax = Math.max(xmax, pos.max[0]);
+    zmin = Math.min(zmin, pos.min[2]); zmax = Math.max(zmax, pos.max[2]);
   }
   let texW = 0, texH = 0;
   const binOff = 20 + ln + 8;
@@ -37,7 +40,8 @@ function glbInfo(id) {
   const bones = j.skins && j.skins[0] ? j.skins[0].joints.length : 0;
   const clips = (j.animations || []).map(a => a.name);
   const ext = [...(j.extensionsUsed || []), ...(j.extensionsRequired || [])];
-  return { bytes: d.length, tris, ink, texW, texH, bones, clips, height: ymax - ymin, ext, nodes: (j.nodes || []).map(n => n.name) };
+  return { bytes: d.length, tris, ink, texW, texH, bones, clips, height: ymax - ymin,
+    xmin, xmax, ymin, ymax, zmin, zmax, ext, nodes: (j.nodes || []).map(n => n.name) };
 }
 
 const RIDER_CLIPS = ['Idle', 'Walk', 'SkatePush', 'SkateCruise', 'Ollie', 'Brake', 'Fall',
@@ -70,6 +74,8 @@ for (const id of ['raider-night', 'raider-night-b', 'raider-night-c']) {
   ok(g.bytes <= 1.5 * 1048576, `${id} GLB`);
   eq(g.bones, BONES, `${id} bones`);
   ok(g.clips.includes('Walk') && g.clips.includes('Idle'), `${id} core clips`);
+  ok(g.zmin > -0.55 && g.zmax < 0.55, `${id} rest depth ${g.zmin.toFixed(3)}..${g.zmax.toFixed(3)} has no ink spike`);
+  ok(g.ymax < 2.05 && g.ymin > -0.05, `${id} rest height ${g.ymin.toFixed(3)}..${g.ymax.toFixed(3)}`);
 }
 
 const npcIds = [
@@ -86,6 +92,8 @@ for (const id of npcIds) {
   eq(g.bones, BONES, `${id} bones`);
   for (const c of NPC_CLIPS) ok(g.clips.includes(c), `${id} clip ${c}`);
   ok(!g.ext.includes('KHR_draco_mesh_compression') && !g.ext.includes('EXT_meshopt_compression'), `${id} plain GLB`);
+  ok(g.zmin > -0.55 && g.zmax < 0.55, `${id} rest depth ${g.zmin.toFixed(3)}..${g.zmax.toFixed(3)} has no ink spike`);
+  ok(g.ymax < 2.05 && g.ymin > -0.05, `${id} rest height ${g.ymin.toFixed(3)}..${g.ymax.toFixed(3)}`);
 }
 const sam = glbInfo('npc-sam');
 ok(sam.height >= 1.38 && sam.height <= 1.42, `Sam height ${sam.height.toFixed(3)} in 1.38-1.42`);
