@@ -115,6 +115,12 @@ export const MODEL_IDS = Object.freeze({
     bat: 'weapon-bat',
     rifle: 'weapon-rifle',
   },
+  // Ink-and-watercolor firearms. Lazy-loaded on demand; never in the phone boot gate.
+  firearms: {
+    pistol: 'gun-pistol',
+    shotgun: 'gun-shotgun',
+    rifle: 'gun-rifle',
+  },
   tools: {
     wrench_adjustable: 'tool-wrench-adjustable',
     flashlight: 'tool-flashlight',

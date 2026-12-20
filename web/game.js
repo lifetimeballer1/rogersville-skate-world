@@ -97,7 +97,7 @@ import {
 } from './anim_manifest.js';
 import { NEED_RATES, clockCredit, createHazardTelegraph, hazardSuppressedAtBase, hazardWarningLine, HAZARD_WARN_BUFFER_M } from './hazard_needs.js';
 import { createSurfaceSampler } from './sound_layers.js';
-import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio4';
+import { createGameAudio, loadAudioPrefs } from './game_audio.js?v=audio5';
 import { dayLengthFor as dayCycleLengthFor, NIGHT_AT, resolveDeath, sanitizeDeathRespawn, deathRespawnRecord } from './day_cycle.js';
 import { createWeatherSystems, createWeatherSceneApplier } from './weather_systems.js';
 import { createRainHook } from './rain_hook.js';
@@ -647,6 +647,7 @@ const deferredItemModelIds = [
   ...Object.values(MODEL_IDS.weapons),
   ...Object.values(MODEL_IDS.tools),
   ...Object.values(MODEL_IDS.nightProps),
+  // Firearms stay off this list: weapons.js lazy-loads them on first pickup.
 ];
 const itemModelIds = PHONE_BOOT ? bootItemModelIds
   : [...bootItemModelIds, ...deferredItemModelIds];

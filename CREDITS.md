@@ -192,4 +192,11 @@ this repository.
 - **Where:** https://www.scottbuckley.com.au/library/cobalt/
 - **Accessed:** 2026-12-20
 
+### Freesound CC0 foley pack (Billy-approved skate, night, melee, radio, firearms)
+
+- **Used for:** Ten real Freesound recordings shipped in web/audio/foley/: skate board rolling by bruno.auzet (836284), skateboard ollie by nolimitkid (515229), Hiking Boot Footsteps on Gravel by Fission9 (521588), Heavy Metal Thud on Ground by 7of9Designs (640204), Walkie_Talkie_Static by crcavol (154654), Summer Neighborhood at Night in Tarrant City Alabama by treytatum3 (808534), Pistol lyd.WAV by Mathias2002 (553820), shotgun shoot by MrGungus (773873), Rifle Shots by bananplyte (452154), Pump Action Shotgun by awrmacd (387190). Each source page lists Creative Commons 0. Public HQ preview MP3s, trimmed and loudness-normalized. Credits: web/audio/foley/CREDITS.md.
+- **Licence:** CC0 1.0
+- **Where:** https://freesound.org/
+- **Accessed:** 2026-12-20
+
 _Last generated: 2026-12-19._

@@ -150,6 +150,12 @@ export const CREDITS = [
     "license": "CC BY 4.0",
     "url": "https://www.scottbuckley.com.au/library/cobalt/",
     "used": true
+  },
+  {
+    "title": "Freesound CC0 foley pack (Billy-approved skate, night, melee, radio, firearms)",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/",
+    "used": true
   }
 ];
 

@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../web/three.module.js';
 import {
   WEAPON_DEFS, DEFAULT_ITEM, MAX_STRIP_SLOTS, RAIDER_DROPS, LOOT_ITEM_ORDER,
-  HIT_FEEL, hitImpact, moveBodyWithCollision,
+  HIT_FEEL, hitImpact, moveBodyWithCollision, FIREARM_IDS, FIREARM_MODEL_IDS,
+  attachFirearmToHandR, findHandR,
   hollowMaxHp, raiderMaxHp, raiderDropFor, pickLootSpots, createWeaponSystem,
 } from '../../web/weapons.js';
 import { MODEL_IDS } from '../../web/model_pack.js';
@@ -21,15 +22,20 @@ const EXPECTED = {
   hatchet: { modelId: 'weapon-hatchet', dims: [0.14, 0.45, 0.04], grip: [0, 0.025, 0.02] },
   knife: { modelId: 'weapon-kitchen-knife', dims: [0.045, 0.26, 0.02], grip: [0, 0.012, 0.075] },
   bat: { modelId: 'weapon-bat', dims: [0.07, 0.78, 0.07], grip: [0, 0.033, 0.22] },
-  rifle: { modelId: 'weapon-rifle', dims: [0.06, 0.96, 0.17], grip: [0, 0.05, 0.12] },
+  rifle: { modelId: 'gun-rifle', dims: [0.05, 1.05, 0.16], grip: [0, 0, 0] },
+  pistol: { modelId: 'gun-pistol', dims: [0.04, 0.22, 0.14], grip: [0, 0, 0] },
+  shotgun: { modelId: 'gun-shotgun', dims: [0.06, 0.95, 0.16], grip: [0, 0, 0] },
   wrench: { modelId: 'tool-wrench-adjustable', dims: [0.07, 0.20, 0.02], grip: [0, 0.012, 0.04] },
   flashlight: { modelId: 'tool-flashlight', dims: [0.05, 0.15, 0.05], grip: [0, 0.025, 0.03] },
   'multi-tool': { modelId: 'tool-multi-tool', dims: [0.04, 0.11, 0.024], grip: [0, 0.012, 0.02] },
   'duct-tape': { modelId: 'tool-duct-tape', dims: [0.11, 0.11, 0.055], grip: [0, 0.03, -0.045] },
   rope: { modelId: 'tool-rope-coiled', dims: [0.22, 0.22, 0.07], grip: [0, 0.04, 0] },
 };
-assert.equal(Object.keys(WEAPON_DEFS).length, 12, '12 handheld spec items');
-const modelIds = new Set([...Object.values(MODEL_IDS.weapons), ...Object.values(MODEL_IDS.tools)]);
+assert.equal(Object.keys(WEAPON_DEFS).length, 14, '14 handheld items including 3 firearms');
+const modelIds = new Set([
+  ...Object.values(MODEL_IDS.weapons), ...Object.values(MODEL_IDS.tools),
+  ...Object.values(MODEL_IDS.firearms || {}),
+]);
 for (const [id, want] of Object.entries(EXPECTED)) {
   const def = WEAPON_DEFS[id];
   assert.ok(def, 'def exists: ' + id);
@@ -54,6 +60,17 @@ assert.equal(raiderDropFor(1).item, 'flashlight');
 assert.equal(raiderDropFor(2).item, 'rifle');
 assert.equal(raiderDropFor(2).ammo, 3);
 assert.equal(raiderDropFor(3).item, 'bat');
+assert.deepEqual([...FIREARM_IDS], ['pistol', 'shotgun', 'rifle']);
+assert.deepEqual([...FIREARM_MODEL_IDS], ['gun-pistol', 'gun-shotgun', 'gun-rifle']);
+for (const id of FIREARM_IDS) {
+  const def = WEAPON_DEFS[id];
+  assert.equal(def.kind, 'gun', id + ' is a gun');
+  assert.equal(def.lazy, true, id + ' is lazy-loaded');
+  assert.equal(def.attach, 'hand.R', id + ' attaches to hand.R');
+  assert.ok(def.glb.endsWith(def.modelId + '.glb'), id + ' glb path');
+  assert.ok(def.mag >= 5 && def.reloadDur > 0.5, id + ' mag and reload');
+  assert.ok(def.shotSfx && def.reloadSfx === 'reload', id + ' foley keys');
+}
 console.log('PASS weapons defs: 12 spec items with dimensions and grips');
 
 // ---- 1b. Hit weight grows with the damage fraction; wall stops a body ------

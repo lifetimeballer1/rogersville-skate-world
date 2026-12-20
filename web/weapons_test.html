@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firearm GLB + foley showcase</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #16120e; color: #f3ead8;
+    font-family: system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; top: 12px; left: 12px; right: 12px; display: flex;
+    flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { background: #2a221c; color: #f3ead8; border: 1px solid #8b6e4e;
+    border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button.on { background: #c4a46a; color: #20180f; }
+  #status { position: fixed; left: 12px; bottom: 12px; font-size: 13px;
+    text-shadow: 0 1px 3px #000; max-width: 90vw; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button data-gun="gun-pistol" class="on">Pistol</button>
+  <button data-gun="gun-shotgun">Shotgun</button>
+  <button data-gun="gun-rifle">Rifle</button>
+  <button id="fire-pistol">Fire pistol</button>
+  <button id="fire-shotgun">Fire shotgun</button>
+  <button id="fire-rifle">Fire rifle</button>
+  <button id="reload">Reload</button>
+</div>
+<div id="status">Loading firearm GLBs…</div>
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './examples/jsm/loaders/GLTFLoader.js';
+import { createGameAudio } from './game_audio.js';
+import { WEAPON_DEFS, FIREARM_MODEL_IDS } from './weapons.js';
+
+const canvas = document.getElementById('c');
+const statusEl = document.getElementById('status');
+const errors = [];
+window.__weaponsTest = { ready: false, errors, guns: {}, audio: null };
+
+window.addEventListener('error', (ev) => {
+  errors.push(String(ev.message || ev.error || 'error'));
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  errors.push(String(ev.reason || 'rejection'));
+});
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a241c);
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 20);
+camera.position.set(0.18, 0.12, 0.42);
+
+scene.add(new THREE.HemisphereLight(0xf6ead4, 0x5a4a38, 1.15));
+const key = new THREE.DirectionalLight(0xfff4e0, 1.85);
+key.position.set(0.8, 1.1, 0.6);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xb8c4d4, 0.55);
+fill.position.set(-0.7, 0.3, -0.2);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffd8a0, 0.45);
+rim.position.set(-0.2, 0.4, 0.9);
+scene.add(rim);
+
+const turntable = new THREE.Group();
+turntable.name = 'turntable';
+scene.add(turntable);
+
+const loader = new GLTFLoader();
+const guns = {};
+let active = 'gun-pistol';
+let yaw = 1.15;
+let pitch = 0.22;
+let dist = 0.55;
+const gunDist = {};
+let dragging = false;
+let lastX = 0, lastY = 0;
+
+function frameGun(id) {
+  const obj = guns[id];
+  if (!obj) return;
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.sub(center);
+  gunDist[id] = Math.max(0.22, size.length() * 1.15);
+}
+
+function show(id) {
+  active = id;
+  dist = gunDist[id] || dist;
+  for (const [gid, obj] of Object.entries(guns)) obj.visible = gid === id;
+  for (const btn of document.querySelectorAll('[data-gun]')) {
+    btn.classList.toggle('on', btn.dataset.gun === id);
+  }
+}
+
+async function loadGuns() {
+  for (const id of FIREARM_MODEL_IDS) {
+    const url = '../models/' + id + '/' + id + '.glb';
+    const gltf = await loader.loadAsync(url);
+    const root = gltf.scene;
+    root.name = id;
+    turntable.add(root);
+    guns[id] = root;
+    frameGun(id);
+    window.__weaponsTest.guns[id] = {
+      tris: 0,
+      children: root.children.map((c) => c.name),
+    };
+    root.traverse((o) => {
+      if (o.isMesh && o.geometry) {
+        const idx = o.geometry.index;
+        window.__weaponsTest.guns[id].tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+      }
+    });
+  }
+  const want = new URLSearchParams(location.search).get('gun');
+  show(guns[want] ? want : 'gun-pistol');
+  turntable.rotation.y = 0.35;
+}
+
+const audio = createGameAudio();
+window.__weaponsTest.audio = audio;
+function unlockAudio() { try { audio.unlock(); audio.bindLifecycle(window); } catch (e) {} }
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+
+document.getElementById('ui').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('button');
+  if (!btn) return;
+  unlockAudio();
+  if (btn.dataset.gun) show(btn.dataset.gun);
+  if (btn.id === 'fire-pistol') audio.play(WEAPON_DEFS.pistol.shotSfx);
+  if (btn.id === 'fire-shotgun') audio.play(WEAPON_DEFS.shotgun.shotSfx);
+  if (btn.id === 'fire-rifle') audio.play(WEAPON_DEFS.rifle.shotSfx);
+  if (btn.id === 'reload') audio.play('reload');
+});
+
+canvas.addEventListener('pointerdown', (ev) => {
+  dragging = true; lastX = ev.clientX; lastY = ev.clientY;
+  canvas.setPointerCapture(ev.pointerId);
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('pointermove', (ev) => {
+  if (!dragging) return;
+  yaw += (ev.clientX - lastX) * 0.01;
+  pitch = Math.max(-0.8, Math.min(0.8, pitch + (ev.clientY - lastY) * 0.01));
+  lastX = ev.clientX; lastY = ev.clientY;
+});
+canvas.addEventListener('wheel', (ev) => {
+  dist = Math.max(0.18, Math.min(1.6, dist + ev.deltaY * 0.001));
+}, { passive: true });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function tick() {
+  if (!new URLSearchParams(location.search).get('gun')) turntable.rotation.y += 0.006;
+  camera.position.set(
+    Math.sin(yaw) * Math.cos(pitch) * dist,
+    Math.sin(pitch) * dist + 0.04,
+    Math.cos(yaw) * Math.cos(pitch) * dist,
+  );
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+try {
+  await loadGuns();
+  await audio.loadFoley();
+  window.__weaponsTest.ready = true;
+  statusEl.textContent = 'Pistol / pump shotgun / hunting rifle — drag to orbit, buttons fire CC0 foley.';
+} catch (err) {
+  errors.push(String(err && err.message ? err.message : err));
+  statusEl.textContent = 'Load failed: ' + errors[errors.length - 1];
+}
+tick();
+</script>
+</body>
+</html>

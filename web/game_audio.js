@@ -51,7 +51,36 @@ export const FOLEY_FILES = Object.freeze([
   'melee_hit.mp3',
   'gun_shot.mp3',
   'ui_tap.mp3',
+  // Billy-approved Freesound CC0 pack (2026-12-20).
+  'foley/skate_roll_asphalt.mp3',
+  'foley/skate_ollie_pop.mp3',
+  'foley/gravel_footsteps.mp3',
+  'foley/crowbar_impact.mp3',
+  'foley/radio_static_crackle.mp3',
+  'foley/alabama_night_ambience.mp3',
+  'foley/gun_pistol.mp3',
+  'foley/gun_shotgun.mp3',
+  'foley/gun_rifle.mp3',
+  'foley/gun_reload.mp3',
 ]);
+
+export const APPROVED_FOLEY_FILES = Object.freeze([
+  'foley/skate_roll_asphalt.mp3',
+  'foley/skate_ollie_pop.mp3',
+  'foley/gravel_footsteps.mp3',
+  'foley/crowbar_impact.mp3',
+  'foley/radio_static_crackle.mp3',
+  'foley/alabama_night_ambience.mp3',
+  'foley/gun_pistol.mp3',
+  'foley/gun_shotgun.mp3',
+  'foley/gun_rifle.mp3',
+  'foley/gun_reload.mp3',
+]);
+
+export const FOLEY_LOOPS = Object.freeze({
+  skate: 'foley/skate_roll_asphalt.mp3',
+  night: 'foley/alabama_night_ambience.mp3',
+});
 
 // Four gravel steps inside footsteps.mp3, taken from the source silences.
 export const FOOTSTEP_SLICES = Object.freeze([
@@ -62,9 +91,9 @@ export const FOOTSTEP_SLICES = Object.freeze([
 ]);
 
 const LOOP_SPECS = Object.freeze([
-  Object.freeze({ key: 'night', file: 'night_ambience.mp3', bus: 'ambience', rate: 0.97 }),
-  Object.freeze({ key: 'day', file: 'night_ambience.mp3', bus: 'ambience', rate: 1.03 }),
-  Object.freeze({ key: 'skate', file: 'skateboard_roll.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'night', file: 'foley/alabama_night_ambience.mp3', fallback: 'night_ambience.mp3', bus: 'ambience', rate: 0.97 }),
+  Object.freeze({ key: 'day', file: 'foley/alabama_night_ambience.mp3', fallback: 'night_ambience.mp3', bus: 'ambience', rate: 1.03 }),
+  Object.freeze({ key: 'skate', file: 'foley/skate_roll_asphalt.mp3', fallback: 'skateboard_roll.mp3', bus: 'sfx', rate: 1 }),
   Object.freeze({ key: 'grind', file: 'grind_scrape.mp3', bus: 'sfx', rate: 1.04 }),
   Object.freeze({ key: 'search', file: 'loot_rummage.mp3', bus: 'sfx', rate: 1 }),
   Object.freeze({ key: 'heart', file: 'heartbeat.mp3', bus: 'sfx', rate: 1 }),
@@ -74,7 +103,7 @@ const LOOP_SPECS = Object.freeze([
   Object.freeze({ key: 'bike', file: 'bike_roll.mp3', bus: 'sfx', rate: 1 }),
   Object.freeze({ key: 'traffic', file: 'traffic_pass.mp3', bus: 'sfx', rate: 1 }),
   Object.freeze({ key: 'wind', file: 'wind_loop.mp3', bus: 'ambience', rate: 1 }),
-  Object.freeze({ key: 'radio', file: 'radio_static.mp3', bus: 'sfx', rate: 1 }),
+  Object.freeze({ key: 'radio', file: 'foley/radio_static_crackle.mp3', fallback: 'radio_static.mp3', bus: 'sfx', rate: 1 }),
 ]);
 
 export const EMBEDDED_LOOP_FILES = Object.freeze(
@@ -317,7 +346,8 @@ export const MUSIC_TRACK = Object.freeze({
 const HERO_KINDS = new Set([
   'ollie', 'land', 'bail', 'hurt', 'hit', 'shot', 'kill', 'hollow-aggro',
   'nightfall', 'dusk', 'door-open', 'door-close', 'car-crash', 'car-horn',
-  'car-door',
+  'car-door', 'shot-pistol', 'shot-shotgun', 'shot-rifle', 'reload',
+  'crowbar-hit', 'radio-static',
 ]);
 
 export function voicePriority(kind) {
@@ -531,6 +561,12 @@ export function createGameAudio(opts = {}) {
     } catch (e) { /* optional */ }
   }
 
+  function resolveLoopFile(spec) {
+    if (buffers[spec.file]) return spec.file;
+    if (spec.fallback && buffers[spec.fallback]) return spec.fallback;
+    return spec.file;
+  }
+
   function makeLoop(bus, file) {
     const g = ctx.createGain();
     g.gain.value = 0;
@@ -581,7 +617,7 @@ export function createGameAudio(opts = {}) {
   function ensureLoops() {
     if (!ready || loops.night) return;
     for (const spec of LOOP_SPECS) {
-      loops[spec.key] = makeLoop(buses[spec.bus], spec.file);
+      loops[spec.key] = makeLoop(buses[spec.bus], resolveLoopFile(spec));
       loops[spec.key].rate = spec.rate;
     }
   }
@@ -589,7 +625,9 @@ export function createGameAudio(opts = {}) {
   function armLoops() {
     ensureLoops();
     for (const spec of LOOP_SPECS) {
-      startLoop(loops[spec.key], loops[spec.key].rate || spec.rate);
+      const loop = loops[spec.key];
+      loop.file = resolveLoopFile(spec);
+      startLoop(loop, loop.rate || spec.rate);
     }
   }
 
@@ -598,6 +636,7 @@ export function createGameAudio(opts = {}) {
     ensureLoops();
     for (const spec of LOOP_SPECS) {
       const loop = loops[spec.key];
+      loop.file = resolveLoopFile(spec);
       if (!loopIsLive(loop)) startLoop(loop, loop.rate || spec.rate);
     }
   }
@@ -672,6 +711,13 @@ export function createGameAudio(opts = {}) {
     return clamp(base * (0.92 + rng.next() * 0.16), 0.84, 1.16);
   }
 
+  function firstBuffer(files) {
+    for (const file of files) {
+      if (file && buffers[file]) return file;
+    }
+    return files[0];
+  }
+
   function playBuffer(file, {
     bus, gain = 0.7, rate = 1, offset = 0, duration = 0, loop = false,
   } = {}) {
@@ -716,9 +762,14 @@ export function createGameAudio(opts = {}) {
       let played = false;
       if (kind === 'footstep') {
         const spec = footstepSpec(opt);
-        played = playBuffer('footsteps.mp3', {
+        const gravel = spec.surface === 'gravel' && !spec.indoor;
+        const file = gravel
+          ? firstBuffer(['foley/gravel_footsteps.mp3', 'footsteps.mp3'])
+          : 'footsteps.mp3';
+        played = playBuffer(file, {
           bus: sfx, gain: spec.gain, rate: spec.rate,
-          offset: spec.offset, duration: spec.duration,
+          offset: gravel && file.indexOf('gravel_footsteps') >= 0 ? 0 : spec.offset,
+          duration: gravel && file.indexOf('gravel_footsteps') >= 0 ? 0.32 : spec.duration,
         });
       } else if (kind === 'door-open' || kind === 'door-close' || kind === 'build-gate') {
         played = playBuffer('door_creak.mp3', {
@@ -750,7 +801,7 @@ export function createGameAudio(opts = {}) {
       } else if (kind === 'bail') {
         played = playBuffer('skate_bail.mp3', { bus: sfx, gain: 0.88, rate: 0.94 });
       } else if (kind === 'ollie' || kind === 'launch') {
-        played = playBuffer('skate_ollie.mp3', {
+        played = playBuffer(firstBuffer(['foley/skate_ollie_pop.mp3', 'skate_ollie.mp3']), {
           bus: sfx, gain: kind === 'launch' ? 0.62 : 0.74,
           rate: kind === 'ollie' ? 1.04 : 0.98,
         });
@@ -758,12 +809,34 @@ export function createGameAudio(opts = {}) {
         played = playBuffer('grind_scrape.mp3', { bus: sfx, gain: 0.55, rate: 1.06 });
       } else if (kind === 'swing') {
         played = playBuffer('melee_swing.mp3', { bus: sfx, gain: 0.62, rate: 1 });
+      } else if (kind === 'crowbar-hit' || ((kind === 'hit' || kind === 'kill') && opt.item === 'crowbar')) {
+        played = playBuffer(firstBuffer(['foley/crowbar_impact.mp3', 'melee_hit.mp3']), {
+          bus: sfx, gain: kind === 'kill' ? 0.74 : 0.82, rate: kind === 'kill' ? 0.94 : 1,
+        });
       } else if (kind === 'hit' || kind === 'kill') {
         played = playBuffer('melee_hit.mp3', {
           bus: sfx, gain: kind === 'kill' ? 0.7 : 0.78, rate: kind === 'kill' ? 0.94 : 1,
         });
-      } else if (kind === 'shot') {
-        played = playBuffer('gun_shot.mp3', { bus: sfx, gain: 0.8, rate: 1 });
+      } else if (kind === 'shot-pistol' || (kind === 'shot' && opt.item === 'pistol')) {
+        played = playBuffer(firstBuffer(['foley/gun_pistol.mp3', 'gun_shot.mp3']), {
+          bus: sfx, gain: 0.78, rate: 1.02,
+        });
+      } else if (kind === 'shot-shotgun' || (kind === 'shot' && opt.item === 'shotgun')) {
+        played = playBuffer(firstBuffer(['foley/gun_shotgun.mp3', 'gun_shot.mp3']), {
+          bus: sfx, gain: 0.88, rate: 0.96,
+        });
+      } else if (kind === 'shot' || kind === 'shot-rifle' || opt.item === 'rifle') {
+        played = playBuffer(firstBuffer(['foley/gun_rifle.mp3', 'gun_shot.mp3']), {
+          bus: sfx, gain: 0.84, rate: 0.98,
+        });
+      } else if (kind === 'reload') {
+        played = playBuffer(firstBuffer(['foley/gun_reload.mp3', 'melee_swing.mp3']), {
+          bus: sfx, gain: 0.7, rate: 1,
+        });
+      } else if (kind === 'radio-static') {
+        played = playBuffer(firstBuffer(['foley/radio_static_crackle.mp3', 'radio_static.mp3']), {
+          bus: sfx, gain: 0.42, rate: 1, duration: 1.6,
+        });
       } else if (kind === 'hollow-aggro') {
         played = playBuffer('hollow_growl.mp3', { bus: sfx, gain: 0.72, rate: 1 });
       } else if (kind === 'car-horn') {
@@ -801,6 +874,7 @@ export function createGameAudio(opts = {}) {
   function playRadioStatic(seconds = 1.8) {
     const secs = clamp(Number(seconds) || 1.8, 0.3, 3);
     radioBurstT = Math.max(radioBurstT, secs);
+    try { play('radio-static'); } catch (e) { /* optional */ }
     return radioBurstT;
   }
 

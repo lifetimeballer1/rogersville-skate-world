@@ -155,6 +155,8 @@ const bootGateIds = [
 ];
 const gate = preloadBudget('phone boot gate', bootGateIds, 10, 18);
 ok(gate.length <= 34, `phone boot gate ${gate.length} models over budget`);
+ok(!bootGateIds.includes('gun-pistol') && !bootGateIds.includes('gun-shotgun')
+  && !bootGateIds.includes('gun-rifle'), 'firearms stay off the phone boot gate');
 // Source guards: the diet must not silently regress to ensure-everything.
 ok(game.includes('maxConcurrent: 3'), 'phone GLB parse concurrency capped at 3');
 ok(!game.includes("queueBootTrickle('blender-map'") && game.includes('blenderMapSkippedPhone'),

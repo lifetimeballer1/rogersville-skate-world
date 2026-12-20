@@ -26,6 +26,19 @@ import { streamRng } from './prng.js';
 
 export const SURFACES = ['asphalt', 'gravel', 'grass'];
 
+// Recorded CC0 foley keys owned by game_audio.js. Surface mix math below
+// stays for tests; playback uses these clips, never a synth beep.
+export const FOLEY_SURFACE_CLIPS = Object.freeze({
+  asphalt: 'foley/skate_roll_asphalt.mp3',
+  gravel: 'foley/gravel_footsteps.mp3',
+  grass: 'footsteps.mp3',
+});
+export const FOLEY_LOOP_CLIPS = Object.freeze({
+  skate: 'foley/skate_roll_asphalt.mp3',
+  night: 'foley/alabama_night_ambience.mp3',
+  radio: 'foley/radio_static_crackle.mp3',
+});
+
 const clamp01 = v => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
 
