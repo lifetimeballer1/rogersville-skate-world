@@ -1,359 +1,405 @@
 === STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 196261 bytes (stage 0 empty scene + materials)
+own scene reset: TownHall objects=0 (all live scenes: ['FireStation', 'TownHall'])
+stage 0 scene TownHall ready, live scenes=['FireStation', 'TownHall']
 === STAGE 1 ===
-part Foundation         tris  120 faces  64 vol ok
-part Body               tris  480 faces 244 vol ok
-stage built 2 new parts, col steps [154, 0, 154]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 207105 bytes (stage 1 parts)
+part Roof_Front         tris  148 faces  74 vol ok
+part Roof_Back_A        tris   52 faces  26 vol ok
+part Roof_Back_B        tris   52 faces  26 vol ok
+part Roof_Back_C        tris  116 faces  58 vol ok
+part Ridge_Cap          tris   40 faces  24 vol ok
+part Gable_W            tris   62 faces  32 vol ok
+part Gable_E            tris   62 faces  32 vol ok
+part Gable_Trim_WF      tris   68 faces  34 vol ok
+part Gable_Trim_WB      tris   68 faces  34 vol ok
+part Gable_Trim_EF      tris   68 faces  34 vol ok
+part Gable_Trim_EB      tris   68 faces  34 vol ok
+part Chimney            tris   88 faces  48 vol ok
+part Chimney_Cap        tris   12 faces   6 vol ok
+part RoofVent           tris   40 faces  24 vol ok
+part Louver_W           tris   20 faces  10 vol ok
+part Louver_E           tris   20 faces  10 vol ok
+part Pediment           tris    8 faces   5 vol ok
+part Portico_Roof_W     tris   28 faces  14 vol ok
+part Portico_Roof_E     tris   28 faces  14 vol ok
+part Entablature        tris   56 faces  32 vol ok
+part Gutter_F           tris   40 faces  24 vol ok
+part Gutter_B           tris   40 faces  24 vol ok
+part Cornice_F          tris   72 faces  40 vol ok
+part Cornice_B          tris   72 faces  40 vol ok
+part Cornice_E          tris   72 faces  40 vol ok
+part Cornice_W          tris   72 faces  40 vol ok
+part Downspout_E        tris   36 faces  18 vol ok
+part Hopper_E           tris   12 faces   6 vol ok
+stage built 28 new parts, col steps [412, 0, 391]
+stage 1 built, objects=28
 === STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  240 faces 124 vol ok
-part Roof_Flat          tris  120 faces  64 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [135, 11, 154]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 213392 bytes (stage 2 parts)
+part Porch_Slab         tris   72 faces  40 vol ok
+part Step_Low           tris   40 faces  24 vol ok
+part Step_Mid           tris   40 faces  24 vol ok
+part Step_High          tris   40 faces  24 vol ok
+part Pedestal_W         tris   72 faces  40 vol ok
+part Pedestal_E         tris   72 faces  40 vol ok
+part Col_L1             tris   48 faces  28 vol ok
+part Col_L2             tris   48 faces  28 vol ok
+part Col_R1             tris   48 faces  28 vol ok
+part Col_R2             tris   48 faces  28 vol ok
+part ColCap_L1          tris   12 faces   6 vol ok
+part ColCap_L2          tris   12 faces   6 vol ok
+part ColCap_R1          tris   12 faces   6 vol ok
+part ColCap_R2          tris   12 faces   6 vol ok
+part Door_Leaf_R        tris   72 faces  40 vol ok
+part Door_Leaf_L        tris   72 faces  40 vol ok
+part Door_Transom       tris   24 faces  16 vol ok
+part Door_Surround_L    tris   40 faces  24 vol ok
+part Door_Surround_R    tris   40 faces  24 vol ok
+part Door_Surround_Head tris   24 faces  16 vol ok
+part Door_Threshold     tris   12 faces   6 vol ok
+part Back_Door          tris   72 faces  40 vol ok
+part Back_Surround_L    tris   40 faces  24 vol ok
+part Back_Surround_R    tris   40 faces  24 vol ok
+part Back_Surround_Head tris   24 faces  16 vol ok
+part Rear_Stoop         tris   72 faces  40 vol ok
+part Stoop_Step_Mid     tris   40 faces  24 vol ok
+part Stoop_Step_Low     tris   40 faces  24 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Lamp_Front_Drop    tris   12 faces   6 vol ok
+part Lamp_Back          tris   12 faces   6 vol ok
+part Lamp_Back_Arm      tris   12 faces   6 vol ok
+part Lamp_Back_Drop     tris   12 faces   6 vol ok
+part Win_Front_L1       tris   40 faces  24 vol ok
+part Win_Front_L2       tris   40 faces  24 vol ok
+part Win_Front_R1       tris   40 faces  24 vol ok
+part Win_E1             tris   40 faces  24 vol ok
+part Win_E2             tris   40 faces  24 vol ok
+part Win_E3             tris   40 faces  24 vol ok
+part Win_W1             tris   40 faces  24 vol ok
+part Win_W2             tris   40 faces  24 vol ok
+part Win_B1             tris   40 faces  24 vol ok
+part Win_B2             tris   40 faces  24 vol ok
+part Lintel_Win_Front_L1 tris   12 faces   6 vol ok
+part Sill_Win_Front_L1  tris   12 faces   6 vol ok
+part Lintel_Win_Front_L2 tris   12 faces   6 vol ok
+part Sill_Win_Front_L2  tris   12 faces   6 vol ok
+part Lintel_Win_Front_R1 tris   12 faces   6 vol ok
+part Sill_Win_Front_R1  tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_E3      tris   12 faces   6 vol ok
+part Sill_Win_E3        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_B1      tris   12 faces   6 vol ok
+part Sill_Win_B1        tris   12 faces   6 vol ok
+part Lintel_Win_B2      tris   12 faces   6 vol ok
+part Sill_Win_B2        tris   12 faces   6 vol ok
+stage built 64 new parts, col steps [541, 16, 525]
+stage 2 built, objects=92
 === STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  180 faces 100 vol ok
-part Steps_Lower        tris   48 faces  28 vol ok
-part Steps_Upper        tris   48 faces  28 vol ok
-part Rear_Stoop         tris   36 faces  18 vol ok
-stage built 5 new parts, col steps [137, 0, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 220231 bytes (stage 3 parts)
+part Wall_Front         tris  136 faces  72 vol ok
+part Wall_Back          tris  136 faces  72 vol ok
+part Wall_E             tris  136 faces  72 vol ok
+part Wall_W             tris  136 faces  72 vol ok
+stage built 4 new parts, col steps [144, 0, 144]
+stage 3 built, objects=96
 === STAGE 4 ===
-part Col_L1             tris   60 faces  26 vol ok
-part Col_L2             tris   60 faces  26 vol ok
-part Col_R1             tris   60 faces  26 vol ok
-part Col_R2             tris   60 faces  26 vol ok
-part Door_Leaf_L        tris  140 faces  70 vol ok
-part Door_Leaf_R        tris  140 faces  70 vol ok
-stage built 6 new parts, col steps [96, 58, 90]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 227227 bytes (stage 4 parts)
+part Foundation         tris   56 faces  32 vol ok
+part Foundation_B       tris   56 faces  32 vol ok
+part Foundation_E       tris   56 faces  32 vol ok
+part Foundation_W       tris   56 faces  32 vol ok
+part Shoe_E             tris   12 faces   6 vol ok
+part Notice_Post_A      tris   40 faces  24 vol ok
+part Notice_Post_B      tris   40 faces  24 vol ok
+part Notice_Board       tris   20 faces  10 vol ok
+part Notice_Roof_W      tris   12 faces   6 vol ok
+part Notice_Roof_E      tris   12 faces   6 vol ok
+stage built 10 new parts, col steps [102, 0, 102]
+stage 4 built, objects=106
 === STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  132 faces  66 vol ok
-part Win_Front_L2       tris  132 faces  66 vol ok
-part Win_Front_R1       tris  132 faces  66 vol ok
-part Win_Front_R2       tris  132 faces  66 vol ok
-stage built 5 new parts, col steps [132, 8, 140]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 232659 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  120 faces  64 vol ok
-part Win_Side_L2        tris  120 faces  64 vol ok
-part Win_Side_R1        tris  120 faces  64 vol ok
-part Win_Side_R2        tris  120 faces  64 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [190, 22, 184]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 240689 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=1736 src_tris=3356 -> verts=1736 tris=3356 maxdisp=0.0750 clamped=50 grounded=83 dropped_inner=1754
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 279878 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=3356 mats=1
+PAINT bounds x -10.0500..10.0500 y 0.0000..8.8000 z -7.2000..7.2000
+INK src_verts=2374 src_tris=4324 -> verts=2374 tris=4324 maxdisp=0.0450 clamped=998 grounded=103 dropped_inner=2377
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 232591 bytes (clean single scene TownHall, 214 objects; 24 part names restored)
+GROUP Paint -> TownHall_Paint parts=106 tris=4324 mats=1
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 520596 bytes (508.4 KB) sha256=92c22747a8f1e475da6551fa4295aeba1e85fd428546979cd5433ff33253031a
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 687128 bytes (671.0 KB) sha256=69d3b845c50cc529feab3289e1035068edaab3d94298c0145fe5a841045b85f6
+MANIFEST town-hall bytes 687128
 BUILD_DONE
 === STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 158397 bytes (stage 0 empty scene + materials)
+own scene reset: TownHall objects=0 (all live scenes: ['FireStation', 'TownHall'])
+stage 0 scene TownHall ready, live scenes=['FireStation', 'TownHall']
 === STAGE 1 ===
-part Foundation         tris  120 faces  64 vol ok
-part Body               tris  480 faces 244 vol ok
-stage built 2 new parts, col steps [154, 0, 154]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 169526 bytes (stage 1 parts)
+part Roof_Front         tris  148 faces  74 vol ok
+part Roof_Back_A        tris   52 faces  26 vol ok
+part Roof_Back_B        tris   52 faces  26 vol ok
+part Roof_Back_C        tris  116 faces  58 vol ok
+part Ridge_Cap          tris   40 faces  24 vol ok
+part Gable_W            tris   62 faces  32 vol ok
+part Gable_E            tris   62 faces  32 vol ok
+part Gable_Trim_WF      tris   68 faces  34 vol ok
+part Gable_Trim_WB      tris   68 faces  34 vol ok
+part Gable_Trim_EF      tris   68 faces  34 vol ok
+part Gable_Trim_EB      tris   68 faces  34 vol ok
+part Chimney            tris   88 faces  48 vol ok
+part Chimney_Cap        tris   12 faces   6 vol ok
+part RoofVent           tris   40 faces  24 vol ok
+part Louver_W           tris   20 faces  10 vol ok
+part Louver_E           tris   20 faces  10 vol ok
+part Pediment           tris    8 faces   5 vol ok
+part Portico_Roof_W     tris   28 faces  14 vol ok
+part Portico_Roof_E     tris   28 faces  14 vol ok
+part Entablature        tris   56 faces  32 vol ok
+part Gutter_F           tris   40 faces  24 vol ok
+part Gutter_B           tris   40 faces  24 vol ok
+part Cornice_F          tris   72 faces  40 vol ok
+part Cornice_B          tris   72 faces  40 vol ok
+part Cornice_E          tris   72 faces  40 vol ok
+part Cornice_W          tris   72 faces  40 vol ok
+part Downspout_E        tris   36 faces  18 vol ok
+part Hopper_E           tris   12 faces   6 vol ok
+stage built 28 new parts, col steps [412, 0, 391]
+stage 1 built, objects=28
 === STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  368 faces 220 vol ok
-part Roof_Flat          tris  344 faces 196 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [249, 11, 268]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 182548 bytes (stage 2 parts)
+part Porch_Slab         tris   72 faces  40 vol ok
+part Step_Low           tris   40 faces  24 vol ok
+part Step_Mid           tris   40 faces  24 vol ok
+part Step_High          tris   40 faces  24 vol ok
+part Pedestal_W         tris   72 faces  40 vol ok
+part Pedestal_E         tris   72 faces  40 vol ok
+part Col_L1             tris   48 faces  28 vol ok
+part Col_L2             tris   48 faces  28 vol ok
+part Col_R1             tris   48 faces  28 vol ok
+part Col_R2             tris   48 faces  28 vol ok
+part ColCap_L1          tris   12 faces   6 vol ok
+part ColCap_L2          tris   12 faces   6 vol ok
+part ColCap_R1          tris   12 faces   6 vol ok
+part ColCap_R2          tris   12 faces   6 vol ok
+part Door_Leaf_R        tris   72 faces  40 vol ok
+part Door_Leaf_L        tris   72 faces  40 vol ok
+part Door_Transom       tris   24 faces  16 vol ok
+part Door_Surround_L    tris   40 faces  24 vol ok
+part Door_Surround_R    tris   40 faces  24 vol ok
+part Door_Surround_Head tris   24 faces  16 vol ok
+part Door_Threshold     tris   12 faces   6 vol ok
+part Back_Door          tris   72 faces  40 vol ok
+part Back_Surround_L    tris   40 faces  24 vol ok
+part Back_Surround_R    tris   40 faces  24 vol ok
+part Back_Surround_Head tris   24 faces  16 vol ok
+part Rear_Stoop         tris   72 faces  40 vol ok
+part Stoop_Step_Mid     tris   40 faces  24 vol ok
+part Stoop_Step_Low     tris   40 faces  24 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Lamp_Front_Drop    tris   12 faces   6 vol ok
+part Lamp_Back          tris   12 faces   6 vol ok
+part Lamp_Back_Arm      tris   12 faces   6 vol ok
+part Lamp_Back_Drop     tris   12 faces   6 vol ok
+part Win_Front_L1       tris   40 faces  24 vol ok
+part Win_Front_L2       tris   40 faces  24 vol ok
+part Win_Front_R1       tris   40 faces  24 vol ok
+part Win_E1             tris   40 faces  24 vol ok
+part Win_E2             tris   40 faces  24 vol ok
+part Win_E3             tris   40 faces  24 vol ok
+part Win_W1             tris   40 faces  24 vol ok
+part Win_W2             tris   40 faces  24 vol ok
+part Win_B1             tris   40 faces  24 vol ok
+part Win_B2             tris   40 faces  24 vol ok
+part Lintel_Win_Front_L1 tris   12 faces   6 vol ok
+part Sill_Win_Front_L1  tris   12 faces   6 vol ok
+part Lintel_Win_Front_L2 tris   12 faces   6 vol ok
+part Sill_Win_Front_L2  tris   12 faces   6 vol ok
+part Lintel_Win_Front_R1 tris   12 faces   6 vol ok
+part Sill_Win_Front_R1  tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_E3      tris   12 faces   6 vol ok
+part Sill_Win_E3        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_B1      tris   12 faces   6 vol ok
+part Sill_Win_B1        tris   12 faces   6 vol ok
+part Lintel_Win_B2      tris   12 faces   6 vol ok
+part Sill_Win_B2        tris   12 faces   6 vol ok
+stage built 64 new parts, col steps [541, 16, 525]
+stage 2 built, objects=92
 === STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  212 faces 124 vol ok
-part Steps_Lower        tris   60 faces  34 vol ok
-part Steps_Upper        tris   60 faces  34 vol ok
-part Rear_Stoop         tris   48 faces  24 vol ok
-stage built 5 new parts, col steps [158, 0, 110]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 189985 bytes (stage 3 parts)
+part Wall_Front         tris  136 faces  72 vol ok
+part Wall_Back          tris  136 faces  72 vol ok
+part Wall_E             tris  136 faces  72 vol ok
+part Wall_W             tris  136 faces  72 vol ok
+stage built 4 new parts, col steps [144, 0, 144]
+stage 3 built, objects=96
 === STAGE 4 ===
-part Col_L1             tris   60 faces  26 vol ok
-part Col_L2             tris   60 faces  26 vol ok
-part Col_R1             tris   60 faces  26 vol ok
-part Col_R2             tris   60 faces  26 vol ok
-part Door_Leaf_L        tris  176 faces  88 vol ok
-part Door_Leaf_R        tris  176 faces  88 vol ok
-stage built 6 new parts, col steps [114, 58, 108]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 198125 bytes (stage 4 parts)
+part Foundation         tris   56 faces  32 vol ok
+part Foundation_B       tris   56 faces  32 vol ok
+part Foundation_E       tris   56 faces  32 vol ok
+part Foundation_W       tris   56 faces  32 vol ok
+part Shoe_E             tris   12 faces   6 vol ok
+part Notice_Post_A      tris   40 faces  24 vol ok
+part Notice_Post_B      tris   40 faces  24 vol ok
+part Notice_Board       tris   20 faces  10 vol ok
+part Notice_Roof_W      tris   12 faces   6 vol ok
+part Notice_Roof_E      tris   12 faces   6 vol ok
+stage built 10 new parts, col steps [102, 0, 102]
+stage 4 built, objects=106
 === STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  180 faces  90 vol ok
-part Win_Front_L2       tris  180 faces  90 vol ok
-part Win_Front_R1       tris  180 faces  90 vol ok
-part Win_Front_R2       tris  180 faces  90 vol ok
-stage built 5 new parts, col steps [180, 8, 188]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 204829 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  168 faces  88 vol ok
-part Win_Side_L2        tris  168 faces  88 vol ok
-part Win_Side_R1        tris  168 faces  88 vol ok
-part Win_Side_R2        tris  168 faces  88 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [238, 22, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 213393 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=2286 src_tris=4232 -> verts=2286 tris=4232 maxdisp=0.0750 clamped=50 grounded=83 dropped_inner=2252
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 263175 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=4232 mats=1
+PAINT bounds x -10.0500..10.0500 y 0.0000..8.8000 z -7.2000..7.2000
+INK src_verts=2374 src_tris=4324 -> verts=2374 tris=4324 maxdisp=0.0450 clamped=998 grounded=103 dropped_inner=2377
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 232609 bytes (clean single scene TownHall, 214 objects; 24 part names restored)
+GROUP Paint -> TownHall_Paint parts=106 tris=4324 mats=1
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 621504 bytes (606.9 KB) sha256=34b2452d38a7775444704c3920a80de2f1ee6e233e0f2e08b37902a346c33ef2
-MANIFEST town-hall bytes 621504
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 687128 bytes (671.0 KB) sha256=68c8ff46f8e98094bc8381aed562414e12fc4f9c1bdc1ee336fa77e31620832d
+MANIFEST town-hall bytes 687128
+BUILD_DONE
+=== STAGE export ===
+EXPORT dropped kwargs: []
+EXPORT stripped scene props: []
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 687128 bytes (671.0 KB) sha256=68c8ff46f8e98094bc8381aed562414e12fc4f9c1bdc1ee336fa77e31620832d
+MANIFEST town-hall bytes 687128
 BUILD_DONE
 === STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 141186 bytes (stage 0 empty scene + materials)
+own scene reset: TownHall objects=0 (all live scenes: ['FireStation', 'TownHall'])
+stage 0 scene TownHall ready, live scenes=['FireStation', 'TownHall']
 === STAGE 1 ===
-part Foundation         tris  120 faces  64 vol ok
-part Body               tris  624 faces 316 vol ok
-stage built 2 new parts, col steps [190, 0, 190]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 154598 bytes (stage 1 parts)
+part Roof_Front         tris  148 faces  74 vol ok
+part Roof_Back_A        tris   52 faces  26 vol ok
+part Roof_Back_B        tris   52 faces  26 vol ok
+part Roof_Back_C        tris  116 faces  58 vol ok
+part Ridge_Cap          tris   40 faces  24 vol ok
+part Gable_W            tris   62 faces  32 vol ok
+part Gable_E            tris   62 faces  32 vol ok
+part Gable_Trim_WF      tris   68 faces  34 vol ok
+part Gable_Trim_WB      tris   68 faces  34 vol ok
+part Gable_Trim_EF      tris   68 faces  34 vol ok
+part Gable_Trim_EB      tris   68 faces  34 vol ok
+part Chimney            tris   88 faces  48 vol ok
+part Chimney_Cap        tris   12 faces   6 vol ok
+part RoofVent           tris   40 faces  24 vol ok
+part Louver_W           tris   20 faces  10 vol ok
+part Louver_E           tris   20 faces  10 vol ok
+part Pediment           tris    8 faces   5 vol ok
+part Portico_Roof_W     tris   28 faces  14 vol ok
+part Portico_Roof_E     tris   28 faces  14 vol ok
+part Entablature        tris   56 faces  32 vol ok
+part Gutter_F           tris   40 faces  24 vol ok
+part Gutter_B           tris   40 faces  24 vol ok
+part Cornice_F          tris   72 faces  40 vol ok
+part Cornice_B          tris   72 faces  40 vol ok
+part Cornice_E          tris   72 faces  40 vol ok
+part Cornice_W          tris   72 faces  40 vol ok
+part Downspout_E        tris   36 faces  18 vol ok
+part Hopper_E           tris   12 faces   6 vol ok
+stage built 28 new parts, col steps [412, 0, 391]
+stage 1 built, objects=28
 === STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  368 faces 220 vol ok
-part Roof_Flat          tris  344 faces 196 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [249, 11, 268]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 167215 bytes (stage 2 parts)
+part Porch_Slab         tris   72 faces  40 vol ok
+part Step_Low           tris   40 faces  24 vol ok
+part Step_Mid           tris   40 faces  24 vol ok
+part Step_High          tris   40 faces  24 vol ok
+part Pedestal_W         tris   72 faces  40 vol ok
+part Pedestal_E         tris   72 faces  40 vol ok
+part Col_L1             tris   48 faces  28 vol ok
+part Col_L2             tris   48 faces  28 vol ok
+part Col_R1             tris   48 faces  28 vol ok
+part Col_R2             tris   48 faces  28 vol ok
+part ColCap_L1          tris   12 faces   6 vol ok
+part ColCap_L2          tris   12 faces   6 vol ok
+part ColCap_R1          tris   12 faces   6 vol ok
+part ColCap_R2          tris   12 faces   6 vol ok
+part Door_Leaf_R        tris   72 faces  40 vol ok
+part Door_Leaf_L        tris   72 faces  40 vol ok
+part Door_Transom       tris   24 faces  16 vol ok
+part Door_Surround_L    tris   40 faces  24 vol ok
+part Door_Surround_R    tris   40 faces  24 vol ok
+part Door_Surround_Head tris   24 faces  16 vol ok
+part Door_Threshold     tris   12 faces   6 vol ok
+part Back_Door          tris   72 faces  40 vol ok
+part Back_Surround_L    tris   40 faces  24 vol ok
+part Back_Surround_R    tris   40 faces  24 vol ok
+part Back_Surround_Head tris   24 faces  16 vol ok
+part Rear_Stoop         tris   72 faces  40 vol ok
+part Stoop_Step_Mid     tris   40 faces  24 vol ok
+part Stoop_Step_Low     tris   40 faces  24 vol ok
+part Lamp_Front         tris   12 faces   6 vol ok
+part Lamp_Front_Arm     tris   12 faces   6 vol ok
+part Lamp_Front_Drop    tris   12 faces   6 vol ok
+part Lamp_Back          tris   12 faces   6 vol ok
+part Lamp_Back_Arm      tris   12 faces   6 vol ok
+part Lamp_Back_Drop     tris   12 faces   6 vol ok
+part Win_Front_L1       tris   40 faces  24 vol ok
+part Win_Front_L2       tris   40 faces  24 vol ok
+part Win_Front_R1       tris   40 faces  24 vol ok
+part Win_E1             tris   40 faces  24 vol ok
+part Win_E2             tris   40 faces  24 vol ok
+part Win_E3             tris   40 faces  24 vol ok
+part Win_W1             tris   40 faces  24 vol ok
+part Win_W2             tris   40 faces  24 vol ok
+part Win_B1             tris   40 faces  24 vol ok
+part Win_B2             tris   40 faces  24 vol ok
+part Lintel_Win_Front_L1 tris   12 faces   6 vol ok
+part Sill_Win_Front_L1  tris   12 faces   6 vol ok
+part Lintel_Win_Front_L2 tris   12 faces   6 vol ok
+part Sill_Win_Front_L2  tris   12 faces   6 vol ok
+part Lintel_Win_Front_R1 tris   12 faces   6 vol ok
+part Sill_Win_Front_R1  tris   12 faces   6 vol ok
+part Lintel_Win_E1      tris   12 faces   6 vol ok
+part Sill_Win_E1        tris   12 faces   6 vol ok
+part Lintel_Win_E2      tris   12 faces   6 vol ok
+part Sill_Win_E2        tris   12 faces   6 vol ok
+part Lintel_Win_E3      tris   12 faces   6 vol ok
+part Sill_Win_E3        tris   12 faces   6 vol ok
+part Lintel_Win_W1      tris   12 faces   6 vol ok
+part Sill_Win_W1        tris   12 faces   6 vol ok
+part Lintel_Win_W2      tris   12 faces   6 vol ok
+part Sill_Win_W2        tris   12 faces   6 vol ok
+part Lintel_Win_B1      tris   12 faces   6 vol ok
+part Sill_Win_B1        tris   12 faces   6 vol ok
+part Lintel_Win_B2      tris   12 faces   6 vol ok
+part Sill_Win_B2        tris   12 faces   6 vol ok
+stage built 64 new parts, col steps [541, 16, 525]
+stage 2 built, objects=92
 === STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  212 faces 124 vol ok
-part Steps_Lower        tris   60 faces  34 vol ok
-part Steps_Upper        tris   60 faces  34 vol ok
-part Rear_Stoop         tris   48 faces  24 vol ok
-stage built 5 new parts, col steps [158, 0, 110]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 174547 bytes (stage 3 parts)
+part Wall_Front         tris  136 faces  72 vol ok
+part Wall_Back          tris  136 faces  72 vol ok
+part Wall_E             tris  136 faces  72 vol ok
+part Wall_W             tris  136 faces  72 vol ok
+stage built 4 new parts, col steps [144, 0, 144]
+stage 3 built, objects=96
 === STAGE 4 ===
-part Col_L1             tris   84 faces  38 vol ok
-part Col_L2             tris   84 faces  38 vol ok
-part Col_R1             tris   84 faces  38 vol ok
-part Col_R2             tris   84 faces  38 vol ok
-part Door_Leaf_L        tris  176 faces  88 vol ok
-part Door_Leaf_R        tris  176 faces  88 vol ok
-stage built 6 new parts, col steps [138, 58, 132]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 184160 bytes (stage 4 parts)
+part Foundation         tris   56 faces  32 vol ok
+part Foundation_B       tris   56 faces  32 vol ok
+part Foundation_E       tris   56 faces  32 vol ok
+part Foundation_W       tris   56 faces  32 vol ok
+part Shoe_E             tris   12 faces   6 vol ok
+part Notice_Post_A      tris   40 faces  24 vol ok
+part Notice_Post_B      tris   40 faces  24 vol ok
+part Notice_Board       tris   20 faces  10 vol ok
+part Notice_Roof_W      tris   12 faces   6 vol ok
+part Notice_Roof_E      tris   12 faces   6 vol ok
+stage built 10 new parts, col steps [102, 0, 102]
+stage 4 built, objects=106
 === STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  180 faces  90 vol ok
-part Win_Front_L2       tris  180 faces  90 vol ok
-part Win_Front_R1       tris  180 faces  90 vol ok
-part Win_Front_R2       tris  180 faces  90 vol ok
-stage built 5 new parts, col steps [180, 8, 188]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 190526 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  168 faces  88 vol ok
-part Win_Side_L2        tris  168 faces  88 vol ok
-part Win_Side_R1        tris  168 faces  88 vol ok
-part Win_Side_R2        tris  168 faces  88 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [238, 22, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 199676 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=2446 src_tris=4472 -> verts=2446 tris=4472 maxdisp=0.0750 clamped=50 grounded=83 dropped_inner=2372
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 252165 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=4472 mats=1
+PAINT bounds x -10.0500..10.0500 y 0.0000..8.8000 z -7.2000..7.2000
+INK src_verts=2374 src_tris=4324 -> verts=2374 tris=4324 maxdisp=0.0450 clamped=998 grounded=103 dropped_inner=2377
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 233295 bytes (clean single scene TownHall, 214 objects; 24 part names restored)
+GROUP Paint -> TownHall_Paint parts=106 tris=4324 mats=1
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 642484 bytes (627.4 KB) sha256=3b40d01997ea54c5b7c48405e96676e38ea8d542c66b67f77fce9fff965080f1
-MANIFEST town-hall bytes 642484
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 687476 bytes (671.4 KB) sha256=0d6588e1341104a0f94631ed6740d00a228ffcf3f69224098767cd7d25fac181
+MANIFEST town-hall bytes 687476
 BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 140449 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Foundation         tris  288 faces 148 vol ok
-part Body               tris  624 faces 316 vol ok
-stage built 2 new parts, col steps [232, 0, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 156256 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  368 faces 220 vol ok
-part Roof_Flat          tris  344 faces 196 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [249, 11, 268]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 169661 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  212 faces 124 vol ok
-part Steps_Lower        tris   60 faces  34 vol ok
-part Steps_Upper        tris   60 faces  34 vol ok
-part Rear_Stoop         tris   48 faces  24 vol ok
-stage built 5 new parts, col steps [158, 0, 110]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 176911 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Col_L1             tris   84 faces  38 vol ok
-part Col_L2             tris   84 faces  38 vol ok
-part Col_R1             tris   84 faces  38 vol ok
-part Col_R2             tris   84 faces  38 vol ok
-part Door_Leaf_L        tris  176 faces  88 vol ok
-part Door_Leaf_R        tris  176 faces  88 vol ok
-stage built 6 new parts, col steps [138, 58, 132]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 186132 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  180 faces  90 vol ok
-part Win_Front_L2       tris  180 faces  90 vol ok
-part Win_Front_R1       tris  180 faces  90 vol ok
-part Win_Front_R2       tris  180 faces  90 vol ok
-stage built 5 new parts, col steps [180, 8, 188]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 192672 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  168 faces  88 vol ok
-part Win_Side_L2        tris  168 faces  88 vol ok
-part Win_Side_R1        tris  168 faces  88 vol ok
-part Win_Side_R2        tris  168 faces  88 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [238, 22, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 201474 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=2558 src_tris=4640 -> verts=2558 tris=4640 maxdisp=0.0750 clamped=50 grounded=107 dropped_inner=2456
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 255359 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=4640 mats=1
+=== STAGE export ===
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 668388 bytes (652.7 KB) sha256=ce2b42769d27fb44d9958d425f65598953ab67b3dc53b57f1dc7eb0cd2b66843
-MANIFEST town-hall bytes 668388
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 140581 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Foundation         tris  288 faces 148 vol ok
-part Body               tris  624 faces 316 vol ok
-stage built 2 new parts, col steps [232, 0, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 156600 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  368 faces 220 vol ok
-part Roof_Flat          tris  344 faces 196 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [249, 11, 268]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 169661 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  212 faces 124 vol ok
-part Steps_Lower        tris   60 faces  34 vol ok
-part Steps_Upper        tris   60 faces  34 vol ok
-part Rear_Stoop         tris   48 faces  24 vol ok
-stage built 5 new parts, col steps [158, 0, 110]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 177223 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Col_L1             tris   84 faces  38 vol ok
-part Col_L2             tris   84 faces  38 vol ok
-part Col_R1             tris   84 faces  38 vol ok
-part Col_R2             tris   84 faces  38 vol ok
-part Door_Leaf_L        tris  176 faces  88 vol ok
-part Door_Leaf_R        tris  176 faces  88 vol ok
-stage built 6 new parts, col steps [138, 58, 132]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 186195 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  180 faces  90 vol ok
-part Win_Front_L2       tris  180 faces  90 vol ok
-part Win_Front_R1       tris  180 faces  90 vol ok
-part Win_Front_R2       tris  180 faces  90 vol ok
-stage built 5 new parts, col steps [180, 8, 188]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 192790 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  168 faces  88 vol ok
-part Win_Side_L2        tris  168 faces  88 vol ok
-part Win_Side_R1        tris  168 faces  88 vol ok
-part Win_Side_R2        tris  168 faces  88 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [238, 22, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 201516 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=2558 src_tris=4640 -> verts=2558 tris=4640 maxdisp=0.0450 clamped=50 grounded=107 dropped_inner=2456
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 255387 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=4640 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 667624 bytes (652.0 KB) sha256=8b3bd9bf586ddbd3b6d55404a5a956d1e545f58dd2c73d0c3d8ef743fe65f934
-MANIFEST town-hall bytes 667624
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 138671 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Foundation         tris  288 faces 148 vol ok
-part Body               tris  624 faces 316 vol ok
-stage built 2 new parts, col steps [232, 0, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 154696 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Belt_Course        tris   96 faces  52 vol ok
-part Cornice            tris  368 faces 220 vol ok
-part Roof_Flat          tris  344 faces 196 vol ok
-part Flagpole_Stump     tris   40 faces  30 vol ok
-part Notice_Board       tris   60 faces  30 vol ok
-stage built 5 new parts, col steps [249, 11, 268]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 167536 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Portico_Floor      tris   96 faces  52 vol ok
-part Portico_Roof       tris  212 faces 124 vol ok
-part Steps_Lower        tris   60 faces  34 vol ok
-part Steps_Upper        tris   60 faces  34 vol ok
-part Rear_Stoop         tris   48 faces  24 vol ok
-stage built 5 new parts, col steps [158, 0, 110]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 175214 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Col_L1             tris   84 faces  38 vol ok
-part Col_L2             tris   84 faces  38 vol ok
-part Col_R1             tris   84 faces  38 vol ok
-part Col_R2             tris   84 faces  38 vol ok
-part Door_Leaf_L        tris  176 faces  88 vol ok
-part Door_Leaf_R        tris  176 faces  88 vol ok
-stage built 6 new parts, col steps [138, 58, 132]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 184246 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Door_Threshold     tris   24 faces  16 vol ok
-part Win_Front_L1       tris  180 faces  90 vol ok
-part Win_Front_L2       tris  180 faces  90 vol ok
-part Win_Front_R1       tris  180 faces  90 vol ok
-part Win_Front_R2       tris  180 faces  90 vol ok
-stage built 5 new parts, col steps [180, 8, 188]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 190799 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Win_Side_L1        tris  168 faces  88 vol ok
-part Win_Side_L2        tris  168 faces  88 vol ok
-part Win_Side_R1        tris  168 faces  88 vol ok
-part Win_Side_R2        tris  168 faces  88 vol ok
-part Sandbags_L         tris  120 faces  70 vol ok
-part Sandbags_R         tris  120 faces  70 vol ok
-stage built 6 new parts, col steps [238, 22, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 199718 bytes (stage 6 parts)
-=== STAGE 7 ===
-PAINT bounds x -10.0000..10.0000 y 0.0000..9.0000 z -7.0000..7.0000
-INK src_verts=2558 src_tris=4640 -> verts=2558 tris=4640 maxdisp=0.0450 clamped=50 grounded=107 dropped_inner=2456
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.blend 253541 bytes (editable, 29 parts + ink + 29 empties)
-GROUP Paint -> TownHall_Paint parts=29 tris=4640 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 665772 bytes (650.2 KB) sha256=6b39cd01dad0be099a9ed13c19a0dd9bfe1bd1ec07870e92219b5c9e3d4e36ca
-MANIFEST town-hall bytes 665772
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\town-hall\town-hall.glb 687476 bytes (671.4 KB) sha256=0d6588e1341104a0f94631ed6740d00a228ffcf3f69224098767cd7d25fac181
+MANIFEST town-hall bytes 687476
 BUILD_DONE
