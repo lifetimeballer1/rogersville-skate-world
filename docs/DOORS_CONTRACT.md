@@ -51,6 +51,7 @@ above. Door-node counts are from the shipped GLBs.
 | Building | GLB form | Collider | Door nodes | Door status |
 |---|---|---|---|---|
 | `apartment-block` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 3 | not enterable — texture/merged door only |
+| `bank-the-vault` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 2 | not enterable — texture/merged door only |
 | `char-and-grill` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 8 | not enterable — texture/merged door only |
 | `commercial-storefront` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 15 | not enterable — texture/merged door only |
 | `country-church` | merged Paint/ink (door nodes are markers, leaf baked in) | solid footprint | 5 | not enterable — texture/merged door only |
