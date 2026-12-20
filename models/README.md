@@ -1464,16 +1464,17 @@ GLB below 1.5 MB, full part accounting and preserved node names.
 
 | Model | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Atlas | GLB | Worst ink gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `country-church` | 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 1024 | 955 KB | — |
+| `country-church` | 4,566 | 4,566 | 9,132 | 64/64 | 0 | 0 | 1024 | 691 KB | `8c6ec4ea...` |
 | `garage-shed` | 3,844 | 3,808 | 7,652 | 98/101 | 3 | 0 | 1024 | 614 KB | 0.031 m |
 | `lakeside-cabin` | 5,418 | 5,390 | 10,808 | 159/160 | 1 | 0 | 1024 | 862 KB | 0.031 m |
 | `metal-barn` | 5,398 | 5,386 | 10,784 | 79/80 | 1 | 0 | 1024 | 862 KB | 0.030 m |
 | `mobile-home` | 3,172 | 3,160 | 6,332 | 68/69 | 1 | 0 | 1024 | 534 KB | 0.037 m |
 | `park-pavilion` | 5,026 | 5,026 | 10,052 | 136/136 | 0 | 0 | 1024 | 764 KB | 0.032 m |
 
-`country-church` was rebuilt to `models/specs/country-church.md` (28 hull
-parts, 5,980 paint tris, steeple, belfry, spire, cross and both kudzu masses
-hulled; see the country-church rebuild note below). The barn keeps the front and top
+`country-church` was rebuilt to `models/specs/country-church.md` (64 hull
+parts, 4,566 paint tris, sheet-pitch roof, steeple, belfry, sheet-ratio spire,
+cross, notice board and both kudzu masses hulled; see the country-church
+rebuild note below). The barn keeps the front and top
 hayloft vents (`Loft_*`, `Loft_Top_*`) and the rear loft hatch
 (`LoftDoor_Back_*`) in the hull, so the hayloft vent stays a separate readable
 shape. The barn and the open park pavilion have no window node names in the
@@ -1753,94 +1754,154 @@ row in `data/game/building_overrides.json` before it can swap.
 <!-- fixpass7-bank-the-vault-ground -->
 <!-- fixpass1-bank-the-vault-readme -->
 <!-- fixpass1-rider-a-slate-readme -->
-### Country church rebuild (`country-church`)
+### Country church rebuild to the new building bar (`country-church`)
 
-The First Community Church ("First Light") model for
-`data/game/building_overrides.json` `country-church` (footprint 15 x 22 m,
-anchor (2503.6, -2430.6), yaw 88.4, collide true) was rebuilt from
-`models/specs/country-church.md` in the ink-and-paint style (class
-**building**, ink 0.018 m, 2 draws, 2 materials, one 1024 px atlas). The old
-52-part batch-2 GLB (5,866 paint + 5,866 ink tris, 985 KB, z centre -0.63) is
-replaced: the new spec re-centres the footprint on x +-7.5, z +-11.0 and sets
-a 28-part, 5,620-tri budget. Built live in the open Blender window on
-Air12_Lite through Blender MCP, staged (stage 0 scene + materials, stages 1-7
-small part groups with a `.blend` save after each, stage 8 empties + ink
-shell + paint join + export), no headless run and no factory reset; no checks
-were run in the build chat.
+The white clapboard country church for `data/game/building_overrides.json`
+`country-church` (footprint 15 x 22 m, anchor (2503.6, -2430.6), yaw 88.4,
+collide true) was rebuilt from the Drive master sheet
+`roger-church-variants-ref-sheet.webp` (id `13Q4UxzGfYb4XaaIVlwf9QgYNfpXwDknW`,
+LEFT white clapboard variant only; interior sheet
+`roger-church-interior-ref-sheet.webp` only for the stained-glass window
+faces seen from outside; `first-light-chapel` sheet not used) on the new
+building bar (class **building**, ink 0.030 m, 2 draws, 2 materials, one
+1024 px atlas, paint tris <= 6,000, total <= 20,000, GLB < 1.5 MB). Spec
+`models/specs/country-church.md` passes `tools/check_model_spec.py` 1/1.
+**Fix pass 1** (branch `model/country-church-new-bar`, PR #333, audit
+`docs/audits/country-church-audit.md`, judge FAIL 4/10) is on the same
+model: sheet-pitch roof, sheet-ratio spire, notice board moved off the
+window, neutral wall Col, and Section 5.1 evidence arms resolved for this
+building. Built live in the open Blender 5.3.1 window on Air12_Lite through
+Blender MCP in own scene `CountryChurch` (FireStation and TownHall scenes
+kept open), stages 0-5 + export, no headless run and no scene wipe.
 
 | Paint tris | Ink tris | Total | Hull parts | Skipped | Dropped | Draws | Atlas | GLB | SHA-256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 5,980 | 5,980 | 11,960 | 28/28 | 0 | 0 | 2 | 1024 | 978,240 B (955 KB) | `73e2690f490fbc46ba805110d270352ec73b05125a7d64e49404a5235fd3bbea` |
+| 4,566 | 4,566 | 9,132 | 64/64 | 0 | 0 | 2 | 1024 | 707,600 B (691.0 KB) | `8c6ec4eabbcd648da8ccf0de256345da5d684b27edce35d6e108ad0ac38f90c8` |
 
-- **Nodes:** root `country-church` (at ground centre origin), paint mesh
-  `CountryChurch_Paint`, ink mesh `CountryChurch_ink`, and 28 preserved-name
-  empties at their part bbox centres, including the contract door nodes
-  `CountryChurch_Door_Leaf_L`, `CountryChurch_Door_Leaf_R`,
-  `CountryChurch_Door_Threshold` and window nodes
-  `CountryChurch_Window_Front_L/R`, `CountryChurch_Window_NegX_1..3`,
-  `CountryChurch_Window_PosX_1..3`, `CountryChurch_Window_Rear_1..2`. No game
-  code reads church door/window nodes yet; no building added to `MODEL_IDS`.
-- **Parts (28, all hull, 0 detail, exact spec AABBs):** `Base_Piers` 180
-  (cinder-block skirting 10 x 0.6 x 16 m), `Nave_Body` 800 (white clapboard,
-  10 x 5 x 16 m, flat wall sides), `Roof` 700 (solid grey convex gable prism
-  11 x 3 x 17 m with flat soffit y 5.6 seated on the nave top and 11 standing
-  seams), `Steeple_Base` 260 (3.2 x 3.6 x 3.2 m on the ridge at z -6.4),
-  `Steeple_Belfry` 240 (closed louvered belfry 2.6 x 1.4 x 2.6 m, painted
-  slats), `Steeple_Spire` 140 (octagonal 1.8 x 0.9 x 1.8 m), `Steeple_Cross`
-  36 (0.14 x 0.5 x 0.14 m cross finial, painted motif), `Steps_Lower/Upper/
-  Landing` 36/36/48 (solid blocks; landing and upper step bear on the lower
-  step and the ground), `Door_Leaf_L/R` 150 each (mirrored halves of one
-  shared pointed arch, butted at x 0, bottom y 0.68 on the threshold, back on
-  the wall plane z -7.5), `Door_Threshold` 28 (y 0.6..0.68 on the landing),
-  10 windows 200 each = 2,000 (flush on the wall planes z -7.5 / 8.5 and
-  x ±5.0; `Window_PosX_2` and `Window_Rear_1` boarded), `Sign_Board` 60 (blank
-  face, 1.4 x 0.8 m), `Sign_Post_L/R` 28 each (behind the board, front face on
-  the board back z -8.28), `Kudzu_Rear` 380 (5 x 4 x 2.5 m mass outside the
-  rear wall z 8.5..11), `Kudzu_Front` 320 (2.5 x 3 x 3 m mass outside the west
-  wall x -7.5..-5). Total 5,980 = spec budget exactly; no part skipped or
-  dropped.
-- **Ink:** one ink mesh `CountryChurch_ink`, 28 closed shells (one per hull
-  part), Solidify 0.018 m offset 1.0 flip normals rim off even thickness;
-  2,866 source verts, 5,980 ink tris, max displacement 0.0750 m (2.5x cap, 150
-  verts clamped), 49 grounded verts, 2,882 inner faces dropped.
+- **Nodes:** root `country-church`, paint mesh `CountryChurch_Paint`, ink
+  mesh `CountryChurch_ink`, 64 preserved-name empties
+  `CountryChurch_<Part>`. `_L` pairs sit on -X, `_R` on +X (R01);
+  `Sign_Post_A/B` are not a symmetric pair.
+- **Parts (64, all hull, 0 detail):** white clapboard nave x -5..5, z
+  -7.5..8.5, wall top 5.60 on grey stone plinth; grey standing-seam metal
+  gable roof `Roof_L/R` x ±5.6, z -8..9, **ridge 10.75** at the sheet pitch
+  0.92 (gable rise 5.15 on wall 5.60 = 0.92, 0.26 m thick, gable apex
+  10.47), with `Eave_Fascia_L/R`, `Ridge_Cap`, 4 `Gable_Trim_*` raking
+  bargeboards, `Gable_Louver_F` at (0, 9.25) 0.85 m below the apex; steeple
+  on the ridge at z -5.8 (`Steeple_Base` 1.90 x 1.70 x 1.90 y 9.30-11.00,
+  louvered `Steeple_Belfry` 1.60 x 1.95 x 1.60 y 11.00-12.95 with one
+  pointed-arch louver per face, `Steeple_Skirt` 2.15 x 0.22 x 2.15
+  y 12.95-13.17, **octagonal `Steeple_Spire` 1.28 m base (0.80 x belfry
+  width) x 3.49 m tall (1.79 x belfry height) y 13.17-16.66**,
+  `Steeple_Cross_V/H` cross top **17.26 m**; steeple above ridge 6.51 m vs
+  sheet 6.46 m); 11 pointed-arch windows (front 2, +X sheet side 4 with
+  `Window_PosX_1` boarded, -X 3 old-model openings, rear 2 with
+  `Window_Rear_1` boarded); blue-grey double door `Door_Leaf_L/R`
+  0.98 x 2.40 m each in white trim `Door_Surround_L/R/Head`; 3-riser stone
+  stair 3.0 m wide (z -9.30..-7.50); roofed wooden notice board
+  1.90 x 1.15 m with one blank sheet **at the -X end of the front wall
+  (boards x -5.95..-4.05, roof x -6.20..-3.80, posts x -4.25 / -5.75,
+  roof back slope meets the wall at z -7.44)**: its right roof edge is
+  0.05 m clear of `Window_Front_L` (x -3.75..-2.65), so no window is behind
+  it; sage kudzu at the +X front corner and -X rear corner. 4,566 paint
+  tris, 64 tiles, max y 534 in the atlas.
+- **Ink:** one ink mesh `CountryChurch_ink`, 64 closed shells, Solidify
+  0.030 m; 2,411 source verts, 4,566 ink tris, max displacement 0.0450 m
+  (627 verts clamped), 83 grounded verts, 2,390 inner faces dropped, top
+  clamped y 17.290. Ink class building 0.030 m.
 - **Paint:** one 1024 px hand-painted atlas
-  (`models/country-church/country-church-paint.png`, 28 tiles: Base_Piers,
-  Nave_Body, Roof, Kudzu_Rear 256 px; Steeple_Base/Belfry/Spire, Kudzu_Front,
-  Window_Front_L/R 192 px; Sign_Board, Steps_Landing 160 px; 8 side/rear
-  windows 128 px; Door_Leaf_L/R, Door_Threshold, Steeple_Cross,
-  Steps_Lower/Upper, Sign_Post_L/R 96 px; 3 value bands + hatching on every
-  tile). Paint only: clapboard laps, peeling paint, cinder-block joints,
-  standing seams, roof rust streaks, louver slats, window panes/muntins (glass
-  #3B4A5A or boards #6A5040), door panels and hinges, cross motif on the
-  finial, blank sign face (no lettering), kudzu leaves and vines. Atlas luma
-  floor 40 hard gate (min 40.31, `lift_luma`); faces that box mapping would
-  stretch over 3x use an isotropic sub-rect of their tile.
-  `mat_country-church` roughness 0.95, metallic 0, specular 0.10; `Col` 3-step
-  vertex colour on the paint mesh only. The ink material follows the shared
-  style rule (roughness 1.0, specular 0, backface cull, no `COLOR_0`) instead
-  of the spec's 0.95 / 0.10 / `Col` text.
-- **Bounds and fit:** paint x -7.50..7.50, y 0.00..12.00, z -11.00..11.00 m
-  (15.0 x 22.0 x 12.0 m, exact spec bounds); front steps at z -11.0, rear
-  kudzu at z +11.0, cross top y 12.0. Collision box matches.
-  `data/game/building_overrides.json` was not edited.
-- **Spec notes:** ref `concept_art/buildings/country-church.jpg`; the spec
-  fixes Class building, ink 0.030 m and a 5,620-tri budget. The
-  0.14 x 0.5 x 0.14 m `Steeple_Cross` finial cannot carry a wider arm inside
-  its spec AABB, so it is a cross finial with a painted motif; the belfry is a
-  closed louvered tower (painted slats, no bell), stated in the spec row. The
-  old `Kudzu_Leaves_RearR` drop row is gone with the old 52-part build. Fix
-  pass 1 fixed the roof caps/float, steeple seat, door/window/threshold/step
-  contacts, sign posts, kudzu overlap, shared-arch doors, UV stretch and
-  near-black atlas floor (see the spec fix pass notes).
+  `models/country-church/country-church-paint.png` (25,831 B, sha256
+  `16c4299c5526ef6c927901f3357f36185cfa616c6bace98bd3786bcf5fbee56b`; art
+  code unchanged, tiles repacked for the new part sizes), PIL L min 50,
+  max 200, mean 104.46; darkest tile mean 105 (`Sign_Post_A/B`), brightest
+  153 (`Gable_F/B`); roof
+  tiles min 69, means `Roof_L/R` 117.3, `Steeple_Spire` 121.1,
+  `Sign_Roof_F/B` 117.7, `Ridge_Cap` 117.0, main roof area-weighted 117.3
+  (no near-black roof); three value bands per tile, hand-painted hatch on
+  the dark band only. Paint only: clapboard laps and peeling paint, stone
+  plinth joints, standing seams and rust streaks, louver slats, stained-glass
+  pane lattice + cross motif and boarded planks, door panes/panels/handles,
+  blank notice-board sheets (no lettering), kudzu leaves and vines.
+  `mat_country-church` roughness 0.95, metallic 0, specular 0.10; ink
+  material follows the shared style rule (roughness 1.0, specular 0).
+- **Vertex Col (wall tint fix):** white clapboard and white trim parts
+  (styles clapboard, gable, belfry, trim, smalllouver) use neutral grey
+  steps light (1.00, 1.00, 1.00) / mid (0.80, 0.80, 0.78) / dark
+  (0.62, 0.64, 0.66); the other parts keep the warm steps (1.00, 1.00,
+  1.00) / (0.80, 0.75, 0.68) / (0.56, 0.46, 0.38). QA wall light-band
+  medians: front (192, 183, 160), +X west (185, 176, 154), -X east
+  (98, 97, 87) and back (97, 96, 86) - the east/back were (90, 70, 50) and
+  (55, 42, 29) brown before; now all four sides carry the same warm-white
+  hue (the lower east/back values are render shading only).
+- **Bounds and fit:** x -7.50..7.50, y 0.00..17.26, z -10.50..10.50 m
+  (15.0 x 21.0 x 17.26 m); front bound is the notice-board roof front eave
+  z -10.50; collision box matches. **Height ruling (owner, fix pass 1):**
+  the sheet front elevation is master for this building; the old 12.00 m
+  top is dropped. The sheet pitch (90 px rise / 98 px wall = 0.92) puts the
+  ridge at 10.75 m and the sheet spire (61 px vs belfry 34 px on wall 98 px
+  = 5.60 m) puts the cross at 17.26 m. G11's height window must be
+  re-derived from the sheet, as was done for the fire station; the spire
+  and pitch are not shrunk to hit the old 12 m. Footprint 15 x 21 m and
+  the placement row are untouched. `data/game/building_overrides.json`,
+  placement data and `web/` were not touched. Atlas PNG art was not
+  repainted (only tile packing changed); material count stays 2.
+- **Checks:** `precheck_layout.py` PRECHECK_OK (PARTS 64 hull 64 detail 0
+  paint 4566 ink 4566 total 9132; UV anisotropy median 1.020, min 1.000,
+  max 1.505, max on faces >= 0.5 m2 1.396; GLB 707,600 B, 2 nodes,
+  materials `ink` + `mat_country-church`, 1 image; size
+  15.000/21.000/17.260 exact); `audit_live.py` 11/11 PASS
+  (`models/country-church/build/audit.log`); `verify_rebuild.py` 10 PASS /
+  0 FAIL / 4 WARN (the 4 WARNs are the absent optional intermediate GLBs).
+- **Evidence E1-E6** (`renders/country-church/probe-country-church.py` +
+  hyphen `country-church_*` shots, real game at 390x844, day Noon and night
+  Night, no prop hiding, Section 5.1 camera arms resolved from this
+  placement row and the loaded GLB's own local bounds, fetched GLB
+  707,600 B sha256 `8c6ec4ea...` matches local head, source
+  `new:country-church`, 0 errors, 0 warning): arms W 15.07 (front width),
+  D 21.06 (depth), Ww 10.0, Dw 15.4, he 5.60, H 17.29, Lf 8.04, Lp 9.30,
+  Lw 7.50, Lb 8.50, c_w -0.50, eye 1.60, K 1.60, R3 1.90*W = 28.63 m,
+  R4 1.60*(W cos30 + D sin30) = 37.73 m. 16 phone
+  shots, every shot logs pos/look/height/distance/angle/fov/preset/weather:
+  street 32.15 m from anchor (Lf + K*W, 24.11 m off the front eave plane,
+  12.36 deg up, frame 20.09 m), front_close 11.80 m (Lp + 2.50, 4.30 m to
+  the wall, 15.59 deg up), left (+X) and right (-X) 24.64 m off the wall
+  plane (K*Dw, 29.64 m from anchor, frame 15.40 m = Dw, 2.79 deg up),
+  back 32.61 m from anchor (24.11 m off the back wall plane, 2.85 deg up,
+  frame 20.38 m), roof 19.89 m above ground (H + 2.60), R3 28.63 m
+  horizontal (20.24/20.24 m), look 0.75*H = 12.97 m, 13.59 deg down,
+  roof_left same mirrored, 34 at R4 37.73 m, 30 deg off front axis,
+  10.58 deg up; obstruction ray-cast per shot (20/20, 12/12, 20/20, 20/20,
+  22/22, 19/19, 19/19, 29/29 target rays) reports no blockers on any shot.
+  G9 night roof
+  plane rect [139,468,257,531] on `country-church_night_roof_390x844.png`:
+  median 31.0, 75.1 % of pixels > 18 (p10 14.0, p90 31.0). E5 line-up
+  (`renders/country-church/lineup.html`, `shoot_lineup.log`): one fixed
+  camera pos (0.00, 23.00, -132.00), look (0.00, 6.40, 0.00), height 23.00 m,
+  distance 133.04 m, angle 7.17 deg down, fov 36, game-sky lights (day
+  sunDir [-40,78,-85] sky #dcc8a4, night sunDir [42,60,78] sky #0c1826,
+  both clear); boxes day and night: country-church 161.4 x 191.4 px
+  (>= 120 px PASS), storage-units-the-lockers 95.7 x 26.6,
+  library-the-archive 63.7 x 28.0, fire-station 95.4 x 63.8 px (the
+  library was moved x -18 -> -40 in the line-up scene only so its box
+  clears the taller church box; world placement untouched); all six
+  box pairs 0.0 px^2 overlap; errors 0.
+- **QA:** `renders/country-church/country-church_{front,back,west_side,
+  east_side,roof,three_quarter,three_quarter_east,night}.png` re-rendered
+  live in the `CountryChurch` scene (`render_shots.py`, ortho cameras
+  refitted to the 17.26 m height).
+- **Incident:** the first `audit_live.py` run crashed live Blender
+  (`EXCEPTION_ACCESS_VIOLATION` at `bpy.data.libraries.load` after the old
+  script renamed live datablocks). Restarted Blender from the crash dialog,
+  reloaded `fire-station.blend`, re-appended the TownHall scene and
+  rebuilt/exported `CountryChurch` live; `audit_live.py` now appends and
+  removes the scene without renaming live datablocks.
 - **Files:** `models/country-church/country-church.glb`,
-  `country-church.blend` (editable, 28 separate paint parts + ink + 28 empties
-  + root), `country-church-paint.png`, builder scripts in
-  `models/country-church/build/` (`layout.py`, `paint_atlas.py`,
-  `build_country_church.py`, `apply_docs.py`, `strip_glb_extras.py`,
-  `precheck_layout.py`).
-- **Not verified:** no verifier, audit, spec check, GLB inspection, test
-  render, screenshot, browser test or critic pass was run in this build chat
-  (owner rule); the verifier chat runs `verify_game_glb.py country-church` /
+  `country-church.blend` (206,571 B), `country-church-paint.png`, scripts
+  in `models/country-church/build/` (`layout.py`, `paint_atlas.py`,
+  `geometry.py`, `build_country_church.py`, `precheck_layout.py`,
+  `audit_live.py`, `build.log`, `audit.log`), `models/manifest.json` bytes
+  707600.
+
 ### Redrock Fuel rebuild (`redrock-fuel`)
 
 Redrock Fuel roadside gas station for `data/game/building_overrides.json`

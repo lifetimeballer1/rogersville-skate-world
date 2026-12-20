@@ -1,237 +1,387 @@
-"""# fixpass2-country-church-move-rear-window
-Shared layout for country-church (spec models/specs/country-church.md).
+"""Shared layout for country-church (spec models/specs/country-church.md).
 
-Part table in SPEC coordinates (x right, y up, z depth; front = -Z).
+Spec coordinates: +X is the sheet's LEFT side, y up, front = -Z.
 Blender coords = (x, -z, y). Used by paint_atlas.py (system Python) and
 build_country_church.py (inside Blender).
 
-15.0 x 22.0 x 12.0 m white clapboard country church, footprint re-centred on
-x +-7.5, z +-11.0: cinder-block skirting y 0..0.6, flat-sided clapboard nave
-10 x 5 x 16 (y 0.6..5.6), solid grey metal gable roof 11 x 3 x 17 resting on
-the nave top (y 5.6..8.6, flat soffit, standing seams), white steeple on the
-ridge at z -6.4 (tower base y 5.6..9.2, louvered belfry 9.2..10.6, octagonal
-spire 10.6..11.5, cross finial 11.5..12.0), 3 solid stone steps (front
-z -11.0..-7.5), shared-arch double door leaves butted at x 0 + threshold, 10
-tall narrow windows (PosX_2 and Rear_1 boarded; Front/Rear across x, PosX/NegX
-across z), blank sign board in front of 2 posts, and 2 kudzu masses hugging
-the outside wall planes (rear +X/Z, front -X).
-All 28 parts hull, 0 detail; building class ink 0.030 m; 5656 paint tris.
+Rebuild of the white clapboard country church from Drive master sheet
+`roger-church-variants-ref-sheet.webp` (id 13Q4UxzGfYb4XaaIVlwf9QgYNfpXwDknW,
+left variant). White clapboard nave, grey standing-seam metal gable roof,
+square louvered belfry steeple with octagonal spire and cross on the ridge
+near the front gable, pointed-arch stained-glass windows (11: front 2,
++X sheet side 4 with the front one boarded, -X side 3, rear 2 with one
+boarded), blue-grey double door in white trim on a 3-riser stone stair,
+stone plinth, roofed wooden notice board with one blank sheet, 2 kudzu masses.
 
-Tri counts with the prism generator (n = profile sides, k = rings):
-rect fan = 8k, rect flat = 8k - 4, oct fan = 16k, oct flat = 16k - 4,
-gable fan (n=10) = 20k, pent fan (n=5) = 10k.
-  Base_Piers 180 (rect flat k=23), Nave_Body 920 (rect fan k=100, 12 mm laps + 4 door-frame + 6 corner/band boxes),
-  Roof 736 (gable fan k=35 + 3 cap/gutter boxes), Steeple_Base 260 (rect flat k=33),
-  Steeple_Belfry 240 (rect fan k=30), Steeple_Spire 140 (oct flat k=9),
-  Steeple_Cross 36 (rect flat k=5), Steps_Lower 36 (rect flat k=5),
-  Steps_Upper 36 (rect flat k=5), Steps_Landing 48 (rect fan k=6),
-  Door_Leaf_L/R 150 each (pent fan k=15), Door_Threshold 28 (rect flat k=4),
-  4 front/rear windows 224 each + 6 side windows 212 each = 2168 (rect fan k=25 + sill/lintel boxes), Sign_Board 60 (rect flat k=8),
-  Sign_Post_L/R 28 each (rect flat k=4), Kudzu_Rear 380 (oct flat k=24),
-  Kudzu_Front 320 (oct fan k=20). Total 5980 = spec budget exactly.
+Model bounds: x -7.5..7.5, y 0..17.26, z -10.5..10.5 (15 x 21 x 17.26 m).
+Nave x -5..5, z -7.5..8.5; roof x -5.6..5.6, z -8..9, ridge y 10.75
+(sheet gable rise 0.92 x wall 5.60 = 5.15), eaves y 5.6; steeple at z -5.8,
+belfry 1.95 tall, sheet-ratio spire 3.49 tall (1.79 x belfry, base 0.80 x
+belfry width), cross top 17.26; stair to z -9.30; notice board on the front
+wall at the -X end (x -5.00, clear of every window); kudzu front +X front
+corner, kudzu rear -X rear.
 """
-import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from geometry import gen_prism, gen_extrude, tri_count, bbox_of  # noqa: E402
 
 ATLAS = 1024
-INK_T = 0.018
+INK_T = 0.030
 CLASS = "building"
 PREFIX = "CountryChurch"
 ROOT_NAME = "country-church"
+MAT_NAME = "mat_country-church"
+ATLAS_IMG = "TX_CountryChurch_paint"
+SIZE = (15.0, 21.0, 17.26)
+BOUNDS = (-7.5, 7.5, 0.0, 17.26, -10.5, 10.5)
+
+# palette from Drive sheet swatches (weathered white clapboard, cream trim,
+# grey-blue metal roof with rust, blue-grey door, boarding wood, stone,
+# sage kudzu, stained glass)
+CLAP = "#E4DAC3"
+TRIM = "#D6CBAF"
+ROOF = "#8C9396"
+RUST = "#9A5A40"
+BLUE = "#7C97A8"
+WOOD = "#A47E58"
+STONE = "#CFC7B8"
+KUDZU = "#7E8E64"
+GLASS = "#5E7A82"
+IRON = "#8A8D89"
+
+# main dimensions
+WALL_X = 5.0
+WALL_T = 0.30
+WALL_TOP = 5.60
+Z_FRONT = -7.5
+Z_BACK = 8.5
+ROOF_HW = 5.6
+Y_RIDGE = 10.75          # wall 5.60 + sheet gable rise 0.92 x 5.60 = 5.15
+Y_EAVE = 5.60
+ROOF_T = 0.26
+Z_ROOF_F = -8.0
+Z_ROOF_B = 9.0
+STEEPLE_Z = -5.8
+WIN_Y0 = 1.55
+WIN_SPRING = 3.55
+WIN_Y1 = 4.45
+WIN_W = 1.10
+DOOR_BOT = 0.45
+DOOR_H = 2.40
+SIGN_X = -5.00
+SIGN_Z = -9.03
 
 
-def _pier_rings():
-    r = [(0.0, 0.0)]
-    for b in (0.075, 0.15, 0.225, 0.30, 0.375, 0.45, 0.525):
-        r += [(b - 0.012, 0.0), (b, 0.04), (b + 0.012, 0.0)]
-    r.append((0.60, 0.0))
-    return r
+def ry(y0, y1, k, ins):
+    assert k % 2 == 1 and k >= 2, k
+    return [(round(y0 + (y1 - y0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
 
 
-R_PIERS = _pier_rings()
-R_NAVE = [(round(0.6 + 5.0 * i / 99.0, 5), 0.012 if i % 2 else 0.0) for i in range(100)]
+def rx(x0, x1, k, ins):
+    assert k % 2 == 1 and k >= 2, k
+    return [(round(x0 + (x1 - x0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
 
 
-def _roof_rings():
-    r = [(-8.0, 0.0)]
-    for i in range(11):
-        s = -6.4 + 1.4 * i
-        r += [(round(s - 0.035, 4), 0.0), (round(s, 4), 0.012), (round(s + 0.035, 4), 0.0)]
-    r.append((9.0, 0.0))
-    return r
+def rz(z0, z1, k, ins):
+    assert k % 2 == 1 and k >= 2, k
+    return [(round(z0 + (z1 - z0) * i / (k - 1.0), 5), 0.0 if i % 2 == 0 else ins) for i in range(k)]
 
 
-R_ROOF = _roof_rings()
-R_STEEPLE_BASE = [(round(5.6 + 3.6 * i / 32.0, 5), 0.0 if i % 2 == 0 else 0.032) for i in range(33)]
-R_BELFRY = [(round(9.2 + 1.4 * i / 29.0, 5), 0.0 if i % 2 == 0 else 0.045) for i in range(30)]
-R_SPIRE = [(round(10.6 + 0.9 * f, 5), 0.0) for f in (0.0, 0.07, 0.18, 0.32, 0.48, 0.64, 0.79, 0.92, 1.0)]
-S_SPIRE = [(s, s) for s in (1.0, 0.94, 0.84, 0.72, 0.60, 0.47, 0.34, 0.20, 0.10)]
-R_CROSS = [(11.5, 0.0), (11.56, 0.0), (11.62, 0.02), (11.94, 0.02), (12.0, 0.0)]
-R_STEP_LOWER = [(-2.3, 0.0), (-2.2, 0.03), (0.0, 0.0), (2.2, 0.03), (2.3, 0.0)]
-R_STEP_UPPER = [(-2.1, 0.0), (-2.0, 0.03), (0.0, 0.0), (2.0, 0.03), (2.1, 0.0)]
-R_LANDING = [(-2.0, 0.0), (-1.9, 0.03), (-0.7, 0.0), (0.7, 0.0), (1.9, 0.03), (2.0, 0.0)]
-R_DOOR = [(-7.960, 0.085), (-7.948, 0.085), (-7.936, 0.072), (-7.924, 0.058),
-          (-7.918, 0.0), (-7.900, 0.0), (-7.900, 0.012), (-7.860, 0.012),
-          (-7.820, 0.012), (-7.820, 0.0), (-7.802, 0.0), (-7.796, 0.058),
-          (-7.784, 0.072), (-7.772, 0.085), (-7.760, 0.085)]
-R_THRESHOLD = [(-1.3, 0.0), (-1.2, 0.015), (1.2, 0.015), (1.3, 0.0)]
+def P(name, size, pos, col, style, axis, rings, prof="rect", cap="fan", c=0.0, scale=None, desc=""):
+    prm = dict(axis=axis, prof=prof, c=c, cap=cap, rings=rings, style=style)
+    if scale is not None:
+        prm["scale"] = scale
+    vs, fs = gen_prism(prm, pos, size)
+    tris = tri_count(vs, fs)
+    return (name, "Paint", size, pos, col, tris, "prism", dict(prm, desc=desc))
 
 
-def _window_rings():
-    """25 rings along y 1.90..4.70: rails, 6 glass panes and 5 muntin bars."""
-    rings = [(1.90, 0.0), (2.00, 0.0), (2.02, 0.055)]
-    y = 2.02
-    for i in range(6):
-        ytop = round(y + 0.35, 4)
-        rings.append((ytop, 0.055))
-        if i < 5:
-            if i < 4:
-                rings.append((round(ytop + 0.02, 4), 0.0))
-                rings.append((round(ytop + 0.08, 4), 0.0))
-                y = round(ytop + 0.10, 4)
-            else:
-                rings.append((round(ytop + 0.02, 4), 0.0))
-                y = round(ytop + 0.04, 4)
-            rings.append((y, 0.055))
-    rings.append((4.58, 0.0))
-    rings.append((4.70, 0.0))
-    assert len(rings) == 25, len(rings)
-    assert all(rings[j][0] <= rings[j + 1][0] for j in range(len(rings) - 1))
-    return rings
+def E(name, pts, axis, t0, t1, col, style, seg=1, desc=""):
+    vs, fs = gen_extrude(pts, axis, t0, t1, seg)
+    pos, size = bbox_of(vs)
+    tris = tri_count(vs, fs)
+    prm = dict(kind="extrude", pts=pts, axis=axis, t0=t0, t1=t1, seg=seg, style=style, desc=desc)
+    return (name, "Paint", size, pos, col, tris, "extrude", prm)
 
 
-R_WINDOW = _window_rings()
-R_SIGN_BOARD = [(-3.32, 0.0), (-3.24, 0.0), (-3.22, 0.022), (-3.18, 0.028),
-                (-2.06, 0.028), (-2.02, 0.022), (-2.00, 0.0), (-1.92, 0.0)]
-R_SIGN_POST = [(0.0, 0.0), (0.04, 0.016), (0.96, 0.016), (1.0, 0.0)]
-
-
-def _kudzu_rings(y0, y1, k, base, amp, full_i):
-    rings, scales = [], []
-    for i in range(k):
-        t = round(y0 + (y1 - y0) * i / (k - 1.0), 5)
-        f = i / (k - 1.0)
-        s = base + amp * (math.sin(math.pi * f) ** 0.75)
-        if i % 2 == 1:
-            s *= 0.94
-        if i == full_i:
-            s = 1.0
-        s = min(1.0, round(s, 4))
-        rings.append((t, 0.0))
-        scales.append((s, s))
-    return rings, scales
-
-
-R_KUDZU_REAR, S_KUDZU_REAR = _kudzu_rings(0.0, 4.0, 24, 0.90, 0.10, 11)
-R_KUDZU_FRONT, S_KUDZU_FRONT = _kudzu_rings(0.0, 3.0, 20, 0.90, 0.10, 10)
-
-WIN_R = (1.56, 3.06, 0.30)
-WIN_S = (0.30, 2.90, 1.52)
-
-# (name, group, size (sx,sy,sz), pos (x,y,z), colour hex, tris, kind, params)
 PARTS = [
-    # ------------- CountryChurch_Paint (28 parts, 5620 tris; all hull) -------------
-    ("Base_Piers", "Paint", (10.0, 0.6, 16.0), (0.0, 0.3, 0.5), "#8C7A64", 180, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_PIERS)),
-    ("Nave_Body", "Paint", (10.16, 5.0, 16.79), (0.0, 3.1, 0.345), "#D6C3A3", 920, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_NAVE)),
-    ("Roof", "Paint", (11.12, 3.18, 17.0), (0.0, 7.09, 0.5), "#8B939C", 736, "prism",
-     dict(axis="z", prof="gable", c=0.0, cap="fan", style="box", rings=R_ROOF)),
-    ("Steeple_Base", "Paint", (3.2, 3.6, 3.2), (0.0, 7.4, -6.4), "#D6C3A3", 260, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEEPLE_BASE)),
-    ("Steeple_Belfry", "Paint", (2.6, 1.4, 2.6), (0.0, 9.9, -6.4), "#D6C3A3", 240, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_BELFRY)),
-    ("Steeple_Spire", "Paint", (1.8, 0.9, 1.8), (0.0, 11.05, -6.4), "#8B939C", 140, "prism",
-     dict(axis="y", prof="oct", c=0.14, cap="flat", style="box", rings=R_SPIRE, scale=S_SPIRE)),
-    ("Steeple_Cross", "Paint", (0.14, 0.5, 0.14), (0.0, 11.75, -6.4), "#6A5040", 36, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_CROSS)),
-    ("Steps_Lower", "Paint", (4.6, 0.22, 1.0), (0.0, 0.11, -10.5), "#B4B2A6", 48, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP_LOWER)),
-    ("Steps_Upper", "Paint", (4.2, 0.45, 1.04), (0.0, 0.225, -9.72), "#B4B2A6", 48, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_STEP_UPPER)),
-    ("Steps_Landing", "Paint", (4.0, 0.65, 1.74), (0.0, 0.325, -8.37), "#B4B2A6", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="fan", style="box", rings=R_LANDING)),
-    ("Door_Leaf_L", "Paint", (1.1, 2.6, 0.2), (-0.55, 1.98, -7.86), "#6A5040", 150, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOOR)),
-    ("Door_Leaf_R", "Paint", (1.1, 2.6, 0.2), (0.55, 1.98, -7.86), "#6A5040", 150, "prism",
-     dict(axis="z", prof="pent", c=0.0, cap="fan", style="box", rings=R_DOOR, mirror=True)),
-    ("Door_Threshold", "Paint", (2.6, 0.08, 0.25), (0.0, 0.64, -7.945), "#907060", 28, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_THRESHOLD)),
-    ("Window_Front_L", "Paint", WIN_R, (-3.2, 3.33, -7.90), "#3B4A5A", 224, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_Front_R", "Paint", WIN_R, (3.2, 3.33, -7.90), "#3B4A5A", 224, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_NegX_1", "Paint", WIN_S, (-5.15, 3.25, -4.0), "#3B4A5A", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_NegX_2", "Paint", WIN_S, (-5.15, 3.25, 0.5), "#3B4A5A", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_NegX_3", "Paint", WIN_S, (-5.15, 3.25, 5.0), "#3B4A5A", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_PosX_1", "Paint", WIN_S, (5.15, 3.25, -4.0), "#3B4A5A", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_PosX_2", "Paint", WIN_S, (5.15, 3.25, 0.5), "#6A5040", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_PosX_3", "Paint", WIN_S, (5.15, 3.25, 5.0), "#3B4A5A", 212, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_Rear_1", "Paint", WIN_R, (-2.4, 3.33, 8.65), "#6A5040", 224, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Window_Rear_2", "Paint", WIN_R, (1.0, 3.33, 8.65), "#3B4A5A", 224, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="fan", style="box", rings=R_WINDOW)),
-    ("Sign_Board", "Paint", (1.4, 0.8, 0.14), (-2.62, 1.0, -8.35), "#6A5040", 60, "prism",
-     dict(axis="x", prof="rect", c=0.0, cap="flat", style="box", rings=R_SIGN_BOARD)),
-    ("Sign_Post_L", "Paint", (0.14, 1.0, 0.14), (-3.15, 0.5, -8.21), "#6A5040", 28, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_SIGN_POST)),
-    ("Sign_Post_R", "Paint", (0.14, 1.0, 0.14), (-2.1, 0.5, -8.21), "#6A5040", 28, "prism",
-     dict(axis="y", prof="rect", c=0.0, cap="flat", style="box", rings=R_SIGN_POST)),
-    ("Kudzu_Rear", "Paint", (5.0, 4.0, 2.5), (5.0, 2.0, 9.75), "#5A7830", 380, "prism",
-     dict(axis="y", prof="oct", c=0.42, cap="flat", style="box", rings=R_KUDZU_REAR, scale=S_KUDZU_REAR)),
-    ("Kudzu_Front", "Paint", (2.5, 3.0, 3.0), (-6.25, 1.5, -2.0), "#5A7830", 320, "prism",
-     dict(axis="y", prof="oct", c=0.42, cap="fan", style="box", rings=R_KUDZU_FRONT, scale=S_KUDZU_FRONT)),
+    # ================= ROOF, GABLES, STEEPLE (stage 1) =================
+    E("Roof_L", [(-ROOF_HW, Y_EAVE - ROOF_T), (-ROOF_HW, Y_EAVE), (0.0, Y_RIDGE), (0.0, Y_RIDGE - ROOF_T)],
+      "z", Z_ROOF_F, Z_ROOF_B, ROOF, "roof", seg=16,
+      desc="grey standing-seam metal roof slope -X, ridge y 10.75 at x 0 down to eave y 5.60 at x -5.6 (sheet pitch 0.92), z -8..9; 3 bands + ordered hatch on the dark band"),
+    E("Roof_R", [(0.0, Y_RIDGE - ROOF_T), (0.0, Y_RIDGE), (ROOF_HW, Y_EAVE), (ROOF_HW, Y_EAVE - ROOF_T)],
+      "z", Z_ROOF_F, Z_ROOF_B, ROOF, "roof", seg=16,
+      desc="grey standing-seam metal roof slope +X, ridge y 10.75 at x 0 down to eave y 5.60 at x 5.6 (sheet pitch 0.92), z -8..9; 3 bands + ordered hatch on the dark band"),
+    P("Ridge_Cap", (0.34, 0.14, 17.0), (0.0, Y_RIDGE + 0.07, 0.5), ROOF, "roof", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
+      desc="metal ridge cap along z at y 10.75-10.89, x -0.17..0.17, z -8..9"),
+    E("Gable_F", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 10.47)], "z", -7.5, -7.2, CLAP, "gable", seg=1,
+      desc="front white clapboard gable triangle, base y 5.60 at x -5..5, apex y 10.47 at x 0, z -7.5..-7.2"),
+    E("Gable_B", [(-WALL_X, WALL_TOP), (WALL_X, WALL_TOP), (0.0, 10.47)], "z", 8.2, 8.5, CLAP, "gable", seg=1,
+      desc="back white clapboard gable triangle, base y 5.60, apex y 10.47, z 8.2..8.5"),
+    P("Eave_Fascia_L", (0.16, 0.24, 17.0), (-5.6, 5.50, 0.5), TRIM, "trim", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
+      desc="white eave fascia board on the -X eave, x -5.68..-5.52, y 5.38..5.62, z -8..9"),
+    P("Eave_Fascia_R", (0.16, 0.24, 17.0), (5.6, 5.50, 0.5), TRIM, "trim", "z", rz(Z_ROOF_F, Z_ROOF_B, 9, 0.01),
+      desc="white eave fascia board on the +X eave, x 5.52..5.68, y 5.38..5.62, z -8..9"),
+    E("Gable_Trim_FL", [(0.0, 10.85), (-5.70, 5.63), (-5.70, 5.37), (0.0, 10.59)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
+      desc="white raking bargeboard front -X roof edge, z -8.14..-7.94, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_FR", [(0.0, 10.85), (5.70, 5.63), (5.70, 5.37), (0.0, 10.59)], "z", -8.14, -7.94, TRIM, "trim", seg=8,
+      desc="white raking bargeboard front +X roof edge, z -8.14..-7.94, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_BL", [(0.0, 10.85), (-5.70, 5.63), (-5.70, 5.37), (0.0, 10.59)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
+      desc="white raking bargeboard back -X roof edge, z 8.94..9.14, ridge 10.85 to eave 5.63"),
+    E("Gable_Trim_BR", [(0.0, 10.85), (5.70, 5.63), (5.70, 5.37), (0.0, 10.59)], "z", 8.94, 9.14, TRIM, "trim", seg=8,
+      desc="white raking bargeboard back +X roof edge, z 8.94..9.14, ridge 10.85 to eave 5.63"),
+    P("Steeple_Base", (1.90, 1.70, 1.90), (0.0, 10.15, STEEPLE_Z), CLAP, "clapboard", "y", ry(9.30, 11.00, 9, 0.02),
+      desc="white clapboard steeple base 1.90 x 1.70 x 1.90 on the ridge at z -5.8, y 9.30-11.00"),
+    P("Steeple_Belfry", (1.60, 1.95, 1.60), (0.0, 11.975, STEEPLE_Z), CLAP, "belfry", "y", ry(11.00, 12.95, 5, 0.015),
+      desc="belfry 1.60 x 1.95 x 1.60, y 11.00-12.95 (sheet 34 px = 1.94 m), one pointed-arch louvered opening per face"),
+    P("Steeple_Skirt", (2.15, 0.22, 2.15), (0.0, 13.06, STEEPLE_Z), TRIM, "trim", "y",
+      [(12.95, 0.0), (13.17, 0.0)], cap="flat",
+      desc="white flared steeple cornice / skirt 2.15 x 0.22 x 2.15, y 12.95-13.17"),
+    P("Steeple_Spire", (1.28, 3.49, 1.28), (0.0, 14.915, STEEPLE_Z), ROOF, "roof", "y",
+      [(13.17, 0.0), (16.66, 0.0)], prof="oct", c=0.26, scale=[(1.0, 1.0), (0.05, 0.05)],
+      desc="sheet-ratio octagonal grey metal spire: base 1.28 m (0.80 x belfry 1.60), 3.49 tall (1.79 x belfry 1.95; sheet 61 px vs 34 px), y 13.17-16.66, tapered to the cross"),
+    P("Steeple_Cross_V", (0.12, 0.60, 0.12), (0.0, 16.96, STEEPLE_Z), IRON, "steel", "y",
+      [(16.66, 0.0), (17.26, 0.0)], cap="flat",
+      desc="cross vertical post 0.12 x 0.60 x 0.12 at z -5.8, y 16.66-17.26 (top = model top 17.26)"),
+    P("Steeple_Cross_H", (0.50, 0.12, 0.12), (0.0, 17.05, STEEPLE_Z), IRON, "steel", "x",
+      [(-0.25, 0.0), (0.25, 0.0)], cap="flat",
+      desc="cross horizontal bar 0.50 x 0.12 x 0.12 at z -5.8, y 16.99-17.11"),
+    P("Gable_Louver_F", (0.62, 0.75, 0.14), (0.0, 9.25, -7.57), TRIM, "smalllouver", "y",
+      [(8.875, 0.0), (9.625, 0.0)], cap="flat",
+      desc="front gable attic louver 0.62 x 0.75 at x 0, y 8.875-9.625 (0.85 m below apex 10.47), z -7.64..-7.50"),
+
+    # ================= DOORS, WINDOWS, STEPS, LOUVER (stage 2) =================
+    P("Step_Landing", (3.0, 0.45, 0.70), (0.0, 0.225, -7.85), STONE, "step", "y", ry(0.0, 0.45, 7, 0.015),
+      desc="stone front landing 3.0 w x 0.45 h x 0.70 d, top 0.45, z -8.20..-7.50"),
+    P("Step_Upper", (3.0, 0.30, 0.55), (0.0, 0.15, -8.475), STONE, "step", "y", ry(0.0, 0.30, 5, 0.015),
+      desc="stone upper front step 3.0 w, top 0.30, z -8.75..-8.20"),
+    P("Step_Lower", (3.0, 0.15, 0.55), (0.0, 0.075, -9.025), STONE, "step", "y", ry(0.0, 0.15, 5, 0.015),
+      desc="stone lower front step 3.0 w, top 0.15, z -9.30..-8.75"),
+    P("Door_Threshold", (2.40, 0.10, 0.40), (0.0, 0.50, -7.62), STONE, "stone", "y",
+      [(0.45, 0.0), (0.55, 0.0)], cap="flat",
+      desc="stone door threshold 2.40 x 0.10 x 0.40, top 0.55, z -7.82..-7.42"),
+    P("Door_Leaf_R", (0.98, DOOR_H, 0.14), (0.49, 1.65, -7.57), BLUE, "doorfront", "y",
+      ry(DOOR_BOT, DOOR_BOT + DOOR_H, 9, 0.02),
+      desc="blue-grey front double door right leaf 0.98 x 2.40 m at x 0..0.98, y 0.45-2.85, 2x3 glazed panes + lower panel, brass handle"),
+    P("Door_Leaf_L", (0.98, DOOR_H, 0.14), (-0.49, 1.65, -7.57), BLUE, "doorfront", "y",
+      ry(DOOR_BOT, DOOR_BOT + DOOR_H, 9, 0.02),
+      desc="blue-grey front double door left leaf 0.98 x 2.40 m at x -0.98..0, y 0.45-2.85, 2x3 glazed panes + lower panel, brass handle"),
+    P("Door_Surround_L", (0.22, 2.55, 0.20), (-1.11, 1.725, -7.58), TRIM, "trim", "y", ry(0.45, 3.00, 5, 0.012),
+      desc="white door surround pilaster left 0.22 x 2.55, x -1.22..-1.00, y 0.45-3.00"),
+    P("Door_Surround_R", (0.22, 2.55, 0.20), (1.11, 1.725, -7.58), TRIM, "trim", "y", ry(0.45, 3.00, 5, 0.012),
+      desc="white door surround pilaster right 0.22 x 2.55, x 1.00-1.22, y 0.45-3.00"),
+    P("Door_Surround_Head", (2.44, 0.25, 0.24), (0.0, 3.125, -7.59), TRIM, "trim", "y", ry(3.00, 3.25, 3, 0.012),
+      desc="white door surround head trim 2.44 x 0.25, y 3.00-3.25; surround overall 2.44 x 2.80"),
 ]
 
+# ---- pointed-arch windows: 1.10 w x 2.90 h at y 1.55-4.45 + sill 1.36 x 0.14 ----
+# name, wall, u centre (x on front/back, z on sides), style
+WINDOWS = [
+    ("Window_Front_L", "front", -3.20, "glass"),
+    ("Window_Front_R", "front", 3.20, "glass"),
+    ("Window_PosX_1", "posx", -5.0, "winboard"),      # sheet visible side, front-most: boarded planks
+    ("Window_PosX_2", "posx", -1.2, "glass"),
+    ("Window_PosX_3", "posx", 2.6, "glass"),
+    ("Window_PosX_4", "posx", 6.4, "glass"),
+    ("Window_NegX_1", "negx", -4.0, "glass"),
+    ("Window_NegX_2", "negx", 0.5, "glass"),
+    ("Window_NegX_3", "negx", 5.0, "glass"),
+    ("Window_Rear_1", "rear", -2.40, "winboard2d"),   # 3 diagonal planks
+    ("Window_Rear_2", "rear", 1.00, "glass"),
+]
+WIN_STYLE = {}
+SILL_Y0, SILL_Y1 = 1.41, 1.55
+for _n, _wall, _u, _st in WINDOWS:
+    WIN_STYLE[_n] = _st
+    if _wall == "front":
+        _pts = [(_u - WIN_W / 2, WIN_Y0), (_u + WIN_W / 2, WIN_Y0),
+                (_u + WIN_W / 2, WIN_SPRING), (_u, WIN_Y1), (_u - WIN_W / 2, WIN_SPRING)]
+        PARTS.append(E(_n, _pts, "z", -7.64, -7.49, GLASS, _st, seg=4,
+                       desc="%s pointed-arch window 1.10 x 2.90 m at x %.2f, y 1.55-4.45, front wall" % (_st, _u)))
+        PARTS.append(P("Sill_" + _n, (1.36, SILL_Y1 - SILL_Y0, 0.22), (_u, (SILL_Y0 + SILL_Y1) / 2, -7.58),
+                       STONE, "trim", "y", [(SILL_Y0, 0.0), (SILL_Y1, 0.0)], cap="flat",
+                       desc="proud white stone sill 1.36 x 0.14 under %s" % _n))
+    elif _wall == "rear":
+        _pts = [(_u - WIN_W / 2, WIN_Y0), (_u + WIN_W / 2, WIN_Y0),
+                (_u + WIN_W / 2, WIN_SPRING), (_u, WIN_Y1), (_u - WIN_W / 2, WIN_SPRING)]
+        PARTS.append(E(_n, _pts, "z", 8.49, 8.64, GLASS, _st, seg=4,
+                       desc="%s pointed-arch window 1.10 x 2.90 m at x %.2f, y 1.55-4.45, rear wall" % (_st, _u)))
+        PARTS.append(P("Sill_" + _n, (1.36, SILL_Y1 - SILL_Y0, 0.22), (_u, (SILL_Y0 + SILL_Y1) / 2, 8.58),
+                       STONE, "trim", "y", [(SILL_Y0, 0.0), (SILL_Y1, 0.0)], cap="flat",
+                       desc="proud white stone sill 1.36 x 0.14 under %s" % _n))
+    elif _wall == "posx":
+        _pts = [(_u - WIN_W / 2, WIN_Y0), (_u + WIN_W / 2, WIN_Y0),
+                (_u + WIN_W / 2, WIN_SPRING), (_u, WIN_Y1), (_u - WIN_W / 2, WIN_SPRING)]
+        PARTS.append(E(_n, _pts, "x", 4.86, 5.14, GLASS, _st, seg=4,
+                       desc="%s pointed-arch window 1.10 x 2.90 m at z %.2f, y 1.55-4.45, +X sheet wall" % (_st, _u)))
+        PARTS.append(P("Sill_" + _n, (0.22, SILL_Y1 - SILL_Y0, 1.36), (5.08, (SILL_Y0 + SILL_Y1) / 2, _u),
+                       STONE, "trim", "y", [(SILL_Y0, 0.0), (SILL_Y1, 0.0)], cap="flat",
+                       desc="proud white stone sill 1.36 x 0.14 under %s" % _n))
+    else:
+        _pts = [(_u - WIN_W / 2, WIN_Y0), (_u + WIN_W / 2, WIN_Y0),
+                (_u + WIN_W / 2, WIN_SPRING), (_u, WIN_Y1), (_u - WIN_W / 2, WIN_SPRING)]
+        PARTS.append(E(_n, _pts, "x", -5.14, -4.86, GLASS, _st, seg=4,
+                       desc="%s pointed-arch window 1.10 x 2.90 m at z %.2f, y 1.55-4.45, -X wall" % (_st, _u)))
+        PARTS.append(P("Sill_" + _n, (0.22, SILL_Y1 - SILL_Y0, 1.36), (-5.08, (SILL_Y0 + SILL_Y1) / 2, _u),
+                       STONE, "trim", "y", [(SILL_Y0, 0.0), (SILL_Y1, 0.0)], cap="flat",
+                       desc="proud white stone sill 1.36 x 0.14 under %s" % _n))
+
+PARTS.extend([
+    # ================= WALLS (stage 3) =================
+    P("Wall_Front", (10.0, 5.60, 0.30), (0.0, 2.80, -7.35), CLAP, "clapboard", "y", ry(0.0, 5.60, 57, 0.02),
+      desc="front white clapboard wall 10.0 x 5.60 m, 28 laps, z -7.5..-7.2, wall top 5.60"),
+    P("Wall_Back", (10.0, 5.60, 0.30), (0.0, 2.80, 8.35), CLAP, "clapboard", "y", ry(0.0, 5.60, 57, 0.02),
+      desc="back white clapboard wall 10.0 x 5.60 m, z 8.2..8.5"),
+    P("Wall_L", (0.30, 5.60, 15.40), (-4.85, 2.80, 0.5), CLAP, "clapboard", "y", ry(0.0, 5.60, 57, 0.02),
+      desc="-X white clapboard wall 15.40 m deep, x -5.0..-4.7, z -7.2..8.2, three windows"),
+    P("Wall_R", (0.30, 5.60, 15.40), (4.85, 2.80, 0.5), CLAP, "clapboard", "y", ry(0.0, 5.60, 57, 0.02),
+      desc="+X (sheet side) white clapboard wall 15.40 m deep, x 4.7..5.0, z -7.2..8.2, four windows (front one boarded)"),
+
+    # ================= GROUND: PLINTH, NOTICE BOARD, KUDZU (stage 4) =================
+    P("Foundation_F", (10.28, 0.55, 0.28), (0.0, 0.275, -7.50), STONE, "stone", "y", ry(0.0, 0.55, 7, 0.015),
+      desc="stone plinth strip front 0.55 m high, 0.14 m proud, z -7.64..-7.36"),
+    P("Foundation_B", (10.28, 0.55, 0.28), (0.0, 0.275, 8.50), STONE, "stone", "y", ry(0.0, 0.55, 7, 0.015),
+      desc="stone plinth strip back 0.55 m high, 0.14 m proud, z 8.36..8.64"),
+    P("Foundation_L", (0.28, 0.55, 16.0), (-5.00, 0.275, 0.5), STONE, "stone", "y", ry(0.0, 0.55, 7, 0.015),
+      desc="stone plinth strip -X 0.55 m high, 0.14 m proud, x -5.14..-4.86, z -7.5..8.5"),
+    P("Foundation_R", (0.28, 0.55, 16.0), (5.00, 0.275, 0.5), STONE, "stone", "y", ry(0.0, 0.55, 7, 0.015),
+      desc="stone plinth strip +X 0.55 m high, 0.14 m proud, x 4.86..5.14, z -7.5..8.5"),
+    P("Sign_Post_A", (0.14, 1.95, 0.14), (SIGN_X + 0.75, 0.975, SIGN_Z), WOOD, "wood", "y", ry(0.0, 1.95, 5, 0.02),
+      desc="notice board post A 0.14 x 1.95 m at x -4.25, z -9.03 (at the -X end of the front wall, clear of window Front_L x -3.75..-2.65)"),
+    P("Sign_Post_B", (0.14, 1.95, 0.14), (SIGN_X - 0.75, 0.975, SIGN_Z), WOOD, "wood", "y", ry(0.0, 1.95, 5, 0.02),
+      desc="notice board post B 0.14 x 1.95 m at x -5.75, z -9.03"),
+    P("Sign_Board", (1.90, 1.15, 0.12), (SIGN_X, 1.42, -8.96), WOOD, "noticeboard", "y", ry(0.845, 1.995, 3, 0.02),
+      cap="flat",
+      desc="roofed wooden notice board 1.90 x 1.15 m at x -5.95..-4.05, y 0.845-1.995, z -9.02..-8.90, one blank paper sheet; no window behind it (nearest window right edge -3.75)"),
+    E("Sign_Roof_F", [(-10.50, 2.02), (-9.06, 2.30), (-9.06, 2.20), (-10.50, 1.92)], "x", -6.20, -3.80,
+      ROOF, "roof", seg=2, desc="notice board metal roof front slope, ridge z -9.06 y 2.30 down to z -10.50 y 2.02, x -6.20..-3.80 (sets front bound z -10.50)"),
+    E("Sign_Roof_B", [(-9.06, 2.30), (-7.44, 2.02), (-7.44, 1.92), (-9.06, 2.20)], "x", -6.20, -3.80,
+      ROOF, "roof", seg=2, desc="notice board metal roof back slope, ridge z -9.06 y 2.30 down to the front wall face z -7.44 (embedded 0.06 m, touches Wall_Front), x -6.20..-3.80; right edge -3.80 stays 0.05 m clear of window Front_L left edge -3.75"),
+    P("Kudzu_Front", (2.60, 3.20, 2.80), (6.20, 1.60, -6.90), KUDZU, "kudzu", "y",
+      [(0.0, 0.0), (0.30, 0.0), (0.60, 0.0), (0.90, 0.0), (1.20, 0.0), (1.50, 0.0), (1.80, 0.0),
+       (2.10, 0.0), (2.40, 0.0), (2.70, 0.0), (2.95, 0.0), (3.20, 0.0)],
+      prof="oct", c=0.70,
+      scale=[(1.0, 1.0), (1.0, 1.0), (1.0, 1.0), (0.98, 0.98), (0.95, 0.95), (0.92, 0.92),
+             (0.88, 0.88), (0.83, 0.83), (0.76, 0.76), (0.68, 0.68), (0.58, 0.58), (0.42, 0.42)],
+      desc="kudzu mass at the +X front corner, 2.60 x 3.20 x 2.80, x 4.9..7.5, z -8.3..-5.5, hugging the corner"),
+    P("Kudzu_Rear", (2.60, 3.00, 2.30), (-6.20, 1.50, 9.35), KUDZU, "kudzu", "y",
+      [(0.0, 0.0), (0.30, 0.0), (0.60, 0.0), (0.90, 0.0), (1.20, 0.0), (1.50, 0.0), (1.80, 0.0),
+       (2.10, 0.0), (2.40, 0.0), (2.70, 0.0), (2.85, 0.0), (3.00, 0.0)],
+      prof="oct", c=0.60,
+      scale=[(1.0, 1.0), (1.0, 1.0), (1.0, 1.0), (0.98, 0.98), (0.95, 0.95), (0.92, 0.92),
+             (0.88, 0.88), (0.83, 0.83), (0.76, 0.76), (0.68, 0.68), (0.58, 0.58), (0.42, 0.42)],
+      desc="kudzu mass at the -X rear corner, 2.60 x 3.00 x 2.30, x -7.5..-4.9, z 8.2..10.5, hugging the corner"),
+])
+
+# origin is already the bbox centre (symmetric x +-7.5, z +-10.5, ground y 0)
+_BB_X = (min(p[3][0] - p[2][0] / 2.0 for p in PARTS), max(p[3][0] + p[2][0] / 2.0 for p in PARTS))
+_BB_Z = (min(p[3][2] - p[2][2] / 2.0 for p in PARTS), max(p[3][2] + p[2][2] / 2.0 for p in PARTS))
+_BB_Y = (min(p[3][1] - p[2][1] / 2.0 for p in PARTS), max(p[3][1] + p[2][1] / 2.0 for p in PARTS))
+OFF_X = -round(0.5 * (_BB_X[0] + _BB_X[1]), 3)
+OFF_Z = -round(0.5 * (_BB_Z[0] + _BB_Z[1]), 3)
+assert abs(OFF_X) < 1e-6 and abs(OFF_Z) < 1e-6, (OFF_X, OFF_Z)
+assert abs(_BB_Y[0]) < 1e-6 and abs(_BB_Y[1] - 17.26) < 1e-6, _BB_Y
+assert abs(_BB_X[0] + 7.5) < 1e-6 and abs(_BB_X[1] - 7.5) < 1e-6, _BB_X
+assert abs(_BB_Z[0] + 10.5) < 1e-6 and abs(_BB_Z[1] - 10.5) < 1e-6, _BB_Z
+BOUNDS = (round(_BB_X[0], 3), round(_BB_X[1], 3), 0.0, 17.26, round(_BB_Z[0], 3), round(_BB_Z[1], 3))
+SIZE = (round(BOUNDS[1] - BOUNDS[0], 2), round(BOUNDS[5] - BOUNDS[4], 2), round(BOUNDS[3] - BOUNDS[2], 2))
+
 PART_BY_NAME = {p[0]: p for p in PARTS}
+assert len(PART_BY_NAME) == len(PARTS), "duplicate part name"
 DETAIL_PARTS = []
 HULL_PARTS = [p[0] for p in PARTS]
+HULL_TRIS = sum(p[5] for p in PARTS)
 GROUPS = ["Paint"]
-NODE_NAME = {"Paint": "CountryChurch_Paint"}
+NODE_NAME = {"Paint": PREFIX + "_Paint"}
+INK_NAME = PREFIX + "_ink"
 PRESERVED = [PREFIX + "_" + p[0] for p in PARTS]
 
 TILE_PX = {
-    "Base_Piers": 256, "Nave_Body": 256, "Roof": 256, "Kudzu_Rear": 256,
-    "Steeple_Base": 192, "Steeple_Belfry": 192, "Steeple_Spire": 192, "Kudzu_Front": 192,
-    "Window_Front_L": 192, "Window_Front_R": 192,
-    "Sign_Board": 160, "Steps_Landing": 160,
-    "Window_NegX_1": 128, "Window_NegX_2": 128, "Window_NegX_3": 128,
-    "Window_PosX_1": 128, "Window_PosX_2": 128, "Window_PosX_3": 128,
-    "Window_Rear_1": 128, "Window_Rear_2": 128,
-    "Door_Leaf_L": 96, "Door_Leaf_R": 96, "Door_Threshold": 96, "Steeple_Cross": 96,
-    "Steps_Lower": 96, "Steps_Upper": 96, "Sign_Post_L": 96, "Sign_Post_R": 96,
+    "Roof_L": (320, 144), "Roof_R": (320, 144), "Ridge_Cap": (256, 12),
+    "Gable_F": (232, 114), "Gable_B": (232, 114),
+    "Eave_Fascia_L": (256, 12), "Eave_Fascia_R": (256, 12),
+    "Gable_Trim_FL": (128, 18), "Gable_Trim_FR": (128, 18),
+    "Gable_Trim_BL": (128, 18), "Gable_Trim_BR": (128, 18),
+    "Steeple_Base": (72, 64), "Steeple_Belfry": (60, 74), "Steeple_Skirt": (72, 14),
+    "Steeple_Spire": (40, 110), "Steeple_Cross_V": (16, 72), "Steeple_Cross_H": (50, 14),
+    "Gable_Louver_F": (36, 42),
+    "Step_Landing": (128, 20), "Step_Upper": (128, 16), "Step_Lower": (128, 14),
+    "Door_Threshold": (96, 14),
+    "Door_Leaf_R": (50, 122), "Door_Leaf_L": (50, 122),
+    "Door_Surround_L": (12, 112), "Door_Surround_R": (12, 112), "Door_Surround_Head": (96, 14),
+    "Wall_Front": (232, 128), "Wall_Back": (232, 128), "Wall_L": (280, 106), "Wall_R": (280, 106),
+    "Foundation_F": (256, 16), "Foundation_B": (256, 16), "Foundation_L": (256, 16), "Foundation_R": (256, 16),
+    "Sign_Post_A": (16, 220), "Sign_Post_B": (16, 220), "Sign_Board": (110, 66),
+    "Sign_Roof_F": (96, 24), "Sign_Roof_B": (96, 24),
+    "Kudzu_Front": (128, 128), "Kudzu_Rear": (128, 128),
 }
+for _n, _wall, _u, _st in WINDOWS:
+    TILE_PX[_n] = (40, 104)
+    TILE_PX["Sill_" + _n] = (72, 12)
+for _p in PARTS:
+    TILE_PX.setdefault(_p[0], (48, 48))
+assert set(TILE_PX) == set(PART_BY_NAME), (sorted(set(TILE_PX) ^ set(PART_BY_NAME)))
+assert all(min(TILE_PX[n]) >= 8 for n in TILE_PX)
+
+WIN_NAMES = [w[0] for w in WINDOWS]
+SILL_NAMES = [p[0] for p in PARTS if p[0].startswith("Sill_")]
+
+STAGES = {
+    1: ["Roof_L", "Roof_R", "Ridge_Cap", "Gable_F", "Gable_B",
+        "Eave_Fascia_L", "Eave_Fascia_R",
+        "Gable_Trim_FL", "Gable_Trim_FR", "Gable_Trim_BL", "Gable_Trim_BR",
+        "Steeple_Base", "Steeple_Belfry", "Steeple_Skirt", "Steeple_Spire",
+        "Steeple_Cross_V", "Steeple_Cross_H", "Gable_Louver_F"],
+    2: ["Step_Landing", "Step_Upper", "Step_Lower", "Door_Threshold",
+        "Door_Leaf_R", "Door_Leaf_L", "Door_Surround_L", "Door_Surround_R", "Door_Surround_Head"]
+       + WIN_NAMES + SILL_NAMES,
+    3: ["Wall_Front", "Wall_Back", "Wall_L", "Wall_R"],
+    4: ["Foundation_F", "Foundation_B", "Foundation_L", "Foundation_R",
+        "Sign_Post_A", "Sign_Post_B", "Sign_Board", "Sign_Roof_F", "Sign_Roof_B",
+        "Kudzu_Front", "Kudzu_Rear"],
+}
+assert sorted(n for g in STAGES.values() for n in g) == sorted(PART_BY_NAME), \
+    (sorted(set(n for g in STAGES.values() for n in g) ^ set(PART_BY_NAME)))
+
+
+def _wh(name):
+    s = TILE_PX[name]
+    return s if isinstance(s, tuple) else (s, s)
 
 
 def tile_rects():
-    """Shelf-pack the 28 atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
-    order = sorted(PARTS, key=lambda p: (-TILE_PX[p[0]], p[0]))
+    """Skyline-pack the atlas tiles into the 1024 atlas. Returns name -> (x0,y0,x1,y1) px."""
+    order = sorted(PARTS, key=lambda p: (-_wh(p[0])[1], -_wh(p[0])[0], p[0]))
     rects = {}
-    x = 2
-    y = 2
-    row_h = 0
+    heights = [2] * ATLAS
     for p in order:
-        s = TILE_PX[p[0]]
-        if x + s > ATLAS - 2:
-            x = 2
-            y += row_h + 4
-            row_h = 0
-        rects[p[0]] = (x, y, x + s, y + s)
-        x += s + 4
-        row_h = max(row_h, s)
-    if y + row_h > ATLAS:
-        raise RuntimeError("atlas overflow: %d" % (y + row_h))
+        w, h = _wh(p[0])
+        best_x, best_y = None, None
+        for x in range(2, ATLAS - w - 1):
+            y = max(heights[x:x + w])
+            if best_y is None or y < best_y:
+                best_x, best_y = x, y
+                if y == 2:
+                    break
+        if best_x is None or best_y + h > ATLAS:
+            raise RuntimeError("atlas overflow: %s %dx%d y %s" % (p[0], w, h, best_y))
+        rects[p[0]] = (best_x, best_y, best_x + w, best_y + h)
+        for x in range(best_x, best_x + w):
+            heights[x] = best_y + h + 2
+    if max(heights) > ATLAS:
+        raise RuntimeError("atlas overflow: %d" % max(heights))
     return rects
 
 
 if __name__ == "__main__":
     tot = sum(p[5] for p in PARTS)
-    print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
-    assert len(PARTS) == 28 and tot == 5980 and len(HULL_PARTS) == 28 and not DETAIL_PARTS
     r = tile_rects()
-    print("tiles", len(r), "max y", max(v[3] for v in r.values()))
+    area = sum((v[2] - v[0]) * (v[3] - v[1]) for v in r.values())
+    print("parts", len(PARTS), "tris", tot, "hull", len(HULL_PARTS), "detail", len(DETAIL_PARTS))
+    print("tiles", len(r), "max y", max(v[3] for v in r.values()), "area", area, "fill %.1f%%" % (100.0 * area / (ATLAS * ATLAS)))
+    for g, names in STAGES.items():
+        print("stage", g, len(names), "tris", sum(PART_BY_NAME[n][5] for n in names))

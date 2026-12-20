@@ -1,372 +1,89 @@
 === STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 211339 bytes (stage 0 empty scene + materials)
+own scene reset: CountryChurch objects=0 (all live scenes: ['CountryChurch', 'FireStation', 'TownHall'])
+stage 0 scene CountryChurch ready, live scenes=['CountryChurch', 'FireStation', 'TownHall']
 === STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   36 faces  18 vol ok
-part Steps_Upper        tris   36 faces  18 vol ok
-part Steps_Landing      tris   48 faces  28 vol ok
-stage built 4 new parts, col steps [77, 0, 77]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 220840 bytes (stage 1 parts)
+part Roof_L             tris  132 faces  66 vol ok
+part Roof_R             tris  132 faces  66 vol ok
+part Ridge_Cap          tris   72 faces  40 vol ok
+part Gable_F            tris    8 faces   5 vol ok
+part Gable_B            tris    8 faces   5 vol ok
+part Eave_Fascia_L      tris   72 faces  40 vol ok
+part Eave_Fascia_R      tris   72 faces  40 vol ok
+part Gable_Trim_FL      tris   68 faces  34 vol ok
+part Gable_Trim_FR      tris   68 faces  34 vol ok
+part Gable_Trim_BL      tris   68 faces  34 vol ok
+part Gable_Trim_BR      tris   68 faces  34 vol ok
+part Steeple_Base       tris   72 faces  40 vol ok
+part Steeple_Belfry     tris   40 faces  24 vol ok
+part Steeple_Skirt      tris   12 faces   6 vol ok
+part Steeple_Spire      tris   32 faces  24 vol ok
+part Steeple_Cross_V    tris   12 faces   6 vol ok
+part Steeple_Cross_H    tris   12 faces   6 vol ok
+part Gable_Louver_F     tris   12 faces   6 vol ok
+stage built 18 new parts, col steps [256, 1, 253]
+stage 1 built, objects=18
 === STAGE 2 ===
-part Nave_Body          tris  800 faces 404 vol ok
-part Roof               tris  700 faces 360 vol ok
-stage built 2 new parts, col steps [462, 44, 258]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 239075 bytes (stage 2 parts)
+part Step_Landing       tris   56 faces  32 vol ok
+part Step_Upper         tris   40 faces  24 vol ok
+part Step_Lower         tris   40 faces  24 vol ok
+part Door_Threshold     tris   12 faces   6 vol ok
+part Door_Leaf_R        tris   72 faces  40 vol ok
+part Door_Leaf_L        tris   72 faces  40 vol ok
+part Door_Surround_L    tris   40 faces  24 vol ok
+part Door_Surround_R    tris   40 faces  24 vol ok
+part Door_Surround_Head tris   24 faces  16 vol ok
+part Window_Front_L     tris   46 faces  22 vol ok
+part Window_Front_R     tris   46 faces  22 vol ok
+part Window_PosX_1      tris   46 faces  22 vol ok
+part Window_PosX_2      tris   46 faces  22 vol ok
+part Window_PosX_3      tris   46 faces  22 vol ok
+part Window_PosX_4      tris   46 faces  22 vol ok
+part Window_NegX_1      tris   46 faces  22 vol ok
+part Window_NegX_2      tris   46 faces  22 vol ok
+part Window_NegX_3      tris   46 faces  22 vol ok
+part Window_Rear_1      tris   46 faces  22 vol ok
+part Window_Rear_2      tris   46 faces  22 vol ok
+part Sill_Window_Front_L tris   12 faces   6 vol ok
+part Sill_Window_Front_R tris   12 faces   6 vol ok
+part Sill_Window_PosX_1 tris   12 faces   6 vol ok
+part Sill_Window_PosX_2 tris   12 faces   6 vol ok
+part Sill_Window_PosX_3 tris   12 faces   6 vol ok
+part Sill_Window_PosX_4 tris   12 faces   6 vol ok
+part Sill_Window_NegX_1 tris   12 faces   6 vol ok
+part Sill_Window_NegX_2 tris   12 faces   6 vol ok
+part Sill_Window_NegX_3 tris   12 faces   6 vol ok
+part Sill_Window_Rear_1 tris   12 faces   6 vol ok
+part Sill_Window_Rear_2 tris   12 faces   6 vol ok
+stage built 31 new parts, col steps [243, 57, 238]
+stage 2 built, objects=49
 === STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 246226 bytes (stage 3 parts)
+part Wall_Front         tris  456 faces 232 vol ok
+part Wall_Back          tris  456 faces 232 vol ok
+part Wall_L             tris  456 faces 232 vol ok
+part Wall_R             tris  456 faces 232 vol ok
+stage built 4 new parts, col steps [464, 112, 352]
+stage 3 built, objects=53
 === STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 250443 bytes (stage 4 parts)
+part Foundation_F       tris   56 faces  32 vol ok
+part Foundation_B       tris   56 faces  32 vol ok
+part Foundation_L       tris   56 faces  32 vol ok
+part Foundation_R       tris   56 faces  32 vol ok
+part Sign_Post_A        tris   40 faces  24 vol ok
+part Sign_Post_B        tris   40 faces  24 vol ok
+part Sign_Board         tris   20 faces  10 vol ok
+part Sign_Roof_F        tris   20 faces  10 vol ok
+part Sign_Roof_B        tris   20 faces  10 vol ok
+part Kudzu_Front        tris  192 faces 104 vol ok
+part Kudzu_Rear         tris  192 faces 104 vol ok
+stage built 11 new parts, col steps [205, 44, 165]
+stage 4 built, objects=64
 === STAGE 5 ===
-part Window_Front_L     tris  200 faces 104 vol ok
-part Window_Front_R     tris  200 faces 104 vol ok
-part Window_Rear_1      tris  200 faces 104 vol ok
-part Window_Rear_2      tris  200 faces 104 vol ok
-stage built 4 new parts, col steps [208, 0, 208]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 256308 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  200 faces 104 vol ok
-part Window_NegX_2      tris  200 faces 104 vol ok
-part Window_NegX_3      tris  200 faces 104 vol ok
-part Window_PosX_1      tris  200 faces 104 vol ok
-part Window_PosX_2      tris  200 faces 104 vol ok
-part Window_PosX_3      tris  200 faces 104 vol ok
-stage built 6 new parts, col steps [312, 0, 312]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 264922 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 276458 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=2866 src_tris=5620 -> verts=2866 tris=5620 maxdisp=0.0750 clamped=150 grounded=49 dropped_inner=2882
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 338074 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5620 mats=1
+PAINT bounds x -7.5000..7.5000 y 0.0000..17.2600 z -10.5000..10.5000
+INK src_verts=2411 src_tris=4566 -> verts=2411 tris=4566 maxdisp=0.0450 clamped=627 grounded=83 dropped_inner=2390
+SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 206571 bytes (clean single scene CountryChurch, 130 objects; 11 part names restored)
+GROUP Paint -> CountryChurch_Paint parts=64 tris=4566 mats=1
 EXPORT dropped kwargs: []
 EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 910684 bytes (889.3 KB) sha256=0b07f307f2c8a8c5ac392e273486c07b7a4aa44f6ede85d18716f4cf5ce2cfa0
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 211659 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   36 faces  18 vol ok
-part Steps_Upper        tris   36 faces  18 vol ok
-part Steps_Landing      tris   48 faces  28 vol ok
-stage built 4 new parts, col steps [77, 0, 77]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 220245 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Nave_Body          tris  800 faces 404 vol ok
-part Roof               tris  700 faces 360 vol ok
-stage built 2 new parts, col steps [462, 44, 258]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 239376 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 245288 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 251854 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Window_Front_L     tris  200 faces 104 vol ok
-part Window_Front_R     tris  200 faces 104 vol ok
-part Window_Rear_1      tris  200 faces 104 vol ok
-part Window_Rear_2      tris  200 faces 104 vol ok
-stage built 4 new parts, col steps [208, 0, 208]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 256917 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  200 faces 104 vol ok
-part Window_NegX_2      tris  200 faces 104 vol ok
-part Window_NegX_3      tris  200 faces 104 vol ok
-part Window_PosX_1      tris  200 faces 104 vol ok
-part Window_PosX_2      tris  200 faces 104 vol ok
-part Window_PosX_3      tris  200 faces 104 vol ok
-stage built 6 new parts, col steps [312, 0, 312]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 264389 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 278052 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=2866 src_tris=5620 -> verts=2866 tris=5620 maxdisp=0.0750 clamped=150 grounded=49 dropped_inner=2882
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 338506 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5620 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 910668 bytes (889.3 KB) sha256=058ca06e3871dd902386ebbeef19a7c107e06aad1ddf1aff91a9bc380698b2d8
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 211687 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   36 faces  18 vol ok
-part Steps_Upper        tris   36 faces  18 vol ok
-part Steps_Landing      tris   48 faces  28 vol ok
-stage built 4 new parts, col steps [77, 0, 77]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 220315 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Nave_Body          tris  800 faces 404 vol ok
-part Roof               tris  700 faces 360 vol ok
-stage built 2 new parts, col steps [462, 44, 258]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 237505 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 245587 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 250298 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Window_Front_L     tris  200 faces 104 vol ok
-part Window_Front_R     tris  200 faces 104 vol ok
-part Window_Rear_1      tris  200 faces 104 vol ok
-part Window_Rear_2      tris  200 faces 104 vol ok
-stage built 4 new parts, col steps [208, 0, 208]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 256772 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  200 faces 104 vol ok
-part Window_NegX_2      tris  200 faces 104 vol ok
-part Window_NegX_3      tris  200 faces 104 vol ok
-part Window_PosX_1      tris  200 faces 104 vol ok
-part Window_PosX_2      tris  200 faces 104 vol ok
-part Window_PosX_3      tris  200 faces 104 vol ok
-stage built 6 new parts, col steps [312, 0, 312]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 264608 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 275995 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=2866 src_tris=5620 -> verts=2866 tris=5620 maxdisp=0.0750 clamped=150 grounded=49 dropped_inner=2882
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 335941 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5620 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 910668 bytes (889.3 KB) sha256=058ca06e3871dd902386ebbeef19a7c107e06aad1ddf1aff91a9bc380698b2d8
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 212141 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   36 faces  18 vol ok
-part Steps_Upper        tris   36 faces  18 vol ok
-part Steps_Landing      tris   48 faces  28 vol ok
-stage built 4 new parts, col steps [77, 0, 77]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 220453 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Nave_Body          tris  800 faces 404 vol ok
-part Roof               tris  700 faces 360 vol ok
-stage built 2 new parts, col steps [462, 44, 258]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 235238 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 240762 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 247232 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Window_Front_L     tris  200 faces 104 vol ok
-part Window_Front_R     tris  200 faces 104 vol ok
-part Window_Rear_1      tris  200 faces 104 vol ok
-part Window_Rear_2      tris  200 faces 104 vol ok
-stage built 4 new parts, col steps [208, 0, 208]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 251232 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  200 faces 104 vol ok
-part Window_NegX_2      tris  200 faces 104 vol ok
-part Window_NegX_3      tris  200 faces 104 vol ok
-part Window_PosX_1      tris  200 faces 104 vol ok
-part Window_PosX_2      tris  200 faces 104 vol ok
-part Window_PosX_3      tris  200 faces 104 vol ok
-stage built 6 new parts, col steps [312, 0, 312]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 257475 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 272020 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=2866 src_tris=5620 -> verts=2866 tris=5620 maxdisp=0.0750 clamped=150 grounded=49 dropped_inner=2882
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 333180 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5620 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 963388 bytes (940.8 KB) sha256=c7d31547051ac4585738f5e48d1d9641267c96051036df834354d1402f8a1eee
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 155165 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   48 faces  24 vol ok
-part Steps_Upper        tris   48 faces  24 vol ok
-part Steps_Landing      tris   60 faces  34 vol ok
-stage built 4 new parts, col steps [86, 0, 86]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 163942 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Nave_Body          tris  920 faces 464 vol ok
-part Roof               tris  736 faces 378 vol ok
-stage built 2 new parts, col steps [523, 50, 269]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 180332 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 186214 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 192191 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Window_Front_L     tris  224 faces 116 vol ok
-part Window_Front_R     tris  224 faces 116 vol ok
-part Window_Rear_1      tris  224 faces 116 vol ok
-part Window_Rear_2      tris  224 faces 116 vol ok
-stage built 4 new parts, col steps [232, 0, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 197997 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  212 faces 110 vol ok
-part Window_NegX_2      tris  212 faces 110 vol ok
-part Window_NegX_3      tris  212 faces 110 vol ok
-part Window_PosX_1      tris  212 faces 110 vol ok
-part Window_PosX_2      tris  212 faces 110 vol ok
-part Window_PosX_3      tris  212 faces 110 vol ok
-stage built 6 new parts, col steps [330, 0, 330]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 204854 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 219056 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=3106 src_tris=5980 -> verts=3106 tris=5980 maxdisp=0.0750 clamped=150 grounded=53 dropped_inner=3062
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 283545 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5980 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 989272 bytes (966.1 KB) sha256=b3535fa748e5db2c4aa2108e4fd9f10a1f5e7762b8d42deeb8e4e91c736d70bf
-DOCS manifest bytes -> 989272
-DOCS README bytes/SHA/KB synced
-BUILD_DONE
-=== STAGE 0 ===
-reset done: objects=0 meshes=0 mats=0
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 144469 bytes (stage 0 empty scene + materials)
-=== STAGE 1 ===
-part Base_Piers         tris  180 faces  90 vol ok
-part Steps_Lower        tris   48 faces  24 vol ok
-part Steps_Upper        tris   48 faces  24 vol ok
-part Steps_Landing      tris   60 faces  34 vol ok
-stage built 4 new parts, col steps [86, 0, 86]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 153625 bytes (stage 1 parts)
-=== STAGE 2 ===
-part Nave_Body          tris  920 faces 464 vol ok
-part Roof               tris  736 faces 378 vol ok
-stage built 2 new parts, col steps [523, 50, 269]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 170034 bytes (stage 2 parts)
-=== STAGE 3 ===
-part Steeple_Base       tris  260 faces 130 vol ok
-part Steeple_Belfry     tris  240 faces 124 vol ok
-part Steeple_Spire      tris  140 faces  66 vol ok
-part Steeple_Cross      tris   36 faces  18 vol ok
-stage built 4 new parts, col steps [154, 95, 89]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 175945 bytes (stage 3 parts)
-=== STAGE 4 ===
-part Door_Leaf_L        tris  150 faces  80 vol ok
-part Door_Leaf_R        tris  150 faces  80 vol ok
-part Door_Threshold     tris   28 faces  14 vol ok
-stage built 3 new parts, col steps [83, 20, 71]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 181512 bytes (stage 4 parts)
-=== STAGE 5 ===
-part Window_Front_L     tris  224 faces 116 vol ok
-part Window_Front_R     tris  224 faces 116 vol ok
-part Window_Rear_1      tris  224 faces 116 vol ok
-part Window_Rear_2      tris  224 faces 116 vol ok
-stage built 4 new parts, col steps [232, 0, 232]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 187855 bytes (stage 5 parts)
-=== STAGE 6 ===
-part Window_NegX_1      tris  212 faces 110 vol ok
-part Window_NegX_2      tris  212 faces 110 vol ok
-part Window_NegX_3      tris  212 faces 110 vol ok
-part Window_PosX_1      tris  212 faces 110 vol ok
-part Window_PosX_2      tris  212 faces 110 vol ok
-part Window_PosX_3      tris  212 faces 110 vol ok
-stage built 6 new parts, col steps [330, 0, 330]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 194740 bytes (stage 6 parts)
-=== STAGE 7 ===
-part Sign_Board         tris   60 faces  30 vol ok
-part Sign_Post_L        tris   28 faces  14 vol ok
-part Sign_Post_R        tris   28 faces  14 vol ok
-part Kudzu_Rear         tris  380 faces 186 vol ok
-part Kudzu_Front        tris  320 faces 168 vol ok
-stage built 5 new parts, col steps [153, 121, 138]
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 208493 bytes (stage 7 parts)
-=== STAGE 8 ===
-PAINT bounds x -7.5000..7.5000 y 0.0000..12.0000 z -11.0000..11.0000
-INK src_verts=3106 src_tris=5980 -> verts=3106 tris=5980 maxdisp=0.0450 clamped=150 grounded=49 dropped_inner=3062
-SAVED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.blend 272103 bytes (editable, 28 parts + ink + 28 empties)
-GROUP Paint -> CountryChurch_Paint parts=28 tris=5980 mats=1
-EXPORT dropped kwargs: []
-EXPORT stripped scene props: []
-EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 978240 bytes (955.3 KB) sha256=73e2690f490fbc46ba805110d270352ec73b05125a7d64e49404a5235fd3bbea
-DOCS manifest bytes -> 978240
-DOCS README bytes/SHA/KB synced
+EXPORTED C:\Users\Bubs\.config\freebuff-desktop\local-projects\11f00a7d-e1b2-48ac-abf4-b3d0ff0f748f\skate-refs\models\country-church\country-church.glb 707600 bytes (691.0 KB) sha256=8c6ec4eabbcd648da8ccf0de256345da5d684b27edce35d6e108ad0ac38f90c8
+MANIFEST country-church bytes 707600
 BUILD_DONE
