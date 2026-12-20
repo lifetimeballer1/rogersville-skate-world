@@ -43,6 +43,7 @@
 
 import * as THREE from './three.module.js';
 import { zoneFor, SPAWN_1295, HOME_1205 } from './zone_scatter.js';
+import { STORY_CLEARINGS } from './story_state.js';
 import { lampGrounding } from './terrain_grounding.js';
 import { frustumPlanesFromCamera, sphereInFrustum, HYSTERESIS_M, KEEP_NEAR_M } from './chunk_stream.js';
 import { applySurface } from './surface_textures.js';
@@ -434,6 +435,9 @@ export function buildWorldDressingModel(src = {}, opts = {}) {
     if (Math.hypot(x - model.home.x, y - model.home.y) < GUARDS.spawnHomeClearM) return 'keep-clear-home';
     if (distPointSeg(x, y, model.spawn.x, model.spawn.y, model.home.x, model.home.y)
         < GUARDS.guidedRouteClearM) return 'guided-route';
+    for (const pad of STORY_CLEARINGS) {
+      if (Math.hypot(x - pad.x, y - pad.y) < (pad.mature || 14)) return 'keep-clear-story';
+    }
     return null;
   };
 

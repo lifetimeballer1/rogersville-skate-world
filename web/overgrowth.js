@@ -37,6 +37,7 @@
 // Visual only: no collision, trunks keep off the asphalt and off the
 // 1295/1205 lots so routes stay readable and unblocked.
 import * as THREE from 'three';
+import { STORY_CLEARINGS } from './story_state.js';
 
 // Wilder pass: ~2.3x the instances of slice 1 at the same phone tri
 // census, paid for by cheaper geometry (octahedron canopy lobes, 8-tri
@@ -69,10 +70,12 @@ const ROAD_WIDTH = {
   residential: 6.5, living_street: 5, service: 4, unclassified: 6,
   track: 3.5, path: 2.5, footway: 2,
 };
-// Lots that must stay usable: spawn 1295 and claimable base 1205.
+// Lots that must stay usable: spawn 1295, claimable base 1205, and the
+// opening-story meeting pads (trap, town square, transmitter, Last Stop).
 const KEEP_CLEAR = [
   { x: 26, y: -630, mature: 13, brush: 5 },
   { x: 154, y: -683, mature: 18, brush: 7 },
+  ...STORY_CLEARINGS,
 ];
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

@@ -486,14 +486,22 @@
   #story-panel .crest { display: block; width: 44px; height: 44px; margin: 0 auto 6px; }
   #story-panel .crest svg { width: 100%; height: 100%; }
   #story-panel button { display: block; width: 100%; margin-top: 6px; }
-  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:96px; z-index:60;
-    width:min(560px,92vw); background:rgba(10,12,16,.92); color:#f2ead8; border:1px solid #8a7a52;
-    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  #npc-dialogue { display:none; position:fixed; left:50%; transform:translateX(-50%);
+    top: calc(118px + env(safe-area-inset-top, 0px)); z-index:60;
+    width:min(560px,92vw); max-height: min(42vh, 360px); overflow-y: auto;
+    background:rgba(10,12,16,.94); color:#f2ead8; border:1px solid #8a7a52;
+    border-radius:14px; padding:14px 16px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.6);
+    -webkit-overflow-scrolling: touch; }
   #npc-dialogue.open { display:block; }
   #npc-dialogue h2 { margin:0 0 6px; font-size:16px; letter-spacing:.04em; }
-  #npc-dialogue p { margin:0 0 10px; font-size:14.5px; line-height:1.45; }
-  #npc-dialogue button { display:block; width:100%; margin-top:7px; padding:11px; font-size:15px;
+  #npc-dialogue p { margin:0 0 10px; font-size:15px; line-height:1.45; }
+  #npc-dialogue button { display:block; width:100%; margin-top:8px; min-height:48px; padding:12px 12px; font-size:16px;
     background:#1c222b; color:#f2ead8; border:1px solid #8a7a52; border-radius:10px; }
+  @media (max-width: 430px) {
+    #npc-dialogue { width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      top: calc(112px + env(safe-area-inset-top, 0px)); max-height: min(38vh, 320px); padding: 12px; }
+    #npc-dialogue button { min-height: 50px; font-size: 15.5px; }
+  }
 
   button:focus-visible,
   [role="button"]:focus-visible,
@@ -1021,6 +1029,14 @@
  body.rsw-touch.survival-mode #rsw-go{right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:64px;height:64px;border-color:var(--rust)!important;box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--rust),0 6px 8px rgba(30,20,10,.45)!important}
  body.rsw-touch.survival-mode #rsw-ollie{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:48px;height:48px}
  body.rsw-touch.survival-mode #rsw-walk{right:calc(70px + env(safe-area-inset-right,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:46px;height:46px;opacity:1}
+ /* Slice rail sits above the ride orbs. Survival collapses #rsw-actions to
+    0×0 and pins each orb with position:fixed, so these need explicit corners. */
+ body.rsw-touch.survival-mode #rsw-slice{display:block;position:static;width:0;height:0;max-width:none}
+ body.rsw-touch.survival-mode #rsw-use{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(138px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-swing{right:calc(70px + env(safe-area-inset-right,0px));bottom:calc(138px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-dodge{right:calc(126px + env(safe-area-inset-right,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-crouch{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
+ body.rsw-touch.survival-mode #rsw-radio{right:calc(70px + env(safe-area-inset-right,0px));bottom:calc(194px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:10px}
  body.survival-mode #rsw-attack-btn{right:calc(82px + env(safe-area-inset-right,0px))!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:56px!important;height:56px!important;border-radius:50%!important;background:radial-gradient(circle at 50% 32%,#fffaf0,#eadfc4)!important;border:3px solid var(--rust)!important;color:var(--ink2)!important;font-size:0!important;box-shadow:0 0 0 3px var(--paper),0 4px 0 rgba(46,36,25,.55)!important;display:flex;align-items:center;justify-content:center}
  body.survival-mode #rsw-attack-btn svg{width:30px;height:30px}
  body.rsw-touch.survival-mode #use-btn{right:calc(10px + env(safe-area-inset-right,0px))!important;bottom:calc(138px + env(safe-area-inset-bottom,0px))!important;width:auto!important;min-width:88px!important;max-width:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:auto!important;min-height:40px!important;padding:5px 12px!important;border-radius:20px!important;background:linear-gradient(170deg,#fffaf0,#e7d8b4)!important;border:2.5px solid var(--rust)!important;color:var(--ink2)!important;font:800 12.5px/1.15 Georgia,serif;letter-spacing:.02em;white-space:normal;overflow-wrap:anywhere;text-align:center;box-sizing:border-box;box-shadow:0 3px 0 rgba(46,36,25,.55),inset 0 0 0 2px rgba(255,255,255,.5)}
@@ -1155,11 +1171,12 @@
     </div>
     <button id="story-btn">Ruth&rsquo;s letter</button>
     <div id="story-panel" aria-live="polite"></div>
-    <div id="npc-dialogue" aria-live="polite"></div>
     <button id="credits-btn-pause">Credits</button>
     <p class="small free-skate-only">Walk (G) leaves every ride behind and moves on foot. Extras hides the skate rails and ledges: they are gameplay additions, not real objects. Photo spots parks the camera at a numbered station for the photo run.</p>
   </div>
 </div>
+
+<div id="npc-dialogue" aria-live="polite"></div>
 
 <div id="over" class="overlay">
   <div class="panel">
